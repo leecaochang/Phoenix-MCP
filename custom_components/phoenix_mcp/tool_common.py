@@ -288,6 +288,7 @@ def _tool_pending(approval: Any, waited_seconds: int | None = None, *, notified:
 
 # The page sections an approval preview can hold, as the operator reads them.
 _REVIEW_SECTIONS = {
+    "entities": "each entity in the batch with its own change",
     "relationships": "what uses the target (automations, scripts, dashboards)",
     "phoenix_configuration": "Phoenix MCP settings that name the target",
     "mesa": "the MESA safety rule for the target",
@@ -744,11 +745,12 @@ async def _record_version(
     after: dict | None,
     alias: str | None = None,
     summary: dict[str, Any] | None = None,
+    persist: bool = True,
 ) -> None:
     """Capture a config change into the version history, best-effort; never raises.
     Called from each _execute_*, so allowed and approved changes record once.
     ``approved_by_user_id`` is set only on the admin restore path. ``summary`` overrides the
-    computed one-line description.
+    computed one-line description. ``persist=False`` leaves the save to `_record_versions`.
     """
     record_event(data, "change", {"resource_type": resource_type, "resource_id": resource_id,
                                   "action": action, "before": before, "after": after})
@@ -771,6 +773,7 @@ async def _record_version(
             access_key_id=access_key.id,
             access_key_name=access_key.name,
             approved_by_user_id=approved_by_user_id,
+            persist=persist,
             **(summary or {}),
         )
     except Exception:  # history capture must never break a write
@@ -785,6 +788,23 @@ async def _record_version(
             "phoenix_mcp_config_changed",
             {"resource_type": resource_type, "resource_id": resource_id, "action": action},
         )
+
+
+async def _record_versions(
+    data: PhoenixData, access_key: AccessKeyRecord, changes: list[dict[str, Any]]
+) -> None:
+    """Capture several changes from one call and save the history once; never raises.
+
+    Each item holds `_record_version`'s keyword arguments.
+    """
+    for change in changes:
+        await _record_version(data, access_key, persist=False, **change)
+    if not changes:
+        return
+    try:
+        await data.versions.async_save()
+    except Exception:  # history capture must never break a write
+        _LOGGER.exception("Failed to save %d version records", len(changes))
 
 
 def _version_content_payload(content: str | None, **extra: Any) -> dict | None:

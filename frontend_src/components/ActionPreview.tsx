@@ -13,7 +13,7 @@ import { t } from "../i18n";
 type Preview = Record<string, unknown>;
 
 /** Keys drawn in their own section, so they never repeat as plain rows. */
-const STRUCTURED_KEYS = new Set(["approval_reason", "warning", "warnings", "relationships", "phoenix_configuration", "mesa"]);
+const STRUCTURED_KEYS = new Set(["approval_reason", "warning", "warnings", "relationships", "phoenix_configuration", "mesa", "entities"]);
 
 /** Row labels for preview fields that several tools share; any other key shows as it is. */
 const FIELD_LABEL_KEYS: Record<string, string> = {
@@ -258,6 +258,20 @@ export function MesaPreviewBlock({ mesa }: { mesa: Record<string, unknown> }) {
 }
 
 /** A system action's preview, laid out for a decision, with the full data folded below. */
+/** One entity of a batch: its name and ID, then each field it changes. */
+function entityRowText(row: Record<string, unknown>): string {
+  const id = typeof row.entity_id === "string" ? row.entity_id : "";
+  const name = typeof row.name === "string" && row.name && row.name !== id ? row.name : "";
+  const who = name ? t("approvals.previewEntityNamed", { name, id }) : id;
+  const changes = Object.entries(row)
+    .filter((entry): entry is [string, { before: unknown; after: unknown }] => isChange(entry[1]))
+    .map(([key, value]) => t("common.labelValue", {
+      label: label(FIELD_LABEL_KEYS[key], key),
+      value: t("approvals.previewChange", { before: sideText(value.before), after: sideText(value.after) }),
+    }));
+  return changes.length > 0 ? t("common.labelValue", { label: who, value: changes.join(t("common.listSeparator")) }) : who;
+}
+
 export function ActionPreview({ preview }: { preview: Preview }) {
   if (Object.keys(preview).length === 0) return null;
   const reason = typeof preview.approval_reason === "string" ? preview.approval_reason : "";
@@ -284,6 +298,7 @@ export function ActionPreview({ preview }: { preview: Preview }) {
   ];
   const relationships = isRecord(preview.relationships) ? preview.relationships : null;
   const references = (Array.isArray(preview.phoenix_configuration) ? preview.phoenix_configuration : []).filter(isRecord);
+  const entities = (Array.isArray(preview.entities) ? preview.entities : []).filter(isRecord);
   const happens = warnings.length > 0 || rows.length > 0 || mesaNotes.length > 0 || serviceMesa !== null;
   return (
     <div className="action-preview">
@@ -317,6 +332,14 @@ export function ActionPreview({ preview }: { preview: Preview }) {
             </ul>
           )}
           {serviceMesa && <MesaPreviewBlock mesa={serviceMesa} />}
+        </section>
+      )}
+      {entities.length > 0 && (
+        <section className="action-preview-section">
+          <h4 className="action-preview-heading">{t("approvals.previewEntitiesHeading", { count: entities.length })}</h4>
+          <ul className="action-preview-list">
+            {entities.map((row, i) => <li key={i}>{entityRowText(row)}</li>)}
+          </ul>
         </section>
       )}
       {relationships && <UsedBy relationships={relationships} />}

@@ -111,11 +111,13 @@ class VersionStore:
         summary: str | None = None,
         summary_key: str | None = None,
         summary_params: dict | None = None,
+        persist: bool = True,
     ) -> VersionRecord:
         """Append a version record, evict beyond the per-resource cap, and persist.
 
         Returns the created record. Raises ValueError for an unknown resource type
         or action so a miswired call site fails loudly rather than storing junk.
+        ``persist=False`` leaves the save to a caller recording several at once.
         """
         if resource_type not in VERSIONED_RESOURCE_TYPES:
             raise ValueError(f"unknown resource_type: {resource_type!r}")
@@ -142,7 +144,8 @@ class VersionStore:
         )
         self._versions.append(record)
         self._evict(resource_type, resource_id)
-        await self.async_save()
+        if persist:
+            await self.async_save()
         return record
 
     def _evict(self, resource_type: str, resource_id: str) -> None:

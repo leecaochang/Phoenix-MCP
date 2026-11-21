@@ -1287,6 +1287,11 @@ MAX_TOOL_NAME_LENGTH = 200
 # to a voice assistant rather than any HA limit.
 MAX_ENTITY_ALIASES = 32
 MAX_ENTITY_ALIAS_LENGTH = 255
+# How many entities one set_entity call with entity_ids may change. Each entity is
+# checked at the call and again when it applies, and the approval runs inline in
+# the administrator's request, so the bound keeps one batch to seconds. It is the
+# preview bound, so an approval preview lists every entity it covers.
+SET_ENTITY_MAX_BATCH = MAX_PREVIEW_ENTITY_IDS
 
 # get_relationships: how many source paths one holder of a dangling reference
 # reports before the rest become a count. A single deleted script can be called
@@ -1428,7 +1433,7 @@ UNKNOWN_ARGUMENT_PROTECTED_FIELDS = MappingProxyType({
     "list_files": ("path",),
     "read_file": ("path",),
     "get_yaml_config": ("file", "key"),
-    "set_entity": ("entity_id",),
+    "set_entity": ("entity_id", "entity_ids"),
     "delete_entity": ("entity_id",),
     "set_device": ("device_id",),
     "remove_device": ("device_id", "config_entry_id"),

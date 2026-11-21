@@ -29,6 +29,7 @@ How the change is shown depends on what the request does:
 - Dashboards, cards, and the Energy dashboard: **{{label:common.diff}}** or **{{label:common.preview}}**, which draws the result. Each request opens on **{{label:common.diff}}**. The preview runs the cards with your access, so choose it only for a change you trust.
 - Actions on devices: the action, its targets, and what MESA allows, holds, or blocks.
 - Deletes, renames, helpers, integrations, and other system actions: why the request needs your approval, what happens, what uses the item, and which Phoenix settings name it. Unfold **{{label:approvals.previewAllDetails}}** at the bottom to see everything.
+- One registry change on many entities: each entity with its own before and after, and what MESA says about it. When you approve, Phoenix checks each entity again and skips any that no longer pass.
 - Removing to-do items: each item with its status, and a warning that removal is permanent.
 
 Phoenix first tries any new templates in a dashboard change. If one crashes, takes too long, or goes over a limit, the change never reaches you. The preview never runs a template: a card with one shows as its text.

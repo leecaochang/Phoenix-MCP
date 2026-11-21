@@ -73,7 +73,7 @@ def _archetype(tool_def: dict) -> str:
     names = set(props)
     if not names:
         return "parameterless"
-    if names & {"area", "area_id", "device_id", "floor"}:
+    if names & {"area", "area_id", "device_id", "floor", "entity_ids"}:
         return "bulk_target"
     if "entity_id" in names:
         return "entity_target"
@@ -364,8 +364,9 @@ def test_every_tool_falls_into_a_known_archetype():
     assert sum(len(v) for v in BY_ARCHETYPE.values()) == len(ALL_DEFS)
     # Each archetype must actually have members, or the suite is quietly testing
     # fewer shapes than it claims to.
-    for name in ("parameterless", "entity_target", "config_blob_write"):
+    for name in ("parameterless", "entity_target", "bulk_target", "config_blob_write"):
         assert BY_ARCHETYPE.get(name), f"no tools classified as {name}"
+    assert "set_entity" in {d["name"] for d in BY_ARCHETYPE["bulk_target"]}
 
 @pytest.mark.parametrize("tool_def", ALL_DEFS, ids=lambda d: d["name"])
 async def test_denied_access_key_survives_hostile_input(tool_def: dict, hass: HomeAssistant):

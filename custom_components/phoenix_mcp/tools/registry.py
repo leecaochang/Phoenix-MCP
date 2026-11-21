@@ -18,7 +18,7 @@ from homeassistant.helpers import (
 from homeassistant import loader
 
 from ..access_key_store import AccessKeyRecord
-from ..const import CAP_CONFIRM, CAP_DENY, DOMAIN, MAX_ENTITY_ALIAS_LENGTH, MAX_ENTITY_ALIASES, MESA_MODE_OFF
+from ..const import CAP_CONFIRM, CAP_DENY, DOMAIN, MAX_ENTITY_ALIAS_LENGTH, MAX_ENTITY_ALIASES, MESA_MODE_OFF, SET_ENTITY_MAX_BATCH
 from ..data import PhoenixData
 from ..device_semantics import (
     device_effective_area_id, device_entry_value, device_registry_snapshot,
@@ -38,7 +38,7 @@ from ..policy_engine import (
 )
 from ..request_authority import AuthorityChangedError, check_request_authority, mark_dispatch_started
 from ..tool_common import (
-    _add_mesa_advisory, _CAP_FORBIDDEN_MESSAGE, _create_registry_mesa_approval, _gate, _record_version, _restore_ctx, _tool_error, _tool_refused_before_write, _tool_success, unknown_category_message, unknown_label_message,
+    _add_mesa_advisory, _CAP_FORBIDDEN_MESSAGE, _create_registry_mesa_approval, _gate, _record_version, _record_versions, _restore_ctx, _tool_error, _tool_refused_before_write, _tool_success, unknown_category_message, unknown_label_message,
 )
 from ..request_authority import _approved_exec_ctx
 from ..tool_contracts import handler_arguments, normalize_tool_args
@@ -225,6 +225,41 @@ def _registry_name_error(value: Any) -> str | None:
     return None
 
 
+def _label_edit_error(args: dict, hass: HomeAssistant) -> str | None:
+    """Refuse malformed label edits or an added label that does not exist."""
+    for field in ("add_labels", "remove_labels"):
+        if field not in args:
+            continue
+        parsed = _registry_id_edit(args[field], field)
+        if isinstance(parsed, str):
+            return parsed
+        if field == "add_labels":
+            missing = [label_id for label_id in parsed if lr.async_get(hass).async_get_label(label_id) is None]
+            if missing:
+                return unknown_label_message(hass, missing[0])
+    return None
+
+
+def _category_patch_error(args: dict, hass: HomeAssistant) -> str | None:
+    """Refuse a malformed category patch or one naming a category that does not exist."""
+    if "categories" not in args:
+        return None
+    categories = args["categories"]
+    if not isinstance(categories, dict):
+        return "categories must be an object mapping scope to category id or null."
+    category_registry = cr.async_get(hass)
+    for scope, category_id in categories.items():
+        if not isinstance(scope, str) or not scope:
+            return "category scopes must be non-empty strings."
+        if category_id is not None and not isinstance(category_id, str):
+            return f"category {scope!r} must be a string id or null."
+        if category_id is not None and category_registry.async_get_category(
+            scope=scope, category_id=category_id
+        ) is None:
+            return unknown_category_message(hass, scope, category_id)
+    return None
+
+
 def _set_entity_value_error(
     args: dict,
     hass: HomeAssistant,
@@ -268,16 +303,9 @@ def _set_entity_value_error(
         ) is not None:
             return "new_entity_id is already occupied."
 
-    for field in ("add_labels", "remove_labels"):
-        if field not in args:
-            continue
-        parsed = _registry_id_edit(args[field], field)
-        if isinstance(parsed, str):
-            return parsed
-        if field == "add_labels":
-            missing = [label_id for label_id in parsed if lr.async_get(hass).async_get_label(label_id) is None]
-            if missing:
-                return unknown_label_message(hass, missing[0])
+    label_error = _label_edit_error(args, hass)
+    if label_error is not None:
+        return label_error
     if restoring and "labels" in args:
         labels = args["labels"]
         if not isinstance(labels, list) or not all(
@@ -292,20 +320,9 @@ def _set_entity_value_error(
         if missing:
             return unknown_label_message(hass, missing[0])
 
-    if "categories" in args:
-        categories = args["categories"]
-        if not isinstance(categories, dict):
-            return "categories must be an object mapping scope to category id or null."
-        category_registry = cr.async_get(hass)
-        for scope, category_id in categories.items():
-            if not isinstance(scope, str) or not scope:
-                return "category scopes must be non-empty strings."
-            if category_id is not None and not isinstance(category_id, str):
-                return f"category {scope!r} must be a string id or null."
-            if category_id is not None and category_registry.async_get_category(
-                scope=scope, category_id=category_id
-            ) is None:
-                return unknown_category_message(hass, scope, category_id)
+    category_error = _category_patch_error(args, hass)
+    if category_error is not None:
+        return category_error
 
     if restoring:
         enum_fields = (
@@ -2277,6 +2294,8 @@ async def _tool_set_entity(
     args, error = normalize_tool_args("set_entity", args)
     if error:
         return _tool_error(error), "invalid_request", "set_entity"
+    if "entity_ids" in args:
+        return await _tool_set_entities(args, access_key, hass, data, request_id, client_ip)
     # Then validate entity scope and registry references before gating so a doomed
     # request cannot create a pending approval. The executor re-validates at apply time.
     pre = _registry_write_precheck(args, access_key, hass, "set_entity", data)
@@ -2338,6 +2357,8 @@ async def _execute_set_entity(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData
 ) -> tuple[dict, str, str]:
     """Commit registry state before awaiting history persistence."""
+    if "entity_ids" in args:
+        return await _execute_set_entities(args, access_key, hass, data)
     return await _finish_registry_commit(
         _commit_set_entity(args, access_key, hass, data), access_key, data
     )
@@ -2575,6 +2596,342 @@ def _commit_set_entity(
         resource_type="entity", resource_id=updated_id, action="edit",
         before=before, after=after, alias=entity_full_name(hass, updated_entry) or updated_id,
     )
+
+
+# A batch changes only what each entity carries for itself; name, icon, area, device
+# class, aliases and new_entity_id stay one entity per call.
+_SET_ENTITY_BULK_ARGUMENTS = ("enabled", "hidden", "add_labels", "remove_labels", "categories")
+_REGISTRY_MESA_FINGERPRINTS = "_registry_mesa_fingerprints"
+
+
+def _bulk_entity_ids(args: dict) -> list[str] | str:
+    """The batch's entity IDs, stripped and without repeats, or a refusal message."""
+    if "entity_id" in args:
+        return "Send entity_id or entity_ids, not both."
+    ids = args.get("entity_ids")
+    if not isinstance(ids, list) or not all(isinstance(item, str) for item in ids):
+        return "entity_ids must be a non-empty list of entity IDs."
+    if len(ids) > SET_ENTITY_MAX_BATCH:
+        return f"entity_ids may hold at most {SET_ENTITY_MAX_BATCH} entities; send the rest in another call."
+    cleaned = list(dict.fromkeys(item.strip() for item in ids if item.strip()))
+    return cleaned or "entity_ids must be a non-empty list of entity IDs."
+
+
+def _bulk_changes_error(args: dict, hass: HomeAssistant) -> str | None:
+    """Validate a batch's shared change once, so a bad value is one refusal, not one per entity."""
+    unsupported = sorted(
+        field for field in _SET_ENTITY_UPDATE_ARGUMENTS
+        if field in args and field not in _SET_ENTITY_BULK_ARGUMENTS
+    )
+    if unsupported:
+        return (
+            "With entity_ids, changes may hold only enabled, hidden, add_labels, remove_labels "
+            f"and categories. Change {', '.join(unsupported)} one entity at a time with entity_id."
+        )
+    if not any(field in args for field in _SET_ENTITY_BULK_ARGUMENTS):
+        return "Provide at least one of the supported entity registry updates."
+    for field in ("enabled", "hidden"):
+        if field in args and not isinstance(args[field], bool):
+            return f"{field} must be true or false."
+    return _label_edit_error(args, hass) or _category_patch_error(args, hass)
+
+
+def _bulk_refusal(entity_id: str, result: tuple[dict, str, str]) -> tuple[dict, str]:
+    """One refused entity as a short row, and its audit outcome."""
+    content, outcome, _resource = result
+    text = content.get("content", [{}])[0].get("text", "")
+    reason = text
+    try:
+        parsed = json.loads(text)
+    except ValueError:
+        parsed = None
+    if isinstance(parsed, dict) and isinstance(parsed.get("error"), str):
+        reason = parsed["error"]
+        mesa = parsed.get("mesa")
+        if isinstance(mesa, dict) and isinstance(mesa.get("reason"), str) and mesa["reason"]:
+            reason = f"{reason} {mesa['reason']}"
+    return {"entity_id": entity_id, "refused": reason}, outcome
+
+
+@dataclasses.dataclass
+class _BulkPlan:
+    """What a batch's checks at the call found: entities to change, and refusals."""
+
+    accepted: list[str] = dataclasses.field(default_factory=list)
+    refused: list[tuple[dict, str]] = dataclasses.field(default_factory=list)
+    decisions: dict[str, RegistryMesaDecision] = dataclasses.field(default_factory=dict)
+    blocked: list[tuple[str, Any, Any]] = dataclasses.field(default_factory=list)
+
+
+def _plan_set_entities(
+    ids: list[str], changes: dict, access_key: AccessKeyRecord, hass: HomeAssistant,
+    data: PhoenixData, session_id: str,
+) -> _BulkPlan:
+    """Check each entity as a single set_entity would, before any approval exists."""
+    plan = _BulkPlan()
+    registry = er.async_get(hass)
+    seen: set[str] = set()
+    for requested in ids:
+        row_args = {**changes, "entity_id": requested}
+        pre = _registry_write_precheck(row_args, access_key, hass, "set_entity", data)
+        if pre is not None:
+            plan.refused.append(_bulk_refusal(requested, pre))
+            continue
+        entry = registry.async_get(requested)
+        if entry is None or entry.entity_id in seen:
+            continue
+        entity_id = entry.entity_id
+        seen.add(entity_id)
+        mesa_actions = _entity_mesa_actions(data, hass, entry, row_args, restoring=False)
+        if mesa_actions:
+            resolved = _entity_mesa_decision(
+                data, access_key, entity_id, mesa_actions, session_id=session_id,
+            )
+            if isinstance(resolved, tuple):
+                plan.refused.append(_bulk_refusal(entity_id, resolved))
+                continue
+            if resolved.decision == "deny":
+                plan.blocked.append((entity_id, resolved.rule, resolved.reason))
+                plan.refused.append(_bulk_refusal(entity_id, _registry_mesa_error(
+                    entity_id, "/".join(action for action, _ in mesa_actions), resolved
+                )))
+                continue
+            plan.decisions[entity_id] = resolved
+        plan.accepted.append(entity_id)
+    return plan
+
+
+def _bulk_outcome(outcomes: list[str]) -> str:
+    """The audit outcome of a batch where nothing applied."""
+    if outcomes and all(outcome == "not_found" for outcome in outcomes):
+        return "not_found"
+    return "denied" if "denied" in outcomes else "invalid_request"
+
+
+def _with_bulk_refusals(
+    result: tuple[dict, str, str], refused: list[tuple[dict, str]]
+) -> tuple[dict, str, str]:
+    """A pending or approved batch's answer, plus the entities refused before approval."""
+    content, outcome, resource = result
+    if not refused or outcome != "pending_approval":
+        return result
+    out = dict(content)
+    out["content"] = [*(out.get("content") or []), {"type": "text", "text": json.dumps({
+        "refused_before_approval": [row for row, _ in refused],
+        "refused_count": len(refused),
+        "note": "These entities are not part of the approval and were not changed.",
+    }, default=str)}]
+    return out, outcome, resource
+
+
+async def _build_diff_set_entities(
+    entity_ids: list[str], changes: dict, access_key: AccessKeyRecord, hass: HomeAssistant,
+    decisions: dict[str, RegistryMesaDecision],
+) -> dict:
+    """The approval preview of a batch: every entity with its own before and after."""
+    registry = er.async_get(hass)
+    label_add = _registry_id_edit(changes.get("add_labels", []), "add_labels")
+    label_remove = _registry_id_edit(changes.get("remove_labels", []), "remove_labels")
+    label_edit = (
+        (label_add, label_remove)
+        if ("add_labels" in changes or "remove_labels" in changes)
+        and not isinstance(label_add, str) and not isinstance(label_remove, str)
+        else None
+    )
+    rows: list[dict[str, Any]] = []
+    for entity_id in entity_ids:
+        entry = registry.async_get(entity_id)
+        if entry is None:
+            rows.append({"entity_id": entity_id})
+            continue
+        row: dict[str, Any] = {"entity_id": entity_id, "name": entity_full_name(hass, entry) or entity_id}
+        if "enabled" in changes:
+            row["enabled"] = {"before": entry.disabled_by is None, "after": changes["enabled"]}
+        if "hidden" in changes:
+            row["hidden"] = {"before": entry.hidden_by is not None, "after": changes["hidden"]}
+        if label_edit is not None:
+            after_labels = _apply_registry_id_edits(set(entry.labels), *label_edit)[0]
+            row["labels"] = {"before": sorted(entry.labels), "after": sorted(after_labels)}
+        if isinstance(changes.get("categories"), dict):
+            after_categories = dict(entry.categories)
+            for scope, category_id in changes["categories"].items():
+                if category_id is None:
+                    after_categories.pop(scope, None)
+                else:
+                    after_categories[scope] = category_id
+            row["categories"] = {
+                "before": dict(sorted(entry.categories.items())),
+                "after": dict(sorted(after_categories.items())),
+            }
+        rows.append(row)
+    listed = set(entity_ids)
+    # Per entity, without the full rule each would repeat: a batch can carry hundreds.
+    mesa = [
+        {"entity_id": entity_id, "decision": decision.decision, "rule": decision.rule,
+         "reason": decision.reason, "warnings": decision.warnings}
+        for entity_id, decision in decisions.items()
+        if entity_id in listed and (decision.decision == "confirm" or decision.warnings)
+    ]
+    confirm = next((decision for decision in decisions.values() if decision.decision == "confirm"), None)
+    preview: dict[str, Any] = {
+        **_approval_reason(access_key, "cap_registry_write", confirm),
+        "entities": rows,
+    }
+    if mesa:
+        preview["mesa"] = mesa
+    fields = [
+        *(field for field in ("enabled", "hidden") if field in changes),
+        *(["labels"] if label_edit is not None else []),
+        *(["categories"] if "categories" in changes else []),
+    ]
+    return {
+        "kind": "system_action",
+        **_summary("set_entity.bulk", fields=", ".join(fields) or "nothing", count=len(rows)),
+        "target": {"type": "entities"},
+        "preview": preview,
+    }
+
+
+async def _tool_set_entities(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str, client_ip: str | None,
+) -> tuple[dict, str, str]:
+    """set_entity with entity_ids: one approval for the entities that pass their checks."""
+    ids = _bulk_entity_ids(args)
+    if isinstance(ids, str):
+        return _tool_refused_before_write(ids), "invalid_request", "set_entity"
+    error = _bulk_changes_error(args, hass)
+    if error is not None:
+        return _tool_refused_before_write(error), "invalid_request", "set_entity"
+    changes = {field: args[field] for field in _SET_ENTITY_BULK_ARGUMENTS if field in args}
+    plan = _plan_set_entities(ids, changes, access_key, hass, data, request_id or "set_entity")
+    if plan.blocked:
+        fire_mesa_blocked_event(hass, access_key, plan.blocked)
+    if not plan.accepted:
+        return _bulk_result([], [], plan.refused, False)
+    approval_args: dict[str, Any] = {"entity_ids": plan.accepted, **changes}
+    fingerprints = {
+        entity_id: decision.profile_fingerprint
+        for entity_id, decision in plan.decisions.items() if decision.decision == "confirm"
+    }
+    if fingerprints:
+        approval_args[_REGISTRY_MESA_FINGERPRINTS] = fingerprints
+    diff_builder = lambda: _build_diff_set_entities(
+        plan.accepted, changes, access_key, hass, plan.decisions
+    )
+    blocked = await _gate(
+        "cap_registry_write", access_key, hass, data,
+        tool_name="set_entity", args=approval_args, request_id=request_id,
+        client_ip=client_ip, diff=diff_builder,
+    )
+    if blocked is not None:
+        return _with_bulk_refusals(blocked, plan.refused)
+    if fingerprints:
+        return _with_bulk_refusals(await _create_registry_mesa_approval(
+            hass, data, access_key, tool_name="set_entity", args=approval_args,
+            diff=await diff_builder(), request_id=request_id, client_ip=client_ip,
+        ), plan.refused)
+    return await _execute_set_entities(approval_args, access_key, hass, data, refused=plan.refused)
+
+
+def _bulk_row_changes(before: dict, after: dict) -> dict[str, Any]:
+    """What one entity's commit actually changed, from its version snapshots."""
+    changed: dict[str, Any] = {}
+    if before["disabled_by"] != after["disabled_by"]:
+        changed["enabled"] = after["disabled_by"] is None
+    if before["hidden_by"] != after["hidden_by"]:
+        changed["hidden"] = after["hidden_by"] is not None
+    added = sorted(set(after["labels"]) - set(before["labels"]))
+    removed = sorted(set(before["labels"]) - set(after["labels"]))
+    if added:
+        changed["labels_added"] = added
+    if removed:
+        changed["labels_removed"] = removed
+    scopes = set(before["categories"]) | set(after["categories"])
+    categories = {
+        scope: after["categories"].get(scope) for scope in sorted(scopes)
+        if before["categories"].get(scope) != after["categories"].get(scope)
+    }
+    if categories:
+        changed["categories"] = categories
+    return changed
+
+
+def _bulk_result(
+    applied: list[dict], warnings: list[str], refused: list[tuple[dict, str]], activation: bool,
+) -> tuple[dict, str, str]:
+    """A batch's short answer: counts, then each entity's change or refusal."""
+    body: dict[str, Any] = {
+        "succeeded": len(applied),
+        "failed": len(refused),
+        "entities": [*applied, *(row for row, _ in refused)],
+    }
+    if activation:
+        body["activation_note"] = (
+            "Enabled registry entries may need their integration reloaded or Home Assistant "
+            "restarted before a live state appears."
+        )
+    if warnings:
+        _add_mesa_advisory(body, warnings)
+    if not applied:
+        return _tool_error(json.dumps(body, default=str)), _bulk_outcome(
+            [outcome for _, outcome in refused]), "set_entity"
+    return _tool_success(json.dumps(body, default=str)), "allowed", f"entities:{len(applied)}"
+
+
+async def _execute_set_entities(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    *, refused: list[tuple[dict, str]] | None = None,
+) -> tuple[dict, str, str]:
+    """Apply a batch entity by entity, each rechecked as a single set_entity is, then record history."""
+    check_request_authority()
+    if effective_cap(access_key, "cap_registry_write") == CAP_DENY:
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "set_entity"
+    ids = _bulk_entity_ids(args)
+    if isinstance(ids, str):
+        return _tool_error(ids), "invalid_request", "set_entity"
+    error = _bulk_changes_error(args, hass)
+    if error is not None:
+        return _tool_error(error), "invalid_request", "set_entity"
+    changes = {field: args[field] for field in _SET_ENTITY_BULK_ARGUMENTS if field in args}
+    fingerprints = args.get(_REGISTRY_MESA_FINGERPRINTS)
+    if not isinstance(fingerprints, dict):
+        fingerprints = {}
+    refusals = list(refused or [])
+    commits: list[_RegistryCommit] = []
+    committed: set[str] = set()
+    applied: list[dict] = []
+    warnings: list[str] = []
+    activation = False
+    # No await until every entity is committed, so authority cannot change mid-batch.
+    for entity_id in ids:
+        if entity_id in committed:
+            continue
+        row_args: dict[str, Any] = {**changes, "entity_id": entity_id}
+        if isinstance(fingerprints.get(entity_id), str):
+            row_args[_REGISTRY_MESA_FINGERPRINT] = fingerprints[entity_id]
+        commit = _commit_set_entity(row_args, access_key, hass, data)
+        if isinstance(commit, tuple):
+            refusals.append(_bulk_refusal(entity_id, commit))
+            continue
+        commits.append(commit)
+        committed.add(commit.resource_id)
+        changed = _bulk_row_changes(commit.before or {}, commit.after or {})
+        applied.append({"entity_id": commit.resource_id, "changed": changed})
+        activation = activation or changed.get("enabled") is True
+        try:
+            advisory = json.loads(commit.result[0]["content"][0]["text"]).get("mesa_advisory") or []
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+            advisory = []
+        warnings.extend(warning for warning in advisory if warning not in warnings)
+    await _record_versions(data, access_key, [
+        {"resource_type": commit.resource_type, "resource_id": commit.resource_id,
+         "action": commit.action, "before": commit.before, "after": commit.after,
+         "alias": commit.alias}
+        for commit in commits
+    ])
+    check_request_authority()
+    return _bulk_result(applied, warnings, refusals, activation)
 
 
 async def _tool_delete_entity(

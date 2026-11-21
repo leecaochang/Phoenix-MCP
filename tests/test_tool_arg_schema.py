@@ -113,7 +113,7 @@ def test_set_entity_exposes_only_validated_registry_reference_fields():
     A new reference field must add that validation first.
     """
     schema = _tool_defs()["set_entity"]["inputSchema"]
-    assert set(schema["properties"]) == {"entity_id", "changes"}
+    assert set(schema["properties"]) == {"entity_id", "entity_ids", "changes"}
     properties = set(schema["properties"]["changes"]["properties"])
     registry_references = {
         "area_id",

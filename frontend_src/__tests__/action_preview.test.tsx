@@ -202,6 +202,29 @@ describe("system action review", () => {
     expect(within(meta).getByText(/^from .+ to evening$/)).toBeTruthy();
   });
 
+  it("lists every entity of a batch with its own change", () => {
+    const diff = {
+      kind: "system_action", summary_key: "diff.set_entity.bulk", summary_params: { fields: "hidden", count: 2 },
+      target: { type: "entities" },
+      preview: {
+        approval_reason: "This access key's Manage entity registry capability is set to Confirm.",
+        entities: [
+          { entity_id: "light.porch", name: "Porch Light", hidden: { before: false, after: true } },
+          { entity_id: "light.shed", name: "light.shed", hidden: { before: true, after: true } },
+        ],
+        mesa: [{ entity_id: "light.porch", decision: "confirm", rule: "r", reason: "Needs a person." }],
+      },
+    } as ApprovalDiff;
+    const { container } = render(<ApprovalChange record={record(diff, "set_entity")} />);
+    const section = screen.getByRole("heading", { name: "Entities (2)" }).parentElement as HTMLElement;
+    expect(within(section).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Porch Light (light.porch): hidden: from No to Yes",
+      "light.shed: hidden: from Yes to Yes",
+    ]);
+    expect(screen.getByText("MESA").nextElementSibling?.textContent).toBe("light.porch: Confirm: Needs a person.");
+    expect(container.querySelector(".approval-detail-meta")?.textContent).not.toContain("light.shed");
+  });
+
   it("shows only the summary for an empty preview", () => {
     const { container } = renderSystemAction({}, "Open the Zigbee network");
     expect(screen.getByText("Open the Zigbee network")).toBeTruthy();

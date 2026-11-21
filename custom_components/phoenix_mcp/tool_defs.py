@@ -10,7 +10,7 @@ tool_registration.
 
 from __future__ import annotations
 
-from .const import BACKUP_COMPLETION_WAIT_SECONDS, GET_STATE_MAX_IDS, LIST_FILES_DEFAULT_LIMIT, LIST_FILES_MAX_LIMIT, ORIENTATION_GUIDANCE, PATCH_DASHBOARD_MAX_CHANGES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_TARGET_MAX_GROUPS, SERVICE_TARGET_MAX_IDS
+from .const import BACKUP_COMPLETION_WAIT_SECONDS, GET_STATE_MAX_IDS, LIST_FILES_DEFAULT_LIMIT, LIST_FILES_MAX_LIMIT, ORIENTATION_GUIDANCE, PATCH_DASHBOARD_MAX_CHANGES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_TARGET_MAX_GROUPS, SERVICE_TARGET_MAX_IDS, SET_ENTITY_MAX_BATCH
 
 _SYSTEM_LOG_DETAIL_PROPERTIES = {
     "detail_ref": {
@@ -1355,6 +1355,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "describe_entity reports the names it currently matches. new_entity_id renames within the same "
             "domain only after checking Phoenix identity blockers and showing known relationship consumers. "
             "Rename is governed by the fully inherited MESA profile. Captured in version history. "
+            "To apply the same enabled, hidden, label or category change to many entities, send "
+            f"entity_ids (up to {SET_ENTITY_MAX_BATCH}) instead of entity_id: one approval covers the batch, "
+            "each entity is checked on its own, and the result lists each entity's changes or its refusal. "
             "Registry disabling unloads an entity; to stop running script executions use call_service "
             "with script.turn_off. To disable future automation triggers use automation.turn_off."
         ),
@@ -1362,7 +1365,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "entity_id": {"type": "string", "description": "Entity registry ID to update."},
+                "entity_id": {"type": "string", "description": "Entity registry ID to update. Send this or entity_ids."},
+                "entity_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": SET_ENTITY_MAX_BATCH, "description": "Entity registry IDs that all get the same change. changes may then hold only enabled, hidden, add_labels, remove_labels and categories."},
                 "changes": {"type": "object", "minProperties": 1, "description": "User-controlled metadata changes.", "additionalProperties": False, "properties": {
                 "name": {"type": ["string", "null"], "description": "The entity's own name, not its whole shown name: from Home Assistant 2026.11 an entity on a device shows as the device name followed by this, so send 'Temperature', not 'Kitchen Sensor Temperature'. Earlier releases show this alone. The approval preview and the result give composed_name, the name it produces. null or an empty string restores the integration-provided name. Non-empty names cannot contain only quotes and whitespace."},
                 "use_device_name": {"type": "boolean", "description": "true names the entity after its device, following renames (Home Assistant 2026.10+, named device); false restores the integration name. Not with name."},
@@ -1383,7 +1387,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
                 },
                 }},
             },
-            "required": ["entity_id", "changes"],
+            "required": ["changes"],
         },
     },
     {

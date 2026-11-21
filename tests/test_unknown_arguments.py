@@ -31,7 +31,7 @@ CASES = [
     ('list_files', {'directory': 'www'}, 'path'),
     ('read_file', {'filename': 'www/private.txt'}, 'path'),
     ('get_yaml_config', {'filename': 'private.yaml'}, 'file'),
-    ('set_entity', {'entity_ids': ['light.private'], 'changes': {'name': 'new'}}, 'entity_id'),
+    ('set_entity', {'entities': ['light.private'], 'changes': {'name': 'new'}}, 'entity_id'),
     ('delete_entity', {'entity': 'light.private'}, 'entity_id'),
     ('set_device', {'device': 'private', 'changes': {'name': 'new'}}, 'device_id'),
     ('remove_device', {'device': 'private'}, 'device_id'),

@@ -86,6 +86,7 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "blueprint.delete.consumers": "Delete {domain} blueprint '{rel}' (still in use: {count})",
     # Entity registry.
     "set_entity": "Update registry metadata ({fields}) for {entity_id}",
+    "set_entity.bulk": "Update registry metadata ({fields}) for entities in bulk ({count})",
     "delete_entity": "Delete the registry entry for {entity_id}",
     # Location registry.
     "location.create": "Create location {name}",
@@ -203,6 +204,7 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
 # known diff key gets a title and consequence so Summary never has to expose a
 # technical path or rendered YAML. The generated catalog is the frontend API.
 _APPROVAL_SUMMARY_TITLE_OVERRIDES = MappingProxyType({
+    "set_entity.bulk": "Update entities in bulk ({count})",
     "dashboard_card.add": "Add a card to dashboard '{label}'",
     "dashboard_card.add.section": "Add a card to dashboard '{label}'",
     "dashboard_card.edit": "Update a card on dashboard '{label}'",
@@ -267,6 +269,7 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
         "Phoenix will run the integration's own fix for this repair, answering it with the agent's "
         "values below. The integration decides what the fix changes, and Phoenix cannot roll it back."
     ),
+    "set_entity.bulk": "This will apply the same registry change to each entity listed below.",
     "delete_entity": "This will delete the registry entry for {entity_id}. The entity may be recreated later by its integration.",
     "remove_device": "This will remove {device_id} from its integration. The device may need to be added again.",
     "install_esphome_firmware": "This will compile and flash firmware to {label}. Do not disconnect the device during the update.",

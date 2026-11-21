@@ -183,6 +183,7 @@ ALLOW_IDENTICAL = frozenset({
     "voice.local_state",              # placeholders only: "{name}: {state}."
     "panel.settings.selectedOptionHelp",  # placeholders only: "{option}: {description}"
     "panel.settings.modelWithMode",   # "{model} ({mode})": placeholders and brackets only
+    "panel.approvals.previewEntityNamed",  # "{name} ({id})": placeholders and brackets only
     "panel.perms.colId",              # "ID"
     "panel.mesa.colId",               # "ID"
     "panel.accessKeys.namePlaceholder",   # "my_access_key", a literal example value

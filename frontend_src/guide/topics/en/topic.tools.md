@@ -295,6 +295,7 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 - Subentries and repair fixes always wait for your approval. An AI agent subentry's settings decide which tools it gets. A fix runs the integration's own code.
 - Before asking, an agent can look at the first form of a reconfiguration, subentry, or fix without your approval. It sees the fields and their labels, not the stored settings, and nothing is submitted.
 - Manage entity registry renames entities and devices and changes entity IDs, areas, floors, labels, and categories. `recorder.purge_entities` needs it too, because it deletes history.
+- One request can hide, show, enable, disable, label, or categorize up to 500 entities, with a single approval when it needs one. Phoenix checks each entity on its own, so one it can't change doesn't stop the rest.
 - Radio management changes Zigbee networks. Groups, bindings, and device properties also need Physical control. MESA checks changes to a Zigbee device.
 - A Zigbee device with no entities gives MESA nothing to check, so Advisory warns and goes ahead. MESA refuses when it's Enforced, when it failed to start, or when you stored a profile for that device.
 - Backup creates and lists backups, but can't restore one.
