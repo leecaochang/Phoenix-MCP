@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import io
 import logging
 import math
+import time
 from datetime import datetime, timedelta
 from collections.abc import Mapping
 from typing import Any, Literal, cast
@@ -225,22 +226,98 @@ def statistic_timestamp(row: Mapping[str, Any]) -> datetime | None:
     return None
 
 
-def retention_metadata(kind: Literal["short_term", "long_term"], keep_days: int) -> dict[str, Any]:
-    """Describe which Recorder store backs a response."""
+def retention_metadata(
+    kind: Literal["short_term", "long_term"], keep_days: int, oldest: datetime | None = None
+) -> dict[str, Any]:
+    """Describe which Recorder store backs a response, with its oldest stored state when known."""
     if kind == "short_term":
-        return {"kind": kind, "configured_days": keep_days}
+        return {"kind": kind, "configured_days": keep_days,
+                **({"oldest_stored_state": iso_utc(oldest)} if oldest is not None else {})}
     return {"kind": kind}
 
 
 def retention_warnings(
-    kind: Literal["short_term", "long_term"], start: datetime, keep_days: int, now: datetime
+    kind: Literal["short_term", "long_term"], start: datetime, keep_days: int, now: datetime,
+    oldest: datetime | None = None,
 ) -> list[str]:
-    """Warn when a short-term request starts before the configured Recorder retention."""
-    if kind == "short_term" and start < now - timedelta(days=keep_days):
+    """Warn when a short-term request starts before what the Recorder holds.
+
+    With the oldest stored state known, that decides; otherwise the configured retention does.
+    """
+    if kind != "short_term":
+        return []
+    if oldest is not None:
+        if start < oldest:
+            return [f"The Recorder's oldest stored state is from {iso_utc(oldest)}; it holds nothing earlier."]
+        return []
+    if start < now - timedelta(days=keep_days):
         return [
             f"The requested start is older than the configured {keep_days}-day short-term Recorder retention; earlier data may be unavailable."
         ]
     return []
+
+
+def read_oldest_state(hass: HomeAssistant) -> datetime | None:
+    """The time of the Recorder's oldest stored state, or None when it holds none. Recorder executor only."""
+    # Local: optional component, imported only when this path runs.
+    from homeassistant.components.recorder.queries import find_oldest_state
+    from homeassistant.components.recorder.util import session_scope
+
+    with session_scope(hass=hass, read_only=True) as session:
+        stamp = session.execute(find_oldest_state()).scalar()
+    return datetime.fromtimestamp(stamp, tz=dt_util.UTC) if isinstance(stamp, (int, float)) else None
+
+
+# The oldest stored state moves only when a purge runs, so one read serves every page of a
+# call, and calls close together, without a query per entity.
+OLDEST_STATE_CACHE_SECONDS = 60.0
+_OLDEST_STATE_KEY = "phoenix_mcp_recorder_oldest_state"
+
+
+async def oldest_stored_state(instance: Any, hass: HomeAssistant) -> datetime | None:
+    """The Recorder's oldest stored state, or None when it holds none or cannot be read."""
+    cached = hass.data.get(_OLDEST_STATE_KEY)
+    if isinstance(cached, tuple) and time.monotonic() - cached[0] < OLDEST_STATE_CACHE_SECONDS:
+        return cast(datetime | None, cached[1])
+    try:
+        oldest = await instance.async_add_executor_job(read_oldest_state, hass)
+    except Exception:  # the configured retention still answers
+        _LOGGER.debug("The Recorder's oldest stored state could not be read", exc_info=True)
+        oldest = None
+    value = oldest if isinstance(oldest, datetime) else None
+    hass.data[_OLDEST_STATE_KEY] = (time.monotonic(), value)
+    return value
+
+
+def read_statistic_issues(hass: HomeAssistant, statistic_id: str) -> list[dict[str, Any]]:
+    """Core's statistics validation issues for one statistic. Recorder executor only."""
+    # Local: optional component, imported only when this path runs.
+    from homeassistant.components.recorder import statistics as recorder_stats
+
+    return [issue.as_dict() for issue in recorder_stats.validate_statistics(hass).get(statistic_id, [])]
+
+
+async def statistic_issue_warnings(instance: Any, hass: HomeAssistant, statistic_id: str) -> list[str]:
+    """One warning naming what Core's statistics check reports for a statistic, or none."""
+    try:
+        issues = await instance.async_add_executor_job(read_statistic_issues, hass, statistic_id)
+    except Exception:  # the warning is advisory
+        _LOGGER.debug("Statistics validation failed for %s", statistic_id, exc_info=True)
+        return []
+    if not isinstance(issues, list):
+        return []
+    named = []
+    for issue in issues:
+        if not isinstance(issue, dict) or not isinstance(issue.get("type"), str):
+            continue
+        data = issue.get("data")
+        if not isinstance(data, dict):
+            data = {}
+        details = ", ".join(f"{key}={value}" for key, value in data.items() if key != "statistic_id")
+        named.append(f"{issue['type']} ({details})" if details else issue["type"])
+    if not named:
+        return []
+    return [f"Home Assistant's statistics check reports for this statistic: {'; '.join(named)}."]
 
 
 def recorder_envelope(

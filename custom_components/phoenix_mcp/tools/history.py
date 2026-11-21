@@ -39,8 +39,8 @@ from ..policy_engine import (
 from ..recorder_queries import (
     backward_page_start, ceil_us, compact_row_page, floor_us, forward_page_end, from_us, iso_utc, local_iso,
     MAX_SIGNIFICANT_STATES_RANGE, newest_page, parse_recorder_window, read_statistic_metadata, read_statistic_values,
-    read_statistics_page, recorder_envelope, RecorderWindow, retention_metadata,
-    retention_warnings, row_timestamp, state_timestamp, statistic_page, STATISTIC_PERIOD_LIMITS,
+    oldest_stored_state, read_statistics_page, recorder_envelope, RecorderWindow, retention_metadata,
+    retention_warnings, statistic_issue_warnings, row_timestamp, state_timestamp, statistic_page, STATISTIC_PERIOD_LIMITS,
     statistic_timestamp, to_us,
 )
 from ..request_authority import check_request_authority, request_authority
@@ -211,6 +211,7 @@ async def _history_page(args: dict, access_key: AccessKeyRecord, hass: HomeAssis
 
         instance = get_instance(hass)
         keep_days = instance.keep_days
+        oldest = await oldest_stored_state(instance, hass)
 
         async def fetch(after: datetime, before: datetime, count: int | None) -> list[Any]:
             fn: functools.partial[Any]
@@ -289,7 +290,7 @@ async def _history_page(args: dict, access_key: AccessKeyRecord, hass: HomeAssis
     else:
         covered_start = window.page_start
         covered_end = cursor if cursor is not None else window.end
-    warnings = retention_warnings("short_term", window.start, keep_days, utcnow())
+    warnings = retention_warnings("short_term", window.start, keep_days, utcnow(), oldest)
     body = recorder_envelope(
         entity_id=entity_id,
         window=window,
@@ -304,7 +305,7 @@ async def _history_page(args: dict, access_key: AccessKeyRecord, hass: HomeAssis
         effective_limit=window.limit,
         has_more=has_more,
         next_cursor=cursor,
-        retention=retention_metadata("short_term", keep_days),
+        retention=retention_metadata("short_term", keep_days, oldest),
         warnings=warnings,
         result_key="history",
         newest_first=newest,
@@ -530,9 +531,10 @@ async def _history_summary_many(
     unavailable: list[str] = []
     not_summarized: list[str] = []
     keep_days: Any = None
+    oldest: datetime | None = None
 
     def build(still: set[str]) -> dict[str, Any]:
-        warnings = selection_warnings + retention_warnings("short_term", window.start, keep_days, now)
+        warnings = selection_warnings + retention_warnings("short_term", window.start, keep_days, now, oldest)
         kept = [row for entity_id, row in rows.items() if entity_id in still]
         if window.end > now:
             warnings.append("end_time is in the future; the summary stops at the current time.")
@@ -571,7 +573,7 @@ async def _history_summary_many(
                             ("unavailable", [e for e in unavailable if e in still])):
             if values:
                 body[key] = values
-        body["retention"] = retention_metadata("short_term", keep_days)
+        body["retention"] = retention_metadata("short_term", keep_days, oldest)
         body["warnings"] = warnings
         return body
 
@@ -584,6 +586,7 @@ async def _history_summary_many(
 
         instance = get_instance(hass)
         keep_days = instance.keep_days
+        oldest = await oldest_stored_state(instance, hass)
         deadline = time.monotonic() + HISTORY_SUMMARY_BATCH_SECONDS
         # Whatever does not fit is named, so every entity still to come counts as
         # its name; the envelope estimate leaves room for the warnings. The built
@@ -697,6 +700,7 @@ async def _history_rows_many(
     unscanned: list[str] = []
     unavailable: list[str] = []
     keep_days: Any = None
+    oldest: datetime | None = None
 
     def build(still: set[str]) -> dict[str, Any]:
         warnings = list(dict.fromkeys(page_warnings))
@@ -725,7 +729,7 @@ async def _history_rows_many(
                             ("unscanned", unscanned), ("unavailable", unavailable)):
             if listed := [e for e in values if e in still]:
                 body[key] = listed
-        body["retention"] = retention_metadata("short_term", keep_days)
+        body["retention"] = retention_metadata("short_term", keep_days, oldest)
         body["warnings"] = warnings
         return body
 
@@ -737,6 +741,7 @@ async def _history_rows_many(
         from homeassistant.components.recorder import get_instance, is_entity_recorded
 
         keep_days = get_instance(hass).keep_days
+        oldest = await oldest_stored_state(get_instance(hass), hass)
         deadline = time.monotonic() + HISTORY_SUMMARY_BATCH_SECONDS
         names = [_stored_bytes(entity_id) for entity_id in read_ids]
         to_come = sum(names)
@@ -813,6 +818,7 @@ async def _history_summary(
                 "Home Assistant's Recorder does not record this entity, so there is no history to summarize."
             ), "invalid_request", entity_id
         keep_days = instance.keep_days
+        oldest = await oldest_stored_state(instance, hass)
         summary = await _scan_summary(
             instance, hass, entity_id, access_key, to_us(window.page_start), to_us(end),
             HISTORY_SUMMARY_MAX_SECONDS, attribute)
@@ -829,14 +835,14 @@ async def _history_summary(
         access_key = authority.current_access_key()
     if resolve_read(entity_id, access_key, hass) in (Permission.NOT_FOUND, Permission.NO_ACCESS, Permission.DENY):
         return _tool_error("Entity not found."), "denied", entity_id
-    warnings = retention_warnings("short_term", window.page_start, keep_days, now)
+    warnings = retention_warnings("short_term", window.page_start, keep_days, now, oldest)
     if window.end > now:
         warnings.append("end_time is in the future; the summary stops at the current time.")
     def build(count: int) -> dict:
         # A label is a whole attribute value, so fifty of them can pass the result bound.
         body = summary_body(
             entity_id, (window.start, window.end), summary, max_states=count,
-            retention=retention_metadata("short_term", keep_days), warnings=list(warnings),
+            retention=retention_metadata("short_term", keep_days, oldest), warnings=list(warnings),
             continued=window.page_start > window.start,
         )
         return body if attribute is None else {"attribute": attribute, **body}
@@ -1078,9 +1084,16 @@ async def _statistics_page(args: dict, access_key: AccessKeyRecord, hass: HomeAs
             "No statistics in this page. Later pages may hold them: continue with next_cursor through unread_range before concluding there are none."
         )
     elif not statistics:
-        warnings.append(
-            "No statistics were returned. The entity may not expose a state_class, may not produce Recorder statistics, or may have no data in this period."
-        )
+        if units is not None:
+            warnings.append("This statistic has no rows in the requested window.")
+        elif not unit_warnings:
+            warnings.append(
+                "Home Assistant keeps no statistics under this ID: it compiles them only for entities with a "
+                "state_class. Use get_history for the state history."
+            )
+        else:
+            warnings.append("No statistics were returned for this window.")
+        warnings += await statistic_issue_warnings(instance, hass, entity_id)
     body = recorder_envelope(
         entity_id=entity_id,
         window=window,

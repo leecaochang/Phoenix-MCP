@@ -104,7 +104,7 @@ async def test_empty_five_minute_page_can_have_more_and_warn_about_retention(has
     assert len(body["warnings"]) == 2
 
 
-async def test_an_empty_final_statistics_page_says_the_entity_may_have_none(hass) -> None:
+async def test_an_empty_final_statistics_page_says_the_entity_has_none(hass) -> None:
     hass.states.async_set("sensor.power", "12", {})
     instance, _ = _recorder([])
     with patch("homeassistant.components.recorder.get_instance", return_value=instance):
@@ -113,7 +113,22 @@ async def test_an_empty_final_statistics_page_says_the_entity_may_have_none(hass
         )
     body = _json(content)
     assert outcome == "allowed" and body["has_more"] is False and "unread_range" not in body
-    assert any("may not expose a state_class" in warning for warning in body["warnings"])
+    assert any(warning.startswith("Home Assistant keeps no statistics under this ID") for warning in body["warnings"])
+
+
+async def test_an_empty_page_with_unreadable_metadata_claims_neither_case(hass) -> None:
+    hass.states.async_set("sensor.power", "12", {"state_class": "measurement"})
+    instance = MagicMock()
+    instance.keep_days = 10
+    instance.async_add_executor_job = AsyncMock(
+        return_value=([], None, ["The unit could not be read from Recorder metadata, so these values are unlabelled."]))
+    with patch("homeassistant.components.recorder.get_instance", return_value=instance):
+        content, _outcome, _ = await _call(
+            {"entity_id": "sensor.power", "start_time": "6h", "period": "hour", "limit": 100}, hass,
+        )
+    warnings = _json(content)["warnings"]
+    assert "No statistics were returned for this window." in warnings
+    assert not any("keeps no statistics" in warning or "no rows in the requested" in warning for warning in warnings)
 
 
 async def test_statistics_returns_rows_and_complete_final_page(hass) -> None:

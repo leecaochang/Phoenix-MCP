@@ -182,7 +182,9 @@ async def test_a_start_older_than_the_oldest_record_is_unrecorded(recorder_mock,
     body = await _summary(hass, "light.desk", start, start + 1200)
     assert body["state_at_start"] is None and body["unrecorded_seconds"] == 600.0
     assert body["complete"] is False
-    assert any("short-term Recorder retention" in warning for warning in body["warnings"])
+    # The Recorder's own oldest state decides, not the configured keep_days.
+    assert any(warning.startswith("The Recorder's oldest stored state is from") for warning in body["warnings"])
+    assert body["retention"]["oldest_stored_state"]
 
 
 async def test_simultaneous_rows_count_as_the_last_in_recorder_order(recorder_mock, hass: HomeAssistant) -> None:
