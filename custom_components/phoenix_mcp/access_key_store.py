@@ -350,6 +350,7 @@ class AccessKeyRecord:
     cap_registry_write: str = CAP_DENY
     cap_radio_write: str = CAP_DENY
     cap_energy_write: str = CAP_DENY
+    cap_statistics_write: str = CAP_DENY
     cap_dashboard_resources: str = CAP_DENY
     cap_backup: str = CAP_DENY
     cap_filesystem: str = CAP_DENY

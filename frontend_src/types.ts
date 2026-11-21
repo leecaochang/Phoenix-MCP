@@ -54,6 +54,7 @@ export interface CapabilityFlagsMap {
   cap_registry_write: CapMode;
   cap_radio_write: CapMode;
   cap_energy_write: CapMode;
+  cap_statistics_write: CapMode;
   cap_dashboard_resources: CapMode;
   cap_backup: CapMode;
   cap_filesystem: CapMode;
@@ -671,6 +672,7 @@ export interface PatchAccessKeyBody {
   cap_registry_write?: CapMode;
   cap_radio_write?: CapMode;
   cap_energy_write?: CapMode;
+  cap_statistics_write?: CapMode;
   cap_dashboard_resources?: CapMode;
   cap_backup?: CapMode;
   cap_filesystem?: CapMode;
@@ -817,7 +819,8 @@ export type VersionResourceType =
   | "area"
   | "floor"
   | "label"
-  | "category";
+  | "category"
+  | "statistic";
 
 export interface VersionSummary {
   id: string;

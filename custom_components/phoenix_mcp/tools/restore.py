@@ -39,6 +39,7 @@ from .locations import restore_location_version
 from .lovelace import _active_content, _execute_set_dashboard_config
 from .recovery import _execute_restore_configuration, _tool_restore_configuration
 from .registry import _execute_set_device, _execute_set_entity
+from .statistics_repair import async_restore_statistic
 
 
 def _restore_access_key(user_id: str) -> AccessKeyRecord:
@@ -413,6 +414,8 @@ async def async_restore_version(
             return await _execute_set_device(
                 {"device_id": resource_id, **fields}, access_key, hass, data
             )
+        if resource_type == "statistic":
+            return await async_restore_statistic(record, target, side, access_key, hass, data)
         return _tool_error(f"Cannot restore resource type '{resource_type}'."), "invalid_request", "async_restore_version"
     finally:
         _restore_ctx.reset(ctx)

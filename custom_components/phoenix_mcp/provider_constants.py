@@ -325,7 +325,8 @@ AGENT_CHAT_TOOL_GROUPS: Mapping[str, tuple[tuple[str, ...], str]] = MappingProxy
                 "get_notifications", "send_notification", "get_audit_summary", "restart_ha"),
                "Home Assistant logs, diagnostics, system health, repairs, config check, configuration, "
                "notifications, the Phoenix audit summary and restart."),
-    "energy": (("energy", "solar"), "Energy dashboard configuration and solar forecast."),
+    "energy": (("energy", "solar", "repair_statistic"),
+               "Energy dashboard configuration, solar forecast, and repairs to Recorder statistics."),
     "integrations": (("integration", "fix_repair", "remove_device"),
                      "Integrations: list, add, remove, reload, enable, reconfigure, subentries, repair fixes, and "
                      "removing devices."),

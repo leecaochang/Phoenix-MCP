@@ -265,6 +265,10 @@
       "device.zigbee_reporting": "skonfigurowano raportowanie Zigbee: {cluster}.{attribute}",
       "energy.sources": "źródła: {count}, urządzenia: {devices}",
       "entity.changed": "zmieniono: {fields}",
+      "statistic.adjusted": "suma dostosowana od {start}",
+      "statistic.unit": "jednostka: {unit} (było {before})",
+      "statistic.cleared": "statystyki usunięte; zachowane wartości godzinowe: {rows}",
+      "statistic.imported": "zaimportowane zapisane wartości godzinowe: {rows}",
       "entity.removed": "usunięto wpis rejestru",
       "loc.card": "karta {index}",
       "loc.section": "sekcja {index}",
@@ -335,6 +339,7 @@
       "typeFloor": "Piętro",
       "typeLabel": "Etykieta",
       "typeCategory": "Kategoria",
+      "typeStatistic": "Statystyka",
       "search": "Szukaj w zmianach...",
       "allTypes": "Wszystkie typy",
       "allActions": "Wszystkie działania",
@@ -473,6 +478,10 @@
       "cap_energy_write": {
         "description": "Zmieniaj, które statystyki zasilają panel energii: sieć, słońce, bateria, gaz, woda i pojedyncze urządzenia.",
         "label": "Zarządzaj panelem energii"
+      },
+      "cap_statistics_write": {
+        "label": "Zarządzaj statystykami",
+        "description": "Dostosuj sumę statystyki po wyzerowaniu licznika oraz usuń statystykę lub zmień etykietę jej jednostki, gdy Home Assistant zgłosi problem."
       },
       "cap_esphome_flash": {
         "description": "Instaluj oprogramowanie na urządzeniach ESPHome bezprzewodowo. Wadliwy obraz może wymagać naprawy przez kabel.",
@@ -716,6 +725,9 @@
       "set_device": "Zaktualizuj metadane rejestru urządzeń ({fields}) dla {device_id}",
       "set_entity": "Zaktualizuj metadane rejestru ({fields}) dla {entity_id}",
       "set_entity.bulk": "Zaktualizuj metadane rejestru ({fields}) dla wielu encji ({count})",
+      "statistic.adjust_sum": "Dostosuj sumę statystyk {statistic_id}",
+      "statistic.clear": "Usuń statystyki {statistic_id}",
+      "statistic.set_unit": "Zmień etykietę jednostki statystyk {statistic_id}",
       "zigbee_binding": "Zmień powiązanie urządzenia Zigbee",
       "zigbee_group": "Zmień grupę Zigbee",
       "zigbee_options": "Zmień opcje urządzenia Zigbee2MQTT",
@@ -2603,6 +2615,12 @@
       "set_device.title": "Zaktualizuj metadane rejestru urządzeń ({fields}) dla {device_id}",
       "set_entity.body": "Spowoduje to zastosowanie proponowanej zmiany konfiguracji.",
       "set_entity.title": "Zaktualizuj metadane rejestru ({fields}) dla {entity_id}",
+      "statistic.adjust_sum.body": "Spowoduje to zmianę sumy z jednej godziny i każdej późniejszej sumy o tę samą wartość.",
+      "statistic.adjust_sum.title": "Dostosuj sumę statystyk {statistic_id}",
+      "statistic.clear.body": "Spowoduje to usunięcie wszystkich zapisanych statystyk tej encji. Phoenix zachowuje kopię wartości godzinowych, aby można je było przywrócić.",
+      "statistic.clear.title": "Usuń statystyki {statistic_id}",
+      "statistic.set_unit.body": "Zapisane wartości otrzymają nową jednostkę encji bez przeliczania.",
+      "statistic.set_unit.title": "Zmień etykietę jednostki statystyk {statistic_id}",
       "set_entity.bulk.body": "Spowoduje to zastosowanie tej samej zmiany rejestru do każdej encji wymienionej poniżej.",
       "set_entity.bulk.title": "Zaktualizuj wiele encji ({count})",
       "zigbee_binding.body": "Spowoduje to zmianę bezpośredniego sterowania między dwoma urządzeniami Zigbee. Przejrzyj poniżej oba urządzenia i wybrane klastry.",

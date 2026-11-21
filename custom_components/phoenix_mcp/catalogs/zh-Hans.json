@@ -138,6 +138,10 @@
         "label": "管理能源仪表盘",
         "description": "更改为能源仪表盘提供数据的统计项：电网、太阳能、电池、燃气、水以及各个设备。"
       },
+      "cap_statistics_write": {
+        "label": "管理统计数据",
+        "description": "在电表重置后调整统计总和，并删除 Home Assistant 报告了问题的统计数据或重新标注其单位。"
+      },
       "cap_registry_read": {
         "label": "读取注册表",
         "description": "列出包含可访问实体的区域、楼层、地点和设备，并列出标签、自动化、脚本、场景和辅助元素。"
@@ -952,6 +956,7 @@
       "typeFloor": "楼层",
       "typeLabel": "标签",
       "typeCategory": "类别",
+      "typeStatistic": "统计数据",
       "search": "搜索更改...",
       "allTypes": "所有类型",
       "allActions": "所有操作",
@@ -1065,6 +1070,10 @@
       "cards.was": "卡片：{count}（原为 {before}）",
       "config_entry.removed": "集成已移除",
       "entity.changed": "已更改：{fields}",
+      "statistic.adjusted": "自 {start} 起已调整总和",
+      "statistic.unit": "单位：{unit}（原为 {before}）",
+      "statistic.cleared": "已删除统计数据；保留的每小时数值：{rows}",
+      "statistic.imported": "已导入保存的每小时数值：{rows}",
       "entity.removed": "注册表条目已移除",
       "device.changed": "已更改：{fields}",
       "device.zigbee_options": "已更改 Zigbee2MQTT 选项：{keys}",
@@ -1148,6 +1157,9 @@
       "set_device": "更新 {device_id} 的设备注册表元数据（{fields}）",
       "set_entity": "更新 {entity_id} 的注册表元数据（{fields}）",
       "set_entity.bulk": "批量更新多个实体的注册表元数据（{fields}）（{count}）",
+      "statistic.adjust_sum": "调整 {statistic_id} 的统计总和",
+      "statistic.clear": "删除 {statistic_id} 的统计数据",
+      "statistic.set_unit": "重新标注 {statistic_id} 的统计单位",
       "zigbee_binding": "更改 Zigbee 设备绑定",
       "zigbee_group": "更改 Zigbee 群组",
       "zigbee_permit": "开放 Zigbee 网络以允许设备加入",
@@ -2462,6 +2474,12 @@
       "set_device.title": "更新 {device_id} 的设备注册表元数据（{fields}）",
       "set_entity.body": "这将应用建议的配置更改。",
       "set_entity.title": "更新 {entity_id} 的注册表元数据（{fields}）",
+      "statistic.adjust_sum.body": "这会让某一小时的总和以及之后的每个总和都改变相同的量。",
+      "statistic.adjust_sum.title": "调整 {statistic_id} 的统计总和",
+      "statistic.clear.body": "这会删除此实体保存的全部统计数据。Phoenix 会保留每小时数值的副本，以便恢复。",
+      "statistic.clear.title": "删除 {statistic_id} 的统计数据",
+      "statistic.set_unit.body": "这会让保存的数值改用实体的新单位，而不进行换算。",
+      "statistic.set_unit.title": "重新标注 {statistic_id} 的统计单位",
       "set_entity.bulk.body": "这会对下方列出的每个实体应用相同的注册表更改。",
       "set_entity.bulk.title": "批量更新实体（{count}）",
       "zigbee_binding.body": "这将更改两个 Zigbee 设备之间的直接控制。请在下方查看两个设备和所选集群。",
@@ -3599,7 +3617,8 @@
       "mesa_get_caller_context": "告诉智能体它在 MESA 中是谁，以及拥有哪些角色。",
       "mesa_request_lease": "为实体申请一个短期租约，让其他智能体知道它们正在使用中。它不会阻止任何其他操作。",
       "mesa_release_lease": "提前归还租约。",
-      "home_request": "把家庭请求交给 Phoenix，由它用自己的 AI 模型和密钥的权限来处理。"
+      "home_request": "把家庭请求交给 Phoenix，由它用自己的 AI 模型和密钥的权限来处理。",
+      "repair_statistic": "调整统计数据的总和，或删除、重新标注 Home Assistant 报告了问题的统计数据。"
     },
     "someCalls": "部分调用",
     "ref": {

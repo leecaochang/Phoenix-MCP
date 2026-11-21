@@ -838,6 +838,12 @@
       "set_device.title": "Päivitä laiterekisterin metatiedot ({fields}) laitteelle {device_id}",
       "set_entity.body": "Tämä ottaa ehdotetun kokoonpanomuutoksen käyttöön.",
       "set_entity.title": "Päivitä rekisterin metatiedot ({fields}) entiteetille {entity_id}",
+      "statistic.adjust_sum.body": "Tämä muuttaa yhden tunnin summaa ja jokaista myöhempää summaa samalla määrällä.",
+      "statistic.adjust_sum.title": "Säädä tilaston {statistic_id} summaa",
+      "statistic.clear.body": "Tämä poistaa kaikki tämän entiteetin tallennetut tilastot. Phoenix säilyttää kopion tuntiarvoista, jotta ne voidaan palauttaa.",
+      "statistic.clear.title": "Poista tilaston {statistic_id} tiedot",
+      "statistic.set_unit.body": "Tämä antaa tallennetuille arvoille entiteetin uuden yksikön muuntamatta niitä.",
+      "statistic.set_unit.title": "Merkitse tilaston {statistic_id} yksikkö uudelleen",
       "set_entity.bulk.body": "Tämä tekee saman rekisterimuutoksen jokaiselle alla luetellulle entiteetille.",
       "set_entity.bulk.title": "Päivitä useita entiteettejä ({count})",
       "targets.dynamicAccessible": "Käytettävissä olevat laitteet selvitetään uudelleen suoritushetkellä, ja ne voivat olla muuttuneet.",
@@ -1191,6 +1197,10 @@
         "description": "Vaihda, mitkä tilastot syöttävät energiakojelautaa: sähköverkko, aurinko, akku, kaasu, vesi ja yksittäiset laitteet.",
         "label": "Hallitse energiakojelautaa"
       },
+      "cap_statistics_write": {
+        "label": "Hallitse tilastoja",
+        "description": "Säädä tilaston summaa mittarin nollauksen jälkeen ja poista tilasto tai merkitse sen yksikkö uudelleen, kun Home Assistant ilmoittaa ongelmasta."
+      },
       "cap_esphome_flash": {
         "description": "Asenna laiteohjelmisto ESPHome-laitteisiin langattomasti. Virheellisen kuvan korjaaminen voi vaatia kaapelin.",
         "label": "ESPHome-laiteohjelmiston asennus"
@@ -1350,6 +1360,7 @@
       "typeFloor": "Kerros",
       "typeLabel": "Tunniste",
       "typeCategory": "Luokka",
+      "typeStatistic": "Tilasto",
       "typeHelper": "Apuri",
       "typeScene": "Tilanne",
       "typeScript": "Skripti",
@@ -1715,6 +1726,9 @@
       "set_device": "Päivitä laiterekisterin metatiedot ({fields}) laitteelle {device_id}",
       "set_entity": "Päivitä rekisterin metatiedot ({fields}) entiteetille {entity_id}",
       "set_entity.bulk": "Päivitä rekisterin metatiedot ({fields}) usealle entiteetille ({count})",
+      "statistic.adjust_sum": "Säädä tilaston {statistic_id} summaa",
+      "statistic.clear": "Poista tilaston {statistic_id} tiedot",
+      "statistic.set_unit": "Merkitse tilaston {statistic_id} yksikkö uudelleen",
       "update_calendar_event": "Päivitä kalenteritapahtuma",
       "zigbee_binding": "Muuta Zigbee-laitteen sidontaa",
       "zigbee_group": "Muuta Zigbee-ryhmää",
@@ -2719,6 +2733,10 @@
       "device.zigbee_reporting": "määritti Zigbee-raportoinnin: {cluster}.{attribute}",
       "energy.sources": "lähteet: {count}, laitteet: {devices}",
       "entity.changed": "muutti: {fields}",
+      "statistic.adjusted": "summaa säädetty alkaen {start}",
+      "statistic.unit": "yksikkö: {unit} (oli {before})",
+      "statistic.cleared": "tilastot poistettu; säilytetyt tuntiarvot: {rows}",
+      "statistic.imported": "tallennetut tuntiarvot tuotu: {rows}",
       "entity.removed": "rekisterimerkintä poistettu",
       "loc.card": "kortti {index}",
       "loc.section": "osio {index}",

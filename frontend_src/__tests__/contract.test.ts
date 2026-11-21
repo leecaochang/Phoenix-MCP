@@ -63,6 +63,7 @@ const ACCESS_KEY_RECORD_KEYS = {
   cap_radio_write: true,
   cap_energy_write: true,
   cap_dashboard_resources: true,
+  cap_statistics_write: true,
   cap_backup: true,
   cap_filesystem: true,
   cap_yaml_edit: true,
@@ -101,6 +102,7 @@ const VERSION_RESOURCE_TYPES = {
   floor: true,
   label: true,
   category: true,
+  statistic: true,
 } satisfies Record<VersionResourceType, true>;
 
 describe("frontend/backend version resource type contract", () => {

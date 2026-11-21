@@ -213,6 +213,7 @@ TOOL_EXAMPLES: dict[str, dict] = {
     "delete_dashboard": {"dashboard_id": "dashboard_energy"},
     "list_dashboard_resources": {},
     "set_dashboard_resource": {"operation": "create", "url": "/local/my-card.js", "type": "module"},
+    "repair_statistic": {"statistic_id": "sensor.energy_meter", "operation": "adjust_sum", "start_time": "2026-11-20T03:00:00+00:00", "adjustment": -1520.4},
     "get_dashboard_config": {"entity_id": "light.living_room"},
     "set_dashboard_config": {
         "url_path": "dashboard-energy",

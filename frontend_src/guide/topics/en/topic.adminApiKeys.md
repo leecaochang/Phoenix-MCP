@@ -96,6 +96,7 @@ Each key has these 32 fields. Each takes `deny`, `allow`, or `confirm`, but only
 | `cap_registry_write` | Yes | [{{label:caps.cap_registry_write.label}}](guide:window.capabilities#registry-write) |
 | `cap_radio_write` | Yes | [{{label:caps.cap_radio_write.label}}](guide:window.capabilities#radio-write) |
 | `cap_energy_write` | Yes | [{{label:caps.cap_energy_write.label}}](guide:window.capabilities#energy-write) |
+| `cap_statistics_write` | Yes | [{{label:caps.cap_statistics_write.label}}](guide:window.capabilities#statistics-write) |
 | `cap_dashboard_resources` | Yes | [{{label:caps.cap_dashboard_resources.label}}](guide:window.capabilities#dashboard-resources) |
 | `cap_backup` | Yes | [{{label:caps.cap_backup.label}}](guide:window.capabilities#backup) |
 | `cap_filesystem` | No | [{{label:caps.cap_filesystem.label}}](guide:window.capabilities#filesystem) |
@@ -357,7 +358,7 @@ A preset saves a key's settings so you can switch back to them later. `{pid}` is
 
 Presets are off by default. Turn on the `access_key_presets_enabled` setting first. Until then, every preset endpoint answers `403`, before it looks up the key.
 
-A preset holds the key's settings: `caps` (all 32 capabilities), `persona`, `permissions`, `pass_through`, `use_assist_exposure`, and `announce_all_tools`.
+A preset holds the key's settings: `caps` (all 33 capabilities), `persona`, `permissions`, `pass_through`, `use_assist_exposure`, and `announce_all_tools`.
 
 It also holds `confirm_inline_wait_seconds`, `rate_limit_requests`, and `rate_limit_burst`, plus its own `id`, `name`, and `created_at`. The key's name and notes aren't part of it.
 

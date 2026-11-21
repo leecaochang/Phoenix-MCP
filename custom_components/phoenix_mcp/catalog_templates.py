@@ -87,6 +87,10 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     # Entity registry.
     "set_entity": "Update registry metadata ({fields}) for {entity_id}",
     "set_entity.bulk": "Update registry metadata ({fields}) for entities in bulk ({count})",
+    # Recorder statistics.
+    "statistic.adjust_sum": "Adjust the statistics sum of {statistic_id}",
+    "statistic.clear": "Delete the statistics of {statistic_id}",
+    "statistic.set_unit": "Relabel the statistics unit of {statistic_id}",
     "delete_entity": "Delete the registry entry for {entity_id}",
     # Location registry.
     "location.create": "Create location {name}",
@@ -270,6 +274,9 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
         "values below. The integration decides what the fix changes, and Phoenix cannot roll it back."
     ),
     "set_entity.bulk": "This will apply the same registry change to each entity listed below.",
+    "statistic.adjust_sum": "This will change the sum at one hour and every later sum by the same amount.",
+    "statistic.clear": "This will delete every stored statistic for this entity. Phoenix keeps a copy of the hourly rows so they can be restored.",
+    "statistic.set_unit": "This will give the stored values the entity's new unit without converting them.",
     "delete_entity": "This will delete the registry entry for {entity_id}. The entity may be recreated later by its integration.",
     "remove_device": "This will remove {device_id} from its integration. The device may need to be added again.",
     "install_esphome_firmware": "This will compile and flash firmware to {label}. Do not disconnect the device during the update.",
@@ -391,6 +398,10 @@ VERSION_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "size.was": "{size} (was {before})",
     "entity.removed": "registry entry removed",
     "entity.changed": "changed: {fields}",
+    "statistic.adjusted": "sum adjusted from {start}",
+    "statistic.unit": "unit: {unit} (was {before})",
+    "statistic.cleared": "statistics deleted; hourly rows kept: {rows}",
+    "statistic.imported": "saved hourly rows imported: {rows}",
     "device.removed": "device registry entry removed",
     "device.changed": "changed: {fields}",
     "device.zigbee_options": "changed Zigbee2MQTT options: {keys}",

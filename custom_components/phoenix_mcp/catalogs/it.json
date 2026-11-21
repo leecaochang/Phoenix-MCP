@@ -666,6 +666,12 @@
       "set_device.title": "Aggiorna i metadati del registro dei dispositivi ({fields}) per {device_id}",
       "set_entity.body": "Verrà applicata la modifica di configurazione proposta.",
       "set_entity.title": "Aggiorna i metadati del registro ({fields}) per {entity_id}",
+      "statistic.adjust_sum.body": "La somma di un'ora e ogni somma successiva cambieranno della stessa quantità.",
+      "statistic.adjust_sum.title": "Regola la somma delle statistiche di {statistic_id}",
+      "statistic.clear.body": "Verranno eliminate tutte le statistiche salvate di questa entità. Phoenix conserva una copia dei valori orari per poterli ripristinare.",
+      "statistic.clear.title": "Elimina le statistiche di {statistic_id}",
+      "statistic.set_unit.body": "I valori salvati assumeranno la nuova unità dell'entità senza essere convertiti.",
+      "statistic.set_unit.title": "Rinomina l'unità delle statistiche di {statistic_id}",
       "set_entity.bulk.body": "Verrà applicata la stessa modifica del registro a ogni entità elencata qui sotto.",
       "set_entity.bulk.title": "Aggiorna più entità ({count})",
       "zigbee_binding.body": "Verrà modificato il controllo diretto tra due dispositivi Zigbee. Rivedi qui sotto entrambi i dispositivi e i cluster selezionati.",
@@ -979,6 +985,10 @@
       "cap_energy_write": {
         "description": "Cambia quali statistiche alimentano la plancia Energia: rete, solare, batteria, gas, acqua e dispositivi singoli.",
         "label": "Gestisci la plancia Energia"
+      },
+      "cap_statistics_write": {
+        "label": "Gestisci statistiche",
+        "description": "Regola la somma di una statistica dopo l'azzeramento di un contatore ed elimina una statistica o rinominane l'unità quando Home Assistant segnala un problema."
       },
       "cap_esphome_flash": {
         "description": "Installa il firmware sui dispositivi ESPHome in modalità wireless. Un'immagine difettosa può richiedere un cavo per essere riparata.",
@@ -1943,6 +1953,10 @@
       "device.zigbee_reporting": "reporting Zigbee configurato: {cluster}.{attribute}",
       "energy.sources": "sorgenti: {count}, dispositivi: {devices}",
       "entity.changed": "modificati: {fields}",
+      "statistic.adjusted": "somma regolata da {start}",
+      "statistic.unit": "unità: {unit} (prima {before})",
+      "statistic.cleared": "statistiche eliminate; valori orari conservati: {rows}",
+      "statistic.imported": "valori orari salvati importati: {rows}",
       "entity.removed": "voce del registro rimossa",
       "loc.card": "scheda {index}",
       "loc.section": "sezione {index}",
@@ -2013,6 +2027,7 @@
       "typeFloor": "Piano",
       "typeLabel": "Etichetta",
       "typeCategory": "Categoria",
+      "typeStatistic": "Statistica",
       "search": "Cerca nelle modifiche...",
       "allTypes": "Tutti i tipi",
       "allActions": "Tutte le azioni",
@@ -2376,6 +2391,9 @@
       "set_device": "Aggiorna i metadati del registro dei dispositivi ({fields}) per {device_id}",
       "set_entity": "Aggiorna i metadati del registro ({fields}) per {entity_id}",
       "set_entity.bulk": "Aggiorna i metadati del registro ({fields}) per più entità ({count})",
+      "statistic.adjust_sum": "Regola la somma delle statistiche di {statistic_id}",
+      "statistic.clear": "Elimina le statistiche di {statistic_id}",
+      "statistic.set_unit": "Rinomina l'unità delle statistiche di {statistic_id}",
       "zigbee_binding": "Modifica il binding di un dispositivo Zigbee",
       "zigbee_group": "Modifica un gruppo Zigbee",
       "zigbee_options": "Modifica le opzioni del dispositivo Zigbee2MQTT",

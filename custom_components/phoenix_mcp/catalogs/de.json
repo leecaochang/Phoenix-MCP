@@ -445,6 +445,10 @@
         "label": "Energie-Dashboard verwalten",
         "description": "Festlegen, welche Statistiken das Energie-Dashboard speisen: Netz, Solar, Batterie, Gas, Wasser und einzelne Geräte."
       },
+      "cap_statistics_write": {
+        "label": "Statistiken verwalten",
+        "description": "Die Summe einer Statistik nach einem Zählerreset anpassen und eine Statistik löschen oder ihre Einheit umbenennen, wenn Home Assistant ein Problem meldet."
+      },
       "cap_backup": {
         "label": "Backup",
         "description": "Backups erstellen und auflisten. Sie über Home Assistant wiederherstellen."
@@ -1641,6 +1645,9 @@
       "set_device": "Geräteregistrierungs-Metadaten ({fields}) für {device_id} aktualisieren",
       "set_entity": "Registrierungs-Metadaten ({fields}) für {entity_id} aktualisieren",
       "set_entity.bulk": "Registrierungs-Metadaten ({fields}) für mehrere Entitäten aktualisieren ({count})",
+      "statistic.adjust_sum": "Statistiksumme von {statistic_id} anpassen",
+      "statistic.clear": "Statistiken von {statistic_id} löschen",
+      "statistic.set_unit": "Statistikeinheit von {statistic_id} umbenennen",
       "zigbee_binding": "Eine Zigbee-Gerätebindung ändern",
       "zigbee_group": "Eine Zigbee-Gruppe ändern",
       "zigbee_options": "Zigbee2MQTT-Geräteoptionen ändern",
@@ -2114,6 +2121,12 @@
       "set_device.title": "Geräteregistrierungs-Metadaten ({fields}) für {device_id} aktualisieren",
       "set_entity.body": "Dadurch wird die vorgeschlagene Konfigurationsänderung übernommen.",
       "set_entity.title": "Registrierungs-Metadaten ({fields}) für {entity_id} aktualisieren",
+      "statistic.adjust_sum.body": "Dadurch ändern sich die Summe zu einer Stunde und jede spätere Summe um denselben Betrag.",
+      "statistic.adjust_sum.title": "Statistiksumme von {statistic_id} anpassen",
+      "statistic.clear.body": "Dadurch werden alle gespeicherten Statistiken dieser Entität gelöscht. Phoenix behält eine Kopie der Stundenwerte, damit sie wiederhergestellt werden können.",
+      "statistic.clear.title": "Statistiken von {statistic_id} löschen",
+      "statistic.set_unit.body": "Dadurch erhalten die gespeicherten Werte die neue Einheit der Entität, ohne umgerechnet zu werden.",
+      "statistic.set_unit.title": "Statistikeinheit von {statistic_id} umbenennen",
       "set_entity.bulk.body": "Dadurch wird dieselbe Registrierungsänderung auf jede unten aufgeführte Entität angewendet.",
       "set_entity.bulk.title": "Mehrere Entitäten aktualisieren ({count})",
       "zigbee_binding.body": "Dadurch wird die direkte Steuerung zwischen zwei Zigbee-Geräten geändert. Prüfen Sie unten beide Geräte und die ausgewählten Cluster.",
@@ -2394,6 +2407,7 @@
       "typeFloor": "Etage",
       "typeLabel": "Label",
       "typeCategory": "Kategorie",
+      "typeStatistic": "Statistik",
       "search": "Änderungen durchsuchen...",
       "allTypes": "Alle Typen",
       "allActions": "Alle Aktionen",
@@ -2533,6 +2547,10 @@
       "device.zigbee_reporting": "Zigbee-Reporting konfiguriert: {cluster}.{attribute}",
       "energy.sources": "Quellen: {count}, Geräte: {devices}",
       "entity.changed": "geändert: {fields}",
+      "statistic.adjusted": "Summe ab {start} angepasst",
+      "statistic.unit": "Einheit: {unit} (vorher {before})",
+      "statistic.cleared": "Statistiken gelöscht; aufbewahrte Stundenwerte: {rows}",
+      "statistic.imported": "gespeicherte Stundenwerte importiert: {rows}",
       "entity.removed": "Registrierungseintrag entfernt",
       "loc.card": "Karte {index}",
       "loc.section": "Abschnitt {index}",

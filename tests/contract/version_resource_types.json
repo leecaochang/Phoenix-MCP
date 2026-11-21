@@ -14,7 +14,8 @@
     "helper",
     "label",
     "scene",
-    "script"
+    "script",
+    "statistic"
   ],
   "history_only_version_resource_types": [
     "esphome_yaml",

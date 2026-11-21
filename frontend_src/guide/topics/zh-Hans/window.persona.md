@@ -23,7 +23,7 @@
 
 ## {{label:personas.maintenance.label}} {#maintenance}
 
-读取配置、模板、日志、搜索、注册表、跟踪和诊断，并创建备份。重启、实体注册表更改和无线电管理需要你的审批。
+读取配置、模板、日志、搜索、注册表、跟踪和诊断，并创建备份。重启、实体注册表更改、统计数据修复和无线电管理需要你的审批。
 
 ## {{label:personas.automation_builder.label}} {#automation-builder}
 
@@ -31,7 +31,7 @@
 
 ## {{label:personas.power_user.label}} {#power-user}
 
-包含{{label:personas.automation_builder.label}}的所有内容，并可无需询问地重启。集成、仪表盘、实体注册表、无线电、能源仪表盘、仪表盘资源和备份需要你的审批。
+包含{{label:personas.automation_builder.label}}的所有内容，并可无需询问地重启。集成、仪表盘、实体注册表、统计数据修复、无线电、能源仪表盘、仪表盘资源和备份需要你的审批。
 
 ## {{label:personas.home_admin.label}} {#home-admin}
 

@@ -838,6 +838,12 @@
       "set_device.title": "Opdatér metadata i enhedsregistret ({fields}) for {device_id}",
       "set_entity.body": "Dette anvender den foreslåede konfigurationsændring.",
       "set_entity.title": "Opdatér metadata i registret ({fields}) for {entity_id}",
+      "statistic.adjust_sum.body": "Dette ændrer summen i én time og alle senere summer med samme beløb.",
+      "statistic.adjust_sum.title": "Justér statistiksummen for {statistic_id}",
+      "statistic.clear.body": "Dette sletter al gemt statistik for denne entitet. Phoenix gemmer en kopi af timeværdierne, så de kan gendannes.",
+      "statistic.clear.title": "Slet statistikken for {statistic_id}",
+      "statistic.set_unit.body": "Dette giver de gemte værdier entitetens nye enhed uden at omregne dem.",
+      "statistic.set_unit.title": "Omdøb statistikenheden for {statistic_id}",
       "set_entity.bulk.body": "Dette anvender den samme ændring i registret på hver entitet nedenfor.",
       "set_entity.bulk.title": "Opdatér flere entiteter ({count})",
       "targets.dynamicAccessible": "Tilgængelige enheder bestemmes igen ved udførelsen og kan være ændret.",
@@ -1191,6 +1197,10 @@
         "description": "Ændr hvilke statistikker der føder energi-betjeningspanelet: elnet, solenergi, batteri, gas, vand og individuelle enheder.",
         "label": "Administrér energi-betjeningspanel"
       },
+      "cap_statistics_write": {
+        "label": "Administrér statistik",
+        "description": "Justér en statistiks sum efter en målernulstilling, og slet en statistik eller omdøb dens enhed, når Home Assistant rapporterer et problem."
+      },
       "cap_esphome_flash": {
         "description": "Installér firmware på ESPHome-enheder trådløst. Et dårligt image kan kræve et kabel at rette.",
         "label": "Flashning af ESPHome-firmware"
@@ -1350,6 +1360,7 @@
       "typeFloor": "Etage",
       "typeLabel": "Label",
       "typeCategory": "Kategori",
+      "typeStatistic": "Statistik",
       "typeHelper": "Hjælper",
       "typeScene": "Scene",
       "typeScript": "Script",
@@ -1715,6 +1726,9 @@
       "set_device": "Opdatér metadata i enhedsregistret ({fields}) for {device_id}",
       "set_entity": "Opdatér metadata i registret ({fields}) for {entity_id}",
       "set_entity.bulk": "Opdatér metadata i registret ({fields}) for flere entiteter ({count})",
+      "statistic.adjust_sum": "Justér statistiksummen for {statistic_id}",
+      "statistic.clear": "Slet statistikken for {statistic_id}",
+      "statistic.set_unit": "Omdøb statistikenheden for {statistic_id}",
       "update_calendar_event": "Opdatér kalenderbegivenhed",
       "zigbee_binding": "Ændr en Zigbee-enhedsbinding",
       "zigbee_group": "Ændr en Zigbee-gruppe",
@@ -2719,6 +2733,10 @@
       "device.zigbee_reporting": "konfigurerede Zigbee-rapportering: {cluster}.{attribute}",
       "energy.sources": "kilder: {count}, enheder: {devices}",
       "entity.changed": "ændrede: {fields}",
+      "statistic.adjusted": "sum justeret fra {start}",
+      "statistic.unit": "enhed: {unit} (var {before})",
+      "statistic.cleared": "statistik slettet; gemte timeværdier: {rows}",
+      "statistic.imported": "gemte timeværdier importeret: {rows}",
       "entity.removed": "registerpost fjernet",
       "loc.card": "kort {index}",
       "loc.section": "sektion {index}",

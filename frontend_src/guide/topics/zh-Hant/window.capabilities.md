@@ -1,5 +1,5 @@
 ---
-{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["工具", "權限", "核准", "拒絕存取", "允許", "確認"], "sectionKeywords": { "modes": ["核准", "佇列"], "physical-control": ["門鎖", "警報", "捲簾", "閥門", "車庫門"], "restart": ["重新啟動"], "backup": ["快照"], "camera-read": ["影像", "快照"], "filesystem": ["www", "themes", "檔案"], "lovelace-write": ["Lovelace", "儀表板"], "dashboard-resources": ["自訂卡片", "JavaScript"], "yaml-edit": ["configuration.yaml", "重新載入"], "esphome-flash": ["韌體", "OTA"], "registry-write": ["重新命名實體", "實體 ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["偵錯日誌"] } }
+{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["工具", "權限", "核准", "拒絕存取", "允許", "確認"], "sectionKeywords": { "modes": ["核准", "佇列"], "physical-control": ["門鎖", "警報", "捲簾", "閥門", "車庫門"], "restart": ["重新啟動"], "backup": ["快照"], "camera-read": ["影像", "快照"], "filesystem": ["www", "themes", "檔案"], "lovelace-write": ["Lovelace", "儀表板"], "statistics-write": ["統計資料", "電錶", "能源尖峰"], "dashboard-resources": ["自訂卡片", "JavaScript"], "yaml-edit": ["configuration.yaml", "重新載入"], "esphome-flash": ["韌體", "OTA"], "registry-write": ["重新命名實體", "實體 ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["偵錯日誌"] } }
 ---
 能力決定金鑰可以使用哪些工具。每項能力可設為{{label:caps.modeDeny}}、{{label:caps.modeAllow}}或{{label:caps.modeConfirm}}。新金鑰的每項能力都從{{label:caps.modeDeny}}開始。
 
@@ -206,6 +206,14 @@ Phoenix 會先試執行儀表板變更中的新範本。如果某個範本當機
 變更能源儀表板的設定。
 
 {{tools:cap_energy_write}}
+
+### {{label:caps.cap_statistics_write.label}} {#statistics-write}
+
+修復 Recorder 統計資料，也就是能源儀表板和歷史圖表讀取的資料。電錶更換或重設後，代理會調整總和。當 Home Assistant 回報某項統計資料有問題時，代理還會刪除它，或讓它改用實體的新單位。實體已不存在的統計資料需要直通存取金鑰。
+
+每次修復都可以在{{label:shell.tabChanges}}中還原。Phoenix 會把已刪除統計資料的每小時數值作為安全副本保留 30 天。
+
+{{tools:cap_statistics_write}}
 
 ### {{label:caps.cap_esphome_flash.label}} {#esphome-flash}
 

@@ -285,6 +285,10 @@
         "label": "エネルギーダッシュボードの管理",
         "description": "電力網、太陽光発電、バッテリー、ガス、水道、個別のデバイスについて、エネルギーダッシュボードに供給する統計を変更します。"
       },
+      "cap_statistics_write": {
+        "label": "統計の管理",
+        "description": "メーターのリセット後に統計の合計を調整し、Home Assistant が問題を報告した統計を削除するか単位を付け替えます。"
+      },
       "cap_backup": {
         "label": "バックアップ",
         "description": "バックアップを作成して一覧表示します。復元は Home Assistant から行います。"
@@ -518,6 +522,7 @@
       "typeFloor": "フロア",
       "typeLabel": "ラベル",
       "typeCategory": "カテゴリ",
+      "typeStatistic": "統計",
       "search": "変更を検索...",
       "allTypes": "すべての種類",
       "allActions": "すべての操作",
@@ -1002,6 +1007,10 @@
       "device.removed": "デバイスレジストリエントリを削除",
       "energy.sources": "ソース: {count}、デバイス: {devices}",
       "entity.changed": "変更: {fields}",
+      "statistic.adjusted": "{start} 以降の合計を調整",
+      "statistic.unit": "単位: {unit}（変更前: {before}）",
+      "statistic.cleared": "統計を削除、保持した毎時の値: {rows}",
+      "statistic.imported": "保存した毎時の値をインポート: {rows}",
       "entity.removed": "レジストリエントリを削除",
       "loc.card": "カード {index}",
       "loc.section": "セクション {index}",
@@ -1528,6 +1537,9 @@
       "set_device": "{device_id} のデバイスレジストリメタデータ（{fields}）を更新",
       "set_entity": "{entity_id} のレジストリメタデータ（{fields}）を更新",
       "set_entity.bulk": "複数のエンティティのレジストリメタデータ（{fields}）を一括更新（{count}）",
+      "statistic.adjust_sum": "{statistic_id} の統計の合計を調整",
+      "statistic.clear": "{statistic_id} の統計を削除",
+      "statistic.set_unit": "{statistic_id} の統計の単位を付け替え",
       "zigbee_binding": "Zigbee デバイスのバインディングを変更",
       "zigbee_group": "Zigbee グループを変更",
       "zigbee_permit": "Zigbee ネットワークを参加可能にする",
@@ -2462,6 +2474,12 @@
       "set_device.title": "{device_id} のデバイスレジストリメタデータ（{fields}）を更新",
       "set_entity.body": "提案された設定変更を適用します。",
       "set_entity.title": "{entity_id} のレジストリメタデータ（{fields}）を更新",
+      "statistic.adjust_sum.body": "その時間の合計と、それ以降のすべての合計が同じ量だけ変わります。",
+      "statistic.adjust_sum.title": "{statistic_id} の統計の合計を調整",
+      "statistic.clear.body": "このエンティティの保存済み統計をすべて削除します。Phoenix は復元できるよう毎時の値のコピーを保持します。",
+      "statistic.clear.title": "{statistic_id} の統計を削除",
+      "statistic.set_unit.body": "保存済みの値を換算せずに、エンティティの新しい単位にします。",
+      "statistic.set_unit.title": "{statistic_id} の統計の単位を付け替え",
       "set_entity.bulk.body": "下に示す各エンティティに同じレジストリ変更を適用します。",
       "set_entity.bulk.title": "エンティティを一括更新（{count}）",
       "zigbee_binding.body": "両方の Zigbee デバイス間の直接制御を変更します。以下で両方のデバイスと選択したクラスターを確認してください。",

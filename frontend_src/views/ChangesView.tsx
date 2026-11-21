@@ -46,6 +46,7 @@ export const RESOURCE_TYPE_LABEL_KEYS: Record<string, string> = {
   floor: "changes.typeFloor",
   label: "changes.typeLabel",
   category: "changes.typeCategory",
+  statistic: "changes.typeStatistic",
 };
 
 function resourceTypeLabel(rt: string): string {

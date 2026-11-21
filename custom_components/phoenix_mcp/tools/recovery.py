@@ -216,6 +216,10 @@ async def _tool_restore_configuration(
         )
     if isinstance(selected, dict) and selected.get("snapshot_type") in ("authored_file", "yaml_file"):
         return _tool_error(_FILE_RECORD_REFUSED), "invalid_request", tool
+    if isinstance(selected, dict) and selected.get("snapshot_type") in ("statistic_rows", "statistic_state"):
+        return _tool_error(
+            "Statistics repairs are restored by an administrator from Changes, not with this tool."
+        ), "invalid_request", tool
     if isinstance(selected, dict) and selected.get("snapshot_type") == "blueprint_source":
         return await _tool_restore_blueprint_configuration(
             args, record, side, access_key, hass, data, request_id, client_ip,
@@ -727,6 +731,10 @@ async def _execute_restore_configuration(
             return _restore_failed("Energy restoration failed", started), "invalid_request", tool
     if isinstance(selected, dict) and selected.get("snapshot_type") in ("authored_file", "yaml_file"):
         return _tool_error(_FILE_RECORD_REFUSED), "invalid_request", tool
+    if isinstance(selected, dict) and selected.get("snapshot_type") in ("statistic_rows", "statistic_state"):
+        return _tool_error(
+            "Statistics repairs are restored by an administrator from Changes, not with this tool."
+        ), "invalid_request", tool
     if isinstance(selected, dict) and selected.get("snapshot_type") == "blueprint_source":
         return await _execute_restore_blueprint_configuration(args, record, side, selected, access_key, hass, data)
     if isinstance(selected, dict) and selected.get("snapshot_type") == "dashboard_layout":

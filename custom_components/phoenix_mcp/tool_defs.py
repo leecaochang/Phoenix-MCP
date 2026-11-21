@@ -1494,6 +1494,32 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         },
     },
     {
+        "name": "repair_statistic",
+        "description": (
+            "Repair one entity's Recorder statistics, the data the Energy dashboard and history graphs read. "
+            "adjust_sum adds adjustment to the sum of the hourly row starting at start_time and to every later "
+            "sum, which removes a spike left by a replaced or reset meter: find the hour with get_statistics. "
+            "clear deletes the statistic and set_unit relabels its stored values with the entity's new unit, "
+            "both only when Home Assistant's statistics check reports an issue that fix applies to; "
+            "get_statistics names those issues. Requires cap_statistics_write and WRITE on the entity; a "
+            "statistic whose entity no longer exists needs a pass-through key. Governed by the entity's MESA "
+            "profile. Captured in version history: an administrator can restore the previous state from "
+            "Changes, and a cleared statistic's hourly rows are kept so they can be imported again."
+        ),
+        "cap": "cap_statistics_write",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "statistic_id": {"type": "string", "description": "The entity ID the statistics belong to."},
+                "operation": {"type": "string", "enum": ["adjust_sum", "clear", "set_unit"], "description": "The repair to make."},
+                "start_time": {"type": "string", "description": "adjust_sum: the start of the hourly row whose sum first changes, as get_statistics lists it."},
+                "adjustment": {"type": "number", "description": "adjust_sum: the amount added to that sum and every later one; negative removes a spike."},
+                "unit": {"type": ["string", "null"], "description": "adjust_sum: the adjustment's unit. Defaults to the unit get_statistics shows."},
+            },
+            "required": ["statistic_id", "operation"],
+        },
+    },
+    {
         "name": "get_radio_network",
         "description": (
             "Report every radio network this Home Assistant manages: protocol, backend "
@@ -4403,6 +4429,7 @@ _TOOL_ANNOTATIONS: dict[str, dict] = {
     "set_device": _annot(False, True, True),
     "remove_device": _annot(False, True, True),
     "delete_entity": _annot(False, True, True),
+    "repair_statistic": _annot(False, True, False),
     "set_integration_enabled": _annot(False, True, True),
     "set_integration": _annot(False, True, True),
     "reconfigure_integration": _annot(False, True, False),

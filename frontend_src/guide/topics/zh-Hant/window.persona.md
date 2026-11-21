@@ -23,7 +23,7 @@
 
 ## {{label:personas.maintenance.label}} {#maintenance}
 
-讀取設定、模板、日誌、搜尋、登錄檔、追蹤和診斷，並建立備份。重新啟動、實體登錄檔變更和無線電裝置管理需要你的核准。
+讀取設定、模板、日誌、搜尋、登錄檔、追蹤和診斷，並建立備份。重新啟動、實體登錄檔變更、統計資料修復和無線電裝置管理需要你的核准。
 
 ## {{label:personas.automation_builder.label}} {#automation-builder}
 
@@ -31,7 +31,7 @@
 
 ## {{label:personas.power_user.label}} {#power-user}
 
-包含{{label:personas.automation_builder.label}}的所有內容，並可無需詢問地重新啟動。整合、儀表板、實體登錄檔、無線電、能源儀表板、儀表板資源和備份需要你的核准。
+包含{{label:personas.automation_builder.label}}的所有內容，並可無需詢問地重新啟動。整合、儀表板、實體登錄檔、統計資料修復、無線電、能源儀表板、儀表板資源和備份需要你的核准。
 
 ## {{label:personas.home_admin.label}} {#home-admin}
 

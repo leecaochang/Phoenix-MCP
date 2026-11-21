@@ -257,6 +257,10 @@
       "device.zigbee_reporting": "Zigbee-rapportage geconfigureerd: {cluster}.{attribute}",
       "energy.sources": "bronnen: {count}, apparaten: {devices}",
       "entity.changed": "gewijzigd: {fields}",
+      "statistic.adjusted": "som aangepast vanaf {start}",
+      "statistic.unit": "eenheid: {unit} (was {before})",
+      "statistic.cleared": "statistieken verwijderd; bewaarde uurwaarden: {rows}",
+      "statistic.imported": "opgeslagen uurwaarden geïmporteerd: {rows}",
       "entity.removed": "registeritem verwijderd",
       "loc.card": "kaart {index}",
       "loc.section": "sectie {index}",
@@ -327,6 +331,7 @@
       "typeFloor": "Verdieping",
       "typeLabel": "Label",
       "typeCategory": "Categorie",
+      "typeStatistic": "Statistiek",
       "search": "Wijzigingen doorzoeken...",
       "allTypes": "Alle typen",
       "allActions": "Alle acties",
@@ -463,6 +468,10 @@
       "cap_energy_write": {
         "description": "Wijzigen welke statistieken het energiedashboard voeden: net, zon, accu, gas, water en afzonderlijke apparaten.",
         "label": "Energiedashboard beheren"
+      },
+      "cap_statistics_write": {
+        "label": "Statistieken beheren",
+        "description": "De som van een statistiek aanpassen na het resetten van een meter, en een statistiek verwijderen of de eenheid hernoemen als Home Assistant een probleem meldt."
       },
       "cap_esphome_flash": {
         "description": "Firmware draadloos op ESPHome-apparaten installeren. Een slechte image kan een kabel nodig hebben om te herstellen.",
@@ -706,6 +715,9 @@
       "set_device": "Apparaatregister-metagegevens bijwerken ({fields}) voor {device_id}",
       "set_entity": "Registermetagegevens bijwerken ({fields}) voor {entity_id}",
       "set_entity.bulk": "Registermetagegevens bijwerken ({fields}) voor meerdere entiteiten ({count})",
+      "statistic.adjust_sum": "Statistieksom van {statistic_id} aanpassen",
+      "statistic.clear": "Statistieken van {statistic_id} verwijderen",
+      "statistic.set_unit": "Statistiekeenheid van {statistic_id} hernoemen",
       "zigbee_binding": "Een Zigbee-apparaatbinding wijzigen",
       "zigbee_group": "Een Zigbee-groep wijzigen",
       "zigbee_options": "Zigbee2MQTT-apparaatopties wijzigen",
@@ -2549,6 +2561,12 @@
       "set_device.title": "Apparaatregister-metagegevens bijwerken ({fields}) voor {device_id}",
       "set_entity.body": "Hiermee wordt de voorgestelde configuratiewijziging toegepast.",
       "set_entity.title": "Registermetagegevens bijwerken ({fields}) voor {entity_id}",
+      "statistic.adjust_sum.body": "Hiermee veranderen de som van één uur en elke latere som met hetzelfde bedrag.",
+      "statistic.adjust_sum.title": "Statistieksom van {statistic_id} aanpassen",
+      "statistic.clear.body": "Hiermee worden alle opgeslagen statistieken van deze entiteit verwijderd. Phoenix bewaart een kopie van de uurwaarden zodat ze hersteld kunnen worden.",
+      "statistic.clear.title": "Statistieken van {statistic_id} verwijderen",
+      "statistic.set_unit.body": "Hiermee krijgen de opgeslagen waarden de nieuwe eenheid van de entiteit, zonder omrekening.",
+      "statistic.set_unit.title": "Statistiekeenheid van {statistic_id} hernoemen",
       "set_entity.bulk.body": "Hiermee wordt dezelfde registerwijziging toegepast op elke entiteit hieronder.",
       "set_entity.bulk.title": "Meerdere entiteiten bijwerken ({count})",
       "zigbee_binding.body": "Hiermee wordt de directe besturing tussen twee Zigbee-apparaten gewijzigd. Bekijk hieronder beide apparaten en de geselecteerde clusters.",

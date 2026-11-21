@@ -285,6 +285,10 @@
         "label": "Manage Energy dashboard",
         "description": "Change which statistics feed the Energy dashboard: grid, solar, battery, gas, water, and individual devices."
       },
+      "cap_statistics_write": {
+        "label": "Manage statistics",
+        "description": "Adjust a statistic's sum after a meter reset, and delete or relabel a statistic Home Assistant reports an issue for."
+      },
       "cap_backup": {
         "label": "Backup",
         "description": "Create and list backups. Restore them from Home Assistant."
@@ -1109,6 +1113,7 @@
       "typeFloor": "Floor",
       "typeLabel": "Label",
       "typeCategory": "Category",
+      "typeStatistic": "Statistic",
       "search": "Search changes...",
       "allTypes": "All Types",
       "allActions": "All Actions",
@@ -2342,6 +2347,9 @@
       "set_device": "Update device registry metadata ({fields}) for {device_id}",
       "set_entity": "Update registry metadata ({fields}) for {entity_id}",
       "set_entity.bulk": "Update registry metadata ({fields}) for entities in bulk ({count})",
+      "statistic.adjust_sum": "Adjust the statistics sum of {statistic_id}",
+      "statistic.clear": "Delete the statistics of {statistic_id}",
+      "statistic.set_unit": "Relabel the statistics unit of {statistic_id}",
       "update_calendar_event": "Update calendar event",
       "zigbee_binding": "Change a Zigbee device binding",
       "zigbee_binding.devices.bind": "Bind Zigbee device {source} to {target}",
@@ -2400,7 +2408,11 @@
       "patch.remove": "removed {subject}",
       "patch.set": "set {subject}",
       "size": "{size}",
-      "size.was": "{size} (was {before})"
+      "size.was": "{size} (was {before})",
+      "statistic.adjusted": "sum adjusted from {start}",
+      "statistic.cleared": "statistics deleted; hourly rows kept: {rows}",
+      "statistic.imported": "saved hourly rows imported: {rows}",
+      "statistic.unit": "unit: {unit} (was {before})"
     },
     "adminError": {
       "authRequired": "Authentication required.",
@@ -2898,6 +2910,12 @@
       "set_entity.bulk.body": "This will apply the same registry change to each entity listed below.",
       "set_entity.bulk.title": "Update entities in bulk ({count})",
       "set_entity.title": "Update registry metadata ({fields}) for {entity_id}",
+      "statistic.adjust_sum.body": "This will change the sum at one hour and every later sum by the same amount.",
+      "statistic.adjust_sum.title": "Adjust the statistics sum of {statistic_id}",
+      "statistic.clear.body": "This will delete every stored statistic for this entity. Phoenix keeps a copy of the hourly rows so they can be restored.",
+      "statistic.clear.title": "Delete the statistics of {statistic_id}",
+      "statistic.set_unit.body": "This will give the stored values the entity's new unit without converting them.",
+      "statistic.set_unit.title": "Relabel the statistics unit of {statistic_id}",
       "targets.dynamicAccessible": "Accessible devices are resolved again at execution and may have changed.",
       "targets.exact": "This approval covers the entities listed below. Changed targets require a new request.",
       "targets.futureNative": "Home Assistant resolves future targets when this configuration runs. Membership may change, and later execution is outside Phoenix permission and MESA checks.",
@@ -3698,7 +3716,8 @@
       "mesa_get_caller_context": "Tells the agent who it is to MESA and which roles it has.",
       "mesa_request_lease": "Asks for a short lease on entities, so other agents know they're in use. It doesn't stop anything else.",
       "mesa_release_lease": "Gives back a lease early.",
-      "home_request": "Hands a household request to Phoenix, which answers it with its own AI model and the key's permissions."
+      "home_request": "Hands a household request to Phoenix, which answers it with its own AI model and the key's permissions.",
+      "repair_statistic": "Adjusts a statistic's sum, or deletes or relabels a statistic Home Assistant reports an issue for."
     },
     "someCalls": "some calls",
     "ref": {

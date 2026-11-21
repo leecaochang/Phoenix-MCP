@@ -32,6 +32,8 @@ EXECUTOR_ONLY = {
     ("recorder_queries.py", "read_statistics_page"),
     ("recorder_queries.py", "read_oldest_state"),
     ("recorder_queries.py", "read_statistic_issues"),
+    ("tools/statistics_repair.py", "read_statistic_state"),
+    ("tools/statistics_repair.py", "_unit_map"),
     ("tools/blueprint.py", "_validate_blueprint_source"),
     ("tools/blueprint.py", "_canonical_blueprint_source"),
 }

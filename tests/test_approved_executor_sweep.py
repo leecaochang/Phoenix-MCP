@@ -77,6 +77,7 @@ GATE_EXEMPT: dict[str, str] = {
     "remove_device": "Needs an integration that supports device removal.",
     "remove_zigbee_device": ZIGBEE,
     "remove_zigbee_group": ZIGBEE,
+    "repair_statistic": "Needs Recorder statistics; test_statistics_repair approves repairs against a real Recorder.",
     "restore_configuration": "Needs a recorded configuration recovery point.",
     "scan_zigbee_topology": ZIGBEE,
     "set_helper_settings": "Needs an entry of an integration classified as a helper.",

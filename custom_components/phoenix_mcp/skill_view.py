@@ -112,6 +112,12 @@ grain of the model gives the smoothest results and avoids dead ends.
   mean, min and max, or a total's change.
   Read `complete` before reporting a zero or a total; unrecorded time is not a
   state. A zone's states are occupant counts.
+- `repair_statistic`, when granted (`cap_statistics_write`, often
+  admin-confirmed): for a spike in the Energy dashboard after a meter was
+  replaced or reset, find the hour with `get_statistics` (period `hour`, the
+  `sum` column) and send `adjust_sum` with that row's start and the opposite of
+  the jump. `clear` and `set_unit` apply only to an issue `get_statistics`
+  reports from Home Assistant's statistics check.
 - `compare_entities`: whether one entity can stand in for another, BEFORE you
   repoint automations, scripts or dashboard cards from one to the other. It
   names attributes the replacement lacks, attributes whose value differs, and

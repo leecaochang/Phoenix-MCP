@@ -96,6 +96,7 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 | `cap_registry_write` | 是 | [{{label:caps.cap_registry_write.label}}](guide:window.capabilities#registry-write) |
 | `cap_radio_write` | 是 | [{{label:caps.cap_radio_write.label}}](guide:window.capabilities#radio-write) |
 | `cap_energy_write` | 是 | [{{label:caps.cap_energy_write.label}}](guide:window.capabilities#energy-write) |
+| `cap_statistics_write` | 是 | [{{label:caps.cap_statistics_write.label}}](guide:window.capabilities#statistics-write) |
 | `cap_dashboard_resources` | 是 | [{{label:caps.cap_dashboard_resources.label}}](guide:window.capabilities#dashboard-resources) |
 | `cap_backup` | 是 | [{{label:caps.cap_backup.label}}](guide:window.capabilities#backup) |
 | `cap_filesystem` | 否 | [{{label:caps.cap_filesystem.label}}](guide:window.capabilities#filesystem) |
@@ -355,7 +356,7 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}/apply
 
 预设默认关闭。请先开启 `access_key_presets_enabled` 设置。在此之前，每个预设端点都会在查找密钥之前返回 `403`。
 
-预设保存密钥的设置：`caps`（全部 32 项能力）、`persona`、`permissions`、`pass_through`、`use_assist_exposure` 和 `announce_all_tools`。它还保存 `confirm_inline_wait_seconds`、`rate_limit_requests` 和 `rate_limit_burst`，以及自己的 `id`、`name` 和 `created_at`。密钥的名称和备注不属于其中。
+预设保存密钥的设置：`caps`（全部 33 项能力）、`persona`、`permissions`、`pass_through`、`use_assist_exposure` 和 `announce_all_tools`。它还保存 `confirm_inline_wait_seconds`、`rate_limit_requests` 和 `rate_limit_burst`，以及自己的 `id`、`name` 和 `created_at`。密钥的名称和备注不属于其中。
 
 每个密钥最多保存 8 个预设。预设名称去除首尾空格后为 1 到 40 个字符，不能包含 `<`、`>`、`"`、`'`、`&` 或 `;`。同一密钥内的名称必须不同，忽略大小写。
 

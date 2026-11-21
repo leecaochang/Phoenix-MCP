@@ -285,6 +285,10 @@
         "label": "Gérer le tableau de bord Énergie",
         "description": "Choisir les statistiques qui alimentent le tableau de bord Énergie : réseau, solaire, batterie, gaz, eau et appareils individuels."
       },
+      "cap_statistics_write": {
+        "label": "Gérer les statistiques",
+        "description": "Ajuster la somme d'une statistique après la réinitialisation d'un compteur, et supprimer une statistique ou renommer son unité quand Home Assistant signale un problème."
+      },
       "cap_backup": {
         "label": "Sauvegarde",
         "description": "Créer et lister des sauvegardes. Les restaurer depuis Home Assistant."
@@ -714,6 +718,7 @@
       "typeFloor": "Étage",
       "typeLabel": "Étiquette",
       "typeCategory": "Catégorie",
+      "typeStatistic": "Statistique",
       "search": "Rechercher dans les modifications...",
       "allTypes": "Tous les types",
       "allActions": "Toutes les actions",
@@ -1936,6 +1941,9 @@
       "set_device": "Mettre à jour les métadonnées du registre d'appareil ({fields}) pour {device_id}",
       "set_entity": "Mettre à jour les métadonnées du registre ({fields}) pour {entity_id}",
       "set_entity.bulk": "Mettre à jour les métadonnées du registre ({fields}) de plusieurs entités ({count})",
+      "statistic.adjust_sum": "Ajuster la somme des statistiques de {statistic_id}",
+      "statistic.clear": "Supprimer les statistiques de {statistic_id}",
+      "statistic.set_unit": "Renommer l'unité des statistiques de {statistic_id}",
       "zigbee_binding": "Modifier une liaison d'appareil Zigbee",
       "zigbee_group": "Modifier un groupe Zigbee",
       "zigbee_options": "Modifier les options d'appareil Zigbee2MQTT",
@@ -2004,6 +2012,10 @@
       "device.zigbee_reporting": "rapport Zigbee configuré : {cluster}.{attribute}",
       "energy.sources": "sources : {count}, appareils : {devices}",
       "entity.changed": "modifications : {fields}",
+      "statistic.adjusted": "somme ajustée à partir de {start}",
+      "statistic.unit": "unité : {unit} (avant {before})",
+      "statistic.cleared": "statistiques supprimées ; valeurs horaires conservées : {rows}",
+      "statistic.imported": "valeurs horaires enregistrées importées : {rows}",
       "entity.removed": "entrée du registre supprimée",
       "loc.card": "carte {index}",
       "loc.section": "section {index}",
@@ -2462,6 +2474,12 @@
       "set_device.title": "Mettre à jour les métadonnées du registre d'appareil ({fields}) pour {device_id}",
       "set_entity.body": "Cela appliquera la modification de configuration proposée.",
       "set_entity.title": "Mettre à jour les métadonnées du registre ({fields}) pour {entity_id}",
+      "statistic.adjust_sum.body": "La somme d'une heure et chaque somme ultérieure changeront du même montant.",
+      "statistic.adjust_sum.title": "Ajuster la somme des statistiques de {statistic_id}",
+      "statistic.clear.body": "Toutes les statistiques enregistrées pour cette entité seront supprimées. Phoenix conserve une copie des valeurs horaires pour pouvoir les restaurer.",
+      "statistic.clear.title": "Supprimer les statistiques de {statistic_id}",
+      "statistic.set_unit.body": "Les valeurs enregistrées prendront la nouvelle unité de l'entité, sans conversion.",
+      "statistic.set_unit.title": "Renommer l'unité des statistiques de {statistic_id}",
       "set_entity.bulk.body": "Cela appliquera la même modification du registre à chaque entité listée ci-dessous.",
       "set_entity.bulk.title": "Mettre à jour plusieurs entités ({count})",
       "zigbee_binding.body": "Cela modifiera le contrôle direct entre deux appareils Zigbee. Révisez les deux appareils et les clusters sélectionnés ci-dessous.",

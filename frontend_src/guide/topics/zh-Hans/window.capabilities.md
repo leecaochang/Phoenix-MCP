@@ -1,5 +1,5 @@
 ---
-{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["工具", "权限", "审批", "拒绝访问", "允许", "确认"], "sectionKeywords": { "modes": ["审批", "队列"], "physical-control": ["锁", "警报", "卷帘", "阀门", "车库门"], "restart": ["重启"], "backup": ["快照"], "camera-read": ["图像", "快照"], "filesystem": ["www", "themes", "文件"], "lovelace-write": ["Lovelace", "仪表盘"], "dashboard-resources": ["自定义卡片", "JavaScript"], "yaml-edit": ["configuration.yaml", "重新加载"], "esphome-flash": ["固件", "OTA"], "registry-write": ["重命名实体", "实体 ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["调试日志"] } }
+{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["工具", "权限", "审批", "拒绝访问", "允许", "确认"], "sectionKeywords": { "modes": ["审批", "队列"], "physical-control": ["锁", "警报", "卷帘", "阀门", "车库门"], "restart": ["重启"], "backup": ["快照"], "camera-read": ["图像", "快照"], "filesystem": ["www", "themes", "文件"], "lovelace-write": ["Lovelace", "仪表盘"], "statistics-write": ["统计数据", "电表", "能源尖峰"], "dashboard-resources": ["自定义卡片", "JavaScript"], "yaml-edit": ["configuration.yaml", "重新加载"], "esphome-flash": ["固件", "OTA"], "registry-write": ["重命名实体", "实体 ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["调试日志"] } }
 ---
 能力决定密钥可以使用哪些工具。每项能力可设为{{label:caps.modeDeny}}、{{label:caps.modeAllow}}或{{label:caps.modeConfirm}}。新密钥的每项能力都从{{label:caps.modeDeny}}开始。
 
@@ -206,6 +206,14 @@ Phoenix 会先试运行仪表盘更改中的新模板。如果某个模板崩溃
 更改能源仪表盘的设置。
 
 {{tools:cap_energy_write}}
+
+### {{label:caps.cap_statistics_write.label}} {#statistics-write}
+
+修复 Recorder 统计数据，也就是能源仪表盘和历史图表读取的数据。电表更换或重置后，代理会调整总和。当 Home Assistant 报告某项统计数据有问题时，代理还会删除它，或让它改用实体的新单位。实体已不存在的统计数据需要直通访问密钥。
+
+每次修复都可以在{{label:shell.tabChanges}}中还原。Phoenix 会把已删除统计数据的每小时数值作为安全副本保留 30 天。
+
+{{tools:cap_statistics_write}}
 
 ### {{label:caps.cap_esphome_flash.label}} {#esphome-flash}
 

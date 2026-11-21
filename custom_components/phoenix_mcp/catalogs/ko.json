@@ -127,6 +127,10 @@
       "device.zigbee_reporting": "Zigbee 보고 구성됨: {cluster}.{attribute}",
       "energy.sources": "소스: {count}, 기기: {devices}",
       "entity.changed": "변경됨: {fields}",
+      "statistic.adjusted": "{start}부터 합계 조정됨",
+      "statistic.unit": "단위: {unit}(변경 전: {before})",
+      "statistic.cleared": "통계 삭제됨, 보관한 시간별 값: {rows}",
+      "statistic.imported": "저장한 시간별 값 가져옴: {rows}",
       "entity.removed": "레지스트리 항목 제거됨",
       "loc.card": "카드 {index}",
       "loc.section": "섹션 {index}",
@@ -271,6 +275,10 @@
       "cap_energy_write": {
         "label": "에너지 대시보드 관리",
         "description": "에너지 대시보드에 공급되는 통계를 변경합니다: 전력망, 태양광, 배터리, 가스, 수도 및 개별 기기."
+      },
+      "cap_statistics_write": {
+        "label": "통계 관리",
+        "description": "계량기 초기화 후 통계 합계를 조정하고, Home Assistant가 문제를 보고한 통계를 삭제하거나 단위를 다시 지정합니다."
       },
       "cap_backup": {
         "label": "백업",
@@ -429,6 +437,7 @@
       "typeFloor": "층",
       "typeLabel": "레이블",
       "typeCategory": "카테고리",
+      "typeStatistic": "통계",
       "search": "변경 사항 검색...",
       "allTypes": "모든 유형",
       "allActions": "모든 작업",
@@ -812,6 +821,9 @@
       "set_device": "{device_id}의 기기 레지스트리 메타데이터({fields}) 업데이트",
       "set_entity": "{entity_id}의 레지스트리 메타데이터({fields}) 업데이트",
       "set_entity.bulk": "여러 엔티티의 레지스트리 메타데이터({fields}) 일괄 업데이트({count})",
+      "statistic.adjust_sum": "{statistic_id}의 통계 합계 조정",
+      "statistic.clear": "{statistic_id}의 통계 삭제",
+      "statistic.set_unit": "{statistic_id}의 통계 단위 다시 지정",
       "zigbee_binding": "Zigbee 기기 바인딩 변경",
       "zigbee_group": "Zigbee 그룹 변경",
       "zigbee_options": "Zigbee2MQTT 기기 옵션 변경",
@@ -1980,6 +1992,12 @@
       "set_device.title": "{device_id}의 기기 레지스트리 메타데이터({fields}) 업데이트",
       "set_entity.body": "제안된 구성 변경 사항이 적용됩니다.",
       "set_entity.title": "{entity_id}의 레지스트리 메타데이터({fields}) 업데이트",
+      "statistic.adjust_sum.body": "한 시간의 합계와 이후의 모든 합계가 같은 양만큼 바뀝니다.",
+      "statistic.adjust_sum.title": "{statistic_id}의 통계 합계 조정",
+      "statistic.clear.body": "이 엔티티에 저장된 통계를 모두 삭제합니다. Phoenix는 복원할 수 있도록 시간별 값의 사본을 보관합니다.",
+      "statistic.clear.title": "{statistic_id}의 통계 삭제",
+      "statistic.set_unit.body": "저장된 값을 변환하지 않고 엔티티의 새 단위로 지정합니다.",
+      "statistic.set_unit.title": "{statistic_id}의 통계 단위 다시 지정",
       "set_entity.bulk.body": "아래에 나열된 각 엔티티에 같은 레지스트리 변경 사항이 적용됩니다.",
       "set_entity.bulk.title": "엔티티 일괄 업데이트({count})",
       "zigbee_binding.body": "두 Zigbee 기기 간의 직접 제어를 변경합니다. 아래에서 두 기기와 선택한 클러스터를 확인해 주십시오.",

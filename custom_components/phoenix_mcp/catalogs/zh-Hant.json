@@ -614,6 +614,12 @@
       "set_device.title": "更新 {device_id} 的裝置登錄檔後設資料（{fields}）",
       "set_entity.body": "這將套用建議的設定更改。",
       "set_entity.title": "更新 {entity_id} 的登錄檔後設資料（{fields}）",
+      "statistic.adjust_sum.body": "這會讓某一小時的總和以及之後的每個總和都改變相同的量。",
+      "statistic.adjust_sum.title": "調整 {statistic_id} 的統計總和",
+      "statistic.clear.body": "這會刪除此實體儲存的全部統計資料。Phoenix 會保留每小時數值的副本，以便還原。",
+      "statistic.clear.title": "刪除 {statistic_id} 的統計資料",
+      "statistic.set_unit.body": "這會讓儲存的數值改用實體的新單位，而不進行換算。",
+      "statistic.set_unit.title": "重新標示 {statistic_id} 的統計單位",
       "set_entity.bulk.body": "這會對下方列出的每個實體套用相同的登錄檔更改。",
       "set_entity.bulk.title": "批次更新實體（{count}）",
       "zigbee_binding.body": "這將更改兩個 Zigbee 裝置之間的直接控制。請在下方檢視兩個裝置和所選叢集。",
@@ -967,6 +973,10 @@
         "description": "更改為能源儀表板提供資料的統計項：電網、太陽能、電池、燃氣、水以及各個裝置。",
         "label": "管理能源儀表板"
       },
+      "cap_statistics_write": {
+        "label": "管理統計資料",
+        "description": "在電錶重設後調整統計總和，並刪除 Home Assistant 回報了問題的統計資料或重新標示其單位。"
+      },
       "cap_esphome_flash": {
         "description": "以無線方式為 ESPHome 裝置安裝韌體。有問題的韌體可能需要用資料線才能修復。",
         "label": "ESPHome 韌體刷寫"
@@ -1130,6 +1140,7 @@
       "typeFloor": "樓層",
       "typeLabel": "分類",
       "typeCategory": "類別",
+      "typeStatistic": "統計資料",
       "search": "搜尋變更...",
       "allTypes": "所有類型",
       "allActions": "所有操作",
@@ -1274,6 +1285,9 @@
       "set_device": "更新 {device_id} 的裝置登錄檔後設資料（{fields}）",
       "set_entity": "更新 {entity_id} 的登錄檔後設資料（{fields}）",
       "set_entity.bulk": "批次更新多個實體的登錄檔後設資料（{fields}）（{count}）",
+      "statistic.adjust_sum": "調整 {statistic_id} 的統計總和",
+      "statistic.clear": "刪除 {statistic_id} 的統計資料",
+      "statistic.set_unit": "重新標示 {statistic_id} 的統計單位",
       "zigbee_binding": "更改 Zigbee 裝置綁定",
       "zigbee_group": "更改 Zigbee 群組",
       "zigbee_options": "更改 Zigbee2MQTT 裝置選項",
@@ -2416,6 +2430,10 @@
       "device.zigbee_reporting": "已設定 Zigbee 上報：{cluster}.{attribute}",
       "energy.sources": "來源：{count}，裝置：{devices}",
       "entity.changed": "已更改：{fields}",
+      "statistic.adjusted": "自 {start} 起已調整總和",
+      "statistic.unit": "單位：{unit}（原為 {before}）",
+      "statistic.cleared": "已刪除統計資料；保留的每小時數值：{rows}",
+      "statistic.imported": "已匯入儲存的每小時數值：{rows}",
       "entity.removed": "登錄檔條目已移除",
       "loc.card": "第 {index} 個卡片",
       "loc.section": "第 {index} 個分割槽",
@@ -3599,7 +3617,8 @@
       "mesa_get_caller_context": "告訴智慧體它在 MESA 中是誰，以及擁有哪些角色。",
       "mesa_request_lease": "為實體申請一個短期租約，讓其他智慧體知道它們正在使用中。它不會阻止任何其他操作。",
       "mesa_release_lease": "提前歸還租約。",
-      "home_request": "把家庭請求交給 Phoenix，由它用自己的 AI 模型和金鑰的權限來處理。"
+      "home_request": "把家庭請求交給 Phoenix，由它用自己的 AI 模型和金鑰的權限來處理。",
+      "repair_statistic": "調整統計資料的總和，或刪除、重新標示 Home Assistant 回報了問題的統計資料。"
     },
     "someCalls": "部分呼叫",
     "ref": {

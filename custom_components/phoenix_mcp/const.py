@@ -375,7 +375,7 @@ MAX_VERSIONS_PER_RESOURCE = 20
 # list.
 VERSIONED_RESOURCE_TYPES = frozenset(
     {"automation", "script", "scene", "helper", "dashboard", "entity", "device",
-     "blueprint", "energy", "config_entry", "area", "floor", "label", "category"}
+     "blueprint", "energy", "config_entry", "area", "floor", "label", "category", "statistic"}
 )
 
 # Dashboard card catalog. Which Lovelace cards this instance can actually render,
@@ -793,6 +793,7 @@ CAPABILITY_NAMES = (
     "cap_registry_write",
     "cap_radio_write",
     "cap_energy_write",
+    "cap_statistics_write",
     "cap_dashboard_resources",
     "cap_backup",
     "cap_filesystem",
@@ -836,6 +837,10 @@ CAPABILITY_TIERS: Mapping[str, str] = MappingProxyType({
     # things that define BEHAVIOUR (automations, scripts, scenes). Nothing here
     # actuates a device; a wrong write costs you the Energy setup, not the house.
     "cap_energy_write": "system",
+    # Recorder statistics repairs rewrite or delete long-term history, the data the Energy
+    # dashboard and history graphs read. Separate from cap_registry_write, so granting renames
+    # never grants deleting history; a deleted statistic is restored from a saved copy.
+    "cap_statistics_write": "system",
     # Dashboard resources are the JavaScript and CSS files every browser loads
     # when it opens a dashboard, so registering a JavaScript file runs code
     # with the viewing person's Home Assistant session. That is why it is separate from
@@ -877,6 +882,7 @@ CONFIRM_AVAILABLE_CAPS = frozenset({
     "cap_registry_write",
     "cap_radio_write",
     "cap_energy_write",
+    "cap_statistics_write",
     "cap_dashboard_resources",
     "cap_backup",
     "cap_yaml_edit",
@@ -911,6 +917,7 @@ PASS_THROUGH_EXEMPT_CAPS = frozenset({
     "cap_registry_write",
     "cap_radio_write",
     "cap_energy_write",
+    "cap_statistics_write",
     "cap_dashboard_resources",
     "cap_backup",
     "cap_filesystem",
@@ -1440,6 +1447,7 @@ UNKNOWN_ARGUMENT_PROTECTED_FIELDS = MappingProxyType({
     "set_integration": ("entry_id",),
     "call_service": ("service", "targets"),
     "dry_run_service": ("service", "targets"),
+    "repair_statistic": ("statistic_id", "operation"),
 })
 UNKNOWN_ARGUMENT_ALIASES = MappingProxyType({
     "url_path": ("dashboard_url", "dashboard_url_path", "dashboard_path", "dashboard", "dashboard_id", "url"),
@@ -1608,6 +1616,11 @@ LOCATION_REGISTRY_BINDING = "_location_registry_binding"
 # Private approval binding for set_dashboard_resource: the hash of the resource
 # list as reviewed, so an approval cannot apply to a list that changed since.
 DASHBOARD_RESOURCE_BINDING = "_dashboard_resource_binding"
+# Statistics repairs. The binding is the reviewed statistic's state; Core runs each repair on its
+# Recorder queue, so the executor waits this long for it before reading the result back.
+STATISTIC_REPAIR_BINDING = "_statistic_repair_binding"
+STATISTIC_REPAIR_MESA_FINGERPRINT = "_statistic_repair_mesa_fingerprint"
+STATISTIC_REPAIR_WAIT_SECONDS = 30
 # Resource types offered to agents. Home Assistant also accepts "html", whose
 # HTML imports no current browser loads.
 DASHBOARD_RESOURCE_TYPES = ("module", "css", "js")

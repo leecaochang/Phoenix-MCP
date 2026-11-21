@@ -23,7 +23,7 @@ Reads configuration, templates, search, the registry, and theme and card files, 
 
 ## {{label:personas.maintenance.label}} {#maintenance}
 
-Reads configuration, templates, logs, search, the registry, traces, and diagnostics, and creates backups. Restarts, entity registry changes, and radio management need your approval.
+Reads configuration, templates, logs, search, the registry, traces, and diagnostics, and creates backups. Restarts, entity registry changes, statistics repairs, and radio management need your approval.
 
 ## {{label:personas.automation_builder.label}} {#automation-builder}
 
@@ -31,7 +31,7 @@ All the usual reads, and manages automations, scripts, blueprints, scenes, helpe
 
 ## {{label:personas.power_user.label}} {#power-user}
 
-Everything {{label:personas.automation_builder.label}} does, and restarts without asking. Integrations, dashboards, the entity registry, radios, the Energy dashboard, dashboard resources, and backups need your approval.
+Everything {{label:personas.automation_builder.label}} does, and restarts without asking. Integrations, dashboards, the entity registry, statistics repairs, radios, the Energy dashboard, dashboard resources, and backups need your approval.
 
 ## {{label:personas.home_admin.label}} {#home-admin}
 
