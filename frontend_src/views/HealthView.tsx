@@ -16,12 +16,12 @@ import { compareStrings, localeNumber, t, tn } from "../i18n";
 import { SEVERITY_ORDER, useHealth, type HealthState } from "../shell/health";
 import { useOnToolbar, useToolbarTools, type ToolGroup } from "../shell/tools";
 import { InlineTools, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "../shell/windowTools";
-import type { EntityTree, HealthExclusions, HealthFinding, HealthSeries, HealthSettings } from "../types";
+import type { AgentCliInstance, EntityTree, HealthExclusions, HealthFinding, HealthSeries, HealthSettings } from "../types";
 import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
 import { Icon, type IconName } from "../ui/Icon";
 import { MenuButton, type MenuEntry } from "../ui/Menu";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
-import { formatDateTime } from "../utils";
+import { formatDateTime, modelLabel } from "../utils";
 import { matchesListSearch } from "../utils/list_search";
 
 /** A kind of finding folds into one row once it has more rows than this. */
@@ -307,7 +307,6 @@ export function HealthFindingsWindow() {
   useWorkspaceReset(() => h?.select(null));
   const ensureOpen = useEnsureOpen();
   const ignoredWindow = useWindowToggle("healthIgnored", true);
-  const settingsWindow = useWindowToggle("healthSettings", true);
   const exclusionsWindow = useWindowToggle("healthExclusions", true);
   const [section, setSection] = useState("");
   const [severity, setSeverity] = useState("");
@@ -327,7 +326,6 @@ export function HealthFindingsWindow() {
         onSelect: () => { setSelecting((on) => !on); setPicked(new Set()); } },
       { id: "ignored", label: t("health.ignoredTitle"), icon: "ignore", help: "help.healthIgnoredOpen", pressed: !!ignoredWindow?.open, onSelect: () => ignoredWindow?.toggle() },
       { id: "exclusions", label: t("health.exclusionsTitle"), icon: "clearFilters", help: "help.healthExclusionsOpen", pressed: !!exclusionsWindow?.open, onSelect: () => exclusionsWindow?.toggle() },
-      { id: "settings", label: t("health.settingsTitle"), icon: "settings", help: "help.healthSettingsOpen", pressed: !!settingsWindow?.open, onSelect: () => settingsWindow?.toggle() },
     ],
   }] : [];
   const onToolbar = useToolbarTools(groups);
@@ -620,7 +618,44 @@ const NUMBER_SETTINGS: { key: keyof HealthSettings; label: string; help: string;
   { key: "automation_idle_days", label: "health.setAutomationIdle", help: "help.healthSetAutomationIdle", min: 0, max: 3650 },
 ];
 
-export function HealthSettingsWindow() {
+/** The account and model the Health agent, the scan summary and model judgement use. */
+function HealthModelChoice({ settings, saving, save }: { settings: HealthSettings; saving: boolean; save: (patch: Partial<HealthSettings>) => Promise<void> }) {
+  const [accounts, setAccounts] = useState<AgentCliInstance[] | null>(null);
+  const [models, setModels] = useState<string[]>([]);
+  useEffect(() => { api.getAgentCliProviders().then((r) => setAccounts(r.instances)).catch(() => setAccounts([])); }, []);
+  useEffect(() => {
+    setModels([]);
+    if (!settings.instance_id) return;
+    api.getAgentCliModels(settings.instance_id).then((r) => setModels(r.models)).catch(() => setModels([]));
+  }, [settings.instance_id]);
+  const account = accounts?.find((item) => item.id === settings.instance_id);
+  return (
+    <>
+      <label className="field">
+        <span>{t("health.setAccount")}</span>
+        <select className="input" data-help="help.healthSetAccount" value={settings.instance_id} disabled={saving || !accounts}
+          onChange={(e) => void save({ instance_id: e.target.value, model: "" })}>
+          <option value="">{t("health.setAccountChat")}</option>
+          {accounts?.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </label>
+      {settings.instance_id && (
+        <label className="field">
+          <span>{t("health.setModel")}</span>
+          <select className="input" data-help="help.healthSetModel" value={settings.model} disabled={saving}
+            onChange={(e) => void save({ model: e.target.value })}>
+            <option value="">{t("health.setModelDefault")}</option>
+            {settings.model && !models.includes(settings.model) && <option value={settings.model}>{settings.model}</option>}
+            {models.map((model) => <option key={model} value={model}>{account ? modelLabel(account.kind, model) : model}</option>)}
+          </select>
+        </label>
+      )}
+    </>
+  );
+}
+
+/** Health Checkup settings below the switch, in Settings: the model, the thresholds and the sections. */
+export function HealthSettingsBody() {
   const [settings, setSettings] = useState<HealthSettings | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -639,7 +674,8 @@ export function HealthSettingsWindow() {
     }
   };
   return (
-    <div className="phx-health-settings" data-guide="window.healthSettings">
+    <div className="phx-health-settings" data-guide="window.settingsHealth#thresholds">
+      <HealthModelChoice settings={settings} saving={saving} save={save} />
       {NUMBER_SETTINGS.map((item) => (
         <label key={item.key} className="field">
           <span>{t(item.label)}</span>

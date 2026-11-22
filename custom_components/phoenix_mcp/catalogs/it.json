@@ -434,9 +434,7 @@
       "healthLeave": "Esci",
       "healthLeft": "Questa chat ha lasciato il controllo di salute. Il tuo accesso al controllo di salute resta attivo.",
       "healthEnded": "L'accesso al controllo di salute è terminato, quindi questa chat ha lasciato il controllo di salute.",
-      "healthStarted": "Questa chat ora usa il tuo accesso al controllo di salute.",
-      "healthScanning": "Analisi della casa in corso. I risultati compaiono nell'area di lavoro Salute.",
-      "healthUnavailable": "Il controllo di salute non è disponibile in questo momento."
+      "healthUsing": "Modello: {model}."
     },
     "audit": {
       "accessPassThrough": "Pass-through",
@@ -1966,7 +1964,8 @@
       "toolLoadingAlwaysHelp": "Carica gli strumenti a blocchi, qualunque sia il loro numero.",
       "toolLoadingNeverHelp": "Invia tutti gli strumenti, tranne ai provider che ne accettano solo 128.",
       "healthLabel": "Controllo di salute",
-      "healthHelp": "Mostra l'area di lavoro Salute e /health in Agent Chat. Disattivarlo termina ogni accesso al controllo di salute."
+      "healthHelp": "Mostra lo spazio di lavoro Salute. Disattivarlo termina ogni accesso al controllo di salute.",
+      "healthOffNote": "Attiva il controllo di salute per sceglierne modello e soglie."
     },
     "version": {
       "card.added": "aggiunto {subject} ({where})",
@@ -3256,7 +3255,6 @@
       "healthSelectMany": "Mostra le caselle per scegliere più rilevamenti insieme.",
       "healthIgnoredOpen": "Mostra o nascondi i rilevamenti che hai ignorato.",
       "healthExclusionsOpen": "Mostra o nascondi ciò che l'analisi salta.",
-      "healthSettingsOpen": "Mostra o nascondi le soglie e le sezioni usate dall'analisi.",
       "healthSectionFilter": "Mostra solo i rilevamenti di una sezione.",
       "healthSeverityFilter": "Mostra solo i rilevamenti di una gravità.",
       "healthSearch": "Trova rilevamenti per nome, problema o area.",
@@ -3287,7 +3285,9 @@
       "healthExcludeItem": "Salta questo elemento, e tutto ciò che contiene, in ogni analisi.",
       "healthReleaseNotes": "Apri le note di rilascio di questo aggiornamento.",
       "planPick": "Includi questa correzione quando approvi il piano.",
-      "planApprove": "Esegui le correzioni spuntate e rifiuta le altre."
+      "planApprove": "Esegui le correzioni spuntate e rifiuta le altre.",
+      "healthSetAccount": "Scegli l'account IA usato dall'agente del controllo di salute, dal riepilogo dell'analisi e dal giudizio del modello.",
+      "healthSetModel": "Scegli il modello di quell'account."
     },
     "guide": {
       "title": "Guida",
@@ -3401,7 +3401,6 @@
       "findings": "Rilevamenti",
       "detailsTitle": "Dettagli del rilevamento",
       "ignoredTitle": "Rilevamenti ignorati",
-      "settingsTitle": "Impostazioni del controllo di salute",
       "exclusionsTitle": "Esclusioni del controllo di salute",
       "turnedOff": "Il controllo di salute è disattivato nelle Impostazioni.",
       "accessOff": "L'accesso al controllo di salute è disattivato. Avvialo per analizzare la casa e lasciare che l'agente del controllo di salute proponga correzioni.",
@@ -3597,7 +3596,11 @@
       "problemReferencesPossiblyBroken": "Schede personalizzate che forse puntano a entità mancanti: {count}",
       "evidenceMissingEntities": "Entità mancanti",
       "evidenceSimilarEntities": "Entità simili",
-      "evidenceCardPaths": "Percorsi delle schede"
+      "evidenceCardPaths": "Percorsi delle schede",
+      "setAccount": "Account",
+      "setAccountChat": "Come Agent Chat",
+      "setModel": "Modello",
+      "setModelDefault": "Il modello predefinito dell'account"
     }
   },
   "notification": {

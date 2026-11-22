@@ -1698,7 +1698,8 @@
       "toolLoadingAlwaysHelp": "Charge les outils par parties, quel que soit leur nombre.",
       "toolLoadingNeverHelp": "Envoie tous les outils, sauf aux fournisseurs qui n’en acceptent que 128.",
       "healthLabel": "Bilan de santé",
-      "healthHelp": "Affichez l'espace de travail Santé et /health dans Agent Chat. Le désactiver met fin à tout accès au bilan de santé."
+      "healthHelp": "Affiche l'espace de travail Santé. Le désactiver met fin à tout accès au bilan de santé.",
+      "healthOffNote": "Activez le bilan de santé pour choisir son modèle et ses seuils."
     },
     "agentchat": {
       "accessKey": "Clé d’accès",
@@ -1891,9 +1892,7 @@
       "healthLeave": "Quitter",
       "healthLeft": "Ce chat a quitté le bilan de santé. Votre accès au bilan de santé continue.",
       "healthEnded": "L'accès au bilan de santé a pris fin, donc ce chat a quitté le bilan de santé.",
-      "healthStarted": "Ce chat utilise maintenant votre accès au bilan de santé.",
-      "healthScanning": "Analyse de la maison. Les résultats apparaissent dans l'espace de travail Santé.",
-      "healthUnavailable": "Le bilan de santé n'est pas disponible pour le moment."
+      "healthUsing": "Modèle : {model}."
     },
     "diff": {
       "blueprint.create": "Créer le blueprint {domain} « {rel} »",
@@ -3256,7 +3255,6 @@
       "healthSelectMany": "Affichez des cases pour choisir plusieurs constats à la fois.",
       "healthIgnoredOpen": "Affichez ou masquez les constats que vous avez ignorés.",
       "healthExclusionsOpen": "Affichez ou masquez ce que l'analyse exclut.",
-      "healthSettingsOpen": "Affichez ou masquez les seuils et les sections utilisés par l'analyse.",
       "healthSectionFilter": "Affichez uniquement les constats d'une section.",
       "healthSeverityFilter": "Affichez uniquement les constats d'une gravité.",
       "healthSearch": "Trouvez des constats par nom, problème ou pièce.",
@@ -3287,7 +3285,9 @@
       "healthExcludeItem": "Excluez cet élément, et tout ce qu'il contient, de chaque analyse.",
       "healthReleaseNotes": "Ouvrez les notes de version de cette mise à jour.",
       "planPick": "Inclure ce correctif lorsque vous approuvez le plan.",
-      "planApprove": "Exécuter les correctifs cochés et refuser les autres."
+      "planApprove": "Exécuter les correctifs cochés et refuser les autres.",
+      "healthSetAccount": "Choisissez le compte d'IA qu'utilisent l'agent du bilan de santé, le résumé de l'analyse et le jugement du modèle.",
+      "healthSetModel": "Choisissez le modèle de ce compte."
     },
     "guide": {
       "title": "Guide",
@@ -3401,7 +3401,6 @@
       "findings": "Constats",
       "detailsTitle": "Détails du constat",
       "ignoredTitle": "Constats ignorés",
-      "settingsTitle": "Paramètres du bilan de santé",
       "exclusionsTitle": "Exclusions du bilan de santé",
       "turnedOff": "Le bilan de santé est désactivé dans les Paramètres.",
       "accessOff": "L'accès au bilan de santé est désactivé. Démarrez-le pour analyser la maison et laisser l'agent du bilan de santé proposer des corrections.",
@@ -3597,7 +3596,11 @@
       "problemReferencesPossiblyBroken": "Cartes personnalisées qui ciblent peut-être des entités manquantes : {count}",
       "evidenceMissingEntities": "Entités manquantes",
       "evidenceSimilarEntities": "Entités similaires",
-      "evidenceCardPaths": "Chemins des cartes"
+      "evidenceCardPaths": "Chemins des cartes",
+      "setAccount": "Compte",
+      "setAccountChat": "Comme Agent Chat",
+      "setModel": "Modèle",
+      "setModelDefault": "Le modèle par défaut du compte"
     }
   },
   "notification": {

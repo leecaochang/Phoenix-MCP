@@ -37,7 +37,7 @@ import { displayedLanguage, hasMessage, localeClock, localeCompactNumber, locale
 import { formatSignature } from "../i18n/format";
 import { tRich } from "../i18n/rich";
 import { registerAgentChatShortcut } from "../utils/agentchat_shortcut";
-import { HEALTH_GRANT_EVENT, HEALTH_PROMPT_EVENT, requestHealthAccess, showHealthWorkspace, takeHealthPrompt, type HealthGrantDetail } from "../utils/health_bridge";
+import { HEALTH_GRANT_EVENT, HEALTH_PROMPT_EVENT, takeHealthPrompt, type HealthGrantDetail } from "../utils/health_bridge";
 import { openPopupWindow } from "../ui/popup";
 import { Icon } from "../ui/Icon";
 import { MenuButton, MenuRootContext, type MenuEntry } from "../ui/Menu";
@@ -1306,19 +1306,23 @@ export function AgentCliWindow({
     setAttachError("");
   }, [resetUsage, updateLive]);
 
-  // Health mode: the conversation runs as this administrator's Health access, not the chosen key.
-  // The chosen key stays selected underneath, and leaving Health mode returns to it.
-  const [health, setHealth] = useState<{ grantId: string; expiresAt: string | null } | null>(null);
+  // Health mode: the conversation runs as this administrator's Health access, and with the Health
+  // account and model when Settings names one. The chosen key, account and model stay selected
+  // underneath, and leaving Health mode returns to them.
+  const [health, setHealth] = useState<{ grantId: string; expiresAt: string | null; instanceId?: string; model?: string } | null>(null);
   const healthRef = useRef(health);
   healthRef.current = health;
-  const healthWanted = useRef(false);
   const notice = useCallback((message: string) => updateLive((prev) => [...prev, { kind: "notice", message }]), [updateLive]);
-  const enterHealth = useCallback((grantId: string, expiresAt: string | null) => {
-    if (healthRef.current?.grantId !== grantId) clearHistory();
-    const next = { grantId, expiresAt };
+  // A conversation carries on only under the same Health access and account: another account
+  // reads the history in its own message format, so a changed Health account starts afresh.
+  const sameHealth = useCallback((grantId: string, instanceId?: string) =>
+    healthRef.current?.grantId === grantId && (healthRef.current?.instanceId ?? "") === (instanceId ?? ""), []);
+  const enterHealth = useCallback((grantId: string, expiresAt: string | null, instanceId?: string, model?: string) => {
+    if (!sameHealth(grantId, instanceId)) clearHistory();
+    const next = { grantId, expiresAt, instanceId, model };
     healthRef.current = next;
     setHealth(next);
-  }, [clearHistory]);
+  }, [clearHistory, sameHealth]);
   const leaveHealth = useCallback((message: string) => {
     if (!healthRef.current) return;
     healthRef.current = null;
@@ -1541,19 +1545,24 @@ export function AgentCliWindow({
       push({ kind: "assistant", text: thinking ? "" : delta, thinking: thinking ? delta : "", ts: Date.now() });
     };
 
+    // A Health account the chat still knows replaces the chosen one for this request.
+    const healthAccount = healthRef.current?.instanceId
+      ? instances.find((item) => item.id === healthRef.current?.instanceId) : undefined;
+    const sendKind = healthAccount?.kind ?? kind;
+    const sendModel = healthAccount ? healthRef.current?.model ?? "" : model;
     try {
       await agentCliChat(
         {
           access_key_id: healthRef.current?.grantId ?? accessKeyId,
-          instance_id: instanceId,
-          model: model || undefined,
+          instance_id: healthAccount?.id ?? instanceId,
+          model: sendModel || undefined,
           messages: sentMessages,
           log_conversation_id: getLogConversationId(sentMessages.length > 0, persistenceOwner),
           ...(mode === "continue"
             ? { continue: true, ...(continueStartedAtRef.current ? { turn_started_at: continueStartedAtRef.current } : {}) }
             : { user: text }),
           ...(images.length ? { attachments: images.map((image) => ({ mime_type: image.mimeType, data: image.data })) } : {}),
-          options: buildOptions(kind, options, caps),
+          options: buildOptions(sendKind, options, healthAccount ? modelCaps(sendKind, sendModel, options.thinking) : caps),
         },
         (name, payload) => {
           if (cancelledRef.current || turnGenerationRef.current !== generation) return;
@@ -1754,7 +1763,7 @@ export function AgentCliWindow({
         if (spoken && !endAnnounced) announce(spoken);
       }
     }
-  }, [sending, accessKeys, turns, memoryChars, accessKeyId, persistenceOwner, resetUsage, instanceId, model, kind, options, caps, updateLive, streamLive, announce]);
+  }, [sending, accessKeys, turns, memoryChars, accessKeyId, persistenceOwner, resetUsage, instances, instanceId, model, kind, options, caps, updateLive, streamLive, announce]);
 
   // Why images cannot go with the next message, when they cannot. Unknown model
   // support is allowed: the composer says so, and a provider refusal is learned.
@@ -1767,26 +1776,6 @@ export function AgentCliWindow({
   // for a choice, keyed to its text so an edit dismisses it.
   const [memoryWarning, setMemoryWarning] = useState<{ text: string; count: number; all: boolean } | null>(null);
 
-  // /health: with Health access, switch this chat to it and start a scan; without it, the Health
-  // workspace asks for consent, and this chat switches once access starts.
-  const startHealthFromChat = useCallback(async () => {
-    try {
-      const grant = await api.getHealthGrant();
-      if (grant.active && grant.id) {
-        enterHealth(grant.id, grant.expires_at);
-        notice(t("agentchat.healthStarted"));
-        await api.startHealthScan(instanceId, model);
-        notice(t("agentchat.healthScanning"));
-      } else {
-        healthWanted.current = true;
-        requestHealthAccess("scan");
-      }
-      showHealthWorkspace();
-    } catch (e) {
-      notice(e instanceof Error && e.message ? e.message : t("agentchat.healthUnavailable"));
-    }
-  }, [enterHealth, notice, instanceId, model]);
-
   // A prompt from the Health workspace switches this chat to Health access and sends it. One left
   // while a reply was running waits for that reply to finish.
   useEffect(() => {
@@ -1794,26 +1783,24 @@ export function AgentCliWindow({
     const take = () => {
       const detail = takeHealthPrompt();
       if (!detail) return;
-      const fresh = healthRef.current?.grantId !== detail.grantId;
-      enterHealth(detail.grantId, detail.expiresAt);
+      const fresh = !sameHealth(detail.grantId, detail.instanceId);
+      enterHealth(detail.grantId, detail.expiresAt, detail.instanceId, detail.model);
       void runTurn("user", detail.text, fresh ? [] : undefined);
     };
     take();
     window.addEventListener(HEALTH_PROMPT_EVENT, take);
     return () => window.removeEventListener(HEALTH_PROMPT_EVENT, take);
-  }, [sending, enterHealth, runTurn]);
+  }, [sending, enterHealth, runTurn, sameHealth]);
 
   // Health access started, changed or ended elsewhere.
   useEffect(() => {
     const changed = (e: Event) => {
       const grant = (e as CustomEvent<HealthGrantDetail | null>).detail;
       if (grant?.active && grant.id) {
-        if (healthWanted.current) {
-          healthWanted.current = false;
-          enterHealth(grant.id, grant.expires_at);
-          notice(t("agentchat.healthStarted"));
-        } else if (healthRef.current?.grantId === grant.id) {
-          setHealth({ grantId: grant.id, expiresAt: grant.expires_at });
+        if (healthRef.current?.grantId === grant.id) {
+          const next = { ...healthRef.current, expiresAt: grant.expires_at };
+          healthRef.current = next;
+          setHealth(next);
         }
       } else if (healthRef.current) {
         leaveHealth(t("agentchat.healthEnded"));
@@ -1821,7 +1808,7 @@ export function AgentCliWindow({
     };
     window.addEventListener(HEALTH_GRANT_EVENT, changed);
     return () => window.removeEventListener(HEALTH_GRANT_EVENT, changed);
-  }, [enterHealth, leaveHealth, notice]);
+  }, [leaveHealth]);
 
   const send = useCallback(async (choice: "check" | "anyway" | "new" = "check") => {
     const text = input.trim();
@@ -1831,11 +1818,6 @@ export function AgentCliWindow({
     if (text.toLowerCase() === "/clear") {
       setInput("");
       clearHistory();
-      return;
-    }
-    if (text.toLowerCase() === "/health") {
-      setInput("");
-      void startHealthFromChat();
       return;
     }
     if (attachments.length && attachBlocked) {
@@ -1860,7 +1842,7 @@ export function AgentCliWindow({
     setAttachError("");
     // A new chat sends no memory: the cleared turns are still in this render's state.
     void runTurn("user", text, choice === "new" ? [] : undefined, images);
-  }, [input, sending, runTurn, clearHistory, attachments, attachBlocked, companionKey, turns, memoryChars, startHealthFromChat]);
+  }, [input, sending, runTurn, clearHistory, attachments, attachBlocked, companionKey, turns, memoryChars]);
 
   const addFiles = useCallback(async (files: File[]) => {
     if (!files.length) return;
@@ -2324,6 +2306,10 @@ export function AgentCliWindow({
   }, [agentChatLanguage, agentChatTitle, currentHass, size]);
 
   const noInstances = instances.length === 0;
+  // What the Health banner names: the Health model, else its account, when Settings chose one.
+  const healthAccountItem = health?.instanceId ? instances.find((item) => item.id === health.instanceId) : undefined;
+  const healthAccountName = healthAccountItem
+    ? (health?.model ? modelLabel(healthAccountItem.kind, health.model) : healthAccountItem.name) : "";
 
   const pillXY = pillPos.x >= 0 ? pillPos : pos;  // fall back before first seed
   const collapsed = minimized && !poppedOut && !docked;
@@ -2507,7 +2493,10 @@ export function AgentCliWindow({
           {/* The transcript, read in order; replies are announced by the status line above, so it stays quiet. */}
           {health && (
             <div className="agentcli-health-banner" role="status">
-              <span>{health.expiresAt ? t("agentchat.healthModeUntil", { time: localeClock(health.expiresAt) }) : t("agentchat.healthMode")}</span>
+              <span>
+                {health.expiresAt ? t("agentchat.healthModeUntil", { time: localeClock(health.expiresAt) }) : t("agentchat.healthMode")}
+                {healthAccountName && <> {t("agentchat.healthUsing", { model: healthAccountName })}</>}
+              </span>
               <button type="button" className="btn btn-outline btn-sm" onClick={() => leaveHealth(t("agentchat.healthLeft"))}>{t("agentchat.healthLeave")}</button>
             </div>
           )}

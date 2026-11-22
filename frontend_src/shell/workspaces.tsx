@@ -16,12 +16,12 @@ import { ApprovalsListWindow, RequestDetailsWindow, ReviewWindow } from "../view
 import { AuditView } from "../views/AuditView";
 import { ChangesListWindow, ComparisonWindow, ItemHistoryWindow } from "../views/ChangesView";
 import { ConversationsView } from "../views/ConversationsView";
-import { HealthDetailsWindow, HealthExclusionsWindow, HealthFindingsWindow, HealthIgnoredWindow, HealthSettingsWindow, HealthSummaryWindow } from "../views/HealthView";
+import { HealthDetailsWindow, HealthExclusionsWindow, HealthFindingsWindow, HealthIgnoredWindow, HealthSummaryWindow } from "../views/HealthView";
 import { AdvisoryWindow, MesaProfilesWindow, ProfileEditorWindow, SuggestedProfilesWindow } from "../views/MesaWindows";
 import type { MesaFindings } from "./mesa";
 import { SETTINGS_WINDOW_TITLE_KEYS } from "./settingsIndex";
 import { OnboardingWizard } from "../views/OnboardingWizard";
-import { AgentChatSettingsWindow, AiProvidersWindow, AiTaskRoutingStatisticsWindow, ChatRoutingStatisticsWindow, GeneralSettingsWindow, HomeAssistantWindow, LogsSettingsWindow, SafetyWindow, VoiceRoutingStatisticsWindow } from "../views/SettingsWindows";
+import { AgentChatSettingsWindow, AiProvidersWindow, AiTaskRoutingStatisticsWindow, ChatRoutingStatisticsWindow, GeneralSettingsWindow, HealthCheckupSettingsWindow, HomeAssistantWindow, LogsSettingsWindow, SafetyWindow, VoiceRoutingStatisticsWindow } from "../views/SettingsWindows";
 import { t } from "../i18n";
 import type { IconName } from "../ui/Icon";
 import { ControllerContext } from "./dock/TitleBar";
@@ -71,7 +71,6 @@ export const WINDOW_TITLE_KEYS = {
   healthFindings: "health.findings",
   healthDetails: "health.detailsTitle",
   healthIgnored: "health.ignoredTitle",
-  healthSettings: "health.settingsTitle",
   healthExclusions: "health.exclusionsTitle",
   agentChat: "agentchat.title",
   attention: "attention.title",
@@ -288,9 +287,9 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     labelKey: "health.workspace",
     helpKey: "help.wsHealth",
     icon: "health",
-    windows: ["healthSummary", "healthFindings", "healthDetails", "healthIgnored", "healthSettings", "healthExclusions", "attention"],
-    // Summary above Findings on the left, Finding Details beside them. Ignored Findings, Health
-    // Settings and Health Exclusions open floating from Findings' tools.
+    windows: ["healthSummary", "healthFindings", "healthDetails", "healthIgnored", "healthExclusions", "attention"],
+    // Summary above Findings on the left, Finding Details beside them. Ignored Findings and Health
+    // Exclusions open floating from Findings' tools; the rest of Health's settings are in Settings.
     arrange: (api, add) => {
       add("healthFindings");
       add("healthDetails", { referencePanel: "healthFindings", direction: "right" });
@@ -300,10 +299,9 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     heights: { healthSummary: 300, healthFindings: 520 },
     closedAt: {
       healthIgnored: { neighbor: "", side: "bottom", host: "float" },
-      healthSettings: { neighbor: "", side: "bottom", host: "float" },
       healthExclusions: { neighbor: "", side: "bottom", host: "float" },
     },
-    toolWindows: ["healthIgnored", "healthSettings", "healthExclusions"],
+    toolWindows: ["healthIgnored", "healthExclusions"],
     fit: true,
   },
   my: {
@@ -319,22 +317,23 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     labelKey: "shell.tabSettings",
     helpKey: "help.wsSettings",
     icon: "settings",
-    windows: ["settingsProviders", "settingsChat", "settingsHome", "settingsSafety", "settingsLogs", "settingsGeneral", "chatRoutingStatistics", "voiceRoutingStatistics", "aiTaskRoutingStatistics", "attention"],
+    windows: ["settingsProviders", "settingsChat", "settingsHome", "settingsSafety", "settingsLogs", "settingsHealth", "settingsGeneral", "chatRoutingStatistics", "voiceRoutingStatistics", "aiTaskRoutingStatistics", "attention"],
     // Three equal columns: AI Providers alone on the left; Home Assistant over
-    // Logs and Notifications in the middle; Agent Chat over Safety over General on the right.
+    // Logs and Notifications over Health Checkup in the middle; Agent Chat over Safety over General on the right.
     // Every window is as tall as its content and the workspace scrolls.
     arrange: (api, add) => {
       add("settingsProviders");
       add("settingsHome", { referencePanel: "settingsProviders", direction: "right" });
       add("settingsChat", { referencePanel: "settingsHome", direction: "right" });
       add("settingsLogs", { referencePanel: "settingsHome", direction: "below" });
+      add("settingsHealth", { referencePanel: "settingsLogs", direction: "below" });
       add("settingsSafety", { referencePanel: "settingsChat", direction: "below" });
       add("settingsGeneral", { referencePanel: "settingsSafety", direction: "below" });
       share(api, "settingsProviders", 1 / 3);
       share(api, "settingsHome", 1 / 3);
     },
     // Heights until the content is measured.
-    heights: { settingsProviders: 600, settingsChat: 600, settingsHome: 680, settingsSafety: 680, settingsLogs: 640, settingsGeneral: 520, chatRoutingStatistics: 360, voiceRoutingStatistics: 360, aiTaskRoutingStatistics: 320 },
+    heights: { settingsProviders: 600, settingsChat: 600, settingsHome: 680, settingsSafety: 680, settingsLogs: 640, settingsHealth: 560, settingsGeneral: 520, chatRoutingStatistics: 360, voiceRoutingStatistics: 360, aiTaskRoutingStatistics: 320 },
     contentHeights: true,
     // Show Routing Statistics, in Agent Chat and on the Voice Agent tab, floats that surface's
     // counts over the workspace at their own height, and closes them again.
@@ -348,7 +347,8 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     contentMax: { chatRoutingStatistics: 1, voiceRoutingStatistics: 1, aiTaskRoutingStatistics: 1 },
     toolWindows: ["chatRoutingStatistics", "voiceRoutingStatistics", "aiTaskRoutingStatistics"],
     // 4: three columns, nothing folded, replaced the two columns with folded windows along the bottom.
-    layoutVersion: 4,
+    // 5: Health Checkup joins the middle column under Logs and Notifications.
+    layoutVersion: 5,
   },
 };
 
@@ -627,6 +627,7 @@ export const WINDOW_CONTENT: Record<WindowId, FunctionComponent> = {
   settingsSafety: SafetyWindow,
   settingsLogs: LogsSettingsWindow,
   settingsGeneral: GeneralSettingsWindow,
+  settingsHealth: HealthCheckupSettingsWindow,
   chatRoutingStatistics: ChatRoutingStatisticsWindow,
   voiceRoutingStatistics: VoiceRoutingStatisticsWindow,
   aiTaskRoutingStatistics: AiTaskRoutingStatisticsWindow,
@@ -635,7 +636,6 @@ export const WINDOW_CONTENT: Record<WindowId, FunctionComponent> = {
   healthFindings: HealthFindingsWindow,
   healthDetails: HealthDetailsWindow,
   healthIgnored: HealthIgnoredWindow,
-  healthSettings: HealthSettingsWindow,
   healthExclusions: HealthExclusionsWindow,
   agentChat: ChatDockWindow,
   attention: AttentionContent,

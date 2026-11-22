@@ -1494,9 +1494,7 @@
       "healthLeave": "退出",
       "healthLeft": "このチャットはヘルスチェックから退出しました。ヘルスチェックのアクセスは引き続き有効です。",
       "healthEnded": "ヘルスチェックのアクセスが終了したため、このチャットはヘルスチェックから退出しました。",
-      "healthStarted": "このチャットはヘルスチェックのアクセスを使用するようになりました。",
-      "healthScanning": "ホームをスキャンしています。結果はヘルスチェックのワークスペースに表示されます。",
-      "healthUnavailable": "ヘルスチェックは現在利用できません。"
+      "healthUsing": "モデル: {model}。"
     },
     "diff": {
       "blueprint.create": "{domain} ブループリント「{rel}」を作成",
@@ -1991,7 +1989,8 @@
       "toolLoadingAlwaysHelp": "ツールの数にかかわらず、分割して読み込みます。",
       "toolLoadingNeverHelp": "すべてのツールを送信します。ただし、128 個までしか受け付けないプロバイダーは除きます。",
       "healthLabel": "ヘルスチェック",
-      "healthHelp": "ヘルスチェックのワークスペースと Agent Chat の /health を表示します。オフにすると、すべてのヘルスチェックのアクセスが終了します。"
+      "healthHelp": "ヘルスチェックのワークスペースを表示します。オフにすると、すべてのヘルスチェックのアクセスが終了します。",
+      "healthOffNote": "モデルとしきい値を選ぶには、ヘルスチェックをオンにしてください。"
     },
     "mesa": {
       "addAreaProfile": "エリアプロファイルを追加",
@@ -3256,7 +3255,6 @@
       "healthSelectMany": "チェックボックスを表示して、複数の検出結果を一度に選べるようにします。",
       "healthIgnoredOpen": "無視した検出結果を表示または非表示にします。",
       "healthExclusionsOpen": "スキャンでスキップする対象を表示または非表示にします。",
-      "healthSettingsOpen": "スキャンで使うしきい値とセクションを表示または非表示にします。",
       "healthSectionFilter": "一つのセクションの検出結果だけを表示します。",
       "healthSeverityFilter": "一つの重大度の検出結果だけを表示します。",
       "healthSearch": "名前、問題、エリアで検出結果を検索します。",
@@ -3287,7 +3285,9 @@
       "healthExcludeItem": "すべてのスキャンで、この項目とそこに含まれるものをすべてスキップします。",
       "healthReleaseNotes": "この更新のリリースノートを開きます。",
       "planPick": "計画を承認するときにこの修正を含めます。",
-      "planApprove": "チェックした修正を実行し、それ以外を却下します。"
+      "planApprove": "チェックした修正を実行し、それ以外を却下します。",
+      "healthSetAccount": "ヘルスチェックのエージェント、スキャンの要約、モデルの判断が使う AI アカウントを選びます。",
+      "healthSetModel": "そのアカウントのモデルを選びます。"
     },
     "guide": {
       "title": "ガイド",
@@ -3401,7 +3401,6 @@
       "findings": "検出結果",
       "detailsTitle": "検出結果の詳細",
       "ignoredTitle": "無視した検出結果",
-      "settingsTitle": "ヘルスチェックの設定",
       "exclusionsTitle": "ヘルスチェックの除外",
       "turnedOff": "ヘルスチェックは設定でオフになっています。",
       "accessOff": "ヘルスチェックのアクセスはオフです。開始すると、ホームをスキャンし、ヘルスチェックのエージェントに修正を提案させることができます。",
@@ -3597,7 +3596,11 @@
       "problemReferencesPossiblyBroken": "存在しないエンティティを参照している可能性があるカスタムカード: {count}",
       "evidenceMissingEntities": "存在しないエンティティ",
       "evidenceSimilarEntities": "似ているエンティティ",
-      "evidenceCardPaths": "カードのパス"
+      "evidenceCardPaths": "カードのパス",
+      "setAccount": "アカウント",
+      "setAccountChat": "Agent Chat と同じ",
+      "setModel": "モデル",
+      "setModelDefault": "アカウントの既定のモデル"
     }
   },
   "notification": {

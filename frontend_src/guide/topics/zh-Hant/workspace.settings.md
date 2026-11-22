@@ -8,6 +8,7 @@
 - [{{label:workspace.homeAssistant}}](guide:window.settingsHome)：Phoenix 在 Home Assistant 的語音、AI 任務和 Assist 功能中的用法
 - [{{label:workspace.safety}}](guide:window.settingsSafety)：{{label:settings.killSwitchCard}}、MESA 執行和{{label:settings.dataCard}}
 - [{{label:workspace.logsNotifications}}](guide:window.settingsLogs)：要記錄什麼，以及 Home Assistant 何時通知你
+- [{{label:settings.healthLabel}}](guide:window.settingsHealth)：健康檢查的開關、模型和門檻值
 - [{{label:workspace.general}}](guide:window.settingsGeneral)：語言、主題、選用功能和版本
 
 若要依名稱尋找設定，請使用工具列上的 **{{label:workspace.findSetting}}**。它會開啟該設定所在的視窗。

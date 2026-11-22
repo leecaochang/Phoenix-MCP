@@ -360,9 +360,7 @@
       "healthLeave": "Verlassen",
       "healthLeft": "Dieser Chat hat den Gesundheitscheck verlassen. Ihr Gesundheitszugriff läuft weiter.",
       "healthEnded": "Der Gesundheitszugriff ist beendet, daher hat dieser Chat den Gesundheitscheck verlassen.",
-      "healthStarted": "Dieser Chat nutzt jetzt Ihren Gesundheitszugriff.",
-      "healthScanning": "Das Zuhause wird gescannt. Die Ergebnisse erscheinen im Arbeitsbereich Gesundheit.",
-      "healthUnavailable": "Der Gesundheitscheck ist gerade nicht verfügbar."
+      "healthUsing": "Modell: {model}."
     },
     "caps": {
       "cap_config_read": {
@@ -1597,7 +1595,8 @@
       "toolLoadingAlwaysHelp": "Lädt Tools in Teilen, unabhängig von der Anzahl der Tools.",
       "toolLoadingNeverHelp": "Sendet jedes Tool, außer an Anbieter, die nur 128 annehmen.",
       "healthLabel": "Gesundheitscheck",
-      "healthHelp": "Den Arbeitsbereich Gesundheit und /health in Agent Chat anzeigen. Ausschalten beendet jeden Gesundheitszugriff."
+      "healthHelp": "Den Gesundheits-Arbeitsbereich anzeigen. Ausschalten beendet jeden Gesundheitszugriff.",
+      "healthOffNote": "Aktivieren Sie den Gesundheitscheck, um Modell und Schwellenwerte zu wählen."
     },
     "diff": {
       "blueprint.create": "{domain}-Blueprint '{rel}' erstellen",
@@ -3256,7 +3255,6 @@
       "healthSelectMany": "Kästchen anzeigen, um mehrere Befunde auf einmal auszuwählen.",
       "healthIgnoredOpen": "Die ignorierten Befunde ein- oder ausblenden.",
       "healthExclusionsOpen": "Ein- oder ausblenden, was der Scan überspringt.",
-      "healthSettingsOpen": "Die Schwellenwerte und Abschnitte des Scans ein- oder ausblenden.",
       "healthSectionFilter": "Nur Befunde aus einem Abschnitt anzeigen.",
       "healthSeverityFilter": "Nur Befunde eines Schweregrads anzeigen.",
       "healthSearch": "Befunde nach Name, Problem oder Bereich finden.",
@@ -3287,7 +3285,9 @@
       "healthExcludeItem": "Dieses Element und alles darin in jedem Scan überspringen.",
       "healthReleaseNotes": "Die Versionshinweise dieses Updates öffnen.",
       "planPick": "Diese Korrektur beim Genehmigen des Plans einschließen.",
-      "planApprove": "Die angehakten Korrekturen ausführen und die anderen ablehnen."
+      "planApprove": "Die angehakten Korrekturen ausführen und die anderen ablehnen.",
+      "healthSetAccount": "Das KI-Konto wählen, das der Gesundheitsagent, die Scan-Zusammenfassung und die Modellbewertung verwenden.",
+      "healthSetModel": "Das Modell dieses Kontos wählen."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3401,7 +3401,6 @@
       "findings": "Befunde",
       "detailsTitle": "Befunddetails",
       "ignoredTitle": "Ignorierte Befunde",
-      "settingsTitle": "Gesundheitseinstellungen",
       "exclusionsTitle": "Gesundheitsausschlüsse",
       "turnedOff": "Der Gesundheitscheck ist in den Einstellungen ausgeschaltet.",
       "accessOff": "Der Gesundheitszugriff ist aus. Starten Sie ihn, um das Zuhause zu scannen und den Gesundheitsagenten Korrekturen vorschlagen zu lassen.",
@@ -3597,7 +3596,11 @@
       "problemReferencesPossiblyBroken": "Benutzerdefinierte Karten, die vielleicht auf fehlende Entitäten verweisen: {count}",
       "evidenceMissingEntities": "Fehlende Entitäten",
       "evidenceSimilarEntities": "Ähnliche Entitäten",
-      "evidenceCardPaths": "Kartenpfade"
+      "evidenceCardPaths": "Kartenpfade",
+      "setAccount": "Konto",
+      "setAccountChat": "Wie Agent Chat",
+      "setModel": "Modell",
+      "setModelDefault": "Standardmodell des Kontos"
     }
   },
   "notification": {

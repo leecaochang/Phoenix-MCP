@@ -1,21 +1,22 @@
 /**
- * How Agent Chat and the Health workspace reach each other. The injected chat and
- * the panel are separate bundles, so they share only window events and two
- * window-held hand-offs: a prompt waiting for the chat to open, and an access
- * request waiting for the Health workspace to mount and show its consent.
+ * How the Health workspace reaches Agent Chat. The injected chat and the panel are separate
+ * bundles, so they share only window events and one window-held hand-off: a prompt waiting
+ * for the chat to open. Health starts only in the Health workspace; Ask the Agent then takes
+ * the chat over with the Health access and the Health model.
  */
 
 /** Asks Agent Chat to enter Health mode and send a prompt about these findings. */
 export const HEALTH_PROMPT_EVENT = "phx-agentcli-health-prompt";
 /** Fired whenever this administrator's Health access starts, changes or ends. */
 export const HEALTH_GRANT_EVENT = "phx-health-grant-changed";
-/** Asks the Health workspace to show its consent dialog. */
-export const HEALTH_ACCESS_EVENT = "phx-health-request-access";
 
 export interface HealthPromptDetail {
   grantId: string;
   expiresAt: string | null;
   text: string;
+  /** The Health provider account and model; absent means the chat's own. */
+  instanceId?: string;
+  model?: string;
 }
 
 export interface HealthGrantDetail {
@@ -26,7 +27,6 @@ export interface HealthGrantDetail {
 
 interface Bridge {
   __phxHealthPrompt?: HealthPromptDetail | null;
-  __phxHealthAccess?: "scan" | "access" | null;
 }
 
 const bridge = window as unknown as Bridge;
@@ -43,22 +43,4 @@ export function takeHealthPrompt(): HealthPromptDetail | null {
   return detail;
 }
 
-/** Ask the Health workspace for the consent dialog, then optionally a scan. */
-export function requestHealthAccess(then: "scan" | "access"): void {
-  bridge.__phxHealthAccess = then;
-  window.dispatchEvent(new CustomEvent(HEALTH_ACCESS_EVENT));
-}
-
-export function takeHealthAccessRequest(): "scan" | "access" | null {
-  const then = bridge.__phxHealthAccess ?? null;
-  bridge.__phxHealthAccess = null;
-  return then;
-}
-
 export const HEALTH_PATH = "/phoenix-mcp/health";
-
-/** Show the Health workspace, from the panel or from any other Home Assistant page. */
-export function showHealthWorkspace(): void {
-  if (window.location.pathname !== HEALTH_PATH) window.history.pushState(null, "", HEALTH_PATH);
-  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
-}

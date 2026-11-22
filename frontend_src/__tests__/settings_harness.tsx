@@ -16,7 +16,7 @@ import type { SettingsWindowId } from "../shell/settingsIndex";
 import { ToolRegistry, ToolRegistryContext, WindowPlaceContext } from "../shell/tools";
 import type { GlobalSettings } from "../types";
 import {
-  AgentChatSettingsWindow, AiProvidersWindow, GeneralSettingsWindow, HomeAssistantWindow, LogsSettingsWindow, SafetyWindow,
+  AgentChatSettingsWindow, AiProvidersWindow, GeneralSettingsWindow, HealthCheckupSettingsWindow, HomeAssistantWindow, LogsSettingsWindow, SafetyWindow,
 } from "../views/SettingsWindows";
 
 export const BASE_SETTINGS = {
@@ -41,6 +41,10 @@ export function mockSettingsApi(): void {
   vi.mocked(api.getAiEvaluatePreferred).mockResolvedValue({ entity_id: null, evaluate_entity_id: null, evaluate_name: null, is_preferred: false });
   vi.mocked(api.getAiTaskPreferred).mockResolvedValue({ supported: false, entity_id: null, gen_data_entity_id: null, gen_data_name: null, is_preferred: false });
   vi.mocked(api.getDecisionProviders).mockResolvedValue({ instances: [], provider_types: [] } as never);
+  vi.mocked(api.getHealthSettings).mockResolvedValue({
+    battery_high_days: 14, battery_medium_days: 60, battery_empty_level: 10, offline_grace_minutes: 60,
+    automation_idle_days: 90, database_window_days: 1, sections: {}, instance_id: "", model: "",
+  });
 }
 
 const WINDOWS: [SettingsWindowId, string, () => React.ReactElement | null][] = [
@@ -49,6 +53,7 @@ const WINDOWS: [SettingsWindowId, string, () => React.ReactElement | null][] = [
   ["settingsHome", "Home Assistant", HomeAssistantWindow],
   ["settingsSafety", "Safety", SafetyWindow],
   ["settingsLogs", "Logs and Notifications", LogsSettingsWindow],
+  ["settingsHealth", "Health Checkup", HealthCheckupSettingsWindow],
   ["settingsGeneral", "General", GeneralSettingsWindow],
 ];
 

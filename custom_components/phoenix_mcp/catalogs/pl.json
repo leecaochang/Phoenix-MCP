@@ -1145,9 +1145,7 @@
       "healthLeave": "Opuść",
       "healthLeft": "Ten czat opuścił przegląd stanu. Twój dostęp do przeglądu stanu nadal działa.",
       "healthEnded": "Dostęp do przeglądu stanu się zakończył, więc ten czat opuścił przegląd stanu.",
-      "healthStarted": "Ten czat korzysta teraz z Twojego dostępu do przeglądu stanu.",
-      "healthScanning": "Skanowanie domu. Wyniki pojawią się w obszarze roboczym Przegląd stanu.",
-      "healthUnavailable": "Przegląd stanu jest teraz niedostępny."
+      "healthUsing": "Model: {model}."
     },
     "adminError": {
       "activeAccessKeyRequired": "Wybrany klucz dostępu jest unieważniony lub wygasł. Wybierz inny klucz dostępu.",
@@ -2459,7 +2457,8 @@
       "toolLoadingAlwaysHelp": "Wczytuje narzędzia partiami bez względu na ich liczbę.",
       "toolLoadingNeverHelp": "Wysyła wszystkie narzędzia, z wyjątkiem dostawców, którzy przyjmują tylko 128.",
       "healthLabel": "Przegląd stanu",
-      "healthHelp": "Pokaż obszar roboczy Przegląd stanu i /health w Agent Chat. Wyłączenie kończy cały dostęp do przeglądu stanu."
+      "healthHelp": "Pokazuje obszar roboczy przeglądu stanu. Wyłączenie kończy cały dostęp do przeglądu stanu.",
+      "healthOffNote": "Włącz przegląd stanu, aby wybrać model i progi."
     },
     "approvalSummary": {
       "action.optionalReason": "Opcjonalny powód",
@@ -3411,7 +3410,6 @@
       "healthSelectMany": "Pokaż pola wyboru, aby zaznaczyć kilka wyników naraz.",
       "healthIgnoredOpen": "Pokaż lub ukryj zignorowane wyniki.",
       "healthExclusionsOpen": "Pokaż lub ukryj, co pomija skanowanie.",
-      "healthSettingsOpen": "Pokaż lub ukryj progi i sekcje używane przez skanowanie.",
       "healthSectionFilter": "Pokaż tylko wyniki z jednej sekcji.",
       "healthSeverityFilter": "Pokaż tylko wyniki o jednej ważności.",
       "healthSearch": "Znajdź wyniki według nazwy, problemu lub obszaru.",
@@ -3442,7 +3440,9 @@
       "healthExcludeItem": "Pomijaj ten element i wszystko w nim w każdym skanowaniu.",
       "healthReleaseNotes": "Otwórz informacje o wydaniu tej aktualizacji.",
       "planPick": "Uwzględnij tę poprawkę przy zatwierdzaniu planu.",
-      "planApprove": "Wykonaj zaznaczone poprawki i odrzuć pozostałe."
+      "planApprove": "Wykonaj zaznaczone poprawki i odrzuć pozostałe.",
+      "healthSetAccount": "Wybierz konto AI, którego używają agent przeglądu stanu, podsumowanie skanowania i ocena modelu.",
+      "healthSetModel": "Wybierz model na tym koncie."
     },
     "guide": {
       "title": "Przewodnik",
@@ -3558,7 +3558,6 @@
       "findings": "Wyniki",
       "detailsTitle": "Szczegóły wyniku",
       "ignoredTitle": "Ignorowane wyniki",
-      "settingsTitle": "Ustawienia przeglądu stanu",
       "exclusionsTitle": "Wykluczenia z przeglądu stanu",
       "turnedOff": "Przegląd stanu jest wyłączony w Ustawieniach.",
       "accessOff": "Dostęp do przeglądu stanu jest wyłączony. Uruchom go, aby przeskanować dom i pozwolić agentowi przeglądu stanu proponować poprawki.",
@@ -3760,7 +3759,11 @@
       "problemReferencesPossiblyBroken": "Karty niestandardowe, które mogą odwoływać się do brakujących encji: {count}",
       "evidenceMissingEntities": "Brakujące encje",
       "evidenceSimilarEntities": "Podobne encje",
-      "evidenceCardPaths": "Ścieżki kart"
+      "evidenceCardPaths": "Ścieżki kart",
+      "setAccount": "Konto",
+      "setAccountChat": "Tak jak w Agent Chat",
+      "setModel": "Model",
+      "setModelDefault": "Domyślny model konta"
     }
   }
 }

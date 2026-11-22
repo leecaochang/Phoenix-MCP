@@ -43,6 +43,10 @@ class HealthSettings:
     automation_idle_days: int = 90  # 0 turns the idle check off
     database_window_days: int = 1
     sections: dict[str, bool] = field(default_factory=lambda: dict.fromkeys(SECTIONS, True))
+    # The Health agent's provider account and model, for the agent, the scan summary and model
+    # judgement; empty means the Agent Chat account and model the administrator is using.
+    instance_id: str = ""
+    model: str = ""
 
     @classmethod
     def from_dict(cls, raw: object) -> HealthSettings:
@@ -58,10 +62,16 @@ class HealthSettings:
             database_window_days=7 if data.get("database_window_days") == 7 else default.database_window_days,
             sections={name: (sections.get(name) is not False) if isinstance(sections, Mapping) else True
                       for name in SECTIONS},
+            instance_id=_text(data.get("instance_id")),
+            model=_text(data.get("model")),
         )
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def _text(value: object) -> str:
+    return value.strip()[:200] if isinstance(value, str) else ""
 
 
 def _string_list(value: object, limit: int) -> list[str]:

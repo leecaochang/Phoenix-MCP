@@ -39,6 +39,7 @@ import { Segmented } from "../ui/Segmented";
 import { SettingLabel, helpRow } from "../ui/SettingLabel";
 import type { IconName } from "../ui/Icon";
 import { JS_BUILD } from "../version";
+import { HealthSettingsBody } from "./HealthView";
 
 // The theme values stay lowercase internally (they are the stored setting), so
 // the button captions are a lookup rather than a capitalization of the value.
@@ -331,6 +332,31 @@ export function LogsSettingsWindow() {
   );
 }
 
+/**
+ * Health Checkup: the switch that offers it at all, then, while it is on, the account and model
+ * the Health agent, the scan summary and model judgement use, and the thresholds and sections
+ * every scan ranks by. All of it is shared by every administrator.
+ */
+export function HealthCheckupSettingsWindow() {
+  const { settings, saving, change, error } = useSettingsChange();
+  useSettingsTools("settingsHealth");
+  if (!settings) return <SettingsPending />;
+  const on = settings.health_enabled !== false;
+  return (
+    <SettingsBody error={error}>
+      <div className="toggle-row" {...helpRow(t("settings.healthHelp"))}>
+        <SettingLabel help={t("settings.healthHelp")}><span>{t("settings.healthLabel")}</span></SettingLabel>
+        <label className={`toggle-switch${saving ? " disabled" : ""}`}>
+          <BusyInput type="checkbox" aria-label={t("settings.healthLabel")} checked={on} busy={saving}
+            onChange={(e) => change("health_enabled", e.target.checked)} />
+          <span className="toggle-switch-track" />
+        </label>
+      </div>
+      {on ? <HealthSettingsBody /> : <p className="conversation-secondary">{t("settings.healthOffNote")}</p>}
+    </SettingsBody>
+  );
+}
+
 export function GeneralSettingsWindow() {
   const s = useSettings();
   const palette = useSyncExternalStore(subscribeTheme, readPalette);
@@ -383,14 +409,6 @@ export function GeneralSettingsWindow() {
             <BusyInput type="checkbox" aria-label={t("settings.injectLabel")} aria-describedby="phx-inject-help"
               checked={settings.mesa_inject_enabled && !injectBlocked} busy={saving} disabled={injectBlocked}
               onChange={(e) => change("mesa_inject_enabled", e.target.checked)} />
-            <span className="toggle-switch-track" />
-          </label>
-        </div>
-        <div className="toggle-row" {...helpRow(t("settings.healthHelp"))}>
-          <SettingLabel help={t("settings.healthHelp")}><span>{t("settings.healthLabel")}</span></SettingLabel>
-          <label className={`toggle-switch${saving ? " disabled" : ""}`}>
-            <BusyInput type="checkbox" aria-label={t("settings.healthLabel")} checked={settings.health_enabled !== false} busy={saving}
-              onChange={(e) => change("health_enabled", e.target.checked)} />
             <span className="toggle-switch-track" />
           </label>
         </div>

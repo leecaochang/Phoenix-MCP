@@ -440,9 +440,7 @@
       "healthLeave": "退出",
       "healthLeft": "此聊天已退出健康檢查。您的健康檢查存取仍在繼續。",
       "healthEnded": "健康檢查存取已結束，因此此聊天已退出健康檢查。",
-      "healthStarted": "此聊天現在使用您的健康檢查存取。",
-      "healthScanning": "正在掃描家庭。結果將顯示在健康檢查工作區中。",
-      "healthUnavailable": "健康檢查目前無法使用。"
+      "healthUsing": "模型：{model}。"
     },
     "approvalSummary": {
       "action.optionalReason": "可選原因",
@@ -2224,7 +2222,8 @@
       "toolLoadingAlwaysHelp": "無論工具數量多少，都分批載入工具。",
       "toolLoadingNeverHelp": "傳送所有工具，但只接受 128 個工具的提供者除外。",
       "healthLabel": "健康檢查",
-      "healthHelp": "顯示健康檢查工作區和 Agent Chat 中的 /health。關閉後將結束所有健康檢查存取。"
+      "healthHelp": "顯示健康檢查工作區。關閉後會結束所有健康檢查存取。",
+      "healthOffNote": "開啟健康檢查後才能選擇其模型和門檻值。"
     },
     "shell": {
       "agentChat": "Agent Chat",
@@ -3262,7 +3261,6 @@
       "healthSelectMany": "顯示核取方塊，以便一次選取多個發現。",
       "healthIgnoredOpen": "顯示或隱藏您忽略的發現。",
       "healthExclusionsOpen": "顯示或隱藏掃描略過的內容。",
-      "healthSettingsOpen": "顯示或隱藏掃描使用的閾值和分項。",
       "healthSectionFilter": "只顯示某一分項的發現。",
       "healthSeverityFilter": "只顯示某一嚴重程度的發現。",
       "healthSearch": "依名稱、問題或分區尋找發現。",
@@ -3293,7 +3291,9 @@
       "healthExcludeItem": "在每次掃描中略過此項目及其包含的所有內容。",
       "healthReleaseNotes": "開啟此更新的版本資訊。",
       "planPick": "核准計畫時包含此修復。",
-      "planApprove": "執行已勾選的修復，並拒絕其餘的。"
+      "planApprove": "執行已勾選的修復，並拒絕其餘的。",
+      "healthSetAccount": "選擇健康檢查智慧體、掃描摘要和模型判斷所用的 AI 帳戶。",
+      "healthSetModel": "選擇該帳戶的模型。"
     },
     "guide": {
       "title": "指南",
@@ -3407,7 +3407,6 @@
       "findings": "發現",
       "detailsTitle": "發現詳情",
       "ignoredTitle": "已忽略的發現",
-      "settingsTitle": "健康檢查設定",
       "exclusionsTitle": "健康檢查排除項目",
       "turnedOff": "健康檢查已在設定中關閉。",
       "accessOff": "健康檢查存取已關閉。開始存取後，即可掃描家庭並讓健康檢查智慧體提出修復方案。",
@@ -3603,7 +3602,11 @@
       "problemReferencesPossiblyBroken": "可能參照不存在實體的自訂卡片：{count}",
       "evidenceMissingEntities": "不存在的實體",
       "evidenceSimilarEntities": "相似的實體",
-      "evidenceCardPaths": "卡片路徑"
+      "evidenceCardPaths": "卡片路徑",
+      "setAccount": "帳戶",
+      "setAccountChat": "與 Agent Chat 相同",
+      "setModel": "模型",
+      "setModelDefault": "帳戶的預設模型"
     }
   },
   "voice": {

@@ -1123,9 +1123,7 @@
       "healthLeave": "Verlaten",
       "healthLeft": "Deze chat heeft de gezondheidscheck verlaten. Je gezondheidstoegang loopt door.",
       "healthEnded": "De gezondheidstoegang is beëindigd, dus deze chat heeft de gezondheidscheck verlaten.",
-      "healthStarted": "Deze chat gebruikt nu je gezondheidstoegang.",
-      "healthScanning": "Het huis wordt gescand. De resultaten verschijnen in de werkruimte Gezondheid.",
-      "healthUnavailable": "De gezondheidscheck is nu niet beschikbaar."
+      "healthUsing": "Model: {model}."
     },
     "adminError": {
       "activeAccessKeyRequired": "De gekozen toegangssleutel is ingetrokken of verlopen. Kies een andere toegangssleutel.",
@@ -2403,7 +2401,8 @@
       "toolLoadingAlwaysHelp": "Laadt tools in delen, ongeacht het aantal tools.",
       "toolLoadingNeverHelp": "Verstuurt elke tool, behalve naar providers die er maar 128 accepteren.",
       "healthLabel": "Gezondheidscheck",
-      "healthHelp": "Toon de werkruimte Gezondheid en /health in Agent Chat. Uitschakelen beëindigt alle gezondheidstoegang."
+      "healthHelp": "Toon de gezondheidswerkruimte. Uitzetten beëindigt alle gezondheidstoegang.",
+      "healthOffNote": "Zet de gezondheidscheck aan om het model en de drempels te kiezen."
     },
     "approvalSummary": {
       "action.optionalReason": "Optionele reden",
@@ -3343,7 +3342,6 @@
       "healthSelectMany": "Toon vakjes om meerdere bevindingen tegelijk te kiezen.",
       "healthIgnoredOpen": "Toon of verberg de bevindingen die je hebt genegeerd.",
       "healthExclusionsOpen": "Toon of verberg wat de scan overslaat.",
-      "healthSettingsOpen": "Toon of verberg de drempels en secties die de scan gebruikt.",
       "healthSectionFilter": "Toon alleen bevindingen uit één sectie.",
       "healthSeverityFilter": "Toon alleen bevindingen met één ernstniveau.",
       "healthSearch": "Vind bevindingen op naam, probleem of ruimte.",
@@ -3374,7 +3372,9 @@
       "healthExcludeItem": "Sla dit item, en alles daarin, over in elke scan.",
       "healthReleaseNotes": "Open de releaseopmerkingen van deze update.",
       "planPick": "Neem deze correctie mee als je het plan goedkeurt.",
-      "planApprove": "Voer de aangevinkte correcties uit en wijs de andere af."
+      "planApprove": "Voer de aangevinkte correcties uit en wijs de andere af.",
+      "healthSetAccount": "Kies het AI-account dat de gezondheidsagent, de scansamenvatting en het modeloordeel gebruiken.",
+      "healthSetModel": "Kies het model van dat account."
     },
     "guide": {
       "title": "Gids",
@@ -3488,7 +3488,6 @@
       "findings": "Bevindingen",
       "detailsTitle": "Details van bevinding",
       "ignoredTitle": "Genegeerde bevindingen",
-      "settingsTitle": "Gezondheidsinstellingen",
       "exclusionsTitle": "Gezondheidsuitsluitingen",
       "turnedOff": "De gezondheidscheck staat uit in Instellingen.",
       "accessOff": "De gezondheidstoegang staat uit. Start die om het huis te scannen en de gezondheidsagent oplossingen te laten voorstellen.",
@@ -3684,7 +3683,11 @@
       "problemReferencesPossiblyBroken": "Aangepaste kaarten die misschien naar ontbrekende entiteiten verwijzen: {count}",
       "evidenceMissingEntities": "Ontbrekende entiteiten",
       "evidenceSimilarEntities": "Vergelijkbare entiteiten",
-      "evidenceCardPaths": "Kaartpaden"
+      "evidenceCardPaths": "Kaartpaden",
+      "setAccount": "Account",
+      "setAccountChat": "Zelfde als Agent Chat",
+      "setModel": "Model",
+      "setModelDefault": "Het standaardmodel van het account"
     }
   }
 }

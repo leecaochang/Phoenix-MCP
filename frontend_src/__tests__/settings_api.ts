@@ -3,5 +3,5 @@ export const SETTINGS_API = [
   "getSettings", "patchSettings", "getInfo", "getConversations", "listAccessKeys", "getAgentCliProviders", "getAgentCliModels",
   "getAiTaskPreferred", "setAiTaskPreferred", "clearAiTaskPreferred", "getAiEvaluatePreferred", "setAiEvaluatePreferred", "clearAiEvaluatePreferred", "getDecisionProviders", "getRoutingStatistics", "resetRoutingStatistics",
   "wipe", "createVoiceAgentPipeline", "deleteVoiceAgentPipeline", "setVoiceAgentPreferred", "refreshAgentCliProvider", "probeAgentCliCapabilities",
-  "deleteAgentCliProvider", "setAgentCliProviderModel", "setAgentCliProviderAuto", "probeAgentCliProvider", "createAgentCliProvider", "getAudit",
+  "deleteAgentCliProvider", "setAgentCliProviderModel", "setAgentCliProviderAuto", "probeAgentCliProvider", "createAgentCliProvider", "getAudit", "getHealthSettings", "putHealthSettings",
 ] as const;

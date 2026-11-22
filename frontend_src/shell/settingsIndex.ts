@@ -5,7 +5,7 @@
  * and checks each entry still resolves to a control.
  */
 
-export type SettingsWindowId = "settingsProviders" | "settingsChat" | "settingsHome" | "settingsSafety" | "settingsLogs" | "settingsGeneral";
+export type SettingsWindowId = "settingsProviders" | "settingsChat" | "settingsHome" | "settingsSafety" | "settingsLogs" | "settingsHealth" | "settingsGeneral";
 export type HomeTab = "voice" | "aiTask" | "assist";
 
 export const HOME_TABS: readonly HomeTab[] = ["voice", "aiTask", "assist"];
@@ -17,6 +17,7 @@ export const SETTINGS_WINDOW_TITLE_KEYS: Record<SettingsWindowId, string> = {
   settingsHome: "workspace.homeAssistant",
   settingsSafety: "workspace.safety",
   settingsLogs: "workspace.logsNotifications",
+  settingsHealth: "settings.healthLabel",
   settingsGeneral: "workspace.general",
 };
 
@@ -110,6 +111,7 @@ export const SETTING_INDEX: readonly SettingEntry[] = [
   { id: "colorTheme", labelKey: "settings.colorThemeLabel", window: "settingsGeneral", aria: ["settings.colorThemeLabel"] },
   { id: "presets", labelKey: "settings.presetsLabel", window: "settingsGeneral", aria: ["settings.presetsLabel"] },
   { id: "inject", labelKey: "settings.injectLabel", window: "settingsGeneral", aria: ["settings.injectLabel"] },
-  { id: "health", labelKey: "settings.healthLabel", window: "settingsGeneral", aria: ["settings.healthLabel"] },
+  { id: "health", labelKey: "settings.healthLabel", window: "settingsHealth", aria: ["settings.healthLabel"] },
+  { id: "healthModel", labelKey: "health.setAccount", window: "settingsHealth", selector: '[data-help="help.healthSetAccount"]', optional: true },
   { id: "about", labelKey: "settings.about", window: "settingsGeneral", selector: '[data-settings-anchor="about"]' },
 ];

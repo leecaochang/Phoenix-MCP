@@ -68,7 +68,7 @@ GET /api/phoenix-mcp/admin/health/settings
 PUT /api/phoenix-mcp/admin/health/settings
 ```
 
-掃描排序所用的閾值，以及 `sections` 中每個部分的開關。
+掃描排序所用的閾值、`sections` 中每個部分的開關，以及健康代理和掃描摘要使用的帳戶和模型。`PUT` 只變更它傳送的欄位。
 
 | 設定 | 預設值 | 範圍 |
 |---|---|---|
@@ -78,6 +78,8 @@ PUT /api/phoenix-mcp/admin/health/settings
 | `offline_grace_minutes` | 60 | 5 到 10080 |
 | `automation_idle_days` | 90 | 0 到 3650，0 表示關閉 |
 | `database_window_days` | 1 | 1 或 7 |
+| `instance_id` | 空 | AI 帳戶 ID；為空表示使用 Agent Chat 的帳戶 |
+| `model` | 空 | 該帳戶的模型；為空表示使用帳戶的預設模型 |
 
 ## 排除 {#exclusions}
 

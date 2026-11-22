@@ -1,5 +1,5 @@
 ---
-{ "id": "window.agentChat", "title": "{{label:agentchat.title}}", "parent": "workspace.my", "order": 5, "keywords": ["聊天", "智能体", "助手", "对话", "Shift+A"], "sectionKeywords": { "opening": ["打开", "快捷键", "Shift+A", "每个页面", "弹出"], "window": ["最小化", "最大化", "移动", "调整大小", "停靠", "关闭"], "options": ["详细", "时间戳", "页脚", "文字大小"], "connection": ["访问密钥", "提供商", "模型", "思考", "温度", "账户", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Llama", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通义千问", "千问", "阿里云百炼", "百炼", "智谱", "月之暗面", "腾讯云", "小米", "谷歌"], "conversation": ["发送", "停止", "步骤", "处理中", "复制", "token", "用量"], "memory-warning": ["长消息", "上下文", "截断", "仍然发送", "新聊天", "记忆"], "check-in": ["暂停", "继续", "签到前步骤"], "images": ["附加", "图像", "照片", "粘贴", "图片"], "approvals": ["批准", "拒绝", "审核", "等待"], "health": ["/health", "健康检查", "扫描"], "clear": ["清除聊天记录", "/clear", "新对话"], "privacy": ["存储", "浏览器", "发送给提供商", "历史"] } }
+{ "id": "window.agentChat", "title": "{{label:agentchat.title}}", "parent": "workspace.my", "order": 5, "keywords": ["聊天", "智能体", "助手", "对话", "Shift+A"], "sectionKeywords": { "opening": ["打开", "快捷键", "Shift+A", "每个页面", "弹出"], "window": ["最小化", "最大化", "移动", "调整大小", "停靠", "关闭"], "options": ["详细", "时间戳", "页脚", "文字大小"], "connection": ["访问密钥", "提供商", "模型", "思考", "温度", "账户", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Llama", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通义千问", "千问", "阿里云百炼", "百炼", "智谱", "月之暗面", "腾讯云", "小米", "谷歌"], "conversation": ["发送", "停止", "步骤", "处理中", "复制", "token", "用量"], "memory-warning": ["长消息", "上下文", "截断", "仍然发送", "新聊天", "记忆"], "check-in": ["暂停", "继续", "签到前步骤"], "images": ["附加", "图像", "照片", "粘贴", "图片"], "approvals": ["批准", "拒绝", "审核", "等待"], "health": ["健康检查", "健康模式", "询问代理"], "clear": ["清除聊天记录", "/clear", "新对话"], "privacy": ["存储", "浏览器", "发送给提供商", "历史"] } }
 ---
 与 AI 智能体谈论你的家。它通过你的某个访问密钥行动，因此只能做该密钥允许的事，每个操作都会像其他操作一样被检查和记录。
 
@@ -96,9 +96,9 @@ Home Companion 密钥无法发送图像，也无法发送给只读取文本的�
 
 ## 健康检查 {#health}
 
-输入 `/health` 可检查整个家。聊天会切换到健康代理，它使用你的[健康访问权限](guide:window.healthSummary#access)，而不是所选的访问密钥。Phoenix 扫描家中并打开[健康工作区](guide:workspace.health)。如果你还没有健康访问权限，Phoenix 会先请你同意。
+[健康工作区](guide:workspace.health)中的 **{{label:health.askAgent}}** 会把发现交给 Agent Chat。聊天会切换到健康代理，它使用你的[健康访问权限](guide:window.healthSummary#access)而不是所选的访问密钥，并使用[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中设置的模型。
 
-聊天处于健康模式时会显示一条横幅。选择 **{{label:agentchat.healthLeave}}**，或选择另一个访问密钥，即可返回普通聊天。你的健康访问权限会一直有效，直到一小时用完。
+聊天处于健康模式时会显示一条横幅，并写明所用的模型。选择 **{{label:agentchat.healthLeave}}**，或选择另一个访问密钥，即可返回普通聊天并使用你自己的模型。你的健康访问权限会一直有效，直到一小时用完。
 
 在健康模式下，代理不会等待每项修复。它在一次回答中提出的修复会一起排队，组成[一个计划](guide:window.review#health-plan)，并在聊天停止后仍在审批中等待。
 

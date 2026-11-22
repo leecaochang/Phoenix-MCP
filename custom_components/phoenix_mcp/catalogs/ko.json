@@ -757,9 +757,7 @@
       "healthLeave": "나가기",
       "healthLeft": "이 채팅이 상태 점검에서 나왔습니다. 상태 점검 접근은 계속 유지됩니다.",
       "healthEnded": "상태 점검 접근이 끝나서 이 채팅이 상태 점검에서 나왔습니다.",
-      "healthStarted": "이제 이 채팅이 상태 점검 접근을 사용합니다.",
-      "healthScanning": "홈을 스캔하는 중입니다. 결과는 상태 점검 작업 공간에 표시됩니다.",
-      "healthUnavailable": "지금은 상태 점검을 사용할 수 없습니다."
+      "healthUsing": "모델: {model}."
     },
     "diff": {
       "blueprint.create": "{domain} 블루프린트 '{rel}' 생성",
@@ -1822,7 +1820,8 @@
       "toolLoadingAlwaysHelp": "도구 수와 관계없이 나누어 불러옵니다.",
       "toolLoadingNeverHelp": "모든 도구를 보냅니다. 단, 128개만 받는 제공업체는 제외합니다.",
       "healthLabel": "상태 점검",
-      "healthHelp": "상태 점검 작업 공간과 Agent Chat의 /health를 표시합니다. 끄면 모든 상태 점검 접근이 끝납니다."
+      "healthHelp": "상태 점검 작업 공간을 표시합니다. 끄면 모든 상태 점검 접근이 종료됩니다.",
+      "healthOffNote": "모델과 기준값을 선택하려면 상태 점검을 켜세요."
     },
     "approvalSummary": {
       "action.optionalReason": "선택 사유",
@@ -3262,7 +3261,6 @@
       "healthSelectMany": "확인란을 표시해 여러 발견 항목을 한 번에 선택합니다.",
       "healthIgnoredOpen": "무시한 발견 항목을 표시하거나 숨깁니다.",
       "healthExclusionsOpen": "스캔에서 건너뛰는 항목을 표시하거나 숨깁니다.",
-      "healthSettingsOpen": "스캔에 사용하는 임계값과 섹션을 표시하거나 숨깁니다.",
       "healthSectionFilter": "한 섹션의 발견 항목만 표시합니다.",
       "healthSeverityFilter": "한 가지 심각도의 발견 항목만 표시합니다.",
       "healthSearch": "이름, 문제, 영역으로 발견 항목을 찾습니다.",
@@ -3293,7 +3291,9 @@
       "healthExcludeItem": "모든 스캔에서 이 항목과 그 안의 모든 것을 건너뜁니다.",
       "healthReleaseNotes": "이 업데이트의 릴리스 노트를 엽니다.",
       "planPick": "계획을 승인할 때 이 수정을 포함합니다.",
-      "planApprove": "선택한 수정을 실행하고 나머지는 거부합니다."
+      "planApprove": "선택한 수정을 실행하고 나머지는 거부합니다.",
+      "healthSetAccount": "상태 점검 에이전트, 스캔 요약, 모델 판단이 사용할 AI 계정을 선택합니다.",
+      "healthSetModel": "그 계정의 모델을 선택합니다."
     },
     "guide": {
       "title": "가이드",
@@ -3407,7 +3407,6 @@
       "findings": "발견 항목",
       "detailsTitle": "발견 항목 세부 정보",
       "ignoredTitle": "무시한 발견 항목",
-      "settingsTitle": "상태 점검 설정",
       "exclusionsTitle": "상태 점검 제외 항목",
       "turnedOff": "상태 점검이 설정에서 꺼져 있습니다.",
       "accessOff": "상태 점검 접근이 꺼져 있습니다. 시작하면 홈을 스캔하고 상태 점검 에이전트가 수정을 제안하게 할 수 있습니다.",
@@ -3603,7 +3602,11 @@
       "problemReferencesPossiblyBroken": "없는 엔티티를 가리킬 수 있는 사용자 지정 카드: {count}",
       "evidenceMissingEntities": "없는 엔티티",
       "evidenceSimilarEntities": "비슷한 엔티티",
-      "evidenceCardPaths": "카드 경로"
+      "evidenceCardPaths": "카드 경로",
+      "setAccount": "계정",
+      "setAccountChat": "Agent Chat과 같음",
+      "setModel": "모델",
+      "setModelDefault": "계정의 기본 모델"
     }
   },
   "voice": {

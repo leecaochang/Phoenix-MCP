@@ -636,9 +636,7 @@
       "healthLeave": "Poistu",
       "healthLeft": "Tämä keskustelu poistui kuntotarkastuksesta. Kuntotarkastuksen käyttöoikeutesi on edelleen voimassa.",
       "healthEnded": "Kuntotarkastuksen käyttöoikeus päättyi, joten tämä keskustelu poistui kuntotarkastuksesta.",
-      "healthStarted": "Tämä keskustelu käyttää nyt kuntotarkastuksen käyttöoikeuttasi.",
-      "healthScanning": "Kotia skannataan. Tulokset näkyvät Kuntotarkastus-työtilassa.",
-      "healthUnavailable": "Kuntotarkastus ei ole juuri nyt käytettävissä."
+      "healthUsing": "Malli: {model}."
     },
     "approvalSummary": {
       "action.optionalReason": "Valinnainen syy",
@@ -2723,7 +2721,8 @@
       "toolLoadingAlwaysHelp": "Lataa työkalut osissa työkalujen määrästä riippumatta.",
       "toolLoadingNeverHelp": "Lähettää kaikki työkalut, paitsi palveluntarjoajille, jotka hyväksyvät vain 128.",
       "healthLabel": "Kuntotarkastus",
-      "healthHelp": "Näytä Kuntotarkastus-työtila ja /health Agent Chat -ikkunassa. Kun se poistetaan käytöstä, kaikki kuntotarkastuksen käyttöoikeudet päättyvät."
+      "healthHelp": "Näytä kuntotarkastuksen työtila. Poistaminen käytöstä lopettaa kaikki kuntotarkastuksen käyttöoikeudet.",
+      "healthOffNote": "Ota kuntotarkastus käyttöön valitaksesi sen mallin ja raja-arvot."
     },
     "shell": {
       "agentChat": "Agent Chat",
@@ -3262,7 +3261,6 @@
       "healthSelectMany": "Näytä valintaruudut, joilla voit valita useita havaintoja kerralla.",
       "healthIgnoredOpen": "Näytä tai piilota ohittamasi havainnot.",
       "healthExclusionsOpen": "Näytä tai piilota, mitä skannaus jättää väliin.",
-      "healthSettingsOpen": "Näytä tai piilota skannauksen käyttämät kynnykset ja osiot.",
       "healthSectionFilter": "Näytä vain yhden osion havainnot.",
       "healthSeverityFilter": "Näytä vain yhden vakavuustason havainnot.",
       "healthSearch": "Etsi havaintoja nimen, ongelman tai huoneen mukaan.",
@@ -3293,7 +3291,9 @@
       "healthExcludeItem": "Jätä tämä kohde ja kaikki sen sisältö väliin jokaisessa skannauksessa.",
       "healthReleaseNotes": "Avaa tämän päivityksen julkaisutiedot.",
       "planPick": "Ota tämä ratkaisu mukaan, kun hyväksyt suunnitelman.",
-      "planApprove": "Suorita valitut ratkaisut ja hylkää muut."
+      "planApprove": "Suorita valitut ratkaisut ja hylkää muut.",
+      "healthSetAccount": "Valitse tekoälytili, jota kuntotarkastusagentti, skannauksen yhteenveto ja mallin arvio käyttävät.",
+      "healthSetModel": "Valitse tilin malli."
     },
     "guide": {
       "title": "Opas",
@@ -3407,7 +3407,6 @@
       "findings": "Havainnot",
       "detailsTitle": "Havainnon tiedot",
       "ignoredTitle": "Ohitetut havainnot",
-      "settingsTitle": "Kuntotarkastuksen asetukset",
       "exclusionsTitle": "Kuntotarkastuksen poissulkemiset",
       "turnedOff": "Kuntotarkastus on poistettu käytöstä asetuksissa.",
       "accessOff": "Kuntotarkastuksen käyttöoikeus ei ole voimassa. Aloita se, niin voit skannata kodin ja antaa kuntotarkastusagentin ehdottaa ratkaisuja.",
@@ -3603,7 +3602,11 @@
       "problemReferencesPossiblyBroken": "Mukautetut kortit, jotka saattavat viitata puuttuviin entiteetteihin: {count}",
       "evidenceMissingEntities": "Puuttuvat entiteetit",
       "evidenceSimilarEntities": "Samankaltaiset entiteetit",
-      "evidenceCardPaths": "Korttipolut"
+      "evidenceCardPaths": "Korttipolut",
+      "setAccount": "Tili",
+      "setAccountChat": "Sama kuin Agent Chatissa",
+      "setModel": "Malli",
+      "setModelDefault": "Tilin oletusmalli"
     }
   },
   "voice": {

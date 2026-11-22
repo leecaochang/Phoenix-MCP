@@ -233,6 +233,8 @@ ALLOW_IDENTICAL = frozenset({
 # Chinese value such as "Token" pass silently.
 ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     "da": frozenset({
+        "panel.agentchat.healthUsing",
+        "panel.health.setModel",
         "panel.health.colProblem",
         "panel.health.colStatus",
         "panel.health.excludeLabels",
@@ -455,6 +457,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepPersona",
     }),
     "it": frozenset({
+        "panel.health.setAccount",
         "panel.health.colArea",
         "panel.health.area",
         "panel.health.sectionDatabase",
@@ -565,6 +568,9 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.conversations.source.agentcli",  # "Agent Chat", a Phoenix product name
     }),
     "nl": frozenset({
+        "panel.agentchat.healthUsing",
+        "panel.health.setAccount",
+        "panel.health.setModel",
         "panel.health.colItem",
         "panel.health.colStatus",
         "panel.health.excludeLabels",
@@ -644,6 +650,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepTest",               # "Test"
     }),
     "pl": frozenset({
+        "panel.agentchat.healthUsing",
+        "panel.health.setModel",
         "panel.health.colProblem",
         "panel.health.colStatus",
         "panel.health.sectionSystem",

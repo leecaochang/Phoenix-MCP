@@ -68,7 +68,7 @@ GET /api/phoenix-mcp/admin/health/settings
 PUT /api/phoenix-mcp/admin/health/settings
 ```
 
-The thresholds the scan ranks by, and a switch for each section in `sections`.
+The thresholds the scan ranks by, a switch for each section in `sections`, and the account and model the Health agent and the scan summary use. A `PUT` changes only the fields it sends.
 
 | Setting | Default | Range |
 |---|---|---|
@@ -78,6 +78,8 @@ The thresholds the scan ranks by, and a switch for each section in `sections`.
 | `offline_grace_minutes` | 60 | 5 to 10080 |
 | `automation_idle_days` | 90 | 0 to 3650, 0 turns it off |
 | `database_window_days` | 1 | 1 or 7 |
+| `instance_id` | empty | An AI account ID; empty means the one Agent Chat uses |
+| `model` | empty | A model of that account; empty means the account's default |
 
 ## Exclusions {#exclusions}
 

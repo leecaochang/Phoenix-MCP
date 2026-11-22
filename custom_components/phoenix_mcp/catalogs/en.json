@@ -951,7 +951,6 @@
       "healthSelectMany": "Show boxes to choose several findings at once.",
       "healthIgnoredOpen": "Show or hide the findings you ignored.",
       "healthExclusionsOpen": "Show or hide what the scan skips.",
-      "healthSettingsOpen": "Show or hide the thresholds and sections the scan uses.",
       "healthSectionFilter": "Show only findings from one section.",
       "healthSeverityFilter": "Show only findings of one severity.",
       "healthSearch": "Find findings by name, problem or area.",
@@ -982,7 +981,9 @@
       "healthExcludeItem": "Skip this item, and everything in it, in every scan.",
       "healthReleaseNotes": "Open this update's release notes.",
       "planPick": "Include this fix when you approve the plan.",
-      "planApprove": "Run the ticked fixes and reject the others."
+      "planApprove": "Run the ticked fixes and reject the others.",
+      "healthSetAccount": "Choose the AI account the Health agent, the scan summary and model judgement use.",
+      "healthSetModel": "Choose the model on that account."
     },
     "guide": {
       "title": "Guide",
@@ -2118,7 +2119,8 @@
       "agentcliAccountId": "Account ID",
       "agentcliAzureEndpoint": "Endpoint",
       "healthLabel": "Health Checkup",
-      "healthHelp": "Show the Health workspace and /health in Agent Chat. Turning it off ends all Health access."
+      "healthHelp": "Show the Health workspace. Turning it off ends all Health access.",
+      "healthOffNote": "Turn on Health Checkup to choose its model and thresholds."
     },
     "agentchat": {
       "accessKey": "Access Key",
@@ -2311,9 +2313,7 @@
       "healthLeave": "Leave",
       "healthLeft": "This chat left the Health checkup. Your Health access keeps running.",
       "healthEnded": "Health access ended, so this chat left the Health checkup.",
-      "healthStarted": "This chat now uses your Health access.",
-      "healthScanning": "Scanning the home. The results appear in the Health workspace.",
-      "healthUnavailable": "The Health checkup isn't available right now."
+      "healthUsing": "Model: {model}."
     },
     "diff": {
       "blueprint.create": "Create {domain} blueprint '{rel}'",
@@ -3419,7 +3419,6 @@
       "findings": "Findings",
       "detailsTitle": "Finding Details",
       "ignoredTitle": "Ignored Findings",
-      "settingsTitle": "Health Settings",
       "exclusionsTitle": "Health Exclusions",
       "turnedOff": "Health Checkup is turned off in Settings.",
       "accessOff": "Health access is off. Start it to scan the home and let the Health agent propose fixes.",
@@ -3615,7 +3614,11 @@
       "problemReferencesPossiblyBroken": "Custom cards that may point at missing entities: {count}",
       "evidenceMissingEntities": "Missing entities",
       "evidenceSimilarEntities": "Similar entities",
-      "evidenceCardPaths": "Card paths"
+      "evidenceCardPaths": "Card paths",
+      "setAccount": "Account",
+      "setAccountChat": "Same as Agent Chat",
+      "setModel": "Model",
+      "setModelDefault": "The account's default model"
     }
   },
   "notification": {

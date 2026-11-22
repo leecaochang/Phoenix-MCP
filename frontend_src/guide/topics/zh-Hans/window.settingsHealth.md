@@ -1,0 +1,29 @@
+---
+{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["健康", "检查", "扫描", "模型", "阈值", "部分"], "sectionKeywords": { "health": ["关闭", "健康工作区"], "health-model": ["账户", "模型", "提供商", "健康代理", "摘要"], "thresholds": ["电池", "离线", "闲置", "数据库"], "sections": ["关闭某个部分"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
+---
+开启或关闭健康检查，选择它使用的模型，并设置它排序所用的阈值。所有管理员共享这些设置。更改从下一次扫描开始生效。
+
+## {{label:settings.healthLabel}} {#health}
+
+显示[健康工作区](guide:workspace.health)。默认开启。
+
+关闭后会隐藏该工作区，停止正在运行的扫描，并结束每位管理员的健康访问权限。上次的报告、被忽略的发现和这些设置会保留，供你再次开启时使用。
+
+## 模型 {#health-model}
+
+**{{label:health.setAccount}}** 和 **{{label:health.setModel}}** 选择健康代理在 Agent Chat 中使用的 AI 账户，以及撰写扫描摘要的账户。默认的 **{{label:health.setAccountChat}}** 使用 Agent Chat 当前设置的账户和模型。
+
+请选择能处理长回答的账户：代理会一次读取许多发现。
+
+## 阈值 {#thresholds}
+
+- 电池高：1 至 365 天内耗尽（默认 14）。
+- 电池中：1 至 730 天内耗尽（默认 60）。
+- 电池耗尽电量：0 至 50%（默认 10）。
+- 离线：5 至 10080 分钟（默认 60）。电池设备在两次报告之间会休眠，因此时间延长为四倍。
+- 自动化闲置：0 至 3650 天（默认 90）。设为 0 可关闭此检查。
+- 数据库噪声：1 天（默认）或 7 天。
+
+## 部分 {#sections}
+
+关闭某个部分后，每次扫描都会跳过它。它在覆盖范围列表中显示为已关闭。

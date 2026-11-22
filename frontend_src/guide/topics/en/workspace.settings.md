@@ -8,6 +8,7 @@ Settings that apply to all of Phoenix, in six windows. Select a window, or one o
 - [{{label:workspace.homeAssistant}}](guide:window.settingsHome): Phoenix in Home Assistant's voice, AI Task, and Assist features
 - [{{label:workspace.safety}}](guide:window.settingsSafety): the {{label:settings.killSwitchCard}}, MESA enforcement, and {{label:settings.dataCard}}
 - [{{label:workspace.logsNotifications}}](guide:window.settingsLogs): what's recorded, and when Home Assistant notifies you
+- [{{label:settings.healthLabel}}](guide:window.settingsHealth): the Health checkup's switch, model, and thresholds
 - [{{label:workspace.general}}](guide:window.settingsGeneral): language, theme, optional features, and version
 
 To find a setting by name, use **{{label:workspace.findSetting}}** on the toolbar. It opens the window the setting is in.

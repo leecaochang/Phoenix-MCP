@@ -1960,7 +1960,8 @@
       "toolLoadingAlwaysHelp": "无论工具数量多少，都分批加载工具。",
       "toolLoadingNeverHelp": "发送所有工具，但只接受 128 个工具的提供商除外。",
       "healthLabel": "健康检查",
-      "healthHelp": "显示健康检查工作区和 Agent Chat 中的 /health。关闭后将结束所有健康检查访问。"
+      "healthHelp": "显示健康检查工作区。关闭后会结束所有健康检查访问。",
+      "healthOffNote": "开启健康检查后才能选择其模型和阈值。"
     },
     "agentchat": {
       "accessKey": "访问密钥",
@@ -2153,9 +2154,7 @@
       "healthLeave": "退出",
       "healthLeft": "此聊天已退出健康检查。您的健康检查访问仍在继续。",
       "healthEnded": "健康检查访问已结束，因此此聊天已退出健康检查。",
-      "healthStarted": "此聊天现在使用您的健康检查访问。",
-      "healthScanning": "正在扫描家庭。结果将显示在健康检查工作区中。",
-      "healthUnavailable": "健康检查当前不可用。"
+      "healthUsing": "模型：{model}。"
     },
     "wizard": {
       "accessSub": "选择 <code>light</code> 旁边的三角形，打开灯光分组。其中列出您的灯光设备；选择设备旁边的三角形，即可查看它的实体。也可以在筛选框中输入灯的名称。然后在一个您可以亲自验证的灯上选择 <strong>W</strong>，让智能体可以读取并控制它。之后还可以添加更多权限。",
@@ -3256,7 +3255,6 @@
       "healthSelectMany": "显示复选框，以便一次选择多个发现。",
       "healthIgnoredOpen": "显示或隐藏您忽略的发现。",
       "healthExclusionsOpen": "显示或隐藏扫描跳过的内容。",
-      "healthSettingsOpen": "显示或隐藏扫描使用的阈值和分项。",
       "healthSectionFilter": "只显示某一分项的发现。",
       "healthSeverityFilter": "只显示某一严重程度的发现。",
       "healthSearch": "按名称、问题或区域查找发现。",
@@ -3287,7 +3285,9 @@
       "healthExcludeItem": "在每次扫描中跳过此项目及其包含的所有内容。",
       "healthReleaseNotes": "打开此更新的发行说明。",
       "planPick": "批准计划时包含此修复。",
-      "planApprove": "执行已勾选的修复，并拒绝其余的。"
+      "planApprove": "执行已勾选的修复，并拒绝其余的。",
+      "healthSetAccount": "选择健康检查智能体、扫描摘要和模型判断所用的 AI 账户。",
+      "healthSetModel": "选择该账户的模型。"
     },
     "guide": {
       "title": "指南",
@@ -3401,7 +3401,6 @@
       "findings": "发现",
       "detailsTitle": "发现详情",
       "ignoredTitle": "已忽略的发现",
-      "settingsTitle": "健康检查设置",
       "exclusionsTitle": "健康检查排除项",
       "turnedOff": "健康检查已在设置中关闭。",
       "accessOff": "健康检查访问已关闭。开始访问后，即可扫描家庭并让健康检查智能体提出修复方案。",
@@ -3597,7 +3596,11 @@
       "problemReferencesPossiblyBroken": "可能引用不存在实体的自定义卡片：{count}",
       "evidenceMissingEntities": "不存在的实体",
       "evidenceSimilarEntities": "相似的实体",
-      "evidenceCardPaths": "卡片路径"
+      "evidenceCardPaths": "卡片路径",
+      "setAccount": "账户",
+      "setAccountChat": "与 Agent Chat 相同",
+      "setModel": "模型",
+      "setModelDefault": "账户的默认模型"
     }
   },
   "notification": {

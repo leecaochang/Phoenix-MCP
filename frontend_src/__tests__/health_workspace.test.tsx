@@ -14,6 +14,7 @@ const startHealthGrant = vi.fn();
 const startHealthScan = vi.fn();
 const getHealthScan = vi.fn();
 const getHealthSeries = vi.fn();
+const getHealthSettings = vi.fn();
 
 vi.mock("../api", () => ({
   api: {
@@ -23,6 +24,7 @@ vi.mock("../api", () => ({
     startHealthScan: (...a: unknown[]) => startHealthScan(...a),
     getHealthScan: (...a: unknown[]) => getHealthScan(...a),
     getHealthSeries: (...a: unknown[]) => getHealthSeries(...a),
+    getHealthSettings: (...a: unknown[]) => getHealthSettings(...a),
   },
 }));
 
@@ -41,7 +43,7 @@ function finding(ref: string, over: Partial<HealthFinding> = {}): HealthFinding 
 }
 
 const SETTINGS = { battery_high_days: 14, battery_medium_days: 60, battery_empty_level: 10, offline_grace_minutes: 60,
-  automation_idle_days: 90, database_window_days: 1, sections: {} };
+  automation_idle_days: 90, database_window_days: 1, sections: {}, instance_id: "", model: "" };
 
 function report(findings: HealthFinding[]): HealthReport {
   return {
@@ -71,7 +73,8 @@ const area = (name: string) => screen.getByRole("region", { name });
 const rows = () => [...area("Findings").querySelectorAll<HTMLElement>("tbody tr[data-row]")];
 
 beforeEach(() => {
-  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries]) fn.mockReset();
+  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings]) fn.mockReset();
+  getHealthSettings.mockResolvedValue({ ...SETTINGS });
   getHealthGrant.mockResolvedValue(NO_GRANT);
   getHealthSeries.mockResolvedValue({ ref: "x", points: [], projection: [] });
   startHealthScan.mockResolvedValue({ running: true, progress: null });
@@ -121,11 +124,13 @@ describe("Health workspace", () => {
     await waitFor(() => expect(startHealthGrant).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
+    getHealthSettings.mockResolvedValue({ ...SETTINGS, instance_id: "i-claude", model: "claude-sonnet-5-5" });
     fireEvent.click(within(area("Details")).getByRole("button", { name: "Ask the agent" }));
-    expect(opened).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
     window.removeEventListener("phx-open-agentcli", opened);
     const prompt = takeHealthPrompt();
-    expect(prompt).toMatchObject({ grantId: "health_abc" });
+    // The Health model from Settings travels with the prompt, so the chat runs on it.
+    expect(prompt).toMatchObject({ grantId: "health_abc", instanceId: "i-claude", model: "claude-sonnet-5-5" });
     expect(prompt!.text).toContain("Front door lock (hi1)");
   });
 
@@ -139,6 +144,8 @@ describe("Health workspace", () => {
     expect(startHealthScan).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Start Health access" }));
     await waitFor(() => expect(startHealthScan).toHaveBeenCalledTimes(1));
+    // No Health model in Settings: the summary uses the account Agent Chat is on.
+    expect(startHealthScan.mock.calls[0][0]).not.toBe("i-claude");
   });
 
   it("keeps a MESA Prohibited finding from the agent", async () => {

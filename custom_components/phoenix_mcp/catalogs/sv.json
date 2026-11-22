@@ -636,9 +636,7 @@
       "healthLeave": "Lämna",
       "healthLeft": "Den här chatten lämnade hälsokontrollen. Din åtkomst för hälsokontroll fortsätter.",
       "healthEnded": "Åtkomsten för hälsokontroll upphörde, så den här chatten lämnade hälsokontrollen.",
-      "healthStarted": "Den här chatten använder nu din åtkomst för hälsokontroll.",
-      "healthScanning": "Skannar hemmet. Resultaten visas i arbetsytan Hälsokontroll.",
-      "healthUnavailable": "Hälsokontrollen är inte tillgänglig just nu."
+      "healthUsing": "Modell: {model}."
     },
     "approvalSummary": {
       "action.optionalReason": "Valfri orsak",
@@ -2723,7 +2721,8 @@
       "toolLoadingAlwaysHelp": "Läser in verktyg i omgångar, oavsett antal verktyg.",
       "toolLoadingNeverHelp": "Skickar alla verktyg, utom till leverantörer som bara tar emot 128.",
       "healthLabel": "Hälsokontroll",
-      "healthHelp": "Visa arbetsytan Hälsokontroll och /health i Agent Chat. Om du stänger av den avslutas all åtkomst för hälsokontroll."
+      "healthHelp": "Visa arbetsytan för hälsokontroll. Att stänga av den avslutar all åtkomst för hälsokontroll.",
+      "healthOffNote": "Slå på hälsokontrollen för att välja modell och tröskelvärden."
     },
     "shell": {
       "agentChat": "Agent Chat",
@@ -3262,7 +3261,6 @@
       "healthSelectMany": "Visa rutor för att välja flera fynd samtidigt.",
       "healthIgnoredOpen": "Visa eller dölj fynden du har ignorerat.",
       "healthExclusionsOpen": "Visa eller dölj vad skanningen hoppar över.",
-      "healthSettingsOpen": "Visa eller dölj trösklarna och avsnitten som skanningen använder.",
       "healthSectionFilter": "Visa bara fynd från ett avsnitt.",
       "healthSeverityFilter": "Visa bara fynd med en viss allvarlighetsgrad.",
       "healthSearch": "Hitta fynd efter namn, problem eller område.",
@@ -3293,7 +3291,9 @@
       "healthExcludeItem": "Hoppa över det här objektet, och allt i det, i varje skanning.",
       "healthReleaseNotes": "Öppna versionsinformationen för den här uppdateringen.",
       "planPick": "Ta med den här korrigeringen när du godkänner planen.",
-      "planApprove": "Kör de markerade korrigeringarna och avvisa de andra."
+      "planApprove": "Kör de markerade korrigeringarna och avvisa de andra.",
+      "healthSetAccount": "Välj det AI-konto som hälsokontrollagenten, skanningens sammanfattning och modellens bedömning använder.",
+      "healthSetModel": "Välj modellen på kontot."
     },
     "guide": {
       "title": "Guide",
@@ -3407,7 +3407,6 @@
       "findings": "Fynd",
       "detailsTitle": "Detaljer om fynd",
       "ignoredTitle": "Ignorerade fynd",
-      "settingsTitle": "Inställningar för hälsokontroll",
       "exclusionsTitle": "Undantag från hälsokontroll",
       "turnedOff": "Hälsokontroll är avstängd i Inställningar.",
       "accessOff": "Åtkomst för hälsokontroll är avstängd. Starta den för att skanna hemmet och låta hälsokontrollagenten föreslå korrigeringar.",
@@ -3603,7 +3602,11 @@
       "problemReferencesPossiblyBroken": "Anpassade kort som kanske pekar på saknade entiteter: {count}",
       "evidenceMissingEntities": "Saknade entiteter",
       "evidenceSimilarEntities": "Liknande entiteter",
-      "evidenceCardPaths": "Kortsökvägar"
+      "evidenceCardPaths": "Kortsökvägar",
+      "setAccount": "Konto",
+      "setAccountChat": "Samma som Agent Chat",
+      "setModel": "Modell",
+      "setModelDefault": "Kontots standardmodell"
     }
   },
   "voice": {

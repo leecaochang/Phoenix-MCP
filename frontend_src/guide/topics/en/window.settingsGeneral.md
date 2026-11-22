@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 6, "sectionKeywords": { "language": ["translation", "locale"], "theme": ["dark mode", "light mode"], "color-theme": ["colors", "palette", "appearance", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["presets"], "inject": ["profile buttons", "MESA"], "health": ["Health Checkup", "/health", "turn off"], "about": ["version"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/i18n/index.ts", "frontend_src/inject/index.ts", "frontend_src/ui/theme.ts", "frontend_src/themes.css"] }
+{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "language": ["translation", "locale"], "theme": ["dark mode", "light mode"], "color-theme": ["colors", "palette", "appearance", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["presets"], "inject": ["profile buttons", "MESA"], "about": ["version"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/i18n/index.ts", "frontend_src/inject/index.ts", "frontend_src/ui/theme.ts", "frontend_src/themes.css"] }
 ---
 Choose the panel's language and theme, turn optional features on or off, and see which version you have.
 
@@ -44,12 +44,6 @@ Adds MESA profile buttons to Home Assistant's own pages: the entity, automation,
 A change takes effect the next time the page fully loads. If the buttons fail on a page, they turn off until the page reloads, but the setting stays on.
 
 Related: [MESA](guide:workspace.mesa)
-
-## {{label:settings.healthLabel}} {#health}
-
-Shows the [Health workspace](guide:workspace.health) and lets Agent Chat run `/health`. On by default.
-
-Turning it off hides the workspace, stops a running scan, and ends every administrator's Health access. The last report, ignored findings, and Health settings stay for when you turn it on again.
 
 ## {{label:settings.about}} {#about}
 

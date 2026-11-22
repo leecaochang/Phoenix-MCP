@@ -950,9 +950,7 @@
       "healthLeave": "Salir",
       "healthLeft": "Este chat salió de la revisión de salud. Su acceso de salud sigue activo.",
       "healthEnded": "El acceso de salud terminó, así que este chat salió de la revisión de salud.",
-      "healthStarted": "Este chat usa ahora su acceso de salud.",
-      "healthScanning": "Analizando el hogar. Los resultados aparecen en el espacio de trabajo Salud.",
-      "healthUnavailable": "La revisión de salud no está disponible ahora mismo."
+      "healthUsing": "Modelo: {model}."
     },
     "diff": {
       "blueprint.create": "Crear plano de {domain} «{rel}»",
@@ -2211,7 +2209,8 @@
       "toolLoadingAlwaysHelp": "Carga las herramientas por partes, sea cual sea su número.",
       "toolLoadingNeverHelp": "Envía todas las herramientas, salvo a proveedores que solo aceptan 128.",
       "healthLabel": "Revisión de salud",
-      "healthHelp": "Muestre el espacio de trabajo Salud y /health en Agent Chat. Desactivarlo termina todo acceso de salud."
+      "healthHelp": "Muestra el espacio de trabajo de salud. Desactivarlo termina todo acceso de salud.",
+      "healthOffNote": "Active la revisión de salud para elegir su modelo y sus umbrales."
     },
     "approvalSummary": {
       "action.optionalReason": "Motivo opcional",
@@ -3256,7 +3255,6 @@
       "healthSelectMany": "Muestre casillas para elegir varios hallazgos a la vez.",
       "healthIgnoredOpen": "Muestre u oculte los hallazgos que ignoró.",
       "healthExclusionsOpen": "Muestre u oculte lo que el análisis omite.",
-      "healthSettingsOpen": "Muestre u oculte los umbrales y las secciones que usa el análisis.",
       "healthSectionFilter": "Muestre solo los hallazgos de una sección.",
       "healthSeverityFilter": "Muestre solo los hallazgos de una gravedad.",
       "healthSearch": "Busque hallazgos por nombre, problema o área.",
@@ -3287,7 +3285,9 @@
       "healthExcludeItem": "Omita este elemento, y todo lo que contiene, en cada análisis.",
       "healthReleaseNotes": "Abra las notas de la versión de esta actualización.",
       "planPick": "Incluya esta corrección al aprobar el plan.",
-      "planApprove": "Ejecute las correcciones marcadas y rechace las demás."
+      "planApprove": "Ejecute las correcciones marcadas y rechace las demás.",
+      "healthSetAccount": "Elija la cuenta de IA que usan el agente de salud, el resumen del análisis y el juicio del modelo.",
+      "healthSetModel": "Elija el modelo de esa cuenta."
     },
     "guide": {
       "title": "Guía",
@@ -3401,7 +3401,6 @@
       "findings": "Hallazgos",
       "detailsTitle": "Detalles del hallazgo",
       "ignoredTitle": "Hallazgos ignorados",
-      "settingsTitle": "Ajustes de salud",
       "exclusionsTitle": "Exclusiones de salud",
       "turnedOff": "La revisión de salud está desactivada en Ajustes.",
       "accessOff": "El acceso de salud está desactivado. Inícielo para analizar el hogar y dejar que el agente de salud proponga correcciones.",
@@ -3597,7 +3596,11 @@
       "problemReferencesPossiblyBroken": "Tarjetas personalizadas que quizá apunten a entidades inexistentes: {count}",
       "evidenceMissingEntities": "Entidades inexistentes",
       "evidenceSimilarEntities": "Entidades similares",
-      "evidenceCardPaths": "Rutas de tarjetas"
+      "evidenceCardPaths": "Rutas de tarjetas",
+      "setAccount": "Cuenta",
+      "setAccountChat": "Igual que Agent Chat",
+      "setModel": "Modelo",
+      "setModelDefault": "El modelo predeterminado de la cuenta"
     }
   },
   "notification": {

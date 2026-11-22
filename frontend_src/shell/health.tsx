@@ -13,10 +13,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api } from "../api";
 import { Modal } from "../components/Modal";
 import { t } from "../i18n";
-import type { HealthFinding, HealthGrant, HealthReport, HealthScanProgress } from "../types";
+import type { HealthFinding, HealthGrant, HealthReport, HealthScanProgress, HealthSettings } from "../types";
 import { ActionButton } from "../ui/ActionButton";
 import { getDurable } from "../utils/agentcli_state";
-import { HEALTH_ACCESS_EVENT, HEALTH_GRANT_EVENT, offerHealthPrompt, takeHealthAccessRequest } from "../utils/health_bridge";
+import { HEALTH_GRANT_EVENT, offerHealthPrompt } from "../utils/health_bridge";
 import { useLatestRequest } from "../utils/latest_request";
 
 
@@ -44,7 +44,7 @@ export interface HealthState {
   selected: HealthFinding | null;
   /** Unignored High findings: the toolbar badge. */
   highCount: number;
-  askAgent: (findings: HealthFinding[]) => void;
+  askAgent: (findings: HealthFinding[]) => Promise<void>;
   ignore: (ref: string, mode: "until_changed" | "seven_days" | "always") => Promise<void>;
   unignore: (ref: string) => Promise<void>;
   check: (ref: string) => Promise<void>;
@@ -131,31 +131,31 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     return () => window.clearInterval(timer);
   }, [scanning, refresh]);
 
+  /** The Health account and model from Settings, read when used so a change there applies at once. */
+  const healthModel = useCallback(async (): Promise<Pick<HealthSettings, "instance_id" | "model">> => {
+    try {
+      const settings = await api.getHealthSettings();
+      return { instance_id: settings.instance_id ?? "", model: settings.model ?? "" };
+    } catch {
+      return { instance_id: "", model: "" };
+    }
+  }, []);
+
   const startScan = useCallback(async () => {
     setActionError(null);
     const durable = getDurable();
+    const chosen = await healthModel();
     try {
-      const state = await api.startHealthScan(durable.instanceId, durable.model);
+      // The summary uses the Health model, else the account and model Agent Chat is on.
+      const state = chosen.instance_id
+        ? await api.startHealthScan(chosen.instance_id, chosen.model || undefined)
+        : await api.startHealthScan(durable.instanceId, durable.model);
       setScan(state.progress);
       setScanning(true);
     } catch (e) {
       setActionError(message(e, t("health.scanFailed")));
     }
-  }, []);
-
-  // Agent Chat's /health asks for consent here; the request waits until Health is enabled and mounted.
-  useEffect(() => {
-    if (!enabled) return undefined;
-    const take = () => {
-      const then = takeHealthAccessRequest();
-      if (!then) return;
-      if (grantRef.current?.active && then === "scan") void startScan();
-      else if (!grantRef.current?.active) setConsent({ then: then === "scan" ? "scan" : undefined });
-    };
-    take();
-    window.addEventListener(HEALTH_ACCESS_EVENT, take);
-    return () => window.removeEventListener(HEALTH_ACCESS_EVENT, take);
-  }, [enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [healthModel]);
 
   const confirmConsent = useCallback(async () => {
     const then = consent?.then;
@@ -184,12 +184,16 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     }
   }, []);
 
-  const askAgent = useCallback((findings: HealthFinding[]) => {
+  const askAgent = useCallback(async (findings: HealthFinding[]) => {
     const current = grantRef.current;
     if (!current?.active || !current.id) { setConsent({}); return; }
-    offerHealthPrompt({ grantId: current.id, expiresAt: current.expires_at, text: askAgentText(findings) });
+    const chosen = await healthModel();
+    offerHealthPrompt({
+      grantId: current.id, expiresAt: current.expires_at, text: askAgentText(findings),
+      ...(chosen.instance_id ? { instanceId: chosen.instance_id, model: chosen.model || undefined } : {}),
+    });
     window.dispatchEvent(new CustomEvent("phx-open-agentcli", { detail: {} }));
-  }, []);
+  }, [healthModel]);
 
   const selected = useMemo(
     () => report?.findings.find((f) => f.ref === selectedRef) ?? null,

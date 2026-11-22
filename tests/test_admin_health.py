@@ -72,6 +72,16 @@ async def test_settings_are_clamped_and_shared(hass, health):
     assert settings["battery_empty_level"] == 10 and settings["database_window_days"] == 1
     assert settings["sections"]["logs"] is False and settings["sections"]["devices"] is True
     assert health.health_store.settings.sections["logs"] is False
+    assert (settings["instance_id"], settings["model"]) == ("", "")  # empty: the Agent Chat account and model
+
+
+async def test_the_health_model_is_kept_and_a_partial_update_leaves_it(hass, health):
+    view = _view(PhoenixAdminHealthSettingsView, hass)
+    await view.put(make_admin_request(body=json.dumps({"instance_id": " acct1 ", "model": "claude-sonnet-5-5"}).encode()))
+    settings = _body(await view.put(make_admin_request(body=b'{"battery_high_days": 7}')))
+    assert (settings["instance_id"], settings["model"], settings["battery_high_days"]) == ("acct1", "claude-sonnet-5-5", 7)
+    cleared = _body(await view.put(make_admin_request(body=json.dumps({"instance_id": None, "model": 5}).encode())))
+    assert (cleared["instance_id"], cleared["model"]) == ("", "")
 
 
 async def test_exclusions_keep_only_known_kinds(hass, health):

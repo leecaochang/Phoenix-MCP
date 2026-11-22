@@ -636,9 +636,7 @@
       "healthLeave": "Forlat",
       "healthLeft": "Denne chatten forlot helsesjekken. Helsesjekktilgangen din fortsetter.",
       "healthEnded": "Helsesjekktilgangen ble avsluttet, så denne chatten forlot helsesjekken.",
-      "healthStarted": "Denne chatten bruker nå helsesjekktilgangen din.",
-      "healthScanning": "Skanner hjemmet. Resultatene vises i arbeidsområdet Helsesjekk.",
-      "healthUnavailable": "Helsesjekken er ikke tilgjengelig akkurat nå."
+      "healthUsing": "Modell: {model}."
     },
     "approvalSummary": {
       "action.optionalReason": "Valgfri begrunnelse",
@@ -2723,7 +2721,8 @@
       "toolLoadingAlwaysHelp": "Laster inn verktøy i deler, uansett hvor mange verktøy det er.",
       "toolLoadingNeverHelp": "Sender alle verktøy, unntatt til leverandører som bare godtar 128.",
       "healthLabel": "Helsesjekk",
-      "healthHelp": "Vis arbeidsområdet Helsesjekk og /health i Agent Chat. Slår du det av, avsluttes all helsesjekktilgang."
+      "healthHelp": "Vis helsesjekk-arbeidsområdet. Å slå det av avslutter all helsesjekktilgang.",
+      "healthOffNote": "Slå på helsesjekken for å velge modell og terskelverdier."
     },
     "shell": {
       "agentChat": "Agent Chat",
@@ -3262,7 +3261,6 @@
       "healthSelectMany": "Vis avkrysningsbokser for å velge flere funn samtidig.",
       "healthIgnoredOpen": "Vis eller skjul funnene du har ignorert.",
       "healthExclusionsOpen": "Vis eller skjul hva skanningen hopper over.",
-      "healthSettingsOpen": "Vis eller skjul tersklene og seksjonene skanningen bruker.",
       "healthSectionFilter": "Vis bare funn fra én seksjon.",
       "healthSeverityFilter": "Vis bare funn med én alvorlighetsgrad.",
       "healthSearch": "Finn funn etter navn, problem eller område.",
@@ -3293,7 +3291,9 @@
       "healthExcludeItem": "Hopp over dette elementet, og alt i det, i hver skanning.",
       "healthReleaseNotes": "Åpne versjonsmerknadene for denne oppdateringen.",
       "planPick": "Ta med denne rettingen når du godkjenner planen.",
-      "planApprove": "Kjør de avkryssede rettingene og avvis de andre."
+      "planApprove": "Kjør de avkryssede rettingene og avvis de andre.",
+      "healthSetAccount": "Velg AI-kontoen som helsesjekkagenten, skanneoppsummeringen og modellvurderingen bruker.",
+      "healthSetModel": "Velg modellen på kontoen."
     },
     "guide": {
       "title": "Veiledning",
@@ -3407,7 +3407,6 @@
       "findings": "Funn",
       "detailsTitle": "Detaljer om funn",
       "ignoredTitle": "Ignorerte funn",
-      "settingsTitle": "Innstillinger for helsesjekk",
       "exclusionsTitle": "Unntak fra helsesjekk",
       "turnedOff": "Helsesjekk er slått av i Innstillinger.",
       "accessOff": "Helsesjekktilgang er av. Start den for å skanne hjemmet og la helsesjekkagenten foreslå rettinger.",
@@ -3603,7 +3602,11 @@
       "problemReferencesPossiblyBroken": "Egendefinerte kort som kanskje peker på manglende entiteter: {count}",
       "evidenceMissingEntities": "Manglende entiteter",
       "evidenceSimilarEntities": "Lignende entiteter",
-      "evidenceCardPaths": "Kortstier"
+      "evidenceCardPaths": "Kortstier",
+      "setAccount": "Konto",
+      "setAccountChat": "Samme som Agent Chat",
+      "setModel": "Modell",
+      "setModelDefault": "Kontoens standardmodell"
     }
   },
   "voice": {
