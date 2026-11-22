@@ -52,6 +52,12 @@ HIGH_CONFIDENCE_SD = 3.0
 MEDIUM_CONFIDENCE_DAYS = 21
 MEDIUM_CONFIDENCE_SD = 6.0
 
+# A drain that has sped up is projected from its recent days, since batteries often hold level
+# for weeks and then fall fast: the recent line wins when it is this much steeper than the whole
+# segment's and its drop over the window stands clear of the day-to-day noise.
+SPEED_UP_DAYS = 7
+SPEED_UP_RATIO = 1.5
+SPEED_UP_NOISE_FACTOR = 2.0
 NO_ESTIMATE_REASONS = frozenset({"insufficient_history", "rechargeable", "stepped", "not_draining", "no_data"})
 
 
@@ -146,6 +152,17 @@ def _fit(days: Sequence[_Day], origin: datetime) -> _Fit | None:
     return _Fit(intercept, slope, math.sqrt(squares / max(count - 2, 1)))
 
 
+def _sped_up(recent: Sequence[_Day], whole: _Fit) -> tuple[_Fit, datetime] | None:
+    """The recent days' line and origin when the drain clearly sped up, else None."""
+    origin = recent[0].start
+    fit = _fit(recent, origin)
+    if fit is None or fit.slope >= whole.slope * SPEED_UP_RATIO:
+        return None
+    if -fit.slope * len(recent) <= SPEED_UP_NOISE_FACTOR * fit.residual_sd:
+        return None
+    return fit, origin
+
+
 def _step_levels(days: Sequence[_Day]) -> list[float]:
     # The daily maximum is a value the device reported; the mean blurs the day a step happens.
     return [day.mean if day.high is None else day.high for day in days]
@@ -229,6 +246,9 @@ def estimate_battery(points: Sequence[BatteryPoint], *, now: datetime, empty_lev
             return _no_estimate("stepped", level, rate=fit.slope, segment_start=origin, replacements=replacements)
         confidence = "low"
 
+    if len(segment) > min_days and (recent := _sped_up(segment[-SPEED_UP_DAYS:], fit)) is not None:
+        fit, origin = recent
+        confidence = "low"  # a week of days, however clean, is a short line
     days_to_empty = max(0.0, (fit.at(origin, now) - empty_level) / -fit.slope)
     end = now + timedelta(days=min(days_to_empty, float(horizon_days)))
     projection = ((origin, fit.at(origin, origin)), (end, fit.at(origin, end)))

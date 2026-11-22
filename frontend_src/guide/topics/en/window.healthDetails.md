@@ -9,7 +9,9 @@ The details depend on the problem: the devices behind a failed integration, a lo
 
 A broken reference lists the entities that no longer exist, similar entities that do, and, for a dashboard, the card paths. A reference inside a custom card is only possibly broken, since its fields need not be entity ids. The agent asks you before it picks a replacement that isn't clear.
 
-A battery shows its level over the last 90 days and a dashed line where its trend reaches the empty level. Hover over the chart, or focus it and use the arrow keys, to read one day. A battery that reports in large steps, or charges and drains, gets no projection.
+A battery shows its level over the last 90 days and a dashed line where its trend reaches the empty level. When a battery starts draining faster, the line follows its last week.
+
+Hover over the chart, or focus it and use the arrow keys, to read one day. A battery that reports in large steps, or charges and drains, gets no projection.
 
 ## Actions {#actions}
 

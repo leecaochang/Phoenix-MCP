@@ -56,6 +56,23 @@ def test_steady_drain_projects_the_expected_days():
     assert result.segment_start == BASE and result.replacements == ()
 
 
+
+def test_a_drain_that_sped_up_is_projected_from_its_recent_days():
+    """Flat for twenty days, then 3 a day: empty in about ten days, not in the months a single line says."""
+    result = _estimate(_series(30, lambda t: 70.0 if t < 20 else 70.0 - 3.0 * (t - 20)), 30)
+    assert result.status == "estimate"
+    assert result.rate_per_day == pytest.approx(-3.0, abs=0.6)
+    assert result.days_to_empty == pytest.approx(10, abs=1)
+    assert (result.projection[0][0], result.confidence) == (_day(23), "low")
+
+
+def test_noise_over_a_steady_drain_does_not_look_like_a_speed_up():
+    """A wobble in the recent days is not a faster drain: the whole line stays."""
+    points = [_flat(index, 90 - 0.5 * (index + 0.5) + (4 if index % 2 else -4)) for index in range(40)]
+    result = _estimate(points, 40)
+    assert result.rate_per_day == pytest.approx(-0.5, abs=0.05)
+    assert result.projection[0][0] == BASE
+
 def test_empty_level_moves_the_projection():
     result = _estimate(_series(40, lambda t: 90 - 0.5 * t), 40, empty_level=30)
     assert result.days_to_empty == pytest.approx(80)
