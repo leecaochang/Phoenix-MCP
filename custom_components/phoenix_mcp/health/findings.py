@@ -17,7 +17,7 @@ SEVERITIES = ("high", "medium", "low")
 # Why a finding has no fix in Phoenix. Codes, so a later fix kind can claim exactly its rows.
 MANUAL_REASONS = frozenset({
     "device_visit", "replace_battery", "yaml_edit", "sign_in", "remove_in_ha", "free_space",
-    "open_in_ha", "battery_too_low_for_firmware", "no_fix",
+    "open_in_ha", "battery_too_low_for_firmware", "no_fix", "check_backups",
 })
 
 

@@ -1,6 +1,7 @@
 import type { CompanionDomains } from "./utils/companion_reach";
 import type {
   AttentionItem,
+  HealthExclusions, HealthGrant, HealthReport, HealthScanProgress, HealthSeries, HealthSettings,
   ConversationEntry, ConversationListResponse,
   CommandRoutePreview,
   RoutingStatisticsResponse,
@@ -439,6 +440,24 @@ export const api = {
       "/card_catalog",
       body,
     ),
+
+  getHealthGrant: () => req<HealthGrant>("GET", "/health/grant"),
+  startHealthGrant: () => req<HealthGrant>("POST", "/health/grant", {}),
+  changeHealthGrant: (action: "extend" | "end") => req<HealthGrant>("PATCH", "/health/grant", { action }),
+  getHealthScan: () => req<{ running: boolean; progress: HealthScanProgress | null }>("GET", "/health/scan"),
+  startHealthScan: (instanceId?: string, model?: string) =>
+    req<{ running: boolean; progress: HealthScanProgress }>("POST", "/health/scan", { instance_id: instanceId ?? "", model: model ?? "" }),
+  cancelHealthScan: () => req<{ cancelled: boolean }>("DELETE", "/health/scan"),
+  getHealthReport: () => req<HealthReport>("GET", "/health/report"),
+  checkHealthFinding: (ref: string) => req<{ ref: string; status: string | null }>("POST", `/health/findings/${encodeURIComponent(ref)}/check`, {}),
+  getHealthSeries: (ref: string) => req<HealthSeries>("GET", `/health/findings/${encodeURIComponent(ref)}/series`),
+  ignoreHealthFinding: (ref: string, mode: "until_changed" | "seven_days" | "always") =>
+    req<{ ref: string; mode: string }>("PUT", `/health/ignores/${encodeURIComponent(ref)}`, { mode }),
+  unignoreHealthFinding: (ref: string) => req<{ ref: string; removed: boolean }>("DELETE", `/health/ignores/${encodeURIComponent(ref)}`),
+  getHealthSettings: () => req<HealthSettings>("GET", "/health/settings"),
+  putHealthSettings: (body: Partial<HealthSettings>) => req<HealthSettings>("PUT", "/health/settings", body),
+  getHealthExclusions: () => req<HealthExclusions>("GET", "/health/exclusions"),
+  putHealthExclusions: (body: HealthExclusions) => req<HealthExclusions>("PUT", "/health/exclusions", body),
 
   getApproval: (id: string) => req<ApprovalRecord>("GET", `/approvals/${encodeURIComponent(id)}`),
   approveApproval: (id: string) =>

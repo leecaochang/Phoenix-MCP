@@ -194,6 +194,8 @@ async def test_the_finding_read_passes_the_real_dispatcher(hass, health, admin):
     params = {"name": HEALTH_FINDING_TOOL, "arguments": {"ref": "hf_one"}}
     response, *_rest, outcome = await _dispatch_mcp("tools/call", 1, params, key, hass, health, "agentcli", "", request_id="r1")
     assert outcome == "allowed" and json.loads(dispatch_tool_result(response)["content"][0]["text"])["ref"] == "hf_one"
+    rows = [c.kwargs for c in health.audit.record.call_args_list if c.kwargs.get("request_id") == "r1"]
+    assert rows and all((r["access_key_id"], r["ha_user_id"]) == (key.id, admin.id) for r in rows)  # names the administrator
     other, _raw = make_mcp_access_key(pass_through=True)
     health.store.get_access_key_by_hash = MagicMock(return_value=other)
     response, *_rest, outcome = await _dispatch_mcp("tools/call", 2, params, other, hass, health, "agentcli", "", request_id="r2")

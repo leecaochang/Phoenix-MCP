@@ -16,6 +16,7 @@ import { ApprovalsListWindow, RequestDetailsWindow, ReviewWindow } from "../view
 import { AuditView } from "../views/AuditView";
 import { ChangesListWindow, ComparisonWindow, ItemHistoryWindow } from "../views/ChangesView";
 import { ConversationsView } from "../views/ConversationsView";
+import { HealthDetailsWindow, HealthExclusionsWindow, HealthFindingsWindow, HealthIgnoredWindow, HealthSettingsWindow, HealthSummaryWindow } from "../views/HealthView";
 import { AdvisoryWindow, MesaProfilesWindow, ProfileEditorWindow, SuggestedProfilesWindow } from "../views/MesaWindows";
 import type { MesaFindings } from "./mesa";
 import { SETTINGS_WINDOW_TITLE_KEYS } from "./settingsIndex";
@@ -66,6 +67,12 @@ export const WINDOW_TITLE_KEYS = {
   chatRoutingStatistics: "routingStats.chatWindow",
   voiceRoutingStatistics: "routingStats.voiceWindow",
   aiTaskRoutingStatistics: "routingStats.aiTaskWindow",
+  healthSummary: "health.summaryTitle",
+  healthFindings: "health.findings",
+  healthDetails: "health.detailsTitle",
+  healthIgnored: "health.ignoredTitle",
+  healthSettings: "health.settingsTitle",
+  healthExclusions: "health.exclusionsTitle",
   agentChat: "agentchat.title",
   attention: "attention.title",
   notifications: "notifications.title",
@@ -275,6 +282,28 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     closedAt: { settingsLogs: { neighbor: "", side: "bottom", host: "float" } },
     toolWindows: ["settingsLogs"],
     // Notifications opens to the right of Help, at its height.
+    fit: true,
+  },
+  health: {
+    labelKey: "health.workspace",
+    helpKey: "help.wsHealth",
+    icon: "health",
+    windows: ["healthSummary", "healthFindings", "healthDetails", "healthIgnored", "healthSettings", "healthExclusions", "attention"],
+    // Summary above Findings on the left, Finding Details beside them. Ignored Findings, Health
+    // Settings and Health Exclusions open floating from Findings' tools.
+    arrange: (api, add) => {
+      add("healthFindings");
+      add("healthDetails", { referencePanel: "healthFindings", direction: "right" });
+      add("healthSummary", { referencePanel: "healthFindings", direction: "above" });
+      share(api, "healthFindings", 0.55);
+    },
+    heights: { healthSummary: 300, healthFindings: 520 },
+    closedAt: {
+      healthIgnored: { neighbor: "", side: "bottom", host: "float" },
+      healthSettings: { neighbor: "", side: "bottom", host: "float" },
+      healthExclusions: { neighbor: "", side: "bottom", host: "float" },
+    },
+    toolWindows: ["healthIgnored", "healthSettings", "healthExclusions"],
     fit: true,
   },
   my: {
@@ -602,6 +631,12 @@ export const WINDOW_CONTENT: Record<WindowId, FunctionComponent> = {
   voiceRoutingStatistics: VoiceRoutingStatisticsWindow,
   aiTaskRoutingStatistics: AiTaskRoutingStatisticsWindow,
   logDetails: LogDetailsWindowContent,
+  healthSummary: HealthSummaryWindow,
+  healthFindings: HealthFindingsWindow,
+  healthDetails: HealthDetailsWindow,
+  healthIgnored: HealthIgnoredWindow,
+  healthSettings: HealthSettingsWindow,
+  healthExclusions: HealthExclusionsWindow,
   agentChat: ChatDockWindow,
   attention: AttentionContent,
   notifications: NotificationsWindow,

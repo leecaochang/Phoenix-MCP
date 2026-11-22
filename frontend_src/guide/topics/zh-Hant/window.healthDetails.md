@@ -1,0 +1,21 @@
+---
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["證據", "電池圖表", "修復"], "sectionKeywords": { "evidence": ["電池", "圖表", "剩餘天數"], "actions": ["詢問", "忽略", "再次檢查", "開啟"] } }
+---
+單一發現：哪裡出了問題、從何時開始，以及你可以採取的措施。
+
+## 證據 {#evidence}
+
+詳細資訊取決於問題：失敗整合背後的裝置、一段日誌摘錄，或待處理更新的版本。
+
+電池會顯示過去 90 天的電量，以及一條虛線，標出其趨勢到達耗盡電量的位置。將滑鼠停在圖表上，或聚焦圖表後使用方向鍵，即可讀取某一天的數值。以大幅階梯方式回報、或會充電再放電的電池不顯示預測。
+
+## 操作 {#actions}
+
+- **{{label:health.askAgent}}** 將該發現傳送給健康代理，由其提出修復方案。當 Phoenix 無法修復該發現時，此按鈕變為 **{{label:health.askExplain}}**。
+- **{{label:health.openInHa}}** 在 Home Assistant 中開啟該項目。
+- **{{label:health.checkAgain}}** 再次掃描此發現所在的部分。需要你的健康存取權限。
+- **{{label:health.ignore}}** 為每位管理員隱藏該發現：直到它發生變化、7 天，或直到你再次顯示它。
+
+關於 MESA 禁止之裝置的發現不會交給代理。請自行修復。
+
+已核准的修復執行後，Phoenix 會再次檢查該發現。只有問題消失後才顯示 **{{label:health.statusFixed}}**。韌體更新在裝置重新啟動期間最多觀察 10 分鐘。

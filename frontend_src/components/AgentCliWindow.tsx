@@ -37,6 +37,7 @@ import { displayedLanguage, hasMessage, localeClock, localeCompactNumber, locale
 import { formatSignature } from "../i18n/format";
 import { tRich } from "../i18n/rich";
 import { registerAgentChatShortcut } from "../utils/agentchat_shortcut";
+import { HEALTH_GRANT_EVENT, HEALTH_PROMPT_EVENT, requestHealthAccess, showHealthWorkspace, takeHealthPrompt, type HealthGrantDetail } from "../utils/health_bridge";
 import { openPopupWindow } from "../ui/popup";
 import { Icon } from "../ui/Icon";
 import { MenuButton, MenuRootContext, type MenuEntry } from "../ui/Menu";
@@ -1305,6 +1306,27 @@ export function AgentCliWindow({
     setAttachError("");
   }, [resetUsage, updateLive]);
 
+  // Health mode: the conversation runs as this administrator's Health access, not the chosen key.
+  // The chosen key stays selected underneath, and leaving Health mode returns to it.
+  const [health, setHealth] = useState<{ grantId: string; expiresAt: string | null } | null>(null);
+  const healthRef = useRef(health);
+  healthRef.current = health;
+  const healthWanted = useRef(false);
+  const notice = useCallback((message: string) => updateLive((prev) => [...prev, { kind: "notice", message }]), [updateLive]);
+  const enterHealth = useCallback((grantId: string, expiresAt: string | null) => {
+    if (healthRef.current?.grantId !== grantId) clearHistory();
+    const next = { grantId, expiresAt };
+    healthRef.current = next;
+    setHealth(next);
+  }, [clearHistory]);
+  const leaveHealth = useCallback((message: string) => {
+    if (!healthRef.current) return;
+    healthRef.current = null;
+    setHealth(null);
+    clearHistory();
+    notice(message);
+  }, [clearHistory, notice]);
+
   // Cancel the running turn: abort the request, ignore any late response, and
   // put the query back in the box so it can be edited and resent. The partial
   // turn is folded into the transcript, not discarded (a long agentic exchange
@@ -1522,7 +1544,7 @@ export function AgentCliWindow({
     try {
       await agentCliChat(
         {
-          access_key_id: accessKeyId,
+          access_key_id: healthRef.current?.grantId ?? accessKeyId,
           instance_id: instanceId,
           model: model || undefined,
           messages: sentMessages,
@@ -1745,6 +1767,62 @@ export function AgentCliWindow({
   // for a choice, keyed to its text so an edit dismisses it.
   const [memoryWarning, setMemoryWarning] = useState<{ text: string; count: number; all: boolean } | null>(null);
 
+  // /health: with Health access, switch this chat to it and start a scan; without it, the Health
+  // workspace asks for consent, and this chat switches once access starts.
+  const startHealthFromChat = useCallback(async () => {
+    try {
+      const grant = await api.getHealthGrant();
+      if (grant.active && grant.id) {
+        enterHealth(grant.id, grant.expires_at);
+        notice(t("agentchat.healthStarted"));
+        await api.startHealthScan(instanceId, model);
+        notice(t("agentchat.healthScanning"));
+      } else {
+        healthWanted.current = true;
+        requestHealthAccess("scan");
+      }
+      showHealthWorkspace();
+    } catch (e) {
+      notice(e instanceof Error && e.message ? e.message : t("agentchat.healthUnavailable"));
+    }
+  }, [enterHealth, notice, instanceId, model]);
+
+  // A prompt from the Health workspace switches this chat to Health access and sends it. One left
+  // while a reply was running waits for that reply to finish.
+  useEffect(() => {
+    if (sending) return undefined;
+    const take = () => {
+      const detail = takeHealthPrompt();
+      if (!detail) return;
+      const fresh = healthRef.current?.grantId !== detail.grantId;
+      enterHealth(detail.grantId, detail.expiresAt);
+      void runTurn("user", detail.text, fresh ? [] : undefined);
+    };
+    take();
+    window.addEventListener(HEALTH_PROMPT_EVENT, take);
+    return () => window.removeEventListener(HEALTH_PROMPT_EVENT, take);
+  }, [sending, enterHealth, runTurn]);
+
+  // Health access started, changed or ended elsewhere.
+  useEffect(() => {
+    const changed = (e: Event) => {
+      const grant = (e as CustomEvent<HealthGrantDetail | null>).detail;
+      if (grant?.active && grant.id) {
+        if (healthWanted.current) {
+          healthWanted.current = false;
+          enterHealth(grant.id, grant.expires_at);
+          notice(t("agentchat.healthStarted"));
+        } else if (healthRef.current?.grantId === grant.id) {
+          setHealth({ grantId: grant.id, expiresAt: grant.expires_at });
+        }
+      } else if (healthRef.current) {
+        leaveHealth(t("agentchat.healthEnded"));
+      }
+    };
+    window.addEventListener(HEALTH_GRANT_EVENT, changed);
+    return () => window.removeEventListener(HEALTH_GRANT_EVENT, changed);
+  }, [enterHealth, leaveHealth, notice]);
+
   const send = useCallback(async (choice: "check" | "anyway" | "new" = "check") => {
     const text = input.trim();
     if ((!text && !attachments.length) || sending) return;
@@ -1753,6 +1831,11 @@ export function AgentCliWindow({
     if (text.toLowerCase() === "/clear") {
       setInput("");
       clearHistory();
+      return;
+    }
+    if (text.toLowerCase() === "/health") {
+      setInput("");
+      void startHealthFromChat();
       return;
     }
     if (attachments.length && attachBlocked) {
@@ -1777,7 +1860,7 @@ export function AgentCliWindow({
     setAttachError("");
     // A new chat sends no memory: the cleared turns are still in this render's state.
     void runTurn("user", text, choice === "new" ? [] : undefined, images);
-  }, [input, sending, runTurn, clearHistory, attachments, attachBlocked, companionKey, turns, memoryChars]);
+  }, [input, sending, runTurn, clearHistory, attachments, attachBlocked, companionKey, turns, memoryChars, startHealthFromChat]);
 
   const addFiles = useCallback(async (files: File[]) => {
     if (!files.length) return;
@@ -2373,7 +2456,7 @@ export function AgentCliWindow({
               <div className="agentcli-control-row">
                 <label className="agentcli-control" title={t("agentchat.accessKeyHint")}>
                   <span>{t("agentchat.accessKey")}</span>
-                  <select className="input agentcli-select" value={accessKeyId} onChange={(e) => setAccessKeyId(e.target.value)} aria-label={t("agentchat.accessKey")} disabled={sending}>
+                  <select className="input agentcli-select" value={accessKeyId} onChange={(e) => { if (healthRef.current) leaveHealth(t("agentchat.healthLeft")); setAccessKeyId(e.target.value); }} aria-label={t("agentchat.accessKey")} disabled={sending}>
                     {accessKeys.map((tok) => <option key={tok.id} value={tok.id}>{tok.name}</option>)}
                   </select>
                 </label>
@@ -2422,6 +2505,12 @@ export function AgentCliWindow({
           </div>
 
           {/* The transcript, read in order; replies are announced by the status line above, so it stays quiet. */}
+          {health && (
+            <div className="agentcli-health-banner" role="status">
+              <span>{health.expiresAt ? t("agentchat.healthModeUntil", { time: localeClock(health.expiresAt) }) : t("agentchat.healthMode")}</span>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => leaveHealth(t("agentchat.healthLeft"))}>{t("agentchat.healthLeave")}</button>
+            </div>
+          )}
           <div className="agentcli-body" ref={bodyRef} role="log" aria-live="off" aria-label={t("conversations.conversation")}>
             {noInstances && (
               <div className="agentcli-empty">{t("agentchat.noProvider")}</div>

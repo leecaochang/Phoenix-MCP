@@ -1,5 +1,5 @@
 ---
-{ "id": "window.agentChat", "title": "{{label:agentchat.title}}", "parent": "workspace.my", "order": 5, "keywords": ["聊天", "智慧體", "助理", "對話", "Shift+A"], "sectionKeywords": { "opening": ["開啟", "快速鍵", "Shift+A", "每個頁面", "彈出"], "window": ["最小化", "最大化", "移動", "調整大小", "停駐", "關閉"], "options": ["詳細", "時間戳記", "頁尾", "文字大小"], "connection": ["存取金鑰", "提供者", "模型", "思考", "溫度", "帳戶", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Llama", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通義千問", "千問", "阿里雲百煉", "百煉", "智譜", "月之暗面", "騰訊雲", "小米"], "conversation": ["傳送", "停止", "步驟", "處理中", "複製", "token", "用量"], "memory-warning": ["長訊息", "上下文", "截斷", "仍要傳送", "新聊天", "記憶"], "check-in": ["暫停", "繼續", "簽到前步驟"], "images": ["附加", "影像", "照片", "貼上", "圖片"], "approvals": ["核准", "拒絕", "審核", "等待"], "clear": ["清除聊天記錄", "/clear", "新對話"], "privacy": ["儲存", "瀏覽器", "傳送給提供者", "歷史"] } }
+{ "id": "window.agentChat", "title": "{{label:agentchat.title}}", "parent": "workspace.my", "order": 5, "keywords": ["聊天", "智慧體", "助理", "對話", "Shift+A"], "sectionKeywords": { "opening": ["開啟", "快速鍵", "Shift+A", "每個頁面", "彈出"], "window": ["最小化", "最大化", "移動", "調整大小", "停駐", "關閉"], "options": ["詳細", "時間戳記", "頁尾", "文字大小"], "connection": ["存取金鑰", "提供者", "模型", "思考", "溫度", "帳戶", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Llama", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通義千問", "千問", "阿里雲百煉", "百煉", "智譜", "月之暗面", "騰訊雲", "小米"], "conversation": ["傳送", "停止", "步驟", "處理中", "複製", "token", "用量"], "memory-warning": ["長訊息", "上下文", "截斷", "仍要傳送", "新聊天", "記憶"], "check-in": ["暫停", "繼續", "簽到前步驟"], "images": ["附加", "影像", "照片", "貼上", "圖片"], "approvals": ["核准", "拒絕", "審核", "等待"], "health": ["/health", "健康檢查", "掃描"], "clear": ["清除聊天記錄", "/clear", "新對話"], "privacy": ["儲存", "瀏覽器", "傳送給提供者", "歷史"] } }
 ---
 與 AI 智慧體談論你的家。它會透過你的某個存取金鑰行動，因此只能做該金鑰允許的事，每個操作都會像其他操作一樣被檢查和記錄。
 
@@ -93,6 +93,12 @@ Home Companion 金鑰無法傳送影像，也無法傳送給只讀取文字的�
 ## {{label:agentchat.clearHistory}} {#clear}
 
 立即開始新對話，無需詢問。輸入 `/clear` 也會如此。對話記錄會保留已記錄的內容。
+
+## 健康檢查 {#health}
+
+輸入 `/health` 可檢查整個家。聊天會切換到健康代理，它使用你的[健康存取權限](guide:window.healthSummary#access)，而不是所選的存取金鑰。Phoenix 掃描家中並開啟[健康工作區](guide:workspace.health)。如果你還沒有健康存取權限，Phoenix 會先請你同意。
+
+聊天處於健康模式時會顯示一條橫幅。選擇 **{{label:agentchat.healthLeave}}**，或選擇另一個存取金鑰，即可返回一般聊天。你的健康存取權限會一直有效，直到一小時用完。
 
 ## 保留什麼，以及在哪裡 {#privacy}
 

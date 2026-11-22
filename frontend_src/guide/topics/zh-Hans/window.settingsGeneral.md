@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 6, "sectionKeywords": { "language": ["翻译", "区域设置"], "theme": ["深色模式", "浅色模式"], "color-theme": ["颜色", "调色板", "外观", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["预设"], "inject": ["策略按钮", "MESA"], "about": ["版本"] } }
+{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 6, "sectionKeywords": { "language": ["翻译", "区域设置"], "theme": ["深色模式", "浅色模式"], "color-theme": ["颜色", "调色板", "外观", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["预设"], "inject": ["策略按钮", "MESA"], "health": ["健康检查", "/health", "关闭"], "about": ["版本"] } }
 ---
 选择面板的语言和主题，开启或关闭可选功能，并查看你的版本。
 
@@ -44,6 +44,12 @@
 更改会在页面下次完整加载时生效。如果按钮在某个页面上失败，它们会关闭直到页面重新加载，但设置仍保持开启。
 
 相关：[MESA](guide:workspace.mesa)
+
+## {{label:settings.healthLabel}} {#health}
+
+显示[健康工作区](guide:workspace.health)，并允许 Agent Chat 运行 `/health`。默认开启。
+
+关闭后会隐藏该工作区，停止正在运行的扫描，并结束每位管理员的健康访问权限。上次的报告、被忽略的发现和健康设置会保留，供你再次开启时使用。
 
 ## {{label:settings.about}} {#about}
 

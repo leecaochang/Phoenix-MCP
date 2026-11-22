@@ -9,7 +9,7 @@ import {
   LayoutDashboard, Lightbulb, ListChecks, ListEnd, ListFilter, ListX, Maximize2, Menu, MessageSquarePlus, MessageSquareText, MessagesSquare, Minimize2, Minus, OctagonAlert, PanelBottom,
   PanelBottomClose, PanelBottomOpen, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, PanelTopClose, PanelTopOpen, PanelsTopLeft, Paperclip, Pencil, PictureInPicture2, Plus, RotateCw, Rows2, Save, ScrollText, Search, SearchCheck,
   Settings, Shield, SlidersHorizontal, Timer, TimerOff, StepBack, StepForward, SquareArrowDownLeft, SquareArrowOutUpRight, Square, Star, Trash2, TriangleAlert, Upload,
-  WandSparkles, X, Sun, MonitorCog, MoonStar,
+  WandSparkles, X, Sun, MonitorCog, MoonStar, HeartPulse, Stethoscope, EyeOff, ExternalLink, Bot,
 } from "lucide-react";
 
 // Named imports only, so each bundle carries just the glyphs it draws. Names
@@ -119,6 +119,11 @@ const ICONS = {
   themeLight: Sun,
   themeAuto: MonitorCog,
   themeDark: MoonStar,
+  health: HeartPulse,
+  scan: Stethoscope,
+  ignore: EyeOff,
+  openExternal: ExternalLink,
+  askAgent: Bot,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

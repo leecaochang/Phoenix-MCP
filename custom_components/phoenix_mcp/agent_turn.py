@@ -2452,6 +2452,7 @@ async def _run_headless_turn(
     still_bound: Callable[[], bool] | None = None,
     account_current: Callable[[], bool] | None = None,
     turn_seconds: float | None = None,
+    closing_note: bool = True,
 ) -> _HeadlessTurnResult:
     """Run one headless model and tool turn to completion, for Voice and AI Task.
     Emits no events and never waits on a confirm gate: a pending approval comes back as a
@@ -2459,7 +2460,8 @@ async def _run_headless_turn(
     rechecked before every model call, during it and before every dispatch; a failed check ends
     the turn as authority lost, as does a change to the provider account ``account_current``
     watches. ``turn_seconds`` bounds the whole turn; past it the turn ends as provider_slow.
-    Surface policy stays in the wrappers.
+    ``closing_note`` False leaves out the final round's note about device commands, for a
+    tool-free text call such as the Health summary. Surface policy stays in the wrappers.
     """
 
     await data.agent_recovery.reconcile(data.store, access_key.id)
@@ -2503,7 +2505,7 @@ async def _run_headless_turn(
         keep_prefix = (final_round and iteration > 0
                        and (getattr(provider, "keeps_prefix_on_final_round", False) is True or search is not None))
         round_system = system
-        if final_round and not keep_prefix:
+        if final_round and not keep_prefix and closing_note:
             round_system += _FINAL_ROUND_SYSTEM
         if not check_turn_context(access_key, round_system, run.messages):
             return _HeadlessTurnResult("", run.review_urls, outcome=TURN_OUTPUT_LIMIT)

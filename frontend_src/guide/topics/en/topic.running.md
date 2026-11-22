@@ -93,7 +93,7 @@ Phoenix can show Home Assistant notifications, which an automation can also dism
 
 ## Where Phoenix keeps its data {#storage}
 
-Phoenix keeps its data in Home Assistant's `.storage` folder, in files whose names start with `phoenix_mcp`. They hold the access keys and settings, the audit log, the Conversation Log, change history, safety copies, MESA profiles, AI provider accounts, and routing statistics.
+Phoenix keeps its data in Home Assistant's `.storage` folder, in files whose names start with `phoenix_mcp`. They hold the access keys and settings, the audit log, the Conversation Log, change history, safety copies, MESA profiles, AI provider accounts, and routing statistics. The Health checkup keeps its last report, settings, and active Health access there too.
 
 Home Assistant backups include them, so treat backups as secret.
 

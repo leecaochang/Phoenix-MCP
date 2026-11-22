@@ -1,0 +1,20 @@
+---
+{ "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["問題", "清單", "嚴重程度"], "sectionKeywords": { "list": ["嚴重程度", "高", "中", "低", "分組"], "filters": ["搜尋", "部分"], "ask": ["代理", "修復", "選擇"] } }
+---
+上次掃描發現的每個問題，最嚴重的排在最前。選擇一個即可在 [{{label:health.detailsTitle}}](guide:window.healthDetails) 中查看。
+
+## 清單 {#list}
+
+嚴重程度取決於問題多快會造成故障以及影響範圍，而不是單純的數值。兩週內耗盡的電池即使在 40% 也是高，而電量 15% 但幾乎不下降的電池是低。
+
+當同一類型的發現超過八個時，例如許多統計資料有相同的問題，它們會合併為一列。選擇該列即可查看全部。
+
+原因相同的問題合併為一個發現。當集線器或整合停止運作時，它的發現會列出其背後的裝置，而不是每個裝置一個發現。
+
+## 篩選 {#filters}
+
+只顯示一個部分或一種嚴重程度，或依名稱、問題或區域搜尋。被忽略的發現會離開清單；可在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中查看。
+
+## 詢問代理 {#ask}
+
+選擇 **{{label:health.selectMany}}**，勾選發現，然後將它們傳送給 Agent Chat 中的健康代理。代理讀取每個發現，加以解釋，並提出它能做的修復。每項修復都在 [{{label:shell.tabApprovals}}](guide:workspace.approvals) 中等待你的核准。

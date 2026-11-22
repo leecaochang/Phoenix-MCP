@@ -167,6 +167,8 @@ export interface GlobalSettings {
   agentcli_memory_chars: number;
   agentcli_max_iterations: number;
   agentcli_global: boolean;
+  /** Health Checkup: its workspace, /health and Health access. Off ends every Health access. */
+  health_enabled?: boolean;
   agentcli_conversation_style: ConversationStyle;
   agentcli_detail_level: DetailLevel;
   agentcli_home_focused: boolean;
@@ -1017,4 +1019,103 @@ export interface AttentionItem {
   started_at?: string;
   entity_id?: string;
   dispatch_result?: string;
+}
+
+// ---- Health checkup ----
+
+export type HealthSeverity = "high" | "medium" | "low";
+
+/** One finding of the shared Health report. */
+export interface HealthFinding {
+  ref: string;
+  section: string;
+  problem: string;
+  severity: HealthSeverity;
+  object_kind: string;
+  object_id: string;
+  name: string;
+  params: Record<string, unknown>;
+  area: string | null;
+  since: string | null;
+  evidence: Record<string, unknown>;
+  fix: { kind: string; tool: string; target: string; [key: string]: unknown } | null;
+  manual: string | null;
+  agent_hidden: boolean;
+  affects: string[];
+  status?: "fixed" | "remains" | "firmware_not_back";
+  not_scanned?: boolean;
+  ignored: boolean;
+  ignore?: { mode: string; by: string | null; at: string | null; until: string | null };
+  new: boolean;
+  fixable: boolean;
+}
+
+export interface HealthCoverage {
+  status: "scanned" | "off" | "skipped" | "timed_out" | "cancelled" | "failed";
+  reason?: string;
+  checked?: number;
+  excluded?: number;
+  not_checked?: number;
+}
+
+export interface HealthReport {
+  scan: {
+    id: string;
+    started_at: string;
+    finished_at: string;
+    started_by: string;
+    cancelled: boolean;
+    coverage: Record<string, HealthCoverage>;
+    excluded: number;
+  } | null;
+  summary?: { text: string; sent: Record<string, unknown>; model: string } | null;
+  findings: HealthFinding[];
+  resolved: { ref: string; section: string; name: string; problem: string }[];
+  high?: number;
+  settings: HealthSettings;
+}
+
+export interface HealthScanProgress {
+  id: string;
+  grant_id: string;
+  started_by: string;
+  started_at: string;
+  status?: "running" | "summarizing" | "done" | "cancelled" | "failed";
+  sections: Record<string, string>;
+}
+
+export interface HealthGrant {
+  active: boolean;
+  id: string | null;
+  expires_at: string | null;
+  scan: HealthScanProgress | null;
+}
+
+export interface HealthSettings {
+  battery_high_days: number;
+  battery_medium_days: number;
+  battery_empty_level: number;
+  offline_grace_minutes: number;
+  automation_idle_days: number;
+  database_window_days: number;
+  sections: Record<string, boolean>;
+}
+
+export interface HealthExclusions {
+  areas: string[];
+  labels: string[];
+  integrations: string[];
+  devices: string[];
+  entities: string[];
+}
+
+export interface HealthSeries {
+  ref: string;
+  empty_level?: number;
+  points: { t: string; mean: number | null; min: number | null; max: number | null }[];
+  projection: { t: string; level: number }[];
+  replacements?: string[];
+  days_to_empty?: number | null;
+  status?: string;
+  reason?: string | null;
 }

@@ -19,6 +19,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.network import get_url
 from homeassistant.util.dt import get_default_time_zone, utcnow
 
+from .access_key_store import is_health
 from .catalog_text import notification_text
 from .const import DOMAIN_SERVICE_HINTS, SENSOR_WRITE_DEBOUNCE_SECONDS
 from .policy_engine import RelativeTimeError, parse_relative_time
@@ -150,6 +151,8 @@ def log_request(
         stale_tools_advisory=stale_tools_advisory,
         oauth_app=oauth_app,
         uncertain=uncertain,
+        # A Health grant acts for the administrator who started it, so its rows name them.
+        ha_user_id=access_key.created_by if is_health(access_key) else None,
     )
     update_access_key_counter(data, access_key.id, outcome)
 

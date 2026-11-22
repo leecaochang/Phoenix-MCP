@@ -270,6 +270,16 @@ async def test_recovery_is_reconciled_before_the_key_is_judged(hass: HomeAssista
     data.agent_recovery.reconcile.assert_awaited_once_with(data.store, "tid")
 
 
+
+async def test_a_text_only_call_can_leave_out_the_closing_note(hass: HomeAssistant):
+    """A tool-free summary gets no note about device commands, which would make the model talk about them."""
+    provider = _Provider([_text("Summary."), _done()])
+    result = await _run(hass, _data(), provider, response_only=True, closing_note=False)
+    assert (result.text, provider.systems) == ("Summary.", ["s"])
+    provider = _Provider([_text("Reply."), _done()])
+    await _run(hass, _data(), provider, response_only=True)
+    assert provider.systems == ["s" + agent_turn._FINAL_ROUND_SYSTEM]
+
 async def test_the_reserved_last_round_is_told_so_and_offered_no_tools(hass: HomeAssistant):
     catalog = [{"name": "get_state", "description": "d", "inputSchema": {"type": "object", "properties": {}}}]
     provider = _Provider([_tool("get_state"), _done("tool_use")], [_text("Done."), _done()])

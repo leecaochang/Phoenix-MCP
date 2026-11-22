@@ -38,7 +38,8 @@ def _manager(view: PhoenixView, rid: str) -> tuple[PhoenixData, HealthManager] |
 
 def _grant_body(manager: HealthManager, user_id: str) -> dict[str, Any]:
     key = manager.grant_for(user_id)
-    return {"active": key is not None,
+    # The id lets this administrator's Agent Chat speak as the grant; no one else's chat may use it.
+    return {"active": key is not None, "id": key.id if key is not None else None,
             "expires_at": key.expires_at.isoformat() if key is not None and key.expires_at else None,
             "scan": manager.scan_progress if manager.scan_running() else None}
 

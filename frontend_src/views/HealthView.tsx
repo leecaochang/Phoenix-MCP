@@ -1,0 +1,754 @@
+/**
+ * The Health workspace's windows. Health Summary holds your Health access, the
+ * scan and its coverage; Findings is the ranked list; Finding Details shows one
+ * finding with its evidence and actions; Ignored Findings, Health Settings and
+ * Health Exclusions are tool windows. Their shared state is `shell/health.tsx`.
+ *
+ * Many findings of one kind (statistics, mostly) fold into one row, so a
+ * single noisy kind never buries the rest of the report.
+ */
+
+import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { api, currentHass } from "../api";
+import { ErrorMsg, Loading, ResultCount } from "../components/common";
+import { HealthChart } from "../components/HealthChart";
+import { compareStrings, localeNumber, t, tn } from "../i18n";
+import { SEVERITY_ORDER, useHealth, type HealthState } from "../shell/health";
+import { useOnToolbar, useToolbarTools, type ToolGroup } from "../shell/tools";
+import { InlineTools, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "../shell/windowTools";
+import type { EntityTree, HealthExclusions, HealthFinding, HealthSeries, HealthSettings } from "../types";
+import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
+import { Icon, type IconName } from "../ui/Icon";
+import { MenuButton, type MenuEntry } from "../ui/Menu";
+import { ConfigTable, type Column } from "../ui/table/ConfigTable";
+import { formatDateTime } from "../utils";
+import { matchesListSearch } from "../utils/list_search";
+
+/** A kind of finding folds into one row once it has more rows than this. */
+const GROUP_AT = 8;
+
+export const SECTION_KEYS: Record<string, string> = {
+  integrations: "health.sectionIntegrations",
+  devices: "health.sectionDevices",
+  silent: "health.sectionSilent",
+  system: "health.sectionSystem",
+  problems: "health.sectionProblems",
+  batteries: "health.sectionBatteries",
+  updates: "health.sectionUpdates",
+  repairs: "health.sectionRepairs",
+  statistics: "health.sectionStatistics",
+  automations: "health.sectionAutomations",
+  logs: "health.sectionLogs",
+  database: "health.sectionDatabase",
+};
+
+const PROBLEM_KEYS: Record<string, string> = {
+  integration_sign_in: "health.problemIntegrationSignIn",
+  integration_glitch: "health.problemIntegrationGlitch",
+  integration_broken: "health.problemIntegrationBroken",
+  device_offline: "health.problemDeviceOffline",
+  integration_devices_offline: "health.problemIntegrationDevicesOffline",
+  entity_left_over: "health.problemEntityLeftOver",
+  protected_offline: "health.problemProtectedOffline",
+  device_silent: "health.problemDeviceSilent",
+  device_drop_outs: "health.problemDeviceDropOuts",
+  reading_stuck: "health.problemReadingStuck",
+  reading_impossible: "health.problemReadingImpossible",
+  battery_low_reported: "health.problemBatteryLowReported",
+  battery_empty_soon: "health.problemBatteryEmptySoon",
+  battery_low: "health.problemBatteryLow",
+  battery_low_steady: "health.problemBatteryLowSteady",
+  protected_battery_low: "health.problemProtectedBatteryLow",
+  problem_reported: "health.problemReported",
+  update_pending: "health.problemUpdatePending",
+  firmware_pending: "health.problemFirmwarePending",
+  repair_open: "health.problemRepairOpen",
+  statistic_entity_not_recorded: "health.problemStatisticNotRecorded",
+  statistic_entity_no_longer_recorded: "health.problemStatisticNoLongerRecorded",
+  statistic_no_state: "health.problemStatisticNoState",
+  statistic_state_class_removed: "health.problemStatisticStateClassRemoved",
+  statistic_units_changed: "health.problemStatisticUnitsChanged",
+  statistic_mean_type_changed: "health.problemStatisticMeanTypeChanged",
+  automation_failing: "health.problemAutomationFailing",
+  automation_never_triggered: "health.problemAutomationNeverTriggered",
+  automation_idle: "health.problemAutomationIdle",
+  log_errors: "health.problemLogErrors",
+  log_warnings: "health.problemLogWarnings",
+  crash_recorded: "health.problemCrashRecorded",
+  entity_chatty: "health.problemEntityChatty",
+  disk_low: "health.problemDiskLow",
+  database_large: "health.problemDatabaseLarge",
+  under_voltage: "health.problemUnderVoltage",
+  backup_old: "health.problemBackupOld",
+  backup_none: "health.problemBackupNone",
+};
+
+const MANUAL_KEYS: Record<string, string> = {
+  device_visit: "health.manualDeviceVisit",
+  replace_battery: "health.manualReplaceBattery",
+  yaml_edit: "health.manualYamlEdit",
+  sign_in: "health.manualSignIn",
+  remove_in_ha: "health.manualRemoveInHa",
+  free_space: "health.manualFreeSpace",
+  open_in_ha: "health.manualOpenInHa",
+  battery_too_low_for_firmware: "health.manualBatteryTooLow",
+  no_fix: "health.manualNoFix",
+  check_backups: "health.manualCheckBackups",
+};
+
+const SEVERITY_KEYS: Record<string, string> = { high: "health.severityHigh", medium: "health.severityMedium", low: "health.severityLow" };
+const SEVERITY_ICONS: Record<string, IconName> = { high: "error", medium: "warning", low: "info" };
+
+const COVERAGE_KEYS: Record<string, string> = {
+  scanned: "health.coverageScanned",
+  off: "health.coverageOff",
+  skipped: "health.coverageSkipped",
+  timed_out: "health.coverageTimedOut",
+  cancelled: "health.coverageCancelled",
+  failed: "health.coverageFailed",
+};
+
+const STATUS_KEYS: Record<string, string> = {
+  fixed: "health.statusFixed",
+  remains: "health.statusRemains",
+  firmware_not_back: "health.statusFirmwareNotBack",
+};
+
+const PROGRESS_KEYS: Record<string, string> = {
+  waiting: "health.progressWaiting",
+  running: "health.progressRunning",
+  done: "health.progressDone",
+  off: "health.coverageOff",
+  timed_out: "health.coverageTimedOut",
+  failed: "health.coverageFailed",
+  cancelled: "health.coverageCancelled",
+};
+
+const IGNORE_HELP = {
+  until_changed: "help.healthIgnoreUntilChanged",
+  seven_days: "help.healthIgnoreSevenDays",
+  always: "help.healthIgnoreAlways",
+} as const;
+
+const IGNORE_KEYS = {
+  until_changed: "health.ignoreUntilChanged",
+  seven_days: "health.ignoreSevenDays",
+  always: "health.ignoreAlways",
+} as const;
+
+export function sectionLabel(section: string): string {
+  return SECTION_KEYS[section] ? t(SECTION_KEYS[section]) : section;
+}
+
+function textParams(params: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (typeof value === "number") out[key] = localeNumber(value);
+    else if (typeof value === "string") out[key] = value;
+  }
+  return out;
+}
+
+/** The finding's problem in one line, from its code and parameters. */
+export function problemText(finding: Pick<HealthFinding, "problem" | "params">): string {
+  const key = PROBLEM_KEYS[finding.problem];
+  return key ? t(key, textParams(finding.params ?? {})) : finding.problem;
+}
+
+function SeverityChip({ severity }: { severity: string }) {
+  return (
+    <span className={`phx-outcome phx-health-severity phx-health-${severity}`}>
+      <Icon name={SEVERITY_ICONS[severity] ?? "info"} size={14} />
+      {t(SEVERITY_KEYS[severity] ?? "health.severityLow")}
+    </span>
+  );
+}
+
+/** A Findings row: one finding, or every finding of one kind folded together. */
+interface Row {
+  key: string;
+  severity: string;
+  section: string;
+  problem: string;
+  name: string;
+  area: string | null;
+  since: string | null;
+  members: HealthFinding[];
+}
+
+function rowsOf(findings: HealthFinding[]): Row[] {
+  const kinds = new Map<string, HealthFinding[]>();
+  for (const finding of findings) {
+    const kind = `${finding.section}|${finding.problem}`;
+    kinds.set(kind, [...(kinds.get(kind) ?? []), finding]);
+  }
+  const rows: Row[] = [];
+  for (const [kind, members] of kinds) {
+    if (members.length > GROUP_AT) {
+      const worst = members.reduce((a, b) => (SEVERITY_ORDER[a.severity] <= SEVERITY_ORDER[b.severity] ? a : b));
+      rows.push({ key: `group:${kind}`, severity: worst.severity, section: worst.section, problem: worst.problem,
+        name: tn("health.groupName", members.length), area: null, since: null, members });
+    } else {
+      rows.push(...members.map((f) => ({ key: f.ref, severity: f.severity, section: f.section, problem: f.problem,
+        name: f.name, area: f.area, since: f.since, members: [f] })));
+    }
+  }
+  return rows;
+}
+
+function rowProblem(row: Row): string {
+  return row.members.length > 1 ? t("health.groupProblem") : problemText(row.members[0]);
+}
+
+function statusText(finding: HealthFinding): string {
+  if (finding.status && STATUS_KEYS[finding.status]) return t(STATUS_KEYS[finding.status]);
+  if (finding.ignored) return t("health.statusIgnored");
+  if (finding.not_scanned) return t("health.statusNotScanned");
+  if (finding.new) return t("health.statusNew");
+  return "";
+}
+
+// ---- Health Summary ------------------------------------------------------------------------
+
+function GrantLine({ h }: { h: HealthState }) {
+  const grant = h.grant;
+  if (!grant?.active) {
+    return (
+      <div className="phx-health-grant">
+        <p>{t("health.accessOff")}</p>
+        <ActionButton icon="health" label={t("health.accessStart")} help="help.healthAccessStart" onClick={() => h.requestAccess()} />
+      </div>
+    );
+  }
+  return (
+    <div className="phx-health-grant">
+      <p>{t("health.accessOn", { time: formatDateTime(grant.expires_at) })}</p>
+      <ActionButton icon="timer" label={t("health.accessExtend")} help="help.healthAccessExtend" busy={h.busy === "extend"} onClick={() => void h.extend()} />
+      <ActionButton icon="timerOff" label={t("health.accessEnd")} help="help.healthAccessEnd" busy={h.busy === "end"} onClick={() => void h.end()} />
+    </div>
+  );
+}
+
+export function HealthSummaryWindow() {
+  const h = useHealth();
+  if (!h) return null;
+  if (!h.enabled) return <p className="audit-empty">{t("health.turnedOff")}</p>;
+  const report = h.report;
+  const scan = report?.scan;
+  const counts = { high: 0, medium: 0, low: 0 } as Record<string, number>;
+  for (const finding of report?.findings ?? []) {
+    if (!finding.ignored && finding.status !== "fixed") counts[finding.severity] = (counts[finding.severity] ?? 0) + 1;
+  }
+  return (
+    <div className="phx-health-summary" data-guide="window.healthSummary">
+      <GrantLine h={h} />
+      <div className="phx-health-scan">
+        {h.scanning ? (
+          <>
+            <p role="status">{t("health.scanRunning")}</p>
+            <ul className="phx-health-progress">
+              {Object.entries(h.scan?.sections ?? {}).map(([name, state]) => (
+                <li key={name}><span>{sectionLabel(name)}</span><span className="conversation-secondary">{t(PROGRESS_KEYS[state] ?? "health.progressWaiting")}</span></li>
+              ))}
+            </ul>
+            <ActionButton icon="stop" label={t("health.scanCancel")} help="help.healthScanCancel" busy={h.busy === "cancel"} onClick={() => void h.cancelScan()} />
+          </>
+        ) : (
+          <ActionButton icon="scan" label={t("health.scanStart")} help="help.healthScanStart" onClick={() => void h.startScan()} />
+        )}
+      </div>
+      {h.actionError && <ErrorMsg msg={h.actionError} />}
+      {h.error && <ErrorMsg msg={h.error} />}
+      {h.loading && !report && <Loading />}
+      {report && !scan && <p className="audit-empty">{t("health.neverScanned")}</p>}
+      {scan && (
+        <>
+          <p className="conversation-secondary">{t("health.lastScan", { time: formatDateTime(scan.finished_at) })}{scan.cancelled ? ` ${t("health.lastScanCancelled")}` : ""}</p>
+          <div className="phx-health-counts">
+            {(["high", "medium", "low"] as const).map((severity) => (
+              <span key={severity} className="phx-health-count"><SeverityChip severity={severity} /> {localeNumber(counts[severity] ?? 0)}</span>
+            ))}
+          </div>
+          {report?.summary?.text && (
+            <div className="phx-health-model-summary">
+              {report.summary.text.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean)
+                .map((part, i) => <p key={i}>{part}</p>)}
+              <details>
+                <summary>{t("health.whatWasSent")}</summary>
+                <pre className="phx-health-sent">{JSON.stringify(report.summary.sent, null, 2)}</pre>
+              </details>
+            </div>
+          )}
+          <ul className="phx-health-coverage" aria-label={t("health.coverage")}>
+            {Object.entries(scan.coverage).map(([name, cover]) => (
+              <li key={name}>
+                <span>{sectionLabel(name)}</span>
+                <span className="conversation-secondary">
+                  {t(COVERAGE_KEYS[cover.status] ?? "health.coverageScanned")}
+                  {cover.checked ? ` ${t("health.coverageChecked", { count: localeNumber(cover.checked) })}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {(report?.resolved.length ?? 0) > 0 && <p className="conversation-secondary">{tn("health.resolvedCount", report!.resolved.length)}</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---- Findings -----------------------------------------------------------------------------
+
+export function HealthFindingsWindow() {
+  const h = useHealth();
+  useWorkspaceReset(() => h?.select(null));
+  const ensureOpen = useEnsureOpen();
+  const ignoredWindow = useWindowToggle("healthIgnored", true);
+  const settingsWindow = useWindowToggle("healthSettings", true);
+  const exclusionsWindow = useWindowToggle("healthExclusions", true);
+  const [section, setSection] = useState("");
+  const [severity, setSeverity] = useState("");
+  const [search, setSearch] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const filtersApply = !useOnToolbar() || filtersOpen;
+  const activeFilters = filtersApply ? (section ? 1 : 0) + (severity ? 1 : 0) + (search.trim() ? 1 : 0) : 0;
+  const groups: ToolGroup[] = h ? [{
+    id: "health",
+    label: t("health.findings"),
+    tools: [
+      { id: "filters", label: activeFilters ? t("logs.filtersCount", { count: localeNumber(activeFilters) }) : t("logs.filters"), short: t("logs.filters"),
+        icon: "filter", help: "help.filters", pressed: filtersOpen, badge: activeFilters || undefined, onSelect: () => setFiltersOpen((open) => !open) },
+      { id: "select", label: t("health.selectMany"), icon: "selectMultiple", help: "help.healthSelectMany", pressed: selecting,
+        onSelect: () => { setSelecting((on) => !on); setPicked(new Set()); } },
+      { id: "ignored", label: t("health.ignoredTitle"), icon: "ignore", help: "help.healthIgnoredOpen", pressed: !!ignoredWindow?.open, onSelect: () => ignoredWindow?.toggle() },
+      { id: "exclusions", label: t("health.exclusionsTitle"), icon: "clearFilters", help: "help.healthExclusionsOpen", pressed: !!exclusionsWindow?.open, onSelect: () => exclusionsWindow?.toggle() },
+      { id: "settings", label: t("health.settingsTitle"), icon: "settings", help: "help.healthSettingsOpen", pressed: !!settingsWindow?.open, onSelect: () => settingsWindow?.toggle() },
+    ],
+  }] : [];
+  const onToolbar = useToolbarTools(groups);
+  const rows = useMemo(() => {
+    const visible = (h?.report?.findings ?? []).filter((f) => !f.ignored);
+    const filtered = !filtersApply ? visible : visible.filter((f) => (!section || f.section === section)
+      && (!severity || f.severity === severity)
+      && matchesListSearch(`${f.name} ${f.object_id} ${sectionLabel(f.section)} ${problemText(f)} ${f.area ?? ""}`, search));
+    return rowsOf(filtered);
+  }, [h?.report, filtersApply, section, severity, search]);
+  if (!h) return null;
+  if (!h.enabled) return <p className="audit-empty">{t("health.turnedOff")}</p>;
+  const showFilters = !onToolbar || filtersOpen;
+  const columns: Column<Row>[] = [
+    { id: "severity", label: t("health.colSeverity"), width: 110, sortValue: (r) => SEVERITY_ORDER[r.severity] ?? 3, cell: (r) => <SeverityChip severity={r.severity} /> },
+    { id: "section", label: t("health.colSection"), width: 140, sortValue: (r) => sectionLabel(r.section), cell: (r) => sectionLabel(r.section) },
+    { id: "name", label: t("health.colItem"), width: 220, maxWidth: 360, sortValue: (r) => r.name, title: (r) => r.name, cell: (r) => r.name },
+    { id: "problem", label: t("health.colProblem"), width: 280, maxWidth: 480, sortValue: (r) => rowProblem(r), title: (r) => rowProblem(r), cell: (r) => rowProblem(r) },
+    { id: "area", label: t("health.colArea"), width: 120, sortValue: (r) => r.area ?? "", cell: (r) => r.area ?? "" },
+    { id: "status", label: t("health.colStatus"), width: 120, sortValue: (r) => (r.members.length === 1 ? statusText(r.members[0]) : ""),
+      cell: (r) => (r.members.length === 1 ? statusText(r.members[0]) : "") },
+  ];
+  const pickedFindings = rows.filter((r) => picked.has(r.key)).flatMap((r) => r.members).filter((f) => !f.agent_hidden);
+  return (
+    <div className="phx-list-view phx-health-findings">
+      {!onToolbar && <InlineTools groups={groups} />}
+      <div className="phx-filters" hidden={!showFilters} data-guide="window.healthFindings#filters">
+        <div className="filter-row">
+          <select className="input input-auto" data-help="help.healthSectionFilter" value={section} onChange={(e) => setSection(e.target.value)} aria-label={t("health.colSection")}>
+            <option value="">{t("health.allSections")}</option>
+            {Object.keys(SECTION_KEYS).map((name) => <option key={name} value={name}>{sectionLabel(name)}</option>)}
+          </select>
+          <select className="input input-auto" data-help="help.healthSeverityFilter" value={severity} onChange={(e) => setSeverity(e.target.value)} aria-label={t("health.colSeverity")}>
+            <option value="">{t("health.allSeverities")}</option>
+            {(["high", "medium", "low"] as const).map((s) => <option key={s} value={s}>{t(SEVERITY_KEYS[s])}</option>)}
+          </select>
+        </div>
+        <div className="filter-row">
+          <input type="search" className="input" value={search} onChange={(e) => setSearch(e.target.value)}
+            placeholder={t("health.search")} aria-label={t("health.search")} data-help="help.healthSearch" />
+        </div>
+      </div>
+      {selecting && (
+        <div className="phx-health-batch">
+          <ActionButton icon="askAgent" label={t("health.askSelected", { count: localeNumber(pickedFindings.length) })} help="help.healthAskSelected"
+            disabled={!pickedFindings.length || !!h.scanning} onClick={() => h.askAgent(pickedFindings)} />
+        </div>
+      )}
+      {h.loading && !h.report && <Loading />}
+      <div className="changes-table" data-guide="window.healthFindings#list">
+        <ConfigTable
+          id="healthFindings"
+          label={t("health.findings")}
+          defaultSort={{ column: "severity", dir: "asc" }}
+          columns={columns}
+          rows={rows}
+          rowKey={(r) => r.key}
+          selectedKey={h.selectedRef}
+          onSelect={(r) => { h.select(r.key); ensureOpen("healthDetails"); }}
+          rowLabel={(r) => [t(SEVERITY_KEYS[r.severity]), sectionLabel(r.section), r.name, rowProblem(r)].join(t("common.listSeparator"))}
+          rowHelp="help.healthRow"
+          selection={selecting ? {
+            picked,
+            selectable: (r) => r.members.some((f) => !f.agent_hidden),
+            onToggle: (key) => setPicked((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; }),
+            onToggleAll: () => setPicked((prev) => (rows.length > 0 && rows.every((r) => prev.has(r.key)) ? new Set() : new Set(rows.map((r) => r.key)))),
+            all: rows.length > 0 && rows.every((r) => picked.has(r.key)),
+            label: (r) => r.name,
+            allLabel: t("health.pickAll"),
+            help: "help.healthPick",
+            allHelp: "help.healthPickAll",
+          } : undefined}
+          empty={h.loading ? null : <p className="audit-empty">{h.report?.scan ? t("health.noFindings") : t("health.neverScanned")}</p>}
+        />
+      </div>
+      <ResultCount count={rows.length} query={`${section}|${severity}|${search}`} loading={h.loading} />
+    </div>
+  );
+}
+
+// ---- Finding Details ----------------------------------------------------------------------
+
+/** Where Home Assistant shows this finding's object, by the kind of object it is. */
+function haPath(finding: HealthFinding): string | null {
+  const id = encodeURIComponent(finding.object_id);
+  switch (finding.object_kind) {
+    case "device": return `/config/devices/device/${id}`;
+    case "entry": return `/config/integrations/integration/${encodeURIComponent(String(finding.params.domain ?? ""))}`;
+    case "automation": return "/config/automation/dashboard";
+    case "script": return "/config/script/dashboard";
+    case "repair": return "/config/repairs";
+    case "statistic": return "/developer-tools/statistics";
+    case "logger": case "system": return finding.object_id === "backup" ? "/config/backup" : "/config/logs";
+    case "entity": return `/config/entities?search=${id}`;
+    default: return null;
+  }
+}
+
+/** The evidence fields an operator can act on, by key, with their labels. The battery estimate's
+ * internals, entity and device ids, and raw issue data stay out: the problem text, the chart and
+ * the item's name already say them. */
+const EVIDENCE_KEYS: Record<string, string> = {
+  reason: "health.evidenceReason",
+  entities: "health.evidenceEntities",
+  value: "health.evidenceState",
+  spells: "health.evidenceSpells",
+  battery_type: "health.evidenceBatteryType",
+  release_url: "health.evidenceReleaseNotes",
+  last_error: "health.evidenceLastError",
+  samples: "health.evidenceSamples",
+  backup_name: "health.evidenceBackupName",
+  backup_locations: "health.evidenceBackupLocations",
+  unreadable_locations: "health.evidenceUnreadableLocations",
+};
+
+function evidenceValue(key: string, value: unknown) {
+  if (key === "release_url") {
+    return typeof value === "string" && /^https?:\/\//.test(value)
+      ? <a href={value} target="_blank" rel="noopener noreferrer" data-help="help.healthReleaseNotes">{value}</a>
+      : null;
+  }
+  if (key === "spells" && Array.isArray(value)) {
+    return <ul>{value.map((spell, i) => Array.isArray(spell) && (
+      <li key={i}>{t("health.evidenceSpell", { from: formatDateTime(String(spell[0])), to: formatDateTime(String(spell[1])) })}</li>
+    ))}</ul>;
+  }
+  if (Array.isArray(value)) {
+    return key === "samples"
+      ? <>{value.map((line, i) => <pre key={i} className="phx-health-sample">{String(line)}</pre>)}</>
+      : <ul>{value.map((item, i) => <li key={i}>{String(item)}</li>)}</ul>;
+  }
+  return typeof value === "object" ? null : String(value);
+}
+
+function Evidence({ finding }: { finding: HealthFinding }) {
+  const entries = Object.entries(finding.evidence ?? {})
+    .filter(([key, value]) => EVIDENCE_KEYS[key] && !(finding.section === "batteries" && key === "reason")
+      && value !== null && value !== undefined && value !== "" && !(Array.isArray(value) && !value.length))
+    .map(([key, value]) => [key, evidenceValue(key, value)] as const)
+    .filter(([, shown]) => shown !== null);
+  if (!entries.length) return null;
+  return (
+    <dl className="phx-health-evidence">
+      {entries.map(([key, shown]) => (
+        <div key={key}>
+          <dt>{t(EVIDENCE_KEYS[key])}</dt>
+          <dd>{shown}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function IgnoreMenu({ h, finding }: { h: HealthState; finding: HealthFinding }) {
+  const items: MenuEntry[] = (Object.keys(IGNORE_KEYS) as (keyof typeof IGNORE_KEYS)[]).map((mode) => ({
+    id: mode, label: t(IGNORE_KEYS[mode]), help: t(IGNORE_HELP[mode]),
+    onSelect: () => void h.ignore(finding.ref, mode),
+  }));
+  const iconsOnly = useContext(DisplayModeContext) === "icons";
+  return (
+    <MenuButton label={t("health.ignore")} help="help.healthIgnore" icon={<Icon name="ignore" size={16} />} items={items}
+      className={`btn btn-outline btn-sm phx-action${iconsOnly ? " is-icon-only" : ""}`}>
+      {!iconsOnly && <span>{t("health.ignore")}</span>}
+    </MenuButton>
+  );
+}
+
+function BatteryChart({ finding }: { finding: HealthFinding }) {
+  const [series, setSeries] = useState<HealthSeries | null>(null);
+  useEffect(() => {
+    let active = true;
+    setSeries(null);
+    api.getHealthSeries(finding.ref).then((next) => { if (active) setSeries(next); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [finding.ref]);
+  return series ? <HealthChart series={series} /> : null;
+}
+
+function FindingActions({ h, finding }: { h: HealthState; finding: HealthFinding }) {
+  const path = haPath(finding);
+  return (
+    <div className="phx-health-actions">
+      {!finding.agent_hidden && (
+        <ActionButton icon="askAgent" label={t(finding.fixable ? "health.askAgent" : "health.askExplain")}
+          help={finding.fixable ? "help.healthAskAgent" : "help.healthAskExplain"} disabled={!!h.scanning} onClick={() => h.askAgent([finding])} />
+      )}
+      {path && <ActionButton icon="openExternal" label={t("health.openInHa")} help="help.healthOpenInHa" onClick={() => { window.history.pushState(null, "", path); window.dispatchEvent(new CustomEvent("location-changed")); }} />}
+      {h.grant?.active && <ActionButton icon="refresh" label={t("health.checkAgain")} help="help.healthCheckAgain" busy={h.busy === `check:${finding.ref}`} onClick={() => void h.check(finding.ref)} />}
+      <IgnoreMenu h={h} finding={finding} />
+    </div>
+  );
+}
+
+function FindingBody({ h, finding }: { h: HealthState; finding: HealthFinding }) {
+  return (
+    <div className="phx-health-finding">
+      <p className="phx-health-finding-head"><SeverityChip severity={finding.severity} /> {sectionLabel(finding.section)}</p>
+      <h3 className="phx-health-finding-name">{finding.name}</h3>
+      <p>{problemText(finding)}</p>
+      {finding.since && <p className="conversation-secondary">{t("health.since", { time: formatDateTime(finding.since) })}</p>}
+      {finding.area && <p className="conversation-secondary">{t("health.area", { area: finding.area })}</p>}
+      {finding.affects.length > 0 && (
+        <div>
+          <p>{tn("health.affects", finding.affects.length)}</p>
+          <ul className="phx-health-affects">{finding.affects.map((name) => <li key={name}>{name}</li>)}</ul>
+        </div>
+      )}
+      {finding.fix ? <p>{t("health.fixAvailable")}</p> : finding.manual && <p>{t(MANUAL_KEYS[finding.manual] ?? "health.manualNoFix")}</p>}
+      {finding.agent_hidden && <p className="conversation-secondary">{t("health.agentHidden")}</p>}
+      {statusText(finding) && <p className="conversation-secondary">{statusText(finding)}</p>}
+      {finding.section === "batteries" && !finding.agent_hidden && <BatteryChart finding={finding} />}
+      <Evidence finding={finding} />
+      <FindingActions h={h} finding={finding} />
+    </div>
+  );
+}
+
+export function HealthDetailsWindow() {
+  const h = useHealth();
+  if (!h) return null;
+  if (!h.enabled) return <p className="audit-empty">{t("health.turnedOff")}</p>;
+  const ref = h.selectedRef;
+  if (!ref) return <p className="audit-empty">{t("health.chooseFinding")}</p>;
+  if (ref.startsWith("group:")) {
+    const kind = ref.slice("group:".length);
+    const members = (h.report?.findings ?? []).filter((f) => !f.ignored && `${f.section}|${f.problem}` === kind);
+    if (!members.length) return <p className="audit-empty">{t("health.chooseFinding")}</p>;
+    const fixable = members.filter((f) => !f.agent_hidden);
+    return (
+      <div className="phx-health-finding">
+        <p className="phx-health-finding-head"><SeverityChip severity={members[0].severity} /> {sectionLabel(members[0].section)}</p>
+        <h3 className="phx-health-finding-name">{tn("health.groupName", members.length)}</h3>
+        <p>{problemText(members[0])}</p>
+        {fixable.length > 0 && <ActionButton icon="askAgent" label={t("health.askAll", { count: localeNumber(fixable.length) })} help="help.healthAskAll" disabled={!!h.scanning} onClick={() => h.askAgent(fixable)} />}
+        <ul className="phx-health-members">
+          {members.map((f) => (
+            <li key={f.ref}>
+              <button type="button" className="btn btn-link" data-help="help.healthMember" onClick={() => h.select(f.ref)}>{f.name}</button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  const finding = h.report?.findings.find((f) => f.ref === ref);
+  if (!finding) return <p className="audit-empty">{t("health.chooseFinding")}</p>;
+  return <FindingBody h={h} finding={finding} />;
+}
+
+// ---- Ignored Findings ---------------------------------------------------------------------
+
+export function HealthIgnoredWindow() {
+  const h = useHealth();
+  if (!h) return null;
+  const ignored = (h.report?.findings ?? []).filter((f) => f.ignore);
+  if (!ignored.length) return <p className="audit-empty">{t("health.noIgnored")}</p>;
+  return (
+    <ul className="phx-health-ignored">
+      {ignored.map((f) => (
+        <li key={f.ref}>
+          <span><strong>{f.name}</strong> {problemText(f)}</span>
+          <span className="conversation-secondary">{t(IGNORE_KEYS[(f.ignore?.mode ?? "always") as keyof typeof IGNORE_KEYS] ?? "health.ignoreAlways")}</span>
+          <ActionButton icon="undo" label={t("health.unignore")} help="help.healthUnignore" busy={h.busy === `unignore:${f.ref}`} onClick={() => void h.unignore(f.ref)} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// ---- Health Settings ----------------------------------------------------------------------
+
+const NUMBER_SETTINGS: { key: keyof HealthSettings; label: string; help: string; min: number; max: number }[] = [
+  { key: "battery_high_days", label: "health.setBatteryHigh", help: "help.healthSetBatteryHigh", min: 1, max: 365 },
+  { key: "battery_medium_days", label: "health.setBatteryMedium", help: "help.healthSetBatteryMedium", min: 1, max: 730 },
+  { key: "battery_empty_level", label: "health.setBatteryEmpty", help: "help.healthSetBatteryEmpty", min: 0, max: 50 },
+  { key: "offline_grace_minutes", label: "health.setOfflineGrace", help: "help.healthSetOfflineGrace", min: 5, max: 10080 },
+  { key: "automation_idle_days", label: "health.setAutomationIdle", help: "help.healthSetAutomationIdle", min: 0, max: 3650 },
+];
+
+export function HealthSettingsWindow() {
+  const [settings, setSettings] = useState<HealthSettings | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { api.getHealthSettings().then(setSettings).catch((e) => setError(e instanceof Error ? e.message : t("health.loadFailed"))); }, []);
+  if (error && !settings) return <ErrorMsg msg={error} />;
+  if (!settings) return <Loading />;
+  const save = async (patch: Partial<HealthSettings>) => {
+    setSaving(true);
+    setError(null);
+    try {
+      setSettings(await api.putHealthSettings(patch));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("health.actionFailed"));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="phx-health-settings" data-guide="window.healthSettings">
+      {NUMBER_SETTINGS.map((item) => (
+        <label key={item.key} className="field">
+          <span>{t(item.label)}</span>
+          <input type="number" className="input input-auto" min={item.min} max={item.max} data-help={item.help} disabled={saving}
+            defaultValue={settings[item.key] as number}
+            onBlur={(e) => { const value = Number(e.target.value); if (Number.isInteger(value) && value !== settings[item.key]) void save({ [item.key]: value }); }} />
+        </label>
+      ))}
+      <label className="field">
+        <span>{t("health.setDatabaseWindow")}</span>
+        <select className="input input-auto" data-help="help.healthSetDatabaseWindow" value={settings.database_window_days} disabled={saving}
+          onChange={(e) => void save({ database_window_days: Number(e.target.value) })}>
+          <option value={1}>{t("health.setDatabaseWindowDay")}</option>
+          <option value={7}>{t("health.setDatabaseWindowWeek")}</option>
+        </select>
+      </label>
+      <fieldset className="phx-health-sections">
+        <legend>{t("health.setSections")}</legend>
+        {Object.keys(SECTION_KEYS).map((name) => (
+          <label key={name} className="toggle-label">
+            <input type="checkbox" data-help="help.healthSetSection" checked={settings.sections[name] !== false} disabled={saving}
+              onChange={(e) => void save({ sections: { ...settings.sections, [name]: e.target.checked } })} />
+            <span>{sectionLabel(name)}</span>
+          </label>
+        ))}
+      </fieldset>
+      {error && <ErrorMsg msg={error} />}
+    </div>
+  );
+}
+
+// ---- Health Exclusions --------------------------------------------------------------------
+
+type ExclusionKind = keyof HealthExclusions;
+const EXCLUSION_KINDS: { kind: ExclusionKind; label: string }[] = [
+  { kind: "areas", label: "health.excludeAreas" },
+  { kind: "labels", label: "health.excludeLabels" },
+  { kind: "integrations", label: "health.excludeIntegrations" },
+  { kind: "devices", label: "health.excludeDevices" },
+  { kind: "entities", label: "health.excludeEntities" },
+];
+
+interface Option { id: string; name: string }
+
+function useExclusionOptions(): Record<ExclusionKind, Option[]> | null {
+  const [tree, setTree] = useState<EntityTree | null>(null);
+  const [entries, setEntries] = useState<Option[]>([]);
+  useEffect(() => {
+    api.getEntityTree().then(setTree).catch(() => setTree({}));
+    const hass = currentHass() as { callWS?: (msg: object) => Promise<{ domain: string; title: string }[]> } | null;
+    hass?.callWS?.({ type: "config_entries/get" }).then((rows) => {
+      const domains = new Map<string, string>();
+      for (const row of rows) if (!domains.has(row.domain)) domains.set(row.domain, row.domain);
+      setEntries([...domains.keys()].sort().map((id) => ({ id, name: id })));
+    }).catch(() => undefined);
+  }, []);
+  return useMemo(() => {
+    if (!tree) return null;
+    const areas = new Map<string, string>();
+    const labels = new Map<string, string>();
+    const devices = new Map<string, string>();
+    const entities = new Map<string, string>();
+    for (const domain of Object.values(tree)) {
+      for (const device of Object.values(domain.devices)) {
+        devices.set(device.device_id, device.name);
+        if (device.area_id && device.area_name) areas.set(device.area_id, device.area_name);
+      }
+      for (const detail of Object.values(domain.entity_details)) {
+        entities.set(detail.entity_id, detail.friendly_name ? `${detail.friendly_name} (${detail.entity_id})` : detail.entity_id);
+        if (detail.area_id && detail.area_name) areas.set(detail.area_id, detail.area_name);
+        for (const label of detail.labels) labels.set(label.id, label.name);
+      }
+    }
+    const sorted = (map: Map<string, string>) => [...map].map(([id, name]) => ({ id, name })).sort((a, b) => compareStrings(a.name, b.name));
+    return { areas: sorted(areas), labels: sorted(labels), integrations: entries, devices: sorted(devices), entities: sorted(entities) };
+  }, [tree, entries]);
+}
+
+export function HealthExclusionsWindow() {
+  const options = useExclusionOptions();
+  const [rules, setRules] = useState<HealthExclusions | null>(null);
+  const [kind, setKind] = useState<ExclusionKind>("areas");
+  const [search, setSearch] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { api.getHealthExclusions().then(setRules).catch((e) => setError(e instanceof Error ? e.message : t("health.loadFailed"))); }, []);
+  if (error && !rules) return <ErrorMsg msg={error} />;
+  if (!rules || !options) return <Loading />;
+  const toggle = async (id: string, on: boolean) => {
+    const next = { ...rules, [kind]: on ? [...rules[kind], id] : rules[kind].filter((item) => item !== id) };
+    setSaving(true);
+    setError(null);
+    try {
+      setRules(await api.putHealthExclusions(next));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("health.actionFailed"));
+    } finally {
+      setSaving(false);
+    }
+  };
+  const list = options[kind].filter((o) => rules[kind].includes(o.id) || matchesListSearch(`${o.name} ${o.id}`, search));
+  const shown: ReactNode = list.length ? (
+    <ul className="phx-health-exclusion-list">
+      {list.slice(0, 200).map((o) => (
+        <li key={o.id}>
+          <label className="toggle-label">
+            <input type="checkbox" data-help="help.healthExcludeItem" checked={rules[kind].includes(o.id)} disabled={saving}
+              onChange={(e) => void toggle(o.id, e.target.checked)} />
+            <span>{o.name}</span>
+          </label>
+        </li>
+      ))}
+    </ul>
+  ) : <p className="audit-empty">{t("health.excludeNone")}</p>;
+  return (
+    <div className="phx-health-exclusions" data-guide="window.healthExclusions">
+      <div className="filter-row">
+        <select className="input input-auto" data-help="help.healthExcludeKind" value={kind} onChange={(e) => setKind(e.target.value as ExclusionKind)} aria-label={t("health.excludeBy")}>
+          {EXCLUSION_KINDS.map((item) => <option key={item.kind} value={item.kind}>{t(item.label)} ({localeNumber(rules[item.kind].length)})</option>)}
+        </select>
+        <input type="search" className="input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("health.search")}
+          aria-label={t("health.search")} data-help="help.healthExcludeSearch" />
+      </div>
+      {shown}
+      {error && <ErrorMsg msg={error} />}
+    </div>
+  );
+}

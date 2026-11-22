@@ -8,6 +8,7 @@ tell", never proof of a fault, except where unavailability itself is the finding
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 import json
@@ -17,7 +18,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import State
+from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
@@ -28,8 +29,10 @@ from ..recorder_queries import (
 )
 from ..time_text import parse_datetime
 from ..tools.authoring import _restore_saved_traces, _trace_overview
+from ..tools.backup import _backup_to_summary
 from ..tools.discovery import _repair_ref, _safe_repair_text
 from ..tools.statistics_repair import CLEARABLE_ISSUES, RELABEL_ISSUE
+from ..ws_dispatch import WsDispatchError, async_ws_command
 from .battery import BatteryPoint, estimate_battery
 from .context import ScanContext
 from .findings import Finding
@@ -51,6 +54,8 @@ _FAILED_ENTRY_STATES = {
 }
 _STATISTICS_REPAIR_ISSUES = frozenset({"state_class_removed", "units_changed", "mean_type_changed"})
 _HISTORY_DAYS = 14
+# Remote backup locations (a NAS, the cloud) answer over the network; a slow one must not hold the scan.
+_BACKUP_LIST_SECONDS = 15
 _SILENCE_BUDGET = 300
 _BATTERY_DAYS = 90
 _NOISE_PER_DAY = 1000
@@ -711,16 +716,41 @@ async def system(ctx: ScanContext) -> list[Finding]:
             if state is not None and state.state == STATE_ON:
                 findings.append(Finding("system", "under_voltage", "high", "entity", entry.entity_id,
                                         state.name, manual="device_visit"))
-        elif entry.platform == "backup" and entry.translation_key == "last_successful_automatic_backup":
-            state = hass.states.get(entry.entity_id)
-            last = parse_datetime(state.state) if state is not None else None
-            age_days = (ctx.now - last).days if last is not None else None
-            if age_days is None or age_days > 7:
-                findings.append(Finding(
-                    "system", "backup_old" if age_days is not None else "backup_none",
-                    "high" if age_days is None or age_days > 14 else "medium", "system", "backup", "Backups",
-                    params={"days": age_days}, manual="open_in_ha"))
+    if (backups := await _newest_backup(hass)) is not None:
+        newest, unreadable = backups
+        last = parse_datetime(str(newest.get("date") or "")) if newest else None
+        age_days = (ctx.now - last).days if last is not None else None
+        if age_days is None or age_days > 7:
+            evidence: dict[str, Any] = {"unreadable_locations": unreadable}
+            if newest:
+                evidence |= {"backup_name": newest.get("name"), "backup_locations": newest.get("agents")}
+            findings.append(Finding(
+                "system", "backup_old" if age_days is not None else "backup_none",
+                "high" if age_days is None or age_days > 14 else "medium", "system", "backup", "Backups",
+                params={"days": age_days}, evidence=evidence, manual="check_backups"))
     return findings
+
+
+async def _newest_backup(hass: HomeAssistant) -> tuple[dict[str, Any] | None, list[str]] | None:
+    """Home Assistant's newest backup of any kind, automatic or not, from every backup location.
+
+    Returns the backup's summary (or None when there is none) and the locations that could not be
+    read, or None when the backup integration is not loaded or does not answer in time. Backups
+    made outside Home Assistant are invisible here, which the finding's text says.
+    """
+    if "backup" not in hass.config.components:
+        return None
+    try:
+        async with asyncio.timeout(_BACKUP_LIST_SECONDS):
+            info = await async_ws_command(hass, "backup/info", {})
+    except (WsDispatchError, TimeoutError):
+        return None
+    raw = info.get("backups") if isinstance(info, dict) else None
+    dated = [(when, summary) for summary in map(_backup_to_summary, raw if isinstance(raw, list) else [])
+             if (when := parse_datetime(str(summary.get("date") or ""))) is not None]
+    errors = info.get("agent_errors") if isinstance(info, dict) else None
+    unreadable = sorted(map(str, errors)) if isinstance(errors, dict) else []
+    return (max(dated, key=lambda pair: pair[0])[1] if dated else None), unreadable
 
 
 async def _database_megabytes(ctx: ScanContext) -> float | None:

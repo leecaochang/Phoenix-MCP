@@ -1,0 +1,201 @@
+/**
+ * The Health workspace's windows around their shared state: ranked and folded
+ * findings, the consent dialog in front of every start of Health access, the
+ * prompt Ask the Agent hands to Agent Chat, MESA Prohibited findings kept from
+ * the agent, and the off switch.
+ */
+
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+
+const getHealthReport = vi.fn();
+const getHealthGrant = vi.fn();
+const startHealthGrant = vi.fn();
+const startHealthScan = vi.fn();
+const getHealthScan = vi.fn();
+const getHealthSeries = vi.fn();
+
+vi.mock("../api", () => ({
+  api: {
+    getHealthReport: (...a: unknown[]) => getHealthReport(...a),
+    getHealthGrant: (...a: unknown[]) => getHealthGrant(...a),
+    startHealthGrant: (...a: unknown[]) => startHealthGrant(...a),
+    startHealthScan: (...a: unknown[]) => startHealthScan(...a),
+    getHealthScan: (...a: unknown[]) => getHealthScan(...a),
+    getHealthSeries: (...a: unknown[]) => getHealthSeries(...a),
+  },
+}));
+
+import { HealthProvider, useHealth } from "../shell/health";
+import { workspaceEnabled, WORKSPACE_IDS } from "../shell/storage";
+import { HealthDetailsWindow, HealthFindingsWindow, HealthSummaryWindow } from "../views/HealthView";
+import { takeHealthPrompt } from "../utils/health_bridge";
+import type { HealthFinding, HealthReport } from "../types";
+
+function finding(ref: string, over: Partial<HealthFinding> = {}): HealthFinding {
+  return {
+    ref, section: "devices", problem: "device_offline", severity: "medium", object_kind: "device", object_id: `dev_${ref}`,
+    name: `Device ${ref}`, params: {}, area: null, since: null, evidence: {}, fix: null, manual: null,
+    agent_hidden: false, affects: [], ignored: false, new: false, fixable: false, ...over,
+  };
+}
+
+const SETTINGS = { battery_high_days: 14, battery_medium_days: 60, battery_empty_level: 10, offline_grace_minutes: 60,
+  automation_idle_days: 90, database_window_days: 1, sections: {} };
+
+function report(findings: HealthFinding[]): HealthReport {
+  return {
+    scan: { id: "s1", started_at: "2026-11-22T08:00:00Z", finished_at: "2026-11-22T08:00:03Z", started_by: "u1", cancelled: false, coverage: {}, excluded: 0 },
+    findings, resolved: [], high: findings.filter((f) => f.severity === "high" && !f.ignored).length, settings: SETTINGS,
+  };
+}
+
+const NO_GRANT = { active: false, id: null, expires_at: null, scan: null };
+const GRANT = { active: true, id: "health_abc", expires_at: "2026-11-22T12:00:00Z", scan: null };
+
+function Badge() {
+  return <output aria-label="badge">{useHealth()?.highCount}</output>;
+}
+
+function renderHealth(enabled = true) {
+  return render(
+    <HealthProvider enabled={enabled} active>
+      <Badge />
+      <section aria-label="Summary"><HealthSummaryWindow /></section>
+      <section aria-label="Findings"><HealthFindingsWindow /></section>
+      <section aria-label="Details"><HealthDetailsWindow /></section>
+    </HealthProvider>,
+  );
+}
+const area = (name: string) => screen.getByRole("region", { name });
+const rows = () => [...area("Findings").querySelectorAll<HTMLElement>("tbody tr[data-row]")];
+
+beforeEach(() => {
+  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries]) fn.mockReset();
+  getHealthGrant.mockResolvedValue(NO_GRANT);
+  getHealthSeries.mockResolvedValue({ ref: "x", points: [], projection: [] });
+  startHealthScan.mockResolvedValue({ running: true, progress: null });
+  getHealthScan.mockResolvedValue({ running: false, progress: null });
+  takeHealthPrompt();
+});
+
+afterEach(() => { vi.restoreAllMocks(); });
+
+describe("Health workspace", () => {
+  it("lists findings most serious first, hides ignored ones, and folds more than eight of one kind into one row", async () => {
+    const stats = Array.from({ length: 9 }, (_, i) => finding(`st${i}`, { section: "statistics", problem: "statistic_no_state", severity: "low", name: `sensor ${i}` }));
+    getHealthReport.mockResolvedValue(report([
+      finding("low1", { severity: "low", name: "Quiet plug" }),
+      finding("hi1", { severity: "high", name: "Front door lock" }),
+      finding("ign", { severity: "high", name: "Ignored hub", ignored: true }),
+      ...stats,
+    ]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(rows()[0]).toHaveTextContent("Front door lock");
+    expect(area("Findings")).not.toHaveTextContent("Ignored hub");
+    expect(area("Findings")).toHaveTextContent("9 findings");
+    expect(screen.getByRole("status", { name: "badge" })).toHaveTextContent("1");
+
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("9 findings"))!).getAllByRole("cell")[0]);
+    const details = area("Details");
+    await waitFor(() => expect(within(details).getByRole("button", { name: "Ask the agent about all 9" })).toBeInTheDocument());
+    fireEvent.click(within(details).getByRole("button", { name: "sensor 3" }));
+    expect(within(details).getByRole("heading", { name: "sensor 3" })).toBeInTheDocument();
+  });
+
+  it("asks for consent before Ask the Agent, then hands Agent Chat a prompt under the new grant", async () => {
+    getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high", name: "Front door lock", fixable: true, fix: { kind: "reload", tool: "reload_integration", target: "e1" } })]));
+    startHealthGrant.mockResolvedValue(GRANT);
+    const opened = vi.fn();
+    window.addEventListener("phx-open-agentcli", opened);
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
+    fireEvent.click(within(area("Details")).getByRole("button", { name: "Ask the agent" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Start Health access?" });
+    expect(startHealthGrant).not.toHaveBeenCalled();
+    expect(takeHealthPrompt()).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Start Health access" }));
+    await waitFor(() => expect(startHealthGrant).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    fireEvent.click(within(area("Details")).getByRole("button", { name: "Ask the agent" }));
+    expect(opened).toHaveBeenCalledTimes(1);
+    window.removeEventListener("phx-open-agentcli", opened);
+    const prompt = takeHealthPrompt();
+    expect(prompt).toMatchObject({ grantId: "health_abc" });
+    expect(prompt!.text).toContain("Front door lock (hi1)");
+  });
+
+  it("starts a scan only after consent when there is no Health access", async () => {
+    getHealthReport.mockResolvedValue(report([]));
+    startHealthGrant.mockResolvedValue(GRANT);
+    renderHealth();
+    await waitFor(() => expect(getHealthReport).toHaveBeenCalled());
+    fireEvent.click(within(area("Summary")).getByRole("button", { name: "Scan the home" }));
+    const dialog = await screen.findByRole("dialog", { name: "Start Health access?" });
+    expect(startHealthScan).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Start Health access" }));
+    await waitFor(() => expect(startHealthScan).toHaveBeenCalledTimes(1));
+  });
+
+  it("keeps a MESA Prohibited finding from the agent", async () => {
+    getHealthReport.mockResolvedValue(report([finding("p1", { severity: "high", name: "Prohibited lock", agent_hidden: true })]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
+    const details = area("Details");
+    await waitFor(() => expect(within(details).getByRole("heading", { name: "Prohibited lock" })).toBeInTheDocument());
+    expect(within(details).queryByRole("button", { name: /Ask the agent/ })).toBeNull();
+    expect(details).toHaveTextContent("MESA Prohibited");
+  });
+
+  it("shows nothing but the off notice, and no badge, while Health Checkup is off", async () => {
+    getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high" })]));
+    renderHealth(false);
+    await act(async () => {});
+    expect(area("Summary")).toHaveTextContent("Health Checkup is turned off in Settings.");
+    expect(area("Findings")).toHaveTextContent("Health Checkup is turned off in Settings.");
+    expect(screen.getByRole("status", { name: "badge" })).toHaveTextContent("0");
+    expect(getHealthGrant).not.toHaveBeenCalled();
+  });
+
+  it("shows labelled evidence an operator can use, never the battery estimate's internals", async () => {
+    getHealthReport.mockResolvedValue(report([
+      finding("b1", { section: "batteries", problem: "battery_low_slow", severity: "low", name: "Outside Temperature",
+        evidence: { level: 12, status: "no_estimate", reason: "not_draining", rate_per_day: 0, replacements: [], battery_type: "CR2032" } }),
+      finding("l1", { section: "logs", problem: "log_errors", severity: "medium", name: "zha",
+        evidence: { samples: ["Device did not respond"] } }),
+    ]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const pick = (name: string) => fireEvent.click(within(rows().find((r) => r.textContent?.includes(name))!).getAllByRole("cell")[0]);
+    pick("Outside Temperature");
+    const details = area("Details");
+    await waitFor(() => expect(details).toHaveTextContent("Battery type"));
+    expect(details).toHaveTextContent("CR2032");
+    for (const raw of ["no_estimate", "not_draining", "rate_per_day", "replacements"]) expect(details).not.toHaveTextContent(raw);
+    pick("zha");
+    await waitFor(() => expect(details).toHaveTextContent("Log excerpt"));
+    expect(details).toHaveTextContent("Device did not respond");
+  });
+
+  it("shows the model summary one paragraph at a time", async () => {
+    getHealthReport.mockResolvedValue({ ...report([]), summary: { text: "Two problems matter.\n\nTake a backup first.\n\n", sent: {}, model: "m" } });
+    renderHealth();
+    await waitFor(() => expect(area("Summary")).toHaveTextContent("Take a backup first."));
+    const paragraphs = [...area("Summary").querySelectorAll(".phx-health-model-summary > p")].map((p) => p.textContent);
+    expect(paragraphs).toEqual(["Two problems matter.", "Take a backup first."]);
+  });
+
+  it("offers the Health workspace only while Health Checkup is on", () => {
+    expect(WORKSPACE_IDS.indexOf("health")).toBe(WORKSPACE_IDS.indexOf("my") - 1);
+    expect(workspaceEnabled("health", { health_enabled: false })).toBe(false);
+    expect(workspaceEnabled("health", { health_enabled: true })).toBe(true);
+    expect(workspaceEnabled("health", null)).toBe(true);
+    expect(WORKSPACE_IDS.filter((id) => id !== "health").every((id) => workspaceEnabled(id, { health_enabled: false }))).toBe(true);
+  });
+});

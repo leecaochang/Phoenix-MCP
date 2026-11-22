@@ -17,7 +17,7 @@ PATCH /api/phoenix-mcp/admin/health/grant
 
 `POST` 在你同意后开始访问；再次 `POST` 会替换它。`PATCH` 发送 `{"action": "extend"}` 延长一小时，最多到同意后八小时；发送 `{"action": "end"}` 立即结束。访问结束时，仍在等待批准的请求会被取消。
 
-每个请求都返回 `active`、`expires_at` 和 `scan`（正在运行的扫描进度，或 `null`）。非管理员开始访问会返回 `forbidden` 和 `adminError.healthAdminOnly`。没有访问时延长会返回 `conflict` 和 `adminError.healthNoGrant`，未知的 `action` 返回 `invalid_request` 和 `adminError.healthActionInvalid`。
+每个请求都返回 `active`、`id`、`expires_at` 和 `scan`（正在运行的扫描进度，或 `null`）。非管理员开始访问会返回 `forbidden` 和 `adminError.healthAdminOnly`。没有访问时延长会返回 `conflict` 和 `adminError.healthNoGrant`，未知的 `action` 返回 `invalid_request` 和 `adminError.healthActionInvalid`。
 
 访问只属于你自己：其他管理员会开始自己的访问；你不再是管理员时访问结束。Home Assistant 重启后访问仍保留，直到时间用完。
 

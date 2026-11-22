@@ -15,11 +15,12 @@ import { Icon } from "../ui/Icon";
 import { MenuButton, useContextMenu, type MenuEntry } from "../ui/Menu";
 import type { WorkspaceController } from "./dock/controller";
 import { usePanelData } from "./PanelData";
-import { toolbarVertical, withToolbarDock, WORKSPACE_IDS, type Env, type ToolbarDock, type ToolbarState, type WorkspaceId } from "./storage";
+import { toolbarVertical, withToolbarDock, workspaceEnabled, WORKSPACE_IDS, type Env, type ToolbarDock, type ToolbarState, type WorkspaceId } from "./storage";
 import { chooseFit, fitClass, rowFits, singleColumnFits, singleRowFits } from "./toolbarFit";
 import { SHARED_GROUP, ToolRegistryContext, type Tool, type ToolGroup, type ToolRegistry } from "./tools";
 import { useSettings } from "./settings";
 import { HELP_WINDOW } from "./help";
+import { useHealth } from "./health";
 import { WORKSPACES, windowTitle } from "./workspaces";
 
 /** The shell's arrangement actions, shared by every Workspace Options menu. */
@@ -186,6 +187,7 @@ export function Toolbar({ controller, shellRoot, env, state, onChange, documenta
   onAgentChat?: () => void;
 }) {
   const d = usePanelData();
+  const health = useHealth();
   const menuRef = useRef<HTMLElement | null>(null);
   const self = useRef<HTMLDivElement | null>(null);
   const showMenu = useContextMenu();
@@ -357,17 +359,17 @@ export function Toolbar({ controller, shellRoot, env, state, onChange, documenta
             {d.narrow && <ha-menu-button ref={menuRef as RefObject<HTMLElement>} />}
             {!collapsed && (
               <nav className="phx-toolbar-nav" aria-label={t("shell.sectionsAria")}>
-                {WORKSPACE_IDS.map((id) => {
+                {WORKSPACE_IDS.filter((id) => workspaceEnabled(id, d.settings)).map((id) => {
                   const def = WORKSPACES[id];
                   const active = d.workspace === id;
-                  const count = id === "approvals" ? d.pendingCount : 0;
+                  const count = id === "approvals" ? d.pendingCount : id === "health" ? health?.highCount ?? 0 : 0;
                   const label = t(def.labelKey);
                   return (
                     <button key={id} type="button"
                       className={`phx-toolbar-button ${fitClass(4)}${active ? " is-current" : ""}`}
                       data-toolbar-workspace={id}
                       aria-current={active ? "page" : undefined}
-                      aria-label={count > 0 ? t("shell.approvalsTabAria", { count }) : undefined}
+                      aria-label={count > 0 ? t(id === "health" ? "health.badgeAria" : "shell.approvalsTabAria", { count }) : undefined}
                       title={label}
                       data-help={def.helpKey}
                       onClick={() => d.navigate(id)}>

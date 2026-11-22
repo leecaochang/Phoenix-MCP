@@ -17,7 +17,7 @@ Health access lets the Health agent read the whole home for one hour. It can cha
 
 `POST` starts your access after you agree; a second `POST` replaces it. `PATCH` with `{"action": "extend"}` adds an hour, up to eight hours from when you agreed, and `{"action": "end"}` ends it now. Requests still waiting for approval are cancelled when access ends.
 
-Each answers `active`, `expires_at`, and `scan` (the running scan's progress, or `null`). Starting access as someone who is not an administrator answers `forbidden` with `adminError.healthAdminOnly`. Extending without access answers `conflict` with `adminError.healthNoGrant`, and an unknown `action` answers `invalid_request` with `adminError.healthActionInvalid`.
+Each answers `active`, `id`, `expires_at`, and `scan` (the running scan's progress, or `null`). Starting access as someone who is not an administrator answers `forbidden` with `adminError.healthAdminOnly`. Extending without access answers `conflict` with `adminError.healthNoGrant`, and an unknown `action` answers `invalid_request` with `adminError.healthActionInvalid`.
 
 Access is yours alone: other administrators start their own, and it ends when you stop being an administrator. It survives a Home Assistant restart until its time is up.
 

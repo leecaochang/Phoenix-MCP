@@ -21,10 +21,11 @@ import { WorkspaceDock } from "./dock/WorkspaceDock";
 import { usePanelData } from "./PanelData";
 import { PhoneStack, closedPhoneWindows, phoneDefaults } from "./PhoneStack";
 import { withMember, type PhoneLayout } from "./phoneLayout";
-import { DEFAULT_HELP, DEFAULT_TOOLBAR, helpOpen, readRecord, withHelpIn, writeRecord, WORKSPACE_IDS, type Env, type GuideState, GUIDE_CLOSED, type HelpPrefs, type ShellRecord, type ToolbarState, type WelcomeStep, type WorkspaceId } from "./storage";
+import { DEFAULT_HELP, DEFAULT_TOOLBAR, helpOpen, readRecord, withHelpIn, workspaceEnabled, writeRecord, WORKSPACE_IDS, type Env, type GuideState, GUIDE_CLOSED, type HelpPrefs, type ShellRecord, type ToolbarState, type WelcomeStep, type WorkspaceId } from "./storage";
 import { WelcomeContext, type Welcome } from "./guideWelcome";
 import { RemoteRecord, shouldAdopt, writerId, type Section, type UserDataConnection } from "./sync";
 import { Toolbar, WorkspaceActionsContext, workspaceMenu, type WorkspaceActions } from "./Toolbar";
+import { HealthProvider } from "./health";
 import { ToolRegistry, ToolRegistryContext } from "./tools";
 import { AuditFocus, AuditFocusContext, LogSelection, LogSelectionContext } from "./logDetails";
 import { ApprovalsProvider } from "./approvals";
@@ -167,11 +168,15 @@ export function Shell() {
       startWorkspace.current = null;
       return;
     }
-    if (last && last !== d.workspace && WORKSPACE_IDS.includes(last)) {
+    if (last && last !== d.workspace && WORKSPACE_IDS.includes(last) && workspaceEnabled(last, d.settings)) {
       startWorkspace.current = last;
       d.navigate(last);
     }
   }, [record]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Health turned off while it is shown, or reached by a link: show Settings, where it is turned back on.
+  useEffect(() => {
+    if (d.settings && d.workspace === "health" && !workspaceEnabled("health", d.settings)) d.navigate("settings");
+  }, [d.settings, d.workspace]); // eslint-disable-line react-hooks/exhaustive-deps
   // The windows added to My Workspace, in the order added.
   const [myWindows, setMyWindows] = useState<string[]>(() => record?.myWindows ?? []);
   useEffect(() => { setMyWindows(record?.myWindows ?? []); }, [record]);
@@ -903,6 +908,7 @@ export function Shell() {
       active={shown("approvals")}
       onReveal={revealReview}
     >
+    <HealthProvider enabled={workspaceEnabled("health", d.settings)} active={shown("health")}>
     <ChangesProvider hass={d.hass} active={shown("changes")}>
     <MesaProvider active={shown("mesa")} onFindings={setMesaFindings}>
     <SettingsProvider settings={d.settings} onSettingsChange={d.setSettings} theme={d.theme} onThemeChange={d.onThemeChange}
@@ -995,6 +1001,7 @@ export function Shell() {
     </SettingsProvider>
     </MesaProvider>
     </ChangesProvider>
+    </HealthProvider>
     </ApprovalsProvider>
     </LogSelectionContext.Provider>
     </AuditFocusContext.Provider>

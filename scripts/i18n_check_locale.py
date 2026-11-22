@@ -184,6 +184,7 @@ ALLOW_IDENTICAL = frozenset({
     "panel.settings.selectedOptionHelp",  # placeholders only: "{option}: {description}"
     "panel.settings.modelWithMode",   # "{model} ({mode})": placeholders and brackets only
     "panel.approvals.previewEntityNamed",  # "{name} ({id})": placeholders and brackets only
+    "panel.health.askItem",           # "{name} ({ref})": placeholders and brackets only
     "panel.perms.colId",              # "ID"
     "panel.mesa.colId",               # "ID"
     "panel.accessKeys.namePlaceholder",   # "my_access_key", a literal example value
@@ -232,6 +233,11 @@ ALLOW_IDENTICAL = frozenset({
 # Chinese value such as "Token" pass silently.
 ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     "da": frozenset({
+        "panel.health.colProblem",
+        "panel.health.colStatus",
+        "panel.health.excludeLabels",
+        "panel.health.sectionDatabase",
+        "panel.health.sectionSystem",
         "panel.approvals.previewKindScript",  # "Scripts ({count})", Home Assistant's Danish term
         "panel.approvals.previewFieldNote",  # "Note", Home Assistant's Danish term
         "panel.settings.colorTheme.aubergine",  # "Aubergine", the color's own name in this language
@@ -290,6 +296,11 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "de": frozenset({
+        "panel.health.colProblem",
+        "panel.health.colStatus",
+        "panel.health.excludeLabels",
+        "panel.health.sectionSystem",
+        "panel.health.sectionUpdates",
         "panel.approvals.previewKindDashboard",  # "Dashboards ({count})", Home Assistant's German term
         "panel.wizard.oauthClaudeCodeTitle",  # "In Claude Code", the same preposition in German plus a product name
         "panel.common.codeBlock",  # "Code", the same word in German
@@ -364,6 +375,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "fr": frozenset({
+        "panel.health.colSection",
+        "panel.health.sectionBatteries",
         "panel.routing.localAccount",  # "Local", the same word in this language
         "panel.settings.providerLocalSystemOne",  # "Local / System One", the same words in this language
         "panel.approvals.previewKindScript",  # "Scripts ({count})", Home Assistant's French term
@@ -442,6 +455,9 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepPersona",
     }),
     "it": frozenset({
+        "panel.health.colArea",
+        "panel.health.area",
+        "panel.health.sectionDatabase",
         "panel.settings.agentcliAzureEndpoint",  # Italian uses the English word, as does Azure in Italian.
         "panel.wizard.oauthClaudeCodeTitle",  # "In Claude Code", the same preposition in Italian plus a product name
         "panel.settings.agentcliRegionAu",  # Region name or label spelled the same as English in this language.
@@ -503,6 +519,10 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "nb": frozenset({
+        "panel.health.colProblem",
+        "panel.health.colStatus",
+        "panel.health.sectionDatabase",
+        "panel.health.sectionSystem",
         "panel.settings.colorTheme.aubergine",  # "Aubergine", the color's own name in this language
         "entity.sensor.status.name",  # "Status", the same word in this language
         "panel.settings.agentcliRegionAu",  # Region name or label spelled the same as English in this language.
@@ -545,6 +565,11 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.conversations.source.agentcli",  # "Agent Chat", a Phoenix product name
     }),
     "nl": frozenset({
+        "panel.health.colItem",
+        "panel.health.colStatus",
+        "panel.health.excludeLabels",
+        "panel.health.sectionUpdates",
+        "panel.health.sectionDatabase",
         "panel.approvals.previewKindScript",  # "Scripts ({count})", Home Assistant's Dutch term
         "panel.approvals.previewKindDashboard",  # "Dashboards ({count})", Home Assistant's Dutch term
         "panel.approvals.previewPathBadge",  # "badge {number}", Home Assistant's Dutch term
@@ -619,6 +644,9 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepTest",               # "Test"
     }),
     "pl": frozenset({
+        "panel.health.colProblem",
+        "panel.health.colStatus",
+        "panel.health.sectionSystem",
         "entity.sensor.status.name",  # "Status", the same word in this language
         "panel.settings.agentcliRegionAu",  # Region name or label spelled the same as English in this language.
         "panel.agentchat.title",  # "Agent Chat", a Phoenix product name
@@ -662,6 +690,9 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.agentchat.toolResult",      # "<code>{name}</code>: {summary}"
     }),
     "sv": frozenset({
+        "panel.health.colProblem",
+        "panel.health.colStatus",
+        "panel.health.sectionSystem",
         "panel.settings.colorTheme.aubergine",  # "Aubergine", the color's own name in this language
         "entity.sensor.status.name",  # "Status", the same word in this language
         "panel.settings.agentcliRegionJp",  # Region name or label spelled the same as English in this language.

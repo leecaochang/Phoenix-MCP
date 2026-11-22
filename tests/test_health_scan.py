@@ -167,3 +167,53 @@ def test_a_cancelled_scan_carries_what_it_did_not_finish():
     merged = merge_partial(scan, previous)
     assert [item["ref"] for item in merged["findings"]] == ["c", "a"]
     assert merged["findings"][1]["not_scanned"] is True
+
+
+def _backup(name: str, when, agents: dict) -> dict:
+    return {"backup_id": name, "name": name, "date": when.isoformat(), "agents": agents}
+
+
+async def _system_findings(hass: HomeAssistant, monkeypatch, info) -> list:
+    """The System section's backup finding, with backup/info answering ``info`` (or raising it)."""
+    from custom_components.phoenix_mcp.health import sections
+    from custom_components.phoenix_mcp.health.context import ScanContext
+    from custom_components.phoenix_mcp.health.store import HealthSettings
+
+    async def fake_ws(_hass, command, _payload):
+        assert command == "backup/info"
+        if isinstance(info, Exception):
+            raise info
+        return info
+
+    monkeypatch.setattr(sections, "async_ws_command", fake_ws)
+    hass.config.components.add("backup")
+    ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), {}, frozenset(), utcnow())
+    return [f for f in await sections.system(ctx) if f.object_id == "backup"]
+
+
+async def test_backup_age_counts_every_location_and_every_kind(hass, monkeypatch):
+    """A backup on a NAS location counts like a local one, and a manual backup counts like an automatic one."""
+    now = utcnow()
+    nas = {"hassio.NAS_BACKUP": {"protected": True, "size": 1}}
+    local = {"hassio.local": {"protected": True, "size": 1}}
+    fresh = {"backups": [_backup("Automatic backup", now - timedelta(days=20), local),
+                         _backup("Automatic backup 2026.11.2", now - timedelta(hours=6), nas)], "agent_errors": {}}
+    assert await _system_findings(hass, monkeypatch, fresh) == []
+    manual = {"backups": [_backup("Before the update", now - timedelta(days=1), local)], "agent_errors": {}}
+    assert await _system_findings(hass, monkeypatch, manual) == []
+
+    stale = {"backups": [_backup("Automatic backup", now - timedelta(days=16), nas)],
+             "agent_errors": {"hassio.offsite": "unreachable"}}
+    [finding] = await _system_findings(hass, monkeypatch, stale)
+    assert (finding.problem, finding.severity, finding.params["days"], finding.manual) == ("backup_old", "high", 16, "check_backups")
+    assert finding.evidence == {"backup_name": "Automatic backup", "backup_locations": ["hassio.NAS_BACKUP"],
+                                "unreadable_locations": ["hassio.offsite"]}
+    [finding] = await _system_findings(hass, monkeypatch, {"backups": [], "agent_errors": {}})
+    assert (finding.problem, finding.severity) == ("backup_none", "high")
+
+
+async def test_backup_check_stays_quiet_when_home_assistant_cannot_answer(hass, monkeypatch):
+    """An unanswered backup/info is no evidence of missing backups."""
+    from custom_components.phoenix_mcp.ws_dispatch import WsDispatchError
+
+    assert await _system_findings(hass, monkeypatch, WsDispatchError("backup not ready")) == []

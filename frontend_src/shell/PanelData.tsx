@@ -7,6 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { AccessKeyRecord, AgentCliInstance, GlobalSettings } from "../types";
 import { focusAgentCliPopup } from "../components/AgentCliWindow";
 import { useAttention, type AttentionState } from "../components/AttentionPanel";
+import { HEALTH_PATH } from "../utils/health_bridge";
 import { subscribeApprovalEvents } from "../utils/approval_events";
 import {
   agentCliOpenPatch,
@@ -246,6 +247,22 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
       window.removeEventListener("hashchange", handleApprovalDeepLink);
       window.removeEventListener("location-changed", handleApprovalDeepLink);
       window.removeEventListener("popstate", handleApprovalDeepLink);
+    };
+  }, []);
+
+  // /phoenix-mcp/health (Agent Chat's /health, or a link) shows the Health workspace.
+  useEffect(() => {
+    const show = () => {
+      if (window.location.pathname.replace(/\/$/, "") !== HEALTH_PATH) return;
+      setWorkspace("health");
+      history.replaceState(history.state, "", "/phoenix-mcp");
+    };
+    show();
+    window.addEventListener("location-changed", show);
+    window.addEventListener("popstate", show);
+    return () => {
+      window.removeEventListener("location-changed", show);
+      window.removeEventListener("popstate", show);
     };
   }, []);
 

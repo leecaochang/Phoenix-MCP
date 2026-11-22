@@ -93,7 +93,7 @@ Phoenix 可以显示 Home Assistant 通知，自动化也可以消除它们：
 
 ## Phoenix 把数据保存在哪里 {#storage}
 
-Phoenix 把数据保存在 Home Assistant 的 `.storage` 文件夹中，文件名以 `phoenix_mcp` 开头。它们保存访问密钥和设置、审计日志、对话日志、变更历史、安全副本、MESA 策略、AI 提供商账户和路由统计。
+Phoenix 把数据保存在 Home Assistant 的 `.storage` 文件夹中，文件名以 `phoenix_mcp` 开头。它们保存访问密钥和设置、审计日志、对话日志、变更历史、安全副本、MESA 策略、AI 提供商账户和路由统计。健康检查也在这里保存上次报告、设置和有效的健康访问权限。
 
 Home Assistant 备份会包含它们，因此请把备份视为机密。
 

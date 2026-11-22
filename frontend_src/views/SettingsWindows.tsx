@@ -386,6 +386,14 @@ export function GeneralSettingsWindow() {
             <span className="toggle-switch-track" />
           </label>
         </div>
+        <div className="toggle-row" {...helpRow(t("settings.healthHelp"))}>
+          <SettingLabel help={t("settings.healthHelp")}><span>{t("settings.healthLabel")}</span></SettingLabel>
+          <label className={`toggle-switch${saving ? " disabled" : ""}`}>
+            <BusyInput type="checkbox" aria-label={t("settings.healthLabel")} checked={settings.health_enabled !== false} busy={saving}
+              onChange={(e) => change("health_enabled", e.target.checked)} />
+            <span className="toggle-switch-track" />
+          </label>
+        </div>
       </div>
       <details className="phx-disclosure">
         <summary data-settings-anchor="about" data-help="settings.aboutHelp">{t("settings.about")}</summary>

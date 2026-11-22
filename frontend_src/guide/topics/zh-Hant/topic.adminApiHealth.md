@@ -17,7 +17,7 @@ PATCH /api/phoenix-mcp/admin/health/grant
 
 `POST` 在你同意後開始存取；再次 `POST` 會取代它。`PATCH` 傳送 `{"action": "extend"}` 延長一小時，最多到同意後八小時；傳送 `{"action": "end"}` 立即結束。存取結束時，仍在等待批准的請求會被取消。
 
-每個請求都傳回 `active`、`expires_at` 和 `scan`（正在執行的掃描進度，或 `null`）。非管理員開始存取會傳回 `forbidden` 和 `adminError.healthAdminOnly`。沒有存取時延長會傳回 `conflict` 和 `adminError.healthNoGrant`，未知的 `action` 傳回 `invalid_request` 和 `adminError.healthActionInvalid`。
+每個請求都傳回 `active`、`id`、`expires_at` 和 `scan`（正在執行的掃描進度，或 `null`）。非管理員開始存取會傳回 `forbidden` 和 `adminError.healthAdminOnly`。沒有存取時延長會傳回 `conflict` 和 `adminError.healthNoGrant`，未知的 `action` 傳回 `invalid_request` 和 `adminError.healthActionInvalid`。
 
 存取只屬於你自己：其他管理員會開始自己的存取；你不再是管理員時存取結束。Home Assistant 重新啟動後存取仍保留，直到時間用完。
 

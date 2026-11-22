@@ -1,0 +1,247 @@
+/**
+ * The Health workspace's shared state: the shared report, this administrator's
+ * Health access, the one running scan, the chosen finding, and the consent
+ * dialog. It lives at shell level so the toolbar badge, Agent Chat and every
+ * Health window see one state, while a closed window's content is unmounted.
+ *
+ * Starting Health access always goes through the consent dialog. Asking the
+ * agent hands finding refs to Agent Chat by a window event, which works for
+ * both the panel's chat and the one injected on other pages.
+ */
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { api } from "../api";
+import { Modal } from "../components/Modal";
+import { t } from "../i18n";
+import type { HealthFinding, HealthGrant, HealthReport, HealthScanProgress } from "../types";
+import { ActionButton } from "../ui/ActionButton";
+import { getDurable } from "../utils/agentcli_state";
+import { HEALTH_ACCESS_EVENT, HEALTH_GRANT_EVENT, offerHealthPrompt, takeHealthAccessRequest } from "../utils/health_bridge";
+import { useLatestRequest } from "../utils/latest_request";
+
+
+const SCAN_POLL_MS = 2_000;
+const GRANT_POLL_MS = 30_000;
+export const SEVERITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
+
+export interface HealthState {
+  enabled: boolean;
+  report: HealthReport | null;
+  loading: boolean;
+  error: string | null;
+  refresh: () => void;
+  grant: HealthGrant | null;
+  /** Shows the consent dialog; a confirmed consent starts access and, if asked, a scan. */
+  requestAccess: (then?: "scan") => void;
+  extend: () => Promise<void>;
+  end: () => Promise<void>;
+  scan: HealthScanProgress | null;
+  scanning: boolean;
+  startScan: () => Promise<void>;
+  cancelScan: () => Promise<void>;
+  selectedRef: string | null;
+  select: (ref: string | null) => void;
+  selected: HealthFinding | null;
+  /** Unignored High findings: the toolbar badge. */
+  highCount: number;
+  askAgent: (findings: HealthFinding[]) => void;
+  ignore: (ref: string, mode: "until_changed" | "seven_days" | "always") => Promise<void>;
+  unignore: (ref: string) => Promise<void>;
+  check: (ref: string) => Promise<void>;
+  busy: string | null;
+  actionError: string | null;
+}
+
+const HealthContext = createContext<HealthState | null>(null);
+
+/** The Health workspace's state; null outside its provider. */
+export function useHealth(): HealthState | null {
+  return useContext(HealthContext);
+}
+
+function message(e: unknown, fallback: string): string {
+  return e instanceof Error && e.message ? e.message : fallback;
+}
+
+/** The prompt Ask Agent sends, naming each finding by ref and name. */
+export function askAgentText(findings: HealthFinding[]): string {
+  const items = findings.map((f) => t("health.askItem", { ref: f.ref, name: f.name }));
+  return findings.length === 1
+    ? t("health.askOne", { item: items[0] })
+    : t("health.askMany", { count: findings.length, items: items.join("; ") });
+}
+
+export function HealthProvider({ enabled, active, children }: { enabled: boolean; active: boolean; children: ReactNode }) {
+  const [report, setReport] = useState<HealthReport | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [grant, setGrant] = useState<HealthGrant | null>(null);
+  const [scan, setScan] = useState<HealthScanProgress | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [selectedRef, setSelectedRef] = useState<string | null>(null);
+  const [consent, setConsent] = useState<null | { then?: "scan" }>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const latest = useLatestRequest();
+  const grantRef = useRef<HealthGrant | null>(null);
+  grantRef.current = grant;
+
+  const refresh = useCallback(() => {
+    const isLatest = latest();
+    setLoading(true);
+    api.getHealthReport().then((next) => {
+      if (!isLatest()) return;
+      setReport(next);
+      setError(null);
+    }).catch((e) => {
+      if (isLatest()) setError(message(e, t("health.loadFailed")));
+    }).finally(() => { if (isLatest()) setLoading(false); });
+  }, [latest]);
+
+  const applyGrant = useCallback((next: HealthGrant | null) => {
+    setGrant(next);
+    if (next?.scan) { setScan(next.scan); setScanning(true); }
+    window.dispatchEvent(new CustomEvent(HEALTH_GRANT_EVENT, { detail: next }));
+  }, []);
+
+  const refreshGrant = useCallback(() => {
+    if (!enabled) { applyGrant(null); return; }
+    api.getHealthGrant().then(applyGrant).catch(() => applyGrant(null));
+  }, [enabled, applyGrant]);
+
+  // The report is shared and readable while Health is off; access needs it on. It is read once
+  // at start for the toolbar badge, and again whenever the workspace is shown.
+  useEffect(() => { if (active || enabled) refresh(); }, [active, enabled, refresh]);
+  useEffect(() => {
+    if (!active) return undefined;
+    refreshGrant();
+    const timer = window.setInterval(refreshGrant, GRANT_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [active, refreshGrant]);
+
+  // Follow a running scan; when it ends, read the new report.
+  useEffect(() => {
+    if (!scanning) return undefined;
+    const timer = window.setInterval(() => {
+      api.getHealthScan().then((state) => {
+        if (state.progress) setScan(state.progress);
+        if (!state.running) { setScanning(false); refresh(); }
+      }).catch(() => setScanning(false));
+    }, SCAN_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [scanning, refresh]);
+
+  const startScan = useCallback(async () => {
+    setActionError(null);
+    const durable = getDurable();
+    try {
+      const state = await api.startHealthScan(durable.instanceId, durable.model);
+      setScan(state.progress);
+      setScanning(true);
+    } catch (e) {
+      setActionError(message(e, t("health.scanFailed")));
+    }
+  }, []);
+
+  // Agent Chat's /health asks for consent here; the request waits until Health is enabled and mounted.
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const take = () => {
+      const then = takeHealthAccessRequest();
+      if (!then) return;
+      if (grantRef.current?.active && then === "scan") void startScan();
+      else if (!grantRef.current?.active) setConsent({ then: then === "scan" ? "scan" : undefined });
+    };
+    take();
+    window.addEventListener(HEALTH_ACCESS_EVENT, take);
+    return () => window.removeEventListener(HEALTH_ACCESS_EVENT, take);
+  }, [enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const confirmConsent = useCallback(async () => {
+    const then = consent?.then;
+    setBusy("grant");
+    setActionError(null);
+    try {
+      applyGrant(await api.startHealthGrant());
+      setConsent(null);
+      if (then === "scan") await startScan();
+    } catch (e) {
+      setActionError(message(e, t("health.grantFailed")));
+    } finally {
+      setBusy(null);
+    }
+  }, [consent, applyGrant, startScan]);
+
+  const run = useCallback(async (name: string, work: () => Promise<unknown>) => {
+    setBusy(name);
+    setActionError(null);
+    try {
+      await work();
+    } catch (e) {
+      setActionError(message(e, t("health.actionFailed")));
+    } finally {
+      setBusy(null);
+    }
+  }, []);
+
+  const askAgent = useCallback((findings: HealthFinding[]) => {
+    const current = grantRef.current;
+    if (!current?.active || !current.id) { setConsent({}); return; }
+    offerHealthPrompt({ grantId: current.id, expiresAt: current.expires_at, text: askAgentText(findings) });
+    window.dispatchEvent(new CustomEvent("phx-open-agentcli", { detail: {} }));
+  }, []);
+
+  const selected = useMemo(
+    () => report?.findings.find((f) => f.ref === selectedRef) ?? null,
+    [report, selectedRef],
+  );
+
+  const value: HealthState = {
+    enabled,
+    report,
+    loading,
+    error,
+    refresh,
+    grant,
+    requestAccess: (then) => setConsent({ then }),
+    extend: () => run("extend", async () => applyGrant(await api.changeHealthGrant("extend"))),
+    end: () => run("end", async () => applyGrant(await api.changeHealthGrant("end"))),
+    scan,
+    scanning,
+    startScan: () => (grant?.active ? startScan() : Promise.resolve(setConsent({ then: "scan" }))),
+    cancelScan: () => run("cancel", async () => { await api.cancelHealthScan(); }),
+    selectedRef,
+    select: setSelectedRef,
+    selected,
+    highCount: enabled ? report?.high ?? 0 : 0,
+    askAgent,
+    ignore: (ref, mode) => run(`ignore:${ref}`, async () => { await api.ignoreHealthFinding(ref, mode); refresh(); }),
+    unignore: (ref) => run(`unignore:${ref}`, async () => { await api.unignoreHealthFinding(ref); refresh(); }),
+    check: (ref) => run(`check:${ref}`, async () => { await api.checkHealthFinding(ref); refresh(); }),
+    busy,
+    actionError,
+  };
+
+  return (
+    <HealthContext.Provider value={value}>
+      {children}
+      {consent && (
+        <Modal titleId="health-consent-title" onClose={busy === "grant" ? undefined : () => setConsent(null)} overWorkspace>
+          <h3 className="modal-title" id="health-consent-title">{t("health.consentTitle")}</h3>
+          <p className="modal-body-text">{t("health.consentIntro")}</p>
+          <ul className="phx-health-consent">
+            <li>{t("health.consentRead")}</li>
+            <li>{t("health.consentWrite")}</li>
+            <li>{t("health.consentTime")}</li>
+            <li>{t("health.consentAudit")}</li>
+          </ul>
+          {actionError && <div className="banner banner-error" role="alert">{actionError}</div>}
+          <div className="modal-actions">
+            <ActionButton icon="undo" label={t("settings.cancel")} className="btn btn-outline btn-sm" onClick={() => setConsent(null)} busy={busy === "grant"} />
+            <ActionButton icon="check" label={t("health.consentAgree")} className="btn btn-primary btn-sm" onClick={() => void confirmConsent()} busy={busy === "grant"} />
+          </div>
+        </Modal>
+      )}
+    </HealthContext.Provider>
+  );
+}

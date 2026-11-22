@@ -13,8 +13,13 @@ import type { WorkspaceLayout } from "./dock/controller";
 import { readPhoneLayout, type PhoneLayout } from "./phoneLayout";
 
 export type Env = "desktop" | "mobile";
-export const WORKSPACE_IDS = ["accessKeys", "approvals", "changes", "mesa", "logs", "settings", "my"] as const;
+export const WORKSPACE_IDS = ["accessKeys", "approvals", "changes", "mesa", "logs", "settings", "health", "my"] as const;
 export type WorkspaceId = (typeof WORKSPACE_IDS)[number];
+
+/** Whether a workspace is offered at all: Health only while Health Checkup is on in Settings. */
+export function workspaceEnabled(id: WorkspaceId, settings: { health_enabled?: boolean } | null | undefined): boolean {
+  return id !== "health" || settings?.health_enabled !== false;
+}
 
 export const SHELL_SCHEMA = 1;
 /** Upper bound for one record; a larger arrangement is not saved. */
