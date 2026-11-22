@@ -246,7 +246,8 @@
       "healthNoGrant": "請先開始健康檢查存取。",
       "healthActionInvalid": "無法識別此健康檢查操作。",
       "healthFindingNotFound": "目前報告中沒有此發現。",
-      "healthIgnoreModeInvalid": "請選擇忽略此發現的時長。"
+      "healthIgnoreModeInvalid": "請選擇忽略此發現的時長。",
+      "approvalBatchContinueBoolean": "continue_on_failure 必須為 true 或 false。"
     },
     "agentchat": {
       "accessKey": "存取金鑰",
@@ -896,7 +897,15 @@
       "scopeExpiredHelp": "一小時內無人決定的請求。",
       "scopeCancelledHelp": "未經決定即關閉的請求，例如存取金鑰被撤銷時。",
       "scopeHistoryHelp": "所有已決定的請求。",
-      "scopePendingHelp": "等待您決定的請求。"
+      "scopePendingHelp": "等待您決定的請求。",
+      "planTitle": {
+        "one": "健康檢查計畫：{count} 項修復",
+        "other": "健康檢查計畫：{count} 項修復"
+      },
+      "planIntro": "這些修復來自一次健康檢查請求。取消勾選不需要的項目：已勾選的會執行，其餘的會被拒絕。",
+      "planApprove": "核准已勾選的項目（{count}）",
+      "planLeftOut": "未納入健康檢查計畫。",
+      "batchFailedEach": "未生效：{count}。第一個原因：{reason}"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -3282,7 +3291,9 @@
       "healthExcludeKind": "選擇要從掃描中排除的項目類型。",
       "healthExcludeSearch": "尋找要排除的項目。",
       "healthExcludeItem": "在每次掃描中略過此項目及其包含的所有內容。",
-      "healthReleaseNotes": "開啟此更新的版本資訊。"
+      "healthReleaseNotes": "開啟此更新的版本資訊。",
+      "planPick": "核准計畫時包含此修復。",
+      "planApprove": "執行已勾選的修復，並拒絕其餘的。"
     },
     "guide": {
       "title": "指南",

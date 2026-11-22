@@ -852,7 +852,8 @@
       "healthNoGrant": "请先开始健康检查访问。",
       "healthActionInvalid": "无法识别此健康检查操作。",
       "healthFindingNotFound": "当前报告中没有此发现。",
-      "healthIgnoreModeInvalid": "请选择忽略此发现的时长。"
+      "healthIgnoreModeInvalid": "请选择忽略此发现的时长。",
+      "approvalBatchContinueBoolean": "continue_on_failure 必须为 true 或 false。"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -1383,7 +1384,15 @@
       "scopeExpiredHelp": "一小时内无人决定的请求。",
       "scopeCancelledHelp": "未经决定即关闭的请求，例如访问密钥被吊销时。",
       "scopeHistoryHelp": "所有已决定的请求。",
-      "scopePendingHelp": "等待您决定的请求。"
+      "scopePendingHelp": "等待您决定的请求。",
+      "planTitle": {
+        "one": "健康检查计划：{count} 项修复",
+        "other": "健康检查计划：{count} 项修复"
+      },
+      "planIntro": "这些修复来自一次健康检查请求。取消勾选不需要的项：已勾选的会执行，其余的会被拒绝。",
+      "planApprove": "批准已勾选的项（{count}）",
+      "planLeftOut": "未纳入健康检查计划。",
+      "batchFailedEach": "未生效：{count}。第一个原因：{reason}"
     },
     "accessKeys": {
       "announceAllHelp": "向此密钥的智能体提供所有工具，包括它无法使用的工具。仅用于排查问题；会消耗更多 token。",
@@ -3276,7 +3285,9 @@
       "healthExcludeKind": "选择要从扫描中排除的项目类型。",
       "healthExcludeSearch": "查找要排除的项目。",
       "healthExcludeItem": "在每次扫描中跳过此项目及其包含的所有内容。",
-      "healthReleaseNotes": "打开此更新的发行说明。"
+      "healthReleaseNotes": "打开此更新的发行说明。",
+      "planPick": "批准计划时包含此修复。",
+      "planApprove": "执行已勾选的修复，并拒绝其余的。"
     },
     "guide": {
       "title": "指南",

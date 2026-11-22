@@ -1,5 +1,5 @@
 ---
-{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["差異", "比較", "決定"], "sectionKeywords": { "reject": ["原因", "拒絕請求"], "change": ["更改前", "更改後", "預覽", "程式碼編輯器", "並排", "使用方", "關聯", "刪除"] } }
+{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["差異", "比較", "決定"], "sectionKeywords": { "health-plan": ["計畫", "健康檢查", "多項修復"], "reject": ["原因", "拒絕請求"], "change": ["更改前", "更改後", "預覽", "程式碼編輯器", "並排", "使用方", "關聯", "刪除"] } }
 ---
 準確顯示所選請求會變更什麼，並讓你做出決定。已決定的請求會保留在{{label:workspace.review}}中，並顯示其結果。
 
@@ -20,6 +20,12 @@
 拒絕請求。**{{label:approvals.reject}}** 會開啟一個用於填寫選填原因的方塊，智慧體會收到該原因，以便調整下一次提議。按 Enter 或選擇 **{{label:approvals.confirmReject}}** 拒絕，或選擇 **{{label:approvals.cancelReject}}** 退出。
 
 你輸入的原因也會同步到 Agent Chat 的 {{label:agentchat.reject}} 按鈕。
+
+## 健康檢查計畫 {#health-plan}
+
+當健康代理在一次回答中提出多項修復時，審閱會把它們作為一個計畫一起顯示，每項都有核取方塊。
+
+取消勾選不需要的項目，然後選擇 **核准已勾選的項目**。已勾選的修復會逐一執行，其中一項失敗不會阻止其餘各項。未勾選的項目會以「未納入健康檢查計畫」為理由被拒絕。韌體更新從不加入計畫。
 
 ## 變更 {#change}
 

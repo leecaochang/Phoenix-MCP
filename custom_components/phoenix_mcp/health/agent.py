@@ -52,6 +52,8 @@ def health_instructions() -> str:
         "- A finding marked manual has no fix in Phoenix: explain the cause and the steps the person can take.\n"
         "- A pending approval has not run. Do not call a finding fixed until its approval ran and a "
         "check confirms it.\n"
+        "- When asked about several findings, propose every fix you can in the same answer: they queue "
+        "together as one plan the administrator reviews at once, so do not wait on one before the next.\n"
         "- For a broken reference, choose the replacement from similar_entities only after reading it with "
         "get_state, and ask the person when more than one fits or none does. Repoint a dashboard reference "
         "with patch_dashboard kind set at the listed card path, or remove one entry from a list of entities; "

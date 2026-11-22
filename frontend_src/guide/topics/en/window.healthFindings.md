@@ -17,4 +17,4 @@ Show one section or severity, or search by name, problem or area. Ignored findin
 
 ## Asking the agent {#ask}
 
-Select **{{label:health.selectMany}}**, tick the findings, then send them to the Health agent in Agent Chat. The agent reads each finding, explains it, and proposes the fixes it can. Each fix waits for your approval in [{{label:shell.tabApprovals}}](guide:workspace.approvals).
+Select **{{label:health.selectMany}}**, tick the findings, then send them to the Health agent in Agent Chat. The agent reads each finding, explains it, and proposes the fixes it can. Each fix waits for your approval in [{{label:shell.tabApprovals}}](guide:workspace.approvals), where fixes proposed together form [one plan](guide:window.review#health-plan).

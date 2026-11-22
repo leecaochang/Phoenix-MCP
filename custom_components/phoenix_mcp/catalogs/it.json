@@ -240,7 +240,8 @@
       "healthNoGrant": "Avvia prima l'accesso al controllo di salute.",
       "healthActionInvalid": "Questa azione del controllo di salute non è riconosciuta.",
       "healthFindingNotFound": "Questo rilevamento non è nel report attuale.",
-      "healthIgnoreModeInvalid": "Scegli per quanto tempo ignorare questo rilevamento."
+      "healthIgnoreModeInvalid": "Scegli per quanto tempo ignorare questo rilevamento.",
+      "approvalBatchContinueBoolean": "continue_on_failure deve essere true o false."
     },
     "agentchat": {
       "accessKey": "Chiave di accesso",
@@ -967,7 +968,15 @@
       "scopeExpiredHelp": "Richieste su cui nessuno ha deciso entro un'ora.",
       "scopeCancelledHelp": "Richieste chiuse senza una decisione, ad esempio quando la chiave di accesso è stata revocata.",
       "scopeHistoryHelp": "Ogni richiesta già decisa.",
-      "scopePendingHelp": "Richieste in attesa della tua decisione."
+      "scopePendingHelp": "Richieste in attesa della tua decisione.",
+      "planTitle": {
+        "one": "Piano di salute: {count} correzione",
+        "other": "Piano di salute: {count} correzioni"
+      },
+      "planIntro": "Queste correzioni provengono da una sola richiesta del controllo di salute. Togli la spunta a quelle che non vuoi: quelle spuntate vengono eseguite, le altre rifiutate.",
+      "planApprove": "Approva spuntate ({count})",
+      "planLeftOut": "Escluso dal piano di salute.",
+      "batchFailedEach": "Non applicate: {count}. Primo motivo: {reason}"
     },
     "caps": {
       "cap_automation_write": {
@@ -3276,7 +3285,9 @@
       "healthExcludeKind": "Scegli il tipo di elemento da escludere dalle analisi.",
       "healthExcludeSearch": "Trova un elemento da escludere.",
       "healthExcludeItem": "Salta questo elemento, e tutto ciò che contiene, in ogni analisi.",
-      "healthReleaseNotes": "Apri le note di rilascio di questo aggiornamento."
+      "healthReleaseNotes": "Apri le note di rilascio di questo aggiornamento.",
+      "planPick": "Includi questa correzione quando approvi il piano.",
+      "planApprove": "Esegui le correzioni spuntate e rifiuta le altre."
     },
     "guide": {
       "title": "Guida",

@@ -1210,12 +1210,49 @@ class TestBatchApprove:
     """
 
     @staticmethod
-    def _view_and_request(pending, access_keys, ids, kill_switch=False):
+    def _view_and_request(pending, access_keys, ids, kill_switch=False, **extra):
         store = _make_store(pending=pending, access_keys=access_keys, kill_switch=kill_switch)
         data = _make_data(store)
         view = _Route(BATCH_APPROVE)
-        request = _make_admin_request(body=json.dumps({"approval_ids": ids}).encode())
+        request = _make_admin_request(body=json.dumps({"approval_ids": ids, **extra}).encode())
         return view, request, store, data
+
+    @pytest.mark.asyncio
+    async def test_a_plan_batch_carries_on_past_a_failure_and_lists_each(self):
+        """A Health plan's fixes are independent: every one is tried, and each failure is listed."""
+        access_key = _make_access_key("tok-1", cap_restart="confirm")
+        view, request, store, _data = self._view_and_request(
+            [_make_pending("appr_a"), _make_pending("appr_b"), _make_pending("appr_c")],
+            [access_key], ["appr_a", "appr_b", "appr_c"], continue_on_failure=True,
+        )
+        seen: list[str] = []
+
+        async def _fake_executor(name, args, tok, hass, data):
+            seen.append(tok.id)
+            if len(seen) == 2:
+                return ({"content": [{"type": "text", "text": "boom"}], "isError": True}, "invalid_request", "x")
+            return ({"content": [{"type": "text", "text": "{}"}]}, "allowed", "restart_ha")
+
+        with \
+             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor), \
+             patch("homeassistant.components.persistent_notification.async_dismiss"), \
+             patch("homeassistant.components.persistent_notification.async_create"):
+            resp = await view.post(request)
+
+        out = json.loads(resp.text)
+        assert [a["approval_id"] for a in out["applied"]] == ["appr_a", "appr_c"]
+        assert [f["approval_id"] for f in out["failures"]] == ["appr_b"] and out["failed"]["approval_id"] == "appr_b"
+        assert out["remaining"] == [] and len(seen) == 3
+        assert {r["id"]: r["status"] for r in store.get_pending_approvals()}["appr_c"] == STATUS_APPROVED
+
+    @pytest.mark.asyncio
+    async def test_continue_on_failure_must_be_a_boolean(self):
+        access_key = _make_access_key("tok-1", cap_restart="confirm")
+        view, request, store, _data = self._view_and_request(
+            [_make_pending("appr_a")], [access_key], ["appr_a"], continue_on_failure="yes")
+        resp = await view.post(request)
+        assert resp.status == 400
+        assert store.get_pending_approvals()[0]["status"] == STATUS_PENDING
 
     @pytest.mark.asyncio
     async def test_approves_every_id_in_order(self):
@@ -1271,7 +1308,7 @@ class TestBatchApprove:
         out = json.loads(resp.text)
         assert [a["approval_id"] for a in out["applied"]] == ["appr_a"]
         assert out["failed"]["approval_id"] == "appr_b"
-        assert out["remaining"] == ["appr_c"]
+        assert out["remaining"] == ["appr_c"] and "failures" not in out
         # The third executor never ran.
         assert len(seen) == 2
         by_id = {r["id"]: r for r in store.get_pending_approvals()}

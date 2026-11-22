@@ -442,7 +442,8 @@
       "healthNoGrant": "Aloita ensin kuntotarkastuksen käyttöoikeus.",
       "healthActionInvalid": "Tätä kuntotarkastuksen toimintoa ei tunnisteta.",
       "healthFindingNotFound": "Tätä havaintoa ei ole nykyisessä raportissa.",
-      "healthIgnoreModeInvalid": "Valitse, kuinka kauan tämä havainto ohitetaan."
+      "healthIgnoreModeInvalid": "Valitse, kuinka kauan tämä havainto ohitetaan.",
+      "approvalBatchContinueBoolean": "continue_on_failure on oltava true tai false."
     },
     "agentchat": {
       "accessKey": "Käyttöavain",
@@ -1092,7 +1093,15 @@
       "scopeExpiredHelp": "Pyynnöt, joita kukaan ei ratkaissut tunnin kuluessa.",
       "scopeCancelledHelp": "Ilman ratkaisua suljetut pyynnöt, esimerkiksi kun käyttöavain mitätöitiin.",
       "scopeHistoryHelp": "Kaikki jo ratkaistut pyynnöt.",
-      "scopePendingHelp": "Pyynnöt, jotka odottavat ratkaisuasi."
+      "scopePendingHelp": "Pyynnöt, jotka odottavat ratkaisuasi.",
+      "planTitle": {
+        "one": "Kuntotarkastuksen suunnitelma: {count} ratkaisu",
+        "other": "Kuntotarkastuksen suunnitelma: {count} ratkaisua"
+      },
+      "planIntro": "Nämä ratkaisut tulivat yhdestä kuntotarkastuksen pyynnöstä. Poista valinta niistä, joita et halua: valitut suoritetaan ja muut hylätään.",
+      "planApprove": "Hyväksy valitut ({count})",
+      "planLeftOut": "Jätetty pois kuntotarkastuksen suunnitelmasta.",
+      "batchFailedEach": "Ei toteutunut: {count}. Ensimmäinen syy: {reason}"
     },
     "attention": {
       "actionTitle": "Tarkista aiempi toiminto",
@@ -3282,7 +3291,9 @@
       "healthExcludeKind": "Valitse, minkä tyyppisiä kohteita skannauksista suljetaan pois.",
       "healthExcludeSearch": "Etsi pois suljettava kohde.",
       "healthExcludeItem": "Jätä tämä kohde ja kaikki sen sisältö väliin jokaisessa skannauksessa.",
-      "healthReleaseNotes": "Avaa tämän päivityksen julkaisutiedot."
+      "healthReleaseNotes": "Avaa tämän päivityksen julkaisutiedot.",
+      "planPick": "Ota tämä ratkaisu mukaan, kun hyväksyt suunnitelman.",
+      "planApprove": "Suorita valitut ratkaisut ja hylkää muut."
     },
     "guide": {
       "title": "Opas",

@@ -186,7 +186,15 @@
       "scopeExpiredHelp": "Demandes que personne n’a tranchées dans l’heure.",
       "scopeCancelledHelp": "Demandes fermées sans décision, par exemple quand la clé d’accès a été révoquée.",
       "scopeHistoryHelp": "Toutes les demandes déjà tranchées.",
-      "scopePendingHelp": "Demandes qui attendent votre décision."
+      "scopePendingHelp": "Demandes qui attendent votre décision.",
+      "planTitle": {
+        "one": "Plan de santé : {count} correctif",
+        "other": "Plan de santé : {count} correctifs"
+      },
+      "planIntro": "Ces correctifs viennent d'une seule demande du bilan de santé. Décochez ceux que vous ne voulez pas : les cochés sont exécutés, les autres refusés.",
+      "planApprove": "Approuver les cochés ({count})",
+      "planLeftOut": "Exclu du plan de santé.",
+      "batchFailedEach": "Non appliqués : {count}. Premier motif : {reason}"
     },
     "caps": {
       "cap_config_read": {
@@ -2288,7 +2296,8 @@
       "healthNoGrant": "Démarrez d'abord l'accès au bilan de santé.",
       "healthActionInvalid": "Cette action du bilan de santé n'est pas reconnue.",
       "healthFindingNotFound": "Ce constat ne figure pas dans le rapport actuel.",
-      "healthIgnoreModeInvalid": "Choisissez combien de temps ignorer ce constat."
+      "healthIgnoreModeInvalid": "Choisissez combien de temps ignorer ce constat.",
+      "approvalBatchContinueBoolean": "continue_on_failure doit valoir true ou false."
     },
     "mesaSuggestion": {
       "baseline_note": " Interdit correspond à la ligne de base intégrée pour ce domaine, le profil rend donc cette intention explicite. Pour autoriser plutôt le contrôle de l'agent soumis à l'approbation de l'administrateur, choisissez Confirmer dans l'Éditeur de profil avant d'enregistrer ; l'approbation s'applique lorsque MESA est appliqué.",
@@ -3276,7 +3285,9 @@
       "healthExcludeKind": "Choisissez le type d'élément à exclure des analyses.",
       "healthExcludeSearch": "Trouvez un élément à exclure.",
       "healthExcludeItem": "Excluez cet élément, et tout ce qu'il contient, de chaque analyse.",
-      "healthReleaseNotes": "Ouvrez les notes de version de cette mise à jour."
+      "healthReleaseNotes": "Ouvrez les notes de version de cette mise à jour.",
+      "planPick": "Inclure ce correctif lorsque vous approuvez le plan.",
+      "planApprove": "Exécuter les correctifs cochés et refuser les autres."
     },
     "guide": {
       "title": "Guide",

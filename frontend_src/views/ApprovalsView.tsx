@@ -120,7 +120,10 @@ function BatchResultMsg({ result, onDismiss }: { result: BatchApproveResult; onD
     <div className={`approvals-batch-result ${failed ? "is-error" : "is-ok"}`} data-guide="window.approvals#select-multiple">
       <div className="approvals-batch-result-text">
         <span>{t("approvals.batchApplied", { count: result.applied.length })}</span>
-        {failed && (
+        {result.failures && result.failures.length > 0 && (
+          <span>{t("approvals.batchFailedEach", { count: result.failures.length, reason: batchStopReason(result.failures[0]) })}</span>
+        )}
+        {failed && !result.failures && (
           <span>
             {t("approvals.batchStopped", {
               tool: friendlyToolName(failed.tool_name ?? ""),
@@ -279,6 +282,42 @@ function ReasonRow({ a, locked, decisions }: { a: ApprovalsState; locked: boolea
   );
 }
 
+/**
+ * A Health plan: the fixes one Health checkup request proposed, each with a tickbox. Approve
+ * Ticked runs the ticked fixes, carrying on past one that fails, and rejects the others as
+ * left out of the plan. A firmware install never joins a plan, so none appears here.
+ */
+function HealthPlan({ a, record }: { a: ApprovalsState; record: ApprovalRecord }) {
+  const members = a.planOf(record);
+  const [leftOut, setLeftOut] = useState<ReadonlySet<string>>(() => new Set());
+  const busy = a.batchBusy || members.some((m) => a.locked(m));
+  const ticked = members.filter((m) => !leftOut.has(m.id));
+  return (
+    <section className="phx-health-plan" aria-labelledby={`plan-${record.plan_id}`} data-guide="window.review#health-plan">
+      <h4 id={`plan-${record.plan_id}`}>{tn("approvals.planTitle", members.length)}</h4>
+      <p className="conversation-secondary">{t("approvals.planIntro")}</p>
+      <ul>
+        {members.map((m) => (
+          <li key={m.id} className={m.id === record.id ? "is-current" : undefined}>
+            <label data-help="help.planPick">
+              <input type="checkbox" checked={!leftOut.has(m.id)} disabled={busy}
+                onChange={() => setLeftOut((prev) => { const next = new Set(prev); if (!next.delete(m.id)) next.add(m.id); return next; })} />
+              <span>{approvalListTitle(m.diff)}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="phx-review-actions">
+        <ActionButton icon="approveSelected" label={t("approvals.planApprove", { count: localeNumber(ticked.length) })} help="help.planApprove"
+          busy={busy} disabled={members.length === 0}
+          onClick={() => { void a.decidePlan(ticked.map((m) => m.id), members.filter((m) => leftOut.has(m.id)).map((m) => m.id)); }}
+          className="btn btn-sm phx-decision-approve" />
+      </div>
+      <StatusRegion>{a.batchResult && <BatchResultMsg result={a.batchResult} onDismiss={a.dismissBatchResult} />}</StatusRegion>
+    </section>
+  );
+}
+
 export function ReviewWindow() {
   const a = useApprovals();
   const decisions = useRef<HTMLDivElement | null>(null);
@@ -325,6 +364,7 @@ export function ReviewWindow() {
         </p>
       </div>
       <Fragment key={r.id}>
+      {pending && a.planOf(r).length > 1 && <HealthPlan key={r.plan_id} a={a} record={r} />}
       {pending && (
         <div ref={decisions} className="phx-review-actions" role="group" aria-label={t("workspace.review")}>
           {!overdue && <ActionButton icon="check" label={t("approvals.approve")} help="help.approve" guide="window.review#approve" busy={locked || a.rejecting} onClick={() => { void a.approve(); }} className="btn btn-sm phx-decision-approve" />}

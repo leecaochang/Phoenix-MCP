@@ -1673,6 +1673,20 @@ async def _run_tool_batch(
             tool_name=name,
             request_id=dispatch_request_id,
         )
+        if pending and isinstance(getattr(pending["record"], "plan_id", None), str):
+            # One fix of a Health plan: the administrator reviews the plan's fixes together in
+            # Approvals, so the turn goes on to propose the rest instead of waiting on each.
+            await emit("approval_required", {
+                "approval_id": pending["approval_id"], "tool_name": name,
+                "review_url": pending.get("review_url"), "expires_at": pending.get("expires_at"),
+                "diff": pending["record"].diff, "plan_id": pending["record"].plan_id,
+            })
+            summary = "Queued with the Health plan for the administrator's review; not applied yet."
+            await emit("tool_result", {"id": tc.get("id"), "name": name, "is_error": False, "summary": summary})
+            results.append({"tool_use_id": tc.get("id"), "tool_name": name, "is_error": False,
+                            "result_text": json.dumps({"status": "queued_for_approval", "message": summary
+                                                       + " Propose the other fixes now; do not wait for this one."})})
+            return False
         if pending:
             record = pending["record"]
             try:

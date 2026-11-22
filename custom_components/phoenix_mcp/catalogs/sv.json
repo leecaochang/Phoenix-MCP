@@ -442,7 +442,8 @@
       "healthNoGrant": "Starta åtkomst för hälsokontroll först.",
       "healthActionInvalid": "Den här hälsokontrollåtgärden känns inte igen.",
       "healthFindingNotFound": "Det här fyndet finns inte i den aktuella rapporten.",
-      "healthIgnoreModeInvalid": "Välj hur länge det här fyndet ska ignoreras."
+      "healthIgnoreModeInvalid": "Välj hur länge det här fyndet ska ignoreras.",
+      "approvalBatchContinueBoolean": "continue_on_failure måste vara true eller false."
     },
     "agentchat": {
       "accessKey": "Åtkomstnyckel",
@@ -1092,7 +1093,15 @@
       "scopeExpiredHelp": "Begäranden som ingen avgjorde inom en timme.",
       "scopeCancelledHelp": "Begäranden som stängdes utan beslut, till exempel när åtkomstnyckeln återkallades.",
       "scopeHistoryHelp": "Alla begäranden som redan har avgjorts.",
-      "scopePendingHelp": "Begäranden som väntar på ditt beslut."
+      "scopePendingHelp": "Begäranden som väntar på ditt beslut.",
+      "planTitle": {
+        "one": "Hälsokontrollplan: {count} korrigering",
+        "other": "Hälsokontrollplan: {count} korrigeringar"
+      },
+      "planIntro": "De här korrigeringarna kom från en förfrågan i hälsokontrollen. Avmarkera dem du inte vill ha: de markerade körs och de andra avvisas.",
+      "planApprove": "Godkänn markerade ({count})",
+      "planLeftOut": "Utelämnad ur hälsokontrollplanen.",
+      "batchFailedEach": "Genomfördes inte: {count}. Första orsak: {reason}"
     },
     "attention": {
       "actionTitle": "Kontrollera en tidigare åtgärd",
@@ -3282,7 +3291,9 @@
       "healthExcludeKind": "Välj vilken typ av objekt som ska undantas från skanningar.",
       "healthExcludeSearch": "Hitta ett objekt att undanta.",
       "healthExcludeItem": "Hoppa över det här objektet, och allt i det, i varje skanning.",
-      "healthReleaseNotes": "Öppna versionsinformationen för den här uppdateringen."
+      "healthReleaseNotes": "Öppna versionsinformationen för den här uppdateringen.",
+      "planPick": "Ta med den här korrigeringen när du godkänner planen.",
+      "planApprove": "Kör de markerade korrigeringarna och avvisa de andra."
     },
     "guide": {
       "title": "Guide",

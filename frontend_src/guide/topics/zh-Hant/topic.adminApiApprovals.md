@@ -121,6 +121,7 @@ MESA 為確認而暫緩的核准，以及復原審核，會跳過能力檢查。
 | 欄位 | 類型 | 說明 |
 |---|---|---|
 | `approval_ids` | 字串陣列 | 必填。1 到 50 個 ID，每個為非空字串，不能重複。 |
+| `continue_on_failure` | 布林值 | 選用，預設為 `false`。為 `true` 時會嘗試每個核准，回應會增加 `failures`。健康檢查計畫會使用它，因為其中的修復彼此獨立。 |
 
 有效的請求一律回應 `200`：
 
@@ -143,6 +144,7 @@ MESA 為確認而暫緩的核准，以及復原審核，會跳過能力檢查。
 - 當每個核准都執行時，`failed` 為 `null`。其 `status` 是該項目的 HTTP 狀態。其 `error` 是該項目的錯誤代碼，否則是其 `closure_reason`，否則為 `"failed"`。
 - 當項目的錯誤帶有 `message_key` 和 `message_params` 時，`failed` 也會攜帶它們。
 - `remaining` 列出批次未嘗試的 ID。
+- `failures` 列出所有未執行的核准，格式與 `failed` 相同，僅在 `continue_on_failure` 為 `true` 時出現，此時 `failed` 是其第一項，`remaining` 為空。
 
 批次會新增一筆稽核日誌條目，而不是每個核准一筆。
 
@@ -151,6 +153,7 @@ MESA 為確認而暫緩的核准，以及復原審核，會跳過能力檢查。
 | 400 | `invalid_request` | `adminError.approvalIdsNonEmpty` | `approval_ids` 缺少、為空，或包含非空字串以外的內容。 |
 | 400 | `invalid_request` | `adminError.approvalIdsUnique` | 某個 ID 重複。 |
 | 400 | `invalid_request` | `adminError.approvalBatchMaximum` | 超過 50 個 ID。`message_params.max` 為 50。 |
+| 400 | `invalid_request` | `adminError.approvalBatchContinueBoolean` | `continue_on_failure` 不是布林值。 |
 
 ### 拒絕 {#reject}
 

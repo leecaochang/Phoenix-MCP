@@ -17,4 +17,4 @@
 
 ## 詢問代理 {#ask}
 
-選擇 **{{label:health.selectMany}}**，勾選發現，然後將它們傳送給 Agent Chat 中的健康代理。代理讀取每個發現，加以解釋，並提出它能做的修復。每項修復都在 [{{label:shell.tabApprovals}}](guide:workspace.approvals) 中等待你的核准。
+選擇 **{{label:health.selectMany}}**，勾選發現，然後將它們傳送給 Agent Chat 中的健康代理。代理讀取每個發現，加以解釋，並提出它能做的修復。每項修復都在 [{{label:shell.tabApprovals}}](guide:workspace.approvals) 中等待你的核准，一起提出的修復會組成[一個計畫](guide:window.review#health-plan)。

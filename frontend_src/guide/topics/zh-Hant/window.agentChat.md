@@ -100,6 +100,8 @@ Home Companion 金鑰無法傳送影像，也無法傳送給只讀取文字的�
 
 聊天處於健康模式時會顯示一條橫幅。選擇 **{{label:agentchat.healthLeave}}**，或選擇另一個存取金鑰，即可返回一般聊天。你的健康存取權限會一直有效，直到一小時用完。
 
+在健康模式下，代理不會等待每項修復。它在一次回答中提出的修復會一起排隊，組成[一個計畫](guide:window.review#health-plan)，並在聊天停止後仍在核准中等待。
+
 ## 保留什麼，以及在哪裡 {#privacy}
 
 每個 Home Assistant 使用者在每個瀏覽器中有一個對話，儲存在此瀏覽器中，因此重新載入後仍會存在。各分頁共用它。最新的訊息（在[{{label:settings.agentcliMemoryLabel}}](guide:window.settingsChat#chat-memory)範圍內）和工具結果會隨每則訊息傳送給提供者。除非對話記錄開啟，否則 Phoenix 不在伺服器上保留副本。

@@ -322,6 +322,11 @@ class AgentRecovery:
                 if row["status"] == "outcome_unknown"]
 
 
+def current_turn() -> str | None:
+    """The provider turn running in this context, or None outside one."""
+    return _turn_id.get()
+
+
 def recovery_turn(run: Callable) -> Callable:
     """Retain dispatch receipts until the entire provider turn succeeds.
     A turn succeeds once TURN_DELIVERED_EVENT was written live. A later client exit still

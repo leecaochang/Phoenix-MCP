@@ -186,7 +186,15 @@
       "todoItems": "Items to remove",
       "todoRemovalWarning": "Removing to-do items is permanent. Phoenix keeps no copy, so they can't be restored.",
       "todoStatusCompleted": "Completed",
-      "todoStatusNeedsAction": "Not completed"
+      "todoStatusNeedsAction": "Not completed",
+      "planTitle": {
+        "one": "Health plan: {count} fix",
+        "other": "Health plan: {count} fixes"
+      },
+      "planIntro": "These fixes came from one Health checkup request. Untick any you don't want: the ticked ones run, and the others are rejected.",
+      "planApprove": "Approve ticked ({count})",
+      "planLeftOut": "Left out of the Health plan.",
+      "batchFailedEach": "Didn't apply: {count}. First reason: {reason}"
     },
     "caps": {
       "cap_config_read": {
@@ -972,7 +980,9 @@
       "healthExcludeKind": "Choose what kind of item to exclude from scans.",
       "healthExcludeSearch": "Find an item to exclude.",
       "healthExcludeItem": "Skip this item, and everything in it, in every scan.",
-      "healthReleaseNotes": "Open this update's release notes."
+      "healthReleaseNotes": "Open this update's release notes.",
+      "planPick": "Include this fix when you approve the plan.",
+      "planApprove": "Run the ticked fixes and reject the others."
     },
     "guide": {
       "title": "Guide",
@@ -2707,7 +2717,8 @@
       "healthNoGrant": "Start Health access first.",
       "healthActionInvalid": "This Health action is not recognized.",
       "healthFindingNotFound": "This finding is not in the current report.",
-      "healthIgnoreModeInvalid": "Choose how long to ignore this finding."
+      "healthIgnoreModeInvalid": "Choose how long to ignore this finding.",
+      "approvalBatchContinueBoolean": "continue_on_failure must be true or false."
     },
     "mesaSuggestion": {
       "baseline_note": " Prohibited matches the built-in baseline for this domain, so the profile makes that intent explicit. To allow agent control behind admin approval instead, choose Confirm in Profile Editor before saving; approval applies while MESA is enforced.",

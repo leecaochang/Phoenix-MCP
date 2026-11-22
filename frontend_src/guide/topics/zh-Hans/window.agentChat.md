@@ -100,6 +100,8 @@ Home Companion 密钥无法发送图像，也无法发送给只读取文本的�
 
 聊天处于健康模式时会显示一条横幅。选择 **{{label:agentchat.healthLeave}}**，或选择另一个访问密钥，即可返回普通聊天。你的健康访问权限会一直有效，直到一小时用完。
 
+在健康模式下，代理不会等待每项修复。它在一次回答中提出的修复会一起排队，组成[一个计划](guide:window.review#health-plan)，并在聊天停止后仍在审批中等待。
+
 ## 保留什么，以及在哪里 {#privacy}
 
 每个 Home Assistant 用户在每个浏览器中有一个对话，保存在此浏览器中，因此重新加载后仍会存在。各标签页共用它。最新的消息（在[{{label:settings.agentcliMemoryLabel}}](guide:window.settingsChat#chat-memory)范围内）和工具结果会随每条消息发送给提供商。除非对话日志开启，否则 Phoenix 不在服务器上保留副本。

@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.adminApiApprovals", "title": "Approval and Change Endpoints", "parent": "topic.adminApi", "order": 20, "keywords": ["approvals API", "approve", "reject", "cancel", "versions", "rollback", "undo", "recovery", "Needs Attention", "card catalog"], "sectionKeywords": { "approvals": ["pending", "approval_id", "PendingApproval"], "list-approvals": ["in_progress", "status filter", "access_key_id"], "approve": ["approvalExecutionInterrupted", "approvalProcessing", "killSwitchEngaged", "approvalCapabilityDenied", "approvalAccessKeyInactive", "execution_failed", "refused_before_write"], "batch-approve": ["approval_ids", "batch", "applied", "remaining", "approve all"], "reject": ["reason", "closure_reason"], "cancel": ["DELETE", "admin_cancelled"], "claims": ["phoenix_mcp_approval_claimed", "phoenix_mcp_approval_resolved", "claim", "event"], "history": ["versions", "resource_type", "resource_id", "truncated"], "read-version": ["restore_refusals", "restore_active_content", "yaml_tags", "audit_only", "template_incompatible", "entity_missing"], "restore-version": ["expected_latest_id", "stale_version", "restore_unverified", "rollback", "side"], "attention": ["attention", "unknown outcome", "checked_outcome", "calendar"], "recovery": ["config-recovery", "safety copy", "snapshot", "phase"], "recovery-action": ["inspect", "reviewed", "delete", "recoveryBlocked"], "recovery-restore": ["isError", "recoveryManualOnly", "zigbee"], "card-catalog": ["custom cards", "harvest", "resource_fingerprint", "stub_config"] }, "covers": ["custom_components/phoenix_mcp/admin/approvals.py", "custom_components/phoenix_mcp/approvals.py", "custom_components/phoenix_mcp/config_recovery.py"] }
+{ "id": "topic.adminApiApprovals", "title": "Approval and Change Endpoints", "parent": "topic.adminApi", "order": 20, "keywords": ["approvals API", "approve", "reject", "cancel", "versions", "rollback", "undo", "recovery", "Needs Attention", "card catalog"], "sectionKeywords": { "approvals": ["pending", "approval_id", "PendingApproval"], "list-approvals": ["in_progress", "status filter", "access_key_id"], "approve": ["approvalExecutionInterrupted", "approvalProcessing", "killSwitchEngaged", "approvalCapabilityDenied", "approvalAccessKeyInactive", "execution_failed", "refused_before_write"], "batch-approve": ["approval_ids", "continue_on_failure", "failures", "batch", "applied", "remaining", "approve all"], "reject": ["reason", "closure_reason"], "cancel": ["DELETE", "admin_cancelled"], "claims": ["phoenix_mcp_approval_claimed", "phoenix_mcp_approval_resolved", "claim", "event"], "history": ["versions", "resource_type", "resource_id", "truncated"], "read-version": ["restore_refusals", "restore_active_content", "yaml_tags", "audit_only", "template_incompatible", "entity_missing"], "restore-version": ["expected_latest_id", "stale_version", "restore_unverified", "rollback", "side"], "attention": ["attention", "unknown outcome", "checked_outcome", "calendar"], "recovery": ["config-recovery", "safety copy", "snapshot", "phase"], "recovery-action": ["inspect", "reviewed", "delete", "recoveryBlocked"], "recovery-restore": ["isError", "recoveryManualOnly", "zigbee"], "card-catalog": ["custom cards", "harvest", "resource_fingerprint", "stub_config"] }, "covers": ["custom_components/phoenix_mcp/admin/approvals.py", "custom_components/phoenix_mcp/approvals.py", "custom_components/phoenix_mcp/config_recovery.py"] }
 ---
 These endpoints handle what agents ask you to approve and the changes they make. They cover approvals, configuration history, recovery records, Needs Attention, and the dashboard card catalog. Signing in, the error body, and request bodies work as described in [Admin API](guide:topic.adminApi).
 
@@ -121,6 +121,7 @@ Approves several approvals in order, one at a time, through the same steps as a 
 | Field | Type | Notes |
 |---|---|---|
 | `approval_ids` | array of strings | Required. 1 to 50 IDs, each a non-empty string, with no repeats. |
+| `continue_on_failure` | boolean | Optional, default `false`. With `true`, every approval is tried and the answer adds `failures`. A Health plan uses it, since its fixes are independent. |
 
 A valid request always answers `200`:
 
@@ -142,7 +143,8 @@ A valid request always answers `200`:
 - `applied` lists the approvals that ran. An approval that was already approved counts as applied.
 - `failed` is `null` when every approval ran. Its `status` is that item's HTTP status. Its `error` is the item's error code, else its `closure_reason`, else `"failed"`.
 - `failed` carries `message_key` and `message_params` when the item's error had them.
-- `remaining` lists the IDs the batch didn't try.
+- `remaining` lists the IDs the batch didn't try. It is empty when `continue_on_failure` is `true`.
+- `failures` lists every approval that didn't run, in the same shape as `failed`, and appears only when `continue_on_failure` is `true`. `failed` is then its first item.
 
 The batch adds one audit log entry, not one per approval.
 
@@ -151,6 +153,7 @@ The batch adds one audit log entry, not one per approval.
 | 400 | `invalid_request` | `adminError.approvalIdsNonEmpty` | `approval_ids` is missing, empty, or holds something other than non-empty strings. |
 | 400 | `invalid_request` | `adminError.approvalIdsUnique` | An ID repeats. |
 | 400 | `invalid_request` | `adminError.approvalBatchMaximum` | More than 50 IDs. `message_params.max` is 50. |
+| 400 | `invalid_request` | `adminError.approvalBatchContinueBoolean` | `continue_on_failure` isn't a boolean. |
 
 ### Reject {#reject}
 

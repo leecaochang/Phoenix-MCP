@@ -2585,6 +2585,46 @@ async def test_a_decision_made_while_the_turn_announces_it_is_not_missed(hass):
     assert resolved["status"] == STATUS_APPROVED
 
 
+
+async def test_a_health_plan_fix_is_queued_and_the_turn_carries_on(hass):
+    """A fix that belongs to a Health plan never blocks the turn, and its approval is left pending."""
+    provider = _ScriptedProvider([
+        [{"type": llm_base.EV_TOOL, "id": "tu1", "name": "edit_automation", "input": {}}, _done("tool_use")],
+        [{"type": llm_base.EV_TEXT, "text": "Both fixes are queued."}, _done("end_turn")],
+    ])
+    data = _loop_data()
+    pending_result = {"content": [{"type": "text", "text": json.dumps(
+        {"status": "pending_approval", "approval_id": "ap1", "review_url": "/phoenix-mcp/approvals/ap1"})}]}
+    fake_dispatch = AsyncMock(return_value=({"result": pending_result}, "m", "r", "pending_approval"))
+    record = MagicMock(status="pending", diff={"kind": "yaml_diff"}, plan_id="plan_abc")
+    events: list = []
+
+    async def emit(name, payload):
+        events.append((name, payload))
+
+    cancel = AsyncMock()
+    with patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
+        patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="sys"), \
+        patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", fake_dispatch), \
+        patch("custom_components.phoenix_mcp.agent_turn._parse_pending", return_value={
+            "approval_id": "ap1", "review_url": "/phoenix-mcp/approvals/ap1", "expires_at": None, "record": record,
+        }), \
+        patch("custom_components.phoenix_mcp.agent_turn._cancel_agent_approval", cancel):
+        async with asyncio.timeout(5):
+            await async_run_agent_turn(
+                hass=hass, data=data, access_key=MagicMock(), provider=provider,
+                session=MagicMock(), messages=[], options={}, client_ip="agentcli",
+                base_url="http://h", emit=emit, cancel=asyncio.Event(),
+            )
+
+    required = next(p for n, p in events if n == "approval_required")
+    assert required["plan_id"] == "plan_abc"
+    assert "approval_resolved" not in [n for n, _ in events]
+    cancel.assert_not_awaited()
+    assert provider.i == 2  # the model was answered at once and finished its turn
+    result = next(p for n, p in events if n == "tool_result")
+    assert (result["is_error"], result["summary"].startswith("Queued with the Health plan")) == (False, True)
+
 @pytest.mark.parametrize("approval_status", [STATUS_APPROVED, STATUS_FAILED])
 async def test_run_agent_turn_inline_approval_resume(hass, approval_status):
     provider = _ScriptedProvider([

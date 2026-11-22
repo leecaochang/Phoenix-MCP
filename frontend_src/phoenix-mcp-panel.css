@@ -3724,3 +3724,8 @@ section.phx-guide:focus-visible,
 .phx-health-chart-table table { border-collapse: collapse; font-size: 12px; margin-top: 6px; }
 .phx-health-chart-table th, .phx-health-chart-table td { padding: 2px 8px; text-align: right; border-bottom: 1px solid var(--phx-divider); }
 .agentcli-health-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; background: var(--phx-accent-lt); color: var(--phx-text); border-bottom: 1px solid var(--phx-border); }
+.phx-health-plan { border: 1px solid var(--phx-border); border-radius: var(--phx-radius-sm); padding: 10px 12px; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.phx-health-plan h4 { margin: 0; }
+.phx-health-plan ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.phx-health-plan li.is-current span { font-weight: 600; }
+.phx-health-plan label { display: flex; gap: 8px; align-items: center; }

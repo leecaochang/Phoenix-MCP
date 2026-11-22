@@ -922,7 +922,15 @@
       "scopeExpiredHelp": "Aanvragen waarover niemand binnen een uur besliste.",
       "scopeCancelledHelp": "Aanvragen die zonder beslissing zijn gesloten, bijvoorbeeld toen de toegangssleutel werd ingetrokken.",
       "scopeHistoryHelp": "Elke aanvraag waarover al is beslist.",
-      "scopePendingHelp": "Aanvragen die op je beslissing wachten."
+      "scopePendingHelp": "Aanvragen die op je beslissing wachten.",
+      "planTitle": {
+        "one": "Gezondheidsplan: {count} correctie",
+        "other": "Gezondheidsplan: {count} correcties"
+      },
+      "planIntro": "Deze correcties komen uit één verzoek van de gezondheidscheck. Haal het vinkje weg bij de correcties die je niet wilt: de aangevinkte worden uitgevoerd, de andere afgewezen.",
+      "planApprove": "Aangevinkte goedkeuren ({count})",
+      "planLeftOut": "Weggelaten uit het gezondheidsplan.",
+      "batchFailedEach": "Niet toegepast: {count}. Eerste reden: {reason}"
     },
     "agentchat": {
       "accessKey": "Toegangssleutel",
@@ -1359,7 +1367,8 @@
       "healthNoGrant": "Start eerst de gezondheidstoegang.",
       "healthActionInvalid": "Deze gezondheidsactie wordt niet herkend.",
       "healthFindingNotFound": "Deze bevinding staat niet in het huidige rapport.",
-      "healthIgnoreModeInvalid": "Kies hoe lang deze bevinding wordt genegeerd."
+      "healthIgnoreModeInvalid": "Kies hoe lang deze bevinding wordt genegeerd.",
+      "approvalBatchContinueBoolean": "continue_on_failure moet true of false zijn."
     },
     "wizard": {
       "accessSub": "Selecteer het driehoekje naast <code>light</code> om de lichtgroep te openen. Daarin staan je lichtapparaten; selecteer het driehoekje naast een apparaat om de entiteiten te zien. Of typ de naam van je licht in het filterveld. Selecteer daarna <strong>W</strong> bij een licht dat je kunt controleren, zodat de agent het kan lezen en bedienen. Je kunt later meer machtigingen toevoegen.",
@@ -3363,7 +3372,9 @@
       "healthExcludeKind": "Kies welk soort item je uitsluit van scans.",
       "healthExcludeSearch": "Vind een item om uit te sluiten.",
       "healthExcludeItem": "Sla dit item, en alles daarin, over in elke scan.",
-      "healthReleaseNotes": "Open de releaseopmerkingen van deze update."
+      "healthReleaseNotes": "Open de releaseopmerkingen van deze update.",
+      "planPick": "Neem deze correctie mee als je het plan goedkeurt.",
+      "planApprove": "Voer de aangevinkte correcties uit en wijs de andere af."
     },
     "guide": {
       "title": "Gids",

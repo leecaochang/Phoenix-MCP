@@ -442,7 +442,8 @@
       "healthNoGrant": "Start helsesjekktilgang først.",
       "healthActionInvalid": "Denne helsesjekkhandlingen gjenkjennes ikke.",
       "healthFindingNotFound": "Dette funnet er ikke i den gjeldende rapporten.",
-      "healthIgnoreModeInvalid": "Velg hvor lenge dette funnet skal ignoreres."
+      "healthIgnoreModeInvalid": "Velg hvor lenge dette funnet skal ignoreres.",
+      "approvalBatchContinueBoolean": "continue_on_failure må være true eller false."
     },
     "agentchat": {
       "accessKey": "Tilgangsnøkkel",
@@ -1092,7 +1093,15 @@
       "scopeExpiredHelp": "Forespørsler ingen avgjorde innen en time.",
       "scopeCancelledHelp": "Forespørsler lukket uten avgjørelse, for eksempel når tilgangsnøkkelen ble tilbakekalt.",
       "scopeHistoryHelp": "Alle forespørsler som allerede er avgjort.",
-      "scopePendingHelp": "Forespørsler som venter på avgjørelsen din."
+      "scopePendingHelp": "Forespørsler som venter på avgjørelsen din.",
+      "planTitle": {
+        "one": "Helsesjekkplan: {count} retting",
+        "other": "Helsesjekkplan: {count} rettinger"
+      },
+      "planIntro": "Disse rettingene kom fra én forespørsel i helsesjekken. Fjern haken ved dem du ikke vil ha: de avkryssede kjøres, og de andre avvises.",
+      "planApprove": "Godkjenn avkryssede ({count})",
+      "planLeftOut": "Utelatt fra helsesjekkplanen.",
+      "batchFailedEach": "Ble ikke utført: {count}. Første årsak: {reason}"
     },
     "attention": {
       "actionTitle": "Sjekk en tidligere handling",
@@ -3282,7 +3291,9 @@
       "healthExcludeKind": "Velg hvilken type element som skal utelates fra skanninger.",
       "healthExcludeSearch": "Finn et element som skal utelates.",
       "healthExcludeItem": "Hopp over dette elementet, og alt i det, i hver skanning.",
-      "healthReleaseNotes": "Åpne versjonsmerknadene for denne oppdateringen."
+      "healthReleaseNotes": "Åpne versjonsmerknadene for denne oppdateringen.",
+      "planPick": "Ta med denne rettingen når du godkjenner planen.",
+      "planApprove": "Kjør de avkryssede rettingene og avvis de andre."
     },
     "guide": {
       "title": "Veiledning",

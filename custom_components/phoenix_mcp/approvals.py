@@ -14,7 +14,8 @@ from homeassistant.util.dt import utcnow
 
 from .access_key_store import HealthGrantKey
 from .approval_targets import bind_targets, bound_preview, targets_bound
-from .health.fixes import HEALTH_FINDING_ARG, matching_bindings
+from .agent_recovery import current_turn
+from .health.fixes import FIX_KINDS, HEALTH_FINDING_ARG, matching_bindings
 from .conversation_log import redact_device_codes, approval_event
 from .catalog_text import notification_text
 from .capability import effective_cap
@@ -156,6 +157,8 @@ class PendingApproval:
     provider_model: tuple[str, str] | None = None
     # credential_generation() of the key when queued; None matches any generation.
     credential_generation: str | None = None
+    # A Health checkup's fixes proposed in one agent turn share this id and are reviewed together.
+    plan_id: str | None = None
     # Set on the record async_create_pending_approval returns for a repeat of a pending request,
     # so nothing announces it twice. Never stored.
     reused: bool = field(default=False, compare=False)
@@ -194,6 +197,7 @@ class PendingApproval:
             "client_ip": self.client_ip,
             "household_request": self.household_request,
             "ha_user_id": self.ha_user_id,
+            "plan_id": self.plan_id,
             "execution_started_at": (
                 self.execution_started_at.isoformat() if self.execution_started_at else None
             ),
@@ -250,6 +254,7 @@ class PendingApproval:
                 data.get("credential_generation")
                 if isinstance(data.get("credential_generation"), str) else None
             ),
+            plan_id=data.get("plan_id") if isinstance(data.get("plan_id"), str) else None,
         )
 
     def is_terminal(self) -> bool:
@@ -328,6 +333,7 @@ async def async_create_pending_approval(
     health = (store.get_access_key_by_id(access_key_id, include_internal=True)
               if access_key_id.startswith(HEALTH_KEY_PREFIX) else None)
     health_user: str | None = None
+    plan_id: str | None = None
     if isinstance(health, HealthGrantKey):
         plain = {key: value for key, value in args.items() if not (isinstance(key, str) and key.startswith("_"))}
         bindings = matching_bindings(health.health_scope, tool_name, plain)
@@ -337,6 +343,11 @@ async def async_create_pending_approval(
         diff = {**diff, "health_finding": {"refs": [item.ref for item in bindings], "title": bindings[0].title}}
         generation = credential_generation(health)
         health_user = health.created_by
+        # Fixes one agent turn proposes form one plan, reviewed together; a firmware install
+        # stays on its own, since it can leave a device unreachable.
+        turn = current_turn()
+        if turn and all(FIX_KINDS[item.kind].plan for item in bindings if item.kind in FIX_KINDS):
+            plan_id = f"plan_{turn[:16]}"
     now = utcnow()
     pending = [entry for entry in raw
                if entry.get("access_key_id") == access_key_id and entry.get("status") == STATUS_PENDING]
@@ -385,6 +396,7 @@ async def async_create_pending_approval(
         provider_model=acting_model.get(),
         # A household request was made by a Home Assistant user, not with the key's secret.
         credential_generation=generation,
+        plan_id=plan_id,
     )
     raw.append(approval.to_dict(redact_args=False))
     store.set_pending_approvals(raw)

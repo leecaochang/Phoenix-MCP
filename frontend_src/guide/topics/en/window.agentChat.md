@@ -100,6 +100,8 @@ Type `/health` to check the whole home. The chat switches to the Health agent, w
 
 A banner shows while the chat is in Health mode. Select **{{label:agentchat.healthLeave}}**, or choose another access key, to return to normal chat. Your Health access keeps running until its hour is up.
 
+In Health mode the agent doesn't wait for each fix. Fixes it proposes in one answer queue together as [one plan](guide:window.review#health-plan), and stay waiting in Approvals after the chat stops.
+
 ## What's kept, and where {#privacy}
 
 There's one conversation per browser for each Home Assistant user, kept in this browser, so it's still there after a reload. Tabs share it. The newest messages, within [{{label:settings.agentcliMemoryLabel}}](guide:window.settingsChat#chat-memory), and tool results are sent to the provider with each message. Phoenix keeps no copy on the server, except in the Conversation Log when that's on.

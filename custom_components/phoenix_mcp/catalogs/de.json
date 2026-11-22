@@ -152,7 +152,15 @@
       "scopeExpiredHelp": "Anfragen, über die niemand binnen einer Stunde entschied.",
       "scopeCancelledHelp": "Ohne Entscheidung geschlossene Anfragen, etwa wenn der Zugriffsschlüssel widerrufen wurde.",
       "scopeHistoryHelp": "Jede bereits entschiedene Anfrage.",
-      "scopePendingHelp": "Anfragen, die auf Ihre Entscheidung warten."
+      "scopePendingHelp": "Anfragen, die auf Ihre Entscheidung warten.",
+      "planTitle": {
+        "one": "Gesundheitsplan: {count} Korrektur",
+        "other": "Gesundheitsplan: {count} Korrekturen"
+      },
+      "planIntro": "Diese Korrekturen stammen aus einer Anfrage im Gesundheitscheck. Entfernen Sie das Häkchen bei denen, die Sie nicht möchten: Die angehakten werden ausgeführt, die anderen abgelehnt.",
+      "planApprove": "Angehakte genehmigen ({count})",
+      "planLeftOut": "Aus dem Gesundheitsplan ausgelassen.",
+      "batchFailedEach": "Nicht ausgeführt: {count}. Erster Grund: {reason}"
     },
     "inject": {
       "profileSet": "MESA-Profil für {key} festgelegt - zum Bearbeiten klicken",
@@ -1954,7 +1962,8 @@
       "healthNoGrant": "Starten Sie zuerst den Gesundheitszugriff.",
       "healthActionInvalid": "Diese Gesundheitsaktion ist unbekannt.",
       "healthFindingNotFound": "Dieser Befund ist nicht im aktuellen Bericht.",
-      "healthIgnoreModeInvalid": "Wählen Sie, wie lange dieser Befund ignoriert werden soll."
+      "healthIgnoreModeInvalid": "Wählen Sie, wie lange dieser Befund ignoriert werden soll.",
+      "approvalBatchContinueBoolean": "continue_on_failure muss true oder false sein."
     },
     "approvalSummary": {
       "action.optionalReason": "Optionaler Grund",
@@ -3276,7 +3285,9 @@
       "healthExcludeKind": "Wählen, welche Art von Element von Scans ausgeschlossen wird.",
       "healthExcludeSearch": "Ein Element zum Ausschließen finden.",
       "healthExcludeItem": "Dieses Element und alles darin in jedem Scan überspringen.",
-      "healthReleaseNotes": "Die Versionshinweise dieses Updates öffnen."
+      "healthReleaseNotes": "Die Versionshinweise dieses Updates öffnen.",
+      "planPick": "Diese Korrektur beim Genehmigen des Plans einschließen.",
+      "planApprove": "Die angehakten Korrekturen ausführen und die anderen ablehnen."
     },
     "guide": {
       "title": "Leitfaden",

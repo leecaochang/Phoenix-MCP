@@ -467,8 +467,11 @@ export const api = {
   // Approves several pending approvals in one admin action. The server walks them
   // in the given order and STOPS at the first failure, so the result reports what
   // was applied, what failed, and what was left untouched and still pending.
-  batchApproveApprovals: (ids: string[]) =>
-    req<BatchApproveResult>("POST", "/approvals/batch/approve", { approval_ids: ids }),
+  // A Health plan's fixes are independent, so its batch carries on past a failure and lists each one.
+  batchApproveApprovals: (ids: string[], continueOnFailure = false) =>
+    req<BatchApproveResult>("POST", "/approvals/batch/approve", {
+      approval_ids: ids, ...(continueOnFailure ? { continue_on_failure: true } : {}),
+    }),
   cancelApproval: (id: string) => req<void>("DELETE", `/approvals/${encodeURIComponent(id)}`),
 
   listVersions: (params?: { resource_type?: string; resource_id?: string; limit?: number; offset?: number }) => {

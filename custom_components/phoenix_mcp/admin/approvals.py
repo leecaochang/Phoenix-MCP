@@ -143,7 +143,9 @@ class PhoenixAdminApprovalBatchApproveView(PhoenixView):
 
     Each id goes through ``_approve_approval``, equivalent to clicking Approve for each. Stops
     at the first failure, as HA writes are not transactional and likely failures are
-    systematic; the rest stay pending and individually approvable.
+    systematic; the rest stay pending and individually approvable. With ``continue_on_failure``
+    (a Health plan, whose fixes are independent) every id is tried and ``failures`` lists each
+    one that did not apply; ``failed`` is still the first of them.
     """
 
     url = "/api/phoenix-mcp/admin/approvals/batch/approve"
@@ -170,6 +172,12 @@ class PhoenixAdminApprovalBatchApproveView(PhoenixView):
                 "invalid_request", "approval_ids must not repeat an id.", 400, rid,
                 key="approvalIdsUnique",
             )
+        carry_on = body.get("continue_on_failure", False)
+        if not isinstance(carry_on, bool):
+            return _err(
+                "invalid_request", "continue_on_failure must be true or false.", 400, rid,
+                key="approvalBatchContinueBoolean",
+            )
         if len(ids) > MAX_BATCH_APPROVALS:
             return _err(
                 "invalid_request",
@@ -179,7 +187,8 @@ class PhoenixAdminApprovalBatchApproveView(PhoenixView):
             )
 
         applied: list[dict] = []
-        failure: dict | None = None
+        failures: list[dict] = []
+        remaining: list[str] = []
         for index, approval_id in enumerate(ids):
             response = await _approve_approval(self.hass, request, approval_id)
             try:
@@ -192,7 +201,7 @@ class PhoenixAdminApprovalBatchApproveView(PhoenixView):
             if response.status == 200 and parsed.get("status") == "approved":
                 applied.append({"approval_id": approval_id, "tool_name": parsed.get("tool_name")})
                 continue
-            failure = {
+            failure: dict = {
                 "approval_id": approval_id,
                 "tool_name": parsed.get("tool_name"),
                 "status": response.status,
@@ -203,11 +212,13 @@ class PhoenixAdminApprovalBatchApproveView(PhoenixView):
                 failure["message_key"] = parsed["message_key"]
                 if parsed.get("message_params"):
                     failure["message_params"] = parsed["message_params"]
+            failures.append(failure)
+            if carry_on:
+                continue
             # Everything from here on is untouched and still pending.
             remaining = ids[index + 1:]
             break
-        else:
-            remaining = []
+        first = failures[0] if failures else None
 
         data: PhoenixData = self.hass.data[DOMAIN]
         user = request[KEY_HASS_USER]
@@ -217,17 +228,19 @@ class PhoenixAdminApprovalBatchApproveView(PhoenixView):
             access_key_name=f"admin:{user.id}",
             method="approval/batch_approve",
             resource=f"approvals:{len(ids)}",
-            outcome="allowed" if failure is None else "denied",
+            outcome="allowed" if first is None else "denied",
             client_ip="",
             settings=data.store.get_settings(),
             payload={
                 "requested": len(ids),
                 "applied": len(applied),
-                "stopped_at": failure["approval_id"] if failure else None,
+                "failed": len(failures),
+                "stopped_at": first["approval_id"] if first and not carry_on else None,
             },
         )
         return _ok(
-            {"applied": applied, "failed": failure, "remaining": remaining},
+            {"applied": applied, "failed": first, "remaining": remaining,
+             **({"failures": failures} if carry_on else {})},
             request_id=rid,
         )
 

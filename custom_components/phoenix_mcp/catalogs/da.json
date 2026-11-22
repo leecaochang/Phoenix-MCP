@@ -442,7 +442,8 @@
       "healthNoGrant": "Start sundhedsadgang først.",
       "healthActionInvalid": "Denne sundhedshandling genkendes ikke.",
       "healthFindingNotFound": "Dette fund er ikke i den aktuelle rapport.",
-      "healthIgnoreModeInvalid": "Vælg, hvor længe dette fund skal ignoreres."
+      "healthIgnoreModeInvalid": "Vælg, hvor længe dette fund skal ignoreres.",
+      "approvalBatchContinueBoolean": "continue_on_failure skal være true eller false."
     },
     "agentchat": {
       "accessKey": "Adgangsnøgle",
@@ -1092,7 +1093,15 @@
       "scopeExpiredHelp": "Anmodninger, som ingen afgjorde inden for en time.",
       "scopeCancelledHelp": "Anmodninger lukket uden en afgørelse, fx da adgangsnøglen blev tilbagekaldt.",
       "scopeHistoryHelp": "Alle anmodninger, der allerede er afgjort.",
-      "scopePendingHelp": "Anmodninger, der venter på din afgørelse."
+      "scopePendingHelp": "Anmodninger, der venter på din afgørelse.",
+      "planTitle": {
+        "one": "Sundhedsplan: {count} rettelse",
+        "other": "Sundhedsplan: {count} rettelser"
+      },
+      "planIntro": "Disse rettelser kom fra én anmodning i sundhedstjekket. Fjern fluebenet ved dem, du ikke vil have: de afkrydsede køres, og de andre afvises.",
+      "planApprove": "Godkend afkrydsede ({count})",
+      "planLeftOut": "Udeladt af sundhedsplanen.",
+      "batchFailedEach": "Blev ikke udført: {count}. Første årsag: {reason}"
     },
     "attention": {
       "actionTitle": "Kontrollér en tidligere handling",
@@ -3282,7 +3291,9 @@
       "healthExcludeKind": "Vælg, hvilken slags element der skal undtages fra scanninger.",
       "healthExcludeSearch": "Find et element, der skal undtages.",
       "healthExcludeItem": "Spring dette element og alt i det over i hver scanning.",
-      "healthReleaseNotes": "Åbn udgivelsesnoterne for denne opdatering."
+      "healthReleaseNotes": "Åbn udgivelsesnoterne for denne opdatering.",
+      "planPick": "Medtag denne rettelse, når du godkender planen.",
+      "planApprove": "Kør de afkrydsede rettelser, og afvis de andre."
     },
     "guide": {
       "title": "Guide",

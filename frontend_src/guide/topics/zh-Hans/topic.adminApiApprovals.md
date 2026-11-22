@@ -121,6 +121,7 @@ MESA 为确认而暂缓的审批，以及恢复审核，会跳过能力检查。
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `approval_ids` | 字符串数组 | 必填。1 到 50 个 ID，每个为非空字符串，不能重复。 |
+| `continue_on_failure` | 布尔值 | 可选，默认为 `false`。为 `true` 时会尝试每个审批，响应会增加 `failures`。健康检查计划会使用它，因为其中的修复彼此独立。 |
 
 有效的请求始终返回 `200`：
 
@@ -143,6 +144,7 @@ MESA 为确认而暂缓的审批，以及恢复审核，会跳过能力检查。
 - 当每个审批都运行时，`failed` 为 `null`。其 `status` 是该项目的 HTTP 状态。其 `error` 是该项目的错误代码，否则是其 `closure_reason`，否则为 `"failed"`。
 - 当项目的错误带有 `message_key` 和 `message_params` 时，`failed` 也会携带它们。
 - `remaining` 列出批处理未尝试的 ID。
+- `failures` 列出所有未运行的审批，格式与 `failed` 相同，仅在 `continue_on_failure` 为 `true` 时出现，此时 `failed` 是其第一项，`remaining` 为空。
 
 批处理会添加一条审计日志条目，而不是每个审批一条。
 
@@ -151,6 +153,7 @@ MESA 为确认而暂缓的审批，以及恢复审核，会跳过能力检查。
 | 400 | `invalid_request` | `adminError.approvalIdsNonEmpty` | `approval_ids` 缺失、为空，或包含非空字符串以外的内容。 |
 | 400 | `invalid_request` | `adminError.approvalIdsUnique` | 某个 ID 重复。 |
 | 400 | `invalid_request` | `adminError.approvalBatchMaximum` | 超过 50 个 ID。`message_params.max` 为 50。 |
+| 400 | `invalid_request` | `adminError.approvalBatchContinueBoolean` | `continue_on_failure` 不是布尔值。 |
 
 ### 拒绝 {#reject}
 

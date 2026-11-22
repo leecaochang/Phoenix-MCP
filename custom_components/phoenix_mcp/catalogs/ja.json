@@ -186,7 +186,15 @@
       "scopeExpiredHelp": "一時間以内に誰も決定しなかったリクエストです。",
       "scopeCancelledHelp": "アクセスキーの取り消しなどにより、決定されないまま閉じられたリクエストです。",
       "scopeHistoryHelp": "決定済みのすべてのリクエストです。",
-      "scopePendingHelp": "決定を待っているリクエストです。"
+      "scopePendingHelp": "決定を待っているリクエストです。",
+      "planTitle": {
+        "one": "ヘルスチェックの計画: {count} 件の修正",
+        "other": "ヘルスチェックの計画: {count} 件の修正"
+      },
+      "planIntro": "これらの修正は一回のヘルスチェックの依頼から出たものです。不要なものはチェックを外してください。チェックしたものが実行され、それ以外は却下されます。",
+      "planApprove": "チェックしたものを承認 ({count})",
+      "planLeftOut": "ヘルスチェックの計画から除外されました。",
+      "batchFailedEach": "適用されなかったもの: {count}。最初の理由: {reason}"
     },
     "caps": {
       "cap_config_read": {
@@ -1292,7 +1300,8 @@
       "healthNoGrant": "先にヘルスチェックのアクセスを開始してください。",
       "healthActionInvalid": "このヘルスチェック操作は認識されません。",
       "healthFindingNotFound": "この検出結果は現在のレポートにありません。",
-      "healthIgnoreModeInvalid": "この検出結果を無視する期間を選んでください。"
+      "healthIgnoreModeInvalid": "この検出結果を無視する期間を選んでください。",
+      "approvalBatchContinueBoolean": "continue_on_failure は true または false である必要があります。"
     },
     "agentchat": {
       "accessKey": "アクセスキー",
@@ -3276,7 +3285,9 @@
       "healthExcludeKind": "スキャンから除外する項目の種類を選びます。",
       "healthExcludeSearch": "除外する項目を検索します。",
       "healthExcludeItem": "すべてのスキャンで、この項目とそこに含まれるものをすべてスキップします。",
-      "healthReleaseNotes": "この更新のリリースノートを開きます。"
+      "healthReleaseNotes": "この更新のリリースノートを開きます。",
+      "planPick": "計画を承認するときにこの修正を含めます。",
+      "planApprove": "チェックした修正を実行し、それ以外を却下します。"
     },
     "guide": {
       "title": "ガイド",

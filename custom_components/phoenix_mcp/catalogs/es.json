@@ -607,7 +607,15 @@
       "scopeExpiredHelp": "Solicitudes que nadie decidió en el plazo de una hora.",
       "scopeCancelledHelp": "Solicitudes cerradas sin decisión, por ejemplo al revocarse la clave de acceso.",
       "scopeHistoryHelp": "Todas las solicitudes ya decididas.",
-      "scopePendingHelp": "Solicitudes que esperan su decisión."
+      "scopePendingHelp": "Solicitudes que esperan su decisión.",
+      "planTitle": {
+        "one": "Plan de salud: {count} corrección",
+        "other": "Plan de salud: {count} correcciones"
+      },
+      "planIntro": "Estas correcciones proceden de una sola solicitud de la revisión de salud. Desmarque las que no quiera: las marcadas se ejecutan y las demás se rechazan.",
+      "planApprove": "Aprobar marcadas ({count})",
+      "planLeftOut": "Excluida del plan de salud.",
+      "batchFailedEach": "No se aplicaron: {count}. Primer motivo: {reason}"
     },
     "wizard": {
       "accessSub": "Seleccione el triángulo junto a <code>light</code> para abrir el grupo de luces. Muestra sus dispositivos de luz; seleccione el triángulo junto a un dispositivo para ver sus entidades. O escriba el nombre de su luz en el cuadro de filtro. Después seleccione <strong>W</strong> en una luz que pueda comprobar, para que el agente pueda leerla y controlarla. Puede añadir más permisos más adelante.",
@@ -1309,7 +1317,8 @@
       "healthNoGrant": "Inicie primero el acceso de salud.",
       "healthActionInvalid": "No se reconoce esta acción de salud.",
       "healthFindingNotFound": "Este hallazgo no está en el informe actual.",
-      "healthIgnoreModeInvalid": "Elija durante cuánto tiempo ignorar este hallazgo."
+      "healthIgnoreModeInvalid": "Elija durante cuánto tiempo ignorar este hallazgo.",
+      "approvalBatchContinueBoolean": "continue_on_failure debe ser true o false."
     },
     "accessKeys": {
       "announceAllHelp": "Ofrezca a los agentes de esta clave todas las herramientas, incluso las que no puede usar. Solo para solucionar problemas; consume más tokens.",
@@ -3276,7 +3285,9 @@
       "healthExcludeKind": "Elija qué tipo de elemento excluir de los análisis.",
       "healthExcludeSearch": "Busque un elemento que excluir.",
       "healthExcludeItem": "Omita este elemento, y todo lo que contiene, en cada análisis.",
-      "healthReleaseNotes": "Abra las notas de la versión de esta actualización."
+      "healthReleaseNotes": "Abra las notas de la versión de esta actualización.",
+      "planPick": "Incluya esta corrección al aprobar el plan.",
+      "planApprove": "Ejecute las correcciones marcadas y rechace las demás."
     },
     "guide": {
       "title": "Guía",

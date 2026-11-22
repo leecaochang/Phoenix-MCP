@@ -1,5 +1,5 @@
 ---
-{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["差异", "比较", "决定"], "sectionKeywords": { "reject": ["原因", "拒绝请求"], "change": ["更改前", "更改后", "预览", "代码编辑器", "并排", "使用方", "关联", "删除"] } }
+{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["差异", "比较", "决定"], "sectionKeywords": { "health-plan": ["计划", "健康检查", "多项修复"], "reject": ["原因", "拒绝请求"], "change": ["更改前", "更改后", "预览", "代码编辑器", "并排", "使用方", "关联", "删除"] } }
 ---
 准确显示所选请求会更改什么，并让你做出决定。已决定的请求会保留在{{label:workspace.review}}中，并显示其结果。
 
@@ -20,6 +20,12 @@
 拒绝请求。**{{label:approvals.reject}}** 会打开一个用于填写可选原因的框，智能体会收到该原因，以便调整下一次提议。按 Enter 或选择 **{{label:approvals.confirmReject}}** 拒绝，或选择 **{{label:approvals.cancelReject}}** 退出。
 
 你输入的原因也会同步到 Agent Chat 的 {{label:agentchat.reject}} 按钮。
+
+## 健康检查计划 {#health-plan}
+
+当健康代理在一次回答中提出多项修复时，审阅会把它们作为一个计划一起显示，每项都有复选框。
+
+取消勾选不需要的项，然后选择 **批准已勾选的项**。已勾选的修复会逐一执行，其中一项失败不会阻止其余各项。未勾选的项会以"未纳入健康检查计划"为理由被拒绝。固件更新从不加入计划。
 
 ## 更改 {#change}
 

@@ -934,7 +934,17 @@
       "scopeExpiredHelp": "Żądania, których nikt nie rozstrzygnął w ciągu godziny.",
       "scopeCancelledHelp": "Żądania zamknięte bez decyzji, na przykład po unieważnieniu klucza dostępu.",
       "scopeHistoryHelp": "Każde już rozstrzygnięte żądanie.",
-      "scopePendingHelp": "Żądania czekające na Twoją decyzję."
+      "scopePendingHelp": "Żądania czekające na Twoją decyzję.",
+      "planTitle": {
+        "one": "Plan przeglądu stanu: {count} poprawka",
+        "few": "Plan przeglądu stanu: {count} poprawki",
+        "many": "Plan przeglądu stanu: {count} poprawek",
+        "other": "Plan przeglądu stanu: {count} poprawki"
+      },
+      "planIntro": "Te poprawki pochodzą z jednej prośby przeglądu stanu. Odznacz te, których nie chcesz: zaznaczone zostaną wykonane, a pozostałe odrzucone.",
+      "planApprove": "Zatwierdź zaznaczone ({count})",
+      "planLeftOut": "Pominięto w planie przeglądu stanu.",
+      "batchFailedEach": "Nie zastosowano: {count}. Pierwszy powód: {reason}"
     },
     "agentchat": {
       "accessKey": "Klucz dostępu",
@@ -1379,7 +1389,8 @@
       "healthNoGrant": "Najpierw uruchom dostęp do przeglądu stanu.",
       "healthActionInvalid": "Ta czynność przeglądu stanu nie jest rozpoznawana.",
       "healthFindingNotFound": "Tego wyniku nie ma w bieżącym raporcie.",
-      "healthIgnoreModeInvalid": "Wybierz, jak długo ignorować ten wynik."
+      "healthIgnoreModeInvalid": "Wybierz, jak długo ignorować ten wynik.",
+      "approvalBatchContinueBoolean": "continue_on_failure musi mieć wartość true lub false."
     },
     "wizard": {
       "accessSub": "Wybierz trójkąt obok <code>light</code>, aby otworzyć grupę świateł. Zawiera ona Twoje urządzenia oświetleniowe; wybierz trójkąt obok urządzenia, aby zobaczyć jego encje. Możesz też wpisać nazwę światła w polu filtra. Następnie wybierz <strong>W</strong> przy świetle, które możesz sprawdzić, aby agent mógł je odczytywać i nim sterować. Więcej uprawnień możesz dodać później.",
@@ -3429,7 +3440,9 @@
       "healthExcludeKind": "Wybierz rodzaj elementów do wykluczenia ze skanowań.",
       "healthExcludeSearch": "Znajdź element do wykluczenia.",
       "healthExcludeItem": "Pomijaj ten element i wszystko w nim w każdym skanowaniu.",
-      "healthReleaseNotes": "Otwórz informacje o wydaniu tej aktualizacji."
+      "healthReleaseNotes": "Otwórz informacje o wydaniu tej aktualizacji.",
+      "planPick": "Uwzględnij tę poprawkę przy zatwierdzaniu planu.",
+      "planApprove": "Wykonaj zaznaczone poprawki i odrzuć pozostałe."
     },
     "guide": {
       "title": "Przewodnik",

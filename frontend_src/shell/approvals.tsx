@@ -89,6 +89,10 @@ export interface ApprovalsState {
   batchResult: BatchApproveResult | null;
   dismissBatchResult: () => void;
   approveSelected: () => Promise<void>;
+  /** The pending requests of this request's Health plan, in the order they were queued; empty outside one. */
+  planOf: (record: ApprovalRecord) => ApprovalRecord[];
+  /** Approve the ticked fixes of a plan, carrying on past failures, and reject the rest. */
+  decidePlan: (approve: string[], leaveOut: string[]) => Promise<void>;
 }
 
 const ApprovalsContext = createContext<ApprovalsState | null>(null);
@@ -478,6 +482,30 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     }
   }, [selectableIds, picked, batchBusy, scope, loadPending, loadOthers, onCountChange]);
 
+  const planOf = useCallback((record: ApprovalRecord) => (record.plan_id
+    ? records.filter((r) => r.plan_id === record.plan_id && r.status === "pending" && !isOverdue(r))
+      // ISO timestamps order correctly as plain strings.
+      .sort((x, y) => (x.created_at < y.created_at ? -1 : x.created_at > y.created_at ? 1 : 0))
+    : []), [records]);
+
+  const decidePlan = useCallback(async (approveIds: string[], leaveOut: string[]) => {
+    if (batchBusy || (approveIds.length === 0 && leaveOut.length === 0)) return;
+    setBatchBusy(true);
+    setBatchResult(null);
+    try {
+      if (approveIds.length) setBatchResult(await api.batchApproveApprovals(approveIds, true));
+      // Unticked fixes are closed as the operator's choice, with a reason the agent can read.
+      for (const id of leaveOut) await api.rejectApproval(id, { reason: t("approvals.planLeftOut") });
+      if (scope === "pending") await loadPending(0);
+      else await loadOthers(0);
+      onCountChange?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("approvals.approveFailed"));
+    } finally {
+      setBatchBusy(false);
+    }
+  }, [batchBusy, scope, loadPending, loadOthers, onCountChange]);
+
   const value: ApprovalsState = {
     scope, setScope: chooseScope, search, setSearch, shown, loading, loadingMore, error, hasMore, pendingTotal, refresh, loadMore, isClaimed,
     current, select, neighbour, step, locked,
@@ -497,6 +525,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     }),
     toggleAll: () => setPicked(allPicked ? new Set() : new Set(selectableIds.slice(0, MAX_BATCH_APPROVALS))),
     batchBusy, batchResult, dismissBatchResult: () => setBatchResult(null), approveSelected,
+    planOf, decidePlan,
   };
   return <ApprovalsContext.Provider value={value}>{children}</ApprovalsContext.Provider>;
 }

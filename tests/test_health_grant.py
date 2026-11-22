@@ -302,15 +302,22 @@ async def test_reference_fixes_queue_for_their_own_finding_only(hass, health, ad
         {"ref": "hf_scene", "name": "Evening", "fix": {"kind": "edit_scene", "target": "s1",
                                                        "entities": ["light.gone", "light.kitchen"]}},
     ], frozenset(), key)
+    from custom_components.phoenix_mcp.agent_recovery import _turn_id
+
     scene = {"scene_id": "s1", "config": {"name": "Evening", "entities": {"light.kitchen": "on"}}}
-    _result, outcome, _ = await _call_tool("edit_scene", scene, key, hass, health)
-    assert outcome == "pending_approval", _result
     automation = {"automation_id": "a1", "config": {
         "alias": "Morning", "triggers": [{"trigger": "state", "entity_id": "light.kitchen"}],
         "actions": [{"action": "light.turn_on", "target": {"entity_id": "light.kitchen"}}]}}
-    _result, outcome, _ = await _call_tool("edit_automation", automation, key, hass, health)
-    assert outcome == "pending_approval", _result
+    token = _turn_id.set("0123456789abcdef0123")  # one agent turn proposes both fixes
+    try:
+        _result, outcome, _ = await _call_tool("edit_scene", scene, key, hass, health)
+        assert outcome == "pending_approval", _result
+        _result, outcome, _ = await _call_tool("edit_automation", automation, key, hass, health)
+        assert outcome == "pending_approval", _result
+    finally:
+        _turn_id.reset(token)
     queued = {item["tool_name"]: item for item in health.store.get_pending_approvals()}
+    assert {item["plan_id"] for item in queued.values()} == {"plan_0123456789abcdef"}
     assert {name: item["args"][HEALTH_FINDING_ARG] for name, item in queued.items()} == {
         "edit_scene": ["hf_scene"], "edit_automation": ["hf_auto"]}
     # Executing the approved scene edit needs the scene's own members, the missing one included.
@@ -322,3 +329,24 @@ async def test_reference_fixes_queue_for_their_own_finding_only(hass, health, ad
     other = {"scene_id": "s2", "config": {"name": "Night", "entities": {"light.kitchen": "off"}}}
     _result, outcome, _ = await _call_tool("edit_scene", other, key, hass, health)
     assert outcome == "denied"
+
+
+async def test_firmware_and_calls_outside_a_turn_never_join_a_plan(hass, health, admin, world):
+    """A firmware install stays on its own; a fix queued outside an agent turn has no plan."""
+    from custom_components.phoenix_mcp.agent_recovery import _turn_id
+
+    key = await health.health.async_start(admin.id)
+    firmware = FixBinding("hf_fw", "firmware_install", "call_service", world["update"], title="Hub firmware")
+    key.health_scope = HealthScope(write_entities=frozenset({world["update"]}), write_devices=frozenset({world["device"].id}),
+                                   bindings=(firmware,))
+    call = {"service": {"domain": "update", "name": "install"}, "targets": [{"kind": "entity", "ids": [world["update"]]}]}
+    token = _turn_id.set("fedcba9876543210fedc")
+    try:
+        _result, outcome, _ = await _call_tool("call_service", call, key, hass, health)
+    finally:
+        _turn_id.reset(token)
+    assert outcome == "pending_approval", _result
+    key.health_scope = _scope(world)
+    _result, outcome, _ = await _call_tool("call_service", call, key, hass, health)
+    assert outcome == "pending_approval", _result
+    assert [item["plan_id"] for item in health.store.get_pending_approvals()] == [None, None]
