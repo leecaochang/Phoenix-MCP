@@ -20,7 +20,7 @@ from homeassistant.core import callback, HomeAssistant
 from homeassistant.util import dt as dt_util
 from homeassistant.util.dt import utcnow
 
-from .access_key_store import AccessKeyRecord
+from .access_key_store import AccessKeyRecord, is_health
 from .view_base import _err
 from .agent_recovery import recovery_turn, RecoveryRequired, tool_is_read_only
 from .agent_dispatch import dispatch_agent_tool
@@ -32,6 +32,7 @@ from .approvals import (
 from .audit import generate_request_id
 from .locales import canonical_language
 from .const import (
+    HEALTH_KEY_PREFIX,
     ENGLISH_ONLY_CONVERSATION_STYLES,
     DOMAIN, HOME_COMPANION_FORMAT_ERROR_CODES, HOME_COMPANION_MAX_FORMAT_CORRECTIONS,
     MAX_TOOL_NAME_LENGTH, MESA_APPROVED_EXECUTOR,
@@ -2465,11 +2466,13 @@ async def _run_headless_turn(
     if data.agent_recovery.needs_attention(access_key.id):
         return _HeadlessTurnResult("", [], outcome=TURN_OUTCOME_UNKNOWN, blocked_by_prior_action=True)
 
-    review_state = None if is_companion(access_key) else create_review_state(data, access_key, routing_surface)
+    # Home Companion and Health keys carry a small fixed catalog: no review, no lazy loading.
+    fixed_catalog = is_companion(access_key) or is_health(access_key)
+    review_state = None if fixed_catalog else create_review_state(data, access_key, routing_surface)
     agent_tools = build_agent_tool_list(access_key, data, routing_surface)
-    search = _tool_search(provider, agent_tools, surface=routing_surface, exempt=is_companion(access_key))
+    search = _tool_search(provider, agent_tools, surface=routing_surface, exempt=fixed_catalog)
     loader = None if search is not None else _tool_loader(
-        provider, agent_tools, surface=routing_surface, exempt=is_companion(access_key))
+        provider, agent_tools, surface=routing_surface, exempt=fixed_catalog)
     if loader is not None:
         system += loader.directory()
     if search is not None:
@@ -2603,7 +2606,8 @@ def _current_dispatch_access_key(data: PhoenixData, access_key_id: str) -> Acces
         or data.store.get_settings().kill_switch
     ):
         return None
-    access_key = data.store.get_access_key_by_id(access_key_id)
+    access_key = data.store.get_access_key_by_id(access_key_id, include_internal=True) if access_key_id.startswith(
+        HEALTH_KEY_PREFIX) else data.store.get_access_key_by_id(access_key_id)
     if access_key is None or not access_key.is_valid():
         return None
     return _zero_inline_wait(access_key)

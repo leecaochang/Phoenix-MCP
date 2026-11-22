@@ -1,0 +1,169 @@
+"""A scan reads a real Core home and ranks what is wrong, one cause per finding.
+
+Offline devices behind a failed integration fold into that integration's finding, switched-off
+sections are skipped, exclusions hide what they cover, and a cancelled scan keeps what finished.
+"""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from unittest.mock import MagicMock
+
+import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.util.dt import utcnow
+from pytest_homeassistant.common import MockConfigEntry
+
+from custom_components.phoenix_mcp.audit import AuditLog
+from custom_components.phoenix_mcp.data import PhoenixData
+from custom_components.phoenix_mcp.health.manager import HealthManager
+from custom_components.phoenix_mcp.health.report import build_report
+from custom_components.phoenix_mcp.health.scan import build_scope, merge_partial, new_progress, run_scan
+from custom_components.phoenix_mcp.health.store import HealthStore
+from custom_components.phoenix_mcp.rate_limiter import RateLimiter
+
+
+@pytest.fixture
+async def admin(hass: HomeAssistant):
+    return await hass.auth.async_create_user("Admin", group_ids=["system-admin"])
+
+
+@pytest.fixture
+async def health(hass: HomeAssistant, access_key_store):
+    data = PhoenixData(store=access_key_store, rate_limiter=RateLimiter(), audit=MagicMock(spec=AuditLog), hass=hass)
+    data.health_store = HealthStore()
+    data.health = HealthManager(hass, data, data.health_store)
+    yield data
+    data.health.async_unload()
+    if data.sensor_flush_cancel is not None:
+        data.sensor_flush_cancel()
+
+
+def _device(hass, entry, name, *, via=None):
+    return dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(entry.domain, name)}, name=name,
+        **({"via_device_id": via.id} if via is not None else {}))
+
+
+def _entity(hass, entry, device, domain, object_id, state, attributes=None, *, since=None):
+    registry = er.async_get(hass)
+    item = registry.async_get_or_create(domain, entry.domain, object_id, device_id=device.id if device else None,
+                                        config_entry=entry, suggested_object_id=object_id)
+    hass.states.async_set(item.entity_id, state, attributes or {}, timestamp=(since or utcnow()).timestamp())
+    return item.entity_id
+
+
+@pytest.fixture
+def home(hass: HomeAssistant):
+    long_ago = utcnow() - timedelta(days=2)
+    hub_entry = MockConfigEntry(domain="hubby", title="Hubby")
+    hub_entry.add_to_hass(hass)
+    hub = _device(hass, hub_entry, "Hub")
+    _entity(hass, hub_entry, hub, "sensor", "hub_status", "unavailable", since=long_ago)
+    bulb = _device(hass, hub_entry, "Bulb", via=hub)
+    _entity(hass, hub_entry, bulb, "light", "bulb", "unavailable", since=long_ago)
+    remote = _device(hass, hub_entry, "Remote")
+    _entity(hass, hub_entry, remote, "sensor", "remote_battery", "80")
+    ok_entry = MockConfigEntry(domain="fine", title="Fine")
+    ok_entry.add_to_hass(hass)
+    lamp = _device(hass, ok_entry, "Lamp")
+    _entity(hass, ok_entry, lamp, "light", "lamp", "on")
+    _entity(hass, ok_entry, lamp, "binary_sensor", "lamp_fault", "on", {"device_class": "problem"}, since=long_ago)
+    _entity(hass, ok_entry, lamp, "update", "lamp_firmware", "on",
+            {"installed_version": "1.0", "latest_version": "1.1", "title": "Lamp firmware"})
+    broken = MockConfigEntry(domain="broken", title="Broken cloud", state=ConfigEntryState.SETUP_ERROR)
+    broken.add_to_hass(hass)
+    dead = _device(hass, broken, "Cloud plug")
+    _entity(hass, broken, dead, "switch", "cloud_plug", "unavailable", since=long_ago)
+    ir.async_create_issue(hass, "fine", "needs_fix", is_fixable=True, severity=ir.IssueSeverity.ERROR,
+                          translation_key="needs_fix")
+    return {"hub": hub, "bulb": bulb, "broken": broken, "lamp": lamp}
+
+
+async def _scan(hass, health, admin) -> dict:
+    key = await health.health.async_start(admin.id)
+    return await run_scan(hass, health, key, new_progress(key))
+
+
+def _by_problem(scan: dict) -> dict[str, list[dict]]:
+    out: dict[str, list[dict]] = {}
+    for finding in scan["findings"]:
+        out.setdefault(finding["problem"], []).append(finding)
+    return out
+
+
+async def test_a_scan_ranks_one_finding_per_cause(hass, health, admin, home):
+    scan = await _scan(hass, health, admin)
+    found = _by_problem(scan)
+    # The hub is down and the bulb behind it folds into the hub's finding.
+    offline = found["device_offline"]
+    assert [item["name"] for item in offline] == ["Hub"] and offline[0]["affects"] == ["Bulb"]
+    assert offline[0]["severity"] == "high"
+    # The cloud plug's integration failed to start, so it is that finding, with a reload fix.
+    broken = found["integration_broken"][0]
+    assert broken["object_id"] == home["broken"].entry_id and broken["affects"] == ["Cloud plug"]
+    assert broken["fix"]["kind"] == "reload_integration"
+    assert found["problem_reported"][0]["severity"] == "high"
+    update = found["firmware_pending"][0] if "firmware_pending" in found else found["update_pending"][0]
+    assert update["fix"]["target"].startswith("update.")
+    assert found["repair_open"][0]["fix"]["kind"] == "fix_repair"
+    assert all(item["ref"].startswith("hf_") and item["fingerprint"] for item in scan["findings"])
+
+
+async def test_the_scope_binds_each_fix_to_its_object(hass, health, admin, home):
+    scan = await _scan(hass, health, admin)
+    key = health.health.grant_for(admin.id)
+    scope = build_scope(scan["findings"], frozenset(), key)
+    assert home["broken"].entry_id in scope.write_entries
+    assert any(binding.tool == "fix_repair" and binding.target.startswith("repair_") for binding in scope.bindings)
+    assert any(binding.tool == "call_service" for binding in scope.bindings)
+
+
+async def test_switched_off_and_excluded(hass, health, admin, home):
+    health.health_store.settings.sections["problems"] = False
+    health.health_store.set_exclusions({"devices": [home["hub"].id]})
+    scan = await _scan(hass, health, admin)
+    found = _by_problem(scan)
+    assert "problem_reported" not in found
+    assert scan["coverage"]["problems"]["status"] == "off"
+    assert all(item["object_id"] != home["hub"].id for item in found.get("device_offline", []))
+
+
+async def test_ignores_and_new_marks_in_the_report(hass, health, admin, home):
+    store = health.health_store
+    first = await _scan(hass, health, admin)
+    store.add_scan(first)
+    target = first["findings"][0]
+    store.ignores[target["ref"]] = {"ref": target["ref"], "mode": "until_changed", "fingerprint": target["fingerprint"]}
+    second = await _scan(hass, health, admin)
+    store.add_scan(second)
+    report = build_report(store, utcnow())
+    row = next(item for item in report["findings"] if item["ref"] == target["ref"])
+    assert row["ignored"] and not row["new"]
+    assert "fingerprint" not in row
+
+
+async def test_a_whole_integration_down_is_one_finding_with_a_reload(hass, health, admin):
+    long_ago = utcnow() - timedelta(days=2)
+    entry = MockConfigEntry(domain="meshy", title="Mesh")
+    entry.add_to_hass(hass)
+    for name in ("Plug A", "Plug B"):
+        device = _device(hass, entry, name)
+        _entity(hass, entry, device, "switch", name.lower().replace(" ", "_"), "unavailable", since=long_ago)
+    found = _by_problem(await _scan(hass, health, admin))
+    grouped = found["integration_devices_offline"][0]
+    assert grouped["affects"] == ["Plug A", "Plug B"] and grouped["fix"]["kind"] == "reload_integration"
+    assert "device_offline" not in found
+
+
+def test_a_cancelled_scan_carries_what_it_did_not_finish():
+    previous = {"findings": [{"ref": "a", "section": "logs"}, {"ref": "b", "section": "devices"}]}
+    scan = {"findings": [{"ref": "c", "section": "devices"}],
+            "coverage": {"devices": {"status": "scanned"}, "logs": {"status": "cancelled"}}}
+    merged = merge_partial(scan, previous)
+    assert [item["ref"] for item in merged["findings"]] == ["c", "a"]
+    assert merged["findings"][1]["not_scanned"] is True

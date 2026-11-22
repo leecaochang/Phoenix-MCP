@@ -13,7 +13,7 @@ import secrets
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, cast
+from typing import Any, TypeGuard, cast
 
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers.json import json_bytes, json_fragment
@@ -35,6 +35,7 @@ from .const import (
     PERSONA_CUSTOM, PERSONA_HOME_COMPANION, PERSONA_NAMES, STORAGE_KEY, STORAGE_VERSION,
     ACCESS_KEY_HEX_LENGTH, ACCESS_KEY_PREFIX,
 )
+from .health.scope import EMPTY_SCOPE, HealthScope
 from .personas import detect_persona
 from .provider_constants import (
     AGENT_CHAT_MAX_ITERATIONS, AGENT_CHAT_MAX_ITERATIONS_MAX, AGENT_CHAT_MAX_ITERATIONS_MIN,
@@ -534,6 +535,22 @@ class AccessKeyRecord:
 
 
 @dataclass
+class HealthGrantKey(AccessKeyRecord):
+    """An administrator's Health checkup grant: in memory only, never listed, never presented.
+
+    Its hash belongs to a secret discarded at creation, so no bearer token matches it, and
+    public lookups never return it. ``health_scope`` is replaced whole on each scan.
+    """
+
+    health_scope: HealthScope = EMPTY_SCOPE
+
+
+def is_health(access_key: object) -> TypeGuard[HealthGrantKey]:
+    """Whether a key is a Health grant; survives ``dataclasses.replace`` copies."""
+    return isinstance(access_key, HealthGrantKey)
+
+
+@dataclass
 class ArchivedAccessKeyRecord:
     """Archived snapshot of a revoked or expired access key. Retained for audit purposes.
 
@@ -698,6 +715,8 @@ class GlobalSettings:
     # via the global inject module (still opened only from the Phoenix MCP panel button,
     # falling back to panel-only if injection is unsupported); False = Phoenix MCP panel only.
     agentcli_global: bool = True
+    # Health Checkup: the workspace, /health and Health grants. Off ends every grant.
+    health_enabled: bool = True
     agentcli_conversation_style: str = CONVERSATION_STYLE_DIRECT
     agentcli_detail_level: str = DETAIL_LEVEL_CONCISE
     agentcli_home_focused: bool = False
@@ -775,6 +794,7 @@ class GlobalSettings:
             "agentcli_memory_chars": self.agentcli_memory_chars,
             "agentcli_max_iterations": self.agentcli_max_iterations,
             "agentcli_global": self.agentcli_global,
+            "health_enabled": self.health_enabled,
             "agentcli_conversation_style": self.agentcli_conversation_style,
             "agentcli_detail_level": self.agentcli_detail_level,
             "agentcli_home_focused": self.agentcli_home_focused,
@@ -844,6 +864,7 @@ class GlobalSettings:
                 AGENT_CHAT_MAX_ITERATIONS_MIN, AGENT_CHAT_MAX_ITERATIONS_MAX, AGENT_CHAT_MAX_ITERATIONS,
             ),
             agentcli_global=bool(data.get("agentcli_global", True)),
+            health_enabled=data.get("health_enabled", True) is not False,
             agentcli_conversation_style=_closed_choice(
                 data.get("agentcli_conversation_style"), CONVERSATION_STYLES,
                 CONVERSATION_STYLE_DIRECT,
@@ -955,6 +976,8 @@ class AccessKeyStore:
         self._usage_version = 0
         self._saved_usage_version = 0
         self._access_keys: dict[str, AccessKeyRecord] = {}
+        # Health grants: never persisted here, listed, archived or matched by a public lookup.
+        self._internal_keys: dict[str, HealthGrantKey] = {}
         self._archived: dict[str, ArchivedAccessKeyRecord] = {}
         self._pending_approvals: list[dict] = []
         self._settings: GlobalSettings = GlobalSettings()
@@ -1154,15 +1177,33 @@ class AccessKeyStore:
         await self.async_save()
         return record, raw_access_key
 
-    def get_access_key_by_id(self, access_key_id: str) -> AccessKeyRecord | None:
-        return self._access_keys.get(access_key_id)
+    def get_access_key_by_id(self, access_key_id: str, *, include_internal: bool = False) -> AccessKeyRecord | None:
+        """Find a key by id; Health grants only for the few callers that pass ``include_internal``."""
+        found = self._access_keys.get(access_key_id)
+        if found is None and include_internal and isinstance(access_key_id, str):
+            return self._internal_keys.get(access_key_id)
+        return found
 
-    def get_access_key_by_hash(self, access_key_hash: str) -> AccessKeyRecord | None:
+    def get_access_key_by_hash(self, access_key_hash: str, *, include_internal: bool = False) -> AccessKeyRecord | None:
         """Find an access key by `hmac.compare_digest` over SHA-256 hashes, never `==`."""
-        for access_key in self._access_keys.values():
+        keys: list[AccessKeyRecord] = list(self._access_keys.values())
+        if include_internal:
+            keys.extend(self._internal_keys.values())
+        for access_key in keys:
             if hmac_compare(access_key.access_key_hash, access_key_hash):
                 return access_key
         return None
+
+    def put_internal_key(self, access_key: HealthGrantKey) -> None:
+        """Hold a Health grant in memory, replacing any with the same id."""
+        self._internal_keys[access_key.id] = access_key
+
+    def pop_internal_key(self, access_key_id: str) -> HealthGrantKey | None:
+        """Remove a Health grant from memory and return it."""
+        return self._internal_keys.pop(access_key_id, None)
+
+    def list_internal_keys(self) -> list[HealthGrantKey]:
+        return list(self._internal_keys.values())
 
     def list_access_keys(self) -> list[AccessKeyRecord]:
         return list(self._access_keys.values())
@@ -1543,6 +1584,7 @@ class AccessKeyStore:
         Pending approvals go too, as they would orphan. The admin handler captures them first.
         """
         self._access_keys.clear()
+        self._internal_keys.clear()
         self._archived.clear()
         self._pending_approvals = []
         self._settings = GlobalSettings()

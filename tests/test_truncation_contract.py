@@ -42,6 +42,13 @@ _CURSOR_SIGNALS = {"has_more", "next_cursor"}
 # there is no follow-up question a truncation flag would enable. Each entry needs
 # a written reason; the point of the list is that adding one is a decision.
 _NOT_PAGINATION = {
+    # Bound what a damaged Health record may load: a storage cap at load time, never a
+    # page of rows a caller reads.
+    "health/store.py:_string_list",
+    "health/store.py:_mapping",
+    # Caps one update's release notes before they are sent to a decision model; the
+    # length of one value, not a page of rows.
+    "health/update_review.py:_release_notes",
     # Keeps the few closest registered trigger or condition keys as a "did you
     # mean" hint inside a validation message. It ranks suggestions, not rows.
     "authoring_validation.py:_closest_keys",

@@ -137,6 +137,14 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "support_entry_unload": "0.0.0",
     },
     "homeassistant.const": {
+        "LIGHT_LUX": "0.0.0",
+        "PERCENTAGE": "0.0.0",
+        "STATE_ON": "0.0.0",
+        "STATE_UNKNOWN": "0.0.0",
+        "UnitOfDensity": "2026.7.0",
+        "UnitOfPressure": "0.0.0",
+        "UnitOfRatio": "2026.7.0",
+        "UnitOfTemperature": "0.0.0",
         "ATTR_SUPPORTED_FEATURES": "0.0.0",
         "EntityCategory": "0.0.0",
         "EVENT_HOMEASSISTANT_FINAL_WRITE": "0.0.0",
@@ -150,7 +158,15 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
     # Household identity exports verified present in upstream's 2024.5.0 tag.
     "homeassistant.auth": {"EVENT_USER_REMOVED": "2024.5.0", "EVENT_USER_UPDATED": "2024.5.0"},
     "homeassistant.auth.permissions.const": {"POLICY_CONTROL": "2024.5.0", "POLICY_READ": "2024.5.0"},
+    "homeassistant.util.unit_conversion": {
+        "BaseUnitConverter": "0.0.0",
+        "MassVolumeConcentrationConverter": "2025.6.0",
+        "PressureConverter": "0.0.0",
+        "TemperatureConverter": "0.0.0",
+        "UnitlessRatioConverter": "2023.2.0",
+    },
     "homeassistant.core": {
+        "CALLBACK_TYPE": "0.0.0",
         "Context": "2024.5.0",
         "CoreState": "0.0.0",
         # Re-exported into core from homeassistant.util.event_type. Verified

@@ -1,0 +1,339 @@
+"""Admin views of the Health checkup: grant, scan, report, re-checks, ignores, settings, exclusions.
+
+Every view needs an HA administrator. Scanning, re-checking and chart data act as the calling
+administrator's own grant; the report, ignores and settings are shared by all administrators.
+"""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Any
+
+from aiohttp import web
+from homeassistant.components.http.const import KEY_HASS_USER
+from homeassistant.util.dt import utcnow
+
+from ..const import DOMAIN
+from ..data import PhoenixData
+from ..health.battery import estimate_battery
+from ..health.manager import HealthGrantError, HealthManager
+from ..health.report import build_report
+from ..health.sections import _statistic_points
+from ..health.store import IGNORE_MODES, HealthSettings
+from ..health.summary import summarize
+from ..view_base import PhoenixView, _err
+from .common import _audit_admin, _ok, _read_body, require_admin
+
+_SERIES_DAYS = 90
+
+
+def _manager(view: PhoenixView, rid: str) -> tuple[PhoenixData, HealthManager] | web.Response:
+    data: PhoenixData = view.hass.data[DOMAIN]
+    if data.health is None:
+        return _err("service_unavailable", "Health checkup is not available.", 503, rid, key="healthUnavailable")
+    if not data.store.get_settings().health_enabled:
+        return _err("conflict", "Health Checkup is turned off in Settings.", 409, rid, key="healthDisabled")
+    return data, data.health
+
+
+def _grant_body(manager: HealthManager, user_id: str) -> dict[str, Any]:
+    key = manager.grant_for(user_id)
+    return {"active": key is not None,
+            "expires_at": key.expires_at.isoformat() if key is not None and key.expires_at else None,
+            "scan": manager.scan_progress if manager.scan_running() else None}
+
+
+def _refused(error: HealthGrantError, rid: str) -> web.Response:
+    if error.key == "healthDisabled":
+        return _err("conflict", "Health Checkup is turned off in Settings.", 409, rid, key="healthDisabled")
+    if error.key == "healthAdminOnly":
+        return _err("forbidden", "Only an administrator can start a Health checkup.", 403, rid, key="healthAdminOnly")
+    return _err("conflict", "Start Health access first.", 409, rid, key="healthNoGrant")
+
+
+class PhoenixAdminHealthGrantView(PhoenixView):
+    """GET, POST (consent) and PATCH (extend or end) the calling administrator's Health access."""
+
+    url = "/api/phoenix-mcp/admin/health/grant"
+    name = "api:phoenix-mcp:admin:health:grant"
+    requires_auth = True
+
+    @require_admin
+    async def get(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        found = _manager(self, rid)
+        if isinstance(found, web.Response):
+            return found
+        return _ok(_grant_body(found[1], request[KEY_HASS_USER].id), request_id=rid)
+
+    @require_admin
+    async def post(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        found = _manager(self, rid)
+        if isinstance(found, web.Response):
+            return found
+        user_id = request[KEY_HASS_USER].id
+        try:
+            await found[1].async_start(user_id)
+        except HealthGrantError as error:
+            return _refused(error, rid)
+        _audit_admin(self.hass, request, rid, "health/grant")
+        return _ok(_grant_body(found[1], user_id), request_id=rid)
+
+    @require_admin
+    async def patch(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        found = _manager(self, rid)
+        if isinstance(found, web.Response):
+            return found
+        body = await _read_body(request, rid)
+        if isinstance(body, web.Response):
+            return body
+        user_id = request[KEY_HASS_USER].id
+        action = body.get("action")
+        try:
+            if action == "extend":
+                await found[1].async_extend(user_id)
+            elif action == "end":
+                await found[1].async_end(user_id)
+            else:
+                return _err("invalid_request", "action must be extend or end.", 400, rid, key="healthActionInvalid")
+        except HealthGrantError as error:
+            return _refused(error, rid)
+        _audit_admin(self.hass, request, rid, f"health/grant/{action}")
+        return _ok(_grant_body(found[1], user_id), request_id=rid)
+
+
+class PhoenixAdminHealthScanView(PhoenixView):
+    """GET progress, POST start (as the caller's grant), DELETE cancel the one running scan."""
+
+    url = "/api/phoenix-mcp/admin/health/scan"
+    name = "api:phoenix-mcp:admin:health:scan"
+    requires_auth = True
+
+    @require_admin
+    async def get(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        found = _manager(self, rid)
+        if isinstance(found, web.Response):
+            return found
+        return _ok({"running": found[1].scan_running(), "progress": found[1].scan_progress}, request_id=rid)
+
+    @require_admin
+    async def post(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        found = _manager(self, rid)
+        if isinstance(found, web.Response):
+            return found
+        body = await _read_body(request, rid)
+        if isinstance(body, web.Response):
+            return body
+        data, manager = found
+        user_id = request[KEY_HASS_USER].id
+        instance_id = str(body.get("instance_id") or "")
+        model = body.get("model") if isinstance(body.get("model"), str) else None
+        hass = self.hass
+
+        async def summary(scan: dict[str, Any]) -> Any:
+            key = manager.grant_for(user_id)
+            return None if key is None or not instance_id else await summarize(
+                hass, data, key, instance_id, model, scan)
+
+        try:
+            progress = await manager.async_scan(user_id, summarize=summary)
+        except HealthGrantError as error:
+            return _refused(error, rid)
+        _audit_admin(self.hass, request, rid, "health/scan")
+        return _ok({"running": True, "progress": progress}, request_id=rid)
+
+    @require_admin
+    async def delete(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        found = _manager(self, rid)
+        if isinstance(found, web.Response):
+            return found
+        return _ok({"cancelled": found[1].cancel_scan()}, request_id=rid)
+
+
+class PhoenixAdminHealthReportView(PhoenixView):
+    """GET the shared report; readable without a grant, and while Health is turned off."""
+
+    url = "/api/phoenix-mcp/admin/health/report"
+    name = "api:phoenix-mcp:admin:health:report"
+    requires_auth = True
+
+    @require_admin
+    async def get(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        data: PhoenixData = self.hass.data[DOMAIN]
+        return _ok(build_report(data.health_store, utcnow()), request_id=rid)
+
+
+def _finding(data: PhoenixData, ref: str) -> dict[str, Any] | None:
+    return next((item for item in (data.health_store.last_scan or {}).get("findings", [])
+                 if item.get("ref") == ref), None)
+
+
+class PhoenixAdminHealthCheckView(PhoenixView):
+    """POST a re-check of one finding, as the caller's grant."""
+
+    url = "/api/phoenix-mcp/admin/health/findings/{ref}/check"
+    name = "api:phoenix-mcp:admin:health:check"
+    requires_auth = True
+
+    @require_admin
+    async def post(self, request: web.Request, ref: str) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        found = _manager(self, rid)
+        if isinstance(found, web.Response):
+            return found
+        if found[1].grant_for(request[KEY_HASS_USER].id) is None:
+            return _err("conflict", "Start Health access first.", 409, rid, key="healthNoGrant")
+        if _finding(found[0], ref) is None:
+            return _err("not_found", "No such finding.", 404, rid, key="healthFindingNotFound")
+        status = await found[1].async_check(ref)
+        return _ok({"ref": ref, "status": status}, request_id=rid)
+
+
+class PhoenixAdminHealthSeriesView(PhoenixView):
+    """GET a battery finding's daily levels and projection, for the panel's chart."""
+
+    url = "/api/phoenix-mcp/admin/health/findings/{ref}/series"
+    name = "api:phoenix-mcp:admin:health:series"
+    requires_auth = True
+
+    @require_admin
+    async def get(self, request: web.Request, ref: str) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        data: PhoenixData = self.hass.data[DOMAIN]
+        finding = _finding(data, ref)
+        if finding is None:
+            return _err("not_found", "No such finding.", 404, rid, key="healthFindingNotFound")
+        hass = self.hass
+        if finding.get("section") != "batteries" or "recorder" not in hass.config.components:
+            return _ok({"ref": ref, "points": [], "projection": []}, request_id=rid)
+        # Local: optional component, imported only when this path runs.
+        from homeassistant.components.recorder import get_instance
+        from homeassistant.components.recorder import statistics as recorder_stats
+
+        entity_id = str(finding.get("object_id"))
+        now = utcnow()
+
+        def read() -> list[dict[str, Any]]:
+            rows = recorder_stats.statistics_during_period(
+                self.hass, now - timedelta(days=_SERIES_DAYS), now, {entity_id}, "day", None, {"mean", "min", "max"})
+            return [dict(row) for row in rows.get(entity_id, [])]
+
+        points = _statistic_points(await get_instance(self.hass).async_add_executor_job(read))
+        settings = data.health_store.settings
+        estimate = estimate_battery(points, now=now, empty_level=float(settings.battery_empty_level))
+        return _ok({
+            "ref": ref, "empty_level": settings.battery_empty_level,
+            "points": [{"t": point.start.isoformat(), "mean": point.mean, "min": point.min, "max": point.max}
+                       for point in points],
+            "projection": [{"t": when.isoformat(), "level": level} for when, level in estimate.projection],
+            "replacements": [item.isoformat() for item in estimate.replacements],
+            "days_to_empty": estimate.days_to_empty, "status": estimate.status, "reason": estimate.reason,
+        }, request_id=rid)
+
+
+class PhoenixAdminHealthIgnoreView(PhoenixView):
+    """PUT (with a mode) or DELETE one shared ignore."""
+
+    url = "/api/phoenix-mcp/admin/health/ignores/{ref}"
+    name = "api:phoenix-mcp:admin:health:ignore"
+    requires_auth = True
+
+    @require_admin
+    async def put(self, request: web.Request, ref: str) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        data: PhoenixData = self.hass.data[DOMAIN]
+        body = await _read_body(request, rid)
+        if isinstance(body, web.Response):
+            return body
+        mode = body.get("mode")
+        if mode not in IGNORE_MODES:
+            return _err("invalid_request", "Unknown ignore mode.", 400, rid, key="healthIgnoreModeInvalid")
+        store = data.health_store
+        finding = next((item for item in (store.last_scan or {}).get("findings", []) if item.get("ref") == ref), None)
+        if finding is None:
+            return _err("not_found", "No such finding.", 404, rid, key="healthFindingNotFound")
+        now = utcnow()
+        async with store.lock:
+            store.ignores[ref] = {
+                "ref": ref, "mode": mode, "fingerprint": finding.get("fingerprint"),
+                "by": request[KEY_HASS_USER].id, "at": now.isoformat(),
+                "until": (now + timedelta(days=7)).isoformat() if mode == "seven_days" else None,
+            }
+            await store.async_save()
+        _audit_admin(self.hass, request, rid, "health/ignore")
+        return _ok({"ref": ref, "mode": mode}, request_id=rid)
+
+    @require_admin
+    async def delete(self, request: web.Request, ref: str) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        store = self.hass.data[DOMAIN].health_store
+        async with store.lock:
+            removed = store.ignores.pop(ref, None) is not None
+            if removed:
+                await store.async_save()
+        return _ok({"ref": ref, "removed": removed}, request_id=rid)
+
+
+class PhoenixAdminHealthSettingsView(PhoenixView):
+    """GET and PUT the shared Health thresholds and section switches."""
+
+    url = "/api/phoenix-mcp/admin/health/settings"
+    name = "api:phoenix-mcp:admin:health:settings"
+    requires_auth = True
+
+    @require_admin
+    async def get(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        return _ok(self.hass.data[DOMAIN].health_store.settings.to_dict(), request_id=rid)
+
+    @require_admin
+    async def put(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        body = await _read_body(request, rid)
+        if isinstance(body, web.Response):
+            return body
+        store = self.hass.data[DOMAIN].health_store
+        async with store.lock:
+            store.settings = HealthSettings.from_dict({**store.settings.to_dict(), **body})
+            await store.async_save()
+        _audit_admin(self.hass, request, rid, "health/settings")
+        return _ok(store.settings.to_dict(), request_id=rid)
+
+
+class PhoenixAdminHealthExclusionsView(PhoenixView):
+    """GET and PUT the exclusion rules by area, label, integration, device and entity."""
+
+    url = "/api/phoenix-mcp/admin/health/exclusions"
+    name = "api:phoenix-mcp:admin:health:exclusions"
+    requires_auth = True
+
+    @require_admin
+    async def get(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        return _ok(self.hass.data[DOMAIN].health_store.exclusions, request_id=rid)
+
+    @require_admin
+    async def put(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        body = await _read_body(request, rid)
+        if isinstance(body, web.Response):
+            return body
+        store = self.hass.data[DOMAIN].health_store
+        async with store.lock:
+            store.set_exclusions(body)
+            await store.async_save()
+        _audit_admin(self.hass, request, rid, "health/exclusions")
+        return _ok(store.exclusions, request_id=rid)
+
+
+HEALTH_VIEWS = [
+    PhoenixAdminHealthGrantView, PhoenixAdminHealthScanView, PhoenixAdminHealthReportView,
+    PhoenixAdminHealthCheckView, PhoenixAdminHealthSeriesView, PhoenixAdminHealthIgnoreView, PhoenixAdminHealthSettingsView,
+    PhoenixAdminHealthExclusionsView,
+]

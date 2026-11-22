@@ -61,6 +61,8 @@ Phoenix 只給每個 AI 智慧體你允許的內容，並隱藏它能辨識出�
 
 面板及其設定需要 Home Assistant 管理員。存取金鑰無法開啟它們。任何管理員憑據都有效，包括管理員的長期存取權杖，而且它可以建立具有任何能力的金鑰。
 
+健康檢查以單獨的一小時健康檢查存取執行，由一位管理員同意。任何權杖都無法使用它：它讀取家庭，只能在核准後為修復目前掃描的發現而變更內容。該管理員不再是管理員時，存取結束。
+
 請保持管理員數量精簡，並保護他們的權杖。Home Assistant 的 MCP Server 存取 Phoenix 時不受 Phoenix 的速率限制。它是否需要管理員，取決於 Home Assistant 的版本和該整合的選項。非管理員只取得家庭工具，且限於自己的 Home Assistant 權限。請為它綁定範圍較窄的金鑰。
 
 相關：[透過 Home Assistant 的 MCP Server](guide:topic.connecting#ha-mcp-server)

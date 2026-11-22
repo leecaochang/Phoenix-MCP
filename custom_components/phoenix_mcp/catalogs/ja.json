@@ -127,7 +127,11 @@
         "access_key_rotated": "アクセスキーのローテーション時にキャンセルされました",
         "oauth_sign_in_removed": "アプリのログインの削除時にキャンセルされました",
         "oauth_turned_off": "OAuth ログインをオフにした時にキャンセルされました",
-        "oauth_sign_in_ended": "アプリのログインが終了していたためキャンセルされました"
+        "oauth_sign_in_ended": "アプリのログインが終了していたためキャンセルされました",
+        "health_grant_ended": "ヘルスチェックのアクセスが終了しました",
+        "health_finding_closed": "修正対象の検出結果がなくなりました",
+        "health_disabled": "ヘルスチェックがオフになりました",
+        "health_grant_ending": "ヘルスチェックのアクセスがまもなく終了するところでした"
       },
       "reasonExecutionFailedDetail": "実行に失敗しました: {detail}",
       "reject": "拒否",
@@ -1280,7 +1284,15 @@
       "providerAzureEndpointInvalid": "Azure のエンドポイントを入力してください。末尾が .services.ai.azure.com, .openai.azure.com、.cognitiveservices.azure.com のいずれかの https アドレスです。",
       "decisionThresholdInvalid": "しきい値は {min}〜{max} の範囲で、百分の一単位で入力してください。",
       "decisionThresholdAlone": "しきい値は単独で変更してください。",
-      "decisionThresholdConversation": "しきい値があるのは判断アカウントだけです。"
+      "decisionThresholdConversation": "しきい値があるのは判断アカウントだけです。",
+      "approvalHealthEnding": "ヘルスチェックのアクセスがまもなく終了するため、安全に開始できません。何も実行されていません。アクセスを延長してからもう一度お試しください。",
+      "healthUnavailable": "ヘルスチェックは現在利用できません。",
+      "healthDisabled": "ヘルスチェックは設定でオフになっています。",
+      "healthAdminOnly": "ヘルスチェックを開始できるのは管理者だけです。",
+      "healthNoGrant": "先にヘルスチェックのアクセスを開始してください。",
+      "healthActionInvalid": "このヘルスチェック操作は認識されません。",
+      "healthFindingNotFound": "この検出結果は現在のレポートにありません。",
+      "healthIgnoreModeInvalid": "この検出結果を無視する期間を選んでください。"
     },
     "agentchat": {
       "accessKey": "アクセスキー",

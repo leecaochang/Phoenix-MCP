@@ -16,7 +16,7 @@ from homeassistant.util.dt import utcnow
 
 from ..approvals import (
     REASON_ACCESS_KEY_INACTIVE, REASON_ACCESS_KEY_ROTATED, REASON_ADMIN_CANCELLED,
-    REASON_CAPABILITY_DENIED, REASON_EXECUTION_INTERRUPTED, REASON_KILL_SWITCH,
+    REASON_CAPABILITY_DENIED, REASON_EXECUTION_INTERRUPTED, REASON_HEALTH_GRANT_ENDING, REASON_KILL_SWITCH,
     REASON_OAUTH_SIGN_IN_ENDED, STATUS_APPROVED, STATUS_CANCELLED, STATUS_EXPIRED, STATUS_FAILED,
     async_clear_execution_marker, async_mark_execution_started, credential_generation,
     async_update_approval_status, create_approval_notification, dismiss_approval_notification,
@@ -28,7 +28,8 @@ from ..config_reconciliation import (
     acknowledge_recovery, execute_recovery_approval, is_recovery_approval,
 )
 from ..config_recovery import ConfigurationRecoveryError, recovery_error_key, recovery_error_params
-from ..const import DOMAIN, MAX_BATCH_APPROVALS, MESA_CONFIRM_CAP
+from ..access_key_store import is_health
+from ..const import DOMAIN, HEALTH_GRANT_EXECUTION_MARGIN_SECONDS, HEALTH_KEY_PREFIX, MAX_BATCH_APPROVALS, MESA_CONFIRM_CAP
 from ..data import PhoenixData
 from ..durable_storage import DurableStorageError
 from ..household_authority import household_scope
@@ -435,6 +436,18 @@ async def _close_without_authority(
             "not_found", "Access key no longer active.", 404, rid,
             key="approvalAccessKeyInactive",
         ))
+    if is_health(access_key) and access_key.expires_at is not None and (
+            access_key.expires_at - utcnow()).total_seconds() < HEALTH_GRANT_EXECUTION_MARGIN_SECONDS:
+        closed_record = await async_update_approval_status(
+            data.store, approval_id,
+            status=STATUS_CANCELLED,
+            approved_by_user_id=user.id,
+            closure_reason=REASON_HEALTH_GRANT_ENDING,
+        )
+        return _ClosedApproval(closed_record, "approval/cancelled", REASON_HEALTH_GRANT_ENDING, _err(
+            "conflict", "Health access ends too soon to start this safely, so nothing was run.", 409, rid,
+            key="approvalHealthEnding",
+        ))
     ended = None if recovery_request else _ended_credential(record, access_key, data)
     if ended is not None:
         closed_record = await async_update_approval_status(
@@ -762,6 +775,8 @@ async def _run_claimed_approval(attempt: _ApprovalAttempt, access_key: AccessKey
         return await _finalize_execution(attempt, tool_result, outcome)
     finally:
         _release_claim(attempt)
+        if data.health is not None and str(attempt.record.access_key_id).startswith(HEALTH_KEY_PREFIX):
+            data.health.after_fix(attempt.record)
 
 
 async def _approve_approval(hass: HomeAssistant, request: web.Request, approval_id: str) -> web.Response:
@@ -804,7 +819,8 @@ async def _approve_approval(hass: HomeAssistant, request: web.Request, approval_
                 key="approvalExpired",
             ))
         else:
-            access_key = _restore_access_key(user.id) if recovery_request else data.store.get_access_key_by_id(record.access_key_id)
+            access_key = _restore_access_key(user.id) if recovery_request else (data.store.get_access_key_by_id(record.access_key_id, include_internal=True)
+               if record.access_key_id.startswith(HEALTH_KEY_PREFIX) else data.store.get_access_key_by_id(record.access_key_id))
             closed = await _close_without_authority(attempt, access_key)
             if closed is None:
                 if not await async_mark_execution_started(

@@ -12,13 +12,15 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.util.dt import utcnow
 
+from .access_key_store import HealthGrantKey
 from .approval_targets import bind_targets, bound_preview, targets_bound
+from .health.fixes import HEALTH_FINDING_ARG, matching_bindings
 from .conversation_log import redact_device_codes, approval_event
 from .catalog_text import notification_text
 from .capability import effective_cap
 from .redaction import redact_structure
 from .const import (
-    APPROVAL_DEFAULT_TTL_SECONDS, CONFIG_RECOVERY_APPROVAL_ACCESS_KEY, DOMAIN,
+    APPROVAL_DEFAULT_TTL_SECONDS, CONFIG_RECOVERY_APPROVAL_ACCESS_KEY, DOMAIN, HEALTH_KEY_PREFIX,
     MAX_PENDING_APPROVALS_PER_ACCESS_KEY, MAX_PENDING_APPROVALS_PER_HOUSEHOLD_USER, APPROVAL_HISTORY_LIMIT,
     APPROVAL_HISTORY_DAYS,
     APPROVAL_PAYLOAD_RETENTION_SECONDS, CAP_ALLOW, CAP_CONFIRM, CAP_DENY,
@@ -81,6 +83,14 @@ REASON_OAUTH_SIGN_IN_REMOVED = "oauth_sign_in_removed"
 REASON_OAUTH_TURNED_OFF = "oauth_turned_off"
 # The queuing sign-in ended some other way (refresh-token reuse, for one), found at approve time.
 REASON_OAUTH_SIGN_IN_ENDED = "oauth_sign_in_ended"
+# A Health grant ended (expiry, End Now, its administrator demoted) with the request queued.
+REASON_HEALTH_GRANT_ENDED = "health_grant_ended"
+# A later scan no longer holds the finding the request would have fixed.
+REASON_HEALTH_FINDING_CLOSED = "health_finding_closed"
+# Health Checkup was turned off in Settings.
+REASON_HEALTH_DISABLED = "health_disabled"
+# Too little grant time was left to start the request without crossing the grant's end.
+REASON_HEALTH_GRANT_ENDING = "health_grant_ending"
 # There is deliberately no constant for target_out_of_scope / target_missing /
 # rate_limited_at_execution. The approve path re-validates only the three things
 # it owns (access key active, capability permits, kill switch off); target scope and
@@ -89,6 +99,10 @@ REASON_OAUTH_SIGN_IN_ENDED = "oauth_sign_in_ended"
 # not rate limited. The panel keeps label-map entries for those three slugs so an
 # older stored record still renders, which is why the translation catalogs list
 # more reasons than this module emits.
+
+
+class HealthFixUnboundError(Exception):
+    """A Health grant's change names no open finding from the current scan, so nothing was queued."""
 
 
 class PendingApprovalCapacityError(Exception):
@@ -309,6 +323,20 @@ async def async_create_pending_approval(
     sign_in_id, oauth_app = _queuing_sign_in(access_key_id)
     generation = None if access_key is None or household is not None else credential_generation(access_key)
     household_user = household.user_id if household is not None else None
+    # Every creator reaches this point, so a Health grant's change is bound to the open
+    # findings it fixes here, and refused when it fixes none.
+    health = (store.get_access_key_by_id(access_key_id, include_internal=True)
+              if access_key_id.startswith(HEALTH_KEY_PREFIX) else None)
+    health_user: str | None = None
+    if isinstance(health, HealthGrantKey):
+        plain = {key: value for key, value in args.items() if not (isinstance(key, str) and key.startswith("_"))}
+        bindings = matching_bindings(health.health_scope, tool_name, plain)
+        if not bindings:
+            raise HealthFixUnboundError(f"{tool_name} names no open Health finding")
+        args = {**args, HEALTH_FINDING_ARG: [item.ref for item in bindings]}
+        diff = {**diff, "health_finding": {"refs": [item.ref for item in bindings], "title": bindings[0].title}}
+        generation = credential_generation(health)
+        health_user = health.created_by
     now = utcnow()
     pending = [entry for entry in raw
                if entry.get("access_key_id") == access_key_id and entry.get("status") == STATUS_PENDING]
@@ -351,7 +379,7 @@ async def async_create_pending_approval(
         request_id=request_id,
         client_ip=client_ip,
         household_request=household is not None,
-        ha_user_id=household.user_id if household else None,
+        ha_user_id=household.user_id if household else health_user,
         sign_in_id=sign_in_id,
         oauth_app=oauth_app,
         provider_model=acting_model.get(),

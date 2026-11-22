@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Callable
 from .agent_recovery import AgentRecovery
 from .config_recovery import ConfigurationRecovery
 from .dashboard_resource_ownership import DashboardResourceOwnership
+from .health.store import HealthStore
 from .audit import AuditLog
 from .conversation_log import ConversationLog
 from .routing.command_routing import CommandRouting
@@ -26,6 +27,7 @@ from .version_store import VersionStore
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
+    from .health.manager import HealthManager
     from .mesa import MesaRuntime, MesaStorage
     from .logger_control import LoggerOverrideManager
     from .tools.calendar import CalendarWriteJournal
@@ -51,6 +53,7 @@ class DurableState:
     decision_budget: DecisionRequestBudget
     calendar_writes: CalendarWriteJournal
     oauth_grants: OAuthGrantStore = field(default_factory=OAuthGrantStore)
+    health: HealthStore = field(default_factory=HealthStore)
     # Set by the first load that succeeds. A load that failed leaves nothing here, so the
     # next reload reads the file again, which is how a repaired store comes back.
     mesa: MesaStorage | None = None
@@ -88,6 +91,9 @@ class PhoenixData:
     config_recovery: ConfigurationRecovery = field(default_factory=ConfigurationRecovery)
     agent_recovery: AgentRecovery = field(default_factory=AgentRecovery)
     dashboard_resources: DashboardResourceOwnership = field(default_factory=DashboardResourceOwnership)
+    # Health checkup settings, report and grant records; the manager owns grants and scans.
+    health_store: HealthStore = field(default_factory=HealthStore)
+    health: HealthManager | None = None
     calendar_writes: CalendarWriteJournal | None = None
     # Which Lovelace cards this instance can render, harvested by the panel
     # frontend. Always present: __init__ supplies a persistent store; direct

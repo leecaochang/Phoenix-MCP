@@ -1,0 +1,125 @@
+"""Fix kinds: the one table that says which tool may fix which kind of finding, and on what.
+
+The Health grant's write tools, its call checks and its approval binding all derive from
+this table, so a new kind of fix is one entry and its target reader. A target is read from
+a call's normalized arguments; a call whose target no open finding names is never queued.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Any
+
+from ..const import CAP_ALLOW, CAP_CONFIRM, CAP_DENY, CAPABILITY_NAMES, HEALTH_READ_TOOLS
+from ..tool_contracts import normalize_tool_args
+from .scope import FixBinding, HealthScope
+
+# Private arguments the server adds to a Health approval; a caller may never send them.
+HEALTH_FINDING_ARG = "_health_findings"
+
+_OTHER_SELECTORS = ("device_id", "area_id", "floor_id", "label_id")
+
+
+def _string(args: Mapping[str, Any], key: str) -> str | None:
+    value = args.get(key)
+    return value if isinstance(value, str) and value else None
+
+
+def _update_install_target(args: Mapping[str, Any]) -> str | None:
+    """The one update entity an ``update.install`` call names, with no version pin."""
+    if args.get("domain") != "update" or args.get("service") != "install":
+        return None
+    if any(args.get(key) for key in _OTHER_SELECTORS):
+        return None
+    data = args.get("service_data") or {}
+    if not isinstance(data, Mapping) or "version" in data:
+        return None
+    ids = args.get("entity_id")
+    if isinstance(ids, str):
+        ids = [ids]
+    if not isinstance(ids, list) or len(ids) != 1 or not isinstance(ids[0], str):
+        return None
+    return ids[0].lower()
+
+
+@dataclass(frozen=True)
+class FixKind:
+    """One kind of fix: its tool, where its target is read from, and whether it may join a plan."""
+
+    name: str
+    tool: str
+    target: Callable[[Mapping[str, Any]], str | None]
+    plan: bool = True
+
+
+FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in (
+    FixKind("update_install", "call_service", _update_install_target),
+    # A firmware install can leave a device unreachable, so it never shares an approval.
+    FixKind("firmware_install", "call_service", _update_install_target, plan=False),
+    FixKind("reload_integration", "reload_integration", lambda args: _string(args, "entry_id")),
+    FixKind("fix_repair", "fix_repair", lambda args: _string(args, "repair_ref")),
+    FixKind("repair_statistic", "repair_statistic", lambda args: _string(args, "statistic_id")),
+    FixKind("edit_automation", "edit_automation", lambda args: _string(args, "automation_id")),
+    FixKind("edit_script", "edit_script", lambda args: _string(args, "script_id")),
+    FixKind("restart", "restart_ha", lambda args: "homeassistant", plan=False),
+)})
+
+HEALTH_FIX_TOOLS = frozenset(kind.tool for kind in FIX_KINDS.values())
+
+# The grant reads freely and every fix capability waits for an administrator. update.install needs
+# cap_restart or, for ESPHome firmware, cap_esphome_flash; reloading an integration needs
+# cap_integration_write, whose other tools the allowlist refuses.
+_HEALTH_ALLOW = frozenset({
+    "cap_config_read", "cap_search", "cap_registry_read", "cap_log_read", "cap_traces", "cap_diagnostics",
+    "cap_template_render",
+})
+_HEALTH_CONFIRM = frozenset({
+    "cap_automation_write", "cap_script_write", "cap_scene_write", "cap_lovelace_write", "cap_statistics_write",
+    "cap_integration_reconfigure", "cap_integration_write", "cap_restart", "cap_esphome_flash",
+})
+HEALTH_CAPS: Mapping[str, str] = MappingProxyType({
+    name: CAP_ALLOW if name in _HEALTH_ALLOW else CAP_CONFIRM if name in _HEALTH_CONFIRM else CAP_DENY
+    for name in CAPABILITY_NAMES
+})
+if not (_HEALTH_ALLOW | _HEALTH_CONFIRM) <= set(CAPABILITY_NAMES):
+    raise ValueError("Health capabilities name an unknown capability")
+# Everything a Health grant may call; every other tool is refused before its handler runs.
+HEALTH_TOOLS = HEALTH_READ_TOOLS | HEALTH_FIX_TOOLS
+
+
+def health_call_refusal(scope: HealthScope, tool: str, arguments: Mapping[str, Any]) -> str | None:
+    """Why a Health grant may not make this call, or None when it may."""
+    if tool not in HEALTH_TOOLS:
+        return "A Health checkup cannot use this tool."
+    if any(isinstance(key, str) and key.startswith("_health") for key in arguments):
+        return "Health finding bindings are server-owned."
+    if tool in HEALTH_FIX_TOOLS and not matching_bindings(scope, tool, arguments):
+        return ("A Health checkup can only change something to fix an open finding from the current scan, "
+                "using that finding's own fix.")
+    return None
+
+
+def call_target(tool: str, arguments: Mapping[str, Any]) -> str | None:
+    """The object a fix-tool call would change, read as the tool's handler reads it."""
+    args: Mapping[str, Any] = arguments
+    if tool == "call_service":
+        normalized, error = normalize_tool_args(tool, dict(arguments))
+        if error:
+            return None
+        args = normalized
+    for kind in FIX_KINDS.values():
+        if kind.tool == tool and (target := kind.target(args)) is not None:
+            return target
+    return None
+
+
+def matching_bindings(scope: HealthScope, tool: str, arguments: Mapping[str, Any]) -> tuple[FixBinding, ...]:
+    """Open findings this call would fix; empty when it fixes none."""
+    target = call_target(tool, arguments)
+    if target is None:
+        return ()
+    if tool == "restart_ha":
+        return tuple(item for item in scope.bindings if item.tool == "restart_ha") if scope.restart_pending else ()
+    return scope.bindings_for(tool, target)

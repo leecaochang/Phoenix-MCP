@@ -232,7 +232,15 @@
       "providerAzureEndpointInvalid": "Inserisci il tuo endpoint Azure: un indirizzo https che termina con .services.ai.azure.com, .openai.azure.com o .cognitiveservices.azure.com.",
       "decisionThresholdInvalid": "Inserisci una soglia da {min} a {max}, in centesimi.",
       "decisionThresholdAlone": "Modifica la soglia da sola.",
-      "decisionThresholdConversation": "Solo gli account decisionali hanno una soglia."
+      "decisionThresholdConversation": "Solo gli account decisionali hanno una soglia.",
+      "approvalHealthEnding": "L'accesso al controllo di salute termina troppo presto per avviarlo in sicurezza, quindi non è stato eseguito nulla. Estendi l'accesso e riprova.",
+      "healthUnavailable": "Il controllo di salute non è disponibile in questo momento.",
+      "healthDisabled": "Il controllo di salute è disattivato nelle Impostazioni.",
+      "healthAdminOnly": "Solo un amministratore può avviare un controllo di salute.",
+      "healthNoGrant": "Avvia prima l'accesso al controllo di salute.",
+      "healthActionInvalid": "Questa azione del controllo di salute non è riconosciuta.",
+      "healthFindingNotFound": "Questo rilevamento non è nel report attuale.",
+      "healthIgnoreModeInvalid": "Scegli per quanto tempo ignorare questo rilevamento."
     },
     "agentchat": {
       "accessKey": "Chiave di accesso",
@@ -899,7 +907,11 @@
         "access_key_rotated": "Annullata alla rotazione della chiave di accesso",
         "oauth_sign_in_removed": "Annullata alla rimozione dell'accesso dell'app",
         "oauth_turned_off": "Annullata alla disattivazione dell'accesso OAuth",
-        "oauth_sign_in_ended": "Annullata perché l'accesso dell'app era terminato"
+        "oauth_sign_in_ended": "Annullata perché l'accesso dell'app era terminato",
+        "health_grant_ended": "L'accesso al controllo di salute è terminato",
+        "health_finding_closed": "Il rilevamento da correggere non c'è più",
+        "health_disabled": "Il controllo di salute è stato disattivato",
+        "health_grant_ending": "L'accesso al controllo di salute stava per terminare"
       },
       "reasonExecutionFailedDetail": "Esecuzione non riuscita: {detail}",
       "reject": "Rifiuta",

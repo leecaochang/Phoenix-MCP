@@ -18,7 +18,7 @@ from homeassistant.util.dt import utcnow
 from .access_key_schema import normalize_access_key_fields
 from .const import (
     AI_TASK_CLIENT_IP, ASSIST_CLIENT_IP, AUDIT_LOG_MAXLEN, AUDIT_STORAGE_VERSION,
-    CONVERSATION_LOG_MAX_DEPTH, CONVERSATION_LOG_SCAN_BYTES, HOME_COMPANION_CLIENT_IP,
+    CONVERSATION_LOG_MAX_DEPTH, CONVERSATION_LOG_SCAN_BYTES, HEALTH_CLIENT_IP, HOME_COMPANION_CLIENT_IP,
     VOICE_AGENT_CLIENT_IP,
 )
 from .conversation_log import sanitized
@@ -58,6 +58,7 @@ _REDACTED = "[redacted]"
 # off hides addresses, and these name no one.
 _INTERNAL_SOURCES = frozenset({
     AGENT_CHAT_CLIENT_IP, ASSIST_CLIENT_IP, VOICE_AGENT_CLIENT_IP, AI_TASK_CLIENT_IP, HOME_COMPANION_CLIENT_IP,
+    HEALTH_CLIENT_IP,
 })
 # Payload keys that hold entity IDs, hidden with the resource when Log entity IDs is off.
 _ENTITY_KEYS = frozenset({"entity_id", "entity_ids", "entity", "entities"})

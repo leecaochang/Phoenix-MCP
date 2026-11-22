@@ -133,6 +133,9 @@ def access_key_has_write_scope(access_key: AccessKeyRecord) -> bool:
     """
     if access_key.pass_through:
         return True
+    scope = getattr(access_key, "health_scope", None)
+    if scope is not None:
+        return bool(scope.write_entities or scope.write_devices or scope.write_entries)
     tree = access_key.permissions
     for nodes in (tree.domains, tree.devices, tree.entities):
         for node in nodes.values():

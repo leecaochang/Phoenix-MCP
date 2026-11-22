@@ -1,0 +1,109 @@
+"""The Health admin views: administrators only, refused while Health is off, the report always readable.
+
+Settings and exclusions are clamped and shared; an ignore needs a finding of the current report.
+"""
+
+from __future__ import annotations
+
+import json
+from unittest.mock import MagicMock
+
+import pytest
+from homeassistant.core import HomeAssistant
+
+from custom_components.phoenix_mcp.admin.health import (
+    PhoenixAdminHealthExclusionsView, PhoenixAdminHealthGrantView, PhoenixAdminHealthIgnoreView,
+    PhoenixAdminHealthReportView, PhoenixAdminHealthScanView, PhoenixAdminHealthSettingsView,
+)
+from custom_components.phoenix_mcp.audit import AuditLog
+from custom_components.phoenix_mcp.const import DOMAIN
+from custom_components.phoenix_mcp.data import PhoenixData
+from custom_components.phoenix_mcp.health.manager import HealthManager
+from custom_components.phoenix_mcp.health.store import HealthStore
+from custom_components.phoenix_mcp.rate_limiter import RateLimiter
+from tests.runtime_fixtures import make_admin_request
+
+
+@pytest.fixture
+async def health(hass: HomeAssistant, access_key_store):
+    data = PhoenixData(store=access_key_store, rate_limiter=RateLimiter(), audit=MagicMock(spec=AuditLog), hass=hass)
+    data.ready = True
+    data.health_store = HealthStore()
+    data.health = HealthManager(hass, data, data.health_store)
+    hass.data[DOMAIN] = data
+    yield data
+    data.health.async_unload()
+
+
+def _view(cls, hass):
+    view = cls()
+    view.hass = hass
+    return view
+
+
+def _body(response) -> dict:
+    return json.loads(response.text)
+
+
+async def test_non_administrators_are_refused(hass, health):
+    response = await _view(PhoenixAdminHealthReportView, hass).get(make_admin_request(is_admin=False))
+    assert response.status == 403
+
+
+async def test_turned_off_refuses_everything_but_the_report(hass, health):
+    await health.store.async_patch_settings(health_enabled=False)
+    for view, method in ((PhoenixAdminHealthGrantView, "post"), (PhoenixAdminHealthScanView, "post"),
+                         (PhoenixAdminHealthGrantView, "get")):
+        response = await getattr(_view(view, hass), method)(make_admin_request(body=b"{}"))
+        assert response.status == 409 and "healthDisabled" in response.text
+    report = await _view(PhoenixAdminHealthReportView, hass).get(make_admin_request())
+    assert report.status == 200 and _body(report)["scan"] is None
+
+
+async def test_scanning_needs_health_access(hass, health):
+    response = await _view(PhoenixAdminHealthScanView, hass).post(make_admin_request(body=b"{}"))
+    assert response.status == 409 and "healthNoGrant" in response.text
+
+
+async def test_settings_are_clamped_and_shared(hass, health):
+    body = json.dumps({"battery_empty_level": 99, "database_window_days": 3, "sections": {"logs": False}}).encode()
+    response = await _view(PhoenixAdminHealthSettingsView, hass).put(make_admin_request(body=body))
+    settings = _body(response)
+    assert settings["battery_empty_level"] == 10 and settings["database_window_days"] == 1
+    assert settings["sections"]["logs"] is False and settings["sections"]["devices"] is True
+    assert health.health_store.settings.sections["logs"] is False
+
+
+async def test_exclusions_keep_only_known_kinds(hass, health):
+    body = json.dumps({"areas": ["garage", 7], "labels": ["test"], "other": ["x"]}).encode()
+    response = await _view(PhoenixAdminHealthExclusionsView, hass).put(make_admin_request(body=body))
+    assert _body(response) == {"areas": ["garage"], "labels": ["test"], "integrations": [], "devices": [], "entities": []}
+
+
+async def test_an_ignore_needs_a_current_finding_and_a_known_mode(hass, health):
+    health.health_store.add_scan({"findings": [{"ref": "hf_a", "fingerprint": "fp", "section": "logs"}]})
+    view = _view(PhoenixAdminHealthIgnoreView, hass)
+    bad_mode = await view.put(make_admin_request(body=b'{"mode": "forever"}'), ref="hf_a")
+    assert bad_mode.status == 400 and "healthIgnoreModeInvalid" in bad_mode.text
+    missing = await view.put(make_admin_request(body=b'{"mode": "always"}'), ref="hf_missing")
+    assert missing.status == 404
+    ok = await view.put(make_admin_request(body=b'{"mode": "seven_days"}'), ref="hf_a")
+    assert ok.status == 200 and health.health_store.ignores["hf_a"]["until"]
+    gone = await view.delete(make_admin_request(), ref="hf_a")
+    assert _body(gone)["removed"] is True and "hf_a" not in health.health_store.ignores
+
+
+async def test_turning_health_off_under_the_settings_lock_ends_grants_without_waiting_on_itself(hass, health):
+    """The settings handler applies side effects while holding its lock; ending a grant takes that lock."""
+    import asyncio
+
+    from custom_components.phoenix_mcp.admin.settings import _apply_settings_side_effects
+
+    admin = await hass.auth.async_create_user("Admin", group_ids=["system-admin"])
+    await health.health.async_start(admin.id)
+    updated = await health.store.async_patch_settings(health_enabled=False)
+    async with health.settings_update_lock:
+        async with asyncio.timeout(5):
+            await _apply_settings_side_effects(hass, health, {"health_enabled"}, updated, False)
+    await hass.async_block_till_done()
+    assert health.store.list_internal_keys() == []

@@ -1698,3 +1698,28 @@ CONVERSATION_LOG_METADATA = frozenset({
 # are all busy: one frees as soon as its request ends.
 MCP_LEGACY_SESSION_BUSY_RETRY_SECONDS = 5
 
+
+# Health checkup. A grant lasts one hour and Extend adds one more; it never outlives
+# HEALTH_GRANT_MAX_SECONDS from its consent without Start Again.
+HEALTH_STORAGE_KEY = "phoenix_mcp_health"
+HEALTH_GRANT_SECONDS = 3600
+HEALTH_GRANT_EXTEND_SECONDS = 3600
+HEALTH_GRANT_MAX_SECONDS = 8 * 3600
+# An approval does not start executing with less grant time left than this, so an
+# install never crosses the grant's end with an unknown outcome.
+HEALTH_GRANT_EXECUTION_MARGIN_SECONDS = 120
+HEALTH_KEY_PREFIX = "health_"
+HEALTH_KEY_NAME = "Health checkup"
+# Audit source of the scanner's own reads; Agent Chat turns keep the chat's source.
+HEALTH_CLIENT_IP = "health"
+# The Health-only read that hands the agent one finding, as untrusted data.
+HEALTH_FINDING_TOOL = "get_health_finding"
+# What a Health grant may read; its write tools come from the fix-kind table.
+HEALTH_READ_TOOLS = frozenset({
+    "search_entities", "get_state", "describe_entity", "describe_area", "get_device", "list_devices",
+    "get_overview", "get_history", "get_statistics", "get_logs", "get_log_detail", "get_repairs",
+    "get_system_health", "check_ha_config", "list_integrations", "list_automations", "list_scripts",
+    "list_scenes", "get_automation", "get_script", "get_scene", "get_automation_traces",
+    "validate_automation_or_script", "get_relationships", "list_dashboards", "get_dashboard_config",
+    "render_template", "get_approval_status", "get_health_finding",
+})

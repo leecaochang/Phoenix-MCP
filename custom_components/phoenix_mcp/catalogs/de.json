@@ -93,7 +93,11 @@
         "access_key_rotated": "Beim Rotieren des Zugriffsschlüssels abgebrochen",
         "oauth_sign_in_removed": "Beim Entfernen der Anmeldung der App abgebrochen",
         "oauth_turned_off": "Beim Ausschalten der OAuth-Anmeldung abgebrochen",
-        "oauth_sign_in_ended": "Abgebrochen, weil die Anmeldung der App beendet war"
+        "oauth_sign_in_ended": "Abgebrochen, weil die Anmeldung der App beendet war",
+        "health_grant_ended": "Der Gesundheitszugriff ist beendet",
+        "health_finding_closed": "Der Befund, den es beheben sollte, ist verschwunden",
+        "health_disabled": "Der Gesundheitscheck wurde ausgeschaltet",
+        "health_grant_ending": "Der Gesundheitszugriff endete gleich"
       },
       "reasonExecutionFailedDetail": "Ausführung fehlgeschlagen: {detail}",
       "reject": "Ablehnen",
@@ -1932,7 +1936,15 @@
       "providerAzureEndpointInvalid": "Geben Sie Ihren Azure-Endpunkt ein: eine https-Adresse, die auf .services.ai.azure.com, .openai.azure.com oder .cognitiveservices.azure.com endet.",
       "decisionThresholdInvalid": "Geben Sie eine Schwelle von {min} bis {max} in Hundertsteln ein.",
       "decisionThresholdAlone": "Ändern Sie die Schwelle für sich allein.",
-      "decisionThresholdConversation": "Nur Entscheidungskonten haben eine Schwelle."
+      "decisionThresholdConversation": "Nur Entscheidungskonten haben eine Schwelle.",
+      "approvalHealthEnding": "Der Gesundheitszugriff endet zu bald, um dies sicher zu starten, daher wurde nichts ausgeführt. Verlängere den Zugriff und versuche es erneut.",
+      "healthUnavailable": "Der Gesundheitscheck ist gerade nicht verfügbar.",
+      "healthDisabled": "Der Gesundheitscheck ist in den Einstellungen ausgeschaltet.",
+      "healthAdminOnly": "Nur ein Administrator kann einen Gesundheitscheck starten.",
+      "healthNoGrant": "Starte zuerst den Gesundheitszugriff.",
+      "healthActionInvalid": "Diese Gesundheitsaktion ist unbekannt.",
+      "healthFindingNotFound": "Dieser Befund ist nicht im aktuellen Bericht.",
+      "healthIgnoreModeInvalid": "Wähle, wie lange dieser Befund ignoriert werden soll."
     },
     "approvalSummary": {
       "action.optionalReason": "Optionaler Grund",

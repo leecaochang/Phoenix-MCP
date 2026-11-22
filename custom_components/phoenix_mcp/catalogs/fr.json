@@ -127,7 +127,11 @@
         "access_key_rotated": "Annulée lors du renouvellement de la clé d’accès",
         "oauth_sign_in_removed": "Annulée lors de la suppression de la connexion de l’application",
         "oauth_turned_off": "Annulée lors de la désactivation de la connexion OAuth",
-        "oauth_sign_in_ended": "Annulée car la connexion de l’application avait pris fin"
+        "oauth_sign_in_ended": "Annulée car la connexion de l’application avait pris fin",
+        "health_grant_ended": "L'accès au bilan de santé a pris fin",
+        "health_finding_closed": "Le constat qu'il corrigerait a disparu",
+        "health_disabled": "Le bilan de santé a été désactivé",
+        "health_grant_ending": "L'accès au bilan de santé allait prendre fin"
       },
       "reasonExecutionFailedDetail": "Échec de l'exécution : {detail}",
       "reject": "Rejeter",
@@ -2266,7 +2270,15 @@
       "providerAzureEndpointInvalid": "Saisissez votre point de terminaison Azure : une adresse https se terminant par .services.ai.azure.com, .openai.azure.com ou .cognitiveservices.azure.com.",
       "decisionThresholdInvalid": "Saisissez un seuil de {min} à {max}, au centième près.",
       "decisionThresholdAlone": "Modifiez le seuil séparément.",
-      "decisionThresholdConversation": "Seuls les comptes de décision ont un seuil."
+      "decisionThresholdConversation": "Seuls les comptes de décision ont un seuil.",
+      "approvalHealthEnding": "L'accès au bilan de santé se termine trop tôt pour lancer ceci en toute sécurité, donc rien n'a été exécuté. Prolongez l'accès et réessayez.",
+      "healthUnavailable": "Le bilan de santé n'est pas disponible pour le moment.",
+      "healthDisabled": "Le bilan de santé est désactivé dans les Paramètres.",
+      "healthAdminOnly": "Seul un administrateur peut lancer un bilan de santé.",
+      "healthNoGrant": "Démarrez d'abord l'accès au bilan de santé.",
+      "healthActionInvalid": "Cette action du bilan de santé n'est pas reconnue.",
+      "healthFindingNotFound": "Ce constat ne figure pas dans le rapport actuel.",
+      "healthIgnoreModeInvalid": "Choisissez combien de temps ignorer ce constat."
     },
     "mesaSuggestion": {
       "baseline_note": " Interdit correspond à la ligne de base intégrée pour ce domaine, le profil rend donc cette intention explicite. Pour autoriser plutôt le contrôle de l'agent soumis à l'approbation de l'administrateur, choisissez Confirmer dans l'Éditeur de profil avant d'enregistrer ; l'approbation s'applique lorsque MESA est appliqué.",

@@ -870,7 +870,11 @@
         "access_key_rotated": "Geannuleerd bij het roteren van de toegangssleutel",
         "oauth_sign_in_removed": "Geannuleerd bij het verwijderen van de aanmelding van de app",
         "oauth_turned_off": "Geannuleerd bij het uitschakelen van OAuth-aanmelding",
-        "oauth_sign_in_ended": "Geannuleerd omdat de aanmelding van de app was beëindigd"
+        "oauth_sign_in_ended": "Geannuleerd omdat de aanmelding van de app was beëindigd",
+        "health_grant_ended": "De gezondheidstoegang is beëindigd",
+        "health_finding_closed": "De bevinding die het zou oplossen is verdwenen",
+        "health_disabled": "De gezondheidscheck is uitgeschakeld",
+        "health_grant_ending": "De gezondheidstoegang liep bijna af"
       },
       "reasonExecutionFailedDetail": "Uitvoering mislukt: {detail}",
       "reject": "Afwijzen",
@@ -1339,7 +1343,15 @@
       "providerAzureEndpointInvalid": "Voer je Azure-eindpunt in: een https-adres dat eindigt op .services.ai.azure.com, .openai.azure.com of .cognitiveservices.azure.com.",
       "decisionThresholdInvalid": "Voer een drempel in van {min} tot {max}, in honderdsten.",
       "decisionThresholdAlone": "Wijzig de drempel afzonderlijk.",
-      "decisionThresholdConversation": "Alleen beslissingsaccounts hebben een drempel."
+      "decisionThresholdConversation": "Alleen beslissingsaccounts hebben een drempel.",
+      "approvalHealthEnding": "De gezondheidstoegang eindigt te snel om dit veilig te starten, dus er is niets uitgevoerd. Verleng de toegang en probeer het opnieuw.",
+      "healthUnavailable": "De gezondheidscheck is nu niet beschikbaar.",
+      "healthDisabled": "De gezondheidscheck staat uit in Instellingen.",
+      "healthAdminOnly": "Alleen een beheerder kan een gezondheidscheck starten.",
+      "healthNoGrant": "Start eerst de gezondheidstoegang.",
+      "healthActionInvalid": "Deze gezondheidsactie wordt niet herkend.",
+      "healthFindingNotFound": "Deze bevinding staat niet in het huidige rapport.",
+      "healthIgnoreModeInvalid": "Kies hoe lang deze bevinding wordt genegeerd."
     },
     "wizard": {
       "accessSub": "Selecteer het driehoekje naast <code>light</code> om de lichtgroep te openen. Daarin staan je lichtapparaten; selecteer het driehoekje naast een apparaat om de entiteiten te zien. Of typ de naam van je licht in het filterveld. Selecteer daarna <strong>W</strong> bij een licht dat je kunt controleren, zodat de agent het kan lezen en bedienen. Je kunt later meer machtigingen toevoegen.",

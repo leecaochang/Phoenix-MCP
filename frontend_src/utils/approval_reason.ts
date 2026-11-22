@@ -25,6 +25,10 @@ export const APPROVAL_REASON_LABEL_KEYS: Readonly<Record<string, string>> = {
   oauth_sign_in_removed: "approvals.reason.oauth_sign_in_removed",
   oauth_turned_off: "approvals.reason.oauth_turned_off",
   oauth_sign_in_ended: "approvals.reason.oauth_sign_in_ended",
+  health_grant_ended: "approvals.reason.health_grant_ended",
+  health_finding_closed: "approvals.reason.health_finding_closed",
+  health_disabled: "approvals.reason.health_disabled",
+  health_grant_ending: "approvals.reason.health_grant_ending",
   // Stored as English before the slug existed.
   "Configuration changed; replaced by a fresh review.": "approvals.reason.recovery_review_replaced",
 };

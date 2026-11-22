@@ -3,7 +3,7 @@
 ---
 The panel is built on Phoenix's admin API. Use it from a script, an automation tool, or your own app. Everything the panel does, the API does. These pages are for developers.
 
-Related: [Access Key Endpoints](guide:topic.adminApiKeys), [Approval and Change Endpoints](guide:topic.adminApiApprovals), [MESA Endpoints](guide:topic.adminApiMesa), [Agent Chat Endpoints](guide:topic.adminApiChat), [Settings and System Endpoints](guide:topic.adminApiSettings), [Agent Endpoints](guide:topic.agentEndpoints)
+Related: [Access Key Endpoints](guide:topic.adminApiKeys), [Approval and Change Endpoints](guide:topic.adminApiApprovals), [MESA Endpoints](guide:topic.adminApiMesa), [Agent Chat Endpoints](guide:topic.adminApiChat), [Settings and System Endpoints](guide:topic.adminApiSettings), [Health Checkup Endpoints](guide:topic.adminApiHealth), [Agent Endpoints](guide:topic.agentEndpoints)
 
 ## Signing in {#auth}
 

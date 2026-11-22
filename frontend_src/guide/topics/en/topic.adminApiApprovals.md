@@ -48,6 +48,8 @@ agent_chat_wait_timed_out  integration_removed
 recovery_review_replaced   phoenix_mcp_restarted
 access_key_rotated         oauth_sign_in_removed
 oauth_turned_off           oauth_sign_in_ended
+health_grant_ended         health_finding_closed
+health_disabled            health_grant_ending
 ```
 
 Related: [Approvals](guide:window.approvals), [How it can end](guide:topic.approvalLifecycle#outcomes)

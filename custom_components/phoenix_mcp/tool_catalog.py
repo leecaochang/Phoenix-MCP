@@ -7,8 +7,10 @@ from typing import Any, cast
 
 from homeassistant.core import HomeAssistant
 
-from .access_key_store import AccessKeyRecord
+from .access_key_store import AccessKeyRecord, is_health
 from .const import CALL_SERVICE_NO_TARGET_CAPS, CAP_DENY, HOME_COMPANION_TOOLS
+from .health.agent import finding_tool
+from .health.fixes import HEALTH_TOOLS
 from .data import PhoenixData
 from .helpers import content_hash
 from .capability import access_key_has_write_scope, effective_cap
@@ -244,6 +246,9 @@ def build_mcp_tool_list(access_key: AccessKeyRecord, data: PhoenixData) -> list[
             out.append({k: v for k, v in d.items() if k not in ("cap", "caps", "caps_any", "requires")})
     if is_companion(access_key):
         out = [tool for tool in out if tool["name"] in HOME_COMPANION_TOOLS]
+    elif is_health(access_key):
+        # The finding read is in no shared catalog; only a Health grant is shown it.
+        out = [tool for tool in out if tool["name"] in HEALTH_TOOLS] + [finding_tool()]
     rank = {name: i for i, name in enumerate(_TOOL_PRIORITY)}
     out.sort(key=lambda t: rank.get(t["name"], len(rank)))
     return out

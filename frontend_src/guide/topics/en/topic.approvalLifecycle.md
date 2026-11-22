@@ -62,6 +62,8 @@ Removing an app's sign-in, or turning off OAuth sign-in for the key, cancels tha
 
 Approving while the kill switch is on cancels the request instead, except for a configuration recovery review.
 
+A Health checkup's requests are cancelled when its Health access ends or Health Checkup is turned off. They are also cancelled when a later scan no longer finds the problem they would fix. Approving one with less than two minutes of Health access left cancels it, so an install never outlives the access that asked for it.
+
 If you reload or close the page, an approved action that's running carries on.
 
 ## Notifications {#notify}

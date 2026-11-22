@@ -297,6 +297,37 @@ def read_statistic_issues(hass: HomeAssistant, statistic_id: str) -> list[dict[s
     return [issue.as_dict() for issue in recorder_stats.validate_statistics(hass).get(statistic_id, [])]
 
 
+def read_all_statistic_issues(hass: HomeAssistant) -> dict[str, list[dict[str, Any]]]:
+    """Core's statistics validation issues for every statistic, in one pass. Recorder executor only."""
+    # Local: optional component, imported only when this path runs.
+    from homeassistant.components.recorder import statistics as recorder_stats
+
+    return {statistic_id: [issue.as_dict() for issue in issues]
+            for statistic_id, issues in recorder_stats.validate_statistics(hass).items() if issues}
+
+
+def count_state_rows(hass: HomeAssistant, since: datetime, limit: int) -> list[tuple[str, int]]:
+    """The entities that wrote the most state rows since ``since``, busiest first. Recorder executor only.
+
+    One grouped count over the states table, never a read of the rows themselves.
+    """
+    # Local: optional component, imported only when this path runs.
+    from homeassistant.components.recorder.db_schema import States, StatesMeta
+    from homeassistant.components.recorder.util import session_scope
+    from sqlalchemy import func, select
+
+    query = (
+        select(StatesMeta.entity_id, func.count(States.state_id).label("rows"))
+        .join(States, States.metadata_id == StatesMeta.metadata_id)
+        .where(States.last_updated_ts >= since.timestamp())
+        .group_by(StatesMeta.entity_id)
+        .order_by(func.count(States.state_id).desc())
+        .limit(limit)
+    )
+    with session_scope(hass=hass, read_only=True) as session:
+        return [(str(entity_id), int(rows)) for entity_id, rows in session.execute(query) if entity_id]
+
+
 async def statistic_issue_warnings(instance: Any, hass: HomeAssistant, statistic_id: str) -> list[str]:
     """One warning naming what Core's statistics check reports for a statistic, or none."""
     try:

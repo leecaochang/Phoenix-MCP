@@ -1,0 +1,459 @@
+"""HealthManager: Health grants from consent to end, and the scan task each grant runs.
+
+A grant is an in-memory key with a discarded secret; its record (never the secret) is kept in
+the Health store so it outlives a restart until its hour is up. Ending a grant follows the
+same lock order and cleanup as archiving any key, without archiving anything.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+from datetime import datetime, timedelta
+import hashlib
+import logging
+import secrets
+from typing import TYPE_CHECKING, Any
+import uuid
+
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.helpers.event import async_call_later
+from homeassistant.util.dt import utcnow
+
+from ..access_key_store import HealthGrantKey
+from ..approvals import (
+    REASON_HEALTH_DISABLED, REASON_HEALTH_FINDING_CLOSED, REASON_HEALTH_GRANT_ENDED,
+    async_cancel_approvals_for_access_key, audit_closed_approvals, dismiss_approval_notification,
+    fire_approval_resolved_event,
+)
+from ..const import (
+    HEALTH_GRANT_EXTEND_SECONDS, HEALTH_GRANT_MAX_SECONDS, HEALTH_GRANT_SECONDS, HEALTH_KEY_NAME,
+    HEALTH_KEY_PREFIX,
+)
+from ..mesa import release_access_key_leases
+from ..time_text import parse_datetime
+from .fixes import HEALTH_CAPS, HEALTH_FINDING_ARG
+from .scan import build_scope, check_section, merge_partial, new_progress, run_scan
+from .scope import EMPTY_SCOPE, FixBinding, HealthScope
+from .store import HealthStore
+
+if TYPE_CHECKING:
+    from ..data import PhoenixData
+
+_LOGGER = logging.getLogger(__name__)
+_SETTLE_SECONDS = 20
+_FIRMWARE_WATCH_SECONDS = 600
+_FIRMWARE_POLL_SECONDS = 30
+_GRANT_NAMESPACE = uuid.UUID("0d7c3a52-6b8e-4f43-9d0e-6f7d1b2a4e91")
+
+
+class HealthGrantError(Exception):
+    """A grant operation that cannot proceed; ``key`` names the panel's message."""
+
+    def __init__(self, message: str, key: str) -> None:
+        super().__init__(message)
+        self.key = key
+
+
+def _apply_caps(key: HealthGrantKey) -> None:
+    for name, mode in HEALTH_CAPS.items():
+        setattr(key, name, mode)
+
+
+def grant_id(user_id: str) -> str:
+    """The one stable grant id of an administrator, so audit rows stay readable across grants."""
+    return HEALTH_KEY_PREFIX + uuid.uuid5(_GRANT_NAMESPACE, user_id).hex
+
+
+async def _active_admin(hass: HomeAssistant, user_id: str) -> bool:
+    user = await hass.auth.async_get_user(user_id)
+    return user is not None and user.is_active and user.is_admin
+
+
+class HealthManager:
+    """Owns every live Health grant, its end timer, and the one running scan."""
+
+    def __init__(self, hass: HomeAssistant, data: PhoenixData, store: HealthStore) -> None:
+        self.hass = hass
+        self.data = data
+        self.store = store
+        self._timers: dict[str, CALLBACK_TYPE] = {}
+        self._unsubscribe: list[Callable[[], None]] = []
+        # Scope swaps waiting for an approval of the grant to finish executing.
+        self._deferred_scopes: dict[str, HealthScope] = {}
+        # A fix that needs Home Assistant restarted has run; the grant may then propose one restart.
+        self.restart_pending = False
+        self.scan_task: asyncio.Task | None = None
+        self.scan_progress: dict[str, Any] | None = None
+
+    @property
+    def enabled(self) -> bool:
+        return bool(getattr(self.data.store.get_settings(), "health_enabled", True))
+
+    # Grants -----------------------------------------------------------------------------
+
+    def grant_for(self, user_id: str) -> HealthGrantKey | None:
+        """The administrator's live grant, or None."""
+        key = self.data.store.get_access_key_by_id(grant_id(user_id), include_internal=True)
+        return key if isinstance(key, HealthGrantKey) and key.is_valid() else None
+
+    def live_grants(self) -> list[HealthGrantKey]:
+        return [key for key in self.data.store.list_internal_keys() if key.is_valid()]
+
+    async def async_start(self, user_id: str) -> HealthGrantKey:
+        """Create the administrator's grant after consent, ending any earlier one first."""
+        if not self.enabled:
+            raise HealthGrantError("Health Checkup is turned off.", "healthDisabled")
+        if not await _active_admin(self.hass, user_id):
+            raise HealthGrantError("Only an administrator can start a Health checkup.", "healthAdminOnly")
+        await self.async_end(user_id, REASON_HEALTH_GRANT_ENDED)
+        now = utcnow()
+        key = HealthGrantKey(
+            id=grant_id(user_id),
+            name=HEALTH_KEY_NAME,
+            # The secret is thrown away here: no presented token can ever match this hash.
+            access_key_hash=hashlib.sha256(secrets.token_bytes(32)).hexdigest(),
+            created_at=now,
+            created_by=user_id,
+            expires_at=now + timedelta(seconds=HEALTH_GRANT_SECONDS),
+            updated_at=now,
+        )
+        _apply_caps(key)
+        key.health_scope = self._scope_from_last_scan(key)
+        await self._install(key, consented_at=now)
+        return key
+
+    async def async_extend(self, user_id: str) -> HealthGrantKey:
+        """Add an hour to a live grant, never past the cap measured from its consent."""
+        key = self.grant_for(user_id)
+        if key is None:
+            raise HealthGrantError("There is no Health access to extend.", "healthNoGrant")
+        record = next((item for item in self.store.grants if item["id"] == key.id), None)
+        consented = parse_datetime(record["consented_at"]) if record else key.created_at
+        limit = (consented or key.created_at) + timedelta(seconds=HEALTH_GRANT_MAX_SECONDS)
+        current = key.expires_at or utcnow()
+        key.expires_at = min(current + timedelta(seconds=HEALTH_GRANT_EXTEND_SECONDS), limit)
+        await self._save_grant(key)
+        self._schedule(key)
+        return key
+
+    async def _install(self, key: HealthGrantKey, *, consented_at: datetime) -> None:
+        self.data.store.put_internal_key(key)
+        async with self.store.lock:
+            self.store.grants = [item for item in self.store.grants if item["id"] != key.id] + [{
+                "id": key.id, "access_key_hash": key.access_key_hash, "created_by": key.created_by,
+                "created_at": key.created_at.isoformat(), "consented_at": consented_at.isoformat(),
+                "expires_at": (key.expires_at or utcnow()).isoformat(),
+            }]
+            await self.store.async_save()
+        self._schedule(key)
+
+    async def _save_grant(self, key: HealthGrantKey) -> None:
+        async with self.store.lock:
+            for item in self.store.grants:
+                if item["id"] == key.id:
+                    item["expires_at"] = (key.expires_at or utcnow()).isoformat()
+            await self.store.async_save()
+
+    def _schedule(self, key: HealthGrantKey) -> None:
+        if (cancel := self._timers.pop(key.id, None)) is not None:
+            cancel()
+        delay = max(0.0, ((key.expires_at or utcnow()) - utcnow()).total_seconds())
+
+        @callback
+        def _expired(_now: Any = None) -> None:
+            self._timers.pop(key.id, None)
+            self.hass.async_create_background_task(
+                self.async_end(key.created_by, REASON_HEALTH_GRANT_ENDED), f"phoenix_mcp_health_end_{key.id}")
+
+        self._timers[key.id] = async_call_later(self.hass, delay, _expired)
+
+    async def async_end(self, user_id: str, reason: str = REASON_HEALTH_GRANT_ENDED) -> bool:
+        """End the administrator's grant, closing its queued approvals. False when none existed."""
+        key_id = grant_id(user_id)
+        if (cancel := self._timers.pop(key_id, None)) is not None:
+            cancel()
+        self._deferred_scopes.pop(key_id, None)
+        data = self.data
+        async with data.settings_update_lock:
+            async with data.store.async_lock:
+                removed = data.store.pop_internal_key(key_id)
+                changed = await async_cancel_approvals_for_access_key(
+                    data.store, key_id, reason, skip_ids=data.approvals_in_progress)
+        async with self.store.lock:
+            before = len(self.store.grants)
+            self.store.grants = [item for item in self.store.grants if item["id"] != key_id]
+            if len(self.store.grants) != before:
+                await self.store.async_save()
+        self._after_close(changed)
+        release_access_key_leases(data, key_id)
+        data.rate_limiter.destroy(key_id)
+        for table in (data.rate_limit_notified, data.access_key_counters, data.stale_tools_advised,
+                      data.announced_tools):
+            table.pop(key_id, None)
+        if self.scan_task is not None and self.scan_progress and self.scan_progress.get("grant_id") == key_id:
+            self.scan_task.cancel()
+        return removed is not None
+
+    async def async_end_all(self, reason: str) -> None:
+        for key in self.data.store.list_internal_keys():
+            await self.async_end(key.created_by, reason)
+
+    async def async_disable(self) -> None:
+        """Health Checkup turned off: stop the scan and end every grant."""
+        if self.scan_task is not None:
+            self.scan_task.cancel()
+        await self.async_end_all(REASON_HEALTH_DISABLED)
+
+    def _after_close(self, changed: list) -> None:
+        for approval in changed:
+            dismiss_approval_notification(self.hass, approval.id)
+            fire_approval_resolved_event(self.hass, approval)
+        if changed:
+            audit_closed_approvals(self.data.audit, self.data.store.get_settings(), changed)
+
+    # Scope ------------------------------------------------------------------------------
+
+    def _scope_from_last_scan(self, key: HealthGrantKey) -> HealthScope:
+        """The reach the stored report gives this grant; repair refs are computed under its key."""
+        scan = self.store.last_scan
+        if not scan:
+            return EMPTY_SCOPE
+        open_findings = [item for item in scan.get("findings", [])
+                         if not item.get("not_scanned") and item.get("status") != "fixed"]
+        scope = build_scope(open_findings, frozenset(scan.get("prohibited") or ()), key)
+        if self.restart_pending:
+            restart = FixBinding("restart", "restart", "restart_ha", "homeassistant", title="Restart Home Assistant")
+            scope = HealthScope(scope.prohibited, scope.write_entities, scope.write_devices, scope.write_entries,
+                                scope.orphan_statistics, (*scope.bindings, restart), True)
+        return scope
+
+    # Checks after a fix -----------------------------------------------------------------
+
+    def after_fix(self, record: Any) -> None:
+        """An approved Health fix finished: re-check its findings in the background."""
+        self.hass.async_create_background_task(self._after_fix(record), "phoenix_mcp_health_after_fix")
+
+    async def _after_fix(self, record: Any) -> None:
+        await self.async_apply_deferred()
+        if getattr(record, "tool_name", "") == "restart_ha":
+            self.restart_pending = False
+            return
+        refs = list((getattr(record, "args", None) or {}).get(HEALTH_FINDING_ARG) or [])
+        findings = {item.get("ref"): item for item in (self.store.last_scan or {}).get("findings", [])}
+        for ref in refs:
+            finding = findings.get(ref)
+            if finding is None:
+                continue
+            fix = finding.get("fix") or {}
+            if fix.get("kind") == "firmware_install":
+                await self._watch_firmware(finding)
+            else:
+                await asyncio.sleep(_SETTLE_SECONDS)
+                await self.async_check(ref)
+            entry = self.data.store.get_access_key_by_id(record.access_key_id, include_internal=True)
+            if fix.get("kind") == "update_install" and self._needs_restart(finding):
+                self.restart_pending = True
+                if isinstance(entry, HealthGrantKey):
+                    await self.async_set_scope(entry, self._scope_from_last_scan(entry))
+
+    def _needs_restart(self, finding: dict[str, Any]) -> bool:
+        """Custom integrations installed through HACS take effect only after a restart."""
+        # Local: always loaded with Core's registries.
+        from homeassistant.helpers import entity_registry as er
+        entry = er.async_get(self.hass).async_get(str(finding.get("object_id")))
+        return entry is not None and entry.platform == "hacs"
+
+    async def _watch_firmware(self, finding: dict[str, Any]) -> None:
+        """Wait for a device to come back on its new firmware; mark it fixed, or report it."""
+        entity_id = str(finding.get("object_id"))
+        latest = (finding.get("params") or {}).get("latest")
+        deadline = utcnow() + timedelta(seconds=_FIRMWARE_WATCH_SECONDS)
+        while utcnow() < deadline:
+            await asyncio.sleep(_FIRMWARE_POLL_SECONDS)
+            state = self.hass.states.get(entity_id)
+            if state is not None and state.state == "off" and state.attributes.get("installed_version") == latest:
+                await self._set_status(finding["ref"], "fixed")
+                return
+        await self._set_status(finding["ref"], "firmware_not_back")
+
+    async def async_check(self, ref: str) -> str | None:
+        """Re-check one finding with its section; its status becomes fixed or remains."""
+        finding = next((item for item in (self.store.last_scan or {}).get("findings", [])
+                        if item.get("ref") == ref), None)
+        grant = next(iter(self.live_grants()), None)
+        if finding is None or grant is None:
+            return None
+        still = ref in await check_section(self.hass, self.data, grant, str(finding.get("section")))
+        status = "remains" if still else "fixed"
+        await self._set_status(ref, status)
+        return status
+
+    async def _set_status(self, ref: str, status: str) -> None:
+        async with self.store.lock:
+            for item in (self.store.last_scan or {}).get("findings", []):
+                if item.get("ref") == ref:
+                    item["status"] = status
+            await self.store.async_save()
+
+    # Scans ------------------------------------------------------------------------------
+
+    def scan_running(self) -> bool:
+        return self.scan_task is not None and not self.scan_task.done()
+
+    async def async_scan(self, user_id: str, *, summarize: Callable[[dict[str, Any]], Any] | None = None) -> dict[str, Any]:
+        """Start a scan as the administrator's grant, or return the one already running."""
+        if not self.enabled:
+            raise HealthGrantError("Health Checkup is turned off.", "healthDisabled")
+        if self.scan_running() and self.scan_progress is not None:
+            return self.scan_progress
+        key = self.grant_for(user_id)
+        if key is None:
+            raise HealthGrantError("Start Health access before scanning.", "healthNoGrant")
+        progress = new_progress(key)
+        self.scan_progress = progress
+        self.scan_task = self.hass.async_create_background_task(
+            self._run(key, progress, summarize), f"phoenix_mcp_health_scan_{progress['id']}")
+        return progress
+
+    def cancel_scan(self) -> bool:
+        if not self.scan_running():
+            return False
+        assert self.scan_task is not None
+        self.scan_task.cancel()
+        return True
+
+    async def _run(self, key: HealthGrantKey, progress: dict[str, Any],
+                   summarize: Callable[[dict[str, Any]], Any] | None) -> None:
+        progress["status"] = "running"
+        task = asyncio.current_task()
+        try:
+            scan = await run_scan(self.hass, self.data, key, progress)
+        except asyncio.CancelledError:
+            progress["status"] = "cancelled"
+            if task is not None:
+                task.uncancel()
+            return
+        except Exception:  # a failed scan leaves the last report in place
+            _LOGGER.exception("Health scan failed")
+            progress["status"] = "failed"
+            return
+        scan = merge_partial(scan, self.store.last_scan)
+        if summarize is not None and not scan["cancelled"]:
+            progress["status"] = "summarizing"
+            try:
+                scan["summary"] = await summarize(scan)
+            except Exception:  # the report stands without its summary
+                _LOGGER.warning("Health summary failed", exc_info=True)
+        async with self.store.lock:
+            self.store.add_scan(scan)
+            await self.store.async_save()
+        for grant in self.live_grants():
+            await self.async_set_scope(grant, self._scope_from_last_scan(grant))
+        progress["status"] = "cancelled" if scan["cancelled"] else "done"
+
+    async def async_set_scope(self, key: HealthGrantKey, scope: HealthScope) -> None:
+        """Swap a grant's reach after a scan, deferred while one of its approvals executes.
+
+        Widening keeps work admitted under the old reach; narrowing does not. Approvals whose
+        findings are gone are closed.
+        """
+        if self._executing(key.id):
+            self._deferred_scopes[key.id] = scope
+            return
+        old = key.health_scope
+        widened = (old.write_entities <= scope.write_entities and old.write_devices <= scope.write_devices
+                   and old.write_entries <= scope.write_entries and old.prohibited >= scope.prohibited)
+        previous = key.settings_version
+        key.health_scope = scope
+        key.settings_version += 1
+        if widened:
+            key.capability_grant_base = previous if key.capability_grant_base is None else key.capability_grant_base
+            key.capability_grant_version = key.settings_version
+        else:
+            key.capability_grant_base = key.capability_grant_version = None
+        open_refs = {item.ref for item in scope.bindings}
+
+        def gone(entry: dict) -> bool:
+            refs = (entry.get("args") or {}).get(HEALTH_FINDING_ARG) or []
+            return not any(ref in open_refs for ref in refs)
+
+        async with self.data.store.async_lock:
+            changed = await async_cancel_approvals_for_access_key(
+                self.data.store, key.id, REASON_HEALTH_FINDING_CLOSED,
+                skip_ids=self.data.approvals_in_progress, where=gone)
+        self._after_close(changed)
+
+    def _executing(self, key_id: str) -> bool:
+        running = self.data.approvals_in_progress
+        return any(entry.get("id") in running and entry.get("access_key_id") == key_id
+                   for entry in self.data.store.get_pending_approvals())
+
+    async def async_apply_deferred(self) -> None:
+        """Apply scope swaps whose executing approvals have finished."""
+        for key_id, scope in list(self._deferred_scopes.items()):
+            key = self.data.store.get_access_key_by_id(key_id, include_internal=True)
+            if not isinstance(key, HealthGrantKey):
+                self._deferred_scopes.pop(key_id, None)
+            elif not self._executing(key_id):
+                self._deferred_scopes.pop(key_id, None)
+                await self.async_set_scope(key, scope)
+
+    # Lifecycle --------------------------------------------------------------------------
+
+    async def async_restore(self) -> None:
+        """Bring back unexpired grants after a restart, dropping any whose creator lost admin."""
+        if not self.enabled:
+            await self._forget_all_records()
+            return
+        now = utcnow()
+        kept: list[dict[str, Any]] = []
+        for record in self.store.grants:
+            expires = parse_datetime(record["expires_at"])
+            created = parse_datetime(record["created_at"])
+            if (expires is None or created is None or expires <= now
+                    or record["id"] != grant_id(record["created_by"])
+                    or not await _active_admin(self.hass, record["created_by"])):
+                continue
+            key = HealthGrantKey(
+                id=record["id"], name=HEALTH_KEY_NAME, access_key_hash=record["access_key_hash"],
+                created_at=created, created_by=record["created_by"], expires_at=expires, updated_at=now,
+            )
+            _apply_caps(key)
+            key.health_scope = self._scope_from_last_scan(key)
+            self.data.store.put_internal_key(key)
+            self._schedule(key)
+            kept.append(record)
+        if len(kept) != len(self.store.grants):
+            async with self.store.lock:
+                self.store.grants = kept
+                await self.store.async_save()
+        self._unsubscribe.append(self.hass.bus.async_listen("user_updated", self._user_changed))
+        self._unsubscribe.append(self.hass.bus.async_listen("user_removed", self._user_changed))
+
+    async def _forget_all_records(self) -> None:
+        if self.store.grants:
+            async with self.store.lock:
+                self.store.grants = []
+                await self.store.async_save()
+
+    @callback
+    def _user_changed(self, event: Event) -> None:
+        user_id = event.data.get("user_id")
+        if isinstance(user_id, str) and self.data.store.get_access_key_by_id(grant_id(user_id), include_internal=True):
+            self.hass.async_create_background_task(self._recheck_user(user_id), "phoenix_mcp_health_user")
+
+    async def _recheck_user(self, user_id: str) -> None:
+        if not await _active_admin(self.hass, user_id):
+            await self.async_end(user_id, REASON_HEALTH_GRANT_ENDED)
+
+    def async_unload(self) -> None:
+        """Stop timers, listeners and the scan; grants stay recorded for the next load."""
+        for cancel in self._timers.values():
+            cancel()
+        self._timers.clear()
+        for unsubscribe in self._unsubscribe:
+            unsubscribe()
+        self._unsubscribe.clear()
+        if self.scan_task is not None:
+            self.scan_task.cancel()

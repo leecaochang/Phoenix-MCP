@@ -48,6 +48,8 @@ agent_chat_wait_timed_out  integration_removed
 recovery_review_replaced   phoenix_mcp_restarted
 access_key_rotated         oauth_sign_in_removed
 oauth_turned_off           oauth_sign_in_ended
+health_grant_ended         health_finding_closed
+health_disabled            health_grant_ending
 ```
 
 相关：[审批](guide:window.approvals)、[它可能如何结束](guide:topic.approvalLifecycle#outcomes)

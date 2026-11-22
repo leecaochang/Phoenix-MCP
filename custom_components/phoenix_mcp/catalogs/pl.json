@@ -880,7 +880,11 @@
         "access_key_rotated": "Anulowano przy rotacji klucza dostępu",
         "oauth_sign_in_removed": "Anulowano przy usuwaniu logowania aplikacji",
         "oauth_turned_off": "Anulowano przy wyłączaniu logowania OAuth",
-        "oauth_sign_in_ended": "Anulowano, ponieważ logowanie aplikacji się zakończyło"
+        "oauth_sign_in_ended": "Anulowano, ponieważ logowanie aplikacji się zakończyło",
+        "health_grant_ended": "Dostęp do przeglądu stanu się zakończył",
+        "health_finding_closed": "Wynik, który miał naprawić, zniknął",
+        "health_disabled": "Przegląd stanu został wyłączony",
+        "health_grant_ending": "Dostęp do przeglądu stanu właśnie się kończył"
       },
       "reasonExecutionFailedDetail": "Wykonanie nie powiodło się: {detail}",
       "reject": "Odrzuć",
@@ -1359,7 +1363,15 @@
       "providerAzureEndpointInvalid": "Wpisz swój punkt końcowy Azure: adres https kończący się na .services.ai.azure.com, .openai.azure.com lub .cognitiveservices.azure.com.",
       "decisionThresholdInvalid": "Wpisz próg od {min} do {max}, z dokładnością do setnych.",
       "decisionThresholdAlone": "Zmień próg osobno.",
-      "decisionThresholdConversation": "Tylko konta decyzyjne mają próg."
+      "decisionThresholdConversation": "Tylko konta decyzyjne mają próg.",
+      "approvalHealthEnding": "Dostęp do przeglądu stanu kończy się zbyt szybko, by bezpiecznie to uruchomić, więc nic nie zostało wykonane. Przedłuż dostęp i spróbuj ponownie.",
+      "healthUnavailable": "Przegląd stanu jest teraz niedostępny.",
+      "healthDisabled": "Przegląd stanu jest wyłączony w Ustawieniach.",
+      "healthAdminOnly": "Tylko administrator może uruchomić przegląd stanu.",
+      "healthNoGrant": "Najpierw uruchom dostęp do przeglądu stanu.",
+      "healthActionInvalid": "Ta czynność przeglądu stanu nie jest rozpoznawana.",
+      "healthFindingNotFound": "Tego wyniku nie ma w bieżącym raporcie.",
+      "healthIgnoreModeInvalid": "Wybierz, jak długo ignorować ten wynik."
     },
     "wizard": {
       "accessSub": "Wybierz trójkąt obok <code>light</code>, aby otworzyć grupę świateł. Zawiera ona Twoje urządzenia oświetleniowe; wybierz trójkąt obok urządzenia, aby zobaczyć jego encje. Możesz też wpisać nazwę światła w polu filtra. Następnie wybierz <strong>W</strong> przy świetle, które możesz sprawdzić, aby agent mógł je odczytywać i nim sterować. Więcej uprawnień możesz dodać później.",

@@ -12,16 +12,18 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers import llm as _ha_llm
 
-from .access_key_store import AccessKeyRecord
+from .access_key_store import AccessKeyRecord, HealthGrantKey, is_health
+from .health.agent import health_instructions, run_get_finding
+from .health.fixes import HEALTH_FINDING_ARG, health_call_refusal
 from .agent_recovery import tool_is_read_only
 from .approval_targets import TARGETS_CHANGED, targets_current
-from .approvals import PendingApprovalCapacityError, get_approval, STATUS_APPROVED
+from .approvals import HealthFixUnboundError, PendingApprovalCapacityError, get_approval, STATUS_APPROVED
 from .audit import generate_request_id, Outcome
 from .const import (
     AI_TASK_CLIENT_IP, ASSIST_CLIENT_IP, BLOCKED_DOMAINS, CAP_CONFIRM, CAP_DENY, DOMAIN,
     HOME_COMPANION_CLIENT_IP, MAX_PENDING_APPROVALS_PER_ACCESS_KEY, MAX_TOOL_NAME_LENGTH,
     MCP_DISCOVER_TTL_MS, MCP_LEGACY_PROTOCOL_VERSION_PREFERRED, MCP_LEGACY_PROTOCOL_VERSIONS,
-    FRONTEND_URL_PATH, MCP_PROTOCOL_VERSIONS, MCP_SERVER_ICONS, MESA_MODE_OFF,
+    FRONTEND_URL_PATH, HEALTH_CLIENT_IP, HEALTH_FINDING_TOOL, MCP_PROTOCOL_VERSIONS, MCP_SERVER_ICONS, MESA_MODE_OFF,
     ORIENTATION_GUIDANCE, PHOENIX_VERSION,
     UNKNOWN_ARGUMENT_PROTECTED_FIELDS, VOICE_AGENT_CLIENT_IP, APPROVAL_TARGETS_KEY,
 )
@@ -210,6 +212,12 @@ async def async_execute_approved_tool(
         if (not isinstance(entities, list) or any(not isinstance(entity, str) for entity in entities)
                 or not targets_current(args, entities, hass)):
             return _tool_refused_before_write(TARGETS_CHANGED), "denied", tool_name
+    if isinstance(access_key, HealthGrantKey):
+        # Approved executors skip the dispatch checks, so a Health fix is rechecked here: the
+        # tool still allowed and a finding it names still open in the current scan.
+        args = {key: value for key, value in args.items() if key != HEALTH_FINDING_ARG}
+        if refusal := health_call_refusal(access_key.health_scope, tool_name, args):
+            return _tool_refused_before_write(refusal), "denied", tool_name
     # The admin's approval covers the whole action, so the MESA gate inside the
     # executor runs under confirm-approved semantics (see _approved_exec_ctx).
     ctx = _approved_exec_ctx.set(True)
@@ -298,6 +306,13 @@ async def _call_tool_checked(
             return await run_request(arguments, access_key, hass, data)
     elif tool_name == "home_request":
         return _tool_error("This tool requires the Home Companion persona."), "denied", tool_name
+    if is_health(access_key):
+        if refusal := health_call_refusal(access_key.health_scope, tool_name, arguments):
+            return _tool_refused_before_write(refusal), "denied", tool_name
+        if tool_name == HEALTH_FINDING_TOOL:
+            return await run_get_finding(arguments, access_key, hass, data)
+    elif tool_name == HEALTH_FINDING_TOOL:
+        return _tool_error(f"Unknown tool: {tool_name}"), "denied", tool_name
     internal_name = _NATIVE_TOOL_PUBLIC_TO_INTERNAL.get(tool_name, tool_name)
     entry = _TOOL_HANDLERS.get(internal_name)
     if entry is None:
@@ -564,6 +579,8 @@ def _build_instructions(access_key: AccessKeyRecord, data: PhoenixData, base_url
     Holds the etiquette, this key's gated capabilities and notes, and a link to the skill
     guide. A Home Companion key gets its fixed wrapper primer; its notes go to the inner turn.
     """
+    if is_health(access_key):
+        return health_instructions()
     if is_companion(access_key):
         return ("This access key uses Phoenix Home Companion. Only home_request is exposed. "
                 "Send a complete home request with all restrictions. Each request is independent. "
@@ -640,13 +657,16 @@ def _announced_tools(access_key: AccessKeyRecord, hass: HomeAssistant, data: Pho
     """
     if is_companion(access_key):
         return [wrapper_tool()]
+    if is_health(access_key):
+        return []  # a Health grant never speaks MCP over HTTP
     announce_all = getattr(access_key, "announce_all_tools", False)
     has_write = access_key_has_write_scope(access_key)
     mesa_defs = mesa_tool_defs() if data.mesa is not None else []
     return [
         {k: v for k, v in tool_def.items() if k not in ("cap", "caps", "caps_any", "requires")}
         for tool_def in list(_ENTITY_TOOL_DEFS) + list(_NATIVE_TOOL_DEFS) + list(_SYSTEM_TOOL_DEFS) + mesa_defs
-        if household_tool_access(tool_def["name"]) and (announce_all or _tool_is_announced(tool_def, access_key, has_write, hass))
+        if household_tool_access(tool_def["name"])
+        and (announce_all or _tool_is_announced(tool_def, access_key, has_write, hass))
     ]
 
 
@@ -660,7 +680,8 @@ def _maybe_append_stale_advisory(
     notes.
     """
     internal = client_ip in (
-        AGENT_CHAT_CLIENT_IP, ASSIST_CLIENT_IP, VOICE_AGENT_CLIENT_IP, AI_TASK_CLIENT_IP, HOME_COMPANION_CLIENT_IP)
+        AGENT_CHAT_CLIENT_IP, ASSIST_CLIENT_IP, VOICE_AGENT_CLIENT_IP, AI_TASK_CLIENT_IP, HOME_COMPANION_CLIENT_IP,
+        HEALTH_CLIENT_IP)
     content = tool_result.get("content")
     notices: list[str] = []
     if not internal:
@@ -714,7 +735,9 @@ async def _dispatch_tools_call(
     # keeps the audit log (method and resource both derive from it) readable.
     raw_name = params.get("name")
     tool_name = raw_name[:MAX_TOOL_NAME_LENGTH] if isinstance(raw_name, str) else ""
-    if tool_name != "home_request" and _NATIVE_TOOL_PUBLIC_TO_INTERNAL.get(tool_name, tool_name) not in _TOOL_HANDLERS:
+    # home_request and a Health grant's finding read are handled before the registry lookup.
+    off_registry = tool_name == "home_request" or (tool_name == HEALTH_FINDING_TOOL and is_health(access_key))
+    if not off_registry and _NATIVE_TOOL_PUBLIC_TO_INTERNAL.get(tool_name, tool_name) not in _TOOL_HANDLERS:
         _log(data, access_key, request_id=request_id, method="tools/call", resource="unknown_tool",
              outcome="invalid_request", client_ip=client_ip)
         return _jsonrpc_error(msg_id, -32602, "Unknown tool."), "tools/call", "unknown_tool", "invalid_request"
@@ -737,6 +760,12 @@ async def _dispatch_tools_call(
                  payload={"name": tool_name, "arguments": arguments, "result_withheld": True},
                  uncertain=True)
         raise
+    except HealthFixUnboundError:
+        tool_result = _tool_refused_before_write(
+            "A Health checkup can only change something to fix an open finding from the current scan, "
+            "so this was not queued.")
+        outcome = "denied"
+        resource = tool_name
     except PendingApprovalCapacityError as full:
         # Not an internal error: the key's approval queue, or this person's share of it, is full.
         tool_result = _tool_error(
@@ -850,7 +879,7 @@ def _record_interrupted_write(
         _log(data, access_key, request_id=request_id, method="request/cancelled", resource=name,
              outcome="unknown", client_ip=client_ip, payload=payload)
         record_event(data, "notice", {"reason": "execution_unknown"}, outcome="unknown")
-        if name != "home_request":
+        if name not in ("home_request", HEALTH_FINDING_TOOL):
             data.agent_recovery.hold_unknown(access_key.id, name, request_id)
             hass.async_create_task(
                 _retain_unknown_outcome(data, access_key.id, name, request_id),

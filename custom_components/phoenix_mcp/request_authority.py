@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, Awaitable, Callable, TypeVar
 
 from homeassistant.util.dt import utcnow
 
-from .const import DOMAIN
+from .const import DOMAIN, HEALTH_KEY_PREFIX
 
 if TYPE_CHECKING:
     from .household_authority import HouseholdAuthority
@@ -102,6 +102,8 @@ class RequestAuthority:
                 or data.shutting_down or data.store.get_settings().kill_switch):
             raise AuthorityChangedError("Service unavailable.")
         access_key = data.store.get_access_key_by_hash(self.access_key_hash)
+        if access_key is None and self.access_key_id.startswith(HEALTH_KEY_PREFIX):
+            access_key = data.store.get_access_key_by_hash(self.access_key_hash, include_internal=True)
         if access_key is None or access_key.id != self.access_key_id or not access_key.is_valid():
             raise AuthorityChangedError("Unauthorized.")
         if self.oauth_grant_id is not None and not data.oauth_grants.is_live(self.oauth_grant_id, access_key):

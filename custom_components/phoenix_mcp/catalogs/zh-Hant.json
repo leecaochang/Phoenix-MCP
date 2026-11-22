@@ -238,7 +238,15 @@
       "providerAzureEndpointInvalid": "請輸入 Azure 端點：以 .services.ai.azure.com, .openai.azure.com 或 .cognitiveservices.azure.com 結尾的 https 位址。",
       "decisionThresholdInvalid": "請輸入 {min} 到 {max} 之間的閾值，精確到百分位。",
       "decisionThresholdAlone": "請單獨變更閾值。",
-      "decisionThresholdConversation": "只有決策帳戶才有閾值。"
+      "decisionThresholdConversation": "只有決策帳戶才有閾值。",
+      "approvalHealthEnding": "健康檢查存取即將結束，無法安全地開始此操作，因此沒有執行任何內容。請延長存取後重試。",
+      "healthUnavailable": "健康檢查目前無法使用。",
+      "healthDisabled": "健康檢查已在設定中關閉。",
+      "healthAdminOnly": "只有管理員可以啟動健康檢查。",
+      "healthNoGrant": "請先開始健康檢查存取。",
+      "healthActionInvalid": "無法識別此健康檢查操作。",
+      "healthFindingNotFound": "目前報告中沒有此發現。",
+      "healthIgnoreModeInvalid": "請選擇忽略此發現的時長。"
     },
     "agentchat": {
       "accessKey": "存取金鑰",
@@ -828,7 +836,11 @@
         "access_key_rotated": "輪換存取金鑰時已取消",
         "oauth_sign_in_removed": "移除應用程式的登入時已取消",
         "oauth_turned_off": "關閉 OAuth 登入時已取消",
-        "oauth_sign_in_ended": "應用程式的登入已結束，因此已取消"
+        "oauth_sign_in_ended": "應用程式的登入已結束，因此已取消",
+        "health_grant_ended": "健康檢查存取已結束",
+        "health_finding_closed": "要修復的發現已不存在",
+        "health_disabled": "健康檢查已關閉",
+        "health_grant_ending": "健康檢查存取即將結束"
       },
       "reasonExecutionFailedDetail": "執行失敗：{detail}",
       "reject": "拒絕",

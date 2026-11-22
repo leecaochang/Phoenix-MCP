@@ -20,6 +20,7 @@ from .changes import (
     PhoenixAdminConfigurationRecoveryRecordView, PhoenixAdminConfigurationRecoveryView,
     PhoenixAdminVersionRestoreView, PhoenixAdminVersionView, PhoenixAdminVersionsView,
 )
+from .health import HEALTH_VIEWS
 from .logs import (
     PhoenixAdminAccessKeyAuditView, PhoenixAdminAuditView, PhoenixAdminConversationView,
     PhoenixAdminConversationsView,
@@ -132,4 +133,5 @@ ALL_ADMIN_VIEWS: list[type[PhoenixView]] = [
     PhoenixAdminMesaSuggestionDismissView,
     PhoenixAdminMesaSuggestionRestoreView,
     PhoenixAdminCardCatalogView,
+    *HEALTH_VIEWS,
 ]

@@ -21,13 +21,14 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util.dt import utcnow
 
+from .access_key_store import is_health
 from .admin.common import _audit_admin, _ok, _read_body, require_admin
 from .view_base import _err
 from .agent_chat import async_run_agent_turn
 from .agent_turn import (
     _ATTACHMENT_BUDGET_CHARS, _chat_attachments, _image_payload_chars, _without_history_images,
 )
-from .const import DOMAIN, MAX_REQUEST_BODY_BYTES
+from .const import DOMAIN, HEALTH_KEY_PREFIX, MAX_REQUEST_BODY_BYTES
 from .data import PhoenixData
 from .helpers import get_client_ip
 from .catalog_text import LocalizedReason
@@ -104,7 +105,12 @@ class PhoenixAgentCliChatView(PhoenixView):
             )
 
         access_key_id = str(body.get("access_key_id") or "")
-        access_key = data.store.get_access_key_by_id(access_key_id)
+        access_key = (data.store.get_access_key_by_id(access_key_id, include_internal=True)
+                      if access_key_id.startswith(HEALTH_KEY_PREFIX) else data.store.get_access_key_by_id(access_key_id))
+        # A Health grant answers only its own administrator, and to anyone else exactly as
+        # an unknown key does.
+        if access_key is not None and is_health(access_key) and access_key.created_by != request[KEY_HASS_USER].id:
+            access_key = None
         if access_key is None:
             return _err(
                 "not_found", "Access key not found.", 404, rid,

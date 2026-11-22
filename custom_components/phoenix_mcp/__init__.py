@@ -28,7 +28,7 @@ from .card_catalog import CardCatalogStore
 from .const import (
     APPROVAL_SWEEP_INTERVAL, AUDIT_STORAGE_KEY, AUDIT_STORAGE_VERSION, CARD_CATALOG_STORAGE_KEY,
     CARD_CATALOG_STORAGE_VERSION, CONFIG_RECOVERY_SWEEP_INTERVAL, CONVERSATION_LOG_FLUSH_SECONDS,
-    CONVERSATION_LOG_STORAGE_KEY, DASHBOARD_RESOURCE_OWNERSHIP_STORAGE_KEY, DOMAIN,
+    CONVERSATION_LOG_STORAGE_KEY, DASHBOARD_RESOURCE_OWNERSHIP_STORAGE_KEY, DOMAIN, HEALTH_STORAGE_KEY,
     EXPIRY_CHECK_INTERVAL, FLUSH_INTERVAL, MIN_HA_VERSION, OAUTH_GRANTS_STORAGE_KEY,
     OAUTH_GRANTS_STORAGE_VERSION, RUNTIME_READY_KEY, SENSOR_PUSH_INTERVAL,
     VERSION_STORAGE_KEY, VERSION_STORAGE_VERSION,
@@ -88,7 +88,8 @@ PLATFORMS = ["sensor"]
 _SETUP_MODULES = (
     "access_key_auth", "admin.registry", "agent_chat", "agent_chat_views", "ai_task", "approvals",
     "assist_api", "config_reconciliation", "config_recovery", "content_hash_key", "conversation_log",
-    "dashboard_resource_ownership", "debug_capture", "durable_storage", "llm.accounts",
+    "dashboard_resource_ownership", "debug_capture", "durable_storage", "health.manager", "health.store",
+    "llm.accounts",
     "log_read", "logger_control", "mcp_transport", "mesa", "mesa_audit", "mesa_core", "oauth_views",
     "mesa_suggestions", "oauth_grants", "panel", "recovery_storage", "redaction", "routing.decision_budget",
     "routing.routing_statistics", "sensor", "skill_view", "template_sandbox", "tool_registration",
@@ -283,6 +284,8 @@ async def _rollback_failed_setup(
     if data is not None:
         data.ready = False
         data.shutting_down = True
+        if data.health is not None:
+            data.health.async_unload()
         await data.conversations.async_save()
         await data.decision_shadow.async_cancel()
         await _async_shutdown_mesa_workers()
@@ -402,6 +405,11 @@ async def _async_durable_state(hass: HomeAssistant) -> DurableState:
         DurableStore(hass, 1, DASHBOARD_RESOURCE_OWNERSHIP_STORAGE_KEY, atomic_writes=True))
     await dashboard_resources.async_load()
 
+    from .health.store import HealthStore
+    # Private: it lists entities, findings and which administrators hold Health access.
+    health = HealthStore(DurableStore(hass, 1, HEALTH_STORAGE_KEY, private=True, atomic_writes=True))
+    await health.async_load()
+
     from .routing.routing_statistics import RoutingStatistics
     routing_statistics = RoutingStatistics(ReportingStore(hass, 1, ROUTING_STATISTICS_STORAGE_KEY))
     await routing_statistics.async_load()
@@ -437,6 +445,7 @@ async def _async_durable_state(hass: HomeAssistant) -> DurableState:
         decision_budget=decision_budget,
         calendar_writes=calendar_writes,
         oauth_grants=oauth_grants,
+        health=health,
     )
     hass.data[_DURABLE_STATE_KEY] = state
 
@@ -475,9 +484,12 @@ async def _async_build_runtime(hass: HomeAssistant) -> tuple[PhoenixData, Durabl
         conversations=state.conversations,
         card_catalog=state.card_catalog,
         oauth_grants=state.oauth_grants,
+        health_store=state.health,
         approvals_in_progress=state.approvals_in_progress,
         ready=False,
     )
+    from .health.manager import HealthManager
+    data.health = HealthManager(hass, data, state.health)
     # hass.data is keyed by DOMAIN (not config entry ID). This is intentional: the config
     # flow enforces a single Phoenix MCP instance via async_abort("already_configured"), so there
     # is always at most one entry. Keying by entry ID would add complexity for no benefit.
@@ -1121,6 +1133,9 @@ async def _async_setup_entry_impl(hass: HomeAssistant, entry: ConfigEntry) -> bo
     _reconcile_configuration = _start_periodic_work(hass, entry, data)
     await _async_start_access_key_expiry(hass, entry, data)
     await _async_recover_approvals(hass, entry, data, state)
+    if data.health is not None:
+        # After approval recovery, so a restored grant never meets the requests that recovery closes.
+        await data.health.async_restore()
     _listen_for_stop(hass, entry, data)
     _audit_template_sandbox()
     _listen_for_registry_changes(hass, entry, data)
@@ -1153,6 +1168,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if data is not None:
         data.ready = False
         data.shutting_down = True
+        if data.health is not None:
+            data.health.async_unload()
         await data.conversations.async_save()
         await data.decision_shadow.async_cancel()
         try:
@@ -1255,6 +1272,13 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
             await state.audit.async_save()
         except Exception:  # removal retires credentials regardless
             _LOGGER.exception("Phoenix MCP: could not save the audit log during removal")
+    try:
+        if state is not None:
+            for grant in store.list_internal_keys():
+                store.pop_internal_key(grant.id)
+            await state.health.async_wipe()
+    except Exception:  # removal retires credentials regardless
+        _LOGGER.exception("Phoenix MCP: could not clear Health grants during removal")
     # Every key is archived above, so no sign-in can be used; the file goes with them.
     try:
         if state is not None:

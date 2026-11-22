@@ -175,7 +175,8 @@ def _scope(statistic_id: str, access_key: AccessKeyRecord, hass: HomeAssistant) 
     if permission == Permission.READ:
         raise RepairRefusal("Read-only access to this entity; repairing its statistics needs write access.", "denied")
     orphan = hass.states.get(statistic_id) is None and er.async_get(hass).async_get(statistic_id) is None
-    if orphan and access_key.pass_through:
+    if orphan and (access_key.pass_through or statistic_id in getattr(
+            getattr(access_key, "health_scope", None), "orphan_statistics", ())):
         return
     raise RepairRefusal("Statistic not found.", "not_found")
 

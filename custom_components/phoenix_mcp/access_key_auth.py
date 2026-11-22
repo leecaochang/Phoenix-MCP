@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util.dt import utcnow
 
-from .access_key_store import access_key_name_slug
+from .access_key_store import access_key_name_slug, is_health
 from .approvals import (
     REASON_ACCESS_KEY_EXPIRED, async_cancel_approvals_for_access_key, audit_closed_approvals,
     dismiss_approval_notification, fire_approval_resolved_event,
@@ -112,6 +112,8 @@ async def async_get_authenticated_access_key(
 
         access_key_hash = hashlib.sha256(presented.encode()).hexdigest()
         access_key = data.store.get_access_key_by_hash(access_key_hash)
+        if is_health(access_key):  # unreachable through the public lookup; refused regardless
+            access_key = None
 
         if access_key is None:
             note_refused_key(data, get_client_ip(request))

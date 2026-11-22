@@ -434,7 +434,15 @@
       "providerAzureEndpointInvalid": "Angiv dit Azure-slutpunkt: en https-adresse, der slutter på .services.ai.azure.com, .openai.azure.com eller .cognitiveservices.azure.com.",
       "decisionThresholdInvalid": "Angiv en tærskel fra {min} til {max} i hundrededele.",
       "decisionThresholdAlone": "Skift tærsklen for sig selv.",
-      "decisionThresholdConversation": "Kun beslutningskonti har en tærskel."
+      "decisionThresholdConversation": "Kun beslutningskonti har en tærskel.",
+      "approvalHealthEnding": "Sundhedsadgangen slutter for snart til at starte dette sikkert, så intet blev kørt. Forlæng adgangen, og prøv igen.",
+      "healthUnavailable": "Sundhedstjekket er ikke tilgængeligt lige nu.",
+      "healthDisabled": "Sundhedstjek er slået fra i Indstillinger.",
+      "healthAdminOnly": "Kun en administrator kan starte et sundhedstjek.",
+      "healthNoGrant": "Start sundhedsadgang først.",
+      "healthActionInvalid": "Denne sundhedshandling genkendes ikke.",
+      "healthFindingNotFound": "Dette fund er ikke i den aktuelle rapport.",
+      "healthIgnoreModeInvalid": "Vælg, hvor længe dette fund skal ignoreres."
     },
     "agentchat": {
       "accessKey": "Adgangsnøgle",
@@ -1024,7 +1032,11 @@
         "access_key_rotated": "Annulleret da adgangsnøglen blev roteret",
         "oauth_sign_in_removed": "Annulleret da appens login blev fjernet",
         "oauth_turned_off": "Annulleret da OAuth-login blev slået fra",
-        "oauth_sign_in_ended": "Annulleret, fordi appens login var ophørt"
+        "oauth_sign_in_ended": "Annulleret, fordi appens login var ophørt",
+        "health_grant_ended": "Sundhedsadgangen sluttede",
+        "health_finding_closed": "Fundet, den skulle rette, er væk",
+        "health_disabled": "Sundhedstjek blev slået fra",
+        "health_grant_ending": "Sundhedsadgangen var ved at slutte"
       },
       "reasonExecutionFailedDetail": "Udførelsen mislykkedes: {detail}",
       "reject": "Afvis",

@@ -20,6 +20,7 @@ from .decision_context import async_prepare_chat_context, context_execution_elig
 from .decision_history import context_history, without_routing_marks
 from .routing_tables import CHAT_ROUTED_REPLY_KEY
 from ..catalog_text import voice_text
+from ..access_key_store import is_health
 from ..home_companion import is_companion
 from ..llm.accounts import decision_account_fingerprint
 from .routing_statistics import local_result
@@ -30,7 +31,7 @@ async def async_route_chat_command(hass: HomeAssistant, data: Any, access_key: A
                                    cancel: asyncio.Event, *, base_url: str, client_ip: str,
                                    emit: Callable[[str, dict], Awaitable[None]]) -> bool:
     """True continues the provider; False means this turn has already finished."""
-    if is_companion(access_key):
+    if is_companion(access_key) or is_health(access_key):
         return True
     settings = data.store.get_settings()
     mode = effective_routing_mode(settings, "chat")

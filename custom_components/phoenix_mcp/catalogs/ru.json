@@ -319,7 +319,15 @@
       "providerAzureEndpointInvalid": "Введите конечную точку Azure: адрес https, оканчивающийся на .services.ai.azure.com, .openai.azure.com или .cognitiveservices.azure.com.",
       "decisionThresholdInvalid": "Введите порог от {min} до {max} с точностью до сотых.",
       "decisionThresholdAlone": "Измените порог отдельно.",
-      "decisionThresholdConversation": "Порог есть только у учётных записей решений."
+      "decisionThresholdConversation": "Порог есть только у учётных записей решений.",
+      "approvalHealthEnding": "Доступ проверки состояния скоро закончится, поэтому безопасно запустить это нельзя, и ничего не выполнено. Продлите доступ и повторите попытку.",
+      "healthUnavailable": "Проверка состояния сейчас недоступна.",
+      "healthDisabled": "Проверка состояния отключена в настройках.",
+      "healthAdminOnly": "Запустить проверку состояния может только администратор.",
+      "healthNoGrant": "Сначала откройте доступ проверки состояния.",
+      "healthActionInvalid": "Это действие проверки состояния не распознано.",
+      "healthFindingNotFound": "Этой находки нет в текущем отчёте.",
+      "healthIgnoreModeInvalid": "Выберите, как долго игнорировать эту находку."
     },
     "agentchat": {
       "accessKey": "Ключ доступа",
@@ -917,7 +925,11 @@
         "access_key_rotated": "Отменено при смене ключа доступа",
         "oauth_sign_in_removed": "Отменено при удалении входа приложения",
         "oauth_turned_off": "Отменено при выключении входа через OAuth",
-        "oauth_sign_in_ended": "Отменено, потому что вход приложения завершился"
+        "oauth_sign_in_ended": "Отменено, потому что вход приложения завершился",
+        "health_grant_ended": "Доступ проверки состояния закончился",
+        "health_finding_closed": "Находка, которую это исправляло, исчезла",
+        "health_disabled": "Проверка состояния отключена",
+        "health_grant_ending": "Доступ проверки состояния вот-вот заканчивался"
       },
       "reasonExecutionFailedDetail": "Выполнение не удалось: {detail}",
       "reject": "Отклонить",

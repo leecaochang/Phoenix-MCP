@@ -3,7 +3,7 @@
 ---
 面板建置在 Phoenix 的管理 API 之上，你也可以使用它：從腳本、自動化工具或你自己的應用程式。面板能做的一切，API 都能做。這些頁面面向開發者。
 
-相關：[存取金鑰端點](guide:topic.adminApiKeys)、[核准與變更端點](guide:topic.adminApiApprovals)、[MESA 端點](guide:topic.adminApiMesa)、[Agent Chat 端點](guide:topic.adminApiChat)、[設定與系統端點](guide:topic.adminApiSettings)、[智慧體端點](guide:topic.agentEndpoints)
+相關：[存取金鑰端點](guide:topic.adminApiKeys)、[核准與變更端點](guide:topic.adminApiApprovals)、[MESA 端點](guide:topic.adminApiMesa)、[Agent Chat 端點](guide:topic.adminApiChat)、[設定與系統端點](guide:topic.adminApiSettings)、[健康檢查端點](guide:topic.adminApiHealth)、[智慧體端點](guide:topic.agentEndpoints)
 
 ## 登入 {#auth}
 

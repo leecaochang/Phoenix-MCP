@@ -434,7 +434,15 @@
       "providerAzureEndpointInvalid": "Ange din Azure-slutpunkt: en https-adress som slutar på .services.ai.azure.com, .openai.azure.com eller .cognitiveservices.azure.com.",
       "decisionThresholdInvalid": "Ange en tröskel från {min} till {max} i hundradelar.",
       "decisionThresholdAlone": "Ändra tröskeln separat.",
-      "decisionThresholdConversation": "Bara beslutskonton har en tröskel."
+      "decisionThresholdConversation": "Bara beslutskonton har en tröskel.",
+      "approvalHealthEnding": "Hälsokontrollens åtkomst slutar för snart för att starta detta säkert, så inget kördes. Förläng åtkomsten och försök igen.",
+      "healthUnavailable": "Hälsokontrollen är inte tillgänglig just nu.",
+      "healthDisabled": "Hälsokontroll är avstängd i Inställningar.",
+      "healthAdminOnly": "Endast en administratör kan starta en hälsokontroll.",
+      "healthNoGrant": "Starta åtkomst för hälsokontroll först.",
+      "healthActionInvalid": "Den här hälsokontrollåtgärden känns inte igen.",
+      "healthFindingNotFound": "Det här fyndet finns inte i den aktuella rapporten.",
+      "healthIgnoreModeInvalid": "Välj hur länge det här fyndet ska ignoreras."
     },
     "agentchat": {
       "accessKey": "Åtkomstnyckel",
@@ -1024,7 +1032,11 @@
         "access_key_rotated": "Avbruten när åtkomstnyckeln roterades",
         "oauth_sign_in_removed": "Avbruten när appens inloggning togs bort",
         "oauth_turned_off": "Avbruten när OAuth-inloggning stängdes av",
-        "oauth_sign_in_ended": "Avbruten eftersom appens inloggning hade upphört"
+        "oauth_sign_in_ended": "Avbruten eftersom appens inloggning hade upphört",
+        "health_grant_ended": "Hälsokontrollens åtkomst tog slut",
+        "health_finding_closed": "Fyndet den skulle åtgärda finns inte längre",
+        "health_disabled": "Hälsokontroll stängdes av",
+        "health_grant_ending": "Hälsokontrollens åtkomst höll på att ta slut"
       },
       "reasonExecutionFailedDetail": "Körningen misslyckades: {detail}",
       "reject": "Avvisa",

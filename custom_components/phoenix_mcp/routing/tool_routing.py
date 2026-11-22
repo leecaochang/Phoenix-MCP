@@ -23,6 +23,7 @@ from .decision_history import pending_context_history, history_texts, without_ro
 from .decision_provider import DecisionProvider, _evaluate_guarded, decision_key
 from .decision_types import DecisionError
 from ..redaction import redact_inaccessible_entity_ids_in_text, redact_secrets_in_text
+from ..access_key_store import is_health
 from ..home_companion import is_companion
 from ..llm.accounts import _get_secret_store, PROVIDER_DEFINITIONS
 from ..tool_catalog import build_agent_tool_list
@@ -53,7 +54,7 @@ def create_review_state(data: Any, access_key: Any, surface: str) -> ToolReviewS
 
     Companion access keys and the off mode get an empty state, which leaves the loop unchanged.
     """
-    if is_companion(access_key):
+    if is_companion(access_key) or is_health(access_key):
         return ToolReviewState()
     mode = getattr(data.store.get_settings(), TOOL_ROUTING_SETTINGS[surface], "off")
     return ToolReviewState(RoutingAuthority.capture(data, access_key) if mode in ("observe", "advise") else None)

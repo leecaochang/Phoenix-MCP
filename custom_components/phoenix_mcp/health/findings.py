@@ -1,0 +1,56 @@
+"""One finding: a ranked, fixable-or-manual problem about one object, as stored and served.
+
+A finding's ``ref`` is a keyed hash of where it was found and what it is about, so it stays
+the same across scans while the problem lasts and cannot be guessed. Its ``fingerprint``
+changes when the problem changes, which is what "ignore until it changes" compares.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+import json
+from typing import Any
+
+from ..helpers import keyed_hash
+
+SEVERITIES = ("high", "medium", "low")
+# Why a finding has no fix in Phoenix. Codes, so a later fix kind can claim exactly its rows.
+MANUAL_REASONS = frozenset({
+    "device_visit", "replace_battery", "yaml_edit", "sign_in", "remove_in_ha", "free_space",
+    "open_in_ha", "battery_too_low_for_firmware", "no_fix",
+})
+
+
+@dataclass
+class Finding:
+    """A problem found by one section; JSON-shaped so the scan stores it as it is."""
+
+    section: str
+    problem: str
+    severity: str
+    object_kind: str
+    object_id: str
+    name: str
+    params: dict[str, Any] = field(default_factory=dict)
+    area: str | None = None
+    since: str | None = None
+    evidence: dict[str, Any] = field(default_factory=dict)
+    fix: dict[str, Any] | None = None
+    manual: str | None = None
+    # Never handed to the agent or the model: MESA Prohibited objects.
+    agent_hidden: bool = False
+    affects: list[str] = field(default_factory=list)
+    ref: str = ""
+    fingerprint: str = ""
+
+    def seal(self) -> Finding:
+        """Fill ``ref`` and ``fingerprint`` once the finding is complete."""
+        identity = f"{self.section}\0{self.object_kind}\0{self.object_id}\0{self.problem}".encode()
+        self.ref = "hf_" + keyed_hash(identity)[:20]
+        change = json.dumps([self.severity, self.params, self.fix and self.fix.get("target")],
+                            sort_keys=True, default=str).encode()
+        self.fingerprint = keyed_hash(change)[:16]
+        return self
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)

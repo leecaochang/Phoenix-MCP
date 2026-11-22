@@ -434,7 +434,15 @@
       "providerAzureEndpointInvalid": "Anna Azure-päätepisteesi: https-osoite, jonka loppu on .services.ai.azure.com, .openai.azure.com tai .cognitiveservices.azure.com.",
       "decisionThresholdInvalid": "Anna kynnys väliltä {min} ja {max} sadasosina.",
       "decisionThresholdAlone": "Muuta kynnystä erikseen.",
-      "decisionThresholdConversation": "Vain päätöstileillä on kynnys."
+      "decisionThresholdConversation": "Vain päätöstileillä on kynnys.",
+      "approvalHealthEnding": "Kuntotarkastuksen käyttöoikeus päättyy liian pian, jotta tämän voisi aloittaa turvallisesti, joten mitään ei suoritettu. Jatka käyttöoikeutta ja yritä uudelleen.",
+      "healthUnavailable": "Kuntotarkastus ei ole juuri nyt käytettävissä.",
+      "healthDisabled": "Kuntotarkastus on poistettu käytöstä asetuksissa.",
+      "healthAdminOnly": "Vain ylläpitäjä voi aloittaa kuntotarkastuksen.",
+      "healthNoGrant": "Aloita ensin kuntotarkastuksen käyttöoikeus.",
+      "healthActionInvalid": "Tätä kuntotarkastuksen toimintoa ei tunnisteta.",
+      "healthFindingNotFound": "Tätä havaintoa ei ole nykyisessä raportissa.",
+      "healthIgnoreModeInvalid": "Valitse, kuinka kauan tämä havainto ohitetaan."
     },
     "agentchat": {
       "accessKey": "Käyttöavain",
@@ -1024,7 +1032,11 @@
         "access_key_rotated": "Peruutettu, kun käyttöavain kierrätettiin",
         "oauth_sign_in_removed": "Peruutettu, kun sovelluksen kirjautuminen poistettiin",
         "oauth_turned_off": "Peruutettu, kun OAuth-kirjautuminen poistettiin käytöstä",
-        "oauth_sign_in_ended": "Peruutettu, koska sovelluksen kirjautuminen oli päättynyt"
+        "oauth_sign_in_ended": "Peruutettu, koska sovelluksen kirjautuminen oli päättynyt",
+        "health_grant_ended": "Kuntotarkastuksen käyttöoikeus päättyi",
+        "health_finding_closed": "Havainto, jonka se korjaisi, on poistunut",
+        "health_disabled": "Kuntotarkastus poistettiin käytöstä",
+        "health_grant_ending": "Kuntotarkastuksen käyttöoikeus oli päättymässä"
       },
       "reasonExecutionFailedDetail": "Suoritus epäonnistui: {detail}",
       "reject": "Hylkää",

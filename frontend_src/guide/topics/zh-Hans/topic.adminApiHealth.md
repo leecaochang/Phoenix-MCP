@@ -1,0 +1,93 @@
+---
+{"id": "topic.adminApiHealth", "title": "健康检查端点", "parent": "topic.adminApi", "order": 60, "keywords": ["健康", "检查", "扫描", "发现", "访问", "忽略", "排除"], "sectionKeywords": {"grant": ["同意", "延长", "结束"], "scan": ["进度", "取消", "摘要"], "report": ["发现", "覆盖范围"], "finding": ["检查", "序列"], "ignores": ["忽略"], "settings": ["阈值"], "exclusions": ["区域", "标签"]}, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/update_review.py"]}
+---
+这些端点运行健康检查：对整个家庭进行只读扫描，对存在的问题排序，并让智能体逐一修复，每次修复都需要批准。登录、错误正文和请求正文的工作方式见[管理 API](guide:topic.adminApi)。
+
+每个端点都需要 Home Assistant 管理员。在设置中关闭健康检查后，除报告外的所有端点都返回 `conflict` 和 `adminError.healthDisabled`。健康检查不可用时返回 `service_unavailable` 和 `adminError.healthUnavailable`。
+
+## 健康检查访问 {#grant}
+
+```
+GET   /api/phoenix-mcp/admin/health/grant
+POST  /api/phoenix-mcp/admin/health/grant
+PATCH /api/phoenix-mcp/admin/health/grant
+```
+
+健康检查访问让健康智能体在一小时内读取整个家庭。它只能为修复当前扫描的发现而更改内容，每次更改都等待你的批准。
+
+`POST` 在你同意后开始访问；再次 `POST` 会替换它。`PATCH` 发送 `{"action": "extend"}` 延长一小时，最多到同意后八小时；发送 `{"action": "end"}` 立即结束。访问结束时，仍在等待批准的请求会被取消。
+
+每个请求都返回 `active`、`expires_at` 和 `scan`（正在运行的扫描进度，或 `null`）。非管理员开始访问会返回 `forbidden` 和 `adminError.healthAdminOnly`。没有访问时延长会返回 `conflict` 和 `adminError.healthNoGrant`，未知的 `action` 返回 `invalid_request` 和 `adminError.healthActionInvalid`。
+
+访问只属于你自己：其他管理员会开始自己的访问；你不再是管理员时访问结束。Home Assistant 重启后访问仍保留，直到时间用完。
+
+## 扫描 {#scan}
+
+```
+GET    /api/phoenix-mcp/admin/health/scan
+POST   /api/phoenix-mcp/admin/health/scan
+DELETE /api/phoenix-mcp/admin/health/scan
+```
+
+`POST` 以你的健康检查访问开始扫描；整个家庭同一时间只运行一个扫描，再次 `POST` 会返回正在运行的扫描。
+
+发送 `instance_id` 和 `model`，扫描结束时由该 AI 模型写一段简短摘要。`GET` 返回 `running` 和 `progress`，其中每个部分为 `waiting`、`running`、`done`、`off`、`timed_out`、`failed` 或 `cancelled`。`DELETE` 取消扫描；已完成的部分保留结果。
+
+## 报告 {#report}
+
+```
+GET /api/phoenix-mcp/admin/health/report
+```
+
+返回所有管理员共享的最近一次扫描。`scan` 包含运行时间和每个部分的 `coverage`。`summary` 包含模型的文字，以及 `sent` 中模型收到的确切内容。
+
+每个发现都有 `ref`、`section`、`severity`（`high`、`medium`、`low`）、`problem`、`name`、`params`，以及 `fix` 或 `manual` 原因。`ignored`、`new` 和 `fixable` 已为你算好；`resolved` 列出上次扫描不再发现的问题。从未扫描过的家庭返回 `"scan": null`。
+
+## 单个发现 {#finding}
+
+```
+POST /api/phoenix-mcp/admin/health/findings/{ref}/check
+GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
+```
+
+`check` 重新扫描该发现所在的部分并返回 `status`：`fixed` 或 `remains`，需要你的健康检查访问。`series` 返回电池发现的每日电量、到空电量的 `projection` 以及 `replacements`。未知的 `ref` 返回 `not_found` 和 `adminError.healthFindingNotFound`。
+
+## 忽略 {#ignores}
+
+```
+PUT    /api/phoenix-mcp/admin/health/ignores/{ref}
+DELETE /api/phoenix-mcp/admin/health/ignores/{ref}
+```
+
+`PUT` 将 `mode` 设为 `until_changed`、`seven_days` 或 `always`，为所有管理员隐藏一个发现；`DELETE` 恢复它。其他模式返回 `invalid_request` 和 `adminError.healthIgnoreModeInvalid`。
+
+## 设置 {#settings}
+
+```
+GET /api/phoenix-mcp/admin/health/settings
+PUT /api/phoenix-mcp/admin/health/settings
+```
+
+扫描排序所用的阈值，以及 `sections` 中每个部分的开关。
+
+| 设置 | 默认值 | 范围 |
+|---|---|---|
+| `battery_high_days` | 14 | 1 到 365 |
+| `battery_medium_days` | 60 | 1 到 730 |
+| `battery_empty_level` | 10 | 0 到 50 |
+| `offline_grace_minutes` | 60 | 5 到 10080 |
+| `automation_idle_days` | 90 | 0 到 3650，0 表示关闭 |
+| `database_window_days` | 1 | 1 或 7 |
+
+## 排除 {#exclusions}
+
+```
+GET /api/phoenix-mcp/admin/health/exclusions
+PUT /api/phoenix-mcp/admin/health/exclusions
+```
+
+扫描跳过的 `areas`、`labels`、`integrations`、`devices` 和 `entities` 列表。规则跟随当前成员关系：你添加到被排除区域的设备也会被跳过。
+
+## 批准消息 {#approval-messages}
+
+当你的健康检查访问即将结束、无法安全开始某个修复时，批准会返回 `conflict` 和 `adminError.approvalHealthEnding`。

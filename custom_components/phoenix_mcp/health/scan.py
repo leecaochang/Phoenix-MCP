@@ -1,0 +1,200 @@
+"""One Health scan: the sections in order, each under a time budget, then the grant's new reach.
+
+The scan reads as the administrator's grant. Its fixable findings become the grant's write
+reach, built against that grant's own key, so a repair reference is always the one the agent
+will present. A cancelled scan keeps what finished and carries the rest from the last one.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Awaitable, Callable
+import json
+import logging
+from typing import Any
+import uuid
+
+from homeassistant.core import HomeAssistant
+from homeassistant.util.dt import utcnow
+
+from ..access_key_store import HealthGrantKey
+from ..agent_turn import dispatch_tool_result
+from ..audit import generate_request_id
+from ..const import HEALTH_CLIENT_IP, MESA_MODE_OFF
+from ..mesa import entity_control_mode
+from ..tool_dispatch import _dispatch_mcp
+from ..tools.discovery import _repair_ref
+from . import sections
+from .context import ScanContext
+from .findings import Finding
+from .fixes import FIX_KINDS
+from .scope import FixBinding, HealthScope
+from .update_review import review_updates
+
+_LOGGER = logging.getLogger(__name__)
+
+SECTION_ORDER = (
+    "integrations", "devices", "silent", "system", "problems", "batteries", "updates",
+    "repairs", "statistics", "automations", "logs", "database",
+)
+SECTION_SECONDS = 90
+_PROHIBITED_YIELD_EVERY = 200
+
+
+async def prohibited_entities(hass: HomeAssistant, data: Any, key: HealthGrantKey) -> frozenset[str]:
+    """Entities MESA prohibits, read once per scan; none while MESA is off."""
+    if data.mesa is None or data.store.get_settings().mesa_mode == MESA_MODE_OFF:
+        return frozenset()
+    found: set[str] = set()
+    for index, entity_id in enumerate(hass.states.async_entity_ids()):
+        if entity_control_mode(data.mesa, key, entity_id) == "prohibited":
+            found.add(entity_id)
+        if index % _PROHIBITED_YIELD_EVERY == _PROHIBITED_YIELD_EVERY - 1:
+            await asyncio.sleep(0)
+    return frozenset(found)
+
+
+def build_scope(findings: list[dict[str, Any]], prohibited: frozenset[str], key: HealthGrantKey) -> HealthScope:
+    """The grant's reach from a scan's open fixable findings, with repair refs under this key."""
+    bindings: list[FixBinding] = []
+    entities: set[str] = set()
+    devices: set[str] = set()
+    entries: set[str] = set()
+    orphans: set[str] = set()
+    for finding in findings:
+        fix = finding.get("fix")
+        if not isinstance(fix, dict) or finding.get("agent_hidden") or fix.get("kind") not in FIX_KINDS:
+            continue
+        kind = FIX_KINDS[fix["kind"]]
+        target = str(fix.get("target") or "")
+        if fix["kind"] == "fix_repair":
+            domain, _, issue_id = str(finding.get("object_id") or "").partition(".")
+            target = _repair_ref(key, domain, issue_id)
+            entries.update(item for item in fix.get("entries") or [] if isinstance(item, str))
+        elif fix["kind"] in ("update_install", "firmware_install"):
+            target = target.lower()
+            entities.add(target)
+            if isinstance(fix.get("device"), str):
+                devices.add(fix["device"])
+        elif fix["kind"] == "reload_integration":
+            entries.add(target)
+        elif fix["kind"] == "repair_statistic":
+            (orphans if fix.get("orphan") else entities).add(target)
+        if target:
+            bindings.append(FixBinding(str(finding.get("ref")), kind.name, kind.tool, target,
+                                       title=str(finding.get("name") or "")))
+    return HealthScope(prohibited, frozenset(entities), frozenset(devices), frozenset(entries),
+                       frozenset(orphans), tuple(bindings))
+
+
+def _caller(ctx: ScanContext) -> Callable[[str, dict], Awaitable[dict]]:
+    """Read one tool in-process as the grant, audited as the scanner; a refusal reads as empty."""
+    async def call(name: str, arguments: dict) -> dict:
+        request_id = generate_request_id()
+        response, _method, _resource, _outcome = await _dispatch_mcp(
+            "tools/call", request_id, {"name": name, "arguments": arguments}, ctx.key, ctx.hass, ctx.data,
+            HEALTH_CLIENT_IP, "", request_id=request_id)
+        result = dispatch_tool_result(response)
+        if result.get("isError"):
+            return {}
+        try:
+            body = json.loads(result["content"][0]["text"])
+        except (KeyError, IndexError, TypeError, ValueError):
+            return {}
+        return body if isinstance(body, dict) else {}
+
+    return call
+
+
+async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
+                   progress: dict[str, Any]) -> dict[str, Any]:
+    """Run every switched-on section and return the scan record, the scope included."""
+    store = data.health_store
+    ctx = ScanContext(hass, data, key, store.settings, store.exclusions,
+                      await prohibited_entities(hass, data, key), utcnow())
+    call = _caller(ctx)
+    def runner(name: str) -> Awaitable[list[Finding]]:
+        return sections.logs(ctx, call) if name == "logs" else getattr(sections, name)(ctx)
+
+    findings: list[Finding] = []
+    cancelled = False
+    for name in SECTION_ORDER:
+        if not store.settings.sections.get(name, True):
+            ctx.cover(name).status = "off"
+            progress["sections"][name] = "off"
+            continue
+        if cancelled:
+            ctx.cover(name).status = "cancelled"
+            progress["sections"][name] = "cancelled"
+            continue
+        progress["sections"][name] = "running"
+        try:
+            async with asyncio.timeout(SECTION_SECONDS):
+                found = await runner(name)
+            findings.extend(found)
+            progress["sections"][name] = "done"
+        except TimeoutError:
+            ctx.cover(name).status = "timed_out"
+            progress["sections"][name] = "timed_out"
+        except asyncio.CancelledError:
+            ctx.cover(name).status = "cancelled"
+            progress["sections"][name] = "cancelled"
+            cancelled = True
+        except Exception:  # one broken section must not lose the others
+            _LOGGER.exception("Health scan section %s failed", name)
+            ctx.cover(name).status, ctx.cover(name).reason = "failed", "internal_error"
+            progress["sections"][name] = "failed"
+    if not cancelled:
+        findings.extend(await sections.prohibited(ctx))
+        if progress["sections"].get("updates") == "done":
+            try:
+                async with asyncio.timeout(SECTION_SECONDS):
+                    await review_updates(hass, data, findings)
+            except TimeoutError:
+                _LOGGER.info("Health update review ran out of time; unscored updates stay unscored")
+    sealed = [finding.seal().to_dict() for finding in findings]
+    coverage = {name: ctx.cover(name).to_dict() for name in SECTION_ORDER}
+    return {
+        "id": progress["id"],
+        "started_at": ctx.now.isoformat(),
+        "finished_at": utcnow().isoformat(),
+        "started_by": key.created_by,
+        "cancelled": cancelled,
+        "findings": sealed,
+        "coverage": coverage,
+        "excluded": ctx.cover("_excluded").excluded,
+        "prohibited": sorted(ctx.prohibited),
+    }
+
+
+async def check_section(hass: HomeAssistant, data: Any, key: HealthGrantKey, section: str) -> set[str]:
+    """Re-run one section as the grant and return the refs it still finds."""
+    store = data.health_store
+    ctx = ScanContext(hass, data, key, store.settings, store.exclusions,
+                      await prohibited_entities(hass, data, key), utcnow())
+    if section == "logs":
+        found = await sections.logs(ctx, _caller(ctx))
+    elif section in SECTION_ORDER:
+        found = await getattr(sections, section)(ctx)
+    else:
+        return set()
+    return {finding.seal().ref for finding in found}
+
+
+def merge_partial(scan: dict[str, Any], previous: dict[str, Any] | None) -> dict[str, Any]:
+    """Carry the previous scan's results for sections this one did not finish."""
+    if previous is None:
+        return scan
+    unfinished = {name for name, cover in scan["coverage"].items() if cover.get("status") in ("cancelled", "timed_out")}
+    if not unfinished:
+        return scan
+    carried = [{**finding, "not_scanned": True} for finding in previous.get("findings", [])
+               if finding.get("section") in unfinished]
+    return {**scan, "findings": scan["findings"] + carried}
+
+
+def new_progress(key: HealthGrantKey) -> dict[str, Any]:
+    return {"id": uuid.uuid4().hex, "grant_id": key.id, "started_by": key.created_by,
+            "started_at": utcnow().isoformat(), "sections": {name: "waiting" for name in SECTION_ORDER}}
+
+

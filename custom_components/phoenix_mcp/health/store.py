@@ -1,0 +1,164 @@
+"""The Health store: settings, exclusions, ignores, update-review memory, the last scans and live grants.
+
+One file rewritten whole from memory under one lock. Every part loads leniently, so a damaged
+part is dropped alone and never blocks setup.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass, field, fields
+import logging
+from typing import Any
+
+from ..durable_storage import DurableStore
+
+_LOGGER = logging.getLogger(__name__)
+
+SECTIONS = (
+    "devices", "silent", "system", "problems", "batteries", "updates", "integrations",
+    "repairs", "statistics", "automations", "logs", "database",
+)
+IGNORE_MODES = frozenset({"until_changed", "seven_days", "always"})
+EXCLUSION_KINDS = ("areas", "labels", "integrations", "devices", "entities")
+_MAX_IGNORES = 2000
+_MAX_EXCLUSIONS = 2000
+_MAX_REVIEWS = 500
+_KEPT_SCANS = 2
+
+
+def _clamp(value: Any, low: int, high: int, default: int) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) and low <= value <= high else default
+
+
+@dataclass
+class HealthSettings:
+    """Thresholds and section switches every administrator shares."""
+
+    battery_high_days: int = 14
+    battery_medium_days: int = 60
+    battery_empty_level: int = 10
+    offline_grace_minutes: int = 60
+    automation_idle_days: int = 90  # 0 turns the idle check off
+    database_window_days: int = 1
+    sections: dict[str, bool] = field(default_factory=lambda: dict.fromkeys(SECTIONS, True))
+
+    @classmethod
+    def from_dict(cls, raw: object) -> HealthSettings:
+        data = raw if isinstance(raw, Mapping) else {}
+        default = cls()
+        sections = data.get("sections")
+        return cls(
+            battery_high_days=_clamp(data.get("battery_high_days"), 1, 365, default.battery_high_days),
+            battery_medium_days=_clamp(data.get("battery_medium_days"), 1, 730, default.battery_medium_days),
+            battery_empty_level=_clamp(data.get("battery_empty_level"), 0, 50, default.battery_empty_level),
+            offline_grace_minutes=_clamp(data.get("offline_grace_minutes"), 5, 10080, default.offline_grace_minutes),
+            automation_idle_days=_clamp(data.get("automation_idle_days"), 0, 3650, default.automation_idle_days),
+            database_window_days=7 if data.get("database_window_days") == 7 else default.database_window_days,
+            sections={name: (sections.get(name) is not False) if isinstance(sections, Mapping) else True
+                      for name in SECTIONS},
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def _string_list(value: object, limit: int) -> list[str]:
+    return [item for item in value if isinstance(item, str) and item][:limit] if isinstance(value, list) else []
+
+
+def _exclusions(raw: object) -> dict[str, list[str]]:
+    data = raw if isinstance(raw, Mapping) else {}
+    return {kind: sorted(set(_string_list(data.get(kind), _MAX_EXCLUSIONS))) for kind in EXCLUSION_KINDS}
+
+
+def _ignores(raw: object) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for item in raw if isinstance(raw, list) else []:
+        if (isinstance(item, Mapping) and isinstance(item.get("ref"), str)
+                and item.get("mode") in IGNORE_MODES and len(out) < _MAX_IGNORES):
+            out[item["ref"]] = {key: item.get(key) for key in ("ref", "mode", "fingerprint", "by", "at", "until")}
+    return out
+
+
+def _mapping(raw: object, limit: int) -> dict[str, Any]:
+    if not isinstance(raw, Mapping):
+        return {}
+    return {key: value for key, value in list(raw.items())[:limit] if isinstance(key, str)}
+
+
+def _grants(raw: object) -> list[dict[str, Any]]:
+    keep = ("id", "access_key_hash", "created_by", "created_at", "consented_at", "expires_at")
+    return [{key: item[key] for key in keep} for item in raw if isinstance(item, Mapping)
+            and all(isinstance(item.get(key), str) for key in keep)] if isinstance(raw, list) else []
+
+
+class HealthStore:
+    """In-memory Health state saved whole; a None store keeps it in memory only."""
+
+    def __init__(self, store: DurableStore | None = None) -> None:
+        self._store = store
+        self.lock = asyncio.Lock()
+        self.settings = HealthSettings()
+        self.exclusions: dict[str, list[str]] = _exclusions(None)
+        self.ignores: dict[str, dict[str, Any]] = {}
+        # Release-note scores by "entity_id|version", and first-seen-pending times by the same key.
+        self.update_reviews: dict[str, Any] = {}
+        self.first_seen: dict[str, str] = {}
+        self.scans: list[dict[str, Any]] = []
+        self.grants: list[dict[str, Any]] = []
+
+    async def async_load(self) -> None:
+        if self._store is None:
+            return
+        try:
+            raw = await self._store.async_load()
+        except Exception:  # an unreadable record must not block setup
+            _LOGGER.exception("Could not load the Health record; starting without it")
+            return
+        data = raw if isinstance(raw, Mapping) else {}
+        self.settings = HealthSettings.from_dict(data.get("settings"))
+        self.exclusions = _exclusions(data.get("exclusions"))
+        self.ignores = _ignores(data.get("ignores"))
+        self.update_reviews = _mapping(data.get("update_reviews"), _MAX_REVIEWS)
+        self.first_seen = {key: value for key, value in _mapping(data.get("first_seen"), _MAX_REVIEWS).items()
+                           if isinstance(value, str)}
+        scans = data.get("scans")
+        self.scans = [scan for scan in scans if isinstance(scan, dict)][-_KEPT_SCANS:] if isinstance(scans, list) else []
+        self.grants = _grants(data.get("grants"))
+
+    def _payload(self) -> dict[str, Any]:
+        return {
+            "settings": self.settings.to_dict(),
+            "exclusions": self.exclusions,
+            "ignores": list(self.ignores.values()),
+            "update_reviews": self.update_reviews,
+            "first_seen": self.first_seen,
+            "scans": self.scans[-_KEPT_SCANS:],
+            "grants": self.grants,
+        }
+
+    async def async_save(self) -> None:
+        """Persist everything. Caller holds ``lock``."""
+        if self._store is not None:
+            await self._store.async_save(self._payload())
+
+    def add_scan(self, scan: dict[str, Any]) -> None:
+        self.scans = [*self.scans, scan][-_KEPT_SCANS:]
+
+    @property
+    def last_scan(self) -> dict[str, Any] | None:
+        return self.scans[-1] if self.scans else None
+
+    def set_exclusions(self, raw: object) -> None:
+        self.exclusions = _exclusions(raw)
+
+    async def async_wipe(self) -> None:
+        async with self.lock:
+            fresh = HealthStore()
+            for item in fields(HealthSettings):
+                setattr(self.settings, item.name, getattr(fresh.settings, item.name))
+            self.exclusions, self.ignores = fresh.exclusions, {}
+            self.update_reviews, self.first_seen, self.scans, self.grants = {}, {}, [], []
+            await self.async_save()

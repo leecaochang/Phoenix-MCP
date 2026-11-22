@@ -158,7 +158,7 @@ _BOOL_SETTINGS = frozenset({
     "agentcli_global", "agentcli_home_focused", "voice_agent_enabled",
     "voice_agent_home_focused", "ai_task_enabled", "ai_task_decisions_enabled", "decision_shadow_enabled",
     "agentcli_routing_shadow_enabled", "conversation_log_enabled",
-    "provider_catalog_refresh_enabled",
+    "provider_catalog_refresh_enabled", "health_enabled",
 })
 
 _CONVERSATION_STYLE_SETTINGS = frozenset({
@@ -517,6 +517,11 @@ async def _apply_settings_side_effects(
         # Add/remove the global Agent Chat window module. Takes effect on the
         # next full HA page load (already-open tabs are unaffected).
         await async_sync_agentchat_inject(hass)
+
+    if "health_enabled" in patchable and not data.store.get_settings().health_enabled and data.health is not None:
+        # Off stops a running scan and ends every grant; the report and settings stay. Ending a
+        # grant takes the settings lock this request still holds, so it runs once that is released.
+        hass.async_create_background_task(data.health.async_disable(), "phoenix_mcp_health_disable")
 
     return voice_assistant_kept
 
@@ -988,6 +993,11 @@ class PhoenixAdminWipeView(PhoenixView):
                         # can render, not user data, but a wipe must not leave a file
                         # behind. The panel re-harvests on its next load.
                         await data.card_catalog.async_clear()
+                        # Health grants live beside the keys and end with them; the report,
+                        # settings and grant records go with the rest of the core data.
+                        if data.health is not None and data.health.scan_task is not None:
+                            data.health.scan_task.cancel()
+                        await data.health_store.async_wipe()
                         data.oauth.clear()
                         await data.oauth_grants.async_clear()
 

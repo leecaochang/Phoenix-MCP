@@ -61,6 +61,8 @@ Phoenix 只给每个 AI 智能体你允许的内容，并隐藏它能识别出�
 
 面板及其设置需要 Home Assistant 管理员。访问密钥无法打开它们。任何管理员凭据都有效，包括管理员的长期访问令牌，并且它可以创建具有任何能力的密钥。
 
+健康检查以单独的一小时健康检查访问运行，由一位管理员同意。任何令牌都无法使用它：它读取家庭，只能在批准后为修复当前扫描的发现而更改内容。该管理员不再是管理员时，访问结束。
+
 请保持管理员数量较少，并保护他们的令牌。Home Assistant 的 MCP Server 访问 Phoenix 时不受 Phoenix 的速率限制。它是否需要管理员，取决于 Home Assistant 的版本和该集成的选项。非管理员只获得家庭工具，且限于自己的 Home Assistant 权限。请为它绑定一个范围较窄的密钥。
 
 相关：[通过 Home Assistant 的 MCP Server](guide:topic.connecting#ha-mcp-server)

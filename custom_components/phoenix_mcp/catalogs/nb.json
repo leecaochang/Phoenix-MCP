@@ -434,7 +434,15 @@
       "providerAzureEndpointInvalid": "Skriv inn Azure-endepunktet ditt: en https-adresse som slutter på .services.ai.azure.com, .openai.azure.com eller .cognitiveservices.azure.com.",
       "decisionThresholdInvalid": "Skriv inn en terskel fra {min} til {max} i hundredeler.",
       "decisionThresholdAlone": "Endre terskelen for seg selv.",
-      "decisionThresholdConversation": "Bare beslutningskontoer har en terskel."
+      "decisionThresholdConversation": "Bare beslutningskontoer har en terskel.",
+      "approvalHealthEnding": "Helsesjekktilgangen slutter for snart til å starte dette trygt, så ingenting ble kjørt. Forleng tilgangen og prøv igjen.",
+      "healthUnavailable": "Helsesjekken er ikke tilgjengelig akkurat nå.",
+      "healthDisabled": "Helsesjekk er slått av i Innstillinger.",
+      "healthAdminOnly": "Bare en administrator kan starte en helsesjekk.",
+      "healthNoGrant": "Start helsesjekktilgang først.",
+      "healthActionInvalid": "Denne helsesjekkhandlingen gjenkjennes ikke.",
+      "healthFindingNotFound": "Dette funnet er ikke i den gjeldende rapporten.",
+      "healthIgnoreModeInvalid": "Velg hvor lenge dette funnet skal ignoreres."
     },
     "agentchat": {
       "accessKey": "Tilgangsnøkkel",
@@ -1024,7 +1032,11 @@
         "access_key_rotated": "Avbrutt da tilgangsnøkkelen ble rotert",
         "oauth_sign_in_removed": "Avbrutt da appens pålogging ble fjernet",
         "oauth_turned_off": "Avbrutt da OAuth-pålogging ble slått av",
-        "oauth_sign_in_ended": "Avbrutt fordi appens pålogging var avsluttet"
+        "oauth_sign_in_ended": "Avbrutt fordi appens pålogging var avsluttet",
+        "health_grant_ended": "Helsesjekktilgangen tok slutt",
+        "health_finding_closed": "Funnet den skulle rette, er borte",
+        "health_disabled": "Helsesjekk ble slått av",
+        "health_grant_ending": "Helsesjekktilgangen holdt på å ta slutt"
       },
       "reasonExecutionFailedDetail": "Utførelsen mislyktes: {detail}",
       "reject": "Avvis",

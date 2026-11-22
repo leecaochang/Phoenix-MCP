@@ -844,7 +844,15 @@
       "providerAzureEndpointInvalid": "请输入 Azure 终结点：以 .services.ai.azure.com, .openai.azure.com 或 .cognitiveservices.azure.com 结尾的 https 地址。",
       "decisionThresholdInvalid": "请输入 {min} 到 {max} 之间的阈值，精确到百分位。",
       "decisionThresholdAlone": "请单独更改阈值。",
-      "decisionThresholdConversation": "只有决策账户才有阈值。"
+      "decisionThresholdConversation": "只有决策账户才有阈值。",
+      "approvalHealthEnding": "健康检查访问即将结束，无法安全地开始此操作，因此没有执行任何内容。请延长访问后重试。",
+      "healthUnavailable": "健康检查当前不可用。",
+      "healthDisabled": "健康检查已在设置中关闭。",
+      "healthAdminOnly": "只有管理员可以启动健康检查。",
+      "healthNoGrant": "请先开始健康检查访问。",
+      "healthActionInvalid": "无法识别此健康检查操作。",
+      "healthFindingNotFound": "当前报告中没有此发现。",
+      "healthIgnoreModeInvalid": "请选择忽略此发现的时长。"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -1311,7 +1319,11 @@
         "access_key_rotated": "轮换访问密钥时已取消",
         "oauth_sign_in_removed": "移除应用的登录时已取消",
         "oauth_turned_off": "关闭 OAuth 登录时已取消",
-        "oauth_sign_in_ended": "应用的登录已结束，因此已取消"
+        "oauth_sign_in_ended": "应用的登录已结束，因此已取消",
+        "health_grant_ended": "健康检查访问已结束",
+        "health_finding_closed": "要修复的发现已不存在",
+        "health_disabled": "健康检查已关闭",
+        "health_grant_ending": "健康检查访问即将结束"
       },
       "reasonExecutionFailedDetail": "执行失败：{detail}",
       "reject": "拒绝",

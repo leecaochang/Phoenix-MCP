@@ -134,7 +134,11 @@
         "access_key_rotated": "Cancelled when the access key was rotated",
         "oauth_sign_in_removed": "Cancelled when the app's sign-in was removed",
         "oauth_turned_off": "Cancelled when OAuth sign-in was turned off",
-        "oauth_sign_in_ended": "Cancelled because the app's sign-in had ended"
+        "oauth_sign_in_ended": "Cancelled because the app's sign-in had ended",
+        "health_grant_ended": "Health access ended",
+        "health_finding_closed": "The finding it would fix is gone",
+        "health_disabled": "Health Checkup was turned off",
+        "health_grant_ending": "Health access was about to end"
       },
       "reasonExecutionFailedDetail": "Execution failed: {detail}",
       "reject": "Reject",
@@ -2646,7 +2650,15 @@
       "providerAzureEndpointInvalid": "Enter your Azure endpoint: an https address ending in .services.ai.azure.com, .openai.azure.com or .cognitiveservices.azure.com.",
       "decisionThresholdInvalid": "Enter a threshold from {min} to {max}, in hundredths.",
       "decisionThresholdAlone": "Change the threshold on its own.",
-      "decisionThresholdConversation": "Only decision accounts have a threshold."
+      "decisionThresholdConversation": "Only decision accounts have a threshold.",
+      "approvalHealthEnding": "Health access ends too soon to start this safely, so nothing was run. Extend Health access and try again.",
+      "healthUnavailable": "The Health checkup is not available right now.",
+      "healthDisabled": "Health Checkup is turned off in Settings.",
+      "healthAdminOnly": "Only an administrator can start a Health checkup.",
+      "healthNoGrant": "Start Health access first.",
+      "healthActionInvalid": "This Health action is not recognized.",
+      "healthFindingNotFound": "This finding is not in the current report.",
+      "healthIgnoreModeInvalid": "Choose how long to ignore this finding."
     },
     "mesaSuggestion": {
       "baseline_note": " Prohibited matches the built-in baseline for this domain, so the profile makes that intent explicit. To allow agent control behind admin approval instead, choose Confirm in Profile Editor before saving; approval applies while MESA is enforced.",

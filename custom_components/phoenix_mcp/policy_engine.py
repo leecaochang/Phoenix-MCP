@@ -38,7 +38,7 @@ from .device_semantics import (
     device_registry_snapshot_from_registry,
     effective_entity_area_id,
 )
-from .access_key_store import AccessKeyRecord
+from .access_key_store import AccessKeyRecord, HealthGrantKey
 from .capability import service_capabilities, strictest_capability
 from .household_authority import household_admin_access
 from .request_authority import household_authority
@@ -142,6 +142,9 @@ def _resolve_access_key_access(entity_id: str, access_key: AccessKeyRecord, hass
     if entry is not None and entry.platform == DOMAIN:
         return Permission.NO_ACCESS
 
+    if isinstance(access_key, HealthGrantKey):
+        return _health_entity_access(entity_id, entry, access_key, hass)
+
     companion = access_key.persona == PERSONA_HOME_COMPANION
     if companion:
         state = hass.states.get(entity_id)
@@ -188,6 +191,22 @@ def _resolve_access_key_access(entity_id: str, access_key: AccessKeyRecord, hass
     return Permission.NO_ACCESS
 
 
+def _health_entity_access(entity_id: str, entry: Any, access_key: HealthGrantKey, hass: HomeAssistant) -> Permission:
+    """A Health grant reads every well-placed entity, writes only what an open fix names.
+
+    MESA Prohibited entities are DENY; bad device ancestry stays NO_ACCESS as for any scoped key.
+    """
+    device_id = entry.device_id if entry is not None else None
+    if device_authority_chain(hass, device_id) is None:
+        return Permission.NO_ACCESS
+    scope = access_key.health_scope
+    if entity_id in scope.prohibited:
+        return Permission.DENY
+    if entity_id in scope.write_entities or (device_id is not None and device_id in scope.write_devices):
+        return Permission.WRITE
+    return Permission.READ
+
+
 def resolve_registry_access(
     entity_id: str,
     access_key: AccessKeyRecord,
@@ -212,7 +231,7 @@ def resolve_registry_access(
         entry.disabled_by is None and hass.states.get(canonical_id) is not None
     )):
         return ordinary
-    if access_key.pass_through:
+    if access_key.pass_through or isinstance(access_key, HealthGrantKey):
         return ordinary
 
     permissions = access_key.permissions
@@ -329,6 +348,10 @@ def resolve_device_registry_access(
         return Permission.NOT_FOUND
     if _phoenix_owned_device(device, hass):
         return Permission.NO_ACCESS
+    if isinstance(access_key, HealthGrantKey):
+        if device_authority_chain(hass, device_id) is None:
+            return Permission.NO_ACCESS
+        return Permission.WRITE if device_id in access_key.health_scope.write_devices else Permission.READ
 
     entity_ids = device_registry_entity_ids(hass, device_id)
 
@@ -414,6 +437,8 @@ def resolve_device_registry_write(
     device_chain = device_authority_chain(hass, device_id)
     if device_chain is None:
         return Permission.NO_ACCESS
+    if isinstance(access_key, HealthGrantKey):
+        return Permission.WRITE if device_id in access_key.health_scope.write_devices else Permission.READ
     return _device_chain_permission(access_key, device_chain) or Permission.NO_ACCESS
 
 
@@ -474,6 +499,10 @@ def resolve_config_entry_registry_access(
     context = config_entry_registry_context(entry_id, hass, snapshot=snapshot)
     if context is None:
         return Permission.NOT_FOUND
+    if isinstance(access_key, HealthGrantKey):
+        # Every non-Phoenix entry is readable, one with no resources included: failed setups
+        # are what a checkup looks for.
+        return Permission.WRITE if entry_id in access_key.health_scope.write_entries else Permission.READ
     if access_key.pass_through:
         expose = assist_expose_check(access_key, hass)
         if expose is None or (not context.entity_ids and not context.device_ids):
@@ -528,6 +557,11 @@ def resolve_config_entry_registry_write(
         return Permission.NOT_FOUND
     if access_key.pass_through:
         return Permission.WRITE
+    if isinstance(access_key, HealthGrantKey):
+        scope = access_key.health_scope
+        if any(entity_id in scope.prohibited for entity_id in context.entity_ids):
+            return Permission.DENY
+        return Permission.WRITE if entry_id in scope.write_entries else Permission.READ
     if not context.entity_ids and not context.device_ids:
         return Permission.NO_ACCESS
 

@@ -1,0 +1,93 @@
+---
+{ "id": "topic.adminApiHealth", "title": "Health Checkup Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["health", "checkup", "scan", "findings", "grant", "ignore", "exclusions"], "sectionKeywords": { "grant": ["consent", "extend", "end", "expires_at", "healthNoGrant", "healthAdminOnly"], "scan": ["progress", "cancel", "instance_id", "model", "summary"], "report": ["findings", "coverage", "new", "resolved", "ignored", "fixable"], "finding": ["check", "series", "fixed", "remains", "projection"], "ignores": ["until_changed", "seven_days", "always"], "settings": ["battery_high_days", "sections"], "exclusions": ["areas", "labels", "integrations", "devices", "entities"] }, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/update_review.py"] }
+---
+These endpoints run the Health checkup: a read-only scan of the whole home that ranks what is wrong and lets an agent fix it, one approval at a time. Signing in, the error body, and request bodies work as described in [Admin API](guide:topic.adminApi).
+
+Every endpoint needs a Home Assistant administrator. While Health Checkup is turned off in Settings, all of them except the report answer `conflict` with `adminError.healthDisabled`. A missing Health checkup answers `service_unavailable` with `adminError.healthUnavailable`.
+
+## Health access {#grant}
+
+```
+GET   /api/phoenix-mcp/admin/health/grant
+POST  /api/phoenix-mcp/admin/health/grant
+PATCH /api/phoenix-mcp/admin/health/grant
+```
+
+Health access lets the Health agent read the whole home for one hour. It can change something only to fix a finding of the current scan, and every change waits for your approval.
+
+`POST` starts your access after you agree; a second `POST` replaces it. `PATCH` with `{"action": "extend"}` adds an hour, up to eight hours from when you agreed, and `{"action": "end"}` ends it now. Requests still waiting for approval are cancelled when access ends.
+
+Each answers `active`, `expires_at`, and `scan` (the running scan's progress, or `null`). Starting access as someone who is not an administrator answers `forbidden` with `adminError.healthAdminOnly`. Extending without access answers `conflict` with `adminError.healthNoGrant`, and an unknown `action` answers `invalid_request` with `adminError.healthActionInvalid`.
+
+Access is yours alone: other administrators start their own, and it ends when you stop being an administrator. It survives a Home Assistant restart until its time is up.
+
+## Scans {#scan}
+
+```
+GET    /api/phoenix-mcp/admin/health/scan
+POST   /api/phoenix-mcp/admin/health/scan
+DELETE /api/phoenix-mcp/admin/health/scan
+```
+
+`POST` starts a scan as your Health access; one scan runs at a time for the whole home, and a second `POST` answers the running one.
+
+Send `instance_id` and `model` to have that AI model write a short summary when the scan ends. `GET` answers `running` and `progress`, which lists each section as `waiting`, `running`, `done`, `off`, `timed_out`, `failed`, or `cancelled`. `DELETE` cancels it; sections that finished keep their results.
+
+## Report {#report}
+
+```
+GET /api/phoenix-mcp/admin/health/report
+```
+
+Answers the last scan, shared by every administrator. `scan` holds when it ran and `coverage` per section. `summary` holds the model's text and, in `sent`, exactly what the model was given.
+
+Each finding has a `ref`, `section`, `severity` (`high`, `medium`, `low`), `problem`, `name`, `params`, and either a `fix` or a `manual` reason. `ignored`, `new`, and `fixable` are worked out for you; `resolved` lists findings the last scan no longer found. A home never scanned answers `"scan": null`.
+
+## One finding {#finding}
+
+```
+POST /api/phoenix-mcp/admin/health/findings/{ref}/check
+GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
+```
+
+`check` scans that finding's section again and answers `status`: `fixed` or `remains`. It needs your Health access. `series` answers a battery finding's daily levels, its `projection` to the empty level, and `replacements`. An unknown `ref` answers `not_found` with `adminError.healthFindingNotFound`.
+
+## Ignores {#ignores}
+
+```
+PUT    /api/phoenix-mcp/admin/health/ignores/{ref}
+DELETE /api/phoenix-mcp/admin/health/ignores/{ref}
+```
+
+`PUT` with `mode` set to `until_changed`, `seven_days`, or `always` hides a finding for every administrator; `DELETE` brings it back. Any other mode answers `invalid_request` with `adminError.healthIgnoreModeInvalid`.
+
+## Settings {#settings}
+
+```
+GET /api/phoenix-mcp/admin/health/settings
+PUT /api/phoenix-mcp/admin/health/settings
+```
+
+The thresholds the scan ranks by, and a switch for each section in `sections`.
+
+| Setting | Default | Range |
+|---|---|---|
+| `battery_high_days` | 14 | 1 to 365 |
+| `battery_medium_days` | 60 | 1 to 730 |
+| `battery_empty_level` | 10 | 0 to 50 |
+| `offline_grace_minutes` | 60 | 5 to 10080 |
+| `automation_idle_days` | 90 | 0 to 3650, 0 turns it off |
+| `database_window_days` | 1 | 1 or 7 |
+
+## Exclusions {#exclusions}
+
+```
+GET /api/phoenix-mcp/admin/health/exclusions
+PUT /api/phoenix-mcp/admin/health/exclusions
+```
+
+Lists of `areas`, `labels`, `integrations`, `devices`, and `entities` the scan skips. A rule follows current membership: a device you add to an excluded area is skipped too.
+
+## Approval messages {#approval-messages}
+
+Approving a fix answers `conflict` with `adminError.approvalHealthEnding` when your Health access ends too soon to start it safely.
