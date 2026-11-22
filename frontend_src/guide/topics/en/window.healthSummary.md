@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["grant", "consent", "scan"], "sectionKeywords": { "access": ["one hour", "extend", "end", "consent"], "scan": ["cancel", "progress"], "results": ["summary", "coverage", "what was sent"], "review": ["probably fine", "verdict", "shared cause", "decision model", "reviewing model"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/utils/health_bridge.ts"] }
+{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["grant", "consent", "scan"], "sectionKeywords": { "access": ["one hour", "extend", "end", "consent"], "scan": ["cancel", "progress"], "results": ["summary", "coverage", "what was sent"], "review": ["probably fine", "verdict", "shared cause", "decision model", "reviewing model", "control paths", "conflict", "redundant"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/utils/health_bridge.ts"] }
 ---
 Your Health access, the scan, and a short account of what the last scan found.
 
@@ -34,3 +34,9 @@ For each finding it decides whether the finding needs attention, is probably fin
 It names causes several findings share, such as devices in one room that dropped off at the same minute, under **{{label:health.causesTitle}}**. **{{label:health.whatReviewerSent}}** shows what it received: names with email addresses replaced, areas, evidence and log excerpts. Findings about devices MESA prohibits are never sent.
 
 Without an AI model in Agent Chat or Settings, a decision model account gives verdicts without reasons. Without either, the scan's rules alone rank the findings, and this window says so.
+
+The review also reads how your automations drive each device: directly, through a scene or script, or by area, floor, label or device.
+
+It reports a **{{label:health.sectionControl}}** finding when automations work against each other on one device, or repeat each other at the same time. One light turned on and off at sunset is a conflict. On at one time and off at another is normal. Without an AI model, coverage shows this section as skipped.
+
+Scenes and scripts you run yourself, from a dashboard or by voice, count too. An automation that keeps undoing one soon after, such as every few minutes or on motion, is a conflict. A fixed bedtime off is not.

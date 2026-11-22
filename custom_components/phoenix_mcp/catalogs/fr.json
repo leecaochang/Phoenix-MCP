@@ -3638,7 +3638,13 @@
       "markFine": "Marquer comme probablement normal",
       "markReal": "Signaler comme à traiter",
       "useReviewerVerdict": "Reprendre l'avis du modèle",
-      "setChecksTitle": "Autres contrôles"
+      "setChecksTitle": "Autres contrôles",
+      "sectionControl": "Chemins de commande",
+      "problemControlConflict": "Des automatisations se contredisent sur cet appareil",
+      "problemControlRedundant": "Des automatisations font double emploi sur cet appareil",
+      "evidenceDrivers": "Piloté par",
+      "coverageNoModel": "(nécessite un modèle d'IA)",
+      "coverageModelAnswer": "(la réponse du modèle n'a pas pu être lue)"
     }
   },
   "notification": {

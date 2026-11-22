@@ -3638,7 +3638,13 @@
       "markFine": "Als vermutlich in Ordnung markieren",
       "markReal": "Als aufmerksamkeitsbedürftig markieren",
       "useReviewerVerdict": "Urteil des Modells verwenden",
-      "setChecksTitle": "Weitere Prüfungen"
+      "setChecksTitle": "Weitere Prüfungen",
+      "sectionControl": "Steuerungswege",
+      "problemControlConflict": "Automationen arbeiten hier gegeneinander",
+      "problemControlRedundant": "Automationen wiederholen sich hier",
+      "evidenceDrivers": "Gesteuert von",
+      "coverageNoModel": "(braucht ein KI-Modell)",
+      "coverageModelAnswer": "(die Antwort des Modells war nicht lesbar)"
     }
   },
   "notification": {

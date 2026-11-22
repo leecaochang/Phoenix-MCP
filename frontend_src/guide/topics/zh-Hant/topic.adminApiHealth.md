@@ -49,6 +49,8 @@ GET /api/phoenix-mcp/admin/health/report
 
 被審閱的發現帶有 `verdict`（`expected`、`real`、`unsure`）、`verdict_by`（`admin`、`model`、`decision`）和 `triage`（模型自己的回答）。其 `severity` 是審閱後的嚴重程度；規則給出不同嚴重程度時會出現 `rule_severity`。
 
+`control` 部分的發現完全來自模型：`scan.control_review` 包含 `model`、它審閱的裝置數 `judged`，以及 `sent` 中它收到的內容。沒有模型能審閱時，`coverage.control` 為 `skipped`，`reason` 為 `no_model` 或 `model_answer`。
+
 ## 單個發現 {#finding}
 
 ```

@@ -3644,7 +3644,13 @@
       "markFine": "Merkitse luultavasti kunnossa olevaksi",
       "markReal": "Merkitse huomiota vaativaksi",
       "useReviewerVerdict": "Käytä mallin arviota",
-      "setChecksTitle": "Muut tarkistukset"
+      "setChecksTitle": "Muut tarkistukset",
+      "sectionControl": "Ohjauspolut",
+      "problemControlConflict": "Automaatiot toimivat ristiin sen kanssa",
+      "problemControlRedundant": "Automaatiot toistavat toisiaan sen kanssa",
+      "evidenceDrivers": "Ohjaajat",
+      "coverageNoModel": "(vaatii tekoälymallin)",
+      "coverageModelAnswer": "(mallin vastausta ei voitu lukea)"
     }
   },
   "voice": {

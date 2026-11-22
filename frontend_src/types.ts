@@ -1091,6 +1091,8 @@ export interface HealthReport {
     coverage: Record<string, HealthCoverage>;
     excluded: number;
     triage?: HealthTriage | null;
+    /** What the model was sent about devices several automations drive. */
+    control_review?: { model: string; judged: number; sent: { items: unknown[] } } | null;
   } | null;
   summary?: { text: string; sent: Record<string, unknown>; model: string } | null;
   findings: HealthFinding[];

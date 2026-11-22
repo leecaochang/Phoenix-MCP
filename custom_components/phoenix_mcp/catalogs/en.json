@@ -3656,7 +3656,13 @@
       "markFine": "Mark Probably Fine",
       "markReal": "Flag for Attention",
       "useReviewerVerdict": "Use Reviewer's Verdict",
-      "setChecksTitle": "Other checks"
+      "setChecksTitle": "Other checks",
+      "sectionControl": "Control paths",
+      "problemControlConflict": "Automations work against each other on it",
+      "problemControlRedundant": "Automations repeat each other on it",
+      "evidenceDrivers": "Driven by",
+      "coverageNoModel": "(needs an AI model)",
+      "coverageModelAnswer": "(the model's answer could not be read)"
     }
   },
   "notification": {

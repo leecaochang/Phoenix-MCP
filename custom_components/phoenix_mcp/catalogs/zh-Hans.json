@@ -3638,7 +3638,13 @@
       "markFine": "标为可能正常",
       "markReal": "标为需要处理",
       "useReviewerVerdict": "改用模型的判断",
-      "setChecksTitle": "其他检查"
+      "setChecksTitle": "其他检查",
+      "sectionControl": "控制路径",
+      "problemControlConflict": "多个自动化相互抵消",
+      "problemControlRedundant": "多个自动化重复执行同一操作",
+      "evidenceDrivers": "控制来源",
+      "coverageNoModel": "（需要 AI 模型）",
+      "coverageModelAnswer": "（无法读取模型的回答）"
     }
   },
   "notification": {

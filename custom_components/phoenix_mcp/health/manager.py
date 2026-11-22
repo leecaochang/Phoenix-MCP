@@ -346,6 +346,7 @@ class HealthManager:
                 await judge(scan)
             except Exception:  # the report stands without its summary
                 _LOGGER.warning("Health summary failed", exc_info=True)
+        scan.pop("control_candidates", None)
         async with self.store.lock:
             self.store.add_scan(scan)
             await self.store.async_save()

@@ -3809,7 +3809,13 @@
       "markFine": "Oznacz jako prawdopodobnie w porządku",
       "markReal": "Oznacz jako wymagający uwagi",
       "useReviewerVerdict": "Użyj oceny modelu",
-      "setChecksTitle": "Inne kontrole"
+      "setChecksTitle": "Inne kontrole",
+      "sectionControl": "Ścieżki sterowania",
+      "problemControlConflict": "Automatyzacje działają tu przeciwko sobie",
+      "problemControlRedundant": "Automatyzacje powtarzają tu tę samą czynność",
+      "evidenceDrivers": "Sterowane przez",
+      "coverageNoModel": "(wymaga modelu AI)",
+      "coverageModelAnswer": "(nie można odczytać odpowiedzi modelu)"
     }
   }
 }

@@ -3638,7 +3638,13 @@
       "markFine": "Segna come probabilmente a posto",
       "markReal": "Segnala come da gestire",
       "useReviewerVerdict": "Usa il giudizio del modello",
-      "setChecksTitle": "Altri controlli"
+      "setChecksTitle": "Altri controlli",
+      "sectionControl": "Percorsi di controllo",
+      "problemControlConflict": "Le automazioni si contraddicono su questo dispositivo",
+      "problemControlRedundant": "Le automazioni si ripetono su questo dispositivo",
+      "evidenceDrivers": "Controllato da",
+      "coverageNoModel": "(serve un modello di IA)",
+      "coverageModelAnswer": "(impossibile leggere la risposta del modello)"
     }
   },
   "notification": {

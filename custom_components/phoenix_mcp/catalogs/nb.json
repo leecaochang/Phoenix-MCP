@@ -3644,7 +3644,13 @@
       "markFine": "Merk som sannsynligvis i orden",
       "markReal": "Merk som krever oppmerksomhet",
       "useReviewerVerdict": "Bruk modellens vurdering",
-      "setChecksTitle": "Andre kontroller"
+      "setChecksTitle": "Andre kontroller",
+      "sectionControl": "Styringsveier",
+      "problemControlConflict": "Automasjoner motarbeider hverandre på den",
+      "problemControlRedundant": "Automasjoner gjentar hverandre på den",
+      "evidenceDrivers": "Styres av",
+      "coverageNoModel": "(krever en AI-modell)",
+      "coverageModelAnswer": "(modellens svar kunne ikke leses)"
     }
   },
   "voice": {

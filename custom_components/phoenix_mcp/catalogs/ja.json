@@ -3638,7 +3638,13 @@
       "markFine": "おそらく問題なしにする",
       "markReal": "対応が必要にする",
       "useReviewerVerdict": "モデルの判断に戻す",
-      "setChecksTitle": "その他のチェック"
+      "setChecksTitle": "その他のチェック",
+      "sectionControl": "制御経路",
+      "problemControlConflict": "オートメーション同士が打ち消し合っています",
+      "problemControlRedundant": "オートメーションが同じ操作を重複しています",
+      "evidenceDrivers": "操作元",
+      "coverageNoModel": "(AI モデルが必要)",
+      "coverageModelAnswer": "(モデルの回答を読み取れませんでした)"
     }
   },
   "notification": {

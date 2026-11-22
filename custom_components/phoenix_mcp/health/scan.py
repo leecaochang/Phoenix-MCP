@@ -25,6 +25,7 @@ from ..mesa import entity_control_mode
 from ..tool_dispatch import _dispatch_mcp
 from ..tools.discovery import _repair_ref
 from . import sections
+from .control import PROBLEMS as CONTROL_PROBLEMS, control_map
 from .context import ScanContext
 from .findings import Finding
 from .fixes import FIX_KINDS
@@ -37,7 +38,7 @@ _LOGGER = logging.getLogger(__name__)
 _CALLING_SECTIONS = frozenset({"logs", "references"})
 SECTION_ORDER = (
     "integrations", "devices", "silent", "system", "problems", "batteries", "updates",
-    "repairs", "statistics", "automations", "references", "logs", "database",
+    "repairs", "statistics", "automations", "references", "control", "logs", "database",
 )
 SECTION_SECONDS = 90
 _PROHIBITED_YIELD_EVERY = 200
@@ -172,6 +173,8 @@ async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
         "coverage": coverage,
         "excluded": ctx.cover("_excluded").excluded,
         "prohibited": sorted(ctx.prohibited),
+        # Entities several automations drive, for the model to judge before the scan is stored.
+        "control_candidates": ctx.shared.get("control", []),
     }
 
 
@@ -180,6 +183,10 @@ async def check_section(hass: HomeAssistant, data: Any, key: HealthGrantKey, sec
     store = data.health_store
     ctx = ScanContext(hass, data, key, store.settings, store.exclusions,
                       await prohibited_entities(hass, data, key), utcnow())
+    if section == "control":
+        # The model found these; checking again asks only whether the automations still share the device.
+        return {Finding("control", problem, "medium", "entity", candidate["entity_id"], "").seal().ref
+                for candidate in await control_map(ctx) for problem in CONTROL_PROBLEMS.values()}
     if section in _CALLING_SECTIONS:
         found = await getattr(sections, section)(ctx, _caller(ctx))
     elif section in SECTION_ORDER:

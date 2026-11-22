@@ -7,6 +7,7 @@ administrator's own grant; the report, ignores and settings are shared by all ad
 from __future__ import annotations
 
 from datetime import timedelta
+import logging
 from typing import Any
 
 from aiohttp import web
@@ -16,6 +17,7 @@ from homeassistant.util.dt import utcnow
 from ..const import DOMAIN
 from ..data import PhoenixData
 from ..health.battery import estimate_battery
+from ..health.control import judge_control
 from ..health.manager import HealthGrantError, HealthManager
 from ..health.report import build_report
 from ..health.sections import _statistic_points
@@ -24,6 +26,8 @@ from ..health.summary import summarize
 from ..health.triage import OVERRIDE_VERDICTS, triage
 from ..view_base import PhoenixView, _err
 from .common import _audit_admin, _ok, _read_body, require_admin
+
+_LOGGER = logging.getLogger(__name__)
 
 _SERIES_DAYS = 90
 
@@ -141,6 +145,10 @@ class PhoenixAdminHealthScanView(PhoenixView):
             if key is None:
                 return
             await triage(hass, data, key, instance_id, model, scan)
+            try:
+                await judge_control(hass, data, key, instance_id, model, scan)
+            except Exception:  # the rules' report stands without the control review
+                _LOGGER.warning("Health control review failed", exc_info=True)
             if instance_id:
                 scan["summary"] = await summarize(hass, data, key, instance_id, model, scan)
 

@@ -756,6 +756,16 @@ async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -
     return findings
 
 
+# Control paths ------------------------------------------------------------------------------
+
+async def control(ctx: ScanContext) -> list[Finding]:
+    """Map which automations drive each device; the Health model judges the shared ones after the scan."""
+    from .control import control_map
+
+    ctx.shared["control"] = await control_map(ctx)
+    return []
+
+
 # Database noise -----------------------------------------------------------------------------
 
 async def database(ctx: ScanContext) -> list[Finding]:

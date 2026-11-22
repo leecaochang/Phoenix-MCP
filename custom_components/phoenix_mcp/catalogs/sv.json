@@ -3644,7 +3644,13 @@
       "markFine": "Markera som troligen i sin ordning",
       "markReal": "Markera som krävande uppmärksamhet",
       "useReviewerVerdict": "Använd modellens bedömning",
-      "setChecksTitle": "Övriga kontroller"
+      "setChecksTitle": "Övriga kontroller",
+      "sectionControl": "Styrvägar",
+      "problemControlConflict": "Automatiseringar motverkar varandra här",
+      "problemControlRedundant": "Automatiseringar upprepar varandra här",
+      "evidenceDrivers": "Styrs av",
+      "coverageNoModel": "(kräver en AI-modell)",
+      "coverageModelAnswer": "(modellens svar kunde inte läsas)"
     }
   },
   "voice": {

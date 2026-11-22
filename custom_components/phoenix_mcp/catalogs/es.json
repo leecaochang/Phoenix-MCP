@@ -3638,7 +3638,13 @@
       "markFine": "Marcar como probablemente bien",
       "markReal": "Marcar como que requiere atención",
       "useReviewerVerdict": "Usar el criterio del modelo",
-      "setChecksTitle": "Otras comprobaciones"
+      "setChecksTitle": "Otras comprobaciones",
+      "sectionControl": "Rutas de control",
+      "problemControlConflict": "Las automatizaciones se contradicen en él",
+      "problemControlRedundant": "Las automatizaciones se repiten en él",
+      "evidenceDrivers": "Controlado por",
+      "coverageNoModel": "(necesita un modelo de IA)",
+      "coverageModelAnswer": "(no se pudo leer la respuesta del modelo)"
     }
   },
   "notification": {

@@ -3725,7 +3725,13 @@
       "markFine": "Markeren als waarschijnlijk in orde",
       "markReal": "Markeren als aandachtspunt",
       "useReviewerVerdict": "Oordeel van het model gebruiken",
-      "setChecksTitle": "Overige controles"
+      "setChecksTitle": "Overige controles",
+      "sectionControl": "Bedieningspaden",
+      "problemControlConflict": "Automatiseringen werken elkaar hierop tegen",
+      "problemControlRedundant": "Automatiseringen herhalen elkaar hierop",
+      "evidenceDrivers": "Bediend door",
+      "coverageNoModel": "(vereist een AI-model)",
+      "coverageModelAnswer": "(het antwoord van het model was niet leesbaar)"
     }
   }
 }

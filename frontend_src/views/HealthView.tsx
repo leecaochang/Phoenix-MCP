@@ -49,6 +49,7 @@ export const SECTION_KEYS: Record<string, string> = {
   statistics: "health.sectionStatistics",
   automations: "health.sectionAutomations",
   references: "health.sectionReferences",
+  control: "health.sectionControl",
   logs: "health.sectionLogs",
   database: "health.sectionDatabase",
 };
@@ -56,6 +57,8 @@ export const SECTION_KEYS: Record<string, string> = {
 const PROBLEM_KEYS: Record<string, string> = {
   references_broken: "health.problemReferencesBroken",
   references_possibly_broken: "health.problemReferencesPossiblyBroken",
+  control_conflict: "health.problemControlConflict",
+  control_redundant: "health.problemControlRedundant",
   integration_sign_in: "health.problemIntegrationSignIn",
   integration_glitch: "health.problemIntegrationGlitch",
   integration_broken: "health.problemIntegrationBroken",
@@ -119,6 +122,11 @@ const COVERAGE_KEYS: Record<string, string> = {
   timed_out: "health.coverageTimedOut",
   cancelled: "health.coverageCancelled",
   failed: "health.coverageFailed",
+};
+/** Why a section was skipped, when the reason is the operator's to act on. */
+const COVERAGE_REASON_KEYS: Record<string, string> = {
+  no_model: "health.coverageNoModel",
+  model_answer: "health.coverageModelAnswer",
 };
 
 const STATUS_KEYS: Record<string, string> = {
@@ -279,10 +287,11 @@ function TriageNote({ report }: { report: HealthReport | null }) {
           </ul>
         </div>
       )}
-      {triage.sent && (
+      {(triage.sent || report?.scan?.control_review?.sent) && (
         <details>
           <summary>{t("health.whatReviewerSent")}</summary>
-          <pre className="phx-health-sent">{JSON.stringify(triage.sent, null, 2)}</pre>
+          <pre className="phx-health-sent">{JSON.stringify({ ...(triage.sent ? { findings: triage.sent.findings } : {}),
+            ...(report?.scan?.control_review?.sent ? { control: report.scan.control_review.sent.items } : {}) }, null, 2)}</pre>
         </details>
       )}
     </div>
@@ -350,6 +359,7 @@ export function HealthSummaryWindow() {
                 <span>{sectionLabel(name)}</span>
                 <span className="conversation-secondary">
                   {t(COVERAGE_KEYS[cover.status] ?? "health.coverageScanned")}
+                  {cover.reason && COVERAGE_REASON_KEYS[cover.reason] ? ` ${t(COVERAGE_REASON_KEYS[cover.reason])}` : ""}
                   {cover.checked ? ` ${t("health.coverageChecked", { count: localeNumber(cover.checked) })}` : ""}
                 </span>
               </li>
@@ -509,6 +519,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   release_url: "health.evidenceReleaseNotes",
   last_error: "health.evidenceLastError",
   samples: "health.evidenceSamples",
+  drivers: "health.evidenceDrivers",
   missing_entities: "health.evidenceMissingEntities",
   similar_entities: "health.evidenceSimilarEntities",
   card_paths: "health.evidenceCardPaths",
@@ -522,6 +533,15 @@ function evidenceValue(key: string, value: unknown) {
     return typeof value === "string" && /^https?:\/\//.test(value)
       ? <a href={value} target="_blank" rel="noopener noreferrer" data-help="help.healthReleaseNotes">{value}</a>
       : null;
+  }
+  if (key === "drivers" && Array.isArray(value)) {
+    // Each automation, what it does to the device, through what, and when it runs.
+    return <ul>{value.map((row, i) => {
+      const item = (row ?? {}) as { by?: unknown; action?: unknown; via?: unknown; when?: unknown };
+      const when = Array.isArray(item.when) ? item.when.map(String).join(t("common.listSeparator")) : "";
+      return <li key={i}>{t("common.labelValue", { label: String(item.by ?? ""), value: String(item.action ?? "") })}
+        {item.via ? ` (${String(item.via)})` : ""}{when ? `${t("common.listSeparator")}${when}` : ""}</li>;
+    })}</ul>;
   }
   if (key === "spells" && Array.isArray(value)) {
     return <ul>{value.map((spell, i) => Array.isArray(spell) && (

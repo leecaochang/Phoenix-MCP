@@ -66,7 +66,7 @@ def build_report(store: HealthStore, now: datetime) -> dict[str, Any]:
     resolved = [{"ref": ref, "section": item.get("section"), "name": item.get("name"), "problem": item.get("problem")}
                 for ref, item in before.items() if item.get("section") in both and ref not in now_refs]
     header = {key: scan.get(key) for key in ("id", "started_at", "finished_at", "started_by", "cancelled",
-                                              "coverage", "excluded", "triage")}
+                                              "coverage", "excluded", "triage", "control_review")}
     summary = scan.get("summary")
     return {"scan": header, "summary": summary, "findings": findings, "resolved": resolved, "high": high,
             "settings": store.settings.to_dict()}

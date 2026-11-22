@@ -239,6 +239,24 @@ describe("Health workspace", () => {
     await waitFor(() => expect(setHealthVerdict).toHaveBeenCalledWith("oven", "real"));
   });
 
+  it("lists the automations behind a control path finding, and says when the section needs a model", async () => {
+    const scanned = report([finding("cp1", { section: "control", problem: "control_conflict", object_kind: "entity", object_id: "light.path",
+      name: "Path Lights", evidence: { reason: "Both run at sunset.", drivers: [
+        { by: "Path at Sunset", action: "light.turn_on", when: ["sun event sunset"] },
+        { by: "Quiet at Sunset", action: "scene sets off", via: "scene Garden Quiet", when: ["sun event sunset"] }] } })]);
+    scanned.scan!.coverage = { control: { status: "skipped", reason: "no_model", checked: 4 } };
+    getHealthReport.mockResolvedValue(scanned);
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(rows()[0]).toHaveTextContent("Automations work against each other on it");
+    expect(area("Summary")).toHaveTextContent("Skipped (needs an AI model) (4 checked)");
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
+    const details = area("Details");
+    await waitFor(() => expect(details).toHaveTextContent("Driven by"));
+    expect(details).toHaveTextContent("Path at Sunset: light.turn_on, sun event sunset");
+    expect(details).toHaveTextContent("Quiet at Sunset: scene sets off (scene Garden Quiet), sun event sunset");
+  });
+
   it("says when no model reviewed the findings", async () => {
     const plain = report([finding("a")]);
     plain.scan!.triage = { by: null };

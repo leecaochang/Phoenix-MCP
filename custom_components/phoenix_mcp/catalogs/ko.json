@@ -3644,7 +3644,13 @@
       "markFine": "아마 문제없음으로 표시",
       "markReal": "조치 필요로 표시",
       "useReviewerVerdict": "모델 판단 사용",
-      "setChecksTitle": "기타 점검"
+      "setChecksTitle": "기타 점검",
+      "sectionControl": "제어 경로",
+      "problemControlConflict": "자동화끼리 서로 반대로 동작합니다",
+      "problemControlRedundant": "자동화가 같은 동작을 반복합니다",
+      "evidenceDrivers": "제어 주체",
+      "coverageNoModel": "(AI 모델 필요)",
+      "coverageModelAnswer": "(모델의 답변을 읽을 수 없음)"
     }
   },
   "voice": {

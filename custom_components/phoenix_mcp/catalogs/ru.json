@@ -3805,7 +3805,13 @@
       "markFine": "Отметить как вероятно в порядке",
       "markReal": "Отметить как требующую внимания",
       "useReviewerVerdict": "Вернуть оценку модели",
-      "setChecksTitle": "Другие проверки"
+      "setChecksTitle": "Другие проверки",
+      "sectionControl": "Пути управления",
+      "problemControlConflict": "Автоматизации мешают друг другу",
+      "problemControlRedundant": "Автоматизации дублируют друг друга",
+      "evidenceDrivers": "Управляют",
+      "coverageNoModel": "(нужна модель ИИ)",
+      "coverageModelAnswer": "(не удалось прочитать ответ модели)"
     }
   }
 }
