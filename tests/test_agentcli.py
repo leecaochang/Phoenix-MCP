@@ -3217,7 +3217,7 @@ async def test_chat_view_refuses_revoked_or_missing_access_key():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("mode", ["new", "bypass", "continue"])
+@pytest.mark.parametrize("mode", ["new", "bypass", "continue", "health"])
 async def test_chat_view_streams_ready_and_cleans_up(hass, mode):
     # Happy path through the streaming view: it opens the SSE stream, writes the
     # `ready` frame, drives async_run_agent_turn, and closes the stream in finally.
@@ -3248,9 +3248,12 @@ async def test_chat_view_streams_ready_and_cleans_up(hass, mode):
         agentcli_detail_level="detailed",
         agentcli_home_focused=True,
     )
-    tok = MagicMock()
+    from custom_components.phoenix_mcp.access_key_store import HealthGrantKey
+    # A Health grant's turn talks plainly, whatever the chat's own style and detail are.
+    tok = MagicMock(spec=HealthGrantKey) if mode == "health" else MagicMock()
     tok.is_valid.return_value = True
-    tok.id = "t1"
+    tok.id = "health_1" if mode == "health" else "t1"
+    tok.created_by = "admin"
     data.store.get_access_key_by_id.return_value = tok
 
     store = MagicMock()
@@ -3261,7 +3264,7 @@ async def test_chat_view_streams_ready_and_cleans_up(hass, mode):
     hass.data[const.DOMAIN] = data
 
     body = json.dumps({
-        "access_key_id": "t1", "instance_id": "i1", "user": "hi",
+        "access_key_id": tok.id, "instance_id": "i1", "user": "hi",
         "messages": [
             {"role": "user", "content": "earlier"},
             {"role": "assistant", "content": "retained"},
@@ -3281,11 +3284,11 @@ async def test_chat_view_streams_ready_and_cleans_up(hass, mode):
     assert b"__EOF__" in writes            # write_eof ran in the finally (cleanup)
     rat.assert_awaited_once()              # the agent turn was driven
     kwargs = rat.call_args.kwargs
-    assert kwargs["conversation_style"] == "warm"
-    assert kwargs["detail_level"] == "detailed"
+    assert kwargs["conversation_style"] == ("direct" if mode == "health" else "warm")
+    assert kwargs["detail_level"] == ("balanced" if mode == "health" else "detailed")
     # A client-supplied bypass flag is ignored: Home-focused mode has no override.
     assert kwargs["home_focused"] is True
-    assert kwargs["routing_language"] == ("en" if mode in ("new", "bypass") else None)
+    assert kwargs["routing_language"] == ("en" if mode in ("new", "bypass", "health") else None)
     assert kwargs["messages"] == [
         {"role": "user", "content": "earlier"},
         {"role": "assistant", "content": "retained"},

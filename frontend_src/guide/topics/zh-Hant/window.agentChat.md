@@ -100,6 +100,8 @@ Home Companion 金鑰無法傳送影像，也無法傳送給只讀取文字的�
 
 聊天處於健康模式時會顯示一條橫幅，並寫明所用的模型。選擇 **{{label:agentchat.healthLeave}}**，或選擇另一個存取金鑰，即可返回一般聊天並使用你自己的模型。你的健康存取權限會一直有效，直到一小時用完。
 
+在健康模式下，代理會用平實的語言說明，使用 **{{label:settings.styleDirect}}** 風格和 **{{label:settings.detailBalanced}}** 詳細程度，不受你在 [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style) 中的選擇影響。
+
 在健康模式下，代理不會等待每項修復。它在一次回答中提出的修復會一起排隊，組成[一個計畫](guide:window.review#health-plan)，並在聊天停止後仍在核准中等待。
 
 ## 保留什麼，以及在哪裡 {#privacy}

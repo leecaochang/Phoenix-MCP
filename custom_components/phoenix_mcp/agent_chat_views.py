@@ -28,7 +28,13 @@ from .agent_chat import async_run_agent_turn
 from .agent_turn import (
     _ATTACHMENT_BUDGET_CHARS, _chat_attachments, _image_payload_chars, _without_history_images,
 )
-from .const import DOMAIN, HEALTH_KEY_PREFIX, MAX_REQUEST_BODY_BYTES
+from .const import (
+    DOMAIN,
+    HEALTH_CONVERSATION_STYLE,
+    HEALTH_DETAIL_LEVEL,
+    HEALTH_KEY_PREFIX,
+    MAX_REQUEST_BODY_BYTES,
+)
 from .data import PhoenixData
 from .helpers import get_client_ip
 from .catalog_text import LocalizedReason
@@ -239,6 +245,8 @@ class PhoenixAgentCliChatView(PhoenixView):
             except asyncio.CancelledError:
                 pass
 
+        # Health mode explains repairs plainly, never in the chat's chosen character voice.
+        health = is_health(access_key)
         heartbeat = self.hass.loop.create_task(_heartbeat())
         unwatch = _watch_administrator(
             self.hass, request[KEY_HASS_USER].id, request.get(KEY_HASS_REFRESH_TOKEN_ID), cancel)
@@ -250,8 +258,8 @@ class PhoenixAgentCliChatView(PhoenixView):
                 log_conversation_id=body.get("log_conversation_id"),
                 client_ip=client_ip, base_url=base_url, emit=emit, cancel=cancel,
                 max_iterations=settings.agentcli_max_iterations,
-                conversation_style=settings.agentcli_conversation_style,
-                detail_level=settings.agentcli_detail_level,
+                conversation_style=HEALTH_CONVERSATION_STYLE if health else settings.agentcli_conversation_style,
+                detail_level=HEALTH_DETAIL_LEVEL if health else settings.agentcli_detail_level,
                 home_focused=settings.agentcli_home_focused,
                 routing_language=body.get("language") if body.get("continue") is not True else None,
                 account=(instance_id, body.get("model") or None),

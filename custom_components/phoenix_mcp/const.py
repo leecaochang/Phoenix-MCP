@@ -1710,6 +1710,10 @@ HEALTH_GRANT_MAX_SECONDS = 8 * 3600
 HEALTH_GRANT_EXECUTION_MARGIN_SECONDS = 120
 HEALTH_KEY_PREFIX = "health_"
 HEALTH_KEY_NAME = "Health checkup"
+# Health mode talks plainly whatever Agent Chat's own style and detail are: a repair is
+# explained, not performed in character, and Concise would cut the explanation short.
+HEALTH_CONVERSATION_STYLE = CONVERSATION_STYLE_DIRECT
+HEALTH_DETAIL_LEVEL = DETAIL_LEVEL_BALANCED
 # Audit source of the scanner's own reads; Agent Chat turns keep the chat's source.
 HEALTH_CLIENT_IP = "health"
 # The Health-only read that hands the agent one finding, as untrusted data.
