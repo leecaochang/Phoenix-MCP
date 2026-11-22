@@ -3598,7 +3598,13 @@
       "manualCheckBackups": "Backups made outside Home Assistant, such as NAS or virtual machine snapshots, don't count here. If you have them, ignore this finding.",
       "evidenceBackupName": "Newest backup",
       "evidenceBackupLocations": "Stored in",
-      "evidenceUnreadableLocations": "Couldn't read"
+      "evidenceUnreadableLocations": "Couldn't read",
+      "sectionReferences": "Broken references",
+      "problemReferencesBroken": "Missing entities it points at: {count}",
+      "problemReferencesPossiblyBroken": "Custom cards that may point at missing entities: {count}",
+      "evidenceMissingEntities": "Missing entities",
+      "evidenceSimilarEntities": "Similar entities",
+      "evidenceCardPaths": "Card paths"
     }
   },
   "notification": {

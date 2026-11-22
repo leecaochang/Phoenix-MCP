@@ -191,6 +191,25 @@ describe("Health workspace", () => {
     expect(paragraphs).toEqual(["Two problems matter.", "Take a backup first."]);
   });
 
+  it("shows a broken reference's missing and similar entities, and opens the automation it lives in", async () => {
+    getHealthReport.mockResolvedValue(report([finding("r1", {
+      section: "references", problem: "references_broken", severity: "high", object_kind: "automation", object_id: "a1",
+      name: "Morning", params: { count: 1 }, fixable: true, fix: { kind: "edit_automation", tool: "edit_automation", target: "a1" },
+      evidence: { missing_entities: ["light.porch_old"], similar_entities: ["light.porch_old: light.porch"] },
+    })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(rows()[0]).toHaveTextContent("Broken references");
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
+    const details = area("Details");
+    await waitFor(() => expect(details).toHaveTextContent("Missing entities it points at: 1"));
+    expect(details).toHaveTextContent("Similar entities");
+    expect(details).toHaveTextContent("light.porch_old: light.porch");
+    fireEvent.click(within(details).getByRole("button", { name: "Open in Home Assistant" }));
+    expect(window.location.pathname).toBe("/config/automation/edit/a1");
+    window.history.pushState(null, "", "/");
+  });
+
   it("offers the Health workspace only while Health Checkup is on", () => {
     expect(WORKSPACE_IDS.indexOf("health")).toBe(WORKSPACE_IDS.indexOf("my") - 1);
     expect(workspaceEnabled("health", { health_enabled: false })).toBe(false);

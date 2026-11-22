@@ -3580,7 +3580,13 @@
       "manualCheckBackups": "Las copias hechas fuera de Home Assistant, como instantáneas de un NAS o de una máquina virtual, no cuentan aquí. Si las tiene, ignore este hallazgo.",
       "evidenceBackupName": "Copia más reciente",
       "evidenceBackupLocations": "Guardada en",
-      "evidenceUnreadableLocations": "No se pudo leer"
+      "evidenceUnreadableLocations": "No se pudo leer",
+      "sectionReferences": "Referencias rotas",
+      "problemReferencesBroken": "Entidades inexistentes a las que apunta: {count}",
+      "problemReferencesPossiblyBroken": "Tarjetas personalizadas que quizá apunten a entidades inexistentes: {count}",
+      "evidenceMissingEntities": "Entidades inexistentes",
+      "evidenceSimilarEntities": "Entidades similares",
+      "evidenceCardPaths": "Rutas de tarjetas"
     }
   },
   "notification": {

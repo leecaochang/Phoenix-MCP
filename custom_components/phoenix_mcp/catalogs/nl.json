@@ -3667,7 +3667,13 @@
       "manualCheckBackups": "Back-ups die buiten Home Assistant zijn gemaakt, zoals NAS- of virtuele-machinesnapshots, tellen hier niet mee. Als je die hebt, negeer deze bevinding dan.",
       "evidenceBackupName": "Nieuwste back-up",
       "evidenceBackupLocations": "Opgeslagen in",
-      "evidenceUnreadableLocations": "Niet leesbaar"
+      "evidenceUnreadableLocations": "Niet leesbaar",
+      "sectionReferences": "Verbroken verwijzingen",
+      "problemReferencesBroken": "Ontbrekende entiteiten waarnaar het verwijst: {count}",
+      "problemReferencesPossiblyBroken": "Aangepaste kaarten die misschien naar ontbrekende entiteiten verwijzen: {count}",
+      "evidenceMissingEntities": "Ontbrekende entiteiten",
+      "evidenceSimilarEntities": "Vergelijkbare entiteiten",
+      "evidenceCardPaths": "Kaartpaden"
     }
   }
 }

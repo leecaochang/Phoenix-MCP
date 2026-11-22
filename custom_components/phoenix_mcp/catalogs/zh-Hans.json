@@ -3580,7 +3580,13 @@
       "manualCheckBackups": "在 Home Assistant 之外制作的备份，例如 NAS 或虚拟机快照，不计算在内。如果您有这类备份，请忽略此发现。",
       "evidenceBackupName": "最新备份",
       "evidenceBackupLocations": "存储位置",
-      "evidenceUnreadableLocations": "无法读取"
+      "evidenceUnreadableLocations": "无法读取",
+      "sectionReferences": "失效的引用",
+      "problemReferencesBroken": "引用的不存在实体：{count}",
+      "problemReferencesPossiblyBroken": "可能引用不存在实体的自定义卡片：{count}",
+      "evidenceMissingEntities": "不存在的实体",
+      "evidenceSimilarEntities": "相似的实体",
+      "evidenceCardPaths": "卡片路径"
     }
   },
   "notification": {

@@ -117,7 +117,7 @@ Creates, edits, and deletes blueprints. Writing a blueprint also needs the match
 
 ### {{label:caps.cap_scene_write.label}} {#scene-write}
 
-Reads, creates, edits, and deletes scenes. The key needs W on every entity in the scene.
+Reads, creates, edits, and deletes scenes. The key needs W on every entity in the scene. An entity that no longer exists doesn't count, so an edit can remove it.
 
 {{tools:cap_scene_write}}
 

@@ -21,6 +21,8 @@ class FixBinding:
     target: str
     needs_restart: bool = False
     title: str = ""
+    # Dashboard fixes only: the JSON-encoded card paths the fix may change, and nothing else.
+    paths: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -68,8 +70,11 @@ class HealthScope:
         bindings: list[FixBinding] = []
         for item in raw.get("bindings") or []:
             if isinstance(item, Mapping) and all(isinstance(item.get(key), str) for key in ("ref", "kind", "tool", "target")):
+                paths = item.get("paths")
                 bindings.append(FixBinding(item["ref"], item["kind"], item["tool"], item["target"],
-                                           item.get("needs_restart") is True, str(item.get("title") or "")))
+                                           item.get("needs_restart") is True, str(item.get("title") or ""),
+                                           tuple(path for path in paths if isinstance(path, str))
+                                           if isinstance(paths, (list, tuple)) else ()))
         return cls(ids("prohibited"), ids("write_entities"), ids("write_devices"), ids("write_entries"),
                    ids("orphan_statistics"), tuple(bindings), raw.get("restart_pending") is True)
 

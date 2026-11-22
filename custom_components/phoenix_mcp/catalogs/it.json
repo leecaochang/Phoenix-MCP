@@ -3580,7 +3580,13 @@
       "manualCheckBackups": "I backup fatti fuori da Home Assistant, come gli snapshot di un NAS o di una macchina virtuale, qui non contano. Se li hai, ignora questo rilevamento.",
       "evidenceBackupName": "Backup più recente",
       "evidenceBackupLocations": "Salvato in",
-      "evidenceUnreadableLocations": "Impossibile leggere"
+      "evidenceUnreadableLocations": "Impossibile leggere",
+      "sectionReferences": "Riferimenti interrotti",
+      "problemReferencesBroken": "Entità mancanti a cui punta: {count}",
+      "problemReferencesPossiblyBroken": "Schede personalizzate che forse puntano a entità mancanti: {count}",
+      "evidenceMissingEntities": "Entità mancanti",
+      "evidenceSimilarEntities": "Entità simili",
+      "evidenceCardPaths": "Percorsi delle schede"
     }
   },
   "notification": {

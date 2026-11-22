@@ -117,7 +117,7 @@
 
 ### {{label:caps.cap_scene_write.label}} {#scene-write}
 
-读取、创建、编辑和删除场景。密钥需要对场景中的每个实体有 W。
+读取、创建、编辑和删除场景。密钥需要对场景中的每个实体有 W。已不存在的实体不计算在内，因此编辑可以将其删除。
 
 {{tools:cap_scene_write}}
 

@@ -3586,7 +3586,13 @@
       "manualCheckBackups": "Säkerhetskopior som görs utanför Home Assistant, till exempel NAS- eller virtuella maskin-ögonblicksbilder, räknas inte här. Om du har sådana kan du ignorera det här fyndet.",
       "evidenceBackupName": "Senaste säkerhetskopia",
       "evidenceBackupLocations": "Sparad i",
-      "evidenceUnreadableLocations": "Kunde inte läsas"
+      "evidenceUnreadableLocations": "Kunde inte läsas",
+      "sectionReferences": "Trasiga referenser",
+      "problemReferencesBroken": "Saknade entiteter som den pekar på: {count}",
+      "problemReferencesPossiblyBroken": "Anpassade kort som kanske pekar på saknade entiteter: {count}",
+      "evidenceMissingEntities": "Saknade entiteter",
+      "evidenceSimilarEntities": "Liknande entiteter",
+      "evidenceCardPaths": "Kortsökvägar"
     }
   },
   "voice": {

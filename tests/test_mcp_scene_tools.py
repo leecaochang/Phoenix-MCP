@@ -183,6 +183,26 @@ class TestEditScene:
         assert stored[sid]["name"] == "Movie"
 
 
+    async def test_a_member_that_exists_nowhere_does_not_block_its_own_removal(self, hass, scene_env):
+        """A broken reference is what the edit removes; a ghost is neither actuated nor revealed."""
+        with open(hass.config.path("scenes.yaml"), "w", encoding="utf-8") as handle:
+            json.dump([{"id": "s1", "name": "Movie", "entities": {"light.kitchen": "on", "light.gone": "on"}}], handle)
+        content, outcome, _ = await _call(
+            "edit_scene", {"scene_id": "s1", "config": {"name": "Movie", "entities": {"light.kitchen": "on"}}}, _access_key(), hass)
+        assert outcome == "allowed", content
+        assert {s["id"]: s for s in _read_scenes_yaml(hass.config.path("scenes.yaml"))}["s1"]["entities"] == {"light.kitchen": "on"}
+
+    async def test_a_ghost_is_never_written_back_and_a_hidden_member_still_blocks(self, hass, scene_env):
+        with open(hass.config.path("scenes.yaml"), "w", encoding="utf-8") as handle:
+            json.dump([{"id": "s1", "name": "Movie", "entities": {"light.kitchen": "on", "light.gone": "on"}},
+                       {"id": "s2", "name": "Spy", "entities": {"light.kitchen": "on", "sensor.secret": "1"}}], handle)
+        _content, outcome, _ = await _call(
+            "edit_scene", {"scene_id": "s1", "config": {"name": "Movie", "entities": {"light.gone": "on"}}}, _access_key(), hass)
+        assert outcome == "denied"
+        _content, outcome, _ = await _call(
+            "edit_scene", {"scene_id": "s2", "config": {"name": "Spy", "entities": {"light.kitchen": "on"}}}, _access_key(), hass)
+        assert outcome == "denied"
+
 class TestDeleteScene:
     async def test_delete(self, hass, scene_env):
         created = _json((await _call(

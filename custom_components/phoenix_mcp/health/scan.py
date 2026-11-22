@@ -33,9 +33,11 @@ from .update_review import review_updates
 
 _LOGGER = logging.getLogger(__name__)
 
+# Sections that read through tools as the grant, not only through registries and states.
+_CALLING_SECTIONS = frozenset({"logs", "references"})
 SECTION_ORDER = (
     "integrations", "devices", "silent", "system", "problems", "batteries", "updates",
-    "repairs", "statistics", "automations", "logs", "database",
+    "repairs", "statistics", "automations", "references", "logs", "database",
 )
 SECTION_SECONDS = 90
 _PROHIBITED_YIELD_EVERY = 200
@@ -80,9 +82,15 @@ def build_scope(findings: list[dict[str, Any]], prohibited: frozenset[str], key:
             entries.add(target)
         elif fix["kind"] == "repair_statistic":
             (orphans if fix.get("orphan") else entities).add(target)
+        elif fix["kind"] == "edit_scene":
+            # A scene edit needs every member writable, the old ones and the missing ones, which
+            # are this scene's own content; MESA Prohibited members stay out, so the edit refuses.
+            entities.update(item for item in fix.get("entities") or []
+                            if isinstance(item, str) and item not in prohibited)
+        paths = tuple(item for item in fix.get("paths") or [] if isinstance(item, str))
         if target:
             bindings.append(FixBinding(str(finding.get("ref")), kind.name, kind.tool, target,
-                                       title=str(finding.get("name") or "")))
+                                       title=str(finding.get("name") or ""), paths=paths))
     return HealthScope(prohibited, frozenset(entities), frozenset(devices), frozenset(entries),
                        frozenset(orphans), tuple(bindings))
 
@@ -114,7 +122,7 @@ async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
                       await prohibited_entities(hass, data, key), utcnow())
     call = _caller(ctx)
     def runner(name: str) -> Awaitable[list[Finding]]:
-        return sections.logs(ctx, call) if name == "logs" else getattr(sections, name)(ctx)
+        return getattr(sections, name)(ctx, call) if name in _CALLING_SECTIONS else getattr(sections, name)(ctx)
 
     findings: list[Finding] = []
     cancelled = False
@@ -172,8 +180,8 @@ async def check_section(hass: HomeAssistant, data: Any, key: HealthGrantKey, sec
     store = data.health_store
     ctx = ScanContext(hass, data, key, store.settings, store.exclusions,
                       await prohibited_entities(hass, data, key), utcnow())
-    if section == "logs":
-        found = await sections.logs(ctx, _caller(ctx))
+    if section in _CALLING_SECTIONS:
+        found = await getattr(sections, section)(ctx, _caller(ctx))
     elif section in SECTION_ORDER:
         found = await getattr(sections, section)(ctx)
     else:

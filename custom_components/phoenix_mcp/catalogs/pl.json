@@ -3741,7 +3741,13 @@
       "manualCheckBackups": "Kopie zrobione poza Home Assistant, na przykład migawki NAS lub maszyny wirtualnej, nie są tu liczone. Jeśli je masz, zignoruj ten wynik.",
       "evidenceBackupName": "Najnowsza kopia",
       "evidenceBackupLocations": "Zapisana w",
-      "evidenceUnreadableLocations": "Nie udało się odczytać"
+      "evidenceUnreadableLocations": "Nie udało się odczytać",
+      "sectionReferences": "Zepsute odwołania",
+      "problemReferencesBroken": "Brakujące encje, do których się odwołuje: {count}",
+      "problemReferencesPossiblyBroken": "Karty niestandardowe, które mogą odwoływać się do brakujących encji: {count}",
+      "evidenceMissingEntities": "Brakujące encje",
+      "evidenceSimilarEntities": "Podobne encje",
+      "evidenceCardPaths": "Ścieżki kart"
     }
   }
 }

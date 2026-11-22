@@ -9,6 +9,7 @@ tell", never proof of a fault, except where unavailability itself is the finding
 from __future__ import annotations
 
 import asyncio
+import difflib
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 import json
@@ -28,7 +29,7 @@ from ..recorder_queries import (
     count_state_rows, oldest_stored_state, read_all_statistic_issues, read_statistic_metadata,
 )
 from ..time_text import parse_datetime
-from ..tools.authoring import _restore_saved_traces, _trace_overview
+from ..tools.authoring import _read_config_entry, _restore_saved_traces, _scene_physical_members, _trace_overview
 from ..tools.backup import _backup_to_summary
 from ..tools.discovery import _repair_ref, _safe_repair_text
 from ..tools.statistics_repair import CLEARABLE_ISSUES, RELABEL_ISSUE
@@ -597,6 +598,114 @@ async def automations(ctx: ScanContext) -> list[Finding]:
                 "automations", "automation_idle", "low", "automation", state.entity_id, state.name,
                 params={"days": (ctx.now - last).days}, since=last.isoformat(), manual="open_in_ha",
             ))
+    return findings
+
+
+# Broken references ---------------------------------------------------------------------------
+
+_REFERENCE_SEVERITY = {"automation": "high", "script": "medium", "scene": "medium", "group": "medium",
+                       "config_entry": "medium", "dashboard": "low"}
+_EDITORS = {"automation": "edit_automation", "script": "edit_script", "scene": "edit_scene"}
+_MAX_REFERENCE_LIST = 20
+
+
+def _holder_entities(ctx: ScanContext, domain: str) -> dict[str, State]:
+    """Automation and scene entities by their config id, scripts by object id."""
+    out: dict[str, State] = {}
+    for state in ctx.hass.states.async_all(domain):
+        key = state.object_id if domain == "script" else state.attributes.get("id")
+        if isinstance(key, str) and key:
+            out[key] = state
+    return out
+
+
+def _similar(ctx: ScanContext, missing: str) -> list[str]:
+    """Readable live entities of the same domain whose ids look like the missing one."""
+    domain = missing.split(".", 1)[0]
+    candidates = [state.entity_id for state in ctx.hass.states.async_all(domain)
+                  if state.entity_id not in ctx.prohibited and ctx.readable(state.entity_id)]
+    return difflib.get_close_matches(missing, candidates, n=3, cutoff=0.6)
+
+
+def _dashboard_path(path: list[Any]) -> str:
+    return "".join(f"[{step}]" if isinstance(step, int) else (f".{step}" if index else str(step))
+                   for index, step in enumerate(path))
+
+
+async def references(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -> list[Finding]:
+    """Automations, scripts, scenes, groups, helpers and dashboards that point at entities that are gone.
+
+    One finding per holder, listing what it points at. A switched-off automation is left out, a
+    holder Phoenix cannot edit gets a manual reason, and a dashboard reference inside a custom card
+    is only possibly broken, since such a card's fields need not be entity ids.
+    """
+    body = await call("get_relationships", {"scope": {"kind": "home", "id": "all"}})
+    holders: dict[tuple[str, str], dict[str, Any]] = {}
+    for dangling in body.get("dangling_references", []):
+        dead = str(dangling.get("entity_id") or "")
+        for holder in dangling.get("referenced_by", []):
+            kind, ident = str(holder.get("kind") or ""), str(holder.get("id") or "")
+            item = holders.setdefault((kind, ident), {"name": holder.get("name") or ident, "missing": [],
+                                                       "paths": [], "custom_paths": 0, "all_paths": 0})
+            item["missing"].append(dead)
+            item["paths"].extend(holder.get("paths") or [])
+            item["custom_paths"] += int(holder.get("custom_card_paths") or 0)
+            item["all_paths"] += int(holder.get("path_count") or 0)
+    entities = {domain: _holder_entities(ctx, domain) for domain in ("automation", "script", "scene")}
+    findings: list[Finding] = []
+    for (kind, ident), item in sorted(holders.items()):
+        ctx.cover("references").checked += 1
+        state = entities.get(kind, {}).get(ident)
+        entity_id = state.entity_id if state is not None else (f"group.{ident}" if kind == "group" else None)
+        if entity_id is not None and ctx.excluded_entity(entity_id):
+            ctx.cover("_excluded").excluded += 1
+            continue
+        if kind == "config_entry" and (entry := ctx.hass.config_entries.async_get_entry(ident)) is not None \
+                and ctx.excluded_integration(entry.domain):
+            ctx.cover("_excluded").excluded += 1
+            continue
+        if kind == "automation" and state is not None and state.state != STATE_ON:
+            continue  # switched off on purpose; nothing runs it
+        missing = sorted(set(item["missing"]))
+        severity = _REFERENCE_SEVERITY.get(kind, "medium")
+        if kind == "automation" and state is None:
+            severity = "medium"  # no id, so nothing says whether it is on
+        problem = "references_broken"
+        evidence: dict[str, Any] = {"missing_entities": missing[:_MAX_REFERENCE_LIST]}
+        if similar := [f"{gone}: {', '.join(close)}" for gone in missing[:_MAX_REFERENCE_LIST]
+                       if (close := _similar(ctx, gone))]:
+            evidence["similar_entities"] = similar
+        fix: dict[str, Any] | None = None
+        manual: str | None = None
+        if kind == "dashboard":
+            if item["all_paths"] and item["custom_paths"] == item["all_paths"]:
+                problem = "references_possibly_broken"
+            evidence["card_paths"] = [_dashboard_path(path) for path in item["paths"][:_MAX_REFERENCE_LIST]]
+            if item["paths"]:
+                fix = {"kind": "patch_dashboard", "tool": "patch_dashboard", "target": ident,
+                       "paths": [json.dumps(path) for path in item["paths"]]}
+            else:
+                manual = "open_in_ha"
+        elif kind in _EDITORS:
+            stored = await _read_config_entry(ctx.hass, kind, ident) if ident else None
+            if kind == "scene" and stored is not None and _scene_physical_members(stored, ctx.hass):
+                # Editing a scene that drives locks or covers needs physical control, which the
+                # grant never holds, so such a fix could only be refused.
+                manual = "open_in_ha"
+            elif stored is not None:
+                fix = {"kind": _EDITORS[kind], "tool": _EDITORS[kind], "target": ident}
+                if kind == "scene":
+                    members = stored.get("entities") if isinstance(stored, dict) else None
+                    fix["entities"] = sorted({*missing, *(members if isinstance(members, dict) else {})})
+            else:
+                manual = "yaml_edit"
+        else:
+            manual = "yaml_edit" if kind == "group" else "open_in_ha"
+        findings.append(Finding(
+            "references", problem, severity, kind, ident or str(item["name"]), str(item["name"]),
+            params={"count": len(missing)}, evidence=evidence, fix=fix, manual=manual,
+            agent_hidden=entity_id is not None and entity_id in ctx.prohibited,
+        ))
     return findings
 
 

@@ -3737,7 +3737,13 @@
       "manualCheckBackups": "Резервные копии, сделанные вне Home Assistant, например снимки NAS или виртуальной машины, здесь не учитываются. Если они у вас есть, проигнорируйте эту находку.",
       "evidenceBackupName": "Самая новая копия",
       "evidenceBackupLocations": "Хранится в",
-      "evidenceUnreadableLocations": "Не удалось прочитать"
+      "evidenceUnreadableLocations": "Не удалось прочитать",
+      "sectionReferences": "Неработающие ссылки",
+      "problemReferencesBroken": "Отсутствующие объекты, на которые он ссылается: {count}",
+      "problemReferencesPossiblyBroken": "Пользовательские карточки, которые, возможно, ссылаются на отсутствующие объекты: {count}",
+      "evidenceMissingEntities": "Отсутствующие объекты",
+      "evidenceSimilarEntities": "Похожие объекты",
+      "evidenceCardPaths": "Пути карточек"
     }
   }
 }

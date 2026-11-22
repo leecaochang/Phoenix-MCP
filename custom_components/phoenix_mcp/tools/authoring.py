@@ -1757,6 +1757,17 @@ def _unwritable_scene_members(config: Any, access_key: AccessKeyRecord, hass: Ho
     )
 
 
+def _unowned_scene_members(config: Any, access_key: AccessKeyRecord, hass: HomeAssistant) -> list[str]:
+    """Members of a STORED scene that stop this key owning it: unwritable ones, ghosts left out.
+
+    A member that exists nowhere can be neither actuated nor revealed, and it is what an edit
+    removing a broken reference takes out. A new configuration is still held to
+    _unwritable_scene_members, so a ghost is never written back.
+    """
+    return [entity_id for entity_id in _unwritable_scene_members(config, access_key, hass)
+            if resolve(entity_id, access_key, hass) != Permission.NOT_FOUND]
+
+
 def _scene_physical_members(config: Any, hass: HomeAssistant) -> list[str]:
     """Scene members the physical gate covers, looking through groups: activation will actuate them."""
     return sorted(
@@ -1843,10 +1854,10 @@ async def _tool_get_scene(
     if config is None:
         packaged = await _package_read_response(
             hass, "scene", "scene_id", scene_id, f"scene:{scene_id}",
-            admit=lambda found: not _unwritable_scene_members(found, access_key, hass))
+            admit=lambda found: not _unowned_scene_members(found, access_key, hass))
         if packaged is not None:
             return packaged
-    if config is None or _unwritable_scene_members(config, access_key, hass):
+    if config is None or _unowned_scene_members(config, access_key, hass):
         return _tool_error(
             f"No scene found with id '{scene_id}', or it controls entities outside your write scope."
         ), "denied", f"scene:{scene_id}"
@@ -1884,7 +1895,7 @@ async def _scene_write(
             # The key must already own the scene it replaces: every CURRENT member writable. A
             # missing scene and an out-of-scope one answer alike, so the id is no existence oracle.
             current = await _read_config_entry(hass, "scene", scene_id)
-            if current is None or _unwritable_scene_members(current, access_key, hass):
+            if current is None or _unowned_scene_members(current, access_key, hass):
                 return _tool_error(f"No scene found with id '{scene_id}', or it controls entities outside your write scope."), "denied", tool_name
             write_checks = (*checks, (content_hash(current), yaml_includes.MSG_CHANGED_WHILE_WRITING))
         op = await hass.async_add_executor_job(partial(
@@ -1994,7 +2005,7 @@ async def _tool_edit_scene(
     current = await _read_config_entry(hass, "scene", scene_id)
     # Only a scene this key may already edit is located, so the refusal is no
     # existence oracle; anything else meets the executor's not-found answer.
-    if current is not None and not _unwritable_scene_members(current, access_key, hass):
+    if current is not None and not _unowned_scene_members(current, access_key, hass):
         refused = await _editor_file_refusal(hass, "scene", scene_id, "edit_scene", create=False)
         if refused is not None:
             return refused
@@ -2042,7 +2053,7 @@ async def _tool_delete_scene(
     if not scene_id:
         return _tool_error("scene_id is required."), "invalid_request", "delete_scene"
     args, current = await _bind_delete_args(args, hass, "scene", scene_id)
-    if current is None or _unwritable_scene_members(current, access_key, hass):
+    if current is None or _unowned_scene_members(current, access_key, hass):
         return _tool_error(f"No scene found with id '{scene_id}', or it controls entities outside your write scope."), "denied", "delete_scene"
     refused = await _editor_file_refusal(hass, "scene", scene_id, "delete_scene", create=False)
     if refused is not None:
@@ -2069,7 +2080,7 @@ async def _execute_delete_scene(
     # Missing and out-of-scope return the same error.
     refused = await _locked_delete(
         args, access_key, hass, data, domain="scene", item_id=scene_id, tool_name="delete_scene", label_key="name",
-        in_scope=lambda current: current is not None and not _unwritable_scene_members(current, access_key, hass),
+        in_scope=lambda current: current is not None and not _unowned_scene_members(current, access_key, hass),
         missing=f"No scene found with id '{scene_id}', or it controls entities outside your write scope.",
     )
     if refused is not None:

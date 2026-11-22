@@ -3586,7 +3586,13 @@
       "manualCheckBackups": "Backups lavet uden for Home Assistant, som NAS- eller virtuelle maskine-snapshots, tæller ikke her. Hvis du har dem, kan du ignorere dette fund.",
       "evidenceBackupName": "Nyeste backup",
       "evidenceBackupLocations": "Gemt i",
-      "evidenceUnreadableLocations": "Kunne ikke læses"
+      "evidenceUnreadableLocations": "Kunne ikke læses",
+      "sectionReferences": "Brudte referencer",
+      "problemReferencesBroken": "Manglende entiteter, den peger på: {count}",
+      "problemReferencesPossiblyBroken": "Brugerdefinerede kort, der måske peger på manglende entiteter: {count}",
+      "evidenceMissingEntities": "Manglende entiteter",
+      "evidenceSimilarEntities": "Lignende entiteter",
+      "evidenceCardPaths": "Kortstier"
     }
   },
   "voice": {

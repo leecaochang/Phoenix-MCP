@@ -2860,7 +2860,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "helpers built on another entity. 'searched' lists the consumer kinds actually "
             "checked and 'not_searched' names any unavailable, unreadable, unmodeled, or capability-skipped source, so a partial "
             "answer is marked incomplete. Only readable consumers are returned; hidden or unmapped identities are omitted. 'dangling_references' reports entity IDs "
-            "referenced by something but no longer existing anywhere. With an entity scope it also "
+            "referenced by something but no longer existing anywhere; a dashboard holder counts the paths that sit inside "
+            "custom cards, whose fields may not be entity ids. Scope kind home with id \"all\" checks every "
+            "readable holder in the home and returns only dangling_references. With an entity scope it also "
             "returns 'references': what that automation or script itself uses; when configuration "
             "branches could not be read, 'references_not_searched' explains that this list is incomplete."
         ),
@@ -2868,7 +2870,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "scope": {"type": "object", "description": "The one scope to inspect.", "additionalProperties": False, "properties": {"kind": {"type": "string", "enum": ["entity", "device", "integration", "area", "label"], "description": "Scope kind."}, "id": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1}], "description": "Identifier for the selected scope, or a list of them."}}, "required": ["kind", "id"]},
+                "scope": {"type": "object", "description": "The one scope to inspect.", "additionalProperties": False, "properties": {"kind": {"type": "string", "enum": ["entity", "device", "integration", "area", "label", "home"], "description": "Scope kind."}, "id": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1}], "description": "Identifier for the selected scope, or a list of them; \"all\" for kind home."}}, "required": ["kind", "id"]},
             },
             "required": ["scope"],
         },

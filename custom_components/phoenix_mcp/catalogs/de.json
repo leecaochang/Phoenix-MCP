@@ -3580,7 +3580,13 @@
       "manualCheckBackups": "Backups außerhalb von Home Assistant, etwa NAS- oder VM-Snapshots, zählen hier nicht. Wenn Sie solche haben, ignorieren Sie diesen Befund.",
       "evidenceBackupName": "Neuestes Backup",
       "evidenceBackupLocations": "Gespeichert in",
-      "evidenceUnreadableLocations": "Nicht lesbar"
+      "evidenceUnreadableLocations": "Nicht lesbar",
+      "sectionReferences": "Defekte Verweise",
+      "problemReferencesBroken": "Fehlende Entitäten, auf die es verweist: {count}",
+      "problemReferencesPossiblyBroken": "Benutzerdefinierte Karten, die vielleicht auf fehlende Entitäten verweisen: {count}",
+      "evidenceMissingEntities": "Fehlende Entitäten",
+      "evidenceSimilarEntities": "Ähnliche Entitäten",
+      "evidenceCardPaths": "Kartenpfade"
     }
   },
   "notification": {

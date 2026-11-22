@@ -52,6 +52,10 @@ def health_instructions() -> str:
         "- A finding marked manual has no fix in Phoenix: explain the cause and the steps the person can take.\n"
         "- A pending approval has not run. Do not call a finding fixed until its approval ran and a "
         "check confirms it.\n"
+        "- For a broken reference, choose the replacement from similar_entities only after reading it with "
+        "get_state, and ask the person when more than one fits or none does. Repoint a dashboard reference "
+        "with patch_dashboard kind set at the listed card path, or remove one entry from a list of entities; "
+        "never remove a card, view or section.\n"
         "- Install firmware one device at a time. Propose restarting Home Assistant at most once, after "
         "the fixes that need it."
     )
@@ -77,4 +81,7 @@ async def run_get_finding(arguments: dict, access_key: HealthGrantKey, hass: Hom
         open_now = bool(access_key.health_scope.bindings_for(kind.tool, target))
         body["fix"] = {"tool": kind.tool, "target": target, "open": open_now,
                        **({"operation": fix["operation"]} if fix.get("operation") else {})}
+        if fix["kind"] == "patch_dashboard":
+            # The only card paths the patch may change, in patch_dashboard's own path form.
+            body["fix"]["paths"] = [json.loads(path) for path in fix.get("paths") or [] if isinstance(path, str)]
     return _tool_success(json.dumps(body, default=str)), "allowed", HEALTH_FINDING_TOOL

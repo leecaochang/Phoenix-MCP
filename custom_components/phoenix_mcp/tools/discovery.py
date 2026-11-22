@@ -215,6 +215,21 @@ _TEMPLATE_MARKERS = ("{{", "}}", "{%", "|")
 _SERVICE_FIELDS = frozenset({"service", "perform_action", "action"})
 
 
+def _in_custom_card(config: Any, path: list) -> bool:
+    """Whether a dashboard path sits inside a custom card, whose fields need not be entity ids."""
+    node, inside = config, False
+    for step in path:
+        if isinstance(node, dict):
+            card_type = node.get("type")
+            if isinstance(card_type, str) and card_type.startswith("custom:"):
+                inside = True
+        try:
+            node = node[step]
+        except (KeyError, IndexError, TypeError):
+            break
+    return inside
+
+
 def _in_service_field(path: list) -> bool:
     """Whether a walked value sits where a SERVICE name goes rather than an id."""
     return bool(path) and path[-1] in _SERVICE_FIELDS
@@ -260,7 +275,8 @@ def _dangling_candidates(
             return True
         if value.split(".", 1)[0] not in domains:
             return False
-        return value.startswith("script.") if holder["service"] else True
+        # script.turn_on and its siblings are verbs, not a script, wherever an action is named.
+        return value.startswith("script.") and value not in _SCRIPT_SERVICES if holder["service"] else True
 
     out: dict[str, list[dict]] = {}
     for value, holders in refs.items():
@@ -281,13 +297,16 @@ def _dangling_report(value: str, holders: list[dict]) -> dict:
     for holder in holders:
         key = (holder["kind"], holder["id"])
         entry = grouped.setdefault(key, {
-            "kind": holder["kind"], "id": holder["id"], "name": holder["name"], "paths": [],
+            "kind": holder["kind"], "id": holder["id"], "name": holder["name"], "paths": [], "custom": 0,
         })
         if "path" in holder:
             entry["paths"].append(holder["path"])
+            entry["custom"] += bool(holder.get("custom"))
     out = []
     for entry in grouped.values():
         paths = entry.pop("paths")
+        if custom := entry.pop("custom"):
+            entry["custom_card_paths"] = custom
         if paths:
             entry["path_count"] = len(paths)
             entry["paths"] = paths[:MAX_DANGLING_PATHS]
@@ -610,7 +629,8 @@ def _scan_relationships(
         entry = _consumer("dashboard", url_path, title)
         for path, eid in hits:
             _note(eid, {"kind": "dashboard", "id": url_path, "name": title, "path": path,
-                        "typed": False, "service": _in_service_field(path)})
+                        "typed": False, "service": _in_service_field(path),
+                        "custom": _in_custom_card(config, path)})
         entry["paths"] = []
         for path, eid in hits:
             if eid in scope:
@@ -2528,18 +2548,26 @@ async def _tool_get_relationships(
     if effective_cap(access_key, "cap_search") == CAP_DENY:
         return _tool_error("Forbidden."), "denied", "get_relationships"
 
-    resolved = _relationship_scope(args, access_key, hass)
-    if isinstance(resolved, tuple):
-        return resolved
-    selector, value, scope = resolved.selector, resolved.value, resolved.entity_ids
-    scope_not_found = resolved.not_found if isinstance(value, list) else None
+    home = args.get("home") is True
+    if home:
+        # Every holder, and only its dangling references: listing every consumer of every entity
+        # would be the whole home's configuration.
+        selector, value, scope, scope_not_found = "home", None, set(), None
+    else:
+        resolved = _relationship_scope(args, access_key, hass)
+        if isinstance(resolved, tuple):
+            return resolved
+        selector, value, scope = resolved.selector, resolved.value, resolved.entity_ids
+        scope_not_found = resolved.not_found if isinstance(value, list) else None
 
     searched = ["automation", "script", "scene", "group"]
     not_searched: list[dict] = []
-    graph_hits, graph_gaps, graph_read = await _relationship_graph_hits(hass, scope)
-    not_searched.extend(graph_gaps)
-    if graph_read:
-        searched.append("person")
+    graph_hits: set[tuple[str, str, str]] = set()
+    if not home:
+        graph_hits, graph_gaps, graph_read = await _relationship_graph_hits(hass, scope)
+        not_searched.extend(graph_gaps)
+        if graph_read:
+            searched.append("person")
     dashboards: list[tuple[str, str | None, Any]] = []
     entries: list[dict] = []
     if effective_cap(access_key, "cap_lovelace_write") == CAP_DENY:
@@ -2574,6 +2602,20 @@ async def _tool_get_relationships(
         for eid, holders in sorted(_dangling_candidates(refs, hass).items())
         if hass.states.get(eid) is None and registry.async_get(eid) is None
     ]
+
+    if home:
+        def build_home(count: int) -> dict[str, Any]:
+            listed = dangling[:count]
+            body: dict[str, Any] = {"scope": {"kind": "home"}, "dangling_references": listed,
+                                    "dangling_count": len(dangling), "searched": searched}
+            if len(listed) < len(dangling):
+                body["dangling_not_listed"] = len(dangling) - len(listed)
+                body["warnings"] = ["The result is full: ask about one integration, area or entity to list the rest."]
+            if not_searched:
+                body["not_searched"] = not_searched
+            return body
+
+        return _tool_success(json.dumps(longest_fitting(build_home, len(dangling)), default=str)), "allowed", "home"
 
     # What no searched consumer touches: removal candidates, which not_searched qualifies.
     touched = {item["entity_id"] for consumer in consumers for item in consumer["entities"]}

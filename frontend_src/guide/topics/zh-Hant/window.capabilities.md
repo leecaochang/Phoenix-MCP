@@ -117,7 +117,7 @@
 
 ### {{label:caps.cap_scene_write.label}} {#scene-write}
 
-讀取、建立、編輯和刪除場景。金鑰需要對場景中的每個實體有 W。
+讀取、建立、編輯和刪除場景。金鑰需要對場景中的每個實體有 W。已不存在的實體不計算在內，因此編輯可以將其刪除。
 
 {{tools:cap_scene_write}}
 

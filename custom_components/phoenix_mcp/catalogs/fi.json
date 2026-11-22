@@ -3586,7 +3586,13 @@
       "manualCheckBackups": "Home Assistantin ulkopuolella tehdyt varmuuskopiot, kuten NAS- tai virtuaalikoneen tilannevedokset, eivät näy tässä. Jos sinulla on niitä, ohita tämä havainto.",
       "evidenceBackupName": "Uusin varmuuskopio",
       "evidenceBackupLocations": "Tallennettu",
-      "evidenceUnreadableLocations": "Ei voitu lukea"
+      "evidenceUnreadableLocations": "Ei voitu lukea",
+      "sectionReferences": "Rikkinäiset viittaukset",
+      "problemReferencesBroken": "Puuttuvat entiteetit, joihin se viittaa: {count}",
+      "problemReferencesPossiblyBroken": "Mukautetut kortit, jotka saattavat viitata puuttuviin entiteetteihin: {count}",
+      "evidenceMissingEntities": "Puuttuvat entiteetit",
+      "evidenceSimilarEntities": "Samankaltaiset entiteetit",
+      "evidenceCardPaths": "Korttipolut"
     }
   },
   "voice": {

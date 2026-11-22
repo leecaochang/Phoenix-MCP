@@ -280,3 +280,45 @@ async def test_an_expired_grant_has_no_authority(hass, health, admin):
     key.expires_at = utcnow() - timedelta(seconds=1)
     assert not key.is_valid()
     assert health.health.grant_for(admin.id) is None
+
+
+async def test_reference_fixes_queue_for_their_own_finding_only(hass, health, admin):
+    """An automation or scene edit queues an approval naming its finding; another scene is refused."""
+    import yaml
+
+    from custom_components.phoenix_mcp.health.scan import build_scope
+
+    with open(hass.config.path("automations.yaml"), "w", encoding="utf-8") as handle:
+        yaml.safe_dump([{"id": "a1", "alias": "Morning", "triggers": [{"trigger": "state", "entity_id": "light.kitchen"}],
+                         "actions": [{"action": "light.turn_on", "target": {"entity_id": "light.gone"}}]}], handle)
+    with open(hass.config.path("scenes.yaml"), "w", encoding="utf-8") as handle:
+        yaml.safe_dump([{"id": "s1", "name": "Evening", "entities": {"light.kitchen": "on", "light.gone": "on"}},
+                        {"id": "s2", "name": "Night", "entities": {"light.kitchen": "off"}}], handle)
+    hass.states.async_set("light.kitchen", "on")
+    hass.states.async_set("automation.morning", "on", {"id": "a1"})
+    key = await health.health.async_start(admin.id)
+    key.health_scope = build_scope([
+        {"ref": "hf_auto", "name": "Morning", "fix": {"kind": "edit_automation", "target": "a1"}},
+        {"ref": "hf_scene", "name": "Evening", "fix": {"kind": "edit_scene", "target": "s1",
+                                                       "entities": ["light.gone", "light.kitchen"]}},
+    ], frozenset(), key)
+    scene = {"scene_id": "s1", "config": {"name": "Evening", "entities": {"light.kitchen": "on"}}}
+    _result, outcome, _ = await _call_tool("edit_scene", scene, key, hass, health)
+    assert outcome == "pending_approval", _result
+    automation = {"automation_id": "a1", "config": {
+        "alias": "Morning", "triggers": [{"trigger": "state", "entity_id": "light.kitchen"}],
+        "actions": [{"action": "light.turn_on", "target": {"entity_id": "light.kitchen"}}]}}
+    _result, outcome, _ = await _call_tool("edit_automation", automation, key, hass, health)
+    assert outcome == "pending_approval", _result
+    queued = {item["tool_name"]: item for item in health.store.get_pending_approvals()}
+    assert {name: item["args"][HEALTH_FINDING_ARG] for name, item in queued.items()} == {
+        "edit_scene": ["hf_scene"], "edit_automation": ["hf_auto"]}
+    # Executing the approved scene edit needs the scene's own members, the missing one included.
+    from custom_components.phoenix_mcp.tool_dispatch import async_execute_approved_tool
+    result, _outcome, _ = await async_execute_approved_tool("edit_scene", queued["edit_scene"]["args"], key, hass, health)
+    assert json.loads(result["content"][0]["text"])["write_success"] is True, result  # the reload needs Core's scene
+    with open(hass.config.path("scenes.yaml"), encoding="utf-8") as handle:
+        assert "light.gone" not in handle.read()
+    other = {"scene_id": "s2", "config": {"name": "Night", "entities": {"light.kitchen": "off"}}}
+    _result, outcome, _ = await _call_tool("edit_scene", other, key, hass, health)
+    assert outcome == "denied"

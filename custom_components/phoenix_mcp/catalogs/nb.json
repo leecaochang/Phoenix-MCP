@@ -3586,7 +3586,13 @@
       "manualCheckBackups": "Sikkerhetskopier laget utenfor Home Assistant, for eksempel NAS- eller virtuell maskin-øyeblikksbilder, telles ikke her. Hvis du har slike, kan du ignorere dette funnet.",
       "evidenceBackupName": "Nyeste sikkerhetskopi",
       "evidenceBackupLocations": "Lagret i",
-      "evidenceUnreadableLocations": "Kunne ikke leses"
+      "evidenceUnreadableLocations": "Kunne ikke leses",
+      "sectionReferences": "Ødelagte referanser",
+      "problemReferencesBroken": "Manglende entiteter den peker på: {count}",
+      "problemReferencesPossiblyBroken": "Egendefinerte kort som kanskje peker på manglende entiteter: {count}",
+      "evidenceMissingEntities": "Manglende entiteter",
+      "evidenceSimilarEntities": "Lignende entiteter",
+      "evidenceCardPaths": "Kortstier"
     }
   },
   "voice": {

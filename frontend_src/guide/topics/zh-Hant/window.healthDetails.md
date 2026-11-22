@@ -1,11 +1,13 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["證據", "電池圖表", "修復"], "sectionKeywords": { "evidence": ["電池", "圖表", "剩餘天數"], "actions": ["詢問", "忽略", "再次檢查", "開啟"] } }
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["證據", "電池圖表", "修復"], "sectionKeywords": { "evidence": ["失效的參照", "電池", "圖表", "剩餘天數"], "actions": ["詢問", "忽略", "再次檢查", "開啟"] } }
 ---
 單一發現：哪裡出了問題、從何時開始，以及你可以採取的措施。
 
 ## 證據 {#evidence}
 
 詳細資訊取決於問題：失敗整合背後的裝置、一段日誌摘錄，或待處理更新的版本。
+
+失效的參照會列出已不存在的實體、仍存在的相似實體，以及儀表板中的卡片路徑。自訂卡片中的參照只是可能失效，因為其欄位不一定是實體 ID。如果替換對象不明確，代理會先詢問你再選擇。
 
 電池會顯示過去 90 天的電量，以及一條虛線，標出其趨勢到達耗盡電量的位置。將滑鼠停在圖表上，或聚焦圖表後使用方向鍵，即可讀取某一天的數值。以大幅階梯方式回報、或會充電再放電的電池不顯示預測。
 

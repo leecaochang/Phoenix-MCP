@@ -1,11 +1,13 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["battery", "chart", "days left"], "actions": ["ask", "ignore", "check again", "open"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left"], "actions": ["ask", "ignore", "check again", "open"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
 ---
 One finding: what is wrong, since when, and what you can do about it.
 
 ## Evidence {#evidence}
 
 The details depend on the problem: the devices behind a failed integration, a log excerpt, or the versions of a pending update.
+
+A broken reference lists the entities that no longer exist, similar entities that do, and, for a dashboard, the card paths. A reference inside a custom card is only possibly broken, since its fields need not be entity ids. The agent asks you before it picks a replacement that isn't clear.
 
 A battery shows its level over the last 90 days and a dashed line where its trend reaches the empty level. Hover over the chart, or focus it and use the arrow keys, to read one day. A battery that reports in large steps, or charges and drains, gets no projection.
 

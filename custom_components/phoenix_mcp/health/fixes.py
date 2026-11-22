@@ -8,6 +8,7 @@ a call's normalized arguments; a call whose target no open finding names is neve
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+import json
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
@@ -44,6 +45,59 @@ def _update_install_target(args: Mapping[str, Any]) -> str | None:
     return ids[0].lower()
 
 
+def _patch_arguments(arguments: Mapping[str, Any]) -> Mapping[str, Any]:
+    """A patch_dashboard call in its normalized shape (url_path, changes with op).
+
+    Dispatch sees what the caller sent, while the approval and its execution see the handler's
+    normalized arguments, which do not normalize a second time.
+    """
+    normalized, error = normalize_tool_args("patch_dashboard", dict(arguments))
+    return arguments if error else normalized
+
+
+def _dashboard_target(args: Mapping[str, Any]) -> str | None:
+    """The dashboard a normalized patch names; an omitted url_path is the default dashboard."""
+    url_path = args.get("url_path")
+    if url_path is None:
+        return "lovelace"
+    return url_path if isinstance(url_path, str) and url_path else None
+
+
+# A list element under these keys is a card, view or section, never one reference.
+_STRUCTURAL_LISTS = frozenset({"cards", "views", "sections"})
+
+
+def dashboard_changes_confined(paths: tuple[str, ...], args: Mapping[str, Any]) -> bool:
+    """Whether every change of a normalized patch sets a listed path, or removes one reference list item.
+
+    A fix may repoint a broken reference or drop it from a list of entities; it never adds new
+    content, never removes a card, view or section, and never touches anything else.
+    """
+    allowed = []
+    for raw in paths:
+        try:
+            path = json.loads(raw)
+        except ValueError:
+            continue
+        if isinstance(path, list):
+            allowed.append(path)
+    changes = args.get("changes")
+    if not allowed or not isinstance(changes, list) or not changes:
+        return False
+    for change in changes:
+        if not isinstance(change, Mapping) or not isinstance(change.get("path"), list):
+            return False
+        path, kind = change["path"], change.get("op")
+        if kind == "set" and path in allowed:
+            continue
+        if kind == "remove" and path and isinstance(path[-1], int) and len(path) >= 2 \
+                and path[-2] not in _STRUCTURAL_LISTS \
+                and any(path == item or (item[:-1] == path and item[-1] == "entity") for item in allowed):
+            continue
+        return False
+    return True
+
+
 @dataclass(frozen=True)
 class FixKind:
     """One kind of fix: its tool, where its target is read from, and whether it may join a plan."""
@@ -63,6 +117,8 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     FixKind("repair_statistic", "repair_statistic", lambda args: _string(args, "statistic_id")),
     FixKind("edit_automation", "edit_automation", lambda args: _string(args, "automation_id")),
     FixKind("edit_script", "edit_script", lambda args: _string(args, "script_id")),
+    FixKind("edit_scene", "edit_scene", lambda args: _string(args, "scene_id")),
+    FixKind("patch_dashboard", "patch_dashboard", _dashboard_target),
     FixKind("restart", "restart_ha", lambda args: "homeassistant", plan=False),
 )})
 
@@ -109,6 +165,8 @@ def call_target(tool: str, arguments: Mapping[str, Any]) -> str | None:
         if error:
             return None
         args = normalized
+    elif tool == "patch_dashboard":
+        args = _patch_arguments(arguments)
     for kind in FIX_KINDS.values():
         if kind.tool == tool and (target := kind.target(args)) is not None:
             return target
@@ -122,4 +180,8 @@ def matching_bindings(scope: HealthScope, tool: str, arguments: Mapping[str, Any
         return ()
     if tool == "restart_ha":
         return tuple(item for item in scope.bindings if item.tool == "restart_ha") if scope.restart_pending else ()
-    return scope.bindings_for(tool, target)
+    found = scope.bindings_for(tool, target)
+    if tool == "patch_dashboard":
+        patch = _patch_arguments(arguments)
+        found = tuple(item for item in found if dashboard_changes_confined(item.paths, patch))
+    return found

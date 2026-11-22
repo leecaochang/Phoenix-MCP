@@ -1255,3 +1255,57 @@ class TestDescribeEntity:
     async def test_entity_category_omitted_for_primary(self, hass, rel_env):
         content, _, _ = await _call("describe_entity", {"entity_id": "light.kitchen"}, _access_key(), hass)
         assert "entity_category" not in _json(content)
+
+
+class TestWholeHomeDangling:
+    """Scope kind home: every readable holder's dead references, without naming a scope first."""
+
+    async def _home(self, hass, monkeypatch, access_key, scope=None):
+        import custom_components.phoenix_mcp.tools.discovery as disc
+
+        async def _list(hass_, cmd, payload):
+            return [{"url_path": "home", "title": "Home"}]
+
+        async def _config(hass_, url_path):
+            return {"views": [{"cards": [
+                {"type": "tile", "entity": "light.gone"},
+                {"type": "custom:mushroom-card", "entity": "sensor.custom_gone",
+                 "tap_action": {"action": "perform-action", "perform_action": "script.turn_on"}},
+                {"type": "button", "tap_action": {"action": "perform-action", "perform_action": "script.gone"}},
+                {"type": "tile", "entity": "light.kitchen"}]}]}
+
+        monkeypatch.setattr(disc, "async_ws_command", _list)
+        monkeypatch.setattr(disc, "async_get_lovelace_config", _config)
+        hass.services.async_register("script", "turn_on", lambda call: None)
+        return await _call_tool("get_relationships", {"scope": scope or {"kind": "home", "id": "all"}}, access_key, hass, MagicMock())
+
+    async def test_home_lists_every_holders_dead_references_and_nothing_else(self, hass, rel_env, monkeypatch):
+        _write(os.path.join(hass.config.config_dir, "automations.yaml"), [
+            {"id": "auto1", "alias": "Morning", "trigger": [{"platform": "state", "entity_id": "light.kitchen"}],
+             "action": [{"service": "light.turn_on", "target": {"entity_id": "light.gone"}}]},
+        ])
+        content, outcome, resource = await self._home(hass, monkeypatch, _access_key(cap_lovelace_write="allow"))
+        body = _json(content)
+        assert (outcome, resource, body["scope"]) == ("allowed", "home", {"kind": "home"})
+        assert "consumers" not in body and "unreferenced" not in body
+        # script.turn_on is the script domain's own verb; script.gone names a script that is gone.
+        assert sorted(_dangling(body)) == ["light.gone", "script.gone", "sensor.custom_gone"] and body["dangling_count"] == 3
+        gone = {h["kind"]: h for h in next(d for d in body["dangling_references"] if d["entity_id"] == "light.gone")["referenced_by"]}
+        assert gone["automation"]["name"] == "Morning" and "custom_card_paths" not in gone["dashboard"]
+        custom = next(d for d in body["dangling_references"] if d["entity_id"] == "sensor.custom_gone")["referenced_by"][0]
+        assert (custom["paths"], custom["custom_card_paths"]) == ([["views", 0, "cards", 1, "entity"]], 1)
+
+    async def test_home_hides_holders_the_key_cannot_see(self, hass, rel_env, monkeypatch):
+        """Without dashboard reach the dashboards are not searched, and say so."""
+        content, _outcome, _ = await self._home(hass, monkeypatch, _access_key())
+        body = _json(content)
+        assert _dangling(body) == []
+        assert {"kind": "dashboard", "reason": "requires cap_lovelace_write"} in body["not_searched"]
+
+    async def test_home_takes_only_the_id_all(self, hass, rel_env, monkeypatch):
+        key = _access_key(cap_lovelace_write="allow")
+        content, outcome, _ = await self._home(hass, monkeypatch, key, scope={"kind": "home"})
+        assert outcome == "invalid_request" and "required field: id" in content["content"][0]["text"]
+        for scope in ({"kind": "home", "id": "x"}, {"kind": "home", "id": ["all"]}):
+            content, outcome, _ = await self._home(hass, monkeypatch, key, scope=scope)
+            assert outcome == "invalid_request" and 'takes id "all"' in content["content"][0]["text"], scope

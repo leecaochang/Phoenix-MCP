@@ -3580,7 +3580,13 @@
       "manualCheckBackups": "NAS や仮想マシンのスナップショットなど、Home Assistant の外で作成したバックアップはここでは数えません。それがある場合は、この検出結果を無視してください。",
       "evidenceBackupName": "最新のバックアップ",
       "evidenceBackupLocations": "保存先",
-      "evidenceUnreadableLocations": "読み取れなかった場所"
+      "evidenceUnreadableLocations": "読み取れなかった場所",
+      "sectionReferences": "壊れた参照",
+      "problemReferencesBroken": "参照している存在しないエンティティ: {count}",
+      "problemReferencesPossiblyBroken": "存在しないエンティティを参照している可能性があるカスタムカード: {count}",
+      "evidenceMissingEntities": "存在しないエンティティ",
+      "evidenceSimilarEntities": "似ているエンティティ",
+      "evidenceCardPaths": "カードのパス"
     }
   },
   "notification": {

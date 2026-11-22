@@ -559,10 +559,15 @@ def normalize_tool_args(tool: str, args: dict[str, Any]) -> tuple[dict[str, Any]
     elif tool == "get_relationships":
         scope = out.pop("scope", None)
         scope_id = scope.get("id") if isinstance(scope, dict) else None
+        if isinstance(scope, dict) and scope.get("kind") == "home":
+            if scope_id != "all":
+                return out, 'scope kind home takes id "all": it covers every holder in the home.'
+            out["home"] = True
+            return out, None
         if (not isinstance(scope, dict) or scope.get("kind") not in {"entity", "device", "integration", "area", "label"}
                 or not (isinstance(scope_id, str) or (isinstance(scope_id, list) and scope_id
                                                       and all(isinstance(item, str) for item in scope_id)))):
-            return out, "scope must contain a supported kind and an id: a string, or a list of strings."
+            return out, "scope must contain a supported kind and an id (a string, or a list of strings), or be {\"kind\":\"home\",\"id\":\"all\"}."
         out[f"{scope['kind']}_id" if scope["kind"] in {"entity", "device"} else scope["kind"]] = scope["id"]
     elif tool == "get_logbook":
         target = out.pop("target", None)

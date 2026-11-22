@@ -18,7 +18,7 @@ _LOGGER = logging.getLogger(__name__)
 
 SECTIONS = (
     "devices", "silent", "system", "problems", "batteries", "updates", "integrations",
-    "repairs", "statistics", "automations", "logs", "database",
+    "repairs", "statistics", "automations", "references", "logs", "database",
 )
 IGNORE_MODES = frozenset({"until_changed", "seven_days", "always"})
 EXCLUSION_KINDS = ("areas", "labels", "integrations", "devices", "entities")

@@ -3586,7 +3586,13 @@
       "manualCheckBackups": "NAS나 가상 머신 스냅샷처럼 Home Assistant 밖에서 만든 백업은 여기서 세지 않습니다. 그런 백업이 있다면 이 발견 항목을 무시하세요.",
       "evidenceBackupName": "최신 백업",
       "evidenceBackupLocations": "저장 위치",
-      "evidenceUnreadableLocations": "읽지 못한 위치"
+      "evidenceUnreadableLocations": "읽지 못한 위치",
+      "sectionReferences": "깨진 참조",
+      "problemReferencesBroken": "가리키는 없는 엔티티: {count}",
+      "problemReferencesPossiblyBroken": "없는 엔티티를 가리킬 수 있는 사용자 지정 카드: {count}",
+      "evidenceMissingEntities": "없는 엔티티",
+      "evidenceSimilarEntities": "비슷한 엔티티",
+      "evidenceCardPaths": "카드 경로"
     }
   },
   "voice": {

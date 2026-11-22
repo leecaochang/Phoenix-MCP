@@ -3580,7 +3580,13 @@
       "manualCheckBackups": "Les sauvegardes faites hors de Home Assistant, comme les instantanés d'un NAS ou d'une machine virtuelle, ne comptent pas ici. Si vous en avez, ignorez ce constat.",
       "evidenceBackupName": "Sauvegarde la plus récente",
       "evidenceBackupLocations": "Stockée dans",
-      "evidenceUnreadableLocations": "Illisible"
+      "evidenceUnreadableLocations": "Illisible",
+      "sectionReferences": "Références cassées",
+      "problemReferencesBroken": "Entités manquantes qu'il cible : {count}",
+      "problemReferencesPossiblyBroken": "Cartes personnalisées qui ciblent peut-être des entités manquantes : {count}",
+      "evidenceMissingEntities": "Entités manquantes",
+      "evidenceSimilarEntities": "Entités similaires",
+      "evidenceCardPaths": "Chemins des cartes"
     }
   },
   "notification": {

@@ -38,11 +38,14 @@ export const SECTION_KEYS: Record<string, string> = {
   repairs: "health.sectionRepairs",
   statistics: "health.sectionStatistics",
   automations: "health.sectionAutomations",
+  references: "health.sectionReferences",
   logs: "health.sectionLogs",
   database: "health.sectionDatabase",
 };
 
 const PROBLEM_KEYS: Record<string, string> = {
+  references_broken: "health.problemReferencesBroken",
+  references_possibly_broken: "health.problemReferencesPossiblyBroken",
   integration_sign_in: "health.problemIntegrationSignIn",
   integration_glitch: "health.problemIntegrationGlitch",
   integration_broken: "health.problemIntegrationBroken",
@@ -410,6 +413,16 @@ export function HealthFindingsWindow() {
 /** Where Home Assistant shows this finding's object, by the kind of object it is. */
 function haPath(finding: HealthFinding): string | null {
   const id = encodeURIComponent(finding.object_id);
+  if (finding.section === "references") {
+    // A reference holder's id is its config id, or a dashboard's url path.
+    switch (finding.object_kind) {
+      case "automation": case "script": case "scene": return finding.fix ? `/config/${finding.object_kind}/edit/${id}` : `/config/${finding.object_kind}/dashboard`;
+      case "dashboard": return `/${id}`;
+      case "group": return `/config/entities?search=${encodeURIComponent(`group.${finding.object_id}`)}`;
+      case "config_entry": return "/config/helpers";
+      default: return null;
+    }
+  }
   switch (finding.object_kind) {
     case "device": return `/config/devices/device/${id}`;
     case "entry": return `/config/integrations/integration/${encodeURIComponent(String(finding.params.domain ?? ""))}`;
@@ -435,6 +448,9 @@ const EVIDENCE_KEYS: Record<string, string> = {
   release_url: "health.evidenceReleaseNotes",
   last_error: "health.evidenceLastError",
   samples: "health.evidenceSamples",
+  missing_entities: "health.evidenceMissingEntities",
+  similar_entities: "health.evidenceSimilarEntities",
+  card_paths: "health.evidenceCardPaths",
   backup_name: "health.evidenceBackupName",
   backup_locations: "health.evidenceBackupLocations",
   unreadable_locations: "health.evidenceUnreadableLocations",

@@ -245,7 +245,7 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 These tools only read. They help an agent find its way before it acts.
 
-- Search & discovery searches and describes entities, areas, and how things relate, compares them, and finds what actions are available.
+- Search & discovery searches and describes entities, areas, and how things relate, compares them, and finds what actions are available. It can also list every reference in the home that points at an entity that no longer exists.
 - Registry read lists areas, floors, zones, devices, labels, automations, scripts, scenes, and helpers.
 - Automation traces reads how automations ran. A step that used an entity the key can't read, even through a variable, shows no values. The settings, and what a webhook-started run recorded, also need {{label:caps.cap_automation_write.label}} or {{label:caps.cap_script_write.label}}.
 - Diagnostics checks the configuration and reads system health, repairs, radio networks, and the ESPHome overview.
