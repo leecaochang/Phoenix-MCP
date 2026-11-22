@@ -36,6 +36,7 @@ from ..tools.statistics_repair import CLEARABLE_ISSUES, RELABEL_ISSUE
 from ..ws_dispatch import WsDispatchError, async_ws_command
 from .battery import BatteryPoint, estimate_battery
 from .context import ScanContext
+from .control import control_map
 from .findings import Finding
 from .plausible import impossible_reading, stuck_reading
 from .silence import drop_outs, reporting_rhythm, silence
@@ -760,8 +761,6 @@ async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -
 
 async def control(ctx: ScanContext) -> list[Finding]:
     """Map which automations drive each device; the Health model judges the shared ones after the scan."""
-    from .control import control_map
-
     ctx.shared["control"] = await control_map(ctx)
     return []
 

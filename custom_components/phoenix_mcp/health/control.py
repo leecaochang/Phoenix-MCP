@@ -101,7 +101,7 @@ def _steps(node: Any) -> list[dict[str, Any]]:
     return found
 
 
-def _summary(items: Any, kind_keys: tuple[str, ...], detail_keys: tuple[str, ...]) -> list[str]:
+def _describe(items: Any, kind_keys: tuple[str, ...], detail_keys: tuple[str, ...]) -> list[str]:
     out: list[str] = []
     for item in _as_list(items)[:_MAX_WHEN]:
         if not isinstance(item, dict):
@@ -114,12 +114,12 @@ def _summary(items: Any, kind_keys: tuple[str, ...], detail_keys: tuple[str, ...
 
 
 def _when(cfg: dict[str, Any]) -> list[str]:
-    return _summary(cfg.get("triggers", cfg.get("trigger")), ("trigger", "platform"),
+    return _describe(cfg.get("triggers", cfg.get("trigger")), ("trigger", "platform"),
                     ("event", "at", "offset", "entity_id", "to", "from", "above", "below", "hours", "minutes"))
 
 
 def _if(cfg: dict[str, Any]) -> list[str]:
-    return _summary(cfg.get("conditions", cfg.get("condition")), ("condition",),
+    return _describe(cfg.get("conditions", cfg.get("condition")), ("condition",),
                     ("entity_id", "state", "above", "below", "after", "before", "weekday"))
 
 
