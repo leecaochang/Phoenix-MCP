@@ -118,6 +118,10 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "SensorEntity": "0.0.0",
         "SensorStateClass": "0.0.0",
     },
+    "homeassistant.components.sensor.const": {
+        # Health tidy-ups read the classes each unit allows; verified present in the 2026.7.0 tag.
+        "DEVICE_CLASS_UNITS": "2026.7.0",
+    },
     "homeassistant.components.websocket_api": {
         "const": "0.0.0",
     },
@@ -193,6 +197,10 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "Unauthorized": "0.0.0",
     },
     "homeassistant.components.homeassistant.scene": {"PLATFORM_SCHEMA": "0.0.0"},
+    "homeassistant.helpers.device_registry": {
+        # Health tidy-ups skip service devices; verified present in the 2026.7.0 tag.
+        "DeviceEntryType": "2026.7.0",
+    },
     "homeassistant.helpers": {
         "area_registry": "0.0.0",
         # Verified absent in 2024.3.3, present in 2024.4.0.

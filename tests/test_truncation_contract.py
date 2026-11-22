@@ -54,6 +54,9 @@ _NOT_PAGINATION = {
     # budget are counted in the report as unjudged.
     "health/triage.py:_scrub",
     "health/triage.py:_reason",
+    # Keeps the few areas a device's name suggests, as hints beside a tidy-up; it ranks
+    # suggestions, not rows.
+    "health/tidy.py:_area_hints",
     # Keeps the few closest registered trigger or condition keys as a "did you
     # mean" hint inside a validation message. It ranks suggestions, not rows.
     "authoring_validation.py:_closest_keys",

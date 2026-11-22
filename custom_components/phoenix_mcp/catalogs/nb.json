@@ -3650,7 +3650,13 @@
       "problemControlRedundant": "Automasjoner gjentar hverandre på den",
       "evidenceDrivers": "Styres av",
       "coverageNoModel": "(krever en AI-modell)",
-      "coverageModelAnswer": "(modellens svar kunne ikke leses)"
+      "coverageModelAnswer": "(modellens svar kunne ikke leses)",
+      "sectionTidy": "Opprydding",
+      "problemDeviceNoArea": "Ikke i noe område, så områdekommandoer og kort utelater den",
+      "problemSensorNoDeviceClass": "Har en enhet ({unit}) men ingen enhetsklasse",
+      "evidenceAreaHints": "Områder navnet antyder",
+      "evidenceUnit": "Enhet",
+      "evidenceDeviceClasses": "Enhetsklasser for denne enheten"
     }
   },
   "voice": {

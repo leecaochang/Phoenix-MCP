@@ -3815,7 +3815,13 @@
       "problemControlRedundant": "Automatyzacje powtarzają tu tę samą czynność",
       "evidenceDrivers": "Sterowane przez",
       "coverageNoModel": "(wymaga modelu AI)",
-      "coverageModelAnswer": "(nie można odczytać odpowiedzi modelu)"
+      "coverageModelAnswer": "(nie można odczytać odpowiedzi modelu)",
+      "sectionTidy": "Porządki",
+      "problemDeviceNoArea": "Bez obszaru, więc polecenia i karty obszaru go pomijają",
+      "problemSensorNoDeviceClass": "Ma jednostkę ({unit}), ale brak klasy urządzenia",
+      "evidenceAreaHints": "Obszary sugerowane przez nazwę",
+      "evidenceUnit": "Jednostka",
+      "evidenceDeviceClasses": "Klasy urządzeń dla tej jednostki"
     }
   }
 }

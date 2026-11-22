@@ -3662,7 +3662,13 @@
       "problemControlRedundant": "Automations repeat each other on it",
       "evidenceDrivers": "Driven by",
       "coverageNoModel": "(needs an AI model)",
-      "coverageModelAnswer": "(the model's answer could not be read)"
+      "coverageModelAnswer": "(the model's answer could not be read)",
+      "sectionTidy": "Tidy-ups",
+      "problemDeviceNoArea": "In no area, so area commands and cards leave it out",
+      "problemSensorNoDeviceClass": "Has a unit ({unit}) but no device class",
+      "evidenceAreaHints": "Areas its name suggests",
+      "evidenceUnit": "Unit",
+      "evidenceDeviceClasses": "Device classes for this unit"
     }
   },
   "notification": {

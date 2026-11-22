@@ -150,7 +150,8 @@ def _candidates(scan: dict[str, Any], overrides: dict[str, Any]) -> list[dict[st
     findings = [item for item in scan.get("findings", [])
                 if not item.get("agent_hidden") and not item.get("not_scanned") and item.get("status") != "fixed"
                 and item.get("ref") not in overrides]
-    return sorted(findings, key=lambda item: _SEVERITY_ORDER.get(str(item.get("severity")), 3))
+    # Tidy-ups are routine registry gaps; they go last so the budget goes to findings that need judgement.
+    return sorted(findings, key=lambda item: (_SEVERITY_ORDER.get(str(item.get("severity")), 3), item.get("section") == "tidy"))
 
 
 def triage_payload(hass: HomeAssistant, scan: dict[str, Any], overrides: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:

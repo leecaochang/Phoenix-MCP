@@ -3650,7 +3650,13 @@
       "problemControlRedundant": "Automaatiot toistavat toisiaan sen kanssa",
       "evidenceDrivers": "Ohjaajat",
       "coverageNoModel": "(vaatii tekoälymallin)",
-      "coverageModelAnswer": "(mallin vastausta ei voitu lukea)"
+      "coverageModelAnswer": "(mallin vastausta ei voitu lukea)",
+      "sectionTidy": "Siistiminen",
+      "problemDeviceNoArea": "Ei millään alueella, joten aluekomennot ja kortit ohittavat sen",
+      "problemSensorNoDeviceClass": "Sillä on yksikkö ({unit}) mutta ei laiteluokkaa",
+      "evidenceAreaHints": "Nimen viittaamat alueet",
+      "evidenceUnit": "Yksikkö",
+      "evidenceDeviceClasses": "Tämän yksikön laiteluokat"
     }
   },
   "voice": {

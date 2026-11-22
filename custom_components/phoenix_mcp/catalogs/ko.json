@@ -3650,7 +3650,13 @@
       "problemControlRedundant": "자동화가 같은 동작을 반복합니다",
       "evidenceDrivers": "제어 주체",
       "coverageNoModel": "(AI 모델 필요)",
-      "coverageModelAnswer": "(모델의 답변을 읽을 수 없음)"
+      "coverageModelAnswer": "(모델의 답변을 읽을 수 없음)",
+      "sectionTidy": "정리",
+      "problemDeviceNoArea": "영역이 없어 영역 명령과 카드에서 빠집니다",
+      "problemSensorNoDeviceClass": "단위({unit})는 있지만 장치 클래스가 없습니다",
+      "evidenceAreaHints": "이름에서 추정되는 영역",
+      "evidenceUnit": "단위",
+      "evidenceDeviceClasses": "이 단위의 장치 클래스"
     }
   },
   "voice": {

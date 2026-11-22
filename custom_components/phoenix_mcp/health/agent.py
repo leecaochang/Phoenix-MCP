@@ -60,6 +60,8 @@ def health_instructions() -> str:
         "get_state, and ask the person when more than one fits or none does. Repoint a dashboard reference "
         "with patch_dashboard kind set at the listed card path, or remove one entry from a list of entities; "
         "never remove a card, view or section.\n"
+        "- For a device with no area, set only area_id: take it from area_hints when one fits, otherwise ask the "
+        "person which room it is in. For a sensor's device class, set only device_class, to one of its device_classes.\n"
         "- Install firmware one device at a time. Propose restarting Home Assistant at most once, after "
         "the fixes that need it."
     )

@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left", "driven by", "automations"], "actions": ["ask", "ignore", "check again", "open"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left", "driven by", "automations", "tidy-up", "no area", "device class"], "actions": ["ask", "ignore", "check again", "open"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
 ---
 One finding: what is wrong, since when, and what you can do about it.
 
@@ -10,6 +10,10 @@ The details depend on the problem: the devices behind a failed integration, a lo
 A broken reference lists the entities that no longer exist, similar entities that do, and, for a dashboard, the card paths. A reference inside a custom card is only possibly broken, since its fields need not be entity ids. The agent asks you before it picks a replacement that isn't clear.
 
 A control path finding lists each automation that drives the device, what it does, through which scene, script or target, and when it runs. Fix it in the automations themselves.
+
+A tidy-up names the one change that fixes it. A device with no area is left out of area commands, cards and voice requests; the agent sets its area from the areas its name suggests, or asks you.
+
+A sensor with a unit but no device class gets no long-term graphs; the agent sets one of the classes its unit allows. Nothing else about the device or sensor changes.
 
 A battery shows its level over the last 90 days and a dashed line where its trend reaches the empty level. When a battery starts draining faster, the line follows its last week.
 

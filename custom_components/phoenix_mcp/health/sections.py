@@ -39,6 +39,7 @@ from .context import ScanContext
 from .control import control_map
 from .findings import Finding
 from .plausible import impossible_reading, stuck_reading
+from .tidy import tidy as find_tidy_ups
 from .silence import drop_outs, reporting_rhythm, silence
 
 # Entities whose being unavailable says nothing about a device: never-pressed buttons, events,
@@ -763,6 +764,13 @@ async def control(ctx: ScanContext) -> list[Finding]:
     """Map which automations drive each device; the Health model judges the shared ones after the scan."""
     ctx.shared["control"] = await control_map(ctx)
     return []
+
+
+# Tidy-ups --------------------------------------------------------------------------------
+
+async def tidy(ctx: ScanContext) -> list[Finding]:
+    """Devices with no area, and sensors with a unit but no device class."""
+    return await find_tidy_ups(ctx)
 
 
 # Database noise -----------------------------------------------------------------------------

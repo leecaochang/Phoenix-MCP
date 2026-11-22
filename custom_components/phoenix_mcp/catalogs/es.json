@@ -3644,7 +3644,13 @@
       "problemControlRedundant": "Las automatizaciones se repiten en él",
       "evidenceDrivers": "Controlado por",
       "coverageNoModel": "(necesita un modelo de IA)",
-      "coverageModelAnswer": "(no se pudo leer la respuesta del modelo)"
+      "coverageModelAnswer": "(no se pudo leer la respuesta del modelo)",
+      "sectionTidy": "Ordenar",
+      "problemDeviceNoArea": "Sin área, así que los comandos y tarjetas por área lo omiten",
+      "problemSensorNoDeviceClass": "Tiene unidad ({unit}) pero no clase de dispositivo",
+      "evidenceAreaHints": "Áreas que sugiere su nombre",
+      "evidenceUnit": "Unidad",
+      "evidenceDeviceClasses": "Clases de dispositivo para esta unidad"
     }
   },
   "notification": {

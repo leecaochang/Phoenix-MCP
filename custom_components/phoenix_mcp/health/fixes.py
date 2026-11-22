@@ -16,6 +16,7 @@ from typing import Any
 from ..const import CAP_ALLOW, CAP_CONFIRM, CAP_DENY, CAPABILITY_NAMES, HEALTH_READ_TOOLS
 from ..tool_contracts import normalize_tool_args
 from .scope import FixBinding, HealthScope
+from .tidy import device_area_confined, device_class_confined
 
 # Private arguments the server adds to a Health approval; a caller may never send them.
 HEALTH_FINDING_ARG = "_health_findings"
@@ -98,14 +99,23 @@ def dashboard_changes_confined(paths: tuple[str, ...], args: Mapping[str, Any]) 
     return True
 
 
+def _single(args: Mapping[str, Any], key: str) -> str | None:
+    """One named object, never a batch: a fix changes exactly the object its finding names."""
+    if args.get("entity_ids") is not None:
+        return None
+    return _string(args, key)
+
+
 @dataclass(frozen=True)
 class FixKind:
-    """One kind of fix: its tool, where its target is read from, and whether it may join a plan."""
+    """One kind of fix: its tool, where its target is read from, whether it may join a plan, and
+    what else a call must keep to (given the binding's allowed values and the normalized call)."""
 
     name: str
     tool: str
     target: Callable[[Mapping[str, Any]], str | None]
     plan: bool = True
+    confine: Callable[[tuple[str, ...], Mapping[str, Any]], bool] | None = None
 
 
 FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in (
@@ -120,6 +130,9 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     FixKind("edit_scene", "edit_scene", lambda args: _string(args, "scene_id")),
     FixKind("patch_dashboard", "patch_dashboard", _dashboard_target),
     FixKind("restart", "restart_ha", lambda args: "homeassistant", plan=False),
+    # Tidy-ups: a device's area, or a sensor's device class from those its unit allows; nothing else.
+    FixKind("device_area", "set_device", lambda args: _single(args, "device_id"), confine=device_area_confined),
+    FixKind("entity_device_class", "set_entity", lambda args: _single(args, "entity_id"), confine=device_class_confined),
 )})
 
 HEALTH_FIX_TOOLS = frozenset(kind.tool for kind in FIX_KINDS.values())
@@ -133,7 +146,7 @@ _HEALTH_ALLOW = frozenset({
 })
 _HEALTH_CONFIRM = frozenset({
     "cap_automation_write", "cap_script_write", "cap_scene_write", "cap_lovelace_write", "cap_statistics_write",
-    "cap_integration_reconfigure", "cap_integration_write", "cap_restart", "cap_esphome_flash",
+    "cap_integration_reconfigure", "cap_integration_write", "cap_restart", "cap_esphome_flash", "cap_registry_write",
 })
 HEALTH_CAPS: Mapping[str, str] = MappingProxyType({
     name: CAP_ALLOW if name in _HEALTH_ALLOW else CAP_CONFIRM if name in _HEALTH_CONFIRM else CAP_DENY
@@ -157,10 +170,18 @@ def health_call_refusal(scope: HealthScope, tool: str, arguments: Mapping[str, A
     return None
 
 
+def _public(arguments: Mapping[str, Any]) -> dict[str, Any]:
+    """A call's own arguments, without the private keys an approval adds (target bindings, MESA
+    fingerprints). The approved executor rechecks with them attached, and the tool contracts refuse
+    any key they do not define; a caller's own _health keys are refused before this."""
+    return {key: value for key, value in arguments.items() if not (isinstance(key, str) and key.startswith("_"))}
+
+
 def call_target(tool: str, arguments: Mapping[str, Any]) -> str | None:
     """The object a fix-tool call would change, read as the tool's handler reads it."""
+    arguments = _public(arguments)
     args: Mapping[str, Any] = arguments
-    if tool == "call_service":
+    if tool in ("call_service", "set_device", "set_entity"):
         normalized, error = normalize_tool_args(tool, dict(arguments))
         if error:
             return None
@@ -175,6 +196,7 @@ def call_target(tool: str, arguments: Mapping[str, Any]) -> str | None:
 
 def matching_bindings(scope: HealthScope, tool: str, arguments: Mapping[str, Any]) -> tuple[FixBinding, ...]:
     """Open findings this call would fix; empty when it fixes none."""
+    arguments = _public(arguments)
     target = call_target(tool, arguments)
     if target is None:
         return ()
@@ -184,4 +206,12 @@ def matching_bindings(scope: HealthScope, tool: str, arguments: Mapping[str, Any
     if tool == "patch_dashboard":
         patch = _patch_arguments(arguments)
         found = tuple(item for item in found if dashboard_changes_confined(item.paths, patch))
+    confined = [kind for kind in FIX_KINDS.values() if kind.tool == tool and kind.confine is not None]
+    if confined:
+        normalized, error = normalize_tool_args(tool, dict(arguments))
+        if error:
+            return ()
+        found = tuple(item for item in found
+                      if (kind := FIX_KINDS.get(item.kind)) is not None and kind.confine is not None
+                      and kind.confine(item.paths, normalized))
     return found

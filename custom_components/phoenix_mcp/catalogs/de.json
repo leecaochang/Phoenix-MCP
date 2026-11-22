@@ -3644,7 +3644,13 @@
       "problemControlRedundant": "Automationen wiederholen sich hier",
       "evidenceDrivers": "Gesteuert von",
       "coverageNoModel": "(braucht ein KI-Modell)",
-      "coverageModelAnswer": "(die Antwort des Modells war nicht lesbar)"
+      "coverageModelAnswer": "(die Antwort des Modells war nicht lesbar)",
+      "sectionTidy": "Aufräumen",
+      "problemDeviceNoArea": "In keinem Bereich, daher lassen Bereichsbefehle und Karten es aus",
+      "problemSensorNoDeviceClass": "Hat eine Einheit ({unit}), aber keine Geräteklasse",
+      "evidenceAreaHints": "Bereiche, die der Name nahelegt",
+      "evidenceUnit": "Einheit",
+      "evidenceDeviceClasses": "Geräteklassen für diese Einheit"
     }
   },
   "notification": {

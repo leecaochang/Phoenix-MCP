@@ -21,7 +21,8 @@ class FixBinding:
     target: str
     needs_restart: bool = False
     title: str = ""
-    # Dashboard fixes only: the JSON-encoded card paths the fix may change, and nothing else.
+    # What the fix may change within its target: a dashboard fix's JSON-encoded card paths, or a
+    # device-class fix's allowed classes. Nothing outside it.
     paths: tuple[str, ...] = ()
 
 

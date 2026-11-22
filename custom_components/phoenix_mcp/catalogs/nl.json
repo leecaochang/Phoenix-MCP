@@ -3731,7 +3731,13 @@
       "problemControlRedundant": "Automatiseringen herhalen elkaar hierop",
       "evidenceDrivers": "Bediend door",
       "coverageNoModel": "(vereist een AI-model)",
-      "coverageModelAnswer": "(het antwoord van het model was niet leesbaar)"
+      "coverageModelAnswer": "(het antwoord van het model was niet leesbaar)",
+      "sectionTidy": "Opruimen",
+      "problemDeviceNoArea": "In geen ruimte, dus ruimteopdrachten en kaarten slaan het over",
+      "problemSensorNoDeviceClass": "Heeft een eenheid ({unit}) maar geen apparaatklasse",
+      "evidenceAreaHints": "Ruimtes die de naam doet vermoeden",
+      "evidenceUnit": "Eenheid",
+      "evidenceDeviceClasses": "Apparaatklassen voor deze eenheid"
     }
   }
 }

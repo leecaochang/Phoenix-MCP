@@ -3650,7 +3650,13 @@
       "problemControlRedundant": "多個自動化重複執行同一操作",
       "evidenceDrivers": "控制來源",
       "coverageNoModel": "（需要 AI 模型）",
-      "coverageModelAnswer": "（無法讀取模型的回答）"
+      "coverageModelAnswer": "（無法讀取模型的回答）",
+      "sectionTidy": "整理",
+      "problemDeviceNoArea": "不屬於任何區域，因此區域命令和卡片會遺漏它",
+      "problemSensorNoDeviceClass": "有單位（{unit}）但沒有裝置類別",
+      "evidenceAreaHints": "名稱暗示的區域",
+      "evidenceUnit": "單位",
+      "evidenceDeviceClasses": "此單位對應的裝置類別"
     }
   },
   "voice": {

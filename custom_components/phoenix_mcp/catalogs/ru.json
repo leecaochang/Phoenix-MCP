@@ -3811,7 +3811,13 @@
       "problemControlRedundant": "Автоматизации дублируют друг друга",
       "evidenceDrivers": "Управляют",
       "coverageNoModel": "(нужна модель ИИ)",
-      "coverageModelAnswer": "(не удалось прочитать ответ модели)"
+      "coverageModelAnswer": "(не удалось прочитать ответ модели)",
+      "sectionTidy": "Наведение порядка",
+      "problemDeviceNoArea": "Без зоны, поэтому команды и карточки зон его пропускают",
+      "problemSensorNoDeviceClass": "Есть единица ({unit}), но нет класса устройства",
+      "evidenceAreaHints": "Зоны, на которые указывает имя",
+      "evidenceUnit": "Единица",
+      "evidenceDeviceClasses": "Классы устройств для этой единицы"
     }
   }
 }

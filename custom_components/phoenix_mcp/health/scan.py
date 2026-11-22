@@ -38,7 +38,7 @@ _LOGGER = logging.getLogger(__name__)
 _CALLING_SECTIONS = frozenset({"logs", "references"})
 SECTION_ORDER = (
     "integrations", "devices", "silent", "system", "problems", "batteries", "updates",
-    "repairs", "statistics", "automations", "references", "control", "logs", "database",
+    "repairs", "statistics", "automations", "references", "control", "tidy", "logs", "database",
 )
 SECTION_SECONDS = 90
 _PROHIBITED_YIELD_EVERY = 200
@@ -88,7 +88,11 @@ def build_scope(findings: list[dict[str, Any]], prohibited: frozenset[str], key:
             # are this scene's own content; MESA Prohibited members stay out, so the edit refuses.
             entities.update(item for item in fix.get("entities") or []
                             if isinstance(item, str) and item not in prohibited)
-        paths = tuple(item for item in fix.get("paths") or [] if isinstance(item, str))
+        elif fix["kind"] == "device_area":
+            devices.add(target)
+        elif fix["kind"] == "entity_device_class":
+            entities.add(target)
+        paths = tuple(item for item in fix.get("paths") or fix.get("choices") or [] if isinstance(item, str))
         if target:
             bindings.append(FixBinding(str(finding.get("ref")), kind.name, kind.tool, target,
                                        title=str(finding.get("name") or ""), paths=paths))

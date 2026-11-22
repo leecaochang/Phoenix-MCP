@@ -3644,7 +3644,13 @@
       "problemControlRedundant": "多个自动化重复执行同一操作",
       "evidenceDrivers": "控制来源",
       "coverageNoModel": "（需要 AI 模型）",
-      "coverageModelAnswer": "（无法读取模型的回答）"
+      "coverageModelAnswer": "（无法读取模型的回答）",
+      "sectionTidy": "整理",
+      "problemDeviceNoArea": "不属于任何区域，因此区域命令和卡片会遗漏它",
+      "problemSensorNoDeviceClass": "有单位（{unit}）但没有设备类别",
+      "evidenceAreaHints": "名称暗示的区域",
+      "evidenceUnit": "单位",
+      "evidenceDeviceClasses": "此单位对应的设备类别"
     }
   },
   "notification": {

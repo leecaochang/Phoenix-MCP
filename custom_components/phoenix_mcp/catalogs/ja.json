@@ -3644,7 +3644,13 @@
       "problemControlRedundant": "オートメーションが同じ操作を重複しています",
       "evidenceDrivers": "操作元",
       "coverageNoModel": "(AI モデルが必要)",
-      "coverageModelAnswer": "(モデルの回答を読み取れませんでした)"
+      "coverageModelAnswer": "(モデルの回答を読み取れませんでした)",
+      "sectionTidy": "整理",
+      "problemDeviceNoArea": "エリアがないため、エリア単位のコマンドやカードから外れます",
+      "problemSensorNoDeviceClass": "単位 ({unit}) はあるがデバイスクラスがありません",
+      "evidenceAreaHints": "名前から推測されるエリア",
+      "evidenceUnit": "単位",
+      "evidenceDeviceClasses": "この単位のデバイスクラス"
     }
   },
   "notification": {
