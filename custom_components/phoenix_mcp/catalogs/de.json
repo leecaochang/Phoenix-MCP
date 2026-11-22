@@ -1596,7 +1596,9 @@
       "toolLoadingNeverHelp": "Sendet jedes Tool, außer an Anbieter, die nur 128 annehmen.",
       "healthLabel": "Gesundheitscheck",
       "healthHelp": "Den Gesundheits-Arbeitsbereich anzeigen. Ausschalten beendet jeden Gesundheitszugriff.",
-      "healthOffNote": "Aktivieren Sie den Gesundheitscheck, um Modell und Schwellenwerte zu wählen."
+      "healthOffNote": "Aktivieren Sie den Gesundheitscheck, um Modell und Schwellenwerte zu wählen.",
+      "healthEnableLabel": "Gesundheitscheck aktivieren",
+      "healthSectionsHelp": "Einen Schalter für jeden Abschnitt anzeigen oder ausblenden, den der Scan prüft."
     },
     "diff": {
       "blueprint.create": "{domain}-Blueprint '{rel}' erstellen",
@@ -3278,7 +3280,7 @@
       "healthSetBatteryMedium": "Eine Batterie als Mittel einstufen, wenn sie innerhalb so vieler Tage leer wird.",
       "healthSetBatteryEmpty": "Den Stand festlegen, ab dem eine Batterie als leer gilt.",
       "healthSetOfflineGrace": "Ein Gerät erst melden, wenn es so lange offline war.",
-      "healthSetAutomationIdle": "Eine Automation melden, die so viele Tage nicht gelaufen ist.",
+      "healthSetAutomationIdle": "Eine Automation melden, die so viele Tage nicht gelaufen ist. 0 schaltet die Prüfung aus.",
       "healthSetDatabaseWindow": "Wählen, wie weit zurück die Prüfung auf Datenbankrauschen Zeilen zählt.",
       "healthSetSection": "Diesen Abschnitt in jeden Scan aufnehmen oder überspringen.",
       "healthExcludeKind": "Wählen, welche Art von Element von Scans ausgeschlossen wird.",
@@ -3496,12 +3498,12 @@
       "scanFailed": "Der Scan konnte nicht gestartet werden.",
       "actionFailed": "Das hat nicht funktioniert. Versuchen Sie es erneut.",
       "badgeAria": "Gesundheit, Befunde mit hohem Schweregrad: {count}",
-      "setBatteryHigh": "Batterie leer innerhalb von (Tagen) ist Hoch",
-      "setBatteryMedium": "Batterie leer innerhalb von (Tagen) ist Mittel",
-      "setBatteryEmpty": "Eine Batterie gilt als leer bei (%)",
-      "setOfflineGrace": "Offline seit mindestens (Minuten)",
-      "setAutomationIdle": "Automation inaktiv nach (Tagen, 0 ist aus)",
-      "setDatabaseWindow": "Rückblick für Datenbankrauschen",
+      "setBatteryHigh": "Hoch, wenn leer innerhalb (Tage)",
+      "setBatteryMedium": "Mittel, wenn leer innerhalb (Tage)",
+      "setBatteryEmpty": "Leer bei (%)",
+      "setOfflineGrace": "Offline nach (Minuten)",
+      "setAutomationIdle": "Automation inaktiv nach (Tagen)",
+      "setDatabaseWindow": "Zeitraum für Datenbankrauschen",
       "setDatabaseWindowDay": "1 Tag",
       "setDatabaseWindowWeek": "7 Tage",
       "setSections": "Zu scannende Abschnitte",
@@ -3601,7 +3603,7 @@
       "evidenceMissingEntities": "Fehlende Entitäten",
       "evidenceSimilarEntities": "Ähnliche Entitäten",
       "evidenceCardPaths": "Kartenpfade",
-      "setAccount": "Konto",
+      "setAccount": "Anbieterkonto",
       "setAccountChat": "Wie Agent Chat",
       "setModel": "Modell",
       "setModelDefault": "Standardmodell des Kontos",
@@ -3635,7 +3637,8 @@
       "sharedCause": "Gemeinsame Ursache: {cause}",
       "markFine": "Als vermutlich in Ordnung markieren",
       "markReal": "Als aufmerksamkeitsbedürftig markieren",
-      "useReviewerVerdict": "Urteil des Modells verwenden"
+      "useReviewerVerdict": "Urteil des Modells verwenden",
+      "setChecksTitle": "Weitere Prüfungen"
     }
   },
   "notification": {

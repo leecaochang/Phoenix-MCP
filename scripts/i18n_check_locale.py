@@ -457,7 +457,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepPersona",
     }),
     "it": frozenset({
-        "panel.health.setAccount",
         "panel.health.colArea",
         "panel.health.area",
         "panel.health.sectionDatabase",
@@ -569,7 +568,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     }),
     "nl": frozenset({
         "panel.agentchat.healthUsing",
-        "panel.health.setAccount",
         "panel.health.setModel",
         "panel.health.colItem",
         "panel.health.colStatus",

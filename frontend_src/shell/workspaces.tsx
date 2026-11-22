@@ -318,17 +318,17 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     helpKey: "help.wsSettings",
     icon: "settings",
     windows: ["settingsProviders", "settingsChat", "settingsHome", "settingsSafety", "settingsLogs", "settingsHealth", "settingsGeneral", "chatRoutingStatistics", "voiceRoutingStatistics", "aiTaskRoutingStatistics", "attention"],
-    // Three equal columns: AI Providers alone on the left; Home Assistant over
-    // Logs and Notifications over Health Checkup in the middle; Agent Chat over Safety over General on the right.
+    // Three equal columns: AI Providers alone on the left; Home Assistant over Health Checkup
+    // in the middle; Agent Chat over Safety over Logs and Notifications over General on the right.
     // Every window is as tall as its content and the workspace scrolls.
     arrange: (api, add) => {
       add("settingsProviders");
       add("settingsHome", { referencePanel: "settingsProviders", direction: "right" });
       add("settingsChat", { referencePanel: "settingsHome", direction: "right" });
-      add("settingsLogs", { referencePanel: "settingsHome", direction: "below" });
-      add("settingsHealth", { referencePanel: "settingsLogs", direction: "below" });
+      add("settingsHealth", { referencePanel: "settingsHome", direction: "below" });
       add("settingsSafety", { referencePanel: "settingsChat", direction: "below" });
-      add("settingsGeneral", { referencePanel: "settingsSafety", direction: "below" });
+      add("settingsLogs", { referencePanel: "settingsSafety", direction: "below" });
+      add("settingsGeneral", { referencePanel: "settingsLogs", direction: "below" });
       share(api, "settingsProviders", 1 / 3);
       share(api, "settingsHome", 1 / 3);
     },
@@ -348,7 +348,8 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     toolWindows: ["chatRoutingStatistics", "voiceRoutingStatistics", "aiTaskRoutingStatistics"],
     // 4: three columns, nothing folded, replaced the two columns with folded windows along the bottom.
     // 5: Health Checkup joins the middle column under Logs and Notifications.
-    layoutVersion: 5,
+    // 6: Health Checkup moves up under Home Assistant; Logs and Notifications moves to the right column.
+    layoutVersion: 6,
   },
 };
 

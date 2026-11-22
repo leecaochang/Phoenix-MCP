@@ -1822,7 +1822,9 @@
       "toolLoadingNeverHelp": "모든 도구를 보냅니다. 단, 128개만 받는 제공업체는 제외합니다.",
       "healthLabel": "상태 점검",
       "healthHelp": "상태 점검 작업 공간을 표시합니다. 끄면 모든 상태 점검 접근이 종료됩니다.",
-      "healthOffNote": "모델과 기준값을 선택하려면 상태 점검을 켜세요."
+      "healthOffNote": "모델과 기준값을 선택하려면 상태 점검을 켜세요.",
+      "healthEnableLabel": "상태 점검 사용",
+      "healthSectionsHelp": "스캔이 확인하는 각 섹션의 스위치를 표시하거나 숨깁니다."
     },
     "approvalSummary": {
       "action.optionalReason": "선택 사유",
@@ -3284,7 +3286,7 @@
       "healthSetBatteryMedium": "이 일수 안에 소진되는 배터리를 중간으로 분류합니다.",
       "healthSetBatteryEmpty": "배터리가 소진된 것으로 보는 수준을 설정합니다.",
       "healthSetOfflineGrace": "기기가 이 시간 이상 오프라인일 때만 보고합니다.",
-      "healthSetAutomationIdle": "이 일수 동안 실행되지 않은 자동화를 보고합니다.",
+      "healthSetAutomationIdle": "이 일수 동안 실행되지 않은 자동화를 보고합니다. 0이면 점검을 끕니다.",
       "healthSetDatabaseWindow": "데이터베이스 노이즈 검사가 행을 세는 기간을 선택합니다.",
       "healthSetSection": "모든 스캔에 이 섹션을 포함하거나 건너뜁니다.",
       "healthExcludeKind": "스캔에서 제외할 항목 종류를 선택합니다.",
@@ -3502,12 +3504,12 @@
       "scanFailed": "스캔을 시작할 수 없습니다.",
       "actionFailed": "실패했습니다. 다시 시도하세요.",
       "badgeAria": "상태 점검, 심각도 높음 발견 항목 {count}개",
-      "setBatteryHigh": "높음으로 볼 배터리 소진까지 남은 일수",
-      "setBatteryMedium": "중간으로 볼 배터리 소진까지 남은 일수",
-      "setBatteryEmpty": "배터리 소진으로 보는 수준(%)",
-      "setOfflineGrace": "최소 오프라인 시간(분)",
-      "setAutomationIdle": "자동화 유휴 기준 일수(0은 끄기)",
-      "setDatabaseWindow": "데이터베이스 노이즈 집계 기간",
+      "setBatteryHigh": "높음: 소진까지 일수",
+      "setBatteryMedium": "보통: 소진까지 일수",
+      "setBatteryEmpty": "소진 수준(%)",
+      "setOfflineGrace": "오프라인 기준(분)",
+      "setAutomationIdle": "자동화 유휴 기준(일)",
+      "setDatabaseWindow": "데이터베이스 노이즈 기간",
       "setDatabaseWindowDay": "1일",
       "setDatabaseWindowWeek": "7일",
       "setSections": "스캔할 섹션",
@@ -3607,7 +3609,7 @@
       "evidenceMissingEntities": "없는 엔티티",
       "evidenceSimilarEntities": "비슷한 엔티티",
       "evidenceCardPaths": "카드 경로",
-      "setAccount": "계정",
+      "setAccount": "공급자 계정",
       "setAccountChat": "Agent Chat과 같음",
       "setModel": "모델",
       "setModelDefault": "계정의 기본 모델",
@@ -3641,7 +3643,8 @@
       "sharedCause": "공통 원인: {cause}",
       "markFine": "아마 문제없음으로 표시",
       "markReal": "조치 필요로 표시",
-      "useReviewerVerdict": "모델 판단 사용"
+      "useReviewerVerdict": "모델 판단 사용",
+      "setChecksTitle": "기타 점검"
     }
   },
   "voice": {

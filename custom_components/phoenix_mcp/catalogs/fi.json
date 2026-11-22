@@ -2723,7 +2723,9 @@
       "toolLoadingNeverHelp": "Lähettää kaikki työkalut, paitsi palveluntarjoajille, jotka hyväksyvät vain 128.",
       "healthLabel": "Kuntotarkastus",
       "healthHelp": "Näytä kuntotarkastuksen työtila. Poistaminen käytöstä lopettaa kaikki kuntotarkastuksen käyttöoikeudet.",
-      "healthOffNote": "Ota kuntotarkastus käyttöön valitaksesi sen mallin ja raja-arvot."
+      "healthOffNote": "Ota kuntotarkastus käyttöön valitaksesi sen mallin ja raja-arvot.",
+      "healthEnableLabel": "Ota kuntotarkastus käyttöön",
+      "healthSectionsHelp": "Näytä tai piilota kytkin jokaiselle osiolle, jonka skannaus tarkistaa."
     },
     "shell": {
       "agentChat": "Agent Chat",
@@ -3284,7 +3286,7 @@
       "healthSetBatteryMedium": "Anna akulle vakavuus Keskitaso, kun se tyhjenee näin monen päivän sisällä.",
       "healthSetBatteryEmpty": "Aseta taso, jolla akku katsotaan tyhjäksi.",
       "healthSetOfflineGrace": "Ilmoita laitteesta vasta, kun se on ollut offline-tilassa näin kauan.",
-      "healthSetAutomationIdle": "Ilmoita automaatiosta, jota ei ole suoritettu näin moneen päivään.",
+      "healthSetAutomationIdle": "Ilmoita automaatiosta, jota ei ole suoritettu näin moneen päivään. 0 poistaa tarkistuksen käytöstä.",
       "healthSetDatabaseWindow": "Valitse, kuinka kaukaa tietokannan kohinan tarkistus laskee rivejä.",
       "healthSetSection": "Ota tämä osio mukaan jokaiseen skannaukseen tai jätä se väliin.",
       "healthExcludeKind": "Valitse, minkä tyyppisiä kohteita skannauksista suljetaan pois.",
@@ -3502,12 +3504,12 @@
       "scanFailed": "Skannausta ei voitu aloittaa.",
       "actionFailed": "Se ei onnistunut. Yritä uudelleen.",
       "badgeAria": "Kuntotarkastus, korkean vakavuuden havaintoja: {count}",
-      "setBatteryHigh": "Akku tyhjenee (päivää): Korkea",
-      "setBatteryMedium": "Akku tyhjenee (päivää): Keskitaso",
-      "setBatteryEmpty": "Akku katsotaan tyhjäksi (%)",
-      "setOfflineGrace": "Offline-tilassa vähintään (minuuttia)",
-      "setAutomationIdle": "Automaatio käyttämättä (päivää, 0 on pois käytöstä)",
-      "setDatabaseWindow": "Tietokannan kohinan tarkastelujakso",
+      "setBatteryHigh": "Korkea, jos tyhjä (päivää)",
+      "setBatteryMedium": "Keskitaso, jos tyhjä (päivää)",
+      "setBatteryEmpty": "Tyhjä (%)",
+      "setOfflineGrace": "Offline-tilassa (minuuttia)",
+      "setAutomationIdle": "Automaatio käyttämättä (päivää)",
+      "setDatabaseWindow": "Tietokannan kohinan jakso",
       "setDatabaseWindowDay": "1 päivä",
       "setDatabaseWindowWeek": "7 päivää",
       "setSections": "Skannattavat osiot",
@@ -3607,7 +3609,7 @@
       "evidenceMissingEntities": "Puuttuvat entiteetit",
       "evidenceSimilarEntities": "Samankaltaiset entiteetit",
       "evidenceCardPaths": "Korttipolut",
-      "setAccount": "Tili",
+      "setAccount": "Palveluntarjoajan tili",
       "setAccountChat": "Sama kuin Agent Chatissa",
       "setModel": "Malli",
       "setModelDefault": "Tilin oletusmalli",
@@ -3641,7 +3643,8 @@
       "sharedCause": "Yhteinen syy: {cause}",
       "markFine": "Merkitse luultavasti kunnossa olevaksi",
       "markReal": "Merkitse huomiota vaativaksi",
-      "useReviewerVerdict": "Käytä mallin arviota"
+      "useReviewerVerdict": "Käytä mallin arviota",
+      "setChecksTitle": "Muut tarkistukset"
     }
   },
   "voice": {

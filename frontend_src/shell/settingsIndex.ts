@@ -111,7 +111,7 @@ export const SETTING_INDEX: readonly SettingEntry[] = [
   { id: "colorTheme", labelKey: "settings.colorThemeLabel", window: "settingsGeneral", aria: ["settings.colorThemeLabel"] },
   { id: "presets", labelKey: "settings.presetsLabel", window: "settingsGeneral", aria: ["settings.presetsLabel"] },
   { id: "inject", labelKey: "settings.injectLabel", window: "settingsGeneral", aria: ["settings.injectLabel"] },
-  { id: "health", labelKey: "settings.healthLabel", window: "settingsHealth", aria: ["settings.healthLabel"] },
+  { id: "health", labelKey: "settings.healthEnableLabel", window: "settingsHealth", aria: ["settings.healthEnableLabel"] },
   { id: "healthModel", labelKey: "health.setAccount", window: "settingsHealth", selector: '[data-help="help.healthSetAccount"]', optional: true },
   { id: "about", labelKey: "settings.about", window: "settingsGeneral", selector: '[data-settings-anchor="about"]' },
 ];

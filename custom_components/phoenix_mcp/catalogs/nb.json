@@ -2723,7 +2723,9 @@
       "toolLoadingNeverHelp": "Sender alle verktøy, unntatt til leverandører som bare godtar 128.",
       "healthLabel": "Helsesjekk",
       "healthHelp": "Vis helsesjekk-arbeidsområdet. Å slå det av avslutter all helsesjekktilgang.",
-      "healthOffNote": "Slå på helsesjekken for å velge modell og terskelverdier."
+      "healthOffNote": "Slå på helsesjekken for å velge modell og terskelverdier.",
+      "healthEnableLabel": "Aktiver Helsesjekk",
+      "healthSectionsHelp": "Vis eller skjul en bryter for hver seksjon skanningen kontrollerer."
     },
     "shell": {
       "agentChat": "Agent Chat",
@@ -3284,7 +3286,7 @@
       "healthSetBatteryMedium": "Ranger et batteri som Middels når det blir tomt innen så mange dager.",
       "healthSetBatteryEmpty": "Angi nivået der et batteri regnes som tomt.",
       "healthSetOfflineGrace": "Rapporter en enhet først når den har vært frakoblet så lenge.",
-      "healthSetAutomationIdle": "Rapporter en automasjon som ikke har kjørt på så mange dager.",
+      "healthSetAutomationIdle": "Rapporter en automasjon som ikke har kjørt på så mange dager. 0 slår av kontrollen.",
       "healthSetDatabaseWindow": "Velg hvor langt tilbake kontrollen av databasestøy teller rader.",
       "healthSetSection": "Ta med eller hopp over denne seksjonen i hver skanning.",
       "healthExcludeKind": "Velg hvilken type element som skal utelates fra skanninger.",
@@ -3502,12 +3504,12 @@
       "scanFailed": "Kunne ikke starte skanningen.",
       "actionFailed": "Det fungerte ikke. Prøv igjen.",
       "badgeAria": "Helsesjekk, {count} funn med høy alvorlighetsgrad",
-      "setBatteryHigh": "Batteri tomt innen (dager) er Høy",
-      "setBatteryMedium": "Batteri tomt innen (dager) er Middels",
-      "setBatteryEmpty": "Et batteri regnes som tomt ved (%)",
-      "setOfflineGrace": "Frakoblet i minst (minutter)",
-      "setAutomationIdle": "Automasjon inaktiv etter (dager, 0 er av)",
-      "setDatabaseWindow": "Databasestøy ser tilbake",
+      "setBatteryHigh": "Høy hvis tomt innen (dager)",
+      "setBatteryMedium": "Middels hvis tomt innen (dager)",
+      "setBatteryEmpty": "Tomt ved (%)",
+      "setOfflineGrace": "Frakoblet etter (minutter)",
+      "setAutomationIdle": "Automasjon inaktiv etter (dager)",
+      "setDatabaseWindow": "Periode for databasestøy",
       "setDatabaseWindowDay": "1 dag",
       "setDatabaseWindowWeek": "7 dager",
       "setSections": "Seksjoner som skal skannes",
@@ -3607,7 +3609,7 @@
       "evidenceMissingEntities": "Manglende entiteter",
       "evidenceSimilarEntities": "Lignende entiteter",
       "evidenceCardPaths": "Kortstier",
-      "setAccount": "Konto",
+      "setAccount": "Leverandørkonto",
       "setAccountChat": "Samme som Agent Chat",
       "setModel": "Modell",
       "setModelDefault": "Kontoens standardmodell",
@@ -3641,7 +3643,8 @@
       "sharedCause": "Felles årsak: {cause}",
       "markFine": "Merk som sannsynligvis i orden",
       "markReal": "Merk som krever oppmerksomhet",
-      "useReviewerVerdict": "Bruk modellens vurdering"
+      "useReviewerVerdict": "Bruk modellens vurdering",
+      "setChecksTitle": "Andre kontroller"
     }
   },
   "voice": {

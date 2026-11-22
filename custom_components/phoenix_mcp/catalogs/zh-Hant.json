@@ -2224,7 +2224,9 @@
       "toolLoadingNeverHelp": "傳送所有工具，但只接受 128 個工具的提供者除外。",
       "healthLabel": "健康檢查",
       "healthHelp": "顯示健康檢查工作區。關閉後會結束所有健康檢查存取。",
-      "healthOffNote": "開啟健康檢查後才能選擇其模型和門檻值。"
+      "healthOffNote": "開啟健康檢查後才能選擇其模型和門檻值。",
+      "healthEnableLabel": "啟用健康檢查",
+      "healthSectionsHelp": "顯示或隱藏掃描所檢查的每個部分的開關。"
     },
     "shell": {
       "agentChat": "Agent Chat",
@@ -3284,7 +3286,7 @@
       "healthSetBatteryMedium": "電池在這麼多天內耗盡時，將其評為「中」。",
       "healthSetBatteryEmpty": "設定電池視為耗盡的電量。",
       "healthSetOfflineGrace": "裝置離線達到此時長後才回報。",
-      "healthSetAutomationIdle": "回報這麼多天未執行的自動化。",
+      "healthSetAutomationIdle": "回報這麼多天未執行的自動化。設為 0 即關閉此檢查。",
       "healthSetDatabaseWindow": "選擇資料庫雜訊檢查統計列數的回溯期間。",
       "healthSetSection": "在每次掃描中包含或略過此分項。",
       "healthExcludeKind": "選擇要從掃描中排除的項目類型。",
@@ -3502,12 +3504,12 @@
       "scanFailed": "無法開始掃描。",
       "actionFailed": "操作未成功。請重試。",
       "badgeAria": "健康檢查，{count} 個高嚴重程度的發現",
-      "setBatteryHigh": "電池在此天數內耗盡時為「高」（天）",
-      "setBatteryMedium": "電池在此天數內耗盡時為「中」（天）",
-      "setBatteryEmpty": "電池電量達到此值視為耗盡（%）",
-      "setOfflineGrace": "離線至少（分鐘）",
-      "setAutomationIdle": "自動化閒置天數（0 為關閉）",
-      "setDatabaseWindow": "資料庫雜訊回溯期間",
+      "setBatteryHigh": "此天數內耗盡為「高」（天）",
+      "setBatteryMedium": "此天數內耗盡為「中」（天）",
+      "setBatteryEmpty": "視為耗盡的電量（%）",
+      "setOfflineGrace": "離線多久後回報（分鐘）",
+      "setAutomationIdle": "自動化閒置天數",
+      "setDatabaseWindow": "資料庫雜訊統計期間",
       "setDatabaseWindowDay": "1 天",
       "setDatabaseWindowWeek": "7 天",
       "setSections": "要掃描的分項",
@@ -3607,7 +3609,7 @@
       "evidenceMissingEntities": "不存在的實體",
       "evidenceSimilarEntities": "相似的實體",
       "evidenceCardPaths": "卡片路徑",
-      "setAccount": "帳戶",
+      "setAccount": "提供者帳戶",
       "setAccountChat": "與 Agent Chat 相同",
       "setModel": "模型",
       "setModelDefault": "帳戶的預設模型",
@@ -3641,7 +3643,8 @@
       "sharedCause": "共同原因：{cause}",
       "markFine": "標為可能正常",
       "markReal": "標為需要處理",
-      "useReviewerVerdict": "改用模型的判斷"
+      "useReviewerVerdict": "改用模型的判斷",
+      "setChecksTitle": "其他檢查"
     }
   },
   "voice": {

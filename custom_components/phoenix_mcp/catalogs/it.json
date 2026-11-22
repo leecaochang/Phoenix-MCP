@@ -1966,7 +1966,9 @@
       "toolLoadingNeverHelp": "Invia tutti gli strumenti, tranne ai provider che ne accettano solo 128.",
       "healthLabel": "Controllo di salute",
       "healthHelp": "Mostra lo spazio di lavoro Salute. Disattivarlo termina ogni accesso al controllo di salute.",
-      "healthOffNote": "Attiva il controllo di salute per sceglierne modello e soglie."
+      "healthOffNote": "Attiva il controllo di salute per sceglierne modello e soglie.",
+      "healthEnableLabel": "Abilita il controllo di salute",
+      "healthSectionsHelp": "Mostra o nascondi un interruttore per ogni sezione controllata dall'analisi."
     },
     "version": {
       "card.added": "aggiunto {subject} ({where})",
@@ -3278,7 +3280,7 @@
       "healthSetBatteryMedium": "Classifica una batteria come Media quando si scarica entro questo numero di giorni.",
       "healthSetBatteryEmpty": "Imposta il livello a cui una batteria è considerata scarica.",
       "healthSetOfflineGrace": "Segnala un dispositivo solo dopo che è rimasto offline così a lungo.",
-      "healthSetAutomationIdle": "Segnala un'automazione che non è stata eseguita per questo numero di giorni.",
+      "healthSetAutomationIdle": "Segnala un'automazione che non è stata eseguita per questo numero di giorni. 0 disattiva il controllo.",
       "healthSetDatabaseWindow": "Scegli fin dove la verifica del rumore del database conta le righe.",
       "healthSetSection": "Includi o salta questa sezione in ogni analisi.",
       "healthExcludeKind": "Scegli il tipo di elemento da escludere dalle analisi.",
@@ -3496,12 +3498,12 @@
       "scanFailed": "Impossibile avviare l'analisi.",
       "actionFailed": "Non ha funzionato. Riprova.",
       "badgeAria": "Salute, rilevamenti di gravità alta: {count}",
-      "setBatteryHigh": "Batteria scarica entro (giorni) è Alta",
-      "setBatteryMedium": "Batteria scarica entro (giorni) è Media",
-      "setBatteryEmpty": "Una batteria è considerata scarica al (%)",
-      "setOfflineGrace": "Offline da almeno (minuti)",
-      "setAutomationIdle": "Automazione inattiva dopo (giorni, 0 la disattiva)",
-      "setDatabaseWindow": "Periodo per il rumore del database",
+      "setBatteryHigh": "Alta se scarica entro (giorni)",
+      "setBatteryMedium": "Media se scarica entro (giorni)",
+      "setBatteryEmpty": "Scarica al (%)",
+      "setOfflineGrace": "Offline dopo (minuti)",
+      "setAutomationIdle": "Automazione inattiva dopo (giorni)",
+      "setDatabaseWindow": "Periodo del rumore del database",
       "setDatabaseWindowDay": "1 giorno",
       "setDatabaseWindowWeek": "7 giorni",
       "setSections": "Sezioni da analizzare",
@@ -3601,7 +3603,7 @@
       "evidenceMissingEntities": "Entità mancanti",
       "evidenceSimilarEntities": "Entità simili",
       "evidenceCardPaths": "Percorsi delle schede",
-      "setAccount": "Account",
+      "setAccount": "Account del fornitore",
       "setAccountChat": "Come Agent Chat",
       "setModel": "Modello",
       "setModelDefault": "Il modello predefinito dell'account",
@@ -3635,7 +3637,8 @@
       "sharedCause": "Causa comune: {cause}",
       "markFine": "Segna come probabilmente a posto",
       "markReal": "Segnala come da gestire",
-      "useReviewerVerdict": "Usa il giudizio del modello"
+      "useReviewerVerdict": "Usa il giudizio del modello",
+      "setChecksTitle": "Altri controlli"
     }
   },
   "notification": {

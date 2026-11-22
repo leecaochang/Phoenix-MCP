@@ -40,6 +40,7 @@ import { SettingLabel, helpRow } from "../ui/SettingLabel";
 import type { IconName } from "../ui/Icon";
 import { JS_BUILD } from "../version";
 import { HealthSettingsBody } from "./HealthView";
+import { Disclosure } from "../ui/Disclosure";
 
 // The theme values stay lowercase internally (they are the stored setting), so
 // the button captions are a lookup rather than a capitalization of the value.
@@ -88,19 +89,6 @@ function SettingsPending() {
       <ErrorMsg msg={panel.settingsError} />
       <button type="button" className="btn btn-sm" data-help="shell.retrySettingsHelp" onClick={panel.retrySettings}>{t("conversations.retry")}</button>
     </div>
-  );
-}
-
-/**
- * A section folded into its title until opened; Find Setting opens it to reach a setting inside.
- * Its title names its Guide section; the settings inside name their own.
- */
-function Disclosure({ title, guide, help, children }: { title: string; guide: string; help?: string; children: ReactNode }) {
-  return (
-    <details className="phx-disclosure">
-      <summary data-guide={guide} data-help={help}>{title}</summary>
-      <div className="phx-disclosure-body">{children}</div>
-    </details>
   );
 }
 
@@ -345,9 +333,9 @@ export function HealthCheckupSettingsWindow() {
   return (
     <SettingsBody error={error}>
       <div className="toggle-row" {...helpRow(t("settings.healthHelp"))}>
-        <SettingLabel help={t("settings.healthHelp")}><span>{t("settings.healthLabel")}</span></SettingLabel>
+        <SettingLabel help={t("settings.healthHelp")}><span>{t("settings.healthEnableLabel")}</span></SettingLabel>
         <label className={`toggle-switch${saving ? " disabled" : ""}`}>
-          <BusyInput type="checkbox" aria-label={t("settings.healthLabel")} checked={on} busy={saving}
+          <BusyInput type="checkbox" aria-label={t("settings.healthEnableLabel")} checked={on} busy={saving}
             onChange={(e) => change("health_enabled", e.target.checked)} />
           <span className="toggle-switch-track" />
         </label>

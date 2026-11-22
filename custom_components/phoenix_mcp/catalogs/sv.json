@@ -2723,7 +2723,9 @@
       "toolLoadingNeverHelp": "Skickar alla verktyg, utom till leverantörer som bara tar emot 128.",
       "healthLabel": "Hälsokontroll",
       "healthHelp": "Visa arbetsytan för hälsokontroll. Att stänga av den avslutar all åtkomst för hälsokontroll.",
-      "healthOffNote": "Slå på hälsokontrollen för att välja modell och tröskelvärden."
+      "healthOffNote": "Slå på hälsokontrollen för att välja modell och tröskelvärden.",
+      "healthEnableLabel": "Aktivera Hälsokontroll",
+      "healthSectionsHelp": "Visa eller dölj en brytare för varje avsnitt som skanningen kontrollerar."
     },
     "shell": {
       "agentChat": "Agent Chat",
@@ -3284,7 +3286,7 @@
       "healthSetBatteryMedium": "Ranka ett batteri som Medel när det blir tomt inom så många dagar.",
       "healthSetBatteryEmpty": "Ange nivån där ett batteri räknas som tomt.",
       "healthSetOfflineGrace": "Rapportera en enhet först när den har varit offline så länge.",
-      "healthSetAutomationIdle": "Rapportera en automatisering som inte har körts på så många dagar.",
+      "healthSetAutomationIdle": "Rapportera en automatisering som inte har körts på så många dagar. 0 stänger av kontrollen.",
       "healthSetDatabaseWindow": "Välj hur långt bakåt kontrollen av databasbrus räknar rader.",
       "healthSetSection": "Ta med eller hoppa över det här avsnittet i varje skanning.",
       "healthExcludeKind": "Välj vilken typ av objekt som ska undantas från skanningar.",
@@ -3502,12 +3504,12 @@
       "scanFailed": "Det gick inte att starta skanningen.",
       "actionFailed": "Det fungerade inte. Försök igen.",
       "badgeAria": "Hälsokontroll, {count} fynd med hög allvarlighetsgrad",
-      "setBatteryHigh": "Batteri tomt inom (dagar) är Hög",
-      "setBatteryMedium": "Batteri tomt inom (dagar) är Medel",
-      "setBatteryEmpty": "Ett batteri räknas som tomt vid (%)",
-      "setOfflineGrace": "Offline i minst (minuter)",
-      "setAutomationIdle": "Automatisering inaktiv efter (dagar, 0 är av)",
-      "setDatabaseWindow": "Databasbrus ser tillbaka",
+      "setBatteryHigh": "Hög om tomt inom (dagar)",
+      "setBatteryMedium": "Medel om tomt inom (dagar)",
+      "setBatteryEmpty": "Tomt vid (%)",
+      "setOfflineGrace": "Offline efter (minuter)",
+      "setAutomationIdle": "Automatisering inaktiv efter (dagar)",
+      "setDatabaseWindow": "Period för databasbrus",
       "setDatabaseWindowDay": "1 dag",
       "setDatabaseWindowWeek": "7 dagar",
       "setSections": "Avsnitt att skanna",
@@ -3607,7 +3609,7 @@
       "evidenceMissingEntities": "Saknade entiteter",
       "evidenceSimilarEntities": "Liknande entiteter",
       "evidenceCardPaths": "Kortsökvägar",
-      "setAccount": "Konto",
+      "setAccount": "Leverantörskonto",
       "setAccountChat": "Samma som Agent Chat",
       "setModel": "Modell",
       "setModelDefault": "Kontots standardmodell",
@@ -3641,7 +3643,8 @@
       "sharedCause": "Gemensam orsak: {cause}",
       "markFine": "Markera som troligen i sin ordning",
       "markReal": "Markera som krävande uppmärksamhet",
-      "useReviewerVerdict": "Använd modellens bedömning"
+      "useReviewerVerdict": "Använd modellens bedömning",
+      "setChecksTitle": "Övriga kontroller"
     }
   },
   "voice": {

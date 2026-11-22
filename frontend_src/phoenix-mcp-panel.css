@@ -3683,7 +3683,7 @@ section.phx-guide:focus-visible,
 .phx-health-medium svg { color: var(--phx-warning); }
 .phx-health-low svg { color: var(--phx-text-2); }
 .phx-health-fine svg { color: var(--phx-success); }
-.phx-health-summary, .phx-health-finding, .phx-health-settings, .phx-health-exclusions { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; overflow: auto; }
+.phx-health-summary, .phx-health-finding, .phx-health-exclusions { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; overflow: auto; }
 .phx-health-grant, .phx-health-scan, .phx-health-actions, .phx-health-batch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .phx-health-grant p, .phx-health-scan p { margin: 0; }
 .phx-health-counts { display: flex; flex-wrap: wrap; gap: 16px; }
@@ -3707,7 +3707,6 @@ section.phx-guide:focus-visible,
 .phx-health-evidence ul { margin: 0; padding-left: 18px; }
 .phx-health-sample { margin: 0 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--phx-mono); font-size: 0.92em; }
 .phx-health-consent { margin: 0 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
-.phx-health-sections { border: 1px solid var(--phx-border); border-radius: var(--phx-radius-sm); padding: 8px 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; }
 .phx-health-exclusions .filter-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .phx-health-chart { margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .phx-health-chart-title { font-weight: 600; }
@@ -3733,3 +3732,5 @@ section.phx-guide:focus-visible,
 .phx-health-plan ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .phx-health-plan li.is-current span { font-weight: 600; }
 .phx-health-plan label { display: flex; gap: 8px; align-items: center; }
+/* Health Checkup settings: each group under its own title, ruled off from the one before. */
+.phx-health-settings-body > .phx-settings-section { border-top: 1px solid var(--phx-divider); padding-top: 12px; margin-top: 12px; }

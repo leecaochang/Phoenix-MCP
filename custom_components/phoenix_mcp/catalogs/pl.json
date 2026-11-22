@@ -2459,7 +2459,9 @@
       "toolLoadingNeverHelp": "Wysyła wszystkie narzędzia, z wyjątkiem dostawców, którzy przyjmują tylko 128.",
       "healthLabel": "Przegląd stanu",
       "healthHelp": "Pokazuje obszar roboczy przeglądu stanu. Wyłączenie kończy cały dostęp do przeglądu stanu.",
-      "healthOffNote": "Włącz przegląd stanu, aby wybrać model i progi."
+      "healthOffNote": "Włącz przegląd stanu, aby wybrać model i progi.",
+      "healthEnableLabel": "Włącz przegląd stanu",
+      "healthSectionsHelp": "Pokaż lub ukryj przełącznik każdej sekcji sprawdzanej przez skanowanie."
     },
     "approvalSummary": {
       "action.optionalReason": "Opcjonalny powód",
@@ -3433,7 +3435,7 @@
       "healthSetBatteryMedium": "Oznacz baterię jako Średnia, gdy rozładuje się w ciągu tylu dni.",
       "healthSetBatteryEmpty": "Ustaw poziom, przy którym bateria jest uznawana za pustą.",
       "healthSetOfflineGrace": "Zgłaszaj urządzenie dopiero, gdy jest offline tak długo.",
-      "healthSetAutomationIdle": "Zgłaszaj automatyzację, która nie działała od tylu dni.",
+      "healthSetAutomationIdle": "Zgłaszaj automatyzację, która nie działała od tylu dni. 0 wyłącza kontrolę.",
       "healthSetDatabaseWindow": "Wybierz, jak daleko wstecz sprawdzanie szumu bazy danych liczy wiersze.",
       "healthSetSection": "Uwzględnij lub pomiń tę sekcję w każdym skanowaniu.",
       "healthExcludeKind": "Wybierz rodzaj elementów do wykluczenia ze skanowań.",
@@ -3659,12 +3661,12 @@
       "scanFailed": "Nie udało się rozpocząć skanowania.",
       "actionFailed": "To się nie udało. Spróbuj ponownie.",
       "badgeAria": "Przegląd stanu, wyniki o wysokiej ważności: {count}",
-      "setBatteryHigh": "Bateria pusta w ciągu (dni) to Wysoka",
-      "setBatteryMedium": "Bateria pusta w ciągu (dni) to Średnia",
-      "setBatteryEmpty": "Bateria uznawana za pustą przy (%)",
-      "setOfflineGrace": "Offline przez co najmniej (minut)",
-      "setAutomationIdle": "Automatyzacja bezczynna po (dniach, 0 wyłącza)",
-      "setDatabaseWindow": "Okres sprawdzania szumu bazy danych",
+      "setBatteryHigh": "Wysoka, gdy pusta w ciągu (dni)",
+      "setBatteryMedium": "Średnia, gdy pusta w ciągu (dni)",
+      "setBatteryEmpty": "Pusta przy (%)",
+      "setOfflineGrace": "Offline po (minutach)",
+      "setAutomationIdle": "Automatyzacja bezczynna po (dniach)",
+      "setDatabaseWindow": "Okres szumu bazy danych",
       "setDatabaseWindowDay": "1 dzień",
       "setDatabaseWindowWeek": "7 dni",
       "setSections": "Sekcje do skanowania",
@@ -3764,7 +3766,7 @@
       "evidenceMissingEntities": "Brakujące encje",
       "evidenceSimilarEntities": "Podobne encje",
       "evidenceCardPaths": "Ścieżki kart",
-      "setAccount": "Konto",
+      "setAccount": "Konto dostawcy",
       "setAccountChat": "Tak jak w Agent Chat",
       "setModel": "Model",
       "setModelDefault": "Domyślny model konta",
@@ -3806,7 +3808,8 @@
       "sharedCause": "Wspólna przyczyna: {cause}",
       "markFine": "Oznacz jako prawdopodobnie w porządku",
       "markReal": "Oznacz jako wymagający uwagi",
-      "useReviewerVerdict": "Użyj oceny modelu"
+      "useReviewerVerdict": "Użyj oceny modelu",
+      "setChecksTitle": "Inne kontrole"
     }
   }
 }

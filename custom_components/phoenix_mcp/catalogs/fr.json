@@ -1699,7 +1699,9 @@
       "toolLoadingNeverHelp": "Envoie tous les outils, sauf aux fournisseurs qui n’en acceptent que 128.",
       "healthLabel": "Bilan de santé",
       "healthHelp": "Affiche l'espace de travail Santé. Le désactiver met fin à tout accès au bilan de santé.",
-      "healthOffNote": "Activez le bilan de santé pour choisir son modèle et ses seuils."
+      "healthOffNote": "Activez le bilan de santé pour choisir son modèle et ses seuils.",
+      "healthEnableLabel": "Activer le bilan de santé",
+      "healthSectionsHelp": "Afficher ou masquer un interrupteur pour chaque section que l'analyse vérifie."
     },
     "agentchat": {
       "accessKey": "Clé d’accès",
@@ -3278,7 +3280,7 @@
       "healthSetBatteryMedium": "Classez une batterie en gravité Moyenne quand elle sera vide dans ce nombre de jours.",
       "healthSetBatteryEmpty": "Définissez le niveau auquel une batterie est considérée vide.",
       "healthSetOfflineGrace": "Signalez un appareil seulement après qu'il est resté hors ligne aussi longtemps.",
-      "healthSetAutomationIdle": "Signalez une automatisation qui ne s'est pas exécutée depuis ce nombre de jours.",
+      "healthSetAutomationIdle": "Signalez une automatisation qui ne s'est pas exécutée depuis ce nombre de jours. 0 désactive le contrôle.",
       "healthSetDatabaseWindow": "Choisissez sur quelle période la vérification du bruit de la base de données compte les lignes.",
       "healthSetSection": "Incluez ou passez cette section dans chaque analyse.",
       "healthExcludeKind": "Choisissez le type d'élément à exclure des analyses.",
@@ -3496,12 +3498,12 @@
       "scanFailed": "Impossible de démarrer l'analyse.",
       "actionFailed": "Cela n'a pas fonctionné. Réessayez.",
       "badgeAria": "Santé, constats de gravité élevée : {count}",
-      "setBatteryHigh": "Batterie vide sous (jours) : gravité Élevée",
-      "setBatteryMedium": "Batterie vide sous (jours) : gravité Moyenne",
-      "setBatteryEmpty": "Une batterie est considérée vide à (%)",
-      "setOfflineGrace": "Hors ligne depuis au moins (minutes)",
-      "setAutomationIdle": "Automatisation inactive après (jours, 0 pour désactiver)",
-      "setDatabaseWindow": "Période du bruit de la base de données",
+      "setBatteryHigh": "Élevée si vide sous (jours)",
+      "setBatteryMedium": "Moyenne si vide sous (jours)",
+      "setBatteryEmpty": "Vide à (%)",
+      "setOfflineGrace": "Hors ligne après (minutes)",
+      "setAutomationIdle": "Automatisation inactive après (jours)",
+      "setDatabaseWindow": "Période du bruit de la base",
       "setDatabaseWindowDay": "1 jour",
       "setDatabaseWindowWeek": "7 jours",
       "setSections": "Sections à analyser",
@@ -3601,7 +3603,7 @@
       "evidenceMissingEntities": "Entités manquantes",
       "evidenceSimilarEntities": "Entités similaires",
       "evidenceCardPaths": "Chemins des cartes",
-      "setAccount": "Compte",
+      "setAccount": "Compte du fournisseur",
       "setAccountChat": "Comme Agent Chat",
       "setModel": "Modèle",
       "setModelDefault": "Le modèle par défaut du compte",
@@ -3635,7 +3637,8 @@
       "sharedCause": "Cause commune : {cause}",
       "markFine": "Marquer comme probablement normal",
       "markReal": "Signaler comme à traiter",
-      "useReviewerVerdict": "Reprendre l'avis du modèle"
+      "useReviewerVerdict": "Reprendre l'avis du modèle",
+      "setChecksTitle": "Autres contrôles"
     }
   },
   "notification": {

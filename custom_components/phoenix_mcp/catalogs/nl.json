@@ -2403,7 +2403,9 @@
       "toolLoadingNeverHelp": "Verstuurt elke tool, behalve naar providers die er maar 128 accepteren.",
       "healthLabel": "Gezondheidscheck",
       "healthHelp": "Toon de gezondheidswerkruimte. Uitzetten beëindigt alle gezondheidstoegang.",
-      "healthOffNote": "Zet de gezondheidscheck aan om het model en de drempels te kiezen."
+      "healthOffNote": "Zet de gezondheidscheck aan om het model en de drempels te kiezen.",
+      "healthEnableLabel": "Gezondheidscheck inschakelen",
+      "healthSectionsHelp": "Toon of verberg een schakelaar voor elke sectie die de scan controleert."
     },
     "approvalSummary": {
       "action.optionalReason": "Optionele reden",
@@ -3365,7 +3367,7 @@
       "healthSetBatteryMedium": "Deel een batterij in als Gemiddeld als die binnen zoveel dagen leeg raakt.",
       "healthSetBatteryEmpty": "Stel het niveau in waarop een batterij als leeg telt.",
       "healthSetOfflineGrace": "Meld een apparaat pas als het zo lang offline is geweest.",
-      "healthSetAutomationIdle": "Meld een automatisering die zoveel dagen niet is uitgevoerd.",
+      "healthSetAutomationIdle": "Meld een automatisering die zoveel dagen niet is uitgevoerd. 0 schakelt de controle uit.",
       "healthSetDatabaseWindow": "Kies hoe ver terug de controle op databaseruis rijen telt.",
       "healthSetSection": "Neem deze sectie op in elke scan of sla haar over.",
       "healthExcludeKind": "Kies welk soort item je uitsluit van scans.",
@@ -3583,11 +3585,11 @@
       "scanFailed": "Kan de scan niet starten.",
       "actionFailed": "Dat is niet gelukt. Probeer het opnieuw.",
       "badgeAria": "Gezondheid, bevindingen met hoge ernst: {count}",
-      "setBatteryHigh": "Batterij leeg binnen (dagen) is Hoog",
-      "setBatteryMedium": "Batterij leeg binnen (dagen) is Gemiddeld",
-      "setBatteryEmpty": "Een batterij telt als leeg bij (%)",
-      "setOfflineGrace": "Minstens offline gedurende (minuten)",
-      "setAutomationIdle": "Automatisering inactief na (dagen, 0 is uit)",
+      "setBatteryHigh": "Hoog als leeg binnen (dagen)",
+      "setBatteryMedium": "Gemiddeld als leeg binnen (dagen)",
+      "setBatteryEmpty": "Leeg bij (%)",
+      "setOfflineGrace": "Offline na (minuten)",
+      "setAutomationIdle": "Automatisering inactief na (dagen)",
       "setDatabaseWindow": "Periode voor databaseruis",
       "setDatabaseWindowDay": "1 dag",
       "setDatabaseWindowWeek": "7 dagen",
@@ -3688,7 +3690,7 @@
       "evidenceMissingEntities": "Ontbrekende entiteiten",
       "evidenceSimilarEntities": "Vergelijkbare entiteiten",
       "evidenceCardPaths": "Kaartpaden",
-      "setAccount": "Account",
+      "setAccount": "Provideraccount",
       "setAccountChat": "Zelfde als Agent Chat",
       "setModel": "Model",
       "setModelDefault": "Het standaardmodel van het account",
@@ -3722,7 +3724,8 @@
       "sharedCause": "Gedeelde oorzaak: {cause}",
       "markFine": "Markeren als waarschijnlijk in orde",
       "markReal": "Markeren als aandachtspunt",
-      "useReviewerVerdict": "Oordeel van het model gebruiken"
+      "useReviewerVerdict": "Oordeel van het model gebruiken",
+      "setChecksTitle": "Overige controles"
     }
   }
 }

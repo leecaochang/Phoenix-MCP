@@ -1991,7 +1991,9 @@
       "toolLoadingNeverHelp": "すべてのツールを送信します。ただし、128 個までしか受け付けないプロバイダーは除きます。",
       "healthLabel": "ヘルスチェック",
       "healthHelp": "ヘルスチェックのワークスペースを表示します。オフにすると、すべてのヘルスチェックのアクセスが終了します。",
-      "healthOffNote": "モデルとしきい値を選ぶには、ヘルスチェックをオンにしてください。"
+      "healthOffNote": "モデルとしきい値を選ぶには、ヘルスチェックをオンにしてください。",
+      "healthEnableLabel": "ヘルスチェックを有効にする",
+      "healthSectionsHelp": "スキャンが確認する各セクションのスイッチを表示または非表示にします。"
     },
     "mesa": {
       "addAreaProfile": "エリアプロファイルを追加",
@@ -3278,7 +3280,7 @@
       "healthSetBatteryMedium": "この日数以内にバッテリーが切れる場合、「中」と判定します。",
       "healthSetBatteryEmpty": "バッテリー切れとみなす残量を設定します。",
       "healthSetOfflineGrace": "デバイスがこの時間以上オフラインになってから報告します。",
-      "healthSetAutomationIdle": "この日数の間実行されていないオートメーションを報告します。",
+      "healthSetAutomationIdle": "この日数の間実行されていないオートメーションを報告します。0 でチェックをオフにします。",
       "healthSetDatabaseWindow": "データベースノイズの確認で行数を数える期間を選びます。",
       "healthSetSection": "すべてのスキャンでこのセクションを含めるかスキップするかを切り替えます。",
       "healthExcludeKind": "スキャンから除外する項目の種類を選びます。",
@@ -3496,12 +3498,12 @@
       "scanFailed": "スキャンを開始できませんでした。",
       "actionFailed": "うまくいきませんでした。もう一度お試しください。",
       "badgeAria": "ヘルスチェック、重大度「高」の検出結果 {count} 件",
-      "setBatteryHigh": "「高」とするバッテリー切れまでの日数",
-      "setBatteryMedium": "「中」とするバッテリー切れまでの日数",
-      "setBatteryEmpty": "バッテリー切れとみなす残量 (%)",
-      "setOfflineGrace": "オフラインの最短時間 (分)",
-      "setAutomationIdle": "オートメーションを休止とみなす日数 (0 でオフ)",
-      "setDatabaseWindow": "データベースノイズの集計期間",
+      "setBatteryHigh": "「高」とする残り日数",
+      "setBatteryMedium": "「中」とする残り日数",
+      "setBatteryEmpty": "切れとみなす残量 (%)",
+      "setOfflineGrace": "オフラインとみなす時間 (分)",
+      "setAutomationIdle": "オートメーション休止の日数",
+      "setDatabaseWindow": "データベースノイズの期間",
       "setDatabaseWindowDay": "1 日",
       "setDatabaseWindowWeek": "7 日",
       "setSections": "スキャンするセクション",
@@ -3601,7 +3603,7 @@
       "evidenceMissingEntities": "存在しないエンティティ",
       "evidenceSimilarEntities": "似ているエンティティ",
       "evidenceCardPaths": "カードのパス",
-      "setAccount": "アカウント",
+      "setAccount": "プロバイダーアカウント",
       "setAccountChat": "Agent Chat と同じ",
       "setModel": "モデル",
       "setModelDefault": "アカウントの既定のモデル",
@@ -3635,7 +3637,8 @@
       "sharedCause": "共通の原因: {cause}",
       "markFine": "おそらく問題なしにする",
       "markReal": "対応が必要にする",
-      "useReviewerVerdict": "モデルの判断に戻す"
+      "useReviewerVerdict": "モデルの判断に戻す",
+      "setChecksTitle": "その他のチェック"
     }
   },
   "notification": {

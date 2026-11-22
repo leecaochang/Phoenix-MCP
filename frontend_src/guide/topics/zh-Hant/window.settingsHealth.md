@@ -3,7 +3,7 @@
 ---
 開啟或關閉健康檢查，選擇它使用的模型，並設定它排序所用的門檻值。所有管理員共用這些設定。變更從下一次掃描開始生效。
 
-## {{label:settings.healthLabel}} {#health}
+## {{label:settings.healthEnableLabel}} {#health}
 
 顯示[健康工作區](guide:workspace.health)。預設開啟。
 
@@ -17,13 +17,18 @@
 
 ## 門檻值 {#thresholds}
 
-- 電池高：1 至 365 天內耗盡（預設 14）。
-- 電池中：1 至 730 天內耗盡（預設 60）。
-- 電池耗盡電量：0 至 50%（預設 10）。
-- 離線：5 至 10080 分鐘（預設 60）。電池裝置在兩次回報之間會休眠，因此時間延長為四倍。
-- 自動化閒置：0 至 3650 天（預設 90）。設為 0 可關閉此檢查。
-- 資料庫雜訊：1 天（預設）或 7 天。
+**{{label:health.sectionBatteries}}** 下：
+
+- **{{label:health.setBatteryHigh}}**：1 至 365（預設 14）。
+- **{{label:health.setBatteryMedium}}**：1 至 730（預設 60）。
+- **{{label:health.setBatteryEmpty}}**：0 至 50（預設 10）。
+
+**{{label:health.setChecksTitle}}** 下：
+
+- **{{label:health.setOfflineGrace}}**：5 至 10080（預設 60）。電池裝置在兩次回報之間會休眠，因此時間延長為四倍。
+- **{{label:health.setAutomationIdle}}**：0 至 3650（預設 90）。設為 0 即關閉此檢查。
+- **{{label:health.setDatabaseWindow}}**：1 天（預設）或 7 天。
 
 ## 部分 {#sections}
 
-關閉某個部分後，每次掃描都會略過它。它在涵蓋範圍清單中顯示為已關閉。
+展開 **{{label:health.setSections}}** 即可看到每個部分的開關。關閉某個部分後，每次掃描都會略過它。它在涵蓋範圍清單中顯示為已關閉。

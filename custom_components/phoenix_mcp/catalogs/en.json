@@ -973,7 +973,7 @@
       "healthSetBatteryMedium": "Rank a battery Medium when it empties within this many days.",
       "healthSetBatteryEmpty": "Set the level at which a battery counts as empty.",
       "healthSetOfflineGrace": "Report a device only after it has been offline this long.",
-      "healthSetAutomationIdle": "Report an automation that hasn't run for this many days.",
+      "healthSetAutomationIdle": "Report an automation that hasn't run for this many days. 0 turns the check off.",
       "healthSetDatabaseWindow": "Choose how far back the database-noise check counts rows.",
       "healthSetSection": "Include or skip this section in every scan.",
       "healthExcludeKind": "Choose what kind of item to exclude from scans.",
@@ -2123,7 +2123,9 @@
       "agentcliAzureEndpoint": "Endpoint",
       "healthLabel": "Health Checkup",
       "healthHelp": "Show the Health workspace. Turning it off ends all Health access.",
-      "healthOffNote": "Turn on Health Checkup to choose its model and thresholds."
+      "healthOffNote": "Turn on Health Checkup to choose its model and thresholds.",
+      "healthEnableLabel": "Enable Health Checkup",
+      "healthSectionsHelp": "Show or hide a switch for each section the scan checks."
     },
     "agentchat": {
       "accessKey": "Access Key",
@@ -3514,12 +3516,12 @@
       "scanFailed": "Couldn't start the scan.",
       "actionFailed": "That didn't work. Try again.",
       "badgeAria": "Health, {count} high findings",
-      "setBatteryHigh": "Battery empty within (days) is High",
-      "setBatteryMedium": "Battery empty within (days) is Medium",
-      "setBatteryEmpty": "A battery counts as empty at (%)",
-      "setOfflineGrace": "Offline for at least (minutes)",
-      "setAutomationIdle": "Automation idle after (days, 0 is off)",
-      "setDatabaseWindow": "Database noise looks back",
+      "setBatteryHigh": "High if empty within (days)",
+      "setBatteryMedium": "Medium if empty within (days)",
+      "setBatteryEmpty": "Empty at (%)",
+      "setOfflineGrace": "Offline after (minutes)",
+      "setAutomationIdle": "Automation idle after (days)",
+      "setDatabaseWindow": "Database noise period",
       "setDatabaseWindowDay": "1 day",
       "setDatabaseWindowWeek": "7 days",
       "setSections": "Sections to scan",
@@ -3619,7 +3621,7 @@
       "evidenceMissingEntities": "Missing entities",
       "evidenceSimilarEntities": "Similar entities",
       "evidenceCardPaths": "Card paths",
-      "setAccount": "Account",
+      "setAccount": "Provider account",
       "setAccountChat": "Same as Agent Chat",
       "setModel": "Model",
       "setModelDefault": "The account's default model",
@@ -3653,7 +3655,8 @@
       "sharedCause": "Shared cause: {cause}",
       "markFine": "Mark Probably Fine",
       "markReal": "Flag for Attention",
-      "useReviewerVerdict": "Use Reviewer's Verdict"
+      "useReviewerVerdict": "Use Reviewer's Verdict",
+      "setChecksTitle": "Other checks"
     }
   },
   "notification": {

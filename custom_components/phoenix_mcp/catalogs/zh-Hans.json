@@ -1962,7 +1962,9 @@
       "toolLoadingNeverHelp": "发送所有工具，但只接受 128 个工具的提供商除外。",
       "healthLabel": "健康检查",
       "healthHelp": "显示健康检查工作区。关闭后会结束所有健康检查访问。",
-      "healthOffNote": "开启健康检查后才能选择其模型和阈值。"
+      "healthOffNote": "开启健康检查后才能选择其模型和阈值。",
+      "healthEnableLabel": "启用健康检查",
+      "healthSectionsHelp": "显示或隐藏扫描所检查的每个部分的开关。"
     },
     "agentchat": {
       "accessKey": "访问密钥",
@@ -3278,7 +3280,7 @@
       "healthSetBatteryMedium": "电池在这么多天内耗尽时，将其评为“中”。",
       "healthSetBatteryEmpty": "设置电池视为耗尽的电量。",
       "healthSetOfflineGrace": "设备离线达到此时长后才报告。",
-      "healthSetAutomationIdle": "报告这么多天未运行的自动化。",
+      "healthSetAutomationIdle": "报告这么多天未运行的自动化。设为 0 即关闭此检查。",
       "healthSetDatabaseWindow": "选择数据库噪声检查统计行数的回溯时长。",
       "healthSetSection": "在每次扫描中包含或跳过此分项。",
       "healthExcludeKind": "选择要从扫描中排除的项目类型。",
@@ -3496,12 +3498,12 @@
       "scanFailed": "无法开始扫描。",
       "actionFailed": "操作未成功。请重试。",
       "badgeAria": "健康检查，{count} 个高严重程度的发现",
-      "setBatteryHigh": "电池在此天数内耗尽时为“高”（天）",
-      "setBatteryMedium": "电池在此天数内耗尽时为“中”（天）",
-      "setBatteryEmpty": "电池电量达到此值视为耗尽（%）",
-      "setOfflineGrace": "离线至少（分钟）",
-      "setAutomationIdle": "自动化闲置天数（0 为关闭）",
-      "setDatabaseWindow": "数据库噪声回溯时长",
+      "setBatteryHigh": "此天数内耗尽为“高”（天）",
+      "setBatteryMedium": "此天数内耗尽为“中”（天）",
+      "setBatteryEmpty": "视为耗尽的电量（%）",
+      "setOfflineGrace": "离线多久后报告（分钟）",
+      "setAutomationIdle": "自动化闲置天数",
+      "setDatabaseWindow": "数据库噪声统计期间",
       "setDatabaseWindowDay": "1 天",
       "setDatabaseWindowWeek": "7 天",
       "setSections": "要扫描的分项",
@@ -3601,7 +3603,7 @@
       "evidenceMissingEntities": "不存在的实体",
       "evidenceSimilarEntities": "相似的实体",
       "evidenceCardPaths": "卡片路径",
-      "setAccount": "账户",
+      "setAccount": "提供商账户",
       "setAccountChat": "与 Agent Chat 相同",
       "setModel": "模型",
       "setModelDefault": "账户的默认模型",
@@ -3635,7 +3637,8 @@
       "sharedCause": "共同原因：{cause}",
       "markFine": "标为可能正常",
       "markReal": "标为需要处理",
-      "useReviewerVerdict": "改用模型的判断"
+      "useReviewerVerdict": "改用模型的判断",
+      "setChecksTitle": "其他检查"
     }
   },
   "notification": {

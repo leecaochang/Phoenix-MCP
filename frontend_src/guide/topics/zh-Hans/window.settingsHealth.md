@@ -3,7 +3,7 @@
 ---
 开启或关闭健康检查，选择它使用的模型，并设置它排序所用的阈值。所有管理员共享这些设置。更改从下一次扫描开始生效。
 
-## {{label:settings.healthLabel}} {#health}
+## {{label:settings.healthEnableLabel}} {#health}
 
 显示[健康工作区](guide:workspace.health)。默认开启。
 
@@ -17,13 +17,18 @@
 
 ## 阈值 {#thresholds}
 
-- 电池高：1 至 365 天内耗尽（默认 14）。
-- 电池中：1 至 730 天内耗尽（默认 60）。
-- 电池耗尽电量：0 至 50%（默认 10）。
-- 离线：5 至 10080 分钟（默认 60）。电池设备在两次报告之间会休眠，因此时间延长为四倍。
-- 自动化闲置：0 至 3650 天（默认 90）。设为 0 可关闭此检查。
-- 数据库噪声：1 天（默认）或 7 天。
+**{{label:health.sectionBatteries}}** 下：
+
+- **{{label:health.setBatteryHigh}}**：1 至 365（默认 14）。
+- **{{label:health.setBatteryMedium}}**：1 至 730（默认 60）。
+- **{{label:health.setBatteryEmpty}}**：0 至 50（默认 10）。
+
+**{{label:health.setChecksTitle}}** 下：
+
+- **{{label:health.setOfflineGrace}}**：5 至 10080（默认 60）。电池设备在两次报告之间会休眠，因此时间延长为四倍。
+- **{{label:health.setAutomationIdle}}**：0 至 3650（默认 90）。设为 0 即关闭此检查。
+- **{{label:health.setDatabaseWindow}}**：1 天（默认）或 7 天。
 
 ## 部分 {#sections}
 
-关闭某个部分后，每次扫描都会跳过它。它在覆盖范围列表中显示为已关闭。
+展开 **{{label:health.setSections}}** 即可看到每个部分的开关。关闭某个部分后，每次扫描都会跳过它。它在覆盖范围列表中显示为已关闭。

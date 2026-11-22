@@ -10,8 +10,9 @@
  * Fine row at the end: never hidden, and each can be judged again.
  */
 
-import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, currentHass } from "../api";
+import { BusySelect } from "../components/BusyButton";
 import { ErrorMsg, Loading, ResultCount } from "../components/common";
 import { HealthChart } from "../components/HealthChart";
 import { compareStrings, localeNumber, t, tn } from "../i18n";
@@ -21,9 +22,13 @@ import { InlineTools, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "
 import type { AgentCliInstance, EntityTree, HealthExclusions, HealthFinding, HealthReport, HealthSeries, HealthSettings } from "../types";
 import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
 import { Icon, type IconName } from "../ui/Icon";
+import { Disclosure } from "../ui/Disclosure";
 import { MenuButton, type MenuEntry } from "../ui/Menu";
+import { NumberField } from "../ui/NumberField";
+import { SettingLabel, helpRow } from "../ui/SettingLabel";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
 import { formatDateTime, modelLabel } from "../utils";
+import { isImeKey } from "../utils/ime";
 import { matchesListSearch } from "../utils/list_search";
 
 /** A kind of finding folds into one row once it has more rows than this. */
@@ -713,16 +718,48 @@ export function HealthIgnoredWindow() {
 
 // ---- Health Settings ----------------------------------------------------------------------
 
-const NUMBER_SETTINGS: { key: keyof HealthSettings; label: string; help: string; min: number; max: number }[] = [
-  { key: "battery_high_days", label: "health.setBatteryHigh", help: "help.healthSetBatteryHigh", min: 1, max: 365 },
-  { key: "battery_medium_days", label: "health.setBatteryMedium", help: "help.healthSetBatteryMedium", min: 1, max: 730 },
-  { key: "battery_empty_level", label: "health.setBatteryEmpty", help: "help.healthSetBatteryEmpty", min: 0, max: 50 },
-  { key: "offline_grace_minutes", label: "health.setOfflineGrace", help: "help.healthSetOfflineGrace", min: 5, max: 10080 },
-  { key: "automation_idle_days", label: "health.setAutomationIdle", help: "help.healthSetAutomationIdle", min: 0, max: 3650 },
+interface NumberSetting { key: keyof HealthSettings; label: string; help: string; min: number; max: number; step: number }
+const BATTERY_SETTINGS: NumberSetting[] = [
+  { key: "battery_high_days", label: "health.setBatteryHigh", help: "help.healthSetBatteryHigh", min: 1, max: 365, step: 1 },
+  { key: "battery_medium_days", label: "health.setBatteryMedium", help: "help.healthSetBatteryMedium", min: 1, max: 730, step: 1 },
+  { key: "battery_empty_level", label: "health.setBatteryEmpty", help: "help.healthSetBatteryEmpty", min: 0, max: 50, step: 1 },
+];
+const CHECK_SETTINGS: NumberSetting[] = [
+  { key: "offline_grace_minutes", label: "health.setOfflineGrace", help: "help.healthSetOfflineGrace", min: 5, max: 10080, step: 5 },
+  { key: "automation_idle_days", label: "health.setAutomationIdle", help: "help.healthSetAutomationIdle", min: 0, max: 3650, step: 1 },
 ];
 
+type Save = (patch: Partial<HealthSettings>) => Promise<void>;
+
+/** One threshold on its name's line, saved shortly after the last change, on leaving it, or on Enter. */
+function HealthNumberRow({ item, value, saving, save }: { item: NumberSetting; value: number; saving: boolean; save: Save }) {
+  const [input, setInput] = useState(String(value));
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => { setInput(String(value)); }, [value]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const commit = (raw: string) => {
+    window.clearTimeout(timer.current);
+    const n = parseInt(raw, 10);
+    if (Number.isNaN(n)) { setInput(String(value)); return; }
+    const clamped = Math.max(item.min, Math.min(item.max, n));
+    setInput(String(clamped));
+    if (clamped !== value) void save({ [item.key]: clamped });
+  };
+  const help = t(item.help);
+  return (
+    <div className="toggle-row" {...helpRow(help)}>
+      <SettingLabel help={help}><span>{t(item.label)}</span></SettingLabel>
+      <NumberField className="input input-auto" min={item.min} max={item.max} step={item.step} aria-label={t(item.label)}
+        data-help={item.help} value={input} busy={saving}
+        onChange={(e) => { setInput(e.target.value); window.clearTimeout(timer.current); const raw = e.target.value; timer.current = window.setTimeout(() => commit(raw), 600); }}
+        onBlur={() => commit(input)}
+        onKeyDown={(e) => { if (e.key === "Enter" && !isImeKey(e)) commit(input); }} />
+    </div>
+  );
+}
+
 /** The account and model the Health agent, the scan summary and model judgement use. */
-function HealthModelChoice({ settings, saving, save }: { settings: HealthSettings; saving: boolean; save: (patch: Partial<HealthSettings>) => Promise<void> }) {
+function HealthModelChoice({ settings, saving, save }: { settings: HealthSettings; saving: boolean; save: Save }) {
   const [accounts, setAccounts] = useState<AgentCliInstance[] | null>(null);
   const [models, setModels] = useState<string[]>([]);
   useEffect(() => { api.getAgentCliProviders().then((r) => setAccounts(r.instances)).catch(() => setAccounts([])); }, []);
@@ -734,30 +771,32 @@ function HealthModelChoice({ settings, saving, save }: { settings: HealthSetting
   const account = accounts?.find((item) => item.id === settings.instance_id);
   return (
     <>
-      <label className="field">
-        <span>{t("health.setAccount")}</span>
-        <select className="input" data-help="help.healthSetAccount" value={settings.instance_id} disabled={saving || !accounts}
+      <div className="toggle-row toggle-row-stacked-control" {...helpRow(t("help.healthSetAccount"))}>
+        <SettingLabel help={t("help.healthSetAccount")}><span>{t("health.setAccount")}</span></SettingLabel>
+        <BusySelect className="input input-auto" data-help="help.healthSetAccount" aria-label={t("health.setAccount")}
+          value={settings.instance_id} busy={saving} disabled={!accounts}
           onChange={(e) => void save({ instance_id: e.target.value, model: "" })}>
           <option value="">{t("health.setAccountChat")}</option>
           {accounts?.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-      </label>
+        </BusySelect>
+      </div>
       {settings.instance_id && (
-        <label className="field">
-          <span>{t("health.setModel")}</span>
-          <select className="input" data-help="help.healthSetModel" value={settings.model} disabled={saving}
-            onChange={(e) => void save({ model: e.target.value })}>
+        <div className="toggle-row toggle-row-stacked-control" {...helpRow(t("help.healthSetModel"))}>
+          <SettingLabel help={t("help.healthSetModel")}><span>{t("health.setModel")}</span></SettingLabel>
+          <BusySelect className="input input-auto" data-help="help.healthSetModel" aria-label={t("health.setModel")}
+            value={settings.model} busy={saving} onChange={(e) => void save({ model: e.target.value })}>
             <option value="">{t("health.setModelDefault")}</option>
             {settings.model && !models.includes(settings.model) && <option value={settings.model}>{settings.model}</option>}
             {models.map((model) => <option key={model} value={model}>{account ? modelLabel(account.kind, model) : model}</option>)}
-          </select>
-        </label>
+          </BusySelect>
+        </div>
       )}
     </>
   );
 }
 
-/** Health Checkup settings below the switch, in Settings: the model, the thresholds and the sections. */
+/** Health Checkup settings below the switch, in Settings, laid out as every Settings window is: the model,
+ * then the thresholds by what they rank, then a switch for each section, folded until opened. */
 export function HealthSettingsBody() {
   const [settings, setSettings] = useState<HealthSettings | null>(null);
   const [saving, setSaving] = useState(false);
@@ -776,36 +815,41 @@ export function HealthSettingsBody() {
       setSaving(false);
     }
   };
+  const sectionHelp = t("help.healthSetSection");
   return (
-    <div className="phx-health-settings" data-guide="window.settingsHealth#thresholds">
-      <HealthModelChoice settings={settings} saving={saving} save={save} />
-      {NUMBER_SETTINGS.map((item) => (
-        <label key={item.key} className="field">
-          <span>{t(item.label)}</span>
-          <input type="number" className="input input-auto" min={item.min} max={item.max} data-help={item.help} disabled={saving}
-            defaultValue={settings[item.key] as number}
-            onBlur={(e) => { const value = Number(e.target.value); if (Number.isInteger(value) && value !== settings[item.key]) void save({ [item.key]: value }); }} />
-        </label>
-      ))}
-      <label className="field">
-        <span>{t("health.setDatabaseWindow")}</span>
-        <select className="input input-auto" data-help="help.healthSetDatabaseWindow" value={settings.database_window_days} disabled={saving}
-          onChange={(e) => void save({ database_window_days: Number(e.target.value) })}>
-          <option value={1}>{t("health.setDatabaseWindowDay")}</option>
-          <option value={7}>{t("health.setDatabaseWindowWeek")}</option>
-        </select>
-      </label>
-      <fieldset className="phx-health-sections">
-        <legend>{t("health.setSections")}</legend>
-        {Object.keys(SECTION_KEYS).map((name) => (
-          <label key={name} className="toggle-label">
-            <input type="checkbox" data-help="help.healthSetSection" checked={settings.sections[name] !== false} disabled={saving}
-              onChange={(e) => void save({ sections: { ...settings.sections, [name]: e.target.checked } })} />
-            <span>{sectionLabel(name)}</span>
-          </label>
-        ))}
-      </fieldset>
+    <div className="phx-health-settings-body" data-guide="window.settingsHealth#thresholds">
       {error && <ErrorMsg msg={error} />}
+      <HealthModelChoice settings={settings} saving={saving} save={save} />
+      <section className="phx-settings-section" aria-labelledby="phx-health-set-batteries">
+        <h3 id="phx-health-set-batteries" className="phx-section-title">{t("health.sectionBatteries")}</h3>
+        {BATTERY_SETTINGS.map((item) => <HealthNumberRow key={item.key} item={item} value={settings[item.key] as number} saving={saving} save={save} />)}
+      </section>
+      <section className="phx-settings-section" aria-labelledby="phx-health-set-checks">
+        <h3 id="phx-health-set-checks" className="phx-section-title">{t("health.setChecksTitle")}</h3>
+        {CHECK_SETTINGS.map((item) => <HealthNumberRow key={item.key} item={item} value={settings[item.key] as number} saving={saving} save={save} />)}
+        <div className="toggle-row toggle-row-stacked-control" {...helpRow(t("help.healthSetDatabaseWindow"))}>
+          <SettingLabel help={t("help.healthSetDatabaseWindow")}><span>{t("health.setDatabaseWindow")}</span></SettingLabel>
+          <BusySelect className="input input-auto" data-help="help.healthSetDatabaseWindow" aria-label={t("health.setDatabaseWindow")}
+            value={settings.database_window_days} busy={saving} onChange={(e) => void save({ database_window_days: Number(e.target.value) })}>
+            <option value={1}>{t("health.setDatabaseWindowDay")}</option>
+            <option value={7}>{t("health.setDatabaseWindowWeek")}</option>
+          </BusySelect>
+        </div>
+      </section>
+      <Disclosure title={t("health.setSections")} guide="window.settingsHealth#sections" help="settings.healthSectionsHelp">
+        <div className="phx-setting-checks">
+          {Object.keys(SECTION_KEYS).map((name) => (
+            <div key={name} className="toggle-row" {...helpRow(sectionHelp)}>
+              <SettingLabel help={sectionHelp}><span>{sectionLabel(name)}</span></SettingLabel>
+              <label className={`toggle-switch${saving ? " disabled" : ""}`}>
+                <input type="checkbox" aria-label={sectionLabel(name)} data-help="help.healthSetSection" checked={settings.sections[name] !== false}
+                  disabled={saving} onChange={(e) => void save({ sections: { ...settings.sections, [name]: e.target.checked } })} />
+                <span className="toggle-switch-track" />
+              </label>
+            </div>
+          ))}
+        </div>
+      </Disclosure>
     </div>
   );
 }
