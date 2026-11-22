@@ -212,6 +212,38 @@ async def test_backup_age_counts_every_location_and_every_kind(hass, monkeypatch
     assert (finding.problem, finding.severity) == ("backup_none", "high")
 
 
+async def test_an_offline_backup_location_does_not_hide_a_recent_automatic_backup(hass, monkeypatch):
+    """A NAS that is offline drops its backups from the list without an error, but Home Assistant still
+    records when its last automatic backup finished: the backup is not old, its location is unreachable.
+    A failed latest attempt is said plainly."""
+    from types import SimpleNamespace
+
+    from homeassistant.components.backup.const import DATA_MANAGER
+
+    now = utcnow()
+    local = {"hassio.local": {"protected": True, "size": 1}}
+    old_local = {"backups": [_backup("Pre-migration", now - timedelta(days=111), local)], "agent_errors": {}}
+    record = SimpleNamespace(last_completed_automatic_backup=now - timedelta(hours=5),
+                             last_attempted_automatic_backup=now - timedelta(hours=5, minutes=1),
+                             create_backup=SimpleNamespace(agent_ids=["hassio.NAS_BACKUP", "hassio.local"], password="secret"))
+    hass.data[DATA_MANAGER] = SimpleNamespace(config=SimpleNamespace(data=record))
+    # Backups are made, but the NAS holding the newest one is offline: say both, not that they are old.
+    [finding] = await _system_findings(hass, monkeypatch, old_local)
+    assert (finding.problem, finding.severity, finding.params["days"]) == ("backup_unreachable", "medium", 0)
+    assert finding.evidence["backup_destinations"] == ["hassio.NAS_BACKUP", "hassio.local"]
+    assert finding.evidence["last_automatic_backup"] == record.last_completed_automatic_backup.isoformat()
+    assert "secret" not in repr(finding.evidence)
+    listed = {"backups": [_backup("Automatic backup", now - timedelta(hours=5, minutes=2), local)], "agent_errors": {}}
+    assert await _system_findings(hass, monkeypatch, listed) == []
+
+    record.last_attempted_automatic_backup = now - timedelta(hours=1)
+    record.last_completed_automatic_backup = now - timedelta(days=2)
+    [finding] = await _system_findings(hass, monkeypatch, old_local)
+    assert (finding.problem, finding.severity) == ("backup_failed", "high")
+    assert finding.evidence["last_attempt"] == record.last_attempted_automatic_backup.isoformat()
+    assert finding.evidence["last_automatic_backup"] == record.last_completed_automatic_backup.isoformat()
+
+
 async def test_backup_check_stays_quiet_when_home_assistant_cannot_answer(hass, monkeypatch):
     """An unanswered backup/info is no evidence of missing backups."""
     from custom_components.phoenix_mcp.ws_dispatch import WsDispatchError

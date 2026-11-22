@@ -14,6 +14,7 @@ import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from
 import { api, currentHass } from "../api";
 import { BusySelect } from "../components/BusyButton";
 import { ErrorMsg, Loading, ResultCount } from "../components/common";
+import { Modal } from "../components/Modal";
 import { HealthChart } from "../components/HealthChart";
 import { compareStrings, localeNumber, t, tn } from "../i18n";
 import { SEVERITY_ORDER, useHealth, type HealthState } from "../shell/health";
@@ -58,6 +59,8 @@ export const SECTION_KEYS: Record<string, string> = {
 const PROBLEM_KEYS: Record<string, string> = {
   references_broken: "health.problemReferencesBroken",
   references_possibly_broken: "health.problemReferencesPossiblyBroken",
+  backup_failed: "health.problemBackupFailed",
+  backup_unreachable: "health.problemBackupUnreachable",
   control_conflict: "health.problemControlConflict",
   control_redundant: "health.problemControlRedundant",
   device_no_area: "health.problemDeviceNoArea",
@@ -249,21 +252,41 @@ function statusText(finding: HealthFinding): string {
 
 // ---- Health Summary ------------------------------------------------------------------------
 
-function GrantLine({ h }: { h: HealthState }) {
-  const grant = h.grant;
-  if (!grant?.active) {
-    return (
-      <div className="phx-health-grant">
-        <p>{t("health.accessOff")}</p>
-        <ActionButton icon="health" label={t("health.accessStart")} help="help.healthAccessStart" onClick={() => h.requestAccess()} />
-      </div>
-    );
-  }
+/** The one row of Health actions: access, the scan, and clearing its results. */
+function HealthActions({ h, onClear }: { h: HealthState; onClear: () => void }) {
+  const active = !!h.grant?.active;
   return (
-    <div className="phx-health-grant">
-      <p>{t("health.accessOn", { time: formatDateTime(grant.expires_at) })}</p>
-      <ActionButton icon="timer" label={t("health.accessExtend")} help="help.healthAccessExtend" busy={h.busy === "extend"} onClick={() => void h.extend()} />
-      <ActionButton icon="timerOff" label={t("health.accessEnd")} help="help.healthAccessEnd" busy={h.busy === "end"} onClick={() => void h.end()} />
+    <div className="phx-health-actions-row">
+      {h.scanning
+        ? <ActionButton icon="close" label={t("health.scanCancel")} help="help.healthScanCancel" busy={h.busy === "cancel"} onClick={() => void h.cancelScan()} />
+        : <ActionButton icon="scan" label={t("health.scanStart")} help="help.healthScanStart" onClick={() => void h.startScan()} />}
+      {active && <ActionButton icon="timer" label={t("health.accessExtend")} help="help.healthAccessExtend" busy={h.busy === "extend"} onClick={() => void h.extend()} />}
+      {active && <ActionButton icon="timerOff" label={t("health.accessEnd")} help="help.healthAccessEnd" busy={h.busy === "end"} onClick={() => void h.end()} />}
+      <ActionButton icon="clearList" label={t("health.clearResults")} help="help.healthClearResults" busy={h.busy === "clear"}
+        disabled={h.scanning || !h.report?.scan} onClick={onClear} />
+    </div>
+  );
+}
+
+/** How each section of a running scan stands, as a coloured icon. */
+const PROGRESS_ICONS: Record<string, IconName> = {
+  waiting: "pending", running: "processing", done: "success", off: "denied", timed_out: "warning", failed: "error", cancelled: "statusCancelled",
+};
+
+function ScanProgress({ h }: { h: HealthState }) {
+  const analyzing = h.scan?.status === "summarizing";
+  return (
+    <div className="phx-health-scan" data-guide="window.healthSummary#scan">
+      <p className="phx-health-busy" role="status"><span className="spinner phx-spinner-inline" aria-hidden="true" />{t(analyzing ? "health.analyzing" : "health.scanRunning")}</p>
+      <ul className="phx-health-progress">
+        {Object.entries(h.scan?.sections ?? {}).map(([name, state]) => (
+          <li key={name} className={`phx-health-progress-${state}`}>
+            <Icon name={PROGRESS_ICONS[state] ?? "pending"} size={16} />
+            <span>{sectionLabel(name)}</span>
+            <span className="conversation-secondary">{t(PROGRESS_KEYS[state] ?? "health.progressWaiting")}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -303,6 +326,7 @@ function TriageNote({ report }: { report: HealthReport | null }) {
 
 export function HealthSummaryWindow() {
   const h = useHealth();
+  const [clearing, setClearing] = useState(false);
   if (!h) return null;
   if (!h.enabled) return <p className="audit-empty">{t("health.turnedOff")}</p>;
   const report = h.report;
@@ -316,24 +340,23 @@ export function HealthSummaryWindow() {
   }
   return (
     <div className="phx-health-summary" data-guide="window.healthSummary">
-      <GrantLine h={h} />
-      <div className="phx-health-scan">
-        {h.scanning ? (
-          <>
-            <p role="status">{t("health.scanRunning")}</p>
-            <ul className="phx-health-progress">
-              {Object.entries(h.scan?.sections ?? {}).map(([name, state]) => (
-                <li key={name}><span>{sectionLabel(name)}</span><span className="conversation-secondary">{t(PROGRESS_KEYS[state] ?? "health.progressWaiting")}</span></li>
-              ))}
-            </ul>
-            <ActionButton icon="stop" label={t("health.scanCancel")} help="help.healthScanCancel" busy={h.busy === "cancel"} onClick={() => void h.cancelScan()} />
-          </>
-        ) : (
-          <ActionButton icon="scan" label={t("health.scanStart")} help="help.healthScanStart" onClick={() => void h.startScan()} />
-        )}
-      </div>
+      <HealthActions h={h} onClear={() => setClearing(true)} />
+      <p className="conversation-secondary">{h.grant?.active ? t("health.accessOn", { time: formatDateTime(h.grant.expires_at) }) : t("health.accessOff")}</p>
       {h.actionError && <ErrorMsg msg={h.actionError} />}
       {h.error && <ErrorMsg msg={h.error} />}
+      {clearing && (
+        <Modal titleId="health-clear-title" onClose={() => setClearing(false)}>
+          <h3 className="modal-title" id="health-clear-title">{t("health.clearTitle")}</h3>
+          <p className="modal-body-text">{t("health.clearBody")}</p>
+          <div className="modal-actions">
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setClearing(false)}>{t("common.cancel")}</button>
+            <ActionButton icon="clearList" label={t("health.clearResults")} className="btn btn-danger btn-sm"
+              onClick={() => { setClearing(false); void h.clearResults(); }} />
+          </div>
+        </Modal>
+      )}
+      {h.scanning ? <ScanProgress h={h} /> : (
+        <>
       {h.loading && !report && <Loading />}
       {report && !scan && <p className="audit-empty">{t("health.neverScanned")}</p>}
       {scan && (
@@ -371,6 +394,8 @@ export function HealthSummaryWindow() {
           {(report?.resolved.length ?? 0) > 0 && <p className="conversation-secondary">{tn("health.resolvedCount", report!.resolved.length)}</p>}
         </>
       )}
+        </>
+      )}
     </div>
   );
 }
@@ -383,6 +408,7 @@ export function HealthFindingsWindow() {
   const ensureOpen = useEnsureOpen();
   const ignoredWindow = useWindowToggle("healthIgnored", true);
   const exclusionsWindow = useWindowToggle("healthExclusions", true);
+  const settingsWindow = useWindowToggle("settingsHealth", true);
   const [section, setSection] = useState("");
   const [severity, setSeverity] = useState("");
   const [search, setSearch] = useState("");
@@ -401,6 +427,7 @@ export function HealthFindingsWindow() {
         onSelect: () => { setSelecting((on) => !on); setPicked(new Set()); } },
       { id: "ignored", label: t("health.ignoredTitle"), icon: "ignore", help: "help.healthIgnoredOpen", pressed: !!ignoredWindow?.open, onSelect: () => ignoredWindow?.toggle() },
       { id: "exclusions", label: t("health.exclusionsTitle"), icon: "clearFilters", help: "help.healthExclusionsOpen", pressed: !!exclusionsWindow?.open, onSelect: () => exclusionsWindow?.toggle() },
+      { id: "settings", label: t("shell.tabSettings"), icon: "settings", help: "help.healthSettingsOpen", pressed: !!settingsWindow?.open, onSelect: () => settingsWindow?.toggle() },
     ],
   }] : [];
   const onToolbar = useToolbarTools(groups);
@@ -523,6 +550,8 @@ const EVIDENCE_KEYS: Record<string, string> = {
   last_error: "health.evidenceLastError",
   samples: "health.evidenceSamples",
   drivers: "health.evidenceDrivers",
+  last_automatic_backup: "health.evidenceLastAutomaticBackup",
+  last_attempt: "health.evidenceLastAttempt",
   area_hints: "health.evidenceAreaHints",
   unit: "health.evidenceUnit",
   device_classes: "health.evidenceDeviceClasses",
@@ -531,6 +560,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   card_paths: "health.evidenceCardPaths",
   backup_name: "health.evidenceBackupName",
   backup_locations: "health.evidenceBackupLocations",
+  backup_destinations: "health.evidenceBackupDestinations",
   unreadable_locations: "health.evidenceUnreadableLocations",
 };
 
@@ -540,6 +570,7 @@ function evidenceValue(key: string, value: unknown) {
       ? <a href={value} target="_blank" rel="noopener noreferrer" data-help="help.healthReleaseNotes">{value}</a>
       : null;
   }
+  if ((key === "last_automatic_backup" || key === "last_attempt") && typeof value === "string") return formatDateTime(value);
   if (key === "drivers" && Array.isArray(value)) {
     // Each automation, what it does to the device, through what, and when it runs.
     return <ul>{value.map((row, i) => {
@@ -728,17 +759,19 @@ export function HealthIgnoredWindow() {
   const h = useHealth();
   if (!h) return null;
   const ignored = (h.report?.findings ?? []).filter((f) => f.ignore);
-  if (!ignored.length) return <p className="audit-empty">{t("health.noIgnored")}</p>;
   return (
-    <ul className="phx-health-ignored">
-      {ignored.map((f) => (
-        <li key={f.ref}>
-          <span><strong>{f.name}</strong> {problemText(f)}</span>
-          <span className="conversation-secondary">{t(IGNORE_KEYS[(f.ignore?.mode ?? "always") as keyof typeof IGNORE_KEYS] ?? "health.ignoreAlways")}</span>
+    <div className="phx-window-pad phx-settings phx-health-ignored" data-guide="window.healthIgnored">
+      {!ignored.length ? <p className="audit-empty">{t("health.noIgnored")}</p> : ignored.map((f) => (
+        // The finding on the left, how long it stays hidden under it, and Show Again on the right.
+        <div key={f.ref} className="toggle-row">
+          <div className="toggle-label">
+            <span>{f.name}</span>
+            <small>{problemText(f)}{t("common.listSeparator")}{t(IGNORE_KEYS[(f.ignore?.mode ?? "always") as keyof typeof IGNORE_KEYS] ?? "health.ignoreAlways")}</small>
+          </div>
           <ActionButton icon="undo" label={t("health.unignore")} help="help.healthUnignore" busy={h.busy === `unignore:${f.ref}`} onClick={() => void h.unignore(f.ref)} />
-        </li>
+        </div>
       ))}
-    </ul>
+    </div>
   );
 }
 
@@ -950,21 +983,23 @@ export function HealthExclusionsWindow() {
     }
   };
   const list = options[kind].filter((o) => rules[kind].includes(o.id) || matchesListSearch(`${o.name} ${o.id}`, search));
+  const itemHelp = t("help.healthExcludeItem");
   const shown: ReactNode = list.length ? (
-    <ul className="phx-health-exclusion-list">
+    <div className="phx-setting-checks phx-health-exclusion-list">
       {list.slice(0, 200).map((o) => (
-        <li key={o.id}>
-          <label className="toggle-label">
-            <input type="checkbox" data-help="help.healthExcludeItem" checked={rules[kind].includes(o.id)} disabled={saving}
+        <div key={o.id} className="toggle-row" {...helpRow(itemHelp)}>
+          <SettingLabel help={itemHelp}><span>{o.name}</span></SettingLabel>
+          <label className={`toggle-switch${saving ? " disabled" : ""}`}>
+            <input type="checkbox" aria-label={o.name} data-help="help.healthExcludeItem" checked={rules[kind].includes(o.id)} disabled={saving}
               onChange={(e) => void toggle(o.id, e.target.checked)} />
-            <span>{o.name}</span>
+            <span className="toggle-switch-track" />
           </label>
-        </li>
+        </div>
       ))}
-    </ul>
+    </div>
   ) : <p className="audit-empty">{t("health.excludeNone")}</p>;
   return (
-    <div className="phx-health-exclusions" data-guide="window.healthExclusions">
+    <div className="phx-window-pad phx-settings phx-health-exclusions" data-guide="window.healthExclusions">
       <div className="filter-row">
         <select className="input input-auto" data-help="help.healthExcludeKind" value={kind} onChange={(e) => setKind(e.target.value as ExclusionKind)} aria-label={t("health.excludeBy")}>
           {EXCLUSION_KINDS.map((item) => <option key={item.kind} value={item.kind}>{t(item.label)} ({localeNumber(rules[item.kind].length)})</option>)}

@@ -17,6 +17,8 @@
 
 只顯示一個部分或一種嚴重程度，或依名稱、問題或區域搜尋。被忽略的發現會離開清單；可在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中查看。
 
+工具列還可以在工作區上方開啟 [{{label:health.ignoredTitle}}](guide:window.healthIgnored)、[{{label:health.exclusionsTitle}}](guide:window.healthExclusions) 和 [{{label:settings.healthLabel}}](guide:window.settingsHealth) 設定。
+
 ## 詢問代理 {#ask}
 
 選擇 **{{label:health.selectMany}}**，勾選發現，然後將它們傳送給 Agent Chat 中的健康代理。代理讀取每個發現，加以解釋，並提出它能做的修復。每項修復都在 [{{label:shell.tabApprovals}}](guide:workspace.approvals) 中等待你的核准，一起提出的修復會組成[一個計畫](guide:window.review#health-plan)。

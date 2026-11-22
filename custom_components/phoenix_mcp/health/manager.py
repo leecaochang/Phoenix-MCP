@@ -316,6 +316,18 @@ class HealthManager:
             self._run(key, progress, judge), f"phoenix_mcp_health_scan_{progress['id']}")
         return progress
 
+    async def async_clear_results(self) -> bool:
+        """Forget every scan and verdict; False while a scan runs. Fixes waiting for approval are
+        cancelled with their findings, as when a scan no longer finds them."""
+        if self.scan_running():
+            return False
+        async with self.store.lock:
+            self.store.scans, self.store.verdicts = [], {}
+            await self.store.async_save()
+        for grant in self.live_grants():
+            await self.async_set_scope(grant, self._scope_from_last_scan(grant))
+        return True
+
     def cancel_scan(self) -> bool:
         if not self.scan_running():
             return False
@@ -347,6 +359,7 @@ class HealthManager:
             except Exception:  # the report stands without its summary
                 _LOGGER.warning("Health summary failed", exc_info=True)
         scan.pop("control_candidates", None)
+        scan.pop("home_events", None)
         async with self.store.lock:
             self.store.add_scan(scan)
             await self.store.async_save()

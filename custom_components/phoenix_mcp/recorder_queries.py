@@ -328,6 +328,23 @@ def count_state_rows(hass: HomeAssistant, since: datetime, limit: int) -> list[t
         return [(str(entity_id), int(rows)) for entity_id, rows in session.execute(query) if entity_id]
 
 
+def read_recorder_runs(hass: HomeAssistant, since: datetime) -> list[dict[str, Any]]:
+    """Home Assistant's runs that started since ``since``, oldest first. Recorder executor only.
+
+    Each run is one Home Assistant start; ``crashed`` says the run ended without a clean shutdown,
+    which the recorder marks when the next start finds it still open.
+    """
+    # Local: optional component, imported only when this path runs.
+    from homeassistant.components.recorder.db_schema import RecorderRuns
+    from homeassistant.components.recorder.util import session_scope
+    from sqlalchemy import select
+
+    query = select(RecorderRuns.start, RecorderRuns.end, RecorderRuns.closed_incorrect).where(
+        RecorderRuns.start >= since).order_by(RecorderRuns.start)
+    with session_scope(hass=hass, read_only=True) as session:
+        return [{"start": start, "end": end, "crashed": bool(crashed)} for start, end, crashed in session.execute(query)]
+
+
 async def statistic_issue_warnings(instance: Any, hass: HomeAssistant, statistic_id: str) -> list[str]:
     """One warning naming what Core's statistics check reports for a statistic, or none."""
     try:

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from datetime import timedelta
 import json
 import logging
 from typing import Any
@@ -22,6 +23,7 @@ from ..agent_turn import dispatch_tool_result
 from ..audit import generate_request_id
 from ..const import HEALTH_CLIENT_IP, MESA_MODE_OFF
 from ..mesa import entity_control_mode
+from ..recorder_queries import read_recorder_runs
 from ..tool_dispatch import _dispatch_mcp
 from ..tools.discovery import _repair_ref
 from . import sections
@@ -41,6 +43,9 @@ SECTION_ORDER = (
     "repairs", "statistics", "automations", "references", "control", "tidy", "logs", "database",
 )
 SECTION_SECONDS = 90
+# How far back, and how many, Home Assistant starts the review is told about.
+HOME_EVENT_DAYS = 14
+HOME_EVENT_STARTS = 40
 _PROHIBITED_YIELD_EVERY = 200
 
 
@@ -179,7 +184,31 @@ async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
         "prohibited": sorted(ctx.prohibited),
         # Entities several automations drive, for the model to judge before the scan is stored.
         "control_candidates": ctx.shared.get("control", []),
+        # What happened in the home, for the model to tie outages to; dropped once it has judged.
+        "home_events": await _home_events(ctx),
     }
+
+
+async def _home_events(ctx: ScanContext) -> dict[str, Any]:
+    """Home Assistant's starts (and crashes) over two weeks, automations that restart or reload part
+    of the system, and the newest log problems, each with its time."""
+    events: dict[str, Any] = {"system_automations": ctx.shared.get("system_automations", []),
+                              "log_events": ctx.shared.get("log_events", [])}
+    hass = ctx.hass
+    if "recorder" in hass.config.components:
+        # Local: optional component, imported only when this path runs.
+        from homeassistant.components.recorder import get_instance
+
+        try:
+            runs = await get_instance(hass).async_add_executor_job(
+                read_recorder_runs, hass, ctx.now - timedelta(days=HOME_EVENT_DAYS))
+        except Exception:  # the review stands without them
+            _LOGGER.debug("Recorder runs could not be read", exc_info=True)
+            runs = []
+        events["home_assistant_starts"] = [
+            {"started": run["start"].isoformat(), **({"previous_run_crashed": True} if index and runs[index - 1]["crashed"] else {})}
+            for index, run in enumerate(runs)][-HOME_EVENT_STARTS:]
+    return events
 
 
 async def check_section(hass: HomeAssistant, data: Any, key: HealthGrantKey, section: str) -> set[str]:

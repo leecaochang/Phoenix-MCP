@@ -248,7 +248,8 @@
       "healthFindingNotFound": "目前報告中沒有此發現。",
       "healthIgnoreModeInvalid": "請選擇忽略此發現的時長。",
       "approvalBatchContinueBoolean": "continue_on_failure 必須為 true 或 false。",
-      "healthVerdictInvalid": "請選擇「可能正常」或「需要處理」。"
+      "healthVerdictInvalid": "請選擇「可能正常」或「需要處理」。",
+      "healthScanRunning": "請等待掃描完成。"
     },
     "agentchat": {
       "accessKey": "存取金鑰",
@@ -3256,7 +3257,6 @@
       "menuSingleColumn": "空間足夠時，將工作區和視窗工具放在同一欄。",
       "connectMethod": "選擇應用程式是傳送存取金鑰還是透過 OAuth 登入。",
       "wsHealth": "掃描家庭中的問題，並讓智慧體提出需您核准的修復方案。",
-      "healthAccessStart": "在您同意其允許的操作後，開始一小時的健康檢查存取。",
       "healthAccessExtend": "將健康檢查存取延長一小時。",
       "healthAccessEnd": "立即結束健康檢查存取，並取消其等待中的核准。",
       "healthScanStart": "立即掃描整個家庭中的問題。",
@@ -3299,7 +3299,9 @@
       "healthSetModel": "選擇該帳戶的模型。",
       "healthMarkFine": "為所有管理員將此發現移到「可能正常」。它仍會列出。",
       "healthMarkReal": "為所有管理員將此發現按規則的嚴重程度視為需要處理。",
-      "healthUseReviewerVerdict": "移除管理員的判斷，重新顯示模型的判斷。"
+      "healthUseReviewerVerdict": "移除管理員的判斷，重新顯示模型的判斷。",
+      "healthClearResults": "為所有管理員刪除上次掃描的結果。",
+      "healthSettingsOpen": "顯示或隱藏健康檢查設定。"
     },
     "guide": {
       "title": "指南",
@@ -3415,9 +3417,8 @@
       "ignoredTitle": "已忽略的發現",
       "exclusionsTitle": "健康檢查排除項目",
       "turnedOff": "健康檢查已在設定中關閉。",
-      "accessOff": "健康檢查存取已關閉。開始存取後，即可掃描家庭並讓健康檢查智慧體提出修復方案。",
+      "accessOff": "健康存取權限已關閉。掃描家時會開啟它。",
       "accessOn": "健康檢查存取在 {time} 前保持開啟。",
-      "accessStart": "開始健康檢查存取",
       "accessExtend": "延長",
       "accessEnd": "立即結束",
       "scanStart": "掃描家庭",
@@ -3493,11 +3494,11 @@
       "askMany": "請查看這 {count} 個健康檢查發現：{items}。逐一閱讀，解釋問題所在，並提出它們各自的修復方案。",
       "askItem": "{name}（{ref}）",
       "consentTitle": "開始健康檢查存取？",
-      "consentIntro": "健康檢查存取允許健康檢查智慧體在一小時內檢查您的整個家庭。",
-      "consentRead": "它可以讀取所有裝置和實體，但 MESA 禁止的除外。",
-      "consentWrite": "它只能為修復掃描發現的問題而進行變更，並且必須在您核准該變更之後。",
-      "consentTime": "存取在一小時後結束。您可以延長或提前結束。",
-      "consentAudit": "稽核日誌會以您的名義記錄它執行的所有操作。",
+      "consentIntro": "健康存取權限允許健康代理在一小時內檢查你的家。在此期間：",
+      "consentRead": "它可以讀取你家中的所有裝置和實體，MESA 禁止的除外。",
+      "consentWrite": "它可以修復掃描發現的問題，但必須在你核准該變更之後。",
+      "consentTime": "一小時後，或者你手動取消時，健康存取權限會關閉，健康代理將不再能存取你的家。如果需要更多時間，可以延長。",
+      "consentAudit": "稽核記錄會記錄健康代理所做的一切。",
       "consentAgree": "開始健康檢查存取",
       "loadFailed": "無法載入健康檢查報告。",
       "grantFailed": "無法開始健康檢查存取。",
@@ -3656,7 +3657,16 @@
       "problemSensorNoDeviceClass": "有單位（{unit}）但沒有裝置類別",
       "evidenceAreaHints": "名稱暗示的區域",
       "evidenceUnit": "單位",
-      "evidenceDeviceClasses": "此單位對應的裝置類別"
+      "evidenceDeviceClasses": "此單位對應的裝置類別",
+      "clearResults": "清除掃描結果",
+      "clearTitle": "清除所有掃描結果？",
+      "clearBody": "這會為所有管理員刪除上次掃描的發現、摘要和審閱。已忽略的發現、排除項和設定會保留。等待核准的修復會被取消。",
+      "analyzing": "正在分析...",
+      "problemBackupFailed": "上次自動備份失敗",
+      "evidenceLastAutomaticBackup": "上次自動備份",
+      "evidenceLastAttempt": "上次嘗試",
+      "problemBackupUnreachable": "備份仍在進行，但存放最新備份的位置目前無法存取",
+      "evidenceBackupDestinations": "自動備份儲存到"
     }
   },
   "voice": {

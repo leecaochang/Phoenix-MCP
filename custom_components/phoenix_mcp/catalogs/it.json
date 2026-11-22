@@ -242,7 +242,8 @@
       "healthFindingNotFound": "Questo rilevamento non è nel report attuale.",
       "healthIgnoreModeInvalid": "Scegli per quanto tempo ignorare questo rilevamento.",
       "approvalBatchContinueBoolean": "continue_on_failure deve essere true o false.",
-      "healthVerdictInvalid": "Scegli Probabilmente a posto o Richiede attenzione."
+      "healthVerdictInvalid": "Scegli Probabilmente a posto o Richiede attenzione.",
+      "healthScanRunning": "Attendi la fine dell'analisi."
     },
     "agentchat": {
       "accessKey": "Chiave di accesso",
@@ -3250,7 +3251,6 @@
       "menuSingleColumn": "Metti le aree di lavoro e gli strumenti delle finestre in una sola colonna, quando c'è spazio.",
       "connectMethod": "Scegli se l'app invia la chiave di accesso o accede con OAuth.",
       "wsHealth": "Analizza la casa in cerca di problemi e lascia che un agente proponga correzioni da approvare.",
-      "healthAccessStart": "Avvia un'ora di accesso al controllo di salute, dopo aver accettato ciò che consente.",
       "healthAccessExtend": "Aggiungi un'ora al tuo accesso al controllo di salute.",
       "healthAccessEnd": "Termina ora il tuo accesso al controllo di salute e annulla le sue approvazioni in attesa.",
       "healthScanStart": "Analizza ora tutta la casa in cerca di problemi.",
@@ -3293,7 +3293,9 @@
       "healthSetModel": "Scegli il modello di quell'account.",
       "healthMarkFine": "Sposta questo rilevamento in Probabilmente a posto per tutti gli amministratori. Resta nell'elenco.",
       "healthMarkReal": "Tratta questo rilevamento come da gestire, con la gravità delle regole, per tutti gli amministratori.",
-      "healthUseReviewerVerdict": "Rimuovi il giudizio dell'amministratore e mostra di nuovo quello del modello."
+      "healthUseReviewerVerdict": "Rimuovi il giudizio dell'amministratore e mostra di nuovo quello del modello.",
+      "healthClearResults": "Rimuovi i risultati dell'ultima analisi per tutti gli amministratori.",
+      "healthSettingsOpen": "Mostra o nascondi le impostazioni del controllo di salute."
     },
     "guide": {
       "title": "Guida",
@@ -3409,9 +3411,8 @@
       "ignoredTitle": "Rilevamenti ignorati",
       "exclusionsTitle": "Esclusioni del controllo di salute",
       "turnedOff": "Il controllo di salute è disattivato nelle Impostazioni.",
-      "accessOff": "L'accesso al controllo di salute è disattivato. Avvialo per analizzare la casa e lasciare che l'agente del controllo di salute proponga correzioni.",
+      "accessOff": "L'accesso salute è disattivato. L'analisi della casa lo avvia.",
       "accessOn": "L'accesso al controllo di salute è attivo fino a {time}.",
-      "accessStart": "Avvia l'accesso al controllo di salute",
       "accessExtend": "Estendi",
       "accessEnd": "Termina ora",
       "scanStart": "Analizza la casa",
@@ -3487,11 +3488,11 @@
       "askMany": "Esamina questi {count} rilevamenti del controllo di salute: {items}. Leggi ciascuno, spiega cosa non va e proponi le correzioni disponibili.",
       "askItem": "{name} ({ref})",
       "consentTitle": "Avviare l'accesso al controllo di salute?",
-      "consentIntro": "L'accesso al controllo di salute permette all'agente del controllo di salute di controllare tutta la casa per un'ora.",
-      "consentRead": "Può leggere ogni dispositivo ed entità, tranne quelli che MESA vieta.",
-      "consentWrite": "Può modificare qualcosa solo per correggere un problema trovato dall'analisi, e solo dopo che hai approvato quella modifica.",
-      "consentTime": "Termina dopo un'ora. Puoi estenderlo o terminarlo prima.",
-      "consentAudit": "Il Registro di controllo registra tutto ciò che fa a tuo nome.",
+      "consentIntro": "L'accesso salute consente all'agente salute di controllare la tua casa per un'ora. In questo periodo:",
+      "consentRead": "Può leggere ogni dispositivo ed entità della tua casa, tranne quelli vietati da MESA.",
+      "consentWrite": "Può correggere un problema trovato dall'analisi, ma solo dopo che hai approvato la modifica.",
+      "consentTime": "Dopo un'ora, o se lo annulli manualmente, l'accesso salute viene chiuso e l'agente salute non ha più accesso alla tua casa. Puoi prolungarlo se ti serve più tempo.",
+      "consentAudit": "Il registro di controllo registra tutto ciò che fa l'agente salute.",
       "consentAgree": "Avvia l'accesso al controllo di salute",
       "loadFailed": "Impossibile caricare il report del controllo di salute.",
       "grantFailed": "Impossibile avviare l'accesso al controllo di salute.",
@@ -3650,7 +3651,16 @@
       "problemSensorNoDeviceClass": "Ha un'unità ({unit}) ma nessuna classe di dispositivo",
       "evidenceAreaHints": "Aree suggerite dal nome",
       "evidenceUnit": "Unità",
-      "evidenceDeviceClasses": "Classi di dispositivo per questa unità"
+      "evidenceDeviceClasses": "Classi di dispositivo per questa unità",
+      "clearResults": "Cancella i risultati dell'analisi",
+      "clearTitle": "Cancellare tutti i risultati dell'analisi?",
+      "clearBody": "Rimuove rilevamenti, riepilogo e revisione dell'ultima analisi per tutti gli amministratori. Rilevamenti ignorati, esclusioni e impostazioni restano. Le correzioni in attesa di approvazione vengono annullate.",
+      "analyzing": "Analisi in corso...",
+      "problemBackupFailed": "L'ultimo backup automatico non è riuscito",
+      "evidenceLastAutomaticBackup": "Ultimo backup automatico",
+      "evidenceLastAttempt": "Ultimo tentativo",
+      "problemBackupUnreachable": "I backup vengono ancora eseguiti, ma la posizione del più recente non è raggiungibile",
+      "evidenceBackupDestinations": "I backup automatici vanno in"
     }
   },
   "notification": {

@@ -444,7 +444,8 @@
       "healthFindingNotFound": "Det här fyndet finns inte i den aktuella rapporten.",
       "healthIgnoreModeInvalid": "Välj hur länge det här fyndet ska ignoreras.",
       "approvalBatchContinueBoolean": "continue_on_failure måste vara true eller false.",
-      "healthVerdictInvalid": "Välj Troligen i sin ordning eller Kräver uppmärksamhet."
+      "healthVerdictInvalid": "Välj Troligen i sin ordning eller Kräver uppmärksamhet.",
+      "healthScanRunning": "Vänta tills skanningen är klar."
     },
     "agentchat": {
       "accessKey": "Åtkomstnyckel",
@@ -3256,7 +3257,6 @@
       "menuSingleColumn": "Placera arbetsytorna och fönsterverktygen i en kolumn när de får plats.",
       "connectMethod": "Välj om appen skickar åtkomstnyckeln eller loggar in med OAuth.",
       "wsHealth": "Skanna hemmet efter problem och låt en agent föreslå korrigeringar som du godkänner.",
-      "healthAccessStart": "Starta en timmes åtkomst för hälsokontroll när du har godtagit vad den tillåter.",
       "healthAccessExtend": "Lägg till en timme till din åtkomst för hälsokontroll.",
       "healthAccessEnd": "Avsluta din åtkomst för hälsokontroll nu och avbryt dess väntande godkännanden.",
       "healthScanStart": "Skanna hela hemmet efter problem nu.",
@@ -3299,7 +3299,9 @@
       "healthSetModel": "Välj modellen på kontot.",
       "healthMarkFine": "Flytta det här fyndet till Troligen i sin ordning för alla administratörer. Det står kvar i listan.",
       "healthMarkReal": "Behandla det här fyndet som att det kräver uppmärksamhet, med reglernas allvarlighet, för alla administratörer.",
-      "healthUseReviewerVerdict": "Ta bort administratörens bedömning och visa modellens igen."
+      "healthUseReviewerVerdict": "Ta bort administratörens bedömning och visa modellens igen.",
+      "healthClearResults": "Ta bort resultaten från den senaste skanningen för alla administratörer.",
+      "healthSettingsOpen": "Visa eller dölj inställningarna för Hälsokontroll."
     },
     "guide": {
       "title": "Guide",
@@ -3415,9 +3417,8 @@
       "ignoredTitle": "Ignorerade fynd",
       "exclusionsTitle": "Undantag från hälsokontroll",
       "turnedOff": "Hälsokontroll är avstängd i Inställningar.",
-      "accessOff": "Åtkomst för hälsokontroll är avstängd. Starta den för att skanna hemmet och låta hälsokontrollagenten föreslå korrigeringar.",
+      "accessOff": "Hälsoåtkomst är av. En skanning av hemmet startar den.",
       "accessOn": "Åtkomst för hälsokontroll är på till {time}.",
-      "accessStart": "Starta åtkomst för hälsokontroll",
       "accessExtend": "Förläng",
       "accessEnd": "Avsluta nu",
       "scanStart": "Skanna hemmet",
@@ -3493,11 +3494,11 @@
       "askMany": "Titta på de här {count} hälsokontrollfynden: {items}. Läs vart och ett, förklara vad som är fel och föreslå de korrigeringar som finns.",
       "askItem": "{name} ({ref})",
       "consentTitle": "Starta åtkomst för hälsokontroll?",
-      "consentIntro": "Åtkomst för hälsokontroll låter hälsokontrollagenten kontrollera hela ditt hem i en timme.",
-      "consentRead": "Den kan läsa alla enheter och entiteter, utom dem som MESA förbjuder.",
-      "consentWrite": "Den kan bara ändra något för att korrigera ett problem som skanningen hittade, och bara efter att du har godkänt ändringen.",
-      "consentTime": "Den slutar efter en timme. Du kan förlänga den eller avsluta den tidigare.",
-      "consentAudit": "Revisionsloggen registrerar allt den gör i ditt namn.",
+      "consentIntro": "Hälsoåtkomst låter hälsoagenten kontrollera ditt hem i en timme. Under den tiden:",
+      "consentRead": "Den kan läsa alla enheter och entiteter i ditt hem, utom de som MESA förbjuder.",
+      "consentWrite": "Den kan åtgärda ett problem som skanningen hittade, men först när du har godkänt ändringen.",
+      "consentTime": "Efter en timme, eller om du själv avbryter den, stängs hälsoåtkomsten och hälsoagenten har inte längre åtkomst till ditt hem. Du kan förlänga den om du behöver mer tid.",
+      "consentAudit": "Granskningsloggen registrerar allt hälsoagenten gör.",
       "consentAgree": "Starta åtkomst för hälsokontroll",
       "loadFailed": "Det gick inte att läsa in hälsokontrollens rapport.",
       "grantFailed": "Det gick inte att starta åtkomst för hälsokontroll.",
@@ -3656,7 +3657,16 @@
       "problemSensorNoDeviceClass": "Har en enhet ({unit}) men ingen enhetsklass",
       "evidenceAreaHints": "Områden som namnet antyder",
       "evidenceUnit": "Enhet",
-      "evidenceDeviceClasses": "Enhetsklasser för den här enheten"
+      "evidenceDeviceClasses": "Enhetsklasser för den här enheten",
+      "clearResults": "Rensa skanningsresultat",
+      "clearTitle": "Rensa alla skanningsresultat?",
+      "clearBody": "Detta tar bort fynden, sammanfattningen och granskningen från den senaste skanningen för alla administratörer. Ignorerade fynd, undantag och inställningar finns kvar. Åtgärder som väntar på godkännande avbryts.",
+      "analyzing": "Analyserar...",
+      "problemBackupFailed": "Den senaste automatiska säkerhetskopian misslyckades",
+      "evidenceLastAutomaticBackup": "Senaste automatiska säkerhetskopia",
+      "evidenceLastAttempt": "Senaste försök",
+      "problemBackupUnreachable": "Säkerhetskopior görs fortfarande, men platsen med den senaste kan inte nås",
+      "evidenceBackupDestinations": "Automatiska säkerhetskopior sparas i"
     }
   },
   "voice": {

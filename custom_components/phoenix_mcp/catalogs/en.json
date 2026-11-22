@@ -943,7 +943,6 @@
       "settingsAiDecisionsReplaceDefault": "Home Assistant has one default Decisions entity, so this replaces the current one.",
       "connectMethod": "Choose whether the app sends the access key or signs in with OAuth.",
       "wsHealth": "Scan the home for problems and let an agent propose fixes you approve.",
-      "healthAccessStart": "Start one hour of Health access, after you agree to what it allows.",
       "healthAccessExtend": "Add an hour to your Health access.",
       "healthAccessEnd": "End your Health access now and cancel its waiting approvals.",
       "healthScanStart": "Scan the whole home for problems now.",
@@ -986,7 +985,9 @@
       "healthSetModel": "Choose the model on that account.",
       "healthMarkFine": "Move this finding to Probably Fine for every administrator. It stays listed.",
       "healthMarkReal": "Treat this finding as needing attention, at the rules' severity, for every administrator.",
-      "healthUseReviewerVerdict": "Remove the administrator's verdict and show the reviewing model's again."
+      "healthUseReviewerVerdict": "Remove the administrator's verdict and show the reviewing model's again.",
+      "healthClearResults": "Remove the last scan's results for every administrator.",
+      "healthSettingsOpen": "Show or hide the Health Checkup settings."
     },
     "guide": {
       "title": "Guide",
@@ -2724,7 +2725,8 @@
       "healthFindingNotFound": "This finding is not in the current report.",
       "healthIgnoreModeInvalid": "Choose how long to ignore this finding.",
       "approvalBatchContinueBoolean": "continue_on_failure must be true or false.",
-      "healthVerdictInvalid": "Choose Probably Fine or Needs Attention."
+      "healthVerdictInvalid": "Choose Probably Fine or Needs Attention.",
+      "healthScanRunning": "Wait for the scan to finish first."
     },
     "mesaSuggestion": {
       "baseline_note": " Prohibited matches the built-in baseline for this domain, so the profile makes that intent explicit. To allow agent control behind admin approval instead, choose Confirm in Profile Editor before saving; approval applies while MESA is enforced.",
@@ -3427,9 +3429,8 @@
       "ignoredTitle": "Ignored Findings",
       "exclusionsTitle": "Health Exclusions",
       "turnedOff": "Health Checkup is turned off in Settings.",
-      "accessOff": "Health access is off. Start it to scan the home and let the Health agent propose fixes.",
+      "accessOff": "Health access is off. Scanning the home starts it.",
       "accessOn": "Health access is on until {time}.",
-      "accessStart": "Start Health access",
       "accessExtend": "Extend",
       "accessEnd": "End now",
       "scanStart": "Scan the home",
@@ -3505,11 +3506,11 @@
       "askMany": "Look at these {count} Health findings: {items}. Read each one, explain what's wrong, and propose the fixes they have.",
       "askItem": "{name} ({ref})",
       "consentTitle": "Start Health access?",
-      "consentIntro": "Health access lets the Health agent check your whole home for one hour.",
-      "consentRead": "It can read every device and entity, except those MESA prohibits.",
-      "consentWrite": "It can change something only to fix a problem the scan found, and only after you approve that change.",
-      "consentTime": "It ends after an hour. You can extend it or end it sooner.",
-      "consentAudit": "The Audit Log records everything it does under your name.",
+      "consentIntro": "Health access allows the Health agent to check your home for one hour. During this period:",
+      "consentRead": "It can read every device and entity in your home, except those MESA prohibits.",
+      "consentWrite": "It can fix a problem the scan found, but only after you approve that change.",
+      "consentTime": "After one hour, or if you manually cancel it, Health access will be closed and the Health agent no longer has access to your home. You can extend it if you need more time.",
+      "consentAudit": "The Audit Log records everything the Health agent does.",
       "consentAgree": "Start Health access",
       "loadFailed": "Couldn't load the Health report.",
       "grantFailed": "Couldn't start Health access.",
@@ -3668,7 +3669,16 @@
       "problemSensorNoDeviceClass": "Has a unit ({unit}) but no device class",
       "evidenceAreaHints": "Areas its name suggests",
       "evidenceUnit": "Unit",
-      "evidenceDeviceClasses": "Device classes for this unit"
+      "evidenceDeviceClasses": "Device classes for this unit",
+      "clearResults": "Clear scan results",
+      "clearTitle": "Clear all scan results?",
+      "clearBody": "This removes the last scan's findings, summary and review for every administrator. Ignored findings, exclusions and settings stay. Fixes waiting for approval are cancelled.",
+      "analyzing": "Analyzing...",
+      "problemBackupFailed": "The last automatic backup failed",
+      "evidenceLastAutomaticBackup": "Last automatic backup",
+      "evidenceLastAttempt": "Last attempt",
+      "problemBackupUnreachable": "Backups are still being made, but the place storing the newest one can't be reached",
+      "evidenceBackupDestinations": "Automatic backups go to"
     }
   },
   "notification": {

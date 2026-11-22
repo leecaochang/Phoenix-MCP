@@ -1124,7 +1124,8 @@
       "healthFindingNotFound": "이 발견 항목은 현재 보고서에 없습니다.",
       "healthIgnoreModeInvalid": "이 발견 항목을 무시할 기간을 선택하세요.",
       "approvalBatchContinueBoolean": "continue_on_failure는 true 또는 false여야 합니다.",
-      "healthVerdictInvalid": "아마 문제없음 또는 조치 필요를 선택하세요."
+      "healthVerdictInvalid": "아마 문제없음 또는 조치 필요를 선택하세요.",
+      "healthScanRunning": "스캔이 끝날 때까지 기다리세요."
     },
     "mesa": {
       "addAreaProfile": "영역 프로필 추가",
@@ -3256,7 +3257,6 @@
       "menuSingleColumn": "공간이 충분하면 작업 공간과 창 도구를 한 열에 놓습니다.",
       "connectMethod": "앱이 액세스 키를 보낼지 OAuth로 로그인할지 선택합니다.",
       "wsHealth": "홈의 문제를 스캔하고, 승인할 수정을 에이전트가 제안하게 합니다.",
-      "healthAccessStart": "허용 범위에 동의한 후 한 시간 동안 상태 점검 접근을 시작합니다.",
       "healthAccessExtend": "상태 점검 접근을 한 시간 연장합니다.",
       "healthAccessEnd": "상태 점검 접근을 지금 끝내고 대기 중인 승인을 취소합니다.",
       "healthScanStart": "지금 홈 전체의 문제를 스캔합니다.",
@@ -3299,7 +3299,9 @@
       "healthSetModel": "그 계정의 모델을 선택합니다.",
       "healthMarkFine": "모든 관리자에게 이 발견 항목을 아마 문제없음으로 옮깁니다. 목록에는 남습니다.",
       "healthMarkReal": "모든 관리자에게 이 발견 항목을 규칙의 심각도로 조치가 필요한 항목으로 취급합니다.",
-      "healthUseReviewerVerdict": "관리자의 판단을 지우고 모델의 판단을 다시 표시합니다."
+      "healthUseReviewerVerdict": "관리자의 판단을 지우고 모델의 판단을 다시 표시합니다.",
+      "healthClearResults": "모든 관리자에게서 마지막 스캔 결과를 삭제합니다.",
+      "healthSettingsOpen": "상태 점검 설정을 표시하거나 숨깁니다."
     },
     "guide": {
       "title": "가이드",
@@ -3415,9 +3417,8 @@
       "ignoredTitle": "무시한 발견 항목",
       "exclusionsTitle": "상태 점검 제외 항목",
       "turnedOff": "상태 점검이 설정에서 꺼져 있습니다.",
-      "accessOff": "상태 점검 접근이 꺼져 있습니다. 시작하면 홈을 스캔하고 상태 점검 에이전트가 수정을 제안하게 할 수 있습니다.",
+      "accessOff": "상태 점검 접근 권한이 꺼져 있습니다. 집을 스캔하면 시작됩니다.",
       "accessOn": "상태 점검 접근이 {time}까지 켜져 있습니다.",
-      "accessStart": "상태 점검 접근 시작",
       "accessExtend": "연장",
       "accessEnd": "지금 종료",
       "scanStart": "홈 스캔",
@@ -3493,11 +3494,11 @@
       "askMany": "이 상태 점검 발견 항목 {count}개를 살펴보세요: {items}. 각각을 읽고 무엇이 문제인지 설명한 다음, 해당하는 수정을 제안하세요.",
       "askItem": "{name}({ref})",
       "consentTitle": "상태 점검 접근을 시작할까요?",
-      "consentIntro": "상태 점검 접근을 시작하면 상태 점검 에이전트가 한 시간 동안 홈 전체를 점검할 수 있습니다.",
-      "consentRead": "MESA가 금지한 항목을 제외한 모든 기기와 엔티티를 읽을 수 있습니다.",
-      "consentWrite": "스캔에서 발견한 문제를 수정할 때만, 그리고 그 변경을 승인한 후에만 무언가를 변경할 수 있습니다.",
-      "consentTime": "한 시간 후에 끝납니다. 연장하거나 더 일찍 끝낼 수 있습니다.",
-      "consentAudit": "감사 로그에 사용자 이름으로 모든 작업이 기록됩니다.",
+      "consentIntro": "상태 점검 접근 권한이 있으면 상태 에이전트가 한 시간 동안 집을 점검할 수 있습니다. 이 기간 동안:",
+      "consentRead": "MESA가 금지한 것을 제외하고 집의 모든 장치와 엔티티를 읽을 수 있습니다.",
+      "consentWrite": "스캔에서 발견한 문제를 고칠 수 있지만, 변경을 승인한 후에만 가능합니다.",
+      "consentTime": "한 시간이 지나거나 직접 취소하면 상태 점검 접근 권한이 닫히고 상태 에이전트는 더 이상 집에 접근할 수 없습니다. 시간이 더 필요하면 연장할 수 있습니다.",
+      "consentAudit": "감사 로그에 상태 에이전트가 하는 모든 일이 기록됩니다.",
       "consentAgree": "상태 점검 접근 시작",
       "loadFailed": "상태 점검 보고서를 불러올 수 없습니다.",
       "grantFailed": "상태 점검 접근을 시작할 수 없습니다.",
@@ -3656,7 +3657,16 @@
       "problemSensorNoDeviceClass": "단위({unit})는 있지만 장치 클래스가 없습니다",
       "evidenceAreaHints": "이름에서 추정되는 영역",
       "evidenceUnit": "단위",
-      "evidenceDeviceClasses": "이 단위의 장치 클래스"
+      "evidenceDeviceClasses": "이 단위의 장치 클래스",
+      "clearResults": "스캔 결과 지우기",
+      "clearTitle": "모든 스캔 결과를 지우시겠습니까?",
+      "clearBody": "모든 관리자에게서 마지막 스캔의 발견 항목, 요약, 검토를 삭제합니다. 무시한 발견 항목, 제외 항목, 설정은 유지됩니다. 승인 대기 중인 수정은 취소됩니다.",
+      "analyzing": "분석 중...",
+      "problemBackupFailed": "마지막 자동 백업이 실패했습니다",
+      "evidenceLastAutomaticBackup": "마지막 자동 백업",
+      "evidenceLastAttempt": "마지막 시도",
+      "problemBackupUnreachable": "백업은 계속 만들어지고 있지만 최신 백업이 저장된 위치에 연결할 수 없습니다",
+      "evidenceBackupDestinations": "자동 백업 저장 위치"
     }
   },
   "voice": {

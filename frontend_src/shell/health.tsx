@@ -39,6 +39,8 @@ export interface HealthState {
   scanning: boolean;
   startScan: () => Promise<void>;
   cancelScan: () => Promise<void>;
+  /** Forget every scan result, for every administrator. */
+  clearResults: () => Promise<void>;
   selectedRef: string | null;
   select: (ref: string | null) => void;
   selected: HealthFinding | null;
@@ -216,6 +218,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     scanning,
     startScan: () => (grant?.active ? startScan() : Promise.resolve(setConsent({ then: "scan" }))),
     cancelScan: () => run("cancel", async () => { await api.cancelHealthScan(); }),
+    clearResults: () => run("clear", async () => { await api.clearHealthResults(); setSelectedRef(null); refresh(); }),
     selectedRef,
     select: setSelectedRef,
     selected,

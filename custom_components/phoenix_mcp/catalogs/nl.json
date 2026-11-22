@@ -1367,7 +1367,8 @@
       "healthFindingNotFound": "Deze bevinding staat niet in het huidige rapport.",
       "healthIgnoreModeInvalid": "Kies hoe lang deze bevinding wordt genegeerd.",
       "approvalBatchContinueBoolean": "continue_on_failure moet true of false zijn.",
-      "healthVerdictInvalid": "Kies Waarschijnlijk in orde of Vraagt aandacht."
+      "healthVerdictInvalid": "Kies Waarschijnlijk in orde of Vraagt aandacht.",
+      "healthScanRunning": "Wacht tot de scan klaar is."
     },
     "wizard": {
       "accessSub": "Selecteer het driehoekje naast <code>light</code> om de lichtgroep te openen. Daarin staan je lichtapparaten; selecteer het driehoekje naast een apparaat om de entiteiten te zien. Of typ de naam van je licht in het filterveld. Selecteer daarna <strong>W</strong> bij een licht dat je kunt controleren, zodat de agent het kan lezen en bedienen. Je kunt later meer machtigingen toevoegen.",
@@ -3337,7 +3338,6 @@
       "menuSingleColumn": "Zet de werkruimten en venstertools in één kolom als ze passen.",
       "connectMethod": "Kies of de app de toegangssleutel stuurt of zich aanmeldt met OAuth.",
       "wsHealth": "Scan het huis op problemen en laat een agent oplossingen voorstellen die jij goedkeurt.",
-      "healthAccessStart": "Start een uur gezondheidstoegang, nadat je akkoord gaat met wat die toestaat.",
       "healthAccessExtend": "Voeg een uur toe aan je gezondheidstoegang.",
       "healthAccessEnd": "Beëindig je gezondheidstoegang nu en annuleer de wachtende goedkeuringen.",
       "healthScanStart": "Scan nu het hele huis op problemen.",
@@ -3380,7 +3380,9 @@
       "healthSetModel": "Kies het model van dat account.",
       "healthMarkFine": "Verplaats deze bevinding voor alle beheerders naar Waarschijnlijk in orde. Ze blijft in de lijst.",
       "healthMarkReal": "Behandel deze bevinding voor alle beheerders als aandachtspunt, met de ernst van de regels.",
-      "healthUseReviewerVerdict": "Verwijder het oordeel van de beheerder en toon weer dat van het model."
+      "healthUseReviewerVerdict": "Verwijder het oordeel van de beheerder en toon weer dat van het model.",
+      "healthClearResults": "Verwijder de resultaten van de laatste scan voor alle beheerders.",
+      "healthSettingsOpen": "Toon of verberg de instellingen van de gezondheidscheck."
     },
     "guide": {
       "title": "Gids",
@@ -3496,9 +3498,8 @@
       "ignoredTitle": "Genegeerde bevindingen",
       "exclusionsTitle": "Gezondheidsuitsluitingen",
       "turnedOff": "De gezondheidscheck staat uit in Instellingen.",
-      "accessOff": "De gezondheidstoegang staat uit. Start die om het huis te scannen en de gezondheidsagent oplossingen te laten voorstellen.",
+      "accessOff": "Gezondheidstoegang staat uit. Het huis scannen start hem.",
       "accessOn": "De gezondheidstoegang staat aan tot {time}.",
-      "accessStart": "Gezondheidstoegang starten",
       "accessExtend": "Verlengen",
       "accessEnd": "Nu beëindigen",
       "scanStart": "Het huis scannen",
@@ -3574,11 +3575,11 @@
       "askMany": "Bekijk deze {count} gezondheidsbevindingen: {items}. Lees ze allemaal, leg uit wat er mis is en stel de oplossingen voor die er zijn.",
       "askItem": "{name} ({ref})",
       "consentTitle": "Gezondheidstoegang starten?",
-      "consentIntro": "Met gezondheidstoegang kan de gezondheidsagent een uur lang je hele huis controleren.",
-      "consentRead": "Hij kan elk apparaat en elke entiteit lezen, behalve wat MESA verbiedt.",
-      "consentWrite": "Hij kan alleen iets wijzigen om een probleem op te lossen dat de scan vond, en pas nadat je die wijziging hebt goedgekeurd.",
-      "consentTime": "De toegang eindigt na een uur. Je kunt hem verlengen of eerder beëindigen.",
-      "consentAudit": "Het auditlogboek legt alles wat hij doet onder jouw naam vast.",
+      "consentIntro": "Met gezondheidstoegang kan de gezondheidsagent je huis een uur lang controleren. In die periode:",
+      "consentRead": "Kan hij elk apparaat en elke entiteit in je huis lezen, behalve die MESA verbiedt.",
+      "consentWrite": "Kan hij een probleem oplossen dat de scan vond, maar pas nadat jij die wijziging hebt goedgekeurd.",
+      "consentTime": "Na een uur, of als je hem zelf annuleert, wordt de gezondheidstoegang gesloten en heeft de gezondheidsagent geen toegang meer tot je huis. Je kunt hem verlengen als je meer tijd nodig hebt.",
+      "consentAudit": "Het auditlogboek legt alles vast wat de gezondheidsagent doet.",
       "consentAgree": "Gezondheidstoegang starten",
       "loadFailed": "Kan het gezondheidsrapport niet laden.",
       "grantFailed": "Kan de gezondheidstoegang niet starten.",
@@ -3737,7 +3738,16 @@
       "problemSensorNoDeviceClass": "Heeft een eenheid ({unit}) maar geen apparaatklasse",
       "evidenceAreaHints": "Ruimtes die de naam doet vermoeden",
       "evidenceUnit": "Eenheid",
-      "evidenceDeviceClasses": "Apparaatklassen voor deze eenheid"
+      "evidenceDeviceClasses": "Apparaatklassen voor deze eenheid",
+      "clearResults": "Scanresultaten wissen",
+      "clearTitle": "Alle scanresultaten wissen?",
+      "clearBody": "Dit verwijdert de bevindingen, samenvatting en beoordeling van de laatste scan voor alle beheerders. Genegeerde bevindingen, uitsluitingen en instellingen blijven. Correcties die op goedkeuring wachten, worden geannuleerd.",
+      "analyzing": "Bezig met analyseren...",
+      "problemBackupFailed": "De laatste automatische back-up is mislukt",
+      "evidenceLastAutomaticBackup": "Laatste automatische back-up",
+      "evidenceLastAttempt": "Laatste poging",
+      "problemBackupUnreachable": "Er worden nog steeds back-ups gemaakt, maar de plek met de nieuwste is niet bereikbaar",
+      "evidenceBackupDestinations": "Automatische back-ups gaan naar"
     }
   }
 }

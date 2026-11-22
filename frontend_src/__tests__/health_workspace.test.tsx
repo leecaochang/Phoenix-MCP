@@ -17,6 +17,8 @@ const startHealthScan = vi.fn();
 const getHealthScan = vi.fn();
 const getHealthSeries = vi.fn();
 const getHealthSettings = vi.fn();
+const clearHealthResults = vi.fn();
+const cancelHealthScan = vi.fn();
 const setHealthVerdict = vi.fn();
 const clearHealthVerdict = vi.fn();
 
@@ -29,6 +31,8 @@ vi.mock("../api", () => ({
     getHealthScan: (...a: unknown[]) => getHealthScan(...a),
     getHealthSeries: (...a: unknown[]) => getHealthSeries(...a),
     getHealthSettings: (...a: unknown[]) => getHealthSettings(...a),
+    clearHealthResults: (...a: unknown[]) => clearHealthResults(...a),
+    cancelHealthScan: (...a: unknown[]) => cancelHealthScan(...a),
     setHealthVerdict: (...a: unknown[]) => setHealthVerdict(...a),
     clearHealthVerdict: (...a: unknown[]) => clearHealthVerdict(...a),
   },
@@ -79,7 +83,9 @@ const area = (name: string) => screen.getByRole("region", { name });
 const rows = () => [...area("Findings").querySelectorAll<HTMLElement>("tbody tr[data-row]")];
 
 beforeEach(() => {
-  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict]) fn.mockReset();
+  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict, clearHealthResults, cancelHealthScan]) fn.mockReset();
+  clearHealthResults.mockResolvedValue({ cleared: true });
+  cancelHealthScan.mockResolvedValue({ cancelled: true });
   setHealthVerdict.mockResolvedValue({});
   clearHealthVerdict.mockResolvedValue({});
   getHealthSettings.mockResolvedValue({ ...SETTINGS });
@@ -140,6 +146,39 @@ describe("Health workspace", () => {
     // The Health model from Settings travels with the prompt, so the chat runs on it.
     expect(prompt).toMatchObject({ grantId: "health_abc", instanceId: "i-claude", model: "claude-sonnet-5-5" });
     expect(prompt!.text).toContain("Front door lock (hi1)");
+  });
+
+  it("keeps one row of actions, shows each section's state while scanning, then Analyzing, then the results", async () => {
+    getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high", name: "Front door lock" })]));
+    getHealthGrant.mockResolvedValue({ ...GRANT, scan: { id: "s2", grant_id: "health_abc", started_by: "u1", started_at: "2026-11-22T08:00:00Z",
+      status: "running", sections: { integrations: "done", devices: "running", logs: "waiting" } } });
+    getHealthScan.mockResolvedValue({ running: true, progress: { id: "s2", grant_id: "health_abc", started_by: "u1", started_at: "2026-11-22T08:00:00Z",
+      status: "running", sections: { integrations: "done", devices: "running", logs: "waiting" } } });
+    renderHealth();
+    const summary = area("Summary");
+    await waitFor(() => expect(summary).toHaveTextContent("Scanning the home..."));
+    expect(summary.querySelector(".phx-health-busy .spinner")).not.toBeNull();
+    expect(summary.querySelector(".phx-health-progress-running svg")).not.toBeNull();
+    expect(summary.querySelector(".phx-health-progress-done svg")).not.toBeNull();
+    expect(summary).not.toHaveTextContent("This home hasn't been scanned yet.");
+    expect(summary).not.toHaveTextContent("Front door lock");
+    const row = summary.querySelector(".phx-health-actions-row")!;
+    for (const name of ["Extend", "End now", "Cancel scan", "Clear scan results"]) {
+      expect(within(row as HTMLElement).getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(within(row as HTMLElement).queryByRole("button", { name: "Start Health access" })).toBeNull();
+    expect(within(row as HTMLElement).getByRole("button", { name: "Clear scan results" })).toBeDisabled();
+  });
+
+  it("clears the scan results only after you confirm", async () => {
+    getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high" })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(area("Summary")).getByRole("button", { name: "Clear scan results" }));
+    const dialog = await screen.findByRole("dialog", { name: "Clear all scan results?" });
+    expect(clearHealthResults).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Clear scan results" }));
+    await waitFor(() => expect(clearHealthResults).toHaveBeenCalledTimes(1));
   });
 
   it("starts a scan only after consent when there is no Health access", async () => {

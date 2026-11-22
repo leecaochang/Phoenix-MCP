@@ -169,7 +169,8 @@ class PhoenixAdminHealthScanView(PhoenixView):
 
 
 class PhoenixAdminHealthReportView(PhoenixView):
-    """GET the shared report; readable without a grant, and while Health is turned off."""
+    """GET the shared report, readable without a grant and while Health is turned off; DELETE clears
+    every scan result for all administrators (ignored findings and settings stay)."""
 
     url = "/api/phoenix-mcp/admin/health/report"
     name = "api:phoenix-mcp:admin:health:report"
@@ -180,6 +181,18 @@ class PhoenixAdminHealthReportView(PhoenixView):
         rid = request["phoenix_mcp_rid"]
         data: PhoenixData = self.hass.data[DOMAIN]
         return _ok(build_report(data.health_store, utcnow()), request_id=rid)
+
+    @require_admin
+    async def delete(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        found = _manager(self, rid)
+        if isinstance(found, web.Response):
+            return found
+        _data, manager = found
+        if not await manager.async_clear_results():
+            return _err("conflict", "Wait for the scan to finish first.", 409, rid, key="healthScanRunning")
+        _audit_admin(self.hass, request, rid, "health/clear")
+        return _ok({"cleared": True}, request_id=rid)
 
 
 def _finding(data: PhoenixData, ref: str) -> dict[str, Any] | None:

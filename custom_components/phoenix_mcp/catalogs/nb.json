@@ -444,7 +444,8 @@
       "healthFindingNotFound": "Dette funnet er ikke i den gjeldende rapporten.",
       "healthIgnoreModeInvalid": "Velg hvor lenge dette funnet skal ignoreres.",
       "approvalBatchContinueBoolean": "continue_on_failure må være true eller false.",
-      "healthVerdictInvalid": "Velg Sannsynligvis i orden eller Trenger oppmerksomhet."
+      "healthVerdictInvalid": "Velg Sannsynligvis i orden eller Trenger oppmerksomhet.",
+      "healthScanRunning": "Vent til skanningen er ferdig."
     },
     "agentchat": {
       "accessKey": "Tilgangsnøkkel",
@@ -3256,7 +3257,6 @@
       "menuSingleColumn": "Plasser arbeidsområdene og vindusverktøyene i én kolonne når det er plass.",
       "connectMethod": "Velg om appen sender tilgangsnøkkelen eller logger på med OAuth.",
       "wsHealth": "Skann hjemmet for problemer, og la en agent foreslå rettinger du godkjenner.",
-      "healthAccessStart": "Start én time med helsesjekktilgang etter at du har godtatt hva den tillater.",
       "healthAccessExtend": "Legg til én time i helsesjekktilgangen din.",
       "healthAccessEnd": "Avslutt helsesjekktilgangen din nå, og avbryt de ventende godkjenningene.",
       "healthScanStart": "Skann hele hjemmet for problemer nå.",
@@ -3299,7 +3299,9 @@
       "healthSetModel": "Velg modellen på kontoen.",
       "healthMarkFine": "Flytt dette funnet til Sannsynligvis i orden for alle administratorer. Det blir stående i listen.",
       "healthMarkReal": "Behandle dette funnet som at det krever oppmerksomhet, med reglenes alvorlighet, for alle administratorer.",
-      "healthUseReviewerVerdict": "Fjern administratorens vurdering og vis modellens igjen."
+      "healthUseReviewerVerdict": "Fjern administratorens vurdering og vis modellens igjen.",
+      "healthClearResults": "Fjern resultatene fra siste skanning for alle administratorer.",
+      "healthSettingsOpen": "Vis eller skjul innstillingene for Helsesjekk."
     },
     "guide": {
       "title": "Veiledning",
@@ -3415,9 +3417,8 @@
       "ignoredTitle": "Ignorerte funn",
       "exclusionsTitle": "Unntak fra helsesjekk",
       "turnedOff": "Helsesjekk er slått av i Innstillinger.",
-      "accessOff": "Helsesjekktilgang er av. Start den for å skanne hjemmet og la helsesjekkagenten foreslå rettinger.",
+      "accessOff": "Helsetilgang er av. Skanning av hjemmet starter den.",
       "accessOn": "Helsesjekktilgang er på til {time}.",
-      "accessStart": "Start helsesjekktilgang",
       "accessExtend": "Forleng",
       "accessEnd": "Avslutt nå",
       "scanStart": "Skann hjemmet",
@@ -3493,11 +3494,11 @@
       "askMany": "Se på disse {count} helsesjekkfunnene: {items}. Les hvert av dem, forklar hva som er galt, og foreslå rettingene som finnes.",
       "askItem": "{name} ({ref})",
       "consentTitle": "Starte helsesjekktilgang?",
-      "consentIntro": "Helsesjekktilgang lar helsesjekkagenten sjekke hele hjemmet ditt i én time.",
-      "consentRead": "Den kan lese alle enheter og entiteter, unntatt dem MESA forbyr.",
-      "consentWrite": "Den kan bare endre noe for å rette et problem skanningen fant, og bare etter at du har godkjent endringen.",
-      "consentTime": "Den slutter etter én time. Du kan forlenge den eller avslutte den tidligere.",
-      "consentAudit": "Revisjonsloggen registrerer alt den gjør, i ditt navn.",
+      "consentIntro": "Helsetilgang lar helseagenten sjekke hjemmet ditt i én time. I denne perioden:",
+      "consentRead": "Den kan lese alle enheter og entiteter i hjemmet ditt, unntatt dem MESA forbyr.",
+      "consentWrite": "Den kan rette et problem skanningen fant, men bare etter at du har godkjent endringen.",
+      "consentTime": "Etter én time, eller hvis du avbryter den selv, lukkes helsetilgangen, og helseagenten har ikke lenger tilgang til hjemmet ditt. Du kan forlenge den hvis du trenger mer tid.",
+      "consentAudit": "Revisjonsloggen registrerer alt helseagenten gjør.",
       "consentAgree": "Start helsesjekktilgang",
       "loadFailed": "Kunne ikke laste inn helsesjekkrapporten.",
       "grantFailed": "Kunne ikke starte helsesjekktilgang.",
@@ -3656,7 +3657,16 @@
       "problemSensorNoDeviceClass": "Har en enhet ({unit}) men ingen enhetsklasse",
       "evidenceAreaHints": "Områder navnet antyder",
       "evidenceUnit": "Enhet",
-      "evidenceDeviceClasses": "Enhetsklasser for denne enheten"
+      "evidenceDeviceClasses": "Enhetsklasser for denne enheten",
+      "clearResults": "Tøm skanneresultater",
+      "clearTitle": "Tømme alle skanneresultater?",
+      "clearBody": "Dette fjerner funnene, sammendraget og gjennomgangen fra siste skanning for alle administratorer. Ignorerte funn, unntak og innstillinger beholdes. Rettinger som venter på godkjenning, avbrytes.",
+      "analyzing": "Analyserer...",
+      "problemBackupFailed": "Den siste automatiske sikkerhetskopien mislyktes",
+      "evidenceLastAutomaticBackup": "Siste automatiske sikkerhetskopi",
+      "evidenceLastAttempt": "Siste forsøk",
+      "problemBackupUnreachable": "Sikkerhetskopier lages fortsatt, men stedet med den nyeste kan ikke nås",
+      "evidenceBackupDestinations": "Automatiske sikkerhetskopier lagres i"
     }
   },
   "voice": {

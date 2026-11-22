@@ -1317,7 +1317,8 @@
       "healthFindingNotFound": "Este hallazgo no está en el informe actual.",
       "healthIgnoreModeInvalid": "Elija durante cuánto tiempo ignorar este hallazgo.",
       "approvalBatchContinueBoolean": "continue_on_failure debe ser true o false.",
-      "healthVerdictInvalid": "Elija Probablemente bien o Requiere atención."
+      "healthVerdictInvalid": "Elija Probablemente bien o Requiere atención.",
+      "healthScanRunning": "Espera a que termine el análisis."
     },
     "accessKeys": {
       "announceAllHelp": "Ofrezca a los agentes de esta clave todas las herramientas, incluso las que no puede usar. Solo para solucionar problemas; consume más tokens.",
@@ -3250,7 +3251,6 @@
       "menuSingleColumn": "Coloque los espacios de trabajo y las herramientas de ventana en una sola columna cuando quepan.",
       "connectMethod": "Elija si la aplicación envía la clave de acceso o inicia sesión con OAuth.",
       "wsHealth": "Analice el hogar en busca de problemas y deje que un agente proponga correcciones que usted aprueba.",
-      "healthAccessStart": "Inicie una hora de acceso de salud, tras aceptar lo que permite.",
       "healthAccessExtend": "Añada una hora a su acceso de salud.",
       "healthAccessEnd": "Termine ahora su acceso de salud y cancele sus aprobaciones pendientes.",
       "healthScanStart": "Analice ahora todo el hogar en busca de problemas.",
@@ -3293,7 +3293,9 @@
       "healthSetModel": "Elija el modelo de esa cuenta.",
       "healthMarkFine": "Mueva este hallazgo a Probablemente bien para todos los administradores. Sigue en la lista.",
       "healthMarkReal": "Trate este hallazgo como que requiere atención, con la gravedad de las reglas, para todos los administradores.",
-      "healthUseReviewerVerdict": "Quite el criterio del administrador y vuelva a mostrar el del modelo."
+      "healthUseReviewerVerdict": "Quite el criterio del administrador y vuelva a mostrar el del modelo.",
+      "healthClearResults": "Eliminar los resultados del último análisis para todos los administradores.",
+      "healthSettingsOpen": "Mostrar u ocultar los ajustes de la revisión de salud."
     },
     "guide": {
       "title": "Guía",
@@ -3409,9 +3411,8 @@
       "ignoredTitle": "Hallazgos ignorados",
       "exclusionsTitle": "Exclusiones de salud",
       "turnedOff": "La revisión de salud está desactivada en Ajustes.",
-      "accessOff": "El acceso de salud está desactivado. Inícielo para analizar el hogar y dejar que el agente de salud proponga correcciones.",
+      "accessOff": "El acceso de salud está desactivado. Analizar el hogar lo inicia.",
       "accessOn": "El acceso de salud está activo hasta {time}.",
-      "accessStart": "Iniciar acceso de salud",
       "accessExtend": "Ampliar",
       "accessEnd": "Terminar ahora",
       "scanStart": "Analizar el hogar",
@@ -3487,11 +3488,11 @@
       "askMany": "Revise estos {count} hallazgos de salud: {items}. Lea cada uno, explique qué falla y proponga las correcciones que tengan.",
       "askItem": "{name} ({ref})",
       "consentTitle": "¿Iniciar el acceso de salud?",
-      "consentIntro": "El acceso de salud permite al agente de salud revisar todo su hogar durante una hora.",
-      "consentRead": "Puede leer todos los dispositivos y entidades, excepto los que MESA prohíbe.",
-      "consentWrite": "Solo puede cambiar algo para corregir un problema que encontró el análisis, y solo después de que usted apruebe ese cambio.",
-      "consentTime": "Termina al cabo de una hora. Puede ampliarlo o terminarlo antes.",
-      "consentAudit": "El registro de auditoría guarda todo lo que hace a su nombre.",
+      "consentIntro": "El acceso de salud permite que el agente de salud revise tu hogar durante una hora. Durante ese tiempo:",
+      "consentRead": "Puede leer todos los dispositivos y entidades de tu hogar, excepto los que MESA prohíbe.",
+      "consentWrite": "Puede corregir un problema que encontró el análisis, pero solo después de que apruebes ese cambio.",
+      "consentTime": "Después de una hora, o si lo cancelas manualmente, el acceso de salud se cierra y el agente de salud deja de tener acceso a tu hogar. Puedes ampliarlo si necesitas más tiempo.",
+      "consentAudit": "El registro de auditoría guarda todo lo que hace el agente de salud.",
       "consentAgree": "Iniciar acceso de salud",
       "loadFailed": "No se pudo cargar el informe de salud.",
       "grantFailed": "No se pudo iniciar el acceso de salud.",
@@ -3650,7 +3651,16 @@
       "problemSensorNoDeviceClass": "Tiene unidad ({unit}) pero no clase de dispositivo",
       "evidenceAreaHints": "Áreas que sugiere su nombre",
       "evidenceUnit": "Unidad",
-      "evidenceDeviceClasses": "Clases de dispositivo para esta unidad"
+      "evidenceDeviceClasses": "Clases de dispositivo para esta unidad",
+      "clearResults": "Borrar resultados del análisis",
+      "clearTitle": "¿Borrar todos los resultados del análisis?",
+      "clearBody": "Esto elimina los hallazgos, el resumen y la revisión del último análisis para todos los administradores. Los hallazgos ignorados, las exclusiones y los ajustes se conservan. Las correcciones pendientes de aprobación se cancelan.",
+      "analyzing": "Analizando...",
+      "problemBackupFailed": "La última copia de seguridad automática falló",
+      "evidenceLastAutomaticBackup": "Última copia de seguridad automática",
+      "evidenceLastAttempt": "Último intento",
+      "problemBackupUnreachable": "Se siguen haciendo copias de seguridad, pero no se puede acceder al lugar donde está la más reciente",
+      "evidenceBackupDestinations": "Las copias automáticas se guardan en"
     }
   },
   "notification": {

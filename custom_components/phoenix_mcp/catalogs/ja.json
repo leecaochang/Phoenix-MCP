@@ -1302,7 +1302,8 @@
       "healthFindingNotFound": "この検出結果は現在のレポートにありません。",
       "healthIgnoreModeInvalid": "この検出結果を無視する期間を選んでください。",
       "approvalBatchContinueBoolean": "continue_on_failure は true または false である必要があります。",
-      "healthVerdictInvalid": "「おそらく問題なし」か「対応が必要」を選んでください。"
+      "healthVerdictInvalid": "「おそらく問題なし」か「対応が必要」を選んでください。",
+      "healthScanRunning": "スキャンが終わるまでお待ちください。"
     },
     "agentchat": {
       "accessKey": "アクセスキー",
@@ -3250,7 +3251,6 @@
       "menuSingleColumn": "収まる場合は、ワークスペースとウィンドウのツールを一列に並べます。",
       "connectMethod": "アプリがアクセスキーを送信するか、OAuth でログインするかを選びます。",
       "wsHealth": "ホームの問題をスキャンし、あなたが承認する修正をエージェントに提案させます。",
-      "healthAccessStart": "許可される内容に同意した後、一時間のヘルスチェックのアクセスを開始します。",
       "healthAccessExtend": "ヘルスチェックのアクセスを一時間延長します。",
       "healthAccessEnd": "ヘルスチェックのアクセスを今すぐ終了し、承認待ちの操作をキャンセルします。",
       "healthScanStart": "ホーム全体の問題を今すぐスキャンします。",
@@ -3293,7 +3293,9 @@
       "healthSetModel": "そのアカウントのモデルを選びます。",
       "healthMarkFine": "すべての管理者に対して、この検出結果を「おそらく問題なし」に移します。一覧には残ります。",
       "healthMarkReal": "すべての管理者に対して、この検出結果をルールの重大度で対応が必要として扱います。",
-      "healthUseReviewerVerdict": "管理者の判断を取り消し、モデルの判断を再び表示します。"
+      "healthUseReviewerVerdict": "管理者の判断を取り消し、モデルの判断を再び表示します。",
+      "healthClearResults": "すべての管理者について前回のスキャン結果を削除します。",
+      "healthSettingsOpen": "ヘルスチェックの設定を表示または非表示にします。"
     },
     "guide": {
       "title": "ガイド",
@@ -3409,9 +3411,8 @@
       "ignoredTitle": "無視した検出結果",
       "exclusionsTitle": "ヘルスチェックの除外",
       "turnedOff": "ヘルスチェックは設定でオフになっています。",
-      "accessOff": "ヘルスチェックのアクセスはオフです。開始すると、ホームをスキャンし、ヘルスチェックのエージェントに修正を提案させることができます。",
+      "accessOff": "ヘルスアクセスはオフです。家をスキャンすると開始します。",
       "accessOn": "ヘルスチェックのアクセスは {time} までオンです。",
-      "accessStart": "ヘルスチェックのアクセスを開始",
       "accessExtend": "延長",
       "accessEnd": "今すぐ終了",
       "scanStart": "ホームをスキャン",
@@ -3487,11 +3488,11 @@
       "askMany": "これら {count} 件のヘルスチェックの検出結果を確認してください: {items}。それぞれを読み、何が問題かを説明し、用意されている修正を提案してください。",
       "askItem": "{name}（{ref}）",
       "consentTitle": "ヘルスチェックのアクセスを開始しますか？",
-      "consentIntro": "ヘルスチェックのアクセスにより、ヘルスチェックのエージェントが一時間、ホーム全体を確認できます。",
-      "consentRead": "MESA で禁止されたものを除き、すべてのデバイスとエンティティを読み取れます。",
-      "consentWrite": "変更できるのは、スキャンで見つかった問題を修正する場合だけで、その変更をあなたが承認した後に限られます。",
-      "consentTime": "一時間後に終了します。延長することも、早めに終了することもできます。",
-      "consentAudit": "実行したすべての操作は、あなたの名前で監査ログに記録されます。",
+      "consentIntro": "ヘルスアクセスにより、ヘルスエージェントは一時間あなたの家を確認できます。この間は次のとおりです。",
+      "consentRead": "MESA が禁止しているものを除き、家のすべてのデバイスとエンティティを読み取れます。",
+      "consentWrite": "スキャンで見つかった問題を修正できますが、その変更をあなたが承認した後に限ります。",
+      "consentTime": "一時間が過ぎるか、手動で取り消すと、ヘルスアクセスは終了し、ヘルスエージェントは家にアクセスできなくなります。時間が必要な場合は延長できます。",
+      "consentAudit": "監査ログには、ヘルスエージェントが行ったすべてが記録されます。",
       "consentAgree": "ヘルスチェックのアクセスを開始",
       "loadFailed": "ヘルスチェックのレポートを読み込めませんでした。",
       "grantFailed": "ヘルスチェックのアクセスを開始できませんでした。",
@@ -3650,7 +3651,16 @@
       "problemSensorNoDeviceClass": "単位 ({unit}) はあるがデバイスクラスがありません",
       "evidenceAreaHints": "名前から推測されるエリア",
       "evidenceUnit": "単位",
-      "evidenceDeviceClasses": "この単位のデバイスクラス"
+      "evidenceDeviceClasses": "この単位のデバイスクラス",
+      "clearResults": "スキャン結果を消去",
+      "clearTitle": "すべてのスキャン結果を消去しますか?",
+      "clearBody": "すべての管理者について、前回のスキャンの検出結果、要約、レビューを削除します。無視した検出結果、除外、設定は残ります。承認待ちの修正は取り消されます。",
+      "analyzing": "分析中...",
+      "problemBackupFailed": "前回の自動バックアップは失敗しました",
+      "evidenceLastAutomaticBackup": "前回の自動バックアップ",
+      "evidenceLastAttempt": "前回の試行",
+      "problemBackupUnreachable": "バックアップは引き続き作成されていますが、最新のバックアップの保存先に接続できません",
+      "evidenceBackupDestinations": "自動バックアップの保存先"
     }
   },
   "notification": {

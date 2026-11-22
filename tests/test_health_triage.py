@@ -231,3 +231,30 @@ async def test_an_administrator_verdict_needs_a_current_visible_finding(hass, he
     assert health.health_store.verdicts["hf_a"]["by"] == "admin-user-id"
     gone = await view.delete(make_admin_request(), ref="hf_a")
     assert json.loads(gone.text)["removed"] is True and "hf_a" not in health.health_store.verdicts
+
+
+def test_reasons_and_causes_are_kept_whole():
+    """The model's text is shown whole; only a runaway answer past the ceiling loses whole sentences
+    from its end, never part of one, and "e.g." is not a sentence's end."""
+    ids = {"f1": "hf_a", "f2": "hf_b"}
+
+    def cause(text: str) -> str:
+        return triage.parse_triage(json.dumps({"verdicts": [], "causes": [{"ids": ["f1", "f2"], "cause": text}]}), ids)[1][0]["cause"]
+
+    first = "Zigbee devices dropped at the same minutes (e.g. Hallway Window 2 at 19:36) when the coordinator restarted."
+    reboot = "The memory reboot automation ran at 03:38 and restarted Home Assistant."
+    three = " ".join([first, reboot, "An ESPHome connection error at 17:19 lines up with the Wi-Fi drop."])
+    assert cause(three) == three
+    reason = "One short reason. " + "Another sentence follows here. " * 8
+    answer = json.dumps({"verdicts": [{"id": "f1", "verdict": "real", "severity": "high", "reason": reason}]})
+    assert triage.parse_triage(answer, ids)[0]["hf_a"]["reason"] == reason.strip()
+
+    runaway = " ".join([first] + [reboot] * 40)
+    kept = cause(runaway)
+    assert len(kept) <= triage.MODEL_TEXT_CEILING and runaway.startswith(kept) and kept.endswith("Home Assistant.")
+    for pad in range(0, 120, 7):
+        examples = " ".join(["x" * pad + "."] + [first] * 30)
+        assert cause(examples).endswith("restarted."), pad
+    one_sentence = "word " * 600 + "end."
+    assert cause(one_sentence) == one_sentence.strip()
+    assert cause("短句。" * 1000).endswith("。")

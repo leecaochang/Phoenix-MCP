@@ -287,21 +287,29 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     labelKey: "health.workspace",
     helpKey: "help.wsHealth",
     icon: "health",
-    windows: ["healthSummary", "healthFindings", "healthDetails", "healthIgnored", "healthExclusions", "attention"],
-    // Summary above Findings on the left, Finding Details beside them. Ignored Findings and Health
-    // Exclusions open floating from Findings' tools; the rest of Health's settings are in Settings.
+    windows: ["healthSummary", "healthFindings", "healthDetails", "healthIgnored", "healthExclusions", "settingsHealth", "attention"],
+    // Summary above Findings on the left, Finding Details beside them. Ignored Findings, Health
+    // Exclusions and the Health Checkup settings open floating from Findings' tools.
     arrange: (api, add) => {
       add("healthFindings");
       add("healthDetails", { referencePanel: "healthFindings", direction: "right" });
       add("healthSummary", { referencePanel: "healthFindings", direction: "above" });
       share(api, "healthFindings", 0.55);
     },
-    heights: { healthSummary: 300, healthFindings: 520 },
+    // Summary and Findings share the column's height equally.
+    heights: { healthSummary: 500, healthFindings: 500 },
     closedAt: {
       healthIgnored: { neighbor: "", side: "bottom", host: "float" },
       healthExclusions: { neighbor: "", side: "bottom", host: "float" },
+      settingsHealth: { neighbor: "", side: "bottom", host: "float" },
     },
-    toolWindows: ["healthIgnored", "healthExclusions"],
+    toolWindows: ["healthIgnored", "healthExclusions", "settingsHealth"],
+    floatWidths: { settingsHealth: 520 },
+    // The floating windows are as tall as what they hold, up to the workspace's own height.
+    contentWindows: ["healthIgnored", "healthExclusions", "settingsHealth"],
+    contentMax: { healthIgnored: 1, healthExclusions: 1, settingsHealth: 1 },
+    // 1: Summary and Findings start at half the height each.
+    layoutVersion: 1,
     fit: true,
   },
   my: {

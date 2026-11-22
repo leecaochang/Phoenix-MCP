@@ -444,7 +444,8 @@
       "healthFindingNotFound": "Dette fund er ikke i den aktuelle rapport.",
       "healthIgnoreModeInvalid": "Vælg, hvor længe dette fund skal ignoreres.",
       "approvalBatchContinueBoolean": "continue_on_failure skal være true eller false.",
-      "healthVerdictInvalid": "Vælg Sandsynligvis i orden eller Kræver opmærksomhed."
+      "healthVerdictInvalid": "Vælg Sandsynligvis i orden eller Kræver opmærksomhed.",
+      "healthScanRunning": "Vent, til scanningen er færdig."
     },
     "agentchat": {
       "accessKey": "Adgangsnøgle",
@@ -3256,7 +3257,6 @@
       "menuSingleColumn": "Placer arbejdsområderne og vinduesværktøjerne i én kolonne, når der er plads.",
       "connectMethod": "Vælg, om appen sender adgangsnøglen eller logger ind med OAuth.",
       "wsHealth": "Scan hjemmet for problemer, og lad en agent foreslå rettelser, som du godkender.",
-      "healthAccessStart": "Start en times sundhedsadgang, når du har accepteret, hvad den tillader.",
       "healthAccessExtend": "Føj en time til din sundhedsadgang.",
       "healthAccessEnd": "Afslut din sundhedsadgang nu, og annullér dens ventende godkendelser.",
       "healthScanStart": "Scan hele hjemmet for problemer nu.",
@@ -3299,7 +3299,9 @@
       "healthSetModel": "Vælg modellen på kontoen.",
       "healthMarkFine": "Flyt dette fund til Sandsynligvis i orden for alle administratorer. Det forbliver på listen.",
       "healthMarkReal": "Behandl dette fund som krævende opmærksomhed, med reglernes alvor, for alle administratorer.",
-      "healthUseReviewerVerdict": "Fjern administratorens vurdering, og vis modellens igen."
+      "healthUseReviewerVerdict": "Fjern administratorens vurdering, og vis modellens igen.",
+      "healthClearResults": "Fjern den seneste scannings resultater for alle administratorer.",
+      "healthSettingsOpen": "Vis eller skjul indstillingerne for Sundhedstjek."
     },
     "guide": {
       "title": "Guide",
@@ -3415,9 +3417,8 @@
       "ignoredTitle": "Ignorerede fund",
       "exclusionsTitle": "Undtagelser fra sundhedstjek",
       "turnedOff": "Sundhedstjek er slået fra i Indstillinger.",
-      "accessOff": "Sundhedsadgang er slået fra. Start den for at scanne hjemmet og lade sundhedsagenten foreslå rettelser.",
+      "accessOff": "Sundhedsadgang er slået fra. Den starter, når du scanner hjemmet.",
       "accessOn": "Sundhedsadgang er slået til indtil {time}.",
-      "accessStart": "Start sundhedsadgang",
       "accessExtend": "Forlæng",
       "accessEnd": "Afslut nu",
       "scanStart": "Scan hjemmet",
@@ -3493,11 +3494,11 @@
       "askMany": "Se på disse {count} sundhedsfund: {items}. Læs hvert enkelt, forklar, hvad der er galt, og foreslå de rettelser, der findes.",
       "askItem": "{name} ({ref})",
       "consentTitle": "Start sundhedsadgang?",
-      "consentIntro": "Med sundhedsadgang kan sundhedsagenten kontrollere hele dit hjem i en time.",
-      "consentRead": "Den kan læse alle enheder og entiteter undtagen dem, MESA forbyder.",
-      "consentWrite": "Den kan kun ændre noget for at rette et problem, som scanningen fandt, og kun efter at du har godkendt ændringen.",
-      "consentTime": "Den slutter efter en time. Du kan forlænge den eller afslutte den før.",
-      "consentAudit": "Revisionsloggen registrerer alt, hvad den gør, under dit navn.",
+      "consentIntro": "Sundhedsadgang lader sundhedsagenten tjekke dit hjem i én time. I den periode:",
+      "consentRead": "Den kan læse alle enheder og entiteter i dit hjem, undtagen dem MESA forbyder.",
+      "consentWrite": "Den kan rette et problem, scanningen fandt, men først når du har godkendt ændringen.",
+      "consentTime": "Efter en time, eller hvis du selv afbryder den, lukkes sundhedsadgangen, og sundhedsagenten har ikke længere adgang til dit hjem. Du kan forlænge den, hvis du har brug for mere tid.",
+      "consentAudit": "Revisionsloggen registrerer alt, hvad sundhedsagenten gør.",
       "consentAgree": "Start sundhedsadgang",
       "loadFailed": "Sundhedsrapporten kunne ikke indlæses.",
       "grantFailed": "Sundhedsadgang kunne ikke startes.",
@@ -3656,7 +3657,16 @@
       "problemSensorNoDeviceClass": "Har en enhed ({unit}) men ingen enhedsklasse",
       "evidenceAreaHints": "Områder navnet antyder",
       "evidenceUnit": "Enhed",
-      "evidenceDeviceClasses": "Enhedsklasser for denne enhed"
+      "evidenceDeviceClasses": "Enhedsklasser for denne enhed",
+      "clearResults": "Ryd scanningsresultater",
+      "clearTitle": "Ryd alle scanningsresultater?",
+      "clearBody": "Dette fjerner den seneste scannings fund, opsummering og gennemgang for alle administratorer. Ignorerede fund, undtagelser og indstillinger bevares. Rettelser, der venter på godkendelse, annulleres.",
+      "analyzing": "Analyserer...",
+      "problemBackupFailed": "Den seneste automatiske sikkerhedskopi mislykkedes",
+      "evidenceLastAutomaticBackup": "Seneste automatiske sikkerhedskopi",
+      "evidenceLastAttempt": "Seneste forsøg",
+      "problemBackupUnreachable": "Sikkerhedskopier laves stadig, men stedet med den nyeste kan ikke nås",
+      "evidenceBackupDestinations": "Automatiske sikkerhedskopier gemmes i"
     }
   },
   "voice": {

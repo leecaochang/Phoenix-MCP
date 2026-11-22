@@ -854,7 +854,8 @@
       "healthFindingNotFound": "当前报告中没有此发现。",
       "healthIgnoreModeInvalid": "请选择忽略此发现的时长。",
       "approvalBatchContinueBoolean": "continue_on_failure 必须为 true 或 false。",
-      "healthVerdictInvalid": "请选择“可能正常”或“需要处理”。"
+      "healthVerdictInvalid": "请选择“可能正常”或“需要处理”。",
+      "healthScanRunning": "请等待扫描完成。"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -3250,7 +3251,6 @@
       "menuSingleColumn": "空间足够时，将工作区和窗口工具放在同一列。",
       "connectMethod": "选择应用是发送访问密钥还是通过 OAuth 登录。",
       "wsHealth": "扫描家庭中的问题，并让智能体提出需您批准的修复方案。",
-      "healthAccessStart": "在您同意其允许的操作后，开始一小时的健康检查访问。",
       "healthAccessExtend": "将健康检查访问延长一小时。",
       "healthAccessEnd": "立即结束健康检查访问，并取消其等待中的审批。",
       "healthScanStart": "立即扫描整个家庭中的问题。",
@@ -3293,7 +3293,9 @@
       "healthSetModel": "选择该账户的模型。",
       "healthMarkFine": "为所有管理员将此发现移到“可能正常”。它仍会列出。",
       "healthMarkReal": "为所有管理员将此发现按规则的严重程度视为需要处理。",
-      "healthUseReviewerVerdict": "移除管理员的判断，重新显示模型的判断。"
+      "healthUseReviewerVerdict": "移除管理员的判断，重新显示模型的判断。",
+      "healthClearResults": "为所有管理员删除上次扫描的结果。",
+      "healthSettingsOpen": "显示或隐藏健康检查设置。"
     },
     "guide": {
       "title": "指南",
@@ -3409,9 +3411,8 @@
       "ignoredTitle": "已忽略的发现",
       "exclusionsTitle": "健康检查排除项",
       "turnedOff": "健康检查已在设置中关闭。",
-      "accessOff": "健康检查访问已关闭。开始访问后，即可扫描家庭并让健康检查智能体提出修复方案。",
+      "accessOff": "健康访问权限已关闭。扫描家时会开启它。",
       "accessOn": "健康检查访问在 {time} 前保持开启。",
-      "accessStart": "开始健康检查访问",
       "accessExtend": "延长",
       "accessEnd": "立即结束",
       "scanStart": "扫描家庭",
@@ -3487,11 +3488,11 @@
       "askMany": "请查看这 {count} 个健康检查发现：{items}。逐一阅读，解释问题所在，并提出它们各自的修复方案。",
       "askItem": "{name}（{ref}）",
       "consentTitle": "开始健康检查访问？",
-      "consentIntro": "健康检查访问允许健康检查智能体在一小时内检查您的整个家庭。",
-      "consentRead": "它可以读取所有设备和实体，但 MESA 禁止的除外。",
-      "consentWrite": "它只能为修复扫描发现的问题而进行更改，并且必须在您批准该更改之后。",
-      "consentTime": "访问在一小时后结束。您可以延长或提前结束。",
-      "consentAudit": "审计日志会以您的名义记录它执行的所有操作。",
+      "consentIntro": "健康访问权限允许健康代理在一小时内检查你的家。在此期间：",
+      "consentRead": "它可以读取你家中的所有设备和实体，MESA 禁止的除外。",
+      "consentWrite": "它可以修复扫描发现的问题，但必须在你批准该更改之后。",
+      "consentTime": "一小时后，或者你手动取消时，健康访问权限会关闭，健康代理将不再能访问你的家。如果需要更多时间，可以延长。",
+      "consentAudit": "审计日志会记录健康代理所做的一切。",
       "consentAgree": "开始健康检查访问",
       "loadFailed": "无法加载健康检查报告。",
       "grantFailed": "无法开始健康检查访问。",
@@ -3650,7 +3651,16 @@
       "problemSensorNoDeviceClass": "有单位（{unit}）但没有设备类别",
       "evidenceAreaHints": "名称暗示的区域",
       "evidenceUnit": "单位",
-      "evidenceDeviceClasses": "此单位对应的设备类别"
+      "evidenceDeviceClasses": "此单位对应的设备类别",
+      "clearResults": "清除扫描结果",
+      "clearTitle": "清除所有扫描结果？",
+      "clearBody": "这会为所有管理员删除上次扫描的发现、摘要和审阅。已忽略的发现、排除项和设置会保留。等待批准的修复会被取消。",
+      "analyzing": "正在分析...",
+      "problemBackupFailed": "上次自动备份失败",
+      "evidenceLastAutomaticBackup": "上次自动备份",
+      "evidenceLastAttempt": "上次尝试",
+      "problemBackupUnreachable": "备份仍在进行，但存放最新备份的位置当前无法访问",
+      "evidenceBackupDestinations": "自动备份保存到"
     }
   },
   "notification": {

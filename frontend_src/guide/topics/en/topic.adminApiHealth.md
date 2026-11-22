@@ -38,10 +38,13 @@ Send `instance_id` and `model` to have that AI model review the findings and wri
 ## Report {#report}
 
 ```
-GET /api/phoenix-mcp/admin/health/report
+GET    /api/phoenix-mcp/admin/health/report
+DELETE /api/phoenix-mcp/admin/health/report
 ```
 
 Answers the last scan, shared by every administrator. `scan` holds when it ran and `coverage` per section. `summary` holds the model's text and, in `sent`, exactly what the model was given.
+
+`DELETE` clears every scan result for all administrators: findings, summary, review and verdicts. Ignored findings, exclusions and settings stay, and fixes waiting for approval are cancelled. While a scan runs it answers `conflict` with `adminError.healthScanRunning`.
 
 Each finding has a `ref`, `section`, `severity` (`high`, `medium`, `low`), `problem`, `name`, `params`, and either a `fix` or a `manual` reason. `ignored`, `new`, and `fixable` are worked out for you; `resolved` lists findings the last scan no longer found. A home never scanned answers `"scan": null`.
 

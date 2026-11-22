@@ -17,6 +17,8 @@ Problems that share a cause are one finding. When a hub or an integration is dow
 
 Show one section or severity, or search by name, problem or area. Ignored findings leave the list; see them in [{{label:health.ignoredTitle}}](guide:window.healthIgnored).
 
+The toolbar also opens [{{label:health.ignoredTitle}}](guide:window.healthIgnored), [{{label:health.exclusionsTitle}}](guide:window.healthExclusions) and the [{{label:settings.healthLabel}}](guide:window.settingsHealth) settings over the workspace.
+
 ## Asking the agent {#ask}
 
 Select **{{label:health.selectMany}}**, tick the findings, then send them to the Health agent in Agent Chat. The agent reads each finding, explains it, and proposes the fixes it can. Each fix waits for your approval in [{{label:shell.tabApprovals}}](guide:workspace.approvals), where fixes proposed together form [one plan](guide:window.review#health-plan).

@@ -5,7 +5,7 @@ Your Health access, the scan, and a short account of what the last scan found.
 
 ## Health access {#access}
 
-The Health agent needs Health access to read the home and propose fixes. Select **{{label:health.accessStart}}** and agree to what it allows:
+The Health agent needs Health access to read the home and propose fixes. The first **{{label:health.scanStart}}** or **{{label:health.askAgent}}** asks you to agree to what it allows:
 
 - It reads every device and entity, except those MESA prohibits.
 - It changes something only to fix a problem the scan found, and only after you approve that change.
@@ -17,6 +17,8 @@ Access is yours alone. Other administrators start their own. It ends when you st
 
 **{{label:health.scanStart}}** checks the whole home, section by section, and shows each section's progress. **{{label:health.scanCancel}}** stops it. Sections that finished keep their new results, and the rest keep the previous ones. One scan runs at a time for the whole home.
 
+Each section shows a coloured mark while it waits, scans and finishes. **{{label:health.analyzing}}** follows while the Health model reviews the findings, then the results take the place of the progress.
+
 The scan only reads. It takes a few seconds on most homes.
 
 ## Results {#results}
@@ -24,6 +26,8 @@ The scan only reads. It takes a few seconds on most homes.
 The counts show how many findings of each severity are open, and how many were judged probably fine. The Health model writes a short summary after the scan. **{{label:health.whatWasSent}}** shows exactly what the model received: problem types, counts and names, never entity IDs or log text.
 
 The coverage list shows what each section checked, and which sections were turned off, ran out of time or were skipped.
+
+**{{label:health.clearResults}}** removes the last scan's results for every administrator. Ignored findings, exclusions and settings stay, and fixes still waiting for approval are cancelled.
 
 ## Review {#review}
 

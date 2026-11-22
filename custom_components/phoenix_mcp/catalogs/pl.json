@@ -1389,7 +1389,8 @@
       "healthFindingNotFound": "Tego wyniku nie ma w bieżącym raporcie.",
       "healthIgnoreModeInvalid": "Wybierz, jak długo ignorować ten wynik.",
       "approvalBatchContinueBoolean": "continue_on_failure musi mieć wartość true lub false.",
-      "healthVerdictInvalid": "Wybierz Prawdopodobnie w porządku lub Wymaga uwagi."
+      "healthVerdictInvalid": "Wybierz Prawdopodobnie w porządku lub Wymaga uwagi.",
+      "healthScanRunning": "Poczekaj na zakończenie skanowania."
     },
     "wizard": {
       "accessSub": "Wybierz trójkąt obok <code>light</code>, aby otworzyć grupę świateł. Zawiera ona Twoje urządzenia oświetleniowe; wybierz trójkąt obok urządzenia, aby zobaczyć jego encje. Możesz też wpisać nazwę światła w polu filtra. Następnie wybierz <strong>W</strong> przy świetle, które możesz sprawdzić, aby agent mógł je odczytywać i nim sterować. Więcej uprawnień możesz dodać później.",
@@ -3405,7 +3406,6 @@
       "menuSingleColumn": "Umieść obszary robocze i narzędzia okien w jednej kolumnie, gdy się mieszczą.",
       "connectMethod": "Wybierz, czy aplikacja wysyła klucz dostępu, czy loguje się przez OAuth.",
       "wsHealth": "Skanuj dom w poszukiwaniu problemów i pozwól agentowi proponować poprawki, które zatwierdzasz.",
-      "healthAccessStart": "Uruchom godzinny dostęp do przeglądu stanu po zaakceptowaniu tego, na co pozwala.",
       "healthAccessExtend": "Dodaj godzinę do swojego dostępu do przeglądu stanu.",
       "healthAccessEnd": "Zakończ teraz swój dostęp do przeglądu stanu i anuluj jego oczekujące zatwierdzenia.",
       "healthScanStart": "Przeskanuj teraz cały dom w poszukiwaniu problemów.",
@@ -3448,7 +3448,9 @@
       "healthSetModel": "Wybierz model na tym koncie.",
       "healthMarkFine": "Przenieś ten wynik do grupy Prawdopodobnie w porządku dla wszystkich administratorów. Pozostaje na liście.",
       "healthMarkReal": "Traktuj ten wynik jako wymagający uwagi, z wagą z reguł, dla wszystkich administratorów.",
-      "healthUseReviewerVerdict": "Usuń ocenę administratora i ponownie pokaż ocenę modelu."
+      "healthUseReviewerVerdict": "Usuń ocenę administratora i ponownie pokaż ocenę modelu.",
+      "healthClearResults": "Usuń wyniki ostatniego skanowania dla wszystkich administratorów.",
+      "healthSettingsOpen": "Pokaż lub ukryj ustawienia przeglądu stanu."
     },
     "guide": {
       "title": "Przewodnik",
@@ -3566,9 +3568,8 @@
       "ignoredTitle": "Ignorowane wyniki",
       "exclusionsTitle": "Wykluczenia z przeglądu stanu",
       "turnedOff": "Przegląd stanu jest wyłączony w Ustawieniach.",
-      "accessOff": "Dostęp do przeglądu stanu jest wyłączony. Uruchom go, aby przeskanować dom i pozwolić agentowi przeglądu stanu proponować poprawki.",
+      "accessOff": "Dostęp do przeglądu stanu jest wyłączony. Skanowanie domu go uruchamia.",
       "accessOn": "Dostęp do przeglądu stanu jest włączony do {time}.",
-      "accessStart": "Uruchom dostęp do przeglądu stanu",
       "accessExtend": "Przedłuż",
       "accessEnd": "Zakończ teraz",
       "scanStart": "Skanuj dom",
@@ -3650,11 +3651,11 @@
       "askMany": "Przyjrzyj się tym wynikom przeglądu stanu ({count}): {items}. Przeczytaj każdy, wyjaśnij, co jest nie tak, i zaproponuj dostępne poprawki.",
       "askItem": "{name} ({ref})",
       "consentTitle": "Uruchomić dostęp do przeglądu stanu?",
-      "consentIntro": "Dostęp do przeglądu stanu pozwala agentowi przeglądu stanu sprawdzać cały dom przez godzinę.",
-      "consentRead": "Może odczytywać wszystkie urządzenia i encje, z wyjątkiem tych, których MESA zabrania.",
-      "consentWrite": "Może coś zmienić tylko po to, aby usunąć problem znaleziony podczas skanowania, i dopiero gdy zatwierdzisz tę zmianę.",
-      "consentTime": "Kończy się po godzinie. Możesz go przedłużyć lub zakończyć wcześniej.",
-      "consentAudit": "Dziennik audytu zapisuje wszystko, co robi, w Twoim imieniu.",
+      "consentIntro": "Dostęp do przeglądu stanu pozwala agentowi stanu sprawdzać Twój dom przez godzinę. W tym czasie:",
+      "consentRead": "Może odczytać każde urządzenie i encję w Twoim domu, z wyjątkiem tych, których zabrania MESA.",
+      "consentWrite": "Może naprawić problem znaleziony przez skanowanie, ale dopiero po zatwierdzeniu tej zmiany przez Ciebie.",
+      "consentTime": "Po godzinie, lub gdy anulujesz go ręcznie, dostęp zostaje zamknięty, a agent stanu traci dostęp do Twojego domu. Możesz go przedłużyć, jeśli potrzebujesz więcej czasu.",
+      "consentAudit": "Dziennik audytu rejestruje wszystko, co robi agent stanu.",
       "consentAgree": "Uruchom dostęp do przeglądu stanu",
       "loadFailed": "Nie udało się wczytać raportu przeglądu stanu.",
       "grantFailed": "Nie udało się uruchomić dostępu do przeglądu stanu.",
@@ -3821,7 +3822,16 @@
       "problemSensorNoDeviceClass": "Ma jednostkę ({unit}), ale brak klasy urządzenia",
       "evidenceAreaHints": "Obszary sugerowane przez nazwę",
       "evidenceUnit": "Jednostka",
-      "evidenceDeviceClasses": "Klasy urządzeń dla tej jednostki"
+      "evidenceDeviceClasses": "Klasy urządzeń dla tej jednostki",
+      "clearResults": "Wyczyść wyniki skanowania",
+      "clearTitle": "Wyczyścić wszystkie wyniki skanowania?",
+      "clearBody": "Usuwa wyniki, podsumowanie i ocenę ostatniego skanowania dla wszystkich administratorów. Zignorowane wyniki, wykluczenia i ustawienia zostają. Poprawki czekające na zatwierdzenie zostaną anulowane.",
+      "analyzing": "Analizowanie...",
+      "problemBackupFailed": "Ostatnia automatyczna kopia zapasowa nie powiodła się",
+      "evidenceLastAutomaticBackup": "Ostatnia automatyczna kopia zapasowa",
+      "evidenceLastAttempt": "Ostatnia próba",
+      "problemBackupUnreachable": "Kopie zapasowe są nadal tworzone, ale miejsce z najnowszą kopią jest nieosiągalne",
+      "evidenceBackupDestinations": "Automatyczne kopie zapasowe trafiają do"
     }
   }
 }

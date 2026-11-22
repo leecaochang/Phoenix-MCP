@@ -444,7 +444,8 @@
       "healthFindingNotFound": "Tätä havaintoa ei ole nykyisessä raportissa.",
       "healthIgnoreModeInvalid": "Valitse, kuinka kauan tämä havainto ohitetaan.",
       "approvalBatchContinueBoolean": "continue_on_failure on oltava true tai false.",
-      "healthVerdictInvalid": "Valitse Luultavasti kunnossa tai Vaatii huomiota."
+      "healthVerdictInvalid": "Valitse Luultavasti kunnossa tai Vaatii huomiota.",
+      "healthScanRunning": "Odota, että skannaus valmistuu."
     },
     "agentchat": {
       "accessKey": "Käyttöavain",
@@ -3256,7 +3257,6 @@
       "menuSingleColumn": "Sijoita työtilat ja ikkunatyökalut yhteen sarakkeeseen, kun ne mahtuvat.",
       "connectMethod": "Valitse, lähettääkö sovellus käyttöavaimen vai kirjautuuko se OAuthilla.",
       "wsHealth": "Skannaa koti ongelmien varalta ja anna agentin ehdottaa ratkaisuja, jotka hyväksyt.",
-      "healthAccessStart": "Aloita tunnin kuntotarkastuksen käyttöoikeus, kun olet suostunut siihen, mitä se sallii.",
       "healthAccessExtend": "Lisää tunti kuntotarkastuksen käyttöoikeuteesi.",
       "healthAccessEnd": "Lopeta kuntotarkastuksen käyttöoikeutesi nyt ja peruuta sen odottavat hyväksynnät.",
       "healthScanStart": "Skannaa koko koti ongelmien varalta nyt.",
@@ -3299,7 +3299,9 @@
       "healthSetModel": "Valitse tilin malli.",
       "healthMarkFine": "Siirrä tämä havainto kaikille ylläpitäjille kohtaan Luultavasti kunnossa. Se pysyy luettelossa.",
       "healthMarkReal": "Käsittele tätä havaintoa huomiota vaativana sääntöjen vakavuudella kaikille ylläpitäjille.",
-      "healthUseReviewerVerdict": "Poista ylläpitäjän arvio ja näytä mallin arvio uudelleen."
+      "healthUseReviewerVerdict": "Poista ylläpitäjän arvio ja näytä mallin arvio uudelleen.",
+      "healthClearResults": "Poista viimeisimmän skannauksen tulokset kaikilta ylläpitäjiltä.",
+      "healthSettingsOpen": "Näytä tai piilota kuntotarkastuksen asetukset."
     },
     "guide": {
       "title": "Opas",
@@ -3415,9 +3417,8 @@
       "ignoredTitle": "Ohitetut havainnot",
       "exclusionsTitle": "Kuntotarkastuksen poissulkemiset",
       "turnedOff": "Kuntotarkastus on poistettu käytöstä asetuksissa.",
-      "accessOff": "Kuntotarkastuksen käyttöoikeus ei ole voimassa. Aloita se, niin voit skannata kodin ja antaa kuntotarkastusagentin ehdottaa ratkaisuja.",
+      "accessOff": "Käyttöoikeus on pois päältä. Kodin skannaus käynnistää sen.",
       "accessOn": "Kuntotarkastuksen käyttöoikeus on voimassa {time} asti.",
-      "accessStart": "Aloita kuntotarkastuksen käyttöoikeus",
       "accessExtend": "Jatka",
       "accessEnd": "Lopeta nyt",
       "scanStart": "Skannaa koti",
@@ -3493,11 +3494,11 @@
       "askMany": "Katso näitä kuntotarkastuksen havaintoja ({count}): {items}. Lue jokainen, selitä, mikä on vialla, ja ehdota niiden ratkaisuja.",
       "askItem": "{name} ({ref})",
       "consentTitle": "Aloitetaanko kuntotarkastuksen käyttöoikeus?",
-      "consentIntro": "Kuntotarkastuksen käyttöoikeus antaa kuntotarkastusagentin tarkistaa koko kotisi tunnin ajan.",
-      "consentRead": "Se voi lukea kaikkia laitteita ja entiteettejä, paitsi niitä, jotka MESA estää.",
-      "consentWrite": "Se voi muuttaa jotain vain korjatakseen skannauksen löytämän ongelman ja vasta, kun olet hyväksynyt muutoksen.",
-      "consentTime": "Se päättyy tunnin kuluttua. Voit jatkaa sitä tai lopettaa sen aiemmin.",
-      "consentAudit": "Tarkastusloki kirjaa kaiken, mitä se tekee, sinun nimissäsi.",
+      "consentIntro": "Kuntotarkastuksen käyttöoikeus antaa kuntoagentin tarkistaa kotisi tunnin ajan. Sinä aikana:",
+      "consentRead": "Se voi lukea kaikki kotisi laitteet ja entiteetit, paitsi ne, jotka MESA kieltää.",
+      "consentWrite": "Se voi korjata skannauksen löytämän ongelman, mutta vasta kun olet hyväksynyt muutoksen.",
+      "consentTime": "Tunnin kuluttua, tai jos peruutat sen itse, käyttöoikeus suljetaan eikä kuntoagentilla ole enää pääsyä kotiisi. Voit jatkaa sitä, jos tarvitset lisää aikaa.",
+      "consentAudit": "Tarkastusloki tallentaa kaiken, mitä kuntoagentti tekee.",
       "consentAgree": "Aloita kuntotarkastuksen käyttöoikeus",
       "loadFailed": "Kuntotarkastuksen raporttia ei voitu ladata.",
       "grantFailed": "Kuntotarkastuksen käyttöoikeutta ei voitu aloittaa.",
@@ -3656,7 +3657,16 @@
       "problemSensorNoDeviceClass": "Sillä on yksikkö ({unit}) mutta ei laiteluokkaa",
       "evidenceAreaHints": "Nimen viittaamat alueet",
       "evidenceUnit": "Yksikkö",
-      "evidenceDeviceClasses": "Tämän yksikön laiteluokat"
+      "evidenceDeviceClasses": "Tämän yksikön laiteluokat",
+      "clearResults": "Tyhjennä skannauksen tulokset",
+      "clearTitle": "Tyhjennetäänkö kaikki skannauksen tulokset?",
+      "clearBody": "Tämä poistaa viimeisimmän skannauksen havainnot, yhteenvedon ja arvion kaikilta ylläpitäjiltä. Ohitetut havainnot, poissulut ja asetukset säilyvät. Hyväksyntää odottavat korjaukset perutaan.",
+      "analyzing": "Analysoidaan...",
+      "problemBackupFailed": "Viimeisin automaattinen varmuuskopio epäonnistui",
+      "evidenceLastAutomaticBackup": "Viimeisin automaattinen varmuuskopio",
+      "evidenceLastAttempt": "Viimeisin yritys",
+      "problemBackupUnreachable": "Varmuuskopioita tehdään yhä, mutta uusimman tallennuspaikkaan ei saada yhteyttä",
+      "evidenceBackupDestinations": "Automaattiset varmuuskopiot tallennetaan kohteeseen"
     }
   },
   "voice": {

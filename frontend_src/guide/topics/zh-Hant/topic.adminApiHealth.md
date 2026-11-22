@@ -38,10 +38,13 @@ DELETE /api/phoenix-mcp/admin/health/scan
 ## 報告 {#report}
 
 ```
-GET /api/phoenix-mcp/admin/health/report
+GET    /api/phoenix-mcp/admin/health/report
+DELETE /api/phoenix-mcp/admin/health/report
 ```
 
 傳回所有管理員共用的最近一次掃描。`scan` 包含執行時間和每個部分的 `coverage`。`summary` 包含模型的文字，以及 `sent` 中模型收到的確切內容。
+
+`DELETE` 為所有管理員清除所有掃描結果：發現、摘要、審閱和判斷。已忽略的發現、排除項和設定會保留，等待核准的修復會被取消。掃描執行期間傳回 `conflict` 和 `adminError.healthScanRunning`。
 
 每個發現都有 `ref`、`section`、`severity`（`high`、`medium`、`low`）、`problem`、`name`、`params`，以及 `fix` 或 `manual` 原因。`ignored`、`new` 和 `fixable` 已為你算好；`resolved` 列出上次掃描不再發現的問題。從未掃描過的家庭傳回 `"scan": null`。
 

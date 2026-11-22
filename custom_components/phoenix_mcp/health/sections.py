@@ -57,6 +57,8 @@ _FAILED_ENTRY_STATES = {
 }
 _STATISTICS_REPAIR_ISSUES = frozenset({"state_class_removed", "units_changed", "mean_type_changed"})
 _HISTORY_DAYS = 14
+# The newest log problems a reviewer is told about, with their times.
+_LOG_EVENTS = 15
 # Remote backup locations (a NAS, the cloud) answer over the network; a slow one must not hold the scan.
 _BACKUP_LIST_SECONDS = 15
 _SILENCE_BUDGET = 300
@@ -724,9 +726,15 @@ async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -
     """Log hotspots grouped by integration, plus a recorded crash."""
     body = await call("get_logs", {"limit": 50})
     grouped: dict[str, dict[str, Any]] = {}
+    events: list[dict[str, Any]] = []
     for bucket in body.get("entries", body.get("items", [])) or []:
         if not isinstance(bucket, dict):
             continue
+        if len(events) < _LOG_EVENTS:
+            # When each problem happened, so a reviewer can line an outage up with it.
+            messages = bucket.get("messages") or bucket.get("message") or []
+            events.append({key: bucket.get(key) for key in ("logger", "level", "first_occurred", "latest_occurred", "occurrences")}
+                          | {"message": str(messages[0] if isinstance(messages, list) and messages else messages)[:200]})
         integration = _integration_of(str(bucket.get("logger") or ""))
         if ctx.excluded_integration(integration):
             continue
@@ -751,6 +759,7 @@ async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -
             params={"errors": group["errors"], "warnings": group["warnings"]},
             evidence={"samples": group["samples"]}, manual="open_in_ha",
         ))
+    ctx.shared["log_events"] = events
     fault = await call("get_logs", {"source": "fault_log", "limit": 1})
     if fault.get("crash_recorded"):
         findings.append(Finding("logs", "crash_recorded", "high", "system", "fault_log", "Home Assistant",
@@ -810,6 +819,10 @@ async def database(ctx: ScanContext) -> list[Finding]:
 
 # System -------------------------------------------------------------------------------------
 
+# A listed backup this much older than the recorded automatic one is not that backup.
+_BACKUP_LIST_SLACK = timedelta(hours=1)
+
+
 async def system(ctx: ScanContext) -> list[Finding]:
     """Disk space, database size, under-voltage and backup age."""
     hass = ctx.hass
@@ -844,17 +857,60 @@ async def system(ctx: ScanContext) -> list[Finding]:
                                         state.name, manual="device_visit"))
     if (backups := await _newest_backup(hass)) is not None:
         newest, unreadable = backups
-        last = parse_datetime(str(newest.get("date") or "")) if newest else None
+        completed, attempted, destinations = _automatic_backup_record(hass)
+        listed = parse_datetime(str(newest.get("date") or "")) if newest else None
+        # A location that is offline (a NAS during a power cut) hides its backups from the list, but
+        # Home Assistant still knows when its last automatic backup finished.
+        last = max((when for when in (listed, completed) if when is not None), default=None)
         age_days = (ctx.now - last).days if last is not None else None
-        if age_days is None or age_days > 7:
-            evidence: dict[str, Any] = {"unreadable_locations": unreadable}
-            if newest:
-                evidence |= {"backup_name": newest.get("name"), "backup_locations": newest.get("agents")}
+        evidence: dict[str, Any] = {"unreadable_locations": unreadable}
+        if completed is not None:
+            evidence["last_automatic_backup"] = completed.isoformat()
+        if destinations:
+            evidence["backup_destinations"] = destinations
+        if newest:
+            evidence |= {"backup_name": newest.get("name"), "backup_locations": newest.get("agents")}
+        if attempted is not None and (completed is None or attempted > completed) and ctx.now - attempted < timedelta(days=2):
+            findings.append(Finding(
+                "system", "backup_failed", "high", "system", "backup", "Backups",
+                params={"days": age_days}, evidence=evidence | {"last_attempt": attempted.isoformat()}, manual="check_backups"))
+        elif age_days is None or age_days > 7:
             findings.append(Finding(
                 "system", "backup_old" if age_days is not None else "backup_none",
                 "high" if age_days is None or age_days > 14 else "medium", "system", "backup", "Backups",
                 params={"days": age_days}, evidence=evidence, manual="check_backups"))
+        elif completed is not None and (listed is None or completed - listed > _BACKUP_LIST_SLACK):
+            # Backups are still made, but no location lists the newest one: where it went is
+            # unreachable now, so it could not be restored from there today.
+            findings.append(Finding(
+                "system", "backup_unreachable", "medium", "system", "backup", "Backups",
+                params={"days": age_days}, evidence=evidence, manual="check_backups"))
     return findings
+
+
+def _automatic_backup_record(hass: HomeAssistant) -> tuple[datetime | None, datetime | None, list[str]]:
+    """When Home Assistant's last automatic backup finished, when it last tried one, and where
+    automatic backups go.
+
+    Read from the backup manager's own record, which knows of a backup on a location that is
+    offline now. Only these fields are read: the same record holds the backup encryption key.
+    """
+    if "backup" not in hass.config.components:
+        return None, None, []
+    try:
+        # Local: optional component, imported only when this path runs.
+        from homeassistant.components.backup.const import DATA_MANAGER
+
+        config = getattr(hass.data.get(DATA_MANAGER), "config", None)
+        data = getattr(config, "data", None)
+        completed = getattr(data, "last_completed_automatic_backup", None)
+        attempted = getattr(data, "last_attempted_automatic_backup", None)
+        agent_ids = getattr(getattr(data, "create_backup", None), "agent_ids", None)
+    except Exception:  # an older or newer backup integration: fall back to the listed backups
+        return None, None, []
+    destinations = sorted(str(agent) for agent in agent_ids) if isinstance(agent_ids, (list, tuple)) else []
+    return (completed if isinstance(completed, datetime) else None,
+            attempted if isinstance(attempted, datetime) else None, destinations)
 
 
 async def _newest_backup(hass: HomeAssistant) -> tuple[dict[str, Any] | None, list[str]] | None:

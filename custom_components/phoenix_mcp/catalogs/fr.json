@@ -2299,7 +2299,8 @@
       "healthFindingNotFound": "Ce constat ne figure pas dans le rapport actuel.",
       "healthIgnoreModeInvalid": "Choisissez combien de temps ignorer ce constat.",
       "approvalBatchContinueBoolean": "continue_on_failure doit valoir true ou false.",
-      "healthVerdictInvalid": "Choisissez Probablement normal ou Demande votre attention."
+      "healthVerdictInvalid": "Choisissez Probablement normal ou Demande votre attention.",
+      "healthScanRunning": "Attendez la fin de l'analyse."
     },
     "mesaSuggestion": {
       "baseline_note": " Interdit correspond à la ligne de base intégrée pour ce domaine, le profil rend donc cette intention explicite. Pour autoriser plutôt le contrôle de l'agent soumis à l'approbation de l'administrateur, choisissez Confirmer dans l'Éditeur de profil avant d'enregistrer ; l'approbation s'applique lorsque MESA est appliqué.",
@@ -3250,7 +3251,6 @@
       "menuSingleColumn": "Placez les espaces de travail et les outils de fenêtre dans une seule colonne quand ils tiennent.",
       "connectMethod": "Choisissez si l’application envoie la clé d’accès ou se connecte avec OAuth.",
       "wsHealth": "Analysez la maison pour trouver des problèmes et laissez un agent proposer des corrections que vous approuvez.",
-      "healthAccessStart": "Démarrez une heure d'accès au bilan de santé, après avoir accepté ce qu'il permet.",
       "healthAccessExtend": "Ajoutez une heure à votre accès au bilan de santé.",
       "healthAccessEnd": "Terminez maintenant votre accès au bilan de santé et annulez ses approbations en attente.",
       "healthScanStart": "Analysez maintenant toute la maison pour trouver des problèmes.",
@@ -3293,7 +3293,9 @@
       "healthSetModel": "Choisissez le modèle de ce compte.",
       "healthMarkFine": "Placez ce constat dans Probablement normal pour tous les administrateurs. Il reste dans la liste.",
       "healthMarkReal": "Traitez ce constat comme à traiter, avec la gravité des règles, pour tous les administrateurs.",
-      "healthUseReviewerVerdict": "Retirez l'avis de l'administrateur et affichez de nouveau celui du modèle."
+      "healthUseReviewerVerdict": "Retirez l'avis de l'administrateur et affichez de nouveau celui du modèle.",
+      "healthClearResults": "Supprimer les résultats de la dernière analyse pour tous les administrateurs.",
+      "healthSettingsOpen": "Afficher ou masquer les réglages du bilan de santé."
     },
     "guide": {
       "title": "Guide",
@@ -3409,9 +3411,8 @@
       "ignoredTitle": "Constats ignorés",
       "exclusionsTitle": "Exclusions du bilan de santé",
       "turnedOff": "Le bilan de santé est désactivé dans les Paramètres.",
-      "accessOff": "L'accès au bilan de santé est désactivé. Démarrez-le pour analyser la maison et laisser l'agent du bilan de santé proposer des corrections.",
+      "accessOff": "L'accès santé est désactivé. Analyser la maison le démarre.",
       "accessOn": "L'accès au bilan de santé est actif jusqu'à {time}.",
-      "accessStart": "Démarrer l'accès au bilan de santé",
       "accessExtend": "Prolonger",
       "accessEnd": "Terminer maintenant",
       "scanStart": "Analyser la maison",
@@ -3487,11 +3488,11 @@
       "askMany": "Examinez ces {count} constats du bilan de santé : {items}. Lisez chacun d'eux, expliquez ce qui ne va pas et proposez les corrections disponibles.",
       "askItem": "{name} ({ref})",
       "consentTitle": "Démarrer l'accès au bilan de santé ?",
-      "consentIntro": "L'accès au bilan de santé permet à l'agent du bilan de santé de vérifier toute votre maison pendant une heure.",
-      "consentRead": "Il peut lire chaque appareil et chaque entité, sauf ceux que MESA interdit.",
-      "consentWrite": "Il ne peut modifier quelque chose que pour corriger un problème trouvé par l'analyse, et seulement après que vous avez approuvé cette modification.",
-      "consentTime": "Il prend fin au bout d'une heure. Vous pouvez le prolonger ou y mettre fin plus tôt.",
-      "consentAudit": "Le journal d'audit enregistre tout ce qu'il fait sous votre nom.",
+      "consentIntro": "L'accès santé permet à l'agent santé de vérifier votre maison pendant une heure. Pendant cette période :",
+      "consentRead": "Il peut lire chaque appareil et entité de votre maison, sauf ceux que MESA interdit.",
+      "consentWrite": "Il peut corriger un problème trouvé par l'analyse, mais seulement après que vous avez approuvé ce changement.",
+      "consentTime": "Après une heure, ou si vous l'annulez vous-même, l'accès santé est fermé et l'agent santé n'a plus accès à votre maison. Vous pouvez le prolonger si vous avez besoin de plus de temps.",
+      "consentAudit": "Le journal d'audit enregistre tout ce que fait l'agent santé.",
       "consentAgree": "Démarrer l'accès au bilan de santé",
       "loadFailed": "Impossible de charger le rapport du bilan de santé.",
       "grantFailed": "Impossible de démarrer l'accès au bilan de santé.",
@@ -3650,7 +3651,16 @@
       "problemSensorNoDeviceClass": "A une unité ({unit}) mais aucune classe d'appareil",
       "evidenceAreaHints": "Pièces suggérées par son nom",
       "evidenceUnit": "Unité",
-      "evidenceDeviceClasses": "Classes d'appareil pour cette unité"
+      "evidenceDeviceClasses": "Classes d'appareil pour cette unité",
+      "clearResults": "Effacer les résultats de l'analyse",
+      "clearTitle": "Effacer tous les résultats de l'analyse ?",
+      "clearBody": "Cela supprime les constats, le résumé et l'examen de la dernière analyse pour tous les administrateurs. Les constats ignorés, les exclusions et les réglages sont conservés. Les corrections en attente d'approbation sont annulées.",
+      "analyzing": "Analyse en cours...",
+      "problemBackupFailed": "La dernière sauvegarde automatique a échoué",
+      "evidenceLastAutomaticBackup": "Dernière sauvegarde automatique",
+      "evidenceLastAttempt": "Dernière tentative",
+      "problemBackupUnreachable": "Les sauvegardes sont toujours effectuées, mais l'emplacement de la plus récente est inaccessible",
+      "evidenceBackupDestinations": "Les sauvegardes automatiques vont vers"
     }
   },
   "notification": {

@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any, cast
 
 from homeassistant.core import HomeAssistant
@@ -48,11 +48,19 @@ PROBLEMS = {"conflict": "control_conflict", "redundant": "control_redundant"}
 MAX_CONTROL_ENTITIES = 60
 MAX_CONTROL_CHARS = 32000
 MAX_DRIVERS = 8
+# Services that restart, stop or reload part of the system, so an outage can be told from a planned one.
+SYSTEM_SERVICES = frozenset({
+    "homeassistant.restart", "homeassistant.stop", "homeassistant.reload_config_entry", "homeassistant.reload_all",
+    "hassio.host_reboot", "hassio.host_shutdown", "hassio.addon_restart", "hassio.addon_stop",
+})
+SYSTEM_DOMAINS = frozenset({"zha", "zwave_js", "mqtt", "matter", "thread"})
 ON_DEMAND = "on demand"
 _MAX_WHEN = 4
 _TARGET_KINDS = ("area_id", "device_id", "floor_id", "label_id")
 _NOT_STEPS = frozenset({"target", "data", "data_template", "variables", "response_variable"})
 _ENTITY_ID = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
+# A button that restarts or powers off what it belongs to, when its device class does not say so.
+_RESTART_WORDS = re.compile(r"(?<![a-z])(restart|reboot|shut ?down|power[ _]?cycle)(?![a-z])")
 
 CONTROL_SYSTEM = (
     "You review how a Home Assistant home's automations, scenes and scripts drive its devices. Each item is one "
@@ -201,8 +209,29 @@ def _add(drivers: dict[str, list[dict[str, Any]]], found: list[tuple[str, str, s
         drivers.setdefault(entity_id, []).append({**base, "action": action, **({"via": via} if via else {})})
 
 
+def _system_calls(steps: list[dict[str, Any]], restart_buttons: Mapping[str, str] | None = None) -> list[str]:
+    """What in these steps restarts, stops or reloads part of the system: a service, or a press of a
+    device's restart button (a Zigbee coordinator's, say), named by the button."""
+    found = []
+    for step in steps:
+        service = step.get("action") if isinstance(step.get("action"), str) else step.get("service")
+        if not isinstance(service, str):
+            continue
+        if service in SYSTEM_SERVICES or service.split(".", 1)[0] in SYSTEM_DOMAINS:
+            found.append(service)
+        elif service == "button.press" and restart_buttons:
+            target = step["target"] if isinstance(step.get("target"), dict) else {}
+            data = step["data"] if isinstance(step.get("data"), dict) else {}
+            for entity_id in {eid for source in (step, target, data) for eid in _entity_ids(source.get("entity_id"))}:
+                if entity_id in restart_buttons:
+                    found.append(f"presses {restart_buttons[entity_id]}")
+    return sorted(set(found))
+
+
 def _read_map(hass: HomeAssistant, enabled: dict[str, str], scene_ids: dict[str, str], names: dict[str, str],
-              on_demand_scenes: dict[str, str], on_demand_scripts: dict[str, str]) -> dict[str, list[dict[str, Any]]]:
+              on_demand_scenes: dict[str, str], on_demand_scripts: dict[str, str],
+              system: dict[str, list[str]] | None = None,
+              restart_buttons: Mapping[str, str] | None = None) -> dict[str, list[dict[str, Any]]]:
     """Drivers by entity id: every enabled automation with a config id, then every readable scene and
     script no automation runs, as on demand. Reads YAML, so off the loop."""
     automations, _gaps = _domain_entries(hass, "automation")
@@ -218,7 +247,10 @@ def _read_map(hass: HomeAssistant, enabled: dict[str, str], scene_ids: dict[str,
                                 "holder": f"automation:{cfg['id']}", "when": _when(cfg)}
         if conditions := _if(cfg):
             base["if"] = conditions
-        _add(drivers, walker.drivers(_steps(cfg.get("actions", cfg.get("action")))), base)
+        steps = _steps(cfg.get("actions", cfg.get("action")))
+        _add(drivers, walker.drivers(steps), base)
+        if system is not None and (calls := _system_calls(steps, restart_buttons)):
+            system[str(cfg["id"])] = calls
     for scene_id, name in on_demand_scenes.items():
         if scene_id not in walker.used_scenes:
             _add(drivers, walker.scene_members(scenes.get(scene_id), ""),
@@ -255,8 +287,17 @@ async def control_map(ctx: ScanContext) -> list[dict[str, Any]]:
     on_demand_scenes = {str(state.attributes.get("id")): state.name for state in hass.states.async_all("scene")
                         if state.attributes.get("id") and holder(state)}
     on_demand_scripts = {state.object_id: state.name for state in hass.states.async_all("script") if holder(state)}
+    system: dict[str, list[str]] = {}
+    restart_buttons = {state.entity_id: state.name for state in hass.states.async_all("button")
+                       if state.attributes.get("device_class") == "restart"
+                       or _RESTART_WORDS.search(f"{state.entity_id} {state.name}".lower())}
     drivers = await hass.async_add_executor_job(_read_map, hass, enabled, scene_ids, _names(hass),
-                                                on_demand_scenes, on_demand_scripts)
+                                                on_demand_scenes, on_demand_scripts, system, restart_buttons)
+    # Automations that restart or reload part of the system, with when each last ran, for the review.
+    ctx.shared["system_automations"] = [
+        {"by": state.name, "services": system[str(state.attributes.get("id"))],
+         "last_ran": state.attributes.get("last_triggered")}
+        for state in hass.states.async_all("automation") if str(state.attributes.get("id")) in system]
     candidates: list[dict[str, Any]] = []
     for entity_id, rows in drivers.items():
         if entity_id in ctx.prohibited or not ctx.readable(entity_id):

@@ -1965,7 +1965,8 @@
       "healthFindingNotFound": "Dieser Befund ist nicht im aktuellen Bericht.",
       "healthIgnoreModeInvalid": "Wählen Sie, wie lange dieser Befund ignoriert werden soll.",
       "approvalBatchContinueBoolean": "continue_on_failure muss true oder false sein.",
-      "healthVerdictInvalid": "Wählen Sie „Vermutlich in Ordnung“ oder „Braucht Aufmerksamkeit“."
+      "healthVerdictInvalid": "Wählen Sie „Vermutlich in Ordnung“ oder „Braucht Aufmerksamkeit“.",
+      "healthScanRunning": "Warten Sie, bis der Scan fertig ist."
     },
     "approvalSummary": {
       "action.optionalReason": "Optionaler Grund",
@@ -3250,7 +3251,6 @@
       "menuSingleColumn": "Arbeitsbereiche und Fensterwerkzeuge in eine Spalte setzen, wenn sie hineinpassen.",
       "connectMethod": "Wählen, ob die App den Zugriffsschlüssel sendet oder sich mit OAuth anmeldet.",
       "wsHealth": "Das Zuhause auf Probleme scannen und einen Agenten Korrekturen vorschlagen lassen, die Sie genehmigen.",
-      "healthAccessStart": "Eine Stunde Gesundheitszugriff starten, nachdem Sie zugestimmt haben, was er erlaubt.",
       "healthAccessExtend": "Ihren Gesundheitszugriff um eine Stunde verlängern.",
       "healthAccessEnd": "Ihren Gesundheitszugriff jetzt beenden und seine wartenden Genehmigungen abbrechen.",
       "healthScanStart": "Das ganze Zuhause jetzt auf Probleme scannen.",
@@ -3293,7 +3293,9 @@
       "healthSetModel": "Das Modell dieses Kontos wählen.",
       "healthMarkFine": "Diesen Befund für alle Administratoren nach „Vermutlich in Ordnung“ verschieben. Er bleibt in der Liste.",
       "healthMarkReal": "Diesen Befund für alle Administratoren mit der Stufe der Regeln als aufmerksamkeitsbedürftig behandeln.",
-      "healthUseReviewerVerdict": "Das Urteil des Administrators entfernen und wieder das des Modells zeigen."
+      "healthUseReviewerVerdict": "Das Urteil des Administrators entfernen und wieder das des Modells zeigen.",
+      "healthClearResults": "Die Ergebnisse des letzten Scans für alle Administratoren entfernen.",
+      "healthSettingsOpen": "Die Einstellungen des Gesundheitschecks ein- oder ausblenden."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3409,9 +3411,8 @@
       "ignoredTitle": "Ignorierte Befunde",
       "exclusionsTitle": "Gesundheitsausschlüsse",
       "turnedOff": "Der Gesundheitscheck ist in den Einstellungen ausgeschaltet.",
-      "accessOff": "Der Gesundheitszugriff ist aus. Starten Sie ihn, um das Zuhause zu scannen und den Gesundheitsagenten Korrekturen vorschlagen zu lassen.",
+      "accessOff": "Der Gesundheitszugriff ist aus. Ein Scan des Zuhauses startet ihn.",
       "accessOn": "Der Gesundheitszugriff ist bis {time} aktiv.",
-      "accessStart": "Gesundheitszugriff starten",
       "accessExtend": "Verlängern",
       "accessEnd": "Jetzt beenden",
       "scanStart": "Zuhause scannen",
@@ -3487,11 +3488,11 @@
       "askMany": "Sehen Sie sich diese {count} Gesundheitsbefunde an: {items}. Lesen Sie jeden davon, erklären Sie, was nicht stimmt, und schlagen Sie die vorhandenen Korrekturen vor.",
       "askItem": "{name} ({ref})",
       "consentTitle": "Gesundheitszugriff starten?",
-      "consentIntro": "Mit dem Gesundheitszugriff prüft der Gesundheitsagent eine Stunde lang Ihr gesamtes Zuhause.",
-      "consentRead": "Er kann jedes Gerät und jede Entität lesen, außer denen, die MESA verbietet.",
-      "consentWrite": "Er kann nur etwas ändern, um ein vom Scan gefundenes Problem zu beheben, und erst, nachdem Sie diese Änderung genehmigt haben.",
-      "consentTime": "Er endet nach einer Stunde. Sie können ihn verlängern oder früher beenden.",
-      "consentAudit": "Das Prüfprotokoll zeichnet alles, was er tut, unter Ihrem Namen auf.",
+      "consentIntro": "Mit dem Gesundheitszugriff kann der Gesundheitsagent Ihr Zuhause eine Stunde lang prüfen. In dieser Zeit:",
+      "consentRead": "Er kann jedes Gerät und jede Entität in Ihrem Zuhause lesen, außer denen, die MESA verbietet.",
+      "consentWrite": "Er kann ein Problem beheben, das der Scan gefunden hat, aber erst, nachdem Sie die Änderung genehmigt haben.",
+      "consentTime": "Nach einer Stunde, oder wenn Sie ihn selbst beenden, wird der Gesundheitszugriff geschlossen und der Gesundheitsagent hat keinen Zugriff mehr auf Ihr Zuhause. Sie können ihn verlängern, wenn Sie mehr Zeit brauchen.",
+      "consentAudit": "Das Prüfprotokoll zeichnet alles auf, was der Gesundheitsagent tut.",
       "consentAgree": "Gesundheitszugriff starten",
       "loadFailed": "Der Gesundheitsbericht konnte nicht geladen werden.",
       "grantFailed": "Der Gesundheitszugriff konnte nicht gestartet werden.",
@@ -3650,7 +3651,16 @@
       "problemSensorNoDeviceClass": "Hat eine Einheit ({unit}), aber keine Geräteklasse",
       "evidenceAreaHints": "Bereiche, die der Name nahelegt",
       "evidenceUnit": "Einheit",
-      "evidenceDeviceClasses": "Geräteklassen für diese Einheit"
+      "evidenceDeviceClasses": "Geräteklassen für diese Einheit",
+      "clearResults": "Scanergebnisse löschen",
+      "clearTitle": "Alle Scanergebnisse löschen?",
+      "clearBody": "Dies entfernt die Befunde, die Zusammenfassung und die Prüfung des letzten Scans für alle Administratoren. Ignorierte Befunde, Ausschlüsse und Einstellungen bleiben. Korrekturen, die auf Genehmigung warten, werden abgebrochen.",
+      "analyzing": "Wird analysiert...",
+      "problemBackupFailed": "Die letzte automatische Sicherung ist fehlgeschlagen",
+      "evidenceLastAutomaticBackup": "Letzte automatische Sicherung",
+      "evidenceLastAttempt": "Letzter Versuch",
+      "problemBackupUnreachable": "Sicherungen werden weiterhin erstellt, aber der Speicherort der neuesten ist nicht erreichbar",
+      "evidenceBackupDestinations": "Automatische Sicherungen gehen an"
     }
   },
   "notification": {

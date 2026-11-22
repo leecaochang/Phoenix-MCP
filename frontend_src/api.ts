@@ -448,6 +448,8 @@ export const api = {
   startHealthScan: (instanceId?: string, model?: string) =>
     req<{ running: boolean; progress: HealthScanProgress }>("POST", "/health/scan", { instance_id: instanceId ?? "", model: model ?? "" }),
   cancelHealthScan: () => req<{ cancelled: boolean }>("DELETE", "/health/scan"),
+  /** Forget every scan result for all administrators; ignored findings and settings stay. */
+  clearHealthResults: () => req<{ cleared: boolean }>("DELETE", "/health/report"),
   getHealthReport: () => req<HealthReport>("GET", "/health/report"),
   checkHealthFinding: (ref: string) => req<{ ref: string; status: string | null }>("POST", `/health/findings/${encodeURIComponent(ref)}/check`, {}),
   getHealthSeries: (ref: string) => req<HealthSeries>("GET", `/health/findings/${encodeURIComponent(ref)}/series`),

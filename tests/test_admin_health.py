@@ -117,3 +117,19 @@ async def test_turning_health_off_under_the_settings_lock_ends_grants_without_wa
             await _apply_settings_side_effects(hass, health, {"health_enabled"}, updated, False)
     await hass.async_block_till_done()
     assert health.store.list_internal_keys() == []
+
+
+async def test_clearing_results_forgets_every_scan_and_verdict_but_keeps_ignores(hass, health):
+    store = health.health_store
+    store.add_scan({"findings": [{"ref": "hf_a", "fingerprint": "fp", "section": "logs"}]})
+    store.verdicts["hf_a"] = {"ref": "hf_a", "verdict": "real"}
+    store.ignores["hf_a"] = {"ref": "hf_a", "mode": "always"}
+    view = _view(PhoenixAdminHealthReportView, hass)
+    assert (await view.delete(make_admin_request(is_admin=False))).status == 403
+    health.health.scan_running = lambda: True
+    busy = await view.delete(make_admin_request())
+    assert busy.status == 409 and "healthScanRunning" in busy.text and store.scans
+    health.health.scan_running = lambda: False
+    done = await view.delete(make_admin_request())
+    assert done.status == 200 and store.scans == [] and store.verdicts == {} and "hf_a" in store.ignores
+    assert _body(await view.get(make_admin_request()))["scan"] is None
