@@ -1388,7 +1388,8 @@
       "healthActionInvalid": "Ta czynność przeglądu stanu nie jest rozpoznawana.",
       "healthFindingNotFound": "Tego wyniku nie ma w bieżącym raporcie.",
       "healthIgnoreModeInvalid": "Wybierz, jak długo ignorować ten wynik.",
-      "approvalBatchContinueBoolean": "continue_on_failure musi mieć wartość true lub false."
+      "approvalBatchContinueBoolean": "continue_on_failure musi mieć wartość true lub false.",
+      "healthVerdictInvalid": "Wybierz Prawdopodobnie w porządku lub Wymaga uwagi."
     },
     "wizard": {
       "accessSub": "Wybierz trójkąt obok <code>light</code>, aby otworzyć grupę świateł. Zawiera ona Twoje urządzenia oświetleniowe; wybierz trójkąt obok urządzenia, aby zobaczyć jego encje. Możesz też wpisać nazwę światła w polu filtra. Następnie wybierz <strong>W</strong> przy świetle, które możesz sprawdzić, aby agent mógł je odczytywać i nim sterować. Więcej uprawnień możesz dodać później.",
@@ -3442,7 +3443,10 @@
       "planPick": "Uwzględnij tę poprawkę przy zatwierdzaniu planu.",
       "planApprove": "Wykonaj zaznaczone poprawki i odrzuć pozostałe.",
       "healthSetAccount": "Wybierz konto AI, którego używają agent przeglądu stanu, podsumowanie skanowania i ocena modelu.",
-      "healthSetModel": "Wybierz model na tym koncie."
+      "healthSetModel": "Wybierz model na tym koncie.",
+      "healthMarkFine": "Przenieś ten wynik do grupy Prawdopodobnie w porządku dla wszystkich administratorów. Pozostaje na liście.",
+      "healthMarkReal": "Traktuj ten wynik jako wymagający uwagi, z wagą z reguł, dla wszystkich administratorów.",
+      "healthUseReviewerVerdict": "Usuń ocenę administratora i ponownie pokaż ocenę modelu."
     },
     "guide": {
       "title": "Przewodnik",
@@ -3763,7 +3767,46 @@
       "setAccount": "Konto",
       "setAccountChat": "Tak jak w Agent Chat",
       "setModel": "Model",
-      "setModelDefault": "Domyślny model konta"
+      "setModelDefault": "Domyślny model konta",
+      "verdictExpected": "Prawdopodobnie w porządku",
+      "verdictReal": "Wymaga uwagi",
+      "verdictUnsure": "Niepewne",
+      "fineGroupName": {
+        "one": "{count} wynik prawdopodobnie w porządku",
+        "few": "{count} wyniki prawdopodobnie w porządku",
+        "many": "{count} wyników prawdopodobnie w porządku",
+        "other": "{count} wyników prawdopodobnie w porządku"
+      },
+      "fineGroupProblem": "Ocenione jako normalne w tym domu. Wybierz jeden, aby go sprawdzić.",
+      "triageModel": {
+        "one": "{model} ocenił {count} wynik.",
+        "few": "{model} ocenił {count} wyniki.",
+        "many": "{model} ocenił {count} wyników.",
+        "other": "{model} ocenił {count} wyników."
+      },
+      "triageDecision": {
+        "one": "Model decyzyjny {model} ocenił {count} wynik, bez uzasadnień.",
+        "few": "Model decyzyjny {model} ocenił {count} wyniki, bez uzasadnień.",
+        "many": "Model decyzyjny {model} ocenił {count} wyników, bez uzasadnień.",
+        "other": "Model decyzyjny {model} ocenił {count} wyników, bez uzasadnień."
+      },
+      "triageUnjudged": {
+        "one": "{count} wynik nie został oceniony: lista była za długa.",
+        "few": "{count} wyniki nie zostały ocenione: lista była za długa.",
+        "many": "{count} wyników nie zostało ocenionych: lista była za długa.",
+        "other": "{count} wyników nie zostało ocenionych: lista była za długa."
+      },
+      "triageNone": "Żaden model nie ocenił tych wyników, więc uszeregowały je wyłącznie reguły skanowania.",
+      "causesTitle": "Wspólne przyczyny",
+      "whatReviewerSent": "Co wysłano do modelu oceniającego",
+      "judgedModel": "Ocena: {model}.",
+      "judgedDecision": "Ocena modelu decyzyjnego {model}.",
+      "judgedAdmin": "Ustawione przez administratora.",
+      "ruleSeverity": "Reguły skanowania oceniły go jako: {severity}.",
+      "sharedCause": "Wspólna przyczyna: {cause}",
+      "markFine": "Oznacz jako prawdopodobnie w porządku",
+      "markReal": "Oznacz jako wymagający uwagi",
+      "useReviewerVerdict": "Użyj oceny modelu"
     }
   }
 }

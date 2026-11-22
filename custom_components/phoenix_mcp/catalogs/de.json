@@ -1962,7 +1962,8 @@
       "healthActionInvalid": "Diese Gesundheitsaktion ist unbekannt.",
       "healthFindingNotFound": "Dieser Befund ist nicht im aktuellen Bericht.",
       "healthIgnoreModeInvalid": "Wählen Sie, wie lange dieser Befund ignoriert werden soll.",
-      "approvalBatchContinueBoolean": "continue_on_failure muss true oder false sein."
+      "approvalBatchContinueBoolean": "continue_on_failure muss true oder false sein.",
+      "healthVerdictInvalid": "Wählen Sie „Vermutlich in Ordnung“ oder „Braucht Aufmerksamkeit“."
     },
     "approvalSummary": {
       "action.optionalReason": "Optionaler Grund",
@@ -3287,7 +3288,10 @@
       "planPick": "Diese Korrektur beim Genehmigen des Plans einschließen.",
       "planApprove": "Die angehakten Korrekturen ausführen und die anderen ablehnen.",
       "healthSetAccount": "Das KI-Konto wählen, das der Gesundheitsagent, die Scan-Zusammenfassung und die Modellbewertung verwenden.",
-      "healthSetModel": "Das Modell dieses Kontos wählen."
+      "healthSetModel": "Das Modell dieses Kontos wählen.",
+      "healthMarkFine": "Diesen Befund für alle Administratoren nach „Vermutlich in Ordnung“ verschieben. Er bleibt in der Liste.",
+      "healthMarkReal": "Diesen Befund für alle Administratoren mit der Stufe der Regeln als aufmerksamkeitsbedürftig behandeln.",
+      "healthUseReviewerVerdict": "Das Urteil des Administrators entfernen und wieder das des Modells zeigen."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3600,7 +3604,38 @@
       "setAccount": "Konto",
       "setAccountChat": "Wie Agent Chat",
       "setModel": "Modell",
-      "setModelDefault": "Standardmodell des Kontos"
+      "setModelDefault": "Standardmodell des Kontos",
+      "verdictExpected": "Vermutlich in Ordnung",
+      "verdictReal": "Braucht Aufmerksamkeit",
+      "verdictUnsure": "Unsicher",
+      "fineGroupName": {
+        "one": "{count} Befund vermutlich in Ordnung",
+        "other": "{count} Befunde vermutlich in Ordnung"
+      },
+      "fineGroupProblem": "Für dieses Zuhause als normal beurteilt. Wählen Sie einen aus, um ihn zu prüfen.",
+      "triageModel": {
+        "one": "{model} hat {count} Befund geprüft.",
+        "other": "{model} hat {count} Befunde geprüft."
+      },
+      "triageDecision": {
+        "one": "Das Entscheidungsmodell {model} hat {count} Befund ohne Begründung beurteilt.",
+        "other": "Das Entscheidungsmodell {model} hat {count} Befunde ohne Begründung beurteilt."
+      },
+      "triageUnjudged": {
+        "one": "{count} Befund wurde nicht geprüft: Die Liste war zu lang.",
+        "other": "{count} Befunde wurden nicht geprüft: Die Liste war zu lang."
+      },
+      "triageNone": "Kein Modell hat diese Befunde geprüft, daher hat nur das Regelwerk des Scans sie eingestuft.",
+      "causesTitle": "Gemeinsame Ursachen",
+      "whatReviewerSent": "Was an das prüfende Modell gesendet wurde",
+      "judgedModel": "Beurteilt von {model}.",
+      "judgedDecision": "Beurteilt vom Entscheidungsmodell {model}.",
+      "judgedAdmin": "Von einem Administrator festgelegt.",
+      "ruleSeverity": "Die Regeln des Scans stuften ihn als {severity} ein.",
+      "sharedCause": "Gemeinsame Ursache: {cause}",
+      "markFine": "Als vermutlich in Ordnung markieren",
+      "markReal": "Als aufmerksamkeitsbedürftig markieren",
+      "useReviewerVerdict": "Urteil des Modells verwenden"
     }
   },
   "notification": {

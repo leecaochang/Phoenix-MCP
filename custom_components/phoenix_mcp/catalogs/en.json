@@ -983,7 +983,10 @@
       "planPick": "Include this fix when you approve the plan.",
       "planApprove": "Run the ticked fixes and reject the others.",
       "healthSetAccount": "Choose the AI account the Health agent, the scan summary and model judgement use.",
-      "healthSetModel": "Choose the model on that account."
+      "healthSetModel": "Choose the model on that account.",
+      "healthMarkFine": "Move this finding to Probably Fine for every administrator. It stays listed.",
+      "healthMarkReal": "Treat this finding as needing attention, at the rules' severity, for every administrator.",
+      "healthUseReviewerVerdict": "Remove the administrator's verdict and show the reviewing model's again."
     },
     "guide": {
       "title": "Guide",
@@ -2718,7 +2721,8 @@
       "healthActionInvalid": "This Health action is not recognized.",
       "healthFindingNotFound": "This finding is not in the current report.",
       "healthIgnoreModeInvalid": "Choose how long to ignore this finding.",
-      "approvalBatchContinueBoolean": "continue_on_failure must be true or false."
+      "approvalBatchContinueBoolean": "continue_on_failure must be true or false.",
+      "healthVerdictInvalid": "Choose Probably Fine or Needs Attention."
     },
     "mesaSuggestion": {
       "baseline_note": " Prohibited matches the built-in baseline for this domain, so the profile makes that intent explicit. To allow agent control behind admin approval instead, choose Confirm in Profile Editor before saving; approval applies while MESA is enforced.",
@@ -3618,7 +3622,38 @@
       "setAccount": "Account",
       "setAccountChat": "Same as Agent Chat",
       "setModel": "Model",
-      "setModelDefault": "The account's default model"
+      "setModelDefault": "The account's default model",
+      "verdictExpected": "Probably fine",
+      "verdictReal": "Needs attention",
+      "verdictUnsure": "Unsure",
+      "fineGroupName": {
+        "one": "{count} finding judged probably fine",
+        "other": "{count} findings judged probably fine"
+      },
+      "fineGroupProblem": "Judged normal for this home. Choose one to check it.",
+      "triageModel": {
+        "one": "{model} reviewed {count} finding.",
+        "other": "{model} reviewed {count} findings."
+      },
+      "triageDecision": {
+        "one": "The decision model {model} judged {count} finding, without reasons.",
+        "other": "The decision model {model} judged {count} findings, without reasons."
+      },
+      "triageUnjudged": {
+        "one": "{count} finding was not reviewed: the list was too long.",
+        "other": "{count} findings were not reviewed: the list was too long."
+      },
+      "triageNone": "No model reviewed these findings, so the scan's rules alone ranked them.",
+      "causesTitle": "Shared causes",
+      "whatReviewerSent": "What was sent to the reviewing model",
+      "judgedModel": "Judged by {model}.",
+      "judgedDecision": "Judged by the decision model {model}.",
+      "judgedAdmin": "Set by an administrator.",
+      "ruleSeverity": "The scan's rules ranked it {severity}.",
+      "sharedCause": "Shared cause: {cause}",
+      "markFine": "Mark Probably Fine",
+      "markReal": "Flag for Attention",
+      "useReviewerVerdict": "Use Reviewer's Verdict"
     }
   },
   "notification": {

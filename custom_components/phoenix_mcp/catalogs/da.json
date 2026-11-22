@@ -443,7 +443,8 @@
       "healthActionInvalid": "Denne sundhedshandling genkendes ikke.",
       "healthFindingNotFound": "Dette fund er ikke i den aktuelle rapport.",
       "healthIgnoreModeInvalid": "Vælg, hvor længe dette fund skal ignoreres.",
-      "approvalBatchContinueBoolean": "continue_on_failure skal være true eller false."
+      "approvalBatchContinueBoolean": "continue_on_failure skal være true eller false.",
+      "healthVerdictInvalid": "Vælg Sandsynligvis i orden eller Kræver opmærksomhed."
     },
     "agentchat": {
       "accessKey": "Adgangsnøgle",
@@ -3293,7 +3294,10 @@
       "planPick": "Medtag denne rettelse, når du godkender planen.",
       "planApprove": "Kør de afkrydsede rettelser, og afvis de andre.",
       "healthSetAccount": "Vælg den AI-konto, som sundhedsagenten, scanningsresuméet og modelvurderingen bruger.",
-      "healthSetModel": "Vælg modellen på kontoen."
+      "healthSetModel": "Vælg modellen på kontoen.",
+      "healthMarkFine": "Flyt dette fund til Sandsynligvis i orden for alle administratorer. Det forbliver på listen.",
+      "healthMarkReal": "Behandl dette fund som krævende opmærksomhed, med reglernes alvor, for alle administratorer.",
+      "healthUseReviewerVerdict": "Fjern administratorens vurdering, og vis modellens igen."
     },
     "guide": {
       "title": "Guide",
@@ -3606,7 +3610,38 @@
       "setAccount": "Konto",
       "setAccountChat": "Samme som Agent Chat",
       "setModel": "Model",
-      "setModelDefault": "Kontoens standardmodel"
+      "setModelDefault": "Kontoens standardmodel",
+      "verdictExpected": "Sandsynligvis i orden",
+      "verdictReal": "Kræver opmærksomhed",
+      "verdictUnsure": "Usikker",
+      "fineGroupName": {
+        "one": "{count} fund vurderet sandsynligvis i orden",
+        "other": "{count} fund vurderet sandsynligvis i orden"
+      },
+      "fineGroupProblem": "Vurderet normalt for dette hjem. Vælg et for at tjekke det.",
+      "triageModel": {
+        "one": "{model} gennemgik {count} fund.",
+        "other": "{model} gennemgik {count} fund."
+      },
+      "triageDecision": {
+        "one": "Beslutningsmodellen {model} vurderede {count} fund uden begrundelser.",
+        "other": "Beslutningsmodellen {model} vurderede {count} fund uden begrundelser."
+      },
+      "triageUnjudged": {
+        "one": "{count} fund blev ikke gennemgået: listen var for lang.",
+        "other": "{count} fund blev ikke gennemgået: listen var for lang."
+      },
+      "triageNone": "Ingen model gennemgik disse fund, så kun scanningens regler rangerede dem.",
+      "causesTitle": "Fælles årsager",
+      "whatReviewerSent": "Hvad blev sendt til den gennemgående model",
+      "judgedModel": "Vurderet af {model}.",
+      "judgedDecision": "Vurderet af beslutningsmodellen {model}.",
+      "judgedAdmin": "Angivet af en administrator.",
+      "ruleSeverity": "Scanningens regler rangerede det som {severity}.",
+      "sharedCause": "Fælles årsag: {cause}",
+      "markFine": "Markér som sandsynligvis i orden",
+      "markReal": "Markér som krævende opmærksomhed",
+      "useReviewerVerdict": "Brug modellens vurdering"
     }
   },
   "voice": {

@@ -454,6 +454,9 @@ export const api = {
   ignoreHealthFinding: (ref: string, mode: "until_changed" | "seven_days" | "always") =>
     req<{ ref: string; mode: string }>("PUT", `/health/ignores/${encodeURIComponent(ref)}`, { mode }),
   unignoreHealthFinding: (ref: string) => req<{ ref: string; removed: boolean }>("DELETE", `/health/ignores/${encodeURIComponent(ref)}`),
+  setHealthVerdict: (ref: string, verdict: "expected" | "real") =>
+    req<{ ref: string; verdict: string }>("PUT", `/health/verdicts/${encodeURIComponent(ref)}`, { verdict }),
+  clearHealthVerdict: (ref: string) => req<{ ref: string; removed: boolean }>("DELETE", `/health/verdicts/${encodeURIComponent(ref)}`),
   getHealthSettings: () => req<HealthSettings>("GET", "/health/settings"),
   putHealthSettings: (body: Partial<HealthSettings>) => req<HealthSettings>("PUT", "/health/settings", body),
   getHealthExclusions: () => req<HealthExclusions>("GET", "/health/exclusions"),

@@ -853,7 +853,8 @@
       "healthActionInvalid": "无法识别此健康检查操作。",
       "healthFindingNotFound": "当前报告中没有此发现。",
       "healthIgnoreModeInvalid": "请选择忽略此发现的时长。",
-      "approvalBatchContinueBoolean": "continue_on_failure 必须为 true 或 false。"
+      "approvalBatchContinueBoolean": "continue_on_failure 必须为 true 或 false。",
+      "healthVerdictInvalid": "请选择“可能正常”或“需要处理”。"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -3287,7 +3288,10 @@
       "planPick": "批准计划时包含此修复。",
       "planApprove": "执行已勾选的修复，并拒绝其余的。",
       "healthSetAccount": "选择健康检查智能体、扫描摘要和模型判断所用的 AI 账户。",
-      "healthSetModel": "选择该账户的模型。"
+      "healthSetModel": "选择该账户的模型。",
+      "healthMarkFine": "为所有管理员将此发现移到“可能正常”。它仍会列出。",
+      "healthMarkReal": "为所有管理员将此发现按规则的严重程度视为需要处理。",
+      "healthUseReviewerVerdict": "移除管理员的判断，重新显示模型的判断。"
     },
     "guide": {
       "title": "指南",
@@ -3600,7 +3604,38 @@
       "setAccount": "账户",
       "setAccountChat": "与 Agent Chat 相同",
       "setModel": "模型",
-      "setModelDefault": "账户的默认模型"
+      "setModelDefault": "账户的默认模型",
+      "verdictExpected": "可能正常",
+      "verdictReal": "需要处理",
+      "verdictUnsure": "无法判断",
+      "fineGroupName": {
+        "one": "{count} 个可能正常的发现",
+        "other": "{count} 个可能正常的发现"
+      },
+      "fineGroupProblem": "被判断为此家中的正常情况。选择一个即可核对。",
+      "triageModel": {
+        "one": "{model} 审阅了 {count} 个发现。",
+        "other": "{model} 审阅了 {count} 个发现。"
+      },
+      "triageDecision": {
+        "one": "决策模型 {model} 判断了 {count} 个发现，未给出理由。",
+        "other": "决策模型 {model} 判断了 {count} 个发现，未给出理由。"
+      },
+      "triageUnjudged": {
+        "one": "有 {count} 个发现未审阅：列表太长。",
+        "other": "有 {count} 个发现未审阅：列表太长。"
+      },
+      "triageNone": "没有模型审阅这些发现，因此只按扫描规则排序。",
+      "causesTitle": "共同原因",
+      "whatReviewerSent": "发送给审阅模型的内容",
+      "judgedModel": "由 {model} 判断。",
+      "judgedDecision": "由决策模型 {model} 判断。",
+      "judgedAdmin": "由管理员设定。",
+      "ruleSeverity": "扫描规则将其定为“{severity}”。",
+      "sharedCause": "共同原因：{cause}",
+      "markFine": "标为可能正常",
+      "markReal": "标为需要处理",
+      "useReviewerVerdict": "改用模型的判断"
     }
   },
   "notification": {

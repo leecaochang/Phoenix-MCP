@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["授權", "同意", "掃描"], "sectionKeywords": { "access": ["一小時", "延長", "結束", "同意"], "scan": ["取消", "進度"], "results": ["摘要", "涵蓋範圍", "傳送的內容"] } }
+{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["授權", "同意", "掃描"], "sectionKeywords": { "access": ["一小時", "延長", "結束", "同意"], "scan": ["取消", "進度"], "results": ["摘要", "涵蓋範圍", "傳送的內容"], "review": ["可能正常", "判斷", "共同原因", "決策模型", "審閱模型"] } }
 ---
 你的健康存取權限、掃描，以及上次掃描發現內容的簡短說明。
 
@@ -21,6 +21,16 @@
 
 ## 結果 {#results}
 
-計數顯示每種嚴重程度有多少未處理的發現。如果你在 Agent Chat 中使用 AI 模型，它會在掃描後寫一段簡短摘要。**{{label:health.whatWasSent}}** 準確顯示模型收到的內容：問題類型、計數和名稱，絕不包含實體 ID 或日誌文字。
+計數顯示每種嚴重程度有多少未處理的發現，以及有多少被判斷為可能正常。健康模型會在掃描後寫一段簡短摘要。**{{label:health.whatWasSent}}** 準確顯示模型收到的內容：問題類型、計數和名稱，絕不包含實體 ID 或日誌文字。
 
 涵蓋範圍清單顯示每個部分檢查了什麼，以及哪些部分被關閉、逾時或被略過。
+
+## 審閱 {#review}
+
+掃描結束後，[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中設定的健康模型會審閱這些發現。規則只知道某個讀數對房間來說不可能；模型能看出它來自烤箱。
+
+模型會判斷每個發現是需要處理、對這個家來說可能正常，還是無法判斷，並提供一句理由。它也可以調高或調低嚴重程度。
+
+它會在 **{{label:health.causesTitle}}** 下指出多個發現的共同原因，例如同一房間的裝置在同一分鐘離線。**{{label:health.whatReviewerSent}}** 顯示它收到的內容：名稱（電子郵件地址已替換）、區域、證據和日誌摘錄。有關 MESA 禁止的裝置的發現永遠不會傳送。
+
+如果 Agent Chat 和設定中都沒有 AI 模型，決策模型帳戶會提供不附理由的判斷。兩者都沒有時，只按掃描規則排序，此視窗會說明這一點。

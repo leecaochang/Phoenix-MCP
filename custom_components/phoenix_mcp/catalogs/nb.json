@@ -443,7 +443,8 @@
       "healthActionInvalid": "Denne helsesjekkhandlingen gjenkjennes ikke.",
       "healthFindingNotFound": "Dette funnet er ikke i den gjeldende rapporten.",
       "healthIgnoreModeInvalid": "Velg hvor lenge dette funnet skal ignoreres.",
-      "approvalBatchContinueBoolean": "continue_on_failure må være true eller false."
+      "approvalBatchContinueBoolean": "continue_on_failure må være true eller false.",
+      "healthVerdictInvalid": "Velg Sannsynligvis i orden eller Trenger oppmerksomhet."
     },
     "agentchat": {
       "accessKey": "Tilgangsnøkkel",
@@ -3293,7 +3294,10 @@
       "planPick": "Ta med denne rettingen når du godkjenner planen.",
       "planApprove": "Kjør de avkryssede rettingene og avvis de andre.",
       "healthSetAccount": "Velg AI-kontoen som helsesjekkagenten, skanneoppsummeringen og modellvurderingen bruker.",
-      "healthSetModel": "Velg modellen på kontoen."
+      "healthSetModel": "Velg modellen på kontoen.",
+      "healthMarkFine": "Flytt dette funnet til Sannsynligvis i orden for alle administratorer. Det blir stående i listen.",
+      "healthMarkReal": "Behandle dette funnet som at det krever oppmerksomhet, med reglenes alvorlighet, for alle administratorer.",
+      "healthUseReviewerVerdict": "Fjern administratorens vurdering og vis modellens igjen."
     },
     "guide": {
       "title": "Veiledning",
@@ -3606,7 +3610,38 @@
       "setAccount": "Konto",
       "setAccountChat": "Samme som Agent Chat",
       "setModel": "Modell",
-      "setModelDefault": "Kontoens standardmodell"
+      "setModelDefault": "Kontoens standardmodell",
+      "verdictExpected": "Sannsynligvis i orden",
+      "verdictReal": "Trenger oppmerksomhet",
+      "verdictUnsure": "Usikker",
+      "fineGroupName": {
+        "one": "{count} funn sannsynligvis i orden",
+        "other": "{count} funn sannsynligvis i orden"
+      },
+      "fineGroupProblem": "Vurdert som normalt for dette hjemmet. Velg ett for å sjekke det.",
+      "triageModel": {
+        "one": "{model} gjennomgikk {count} funn.",
+        "other": "{model} gjennomgikk {count} funn."
+      },
+      "triageDecision": {
+        "one": "Beslutningsmodellen {model} vurderte {count} funn uten begrunnelser.",
+        "other": "Beslutningsmodellen {model} vurderte {count} funn uten begrunnelser."
+      },
+      "triageUnjudged": {
+        "one": "{count} funn ble ikke gjennomgått: listen var for lang.",
+        "other": "{count} funn ble ikke gjennomgått: listen var for lang."
+      },
+      "triageNone": "Ingen modell gjennomgikk disse funnene, så bare skanningens regler rangerte dem.",
+      "causesTitle": "Felles årsaker",
+      "whatReviewerSent": "Hva som ble sendt til den gjennomgående modellen",
+      "judgedModel": "Vurdert av {model}.",
+      "judgedDecision": "Vurdert av beslutningsmodellen {model}.",
+      "judgedAdmin": "Angitt av en administrator.",
+      "ruleSeverity": "Skanningens regler rangerte det som {severity}.",
+      "sharedCause": "Felles årsak: {cause}",
+      "markFine": "Merk som sannsynligvis i orden",
+      "markReal": "Merk som krever oppmerksomhet",
+      "useReviewerVerdict": "Bruk modellens vurdering"
     }
   },
   "voice": {

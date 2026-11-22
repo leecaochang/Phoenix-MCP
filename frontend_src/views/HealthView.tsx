@@ -5,7 +5,9 @@
  * Health Exclusions are tool windows. Their shared state is `shell/health.tsx`.
  *
  * Many findings of one kind (statistics, mostly) fold into one row, so a
- * single noisy kind never buries the rest of the report.
+ * single noisy kind never buries the rest of the report. Findings a reviewing
+ * model or an administrator judged normal for the home fold into one Probably
+ * Fine row at the end: never hidden, and each can be judged again.
  */
 
 import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -16,7 +18,7 @@ import { compareStrings, localeNumber, t, tn } from "../i18n";
 import { SEVERITY_ORDER, useHealth, type HealthState } from "../shell/health";
 import { useOnToolbar, useToolbarTools, type ToolGroup } from "../shell/tools";
 import { InlineTools, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "../shell/windowTools";
-import type { AgentCliInstance, EntityTree, HealthExclusions, HealthFinding, HealthSeries, HealthSettings } from "../types";
+import type { AgentCliInstance, EntityTree, HealthExclusions, HealthFinding, HealthReport, HealthSeries, HealthSettings } from "../types";
 import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
 import { Icon, type IconName } from "../ui/Icon";
 import { MenuButton, type MenuEntry } from "../ui/Menu";
@@ -26,6 +28,9 @@ import { matchesListSearch } from "../utils/list_search";
 
 /** A kind of finding folds into one row once it has more rows than this. */
 const GROUP_AT = 8;
+/** The row key of the findings judged probably fine; it sorts after every severity. */
+const FINE_KEY = "fine";
+const VERDICT_KEYS: Record<string, string> = { expected: "health.verdictExpected", real: "health.verdictReal", unsure: "health.verdictUnsure" };
 
 export const SECTION_KEYS: Record<string, string> = {
   integrations: "health.sectionIntegrations",
@@ -158,6 +163,15 @@ export function problemText(finding: Pick<HealthFinding, "problem" | "params">):
   return key ? t(key, textParams(finding.params ?? {})) : finding.problem;
 }
 
+function FineChip() {
+  return (
+    <span className="phx-outcome phx-health-severity phx-health-fine">
+      <Icon name="success" size={14} />
+      {t("health.verdictExpected")}
+    </span>
+  );
+}
+
 function SeverityChip({ severity }: { severity: string }) {
   return (
     <span className={`phx-outcome phx-health-severity phx-health-${severity}`}>
@@ -181,7 +195,8 @@ interface Row {
 
 function rowsOf(findings: HealthFinding[]): Row[] {
   const kinds = new Map<string, HealthFinding[]>();
-  for (const finding of findings) {
+  const fine = findings.filter((f) => f.verdict === "expected");
+  for (const finding of findings.filter((f) => f.verdict !== "expected")) {
     const kind = `${finding.section}|${finding.problem}`;
     kinds.set(kind, [...(kinds.get(kind) ?? []), finding]);
   }
@@ -196,10 +211,15 @@ function rowsOf(findings: HealthFinding[]): Row[] {
         name: f.name, area: f.area, since: f.since, members: [f] })));
     }
   }
+  if (fine.length) {
+    rows.push({ key: FINE_KEY, severity: "low", section: "", problem: "", name: tn("health.fineGroupName", fine.length),
+      area: null, since: null, members: fine });
+  }
   return rows;
 }
 
 function rowProblem(row: Row): string {
+  if (row.key === FINE_KEY) return t("health.fineGroupProblem");
   return row.members.length > 1 ? t("health.groupProblem") : problemText(row.members[0]);
 }
 
@@ -232,6 +252,38 @@ function GrantLine({ h }: { h: HealthState }) {
   );
 }
 
+/** Who reviewed the last scan's findings, the causes they share, and what the reviewer was sent. */
+function TriageNote({ report }: { report: HealthReport | null }) {
+  const triage = report?.scan?.triage;
+  if (!triage) return null;
+  if (!triage.by) return <p className="conversation-secondary" data-guide="window.healthSummary#review">{t("health.triageNone")}</p>;
+  const names = new Map((report?.findings ?? []).map((f) => [f.ref, f.name]));
+  return (
+    <div className="phx-health-triage" data-guide="window.healthSummary#review">
+      <p className="conversation-secondary">
+        {tn(triage.by === "decision" ? "health.triageDecision" : "health.triageModel", triage.judged ?? 0, { model: triage.model ?? "" })}
+        {(triage.unjudged ?? 0) > 0 && <> {tn("health.triageUnjudged", triage.unjudged ?? 0)}</>}
+      </p>
+      {(triage.causes?.length ?? 0) > 0 && (
+        <div>
+          <p>{t("health.causesTitle")}</p>
+          <ul className="phx-health-causes">
+            {triage.causes!.map((cause, i) => (
+              <li key={i}>{cause.cause} <span className="conversation-secondary">{cause.refs.map((ref) => names.get(ref) ?? ref).join(t("common.listSeparator"))}</span></li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {triage.sent && (
+        <details>
+          <summary>{t("health.whatReviewerSent")}</summary>
+          <pre className="phx-health-sent">{JSON.stringify(triage.sent, null, 2)}</pre>
+        </details>
+      )}
+    </div>
+  );
+}
+
 export function HealthSummaryWindow() {
   const h = useHealth();
   if (!h) return null;
@@ -239,8 +291,11 @@ export function HealthSummaryWindow() {
   const report = h.report;
   const scan = report?.scan;
   const counts = { high: 0, medium: 0, low: 0 } as Record<string, number>;
+  let fine = 0;
   for (const finding of report?.findings ?? []) {
-    if (!finding.ignored && finding.status !== "fixed") counts[finding.severity] = (counts[finding.severity] ?? 0) + 1;
+    if (finding.ignored || finding.status === "fixed") continue;
+    if (finding.verdict === "expected") fine += 1;
+    else counts[finding.severity] = (counts[finding.severity] ?? 0) + 1;
   }
   return (
     <div className="phx-health-summary" data-guide="window.healthSummary">
@@ -271,7 +326,9 @@ export function HealthSummaryWindow() {
             {(["high", "medium", "low"] as const).map((severity) => (
               <span key={severity} className="phx-health-count"><SeverityChip severity={severity} /> {localeNumber(counts[severity] ?? 0)}</span>
             ))}
+            {fine > 0 && <span className="phx-health-count"><FineChip /> {localeNumber(fine)}</span>}
           </div>
+          <TriageNote report={report} />
           {report?.summary?.text && (
             <div className="phx-health-model-summary">
               {report.summary.text.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean)
@@ -340,7 +397,8 @@ export function HealthFindingsWindow() {
   if (!h.enabled) return <p className="audit-empty">{t("health.turnedOff")}</p>;
   const showFilters = !onToolbar || filtersOpen;
   const columns: Column<Row>[] = [
-    { id: "severity", label: t("health.colSeverity"), width: 110, sortValue: (r) => SEVERITY_ORDER[r.severity] ?? 3, cell: (r) => <SeverityChip severity={r.severity} /> },
+    { id: "severity", label: t("health.colSeverity"), width: 110, sortValue: (r) => (r.key === FINE_KEY ? 4 : SEVERITY_ORDER[r.severity] ?? 3),
+      cell: (r) => (r.key === FINE_KEY ? <FineChip /> : <SeverityChip severity={r.severity} />) },
     { id: "section", label: t("health.colSection"), width: 140, sortValue: (r) => sectionLabel(r.section), cell: (r) => sectionLabel(r.section) },
     { id: "name", label: t("health.colItem"), width: 220, maxWidth: 360, sortValue: (r) => r.name, title: (r) => r.name, cell: (r) => r.name },
     { id: "problem", label: t("health.colProblem"), width: 280, maxWidth: 480, sortValue: (r) => rowProblem(r), title: (r) => rowProblem(r), cell: (r) => rowProblem(r) },
@@ -385,7 +443,7 @@ export function HealthFindingsWindow() {
           rowKey={(r) => r.key}
           selectedKey={h.selectedRef}
           onSelect={(r) => { h.select(r.key); ensureOpen("healthDetails"); }}
-          rowLabel={(r) => [t(SEVERITY_KEYS[r.severity]), sectionLabel(r.section), r.name, rowProblem(r)].join(t("common.listSeparator"))}
+          rowLabel={(r) => (r.key === FINE_KEY ? [t("health.verdictExpected"), r.name] : [t(SEVERITY_KEYS[r.severity]), sectionLabel(r.section), r.name, rowProblem(r)]).join(t("common.listSeparator"))}
           rowHelp="help.healthRow"
           selection={selecting ? {
             picked,
@@ -532,6 +590,31 @@ function FindingActions({ h, finding }: { h: HealthState; finding: HealthFinding
   );
 }
 
+/** The reviewer's verdict with its reason, the rules' severity when it differs, and the controls to overrule it. */
+function Judgement({ h, finding }: { h: HealthState; finding: HealthFinding }) {
+  if (finding.agent_hidden) return null;
+  const triage = h.report?.scan?.triage;
+  const cause = finding.triage?.cause !== undefined ? triage?.causes?.[finding.triage.cause] : undefined;
+  const busy = h.busy === `verdict:${finding.ref}`;
+  const by = finding.verdict_by === "admin" ? t("health.judgedAdmin")
+    : finding.verdict ? t(finding.verdict_by === "decision" ? "health.judgedDecision" : "health.judgedModel", { model: triage?.model ?? "" }) : "";
+  return (
+    <div className="phx-health-judgement" data-guide="window.healthDetails#judgement">
+      {finding.verdict && (
+        <p><strong>{t(VERDICT_KEYS[finding.verdict] ?? "health.verdictUnsure")}</strong>{finding.triage?.reason && finding.verdict_by !== "admin" ? ` ${finding.triage.reason}` : ""}</p>
+      )}
+      {by && <p className="conversation-secondary">{by}</p>}
+      {finding.rule_severity && <p className="conversation-secondary">{t("health.ruleSeverity", { severity: t(SEVERITY_KEYS[finding.rule_severity]) })}</p>}
+      {cause && <p className="conversation-secondary">{t("health.sharedCause", { cause: cause.cause })}</p>}
+      <div className="phx-health-actions">
+        {finding.verdict !== "expected" && <ActionButton icon="success" label={t("health.markFine")} help="help.healthMarkFine" busy={busy} onClick={() => void h.setVerdict(finding.ref, "expected")} />}
+        {finding.verdict === "expected" && <ActionButton icon="warning" label={t("health.markReal")} help="help.healthMarkReal" busy={busy} onClick={() => void h.setVerdict(finding.ref, "real")} />}
+        {finding.verdict_by === "admin" && <ActionButton icon="undo" label={t("health.useReviewerVerdict")} help="help.healthUseReviewerVerdict" busy={busy} onClick={() => void h.setVerdict(finding.ref, null)} />}
+      </div>
+    </div>
+  );
+}
+
 function FindingBody({ h, finding }: { h: HealthState; finding: HealthFinding }) {
   return (
     <div className="phx-health-finding">
@@ -549,6 +632,7 @@ function FindingBody({ h, finding }: { h: HealthState; finding: HealthFinding })
       {finding.fix ? <p>{t("health.fixAvailable")}</p> : finding.manual && <p>{t(MANUAL_KEYS[finding.manual] ?? "health.manualNoFix")}</p>}
       {finding.agent_hidden && <p className="conversation-secondary">{t("health.agentHidden")}</p>}
       {statusText(finding) && <p className="conversation-secondary">{statusText(finding)}</p>}
+      <Judgement h={h} finding={finding} />
       {finding.section === "batteries" && !finding.agent_hidden && <BatteryChart finding={finding} />}
       <Evidence finding={finding} />
       <FindingActions h={h} finding={finding} />
@@ -562,9 +646,28 @@ export function HealthDetailsWindow() {
   if (!h.enabled) return <p className="audit-empty">{t("health.turnedOff")}</p>;
   const ref = h.selectedRef;
   if (!ref) return <p className="audit-empty">{t("health.chooseFinding")}</p>;
+  if (ref === FINE_KEY) {
+    const members = (h.report?.findings ?? []).filter((f) => !f.ignored && f.verdict === "expected");
+    if (!members.length) return <p className="audit-empty">{t("health.chooseFinding")}</p>;
+    return (
+      <div className="phx-health-finding">
+        <p className="phx-health-finding-head"><FineChip /></p>
+        <h3 className="phx-health-finding-name">{tn("health.fineGroupName", members.length)}</h3>
+        <p>{t("health.fineGroupProblem")}</p>
+        <ul className="phx-health-members">
+          {members.map((f) => (
+            <li key={f.ref}>
+              <button type="button" className="btn btn-link" data-help="help.healthMember" onClick={() => h.select(f.ref)}>{f.name}</button>
+              {f.triage?.reason && f.verdict_by !== "admin" && <span className="conversation-secondary"> {f.triage.reason}</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   if (ref.startsWith("group:")) {
     const kind = ref.slice("group:".length);
-    const members = (h.report?.findings ?? []).filter((f) => !f.ignored && `${f.section}|${f.problem}` === kind);
+    const members = (h.report?.findings ?? []).filter((f) => !f.ignored && f.verdict !== "expected" && `${f.section}|${f.problem}` === kind);
     if (!members.length) return <p className="audit-empty">{t("health.chooseFinding")}</p>;
     const fixable = members.filter((f) => !f.agent_hidden);
     return (

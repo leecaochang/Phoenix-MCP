@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["授权", "同意", "扫描"], "sectionKeywords": { "access": ["一小时", "延长", "结束", "同意"], "scan": ["取消", "进度"], "results": ["摘要", "覆盖范围", "发送的内容"] } }
+{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["授权", "同意", "扫描"], "sectionKeywords": { "access": ["一小时", "延长", "结束", "同意"], "scan": ["取消", "进度"], "results": ["摘要", "覆盖范围", "发送的内容"], "review": ["可能正常", "判断", "共同原因", "决策模型", "审阅模型"] } }
 ---
 你的健康访问权限、扫描，以及上次扫描发现内容的简短说明。
 
@@ -21,6 +21,16 @@
 
 ## 结果 {#results}
 
-计数显示每种严重程度有多少未处理的发现。如果你在 Agent Chat 中使用 AI 模型，它会在扫描后写一段简短摘要。**{{label:health.whatWasSent}}** 准确显示模型收到的内容：问题类型、计数和名称，绝不包含实体 ID 或日志文本。
+计数显示每种严重程度有多少未处理的发现，以及有多少被判断为可能正常。健康模型会在扫描后写一段简短摘要。**{{label:health.whatWasSent}}** 准确显示模型收到的内容：问题类型、计数和名称，绝不包含实体 ID 或日志文本。
 
 覆盖范围列表显示每个部分检查了什么，以及哪些部分被关闭、超时或被跳过。
+
+## 审阅 {#review}
+
+扫描结束后，[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中设置的健康模型会审阅这些发现。规则只知道某个读数对房间来说不可能；模型能看出它来自烤箱。
+
+模型会判断每个发现是需要处理、对这个家来说可能正常，还是无法判断，并给出一句理由。它也可以调高或调低严重程度。
+
+它会在 **{{label:health.causesTitle}}** 下指出多个发现的共同原因，例如同一房间的设备在同一分钟掉线。**{{label:health.whatReviewerSent}}** 显示它收到的内容：名称（电子邮件地址已替换）、区域、证据和日志摘录。有关 MESA 禁止的设备的发现永远不会发送。
+
+如果 Agent Chat 和设置中都没有 AI 模型，决策模型账户会给出不带理由的判断。两者都没有时，只按扫描规则排序，此窗口会说明这一点。

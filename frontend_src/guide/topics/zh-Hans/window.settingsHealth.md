@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["健康", "检查", "扫描", "模型", "阈值", "部分"], "sectionKeywords": { "health": ["关闭", "健康工作区"], "health-model": ["账户", "模型", "提供商", "健康代理", "摘要"], "thresholds": ["电池", "离线", "闲置", "数据库"], "sections": ["关闭某个部分"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
+{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["健康", "检查", "扫描", "模型", "阈值", "部分"], "sectionKeywords": { "health": ["关闭", "健康工作区"], "health-model": ["账户", "模型", "提供商", "健康代理", "摘要", "审阅"], "thresholds": ["电池", "离线", "闲置", "数据库"], "sections": ["关闭某个部分"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
 ---
 开启或关闭健康检查，选择它使用的模型，并设置它排序所用的阈值。所有管理员共享这些设置。更改从下一次扫描开始生效。
 
@@ -11,7 +11,7 @@
 
 ## 模型 {#health-model}
 
-**{{label:health.setAccount}}** 和 **{{label:health.setModel}}** 选择健康代理在 Agent Chat 中使用的 AI 账户，以及撰写扫描摘要的账户。默认的 **{{label:health.setAccountChat}}** 使用 Agent Chat 当前设置的账户和模型。
+**{{label:health.setAccount}}** 和 **{{label:health.setModel}}** 选择健康代理在 Agent Chat 中使用的 AI 账户，以及[审阅](guide:window.healthSummary#review)并总结每次扫描的账户。默认的 **{{label:health.setAccountChat}}** 使用 Agent Chat 当前设置的账户和模型。
 
 请选择能处理长回答的账户：代理会一次读取许多发现。
 

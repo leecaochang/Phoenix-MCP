@@ -443,7 +443,8 @@
       "healthActionInvalid": "Den här hälsokontrollåtgärden känns inte igen.",
       "healthFindingNotFound": "Det här fyndet finns inte i den aktuella rapporten.",
       "healthIgnoreModeInvalid": "Välj hur länge det här fyndet ska ignoreras.",
-      "approvalBatchContinueBoolean": "continue_on_failure måste vara true eller false."
+      "approvalBatchContinueBoolean": "continue_on_failure måste vara true eller false.",
+      "healthVerdictInvalid": "Välj Troligen i sin ordning eller Kräver uppmärksamhet."
     },
     "agentchat": {
       "accessKey": "Åtkomstnyckel",
@@ -3293,7 +3294,10 @@
       "planPick": "Ta med den här korrigeringen när du godkänner planen.",
       "planApprove": "Kör de markerade korrigeringarna och avvisa de andra.",
       "healthSetAccount": "Välj det AI-konto som hälsokontrollagenten, skanningens sammanfattning och modellens bedömning använder.",
-      "healthSetModel": "Välj modellen på kontot."
+      "healthSetModel": "Välj modellen på kontot.",
+      "healthMarkFine": "Flytta det här fyndet till Troligen i sin ordning för alla administratörer. Det står kvar i listan.",
+      "healthMarkReal": "Behandla det här fyndet som att det kräver uppmärksamhet, med reglernas allvarlighet, för alla administratörer.",
+      "healthUseReviewerVerdict": "Ta bort administratörens bedömning och visa modellens igen."
     },
     "guide": {
       "title": "Guide",
@@ -3606,7 +3610,38 @@
       "setAccount": "Konto",
       "setAccountChat": "Samma som Agent Chat",
       "setModel": "Modell",
-      "setModelDefault": "Kontots standardmodell"
+      "setModelDefault": "Kontots standardmodell",
+      "verdictExpected": "Troligen i sin ordning",
+      "verdictReal": "Kräver uppmärksamhet",
+      "verdictUnsure": "Osäker",
+      "fineGroupName": {
+        "one": "{count} fynd troligen i sin ordning",
+        "other": "{count} fynd troligen i sin ordning"
+      },
+      "fineGroupProblem": "Bedömda som normala för det här hemmet. Välj ett för att kontrollera det.",
+      "triageModel": {
+        "one": "{model} granskade {count} fynd.",
+        "other": "{model} granskade {count} fynd."
+      },
+      "triageDecision": {
+        "one": "Beslutsmodellen {model} bedömde {count} fynd utan motiveringar.",
+        "other": "Beslutsmodellen {model} bedömde {count} fynd utan motiveringar."
+      },
+      "triageUnjudged": {
+        "one": "{count} fynd granskades inte: listan var för lång.",
+        "other": "{count} fynd granskades inte: listan var för lång."
+      },
+      "triageNone": "Ingen modell granskade de här fynden, så bara skanningens regler rangordnade dem.",
+      "causesTitle": "Gemensamma orsaker",
+      "whatReviewerSent": "Vad som skickades till den granskande modellen",
+      "judgedModel": "Bedömt av {model}.",
+      "judgedDecision": "Bedömt av beslutsmodellen {model}.",
+      "judgedAdmin": "Angivet av en administratör.",
+      "ruleSeverity": "Skanningens regler rangordnade det som {severity}.",
+      "sharedCause": "Gemensam orsak: {cause}",
+      "markFine": "Markera som troligen i sin ordning",
+      "markReal": "Markera som krävande uppmärksamhet",
+      "useReviewerVerdict": "Använd modellens bedömning"
     }
   },
   "voice": {

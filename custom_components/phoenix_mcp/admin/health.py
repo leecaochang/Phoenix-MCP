@@ -21,6 +21,7 @@ from ..health.report import build_report
 from ..health.sections import _statistic_points
 from ..health.store import IGNORE_MODES, HealthSettings
 from ..health.summary import summarize
+from ..health.triage import OVERRIDE_VERDICTS, triage
 from ..view_base import PhoenixView, _err
 from .common import _audit_admin, _ok, _read_body, require_admin
 
@@ -135,13 +136,16 @@ class PhoenixAdminHealthScanView(PhoenixView):
         model = body.get("model") if isinstance(body.get("model"), str) else None
         hass = self.hass
 
-        async def summary(scan: dict[str, Any]) -> Any:
+        async def judge(scan: dict[str, Any]) -> None:
             key = manager.grant_for(user_id)
-            return None if key is None or not instance_id else await summarize(
-                hass, data, key, instance_id, model, scan)
+            if key is None:
+                return
+            await triage(hass, data, key, instance_id, model, scan)
+            if instance_id:
+                scan["summary"] = await summarize(hass, data, key, instance_id, model, scan)
 
         try:
-            progress = await manager.async_scan(user_id, summarize=summary)
+            progress = await manager.async_scan(user_id, judge=judge)
         except HealthGrantError as error:
             return _refused(error, rid)
         _audit_admin(self.hass, request, rid, "health/scan")
@@ -281,6 +285,45 @@ class PhoenixAdminHealthIgnoreView(PhoenixView):
         return _ok({"ref": ref, "removed": removed}, request_id=rid)
 
 
+class PhoenixAdminHealthVerdictView(PhoenixView):
+    """PUT an administrator's verdict over the model's (expected or real), or DELETE it."""
+
+    url = "/api/phoenix-mcp/admin/health/verdicts/{ref}"
+    name = "api:phoenix-mcp:admin:health:verdict"
+    requires_auth = True
+
+    @require_admin
+    async def put(self, request: web.Request, ref: str) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        data: PhoenixData = self.hass.data[DOMAIN]
+        body = await _read_body(request, rid)
+        if isinstance(body, web.Response):
+            return body
+        verdict = body.get("verdict")
+        if verdict not in OVERRIDE_VERDICTS:
+            return _err("invalid_request", "Unknown verdict.", 400, rid, key="healthVerdictInvalid")
+        store = data.health_store
+        finding = next((item for item in (store.last_scan or {}).get("findings", []) if item.get("ref") == ref), None)
+        if finding is None or finding.get("agent_hidden"):
+            return _err("not_found", "No such finding.", 404, rid, key="healthFindingNotFound")
+        async with store.lock:
+            store.verdicts[ref] = {"ref": ref, "verdict": verdict, "by": request[KEY_HASS_USER].id,
+                                   "at": utcnow().isoformat()}
+            await store.async_save()
+        _audit_admin(self.hass, request, rid, "health/verdict")
+        return _ok({"ref": ref, "verdict": verdict}, request_id=rid)
+
+    @require_admin
+    async def delete(self, request: web.Request, ref: str) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        store = self.hass.data[DOMAIN].health_store
+        async with store.lock:
+            removed = store.verdicts.pop(ref, None) is not None
+            if removed:
+                await store.async_save()
+        return _ok({"ref": ref, "removed": removed}, request_id=rid)
+
+
 class PhoenixAdminHealthSettingsView(PhoenixView):
     """GET and PUT the shared Health thresholds and section switches."""
 
@@ -335,6 +378,7 @@ class PhoenixAdminHealthExclusionsView(PhoenixView):
 
 HEALTH_VIEWS = [
     PhoenixAdminHealthGrantView, PhoenixAdminHealthScanView, PhoenixAdminHealthReportView,
-    PhoenixAdminHealthCheckView, PhoenixAdminHealthSeriesView, PhoenixAdminHealthIgnoreView, PhoenixAdminHealthSettingsView,
+    PhoenixAdminHealthCheckView, PhoenixAdminHealthSeriesView, PhoenixAdminHealthIgnoreView,
+    PhoenixAdminHealthVerdictView, PhoenixAdminHealthSettingsView,
     PhoenixAdminHealthExclusionsView,
 ]

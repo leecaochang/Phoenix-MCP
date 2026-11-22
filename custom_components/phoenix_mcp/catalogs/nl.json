@@ -1366,7 +1366,8 @@
       "healthActionInvalid": "Deze gezondheidsactie wordt niet herkend.",
       "healthFindingNotFound": "Deze bevinding staat niet in het huidige rapport.",
       "healthIgnoreModeInvalid": "Kies hoe lang deze bevinding wordt genegeerd.",
-      "approvalBatchContinueBoolean": "continue_on_failure moet true of false zijn."
+      "approvalBatchContinueBoolean": "continue_on_failure moet true of false zijn.",
+      "healthVerdictInvalid": "Kies Waarschijnlijk in orde of Vraagt aandacht."
     },
     "wizard": {
       "accessSub": "Selecteer het driehoekje naast <code>light</code> om de lichtgroep te openen. Daarin staan je lichtapparaten; selecteer het driehoekje naast een apparaat om de entiteiten te zien. Of typ de naam van je licht in het filterveld. Selecteer daarna <strong>W</strong> bij een licht dat je kunt controleren, zodat de agent het kan lezen en bedienen. Je kunt later meer machtigingen toevoegen.",
@@ -3374,7 +3375,10 @@
       "planPick": "Neem deze correctie mee als je het plan goedkeurt.",
       "planApprove": "Voer de aangevinkte correcties uit en wijs de andere af.",
       "healthSetAccount": "Kies het AI-account dat de gezondheidsagent, de scansamenvatting en het modeloordeel gebruiken.",
-      "healthSetModel": "Kies het model van dat account."
+      "healthSetModel": "Kies het model van dat account.",
+      "healthMarkFine": "Verplaats deze bevinding voor alle beheerders naar Waarschijnlijk in orde. Ze blijft in de lijst.",
+      "healthMarkReal": "Behandel deze bevinding voor alle beheerders als aandachtspunt, met de ernst van de regels.",
+      "healthUseReviewerVerdict": "Verwijder het oordeel van de beheerder en toon weer dat van het model."
     },
     "guide": {
       "title": "Gids",
@@ -3687,7 +3691,38 @@
       "setAccount": "Account",
       "setAccountChat": "Zelfde als Agent Chat",
       "setModel": "Model",
-      "setModelDefault": "Het standaardmodel van het account"
+      "setModelDefault": "Het standaardmodel van het account",
+      "verdictExpected": "Waarschijnlijk in orde",
+      "verdictReal": "Vraagt aandacht",
+      "verdictUnsure": "Onzeker",
+      "fineGroupName": {
+        "one": "{count} bevinding waarschijnlijk in orde",
+        "other": "{count} bevindingen waarschijnlijk in orde"
+      },
+      "fineGroupProblem": "Beoordeeld als normaal voor dit huis. Kies er een om die te controleren.",
+      "triageModel": {
+        "one": "{model} heeft {count} bevinding beoordeeld.",
+        "other": "{model} heeft {count} bevindingen beoordeeld."
+      },
+      "triageDecision": {
+        "one": "Het beslismodel {model} heeft {count} bevinding beoordeeld, zonder redenen.",
+        "other": "Het beslismodel {model} heeft {count} bevindingen beoordeeld, zonder redenen."
+      },
+      "triageUnjudged": {
+        "one": "{count} bevinding is niet beoordeeld: de lijst was te lang.",
+        "other": "{count} bevindingen zijn niet beoordeeld: de lijst was te lang."
+      },
+      "triageNone": "Geen model heeft deze bevindingen beoordeeld, dus alleen de regels van de scan hebben ze gerangschikt.",
+      "causesTitle": "Gedeelde oorzaken",
+      "whatReviewerSent": "Wat naar het beoordelende model is gestuurd",
+      "judgedModel": "Beoordeeld door {model}.",
+      "judgedDecision": "Beoordeeld door het beslismodel {model}.",
+      "judgedAdmin": "Ingesteld door een beheerder.",
+      "ruleSeverity": "De regels van de scan rangschikten dit als {severity}.",
+      "sharedCause": "Gedeelde oorzaak: {cause}",
+      "markFine": "Markeren als waarschijnlijk in orde",
+      "markReal": "Markeren als aandachtspunt",
+      "useReviewerVerdict": "Oordeel van het model gebruiken"
     }
   }
 }

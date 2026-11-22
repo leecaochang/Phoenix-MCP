@@ -11,6 +11,7 @@ from typing import Any
 
 from ..time_text import parse_datetime
 from .store import HealthStore
+from .triage import effective
 
 _CHECKED = "scanned"
 
@@ -49,14 +50,23 @@ def build_report(store: HealthStore, now: datetime) -> dict[str, Any]:
             row["ignore"] = {key: ignore.get(key) for key in ("mode", "by", "at", "until")}
         row["new"] = previous is not None and item.get("section") in both and item.get("ref") not in before
         row["fixable"] = bool(item.get("fix")) and not item.get("agent_hidden")
-        if not row["ignored"] and item.get("severity") == "high" and item.get("status") != "fixed":
+        override = store.verdicts.get(str(item.get("ref")))
+        verdict, severity = effective(item, override)
+        row["severity"] = severity
+        if severity != item.get("severity"):
+            row["rule_severity"] = item.get("severity")
+        if verdict is not None:
+            row["verdict"] = verdict
+            row["verdict_by"] = "admin" if override is not None else (scan.get("triage") or {}).get("by")
+        if (not row["ignored"] and severity == "high" and verdict != "expected"
+                and item.get("status") != "fixed"):
             high += 1
         findings.append(row)
     now_refs = {item.get("ref") for item in scan.get("findings", [])}
     resolved = [{"ref": ref, "section": item.get("section"), "name": item.get("name"), "problem": item.get("problem")}
                 for ref, item in before.items() if item.get("section") in both and ref not in now_refs]
     header = {key: scan.get(key) for key in ("id", "started_at", "finished_at", "started_by", "cancelled",
-                                              "coverage", "excluded")}
+                                              "coverage", "excluded", "triage")}
     summary = scan.get("summary")
     return {"scan": header, "summary": summary, "findings": findings, "resolved": resolved, "high": high,
             "settings": store.settings.to_dict()}

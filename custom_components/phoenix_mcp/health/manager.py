@@ -301,7 +301,7 @@ class HealthManager:
     def scan_running(self) -> bool:
         return self.scan_task is not None and not self.scan_task.done()
 
-    async def async_scan(self, user_id: str, *, summarize: Callable[[dict[str, Any]], Any] | None = None) -> dict[str, Any]:
+    async def async_scan(self, user_id: str, *, judge: Callable[[dict[str, Any]], Any] | None = None) -> dict[str, Any]:
         """Start a scan as the administrator's grant, or return the one already running."""
         if not self.enabled:
             raise HealthGrantError("Health Checkup is turned off.", "healthDisabled")
@@ -313,7 +313,7 @@ class HealthManager:
         progress = new_progress(key)
         self.scan_progress = progress
         self.scan_task = self.hass.async_create_background_task(
-            self._run(key, progress, summarize), f"phoenix_mcp_health_scan_{progress['id']}")
+            self._run(key, progress, judge), f"phoenix_mcp_health_scan_{progress['id']}")
         return progress
 
     def cancel_scan(self) -> bool:
@@ -324,7 +324,7 @@ class HealthManager:
         return True
 
     async def _run(self, key: HealthGrantKey, progress: dict[str, Any],
-                   summarize: Callable[[dict[str, Any]], Any] | None) -> None:
+                   judge: Callable[[dict[str, Any]], Any] | None) -> None:
         progress["status"] = "running"
         task = asyncio.current_task()
         try:
@@ -339,10 +339,11 @@ class HealthManager:
             progress["status"] = "failed"
             return
         scan = merge_partial(scan, self.store.last_scan)
-        if summarize is not None and not scan["cancelled"]:
+        if judge is not None and not scan["cancelled"]:
+            # The model judges the findings, then summarizes them; the rules' report stands without either.
             progress["status"] = "summarizing"
             try:
-                scan["summary"] = await summarize(scan)
+                await judge(scan)
             except Exception:  # the report stands without its summary
                 _LOGGER.warning("Health summary failed", exc_info=True)
         async with self.store.lock:

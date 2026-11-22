@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left"], "actions": ["ask", "ignore", "check again", "open"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left"], "actions": ["ask", "ignore", "check again", "open"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
 ---
 One finding: what is wrong, since when, and what you can do about it.
 
@@ -12,6 +12,12 @@ A broken reference lists the entities that no longer exist, similar entities tha
 A battery shows its level over the last 90 days and a dashed line where its trend reaches the empty level. When a battery starts draining faster, the line follows its last week.
 
 Hover over the chart, or focus it and use the arrow keys, to read one day. A battery that reports in large steps, or charges and drains, gets no projection.
+
+## The review {#judgement}
+
+The [review](guide:window.healthSummary#review)'s verdict and its reason. When the review changed the severity, the rules' severity shows beside it. A cause the finding shares with others is named too.
+
+**{{label:health.markFine}}** and **{{label:health.markReal}}** set your own verdict, for every administrator; **{{label:health.markReal}}** also puts back the rules' severity. **{{label:health.useReviewerVerdict}}** removes your verdict. Yours lasts while the finding does, and the model does not review that finding again meanwhile.
 
 ## Actions {#actions}
 

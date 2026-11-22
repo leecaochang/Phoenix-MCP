@@ -1,5 +1,5 @@
 ---
-{"id": "topic.adminApiHealth", "title": "健康檢查端點", "parent": "topic.adminApi", "order": 60, "keywords": ["健康", "檢查", "掃描", "發現", "存取", "忽略", "排除"], "sectionKeywords": {"grant": ["同意", "延長", "結束"], "scan": ["進度", "取消", "摘要"], "report": ["發現", "涵蓋範圍"], "finding": ["檢查", "序列"], "ignores": ["忽略"], "settings": ["閾值"], "exclusions": ["區域", "標籤"]}, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/update_review.py"]}
+{"id": "topic.adminApiHealth", "title": "健康檢查端點", "parent": "topic.adminApi", "order": 60, "keywords": ["健康", "檢查", "掃描", "發現", "存取", "忽略", "排除"], "sectionKeywords": {"grant": ["同意", "延長", "結束"], "scan": ["進度", "取消", "摘要"], "report": ["發現", "涵蓋範圍"], "finding": ["檢查", "序列"], "ignores": ["忽略"], "verdicts": ["判斷", "推翻"], "settings": ["閾值"], "exclusions": ["區域", "標籤"]}, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/triage.py", "custom_components/phoenix_mcp/health/update_review.py"]}
 ---
 這些端點執行健康檢查：對整個家庭進行唯讀掃描，對存在的問題排序，並讓智慧體逐一修復，每次修復都需要批准。登入、錯誤正文和請求正文的運作方式見[管理 API](guide:topic.adminApi)。
 
@@ -31,7 +31,9 @@ DELETE /api/phoenix-mcp/admin/health/scan
 
 `POST` 以你的健康檢查存取開始掃描；整個家庭同一時間只執行一個掃描，再次 `POST` 會傳回正在執行的掃描。
 
-傳送 `instance_id` 和 `model`，掃描結束時由該 AI 模型寫一段簡短摘要。`GET` 傳回 `running` 和 `progress`，其中每個部分為 `waiting`、`running`、`done`、`off`、`timed_out`、`failed` 或 `cancelled`。`DELETE` 取消掃描；已完成的部分保留結果。
+傳送 `instance_id` 和 `model`，掃描結束時由該 AI 模型審閱發現並寫一段簡短摘要。未傳送時，如果設定了決策模型帳戶，則由它審閱發現。
+
+`GET` 傳回 `running` 和 `progress`，其中每個部分為 `waiting`、`running`、`done`、`off`、`timed_out`、`failed` 或 `cancelled`。`DELETE` 取消掃描；已完成的部分保留結果。
 
 ## 報告 {#report}
 
@@ -42,6 +44,10 @@ GET /api/phoenix-mcp/admin/health/report
 傳回所有管理員共用的最近一次掃描。`scan` 包含執行時間和每個部分的 `coverage`。`summary` 包含模型的文字，以及 `sent` 中模型收到的確切內容。
 
 每個發現都有 `ref`、`section`、`severity`（`high`、`medium`、`low`）、`problem`、`name`、`params`，以及 `fix` 或 `manual` 原因。`ignored`、`new` 和 `fixable` 已為你算好；`resolved` 列出上次掃描不再發現的問題。從未掃描過的家庭傳回 `"scan": null`。
+
+`scan.triage` 說明由誰審閱了發現：`by` 為 `model`、`decision`，或無人審閱時為 `null`。它還包含 `model`、`judged`、`unjudged` 和 `causes`，每項 `causes` 包含 `cause` 及其涵蓋的 `refs`。`sent` 是模型收到的內容。
+
+被審閱的發現帶有 `verdict`（`expected`、`real`、`unsure`）、`verdict_by`（`admin`、`model`、`decision`）和 `triage`（模型自己的回答）。其 `severity` 是審閱後的嚴重程度；規則給出不同嚴重程度時會出現 `rule_severity`。
 
 ## 單個發現 {#finding}
 
@@ -60,6 +66,15 @@ DELETE /api/phoenix-mcp/admin/health/ignores/{ref}
 ```
 
 `PUT` 將 `mode` 設為 `until_changed`、`seven_days` 或 `always`，為所有管理員隱藏一個發現；`DELETE` 恢復它。其他模式傳回 `invalid_request` 和 `adminError.healthIgnoreModeInvalid`。
+
+## 判斷 {#verdicts}
+
+```
+PUT    /api/phoenix-mcp/admin/health/verdicts/{ref}
+DELETE /api/phoenix-mcp/admin/health/verdicts/{ref}
+```
+
+`PUT` 並將 `verdict` 設為 `expected` 或 `real`，即為所有管理員推翻審閱結果；`real` 還會恢復規則給出的嚴重程度。`DELETE` 把該發現交還給審閱。其他判斷值傳回 `invalid_request` 和 `adminError.healthVerdictInvalid`；未知的發現或有關 MESA 禁止的裝置的發現傳回 `not_found`。
 
 ## 設定 {#settings}
 

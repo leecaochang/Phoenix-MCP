@@ -3682,6 +3682,7 @@ section.phx-guide:focus-visible,
 .phx-health-high svg { color: var(--phx-error); }
 .phx-health-medium svg { color: var(--phx-warning); }
 .phx-health-low svg { color: var(--phx-text-2); }
+.phx-health-fine svg { color: var(--phx-success); }
 .phx-health-summary, .phx-health-finding, .phx-health-settings, .phx-health-exclusions { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; overflow: auto; }
 .phx-health-grant, .phx-health-scan, .phx-health-actions, .phx-health-batch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .phx-health-grant p, .phx-health-scan p { margin: 0; }
@@ -3692,6 +3693,9 @@ section.phx-guide:focus-visible,
 .phx-health-ignored li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--phx-divider); }
 .phx-health-model-summary { border-left: 3px solid var(--phx-accent); padding-left: 10px; }
 .phx-health-model-summary p { margin: 0 0 8px; }
+.phx-health-triage, .phx-health-judgement { display: flex; flex-direction: column; gap: 6px; }
+.phx-health-triage p, .phx-health-judgement p { margin: 0; }
+.phx-health-causes { margin: 4px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .phx-health-sent { max-height: 220px; overflow: auto; font-family: var(--phx-mono); font-size: 12px; background: var(--phx-surface-2); padding: 8px; border-radius: var(--phx-radius-sm); }
 .phx-health-finding-head { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--phx-text-2); }
 .phx-health-finding-name { margin: 0; font-size: 1.1em; }

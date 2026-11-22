@@ -2296,7 +2296,8 @@
       "healthActionInvalid": "Cette action du bilan de santé n'est pas reconnue.",
       "healthFindingNotFound": "Ce constat ne figure pas dans le rapport actuel.",
       "healthIgnoreModeInvalid": "Choisissez combien de temps ignorer ce constat.",
-      "approvalBatchContinueBoolean": "continue_on_failure doit valoir true ou false."
+      "approvalBatchContinueBoolean": "continue_on_failure doit valoir true ou false.",
+      "healthVerdictInvalid": "Choisissez Probablement normal ou Demande votre attention."
     },
     "mesaSuggestion": {
       "baseline_note": " Interdit correspond à la ligne de base intégrée pour ce domaine, le profil rend donc cette intention explicite. Pour autoriser plutôt le contrôle de l'agent soumis à l'approbation de l'administrateur, choisissez Confirmer dans l'Éditeur de profil avant d'enregistrer ; l'approbation s'applique lorsque MESA est appliqué.",
@@ -3287,7 +3288,10 @@
       "planPick": "Inclure ce correctif lorsque vous approuvez le plan.",
       "planApprove": "Exécuter les correctifs cochés et refuser les autres.",
       "healthSetAccount": "Choisissez le compte d'IA qu'utilisent l'agent du bilan de santé, le résumé de l'analyse et le jugement du modèle.",
-      "healthSetModel": "Choisissez le modèle de ce compte."
+      "healthSetModel": "Choisissez le modèle de ce compte.",
+      "healthMarkFine": "Placez ce constat dans Probablement normal pour tous les administrateurs. Il reste dans la liste.",
+      "healthMarkReal": "Traitez ce constat comme à traiter, avec la gravité des règles, pour tous les administrateurs.",
+      "healthUseReviewerVerdict": "Retirez l'avis de l'administrateur et affichez de nouveau celui du modèle."
     },
     "guide": {
       "title": "Guide",
@@ -3600,7 +3604,38 @@
       "setAccount": "Compte",
       "setAccountChat": "Comme Agent Chat",
       "setModel": "Modèle",
-      "setModelDefault": "Le modèle par défaut du compte"
+      "setModelDefault": "Le modèle par défaut du compte",
+      "verdictExpected": "Probablement normal",
+      "verdictReal": "Demande votre attention",
+      "verdictUnsure": "Incertain",
+      "fineGroupName": {
+        "one": "{count} constat probablement normal",
+        "other": "{count} constats probablement normaux"
+      },
+      "fineGroupProblem": "Jugés normaux pour cette maison. Choisissez-en un pour le vérifier.",
+      "triageModel": {
+        "one": "{model} a examiné {count} constat.",
+        "other": "{model} a examiné {count} constats."
+      },
+      "triageDecision": {
+        "one": "Le modèle de décision {model} a jugé {count} constat, sans motif.",
+        "other": "Le modèle de décision {model} a jugé {count} constats, sans motif."
+      },
+      "triageUnjudged": {
+        "one": "{count} constat n'a pas été examiné : la liste était trop longue.",
+        "other": "{count} constats n'ont pas été examinés : la liste était trop longue."
+      },
+      "triageNone": "Aucun modèle n'a examiné ces constats : seules les règles de l'analyse les ont classés.",
+      "causesTitle": "Causes communes",
+      "whatReviewerSent": "Ce qui a été envoyé au modèle d'examen",
+      "judgedModel": "Jugé par {model}.",
+      "judgedDecision": "Jugé par le modèle de décision {model}.",
+      "judgedAdmin": "Défini par un administrateur.",
+      "ruleSeverity": "Les règles de l'analyse l'avaient classé {severity}.",
+      "sharedCause": "Cause commune : {cause}",
+      "markFine": "Marquer comme probablement normal",
+      "markReal": "Signaler comme à traiter",
+      "useReviewerVerdict": "Reprendre l'avis du modèle"
     }
   },
   "notification": {

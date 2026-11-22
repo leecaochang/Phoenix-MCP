@@ -47,6 +47,8 @@ export interface HealthState {
   askAgent: (findings: HealthFinding[]) => Promise<void>;
   ignore: (ref: string, mode: "until_changed" | "seven_days" | "always") => Promise<void>;
   unignore: (ref: string) => Promise<void>;
+  /** Overrule the reviewing model's verdict, or with null give the finding back to it. */
+  setVerdict: (ref: string, verdict: "expected" | "real" | null) => Promise<void>;
   check: (ref: string) => Promise<void>;
   busy: string | null;
   actionError: string | null;
@@ -221,6 +223,10 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     askAgent,
     ignore: (ref, mode) => run(`ignore:${ref}`, async () => { await api.ignoreHealthFinding(ref, mode); refresh(); }),
     unignore: (ref) => run(`unignore:${ref}`, async () => { await api.unignoreHealthFinding(ref); refresh(); }),
+    setVerdict: (ref, verdict) => run(`verdict:${ref}`, async () => {
+      if (verdict) await api.setHealthVerdict(ref, verdict); else await api.clearHealthVerdict(ref);
+      refresh();
+    }),
     check: (ref) => run(`check:${ref}`, async () => { await api.checkHealthFinding(ref); refresh(); }),
     busy,
     actionError,

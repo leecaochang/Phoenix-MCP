@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["grant", "consent", "scan"], "sectionKeywords": { "access": ["one hour", "extend", "end", "consent"], "scan": ["cancel", "progress"], "results": ["summary", "coverage", "what was sent"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/utils/health_bridge.ts"] }
+{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["grant", "consent", "scan"], "sectionKeywords": { "access": ["one hour", "extend", "end", "consent"], "scan": ["cancel", "progress"], "results": ["summary", "coverage", "what was sent"], "review": ["probably fine", "verdict", "shared cause", "decision model", "reviewing model"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/utils/health_bridge.ts"] }
 ---
 Your Health access, the scan, and a short account of what the last scan found.
 
@@ -21,6 +21,16 @@ The scan only reads. It takes a few seconds on most homes.
 
 ## Results {#results}
 
-The counts show how many findings of each severity are open. If you use Agent Chat with an AI model, it writes a short summary after the scan. **{{label:health.whatWasSent}}** shows exactly what the model received: problem types, counts and names, never entity IDs or log text.
+The counts show how many findings of each severity are open, and how many were judged probably fine. The Health model writes a short summary after the scan. **{{label:health.whatWasSent}}** shows exactly what the model received: problem types, counts and names, never entity IDs or log text.
 
 The coverage list shows what each section checked, and which sections were turned off, ran out of time or were skipped.
+
+## Review {#review}
+
+After the scan, the Health model set in [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) reviews the findings. The rules know that a reading is impossible for a room; the model can tell it comes from an oven.
+
+For each finding it decides whether the finding needs attention, is probably fine for this home, or can't be told, and gives a one-line reason. It can also raise or lower a severity.
+
+It names causes several findings share, such as devices in one room that dropped off at the same minute, under **{{label:health.causesTitle}}**. **{{label:health.whatReviewerSent}}** shows what it received: names with email addresses replaced, areas, evidence and log excerpts. Findings about devices MESA prohibits are never sent.
+
+Without an AI model in Agent Chat or Settings, a decision model account gives verdicts without reasons. Without either, the scan's rules alone rank the findings, and this window says so.

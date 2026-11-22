@@ -247,7 +247,8 @@
       "healthActionInvalid": "無法識別此健康檢查操作。",
       "healthFindingNotFound": "目前報告中沒有此發現。",
       "healthIgnoreModeInvalid": "請選擇忽略此發現的時長。",
-      "approvalBatchContinueBoolean": "continue_on_failure 必須為 true 或 false。"
+      "approvalBatchContinueBoolean": "continue_on_failure 必須為 true 或 false。",
+      "healthVerdictInvalid": "請選擇「可能正常」或「需要處理」。"
     },
     "agentchat": {
       "accessKey": "存取金鑰",
@@ -3293,7 +3294,10 @@
       "planPick": "核准計畫時包含此修復。",
       "planApprove": "執行已勾選的修復，並拒絕其餘的。",
       "healthSetAccount": "選擇健康檢查智慧體、掃描摘要和模型判斷所用的 AI 帳戶。",
-      "healthSetModel": "選擇該帳戶的模型。"
+      "healthSetModel": "選擇該帳戶的模型。",
+      "healthMarkFine": "為所有管理員將此發現移到「可能正常」。它仍會列出。",
+      "healthMarkReal": "為所有管理員將此發現按規則的嚴重程度視為需要處理。",
+      "healthUseReviewerVerdict": "移除管理員的判斷，重新顯示模型的判斷。"
     },
     "guide": {
       "title": "指南",
@@ -3606,7 +3610,38 @@
       "setAccount": "帳戶",
       "setAccountChat": "與 Agent Chat 相同",
       "setModel": "模型",
-      "setModelDefault": "帳戶的預設模型"
+      "setModelDefault": "帳戶的預設模型",
+      "verdictExpected": "可能正常",
+      "verdictReal": "需要處理",
+      "verdictUnsure": "無法判斷",
+      "fineGroupName": {
+        "one": "{count} 個可能正常的發現",
+        "other": "{count} 個可能正常的發現"
+      },
+      "fineGroupProblem": "被判斷為此家中的正常情況。選擇一個即可核對。",
+      "triageModel": {
+        "one": "{model} 審閱了 {count} 個發現。",
+        "other": "{model} 審閱了 {count} 個發現。"
+      },
+      "triageDecision": {
+        "one": "決策模型 {model} 判斷了 {count} 個發現，未提供理由。",
+        "other": "決策模型 {model} 判斷了 {count} 個發現，未提供理由。"
+      },
+      "triageUnjudged": {
+        "one": "有 {count} 個發現未審閱：清單太長。",
+        "other": "有 {count} 個發現未審閱：清單太長。"
+      },
+      "triageNone": "沒有模型審閱這些發現，因此只按掃描規則排序。",
+      "causesTitle": "共同原因",
+      "whatReviewerSent": "傳送給審閱模型的內容",
+      "judgedModel": "由 {model} 判斷。",
+      "judgedDecision": "由決策模型 {model} 判斷。",
+      "judgedAdmin": "由管理員設定。",
+      "ruleSeverity": "掃描規則將其定為「{severity}」。",
+      "sharedCause": "共同原因：{cause}",
+      "markFine": "標為可能正常",
+      "markReal": "標為需要處理",
+      "useReviewerVerdict": "改用模型的判斷"
     }
   },
   "voice": {

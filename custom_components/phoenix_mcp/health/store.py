@@ -92,6 +92,15 @@ def _ignores(raw: object) -> dict[str, dict[str, Any]]:
     return out
 
 
+def _verdicts(raw: object) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for item in raw if isinstance(raw, list) else []:
+        if (isinstance(item, Mapping) and isinstance(item.get("ref"), str)
+                and item.get("verdict") in ("expected", "real") and len(out) < _MAX_IGNORES):
+            out[item["ref"]] = {key: item.get(key) for key in ("ref", "verdict", "by", "at")}
+    return out
+
+
 def _mapping(raw: object, limit: int) -> dict[str, Any]:
     if not isinstance(raw, Mapping):
         return {}
@@ -113,6 +122,8 @@ class HealthStore:
         self.settings = HealthSettings()
         self.exclusions: dict[str, list[str]] = _exclusions(None)
         self.ignores: dict[str, dict[str, Any]] = {}
+        # An administrator's verdict over the model's, by finding ref, kept while the finding lasts.
+        self.verdicts: dict[str, dict[str, Any]] = {}
         # Release-note scores by "entity_id|version", and first-seen-pending times by the same key.
         self.update_reviews: dict[str, Any] = {}
         self.first_seen: dict[str, str] = {}
@@ -131,6 +142,7 @@ class HealthStore:
         self.settings = HealthSettings.from_dict(data.get("settings"))
         self.exclusions = _exclusions(data.get("exclusions"))
         self.ignores = _ignores(data.get("ignores"))
+        self.verdicts = _verdicts(data.get("verdicts"))
         self.update_reviews = _mapping(data.get("update_reviews"), _MAX_REVIEWS)
         self.first_seen = {key: value for key, value in _mapping(data.get("first_seen"), _MAX_REVIEWS).items()
                            if isinstance(value, str)}
@@ -143,6 +155,7 @@ class HealthStore:
             "settings": self.settings.to_dict(),
             "exclusions": self.exclusions,
             "ignores": list(self.ignores.values()),
+            "verdicts": list(self.verdicts.values()),
             "update_reviews": self.update_reviews,
             "first_seen": self.first_seen,
             "scans": self.scans[-_KEPT_SCANS:],
@@ -156,6 +169,8 @@ class HealthStore:
 
     def add_scan(self, scan: dict[str, Any]) -> None:
         self.scans = [*self.scans, scan][-_KEPT_SCANS:]
+        refs = {item.get("ref") for item in scan.get("findings", [])}
+        self.verdicts = {ref: item for ref, item in self.verdicts.items() if ref in refs}
 
     @property
     def last_scan(self) -> dict[str, Any] | None:
@@ -169,6 +184,6 @@ class HealthStore:
             fresh = HealthStore()
             for item in fields(HealthSettings):
                 setattr(self.settings, item.name, getattr(fresh.settings, item.name))
-            self.exclusions, self.ignores = fresh.exclusions, {}
+            self.exclusions, self.ignores, self.verdicts = fresh.exclusions, {}, {}
             self.update_reviews, self.first_seen, self.scans, self.grants = {}, {}, [], []
             await self.async_save()

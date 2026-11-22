@@ -1123,7 +1123,8 @@
       "healthActionInvalid": "알 수 없는 상태 점검 작업입니다.",
       "healthFindingNotFound": "이 발견 항목은 현재 보고서에 없습니다.",
       "healthIgnoreModeInvalid": "이 발견 항목을 무시할 기간을 선택하세요.",
-      "approvalBatchContinueBoolean": "continue_on_failure는 true 또는 false여야 합니다."
+      "approvalBatchContinueBoolean": "continue_on_failure는 true 또는 false여야 합니다.",
+      "healthVerdictInvalid": "아마 문제없음 또는 조치 필요를 선택하세요."
     },
     "mesa": {
       "addAreaProfile": "영역 프로필 추가",
@@ -3293,7 +3294,10 @@
       "planPick": "계획을 승인할 때 이 수정을 포함합니다.",
       "planApprove": "선택한 수정을 실행하고 나머지는 거부합니다.",
       "healthSetAccount": "상태 점검 에이전트, 스캔 요약, 모델 판단이 사용할 AI 계정을 선택합니다.",
-      "healthSetModel": "그 계정의 모델을 선택합니다."
+      "healthSetModel": "그 계정의 모델을 선택합니다.",
+      "healthMarkFine": "모든 관리자에게 이 발견 항목을 아마 문제없음으로 옮깁니다. 목록에는 남습니다.",
+      "healthMarkReal": "모든 관리자에게 이 발견 항목을 규칙의 심각도로 조치가 필요한 항목으로 취급합니다.",
+      "healthUseReviewerVerdict": "관리자의 판단을 지우고 모델의 판단을 다시 표시합니다."
     },
     "guide": {
       "title": "가이드",
@@ -3606,7 +3610,38 @@
       "setAccount": "계정",
       "setAccountChat": "Agent Chat과 같음",
       "setModel": "모델",
-      "setModelDefault": "계정의 기본 모델"
+      "setModelDefault": "계정의 기본 모델",
+      "verdictExpected": "아마 문제없음",
+      "verdictReal": "조치 필요",
+      "verdictUnsure": "판단 불가",
+      "fineGroupName": {
+        "one": "아마 문제없는 발견 항목 {count}개",
+        "other": "아마 문제없는 발견 항목 {count}개"
+      },
+      "fineGroupProblem": "이 집에서는 정상으로 판단되었습니다. 확인하려면 하나를 선택하세요.",
+      "triageModel": {
+        "one": "{model}이(가) 발견 항목 {count}개를 검토했습니다.",
+        "other": "{model}이(가) 발견 항목 {count}개를 검토했습니다."
+      },
+      "triageDecision": {
+        "one": "결정 모델 {model}이(가) 발견 항목 {count}개를 이유 없이 판단했습니다.",
+        "other": "결정 모델 {model}이(가) 발견 항목 {count}개를 이유 없이 판단했습니다."
+      },
+      "triageUnjudged": {
+        "one": "발견 항목 {count}개는 검토되지 않았습니다. 목록이 너무 깁니다.",
+        "other": "발견 항목 {count}개는 검토되지 않았습니다. 목록이 너무 깁니다."
+      },
+      "triageNone": "모델이 이 발견 항목을 검토하지 않아 스캔 규칙만으로 순위가 정해졌습니다.",
+      "causesTitle": "공통 원인",
+      "whatReviewerSent": "검토 모델에 보낸 내용",
+      "judgedModel": "{model}의 판단입니다.",
+      "judgedDecision": "결정 모델 {model}의 판단입니다.",
+      "judgedAdmin": "관리자가 설정했습니다.",
+      "ruleSeverity": "스캔 규칙에서는 {severity}(으)로 분류했습니다.",
+      "sharedCause": "공통 원인: {cause}",
+      "markFine": "아마 문제없음으로 표시",
+      "markReal": "조치 필요로 표시",
+      "useReviewerVerdict": "모델 판단 사용"
     }
   },
   "voice": {

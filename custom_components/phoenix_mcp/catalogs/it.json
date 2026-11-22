@@ -241,7 +241,8 @@
       "healthActionInvalid": "Questa azione del controllo di salute non è riconosciuta.",
       "healthFindingNotFound": "Questo rilevamento non è nel report attuale.",
       "healthIgnoreModeInvalid": "Scegli per quanto tempo ignorare questo rilevamento.",
-      "approvalBatchContinueBoolean": "continue_on_failure deve essere true o false."
+      "approvalBatchContinueBoolean": "continue_on_failure deve essere true o false.",
+      "healthVerdictInvalid": "Scegli Probabilmente a posto o Richiede attenzione."
     },
     "agentchat": {
       "accessKey": "Chiave di accesso",
@@ -3287,7 +3288,10 @@
       "planPick": "Includi questa correzione quando approvi il piano.",
       "planApprove": "Esegui le correzioni spuntate e rifiuta le altre.",
       "healthSetAccount": "Scegli l'account IA usato dall'agente del controllo di salute, dal riepilogo dell'analisi e dal giudizio del modello.",
-      "healthSetModel": "Scegli il modello di quell'account."
+      "healthSetModel": "Scegli il modello di quell'account.",
+      "healthMarkFine": "Sposta questo rilevamento in Probabilmente a posto per tutti gli amministratori. Resta nell'elenco.",
+      "healthMarkReal": "Tratta questo rilevamento come da gestire, con la gravità delle regole, per tutti gli amministratori.",
+      "healthUseReviewerVerdict": "Rimuovi il giudizio dell'amministratore e mostra di nuovo quello del modello."
     },
     "guide": {
       "title": "Guida",
@@ -3600,7 +3604,38 @@
       "setAccount": "Account",
       "setAccountChat": "Come Agent Chat",
       "setModel": "Modello",
-      "setModelDefault": "Il modello predefinito dell'account"
+      "setModelDefault": "Il modello predefinito dell'account",
+      "verdictExpected": "Probabilmente a posto",
+      "verdictReal": "Richiede attenzione",
+      "verdictUnsure": "Incerto",
+      "fineGroupName": {
+        "one": "{count} rilevamento probabilmente a posto",
+        "other": "{count} rilevamenti probabilmente a posto"
+      },
+      "fineGroupProblem": "Giudicati normali per questa casa. Scegline uno per controllarlo.",
+      "triageModel": {
+        "one": "{model} ha esaminato {count} rilevamento.",
+        "other": "{model} ha esaminato {count} rilevamenti."
+      },
+      "triageDecision": {
+        "one": "Il modello decisionale {model} ha giudicato {count} rilevamento, senza motivi.",
+        "other": "Il modello decisionale {model} ha giudicato {count} rilevamenti, senza motivi."
+      },
+      "triageUnjudged": {
+        "one": "{count} rilevamento non è stato esaminato: l'elenco era troppo lungo.",
+        "other": "{count} rilevamenti non sono stati esaminati: l'elenco era troppo lungo."
+      },
+      "triageNone": "Nessun modello ha esaminato questi rilevamenti, quindi solo le regole dell'analisi li hanno classificati.",
+      "causesTitle": "Cause comuni",
+      "whatReviewerSent": "Cosa è stato inviato al modello di revisione",
+      "judgedModel": "Giudicato da {model}.",
+      "judgedDecision": "Giudicato dal modello decisionale {model}.",
+      "judgedAdmin": "Impostato da un amministratore.",
+      "ruleSeverity": "Le regole dell'analisi l'avevano classificato {severity}.",
+      "sharedCause": "Causa comune: {cause}",
+      "markFine": "Segna come probabilmente a posto",
+      "markReal": "Segnala come da gestire",
+      "useReviewerVerdict": "Usa il giudizio del modello"
     }
   },
   "notification": {

@@ -49,6 +49,11 @@ _NOT_PAGINATION = {
     # Caps one update's release notes before they are sent to a decision model; the
     # length of one value, not a page of rows.
     "health/update_review.py:_release_notes",
+    # Shortens evidence values and a model's reason before triage sends or stores them;
+    # the length of one value, not a page of rows. Whole findings left out by the
+    # budget are counted in the report as unjudged.
+    "health/triage.py:_scrub",
+    "health/triage.py:_reason",
     # Keeps the few closest registered trigger or condition keys as a "did you
     # mean" hint inside a validation message. It ranks suggestions, not rows.
     "authoring_validation.py:_closest_keys",

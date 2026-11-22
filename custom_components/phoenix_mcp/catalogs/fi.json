@@ -443,7 +443,8 @@
       "healthActionInvalid": "Tätä kuntotarkastuksen toimintoa ei tunnisteta.",
       "healthFindingNotFound": "Tätä havaintoa ei ole nykyisessä raportissa.",
       "healthIgnoreModeInvalid": "Valitse, kuinka kauan tämä havainto ohitetaan.",
-      "approvalBatchContinueBoolean": "continue_on_failure on oltava true tai false."
+      "approvalBatchContinueBoolean": "continue_on_failure on oltava true tai false.",
+      "healthVerdictInvalid": "Valitse Luultavasti kunnossa tai Vaatii huomiota."
     },
     "agentchat": {
       "accessKey": "Käyttöavain",
@@ -3293,7 +3294,10 @@
       "planPick": "Ota tämä ratkaisu mukaan, kun hyväksyt suunnitelman.",
       "planApprove": "Suorita valitut ratkaisut ja hylkää muut.",
       "healthSetAccount": "Valitse tekoälytili, jota kuntotarkastusagentti, skannauksen yhteenveto ja mallin arvio käyttävät.",
-      "healthSetModel": "Valitse tilin malli."
+      "healthSetModel": "Valitse tilin malli.",
+      "healthMarkFine": "Siirrä tämä havainto kaikille ylläpitäjille kohtaan Luultavasti kunnossa. Se pysyy luettelossa.",
+      "healthMarkReal": "Käsittele tätä havaintoa huomiota vaativana sääntöjen vakavuudella kaikille ylläpitäjille.",
+      "healthUseReviewerVerdict": "Poista ylläpitäjän arvio ja näytä mallin arvio uudelleen."
     },
     "guide": {
       "title": "Opas",
@@ -3606,7 +3610,38 @@
       "setAccount": "Tili",
       "setAccountChat": "Sama kuin Agent Chatissa",
       "setModel": "Malli",
-      "setModelDefault": "Tilin oletusmalli"
+      "setModelDefault": "Tilin oletusmalli",
+      "verdictExpected": "Luultavasti kunnossa",
+      "verdictReal": "Vaatii huomiota",
+      "verdictUnsure": "Epävarma",
+      "fineGroupName": {
+        "one": "{count} havainto luultavasti kunnossa",
+        "other": "{count} havaintoa luultavasti kunnossa"
+      },
+      "fineGroupProblem": "Arvioitu tälle kodille normaaliksi. Valitse yksi tarkistaaksesi sen.",
+      "triageModel": {
+        "one": "{model} arvioi {count} havainnon.",
+        "other": "{model} arvioi {count} havaintoa."
+      },
+      "triageDecision": {
+        "one": "Päätösmalli {model} arvioi {count} havainnon ilman perusteluja.",
+        "other": "Päätösmalli {model} arvioi {count} havaintoa ilman perusteluja."
+      },
+      "triageUnjudged": {
+        "one": "{count} havaintoa ei arvioitu: luettelo oli liian pitkä.",
+        "other": "{count} havaintoa ei arvioitu: luettelo oli liian pitkä."
+      },
+      "triageNone": "Mikään malli ei arvioinut näitä havaintoja, joten vain skannauksen säännöt järjestivät ne.",
+      "causesTitle": "Yhteiset syyt",
+      "whatReviewerSent": "Mitä arvioivalle mallille lähetettiin",
+      "judgedModel": "Arvioinut {model}.",
+      "judgedDecision": "Arvioinut päätösmalli {model}.",
+      "judgedAdmin": "Ylläpitäjän asettama.",
+      "ruleSeverity": "Skannauksen säännöt luokittelivat sen tasolle {severity}.",
+      "sharedCause": "Yhteinen syy: {cause}",
+      "markFine": "Merkitse luultavasti kunnossa olevaksi",
+      "markReal": "Merkitse huomiota vaativaksi",
+      "useReviewerVerdict": "Käytä mallin arviota"
     }
   },
   "voice": {

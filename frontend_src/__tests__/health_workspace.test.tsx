@@ -2,7 +2,9 @@
  * The Health workspace's windows around their shared state: ranked and folded
  * findings, the consent dialog in front of every start of Health access, the
  * prompt Ask the Agent hands to Agent Chat, MESA Prohibited findings kept from
- * the agent, and the off switch.
+ * the agent, the off switch, and the reviewing model's verdicts: findings judged
+ * probably fine fold into one row at the end, never hidden, and an administrator
+ * can overrule any verdict.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -15,6 +17,8 @@ const startHealthScan = vi.fn();
 const getHealthScan = vi.fn();
 const getHealthSeries = vi.fn();
 const getHealthSettings = vi.fn();
+const setHealthVerdict = vi.fn();
+const clearHealthVerdict = vi.fn();
 
 vi.mock("../api", () => ({
   api: {
@@ -25,6 +29,8 @@ vi.mock("../api", () => ({
     getHealthScan: (...a: unknown[]) => getHealthScan(...a),
     getHealthSeries: (...a: unknown[]) => getHealthSeries(...a),
     getHealthSettings: (...a: unknown[]) => getHealthSettings(...a),
+    setHealthVerdict: (...a: unknown[]) => setHealthVerdict(...a),
+    clearHealthVerdict: (...a: unknown[]) => clearHealthVerdict(...a),
   },
 }));
 
@@ -73,7 +79,9 @@ const area = (name: string) => screen.getByRole("region", { name });
 const rows = () => [...area("Findings").querySelectorAll<HTMLElement>("tbody tr[data-row]")];
 
 beforeEach(() => {
-  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings]) fn.mockReset();
+  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict]) fn.mockReset();
+  setHealthVerdict.mockResolvedValue({});
+  clearHealthVerdict.mockResolvedValue({});
   getHealthSettings.mockResolvedValue({ ...SETTINGS });
   getHealthGrant.mockResolvedValue(NO_GRANT);
   getHealthSeries.mockResolvedValue({ ref: "x", points: [], projection: [] });
@@ -188,6 +196,55 @@ describe("Health workspace", () => {
     pick("zha");
     await waitFor(() => expect(details).toHaveTextContent("Log excerpt"));
     expect(details).toHaveTextContent("Device did not respond");
+  });
+
+  it("folds findings judged probably fine into one last row, kept out of the counts and badge", async () => {
+    const triaged = report([
+      finding("hi1", { severity: "high", name: "Smoke alarm", verdict: "real", verdict_by: "model", rule_severity: "medium",
+        triage: { verdict: "real", severity: "high", reason: "A safety device.", cause: 0 } }),
+      finding("xmas", { severity: "high", name: "Christmas lights", verdict: "expected", verdict_by: "model",
+        triage: { verdict: "expected", reason: "Out of season." } }),
+      finding("oven", { severity: "low", name: "Oven probe", verdict: "expected", verdict_by: "admin", triage: { verdict: "real" } }),
+    ]);
+    triaged.scan!.triage = { by: "model", model: "claude-sonnet-5-5", judged: 3, causes: [{ refs: ["hi1", "xmas"], cause: "Kitchen power cut." }], sent: { findings: [] } };
+    triaged.high = 1;
+    getHealthReport.mockResolvedValue(triaged);
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(rows()[0]).toHaveTextContent("Smoke alarm");
+    expect(rows()[1]).toHaveTextContent("2 findings judged probably fine");
+    expect(screen.getByRole("status", { name: "badge" })).toHaveTextContent("1");
+    const summary = area("Summary");
+    expect(summary).toHaveTextContent("claude-sonnet-5-5 reviewed 3 findings.");
+    expect(summary).toHaveTextContent("Kitchen power cut.");
+    expect(summary).toHaveTextContent("Smoke alarm, Christmas lights");
+
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
+    const details = area("Details");
+    await waitFor(() => expect(details).toHaveTextContent("Needs attention A safety device."));
+    expect(details).toHaveTextContent("Judged by claude-sonnet-5-5.");
+    expect(details).toHaveTextContent("The scan's rules ranked it Medium.");
+    expect(details).toHaveTextContent("Shared cause: Kitchen power cut.");
+    fireEvent.click(within(details).getByRole("button", { name: "Mark Probably Fine" }));
+    await waitFor(() => expect(setHealthVerdict).toHaveBeenCalledWith("hi1", "expected"));
+
+    fireEvent.click(within(rows()[1]).getAllByRole("cell")[0]);
+    await waitFor(() => expect(within(details).getByRole("button", { name: "Oven probe" })).toBeInTheDocument());
+    expect(details).toHaveTextContent("Out of season.");
+    fireEvent.click(within(details).getByRole("button", { name: "Oven probe" }));
+    await waitFor(() => expect(details).toHaveTextContent("Set by an administrator."));
+    fireEvent.click(within(details).getByRole("button", { name: "Use Reviewer's Verdict" }));
+    await waitFor(() => expect(clearHealthVerdict).toHaveBeenCalledWith("oven"));
+    fireEvent.click(within(details).getByRole("button", { name: "Flag for Attention" }));
+    await waitFor(() => expect(setHealthVerdict).toHaveBeenCalledWith("oven", "real"));
+  });
+
+  it("says when no model reviewed the findings", async () => {
+    const plain = report([finding("a")]);
+    plain.scan!.triage = { by: null };
+    getHealthReport.mockResolvedValue(plain);
+    renderHealth();
+    await waitFor(() => expect(area("Summary")).toHaveTextContent("No model reviewed these findings"));
   });
 
   it("shows the model summary one paragraph at a time", async () => {

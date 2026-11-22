@@ -1052,6 +1052,25 @@ export interface HealthFinding {
   ignore?: { mode: string; by: string | null; at: string | null; until: string | null };
   new: boolean;
   fixable: boolean;
+  /** The verdict shown: an administrator's, else the reviewing model's. Absent when no one judged it. */
+  verdict?: HealthVerdict;
+  verdict_by?: "admin" | "model" | "decision" | null;
+  /** The rules' severity, present only when the judged one differs. */
+  rule_severity?: HealthSeverity;
+  /** The reviewing model's own answer; cause indexes the scan's shared causes. */
+  triage?: { verdict?: HealthVerdict; severity?: HealthSeverity; reason?: string; cause?: number };
+}
+
+export type HealthVerdict = "expected" | "real" | "unsure";
+
+/** How the last scan was judged: by a chat model, a decision model, or by no model. */
+export interface HealthTriage {
+  by: "model" | "decision" | null;
+  model?: string;
+  causes?: { refs: string[]; cause: string }[];
+  judged?: number;
+  unjudged?: number;
+  sent?: Record<string, unknown>;
 }
 
 export interface HealthCoverage {
@@ -1071,6 +1090,7 @@ export interface HealthReport {
     cancelled: boolean;
     coverage: Record<string, HealthCoverage>;
     excluded: number;
+    triage?: HealthTriage | null;
   } | null;
   summary?: { text: string; sent: Record<string, unknown>; model: string } | null;
   findings: HealthFinding[];

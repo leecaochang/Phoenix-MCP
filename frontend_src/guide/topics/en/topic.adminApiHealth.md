@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.adminApiHealth", "title": "Health Checkup Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["health", "checkup", "scan", "findings", "grant", "ignore", "exclusions"], "sectionKeywords": { "grant": ["consent", "extend", "end", "expires_at", "healthNoGrant", "healthAdminOnly"], "scan": ["progress", "cancel", "instance_id", "model", "summary"], "report": ["findings", "coverage", "new", "resolved", "ignored", "fixable"], "finding": ["check", "series", "fixed", "remains", "projection"], "ignores": ["until_changed", "seven_days", "always"], "settings": ["battery_high_days", "sections"], "exclusions": ["areas", "labels", "integrations", "devices", "entities"] }, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/update_review.py"] }
+{ "id": "topic.adminApiHealth", "title": "Health Checkup Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["health", "checkup", "scan", "findings", "grant", "ignore", "exclusions"], "sectionKeywords": { "grant": ["consent", "extend", "end", "expires_at", "healthNoGrant", "healthAdminOnly"], "scan": ["progress", "cancel", "instance_id", "model", "summary"], "report": ["findings", "coverage", "new", "resolved", "ignored", "fixable"], "finding": ["check", "series", "fixed", "remains", "projection"], "ignores": ["until_changed", "seven_days", "always"], "verdicts": ["expected", "real", "verdict_by", "rule_severity", "triage", "healthVerdictInvalid"], "settings": ["battery_high_days", "sections"], "exclusions": ["areas", "labels", "integrations", "devices", "entities"] }, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/triage.py", "custom_components/phoenix_mcp/health/update_review.py"] }
 ---
 These endpoints run the Health checkup: a read-only scan of the whole home that ranks what is wrong and lets an agent fix it, one approval at a time. Signing in, the error body, and request bodies work as described in [Admin API](guide:topic.adminApi).
 
@@ -31,7 +31,9 @@ DELETE /api/phoenix-mcp/admin/health/scan
 
 `POST` starts a scan as your Health access; one scan runs at a time for the whole home, and a second `POST` answers the running one.
 
-Send `instance_id` and `model` to have that AI model write a short summary when the scan ends. `GET` answers `running` and `progress`, which lists each section as `waiting`, `running`, `done`, `off`, `timed_out`, `failed`, or `cancelled`. `DELETE` cancels it; sections that finished keep their results.
+Send `instance_id` and `model` to have that AI model review the findings and write a short summary when the scan ends. Without them, a decision model account reviews the findings when one is set.
+
+`GET` answers `running` and `progress`, which lists each section as `waiting`, `running`, `done`, `off`, `timed_out`, `failed`, or `cancelled`. `DELETE` cancels it; sections that finished keep their results.
 
 ## Report {#report}
 
@@ -42,6 +44,10 @@ GET /api/phoenix-mcp/admin/health/report
 Answers the last scan, shared by every administrator. `scan` holds when it ran and `coverage` per section. `summary` holds the model's text and, in `sent`, exactly what the model was given.
 
 Each finding has a `ref`, `section`, `severity` (`high`, `medium`, `low`), `problem`, `name`, `params`, and either a `fix` or a `manual` reason. `ignored`, `new`, and `fixable` are worked out for you; `resolved` lists findings the last scan no longer found. A home never scanned answers `"scan": null`.
+
+`scan.triage` says who reviewed the findings: `by` is `model`, `decision`, or `null` for no one. It also holds `model`, `judged`, `unjudged`, and `causes`, each a `cause` and the `refs` it covers. `sent` holds what the model received.
+
+A reviewed finding has `verdict` (`expected`, `real`, `unsure`), `verdict_by` (`admin`, `model`, `decision`), and `triage`, the model's own answer. Its `severity` is the reviewed one; `rule_severity` appears when the rules ranked it differently.
 
 ## One finding {#finding}
 
@@ -60,6 +66,15 @@ DELETE /api/phoenix-mcp/admin/health/ignores/{ref}
 ```
 
 `PUT` with `mode` set to `until_changed`, `seven_days`, or `always` hides a finding for every administrator; `DELETE` brings it back. Any other mode answers `invalid_request` with `adminError.healthIgnoreModeInvalid`.
+
+## Verdicts {#verdicts}
+
+```
+PUT    /api/phoenix-mcp/admin/health/verdicts/{ref}
+DELETE /api/phoenix-mcp/admin/health/verdicts/{ref}
+```
+
+`PUT` with `verdict` set to `expected` or `real` overrules the review for every administrator; `real` also puts back the rules' severity. `DELETE` gives the finding back to the review. Any other verdict answers `invalid_request` with `adminError.healthVerdictInvalid`; an unknown finding, or one about a device MESA prohibits, answers `not_found`.
 
 ## Settings {#settings}
 

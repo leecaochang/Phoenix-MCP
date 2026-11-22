@@ -1316,7 +1316,8 @@
       "healthActionInvalid": "No se reconoce esta acción de salud.",
       "healthFindingNotFound": "Este hallazgo no está en el informe actual.",
       "healthIgnoreModeInvalid": "Elija durante cuánto tiempo ignorar este hallazgo.",
-      "approvalBatchContinueBoolean": "continue_on_failure debe ser true o false."
+      "approvalBatchContinueBoolean": "continue_on_failure debe ser true o false.",
+      "healthVerdictInvalid": "Elija Probablemente bien o Requiere atención."
     },
     "accessKeys": {
       "announceAllHelp": "Ofrezca a los agentes de esta clave todas las herramientas, incluso las que no puede usar. Solo para solucionar problemas; consume más tokens.",
@@ -3287,7 +3288,10 @@
       "planPick": "Incluya esta corrección al aprobar el plan.",
       "planApprove": "Ejecute las correcciones marcadas y rechace las demás.",
       "healthSetAccount": "Elija la cuenta de IA que usan el agente de salud, el resumen del análisis y el juicio del modelo.",
-      "healthSetModel": "Elija el modelo de esa cuenta."
+      "healthSetModel": "Elija el modelo de esa cuenta.",
+      "healthMarkFine": "Mueva este hallazgo a Probablemente bien para todos los administradores. Sigue en la lista.",
+      "healthMarkReal": "Trate este hallazgo como que requiere atención, con la gravedad de las reglas, para todos los administradores.",
+      "healthUseReviewerVerdict": "Quite el criterio del administrador y vuelva a mostrar el del modelo."
     },
     "guide": {
       "title": "Guía",
@@ -3600,7 +3604,38 @@
       "setAccount": "Cuenta",
       "setAccountChat": "Igual que Agent Chat",
       "setModel": "Modelo",
-      "setModelDefault": "El modelo predeterminado de la cuenta"
+      "setModelDefault": "El modelo predeterminado de la cuenta",
+      "verdictExpected": "Probablemente bien",
+      "verdictReal": "Requiere atención",
+      "verdictUnsure": "Dudoso",
+      "fineGroupName": {
+        "one": "{count} hallazgo probablemente bien",
+        "other": "{count} hallazgos probablemente bien"
+      },
+      "fineGroupProblem": "Considerados normales en este hogar. Elija uno para revisarlo.",
+      "triageModel": {
+        "one": "{model} revisó {count} hallazgo.",
+        "other": "{model} revisó {count} hallazgos."
+      },
+      "triageDecision": {
+        "one": "El modelo de decisión {model} juzgó {count} hallazgo, sin motivos.",
+        "other": "El modelo de decisión {model} juzgó {count} hallazgos, sin motivos."
+      },
+      "triageUnjudged": {
+        "one": "{count} hallazgo no se revisó: la lista era demasiado larga.",
+        "other": "{count} hallazgos no se revisaron: la lista era demasiado larga."
+      },
+      "triageNone": "Ningún modelo revisó estos hallazgos, así que solo las reglas del análisis los clasificaron.",
+      "causesTitle": "Causas comunes",
+      "whatReviewerSent": "Qué se envió al modelo revisor",
+      "judgedModel": "Juzgado por {model}.",
+      "judgedDecision": "Juzgado por el modelo de decisión {model}.",
+      "judgedAdmin": "Establecido por un administrador.",
+      "ruleSeverity": "Las reglas del análisis lo clasificaron como {severity}.",
+      "sharedCause": "Causa común: {cause}",
+      "markFine": "Marcar como probablemente bien",
+      "markReal": "Marcar como que requiere atención",
+      "useReviewerVerdict": "Usar el criterio del modelo"
     }
   },
   "notification": {

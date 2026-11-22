@@ -1301,7 +1301,8 @@
       "healthActionInvalid": "このヘルスチェック操作は認識されません。",
       "healthFindingNotFound": "この検出結果は現在のレポートにありません。",
       "healthIgnoreModeInvalid": "この検出結果を無視する期間を選んでください。",
-      "approvalBatchContinueBoolean": "continue_on_failure は true または false である必要があります。"
+      "approvalBatchContinueBoolean": "continue_on_failure は true または false である必要があります。",
+      "healthVerdictInvalid": "「おそらく問題なし」か「対応が必要」を選んでください。"
     },
     "agentchat": {
       "accessKey": "アクセスキー",
@@ -3287,7 +3288,10 @@
       "planPick": "計画を承認するときにこの修正を含めます。",
       "planApprove": "チェックした修正を実行し、それ以外を却下します。",
       "healthSetAccount": "ヘルスチェックのエージェント、スキャンの要約、モデルの判断が使う AI アカウントを選びます。",
-      "healthSetModel": "そのアカウントのモデルを選びます。"
+      "healthSetModel": "そのアカウントのモデルを選びます。",
+      "healthMarkFine": "すべての管理者に対して、この検出結果を「おそらく問題なし」に移します。一覧には残ります。",
+      "healthMarkReal": "すべての管理者に対して、この検出結果をルールの重大度で対応が必要として扱います。",
+      "healthUseReviewerVerdict": "管理者の判断を取り消し、モデルの判断を再び表示します。"
     },
     "guide": {
       "title": "ガイド",
@@ -3600,7 +3604,38 @@
       "setAccount": "アカウント",
       "setAccountChat": "Agent Chat と同じ",
       "setModel": "モデル",
-      "setModelDefault": "アカウントの既定のモデル"
+      "setModelDefault": "アカウントの既定のモデル",
+      "verdictExpected": "おそらく問題なし",
+      "verdictReal": "対応が必要",
+      "verdictUnsure": "判断できない",
+      "fineGroupName": {
+        "one": "おそらく問題ない検出結果 {count} 件",
+        "other": "おそらく問題ない検出結果 {count} 件"
+      },
+      "fineGroupProblem": "この家では通常と判断されました。確認するにはひとつ選んでください。",
+      "triageModel": {
+        "one": "{model} が {count} 件の検出結果を確認しました。",
+        "other": "{model} が {count} 件の検出結果を確認しました。"
+      },
+      "triageDecision": {
+        "one": "判定モデル {model} が {count} 件の検出結果を判定しました (理由なし)。",
+        "other": "判定モデル {model} が {count} 件の検出結果を判定しました (理由なし)。"
+      },
+      "triageUnjudged": {
+        "one": "{count} 件の検出結果は確認されませんでした。一覧が長すぎました。",
+        "other": "{count} 件の検出結果は確認されませんでした。一覧が長すぎました。"
+      },
+      "triageNone": "モデルはこれらの検出結果を確認していないため、スキャンのルールだけで順位付けされています。",
+      "causesTitle": "共通の原因",
+      "whatReviewerSent": "確認したモデルに送信された内容",
+      "judgedModel": "{model} による判断です。",
+      "judgedDecision": "判定モデル {model} による判断です。",
+      "judgedAdmin": "管理者が設定しました。",
+      "ruleSeverity": "スキャンのルールでは「{severity}」でした。",
+      "sharedCause": "共通の原因: {cause}",
+      "markFine": "おそらく問題なしにする",
+      "markReal": "対応が必要にする",
+      "useReviewerVerdict": "モデルの判断に戻す"
     }
   },
   "notification": {

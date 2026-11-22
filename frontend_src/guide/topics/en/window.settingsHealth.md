@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["health", "checkup", "scan", "model", "thresholds", "sections"], "sectionKeywords": { "health": ["turn off", "Health workspace"], "health-model": ["account", "model", "provider", "Health agent", "summary"], "thresholds": ["battery", "offline", "idle", "database"], "sections": ["turn off a section"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
+{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["health", "checkup", "scan", "model", "thresholds", "sections"], "sectionKeywords": { "health": ["turn off", "Health workspace"], "health-model": ["account", "model", "provider", "Health agent", "summary", "review"], "thresholds": ["battery", "offline", "idle", "database"], "sections": ["turn off a section"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
 ---
 Turn the Health checkup on or off, choose the model it uses, and set the thresholds it ranks by. Every administrator shares these settings. A change applies from the next scan.
 
@@ -11,7 +11,7 @@ Turning it off hides the workspace, stops a running scan, and ends every adminis
 
 ## The model {#health-model}
 
-**{{label:health.setAccount}}** and **{{label:health.setModel}}** choose the AI account the Health agent uses in Agent Chat, and the one that writes the scan summary. **{{label:health.setAccountChat}}**, the default, uses whatever account and model Agent Chat is set to.
+**{{label:health.setAccount}}** and **{{label:health.setModel}}** choose the AI account the Health agent uses in Agent Chat, and the one that [reviews](guide:window.healthSummary#review) and summarizes each scan. **{{label:health.setAccountChat}}**, the default, uses whatever account and model Agent Chat is set to.
 
 Choose an account with enough capacity for long answers: the agent reads many findings at once.
 

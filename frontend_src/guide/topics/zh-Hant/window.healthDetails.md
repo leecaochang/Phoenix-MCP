@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["證據", "電池圖表", "修復"], "sectionKeywords": { "evidence": ["失效的參照", "電池", "圖表", "剩餘天數"], "actions": ["詢問", "忽略", "再次檢查", "開啟"] } }
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["證據", "電池圖表", "修復"], "sectionKeywords": { "evidence": ["失效的參照", "電池", "圖表", "剩餘天數"], "actions": ["詢問", "忽略", "再次檢查", "開啟"], "judgement": ["判斷", "可能正常", "需要處理", "推翻", "理由"] } }
 ---
 單一發現：哪裡出了問題、從何時開始，以及你可以採取的措施。
 
@@ -12,6 +12,12 @@
 電池會顯示過去 90 天的電量，以及一條虛線，標出其趨勢到達耗盡電量的位置。當電池開始更快耗電時，虛線會依最近一週的趨勢繪製。
 
 將滑鼠停在圖表上，或聚焦圖表後使用方向鍵，即可讀取某一天的數值。以大幅階梯方式回報、或會充電再放電的電池不顯示預測。
+
+## 審閱 {#judgement}
+
+[審閱](guide:window.healthSummary#review)的判斷及其理由。審閱改變了嚴重程度時，旁邊會顯示規則給出的嚴重程度。如果這個發現與其他發現有共同原因，也會寫明。
+
+**{{label:health.markFine}}** 和 **{{label:health.markReal}}** 為所有管理員設定你自己的判斷；**{{label:health.markReal}}** 還會恢復規則給出的嚴重程度。**{{label:health.useReviewerVerdict}}** 移除你的判斷。你的判斷在該發現存在期間一直有效，其間模型不會再審閱這個發現。
 
 ## 操作 {#actions}
 

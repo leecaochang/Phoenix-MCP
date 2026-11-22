@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["健康", "檢查", "掃描", "模型", "門檻值", "部分"], "sectionKeywords": { "health": ["關閉", "健康工作區"], "health-model": ["帳戶", "模型", "提供者", "健康代理", "摘要"], "thresholds": ["電池", "離線", "閒置", "資料庫"], "sections": ["關閉某個部分"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
+{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["健康", "檢查", "掃描", "模型", "門檻值", "部分"], "sectionKeywords": { "health": ["關閉", "健康工作區"], "health-model": ["帳戶", "模型", "提供者", "健康代理", "摘要", "審閱"], "thresholds": ["電池", "離線", "閒置", "資料庫"], "sections": ["關閉某個部分"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
 ---
 開啟或關閉健康檢查，選擇它使用的模型，並設定它排序所用的門檻值。所有管理員共用這些設定。變更從下一次掃描開始生效。
 
@@ -11,7 +11,7 @@
 
 ## 模型 {#health-model}
 
-**{{label:health.setAccount}}** 和 **{{label:health.setModel}}** 選擇健康代理在 Agent Chat 中使用的 AI 帳戶，以及撰寫掃描摘要的帳戶。預設的 **{{label:health.setAccountChat}}** 使用 Agent Chat 目前設定的帳戶和模型。
+**{{label:health.setAccount}}** 和 **{{label:health.setModel}}** 選擇健康代理在 Agent Chat 中使用的 AI 帳戶，以及[審閱](guide:window.healthSummary#review)並總結每次掃描的帳戶。預設的 **{{label:health.setAccountChat}}** 使用 Agent Chat 目前設定的帳戶和模型。
 
 請選擇能處理長回答的帳戶：代理會一次讀取許多發現。
 
