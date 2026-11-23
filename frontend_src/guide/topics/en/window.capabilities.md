@@ -41,6 +41,8 @@ Renders Home Assistant templates. Pass-through allows it.
 
 Reads the system log, the logbook, notifications, and integration log levels. Pass-through doesn't allow it.
 
+Home Assistant and integrations write these messages. Phoenix hides entity IDs the key can't read, but a message can still name a device or entity in words, such as "Front Door Lock is unavailable".
+
 {{tools:cap_log_read}}
 
 ### {{label:caps.cap_search.label}} {#search}
@@ -64,6 +66,8 @@ Reads automation traces. Pass-through allows it.
 ### {{label:caps.cap_diagnostics.label}} {#diagnostics}
 
 Reads system health, repairs, configuration checks, radio networks, and the ESPHome overview, and validates automations and scripts. With {{label:caps.cap_log_read.label}}, it also reads the fault log, captured debug records, and Phoenix's own diagnostics. Pass-through allows it.
+
+Like [log messages](guide:#log-read), repairs and the fault log can name a device or entity the key can't read.
 
 {{tools:cap_diagnostics}}
 

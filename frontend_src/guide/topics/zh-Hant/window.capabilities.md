@@ -41,6 +41,8 @@
 
 讀取系統日誌、日誌簿、通知和整合日誌級別。直通模式不允許它。
 
+這些訊息由 Home Assistant 和整合寫入。Phoenix 會隱藏金鑰無法讀取的實體 ID，但訊息仍可能用文字提到某個裝置或實體，例如「Front Door Lock is unavailable」。
+
 {{tools:cap_log_read}}
 
 ### {{label:caps.cap_search.label}} {#search}
@@ -64,6 +66,8 @@
 ### {{label:caps.cap_diagnostics.label}} {#diagnostics}
 
 讀取系統健康狀況、修復項、設定檢查、無線網路和 ESPHome 概覽，並校驗自動化和腳本。搭配 {{label:caps.cap_log_read.label}}，它還會讀取故障日誌、擷取的偵錯記錄和 Phoenix 自己的診斷。直通模式允許它。
+
+與[日誌訊息](guide:#log-read)一樣，修復項和故障日誌也可能提到金鑰無法讀取的裝置或實體。
 
 {{tools:cap_diagnostics}}
 
