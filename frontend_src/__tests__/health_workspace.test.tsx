@@ -22,6 +22,7 @@ const cancelHealthScan = vi.fn();
 const setHealthVerdict = vi.fn();
 const clearHealthVerdict = vi.fn();
 const queueHealthFix = vi.fn();
+const forgetHealthPlaces = vi.fn();
 const queueHealthGroupFix = vi.fn();
 
 vi.mock("../api", () => ({
@@ -38,6 +39,7 @@ vi.mock("../api", () => ({
     setHealthVerdict: (...a: unknown[]) => setHealthVerdict(...a),
     clearHealthVerdict: (...a: unknown[]) => clearHealthVerdict(...a),
     queueHealthFix: (...a: unknown[]) => queueHealthFix(...a),
+    forgetHealthPlaces: (...a: unknown[]) => forgetHealthPlaces(...a),
     queueHealthGroupFix: (...a: unknown[]) => queueHealthGroupFix(...a),
   },
 }));
@@ -87,7 +89,7 @@ const area = (name: string) => screen.getByRole("region", { name });
 const rows = () => [...area("Findings").querySelectorAll<HTMLElement>("tbody tr[data-row]")];
 
 beforeEach(() => {
-  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict, clearHealthResults, cancelHealthScan, queueHealthFix, queueHealthGroupFix]) fn.mockReset();
+  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict, clearHealthResults, cancelHealthScan, queueHealthFix, queueHealthGroupFix, forgetHealthPlaces]) fn.mockReset();
   clearHealthResults.mockResolvedValue({ cleared: true });
   cancelHealthScan.mockResolvedValue({ cancelled: true });
   setHealthVerdict.mockResolvedValue({});
@@ -279,6 +281,24 @@ describe("Health workspace", () => {
     await waitFor(() => expect(details).toHaveTextContent("link quality 20 of 255"));
     expect(details).toHaveTextContent("Best link quality");
     expect(within(details).queryByRole("button", { name: "Map the mesh" })).toBeNull();
+  });
+
+  it("forgets a new sign-in place from its finding, so the next checkup reports it again", async () => {
+    getHealthReport.mockResolvedValue(report([finding("s1", {
+      section: "signin", problem: "signin_new_place", severity: "medium", name: "Ann", object_kind: "user",
+      object_id: "u1:2001:db8::7", evidence: { address: "2001:db8::7" }, manual: "review_sessions" })]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    forgetHealthPlaces.mockResolvedValue({ users: [], learned: true, forgotten: 1 });
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    const details = area("Details");
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
+    const forget = await within(details).findByRole("button", { name: "Forget this place" });
+    fireEvent.click(forget);
+    // An IPv6 address keeps its colons: only the user id comes before the first one.
+    await waitFor(() => expect(forgetHealthPlaces).toHaveBeenCalledWith({ user_id: "u1", address: "2001:db8::7" }));
+    await waitFor(() => expect(details).toHaveTextContent("reported again at the next checkup"));
+    expect(within(details).getByRole("button", { name: "Forget this place" })).toBeDisabled();
   });
 
   it("shows nothing but the off notice, and no badge, while Health Checkup is off", async () => {

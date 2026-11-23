@@ -3747,6 +3747,13 @@ section.phx-guide:focus-visible,
 .phx-health-settings-body > .phx-settings-section { border-top: 1px solid var(--phx-divider); padding-top: 12px; margin-top: 12px; }
 /* Health Summary: one row of actions, a status line with the spinner, and each section's state as a coloured icon. */
 .phx-health-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.phx-health-places { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.phx-health-places-user { align-self: stretch; }
+.phx-health-places-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.phx-health-places-head > .phx-section-title { margin: 0; }
+.phx-health-places ul { margin: 4px 0 0; padding-left: 18px; }
+.phx-health-places li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 2px 0; }
+.phx-health-places li code { overflow-wrap: anywhere; min-width: 0; }
 /* A fix queued from a finding: what waits, and the way to it. */
 .phx-health-queued { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 6px; background: var(--phx-info-bg); }
 .phx-health-queued > p { margin: 0; }

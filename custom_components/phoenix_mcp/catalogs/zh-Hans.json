@@ -857,7 +857,8 @@
       "healthVerdictInvalid": "请选择“可能正常”或“需要处理”。",
       "healthScanRunning": "请等待扫描完成。",
       "healthFixNeedsAgent": "此发现的修复需要健康代理。",
-      "healthRefsInvalid": "请选择要修复的发现。"
+      "healthRefsInvalid": "请选择要修复的发现。",
+      "healthPlacesInvalid": "请指定一位用户，或一位用户及其一个地址。"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -3341,7 +3342,12 @@
       "healthRemoveSignIn": "加入一个删除此未使用 OAuth 登录的批准。",
       "healthDeleteToken": "加入一个删除此未使用长期访问令牌的批准。",
       "healthTurnOnMesa": "加入一个以“建议”模式开启 MESA 的批准。",
-      "healthMakeLocalOnly": "加入一个将此 Webhook 触发器限制在本地网络的批准。"
+      "healthMakeLocalOnly": "加入一个将此 Webhook 触发器限制在本地网络的批准。",
+      "healthPlaces": "安全检查视为每位用户常用地点的公网地址。",
+      "healthPlacesForget": "忘记此地址，使来自它的登录再次被报告。",
+      "healthPlacesForgetUser": "忘记此用户的地点，使其来自外部的登录再次被报告。",
+      "healthPlacesForgetAll": "忘记所有地点；下一次检查会重新学习。",
+      "healthForgetPlace": "忘记此地点，使来自它的登录在下一次检查时被报告。"
     },
     "guide": {
       "title": "指南",
@@ -3846,7 +3852,16 @@
       "turnOnMesa": "开启 MESA",
       "turnOnMesaExplain": "MESA 以“建议”模式开始。它会等待你的批准。",
       "makeLocalOnly": "仅限本地",
-      "makeLocalOnlyExplain": "之后只有家庭网络中的设备可以调用此 Webhook。它会等待你的批准。"
+      "makeLocalOnlyExplain": "之后只有家庭网络中的设备可以调用此 Webhook。它会等待你的批准。",
+      "placesTitle": "常用登录地点",
+      "placesIntro": "每位用户登录过的公网地址，保留 90 天。来自不在此列表中的地址的登录会被报告。",
+      "placesNone": "尚未记住任何地点。开启安全检查后的下一次检查会学习它们。",
+      "placesSeen": "最近一次 {when}",
+      "placesForget": "忘记",
+      "placesForgetUser": "忘记此用户的地点",
+      "placesForgetAll": "全部忘记",
+      "placesForgetPlace": "忘记此地点",
+      "placesForgotten": "已忘记。来自此地址的登录会在下一次检查时再次被报告。"
     }
   },
   "notification": {

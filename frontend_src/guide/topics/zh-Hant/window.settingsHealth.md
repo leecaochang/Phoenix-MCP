@@ -38,3 +38,9 @@
 ## 部分 {#sections}
 
 展開 **{{label:health.setSections}}** 即可看到每個部分的開關。關閉某個部分後，每次掃描都會略過它。它在涵蓋範圍清單中顯示為已關閉。
+
+## {{label:health.placesTitle}} {#places}
+
+開啟安全檢查後，這裡列出每位使用者最近 90 天登入過的公用位址。來自其他公用位址的登入會被回報為新地點。
+
+**{{label:health.placesForget}}** 刪除一個位址，**{{label:health.placesForgetUser}}** 刪除一位使用者的全部位址。來自已忘記位址的登入會在下一次檢查時再次被回報。**{{label:health.placesForgetAll}}** 刪除所有位址，下一次檢查會重新學習它們而不回報。只會改變 Phoenix 自己的紀錄，因此不需要核准。

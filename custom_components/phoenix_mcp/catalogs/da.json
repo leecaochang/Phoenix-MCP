@@ -447,7 +447,8 @@
       "healthVerdictInvalid": "Vælg Sandsynligvis i orden eller Kræver opmærksomhed.",
       "healthScanRunning": "Vent, til scanningen er færdig.",
       "healthFixNeedsAgent": "Rettelsen til dette fund kræver sundhedsagenten.",
-      "healthRefsInvalid": "Vælg de fund, der skal rettes."
+      "healthRefsInvalid": "Vælg de fund, der skal rettes.",
+      "healthPlacesInvalid": "Angiv en bruger, eller en bruger og en af brugerens adresser."
     },
     "agentchat": {
       "accessKey": "Adgangsnøgle",
@@ -3347,7 +3348,12 @@
       "healthRemoveSignIn": "Sæt en godkendelse i kø, der fjerner dette ubrugte OAuth-login.",
       "healthDeleteToken": "Sæt en godkendelse i kø, der sletter dette ubrugte langtidsgyldige adgangstoken.",
       "healthTurnOnMesa": "Sæt en godkendelse i kø, der slår MESA til i tilstanden Rådgivende.",
-      "healthMakeLocalOnly": "Sæt en godkendelse i kø, der begrænser denne webhook-udløser til det lokale netværk."
+      "healthMakeLocalOnly": "Sæt en godkendelse i kø, der begrænser denne webhook-udløser til det lokale netværk.",
+      "healthPlaces": "Offentlige adresser, som sikkerhedstjekket betragter som sædvanlige for hver bruger.",
+      "healthPlacesForget": "Glem denne adresse, så et login derfra bliver rapporteret igen.",
+      "healthPlacesForgetUser": "Glem denne brugers steder, så brugerens logins udefra bliver rapporteret igen.",
+      "healthPlacesForgetAll": "Glem alle steder; næste tjek lærer dem igen.",
+      "healthForgetPlace": "Glem dette sted, så et login derfra bliver rapporteret igen ved næste tjek."
     },
     "guide": {
       "title": "Guide",
@@ -3852,7 +3858,16 @@
       "turnOnMesa": "Slå MESA til",
       "turnOnMesaExplain": "MESA starter i tilstanden Rådgivende. Den venter på din godkendelse.",
       "makeLocalOnly": "Kun lokalt",
-      "makeLocalOnlyExplain": "Derefter kan kun enheder på dit hjemmenetværk kalde denne webhook. Den venter på din godkendelse."
+      "makeLocalOnlyExplain": "Derefter kan kun enheder på dit hjemmenetværk kalde denne webhook. Den venter på din godkendelse.",
+      "placesTitle": "Sædvanlige login-steder",
+      "placesIntro": "Offentlige adresser, hver bruger har logget ind fra, gemt i 90 dage. Et login fra en adresse, der ikke står her, bliver rapporteret.",
+      "placesNone": "Ingen steder husket endnu. Næste tjek med sikkerhedstjekket slået til lærer dem.",
+      "placesSeen": "Sidst set {when}",
+      "placesForget": "Glem",
+      "placesForgetUser": "Glem denne brugers steder",
+      "placesForgetAll": "Glem alle",
+      "placesForgetPlace": "Glem dette sted",
+      "placesForgotten": "Glemt. Et login fra denne adresse bliver rapporteret igen ved næste tjek."
     }
   },
   "voice": {

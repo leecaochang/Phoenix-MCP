@@ -20,7 +20,7 @@ import { compareStrings, localeNumber, t, tn } from "../i18n";
 import { SEVERITY_ORDER, useHealth, type HealthState } from "../shell/health";
 import { useOnToolbar, useToolbarTools, type ToolGroup } from "../shell/tools";
 import { InlineTools, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "../shell/windowTools";
-import type { AgentCliInstance, EntityTree, HealthExclusions, HealthFinding, HealthReport, HealthSeries, HealthSettings } from "../types";
+import type { AgentCliInstance, EntityTree, HealthExclusions, HealthFinding, HealthPlaces, HealthReport, HealthSeries, HealthSettings } from "../types";
 import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
 import { Icon, type IconName } from "../ui/Icon";
 import { Disclosure } from "../ui/Disclosure";
@@ -859,11 +859,37 @@ function directFix(finding: HealthFinding) {
   return DIRECT_FIXES[finding.fix.kind];
 }
 
+/** A new sign-in place: forgetting it keeps it unusual, so the next checkup reports it again. */
+function ForgetPlace({ finding }: { finding: HealthFinding }) {
+  const [state, setState] = useState<"idle" | "busy" | "done" | "failed">("idle");
+  const address = finding.evidence?.address;
+  const userId = finding.object_id.split(":", 1)[0];
+  if (finding.problem !== "signin_new_place" || typeof address !== "string" || !userId) return null;
+  const forget = async () => {
+    setState("busy");
+    try {
+      await api.forgetHealthPlaces({ user_id: userId, address });
+      setState("done");
+    } catch {
+      setState("failed");
+    }
+  };
+  return (
+    <>
+      <ActionButton icon="delete" label={t("health.placesForgetPlace")} help="help.healthForgetPlace" busy={state === "busy"}
+        disabled={state === "done"} onClick={() => void forget()} />
+      {state === "done" && <p className="conversation-secondary" role="status">{t("health.placesForgotten")}</p>}
+      {state === "failed" && <ErrorMsg msg={t("health.actionFailed")} />}
+    </>
+  );
+}
+
 function FindingActions({ h, finding }: { h: HealthState; finding: HealthFinding }) {
   const path = haPath(finding);
   const direct = directFix(finding);
   return (
     <div className="phx-health-actions">
+      <ForgetPlace finding={finding} />
       {direct && (
         <ActionButton icon="scan" label={t(direct.label)} help={direct.help} busy={h.busy === `fix:${finding.ref}`}
           disabled={!!h.scanning || finding.ref in h.queued} onClick={() => void h.queueFix(finding.ref)} />
@@ -1160,6 +1186,62 @@ export function HealthSettingsBody() {
           </>}
         </div>
       </Disclosure>
+      {settings.security_enabled !== false && (
+        <Disclosure title={t("health.placesTitle")} guide="window.settingsHealth#places" help="help.healthPlaces">
+          <SigninPlaces />
+        </Disclosure>
+      )}
+    </div>
+  );
+}
+
+/** The usual sign-in places per user, each forgettable, and Forget all. Only Phoenix's own record changes. */
+function SigninPlaces() {
+  const [places, setPlaces] = useState<HealthPlaces | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { api.getHealthPlaces().then(setPlaces).catch((e) => setError(e instanceof Error ? e.message : t("health.loadFailed"))); }, []);
+  if (error && !places) return <ErrorMsg msg={error} />;
+  if (!places) return <Loading />;
+  const forget = async (id: string, body: { user_id?: string; address?: string }) => {
+    setBusy(id);
+    setError(null);
+    try {
+      setPlaces(await api.forgetHealthPlaces(body));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("health.actionFailed"));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="phx-health-places">
+      {error && <ErrorMsg msg={error} />}
+      <p className="conversation-secondary">{t("health.placesIntro")}</p>
+      {places.users.length === 0 && <p>{t("health.placesNone")}</p>}
+      {places.users.map((user) => (
+        <section key={user.user_id} className="phx-health-places-user" aria-label={user.name}>
+          <div className="phx-health-places-head">
+            <h4 className="phx-section-title">{user.name}</h4>
+            <ActionButton icon="delete" label={t("health.placesForgetUser")} help="help.healthPlacesForgetUser"
+              busy={busy === user.user_id} disabled={busy !== null} onClick={() => void forget(user.user_id, { user_id: user.user_id })} />
+          </div>
+          <ul>
+            {user.places.map((place) => (
+              <li key={place.address}>
+                <code>{place.address}</code> <span className="conversation-secondary">{t("health.placesSeen", { when: formatDateTime(place.seen) })}</span>
+                <ActionButton icon="delete" label={t("health.placesForget")} help="help.healthPlacesForget"
+                  busy={busy === `${user.user_id}:${place.address}`} disabled={busy !== null}
+                  onClick={() => void forget(`${user.user_id}:${place.address}`, { user_id: user.user_id, address: place.address })} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {places.users.length > 0 && (
+        <ActionButton icon="clearList" label={t("health.placesForgetAll")} help="help.healthPlacesForgetAll"
+          busy={busy === "all"} disabled={busy !== null} onClick={() => void forget("all", {})} />
+      )}
     </div>
   );
 }

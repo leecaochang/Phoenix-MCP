@@ -38,3 +38,9 @@
 ## 部分 {#sections}
 
 展开 **{{label:health.setSections}}** 即可看到每个部分的开关。关闭某个部分后，每次扫描都会跳过它。它在覆盖范围列表中显示为已关闭。
+
+## {{label:health.placesTitle}} {#places}
+
+开启安全检查后，这里列出每位用户最近 90 天登录过的公网地址。来自其他公网地址的登录会被报告为新地点。
+
+**{{label:health.placesForget}}** 删除一个地址，**{{label:health.placesForgetUser}}** 删除一位用户的全部地址。来自已忘记地址的登录会在下一次检查时再次被报告。**{{label:health.placesForgetAll}}** 删除所有地址，下一次检查会重新学习它们而不报告。只会改变 Phoenix 自己的记录，因此不需要审批。

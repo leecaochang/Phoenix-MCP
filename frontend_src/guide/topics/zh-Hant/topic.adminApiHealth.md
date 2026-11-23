@@ -124,6 +124,19 @@ PUT /api/phoenix-mcp/admin/health/exclusions
 
 掃描略過的 `areas`、`labels`、`integrations`、`devices` 和 `entities` 清單。規則跟隨目前成員關係：你新增到被排除區域的裝置也會被略過。
 
+## 常用登入地點 {#places}
+
+```
+GET /api/phoenix-mcp/admin/health/places
+POST /api/phoenix-mcp/admin/health/places
+```
+
+`GET` 在 `users` 中列出每位使用者記住的公用登入位址，含 `user_id`、`name` 和 `places`。每個地點有 `address` 和最近一次 `seen`。`learned` 說明第一次檢查是否已經學習。
+
+`POST` 用於忘記。`user_id` 加 `address` 忘記一個位址，只有 `user_id` 忘記該使用者的全部位址，空的請求內容忘記全部並重新學習。它回傳清單，並在 `forgotten` 中給出刪除的位址數。
+
+只有 `address` 而沒有 `user_id` 時回傳 `invalid_request` 和 `adminError.healthPlacesInvalid`。不需要核准：只改變 Phoenix 自己的紀錄。
+
 ## 批准訊息 {#approval-messages}
 
 當你的健康檢查存取即將結束、無法安全開始某個修復時，批准會傳回 `conflict` 和 `adminError.approvalHealthEnding`。

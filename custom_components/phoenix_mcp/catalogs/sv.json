@@ -447,7 +447,8 @@
       "healthVerdictInvalid": "Välj Troligen i sin ordning eller Kräver uppmärksamhet.",
       "healthScanRunning": "Vänta tills skanningen är klar.",
       "healthFixNeedsAgent": "Åtgärden för det här fyndet kräver hälsoagenten.",
-      "healthRefsInvalid": "Välj de fynd som ska åtgärdas."
+      "healthRefsInvalid": "Välj de fynd som ska åtgärdas.",
+      "healthPlacesInvalid": "Ange en användare, eller en användare och en av användarens adresser."
     },
     "agentchat": {
       "accessKey": "Åtkomstnyckel",
@@ -3347,7 +3348,12 @@
       "healthRemoveSignIn": "Köar ett godkännande som tar bort den här oanvända OAuth-inloggningen.",
       "healthDeleteToken": "Köar ett godkännande som tar bort den här oanvända långlivade åtkomsttoken.",
       "healthTurnOnMesa": "Köar ett godkännande som slår på MESA i läget Rådgivande.",
-      "healthMakeLocalOnly": "Köar ett godkännande som begränsar den här webhook-utlösaren till det lokala nätverket."
+      "healthMakeLocalOnly": "Köar ett godkännande som begränsar den här webhook-utlösaren till det lokala nätverket.",
+      "healthPlaces": "Offentliga adresser som säkerhetskontrollen räknar som vanliga för varje användare.",
+      "healthPlacesForget": "Glöm den här adressen, så att en inloggning därifrån rapporteras igen.",
+      "healthPlacesForgetUser": "Glöm den här användarens platser, så att deras inloggningar utifrån rapporteras igen.",
+      "healthPlacesForgetAll": "Glöm alla platser; nästa kontroll lär sig dem igen.",
+      "healthForgetPlace": "Glöm den här platsen, så att en inloggning därifrån rapporteras vid nästa kontroll."
     },
     "guide": {
       "title": "Guide",
@@ -3852,7 +3858,16 @@
       "turnOnMesa": "Slå på MESA",
       "turnOnMesaExplain": "MESA startar i läget Rådgivande. Den väntar på ditt godkännande.",
       "makeLocalOnly": "Endast lokalt",
-      "makeLocalOnlyExplain": "Sedan kan bara enheter i hemnätverket anropa den här webhooken. Den väntar på ditt godkännande."
+      "makeLocalOnlyExplain": "Sedan kan bara enheter i hemnätverket anropa den här webhooken. Den väntar på ditt godkännande.",
+      "placesTitle": "Vanliga inloggningsplatser",
+      "placesIntro": "Offentliga adresser som varje användare loggat in från, sparade i 90 dagar. En inloggning från en adress som inte står här rapporteras.",
+      "placesNone": "Inga platser sparade ännu. Nästa kontroll med säkerhetskontrollen på lär sig dem.",
+      "placesSeen": "Senast sedd {when}",
+      "placesForget": "Glöm",
+      "placesForgetUser": "Glöm den här användarens platser",
+      "placesForgetAll": "Glöm alla",
+      "placesForgetPlace": "Glöm den här platsen",
+      "placesForgotten": "Glömd. En inloggning från den här adressen rapporteras igen vid nästa kontroll."
     }
   },
   "voice": {

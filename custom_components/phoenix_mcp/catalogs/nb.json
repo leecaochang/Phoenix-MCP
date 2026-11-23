@@ -447,7 +447,8 @@
       "healthVerdictInvalid": "Velg Sannsynligvis i orden eller Trenger oppmerksomhet.",
       "healthScanRunning": "Vent til skanningen er ferdig.",
       "healthFixNeedsAgent": "Rettingen av dette funnet trenger helseagenten.",
-      "healthRefsInvalid": "Velg funnene som skal rettes."
+      "healthRefsInvalid": "Velg funnene som skal rettes.",
+      "healthPlacesInvalid": "Oppgi en bruker, eller en bruker og en av adressene deres."
     },
     "agentchat": {
       "accessKey": "Tilgangsnøkkel",
@@ -3347,7 +3348,12 @@
       "healthRemoveSignIn": "Legger i kø en godkjenning som fjerner denne ubrukte OAuth-påloggingen.",
       "healthDeleteToken": "Legger i kø en godkjenning som sletter dette ubrukte langtidstokenet.",
       "healthTurnOnMesa": "Legger i kø en godkjenning som slår på MESA i modusen Rådgivende.",
-      "healthMakeLocalOnly": "Legger i kø en godkjenning som begrenser denne webhook-utløseren til det lokale nettverket."
+      "healthMakeLocalOnly": "Legger i kø en godkjenning som begrenser denne webhook-utløseren til det lokale nettverket.",
+      "healthPlaces": "Offentlige adresser sikkerhetssjekken regner som vanlige for hver bruker.",
+      "healthPlacesForget": "Glem denne adressen, så en pålogging derfra blir rapportert igjen.",
+      "healthPlacesForgetUser": "Glem denne brukerens steder, så påloggingene deres utenfra blir rapportert igjen.",
+      "healthPlacesForgetAll": "Glem alle steder; neste sjekk lærer dem på nytt.",
+      "healthForgetPlace": "Glem dette stedet, så en pålogging derfra blir rapportert ved neste sjekk."
     },
     "guide": {
       "title": "Veiledning",
@@ -3852,7 +3858,16 @@
       "turnOnMesa": "Slå på MESA",
       "turnOnMesaExplain": "MESA starter i modusen Rådgivende. Den venter på godkjenningen din.",
       "makeLocalOnly": "Bare lokalt",
-      "makeLocalOnlyExplain": "Da kan bare enheter på hjemmenettverket kalle denne webhooken. Den venter på godkjenningen din."
+      "makeLocalOnlyExplain": "Da kan bare enheter på hjemmenettverket kalle denne webhooken. Den venter på godkjenningen din.",
+      "placesTitle": "Vanlige påloggingssteder",
+      "placesIntro": "Offentlige adresser hver bruker har logget inn fra, lagret i 90 dager. En pålogging fra en adresse som ikke står her, blir rapportert.",
+      "placesNone": "Ingen steder husket ennå. Neste sjekk med sikkerhetssjekken på lærer dem.",
+      "placesSeen": "Sist sett {when}",
+      "placesForget": "Glem",
+      "placesForgetUser": "Glem denne brukerens steder",
+      "placesForgetAll": "Glem alle",
+      "placesForgetPlace": "Glem dette stedet",
+      "placesForgotten": "Glemt. En pålogging fra denne adressen blir rapportert igjen ved neste sjekk."
     }
   },
   "voice": {

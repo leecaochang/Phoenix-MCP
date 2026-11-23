@@ -1,6 +1,7 @@
 """The Health admin views: administrators only, refused while Health is off, the report always readable.
 
 Settings and exclusions are clamped and shared; an ignore needs a finding of the current report.
+The usual sign-in places are listed per user and forgotten one address, one user or all at a time.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.phoenix_mcp.admin.health import (
     PhoenixAdminHealthExclusionsView, PhoenixAdminHealthGrantView, PhoenixAdminHealthIgnoreView,
-    PhoenixAdminHealthReportView, PhoenixAdminHealthScanView, PhoenixAdminHealthSettingsView,
+    PhoenixAdminHealthPlacesView, PhoenixAdminHealthReportView, PhoenixAdminHealthScanView, PhoenixAdminHealthSettingsView,
 )
 from custom_components.phoenix_mcp.audit import AuditLog
 from custom_components.phoenix_mcp.const import DOMAIN
@@ -133,3 +134,34 @@ async def test_clearing_results_forgets_every_scan_and_verdict_but_keeps_ignores
     done = await view.delete(make_admin_request())
     assert done.status == 200 and store.scans == [] and store.verdicts == {} and "hf_a" in store.ignores
     assert _body(await view.get(make_admin_request()))["scan"] is None
+
+
+async def test_usual_sign_in_places_are_listed_and_forgotten(hass, health):
+    ann = await hass.auth.async_create_user("Ann")
+    store = health.health_store
+    store.signin_places = {ann.id: {"81.2.69.160": "2026-11-20T08:00:00+00:00", "81.2.69.192": "2026-11-21T08:00:00+00:00"},
+                           "gone": {"81.2.69.10": "2026-11-22T08:00:00+00:00"}}
+    store.signin_learned = True
+    view = _view(PhoenixAdminHealthPlacesView, hass)
+    listed = _body(await view.get(make_admin_request()))
+    assert listed["learned"] is True
+    # A user Home Assistant no longer has is listed without a name, so their places can still be forgotten.
+    assert {user["user_id"]: (user["name"], [place["address"] for place in user["places"]]) for user in listed["users"]} == {
+        ann.id: ("Ann", ["81.2.69.160", "81.2.69.192"]), "gone": ("?", ["81.2.69.10"])}
+    one = _body(await view.post(make_admin_request(body=json.dumps({"user_id": ann.id, "address": "81.2.69.192"}).encode())))
+    assert one["forgotten"] == 1 and set(store.signin_places[ann.id]) == {"81.2.69.160"} and store.signin_learned
+    user = _body(await view.post(make_admin_request(body=json.dumps({"user_id": ann.id}).encode())))
+    assert user["forgotten"] == 1 and ann.id not in store.signin_places and store.signin_learned
+    everyone = _body(await view.post(make_admin_request(body=b"{}")))
+    assert everyone == {"users": [], "learned": False, "forgotten": 1}  # the departed user's one address
+    assert store.signin_places == {} and store.signin_learned is False
+
+
+async def test_forgetting_places_needs_a_user_for_an_address_and_health_on(hass, health):
+    view = _view(PhoenixAdminHealthPlacesView, hass)
+    for body in ({"address": "81.2.69.10"}, {"user_id": 5}, {"user_id": "u", "address": 7}):
+        response = await view.post(make_admin_request(body=json.dumps(body).encode()))
+        assert response.status == 400 and "healthPlacesInvalid" in response.text
+    assert (await view.get(make_admin_request(is_admin=False))).status == 403
+    await health.store.async_patch_settings(health_enabled=False)
+    assert (await view.post(make_admin_request(body=b"{}"))).status == 409

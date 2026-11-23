@@ -1380,7 +1380,8 @@
       "healthVerdictInvalid": "Kies Waarschijnlijk in orde of Vraagt aandacht.",
       "healthScanRunning": "Wacht tot de scan klaar is.",
       "healthFixNeedsAgent": "Voor de oplossing van deze bevinding is de gezondheidsagent nodig.",
-      "healthRefsInvalid": "Kies de bevindingen die je wilt oplossen."
+      "healthRefsInvalid": "Kies de bevindingen die je wilt oplossen.",
+      "healthPlacesInvalid": "Geef een gebruiker op, of een gebruiker en een van diens adressen."
     },
     "wizard": {
       "accessSub": "Selecteer het driehoekje naast <code>light</code> om de lichtgroep te openen. Daarin staan je lichtapparaten; selecteer het driehoekje naast een apparaat om de entiteiten te zien. Of typ de naam van je licht in het filterveld. Selecteer daarna <strong>W</strong> bij een licht dat je kunt controleren, zodat de agent het kan lezen en bedienen. Je kunt later meer machtigingen toevoegen.",
@@ -3428,7 +3429,12 @@
       "healthRemoveSignIn": "Zet een goedkeuring in de wachtrij die deze ongebruikte OAuth-aanmelding verwijdert.",
       "healthDeleteToken": "Zet een goedkeuring in de wachtrij die dit ongebruikte langlevende toegangstoken verwijdert.",
       "healthTurnOnMesa": "Zet een goedkeuring in de wachtrij die MESA aanzet in de modus Adviserend.",
-      "healthMakeLocalOnly": "Zet een goedkeuring in de wachtrij die deze webhook-trigger beperkt tot het lokale netwerk."
+      "healthMakeLocalOnly": "Zet een goedkeuring in de wachtrij die deze webhook-trigger beperkt tot het lokale netwerk.",
+      "healthPlaces": "Openbare adressen die de beveiligingscontrole voor elke gebruiker als gebruikelijk ziet.",
+      "healthPlacesForget": "Vergeet dit adres, zodat een aanmelding vandaar weer wordt gemeld.",
+      "healthPlacesForgetUser": "Vergeet de plaatsen van deze gebruiker, zodat diens aanmeldingen van buitenaf weer worden gemeld.",
+      "healthPlacesForgetAll": "Vergeet alle plaatsen; de volgende controle leert ze opnieuw.",
+      "healthForgetPlace": "Vergeet deze plaats, zodat een aanmelding vandaar bij de volgende controle wordt gemeld."
     },
     "guide": {
       "title": "Gids",
@@ -3933,7 +3939,16 @@
       "turnOnMesa": "MESA aanzetten",
       "turnOnMesaExplain": "MESA start in de modus Adviserend. Het wacht op je goedkeuring.",
       "makeLocalOnly": "Alleen lokaal",
-      "makeLocalOnlyExplain": "Daarna kunnen alleen apparaten op je thuisnetwerk deze webhook aanroepen. Het wacht op je goedkeuring."
+      "makeLocalOnlyExplain": "Daarna kunnen alleen apparaten op je thuisnetwerk deze webhook aanroepen. Het wacht op je goedkeuring.",
+      "placesTitle": "Gebruikelijke aanmeldplaatsen",
+      "placesIntro": "Openbare adressen waarvandaan elke gebruiker zich aanmeldde, 90 dagen bewaard. Een aanmelding vanaf een adres dat hier niet staat, wordt gemeld.",
+      "placesNone": "Nog geen plaatsen onthouden. De volgende controle met de beveiligingscontrole aan leert ze.",
+      "placesSeen": "Laatst gezien {when}",
+      "placesForget": "Vergeten",
+      "placesForgetUser": "Plaatsen van deze gebruiker vergeten",
+      "placesForgetAll": "Alles vergeten",
+      "placesForgetPlace": "Deze plaats vergeten",
+      "placesForgotten": "Vergeten. Een aanmelding vanaf dit adres wordt bij de volgende controle weer gemeld."
     }
   }
 }

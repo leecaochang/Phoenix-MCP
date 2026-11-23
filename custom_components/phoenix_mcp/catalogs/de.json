@@ -1978,7 +1978,8 @@
       "healthVerdictInvalid": "Wählen Sie „Vermutlich in Ordnung“ oder „Braucht Aufmerksamkeit“.",
       "healthScanRunning": "Warten Sie, bis der Scan fertig ist.",
       "healthFixNeedsAgent": "Die Korrektur dieses Befunds braucht den Gesundheitsagenten.",
-      "healthRefsInvalid": "Wählen Sie die Befunde aus, die behoben werden sollen."
+      "healthRefsInvalid": "Wählen Sie die Befunde aus, die behoben werden sollen.",
+      "healthPlacesInvalid": "Geben Sie einen Benutzer an, oder einen Benutzer und eine seiner Adressen."
     },
     "approvalSummary": {
       "action.optionalReason": "Optionaler Grund",
@@ -3341,7 +3342,12 @@
       "healthRemoveSignIn": "Stellt eine Freigabe ein, die diese ungenutzte OAuth-Anmeldung entfernt.",
       "healthDeleteToken": "Stellt eine Freigabe ein, die dieses ungenutzte langlebige Zugriffstoken löscht.",
       "healthTurnOnMesa": "Stellt eine Freigabe ein, die MESA im Modus Beratend einschaltet.",
-      "healthMakeLocalOnly": "Stellt eine Freigabe ein, die diesen Webhook-Auslöser auf das lokale Netzwerk beschränkt."
+      "healthMakeLocalOnly": "Stellt eine Freigabe ein, die diesen Webhook-Auslöser auf das lokale Netzwerk beschränkt.",
+      "healthPlaces": "Öffentliche Adressen, die die Sicherheitsprüfung für jeden Benutzer als üblich ansieht.",
+      "healthPlacesForget": "Vergisst diese Adresse, sodass eine Anmeldung von dort wieder gemeldet wird.",
+      "healthPlacesForgetUser": "Vergisst die Orte dieses Benutzers, sodass seine Anmeldungen von außen wieder gemeldet werden.",
+      "healthPlacesForgetAll": "Vergisst alle Orte; die nächste Prüfung lernt sie neu.",
+      "healthForgetPlace": "Vergisst diesen Ort, sodass eine Anmeldung von dort bei der nächsten Prüfung wieder gemeldet wird."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3846,7 +3852,16 @@
       "turnOnMesa": "MESA einschalten",
       "turnOnMesaExplain": "MESA startet im Modus Beratend. Es wartet auf Ihre Freigabe.",
       "makeLocalOnly": "Nur lokal",
-      "makeLocalOnlyExplain": "Danach können nur Geräte in Ihrem Heimnetz diesen Webhook aufrufen. Es wartet auf Ihre Freigabe."
+      "makeLocalOnlyExplain": "Danach können nur Geräte in Ihrem Heimnetz diesen Webhook aufrufen. Es wartet auf Ihre Freigabe.",
+      "placesTitle": "Übliche Anmeldeorte",
+      "placesIntro": "Öffentliche Adressen, von denen sich jeder Benutzer angemeldet hat, 90 Tage aufbewahrt. Eine Anmeldung von einer nicht aufgeführten Adresse wird gemeldet.",
+      "placesNone": "Noch keine Orte gespeichert. Die nächste Prüfung mit eingeschalteter Sicherheitsprüfung lernt sie.",
+      "placesSeen": "Zuletzt gesehen {when}",
+      "placesForget": "Vergessen",
+      "placesForgetUser": "Orte dieses Benutzers vergessen",
+      "placesForgetAll": "Alle vergessen",
+      "placesForgetPlace": "Diesen Ort vergessen",
+      "placesForgotten": "Vergessen. Eine Anmeldung von dieser Adresse wird bei der nächsten Prüfung wieder gemeldet."
     }
   },
   "notification": {

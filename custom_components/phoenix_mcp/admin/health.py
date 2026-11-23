@@ -450,9 +450,59 @@ class PhoenixAdminHealthExclusionsView(PhoenixView):
         return _ok(store.exclusions, request_id=rid)
 
 
+class PhoenixAdminHealthPlacesView(PhoenixView):
+    """GET the usual sign-in places remembered per user; POST {user_id?, address?} to forget some.
+
+    Only Phoenix's own record changes, so an administrator forgets without an approval.
+    """
+
+    url = "/api/phoenix-mcp/admin/health/places"
+    name = "api:phoenix-mcp:admin:health:places"
+    requires_auth = True
+
+    async def _body(self, store: Any) -> dict[str, Any]:
+        users = []
+        for user_id, places in sorted(store.signin_places.items()):
+            if not places:
+                continue
+            user = await self.hass.auth.async_get_user(user_id)
+            users.append({"user_id": user_id, "name": (user.name if user is not None else None) or "?",
+                          "places": [{"address": address, "seen": seen} for address, seen in sorted(places.items())]})
+        return {"users": users, "learned": store.signin_learned}
+
+    @require_admin
+    async def get(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        found = _manager(self, rid)
+        if isinstance(found, web.Response):
+            return found
+        return _ok(await self._body(found[0].health_store), request_id=rid)
+
+    @require_admin
+    async def post(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        found = _manager(self, rid)
+        if isinstance(found, web.Response):
+            return found
+        body = await _read_body(request, rid)
+        if isinstance(body, web.Response):
+            return body
+        user_id, address = (body or {}).get("user_id"), (body or {}).get("address")
+        if (user_id is not None and not isinstance(user_id, str)) or (address is not None and (
+                not isinstance(address, str) or user_id is None)):
+            return _err("invalid_request", "Name a user, or a user and one of their addresses.", 400, rid,
+                        key="healthPlacesInvalid")
+        store = found[0].health_store
+        async with store.lock:
+            forgotten = store.forget_places(user_id, address)
+            await store.async_save()
+        _audit_admin(self.hass, request, rid, "health/places")
+        return _ok({**await self._body(store), "forgotten": forgotten}, request_id=rid)
+
+
 HEALTH_VIEWS = [
     PhoenixAdminHealthGrantView, PhoenixAdminHealthScanView, PhoenixAdminHealthReportView,
     PhoenixAdminHealthCheckView, PhoenixAdminHealthFixView, PhoenixAdminHealthGroupFixView,
     PhoenixAdminHealthSeriesView, PhoenixAdminHealthIgnoreView, PhoenixAdminHealthVerdictView,
-    PhoenixAdminHealthSettingsView, PhoenixAdminHealthExclusionsView,
+    PhoenixAdminHealthSettingsView, PhoenixAdminHealthExclusionsView, PhoenixAdminHealthPlacesView,
 ]

@@ -1119,6 +1119,13 @@ export interface HealthGrant {
   scan: HealthScanProgress | null;
 }
 
+/** The usual sign-in places the Security Checkup remembers, per user. */
+export interface HealthPlaces {
+  users: { user_id: string; name: string; places: { address: string; seen: string }[] }[];
+  learned: boolean;
+  forgotten?: number;
+}
+
 export interface HealthSettings {
   battery_high_days: number;
   battery_medium_days: number;

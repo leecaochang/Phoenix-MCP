@@ -45,6 +45,7 @@ export function mockSettingsApi(): void {
     battery_high_days: 14, battery_medium_days: 60, battery_empty_level: 10, offline_grace_minutes: 60,
     automation_idle_days: 90, database_window_days: 1, sections: {}, security_enabled: true, instance_id: "", model: "",
   });
+  vi.mocked(api.getHealthPlaces).mockResolvedValue({ users: [], learned: false });
 }
 
 const WINDOWS: [SettingsWindowId, string, () => React.ReactElement | null][] = [

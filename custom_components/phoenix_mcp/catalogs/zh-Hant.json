@@ -251,7 +251,8 @@
       "healthVerdictInvalid": "請選擇「可能正常」或「需要處理」。",
       "healthScanRunning": "請等待掃描完成。",
       "healthFixNeedsAgent": "此發現的修復需要健康代理。",
-      "healthRefsInvalid": "請選擇要修復的發現。"
+      "healthRefsInvalid": "請選擇要修復的發現。",
+      "healthPlacesInvalid": "請指定一位使用者，或一位使用者及其一個位址。"
     },
     "agentchat": {
       "accessKey": "存取金鑰",
@@ -3347,7 +3348,12 @@
       "healthRemoveSignIn": "加入一個刪除此未使用 OAuth 登入的核准。",
       "healthDeleteToken": "加入一個刪除此未使用長期存取權杖的核准。",
       "healthTurnOnMesa": "加入一個以「建議」模式開啟 MESA 的核准。",
-      "healthMakeLocalOnly": "加入一個將此 Webhook 觸發器限制在本機網路的核准。"
+      "healthMakeLocalOnly": "加入一個將此 Webhook 觸發器限制在本機網路的核准。",
+      "healthPlaces": "安全檢查視為每位使用者常用地點的公用位址。",
+      "healthPlacesForget": "忘記此位址，使來自它的登入再次被回報。",
+      "healthPlacesForgetUser": "忘記此使用者的地點，使其來自外部的登入再次被回報。",
+      "healthPlacesForgetAll": "忘記所有地點；下一次檢查會重新學習。",
+      "healthForgetPlace": "忘記此地點，使來自它的登入在下一次檢查時被回報。"
     },
     "guide": {
       "title": "指南",
@@ -3852,7 +3858,16 @@
       "turnOnMesa": "開啟 MESA",
       "turnOnMesaExplain": "MESA 以「建議」模式開始。它會等待你的核准。",
       "makeLocalOnly": "僅限本機",
-      "makeLocalOnlyExplain": "之後只有家用網路中的裝置可以呼叫此 Webhook。它會等待你的核准。"
+      "makeLocalOnlyExplain": "之後只有家用網路中的裝置可以呼叫此 Webhook。它會等待你的核准。",
+      "placesTitle": "常用登入地點",
+      "placesIntro": "每位使用者登入過的公用位址，保留 90 天。來自不在此清單中的位址的登入會被回報。",
+      "placesNone": "尚未記住任何地點。開啟安全檢查後的下一次檢查會學習它們。",
+      "placesSeen": "最近一次 {when}",
+      "placesForget": "忘記",
+      "placesForgetUser": "忘記此使用者的地點",
+      "placesForgetAll": "全部忘記",
+      "placesForgetPlace": "忘記此地點",
+      "placesForgotten": "已忘記。來自此位址的登入會在下一次檢查時再次被回報。"
     }
   },
   "voice": {

@@ -1004,7 +1004,12 @@
       "healthRemoveSignIn": "Queue an approval that removes this unused OAuth sign-in.",
       "healthDeleteToken": "Queue an approval that deletes this unused long-lived access token.",
       "healthTurnOnMesa": "Queue an approval that turns MESA on in Advisory mode.",
-      "healthMakeLocalOnly": "Queue an approval that limits this webhook trigger to the local network."
+      "healthMakeLocalOnly": "Queue an approval that limits this webhook trigger to the local network.",
+      "healthPlaces": "Public addresses the Security Checkup treats as usual for each user.",
+      "healthPlacesForget": "Forget this address, so a sign-in from it is reported again.",
+      "healthPlacesForgetUser": "Forget this user's places, so their sign-ins from outside are reported again.",
+      "healthPlacesForgetAll": "Forget every place; the next checkup learns them again.",
+      "healthForgetPlace": "Forget this place, so a sign-in from it is reported again at the next checkup."
     },
     "guide": {
       "title": "Guide",
@@ -2754,7 +2759,8 @@
       "healthVerdictInvalid": "Choose Probably Fine or Needs Attention.",
       "healthScanRunning": "Wait for the scan to finish first.",
       "healthFixNeedsAgent": "This finding's fix needs the Health agent.",
-      "healthRefsInvalid": "Choose the findings to fix."
+      "healthRefsInvalid": "Choose the findings to fix.",
+      "healthPlacesInvalid": "Name a user, or a user and one of their addresses."
     },
     "mesaSuggestion": {
       "baseline_note": " Prohibited matches the built-in baseline for this domain, so the profile makes that intent explicit. To allow agent control behind admin approval instead, choose Confirm in Profile Editor before saving; approval applies while MESA is enforced.",
@@ -3864,7 +3870,16 @@
       "turnOnMesa": "Turn MESA on",
       "turnOnMesaExplain": "MESA starts in Advisory mode. It waits for your approval.",
       "makeLocalOnly": "Make local only",
-      "makeLocalOnlyExplain": "Only devices on your home network can call this webhook then. It waits for your approval."
+      "makeLocalOnlyExplain": "Only devices on your home network can call this webhook then. It waits for your approval.",
+      "placesTitle": "Usual sign-in places",
+      "placesIntro": "Public addresses each user signed in from, kept 90 days. A sign-in from an address not listed is reported.",
+      "placesNone": "No places remembered yet. The next checkup with the Security Checkup on learns them.",
+      "placesSeen": "Last seen {when}",
+      "placesForget": "Forget",
+      "placesForgetUser": "Forget this user's places",
+      "placesForgetAll": "Forget all",
+      "placesForgetPlace": "Forget this place",
+      "placesForgotten": "Forgotten. A sign-in from this address is reported again at the next checkup."
     }
   },
   "notification": {

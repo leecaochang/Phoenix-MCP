@@ -1,7 +1,7 @@
 import type { CompanionDomains } from "./utils/companion_reach";
 import type {
   AttentionItem,
-  HealthExclusions, HealthGrant, HealthReport, HealthScanProgress, HealthSeries, HealthSettings,
+  HealthExclusions, HealthGrant, HealthPlaces, HealthReport, HealthScanProgress, HealthSeries, HealthSettings,
   ConversationEntry, ConversationListResponse,
   CommandRoutePreview,
   RoutingStatisticsResponse,
@@ -465,6 +465,8 @@ export const api = {
   getHealthSettings: () => req<HealthSettings>("GET", "/health/settings"),
   putHealthSettings: (body: Partial<HealthSettings>) => req<HealthSettings>("PUT", "/health/settings", body),
   getHealthExclusions: () => req<HealthExclusions>("GET", "/health/exclusions"),
+  getHealthPlaces: () => req<HealthPlaces>("GET", "/health/places"),
+  forgetHealthPlaces: (body: { user_id?: string; address?: string }) => req<HealthPlaces>("POST", "/health/places", body),
   putHealthExclusions: (body: HealthExclusions) => req<HealthExclusions>("PUT", "/health/exclusions", body),
 
   getApproval: (id: string) => req<ApprovalRecord>("GET", `/approvals/${encodeURIComponent(id)}`),

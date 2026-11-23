@@ -1306,7 +1306,8 @@
       "healthVerdictInvalid": "「おそらく問題なし」か「対応が必要」を選んでください。",
       "healthScanRunning": "スキャンが終わるまでお待ちください。",
       "healthFixNeedsAgent": "この検出結果の修正にはヘルスエージェントが必要です。",
-      "healthRefsInvalid": "修正する検出結果を選んでください。"
+      "healthRefsInvalid": "修正する検出結果を選んでください。",
+      "healthPlacesInvalid": "ユーザー、またはユーザーとそのアドレスのいずれかを指定してください。"
     },
     "agentchat": {
       "accessKey": "アクセスキー",
@@ -3341,7 +3342,12 @@
       "healthRemoveSignIn": "この未使用の OAuth ログインを削除する承認をキューに入れます。",
       "healthDeleteToken": "この未使用の長期アクセストークンを削除する承認をキューに入れます。",
       "healthTurnOnMesa": "MESA を助言モードでオンにする承認をキューに入れます。",
-      "healthMakeLocalOnly": "この Webhook トリガーをローカルネットワークに限定する承認をキューに入れます。"
+      "healthMakeLocalOnly": "この Webhook トリガーをローカルネットワークに限定する承認をキューに入れます。",
+      "healthPlaces": "セキュリティチェックが各ユーザーのいつもの場所とみなすパブリックアドレス。",
+      "healthPlacesForget": "このアドレスを忘れ、そこからのサインインを再び報告します。",
+      "healthPlacesForgetUser": "このユーザーの場所を忘れ、外部からのサインインを再び報告します。",
+      "healthPlacesForgetAll": "すべての場所を忘れます。次回のチェックで再び学習します。",
+      "healthForgetPlace": "この場所を忘れ、そこからのサインインを次回のチェックで再び報告します。"
     },
     "guide": {
       "title": "ガイド",
@@ -3846,7 +3852,16 @@
       "turnOnMesa": "MESA をオンにする",
       "turnOnMesaExplain": "MESA は助言モードで始まります。承認を待ちます。",
       "makeLocalOnly": "ローカルのみにする",
-      "makeLocalOnlyExplain": "以後、この Webhook を呼び出せるのはホームネットワーク内のデバイスだけになります。承認を待ちます。"
+      "makeLocalOnlyExplain": "以後、この Webhook を呼び出せるのはホームネットワーク内のデバイスだけになります。承認を待ちます。",
+      "placesTitle": "いつものサインイン場所",
+      "placesIntro": "各ユーザーがサインインしたパブリックアドレスを 90 日間保持します。ここにないアドレスからのサインインは報告されます。",
+      "placesNone": "まだ記憶された場所はありません。セキュリティチェックをオンにした次回のチェックで学習します。",
+      "placesSeen": "最終確認 {when}",
+      "placesForget": "忘れる",
+      "placesForgetUser": "このユーザーの場所を忘れる",
+      "placesForgetAll": "すべて忘れる",
+      "placesForgetPlace": "この場所を忘れる",
+      "placesForgotten": "忘れました。このアドレスからのサインインは次回のチェックで再び報告されます。"
     }
   },
   "notification": {

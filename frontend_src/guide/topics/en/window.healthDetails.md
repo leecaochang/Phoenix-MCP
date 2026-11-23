@@ -31,7 +31,7 @@ With no preferred network, the agent makes one of the stored networks preferred;
 
 A mesh scan starts only with at least seven minutes of Health access left; **{{label:health.accessExtend}}** first when it is close.
 
-A security finding comes from the Security Checkup. Sign-in covers failed sign-ins and their addresses, bans switched off, administrators without multi-factor authentication, and sign-ins from a public address that user hasn't used before. The first checkup only learns those addresses.
+A security finding comes from the Security Checkup. Sign-in covers failed sign-ins and their addresses, bans switched off, administrators without multi-factor authentication, and sign-ins from a public address that user hasn't used before. The first checkup only learns those addresses. If you don't recognise a new place, **{{label:health.placesForgetPlace}}** keeps it unusual, so it is reported again.
 
 Access covers long-lived access tokens unused for 90 days or used from outside, and users and administrators added since the last checkup. It also lists integrations added in the last 30 days, and frequent restarts. These findings are explained, never judged by the AI model.
 

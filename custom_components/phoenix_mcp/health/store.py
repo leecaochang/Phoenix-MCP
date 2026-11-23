@@ -241,6 +241,23 @@ class HealthStore:
     def set_exclusions(self, raw: object) -> None:
         self.exclusions = _exclusions(raw)
 
+    def forget_places(self, user_id: str | None = None, address: str | None = None) -> int:
+        """Forget remembered sign-in places: one address of a user, all of a user's, or everyone's.
+
+        A forgotten address is reported again at the next checkup while a session still uses it.
+        Forgetting everyone's also restarts learning, so the next checkup learns the places again
+        instead of reporting every session. Returns how many addresses were forgotten.
+        """
+        if user_id is None:
+            count = sum(len(places) for places in self.signin_places.values())
+            self.signin_places, self.signin_learned = {}, False
+            return count
+        places = self.signin_places.get(user_id) or {}
+        if address is None:
+            self.signin_places.pop(user_id, None)
+            return len(places)
+        return 1 if places.pop(address, None) is not None else 0
+
     async def async_wipe(self) -> None:
         async with self.lock:
             fresh = HealthStore()

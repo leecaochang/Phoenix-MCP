@@ -1330,7 +1330,8 @@
       "healthVerdictInvalid": "Elija Probablemente bien o Requiere atención.",
       "healthScanRunning": "Espera a que termine el análisis.",
       "healthFixNeedsAgent": "La corrección de este hallazgo necesita al agente de salud.",
-      "healthRefsInvalid": "Elige los hallazgos que quieres corregir."
+      "healthRefsInvalid": "Elige los hallazgos que quieres corregir.",
+      "healthPlacesInvalid": "Indica un usuario, o un usuario y una de sus direcciones."
     },
     "accessKeys": {
       "announceAllHelp": "Ofrezca a los agentes de esta clave todas las herramientas, incluso las que no puede usar. Solo para solucionar problemas; consume más tokens.",
@@ -3341,7 +3342,12 @@
       "healthRemoveSignIn": "Pone en cola una aprobación que quita este inicio de sesión OAuth sin usar.",
       "healthDeleteToken": "Pone en cola una aprobación que elimina este token de acceso de larga duración sin usar.",
       "healthTurnOnMesa": "Pone en cola una aprobación que activa MESA en modo Consultivo.",
-      "healthMakeLocalOnly": "Pone en cola una aprobación que limita este disparador de webhook a la red local."
+      "healthMakeLocalOnly": "Pone en cola una aprobación que limita este disparador de webhook a la red local.",
+      "healthPlaces": "Direcciones públicas que la comprobación de seguridad considera habituales para cada usuario.",
+      "healthPlacesForget": "Olvida esta dirección, para que se vuelva a informar un inicio de sesión desde ella.",
+      "healthPlacesForgetUser": "Olvida los lugares de este usuario, para que se vuelvan a informar sus inicios de sesión externos.",
+      "healthPlacesForgetAll": "Olvida todos los lugares; la próxima revisión los vuelve a aprender.",
+      "healthForgetPlace": "Olvida este lugar, para que un inicio de sesión desde él se informe en la próxima revisión."
     },
     "guide": {
       "title": "Guía",
@@ -3846,7 +3852,16 @@
       "turnOnMesa": "Activar MESA",
       "turnOnMesaExplain": "MESA empieza en modo Consultivo. Espera tu aprobación.",
       "makeLocalOnly": "Solo red local",
-      "makeLocalOnlyExplain": "Después solo los dispositivos de tu red doméstica podrán llamar a este webhook. Espera tu aprobación."
+      "makeLocalOnlyExplain": "Después solo los dispositivos de tu red doméstica podrán llamar a este webhook. Espera tu aprobación.",
+      "placesTitle": "Lugares habituales de inicio de sesión",
+      "placesIntro": "Direcciones públicas desde las que cada usuario inició sesión, guardadas 90 días. Se informa de un inicio de sesión desde una dirección que no esté aquí.",
+      "placesNone": "Aún no hay lugares guardados. La próxima revisión con la comprobación de seguridad activada los aprende.",
+      "placesSeen": "Visto por última vez {when}",
+      "placesForget": "Olvidar",
+      "placesForgetUser": "Olvidar los lugares de este usuario",
+      "placesForgetAll": "Olvidar todo",
+      "placesForgetPlace": "Olvidar este lugar",
+      "placesForgotten": "Olvidado. Un inicio de sesión desde esta dirección se volverá a informar en la próxima revisión."
     }
   },
   "notification": {

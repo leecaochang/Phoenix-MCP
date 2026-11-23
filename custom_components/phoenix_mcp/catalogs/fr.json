@@ -2312,7 +2312,8 @@
       "healthVerdictInvalid": "Choisissez Probablement normal ou Demande votre attention.",
       "healthScanRunning": "Attendez la fin de l'analyse.",
       "healthFixNeedsAgent": "La correction de ce constat nécessite l'agent de santé.",
-      "healthRefsInvalid": "Choisissez les constats à corriger."
+      "healthRefsInvalid": "Choisissez les constats à corriger.",
+      "healthPlacesInvalid": "Indiquez un utilisateur, ou un utilisateur et l’une de ses adresses."
     },
     "mesaSuggestion": {
       "baseline_note": " Interdit correspond à la ligne de base intégrée pour ce domaine, le profil rend donc cette intention explicite. Pour autoriser plutôt le contrôle de l'agent soumis à l'approbation de l'administrateur, choisissez Confirmer dans l'Éditeur de profil avant d'enregistrer ; l'approbation s'applique lorsque MESA est appliqué.",
@@ -3341,7 +3342,12 @@
       "healthRemoveSignIn": "Met en file une approbation qui supprime cette connexion OAuth inutilisée.",
       "healthDeleteToken": "Met en file une approbation qui supprime ce jeton d’accès longue durée inutilisé.",
       "healthTurnOnMesa": "Met en file une approbation qui active MESA en mode Consultatif.",
-      "healthMakeLocalOnly": "Met en file une approbation qui limite ce déclencheur webhook au réseau local."
+      "healthMakeLocalOnly": "Met en file une approbation qui limite ce déclencheur webhook au réseau local.",
+      "healthPlaces": "Adresses publiques que la vérification de sécurité considère comme habituelles pour chaque utilisateur.",
+      "healthPlacesForget": "Oublie cette adresse, pour qu’une connexion depuis elle soit de nouveau signalée.",
+      "healthPlacesForgetUser": "Oublie les lieux de cet utilisateur, pour que ses connexions de l’extérieur soient de nouveau signalées.",
+      "healthPlacesForgetAll": "Oublie tous les lieux ; la prochaine vérification les réapprend.",
+      "healthForgetPlace": "Oublie ce lieu, pour qu’une connexion depuis lui soit signalée à la prochaine vérification."
     },
     "guide": {
       "title": "Guide",
@@ -3846,7 +3852,16 @@
       "turnOnMesa": "Activer MESA",
       "turnOnMesaExplain": "MESA démarre en mode Consultatif. Elle attend votre approbation.",
       "makeLocalOnly": "Local uniquement",
-      "makeLocalOnlyExplain": "Ensuite, seuls les appareils de votre réseau domestique pourront appeler ce webhook. Elle attend votre approbation."
+      "makeLocalOnlyExplain": "Ensuite, seuls les appareils de votre réseau domestique pourront appeler ce webhook. Elle attend votre approbation.",
+      "placesTitle": "Lieux de connexion habituels",
+      "placesIntro": "Adresses publiques depuis lesquelles chaque utilisateur s’est connecté, conservées 90 jours. Une connexion depuis une adresse absente de la liste est signalée.",
+      "placesNone": "Aucun lieu mémorisé pour l’instant. La prochaine vérification avec la vérification de sécurité activée les apprend.",
+      "placesSeen": "Vu pour la dernière fois {when}",
+      "placesForget": "Oublier",
+      "placesForgetUser": "Oublier les lieux de cet utilisateur",
+      "placesForgetAll": "Tout oublier",
+      "placesForgetPlace": "Oublier ce lieu",
+      "placesForgotten": "Oublié. Une connexion depuis cette adresse sera de nouveau signalée à la prochaine vérification."
     }
   },
   "notification": {

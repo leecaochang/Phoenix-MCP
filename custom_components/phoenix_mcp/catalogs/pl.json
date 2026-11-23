@@ -1402,7 +1402,8 @@
       "healthVerdictInvalid": "Wybierz Prawdopodobnie w porządku lub Wymaga uwagi.",
       "healthScanRunning": "Poczekaj na zakończenie skanowania.",
       "healthFixNeedsAgent": "Poprawka tego wyniku wymaga agenta zdrowia.",
-      "healthRefsInvalid": "Wybierz wyniki do naprawienia."
+      "healthRefsInvalid": "Wybierz wyniki do naprawienia.",
+      "healthPlacesInvalid": "Wskaż użytkownika albo użytkownika i jeden z jego adresów."
     },
     "wizard": {
       "accessSub": "Wybierz trójkąt obok <code>light</code>, aby otworzyć grupę świateł. Zawiera ona Twoje urządzenia oświetleniowe; wybierz trójkąt obok urządzenia, aby zobaczyć jego encje. Możesz też wpisać nazwę światła w polu filtra. Następnie wybierz <strong>W</strong> przy świetle, które możesz sprawdzić, aby agent mógł je odczytywać i nim sterować. Więcej uprawnień możesz dodać później.",
@@ -3496,7 +3497,12 @@
       "healthRemoveSignIn": "Dodaje do kolejki akceptację, która usuwa to nieużywane logowanie OAuth.",
       "healthDeleteToken": "Dodaje do kolejki akceptację, która usuwa ten nieużywany długoterminowy token dostępu.",
       "healthTurnOnMesa": "Dodaje do kolejki akceptację, która włącza MESA w trybie Doradczy.",
-      "healthMakeLocalOnly": "Dodaje do kolejki akceptację, która ogranicza ten wyzwalacz webhook do sieci lokalnej."
+      "healthMakeLocalOnly": "Dodaje do kolejki akceptację, która ogranicza ten wyzwalacz webhook do sieci lokalnej.",
+      "healthPlaces": "Adresy publiczne, które kontrola bezpieczeństwa uznaje za zwykłe dla każdego użytkownika.",
+      "healthPlacesForget": "Zapomina ten adres, by logowanie z niego było znów zgłaszane.",
+      "healthPlacesForgetUser": "Zapomina miejsca tego użytkownika, by jego logowania z zewnątrz były znów zgłaszane.",
+      "healthPlacesForgetAll": "Zapomina wszystkie miejsca; następna kontrola pozna je od nowa.",
+      "healthForgetPlace": "Zapomina to miejsce, by logowanie z niego zgłosić przy następnej kontroli."
     },
     "guide": {
       "title": "Przewodnik",
@@ -4019,7 +4025,16 @@
       "turnOnMesa": "Włącz MESA",
       "turnOnMesaExplain": "MESA startuje w trybie Doradczy. Czeka na twoją akceptację.",
       "makeLocalOnly": "Tylko lokalnie",
-      "makeLocalOnlyExplain": "Potem tylko urządzenia w sieci domowej będą mogły wywołać ten webhook. Czeka na twoją akceptację."
+      "makeLocalOnlyExplain": "Potem tylko urządzenia w sieci domowej będą mogły wywołać ten webhook. Czeka na twoją akceptację.",
+      "placesTitle": "Zwykłe miejsca logowania",
+      "placesIntro": "Adresy publiczne, z których logował się każdy użytkownik, przechowywane 90 dni. Logowanie z adresu spoza listy jest zgłaszane.",
+      "placesNone": "Nie zapamiętano jeszcze żadnych miejsc. Następna kontrola z włączoną kontrolą bezpieczeństwa je pozna.",
+      "placesSeen": "Ostatnio widziany {when}",
+      "placesForget": "Zapomnij",
+      "placesForgetUser": "Zapomnij miejsca tego użytkownika",
+      "placesForgetAll": "Zapomnij wszystko",
+      "placesForgetPlace": "Zapomnij to miejsce",
+      "placesForgotten": "Zapomniano. Logowanie z tego adresu zostanie znów zgłoszone przy następnej kontroli."
     }
   }
 }

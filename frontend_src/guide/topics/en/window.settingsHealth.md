@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["health", "checkup", "scan", "model", "thresholds", "sections", "security", "security checkup"], "sectionKeywords": { "health": ["turn off", "Health workspace"], "health-model": ["account", "model", "provider", "Health agent", "summary", "review"], "thresholds": ["battery", "offline", "idle", "database"], "sections": ["turn off a section"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
+{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["health", "checkup", "scan", "model", "thresholds", "sections", "security", "security checkup"], "sectionKeywords": { "health": ["turn off", "Health workspace"], "health-model": ["account", "model", "provider", "Health agent", "summary", "review"], "thresholds": ["battery", "offline", "idle", "database"], "sections": ["turn off a section"], "places": ["usual sign-in places", "forget", "sign-in address"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
 ---
 Turn the Health checkup on or off, choose the model it uses, and set the thresholds it ranks by. Every administrator shares these settings. A change applies from the next scan.
 
@@ -38,3 +38,9 @@ Under **{{label:health.setChecksTitle}}**:
 ## Sections {#sections}
 
 Open **{{label:health.setSections}}** to see a switch for each section. Turn one off to skip it in every scan. It shows as turned off in the coverage list.
+
+## {{label:health.placesTitle}} {#places}
+
+With the Security Checkup on, this lists the public addresses each user signed in from in the last 90 days. A sign-in from any other public address is reported as a new place.
+
+**{{label:health.placesForget}}** removes one address, and **{{label:health.placesForgetUser}}** removes all of one user's. A sign-in from a forgotten address is reported again at the next checkup. **{{label:health.placesForgetAll}}** removes every address, and the next checkup learns them again without reporting them. Only Phoenix's own record changes, so no approval is needed.

@@ -4,4 +4,5 @@ export const SETTINGS_API = [
   "getAiTaskPreferred", "setAiTaskPreferred", "clearAiTaskPreferred", "getAiEvaluatePreferred", "setAiEvaluatePreferred", "clearAiEvaluatePreferred", "getDecisionProviders", "getRoutingStatistics", "resetRoutingStatistics",
   "wipe", "createVoiceAgentPipeline", "deleteVoiceAgentPipeline", "setVoiceAgentPreferred", "refreshAgentCliProvider", "probeAgentCliCapabilities",
   "deleteAgentCliProvider", "setAgentCliProviderModel", "setAgentCliProviderAuto", "probeAgentCliProvider", "createAgentCliProvider", "getAudit", "getHealthSettings", "putHealthSettings",
+  "getHealthPlaces", "forgetHealthPlaces",
 ] as const;

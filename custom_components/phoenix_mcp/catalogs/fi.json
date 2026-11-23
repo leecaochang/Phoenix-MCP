@@ -447,7 +447,8 @@
       "healthVerdictInvalid": "Valitse Luultavasti kunnossa tai Vaatii huomiota.",
       "healthScanRunning": "Odota, että skannaus valmistuu.",
       "healthFixNeedsAgent": "Tämän havainnon korjaus tarvitsee kuntoagentin.",
-      "healthRefsInvalid": "Valitse korjattavat havainnot."
+      "healthRefsInvalid": "Valitse korjattavat havainnot.",
+      "healthPlacesInvalid": "Anna käyttäjä tai käyttäjä ja yksi hänen osoitteistaan."
     },
     "agentchat": {
       "accessKey": "Käyttöavain",
@@ -3347,7 +3348,12 @@
       "healthRemoveSignIn": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän OAuth-kirjautumisen.",
       "healthDeleteToken": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän pitkäaikaisen käyttötunnuksen.",
       "healthTurnOnMesa": "Lisää jonoon hyväksyntä, joka ottaa MESA:n käyttöön Neuvova-tilassa.",
-      "healthMakeLocalOnly": "Lisää jonoon hyväksyntä, joka rajaa tämän webhook-laukaisimen paikalliseen verkkoon."
+      "healthMakeLocalOnly": "Lisää jonoon hyväksyntä, joka rajaa tämän webhook-laukaisimen paikalliseen verkkoon.",
+      "healthPlaces": "Julkiset osoitteet, joita tietoturvatarkistus pitää kunkin käyttäjän tavallisina.",
+      "healthPlacesForget": "Unohtaa tämän osoitteen, jolloin kirjautumisesta sieltä ilmoitetaan taas.",
+      "healthPlacesForgetUser": "Unohtaa tämän käyttäjän paikat, jolloin hänen kirjautumisistaan ulkoa ilmoitetaan taas.",
+      "healthPlacesForgetAll": "Unohtaa kaikki paikat; seuraava tarkistus oppii ne uudelleen.",
+      "healthForgetPlace": "Unohtaa tämän paikan, jolloin kirjautumisesta sieltä ilmoitetaan seuraavassa tarkistuksessa."
     },
     "guide": {
       "title": "Opas",
@@ -3852,7 +3858,16 @@
       "turnOnMesa": "Ota MESA käyttöön",
       "turnOnMesaExplain": "MESA aloittaa Neuvova-tilassa. Se odottaa hyväksyntääsi.",
       "makeLocalOnly": "Vain paikallinen",
-      "makeLocalOnlyExplain": "Sen jälkeen vain kotiverkon laitteet voivat kutsua tätä webhookia. Se odottaa hyväksyntääsi."
+      "makeLocalOnlyExplain": "Sen jälkeen vain kotiverkon laitteet voivat kutsua tätä webhookia. Se odottaa hyväksyntääsi.",
+      "placesTitle": "Tavalliset kirjautumispaikat",
+      "placesIntro": "Julkiset osoitteet, joista kukin käyttäjä on kirjautunut, säilytetään 90 päivää. Kirjautumisesta osoitteesta, jota ei ole tässä, ilmoitetaan.",
+      "placesNone": "Paikkoja ei ole vielä muistissa. Seuraava tarkistus tietoturvatarkistus käytössä oppii ne.",
+      "placesSeen": "Viimeksi nähty {when}",
+      "placesForget": "Unohda",
+      "placesForgetUser": "Unohda tämän käyttäjän paikat",
+      "placesForgetAll": "Unohda kaikki",
+      "placesForgetPlace": "Unohda tämä paikka",
+      "placesForgotten": "Unohdettu. Kirjautumisesta tästä osoitteesta ilmoitetaan taas seuraavassa tarkistuksessa."
     }
   },
   "voice": {

@@ -3,15 +3,18 @@
  * with its name on the left and its control on the same line at the right, dropdowns and
  * number fields are the shared fixed-width controls (number fields with their own minus and
  * plus), the sections are switches folded under their title, and a threshold saves clamped to its range.
+ * With the Security Checkup on, the usual sign-in places are listed per user, each forgettable.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const getHealthSettings = vi.fn();
 const putHealthSettings = vi.fn();
 const getAgentCliProviders = vi.fn();
 const getAgentCliModels = vi.fn();
+const getHealthPlaces = vi.fn();
+const forgetHealthPlaces = vi.fn();
 
 vi.mock("../api", () => ({
   api: {
@@ -19,17 +22,29 @@ vi.mock("../api", () => ({
     putHealthSettings: (...a: unknown[]) => putHealthSettings(...a),
     getAgentCliProviders: (...a: unknown[]) => getAgentCliProviders(...a),
     getAgentCliModels: (...a: unknown[]) => getAgentCliModels(...a),
+    getHealthPlaces: (...a: unknown[]) => getHealthPlaces(...a),
+    forgetHealthPlaces: (...a: unknown[]) => forgetHealthPlaces(...a),
   },
   currentHass: () => null,
 }));
 
 import { HealthSettingsBody } from "../views/HealthView";
 
+const PLACES = {
+  learned: true,
+  users: [
+    { user_id: "u1", name: "Ann", places: [{ address: "81.2.69.160", seen: "2026-11-20T08:00:00+00:00" }, { address: "81.2.69.192", seen: "2026-11-21T08:00:00+00:00" }] },
+    { user_id: "u2", name: "Bob", places: [{ address: "81.2.69.10", seen: "2026-11-22T08:00:00+00:00" }] },
+  ],
+};
+
 const SETTINGS = { battery_high_days: 14, battery_medium_days: 60, battery_empty_level: 10, offline_grace_minutes: 60,
   automation_idle_days: 90, database_window_days: 1, sections: { logs: false }, instance_id: "i-claude", model: "" };
 
 beforeEach(() => {
-  for (const fn of [getHealthSettings, putHealthSettings, getAgentCliProviders, getAgentCliModels]) fn.mockReset();
+  for (const fn of [getHealthSettings, putHealthSettings, getAgentCliProviders, getAgentCliModels, getHealthPlaces, forgetHealthPlaces]) fn.mockReset();
+  getHealthPlaces.mockResolvedValue(PLACES);
+  forgetHealthPlaces.mockResolvedValue({ users: [], learned: false, forgotten: 3 });
   getHealthSettings.mockResolvedValue({ ...SETTINGS });
   putHealthSettings.mockImplementation(async (patch: object) => ({ ...SETTINGS, ...patch }));
   getAgentCliProviders.mockResolvedValue({ instances: [{ id: "i-claude", kind: "claude", name: "Anthropic", model: "claude-sonnet-5-5" }] });
@@ -61,6 +76,36 @@ describe("Settings > Health Checkup layout", () => {
     expect(logs.closest(".toggle-row")).toHaveTextContent("Logs");
     fireEvent.click(logs);
     await waitFor(() => expect(putHealthSettings).toHaveBeenCalledWith({ sections: { logs: true } }));
+  });
+
+  it("lists each user's usual sign-in places and forgets one address, one user's, or all", async () => {
+    render(<HealthSettingsBody />);
+    fireEvent.click(await screen.findByText("Usual sign-in places"));
+    const ann = await screen.findByRole("region", { name: "Ann" });
+    expect(ann).toHaveTextContent("81.2.69.160");
+    expect(ann).toHaveTextContent("81.2.69.192");
+    fireEvent.click(within(ann).getAllByRole("button", { name: "Forget" })[1]);
+    await waitFor(() => expect(forgetHealthPlaces).toHaveBeenCalledWith({ user_id: "u1", address: "81.2.69.192" }));
+  });
+
+  it("forgets a whole user or every place, and hides the list while the Security Checkup is off", async () => {
+    forgetHealthPlaces.mockResolvedValueOnce(PLACES);
+    render(<HealthSettingsBody />);
+    fireEvent.click(await screen.findByText("Usual sign-in places"));
+    const bob = await screen.findByRole("region", { name: "Bob" });
+    fireEvent.click(within(bob).getByRole("button", { name: "Forget this user's places" }));
+    await waitFor(() => expect(forgetHealthPlaces).toHaveBeenCalledWith({ user_id: "u2" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Forget all" }));
+    await waitFor(() => expect(forgetHealthPlaces).toHaveBeenLastCalledWith({}));
+    expect(await screen.findByText(/No places remembered yet/)).toBeInTheDocument();
+  });
+
+  it("offers no places list while the Security Checkup is off", async () => {
+    getHealthSettings.mockResolvedValue({ ...SETTINGS, security_enabled: false });
+    render(<HealthSettingsBody />);
+    await screen.findByRole("combobox", { name: "Provider account" });
+    expect(screen.queryByText("Usual sign-in places")).toBeNull();
+    expect(getHealthPlaces).not.toHaveBeenCalled();
   });
 
   it("saves a threshold clamped to its range when the field is left", async () => {

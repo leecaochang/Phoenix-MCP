@@ -245,7 +245,8 @@
       "healthVerdictInvalid": "Scegli Probabilmente a posto o Richiede attenzione.",
       "healthScanRunning": "Attendi la fine dell'analisi.",
       "healthFixNeedsAgent": "La correzione di questo rilevamento richiede l'agente di salute.",
-      "healthRefsInvalid": "Scegli i rilevamenti da correggere."
+      "healthRefsInvalid": "Scegli i rilevamenti da correggere.",
+      "healthPlacesInvalid": "Indica un utente, oppure un utente e uno dei suoi indirizzi."
     },
     "agentchat": {
       "accessKey": "Chiave di accesso",
@@ -3341,7 +3342,12 @@
       "healthRemoveSignIn": "Mette in coda un'approvazione che rimuove questo accesso OAuth inutilizzato.",
       "healthDeleteToken": "Mette in coda un'approvazione che elimina questo token di accesso a lunga durata inutilizzato.",
       "healthTurnOnMesa": "Mette in coda un'approvazione che attiva MESA in modalità Consultiva.",
-      "healthMakeLocalOnly": "Mette in coda un'approvazione che limita questo attivatore webhook alla rete locale."
+      "healthMakeLocalOnly": "Mette in coda un'approvazione che limita questo attivatore webhook alla rete locale.",
+      "healthPlaces": "Indirizzi pubblici che il controllo di sicurezza considera abituali per ogni utente.",
+      "healthPlacesForget": "Dimentica questo indirizzo, così un accesso da lì viene segnalato di nuovo.",
+      "healthPlacesForgetUser": "Dimentica i luoghi di questo utente, così i suoi accessi dall'esterno vengono segnalati di nuovo.",
+      "healthPlacesForgetAll": "Dimentica tutti i luoghi; il prossimo controllo li impara di nuovo.",
+      "healthForgetPlace": "Dimentica questo luogo, così un accesso da lì viene segnalato al prossimo controllo."
     },
     "guide": {
       "title": "Guida",
@@ -3846,7 +3852,16 @@
       "turnOnMesa": "Attiva MESA",
       "turnOnMesaExplain": "MESA parte in modalità Consultiva. Attende la tua approvazione.",
       "makeLocalOnly": "Solo locale",
-      "makeLocalOnlyExplain": "Dopo, solo i dispositivi della rete di casa potranno chiamare questo webhook. Attende la tua approvazione."
+      "makeLocalOnlyExplain": "Dopo, solo i dispositivi della rete di casa potranno chiamare questo webhook. Attende la tua approvazione.",
+      "placesTitle": "Luoghi di accesso abituali",
+      "placesIntro": "Indirizzi pubblici da cui ogni utente ha effettuato l'accesso, conservati 90 giorni. Un accesso da un indirizzo non elencato viene segnalato.",
+      "placesNone": "Ancora nessun luogo memorizzato. Il prossimo controllo con il controllo di sicurezza attivo li impara.",
+      "placesSeen": "Visto l'ultima volta {when}",
+      "placesForget": "Dimentica",
+      "placesForgetUser": "Dimentica i luoghi di questo utente",
+      "placesForgetAll": "Dimentica tutto",
+      "placesForgetPlace": "Dimentica questo luogo",
+      "placesForgotten": "Dimenticato. Un accesso da questo indirizzo verrà segnalato di nuovo al prossimo controllo."
     }
   },
   "notification": {
