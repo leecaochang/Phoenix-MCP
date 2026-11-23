@@ -3354,7 +3354,7 @@
       "healthPlacesForgetUser": "이 사용자의 장소를 잊어 외부 로그인이 다시 보고되게 합니다.",
       "healthPlacesForgetAll": "모든 장소를 잊습니다. 다음 점검에서 다시 학습합니다.",
       "healthForgetPlace": "이 장소를 잊어 그곳에서의 로그인이 다음 점검에서 보고되게 합니다.",
-      "healthSetOutside": "사용자 지정 통합의 패키지를 OSV에 조회하고 Home Assistant 사이트에서 Core 릴리스 노트를 읽습니다. 기본값은 꺼짐."
+      "healthSetOutside": "사용자 지정 통합의 패키지를 OSV에 조회하고, Core 릴리스 노트를 읽고, DB-IP 위치 데이터를 내려받습니다. 기본값은 꺼짐."
     },
     "guide": {
       "title": "가이드",
@@ -3881,7 +3881,10 @@
       "reviewBreaking": "릴리스 노트에 사용 중인 통합의 호환되지 않는 변경이 있습니다. 설치 전에 읽어 보세요.",
       "reviewChecked": "릴리스 노트에 사용 중인 통합의 호환되지 않는 변경이 없습니다.",
       "reviewBugFixes": "실행 중인 버전의 패치 릴리스입니다. Home Assistant는 여기에 버그 수정만 넣습니다.",
-      "reviewUnverified": "일부 릴리스 노트를 읽지 못해 이 업데이트는 확인되지 않았습니다. 설치 전에 읽어 보세요."
+      "reviewUnverified": "일부 릴리스 노트를 읽지 못해 이 업데이트는 확인되지 않았습니다. 설치 전에 읽어 보세요.",
+      "evidenceLocation": "위치",
+      "evidenceLocations": "위치",
+      "locationCredit": "IP 위치 정보 제공:"
     }
   },
   "voice": {

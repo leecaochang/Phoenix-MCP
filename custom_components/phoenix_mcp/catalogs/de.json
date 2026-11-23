@@ -3348,7 +3348,7 @@
       "healthPlacesForgetUser": "Vergisst die Orte dieses Benutzers, sodass seine Anmeldungen von außen wieder gemeldet werden.",
       "healthPlacesForgetAll": "Vergisst alle Orte; die nächste Prüfung lernt sie neu.",
       "healthForgetPlace": "Vergisst diesen Ort, sodass eine Anmeldung von dort bei der nächsten Prüfung wieder gemeldet wird.",
-      "healthSetOutside": "Fragt OSV nach Paketen benutzerdefinierter Integrationen und liest Core-Versionshinweise auf der Home-Assistant-Website. Standardmäßig aus."
+      "healthSetOutside": "Fragt OSV nach Paketen benutzerdefinierter Integrationen, liest Core-Versionshinweise und lädt DB-IP-Standortdaten. Standardmäßig aus."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3875,7 +3875,10 @@
       "reviewBreaking": "Die Versionshinweise nennen inkompatible Änderungen für Integrationen, die Sie nutzen. Lesen Sie sie vor der Installation.",
       "reviewChecked": "Die Versionshinweise nennen keine inkompatible Änderung für eine Integration, die Sie nutzen.",
       "reviewBugFixes": "Eine Patch-Version der laufenden Version: Home Assistant liefert darin nur Fehlerbehebungen.",
-      "reviewUnverified": "Einige Versionshinweise konnten nicht gelesen werden, daher ist dieses Update nicht geprüft. Lesen Sie sie vor der Installation."
+      "reviewUnverified": "Einige Versionshinweise konnten nicht gelesen werden, daher ist dieses Update nicht geprüft. Lesen Sie sie vor der Installation.",
+      "evidenceLocation": "Standort",
+      "evidenceLocations": "Standorte",
+      "locationCredit": "IP-Geolokalisierung von"
     }
   },
   "notification": {

@@ -3354,7 +3354,7 @@
       "healthPlacesForgetUser": "Unohtaa tämän käyttäjän paikat, jolloin hänen kirjautumisistaan ulkoa ilmoitetaan taas.",
       "healthPlacesForgetAll": "Unohtaa kaikki paikat; seuraava tarkistus oppii ne uudelleen.",
       "healthForgetPlace": "Unohtaa tämän paikan, jolloin kirjautumisesta sieltä ilmoitetaan seuraavassa tarkistuksessa.",
-      "healthSetOutside": "Kysyy OSV:ltä mukautettujen integraatioiden paketeista ja lukee Coren julkaisutiedot Home Assistantin sivustolta. Oletuksena pois."
+      "healthSetOutside": "Kysyy OSV:ltä mukautettujen integraatioiden paketeista, lukee Coren julkaisutiedot ja lataa DB-IP:n sijaintitiedot. Oletuksena pois."
     },
     "guide": {
       "title": "Opas",
@@ -3881,7 +3881,10 @@
       "reviewBreaking": "Julkaisutiedot mainitsevat yhteensopimattomia muutoksia käyttämillesi integraatioille. Lue ne ennen asentamista.",
       "reviewChecked": "Julkaisutiedot eivät mainitse yhteensopimatonta muutosta käyttämällesi integraatiolle.",
       "reviewBugFixes": "Käytössä olevan version korjausjulkaisu: Home Assistant julkaisee niissä vain virhekorjauksia.",
-      "reviewUnverified": "Osaa julkaisutiedoista ei voitu lukea, joten tätä päivitystä ei ole tarkistettu. Lue ne ennen asentamista."
+      "reviewUnverified": "Osaa julkaisutiedoista ei voitu lukea, joten tätä päivitystä ei ole tarkistettu. Lue ne ennen asentamista.",
+      "evidenceLocation": "Sijainti",
+      "evidenceLocations": "Sijainnit",
+      "locationCredit": "IP-paikannus:"
     }
   },
   "voice": {

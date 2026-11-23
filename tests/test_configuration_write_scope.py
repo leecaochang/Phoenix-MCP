@@ -3,7 +3,8 @@
 YAML configuration belongs to the operator. The only files Phoenix itself writes
 are the editor files for automations, scripts and scenes (automations.yaml,
 scripts.yaml, scenes.yaml), through the functions listed in WRITERS; everything
-else Phoenix persists goes through Home Assistant's own Store and APIs. This
+else Phoenix persists goes through Home Assistant's own Store and APIs, apart from
+the sign-in location databases, downloaded data kept in Home Assistant's cache folder. This
 static guard finds every call to a file-writing primitive in the package,
 including one passed by reference to an executor job or imported under another
 name, and fails on any site outside that list, so a new writer cannot appear
@@ -27,6 +28,8 @@ WRITERS = {
     ("yaml_includes", "perform_delete"): "splices an entry out of the domain's editor file",
     ("yaml_includes", "_create_append"): "appends a new entry to the domain's editor file",
     ("yaml_includes", "_fallback_write"): "rewrites a domain's editor file when configuration.yaml cannot be read",
+    # Not configuration: downloaded data in Home Assistant's cache folder, which backups leave out.
+    ("health.geo", "_install"): "puts the monthly sign-in location databases in Home Assistant's cache folder",
 }
 
 FILE_WRITERS = {"write_utf8_file_atomic", "write_utf8_file"}

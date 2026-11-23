@@ -3354,7 +3354,7 @@
       "healthPlacesForgetUser": "忘記此使用者的地點，使其來自外部的登入再次被回報。",
       "healthPlacesForgetAll": "忘記所有地點；下一次檢查會重新學習。",
       "healthForgetPlace": "忘記此地點，使來自它的登入在下一次檢查時被回報。",
-      "healthSetOutside": "向 OSV 查詢自訂整合的套件，並在 Home Assistant 網站讀取 Core 版本資訊。預設關閉。"
+      "healthSetOutside": "向 OSV 查詢自訂整合的套件，讀取 Core 版本資訊，並下載 DB-IP 位置資料。預設關閉。"
     },
     "guide": {
       "title": "指南",
@@ -3881,7 +3881,10 @@
       "reviewBreaking": "版本資訊列出了影響你使用的整合的不相容變更。請在安裝前閱讀。",
       "reviewChecked": "版本資訊沒有列出影響你使用的整合的不相容變更。",
       "reviewBugFixes": "這是你正在執行的版本的修補版本：Home Assistant 在其中只發布錯誤修正。",
-      "reviewUnverified": "部分版本資訊無法讀取，因此此更新未經檢查。請在安裝前閱讀。"
+      "reviewUnverified": "部分版本資訊無法讀取，因此此更新未經檢查。請在安裝前閱讀。",
+      "evidenceLocation": "位置",
+      "evidenceLocations": "位置",
+      "locationCredit": "IP 地理位置資料來自"
     }
   },
   "voice": {

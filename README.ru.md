@@ -46,7 +46,7 @@ Phoenix MCP работает полностью внутри Home Assistant, б�
 ## Требования
 
 - Home Assistant 2026.7.0 или новее.
-- Один экземпляр Phoenix MCP на Home Assistant. Home Assistant сам установит зависимости `Babel>=2.18.0` и `jsonschema>=4.26.0`. При установке Home Assistant Core он также устанавливает требования интеграций, после которых запускается Phoenix MCP, например ZHA, Bluetooth и ESPHome, даже если вы ими не пользуетесь.
+- Один экземпляр Phoenix MCP на Home Assistant. Home Assistant сам установит зависимости `Babel>=2.18.0`, `jsonschema>=4.26.0` и `maxminddb>=3.3.0`. При установке Home Assistant Core он также устанавливает требования интеграций, после которых запускается Phoenix MCP, например ZHA, Bluetooth и ESPHome, даже если вы ими не пользуетесь.
 
 ## Установка из Marketplace
 

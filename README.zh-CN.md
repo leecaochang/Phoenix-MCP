@@ -58,7 +58,7 @@ Phoenix MCP 脱胎于一个被弃置的开源项目，它的名字也由此而�
 ## 要求
 
 - Home Assistant 2026.7.0 或更高版本。
-- 每个 Home Assistant 只能配置一个 Phoenix MCP 实例。Home Assistant 会为您安装依赖项 `Babel>=2.18.0` 和 `jsonschema>=4.26.0`。在 Home Assistant Core 安装中，它还会安装 Phoenix MCP 需在其后启动的集成（如 ZHA、Bluetooth 和 ESPHome）的依赖项，即使您并未使用这些集成。
+- 每个 Home Assistant 只能配置一个 Phoenix MCP 实例。Home Assistant 会为您安装依赖项 `Babel>=2.18.0`、`jsonschema>=4.26.0` 和 `maxminddb>=3.3.0`。在 Home Assistant Core 安装中，它还会安装 Phoenix MCP 需在其后启动的集成（如 ZHA、Bluetooth 和 ESPHome）的依赖项，即使您并未使用这些集成。
 
 ## 通过市场安装
 

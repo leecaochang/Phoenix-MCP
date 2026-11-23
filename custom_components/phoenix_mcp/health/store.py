@@ -165,6 +165,8 @@ class HealthStore:
         self.update_reviews: dict[str, Any] = {}
         # Backward-incompatible changes of Core release posts read by the outside lookups, by series.
         self.release_changes: dict[str, Any] = {}
+        # The month of the location databases kept in the cache folder, and when a download was last tried.
+        self.geo: dict[str, Any] = {}
         self.first_seen: dict[str, str] = {}
         self.scans: list[dict[str, Any]] = []
         self.grants: list[dict[str, Any]] = []
@@ -193,6 +195,8 @@ class HealthStore:
         self.update_reviews = _mapping(data.get("update_reviews"), _MAX_REVIEWS)
         self.release_changes = {key: value for key, value in _mapping(data.get("release_changes"), 24).items()
                                 if isinstance(value, list)}
+        self.geo = {key: value for key, value in _mapping(data.get("geo"), 4).items()
+                    if key in ("month", "tried") and isinstance(value, str)}
         self.first_seen = {key: value for key, value in _mapping(data.get("first_seen"), _MAX_REVIEWS).items()
                            if isinstance(value, str)}
         scans = data.get("scans")
@@ -212,6 +216,7 @@ class HealthStore:
             "verdicts": list(self.verdicts.values()),
             "update_reviews": self.update_reviews,
             "release_changes": self.release_changes,
+            "geo": self.geo,
             "first_seen": self.first_seen,
             "scans": self.scans[-_KEPT_SCANS:],
             "grants": self.grants,
@@ -271,7 +276,7 @@ class HealthStore:
                 setattr(self.settings, item.name, getattr(fresh.settings, item.name))
             self.exclusions, self.ignores, self.verdicts = fresh.exclusions, {}, {}
             self.update_reviews, self.first_seen, self.scans, self.grants = {}, {}, [], []
-            self.release_changes = {}
+            self.release_changes, self.geo = {}, {}
             self.mesh_maps, self.signin_places, self.security_users = {}, {}, {}
             self.signin_learned = False
             await self.async_save()

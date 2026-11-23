@@ -46,7 +46,7 @@ Første gang her? Etter oppsettet nedenfor åpner du panelet **Phoenix MCP** og 
 ## Krav
 
 - Home Assistant 2026.7.0 eller nyere.
-- Én Phoenix MCP-forekomst per Home Assistant. Home Assistant installerer avhengighetene `Babel>=2.18.0` og `jsonschema>=4.26.0` for deg. På en Home Assistant Core-installasjon installerer den også kravene til integrasjonene som Phoenix MCP starter etter, for eksempel ZHA, Bluetooth og ESPHome, selv om du ikke bruker dem.
+- Én Phoenix MCP-forekomst per Home Assistant. Home Assistant installerer avhengighetene `Babel>=2.18.0`, `jsonschema>=4.26.0` og `maxminddb>=3.3.0` for deg. På en Home Assistant Core-installasjon installerer den også kravene til integrasjonene som Phoenix MCP starter etter, for eksempel ZHA, Bluetooth og ESPHome, selv om du ikke bruker dem.
 
 ## Installer fra Markedsplassen
 

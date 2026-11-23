@@ -3354,7 +3354,7 @@
       "healthPlacesForgetUser": "Glem denne brugers steder, så brugerens logins udefra bliver rapporteret igen.",
       "healthPlacesForgetAll": "Glem alle steder; næste tjek lærer dem igen.",
       "healthForgetPlace": "Glem dette sted, så et login derfra bliver rapporteret igen ved næste tjek.",
-      "healthSetOutside": "Spørger OSV om brugerdefinerede integrationers pakker og læser Core-udgivelsesnoter på Home Assistants websted. Slået fra som standard."
+      "healthSetOutside": "Spørger OSV om brugerdefinerede integrationers pakker, læser Core-udgivelsesnoter og henter DB-IP-placeringsdata. Slået fra som standard."
     },
     "guide": {
       "title": "Guide",
@@ -3881,7 +3881,10 @@
       "reviewBreaking": "Udgivelsesnoterne nævner bagudinkompatible ændringer for integrationer, du bruger. Læs dem, før du installerer.",
       "reviewChecked": "Udgivelsesnoterne nævner ingen bagudinkompatibel ændring for en integration, du bruger.",
       "reviewBugFixes": "En patch-udgivelse af den version, du kører: Home Assistant udgiver kun fejlrettelser i dem.",
-      "reviewUnverified": "Nogle af udgivelsesnoterne kunne ikke læses, så denne opdatering er ikke tjekket. Læs dem, før du installerer."
+      "reviewUnverified": "Nogle af udgivelsesnoterne kunne ikke læses, så denne opdatering er ikke tjekket. Læs dem, før du installerer.",
+      "evidenceLocation": "Placering",
+      "evidenceLocations": "Placeringer",
+      "locationCredit": "IP-geolokalisering fra"
     }
   },
   "voice": {

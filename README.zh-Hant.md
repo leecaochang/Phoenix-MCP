@@ -46,7 +46,7 @@ Phoenix MCP 完全在 Home Assistant 內執行，無需部署單獨的服務。�
 ## 需求
 
 - Home Assistant 2026.7.0 或更高版本。
-- 每個 Home Assistant 只能設定一個 Phoenix MCP 實例。Home Assistant 會為您安裝相依套件 `Babel>=2.18.0` 和 `jsonschema>=4.26.0`。在 Home Assistant Core 安裝中，它還會安裝 Phoenix MCP 需在其後啟動的整合（如 ZHA、Bluetooth 和 ESPHome）的相依套件，即使您並未使用這些整合。
+- 每個 Home Assistant 只能設定一個 Phoenix MCP 實例。Home Assistant 會為您安裝相依套件 `Babel>=2.18.0`、`jsonschema>=4.26.0` 和 `maxminddb>=3.3.0`。在 Home Assistant Core 安裝中，它還會安裝 Phoenix MCP 需在其後啟動的整合（如 ZHA、Bluetooth 和 ESPHome）的相依套件，即使您並未使用這些整合。
 
 ## 透過 Marketplace 安裝
 

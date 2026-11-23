@@ -3348,7 +3348,7 @@
       "healthPlacesForgetUser": "Olvida los lugares de este usuario, para que se vuelvan a informar sus inicios de sesión externos.",
       "healthPlacesForgetAll": "Olvida todos los lugares; la próxima revisión los vuelve a aprender.",
       "healthForgetPlace": "Olvida este lugar, para que un inicio de sesión desde él se informe en la próxima revisión.",
-      "healthSetOutside": "Consulta a OSV sobre los paquetes de integraciones personalizadas y lee notas de Core en el sitio de Home Assistant. Desactivado por defecto."
+      "healthSetOutside": "Consulta a OSV los paquetes de integraciones personalizadas, lee notas de Core y descarga datos de ubicación de DB-IP. Desactivado por defecto."
     },
     "guide": {
       "title": "Guía",
@@ -3875,7 +3875,10 @@
       "reviewBreaking": "Sus notas de la versión indican cambios incompatibles para integraciones que usas. Léelas antes de instalar.",
       "reviewChecked": "Sus notas de la versión no indican ningún cambio incompatible para una integración que uses.",
       "reviewBugFixes": "Una versión de parche de la que ejecutas: Home Assistant solo incluye correcciones de errores en ellas.",
-      "reviewUnverified": "No se pudieron leer algunas de sus notas de la versión, así que esta actualización no está comprobada. Léelas antes de instalar."
+      "reviewUnverified": "No se pudieron leer algunas de sus notas de la versión, así que esta actualización no está comprobada. Léelas antes de instalar.",
+      "evidenceLocation": "Ubicación",
+      "evidenceLocations": "Ubicaciones",
+      "locationCredit": "Geolocalización IP de"
     }
   },
   "notification": {

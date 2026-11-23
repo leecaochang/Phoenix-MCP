@@ -3354,7 +3354,7 @@
       "healthPlacesForgetUser": "Glem denne brukerens steder, så påloggingene deres utenfra blir rapportert igjen.",
       "healthPlacesForgetAll": "Glem alle steder; neste sjekk lærer dem på nytt.",
       "healthForgetPlace": "Glem dette stedet, så en pålogging derfra blir rapportert ved neste sjekk.",
-      "healthSetOutside": "Spør OSV om pakkene til tilpassede integrasjoner og leser Core-utgivelsesnotater på Home Assistants nettsted. Av som standard."
+      "healthSetOutside": "Spør OSV om pakkene til tilpassede integrasjoner, leser Core-utgivelsesnotater og laster ned DB-IP-plasseringsdata. Av som standard."
     },
     "guide": {
       "title": "Veiledning",
@@ -3881,7 +3881,10 @@
       "reviewBreaking": "Utgivelsesnotatene nevner bakoverinkompatible endringer for integrasjoner du bruker. Les dem før du installerer.",
       "reviewChecked": "Utgivelsesnotatene nevner ingen bakoverinkompatibel endring for en integrasjon du bruker.",
       "reviewBugFixes": "En feilrettingsutgivelse av versjonen du kjører: Home Assistant gir bare feilrettinger i disse.",
-      "reviewUnverified": "Noen utgivelsesnotater kunne ikke leses, så denne oppdateringen er ikke sjekket. Les dem før du installerer."
+      "reviewUnverified": "Noen utgivelsesnotater kunne ikke leses, så denne oppdateringen er ikke sjekket. Les dem før du installerer.",
+      "evidenceLocation": "Plassering",
+      "evidenceLocations": "Plasseringer",
+      "locationCredit": "IP-geolokasjon fra"
     }
   },
   "voice": {

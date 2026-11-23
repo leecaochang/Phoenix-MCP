@@ -3348,7 +3348,7 @@
       "healthPlacesForgetUser": "このユーザーの場所を忘れ、外部からのサインインを再び報告します。",
       "healthPlacesForgetAll": "すべての場所を忘れます。次回のチェックで再び学習します。",
       "healthForgetPlace": "この場所を忘れ、そこからのサインインを次回のチェックで再び報告します。",
-      "healthSetOutside": "カスタム統合のパッケージを OSV に問い合わせ、Core のリリースノートを Home Assistant のサイトで読みます。既定はオフ。"
+      "healthSetOutside": "カスタム統合のパッケージを OSV に問い合わせ、Core のリリースノートを読み、DB-IP の位置データをダウンロードします。既定はオフ。"
     },
     "guide": {
       "title": "ガイド",
@@ -3875,7 +3875,10 @@
       "reviewBreaking": "リリースノートに、使用中の統合に関わる互換性のない変更が記載されています。インストール前に読んでください。",
       "reviewChecked": "リリースノートに、使用中の統合に関わる互換性のない変更は記載されていません。",
       "reviewBugFixes": "実行中バージョンのパッチリリースです。Home Assistant はこれらにバグ修正のみを含めます。",
-      "reviewUnverified": "リリースノートの一部を読めなかったため、この更新は確認されていません。インストール前に読んでください。"
+      "reviewUnverified": "リリースノートの一部を読めなかったため、この更新は確認されていません。インストール前に読んでください。",
+      "evidenceLocation": "場所",
+      "evidenceLocations": "場所",
+      "locationCredit": "IP 位置情報の提供:"
     }
   },
   "notification": {

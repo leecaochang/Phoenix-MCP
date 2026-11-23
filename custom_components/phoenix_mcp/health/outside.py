@@ -12,6 +12,9 @@ size cap, and every answer read as data:
   by package name and installed version. Packages Home Assistant itself requires are left out: their
   fix is a Home Assistant update, which the updates section already reports.
 
+- DB-IP (download.db-ip.com), for its free country and network-owner databases, once a month;
+  sign-in addresses are looked up in them at home (health/geo.py) and never sent.
+
 Nothing fails a scan: a release that could not be read is listed as unverified, never as clean.
 """
 
@@ -41,7 +44,9 @@ _LOGGER = logging.getLogger(__name__)
 OUTSIDE = "outside"
 HA_SITE = "www.home-assistant.io"
 OSV_HOST = "api.osv.dev"
-OUTSIDE_HOSTS = frozenset({HA_SITE, OSV_HOST})
+# DB-IP's free location databases, downloaded monthly for sign-in addresses (health/geo.py).
+GEO_HOST = "download.db-ip.com"
+OUTSIDE_HOSTS = frozenset({HA_SITE, OSV_HOST, GEO_HOST})
 FETCH_SECONDS = 15
 FEED_MAX_BYTES = 2_000_000
 POST_MAX_BYTES = 3_000_000

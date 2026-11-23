@@ -194,6 +194,15 @@ export function localeClock(ts: string | number | Date): string {
 }
 
 /** A plain number, grouped per the operator's HA number-format preference. */
+/** A country's name from its ISO 3166 code in this language, from the browser's own region names. */
+export function regionName(code: string, language: string): string {
+  try {
+    return new Intl.DisplayNames([language], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 export function localeNumber(value: number): string {
   // Preserve numeric evidence in interpolated summaries; Intl's default of
   // three fractional digits can otherwise turn a small nonzero value into 0.

@@ -41,6 +41,8 @@ Open **{{label:health.setSections}}** to see a switch for each section. Turn one
 
 **{{label:health.sectionOutside}}** is the only section that contacts services outside your home, so it is off until you turn it on. It sends the names and versions of the packages your custom integrations use to OSV, a public database of known vulnerabilities. It also reads Home Assistant's release notes from its website, sending nothing about your home.
 
+With the Security Checkup on, it also downloads DB-IP's free location data once a month. Sign-in addresses are looked up in it at home, so no address leaves your network.
+
 ## {{label:health.placesTitle}} {#places}
 
 With the Security Checkup on, this lists the public addresses each user signed in from in the last 90 days. A sign-in from any other public address is reported as a new place.

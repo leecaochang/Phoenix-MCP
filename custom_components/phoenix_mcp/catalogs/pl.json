@@ -3503,7 +3503,7 @@
       "healthPlacesForgetUser": "Zapomina miejsca tego użytkownika, by jego logowania z zewnątrz były znów zgłaszane.",
       "healthPlacesForgetAll": "Zapomina wszystkie miejsca; następna kontrola pozna je od nowa.",
       "healthForgetPlace": "Zapomina to miejsce, by logowanie z niego zgłosić przy następnej kontroli.",
-      "healthSetOutside": "Pyta OSV o pakiety integracji niestandardowych i czyta informacje o wydaniach Core na stronie Home Assistant. Domyślnie wyłączone."
+      "healthSetOutside": "Pyta OSV o pakiety integracji niestandardowych, czyta informacje o wydaniach Core i pobiera dane lokalizacji DB-IP. Domyślnie wyłączone."
     },
     "guide": {
       "title": "Przewodnik",
@@ -4048,7 +4048,10 @@
       "reviewBreaking": "Informacje o wydaniu wymieniają niezgodne zmiany dla integracji, których używasz. Przeczytaj je przed instalacją.",
       "reviewChecked": "Informacje o wydaniu nie wymieniają żadnej niezgodnej zmiany dla integracji, której używasz.",
       "reviewBugFixes": "Wydanie poprawkowe używanej wersji: Home Assistant zawiera w nich tylko poprawki błędów.",
-      "reviewUnverified": "Części informacji o wydaniu nie udało się odczytać, więc ta aktualizacja nie jest sprawdzona. Przeczytaj je przed instalacją."
+      "reviewUnverified": "Części informacji o wydaniu nie udało się odczytać, więc ta aktualizacja nie jest sprawdzona. Przeczytaj je przed instalacją.",
+      "evidenceLocation": "Lokalizacja",
+      "evidenceLocations": "Lokalizacje",
+      "locationCredit": "Geolokalizacja IP:"
     }
   }
 }

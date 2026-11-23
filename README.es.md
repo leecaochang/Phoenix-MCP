@@ -46,7 +46,7 @@ El manual está integrado en el panel: abra el panel **Phoenix MCP** y elija **G
 ## Requisitos
 
 - Home Assistant 2026.7.0 o posterior.
-- Una instancia de Phoenix MCP por Home Assistant. Home Assistant instala por usted las dependencias `Babel>=2.18.0` y `jsonschema>=4.26.0`. En una instalación de Home Assistant Core también instala los requisitos de las integraciones tras las que se inicia Phoenix MCP, como ZHA, Bluetooth y ESPHome, aunque no las use.
+- Una instancia de Phoenix MCP por Home Assistant. Home Assistant instala por usted las dependencias `Babel>=2.18.0`, `jsonschema>=4.26.0` y `maxminddb>=3.3.0`. En una instalación de Home Assistant Core también instala los requisitos de las integraciones tras las que se inicia Phoenix MCP, como ZHA, Bluetooth y ESPHome, aunque no las use.
 
 ## Instalación desde Marketplace
 

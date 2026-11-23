@@ -3348,7 +3348,7 @@
       "healthPlacesForgetUser": "忘记此用户的地点，使其来自外部的登录再次被报告。",
       "healthPlacesForgetAll": "忘记所有地点；下一次检查会重新学习。",
       "healthForgetPlace": "忘记此地点，使来自它的登录在下一次检查时被报告。",
-      "healthSetOutside": "向 OSV 查询自定义集成的软件包，并在 Home Assistant 网站读取 Core 发行说明。默认关闭。"
+      "healthSetOutside": "向 OSV 查询自定义集成的软件包，读取 Core 发行说明，并下载 DB-IP 位置数据。默认关闭。"
     },
     "guide": {
       "title": "指南",
@@ -3875,7 +3875,10 @@
       "reviewBreaking": "发行说明列出了影响你使用的集成的不兼容变更。请在安装前阅读。",
       "reviewChecked": "发行说明没有列出影响你使用的集成的不兼容变更。",
       "reviewBugFixes": "这是你正在运行的版本的补丁版本：Home Assistant 在其中只发布错误修复。",
-      "reviewUnverified": "部分发行说明无法读取，因此此更新未经检查。请在安装前阅读。"
+      "reviewUnverified": "部分发行说明无法读取，因此此更新未经检查。请在安装前阅读。",
+      "evidenceLocation": "位置",
+      "evidenceLocations": "位置",
+      "locationCredit": "IP 地理位置数据来自"
     }
   },
   "notification": {

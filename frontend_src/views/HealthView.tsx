@@ -16,7 +16,8 @@ import { BusySelect } from "../components/BusyButton";
 import { ErrorMsg, Loading, ResultCount } from "../components/common";
 import { Modal } from "../components/Modal";
 import { HealthChart } from "../components/HealthChart";
-import { compareStrings, localeNumber, t, tn } from "../i18n";
+import { compareStrings, displayedLanguage, localeNumber, t, tn } from "../i18n";
+import { regionName } from "../i18n/format";
 import { SEVERITY_ORDER, useHealth, type HealthState } from "../shell/health";
 import { useOnToolbar, useToolbarTools, type ToolGroup } from "../shell/tools";
 import { InlineTools, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "../shell/windowTools";
@@ -732,7 +733,21 @@ const EVIDENCE_KEYS: Record<string, string> = {
   breaking_changes: "health.evidenceBreakingChanges",
   general_changes: "health.evidenceGeneralChanges",
   unverified_releases: "health.evidenceUnverifiedReleases",
+  location: "health.evidenceLocation",
+  locations: "health.evidenceLocations",
 };
+
+/** A country code in the reader's language, from the browser's own region names. */
+function countryName(code: unknown): string {
+  return typeof code === "string" && code ? regionName(code, displayedLanguage()) : "";
+}
+
+/** "United Kingdom, Andrews & Arnold Ltd": where an address is, as DB-IP's databases say. */
+function placeText(value: unknown): string {
+  const place = (value ?? {}) as { country?: unknown; network?: unknown };
+  return [countryName(place.country), typeof place.network === "string" ? place.network : ""]
+    .filter(Boolean).join(t("common.listSeparator"));
+}
 
 function evidenceValue(key: string, value: unknown) {
   if (key === "release_url") {
@@ -764,6 +779,13 @@ function evidenceValue(key: string, value: unknown) {
       return <li key={i}>{name ? t("health.evidenceLine", { line, key: name }) : t("health.evidenceLineOnly", { line })}</li>;
     })}</ul>;
   }
+  if (key === "location" && value && typeof value === "object") return placeText(value) || null;
+  if (key === "locations" && Array.isArray(value)) {
+    return <ul>{value.map((item, i) => {
+      const address = String((item as { address?: unknown })?.address ?? "");
+      return <li key={i}>{t("common.labelValue", { label: address, value: placeText(item) })}</li>;
+    })}</ul>;
+  }
   if ((key === "restarts" || key === "crashed") && Array.isArray(value)) {
     return <ul>{value.map((item, i) => <li key={i}>{formatDateTime(String(item))}</li>)}</ul>;
   }
@@ -783,15 +805,25 @@ function Evidence({ finding }: { finding: HealthFinding }) {
     .map(([key, value]) => [key, evidenceValue(key, value)] as const)
     .filter(([, shown]) => shown !== null);
   if (!entries.length) return null;
+  const located = entries.some(([key]) => key === "location" || key === "locations");
   return (
-    <dl className="phx-health-evidence">
-      {entries.map(([key, shown]) => (
-        <div key={key}>
-          <dt>{t(EVIDENCE_KEYS[key])}</dt>
-          <dd>{shown}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="phx-health-evidence">
+        {entries.map(([key, shown]) => (
+          <div key={key}>
+            <dt>{t(EVIDENCE_KEYS[key])}</dt>
+            <dd>{shown}</dd>
+          </div>
+        ))}
+      </dl>
+      {/* DB-IP's Lite data is licensed CC BY 4.0: it is credited wherever a location shows. */}
+      {located && (
+        <p className="conversation-secondary">
+          {t("health.locationCredit")}{" "}
+          <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">DB-IP</a>
+        </p>
+      )}
+    </>
   );
 }
 

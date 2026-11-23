@@ -32,6 +32,7 @@ from ..ws_dispatch import WsDispatchError, async_ws_command
 from ..yaml_includes import read_all_entries, write_target_refusal
 from .context import ScanContext
 from .findings import Finding
+from .geo import locate
 from .fixes import security_fix
 from .security_files import ConfigFiles, scan_config_files
 
@@ -203,7 +204,9 @@ async def signin(ctx: ScanContext) -> list[Finding]:
                                 params={"count": len(admins)},
                                 evidence={"users": sorted(user.name or "?" for user in admins)[:_NAMES_SHOWN]},
                                 manual="review_users"))
-    return findings + _new_places(ctx, users)
+    findings += _new_places(ctx, users)
+    await _locate(ctx, findings)
+    return findings
 
 
 # Access and changes ---------------------------------------------------------------------------
@@ -318,7 +321,30 @@ async def access(ctx: ScanContext) -> list[Finding]:
     users = await _users(ctx.hass)
     findings = _tokens(ctx, users) + await _user_changes(ctx, users)
     findings += [finding for finding in (await _integrations_added(ctx), await _restarts(ctx)) if finding is not None]
+    await _locate(ctx, findings)
     return findings
+
+
+async def _locate(ctx: ScanContext, findings: list[Finding]) -> None:
+    """With the outside lookups on, the country and network owner of each public address a finding
+    names, looked up at home in DB-IP's databases."""
+    store = ctx.data.health_store
+    if store.settings.sections.get("outside") is not True:
+        return
+    wanted = sorted({str(address) for finding in findings
+                     for address in [finding.evidence.get("address"), *(finding.evidence.get("addresses") or [])]
+                     if address and public_address(address)})
+    places = await locate(ctx.hass, store, ctx.now, wanted)
+    if not places:
+        return
+    for finding in findings:
+        single = finding.evidence.get("address")
+        if single in places:
+            finding.evidence["location"] = places[single]
+        listed = [{"address": address, **places[address]} for address in finding.evidence.get("addresses") or []
+                  if address in places]
+        if listed:
+            finding.evidence["locations"] = listed[:_NAMES_SHOWN]
 
 
 # Exposure -------------------------------------------------------------------------------------
@@ -567,6 +593,10 @@ def masked(finding: dict[str, Any]) -> dict[str, Any]:
             evidence[key] = [person(item) for item in value] if isinstance(value, list) else person(value)
         elif key in _RANGE_KEYS and isinstance(value, list):
             evidence[key] = [span(item) for item in value]
+        elif key == "locations" and isinstance(value, list):
+            # Country and network stay; the address beside them is masked like any other.
+            evidence[key] = [{**item, "address": place(item.get("address"))} if isinstance(item, dict) else item
+                             for item in value]
         elif key == "url":
             # The outside address names the home.
             evidence[key] = "outside address"

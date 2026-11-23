@@ -3348,7 +3348,7 @@
       "healthPlacesForgetUser": "Dimentica i luoghi di questo utente, così i suoi accessi dall'esterno vengono segnalati di nuovo.",
       "healthPlacesForgetAll": "Dimentica tutti i luoghi; il prossimo controllo li impara di nuovo.",
       "healthForgetPlace": "Dimentica questo luogo, così un accesso da lì viene segnalato al prossimo controllo.",
-      "healthSetOutside": "Chiede a OSV dei pacchetti delle integrazioni personalizzate e legge le note di Core sul sito di Home Assistant. Spento di default."
+      "healthSetOutside": "Chiede a OSV dei pacchetti delle integrazioni personalizzate, legge le note di Core e scarica i dati di posizione DB-IP. Spento di default."
     },
     "guide": {
       "title": "Guida",
@@ -3875,7 +3875,10 @@
       "reviewBreaking": "Le note di rilascio indicano modifiche incompatibili per integrazioni che usi. Leggile prima di installare.",
       "reviewChecked": "Le note di rilascio non indicano alcuna modifica incompatibile per un'integrazione che usi.",
       "reviewBugFixes": "Una versione di correzione di quella in uso: Home Assistant vi include solo correzioni di bug.",
-      "reviewUnverified": "Alcune note di rilascio non sono state lette, quindi questo aggiornamento non è verificato. Leggile prima di installare."
+      "reviewUnverified": "Alcune note di rilascio non sono state lette, quindi questo aggiornamento non è verificato. Leggile prima di installare.",
+      "evidenceLocation": "Posizione",
+      "evidenceLocations": "Posizioni",
+      "locationCredit": "Geolocalizzazione IP di"
     }
   },
   "notification": {

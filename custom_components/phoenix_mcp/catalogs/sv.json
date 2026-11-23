@@ -3354,7 +3354,7 @@
       "healthPlacesForgetUser": "Glöm den här användarens platser, så att deras inloggningar utifrån rapporteras igen.",
       "healthPlacesForgetAll": "Glöm alla platser; nästa kontroll lär sig dem igen.",
       "healthForgetPlace": "Glöm den här platsen, så att en inloggning därifrån rapporteras vid nästa kontroll.",
-      "healthSetOutside": "Frågar OSV om anpassade integrationers paket och läser Core-versionsinformation på Home Assistants webbplats. Av som standard."
+      "healthSetOutside": "Frågar OSV om anpassade integrationers paket, läser Core-versionsinformation och laddar ned DB-IP:s platsdata. Av som standard."
     },
     "guide": {
       "title": "Guide",
@@ -3881,7 +3881,10 @@
       "reviewBreaking": "Versionsinformationen nämner bakåtinkompatibla ändringar för integrationer du använder. Läs den innan du installerar.",
       "reviewChecked": "Versionsinformationen nämner ingen bakåtinkompatibel ändring för en integration du använder.",
       "reviewBugFixes": "En korrigeringsversion av den version du kör: Home Assistant levererar bara buggfixar i dessa.",
-      "reviewUnverified": "En del versionsinformation kunde inte läsas, så den här uppdateringen är inte kontrollerad. Läs den innan du installerar."
+      "reviewUnverified": "En del versionsinformation kunde inte läsas, så den här uppdateringen är inte kontrollerad. Läs den innan du installerar.",
+      "evidenceLocation": "Plats",
+      "evidenceLocations": "Platser",
+      "locationCredit": "IP-geolokalisering från"
     }
   },
   "voice": {

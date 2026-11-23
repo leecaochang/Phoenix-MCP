@@ -320,6 +320,24 @@ describe("Health workspace", () => {
     expect(details).not.toHaveTextContent("couldn't read");
   });
 
+  it("shows where sign-in addresses are, credits DB-IP, and names the country in the reader's language", async () => {
+    getHealthReport.mockResolvedValue(report([
+      finding("f1", { section: "signin", problem: "signin_failed", severity: "medium", name: "Home Assistant",
+        object_kind: "system", params: { count: 12 }, evidence: {
+          addresses: ["81.2.69.160"], locations: [{ address: "81.2.69.160", country: "GB", network: "Andrews & Arnold Ltd" }] } }),
+      finding("f2", { section: "signin", problem: "signin_admin_no_mfa", severity: "high", name: "admin", object_kind: "user" }),
+    ]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const details = area("Details");
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Home Assistant"))!).getAllByRole("cell")[0]);
+    await waitFor(() => expect(details).toHaveTextContent("81.2.69.160: United Kingdom, Andrews & Arnold Ltd"));
+    expect(within(details).getByRole("link", { name: "DB-IP" })).toHaveAttribute("href", "https://db-ip.com");
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("admin"))!).getAllByRole("cell")[0]);
+    await waitFor(() => expect(details).toHaveTextContent("admin"));
+    expect(within(details).queryByRole("link", { name: "DB-IP" })).toBeNull();
+  });
+
   it("shows nothing but the off notice, and no badge, while Health Checkup is off", async () => {
     getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high" })]));
     renderHealth(false);
