@@ -98,6 +98,8 @@ def build_scope(findings: list[dict[str, Any]], prohibited: frozenset[str], key:
             devices.add(target)
         elif fix["kind"] in ("entity_device_class", "entity_remove"):
             entities.add(target)
+        elif fix["kind"] in ("unused_helper", "unused_script") and isinstance(fix.get("entity"), str):
+            entities.add(fix["entity"])
         # zigbee_map writes nothing: the scan reads only what the grant reads, after an approval.
         paths = tuple(item for item in fix.get("paths") or fix.get("choices") or [] if isinstance(item, str))
         if target:

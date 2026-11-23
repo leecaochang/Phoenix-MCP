@@ -3322,7 +3322,8 @@
       "healthRemoveOne": "Poner en cola una aprobación que quita esta entidad sobrante.",
       "healthSetSuggestedAreas": "Poner en cola una aprobación que mueve cada dispositivo de aquí al área que sugiere su nombre.",
       "healthMakePreferred": "Poner en cola una aprobación que hace preferida esta red Thread.",
-      "healthTurnOnAvailability": "Poner en cola una aprobación que activa el aviso de desconexión y reinicia Zigbee2MQTT."
+      "healthTurnOnAvailability": "Poner en cola una aprobación que activa el aviso de desconexión y reinicia Zigbee2MQTT.",
+      "healthRemoveUnused": "Poner en cola una aprobación que quita este ayudante o script sin usar."
     },
     "guide": {
       "title": "Guía",
@@ -3745,7 +3746,11 @@
       "turnOnAvailabilityExplain": "Al activarlo, Zigbee2MQTT se reinicia, así que los dispositivos Zigbee no estarán accesibles durante un minuto aproximadamente. Espera tu aprobación.",
       "problemZigbeeMqttBacklog": "Zigbee2MQTT tenía {count} mensajes esperando al broker MQTT, así que Home Assistant ve los cambios con retraso",
       "manualCheckMqttBroker": "Revisa el broker MQTT: su registro, su carga y el equipo en el que se ejecuta.",
-      "evidenceQueued": "Mensajes en espera"
+      "evidenceQueued": "Mensajes en espera",
+      "problemHelperUnused": "Nada usa este ayudante y no ha cambiado en {days} días",
+      "problemScriptUnused": "Nada ejecuta este script y no se ha ejecutado en {days} días",
+      "removeUnusedExplain": "Nada en Home Assistant lo usa. Algo fuera de Home Assistant, como Node-RED o un atajo del teléfono, aún podría hacerlo. Quitarlo lo elimina tras tu aprobación.",
+      "evidenceLastTriggered": "Última ejecución"
     }
   },
   "notification": {

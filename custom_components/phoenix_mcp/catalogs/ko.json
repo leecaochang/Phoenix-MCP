@@ -3328,7 +3328,8 @@
       "healthRemoveOne": "남은 이 엔티티를 제거하는 승인을 대기열에 추가합니다.",
       "healthSetSuggestedAreas": "여기 있는 각 기기를 이름이 가리키는 한 영역으로 옮기는 승인 하나를 대기열에 추가합니다.",
       "healthMakePreferred": "이 Thread 네트워크를 기본으로 설정하는 승인을 대기열에 추가합니다.",
-      "healthTurnOnAvailability": "오프라인 보고를 켜고 Zigbee2MQTT를 다시 시작하는 승인을 대기열에 추가합니다."
+      "healthTurnOnAvailability": "오프라인 보고를 켜고 Zigbee2MQTT를 다시 시작하는 승인을 대기열에 추가합니다.",
+      "healthRemoveUnused": "이 사용하지 않는 도우미나 스크립트를 제거하는 승인을 대기열에 추가합니다."
     },
     "guide": {
       "title": "가이드",
@@ -3751,7 +3752,11 @@
       "turnOnAvailabilityExplain": "켜면 Zigbee2MQTT가 다시 시작되므로 약 일 분 동안 Zigbee 기기에 연결할 수 없습니다. 승인을 기다립니다.",
       "problemZigbeeMqttBacklog": "Zigbee2MQTT에서 메시지 {count}개가 MQTT 브로커를 기다리고 있어 Home Assistant가 변경을 늦게 봅니다",
       "manualCheckMqttBroker": "MQTT 브로커의 로그, 부하, 실행 중인 호스트를 확인하세요.",
-      "evidenceQueued": "대기 중인 메시지"
+      "evidenceQueued": "대기 중인 메시지",
+      "problemHelperUnused": "이 도우미를 쓰는 것이 없고 {days}일 동안 바뀌지 않았습니다",
+      "problemScriptUnused": "이 스크립트를 실행하는 것이 없고 {days}일 동안 실행되지 않았습니다",
+      "removeUnusedExplain": "Home Assistant 안에서는 아무것도 사용하지 않습니다. Node-RED나 휴대전화 단축어처럼 Home Assistant 밖에서는 여전히 쓸 수 있습니다. 제거하면 승인 후 삭제됩니다.",
+      "evidenceLastTriggered": "마지막 실행"
     }
   },
   "voice": {

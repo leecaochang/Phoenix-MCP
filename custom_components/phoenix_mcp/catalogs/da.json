@@ -3328,7 +3328,8 @@
       "healthRemoveOne": "Sæt en godkendelse i kø, der fjerner denne tiloversblevne entitet.",
       "healthSetSuggestedAreas": "Sæt én godkendelse i kø, der flytter hver enhed her til det ene område, dens navn foreslår.",
       "healthMakePreferred": "Sæt en godkendelse i kø, der gør dette Thread-netværk til det foretrukne.",
-      "healthTurnOnAvailability": "Sæt en godkendelse i kø, der slår offlinerapportering til og genstarter Zigbee2MQTT."
+      "healthTurnOnAvailability": "Sæt en godkendelse i kø, der slår offlinerapportering til og genstarter Zigbee2MQTT.",
+      "healthRemoveUnused": "Sæt en godkendelse i kø, der fjerner denne ubrugte hjælper eller dette script."
     },
     "guide": {
       "title": "Guide",
@@ -3751,7 +3752,11 @@
       "turnOnAvailabilityExplain": "Når den slås til, genstarter Zigbee2MQTT, så Zigbee-enheder ikke kan nås i cirka et minut. Den venter på din godkendelse.",
       "problemZigbeeMqttBacklog": "Zigbee2MQTT havde {count} beskeder, der ventede på MQTT-brokeren, så Home Assistant ser ændringer for sent",
       "manualCheckMqttBroker": "Tjek MQTT-brokeren: dens log, dens belastning og den vært, den kører på.",
-      "evidenceQueued": "Ventende beskeder"
+      "evidenceQueued": "Ventende beskeder",
+      "problemHelperUnused": "Intet bruger denne hjælper, og den er ikke ændret i {days} dage",
+      "problemScriptUnused": "Intet kører dette script, og det er ikke kørt i {days} dage",
+      "removeUnusedExplain": "Intet i Home Assistant bruger den. Noget uden for Home Assistant, som Node-RED eller en genvej på telefonen, kan stadig gøre det. Fjernelse sletter den efter din godkendelse.",
+      "evidenceLastTriggered": "Sidst kørt"
     }
   },
   "voice": {

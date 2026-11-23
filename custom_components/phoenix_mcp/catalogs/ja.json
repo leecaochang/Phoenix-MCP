@@ -3322,7 +3322,8 @@
       "healthRemoveOne": "残っているこのエンティティを削除する承認をキューに追加します。",
       "healthSetSuggestedAreas": "ここにある各デバイスを、名前から推測される一つのエリアに移す承認を一件キューに追加します。",
       "healthMakePreferred": "この Thread ネットワークを優先にする承認をキューに追加します。",
-      "healthTurnOnAvailability": "オフライン通知をオンにして Zigbee2MQTT を再起動する承認をキューに追加します。"
+      "healthTurnOnAvailability": "オフライン通知をオンにして Zigbee2MQTT を再起動する承認をキューに追加します。",
+      "healthRemoveUnused": "この未使用のヘルパーまたはスクリプトを削除する承認をキューに追加します。"
     },
     "guide": {
       "title": "ガイド",
@@ -3745,7 +3746,11 @@
       "turnOnAvailabilityExplain": "オンにすると Zigbee2MQTT が再起動するため、約一分間 Zigbee デバイスに接続できません。承認を待ちます。",
       "problemZigbeeMqttBacklog": "Zigbee2MQTT で {count} 件のメッセージが MQTT ブローカー待ちになっていたため、Home Assistant に変化が遅れて届きます",
       "manualCheckMqttBroker": "MQTT ブローカーのログ、負荷、動作しているホストを確認してください。",
-      "evidenceQueued": "待機中のメッセージ"
+      "evidenceQueued": "待機中のメッセージ",
+      "problemHelperUnused": "このヘルパーを使っているものはなく、{days} 日間変化していません",
+      "problemScriptUnused": "このスクリプトを実行するものはなく、{days} 日間実行されていません",
+      "removeUnusedExplain": "Home Assistant の中では何も使っていません。Node-RED やスマートフォンのショートカットなど、Home Assistant の外から使われている可能性はあります。削除すると、承認後に削除されます。",
+      "evidenceLastTriggered": "最終実行"
     }
   },
   "notification": {

@@ -3322,7 +3322,8 @@
       "healthRemoveOne": "Metti in coda un'approvazione che rimuove questa entità rimasta.",
       "healthSetSuggestedAreas": "Metti in coda un'approvazione che sposta ogni dispositivo qui nell'area suggerita dal suo nome.",
       "healthMakePreferred": "Metti in coda un'approvazione che rende preferita questa rete Thread.",
-      "healthTurnOnAvailability": "Metti in coda un'approvazione che attiva la segnalazione offline e riavvia Zigbee2MQTT."
+      "healthTurnOnAvailability": "Metti in coda un'approvazione che attiva la segnalazione offline e riavvia Zigbee2MQTT.",
+      "healthRemoveUnused": "Metti in coda un'approvazione che rimuove questo aiutante o script inutilizzato."
     },
     "guide": {
       "title": "Guida",
@@ -3745,7 +3746,11 @@
       "turnOnAvailabilityExplain": "Attivarla riavvia Zigbee2MQTT, quindi i dispositivi Zigbee non sono raggiungibili per circa un minuto. Attende la tua approvazione.",
       "problemZigbeeMqttBacklog": "Zigbee2MQTT aveva {count} messaggi in attesa del broker MQTT, quindi Home Assistant vede le modifiche in ritardo",
       "manualCheckMqttBroker": "Controlla il broker MQTT: il suo registro, il suo carico e l'host su cui gira.",
-      "evidenceQueued": "Messaggi in attesa"
+      "evidenceQueued": "Messaggi in attesa",
+      "problemHelperUnused": "Niente usa questo aiutante e non è cambiato da {days} giorni",
+      "problemScriptUnused": "Niente esegue questo script e non è stato eseguito da {days} giorni",
+      "removeUnusedExplain": "Niente in Home Assistant lo usa. Qualcosa fuori da Home Assistant, come Node-RED o un comando rapido del telefono, potrebbe ancora farlo. Rimuoverlo lo elimina dopo la tua approvazione.",
+      "evidenceLastTriggered": "Ultima esecuzione"
     }
   },
   "notification": {

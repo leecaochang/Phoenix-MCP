@@ -72,6 +72,8 @@ def health_instructions() -> str:
         "choices; when there are several, ask which (get_radio_network names them). Other Thread findings have no "
         "tool fix: explain them and point to Thread in Home Assistant's settings or the border routers' own apps.\n"
         "- Remove left-over entities with delete_entity; for several, send their entity_ids in one call.\n"
+        "- An unused helper or script is removed with delete_helper or delete_script, one per call. It may still "
+        "be used from outside Home Assistant (Node-RED, an app, a shortcut); ask before removing it.\n"
         "- Install firmware one device at a time. Propose restarting Home Assistant at most once, after "
         "the fixes that need it."
     )

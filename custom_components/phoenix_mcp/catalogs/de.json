@@ -3322,7 +3322,8 @@
       "healthRemoveOne": "Eine Genehmigung einreihen, die diese übrig gebliebene Entität entfernt.",
       "healthSetSuggestedAreas": "Eine Genehmigung einreihen, die jedes Gerät hier in den einen Bereich verschiebt, den sein Name nahelegt.",
       "healthMakePreferred": "Eine Genehmigung einreihen, die dieses Thread-Netzwerk zum bevorzugten macht.",
-      "healthTurnOnAvailability": "Eine Genehmigung einreihen, die Offline-Meldungen einschaltet und Zigbee2MQTT neu startet."
+      "healthTurnOnAvailability": "Eine Genehmigung einreihen, die Offline-Meldungen einschaltet und Zigbee2MQTT neu startet.",
+      "healthRemoveUnused": "Eine Genehmigung einreihen, die diesen ungenutzten Helfer oder dieses Skript entfernt."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3745,7 +3746,11 @@
       "turnOnAvailabilityExplain": "Beim Einschalten startet Zigbee2MQTT neu, sodass Zigbee-Geräte etwa eine Minute lang nicht erreichbar sind. Es wartet auf Ihre Genehmigung.",
       "problemZigbeeMqttBacklog": "Zigbee2MQTT hatte {count} Nachrichten, die auf den MQTT-Broker warteten, daher sieht Home Assistant Änderungen verspätet",
       "manualCheckMqttBroker": "Prüfen Sie den MQTT-Broker: sein Protokoll, seine Last und den Host, auf dem er läuft.",
-      "evidenceQueued": "Wartende Nachrichten"
+      "evidenceQueued": "Wartende Nachrichten",
+      "problemHelperUnused": "Nichts verwendet diesen Helfer, und er hat sich seit {days} Tagen nicht geändert",
+      "problemScriptUnused": "Nichts führt dieses Skript aus, und es lief seit {days} Tagen nicht",
+      "removeUnusedExplain": "Nichts in Home Assistant verwendet es. Etwas außerhalb von Home Assistant, etwa Node-RED oder ein Kurzbefehl auf dem Telefon, könnte es noch tun. Entfernen löscht es nach Ihrer Genehmigung.",
+      "evidenceLastTriggered": "Zuletzt ausgeführt"
     }
   },
   "notification": {

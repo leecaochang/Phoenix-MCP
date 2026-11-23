@@ -3328,7 +3328,8 @@
       "healthRemoveOne": "將一個核准加入佇列，移除這個遺留的實體。",
       "healthSetSuggestedAreas": "將一個核准加入佇列，把這裡的每個裝置移到其名稱所指的那個區域。",
       "healthMakePreferred": "將把這個 Thread 網路設為偏好的核准加入佇列。",
-      "healthTurnOnAvailability": "將開啟離線回報並重新啟動 Zigbee2MQTT 的核准加入佇列。"
+      "healthTurnOnAvailability": "將開啟離線回報並重新啟動 Zigbee2MQTT 的核准加入佇列。",
+      "healthRemoveUnused": "將移除這個未使用的輔助元素或腳本的核准加入佇列。"
     },
     "guide": {
       "title": "指南",
@@ -3751,7 +3752,11 @@
       "turnOnAvailabilityExplain": "開啟後 Zigbee2MQTT 會重新啟動，Zigbee 裝置大約一分鐘內無法連線。它會等待你的核准。",
       "problemZigbeeMqttBacklog": "Zigbee2MQTT 有 {count} 則訊息在等待 MQTT 代理，因此 Home Assistant 看到的變化會延遲",
       "manualCheckMqttBroker": "檢查 MQTT 代理：它的記錄、負載以及執行它的主機。",
-      "evidenceQueued": "等待中的訊息"
+      "evidenceQueued": "等待中的訊息",
+      "problemHelperUnused": "沒有任何東西使用這個輔助元素，它已經 {days} 天沒有變化",
+      "problemScriptUnused": "沒有任何東西執行這個腳本，它已經 {days} 天沒有執行",
+      "removeUnusedExplain": "Home Assistant 中沒有任何東西使用它。Home Assistant 之外的東西（例如 Node-RED 或手機捷徑）仍可能在用。移除會在你核准後刪除它。",
+      "evidenceLastTriggered": "上次執行"
     }
   },
   "voice": {

@@ -3477,7 +3477,8 @@
       "healthRemoveOne": "Dodaj do kolejki akceptację, która usuwa tę pozostałą encję.",
       "healthSetSuggestedAreas": "Dodaj do kolejki jedną akceptację, która przenosi każde urządzenie tutaj do obszaru sugerowanego przez jego nazwę.",
       "healthMakePreferred": "Dodaj do kolejki zatwierdzenie, które ustawia tę sieć Thread jako preferowaną.",
-      "healthTurnOnAvailability": "Dodaj do kolejki zatwierdzenie, które włącza zgłaszanie stanu offline i uruchamia ponownie Zigbee2MQTT."
+      "healthTurnOnAvailability": "Dodaj do kolejki zatwierdzenie, które włącza zgłaszanie stanu offline i uruchamia ponownie Zigbee2MQTT.",
+      "healthRemoveUnused": "Dodaj do kolejki zatwierdzenie, które usuwa tego nieużywanego pomocnika lub skrypt."
     },
     "guide": {
       "title": "Przewodnik",
@@ -3918,7 +3919,11 @@
       "turnOnAvailabilityExplain": "Włączenie uruchamia ponownie Zigbee2MQTT, więc urządzenia Zigbee będą nieosiągalne przez około minutę. Czeka na Twoje zatwierdzenie.",
       "problemZigbeeMqttBacklog": "W Zigbee2MQTT czekały wiadomości na brokera MQTT ({count}), więc Home Assistant widzi zmiany z opóźnieniem",
       "manualCheckMqttBroker": "Sprawdź brokera MQTT: jego dziennik, obciążenie i hosta, na którym działa.",
-      "evidenceQueued": "Oczekujące wiadomości"
+      "evidenceQueued": "Oczekujące wiadomości",
+      "problemHelperUnused": "Nic nie używa tego pomocnika i nie zmienił się od {days} dni",
+      "problemScriptUnused": "Nic nie uruchamia tego skryptu i nie był uruchamiany od {days} dni",
+      "removeUnusedExplain": "Nic w Home Assistant go nie używa. Coś poza Home Assistant, na przykład Node-RED lub skrót w telefonie, nadal może. Usunięcie skasuje go po Twoim zatwierdzeniu.",
+      "evidenceLastTriggered": "Ostatnie uruchomienie"
     }
   }
 }

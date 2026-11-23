@@ -1,0 +1,175 @@
+"""Unused helpers and scripts: made by hand, used by nothing Home Assistant knows of, and quiet.
+
+A storage helper or script is reported only when no source refers to it, Assist cannot use it, it
+is over a month old, and it neither changed nor ran in the idle window, which needs at least a week
+of Recorder history. A restart that writes the same value again is not a change. Any source that
+cannot be read makes the answer "can't tell", so nothing is reported. Its fix removes it, one at a
+time, under an approval bound to the finding.
+"""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util.dt import utcnow
+import pytest
+
+from custom_components.phoenix_mcp.health import manager as manager_module, unused as unused_module
+from custom_components.phoenix_mcp.health.context import Coverage
+from custom_components.phoenix_mcp.health.fixes import health_call_refusal
+from custom_components.phoenix_mcp.health.manager import HealthManager
+from custom_components.phoenix_mcp.health.scan import build_scope
+from custom_components.phoenix_mcp.health.store import HealthSettings, HealthStore
+
+
+def test_yaml_files_under_the_configuration_folder_are_searched_for_mentions(tmp_path):
+    (tmp_path / "configuration.yaml").write_text("template:\n  - sensor:\n      state: \"{{ states('input_number.target') }}\"\n")
+    (tmp_path / "packages").mkdir()
+    (tmp_path / "packages" / "alarm.yaml").write_text("alert:\n  door:\n    entity_id: input_boolean.away\n")
+    (tmp_path / "secrets.yaml").write_text("x: input_boolean.secret_only\n")
+    (tmp_path / ".storage").mkdir()
+    (tmp_path / ".storage" / "core.yaml").write_text("input_boolean.hidden_store\n")
+    wanted = {"input_number.target", "input_boolean.away", "input_boolean.secret_only", "input_boolean.hidden_store", "script.none"}
+    assert unused_module.yaml_mentions(str(tmp_path), wanted) == {"input_number.target", "input_boolean.away"}
+    with patch.object(unused_module, "_YAML_MAX_BYTES", 10):
+        assert unused_module.yaml_mentions(str(tmp_path), wanted) is None
+
+
+def _helper(hass: HomeAssistant, domain: str, object_id: str, *, age_days: int = 60, state: str = "off",
+            attributes: dict | None = None, unique_id: str | None = None) -> str:
+    row = er.async_get(hass).async_get_or_create(domain, domain, unique_id or object_id, suggested_object_id=object_id)
+    er.async_get(hass).async_update_entity(row.entity_id)  # keep the row
+    object.__setattr__(row, "created_at", utcnow() - timedelta(days=age_days))
+    er.async_get(hass).entities[row.entity_id] = row
+    hass.states.async_set(row.entity_id, state, attributes or {})
+    return row.entity_id
+
+
+def _ctx(hass: HomeAssistant, *, idle_days: int = 90):
+    covers: dict[str, Coverage] = {}
+    entities = er.async_get(hass)
+    return SimpleNamespace(
+        hass=hass, now=utcnow(), settings=HealthSettings(automation_idle_days=idle_days),
+        states=lambda: iter(hass.states.async_all()), entry=entities.async_get,
+        excluded_entity=lambda entity_id: entity_id.endswith("excluded"), area_name=lambda entity_id: None,
+        cover=lambda name: covers.setdefault(name, Coverage()), covers=covers,
+    )
+
+
+@pytest.fixture
+def sources():
+    """The Recorder and every reference source, at their seams: by default nothing refers to anything."""
+    hass_history = {"oldest": utcnow() - timedelta(days=30), "changed": {}}
+    recorder = SimpleNamespace(async_add_executor_job=AsyncMock(side_effect=lambda fn, *args: hass_history["changed"]))
+    refs = {"refs": {}, "skipped": [], "unreadable": [], "hits": set(), "gaps": [], "yaml": set()}
+
+    async def executor(fn, *args):
+        if fn is unused_module._scan_relationships:
+            return [], refs["refs"], refs["unreadable"]
+        return refs["yaml"]
+
+    patches = [
+        patch("homeassistant.components.recorder.get_instance", return_value=recorder),
+        patch.object(unused_module, "oldest_stored_state", AsyncMock(side_effect=lambda *_: hass_history["oldest"])),
+        patch.object(unused_module, "_relationship_dashboards", AsyncMock(side_effect=lambda *_: ([], refs["skipped"]))),
+        patch.object(unused_module, "_relationship_config_entries", return_value=[]),
+        patch.object(unused_module, "_relationship_graph_hits", AsyncMock(side_effect=lambda *_: (refs["hits"], refs["gaps"], True))),
+        patch.object(unused_module, "entity_exposed_to_assist", side_effect=lambda _h, entity_id: entity_id.endswith("voice")),
+    ]
+    for item in patches:
+        item.start()
+    yield SimpleNamespace(history=hass_history, refs=refs, executor=executor)
+    for item in patches:
+        item.stop()
+
+
+async def _find(hass: HomeAssistant, sources, **kwargs):
+    hass.config.components.add("recorder")
+    with patch.object(hass, "async_add_executor_job", AsyncMock(side_effect=sources.executor)):
+        return await unused_module.unused(_ctx(hass, **kwargs))
+
+
+async def test_only_old_quiet_unreferenced_storage_helpers_and_scripts_are_reported(hass: HomeAssistant, sources):
+    quiet = _helper(hass, "input_boolean", "guest_mode", unique_id="guest_mode_id")
+    _helper(hass, "input_boolean", "toggled_lately")
+    _helper(hass, "input_boolean", "brand_new", age_days=5)
+    _helper(hass, "input_boolean", "asked_by_voice")
+    _helper(hass, "input_boolean", "garden_excluded")
+    _helper(hass, "counter", "used_by_automation")
+    _helper(hass, "sensor", "not_a_helper")
+    old_script = _helper(hass, "script", "old_party", attributes={"last_triggered": (utcnow() - timedelta(days=200)).isoformat()})
+    _helper(hass, "script", "ran_yesterday", attributes={"last_triggered": (utcnow() - timedelta(days=1)).isoformat()})
+    sources.history["changed"] = {"input_boolean.toggled_lately": 2, quiet: 1}
+    sources.refs["refs"] = {"counter.used_by_automation": [{"kind": "automation"}]}
+
+    found = await _find(hass, sources)
+    by = {f.object_id: f for f in found}
+    assert set(by) == {quiet, old_script}
+    assert by[quiet].problem == "helper_unused" and by[quiet].params == {"days": 30} and by[quiet].severity == "low"
+    assert by[quiet].fix == {"kind": "unused_helper", "tool": "delete_helper", "target": "guest_mode_id",
+                             "entity": quiet, "choices": ["input_boolean"]}
+    assert by[old_script].problem == "script_unused"
+    assert by[old_script].fix == {"kind": "unused_script", "tool": "delete_script", "target": "old_party", "entity": old_script}
+
+
+@pytest.mark.parametrize("gap", ["skipped", "unreadable", "gaps", "yaml"])
+async def test_any_source_that_cannot_be_read_reports_nothing(hass: HomeAssistant, sources, gap):
+    _helper(hass, "input_boolean", "guest_mode")
+    if gap == "yaml":
+        sources.refs["yaml"] = None
+    else:
+        sources.refs[gap] = [{"kind": "dashboard", "reason": "could not be read"}]
+    assert await _find(hass, sources) == []
+
+
+async def test_too_little_history_or_the_idle_check_off_reports_nothing(hass: HomeAssistant, sources):
+    _helper(hass, "input_boolean", "guest_mode")
+    sources.history["oldest"] = utcnow() - timedelta(days=3)
+    assert await _find(hass, sources) == []
+    sources.history["oldest"] = utcnow() - timedelta(days=30)
+    assert await _find(hass, sources, idle_days=0) == []
+    assert len(await _find(hass, sources)) == 1
+
+
+async def test_a_mention_in_yaml_or_hass_own_search_counts_as_a_use(hass: HomeAssistant, sources):
+    _helper(hass, "input_boolean", "in_a_template")
+    _helper(hass, "input_boolean", "in_hass_search")
+    sources.refs["yaml"] = {"input_boolean.in_a_template"}
+    sources.refs["hits"] = {("automation", "automation.x", "input_boolean.in_hass_search")}
+    assert await _find(hass, sources) == []
+
+
+def _found(kind: str, target: str, **fix) -> dict:
+    return {"ref": f"hf_{target}", "fix": {"kind": kind, "tool": "delete_helper" if kind == "unused_helper" else "delete_script",
+                                           "target": target, **fix}}
+
+
+def test_health_may_remove_only_the_helper_or_script_its_finding_names():
+    scope = build_scope([_found("unused_helper", "guest_mode_id", entity="input_boolean.guest_mode", choices=["input_boolean"]),
+                         _found("unused_script", "old_party", entity="script.old_party")], frozenset(), object())
+    assert scope.write_entities == frozenset({"input_boolean.guest_mode", "script.old_party"})
+    assert health_call_refusal(scope, "delete_helper", {"helper_type": "input_boolean", "helper_id": "guest_mode_id"}) is None
+    assert health_call_refusal(scope, "delete_script", {"script_id": "old_party"}) is None
+    assert health_call_refusal(scope, "delete_script", {"script_id": "script.old_party"}) is None
+    for tool, args in (("delete_helper", {"helper_type": "counter", "helper_id": "guest_mode_id"}),
+                       ("delete_helper", {"helper_type": "input_boolean", "helper_id": "other"}),
+                       ("delete_script", {"script_id": "another"})):
+        assert health_call_refusal(scope, tool, args), args
+
+
+async def test_the_panel_queues_one_removal_for_its_finding():
+    store = HealthStore()
+    store.scans = [{"findings": [_found("unused_helper", "guest_mode_id", entity="input_boolean.guest_mode", choices=["input_boolean"]),
+                                 _found("unused_script", "old_party", entity="script.old_party")]}]
+    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: object())
+    dispatch = AsyncMock(return_value=({}, "tools/call", "approval:delete_helper:appr_3", "pending_approval"))
+    with patch.object(manager_module, "_dispatch_mcp", dispatch):
+        assert await HealthManager.async_queue_fix(owner, "admin", "hf_guest_mode_id") == ("pending_approval", "appr_3")
+        assert dispatch.call_args.args[2] == {"name": "delete_helper",
+                                              "arguments": {"helper_type": "input_boolean", "helper_id": "guest_mode_id"}}
+        await HealthManager.async_queue_fix(owner, "admin", "hf_old_party")
+        assert dispatch.call_args.args[2] == {"name": "delete_script", "arguments": {"script_id": "old_party"}}

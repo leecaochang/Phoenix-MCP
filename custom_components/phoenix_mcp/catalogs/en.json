@@ -997,7 +997,8 @@
       "healthRemoveOne": "Queue an approval that removes this left-over entity.",
       "healthSetSuggestedAreas": "Queue one approval that moves each device here into the one area its name suggests.",
       "healthMakePreferred": "Queue an approval that makes this Thread network the preferred one.",
-      "healthTurnOnAvailability": "Queue an approval that turns on offline reporting and restarts Zigbee2MQTT."
+      "healthTurnOnAvailability": "Queue an approval that turns on offline reporting and restarts Zigbee2MQTT.",
+      "healthRemoveUnused": "Queue an approval that removes this unused helper or script."
     },
     "guide": {
       "title": "Guide",
@@ -3763,7 +3764,11 @@
       "turnOnAvailabilityExplain": "Turning it on restarts Zigbee2MQTT, so Zigbee devices can't be reached for about a minute. It waits for your approval.",
       "problemZigbeeMqttBacklog": "Zigbee2MQTT had {count} messages waiting for the MQTT broker, so Home Assistant sees changes late",
       "manualCheckMqttBroker": "Check the MQTT broker: its log, its load, and the host it runs on.",
-      "evidenceQueued": "Messages waiting"
+      "evidenceQueued": "Messages waiting",
+      "problemHelperUnused": "Nothing uses this helper, and it hasn't changed in {days} days",
+      "problemScriptUnused": "Nothing runs this script, and it hasn't run in {days} days",
+      "removeUnusedExplain": "Nothing in Home Assistant uses it. Something outside Home Assistant, such as Node-RED or a phone shortcut, still might. Removing it deletes it after your approval.",
+      "evidenceLastTriggered": "Last run"
     }
   },
   "notification": {

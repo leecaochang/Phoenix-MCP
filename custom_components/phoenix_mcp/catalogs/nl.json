@@ -3409,7 +3409,8 @@
       "healthRemoveOne": "Een goedkeuring in de wachtrij zetten die deze overgebleven entiteit verwijdert.",
       "healthSetSuggestedAreas": "Eén goedkeuring in de wachtrij zetten die elk apparaat hier naar de ruimte verplaatst die zijn naam aangeeft.",
       "healthMakePreferred": "Zet een goedkeuring in de wachtrij die dit Thread-netwerk het voorkeursnetwerk maakt.",
-      "healthTurnOnAvailability": "Zet een goedkeuring in de wachtrij die offline-meldingen aanzet en Zigbee2MQTT herstart."
+      "healthTurnOnAvailability": "Zet een goedkeuring in de wachtrij die offline-meldingen aanzet en Zigbee2MQTT herstart.",
+      "healthRemoveUnused": "Zet een goedkeuring in de wachtrij die deze ongebruikte helper of dit script verwijdert."
     },
     "guide": {
       "title": "Gids",
@@ -3832,7 +3833,11 @@
       "turnOnAvailabilityExplain": "Aanzetten herstart Zigbee2MQTT, dus Zigbee-apparaten zijn ongeveer een minuut niet bereikbaar. Het wacht op je goedkeuring.",
       "problemZigbeeMqttBacklog": "Zigbee2MQTT had {count} berichten die op de MQTT-broker wachtten, dus Home Assistant ziet wijzigingen te laat",
       "manualCheckMqttBroker": "Controleer de MQTT-broker: het logboek, de belasting en de host waarop hij draait.",
-      "evidenceQueued": "Wachtende berichten"
+      "evidenceQueued": "Wachtende berichten",
+      "problemHelperUnused": "Niets gebruikt deze helper en hij is in {days} dagen niet veranderd",
+      "problemScriptUnused": "Niets voert dit script uit en het is in {days} dagen niet uitgevoerd",
+      "removeUnusedExplain": "Niets in Home Assistant gebruikt het. Iets buiten Home Assistant, zoals Node-RED of een snelkoppeling op de telefoon, kan het nog doen. Verwijderen wist het na je goedkeuring.",
+      "evidenceLastTriggered": "Laatst uitgevoerd"
     }
   }
 }

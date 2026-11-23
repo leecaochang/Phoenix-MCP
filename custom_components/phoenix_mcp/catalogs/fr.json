@@ -3322,7 +3322,8 @@
       "healthRemoveOne": "Mettre en file une approbation qui retire cette entité restante.",
       "healthSetSuggestedAreas": "Mettre en file une approbation qui place chaque appareil ici dans la pièce que son nom suggère.",
       "healthMakePreferred": "Mettre en file une approbation qui rend ce réseau Thread préféré.",
-      "healthTurnOnAvailability": "Mettre en file une approbation qui active le signalement hors ligne et redémarre Zigbee2MQTT."
+      "healthTurnOnAvailability": "Mettre en file une approbation qui active le signalement hors ligne et redémarre Zigbee2MQTT.",
+      "healthRemoveUnused": "Mettre en file une approbation qui retire cette entrée ou ce script inutilisé."
     },
     "guide": {
       "title": "Guide",
@@ -3745,7 +3746,11 @@
       "turnOnAvailabilityExplain": "L'activer redémarre Zigbee2MQTT, donc les appareils Zigbee sont injoignables pendant environ une minute. Cela attend votre approbation.",
       "problemZigbeeMqttBacklog": "Zigbee2MQTT avait {count} messages en attente du broker MQTT, donc Home Assistant voit les changements en retard",
       "manualCheckMqttBroker": "Vérifiez le broker MQTT : son journal, sa charge et l'hôte sur lequel il tourne.",
-      "evidenceQueued": "Messages en attente"
+      "evidenceQueued": "Messages en attente",
+      "problemHelperUnused": "Rien n'utilise cette entrée et elle n'a pas changé depuis {days} jours",
+      "problemScriptUnused": "Rien n'exécute ce script et il n'a pas tourné depuis {days} jours",
+      "removeUnusedExplain": "Rien dans Home Assistant ne l'utilise. Quelque chose hors de Home Assistant, comme Node-RED ou un raccourci du téléphone, le pourrait encore. Le retirer le supprime après votre approbation.",
+      "evidenceLastTriggered": "Dernière exécution"
     }
   },
   "notification": {

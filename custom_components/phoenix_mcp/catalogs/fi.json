@@ -3328,7 +3328,8 @@
       "healthRemoveOne": "Lisää jonoon hyväksyntä, joka poistaa tämän jäänteenä olevan entiteetin.",
       "healthSetSuggestedAreas": "Lisää jonoon yksi hyväksyntä, joka siirtää jokaisen laitteen sen nimen ehdottamalle alueelle.",
       "healthMakePreferred": "Lisää jonoon hyväksyntä, joka tekee tästä Thread-verkosta ensisijaisen.",
-      "healthTurnOnAvailability": "Lisää jonoon hyväksyntä, joka ottaa offline-ilmoitukset käyttöön ja käynnistää Zigbee2MQTT:n uudelleen."
+      "healthTurnOnAvailability": "Lisää jonoon hyväksyntä, joka ottaa offline-ilmoitukset käyttöön ja käynnistää Zigbee2MQTT:n uudelleen.",
+      "healthRemoveUnused": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän apurin tai skriptin."
     },
     "guide": {
       "title": "Opas",
@@ -3751,7 +3752,11 @@
       "turnOnAvailabilityExplain": "Käyttöön ottaminen käynnistää Zigbee2MQTT:n uudelleen, joten Zigbee-laitteita ei tavoiteta noin minuuttiin. Se odottaa hyväksyntääsi.",
       "problemZigbeeMqttBacklog": "Zigbee2MQTT:llä oli {count} viestiä odottamassa MQTT-välittäjää, joten Home Assistant näkee muutokset myöhässä",
       "manualCheckMqttBroker": "Tarkista MQTT-välittäjä: sen loki, sen kuormitus ja palvelin, jolla se toimii.",
-      "evidenceQueued": "Odottavat viestit"
+      "evidenceQueued": "Odottavat viestit",
+      "problemHelperUnused": "Mikään ei käytä tätä apuria, eikä se ole muuttunut {days} päivään",
+      "problemScriptUnused": "Mikään ei suorita tätä skriptiä, eikä sitä ole suoritettu {days} päivään",
+      "removeUnusedExplain": "Mikään Home Assistantissa ei käytä sitä. Jokin Home Assistantin ulkopuolinen, kuten Node-RED tai puhelimen pikakomento, voi silti käyttää. Poistaminen poistaa sen hyväksyntäsi jälkeen.",
+      "evidenceLastTriggered": "Viimeksi suoritettu"
     }
   },
   "voice": {

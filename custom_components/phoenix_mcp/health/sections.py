@@ -39,6 +39,7 @@ from .context import ScanContext
 from .control import control_map
 from .findings import Finding
 from .mesh import mesh as find_mesh_problems
+from .unused import unused as find_unused
 from .plausible import impossible_reading, stuck_reading
 from .tidy import tidy as find_tidy_ups
 from .silence import drop_outs, reporting_rhythm, silence
@@ -780,8 +781,8 @@ async def control(ctx: ScanContext) -> list[Finding]:
 # Tidy-ups --------------------------------------------------------------------------------
 
 async def tidy(ctx: ScanContext) -> list[Finding]:
-    """Devices with no area, and sensors with a unit but no device class."""
-    return await find_tidy_ups(ctx)
+    """Devices with no area, sensors with a unit but no device class, and unused helpers and scripts."""
+    return await find_tidy_ups(ctx) + await find_unused(ctx)
 
 
 async def radio(ctx: ScanContext) -> list[Finding]:

@@ -3328,7 +3328,8 @@
       "healthRemoveOne": "Lägg ett godkännande i kö som tar bort den här kvarlämnade entiteten.",
       "healthSetSuggestedAreas": "Lägg ett godkännande i kö som flyttar varje enhet här till det område dess namn föreslår.",
       "healthMakePreferred": "Köa ett godkännande som gör det här Thread-nätverket föredraget.",
-      "healthTurnOnAvailability": "Köa ett godkännande som slår på offlinerapportering och startar om Zigbee2MQTT."
+      "healthTurnOnAvailability": "Köa ett godkännande som slår på offlinerapportering och startar om Zigbee2MQTT.",
+      "healthRemoveUnused": "Köa ett godkännande som tar bort den här oanvända hjälparen eller skriptet."
     },
     "guide": {
       "title": "Guide",
@@ -3751,7 +3752,11 @@
       "turnOnAvailabilityExplain": "När den slås på startar Zigbee2MQTT om, så Zigbee-enheter kan inte nås på ungefär en minut. Den väntar på ditt godkännande.",
       "problemZigbeeMqttBacklog": "Zigbee2MQTT hade {count} meddelanden som väntade på MQTT-mäklaren, så Home Assistant ser ändringar för sent",
       "manualCheckMqttBroker": "Kontrollera MQTT-mäklaren: dess logg, dess belastning och värden den körs på.",
-      "evidenceQueued": "Väntande meddelanden"
+      "evidenceQueued": "Väntande meddelanden",
+      "problemHelperUnused": "Ingenting använder den här hjälparen, och den har inte ändrats på {days} dagar",
+      "problemScriptUnused": "Ingenting kör det här skriptet, och det har inte körts på {days} dagar",
+      "removeUnusedExplain": "Ingenting i Home Assistant använder den. Något utanför Home Assistant, som Node-RED eller en genväg i telefonen, kan fortfarande göra det. Borttagning raderar den efter ditt godkännande.",
+      "evidenceLastTriggered": "Senast körd"
     }
   },
   "voice": {

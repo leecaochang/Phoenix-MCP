@@ -3322,7 +3322,8 @@
       "healthRemoveOne": "将一个审批加入队列，删除这个遗留的实体。",
       "healthSetSuggestedAreas": "将一个审批加入队列，把这里的每个设备移到其名称所指的那个区域。",
       "healthMakePreferred": "将把这个 Thread 网络设为首选的审批加入队列。",
-      "healthTurnOnAvailability": "将开启离线报告并重启 Zigbee2MQTT 的审批加入队列。"
+      "healthTurnOnAvailability": "将开启离线报告并重启 Zigbee2MQTT 的审批加入队列。",
+      "healthRemoveUnused": "将移除这个未使用的辅助元素或脚本的审批加入队列。"
     },
     "guide": {
       "title": "指南",
@@ -3745,7 +3746,11 @@
       "turnOnAvailabilityExplain": "开启后 Zigbee2MQTT 会重启，Zigbee 设备大约一分钟内无法访问。它会等待你的批准。",
       "problemZigbeeMqttBacklog": "Zigbee2MQTT 有 {count} 条消息在等待 MQTT 代理，因此 Home Assistant 看到的变化会延迟",
       "manualCheckMqttBroker": "检查 MQTT 代理：它的日志、负载以及运行它的主机。",
-      "evidenceQueued": "等待中的消息"
+      "evidenceQueued": "等待中的消息",
+      "problemHelperUnused": "没有任何东西使用这个辅助元素，它已经 {days} 天没有变化",
+      "problemScriptUnused": "没有任何东西运行这个脚本，它已经 {days} 天没有运行",
+      "removeUnusedExplain": "Home Assistant 中没有任何东西使用它。Home Assistant 之外的东西（例如 Node-RED 或手机快捷指令）仍可能在用。移除会在你批准后删除它。",
+      "evidenceLastTriggered": "上次运行"
     }
   },
   "notification": {

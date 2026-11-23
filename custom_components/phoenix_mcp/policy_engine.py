@@ -674,6 +674,11 @@ def _assist_exposed(hass: HomeAssistant, entity_id: str) -> bool:
     return bool(async_should_expose(hass, "conversation", entity_id))
 
 
+def entity_exposed_to_assist(hass: HomeAssistant, entity_id: str) -> bool:
+    """Whether Assist may use this entity, on the event loop; off it the answer is no."""
+    return _assist_exposed(hass, entity_id)
+
+
 def assist_expose_check(access_key: AccessKeyRecord, hass: HomeAssistant) -> Callable[[str], bool] | None:
     """Return the Assist predicate for a pass-through key using exposure, else None."""
     if not (access_key.pass_through and access_key.use_assist_exposure):

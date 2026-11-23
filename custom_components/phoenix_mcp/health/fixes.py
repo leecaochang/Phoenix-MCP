@@ -192,6 +192,13 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     # runs alone; its map is kept for the next scans to judge.
     FixKind("zigbee_map", "scan_zigbee_topology", lambda args: _string(args, "backend"), plan=False,
             direct=lambda fix: {"backend": fix["target"]}),
+    # A helper or script nothing uses: removed, one at a time, after an administrator approves.
+    FixKind("unused_script", "delete_script", lambda args: (_string(args, "script_id") or "").removeprefix("script.") or None,
+            plan=False,
+            direct=lambda fix: {"script_id": fix["target"]}),
+    FixKind("unused_helper", "delete_helper", lambda args: _string(args, "helper_id"), plan=False,
+            confine=lambda choices, args: args.get("helper_type") in choices,
+            direct=lambda fix: {"helper_type": (fix.get("choices") or [""])[0], "helper_id": fix["target"]}),
     # Zigbee2MQTT not reporting offline devices: turned on, then Zigbee2MQTT restarts, so it runs alone.
     FixKind("zigbee_availability", "enable_zigbee_availability", lambda args: "z2m", plan=False,
             direct=lambda fix: {}),
@@ -217,7 +224,7 @@ _HEALTH_ALLOW = frozenset({
 _HEALTH_CONFIRM = frozenset({
     "cap_automation_write", "cap_script_write", "cap_scene_write", "cap_lovelace_write", "cap_statistics_write",
     "cap_integration_reconfigure", "cap_integration_write", "cap_restart", "cap_esphome_flash", "cap_registry_write",
-    "cap_radio_write",
+    "cap_radio_write", "cap_helper_write",
 })
 HEALTH_CAPS: Mapping[str, str] = MappingProxyType({
     name: CAP_ALLOW if name in _HEALTH_ALLOW else CAP_CONFIRM if name in _HEALTH_CONFIRM else CAP_DENY

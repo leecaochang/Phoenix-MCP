@@ -328,6 +328,28 @@ def count_state_rows(hass: HomeAssistant, since: datetime, limit: int) -> list[t
         return [(str(entity_id), int(rows)) for entity_id, rows in session.execute(query) if entity_id]
 
 
+def count_distinct_states(hass: HomeAssistant, entity_ids: list[str], since: datetime) -> dict[str, int]:
+    """How many different states each entity stored since ``since``. Recorder executor only.
+
+    A restart writes the same state again, so a row is no sign of use; a second value is. Unknown
+    and unavailable are not values anyone set.
+    """
+    # Local: optional component, imported only when this path runs.
+    from homeassistant.components.recorder.db_schema import States, StatesMeta
+    from homeassistant.components.recorder.util import session_scope
+    from sqlalchemy import func, select
+
+    query = (
+        select(StatesMeta.entity_id, func.count(func.distinct(States.state)))
+        .join(States, States.metadata_id == StatesMeta.metadata_id)
+        .where(StatesMeta.entity_id.in_(entity_ids), States.last_updated_ts >= since.timestamp(),
+               States.state.not_in(("unknown", "unavailable")))
+        .group_by(StatesMeta.entity_id)
+    )
+    with session_scope(hass=hass, read_only=True) as session:
+        return {str(entity_id): int(count) for entity_id, count in session.execute(query) if entity_id}
+
+
 def read_recorder_runs(hass: HomeAssistant, since: datetime) -> list[dict[str, Any]]:
     """Home Assistant's runs that started since ``since``, oldest first. Recorder executor only.
 

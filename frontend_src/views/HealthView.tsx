@@ -116,6 +116,8 @@ const PROBLEM_KEYS: Record<string, string> = {
   zigbee_backup_old: "health.problemZigbeeBackupOld",
   zigbee_backup_none: "health.problemZigbeeBackupNone",
   zigbee_mqtt_backlog: "health.problemZigbeeMqttBacklog",
+  helper_unused: "health.problemHelperUnused",
+  script_unused: "health.problemScriptUnused",
   thread_no_credentials: "health.problemThreadNoCredentials",
   thread_no_preferred: "health.problemThreadNoPreferred",
   thread_preferred_unseen: "health.problemThreadPreferredUnseen",
@@ -623,6 +625,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   border_routers: "health.evidenceBorderRouters",
   channel: "health.evidenceChannel",
   queued: "health.evidenceQueued",
+  last_triggered: "health.evidenceLastTriggered",
 };
 
 function evidenceValue(key: string, value: unknown) {
@@ -631,7 +634,7 @@ function evidenceValue(key: string, value: unknown) {
       ? <a href={value} target="_blank" rel="noopener noreferrer" data-help="help.healthReleaseNotes">{value}</a>
       : null;
   }
-  if ((key === "last_automatic_backup" || key === "last_attempt" || key === "map_taken" || key === "last_backup")
+  if ((key === "last_automatic_backup" || key === "last_attempt" || key === "map_taken" || key === "last_backup" || key === "last_triggered")
     && typeof value === "string") return formatDateTime(value);
   if (key === "drivers" && Array.isArray(value)) {
     // Each automation, what it does to the device, through what, and when it runs.
@@ -737,6 +740,8 @@ function GroupFix({ h, members }: { h: HealthState; members: HealthFinding[] }) 
 const DIRECT_FIXES: Record<string, { label: string; help: string; explain: string }> = {
   zigbee_map: { label: "health.mapMesh", help: "help.healthMapMesh", explain: "health.mapMeshExplain" },
   entity_remove: { label: "health.removeOne", help: "help.healthRemoveOne", explain: "health.removeExplain" },
+  unused_helper: { label: "health.removeOne", help: "help.healthRemoveUnused", explain: "health.removeUnusedExplain" },
+  unused_script: { label: "health.removeOne", help: "help.healthRemoveUnused", explain: "health.removeUnusedExplain" },
   zigbee_availability: { label: "health.turnOnAvailability", help: "help.healthTurnOnAvailability", explain: "health.turnOnAvailabilityExplain" },
   thread_preferred: { label: "health.makePreferred", help: "help.healthMakePreferred", explain: "health.makePreferredExplain" },
 };
