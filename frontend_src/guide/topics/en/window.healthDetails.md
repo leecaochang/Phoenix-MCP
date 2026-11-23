@@ -19,6 +19,8 @@ A radio network finding comes from the Zigbee mesh. A router other devices depen
 
 Zigbee2MQTT keeps no map of its mesh. **{{label:health.mapMesh}}** queues one mesh scan for your approval, and the mesh slows while it runs, which can take a few minutes on a large mesh. Later scans use that map until it is a month old. ZHA keeps its own map.
 
+A mesh scan starts only with at least seven minutes of Health access left; **{{label:health.accessExtend}}** first when it is close.
+
 A battery shows its level over the last 90 days and a dashed line where its trend reaches the empty level. When a battery starts draining faster, the line follows its last week.
 
 Hover over the chart, or focus it and use the arrow keys, to read one day. A battery that reports in large steps, or charges and drains, gets no projection.

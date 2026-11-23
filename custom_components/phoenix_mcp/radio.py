@@ -11,6 +11,7 @@ key material, and a field added upstream must not leak.
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 from datetime import datetime
 import json
 import logging
@@ -26,6 +27,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceNotFound
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util.dt import utcnow
 
 from .const import (
     Z2M_BASE_TOPIC,
@@ -34,6 +36,7 @@ from .const import (
     Z2M_RETAINED_READ_TIMEOUT_SECONDS,
     ZIGBEE_CONFIRM_SECONDS,
     ZIGBEE_PERMIT_END_TOLERANCE_SECONDS,
+    ZIGBEE_TOPOLOGY_LATE_SECONDS,
     ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
 )
 from .device_semantics import device_entry_value, device_registry_snapshot
@@ -1809,14 +1812,60 @@ async def async_zha_device_info(hass: HomeAssistant, ieee: str) -> dict[str, Any
     return raw if isinstance(raw, dict) else {}
 
 
+@dataclass
+class _LateMap:
+    """The last raw map Zigbee2MQTT answered after a scan stopped waiting for it."""
+
+    event: asyncio.Event
+    value: dict[str, Any] | None = None
+    at: datetime | None = None
+
+
+_LATE_MAP_KEY = "phoenix_mcp_z2m_late_map"
+
+
+def _late_map(hass: HomeAssistant) -> _LateMap:
+    late = hass.data.get(_LATE_MAP_KEY)
+    if not isinstance(late, _LateMap):
+        late = hass.data[_LATE_MAP_KEY] = _LateMap(asyncio.Event())
+    return late
+
+
 async def async_scan_z2m_topology(hass: HomeAssistant) -> dict[str, Any]:
-    """Run Zigbee2MQTT's raw neighbor scan without requesting route tables."""
-    data = await async_z2m_request(
-        hass,
-        "networkmap",
-        {"type": "raw", "routes": False},
-        timeout=ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
-    )
+    """Run Zigbee2MQTT's raw neighbor scan without requesting route tables.
+
+    A catcher listens from before the request until well after its timeout, so a large mesh's
+    map that Zigbee2MQTT finishes late is kept (see :func:`async_z2m_late_networkmap`) with no
+    moment in which it could pass unheard.
+    """
+    late = _late_map(hass)
+
+    @callback
+    def _catch(msg: Any) -> None:
+        answer = _parse_json(getattr(msg, "payload", None))
+        if isinstance(answer, dict) and answer.get("status") == "ok":
+            if (raw := _raw_networkmap(answer.get("data"))) is not None:
+                late.value, late.at = raw, utcnow()
+                late.event.set()
+
+    try:
+        unsubscribe = await _mqtt_subscribe(hass, f"{Z2M_BASE_TOPIC}/bridge/response/networkmap", _catch)
+    except Exception as exc:  # broker/integration unavailable
+        raise RadioError(f"MQTT is not available: {exc}") from exc
+    try:
+        data = await async_z2m_request(
+            hass,
+            "networkmap",
+            {"type": "raw", "routes": False},
+            timeout=ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
+        )
+    except TimeoutError:
+        hass.loop.call_later(ZIGBEE_TOPOLOGY_LATE_SECONDS, unsubscribe)
+        raise
+    except BaseException:
+        unsubscribe()
+        raise
+    unsubscribe()
     value = data.get("value") if isinstance(data, dict) else None
     if (
         data.get("type") != "raw"
@@ -1844,31 +1893,29 @@ def _raw_networkmap(data: Any) -> dict[str, Any] | None:
     return value
 
 
-async def async_z2m_late_networkmap(hass: HomeAssistant, timeout: float) -> dict[str, Any] | None:
-    """The next raw neighbor map Zigbee2MQTT answers, whoever asked, or None within ``timeout``.
+async def async_z2m_late_networkmap(
+    hass: HomeAssistant, timeout: float, since: datetime,
+) -> dict[str, Any] | None:
+    """The raw map Zigbee2MQTT finished after ``since``, once a scan stopped waiting for it, or None.
 
-    A large mesh can take Zigbee2MQTT longer to map than a caller waits; it still publishes the
-    map when it finishes. The returned IEEE values must pass through :func:`project_zigbee_topology`.
+    The scan's own catcher keeps it; this waits up to ``timeout`` for one that has not arrived yet.
+    The returned IEEE values must pass through :func:`project_zigbee_topology`.
     """
-    future: asyncio.Future = hass.loop.create_future()
-
-    @callback
-    def _on_response(msg: Any) -> None:
-        data = _parse_json(getattr(msg, "payload", None))
-        if isinstance(data, dict) and data.get("status") == "ok" and not future.done():
-            if (value := _raw_networkmap(data.get("data"))) is not None:
-                future.set_result(value)
-
-    try:
-        unsubscribe = await _mqtt_subscribe(hass, f"{Z2M_BASE_TOPIC}/bridge/response/networkmap", _on_response)
-    except Exception as exc:  # broker/integration unavailable
-        raise RadioError(f"MQTT is not available: {exc}") from exc
-    try:
-        return await asyncio.wait_for(future, timeout)
-    except TimeoutError:
-        return None
-    finally:
-        unsubscribe()
+    late = _late_map(hass)
+    loop = hass.loop
+    deadline = loop.time() + timeout
+    while True:
+        # Cleared before the check, so a map arriving in between still wakes the wait below.
+        late.event.clear()
+        if late.value is not None and late.at is not None and late.at >= since:
+            return late.value
+        remaining = deadline - loop.time()
+        if remaining <= 0:
+            return None
+        try:
+            await asyncio.wait_for(late.event.wait(), remaining)
+        except TimeoutError:
+            return None
 
 
 def _zha_device_type(device: Any, coordinator: Any) -> str:

@@ -303,27 +303,46 @@ async def test_the_panel_queues_only_a_fix_with_nothing_to_choose():
             await HealthManager.async_queue_fix(owner, "someone", "hf_map")
 
 
-async def test_a_map_zigbee2mqtt_finishes_late_is_taken_whoever_asked(hass: HomeAssistant):
-    """A large mesh outlasts the scan's wait; the next raw map on the response topic is the one kept."""
+async def test_a_scan_that_times_out_keeps_catching_its_map_with_no_gap(hass: HomeAssistant):
+    """The catcher listens from before the request until long after its timeout, so a large mesh's
+    map Zigbee2MQTT finishes late is kept; one from before the scan is not handed over."""
     from custom_components.phoenix_mcp import radio
 
-    handlers = []
+    handlers, unsubscribed, later = [], [], []
 
     async def subscribe(_hass, topic, handler):
         assert topic == "zigbee2mqtt/bridge/response/networkmap"
         handlers.append(handler)
-        return lambda: None
+        return lambda: unsubscribed.append(handler)
+
+    def deliver(value: dict) -> None:
+        handlers[0](SimpleNamespace(payload=json.dumps(
+            {"status": "ok", "data": {"type": "raw", "routes": False, "value": value}})))
 
     value = {"nodes": [{"ieeeAddr": "0x1", "type": "Coordinator"}], "links": []}
-    with patch.object(radio, "_mqtt_subscribe", subscribe):
-        waiting = hass.async_create_task(radio.async_z2m_late_networkmap(hass, 5))
-        while not handlers:
-            await asyncio.sleep(0)
-        for payload in ({"status": "error", "error": "busy"}, {"status": "ok", "data": {"type": "graphviz", "value": "x"}},
-                        {"status": "ok", "data": {"type": "raw", "routes": False, "value": value}}):
-            handlers[0](SimpleNamespace(payload=json.dumps(payload)))
-        assert await waiting == value
-        assert await radio.async_z2m_late_networkmap(hass, 0.01) is None
+    before = utcnow()
+    with patch.object(radio, "_mqtt_subscribe", subscribe), \
+         patch.object(radio, "async_z2m_request", AsyncMock(side_effect=TimeoutError)), \
+         patch.object(hass.loop, "call_later", side_effect=lambda delay, fn: later.append((delay, fn))):
+        with pytest.raises(TimeoutError):
+            await radio.async_scan_z2m_topology(hass)
+    # Still listening: the unsubscribe waits for the late window, not the scan's timeout.
+    assert unsubscribed == [] and later and later[0][0] == radio.ZIGBEE_TOPOLOGY_LATE_SECONDS
+
+    waiting = hass.async_create_task(radio.async_z2m_late_networkmap(hass, 5, before))
+    await asyncio.sleep(0)
+    handlers[0](SimpleNamespace(payload=json.dumps({"status": "error", "error": "busy"})))
+    deliver(value)
+    assert await waiting == value
+    assert await radio.async_z2m_late_networkmap(hass, 0.01, before) == value
+    # A map older than the scan that asks is not this scan's.
+    assert await radio.async_z2m_late_networkmap(hass, 0.01, utcnow() + timedelta(seconds=5)) is None
+
+    handlers.clear()
+    with patch.object(radio, "_mqtt_subscribe", subscribe), \
+         patch.object(radio, "async_z2m_request", AsyncMock(return_value={"type": "raw", "routes": False, "value": value})):
+        assert await radio.async_scan_z2m_topology(hass) == value
+    assert unsubscribed == [handlers[0]]
 
 
 async def test_after_a_timed_out_approval_health_keeps_the_map_that_arrives_later():
@@ -355,3 +374,24 @@ async def test_after_a_timed_out_approval_health_keeps_the_map_that_arrives_late
          patch.object(manager_module.asyncio, "sleep", AsyncMock()):
         await HealthManager._after_fix(owner, record)
     assert store.mesh_maps == {} and checked == []
+
+
+async def test_a_mesh_scan_never_starts_without_time_for_its_whole_wait():
+    """An approved scan may wait its whole timeout; with less Health access left it is cancelled, not run."""
+    from custom_components.phoenix_mcp.access_key_store import HealthGrantKey
+    from custom_components.phoenix_mcp.admin import approvals as admin_approvals
+    from custom_components.phoenix_mcp.approvals import REASON_HEALTH_GRANT_ENDING
+    from custom_components.phoenix_mcp.const import (
+        HEALTH_EXECUTION_MARGINS, HEALTH_GRANT_EXECUTION_MARGIN_SECONDS, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
+    )
+
+    assert HEALTH_EXECUTION_MARGINS["scan_zigbee_topology"] == ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS
+    key = HealthGrantKey(id="health_x", name="Health checkup", access_key_hash="h", created_at=utcnow(), created_by="admin",
+                         expires_at=utcnow() + timedelta(minutes=4))
+    record = SimpleNamespace(tool_name="scan_zigbee_topology")
+    attempt = SimpleNamespace(data=SimpleNamespace(store=object()), approval_id="ap_1", user=SimpleNamespace(id="admin"),
+                              record=record, recovery_request=False, rid="r1")
+    closed = AsyncMock(return_value=record)
+    with patch.object(admin_approvals, "async_update_approval_status", closed):
+        result = await admin_approvals._close_without_authority(attempt, key)
+    assert result is not None and closed.await_args.kwargs["closure_reason"] == REASON_HEALTH_GRANT_ENDING

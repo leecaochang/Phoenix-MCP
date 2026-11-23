@@ -20,8 +20,10 @@ import logging
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.util.dt import utcnow
 
 from .. import radio as radio_backend
+from ..const import ZIGBEE_TOPOLOGY_LATE_SECONDS, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS
 from ..radio import BACKEND_Z2M, BACKEND_ZHA, RadioError
 from ..time_text import parse_datetime
 from ..tools.discovery import _accessible_entity_ids
@@ -45,11 +47,14 @@ NO_ROUTER_END_DEVICES = 10
 # Devices a router's loss must cut off to be a single point of failure, and to be a High one.
 SINGLE_POINT_MIN = 2
 SINGLE_POINT_HIGH = 6
-# How long Health keeps listening for a map Zigbee2MQTT finishes after the approved scan stopped waiting.
-LATE_MAP_SECONDS = 600
+# How long Health waits for a map Zigbee2MQTT finishes after the approved scan stopped waiting; the
+# scan itself catches it for as long (ZIGBEE_TOPOLOGY_LATE_SECONDS).
+LATE_MAP_SECONDS = ZIGBEE_TOPOLOGY_LATE_SECONDS
 # A ZHA coordinator backup older than this, or none, is a finding.
 BACKUP_MAX_DAYS = 30
 _NAMES_SHOWN = 10
+# How long before the scan's own timeout the approved scan may have started.
+_SCAN_START_SLACK_SECONDS = 60
 _BRIDGE = "zigbee2mqtt"
 
 
@@ -106,9 +111,13 @@ def analyze_map(nodes: Iterable[Mapping[str, Any]], links: Iterable[Mapping[str,
 
 
 async def late_mesh_map(hass: HomeAssistant, key: Any, timeout: float = LATE_MAP_SECONDS) -> dict[str, Any] | None:
-    """The map Zigbee2MQTT finishes after an approved scan stopped waiting, projected as the grant sees it."""
+    """The map Zigbee2MQTT finishes after an approved scan stopped waiting, projected as the grant sees it.
+
+    Any raw map that arrived since that scan could have started is this mesh as it is now.
+    """
+    since = utcnow() - timedelta(seconds=ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS + _SCAN_START_SLACK_SECONDS)
     try:
-        raw = await radio_backend.async_z2m_late_networkmap(hass, timeout)
+        raw = await radio_backend.async_z2m_late_networkmap(hass, timeout, since)
     except RadioError:
         return None
     if raw is None:

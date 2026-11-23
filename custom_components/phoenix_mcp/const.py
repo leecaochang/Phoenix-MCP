@@ -951,6 +951,8 @@ ZIGBEE_PERMIT_END_TOLERANCE_SECONDS = 10
 # runs; the ordinary 30-second radio timeout would turn healthy meshes into false failures.
 # Health keeps listening for a map that finishes later still (health/mesh.py).
 ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS = 300.0
+# After a scan stops waiting, how long the map Zigbee2MQTT still finishes is caught and kept.
+ZIGBEE_TOPOLOGY_LATE_SECONDS = 600.0
 
 # Proxy diagnostics snapshots (proxy_diagnostics.py). Nearby Bluetooth devices
 # heard within the age limit, newest first; a busy street can advertise hundreds.
@@ -1713,6 +1715,10 @@ HEALTH_GRANT_MAX_SECONDS = 8 * 3600
 # An approval does not start executing with less grant time left than this, so an
 # install never crosses the grant's end with an unknown outcome.
 HEALTH_GRANT_EXECUTION_MARGIN_SECONDS = 120
+# Fixes that run longer need their own run time on top: a mesh scan may wait its whole timeout.
+HEALTH_EXECUTION_MARGINS = MappingProxyType({
+    "scan_zigbee_topology": ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
+})
 HEALTH_KEY_PREFIX = "health_"
 HEALTH_KEY_NAME = "Health checkup"
 # Health mode talks plainly whatever Agent Chat's own style and detail are: a repair is

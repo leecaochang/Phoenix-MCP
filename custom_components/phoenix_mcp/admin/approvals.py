@@ -29,7 +29,10 @@ from ..config_reconciliation import (
 )
 from ..config_recovery import ConfigurationRecoveryError, recovery_error_key, recovery_error_params
 from ..access_key_store import is_health
-from ..const import DOMAIN, HEALTH_GRANT_EXECUTION_MARGIN_SECONDS, HEALTH_KEY_PREFIX, MAX_BATCH_APPROVALS, MESA_CONFIRM_CAP
+from ..const import (
+    DOMAIN, HEALTH_EXECUTION_MARGINS, HEALTH_GRANT_EXECUTION_MARGIN_SECONDS, HEALTH_KEY_PREFIX, MAX_BATCH_APPROVALS,
+    MESA_CONFIRM_CAP,
+)
 from ..data import PhoenixData
 from ..durable_storage import DurableStorageError
 from ..household_authority import household_scope
@@ -455,7 +458,8 @@ async def _close_without_authority(
             key="approvalAccessKeyInactive",
         ))
     if is_health(access_key) and access_key.expires_at is not None and (
-            access_key.expires_at - utcnow()).total_seconds() < HEALTH_GRANT_EXECUTION_MARGIN_SECONDS:
+            access_key.expires_at - utcnow()).total_seconds() < HEALTH_EXECUTION_MARGINS.get(
+                record.tool_name, HEALTH_GRANT_EXECUTION_MARGIN_SECONDS):
         closed_record = await async_update_approval_status(
             data.store, approval_id,
             status=STATUS_CANCELLED,
