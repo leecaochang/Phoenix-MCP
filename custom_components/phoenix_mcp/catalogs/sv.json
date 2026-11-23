@@ -3887,7 +3887,10 @@
       "locationCredit": "IP-geolokalisering från",
       "evidenceUnusual": "Ovanligt",
       "unusualNewCountry": "Ingen vanlig inloggningsplats, och inte ditt hem, finns i det här landet.",
-      "unusualDataCentre": "Ett datacenter-, moln- eller VPN-nätverk som ingen av de vanliga inloggningsplatserna använder."
+      "unusualDataCentre": "Ett datacenter-, moln- eller VPN-nätverk som ingen av de vanliga inloggningsplatserna använder.",
+      "problemSigninAddressesHidden": "Inloggningar kommer via en proxy som döljer var folk är: {count}",
+      "manualForwardedHeaders": "Slå på vidarebefordrade huvuden i Home Assistants nätverksinställningar och lita på proxyns adress, så att varje besökares egen adress når Home Assistant.",
+      "evidenceProxyAddresses": "Proxyadresser"
     }
   },
   "voice": {

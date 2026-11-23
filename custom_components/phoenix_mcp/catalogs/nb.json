@@ -3887,7 +3887,10 @@
       "locationCredit": "IP-geolokasjon fra",
       "evidenceUnusual": "Uvanlig",
       "unusualNewCountry": "Ingen vanlige påloggingssteder, og ikke hjemmet ditt, er i dette landet.",
-      "unusualDataCentre": "Et datasenter-, sky- eller VPN-nettverk som ingen av de vanlige påloggingsstedene bruker."
+      "unusualDataCentre": "Et datasenter-, sky- eller VPN-nettverk som ingen av de vanlige påloggingsstedene bruker.",
+      "problemSigninAddressesHidden": "Pålogginger kommer gjennom en proxy som skjuler hvor folk er: {count}",
+      "manualForwardedHeaders": "Slå på videresendte hoder i nettverksinnstillingene til Home Assistant og stol på proxyens adresse, slik at hver besøkendes egen adresse når Home Assistant.",
+      "evidenceProxyAddresses": "Proxyadresser"
     }
   },
   "voice": {

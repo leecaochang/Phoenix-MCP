@@ -3881,7 +3881,10 @@
       "locationCredit": "IP-Geolokalisierung von",
       "evidenceUnusual": "Ungewöhnlich",
       "unusualNewCountry": "Kein üblicher Anmeldeort und auch nicht Ihr Zuhause liegt in diesem Land.",
-      "unusualDataCentre": "Ein Rechenzentrums-, Cloud- oder VPN-Netz, das keiner der üblichen Anmeldeorte nutzt."
+      "unusualDataCentre": "Ein Rechenzentrums-, Cloud- oder VPN-Netz, das keiner der üblichen Anmeldeorte nutzt.",
+      "problemSigninAddressesHidden": "Anmeldungen kommen über einen Proxy, der verbirgt, wo Personen sind: {count}",
+      "manualForwardedHeaders": "Schalten Sie in den Netzwerkeinstellungen von Home Assistant weitergeleitete Header ein und vertrauen Sie der Adresse des Proxys, damit die eigene Adresse jedes Besuchers Home Assistant erreicht.",
+      "evidenceProxyAddresses": "Proxy-Adressen"
     }
   },
   "notification": {

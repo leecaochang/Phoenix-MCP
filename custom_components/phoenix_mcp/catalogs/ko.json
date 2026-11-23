@@ -3887,7 +3887,10 @@
       "locationCredit": "IP 위치 정보 제공:",
       "evidenceUnusual": "평소와 다름",
       "unusualNewCountry": "평소 로그인 장소나 집 어느 것도 이 나라에 있지 않습니다.",
-      "unusualDataCentre": "평소 로그인 장소 어디에서도 쓰지 않는 데이터 센터, 클라우드 또는 VPN 네트워크입니다."
+      "unusualDataCentre": "평소 로그인 장소 어디에서도 쓰지 않는 데이터 센터, 클라우드 또는 VPN 네트워크입니다.",
+      "problemSigninAddressesHidden": "로그인이 위치를 숨기는 프록시를 거쳐 들어옵니다: {count}",
+      "manualForwardedHeaders": "Home Assistant의 네트워크 설정에서 전달된 헤더를 켜고 프록시 주소를 신뢰하여 각 방문자의 실제 주소가 Home Assistant에 전달되게 하세요.",
+      "evidenceProxyAddresses": "프록시 주소"
     }
   },
   "voice": {

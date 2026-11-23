@@ -347,3 +347,32 @@ def test_ranges_and_the_outside_address_are_masked_too():
                "evidence": {"networks": ["192.168.1.0/24", "0.0.0.0/0"], "url": "http://home.example.com"}}
     assert security.masked(finding)["evidence"] == {"networks": ["local range", "public range 1"],
                                                     "url": "outside address"}
+
+
+@pytest.mark.parametrize(("address", "reported"), [("172.30.33.2", True), ("172.30.32.1", True), ("127.0.0.1", True),
+                                                   ("::1", True), ("192.168.1.20", False), (OUTSIDE, False),
+                                                   ("172.30.34.2", False)])
+async def test_sessions_through_a_proxy_that_hides_addresses_are_reported(hass: HomeAssistant, quiet, address, reported):
+    user = await _user(hass, "Ann")
+    await _session(hass, user, address)
+    found = [f for f in await security.signin(_ctx(hass)) if f.problem == "signin_addresses_hidden"]
+    assert bool(found) is reported
+    if found:
+        assert found[0].params == {"count": 1} and found[0].evidence == {"proxy_addresses": [address]}
+        assert found[0].severity == "low" and found[0].manual == "forwarded_headers"
+
+
+async def test_proxy_sessions_weigh_more_when_reachable_from_outside(hass: HomeAssistant, quiet):
+    hass.config.external_url = "https://home.example"
+    await _session(hass, await _user(hass, "Ann"), "172.30.33.2")
+    found = next(f for f in await security.signin(_ctx(hass)) if f.problem == "signin_addresses_hidden")
+    assert found.severity == "medium"
+
+
+async def test_add_on_tokens_and_old_sessions_through_a_proxy_are_not_reported(hass: HomeAssistant, quiet):
+    user = await _user(hass, "Ann")
+    # An add-on such as Node-RED signs in from the add-on network with a long-lived token.
+    await _long_lived(hass, user, "Node-RED", address="172.30.33.5")
+    old = await _session(hass, user, "172.30.33.2")
+    old.last_used_at = utcnow() - timedelta(days=security.PROXY_SESSION_DAYS + 1)
+    assert not [f for f in await security.signin(_ctx(hass)) if f.problem == "signin_addresses_hidden"]

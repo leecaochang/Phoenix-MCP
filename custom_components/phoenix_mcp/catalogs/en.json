@@ -3899,7 +3899,10 @@
       "locationCredit": "IP geolocation by",
       "evidenceUnusual": "Unusual",
       "unusualNewCountry": "No usual sign-in place, and not your home, is in this country.",
-      "unusualDataCentre": "A data centre, cloud or VPN network none of the usual sign-in places uses."
+      "unusualDataCentre": "A data centre, cloud or VPN network none of the usual sign-in places uses.",
+      "problemSigninAddressesHidden": "Sign-ins arrive through a proxy that hides where people are: {count}",
+      "manualForwardedHeaders": "Turn on forwarded headers in Home Assistant's network settings and trust the proxy's address, so each visitor's own address reaches Home Assistant.",
+      "evidenceProxyAddresses": "Proxy addresses"
     }
   },
   "notification": {

@@ -3881,7 +3881,10 @@
       "locationCredit": "Geolocalización IP de",
       "evidenceUnusual": "Inusual",
       "unusualNewCountry": "Ningún lugar habitual de inicio de sesión, ni tu casa, está en este país.",
-      "unusualDataCentre": "Una red de centro de datos, nube o VPN que no usa ninguno de los lugares habituales."
+      "unusualDataCentre": "Una red de centro de datos, nube o VPN que no usa ninguno de los lugares habituales.",
+      "problemSigninAddressesHidden": "Los inicios de sesión llegan a través de un proxy que oculta dónde está la gente: {count}",
+      "manualForwardedHeaders": "Activa los encabezados reenviados en la configuración de red de Home Assistant y confía en la dirección del proxy, para que la dirección propia de cada visitante llegue a Home Assistant.",
+      "evidenceProxyAddresses": "Direcciones del proxy"
     }
   },
   "notification": {

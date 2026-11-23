@@ -3881,7 +3881,10 @@
       "locationCredit": "Geolocalizzazione IP di",
       "evidenceUnusual": "Insolito",
       "unusualNewCountry": "Nessun luogo di accesso abituale, né la tua casa, si trova in questo paese.",
-      "unusualDataCentre": "Una rete di data center, cloud o VPN che nessuno dei luoghi di accesso abituali usa."
+      "unusualDataCentre": "Una rete di data center, cloud o VPN che nessuno dei luoghi di accesso abituali usa.",
+      "problemSigninAddressesHidden": "Gli accessi arrivano tramite un proxy che nasconde dove sono le persone: {count}",
+      "manualForwardedHeaders": "Attiva le intestazioni inoltrate nelle impostazioni di rete di Home Assistant e considera attendibile l'indirizzo del proxy, così l'indirizzo di ogni visitatore arriva a Home Assistant.",
+      "evidenceProxyAddresses": "Indirizzi del proxy"
     }
   },
   "notification": {

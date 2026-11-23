@@ -131,6 +131,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   signin_admin_no_mfa: "health.problemSigninAdminNoMfa",
   signin_many_admins: "health.problemSigninManyAdmins",
   signin_new_place: "health.problemSigninNewPlace",
+  signin_addresses_hidden: "health.problemSigninAddressesHidden",
   token_unused: "health.problemTokenUnused",
   token_used_outside: "health.problemTokenUsedOutside",
   user_added: "health.problemUserAdded",
@@ -194,6 +195,7 @@ const MANUAL_KEYS: Record<string, string> = {
   phoenix_oauth_revoke: "health.manualPhoenixOauthRevoke",
   phoenix_mesa_on: "health.manualPhoenixMesaOn",
   update_custom_integration: "health.manualUpdateCustomIntegration",
+  forwarded_headers: "health.manualForwardedHeaders",
 };
 
 /** What the update review found, said beside the release link. */
@@ -645,7 +647,7 @@ function haPath(finding: HealthFinding): string | null {
       case "http_bans": return "/config/network";
       case "admins": return "/config/users";
       case "integrations_added": return "/config/integrations/dashboard";
-      case "http_proxies": case "external_url": return "/config/network";
+      case "http_proxies": case "external_url": case "proxy_sessions": return "/config/network";
       case "uptime_monitor": return "/config/integrations/dashboard";
       default: return "/config/logs";
     }
@@ -736,6 +738,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   location: "health.evidenceLocation",
   locations: "health.evidenceLocations",
   unusual: "health.evidenceUnusual",
+  proxy_addresses: "health.evidenceProxyAddresses",
 };
 
 /** Why a sign-in place ranks High. */

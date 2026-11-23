@@ -3887,7 +3887,10 @@
       "locationCredit": "IP-paikannus:",
       "evidenceUnusual": "Epätavallinen",
       "unusualNewCountry": "Mikään tavallinen kirjautumispaikka eikä kotisi ole tässä maassa.",
-      "unusualDataCentre": "Konesali-, pilvi- tai VPN-verkko, jota mikään tavallisista kirjautumispaikoista ei käytä."
+      "unusualDataCentre": "Konesali-, pilvi- tai VPN-verkko, jota mikään tavallisista kirjautumispaikoista ei käytä.",
+      "problemSigninAddressesHidden": "Kirjautumiset tulevat välityspalvelimen kautta, joka piilottaa, missä ihmiset ovat: {count}",
+      "manualForwardedHeaders": "Ota välitetyt otsakkeet käyttöön Home Assistantin verkkoasetuksissa ja luota välityspalvelimen osoitteeseen, jotta jokaisen kävijän oma osoite tavoittaa Home Assistantin.",
+      "evidenceProxyAddresses": "Välityspalvelimen osoitteet"
     }
   },
   "voice": {

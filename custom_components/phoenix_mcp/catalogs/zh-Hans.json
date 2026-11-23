@@ -3881,7 +3881,10 @@
       "locationCredit": "IP 地理位置数据来自",
       "evidenceUnusual": "异常",
       "unusualNewCountry": "没有任何常用登录地点（也不是你家）位于这个国家。",
-      "unusualDataCentre": "一个常用登录地点都未使用过的数据中心、云或 VPN 网络。"
+      "unusualDataCentre": "一个常用登录地点都未使用过的数据中心、云或 VPN 网络。",
+      "problemSigninAddressesHidden": "登录经过一个会隐藏用户位置的代理：{count}",
+      "manualForwardedHeaders": "在 Home Assistant 的网络设置中开启转发头并信任代理的地址，使每位访问者自己的地址能传到 Home Assistant。",
+      "evidenceProxyAddresses": "代理地址"
     }
   },
   "notification": {

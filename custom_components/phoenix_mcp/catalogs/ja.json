@@ -3881,7 +3881,10 @@
       "locationCredit": "IP 位置情報の提供:",
       "evidenceUnusual": "通常と異なる",
       "unusualNewCountry": "いつものサインイン場所も自宅も、この国にはありません。",
-      "unusualDataCentre": "いつものサインイン場所のどれも使っていない、データセンター、クラウド、または VPN のネットワークです。"
+      "unusualDataCentre": "いつものサインイン場所のどれも使っていない、データセンター、クラウド、または VPN のネットワークです。",
+      "problemSigninAddressesHidden": "サインインが、相手の場所を隠すプロキシ経由で届いています: {count}",
+      "manualForwardedHeaders": "Home Assistant のネットワーク設定で転送ヘッダーをオンにしてプロキシのアドレスを信頼し、各訪問者自身のアドレスが Home Assistant に届くようにしてください。",
+      "evidenceProxyAddresses": "プロキシのアドレス"
     }
   },
   "notification": {

@@ -59,6 +59,12 @@ PROXY_WIDE_PREFIX = (16, 48)
 # Integrations that watch from outside whether Home Assistant is up.
 MONITOR_DOMAINS = frozenset({"uptimerobot", "uptime_kuma", "healthchecks", "healthchecksio"})
 _NAMES_SHOWN = 20
+# Where a proxy on the Home Assistant host connects from: the Supervisor's add-on network (cloudflared,
+# the Tailscale Funnel proxy, NGINX) and the machine itself. A browser or app session last used from
+# one of these reached Home Assistant through a proxy that did not pass on the visitor's address.
+_PROXY_NETWORKS = (ipaddress.ip_network("172.30.32.0/23"), ipaddress.ip_network("127.0.0.0/8"),
+                   ipaddress.ip_network("::1/128"))
+PROXY_SESSION_DAYS = 30
 _BAN_LOGGER = "homeassistant.components.http.ban"
 # "Login attempt or request with invalid authentication from host (address)."
 _FAILED_RE = re.compile(r"invalid authentication from (\S+) \(([^)\s]+)\)")
@@ -186,6 +192,34 @@ def _parse(value: str) -> datetime | None:
         return None
 
 
+def _proxy_address(address: Any) -> bool:
+    try:
+        parsed = ipaddress.ip_address(str(address))
+    except ValueError:
+        return False
+    return any(parsed in network for network in _PROXY_NETWORKS if network.version == parsed.version)
+
+
+def _hidden_addresses(ctx: ScanContext, users: list[Any]) -> Finding | None:
+    """Browser or app sessions arriving through a proxy that hides each visitor's address, so the
+    sign-in checks never see where people sign in from (and a ban would lock out the proxy)."""
+    since = ctx.now - timedelta(days=PROXY_SESSION_DAYS)
+    seen: set[str] = set()
+    sessions = 0
+    for user in users:
+        for token in list(user.refresh_tokens.values()):
+            if getattr(token, "token_type", None) != _TOKEN_NORMAL or not token.last_used_at or token.last_used_at < since:
+                continue
+            if _proxy_address(token.last_used_ip):
+                sessions += 1
+                seen.add(str(token.last_used_ip))
+    if not sessions:
+        return None
+    return Finding(SIGNIN, "signin_addresses_hidden", "medium" if reachable_from_outside(ctx.hass) else "low",
+                   "system", "proxy_sessions", "Home Assistant", params={"count": sessions},
+                   evidence={"proxy_addresses": sorted(seen)[:_NAMES_SHOWN]}, manual="forwarded_headers")
+
+
 async def signin(ctx: ScanContext) -> list[Finding]:
     """Failed sign-ins, bans switched off, administrators without a second factor, many administrators,
     and sessions used from a new public address."""
@@ -205,6 +239,8 @@ async def signin(ctx: ScanContext) -> list[Finding]:
                                 evidence={"users": sorted(user.name or "?" for user in admins)[:_NAMES_SHOWN]},
                                 manual="review_users"))
     findings += _new_places(ctx, users)
+    if (hidden := _hidden_addresses(ctx, users)) is not None:
+        findings.append(hidden)
     await _locate(ctx, findings)
     return findings
 

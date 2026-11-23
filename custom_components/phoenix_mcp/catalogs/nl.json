@@ -3968,7 +3968,10 @@
       "locationCredit": "IP-geolocatie door",
       "evidenceUnusual": "Ongebruikelijk",
       "unusualNewCountry": "Geen gebruikelijke aanmeldplaats, en ook je huis niet, ligt in dit land.",
-      "unusualDataCentre": "Een datacenter-, cloud- of VPN-netwerk dat geen van de gebruikelijke aanmeldplaatsen gebruikt."
+      "unusualDataCentre": "Een datacenter-, cloud- of VPN-netwerk dat geen van de gebruikelijke aanmeldplaatsen gebruikt.",
+      "problemSigninAddressesHidden": "Aanmeldingen komen via een proxy die verbergt waar mensen zijn: {count}",
+      "manualForwardedHeaders": "Zet doorgestuurde headers aan in de netwerkinstellingen van Home Assistant en vertrouw het adres van de proxy, zodat het eigen adres van elke bezoeker Home Assistant bereikt.",
+      "evidenceProxyAddresses": "Proxyadressen"
     }
   }
 }

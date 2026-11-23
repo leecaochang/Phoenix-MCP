@@ -4054,7 +4054,10 @@
       "locationCredit": "Geolokalizacja IP:",
       "evidenceUnusual": "Nietypowe",
       "unusualNewCountry": "Żadne zwykłe miejsce logowania ani twój dom nie są w tym kraju.",
-      "unusualDataCentre": "Sieć centrum danych, chmury lub VPN, której nie używa żadne zwykłe miejsce logowania."
+      "unusualDataCentre": "Sieć centrum danych, chmury lub VPN, której nie używa żadne zwykłe miejsce logowania.",
+      "problemSigninAddressesHidden": "Logowania przychodzą przez proxy, które ukrywa, gdzie są ludzie: {count}",
+      "manualForwardedHeaders": "Włącz przekazywane nagłówki w ustawieniach sieci Home Assistant i zaufaj adresowi proxy, aby własny adres każdego odwiedzającego docierał do Home Assistant.",
+      "evidenceProxyAddresses": "Adresy proxy"
     }
   }
 }

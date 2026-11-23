@@ -3887,7 +3887,10 @@
       "locationCredit": "IP 地理位置資料來自",
       "evidenceUnusual": "異常",
       "unusualNewCountry": "沒有任何常用登入地點（也不是你家）位於這個國家。",
-      "unusualDataCentre": "一個常用登入地點都未使用過的資料中心、雲端或 VPN 網路。"
+      "unusualDataCentre": "一個常用登入地點都未使用過的資料中心、雲端或 VPN 網路。",
+      "problemSigninAddressesHidden": "登入經過一個會隱藏使用者位置的 Proxy：{count}",
+      "manualForwardedHeaders": "在 Home Assistant 的網路設定中開啟轉送標頭並信任 Proxy 的位址，使每位訪客自己的位址能傳到 Home Assistant。",
+      "evidenceProxyAddresses": "Proxy 位址"
     }
   },
   "voice": {
