@@ -82,6 +82,11 @@ _KEYED_VALUE_RE = re.compile(
     r"(?=(\"[^\"\n]*\"?|'[^'\n]*'?|[{\[(]|[^\s,;}\])({\[\"'][^\s,;}\])]{0,255}))"
 )
 _UNQUOTED_REST_RE = re.compile(r"[^\s,;}\])]*")
+# A quoted key and its quoted value as a pair, as libraries log headers and form data:
+# ('password', 'x') or ["Cookie", "a=b"]. The key's own quote closes it before the comma.
+_KEYED_PAIR_RE = re.compile(
+    r"(?<=[(\[])(\s*)([\"'])([A-Za-z_][\w-]{0,63}+)\2(\s*,\s*)(\"[^\"\n]*\"|'[^'\n]*')"
+)
 # Header values whose every word is the credential (Authorization: Token x, Cookie: a=b; c=d).
 _WHOLE_VALUE_KEYS = frozenset({"authorization", "proxy_authorization", "cookie", "set_cookie"})
 _HEADER_REST_RE = re.compile(r"[^\n\"']*")
@@ -133,7 +138,18 @@ def _redact_keyed_values(text: str, reader: bool = True) -> str:
         parts += [text[cursor:start], "<redacted>"]
         cursor = end
     parts.append(text[cursor:])
-    return "".join(parts)
+    return _redact_keyed_pairs("".join(parts), credential)
+
+
+def _redact_keyed_pairs(text: str, credential: Any) -> str:
+    """Replace the value of a sensitively named key logged as a pair, keeping !secret references."""
+    def replace(match: re.Match[str]) -> str:
+        value = match[5][1:-1]
+        if not credential(match[3]) or value.startswith(("!secret", "!env_var")) or value.startswith(_SCRUBBED_MARKS):
+            return match[0]
+        quote = match[5][0]
+        return f"{match[1]}{match[2]}{match[3]}{match[2]}{match[4]}{quote}<redacted>{quote}"
+    return _KEYED_PAIR_RE.sub(replace, text)
 
 
 def _scrub_log_text(text: str, reader: bool = True) -> str:

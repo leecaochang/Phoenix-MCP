@@ -590,15 +590,17 @@ SENSITIVE_KEY_SUBSTRINGS = frozenset({
     "s0_legacy_key", "s2_access_control_key", "s2_authenticated_key", "s2_unauthenticated_key",
 })
 # Credentials whose names are ordinary words inside other names (cookies_enabled, steam_appid,
-# user_keyboard_layout), so they mark a secret only as the whole key: a cookie is a session,
-# a Pushover user key and app ID an account.
-SENSITIVE_WHOLE_KEYS = frozenset({"cookie", "cookies", "set_cookie", "user_key", "appid"})
-# Too short to match as substrings ("ping", "shipping", "upskill", "bypass"), so these
-# mark a secret only as the final word of a key name, as in wpa_psk, door-pin or mqtt_pass.
-SENSITIVE_KEY_FINAL_WORDS = frozenset({"pin", "psk", "pass"})
+# user_keyboard_layout, author, oauth_client_id), so they mark a secret only as the whole key: a
+# cookie is a session, a Pushover user key and app ID an account, and a bare auth holds a login
+# (scrape's and ntfy's auth sections, a requests auth tuple).
+SENSITIVE_WHOLE_KEYS = frozenset({"cookie", "cookies", "set_cookie", "user_key", "appid", "auth"})
+# Too short to match as substrings ("ping", "shipping", "upskill", "bypass", "pwm"), so these
+# mark a secret only as the final word of a key name, as in wpa_psk, door-pin, mqtt_pass or wifi_pw.
+SENSITIVE_KEY_FINAL_WORDS = frozenset({"pin", "psk", "pass", "pw"})
 # Credential suffixes also catch integration-prefixed secrets without treating
-# access_key_name and access_key_id metadata as credential values.
-SENSITIVE_KEY_SUFFIXES = ("access_key", "accesskey")
+# access_key_name and access_key_id metadata as credential values. Tuya's local key (local_key,
+# localKey) opens the device on the network.
+SENSITIVE_KEY_SUFFIXES = ("access_key", "accesskey", "local_key", "localkey")
 # Credentials to Home Assistant itself, masked by readers (logs, YAML reads, traces) but not
 # sensitive keys: an automation keeps its webhook ID through authoring and recovery copies,
 # which refuse a sensitive key. Matched as the end of a key name, after the is_sensitive_key folding.

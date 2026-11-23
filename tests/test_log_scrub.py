@@ -321,3 +321,36 @@ def test_no_error_line_logs_an_exception_unscrubbed(module):
             bare = [arg.id for arg in node.args if isinstance(arg, ast.Name) and arg.id in ("exc", "err", "error")]
             assert not bare, f"line {node.lineno}"
             assert not any(keyword.arg == "exc_info" for keyword in node.keywords), f"line {node.lineno}"
+
+
+# Names named in the HACS review: Tuya's local key, a bare auth, pw, and cookie, in every form a
+# library logs them, plus the (key, value) pair form used for headers and form data.
+_FORMS = (
+    lambda k, v: f"{{'{k}': '{v}'}}",
+    lambda k, v: f'{{"{k}": "{v}"}}',
+    lambda k, v: f"{k}={v}",
+    lambda k, v: f"{k}: {v}",
+    lambda k, v: f"[('{k}', '{v}')]",
+    lambda k, v: f'("{k}", "{v}")',
+)
+
+
+@pytest.mark.parametrize("form", range(len(_FORMS)))
+@pytest.mark.parametrize("key", ["local_key", "localKey", "tuya_local_key", "auth", "pw", "wifi_pw", "cookie", "Cookie", "password"])
+def test_the_names_from_the_hacs_review_are_scrubbed_in_every_form(key, form):
+    line = "context " + _FORMS[form](key, "s3cr3tValue") + " end"
+    assert "s3cr3tValue" not in _scrub_log_text(line), line
+
+
+@pytest.mark.parametrize("form", range(len(_FORMS)))
+@pytest.mark.parametrize("key", ["author", "oauth_client_id", "pwm_frequency", "authentication_method", "accept"])
+def test_look_alike_names_stay_readable_in_every_form(key, form):
+    line = _FORMS[form](key, "plainValue")
+    assert _scrub_log_text(line) == line
+
+
+def test_a_pair_keeps_secret_references_and_its_neighbours():
+    assert _scrub_log_text("[('password', '!secret wifi'), ('host', 'example')]") == \
+        "[('password', '!secret wifi'), ('host', 'example')]"
+    assert _scrub_log_text("headers=[('Accept', 'json'), ('cookie', 'sid=1; a=2')]") == \
+        "headers=[('Accept', 'json'), ('cookie', '<redacted>')]"

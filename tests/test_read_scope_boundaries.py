@@ -131,6 +131,7 @@ async def test_pass_through_keeps_real_references_and_still_scrubs_secrets(hass)
     "password", "api_key", "access_key", "private_key", "auth_token", "secret_x", "session_id",
     "x-api-key", "X-Api-Key", "wifi key", "Wifi-Key", "pre-shared-key", "private key", "access-key", "access key",
     "passwd", "db_passwd", "pwd", "wifi_pwd", "pass", "mqtt_pass", "admin-pass", "bearer", "oauth_bearer",
+    "auth", "Auth", "pw", "wifi_pw", "mqtt-pw", "local_key", "localKey", "tuya_local_key", "cookie",
 ])
 def test_credential_names_are_sensitive(name):
     assert is_sensitive_key(name)
@@ -140,6 +141,7 @@ def test_credential_names_are_sensitive(name):
     "ping", "pinned", "spinning", "shipping", "mapping", "opinion", "pin_count", "upskill", "keyboard", "key_count",
     "translation_key", "unique_key", "sort_key", "monkey", "code", "friendly_name", "access_key_name", "access_key_id",
     "access-key-id", "bypass", "compass", "passage", "pass_through", "pass_count", "passed", "tested_pass_rate",
+    "author", "oauth_client_id", "requires_auth", "authentication", "pwm", "pwm_frequency", "local_keyboard_layout",
 ])
 def test_ordinary_names_stay_readable(name):
     assert not is_sensitive_key(name)
