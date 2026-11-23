@@ -2871,10 +2871,35 @@
   },
   {
    "name": "set_device",
-   "description": "Update one device's user-controlled registry metadata: display-name override, area, enabled state, and labels. Requires cap_registry_write plus an explicit WRITE grant on the device; attached entity or domain grants cannot authorize a whole-device mutation. Use changes.name: null to restore the integration-provided name, or area_id: null to clear placement. Renaming a device keeps its entities' entity_ids; entities named relative to the device show the new name in their friendly names. Change an entity_id with set_entity. Only user-disabled devices may be toggled, and a disabled owning config entry prevents enable. Name, area, and enabled-state changes require every attached registry entity to remain writable; label-only edits do not. Device rename and enable/disable are evaluated against every attached entity's fully inherited MESA profile and may be blocked or merged into the normal approval. Captured in version history.",
+   "description": "Update one device's user-controlled registry metadata: display-name override, area, enabled state, and labels. Requires cap_registry_write plus an explicit WRITE grant on the device; attached entity or domain grants cannot authorize a whole-device mutation. Use changes.name: null to restore the integration-provided name, or area_id: null to clear placement. Renaming a device keeps its entities' entity_ids; entities named relative to the device show the new name in their friendly names. Change an entity_id with set_entity. Only user-disabled devices may be toggled, and a disabled owning config entry prevents enable. Name, area, and enabled-state changes require every attached registry entity to remain writable; label-only edits do not. Device rename and enable/disable are evaluated against every attached entity's fully inherited MESA profile and may be blocked or merged into the normal approval. Captured in version history. To change many devices, each its own way (such as moving each into its area), send devices (up to 100) instead of device_id and changes: one approval covers the batch, each device is checked on its own, and the result lists each device's changes or its refusal.",
    "inputSchema": {
     "type": "object",
     "properties": {
+     "devices": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "Devices to change, each with its own changes. Send this or device_id and changes.",
+      "items": {
+       "type": "object",
+       "required": [
+        "device_id",
+        "changes"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "device_id": {
+         "type": "string",
+         "description": "The device registry id."
+        },
+        "changes": {
+         "type": "object",
+         "minProperties": 1,
+         "description": "This device's changes, as in changes."
+        }
+       }
+      }
+     },
      "device_id": {
       "type": "string",
       "description": "The device registry id."
@@ -2920,10 +2945,6 @@
       }
      }
     },
-    "required": [
-     "device_id",
-     "changes"
-    ],
     "additionalProperties": false
    },
    "annotations": {

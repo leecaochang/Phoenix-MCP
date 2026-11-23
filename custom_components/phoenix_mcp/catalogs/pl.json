@@ -779,7 +779,8 @@
       "integration.subentry.create": "Dodaj {subject} do integracji {label}",
       "integration.subentry.reconfigure": "Przekonfiguruj {subject} integracji {label}",
       "repair.fix": "Wykonaj naprawę: {label}",
-      "delete_entity.bulk": "Usuń zbiorczo wpisy rejestru encji ({count})"
+      "delete_entity.bulk": "Usuń zbiorczo wpisy rejestru encji ({count})",
+      "set_device.bulk": "Zbiorczo zaktualizuj dane rejestru urządzeń ({count})"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -945,7 +946,8 @@
       "planIntro": "Te poprawki pochodzą z jednej prośby przeglądu stanu. Odznacz te, których nie chcesz: zaznaczone zostaną wykonane, a pozostałe odrzucone.",
       "planApprove": "Zatwierdź zaznaczone ({count})",
       "planLeftOut": "Pominięto w planie przeglądu stanu.",
-      "batchFailedEach": "Nie zastosowano: {count}. Pierwszy powód: {reason}"
+      "batchFailedEach": "Nie zastosowano: {count}. Pierwszy powód: {reason}",
+      "previewDevicesHeading": "Urządzenia ({count})"
     },
     "agentchat": {
       "accessKey": "Klucz dostępu",
@@ -2768,7 +2770,9 @@
       "repair.fix.title": "Wykonaj naprawę: {label}",
       "repair.fix.body": "Phoenix uruchomi własną poprawkę integracji dla tej naprawy, odpowiadając wartościami agenta pokazanymi poniżej. To integracja decyduje, co poprawka zmienia, a Phoenix nie może tego cofnąć.",
       "delete_entity.bulk.title": "Usuń encje zbiorczo ({count})",
-      "delete_entity.bulk.body": "Spowoduje to usunięcie wpisu rejestru każdej encji wymienionej poniżej. Encja, którą integracja nadal dostarcza, może wrócić; osierocona pozostanie usunięta."
+      "delete_entity.bulk.body": "Spowoduje to usunięcie wpisu rejestru każdej encji wymienionej poniżej. Encja, którą integracja nadal dostarcza, może wrócić; osierocona pozostanie usunięta.",
+      "set_device.bulk.title": "Zaktualizuj urządzenia zbiorczo ({count})",
+      "set_device.bulk.body": "Spowoduje to zastosowanie własnej zmiany rejestru każdego urządzenia wymienionego poniżej."
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",
@@ -3461,7 +3465,8 @@
       "healthSent": "Dokładnie to, co Phoenix wysłał do dostawcy AI dla tego skanowania.",
       "healthCoverage": "Co sprawdziła każda sekcja i które były wyłączone, zabrakło im czasu lub zostały pominięte.",
       "healthRemoveAll": "Dodaj do kolejki jedną akceptację, która usuwa wszystkie pozostałe encje w tej grupie.",
-      "healthRemoveOne": "Dodaj do kolejki akceptację, która usuwa tę pozostałą encję."
+      "healthRemoveOne": "Dodaj do kolejki akceptację, która usuwa tę pozostałą encję.",
+      "healthSetSuggestedAreas": "Dodaj do kolejki jedną akceptację, która przenosi każde urządzenie tutaj do obszaru sugerowanego przez jego nazwę."
     },
     "guide": {
       "title": "Przewodnik",
@@ -3879,7 +3884,8 @@
       "sentReview": "Do przeglądu",
       "removeAll": "Usuń wszystkie ({count})",
       "removeOne": "Usuń",
-      "removeExplain": "Integracja już jej nie dostarcza. Usunięcie kasuje jej wpis rejestru, a Phoenix nie może go przywrócić. Czeka na Twoją akceptację."
+      "removeExplain": "Integracja już jej nie dostarcza. Usunięcie kasuje jej wpis rejestru, a Phoenix nie może go przywrócić. Czeka na Twoją akceptację.",
+      "setSuggestedAreas": "Ustaw sugerowane obszary ({count})"
     }
   }
 }

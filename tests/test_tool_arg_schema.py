@@ -154,7 +154,9 @@ def test_set_entity_publishes_reversible_registry_fields_and_null_clears():
 
 def test_set_device_publishes_only_reversible_user_metadata():
     schema = _tool_defs()["set_device"]["inputSchema"]
-    assert set(schema["properties"]) == {"device_id", "changes"}
+    assert set(schema["properties"]) == {"device_id", "changes", "devices"}
+    # A batch item carries one device's changes, checked as a single call's.
+    assert schema["properties"]["devices"]["items"]["required"] == ["device_id", "changes"]
     properties = schema["properties"]["changes"]["properties"]
     assert set(properties) == {
         "name",

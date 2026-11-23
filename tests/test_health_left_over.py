@@ -78,3 +78,41 @@ async def test_a_batch_is_checked_again_once_per_section():
     assert statuses == {"hf_a": "fixed", "hf_b": "remains", "hf_room": "fixed"}
     assert sorted(call.args[3] for call in sections.await_args_list) == ["devices", "tidy"]
     assert [f.get("status") for f in store.scans[0]["findings"]] == ["fixed", "remains", "fixed"]
+
+
+def test_a_device_batch_is_a_fix_only_when_each_device_only_moves_into_an_area():
+    scope = build_scope([
+        {"ref": "hf_k", "fix": {"kind": "device_area", "tool": "set_device", "target": "dev_k", "suggested": "kitchen"}},
+        {"ref": "hf_h", "fix": {"kind": "device_area", "tool": "set_device", "target": "dev_h"}},
+    ], frozenset(), object())
+    ok = {"devices": [{"device_id": "dev_k", "changes": {"area_id": "kitchen"}},
+                      {"device_id": "dev_h", "changes": {"area_id": "hall"}}]}
+    assert sorted(item.ref for item in matching_bindings(scope, "set_device", ok)) == ["hf_h", "hf_k"]
+    for refused in (
+        {"devices": [{"device_id": "dev_k", "changes": {"area_id": "kitchen"}}, {"device_id": "dev_x", "changes": {"area_id": "hall"}}]},
+        {"devices": [{"device_id": "dev_k", "changes": {"area_id": "kitchen", "name": "Renamed"}}]},
+        {"devices": [{"device_id": "dev_k", "changes": {"area_id": None}}]},
+        {"devices": [{"device_id": "dev_k", "changes": {"enabled": False}}]},
+        {"devices": []},
+    ):
+        assert health_call_refusal(scope, "set_device", refused), refused
+
+
+async def test_suggested_areas_queue_one_approval_for_the_devices_with_one_clear_suggestion():
+    store = HealthStore()
+    store.scans = [{"findings": [
+        {"ref": "hf_k", "fix": {"kind": "device_area", "tool": "set_device", "target": "dev_k", "suggested": "kitchen"}},
+        {"ref": "hf_g", "fix": {"kind": "device_area", "tool": "set_device", "target": "dev_g", "suggested": "garage"}},
+        {"ref": "hf_none", "fix": {"kind": "device_area", "tool": "set_device", "target": "dev_n"}},
+    ]}]
+    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: object())
+    dispatch = AsyncMock(return_value=({}, "tools/call", "approval:set_device:appr_5", "pending_approval"))
+    with patch.object(manager_module, "_dispatch_mcp", dispatch):
+        queued = await HealthManager.async_queue_group_fix(owner, "admin", ["hf_k", "hf_g"])
+        assert queued == [{"outcome": "pending_approval", "approval_id": "appr_5", "count": 2}]
+        assert dispatch.await_args.args[2] == {"name": "set_device", "arguments": {"devices": [
+            {"device_id": "dev_k", "changes": {"area_id": "kitchen"}},
+            {"device_id": "dev_g", "changes": {"area_id": "garage"}}]}}
+        # A device with no clear suggestion needs a choice, so a group holding one queues nothing.
+        assert await HealthManager.async_queue_group_fix(owner, "admin", ["hf_k", "hf_none"]) is None
+    assert dispatch.await_count == 1

@@ -36,6 +36,7 @@ The [review](guide:window.healthSummary#review)'s verdict and its reason. When t
 - **{{label:health.checkAgain}}** scans this finding's section again. It needs your Health access.
 - **{{label:health.mapMesh}}** queues the Zigbee mesh scan for your approval, without the agent. **{{label:health.reviewApproval}}** then opens that request in Approvals.
 - **{{label:health.removeOne}}** queues the removal of an entity its integration no longer provides. For a group of them, **{{label:health.removeAll}}** queues one approval that removes them all.
+- For devices with no area, **{{label:health.setSuggestedAreas}}** queues one approval that moves each device into the one area its name suggests. Devices with no clear suggestion wait for you or the agent.
 - **{{label:health.ignore}}** hides the finding for every administrator: until it changes, for 7 days, or until you show it again.
 
 A finding about a device MESA prohibits stays out of the agent's reach. Fix it yourself.

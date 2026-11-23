@@ -13,7 +13,9 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
-from ..const import CAP_ALLOW, CAP_CONFIRM, CAP_DENY, CAPABILITY_NAMES, DELETE_ENTITY_MAX_BATCH, HEALTH_READ_TOOLS
+from ..const import (
+    CAP_ALLOW, CAP_CONFIRM, CAP_DENY, CAPABILITY_NAMES, DELETE_ENTITY_MAX_BATCH, HEALTH_READ_TOOLS, SET_DEVICE_MAX_BATCH,
+)
 from ..tool_contracts import normalize_tool_args
 from .scope import FixBinding, HealthScope
 from .tidy import device_area_confined, device_class_confined
@@ -106,18 +108,46 @@ def _single(args: Mapping[str, Any], key: str) -> str | None:
     return _string(args, key)
 
 
-def _entity_ids(args: Mapping[str, Any]) -> list[str] | None:
-    """Every entity a batch call names, or None for a call that names one entity_id."""
+Batch = list[tuple[str, Mapping[str, Any]]]
+
+
+def _entity_batch(args: Mapping[str, Any]) -> Batch | None:
+    """Each entity a batch removal names, or None for a call that names one entity_id."""
     ids = args.get("entity_ids")
     if ids is None:
         return None
-    return [item for item in ids if isinstance(item, str) and item] if isinstance(ids, list) else []
+    return [(item, {"entity_id": item}) for item in ids if isinstance(item, str) and item] if isinstance(ids, list) else []
 
 
-def _remove_group(targets: list[str]) -> list[dict[str, Any]]:
+def _device_batch(args: Mapping[str, Any]) -> Batch | None:
+    """Each device a set_device batch names, with its own change in the flat shape one call takes."""
+    items = args.get("devices")
+    if items is None:
+        return None
+    out: Batch = []
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, Mapping) or not isinstance(item.get("device_id"), str):
+            return []
+        normalized, error = normalize_tool_args("set_device", dict(item))
+        if error:
+            return []
+        out.append((item["device_id"], normalized))
+    return out
+
+
+def _chunks(items: list[Any], size: int) -> list[list[Any]]:
+    return [items[start:start + size] for start in range(0, len(items), size)]
+
+
+def _remove_group(fixes: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """Left-overs removed in as few approvals as the batch limit allows."""
-    return [{"entity_ids": targets[start:start + DELETE_ENTITY_MAX_BATCH]}
-            for start in range(0, len(targets), DELETE_ENTITY_MAX_BATCH)]
+    return [{"entity_ids": [str(fix["target"]) for fix in chunk]} for chunk in _chunks(fixes, DELETE_ENTITY_MAX_BATCH)]
+
+
+def _area_group(fixes: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Each device into its one suggested area, in as few approvals as the batch limit allows."""
+    return [{"devices": [{"device_id": str(fix["target"]), "changes": {"area_id": str(fix["suggested"])}} for fix in chunk]}
+            for chunk in _chunks(fixes, SET_DEVICE_MAX_BATCH)]
 
 
 @dataclass(frozen=True)
@@ -133,10 +163,13 @@ class FixKind:
     # The whole call from the finding's target, for a fix with nothing to choose: the panel queues
     # it for approval without asking the agent.
     direct: Callable[[str], dict[str, Any]] | None = None
-    # Every object a batch call names; each one needs an open finding of this kind.
-    targets: Callable[[Mapping[str, Any]], list[str] | None] | None = None
-    # The calls that fix a whole group of these findings at once, from their targets.
-    group: Callable[[list[str]], list[dict[str, Any]]] | None = None
+    # Every object a batch call names, with its own part of the call; each needs an open finding of
+    # this kind, and each part must keep to ``confine`` as a single call would.
+    batch: Callable[[Mapping[str, Any]], Batch | None] | None = None
+    # The calls that fix a whole group of these findings at once, from their fixes, and which
+    # findings such a group may take.
+    group: Callable[[list[Mapping[str, Any]]], list[dict[str, Any]]] | None = None
+    groupable: Callable[[Mapping[str, Any]], bool] = lambda fix: True
 
 
 FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in (
@@ -152,7 +185,8 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     FixKind("patch_dashboard", "patch_dashboard", _dashboard_target),
     FixKind("restart", "restart_ha", lambda args: "homeassistant", plan=False),
     # Tidy-ups: a device's area, or a sensor's device class from those its unit allows; nothing else.
-    FixKind("device_area", "set_device", lambda args: _single(args, "device_id"), confine=device_area_confined),
+    FixKind("device_area", "set_device", lambda args: _single(args, "device_id"), confine=device_area_confined,
+            batch=_device_batch, group=_area_group, groupable=lambda fix: bool(fix.get("suggested"))),
     FixKind("entity_device_class", "set_entity", lambda args: _single(args, "entity_id"), confine=device_class_confined),
     # Mapping the Zigbee mesh slows it for up to two minutes, so it waits for an administrator and
     # runs alone; its map is kept for the next scans to judge.
@@ -160,7 +194,7 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
             direct=lambda target: {"backend": target}),
     # An entity its integration no longer provides: its registry entry is removed, one or many at once.
     FixKind("entity_remove", "delete_entity", lambda args: _single(args, "entity_id"),
-            direct=lambda target: {"entity_id": target}, targets=_entity_ids, group=_remove_group),
+            direct=lambda target: {"entity_id": target}, batch=_entity_batch, group=_remove_group),
 )})
 
 HEALTH_FIX_TOOLS = frozenset(kind.tool for kind in FIX_KINDS.values())
@@ -229,15 +263,16 @@ def _batch_bindings(scope: HealthScope, tool: str, arguments: Mapping[str, Any])
     None when no fix kind of this tool reads a batch from these arguments.
     """
     for kind in FIX_KINDS.values():
-        if kind.tool != tool or kind.targets is None or (targets := kind.targets(arguments)) is None:
+        if kind.tool != tool or kind.batch is None or (parts := kind.batch(arguments)) is None:
             continue
         found: list[FixBinding] = []
-        for target in dict.fromkeys(targets):
-            bound = tuple(item for item in scope.bindings_for(tool, target) if item.kind == kind.name)
+        for target, part in parts:
+            bound = tuple(item for item in scope.bindings_for(tool, target) if item.kind == kind.name
+                          and (kind.confine is None or kind.confine(item.paths, part)))
             if not bound:
                 return ()
-            found.extend(bound)
-        return tuple(found)
+            found.extend(item for item in bound if item not in found)
+        return tuple(found) if parts else ()
     return None
 
 

@@ -150,6 +150,22 @@ describe("Health workspace", () => {
     expect(within(details).queryByRole("button", { name: /Ask the agent/ })).toBeNull();
   });
 
+  it("sets suggested areas only for the devices with one clear suggestion", async () => {
+    const devices = Array.from({ length: 10 }, (_, i) => finding(`na${i}`, {
+      section: "tidy", problem: "device_no_area", severity: "low", name: `plug ${i}`, fixable: true,
+      fix: { kind: "device_area", tool: "set_device", target: `dev${i}`, ...(i < 6 ? { suggested: "kitchen" } : {}) } }));
+    getHealthReport.mockResolvedValue(report(devices));
+    getHealthGrant.mockResolvedValue(GRANT);
+    queueHealthGroupFix.mockResolvedValue({ queued: [{ outcome: "pending_approval", approval_id: "appr_a", count: 6 }] });
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
+    const details = area("Details");
+    fireEvent.click(await waitFor(() => within(details).getByRole("button", { name: "Set suggested areas (6)" })));
+    await waitFor(() => expect(queueHealthGroupFix).toHaveBeenCalledWith(devices.slice(0, 6).map((f) => f.ref)));
+    await waitFor(() => expect(details).toHaveTextContent("Waiting for your approval in Approvals."));
+  });
+
   it("asks for consent before Ask the Agent, then hands Agent Chat a prompt under the new grant", async () => {
     getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high", name: "Front door lock", fixable: true, fix: { kind: "reload", tool: "reload_integration", target: "e1" } })]));
     startHealthGrant.mockResolvedValue(GRANT);

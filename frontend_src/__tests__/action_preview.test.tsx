@@ -225,6 +225,27 @@ describe("system action review", () => {
     expect(container.querySelector(".approval-detail-meta")?.textContent).not.toContain("light.shed");
   });
 
+  it("lists every device of a batch with its own area change, by name", () => {
+    const diff = {
+      kind: "system_action", summary_key: "diff.set_device.bulk", summary_params: { count: 2 },
+      target: { type: "devices" },
+      preview: {
+        devices: [
+          { device_id: "d1", name: "Kitchen Plug", area_id: { before: null, after: "Kitchen" } },
+          { device_id: "d2", name: "Hall Plug", area_id: { before: null, after: "Hall" } },
+        ],
+        mesa: [{ device_id: "d1", decision: "confirm", reason: "Needs a person." }],
+      },
+    } as ApprovalDiff;
+    render(<ApprovalChange record={record(diff, "set_device")} />);
+    const section = screen.getByRole("heading", { name: "Devices (2)" }).parentElement as HTMLElement;
+    expect(within(section).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Kitchen Plug (d1): Area: from (none) to Kitchen",
+      "Hall Plug (d2): Area: from (none) to Hall",
+    ]);
+    expect(screen.getByText("MESA").nextElementSibling?.textContent).toBe("d1: Confirm: Needs a person.");
+  });
+
   it("shows only the summary for an empty preview", () => {
     const { container } = renderSystemAction({}, "Open the Zigbee network");
     expect(screen.getByText("Open the Zigbee network")).toBeTruthy();

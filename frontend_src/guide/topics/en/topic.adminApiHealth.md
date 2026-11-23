@@ -71,7 +71,7 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 
 `fix` queues a fix that has nothing to choose, such as mapping the Zigbee mesh or removing a left-over entity, as your Health access. It answers `outcome`, which is `pending_approval` while the scan waits for approval, and the queued request's `approval_id`. A finding whose fix needs choices answers `conflict` with `adminError.healthFixNeedsAgent`.
 
-`fixes` takes `refs`, findings of one kind that share a fix, such as left-over entities, and queues that fix in as few approvals as the batch limit allows. It answers `queued`, each with its `outcome`, `approval_id` and `count`.
+`fixes` takes `refs`: findings of one kind that share a fix, such as left-over entities or devices with one suggested area. It queues that fix in as few approvals as the batch limit allows, and answers `queued`, each with its `outcome`, `approval_id` and `count`.
 
 Refs that are not a list answer `invalid_request` with `adminError.healthRefsInvalid`; findings with no shared fix answer `conflict` with `adminError.healthFixNeedsAgent`.
 

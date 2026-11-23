@@ -86,7 +86,8 @@ async def test_rooms_and_device_classes_are_found_only_where_they_help(hass: Hom
     rooms = [f for f in found if f.problem == "device_no_area"]
     assert [f.name for f in rooms] == ["Kitchen Kettle Plug"]
     assert rooms[0].evidence["area_hints"] == ["Kitchen"]
-    assert rooms[0].fix == {"kind": "device_area", "tool": "set_device", "target": plug.id}
+    # One clear suggestion travels with the fix, so a whole group can accept its suggestions at once.
+    assert rooms[0].fix == {"kind": "device_area", "tool": "set_device", "target": plug.id, "suggested": kitchen.id}
     classes = [f for f in found if f.problem == "sensor_no_device_class"]
     # A service device belongs to no room, but its sensor still deserves a device class.
     assert sorted(f.object_id for f in classes) == sorted([energy, weather])

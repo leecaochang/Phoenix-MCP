@@ -194,7 +194,8 @@
       "planIntro": "これらの修正は一回のヘルスチェックの依頼から出たものです。不要なものはチェックを外してください。チェックしたものが実行され、それ以外は却下されます。",
       "planApprove": "チェックしたものを承認 ({count})",
       "planLeftOut": "ヘルスチェックの計画から除外されました。",
-      "batchFailedEach": "適用されなかったもの: {count}。最初の理由: {reason}"
+      "batchFailedEach": "適用されなかったもの: {count}。最初の理由: {reason}",
+      "previewDevicesHeading": "デバイス（{count}）"
     },
     "caps": {
       "cap_config_read": {
@@ -1622,7 +1623,8 @@
       "integration.subentry.create": "インテグレーション {label} に {subject} を追加",
       "integration.subentry.reconfigure": "インテグレーション {label} の {subject} を再設定",
       "repair.fix": "修復を実行: {label}",
-      "delete_entity.bulk": "エンティティのレジストリ項目を一括削除（{count}）"
+      "delete_entity.bulk": "エンティティのレジストリ項目を一括削除（{count}）",
+      "set_device.bulk": "デバイスのレジストリ情報を一括更新（{count}）"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2625,7 +2627,9 @@
       "repair.fix.title": "修復を実行: {label}",
       "repair.fix.body": "Phoenix はこの修復に対してインテグレーション独自の修正を実行し、下に示すエージェントの値で回答します。修正で何が変わるかはインテグレーションが決め、Phoenix は元に戻せません。",
       "delete_entity.bulk.title": "エンティティを一括削除（{count}）",
-      "delete_entity.bulk.body": "以下の各エンティティのレジストリ項目を削除します。統合がまだ提供しているエンティティは戻ることがありますが、孤立したものは戻りません。"
+      "delete_entity.bulk.body": "以下の各エンティティのレジストリ項目を削除します。統合がまだ提供しているエンティティは戻ることがありますが、孤立したものは戻りません。",
+      "set_device.bulk.title": "デバイスを一括更新（{count}）",
+      "set_device.bulk.body": "以下に示す各デバイス固有のレジストリ変更を適用します。"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",
@@ -3306,7 +3310,8 @@
       "healthSent": "このスキャンで Phoenix が AI プロバイダーに送信した内容そのものです。",
       "healthCoverage": "各セクションが確認した内容と、オフ、時間切れ、スキップになったセクションです。",
       "healthRemoveAll": "このグループに残っているエンティティをすべて削除する承認を一件キューに追加します。",
-      "healthRemoveOne": "残っているこのエンティティを削除する承認をキューに追加します。"
+      "healthRemoveOne": "残っているこのエンティティを削除する承認をキューに追加します。",
+      "healthSetSuggestedAreas": "ここにある各デバイスを、名前から推測される一つのエリアに移す承認を一件キューに追加します。"
     },
     "guide": {
       "title": "ガイド",
@@ -3706,7 +3711,8 @@
       "sentReview": "レビュー用",
       "removeAll": "すべて削除（{count}）",
       "removeOne": "削除",
-      "removeExplain": "統合はもうこのエンティティを提供していません。削除するとレジストリ項目が消え、Phoenix では元に戻せません。あなたの承認を待ちます。"
+      "removeExplain": "統合はもうこのエンティティを提供していません。削除するとレジストリ項目が消え、Phoenix では元に戻せません。あなたの承認を待ちます。",
+      "setSuggestedAreas": "提案されたエリアを設定（{count}）"
     }
   },
   "notification": {

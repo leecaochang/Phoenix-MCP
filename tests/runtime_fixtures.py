@@ -834,7 +834,12 @@ def schema_baseline(tool_def: dict) -> dict:
             "target": {"kind": "statistic", "id": "sensor.phx_ghost"},
             "changes": {},
         }
-    return schema_placeholder("arguments", tool_def.get("inputSchema", {}) or {})
+    schema = tool_def.get("inputSchema", {}) or {}
+    if tool_def["name"] == "set_device":
+        # One device with its changes, or a devices batch: the single form is the baseline.
+        schema = {**schema, "properties": {key: value for key, value in schema["properties"].items() if key != "devices"},
+                  "required": ["device_id", "changes"]}
+    return schema_placeholder("arguments", schema)
 
 
 async def allow_cold_intent_loading(monkeypatch, store) -> None:

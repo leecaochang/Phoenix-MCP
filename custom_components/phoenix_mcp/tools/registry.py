@@ -20,7 +20,7 @@ from homeassistant import loader
 from ..access_key_store import AccessKeyRecord
 from ..const import (
     CAP_CONFIRM, CAP_DENY, DELETE_ENTITY_MAX_BATCH, DOMAIN, MAX_ENTITY_ALIAS_LENGTH, MAX_ENTITY_ALIASES, MESA_MODE_OFF,
-    SET_ENTITY_MAX_BATCH,
+    SET_DEVICE_MAX_BATCH, SET_ENTITY_MAX_BATCH,
 )
 from ..data import PhoenixData
 from ..device_semantics import (
@@ -1232,6 +1232,8 @@ async def _tool_set_device(
     """MCP tool: edit user-controlled device registry metadata."""
     if effective_cap(access_key, "cap_registry_write") == CAP_DENY:
         return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "set_device"
+    if "devices" in args:
+        return await _tool_set_devices(args, access_key, hass, data, request_id, client_ip)
     args, error = normalize_tool_args("set_device", args)
     if error:
         return _tool_error(error), "invalid_request", "set_device"
@@ -1335,6 +1337,8 @@ async def _execute_set_device(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData
 ) -> tuple[dict, str, str]:
     """Commit registry state before awaiting history persistence."""
+    if "devices" in args:
+        return await _execute_set_devices(args, access_key, hass, data)
     return await _finish_registry_commit(
         _commit_set_device(args, access_key, hass, data), access_key, data
     )
@@ -1491,6 +1495,214 @@ def _commit_set_device(
         resource_type="device", resource_id=device_id, action="edit",
         before=before, after=after, alias=updated.name_by_user or updated.name or device_id,
     )
+
+
+_DEVICE_MESA_FINGERPRINTS = "_device_mesa_fingerprints"
+
+
+def _bulk_device_items(args: dict) -> list[dict[str, Any]] | str:
+    """Each device of a batch as the flat arguments one set_device takes, or a refusal message."""
+    if any(key in args for key in ("device_id", "changes")):
+        return "Send device_id with changes, or devices, not both."
+    items = args.get("devices")
+    if not isinstance(items, list) or not items:
+        return "devices must be a non-empty list of {device_id, changes}."
+    if len(items) > SET_DEVICE_MAX_BATCH:
+        return f"devices may hold at most {SET_DEVICE_MAX_BATCH} devices; send the rest in another call."
+    flat: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for index, item in enumerate(items):
+        if not isinstance(item, dict) or set(item) != {"device_id", "changes"} or not isinstance(item.get("device_id"), str):
+            return f"devices[{index}] must be {{device_id, changes}}."
+        normalized, error = normalize_tool_args("set_device", dict(item))
+        if error:
+            return f"devices[{index}]: {error}"
+        device_id = str(normalized.get("device_id") or "").strip()
+        if device_id in seen:
+            return f"devices[{index}] repeats {device_id}; give each device one change."
+        seen.add(device_id)
+        flat.append({**normalized, "device_id": device_id})
+    return flat
+
+
+def _device_refusal(device_id: str, result: tuple[dict, str, str]) -> tuple[dict, str]:
+    row, outcome = _bulk_refusal(device_id, result)
+    return {"device_id": row.pop("entity_id"), **row}, outcome
+
+
+def _device_row_changes(before: dict, after: dict) -> dict[str, Any]:
+    """What one device's commit changed, from its version snapshots."""
+    changed: dict[str, Any] = {}
+    for field, key in (("name", "name_by_user"), ("area_id", "area_id")):
+        if before.get(key) != after.get(key):
+            changed[field] = after.get(key)
+    if before.get("disabled_by") != after.get("disabled_by"):
+        changed["enabled"] = after.get("disabled_by") is None
+    added = sorted(set(after.get("labels") or []) - set(before.get("labels") or []))
+    removed = sorted(set(before.get("labels") or []) - set(after.get("labels") or []))
+    if added:
+        changed["labels_added"] = added
+    if removed:
+        changed["labels_removed"] = removed
+    return changed
+
+
+async def _build_diff_set_devices(
+    items: list[dict[str, Any]], access_key: AccessKeyRecord, hass: HomeAssistant,
+    decisions: dict[str, _DeviceMesaDecision],
+) -> dict:
+    """The approval preview of a batch: every device with its own before and after."""
+    snapshot = device_registry_snapshot(hass)
+    areas = ar.async_get(hass)
+
+    def area_name(area_id: Any) -> Any:
+        area = areas.async_get_area(area_id) if isinstance(area_id, str) else None
+        return area.name if area is not None else area_id
+
+    rows: list[dict[str, Any]] = []
+    for item in items:
+        device = snapshot.get(item["device_id"])
+        before = _device_meta_snapshot(device) if device is not None else {}
+        row: dict[str, Any] = {"device_id": item["device_id"],
+                               "name": (device.name_by_user or device.name or item["device_id"]) if device is not None else item["device_id"]}
+        if "name" in item:
+            row["name_change"] = {"before": before.get("name_by_user"), "after": item["name"]}
+        if "area_id" in item:
+            # Shown by name, as the administrator knows the rooms.
+            row["area_id"] = {"before": area_name(before.get("area_id")), "after": area_name(item["area_id"])}
+        if "enabled" in item:
+            row["enabled"] = {"before": before.get("disabled_by") is None, "after": item["enabled"]}
+        if device is not None and ("add_labels" in item or "remove_labels" in item):
+            add = _registry_id_edit(item.get("add_labels", []), "add_labels")
+            remove = _registry_id_edit(item.get("remove_labels", []), "remove_labels")
+            after_labels = (sorted(_apply_registry_id_edits(set(device.labels), add, remove)[0])
+                            if not isinstance(add, str) and not isinstance(remove, str) else None)
+            row["labels"] = {"before": sorted(device.labels), "after": after_labels}
+        rows.append(row)
+    mesa = [{"device_id": device_id, "decision": decision.decision, "warnings": decision.warnings,
+             "reason": "; ".join(dict.fromkeys(str(row.get("reason")) for row in decision.entities if row.get("reason")))}
+            for device_id, decision in decisions.items()
+            if decision.decision == "confirm" or decision.warnings]
+    confirm = next((decision for decision in decisions.values() if decision.decision == "confirm"), None)
+    preview: dict[str, Any] = {**_approval_reason(access_key, "cap_registry_write", confirm), "devices": rows}
+    if mesa:
+        preview["mesa"] = mesa
+    return {
+        "kind": "system_action",
+        **_summary("set_device.bulk", count=len(rows)),
+        "target": {"type": "devices"},
+        "preview": preview,
+    }
+
+
+async def _tool_set_devices(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str, client_ip: str | None,
+) -> tuple[dict, str, str]:
+    """set_device with devices: one approval for the devices that pass their checks, each with its own change."""
+    items = _bulk_device_items(args)
+    if isinstance(items, str):
+        return _tool_refused_before_write(items), "invalid_request", "set_device"
+    accepted: list[dict[str, Any]] = []
+    refused: list[tuple[dict, str]] = []
+    decisions: dict[str, _DeviceMesaDecision] = {}
+    blocked: list[Any] = []
+    snapshot = device_registry_snapshot(hass)
+    for item in items:
+        pre = _set_device_precheck(item, access_key, hass)
+        if pre is not None:
+            refused.append(_device_refusal(item["device_id"], pre))
+            continue
+        device = snapshot.get(item["device_id"])
+        if device is None:
+            refused.append(_device_refusal(item["device_id"], (_tool_error("Device not found."), "not_found", item["device_id"])))
+            continue
+        actions = _device_mesa_actions(item, restoring=False)
+        area_exits = _device_area_exits(data, hass, device, item)
+        if actions or area_exits:
+            resolved = _device_mesa_decision(
+                data, access_key, hass, device, actions=actions, service_data=_device_mesa_service_data(item),
+                session_id=request_id or "set_device", area_exits=area_exits,
+            )
+            if isinstance(resolved, tuple):
+                refused.append(_device_refusal(device.id, resolved))
+                continue
+            if resolved.decision == "deny":
+                blocked.extend(resolved.blocked or [])
+                refused.append(_device_refusal(device.id, _device_mesa_error(device, resolved)))
+                continue
+            decisions[device.id] = resolved
+        accepted.append(item)
+    if blocked:
+        fire_mesa_blocked_event(hass, access_key, blocked)
+    if not accepted:
+        return _bulk_result([], [], refused, False, tool="set_device")
+    approval_args: dict[str, Any] = {"devices": [
+        {"device_id": item["device_id"], "changes": {key: value for key, value in item.items() if key != "device_id"}}
+        for item in accepted]}
+    # Every decided device is pinned, as one set_device pins its membership and profile context.
+    if decisions:
+        approval_args[_DEVICE_MESA_FINGERPRINTS] = {
+            device_id: decision.profile_fingerprint for device_id, decision in decisions.items()}
+    diff_builder = lambda: _build_diff_set_devices(accepted, access_key, hass, decisions)
+    gated = await _gate(
+        "cap_registry_write", access_key, hass, data,
+        tool_name="set_device", args=approval_args, request_id=request_id,
+        client_ip=client_ip, diff=diff_builder,
+    )
+    if gated is not None:
+        return _with_bulk_refusals(gated, refused)
+    if any(decision.decision == "confirm" for decision in decisions.values()):
+        return _with_bulk_refusals(await _create_registry_mesa_approval(
+            hass, data, access_key, tool_name="set_device", args=approval_args,
+            diff=await diff_builder(), request_id=request_id, client_ip=client_ip,
+        ), refused)
+    return await _execute_set_devices(approval_args, access_key, hass, data, refused=refused)
+
+
+async def _execute_set_devices(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    *, refused: list[tuple[dict, str]] | None = None,
+) -> tuple[dict, str, str]:
+    """Apply a batch device by device, each rechecked as a single set_device is, then record history."""
+    check_request_authority()
+    if effective_cap(access_key, "cap_registry_write") == CAP_DENY:
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "set_device"
+    items = _bulk_device_items({"devices": args.get("devices")})
+    if isinstance(items, str):
+        return _tool_error(items), "invalid_request", "set_device"
+    fingerprints = args.get(_DEVICE_MESA_FINGERPRINTS)
+    if not isinstance(fingerprints, dict):
+        fingerprints = {}
+    refusals = list(refused or [])
+    commits: list[_RegistryCommit] = []
+    applied: list[dict] = []
+    warnings: list[str] = []
+    # No await until every device is committed, so authority cannot change mid-batch.
+    for item in items:
+        row_args = dict(item)
+        if isinstance(fingerprints.get(item["device_id"]), str):
+            row_args[_DEVICE_MESA_FINGERPRINT] = fingerprints[item["device_id"]]
+        commit = _commit_set_device(row_args, access_key, hass, data)
+        if isinstance(commit, tuple):
+            refusals.append(_device_refusal(item["device_id"], commit))
+            continue
+        commits.append(commit)
+        applied.append({"device_id": commit.resource_id,
+                        "changed": _device_row_changes(commit.before or {}, commit.after or {})})
+        try:
+            advisory = json.loads(commit.result[0]["content"][0]["text"]).get("mesa_advisory") or []
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+            advisory = []
+        warnings.extend(warning for warning in advisory if warning not in warnings)
+    await _record_versions(data, access_key, [
+        {"resource_type": commit.resource_type, "resource_id": commit.resource_id,
+         "action": commit.action, "before": commit.before, "after": commit.after,
+         "alias": commit.alias}
+        for commit in commits
+    ])
+    check_request_authority()
+    return _bulk_result(applied, warnings, refusals, False, tool="set_device")
 
 
 _REMOVE_DEVICE_CONTEXT_FINGERPRINT = "_remove_device_context_fingerprint"
@@ -2864,11 +3076,11 @@ def _bulk_result(
     applied: list[dict], warnings: list[str], refused: list[tuple[dict, str]], activation: bool,
     tool: str = "set_entity",
 ) -> tuple[dict, str, str]:
-    """A batch's short answer: counts, then each entity's change or refusal."""
+    """A batch's short answer: counts, then each entity's (or device's) change or refusal."""
     body: dict[str, Any] = {
         "succeeded": len(applied),
         "failed": len(refused),
-        "entities": [*applied, *(row for row, _ in refused)],
+        "devices" if tool == "set_device" else "entities": [*applied, *(row for row, _ in refused)],
     }
     if activation:
         body["activation_note"] = (
@@ -2880,7 +3092,7 @@ def _bulk_result(
     if not applied:
         return _tool_error(json.dumps(body, default=str)), _bulk_outcome(
             [outcome for _, outcome in refused]), tool
-    return _tool_success(json.dumps(body, default=str)), "allowed", f"entities:{len(applied)}"
+    return _tool_success(json.dumps(body, default=str)), "allowed", f"{'devices' if tool == 'set_device' else 'entities'}:{len(applied)}"
 
 
 async def _execute_set_entities(

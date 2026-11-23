@@ -1301,6 +1301,9 @@ MAX_ENTITY_ALIAS_LENGTH = 255
 SET_ENTITY_MAX_BATCH = MAX_PREVIEW_ENTITY_IDS
 # How many registry entries one delete_entity call with entity_ids may remove, for the same reasons.
 DELETE_ENTITY_MAX_BATCH = MAX_PREVIEW_ENTITY_IDS
+# How many devices one set_device call with devices may change, each with its own change. Every device
+# meets a MESA decision over all its entities at the call and again when it applies, so the bound is lower.
+SET_DEVICE_MAX_BATCH = 100
 
 # get_relationships: how many source paths one holder of a dangling reference
 # reports before the rest become a count. A single deleted script can be called
@@ -1444,7 +1447,7 @@ UNKNOWN_ARGUMENT_PROTECTED_FIELDS = MappingProxyType({
     "get_yaml_config": ("file", "key"),
     "set_entity": ("entity_id", "entity_ids"),
     "delete_entity": ("entity_id", "entity_ids"),
-    "set_device": ("device_id",),
+    "set_device": ("device_id", "devices"),
     "remove_device": ("device_id", "config_entry_id"),
     "set_integration": ("entry_id",),
     "call_service": ("service", "targets"),

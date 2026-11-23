@@ -943,7 +943,9 @@
       "repair.fix.title": "Åtgärda reparation: {label}",
       "repair.fix.body": "Phoenix kör integrationens egen åtgärd för den här reparationen och besvarar den med agentens värden nedan. Integrationen avgör vad åtgärden ändrar, och Phoenix kan inte ångra den.",
       "delete_entity.bulk.title": "Ta bort entiteter i en omgång ({count})",
-      "delete_entity.bulk.body": "Detta tar bort registerposten för varje entitet nedan. En entitet som dess integration fortfarande tillhandahåller kan komma tillbaka; en föräldralös förblir borta."
+      "delete_entity.bulk.body": "Detta tar bort registerposten för varje entitet nedan. En entitet som dess integration fortfarande tillhandahåller kan komma tillbaka; en föräldralös förblir borta.",
+      "set_device.bulk.title": "Uppdatera enheter i en omgång ({count})",
+      "set_device.bulk.body": "Detta tillämpar varje enhets egen registerändring som visas nedan."
     },
     "approvals": {
       "approve": "Godkänn",
@@ -1105,7 +1107,8 @@
       "planIntro": "De här korrigeringarna kom från en förfrågan i hälsokontrollen. Avmarkera dem du inte vill ha: de markerade körs och de andra avvisas.",
       "planApprove": "Godkänn markerade ({count})",
       "planLeftOut": "Utelämnad ur hälsokontrollplanen.",
-      "batchFailedEach": "Genomfördes inte: {count}. Första orsak: {reason}"
+      "batchFailedEach": "Genomfördes inte: {count}. Första orsak: {reason}",
+      "previewDevicesHeading": "Enheter ({count})"
     },
     "attention": {
       "actionTitle": "Kontrollera en tidigare åtgärd",
@@ -1799,7 +1802,8 @@
       "integration.subentry.create": "Lägg till {subject} i integrationen {label}",
       "integration.subentry.reconfigure": "Konfigurera om {subject} i integrationen {label}",
       "repair.fix": "Åtgärda reparation: {label}",
-      "delete_entity.bulk": "Ta bort registerposterna för entiteter i en omgång ({count})"
+      "delete_entity.bulk": "Ta bort registerposterna för entiteter i en omgång ({count})",
+      "set_device.bulk": "Uppdatera enhetsregistrets metadata för enheter i en omgång ({count})"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
@@ -3312,7 +3316,8 @@
       "healthSent": "Exakt vad Phoenix skickade till AI-leverantören för den här skanningen.",
       "healthCoverage": "Vad varje del kontrollerade, och vilka som var avstängda, fick slut på tid eller hoppades över.",
       "healthRemoveAll": "Lägg en godkännande i kö som tar bort alla kvarlämnade entiteter i den här gruppen.",
-      "healthRemoveOne": "Lägg ett godkännande i kö som tar bort den här kvarlämnade entiteten."
+      "healthRemoveOne": "Lägg ett godkännande i kö som tar bort den här kvarlämnade entiteten.",
+      "healthSetSuggestedAreas": "Lägg ett godkännande i kö som flyttar varje enhet här till det område dess namn föreslår."
     },
     "guide": {
       "title": "Guide",
@@ -3712,7 +3717,8 @@
       "sentReview": "För granskningen",
       "removeAll": "Ta bort alla {count}",
       "removeOne": "Ta bort",
-      "removeExplain": "Dess integration tillhandahåller den inte längre. Att ta bort den raderar dess registerpost, och Phoenix kan inte få tillbaka den. Den väntar på ditt godkännande."
+      "removeExplain": "Dess integration tillhandahåller den inte längre. Att ta bort den raderar dess registerpost, och Phoenix kan inte få tillbaka den. Den väntar på ditt godkännande.",
+      "setSuggestedAreas": "Ange föreslagna områden ({count})"
     }
   },
   "voice": {

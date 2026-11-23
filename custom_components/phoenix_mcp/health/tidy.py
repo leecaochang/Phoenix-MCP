@@ -47,11 +47,11 @@ def _numeric(value: str) -> bool:
     return True
 
 
-def _area_hints(name: str, areas: list[Any]) -> list[str]:
+def _area_hints(name: str, areas: list[Any]) -> list[Any]:
     """Areas whose whole name appears among the device name's words, longest first."""
     words = set(_WORD.findall(name.lower()))
     hits = [area for area in areas if (area_words := _WORD.findall(area.name.lower())) and set(area_words) <= words]
-    return [area.name for area in sorted(hits, key=lambda area: -len(area.name))[:_HINT_LIMIT]]
+    return sorted(hits, key=lambda area: -len(area.name))[:_HINT_LIMIT]
 
 
 def _device_findings(ctx: ScanContext, entities_by_device: dict[str, list[str]]) -> list[Finding]:
@@ -72,11 +72,16 @@ def _device_findings(ctx: ScanContext, entities_by_device: dict[str, list[str]])
             continue
         ctx.cover("tidy").checked += 1
         name = ctx.device_name(device)
+        hints = _area_hints(name, areas)
+        fix: dict[str, Any] = {"kind": "device_area", "tool": "set_device", "target": device_id}
+        # One clear suggestion can be accepted for many devices at once; none or several wait for a choice.
+        if len(hints) == 1:
+            fix["suggested"] = hints[0].id
         findings.append(Finding(
             "tidy", "device_no_area", "low", "device", device_id, name,
             params={"entities": len(entity_ids)},
-            evidence={"entities": sorted(entity_ids)[:5], "area_hints": _area_hints(name, areas)},
-            fix={"kind": "device_area", "tool": "set_device", "target": device_id},
+            evidence={"entities": sorted(entity_ids)[:5], "area_hints": [area.name for area in hints]},
+            fix=fix,
         ))
     return findings
 

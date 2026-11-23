@@ -943,7 +943,9 @@
       "repair.fix.title": "Suorita korjaus: {label}",
       "repair.fix.body": "Phoenix suorittaa integraation oman korjauksen tälle korjauskohteelle ja vastaa siihen alla näkyvillä agentin arvoilla. Integraatio päättää, mitä korjaus muuttaa, eikä Phoenix voi peruuttaa sitä.",
       "delete_entity.bulk.title": "Poista entiteetit kerralla ({count})",
-      "delete_entity.bulk.body": "Tämä poistaa jokaisen alla luetellun entiteetin rekisterimerkinnän. Entiteetti, jonka integraatio yhä tarjoaa sitä, voi palata; orpo pysyy poissa."
+      "delete_entity.bulk.body": "Tämä poistaa jokaisen alla luetellun entiteetin rekisterimerkinnän. Entiteetti, jonka integraatio yhä tarjoaa sitä, voi palata; orpo pysyy poissa.",
+      "set_device.bulk.title": "Päivitä laitteet kerralla ({count})",
+      "set_device.bulk.body": "Tämä tekee kunkin alla luetellun laitteen oman rekisterimuutoksen."
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -1105,7 +1107,8 @@
       "planIntro": "Nämä ratkaisut tulivat yhdestä kuntotarkastuksen pyynnöstä. Poista valinta niistä, joita et halua: valitut suoritetaan ja muut hylätään.",
       "planApprove": "Hyväksy valitut ({count})",
       "planLeftOut": "Jätetty pois kuntotarkastuksen suunnitelmasta.",
-      "batchFailedEach": "Ei toteutunut: {count}. Ensimmäinen syy: {reason}"
+      "batchFailedEach": "Ei toteutunut: {count}. Ensimmäinen syy: {reason}",
+      "previewDevicesHeading": "Laitteet ({count})"
     },
     "attention": {
       "actionTitle": "Tarkista aiempi toiminto",
@@ -1799,7 +1802,8 @@
       "integration.subentry.create": "Lisää {subject} integraatioon {label}",
       "integration.subentry.reconfigure": "Määritä integraation {label} {subject} uudelleen",
       "repair.fix": "Suorita korjaus: {label}",
-      "delete_entity.bulk": "Poista entiteettien rekisterimerkinnät kerralla ({count})"
+      "delete_entity.bulk": "Poista entiteettien rekisterimerkinnät kerralla ({count})",
+      "set_device.bulk": "Päivitä laiterekisterin tiedot laitteille kerralla ({count})"
     },
     "inject": {
       "mesaProfile": "MESA-profiili",
@@ -3312,7 +3316,8 @@
       "healthSent": "Täsmälleen se, mitä Phoenix lähetti tekoälypalvelulle tätä skannausta varten.",
       "healthCoverage": "Mitä kukin osio tarkisti ja mitkä olivat pois päältä, aika loppui tai ohitettiin.",
       "healthRemoveAll": "Lisää jonoon yksi hyväksyntä, joka poistaa tämän ryhmän kaikki jäänteenä olevat entiteetit.",
-      "healthRemoveOne": "Lisää jonoon hyväksyntä, joka poistaa tämän jäänteenä olevan entiteetin."
+      "healthRemoveOne": "Lisää jonoon hyväksyntä, joka poistaa tämän jäänteenä olevan entiteetin.",
+      "healthSetSuggestedAreas": "Lisää jonoon yksi hyväksyntä, joka siirtää jokaisen laitteen sen nimen ehdottamalle alueelle."
     },
     "guide": {
       "title": "Opas",
@@ -3712,7 +3717,8 @@
       "sentReview": "Arviota varten",
       "removeAll": "Poista kaikki {count}",
       "removeOne": "Poista",
-      "removeExplain": "Sen integraatio ei enää tarjoa sitä. Poistaminen poistaa sen rekisterimerkinnän, eikä Phoenix voi palauttaa sitä. Se odottaa hyväksyntääsi."
+      "removeExplain": "Sen integraatio ei enää tarjoa sitä. Poistaminen poistaa sen rekisterimerkinnän, eikä Phoenix voi palauttaa sitä. Se odottaa hyväksyntääsi.",
+      "setSuggestedAreas": "Aseta ehdotetut alueet ({count})"
     }
   },
   "voice": {

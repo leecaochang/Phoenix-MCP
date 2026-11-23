@@ -364,15 +364,17 @@ class HealthManager:
         if (not chosen or kind is None or kind.group is None
                 or any(item.get("agent_hidden") or item.get("status") == "fixed" for item in chosen)):
             return None
-        targets = [str(item["fix"]["target"]) for item in chosen if (item.get("fix") or {}).get("target")]
+        fixes = [item["fix"] for item in chosen if item["fix"].get("target") and kind.groupable(item["fix"])]
+        if len(fixes) != len(chosen):
+            return None
         queued: list[dict[str, Any]] = []
-        for arguments in kind.group(targets):
+        for arguments in kind.group(fixes):
             request_id = generate_request_id()
             _response, _method, resource, outcome = await _dispatch_mcp(
                 "tools/call", request_id, {"name": kind.tool, "arguments": arguments},
                 key, self.hass, self.data, HEALTH_CLIENT_IP, "", request_id=request_id)
             approval_id = str(resource).rpartition(":")[2] if str(resource).startswith("approval:") else None
-            size = len(arguments.get("entity_ids") or []) or 1
+            size = len(arguments.get("entity_ids") or arguments.get("devices") or []) or 1
             queued.append({"outcome": str(outcome), "approval_id": approval_id or None, "count": size})
         return queued
 

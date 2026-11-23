@@ -194,7 +194,8 @@
       "planIntro": "Ces correctifs viennent d'une seule demande du bilan de santé. Décochez ceux que vous ne voulez pas : les cochés sont exécutés, les autres refusés.",
       "planApprove": "Approuver les cochés ({count})",
       "planLeftOut": "Exclu du plan de santé.",
-      "batchFailedEach": "Non appliqués : {count}. Premier motif : {reason}"
+      "batchFailedEach": "Non appliqués : {count}. Premier motif : {reason}",
+      "previewDevicesHeading": "Appareils ({count})"
     },
     "caps": {
       "cap_config_read": {
@@ -2018,7 +2019,8 @@
       "integration.subentry.create": "Ajouter {subject} à l'intégration {label}",
       "integration.subentry.reconfigure": "Reconfigurer {subject} de l'intégration {label}",
       "repair.fix": "Corriger la réparation : {label}",
-      "delete_entity.bulk": "Supprimer en bloc les entrées de registre d'entités ({count})"
+      "delete_entity.bulk": "Supprimer en bloc les entrées de registre d'entités ({count})",
+      "set_device.bulk": "Mettre à jour en bloc les métadonnées de registre des appareils ({count})"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2625,7 +2627,9 @@
       "repair.fix.title": "Corriger la réparation : {label}",
       "repair.fix.body": "Phoenix exécutera le correctif propre à l'intégration pour cette réparation, en y répondant avec les valeurs de l'agent ci-dessous. L'intégration décide de ce que le correctif modifie, et Phoenix ne peut pas l'annuler.",
       "delete_entity.bulk.title": "Supprimer des entités en bloc ({count})",
-      "delete_entity.bulk.body": "Cela supprimera l'entrée de registre de chaque entité listée ci-dessous. Une entité que son intégration fournit encore peut revenir ; une entité orpheline reste supprimée."
+      "delete_entity.bulk.body": "Cela supprimera l'entrée de registre de chaque entité listée ci-dessous. Une entité que son intégration fournit encore peut revenir ; une entité orpheline reste supprimée.",
+      "set_device.bulk.title": "Mettre à jour des appareils en bloc ({count})",
+      "set_device.bulk.body": "Cela appliquera la modification de registre propre à chaque appareil listé ci-dessous."
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n’est exécutée et la qualité de routage d’un modèle n’est pas testée.",
@@ -3306,7 +3310,8 @@
       "healthSent": "Exactement ce que Phoenix a envoyé au fournisseur d'IA pour cette analyse.",
       "healthCoverage": "Ce que chaque section a vérifié, et celles qui étaient désactivées, ont manqué de temps ou ont été ignorées.",
       "healthRemoveAll": "Mettre en file une approbation qui retire toutes les entités restantes de ce groupe.",
-      "healthRemoveOne": "Mettre en file une approbation qui retire cette entité restante."
+      "healthRemoveOne": "Mettre en file une approbation qui retire cette entité restante.",
+      "healthSetSuggestedAreas": "Mettre en file une approbation qui place chaque appareil ici dans la pièce que son nom suggère."
     },
     "guide": {
       "title": "Guide",
@@ -3706,7 +3711,8 @@
       "sentReview": "Pour l'examen",
       "removeAll": "Tout retirer ({count})",
       "removeOne": "Retirer",
-      "removeExplain": "Son intégration ne la fournit plus. La retirer supprime son entrée de registre, et Phoenix ne peut pas la restaurer. Elle attend votre approbation."
+      "removeExplain": "Son intégration ne la fournit plus. La retirer supprime son entrée de registre, et Phoenix ne peut pas la restaurer. Elle attend votre approbation.",
+      "setSuggestedAreas": "Appliquer les pièces suggérées ({count})"
     }
   },
   "notification": {

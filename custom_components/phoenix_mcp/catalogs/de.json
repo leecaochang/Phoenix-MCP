@@ -160,7 +160,8 @@
       "planIntro": "Diese Korrekturen stammen aus einer Anfrage im Gesundheitscheck. Entfernen Sie das Häkchen bei denen, die Sie nicht möchten: Die angehakten werden ausgeführt, die anderen abgelehnt.",
       "planApprove": "Angehakte genehmigen ({count})",
       "planLeftOut": "Aus dem Gesundheitsplan ausgelassen.",
-      "batchFailedEach": "Nicht ausgeführt: {count}. Erster Grund: {reason}"
+      "batchFailedEach": "Nicht ausgeführt: {count}. Erster Grund: {reason}",
+      "previewDevicesHeading": "Geräte ({count})"
     },
     "inject": {
       "profileSet": "MESA-Profil für {key} festgelegt - zum Bearbeiten klicken",
@@ -1722,7 +1723,8 @@
       "integration.subentry.create": "{subject} zur Integration {label} hinzufügen",
       "integration.subentry.reconfigure": "{subject} der Integration {label} neu konfigurieren",
       "repair.fix": "Reparatur ausführen: {label}",
-      "delete_entity.bulk": "Registereinträge von Entitäten gesammelt löschen ({count})"
+      "delete_entity.bulk": "Registereinträge von Entitäten gesammelt löschen ({count})",
+      "set_device.bulk": "Geräteregister-Metadaten für Geräte gesammelt aktualisieren ({count})"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2272,7 +2274,9 @@
       "repair.fix.title": "Reparatur ausführen: {label}",
       "repair.fix.body": "Phoenix führt die integrationseigene Behebung dieser Reparatur aus und beantwortet sie mit den unten gezeigten Werten des Agenten. Was die Behebung ändert, entscheidet die Integration, und Phoenix kann es nicht rückgängig machen.",
       "delete_entity.bulk.title": "Entitäten gesammelt löschen ({count})",
-      "delete_entity.bulk.body": "Damit wird der Registereintrag jeder unten aufgeführten Entität gelöscht. Eine Entität, die ihre Integration noch bereitstellt, kann zurückkommen; eine verwaiste bleibt weg."
+      "delete_entity.bulk.body": "Damit wird der Registereintrag jeder unten aufgeführten Entität gelöscht. Eine Entität, die ihre Integration noch bereitstellt, kann zurückkommen; eine verwaiste bleibt weg.",
+      "set_device.bulk.title": "Geräte gesammelt aktualisieren ({count})",
+      "set_device.bulk.body": "Damit wird die jeweils unten aufgeführte Registeränderung jedes Geräts angewendet."
     },
     "common": {
       "after": "Nachher",
@@ -3306,7 +3310,8 @@
       "healthSent": "Genau das, was Phoenix für diesen Scan an den KI-Anbieter gesendet hat.",
       "healthCoverage": "Was jeder Bereich geprüft hat und welche ausgeschaltet waren, keine Zeit mehr hatten oder übersprungen wurden.",
       "healthRemoveAll": "Eine Genehmigung einreihen, die alle übrig gebliebenen Entitäten dieser Gruppe entfernt.",
-      "healthRemoveOne": "Eine Genehmigung einreihen, die diese übrig gebliebene Entität entfernt."
+      "healthRemoveOne": "Eine Genehmigung einreihen, die diese übrig gebliebene Entität entfernt.",
+      "healthSetSuggestedAreas": "Eine Genehmigung einreihen, die jedes Gerät hier in den einen Bereich verschiebt, den sein Name nahelegt."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3706,7 +3711,8 @@
       "sentReview": "Für die Prüfung",
       "removeAll": "Alle {count} entfernen",
       "removeOne": "Entfernen",
-      "removeExplain": "Ihre Integration stellt sie nicht mehr bereit. Beim Entfernen wird ihr Registereintrag gelöscht; Phoenix kann ihn nicht wiederherstellen. Es wartet auf Ihre Genehmigung."
+      "removeExplain": "Ihre Integration stellt sie nicht mehr bereit. Beim Entfernen wird ihr Registereintrag gelöscht; Phoenix kann ihn nicht wiederherstellen. Es wartet auf Ihre Genehmigung.",
+      "setSuggestedAreas": "Vorgeschlagene Bereiche festlegen ({count})"
     }
   },
   "notification": {

@@ -747,7 +747,9 @@
       "repair.fix.title": "執行修復：{label}",
       "repair.fix.body": "Phoenix 會執行整合自身針對此修復項的修復，並以下方顯示的代理值作答。修復會變更什麼由整合決定，Phoenix 無法回滾。",
       "delete_entity.bulk.title": "批次刪除實體（{count}）",
-      "delete_entity.bulk.body": "這會刪除下列每個實體的登錄項目。整合仍在提供的實體可能會重新出現；孤立的實體會一直消失。"
+      "delete_entity.bulk.body": "這會刪除下列每個實體的登錄項目。整合仍在提供的實體可能會重新出現；孤立的實體會一直消失。",
+      "set_device.bulk.title": "批次更新裝置（{count}）",
+      "set_device.bulk.body": "這會為下列每個裝置套用它自己的登錄變更。"
     },
     "approvals": {
       "approve": "核准",
@@ -909,7 +911,8 @@
       "planIntro": "這些修復來自一次健康檢查請求。取消勾選不需要的項目：已勾選的會執行，其餘的會被拒絕。",
       "planApprove": "核准已勾選的項目（{count}）",
       "planLeftOut": "未納入健康檢查計畫。",
-      "batchFailedEach": "未生效：{count}。第一個原因：{reason}"
+      "batchFailedEach": "未生效：{count}。第一個原因：{reason}",
+      "previewDevicesHeading": "裝置（{count}）"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -1372,7 +1375,8 @@
       "integration.subentry.create": "向整合 {label} 新增 {subject}",
       "integration.subentry.reconfigure": "重新設定整合 {label} 的 {subject}",
       "repair.fix": "執行修復：{label}",
-      "delete_entity.bulk": "批次刪除實體的登錄項目（{count}）"
+      "delete_entity.bulk": "批次刪除實體的登錄項目（{count}）",
+      "set_device.bulk": "批次更新裝置的登錄資訊（{count}）"
     },
     "inject": {
       "mesaProfile": "MESA 策略",
@@ -3312,7 +3316,8 @@
       "healthSent": "這次掃描中 Phoenix 傳送給 AI 服務商的確切內容。",
       "healthCoverage": "每個部分檢查了什麼，以及哪些部分已關閉、逾時或被略過。",
       "healthRemoveAll": "將一個核准加入佇列，移除此組中所有遺留的實體。",
-      "healthRemoveOne": "將一個核准加入佇列，移除這個遺留的實體。"
+      "healthRemoveOne": "將一個核准加入佇列，移除這個遺留的實體。",
+      "healthSetSuggestedAreas": "將一個核准加入佇列，把這裡的每個裝置移到其名稱所指的那個區域。"
     },
     "guide": {
       "title": "指南",
@@ -3712,7 +3717,8 @@
       "sentReview": "用於審閱",
       "removeAll": "全部移除（{count}）",
       "removeOne": "移除",
-      "removeExplain": "它的整合已不再提供它。移除會刪除它的登錄項目，Phoenix 無法復原。它會等待你的核准。"
+      "removeExplain": "它的整合已不再提供它。移除會刪除它的登錄項目，Phoenix 無法復原。它會等待你的核准。",
+      "setSuggestedAreas": "設定建議的區域（{count}）"
     }
   },
   "voice": {

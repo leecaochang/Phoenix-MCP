@@ -769,7 +769,8 @@
       "integration.subentry.create": "{subject} toevoegen aan integratie {label}",
       "integration.subentry.reconfigure": "{subject} van integratie {label} herconfigureren",
       "repair.fix": "Reparatie uitvoeren: {label}",
-      "delete_entity.bulk": "Registervermeldingen van entiteiten in bulk verwijderen ({count})"
+      "delete_entity.bulk": "Registervermeldingen van entiteiten in bulk verwijderen ({count})",
+      "set_device.bulk": "Apparaatregistergegevens van apparaten in bulk bijwerken ({count})"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -931,7 +932,8 @@
       "planIntro": "Deze correcties komen uit één verzoek van de gezondheidscheck. Haal het vinkje weg bij de correcties die je niet wilt: de aangevinkte worden uitgevoerd, de andere afgewezen.",
       "planApprove": "Aangevinkte goedkeuren ({count})",
       "planLeftOut": "Weggelaten uit het gezondheidsplan.",
-      "batchFailedEach": "Niet toegepast: {count}. Eerste reden: {reason}"
+      "batchFailedEach": "Niet toegepast: {count}. Eerste reden: {reason}",
+      "previewDevicesHeading": "Apparaten ({count})"
     },
     "agentchat": {
       "accessKey": "Toegangssleutel",
@@ -2712,7 +2714,9 @@
       "repair.fix.title": "Reparatie uitvoeren: {label}",
       "repair.fix.body": "Phoenix voert de eigen oplossing van de integratie voor deze reparatie uit en beantwoordt die met de waarden van de agent hieronder. De integratie bepaalt wat de oplossing wijzigt, en Phoenix kan dit niet terugdraaien.",
       "delete_entity.bulk.title": "Entiteiten in bulk verwijderen ({count})",
-      "delete_entity.bulk.body": "Hiermee wordt de registervermelding van elke onderstaande entiteit verwijderd. Een entiteit die haar integratie nog levert, kan terugkomen; een verweesde blijft weg."
+      "delete_entity.bulk.body": "Hiermee wordt de registervermelding van elke onderstaande entiteit verwijderd. Een entiteit die haar integratie nog levert, kan terugkomen; een verweesde blijft weg.",
+      "set_device.bulk.title": "Apparaten in bulk bijwerken ({count})",
+      "set_device.bulk.body": "Hiermee wordt de eigen registerwijziging van elk hieronder vermeld apparaat toegepast."
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",
@@ -3393,7 +3397,8 @@
       "healthSent": "Precies wat Phoenix voor deze scan naar de AI-aanbieder heeft gestuurd.",
       "healthCoverage": "Wat elk onderdeel heeft gecontroleerd, en welke uit stonden, geen tijd meer hadden of zijn overgeslagen.",
       "healthRemoveAll": "Eén goedkeuring in de wachtrij zetten die alle overgebleven entiteiten in deze groep verwijdert.",
-      "healthRemoveOne": "Een goedkeuring in de wachtrij zetten die deze overgebleven entiteit verwijdert."
+      "healthRemoveOne": "Een goedkeuring in de wachtrij zetten die deze overgebleven entiteit verwijdert.",
+      "healthSetSuggestedAreas": "Eén goedkeuring in de wachtrij zetten die elk apparaat hier naar de ruimte verplaatst die zijn naam aangeeft."
     },
     "guide": {
       "title": "Gids",
@@ -3793,7 +3798,8 @@
       "sentReview": "Voor de beoordeling",
       "removeAll": "Alle {count} verwijderen",
       "removeOne": "Verwijderen",
-      "removeExplain": "Haar integratie levert haar niet meer. Verwijderen wist haar registervermelding, en Phoenix kan die niet terughalen. Het wacht op je goedkeuring."
+      "removeExplain": "Haar integratie levert haar niet meer. Verwijderen wist haar registervermelding, en Phoenix kan die niet terughalen. Het wacht op je goedkeuring.",
+      "setSuggestedAreas": "Voorgestelde ruimtes instellen ({count})"
     }
   }
 }

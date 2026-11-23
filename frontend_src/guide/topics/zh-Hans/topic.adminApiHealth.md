@@ -71,7 +71,9 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 
 `fix` 以你的健康检查访问身份，把无需选择的修复加入队列，例如绘制 Zigbee 网状网络地图或删除遗留实体。它返回 `outcome`（扫描等待批准时为 `pending_approval`）以及已排队请求的 `approval_id`。修复需要选择的发现返回 `conflict` 和 `adminError.healthFixNeedsAgent`。
 
-`fixes` 接收 `refs`，即同一类、共享同一修复的发现（例如遗留实体），并按批量上限用尽量少的审批把该修复加入队列。它返回 `queued`，每项包含 `outcome`、`approval_id` 和 `count`。`refs` 不是列表时返回 `invalid_request` 和 `adminError.healthRefsInvalid`；没有共享修复的发现返回 `conflict` 和 `adminError.healthFixNeedsAgent`。
+`fixes` 接收 `refs`，即同一类、共享同一修复的发现，例如遗留实体或只有一个建议区域的设备。它按批量上限用尽量少的审批把该修复加入队列。
+
+它返回 `queued`，每项包含 `outcome`、`approval_id` 和 `count`。`refs` 不是列表时返回 `invalid_request` 和 `adminError.healthRefsInvalid`；没有共享修复的发现返回 `conflict` 和 `adminError.healthFixNeedsAgent`。
 
 ## 忽略 {#ignores}
 

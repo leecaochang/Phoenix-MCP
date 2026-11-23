@@ -615,7 +615,8 @@
       "planIntro": "Estas correcciones proceden de una sola solicitud de la revisión de salud. Desmarque las que no quiera: las marcadas se ejecutan y las demás se rechazan.",
       "planApprove": "Aprobar marcadas ({count})",
       "planLeftOut": "Excluida del plan de salud.",
-      "batchFailedEach": "No se aplicaron: {count}. Primer motivo: {reason}"
+      "batchFailedEach": "No se aplicaron: {count}. Primer motivo: {reason}",
+      "previewDevicesHeading": "Dispositivos ({count})"
     },
     "wizard": {
       "accessSub": "Seleccione el triángulo junto a <code>light</code> para abrir el grupo de luces. Muestra sus dispositivos de luz; seleccione el triángulo junto a un dispositivo para ver sus entidades. O escriba el nombre de su luz en el cuadro de filtro. Después seleccione <strong>W</strong> en una luz que pueda comprobar, para que el agente pueda leerla y controlarla. Puede añadir más permisos más adelante.",
@@ -1074,7 +1075,8 @@
       "integration.subentry.create": "Añadir {subject} a la integración {label}",
       "integration.subentry.reconfigure": "Reconfigurar {subject} de la integración {label}",
       "repair.fix": "Corregir reparación: {label}",
-      "delete_entity.bulk": "Eliminar en bloque las entradas del registro de entidades ({count})"
+      "delete_entity.bulk": "Eliminar en bloque las entradas del registro de entidades ({count})",
+      "set_device.bulk": "Actualizar en bloque los metadatos del registro de dispositivos ({count})"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2520,7 +2522,9 @@
       "repair.fix.title": "Corregir reparación: {label}",
       "repair.fix.body": "Phoenix ejecutará la corrección propia de la integración para esta reparación, respondiéndola con los valores del agente que se muestran abajo. La integración decide qué cambia la corrección, y Phoenix no puede revertirla.",
       "delete_entity.bulk.title": "Eliminar entidades en bloque ({count})",
-      "delete_entity.bulk.body": "Esto eliminará la entrada del registro de cada entidad de la lista. Una entidad que su integración aún proporciona puede volver; una huérfana no vuelve."
+      "delete_entity.bulk.body": "Esto eliminará la entrada del registro de cada entidad de la lista. Una entidad que su integración aún proporciona puede volver; una huérfana no vuelve.",
+      "set_device.bulk.title": "Actualizar dispositivos en bloque ({count})",
+      "set_device.bulk.body": "Esto aplicará el cambio de registro propio de cada dispositivo de la lista."
     },
     "common": {
       "after": "Después",
@@ -3306,7 +3310,8 @@
       "healthSent": "Exactamente lo que Phoenix envió al proveedor de IA para este análisis.",
       "healthCoverage": "Lo que revisó cada sección y cuáles estaban desactivadas, se quedaron sin tiempo o se omitieron.",
       "healthRemoveAll": "Poner en cola una aprobación que quita todas las entidades sobrantes de este grupo.",
-      "healthRemoveOne": "Poner en cola una aprobación que quita esta entidad sobrante."
+      "healthRemoveOne": "Poner en cola una aprobación que quita esta entidad sobrante.",
+      "healthSetSuggestedAreas": "Poner en cola una aprobación que mueve cada dispositivo de aquí al área que sugiere su nombre."
     },
     "guide": {
       "title": "Guía",
@@ -3706,7 +3711,8 @@
       "sentReview": "Para la revisión",
       "removeAll": "Quitar las {count}",
       "removeOne": "Quitar",
-      "removeExplain": "Su integración ya no la proporciona. Quitarla elimina su entrada del registro y Phoenix no puede recuperarla. Espera tu aprobación."
+      "removeExplain": "Su integración ya no la proporciona. Quitarla elimina su entrada del registro y Phoenix no puede recuperarla. Espera tu aprobación.",
+      "setSuggestedAreas": "Asignar las áreas sugeridas ({count})"
     }
   },
   "notification": {

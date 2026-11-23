@@ -13,11 +13,12 @@ import { t } from "../i18n";
 type Preview = Record<string, unknown>;
 
 /** Keys drawn in their own section, so they never repeat as plain rows. */
-const STRUCTURED_KEYS = new Set(["approval_reason", "warning", "warnings", "relationships", "phoenix_configuration", "mesa", "entities"]);
+const STRUCTURED_KEYS = new Set(["approval_reason", "warning", "warnings", "relationships", "phoenix_configuration", "mesa", "entities", "devices"]);
 
 /** Row labels for preview fields that several tools share; any other key shows as it is. */
 const FIELD_LABEL_KEYS: Record<string, string> = {
   name: "perms.colName",
+  name_change: "perms.colName",
   area_id: "mesa.scopeLabelArea",
   helper_type: "approvals.previewFieldHelperType",
   domain: "perms.typeDomain",
@@ -218,7 +219,7 @@ function mesaRows(mesa: unknown): Array<{ key: string; label: string; value: str
     const decision = decisionLabel(item.decision);
     if (!decision) return [];
     const reason = typeof item.reason === "string" && item.reason ? item.reason : "";
-    const entity = typeof item.entity_id === "string" ? item.entity_id : "";
+    const entity = typeof item.entity_id === "string" ? item.entity_id : typeof item.device_id === "string" ? item.device_id : "";
     const value = reason ? t("common.labelValue", { label: decision, value: reason }) : decision;
     return [{ key: `mesa-${index}`, label: t("audit.rowMesa"), value: entity ? t("common.labelValue", { label: entity, value }) : value }];
   });
@@ -258,9 +259,9 @@ export function MesaPreviewBlock({ mesa }: { mesa: Record<string, unknown> }) {
 }
 
 /** A system action's preview, laid out for a decision, with the full data folded below. */
-/** One entity of a batch: its name and ID, then each field it changes. */
+/** One entity or device of a batch: its name and ID, then each field it changes. */
 function entityRowText(row: Record<string, unknown>): string {
-  const id = typeof row.entity_id === "string" ? row.entity_id : "";
+  const id = typeof row.entity_id === "string" ? row.entity_id : typeof row.device_id === "string" ? row.device_id : "";
   const name = typeof row.name === "string" && row.name && row.name !== id ? row.name : "";
   const who = name ? t("approvals.previewEntityNamed", { name, id }) : id;
   const changes = Object.entries(row)
@@ -299,6 +300,7 @@ export function ActionPreview({ preview }: { preview: Preview }) {
   const relationships = isRecord(preview.relationships) ? preview.relationships : null;
   const references = (Array.isArray(preview.phoenix_configuration) ? preview.phoenix_configuration : []).filter(isRecord);
   const entities = (Array.isArray(preview.entities) ? preview.entities : []).filter(isRecord);
+  const devices = (Array.isArray(preview.devices) ? preview.devices : []).filter(isRecord);
   const happens = warnings.length > 0 || rows.length > 0 || mesaNotes.length > 0 || serviceMesa !== null;
   return (
     <div className="action-preview">
@@ -339,6 +341,14 @@ export function ActionPreview({ preview }: { preview: Preview }) {
           <h4 className="action-preview-heading">{t("approvals.previewEntitiesHeading", { count: entities.length })}</h4>
           <ul className="action-preview-list">
             {entities.map((row, i) => <li key={i}>{entityRowText(row)}</li>)}
+          </ul>
+        </section>
+      )}
+      {devices.length > 0 && (
+        <section className="action-preview-section">
+          <h4 className="action-preview-heading">{t("approvals.previewDevicesHeading", { count: devices.length })}</h4>
+          <ul className="action-preview-list">
+            {devices.map((row, i) => <li key={i}>{entityRowText(row)}</li>)}
           </ul>
         </section>
       )}

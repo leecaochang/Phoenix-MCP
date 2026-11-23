@@ -194,7 +194,8 @@
       "planIntro": "These fixes came from one Health checkup request. Untick any you don't want: the ticked ones run, and the others are rejected.",
       "planApprove": "Approve ticked ({count})",
       "planLeftOut": "Left out of the Health plan.",
-      "batchFailedEach": "Didn't apply: {count}. First reason: {reason}"
+      "batchFailedEach": "Didn't apply: {count}. First reason: {reason}",
+      "previewDevicesHeading": "Devices ({count})"
     },
     "caps": {
       "cap_config_read": {
@@ -993,7 +994,8 @@
       "healthSent": "Exactly what Phoenix sent to the AI provider for this scan.",
       "healthCoverage": "What each section checked, and which were turned off, ran out of time or were skipped.",
       "healthRemoveAll": "Queue one approval that removes every left-over entity in this group.",
-      "healthRemoveOne": "Queue an approval that removes this left-over entity."
+      "healthRemoveOne": "Queue an approval that removes this left-over entity.",
+      "healthSetSuggestedAreas": "Queue one approval that moves each device here into the one area its name suggests."
     },
     "guide": {
       "title": "Guide",
@@ -2421,6 +2423,7 @@
       "send_notification": "Send a notification to {target}",
       "set_dashboard_config": "Set dashboard layout '{label}'",
       "set_device": "Update device registry metadata ({fields}) for {device_id}",
+      "set_device.bulk": "Update device registry metadata for devices in bulk ({count})",
       "set_entity": "Update registry metadata ({fields}) for {entity_id}",
       "set_entity.bulk": "Update registry metadata ({fields}) for entities in bulk ({count})",
       "statistic.adjust_sum": "Adjust the statistics sum of {statistic_id}",
@@ -2996,6 +2999,8 @@
       "set_dashboard_config.body": "This will apply the proposed configuration change.",
       "set_dashboard_config.title": "Set dashboard layout '{label}'",
       "set_device.body": "This will apply the proposed configuration change.",
+      "set_device.bulk.body": "This will apply each device's own registry change listed below.",
+      "set_device.bulk.title": "Update devices in bulk ({count})",
       "set_device.title": "Update device registry metadata ({fields}) for {device_id}",
       "set_entity.body": "This will apply the proposed configuration change.",
       "set_entity.bulk.body": "This will apply the same registry change to each entity listed below.",
@@ -3724,7 +3729,8 @@
       "sentReview": "For the review",
       "removeAll": "Remove all {count}",
       "removeOne": "Remove",
-      "removeExplain": "Its integration no longer provides it. Removing it deletes its registry entry, and Phoenix can't bring it back. It waits for your approval."
+      "removeExplain": "Its integration no longer provides it. Removing it deletes its registry entry, and Phoenix can't bring it back. It waits for your approval.",
+      "setSuggestedAreas": "Set suggested areas ({count})"
     }
   },
   "notification": {

@@ -1235,7 +1235,8 @@
       "integration.subentry.create": "向集成 {label} 添加 {subject}",
       "integration.subentry.reconfigure": "重新配置集成 {label} 的 {subject}",
       "repair.fix": "执行修复：{label}",
-      "delete_entity.bulk": "批量删除实体的注册表条目（{count}）"
+      "delete_entity.bulk": "批量删除实体的注册表条目（{count}）",
+      "set_device.bulk": "批量更新设备的注册表信息（{count}）"
     },
     "approvals": {
       "approve": "批准",
@@ -1397,7 +1398,8 @@
       "planIntro": "这些修复来自一次健康检查请求。取消勾选不需要的项：已勾选的会执行，其余的会被拒绝。",
       "planApprove": "批准已勾选的项（{count}）",
       "planLeftOut": "未纳入健康检查计划。",
-      "batchFailedEach": "未生效：{count}。第一个原因：{reason}"
+      "batchFailedEach": "未生效：{count}。第一个原因：{reason}",
+      "previewDevicesHeading": "设备（{count}）"
     },
     "accessKeys": {
       "announceAllHelp": "向此密钥的智能体提供所有工具，包括它无法使用的工具。仅用于排查问题；会消耗更多 token。",
@@ -2625,7 +2627,9 @@
       "repair.fix.title": "执行修复：{label}",
       "repair.fix.body": "Phoenix 将运行集成自身针对此修复项的修复，并用下方显示的代理值作答。修复会更改什么由集成决定，Phoenix 无法回滚。",
       "delete_entity.bulk.title": "批量删除实体（{count}）",
-      "delete_entity.bulk.body": "这会删除下列每个实体的注册表条目。集成仍在提供的实体可能会重新出现；孤立的实体会一直消失。"
+      "delete_entity.bulk.body": "这会删除下列每个实体的注册表条目。集成仍在提供的实体可能会重新出现；孤立的实体会一直消失。",
+      "set_device.bulk.title": "批量更新设备（{count}）",
+      "set_device.bulk.body": "这会为下列每个设备应用它自己的注册表更改。"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -3306,7 +3310,8 @@
       "healthSent": "这次扫描中 Phoenix 发送给 AI 服务商的确切内容。",
       "healthCoverage": "每个部分检查了什么，以及哪些部分已关闭、超时或被跳过。",
       "healthRemoveAll": "将一个审批加入队列，删除此组中所有遗留的实体。",
-      "healthRemoveOne": "将一个审批加入队列，删除这个遗留的实体。"
+      "healthRemoveOne": "将一个审批加入队列，删除这个遗留的实体。",
+      "healthSetSuggestedAreas": "将一个审批加入队列，把这里的每个设备移到其名称所指的那个区域。"
     },
     "guide": {
       "title": "指南",
@@ -3706,7 +3711,8 @@
       "sentReview": "用于审阅",
       "removeAll": "全部删除（{count}）",
       "removeOne": "删除",
-      "removeExplain": "它的集成已不再提供它。删除会移除它的注册表条目，Phoenix 无法恢复。它会等待你的批准。"
+      "removeExplain": "它的集成已不再提供它。删除会移除它的注册表条目，Phoenix 无法恢复。它会等待你的批准。",
+      "setSuggestedAreas": "设置建议的区域（{count}）"
     }
   },
   "notification": {

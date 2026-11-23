@@ -10,7 +10,7 @@ tool_registration.
 
 from __future__ import annotations
 
-from .const import BACKUP_COMPLETION_WAIT_SECONDS, GET_STATE_MAX_IDS, LIST_FILES_DEFAULT_LIMIT, LIST_FILES_MAX_LIMIT, ORIENTATION_GUIDANCE, PATCH_DASHBOARD_MAX_CHANGES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_TARGET_MAX_GROUPS, SERVICE_TARGET_MAX_IDS, SET_ENTITY_MAX_BATCH, DELETE_ENTITY_MAX_BATCH
+from .const import BACKUP_COMPLETION_WAIT_SECONDS, GET_STATE_MAX_IDS, LIST_FILES_DEFAULT_LIMIT, LIST_FILES_MAX_LIMIT, ORIENTATION_GUIDANCE, PATCH_DASHBOARD_MAX_CHANGES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_TARGET_MAX_GROUPS, SERVICE_TARGET_MAX_IDS, SET_ENTITY_MAX_BATCH, DELETE_ENTITY_MAX_BATCH, SET_DEVICE_MAX_BATCH
 
 _SYSTEM_LOG_DETAIL_PROPERTIES = {
     "detail_ref": {
@@ -1434,16 +1434,24 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "user-disabled devices may be toggled, and a disabled owning config entry prevents enable. Name, area, "
             "and enabled-state changes require every attached registry entity to remain writable; label-only edits "
             "do not. Device rename and enable/disable are evaluated against every attached entity's fully inherited "
-            "MESA profile and may be blocked or merged into the normal approval. Captured in version history."
+            "MESA profile and may be blocked or merged into the normal approval. Captured in version history. To "
+            f"change many devices, each its own way (such as moving each into its area), send devices (up to {SET_DEVICE_MAX_BATCH}) "
+            "instead of device_id and changes: one approval covers the batch, each device is checked on its own, and the "
+            "result lists each device's changes or its refusal."
         ),
         "cap": "cap_registry_write",
         "inputSchema": {
             "type": "object",
             "properties": {
+                "devices": {"type": "array", "minItems": 1, "maxItems": SET_DEVICE_MAX_BATCH,
+                            "description": "Devices to change, each with its own changes. Send this or device_id and changes.",
+                            "items": {"type": "object", "required": ["device_id", "changes"], "additionalProperties": False,
+                                      "properties": {"device_id": {"type": "string", "description": "The device registry id."},
+                                                     "changes": {"type": "object", "minProperties": 1,
+                                                                 "description": "This device's changes, as in changes."}}}},
                 "device_id": {"type": "string", "description": "The device registry id."},
                 "changes": {"type": "object", "minProperties": 1, "description": "User-controlled device metadata changes.", "additionalProperties": False, "properties": {"name": {"type": ["string", "null"], "description": "Display-name override; null restores the integration-provided name. Non-empty names cannot contain only quotes and whitespace."}, "area_id": {"type": ["string", "null"], "description": "Area assignment."}, "enabled": {"type": "boolean", "description": "Enabled state."}, "add_labels": {"type": "array", "items": {"type": "string"}, "description": "Label IDs to add."}, "remove_labels": {"type": "array", "items": {"type": "string"}, "description": "Label IDs to remove."}}},
             },
-            "required": ["device_id", "changes"],
         },
     },
     {

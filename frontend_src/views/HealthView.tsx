@@ -682,20 +682,24 @@ function BatteryChart({ finding }: { finding: HealthFinding }) {
 }
 
 /** Fixes the panel queues for a whole group at once, in as few approvals as the server allows. */
-const GROUP_FIXES: Record<string, { label: string; help: string }> = {
-  entity_remove: { label: "health.removeAll", help: "help.healthRemoveAll" },
+const GROUP_FIXES: Record<string, { label: string; help: string; icon: IconName; eligible?: (f: HealthFinding) => boolean }> = {
+  entity_remove: { label: "health.removeAll", help: "help.healthRemoveAll", icon: "delete" },
+  // Only devices with one clear suggested area; the rest wait for a choice.
+  device_area: { label: "health.setSuggestedAreas", help: "help.healthSetSuggestedAreas", icon: "check",
+    eligible: (f) => typeof f.fix?.suggested === "string" && !!f.fix.suggested },
 };
 
 function GroupFix({ h, members }: { h: HealthState; members: HealthFinding[] }) {
-  const open = members.filter((f) => f.status !== "fixed");
-  const kind = open[0]?.fix?.kind;
-  const group = kind && open.every((f) => f.fix?.kind === kind) ? GROUP_FIXES[kind] : undefined;
+  const kind = members[0]?.fix?.kind;
+  const config = kind && members.every((f) => f.fix?.kind === kind) ? GROUP_FIXES[kind] : undefined;
+  const open = members.filter((f) => f.status !== "fixed" && (config?.eligible?.(f) ?? true));
+  const group = open.length > 0 ? config : undefined;
   if (!group) return null;
   const waiting = open.filter((f) => f.ref in h.queued);
   const approvals = [...new Set(waiting.map((f) => h.queued[f.ref]).filter(Boolean))];
   return (
     <>
-      <ActionButton icon="delete" label={t(group.label, { count: localeNumber(open.length) })} help={group.help}
+      <ActionButton icon={group.icon} label={t(group.label, { count: localeNumber(open.length) })} help={group.help}
         busy={h.busy === `group:${open[0].ref}`} disabled={!!h.scanning || waiting.length === open.length}
         onClick={() => void h.queueGroupFix(open.map((f) => f.ref))} />
       {waiting.length > 0 && (

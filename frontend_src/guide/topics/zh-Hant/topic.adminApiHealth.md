@@ -71,7 +71,9 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 
 `fix` 以你的健康檢查存取身分，把無需選擇的修復加入佇列，例如繪製 Zigbee 網狀網路地圖或移除遺留實體。它傳回 `outcome`（掃描等待核准時為 `pending_approval`）以及已排入佇列請求的 `approval_id`。修復需要選擇的發現傳回 `conflict` 和 `adminError.healthFixNeedsAgent`。
 
-`fixes` 接收 `refs`，即同一類、共享同一修復的發現（例如遺留實體），並依批次上限以盡量少的核准把該修復加入佇列。它傳回 `queued`，每項包含 `outcome`、`approval_id` 和 `count`。`refs` 不是清單時傳回 `invalid_request` 和 `adminError.healthRefsInvalid`；沒有共享修復的發現傳回 `conflict` 和 `adminError.healthFixNeedsAgent`。
+`fixes` 接收 `refs`，即同一類、共享同一修復的發現，例如遺留實體或只有一個建議區域的裝置。它依批次上限以盡量少的核准把該修復加入佇列。
+
+它傳回 `queued`，每項包含 `outcome`、`approval_id` 和 `count`。`refs` 不是清單時傳回 `invalid_request` 和 `adminError.healthRefsInvalid`；沒有共享修復的發現傳回 `conflict` 和 `adminError.healthFixNeedsAgent`。
 
 ## 忽略 {#ignores}
 
