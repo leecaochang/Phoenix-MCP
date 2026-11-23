@@ -3692,7 +3692,7 @@
       "evidencePerMinute": "每分鐘訊息數",
       "evidenceLastBackup": "最近一次協調器備份",
       "mapMesh": "繪製網狀網路地圖",
-      "mapMeshExplain": "繪製網狀網路地圖可以找出其他裝置依賴的路由器和弱連結。它會使 Zigbee 網狀網路變慢最多兩分鐘，而且只在你核准後執行。",
+      "mapMeshExplain": "繪製網狀網路地圖可以找出其他裝置依賴的路由器和弱連結。執行時 Zigbee 網狀網路會變慢，在大型網狀網路上可能需要幾分鐘，而且只在你核准後執行。",
       "fixQueued": "正在核准中等待你的核准。"
     }
   },

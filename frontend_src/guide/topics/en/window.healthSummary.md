@@ -35,6 +35,8 @@ After the scan, the Health model set in [{{label:settings.healthLabel}}](guide:w
 
 For each finding it decides whether the finding needs attention, is probably fine for this home, or can't be told, and gives a one-line reason. It can also raise or lower a severity.
 
+Many findings of one kind are reviewed together, from a few examples, the way the Findings window folds them. High findings and safety devices, such as smoke sensors and locks, are always reviewed one by one. A long list is reviewed in up to four calls made at the same time; anything past that is counted as not reviewed.
+
 It names causes several findings share, such as devices in one room that dropped off at the same minute, under **{{label:health.causesTitle}}**. **{{label:health.whatReviewerSent}}** shows what it received: names with email addresses replaced, areas, evidence and log excerpts. Findings about devices MESA prohibits are never sent.
 
 Without an AI model in Agent Chat or Settings, a decision model account gives verdicts without reasons. Without either, the scan's rules alone rank the findings, and this window says so.

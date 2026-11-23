@@ -50,6 +50,8 @@ DELETE /api/phoenix-mcp/admin/health/report
 
 `scan.triage` 說明由誰審閱了發現：`by` 為 `model`、`decision`，或無人審閱時為 `null`。它還包含 `model`、`judged`、`unjudged` 和 `causes`，每項 `causes` 包含 `cause` 及其涵蓋的 `refs`。`sent` 是模型收到的內容。
 
+帶有 `count` 的列代表同一類的這麼多個發現，並附幾個 `examples`；審閱用了多次呼叫時會出現 `calls`。
+
 被審閱的發現帶有 `verdict`（`expected`、`real`、`unsure`）、`verdict_by`（`admin`、`model`、`decision`）和 `triage`（模型自己的回答）。其 `severity` 是審閱後的嚴重程度；規則給出不同嚴重程度時會出現 `rule_severity`。
 
 `control` 部分的發現完全來自模型：`scan.control_review` 包含 `model`、它審閱的裝置數 `judged`，以及 `sent` 中它收到的內容。沒有模型能審閱時，`coverage.control` 為 `skipped`，`reason` 為 `no_model` 或 `model_answer`。

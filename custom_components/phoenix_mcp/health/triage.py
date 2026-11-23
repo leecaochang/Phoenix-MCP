@@ -42,9 +42,19 @@ VERDICTS = ("expected", "real", "unsure")
 OVERRIDE_VERDICTS = ("expected", "real")
 SEVERITIES = ("high", "medium", "low")
 _SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
-MAX_TRIAGE_FINDINGS = 150
+# Rows, single findings or folded groups, across every call of one review.
+MAX_TRIAGE_ROWS = 600
+# More findings of one kind than this go to the review as one row with a few examples, the way the
+# Findings window folds them; never High findings or safety devices, which are judged one by one.
+GROUP_MIN = 8
+GROUP_EXAMPLES = 5
+_SAFETY_CLASSES = frozenset({"smoke", "carbon_monoxide", "gas", "moisture", "safety", "tamper", "lock"})
+_SAFETY_DOMAINS = frozenset({"lock", "alarm_control_panel", "siren"})
 # Characters of findings sent; findings past it are left unjudged, never cut in half.
 MAX_TRIAGE_CHARS = 48000
+# A review larger than one call's budget splits into calls made together, at most this many; the
+# rest are counted as not reviewed.
+MAX_TRIAGE_CALLS = 4
 MAX_DECISION_FINDINGS = 30
 # The model's reasons and causes are shown whole: the prompt asks for 20 and 60 words, and nothing
 # is trimmed below this ceiling, which only a runaway answer reaches.
@@ -54,7 +64,7 @@ MODEL_TEXT_CEILING = 2000
 _SENTENCE_END = re.compile(r"(?<!\be\.g\.)(?<!\bi\.e\.)(?<!\bvs\.)(?<!\betc\.)(?<=[.!?])\s+(?=[A-Z])|(?<=[。！？])\s*")
 MAX_CAUSES = 8
 _TEXT_LIMIT = 300
-_LIST_LIMIT = 10
+_LIST_LIMIT = 6
 _EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 _ISO_TIME = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}")
 _FENCE = re.compile(r"^```[a-zA-Z]*\n|\n?```\s*$")
@@ -71,6 +81,8 @@ TRIAGE_SYSTEM = (
     "severity unless you have a reason. Safety devices (smoke, carbon monoxide, water leak, alarm, locks) "
     "that are offline or low on battery stay real and keep at least the rule's severity.\n"
     "- reason: one short sentence, at most 20 words, a reason the administrator can check.\n"
+    "A row with a count stands for that many findings of one kind; its examples show a few of them. Its "
+    "verdict, severity and reason apply to every one, so call it expected only when all of them would be.\n"
     "Also name causes several findings share, such as devices in one area that dropped off at the same minute "
     "or one integration behind many failures, each with the ids it covers and at most 60 words of cause.\n"
     "Times are the home's local time; quote them that way. home_events lists when Home Assistant started (and "
@@ -169,22 +181,103 @@ def _candidates(scan: dict[str, Any], overrides: dict[str, Any]) -> list[dict[st
     return sorted(findings, key=lambda item: (_SEVERITY_ORDER.get(str(item.get("severity")), 3), item.get("section") == "tidy"))
 
 
-def triage_payload(hass: HomeAssistant, scan: dict[str, Any], overrides: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
-    """The findings sent, within budget, and the map from their short ids back to refs."""
-    rows: list[dict[str, Any]] = []
-    ids: dict[str, str] = {}
+def _safety(hass: HomeAssistant, finding: dict[str, Any]) -> bool:
+    """Whether a finding is about a smoke, gas, leak or alarm sensor, a lock or a siren."""
+    kind, object_id = finding.get("object_kind"), str(finding.get("object_id") or "")
+    if kind == "entity":
+        entity_ids = [object_id]
+    elif kind == "device":
+        entity_ids = [entry.entity_id for entry in er.async_get(hass).entities.get_entries_for_device_id(object_id)]
+    else:
+        return False
+    for entity_id in entity_ids:
+        state = hass.states.get(entity_id)
+        if entity_id.partition(".")[0] in _SAFETY_DOMAINS or (
+                state is not None and state.attributes.get("device_class") in _SAFETY_CLASSES):
+            return True
+    return False
+
+
+def _units(hass: HomeAssistant, candidates: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """The findings as the review takes them: one at a time, or many of one kind together."""
+    kinds: dict[tuple[Any, Any, Any], list[dict[str, Any]]] = {}
+    units: list[list[dict[str, Any]]] = []
+    for finding in candidates:
+        if finding.get("severity") == "high" or _safety(hass, finding):
+            units.append([finding])
+        else:
+            kinds.setdefault((finding.get("section"), finding.get("problem"), finding.get("severity")), []).append(finding)
+    for members in kinds.values():
+        units.extend([members] if len(members) > GROUP_MIN else [[finding] for finding in members])
+    return sorted(units, key=lambda unit: (_SEVERITY_ORDER.get(str(unit[0].get("severity")), 3),
+                                           unit[0].get("section") == "tidy", -len(unit)))
+
+
+def _group_row(hass: HomeAssistant, members: list[dict[str, Any]], row_id: str) -> dict[str, Any]:
+    first = members[0]
+    examples = []
+    for finding in members[:GROUP_EXAMPLES]:
+        example = {key: value for key, value in _row(hass, finding, "").items()
+                   if key in ("name", "area", "since", "params", "object")}
+        examples.append(example)
+    return {"id": row_id, "section": first.get("section"), "problem": first.get("problem"),
+            "severity": first.get("severity"), "count": len(members), "examples": examples,
+            "fixable": all(bool(finding.get("fix")) for finding in members)}
+
+
+Batch = tuple[dict[str, Any], dict[str, list[str]]]
+
+
+def triage_batches(hass: HomeAssistant, scan: dict[str, Any], overrides: dict[str, Any]) -> list[Batch]:
+    """The review's calls: each one's payload within budget, and its row ids mapped back to refs.
+
+    Rows go most severe first; one that does not fit the call being filled starts the next, and a
+    row too big for any call is left out whole. Every call carries the same home events.
+    """
     events = _scrub_events(scan.get("home_events"))
-    size = len(TRIAGE_SYSTEM) + len(json.dumps(events, ensure_ascii=False, default=str))
-    for finding in _candidates(scan, overrides)[:MAX_TRIAGE_FINDINGS]:
-        row_id = f"f{len(rows) + 1}"
-        row = _row(hass, finding, row_id)
+    base = len(TRIAGE_SYSTEM) + len(json.dumps(events, ensure_ascii=False, default=str))
+    batches: list[Batch] = []
+    rows: list[dict[str, Any]] = []
+    ids: dict[str, list[str]] = {}
+    size, count = base, 0
+
+    def close() -> None:
+        if rows:
+            batches.append(({"now": _scrub(scan.get("finished_at")), "home_events": events, "findings": list(rows)}, dict(ids)))
+
+    for unit in _units(hass, _candidates(scan, overrides))[:MAX_TRIAGE_ROWS]:
+        row_id = f"f{count + 1}"
+        row = _row(hass, unit[0], row_id) if len(unit) == 1 else _group_row(hass, unit, row_id)
         cost = len(json.dumps(row, ensure_ascii=False, default=str))
+        if base + cost > MAX_TRIAGE_CHARS:
+            continue
         if size + cost > MAX_TRIAGE_CHARS:
-            break
+            close()
+            if len(batches) == MAX_TRIAGE_CALLS:
+                return batches
+            rows, ids, size = [], {}, base
+        count += 1
         size += cost
         rows.append(row)
-        ids[row_id] = str(finding.get("ref"))
-    return {"now": _scrub(scan.get("finished_at")), "home_events": events, "findings": rows}, ids
+        ids[row_id] = [str(finding.get("ref")) for finding in unit]
+    close()
+    return batches
+
+
+def merged(batches: list[Batch], scan: dict[str, Any]) -> Batch:
+    """Every call's rows as one payload, and every row id mapped back to its refs: what was sent."""
+    if not batches:
+        return {"now": _scrub(scan.get("finished_at")), "home_events": _scrub_events(scan.get("home_events")),
+                "findings": []}, {}
+    payload = {**batches[0][0], "findings": [row for batch, _ids in batches for row in batch["findings"]]}
+    if len(batches) > 1:
+        payload["calls"] = len(batches)
+    return payload, {row_id: refs for _payload, ids in batches for row_id, refs in ids.items()}
+
+
+def triage_payload(hass: HomeAssistant, scan: dict[str, Any], overrides: dict[str, Any]) -> Batch:
+    """What a review of this scan sends, as one payload."""
+    return merged(triage_batches(hass, scan, overrides), scan)
 
 
 def _scrub_events(events: Any) -> dict[str, Any]:
@@ -237,8 +330,11 @@ def _reason(value: Any, limit: int = MODEL_TEXT_CEILING) -> str:
     return kept
 
 
-def parse_triage(text: str, ids: dict[str, str]) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]]] | None:
-    """Verdicts by ref and shared causes from the model's answer; None when it is not the JSON asked for."""
+def parse_triage(text: str, ids: dict[str, list[str]]) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]]] | None:
+    """Verdicts by ref and shared causes from the model's answer; None when it is not the JSON asked for.
+
+    A row standing for many findings gives each of them its verdict.
+    """
     answer = _json_object(text)
     if answer is None or not isinstance(answer.get("verdicts"), list):
         return None
@@ -247,12 +343,14 @@ def parse_triage(text: str, ids: dict[str, str]) -> tuple[dict[str, dict[str, An
         if not isinstance(item, dict) or item.get("id") not in ids or item.get("verdict") not in VERDICTS:
             continue
         severity = item.get("severity") if item.get("severity") in SEVERITIES else None
-        verdicts[ids[item["id"]]] = {"verdict": item["verdict"], "severity": severity, "reason": _reason(item.get("reason"))}
+        verdict = {"verdict": item["verdict"], "severity": severity, "reason": _reason(item.get("reason"))}
+        for ref in ids[item["id"]]:
+            verdicts[ref] = dict(verdict)
     causes: list[dict[str, Any]] = []
     for item in answer.get("causes") or []:
         if not isinstance(item, dict) or not isinstance(item.get("ids"), list):
             continue
-        refs = sorted({ids[row_id] for row_id in item["ids"] if row_id in ids})
+        refs = sorted({ref for row_id in item["ids"] if row_id in ids for ref in ids[row_id]})
         text_cause = _reason(item.get("cause"))
         if len(refs) > 1 and text_cause and len(causes) < MAX_CAUSES:
             causes.append({"refs": refs, "cause": text_cause})
@@ -290,24 +388,39 @@ async def triage_with_model(hass: HomeAssistant, data: Any, key: HealthGrantKey,
     cfg = store.resolve(instance_id, model or None) if instance_id else None
     if cfg is None or not cfg.model:
         return False
-    payload, ids = triage_payload(hass, scan, data.health_store.verdicts)
-    if not ids:
+    batches = triage_batches(hass, scan, data.health_store.verdicts)
+    if not batches:
         return False
     provider = build_provider(cfg)
-    turn = await _run_headless_turn(
-        hass, data, key, provider, async_get_clientsession(hass), "",
-        system=TRIAGE_SYSTEM + UNTRUSTED_TOOL_DATA, seed=json.dumps(payload, ensure_ascii=False, default=str),
-        client_ip=HEALTH_CLIENT_IP, max_iterations=1, routing_surface="chat",
-        routing_language=hass.config.language, response_only=True, closing_note=False,
-        turn_seconds=_headless_call_seconds(provider),
-    )
-    parsed = parse_triage(turn.text or "", ids)
-    if parsed is None:
-        _LOGGER.info("Health triage: the model's answer was not the requested JSON; the report keeps the rules' view")
+    session = async_get_clientsession(hass)
+
+    async def judge(payload: dict[str, Any], ids: dict[str, list[str]]) -> Any:
+        turn = await _run_headless_turn(
+            hass, data, key, provider, session, "",
+            system=TRIAGE_SYSTEM + UNTRUSTED_TOOL_DATA, seed=json.dumps(payload, ensure_ascii=False, default=str),
+            client_ip=HEALTH_CLIENT_IP, max_iterations=1, routing_surface="chat",
+            routing_language=hass.config.language, response_only=True, closing_note=False,
+            turn_seconds=_headless_call_seconds(provider),
+        )
+        return parse_triage(turn.text or "", ids)
+
+    answers = await asyncio.gather(*(judge(payload, ids) for payload, ids in batches), return_exceptions=True)
+    verdicts: dict[str, dict[str, Any]] = {}
+    causes: list[dict[str, Any]] = []
+    judged_ids: dict[str, list[str]] = {}
+    for (_payload, ids), answer in zip(batches, answers):
+        if isinstance(answer, BaseException) or answer is None:
+            _LOGGER.info("Health triage: one review call failed or did not answer as asked; its findings stay as the rules made them")
+            continue
+        verdicts.update(answer[0])
+        causes.extend(answer[1])
+        judged_ids.update(ids)
+    if not judged_ids:
         return False
-    verdicts, causes = parsed
-    apply_triage(scan, verdicts, causes, {"by": "model", "model": cfg.model, "sent": payload,
-                                          "unjudged": max(0, len(_candidates(scan, data.health_store.verdicts)) - len(ids))})
+    sent, _all = merged(batches, scan)
+    covered = sum(len(refs) for refs in judged_ids.values())
+    apply_triage(scan, verdicts, causes, {"by": "model", "model": cfg.model, "sent": sent,
+                                          "unjudged": max(0, len(_candidates(scan, data.health_store.verdicts)) - covered)})
     return True
 
 

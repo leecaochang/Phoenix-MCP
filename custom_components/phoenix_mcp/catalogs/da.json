@@ -3692,7 +3692,7 @@
       "evidencePerMinute": "Beskeder i minuttet",
       "evidenceLastBackup": "Seneste koordinatorbackup",
       "mapMesh": "Kortlæg meshet",
-      "mapMeshExplain": "Kortlægning af meshet finder routere, som andre enheder afhænger af, og svage forbindelser. Den gør Zigbee-meshet langsommere i op til to minutter og kører først, når du har godkendt den.",
+      "mapMeshExplain": "Kortlægning af meshet finder routere, som andre enheder afhænger af, og svage forbindelser. Den gør Zigbee-meshet langsommere, mens den kører, nogle minutter på et stort mesh, og kører først, når du har godkendt den.",
       "fixQueued": "Venter på din godkendelse under Godkendelser."
     }
   },

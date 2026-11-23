@@ -1565,7 +1565,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "only accessible Home Assistant device IDs, one opaque coordinator node, directional neighbor links, LQI, "
             "and allowlisted relationship values. IEEE and network addresses, friendly names, routes, inaccessible "
             "nodes, hidden-node counts, and backend payloads are never returned. This query can make the Zigbee mesh "
-            "less responsive for roughly 10 seconds to 2 minutes. Requires both Diagnostics and Radio Management and "
+            "less responsive for roughly 10 seconds to a few minutes on a large mesh. Requires both Diagnostics and Radio Management and "
             "may require approval. When both backends exist, select one explicitly."
         ),
         "caps": ["cap_diagnostics", "cap_radio_write"],

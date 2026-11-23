@@ -3773,7 +3773,7 @@
       "evidencePerMinute": "Berichten per minuut",
       "evidenceLastBackup": "Laatste coördinatorback-up",
       "mapMesh": "Mesh in kaart brengen",
-      "mapMeshExplain": "De mesh in kaart brengen vindt routers waarvan andere apparaten afhangen, en zwakke verbindingen. Het vertraagt de Zigbee-mesh tot twee minuten en draait pas nadat je het hebt goedgekeurd.",
+      "mapMeshExplain": "De mesh in kaart brengen vindt routers waarvan andere apparaten afhangen, en zwakke verbindingen. Het vertraagt de Zigbee-mesh zolang het loopt, een paar minuten bij een grote mesh, en draait pas nadat je het hebt goedgekeurd.",
       "fixQueued": "Wacht op je goedkeuring bij Goedkeuringen."
     }
   }

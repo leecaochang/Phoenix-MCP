@@ -1829,6 +1829,48 @@ async def async_scan_z2m_topology(hass: HomeAssistant) -> dict[str, Any]:
     return value
 
 
+def _raw_networkmap(data: Any) -> dict[str, Any] | None:
+    """The raw map in one networkmap response's data, or None when it is not one."""
+    value = data.get("value") if isinstance(data, dict) else None
+    if (
+        not isinstance(data, dict)
+        or data.get("type") != "raw"
+        or data.get("routes") is not False
+        or not isinstance(value, dict)
+        or not isinstance(value.get("nodes"), list)
+        or not isinstance(value.get("links"), list)
+    ):
+        return None
+    return value
+
+
+async def async_z2m_late_networkmap(hass: HomeAssistant, timeout: float) -> dict[str, Any] | None:
+    """The next raw neighbor map Zigbee2MQTT answers, whoever asked, or None within ``timeout``.
+
+    A large mesh can take Zigbee2MQTT longer to map than a caller waits; it still publishes the
+    map when it finishes. The returned IEEE values must pass through :func:`project_zigbee_topology`.
+    """
+    future: asyncio.Future = hass.loop.create_future()
+
+    @callback
+    def _on_response(msg: Any) -> None:
+        data = _parse_json(getattr(msg, "payload", None))
+        if isinstance(data, dict) and data.get("status") == "ok" and not future.done():
+            if (value := _raw_networkmap(data.get("data"))) is not None:
+                future.set_result(value)
+
+    try:
+        unsubscribe = await _mqtt_subscribe(hass, f"{Z2M_BASE_TOPIC}/bridge/response/networkmap", _on_response)
+    except Exception as exc:  # broker/integration unavailable
+        raise RadioError(f"MQTT is not available: {exc}") from exc
+    try:
+        return await asyncio.wait_for(future, timeout)
+    except TimeoutError:
+        return None
+    finally:
+        unsubscribe()
+
+
 def _zha_device_type(device: Any, coordinator: Any) -> str:
     if device is coordinator:
         return "Coordinator"

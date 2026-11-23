@@ -22,7 +22,9 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.core import HomeAssistant
 
-from ..const import CAP_CONFIRM, CAP_DENY, MESA_MODE_OFF, PROXY_TIMEOUT_SECONDS, Z2M_BASE_TOPIC
+from ..const import (
+    CAP_CONFIRM, CAP_DENY, MESA_MODE_OFF, PROXY_TIMEOUT_SECONDS, Z2M_BASE_TOPIC, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
+)
 from ..data import PhoenixData
 from ..device_semantics import device_entry_value, device_registry_snapshot
 from ..mesa import (
@@ -2039,7 +2041,7 @@ async def _execute_scan_zigbee_topology(
     except TimeoutError:
         return (
             _tool_error(
-                "The topology scan exceeded 125 seconds. Do not retry immediately; "
+                f"The topology scan exceeded {round(ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS)} seconds. Do not retry immediately; "
                 "Zigbee2MQTT may still be finishing the network scan."
             ),
             "invalid_request",

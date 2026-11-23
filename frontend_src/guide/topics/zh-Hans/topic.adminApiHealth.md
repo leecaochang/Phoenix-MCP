@@ -50,6 +50,8 @@ DELETE /api/phoenix-mcp/admin/health/report
 
 `scan.triage` 说明由谁审阅了发现：`by` 为 `model`、`decision`，或无人审阅时为 `null`。它还包含 `model`、`judged`、`unjudged` 和 `causes`，每项 `causes` 包含 `cause` 及其涵盖的 `refs`。`sent` 是模型收到的内容。
 
+带有 `count` 的行代表同一类的这么多个发现，并附几个 `examples`；审阅用了多次调用时会出现 `calls`。
+
 被审阅的发现带有 `verdict`（`expected`、`real`、`unsure`）、`verdict_by`（`admin`、`model`、`decision`）和 `triage`（模型自己的回答）。其 `severity` 是审阅后的严重程度；规则给出不同严重程度时会出现 `rule_severity`。
 
 `control` 部分的发现完全来自模型：`scan.control_review` 包含 `model`、它审阅的设备数 `judged`，以及 `sent` 中它收到的内容。没有模型能审阅时，`coverage.control` 为 `skipped`，`reason` 为 `no_model` 或 `model_answer`。

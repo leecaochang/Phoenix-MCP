@@ -3686,7 +3686,7 @@
       "evidencePerMinute": "Messages par minute",
       "evidenceLastBackup": "Dernière sauvegarde du coordinateur",
       "mapMesh": "Cartographier le maillage",
-      "mapMeshExplain": "Cartographier le maillage trouve les routeurs dont dépendent d'autres appareils, et les liaisons faibles. Cela ralentit le maillage Zigbee jusqu'à deux minutes et ne s'exécute qu'après votre approbation.",
+      "mapMeshExplain": "Cartographier le maillage trouve les routeurs dont dépendent d'autres appareils, et les liaisons faibles. Cela ralentit le maillage Zigbee pendant son exécution, quelques minutes sur un grand maillage, et ne s'exécute qu'après votre approbation.",
       "fixQueued": "En attente de votre approbation dans Approbations."
     }
   },

@@ -223,7 +223,7 @@ describe("Health workspace", () => {
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Zigbee2MQTT"))!).getAllByRole("cell")[0]);
     await waitFor(() => expect(within(details).getByRole("button", { name: "Map the mesh" })).toBeInTheDocument());
     expect(within(details).queryByRole("button", { name: /Ask the agent/ })).toBeNull();
-    expect(details).toHaveTextContent("up to two minutes");
+    expect(details).toHaveTextContent("a few minutes on a large mesh");
     fireEvent.click(within(details).getByRole("button", { name: "Map the mesh" }));
     await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("m1"));
     await waitFor(() => expect(details).toHaveTextContent("Waiting for your approval in Approvals."));

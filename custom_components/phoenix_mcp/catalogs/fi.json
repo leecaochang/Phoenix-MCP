@@ -3692,7 +3692,7 @@
       "evidencePerMinute": "Viestejä minuutissa",
       "evidenceLastBackup": "Viimeisin koordinaattorin varmuuskopio",
       "mapMesh": "Kartoita verkko",
-      "mapMeshExplain": "Verkon kartoitus löytää reitittimet, joista muut laitteet riippuvat, ja heikot yhteydet. Se hidastaa Zigbee-verkkoa enintään kahden minuutin ajan ja käynnistyy vasta, kun olet hyväksynyt sen.",
+      "mapMeshExplain": "Verkon kartoitus löytää reitittimet, joista muut laitteet riippuvat, ja heikot yhteydet. Se hidastaa Zigbee-verkkoa käynnin ajan, suuressa verkossa muutaman minuutin, ja käynnistyy vasta, kun olet hyväksynyt sen.",
       "fixQueued": "Odottaa hyväksyntääsi kohdassa Hyväksynnät."
     }
   },

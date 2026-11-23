@@ -945,12 +945,12 @@ Z2M_RETAINED_READ_TIMEOUT_SECONDS = 5.0
 ZIGBEE_CONFIRM_SECONDS = 3.0
 # Allowance between the requested join window and the end Zigbee2MQTT reports.
 ZIGBEE_PERMIT_END_TOLERANCE_SECONDS = 10
-# A topology request actively queries each router and Zigbee2MQTT documents a
-# normal completion window of ten seconds to two minutes. MCP's SSE keepalives
-# keep the client connection alive while this longer, approval-gated operation
-# runs; the ordinary 30-second radio timeout would turn healthy large meshes
-# into false failures.
-ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS = 125.0
+# A topology request actively queries each router. Zigbee2MQTT documents ten seconds to two
+# minutes, but a real 72-device mesh with 15 routers took longer, so the wait is five minutes.
+# MCP's SSE keepalives keep the client connection alive while this approval-gated operation
+# runs; the ordinary 30-second radio timeout would turn healthy meshes into false failures.
+# Health keeps listening for a map that finishes later still (health/mesh.py).
+ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS = 300.0
 
 # Proxy diagnostics snapshots (proxy_diagnostics.py). Nearby Bluetooth devices
 # heard within the age limit, newest first; a busy street can advertise hundreds.

@@ -3857,7 +3857,7 @@
       "evidencePerMinute": "Wiadomości na minutę",
       "evidenceLastBackup": "Ostatnia kopia koordynatora",
       "mapMesh": "Zmapuj sieć mesh",
-      "mapMeshExplain": "Mapowanie sieci mesh znajduje routery, od których zależą inne urządzenia, oraz słabe łącza. Spowalnia sieć Zigbee do dwóch minut i uruchamia się dopiero po Twojej akceptacji.",
+      "mapMeshExplain": "Mapowanie sieci mesh znajduje routery, od których zależą inne urządzenia, oraz słabe łącza. Spowalnia sieć Zigbee na czas działania, w dużej sieci kilka minut, i uruchamia się dopiero po Twojej akceptacji.",
       "fixQueued": "Czeka na Twoją akceptację w Akceptacjach."
     }
   }

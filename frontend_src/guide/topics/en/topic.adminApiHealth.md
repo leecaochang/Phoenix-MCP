@@ -50,6 +50,8 @@ Each finding has a `ref`, `section`, `severity` (`high`, `medium`, `low`), `prob
 
 `scan.triage` says who reviewed the findings: `by` is `model`, `decision`, or `null` for no one. It also holds `model`, `judged`, `unjudged`, and `causes`, each a `cause` and the `refs` it covers. `sent` holds what the model received.
 
+A row with `count` stands for that many findings of one kind, with a few `examples`; `calls` appears when the review took more than one call.
+
 A reviewed finding has `verdict` (`expected`, `real`, `unsure`), `verdict_by` (`admin`, `model`, `decision`), and `triage`, the model's own answer. Its `severity` is the reviewed one; `rule_severity` appears when the rules ranked it differently.
 
 Findings in the `control` section come from the model alone: `scan.control_review` holds its `model`, how many devices it `judged`, and in `sent` what it received. When no model could review them, `coverage.control` is `skipped` with `reason` `no_model` or `model_answer`.

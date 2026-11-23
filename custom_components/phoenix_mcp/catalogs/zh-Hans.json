@@ -3686,7 +3686,7 @@
       "evidencePerMinute": "每分钟消息数",
       "evidenceLastBackup": "最近一次协调器备份",
       "mapMesh": "绘制网状网络地图",
-      "mapMeshExplain": "绘制网状网络地图可以找出其他设备依赖的路由器和弱链路。它会使 Zigbee 网状网络变慢最多两分钟，并且只在你批准后运行。",
+      "mapMeshExplain": "绘制网状网络地图可以找出其他设备依赖的路由器和弱链路。运行时 Zigbee 网状网络会变慢，在大型网状网络上可能需要几分钟，并且只在你批准后运行。",
       "fixQueued": "正在审批中等待你的批准。"
     }
   },

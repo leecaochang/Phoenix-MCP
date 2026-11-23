@@ -19,9 +19,12 @@ from datetime import datetime, timedelta
 import logging
 from typing import Any
 
+from homeassistant.core import HomeAssistant
+
 from .. import radio as radio_backend
 from ..radio import BACKEND_Z2M, BACKEND_ZHA, RadioError
 from ..time_text import parse_datetime
+from ..tools.discovery import _accessible_entity_ids
 from .context import ScanContext
 from .findings import Finding
 
@@ -42,6 +45,8 @@ NO_ROUTER_END_DEVICES = 10
 # Devices a router's loss must cut off to be a single point of failure, and to be a High one.
 SINGLE_POINT_MIN = 2
 SINGLE_POINT_HIGH = 6
+# How long Health keeps listening for a map Zigbee2MQTT finishes after the approved scan stopped waiting.
+LATE_MAP_SECONDS = 600
 # A ZHA coordinator backup older than this, or none, is a finding.
 BACKUP_MAX_DAYS = 30
 _NAMES_SHOWN = 10
@@ -98,6 +103,18 @@ def analyze_map(nodes: Iterable[Mapping[str, Any]], links: Iterable[Mapping[str,
     weak = {node: lqi for node, lqi in best.items()
             if kinds.get(node) in ("router", "end_device") and 0 <= lqi < WEAK_LQI}
     return {"single_points": single_points, "weak": weak}
+
+
+async def late_mesh_map(hass: HomeAssistant, key: Any, timeout: float = LATE_MAP_SECONDS) -> dict[str, Any] | None:
+    """The map Zigbee2MQTT finishes after an approved scan stopped waiting, projected as the grant sees it."""
+    try:
+        raw = await radio_backend.async_z2m_late_networkmap(hass, timeout)
+    except RadioError:
+        return None
+    if raw is None:
+        return None
+    visible = radio_backend.visible_zigbee_device_map(hass, _accessible_entity_ids(key, hass))
+    return radio_backend.project_zigbee_topology(BACKEND_Z2M, raw, visible)
 
 
 def map_age_days(kept: Mapping[str, Any] | None, now: datetime) -> int | None:

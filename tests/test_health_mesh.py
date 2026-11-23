@@ -10,6 +10,7 @@ backend and no other radio tool.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 import json
 from types import SimpleNamespace
@@ -300,3 +301,57 @@ async def test_the_panel_queues_only_a_fix_with_nothing_to_choose():
         assert dispatch.await_count == 1
         with pytest.raises(HealthGrantError):
             await HealthManager.async_queue_fix(owner, "someone", "hf_map")
+
+
+async def test_a_map_zigbee2mqtt_finishes_late_is_taken_whoever_asked(hass: HomeAssistant):
+    """A large mesh outlasts the scan's wait; the next raw map on the response topic is the one kept."""
+    from custom_components.phoenix_mcp import radio
+
+    handlers = []
+
+    async def subscribe(_hass, topic, handler):
+        assert topic == "zigbee2mqtt/bridge/response/networkmap"
+        handlers.append(handler)
+        return lambda: None
+
+    value = {"nodes": [{"ieeeAddr": "0x1", "type": "Coordinator"}], "links": []}
+    with patch.object(radio, "_mqtt_subscribe", subscribe):
+        waiting = hass.async_create_task(radio.async_z2m_late_networkmap(hass, 5))
+        while not handlers:
+            await asyncio.sleep(0)
+        for payload in ({"status": "error", "error": "busy"}, {"status": "ok", "data": {"type": "graphviz", "value": "x"}},
+                        {"status": "ok", "data": {"type": "raw", "routes": False, "value": value}}):
+            handlers[0](SimpleNamespace(payload=json.dumps(payload)))
+        assert await waiting == value
+        assert await radio.async_z2m_late_networkmap(hass, 0.01) is None
+
+
+async def test_after_a_timed_out_approval_health_keeps_the_map_that_arrives_later():
+    from custom_components.phoenix_mcp.access_key_store import HealthGrantKey
+
+    store = HealthStore()
+    store.scans = [{"findings": [{"ref": "hf_map", "section": "radio",
+                                  "fix": {"kind": "zigbee_map", "tool": "scan_zigbee_topology", "target": "z2m"}}]}]
+    grant = HealthGrantKey.__new__(HealthGrantKey)
+    checked = []
+    owner = SimpleNamespace(
+        store=store, hass=object(), restart_pending=False,
+        data=SimpleNamespace(store=SimpleNamespace(get_access_key_by_id=lambda *_a, **_kw: grant)),
+        async_apply_deferred=AsyncMock(), _keep_mesh_map=AsyncMock(return_value=False),
+        async_check=AsyncMock(side_effect=lambda ref: checked.append(ref)), _needs_restart=lambda finding: False,
+    )
+    record = SimpleNamespace(id="ap_1", tool_name="scan_zigbee_topology", access_key_id="health_x",
+                             args={manager_module.HEALTH_FINDING_ARG: ["hf_map"]})
+    late = {"nodes": [{"node_id": "coordinator", "type": "coordinator"}], "links": [], "partial": False}
+    with patch.object(manager_module, "late_mesh_map", AsyncMock(return_value=late)) as listen, \
+         patch.object(manager_module.asyncio, "sleep", AsyncMock()):
+        await HealthManager._after_fix(owner, record)
+    listen.assert_awaited_once()
+    assert store.mesh_maps["z2m"]["nodes"] == late["nodes"] and checked == ["hf_map"]
+
+    # Nothing arrives: no map is made up, and the finding is not re-checked as fixed.
+    store.mesh_maps, checked[:] = {}, []
+    with patch.object(manager_module, "late_mesh_map", AsyncMock(return_value=None)), \
+         patch.object(manager_module.asyncio, "sleep", AsyncMock()):
+        await HealthManager._after_fix(owner, record)
+    assert store.mesh_maps == {} and checked == []

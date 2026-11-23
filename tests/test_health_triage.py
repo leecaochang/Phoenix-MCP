@@ -47,7 +47,7 @@ def test_the_payload_sends_context_but_never_hidden_carried_fixed_or_overruled_f
     ]}
     payload, ids = triage.triage_payload(hass, scan, {"overruled": {"verdict": "real"}})
     text = json.dumps(payload)
-    assert ids == {"f1": "high", "f2": "low"}
+    assert ids == {"f1": ["high"], "f2": ["low"]}
     assert [row["severity"] for row in payload["findings"]] == ["high", "low"]
     assert payload["findings"][0]["evidence"] == {"samples": ["Invalid token for [email]"]}
     assert "example.com" not in text and "example.org" not in text
@@ -55,13 +55,72 @@ def test_the_payload_sends_context_but_never_hidden_carried_fixed_or_overruled_f
         assert left_out not in text
 
 
-def test_a_finding_past_the_budget_is_left_out_whole(hass: HomeAssistant):
-    scan = {"findings": [_finding(str(index), name="x" * 60) for index in range(5)]}
+def test_findings_past_one_calls_budget_go_to_the_next_call_and_past_the_last_are_left_out_whole(hass: HomeAssistant):
+    """A larger home than fits one call is reviewed in several calls made together; the rest are counted, never cut."""
+    scan = {"findings": [_finding(str(index), name="x" * 60, problem=f"kind_{index}") for index in range(11)]}
     one = len(json.dumps(triage._row(hass, scan["findings"][0], "f1")))
-    with patch.object(triage, "MAX_TRIAGE_CHARS", len(triage.TRIAGE_SYSTEM) + 2 * one + 5):
+    with patch.object(triage, "MAX_TRIAGE_CHARS", len(triage.TRIAGE_SYSTEM) + 2 * one + 5), \
+         patch.object(triage, "MAX_TRIAGE_CALLS", 3):
+        batches = triage.triage_batches(hass, scan, {})
         payload, ids = triage.triage_payload(hass, scan, {})
-    assert len(payload["findings"]) == 2 and len(ids) == 2
+    assert [len(batch["findings"]) for batch, _ids in batches] == [2, 2, 2]
+    assert [list(ids) for _batch, ids in batches] == [["f1", "f2"], ["f3", "f4"], ["f5", "f6"]]
+    assert len(payload["findings"]) == 6 and payload["calls"] == 3 and len(ids) == 6
     assert all(row["name"] == "x" * 60 for row in payload["findings"])
+
+
+async def test_each_call_is_judged_on_its_own_and_a_failed_one_leaves_only_its_findings_unjudged(hass: HomeAssistant):
+    scan = {"findings": [_finding(f"r{index}", problem=f"kind_{index}") for index in range(4)]}
+    one = len(json.dumps(triage._row(hass, scan["findings"][0], "f1")))
+    answers = iter([json.dumps({"verdicts": [{"id": "f1", "verdict": "real"}, {"id": "f2", "verdict": "expected"}]}),
+                    "not json"])
+
+    async def turn(*_a, **_kw):
+        return SimpleNamespace(text=next(answers))
+
+    store = SimpleNamespace(resolve=lambda *_a, **_kw: SimpleNamespace(model="m1"))
+    data = SimpleNamespace(health_store=SimpleNamespace(verdicts={}))
+    with patch.object(triage, "MAX_TRIAGE_CHARS", len(triage.TRIAGE_SYSTEM) + 2 * one + 5), \
+         patch.object(triage, "_get_secret_store", AsyncMock(return_value=store)), \
+         patch.object(triage, "build_provider", return_value=object()), \
+         patch.object(triage, "_headless_call_seconds", return_value=30), \
+         patch.object(triage, "_run_headless_turn", turn):
+        assert await triage.triage_with_model(hass, data, object(), "acct", None, scan)
+    judged = {f["ref"]: (f.get("triage") or {}).get("verdict") for f in scan["findings"]}
+    assert judged == {"r0": "real", "r1": "expected", "r2": None, "r3": None}
+    assert scan["triage"]["unjudged"] == 2 and scan["triage"]["judged"] == 2
+    assert len(scan["triage"]["sent"]["findings"]) == 4
+
+
+def test_many_findings_of_one_kind_go_as_one_row_and_each_gets_its_verdict(hass: HomeAssistant):
+    """A big home's hundreds of left-overs fit the review as one row; High findings and safety devices never fold."""
+    hass.states.async_set("binary_sensor.hall_smoke", "off", {"device_class": "smoke"})
+    left_over = [_finding(f"lo{index}", section="devices", problem="entity_left_over", severity="low",
+                          object_kind="entity", object_id=f"sensor.old_{index}", name=f"Old {index}") for index in range(200)]
+    smoke = _finding("smoke", section="devices", problem="entity_left_over", severity="low",
+                     object_kind="entity", object_id="binary_sensor.hall_smoke", name="Hall smoke")
+    highs = [_finding(f"hi{index}", severity="high") for index in range(10)]
+    few = [_finding(f"few{index}", problem="device_silent") for index in range(triage.GROUP_MIN)]
+    scan = {"findings": [*left_over, smoke, *highs, *few]}
+    payload, ids = triage.triage_payload(hass, scan, {"lo3": {"verdict": "real"}})
+    rows = payload["findings"]
+    groups = [row for row in rows if "count" in row]
+    assert [(row["problem"], row["count"], len(row["examples"])) for row in groups] == [
+        ("entity_left_over", 199, triage.GROUP_EXAMPLES)]
+    assert "evidence" not in json.dumps(groups) and "lo3" not in sum(ids.values(), [])
+    singles = [row for row in rows if "count" not in row]
+    assert len(singles) == 10 + 1 + triage.GROUP_MIN
+    assert sum(len(refs) for refs in ids.values()) == 199 + 10 + 1 + triage.GROUP_MIN
+    assert [row["severity"] for row in rows][:10] == ["high"] * 10
+
+    group_id = groups[0]["id"]
+    smoke_id = next(row_id for row_id, refs in ids.items() if refs == ["smoke"])
+    text = json.dumps({"verdicts": [{"id": group_id, "verdict": "real", "severity": "low", "reason": "Leftovers to remove."},
+                                    {"id": smoke_id, "verdict": "real", "severity": "medium", "reason": "A smoke sensor."}],
+                       "causes": [{"ids": [group_id], "cause": "Removed integration left them all behind."}]})
+    verdicts, causes = triage.parse_triage(text, ids)
+    assert len(verdicts) == 200 and verdicts["lo0"] == {"verdict": "real", "severity": "low", "reason": "Leftovers to remove."}
+    assert len(causes[0]["refs"]) == 199
 
 
 def test_entity_findings_carry_their_kind_of_device(hass: HomeAssistant):
@@ -72,7 +131,7 @@ def test_entity_findings_carry_their_kind_of_device(hass: HomeAssistant):
 
 
 def test_only_the_requested_json_about_sent_findings_counts():
-    ids = {"f1": "hf_a", "f2": "hf_b", "f3": "hf_c"}
+    ids = {"f1": ["hf_a"], "f2": ["hf_b"], "f3": ["hf_c"]}
     text = "```json\n" + json.dumps({
         "verdicts": [
             {"id": "f1", "verdict": "expected", "severity": "low", "reason": "Christmas lights,   out of season."},
@@ -236,7 +295,7 @@ async def test_an_administrator_verdict_needs_a_current_visible_finding(hass, he
 def test_reasons_and_causes_are_kept_whole():
     """The model's text is shown whole; only a runaway answer past the ceiling loses whole sentences
     from its end, never part of one, and "e.g." is not a sentence's end."""
-    ids = {"f1": "hf_a", "f2": "hf_b"}
+    ids = {"f1": ["hf_a"], "f2": ["hf_b"]}
 
     def cause(text: str) -> str:
         return triage.parse_triage(json.dumps({"verdicts": [], "causes": [{"ids": ["f1", "f2"], "cause": text}]}), ids)[1][0]["cause"]

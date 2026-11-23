@@ -17,7 +17,7 @@ A sensor with a unit but no device class gets no long-term graphs; the agent set
 
 A radio network finding comes from the Zigbee mesh. A router other devices depend on lists the devices that lose their path to the coordinator if it fails. A weak link shows its best link quality, from 0 to 255. Move the device, or add a mains-powered router near it.
 
-Zigbee2MQTT keeps no map of its mesh. **{{label:health.mapMesh}}** queues one mesh scan for your approval, and the mesh slows for up to two minutes while it runs. Later scans use that map until it is a month old. ZHA keeps its own map.
+Zigbee2MQTT keeps no map of its mesh. **{{label:health.mapMesh}}** queues one mesh scan for your approval, and the mesh slows while it runs, which can take a few minutes on a large mesh. Later scans use that map until it is a month old. ZHA keeps its own map.
 
 A battery shows its level over the last 90 days and a dashed line where its trend reaches the empty level. When a battery starts draining faster, the line follows its last week.
 

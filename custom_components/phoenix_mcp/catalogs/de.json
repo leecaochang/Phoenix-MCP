@@ -3686,7 +3686,7 @@
       "evidencePerMinute": "Nachrichten pro Minute",
       "evidenceLastBackup": "Letzte Koordinatorsicherung",
       "mapMesh": "Mesh kartieren",
-      "mapMeshExplain": "Die Kartierung des Mesh findet Router, von denen andere Geräte abhängen, und schwache Verbindungen. Sie verlangsamt das Zigbee-Mesh bis zu zwei Minuten und läuft erst, nachdem Sie sie genehmigt haben.",
+      "mapMeshExplain": "Die Kartierung des Mesh findet Router, von denen andere Geräte abhängen, und schwache Verbindungen. Sie verlangsamt das Zigbee-Mesh, solange sie läuft, bei einem großen Mesh einige Minuten, und läuft erst, nachdem Sie sie genehmigt haben.",
       "fixQueued": "Wartet auf Ihre Genehmigung unter Genehmigungen."
     }
   },

@@ -3686,7 +3686,7 @@
       "evidencePerMinute": "Messaggi al minuto",
       "evidenceLastBackup": "Ultimo backup del coordinatore",
       "mapMesh": "Mappa la mesh",
-      "mapMeshExplain": "Mappare la mesh trova i router da cui dipendono altri dispositivi e i collegamenti deboli. Rallenta la rete mesh Zigbee fino a due minuti e parte solo dopo la tua approvazione.",
+      "mapMeshExplain": "Mappare la mesh trova i router da cui dipendono altri dispositivi e i collegamenti deboli. Rallenta la rete mesh Zigbee mentre è in corso, alcuni minuti su una mesh grande, e parte solo dopo la tua approvazione.",
       "fixQueued": "In attesa della tua approvazione in Approvazioni."
     }
   },

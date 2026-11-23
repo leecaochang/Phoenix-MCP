@@ -3686,7 +3686,7 @@
       "evidencePerMinute": "Mensajes por minuto",
       "evidenceLastBackup": "Última copia del coordinador",
       "mapMesh": "Mapear la malla",
-      "mapMeshExplain": "Mapear la malla encuentra los routers de los que dependen otros dispositivos y los enlaces débiles. Ralentiza la malla Zigbee hasta dos minutos y solo se ejecuta después de que lo apruebes.",
+      "mapMeshExplain": "Mapear la malla encuentra los routers de los que dependen otros dispositivos y los enlaces débiles. Ralentiza la malla Zigbee mientras se ejecuta, unos minutos en una malla grande, y solo se ejecuta después de que lo apruebes.",
       "fixQueued": "Esperando tu aprobación en Aprobaciones."
     }
   },

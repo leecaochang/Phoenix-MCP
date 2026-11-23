@@ -36,6 +36,7 @@ from ..mesa import release_access_key_leases
 from ..time_text import parse_datetime
 from ..tool_dispatch import _dispatch_mcp
 from .fixes import FIX_KINDS, HEALTH_CAPS, HEALTH_FINDING_ARG
+from .mesh import late_mesh_map
 from .scan import build_scope, check_section, merge_partial, new_progress, run_scan
 from .scope import EMPTY_SCOPE, FixBinding, HealthScope
 from .store import HealthStore
@@ -250,7 +251,16 @@ class HealthManager:
                 continue
             fix = finding.get("fix") or {}
             if fix.get("kind") == "zigbee_map":
-                await self._keep_mesh_map(record, str(fix.get("target") or ""))
+                backend = str(fix.get("target") or "")
+                if not await self._keep_mesh_map(record, backend) and backend == "z2m":
+                    # A large mesh outlasts the scan's wait; Zigbee2MQTT still publishes the map.
+                    entry = self.data.store.get_access_key_by_id(record.access_key_id, include_internal=True)
+                    late = await late_mesh_map(self.hass, entry) if isinstance(entry, HealthGrantKey) else None
+                    if late is None:
+                        continue
+                    async with self.store.lock:
+                        if self.store.keep_mesh_map(backend, utcnow().isoformat(), late):
+                            await self.store.async_save()
             if fix.get("kind") == "firmware_install":
                 await self._watch_firmware(finding)
             else:
@@ -262,22 +272,24 @@ class HealthManager:
                 if isinstance(entry, HealthGrantKey):
                     await self.async_set_scope(entry, self._scope_from_last_scan(entry))
 
-    async def _keep_mesh_map(self, record: Any, backend: str) -> None:
+    async def _keep_mesh_map(self, record: Any, backend: str) -> bool:
         """Keep the map an approved Zigbee topology scan returned, for this and later scans."""
         stored = get_approval(self.data.store, str(getattr(record, "id", "")))
         result = getattr(stored, "result", None)
         tool_result = result.get("tool_result") if isinstance(result, dict) else None
         if not isinstance(tool_result, dict) or tool_result.get("isError"):
-            return
+            return False
         try:
             topology = json.loads(tool_result["content"][0]["text"])
         except (KeyError, IndexError, TypeError, ValueError):
-            return
+            return False
         if not isinstance(topology, dict) or topology.get("success") is not True or topology.get("backend") != backend:
-            return
+            return False
         async with self.store.lock:
-            if self.store.keep_mesh_map(backend, utcnow().isoformat(), topology):
+            kept = self.store.keep_mesh_map(backend, utcnow().isoformat(), topology)
+            if kept:
                 await self.store.async_save()
+        return kept
 
     def _needs_restart(self, finding: dict[str, Any]) -> bool:
         """Custom integrations installed through HACS take effect only after a restart."""

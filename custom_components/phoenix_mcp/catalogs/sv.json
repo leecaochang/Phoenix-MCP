@@ -3692,7 +3692,7 @@
       "evidencePerMinute": "Meddelanden i minuten",
       "evidenceLastBackup": "Senaste koordinatorsäkerhetskopia",
       "mapMesh": "Kartlägg meshen",
-      "mapMeshExplain": "Att kartlägga meshen hittar routrar som andra enheter är beroende av, och svaga länkar. Det gör Zigbee-meshen långsammare i upp till två minuter och körs först när du har godkänt det.",
+      "mapMeshExplain": "Att kartlägga meshen hittar routrar som andra enheter är beroende av, och svaga länkar. Det gör Zigbee-meshen långsammare medan det körs, några minuter i en stor mesh, och körs först när du har godkänt det.",
       "fixQueued": "Väntar på ditt godkännande under Godkännanden."
     }
   },

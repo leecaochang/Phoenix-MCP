@@ -3692,7 +3692,7 @@
       "evidencePerMinute": "Meldinger i minuttet",
       "evidenceLastBackup": "Siste koordinatorsikkerhetskopi",
       "mapMesh": "Kartlegg meshet",
-      "mapMeshExplain": "Kartlegging av meshet finner rutere som andre enheter er avhengige av, og svake koblinger. Den gjør Zigbee-meshet tregere i opptil to minutter og kjører først etter at du har godkjent den.",
+      "mapMeshExplain": "Kartlegging av meshet finner rutere som andre enheter er avhengige av, og svake koblinger. Den gjør Zigbee-meshet tregere mens den kjører, noen minutter på et stort mesh, og kjører først etter at du har godkjent den.",
       "fixQueued": "Venter på godkjenningen din under Godkjenninger."
     }
   },
