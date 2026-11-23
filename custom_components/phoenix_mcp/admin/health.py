@@ -237,12 +237,13 @@ class PhoenixAdminHealthFixView(PhoenixView):
         if _finding(found[0], ref) is None:
             return _err("not_found", "No such finding.", 404, rid, key="healthFindingNotFound")
         try:
-            outcome = await found[1].async_queue_fix(request[KEY_HASS_USER].id, ref)
+            queued = await found[1].async_queue_fix(request[KEY_HASS_USER].id, ref)
         except HealthGrantError as error:
             return _refused(error, rid)
-        if outcome is None:
+        if queued is None:
             return _err("conflict", "This finding's fix needs the agent.", 409, rid, key="healthFixNeedsAgent")
-        return _ok({"ref": ref, "outcome": outcome}, request_id=rid)
+        outcome, approval_id = queued
+        return _ok({"ref": ref, "outcome": outcome, "approval_id": approval_id}, request_id=rid)
 
 
 class PhoenixAdminHealthSeriesView(PhoenixView):

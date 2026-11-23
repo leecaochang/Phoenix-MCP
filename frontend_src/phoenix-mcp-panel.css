@@ -3734,6 +3734,9 @@ section.phx-guide:focus-visible,
 .phx-health-settings-body > .phx-settings-section { border-top: 1px solid var(--phx-divider); padding-top: 12px; margin-top: 12px; }
 /* Health Summary: one row of actions, a status line with the spinner, and each section's state as a coloured icon. */
 .phx-health-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* A fix queued from a finding: what waits, and the way to it. */
+.phx-health-queued { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 6px; background: var(--phx-info-bg); }
+.phx-health-queued > p { margin: 0; }
 .phx-health-busy { display: flex; align-items: center; gap: 8px; margin: 0; }
 .spinner.phx-spinner-inline { width: 16px; height: 16px; border-width: 2px; }
 .phx-health-progress li { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 8px; }

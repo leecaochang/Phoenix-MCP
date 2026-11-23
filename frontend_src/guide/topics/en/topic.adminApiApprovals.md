@@ -65,7 +65,9 @@ Lists approvals, newest first.
 | `limit` | query, integer | Default 50, at most 500. A larger value counts as 500. |
 | `offset` | query, integer | Default 0. |
 
-The response is `{ approvals, total, limit, offset }`. Each item in `approvals` is the record plus `in_progress`. It's `true` while an approve is running the approval, or until Phoenix closes a run that never reported back. Treat such a row as not actionable, even when its status is still `pending`.
+The response is `{ approvals, total, in_progress, limit, offset }`. Each item in `approvals` is the record plus `in_progress`. It's `true` while an approve is running the approval, or until Phoenix closes a run that never reported back. Treat such a row as not actionable, even when its status is still `pending`.
+
+The top-level `in_progress` counts how many of `total` an approve is already running. The toolbar's Approvals button counts `total` minus those, so it drops a request as soon as you approve it.
 
 Errors: the paging errors in [Request bodies](guide:topic.adminApi#bodies).
 

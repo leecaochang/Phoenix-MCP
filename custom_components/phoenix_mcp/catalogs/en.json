@@ -988,7 +988,8 @@
       "healthUseReviewerVerdict": "Remove the administrator's verdict and show the reviewing model's again.",
       "healthClearResults": "Remove the last scan's results for every administrator.",
       "healthSettingsOpen": "Show or hide the Health Checkup settings.",
-      "healthMapMesh": "Queue one Zigbee mesh scan for your approval."
+      "healthMapMesh": "Queue one Zigbee mesh scan for your approval.",
+      "healthReviewApproval": "Open this request in Approvals to approve or reject it."
     },
     "guide": {
       "title": "Guide",
@@ -3705,7 +3706,8 @@
       "evidenceLastBackup": "Last coordinator backup",
       "mapMesh": "Map the mesh",
       "mapMeshExplain": "Mapping the mesh finds routers other devices depend on, and weak links. It slows the Zigbee mesh while it runs, a few minutes on a large mesh, and runs only after you approve it.",
-      "fixQueued": "Waiting for your approval in Approvals."
+      "fixQueued": "Waiting for your approval in Approvals.",
+      "reviewApproval": "Review"
     }
   },
   "notification": {

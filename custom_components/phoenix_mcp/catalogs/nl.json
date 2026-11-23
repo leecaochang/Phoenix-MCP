@@ -3384,7 +3384,8 @@
       "healthUseReviewerVerdict": "Verwijder het oordeel van de beheerder en toon weer dat van het model.",
       "healthClearResults": "Verwijder de resultaten van de laatste scan voor alle beheerders.",
       "healthSettingsOpen": "Toon of verberg de instellingen van de gezondheidscheck.",
-      "healthMapMesh": "Zet één scan van de Zigbee-mesh in de wachtrij voor je goedkeuring."
+      "healthMapMesh": "Zet één scan van de Zigbee-mesh in de wachtrij voor je goedkeuring.",
+      "healthReviewApproval": "Open dit verzoek bij Goedkeuringen om het goed te keuren of af te wijzen."
     },
     "guide": {
       "title": "Gids",
@@ -3774,7 +3775,8 @@
       "evidenceLastBackup": "Laatste coördinatorback-up",
       "mapMesh": "Mesh in kaart brengen",
       "mapMeshExplain": "De mesh in kaart brengen vindt routers waarvan andere apparaten afhangen, en zwakke verbindingen. Het vertraagt de Zigbee-mesh zolang het loopt, een paar minuten bij een grote mesh, en draait pas nadat je het hebt goedgekeurd.",
-      "fixQueued": "Wacht op je goedkeuring bij Goedkeuringen."
+      "fixQueued": "Wacht op je goedkeuring bij Goedkeuringen.",
+      "reviewApproval": "Beoordelen"
     }
   }
 }

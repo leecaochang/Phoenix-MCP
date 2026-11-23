@@ -34,7 +34,7 @@ Zigbee2MQTT 不保存网状网络地图。**{{label:health.mapMesh}}** 会把一
 - **{{label:health.askAgent}}** 将该发现发送给健康代理，由其提出修复方案。当 Phoenix 无法修复该发现时，此按钮变为 **{{label:health.askExplain}}**。
 - **{{label:health.openInHa}}** 在 Home Assistant 中打开该项目。
 - **{{label:health.checkAgain}}** 再次扫描此发现所在的部分。需要你的健康访问权限。
-- **{{label:health.mapMesh}}** 不经代理，直接把 Zigbee 网状网络扫描加入队列等待你的批准。
+- **{{label:health.mapMesh}}** 不经代理，直接把 Zigbee 网状网络扫描加入队列等待你的批准。之后 **{{label:health.reviewApproval}}** 会在审批中打开该请求。
 - **{{label:health.ignore}}** 为每位管理员隐藏该发现：直到它发生变化、7 天，或直到你再次显示它。
 
 关于 MESA 禁止的设备的发现不会交给代理。请自行修复。

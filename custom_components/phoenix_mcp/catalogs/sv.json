@@ -3303,7 +3303,8 @@
       "healthUseReviewerVerdict": "Ta bort administratörens bedömning och visa modellens igen.",
       "healthClearResults": "Ta bort resultaten från den senaste skanningen för alla administratörer.",
       "healthSettingsOpen": "Visa eller dölj inställningarna för Hälsokontroll.",
-      "healthMapMesh": "Lägg en skanning av Zigbee-meshen i kö för ditt godkännande."
+      "healthMapMesh": "Lägg en skanning av Zigbee-meshen i kö för ditt godkännande.",
+      "healthReviewApproval": "Öppna den här begäran under Godkännanden för att godkänna eller avvisa den."
     },
     "guide": {
       "title": "Guide",
@@ -3693,7 +3694,8 @@
       "evidenceLastBackup": "Senaste koordinatorsäkerhetskopia",
       "mapMesh": "Kartlägg meshen",
       "mapMeshExplain": "Att kartlägga meshen hittar routrar som andra enheter är beroende av, och svaga länkar. Det gör Zigbee-meshen långsammare medan det körs, några minuter i en stor mesh, och körs först när du har godkänt det.",
-      "fixQueued": "Väntar på ditt godkännande under Godkännanden."
+      "fixQueued": "Väntar på ditt godkännande under Godkännanden.",
+      "reviewApproval": "Granska"
     }
   },
   "voice": {

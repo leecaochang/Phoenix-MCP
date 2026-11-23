@@ -68,7 +68,7 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 
 `check` scans that finding's section again and answers `status`: `fixed` or `remains`. It needs your Health access. `series` answers a battery finding's daily levels, its `projection` to the empty level, and `replacements`. An unknown `ref` answers `not_found` with `adminError.healthFindingNotFound`.
 
-`fix` queues a fix that has nothing to choose, today only mapping the Zigbee mesh, as your Health access. It answers `outcome`, which is `pending_approval` while the scan waits for approval. A finding whose fix needs choices answers `conflict` with `adminError.healthFixNeedsAgent`.
+`fix` queues a fix that has nothing to choose, today only mapping the Zigbee mesh, as your Health access. It answers `outcome`, which is `pending_approval` while the scan waits for approval, and the queued request's `approval_id`. A finding whose fix needs choices answers `conflict` with `adminError.healthFixNeedsAgent`.
 
 ## Ignores {#ignores}
 

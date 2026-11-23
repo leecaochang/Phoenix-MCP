@@ -527,10 +527,12 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
   const refreshPendingCount = useCallback(async () => {
     try {
       const resp = await api.listApprovals({ status: "pending", limit: 1 });
-      setPendingCount(resp.total);
+      // A request approved and still running (a Zigbee mesh scan takes minutes) waits on no one.
+      const waiting = Math.max(0, resp.total - (resp.in_progress ?? 0));
+      setPendingCount(waiting);
       // Seed the baseline on the very first successful fetch so a reload with
       // History persisted and an already-nonzero count never looks like a rise.
-      if (lastSeenPendingCountRef.current === null) lastSeenPendingCountRef.current = resp.total;
+      if (lastSeenPendingCountRef.current === null) lastSeenPendingCountRef.current = waiting;
     } catch {
       // Silent failure: badge just won't update. Don't surface in UI.
     }
@@ -560,12 +562,16 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
       setApprovalSignal((n) => n + 1);
     };
     unsubs.push(subscribeApprovalEvents(hass, {
-      onClaimChanged: (approvalId, claimed) => setClaimedApprovals((prev) => {
-        if (claimed === prev.has(approvalId)) return prev;
-        const next = new Set(prev);
-        if (claimed) next.add(approvalId); else next.delete(approvalId);
-        return next;
-      }),
+      onClaimChanged: (approvalId, claimed) => {
+        // Approve claims a request before it runs: the badge drops it then, not when it finishes.
+        void refreshPendingCount();
+        setClaimedApprovals((prev) => {
+          if (claimed === prev.has(approvalId)) return prev;
+          const next = new Set(prev);
+          if (claimed) next.add(approvalId); else next.delete(approvalId);
+          return next;
+        });
+      },
     }));
     for (const ev of ["phoenix_mcp_approval_requested", "phoenix_mcp_approval_resolved"]) {
       conn.subscribeEvents(onApprovalEvent, ev)

@@ -216,7 +216,7 @@ describe("Health workspace", () => {
     finding("w1", { section: "radio", problem: "zigbee_weak_link", severity: "low", name: "Shed Sensor", params: { lqi: 20 },
       evidence: { lqi: 20, map_taken: "2026-11-20T08:00:00Z" }, manual: "device_visit" })]));
     getHealthGrant.mockResolvedValue(GRANT);
-    queueHealthFix.mockResolvedValue({ ref: "m1", outcome: "pending_approval" });
+    queueHealthFix.mockResolvedValue({ ref: "m1", outcome: "pending_approval", approval_id: "appr_7" });
     renderHealth();
     await waitFor(() => expect(rows()).toHaveLength(2));
     const details = area("Details");
@@ -228,6 +228,10 @@ describe("Health workspace", () => {
     await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("m1"));
     await waitFor(() => expect(details).toHaveTextContent("Waiting for your approval in Approvals."));
     expect(within(details).getByRole("button", { name: "Map the mesh" })).toBeDisabled();
+    // The way to the approval sits beside the notice: Review opens it in Approvals.
+    const pushed = vi.spyOn(window.history, "pushState");
+    fireEvent.click(within(details).getByRole("button", { name: "Review" }));
+    expect(pushed).toHaveBeenCalledWith(null, "", "/phoenix-mcp/approvals/appr_7");
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Shed Sensor"))!).getAllByRole("cell")[0]);
     await waitFor(() => expect(details).toHaveTextContent("link quality 20 of 255"));
     expect(details).toHaveTextContent("Best link quality");

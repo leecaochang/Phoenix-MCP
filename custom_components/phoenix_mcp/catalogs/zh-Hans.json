@@ -3297,7 +3297,8 @@
       "healthUseReviewerVerdict": "移除管理员的判断，重新显示模型的判断。",
       "healthClearResults": "为所有管理员删除上次扫描的结果。",
       "healthSettingsOpen": "显示或隐藏健康检查设置。",
-      "healthMapMesh": "将一次 Zigbee 网状网络扫描加入队列，等待你的批准。"
+      "healthMapMesh": "将一次 Zigbee 网状网络扫描加入队列，等待你的批准。",
+      "healthReviewApproval": "在审批中打开此请求以批准或拒绝。"
     },
     "guide": {
       "title": "指南",
@@ -3687,7 +3688,8 @@
       "evidenceLastBackup": "最近一次协调器备份",
       "mapMesh": "绘制网状网络地图",
       "mapMeshExplain": "绘制网状网络地图可以找出其他设备依赖的路由器和弱链路。运行时 Zigbee 网状网络会变慢，在大型网状网络上可能需要几分钟，并且只在你批准后运行。",
-      "fixQueued": "正在审批中等待你的批准。"
+      "fixQueued": "正在审批中等待你的批准。",
+      "reviewApproval": "审阅"
     }
   },
   "notification": {

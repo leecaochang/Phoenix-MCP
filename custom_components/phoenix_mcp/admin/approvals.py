@@ -17,7 +17,7 @@ from homeassistant.util.dt import utcnow
 from ..approvals import (
     REASON_ACCESS_KEY_INACTIVE, REASON_ACCESS_KEY_ROTATED, REASON_ADMIN_CANCELLED,
     REASON_CAPABILITY_DENIED, REASON_EXECUTION_INTERRUPTED, REASON_HEALTH_GRANT_ENDING, REASON_KILL_SWITCH,
-    REASON_OAUTH_SIGN_IN_ENDED, STATUS_APPROVED, STATUS_CANCELLED, STATUS_EXPIRED, STATUS_FAILED,
+    REASON_OAUTH_SIGN_IN_ENDED, STATUS_APPROVED, STATUS_CANCELLED, STATUS_EXPIRED, STATUS_FAILED, STATUS_PENDING,
     async_clear_execution_marker, async_mark_execution_started, credential_generation,
     async_update_approval_status, create_approval_notification, dismiss_approval_notification,
     fire_approval_claim_event, fire_approval_resolved_event, get_approval, list_approvals,
@@ -84,12 +84,17 @@ class PhoenixAdminApprovalsView(PhoenixView):
         limit, offset = paged
         records = list_approvals(data.store, status=status, access_key_id=access_key_id)
         total = len(records)
+        # Approved and running (a Zigbee mesh scan takes minutes): still pending until its outcome
+        # is saved, but nothing waits on the administrator, so the toolbar badge leaves it out.
+        in_progress = sum(1 for record in records if record.status == STATUS_PENDING and (
+            record.id in data.approvals_in_progress or record.execution_started_at is not None))
         records = records[offset:offset + limit]
         # Redaction reads every queued argument a key chose, for a whole page of rows.
         rows = await hass.async_add_executor_job(lambda: [r.to_dict() for r in records])
         return _ok({
             "approvals": [_panel_row(row, data) for row in rows],
             "total": total,
+            "in_progress": in_progress,
             "limit": limit,
             "offset": offset,
         }, request_id=rid)

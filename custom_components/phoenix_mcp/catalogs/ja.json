@@ -3297,7 +3297,8 @@
       "healthUseReviewerVerdict": "管理者の判断を取り消し、モデルの判断を再び表示します。",
       "healthClearResults": "すべての管理者について前回のスキャン結果を削除します。",
       "healthSettingsOpen": "ヘルスチェックの設定を表示または非表示にします。",
-      "healthMapMesh": "Zigbee メッシュのスキャンを一回、承認待ちに追加します。"
+      "healthMapMesh": "Zigbee メッシュのスキャンを一回、承認待ちに追加します。",
+      "healthReviewApproval": "承認でこのリクエストを開き、承認または拒否します。"
     },
     "guide": {
       "title": "ガイド",
@@ -3687,7 +3688,8 @@
       "evidenceLastBackup": "最新のコーディネーターバックアップ",
       "mapMesh": "メッシュをマップ",
       "mapMeshExplain": "メッシュのマップを作ると、他のデバイスが依存しているルーターと弱いリンクがわかります。実行中は Zigbee メッシュが遅くなり、大きなメッシュでは数分かかります。あなたが承認した後にだけ実行されます。",
-      "fixQueued": "承認でのあなたの承認を待っています。"
+      "fixQueued": "承認でのあなたの承認を待っています。",
+      "reviewApproval": "確認"
     }
   },
   "notification": {

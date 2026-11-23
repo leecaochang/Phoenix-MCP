@@ -290,9 +290,9 @@ async def test_the_panel_queues_only_a_fix_with_nothing_to_choose():
     ]}]
     grant = object()
     owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: grant if user == "admin" else None)
-    dispatch = AsyncMock(return_value=({}, "tools/call", "zigbee:z2m", "pending_approval"))
+    dispatch = AsyncMock(return_value=({}, "tools/call", "approval:scan_zigbee_topology:appr_1", "pending_approval"))
     with patch.object(manager_module, "_dispatch_mcp", dispatch):
-        assert await HealthManager.async_queue_fix(owner, "admin", "hf_map") == "pending_approval"
+        assert await HealthManager.async_queue_fix(owner, "admin", "hf_map") == ("pending_approval", "appr_1")
         params = dispatch.call_args.args[2]
         assert params == {"name": "scan_zigbee_topology", "arguments": {"backend": "z2m"}}
         assert dispatch.call_args.args[3] is grant

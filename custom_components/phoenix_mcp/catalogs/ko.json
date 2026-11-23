@@ -3303,7 +3303,8 @@
       "healthUseReviewerVerdict": "관리자의 판단을 지우고 모델의 판단을 다시 표시합니다.",
       "healthClearResults": "모든 관리자에게서 마지막 스캔 결과를 삭제합니다.",
       "healthSettingsOpen": "상태 점검 설정을 표시하거나 숨깁니다.",
-      "healthMapMesh": "Zigbee 메시 스캔 한 번을 승인 대기열에 추가합니다."
+      "healthMapMesh": "Zigbee 메시 스캔 한 번을 승인 대기열에 추가합니다.",
+      "healthReviewApproval": "승인에서 이 요청을 열어 승인하거나 거부합니다."
     },
     "guide": {
       "title": "가이드",
@@ -3693,7 +3694,8 @@
       "evidenceLastBackup": "최신 코디네이터 백업",
       "mapMesh": "메시 매핑",
       "mapMeshExplain": "메시를 매핑하면 다른 기기가 의존하는 라우터와 약한 링크를 찾습니다. 실행되는 동안 Zigbee 메시가 느려지며 큰 메시에서는 몇 분이 걸리고, 승인한 뒤에만 실행됩니다.",
-      "fixQueued": "승인에서 승인을 기다리고 있습니다."
+      "fixQueued": "승인에서 승인을 기다리고 있습니다.",
+      "reviewApproval": "검토"
     }
   },
   "voice": {

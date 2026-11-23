@@ -65,7 +65,9 @@ health_disabled            health_grant_ending
 | `limit` | query, integer | 默认 50，最多 500。更大的值按 500 计。 |
 | `offset` | query, integer | 默认 0。 |
 
-响应为 `{ approvals, total, limit, offset }`。`approvals` 中的每一项都是记录加上 `in_progress`，在批准正在运行它时为 `true`，在 Phoenix 关闭一次未报告结果的运行之前也为 `true`。即使其状态仍为 `pending`，也应把这样的行视为不可操作。
+响应为 `{ approvals, total, in_progress, limit, offset }`。`approvals` 中的每一项都是记录加上 `in_progress`，在批准正在运行它时为 `true`，在 Phoenix 关闭一次未报告结果的运行之前也为 `true`。即使其状态仍为 `pending`，也应把这样的行视为不可操作。
+
+顶层的 `in_progress` 表示 `total` 中有多少项正在被批准运行。工具栏的审批按钮显示 `total` 减去这些项，所以你一批准，该请求就不再计入。
 
 错误：[请求体](guide:topic.adminApi#bodies)中的分页错误。
 

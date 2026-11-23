@@ -168,3 +168,27 @@ describe("the lists Agent Chat chooses from", () => {
     expect(panel.agentCliListsLoaded).toBe(true);
   });
 });
+
+describe("the Approvals badge", () => {
+  it("counts only requests waiting for a decision, and drops one the moment Approve claims it", async () => {
+    const handlers = new Map<string, (ev: unknown) => void>();
+    const hass = { connection: { subscribeEvents: async (cb: (ev: unknown) => void, event: string) => {
+      handlers.set(event, cb);
+      return () => {};
+    } } };
+    api.listApprovals.mockResolvedValue({ approvals: [], total: 2, in_progress: 1 } as never);
+    render(
+      <PanelDataProvider hass={hass} narrow={false} theme="auto" onThemeChange={() => {}} language="auto" onLanguageChange={() => {}} initialWorkspace="settings">
+        <Probe />
+      </PanelDataProvider>,
+    );
+    await act(async () => {});
+    expect(panel.pendingCount).toBe(1);
+
+    // The administrator approves the other one: it runs for minutes, and waits on no one.
+    api.listApprovals.mockResolvedValue({ approvals: [], total: 2, in_progress: 2 } as never);
+    await act(async () => { handlers.get("phoenix_mcp_approval_claimed")?.({ data: { approval_id: "appr_b", claimed: true } }); });
+    expect(panel.pendingCount).toBe(0);
+    expect(panel.claimedApprovals.has("appr_b")).toBe(true);
+  });
+});

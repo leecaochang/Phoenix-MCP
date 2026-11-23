@@ -3297,7 +3297,8 @@
       "healthUseReviewerVerdict": "Quite el criterio del administrador y vuelva a mostrar el del modelo.",
       "healthClearResults": "Eliminar los resultados del último análisis para todos los administradores.",
       "healthSettingsOpen": "Mostrar u ocultar los ajustes de la revisión de salud.",
-      "healthMapMesh": "Poner en cola un análisis de la malla Zigbee para tu aprobación."
+      "healthMapMesh": "Poner en cola un análisis de la malla Zigbee para tu aprobación.",
+      "healthReviewApproval": "Abre esta solicitud en Aprobaciones para aprobarla o rechazarla."
     },
     "guide": {
       "title": "Guía",
@@ -3687,7 +3688,8 @@
       "evidenceLastBackup": "Última copia del coordinador",
       "mapMesh": "Mapear la malla",
       "mapMeshExplain": "Mapear la malla encuentra los routers de los que dependen otros dispositivos y los enlaces débiles. Ralentiza la malla Zigbee mientras se ejecuta, unos minutos en una malla grande, y solo se ejecuta después de que lo apruebes.",
-      "fixQueued": "Esperando tu aprobación en Aprobaciones."
+      "fixQueued": "Esperando tu aprobación en Aprobaciones.",
+      "reviewApproval": "Revisar"
     }
   },
   "notification": {

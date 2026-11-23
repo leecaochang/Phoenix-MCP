@@ -323,11 +323,11 @@ class HealthManager:
         await self._set_status(ref, status)
         return status
 
-    async def async_queue_fix(self, user_id: str, ref: str) -> str | None:
+    async def async_queue_fix(self, user_id: str, ref: str) -> tuple[str, str | None] | None:
         """Queue a finding's fix that has nothing to choose, as the caller's grant, for approval.
 
-        Returns the dispatch outcome ("pending_approval" when it waits), or None when the finding
-        has no such fix. The call goes through every check an agent's call meets.
+        Returns the dispatch outcome ("pending_approval" when it waits) and the approval's id, or
+        None when the finding has no such fix. The call goes through every check an agent's call meets.
         """
         key = self.grant_for(user_id)
         if key is None:
@@ -339,10 +339,12 @@ class HealthManager:
         if finding is None or finding.get("agent_hidden") or kind is None or kind.direct is None or not fix.get("target"):
             return None
         request_id = generate_request_id()
-        _response, _method, _resource, outcome = await _dispatch_mcp(
+        _response, _method, resource, outcome = await _dispatch_mcp(
             "tools/call", request_id, {"name": kind.tool, "arguments": kind.direct(str(fix["target"]))},
             key, self.hass, self.data, HEALTH_CLIENT_IP, "", request_id=request_id)
-        return str(outcome)
+        # A queued call's resource is "approval:<tool>:<id>"; the panel opens that approval for review.
+        approval_id = str(resource).rpartition(":")[2] if str(resource).startswith("approval:") else None
+        return str(outcome), approval_id or None
 
     async def _set_status(self, ref: str, status: str) -> None:
         async with self.store.lock:

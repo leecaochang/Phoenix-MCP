@@ -3297,7 +3297,8 @@
       "healthUseReviewerVerdict": "Retirez l'avis de l'administrateur et affichez de nouveau celui du modèle.",
       "healthClearResults": "Supprimer les résultats de la dernière analyse pour tous les administrateurs.",
       "healthSettingsOpen": "Afficher ou masquer les réglages du bilan de santé.",
-      "healthMapMesh": "Mettre en file une analyse du maillage Zigbee pour votre approbation."
+      "healthMapMesh": "Mettre en file une analyse du maillage Zigbee pour votre approbation.",
+      "healthReviewApproval": "Ouvrir cette demande dans Approbations pour l'approuver ou la refuser."
     },
     "guide": {
       "title": "Guide",
@@ -3687,7 +3688,8 @@
       "evidenceLastBackup": "Dernière sauvegarde du coordinateur",
       "mapMesh": "Cartographier le maillage",
       "mapMeshExplain": "Cartographier le maillage trouve les routeurs dont dépendent d'autres appareils, et les liaisons faibles. Cela ralentit le maillage Zigbee pendant son exécution, quelques minutes sur un grand maillage, et ne s'exécute qu'après votre approbation.",
-      "fixQueued": "En attente de votre approbation dans Approbations."
+      "fixQueued": "En attente de votre approbation dans Approbations.",
+      "reviewApproval": "Examiner"
     }
   },
   "notification": {

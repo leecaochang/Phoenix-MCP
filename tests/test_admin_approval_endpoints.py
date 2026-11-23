@@ -179,6 +179,23 @@ class TestApprovalsList:
         assert body["approvals"][0]["id"] == "appr_a"
 
     @pytest.mark.asyncio
+    async def test_counts_the_pending_requests_already_running(self):
+        """An approved request still runs as pending; the badge must not keep counting it."""
+        _make_store(pending=[
+            _make_pending("appr_a"),
+            _make_pending("appr_b"),
+            _make_pending("appr_c", execution_started_at=utcnow().isoformat()),
+            _make_pending("appr_d", status=STATUS_APPROVED),
+        ])
+        RUNTIME.data.approvals_in_progress.add("appr_b")
+        try:
+            resp = await _Route(APPROVALS).get(_make_admin_request(query={"status": STATUS_PENDING}))
+        finally:
+            RUNTIME.data.approvals_in_progress.discard("appr_b")
+        body = json.loads(resp.text)
+        assert (body["total"], body["in_progress"]) == (3, 2)
+
+    @pytest.mark.asyncio
     async def test_filters_by_access_key(self):
         _make_store(pending=[
             _make_pending("appr_a", access_key_id="tok-1"),

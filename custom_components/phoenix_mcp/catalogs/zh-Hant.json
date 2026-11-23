@@ -3303,7 +3303,8 @@
       "healthUseReviewerVerdict": "移除管理員的判斷，重新顯示模型的判斷。",
       "healthClearResults": "為所有管理員刪除上次掃描的結果。",
       "healthSettingsOpen": "顯示或隱藏健康檢查設定。",
-      "healthMapMesh": "將一次 Zigbee 網狀網路掃描加入佇列，等待你的核准。"
+      "healthMapMesh": "將一次 Zigbee 網狀網路掃描加入佇列，等待你的核准。",
+      "healthReviewApproval": "在核准中開啟此請求以核准或拒絕。"
     },
     "guide": {
       "title": "指南",
@@ -3693,7 +3694,8 @@
       "evidenceLastBackup": "最近一次協調器備份",
       "mapMesh": "繪製網狀網路地圖",
       "mapMeshExplain": "繪製網狀網路地圖可以找出其他裝置依賴的路由器和弱連結。執行時 Zigbee 網狀網路會變慢，在大型網狀網路上可能需要幾分鐘，而且只在你核准後執行。",
-      "fixQueued": "正在核准中等待你的核准。"
+      "fixQueued": "正在核准中等待你的核准。",
+      "reviewApproval": "審閱"
     }
   },
   "voice": {

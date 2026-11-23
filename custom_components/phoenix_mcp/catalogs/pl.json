@@ -3452,7 +3452,8 @@
       "healthUseReviewerVerdict": "Usuń ocenę administratora i ponownie pokaż ocenę modelu.",
       "healthClearResults": "Usuń wyniki ostatniego skanowania dla wszystkich administratorów.",
       "healthSettingsOpen": "Pokaż lub ukryj ustawienia przeglądu stanu.",
-      "healthMapMesh": "Dodaj do kolejki jedno skanowanie sieci mesh Zigbee do akceptacji."
+      "healthMapMesh": "Dodaj do kolejki jedno skanowanie sieci mesh Zigbee do akceptacji.",
+      "healthReviewApproval": "Otwórz to żądanie w Akceptacjach, aby je zaakceptować lub odrzucić."
     },
     "guide": {
       "title": "Przewodnik",
@@ -3858,7 +3859,8 @@
       "evidenceLastBackup": "Ostatnia kopia koordynatora",
       "mapMesh": "Zmapuj sieć mesh",
       "mapMeshExplain": "Mapowanie sieci mesh znajduje routery, od których zależą inne urządzenia, oraz słabe łącza. Spowalnia sieć Zigbee na czas działania, w dużej sieci kilka minut, i uruchamia się dopiero po Twojej akceptacji.",
-      "fixQueued": "Czeka na Twoją akceptację w Akceptacjach."
+      "fixQueued": "Czeka na Twoją akceptację w Akceptacjach.",
+      "reviewApproval": "Przejrzyj"
     }
   }
 }

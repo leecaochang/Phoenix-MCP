@@ -34,7 +34,7 @@ The [review](guide:window.healthSummary#review)'s verdict and its reason. When t
 - **{{label:health.askAgent}}** sends the finding to the Health agent, which proposes its fix. When the finding has no fix in Phoenix, it is **{{label:health.askExplain}}** instead.
 - **{{label:health.openInHa}}** opens the item in Home Assistant.
 - **{{label:health.checkAgain}}** scans this finding's section again. It needs your Health access.
-- **{{label:health.mapMesh}}** queues the Zigbee mesh scan for your approval, without the agent.
+- **{{label:health.mapMesh}}** queues the Zigbee mesh scan for your approval, without the agent. **{{label:health.reviewApproval}}** then opens that request in Approvals.
 - **{{label:health.ignore}}** hides the finding for every administrator: until it changes, for 7 days, or until you show it again.
 
 A finding about a device MESA prohibits stays out of the agent's reach. Fix it yourself.

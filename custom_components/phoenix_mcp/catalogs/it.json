@@ -3297,7 +3297,8 @@
       "healthUseReviewerVerdict": "Rimuovi il giudizio dell'amministratore e mostra di nuovo quello del modello.",
       "healthClearResults": "Rimuovi i risultati dell'ultima analisi per tutti gli amministratori.",
       "healthSettingsOpen": "Mostra o nascondi le impostazioni del controllo di salute.",
-      "healthMapMesh": "Metti in coda una scansione della mesh Zigbee per la tua approvazione."
+      "healthMapMesh": "Metti in coda una scansione della mesh Zigbee per la tua approvazione.",
+      "healthReviewApproval": "Apri questa richiesta in Approvazioni per approvarla o rifiutarla."
     },
     "guide": {
       "title": "Guida",
@@ -3687,7 +3688,8 @@
       "evidenceLastBackup": "Ultimo backup del coordinatore",
       "mapMesh": "Mappa la mesh",
       "mapMeshExplain": "Mappare la mesh trova i router da cui dipendono altri dispositivi e i collegamenti deboli. Rallenta la rete mesh Zigbee mentre è in corso, alcuni minuti su una mesh grande, e parte solo dopo la tua approvazione.",
-      "fixQueued": "In attesa della tua approvazione in Approvazioni."
+      "fixQueued": "In attesa della tua approvazione in Approvazioni.",
+      "reviewApproval": "Esamina"
     }
   },
   "notification": {

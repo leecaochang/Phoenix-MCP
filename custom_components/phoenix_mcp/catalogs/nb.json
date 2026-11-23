@@ -3303,7 +3303,8 @@
       "healthUseReviewerVerdict": "Fjern administratorens vurdering og vis modellens igjen.",
       "healthClearResults": "Fjern resultatene fra siste skanning for alle administratorer.",
       "healthSettingsOpen": "Vis eller skjul innstillingene for Helsesjekk.",
-      "healthMapMesh": "Sett én skanning av Zigbee-meshet i kø for godkjenning."
+      "healthMapMesh": "Sett én skanning av Zigbee-meshet i kø for godkjenning.",
+      "healthReviewApproval": "Åpne denne forespørselen under Godkjenninger for å godkjenne eller avvise den."
     },
     "guide": {
       "title": "Veiledning",
@@ -3693,7 +3694,8 @@
       "evidenceLastBackup": "Siste koordinatorsikkerhetskopi",
       "mapMesh": "Kartlegg meshet",
       "mapMeshExplain": "Kartlegging av meshet finner rutere som andre enheter er avhengige av, og svake koblinger. Den gjør Zigbee-meshet tregere mens den kjører, noen minutter på et stort mesh, og kjører først etter at du har godkjent den.",
-      "fixQueued": "Venter på godkjenningen din under Godkjenninger."
+      "fixQueued": "Venter på godkjenningen din under Godkjenninger.",
+      "reviewApproval": "Gå gjennom"
     }
   },
   "voice": {

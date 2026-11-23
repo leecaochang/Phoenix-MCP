@@ -672,7 +672,7 @@ function FindingActions({ h, finding }: { h: HealthState; finding: HealthFinding
     <div className="phx-health-actions">
       {direct && (
         <ActionButton icon="scan" label={t(direct.label)} help={direct.help} busy={h.busy === `fix:${finding.ref}`}
-          disabled={!!h.scanning || h.queued.includes(finding.ref)} onClick={() => void h.queueFix(finding.ref)} />
+          disabled={!!h.scanning || finding.ref in h.queued} onClick={() => void h.queueFix(finding.ref)} />
       )}
       {!finding.agent_hidden && !direct && (
         <ActionButton icon="askAgent" label={t(finding.fixable ? "health.askAgent" : "health.askExplain")}
@@ -727,7 +727,15 @@ function FindingBody({ h, finding }: { h: HealthState; finding: HealthFinding })
       {finding.fix ? <p>{t(DIRECT_FIXES[finding.fix.kind]?.explain ?? "health.fixAvailable")}</p> : finding.manual && <p>{t(MANUAL_KEYS[finding.manual] ?? "health.manualNoFix")}</p>}
       {finding.agent_hidden && <p className="conversation-secondary">{t("health.agentHidden")}</p>}
       {statusText(finding) && <p className="conversation-secondary">{statusText(finding)}</p>}
-      {h.queued.includes(finding.ref) && <p className="conversation-secondary" role="status">{t("health.fixQueued")}</p>}
+      {finding.ref in h.queued && finding.status !== "fixed" && (
+        <div className="phx-health-queued" role="status">
+          <p>{t("health.fixQueued")}</p>
+          {h.queued[finding.ref] && (
+            <ActionButton icon="approvals" label={t("health.reviewApproval")} help="help.healthReviewApproval"
+              onClick={() => h.reviewApproval(h.queued[finding.ref])} />
+          )}
+        </div>
+      )}
       <Judgement h={h} finding={finding} />
       {finding.section === "batteries" && !finding.agent_hidden && <BatteryChart finding={finding} />}
       <Evidence finding={finding} />

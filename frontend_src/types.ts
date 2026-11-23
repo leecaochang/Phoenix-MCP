@@ -792,6 +792,8 @@ export interface ApprovalRecord {
 export interface ApprovalListResponse {
   approvals: ApprovalRecord[];
   total: number;
+  /** Of those, approved and still running: nothing waits on an administrator. */
+  in_progress?: number;
   limit: number;
   offset: number;
 }

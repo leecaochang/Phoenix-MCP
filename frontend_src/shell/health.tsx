@@ -54,8 +54,10 @@ export interface HealthState {
   check: (ref: string) => Promise<void>;
   /** Queue a fix with nothing to choose (mapping the Zigbee mesh) for approval, without the agent. */
   queueFix: (ref: string) => Promise<void>;
-  /** Findings whose fix this administrator queued and that wait for approval. */
-  queued: string[];
+  /** Approvals this administrator queued from findings, by finding ref, that wait for a decision. */
+  queued: Record<string, string>;
+  /** Open one approval's Review in the Approvals workspace. */
+  reviewApproval: (approvalId: string) => void;
   busy: string | null;
   actionError: string | null;
 }
@@ -89,7 +91,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   const [selectedRef, setSelectedRef] = useState<string | null>(null);
   const [consent, setConsent] = useState<null | { then?: "scan" }>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [queued, setQueued] = useState<string[]>([]);
+  const [queued, setQueued] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState<string | null>(null);
   const latest = useLatestRequest();
   const grantRef = useRef<HealthGrant | null>(null);
@@ -238,12 +240,17 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     check: (ref) => run(`check:${ref}`, async () => { await api.checkHealthFinding(ref); refresh(); }),
     queueFix: (ref) => (grant?.active
       ? run(`fix:${ref}`, async () => {
-        const { outcome } = await api.queueHealthFix(ref);
-        if (outcome === "pending_approval") setQueued((now) => (now.includes(ref) ? now : [...now, ref]));
+        const { outcome, approval_id: approvalId } = await api.queueHealthFix(ref);
+        if (outcome === "pending_approval") setQueued((now) => ({ ...now, [ref]: approvalId ?? "" }));
         refresh();
       })
       : Promise.resolve(setConsent({}))),
     queued,
+    reviewApproval: (approvalId) => {
+      const url = `/phoenix-mcp/approvals/${encodeURIComponent(approvalId)}`;
+      window.history.pushState(null, "", url);
+      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+    },
     busy,
     actionError,
   };

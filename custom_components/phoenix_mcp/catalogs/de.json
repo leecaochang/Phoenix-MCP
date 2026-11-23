@@ -3297,7 +3297,8 @@
       "healthUseReviewerVerdict": "Das Urteil des Administrators entfernen und wieder das des Modells zeigen.",
       "healthClearResults": "Die Ergebnisse des letzten Scans für alle Administratoren entfernen.",
       "healthSettingsOpen": "Die Einstellungen des Gesundheitschecks ein- oder ausblenden.",
-      "healthMapMesh": "Einen Scan des Zigbee-Mesh zur Genehmigung einreihen."
+      "healthMapMesh": "Einen Scan des Zigbee-Mesh zur Genehmigung einreihen.",
+      "healthReviewApproval": "Diese Anfrage unter Genehmigungen öffnen, um sie zu genehmigen oder abzulehnen."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3687,7 +3688,8 @@
       "evidenceLastBackup": "Letzte Koordinatorsicherung",
       "mapMesh": "Mesh kartieren",
       "mapMeshExplain": "Die Kartierung des Mesh findet Router, von denen andere Geräte abhängen, und schwache Verbindungen. Sie verlangsamt das Zigbee-Mesh, solange sie läuft, bei einem großen Mesh einige Minuten, und läuft erst, nachdem Sie sie genehmigt haben.",
-      "fixQueued": "Wartet auf Ihre Genehmigung unter Genehmigungen."
+      "fixQueued": "Wartet auf Ihre Genehmigung unter Genehmigungen.",
+      "reviewApproval": "Prüfen"
     }
   },
   "notification": {
