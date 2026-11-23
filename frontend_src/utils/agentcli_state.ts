@@ -266,6 +266,28 @@ interface Conversation {
   usage: SessionUsage;
   /** Changes with every write of the turns, so a tab can tell them from a draft or usage write. */
   turnsRevision: number;
+  /** The Health access these turns ran under; null for an ordinary conversation. */
+  health: SessionHealth | null;
+}
+
+/** Health mode as the chat keeps it: whose access, until when, and with which account and model. */
+export interface SessionHealth {
+  grantId: string;
+  expiresAt: string | null;
+  instanceId?: string;
+  model?: string;
+}
+
+function sessionHealth(value: unknown): SessionHealth | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  if (typeof record.grantId !== "string" || !record.grantId) return null;
+  return {
+    grantId: record.grantId,
+    expiresAt: typeof record.expiresAt === "string" ? record.expiresAt : null,
+    ...(typeof record.instanceId === "string" && record.instanceId ? { instanceId: record.instanceId } : {}),
+    ...(typeof record.model === "string" && record.model ? { model: record.model } : {}),
+  };
 }
 
 function sanitizeForPersistence(value: unknown): unknown {
@@ -309,7 +331,7 @@ function sanitizeForPersistence(value: unknown): unknown {
 }
 
 function defaultConversation(): Conversation {
-  return { logConversationId: "", turns: [], draft: "", usage: { input: 0, output: 0, context: 0, noData: false }, turnsRevision: 0 };
+  return { logConversationId: "", turns: [], draft: "", usage: { input: 0, output: 0, context: 0, noData: false }, turnsRevision: 0, health: null };
 }
 
 let conversation: Conversation = defaultConversation();
@@ -469,6 +491,7 @@ function load(): Conversation {
         draft: typeof p.draft === "string" ? p.draft : d.draft,
         usage: { ...d.usage, ...(p.usage || {}) },
         turnsRevision: typeof p.turnsRevision === "number" ? p.turnsRevision : d.turnsRevision,
+        health: sessionHealth(p.health),
       };
     }
   } catch {
@@ -530,6 +553,17 @@ export function setSessionTurns(turns: unknown[], owner = ownerId): void {
   const state = load();
   state.turns = turns;
   state.turnsRevision = seenRevision = Math.random();
+  save();
+}
+
+// Health mode survives a reload with the turns it ran: they are the Health access's conversation.
+export function getSessionHealth(): SessionHealth | null {
+  return load().health;
+}
+
+export function setSessionHealth(health: SessionHealth | null, owner = ownerId): void {
+  if (!ownsSession(owner)) return;
+  load().health = health;
   save();
 }
 

@@ -10,7 +10,7 @@ import {
 import {
   getAgentCliOwner, flushSessionDraft, getDurable, patchDurable, getSessionTurns, setSessionTurns, getLogConversationId,
   getSessionDraft, setSessionDraft,
-  getSessionUsage, setSessionUsage, onSavedConversationChange, announceRunningTurn, watchOtherTabTurn, type SessionUsage,
+  getSessionUsage, setSessionUsage, getSessionHealth, setSessionHealth, onSavedConversationChange, announceRunningTurn, watchOtherTabTurn, type SessionUsage, type SessionHealth,
   AGENT_CHAT_TEXT_SIZE_MIN_PT, AGENT_CHAT_TEXT_SIZE_MAX_PT, AGENT_CHAT_TEXT_SIZE_STEP_PT,
   normalizeAgentCliTextSize,
 } from "../utils/agentcli_state";
@@ -1309,9 +1309,14 @@ export function AgentCliWindow({
   // Health mode: the conversation runs as this administrator's Health access, and with the Health
   // account and model when Settings names one. The chosen key, account and model stay selected
   // underneath, and leaving Health mode returns to them.
-  const [health, setHealth] = useState<{ grantId: string; expiresAt: string | null; instanceId?: string; model?: string } | null>(null);
+  const [health, setHealthState] = useState<SessionHealth | null>(() => getSessionHealth());
   const healthRef = useRef(health);
   healthRef.current = health;
+  // Kept with the saved conversation, so a reload returns to Health mode with its turns.
+  const setHealth = useCallback((next: SessionHealth | null) => {
+    setHealthState(next);
+    setSessionHealth(next, persistenceOwner);
+  }, [persistenceOwner]);
   const notice = useCallback((message: string) => updateLive((prev) => [...prev, { kind: "notice", message }]), [updateLive]);
   // A conversation carries on only under the same Health access and account: another account
   // reads the history in its own message format, so a changed Health account starts afresh.
@@ -1322,14 +1327,34 @@ export function AgentCliWindow({
     const next = { grantId, expiresAt, instanceId, model };
     healthRef.current = next;
     setHealth(next);
-  }, [clearHistory, sameHealth]);
+  }, [clearHistory, sameHealth, setHealth]);
   const leaveHealth = useCallback((message: string) => {
     if (!healthRef.current) return;
     healthRef.current = null;
     setHealth(null);
     clearHistory();
     notice(message);
-  }, [clearHistory, notice]);
+  }, [clearHistory, notice, setHealth]);
+
+  // A Health conversation restored after a reload carries on only while its access does.
+  useEffect(() => {
+    const restored = healthRef.current;
+    if (!restored) return undefined;
+    let current = true;
+    api.getHealthGrant().then((grant) => {
+      if (!current || healthRef.current?.grantId !== restored.grantId) return;
+      if (grant.active && grant.id === restored.grantId) {
+        const next = { ...restored, expiresAt: grant.expires_at ?? restored.expiresAt };
+        healthRef.current = next;
+        setHealth(next);
+      } else {
+        leaveHealth(t("agentchat.healthEnded"));
+      }
+    }).catch(() => { /* unreachable now: the server still refuses a turn once the access is gone */ });
+    return () => { current = false; };
+    // Once, for the conversation restored on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Cancel the running turn: abort the request, ignore any late response, and
   // put the query back in the box so it can be edited and resent. The partial
@@ -1808,7 +1833,7 @@ export function AgentCliWindow({
     };
     window.addEventListener(HEALTH_GRANT_EVENT, changed);
     return () => window.removeEventListener(HEALTH_GRANT_EVENT, changed);
-  }, [leaveHealth]);
+  }, [leaveHealth, setHealth]);
 
   const send = useCallback(async (choice: "check" | "anyway" | "new" = "check") => {
     const text = input.trim();
@@ -1990,6 +2015,10 @@ export function AgentCliWindow({
     const adopted = restorableTurns(getSessionTurns());
     adoptedTurns.current = adopted;
     setTurns(adopted);
+    // The other tab's turns ran under its Health mode, or under none.
+    const adoptedHealth = getSessionHealth();
+    healthRef.current = adoptedHealth;
+    setHealthState(adoptedHealth);
     setUsage(getSessionUsage());
     setPendingContinue(null);
     // The other tab may close before it finishes checking a card it restored.

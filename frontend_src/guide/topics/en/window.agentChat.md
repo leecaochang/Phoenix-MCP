@@ -100,6 +100,8 @@ Starts a new conversation straight away, without asking. Typing `/clear` does th
 
 A banner shows while the chat is in Health mode, with the model it uses. Select **{{label:agentchat.healthLeave}}**, or choose another access key, to return to normal chat with your own model. Your Health access keeps running until its hour is up.
 
+Reloading the page keeps the chat in Health mode, with its conversation, while your Health access lasts. Once it has ended, the chat returns to normal and starts a new conversation.
+
 In Health mode the agent explains in plain words, using the **{{label:settings.styleDirect}}** style and **{{label:settings.detailBalanced}}** detail, whatever you chose in [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style).
 
 In Health mode the agent doesn't wait for each fix. Fixes it proposes in one answer queue together as [one plan](guide:window.review#health-plan), and stay waiting in Approvals after the chat stops.

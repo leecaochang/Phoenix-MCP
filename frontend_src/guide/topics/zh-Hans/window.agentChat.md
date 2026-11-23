@@ -100,6 +100,8 @@ Home Companion 密钥无法发送图像，也无法发送给只读取文本的�
 
 聊天处于健康模式时会显示一条横幅，并写明所用的模型。选择 **{{label:agentchat.healthLeave}}**，或选择另一个访问密钥，即可返回普通聊天并使用你自己的模型。你的健康访问权限会一直有效，直到一小时用完。
 
+在健康访问权限有效期间重新加载页面，聊天会保持健康模式和原来的对话。访问权限结束后，聊天会返回普通模式并开始新的对话。
+
 在健康模式下，代理会用平实的语言说明，使用 **{{label:settings.styleDirect}}** 风格和 **{{label:settings.detailBalanced}}** 详细程度，不受你在 [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style) 中的选择影响。
 
 在健康模式下，代理不会等待每项修复。它在一次回答中提出的修复会一起排队，组成[一个计划](guide:window.review#health-plan)，并在聊天停止后仍在审批中等待。

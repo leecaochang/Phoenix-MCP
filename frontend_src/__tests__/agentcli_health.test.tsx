@@ -10,17 +10,19 @@ import { act, render, fireEvent, screen, waitFor } from "@testing-library/react"
 
 const agentCliChat = vi.fn();
 const getAgentCliModels = vi.fn();
+const getHealthGrant = vi.fn();
 
 vi.mock("../api", () => ({
   agentCliChat: (...args: unknown[]) => agentCliChat(...args),
   api: {
     getAgentCliModels: (...args: unknown[]) => getAgentCliModels(...args),
     probeAgentCliCapabilities: vi.fn().mockResolvedValue({}),
+    getHealthGrant: (...args: unknown[]) => getHealthGrant(...args),
   },
 }));
 
 import { AgentCliWindow } from "../components/AgentCliWindow";
-import { __resetAgentCliState } from "../utils/agentcli_state";
+import { __reloadFromStorage, __resetAgentCliState } from "../utils/agentcli_state";
 import { HEALTH_GRANT_EVENT, offerHealthPrompt, takeHealthPrompt } from "../utils/health_bridge";
 import type { AccessKeyRecord, AgentCliInstance } from "../types";
 
@@ -62,6 +64,8 @@ beforeEach(() => {
   });
   getAgentCliModels.mockReset();
   getAgentCliModels.mockResolvedValue({ models: ["slow-model"] });
+  getHealthGrant.mockReset();
+  getHealthGrant.mockResolvedValue({ active: false, id: null, expires_at: null });
 });
 
 afterEach(() => { vi.restoreAllMocks(); });
@@ -108,6 +112,43 @@ describe("Agent Chat Health mode", () => {
     type("on beta");
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(4));
     expect(body(3)).toMatchObject({ access_key_id: "t2", instance_id: "i-azure" });
+  });
+
+  it("returns to Health mode after a reload while its access lasts, with its turns", async () => {
+    const first = renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => offerHealthPrompt({ grantId: "health_abc", expiresAt: EXPIRES, text: "Look at finding f1.", instanceId: "i-claude" }));
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(1));
+    first.unmount();
+    __reloadFromStorage();
+    getHealthGrant.mockResolvedValue({ active: true, id: "health_abc", expires_at: "2026-11-22T13:00:00Z" });
+
+    renderChat();
+    await waitFor(() => expect(getHealthGrant).toHaveBeenCalled());
+    expect(document.querySelector(".agentcli-health-banner")).toBeInTheDocument();
+    expect(screen.getByText("Look at finding f1.")).toBeInTheDocument();
+    type("and the next one");
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2));
+    expect(body(1)).toMatchObject({ access_key_id: "health_abc", instance_id: "i-claude" });
+  });
+
+  it("leaves Health mode on a reload once its access has ended", async () => {
+    const first = renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => offerHealthPrompt({ grantId: "health_abc", expiresAt: EXPIRES, text: "Look at finding f1." }));
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(1));
+    first.unmount();
+    __reloadFromStorage();
+    // A new access replaced the one these turns ran under.
+    getHealthGrant.mockResolvedValue({ active: true, id: "health_new", expires_at: EXPIRES });
+
+    renderChat();
+    await waitFor(() => expect(screen.getByText(/Health access ended/)).toBeInTheDocument());
+    expect(document.querySelector(".agentcli-health-banner")).toBeNull();
+    expect(screen.queryByText("Look at finding f1.")).toBeNull();
+    type("ordinary");
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2));
+    expect(body(1)).toMatchObject({ access_key_id: "t1" });
   });
 
   it("starts afresh when the Health account changes under the same access", async () => {
