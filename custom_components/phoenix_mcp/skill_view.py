@@ -274,8 +274,11 @@ config is good on the strength of validation alone if you can compile it.
   it), `reconfigure_zigbee_device` re-interviews a misbehaving device, and
   `remove_zigbee_device` removes one from the network (re-pairing required to
   rejoin), `enable_zigbee_availability` turns on Zigbee2MQTT's offline reporting
-  (it restarts Zigbee2MQTT), and `set_thread_preferred_network` picks which stored
-  Thread network new Matter devices join. These device actions and `set_zigbee_device_options` and
+  (it restarts Zigbee2MQTT), `set_thread_preferred_network` picks which stored
+  Thread network new Matter devices join, `scan_matter_topology` asks every Matter
+  device for its neighbours again (`get_radio_network` already shows the last map), and
+  `reinterview_matter_device` re-reads a Matter device whose entities look wrong or
+  stale. These device actions and `set_zigbee_device_options` and
   `configure_zigbee_reporting` are judged by MESA across every entity of the
   device, including ones you cannot write; with MESA active, a device that has no
   entity is refused.

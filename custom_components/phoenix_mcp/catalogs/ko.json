@@ -889,7 +889,10 @@
       "security_fix.revoke_key": "액세스 키 {name} 취소",
       "security_fix.revoke_oauth": "{name}의 OAuth 로그인 삭제",
       "security_fix.delete_token": "장기 액세스 토큰 {name} 삭제",
-      "security_fix.mesa_on": "MESA를 권고 모드로 켜기"
+      "security_fix.mesa_on": "MESA를 권고 모드로 켜기",
+      "matter_reinterview": "Matter 기기 재인터뷰",
+      "matter_reinterview.device": "Matter 기기 {label} 재인터뷰",
+      "matter_topology": "Matter 네트워크 매핑"
     },
     "adminError": {
       "activeAccessKeyRequired": "선택한 액세스 키는 철회되었거나 만료되었습니다. 다른 액세스 키를 선택하십시오.",
@@ -2156,7 +2159,13 @@
       "security_fix.delete_token.title": "장기 액세스 토큰 {name} 삭제",
       "security_fix.delete_token.body": "{name}을(를) 아직 사용하는 것은 더 이상 Home Assistant에 연결할 수 없습니다.",
       "security_fix.mesa_on.title": "MESA를 권고 모드로 켜기",
-      "security_fix.mesa_on.body": "에이전트가 작동하기 전에 Phoenix가 다시 기기 안전 프로필을 확인합니다."
+      "security_fix.mesa_on.body": "에이전트가 작동하기 전에 Phoenix가 다시 기기 안전 프로필을 확인합니다.",
+      "matter_reinterview.title": "Matter 기기 재인터뷰",
+      "matter_reinterview.body": "Matter 기기의 모든 속성을 다시 읽습니다. 배터리 기기는 다음에 깨어날 때 응답합니다.",
+      "matter_reinterview.device.title": "Matter 기기 {label} 재인터뷰",
+      "matter_reinterview.device.body": "{label}의 모든 속성을 다시 읽습니다. 배터리 기기는 다음에 깨어날 때 응답합니다.",
+      "matter_topology.title": "Matter 네트워크 매핑",
+      "matter_topology.body": "모든 Matter 기기에 이웃 기기를 다시 묻습니다. 실행 중에는 Thread 메시가 더 바빠집니다."
     },
     "approvals": {
       "approve": "승인",

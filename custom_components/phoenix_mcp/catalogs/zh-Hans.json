@@ -1244,7 +1244,10 @@
       "security_fix.revoke_key": "撤销访问密钥 {name}",
       "security_fix.revoke_oauth": "删除 {name} 的 OAuth 登录",
       "security_fix.delete_token": "删除长期访问令牌 {name}",
-      "security_fix.mesa_on": "以“建议”模式开启 MESA"
+      "security_fix.mesa_on": "以“建议”模式开启 MESA",
+      "matter_reinterview": "重新问询 Matter 设备",
+      "matter_reinterview.device": "重新问询 Matter 设备 {label}",
+      "matter_topology": "绘制 Matter 网络图"
     },
     "approvals": {
       "approve": "批准",
@@ -2651,7 +2654,13 @@
       "security_fix.delete_token.title": "删除长期访问令牌 {name}",
       "security_fix.delete_token.body": "仍在使用 {name} 的一切都将无法再连接 Home Assistant。",
       "security_fix.mesa_on.title": "以“建议”模式开启 MESA",
-      "security_fix.mesa_on.body": "在代理执行操作前，Phoenix 会重新检查设备安全配置。"
+      "security_fix.mesa_on.body": "在代理执行操作前，Phoenix 会重新检查设备安全配置。",
+      "matter_reinterview.title": "重新问询 Matter 设备",
+      "matter_reinterview.body": "这将重新读取该 Matter 设备的所有属性。电池供电设备会在下次唤醒时响应。",
+      "matter_reinterview.device.title": "重新问询 Matter 设备 {label}",
+      "matter_reinterview.device.body": "这将重新读取 {label} 的所有属性。电池供电设备会在下次唤醒时响应。",
+      "matter_topology.title": "绘制 Matter 网络图",
+      "matter_topology.body": "这将重新询问每个 Matter 设备的相邻设备。运行期间 Thread 网络会更繁忙。"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -4049,8 +4058,8 @@
       "set_device": "更改设备的名称、区域、标签或启用状态。",
       "remove_device": "通过拥有该设备的集成移除设备。",
       "delete_entity": "删除实体的注册表条目，例如设备重新配对后遗留的条目。",
-      "get_radio_network": "报告 Zigbee 网络：信道、协调器以及是否开放加入。",
-      "get_radio_device": "报告 Zigbee 设备的信号、最后联系时间和无线电设置。",
+      "get_radio_network": "报告 Zigbee、Thread 和 Matter 网络，以及信号弱的链路和其他设备依赖的路由器。",
+      "get_radio_device": "报告 Zigbee 或 Matter 设备的信号、链路、最后联系时间和无线电设置。",
       "scan_zigbee_topology": "扫描 Zigbee 网络，绘制出哪些设备与哪些设备通信。",
       "permit_zigbee_join": "让 Zigbee 网络在一段时间内开放给新设备加入，或关闭它。",
       "reconfigure_zigbee_device": "重新问询 Zigbee 设备，并重新应用其绑定和上报设置。",
@@ -4183,7 +4192,9 @@
       "home_request": "把家庭请求交给 Phoenix，由它用自己的 AI 模型和密钥的权限来处理。",
       "repair_statistic": "调整统计数据的总和，或删除、重新标注 Home Assistant 报告了问题的统计数据。",
       "set_thread_preferred_network": "选择新的 Matter 设备加入哪个已保存的 Thread 网络。",
-      "enable_zigbee_availability": "开启 Zigbee2MQTT 的离线报告并重启它。"
+      "enable_zigbee_availability": "开启 Zigbee2MQTT 的离线报告并重启它。",
+      "scan_matter_topology": "重新询问每个 Matter 设备的相邻设备，并绘制 Matter 网络图。",
+      "reinterview_matter_device": "重新读取 Matter 设备的所有属性，用于实体看起来不对或过时的情况。"
     },
     "someCalls": "部分调用",
     "ref": {

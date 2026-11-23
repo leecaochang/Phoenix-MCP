@@ -219,14 +219,14 @@ def test_catalog_payload_metrics_cover_representative_profiles_and_provider_wire
             "openai_bytes": 127930,
         },
         "announce_all": {
-            "tool_count": 175,
-            "canonical_bytes": 219253,
-            "claude_bytes": 200835,
-            "openai_bytes": 205910,
+            "tool_count": 177,
+            "canonical_bytes": 220908,
+            "claude_bytes": 202281,
+            "openai_bytes": 207414,
         },
     }
-    assert metrics["announce_all"]["tool_count"] == len(_static_defs()) == 175
-    assert tool_catalog.tool_catalog_counts()["total"] == 181
+    assert metrics["announce_all"]["tool_count"] == len(_static_defs()) == 177
+    assert tool_catalog.tool_catalog_counts()["total"] == 183
 
 
 def test_descriptions_name_only_tools_that_exist():

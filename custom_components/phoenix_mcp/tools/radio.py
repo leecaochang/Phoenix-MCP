@@ -23,7 +23,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.core import HomeAssistant
 
 from ..const import (
-    CAP_CONFIRM, CAP_DENY, MESA_MODE_OFF, PROXY_TIMEOUT_SECONDS, Z2M_BASE_TOPIC, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
+    CAP_CONFIRM, CAP_DENY, MATTER_INTERVIEW_TIMEOUT_SECONDS, MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS, MESA_MODE_OFF,
+    PROXY_TIMEOUT_SECONDS, Z2M_BASE_TOPIC, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
 )
 from ..data import PhoenixData
 from ..device_semantics import device_entry_value, device_registry_snapshot
@@ -50,6 +51,7 @@ from ..policy_engine import (
     Permission,
     device_cascade_entity_ids,
     device_config_entry_ids,
+    device_registry_entries,
     resolve,
     resolve_device_registry_access,
     resolve_device_registry_write,
@@ -610,8 +612,9 @@ async def _radio_device_mesa_gate(
     client_ip: str | None,
     extra_entities: Iterable[str] = (),
     resource: str | None = None,
+    domain: str = "zigbee",
 ) -> tuple[dict, str, str] | list[str]:
-    """Apply MESA to an action on whole Zigbee devices; the only gate of a radio tool.
+    """Apply MESA to an action on whole Zigbee or Matter devices; the only gate of a radio tool.
 
     Returns the refusal or pending approval, else advisory warnings. Every entity of
     _radio_mesa_entities is evaluated, and one refusal stops the action.
@@ -635,7 +638,7 @@ async def _radio_device_mesa_gate(
         hass,
         data,
         access_key,
-        domain="zigbee",
+        domain=domain,
         service=service,
         service_data=service_data,
         entities=entities,
@@ -2304,6 +2307,219 @@ async def _matter_device(
         if (area := ar.async_get(hass).async_get_area(area_id)) is not None:
             projected["area"] = area.name
     return _tool_success(json.dumps(projected, default=str)), "allowed", device.id
+
+
+def _matter_device_ids(hass: HomeAssistant) -> list[str]:
+    return [device.id for device in device_registry_entries(dr.async_get(hass)) if matter_radio.is_matter_device(device)]
+
+
+async def _resolve_matter_scan(
+    access_key: AccessKeyRecord, hass: HomeAssistant
+) -> dict[str, str] | tuple[dict, str, str]:
+    """The Matter devices the key may see, or why there is nothing to map; sends nothing to a device."""
+    tool = "scan_matter_topology"
+    if not matter_radio.matter_present(hass):
+        return _tool_error("No Matter network is available."), "invalid_request", tool
+    names = _matter_names(access_key, hass, _matter_device_ids(hass))
+    if not names:
+        return _tool_error("No Matter devices are accessible to this access key."), "invalid_request", tool
+    try:
+        # The kept map answers at once; it shows whether this server can map the network at all.
+        await matter_radio.async_topology(hass)
+    except matter_radio.TopologyUnsupported:
+        return (_tool_error("This Matter server cannot map the network; it needs Matter Server schema 13 or newer."),
+                "invalid_request", tool)
+    except matter_radio.MatterReadError:
+        return _tool_error("The Matter network could not be read."), "invalid_request", tool
+    return names
+
+
+def _build_diff_scan_matter_topology(names: dict[str, str]) -> dict:
+    return {
+        "kind": "system_action",
+        **_summary("matter_topology"),
+        "target": {"type": "system", "id": "matter", "label": "Matter network"},
+        "preview": {
+            "visible_device_count": len(names),
+            "target_semantics": "dynamic_accessible_devices",
+            "target_membership": "may_change",
+            "warning": ("This asks every Matter device for its Thread and Wi-Fi neighbours again. The Thread "
+                        "mesh is busier while it runs; sleepy devices answer when they next wake."),
+        },
+    }
+
+
+async def _tool_scan_matter_topology(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    """MCP tool: ask every Matter device for its neighbours again and return the scoped map."""
+    caps = ("cap_diagnostics", "cap_radio_write")
+    if any(effective_cap(access_key, cap) == CAP_DENY for cap in caps):
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "scan_matter_topology"
+    names = await _resolve_matter_scan(access_key, hass)
+    if isinstance(names, tuple):
+        return names
+    diff = _build_diff_scan_matter_topology(names)
+    if not _approved_exec_ctx.get():
+        for cap in caps:
+            if effective_cap(access_key, cap) != CAP_CONFIRM:
+                continue
+            blocked = await _gate(cap, access_key, hass, data, tool_name="scan_matter_topology", args=args,
+                                  request_id=request_id, client_ip=client_ip, diff=diff)
+            if blocked is not None:
+                return blocked
+    return await _execute_scan_matter_topology(args, access_key, hass, data)
+
+
+@write_boundary
+async def _execute_scan_matter_topology(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData
+) -> tuple[dict, str, str]:
+    """Re-resolve scope, refresh the map, and project it without addresses or hidden devices."""
+    del args, data
+    caps = ("cap_diagnostics", "cap_radio_write")
+    if any(effective_cap(access_key, cap) == CAP_DENY for cap in caps):
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "scan_matter_topology"
+    names = await _resolve_matter_scan(access_key, hass)
+    if isinstance(names, tuple):
+        return names
+    _set_progress_status("Asking every Matter device for its neighbours; the Thread mesh is busier meanwhile.")
+    mark_dispatch_started()
+    try:
+        topology = await matter_radio.async_topology(hass, refresh=True, timeout=MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS)
+    except matter_radio.StillRunning:
+        return (_tool_error(f"The Matter map did not finish within {round(MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS)} "
+                            "seconds. Do not retry at once; get_radio_network shows the map once the Matter "
+                            "server has it."), "invalid_request", "matter")
+    except matter_radio.MatterReadError as exc:
+        _LOGGER.error("Matter map refresh failed: %s", _scrub_log_text(str(exc)))
+        return _tool_error("The Matter map could not be refreshed."), "invalid_request", "matter"
+    names = _matter_names(access_key, hass, [*_map_device_ids(topology), *names])
+    body = {"success": True, **matter_radio.project_network(topology, names),
+            "message": "Matter map refreshed. Devices this key cannot see and their links were omitted."}
+    return _tool_success(json.dumps(body, default=str)), "allowed", "matter"
+
+
+@dataclasses.dataclass(frozen=True)
+class _MatterInterview:
+    """The device a re-interview names and the device whose node is read (its bridge, if bridged)."""
+
+    device: Any
+    node: Any
+
+
+def _resolve_matter_interview(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant
+) -> _MatterInterview | tuple[dict, str, str]:
+    """(device, node device) for a re-interview, or the refusal.
+
+    A bridged device has no node of its own: its bridge is interviewed, so the key needs write
+    access to the bridge as well.
+    """
+    tool = "reinterview_matter_device"
+    resolved = _resolve_radio_device(args, access_key, hass, tool, require_write=True, matter=True)
+    if isinstance(resolved, tuple):
+        return resolved
+    if resolved.backend != matter_radio.DOMAIN:
+        return _tool_error("Not a Matter device."), "invalid_request", resolved.device.id
+    bridge = device_entry_value(resolved.device, "via_device_id")
+    if not bridge:
+        return _MatterInterview(resolved.device, resolved.device)
+    node = _resolve_radio_device({"device_id": bridge}, access_key, hass, tool, require_write=True, matter=True)
+    if isinstance(node, tuple):
+        if node[1] == "denied":
+            return node
+        return (_tool_error("The bridge this device belongs to is not accessible to this access key."),
+                "denied", resolved.device.id)
+    return _MatterInterview(resolved.device, node.device)
+
+
+def _build_diff_reinterview_matter_device(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> dict:
+    resolved = _resolve_matter_interview(args, access_key, hass)
+    if isinstance(resolved, tuple):
+        return {"kind": "system_action", **_summary("matter_reinterview"), "preview": {}}
+    device, node = resolved.device, resolved.node
+    label = device.name_by_user or device.name or device.id
+    preview: dict[str, Any] = {
+        "device": label,
+        "manufacturer": device_entry_value(device, "manufacturer"),
+        "model": device_entry_value(device, "model"),
+        "note": ("Reads every attribute of the device again; it may be briefly busy. A battery device "
+                 "answers when it next wakes."),
+    }
+    if node is not device:
+        preview["bridge"] = node.name_by_user or node.name or node.id
+        preview["note"] = ("A bridged device is read through its bridge: the bridge and every device on it "
+                           "are read again.")
+    return {
+        "kind": "system_action",
+        **_summary("matter_reinterview.device", label=label),
+        "target": {"type": "device", "id": device.id, "label": label},
+        "preview": preview,
+    }
+
+
+async def _tool_reinterview_matter_device(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    """MCP tool: have the Matter server read a device's attributes again (Confirm-eligible)."""
+    if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "reinterview_matter_device"
+    resolved = _resolve_matter_interview(args, access_key, hass)
+    if isinstance(resolved, tuple):
+        return resolved
+    diff = lambda: _build_diff_reinterview_matter_device(args, access_key, hass)
+    refused = await _radio_device_mesa_gate(
+        hass, data, access_key, (resolved.node,), tool_name="reinterview_matter_device", service="interview",
+        service_data={}, args=args, diff=diff, request_id=request_id, client_ip=client_ip,
+        resource=resolved.device.id, domain="matter",
+    )
+    if isinstance(refused, tuple):
+        return refused
+    blocked = await _gate("cap_radio_write", access_key, hass, data, tool_name="reinterview_matter_device",
+                          args=args, request_id=request_id, client_ip=client_ip, diff=diff)
+    if blocked is not None:
+        return blocked
+    return await _execute_reinterview_matter_device(args, access_key, hass, data, request_id=request_id,
+                                                    client_ip=client_ip)
+
+
+@write_boundary
+async def _execute_reinterview_matter_device(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    # A MESA approval carries no capability of its own, so the current one is read here.
+    if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "reinterview_matter_device"
+    resolved = _resolve_matter_interview(args, access_key, hass)
+    if isinstance(resolved, tuple):
+        return resolved
+    device, node = resolved.device, resolved.node
+    advisory = await _radio_device_mesa_gate(
+        hass, data, access_key, (node,), tool_name="reinterview_matter_device", service="interview",
+        service_data={}, args=args, diff=lambda: _build_diff_reinterview_matter_device(args, access_key, hass),
+        request_id=request_id, client_ip=client_ip, resource=device.id, domain="matter",
+    )
+    if isinstance(advisory, tuple):
+        return advisory
+    _set_progress_status("Reading every attribute of the Matter device again.")
+    mark_dispatch_started()
+    try:
+        await matter_radio.async_interview(hass, node.id, MATTER_INTERVIEW_TIMEOUT_SECONDS)
+    except matter_radio.StillRunning:
+        body = {"success": True, "partial": True,
+                "message": "The interview started and is still running; a battery device answers when it next wakes."}
+        return _with_mesa_advisory((_tool_success(json.dumps(body)), "allowed", device.id), advisory)
+    except matter_radio.MatterReadError as exc:
+        _LOGGER.error("Matter interview failed: %s", _scrub_log_text(str(exc)))
+        return _tool_error("The Matter server could not interview the device."), "invalid_request", device.id
+    body = {"success": True, "message": "Interview completed; the device's entities show what it reported."}
+    if node is not device:
+        body["bridge"] = node.name_by_user or node.name or node.id
+    return _with_mesa_advisory((_tool_success(json.dumps(body)), "allowed", device.id), advisory)
 
 
 async def _tool_get_radio_device(

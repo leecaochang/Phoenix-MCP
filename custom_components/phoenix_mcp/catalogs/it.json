@@ -816,7 +816,13 @@
       "security_fix.delete_token.title": "Elimina il token di accesso a lunga durata {name}",
       "security_fix.delete_token.body": "Tutto ciò che usa ancora {name} non raggiungerà più Home Assistant.",
       "security_fix.mesa_on.title": "Attiva MESA in modalità Consultiva",
-      "security_fix.mesa_on.body": "Phoenix controlla di nuovo i profili di sicurezza dei dispositivi prima che gli agenti agiscano."
+      "security_fix.mesa_on.body": "Phoenix controlla di nuovo i profili di sicurezza dei dispositivi prima che gli agenti agiscano.",
+      "matter_reinterview.title": "Interroga di nuovo un dispositivo Matter",
+      "matter_reinterview.body": "Verranno letti di nuovo tutti gli attributi del dispositivo Matter. Un dispositivo a batteria risponde al prossimo risveglio.",
+      "matter_reinterview.device.title": "Interroga di nuovo il dispositivo Matter {label}",
+      "matter_reinterview.device.body": "Verranno letti di nuovo tutti gli attributi di {label}. Un dispositivo a batteria risponde al prossimo risveglio.",
+      "matter_topology.title": "Mappa la rete Matter",
+      "matter_topology.body": "Verranno chiesti di nuovo i vicini a ogni dispositivo Matter. La rete Thread è più occupata nel frattempo."
     },
     "mesaSuggestion": {
       "baseline_note": " Vietato corrisponde alla base integrata per questo dominio, quindi il profilo rende esplicita tale intenzione. Per consentire invece il controllo dell'agente con l'approvazione dell'amministratore, scegli Conferma nell'Editor dei profili prima di salvare; l'approvazione si applica quando MESA è applicato.",
@@ -2509,7 +2515,10 @@
       "security_fix.revoke_key": "Revoca la chiave di accesso {name}",
       "security_fix.revoke_oauth": "Rimuovi l'accesso OAuth di {name}",
       "security_fix.delete_token": "Elimina il token di accesso a lunga durata {name}",
-      "security_fix.mesa_on": "Attiva MESA in modalità Consultiva"
+      "security_fix.mesa_on": "Attiva MESA in modalità Consultiva",
+      "matter_reinterview": "Interroga di nuovo un dispositivo Matter",
+      "matter_reinterview.device": "Interroga di nuovo il dispositivo Matter {label}",
+      "matter_topology": "Mappa la rete Matter"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Puoi aggiungere altre autorizzazioni in seguito.",

@@ -853,7 +853,13 @@
       "security_fix.delete_token.title": "Удалить долгосрочный токен доступа {name}",
       "security_fix.delete_token.body": "Всё, что ещё использует {name}, больше не сможет подключиться к Home Assistant.",
       "security_fix.mesa_on.title": "Включить MESA в режиме «Рекомендательный»",
-      "security_fix.mesa_on.body": "Phoenix снова проверяет профили безопасности устройств, прежде чем агенты действуют."
+      "security_fix.mesa_on.body": "Phoenix снова проверяет профили безопасности устройств, прежде чем агенты действуют.",
+      "matter_reinterview.title": "Повторно опросить устройство Matter",
+      "matter_reinterview.body": "Будут заново прочитаны все атрибуты устройства Matter. Устройство с питанием от батареи ответит, когда проснётся в следующий раз.",
+      "matter_reinterview.device.title": "Повторно опросить устройство Matter {label}",
+      "matter_reinterview.device.body": "Будут заново прочитаны все атрибуты {label}. Устройство с питанием от батареи ответит, когда проснётся в следующий раз.",
+      "matter_topology.title": "Построить карту сети Matter",
+      "matter_topology.body": "Каждое устройство Matter будет заново опрошено о своих соседях. Пока это идёт, сеть Thread загружена сильнее."
     },
     "approvals": {
       "approve": "Одобрить",
@@ -1502,7 +1508,10 @@
       "security_fix.revoke_key": "Отозвать ключ доступа {name}",
       "security_fix.revoke_oauth": "Удалить вход через OAuth для {name}",
       "security_fix.delete_token": "Удалить долгосрочный токен доступа {name}",
-      "security_fix.mesa_on": "Включить MESA в режиме «Рекомендательный»"
+      "security_fix.mesa_on": "Включить MESA в режиме «Рекомендательный»",
+      "matter_reinterview": "Повторно опросить устройство Matter",
+      "matter_reinterview.device": "Повторно опросить устройство Matter {label}",
+      "matter_topology": "Построить карту сети Matter"
     },
     "mesa": {
       "addAreaProfile": "Добавить профиль пространства",

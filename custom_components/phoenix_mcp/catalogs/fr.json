@@ -2027,7 +2027,10 @@
       "security_fix.revoke_key": "Révoquer la clé d’accès {name}",
       "security_fix.revoke_oauth": "Supprimer la connexion OAuth de {name}",
       "security_fix.delete_token": "Supprimer le jeton d’accès longue durée {name}",
-      "security_fix.mesa_on": "Activer MESA en mode Consultatif"
+      "security_fix.mesa_on": "Activer MESA en mode Consultatif",
+      "matter_reinterview": "Ré-interroger un appareil Matter",
+      "matter_reinterview.device": "Ré-interroger l'appareil Matter {label}",
+      "matter_topology": "Cartographier le réseau Matter"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2651,7 +2654,13 @@
       "security_fix.delete_token.title": "Supprimer le jeton d’accès longue durée {name}",
       "security_fix.delete_token.body": "Tout ce qui utilise encore {name} ne pourra plus joindre Home Assistant.",
       "security_fix.mesa_on.title": "Activer MESA en mode Consultatif",
-      "security_fix.mesa_on.body": "Phoenix vérifie de nouveau les profils de sécurité des appareils avant que les agents n’agissent."
+      "security_fix.mesa_on.body": "Phoenix vérifie de nouveau les profils de sécurité des appareils avant que les agents n’agissent.",
+      "matter_reinterview.title": "Ré-interroger un appareil Matter",
+      "matter_reinterview.body": "Cela relira tous les attributs de l'appareil Matter. Un appareil sur batterie répond à son prochain réveil.",
+      "matter_reinterview.device.title": "Ré-interroger l'appareil Matter {label}",
+      "matter_reinterview.device.body": "Cela relira tous les attributs de {label}. Un appareil sur batterie répond à son prochain réveil.",
+      "matter_topology.title": "Cartographier le réseau Matter",
+      "matter_topology.body": "Cela redemandera à chaque appareil Matter ses voisins. Le maillage Thread est plus chargé pendant ce temps."
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n’est exécutée et la qualité de routage d’un modèle n’est pas testée.",

@@ -1,10 +1,12 @@
-"""Matter for agents: get_radio_device and get_radio_network over Home Assistant's own Matter commands.
+"""Matter for agents: the radio tools over Home Assistant's own Matter commands.
 
 Home Assistant's real Matter integration runs over a mocked Matter client, as Core's own Matter tests
-do, with node dumps from Core's fixtures and the client's own result classes. The tools show a
-device's network, role, links and the ecosystems sharing it, and the mesh with weak links and the
-routers others depend on. Devices a key cannot read are left out without a count; addresses, fabric
-and node ids never appear. A server without a network map says so instead of failing.
+do, with node dumps from Core's fixtures and the client's own result classes. get_radio_device and
+get_radio_network show a device's network, role, links and the ecosystems sharing it, and the mesh
+with weak links and the routers others depend on. scan_matter_topology refreshes the map and
+reinterview_matter_device reads a node again; both are gated, run from an approval, and a bridged
+device is read through its bridge. Devices a key cannot read are left out without a count;
+addresses, fabric and node ids never appear. A server without a network map says so.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from collections.abc import AsyncGenerator
 import dataclasses
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 import uuid
 
@@ -30,7 +33,7 @@ from custom_components.phoenix_mcp import matter_radio
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.policy_engine import device_registry_entries
-from custom_components.phoenix_mcp.tool_dispatch import _call_tool
+from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from tests.runtime_fixtures import mesa_off_store
 
 try:
@@ -126,6 +129,7 @@ async def matter_home(hass: HomeAssistant, hass_admin_user) -> AsyncGenerator[Ma
         client.get_node.side_effect = lambda node_id: next(node for node in nodes if node.node_id == node_id)
         client.node_diagnostics = AsyncMock(side_effect=_diagnostics)
         client.ping_node = AsyncMock(return_value={"fd7a:1:2:3::61": True, "192.168.7.77": False})
+        client.interview_node = AsyncMock(return_value=None)
         if HAS_MAP:
             client.get_network_topology = AsyncMock(return_value=_topology())
         entry = MockConfigEntry(domain="matter", data={"url": "ws://localhost:5580/ws"})
@@ -155,8 +159,32 @@ def _data() -> PhoenixData:
     return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
 
 
-async def _call(hass: HomeAssistant, tool: str, args: dict, key: AccessKeyRecord) -> tuple[dict, str]:
-    result, outcome, _ = await _call_tool(tool, args, key, hass, _data())
+class _Approvals:
+    """Pending approvals kept in memory, as the access key store keeps them."""
+
+    def __init__(self) -> None:
+        self.pending: list = []
+        self.async_lock = asyncio.Lock()
+        self.async_save = AsyncMock()
+
+    def get_pending_approvals(self) -> list:
+        return self.pending
+
+    def set_pending_approvals(self, value: list) -> None:
+        self.pending = value
+
+    def get_settings(self):
+        return SimpleNamespace(mesa_mode="off", notify_on_approval=True)
+
+
+def _approval_data() -> tuple[PhoenixData, _Approvals]:
+    store = _Approvals()
+    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None), store
+
+
+async def _call(hass: HomeAssistant, tool: str, args: dict, key: AccessKeyRecord,
+                data: PhoenixData | None = None) -> tuple[dict, str]:
+    result, outcome, _ = await _call_tool(tool, args, key, hass, data or _data())
     text = result["content"][0]["text"]
     return (json.loads(text) if outcome == "allowed" else {"error": text}), outcome
 
@@ -319,3 +347,127 @@ def test_a_router_is_depended_on_only_when_nothing_else_reaches_the_border_route
     assert matter_radio.analyze(silent) == {"a": ["b", "sleepy"], "b": ["sleepy"]}
     # Without a border router nothing is reachable, so nothing is depended on.
     assert matter_radio.analyze({"nodes": nodes[1:], "connections": [link("a", "b")]}) == {}
+
+
+WRITER = {"cap_radio_write": "allow"}
+
+
+@needs_map
+async def test_a_scan_refreshes_the_map_and_shows_only_what_the_key_sees(
+        hass: HomeAssistant, matter_home: MagicMock) -> None:
+    body, outcome = await _call(hass, "scan_matter_topology", {}, _key(*EVERYTHING, **WRITER))
+    assert outcome == "allowed" and body["success"] is True
+    assert matter_home.get_network_topology.await_args_list[-1].kwargs == {"refresh": True}
+    assert [row["name"] for row in body["routers_others_depend_on"]] == ["Eve Energy Plug", "Mock OnOff Light"]
+    _no_secrets(body)
+    lights, _ = await _call(hass, "scan_matter_topology", {}, _key("light", **WRITER))
+    assert [row["name"] for row in lights["devices"]] == ["Mock OnOff Light"] and lights["partial"] is True
+    assert "Eve" not in json.dumps(lights)
+
+
+@needs_map
+async def test_a_confirm_key_queues_one_scan_that_runs_from_its_approval(
+        hass: HomeAssistant, matter_home: MagicMock) -> None:
+    data, store = _approval_data()
+    key = _key(*EVERYTHING, cap_radio_write="confirm")
+    result, outcome, _ = await _call_tool("scan_matter_topology", {}, key, hass, data, "rid", "1.2.3.4")
+    assert outcome == "pending_approval"
+    (approval,) = store.pending
+    assert approval["diff"]["summary_key"] == "diff.matter_topology"
+    assert approval["diff"]["preview"]["visible_device_count"] == 5
+    assert all(call.kwargs == {"refresh": False} for call in matter_home.get_network_topology.await_args_list)
+    out = await async_execute_approved_tool("scan_matter_topology", approval["args"], key, hass, data)
+    assert out[1] == "allowed" and json.loads(out[0]["content"][0]["text"])["success"] is True
+    assert matter_home.get_network_topology.await_args_list[-1].kwargs == {"refresh": True}
+
+
+async def test_a_scan_is_refused_before_any_approval_when_there_is_nothing_to_map(
+        hass: HomeAssistant, matter_home: MagicMock) -> None:
+    data, store = _approval_data()
+    key = _key(*EVERYTHING, cap_radio_write="confirm")
+    matter_home.server_info = _server_info(11)
+    body, outcome = await _call(hass, "scan_matter_topology", {}, key, data)
+    assert outcome == "invalid_request" and "schema 13" in body["error"] and store.pending == []
+    body, outcome = await _call(hass, "scan_matter_topology", {}, _key("climate", cap_radio_write="confirm"), data)
+    assert (body, outcome) == ({"error": "No Matter devices are accessible to this access key."}, "invalid_request")
+    for caps in ({"cap_radio_write": "deny"}, {"cap_diagnostics": "deny", "cap_radio_write": "allow"}):
+        _, outcome = await _call(hass, "scan_matter_topology", {}, _key(*EVERYTHING, **caps), data)
+        assert outcome == "denied"
+    assert store.pending == []
+
+
+@needs_map
+async def test_a_slow_scan_says_it_is_still_running(hass: HomeAssistant, matter_home: MagicMock) -> None:
+    topology = _topology()
+
+    async def slow(refresh: bool = False):
+        if refresh:
+            await asyncio.sleep(5)
+        return topology
+
+    matter_home.get_network_topology.side_effect = slow
+    with patch("custom_components.phoenix_mcp.tools.radio.MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS", 0.05):
+        body, outcome = await _call(hass, "scan_matter_topology", {}, _key(*EVERYTHING, **WRITER))
+    assert outcome == "invalid_request" and "did not finish" in body["error"] and "Do not retry" in body["error"]
+
+
+async def test_a_reinterview_reads_the_node_again(hass: HomeAssistant, matter_home: MagicMock) -> None:
+    body, outcome = await _call(hass, "reinterview_matter_device", {"device_id": _device(hass, PLUG)},
+                                _key(*EVERYTHING, **WRITER))
+    assert (outcome, body["success"]) == ("allowed", True) and "bridge" not in body
+    matter_home.interview_node.assert_awaited_once_with(node_id=PLUG)
+
+
+async def test_a_bridged_device_is_reinterviewed_through_its_bridge(hass: HomeAssistant, matter_home: MagicMock) -> None:
+    data, store = _approval_data()
+    key = _key(*EVERYTHING, cap_radio_write="confirm")
+    # The bridge's own entities are all disabled, so writing to it takes a grant on the device.
+    key.permissions.devices[_device(hass, BRIDGE)] = PermissionNode(state="GREEN")
+    bridged = _device(hass, BRIDGE, "42")
+    _, outcome, _ = await _call_tool("reinterview_matter_device", {"device_id": bridged}, key, hass, data)
+    assert outcome == "pending_approval"
+    (approval,) = store.pending
+    diff = approval["diff"]
+    assert (diff["summary_key"], diff["summary_params"]) == ("diff.matter_reinterview.device", {"label": "my_device"})
+    assert diff["preview"]["bridge"] == "FRITZ!Smart Gateway" and "every device on it" in diff["preview"]["note"]
+    matter_home.interview_node.assert_not_awaited()
+    out = await async_execute_approved_tool("reinterview_matter_device", approval["args"], key, hass, data)
+    assert out[1] == "allowed"
+    assert json.loads(out[0]["content"][0]["text"])["bridge"] == "FRITZ!Smart Gateway"
+    matter_home.interview_node.assert_awaited_once_with(node_id=BRIDGE)
+
+
+async def test_a_reinterview_needs_write_on_the_device_and_its_bridge(
+        hass: HomeAssistant, matter_home: MagicMock) -> None:
+    read_only = AccessKeyRecord(
+        id=str(uuid.uuid4()), name="t", access_key_hash="x", created_at=utcnow(), created_by="u",
+        permissions=PermissionTree(domains={"switch": PermissionNode(state="YELLOW")}), cap_radio_write="allow")
+    body, outcome = await _call(hass, "reinterview_matter_device", {"device_id": _device(hass, PLUG)}, read_only)
+    assert outcome == "denied" and "Read-only" in body["error"]
+    # The bridged device's own switch is writable, but the bridge itself is outside this key.
+    body, outcome = await _call(hass, "reinterview_matter_device", {"device_id": _device(hass, BRIDGE, "42")},
+                                _key("switch", **WRITER))
+    assert outcome == "denied"
+    hidden, hidden_outcome = await _call(hass, "reinterview_matter_device", {"device_id": _device(hass, PLUG)},
+                                         _key("light", **WRITER))
+    assert (hidden, hidden_outcome) == ({"error": "Device not found."}, "not_found")
+    _, outcome = await _call(hass, "reinterview_matter_device", {"device_id": _device(hass, PLUG)},
+                             _key(*EVERYTHING, cap_radio_write="deny"))
+    assert outcome == "denied"
+    matter_home.interview_node.assert_not_awaited()
+
+
+async def test_a_slow_or_failed_reinterview_is_reported(hass: HomeAssistant, matter_home: MagicMock) -> None:
+    async def slow(node_id: int) -> None:
+        await asyncio.sleep(5)
+
+    matter_home.interview_node.side_effect = slow
+    with patch("custom_components.phoenix_mcp.tools.radio.MATTER_INTERVIEW_TIMEOUT_SECONDS", 0.05):
+        body, outcome = await _call(hass, "reinterview_matter_device", {"device_id": _device(hass, CONTACT)},
+                                    _key(*EVERYTHING, **WRITER))
+    assert outcome == "allowed" and body["partial"] is True and "still running" in body["message"]
+    matter_home.interview_node.side_effect = RuntimeError("node 9 at fd7a:1:2:3::9 unreachable")
+    body, outcome = await _call(hass, "reinterview_matter_device", {"device_id": _device(hass, CONTACT)},
+                                _key(*EVERYTHING, **WRITER))
+    assert (body, outcome) == ({"error": "The Matter server could not interview the device."}, "invalid_request")
+

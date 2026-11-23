@@ -1666,6 +1666,36 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         },
     },
     {
+        "name": "scan_matter_topology",
+        "description": (
+            "Ask every Matter device for its Thread and Wi-Fi neighbours again and return the refreshed map, "
+            "shaped like the Matter section of get_radio_network: accessible devices with their role and "
+            "availability, weak links, Thread routers other devices depend on, and border routers. Devices "
+            "this key cannot see are left out without a count; addresses are never returned. The Thread mesh "
+            "is busier while it runs, and sleepy devices answer when they next wake, so it can take a few "
+            "minutes. get_radio_network already shows the last map without asking the devices. Requires both "
+            "Diagnostics and Radio Management and may require approval. Takes no arguments."
+        ),
+        "caps": ["cap_diagnostics", "cap_radio_write"],
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "reinterview_matter_device",
+        "description": (
+            "Have the Matter server read every attribute of a Matter device again, for a device whose "
+            "entities look wrong or stale after a firmware update. A bridged device is read through its "
+            "bridge, which reads the bridge and every device on it again. A battery device answers when it "
+            "next wakes. Requires WRITE access to the device (and its bridge) and cap_radio_write (often "
+            "admin-confirmed); MESA judges the device as for Zigbee devices."
+        ),
+        "cap": "cap_radio_write",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"device_id": {"type": "string", "description": "Matter device registry ID to re-interview."}},
+            "required": ["device_id"],
+        },
+    },
+    {
         "name": "reconfigure_zigbee_device",
         "description": (
             "Re-interview a Zigbee device: re-read its endpoints and re-apply bindings and reporting. Use "
@@ -4509,6 +4539,8 @@ _TOOL_ANNOTATIONS: dict[str, dict] = {
     "set_thread_preferred_network": _annot(False, False, True),
     "enable_zigbee_availability": _annot(False, False, True),
     "reconfigure_zigbee_device": _annot(False, True, True),
+    "scan_matter_topology": _annot(False, False, False),
+    "reinterview_matter_device": _annot(False, False, True),
     "remove_zigbee_device": _annot(False, True, True),
     "set_zigbee_device_options": _annot(False, True, True),
     "set_zigbee_device_property": _annot(False, True, True),
@@ -4552,6 +4584,7 @@ _NO_HOME_EFFECT_TOOLS: frozenset[str] = frozenset({
     "analyze_esphome_memory",
     "check_esphome_connectivity",
     "compile_esphome_firmware",
+    "scan_matter_topology",
     "scan_zigbee_topology",
 })
 

@@ -3300,6 +3300,63 @@
    "onConfirm": "approval"
   },
   {
+   "name": "scan_matter_topology",
+   "description": "Ask every Matter device for its Thread and Wi-Fi neighbours again and return the refreshed map, shaped like the Matter section of get_radio_network: accessible devices with their role and availability, weak links, Thread routers other devices depend on, and border routers. Devices this key cannot see are left out without a count; addresses are never returned. The Thread mesh is busier while it runs, and sleepy devices answer when they next wake, so it can take a few minutes. get_radio_network already shows the last map without asking the devices. Requires both Diagnostics and Radio Management and may require approval. Takes no arguments.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "caps": [
+    "cap_diagnostics",
+    "cap_radio_write"
+   ],
+   "capsAny": [],
+   "capsWhen": {},
+   "capsSometimes": [],
+   "example": {},
+   "onConfirm": "approval"
+  },
+  {
+   "name": "reinterview_matter_device",
+   "description": "Have the Matter server read every attribute of a Matter device again, for a device whose entities look wrong or stale after a firmware update. A bridged device is read through its bridge, which reads the bridge and every device on it again. A battery device answers when it next wakes. Requires WRITE access to the device (and its bridge) and cap_radio_write (often admin-confirmed); MESA judges the device as for Zigbee devices.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "device_id": {
+      "type": "string",
+      "description": "Matter device registry ID to re-interview."
+     }
+    },
+    "required": [
+     "device_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "caps": [
+    "cap_radio_write"
+   ],
+   "capsAny": [],
+   "capsWhen": {},
+   "capsSometimes": [],
+   "example": {
+    "device_id": "8f3c1a2b4d5e6f708192a3b4c5d6e7f8"
+   },
+   "onConfirm": "approval"
+  },
+  {
    "name": "reconfigure_zigbee_device",
    "description": "Re-interview a Zigbee device: re-read its endpoints and re-apply bindings and reporting. Use when a device misbehaves after a re-pair or firmware update. Requires WRITE access to the device's entities and cap_radio_write (often admin-confirmed). Battery devices must be awake; completion can take a minute or more.",
    "inputSchema": {

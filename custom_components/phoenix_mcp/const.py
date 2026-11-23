@@ -964,6 +964,11 @@ ZIGBEE_PERMIT_END_TOLERANCE_SECONDS = 10
 ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS = 300.0
 # After a scan stops waiting, how long the map Zigbee2MQTT still finishes is caught and kept.
 ZIGBEE_TOPOLOGY_LATE_SECONDS = 600.0
+# A Matter map refresh asks every node for its Thread neighbours again; sleepy devices answer
+# only when they wake, so the wait is three minutes before it is reported as still running.
+MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS = 180.0
+# A Matter re-interview reads every attribute of one node; a sleepy one waits for its wake-up.
+MATTER_INTERVIEW_TIMEOUT_SECONDS = 120.0
 
 # Proxy diagnostics snapshots (proxy_diagnostics.py). Nearby Bluetooth devices
 # heard within the age limit, newest first; a busy street can advertise hundreds.

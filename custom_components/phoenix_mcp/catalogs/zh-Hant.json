@@ -764,7 +764,13 @@
       "security_fix.delete_token.title": "刪除長期存取權杖 {name}",
       "security_fix.delete_token.body": "仍在使用 {name} 的一切都將無法再連線 Home Assistant。",
       "security_fix.mesa_on.title": "以「建議」模式開啟 MESA",
-      "security_fix.mesa_on.body": "在代理執行操作前，Phoenix 會重新檢查裝置安全設定。"
+      "security_fix.mesa_on.body": "在代理執行操作前，Phoenix 會重新檢查裝置安全設定。",
+      "matter_reinterview.title": "重新詢問 Matter 裝置",
+      "matter_reinterview.body": "這將重新讀取該 Matter 裝置的所有屬性。電池供電裝置會在下次喚醒時回應。",
+      "matter_reinterview.device.title": "重新詢問 Matter 裝置 {label}",
+      "matter_reinterview.device.body": "這將重新讀取 {label} 的所有屬性。電池供電裝置會在下次喚醒時回應。",
+      "matter_topology.title": "繪製 Matter 網路圖",
+      "matter_topology.body": "這將重新詢問每個 Matter 裝置的相鄰裝置。執行期間 Thread 網路會更繁忙。"
     },
     "approvals": {
       "approve": "核准",
@@ -1398,7 +1404,10 @@
       "security_fix.revoke_key": "撤銷存取金鑰 {name}",
       "security_fix.revoke_oauth": "刪除 {name} 的 OAuth 登入",
       "security_fix.delete_token": "刪除長期存取權杖 {name}",
-      "security_fix.mesa_on": "以「建議」模式開啟 MESA"
+      "security_fix.mesa_on": "以「建議」模式開啟 MESA",
+      "matter_reinterview": "重新詢問 Matter 裝置",
+      "matter_reinterview.device": "重新詢問 Matter 裝置 {label}",
+      "matter_topology": "繪製 Matter 網路圖"
     },
     "inject": {
       "mesaProfile": "MESA 策略",
@@ -4049,8 +4058,8 @@
       "set_device": "變更裝置的名稱、分區、分類或啟用狀態。",
       "remove_device": "透過擁有該裝置的整合移除裝置。",
       "delete_entity": "刪除實體的登錄檔條目，例如裝置重新配對後遺留的條目。",
-      "get_radio_network": "回報 Zigbee 網路：頻道、協調器以及是否開放加入。",
-      "get_radio_device": "回報 Zigbee 裝置的訊號、最後聯絡時間和無線電設定。",
+      "get_radio_network": "回報 Zigbee、Thread 和 Matter 網路，以及訊號弱的連結和其他裝置依賴的路由器。",
+      "get_radio_device": "回報 Zigbee 或 Matter 裝置的訊號、連結、最後聯絡時間和無線電設定。",
       "scan_zigbee_topology": "掃描 Zigbee 網路，繪製出哪些裝置與哪些裝置通訊。",
       "permit_zigbee_join": "讓 Zigbee 網路在一段時間內開放給新裝置加入，或關閉它。",
       "reconfigure_zigbee_device": "重新詢問 Zigbee 裝置，並重新套用其綁定和回報設定。",
@@ -4183,7 +4192,9 @@
       "home_request": "把家庭請求交給 Phoenix，由它用自己的 AI 模型和金鑰的權限來處理。",
       "repair_statistic": "調整統計資料的總和，或刪除、重新標示 Home Assistant 回報了問題的統計資料。",
       "set_thread_preferred_network": "選擇新的 Matter 裝置加入哪個已保存的 Thread 網路。",
-      "enable_zigbee_availability": "開啟 Zigbee2MQTT 的離線回報並重新啟動它。"
+      "enable_zigbee_availability": "開啟 Zigbee2MQTT 的離線回報並重新啟動它。",
+      "scan_matter_topology": "重新詢問每個 Matter 裝置的相鄰裝置，並繪製 Matter 網路圖。",
+      "reinterview_matter_device": "重新讀取 Matter 裝置的所有屬性，用於實體看起來不對或過時的情況。"
     },
     "someCalls": "部分呼叫",
     "ref": {

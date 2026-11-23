@@ -960,7 +960,13 @@
       "security_fix.delete_token.title": "Ta bort den långlivade åtkomsttoken {name}",
       "security_fix.delete_token.body": "Allt som fortfarande använder {name} når inte längre Home Assistant.",
       "security_fix.mesa_on.title": "Slå på MESA i läget Rådgivande",
-      "security_fix.mesa_on.body": "Phoenix kontrollerar åter säkerhetsprofiler för enheter innan agenter agerar."
+      "security_fix.mesa_on.body": "Phoenix kontrollerar åter säkerhetsprofiler för enheter innan agenter agerar.",
+      "matter_reinterview.title": "Intervjua en Matter-enhet igen",
+      "matter_reinterview.body": "Detta läser alla Matter-enhetens attribut igen. En batterienhet svarar nästa gång den vaknar.",
+      "matter_reinterview.device.title": "Intervjua Matter-enheten {label} igen",
+      "matter_reinterview.device.body": "Detta läser alla attribut för {label} igen. En batterienhet svarar nästa gång den vaknar.",
+      "matter_topology.title": "Kartlägg Matter-nätverket",
+      "matter_topology.body": "Detta frågar varje Matter-enhet om dess grannar igen. Thread-nätet är mer belastat medan det pågår."
     },
     "approvals": {
       "approve": "Godkänn",
@@ -1825,7 +1831,10 @@
       "security_fix.revoke_key": "Återkalla åtkomstnyckeln {name}",
       "security_fix.revoke_oauth": "Ta bort OAuth-inloggningen för {name}",
       "security_fix.delete_token": "Ta bort den långlivade åtkomsttoken {name}",
-      "security_fix.mesa_on": "Slå på MESA i läget Rådgivande"
+      "security_fix.mesa_on": "Slå på MESA i läget Rådgivande",
+      "matter_reinterview": "Intervjua en Matter-enhet igen",
+      "matter_reinterview.device": "Intervjua Matter-enheten {label} igen",
+      "matter_topology": "Kartlägg Matter-nätverket"
     },
     "inject": {
       "mesaProfile": "MESA-profil",

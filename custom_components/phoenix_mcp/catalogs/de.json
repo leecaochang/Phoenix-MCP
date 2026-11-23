@@ -1731,7 +1731,10 @@
       "security_fix.revoke_key": "Zugriffsschlüssel {name} widerrufen",
       "security_fix.revoke_oauth": "OAuth-Anmeldung von {name} entfernen",
       "security_fix.delete_token": "Langlebiges Zugriffstoken {name} löschen",
-      "security_fix.mesa_on": "MESA im Modus Beratend einschalten"
+      "security_fix.mesa_on": "MESA im Modus Beratend einschalten",
+      "matter_reinterview": "Matter-Gerät erneut interviewen",
+      "matter_reinterview.device": "Matter-Gerät {label} erneut interviewen",
+      "matter_topology": "Matter-Netzwerk kartieren"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2298,7 +2301,13 @@
       "security_fix.delete_token.title": "Langlebiges Zugriffstoken {name} löschen",
       "security_fix.delete_token.body": "Alles, was {name} noch nutzt, erreicht Home Assistant nicht mehr.",
       "security_fix.mesa_on.title": "MESA im Modus Beratend einschalten",
-      "security_fix.mesa_on.body": "Phoenix prüft vor dem Handeln von Agenten wieder die Sicherheitsprofile der Geräte."
+      "security_fix.mesa_on.body": "Phoenix prüft vor dem Handeln von Agenten wieder die Sicherheitsprofile der Geräte.",
+      "matter_reinterview.title": "Matter-Gerät erneut interviewen",
+      "matter_reinterview.body": "Dadurch werden alle Attribute des Matter-Geräts erneut gelesen. Ein batteriebetriebenes Gerät antwortet, sobald es das nächste Mal aufwacht.",
+      "matter_reinterview.device.title": "Matter-Gerät {label} erneut interviewen",
+      "matter_reinterview.device.body": "Dadurch werden alle Attribute von {label} erneut gelesen. Ein batteriebetriebenes Gerät antwortet, sobald es das nächste Mal aufwacht.",
+      "matter_topology.title": "Matter-Netzwerk kartieren",
+      "matter_topology.body": "Dadurch wird jedes Matter-Gerät erneut nach seinen Nachbarn gefragt. Das Thread-Netz ist währenddessen stärker ausgelastet."
     },
     "common": {
       "after": "Nachher",

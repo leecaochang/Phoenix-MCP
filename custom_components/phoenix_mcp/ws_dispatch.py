@@ -97,10 +97,11 @@ ALLOWED_WS_COMMANDS: frozenset[str] = frozenset(
         # refuses an unknown dataset id; tools/radio.py resolves the id from the network the caller
         # names and gates it on cap_radio_write.
         "thread/set_preferred_dataset",
-        # Matter reads for get_radio_device and get_radio_network (matter_radio.py): one node's
-        # diagnostics, a ping of its known addresses, and the network map the Matter server keeps.
-        # Commissioning, the commissioning window, fabric removal and credentials stay out.
-        "matter/node_diagnostics", "matter/ping_node", "matter/network_topology",
+        # Matter through matter_radio.py: one node's diagnostics, a ping of its known addresses, the
+        # network map the Matter server keeps (refresh only from scan_matter_topology), and a node's
+        # re-interview (reinterview_matter_device, cap_radio_write and MESA). Commissioning, the
+        # commissioning window, fabric removal and credentials stay out.
+        "matter/node_diagnostics", "matter/ping_node", "matter/network_topology", "matter/interview_node",
         # Blueprint authoring. HA's own handlers do the whole job: blueprint/save
         # parses the YAML, builds a Blueprint against the domain schema, refuses an
         # existing path unless allow_override, and reloads every consumer on an

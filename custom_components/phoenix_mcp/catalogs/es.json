@@ -1083,7 +1083,10 @@
       "security_fix.revoke_key": "Revocar la clave de acceso {name}",
       "security_fix.revoke_oauth": "Quitar el inicio de sesión OAuth de {name}",
       "security_fix.delete_token": "Eliminar el token de acceso de larga duración {name}",
-      "security_fix.mesa_on": "Activar MESA en modo Consultivo"
+      "security_fix.mesa_on": "Activar MESA en modo Consultivo",
+      "matter_reinterview": "Volver a entrevistar un dispositivo Matter",
+      "matter_reinterview.device": "Volver a entrevistar el dispositivo Matter {label}",
+      "matter_topology": "Mapear la red Matter"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2546,7 +2549,13 @@
       "security_fix.delete_token.title": "Eliminar el token de acceso de larga duración {name}",
       "security_fix.delete_token.body": "Todo lo que aún use {name} ya no podrá llegar a Home Assistant.",
       "security_fix.mesa_on.title": "Activar MESA en modo Consultivo",
-      "security_fix.mesa_on.body": "Phoenix vuelve a comprobar los perfiles de seguridad de los dispositivos antes de que actúen los agentes."
+      "security_fix.mesa_on.body": "Phoenix vuelve a comprobar los perfiles de seguridad de los dispositivos antes de que actúen los agentes.",
+      "matter_reinterview.title": "Volver a entrevistar un dispositivo Matter",
+      "matter_reinterview.body": "Se volverán a leer todos los atributos del dispositivo Matter. Un dispositivo de batería responde la próxima vez que se despierte.",
+      "matter_reinterview.device.title": "Volver a entrevistar el dispositivo Matter {label}",
+      "matter_reinterview.device.body": "Se volverán a leer todos los atributos de {label}. Un dispositivo de batería responde la próxima vez que se despierte.",
+      "matter_topology.title": "Mapear la red Matter",
+      "matter_topology.body": "Se volverá a preguntar a cada dispositivo Matter por sus vecinos. La malla Thread estará más ocupada mientras tanto."
     },
     "common": {
       "after": "Después",

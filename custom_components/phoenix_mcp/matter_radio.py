@@ -1,6 +1,7 @@
-"""Matter through Home Assistant's Matter integration: a node's diagnostics, its ping, and the network map.
+"""Matter through Home Assistant's Matter integration: diagnostics, ping, the network map, a re-interview.
 
-Every read goes through Home Assistant's own Matter WebSocket commands. The projections keep what an
+Everything goes through Home Assistant's own Matter WebSocket commands; refreshing the map and
+re-interviewing a node are the only calls that make devices answer again, and their tools gate them. The projections keep what an
 agent needs to judge a device and the mesh: network type, Thread role, availability, link strength,
 which routers others depend on, and which ecosystems share a device. Fabric and node ids, IP and MAC
 addresses, Thread addresses and anything a pairing needs never leave this module. Devices outside a
@@ -9,6 +10,7 @@ key's scope are left out of the map without saying how many there are, as for Zi
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from enum import Enum
@@ -24,6 +26,8 @@ _RELAY_ROLES = frozenset({"leader", "router"})
 # Link strengths the Matter server reports as poor: weak, or nothing heard in one direction.
 WEAK_STRENGTHS = frozenset({"weak", "none"})
 _STRENGTH_ORDER = {"strong": 0, "medium": 1, "weak": 2, "none": 3}
+# Beyond a caller's own timeout, so Home Assistant's command never ends the wait first.
+_TIMEOUT_SLACK_SECONDS = 5.0
 # The map's size bounds, as for the Zigbee map.
 MAX_NODES = 256
 MAX_LINKS = 1024
@@ -37,6 +41,10 @@ class TopologyUnsupported(MatterReadError):
     """The Matter server, or this Home Assistant, cannot give a network map (Matter schema below 13)."""
 
 
+class StillRunning(MatterReadError):
+    """The Matter server did not answer in time; the request may still finish."""
+
+
 def matter_present(hass: HomeAssistant) -> bool:
     """Whether Home Assistant's Matter integration is loaded."""
     return DOMAIN in hass.config.components
@@ -48,9 +56,15 @@ def is_matter_device(device: Any) -> bool:
                for ident in getattr(device, "identifiers", ()) or ())
 
 
-async def _command(hass: HomeAssistant, command: str, payload: dict[str, Any]) -> Any:
+async def _command(hass: HomeAssistant, command: str, payload: dict[str, Any], timeout: float | None = None) -> Any:
     try:
-        return await async_ws_command(hass, command, payload)
+        if timeout is None:
+            return await async_ws_command(hass, command, payload)
+        # The outer timeout ends the wait; Home Assistant's handler keeps running and is tracked.
+        async with asyncio.timeout(timeout):
+            return await async_ws_command(hass, command, payload, timeout=timeout + _TIMEOUT_SLACK_SECONDS)
+    except TimeoutError as exc:
+        raise StillRunning(f"{command} did not finish within {timeout:g} seconds") from exc
     except WsCommandRefusedError as exc:
         if exc.code == "not_supported":
             raise TopologyUnsupported(str(exc)) from exc
@@ -78,13 +92,19 @@ async def async_ping(hass: HomeAssistant, device_id: str) -> dict[str, Any]:
             "addresses_answered": sum(1 for value in results if value is True)}
 
 
-async def async_topology(hass: HomeAssistant, *, refresh: bool = False) -> dict[str, Any]:
+async def async_topology(hass: HomeAssistant, *, refresh: bool = False, timeout: float | None = None) -> dict[str, Any]:
     """The network map the Matter server keeps; ``refresh`` asks every device again.
 
-    Raises TopologyUnsupported when the server or Home Assistant has no map to give.
+    Raises TopologyUnsupported when the server or Home Assistant has no map to give, and
+    StillRunning when ``timeout`` passes first.
     """
-    raw = await _command(hass, "matter/network_topology", {"refresh": refresh})
+    raw = await _command(hass, "matter/network_topology", {"refresh": refresh}, timeout)
     return raw if isinstance(raw, dict) else {}
+
+
+async def async_interview(hass: HomeAssistant, device_id: str, timeout: float) -> None:
+    """Have the Matter server read every attribute of the node behind a device again."""
+    await _command(hass, "matter/interview_node", {"device_id": device_id}, timeout)
 
 
 # The map ---------------------------------------------------------------------------------------

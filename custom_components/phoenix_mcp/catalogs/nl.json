@@ -777,7 +777,10 @@
       "security_fix.revoke_key": "Toegangssleutel {name} intrekken",
       "security_fix.revoke_oauth": "OAuth-aanmelding van {name} verwijderen",
       "security_fix.delete_token": "Langlevend toegangstoken {name} verwijderen",
-      "security_fix.mesa_on": "MESA aanzetten in de modus Adviserend"
+      "security_fix.mesa_on": "MESA aanzetten in de modus Adviserend",
+      "matter_reinterview": "Matter-apparaat opnieuw interviewen",
+      "matter_reinterview.device": "Matter-apparaat {label} opnieuw interviewen",
+      "matter_topology": "Matter-netwerk in kaart brengen"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -2738,7 +2741,13 @@
       "security_fix.delete_token.title": "Langlevend toegangstoken {name} verwijderen",
       "security_fix.delete_token.body": "Alles wat {name} nog gebruikt, bereikt Home Assistant niet meer.",
       "security_fix.mesa_on.title": "MESA aanzetten in de modus Adviserend",
-      "security_fix.mesa_on.body": "Phoenix controleert weer de veiligheidsprofielen van apparaten voordat agents handelen."
+      "security_fix.mesa_on.body": "Phoenix controleert weer de veiligheidsprofielen van apparaten voordat agents handelen.",
+      "matter_reinterview.title": "Matter-apparaat opnieuw interviewen",
+      "matter_reinterview.body": "Hiermee worden alle attributen van het Matter-apparaat opnieuw gelezen. Een apparaat op batterijen antwoordt zodra het weer wakker wordt.",
+      "matter_reinterview.device.title": "Matter-apparaat {label} opnieuw interviewen",
+      "matter_reinterview.device.body": "Hiermee worden alle attributen van {label} opnieuw gelezen. Een apparaat op batterijen antwoordt zodra het weer wakker wordt.",
+      "matter_topology.title": "Matter-netwerk in kaart brengen",
+      "matter_topology.body": "Hiermee wordt elk Matter-apparaat opnieuw naar zijn buren gevraagd. Het Thread-netwerk is ondertussen drukker."
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",

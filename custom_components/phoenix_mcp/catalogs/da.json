@@ -960,7 +960,13 @@
       "security_fix.delete_token.title": "Slet det langtidsgyldige adgangstoken {name}",
       "security_fix.delete_token.body": "Alt, der stadig bruger {name}, kan ikke længere nå Home Assistant.",
       "security_fix.mesa_on.title": "Slå MESA til i tilstanden Rådgivende",
-      "security_fix.mesa_on.body": "Phoenix tjekker igen sikkerhedsprofiler for enheder, før agenter handler."
+      "security_fix.mesa_on.body": "Phoenix tjekker igen sikkerhedsprofiler for enheder, før agenter handler.",
+      "matter_reinterview.title": "Interview en Matter-enhed igen",
+      "matter_reinterview.body": "Dette læser alle Matter-enhedens attributter igen. En batterienhed svarer, næste gang den vågner.",
+      "matter_reinterview.device.title": "Interview Matter-enheden {label} igen",
+      "matter_reinterview.device.body": "Dette læser alle attributter for {label} igen. En batterienhed svarer, næste gang den vågner.",
+      "matter_topology.title": "Kortlæg Matter-netværket",
+      "matter_topology.body": "Dette beder alle Matter-enheder om deres naboer igen. Thread-nettet er mere belastet, mens det kører."
     },
     "approvals": {
       "approve": "Godkend",
@@ -1825,7 +1831,10 @@
       "security_fix.revoke_key": "Tilbagekald adgangsnøglen {name}",
       "security_fix.revoke_oauth": "Fjern OAuth-login for {name}",
       "security_fix.delete_token": "Slet det langtidsgyldige adgangstoken {name}",
-      "security_fix.mesa_on": "Slå MESA til i tilstanden Rådgivende"
+      "security_fix.mesa_on": "Slå MESA til i tilstanden Rådgivende",
+      "matter_reinterview": "Interview en Matter-enhed igen",
+      "matter_reinterview.device": "Interview Matter-enheden {label} igen",
+      "matter_topology": "Kortlæg Matter-netværket"
     },
     "inject": {
       "mesaProfile": "MESA-profil",

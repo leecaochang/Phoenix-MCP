@@ -1632,7 +1632,10 @@
       "security_fix.revoke_key": "アクセスキー {name} を取り消す",
       "security_fix.revoke_oauth": "{name} の OAuth ログインを削除",
       "security_fix.delete_token": "長期アクセストークン {name} を削除",
-      "security_fix.mesa_on": "MESA を助言モードでオンにする"
+      "security_fix.mesa_on": "MESA を助言モードでオンにする",
+      "matter_reinterview": "Matter デバイスを再インタビュー",
+      "matter_reinterview.device": "Matter デバイス {label} を再インタビュー",
+      "matter_topology": "Matter ネットワークをマッピング"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2651,7 +2654,13 @@
       "security_fix.delete_token.title": "長期アクセストークン {name} を削除",
       "security_fix.delete_token.body": "{name} をまだ使っているものは Home Assistant に接続できなくなります。",
       "security_fix.mesa_on.title": "MESA を助言モードでオンにする",
-      "security_fix.mesa_on.body": "エージェントが動作する前に、Phoenix が再びデバイスの安全プロファイルを確認します。"
+      "security_fix.mesa_on.body": "エージェントが動作する前に、Phoenix が再びデバイスの安全プロファイルを確認します。",
+      "matter_reinterview.title": "Matter デバイスを再インタビュー",
+      "matter_reinterview.body": "Matter デバイスのすべての属性を再度読み取ります。バッテリーデバイスは次に起動したときに応答します。",
+      "matter_reinterview.device.title": "Matter デバイス {label} を再インタビュー",
+      "matter_reinterview.device.body": "{label}のすべての属性を再度読み取ります。バッテリーデバイスは次に起動したときに応答します。",
+      "matter_topology.title": "Matter ネットワークをマッピング",
+      "matter_topology.body": "すべての Matter デバイスに隣接デバイスを再度問い合わせます。実行中は Thread メッシュの負荷が高くなります。"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",

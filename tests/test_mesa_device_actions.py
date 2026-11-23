@@ -85,6 +85,7 @@ _NO_ENTITY_TO_JUDGE = {
     "permit_zigbee_join": "opens the coordinator's join window; it acts on the network, not a device",
     "restart_ha": "no entity target",
     "scan_zigbee_topology": "reads the mesh and changes no device",
+    "scan_matter_topology": "asks every node for its neighbours and changes no device",
     "enable_zigbee_availability": "a Zigbee2MQTT setting and its restart; it acts on no device",
     "set_thread_preferred_network": "chooses which stored Thread network new devices join; it acts on no device",
     "set_dashboard_config": "dashboard configuration",
@@ -190,6 +191,9 @@ def _radio_cases(device):
     return {
         "remove_zigbee_device": ("async_remove_device", {}),
         "reconfigure_zigbee_device": ("async_reconfigure_device", {}),
+        # The node is the device itself; a bridged device's bridge is gated the same way.
+        "reinterview_matter_device": ("matter_radio.async_interview", {
+            "_resolve_matter_interview": MagicMock(return_value=SimpleNamespace(device=device, node=device))}),
         "set_zigbee_device_options": ("async_set_z2m_device_options", {
             "_resolve_z2m_option_change": AsyncMock(return_value=change)}),
         "configure_zigbee_reporting": ("async_configure_z2m_reporting", {
@@ -209,7 +213,9 @@ class _RadioSeam:
     def __init__(self, tool: str, device) -> None:
         backend, resolvers = _radio_cases(device)[tool]
         self.backend = AsyncMock(side_effect=RuntimeError("stop after dispatch"))
-        self._patches = [patch(f"{_RADIO}.radio_backend.{backend}", self.backend)]
+        # A dotted backend names its module in tools/radio.py; a bare one is a radio.py function.
+        target = f"{_RADIO}.{backend}" if "." in backend else f"{_RADIO}.radio_backend.{backend}"
+        self._patches = [patch(target, self.backend)]
         for name, value in resolvers.items():
             self._patches.append(
                 patch.dict(f"{_RADIO}.{name}", value) if isinstance(value, dict) else patch(f"{_RADIO}.{name}", value)

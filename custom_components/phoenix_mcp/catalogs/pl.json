@@ -787,7 +787,10 @@
       "security_fix.revoke_key": "Unieważnij klucz dostępu {name}",
       "security_fix.revoke_oauth": "Usuń logowanie OAuth aplikacji {name}",
       "security_fix.delete_token": "Usuń długoterminowy token dostępu {name}",
-      "security_fix.mesa_on": "Włącz MESA w trybie Doradczy"
+      "security_fix.mesa_on": "Włącz MESA w trybie Doradczy",
+      "matter_reinterview": "Przeprowadź ponowny wywiad z urządzeniem Matter",
+      "matter_reinterview.device": "Przeprowadź ponowny wywiad z urządzeniem Matter {label}",
+      "matter_topology": "Zmapuj sieć Matter"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -2794,7 +2797,13 @@
       "security_fix.delete_token.title": "Usuń długoterminowy token dostępu {name}",
       "security_fix.delete_token.body": "Wszystko, co nadal używa {name}, nie połączy się już z Home Assistant.",
       "security_fix.mesa_on.title": "Włącz MESA w trybie Doradczy",
-      "security_fix.mesa_on.body": "Phoenix znów sprawdza profile bezpieczeństwa urządzeń, zanim agenci zadziałają."
+      "security_fix.mesa_on.body": "Phoenix znów sprawdza profile bezpieczeństwa urządzeń, zanim agenci zadziałają.",
+      "matter_reinterview.title": "Przeprowadź ponowny wywiad z urządzeniem Matter",
+      "matter_reinterview.body": "Spowoduje to ponowne odczytanie wszystkich atrybutów urządzenia Matter. Urządzenie na baterie odpowie, gdy się następnym razem wybudzi.",
+      "matter_reinterview.device.title": "Przeprowadź ponowny wywiad z urządzeniem Matter {label}",
+      "matter_reinterview.device.body": "Spowoduje to ponowne odczytanie wszystkich atrybutów {label}. Urządzenie na baterie odpowie, gdy się następnym razem wybudzi.",
+      "matter_topology.title": "Zmapuj sieć Matter",
+      "matter_topology.body": "Spowoduje to ponowne zapytanie każdego urządzenia Matter o jego sąsiadów. W tym czasie sieć Thread jest bardziej obciążona."
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",

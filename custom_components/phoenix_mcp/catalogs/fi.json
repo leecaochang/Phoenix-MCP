@@ -960,7 +960,13 @@
       "security_fix.delete_token.title": "Poista pitkäaikainen käyttötunnus {name}",
       "security_fix.delete_token.body": "Mikään tunnusta {name} vielä käyttävä ei enää tavoita Home Assistantia.",
       "security_fix.mesa_on.title": "Ota MESA käyttöön Neuvova-tilassa",
-      "security_fix.mesa_on.body": "Phoenix tarkistaa taas laitteiden turvaprofiilit ennen kuin agentit toimivat."
+      "security_fix.mesa_on.body": "Phoenix tarkistaa taas laitteiden turvaprofiilit ennen kuin agentit toimivat.",
+      "matter_reinterview.title": "Haastattele Matter-laite uudelleen",
+      "matter_reinterview.body": "Tämä lukee Matter-laitteen kaikki attribuutit uudelleen. Akkukäyttöinen laite vastaa, kun se seuraavan kerran herää.",
+      "matter_reinterview.device.title": "Haastattele Matter-laite {label} uudelleen",
+      "matter_reinterview.device.body": "Tämä lukee kohteen {label} kaikki attribuutit uudelleen. Akkukäyttöinen laite vastaa, kun se seuraavan kerran herää.",
+      "matter_topology.title": "Kartoita Matter-verkko",
+      "matter_topology.body": "Tämä kysyy jokaiselta Matter-laitteelta sen naapurit uudelleen. Thread-verkko on kuormitetumpi sillä aikaa."
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -1825,7 +1831,10 @@
       "security_fix.revoke_key": "Peruuta käyttöavain {name}",
       "security_fix.revoke_oauth": "Poista sovelluksen {name} OAuth-kirjautuminen",
       "security_fix.delete_token": "Poista pitkäaikainen käyttötunnus {name}",
-      "security_fix.mesa_on": "Ota MESA käyttöön Neuvova-tilassa"
+      "security_fix.mesa_on": "Ota MESA käyttöön Neuvova-tilassa",
+      "matter_reinterview": "Haastattele Matter-laite uudelleen",
+      "matter_reinterview.device": "Haastattele Matter-laite {label} uudelleen",
+      "matter_topology": "Kartoita Matter-verkko"
     },
     "inject": {
       "mesaProfile": "MESA-profiili",
