@@ -123,6 +123,24 @@ async def test_the_scope_binds_each_fix_to_its_object(hass, health, admin, home)
     assert any(binding.tool == "call_service" for binding in scope.bindings)
 
 
+async def test_a_scan_leaves_one_summary_row_for_its_direct_reads_naming_no_entity(hass, health, admin, home):
+    scan = await _scan(hass, health, admin)
+    rows = [call.kwargs for call in health.audit.record.call_args_list if call.kwargs.get("method") == "health/scan"]
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["request_id"] == scan["id"] and row["resource"] == "health:scan" and row["outcome"] == "allowed"
+    assert row["access_key_id"].startswith("health_") and row["ha_user_id"] == admin.id and row["client_ip"] == "health"
+    assert row["payload"]["findings"] == len(scan["findings"])
+    assert row["payload"]["sections"]["devices"]["status"] == "scanned" and row["payload"]["sections"]["devices"]["checked"] >= 1
+    assert "light." not in str(row["payload"]) and "sensor." not in str(row["payload"])
+
+    health.audit.record.reset_mock()
+    from custom_components.phoenix_mcp.health.scan import check_section
+    await check_section(hass, health, health.health.grant_for(admin.id), "devices")
+    checks = [call.kwargs for call in health.audit.record.call_args_list if call.kwargs.get("method") == "health/check"]
+    assert [(row["resource"], list(row["payload"]["sections"])) for row in checks] == [("health:devices", ["devices"])]
+
+
 async def test_switched_off_and_excluded(hass, health, admin, home):
     health.health_store.settings.sections["problems"] = False
     health.health_store.set_exclusions({"devices": [home["hub"].id]})

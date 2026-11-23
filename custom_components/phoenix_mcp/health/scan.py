@@ -22,6 +22,7 @@ from ..access_key_store import HealthGrantKey
 from ..agent_turn import dispatch_tool_result
 from ..audit import generate_request_id
 from ..const import HEALTH_CLIENT_IP, MESA_MODE_OFF
+from ..helpers import log_request
 from ..mesa import entity_control_mode
 from ..recorder_queries import read_recorder_runs
 from ..tool_dispatch import _dispatch_mcp
@@ -125,6 +126,24 @@ def _caller(ctx: ScanContext) -> Callable[[str, dict], Awaitable[dict]]:
     return call
 
 
+def _audit_reads(ctx: ScanContext, method: str, request_id: str, coverage: dict[str, dict[str, Any]],
+                 findings: int, cancelled: bool = False) -> None:
+    """One audit row for the reads a scan or a re-check made directly, outside tool calls.
+
+    Sections that call tools leave a row per call; the rest walk the registries, states and the
+    Recorder as the grant, and this row says which sections ran, how many objects each checked
+    and how many findings came of it. It names no entity.
+    """
+    log_request(
+        ctx.data, ctx.key, request_id=request_id, method=method,
+        resource="health:" + ("scan" if method == "health/scan" else ",".join(sorted(coverage))),
+        outcome="allowed", client_ip=HEALTH_CLIENT_IP,
+        payload={"sections": {name: {key: value for key, value in cover.items() if key in ("status", "reason", "checked")}
+                              for name, cover in coverage.items()},
+                 "findings": findings, **({"cancelled": True} if cancelled else {})},
+    )
+
+
 async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
                    progress: dict[str, Any]) -> dict[str, Any]:
     """Run every switched-on section and return the scan record, the scope included."""
@@ -173,6 +192,7 @@ async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
                 _LOGGER.info("Health update review ran out of time; unscored updates stay unscored")
     sealed = [finding.seal().to_dict() for finding in findings]
     coverage = {name: ctx.cover(name).to_dict() for name in SECTION_ORDER}
+    _audit_reads(ctx, "health/scan", str(progress["id"]), coverage, len(sealed), cancelled)
     return {
         "id": progress["id"],
         "started_at": ctx.now.isoformat(),
@@ -227,6 +247,7 @@ async def check_section(hass: HomeAssistant, data: Any, key: HealthGrantKey, sec
         found = await getattr(sections, section)(ctx)
     else:
         return set()
+    _audit_reads(ctx, "health/check", generate_request_id(), {section: ctx.cover(section).to_dict()}, len(found))
     return {finding.seal().ref for finding in found}
 
 
