@@ -3304,7 +3304,9 @@
       "healthClearResults": "Ta bort resultaten från den senaste skanningen för alla administratörer.",
       "healthSettingsOpen": "Visa eller dölj inställningarna för Hälsokontroll.",
       "healthMapMesh": "Lägg en skanning av Zigbee-meshen i kö för ditt godkännande.",
-      "healthReviewApproval": "Öppna den här begäran under Godkännanden för att godkänna eller avvisa den."
+      "healthReviewApproval": "Öppna den här begäran under Godkännanden för att godkänna eller avvisa den.",
+      "healthSent": "Exakt vad Phoenix skickade till AI-leverantören för den här skanningen.",
+      "healthCoverage": "Vad varje del kontrollerade, och vilka som var avstängda, fick slut på tid eller hoppades över."
     },
     "guide": {
       "title": "Guide",
@@ -3433,7 +3435,6 @@
       "neverScanned": "Det här hemmet har inte skannats än.",
       "lastScan": "Senaste skanning: {time}.",
       "lastScanCancelled": "Den avbröts innan alla avsnitt var klara.",
-      "whatWasSent": "Vad som skickades till modellen",
       "coverage": "Vad skanningen täckte",
       "coverageScanned": "Skannad",
       "coverageOff": "Avstängd",
@@ -3638,8 +3639,7 @@
         "other": "{count} fynd granskades inte: listan var för lång."
       },
       "triageNone": "Ingen modell granskade de här fynden, så bara skanningens regler rangordnade dem.",
-      "causesTitle": "Gemensamma orsaker",
-      "whatReviewerSent": "Vad som skickades till den granskande modellen",
+      "causesTitle": "Orsaker bakom flera fynd",
       "judgedModel": "Bedömt av {model}.",
       "judgedDecision": "Bedömt av beslutsmodellen {model}.",
       "judgedAdmin": "Angivet av en administratör.",
@@ -3695,7 +3695,15 @@
       "mapMesh": "Kartlägg meshen",
       "mapMeshExplain": "Att kartlägga meshen hittar routrar som andra enheter är beroende av, och svaga länkar. Det gör Zigbee-meshen långsammare medan det körs, några minuter i en stor mesh, och körs först när du har godkänt det.",
       "fixQueued": "Väntar på ditt godkännande under Godkännanden.",
-      "reviewApproval": "Granska"
+      "reviewApproval": "Granska",
+      "summaryHeading": "Sammanfattning",
+      "causeFindings": {
+        "one": "{count} fynd",
+        "other": "{count} fynd"
+      },
+      "sentTitle": "Skickat till AI-modellen",
+      "sentSummary": "För sammanfattningen",
+      "sentReview": "För granskningen"
     }
   },
   "voice": {

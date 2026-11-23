@@ -3298,7 +3298,9 @@
       "healthClearResults": "すべての管理者について前回のスキャン結果を削除します。",
       "healthSettingsOpen": "ヘルスチェックの設定を表示または非表示にします。",
       "healthMapMesh": "Zigbee メッシュのスキャンを一回、承認待ちに追加します。",
-      "healthReviewApproval": "承認でこのリクエストを開き、承認または拒否します。"
+      "healthReviewApproval": "承認でこのリクエストを開き、承認または拒否します。",
+      "healthSent": "このスキャンで Phoenix が AI プロバイダーに送信した内容そのものです。",
+      "healthCoverage": "各セクションが確認した内容と、オフ、時間切れ、スキップになったセクションです。"
     },
     "guide": {
       "title": "ガイド",
@@ -3427,7 +3429,6 @@
       "neverScanned": "このホームはまだスキャンされていません。",
       "lastScan": "前回のスキャン: {time}。",
       "lastScanCancelled": "すべてのセクションが終わる前にキャンセルされました。",
-      "whatWasSent": "モデルに送信された内容",
       "coverage": "スキャンの対象範囲",
       "coverageScanned": "スキャン済み",
       "coverageOff": "オフ",
@@ -3632,8 +3633,7 @@
         "other": "{count} 件の検出結果は確認されませんでした。一覧が長すぎました。"
       },
       "triageNone": "モデルはこれらの検出結果を確認していないため、スキャンのルールだけで順位付けされています。",
-      "causesTitle": "共通の原因",
-      "whatReviewerSent": "確認したモデルに送信された内容",
+      "causesTitle": "複数の検出結果の原因",
       "judgedModel": "{model} による判断です。",
       "judgedDecision": "判定モデル {model} による判断です。",
       "judgedAdmin": "管理者が設定しました。",
@@ -3689,7 +3689,15 @@
       "mapMesh": "メッシュをマップ",
       "mapMeshExplain": "メッシュのマップを作ると、他のデバイスが依存しているルーターと弱いリンクがわかります。実行中は Zigbee メッシュが遅くなり、大きなメッシュでは数分かかります。あなたが承認した後にだけ実行されます。",
       "fixQueued": "承認でのあなたの承認を待っています。",
-      "reviewApproval": "確認"
+      "reviewApproval": "確認",
+      "summaryHeading": "概要",
+      "causeFindings": {
+        "one": "検出結果 {count} 件",
+        "other": "検出結果 {count} 件"
+      },
+      "sentTitle": "AI モデルに送信した内容",
+      "sentSummary": "概要用",
+      "sentReview": "レビュー用"
     }
   },
   "notification": {

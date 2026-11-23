@@ -3304,7 +3304,9 @@
       "healthClearResults": "Fjern resultatene fra siste skanning for alle administratorer.",
       "healthSettingsOpen": "Vis eller skjul innstillingene for Helsesjekk.",
       "healthMapMesh": "Sett én skanning av Zigbee-meshet i kø for godkjenning.",
-      "healthReviewApproval": "Åpne denne forespørselen under Godkjenninger for å godkjenne eller avvise den."
+      "healthReviewApproval": "Åpne denne forespørselen under Godkjenninger for å godkjenne eller avvise den.",
+      "healthSent": "Nøyaktig hva Phoenix sendte til AI-leverandøren for denne skanningen.",
+      "healthCoverage": "Hva hver del sjekket, og hvilke som var slått av, gikk tom for tid eller ble hoppet over."
     },
     "guide": {
       "title": "Veiledning",
@@ -3433,7 +3435,6 @@
       "neverScanned": "Dette hjemmet er ikke skannet ennå.",
       "lastScan": "Siste skanning: {time}.",
       "lastScanCancelled": "Den ble avbrutt før alle seksjoner var ferdige.",
-      "whatWasSent": "Hva som ble sendt til modellen",
       "coverage": "Hva skanningen dekket",
       "coverageScanned": "Skannet",
       "coverageOff": "Slått av",
@@ -3638,8 +3639,7 @@
         "other": "{count} funn ble ikke gjennomgått: listen var for lang."
       },
       "triageNone": "Ingen modell gjennomgikk disse funnene, så bare skanningens regler rangerte dem.",
-      "causesTitle": "Felles årsaker",
-      "whatReviewerSent": "Hva som ble sendt til den gjennomgående modellen",
+      "causesTitle": "Årsaker bak flere funn",
       "judgedModel": "Vurdert av {model}.",
       "judgedDecision": "Vurdert av beslutningsmodellen {model}.",
       "judgedAdmin": "Angitt av en administrator.",
@@ -3695,7 +3695,15 @@
       "mapMesh": "Kartlegg meshet",
       "mapMeshExplain": "Kartlegging av meshet finner rutere som andre enheter er avhengige av, og svake koblinger. Den gjør Zigbee-meshet tregere mens den kjører, noen minutter på et stort mesh, og kjører først etter at du har godkjent den.",
       "fixQueued": "Venter på godkjenningen din under Godkjenninger.",
-      "reviewApproval": "Gå gjennom"
+      "reviewApproval": "Gå gjennom",
+      "summaryHeading": "Sammendrag",
+      "causeFindings": {
+        "one": "{count} funn",
+        "other": "{count} funn"
+      },
+      "sentTitle": "Sendt til AI-modellen",
+      "sentSummary": "Til sammendraget",
+      "sentReview": "Til gjennomgangen"
     }
   },
   "voice": {

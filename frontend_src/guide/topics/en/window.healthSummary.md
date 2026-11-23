@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["grant", "consent", "scan"], "sectionKeywords": { "access": ["one hour", "extend", "end", "consent"], "scan": ["cancel", "progress"], "results": ["summary", "coverage", "what was sent"], "review": ["probably fine", "verdict", "shared cause", "decision model", "reviewing model", "control paths", "conflict", "redundant"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/utils/health_bridge.ts"] }
+{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["grant", "consent", "scan"], "sectionKeywords": { "access": ["one hour", "extend", "end", "consent"], "scan": ["cancel", "progress"], "results": ["summary", "coverage", "what was sent", "sent to the AI model"], "review": ["probably fine", "verdict", "shared cause", "causes behind several findings", "decision model", "reviewing model", "control paths", "conflict", "redundant"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/utils/health_bridge.ts"] }
 ---
 Your Health access, the scan, and a short account of what the last scan found.
 
@@ -23,9 +23,11 @@ The scan only reads. It takes a few seconds on most homes.
 
 ## Results {#results}
 
-The counts show how many findings of each severity are open, and how many were judged probably fine. The Health model writes a short summary after the scan. **{{label:health.whatWasSent}}** shows exactly what the model received: problem types, counts and names, never entity IDs or log text.
+The counts show how many findings of each severity are open, and how many were judged probably fine. The Health model writes a short summary after the scan, shown first under **{{label:health.summaryHeading}}**.
 
-The coverage list shows what each section checked, and which sections were turned off, ran out of time or were skipped.
+**{{label:health.coverage}}** opens to show what each section checked, and which sections were turned off, ran out of time or were skipped.
+
+**{{label:health.sentTitle}}** opens to show exactly what Phoenix sent to the AI provider. **{{label:health.sentSummary}}** holds problem types, counts and names, never entity IDs or log text. **{{label:health.sentReview}}** holds names with email addresses replaced, areas, evidence and log excerpts.
 
 **{{label:health.clearResults}}** removes the last scan's results for every administrator. Ignored findings, exclusions and settings stay, and fixes still waiting for approval are cancelled.
 
@@ -37,7 +39,7 @@ For each finding it decides whether the finding needs attention, is probably fin
 
 Many findings of one kind are reviewed together, from a few examples, the way the Findings window folds them. High findings and safety devices, such as smoke sensors and locks, are always reviewed one by one. A long list is reviewed in up to four calls made at the same time; anything past that is counted as not reviewed.
 
-It names causes several findings share, such as devices in one room that dropped off at the same minute, under **{{label:health.causesTitle}}**. **{{label:health.whatReviewerSent}}** shows what it received: names with email addresses replaced, areas, evidence and log excerpts. Findings about devices MESA prohibits are never sent.
+Under **{{label:health.causesTitle}}** it names one cause that explains several findings, such as a network drive that went offline and took its backups and drive sensors with it. Open the count below a cause to list the findings it covers. Findings about devices MESA prohibits are never sent.
 
 Without an AI model in Agent Chat or Settings, a decision model account gives verdicts without reasons. Without either, the scan's rules alone rank the findings, and this window says so.
 

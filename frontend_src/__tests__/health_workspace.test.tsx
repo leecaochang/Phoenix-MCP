@@ -75,7 +75,7 @@ function renderHealth(enabled = true) {
   return render(
     <HealthProvider enabled={enabled} active>
       <Badge />
-      <section aria-label="Summary"><HealthSummaryWindow /></section>
+      <section aria-label="Summary window"><HealthSummaryWindow /></section>
       <section aria-label="Findings"><HealthFindingsWindow /></section>
       <section aria-label="Details"><HealthDetailsWindow /></section>
     </HealthProvider>,
@@ -157,7 +157,7 @@ describe("Health workspace", () => {
     getHealthScan.mockResolvedValue({ running: true, progress: { id: "s2", grant_id: "health_abc", started_by: "u1", started_at: "2026-11-22T08:00:00Z",
       status: "running", sections: { integrations: "done", devices: "running", logs: "waiting" } } });
     renderHealth();
-    const summary = area("Summary");
+    const summary = area("Summary window");
     await waitFor(() => expect(summary).toHaveTextContent("Scanning the home..."));
     expect(summary.querySelector(".phx-health-busy .spinner")).not.toBeNull();
     expect(summary.querySelector(".phx-health-progress-running svg")).not.toBeNull();
@@ -176,7 +176,7 @@ describe("Health workspace", () => {
     getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high" })]));
     renderHealth();
     await waitFor(() => expect(rows()).toHaveLength(1));
-    fireEvent.click(within(area("Summary")).getByRole("button", { name: "Clear scan results" }));
+    fireEvent.click(within(area("Summary window")).getByRole("button", { name: "Clear scan results" }));
     const dialog = await screen.findByRole("dialog", { name: "Clear all scan results?" });
     expect(clearHealthResults).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Clear scan results" }));
@@ -188,7 +188,7 @@ describe("Health workspace", () => {
     startHealthGrant.mockResolvedValue(GRANT);
     renderHealth();
     await waitFor(() => expect(getHealthReport).toHaveBeenCalled());
-    fireEvent.click(within(area("Summary")).getByRole("button", { name: "Scan the home" }));
+    fireEvent.click(within(area("Summary window")).getByRole("button", { name: "Scan the home" }));
     const dialog = await screen.findByRole("dialog", { name: "Start Health access?" });
     expect(startHealthScan).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Start Health access" }));
@@ -242,7 +242,7 @@ describe("Health workspace", () => {
     getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high" })]));
     renderHealth(false);
     await act(async () => {});
-    expect(area("Summary")).toHaveTextContent("Health Checkup is turned off in Settings.");
+    expect(area("Summary window")).toHaveTextContent("Health Checkup is turned off in Settings.");
     expect(area("Findings")).toHaveTextContent("Health Checkup is turned off in Settings.");
     expect(screen.getByRole("status", { name: "badge" })).toHaveTextContent("0");
     expect(getHealthGrant).not.toHaveBeenCalled();
@@ -284,10 +284,13 @@ describe("Health workspace", () => {
     expect(rows()[0]).toHaveTextContent("Smoke alarm");
     expect(rows()[1]).toHaveTextContent("2 findings judged probably fine");
     expect(screen.getByRole("status", { name: "badge" })).toHaveTextContent("1");
-    const summary = area("Summary");
+    const summary = area("Summary window");
     expect(summary).toHaveTextContent("claude-sonnet-5-5 reviewed 3 findings.");
     expect(summary).toHaveTextContent("Kitchen power cut.");
-    expect(summary).toHaveTextContent("Smoke alarm, Christmas lights");
+    // Each cause names its findings one per line, folded away until opened.
+    const fold = within(summary).getByText("2 findings").closest("details")!;
+    expect(fold.open).toBe(false);
+    expect([...fold.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["Smoke alarm", "Christmas lights"]);
 
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
     const details = area("Details");
@@ -319,7 +322,7 @@ describe("Health workspace", () => {
     renderHealth();
     await waitFor(() => expect(rows()).toHaveLength(1));
     expect(rows()[0]).toHaveTextContent("Automations work against each other on it");
-    expect(area("Summary")).toHaveTextContent("Skipped (needs an AI model) (4 checked)");
+    expect(area("Summary window")).toHaveTextContent("Skipped (needs an AI model) (4 checked)");
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
     const details = area("Details");
     await waitFor(() => expect(details).toHaveTextContent("Driven by"));
@@ -332,15 +335,20 @@ describe("Health workspace", () => {
     plain.scan!.triage = { by: null };
     getHealthReport.mockResolvedValue(plain);
     renderHealth();
-    await waitFor(() => expect(area("Summary")).toHaveTextContent("No model reviewed these findings"));
+    await waitFor(() => expect(area("Summary window")).toHaveTextContent("No model reviewed these findings"));
   });
 
   it("shows the model summary one paragraph at a time", async () => {
     getHealthReport.mockResolvedValue({ ...report([]), summary: { text: "Two problems matter.\n\nTake a backup first.\n\n", sent: {}, model: "m" } });
     renderHealth();
-    await waitFor(() => expect(area("Summary")).toHaveTextContent("Take a backup first."));
-    const paragraphs = [...area("Summary").querySelectorAll(".phx-health-model-summary > p")].map((p) => p.textContent);
+    await waitFor(() => expect(area("Summary window")).toHaveTextContent("Take a backup first."));
+    const paragraphs = [...area("Summary window").querySelectorAll(".phx-health-model-summary > p")].map((p) => p.textContent);
     expect(paragraphs).toEqual(["Two problems matter.", "Take a backup first."]);
+    // The summary comes first, under its heading; coverage and what was sent stay folded below it.
+    const summary = area("Summary window");
+    const order = [...summary.querySelectorAll("h4, details > summary")].map((el) => el.textContent);
+    expect(order).toEqual(["Summary", "What the scan covered", "Sent to the AI model"]);
+    expect([...summary.querySelectorAll("details.phx-disclosure")].every((d) => !(d as HTMLDetailsElement).open)).toBe(true);
   });
 
   it("shows a broken reference's missing and similar entities, and opens the automation it lives in", async () => {

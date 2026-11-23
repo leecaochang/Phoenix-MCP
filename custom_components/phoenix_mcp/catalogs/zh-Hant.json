@@ -3304,7 +3304,9 @@
       "healthClearResults": "為所有管理員刪除上次掃描的結果。",
       "healthSettingsOpen": "顯示或隱藏健康檢查設定。",
       "healthMapMesh": "將一次 Zigbee 網狀網路掃描加入佇列，等待你的核准。",
-      "healthReviewApproval": "在核准中開啟此請求以核准或拒絕。"
+      "healthReviewApproval": "在核准中開啟此請求以核准或拒絕。",
+      "healthSent": "這次掃描中 Phoenix 傳送給 AI 服務商的確切內容。",
+      "healthCoverage": "每個部分檢查了什麼，以及哪些部分已關閉、逾時或被略過。"
     },
     "guide": {
       "title": "指南",
@@ -3433,7 +3435,6 @@
       "neverScanned": "此家庭尚未掃描過。",
       "lastScan": "上次掃描：{time}。",
       "lastScanCancelled": "該掃描在所有分項完成前已被取消。",
-      "whatWasSent": "傳送給模型的內容",
       "coverage": "掃描涵蓋範圍",
       "coverageScanned": "已掃描",
       "coverageOff": "已關閉",
@@ -3638,8 +3639,7 @@
         "other": "有 {count} 個發現未審閱：清單太長。"
       },
       "triageNone": "沒有模型審閱這些發現，因此只按掃描規則排序。",
-      "causesTitle": "共同原因",
-      "whatReviewerSent": "傳送給審閱模型的內容",
+      "causesTitle": "多個發現背後的原因",
       "judgedModel": "由 {model} 判斷。",
       "judgedDecision": "由決策模型 {model} 判斷。",
       "judgedAdmin": "由管理員設定。",
@@ -3695,7 +3695,15 @@
       "mapMesh": "繪製網狀網路地圖",
       "mapMeshExplain": "繪製網狀網路地圖可以找出其他裝置依賴的路由器和弱連結。執行時 Zigbee 網狀網路會變慢，在大型網狀網路上可能需要幾分鐘，而且只在你核准後執行。",
       "fixQueued": "正在核准中等待你的核准。",
-      "reviewApproval": "審閱"
+      "reviewApproval": "審閱",
+      "summaryHeading": "摘要",
+      "causeFindings": {
+        "one": "{count} 個發現",
+        "other": "{count} 個發現"
+      },
+      "sentTitle": "傳送給 AI 模型的內容",
+      "sentSummary": "用於摘要",
+      "sentReview": "用於審閱"
     }
   },
   "voice": {

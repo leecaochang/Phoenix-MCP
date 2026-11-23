@@ -3304,7 +3304,9 @@
       "healthClearResults": "Fjern den seneste scannings resultater for alle administratorer.",
       "healthSettingsOpen": "Vis eller skjul indstillingerne for Sundhedstjek.",
       "healthMapMesh": "Sæt én scanning af Zigbee-meshet i kø til din godkendelse.",
-      "healthReviewApproval": "Åbn denne anmodning under Godkendelser for at godkende eller afvise den."
+      "healthReviewApproval": "Åbn denne anmodning under Godkendelser for at godkende eller afvise den.",
+      "healthSent": "Præcis hvad Phoenix sendte til AI-udbyderen for denne scanning.",
+      "healthCoverage": "Hvad hver del kontrollerede, og hvilke der var slået fra, løb tør for tid eller blev sprunget over."
     },
     "guide": {
       "title": "Guide",
@@ -3433,7 +3435,6 @@
       "neverScanned": "Dette hjem er ikke blevet scannet endnu.",
       "lastScan": "Seneste scanning: {time}.",
       "lastScanCancelled": "Den blev annulleret, før alle afsnit var færdige.",
-      "whatWasSent": "Hvad der blev sendt til modellen",
       "coverage": "Hvad scanningen dækkede",
       "coverageScanned": "Scannet",
       "coverageOff": "Slået fra",
@@ -3638,8 +3639,7 @@
         "other": "{count} fund blev ikke gennemgået: listen var for lang."
       },
       "triageNone": "Ingen model gennemgik disse fund, så kun scanningens regler rangerede dem.",
-      "causesTitle": "Fælles årsager",
-      "whatReviewerSent": "Hvad blev sendt til den gennemgående model",
+      "causesTitle": "Årsager bag flere fund",
       "judgedModel": "Vurderet af {model}.",
       "judgedDecision": "Vurderet af beslutningsmodellen {model}.",
       "judgedAdmin": "Angivet af en administrator.",
@@ -3695,7 +3695,15 @@
       "mapMesh": "Kortlæg meshet",
       "mapMeshExplain": "Kortlægning af meshet finder routere, som andre enheder afhænger af, og svage forbindelser. Den gør Zigbee-meshet langsommere, mens den kører, nogle minutter på et stort mesh, og kører først, når du har godkendt den.",
       "fixQueued": "Venter på din godkendelse under Godkendelser.",
-      "reviewApproval": "Gennemse"
+      "reviewApproval": "Gennemse",
+      "summaryHeading": "Opsummering",
+      "causeFindings": {
+        "one": "{count} fund",
+        "other": "{count} fund"
+      },
+      "sentTitle": "Sendt til AI-modellen",
+      "sentSummary": "Til opsummeringen",
+      "sentReview": "Til gennemgangen"
     }
   },
   "voice": {

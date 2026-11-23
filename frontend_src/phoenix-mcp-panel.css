@@ -3688,13 +3688,24 @@ section.phx-guide:focus-visible,
 .phx-health-grant p, .phx-health-scan p { margin: 0; }
 .phx-health-counts { display: flex; flex-wrap: wrap; gap: 16px; }
 .phx-health-count { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
-.phx-health-coverage, .phx-health-progress, .phx-health-affects, .phx-health-members { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.phx-health-coverage li, .phx-health-progress li { display: flex; justify-content: space-between; gap: 12px; }
-.phx-health-model-summary { border-left: 3px solid var(--phx-accent); padding-left: 10px; }
+.phx-health-progress, .phx-health-affects, .phx-health-members, .phx-health-cause-findings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.phx-health-progress li { display: flex; justify-content: space-between; gap: 12px; }
+/* What the scan covered: section names in one column, what happened in the next. */
+.phx-health-coverage { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 12px; }
+.phx-health-coverage > div { display: contents; }
+.phx-health-coverage dt { font-weight: 500; }
+.phx-health-coverage dd { margin: 0; color: var(--phx-text-2); }
+.phx-health-heading { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.phx-health-causes { display: flex; flex-direction: column; gap: 10px; }
+.phx-health-cause p { margin: 0 0 4px; }
+.phx-health-cause > details > summary { cursor: pointer; color: var(--phx-text-2); font-size: 13px; }
+.phx-health-cause-findings { margin: 6px 0 0 18px; }
+.phx-health-sent-part { margin: 0 0 6px; font-size: 12px; font-weight: 600; }
+.phx-health-sent + .phx-health-sent-part { margin-top: 12px; }
+.phx-health-summary .phx-disclosure-body { padding-bottom: 8px; }
 .phx-health-model-summary p { margin: 0 0 8px; }
 .phx-health-triage, .phx-health-judgement { display: flex; flex-direction: column; gap: 6px; }
 .phx-health-triage p, .phx-health-judgement p { margin: 0; }
-.phx-health-causes { margin: 4px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .phx-health-sent { max-height: 220px; overflow: auto; font-family: var(--phx-mono); font-size: 12px; background: var(--phx-surface-2); padding: 8px; border-radius: var(--phx-radius-sm); }
 .phx-health-finding-head { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--phx-text-2); }
 .phx-health-finding-name { margin: 0; font-size: 1.1em; }

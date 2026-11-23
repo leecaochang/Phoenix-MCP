@@ -3298,7 +3298,9 @@
       "healthClearResults": "Eliminar los resultados del último análisis para todos los administradores.",
       "healthSettingsOpen": "Mostrar u ocultar los ajustes de la revisión de salud.",
       "healthMapMesh": "Poner en cola un análisis de la malla Zigbee para tu aprobación.",
-      "healthReviewApproval": "Abre esta solicitud en Aprobaciones para aprobarla o rechazarla."
+      "healthReviewApproval": "Abre esta solicitud en Aprobaciones para aprobarla o rechazarla.",
+      "healthSent": "Exactamente lo que Phoenix envió al proveedor de IA para este análisis.",
+      "healthCoverage": "Lo que revisó cada sección y cuáles estaban desactivadas, se quedaron sin tiempo o se omitieron."
     },
     "guide": {
       "title": "Guía",
@@ -3427,7 +3429,6 @@
       "neverScanned": "Este hogar aún no se ha analizado.",
       "lastScan": "Último análisis: {time}.",
       "lastScanCancelled": "Se canceló antes de que terminaran todas las secciones.",
-      "whatWasSent": "Lo que se envió al modelo",
       "coverage": "Lo que cubrió el análisis",
       "coverageScanned": "Analizada",
       "coverageOff": "Desactivada",
@@ -3632,8 +3633,7 @@
         "other": "{count} hallazgos no se revisaron: la lista era demasiado larga."
       },
       "triageNone": "Ningún modelo revisó estos hallazgos, así que solo las reglas del análisis los clasificaron.",
-      "causesTitle": "Causas comunes",
-      "whatReviewerSent": "Qué se envió al modelo revisor",
+      "causesTitle": "Causas detrás de varios hallazgos",
       "judgedModel": "Juzgado por {model}.",
       "judgedDecision": "Juzgado por el modelo de decisión {model}.",
       "judgedAdmin": "Establecido por un administrador.",
@@ -3689,7 +3689,15 @@
       "mapMesh": "Mapear la malla",
       "mapMeshExplain": "Mapear la malla encuentra los routers de los que dependen otros dispositivos y los enlaces débiles. Ralentiza la malla Zigbee mientras se ejecuta, unos minutos en una malla grande, y solo se ejecuta después de que lo apruebes.",
       "fixQueued": "Esperando tu aprobación en Aprobaciones.",
-      "reviewApproval": "Revisar"
+      "reviewApproval": "Revisar",
+      "summaryHeading": "Resumen",
+      "causeFindings": {
+        "one": "{count} hallazgo",
+        "other": "{count} hallazgos"
+      },
+      "sentTitle": "Enviado al modelo de IA",
+      "sentSummary": "Para el resumen",
+      "sentReview": "Para la revisión"
     }
   },
   "notification": {

@@ -989,7 +989,9 @@
       "healthClearResults": "Remove the last scan's results for every administrator.",
       "healthSettingsOpen": "Show or hide the Health Checkup settings.",
       "healthMapMesh": "Queue one Zigbee mesh scan for your approval.",
-      "healthReviewApproval": "Open this request in Approvals to approve or reject it."
+      "healthReviewApproval": "Open this request in Approvals to approve or reject it.",
+      "healthSent": "Exactly what Phoenix sent to the AI provider for this scan.",
+      "healthCoverage": "What each section checked, and which were turned off, ran out of time or were skipped."
     },
     "guide": {
       "title": "Guide",
@@ -3445,7 +3447,6 @@
       "neverScanned": "This home hasn't been scanned yet.",
       "lastScan": "Last scan: {time}.",
       "lastScanCancelled": "It was cancelled before every section finished.",
-      "whatWasSent": "What was sent to the model",
       "coverage": "What the scan covered",
       "coverageScanned": "Scanned",
       "coverageOff": "Turned off",
@@ -3650,8 +3651,7 @@
         "other": "{count} findings were not reviewed: the list was too long."
       },
       "triageNone": "No model reviewed these findings, so the scan's rules alone ranked them.",
-      "causesTitle": "Shared causes",
-      "whatReviewerSent": "What was sent to the reviewing model",
+      "causesTitle": "Causes behind several findings",
       "judgedModel": "Judged by {model}.",
       "judgedDecision": "Judged by the decision model {model}.",
       "judgedAdmin": "Set by an administrator.",
@@ -3707,7 +3707,15 @@
       "mapMesh": "Map the mesh",
       "mapMeshExplain": "Mapping the mesh finds routers other devices depend on, and weak links. It slows the Zigbee mesh while it runs, a few minutes on a large mesh, and runs only after you approve it.",
       "fixQueued": "Waiting for your approval in Approvals.",
-      "reviewApproval": "Review"
+      "reviewApproval": "Review",
+      "summaryHeading": "Summary",
+      "causeFindings": {
+        "one": "{count} finding",
+        "other": "{count} findings"
+      },
+      "sentTitle": "Sent to the AI model",
+      "sentSummary": "For the summary",
+      "sentReview": "For the review"
     }
   },
   "notification": {

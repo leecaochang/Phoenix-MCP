@@ -3298,7 +3298,9 @@
       "healthClearResults": "Rimuovi i risultati dell'ultima analisi per tutti gli amministratori.",
       "healthSettingsOpen": "Mostra o nascondi le impostazioni del controllo di salute.",
       "healthMapMesh": "Metti in coda una scansione della mesh Zigbee per la tua approvazione.",
-      "healthReviewApproval": "Apri questa richiesta in Approvazioni per approvarla o rifiutarla."
+      "healthReviewApproval": "Apri questa richiesta in Approvazioni per approvarla o rifiutarla.",
+      "healthSent": "Esattamente ciò che Phoenix ha inviato al fornitore di IA per questa scansione.",
+      "healthCoverage": "Cosa ha controllato ogni sezione e quali erano disattivate, hanno esaurito il tempo o sono state saltate."
     },
     "guide": {
       "title": "Guida",
@@ -3427,7 +3429,6 @@
       "neverScanned": "Questa casa non è ancora stata analizzata.",
       "lastScan": "Ultima analisi: {time}.",
       "lastScanCancelled": "È stata annullata prima che tutte le sezioni finissero.",
-      "whatWasSent": "Cosa è stato inviato al modello",
       "coverage": "Cosa ha coperto l'analisi",
       "coverageScanned": "Analizzata",
       "coverageOff": "Disattivata",
@@ -3632,8 +3633,7 @@
         "other": "{count} rilevamenti non sono stati esaminati: l'elenco era troppo lungo."
       },
       "triageNone": "Nessun modello ha esaminato questi rilevamenti, quindi solo le regole dell'analisi li hanno classificati.",
-      "causesTitle": "Cause comuni",
-      "whatReviewerSent": "Cosa è stato inviato al modello di revisione",
+      "causesTitle": "Cause di più rilevamenti",
       "judgedModel": "Giudicato da {model}.",
       "judgedDecision": "Giudicato dal modello decisionale {model}.",
       "judgedAdmin": "Impostato da un amministratore.",
@@ -3689,7 +3689,15 @@
       "mapMesh": "Mappa la mesh",
       "mapMeshExplain": "Mappare la mesh trova i router da cui dipendono altri dispositivi e i collegamenti deboli. Rallenta la rete mesh Zigbee mentre è in corso, alcuni minuti su una mesh grande, e parte solo dopo la tua approvazione.",
       "fixQueued": "In attesa della tua approvazione in Approvazioni.",
-      "reviewApproval": "Esamina"
+      "reviewApproval": "Esamina",
+      "summaryHeading": "Riepilogo",
+      "causeFindings": {
+        "one": "{count} rilevamento",
+        "other": "{count} rilevamenti"
+      },
+      "sentTitle": "Inviato al modello di IA",
+      "sentSummary": "Per il riepilogo",
+      "sentReview": "Per la revisione"
     }
   },
   "notification": {

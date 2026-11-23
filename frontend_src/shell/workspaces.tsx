@@ -288,16 +288,17 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     helpKey: "help.wsHealth",
     icon: "health",
     windows: ["healthSummary", "healthFindings", "healthDetails", "healthIgnored", "healthExclusions", "settingsHealth", "attention"],
-    // Summary above Findings on the left, Finding Details beside them. Ignored Findings, Health
-    // Exclusions and the Health Checkup settings open floating from Findings' tools.
+    // Health Summary on the left at full height and a third of the width; Findings over Finding
+    // Details on the right, half the height each. Ignored Findings, Health Exclusions and the Health
+    // Checkup settings open floating from Findings' tools.
     arrange: (api, add) => {
-      add("healthFindings");
-      add("healthDetails", { referencePanel: "healthFindings", direction: "right" });
-      add("healthSummary", { referencePanel: "healthFindings", direction: "above" });
-      share(api, "healthFindings", 0.55);
+      add("healthSummary");
+      add("healthFindings", { referencePanel: "healthSummary", direction: "right" });
+      add("healthDetails", { referencePanel: "healthFindings", direction: "below" });
+      share(api, "healthSummary", 1 / 3);
     },
-    // Summary and Findings share the column's height equally.
-    heights: { healthSummary: 500, healthFindings: 500 },
+    // Findings and Finding Details share the right column's height equally.
+    heights: { healthFindings: 500, healthDetails: 500 },
     closedAt: {
       healthIgnored: { neighbor: "", side: "bottom", host: "float" },
       healthExclusions: { neighbor: "", side: "bottom", host: "float" },
@@ -308,8 +309,8 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     // The floating windows are as tall as what they hold, up to the workspace's own height.
     contentWindows: ["healthIgnored", "healthExclusions", "settingsHealth"],
     contentMax: { healthIgnored: 1, healthExclusions: 1, settingsHealth: 1 },
-    // 1: Summary and Findings start at half the height each.
-    layoutVersion: 1,
+    // 2: Summary on the left at full height; Findings over Finding Details on the right.
+    layoutVersion: 2,
     fit: true,
   },
   my: {

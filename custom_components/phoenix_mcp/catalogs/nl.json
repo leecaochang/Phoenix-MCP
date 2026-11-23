@@ -3385,7 +3385,9 @@
       "healthClearResults": "Verwijder de resultaten van de laatste scan voor alle beheerders.",
       "healthSettingsOpen": "Toon of verberg de instellingen van de gezondheidscheck.",
       "healthMapMesh": "Zet één scan van de Zigbee-mesh in de wachtrij voor je goedkeuring.",
-      "healthReviewApproval": "Open dit verzoek bij Goedkeuringen om het goed te keuren of af te wijzen."
+      "healthReviewApproval": "Open dit verzoek bij Goedkeuringen om het goed te keuren of af te wijzen.",
+      "healthSent": "Precies wat Phoenix voor deze scan naar de AI-aanbieder heeft gestuurd.",
+      "healthCoverage": "Wat elk onderdeel heeft gecontroleerd, en welke uit stonden, geen tijd meer hadden of zijn overgeslagen."
     },
     "guide": {
       "title": "Gids",
@@ -3514,7 +3516,6 @@
       "neverScanned": "Dit huis is nog niet gescand.",
       "lastScan": "Laatste scan: {time}.",
       "lastScanCancelled": "Hij is geannuleerd voordat elke sectie klaar was.",
-      "whatWasSent": "Wat er naar het model is verzonden",
       "coverage": "Wat de scan heeft gedekt",
       "coverageScanned": "Gescand",
       "coverageOff": "Uitgeschakeld",
@@ -3719,8 +3720,7 @@
         "other": "{count} bevindingen zijn niet beoordeeld: de lijst was te lang."
       },
       "triageNone": "Geen model heeft deze bevindingen beoordeeld, dus alleen de regels van de scan hebben ze gerangschikt.",
-      "causesTitle": "Gedeelde oorzaken",
-      "whatReviewerSent": "Wat naar het beoordelende model is gestuurd",
+      "causesTitle": "Oorzaken achter meerdere bevindingen",
       "judgedModel": "Beoordeeld door {model}.",
       "judgedDecision": "Beoordeeld door het beslismodel {model}.",
       "judgedAdmin": "Ingesteld door een beheerder.",
@@ -3776,7 +3776,15 @@
       "mapMesh": "Mesh in kaart brengen",
       "mapMeshExplain": "De mesh in kaart brengen vindt routers waarvan andere apparaten afhangen, en zwakke verbindingen. Het vertraagt de Zigbee-mesh zolang het loopt, een paar minuten bij een grote mesh, en draait pas nadat je het hebt goedgekeurd.",
       "fixQueued": "Wacht op je goedkeuring bij Goedkeuringen.",
-      "reviewApproval": "Beoordelen"
+      "reviewApproval": "Beoordelen",
+      "summaryHeading": "Samenvatting",
+      "causeFindings": {
+        "one": "{count} bevinding",
+        "other": "{count} bevindingen"
+      },
+      "sentTitle": "Naar het AI-model gestuurd",
+      "sentSummary": "Voor de samenvatting",
+      "sentReview": "Voor de beoordeling"
     }
   }
 }

@@ -3298,7 +3298,9 @@
       "healthClearResults": "Die Ergebnisse des letzten Scans für alle Administratoren entfernen.",
       "healthSettingsOpen": "Die Einstellungen des Gesundheitschecks ein- oder ausblenden.",
       "healthMapMesh": "Einen Scan des Zigbee-Mesh zur Genehmigung einreihen.",
-      "healthReviewApproval": "Diese Anfrage unter Genehmigungen öffnen, um sie zu genehmigen oder abzulehnen."
+      "healthReviewApproval": "Diese Anfrage unter Genehmigungen öffnen, um sie zu genehmigen oder abzulehnen.",
+      "healthSent": "Genau das, was Phoenix für diesen Scan an den KI-Anbieter gesendet hat.",
+      "healthCoverage": "Was jeder Bereich geprüft hat und welche ausgeschaltet waren, keine Zeit mehr hatten oder übersprungen wurden."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3427,7 +3429,6 @@
       "neverScanned": "Dieses Zuhause wurde noch nicht gescannt.",
       "lastScan": "Letzter Scan: {time}.",
       "lastScanCancelled": "Er wurde abgebrochen, bevor alle Abschnitte fertig waren.",
-      "whatWasSent": "Was an das Modell gesendet wurde",
       "coverage": "Was der Scan abgedeckt hat",
       "coverageScanned": "Gescannt",
       "coverageOff": "Ausgeschaltet",
@@ -3632,8 +3633,7 @@
         "other": "{count} Befunde wurden nicht geprüft: Die Liste war zu lang."
       },
       "triageNone": "Kein Modell hat diese Befunde geprüft, daher hat nur das Regelwerk des Scans sie eingestuft.",
-      "causesTitle": "Gemeinsame Ursachen",
-      "whatReviewerSent": "Was an das prüfende Modell gesendet wurde",
+      "causesTitle": "Ursachen hinter mehreren Befunden",
       "judgedModel": "Beurteilt von {model}.",
       "judgedDecision": "Beurteilt vom Entscheidungsmodell {model}.",
       "judgedAdmin": "Von einem Administrator festgelegt.",
@@ -3689,7 +3689,15 @@
       "mapMesh": "Mesh kartieren",
       "mapMeshExplain": "Die Kartierung des Mesh findet Router, von denen andere Geräte abhängen, und schwache Verbindungen. Sie verlangsamt das Zigbee-Mesh, solange sie läuft, bei einem großen Mesh einige Minuten, und läuft erst, nachdem Sie sie genehmigt haben.",
       "fixQueued": "Wartet auf Ihre Genehmigung unter Genehmigungen.",
-      "reviewApproval": "Prüfen"
+      "reviewApproval": "Prüfen",
+      "summaryHeading": "Zusammenfassung",
+      "causeFindings": {
+        "one": "{count} Befund",
+        "other": "{count} Befunde"
+      },
+      "sentTitle": "An das KI-Modell gesendet",
+      "sentSummary": "Für die Zusammenfassung",
+      "sentReview": "Für die Prüfung"
     }
   },
   "notification": {

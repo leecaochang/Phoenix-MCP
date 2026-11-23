@@ -3453,7 +3453,9 @@
       "healthClearResults": "Usuń wyniki ostatniego skanowania dla wszystkich administratorów.",
       "healthSettingsOpen": "Pokaż lub ukryj ustawienia przeglądu stanu.",
       "healthMapMesh": "Dodaj do kolejki jedno skanowanie sieci mesh Zigbee do akceptacji.",
-      "healthReviewApproval": "Otwórz to żądanie w Akceptacjach, aby je zaakceptować lub odrzucić."
+      "healthReviewApproval": "Otwórz to żądanie w Akceptacjach, aby je zaakceptować lub odrzucić.",
+      "healthSent": "Dokładnie to, co Phoenix wysłał do dostawcy AI dla tego skanowania.",
+      "healthCoverage": "Co sprawdziła każda sekcja i które były wyłączone, zabrakło im czasu lub zostały pominięte."
     },
     "guide": {
       "title": "Przewodnik",
@@ -3584,7 +3586,6 @@
       "neverScanned": "Ten dom nie został jeszcze przeskanowany.",
       "lastScan": "Ostatnie skanowanie: {time}.",
       "lastScanCancelled": "Zostało anulowane, zanim wszystkie sekcje się zakończyły.",
-      "whatWasSent": "Co zostało wysłane do modelu",
       "coverage": "Co objęło skanowanie",
       "coverageScanned": "Przeskanowano",
       "coverageOff": "Wyłączone",
@@ -3803,8 +3804,7 @@
         "other": "{count} wyników nie zostało ocenionych: lista była za długa."
       },
       "triageNone": "Żaden model nie ocenił tych wyników, więc uszeregowały je wyłącznie reguły skanowania.",
-      "causesTitle": "Wspólne przyczyny",
-      "whatReviewerSent": "Co wysłano do modelu oceniającego",
+      "causesTitle": "Przyczyny kilku wyników",
       "judgedModel": "Ocena: {model}.",
       "judgedDecision": "Ocena modelu decyzyjnego {model}.",
       "judgedAdmin": "Ustawione przez administratora.",
@@ -3860,7 +3860,17 @@
       "mapMesh": "Zmapuj sieć mesh",
       "mapMeshExplain": "Mapowanie sieci mesh znajduje routery, od których zależą inne urządzenia, oraz słabe łącza. Spowalnia sieć Zigbee na czas działania, w dużej sieci kilka minut, i uruchamia się dopiero po Twojej akceptacji.",
       "fixQueued": "Czeka na Twoją akceptację w Akceptacjach.",
-      "reviewApproval": "Przejrzyj"
+      "reviewApproval": "Przejrzyj",
+      "summaryHeading": "Podsumowanie",
+      "causeFindings": {
+        "one": "{count} wynik",
+        "few": "{count} wyniki",
+        "many": "{count} wyników",
+        "other": "{count} wyniku"
+      },
+      "sentTitle": "Wysłane do modelu AI",
+      "sentSummary": "Do podsumowania",
+      "sentReview": "Do przeglądu"
     }
   }
 }

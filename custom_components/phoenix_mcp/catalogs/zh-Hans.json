@@ -3298,7 +3298,9 @@
       "healthClearResults": "为所有管理员删除上次扫描的结果。",
       "healthSettingsOpen": "显示或隐藏健康检查设置。",
       "healthMapMesh": "将一次 Zigbee 网状网络扫描加入队列，等待你的批准。",
-      "healthReviewApproval": "在审批中打开此请求以批准或拒绝。"
+      "healthReviewApproval": "在审批中打开此请求以批准或拒绝。",
+      "healthSent": "这次扫描中 Phoenix 发送给 AI 服务商的确切内容。",
+      "healthCoverage": "每个部分检查了什么，以及哪些部分已关闭、超时或被跳过。"
     },
     "guide": {
       "title": "指南",
@@ -3427,7 +3429,6 @@
       "neverScanned": "此家庭尚未扫描过。",
       "lastScan": "上次扫描：{time}。",
       "lastScanCancelled": "该扫描在所有分项完成前已被取消。",
-      "whatWasSent": "发送给模型的内容",
       "coverage": "扫描覆盖范围",
       "coverageScanned": "已扫描",
       "coverageOff": "已关闭",
@@ -3632,8 +3633,7 @@
         "other": "有 {count} 个发现未审阅：列表太长。"
       },
       "triageNone": "没有模型审阅这些发现，因此只按扫描规则排序。",
-      "causesTitle": "共同原因",
-      "whatReviewerSent": "发送给审阅模型的内容",
+      "causesTitle": "多个发现背后的原因",
       "judgedModel": "由 {model} 判断。",
       "judgedDecision": "由决策模型 {model} 判断。",
       "judgedAdmin": "由管理员设定。",
@@ -3689,7 +3689,15 @@
       "mapMesh": "绘制网状网络地图",
       "mapMeshExplain": "绘制网状网络地图可以找出其他设备依赖的路由器和弱链路。运行时 Zigbee 网状网络会变慢，在大型网状网络上可能需要几分钟，并且只在你批准后运行。",
       "fixQueued": "正在审批中等待你的批准。",
-      "reviewApproval": "审阅"
+      "reviewApproval": "审阅",
+      "summaryHeading": "摘要",
+      "causeFindings": {
+        "one": "{count} 个发现",
+        "other": "{count} 个发现"
+      },
+      "sentTitle": "发送给 AI 模型的内容",
+      "sentSummary": "用于摘要",
+      "sentReview": "用于审阅"
     }
   },
   "notification": {

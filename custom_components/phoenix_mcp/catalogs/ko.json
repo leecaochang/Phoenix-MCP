@@ -3304,7 +3304,9 @@
       "healthClearResults": "모든 관리자에게서 마지막 스캔 결과를 삭제합니다.",
       "healthSettingsOpen": "상태 점검 설정을 표시하거나 숨깁니다.",
       "healthMapMesh": "Zigbee 메시 스캔 한 번을 승인 대기열에 추가합니다.",
-      "healthReviewApproval": "승인에서 이 요청을 열어 승인하거나 거부합니다."
+      "healthReviewApproval": "승인에서 이 요청을 열어 승인하거나 거부합니다.",
+      "healthSent": "이 스캔에서 Phoenix가 AI 공급자에게 보낸 내용 그대로입니다.",
+      "healthCoverage": "각 섹션이 확인한 내용과 꺼짐, 시간 초과, 건너뜀이 된 섹션입니다."
     },
     "guide": {
       "title": "가이드",
@@ -3433,7 +3435,6 @@
       "neverScanned": "이 홈은 아직 스캔되지 않았습니다.",
       "lastScan": "마지막 스캔: {time}.",
       "lastScanCancelled": "모든 섹션이 끝나기 전에 취소되었습니다.",
-      "whatWasSent": "모델에 보낸 내용",
       "coverage": "스캔 범위",
       "coverageScanned": "스캔함",
       "coverageOff": "꺼짐",
@@ -3638,8 +3639,7 @@
         "other": "발견 항목 {count}개는 검토되지 않았습니다. 목록이 너무 깁니다."
       },
       "triageNone": "모델이 이 발견 항목을 검토하지 않아 스캔 규칙만으로 순위가 정해졌습니다.",
-      "causesTitle": "공통 원인",
-      "whatReviewerSent": "검토 모델에 보낸 내용",
+      "causesTitle": "여러 발견 항목의 원인",
       "judgedModel": "{model}의 판단입니다.",
       "judgedDecision": "결정 모델 {model}의 판단입니다.",
       "judgedAdmin": "관리자가 설정했습니다.",
@@ -3695,7 +3695,15 @@
       "mapMesh": "메시 매핑",
       "mapMeshExplain": "메시를 매핑하면 다른 기기가 의존하는 라우터와 약한 링크를 찾습니다. 실행되는 동안 Zigbee 메시가 느려지며 큰 메시에서는 몇 분이 걸리고, 승인한 뒤에만 실행됩니다.",
       "fixQueued": "승인에서 승인을 기다리고 있습니다.",
-      "reviewApproval": "검토"
+      "reviewApproval": "검토",
+      "summaryHeading": "요약",
+      "causeFindings": {
+        "one": "발견 항목 {count}개",
+        "other": "발견 항목 {count}개"
+      },
+      "sentTitle": "AI 모델에 보낸 내용",
+      "sentSummary": "요약용",
+      "sentReview": "검토용"
     }
   },
   "voice": {

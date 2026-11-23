@@ -306,7 +306,7 @@ function ScanProgress({ h }: { h: HealthState }) {
   );
 }
 
-/** Who reviewed the last scan's findings, the causes they share, and what the reviewer was sent. */
+/** Who reviewed the last scan's findings, and the causes behind several of them, each with its findings folded away. */
 function TriageNote({ report }: { report: HealthReport | null }) {
   const triage = report?.scan?.triage;
   if (!triage) return null;
@@ -319,23 +319,44 @@ function TriageNote({ report }: { report: HealthReport | null }) {
         {(triage.unjudged ?? 0) > 0 && <> {tn("health.triageUnjudged", triage.unjudged ?? 0)}</>}
       </p>
       {(triage.causes?.length ?? 0) > 0 && (
-        <div>
-          <p>{t("health.causesTitle")}</p>
-          <ul className="phx-health-causes">
-            {triage.causes!.map((cause, i) => (
-              <li key={i}>{cause.cause} <span className="conversation-secondary">{cause.refs.map((ref) => names.get(ref) ?? ref).join(t("common.listSeparator"))}</span></li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {(triage.sent || report?.scan?.control_review?.sent) && (
-        <details>
-          <summary>{t("health.whatReviewerSent")}</summary>
-          <pre className="phx-health-sent">{JSON.stringify({ ...(triage.sent ? { findings: triage.sent.findings } : {}),
-            ...(report?.scan?.control_review?.sent ? { control: report.scan.control_review.sent.items } : {}) }, null, 2)}</pre>
-        </details>
+        <section className="phx-health-causes" aria-labelledby="health-causes-title">
+          <h4 className="phx-health-heading" id="health-causes-title">{t("health.causesTitle")}</h4>
+          {triage.causes!.map((cause, i) => (
+            <div key={i} className="phx-health-cause">
+              <p><strong>{cause.cause}</strong></p>
+              <details>
+                <summary>{tn("health.causeFindings", cause.refs.length)}</summary>
+                <ul className="phx-health-cause-findings">
+                  {cause.refs.map((ref) => <li key={ref}>{names.get(ref) ?? ref}</li>)}
+                </ul>
+              </details>
+            </div>
+          ))}
+        </section>
       )}
     </div>
+  );
+}
+
+/** Exactly what left the home for the AI provider: the summary's payload and the review's. */
+function SentToModel({ report }: { report: HealthReport }) {
+  const review = report.scan?.triage?.sent || report.scan?.control_review?.sent
+    ? { ...(report.scan?.triage?.sent ? { findings: report.scan.triage.sent.findings } : {}),
+        ...(report.scan?.control_review?.sent ? { control: report.scan.control_review.sent.items } : {}) }
+    : null;
+  const summary = report.summary?.sent ?? null;
+  if (!review && !summary) return null;
+  return (
+    <Disclosure title={t("health.sentTitle")} guide="window.healthSummary#results" help="help.healthSent">
+      {summary && <>
+        <h5 className="phx-health-sent-part">{t("health.sentSummary")}</h5>
+        <pre className="phx-health-sent">{JSON.stringify(summary, null, 2)}</pre>
+      </>}
+      {review && <>
+        <h5 className="phx-health-sent-part">{t("health.sentReview")}</h5>
+        <pre className="phx-health-sent">{JSON.stringify(review, null, 2)}</pre>
+      </>}
+    </Disclosure>
   );
 }
 
@@ -383,29 +404,29 @@ export function HealthSummaryWindow() {
             ))}
             {fine > 0 && <span className="phx-health-count"><FineChip /> {localeNumber(fine)}</span>}
           </div>
-          <TriageNote report={report} />
           {report?.summary?.text && (
-            <div className="phx-health-model-summary">
+            <section className="phx-health-model-summary" aria-labelledby="health-summary-heading">
+              <h4 className="phx-health-heading" id="health-summary-heading">{t("health.summaryHeading")}</h4>
               {report.summary.text.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean)
                 .map((part, i) => <p key={i}>{part}</p>)}
-              <details>
-                <summary>{t("health.whatWasSent")}</summary>
-                <pre className="phx-health-sent">{JSON.stringify(report.summary.sent, null, 2)}</pre>
-              </details>
-            </div>
+            </section>
           )}
-          <ul className="phx-health-coverage" aria-label={t("health.coverage")}>
-            {Object.entries(scan.coverage).map(([name, cover]) => (
-              <li key={name}>
-                <span>{sectionLabel(name)}</span>
-                <span className="conversation-secondary">
-                  {t(COVERAGE_KEYS[cover.status] ?? "health.coverageScanned")}
-                  {cover.reason && COVERAGE_REASON_KEYS[cover.reason] ? ` ${t(COVERAGE_REASON_KEYS[cover.reason])}` : ""}
-                  {cover.checked ? ` ${t("health.coverageChecked", { count: localeNumber(cover.checked) })}` : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <TriageNote report={report} />
+          <Disclosure title={t("health.coverage")} guide="window.healthSummary#results" help="help.healthCoverage">
+            <dl className="phx-health-coverage">
+              {Object.entries(scan.coverage).map(([name, cover]) => (
+                <div key={name}>
+                  <dt>{sectionLabel(name)}</dt>
+                  <dd>
+                    {t(COVERAGE_KEYS[cover.status] ?? "health.coverageScanned")}
+                    {cover.reason && COVERAGE_REASON_KEYS[cover.reason] ? ` ${t(COVERAGE_REASON_KEYS[cover.reason])}` : ""}
+                    {cover.checked ? ` ${t("health.coverageChecked", { count: localeNumber(cover.checked) })}` : ""}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Disclosure>
+          {report && <SentToModel report={report} />}
           {(report?.resolved.length ?? 0) > 0 && <p className="conversation-secondary">{tn("health.resolvedCount", report!.resolved.length)}</p>}
         </>
       )}

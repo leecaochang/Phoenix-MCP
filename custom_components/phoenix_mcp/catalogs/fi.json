@@ -3304,7 +3304,9 @@
       "healthClearResults": "Poista viimeisimmän skannauksen tulokset kaikilta ylläpitäjiltä.",
       "healthSettingsOpen": "Näytä tai piilota kuntotarkastuksen asetukset.",
       "healthMapMesh": "Lisää yksi Zigbee-verkon skannaus jonoon hyväksyttäväksi.",
-      "healthReviewApproval": "Avaa tämä pyyntö kohdassa Hyväksynnät hyväksyäksesi tai hylätäksesi sen."
+      "healthReviewApproval": "Avaa tämä pyyntö kohdassa Hyväksynnät hyväksyäksesi tai hylätäksesi sen.",
+      "healthSent": "Täsmälleen se, mitä Phoenix lähetti tekoälypalvelulle tätä skannausta varten.",
+      "healthCoverage": "Mitä kukin osio tarkisti ja mitkä olivat pois päältä, aika loppui tai ohitettiin."
     },
     "guide": {
       "title": "Opas",
@@ -3433,7 +3435,6 @@
       "neverScanned": "Tätä kotia ei ole vielä skannattu.",
       "lastScan": "Viimeisin skannaus: {time}.",
       "lastScanCancelled": "Se peruutettiin ennen kuin kaikki osiot valmistuivat.",
-      "whatWasSent": "Mitä mallille lähetettiin",
       "coverage": "Mitä skannaus kattoi",
       "coverageScanned": "Skannattu",
       "coverageOff": "Poistettu käytöstä",
@@ -3638,8 +3639,7 @@
         "other": "{count} havaintoa ei arvioitu: luettelo oli liian pitkä."
       },
       "triageNone": "Mikään malli ei arvioinut näitä havaintoja, joten vain skannauksen säännöt järjestivät ne.",
-      "causesTitle": "Yhteiset syyt",
-      "whatReviewerSent": "Mitä arvioivalle mallille lähetettiin",
+      "causesTitle": "Useiden havaintojen syyt",
       "judgedModel": "Arvioinut {model}.",
       "judgedDecision": "Arvioinut päätösmalli {model}.",
       "judgedAdmin": "Ylläpitäjän asettama.",
@@ -3695,7 +3695,15 @@
       "mapMesh": "Kartoita verkko",
       "mapMeshExplain": "Verkon kartoitus löytää reitittimet, joista muut laitteet riippuvat, ja heikot yhteydet. Se hidastaa Zigbee-verkkoa käynnin ajan, suuressa verkossa muutaman minuutin, ja käynnistyy vasta, kun olet hyväksynyt sen.",
       "fixQueued": "Odottaa hyväksyntääsi kohdassa Hyväksynnät.",
-      "reviewApproval": "Tarkista"
+      "reviewApproval": "Tarkista",
+      "summaryHeading": "Yhteenveto",
+      "causeFindings": {
+        "one": "{count} havainto",
+        "other": "{count} havaintoa"
+      },
+      "sentTitle": "Lähetetty tekoälymallille",
+      "sentSummary": "Yhteenvetoa varten",
+      "sentReview": "Arviota varten"
     }
   },
   "voice": {
