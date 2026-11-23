@@ -363,7 +363,9 @@ def test_coverage_records_disposable_worker_without_importing_it_in_parent(tmp_p
     from pathlib import Path
     import subprocess
 
-    from coverage import CoverageData
+    # The newest upstream test stack does not install coverage.py; the coverage
+    # run in tests.yml does, so this check still runs where coverage is measured.
+    CoverageData = pytest.importorskip('coverage').CoverageData
 
     root = Path(__file__).resolve().parents[1]
     worker = root / 'custom_components/phoenix_mcp/template_worker.py'

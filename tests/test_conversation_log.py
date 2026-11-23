@@ -706,7 +706,11 @@ async def test_loaded_history_resanitizes_credentials_and_payload_ips(conversati
     restored.configure(settings)
     await restored.async_load()
     entry = only(restored)
-    assert "4821" not in json.dumps(entry) and "192.0.2.1" not in json.dumps(entry)
+    # The code is checked in the fields that carried it: the whole entry also holds
+    # microsecond timestamps, where the same four digits appear by chance.
+    assert "4821" not in entry["prompt"]
+    assert "4821" not in json.dumps(entry["events"][0]["payload"])
+    assert "192.0.2.1" not in json.dumps(entry)
     assert "00:05:00" in entry["prompt"]
     assert entry["started_at"] == row["started_at"]
 
