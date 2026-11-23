@@ -1368,7 +1368,8 @@
       "healthIgnoreModeInvalid": "Kies hoe lang deze bevinding wordt genegeerd.",
       "approvalBatchContinueBoolean": "continue_on_failure moet true of false zijn.",
       "healthVerdictInvalid": "Kies Waarschijnlijk in orde of Vraagt aandacht.",
-      "healthScanRunning": "Wacht tot de scan klaar is."
+      "healthScanRunning": "Wacht tot de scan klaar is.",
+      "healthFixNeedsAgent": "Voor de oplossing van deze bevinding is de gezondheidsagent nodig."
     },
     "wizard": {
       "accessSub": "Selecteer het driehoekje naast <code>light</code> om de lichtgroep te openen. Daarin staan je lichtapparaten; selecteer het driehoekje naast een apparaat om de entiteiten te zien. Of typ de naam van je licht in het filterveld. Selecteer daarna <strong>W</strong> bij een licht dat je kunt controleren, zodat de agent het kan lezen en bedienen. Je kunt later meer machtigingen toevoegen.",
@@ -3382,7 +3383,8 @@
       "healthMarkReal": "Behandel deze bevinding voor alle beheerders als aandachtspunt, met de ernst van de regels.",
       "healthUseReviewerVerdict": "Verwijder het oordeel van de beheerder en toon weer dat van het model.",
       "healthClearResults": "Verwijder de resultaten van de laatste scan voor alle beheerders.",
-      "healthSettingsOpen": "Toon of verberg de instellingen van de gezondheidscheck."
+      "healthSettingsOpen": "Toon of verberg de instellingen van de gezondheidscheck.",
+      "healthMapMesh": "Zet één scan van de Zigbee-mesh in de wachtrij voor je goedkeuring."
     },
     "guide": {
       "title": "Gids",
@@ -3747,7 +3749,32 @@
       "evidenceLastAutomaticBackup": "Laatste automatische back-up",
       "evidenceLastAttempt": "Laatste poging",
       "problemBackupUnreachable": "Er worden nog steeds back-ups gemaakt, maar de plek met de nieuwste is niet bereikbaar",
-      "evidenceBackupDestinations": "Automatische back-ups gaan naar"
+      "evidenceBackupDestinations": "Automatische back-ups gaan naar",
+      "sectionRadio": "Radionetwerken",
+      "problemZigbeeBridgeOffline": "Zigbee2MQTT is offline, dus geen enkel Zigbee-apparaat is bereikbaar",
+      "problemZigbeeAvailabilityOff": "Zigbee2MQTT meldt geen offline apparaten, dus Home Assistant ziet niet wanneer er een stopt met reageren",
+      "problemZigbeeNoRouters": "{count} Zigbee-apparaten en geen router: elk praat rechtstreeks met de coördinator",
+      "problemZigbeeInterviewFailed": "Zigbee2MQTT kon het instellen van dit apparaat niet afronden",
+      "problemZigbeeRejoins": "Heeft het Zigbee-netwerk {leaves} keer verlaten en {rejoins} keer van adres gewisseld sinds Zigbee2MQTT is gestart",
+      "problemZigbeeChatty": "Stuurt ongeveer {per_minute} Zigbee-berichten per minuut en belast de mesh",
+      "problemZigbeeMeshUnmapped": "De Zigbee-mesh is niet in kaart gebracht, dus routers waarvan andere apparaten afhangen en zwakke verbindingen zijn niet te vinden",
+      "problemZigbeeSinglePoint": "Als deze router uitvalt, verliezen {count} apparaten hun pad naar de coördinator",
+      "problemZigbeeWeakLink": "De beste Zigbee-verbinding is zwak: verbindingskwaliteit {lqi} van 255",
+      "problemZigbeeBackupOld": "De nieuwste coördinatorback-up van ZHA is {days} dagen oud",
+      "problemZigbeeBackupNone": "ZHA heeft geen coördinatorback-up",
+      "manualZigbee2mqttSetting": "Wijzig dit in de instellingen van Zigbee2MQTT, die Phoenix niet wijzigt.",
+      "manualCheckZigbee2mqtt": "Controleer of Zigbee2MQTT en de coördinator draaien.",
+      "coverageNoZigbee": "(geen Zigbee-netwerk)",
+      "evidenceLqi": "Beste verbindingskwaliteit",
+      "evidenceMapTaken": "Mesh in kaart gebracht",
+      "evidenceLeaves": "Keren vertrokken",
+      "evidenceRejoins": "Adreswijzigingen",
+      "evidenceSinceDays": "Dagen sinds Zigbee2MQTT is gestart",
+      "evidencePerMinute": "Berichten per minuut",
+      "evidenceLastBackup": "Laatste coördinatorback-up",
+      "mapMesh": "Mesh in kaart brengen",
+      "mapMeshExplain": "De mesh in kaart brengen vindt routers waarvan andere apparaten afhangen, en zwakke verbindingen. Het vertraagt de Zigbee-mesh tot twee minuten en draait pas nadat je het hebt goedgekeurd.",
+      "fixQueued": "Wacht op je goedkeuring bij Goedkeuringen."
     }
   }
 }

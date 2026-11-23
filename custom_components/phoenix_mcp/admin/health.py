@@ -221,6 +221,30 @@ class PhoenixAdminHealthCheckView(PhoenixView):
         return _ok({"ref": ref, "status": status}, request_id=rid)
 
 
+class PhoenixAdminHealthFixView(PhoenixView):
+    """POST: queue a finding's fix that has nothing to choose (mapping the Zigbee mesh) for approval."""
+
+    url = "/api/phoenix-mcp/admin/health/findings/{ref}/fix"
+    name = "api:phoenix-mcp:admin:health:fix"
+    requires_auth = True
+
+    @require_admin
+    async def post(self, request: web.Request, ref: str) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        found = _manager(self, rid)
+        if isinstance(found, web.Response):
+            return found
+        if _finding(found[0], ref) is None:
+            return _err("not_found", "No such finding.", 404, rid, key="healthFindingNotFound")
+        try:
+            outcome = await found[1].async_queue_fix(request[KEY_HASS_USER].id, ref)
+        except HealthGrantError as error:
+            return _refused(error, rid)
+        if outcome is None:
+            return _err("conflict", "This finding's fix needs the agent.", 409, rid, key="healthFixNeedsAgent")
+        return _ok({"ref": ref, "outcome": outcome}, request_id=rid)
+
+
 class PhoenixAdminHealthSeriesView(PhoenixView):
     """GET a battery finding's daily levels and projection, for the panel's chart."""
 
@@ -399,7 +423,7 @@ class PhoenixAdminHealthExclusionsView(PhoenixView):
 
 HEALTH_VIEWS = [
     PhoenixAdminHealthGrantView, PhoenixAdminHealthScanView, PhoenixAdminHealthReportView,
-    PhoenixAdminHealthCheckView, PhoenixAdminHealthSeriesView, PhoenixAdminHealthIgnoreView,
+    PhoenixAdminHealthCheckView, PhoenixAdminHealthFixView, PhoenixAdminHealthSeriesView, PhoenixAdminHealthIgnoreView,
     PhoenixAdminHealthVerdictView, PhoenixAdminHealthSettingsView,
     PhoenixAdminHealthExclusionsView,
 ]

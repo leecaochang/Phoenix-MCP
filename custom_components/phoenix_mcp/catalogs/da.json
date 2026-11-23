@@ -445,7 +445,8 @@
       "healthIgnoreModeInvalid": "Vælg, hvor længe dette fund skal ignoreres.",
       "approvalBatchContinueBoolean": "continue_on_failure skal være true eller false.",
       "healthVerdictInvalid": "Vælg Sandsynligvis i orden eller Kræver opmærksomhed.",
-      "healthScanRunning": "Vent, til scanningen er færdig."
+      "healthScanRunning": "Vent, til scanningen er færdig.",
+      "healthFixNeedsAgent": "Rettelsen til dette fund kræver sundhedsagenten."
     },
     "agentchat": {
       "accessKey": "Adgangsnøgle",
@@ -3301,7 +3302,8 @@
       "healthMarkReal": "Behandl dette fund som krævende opmærksomhed, med reglernes alvor, for alle administratorer.",
       "healthUseReviewerVerdict": "Fjern administratorens vurdering, og vis modellens igen.",
       "healthClearResults": "Fjern den seneste scannings resultater for alle administratorer.",
-      "healthSettingsOpen": "Vis eller skjul indstillingerne for Sundhedstjek."
+      "healthSettingsOpen": "Vis eller skjul indstillingerne for Sundhedstjek.",
+      "healthMapMesh": "Sæt én scanning af Zigbee-meshet i kø til din godkendelse."
     },
     "guide": {
       "title": "Guide",
@@ -3666,7 +3668,32 @@
       "evidenceLastAutomaticBackup": "Seneste automatiske sikkerhedskopi",
       "evidenceLastAttempt": "Seneste forsøg",
       "problemBackupUnreachable": "Sikkerhedskopier laves stadig, men stedet med den nyeste kan ikke nås",
-      "evidenceBackupDestinations": "Automatiske sikkerhedskopier gemmes i"
+      "evidenceBackupDestinations": "Automatiske sikkerhedskopier gemmes i",
+      "sectionRadio": "Radionetværk",
+      "problemZigbeeBridgeOffline": "Zigbee2MQTT er offline, så ingen Zigbee-enhed kan nås",
+      "problemZigbeeAvailabilityOff": "Zigbee2MQTT rapporterer ikke offline enheder, så Home Assistant kan ikke se, når en holder op med at svare",
+      "problemZigbeeNoRouters": "{count} Zigbee-enheder og ingen router: hver af dem taler direkte med koordinatoren",
+      "problemZigbeeInterviewFailed": "Zigbee2MQTT kunne ikke gøre opsætningen af denne enhed færdig",
+      "problemZigbeeRejoins": "Har forladt Zigbee-netværket {leaves} gange og skiftet adresse {rejoins} gange, siden Zigbee2MQTT startede",
+      "problemZigbeeChatty": "Sender omkring {per_minute} Zigbee-beskeder i minuttet og fylder meshet",
+      "problemZigbeeMeshUnmapped": "Zigbee-meshet er ikke kortlagt, så routere, som andre enheder afhænger af, og svage forbindelser kan ikke findes",
+      "problemZigbeeSinglePoint": "Hvis denne router svigter, mister {count} enheder deres vej til koordinatoren",
+      "problemZigbeeWeakLink": "Dens bedste Zigbee-forbindelse er svag: linkkvalitet {lqi} af 255",
+      "problemZigbeeBackupOld": "ZHA's nyeste koordinatorbackup er {days} dage gammel",
+      "problemZigbeeBackupNone": "ZHA har ingen koordinatorbackup",
+      "manualZigbee2mqttSetting": "Skift dette i Zigbee2MQTT's indstillinger, som Phoenix ikke ændrer.",
+      "manualCheckZigbee2mqtt": "Kontrollér, at Zigbee2MQTT og dens koordinator kører.",
+      "coverageNoZigbee": "(intet Zigbee-netværk)",
+      "evidenceLqi": "Bedste linkkvalitet",
+      "evidenceMapTaken": "Mesh kortlagt",
+      "evidenceLeaves": "Gange den forlod",
+      "evidenceRejoins": "Adresseskift",
+      "evidenceSinceDays": "Dage siden Zigbee2MQTT startede",
+      "evidencePerMinute": "Beskeder i minuttet",
+      "evidenceLastBackup": "Seneste koordinatorbackup",
+      "mapMesh": "Kortlæg meshet",
+      "mapMeshExplain": "Kortlægning af meshet finder routere, som andre enheder afhænger af, og svage forbindelser. Den gør Zigbee-meshet langsommere i op til to minutter og kører først, når du har godkendt den.",
+      "fixQueued": "Venter på din godkendelse under Godkendelser."
     }
   },
   "voice": {

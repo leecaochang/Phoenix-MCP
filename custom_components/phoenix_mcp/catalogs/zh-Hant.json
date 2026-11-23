@@ -249,7 +249,8 @@
       "healthIgnoreModeInvalid": "請選擇忽略此發現的時長。",
       "approvalBatchContinueBoolean": "continue_on_failure 必須為 true 或 false。",
       "healthVerdictInvalid": "請選擇「可能正常」或「需要處理」。",
-      "healthScanRunning": "請等待掃描完成。"
+      "healthScanRunning": "請等待掃描完成。",
+      "healthFixNeedsAgent": "此發現的修復需要健康代理。"
     },
     "agentchat": {
       "accessKey": "存取金鑰",
@@ -3301,7 +3302,8 @@
       "healthMarkReal": "為所有管理員將此發現按規則的嚴重程度視為需要處理。",
       "healthUseReviewerVerdict": "移除管理員的判斷，重新顯示模型的判斷。",
       "healthClearResults": "為所有管理員刪除上次掃描的結果。",
-      "healthSettingsOpen": "顯示或隱藏健康檢查設定。"
+      "healthSettingsOpen": "顯示或隱藏健康檢查設定。",
+      "healthMapMesh": "將一次 Zigbee 網狀網路掃描加入佇列，等待你的核准。"
     },
     "guide": {
       "title": "指南",
@@ -3666,7 +3668,32 @@
       "evidenceLastAutomaticBackup": "上次自動備份",
       "evidenceLastAttempt": "上次嘗試",
       "problemBackupUnreachable": "備份仍在進行，但存放最新備份的位置目前無法存取",
-      "evidenceBackupDestinations": "自動備份儲存到"
+      "evidenceBackupDestinations": "自動備份儲存到",
+      "sectionRadio": "無線網路",
+      "problemZigbeeBridgeOffline": "Zigbee2MQTT 已離線，無法連線任何 Zigbee 裝置",
+      "problemZigbeeAvailabilityOff": "Zigbee2MQTT 不回報離線裝置，所以 Home Assistant 無法知道裝置何時停止回應",
+      "problemZigbeeNoRouters": "有 {count} 個 Zigbee 裝置，卻沒有路由器：每個裝置都直接與協調器通訊",
+      "problemZigbeeInterviewFailed": "Zigbee2MQTT 未能完成此裝置的設定",
+      "problemZigbeeRejoins": "自 Zigbee2MQTT 啟動以來，離開 Zigbee 網路 {leaves} 次，位址變更 {rejoins} 次",
+      "problemZigbeeChatty": "每分鐘傳送約 {per_minute} 則 Zigbee 訊息，使網狀網路壅塞",
+      "problemZigbeeMeshUnmapped": "Zigbee 網狀網路尚未繪製地圖，所以無法找到其他裝置依賴的路由器和弱連結",
+      "problemZigbeeSinglePoint": "如果此路由器故障，{count} 個裝置將失去通往協調器的路徑",
+      "problemZigbeeWeakLink": "它最好的 Zigbee 連結也很弱：連結品質 {lqi}/255",
+      "problemZigbeeBackupOld": "ZHA 最新的協調器備份已有 {days} 天",
+      "problemZigbeeBackupNone": "ZHA 沒有協調器備份",
+      "manualZigbee2mqttSetting": "請在 Zigbee2MQTT 的設定中變更，Phoenix 不會變更這些設定。",
+      "manualCheckZigbee2mqtt": "請檢查 Zigbee2MQTT 及其協調器是否正在執行。",
+      "coverageNoZigbee": "（沒有 Zigbee 網路）",
+      "evidenceLqi": "最佳連結品質",
+      "evidenceMapTaken": "網狀網路地圖",
+      "evidenceLeaves": "離開次數",
+      "evidenceRejoins": "位址變更",
+      "evidenceSinceDays": "Zigbee2MQTT 啟動後的天數",
+      "evidencePerMinute": "每分鐘訊息數",
+      "evidenceLastBackup": "最近一次協調器備份",
+      "mapMesh": "繪製網狀網路地圖",
+      "mapMeshExplain": "繪製網狀網路地圖可以找出其他裝置依賴的路由器和弱連結。它會使 Zigbee 網狀網路變慢最多兩分鐘，而且只在你核准後執行。",
+      "fixQueued": "正在核准中等待你的核准。"
     }
   },
   "voice": {

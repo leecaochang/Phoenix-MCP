@@ -1318,7 +1318,8 @@
       "healthIgnoreModeInvalid": "Elija durante cuánto tiempo ignorar este hallazgo.",
       "approvalBatchContinueBoolean": "continue_on_failure debe ser true o false.",
       "healthVerdictInvalid": "Elija Probablemente bien o Requiere atención.",
-      "healthScanRunning": "Espera a que termine el análisis."
+      "healthScanRunning": "Espera a que termine el análisis.",
+      "healthFixNeedsAgent": "La corrección de este hallazgo necesita al agente de salud."
     },
     "accessKeys": {
       "announceAllHelp": "Ofrezca a los agentes de esta clave todas las herramientas, incluso las que no puede usar. Solo para solucionar problemas; consume más tokens.",
@@ -3295,7 +3296,8 @@
       "healthMarkReal": "Trate este hallazgo como que requiere atención, con la gravedad de las reglas, para todos los administradores.",
       "healthUseReviewerVerdict": "Quite el criterio del administrador y vuelva a mostrar el del modelo.",
       "healthClearResults": "Eliminar los resultados del último análisis para todos los administradores.",
-      "healthSettingsOpen": "Mostrar u ocultar los ajustes de la revisión de salud."
+      "healthSettingsOpen": "Mostrar u ocultar los ajustes de la revisión de salud.",
+      "healthMapMesh": "Poner en cola un análisis de la malla Zigbee para tu aprobación."
     },
     "guide": {
       "title": "Guía",
@@ -3660,7 +3662,32 @@
       "evidenceLastAutomaticBackup": "Última copia de seguridad automática",
       "evidenceLastAttempt": "Último intento",
       "problemBackupUnreachable": "Se siguen haciendo copias de seguridad, pero no se puede acceder al lugar donde está la más reciente",
-      "evidenceBackupDestinations": "Las copias automáticas se guardan en"
+      "evidenceBackupDestinations": "Las copias automáticas se guardan en",
+      "sectionRadio": "Redes de radio",
+      "problemZigbeeBridgeOffline": "Zigbee2MQTT está sin conexión, así que no se puede llegar a ningún dispositivo Zigbee",
+      "problemZigbeeAvailabilityOff": "Zigbee2MQTT no informa de dispositivos sin conexión, así que Home Assistant no sabe cuándo uno deja de responder",
+      "problemZigbeeNoRouters": "{count} dispositivos Zigbee y ningún router: cada uno habla directamente con el coordinador",
+      "problemZigbeeInterviewFailed": "Zigbee2MQTT no pudo terminar de configurar este dispositivo",
+      "problemZigbeeRejoins": "Salió de la red Zigbee {leaves} veces y cambió de dirección {rejoins} veces desde que se inició Zigbee2MQTT",
+      "problemZigbeeChatty": "Envía unos {per_minute} mensajes Zigbee por minuto y satura la malla",
+      "problemZigbeeMeshUnmapped": "La malla Zigbee no está mapeada, así que no se pueden encontrar los routers de los que dependen otros dispositivos ni los enlaces débiles",
+      "problemZigbeeSinglePoint": "Si este router falla, {count} dispositivos pierden su camino al coordinador",
+      "problemZigbeeWeakLink": "Su mejor enlace Zigbee es débil: calidad de enlace {lqi} de 255",
+      "problemZigbeeBackupOld": "La copia de seguridad más reciente del coordinador de ZHA tiene {days} días",
+      "problemZigbeeBackupNone": "ZHA no tiene copia de seguridad del coordinador",
+      "manualZigbee2mqttSetting": "Cámbialo en los ajustes de Zigbee2MQTT, que Phoenix no modifica.",
+      "manualCheckZigbee2mqtt": "Comprueba que Zigbee2MQTT y su coordinador estén funcionando.",
+      "coverageNoZigbee": "(sin red Zigbee)",
+      "evidenceLqi": "Mejor calidad de enlace",
+      "evidenceMapTaken": "Malla mapeada",
+      "evidenceLeaves": "Veces que salió",
+      "evidenceRejoins": "Cambios de dirección",
+      "evidenceSinceDays": "Días desde que se inició Zigbee2MQTT",
+      "evidencePerMinute": "Mensajes por minuto",
+      "evidenceLastBackup": "Última copia del coordinador",
+      "mapMesh": "Mapear la malla",
+      "mapMeshExplain": "Mapear la malla encuentra los routers de los que dependen otros dispositivos y los enlaces débiles. Ralentiza la malla Zigbee hasta dos minutos y solo se ejecuta después de que lo apruebes.",
+      "fixQueued": "Esperando tu aprobación en Aprobaciones."
     }
   },
   "notification": {

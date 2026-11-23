@@ -52,6 +52,7 @@ export const SECTION_KEYS: Record<string, string> = {
   references: "health.sectionReferences",
   control: "health.sectionControl",
   tidy: "health.sectionTidy",
+  radio: "health.sectionRadio",
   logs: "health.sectionLogs",
   database: "health.sectionDatabase",
 };
@@ -103,6 +104,17 @@ const PROBLEM_KEYS: Record<string, string> = {
   under_voltage: "health.problemUnderVoltage",
   backup_old: "health.problemBackupOld",
   backup_none: "health.problemBackupNone",
+  zigbee_bridge_offline: "health.problemZigbeeBridgeOffline",
+  zigbee_availability_off: "health.problemZigbeeAvailabilityOff",
+  zigbee_no_routers: "health.problemZigbeeNoRouters",
+  zigbee_interview_failed: "health.problemZigbeeInterviewFailed",
+  zigbee_rejoins: "health.problemZigbeeRejoins",
+  zigbee_chatty: "health.problemZigbeeChatty",
+  zigbee_mesh_unmapped: "health.problemZigbeeMeshUnmapped",
+  zigbee_single_point: "health.problemZigbeeSinglePoint",
+  zigbee_weak_link: "health.problemZigbeeWeakLink",
+  zigbee_backup_old: "health.problemZigbeeBackupOld",
+  zigbee_backup_none: "health.problemZigbeeBackupNone",
 };
 
 const MANUAL_KEYS: Record<string, string> = {
@@ -116,6 +128,8 @@ const MANUAL_KEYS: Record<string, string> = {
   battery_too_low_for_firmware: "health.manualBatteryTooLow",
   no_fix: "health.manualNoFix",
   check_backups: "health.manualCheckBackups",
+  zigbee2mqtt_setting: "health.manualZigbee2mqttSetting",
+  check_zigbee2mqtt: "health.manualCheckZigbee2mqtt",
 };
 
 const SEVERITY_KEYS: Record<string, string> = { high: "health.severityHigh", medium: "health.severityMedium", low: "health.severityLow" };
@@ -133,6 +147,7 @@ const COVERAGE_KEYS: Record<string, string> = {
 const COVERAGE_REASON_KEYS: Record<string, string> = {
   no_model: "health.coverageNoModel",
   model_answer: "health.coverageModelAnswer",
+  no_zigbee: "health.coverageNoZigbee",
 };
 
 const STATUS_KEYS: Record<string, string> = {
@@ -562,6 +577,13 @@ const EVIDENCE_KEYS: Record<string, string> = {
   backup_locations: "health.evidenceBackupLocations",
   backup_destinations: "health.evidenceBackupDestinations",
   unreadable_locations: "health.evidenceUnreadableLocations",
+  lqi: "health.evidenceLqi",
+  map_taken: "health.evidenceMapTaken",
+  leaves: "health.evidenceLeaves",
+  rejoins: "health.evidenceRejoins",
+  since_days: "health.evidenceSinceDays",
+  per_minute: "health.evidencePerMinute",
+  last_backup: "health.evidenceLastBackup",
 };
 
 function evidenceValue(key: string, value: unknown) {
@@ -570,7 +592,8 @@ function evidenceValue(key: string, value: unknown) {
       ? <a href={value} target="_blank" rel="noopener noreferrer" data-help="help.healthReleaseNotes">{value}</a>
       : null;
   }
-  if ((key === "last_automatic_backup" || key === "last_attempt") && typeof value === "string") return formatDateTime(value);
+  if ((key === "last_automatic_backup" || key === "last_attempt" || key === "map_taken" || key === "last_backup")
+    && typeof value === "string") return formatDateTime(value);
   if (key === "drivers" && Array.isArray(value)) {
     // Each automation, what it does to the device, through what, and when it runs.
     return <ul>{value.map((row, i) => {
@@ -637,11 +660,21 @@ function BatteryChart({ finding }: { finding: HealthFinding }) {
   return series ? <HealthChart series={series} /> : null;
 }
 
+/** Fixes the panel queues for approval itself: nothing to choose, so no agent is needed. */
+const DIRECT_FIXES: Record<string, { label: string; help: string; explain: string }> = {
+  zigbee_map: { label: "health.mapMesh", help: "help.healthMapMesh", explain: "health.mapMeshExplain" },
+};
+
 function FindingActions({ h, finding }: { h: HealthState; finding: HealthFinding }) {
   const path = haPath(finding);
+  const direct = finding.fix && !finding.agent_hidden ? DIRECT_FIXES[finding.fix.kind] : undefined;
   return (
     <div className="phx-health-actions">
-      {!finding.agent_hidden && (
+      {direct && (
+        <ActionButton icon="scan" label={t(direct.label)} help={direct.help} busy={h.busy === `fix:${finding.ref}`}
+          disabled={!!h.scanning || h.queued.includes(finding.ref)} onClick={() => void h.queueFix(finding.ref)} />
+      )}
+      {!finding.agent_hidden && !direct && (
         <ActionButton icon="askAgent" label={t(finding.fixable ? "health.askAgent" : "health.askExplain")}
           help={finding.fixable ? "help.healthAskAgent" : "help.healthAskExplain"} disabled={!!h.scanning} onClick={() => h.askAgent([finding])} />
       )}
@@ -691,9 +724,10 @@ function FindingBody({ h, finding }: { h: HealthState; finding: HealthFinding })
           <ul className="phx-health-affects">{finding.affects.map((name) => <li key={name}>{name}</li>)}</ul>
         </div>
       )}
-      {finding.fix ? <p>{t("health.fixAvailable")}</p> : finding.manual && <p>{t(MANUAL_KEYS[finding.manual] ?? "health.manualNoFix")}</p>}
+      {finding.fix ? <p>{t(DIRECT_FIXES[finding.fix.kind]?.explain ?? "health.fixAvailable")}</p> : finding.manual && <p>{t(MANUAL_KEYS[finding.manual] ?? "health.manualNoFix")}</p>}
       {finding.agent_hidden && <p className="conversation-secondary">{t("health.agentHidden")}</p>}
       {statusText(finding) && <p className="conversation-secondary">{statusText(finding)}</p>}
+      {h.queued.includes(finding.ref) && <p className="conversation-secondary" role="status">{t("health.fixQueued")}</p>}
       <Judgement h={h} finding={finding} />
       {finding.section === "batteries" && !finding.agent_hidden && <BatteryChart finding={finding} />}
       <Evidence finding={finding} />

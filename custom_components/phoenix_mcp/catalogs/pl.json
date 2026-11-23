@@ -1390,7 +1390,8 @@
       "healthIgnoreModeInvalid": "Wybierz, jak długo ignorować ten wynik.",
       "approvalBatchContinueBoolean": "continue_on_failure musi mieć wartość true lub false.",
       "healthVerdictInvalid": "Wybierz Prawdopodobnie w porządku lub Wymaga uwagi.",
-      "healthScanRunning": "Poczekaj na zakończenie skanowania."
+      "healthScanRunning": "Poczekaj na zakończenie skanowania.",
+      "healthFixNeedsAgent": "Poprawka tego wyniku wymaga agenta zdrowia."
     },
     "wizard": {
       "accessSub": "Wybierz trójkąt obok <code>light</code>, aby otworzyć grupę świateł. Zawiera ona Twoje urządzenia oświetleniowe; wybierz trójkąt obok urządzenia, aby zobaczyć jego encje. Możesz też wpisać nazwę światła w polu filtra. Następnie wybierz <strong>W</strong> przy świetle, które możesz sprawdzić, aby agent mógł je odczytywać i nim sterować. Więcej uprawnień możesz dodać później.",
@@ -3450,7 +3451,8 @@
       "healthMarkReal": "Traktuj ten wynik jako wymagający uwagi, z wagą z reguł, dla wszystkich administratorów.",
       "healthUseReviewerVerdict": "Usuń ocenę administratora i ponownie pokaż ocenę modelu.",
       "healthClearResults": "Usuń wyniki ostatniego skanowania dla wszystkich administratorów.",
-      "healthSettingsOpen": "Pokaż lub ukryj ustawienia przeglądu stanu."
+      "healthSettingsOpen": "Pokaż lub ukryj ustawienia przeglądu stanu.",
+      "healthMapMesh": "Dodaj do kolejki jedno skanowanie sieci mesh Zigbee do akceptacji."
     },
     "guide": {
       "title": "Przewodnik",
@@ -3831,7 +3833,32 @@
       "evidenceLastAutomaticBackup": "Ostatnia automatyczna kopia zapasowa",
       "evidenceLastAttempt": "Ostatnia próba",
       "problemBackupUnreachable": "Kopie zapasowe są nadal tworzone, ale miejsce z najnowszą kopią jest nieosiągalne",
-      "evidenceBackupDestinations": "Automatyczne kopie zapasowe trafiają do"
+      "evidenceBackupDestinations": "Automatyczne kopie zapasowe trafiają do",
+      "sectionRadio": "Sieci radiowe",
+      "problemZigbeeBridgeOffline": "Zigbee2MQTT jest offline, więc żadne urządzenie Zigbee nie jest osiągalne",
+      "problemZigbeeAvailabilityOff": "Zigbee2MQTT nie zgłasza urządzeń offline, więc Home Assistant nie wie, kiedy któreś przestaje odpowiadać",
+      "problemZigbeeNoRouters": "Urządzenia Zigbee: {count}, a żadnego routera: każde rozmawia bezpośrednio z koordynatorem",
+      "problemZigbeeInterviewFailed": "Zigbee2MQTT nie zdołał dokończyć konfiguracji tego urządzenia",
+      "problemZigbeeRejoins": "Opuszczenia sieci Zigbee: {leaves}, zmiany adresu: {rejoins} od uruchomienia Zigbee2MQTT",
+      "problemZigbeeChatty": "Wysyła około {per_minute} wiadomości Zigbee na minutę i zatyka sieć mesh",
+      "problemZigbeeMeshUnmapped": "Sieć mesh Zigbee nie jest zmapowana, więc nie da się znaleźć routerów, od których zależą inne urządzenia, ani słabych łączy",
+      "problemZigbeeSinglePoint": "Jeśli ten router zawiedzie, urządzenia bez drogi do koordynatora: {count}",
+      "problemZigbeeWeakLink": "Jego najlepsze łącze Zigbee jest słabe: jakość łącza {lqi} na 255",
+      "problemZigbeeBackupOld": "Najnowsza kopia zapasowa koordynatora w ZHA ma {days} dni",
+      "problemZigbeeBackupNone": "ZHA nie ma kopii zapasowej koordynatora",
+      "manualZigbee2mqttSetting": "Zmień to w ustawieniach Zigbee2MQTT, których Phoenix nie zmienia.",
+      "manualCheckZigbee2mqtt": "Sprawdź, czy Zigbee2MQTT i jego koordynator działają.",
+      "coverageNoZigbee": "(brak sieci Zigbee)",
+      "evidenceLqi": "Najlepsza jakość łącza",
+      "evidenceMapTaken": "Mapa sieci mesh",
+      "evidenceLeaves": "Opuszczenia sieci",
+      "evidenceRejoins": "Zmiany adresu",
+      "evidenceSinceDays": "Dni od uruchomienia Zigbee2MQTT",
+      "evidencePerMinute": "Wiadomości na minutę",
+      "evidenceLastBackup": "Ostatnia kopia koordynatora",
+      "mapMesh": "Zmapuj sieć mesh",
+      "mapMeshExplain": "Mapowanie sieci mesh znajduje routery, od których zależą inne urządzenia, oraz słabe łącza. Spowalnia sieć Zigbee do dwóch minut i uruchamia się dopiero po Twojej akceptacji.",
+      "fixQueued": "Czeka na Twoją akceptację w Akceptacjach."
     }
   }
 }

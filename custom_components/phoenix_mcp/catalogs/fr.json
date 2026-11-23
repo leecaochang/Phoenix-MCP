@@ -2300,7 +2300,8 @@
       "healthIgnoreModeInvalid": "Choisissez combien de temps ignorer ce constat.",
       "approvalBatchContinueBoolean": "continue_on_failure doit valoir true ou false.",
       "healthVerdictInvalid": "Choisissez Probablement normal ou Demande votre attention.",
-      "healthScanRunning": "Attendez la fin de l'analyse."
+      "healthScanRunning": "Attendez la fin de l'analyse.",
+      "healthFixNeedsAgent": "La correction de ce constat nécessite l'agent de santé."
     },
     "mesaSuggestion": {
       "baseline_note": " Interdit correspond à la ligne de base intégrée pour ce domaine, le profil rend donc cette intention explicite. Pour autoriser plutôt le contrôle de l'agent soumis à l'approbation de l'administrateur, choisissez Confirmer dans l'Éditeur de profil avant d'enregistrer ; l'approbation s'applique lorsque MESA est appliqué.",
@@ -3295,7 +3296,8 @@
       "healthMarkReal": "Traitez ce constat comme à traiter, avec la gravité des règles, pour tous les administrateurs.",
       "healthUseReviewerVerdict": "Retirez l'avis de l'administrateur et affichez de nouveau celui du modèle.",
       "healthClearResults": "Supprimer les résultats de la dernière analyse pour tous les administrateurs.",
-      "healthSettingsOpen": "Afficher ou masquer les réglages du bilan de santé."
+      "healthSettingsOpen": "Afficher ou masquer les réglages du bilan de santé.",
+      "healthMapMesh": "Mettre en file une analyse du maillage Zigbee pour votre approbation."
     },
     "guide": {
       "title": "Guide",
@@ -3660,7 +3662,32 @@
       "evidenceLastAutomaticBackup": "Dernière sauvegarde automatique",
       "evidenceLastAttempt": "Dernière tentative",
       "problemBackupUnreachable": "Les sauvegardes sont toujours effectuées, mais l'emplacement de la plus récente est inaccessible",
-      "evidenceBackupDestinations": "Les sauvegardes automatiques vont vers"
+      "evidenceBackupDestinations": "Les sauvegardes automatiques vont vers",
+      "sectionRadio": "Réseaux radio",
+      "problemZigbeeBridgeOffline": "Zigbee2MQTT est hors ligne, aucun appareil Zigbee n'est donc joignable",
+      "problemZigbeeAvailabilityOff": "Zigbee2MQTT ne signale pas les appareils hors ligne, Home Assistant ne peut donc pas savoir quand l'un cesse de répondre",
+      "problemZigbeeNoRouters": "{count} appareils Zigbee et aucun routeur : chacun parle directement au coordinateur",
+      "problemZigbeeInterviewFailed": "Zigbee2MQTT n'a pas pu terminer la configuration de cet appareil",
+      "problemZigbeeRejoins": "A quitté le réseau Zigbee {leaves} fois et changé d'adresse {rejoins} fois depuis le démarrage de Zigbee2MQTT",
+      "problemZigbeeChatty": "Envoie environ {per_minute} messages Zigbee par minute et encombre le maillage",
+      "problemZigbeeMeshUnmapped": "Le maillage Zigbee n'est pas cartographié, on ne peut donc pas trouver les routeurs dont dépendent d'autres appareils ni les liaisons faibles",
+      "problemZigbeeSinglePoint": "Si ce routeur tombe en panne, {count} appareils perdent leur chemin vers le coordinateur",
+      "problemZigbeeWeakLink": "Sa meilleure liaison Zigbee est faible : qualité de liaison {lqi} sur 255",
+      "problemZigbeeBackupOld": "La sauvegarde du coordinateur la plus récente de ZHA date de {days} jours",
+      "problemZigbeeBackupNone": "ZHA n'a aucune sauvegarde du coordinateur",
+      "manualZigbee2mqttSetting": "Modifiez ceci dans les paramètres de Zigbee2MQTT, que Phoenix ne modifie pas.",
+      "manualCheckZigbee2mqtt": "Vérifiez que Zigbee2MQTT et son coordinateur fonctionnent.",
+      "coverageNoZigbee": "(aucun réseau Zigbee)",
+      "evidenceLqi": "Meilleure qualité de liaison",
+      "evidenceMapTaken": "Maillage cartographié",
+      "evidenceLeaves": "Départs du réseau",
+      "evidenceRejoins": "Changements d'adresse",
+      "evidenceSinceDays": "Jours depuis le démarrage de Zigbee2MQTT",
+      "evidencePerMinute": "Messages par minute",
+      "evidenceLastBackup": "Dernière sauvegarde du coordinateur",
+      "mapMesh": "Cartographier le maillage",
+      "mapMeshExplain": "Cartographier le maillage trouve les routeurs dont dépendent d'autres appareils, et les liaisons faibles. Cela ralentit le maillage Zigbee jusqu'à deux minutes et ne s'exécute qu'après votre approbation.",
+      "fixQueued": "En attente de votre approbation dans Approbations."
     }
   },
   "notification": {

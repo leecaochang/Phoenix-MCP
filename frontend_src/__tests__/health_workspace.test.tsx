@@ -21,6 +21,7 @@ const clearHealthResults = vi.fn();
 const cancelHealthScan = vi.fn();
 const setHealthVerdict = vi.fn();
 const clearHealthVerdict = vi.fn();
+const queueHealthFix = vi.fn();
 
 vi.mock("../api", () => ({
   api: {
@@ -35,6 +36,7 @@ vi.mock("../api", () => ({
     cancelHealthScan: (...a: unknown[]) => cancelHealthScan(...a),
     setHealthVerdict: (...a: unknown[]) => setHealthVerdict(...a),
     clearHealthVerdict: (...a: unknown[]) => clearHealthVerdict(...a),
+    queueHealthFix: (...a: unknown[]) => queueHealthFix(...a),
   },
 }));
 
@@ -83,7 +85,7 @@ const area = (name: string) => screen.getByRole("region", { name });
 const rows = () => [...area("Findings").querySelectorAll<HTMLElement>("tbody tr[data-row]")];
 
 beforeEach(() => {
-  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict, clearHealthResults, cancelHealthScan]) fn.mockReset();
+  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict, clearHealthResults, cancelHealthScan, queueHealthFix]) fn.mockReset();
   clearHealthResults.mockResolvedValue({ cleared: true });
   cancelHealthScan.mockResolvedValue({ cancelled: true });
   setHealthVerdict.mockResolvedValue({});
@@ -205,6 +207,31 @@ describe("Health workspace", () => {
     await waitFor(() => expect(within(details).getByRole("heading", { name: "Prohibited lock" })).toBeInTheDocument());
     expect(within(details).queryByRole("button", { name: /Ask the agent/ })).toBeNull();
     expect(details).toHaveTextContent("MESA Prohibited");
+  });
+
+  it("queues a mesh map for approval from the finding itself, with no agent, and says it waits", async () => {
+    getHealthReport.mockResolvedValue(report([finding("m1", {
+      section: "radio", problem: "zigbee_mesh_unmapped", severity: "low", name: "Zigbee2MQTT", object_kind: "system",
+      fixable: true, fix: { kind: "zigbee_map", tool: "scan_zigbee_topology", target: "z2m" } }),
+    finding("w1", { section: "radio", problem: "zigbee_weak_link", severity: "low", name: "Shed Sensor", params: { lqi: 20 },
+      evidence: { lqi: 20, map_taken: "2026-11-20T08:00:00Z" }, manual: "device_visit" })]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    queueHealthFix.mockResolvedValue({ ref: "m1", outcome: "pending_approval" });
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const details = area("Details");
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Zigbee2MQTT"))!).getAllByRole("cell")[0]);
+    await waitFor(() => expect(within(details).getByRole("button", { name: "Map the mesh" })).toBeInTheDocument());
+    expect(within(details).queryByRole("button", { name: /Ask the agent/ })).toBeNull();
+    expect(details).toHaveTextContent("up to two minutes");
+    fireEvent.click(within(details).getByRole("button", { name: "Map the mesh" }));
+    await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("m1"));
+    await waitFor(() => expect(details).toHaveTextContent("Waiting for your approval in Approvals."));
+    expect(within(details).getByRole("button", { name: "Map the mesh" })).toBeDisabled();
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Shed Sensor"))!).getAllByRole("cell")[0]);
+    await waitFor(() => expect(details).toHaveTextContent("link quality 20 of 255"));
+    expect(details).toHaveTextContent("Best link quality");
+    expect(within(details).queryByRole("button", { name: "Map the mesh" })).toBeNull();
   });
 
   it("shows nothing but the off notice, and no badge, while Health Checkup is off", async () => {

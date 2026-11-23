@@ -52,6 +52,10 @@ export interface HealthState {
   /** Overrule the reviewing model's verdict, or with null give the finding back to it. */
   setVerdict: (ref: string, verdict: "expected" | "real" | null) => Promise<void>;
   check: (ref: string) => Promise<void>;
+  /** Queue a fix with nothing to choose (mapping the Zigbee mesh) for approval, without the agent. */
+  queueFix: (ref: string) => Promise<void>;
+  /** Findings whose fix this administrator queued and that wait for approval. */
+  queued: string[];
   busy: string | null;
   actionError: string | null;
 }
@@ -85,6 +89,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   const [selectedRef, setSelectedRef] = useState<string | null>(null);
   const [consent, setConsent] = useState<null | { then?: "scan" }>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [queued, setQueued] = useState<string[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
   const latest = useLatestRequest();
   const grantRef = useRef<HealthGrant | null>(null);
@@ -231,6 +236,14 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
       refresh();
     }),
     check: (ref) => run(`check:${ref}`, async () => { await api.checkHealthFinding(ref); refresh(); }),
+    queueFix: (ref) => (grant?.active
+      ? run(`fix:${ref}`, async () => {
+        const { outcome } = await api.queueHealthFix(ref);
+        if (outcome === "pending_approval") setQueued((now) => (now.includes(ref) ? now : [...now, ref]));
+        refresh();
+      })
+      : Promise.resolve(setConsent({}))),
+    queued,
     busy,
     actionError,
   };

@@ -243,7 +243,8 @@
       "healthIgnoreModeInvalid": "Scegli per quanto tempo ignorare questo rilevamento.",
       "approvalBatchContinueBoolean": "continue_on_failure deve essere true o false.",
       "healthVerdictInvalid": "Scegli Probabilmente a posto o Richiede attenzione.",
-      "healthScanRunning": "Attendi la fine dell'analisi."
+      "healthScanRunning": "Attendi la fine dell'analisi.",
+      "healthFixNeedsAgent": "La correzione di questo rilevamento richiede l'agente di salute."
     },
     "agentchat": {
       "accessKey": "Chiave di accesso",
@@ -3295,7 +3296,8 @@
       "healthMarkReal": "Tratta questo rilevamento come da gestire, con la gravità delle regole, per tutti gli amministratori.",
       "healthUseReviewerVerdict": "Rimuovi il giudizio dell'amministratore e mostra di nuovo quello del modello.",
       "healthClearResults": "Rimuovi i risultati dell'ultima analisi per tutti gli amministratori.",
-      "healthSettingsOpen": "Mostra o nascondi le impostazioni del controllo di salute."
+      "healthSettingsOpen": "Mostra o nascondi le impostazioni del controllo di salute.",
+      "healthMapMesh": "Metti in coda una scansione della mesh Zigbee per la tua approvazione."
     },
     "guide": {
       "title": "Guida",
@@ -3660,7 +3662,32 @@
       "evidenceLastAutomaticBackup": "Ultimo backup automatico",
       "evidenceLastAttempt": "Ultimo tentativo",
       "problemBackupUnreachable": "I backup vengono ancora eseguiti, ma la posizione del più recente non è raggiungibile",
-      "evidenceBackupDestinations": "I backup automatici vanno in"
+      "evidenceBackupDestinations": "I backup automatici vanno in",
+      "sectionRadio": "Reti radio",
+      "problemZigbeeBridgeOffline": "Zigbee2MQTT è offline, quindi nessun dispositivo Zigbee è raggiungibile",
+      "problemZigbeeAvailabilityOff": "Zigbee2MQTT non segnala i dispositivi offline, quindi Home Assistant non sa quando uno smette di rispondere",
+      "problemZigbeeNoRouters": "{count} dispositivi Zigbee e nessun router: ognuno parla direttamente con il coordinatore",
+      "problemZigbeeInterviewFailed": "Zigbee2MQTT non è riuscito a completare la configurazione di questo dispositivo",
+      "problemZigbeeRejoins": "Ha lasciato la rete Zigbee {leaves} volte e cambiato indirizzo {rejoins} volte dall'avvio di Zigbee2MQTT",
+      "problemZigbeeChatty": "Invia circa {per_minute} messaggi Zigbee al minuto, intasando la rete mesh",
+      "problemZigbeeMeshUnmapped": "La rete mesh Zigbee non è mappata, quindi non si trovano i router da cui dipendono altri dispositivi né i collegamenti deboli",
+      "problemZigbeeSinglePoint": "Se questo router si guasta, {count} dispositivi perdono il percorso verso il coordinatore",
+      "problemZigbeeWeakLink": "Il suo collegamento Zigbee migliore è debole: qualità del collegamento {lqi} su 255",
+      "problemZigbeeBackupOld": "Il backup del coordinatore più recente di ZHA risale a {days} giorni fa",
+      "problemZigbeeBackupNone": "ZHA non ha alcun backup del coordinatore",
+      "manualZigbee2mqttSetting": "Modificalo nelle impostazioni di Zigbee2MQTT, che Phoenix non cambia.",
+      "manualCheckZigbee2mqtt": "Verifica che Zigbee2MQTT e il suo coordinatore siano in esecuzione.",
+      "coverageNoZigbee": "(nessuna rete Zigbee)",
+      "evidenceLqi": "Migliore qualità del collegamento",
+      "evidenceMapTaken": "Mesh mappata",
+      "evidenceLeaves": "Volte uscito",
+      "evidenceRejoins": "Cambi di indirizzo",
+      "evidenceSinceDays": "Giorni dall'avvio di Zigbee2MQTT",
+      "evidencePerMinute": "Messaggi al minuto",
+      "evidenceLastBackup": "Ultimo backup del coordinatore",
+      "mapMesh": "Mappa la mesh",
+      "mapMeshExplain": "Mappare la mesh trova i router da cui dipendono altri dispositivi e i collegamenti deboli. Rallenta la rete mesh Zigbee fino a due minuti e parte solo dopo la tua approvazione.",
+      "fixQueued": "In attesa della tua approvazione in Approvazioni."
     }
   },
   "notification": {

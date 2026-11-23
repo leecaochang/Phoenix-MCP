@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left", "driven by", "automations", "tidy-up", "no area", "device class"], "actions": ["ask", "ignore", "check again", "open"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left", "driven by", "automations", "tidy-up", "no area", "device class", "Zigbee", "mesh", "router", "link quality"], "actions": ["ask", "ignore", "check again", "open", "map the mesh"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
 ---
 One finding: what is wrong, since when, and what you can do about it.
 
@@ -14,6 +14,10 @@ A control path finding lists each automation that drives the device, what it doe
 A tidy-up names the one change that fixes it. A device with no area is left out of area commands, cards and voice requests; the agent sets its area from the areas its name suggests, or asks you.
 
 A sensor with a unit but no device class gets no long-term graphs; the agent sets one of the classes its unit allows. Nothing else about the device or sensor changes.
+
+A radio network finding comes from the Zigbee mesh. A router other devices depend on lists the devices that lose their path to the coordinator if it fails. A weak link shows its best link quality, from 0 to 255. Move the device, or add a mains-powered router near it.
+
+Zigbee2MQTT keeps no map of its mesh. **{{label:health.mapMesh}}** queues one mesh scan for your approval, and the mesh slows for up to two minutes while it runs. Later scans use that map until it is a month old. ZHA keeps its own map.
 
 A battery shows its level over the last 90 days and a dashed line where its trend reaches the empty level. When a battery starts draining faster, the line follows its last week.
 
@@ -30,6 +34,7 @@ The [review](guide:window.healthSummary#review)'s verdict and its reason. When t
 - **{{label:health.askAgent}}** sends the finding to the Health agent, which proposes its fix. When the finding has no fix in Phoenix, it is **{{label:health.askExplain}}** instead.
 - **{{label:health.openInHa}}** opens the item in Home Assistant.
 - **{{label:health.checkAgain}}** scans this finding's section again. It needs your Health access.
+- **{{label:health.mapMesh}}** queues the Zigbee mesh scan for your approval, without the agent.
 - **{{label:health.ignore}}** hides the finding for every administrator: until it changes, for 7 days, or until you show it again.
 
 A finding about a device MESA prohibits stays out of the agent's reach. Fix it yourself.

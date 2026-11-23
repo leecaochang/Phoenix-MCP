@@ -1,0 +1,302 @@
+"""Radio networks: the Zigbee mesh read without disturbing it, and judged from its map.
+
+Every scan reads Zigbee2MQTT's retained bridge topics and ZHA's own neighbor tables and backup
+times, never scanning the mesh itself. A router is a single point of failure only when other
+routers lose every path to the coordinator without it; a device is on a weak link only when
+every link it has is weak. Zigbee2MQTT keeps no map, so Health offers one approved scan whose
+map is kept and judged until it is a month old. The grant may call that scan for its finding's
+backend and no other radio tool.
+"""
+
+from __future__ import annotations
+
+from datetime import timedelta
+import json
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util.dt import utcnow
+from pytest_homeassistant.common import MockConfigEntry
+import pytest
+
+from custom_components.phoenix_mcp.const import CAP_CONFIRM
+from custom_components.phoenix_mcp.health import manager as manager_module, mesh
+from custom_components.phoenix_mcp.health.context import Coverage
+from custom_components.phoenix_mcp.health.fixes import HEALTH_CAPS, HEALTH_TOOLS, health_call_refusal
+from custom_components.phoenix_mcp.health.manager import HealthGrantError, HealthManager
+from custom_components.phoenix_mcp.health.scan import build_scope
+from custom_components.phoenix_mcp.health.store import HealthStore
+from custom_components.phoenix_mcp.radio import RadioError
+
+
+def test_a_router_is_a_single_point_only_when_other_routers_hang_on_it():
+    nodes = [{"node_id": "coordinator", "type": "coordinator"}] + [
+        {"node_id": name, "type": kind} for name, kind in (
+            ("hall", "router"), ("shed", "router"), ("kitchen", "router"),
+            ("door", "end_device"), ("motion", "end_device"), ("sensor", "end_device"), ("lamp", "end_device"))]
+    links = [
+        {"source": "coordinator", "target": "hall", "lqi": 200}, {"source": "hall", "target": "shed", "lqi": 120},
+        {"source": "shed", "target": "door", "lqi": 90}, {"source": "motion", "target": "shed", "lqi": 90},
+        {"source": "coordinator", "target": "kitchen", "lqi": 180}, {"source": "kitchen", "target": "sensor", "lqi": 20},
+        # A child of the hall plug alone re-parents when it fails; it is not counted as cut off.
+        {"source": "hall", "target": "lamp", "lqi": 150},
+    ]
+    found = mesh.analyze_map(nodes, links)
+    assert found["single_points"] == {"hall": ["shed", "door", "motion"]}
+    assert found["weak"] == {"sensor": 20}
+
+    # A second path to the shed (through the kitchen plug) means the hall plug is no longer one.
+    found = mesh.analyze_map(nodes, [*links, {"source": "kitchen", "target": "shed", "lqi": 60}])
+    assert found["single_points"] == {}
+    # A strong link anywhere keeps a device off the weak list; a link with no LQI says nothing.
+    found = mesh.analyze_map(nodes, [*links, {"source": "sensor", "target": "hall", "lqi": 140},
+                                     {"source": "door", "target": "kitchen"}])
+    assert "sensor" not in found["weak"]
+    # One router cutting off only one device is not reported.
+    small = mesh.analyze_map(nodes[:3], links[:2])
+    assert small["single_points"] == {}
+
+
+_DEVICES = {
+    "Hall Plug": ("0x00124b0000000001", "Router"),
+    "Shed Plug": ("0x00124b0000000002", "Router"),
+    "Kitchen Plug": ("0x00124b0000000003", "Router"),
+    "Shed Door": ("0x00124b0000000004", "EndDevice"),
+    "Shed Motion": ("0x00124b0000000005", "EndDevice"),
+    "Kitchen Sensor": ("0x00124b0000000006", "EndDevice"),
+}
+
+
+def _z2m_home(hass: HomeAssistant) -> dict[str, dr.DeviceEntry]:
+    """Zigbee2MQTT devices as MQTT discovery registers them, each with one sensor."""
+    hass.config.components.add("mqtt")
+    entry = MockConfigEntry(domain="mqtt")
+    entry.add_to_hass(hass)
+    devices, entities = dr.async_get(hass), er.async_get(hass)
+    devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("mqtt", "zigbee2mqtt_bridge_0x00124b00ffffffff")},
+                                name="Zigbee2MQTT Bridge")
+    out = {}
+    for name, (ieee, _kind) in _DEVICES.items():
+        device = devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("mqtt", f"zigbee2mqtt_{ieee}")}, name=name)
+        row = entities.async_get_or_create("sensor", "mqtt", f"{ieee}_linkquality", device_id=device.id, config_entry=entry)
+        hass.states.async_set(row.entity_id, "100")
+        out[name] = device
+    return out
+
+
+def _ctx(hass: HomeAssistant, prohibited: frozenset[str] = frozenset()):
+    covers: dict[str, Coverage] = {}
+    entities, devices = er.async_get(hass), dr.async_get(hass)
+
+    def device_of(entity_id: str):
+        row = entities.async_get(entity_id)
+        return devices.async_get(row.device_id) if row is not None and row.device_id else None
+
+    return SimpleNamespace(
+        hass=hass, now=utcnow(), device_of=device_of, excluded_integration=lambda domain: False,
+        states=lambda: (state for state in hass.states.async_all() if state.entity_id not in prohibited),
+        device_name=lambda device: device.name_by_user or device.name,
+        cover=lambda name: covers.setdefault(name, Coverage()), covers=covers,
+    )
+
+
+def _map(home: dict[str, dr.DeviceEntry], days_old: int) -> dict:
+    """The map an approved Zigbee2MQTT scan returns, projected to device ids."""
+    ids = {name: device.id for name, device in home.items()}
+    nodes = [{"node_id": "coordinator", "kind": "coordinator", "type": "coordinator"}] + [
+        {"node_id": ids[name], "kind": "device", "device_id": ids[name], "type": "router" if kind == "Router" else "end_device"}
+        for name, (_ieee, kind) in _DEVICES.items()]
+    pairs = (("coordinator", "Hall Plug", 200), ("Hall Plug", "Shed Plug", 120), ("Shed Plug", "Shed Door", 90),
+             ("Shed Plug", "Shed Motion", 90), ("coordinator", "Kitchen Plug", 180), ("Kitchen Plug", "Kitchen Sensor", 20))
+    links = [{"source": ids.get(a, a), "target": ids.get(b, b), "lqi": lqi} for a, b, lqi in pairs]
+    return {"at": (utcnow() - timedelta(days=days_old)).isoformat(), "nodes": nodes, "links": links}
+
+
+def _retained(topics: dict):
+    async def read(_hass, topic, **_kw):
+        if topic not in topics:
+            raise RadioError("no data")
+        return topics[topic]
+    return read
+
+
+def _topics(**overrides) -> dict:
+    devices = [{"ieee_address": ieee, "type": kind, "interview_state": "SUCCESSFUL"} for ieee, kind in _DEVICES.values()]
+    devices[4]["interview_state"] = "FAILED"
+    topics = {
+        "bridge/state": {"state": "online"},
+        "bridge/info": {"config": {"availability": {"enabled": False}}},
+        "bridge/devices": [{"ieee_address": "0x00124b00ffffffff", "type": "Coordinator"}, *devices],
+        "bridge/health": {"process": {"uptime_sec": 2 * 86400}, "devices": {
+            _DEVICES["Shed Door"][0]: {"leave_count": 4, "network_address_changes": 1, "messages_per_sec": 0.01},
+            _DEVICES["Kitchen Plug"][0]: {"leave_count": 0, "network_address_changes": 0, "messages_per_sec": 2.5},
+            _DEVICES["Hall Plug"][0]: {"leave_count": 1, "network_address_changes": 2, "messages_per_sec": 0.9},
+        }},
+    }
+    topics.update(overrides)
+    return topics
+
+
+async def _scan(hass, topics, maps, prohibited=frozenset()):
+    with patch.object(mesh.radio_backend, "async_z2m_retained", _retained(topics)):
+        return await mesh.mesh(_ctx(hass, prohibited), maps)
+
+
+async def test_zigbee2mqtt_is_read_from_its_retained_topics_and_its_kept_map(hass: HomeAssistant):
+    home = _z2m_home(hass)
+    found = await _scan(hass, _topics(), {"z2m": _map(home, days_old=2)})
+    by = {(f.problem, f.name) for f in found}
+    assert by == {
+        ("zigbee_availability_off", "Zigbee2MQTT"), ("zigbee_interview_failed", "Shed Motion"),
+        ("zigbee_rejoins", "Shed Door"), ("zigbee_chatty", "Kitchen Plug"),
+        ("zigbee_single_point", "Hall Plug"), ("zigbee_weak_link", "Kitchen Sensor"),
+    }
+    hall = next(f for f in found if f.problem == "zigbee_single_point")
+    assert hall.severity == "medium" and hall.params == {"count": 3}
+    assert hall.evidence["cut_off"] == hall.affects and sorted(hall.affects) == ["Shed Door", "Shed Motion", "Shed Plug"]
+    door = next(f for f in found if f.problem == "zigbee_rejoins")
+    assert door.params == {"leaves": 4, "rejoins": 1, "days": 2.0}
+    chatty = next(f for f in found if f.problem == "zigbee_chatty")
+    assert chatty.params == {"per_minute": 150}
+    assert all(f.fix is None for f in found)
+
+
+async def test_a_mesh_with_no_kept_map_or_an_old_one_asks_for_one_approved_scan(hass: HomeAssistant):
+    home = _z2m_home(hass)
+    for maps, days in (({}, None), ({"z2m": _map(home, days_old=40)}, 40)):
+        found = await _scan(hass, _topics(), maps)
+        unmapped = [f for f in found if f.problem == "zigbee_mesh_unmapped"]
+        assert [(f.fix, f.params) for f in unmapped] == [
+            ({"kind": "zigbee_map", "tool": "scan_zigbee_topology", "target": "z2m"}, {"days": days})]
+        assert not [f for f in found if f.problem in ("zigbee_single_point", "zigbee_weak_link")]
+
+
+async def test_an_offline_bridge_is_one_finding_and_its_stale_topics_are_not_judged(hass: HomeAssistant):
+    home = _z2m_home(hass)
+    found = await _scan(hass, _topics(**{"bridge/state": {"state": "offline"}}), {"z2m": _map(home, 2)})
+    assert [(f.problem, f.severity, f.manual) for f in found] == [("zigbee_bridge_offline", "high", "check_zigbee2mqtt")]
+    # Zigbee2MQTT 1.x published a bare word.
+    found = await _scan(hass, _topics(**{"bridge/state": "online", "bridge/info": {"config": {"availability": True}}}),
+                        {"z2m": _map(home, 2)})
+    assert "zigbee_availability_off" not in {f.problem for f in found}
+
+
+async def test_hidden_devices_are_never_named_but_still_count_in_the_map(hass: HomeAssistant):
+    home = _z2m_home(hass)
+    entity = er.async_get(hass).async_get_entity_id
+    sensor = entity("sensor", "mqtt", _DEVICES["Kitchen Sensor"][0] + "_linkquality")
+    shed = entity("sensor", "mqtt", _DEVICES["Shed Plug"][0] + "_linkquality")
+    found = await _scan(hass, _topics(), {"z2m": _map(home, 2)}, prohibited=frozenset({sensor, shed}))
+    assert "zigbee_weak_link" not in {f.problem for f in found}
+    hall = next(f for f in found if f.problem == "zigbee_single_point")
+    assert sorted(hall.affects) == ["Shed Door", "Shed Motion"] and hall.params == {"count": 3}
+
+
+async def test_end_devices_with_no_router_and_a_home_with_no_zigbee(hass: HomeAssistant):
+    _z2m_home(hass)
+    lonely = [{"ieee_address": f"0x00124b00000001{index:02x}", "type": "EndDevice"} for index in range(10)]
+    found = await _scan(hass, _topics(**{"bridge/devices": lonely, "bridge/health": None}), {})
+    assert [(f.problem, f.params) for f in found if f.problem == "zigbee_no_routers"] == [("zigbee_no_routers", {"count": 10})]
+
+    hass.config.components.remove("mqtt")
+    ctx = _ctx(hass)
+    assert await mesh.mesh(ctx, {}) == []
+    assert ctx.covers["radio"].status == "skipped" and ctx.covers["radio"].reason == "no_zigbee"
+
+
+async def test_zha_is_judged_from_its_own_neighbor_tables_and_backup_times(hass: HomeAssistant):
+    hass.config.components.add("zha")
+    entry = MockConfigEntry(domain="zha")
+    entry.add_to_hass(hass)
+    devices, entities = dr.async_get(hass), er.async_get(hass)
+    ieees = {"Hall Plug": "00:12:4b:00:00:00:00:01", "Shed Plug": "00:12:4b:00:00:00:00:02",
+             "Shed Door": "00:12:4b:00:00:00:00:04", "Shed Motion": "00:12:4b:00:00:00:00:05"}
+    for name, ieee in ieees.items():
+        device = devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("zha", ieee)}, name=name)
+        row = entities.async_get_or_create("sensor", "zha", ieee, device_id=device.id, config_entry=entry)
+        hass.states.async_set(row.entity_id, "1")
+    raw = {"nodes": [{"ieeeAddr": "00:12:4b:00:00:00:00:00", "type": "Coordinator"},
+                     {"ieeeAddr": ieees["Hall Plug"], "type": "Router"}, {"ieeeAddr": ieees["Shed Plug"], "type": "Router"},
+                     {"ieeeAddr": ieees["Shed Door"], "type": "EndDevice"}, {"ieeeAddr": ieees["Shed Motion"], "type": "EndDevice"}],
+           "links": [{"source": {"ieeeAddr": a}, "target": {"ieeeAddr": b}, "lqi": lqi} for a, b, lqi in (
+               ("00:12:4b:00:00:00:00:00", ieees["Hall Plug"], 200), (ieees["Hall Plug"], ieees["Shed Plug"], 130),
+               (ieees["Shed Plug"], ieees["Shed Door"], 90), (ieees["Shed Plug"], ieees["Shed Motion"], 30))]}
+    ctx = _ctx(hass)
+    with patch.object(mesh.radio_backend, "zha_cached_topology", return_value=raw), \
+         patch.object(mesh.radio_backend, "zha_backup_times", return_value=[ctx.now - timedelta(days=45)]):
+        found = await mesh.mesh(ctx, {})
+    assert {(f.problem, f.name) for f in found} == {
+        ("zigbee_single_point", "Hall Plug"), ("zigbee_weak_link", "Shed Motion"), ("zigbee_backup_old", "ZHA")}
+    assert next(f for f in found if f.problem == "zigbee_backup_old").params == {"days": 45}
+
+    # No neighbor tables yet and no kept map: ask for one scan; no backups at all is said too.
+    with patch.object(mesh.radio_backend, "zha_cached_topology", return_value={"nodes": [], "links": []}), \
+         patch.object(mesh.radio_backend, "zha_backup_times", return_value=[]):
+        found = await mesh.mesh(_ctx(hass), {})
+    assert {f.problem for f in found} == {"zigbee_mesh_unmapped", "zigbee_backup_none"}
+
+
+def test_the_grant_may_map_the_mesh_its_finding_names_and_touch_no_other_radio_tool():
+    assert HEALTH_CAPS["cap_radio_write"] == CAP_CONFIRM
+    assert "scan_zigbee_topology" in HEALTH_TOOLS
+    for tool in ("permit_zigbee_join", "remove_zigbee_device", "reconfigure_zigbee_device",
+                 "set_zigbee_device_options", "set_zigbee_device_property", "set_zigbee_binding"):
+        assert tool not in HEALTH_TOOLS, tool
+    scope = build_scope([{"ref": "hf_map", "name": "Zigbee2MQTT",
+                          "fix": {"kind": "zigbee_map", "tool": "scan_zigbee_topology", "target": "z2m"}}], frozenset(), object())
+    assert health_call_refusal(scope, "scan_zigbee_topology", {"backend": "z2m"}) is None
+    for refused in ({"backend": "zha"}, {}):
+        assert health_call_refusal(scope, "scan_zigbee_topology", refused), refused
+    assert scope.write_entities == scope.write_devices == scope.write_entries == frozenset()
+
+
+async def test_a_map_is_kept_only_from_an_approved_scan_that_returned_one():
+    store = HealthStore()
+    record = SimpleNamespace(id="ap_1")
+    topology = {"success": True, "backend": "z2m", "partial": False,
+                "nodes": [{"node_id": "coordinator", "type": "coordinator"}], "links": []}
+
+    def approval(result):
+        return patch.object(manager_module, "get_approval", return_value=SimpleNamespace(result=result))
+
+    owner = SimpleNamespace(data=SimpleNamespace(store=object()), store=store)
+    for result in (None, {"tool_result": {"isError": True, "content": [{"type": "text", "text": "no"}]}},
+                   {"tool_result": {"content": [{"type": "text", "text": json.dumps({**topology, "backend": "zha"})}]}}):
+        with approval(result):
+            await HealthManager._keep_mesh_map(owner, record, "z2m")
+        assert store.mesh_maps == {}
+    with approval({"tool_result": {"content": [{"type": "text", "text": json.dumps(topology)}]}}):
+        await HealthManager._keep_mesh_map(owner, record, "z2m")
+    assert store.mesh_maps["z2m"]["nodes"] == topology["nodes"] and store.mesh_maps["z2m"]["at"]
+
+    saved = store._payload()
+    again = HealthStore(SimpleNamespace(async_load=AsyncMock(return_value=saved)))
+    await again.async_load()
+    assert again.mesh_maps == store.mesh_maps
+    await store.async_wipe()
+    assert store.mesh_maps == {}
+
+
+async def test_the_panel_queues_only_a_fix_with_nothing_to_choose():
+    store = HealthStore()
+    store.scans = [{"findings": [
+        {"ref": "hf_map", "fix": {"kind": "zigbee_map", "tool": "scan_zigbee_topology", "target": "z2m"}},
+        {"ref": "hf_room", "fix": {"kind": "device_area", "tool": "set_device", "target": "dev1"}},
+        {"ref": "hf_hidden", "agent_hidden": True, "fix": {"kind": "zigbee_map", "tool": "scan_zigbee_topology", "target": "z2m"}},
+    ]}]
+    grant = object()
+    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: grant if user == "admin" else None)
+    dispatch = AsyncMock(return_value=({}, "tools/call", "zigbee:z2m", "pending_approval"))
+    with patch.object(manager_module, "_dispatch_mcp", dispatch):
+        assert await HealthManager.async_queue_fix(owner, "admin", "hf_map") == "pending_approval"
+        params = dispatch.call_args.args[2]
+        assert params == {"name": "scan_zigbee_topology", "arguments": {"backend": "z2m"}}
+        assert dispatch.call_args.args[3] is grant
+        assert await HealthManager.async_queue_fix(owner, "admin", "hf_room") is None
+        assert await HealthManager.async_queue_fix(owner, "admin", "hf_hidden") is None
+        assert dispatch.await_count == 1
+        with pytest.raises(HealthGrantError):
+            await HealthManager.async_queue_fix(owner, "someone", "hf_map")

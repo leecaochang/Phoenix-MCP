@@ -116,6 +116,9 @@ class FixKind:
     target: Callable[[Mapping[str, Any]], str | None]
     plan: bool = True
     confine: Callable[[tuple[str, ...], Mapping[str, Any]], bool] | None = None
+    # The whole call from the finding's target, for a fix with nothing to choose: the panel queues
+    # it for approval without asking the agent.
+    direct: Callable[[str], dict[str, Any]] | None = None
 
 
 FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in (
@@ -133,6 +136,10 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     # Tidy-ups: a device's area, or a sensor's device class from those its unit allows; nothing else.
     FixKind("device_area", "set_device", lambda args: _single(args, "device_id"), confine=device_area_confined),
     FixKind("entity_device_class", "set_entity", lambda args: _single(args, "entity_id"), confine=device_class_confined),
+    # Mapping the Zigbee mesh slows it for up to two minutes, so it waits for an administrator and
+    # runs alone; its map is kept for the next scans to judge.
+    FixKind("zigbee_map", "scan_zigbee_topology", lambda args: _string(args, "backend"), plan=False,
+            direct=lambda target: {"backend": target}),
 )})
 
 HEALTH_FIX_TOOLS = frozenset(kind.tool for kind in FIX_KINDS.values())
@@ -147,6 +154,7 @@ _HEALTH_ALLOW = frozenset({
 _HEALTH_CONFIRM = frozenset({
     "cap_automation_write", "cap_script_write", "cap_scene_write", "cap_lovelace_write", "cap_statistics_write",
     "cap_integration_reconfigure", "cap_integration_write", "cap_restart", "cap_esphome_flash", "cap_registry_write",
+    "cap_radio_write",
 })
 HEALTH_CAPS: Mapping[str, str] = MappingProxyType({
     name: CAP_ALLOW if name in _HEALTH_ALLOW else CAP_CONFIRM if name in _HEALTH_CONFIRM else CAP_DENY

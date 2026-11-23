@@ -11,6 +11,7 @@ import asyncio
 from collections.abc import Callable
 from datetime import datetime, timedelta
 import hashlib
+import json
 import logging
 import secrets
 from typing import TYPE_CHECKING, Any
@@ -24,15 +25,17 @@ from ..access_key_store import HealthGrantKey
 from ..approvals import (
     REASON_HEALTH_DISABLED, REASON_HEALTH_FINDING_CLOSED, REASON_HEALTH_GRANT_ENDED,
     async_cancel_approvals_for_access_key, audit_closed_approvals, dismiss_approval_notification,
-    fire_approval_resolved_event,
+    fire_approval_resolved_event, get_approval,
 )
+from ..audit import generate_request_id
 from ..const import (
-    HEALTH_GRANT_EXTEND_SECONDS, HEALTH_GRANT_MAX_SECONDS, HEALTH_GRANT_SECONDS, HEALTH_KEY_NAME,
+    HEALTH_CLIENT_IP, HEALTH_GRANT_EXTEND_SECONDS, HEALTH_GRANT_MAX_SECONDS, HEALTH_GRANT_SECONDS, HEALTH_KEY_NAME,
     HEALTH_KEY_PREFIX,
 )
 from ..mesa import release_access_key_leases
 from ..time_text import parse_datetime
-from .fixes import HEALTH_CAPS, HEALTH_FINDING_ARG
+from ..tool_dispatch import _dispatch_mcp
+from .fixes import FIX_KINDS, HEALTH_CAPS, HEALTH_FINDING_ARG
 from .scan import build_scope, check_section, merge_partial, new_progress, run_scan
 from .scope import EMPTY_SCOPE, FixBinding, HealthScope
 from .store import HealthStore
@@ -246,6 +249,8 @@ class HealthManager:
             if finding is None:
                 continue
             fix = finding.get("fix") or {}
+            if fix.get("kind") == "zigbee_map":
+                await self._keep_mesh_map(record, str(fix.get("target") or ""))
             if fix.get("kind") == "firmware_install":
                 await self._watch_firmware(finding)
             else:
@@ -256,6 +261,23 @@ class HealthManager:
                 self.restart_pending = True
                 if isinstance(entry, HealthGrantKey):
                     await self.async_set_scope(entry, self._scope_from_last_scan(entry))
+
+    async def _keep_mesh_map(self, record: Any, backend: str) -> None:
+        """Keep the map an approved Zigbee topology scan returned, for this and later scans."""
+        stored = get_approval(self.data.store, str(getattr(record, "id", "")))
+        result = getattr(stored, "result", None)
+        tool_result = result.get("tool_result") if isinstance(result, dict) else None
+        if not isinstance(tool_result, dict) or tool_result.get("isError"):
+            return
+        try:
+            topology = json.loads(tool_result["content"][0]["text"])
+        except (KeyError, IndexError, TypeError, ValueError):
+            return
+        if not isinstance(topology, dict) or topology.get("success") is not True or topology.get("backend") != backend:
+            return
+        async with self.store.lock:
+            if self.store.keep_mesh_map(backend, utcnow().isoformat(), topology):
+                await self.store.async_save()
 
     def _needs_restart(self, finding: dict[str, Any]) -> bool:
         """Custom integrations installed through HACS take effect only after a restart."""
@@ -288,6 +310,27 @@ class HealthManager:
         status = "remains" if still else "fixed"
         await self._set_status(ref, status)
         return status
+
+    async def async_queue_fix(self, user_id: str, ref: str) -> str | None:
+        """Queue a finding's fix that has nothing to choose, as the caller's grant, for approval.
+
+        Returns the dispatch outcome ("pending_approval" when it waits), or None when the finding
+        has no such fix. The call goes through every check an agent's call meets.
+        """
+        key = self.grant_for(user_id)
+        if key is None:
+            raise HealthGrantError("Start Health access first.", "healthNoGrant")
+        finding = next((item for item in (self.store.last_scan or {}).get("findings", [])
+                        if item.get("ref") == ref), None)
+        fix = (finding or {}).get("fix") or {}
+        kind = FIX_KINDS.get(str(fix.get("kind")))
+        if finding is None or finding.get("agent_hidden") or kind is None or kind.direct is None or not fix.get("target"):
+            return None
+        request_id = generate_request_id()
+        _response, _method, _resource, outcome = await _dispatch_mcp(
+            "tools/call", request_id, {"name": kind.tool, "arguments": kind.direct(str(fix["target"]))},
+            key, self.hass, self.data, HEALTH_CLIENT_IP, "", request_id=request_id)
+        return str(outcome)
 
     async def _set_status(self, ref: str, status: str) -> None:
         async with self.store.lock:

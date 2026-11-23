@@ -1,0 +1,283 @@
+"""Radio networks: the Zigbee mesh, read without disturbing it, and judged from its map.
+
+Every scan reads what costs the mesh nothing. From Zigbee2MQTT: whether the bridge is online,
+whether it reports offline devices at all (its availability setting), which devices it could
+not finish setting up, how often each device left and rejoined since Zigbee2MQTT started, and
+which devices flood the mesh with messages. From ZHA: its own last neighbor scan and when it
+last backed up the coordinator. Either way, a mesh with many end devices and no routers.
+
+The mesh map says which routers others depend on and how strong each link is. ZHA keeps one;
+Zigbee2MQTT does not, and mapping it slows the mesh for up to two minutes, so Health asks:
+a "not mapped" finding whose fix is one approved topology scan. The map that scan returns is
+kept with the Health record and judged on later scans until it is a month old.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from datetime import datetime, timedelta
+import logging
+from typing import Any
+
+from .. import radio as radio_backend
+from ..radio import BACKEND_Z2M, BACKEND_ZHA, RadioError
+from ..time_text import parse_datetime
+from .context import ScanContext
+from .findings import Finding
+
+_LOGGER = logging.getLogger(__name__)
+
+SECTION = "radio"
+# A kept map older than this is judged no longer.
+MAP_MAX_AGE_DAYS = 30
+# A device whose best link is below this LQI (0 to 255) is on a weak link.
+WEAK_LQI = 40
+# Leaves or address changes since Zigbee2MQTT started before a device counts as unreliable.
+REJOIN_MIN = 3
+# Messages a second, averaged since Zigbee2MQTT started at least an hour ago, that flood the mesh.
+CHATTY_PER_SECOND = 1.0
+CHATTY_MIN_UPTIME_SECONDS = 3600
+# End devices with no router at all: every one of them hangs on the coordinator.
+NO_ROUTER_END_DEVICES = 10
+# Devices a router's loss must cut off to be a single point of failure, and to be a High one.
+SINGLE_POINT_MIN = 2
+SINGLE_POINT_HIGH = 6
+# A ZHA coordinator backup older than this, or none, is a finding.
+BACKUP_MAX_DAYS = 30
+_NAMES_SHOWN = 10
+_BRIDGE = "zigbee2mqtt"
+
+
+# The map ---------------------------------------------------------------------------------------
+
+def analyze_map(nodes: Iterable[Mapping[str, Any]], links: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """Single points of failure and weak links in one projected mesh map.
+
+    A router is a single point of failure when, without it, other routers lose every path to the
+    coordinator; the end devices that hear only those routers go with them. A device is on a weak
+    link when every link it appears in is weaker than ``WEAK_LQI``. Links without an LQI count
+    for paths but not for strength.
+    """
+    kinds = {str(node.get("node_id")): str(node.get("type")) for node in nodes if node.get("node_id")}
+    relays = {node for node, kind in kinds.items() if kind in ("coordinator", "router")}
+    neighbors: dict[str, set[str]] = {node: set() for node in kinds}
+    best: dict[str, int] = {}
+    for link in links:
+        source, target = str(link.get("source")), str(link.get("target"))
+        if source not in kinds or target not in kinds or source == target:
+            continue
+        neighbors[source].add(target)
+        neighbors[target].add(source)
+        lqi = link.get("lqi")
+        if isinstance(lqi, int) and not isinstance(lqi, bool):
+            for node in (source, target):
+                best[node] = max(best.get(node, -1), lqi)
+
+    def reachable(without: str | None) -> set[str]:
+        if "coordinator" not in relays or without == "coordinator":
+            return set()
+        seen, todo = {"coordinator"}, ["coordinator"]
+        while todo:
+            for other in neighbors[todo.pop()]:
+                if other in relays and other != without and other not in seen:
+                    seen.add(other)
+                    todo.append(other)
+        return seen
+
+    whole = reachable(None)
+    single_points: dict[str, list[str]] = {}
+    for router in sorted(relays & whole - {"coordinator"}):
+        lost = whole - reachable(router) - {router}
+        if not lost:
+            continue
+        stranded = sorted(node for node, kind in kinds.items() if kind == "end_device" and neighbors[node]
+                          and neighbors[node] & relays <= lost | {router} and neighbors[node] & lost)
+        cut = sorted(lost) + stranded
+        if len(cut) >= SINGLE_POINT_MIN:
+            single_points[router] = cut
+    weak = {node: lqi for node, lqi in best.items()
+            if kinds.get(node) in ("router", "end_device") and 0 <= lqi < WEAK_LQI}
+    return {"single_points": single_points, "weak": weak}
+
+
+def map_age_days(kept: Mapping[str, Any] | None, now: datetime) -> int | None:
+    """Whole days since a kept map was taken, or None when there is no usable one."""
+    taken = parse_datetime(str((kept or {}).get("at") or ""))
+    return (now - taken).days if taken is not None else None
+
+
+# Reading the home ------------------------------------------------------------------------------
+
+def _zigbee_devices(ctx: ScanContext) -> dict[tuple[str, str], Any]:
+    """Readable, unexcluded Zigbee devices by (backend, IEEE), from the entities the grant reads."""
+    found: dict[tuple[str, str], Any] = {}
+    for state in ctx.states():
+        device = ctx.device_of(state.entity_id)
+        if device is None or device.disabled_by is not None:
+            continue
+        detected = radio_backend.zigbee_backend_for_device(device)
+        if detected is not None:
+            found[(detected[0], detected[1].lower())] = device
+    return found
+
+
+def _by_id(devices: Mapping[tuple[str, str], Any]) -> dict[str, Any]:
+    return {device.id: device for device in devices.values()}
+
+
+def _device_finding(ctx: ScanContext, device: Any, problem: str, severity: str, **extra: Any) -> Finding:
+    return Finding(SECTION, problem, severity, "device", device.id, ctx.device_name(device), **extra)
+
+
+def _bridge_finding(problem: str, severity: str, manual: str, **extra: Any) -> Finding:
+    return Finding(SECTION, problem, severity, "system", _BRIDGE, "Zigbee2MQTT", manual=manual, **extra)
+
+
+def _map_findings(ctx: ScanContext, devices: Mapping[str, Any], kept: Mapping[str, Any],
+                  taken: str | None) -> list[Finding]:
+    """Single points of failure and weak links from one map, named by the devices the grant reads."""
+    result = analyze_map(kept.get("nodes") or [], kept.get("links") or [])
+    when = {"map_taken": taken} if taken else {}
+    findings: list[Finding] = []
+    for router, cut in result["single_points"].items():
+        if (device := devices.get(router)) is None:
+            continue
+        names = [ctx.device_name(devices[node]) for node in cut if node in devices]
+        findings.append(_device_finding(
+            ctx, device, "zigbee_single_point", "high" if len(cut) >= SINGLE_POINT_HIGH else "medium",
+            params={"count": len(cut)}, evidence={"cut_off": names[:_NAMES_SHOWN], **when},
+            affects=names, manual="device_visit"))
+    kinds = {str(node.get("node_id")): node.get("type") for node in kept.get("nodes") or []}
+    for node, lqi in sorted(result["weak"].items()):
+        if (device := devices.get(node)) is None:
+            continue
+        findings.append(_device_finding(
+            ctx, device, "zigbee_weak_link", "medium" if kinds.get(node) == "router" else "low",
+            params={"lqi": lqi}, evidence={"lqi": lqi, **when}, manual="device_visit"))
+    return findings
+
+
+def _unmapped(ctx: ScanContext, backend: str, age: int | None) -> Finding:
+    return Finding(SECTION, "zigbee_mesh_unmapped", "low", "system", f"{backend}_mesh",
+                   "Zigbee2MQTT" if backend == BACKEND_Z2M else "ZHA",
+                   params={"days": age}, evidence={"backend": backend},
+                   fix={"kind": "zigbee_map", "tool": "scan_zigbee_topology", "target": backend})
+
+
+async def _retained(ctx: ScanContext, topic: str) -> Any:
+    try:
+        return await radio_backend.async_z2m_retained(ctx.hass, topic)
+    except RadioError:
+        return None
+
+
+def _availability_on(config: Mapping[str, Any]) -> bool:
+    """Zigbee2MQTT 2 keeps ``availability.enabled``; 1.x took a bare true or an object."""
+    value = config.get("availability")
+    if isinstance(value, Mapping):
+        return value.get("enabled", True) is not False
+    return bool(value)
+
+
+async def _z2m(ctx: ScanContext, devices: dict[tuple[str, str], Any], kept: Mapping[str, Any] | None) -> list[Finding]:
+    state = await _retained(ctx, "bridge/state")
+    online = (state.get("state") if isinstance(state, Mapping) else state) == "online"
+    if not online:
+        # Its retained topics describe the network as it last was; judge none of them.
+        return [_bridge_finding("zigbee_bridge_offline", "high", "check_zigbee2mqtt")]
+    findings: list[Finding] = []
+    info = await _retained(ctx, "bridge/info")
+    config = info.get("config") if isinstance(info, Mapping) else None
+    if isinstance(config, Mapping) and not _availability_on(config):
+        findings.append(_bridge_finding("zigbee_availability_off", "medium", "zigbee2mqtt_setting"))
+
+    entries = await _retained(ctx, "bridge/devices")
+    entries = [item for item in entries if isinstance(item, Mapping)] if isinstance(entries, list) else []
+    types = [item.get("type") for item in entries]
+    if types.count("Router") == 0 and types.count("EndDevice") >= NO_ROUTER_END_DEVICES:
+        findings.append(_bridge_finding("zigbee_no_routers", "medium", "device_visit",
+                                        params={"count": types.count("EndDevice")}))
+    for item in entries:
+        device = devices.get((BACKEND_Z2M, str(item.get("ieee_address") or "").lower()))
+        if device is None or item.get("type") == "Coordinator" or item.get("interviewing"):
+            continue
+        state_name = item.get("interview_state")
+        failed = state_name == "FAILED" if isinstance(state_name, str) else item.get("interview_completed") is False
+        if failed:
+            findings.append(_device_finding(ctx, device, "zigbee_interview_failed", "low", manual="device_visit"))
+
+    health = await _retained(ctx, "bridge/health")
+    if isinstance(health, Mapping) and isinstance(health.get("devices"), Mapping):
+        uptime = (health.get("process") or {}).get("uptime_sec") if isinstance(health.get("process"), Mapping) else None
+        days = round(uptime / 86400, 1) if isinstance(uptime, (int, float)) and uptime > 0 else None
+        for ieee, stats in health["devices"].items():
+            device = devices.get((BACKEND_Z2M, str(ieee).lower()))
+            if device is None or not isinstance(stats, Mapping):
+                continue
+            leaves, moves = stats.get("leave_count") or 0, stats.get("network_address_changes") or 0
+            if isinstance(leaves, int) and isinstance(moves, int) and max(leaves, moves) >= REJOIN_MIN:
+                findings.append(_device_finding(
+                    ctx, device, "zigbee_rejoins", "medium", params={"leaves": leaves, "rejoins": moves, "days": days},
+                    evidence={"leaves": leaves, "rejoins": moves, "since_days": days}, manual="device_visit"))
+            rate = stats.get("messages_per_sec")
+            if (isinstance(rate, (int, float)) and rate >= CHATTY_PER_SECOND
+                    and isinstance(uptime, (int, float)) and uptime >= CHATTY_MIN_UPTIME_SECONDS):
+                findings.append(_device_finding(
+                    ctx, device, "zigbee_chatty", "medium", params={"per_minute": round(rate * 60)},
+                    evidence={"per_minute": round(rate * 60), "since_days": days}, manual="zigbee2mqtt_setting"))
+
+    age = map_age_days(kept, ctx.now)
+    if age is None or age > MAP_MAX_AGE_DAYS:
+        findings.append(_unmapped(ctx, BACKEND_Z2M, age))
+    else:
+        findings.extend(_map_findings(ctx, _by_id(devices), kept or {}, str((kept or {}).get("at"))))
+    return findings
+
+
+def _zha(ctx: ScanContext, devices: dict[tuple[str, str], Any], kept: Mapping[str, Any] | None) -> list[Finding]:
+    findings: list[Finding] = []
+    visible = {ieee: device.id for (backend, ieee), device in devices.items() if backend == BACKEND_ZHA}
+    try:
+        cached = radio_backend.project_zigbee_topology(
+            BACKEND_ZHA, radio_backend.zha_cached_topology(ctx.hass, set(visible)), visible)
+    except RadioError:
+        _LOGGER.debug("ZHA neighbor tables could not be read", exc_info=True)
+        cached = {}
+    if cached.get("links"):
+        findings.extend(_map_findings(ctx, _by_id(devices), cached, None))
+    elif (age := map_age_days(kept, ctx.now)) is not None and age <= MAP_MAX_AGE_DAYS:
+        findings.extend(_map_findings(ctx, _by_id(devices), kept or {}, str((kept or {}).get("at"))))
+    else:
+        findings.append(_unmapped(ctx, BACKEND_ZHA, age))
+    kinds = [node.get("type") for node in cached.get("nodes") or []]
+    if kinds.count("router") == 0 and kinds.count("end_device") >= NO_ROUTER_END_DEVICES:
+        findings.append(Finding(SECTION, "zigbee_no_routers", "medium", "system", "zha", "ZHA",
+                                params={"count": kinds.count("end_device")}, manual="device_visit"))
+    try:
+        times = radio_backend.zha_backup_times(ctx.hass)
+    except RadioError:
+        return findings
+    newest = max(times, default=None)
+    if newest is None or ctx.now - newest > timedelta(days=BACKUP_MAX_DAYS):
+        findings.append(Finding(
+            SECTION, "zigbee_backup_old" if newest else "zigbee_backup_none", "medium", "system", "zha_backup",
+            "ZHA", params={"days": (ctx.now - newest).days if newest else None},
+            evidence={"last_backup": newest.isoformat()} if newest else {}, manual="check_backups"))
+    return findings
+
+
+async def mesh(ctx: ScanContext, kept_maps: Mapping[str, Any]) -> list[Finding]:
+    """Every Zigbee network present, Zigbee2MQTT and ZHA alike; nothing when there is none."""
+    present = radio_backend.present_zigbee_backends(ctx.hass)
+    if not present:
+        cover = ctx.cover(SECTION)
+        cover.status, cover.reason = "skipped", "no_zigbee"
+        return []
+    devices = _zigbee_devices(ctx)
+    ctx.cover(SECTION).checked += len(devices)
+    findings: list[Finding] = []
+    if BACKEND_Z2M in present and not ctx.excluded_integration("mqtt"):
+        findings.extend(await _z2m(ctx, devices, kept_maps.get(BACKEND_Z2M)))
+    if BACKEND_ZHA in present and not ctx.excluded_integration("zha"):
+        findings.extend(_zha(ctx, devices, kept_maps.get(BACKEND_ZHA)))
+    return findings

@@ -62,6 +62,9 @@ def health_instructions() -> str:
         "never remove a card, view or section.\n"
         "- For a device with no area, set only area_id: take it from area_hints when one fits, otherwise ask the "
         "person which room it is in. For a sensor's device class, set only device_class, to one of its device_classes.\n"
+        "- Mapping the Zigbee mesh (scan_zigbee_topology with the finding's backend) slows the mesh for up to "
+        "two minutes; say so, and propose it alone. For a weak link or a router others depend on, suggest moving "
+        "the device or adding a mains-powered router between it and the rest of the mesh.\n"
         "- Install firmware one device at a time. Propose restarting Home Assistant at most once, after "
         "the fixes that need it."
     )

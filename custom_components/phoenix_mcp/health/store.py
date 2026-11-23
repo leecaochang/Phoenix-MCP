@@ -18,7 +18,7 @@ _LOGGER = logging.getLogger(__name__)
 
 SECTIONS = (
     "devices", "silent", "system", "problems", "batteries", "updates", "integrations",
-    "repairs", "statistics", "automations", "references", "control", "tidy", "logs", "database",
+    "repairs", "statistics", "automations", "references", "control", "tidy", "radio", "logs", "database",
 )
 IGNORE_MODES = frozenset({"until_changed", "seven_days", "always"})
 EXCLUSION_KINDS = ("areas", "labels", "integrations", "devices", "entities")
@@ -26,6 +26,8 @@ _MAX_IGNORES = 2000
 _MAX_EXCLUSIONS = 2000
 _MAX_REVIEWS = 500
 _KEPT_SCANS = 2
+_MAX_MAP_NODES = 256
+_MAX_MAP_LINKS = 1024
 
 
 def _clamp(value: Any, low: int, high: int, default: int) -> int:
@@ -107,6 +109,18 @@ def _mapping(raw: object, limit: int) -> dict[str, Any]:
     return {key: value for key, value in list(raw.items())[:limit] if isinstance(key, str)}
 
 
+def _mesh_maps(raw: object) -> dict[str, dict[str, Any]]:
+    """Kept Zigbee maps by backend: when taken, nodes and links as the approved scan projected them."""
+    out: dict[str, dict[str, Any]] = {}
+    for backend, item in (raw.items() if isinstance(raw, Mapping) else ()):
+        if (backend in ("z2m", "zha") and isinstance(item, Mapping) and isinstance(item.get("at"), str)
+                and isinstance(item.get("nodes"), list) and isinstance(item.get("links"), list)):
+            out[backend] = {"at": item["at"], "nodes": [node for node in item["nodes"] if isinstance(node, dict)][:_MAX_MAP_NODES],
+                            "links": [link for link in item["links"] if isinstance(link, dict)][:_MAX_MAP_LINKS],
+                            "partial": item.get("partial") is True}
+    return out
+
+
 def _grants(raw: object) -> list[dict[str, Any]]:
     keep = ("id", "access_key_hash", "created_by", "created_at", "consented_at", "expires_at")
     return [{key: item[key] for key in keep} for item in raw if isinstance(item, Mapping)
@@ -129,6 +143,8 @@ class HealthStore:
         self.first_seen: dict[str, str] = {}
         self.scans: list[dict[str, Any]] = []
         self.grants: list[dict[str, Any]] = []
+        # The Zigbee map an approved topology scan returned, by backend, judged until it is old.
+        self.mesh_maps: dict[str, dict[str, Any]] = {}
 
     async def async_load(self) -> None:
         if self._store is None:
@@ -149,6 +165,7 @@ class HealthStore:
         scans = data.get("scans")
         self.scans = [scan for scan in scans if isinstance(scan, dict)][-_KEPT_SCANS:] if isinstance(scans, list) else []
         self.grants = _grants(data.get("grants"))
+        self.mesh_maps = _mesh_maps(data.get("mesh_maps"))
 
     def _payload(self) -> dict[str, Any]:
         return {
@@ -160,6 +177,7 @@ class HealthStore:
             "first_seen": self.first_seen,
             "scans": self.scans[-_KEPT_SCANS:],
             "grants": self.grants,
+            "mesh_maps": self.mesh_maps,
         }
 
     async def async_save(self) -> None:
@@ -176,6 +194,15 @@ class HealthStore:
     def last_scan(self) -> dict[str, Any] | None:
         return self.scans[-1] if self.scans else None
 
+    def keep_mesh_map(self, backend: str, taken: str, topology: Mapping[str, Any]) -> bool:
+        """Keep the map an approved scan returned; False when it is not a map. Caller holds ``lock``."""
+        kept = _mesh_maps({backend: {"at": taken, "nodes": topology.get("nodes"), "links": topology.get("links"),
+                                     "partial": topology.get("partial")}})
+        if backend not in kept:
+            return False
+        self.mesh_maps[backend] = kept[backend]
+        return True
+
     def set_exclusions(self, raw: object) -> None:
         self.exclusions = _exclusions(raw)
 
@@ -186,4 +213,5 @@ class HealthStore:
                 setattr(self.settings, item.name, getattr(fresh.settings, item.name))
             self.exclusions, self.ignores, self.verdicts = fresh.exclusions, {}, {}
             self.update_reviews, self.first_seen, self.scans, self.grants = {}, {}, [], []
+            self.mesh_maps = {}
             await self.async_save()

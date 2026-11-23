@@ -54,14 +54,19 @@ DELETE /api/phoenix-mcp/admin/health/report
 
 `control` 部分的發現完全來自模型：`scan.control_review` 包含 `model`、它審閱的裝置數 `judged`，以及 `sent` 中它收到的內容。沒有模型能審閱時，`coverage.control` 為 `skipped`，`reason` 為 `no_model` 或 `model_answer`。
 
+家中沒有 Zigbee 網路時，`coverage.radio` 為 `skipped`，`reason` 為 `no_zigbee`。
+
 ## 單個發現 {#finding}
 
 ```
 POST /api/phoenix-mcp/admin/health/findings/{ref}/check
+POST /api/phoenix-mcp/admin/health/findings/{ref}/fix
 GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 ```
 
 `check` 重新掃描該發現所在的部分並傳回 `status`：`fixed` 或 `remains`，需要你的健康檢查存取。`series` 傳回電池發現的每日電量、到空電量的 `projection` 以及 `replacements`。未知的 `ref` 傳回 `not_found` 和 `adminError.healthFindingNotFound`。
+
+`fix` 以你的健康檢查存取身分，把無需選擇的修復加入佇列，目前只有繪製 Zigbee 網狀網路地圖。它傳回 `outcome`，掃描等待核准時為 `pending_approval`。修復需要選擇的發現傳回 `conflict` 和 `adminError.healthFixNeedsAgent`。
 
 ## 忽略 {#ignores}
 

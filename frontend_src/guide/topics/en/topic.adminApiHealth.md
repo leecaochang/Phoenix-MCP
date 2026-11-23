@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.adminApiHealth", "title": "Health Checkup Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["health", "checkup", "scan", "findings", "grant", "ignore", "exclusions"], "sectionKeywords": { "grant": ["consent", "extend", "end", "expires_at", "healthNoGrant", "healthAdminOnly"], "scan": ["progress", "cancel", "instance_id", "model", "summary"], "report": ["findings", "coverage", "new", "resolved", "ignored", "fixable"], "finding": ["check", "series", "fixed", "remains", "projection"], "ignores": ["until_changed", "seven_days", "always"], "verdicts": ["expected", "real", "verdict_by", "rule_severity", "triage", "healthVerdictInvalid"], "settings": ["battery_high_days", "sections"], "exclusions": ["areas", "labels", "integrations", "devices", "entities"] }, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/control.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/tidy.py", "custom_components/phoenix_mcp/health/triage.py", "custom_components/phoenix_mcp/health/update_review.py"] }
+{ "id": "topic.adminApiHealth", "title": "Health Checkup Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["health", "checkup", "scan", "findings", "grant", "ignore", "exclusions"], "sectionKeywords": { "grant": ["consent", "extend", "end", "expires_at", "healthNoGrant", "healthAdminOnly"], "scan": ["progress", "cancel", "instance_id", "model", "summary"], "report": ["findings", "coverage", "new", "resolved", "ignored", "fixable"], "finding": ["check", "series", "fixed", "remains", "projection"], "ignores": ["until_changed", "seven_days", "always"], "verdicts": ["expected", "real", "verdict_by", "rule_severity", "triage", "healthVerdictInvalid"], "settings": ["battery_high_days", "sections"], "exclusions": ["areas", "labels", "integrations", "devices", "entities"] }, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/control.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/mesh.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/tidy.py", "custom_components/phoenix_mcp/health/triage.py", "custom_components/phoenix_mcp/health/update_review.py"] }
 ---
 These endpoints run the Health checkup: a read-only scan of the whole home that ranks what is wrong and lets an agent fix it, one approval at a time. Signing in, the error body, and request bodies work as described in [Admin API](guide:topic.adminApi).
 
@@ -54,14 +54,19 @@ A reviewed finding has `verdict` (`expected`, `real`, `unsure`), `verdict_by` (`
 
 Findings in the `control` section come from the model alone: `scan.control_review` holds its `model`, how many devices it `judged`, and in `sent` what it received. When no model could review them, `coverage.control` is `skipped` with `reason` `no_model` or `model_answer`.
 
+When the home has no Zigbee network, `coverage.radio` is `skipped` with `reason` `no_zigbee`.
+
 ## One finding {#finding}
 
 ```
 POST /api/phoenix-mcp/admin/health/findings/{ref}/check
+POST /api/phoenix-mcp/admin/health/findings/{ref}/fix
 GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 ```
 
 `check` scans that finding's section again and answers `status`: `fixed` or `remains`. It needs your Health access. `series` answers a battery finding's daily levels, its `projection` to the empty level, and `replacements`. An unknown `ref` answers `not_found` with `adminError.healthFindingNotFound`.
+
+`fix` queues a fix that has nothing to choose, today only mapping the Zigbee mesh, as your Health access. It answers `outcome`, which is `pending_approval` while the scan waits for approval. A finding whose fix needs choices answers `conflict` with `adminError.healthFixNeedsAgent`.
 
 ## Ignores {#ignores}
 

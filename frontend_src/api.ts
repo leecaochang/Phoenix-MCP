@@ -452,6 +452,7 @@ export const api = {
   clearHealthResults: () => req<{ cleared: boolean }>("DELETE", "/health/report"),
   getHealthReport: () => req<HealthReport>("GET", "/health/report"),
   checkHealthFinding: (ref: string) => req<{ ref: string; status: string | null }>("POST", `/health/findings/${encodeURIComponent(ref)}/check`, {}),
+  queueHealthFix: (ref: string) => req<{ ref: string; outcome: string }>("POST", `/health/findings/${encodeURIComponent(ref)}/fix`, {}),
   getHealthSeries: (ref: string) => req<HealthSeries>("GET", `/health/findings/${encodeURIComponent(ref)}/series`),
   ignoreHealthFinding: (ref: string, mode: "until_changed" | "seven_days" | "always") =>
     req<{ ref: string; mode: string }>("PUT", `/health/ignores/${encodeURIComponent(ref)}`, { mode }),

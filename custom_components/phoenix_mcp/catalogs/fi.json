@@ -445,7 +445,8 @@
       "healthIgnoreModeInvalid": "Valitse, kuinka kauan tämä havainto ohitetaan.",
       "approvalBatchContinueBoolean": "continue_on_failure on oltava true tai false.",
       "healthVerdictInvalid": "Valitse Luultavasti kunnossa tai Vaatii huomiota.",
-      "healthScanRunning": "Odota, että skannaus valmistuu."
+      "healthScanRunning": "Odota, että skannaus valmistuu.",
+      "healthFixNeedsAgent": "Tämän havainnon korjaus tarvitsee kuntoagentin."
     },
     "agentchat": {
       "accessKey": "Käyttöavain",
@@ -3301,7 +3302,8 @@
       "healthMarkReal": "Käsittele tätä havaintoa huomiota vaativana sääntöjen vakavuudella kaikille ylläpitäjille.",
       "healthUseReviewerVerdict": "Poista ylläpitäjän arvio ja näytä mallin arvio uudelleen.",
       "healthClearResults": "Poista viimeisimmän skannauksen tulokset kaikilta ylläpitäjiltä.",
-      "healthSettingsOpen": "Näytä tai piilota kuntotarkastuksen asetukset."
+      "healthSettingsOpen": "Näytä tai piilota kuntotarkastuksen asetukset.",
+      "healthMapMesh": "Lisää yksi Zigbee-verkon skannaus jonoon hyväksyttäväksi."
     },
     "guide": {
       "title": "Opas",
@@ -3666,7 +3668,32 @@
       "evidenceLastAutomaticBackup": "Viimeisin automaattinen varmuuskopio",
       "evidenceLastAttempt": "Viimeisin yritys",
       "problemBackupUnreachable": "Varmuuskopioita tehdään yhä, mutta uusimman tallennuspaikkaan ei saada yhteyttä",
-      "evidenceBackupDestinations": "Automaattiset varmuuskopiot tallennetaan kohteeseen"
+      "evidenceBackupDestinations": "Automaattiset varmuuskopiot tallennetaan kohteeseen",
+      "sectionRadio": "Radioverkot",
+      "problemZigbeeBridgeOffline": "Zigbee2MQTT ei ole yhteydessä, joten mihinkään Zigbee-laitteeseen ei saada yhteyttä",
+      "problemZigbeeAvailabilityOff": "Zigbee2MQTT ei ilmoita yhteydettömistä laitteista, joten Home Assistant ei tiedä, milloin jokin lakkaa vastaamasta",
+      "problemZigbeeNoRouters": "{count} Zigbee-laitetta eikä yhtään reititintä: jokainen keskustelee suoraan koordinaattorin kanssa",
+      "problemZigbeeInterviewFailed": "Zigbee2MQTT ei pystynyt viimeistelemään tämän laitteen käyttöönottoa",
+      "problemZigbeeRejoins": "Poistui Zigbee-verkosta {leaves} kertaa ja vaihtoi osoitetta {rejoins} kertaa Zigbee2MQTT:n käynnistyksen jälkeen",
+      "problemZigbeeChatty": "Lähettää noin {per_minute} Zigbee-viestiä minuutissa ja ruuhkauttaa verkon",
+      "problemZigbeeMeshUnmapped": "Zigbee-verkkoa ei ole kartoitettu, joten reitittimiä, joista muut laitteet riippuvat, ja heikkoja yhteyksiä ei löydetä",
+      "problemZigbeeSinglePoint": "Jos tämä reititin pettää, {count} laitetta menettää reittinsä koordinaattoriin",
+      "problemZigbeeWeakLink": "Sen paras Zigbee-yhteys on heikko: linkin laatu {lqi}/255",
+      "problemZigbeeBackupOld": "ZHA:n uusin koordinaattorin varmuuskopio on {days} päivää vanha",
+      "problemZigbeeBackupNone": "ZHA:lla ei ole koordinaattorin varmuuskopiota",
+      "manualZigbee2mqttSetting": "Muuta tämä Zigbee2MQTT:n asetuksista; Phoenix ei muuta niitä.",
+      "manualCheckZigbee2mqtt": "Tarkista, että Zigbee2MQTT ja sen koordinaattori ovat käynnissä.",
+      "coverageNoZigbee": "(ei Zigbee-verkkoa)",
+      "evidenceLqi": "Paras linkin laatu",
+      "evidenceMapTaken": "Verkko kartoitettu",
+      "evidenceLeaves": "Poistumiskerrat",
+      "evidenceRejoins": "Osoitteen vaihdot",
+      "evidenceSinceDays": "Päiviä Zigbee2MQTT:n käynnistyksestä",
+      "evidencePerMinute": "Viestejä minuutissa",
+      "evidenceLastBackup": "Viimeisin koordinaattorin varmuuskopio",
+      "mapMesh": "Kartoita verkko",
+      "mapMeshExplain": "Verkon kartoitus löytää reitittimet, joista muut laitteet riippuvat, ja heikot yhteydet. Se hidastaa Zigbee-verkkoa enintään kahden minuutin ajan ja käynnistyy vasta, kun olet hyväksynyt sen.",
+      "fixQueued": "Odottaa hyväksyntääsi kohdassa Hyväksynnät."
     }
   },
   "voice": {

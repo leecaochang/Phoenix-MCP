@@ -330,7 +330,8 @@
       "healthIgnoreModeInvalid": "Выберите, как долго игнорировать эту находку.",
       "approvalBatchContinueBoolean": "continue_on_failure должен быть true или false.",
       "healthVerdictInvalid": "Выберите «Вероятно, в порядке» или «Требует внимания».",
-      "healthScanRunning": "Дождитесь окончания сканирования."
+      "healthScanRunning": "Дождитесь окончания сканирования.",
+      "healthFixNeedsAgent": "Для исправления этой находки нужен агент проверки."
     },
     "agentchat": {
       "accessKey": "Ключ доступа",
@@ -3446,7 +3447,8 @@
       "healthMarkReal": "Считать эту находку требующей внимания, с важностью по правилам, для всех администраторов.",
       "healthUseReviewerVerdict": "Убрать оценку администратора и снова показать оценку модели.",
       "healthClearResults": "Удалить результаты последнего сканирования для всех администраторов.",
-      "healthSettingsOpen": "Показать или скрыть настройки проверки состояния."
+      "healthSettingsOpen": "Показать или скрыть настройки проверки состояния.",
+      "healthMapMesh": "Поставить одно сканирование mesh-сети Zigbee в очередь на одобрение."
     },
     "guide": {
       "title": "Руководство",
@@ -3827,7 +3829,32 @@
       "evidenceLastAutomaticBackup": "Последняя автоматическая резервная копия",
       "evidenceLastAttempt": "Последняя попытка",
       "problemBackupUnreachable": "Резервные копии по-прежнему создаются, но место хранения самой новой недоступно",
-      "evidenceBackupDestinations": "Автоматические резервные копии сохраняются в"
+      "evidenceBackupDestinations": "Автоматические резервные копии сохраняются в",
+      "sectionRadio": "Радиосети",
+      "problemZigbeeBridgeOffline": "Zigbee2MQTT не в сети, поэтому ни одно устройство Zigbee недоступно",
+      "problemZigbeeAvailabilityOff": "Zigbee2MQTT не сообщает об отключённых устройствах, поэтому Home Assistant не знает, когда устройство перестаёт отвечать",
+      "problemZigbeeNoRouters": "Устройств Zigbee: {count}, и ни одного роутера: каждое связано с координатором напрямую",
+      "problemZigbeeInterviewFailed": "Zigbee2MQTT не удалось завершить настройку этого устройства",
+      "problemZigbeeRejoins": "Выходов из сети Zigbee: {leaves}, смен адреса: {rejoins} с момента запуска Zigbee2MQTT",
+      "problemZigbeeChatty": "Отправляет около {per_minute} сообщений Zigbee в минуту и перегружает mesh-сеть",
+      "problemZigbeeMeshUnmapped": "Mesh-сеть Zigbee не нанесена на карту, поэтому нельзя найти роутеры, от которых зависят другие устройства, и слабые связи",
+      "problemZigbeeSinglePoint": "Если этот роутер выйдет из строя, устройств без пути к координатору: {count}",
+      "problemZigbeeWeakLink": "Его лучшая связь Zigbee слабая: качество связи {lqi} из 255",
+      "problemZigbeeBackupOld": "Самой новой резервной копии координатора ZHA дней: {days}",
+      "problemZigbeeBackupNone": "У ZHA нет резервной копии координатора",
+      "manualZigbee2mqttSetting": "Измените это в настройках Zigbee2MQTT, которые Phoenix не меняет.",
+      "manualCheckZigbee2mqtt": "Проверьте, что Zigbee2MQTT и его координатор работают.",
+      "coverageNoZigbee": "(нет сети Zigbee)",
+      "evidenceLqi": "Лучшее качество связи",
+      "evidenceMapTaken": "Карта mesh-сети",
+      "evidenceLeaves": "Выходов из сети",
+      "evidenceRejoins": "Смен адреса",
+      "evidenceSinceDays": "Дней с запуска Zigbee2MQTT",
+      "evidencePerMinute": "Сообщений в минуту",
+      "evidenceLastBackup": "Последняя копия координатора",
+      "mapMesh": "Составить карту сети",
+      "mapMeshExplain": "Карта mesh-сети показывает роутеры, от которых зависят другие устройства, и слабые связи. Сеть Zigbee замедляется на срок до двух минут, и сканирование запускается только после вашего одобрения.",
+      "fixQueued": "Ожидает вашего одобрения в разделе «Одобрения»."
     }
   }
 }

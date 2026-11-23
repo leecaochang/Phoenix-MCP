@@ -1303,7 +1303,8 @@
       "healthIgnoreModeInvalid": "この検出結果を無視する期間を選んでください。",
       "approvalBatchContinueBoolean": "continue_on_failure は true または false である必要があります。",
       "healthVerdictInvalid": "「おそらく問題なし」か「対応が必要」を選んでください。",
-      "healthScanRunning": "スキャンが終わるまでお待ちください。"
+      "healthScanRunning": "スキャンが終わるまでお待ちください。",
+      "healthFixNeedsAgent": "この検出結果の修正にはヘルスエージェントが必要です。"
     },
     "agentchat": {
       "accessKey": "アクセスキー",
@@ -3295,7 +3296,8 @@
       "healthMarkReal": "すべての管理者に対して、この検出結果をルールの重大度で対応が必要として扱います。",
       "healthUseReviewerVerdict": "管理者の判断を取り消し、モデルの判断を再び表示します。",
       "healthClearResults": "すべての管理者について前回のスキャン結果を削除します。",
-      "healthSettingsOpen": "ヘルスチェックの設定を表示または非表示にします。"
+      "healthSettingsOpen": "ヘルスチェックの設定を表示または非表示にします。",
+      "healthMapMesh": "Zigbee メッシュのスキャンを一回、承認待ちに追加します。"
     },
     "guide": {
       "title": "ガイド",
@@ -3660,7 +3662,32 @@
       "evidenceLastAutomaticBackup": "前回の自動バックアップ",
       "evidenceLastAttempt": "前回の試行",
       "problemBackupUnreachable": "バックアップは引き続き作成されていますが、最新のバックアップの保存先に接続できません",
-      "evidenceBackupDestinations": "自動バックアップの保存先"
+      "evidenceBackupDestinations": "自動バックアップの保存先",
+      "sectionRadio": "無線ネットワーク",
+      "problemZigbeeBridgeOffline": "Zigbee2MQTT がオフラインのため、どの Zigbee デバイスにも接続できません",
+      "problemZigbeeAvailabilityOff": "Zigbee2MQTT がオフラインのデバイスを報告しないため、Home Assistant は応答しなくなったデバイスを把握できません",
+      "problemZigbeeNoRouters": "Zigbee デバイスが {count} 台あるのにルーターがありません。すべてがコーディネーターと直接通信しています",
+      "problemZigbeeInterviewFailed": "Zigbee2MQTT はこのデバイスのセットアップを完了できませんでした",
+      "problemZigbeeRejoins": "Zigbee2MQTT の起動以来、Zigbee ネットワークから {leaves} 回離脱し、アドレスが {rejoins} 回変わりました",
+      "problemZigbeeChatty": "毎分約 {per_minute} 件の Zigbee メッセージを送信し、メッシュを混雑させています",
+      "problemZigbeeMeshUnmapped": "Zigbee メッシュのマップがないため、他のデバイスが依存しているルーターや弱いリンクを見つけられません",
+      "problemZigbeeSinglePoint": "このルーターが故障すると、{count} 台のデバイスがコーディネーターへの経路を失います",
+      "problemZigbeeWeakLink": "最も良い Zigbee リンクでも弱いです（リンク品質 {lqi}/255）",
+      "problemZigbeeBackupOld": "ZHA の最新のコーディネーターバックアップは {days} 日前のものです",
+      "problemZigbeeBackupNone": "ZHA にコーディネーターのバックアップがありません",
+      "manualZigbee2mqttSetting": "Zigbee2MQTT の設定で変更してください。Phoenix はその設定を変更しません。",
+      "manualCheckZigbee2mqtt": "Zigbee2MQTT とそのコーディネーターが動作しているか確認してください。",
+      "coverageNoZigbee": "（Zigbee ネットワークなし）",
+      "evidenceLqi": "最良のリンク品質",
+      "evidenceMapTaken": "メッシュのマップ作成",
+      "evidenceLeaves": "離脱回数",
+      "evidenceRejoins": "アドレス変更",
+      "evidenceSinceDays": "Zigbee2MQTT の起動からの日数",
+      "evidencePerMinute": "毎分のメッセージ数",
+      "evidenceLastBackup": "最新のコーディネーターバックアップ",
+      "mapMesh": "メッシュをマップ",
+      "mapMeshExplain": "メッシュのマップを作ると、他のデバイスが依存しているルーターと弱いリンクがわかります。Zigbee メッシュが最大二分間遅くなり、あなたが承認した後にだけ実行されます。",
+      "fixQueued": "承認でのあなたの承認を待っています。"
     }
   },
   "notification": {

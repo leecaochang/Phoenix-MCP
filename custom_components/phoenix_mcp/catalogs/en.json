@@ -987,7 +987,8 @@
       "healthMarkReal": "Treat this finding as needing attention, at the rules' severity, for every administrator.",
       "healthUseReviewerVerdict": "Remove the administrator's verdict and show the reviewing model's again.",
       "healthClearResults": "Remove the last scan's results for every administrator.",
-      "healthSettingsOpen": "Show or hide the Health Checkup settings."
+      "healthSettingsOpen": "Show or hide the Health Checkup settings.",
+      "healthMapMesh": "Queue one Zigbee mesh scan for your approval."
     },
     "guide": {
       "title": "Guide",
@@ -2726,7 +2727,8 @@
       "healthIgnoreModeInvalid": "Choose how long to ignore this finding.",
       "approvalBatchContinueBoolean": "continue_on_failure must be true or false.",
       "healthVerdictInvalid": "Choose Probably Fine or Needs Attention.",
-      "healthScanRunning": "Wait for the scan to finish first."
+      "healthScanRunning": "Wait for the scan to finish first.",
+      "healthFixNeedsAgent": "This finding's fix needs the Health agent."
     },
     "mesaSuggestion": {
       "baseline_note": " Prohibited matches the built-in baseline for this domain, so the profile makes that intent explicit. To allow agent control behind admin approval instead, choose Confirm in Profile Editor before saving; approval applies while MESA is enforced.",
@@ -3678,7 +3680,32 @@
       "evidenceLastAutomaticBackup": "Last automatic backup",
       "evidenceLastAttempt": "Last attempt",
       "problemBackupUnreachable": "Backups are still being made, but the place storing the newest one can't be reached",
-      "evidenceBackupDestinations": "Automatic backups go to"
+      "evidenceBackupDestinations": "Automatic backups go to",
+      "sectionRadio": "Radio networks",
+      "problemZigbeeBridgeOffline": "Zigbee2MQTT is offline, so no Zigbee device can be reached",
+      "problemZigbeeAvailabilityOff": "Zigbee2MQTT doesn't report offline devices, so Home Assistant can't tell when one stops responding",
+      "problemZigbeeNoRouters": "{count} Zigbee devices and no router: each one talks to the coordinator directly",
+      "problemZigbeeInterviewFailed": "Zigbee2MQTT couldn't finish setting up this device",
+      "problemZigbeeRejoins": "Left the Zigbee network {leaves} times and changed address {rejoins} times since Zigbee2MQTT started",
+      "problemZigbeeChatty": "Sends about {per_minute} Zigbee messages a minute, crowding the mesh",
+      "problemZigbeeMeshUnmapped": "The Zigbee mesh isn't mapped, so routers other devices depend on and weak links can't be found",
+      "problemZigbeeSinglePoint": "If this router fails, {count} devices lose their path to the coordinator",
+      "problemZigbeeWeakLink": "Its best Zigbee link is weak: link quality {lqi} of 255",
+      "problemZigbeeBackupOld": "ZHA's newest coordinator backup is {days} days old",
+      "problemZigbeeBackupNone": "ZHA has no coordinator backup",
+      "manualZigbee2mqttSetting": "Change this in Zigbee2MQTT's settings, which Phoenix doesn't change.",
+      "manualCheckZigbee2mqtt": "Check that Zigbee2MQTT and its coordinator are running.",
+      "coverageNoZigbee": "(no Zigbee network)",
+      "evidenceLqi": "Best link quality",
+      "evidenceMapTaken": "Mesh mapped",
+      "evidenceLeaves": "Times it left",
+      "evidenceRejoins": "Address changes",
+      "evidenceSinceDays": "Days since Zigbee2MQTT started",
+      "evidencePerMinute": "Messages a minute",
+      "evidenceLastBackup": "Last coordinator backup",
+      "mapMesh": "Map the mesh",
+      "mapMeshExplain": "Mapping the mesh finds routers other devices depend on, and weak links. It slows the Zigbee mesh for up to two minutes, and runs only after you approve it.",
+      "fixQueued": "Waiting for your approval in Approvals."
     }
   },
   "notification": {

@@ -855,7 +855,8 @@
       "healthIgnoreModeInvalid": "请选择忽略此发现的时长。",
       "approvalBatchContinueBoolean": "continue_on_failure 必须为 true 或 false。",
       "healthVerdictInvalid": "请选择“可能正常”或“需要处理”。",
-      "healthScanRunning": "请等待扫描完成。"
+      "healthScanRunning": "请等待扫描完成。",
+      "healthFixNeedsAgent": "此发现的修复需要健康代理。"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -3295,7 +3296,8 @@
       "healthMarkReal": "为所有管理员将此发现按规则的严重程度视为需要处理。",
       "healthUseReviewerVerdict": "移除管理员的判断，重新显示模型的判断。",
       "healthClearResults": "为所有管理员删除上次扫描的结果。",
-      "healthSettingsOpen": "显示或隐藏健康检查设置。"
+      "healthSettingsOpen": "显示或隐藏健康检查设置。",
+      "healthMapMesh": "将一次 Zigbee 网状网络扫描加入队列，等待你的批准。"
     },
     "guide": {
       "title": "指南",
@@ -3660,7 +3662,32 @@
       "evidenceLastAutomaticBackup": "上次自动备份",
       "evidenceLastAttempt": "上次尝试",
       "problemBackupUnreachable": "备份仍在进行，但存放最新备份的位置当前无法访问",
-      "evidenceBackupDestinations": "自动备份保存到"
+      "evidenceBackupDestinations": "自动备份保存到",
+      "sectionRadio": "无线网络",
+      "problemZigbeeBridgeOffline": "Zigbee2MQTT 已离线，无法连接任何 Zigbee 设备",
+      "problemZigbeeAvailabilityOff": "Zigbee2MQTT 不报告离线设备，所以 Home Assistant 无法知道设备何时停止响应",
+      "problemZigbeeNoRouters": "有 {count} 个 Zigbee 设备，却没有路由器：每个设备都直接与协调器通信",
+      "problemZigbeeInterviewFailed": "Zigbee2MQTT 未能完成此设备的设置",
+      "problemZigbeeRejoins": "自 Zigbee2MQTT 启动以来，离开 Zigbee 网络 {leaves} 次，地址变更 {rejoins} 次",
+      "problemZigbeeChatty": "每分钟发送约 {per_minute} 条 Zigbee 消息，使网状网络拥堵",
+      "problemZigbeeMeshUnmapped": "Zigbee 网状网络尚未绘制地图，所以无法找到其他设备依赖的路由器和弱链路",
+      "problemZigbeeSinglePoint": "如果此路由器故障，{count} 个设备将失去通往协调器的路径",
+      "problemZigbeeWeakLink": "它最好的 Zigbee 链路也很弱：链路质量 {lqi}/255",
+      "problemZigbeeBackupOld": "ZHA 最新的协调器备份已有 {days} 天",
+      "problemZigbeeBackupNone": "ZHA 没有协调器备份",
+      "manualZigbee2mqttSetting": "请在 Zigbee2MQTT 的设置中更改，Phoenix 不会更改这些设置。",
+      "manualCheckZigbee2mqtt": "请检查 Zigbee2MQTT 及其协调器是否正在运行。",
+      "coverageNoZigbee": "（没有 Zigbee 网络）",
+      "evidenceLqi": "最佳链路质量",
+      "evidenceMapTaken": "网状网络地图",
+      "evidenceLeaves": "离开次数",
+      "evidenceRejoins": "地址变更",
+      "evidenceSinceDays": "Zigbee2MQTT 启动后的天数",
+      "evidencePerMinute": "每分钟消息数",
+      "evidenceLastBackup": "最近一次协调器备份",
+      "mapMesh": "绘制网状网络地图",
+      "mapMeshExplain": "绘制网状网络地图可以找出其他设备依赖的路由器和弱链路。它会使 Zigbee 网状网络变慢最多两分钟，并且只在你批准后运行。",
+      "fixQueued": "正在审批中等待你的批准。"
     }
   },
   "notification": {

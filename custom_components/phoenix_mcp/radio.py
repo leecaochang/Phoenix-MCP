@@ -11,6 +11,7 @@ key material, and a field added upstream must not leak.
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime
 import json
 import logging
 import math
@@ -1846,41 +1847,28 @@ def _get_zha_gateway(hass: HomeAssistant) -> Any:
     return get_zha_gateway(hass)
 
 
-async def async_scan_zha_topology(
-    hass: HomeAssistant, visible_ieees: set[str]
+def _zha_devices(app: Any, visible_ieees: set[str]) -> tuple[Any, list[Any], list[Any]]:
+    """The coordinator, the visible devices, and those whose neighbor tables a scan reads."""
+    coordinator = getattr(app, "_device", None)
+    visible = {ieee.lower() for ieee in visible_ieees}
+    scoped_devices = [
+        device
+        for device in list(app.devices.values())
+        if str(getattr(device, "ieee", "")).lower() in visible
+    ]
+    scan_devices = [
+        device
+        for device in scoped_devices
+        if bool(getattr(getattr(device, "node_desc", None), "is_router", False))
+        or device is coordinator
+    ]
+    return coordinator, scoped_devices, scan_devices
+
+
+def _zha_topology_snapshot(
+    topology: Any, coordinator: Any, scoped_devices: list[Any], scan_devices: list[Any]
 ) -> dict[str, Any]:
-    """Scan only key-visible ZHA routers and return an internal raw map.
-
-    Uses zigpy directly, as ZHA's websocket update has no result. The returned IEEE values
-    must pass through :func:`project_zigbee_topology`.
-    """
-    try:
-        gateway = _get_zha_gateway(hass)
-        app = gateway.application_controller
-        topology = app.topology
-        devices = list(app.devices.values())
-        coordinator = getattr(app, "_device", None)
-        visible = {ieee.lower() for ieee in visible_ieees}
-        scoped_devices = [
-            device
-            for device in devices
-            if str(getattr(device, "ieee", "")).lower() in visible
-        ]
-        scan_devices = [
-            device
-            for device in scoped_devices
-            if bool(getattr(getattr(device, "node_desc", None), "is_router", False))
-            or device is coordinator
-        ]
-        await asyncio.wait_for(
-            topology.scan(devices=scan_devices),
-            ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
-        )
-    except TimeoutError:
-        raise
-    except Exception as exc:  # HA/zigpy internals vary by release
-        raise RadioError(f"ZHA topology scan failed: {exc}") from exc
-
+    """Nodes and neighbor links from zigpy's neighbor tables as they stand."""
     nodes: list[dict[str, Any]] = []
     if coordinator is not None:
         nodes.append({"ieeeAddr": str(coordinator.ieee), "type": "Coordinator"})
@@ -1928,6 +1916,56 @@ async def async_scan_zha_topology(
                     }
                 )
     return {"nodes": nodes, "links": links}
+
+
+async def async_scan_zha_topology(
+    hass: HomeAssistant, visible_ieees: set[str]
+) -> dict[str, Any]:
+    """Scan only key-visible ZHA routers and return an internal raw map.
+
+    Uses zigpy directly, as ZHA's websocket update has no result. The returned IEEE values
+    must pass through :func:`project_zigbee_topology`.
+    """
+    try:
+        gateway = _get_zha_gateway(hass)
+        app = gateway.application_controller
+        topology = app.topology
+        coordinator, scoped_devices, scan_devices = _zha_devices(app, visible_ieees)
+        await asyncio.wait_for(
+            topology.scan(devices=scan_devices),
+            ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
+        )
+    except TimeoutError:
+        raise
+    except Exception as exc:  # HA/zigpy internals vary by release
+        raise RadioError(f"ZHA topology scan failed: {exc}") from exc
+    return _zha_topology_snapshot(topology, coordinator, scoped_devices, scan_devices)
+
+
+def zha_cached_topology(hass: HomeAssistant, visible_ieees: set[str]) -> dict[str, Any]:
+    """ZHA's neighbor tables from its own last scan, read without scanning the mesh again.
+
+    zigpy rescans on its own schedule, so this costs the mesh nothing. The returned IEEE
+    values must pass through :func:`project_zigbee_topology`.
+    """
+    try:
+        app = _get_zha_gateway(hass).application_controller
+        coordinator, scoped_devices, scan_devices = _zha_devices(app, visible_ieees)
+        return _zha_topology_snapshot(app.topology, coordinator, scoped_devices, scan_devices)
+    except Exception as exc:  # HA/zigpy internals vary by release
+        raise RadioError(f"ZHA neighbor tables could not be read: {exc}") from exc
+
+
+def zha_backup_times(hass: HomeAssistant) -> list[datetime]:
+    """When ZHA's coordinator backups were taken; only their times, never their contents.
+
+    A backup holds the network key, so nothing else of it is read.
+    """
+    try:
+        backups = list(_get_zha_gateway(hass).application_controller.backups)
+    except Exception as exc:  # HA/zigpy internals vary by release
+        raise RadioError(f"ZHA backups could not be read: {exc}") from exc
+    return [when for backup in backups if isinstance(when := getattr(backup, "backup_time", None), datetime)]
 
 
 async def async_scan_zigbee_topology(
