@@ -38,6 +38,7 @@ from .battery import BatteryPoint, estimate_battery
 from .context import ScanContext
 from .control import control_map
 from .findings import Finding
+from . import security
 from .mesh import mesh as find_mesh_problems
 from .unused import unused as find_unused
 from .plausible import impossible_reading, stuck_reading
@@ -788,6 +789,18 @@ async def tidy(ctx: ScanContext) -> list[Finding]:
 async def radio(ctx: ScanContext) -> list[Finding]:
     """The Zigbee mesh (the bridge, devices that keep leaving, what its map shows) and Thread."""
     return await find_mesh_problems(ctx, ctx.data.health_store.mesh_maps)
+
+
+# Security Checkup ---------------------------------------------------------------------------
+
+async def signin(ctx: ScanContext) -> list[Finding]:
+    """Failed sign-ins, bans switched off, administrators without a second factor, new sign-in places."""
+    return await security.signin(ctx)
+
+
+async def access(ctx: ScanContext) -> list[Finding]:
+    """Long-lived tokens, users and administrators added, integrations added lately, restarts."""
+    return await security.access(ctx)
 
 
 # Database noise -----------------------------------------------------------------------------

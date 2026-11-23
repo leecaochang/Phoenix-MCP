@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["health", "checkup", "scan", "model", "thresholds", "sections"], "sectionKeywords": { "health": ["turn off", "Health workspace"], "health-model": ["account", "model", "provider", "Health agent", "summary", "review"], "thresholds": ["battery", "offline", "idle", "database"], "sections": ["turn off a section"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
+{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["health", "checkup", "scan", "model", "thresholds", "sections", "security", "security checkup"], "sectionKeywords": { "health": ["turn off", "Health workspace"], "health-model": ["account", "model", "provider", "Health agent", "summary", "review"], "thresholds": ["battery", "offline", "idle", "database"], "sections": ["turn off a section"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
 ---
 Turn the Health checkup on or off, choose the model it uses, and set the thresholds it ranks by. Every administrator shares these settings. A change applies from the next scan.
 
@@ -8,6 +8,12 @@ Turn the Health checkup on or off, choose the model it uses, and set the thresho
 Shows the [Health workspace](guide:workspace.health). On by default.
 
 Turning it off hides the workspace, stops a running scan, and ends every administrator's Health access. The last report, ignored findings, and these settings stay for when you turn it on again.
+
+## {{label:health.securityEnableLabel}} {#security}
+
+Adds the Security Checkup to every scan: who can sign in to Home Assistant, from where, and what changed. On by default. Its sections are listed under **{{label:health.securityTitle}}** in **{{label:health.setSections}}**.
+
+Its findings are only ever explained, never judged by the AI model. An AI model in the cloud sees them with names and addresses hidden; a model on a server at home sees them as they are.
 
 ## The model {#health-model}
 

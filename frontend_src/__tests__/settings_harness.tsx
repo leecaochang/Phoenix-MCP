@@ -43,7 +43,7 @@ export function mockSettingsApi(): void {
   vi.mocked(api.getDecisionProviders).mockResolvedValue({ instances: [], provider_types: [] } as never);
   vi.mocked(api.getHealthSettings).mockResolvedValue({
     battery_high_days: 14, battery_medium_days: 60, battery_empty_level: 10, offline_grace_minutes: 60,
-    automation_idle_days: 90, database_window_days: 1, sections: {}, instance_id: "", model: "",
+    automation_idle_days: 90, database_window_days: 1, sections: {}, security_enabled: true, instance_id: "", model: "",
   });
 }
 

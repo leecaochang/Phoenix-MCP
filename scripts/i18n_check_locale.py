@@ -233,6 +233,7 @@ ALLOW_IDENTICAL = frozenset({
 # Chinese value such as "Token" pass silently.
 ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     "da": frozenset({
+        "panel.health.evidenceClient",
         "panel.agentchat.healthUsing",
         "panel.health.setModel",
         "panel.health.colProblem",
@@ -298,6 +299,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "de": frozenset({
+        "panel.health.evidenceClient",
+        "panel.health.evidenceRestarts",
         "panel.health.colProblem",
         "panel.health.colStatus",
         "panel.health.excludeLabels",
@@ -377,6 +380,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "fr": frozenset({
+        "panel.health.evidenceClient",
         "panel.health.colSection",
         "panel.health.sectionBatteries",
         "panel.routing.localAccount",  # "Local", the same word in this language
@@ -419,6 +423,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.expiryMinutes",               # "Minutes"
     }),
     "es": frozenset({
+        "panel.health.evidenceClient",
         "panel.routing.localAccount",  # "Local", the same word in this language
         "panel.settings.providerLocalSystemOne",  # "Local / System One", the same words in this language
         "panel.approvals.previewKindScript",  # "Scripts ({count})", Home Assistant's Spanish term
@@ -457,6 +462,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepPersona",
     }),
     "it": frozenset({
+        "panel.health.evidenceClient",
         "panel.health.colArea",
         "panel.health.area",
         "panel.health.sectionDatabase",
@@ -521,6 +527,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "nb": frozenset({
+        "panel.health.evidenceClient",
         "panel.health.colProblem",
         "panel.health.colStatus",
         "panel.health.sectionDatabase",
@@ -567,6 +574,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.conversations.source.agentcli",  # "Agent Chat", a Phoenix product name
     }),
     "nl": frozenset({
+        "panel.health.evidenceClient",
+        "panel.health.evidenceRestarts",
         "panel.agentchat.healthUsing",
         "panel.health.setModel",
         "panel.health.colItem",
@@ -696,6 +705,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.agentchat.toolResult",      # "<code>{name}</code>: {summary}"
     }),
     "sv": frozenset({
+        "panel.health.evidenceClient",
         "panel.health.colProblem",
         "panel.health.colStatus",
         "panel.health.sectionSystem",

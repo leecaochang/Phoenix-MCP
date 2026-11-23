@@ -874,6 +874,8 @@
 .phx-local-tab:focus-visible { outline: 2px solid var(--phx-focus); outline-offset: -2px; }
 .phx-setting-checks { border-bottom: 1px solid var(--phx-divider); }
 .phx-setting-checks > .toggle-row { padding: 8px 0; border-bottom: none; }
+/* A group heading inside a list of switches, such as the Security Checkup's sections. */
+.phx-setting-checks > .phx-section-title { margin: 12px 0 0; }
 /* A group ending its section, or followed by a folded section (which draws its own rule) or by
    the action it chooses for, ends without a rule. */
 .phx-setting-checks:is(:last-child, :has(+ .phx-disclosure, + .phx-window-actions, + .settings-divider)) { border-bottom: none; }

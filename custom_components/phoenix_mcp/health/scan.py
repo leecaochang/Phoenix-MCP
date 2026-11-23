@@ -33,6 +33,7 @@ from .context import ScanContext
 from .findings import Finding
 from .fixes import FIX_KINDS
 from .scope import FixBinding, HealthScope
+from .store import SECURITY_SECTIONS
 from .update_review import review_updates
 
 _LOGGER = logging.getLogger(__name__)
@@ -42,6 +43,7 @@ _CALLING_SECTIONS = frozenset({"logs", "references"})
 SECTION_ORDER = (
     "integrations", "devices", "silent", "system", "problems", "batteries", "updates",
     "repairs", "statistics", "automations", "references", "control", "tidy", "radio", "logs", "database",
+    "signin", "access",
 )
 SECTION_SECONDS = 90
 # How far back, and how many, Home Assistant starts the review is told about.
@@ -159,7 +161,8 @@ async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
     findings: list[Finding] = []
     cancelled = False
     for name in SECTION_ORDER:
-        if not store.settings.sections.get(name, True):
+        if not store.settings.sections.get(name, True) or (
+                name in SECURITY_SECTIONS and not store.settings.security_enabled):
             ctx.cover(name).status = "off"
             progress["sections"][name] = "off"
             continue

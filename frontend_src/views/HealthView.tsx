@@ -55,7 +55,12 @@ export const SECTION_KEYS: Record<string, string> = {
   radio: "health.sectionRadio",
   logs: "health.sectionLogs",
   database: "health.sectionDatabase",
+  signin: "health.sectionSignin",
+  access: "health.sectionAccess",
 };
+
+/** The Security Checkup's sections, run only while it is switched on. */
+export const SECURITY_SECTIONS = new Set(["signin", "access"]);
 
 const PROBLEM_KEYS: Record<string, string> = {
   references_broken: "health.problemReferencesBroken",
@@ -116,6 +121,17 @@ const PROBLEM_KEYS: Record<string, string> = {
   zigbee_backup_old: "health.problemZigbeeBackupOld",
   zigbee_backup_none: "health.problemZigbeeBackupNone",
   zigbee_mqtt_backlog: "health.problemZigbeeMqttBacklog",
+  signin_failed: "health.problemSigninFailed",
+  signin_bans_off: "health.problemSigninBansOff",
+  signin_admin_no_mfa: "health.problemSigninAdminNoMfa",
+  signin_many_admins: "health.problemSigninManyAdmins",
+  signin_new_place: "health.problemSigninNewPlace",
+  token_unused: "health.problemTokenUnused",
+  token_used_outside: "health.problemTokenUsedOutside",
+  user_added: "health.problemUserAdded",
+  user_new_admin: "health.problemUserNewAdmin",
+  integrations_added: "health.problemIntegrationsAdded",
+  restarts: "health.problemRestarts",
   helper_unused: "health.problemHelperUnused",
   script_unused: "health.problemScriptUnused",
   thread_no_credentials: "health.problemThreadNoCredentials",
@@ -140,6 +156,14 @@ const MANUAL_KEYS: Record<string, string> = {
   zigbee2mqtt_setting: "health.manualZigbee2mqttSetting",
   check_zigbee2mqtt: "health.manualCheckZigbee2mqtt",
   check_mqtt_broker: "health.manualCheckMqttBroker",
+  check_signins: "health.manualCheckSignins",
+  network_settings: "health.manualNetworkSettings",
+  set_up_mfa: "health.manualSetUpMfa",
+  review_users: "health.manualReviewUsers",
+  review_sessions: "health.manualReviewSessions",
+  delete_token: "health.manualDeleteToken",
+  review_token: "health.manualReviewToken",
+  review_integrations: "health.manualReviewIntegrations",
   thread_credentials: "health.manualThreadCredentials",
   thread_settings: "health.manualThreadSettings",
   thread_border_router: "health.manualThreadBorderRouter",
@@ -576,6 +600,17 @@ function haPath(finding: HealthFinding): string | null {
       default: return null;
     }
   }
+  if (SECURITY_SECTIONS.has(finding.section)) {
+    // Where Home Assistant shows people, sessions and its own settings.
+    if (finding.object_kind === "user") return "/config/users";
+    if (finding.object_kind === "token") return "/profile/security";
+    switch (finding.object_id) {
+      case "http_bans": return "/config/network";
+      case "admins": return "/config/users";
+      case "integrations_added": return "/config/integrations/dashboard";
+      default: return "/config/logs";
+    }
+  }
   if (finding.section === "radio" && finding.object_kind === "system") {
     // A network as a whole: its own page in Home Assistant, never the log.
     if (finding.object_id.startsWith("thread")) return "/config/thread";
@@ -632,6 +667,20 @@ const EVIDENCE_KEYS: Record<string, string> = {
   channel: "health.evidenceChannel",
   queued: "health.evidenceQueued",
   last_triggered: "health.evidenceLastTriggered",
+  addresses: "health.evidenceAddresses",
+  address: "health.evidenceAddress",
+  login_attempts_threshold: "health.evidenceLoginThreshold",
+  ip_ban_enabled: "health.evidenceIpBanEnabled",
+  users: "health.evidenceUsers",
+  user: "health.evidenceUser",
+  client: "health.evidenceClient",
+  last_used: "health.evidenceLastUsed",
+  signed_in: "health.evidenceSignedIn",
+  created: "health.evidenceCreated",
+  added: "health.evidenceAdded",
+  integrations: "health.evidenceIntegrations",
+  restarts: "health.evidenceRestarts",
+  crashed: "health.evidenceCrashed",
 };
 
 function evidenceValue(key: string, value: unknown) {
@@ -640,7 +689,8 @@ function evidenceValue(key: string, value: unknown) {
       ? <a href={value} target="_blank" rel="noopener noreferrer" data-help="help.healthReleaseNotes">{value}</a>
       : null;
   }
-  if ((key === "last_automatic_backup" || key === "last_attempt" || key === "map_taken" || key === "last_backup" || key === "last_triggered")
+  if ((key === "last_automatic_backup" || key === "last_attempt" || key === "map_taken" || key === "last_backup" || key === "last_triggered"
+    || key === "last_used" || key === "signed_in" || key === "created" || key === "added")
     && typeof value === "string") return formatDateTime(value);
   if (key === "drivers" && Array.isArray(value)) {
     // Each automation, what it does to the device, through what, and when it runs.
@@ -655,6 +705,9 @@ function evidenceValue(key: string, value: unknown) {
     return <ul>{value.map((spell, i) => Array.isArray(spell) && (
       <li key={i}>{t("health.evidenceSpell", { from: formatDateTime(String(spell[0])), to: formatDateTime(String(spell[1])) })}</li>
     ))}</ul>;
+  }
+  if ((key === "restarts" || key === "crashed") && Array.isArray(value)) {
+    return <ul>{value.map((item, i) => <li key={i}>{formatDateTime(String(item))}</li>)}</ul>;
   }
   if (Array.isArray(value)) {
     return key === "samples"
@@ -1013,9 +1066,28 @@ export function HealthSettingsBody() {
     }
   };
   const sectionHelp = t("help.healthSetSection");
+  const sectionRow = (name: string) => (
+    <div key={name} className="toggle-row" {...helpRow(sectionHelp)}>
+      <SettingLabel help={sectionHelp}><span>{sectionLabel(name)}</span></SettingLabel>
+      <label className={`toggle-switch${saving ? " disabled" : ""}`}>
+        <input type="checkbox" aria-label={sectionLabel(name)} data-help="help.healthSetSection" checked={settings.sections[name] !== false}
+          disabled={saving} onChange={(e) => void save({ sections: { ...settings.sections, [name]: e.target.checked } })} />
+        <span className="toggle-switch-track" />
+      </label>
+    </div>
+  );
   return (
     <div className="phx-health-settings-body" data-guide="window.settingsHealth#thresholds">
       {error && <ErrorMsg msg={error} />}
+      <div className="toggle-row" {...helpRow(t("help.healthSecurityEnable"))}>
+        <SettingLabel help={t("help.healthSecurityEnable")}><span>{t("health.securityEnableLabel")}</span></SettingLabel>
+        <label className={`toggle-switch${saving ? " disabled" : ""}`}>
+          <input type="checkbox" aria-label={t("health.securityEnableLabel")} data-help="help.healthSecurityEnable"
+            checked={settings.security_enabled !== false} disabled={saving}
+            onChange={(e) => void save({ security_enabled: e.target.checked })} />
+          <span className="toggle-switch-track" />
+        </label>
+      </div>
       <HealthModelChoice settings={settings} saving={saving} save={save} />
       <section className="phx-settings-section" aria-labelledby="phx-health-set-batteries">
         <h3 id="phx-health-set-batteries" className="phx-section-title">{t("health.sectionBatteries")}</h3>
@@ -1035,16 +1107,11 @@ export function HealthSettingsBody() {
       </section>
       <Disclosure title={t("health.setSections")} guide="window.settingsHealth#sections" help="settings.healthSectionsHelp">
         <div className="phx-setting-checks">
-          {Object.keys(SECTION_KEYS).map((name) => (
-            <div key={name} className="toggle-row" {...helpRow(sectionHelp)}>
-              <SettingLabel help={sectionHelp}><span>{sectionLabel(name)}</span></SettingLabel>
-              <label className={`toggle-switch${saving ? " disabled" : ""}`}>
-                <input type="checkbox" aria-label={sectionLabel(name)} data-help="help.healthSetSection" checked={settings.sections[name] !== false}
-                  disabled={saving} onChange={(e) => void save({ sections: { ...settings.sections, [name]: e.target.checked } })} />
-                <span className="toggle-switch-track" />
-              </label>
-            </div>
-          ))}
+          {Object.keys(SECTION_KEYS).filter((name) => !SECURITY_SECTIONS.has(name)).map(sectionRow)}
+          {settings.security_enabled !== false && <>
+            <h4 className="phx-section-title">{t("health.securityTitle")}</h4>
+            {Object.keys(SECTION_KEYS).filter((name) => SECURITY_SECTIONS.has(name)).map(sectionRow)}
+          </>}
         </div>
       </Disclosure>
     </div>

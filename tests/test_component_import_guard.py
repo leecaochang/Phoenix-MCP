@@ -35,6 +35,7 @@ EXECUTOR_ONLY = {
     ("recorder_queries.py", "read_all_statistic_issues"),
     ("recorder_queries.py", "count_state_rows"),
     ("recorder_queries.py", "count_distinct_states"),
+    ("recorder_queries.py", "read_events"),
     ("recorder_queries.py", "read_recorder_runs"),
     ("tools/statistics_repair.py", "read_statistic_state"),
     ("tools/statistics_repair.py", "_unit_map"),

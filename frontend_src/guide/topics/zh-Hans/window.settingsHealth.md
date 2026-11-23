@@ -9,6 +9,12 @@
 
 关闭后会隐藏该工作区，停止正在运行的扫描，并结束每位管理员的健康访问权限。上次的报告、被忽略的发现和这些设置会保留，供你再次开启时使用。
 
+## {{label:health.securityEnableLabel}} {#security}
+
+让每次扫描都包含安全检查：谁能登录 Home Assistant、从哪里登录，以及有什么变化。默认开启。它的部分列在 **{{label:health.setSections}}** 中的 **{{label:health.securityTitle}}** 下。
+
+它的发现只做解释，从不由 AI 模型判断。云端的 AI 模型看到的版本隐藏了名称和地址；家中服务器上的模型看到原样。
+
 ## 模型 {#health-model}
 
 **{{label:health.setAccount}}** 和 **{{label:health.setModel}}** 选择健康代理在 Agent Chat 中使用的 AI 账户，以及[审阅](guide:window.healthSummary#review)并总结每次扫描的账户。默认的 **{{label:health.setAccountChat}}** 使用 Agent Chat 当前设置的账户和模型。

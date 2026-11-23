@@ -14,9 +14,13 @@ from homeassistant.core import HomeAssistant
 from ..access_key_store import HealthGrantKey
 from ..audit import Outcome
 from ..const import HEALTH_FINDING_TOOL
+from ..provider_constants import AGENT_CHAT_LOCAL_SERVER_KINDS
+from ..request_authority import acting_model
 from ..tool_common import _tool_error, _tool_success
 from ..tools.discovery import _repair_ref
 from .fixes import FIX_KINDS
+from .security import masked
+from .store import SECURITY_SECTIONS
 
 _HIDDEN_KEYS = ("agent_hidden", "fingerprint")
 
@@ -79,6 +83,12 @@ def health_instructions() -> str:
     )
 
 
+def _runs_at_home() -> bool:
+    """Whether the model asking runs on a server in the home (Ollama or a local OpenAI-compatible one)."""
+    model = acting_model.get()
+    return model is not None and model[0] in AGENT_CHAT_LOCAL_SERVER_KINDS
+
+
 async def run_get_finding(arguments: dict, access_key: HealthGrantKey, hass: HomeAssistant,
                           data: Any) -> tuple[dict, Outcome, str]:
     """One finding of the stored report as this grant may see it, or not found."""
@@ -89,6 +99,9 @@ async def run_get_finding(arguments: dict, access_key: HealthGrantKey, hass: Hom
     if finding is None or finding.get("agent_hidden"):
         return _tool_error("No finding with this ref in the current scan."), "not_found", HEALTH_FINDING_TOOL
     body = {key: value for key, value in finding.items() if key not in _HIDDEN_KEYS}
+    if finding.get("section") in SECURITY_SECTIONS and not _runs_at_home():
+        # People and addresses stay at home: a cloud model reads labels instead.
+        body = masked(body)
     fix = finding.get("fix")
     if isinstance(fix, dict) and fix.get("kind") in FIX_KINDS:
         kind = FIX_KINDS[fix["kind"]]

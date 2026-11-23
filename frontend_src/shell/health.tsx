@@ -280,6 +280,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
           <p className="modal-body-text">{t("health.consentIntro")}</p>
           <ul className="phx-health-consent">
             <li>{t("health.consentRead")}</li>
+            <li>{t("health.consentSecurity")}</li>
             <li>{t("health.consentWrite")}</li>
             <li>{t("health.consentTime")}</li>
             <li>{t("health.consentAudit")}</li>

@@ -19,6 +19,7 @@ from ..agent_turn import UNTRUSTED_TOOL_DATA, _headless_call_seconds, _run_headl
 from ..const import HEALTH_CLIENT_IP
 from ..llm.accounts import _get_secret_store
 from ..llm.factory import build_provider
+from .store import SECURITY_SECTIONS
 from .triage import effective
 
 _EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
@@ -52,7 +53,8 @@ def summary_payload(scan: dict[str, Any], verdicts: dict[str, Any] | None = None
     judged = []
     probably_fine = 0
     for item in scan.get("findings", []):
-        if item.get("agent_hidden"):
+        # Security findings name people and addresses; they are explained one at a time, never summarized.
+        if item.get("agent_hidden") or item.get("section") in SECURITY_SECTIONS:
             continue
         verdict, severity = effective(item, (verdicts or {}).get(str(item.get("ref"))))
         if verdict == "expected":

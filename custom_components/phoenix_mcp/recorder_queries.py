@@ -6,6 +6,7 @@ from calendar import monthrange
 import csv
 from dataclasses import dataclass
 import io
+import json
 import logging
 import math
 import time
@@ -348,6 +349,33 @@ def count_distinct_states(hass: HomeAssistant, entity_ids: list[str], since: dat
     )
     with session_scope(hass=hass, read_only=True) as session:
         return {str(entity_id): int(count) for entity_id, count in session.execute(query) if entity_id}
+
+
+def read_events(hass: HomeAssistant, event_types: list[str], since: datetime, limit: int = 200) -> list[dict[str, Any]]:
+    """Recorded events of these types since ``since``, newest first, with their data. Recorder executor only."""
+    # Local: optional component, imported only when this path runs.
+    from homeassistant.components.recorder.db_schema import EventData, Events, EventTypes
+    from homeassistant.components.recorder.util import session_scope
+    from sqlalchemy import select
+
+    query = (
+        select(EventTypes.event_type, Events.time_fired_ts, EventData.shared_data)
+        .join(EventTypes, Events.event_type_id == EventTypes.event_type_id)
+        .outerjoin(EventData, Events.data_id == EventData.data_id)
+        .where(EventTypes.event_type.in_(event_types), Events.time_fired_ts >= since.timestamp())
+        .order_by(Events.time_fired_ts.desc())
+        .limit(limit)
+    )
+    rows: list[dict[str, Any]] = []
+    with session_scope(hass=hass, read_only=True) as session:
+        for event_type, fired, shared in session.execute(query):
+            try:
+                payload = json.loads(shared) if shared else {}
+            except ValueError:
+                payload = {}
+            rows.append({"type": str(event_type), "at": datetime.fromtimestamp(float(fired), tz=dt_util.UTC),
+                         "data": payload if isinstance(payload, dict) else {}})
+    return rows
 
 
 def read_recorder_runs(hass: HomeAssistant, since: datetime) -> list[dict[str, Any]]:

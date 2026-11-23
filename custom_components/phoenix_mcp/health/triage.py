@@ -35,6 +35,7 @@ from ..recorder_queries import local_iso
 from ..redaction import redact_secrets_in_text
 from ..routing.decision_provider import DecisionProvider, _evaluate_guarded
 from ..routing.decision_types import confident_choice
+from .store import SECURITY_SECTIONS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -174,10 +175,11 @@ def _row(hass: HomeAssistant, finding: dict[str, Any], row_id: str) -> dict[str,
 
 
 def _candidates(scan: dict[str, Any], overrides: dict[str, Any]) -> list[dict[str, Any]]:
-    """Findings a model may judge, most severe first: never hidden, carried, fixed or overruled."""
+    """Findings a model may judge, most severe first: never hidden, carried, fixed or overruled, and never
+    a security finding, which only ever gets explained."""
     findings = [item for item in scan.get("findings", [])
                 if not item.get("agent_hidden") and not item.get("not_scanned") and item.get("status") != "fixed"
-                and item.get("ref") not in overrides]
+                and item.get("ref") not in overrides and item.get("section") not in SECURITY_SECTIONS]
     # Tidy-ups are routine registry gaps; they go last so the budget goes to findings that need judgement.
     return sorted(findings, key=lambda item: (_SEVERITY_ORDER.get(str(item.get("severity")), 3), item.get("section") == "tidy"))
 

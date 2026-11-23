@@ -86,6 +86,9 @@ ALLOWED_WS_COMMANDS: frozenset[str] = frozenset(
         # permanent semantics. Phoenix adds capability, scope, approval, and
         # timed-restoration gates before reaching this command.
         "logger/integration_log_level",
+        # Read only: Home Assistant's own web server settings, for the Security Checkup's ban and
+        # proxy checks (health/security.py). Its configure and promote commands stay out.
+        "http/config",
         "zha/device", "zha/network/settings", "zha/groups",
         "zha/devices/groupable", "zha/group/add", "zha/group/remove",
         "zha/group/members/add", "zha/group/members/remove",

@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left", "driven by", "automations", "tidy-up", "no area", "device class", "unused helper", "unused script", "Zigbee", "mesh", "router", "link quality", "Thread", "border router"], "actions": ["ask", "ignore", "check again", "open", "map the mesh", "make preferred", "turn on and restart", "availability", "MQTT broker"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left", "driven by", "automations", "tidy-up", "no area", "device class", "unused helper", "unused script", "security", "sign-in", "failed sign-in", "multi-factor", "access token", "new user", "administrator", "Zigbee", "mesh", "router", "link quality", "Thread", "border router"], "actions": ["ask", "ignore", "check again", "open", "map the mesh", "make preferred", "turn on and restart", "availability", "MQTT broker"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
 ---
 One finding: what is wrong, since when, and what you can do about it.
 
@@ -30,6 +30,10 @@ A Thread finding comes from the Thread networks Home Assistant holds credentials
 With no preferred network, the agent makes one of the stored networks preferred; with one stored, **{{label:health.makePreferred}}** queues it for your approval. Fix the others in Home Assistant or in the border routers' own apps.
 
 A mesh scan starts only with at least seven minutes of Health access left; **{{label:health.accessExtend}}** first when it is close.
+
+A security finding comes from the Security Checkup. Sign-in covers failed sign-ins and their addresses, bans switched off, administrators without multi-factor authentication, and sign-ins from a public address that user hasn't used before. The first checkup only learns those addresses.
+
+Access covers long-lived access tokens unused for 90 days or used from outside, and users and administrators added since the last checkup. It also lists integrations added in the last 30 days, and frequent restarts. These findings are explained, never judged by the AI model.
 
 A battery shows its level over the last 90 days and a dashed line where its trend reaches the empty level. When a battery starts draining faster, the line follows its last week.
 

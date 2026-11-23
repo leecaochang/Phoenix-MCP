@@ -1127,6 +1127,8 @@ export interface HealthSettings {
   automation_idle_days: number;
   database_window_days: number;
   sections: Record<string, boolean>;
+  /** The Security Checkup: its sections run only while this is on. */
+  security_enabled: boolean;
   /** The Health agent's provider account and model; empty means Agent Chat's own. */
   instance_id: string;
   model: string;

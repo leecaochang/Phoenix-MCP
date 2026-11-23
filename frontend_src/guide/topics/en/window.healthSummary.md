@@ -8,6 +8,7 @@ Your Health access, the scan, and a short account of what the last scan found.
 The Health agent needs Health access to read the home and propose fixes. The first **{{label:health.scanStart}}** or **{{label:health.askAgent}}** asks you to agree to what it allows:
 
 - It reads every device and entity, except those MESA prohibits.
+- With the Security Checkup on, it also reads Home Assistant's users, sign-in sessions and tokens.
 - It changes something only to fix a problem the scan found, and only after you approve that change.
 - It lasts one hour. **{{label:health.accessExtend}}** adds an hour, up to eight hours from when you agreed, and **{{label:health.accessEnd}}** stops it.
 

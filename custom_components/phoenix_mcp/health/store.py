@@ -19,7 +19,13 @@ _LOGGER = logging.getLogger(__name__)
 SECTIONS = (
     "devices", "silent", "system", "problems", "batteries", "updates", "integrations",
     "repairs", "statistics", "automations", "references", "control", "tidy", "radio", "logs", "database",
+    "signin", "access",
 )
+# The Security Checkup's sections, run only while it is switched on, and kept from the reviewing
+# model: they name users, sign-in addresses and tokens.
+SECURITY_SECTIONS = frozenset({"signin", "access"})
+# Sections a new install starts with switched off.
+_SECTIONS_OFF_BY_DEFAULT: frozenset[str] = frozenset()
 IGNORE_MODES = frozenset({"until_changed", "seven_days", "always"})
 EXCLUSION_KINDS = ("areas", "labels", "integrations", "devices", "entities")
 _MAX_IGNORES = 2000
@@ -28,6 +34,8 @@ _MAX_REVIEWS = 500
 _KEPT_SCANS = 2
 _MAX_MAP_NODES = 256
 _MAX_MAP_LINKS = 1024
+_MAX_USERS = 200
+_MAX_PLACES = 100
 
 
 def _clamp(value: Any, low: int, high: int, default: int) -> int:
@@ -44,7 +52,10 @@ class HealthSettings:
     offline_grace_minutes: int = 60
     automation_idle_days: int = 90  # 0 turns the idle check off
     database_window_days: int = 1
-    sections: dict[str, bool] = field(default_factory=lambda: dict.fromkeys(SECTIONS, True))
+    sections: dict[str, bool] = field(default_factory=lambda: {name: name not in _SECTIONS_OFF_BY_DEFAULT
+                                                               for name in SECTIONS})
+    # The Security Checkup: its sections run only while this is on.
+    security_enabled: bool = True
     # The Health agent's provider account and model, for the agent, the scan summary and model
     # judgement; empty means the Agent Chat account and model the administrator is using.
     instance_id: str = ""
@@ -62,8 +73,10 @@ class HealthSettings:
             offline_grace_minutes=_clamp(data.get("offline_grace_minutes"), 5, 10080, default.offline_grace_minutes),
             automation_idle_days=_clamp(data.get("automation_idle_days"), 0, 3650, default.automation_idle_days),
             database_window_days=7 if data.get("database_window_days") == 7 else default.database_window_days,
-            sections={name: (sections.get(name) is not False) if isinstance(sections, Mapping) else True
+            sections={name: (sections[name] is not False if isinstance(sections, Mapping) and name in sections
+                             else name not in _SECTIONS_OFF_BY_DEFAULT)
                       for name in SECTIONS},
+            security_enabled=data.get("security_enabled", True) is not False,
             instance_id=_text(data.get("instance_id")),
             model=_text(data.get("model")),
         )
@@ -121,6 +134,15 @@ def _mesh_maps(raw: object) -> dict[str, dict[str, Any]]:
     return out
 
 
+def _signin_places(raw: object) -> dict[str, dict[str, str]]:
+    out: dict[str, dict[str, str]] = {}
+    for user_id, places in _mapping(raw, _MAX_USERS).items():
+        if isinstance(places, Mapping):
+            out[str(user_id)] = {str(address): str(seen) for address, seen in list(places.items())[:_MAX_PLACES]
+                                 if isinstance(seen, str)}
+    return out
+
+
 def _grants(raw: object) -> list[dict[str, Any]]:
     keep = ("id", "access_key_hash", "created_by", "created_at", "consented_at", "expires_at")
     return [{key: item[key] for key in keep} for item in raw if isinstance(item, Mapping)
@@ -145,6 +167,12 @@ class HealthStore:
         self.grants: list[dict[str, Any]] = []
         # The Zigbee map an approved topology scan returned, by backend, judged until it is old.
         self.mesh_maps: dict[str, dict[str, Any]] = {}
+        # Public addresses each user signed in from, with when each was last seen; kept 90 days.
+        self.signin_places: dict[str, dict[str, str]] = {}
+        # Whether a checkup has already learned the sign-in places; after it, any new one is reported.
+        self.signin_learned = False
+        # The users and administrators the last Security Checkup saw, to tell what changed since.
+        self.security_users: dict[str, dict[str, Any]] = {}
 
     async def async_load(self) -> None:
         if self._store is None:
@@ -166,6 +194,10 @@ class HealthStore:
         self.scans = [scan for scan in scans if isinstance(scan, dict)][-_KEPT_SCANS:] if isinstance(scans, list) else []
         self.grants = _grants(data.get("grants"))
         self.mesh_maps = _mesh_maps(data.get("mesh_maps"))
+        self.signin_places = _signin_places(data.get("signin_places"))
+        self.signin_learned = data.get("signin_learned") is True
+        self.security_users = {key: value for key, value in _mapping(data.get("security_users"), _MAX_USERS).items()
+                               if isinstance(value, dict)}
 
     def _payload(self) -> dict[str, Any]:
         return {
@@ -178,6 +210,9 @@ class HealthStore:
             "scans": self.scans[-_KEPT_SCANS:],
             "grants": self.grants,
             "mesh_maps": self.mesh_maps,
+            "signin_places": self.signin_places,
+            "signin_learned": self.signin_learned,
+            "security_users": self.security_users,
         }
 
     async def async_save(self) -> None:
@@ -213,5 +248,6 @@ class HealthStore:
                 setattr(self.settings, item.name, getattr(fresh.settings, item.name))
             self.exclusions, self.ignores, self.verdicts = fresh.exclusions, {}, {}
             self.update_reviews, self.first_seen, self.scans, self.grants = {}, {}, [], []
-            self.mesh_maps = {}
+            self.mesh_maps, self.signin_places, self.security_users = {}, {}, {}
+            self.signin_learned = False
             await self.async_save()
