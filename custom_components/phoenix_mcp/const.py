@@ -1635,6 +1635,9 @@ DASHBOARD_RESOURCE_BINDING = "_dashboard_resource_binding"
 STATISTIC_REPAIR_BINDING = "_statistic_repair_binding"
 STATISTIC_REPAIR_MESA_FINGERPRINT = "_statistic_repair_mesa_fingerprint"
 STATISTIC_REPAIR_WAIT_SECONDS = 30
+# The Recorder may still be running the repair when its queue looks empty: read back this long, this often.
+STATISTIC_REPAIR_CONFIRM_SECONDS = 5.0
+STATISTIC_REPAIR_CONFIRM_STEP_SECONDS = 0.1
 # Resource types offered to agents. Home Assistant also accepts "html", whose
 # HTML imports no current browser loads.
 DASHBOARD_RESOURCE_TYPES = ("module", "css", "js")

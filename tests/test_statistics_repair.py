@@ -327,3 +327,19 @@ async def test_without_the_recorder_a_repair_is_refused_not_raised(hass):
     hass.states.async_set(METER, "1", _KWH)
     content, outcome, _ = await _call(hass, {"statistic_id": METER, "operation": "clear"})
     assert outcome == "invalid_request" and "Recorder is not running" in content["content"][0]["text"]
+
+
+async def test_a_read_back_waits_for_a_recorder_still_running_the_repair(monkeypatch):
+    """The Recorder's wait returns once its queue is empty, which it is while its thread still runs the
+    job; one early read must not report the repair as partial."""
+    from custom_components.phoenix_mcp.tools import statistics_repair as module
+
+    reads = iter([(False, {"exists": True}), (False, {"exists": True}), (True, {"exists": False})])
+    monkeypatch.setattr(module, "_observed", AsyncMock(side_effect=lambda *_: next(reads)))
+    monkeypatch.setattr(module, "STATISTIC_REPAIR_CONFIRM_STEP_SECONDS", 0)
+    assert await module._confirmed(object(), object(), None) == (True, {"exists": False})
+
+    monkeypatch.setattr(module, "_observed", AsyncMock(return_value=(False, {"exists": True})))
+    monkeypatch.setattr(module, "STATISTIC_REPAIR_CONFIRM_SECONDS", 0.05)
+    monkeypatch.setattr(module, "STATISTIC_REPAIR_CONFIRM_STEP_SECONDS", 0.01)
+    assert await module._confirmed(object(), object(), None) == (False, {"exists": True})

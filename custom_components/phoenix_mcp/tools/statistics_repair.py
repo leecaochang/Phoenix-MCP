@@ -11,6 +11,7 @@ and restoring that version from Changes imports them again while the statistic i
 from __future__ import annotations
 
 import asyncio
+import time
 import dataclasses
 import functools
 import json
@@ -29,7 +30,8 @@ from ..catalog_text import diff_summary_fields, version_summary_fields
 from ..component_guard import ComponentNotLoaded, require_component
 from ..const import (
     CAP_CONFIRM, CAP_DENY, CONFIG_RECOVERY_MAX_BYTES, STATISTIC_REPAIR_BINDING,
-    STATISTIC_REPAIR_MESA_FINGERPRINT, STATISTIC_REPAIR_WAIT_SECONDS,
+    STATISTIC_REPAIR_CONFIRM_SECONDS, STATISTIC_REPAIR_CONFIRM_STEP_SECONDS, STATISTIC_REPAIR_MESA_FINGERPRINT,
+    STATISTIC_REPAIR_WAIT_SECONDS,
 )
 from ..data import PhoenixData
 from ..helpers import content_hash
@@ -484,6 +486,20 @@ async def _observed(plan: RepairPlan, hass: HomeAssistant, copy: dict[str, Any] 
     return state.metadata is not None and count == len(copy["rows"]), {"rows": count}
 
 
+async def _confirmed(plan: RepairPlan, hass: HomeAssistant, copy: dict[str, Any] | None) -> tuple[bool, dict[str, Any]]:
+    """Read the statistic back until it shows the intended result or the confirm window ends.
+
+    The Recorder's wait returns once its queue is empty, which it already is while its thread is
+    still running the job it just took, so a first read can come too early.
+    """
+    deadline = time.monotonic() + STATISTIC_REPAIR_CONFIRM_SECONDS
+    while True:
+        ok, observed = await _observed(plan, hass, copy)
+        if ok or time.monotonic() >= deadline:
+            return ok, observed
+        await asyncio.sleep(STATISTIC_REPAIR_CONFIRM_STEP_SECONDS)
+
+
 async def _apply(
     plan: RepairPlan, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
     copy: dict[str, Any] | None = None,
@@ -511,7 +527,7 @@ async def _apply(
                         "status": "unknown", "recovery_id": rid, "retry_safe": False,
                         "message": "The Recorder did not finish the repair in time; read the statistic before retrying.",
                     }), "invalid_request", resource
-                ok, observed = await _observed(plan, hass, copy)
+                ok, observed = await _confirmed(plan, hass, copy)
                 if not ok:
                     await recovery.mark(rid, "partial", observed=observed)
                     return _tool_uncertain({
