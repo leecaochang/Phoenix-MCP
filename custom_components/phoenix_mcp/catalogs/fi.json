@@ -446,7 +446,8 @@
       "approvalBatchContinueBoolean": "continue_on_failure on oltava true tai false.",
       "healthVerdictInvalid": "Valitse Luultavasti kunnossa tai Vaatii huomiota.",
       "healthScanRunning": "Odota, että skannaus valmistuu.",
-      "healthFixNeedsAgent": "Tämän havainnon korjaus tarvitsee kuntoagentin."
+      "healthFixNeedsAgent": "Tämän havainnon korjaus tarvitsee kuntoagentin.",
+      "healthRefsInvalid": "Valitse korjattavat havainnot."
     },
     "agentchat": {
       "accessKey": "Käyttöavain",
@@ -940,7 +941,9 @@
       "integration.subentry.reconfigure.title": "Määritä integraation {label} {subject} uudelleen",
       "integration.subentry.reconfigure.body": "Phoenix muuttaa integraation {label} kohdetta {subject} Home Assistantin omalla prosessilla käyttäen alla näkyviä agentin arvoja. Tekoälyagentilla nämä asetukset ratkaisevat, mitkä Home Assistant -työkalut ja ohjeet se saa. Phoenix ei voi peruuttaa tätä.",
       "repair.fix.title": "Suorita korjaus: {label}",
-      "repair.fix.body": "Phoenix suorittaa integraation oman korjauksen tälle korjauskohteelle ja vastaa siihen alla näkyvillä agentin arvoilla. Integraatio päättää, mitä korjaus muuttaa, eikä Phoenix voi peruuttaa sitä."
+      "repair.fix.body": "Phoenix suorittaa integraation oman korjauksen tälle korjauskohteelle ja vastaa siihen alla näkyvillä agentin arvoilla. Integraatio päättää, mitä korjaus muuttaa, eikä Phoenix voi peruuttaa sitä.",
+      "delete_entity.bulk.title": "Poista entiteetit kerralla ({count})",
+      "delete_entity.bulk.body": "Tämä poistaa jokaisen alla luetellun entiteetin rekisterimerkinnän. Entiteetti, jonka integraatio yhä tarjoaa sitä, voi palata; orpo pysyy poissa."
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -1795,7 +1798,8 @@
       "zigbee_group.named.remove_members": "Poista laitteita Zigbee-ryhmästä {name}",
       "integration.subentry.create": "Lisää {subject} integraatioon {label}",
       "integration.subentry.reconfigure": "Määritä integraation {label} {subject} uudelleen",
-      "repair.fix": "Suorita korjaus: {label}"
+      "repair.fix": "Suorita korjaus: {label}",
+      "delete_entity.bulk": "Poista entiteettien rekisterimerkinnät kerralla ({count})"
     },
     "inject": {
       "mesaProfile": "MESA-profiili",
@@ -3306,7 +3310,9 @@
       "healthMapMesh": "Lisää yksi Zigbee-verkon skannaus jonoon hyväksyttäväksi.",
       "healthReviewApproval": "Avaa tämä pyyntö kohdassa Hyväksynnät hyväksyäksesi tai hylätäksesi sen.",
       "healthSent": "Täsmälleen se, mitä Phoenix lähetti tekoälypalvelulle tätä skannausta varten.",
-      "healthCoverage": "Mitä kukin osio tarkisti ja mitkä olivat pois päältä, aika loppui tai ohitettiin."
+      "healthCoverage": "Mitä kukin osio tarkisti ja mitkä olivat pois päältä, aika loppui tai ohitettiin.",
+      "healthRemoveAll": "Lisää jonoon yksi hyväksyntä, joka poistaa tämän ryhmän kaikki jäänteenä olevat entiteetit.",
+      "healthRemoveOne": "Lisää jonoon hyväksyntä, joka poistaa tämän jäänteenä olevan entiteetin."
     },
     "guide": {
       "title": "Opas",
@@ -3703,7 +3709,10 @@
       },
       "sentTitle": "Lähetetty tekoälymallille",
       "sentSummary": "Yhteenvetoa varten",
-      "sentReview": "Arviota varten"
+      "sentReview": "Arviota varten",
+      "removeAll": "Poista kaikki {count}",
+      "removeOne": "Poista",
+      "removeExplain": "Sen integraatio ei enää tarjoa sitä. Poistaminen poistaa sen rekisterimerkinnän, eikä Phoenix voi palauttaa sitä. Se odottaa hyväksyntääsi."
     }
   },
   "voice": {

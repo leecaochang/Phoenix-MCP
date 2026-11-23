@@ -63,12 +63,17 @@ When the home has no Zigbee network, `coverage.radio` is `skipped` with `reason`
 ```
 POST /api/phoenix-mcp/admin/health/findings/{ref}/check
 POST /api/phoenix-mcp/admin/health/findings/{ref}/fix
+POST /api/phoenix-mcp/admin/health/fixes
 GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 ```
 
 `check` scans that finding's section again and answers `status`: `fixed` or `remains`. It needs your Health access. `series` answers a battery finding's daily levels, its `projection` to the empty level, and `replacements`. An unknown `ref` answers `not_found` with `adminError.healthFindingNotFound`.
 
-`fix` queues a fix that has nothing to choose, today only mapping the Zigbee mesh, as your Health access. It answers `outcome`, which is `pending_approval` while the scan waits for approval, and the queued request's `approval_id`. A finding whose fix needs choices answers `conflict` with `adminError.healthFixNeedsAgent`.
+`fix` queues a fix that has nothing to choose, such as mapping the Zigbee mesh or removing a left-over entity, as your Health access. It answers `outcome`, which is `pending_approval` while the scan waits for approval, and the queued request's `approval_id`. A finding whose fix needs choices answers `conflict` with `adminError.healthFixNeedsAgent`.
+
+`fixes` takes `refs`, findings of one kind that share a fix, such as left-over entities, and queues that fix in as few approvals as the batch limit allows. It answers `queued`, each with its `outcome`, `approval_id` and `count`.
+
+Refs that are not a list answer `invalid_request` with `adminError.healthRefsInvalid`; findings with no shared fix answer `conflict` with `adminError.healthFixNeedsAgent`.
 
 ## Ignores {#ignores}
 

@@ -1073,7 +1073,8 @@
       "zigbee_group.named.remove_members": "Quitar dispositivos del grupo Zigbee {name}",
       "integration.subentry.create": "Añadir {subject} a la integración {label}",
       "integration.subentry.reconfigure": "Reconfigurar {subject} de la integración {label}",
-      "repair.fix": "Corregir reparación: {label}"
+      "repair.fix": "Corregir reparación: {label}",
+      "delete_entity.bulk": "Eliminar en bloque las entradas del registro de entidades ({count})"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -1319,7 +1320,8 @@
       "approvalBatchContinueBoolean": "continue_on_failure debe ser true o false.",
       "healthVerdictInvalid": "Elija Probablemente bien o Requiere atención.",
       "healthScanRunning": "Espera a que termine el análisis.",
-      "healthFixNeedsAgent": "La corrección de este hallazgo necesita al agente de salud."
+      "healthFixNeedsAgent": "La corrección de este hallazgo necesita al agente de salud.",
+      "healthRefsInvalid": "Elige los hallazgos que quieres corregir."
     },
     "accessKeys": {
       "announceAllHelp": "Ofrezca a los agentes de esta clave todas las herramientas, incluso las que no puede usar. Solo para solucionar problemas; consume más tokens.",
@@ -2516,7 +2518,9 @@
       "integration.subentry.reconfigure.title": "Reconfigurar {subject} de la integración {label}",
       "integration.subentry.reconfigure.body": "Phoenix cambiará {subject} de {label} mediante el flujo propio de Home Assistant, con los valores del agente que se muestran abajo. En un agente de IA, estos ajustes deciden qué herramientas e instrucciones de Home Assistant recibe. Phoenix no puede revertirlo.",
       "repair.fix.title": "Corregir reparación: {label}",
-      "repair.fix.body": "Phoenix ejecutará la corrección propia de la integración para esta reparación, respondiéndola con los valores del agente que se muestran abajo. La integración decide qué cambia la corrección, y Phoenix no puede revertirla."
+      "repair.fix.body": "Phoenix ejecutará la corrección propia de la integración para esta reparación, respondiéndola con los valores del agente que se muestran abajo. La integración decide qué cambia la corrección, y Phoenix no puede revertirla.",
+      "delete_entity.bulk.title": "Eliminar entidades en bloque ({count})",
+      "delete_entity.bulk.body": "Esto eliminará la entrada del registro de cada entidad de la lista. Una entidad que su integración aún proporciona puede volver; una huérfana no vuelve."
     },
     "common": {
       "after": "Después",
@@ -3300,7 +3304,9 @@
       "healthMapMesh": "Poner en cola un análisis de la malla Zigbee para tu aprobación.",
       "healthReviewApproval": "Abre esta solicitud en Aprobaciones para aprobarla o rechazarla.",
       "healthSent": "Exactamente lo que Phoenix envió al proveedor de IA para este análisis.",
-      "healthCoverage": "Lo que revisó cada sección y cuáles estaban desactivadas, se quedaron sin tiempo o se omitieron."
+      "healthCoverage": "Lo que revisó cada sección y cuáles estaban desactivadas, se quedaron sin tiempo o se omitieron.",
+      "healthRemoveAll": "Poner en cola una aprobación que quita todas las entidades sobrantes de este grupo.",
+      "healthRemoveOne": "Poner en cola una aprobación que quita esta entidad sobrante."
     },
     "guide": {
       "title": "Guía",
@@ -3697,7 +3703,10 @@
       },
       "sentTitle": "Enviado al modelo de IA",
       "sentSummary": "Para el resumen",
-      "sentReview": "Para la revisión"
+      "sentReview": "Para la revisión",
+      "removeAll": "Quitar las {count}",
+      "removeOne": "Quitar",
+      "removeExplain": "Su integración ya no la proporciona. Quitarla elimina su entrada del registro y Phoenix no puede recuperarla. Espera tu aprobación."
     }
   },
   "notification": {

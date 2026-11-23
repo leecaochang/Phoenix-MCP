@@ -1304,7 +1304,8 @@
       "approvalBatchContinueBoolean": "continue_on_failure は true または false である必要があります。",
       "healthVerdictInvalid": "「おそらく問題なし」か「対応が必要」を選んでください。",
       "healthScanRunning": "スキャンが終わるまでお待ちください。",
-      "healthFixNeedsAgent": "この検出結果の修正にはヘルスエージェントが必要です。"
+      "healthFixNeedsAgent": "この検出結果の修正にはヘルスエージェントが必要です。",
+      "healthRefsInvalid": "修正する検出結果を選んでください。"
     },
     "agentchat": {
       "accessKey": "アクセスキー",
@@ -1620,7 +1621,8 @@
       "zigbee_group.named.remove_members": "Zigbee グループ {name} からデバイスを削除",
       "integration.subentry.create": "インテグレーション {label} に {subject} を追加",
       "integration.subentry.reconfigure": "インテグレーション {label} の {subject} を再設定",
-      "repair.fix": "修復を実行: {label}"
+      "repair.fix": "修復を実行: {label}",
+      "delete_entity.bulk": "エンティティのレジストリ項目を一括削除（{count}）"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2621,7 +2623,9 @@
       "integration.subentry.reconfigure.title": "インテグレーション {label} の {subject} を再設定",
       "integration.subentry.reconfigure.body": "Phoenix は Home Assistant 独自のフローで {label} の {subject} を変更し、下に示すエージェントの値を使います。AI エージェントの場合、これらの設定で受け取る Home Assistant のツールと指示が決まります。Phoenix はこれを元に戻せません。",
       "repair.fix.title": "修復を実行: {label}",
-      "repair.fix.body": "Phoenix はこの修復に対してインテグレーション独自の修正を実行し、下に示すエージェントの値で回答します。修正で何が変わるかはインテグレーションが決め、Phoenix は元に戻せません。"
+      "repair.fix.body": "Phoenix はこの修復に対してインテグレーション独自の修正を実行し、下に示すエージェントの値で回答します。修正で何が変わるかはインテグレーションが決め、Phoenix は元に戻せません。",
+      "delete_entity.bulk.title": "エンティティを一括削除（{count}）",
+      "delete_entity.bulk.body": "以下の各エンティティのレジストリ項目を削除します。統合がまだ提供しているエンティティは戻ることがありますが、孤立したものは戻りません。"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",
@@ -3300,7 +3304,9 @@
       "healthMapMesh": "Zigbee メッシュのスキャンを一回、承認待ちに追加します。",
       "healthReviewApproval": "承認でこのリクエストを開き、承認または拒否します。",
       "healthSent": "このスキャンで Phoenix が AI プロバイダーに送信した内容そのものです。",
-      "healthCoverage": "各セクションが確認した内容と、オフ、時間切れ、スキップになったセクションです。"
+      "healthCoverage": "各セクションが確認した内容と、オフ、時間切れ、スキップになったセクションです。",
+      "healthRemoveAll": "このグループに残っているエンティティをすべて削除する承認を一件キューに追加します。",
+      "healthRemoveOne": "残っているこのエンティティを削除する承認をキューに追加します。"
     },
     "guide": {
       "title": "ガイド",
@@ -3697,7 +3703,10 @@
       },
       "sentTitle": "AI モデルに送信した内容",
       "sentSummary": "概要用",
-      "sentReview": "レビュー用"
+      "sentReview": "レビュー用",
+      "removeAll": "すべて削除（{count}）",
+      "removeOne": "削除",
+      "removeExplain": "統合はもうこのエンティティを提供していません。削除するとレジストリ項目が消え、Phoenix では元に戻せません。あなたの承認を待ちます。"
     }
   },
   "notification": {

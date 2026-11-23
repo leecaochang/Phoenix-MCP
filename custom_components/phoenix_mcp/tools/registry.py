@@ -18,7 +18,10 @@ from homeassistant.helpers import (
 from homeassistant import loader
 
 from ..access_key_store import AccessKeyRecord
-from ..const import CAP_CONFIRM, CAP_DENY, DOMAIN, MAX_ENTITY_ALIAS_LENGTH, MAX_ENTITY_ALIASES, MESA_MODE_OFF, SET_ENTITY_MAX_BATCH
+from ..const import (
+    CAP_CONFIRM, CAP_DENY, DELETE_ENTITY_MAX_BATCH, DOMAIN, MAX_ENTITY_ALIAS_LENGTH, MAX_ENTITY_ALIASES, MESA_MODE_OFF,
+    SET_ENTITY_MAX_BATCH,
+)
 from ..data import PhoenixData
 from ..device_semantics import (
     device_effective_area_id, device_entry_value, device_registry_snapshot,
@@ -2604,15 +2607,15 @@ _SET_ENTITY_BULK_ARGUMENTS = ("enabled", "hidden", "add_labels", "remove_labels"
 _REGISTRY_MESA_FINGERPRINTS = "_registry_mesa_fingerprints"
 
 
-def _bulk_entity_ids(args: dict) -> list[str] | str:
+def _bulk_entity_ids(args: dict, limit: int = SET_ENTITY_MAX_BATCH) -> list[str] | str:
     """The batch's entity IDs, stripped and without repeats, or a refusal message."""
     if "entity_id" in args:
         return "Send entity_id or entity_ids, not both."
     ids = args.get("entity_ids")
     if not isinstance(ids, list) or not all(isinstance(item, str) for item in ids):
         return "entity_ids must be a non-empty list of entity IDs."
-    if len(ids) > SET_ENTITY_MAX_BATCH:
-        return f"entity_ids may hold at most {SET_ENTITY_MAX_BATCH} entities; send the rest in another call."
+    if len(ids) > limit:
+        return f"entity_ids may hold at most {limit} entities; send the rest in another call."
     cleaned = list(dict.fromkeys(item.strip() for item in ids if item.strip()))
     return cleaned or "entity_ids must be a non-empty list of entity IDs."
 
@@ -2859,6 +2862,7 @@ def _bulk_row_changes(before: dict, after: dict) -> dict[str, Any]:
 
 def _bulk_result(
     applied: list[dict], warnings: list[str], refused: list[tuple[dict, str]], activation: bool,
+    tool: str = "set_entity",
 ) -> tuple[dict, str, str]:
     """A batch's short answer: counts, then each entity's change or refusal."""
     body: dict[str, Any] = {
@@ -2875,7 +2879,7 @@ def _bulk_result(
         _add_mesa_advisory(body, warnings)
     if not applied:
         return _tool_error(json.dumps(body, default=str)), _bulk_outcome(
-            [outcome for _, outcome in refused]), "set_entity"
+            [outcome for _, outcome in refused]), tool
     return _tool_success(json.dumps(body, default=str)), "allowed", f"entities:{len(applied)}"
 
 
@@ -2934,6 +2938,154 @@ async def _execute_set_entities(
     return _bulk_result(applied, warnings, refusals, activation)
 
 
+def _plan_delete_entities(
+    ids: list[str], access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData, session_id: str,
+) -> _BulkPlan:
+    """Check each entity as a single delete_entity would, before any approval exists."""
+    plan = _BulkPlan()
+    registry = er.async_get(hass)
+    seen: set[str] = set()
+    for requested in ids:
+        pre = _registry_write_precheck({"entity_id": requested}, access_key, hass, "delete_entity", data)
+        if pre is not None:
+            plan.refused.append(_bulk_refusal(requested, pre))
+            continue
+        entry = registry.async_get(requested)
+        if entry is None:
+            plan.refused.append(_bulk_refusal(requested, (
+                _tool_error("Entity has no registry entry to delete."), "invalid_request", requested)))
+            continue
+        if entry.entity_id in seen:
+            continue
+        entity_id = entry.entity_id
+        seen.add(entity_id)
+        resolved = _registry_mesa_decision(data, access_key, entity_id, action="delete", session_id=session_id)
+        if isinstance(resolved, tuple):
+            plan.refused.append(_bulk_refusal(entity_id, resolved))
+            continue
+        if resolved.decision == "deny":
+            plan.blocked.append((entity_id, resolved.rule, resolved.reason))
+            plan.refused.append(_bulk_refusal(entity_id, _registry_mesa_error(entity_id, "delete", resolved)))
+            continue
+        plan.decisions[entity_id] = resolved
+        plan.accepted.append(entity_id)
+    return plan
+
+
+async def _build_diff_delete_entities(
+    entity_ids: list[str], access_key: AccessKeyRecord, hass: HomeAssistant,
+    decisions: dict[str, RegistryMesaDecision],
+) -> dict:
+    """The approval preview of a batch removal: every entity by name, with its MESA judgement."""
+    registry = er.async_get(hass)
+    rows: list[dict[str, Any]] = []
+    for entity_id in entity_ids:
+        entry = registry.async_get(entity_id)
+        rows.append({"entity_id": entity_id, "name": entity_full_name(hass, entry) or entity_id}
+                    if entry is not None else {"entity_id": entity_id})
+    mesa = [
+        {"entity_id": entity_id, "decision": decision.decision, "rule": decision.rule,
+         "reason": decision.reason, "warnings": decision.warnings}
+        for entity_id, decision in decisions.items()
+        if entity_id in set(entity_ids) and (decision.decision == "confirm" or decision.warnings)
+    ]
+    confirm = next((decision for decision in decisions.values() if decision.decision == "confirm"), None)
+    preview: dict[str, Any] = {
+        **_approval_reason(access_key, "cap_registry_write", confirm),
+        "warning": ("Removes each entity's registry entry. A live entity's integration may re-create it; "
+                    "an orphan stays gone. Not re-creatable through Phoenix MCP."),
+        "entities": rows,
+    }
+    if mesa:
+        preview["mesa"] = mesa
+    return {
+        "kind": "system_action",
+        **_summary("delete_entity.bulk", count=len(rows)),
+        "target": {"type": "entities"},
+        "preview": preview,
+    }
+
+
+async def _tool_delete_entities(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str, client_ip: str | None,
+) -> tuple[dict, str, str]:
+    """delete_entity with entity_ids: one approval for the entities that pass their checks."""
+    ids = _bulk_entity_ids(args, DELETE_ENTITY_MAX_BATCH)
+    if isinstance(ids, str):
+        return _tool_refused_before_write(ids), "invalid_request", "delete_entity"
+    plan = _plan_delete_entities(ids, access_key, hass, data, request_id or "delete_entity")
+    if plan.blocked:
+        fire_mesa_blocked_event(hass, access_key, plan.blocked)
+    if not plan.accepted:
+        return _bulk_result([], [], plan.refused, False, tool="delete_entity")
+    approval_args: dict[str, Any] = {"entity_ids": plan.accepted}
+    fingerprints = {
+        entity_id: decision.profile_fingerprint
+        for entity_id, decision in plan.decisions.items() if decision.decision == "confirm"
+    }
+    if fingerprints:
+        approval_args[_REGISTRY_MESA_FINGERPRINTS] = fingerprints
+    diff_builder = lambda: _build_diff_delete_entities(plan.accepted, access_key, hass, plan.decisions)
+    blocked = await _gate(
+        "cap_registry_write", access_key, hass, data,
+        tool_name="delete_entity", args=approval_args, request_id=request_id,
+        client_ip=client_ip, diff=diff_builder,
+    )
+    if blocked is not None:
+        return _with_bulk_refusals(blocked, plan.refused)
+    if fingerprints:
+        return _with_bulk_refusals(await _create_registry_mesa_approval(
+            hass, data, access_key, tool_name="delete_entity", args=approval_args,
+            diff=await diff_builder(), request_id=request_id, client_ip=client_ip,
+        ), plan.refused)
+    return await _execute_delete_entities(approval_args, access_key, hass, data, refused=plan.refused)
+
+
+async def _execute_delete_entities(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    *, refused: list[tuple[dict, str]] | None = None,
+) -> tuple[dict, str, str]:
+    """Remove a batch entity by entity, each rechecked as a single delete_entity is, then record history."""
+    check_request_authority()
+    if effective_cap(access_key, "cap_registry_write") == CAP_DENY:
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "delete_entity"
+    ids = _bulk_entity_ids(args, DELETE_ENTITY_MAX_BATCH)
+    if isinstance(ids, str):
+        return _tool_error(ids), "invalid_request", "delete_entity"
+    fingerprints = args.get(_REGISTRY_MESA_FINGERPRINTS)
+    if not isinstance(fingerprints, dict):
+        fingerprints = {}
+    refusals = list(refused or [])
+    commits: list[_RegistryCommit] = []
+    applied: list[dict] = []
+    warnings: list[str] = []
+    # No await until every entity is removed, so authority cannot change mid-batch.
+    for entity_id in ids:
+        row_args: dict[str, Any] = {"entity_id": entity_id}
+        if isinstance(fingerprints.get(entity_id), str):
+            row_args[_REGISTRY_MESA_FINGERPRINT] = fingerprints[entity_id]
+        commit = _commit_delete_entity(row_args, access_key, hass, data)
+        if isinstance(commit, tuple):
+            refusals.append(_bulk_refusal(entity_id, commit))
+            continue
+        commits.append(commit)
+        applied.append({"entity_id": commit.resource_id, "deleted": True})
+        try:
+            advisory = json.loads(commit.result[0]["content"][0]["text"]).get("mesa_advisory") or []
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+            advisory = []
+        warnings.extend(warning for warning in advisory if warning not in warnings)
+    await _record_versions(data, access_key, [
+        {"resource_type": commit.resource_type, "resource_id": commit.resource_id,
+         "action": commit.action, "before": commit.before, "after": commit.after,
+         "alias": commit.alias}
+        for commit in commits
+    ])
+    check_request_authority()
+    return _bulk_result(applied, warnings, refusals, False, tool="delete_entity")
+
+
 async def _tool_delete_entity(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
     request_id: str = "", client_ip: str | None = None,
@@ -2946,6 +3098,8 @@ async def _tool_delete_entity(
     args, error = handler_arguments("delete_entity", args)
     if error:
         return _tool_refused_before_write(error), "invalid_request", "delete_entity"
+    if "entity_ids" in args:
+        return await _tool_delete_entities(args, access_key, hass, data, request_id, client_ip)
     pre = _registry_write_precheck(args, access_key, hass, "delete_entity", data)
     if pre is not None:
         return pre
@@ -3000,6 +3154,8 @@ async def _execute_delete_entity(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData
 ) -> tuple[dict, str, str]:
     """Commit registry state before awaiting history persistence."""
+    if "entity_ids" in args:
+        return await _execute_delete_entities(args, access_key, hass, data)
     return await _finish_registry_commit(
         _commit_delete_entity(args, access_key, hass, data), access_key, data
     )

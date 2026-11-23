@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
-from ..const import CAP_ALLOW, CAP_CONFIRM, CAP_DENY, CAPABILITY_NAMES, HEALTH_READ_TOOLS
+from ..const import CAP_ALLOW, CAP_CONFIRM, CAP_DENY, CAPABILITY_NAMES, DELETE_ENTITY_MAX_BATCH, HEALTH_READ_TOOLS
 from ..tool_contracts import normalize_tool_args
 from .scope import FixBinding, HealthScope
 from .tidy import device_area_confined, device_class_confined
@@ -106,6 +106,20 @@ def _single(args: Mapping[str, Any], key: str) -> str | None:
     return _string(args, key)
 
 
+def _entity_ids(args: Mapping[str, Any]) -> list[str] | None:
+    """Every entity a batch call names, or None for a call that names one entity_id."""
+    ids = args.get("entity_ids")
+    if ids is None:
+        return None
+    return [item for item in ids if isinstance(item, str) and item] if isinstance(ids, list) else []
+
+
+def _remove_group(targets: list[str]) -> list[dict[str, Any]]:
+    """Left-overs removed in as few approvals as the batch limit allows."""
+    return [{"entity_ids": targets[start:start + DELETE_ENTITY_MAX_BATCH]}
+            for start in range(0, len(targets), DELETE_ENTITY_MAX_BATCH)]
+
+
 @dataclass(frozen=True)
 class FixKind:
     """One kind of fix: its tool, where its target is read from, whether it may join a plan, and
@@ -119,6 +133,10 @@ class FixKind:
     # The whole call from the finding's target, for a fix with nothing to choose: the panel queues
     # it for approval without asking the agent.
     direct: Callable[[str], dict[str, Any]] | None = None
+    # Every object a batch call names; each one needs an open finding of this kind.
+    targets: Callable[[Mapping[str, Any]], list[str] | None] | None = None
+    # The calls that fix a whole group of these findings at once, from their targets.
+    group: Callable[[list[str]], list[dict[str, Any]]] | None = None
 
 
 FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in (
@@ -140,6 +158,9 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     # runs alone; its map is kept for the next scans to judge.
     FixKind("zigbee_map", "scan_zigbee_topology", lambda args: _string(args, "backend"), plan=False,
             direct=lambda target: {"backend": target}),
+    # An entity its integration no longer provides: its registry entry is removed, one or many at once.
+    FixKind("entity_remove", "delete_entity", lambda args: _single(args, "entity_id"),
+            direct=lambda target: {"entity_id": target}, targets=_entity_ids, group=_remove_group),
 )})
 
 HEALTH_FIX_TOOLS = frozenset(kind.tool for kind in FIX_KINDS.values())
@@ -202,9 +223,30 @@ def call_target(tool: str, arguments: Mapping[str, Any]) -> str | None:
     return None
 
 
+def _batch_bindings(scope: HealthScope, tool: str, arguments: Mapping[str, Any]) -> tuple[FixBinding, ...] | None:
+    """For a call naming several objects: every one's open finding, or nothing when any has none.
+
+    None when no fix kind of this tool reads a batch from these arguments.
+    """
+    for kind in FIX_KINDS.values():
+        if kind.tool != tool or kind.targets is None or (targets := kind.targets(arguments)) is None:
+            continue
+        found: list[FixBinding] = []
+        for target in dict.fromkeys(targets):
+            bound = tuple(item for item in scope.bindings_for(tool, target) if item.kind == kind.name)
+            if not bound:
+                return ()
+            found.extend(bound)
+        return tuple(found)
+    return None
+
+
 def matching_bindings(scope: HealthScope, tool: str, arguments: Mapping[str, Any]) -> tuple[FixBinding, ...]:
-    """Open findings this call would fix; empty when it fixes none."""
+    """Open findings this call would fix; empty when it fixes none. A batch call fixes only when
+    every object it names has an open finding."""
     arguments = _public(arguments)
+    if (batch := _batch_bindings(scope, tool, arguments)) is not None:
+        return batch
     target = call_target(tool, arguments)
     if target is None:
         return ()

@@ -35,6 +35,7 @@ The [review](guide:window.healthSummary#review)'s verdict and its reason. When t
 - **{{label:health.openInHa}}** opens the item in Home Assistant.
 - **{{label:health.checkAgain}}** scans this finding's section again. It needs your Health access.
 - **{{label:health.mapMesh}}** queues the Zigbee mesh scan for your approval, without the agent. **{{label:health.reviewApproval}}** then opens that request in Approvals.
+- **{{label:health.removeOne}}** queues the removal of an entity its integration no longer provides. For a group of them, **{{label:health.removeAll}}** queues one approval that removes them all.
 - **{{label:health.ignore}}** hides the finding for every administrator: until it changes, for 7 days, or until you show it again.
 
 A finding about a device MESA prohibits stays out of the agent's reach. Fix it yourself.

@@ -446,7 +446,8 @@
       "approvalBatchContinueBoolean": "continue_on_failure skal være true eller false.",
       "healthVerdictInvalid": "Vælg Sandsynligvis i orden eller Kræver opmærksomhed.",
       "healthScanRunning": "Vent, til scanningen er færdig.",
-      "healthFixNeedsAgent": "Rettelsen til dette fund kræver sundhedsagenten."
+      "healthFixNeedsAgent": "Rettelsen til dette fund kræver sundhedsagenten.",
+      "healthRefsInvalid": "Vælg de fund, der skal rettes."
     },
     "agentchat": {
       "accessKey": "Adgangsnøgle",
@@ -940,7 +941,9 @@
       "integration.subentry.reconfigure.title": "Genkonfigurér {subject} i integrationen {label}",
       "integration.subentry.reconfigure.body": "Phoenix ændrer {subject} i {label} via Home Assistants eget flow med agentens værdier nedenfor. For en AI-agent bestemmer disse indstillinger, hvilke Home Assistant-værktøjer og instruktioner den får. Phoenix kan ikke rulle dette tilbage.",
       "repair.fix.title": "Udfør reparation: {label}",
-      "repair.fix.body": "Phoenix kører integrationens egen løsning på denne reparation og besvarer den med agentens værdier nedenfor. Integrationen bestemmer, hvad løsningen ændrer, og Phoenix kan ikke rulle det tilbage."
+      "repair.fix.body": "Phoenix kører integrationens egen løsning på denne reparation og besvarer den med agentens værdier nedenfor. Integrationen bestemmer, hvad løsningen ændrer, og Phoenix kan ikke rulle det tilbage.",
+      "delete_entity.bulk.title": "Slet entiteter samlet ({count})",
+      "delete_entity.bulk.body": "Dette sletter registreringsposten for hver entitet nedenfor. En entitet, som dens integration stadig leverer, kan komme igen; en forældreløs forbliver væk."
     },
     "approvals": {
       "approve": "Godkend",
@@ -1795,7 +1798,8 @@
       "zigbee_group.named.remove_members": "Fjern enheder fra Zigbee-gruppen {name}",
       "integration.subentry.create": "Tilføj {subject} til integrationen {label}",
       "integration.subentry.reconfigure": "Genkonfigurér {subject} i integrationen {label}",
-      "repair.fix": "Udfør reparation: {label}"
+      "repair.fix": "Udfør reparation: {label}",
+      "delete_entity.bulk": "Slet registreringsposterne for enheder samlet ({count})"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
@@ -3306,7 +3310,9 @@
       "healthMapMesh": "Sæt én scanning af Zigbee-meshet i kø til din godkendelse.",
       "healthReviewApproval": "Åbn denne anmodning under Godkendelser for at godkende eller afvise den.",
       "healthSent": "Præcis hvad Phoenix sendte til AI-udbyderen for denne scanning.",
-      "healthCoverage": "Hvad hver del kontrollerede, og hvilke der var slået fra, løb tør for tid eller blev sprunget over."
+      "healthCoverage": "Hvad hver del kontrollerede, og hvilke der var slået fra, løb tør for tid eller blev sprunget over.",
+      "healthRemoveAll": "Sæt én godkendelse i kø, der fjerner alle tiloversblevne entiteter i denne gruppe.",
+      "healthRemoveOne": "Sæt en godkendelse i kø, der fjerner denne tiloversblevne entitet."
     },
     "guide": {
       "title": "Guide",
@@ -3703,7 +3709,10 @@
       },
       "sentTitle": "Sendt til AI-modellen",
       "sentSummary": "Til opsummeringen",
-      "sentReview": "Til gennemgangen"
+      "sentReview": "Til gennemgangen",
+      "removeAll": "Fjern alle {count}",
+      "removeOne": "Fjern",
+      "removeExplain": "Dens integration leverer den ikke længere. Fjernelse sletter dens registreringspost, og Phoenix kan ikke få den tilbage. Den venter på din godkendelse."
     }
   },
   "voice": {

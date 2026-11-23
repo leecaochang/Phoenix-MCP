@@ -65,6 +65,7 @@ def health_instructions() -> str:
         "- Mapping the Zigbee mesh (scan_zigbee_topology with the finding's backend) slows the mesh while it "
         "runs, a few minutes on a large mesh; say so, and propose it alone. For a weak link or a router others depend on, suggest moving "
         "the device or adding a mains-powered router between it and the rest of the mesh.\n"
+        "- Remove left-over entities with delete_entity; for several, send their entity_ids in one call.\n"
         "- Install firmware one device at a time. Propose restarting Home Assistant at most once, after "
         "the fixes that need it."
     )

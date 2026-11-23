@@ -244,7 +244,8 @@
       "approvalBatchContinueBoolean": "continue_on_failure deve essere true o false.",
       "healthVerdictInvalid": "Scegli Probabilmente a posto o Richiede attenzione.",
       "healthScanRunning": "Attendi la fine dell'analisi.",
-      "healthFixNeedsAgent": "La correzione di questo rilevamento richiede l'agente di salute."
+      "healthFixNeedsAgent": "La correzione di questo rilevamento richiede l'agente di salute.",
+      "healthRefsInvalid": "Scegli i rilevamenti da correggere."
     },
     "agentchat": {
       "accessKey": "Chiave di accesso",
@@ -796,7 +797,9 @@
       "integration.subentry.reconfigure.title": "Riconfigura {subject} dell'integrazione {label}",
       "integration.subentry.reconfigure.body": "Phoenix modificherà {subject} di {label} tramite il flusso di Home Assistant, con i valori dell'agente mostrati sotto. Per un agente IA, queste impostazioni decidono quali strumenti e istruzioni di Home Assistant riceve. Phoenix non può annullare l'operazione.",
       "repair.fix.title": "Correggi la riparazione: {label}",
-      "repair.fix.body": "Phoenix eseguirà la correzione propria dell'integrazione per questa riparazione, rispondendo con i valori dell'agente mostrati sotto. È l'integrazione a decidere cosa cambia la correzione, e Phoenix non può annullarla."
+      "repair.fix.body": "Phoenix eseguirà la correzione propria dell'integrazione per questa riparazione, rispondendo con i valori dell'agente mostrati sotto. È l'integrazione a decidere cosa cambia la correzione, e Phoenix non può annullarla.",
+      "delete_entity.bulk.title": "Elimina entità in blocco ({count})",
+      "delete_entity.bulk.body": "Verrà eliminata la voce di registro di ogni entità elencata. Un'entità che la sua integrazione fornisce ancora può tornare; una orfana resta eliminata."
     },
     "mesaSuggestion": {
       "baseline_note": " Vietato corrisponde alla base integrata per questo dominio, quindi il profilo rende esplicita tale intenzione. Per consentire invece il controllo dell'agente con l'approvazione dell'amministratore, scegli Conferma nell'Editor dei profili prima di salvare; l'approvazione si applica quando MESA è applicato.",
@@ -2479,7 +2482,8 @@
       "zigbee_group.named.remove_members": "Rimuovi dispositivi dal gruppo Zigbee {name}",
       "integration.subentry.create": "Aggiungi {subject} all'integrazione {label}",
       "integration.subentry.reconfigure": "Riconfigura {subject} dell'integrazione {label}",
-      "repair.fix": "Correggi la riparazione: {label}"
+      "repair.fix": "Correggi la riparazione: {label}",
+      "delete_entity.bulk": "Elimina in blocco le voci di registro delle entità ({count})"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Puoi aggiungere altre autorizzazioni in seguito.",
@@ -3300,7 +3304,9 @@
       "healthMapMesh": "Metti in coda una scansione della mesh Zigbee per la tua approvazione.",
       "healthReviewApproval": "Apri questa richiesta in Approvazioni per approvarla o rifiutarla.",
       "healthSent": "Esattamente ciò che Phoenix ha inviato al fornitore di IA per questa scansione.",
-      "healthCoverage": "Cosa ha controllato ogni sezione e quali erano disattivate, hanno esaurito il tempo o sono state saltate."
+      "healthCoverage": "Cosa ha controllato ogni sezione e quali erano disattivate, hanno esaurito il tempo o sono state saltate.",
+      "healthRemoveAll": "Metti in coda un'approvazione che rimuove tutte le entità rimaste di questo gruppo.",
+      "healthRemoveOne": "Metti in coda un'approvazione che rimuove questa entità rimasta."
     },
     "guide": {
       "title": "Guida",
@@ -3697,7 +3703,10 @@
       },
       "sentTitle": "Inviato al modello di IA",
       "sentSummary": "Per il riepilogo",
-      "sentReview": "Per la revisione"
+      "sentReview": "Per la revisione",
+      "removeAll": "Rimuovi tutte ({count})",
+      "removeOne": "Rimuovi",
+      "removeExplain": "La sua integrazione non la fornisce più. Rimuoverla elimina la sua voce di registro e Phoenix non può recuperarla. Attende la tua approvazione."
     }
   },
   "notification": {

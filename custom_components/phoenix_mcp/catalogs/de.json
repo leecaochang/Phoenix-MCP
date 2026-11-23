@@ -1721,7 +1721,8 @@
       "zigbee_group.named.remove_members": "Geräte aus der Zigbee-Gruppe {name} entfernen",
       "integration.subentry.create": "{subject} zur Integration {label} hinzufügen",
       "integration.subentry.reconfigure": "{subject} der Integration {label} neu konfigurieren",
-      "repair.fix": "Reparatur ausführen: {label}"
+      "repair.fix": "Reparatur ausführen: {label}",
+      "delete_entity.bulk": "Registereinträge von Entitäten gesammelt löschen ({count})"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -1967,7 +1968,8 @@
       "approvalBatchContinueBoolean": "continue_on_failure muss true oder false sein.",
       "healthVerdictInvalid": "Wählen Sie „Vermutlich in Ordnung“ oder „Braucht Aufmerksamkeit“.",
       "healthScanRunning": "Warten Sie, bis der Scan fertig ist.",
-      "healthFixNeedsAgent": "Die Korrektur dieses Befunds braucht den Gesundheitsagenten."
+      "healthFixNeedsAgent": "Die Korrektur dieses Befunds braucht den Gesundheitsagenten.",
+      "healthRefsInvalid": "Wählen Sie die Befunde aus, die behoben werden sollen."
     },
     "approvalSummary": {
       "action.optionalReason": "Optionaler Grund",
@@ -2268,7 +2270,9 @@
       "integration.subentry.reconfigure.title": "{subject} der Integration {label} neu konfigurieren",
       "integration.subentry.reconfigure.body": "Phoenix ändert {subject} von {label} über den eigenen Ablauf von Home Assistant und verwendet dabei die unten gezeigten Werte des Agenten. Bei einem KI-Agenten bestimmen diese Einstellungen, welche Home Assistant-Werkzeuge und Anweisungen er erhält. Phoenix kann dies nicht rückgängig machen.",
       "repair.fix.title": "Reparatur ausführen: {label}",
-      "repair.fix.body": "Phoenix führt die integrationseigene Behebung dieser Reparatur aus und beantwortet sie mit den unten gezeigten Werten des Agenten. Was die Behebung ändert, entscheidet die Integration, und Phoenix kann es nicht rückgängig machen."
+      "repair.fix.body": "Phoenix führt die integrationseigene Behebung dieser Reparatur aus und beantwortet sie mit den unten gezeigten Werten des Agenten. Was die Behebung ändert, entscheidet die Integration, und Phoenix kann es nicht rückgängig machen.",
+      "delete_entity.bulk.title": "Entitäten gesammelt löschen ({count})",
+      "delete_entity.bulk.body": "Damit wird der Registereintrag jeder unten aufgeführten Entität gelöscht. Eine Entität, die ihre Integration noch bereitstellt, kann zurückkommen; eine verwaiste bleibt weg."
     },
     "common": {
       "after": "Nachher",
@@ -3300,7 +3304,9 @@
       "healthMapMesh": "Einen Scan des Zigbee-Mesh zur Genehmigung einreihen.",
       "healthReviewApproval": "Diese Anfrage unter Genehmigungen öffnen, um sie zu genehmigen oder abzulehnen.",
       "healthSent": "Genau das, was Phoenix für diesen Scan an den KI-Anbieter gesendet hat.",
-      "healthCoverage": "Was jeder Bereich geprüft hat und welche ausgeschaltet waren, keine Zeit mehr hatten oder übersprungen wurden."
+      "healthCoverage": "Was jeder Bereich geprüft hat und welche ausgeschaltet waren, keine Zeit mehr hatten oder übersprungen wurden.",
+      "healthRemoveAll": "Eine Genehmigung einreihen, die alle übrig gebliebenen Entitäten dieser Gruppe entfernt.",
+      "healthRemoveOne": "Eine Genehmigung einreihen, die diese übrig gebliebene Entität entfernt."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3697,7 +3703,10 @@
       },
       "sentTitle": "An das KI-Modell gesendet",
       "sentSummary": "Für die Zusammenfassung",
-      "sentReview": "Für die Prüfung"
+      "sentReview": "Für die Prüfung",
+      "removeAll": "Alle {count} entfernen",
+      "removeOne": "Entfernen",
+      "removeExplain": "Ihre Integration stellt sie nicht mehr bereit. Beim Entfernen wird ihr Registereintrag gelöscht; Phoenix kann ihn nicht wiederherstellen. Es wartet auf Ihre Genehmigung."
     }
   },
   "notification": {

@@ -446,7 +446,8 @@
       "approvalBatchContinueBoolean": "continue_on_failure måste vara true eller false.",
       "healthVerdictInvalid": "Välj Troligen i sin ordning eller Kräver uppmärksamhet.",
       "healthScanRunning": "Vänta tills skanningen är klar.",
-      "healthFixNeedsAgent": "Åtgärden för det här fyndet kräver hälsoagenten."
+      "healthFixNeedsAgent": "Åtgärden för det här fyndet kräver hälsoagenten.",
+      "healthRefsInvalid": "Välj de fynd som ska åtgärdas."
     },
     "agentchat": {
       "accessKey": "Åtkomstnyckel",
@@ -940,7 +941,9 @@
       "integration.subentry.reconfigure.title": "Konfigurera om {subject} i integrationen {label}",
       "integration.subentry.reconfigure.body": "Phoenix ändrar {subject} i {label} via Home Assistants eget flöde med agentens värden nedan. För en AI-agent avgör inställningarna vilka Home Assistant-verktyg och instruktioner den får. Phoenix kan inte ångra detta.",
       "repair.fix.title": "Åtgärda reparation: {label}",
-      "repair.fix.body": "Phoenix kör integrationens egen åtgärd för den här reparationen och besvarar den med agentens värden nedan. Integrationen avgör vad åtgärden ändrar, och Phoenix kan inte ångra den."
+      "repair.fix.body": "Phoenix kör integrationens egen åtgärd för den här reparationen och besvarar den med agentens värden nedan. Integrationen avgör vad åtgärden ändrar, och Phoenix kan inte ångra den.",
+      "delete_entity.bulk.title": "Ta bort entiteter i en omgång ({count})",
+      "delete_entity.bulk.body": "Detta tar bort registerposten för varje entitet nedan. En entitet som dess integration fortfarande tillhandahåller kan komma tillbaka; en föräldralös förblir borta."
     },
     "approvals": {
       "approve": "Godkänn",
@@ -1795,7 +1798,8 @@
       "zigbee_group.named.remove_members": "Ta bort enheter från Zigbee-gruppen {name}",
       "integration.subentry.create": "Lägg till {subject} i integrationen {label}",
       "integration.subentry.reconfigure": "Konfigurera om {subject} i integrationen {label}",
-      "repair.fix": "Åtgärda reparation: {label}"
+      "repair.fix": "Åtgärda reparation: {label}",
+      "delete_entity.bulk": "Ta bort registerposterna för entiteter i en omgång ({count})"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
@@ -3306,7 +3310,9 @@
       "healthMapMesh": "Lägg en skanning av Zigbee-meshen i kö för ditt godkännande.",
       "healthReviewApproval": "Öppna den här begäran under Godkännanden för att godkänna eller avvisa den.",
       "healthSent": "Exakt vad Phoenix skickade till AI-leverantören för den här skanningen.",
-      "healthCoverage": "Vad varje del kontrollerade, och vilka som var avstängda, fick slut på tid eller hoppades över."
+      "healthCoverage": "Vad varje del kontrollerade, och vilka som var avstängda, fick slut på tid eller hoppades över.",
+      "healthRemoveAll": "Lägg en godkännande i kö som tar bort alla kvarlämnade entiteter i den här gruppen.",
+      "healthRemoveOne": "Lägg ett godkännande i kö som tar bort den här kvarlämnade entiteten."
     },
     "guide": {
       "title": "Guide",
@@ -3703,7 +3709,10 @@
       },
       "sentTitle": "Skickat till AI-modellen",
       "sentSummary": "För sammanfattningen",
-      "sentReview": "För granskningen"
+      "sentReview": "För granskningen",
+      "removeAll": "Ta bort alla {count}",
+      "removeOne": "Ta bort",
+      "removeExplain": "Dess integration tillhandahåller den inte längre. Att ta bort den raderar dess registerpost, och Phoenix kan inte få tillbaka den. Den väntar på ditt godkännande."
     }
   },
   "voice": {

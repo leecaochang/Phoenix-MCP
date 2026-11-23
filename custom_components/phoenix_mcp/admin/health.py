@@ -246,6 +246,34 @@ class PhoenixAdminHealthFixView(PhoenixView):
         return _ok({"ref": ref, "outcome": outcome, "approval_id": approval_id}, request_id=rid)
 
 
+class PhoenixAdminHealthGroupFixView(PhoenixView):
+    """POST {refs}: queue one group of findings' shared fix (removing left-over entities) for approval."""
+
+    url = "/api/phoenix-mcp/admin/health/fixes"
+    name = "api:phoenix-mcp:admin:health:fixes"
+    requires_auth = True
+
+    @require_admin
+    async def post(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        found = _manager(self, rid)
+        if isinstance(found, web.Response):
+            return found
+        body = await _read_body(request, rid)
+        if isinstance(body, web.Response):
+            return body
+        refs = body.get("refs") if isinstance(body, dict) else None
+        if not isinstance(refs, list) or not refs or not all(isinstance(ref, str) for ref in refs):
+            return _err("invalid_request", "refs must be a list of finding refs.", 400, rid, key="healthRefsInvalid")
+        try:
+            queued = await found[1].async_queue_group_fix(request[KEY_HASS_USER].id, refs)
+        except HealthGrantError as error:
+            return _refused(error, rid)
+        if queued is None:
+            return _err("conflict", "These findings have no shared fix.", 409, rid, key="healthFixNeedsAgent")
+        return _ok({"queued": queued}, request_id=rid)
+
+
 class PhoenixAdminHealthSeriesView(PhoenixView):
     """GET a battery finding's daily levels and projection, for the panel's chart."""
 
@@ -424,7 +452,7 @@ class PhoenixAdminHealthExclusionsView(PhoenixView):
 
 HEALTH_VIEWS = [
     PhoenixAdminHealthGrantView, PhoenixAdminHealthScanView, PhoenixAdminHealthReportView,
-    PhoenixAdminHealthCheckView, PhoenixAdminHealthFixView, PhoenixAdminHealthSeriesView, PhoenixAdminHealthIgnoreView,
-    PhoenixAdminHealthVerdictView, PhoenixAdminHealthSettingsView,
-    PhoenixAdminHealthExclusionsView,
+    PhoenixAdminHealthCheckView, PhoenixAdminHealthFixView, PhoenixAdminHealthGroupFixView,
+    PhoenixAdminHealthSeriesView, PhoenixAdminHealthIgnoreView, PhoenixAdminHealthVerdictView,
+    PhoenixAdminHealthSettingsView, PhoenixAdminHealthExclusionsView,
 ]

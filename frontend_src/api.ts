@@ -453,6 +453,8 @@ export const api = {
   getHealthReport: () => req<HealthReport>("GET", "/health/report"),
   checkHealthFinding: (ref: string) => req<{ ref: string; status: string | null }>("POST", `/health/findings/${encodeURIComponent(ref)}/check`, {}),
   queueHealthFix: (ref: string) => req<{ ref: string; outcome: string; approval_id?: string | null }>("POST", `/health/findings/${encodeURIComponent(ref)}/fix`, {}),
+  queueHealthGroupFix: (refs: string[]) =>
+    req<{ queued: Array<{ outcome: string; approval_id: string | null; count: number }> }>("POST", "/health/fixes", { refs }),
   getHealthSeries: (ref: string) => req<HealthSeries>("GET", `/health/findings/${encodeURIComponent(ref)}/series`),
   ignoreHealthFinding: (ref: string, mode: "until_changed" | "seven_days" | "always") =>
     req<{ ref: string; mode: string }>("PUT", `/health/ignores/${encodeURIComponent(ref)}`, { mode }),

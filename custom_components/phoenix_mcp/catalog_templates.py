@@ -92,6 +92,7 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "statistic.clear": "Delete the statistics of {statistic_id}",
     "statistic.set_unit": "Relabel the statistics unit of {statistic_id}",
     "delete_entity": "Delete the registry entry for {entity_id}",
+    "delete_entity.bulk": "Delete the registry entries of entities in bulk ({count})",
     # Location registry.
     "location.create": "Create location {name}",
     "location.update": "Update location {name}",
@@ -209,6 +210,7 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
 # technical path or rendered YAML. The generated catalog is the frontend API.
 _APPROVAL_SUMMARY_TITLE_OVERRIDES = MappingProxyType({
     "set_entity.bulk": "Update entities in bulk ({count})",
+    "delete_entity.bulk": "Delete entities in bulk ({count})",
     "dashboard_card.add": "Add a card to dashboard '{label}'",
     "dashboard_card.add.section": "Add a card to dashboard '{label}'",
     "dashboard_card.edit": "Update a card on dashboard '{label}'",
@@ -274,6 +276,7 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
         "values below. The integration decides what the fix changes, and Phoenix cannot roll it back."
     ),
     "set_entity.bulk": "This will apply the same registry change to each entity listed below.",
+    "delete_entity.bulk": "This will delete the registry entry of each entity listed below. An entity its integration still provides may come back; an orphan stays gone.",
     "statistic.adjust_sum": "This will change the sum at one hour and every later sum by the same amount.",
     "statistic.clear": "This will delete every stored statistic for this entity. Phoenix keeps a copy of the hourly rows so they can be restored.",
     "statistic.set_unit": "This will give the stored values the entity's new unit without converting them.",

@@ -245,6 +245,8 @@ class HealthManager:
             return
         refs = list((getattr(record, "args", None) or {}).get(HEALTH_FINDING_ARG) or [])
         findings = {item.get("ref"): item for item in (self.store.last_scan or {}).get("findings", [])}
+        # Re-checked together after one settle: a batch removal can name hundreds of findings.
+        plain: list[str] = []
         for ref in refs:
             finding = findings.get(ref)
             if finding is None:
@@ -264,13 +266,15 @@ class HealthManager:
             if fix.get("kind") == "firmware_install":
                 await self._watch_firmware(finding)
             else:
-                await asyncio.sleep(_SETTLE_SECONDS)
-                await self.async_check(ref)
+                plain.append(ref)
             entry = self.data.store.get_access_key_by_id(record.access_key_id, include_internal=True)
             if fix.get("kind") == "update_install" and self._needs_restart(finding):
                 self.restart_pending = True
                 if isinstance(entry, HealthGrantKey):
                     await self.async_set_scope(entry, self._scope_from_last_scan(entry))
+        if plain:
+            await asyncio.sleep(_SETTLE_SECONDS)
+            await self.async_check_many(plain)
 
     async def _keep_mesh_map(self, record: Any, backend: str) -> bool:
         """Keep the map an approved Zigbee topology scan returned, for this and later scans."""
@@ -322,6 +326,55 @@ class HealthManager:
         status = "remains" if still else "fixed"
         await self._set_status(ref, status)
         return status
+
+    async def async_check_many(self, refs: list[str]) -> dict[str, str]:
+        """Re-check several findings, running each section once; each becomes fixed or remains."""
+        findings = {item.get("ref"): item for item in (self.store.last_scan or {}).get("findings", [])}
+        grant = next(iter(self.live_grants()), None)
+        if grant is None:
+            return {}
+        sections: dict[str, list[str]] = {}
+        for ref in dict.fromkeys(refs):
+            if ref in findings:
+                sections.setdefault(str(findings[ref].get("section")), []).append(ref)
+        statuses: dict[str, str] = {}
+        for section, members in sections.items():
+            still = await check_section(self.hass, self.data, grant, section)
+            statuses.update({ref: "remains" if ref in still else "fixed" for ref in members})
+        async with self.store.lock:
+            for item in (self.store.last_scan or {}).get("findings", []):
+                if item.get("ref") in statuses:
+                    item["status"] = statuses[item["ref"]]
+            await self.store.async_save()
+        return statuses
+
+    async def async_queue_group_fix(self, user_id: str, refs: list[str]) -> list[dict[str, Any]] | None:
+        """Queue one group of findings' shared fix as the caller's grant, in as few approvals as it takes.
+
+        Every finding must carry the same fix kind with a group form, and none may be hidden from the
+        agent. Returns each queued call's outcome, approval and size, or None when the group has no such fix.
+        """
+        key = self.grant_for(user_id)
+        if key is None:
+            raise HealthGrantError("Start Health access first.", "healthNoGrant")
+        findings = {item.get("ref"): item for item in (self.store.last_scan or {}).get("findings", [])}
+        chosen = [findings[ref] for ref in dict.fromkeys(refs) if ref in findings]
+        kinds = {str((item.get("fix") or {}).get("kind")) for item in chosen}
+        kind = FIX_KINDS.get(next(iter(kinds))) if len(kinds) == 1 else None
+        if (not chosen or kind is None or kind.group is None
+                or any(item.get("agent_hidden") or item.get("status") == "fixed" for item in chosen)):
+            return None
+        targets = [str(item["fix"]["target"]) for item in chosen if (item.get("fix") or {}).get("target")]
+        queued: list[dict[str, Any]] = []
+        for arguments in kind.group(targets):
+            request_id = generate_request_id()
+            _response, _method, resource, outcome = await _dispatch_mcp(
+                "tools/call", request_id, {"name": kind.tool, "arguments": arguments},
+                key, self.hass, self.data, HEALTH_CLIENT_IP, "", request_id=request_id)
+            approval_id = str(resource).rpartition(":")[2] if str(resource).startswith("approval:") else None
+            size = len(arguments.get("entity_ids") or []) or 1
+            queued.append({"outcome": str(outcome), "approval_id": approval_id or None, "count": size})
+        return queued
 
     async def async_queue_fix(self, user_id: str, ref: str) -> tuple[str, str | None] | None:
         """Queue a finding's fix that has nothing to choose, as the caller's grant, for approval.

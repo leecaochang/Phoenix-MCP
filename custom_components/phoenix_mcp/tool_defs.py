@@ -10,7 +10,7 @@ tool_registration.
 
 from __future__ import annotations
 
-from .const import BACKUP_COMPLETION_WAIT_SECONDS, GET_STATE_MAX_IDS, LIST_FILES_DEFAULT_LIMIT, LIST_FILES_MAX_LIMIT, ORIENTATION_GUIDANCE, PATCH_DASHBOARD_MAX_CHANGES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_TARGET_MAX_GROUPS, SERVICE_TARGET_MAX_IDS, SET_ENTITY_MAX_BATCH
+from .const import BACKUP_COMPLETION_WAIT_SECONDS, GET_STATE_MAX_IDS, LIST_FILES_DEFAULT_LIMIT, LIST_FILES_MAX_LIMIT, ORIENTATION_GUIDANCE, PATCH_DASHBOARD_MAX_CHANGES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_TARGET_MAX_GROUPS, SERVICE_TARGET_MAX_IDS, SET_ENTITY_MAX_BATCH, DELETE_ENTITY_MAX_BATCH
 
 _SYSTEM_LOG_DETAIL_PROPERTIES = {
     "detail_ref": {
@@ -1484,13 +1484,19 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "admin-confirmed). A live entity whose integration still provides it will be re-created by that "
             "integration; an orphaned entry stays gone. Captured in version history, but a deleted entry "
             "cannot be re-created through Phoenix MCP. Known relationship consumers are shown in the "
-            "approval preview. Delete is governed by the entity's fully inherited MESA profile."
+            "approval preview. Delete is governed by the entity's fully inherited MESA profile. To remove many "
+            f"orphaned entries, send entity_ids (up to {DELETE_ENTITY_MAX_BATCH}) instead of entity_id: one approval "
+            "covers the batch, each entity is checked on its own, and the result lists each removal or its refusal."
         ),
         "cap": "cap_registry_write",
         "inputSchema": {
             "type": "object",
-            "properties": {"entity_id": {"type": "string", "description": "Entity registry ID to delete."}},
-            "required": ["entity_id"],
+            "properties": {
+                "entity_id": {"type": "string", "description": "Entity registry ID to delete. Send this or entity_ids."},
+                "entity_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1,
+                               "maxItems": DELETE_ENTITY_MAX_BATCH,
+                               "description": "Entity registry IDs to delete, each checked on its own."},
+            },
         },
     },
     {

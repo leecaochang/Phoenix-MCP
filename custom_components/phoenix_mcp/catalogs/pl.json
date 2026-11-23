@@ -778,7 +778,8 @@
       "zigbee_group.named.remove_members": "Usuń urządzenia z grupy Zigbee {name}",
       "integration.subentry.create": "Dodaj {subject} do integracji {label}",
       "integration.subentry.reconfigure": "Przekonfiguruj {subject} integracji {label}",
-      "repair.fix": "Wykonaj naprawę: {label}"
+      "repair.fix": "Wykonaj naprawę: {label}",
+      "delete_entity.bulk": "Usuń zbiorczo wpisy rejestru encji ({count})"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -1391,7 +1392,8 @@
       "approvalBatchContinueBoolean": "continue_on_failure musi mieć wartość true lub false.",
       "healthVerdictInvalid": "Wybierz Prawdopodobnie w porządku lub Wymaga uwagi.",
       "healthScanRunning": "Poczekaj na zakończenie skanowania.",
-      "healthFixNeedsAgent": "Poprawka tego wyniku wymaga agenta zdrowia."
+      "healthFixNeedsAgent": "Poprawka tego wyniku wymaga agenta zdrowia.",
+      "healthRefsInvalid": "Wybierz wyniki do naprawienia."
     },
     "wizard": {
       "accessSub": "Wybierz trójkąt obok <code>light</code>, aby otworzyć grupę świateł. Zawiera ona Twoje urządzenia oświetleniowe; wybierz trójkąt obok urządzenia, aby zobaczyć jego encje. Możesz też wpisać nazwę światła w polu filtra. Następnie wybierz <strong>W</strong> przy świetle, które możesz sprawdzić, aby agent mógł je odczytywać i nim sterować. Więcej uprawnień możesz dodać później.",
@@ -2764,7 +2766,9 @@
       "integration.subentry.reconfigure.title": "Przekonfiguruj {subject} integracji {label}",
       "integration.subentry.reconfigure.body": "Phoenix zmieni {subject} integracji {label} za pomocą własnego przepływu Home Assistant, używając wartości agenta pokazanych poniżej. W przypadku agenta AI te ustawienia decydują, jakie narzędzia i instrukcje Home Assistant otrzyma. Phoenix nie może tego cofnąć.",
       "repair.fix.title": "Wykonaj naprawę: {label}",
-      "repair.fix.body": "Phoenix uruchomi własną poprawkę integracji dla tej naprawy, odpowiadając wartościami agenta pokazanymi poniżej. To integracja decyduje, co poprawka zmienia, a Phoenix nie może tego cofnąć."
+      "repair.fix.body": "Phoenix uruchomi własną poprawkę integracji dla tej naprawy, odpowiadając wartościami agenta pokazanymi poniżej. To integracja decyduje, co poprawka zmienia, a Phoenix nie może tego cofnąć.",
+      "delete_entity.bulk.title": "Usuń encje zbiorczo ({count})",
+      "delete_entity.bulk.body": "Spowoduje to usunięcie wpisu rejestru każdej encji wymienionej poniżej. Encja, którą integracja nadal dostarcza, może wrócić; osierocona pozostanie usunięta."
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",
@@ -3455,7 +3459,9 @@
       "healthMapMesh": "Dodaj do kolejki jedno skanowanie sieci mesh Zigbee do akceptacji.",
       "healthReviewApproval": "Otwórz to żądanie w Akceptacjach, aby je zaakceptować lub odrzucić.",
       "healthSent": "Dokładnie to, co Phoenix wysłał do dostawcy AI dla tego skanowania.",
-      "healthCoverage": "Co sprawdziła każda sekcja i które były wyłączone, zabrakło im czasu lub zostały pominięte."
+      "healthCoverage": "Co sprawdziła każda sekcja i które były wyłączone, zabrakło im czasu lub zostały pominięte.",
+      "healthRemoveAll": "Dodaj do kolejki jedną akceptację, która usuwa wszystkie pozostałe encje w tej grupie.",
+      "healthRemoveOne": "Dodaj do kolejki akceptację, która usuwa tę pozostałą encję."
     },
     "guide": {
       "title": "Przewodnik",
@@ -3870,7 +3876,10 @@
       },
       "sentTitle": "Wysłane do modelu AI",
       "sentSummary": "Do podsumowania",
-      "sentReview": "Do przeglądu"
+      "sentReview": "Do przeglądu",
+      "removeAll": "Usuń wszystkie ({count})",
+      "removeOne": "Usuń",
+      "removeExplain": "Integracja już jej nie dostarcza. Usunięcie kasuje jej wpis rejestru, a Phoenix nie może go przywrócić. Czeka na Twoją akceptację."
     }
   }
 }

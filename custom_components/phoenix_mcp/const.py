@@ -1299,6 +1299,8 @@ MAX_ENTITY_ALIAS_LENGTH = 255
 # the administrator's request, so the bound keeps one batch to seconds. It is the
 # preview bound, so an approval preview lists every entity it covers.
 SET_ENTITY_MAX_BATCH = MAX_PREVIEW_ENTITY_IDS
+# How many registry entries one delete_entity call with entity_ids may remove, for the same reasons.
+DELETE_ENTITY_MAX_BATCH = MAX_PREVIEW_ENTITY_IDS
 
 # get_relationships: how many source paths one holder of a dangling reference
 # reports before the rest become a count. A single deleted script can be called
@@ -1441,7 +1443,7 @@ UNKNOWN_ARGUMENT_PROTECTED_FIELDS = MappingProxyType({
     "read_file": ("path",),
     "get_yaml_config": ("file", "key"),
     "set_entity": ("entity_id", "entity_ids"),
-    "delete_entity": ("entity_id",),
+    "delete_entity": ("entity_id", "entity_ids"),
     "set_device": ("device_id",),
     "remove_device": ("device_id", "config_entry_id"),
     "set_integration": ("entry_id",),

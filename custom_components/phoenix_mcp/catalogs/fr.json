@@ -2017,7 +2017,8 @@
       "zigbee_group.named.remove_members": "Retirer des appareils du groupe Zigbee {name}",
       "integration.subentry.create": "Ajouter {subject} à l'intégration {label}",
       "integration.subentry.reconfigure": "Reconfigurer {subject} de l'intégration {label}",
-      "repair.fix": "Corriger la réparation : {label}"
+      "repair.fix": "Corriger la réparation : {label}",
+      "delete_entity.bulk": "Supprimer en bloc les entrées de registre d'entités ({count})"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2301,7 +2302,8 @@
       "approvalBatchContinueBoolean": "continue_on_failure doit valoir true ou false.",
       "healthVerdictInvalid": "Choisissez Probablement normal ou Demande votre attention.",
       "healthScanRunning": "Attendez la fin de l'analyse.",
-      "healthFixNeedsAgent": "La correction de ce constat nécessite l'agent de santé."
+      "healthFixNeedsAgent": "La correction de ce constat nécessite l'agent de santé.",
+      "healthRefsInvalid": "Choisissez les constats à corriger."
     },
     "mesaSuggestion": {
       "baseline_note": " Interdit correspond à la ligne de base intégrée pour ce domaine, le profil rend donc cette intention explicite. Pour autoriser plutôt le contrôle de l'agent soumis à l'approbation de l'administrateur, choisissez Confirmer dans l'Éditeur de profil avant d'enregistrer ; l'approbation s'applique lorsque MESA est appliqué.",
@@ -2621,7 +2623,9 @@
       "integration.subentry.reconfigure.title": "Reconfigurer {subject} de l'intégration {label}",
       "integration.subentry.reconfigure.body": "Phoenix modifiera {subject} de {label} via le flux propre à Home Assistant, avec les valeurs de l'agent ci-dessous. Pour un agent d'IA, ces paramètres déterminent les outils et instructions Home Assistant qu'il reçoit. Phoenix ne peut pas annuler cette opération.",
       "repair.fix.title": "Corriger la réparation : {label}",
-      "repair.fix.body": "Phoenix exécutera le correctif propre à l'intégration pour cette réparation, en y répondant avec les valeurs de l'agent ci-dessous. L'intégration décide de ce que le correctif modifie, et Phoenix ne peut pas l'annuler."
+      "repair.fix.body": "Phoenix exécutera le correctif propre à l'intégration pour cette réparation, en y répondant avec les valeurs de l'agent ci-dessous. L'intégration décide de ce que le correctif modifie, et Phoenix ne peut pas l'annuler.",
+      "delete_entity.bulk.title": "Supprimer des entités en bloc ({count})",
+      "delete_entity.bulk.body": "Cela supprimera l'entrée de registre de chaque entité listée ci-dessous. Une entité que son intégration fournit encore peut revenir ; une entité orpheline reste supprimée."
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n’est exécutée et la qualité de routage d’un modèle n’est pas testée.",
@@ -3300,7 +3304,9 @@
       "healthMapMesh": "Mettre en file une analyse du maillage Zigbee pour votre approbation.",
       "healthReviewApproval": "Ouvrir cette demande dans Approbations pour l'approuver ou la refuser.",
       "healthSent": "Exactement ce que Phoenix a envoyé au fournisseur d'IA pour cette analyse.",
-      "healthCoverage": "Ce que chaque section a vérifié, et celles qui étaient désactivées, ont manqué de temps ou ont été ignorées."
+      "healthCoverage": "Ce que chaque section a vérifié, et celles qui étaient désactivées, ont manqué de temps ou ont été ignorées.",
+      "healthRemoveAll": "Mettre en file une approbation qui retire toutes les entités restantes de ce groupe.",
+      "healthRemoveOne": "Mettre en file une approbation qui retire cette entité restante."
     },
     "guide": {
       "title": "Guide",
@@ -3697,7 +3703,10 @@
       },
       "sentTitle": "Envoyé au modèle d'IA",
       "sentSummary": "Pour le résumé",
-      "sentReview": "Pour l'examen"
+      "sentReview": "Pour l'examen",
+      "removeAll": "Tout retirer ({count})",
+      "removeOne": "Retirer",
+      "removeExplain": "Son intégration ne la fournit plus. La retirer supprime son entrée de registre, et Phoenix ne peut pas la restaurer. Elle attend votre approbation."
     }
   },
   "notification": {

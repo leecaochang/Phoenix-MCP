@@ -54,6 +54,8 @@ export interface HealthState {
   check: (ref: string) => Promise<void>;
   /** Queue a fix with nothing to choose (mapping the Zigbee mesh) for approval, without the agent. */
   queueFix: (ref: string) => Promise<void>;
+  /** Queue one fix for a whole group of findings (removing left-over entities), in as few approvals as it takes. */
+  queueGroupFix: (refs: string[]) => Promise<void>;
   /** Approvals this administrator queued from findings, by finding ref, that wait for a decision. */
   queued: Record<string, string>;
   /** Open one approval's Review in the Approvals workspace. */
@@ -242,6 +244,20 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
       ? run(`fix:${ref}`, async () => {
         const { outcome, approval_id: approvalId } = await api.queueHealthFix(ref);
         if (outcome === "pending_approval") setQueued((now) => ({ ...now, [ref]: approvalId ?? "" }));
+        refresh();
+      })
+      : Promise.resolve(setConsent({}))),
+    queueGroupFix: (refs) => (grant?.active
+      ? run(`group:${refs[0] ?? ""}`, async () => {
+        const { queued: calls } = await api.queueHealthGroupFix(refs);
+        const next: Record<string, string> = {};
+        let at = 0;
+        // Each queued call covers the next `count` findings, in the order they were sent.
+        for (const call of calls) {
+          if (call.outcome === "pending_approval") for (const ref of refs.slice(at, at + call.count)) next[ref] = call.approval_id ?? "";
+          at += call.count;
+        }
+        setQueued((now) => ({ ...now, ...next }));
         refresh();
       })
       : Promise.resolve(setConsent({}))),

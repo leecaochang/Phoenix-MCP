@@ -22,6 +22,7 @@ const cancelHealthScan = vi.fn();
 const setHealthVerdict = vi.fn();
 const clearHealthVerdict = vi.fn();
 const queueHealthFix = vi.fn();
+const queueHealthGroupFix = vi.fn();
 
 vi.mock("../api", () => ({
   api: {
@@ -37,6 +38,7 @@ vi.mock("../api", () => ({
     setHealthVerdict: (...a: unknown[]) => setHealthVerdict(...a),
     clearHealthVerdict: (...a: unknown[]) => clearHealthVerdict(...a),
     queueHealthFix: (...a: unknown[]) => queueHealthFix(...a),
+    queueHealthGroupFix: (...a: unknown[]) => queueHealthGroupFix(...a),
   },
 }));
 
@@ -85,7 +87,7 @@ const area = (name: string) => screen.getByRole("region", { name });
 const rows = () => [...area("Findings").querySelectorAll<HTMLElement>("tbody tr[data-row]")];
 
 beforeEach(() => {
-  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict, clearHealthResults, cancelHealthScan, queueHealthFix]) fn.mockReset();
+  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict, clearHealthResults, cancelHealthScan, queueHealthFix, queueHealthGroupFix]) fn.mockReset();
   clearHealthResults.mockResolvedValue({ cleared: true });
   cancelHealthScan.mockResolvedValue({ cancelled: true });
   setHealthVerdict.mockResolvedValue({});
@@ -121,6 +123,31 @@ describe("Health workspace", () => {
     await waitFor(() => expect(within(details).getByRole("button", { name: "Ask the agent about all 9" })).toBeInTheDocument());
     fireEvent.click(within(details).getByRole("button", { name: "sensor 3" }));
     expect(within(details).getByRole("heading", { name: "sensor 3" })).toBeInTheDocument();
+  });
+
+  it("removes a whole group of left-over entities under one approval, and offers its Review", async () => {
+    const leftOvers = Array.from({ length: 10 }, (_, i) => finding(`lo${i}`, {
+      section: "devices", problem: "entity_left_over", severity: "low", name: `old sensor ${i}`, fixable: true,
+      fix: { kind: "entity_remove", tool: "delete_entity", target: `sensor.old_${i}` } }));
+    getHealthReport.mockResolvedValue(report(leftOvers));
+    getHealthGrant.mockResolvedValue(GRANT);
+    queueHealthGroupFix.mockResolvedValue({ queued: [{ outcome: "pending_approval", approval_id: "appr_9", count: 10 }] });
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
+    const details = area("Details");
+    const remove = await waitFor(() => within(details).getByRole("button", { name: "Remove all 10" }));
+    fireEvent.click(remove);
+    await waitFor(() => expect(queueHealthGroupFix).toHaveBeenCalledWith(leftOvers.map((f) => f.ref)));
+    await waitFor(() => expect(details).toHaveTextContent("Waiting for your approval in Approvals."));
+    expect(within(details).getByRole("button", { name: "Remove all 10" })).toBeDisabled();
+    const pushed = vi.spyOn(window.history, "pushState");
+    fireEvent.click(within(details).getByRole("button", { name: "Review" }));
+    expect(pushed).toHaveBeenCalledWith(null, "", "/phoenix-mcp/approvals/appr_9");
+    // One of them on its own offers the single removal, not the agent.
+    fireEvent.click(within(details).getByRole("button", { name: "old sensor 2" }));
+    await waitFor(() => expect(within(details).getByRole("button", { name: "Remove" })).toBeInTheDocument());
+    expect(within(details).queryByRole("button", { name: /Ask the agent/ })).toBeNull();
   });
 
   it("asks for consent before Ask the Agent, then hands Agent Chat a prompt under the new grant", async () => {

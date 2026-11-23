@@ -991,7 +991,9 @@
       "healthMapMesh": "Queue one Zigbee mesh scan for your approval.",
       "healthReviewApproval": "Open this request in Approvals to approve or reject it.",
       "healthSent": "Exactly what Phoenix sent to the AI provider for this scan.",
-      "healthCoverage": "What each section checked, and which were turned off, ran out of time or were skipped."
+      "healthCoverage": "What each section checked, and which were turned off, ran out of time or were skipped.",
+      "healthRemoveAll": "Queue one approval that removes every left-over entity in this group.",
+      "healthRemoveOne": "Queue an approval that removes this left-over entity."
     },
     "guide": {
       "title": "Guide",
@@ -2361,6 +2363,7 @@
       "delete_automation": "Delete automation '{automation_id}'",
       "delete_calendar_event": "Delete calendar event",
       "delete_entity": "Delete the registry entry for {entity_id}",
+      "delete_entity.bulk": "Delete the registry entries of entities in bulk ({count})",
       "delete_helper": "Delete {helper_type} helper '{helper_id}'",
       "delete_scene": "Delete scene '{scene_id}'",
       "delete_script": "Delete script '{script_id}'",
@@ -2731,7 +2734,8 @@
       "approvalBatchContinueBoolean": "continue_on_failure must be true or false.",
       "healthVerdictInvalid": "Choose Probably Fine or Needs Attention.",
       "healthScanRunning": "Wait for the scan to finish first.",
-      "healthFixNeedsAgent": "This finding's fix needs the Health agent."
+      "healthFixNeedsAgent": "This finding's fix needs the Health agent.",
+      "healthRefsInvalid": "Choose the findings to fix."
     },
     "mesaSuggestion": {
       "baseline_note": " Prohibited matches the built-in baseline for this domain, so the profile makes that intent explicit. To allow agent control behind admin approval instead, choose Confirm in Profile Editor before saving; approval applies while MESA is enforced.",
@@ -2824,6 +2828,8 @@
       "delete_calendar_event.body": "This will remove the selected item. The change may not be reversible.",
       "delete_calendar_event.title": "Delete calendar event",
       "delete_entity.body": "This will delete the registry entry for {entity_id}. The entity may be recreated later by its integration.",
+      "delete_entity.bulk.body": "This will delete the registry entry of each entity listed below. An entity its integration still provides may come back; an orphan stays gone.",
+      "delete_entity.bulk.title": "Delete entities in bulk ({count})",
       "delete_entity.title": "Delete the registry entry for {entity_id}",
       "delete_helper.body": "This will permanently delete helper {helper_id}.",
       "delete_helper.title": "Delete {helper_type} helper '{helper_id}'",
@@ -3715,7 +3721,10 @@
       },
       "sentTitle": "Sent to the AI model",
       "sentSummary": "For the summary",
-      "sentReview": "For the review"
+      "sentReview": "For the review",
+      "removeAll": "Remove all {count}",
+      "removeOne": "Remove",
+      "removeExplain": "Its integration no longer provides it. Removing it deletes its registry entry, and Phoenix can't bring it back. It waits for your approval."
     }
   },
   "notification": {

@@ -121,7 +121,7 @@ def test_a_tidy_fix_changes_exactly_what_its_finding_names():
 
 def test_registry_writes_wait_for_an_administrator_and_reach_only_the_bound_objects():
     assert HEALTH_CAPS["cap_registry_write"] == CAP_CONFIRM
-    assert {"set_device", "set_entity"} <= HEALTH_TOOLS and "delete_entity" not in HEALTH_TOOLS
+    assert {"set_device", "set_entity"} <= HEALTH_TOOLS
     scope = build_scope([
         {"ref": "hf_room", "fix": {"kind": "device_area", "tool": "set_device", "target": "dev1"}},
         {"ref": "hf_class", "fix": {"kind": "entity_device_class", "tool": "set_entity", "target": "sensor.kettle_energy",

@@ -250,7 +250,8 @@
       "approvalBatchContinueBoolean": "continue_on_failure 必須為 true 或 false。",
       "healthVerdictInvalid": "請選擇「可能正常」或「需要處理」。",
       "healthScanRunning": "請等待掃描完成。",
-      "healthFixNeedsAgent": "此發現的修復需要健康代理。"
+      "healthFixNeedsAgent": "此發現的修復需要健康代理。",
+      "healthRefsInvalid": "請選擇要修復的發現。"
     },
     "agentchat": {
       "accessKey": "存取金鑰",
@@ -744,7 +745,9 @@
       "integration.subentry.reconfigure.title": "重新設定整合 {label} 的 {subject}",
       "integration.subentry.reconfigure.body": "Phoenix 會透過 Home Assistant 自身的流程變更 {label} 的 {subject}，並使用下方顯示的代理值。對於 AI 代理，這些設定決定它獲得哪些 Home Assistant 工具和指示。Phoenix 無法回滾此操作。",
       "repair.fix.title": "執行修復：{label}",
-      "repair.fix.body": "Phoenix 會執行整合自身針對此修復項的修復，並以下方顯示的代理值作答。修復會變更什麼由整合決定，Phoenix 無法回滾。"
+      "repair.fix.body": "Phoenix 會執行整合自身針對此修復項的修復，並以下方顯示的代理值作答。修復會變更什麼由整合決定，Phoenix 無法回滾。",
+      "delete_entity.bulk.title": "批次刪除實體（{count}）",
+      "delete_entity.bulk.body": "這會刪除下列每個實體的登錄項目。整合仍在提供的實體可能會重新出現；孤立的實體會一直消失。"
     },
     "approvals": {
       "approve": "核准",
@@ -1368,7 +1371,8 @@
       "zigbee_group.named.remove_members": "從 Zigbee 群組 {name} 移除裝置",
       "integration.subentry.create": "向整合 {label} 新增 {subject}",
       "integration.subentry.reconfigure": "重新設定整合 {label} 的 {subject}",
-      "repair.fix": "執行修復：{label}"
+      "repair.fix": "執行修復：{label}",
+      "delete_entity.bulk": "批次刪除實體的登錄項目（{count}）"
     },
     "inject": {
       "mesaProfile": "MESA 策略",
@@ -3306,7 +3310,9 @@
       "healthMapMesh": "將一次 Zigbee 網狀網路掃描加入佇列，等待你的核准。",
       "healthReviewApproval": "在核准中開啟此請求以核准或拒絕。",
       "healthSent": "這次掃描中 Phoenix 傳送給 AI 服務商的確切內容。",
-      "healthCoverage": "每個部分檢查了什麼，以及哪些部分已關閉、逾時或被略過。"
+      "healthCoverage": "每個部分檢查了什麼，以及哪些部分已關閉、逾時或被略過。",
+      "healthRemoveAll": "將一個核准加入佇列，移除此組中所有遺留的實體。",
+      "healthRemoveOne": "將一個核准加入佇列，移除這個遺留的實體。"
     },
     "guide": {
       "title": "指南",
@@ -3703,7 +3709,10 @@
       },
       "sentTitle": "傳送給 AI 模型的內容",
       "sentSummary": "用於摘要",
-      "sentReview": "用於審閱"
+      "sentReview": "用於審閱",
+      "removeAll": "全部移除（{count}）",
+      "removeOne": "移除",
+      "removeExplain": "它的整合已不再提供它。移除會刪除它的登錄項目，Phoenix 無法復原。它會等待你的核准。"
     }
   },
   "voice": {

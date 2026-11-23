@@ -228,7 +228,8 @@ def _left_over(ctx: ScanContext, state: State, entry: Any) -> Finding:
     return Finding(
         "devices", "entity_left_over", "low", "entity", state.entity_id, state.name,
         params={"integration": entry.platform, "integration_present": owner is not None},
-        area=ctx.area_name(state.entity_id), since=state.last_changed.isoformat(), manual="remove_in_ha",
+        area=ctx.area_name(state.entity_id), since=state.last_changed.isoformat(),
+        fix={"kind": "entity_remove", "tool": "delete_entity", "target": state.entity_id},
     )
 
 

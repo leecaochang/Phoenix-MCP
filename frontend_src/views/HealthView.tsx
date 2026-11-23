@@ -681,9 +681,40 @@ function BatteryChart({ finding }: { finding: HealthFinding }) {
   return series ? <HealthChart series={series} /> : null;
 }
 
+/** Fixes the panel queues for a whole group at once, in as few approvals as the server allows. */
+const GROUP_FIXES: Record<string, { label: string; help: string }> = {
+  entity_remove: { label: "health.removeAll", help: "help.healthRemoveAll" },
+};
+
+function GroupFix({ h, members }: { h: HealthState; members: HealthFinding[] }) {
+  const open = members.filter((f) => f.status !== "fixed");
+  const kind = open[0]?.fix?.kind;
+  const group = kind && open.every((f) => f.fix?.kind === kind) ? GROUP_FIXES[kind] : undefined;
+  if (!group) return null;
+  const waiting = open.filter((f) => f.ref in h.queued);
+  const approvals = [...new Set(waiting.map((f) => h.queued[f.ref]).filter(Boolean))];
+  return (
+    <>
+      <ActionButton icon="delete" label={t(group.label, { count: localeNumber(open.length) })} help={group.help}
+        busy={h.busy === `group:${open[0].ref}`} disabled={!!h.scanning || waiting.length === open.length}
+        onClick={() => void h.queueGroupFix(open.map((f) => f.ref))} />
+      {waiting.length > 0 && (
+        <div className="phx-health-queued" role="status">
+          <p>{t("health.fixQueued")}</p>
+          {approvals.map((id) => (
+            <ActionButton key={id} icon="approvals" label={t("health.reviewApproval")} help="help.healthReviewApproval"
+              onClick={() => h.reviewApproval(id)} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Fixes the panel queues for approval itself: nothing to choose, so no agent is needed. */
 const DIRECT_FIXES: Record<string, { label: string; help: string; explain: string }> = {
   zigbee_map: { label: "health.mapMesh", help: "help.healthMapMesh", explain: "health.mapMeshExplain" },
+  entity_remove: { label: "health.removeOne", help: "help.healthRemoveOne", explain: "health.removeExplain" },
 };
 
 function FindingActions({ h, finding }: { h: HealthState; finding: HealthFinding }) {
@@ -801,6 +832,7 @@ export function HealthDetailsWindow() {
         <h3 className="phx-health-finding-name">{tn("health.groupName", members.length)}</h3>
         <p>{problemText(members[0])}</p>
         {fixable.length > 0 && <ActionButton icon="askAgent" label={t("health.askAll", { count: localeNumber(fixable.length) })} help="help.healthAskAll" disabled={!!h.scanning} onClick={() => h.askAgent(fixable)} />}
+        <GroupFix h={h} members={fixable} />
         <ul className="phx-health-members">
           {members.map((f) => (
             <li key={f.ref}>

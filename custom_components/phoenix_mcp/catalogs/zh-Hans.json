@@ -856,7 +856,8 @@
       "approvalBatchContinueBoolean": "continue_on_failure 必须为 true 或 false。",
       "healthVerdictInvalid": "请选择“可能正常”或“需要处理”。",
       "healthScanRunning": "请等待扫描完成。",
-      "healthFixNeedsAgent": "此发现的修复需要健康代理。"
+      "healthFixNeedsAgent": "此发现的修复需要健康代理。",
+      "healthRefsInvalid": "请选择要修复的发现。"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -1233,7 +1234,8 @@
       "zigbee_group.named.remove_members": "从 Zigbee 群组 {name} 移除设备",
       "integration.subentry.create": "向集成 {label} 添加 {subject}",
       "integration.subentry.reconfigure": "重新配置集成 {label} 的 {subject}",
-      "repair.fix": "执行修复：{label}"
+      "repair.fix": "执行修复：{label}",
+      "delete_entity.bulk": "批量删除实体的注册表条目（{count}）"
     },
     "approvals": {
       "approve": "批准",
@@ -2621,7 +2623,9 @@
       "integration.subentry.reconfigure.title": "重新配置集成 {label} 的 {subject}",
       "integration.subentry.reconfigure.body": "Phoenix 将通过 Home Assistant 自身的流程更改 {label} 的 {subject}，并使用下方显示的代理值。对于 AI 代理，这些设置决定它获得哪些 Home Assistant 工具和指示。Phoenix 无法回滚此操作。",
       "repair.fix.title": "执行修复：{label}",
-      "repair.fix.body": "Phoenix 将运行集成自身针对此修复项的修复，并用下方显示的代理值作答。修复会更改什么由集成决定，Phoenix 无法回滚。"
+      "repair.fix.body": "Phoenix 将运行集成自身针对此修复项的修复，并用下方显示的代理值作答。修复会更改什么由集成决定，Phoenix 无法回滚。",
+      "delete_entity.bulk.title": "批量删除实体（{count}）",
+      "delete_entity.bulk.body": "这会删除下列每个实体的注册表条目。集成仍在提供的实体可能会重新出现；孤立的实体会一直消失。"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -3300,7 +3304,9 @@
       "healthMapMesh": "将一次 Zigbee 网状网络扫描加入队列，等待你的批准。",
       "healthReviewApproval": "在审批中打开此请求以批准或拒绝。",
       "healthSent": "这次扫描中 Phoenix 发送给 AI 服务商的确切内容。",
-      "healthCoverage": "每个部分检查了什么，以及哪些部分已关闭、超时或被跳过。"
+      "healthCoverage": "每个部分检查了什么，以及哪些部分已关闭、超时或被跳过。",
+      "healthRemoveAll": "将一个审批加入队列，删除此组中所有遗留的实体。",
+      "healthRemoveOne": "将一个审批加入队列，删除这个遗留的实体。"
     },
     "guide": {
       "title": "指南",
@@ -3697,7 +3703,10 @@
       },
       "sentTitle": "发送给 AI 模型的内容",
       "sentSummary": "用于摘要",
-      "sentReview": "用于审阅"
+      "sentReview": "用于审阅",
+      "removeAll": "全部删除（{count}）",
+      "removeOne": "删除",
+      "removeExplain": "它的集成已不再提供它。删除会移除它的注册表条目，Phoenix 无法恢复。它会等待你的批准。"
     }
   },
   "notification": {
