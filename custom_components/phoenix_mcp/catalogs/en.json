@@ -3896,7 +3896,10 @@
       "reviewUnverified": "Some of its release notes could not be read, so this update is not checked. Read them before installing.",
       "evidenceLocation": "Location",
       "evidenceLocations": "Locations",
-      "locationCredit": "IP geolocation by"
+      "locationCredit": "IP geolocation by",
+      "evidenceUnusual": "Unusual",
+      "unusualNewCountry": "No usual sign-in place, and not your home, is in this country.",
+      "unusualDataCentre": "A data centre, cloud or VPN network none of the usual sign-in places uses."
     }
   },
   "notification": {

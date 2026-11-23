@@ -3884,7 +3884,10 @@
       "reviewUnverified": "일부 릴리스 노트를 읽지 못해 이 업데이트는 확인되지 않았습니다. 설치 전에 읽어 보세요.",
       "evidenceLocation": "위치",
       "evidenceLocations": "위치",
-      "locationCredit": "IP 위치 정보 제공:"
+      "locationCredit": "IP 위치 정보 제공:",
+      "evidenceUnusual": "평소와 다름",
+      "unusualNewCountry": "평소 로그인 장소나 집 어느 것도 이 나라에 있지 않습니다.",
+      "unusualDataCentre": "평소 로그인 장소 어디에서도 쓰지 않는 데이터 센터, 클라우드 또는 VPN 네트워크입니다."
     }
   },
   "voice": {

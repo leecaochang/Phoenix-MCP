@@ -3884,7 +3884,10 @@
       "reviewUnverified": "部分版本資訊無法讀取，因此此更新未經檢查。請在安裝前閱讀。",
       "evidenceLocation": "位置",
       "evidenceLocations": "位置",
-      "locationCredit": "IP 地理位置資料來自"
+      "locationCredit": "IP 地理位置資料來自",
+      "evidenceUnusual": "異常",
+      "unusualNewCountry": "沒有任何常用登入地點（也不是你家）位於這個國家。",
+      "unusualDataCentre": "一個常用登入地點都未使用過的資料中心、雲端或 VPN 網路。"
     }
   },
   "voice": {

@@ -735,6 +735,13 @@ const EVIDENCE_KEYS: Record<string, string> = {
   unverified_releases: "health.evidenceUnverifiedReleases",
   location: "health.evidenceLocation",
   locations: "health.evidenceLocations",
+  unusual: "health.evidenceUnusual",
+};
+
+/** Why a sign-in place ranks High. */
+const UNUSUAL_KEYS: Record<string, string> = {
+  new_country: "health.unusualNewCountry",
+  data_centre: "health.unusualDataCentre",
 };
 
 /** A country code in the reader's language, from the browser's own region names. */
@@ -780,6 +787,10 @@ function evidenceValue(key: string, value: unknown) {
     })}</ul>;
   }
   if (key === "location" && value && typeof value === "object") return placeText(value) || null;
+  if (key === "unusual" && Array.isArray(value)) {
+    const reasons = value.filter((item): item is string => typeof item === "string" && !!UNUSUAL_KEYS[item]);
+    return reasons.length ? <ul>{reasons.map((item) => <li key={item}>{t(UNUSUAL_KEYS[item])}</li>)}</ul> : null;
+  }
   if (key === "locations" && Array.isArray(value)) {
     return <ul>{value.map((item, i) => {
       const address = String((item as { address?: unknown })?.address ?? "");

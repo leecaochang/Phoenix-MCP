@@ -32,7 +32,7 @@ from ..ws_dispatch import WsDispatchError, async_ws_command
 from ..yaml_includes import read_all_entries, write_target_refusal
 from .context import ScanContext
 from .findings import Finding
-from .geo import locate
+from .geo import hosting_network, locate
 from .fixes import security_fix
 from .security_files import ConfigFiles, scan_config_files
 
@@ -331,20 +331,46 @@ async def _locate(ctx: ScanContext, findings: list[Finding]) -> None:
     store = ctx.data.health_store
     if store.settings.sections.get("outside") is not True:
         return
-    wanted = sorted({str(address) for finding in findings
-                     for address in [finding.evidence.get("address"), *(finding.evidence.get("addresses") or [])]
-                     if address and public_address(address)})
-    places = await locate(ctx.hass, store, ctx.now, wanted)
+    named = {str(address) for finding in findings
+             for address in [finding.evidence.get("address"), *(finding.evidence.get("addresses") or [])]
+             if address and public_address(address)}
+    # The remembered sign-in places, without the ones this scan reports as new: where people usually are.
+    new = {str(finding.evidence.get("address")) for finding in findings if finding.problem == "signin_new_place"}
+    usual = {address for places in store.signin_places.values() for address in places} - new
+    places = await locate(ctx.hass, store, ctx.now, sorted(named | usual))
     if not places:
         return
+    countries = {places[address].get("country") for address in usual if address in places}
+    countries.add(str(ctx.hass.config.country or ""))
+    networks = {places[address].get("asn") for address in usual if address in places}
     for finding in findings:
         single = finding.evidence.get("address")
         if single in places:
             finding.evidence["location"] = places[single]
+            if finding.problem in _RANKED_BY_PLACE:
+                _rank_by_place(finding, places[single], countries, networks)
         listed = [{"address": address, **places[address]} for address in finding.evidence.get("addresses") or []
                   if address in places]
         if listed:
             finding.evidence["locations"] = listed[:_NAMES_SHOWN]
+
+
+# A sign-in or a token used from somewhere new ranks High when the place itself is unusual. Failed
+# sign-ins do not: password guessing comes from data centres everywhere.
+_RANKED_BY_PLACE = frozenset({"signin_new_place", "token_used_outside"})
+
+
+def _rank_by_place(finding: Finding, place: dict[str, Any], countries: set[Any], networks: set[Any]) -> None:
+    """High for a country no usual place (nor the home's own) is in, or a data-centre or VPN network
+    no usual place uses: a proxy the home always signs in through is usual, so it never flags."""
+    unusual = []
+    if place.get("country") and place["country"] not in countries:
+        unusual.append("new_country")
+    if hosting_network(place.get("network")) and place.get("asn") not in networks:
+        unusual.append("data_centre")
+    if unusual:
+        finding.evidence["unusual"] = unusual
+        finding.severity = "high"
 
 
 # Exposure -------------------------------------------------------------------------------------

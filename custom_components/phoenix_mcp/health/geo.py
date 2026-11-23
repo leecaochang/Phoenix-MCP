@@ -29,6 +29,20 @@ GEO_MAX_BYTES = 20_000_000
 GEO_MAX_UNPACKED_BYTES = 80_000_000
 GEO_RETRY = timedelta(days=1)
 GEO_CREDIT_URL = "https://db-ip.com"
+# Network owners that run data centres, clouds or VPNs, by a fragment of the name DB-IP gives. A home
+# or mobile connection never matches; a sign-in through one, new for the home, ranks higher.
+HOSTING_NETWORKS = (
+    "amazon", "google llc", "google cloud", "microsoft", "digitalocean", "linode", "akamai", "ovh", "hetzner",
+    "oracle", "alibaba", "tencent", "vultr", "choopa", "contabo", "leaseweb", "m247", "scaleway", "ionos",
+    "hostinger", "cloudflare", "datacamp", "g-core", "psychz", "quadranet", "colocrossing", "upcloud", "netcup",
+    "kamatera", "rackspace", "ibm cloud", "huawei cloud", "packethub", "hostwinds", "servers.com",
+)
+
+
+def hosting_network(name: Any) -> bool:
+    """Whether a network owner runs data centres, clouds or VPNs, by its name."""
+    lowered = str(name or "").lower()
+    return bool(lowered) and any(fragment in lowered for fragment in HOSTING_NETWORKS)
 
 
 def geo_dir(hass: HomeAssistant) -> str:

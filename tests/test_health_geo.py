@@ -178,3 +178,73 @@ def test_a_cloud_model_sees_the_country_and_network_but_not_the_address():
     assert evidence["locations"] == [{"address": "public address 1", "country": "GB", "network": "AAISP"}]
     assert evidence["location"] == {"country": "GB", "network": "AAISP"}
     assert OUTSIDE not in repr(evidence)
+
+
+# Ranking by place ----------------------------------------------------------------------------------
+
+USUAL = "81.2.69.10"
+
+
+def _located(places: dict[str, dict]):
+    async def locate(_hass, _store, _now, addresses):
+        return {address: places[address] for address in addresses if address in places}
+    return locate
+
+
+def _place(address: str) -> Finding:
+    return Finding("signin", "signin_new_place", "medium", "user", f"u1:{address}", "Ann", evidence={"address": address})
+
+
+async def _ranked(hass: HomeAssistant, monkeypatch, places: dict[str, dict], finding: Finding, *, usual=(USUAL,)):
+    monkeypatch.setattr(security, "locate", _located(places))
+    store = HealthStore()
+    store.settings.sections["outside"] = True
+    store.signin_places = {"u1": {address: NOW.isoformat() for address in [*usual, finding.evidence["address"]]}}
+    await security._locate(_ctx(hass, store), [finding])
+    return finding
+
+
+@pytest.mark.parametrize(("place", "unusual"), [
+    ({"country": "GB", "network": "Home Broadband", "asn": 1}, None),  # same country, a home network
+    ({"country": "FR", "network": "Home Broadband", "asn": 1}, ["new_country"]),
+    ({"country": "GB", "network": "Hetzner Online GmbH", "asn": 24940}, ["data_centre"]),
+    ({"country": "DE", "network": "Amazon.com, Inc.", "asn": 16509}, ["new_country", "data_centre"]),
+    ({"country": "GB", "network": "Andrews & Arnold Ltd", "asn": 20712}, None),
+])
+async def test_a_new_place_in_a_new_country_or_data_centre_ranks_high(hass: HomeAssistant, monkeypatch, place, unusual):
+    hass.config.country = "GB"
+    finding = await _ranked(hass, monkeypatch, {USUAL: {"country": "GB", "network": "Home Broadband", "asn": 1},
+                                                OUTSIDE: place}, _place(OUTSIDE))
+    assert finding.evidence.get("unusual") == unusual
+    assert finding.severity == ("high" if unusual else "medium")
+
+
+async def test_a_proxy_the_home_always_signs_in_through_never_flags(hass: HomeAssistant, monkeypatch):
+    hass.config.country = "GB"
+    cloudflare = {"country": "GB", "network": "Cloudflare, Inc.", "asn": 13335}
+    finding = await _ranked(hass, monkeypatch, {USUAL: cloudflare, OUTSIDE: cloudflare}, _place(OUTSIDE))
+    assert "unusual" not in finding.evidence and finding.severity == "medium"
+
+
+async def test_the_home_s_own_country_is_usual_even_before_any_remote_sign_in(hass: HomeAssistant, monkeypatch):
+    hass.config.country = "GB"
+    finding = await _ranked(hass, monkeypatch, {OUTSIDE: {"country": "GB", "network": "Mobile Co", "asn": 7}},
+                            _place(OUTSIDE), usual=())
+    assert "unusual" not in finding.evidence
+
+
+async def test_failed_sign_ins_are_located_but_never_ranked_by_place(hass: HomeAssistant, monkeypatch):
+    hass.config.country = "GB"
+    failed = Finding("signin", "signin_failed", "medium", "system", "failed_signins", "Home Assistant",
+                     evidence={"addresses": [OUTSIDE], "address": OUTSIDE})
+    finding = await _ranked(hass, monkeypatch, {OUTSIDE: {"country": "RU", "network": "Amazon.com, Inc.", "asn": 16509}},
+                            failed)
+    assert finding.evidence["locations"][0]["country"] == "RU"
+    assert "unusual" not in finding.evidence and finding.severity == "medium"
+
+
+@pytest.mark.parametrize(("name", "hosting"), [("Google LLC", True), ("Microsoft Corporation", True),
+                                                ("DigitalOcean, LLC", True), ("Google Fiber Inc.", False),
+                                                ("Comcast Cable Communications", False), ("", False), (None, False)])
+def test_hosting_networks_are_told_by_name(name, hosting):
+    assert geo.hosting_network(name) is hosting

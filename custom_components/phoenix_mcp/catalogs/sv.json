@@ -3884,7 +3884,10 @@
       "reviewUnverified": "En del versionsinformation kunde inte läsas, så den här uppdateringen är inte kontrollerad. Läs den innan du installerar.",
       "evidenceLocation": "Plats",
       "evidenceLocations": "Platser",
-      "locationCredit": "IP-geolokalisering från"
+      "locationCredit": "IP-geolokalisering från",
+      "evidenceUnusual": "Ovanligt",
+      "unusualNewCountry": "Ingen vanlig inloggningsplats, och inte ditt hem, finns i det här landet.",
+      "unusualDataCentre": "Ett datacenter-, moln- eller VPN-nätverk som ingen av de vanliga inloggningsplatserna använder."
     }
   },
   "voice": {

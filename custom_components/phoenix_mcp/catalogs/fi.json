@@ -3884,7 +3884,10 @@
       "reviewUnverified": "Osaa julkaisutiedoista ei voitu lukea, joten tätä päivitystä ei ole tarkistettu. Lue ne ennen asentamista.",
       "evidenceLocation": "Sijainti",
       "evidenceLocations": "Sijainnit",
-      "locationCredit": "IP-paikannus:"
+      "locationCredit": "IP-paikannus:",
+      "evidenceUnusual": "Epätavallinen",
+      "unusualNewCountry": "Mikään tavallinen kirjautumispaikka eikä kotisi ole tässä maassa.",
+      "unusualDataCentre": "Konesali-, pilvi- tai VPN-verkko, jota mikään tavallisista kirjautumispaikoista ei käytä."
     }
   },
   "voice": {

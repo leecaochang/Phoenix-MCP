@@ -3878,7 +3878,10 @@
       "reviewUnverified": "部分发行说明无法读取，因此此更新未经检查。请在安装前阅读。",
       "evidenceLocation": "位置",
       "evidenceLocations": "位置",
-      "locationCredit": "IP 地理位置数据来自"
+      "locationCredit": "IP 地理位置数据来自",
+      "evidenceUnusual": "异常",
+      "unusualNewCountry": "没有任何常用登录地点（也不是你家）位于这个国家。",
+      "unusualDataCentre": "一个常用登录地点都未使用过的数据中心、云或 VPN 网络。"
     }
   },
   "notification": {

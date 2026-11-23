@@ -3884,7 +3884,10 @@
       "reviewUnverified": "Nogle af udgivelsesnoterne kunne ikke læses, så denne opdatering er ikke tjekket. Læs dem, før du installerer.",
       "evidenceLocation": "Placering",
       "evidenceLocations": "Placeringer",
-      "locationCredit": "IP-geolokalisering fra"
+      "locationCredit": "IP-geolokalisering fra",
+      "evidenceUnusual": "Usædvanligt",
+      "unusualNewCountry": "Intet sædvanligt login-sted, og ikke dit hjem, ligger i dette land.",
+      "unusualDataCentre": "Et datacenter-, cloud- eller VPN-netværk, som ingen af de sædvanlige login-steder bruger."
     }
   },
   "voice": {

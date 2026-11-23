@@ -3965,7 +3965,10 @@
       "reviewUnverified": "Sommige releaseopmerkingen konden niet worden gelezen, dus deze update is niet gecontroleerd. Lees ze voordat je installeert.",
       "evidenceLocation": "Locatie",
       "evidenceLocations": "Locaties",
-      "locationCredit": "IP-geolocatie door"
+      "locationCredit": "IP-geolocatie door",
+      "evidenceUnusual": "Ongebruikelijk",
+      "unusualNewCountry": "Geen gebruikelijke aanmeldplaats, en ook je huis niet, ligt in dit land.",
+      "unusualDataCentre": "Een datacenter-, cloud- of VPN-netwerk dat geen van de gebruikelijke aanmeldplaatsen gebruikt."
     }
   }
 }

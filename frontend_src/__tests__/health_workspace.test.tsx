@@ -326,10 +326,18 @@ describe("Health workspace", () => {
         object_kind: "system", params: { count: 12 }, evidence: {
           addresses: ["81.2.69.160"], locations: [{ address: "81.2.69.160", country: "GB", network: "Andrews & Arnold Ltd" }] } }),
       finding("f2", { section: "signin", problem: "signin_admin_no_mfa", severity: "high", name: "admin", object_kind: "user" }),
+      finding("f3", { section: "signin", problem: "signin_new_place", severity: "high", name: "Ann", object_kind: "user",
+        object_id: "u1:81.2.69.20", evidence: { address: "81.2.69.20", location: { country: "DE", network: "Hetzner Online GmbH" },
+          unusual: ["new_country", "data_centre", "something_else"] } }),
     ]));
     renderHealth();
-    await waitFor(() => expect(rows()).toHaveLength(2));
+    await waitFor(() => expect(rows()).toHaveLength(3));
     const details = area("Details");
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Ann"))!).getAllByRole("cell")[0]);
+    await waitFor(() => expect(details).toHaveTextContent("Germany, Hetzner Online GmbH"));
+    expect(details).toHaveTextContent("No usual sign-in place, and not your home, is in this country.");
+    expect(details).toHaveTextContent("A data centre, cloud or VPN network none of the usual sign-in places uses.");
+    expect(details).not.toHaveTextContent("something_else");
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Home Assistant"))!).getAllByRole("cell")[0]);
     await waitFor(() => expect(details).toHaveTextContent("81.2.69.160: United Kingdom, Andrews & Arnold Ltd"));
     expect(within(details).getByRole("link", { name: "DB-IP" })).toHaveAttribute("href", "https://db-ip.com");

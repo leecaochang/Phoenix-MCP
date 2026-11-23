@@ -4051,7 +4051,10 @@
       "reviewUnverified": "Części informacji o wydaniu nie udało się odczytać, więc ta aktualizacja nie jest sprawdzona. Przeczytaj je przed instalacją.",
       "evidenceLocation": "Lokalizacja",
       "evidenceLocations": "Lokalizacje",
-      "locationCredit": "Geolokalizacja IP:"
+      "locationCredit": "Geolokalizacja IP:",
+      "evidenceUnusual": "Nietypowe",
+      "unusualNewCountry": "Żadne zwykłe miejsce logowania ani twój dom nie są w tym kraju.",
+      "unusualDataCentre": "Sieć centrum danych, chmury lub VPN, której nie używa żadne zwykłe miejsce logowania."
     }
   }
 }

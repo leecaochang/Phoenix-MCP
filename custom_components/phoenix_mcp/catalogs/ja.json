@@ -3878,7 +3878,10 @@
       "reviewUnverified": "リリースノートの一部を読めなかったため、この更新は確認されていません。インストール前に読んでください。",
       "evidenceLocation": "場所",
       "evidenceLocations": "場所",
-      "locationCredit": "IP 位置情報の提供:"
+      "locationCredit": "IP 位置情報の提供:",
+      "evidenceUnusual": "通常と異なる",
+      "unusualNewCountry": "いつものサインイン場所も自宅も、この国にはありません。",
+      "unusualDataCentre": "いつものサインイン場所のどれも使っていない、データセンター、クラウド、または VPN のネットワークです。"
     }
   },
   "notification": {

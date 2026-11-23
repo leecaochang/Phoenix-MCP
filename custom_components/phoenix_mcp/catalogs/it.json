@@ -3878,7 +3878,10 @@
       "reviewUnverified": "Alcune note di rilascio non sono state lette, quindi questo aggiornamento non è verificato. Leggile prima di installare.",
       "evidenceLocation": "Posizione",
       "evidenceLocations": "Posizioni",
-      "locationCredit": "Geolocalizzazione IP di"
+      "locationCredit": "Geolocalizzazione IP di",
+      "evidenceUnusual": "Insolito",
+      "unusualNewCountry": "Nessun luogo di accesso abituale, né la tua casa, si trova in questo paese.",
+      "unusualDataCentre": "Una rete di data center, cloud o VPN che nessuno dei luoghi di accesso abituali usa."
     }
   },
   "notification": {
