@@ -945,7 +945,11 @@
       "delete_entity.bulk.title": "Ta bort entiteter i en omgång ({count})",
       "delete_entity.bulk.body": "Detta tar bort registerposten för varje entitet nedan. En entitet som dess integration fortfarande tillhandahåller kan komma tillbaka; en föräldralös förblir borta.",
       "set_device.bulk.title": "Uppdatera enheter i en omgång ({count})",
-      "set_device.bulk.body": "Detta tillämpar varje enhets egen registerändring som visas nedan."
+      "set_device.bulk.body": "Detta tillämpar varje enhets egen registerändring som visas nedan.",
+      "thread_preferred.title": "Byt föredraget Thread-nätverk",
+      "thread_preferred.network.title": "Gör {network} till föredraget Thread-nätverk",
+      "thread_preferred.body": "Nya Thread-enheter ansluter till det föredragna nätverket. Enheter som redan finns i ett annat Thread-nätverk stannar där.",
+      "thread_preferred.network.body": "Nya Thread-enheter ansluter till {network}. Enheter som redan finns i ett annat Thread-nätverk stannar där."
     },
     "approvals": {
       "approve": "Godkänn",
@@ -1803,7 +1807,9 @@
       "integration.subentry.reconfigure": "Konfigurera om {subject} i integrationen {label}",
       "repair.fix": "Åtgärda reparation: {label}",
       "delete_entity.bulk": "Ta bort registerposterna för entiteter i en omgång ({count})",
-      "set_device.bulk": "Uppdatera enhetsregistrets metadata för enheter i en omgång ({count})"
+      "set_device.bulk": "Uppdatera enhetsregistrets metadata för enheter i en omgång ({count})",
+      "thread_preferred": "Byt föredraget Thread-nätverk",
+      "thread_preferred.network": "Gör {network} till föredraget Thread-nätverk"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
@@ -3317,7 +3323,8 @@
       "healthCoverage": "Vad varje del kontrollerade, och vilka som var avstängda, fick slut på tid eller hoppades över.",
       "healthRemoveAll": "Lägg en godkännande i kö som tar bort alla kvarlämnade entiteter i den här gruppen.",
       "healthRemoveOne": "Lägg ett godkännande i kö som tar bort den här kvarlämnade entiteten.",
-      "healthSetSuggestedAreas": "Lägg ett godkännande i kö som flyttar varje enhet här till det område dess namn föreslår."
+      "healthSetSuggestedAreas": "Lägg ett godkännande i kö som flyttar varje enhet här till det område dess namn föreslår.",
+      "healthMakePreferred": "Köa ett godkännande som gör det här Thread-nätverket föredraget."
     },
     "guide": {
       "title": "Guide",
@@ -3718,7 +3725,24 @@
       "removeAll": "Ta bort alla {count}",
       "removeOne": "Ta bort",
       "removeExplain": "Dess integration tillhandahåller den inte längre. Att ta bort den raderar dess registerpost, och Phoenix kan inte få tillbaka den. Den väntar på ditt godkännande.",
-      "setSuggestedAreas": "Ange föreslagna områden ({count})"
+      "setSuggestedAreas": "Ange föreslagna områden ({count})",
+      "problemThreadNoCredentials": "Home Assistant har inga Thread-autentiseringsuppgifter, så Matter kan inte lägga till Thread-enheter",
+      "problemThreadNoPreferred": "Home Assistant har inget föredraget Thread-nätverk, så Matter kan inte lägga till Thread-enheter",
+      "problemThreadPreferredUnseen": "Ingen gränsrouter från det föredragna Thread-nätverket {network} sågs på det lokala nätverket",
+      "problemThreadSingleRouter": "Det föredragna Thread-nätverket {network} har en gränsrouter; om den slutar fungera tappas alla Thread-enheter",
+      "problemThreadNetworksSplit": "Gränsroutrarna här bildar {count} separata Thread-nätverk, så en enhet i ett kan inte använda de andras routrar",
+      "problemThreadRouterUnconfigured": "Den här Home Assistant-gränsroutern har inte skapat eller anslutit till något Thread-nätverk",
+      "manualThreadCredentials": "Synkronisera Thread-autentiseringsuppgifterna från Home Assistant-appen i telefonen, eller lägg till en gränsrouter i Home Assistant.",
+      "manualThreadSettings": "Kontrollera Thread under Enheter och tjänster i Home Assistant.",
+      "manualThreadBorderRouter": "Kontrollera att nätverkets gränsroutrar är på och anslutna till ditt lokala nätverk.",
+      "manualThreadAddRouter": "Lägg till en andra gränsrouter i samma Thread-nätverk, till exempel en annan hubb eller smart högtalare som fungerar som en.",
+      "manualThreadOneNetwork": "Anslut gränsroutrarna till ett Thread-nätverk från deras egna appar, så att varje Thread-enhet kan använda varje router.",
+      "coverageNoRadio": "(inget Zigbee- eller Thread-nätverk)",
+      "evidenceThreadNetworks": "Thread-nätverk",
+      "evidenceBorderRouters": "Gränsroutrar",
+      "evidenceChannel": "Kanal",
+      "makePreferred": "Gör föredraget",
+      "makePreferredExplain": "Home Assistant har autentiseringsuppgifter för bara ett Thread-nätverk. När det görs föredraget kan Matter lägga till Thread-enheter i det. Det väntar på ditt godkännande."
     }
   },
   "voice": {

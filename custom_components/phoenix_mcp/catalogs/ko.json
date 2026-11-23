@@ -882,7 +882,9 @@
       "integration.subentry.reconfigure": "통합 구성 요소 {label}의 {subject} 재구성",
       "repair.fix": "수리 실행: {label}",
       "delete_entity.bulk": "엔티티 레지스트리 항목 일괄 삭제({count})",
-      "set_device.bulk": "기기 레지스트리 정보 일괄 업데이트({count})"
+      "set_device.bulk": "기기 레지스트리 정보 일괄 업데이트({count})",
+      "thread_preferred": "기본 Thread 네트워크 변경",
+      "thread_preferred.network": "{network}을(를) 기본 Thread 네트워크로 설정"
     },
     "adminError": {
       "activeAccessKeyRequired": "선택한 액세스 키는 철회되었거나 만료되었습니다. 다른 액세스 키를 선택하십시오.",
@@ -2134,7 +2136,11 @@
       "delete_entity.bulk.title": "엔티티 일괄 삭제({count})",
       "delete_entity.bulk.body": "아래 각 엔티티의 레지스트리 항목을 삭제합니다. 통합이 아직 제공하는 엔티티는 다시 생길 수 있지만, 고아 엔티티는 사라진 채로 남습니다.",
       "set_device.bulk.title": "기기 일괄 업데이트({count})",
-      "set_device.bulk.body": "아래에 표시된 각 기기의 레지스트리 변경을 적용합니다."
+      "set_device.bulk.body": "아래에 표시된 각 기기의 레지스트리 변경을 적용합니다.",
+      "thread_preferred.title": "기본 Thread 네트워크 변경",
+      "thread_preferred.network.title": "{network}을(를) 기본 Thread 네트워크로 설정",
+      "thread_preferred.body": "새 Thread 기기는 기본 네트워크에 참여합니다. 이미 다른 Thread 네트워크에 있는 기기는 그대로 있습니다.",
+      "thread_preferred.network.body": "새 Thread 기기는 {network}에 참여합니다. 이미 다른 Thread 네트워크에 있는 기기는 그대로 있습니다."
     },
     "approvals": {
       "approve": "승인",
@@ -3317,7 +3323,8 @@
       "healthCoverage": "각 섹션이 확인한 내용과 꺼짐, 시간 초과, 건너뜀이 된 섹션입니다.",
       "healthRemoveAll": "이 그룹에 남은 엔티티를 모두 제거하는 승인 하나를 대기열에 추가합니다.",
       "healthRemoveOne": "남은 이 엔티티를 제거하는 승인을 대기열에 추가합니다.",
-      "healthSetSuggestedAreas": "여기 있는 각 기기를 이름이 가리키는 한 영역으로 옮기는 승인 하나를 대기열에 추가합니다."
+      "healthSetSuggestedAreas": "여기 있는 각 기기를 이름이 가리키는 한 영역으로 옮기는 승인 하나를 대기열에 추가합니다.",
+      "healthMakePreferred": "이 Thread 네트워크를 기본으로 설정하는 승인을 대기열에 추가합니다."
     },
     "guide": {
       "title": "가이드",
@@ -3718,7 +3725,24 @@
       "removeAll": "모두 제거({count})",
       "removeOne": "제거",
       "removeExplain": "통합이 더 이상 이 엔티티를 제공하지 않습니다. 제거하면 레지스트리 항목이 삭제되며 Phoenix로는 되돌릴 수 없습니다. 승인을 기다립니다.",
-      "setSuggestedAreas": "제안된 영역 설정({count})"
+      "setSuggestedAreas": "제안된 영역 설정({count})",
+      "problemThreadNoCredentials": "Home Assistant에 Thread 자격 증명이 없어 Matter가 Thread 기기를 추가할 수 없습니다",
+      "problemThreadNoPreferred": "Home Assistant에 기본 Thread 네트워크가 없어 Matter가 Thread 기기를 추가할 수 없습니다",
+      "problemThreadPreferredUnseen": "기본 Thread 네트워크 {network}의 보더 라우터가 로컬 네트워크에서 보이지 않았습니다",
+      "problemThreadSingleRouter": "기본 Thread 네트워크 {network}에는 보더 라우터가 하나뿐입니다. 고장 나면 모든 Thread 기기가 끊깁니다",
+      "problemThreadNetworksSplit": "이곳의 보더 라우터가 {count}개의 별도 Thread 네트워크를 이루고 있어, 한 네트워크의 기기는 다른 네트워크의 라우터를 쓸 수 없습니다",
+      "problemThreadRouterUnconfigured": "이 Home Assistant 보더 라우터는 Thread 네트워크를 만들거나 참여하지 않았습니다",
+      "manualThreadCredentials": "휴대전화의 Home Assistant 앱에서 Thread 자격 증명을 동기화하거나 Home Assistant에 보더 라우터를 추가하세요.",
+      "manualThreadSettings": "Home Assistant의 기기 및 서비스에서 Thread를 확인하세요.",
+      "manualThreadBorderRouter": "네트워크의 보더 라우터가 켜져 있고 로컬 네트워크에 연결되어 있는지 확인하세요.",
+      "manualThreadAddRouter": "같은 Thread 네트워크에 보더 라우터를 하나 더 추가하세요. 보더 라우터 역할을 하는 다른 허브나 스마트 스피커 등입니다.",
+      "manualThreadOneNetwork": "각 보더 라우터의 앱에서 하나의 Thread 네트워크에 참여시켜 모든 Thread 기기가 모든 라우터를 쓸 수 있게 하세요.",
+      "coverageNoRadio": "(Zigbee 또는 Thread 네트워크 없음)",
+      "evidenceThreadNetworks": "Thread 네트워크",
+      "evidenceBorderRouters": "보더 라우터",
+      "evidenceChannel": "채널",
+      "makePreferred": "기본으로 설정",
+      "makePreferredExplain": "Home Assistant에 자격 증명이 있는 Thread 네트워크는 하나뿐입니다. 기본으로 설정하면 Matter가 이 네트워크에 Thread 기기를 추가할 수 있습니다. 승인을 기다립니다."
     }
   },
   "voice": {

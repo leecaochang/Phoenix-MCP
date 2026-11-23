@@ -1076,7 +1076,9 @@
       "integration.subentry.reconfigure": "Reconfigurar {subject} de la integración {label}",
       "repair.fix": "Corregir reparación: {label}",
       "delete_entity.bulk": "Eliminar en bloque las entradas del registro de entidades ({count})",
-      "set_device.bulk": "Actualizar en bloque los metadatos del registro de dispositivos ({count})"
+      "set_device.bulk": "Actualizar en bloque los metadatos del registro de dispositivos ({count})",
+      "thread_preferred": "Cambiar la red Thread preferida",
+      "thread_preferred.network": "Hacer de {network} la red Thread preferida"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2524,7 +2526,11 @@
       "delete_entity.bulk.title": "Eliminar entidades en bloque ({count})",
       "delete_entity.bulk.body": "Esto eliminará la entrada del registro de cada entidad de la lista. Una entidad que su integración aún proporciona puede volver; una huérfana no vuelve.",
       "set_device.bulk.title": "Actualizar dispositivos en bloque ({count})",
-      "set_device.bulk.body": "Esto aplicará el cambio de registro propio de cada dispositivo de la lista."
+      "set_device.bulk.body": "Esto aplicará el cambio de registro propio de cada dispositivo de la lista.",
+      "thread_preferred.title": "Cambiar la red Thread preferida",
+      "thread_preferred.network.title": "Hacer de {network} la red Thread preferida",
+      "thread_preferred.body": "Los nuevos dispositivos Thread se unirán a la red preferida. Los que ya están en otra red Thread se quedan en ella.",
+      "thread_preferred.network.body": "Los nuevos dispositivos Thread se unirán a {network}. Los que ya están en otra red Thread se quedan en ella."
     },
     "common": {
       "after": "Después",
@@ -3311,7 +3317,8 @@
       "healthCoverage": "Lo que revisó cada sección y cuáles estaban desactivadas, se quedaron sin tiempo o se omitieron.",
       "healthRemoveAll": "Poner en cola una aprobación que quita todas las entidades sobrantes de este grupo.",
       "healthRemoveOne": "Poner en cola una aprobación que quita esta entidad sobrante.",
-      "healthSetSuggestedAreas": "Poner en cola una aprobación que mueve cada dispositivo de aquí al área que sugiere su nombre."
+      "healthSetSuggestedAreas": "Poner en cola una aprobación que mueve cada dispositivo de aquí al área que sugiere su nombre.",
+      "healthMakePreferred": "Poner en cola una aprobación que hace preferida esta red Thread."
     },
     "guide": {
       "title": "Guía",
@@ -3712,7 +3719,24 @@
       "removeAll": "Quitar las {count}",
       "removeOne": "Quitar",
       "removeExplain": "Su integración ya no la proporciona. Quitarla elimina su entrada del registro y Phoenix no puede recuperarla. Espera tu aprobación.",
-      "setSuggestedAreas": "Asignar las áreas sugeridas ({count})"
+      "setSuggestedAreas": "Asignar las áreas sugeridas ({count})",
+      "problemThreadNoCredentials": "Home Assistant no tiene credenciales de Thread, así que Matter no puede añadir dispositivos Thread",
+      "problemThreadNoPreferred": "Home Assistant no tiene una red Thread preferida, así que Matter no puede añadir dispositivos Thread",
+      "problemThreadPreferredUnseen": "No se vio en la red local ningún router de borde de la red Thread preferida {network}",
+      "problemThreadSingleRouter": "La red Thread preferida {network} tiene un solo router de borde; si falla, todos los dispositivos Thread quedan aislados",
+      "problemThreadNetworksSplit": "Los routers de borde de aquí forman {count} redes Thread separadas, así que un dispositivo de una no puede usar los routers de las otras",
+      "problemThreadRouterUnconfigured": "Este router de borde de Home Assistant no ha creado ninguna red Thread ni se ha unido a una",
+      "manualThreadCredentials": "Sincroniza las credenciales de Thread desde la aplicación de Home Assistant en tu teléfono, o añade un router de borde a Home Assistant.",
+      "manualThreadSettings": "Revisa Thread en Dispositivos y servicios de Home Assistant.",
+      "manualThreadBorderRouter": "Comprueba que los routers de borde de la red estén encendidos y conectados a tu red local.",
+      "manualThreadAddRouter": "Añade un segundo router de borde a la misma red Thread, como otro hub o altavoz inteligente que actúe como tal.",
+      "manualThreadOneNetwork": "Une los routers de borde a una sola red Thread desde sus propias aplicaciones, para que cada dispositivo Thread pueda usar cada router.",
+      "coverageNoRadio": "(sin red Zigbee ni Thread)",
+      "evidenceThreadNetworks": "Redes Thread",
+      "evidenceBorderRouters": "Routers de borde",
+      "evidenceChannel": "Canal",
+      "makePreferred": "Hacer preferida",
+      "makePreferredExplain": "Home Assistant solo tiene credenciales de una red Thread. Hacerla preferida permite que Matter añada dispositivos Thread a ella. Espera tu aprobación."
     }
   },
   "notification": {

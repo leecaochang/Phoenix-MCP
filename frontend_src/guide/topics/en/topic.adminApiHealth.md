@@ -56,7 +56,7 @@ A reviewed finding has `verdict` (`expected`, `real`, `unsure`), `verdict_by` (`
 
 Findings in the `control` section come from the model alone: `scan.control_review` holds its `model`, how many devices it `judged`, and in `sent` what it received. When no model could review them, `coverage.control` is `skipped` with `reason` `no_model` or `model_answer`.
 
-When the home has no Zigbee network, `coverage.radio` is `skipped` with `reason` `no_zigbee`.
+When the home has no Zigbee network and no Thread network for Home Assistant to judge, `coverage.radio` is `skipped` with `reason` `no_radio`. Reports from earlier scans say `no_zigbee` instead.
 
 ## One finding {#finding}
 
@@ -69,7 +69,9 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 
 `check` scans that finding's section again and answers `status`: `fixed` or `remains`. It needs your Health access. `series` answers a battery finding's daily levels, its `projection` to the empty level, and `replacements`. An unknown `ref` answers `not_found` with `adminError.healthFindingNotFound`.
 
-`fix` queues a fix that has nothing to choose, such as mapping the Zigbee mesh or removing a left-over entity, as your Health access. It answers `outcome`, which is `pending_approval` while the scan waits for approval, and the queued request's `approval_id`. A finding whose fix needs choices answers `conflict` with `adminError.healthFixNeedsAgent`.
+`fix` queues, as your Health access, a fix that has nothing to choose. Examples are mapping the Zigbee mesh, removing a left-over entity, and making the only stored Thread network preferred. With several stored Thread networks, the agent makes the choice.
+
+`fix` answers `outcome`, which is `pending_approval` while the scan waits for approval, and the queued request's `approval_id`. A finding whose fix needs choices answers `conflict` with `adminError.healthFixNeedsAgent`.
 
 `fixes` takes `refs`: findings of one kind that share a fix, such as left-over entities or devices with one suggested area. It queues that fix in as few approvals as the batch limit allows, and answers `queued`, each with its `outcome`, `approval_id` and `count`.
 

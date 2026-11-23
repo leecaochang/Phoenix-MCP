@@ -1,4 +1,4 @@
-"""Radio networks: the Zigbee mesh, read without disturbing it, and judged from its map.
+"""Radio networks: the Zigbee mesh and Thread, read without disturbing either, and judged.
 
 Every scan reads what costs the mesh nothing. From Zigbee2MQTT: whether the bridge is online,
 whether it reports offline devices at all (its availability setting), which devices it could
@@ -10,11 +10,15 @@ The mesh map says which routers others depend on and how strong each link is. ZH
 Zigbee2MQTT does not, and mapping it slows the mesh for up to two minutes, so Health asks:
 a "not mapped" finding whose fix is one approved topology scan. The map that scan returns is
 kept with the Health record and judged on later scans until it is a month old.
+
+Thread is read from what Home Assistant already holds: the networks it has credentials for and
+which one it prefers, and the border routers its mDNS cache has heard announce themselves.
+Nothing is sent to the network and the network key is never read.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime, timedelta
 import logging
 from typing import Any
@@ -292,16 +296,119 @@ def _zha(ctx: ScanContext, devices: dict[tuple[str, str], Any], kept: Mapping[st
     return findings
 
 
+# Thread ----------------------------------------------------------------------------------------
+
+def _router_label(router: Mapping[str, Any]) -> str:
+    name, vendor = router.get("name") or router.get("extended_address"), router.get("vendor")
+    return f"{name} ({vendor})" if vendor and vendor not in str(name) else str(name)
+
+
+def _network_rows(routers: Iterable[Mapping[str, Any]]) -> dict[str, list[Mapping[str, Any]]]:
+    """Configured border routers by the Thread network (extended PAN ID) they announce."""
+    networks: dict[str, list[Mapping[str, Any]]] = {}
+    for router in routers:
+        if not router.get("unconfigured") and router.get("extended_pan_id"):
+            networks.setdefault(str(router["extended_pan_id"]), []).append(router)
+    return networks
+
+
+def _network_line(routers: list[Mapping[str, Any]]) -> str:
+    name = next((str(router["network_name"]) for router in routers if router.get("network_name")), "?")
+    return f"{name}: " + ", ".join(sorted(_router_label(router) for router in routers))
+
+
+def analyze_thread(datasets: Sequence[Mapping[str, Any]], routers: Sequence[Mapping[str, Any]],
+                   *, matter: bool) -> list[Finding]:
+    """What Home Assistant's Thread credentials and the border routers it hears say about the home.
+
+    Home Assistant adds Thread devices (Matter over Thread) only on the network it prefers and
+    reaches them only through that network's border routers. Without Matter and without any stored
+    network, Thread is not Home Assistant's concern and nothing is judged.
+    """
+    findings: list[Finding] = []
+    networks = _network_rows(routers)
+    if not datasets:
+        if matter and networks:
+            findings.append(Finding(
+                SECTION, "thread_no_credentials", "medium", "system", "thread", "Thread",
+                params={"count": len(networks)},
+                evidence={"thread_networks": [_network_line(rows) for rows in networks.values()]},
+                manual="thread_credentials"))
+        return findings
+    preferred = next((row for row in datasets if row.get("preferred")), None)
+    if preferred is None:
+        findings.append(Finding(
+            SECTION, "thread_no_preferred", "medium", "system", "thread", "Thread",
+            evidence={"thread_networks": sorted(str(row.get("network_name") or row.get("extended_pan_id"))
+                                                for row in datasets)},
+            fix={"kind": "thread_preferred", "tool": "set_thread_preferred_network", "target": "thread",
+                 "choices": sorted(str(row["extended_pan_id"]) for row in datasets)}))
+    else:
+        own = networks.get(str(preferred.get("extended_pan_id") or ""), [])
+        label = str(preferred.get("network_name") or preferred.get("extended_pan_id"))
+        object_id = f"thread_{preferred.get('extended_pan_id')}"
+        if not own:
+            # mDNS that hears other border routers but none of this network is a fact; hearing
+            # none at all may be mDNS itself, so it weighs less.
+            findings.append(Finding(
+                SECTION, "thread_preferred_unseen", "medium" if routers else "low", "system", object_id, label,
+                params={"network": label}, evidence={"channel": preferred.get("channel")} if preferred.get("channel") else {},
+                manual="thread_border_router"))
+        elif len(own) == 1:
+            findings.append(Finding(
+                SECTION, "thread_single_router", "low", "system", object_id, label,
+                params={"network": label}, evidence={"border_routers": [_router_label(own[0])]},
+                manual="thread_add_router"))
+    if len(networks) >= 2:
+        findings.append(Finding(
+            SECTION, "thread_networks_split", "low", "system", "thread_networks", "Thread",
+            params={"count": len(networks)},
+            evidence={"thread_networks": sorted(_network_line(rows) for rows in networks.values())},
+            manual="thread_one_network"))
+    for router in routers:
+        if router.get("unconfigured"):
+            findings.append(Finding(
+                SECTION, "thread_router_unconfigured", "low", "system",
+                f"thread_router_{router.get('extended_address')}", _router_label(router), manual="thread_settings"))
+    return findings
+
+
+async def thread(ctx: ScanContext) -> list[Finding] | None:
+    """Thread findings, or None when Home Assistant has no Thread network to judge."""
+    hass = ctx.hass
+    if not radio_backend.thread_present(hass) or ctx.excluded_integration("thread"):
+        return None
+    matter = any(entry.disabled_by is None for entry in hass.config_entries.async_entries("matter"))
+    try:
+        datasets = await radio_backend.async_thread_datasets(hass)
+    except RadioError:
+        _LOGGER.debug("Thread networks could not be read", exc_info=True)
+        return None
+    if not datasets and not matter:
+        return None
+    try:
+        routers = await radio_backend.async_thread_border_routers(hass)
+    except (RadioError, ImportError):
+        # Without mDNS nothing can be said about border routers; judge only the stored networks.
+        _LOGGER.debug("Thread border routers could not be read", exc_info=True)
+        routers = []
+    ctx.cover(SECTION).checked += len(datasets) + len(routers)
+    return analyze_thread(datasets, routers, matter=matter)
+
+
 async def mesh(ctx: ScanContext, kept_maps: Mapping[str, Any]) -> list[Finding]:
-    """Every Zigbee network present, Zigbee2MQTT and ZHA alike; nothing when there is none."""
+    """Every Zigbee network present, Zigbee2MQTT and ZHA alike, and Thread; nothing when there is none."""
     present = radio_backend.present_zigbee_backends(ctx.hass)
-    if not present:
+    thread_findings = await thread(ctx)
+    if not present and thread_findings is None:
         cover = ctx.cover(SECTION)
-        cover.status, cover.reason = "skipped", "no_zigbee"
+        cover.status, cover.reason = "skipped", "no_radio"
         return []
+    findings: list[Finding] = list(thread_findings or [])
+    if not present:
+        return findings
     devices = _zigbee_devices(ctx)
     ctx.cover(SECTION).checked += len(devices)
-    findings: list[Finding] = []
     if BACKEND_Z2M in present and not ctx.excluded_integration("mqtt"):
         findings.extend(await _z2m(ctx, devices, kept_maps.get(BACKEND_Z2M)))
     if BACKEND_ZHA in present and not ctx.excluded_integration("zha"):

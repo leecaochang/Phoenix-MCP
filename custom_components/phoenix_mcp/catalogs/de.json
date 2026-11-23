@@ -1724,7 +1724,9 @@
       "integration.subentry.reconfigure": "{subject} der Integration {label} neu konfigurieren",
       "repair.fix": "Reparatur ausführen: {label}",
       "delete_entity.bulk": "Registereinträge von Entitäten gesammelt löschen ({count})",
-      "set_device.bulk": "Geräteregister-Metadaten für Geräte gesammelt aktualisieren ({count})"
+      "set_device.bulk": "Geräteregister-Metadaten für Geräte gesammelt aktualisieren ({count})",
+      "thread_preferred": "Bevorzugtes Thread-Netzwerk ändern",
+      "thread_preferred.network": "{network} zum bevorzugten Thread-Netzwerk machen"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2276,7 +2278,11 @@
       "delete_entity.bulk.title": "Entitäten gesammelt löschen ({count})",
       "delete_entity.bulk.body": "Damit wird der Registereintrag jeder unten aufgeführten Entität gelöscht. Eine Entität, die ihre Integration noch bereitstellt, kann zurückkommen; eine verwaiste bleibt weg.",
       "set_device.bulk.title": "Geräte gesammelt aktualisieren ({count})",
-      "set_device.bulk.body": "Damit wird die jeweils unten aufgeführte Registeränderung jedes Geräts angewendet."
+      "set_device.bulk.body": "Damit wird die jeweils unten aufgeführte Registeränderung jedes Geräts angewendet.",
+      "thread_preferred.title": "Bevorzugtes Thread-Netzwerk ändern",
+      "thread_preferred.network.title": "{network} zum bevorzugten Thread-Netzwerk machen",
+      "thread_preferred.body": "Neue Thread-Geräte treten dem bevorzugten Netzwerk bei. Geräte in einem anderen Thread-Netzwerk bleiben dort.",
+      "thread_preferred.network.body": "Neue Thread-Geräte treten {network} bei. Geräte in einem anderen Thread-Netzwerk bleiben dort."
     },
     "common": {
       "after": "Nachher",
@@ -3311,7 +3317,8 @@
       "healthCoverage": "Was jeder Bereich geprüft hat und welche ausgeschaltet waren, keine Zeit mehr hatten oder übersprungen wurden.",
       "healthRemoveAll": "Eine Genehmigung einreihen, die alle übrig gebliebenen Entitäten dieser Gruppe entfernt.",
       "healthRemoveOne": "Eine Genehmigung einreihen, die diese übrig gebliebene Entität entfernt.",
-      "healthSetSuggestedAreas": "Eine Genehmigung einreihen, die jedes Gerät hier in den einen Bereich verschiebt, den sein Name nahelegt."
+      "healthSetSuggestedAreas": "Eine Genehmigung einreihen, die jedes Gerät hier in den einen Bereich verschiebt, den sein Name nahelegt.",
+      "healthMakePreferred": "Eine Genehmigung einreihen, die dieses Thread-Netzwerk zum bevorzugten macht."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3712,7 +3719,24 @@
       "removeAll": "Alle {count} entfernen",
       "removeOne": "Entfernen",
       "removeExplain": "Ihre Integration stellt sie nicht mehr bereit. Beim Entfernen wird ihr Registereintrag gelöscht; Phoenix kann ihn nicht wiederherstellen. Es wartet auf Ihre Genehmigung.",
-      "setSuggestedAreas": "Vorgeschlagene Bereiche festlegen ({count})"
+      "setSuggestedAreas": "Vorgeschlagene Bereiche festlegen ({count})",
+      "problemThreadNoCredentials": "Home Assistant hat keine Thread-Zugangsdaten, daher kann Matter keine Thread-Geräte hinzufügen",
+      "problemThreadNoPreferred": "Home Assistant hat kein bevorzugtes Thread-Netzwerk, daher kann Matter keine Thread-Geräte hinzufügen",
+      "problemThreadPreferredUnseen": "Im lokalen Netzwerk wurde kein Border-Router des bevorzugten Thread-Netzwerks {network} gesehen",
+      "problemThreadSingleRouter": "Das bevorzugte Thread-Netzwerk {network} hat einen Border-Router; fällt er aus, ist jedes Thread-Gerät abgeschnitten",
+      "problemThreadNetworksSplit": "Die Border-Router hier bilden {count} getrennte Thread-Netzwerke, daher kann ein Gerät in einem die Router der anderen nicht nutzen",
+      "problemThreadRouterUnconfigured": "Dieser Home Assistant-Border-Router hat kein Thread-Netzwerk gebildet und ist keinem beigetreten",
+      "manualThreadCredentials": "Synchronisieren Sie die Thread-Zugangsdaten aus der Home Assistant-App auf Ihrem Telefon, oder fügen Sie Home Assistant einen Border-Router hinzu.",
+      "manualThreadSettings": "Prüfen Sie Thread unter Geräte & Dienste in Home Assistant.",
+      "manualThreadBorderRouter": "Prüfen Sie, ob die Border-Router des Netzwerks eingeschaltet und mit Ihrem lokalen Netzwerk verbunden sind.",
+      "manualThreadAddRouter": "Fügen Sie demselben Thread-Netzwerk einen zweiten Border-Router hinzu, etwa einen weiteren Hub oder smarten Lautsprecher, der als solcher arbeitet.",
+      "manualThreadOneNetwork": "Verbinden Sie die Border-Router in ihren eigenen Apps mit einem Thread-Netzwerk, damit jedes Thread-Gerät jeden Router nutzen kann.",
+      "coverageNoRadio": "(kein Zigbee- oder Thread-Netzwerk)",
+      "evidenceThreadNetworks": "Thread-Netzwerke",
+      "evidenceBorderRouters": "Border-Router",
+      "evidenceChannel": "Kanal",
+      "makePreferred": "Bevorzugen",
+      "makePreferredExplain": "Home Assistant hat Zugangsdaten für nur ein Thread-Netzwerk. Wird es bevorzugt, kann Matter ihm Thread-Geräte hinzufügen. Es wartet auf Ihre Genehmigung."
     }
   },
   "notification": {

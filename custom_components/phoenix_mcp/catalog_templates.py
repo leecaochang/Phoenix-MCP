@@ -129,6 +129,8 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "zigbee_group.named.add_members": "Add devices to Zigbee group {name}",
     "zigbee_group.named.remove_members": "Remove devices from Zigbee group {name}",
     "zigbee_group.named.delete": "Remove Zigbee group {name}",
+    "thread_preferred": "Change the preferred Thread network",
+    "thread_preferred.network": "Make {network} the preferred Thread network",
     "zigbee_topology": "Scan Zigbee topology",
     "zigbee_topology.backend": "Scan {backend} neighbor tables for the scoped Zigbee map",
     # System.
@@ -254,6 +256,8 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
     "zigbee_group.named.add_members": "This will add devices to Zigbee group {name}. Review the exact membership change below.",
     "zigbee_group.named.remove_members": "This will remove devices from Zigbee group {name}. Review the exact membership change below.",
     "zigbee_group.named.delete": "This will remove Zigbee group {name}. Its devices stay paired but are no longer controlled together.",
+    "thread_preferred": "New Thread devices will join the preferred network. Devices already on another Thread network stay there.",
+    "thread_preferred.network": "New Thread devices will join {network}. Devices already on another Thread network stay there.",
     "zigbee_topology": "This actively queries Zigbee routers. The mesh may be less responsive while the scan runs.",
     "zigbee_topology.backend": "This actively queries Zigbee routers on {backend}. The mesh may be less responsive while the scan runs.",
     "integration.reload": "This will temporarily unload the {label} integration and set it up again.",

@@ -160,9 +160,9 @@ class FixKind:
     target: Callable[[Mapping[str, Any]], str | None]
     plan: bool = True
     confine: Callable[[tuple[str, ...], Mapping[str, Any]], bool] | None = None
-    # The whole call from the finding's target, for a fix with nothing to choose: the panel queues
-    # it for approval without asking the agent.
-    direct: Callable[[str], dict[str, Any]] | None = None
+    # The whole call from the finding's fix, for a fix with nothing to choose: the panel queues it
+    # for approval without asking the agent. None from it means this one has a choice to make.
+    direct: Callable[[Mapping[str, Any]], dict[str, Any] | None] | None = None
     # Every object a batch call names, with its own part of the call; each needs an open finding of
     # this kind, and each part must keep to ``confine`` as a single call would.
     batch: Callable[[Mapping[str, Any]], Batch | None] | None = None
@@ -191,10 +191,15 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     # Mapping the Zigbee mesh slows it for up to two minutes, so it waits for an administrator and
     # runs alone; its map is kept for the next scans to judge.
     FixKind("zigbee_map", "scan_zigbee_topology", lambda args: _string(args, "backend"), plan=False,
-            direct=lambda target: {"backend": target}),
+            direct=lambda fix: {"backend": fix["target"]}),
+    # No preferred Thread network: one of the stored ones becomes it; with one stored, nothing to choose.
+    FixKind("thread_preferred", "set_thread_preferred_network",
+            lambda args: "thread" if _string(args, "extended_pan_id") else None, plan=False,
+            confine=lambda choices, args: str(args.get("extended_pan_id") or "").lower() in choices,
+            direct=lambda fix: {"extended_pan_id": fix["choices"][0]} if len(fix.get("choices") or []) == 1 else None),
     # An entity its integration no longer provides: its registry entry is removed, one or many at once.
     FixKind("entity_remove", "delete_entity", lambda args: _single(args, "entity_id"),
-            direct=lambda target: {"entity_id": target}, batch=_entity_batch, group=_remove_group),
+            direct=lambda fix: {"entity_id": fix["target"]}, batch=_entity_batch, group=_remove_group),
 )})
 
 HEALTH_FIX_TOOLS = frozenset(kind.tool for kind in FIX_KINDS.values())

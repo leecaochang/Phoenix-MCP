@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left", "driven by", "automations", "tidy-up", "no area", "device class", "Zigbee", "mesh", "router", "link quality"], "actions": ["ask", "ignore", "check again", "open", "map the mesh"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left", "driven by", "automations", "tidy-up", "no area", "device class", "Zigbee", "mesh", "router", "link quality", "Thread", "border router"], "actions": ["ask", "ignore", "check again", "open", "map the mesh", "make preferred"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
 ---
 One finding: what is wrong, since when, and what you can do about it.
 
@@ -15,9 +15,13 @@ A tidy-up names the one change that fixes it. A device with no area is left out 
 
 A sensor with a unit but no device class gets no long-term graphs; the agent sets one of the classes its unit allows. Nothing else about the device or sensor changes.
 
-A radio network finding comes from the Zigbee mesh. A router other devices depend on lists the devices that lose their path to the coordinator if it fails. A weak link shows its best link quality, from 0 to 255. Move the device, or add a mains-powered router near it.
+A radio network finding comes from the Zigbee mesh or from Thread. A router other devices depend on lists the devices that lose their path to the coordinator if it fails. A weak link shows its best link quality, from 0 to 255. Move the device, or add a mains-powered router near it.
 
 Zigbee2MQTT keeps no map of its mesh. **{{label:health.mapMesh}}** queues one mesh scan for your approval, and the mesh slows while it runs, which can take a few minutes on a large mesh. Later scans use that map until it is a month old. ZHA keeps its own map.
+
+A Thread finding comes from the Thread networks Home Assistant holds credentials for and the border routers it hears on your local network. Health sends nothing to the network. Matter adds Thread devices only on the preferred network, and reaches them only through that network's border routers.
+
+With no preferred network, the agent makes one of the stored networks preferred; with one stored, **{{label:health.makePreferred}}** queues it for your approval. Fix the others in Home Assistant or in the border routers' own apps.
 
 A mesh scan starts only with at least seven minutes of Health access left; **{{label:health.accessExtend}}** first when it is close.
 

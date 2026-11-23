@@ -115,6 +115,12 @@ const PROBLEM_KEYS: Record<string, string> = {
   zigbee_weak_link: "health.problemZigbeeWeakLink",
   zigbee_backup_old: "health.problemZigbeeBackupOld",
   zigbee_backup_none: "health.problemZigbeeBackupNone",
+  thread_no_credentials: "health.problemThreadNoCredentials",
+  thread_no_preferred: "health.problemThreadNoPreferred",
+  thread_preferred_unseen: "health.problemThreadPreferredUnseen",
+  thread_single_router: "health.problemThreadSingleRouter",
+  thread_networks_split: "health.problemThreadNetworksSplit",
+  thread_router_unconfigured: "health.problemThreadRouterUnconfigured",
 };
 
 const MANUAL_KEYS: Record<string, string> = {
@@ -130,6 +136,11 @@ const MANUAL_KEYS: Record<string, string> = {
   check_backups: "health.manualCheckBackups",
   zigbee2mqtt_setting: "health.manualZigbee2mqttSetting",
   check_zigbee2mqtt: "health.manualCheckZigbee2mqtt",
+  thread_credentials: "health.manualThreadCredentials",
+  thread_settings: "health.manualThreadSettings",
+  thread_border_router: "health.manualThreadBorderRouter",
+  thread_add_router: "health.manualThreadAddRouter",
+  thread_one_network: "health.manualThreadOneNetwork",
 };
 
 const SEVERITY_KEYS: Record<string, string> = { high: "health.severityHigh", medium: "health.severityMedium", low: "health.severityLow" };
@@ -148,6 +159,7 @@ const COVERAGE_REASON_KEYS: Record<string, string> = {
   no_model: "health.coverageNoModel",
   model_answer: "health.coverageModelAnswer",
   no_zigbee: "health.coverageNoZigbee",
+  no_radio: "health.coverageNoRadio",
 };
 
 const STATUS_KEYS: Record<string, string> = {
@@ -605,6 +617,9 @@ const EVIDENCE_KEYS: Record<string, string> = {
   since_days: "health.evidenceSinceDays",
   per_minute: "health.evidencePerMinute",
   last_backup: "health.evidenceLastBackup",
+  thread_networks: "health.evidenceThreadNetworks",
+  border_routers: "health.evidenceBorderRouters",
+  channel: "health.evidenceChannel",
 };
 
 function evidenceValue(key: string, value: unknown) {
@@ -719,11 +734,20 @@ function GroupFix({ h, members }: { h: HealthState; members: HealthFinding[] }) 
 const DIRECT_FIXES: Record<string, { label: string; help: string; explain: string }> = {
   zigbee_map: { label: "health.mapMesh", help: "help.healthMapMesh", explain: "health.mapMeshExplain" },
   entity_remove: { label: "health.removeOne", help: "help.healthRemoveOne", explain: "health.removeExplain" },
+  thread_preferred: { label: "health.makePreferred", help: "help.healthMakePreferred", explain: "health.makePreferredExplain" },
 };
+
+/** A fix the panel queues itself: one with nothing to choose, such as a single stored Thread network. */
+function directFix(finding: HealthFinding) {
+  if (!finding.fix || finding.agent_hidden) return undefined;
+  const choices = (finding.fix as { choices?: unknown }).choices;
+  if (finding.fix.kind === "thread_preferred" && !(Array.isArray(choices) && choices.length === 1)) return undefined;
+  return DIRECT_FIXES[finding.fix.kind];
+}
 
 function FindingActions({ h, finding }: { h: HealthState; finding: HealthFinding }) {
   const path = haPath(finding);
-  const direct = finding.fix && !finding.agent_hidden ? DIRECT_FIXES[finding.fix.kind] : undefined;
+  const direct = directFix(finding);
   return (
     <div className="phx-health-actions">
       {direct && (
@@ -780,7 +804,7 @@ function FindingBody({ h, finding }: { h: HealthState; finding: HealthFinding })
           <ul className="phx-health-affects">{finding.affects.map((name) => <li key={name}>{name}</li>)}</ul>
         </div>
       )}
-      {finding.fix ? <p>{t(DIRECT_FIXES[finding.fix.kind]?.explain ?? "health.fixAvailable")}</p> : finding.manual && <p>{t(MANUAL_KEYS[finding.manual] ?? "health.manualNoFix")}</p>}
+      {finding.fix ? <p>{t(directFix(finding)?.explain ?? "health.fixAvailable")}</p> : finding.manual && <p>{t(MANUAL_KEYS[finding.manual] ?? "health.manualNoFix")}</p>}
       {finding.agent_hidden && <p className="conversation-secondary">{t("health.agentHidden")}</p>}
       {statusText(finding) && <p className="conversation-secondary">{statusText(finding)}</p>}
       {finding.ref in h.queued && finding.status !== "fixed" && (

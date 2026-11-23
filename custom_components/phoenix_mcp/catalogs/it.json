@@ -801,7 +801,11 @@
       "delete_entity.bulk.title": "Elimina entità in blocco ({count})",
       "delete_entity.bulk.body": "Verrà eliminata la voce di registro di ogni entità elencata. Un'entità che la sua integrazione fornisce ancora può tornare; una orfana resta eliminata.",
       "set_device.bulk.title": "Aggiorna dispositivi in blocco ({count})",
-      "set_device.bulk.body": "Verrà applicata la modifica di registro propria di ogni dispositivo elencato."
+      "set_device.bulk.body": "Verrà applicata la modifica di registro propria di ogni dispositivo elencato.",
+      "thread_preferred.title": "Cambia la rete Thread preferita",
+      "thread_preferred.network.title": "Rendi {network} la rete Thread preferita",
+      "thread_preferred.body": "I nuovi dispositivi Thread entreranno nella rete preferita. Quelli già in un'altra rete Thread vi restano.",
+      "thread_preferred.network.body": "I nuovi dispositivi Thread entreranno in {network}. Quelli già in un'altra rete Thread vi restano."
     },
     "mesaSuggestion": {
       "baseline_note": " Vietato corrisponde alla base integrata per questo dominio, quindi il profilo rende esplicita tale intenzione. Per consentire invece il controllo dell'agente con l'approvazione dell'amministratore, scegli Conferma nell'Editor dei profili prima di salvare; l'approvazione si applica quando MESA è applicato.",
@@ -2487,7 +2491,9 @@
       "integration.subentry.reconfigure": "Riconfigura {subject} dell'integrazione {label}",
       "repair.fix": "Correggi la riparazione: {label}",
       "delete_entity.bulk": "Elimina in blocco le voci di registro delle entità ({count})",
-      "set_device.bulk": "Aggiorna in blocco i metadati di registro dei dispositivi ({count})"
+      "set_device.bulk": "Aggiorna in blocco i metadati di registro dei dispositivi ({count})",
+      "thread_preferred": "Cambia la rete Thread preferita",
+      "thread_preferred.network": "Rendi {network} la rete Thread preferita"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Puoi aggiungere altre autorizzazioni in seguito.",
@@ -3311,7 +3317,8 @@
       "healthCoverage": "Cosa ha controllato ogni sezione e quali erano disattivate, hanno esaurito il tempo o sono state saltate.",
       "healthRemoveAll": "Metti in coda un'approvazione che rimuove tutte le entità rimaste di questo gruppo.",
       "healthRemoveOne": "Metti in coda un'approvazione che rimuove questa entità rimasta.",
-      "healthSetSuggestedAreas": "Metti in coda un'approvazione che sposta ogni dispositivo qui nell'area suggerita dal suo nome."
+      "healthSetSuggestedAreas": "Metti in coda un'approvazione che sposta ogni dispositivo qui nell'area suggerita dal suo nome.",
+      "healthMakePreferred": "Metti in coda un'approvazione che rende preferita questa rete Thread."
     },
     "guide": {
       "title": "Guida",
@@ -3712,7 +3719,24 @@
       "removeAll": "Rimuovi tutte ({count})",
       "removeOne": "Rimuovi",
       "removeExplain": "La sua integrazione non la fornisce più. Rimuoverla elimina la sua voce di registro e Phoenix non può recuperarla. Attende la tua approvazione.",
-      "setSuggestedAreas": "Imposta le aree suggerite ({count})"
+      "setSuggestedAreas": "Imposta le aree suggerite ({count})",
+      "problemThreadNoCredentials": "Home Assistant non ha credenziali Thread, quindi Matter non può aggiungere dispositivi Thread",
+      "problemThreadNoPreferred": "Home Assistant non ha una rete Thread preferita, quindi Matter non può aggiungere dispositivi Thread",
+      "problemThreadPreferredUnseen": "Nella rete locale non è stato visto alcun router di confine della rete Thread preferita {network}",
+      "problemThreadSingleRouter": "La rete Thread preferita {network} ha un solo router di confine; se si guasta, ogni dispositivo Thread resta isolato",
+      "problemThreadNetworksSplit": "I router di confine qui formano {count} reti Thread separate, quindi un dispositivo di una non può usare i router delle altre",
+      "problemThreadRouterUnconfigured": "Questo router di confine di Home Assistant non ha creato né raggiunto una rete Thread",
+      "manualThreadCredentials": "Sincronizza le credenziali Thread dall'app Home Assistant sul telefono, oppure aggiungi un router di confine a Home Assistant.",
+      "manualThreadSettings": "Controlla Thread in Dispositivi e servizi di Home Assistant.",
+      "manualThreadBorderRouter": "Controlla che i router di confine della rete siano accesi e collegati alla rete locale.",
+      "manualThreadAddRouter": "Aggiungi un secondo router di confine alla stessa rete Thread, come un altro hub o altoparlante smart che funga da router.",
+      "manualThreadOneNetwork": "Collega i router di confine a una sola rete Thread dalle loro app, così ogni dispositivo Thread può usare ogni router.",
+      "coverageNoRadio": "(nessuna rete Zigbee o Thread)",
+      "evidenceThreadNetworks": "Reti Thread",
+      "evidenceBorderRouters": "Router di confine",
+      "evidenceChannel": "Canale",
+      "makePreferred": "Rendi preferita",
+      "makePreferredExplain": "Home Assistant ha le credenziali di una sola rete Thread. Renderla preferita permette a Matter di aggiungervi dispositivi Thread. Attende la tua approvazione."
     }
   },
   "notification": {

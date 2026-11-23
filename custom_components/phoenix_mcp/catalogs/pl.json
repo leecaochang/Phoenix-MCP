@@ -780,7 +780,9 @@
       "integration.subentry.reconfigure": "Przekonfiguruj {subject} integracji {label}",
       "repair.fix": "Wykonaj naprawę: {label}",
       "delete_entity.bulk": "Usuń zbiorczo wpisy rejestru encji ({count})",
-      "set_device.bulk": "Zbiorczo zaktualizuj dane rejestru urządzeń ({count})"
+      "set_device.bulk": "Zbiorczo zaktualizuj dane rejestru urządzeń ({count})",
+      "thread_preferred": "Zmień preferowaną sieć Thread",
+      "thread_preferred.network": "Ustaw {network} jako preferowaną sieć Thread"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -2772,7 +2774,11 @@
       "delete_entity.bulk.title": "Usuń encje zbiorczo ({count})",
       "delete_entity.bulk.body": "Spowoduje to usunięcie wpisu rejestru każdej encji wymienionej poniżej. Encja, którą integracja nadal dostarcza, może wrócić; osierocona pozostanie usunięta.",
       "set_device.bulk.title": "Zaktualizuj urządzenia zbiorczo ({count})",
-      "set_device.bulk.body": "Spowoduje to zastosowanie własnej zmiany rejestru każdego urządzenia wymienionego poniżej."
+      "set_device.bulk.body": "Spowoduje to zastosowanie własnej zmiany rejestru każdego urządzenia wymienionego poniżej.",
+      "thread_preferred.title": "Zmień preferowaną sieć Thread",
+      "thread_preferred.network.title": "Ustaw {network} jako preferowaną sieć Thread",
+      "thread_preferred.body": "Nowe urządzenia Thread dołączą do preferowanej sieci. Urządzenia już działające w innej sieci Thread w niej pozostaną.",
+      "thread_preferred.network.body": "Nowe urządzenia Thread dołączą do {network}. Urządzenia już działające w innej sieci Thread w niej pozostaną."
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",
@@ -3466,7 +3472,8 @@
       "healthCoverage": "Co sprawdziła każda sekcja i które były wyłączone, zabrakło im czasu lub zostały pominięte.",
       "healthRemoveAll": "Dodaj do kolejki jedną akceptację, która usuwa wszystkie pozostałe encje w tej grupie.",
       "healthRemoveOne": "Dodaj do kolejki akceptację, która usuwa tę pozostałą encję.",
-      "healthSetSuggestedAreas": "Dodaj do kolejki jedną akceptację, która przenosi każde urządzenie tutaj do obszaru sugerowanego przez jego nazwę."
+      "healthSetSuggestedAreas": "Dodaj do kolejki jedną akceptację, która przenosi każde urządzenie tutaj do obszaru sugerowanego przez jego nazwę.",
+      "healthMakePreferred": "Dodaj do kolejki zatwierdzenie, które ustawia tę sieć Thread jako preferowaną."
     },
     "guide": {
       "title": "Przewodnik",
@@ -3885,7 +3892,24 @@
       "removeAll": "Usuń wszystkie ({count})",
       "removeOne": "Usuń",
       "removeExplain": "Integracja już jej nie dostarcza. Usunięcie kasuje jej wpis rejestru, a Phoenix nie może go przywrócić. Czeka na Twoją akceptację.",
-      "setSuggestedAreas": "Ustaw sugerowane obszary ({count})"
+      "setSuggestedAreas": "Ustaw sugerowane obszary ({count})",
+      "problemThreadNoCredentials": "Home Assistant nie ma danych uwierzytelniających Thread, więc Matter nie może dodawać urządzeń Thread",
+      "problemThreadNoPreferred": "Home Assistant nie ma preferowanej sieci Thread, więc Matter nie może dodawać urządzeń Thread",
+      "problemThreadPreferredUnseen": "W sieci lokalnej nie wykryto żadnego routera brzegowego preferowanej sieci Thread {network}",
+      "problemThreadSingleRouter": "Preferowana sieć Thread {network} ma jeden router brzegowy; jeśli zawiedzie, wszystkie urządzenia Thread zostaną odcięte",
+      "problemThreadNetworksSplit": "Routery brzegowe tworzą tu osobne sieci Thread ({count}), więc urządzenie z jednej nie może korzystać z routerów pozostałych",
+      "problemThreadRouterUnconfigured": "Ten router brzegowy Home Assistant nie utworzył sieci Thread ani do żadnej nie dołączył",
+      "manualThreadCredentials": "Zsynchronizuj dane uwierzytelniające Thread w aplikacji Home Assistant na telefonie albo dodaj router brzegowy do Home Assistant.",
+      "manualThreadSettings": "Sprawdź Thread w sekcji Urządzenia oraz usługi w Home Assistant.",
+      "manualThreadBorderRouter": "Sprawdź, czy routery brzegowe sieci są włączone i połączone z siecią lokalną.",
+      "manualThreadAddRouter": "Dodaj drugi router brzegowy do tej samej sieci Thread, na przykład inny hub lub inteligentny głośnik, który działa jako router brzegowy.",
+      "manualThreadOneNetwork": "Połącz routery brzegowe w jedną sieć Thread w ich własnych aplikacjach, aby każde urządzenie Thread mogło korzystać z każdego routera.",
+      "coverageNoRadio": "(brak sieci Zigbee i Thread)",
+      "evidenceThreadNetworks": "Sieci Thread",
+      "evidenceBorderRouters": "Routery brzegowe",
+      "evidenceChannel": "Kanał",
+      "makePreferred": "Ustaw jako preferowaną",
+      "makePreferredExplain": "Home Assistant ma dane uwierzytelniające tylko jednej sieci Thread. Ustawienie jej jako preferowanej pozwala Matter dodawać do niej urządzenia Thread. Czeka na Twoje zatwierdzenie."
     }
   }
 }

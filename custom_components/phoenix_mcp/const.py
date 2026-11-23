@@ -1736,5 +1736,5 @@ HEALTH_READ_TOOLS = frozenset({
     "get_system_health", "check_ha_config", "list_integrations", "list_automations", "list_scripts",
     "list_scenes", "get_automation", "get_script", "get_scene", "get_automation_traces",
     "validate_automation_or_script", "get_relationships", "list_dashboards", "get_dashboard_config",
-    "render_template", "get_approval_status", "get_health_finding",
+    "render_template", "get_approval_status", "get_health_finding", "get_radio_network",
 })

@@ -879,3 +879,25 @@ async def decision_write_reply(hass, domain: str, service: str, *, matched: bool
     operation = labels[f"component.{domain}.services.{service}.name"]
     return voice_text(language, "local_operation_matched" if matched else "local_operation_unconfirmed",
                       operation=operation)
+
+
+# Thread ----------------------------------------------------------------------------------------
+
+THREAD_NETWORK_KEY = "00112233445566778899aabbccddeeff"
+
+
+def thread_tlv(name: str, xpan: str, channel: int = 15) -> str:
+    """An active Thread dataset as border routers hand it over, network key included."""
+    def item(kind: int, value: bytes) -> str:
+        return f"{kind:02x}{len(value):02x}{value.hex()}"
+    return (item(14, (1).to_bytes(8, "big")) + item(0, bytes([0, 0, channel])) + item(2, bytes.fromhex(xpan))
+            + item(3, name.encode()) + item(5, bytes.fromhex(THREAD_NETWORK_KEY)) + item(1, bytes.fromhex("1234")))
+
+
+def thread_router(name: str, xpan: str, address: str, *, vendor: str = "Apple", unconfigured: bool | None = None):
+    from homeassistant.components.thread.discovery import ThreadRouterDiscoveryData
+
+    return ThreadRouterDiscoveryData(
+        instance_name=name, addresses=["192.0.2.1"], border_agent_id=None, brand=None, extended_address=address,
+        extended_pan_id=xpan, model_name="BorderRouter", network_name="MyHome", server=None, thread_version="1.4.0",
+        unconfigured=unconfigured, vendor_name=vendor)

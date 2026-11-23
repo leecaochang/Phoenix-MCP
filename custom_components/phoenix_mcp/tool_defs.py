@@ -1537,10 +1537,12 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "name": "get_radio_network",
         "description": (
             "Report every radio network this Home Assistant manages: protocol, backend "
-            "(Zigbee via Zigbee2MQTT or ZHA in this version), channel, PAN id, coordinator, and whether "
-            "the network is currently open for joining. Returns an empty list when no radio network is "
-            "present; absent names zigbee when neither Zigbee2MQTT nor ZHA is set up, so there are no "
-            "Zigbee devices to look for. Network keys and other credentials are never included."
+            "(Zigbee via Zigbee2MQTT or ZHA), channel, PAN id, coordinator, and whether "
+            "the network is currently open for joining. Thread lists the networks Home Assistant holds "
+            "credentials for (which one is preferred, its channel and extended PAN ID) with the border "
+            "routers heard on each, and heard networks it has no credentials for. Returns an empty list "
+            "when no radio network is present; absent names zigbee or thread when there is none of it. "
+            "Network keys and other credentials are never included."
         ),
         "cap": "cap_diagnostics",
         "inputSchema": {"type": "object", "properties": {}},
@@ -1592,6 +1594,25 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
                     "description": "Zigbee backend to scan; required only when both are present.",
                 }
             },
+        },
+    },
+    {
+        "name": "set_thread_preferred_network",
+        "description": (
+            "Make one of the Thread networks Home Assistant holds credentials for its preferred network, "
+            "the one Matter adds new Thread devices to. Devices already on another network stay there. "
+            "Name it by extended_pan_id from get_radio_network. Requires cap_radio_write (often admin-confirmed)."
+        ),
+        "cap": "cap_radio_write",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "extended_pan_id": {
+                    "type": "string",
+                    "description": "The stored network's extended PAN ID, 16 hex digits, as get_radio_network lists it.",
+                },
+            },
+            "required": ["extended_pan_id"],
         },
     },
     {
@@ -4463,6 +4484,7 @@ _TOOL_ANNOTATIONS: dict[str, dict] = {
     "get_notifications": _annot(True, False, True),
     _NATIVE_TOOL_NAMES["HassBroadcast"]: _annot(False, False, False),
     "permit_zigbee_join": _annot(False, False, False),
+    "set_thread_preferred_network": _annot(False, False, True),
     "reconfigure_zigbee_device": _annot(False, True, True),
     "remove_zigbee_device": _annot(False, True, True),
     "set_zigbee_device_options": _annot(False, True, True),

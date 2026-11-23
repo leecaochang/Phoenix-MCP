@@ -749,7 +749,11 @@
       "delete_entity.bulk.title": "批次刪除實體（{count}）",
       "delete_entity.bulk.body": "這會刪除下列每個實體的登錄項目。整合仍在提供的實體可能會重新出現；孤立的實體會一直消失。",
       "set_device.bulk.title": "批次更新裝置（{count}）",
-      "set_device.bulk.body": "這會為下列每個裝置套用它自己的登錄變更。"
+      "set_device.bulk.body": "這會為下列每個裝置套用它自己的登錄變更。",
+      "thread_preferred.title": "變更偏好的 Thread 網路",
+      "thread_preferred.network.title": "將 {network} 設為偏好的 Thread 網路",
+      "thread_preferred.body": "新的 Thread 裝置將加入偏好網路。已經在其他 Thread 網路中的裝置會留在原網路。",
+      "thread_preferred.network.body": "新的 Thread 裝置將加入 {network}。已經在其他 Thread 網路中的裝置會留在原網路。"
     },
     "approvals": {
       "approve": "核准",
@@ -1376,7 +1380,9 @@
       "integration.subentry.reconfigure": "重新設定整合 {label} 的 {subject}",
       "repair.fix": "執行修復：{label}",
       "delete_entity.bulk": "批次刪除實體的登錄項目（{count}）",
-      "set_device.bulk": "批次更新裝置的登錄資訊（{count}）"
+      "set_device.bulk": "批次更新裝置的登錄資訊（{count}）",
+      "thread_preferred": "變更偏好的 Thread 網路",
+      "thread_preferred.network": "將 {network} 設為偏好的 Thread 網路"
     },
     "inject": {
       "mesaProfile": "MESA 策略",
@@ -3317,7 +3323,8 @@
       "healthCoverage": "每個部分檢查了什麼，以及哪些部分已關閉、逾時或被略過。",
       "healthRemoveAll": "將一個核准加入佇列，移除此組中所有遺留的實體。",
       "healthRemoveOne": "將一個核准加入佇列，移除這個遺留的實體。",
-      "healthSetSuggestedAreas": "將一個核准加入佇列，把這裡的每個裝置移到其名稱所指的那個區域。"
+      "healthSetSuggestedAreas": "將一個核准加入佇列，把這裡的每個裝置移到其名稱所指的那個區域。",
+      "healthMakePreferred": "將把這個 Thread 網路設為偏好的核准加入佇列。"
     },
     "guide": {
       "title": "指南",
@@ -3718,7 +3725,24 @@
       "removeAll": "全部移除（{count}）",
       "removeOne": "移除",
       "removeExplain": "它的整合已不再提供它。移除會刪除它的登錄項目，Phoenix 無法復原。它會等待你的核准。",
-      "setSuggestedAreas": "設定建議的區域（{count}）"
+      "setSuggestedAreas": "設定建議的區域（{count}）",
+      "problemThreadNoCredentials": "Home Assistant 沒有 Thread 憑證，因此 Matter 無法新增 Thread 裝置",
+      "problemThreadNoPreferred": "Home Assistant 沒有偏好的 Thread 網路，因此 Matter 無法新增 Thread 裝置",
+      "problemThreadPreferredUnseen": "在本地網路上沒有看到偏好 Thread 網路 {network} 的邊界路由器",
+      "problemThreadSingleRouter": "偏好 Thread 網路 {network} 只有一個邊界路由器；它一旦故障，所有 Thread 裝置都會中斷",
+      "problemThreadNetworksSplit": "這裡的邊界路由器組成了 {count} 個獨立的 Thread 網路，因此一個網路中的裝置無法使用其他網路的路由器",
+      "problemThreadRouterUnconfigured": "這個 Home Assistant 邊界路由器尚未建立或加入 Thread 網路",
+      "manualThreadCredentials": "從手機上的 Home Assistant 應用程式同步 Thread 憑證，或在 Home Assistant 中新增一個邊界路由器。",
+      "manualThreadSettings": "在 Home Assistant 的「裝置與服務」中檢查 Thread。",
+      "manualThreadBorderRouter": "檢查該網路的邊界路由器是否已開啟並連線到本地網路。",
+      "manualThreadAddRouter": "在同一 Thread 網路中再新增一個邊界路由器，例如另一個可充當邊界路由器的閘道器或智慧音箱。",
+      "manualThreadOneNetwork": "在各邊界路由器自己的應用程式中讓它們加入同一個 Thread 網路，使每個 Thread 裝置都能使用每個路由器。",
+      "coverageNoRadio": "（沒有 Zigbee 或 Thread 網路）",
+      "evidenceThreadNetworks": "Thread 網路",
+      "evidenceBorderRouters": "邊界路由器",
+      "evidenceChannel": "頻道",
+      "makePreferred": "設為偏好",
+      "makePreferredExplain": "Home Assistant 只保存了一個 Thread 網路的憑證。將它設為偏好後，Matter 就能向它新增 Thread 裝置。它會等待你的核准。"
     }
   },
   "voice": {
@@ -4009,7 +4033,8 @@
       "mesa_request_lease": "為實體申請一個短期租約，讓其他智慧體知道它們正在使用中。它不會阻止任何其他操作。",
       "mesa_release_lease": "提前歸還租約。",
       "home_request": "把家庭請求交給 Phoenix，由它用自己的 AI 模型和金鑰的權限來處理。",
-      "repair_statistic": "調整統計資料的總和，或刪除、重新標示 Home Assistant 回報了問題的統計資料。"
+      "repair_statistic": "調整統計資料的總和，或刪除、重新標示 Home Assistant 回報了問題的統計資料。",
+      "set_thread_preferred_network": "選擇新的 Matter 裝置加入哪個已保存的 Thread 網路。"
     },
     "someCalls": "部分呼叫",
     "ref": {

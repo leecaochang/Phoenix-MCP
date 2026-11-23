@@ -1624,7 +1624,9 @@
       "integration.subentry.reconfigure": "インテグレーション {label} の {subject} を再設定",
       "repair.fix": "修復を実行: {label}",
       "delete_entity.bulk": "エンティティのレジストリ項目を一括削除（{count}）",
-      "set_device.bulk": "デバイスのレジストリ情報を一括更新（{count}）"
+      "set_device.bulk": "デバイスのレジストリ情報を一括更新（{count}）",
+      "thread_preferred": "優先 Thread ネットワークを変更",
+      "thread_preferred.network": "{network} を優先 Thread ネットワークにする"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2629,7 +2631,11 @@
       "delete_entity.bulk.title": "エンティティを一括削除（{count}）",
       "delete_entity.bulk.body": "以下の各エンティティのレジストリ項目を削除します。統合がまだ提供しているエンティティは戻ることがありますが、孤立したものは戻りません。",
       "set_device.bulk.title": "デバイスを一括更新（{count}）",
-      "set_device.bulk.body": "以下に示す各デバイス固有のレジストリ変更を適用します。"
+      "set_device.bulk.body": "以下に示す各デバイス固有のレジストリ変更を適用します。",
+      "thread_preferred.title": "優先 Thread ネットワークを変更",
+      "thread_preferred.network.title": "{network} を優先 Thread ネットワークにする",
+      "thread_preferred.body": "新しい Thread デバイスは優先ネットワークに参加します。すでに別の Thread ネットワークにあるデバイスはそのままです。",
+      "thread_preferred.network.body": "新しい Thread デバイスは {network} に参加します。すでに別の Thread ネットワークにあるデバイスはそのままです。"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",
@@ -3311,7 +3317,8 @@
       "healthCoverage": "各セクションが確認した内容と、オフ、時間切れ、スキップになったセクションです。",
       "healthRemoveAll": "このグループに残っているエンティティをすべて削除する承認を一件キューに追加します。",
       "healthRemoveOne": "残っているこのエンティティを削除する承認をキューに追加します。",
-      "healthSetSuggestedAreas": "ここにある各デバイスを、名前から推測される一つのエリアに移す承認を一件キューに追加します。"
+      "healthSetSuggestedAreas": "ここにある各デバイスを、名前から推測される一つのエリアに移す承認を一件キューに追加します。",
+      "healthMakePreferred": "この Thread ネットワークを優先にする承認をキューに追加します。"
     },
     "guide": {
       "title": "ガイド",
@@ -3712,7 +3719,24 @@
       "removeAll": "すべて削除（{count}）",
       "removeOne": "削除",
       "removeExplain": "統合はもうこのエンティティを提供していません。削除するとレジストリ項目が消え、Phoenix では元に戻せません。あなたの承認を待ちます。",
-      "setSuggestedAreas": "提案されたエリアを設定（{count}）"
+      "setSuggestedAreas": "提案されたエリアを設定（{count}）",
+      "problemThreadNoCredentials": "Home Assistant に Thread の認証情報がないため、Matter で Thread デバイスを追加できません",
+      "problemThreadNoPreferred": "Home Assistant に優先 Thread ネットワークがないため、Matter で Thread デバイスを追加できません",
+      "problemThreadPreferredUnseen": "優先 Thread ネットワーク {network} のボーダールーターがローカルネットワーク上で見つかりませんでした",
+      "problemThreadSingleRouter": "優先 Thread ネットワーク {network} のボーダールーターは一台だけです。故障すると、すべての Thread デバイスが切断されます",
+      "problemThreadNetworksSplit": "ここのボーダールーターは {count} 個の別々の Thread ネットワークを構成しているため、あるネットワークのデバイスは他のルーターを使えません",
+      "problemThreadRouterUnconfigured": "この Home Assistant のボーダールーターは Thread ネットワークを作成も参加もしていません",
+      "manualThreadCredentials": "スマートフォンの Home Assistant アプリから Thread の認証情報を同期するか、Home Assistant にボーダールーターを追加してください。",
+      "manualThreadSettings": "Home Assistant の「デバイスとサービス」で Thread を確認してください。",
+      "manualThreadBorderRouter": "ネットワークのボーダールーターの電源が入り、ローカルネットワークに接続されていることを確認してください。",
+      "manualThreadAddRouter": "同じ Thread ネットワークに二台目のボーダールーターを追加してください。ボーダールーターとして動作する別のハブやスマートスピーカーなどです。",
+      "manualThreadOneNetwork": "各ボーダールーターのアプリから一つの Thread ネットワークに参加させ、すべての Thread デバイスがすべてのルーターを使えるようにしてください。",
+      "coverageNoRadio": "（Zigbee または Thread ネットワークなし）",
+      "evidenceThreadNetworks": "Thread ネットワーク",
+      "evidenceBorderRouters": "ボーダールーター",
+      "evidenceChannel": "チャンネル",
+      "makePreferred": "優先にする",
+      "makePreferredExplain": "Home Assistant が認証情報を持つ Thread ネットワークは一つだけです。優先にすると、Matter で Thread デバイスを追加できます。承認を待ちます。"
     }
   },
   "notification": {

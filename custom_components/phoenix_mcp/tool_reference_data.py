@@ -319,6 +319,7 @@ TOOL_EXAMPLES: dict[str, dict] = {
     "get_radio_device": {"device_id": "8f3c1a2b4d5e6f708192a3b4c5d6e7f8"},
     "scan_zigbee_topology": {"backend": "zha"},
     "permit_zigbee_join": {"duration": 120},
+    "set_thread_preferred_network": {"extended_pan_id": "0123456789abcdef"},
     "reconfigure_zigbee_device": {"device_id": "8f3c1a2b4d5e6f708192a3b4c5d6e7f8"},
     "remove_zigbee_device": {"device_id": "8f3c1a2b4d5e6f708192a3b4c5d6e7f8"},
     "set_zigbee_device_options": {

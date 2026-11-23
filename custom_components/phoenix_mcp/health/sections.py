@@ -785,7 +785,7 @@ async def tidy(ctx: ScanContext) -> list[Finding]:
 
 
 async def radio(ctx: ScanContext) -> list[Finding]:
-    """The Zigbee mesh: the bridge, devices that keep leaving, and what its map shows."""
+    """The Zigbee mesh (the bridge, devices that keep leaving, what its map shows) and Thread."""
     return await find_mesh_problems(ctx, ctx.data.health_store.mesh_maps)
 
 

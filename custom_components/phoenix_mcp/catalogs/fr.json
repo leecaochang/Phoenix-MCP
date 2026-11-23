@@ -2020,7 +2020,9 @@
       "integration.subentry.reconfigure": "Reconfigurer {subject} de l'intégration {label}",
       "repair.fix": "Corriger la réparation : {label}",
       "delete_entity.bulk": "Supprimer en bloc les entrées de registre d'entités ({count})",
-      "set_device.bulk": "Mettre à jour en bloc les métadonnées de registre des appareils ({count})"
+      "set_device.bulk": "Mettre à jour en bloc les métadonnées de registre des appareils ({count})",
+      "thread_preferred": "Changer le réseau Thread préféré",
+      "thread_preferred.network": "Faire de {network} le réseau Thread préféré"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2629,7 +2631,11 @@
       "delete_entity.bulk.title": "Supprimer des entités en bloc ({count})",
       "delete_entity.bulk.body": "Cela supprimera l'entrée de registre de chaque entité listée ci-dessous. Une entité que son intégration fournit encore peut revenir ; une entité orpheline reste supprimée.",
       "set_device.bulk.title": "Mettre à jour des appareils en bloc ({count})",
-      "set_device.bulk.body": "Cela appliquera la modification de registre propre à chaque appareil listé ci-dessous."
+      "set_device.bulk.body": "Cela appliquera la modification de registre propre à chaque appareil listé ci-dessous.",
+      "thread_preferred.title": "Changer le réseau Thread préféré",
+      "thread_preferred.network.title": "Faire de {network} le réseau Thread préféré",
+      "thread_preferred.body": "Les nouveaux appareils Thread rejoindront le réseau préféré. Ceux déjà sur un autre réseau Thread y restent.",
+      "thread_preferred.network.body": "Les nouveaux appareils Thread rejoindront {network}. Ceux déjà sur un autre réseau Thread y restent."
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n’est exécutée et la qualité de routage d’un modèle n’est pas testée.",
@@ -3311,7 +3317,8 @@
       "healthCoverage": "Ce que chaque section a vérifié, et celles qui étaient désactivées, ont manqué de temps ou ont été ignorées.",
       "healthRemoveAll": "Mettre en file une approbation qui retire toutes les entités restantes de ce groupe.",
       "healthRemoveOne": "Mettre en file une approbation qui retire cette entité restante.",
-      "healthSetSuggestedAreas": "Mettre en file une approbation qui place chaque appareil ici dans la pièce que son nom suggère."
+      "healthSetSuggestedAreas": "Mettre en file une approbation qui place chaque appareil ici dans la pièce que son nom suggère.",
+      "healthMakePreferred": "Mettre en file une approbation qui rend ce réseau Thread préféré."
     },
     "guide": {
       "title": "Guide",
@@ -3712,7 +3719,24 @@
       "removeAll": "Tout retirer ({count})",
       "removeOne": "Retirer",
       "removeExplain": "Son intégration ne la fournit plus. La retirer supprime son entrée de registre, et Phoenix ne peut pas la restaurer. Elle attend votre approbation.",
-      "setSuggestedAreas": "Appliquer les pièces suggérées ({count})"
+      "setSuggestedAreas": "Appliquer les pièces suggérées ({count})",
+      "problemThreadNoCredentials": "Home Assistant n'a pas d'identifiants Thread, donc Matter ne peut pas ajouter d'appareils Thread",
+      "problemThreadNoPreferred": "Home Assistant n'a pas de réseau Thread préféré, donc Matter ne peut pas ajouter d'appareils Thread",
+      "problemThreadPreferredUnseen": "Aucun routeur de bordure du réseau Thread préféré {network} n'a été vu sur le réseau local",
+      "problemThreadSingleRouter": "Le réseau Thread préféré {network} n'a qu'un routeur de bordure ; s'il tombe en panne, tous les appareils Thread sont coupés",
+      "problemThreadNetworksSplit": "Les routeurs de bordure forment ici {count} réseaux Thread distincts, donc un appareil de l'un ne peut pas utiliser les routeurs des autres",
+      "problemThreadRouterUnconfigured": "Ce routeur de bordure Home Assistant n'a ni créé ni rejoint de réseau Thread",
+      "manualThreadCredentials": "Synchronisez les identifiants Thread depuis l'application Home Assistant de votre téléphone, ou ajoutez un routeur de bordure à Home Assistant.",
+      "manualThreadSettings": "Vérifiez Thread dans Appareils et services de Home Assistant.",
+      "manualThreadBorderRouter": "Vérifiez que les routeurs de bordure du réseau sont allumés et connectés à votre réseau local.",
+      "manualThreadAddRouter": "Ajoutez un deuxième routeur de bordure au même réseau Thread, par exemple un autre hub ou une enceinte connectée qui en fait office.",
+      "manualThreadOneNetwork": "Rattachez les routeurs de bordure à un seul réseau Thread depuis leurs propres applications, pour que chaque appareil Thread puisse utiliser chaque routeur.",
+      "coverageNoRadio": "(aucun réseau Zigbee ou Thread)",
+      "evidenceThreadNetworks": "Réseaux Thread",
+      "evidenceBorderRouters": "Routeurs de bordure",
+      "evidenceChannel": "Canal",
+      "makePreferred": "Rendre préféré",
+      "makePreferredExplain": "Home Assistant n'a les identifiants que d'un seul réseau Thread. Le rendre préféré permet à Matter d'y ajouter des appareils Thread. Il attend votre approbation."
     }
   },
   "notification": {

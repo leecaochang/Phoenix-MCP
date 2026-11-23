@@ -31,6 +31,7 @@ from custom_components.phoenix_mcp.health.manager import HealthGrantError, Healt
 from custom_components.phoenix_mcp.health.scan import build_scope
 from custom_components.phoenix_mcp.health.store import HealthStore
 from custom_components.phoenix_mcp.radio import RadioError
+from tests.runtime_fixtures import THREAD_NETWORK_KEY, thread_router, thread_tlv
 
 
 def test_a_router_is_a_single_point_only_when_other_routers_hang_on_it():
@@ -205,7 +206,7 @@ async def test_end_devices_with_no_router_and_a_home_with_no_zigbee(hass: HomeAs
     hass.config.components.remove("mqtt")
     ctx = _ctx(hass)
     assert await mesh.mesh(ctx, {}) == []
-    assert ctx.covers["radio"].status == "skipped" and ctx.covers["radio"].reason == "no_zigbee"
+    assert ctx.covers["radio"].status == "skipped" and ctx.covers["radio"].reason == "no_radio"
 
 
 async def test_zha_is_judged_from_its_own_neighbor_tables_and_backup_times(hass: HomeAssistant):
@@ -395,3 +396,103 @@ async def test_a_mesh_scan_never_starts_without_time_for_its_whole_wait():
     with patch.object(admin_approvals, "async_update_approval_status", closed):
         result = await admin_approvals._close_without_authority(attempt, key)
     assert result is not None and closed.await_args.kwargs["closure_reason"] == REASON_HEALTH_GRANT_ENDING
+
+
+# Thread ----------------------------------------------------------------------------------------
+
+async def _thread_home(hass: HomeAssistant, *names_xpans: tuple[str, str], preferred: int | None = 0):
+    from homeassistant.components.thread import dataset_store
+
+    hass.config.components.update({"thread", "zeroconf"})
+    store = await dataset_store.async_get_store(hass)
+    ids = []
+    for name, xpan in names_xpans:
+        await dataset_store.async_add_dataset(hass, "test", thread_tlv(name, xpan))
+        ids.append(next(entry.id for entry in store.datasets.values() if entry.extended_pan_id == xpan))
+    if preferred is not None and ids:
+        store.preferred_dataset = ids[preferred]
+
+
+async def _thread_scan(hass: HomeAssistant, routers: list, *, maps: dict | None = None):
+    ctx = _ctx(hass)
+    with patch("homeassistant.components.thread.discovery.async_read_zeroconf_cache", return_value=routers), \
+         patch("homeassistant.components.zeroconf.async_get_async_instance", AsyncMock()):
+        found = await mesh.mesh(ctx, maps or {})
+    return ctx, found
+
+
+async def test_thread_networks_are_read_without_their_network_key(hass: HomeAssistant):
+    await _thread_home(hass, ("MyHome", "0123456789abcdef"), ("Guest", "1111222233334444"), preferred=0)
+    rows = await mesh.radio_backend.async_thread_datasets(hass)
+    assert sorted((row["network_name"], row["extended_pan_id"], row["channel"], row["preferred"]) for row in rows) == [
+        ("Guest", "1111222233334444", 15, False), ("MyHome", "0123456789abcdef", 15, True)]
+    assert THREAD_NETWORK_KEY not in json.dumps(rows) and not any("tlv" in row for row in rows)
+
+
+async def test_border_routers_come_from_the_mdns_cache_once_each(hass: HomeAssistant):
+    hass.config.components.update({"thread", "zeroconf"})
+    tv = thread_router("Apple TV", "0123456789ABCDEF", "A1B2C3D4E5F60708")
+    with patch("homeassistant.components.thread.discovery.async_read_zeroconf_cache", return_value=[tv, tv]) as read, \
+         patch("homeassistant.components.zeroconf.async_get_async_instance", AsyncMock()):
+        routers = await mesh.radio_backend.async_thread_border_routers(hass)
+    assert read.call_count == 1
+    assert routers == [{"extended_address": "a1b2c3d4e5f60708", "extended_pan_id": "0123456789abcdef", "network_name": "MyHome",
+                        "name": "Apple TV", "vendor": "Apple", "unconfigured": False}]
+
+
+async def test_a_healthy_thread_network_has_no_findings_and_counts_as_checked(hass: HomeAssistant):
+    await _thread_home(hass, ("MyHome", "0123456789abcdef"))
+    ctx, found = await _thread_scan(hass, [thread_router("Apple TV", "0123456789abcdef", "01"),
+                                           thread_router("Kitchen HomePod", "0123456789abcdef", "02")])
+    assert found == [] and ctx.covers["radio"].checked == 3 and ctx.covers["radio"].status != "skipped"
+
+
+async def test_one_border_router_another_network_and_an_unconfiguredthread_router(hass: HomeAssistant):
+    await _thread_home(hass, ("MyHome", "0123456789abcdef"))
+    _ctx_, found = await _thread_scan(hass, [
+        thread_router("Apple TV", "0123456789abcdef", "01"), thread_router("Nest Hub", "9999888877776666", "02", vendor="Google"),
+        thread_router("Home Assistant Yellow", "", "03", vendor="HomeAssistant", unconfigured=True)])
+    by = {f.problem: f for f in found}
+    assert set(by) == {"thread_single_router", "thread_networks_split", "thread_router_unconfigured"}
+    assert by["thread_single_router"].params == {"network": "MyHome"} and by["thread_single_router"].severity == "low"
+    assert by["thread_single_router"].evidence == {"border_routers": ["Apple TV"]}
+    assert by["thread_networks_split"].params == {"count": 2}
+    assert by["thread_networks_split"].evidence["thread_networks"] == ["MyHome: Apple TV", "MyHome: Nest Hub (Google)"]
+    assert by["thread_router_unconfigured"].name == "Home Assistant Yellow (HomeAssistant)"
+    assert all(f.manual and f.fix is None for f in found)
+
+
+async def test_an_unheard_preferred_network_weighs_less_when_mdns_hears_nothing(hass: HomeAssistant):
+    await _thread_home(hass, ("MyHome", "0123456789abcdef"))
+    for routers, severity in (([thread_router("Nest Hub", "9999888877776666", "02")], "medium"), ([], "low")):
+        _ctx_, found = await _thread_scan(hass, routers)
+        unseen = [f for f in found if f.problem == "thread_preferred_unseen"]
+        assert [(f.severity, f.params, f.evidence) for f in unseen] == [
+            (severity, {"network": "MyHome"}, {"channel": 15})], routers
+
+
+async def test_no_preferred_network_and_no_credentials_with_matter(hass: HomeAssistant):
+    await _thread_home(hass, ("MyHome", "0123456789abcdef"), preferred=None)
+    _ctx_, found = await _thread_scan(hass, [])
+    assert [(f.problem, f.severity, f.evidence) for f in found] == [
+        ("thread_no_preferred", "medium", {"thread_networks": ["MyHome"]})]
+
+    # A fresh home: Matter set up, Apple border routers heard, nothing shared with Home Assistant.
+    from homeassistant.components.thread import dataset_store
+
+    (await dataset_store.async_get_store(hass)).datasets.clear()
+    MockConfigEntry(domain="matter").add_to_hass(hass)
+    _ctx_, found = await _thread_scan(hass, [thread_router("Apple TV", "0123456789abcdef", "01")])
+    assert [(f.problem, f.evidence) for f in found] == [
+        ("thread_no_credentials", {"thread_networks": ["MyHome: Apple TV"]})]
+
+
+async def test_thread_is_not_judged_without_credentials_or_matter_or_when_excluded(hass: HomeAssistant):
+    await _thread_home(hass)
+    ctx, found = await _thread_scan(hass, [thread_router("Apple TV", "0123456789abcdef", "01")])
+    assert found == [] and ctx.covers["radio"].reason == "no_radio"
+
+    await _thread_home(hass, ("MyHome", "0123456789abcdef"))
+    ctx = _ctx(hass)
+    ctx.excluded_integration = lambda domain: domain == "thread"
+    assert await mesh.mesh(ctx, {}) == [] and ctx.covers["radio"].reason == "no_radio"

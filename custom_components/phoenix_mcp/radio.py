@@ -2057,6 +2057,112 @@ def zha_backup_times(hass: HomeAssistant) -> list[datetime]:
     return [when for backup in backups if isinstance(when := getattr(backup, "backup_time", None), datetime)]
 
 
+def thread_present(hass: HomeAssistant) -> bool:
+    """Whether Home Assistant keeps Thread networks at all."""
+    return "thread" in hass.config.components
+
+
+async def async_thread_datasets(hass: HomeAssistant) -> list[dict[str, Any]]:
+    """The Thread networks Home Assistant holds credentials for, which one it prefers, never the credentials.
+
+    A dataset's TLV carries the network key, so only the fields Home Assistant's own Thread
+    page lists are read from it.
+    """
+    require_component(hass, "thread")
+    # Local: optional component, imported only when this path runs.
+    from homeassistant.components.thread import dataset_store
+
+    try:
+        store = await dataset_store.async_get_store(hass)
+        preferred = store.preferred_dataset
+        rows = []
+        for entry in store.datasets.values():
+            rows.append({
+                "id": entry.id, "network_name": entry.network_name, "channel": entry.channel,
+                "extended_pan_id": entry.extended_pan_id.lower(), "preferred": entry.id == preferred,
+                "preferred_extended_address": (entry.preferred_extended_address or "").lower() or None,
+            })
+    except Exception as exc:  # HA internals vary by release; a bad dataset must not stop the scan
+        raise RadioError(f"Thread networks could not be read: {exc}") from exc
+    return rows
+
+
+async def async_thread_border_routers(hass: HomeAssistant) -> list[dict[str, Any]]:
+    """Thread border routers already in Home Assistant's mDNS cache; nothing is sent to the network."""
+    require_component(hass, "thread")
+    require_component(hass, "zeroconf")
+    # Local: optional components, imported only when this path runs.
+    from homeassistant.components import zeroconf
+    from homeassistant.components.thread import discovery
+
+    try:
+        cached = discovery.async_read_zeroconf_cache(await zeroconf.async_get_async_instance(hass))
+    except Exception as exc:  # HA/zeroconf internals vary by release
+        raise RadioError(f"Thread border routers could not be read: {exc}") from exc
+    routers: dict[str, dict[str, Any]] = {}
+    for item in cached:
+        address = str(item.extended_address).lower()
+        routers[address] = {
+            "extended_address": address, "extended_pan_id": str(item.extended_pan_id).lower(),
+            "network_name": item.network_name, "name": item.instance_name, "vendor": item.vendor_name,
+            "unconfigured": item.unconfigured is True,
+        }
+    return list(routers.values())
+
+
+def _thread_router_row(router: dict[str, Any]) -> dict[str, Any]:
+    return {key: router[key] for key in ("name", "vendor", "unconfigured") if router.get(key) not in (None, "", False)}
+
+
+async def async_thread_network(hass: HomeAssistant) -> dict[str, Any] | None:
+    """Thread as get_radio_network shows it: stored networks and the border routers heard; None without Thread.
+
+    Network names, channels and border router names only: never the network key, and never a
+    router's addresses.
+    """
+    if not thread_present(hass):
+        return None
+    datasets = await async_thread_datasets(hass)
+    try:
+        routers = await async_thread_border_routers(hass)
+    except (RadioError, ImportError):
+        routers = []
+    if not datasets and not routers:
+        return None
+    by_network: dict[str, list[dict[str, Any]]] = {}
+    for router in routers:
+        by_network.setdefault(str(router.get("extended_pan_id") or ""), []).append(router)
+    networks = []
+    for row in sorted(datasets, key=lambda item: (not item["preferred"], str(item.get("network_name")))):
+        heard = by_network.pop(row["extended_pan_id"], [])
+        networks.append({
+            "network_name": row.get("network_name"), "extended_pan_id": row["extended_pan_id"], "channel": row.get("channel"),
+            "preferred": row["preferred"], "border_routers": [_thread_router_row(router) for router in heard],
+        })
+    other = [{"network_name": next((r.get("network_name") for r in heard if r.get("network_name")), None),
+              "extended_pan_id": xpan or None, "border_routers": [_thread_router_row(router) for router in heard]}
+             for xpan, heard in sorted(by_network.items())]
+    return {"protocol": "thread", "networks": networks, "heard_without_credentials": other}
+
+
+async def async_set_thread_preferred(hass: HomeAssistant, extended_pan_id: str) -> dict[str, Any]:
+    """Make the stored Thread network with this extended PAN ID the one Home Assistant prefers.
+
+    Goes through Home Assistant's own Thread command. Returns the network as stored afterwards.
+    """
+    wanted = extended_pan_id.lower()
+    row = next((item for item in await async_thread_datasets(hass) if item["extended_pan_id"] == wanted), None)
+    if row is None:
+        raise RadioError("Home Assistant has no stored Thread network with that extended PAN ID.")
+    try:
+        await async_ws_command(hass, "thread/set_preferred_dataset", {"dataset_id": row["id"]})
+    except WsDispatchError as exc:
+        raise RadioError(f"Home Assistant refused the preferred Thread network: {exc}") from exc
+    after = next((item for item in await async_thread_datasets(hass) if item["extended_pan_id"] == wanted), None)
+    return {"network_name": row.get("network_name"), "extended_pan_id": wanted,
+            "preferred": bool(after and after["preferred"])}
+
+
 async def async_scan_zigbee_topology(
     hass: HomeAssistant, backend: str, visible_ieees: set[str]
 ) -> dict[str, Any]:

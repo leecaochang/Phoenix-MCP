@@ -1926,10 +1926,19 @@ async def _tool_get_radio_network(
     if effective_cap(access_key, "cap_diagnostics") == CAP_DENY:
         return _tool_error("Forbidden."), "denied", "get_radio_network"
     networks = await radio_backend.async_radio_networks(hass)
+    try:
+        thread = await radio_backend.async_thread_network(hass)
+    except (RadioError, ImportError):
+        _LOGGER.debug("Thread networks could not be read", exc_info=True)
+        thread = {"protocol": "thread", "error": "The Thread networks could not be read."}
+    if thread is not None:
+        networks.append(thread)
     body: dict[str, Any] = {"networks": networks}
     # Said outright, so "which Zigbee devices are weak" ends here when there are none.
-    if not any(network.get("protocol") == "zigbee" for network in networks):
-        body["absent"] = ["zigbee"]
+    absent = [protocol for protocol in ("zigbee", "thread")
+              if not any(network.get("protocol") == protocol for network in networks)]
+    if absent:
+        body["absent"] = absent
     if full_pass_through(access_key, hass):
         try:
             bluetooth = bluetooth_network(hass)
@@ -1950,6 +1959,88 @@ async def _tool_get_radio_network(
         "allowed",
         "get_radio_network",
     )
+
+
+_XPAN = re.compile(r"^[0-9a-fA-F]{16}$")
+
+
+async def _resolve_thread_preferred(args: dict, hass: HomeAssistant) -> dict | tuple[dict, str, str]:
+    """The stored Thread network a call names, or the refusal; nothing is changed."""
+    tool = "set_thread_preferred_network"
+    xpan = args.get("extended_pan_id")
+    if not isinstance(xpan, str) or not _XPAN.match(xpan):
+        return _tool_error("extended_pan_id must be the network's 16 hex digit extended PAN ID."), "invalid_request", tool
+    if not radio_backend.thread_present(hass):
+        return _tool_error("Home Assistant's Thread integration is not set up."), "invalid_request", tool
+    try:
+        rows = await radio_backend.async_thread_datasets(hass)
+    except RadioError:
+        return _tool_error("The Thread networks could not be read."), "invalid_request", tool
+    row = next((item for item in rows if item["extended_pan_id"] == xpan.lower()), None)
+    if row is None:
+        return (_tool_error("Home Assistant has no stored Thread network with that extended PAN ID; "
+                            "get_radio_network lists the stored ones."), "invalid_request", tool)
+    if row["preferred"]:
+        return _tool_error("That Thread network is already the preferred one."), "invalid_request", tool
+    current = next((item for item in rows if item["preferred"]), None)
+    return {"network": row, "current": current}
+
+
+def _thread_label(row: dict | None) -> str | None:
+    return None if row is None else str(row.get("network_name") or row["extended_pan_id"])
+
+
+async def _build_diff_set_thread_preferred_network(args: dict, hass: HomeAssistant) -> dict:
+    resolved = await _resolve_thread_preferred(args, hass)
+    if isinstance(resolved, tuple):
+        return {"kind": "system_action", **_summary("thread_preferred"), "preview": {}}
+    label = _thread_label(resolved["network"])
+    return {
+        "kind": "system_action",
+        **_summary("thread_preferred.network", network=label),
+        "target": {"type": "system", "id": f"thread:{resolved['network']['extended_pan_id']}", "label": "Thread network"},
+        "preview": {"network": label, "channel": resolved["network"].get("channel"),
+                    "replaces": _thread_label(resolved["current"]),
+                    "warning": "New Thread devices join this network. Devices already on another network stay there."},
+    }
+
+
+async def _tool_set_thread_preferred_network(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    """MCP tool: choose which stored Thread network Home Assistant prefers (Confirm-eligible)."""
+    if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "set_thread_preferred_network"
+    resolved = await _resolve_thread_preferred(args, hass)
+    if isinstance(resolved, tuple):
+        return resolved
+    blocked = await _gate(
+        "cap_radio_write", access_key, hass, data,
+        tool_name="set_thread_preferred_network", args=args, request_id=request_id,
+        client_ip=client_ip, diff=lambda: _build_diff_set_thread_preferred_network(args, hass),
+    )
+    if blocked is not None:
+        return blocked
+    return await _execute_set_thread_preferred_network(args, access_key, hass, data)
+
+
+@write_boundary
+async def _execute_set_thread_preferred_network(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData
+) -> tuple[dict, str, str]:
+    del data
+    if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "set_thread_preferred_network"
+    resolved = await _resolve_thread_preferred(args, hass)
+    if isinstance(resolved, tuple):
+        return resolved
+    try:
+        result = await radio_backend.async_set_thread_preferred(hass, resolved["network"]["extended_pan_id"])
+    except RadioError as exc:
+        return _tool_error(str(exc)), "invalid_request", "set_thread_preferred_network"
+    body = {"success": result["preferred"], **result, "previous": _thread_label(resolved["current"])}
+    return _tool_success(json.dumps(body)), "allowed", f"thread:{result['extended_pan_id']}"
 
 
 async def _tool_get_zigbee_groups(

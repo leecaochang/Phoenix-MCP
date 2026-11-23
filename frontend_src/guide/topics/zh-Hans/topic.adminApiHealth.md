@@ -56,7 +56,7 @@ DELETE /api/phoenix-mcp/admin/health/report
 
 `control` 部分的发现完全来自模型：`scan.control_review` 包含 `model`、它审阅的设备数 `judged`，以及 `sent` 中它收到的内容。没有模型能审阅时，`coverage.control` 为 `skipped`，`reason` 为 `no_model` 或 `model_answer`。
 
-家中没有 Zigbee 网络时，`coverage.radio` 为 `skipped`，`reason` 为 `no_zigbee`。
+家中既没有 Zigbee 网络，也没有需要 Home Assistant 判断的 Thread 网络时，`coverage.radio` 为 `skipped`，`reason` 为 `no_radio`。较早扫描的报告写的是 `no_zigbee`。
 
 ## 单个发现 {#finding}
 
@@ -69,7 +69,9 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 
 `check` 重新扫描该发现所在的部分并返回 `status`：`fixed` 或 `remains`，需要你的健康检查访问。`series` 返回电池发现的每日电量、到空电量的 `projection` 以及 `replacements`。未知的 `ref` 返回 `not_found` 和 `adminError.healthFindingNotFound`。
 
-`fix` 以你的健康检查访问身份，把无需选择的修复加入队列，例如绘制 Zigbee 网状网络地图或删除遗留实体。它返回 `outcome`（扫描等待批准时为 `pending_approval`）以及已排队请求的 `approval_id`。修复需要选择的发现返回 `conflict` 和 `adminError.healthFixNeedsAgent`。
+`fix` 以你的健康检查访问身份，把无需选择的修复加入队列。例如绘制 Zigbee 网状网络地图、删除遗留实体，以及把唯一保存的 Thread 网络设为首选。保存了多个 Thread 网络时，由代理选择。
+
+`fix` 返回 `outcome`（扫描等待批准时为 `pending_approval`）以及已排队请求的 `approval_id`。修复需要选择的发现返回 `conflict` 和 `adminError.healthFixNeedsAgent`。
 
 `fixes` 接收 `refs`，即同一类、共享同一修复的发现，例如遗留实体或只有一个建议区域的设备。它按批量上限用尽量少的审批把该修复加入队列。
 

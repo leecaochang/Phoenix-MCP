@@ -393,9 +393,11 @@ class HealthManager:
         kind = FIX_KINDS.get(str(fix.get("kind")))
         if finding is None or finding.get("agent_hidden") or kind is None or kind.direct is None or not fix.get("target"):
             return None
+        if (arguments := kind.direct(fix)) is None:
+            return None
         request_id = generate_request_id()
         _response, _method, resource, outcome = await _dispatch_mcp(
-            "tools/call", request_id, {"name": kind.tool, "arguments": kind.direct(str(fix["target"]))},
+            "tools/call", request_id, {"name": kind.tool, "arguments": arguments},
             key, self.hass, self.data, HEALTH_CLIENT_IP, "", request_id=request_id)
         # A queued call's resource is "approval:<tool>:<id>"; the panel opens that approval for review.
         approval_id = str(resource).rpartition(":")[2] if str(resource).startswith("approval:") else None

@@ -90,6 +90,10 @@ ALLOWED_WS_COMMANDS: frozenset[str] = frozenset(
         "zha/devices/groupable", "zha/group/add", "zha/group/remove",
         "zha/group/members/add", "zha/group/members/remove",
         "zha/devices/bind", "zha/devices/unbind",
+        # The preferred Thread network: which stored network new Thread devices join. HA's handler
+        # refuses an unknown dataset id; tools/radio.py resolves the id from the network the caller
+        # names and gates it on cap_radio_write.
+        "thread/set_preferred_dataset",
         # Blueprint authoring. HA's own handlers do the whole job: blueprint/save
         # parses the YAML, builds a Blueprint against the domain schema, refuses an
         # existing path unless allow_override, and reloads every consumer on an

@@ -770,7 +770,9 @@
       "integration.subentry.reconfigure": "{subject} van integratie {label} herconfigureren",
       "repair.fix": "Reparatie uitvoeren: {label}",
       "delete_entity.bulk": "Registervermeldingen van entiteiten in bulk verwijderen ({count})",
-      "set_device.bulk": "Apparaatregistergegevens van apparaten in bulk bijwerken ({count})"
+      "set_device.bulk": "Apparaatregistergegevens van apparaten in bulk bijwerken ({count})",
+      "thread_preferred": "Voorkeurs-Thread-netwerk wijzigen",
+      "thread_preferred.network": "{network} het voorkeurs-Thread-netwerk maken"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -2716,7 +2718,11 @@
       "delete_entity.bulk.title": "Entiteiten in bulk verwijderen ({count})",
       "delete_entity.bulk.body": "Hiermee wordt de registervermelding van elke onderstaande entiteit verwijderd. Een entiteit die haar integratie nog levert, kan terugkomen; een verweesde blijft weg.",
       "set_device.bulk.title": "Apparaten in bulk bijwerken ({count})",
-      "set_device.bulk.body": "Hiermee wordt de eigen registerwijziging van elk hieronder vermeld apparaat toegepast."
+      "set_device.bulk.body": "Hiermee wordt de eigen registerwijziging van elk hieronder vermeld apparaat toegepast.",
+      "thread_preferred.title": "Voorkeurs-Thread-netwerk wijzigen",
+      "thread_preferred.network.title": "{network} het voorkeurs-Thread-netwerk maken",
+      "thread_preferred.body": "Nieuwe Thread-apparaten sluiten zich aan bij het voorkeursnetwerk. Apparaten die al op een ander Thread-netwerk zitten, blijven daar.",
+      "thread_preferred.network.body": "Nieuwe Thread-apparaten sluiten zich aan bij {network}. Apparaten die al op een ander Thread-netwerk zitten, blijven daar."
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",
@@ -3398,7 +3404,8 @@
       "healthCoverage": "Wat elk onderdeel heeft gecontroleerd, en welke uit stonden, geen tijd meer hadden of zijn overgeslagen.",
       "healthRemoveAll": "Eén goedkeuring in de wachtrij zetten die alle overgebleven entiteiten in deze groep verwijdert.",
       "healthRemoveOne": "Een goedkeuring in de wachtrij zetten die deze overgebleven entiteit verwijdert.",
-      "healthSetSuggestedAreas": "Eén goedkeuring in de wachtrij zetten die elk apparaat hier naar de ruimte verplaatst die zijn naam aangeeft."
+      "healthSetSuggestedAreas": "Eén goedkeuring in de wachtrij zetten die elk apparaat hier naar de ruimte verplaatst die zijn naam aangeeft.",
+      "healthMakePreferred": "Zet een goedkeuring in de wachtrij die dit Thread-netwerk het voorkeursnetwerk maakt."
     },
     "guide": {
       "title": "Gids",
@@ -3799,7 +3806,24 @@
       "removeAll": "Alle {count} verwijderen",
       "removeOne": "Verwijderen",
       "removeExplain": "Haar integratie levert haar niet meer. Verwijderen wist haar registervermelding, en Phoenix kan die niet terughalen. Het wacht op je goedkeuring.",
-      "setSuggestedAreas": "Voorgestelde ruimtes instellen ({count})"
+      "setSuggestedAreas": "Voorgestelde ruimtes instellen ({count})",
+      "problemThreadNoCredentials": "Home Assistant heeft geen Thread-inloggegevens, dus Matter kan geen Thread-apparaten toevoegen",
+      "problemThreadNoPreferred": "Home Assistant heeft geen voorkeurs-Thread-netwerk, dus Matter kan geen Thread-apparaten toevoegen",
+      "problemThreadPreferredUnseen": "Er is geen borderrouter van het voorkeurs-Thread-netwerk {network} gezien op het lokale netwerk",
+      "problemThreadSingleRouter": "Het voorkeurs-Thread-netwerk {network} heeft één borderrouter; valt die uit, dan is elk Thread-apparaat afgesneden",
+      "problemThreadNetworksSplit": "De borderrouters hier vormen {count} aparte Thread-netwerken, dus een apparaat op het ene kan de routers van de andere niet gebruiken",
+      "problemThreadRouterUnconfigured": "Deze Home Assistant-borderrouter heeft geen Thread-netwerk gevormd of zich er niet bij aangesloten",
+      "manualThreadCredentials": "Synchroniseer de Thread-inloggegevens vanuit de Home Assistant-app op je telefoon, of voeg een borderrouter toe aan Home Assistant.",
+      "manualThreadSettings": "Controleer Thread onder Apparaten en diensten in Home Assistant.",
+      "manualThreadBorderRouter": "Controleer of de borderrouters van het netwerk aan staan en verbonden zijn met je lokale netwerk.",
+      "manualThreadAddRouter": "Voeg een tweede borderrouter toe aan hetzelfde Thread-netwerk, zoals een andere hub of slimme speaker die als borderrouter werkt.",
+      "manualThreadOneNetwork": "Sluit de borderrouters vanuit hun eigen apps aan op één Thread-netwerk, zodat elk Thread-apparaat elke router kan gebruiken.",
+      "coverageNoRadio": "(geen Zigbee- of Thread-netwerk)",
+      "evidenceThreadNetworks": "Thread-netwerken",
+      "evidenceBorderRouters": "Borderrouters",
+      "evidenceChannel": "Kanaal",
+      "makePreferred": "Voorkeur maken",
+      "makePreferredExplain": "Home Assistant heeft inloggegevens voor maar één Thread-netwerk. Als je het de voorkeur geeft, kan Matter er Thread-apparaten aan toevoegen. Het wacht op je goedkeuring."
     }
   }
 }

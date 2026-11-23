@@ -1236,7 +1236,9 @@
       "integration.subentry.reconfigure": "重新配置集成 {label} 的 {subject}",
       "repair.fix": "执行修复：{label}",
       "delete_entity.bulk": "批量删除实体的注册表条目（{count}）",
-      "set_device.bulk": "批量更新设备的注册表信息（{count}）"
+      "set_device.bulk": "批量更新设备的注册表信息（{count}）",
+      "thread_preferred": "更改首选 Thread 网络",
+      "thread_preferred.network": "将 {network} 设为首选 Thread 网络"
     },
     "approvals": {
       "approve": "批准",
@@ -2629,7 +2631,11 @@
       "delete_entity.bulk.title": "批量删除实体（{count}）",
       "delete_entity.bulk.body": "这会删除下列每个实体的注册表条目。集成仍在提供的实体可能会重新出现；孤立的实体会一直消失。",
       "set_device.bulk.title": "批量更新设备（{count}）",
-      "set_device.bulk.body": "这会为下列每个设备应用它自己的注册表更改。"
+      "set_device.bulk.body": "这会为下列每个设备应用它自己的注册表更改。",
+      "thread_preferred.title": "更改首选 Thread 网络",
+      "thread_preferred.network.title": "将 {network} 设为首选 Thread 网络",
+      "thread_preferred.body": "新的 Thread 设备将加入首选网络。已经在其他 Thread 网络中的设备会留在原网络。",
+      "thread_preferred.network.body": "新的 Thread 设备将加入 {network}。已经在其他 Thread 网络中的设备会留在原网络。"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -3311,7 +3317,8 @@
       "healthCoverage": "每个部分检查了什么，以及哪些部分已关闭、超时或被跳过。",
       "healthRemoveAll": "将一个审批加入队列，删除此组中所有遗留的实体。",
       "healthRemoveOne": "将一个审批加入队列，删除这个遗留的实体。",
-      "healthSetSuggestedAreas": "将一个审批加入队列，把这里的每个设备移到其名称所指的那个区域。"
+      "healthSetSuggestedAreas": "将一个审批加入队列，把这里的每个设备移到其名称所指的那个区域。",
+      "healthMakePreferred": "将把这个 Thread 网络设为首选的审批加入队列。"
     },
     "guide": {
       "title": "指南",
@@ -3712,7 +3719,24 @@
       "removeAll": "全部删除（{count}）",
       "removeOne": "删除",
       "removeExplain": "它的集成已不再提供它。删除会移除它的注册表条目，Phoenix 无法恢复。它会等待你的批准。",
-      "setSuggestedAreas": "设置建议的区域（{count}）"
+      "setSuggestedAreas": "设置建议的区域（{count}）",
+      "problemThreadNoCredentials": "Home Assistant 没有 Thread 凭据，因此 Matter 无法添加 Thread 设备",
+      "problemThreadNoPreferred": "Home Assistant 没有首选 Thread 网络，因此 Matter 无法添加 Thread 设备",
+      "problemThreadPreferredUnseen": "在本地网络上没有看到首选 Thread 网络 {network} 的边界路由器",
+      "problemThreadSingleRouter": "首选 Thread 网络 {network} 只有一个边界路由器；它一旦故障，所有 Thread 设备都会断开",
+      "problemThreadNetworksSplit": "这里的边界路由器组成了 {count} 个独立的 Thread 网络，因此一个网络中的设备无法使用其他网络的路由器",
+      "problemThreadRouterUnconfigured": "这个 Home Assistant 边界路由器尚未创建或加入 Thread 网络",
+      "manualThreadCredentials": "从手机上的 Home Assistant 应用同步 Thread 凭据，或在 Home Assistant 中添加一个边界路由器。",
+      "manualThreadSettings": "在 Home Assistant 的“设备与服务”中检查 Thread。",
+      "manualThreadBorderRouter": "检查该网络的边界路由器是否已开启并连接到本地网络。",
+      "manualThreadAddRouter": "在同一 Thread 网络中再添加一个边界路由器，例如另一个可充当边界路由器的网关或智能音箱。",
+      "manualThreadOneNetwork": "在各边界路由器自己的应用中让它们加入同一个 Thread 网络，使每个 Thread 设备都能使用每个路由器。",
+      "coverageNoRadio": "（没有 Zigbee 或 Thread 网络）",
+      "evidenceThreadNetworks": "Thread 网络",
+      "evidenceBorderRouters": "边界路由器",
+      "evidenceChannel": "信道",
+      "makePreferred": "设为首选",
+      "makePreferredExplain": "Home Assistant 只保存了一个 Thread 网络的凭据。将它设为首选后，Matter 就能向它添加 Thread 设备。它会等待你的批准。"
     }
   },
   "notification": {
@@ -4009,7 +4033,8 @@
       "mesa_request_lease": "为实体申请一个短期租约，让其他智能体知道它们正在使用中。它不会阻止任何其他操作。",
       "mesa_release_lease": "提前归还租约。",
       "home_request": "把家庭请求交给 Phoenix，由它用自己的 AI 模型和密钥的权限来处理。",
-      "repair_statistic": "调整统计数据的总和，或删除、重新标注 Home Assistant 报告了问题的统计数据。"
+      "repair_statistic": "调整统计数据的总和，或删除、重新标注 Home Assistant 报告了问题的统计数据。",
+      "set_thread_preferred_network": "选择新的 Matter 设备加入哪个已保存的 Thread 网络。"
     },
     "someCalls": "部分调用",
     "ref": {

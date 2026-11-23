@@ -995,7 +995,8 @@
       "healthCoverage": "What each section checked, and which were turned off, ran out of time or were skipped.",
       "healthRemoveAll": "Queue one approval that removes every left-over entity in this group.",
       "healthRemoveOne": "Queue an approval that removes this left-over entity.",
-      "healthSetSuggestedAreas": "Queue one approval that moves each device here into the one area its name suggests."
+      "healthSetSuggestedAreas": "Queue one approval that moves each device here into the one area its name suggests.",
+      "healthMakePreferred": "Queue an approval that makes this Thread network the preferred one."
     },
     "guide": {
       "title": "Guide",
@@ -2429,6 +2430,8 @@
       "statistic.adjust_sum": "Adjust the statistics sum of {statistic_id}",
       "statistic.clear": "Delete the statistics of {statistic_id}",
       "statistic.set_unit": "Relabel the statistics unit of {statistic_id}",
+      "thread_preferred": "Change the preferred Thread network",
+      "thread_preferred.network": "Make {network} the preferred Thread network",
       "update_calendar_event": "Update calendar event",
       "zigbee_binding": "Change a Zigbee device binding",
       "zigbee_binding.devices.bind": "Bind Zigbee device {source} to {target}",
@@ -3015,6 +3018,10 @@
       "targets.dynamicAccessible": "Accessible devices are resolved again at execution and may have changed.",
       "targets.exact": "This approval covers the entities listed below. Changed targets require a new request.",
       "targets.futureNative": "Home Assistant resolves future targets when this configuration runs. Membership may change, and later execution is outside Phoenix permission and MESA checks.",
+      "thread_preferred.body": "New Thread devices will join the preferred network. Devices already on another Thread network stay there.",
+      "thread_preferred.network.body": "New Thread devices will join {network}. Devices already on another Thread network stay there.",
+      "thread_preferred.network.title": "Make {network} the preferred Thread network",
+      "thread_preferred.title": "Change the preferred Thread network",
       "update_calendar_event.body": "This will apply the proposed action.",
       "update_calendar_event.title": "Update calendar event",
       "zigbee_binding.body": "This will change direct control between two Zigbee devices. Review both devices and the selected clusters below.",
@@ -3730,7 +3737,24 @@
       "removeAll": "Remove all {count}",
       "removeOne": "Remove",
       "removeExplain": "Its integration no longer provides it. Removing it deletes its registry entry, and Phoenix can't bring it back. It waits for your approval.",
-      "setSuggestedAreas": "Set suggested areas ({count})"
+      "setSuggestedAreas": "Set suggested areas ({count})",
+      "problemThreadNoCredentials": "Home Assistant has no Thread credentials, so Matter can't add Thread devices",
+      "problemThreadNoPreferred": "Home Assistant has no preferred Thread network, so Matter can't add Thread devices",
+      "problemThreadPreferredUnseen": "No border router of the preferred Thread network {network} was seen on the local network",
+      "problemThreadSingleRouter": "The preferred Thread network {network} has one border router; if it fails, every Thread device is cut off",
+      "problemThreadNetworksSplit": "Border routers here form {count} separate Thread networks, so a device on one can't use the others' routers",
+      "problemThreadRouterUnconfigured": "This Home Assistant border router hasn't formed or joined a Thread network",
+      "manualThreadCredentials": "Sync the Thread credentials from the Home Assistant app on your phone, or add a border router to Home Assistant.",
+      "manualThreadSettings": "Check Thread under Devices & services in Home Assistant.",
+      "manualThreadBorderRouter": "Check that the network's border routers are on and connected to your local network.",
+      "manualThreadAddRouter": "Add a second border router to the same Thread network, such as another hub or smart speaker that acts as one.",
+      "manualThreadOneNetwork": "Join the border routers to one Thread network from their own apps, so every Thread device can use every router.",
+      "coverageNoRadio": "(no Zigbee or Thread network)",
+      "evidenceThreadNetworks": "Thread networks",
+      "evidenceBorderRouters": "Border routers",
+      "evidenceChannel": "Channel",
+      "makePreferred": "Make preferred",
+      "makePreferredExplain": "Home Assistant holds credentials for one Thread network only. Making it preferred lets Matter add Thread devices to it. It waits for your approval."
     }
   },
   "notification": {
@@ -4108,7 +4132,8 @@
       "mesa_request_lease": "Asks for a short lease on entities, so other agents know they're in use. It doesn't stop anything else.",
       "mesa_release_lease": "Gives back a lease early.",
       "home_request": "Hands a household request to Phoenix, which answers it with its own AI model and the key's permissions.",
-      "repair_statistic": "Adjusts a statistic's sum, or deletes or relabels a statistic Home Assistant reports an issue for."
+      "repair_statistic": "Adjusts a statistic's sum, or deletes or relabels a statistic Home Assistant reports an issue for.",
+      "set_thread_preferred_network": "Chooses which stored Thread network new Matter devices join."
     },
     "someCalls": "some calls",
     "ref": {
