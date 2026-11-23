@@ -3353,7 +3353,8 @@
       "healthPlacesForget": "Unohtaa tämän osoitteen, jolloin kirjautumisesta sieltä ilmoitetaan taas.",
       "healthPlacesForgetUser": "Unohtaa tämän käyttäjän paikat, jolloin hänen kirjautumisistaan ulkoa ilmoitetaan taas.",
       "healthPlacesForgetAll": "Unohtaa kaikki paikat; seuraava tarkistus oppii ne uudelleen.",
-      "healthForgetPlace": "Unohtaa tämän paikan, jolloin kirjautumisesta sieltä ilmoitetaan seuraavassa tarkistuksessa."
+      "healthForgetPlace": "Unohtaa tämän paikan, jolloin kirjautumisesta sieltä ilmoitetaan seuraavassa tarkistuksessa.",
+      "healthSetOutside": "Kysyy OSV:ltä mukautettujen integraatioiden paketeista ja lukee Coren julkaisutiedot Home Assistantin sivustolta. Oletuksena pois."
     },
     "guide": {
       "title": "Opas",
@@ -3868,7 +3869,19 @@
       "placesForgetAll": "Unohda kaikki",
       "placesForgetPlace": "Unohda tämä paikka",
       "placesForgotten": "Unohdettu. Kirjautumisesta tästä osoitteesta ilmoitetaan taas seuraavassa tarkistuksessa.",
-      "releaseNotesNotRead": "Phoenix ei voinut lukea tämän päivityksen julkaisutietoja, joten se ei tiedä, rikkooko päivitys jotain. Lue ne ennen asentamista."
+      "releaseNotesNotRead": "Phoenix ei voinut lukea tämän päivityksen julkaisutietoja, joten se ei tiedä, rikkooko päivitys jotain. Lue ne ennen asentamista.",
+      "sectionOutside": "Ulkoiset haut",
+      "problemPackageVulnerable": "Tunnetut haavoittuvuudet mukautetun integraation käyttämässä paketissa: {count}",
+      "manualUpdateCustomIntegration": "Päivitä sitä käyttävät mukautetut integraatiot tai pyydä niiden tekijöiltä korjatun version sisältävä julkaisu.",
+      "evidenceAdvisories": "Tiedotteet",
+      "evidenceFixedIn": "Korjattu versiossa",
+      "evidenceBreakingChanges": "Muutokset käyttämillesi integraatioille",
+      "evidenceGeneralChanges": "Muutokset kaikille",
+      "evidenceUnverifiedReleases": "Julkaisutietoja ei luettu",
+      "reviewBreaking": "Julkaisutiedot mainitsevat yhteensopimattomia muutoksia käyttämillesi integraatioille. Lue ne ennen asentamista.",
+      "reviewChecked": "Julkaisutiedot eivät mainitse yhteensopimatonta muutosta käyttämällesi integraatiolle.",
+      "reviewBugFixes": "Käytössä olevan version korjausjulkaisu: Home Assistant julkaisee niissä vain virhekorjauksia.",
+      "reviewUnverified": "Osaa julkaisutiedoista ei voitu lukea, joten tätä päivitystä ei ole tarkistettu. Lue ne ennen asentamista."
     }
   },
   "voice": {

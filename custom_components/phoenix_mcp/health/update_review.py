@@ -21,6 +21,7 @@ from ..redaction import redact_secrets_in_text
 from ..routing.decision_provider import DecisionProvider, _evaluate_guarded
 from ..routing.decision_types import confident_choice
 from .findings import Finding
+from .outside import OUTSIDE, is_core_update, review_core
 
 _LOGGER = logging.getLogger(__name__)
 NOTES_LIMIT = 1500
@@ -77,8 +78,13 @@ async def review_updates(hass: HomeAssistant, data: Any, findings: list[Finding]
     for key in [key for key in reviews if not key.startswith(CACHE_PREFIX)]:
         reviews.pop(key, None)
     pending = [item for item in findings if item.section == "updates"][:MAX_REVIEWS]
+    outside_on = data.health_store.settings.sections.get(OUTSIDE, False) is True
     to_ask: list[tuple[Finding, str, str]] = []
     for finding in pending:
+        if outside_on and is_core_update(hass, finding.object_id):
+            # Core offers no notes; its own release posts say what each monthly release breaks.
+            await review_core(hass, data.health_store, finding)
+            continue
         cache_key = f"{CACHE_PREFIX}{finding.object_id}|{finding.params.get('latest')}"
         score = reviews.get(cache_key)
         if score is not None:

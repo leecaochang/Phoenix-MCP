@@ -3353,7 +3353,8 @@
       "healthPlacesForget": "忘記此位址，使來自它的登入再次被回報。",
       "healthPlacesForgetUser": "忘記此使用者的地點，使其來自外部的登入再次被回報。",
       "healthPlacesForgetAll": "忘記所有地點；下一次檢查會重新學習。",
-      "healthForgetPlace": "忘記此地點，使來自它的登入在下一次檢查時被回報。"
+      "healthForgetPlace": "忘記此地點，使來自它的登入在下一次檢查時被回報。",
+      "healthSetOutside": "向 OSV 查詢自訂整合的套件，並在 Home Assistant 網站讀取 Core 版本資訊。預設關閉。"
     },
     "guide": {
       "title": "指南",
@@ -3868,7 +3869,19 @@
       "placesForgetAll": "全部忘記",
       "placesForgetPlace": "忘記此地點",
       "placesForgotten": "已忘記。來自此位址的登入會在下一次檢查時再次被回報。",
-      "releaseNotesNotRead": "Phoenix 無法讀取此更新的版本資訊，因此無法判斷更新是否會造成破壞。請在安裝前閱讀。"
+      "releaseNotesNotRead": "Phoenix 無法讀取此更新的版本資訊，因此無法判斷更新是否會造成破壞。請在安裝前閱讀。",
+      "sectionOutside": "外部查詢",
+      "problemPackageVulnerable": "自訂整合使用的套件中的已知漏洞：{count}",
+      "manualUpdateCustomIntegration": "更新使用它的自訂整合，或請其作者發布包含修正版本的更新。",
+      "evidenceAdvisories": "安全公告",
+      "evidenceFixedIn": "修正版本",
+      "evidenceBreakingChanges": "影響你使用的整合的變更",
+      "evidenceGeneralChanges": "影響所有人的變更",
+      "evidenceUnverifiedReleases": "未讀取版本資訊",
+      "reviewBreaking": "版本資訊列出了影響你使用的整合的不相容變更。請在安裝前閱讀。",
+      "reviewChecked": "版本資訊沒有列出影響你使用的整合的不相容變更。",
+      "reviewBugFixes": "這是你正在執行的版本的修補版本：Home Assistant 在其中只發布錯誤修正。",
+      "reviewUnverified": "部分版本資訊無法讀取，因此此更新未經檢查。請在安裝前閱讀。"
     }
   },
   "voice": {

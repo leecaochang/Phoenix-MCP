@@ -76,6 +76,10 @@ describe("Settings > Health Checkup layout", () => {
     expect(logs.closest(".toggle-row")).toHaveTextContent("Logs");
     fireEvent.click(logs);
     await waitFor(() => expect(putHealthSettings).toHaveBeenCalledWith({ sections: { logs: true } }));
+    // The one section that contacts services outside the home starts off and says so in its help.
+    const outsideLookups = screen.getByRole("checkbox", { name: "Outside lookups" });
+    expect(outsideLookups).not.toBeChecked();
+    expect(outsideLookups).toHaveAttribute("data-help", "help.healthSetOutside");
   });
 
   it("lists each user's usual sign-in places and forgets one address, one user's, or all", async () => {

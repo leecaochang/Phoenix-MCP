@@ -19,13 +19,14 @@ _LOGGER = logging.getLogger(__name__)
 SECTIONS = (
     "devices", "silent", "system", "problems", "batteries", "updates", "integrations",
     "repairs", "statistics", "automations", "references", "control", "tidy", "radio", "logs", "database",
-    "signin", "access", "exposure", "secrets", "phoenix",
+    "signin", "access", "exposure", "secrets", "phoenix", "outside",
 )
 # The Security Checkup's sections, run only while it is switched on, and kept from the reviewing
 # model: they name users, sign-in addresses and tokens.
 SECURITY_SECTIONS = frozenset({"signin", "access", "exposure", "secrets", "phoenix"})
 # Sections a new install starts with switched off.
-_SECTIONS_OFF_BY_DEFAULT: frozenset[str] = frozenset()
+# Outside lookups ask services outside the home, so an administrator turns them on.
+_SECTIONS_OFF_BY_DEFAULT: frozenset[str] = frozenset({"outside"})
 IGNORE_MODES = frozenset({"until_changed", "seven_days", "always"})
 EXCLUSION_KINDS = ("areas", "labels", "integrations", "devices", "entities")
 _MAX_IGNORES = 2000
@@ -162,6 +163,8 @@ class HealthStore:
         self.verdicts: dict[str, dict[str, Any]] = {}
         # Release-note scores by "entity_id|version", and first-seen-pending times by the same key.
         self.update_reviews: dict[str, Any] = {}
+        # Backward-incompatible changes of Core release posts read by the outside lookups, by series.
+        self.release_changes: dict[str, Any] = {}
         self.first_seen: dict[str, str] = {}
         self.scans: list[dict[str, Any]] = []
         self.grants: list[dict[str, Any]] = []
@@ -188,6 +191,8 @@ class HealthStore:
         self.ignores = _ignores(data.get("ignores"))
         self.verdicts = _verdicts(data.get("verdicts"))
         self.update_reviews = _mapping(data.get("update_reviews"), _MAX_REVIEWS)
+        self.release_changes = {key: value for key, value in _mapping(data.get("release_changes"), 24).items()
+                                if isinstance(value, list)}
         self.first_seen = {key: value for key, value in _mapping(data.get("first_seen"), _MAX_REVIEWS).items()
                            if isinstance(value, str)}
         scans = data.get("scans")
@@ -206,6 +211,7 @@ class HealthStore:
             "ignores": list(self.ignores.values()),
             "verdicts": list(self.verdicts.values()),
             "update_reviews": self.update_reviews,
+            "release_changes": self.release_changes,
             "first_seen": self.first_seen,
             "scans": self.scans[-_KEPT_SCANS:],
             "grants": self.grants,
@@ -265,6 +271,7 @@ class HealthStore:
                 setattr(self.settings, item.name, getattr(fresh.settings, item.name))
             self.exclusions, self.ignores, self.verdicts = fresh.exclusions, {}, {}
             self.update_reviews, self.first_seen, self.scans, self.grants = {}, {}, [], []
+            self.release_changes = {}
             self.mesh_maps, self.signin_places, self.security_users = {}, {}, {}
             self.signin_learned = False
             await self.async_save()

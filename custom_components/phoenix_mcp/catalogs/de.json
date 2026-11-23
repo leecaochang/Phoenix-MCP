@@ -3347,7 +3347,8 @@
       "healthPlacesForget": "Vergisst diese Adresse, sodass eine Anmeldung von dort wieder gemeldet wird.",
       "healthPlacesForgetUser": "Vergisst die Orte dieses Benutzers, sodass seine Anmeldungen von außen wieder gemeldet werden.",
       "healthPlacesForgetAll": "Vergisst alle Orte; die nächste Prüfung lernt sie neu.",
-      "healthForgetPlace": "Vergisst diesen Ort, sodass eine Anmeldung von dort bei der nächsten Prüfung wieder gemeldet wird."
+      "healthForgetPlace": "Vergisst diesen Ort, sodass eine Anmeldung von dort bei der nächsten Prüfung wieder gemeldet wird.",
+      "healthSetOutside": "Fragt OSV nach Paketen benutzerdefinierter Integrationen und liest Core-Versionshinweise auf der Home-Assistant-Website. Standardmäßig aus."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3862,7 +3863,19 @@
       "placesForgetAll": "Alle vergessen",
       "placesForgetPlace": "Diesen Ort vergessen",
       "placesForgotten": "Vergessen. Eine Anmeldung von dieser Adresse wird bei der nächsten Prüfung wieder gemeldet.",
-      "releaseNotesNotRead": "Phoenix konnte die Versionshinweise dieses Updates nicht lesen und kann daher nicht sagen, ob das Update etwas kaputt macht. Lesen Sie sie vor der Installation."
+      "releaseNotesNotRead": "Phoenix konnte die Versionshinweise dieses Updates nicht lesen und kann daher nicht sagen, ob das Update etwas kaputt macht. Lesen Sie sie vor der Installation.",
+      "sectionOutside": "Abfragen außerhalb",
+      "problemPackageVulnerable": "Bekannte Schwachstellen in einem Paket, das eine benutzerdefinierte Integration nutzt: {count}",
+      "manualUpdateCustomIntegration": "Aktualisieren Sie die benutzerdefinierten Integrationen, die es nutzen, oder bitten Sie deren Autoren um eine Version mit der Korrektur.",
+      "evidenceAdvisories": "Sicherheitshinweise",
+      "evidenceFixedIn": "Behoben in",
+      "evidenceBreakingChanges": "Änderungen für Integrationen, die Sie nutzen",
+      "evidenceGeneralChanges": "Änderungen für alle",
+      "evidenceUnverifiedReleases": "Versionshinweise nicht gelesen",
+      "reviewBreaking": "Die Versionshinweise nennen inkompatible Änderungen für Integrationen, die Sie nutzen. Lesen Sie sie vor der Installation.",
+      "reviewChecked": "Die Versionshinweise nennen keine inkompatible Änderung für eine Integration, die Sie nutzen.",
+      "reviewBugFixes": "Eine Patch-Version der laufenden Version: Home Assistant liefert darin nur Fehlerbehebungen.",
+      "reviewUnverified": "Einige Versionshinweise konnten nicht gelesen werden, daher ist dieses Update nicht geprüft. Lesen Sie sie vor der Installation."
     }
   },
   "notification": {

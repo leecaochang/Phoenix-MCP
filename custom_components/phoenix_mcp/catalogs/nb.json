@@ -3353,7 +3353,8 @@
       "healthPlacesForget": "Glem denne adressen, så en pålogging derfra blir rapportert igjen.",
       "healthPlacesForgetUser": "Glem denne brukerens steder, så påloggingene deres utenfra blir rapportert igjen.",
       "healthPlacesForgetAll": "Glem alle steder; neste sjekk lærer dem på nytt.",
-      "healthForgetPlace": "Glem dette stedet, så en pålogging derfra blir rapportert ved neste sjekk."
+      "healthForgetPlace": "Glem dette stedet, så en pålogging derfra blir rapportert ved neste sjekk.",
+      "healthSetOutside": "Spør OSV om pakkene til tilpassede integrasjoner og leser Core-utgivelsesnotater på Home Assistants nettsted. Av som standard."
     },
     "guide": {
       "title": "Veiledning",
@@ -3868,7 +3869,19 @@
       "placesForgetAll": "Glem alle",
       "placesForgetPlace": "Glem dette stedet",
       "placesForgotten": "Glemt. En pålogging fra denne adressen blir rapportert igjen ved neste sjekk.",
-      "releaseNotesNotRead": "Phoenix kunne ikke lese utgivelsesnotatene for denne oppdateringen, så den vet ikke om oppdateringen ødelegger noe. Les dem før du installerer."
+      "releaseNotesNotRead": "Phoenix kunne ikke lese utgivelsesnotatene for denne oppdateringen, så den vet ikke om oppdateringen ødelegger noe. Les dem før du installerer.",
+      "sectionOutside": "Oppslag utenfra",
+      "problemPackageVulnerable": "Kjente sårbarheter i en pakke en tilpasset integrasjon bruker: {count}",
+      "manualUpdateCustomIntegration": "Oppdater de tilpassede integrasjonene som bruker den, eller be utviklerne om en versjon med rettelsen.",
+      "evidenceAdvisories": "Sikkerhetsvarsler",
+      "evidenceFixedIn": "Rettet i",
+      "evidenceBreakingChanges": "Endringer for integrasjoner du bruker",
+      "evidenceGeneralChanges": "Endringer for alle",
+      "evidenceUnverifiedReleases": "Utgivelsesnotater ikke lest",
+      "reviewBreaking": "Utgivelsesnotatene nevner bakoverinkompatible endringer for integrasjoner du bruker. Les dem før du installerer.",
+      "reviewChecked": "Utgivelsesnotatene nevner ingen bakoverinkompatibel endring for en integrasjon du bruker.",
+      "reviewBugFixes": "En feilrettingsutgivelse av versjonen du kjører: Home Assistant gir bare feilrettinger i disse.",
+      "reviewUnverified": "Noen utgivelsesnotater kunne ikke leses, så denne oppdateringen er ikke sjekket. Les dem før du installerer."
     }
   },
   "voice": {

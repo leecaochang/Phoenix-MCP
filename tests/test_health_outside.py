@@ -1,0 +1,231 @@
+"""Outside lookups: the only requests the Health Checkup sends out, and what it makes of the answers.
+
+Requests go only to allow-listed hosts over HTTPS. A Core update is judged from Home Assistant's own
+release posts: a backward-incompatible change naming an installed integration makes it High, none
+leaves it checked, a release that could not be read leaves it unverified (never clean), and a patch
+within the installed month is bug fixes. Older months are found through their changelog page. OSV
+advisories for custom integrations' packages are merged with their aliases and ranked, and Home
+Assistant's own requirements are left out. The section is off until an administrator turns it on.
+"""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant.common import MockConfigEntry
+import pytest
+
+from custom_components.phoenix_mcp.health import outside, update_review
+from custom_components.phoenix_mcp.health.context import Coverage
+from custom_components.phoenix_mcp.health.findings import Finding
+from custom_components.phoenix_mcp.health.store import HealthSettings, HealthStore
+
+
+def _block(title: str, *domains: str) -> str:
+    links = "".join(f'<a href="/integrations/{domain}/">{title} documentation</a>' for domain in domains)
+    return (f'<div class="details-block"><details class="details-block-item"><summary class="details-block-title">'
+            f'<span>{title}</span><div class="details-block-arrow"></div></summary>'
+            f'<div class="details-block-content"><p>Something changed.</p><p>{links}</p></div></details></div>')
+
+
+def _post(*blocks: str) -> str:
+    return (f'<h2>New things</h2><h2>Backward-incompatible changes <a name="backward-incompatible-changes"></a></h2>'
+            f'{"".join(blocks)}<h2>All changes <a name="all-changes"></a></h2><ul><li>Fix x</li></ul>')
+
+
+FEED = ('<feed><entry><link href="https://www.home-assistant.io/blog/2026/11/04/release-202611/"/></entry>'
+        '<entry><link href="/blog/2026/10/07/release-202610/"/></entry></feed>')
+CHANGELOG = '<a href="/blog/2026/06/03/release-20266/">2026.6</a><a href="/blog/2026/11/04/release-202611/">latest</a>'
+
+
+@pytest.mark.parametrize("url", ["http://www.home-assistant.io/atom.xml", "https://example.com/x",
+                                 "https://api.osv.dev.evil.example/v1/query"])
+async def test_only_allow_listed_hosts_over_https_are_asked(hass: HomeAssistant, url):
+    with pytest.raises(outside.OutsideError):
+        await outside.fetch(hass, url, max_bytes=10)
+
+
+def test_a_release_post_s_backward_incompatible_changes_and_their_integrations():
+    changes = outside.breaking_changes(_post(_block("AdGuard Home", "adguard"), _block("Alert card"),
+                                             _block("Z-Wave &amp; more", "zwave_js", "zwave_me")))
+    assert changes == [{"title": "AdGuard Home", "domains": ["adguard"]}, {"title": "Alert card", "domains": []},
+                       {"title": "Z-Wave & more", "domains": ["zwave_js", "zwave_me"]}]
+    with pytest.raises(outside.OutsideError):
+        outside.breaking_changes("<h2>Something else</h2>")
+
+
+def test_release_posts_are_found_by_absolute_or_relative_link():
+    assert outside.release_posts(FEED) == {
+        (2026, 11): "https://www.home-assistant.io/blog/2026/11/04/release-202611/",
+        (2026, 10): "https://www.home-assistant.io/blog/2026/10/07/release-202610/"}
+
+
+@pytest.mark.parametrize(("installed", "latest", "between"), [
+    ("2026.9.3", "2026.11.2", [(2026, 10), (2026, 11)]), ("2026.11.1", "2026.11.2", []),
+    ("2026.11.2", "2027.1.0", [(2026, 12), (2027, 1)]), ("2026.12.0b1", "2026.12.0", None), ("x", "2026.1", None),
+    ("2026.11.0", "2026.10.0", None),
+])
+def test_the_monthly_releases_between_two_versions(installed, latest, between):
+    assert outside.series_between(installed, latest) == between
+
+
+def _core(installed: str, latest: str) -> Finding:
+    return Finding("updates", "update_pending", "low", "entity", "update.home_assistant_core_update", "Core",
+                   params={"installed": installed, "latest": latest, "days": 1})
+
+
+def _site(pages: dict[str, str]):
+    """A stand-in for the site: the pages it serves, and every address asked."""
+    asked: list[str] = []
+
+    async def fetch(_hass, url, *, max_bytes, body=None):
+        asked.append(url)
+        if url not in pages:
+            raise outside.OutsideError("missing")
+        return pages[url].encode()
+
+    return fetch, asked
+
+
+async def test_a_core_update_breaking_an_installed_integration_is_high_and_kept(hass: HomeAssistant, monkeypatch):
+    MockConfigEntry(domain="adguard").add_to_hass(hass)
+    fetch, asked = _site({
+        "https://www.home-assistant.io/atom.xml": FEED,
+        "https://www.home-assistant.io/blog/2026/10/07/release-202610/": _post(_block("Hue", "hue")),
+        "https://www.home-assistant.io/blog/2026/11/04/release-202611/": _post(_block("AdGuard Home", "adguard"), _block("Alert card")),
+    })
+    monkeypatch.setattr(outside, "fetch", fetch)
+    store = HealthStore()
+    finding = _core("2026.9.3", "2026.11.2")
+    await outside.review_core(hass, store, finding)
+    assert finding.params["review"] == "breaking" and finding.severity == "high"
+    assert finding.evidence == {"breaking_changes": ["2026.11: AdGuard Home"], "general_changes": ["2026.11: Alert card"]}
+    assert set(store.release_changes) == {"2026.10", "2026.11"}
+    # Read posts are kept: the next scan asks the site nothing.
+    asked.clear()
+    await outside.review_core(hass, store, _core("2026.9.3", "2026.11.2"))
+    assert asked == []
+
+
+async def test_a_core_update_with_no_change_for_installed_integrations_is_checked(hass: HomeAssistant, monkeypatch):
+    fetch, _asked = _site({"https://www.home-assistant.io/atom.xml": FEED,
+                           "https://www.home-assistant.io/blog/2026/11/04/release-202611/": _post(_block("Hue", "hue"))})
+    monkeypatch.setattr(outside, "fetch", fetch)
+    finding = _core("2026.10.4", "2026.11.0")
+    await outside.review_core(hass, HealthStore(), finding)
+    assert finding.params["review"] == "checked" and finding.severity == "low"
+
+
+async def test_an_unread_release_is_unverified_never_clean(hass: HomeAssistant, monkeypatch):
+    fetch, _asked = _site({"https://www.home-assistant.io/atom.xml": FEED,
+                           "https://www.home-assistant.io/blog/2026/10/07/release-202610/": "<h2>no section</h2>",
+                           "https://www.home-assistant.io/blog/2026/11/04/release-202611/": _post(_block("Hue", "hue"))})
+    monkeypatch.setattr(outside, "fetch", fetch)
+    finding = _core("2026.9.3", "2026.11.2")
+    await outside.review_core(hass, HealthStore(), finding)
+    assert finding.params["review"] == "unverified" and finding.evidence["unverified_releases"] == ["2026.10"]
+
+
+async def test_older_months_are_found_through_their_changelog_page(hass: HomeAssistant, monkeypatch):
+    MockConfigEntry(domain="hue").add_to_hass(hass)
+    fetch, asked = _site({
+        "https://www.home-assistant.io/atom.xml": FEED,
+        "https://www.home-assistant.io/changelogs/core-2026.6/": CHANGELOG,
+        "https://www.home-assistant.io/blog/2026/06/03/release-20266/": _post(_block("Hue", "hue")),
+    })
+    monkeypatch.setattr(outside, "fetch", fetch)
+    finding = _core("2026.5.2", "2026.6.1")
+    await outside.review_core(hass, HealthStore(), finding)
+    assert finding.params["review"] == "breaking"
+    assert "https://www.home-assistant.io/changelogs/core-2026.6/" in asked
+
+
+async def test_only_a_few_changelog_pages_are_read_per_scan(hass: HomeAssistant, monkeypatch):
+    fetch, asked = _site({"https://www.home-assistant.io/atom.xml": FEED})
+    monkeypatch.setattr(outside, "fetch", fetch)
+    finding = _core("2025.1.0", "2025.12.0")
+    await outside.review_core(hass, HealthStore(), finding)
+    assert sum("/changelogs/" in url for url in asked) == outside.CHANGELOG_PAGES_PER_SCAN
+    assert finding.params["review"] == "unverified" and len(finding.evidence["unverified_releases"]) == 11
+
+
+@pytest.mark.parametrize(("installed", "latest", "review"), [("2026.11.1", "2026.11.2", "bug_fixes"),
+                                                            ("2026.11.2", "2026.12.0b1", "unverified")])
+async def test_a_patch_is_bug_fixes_and_a_beta_is_unverified_without_asking(hass: HomeAssistant, monkeypatch,
+                                                                         installed, latest, review):
+    fetch, asked = _site({})
+    monkeypatch.setattr(outside, "fetch", fetch)
+    finding = _core(installed, latest)
+    await outside.review_core(hass, HealthStore(), finding)
+    assert finding.params["review"] == review and asked == []
+
+
+async def test_the_update_review_reads_core_s_posts_only_while_outside_lookups_are_on(hass: HomeAssistant, monkeypatch):
+    entry = er.async_get(hass).async_get_or_create("update", "hassio", "home_assistant_core_version_latest",
+                                                   suggested_object_id="home_assistant_core_update")
+    hass.states.async_set(entry.entity_id, "on", {})
+    hass.data.setdefault("entity_components", {})["update"] = SimpleNamespace(get_entity=lambda _eid: None)
+    review = AsyncMock()
+    monkeypatch.setattr(update_review, "review_core", review)
+    store = HealthStore()
+    data = SimpleNamespace(health_store=store, store=SimpleNamespace(get_settings=lambda: SimpleNamespace(decision_provider_id=None)))
+    finding = Finding("updates", "update_pending", "low", "entity", entry.entity_id, "Core",
+                      params={"installed": "2026.10.0", "latest": "2026.11.0"})
+    await update_review.review_updates(hass, data, [finding])
+    assert finding.params["review"] == "not_read" and review.await_count == 0
+    store.settings.sections["outside"] = True
+    finding.params.pop("review")
+    await update_review.review_updates(hass, data, [finding])
+    review.assert_awaited_once()
+
+
+def test_outside_lookups_are_off_until_turned_on():
+    assert HealthSettings.from_dict({}).sections["outside"] is False
+    assert HealthSettings.from_dict({"sections": {"outside": True}}).sections["outside"] is True
+
+
+def test_advisories_are_merged_with_their_aliases_ranked_and_withdrawn_ones_dropped():
+    vulns = [
+        {"id": "PYSEC-1", "aliases": ["GHSA-a"], "summary": "copy", "affected": []},
+        {"id": "GHSA-a", "aliases": ["PYSEC-1"], "summary": "Header leak", "database_specific": {"severity": "MODERATE"},
+         "affected": [{"ranges": [{"events": [{"introduced": "0"}, {"fixed": "2.31.0"}]}]}]},
+        {"id": "GHSA-b", "summary": "Remote code", "database_specific": {"severity": "CRITICAL"},
+         "affected": [{"ranges": [{"events": [{"introduced": "0"}, {"fixed": "2.32.1"}]}]}]},
+        {"id": "GHSA-c", "summary": "gone", "withdrawn": "2026-01-01"},
+    ]
+    found = outside.advisories(vulns)
+    assert [item["id"] for item in found] == ["GHSA-b", "PYSEC-1"]
+    assert found[0]["severity"] == "high" and found[0]["fixed"] == ["2.32.1"]
+
+
+def test_home_assistant_s_own_requirements_and_missing_packages_are_left_out():
+    packages = outside._installed_packages({"My Cloud": ["aiohttp>=3", "pytest==99.0", "no-such-package-x==1"],
+                                            "Other": ["PyTest"]})
+    assert [(package.name, package.integrations) for package in packages] == [("pytest", ["My Cloud", "Other"])]
+
+
+async def test_a_vulnerable_package_is_one_finding_and_an_unanswered_one_not_checked(hass: HomeAssistant, monkeypatch):
+    monkeypatch.setattr(outside, "async_get_custom_components", AsyncMock(return_value={
+        "mycloud": SimpleNamespace(name="My Cloud", requirements=["pytest==1"]),
+        "skipped": SimpleNamespace(name="Skipped", requirements=["pytest==1"])}))
+    monkeypatch.setattr(outside, "_installed_packages", lambda requirements: [
+        outside.Package("requests", "2.25.0", list(requirements)), outside.Package("flaky", "1.0", ["My Cloud"])])
+
+    async def osv(_hass, package):
+        if package.name == "flaky":
+            raise outside.OutsideError("down")
+        return outside.advisories([{"id": "GHSA-b", "summary": "Remote code", "database_specific": {"severity": "HIGH"},
+                                    "affected": [{"ranges": [{"events": [{"fixed": "2.31.0"}]}]}]}])
+
+    monkeypatch.setattr(outside, "_osv", osv)
+    covers: dict[str, Coverage] = {}
+    ctx = SimpleNamespace(hass=hass, cover=lambda name: covers.setdefault(name, Coverage()),
+                          excluded_integration=lambda domain: domain == "skipped")
+    found = await outside.vulnerable_packages(ctx)
+    assert [(f.problem, f.name, f.severity, f.params) for f in found] == [
+        ("package_vulnerable", "requests 2.25.0", "high", {"count": 1})]
+    assert found[0].evidence == {"integrations": ["My Cloud"], "advisories": ["GHSA-b: Remote code"], "fixed_in": "2.31.0"}
+    assert (covers["outside"].checked, covers["outside"].not_checked) == (1, 1)

@@ -1,0 +1,342 @@
+"""Outside lookups: what the Health Checkup asks services outside the home, only while switched on.
+
+Two questions, each to one allow-listed host over HTTPS, without redirects, with a timeout and a
+size cap, and every answer read as data:
+
+- Home Assistant's own site, for the backward-incompatible changes of each monthly Core release
+  between the installed and the offered version. The site's feed names recent release posts, and a
+  month's changelog page (/changelogs/core-YYYY.M/) names its own for older months. Only these pages
+  are read; nothing about the home is sent. A patch release within the installed month is bug fixes,
+  by Home Assistant's policy.
+- OSV (api.osv.dev), for known vulnerabilities in the Python packages custom integrations require,
+  by package name and installed version. Packages Home Assistant itself requires are left out: their
+  fix is a Home Assistant update, which the updates section already reports.
+
+Nothing fails a scan: a release that could not be read is listed as unverified, never as clean.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass, field
+import html
+from importlib import metadata
+import json
+import logging
+import re
+from typing import Any
+from urllib.parse import urlsplit
+
+from aiohttp import ClientError, ClientTimeout
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.loader import async_get_custom_components
+
+from .context import ScanContext
+from .findings import Finding
+
+_LOGGER = logging.getLogger(__name__)
+
+OUTSIDE = "outside"
+HA_SITE = "www.home-assistant.io"
+OSV_HOST = "api.osv.dev"
+OUTSIDE_HOSTS = frozenset({HA_SITE, OSV_HOST})
+FETCH_SECONDS = 15
+FEED_MAX_BYTES = 2_000_000
+POST_MAX_BYTES = 3_000_000
+# A month's changelog page links its release post, for months older than the feed reaches; it is
+# large, so only this many are read per scan.
+CHANGELOG_MAX_BYTES = 3_000_000
+CHANGELOG_PAGES_PER_SCAN = 3
+OSV_MAX_BYTES = 2_000_000
+# Release posts kept once read: their backward-incompatible changes do not change.
+RELEASES_KEPT = 12
+MAX_PACKAGES = 60
+OSV_PARALLEL = 4
+_SHOWN = 10
+_ADVISORIES_SHOWN = 5
+
+_SERIES = re.compile(r"^(\d{4})\.(\d{1,2})(?:\.(\d+))?$")
+_POST_LINK = re.compile(r'href="(?:https://www\.home-assistant\.io)?(/blog/\d{4}/\d{2}/\d{2}/release-(\d{4})(\d{1,2})/)"')
+_SECTION = re.compile(r'name="backward-incompatible-changes".*?(?=name="all-changes"|\Z)', re.DOTALL)
+_BLOCK = re.compile(r'<details class="details-block-item">(.*?)</details>', re.DOTALL)
+_TITLE = re.compile(r'<summary[^>]*>\s*<span>(.*?)</span>', re.DOTALL)
+_DOMAIN = re.compile(r'href="/integrations/([a-z0-9_]+)/"')
+_TAG = re.compile(r"<[^>]+>")
+_REQUIREMENT = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
+_GHSA_SEVERITY = {"CRITICAL": "high", "HIGH": "high", "MODERATE": "medium", "MEDIUM": "medium", "LOW": "low"}
+_RANK = {"high": 0, "medium": 1, "low": 2}
+
+
+class OutsideError(Exception):
+    """A lookup that could not be made or answered; the caller reports it as unverified."""
+
+
+async def fetch(hass: HomeAssistant, url: str, *, max_bytes: int, body: Any = None) -> bytes:
+    """One request to an allow-listed host over HTTPS, without redirects, within the time and size caps."""
+    parts = urlsplit(url)
+    if parts.scheme != "https" or parts.hostname not in OUTSIDE_HOSTS:
+        raise OutsideError(f"{parts.hostname} is not an outside lookup host")
+    session = async_get_clientsession(hass)
+    try:
+        async with session.request("POST" if body is not None else "GET", url, json=body, allow_redirects=False,
+                                   timeout=ClientTimeout(total=FETCH_SECONDS)) as response:
+            if response.status != 200:
+                raise OutsideError(f"{parts.hostname} answered {response.status}")
+            raw = bytearray()
+            async for chunk in response.content.iter_chunked(65536):
+                raw.extend(chunk)
+                if len(raw) > max_bytes:
+                    raise OutsideError(f"{parts.hostname} answered more than {max_bytes} bytes")
+            return bytes(raw)
+    except (ClientError, TimeoutError) as err:
+        raise OutsideError(f"{parts.hostname} could not be reached") from err
+
+
+def _text(fragment: str) -> str:
+    return " ".join(html.unescape(_TAG.sub(" ", fragment)).split())
+
+
+# Core releases ----------------------------------------------------------------------------------
+
+def series(version: Any) -> tuple[int, int] | None:
+    """A Core version's monthly series, (year, month); None for a beta, dev or unknown version."""
+    match = _SERIES.match(str(version or "").strip())
+    return (int(match.group(1)), int(match.group(2))) if match else None
+
+
+def series_between(installed: Any, latest: Any) -> list[tuple[int, int]] | None:
+    """The monthly series after the installed one up to the offered one; None when either is unknown."""
+    start, end = series(installed), series(latest)
+    if start is None or end is None or end < start:
+        return None
+    found: list[tuple[int, int]] = []
+    year, month = start
+    while (year, month) < end:
+        month += 1
+        if month > 12:
+            year, month = year + 1, 1
+        found.append((year, month))
+    return found
+
+
+def release_posts(feed: str) -> dict[tuple[int, int], str]:
+    """Release post addresses in the site's feed, by series."""
+    return {(int(year), int(month)): f"https://{HA_SITE}{path}" for path, year, month in _POST_LINK.findall(feed)}
+
+
+def breaking_changes(post: str) -> list[dict[str, Any]]:
+    """Each backward-incompatible change of a release post: its title and the integrations it links."""
+    section = _SECTION.search(post)
+    if section is None:
+        raise OutsideError("the release post has no backward-incompatible changes section")
+    changes = []
+    for block in _BLOCK.findall(section.group(0)):
+        title = _TITLE.search(block)
+        changes.append({"title": _text(title.group(1)) if title else "?",
+                        "domains": sorted(set(_DOMAIN.findall(block)))})
+    return changes
+
+
+def installed_domains(hass: HomeAssistant) -> set[str]:
+    """Integrations set up in this home."""
+    return ({entry.domain for entry in hass.config_entries.async_entries()}
+            | {component.split(".", 1)[0] for component in hass.config.components})
+
+
+async def _series_changes(hass: HomeAssistant, store: Any, wanted: list[tuple[int, int]]
+                          ) -> tuple[dict[tuple[int, int], list[dict[str, Any]]], list[str]]:
+    """The changes of each wanted series, from the kept posts or the site; the series not read."""
+    kept = store.release_changes
+    found: dict[tuple[int, int], list[dict[str, Any]]] = {}
+    missing = [item for item in wanted if f"{item[0]}.{item[1]}" not in kept]
+    posts: dict[tuple[int, int], str] = {}
+    if missing:
+        try:
+            posts = release_posts((await fetch(hass, f"https://{HA_SITE}/atom.xml", max_bytes=FEED_MAX_BYTES))
+                                  .decode("utf-8", "replace"))
+        except OutsideError:
+            _LOGGER.debug("The Home Assistant site feed could not be read", exc_info=True)
+    unread: list[str] = []
+    changelogs = CHANGELOG_PAGES_PER_SCAN
+    for year, month in wanted:
+        key = f"{year}.{month}"
+        if key not in kept and (year, month) not in posts and changelogs > 0:
+            # Older than the feed reaches: the month's changelog page links its release post.
+            changelogs -= 1
+            try:
+                page = (await fetch(hass, f"https://{HA_SITE}/changelogs/core-{key}/", max_bytes=CHANGELOG_MAX_BYTES)
+                        ).decode("utf-8", "replace")
+                posts.update({found: url for found, url in release_posts(page).items() if found == (year, month)})
+            except OutsideError:
+                _LOGGER.debug("Changelog page %s could not be read", key, exc_info=True)
+        if key not in kept and (year, month) in posts:
+            try:
+                post = (await fetch(hass, posts[(year, month)], max_bytes=POST_MAX_BYTES)).decode("utf-8", "replace")
+                kept[key] = breaking_changes(post)
+            except OutsideError:
+                _LOGGER.debug("Release post %s could not be read", key, exc_info=True)
+        if key in kept:
+            found[(year, month)] = kept[key]
+        else:
+            unread.append(key)
+    for old in sorted(kept, key=lambda item: tuple(int(part) for part in item.split(".")))[:-RELEASES_KEPT]:
+        kept.pop(old, None)
+    return found, unread
+
+
+async def review_core(hass: HomeAssistant, store: Any, finding: Finding) -> None:
+    """Judge a Core update from Home Assistant's own release posts: High when a backward-incompatible
+    change names an integration this home uses."""
+    installed, latest = finding.params.get("installed"), finding.params.get("latest")
+    between = series_between(installed, latest)
+    if between is None:
+        finding.params["review"] = "unverified"
+        finding.evidence["unverified_releases"] = [str(latest)]
+        return
+    if not between:
+        # Within the installed month: patch releases carry only bug fixes.
+        finding.params["review"] = "bug_fixes"
+        return
+    found, unread = await _series_changes(hass, store, between)
+    domains = installed_domains(hass)
+    hits, general = [], []
+    for (year, month), changes in sorted(found.items()):
+        for change in changes:
+            label = f"{year}.{month}: {change['title']}"
+            if set(change["domains"]) & domains:
+                hits.append(label)
+            elif not change["domains"]:
+                general.append(label)
+    finding.evidence.update({key: value for key, value in (
+        ("breaking_changes", hits[:_SHOWN]), ("general_changes", general[:_SHOWN]),
+        ("unverified_releases", unread)) if value})
+    if hits:
+        finding.params["review"] = "breaking"
+        finding.severity = "high"
+    else:
+        finding.params["review"] = "unverified" if unread else "checked"
+
+
+def is_core_update(ctx_or_hass: Any, entity_id: str) -> bool:
+    """Whether an update entity is Home Assistant Core's own, as the Supervisor provides it."""
+    hass = getattr(ctx_or_hass, "hass", ctx_or_hass)
+    entry = er.async_get(hass).async_get(entity_id)
+    return entry is not None and entry.platform == "hassio" and str(entry.unique_id).startswith("home_assistant_core")
+
+
+# Packages of custom integrations ----------------------------------------------------------------
+
+@dataclass
+class Package:
+    """One package custom integrations require, with its installed version and who needs it."""
+
+    name: str
+    version: str
+    integrations: list[str] = field(default_factory=list)
+
+
+def _installed_packages(requirements: dict[str, list[str]]) -> list[Package]:
+    """Installed versions of the packages custom integrations require, without Home Assistant's own."""
+    try:
+        core = {_REQUIREMENT.match(item).group(1).lower().replace("_", "-")  # type: ignore[union-attr]
+                for item in metadata.requires("homeassistant") or [] if _REQUIREMENT.match(item)}
+    except metadata.PackageNotFoundError:
+        core = set()
+    packages: dict[str, Package] = {}
+    for integration, items in sorted(requirements.items()):
+        for item in items:
+            match = _REQUIREMENT.match(item)
+            if match is None:
+                continue
+            name = match.group(1).lower().replace("_", "-")
+            if name in core:
+                continue
+            try:
+                version = metadata.version(name)
+            except metadata.PackageNotFoundError:
+                continue
+            packages.setdefault(name, Package(name, version)).integrations.append(integration)
+    return list(packages.values())[:MAX_PACKAGES]
+
+
+def _severity(vuln: dict[str, Any]) -> str:
+    specific = vuln.get("database_specific")
+    if not isinstance(specific, dict):
+        specific = {}
+    return _GHSA_SEVERITY.get(str(specific.get("severity") or "").upper(), "medium")
+
+
+def _fixed(vuln: dict[str, Any]) -> list[str]:
+    return [str(event["fixed"]) for affected in vuln.get("affected") or [] if isinstance(affected, dict)
+            for item in affected.get("ranges") or [] if isinstance(item, dict)
+            for event in item.get("events") or [] if isinstance(event, dict) and event.get("fixed")]
+
+
+def _version_key(version: str) -> tuple[Any, ...]:
+    return tuple(int(part) if part.isdigit() else part for part in re.split(r"[.+-]", version))
+
+
+def advisories(vulns: list[Any]) -> list[dict[str, Any]]:
+    """One advisory per vulnerability: OSV lists a GitHub advisory and its PyPI copy separately."""
+    seen: set[str] = set()
+    out = []
+    for vuln in vulns:
+        if not isinstance(vuln, dict) or vuln.get("withdrawn"):
+            continue
+        names = {str(vuln.get("id"))} | {str(alias) for alias in vuln.get("aliases") or []}
+        if names & seen:
+            continue
+        seen |= names
+        out.append({"id": str(vuln.get("id")), "summary": _text(str(vuln.get("summary") or ""))[:160],
+                    "severity": _severity(vuln), "fixed": _fixed(vuln)})
+    out.sort(key=lambda item: (_RANK[str(item["severity"])], str(item["id"])))
+    return out
+
+
+async def _osv(hass: HomeAssistant, package: Package) -> list[dict[str, Any]]:
+    raw = await fetch(hass, f"https://{OSV_HOST}/v1/query", max_bytes=OSV_MAX_BYTES,
+                      body={"package": {"name": package.name, "ecosystem": "PyPI"}, "version": package.version})
+    try:
+        answer = json.loads(raw) if raw.strip() else {}
+    except ValueError as err:
+        raise OutsideError("OSV answered something that is not JSON") from err
+    return advisories(answer.get("vulns") or [] if isinstance(answer, dict) else [])
+
+
+async def vulnerable_packages(ctx: ScanContext) -> list[Finding]:
+    """Known vulnerabilities in the packages custom integrations require, one finding per package."""
+    hass = ctx.hass
+    custom = await async_get_custom_components(hass)
+    requirements = {str(integration.name or domain): list(integration.requirements or [])
+                    for domain, integration in custom.items() if not ctx.excluded_integration(domain)}
+    packages = await hass.async_add_executor_job(_installed_packages, requirements)
+    cover = ctx.cover(OUTSIDE)
+    limit = asyncio.Semaphore(OSV_PARALLEL)
+
+    async def check(package: Package) -> tuple[Package, list[dict[str, Any]] | None]:
+        async with limit:
+            try:
+                return package, await _osv(hass, package)
+            except OutsideError:
+                _LOGGER.debug("OSV could not answer for %s", package.name, exc_info=True)
+                return package, None
+
+    findings = []
+    for package, found in await asyncio.gather(*(check(package) for package in packages)):
+        if found is None:
+            cover.not_checked += 1
+            continue
+        cover.checked += 1
+        if not found:
+            continue
+        fixed = sorted({version for item in found for version in item["fixed"]}, key=_version_key)
+        findings.append(Finding(
+            OUTSIDE, "package_vulnerable", found[0]["severity"], "package", package.name,
+            f"{package.name} {package.version}", params={"count": len(found)},
+            evidence={"integrations": sorted(set(package.integrations)),
+                      "advisories": [f"{item['id']}: {item['summary']}" for item in found[:_ADVISORIES_SHOWN]],
+                      **({"fixed_in": fixed[-1]} if fixed else {})},
+            manual="update_custom_integration"))
+    return findings

@@ -3347,7 +3347,8 @@
       "healthPlacesForget": "Oublie cette adresse, pour qu’une connexion depuis elle soit de nouveau signalée.",
       "healthPlacesForgetUser": "Oublie les lieux de cet utilisateur, pour que ses connexions de l’extérieur soient de nouveau signalées.",
       "healthPlacesForgetAll": "Oublie tous les lieux ; la prochaine vérification les réapprend.",
-      "healthForgetPlace": "Oublie ce lieu, pour qu’une connexion depuis lui soit signalée à la prochaine vérification."
+      "healthForgetPlace": "Oublie ce lieu, pour qu’une connexion depuis lui soit signalée à la prochaine vérification.",
+      "healthSetOutside": "Interroge OSV sur les paquets des intégrations personnalisées et lit les notes de Core sur le site de Home Assistant. Désactivé par défaut."
     },
     "guide": {
       "title": "Guide",
@@ -3862,7 +3863,19 @@
       "placesForgetAll": "Tout oublier",
       "placesForgetPlace": "Oublier ce lieu",
       "placesForgotten": "Oublié. Une connexion depuis cette adresse sera de nouveau signalée à la prochaine vérification.",
-      "releaseNotesNotRead": "Phoenix n’a pas pu lire les notes de version de cette mise à jour et ne peut donc pas dire si elle casse quelque chose. Lisez-les avant d’installer."
+      "releaseNotesNotRead": "Phoenix n’a pas pu lire les notes de version de cette mise à jour et ne peut donc pas dire si elle casse quelque chose. Lisez-les avant d’installer.",
+      "sectionOutside": "Recherches externes",
+      "problemPackageVulnerable": "Vulnérabilités connues dans un paquet utilisé par une intégration personnalisée : {count}",
+      "manualUpdateCustomIntegration": "Mettez à jour les intégrations personnalisées qui l’utilisent, ou demandez à leurs auteurs une version avec le correctif.",
+      "evidenceAdvisories": "Avis de sécurité",
+      "evidenceFixedIn": "Corrigé dans",
+      "evidenceBreakingChanges": "Changements pour vos intégrations",
+      "evidenceGeneralChanges": "Changements pour tous",
+      "evidenceUnverifiedReleases": "Notes de version non lues",
+      "reviewBreaking": "Ses notes de version signalent des changements incompatibles pour des intégrations que vous utilisez. Lisez-les avant d’installer.",
+      "reviewChecked": "Ses notes de version ne signalent aucun changement incompatible pour une intégration que vous utilisez.",
+      "reviewBugFixes": "Une version corrective de celle que vous utilisez : Home Assistant n’y livre que des corrections de bogues.",
+      "reviewUnverified": "Certaines de ses notes de version n’ont pas pu être lues, cette mise à jour n’est donc pas vérifiée. Lisez-les avant d’installer."
     }
   },
   "notification": {

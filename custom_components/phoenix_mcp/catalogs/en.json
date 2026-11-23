@@ -1009,7 +1009,8 @@
       "healthPlacesForget": "Forget this address, so a sign-in from it is reported again.",
       "healthPlacesForgetUser": "Forget this user's places, so their sign-ins from outside are reported again.",
       "healthPlacesForgetAll": "Forget every place; the next checkup learns them again.",
-      "healthForgetPlace": "Forget this place, so a sign-in from it is reported again at the next checkup."
+      "healthForgetPlace": "Forget this place, so a sign-in from it is reported again at the next checkup.",
+      "healthSetOutside": "Asks OSV about custom integrations' packages and reads Core release notes on Home Assistant's site. Off by default."
     },
     "guide": {
       "title": "Guide",
@@ -3880,7 +3881,19 @@
       "placesForgetAll": "Forget all",
       "placesForgetPlace": "Forget this place",
       "placesForgotten": "Forgotten. A sign-in from this address is reported again at the next checkup.",
-      "releaseNotesNotRead": "Phoenix couldn't read this update's release notes, so it can't tell whether the update breaks anything. Read them before installing."
+      "releaseNotesNotRead": "Phoenix couldn't read this update's release notes, so it can't tell whether the update breaks anything. Read them before installing.",
+      "sectionOutside": "Outside lookups",
+      "problemPackageVulnerable": "Known vulnerabilities in a package a custom integration uses: {count}",
+      "manualUpdateCustomIntegration": "Update the custom integrations that use it, or ask their authors for a release with the fixed version.",
+      "evidenceAdvisories": "Advisories",
+      "evidenceFixedIn": "Fixed in",
+      "evidenceBreakingChanges": "Changes for integrations you use",
+      "evidenceGeneralChanges": "Changes for everyone",
+      "evidenceUnverifiedReleases": "Release notes not read",
+      "reviewBreaking": "Its release notes list backward-incompatible changes for integrations you use. Read them before installing.",
+      "reviewChecked": "Its release notes list no backward-incompatible change for an integration you use.",
+      "reviewBugFixes": "A patch release of the version you run: Home Assistant ships only bug fixes in these.",
+      "reviewUnverified": "Some of its release notes could not be read, so this update is not checked. Read them before installing."
     }
   },
   "notification": {

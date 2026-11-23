@@ -3502,7 +3502,8 @@
       "healthPlacesForget": "Zapomina ten adres, by logowanie z niego było znów zgłaszane.",
       "healthPlacesForgetUser": "Zapomina miejsca tego użytkownika, by jego logowania z zewnątrz były znów zgłaszane.",
       "healthPlacesForgetAll": "Zapomina wszystkie miejsca; następna kontrola pozna je od nowa.",
-      "healthForgetPlace": "Zapomina to miejsce, by logowanie z niego zgłosić przy następnej kontroli."
+      "healthForgetPlace": "Zapomina to miejsce, by logowanie z niego zgłosić przy następnej kontroli.",
+      "healthSetOutside": "Pyta OSV o pakiety integracji niestandardowych i czyta informacje o wydaniach Core na stronie Home Assistant. Domyślnie wyłączone."
     },
     "guide": {
       "title": "Przewodnik",
@@ -4035,7 +4036,19 @@
       "placesForgetAll": "Zapomnij wszystko",
       "placesForgetPlace": "Zapomnij to miejsce",
       "placesForgotten": "Zapomniano. Logowanie z tego adresu zostanie znów zgłoszone przy następnej kontroli.",
-      "releaseNotesNotRead": "Phoenix nie mógł odczytać informacji o wydaniu tej aktualizacji, więc nie wie, czy coś zepsuje. Przeczytaj je przed instalacją."
+      "releaseNotesNotRead": "Phoenix nie mógł odczytać informacji o wydaniu tej aktualizacji, więc nie wie, czy coś zepsuje. Przeczytaj je przed instalacją.",
+      "sectionOutside": "Zapytania zewnętrzne",
+      "problemPackageVulnerable": "Znane podatności w pakiecie używanym przez integrację niestandardową: {count}",
+      "manualUpdateCustomIntegration": "Zaktualizuj integracje niestandardowe, które go używają, albo poproś ich autorów o wydanie z poprawką.",
+      "evidenceAdvisories": "Biuletyny",
+      "evidenceFixedIn": "Naprawione w",
+      "evidenceBreakingChanges": "Zmiany dla używanych integracji",
+      "evidenceGeneralChanges": "Zmiany dla wszystkich",
+      "evidenceUnverifiedReleases": "Nie odczytano informacji o wydaniu",
+      "reviewBreaking": "Informacje o wydaniu wymieniają niezgodne zmiany dla integracji, których używasz. Przeczytaj je przed instalacją.",
+      "reviewChecked": "Informacje o wydaniu nie wymieniają żadnej niezgodnej zmiany dla integracji, której używasz.",
+      "reviewBugFixes": "Wydanie poprawkowe używanej wersji: Home Assistant zawiera w nich tylko poprawki błędów.",
+      "reviewUnverified": "Części informacji o wydaniu nie udało się odczytać, więc ta aktualizacja nie jest sprawdzona. Przeczytaj je przed instalacją."
     }
   }
 }

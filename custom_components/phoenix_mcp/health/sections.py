@@ -38,6 +38,7 @@ from .battery import BatteryPoint, estimate_battery
 from .context import ScanContext
 from .control import control_map
 from .findings import Finding
+from . import outside as outside_lookups
 from . import security
 from .mesh import mesh as find_mesh_problems
 from .unused import unused as find_unused
@@ -811,6 +812,12 @@ async def exposure(ctx: ScanContext) -> list[Finding]:
 async def secrets(ctx: ScanContext) -> list[Finding]:
     """Credentials written into YAML files instead of secrets.yaml."""
     return await security.secrets(ctx)
+
+
+async def outside(ctx: ScanContext) -> list[Finding]:
+    """Known vulnerabilities in custom integrations' packages, asked of OSV; Core release posts are read
+    by the update review while this section is on."""
+    return await outside_lookups.vulnerable_packages(ctx)
 
 
 async def phoenix(ctx: ScanContext) -> list[Finding]:

@@ -3347,7 +3347,8 @@
       "healthPlacesForget": "忘记此地址，使来自它的登录再次被报告。",
       "healthPlacesForgetUser": "忘记此用户的地点，使其来自外部的登录再次被报告。",
       "healthPlacesForgetAll": "忘记所有地点；下一次检查会重新学习。",
-      "healthForgetPlace": "忘记此地点，使来自它的登录在下一次检查时被报告。"
+      "healthForgetPlace": "忘记此地点，使来自它的登录在下一次检查时被报告。",
+      "healthSetOutside": "向 OSV 查询自定义集成的软件包，并在 Home Assistant 网站读取 Core 发行说明。默认关闭。"
     },
     "guide": {
       "title": "指南",
@@ -3862,7 +3863,19 @@
       "placesForgetAll": "全部忘记",
       "placesForgetPlace": "忘记此地点",
       "placesForgotten": "已忘记。来自此地址的登录会在下一次检查时再次被报告。",
-      "releaseNotesNotRead": "Phoenix 无法读取此更新的发行说明，因此无法判断更新是否会造成破坏。请在安装前阅读。"
+      "releaseNotesNotRead": "Phoenix 无法读取此更新的发行说明，因此无法判断更新是否会造成破坏。请在安装前阅读。",
+      "sectionOutside": "外部查询",
+      "problemPackageVulnerable": "自定义集成使用的软件包中的已知漏洞：{count}",
+      "manualUpdateCustomIntegration": "更新使用它的自定义集成，或请其作者发布包含修复版本的更新。",
+      "evidenceAdvisories": "安全公告",
+      "evidenceFixedIn": "修复版本",
+      "evidenceBreakingChanges": "影响你使用的集成的变更",
+      "evidenceGeneralChanges": "影响所有人的变更",
+      "evidenceUnverifiedReleases": "未读取发行说明",
+      "reviewBreaking": "发行说明列出了影响你使用的集成的不兼容变更。请在安装前阅读。",
+      "reviewChecked": "发行说明没有列出影响你使用的集成的不兼容变更。",
+      "reviewBugFixes": "这是你正在运行的版本的补丁版本：Home Assistant 在其中只发布错误修复。",
+      "reviewUnverified": "部分发行说明无法读取，因此此更新未经检查。请在安装前阅读。"
     }
   },
   "notification": {

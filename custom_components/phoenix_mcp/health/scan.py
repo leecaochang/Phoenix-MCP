@@ -43,7 +43,7 @@ _CALLING_SECTIONS = frozenset({"logs", "references"})
 SECTION_ORDER = (
     "integrations", "devices", "silent", "system", "problems", "batteries", "updates",
     "repairs", "statistics", "automations", "references", "control", "tidy", "radio", "logs", "database",
-    "signin", "access", "exposure", "secrets", "phoenix",
+    "signin", "access", "exposure", "secrets", "phoenix", "outside",
 )
 SECTION_SECONDS = 90
 # How far back, and how many, Home Assistant starts the review is told about.

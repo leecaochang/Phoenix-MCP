@@ -3434,7 +3434,8 @@
       "healthPlacesForget": "Vergeet dit adres, zodat een aanmelding vandaar weer wordt gemeld.",
       "healthPlacesForgetUser": "Vergeet de plaatsen van deze gebruiker, zodat diens aanmeldingen van buitenaf weer worden gemeld.",
       "healthPlacesForgetAll": "Vergeet alle plaatsen; de volgende controle leert ze opnieuw.",
-      "healthForgetPlace": "Vergeet deze plaats, zodat een aanmelding vandaar bij de volgende controle wordt gemeld."
+      "healthForgetPlace": "Vergeet deze plaats, zodat een aanmelding vandaar bij de volgende controle wordt gemeld.",
+      "healthSetOutside": "Vraagt OSV naar pakketten van aangepaste integraties en leest Core-releaseopmerkingen op de site van Home Assistant. Standaard uit."
     },
     "guide": {
       "title": "Gids",
@@ -3949,7 +3950,19 @@
       "placesForgetAll": "Alles vergeten",
       "placesForgetPlace": "Deze plaats vergeten",
       "placesForgotten": "Vergeten. Een aanmelding vanaf dit adres wordt bij de volgende controle weer gemeld.",
-      "releaseNotesNotRead": "Phoenix kon de releaseopmerkingen van deze update niet lezen en weet dus niet of de update iets kapotmaakt. Lees ze voordat je installeert."
+      "releaseNotesNotRead": "Phoenix kon de releaseopmerkingen van deze update niet lezen en weet dus niet of de update iets kapotmaakt. Lees ze voordat je installeert.",
+      "sectionOutside": "Externe opzoekingen",
+      "problemPackageVulnerable": "Bekende kwetsbaarheden in een pakket dat een aangepaste integratie gebruikt: {count}",
+      "manualUpdateCustomIntegration": "Werk de aangepaste integraties bij die het gebruiken, of vraag de makers om een versie met de oplossing.",
+      "evidenceAdvisories": "Adviezen",
+      "evidenceFixedIn": "Opgelost in",
+      "evidenceBreakingChanges": "Wijzigingen voor integraties die je gebruikt",
+      "evidenceGeneralChanges": "Wijzigingen voor iedereen",
+      "evidenceUnverifiedReleases": "Releaseopmerkingen niet gelezen",
+      "reviewBreaking": "De releaseopmerkingen noemen incompatibele wijzigingen voor integraties die je gebruikt. Lees ze voordat je installeert.",
+      "reviewChecked": "De releaseopmerkingen noemen geen incompatibele wijziging voor een integratie die je gebruikt.",
+      "reviewBugFixes": "Een patchrelease van de versie die je draait: Home Assistant levert daarin alleen bugfixes.",
+      "reviewUnverified": "Sommige releaseopmerkingen konden niet worden gelezen, dus deze update is niet gecontroleerd. Lees ze voordat je installeert."
     }
   }
 }

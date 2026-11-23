@@ -3353,7 +3353,8 @@
       "healthPlacesForget": "Glöm den här adressen, så att en inloggning därifrån rapporteras igen.",
       "healthPlacesForgetUser": "Glöm den här användarens platser, så att deras inloggningar utifrån rapporteras igen.",
       "healthPlacesForgetAll": "Glöm alla platser; nästa kontroll lär sig dem igen.",
-      "healthForgetPlace": "Glöm den här platsen, så att en inloggning därifrån rapporteras vid nästa kontroll."
+      "healthForgetPlace": "Glöm den här platsen, så att en inloggning därifrån rapporteras vid nästa kontroll.",
+      "healthSetOutside": "Frågar OSV om anpassade integrationers paket och läser Core-versionsinformation på Home Assistants webbplats. Av som standard."
     },
     "guide": {
       "title": "Guide",
@@ -3868,7 +3869,19 @@
       "placesForgetAll": "Glöm alla",
       "placesForgetPlace": "Glöm den här platsen",
       "placesForgotten": "Glömd. En inloggning från den här adressen rapporteras igen vid nästa kontroll.",
-      "releaseNotesNotRead": "Phoenix kunde inte läsa versionsinformationen för den här uppdateringen och vet därför inte om den förstör något. Läs den innan du installerar."
+      "releaseNotesNotRead": "Phoenix kunde inte läsa versionsinformationen för den här uppdateringen och vet därför inte om den förstör något. Läs den innan du installerar.",
+      "sectionOutside": "Uppslag utifrån",
+      "problemPackageVulnerable": "Kända sårbarheter i ett paket som en anpassad integration använder: {count}",
+      "manualUpdateCustomIntegration": "Uppdatera de anpassade integrationer som använder det, eller be deras utvecklare om en version med rättningen.",
+      "evidenceAdvisories": "Säkerhetsmeddelanden",
+      "evidenceFixedIn": "Rättat i",
+      "evidenceBreakingChanges": "Ändringar för integrationer du använder",
+      "evidenceGeneralChanges": "Ändringar för alla",
+      "evidenceUnverifiedReleases": "Versionsinformation inte läst",
+      "reviewBreaking": "Versionsinformationen nämner bakåtinkompatibla ändringar för integrationer du använder. Läs den innan du installerar.",
+      "reviewChecked": "Versionsinformationen nämner ingen bakåtinkompatibel ändring för en integration du använder.",
+      "reviewBugFixes": "En korrigeringsversion av den version du kör: Home Assistant levererar bara buggfixar i dessa.",
+      "reviewUnverified": "En del versionsinformation kunde inte läsas, så den här uppdateringen är inte kontrollerad. Läs den innan du installerar."
     }
   },
   "voice": {

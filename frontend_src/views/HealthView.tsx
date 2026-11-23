@@ -60,6 +60,7 @@ export const SECTION_KEYS: Record<string, string> = {
   exposure: "health.sectionExposure",
   secrets: "health.sectionSecrets",
   phoenix: "health.sectionPhoenix",
+  outside: "health.sectionOutside",
 };
 
 /** The Security Checkup's sections, run only while it is switched on. */
@@ -146,6 +147,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   phoenix_passthrough_forever: "health.problemPhoenixPassthroughForever",
   phoenix_oauth_unused: "health.problemPhoenixOauthUnused",
   phoenix_mesa_off: "health.problemPhoenixMesaOff",
+  package_vulnerable: "health.problemPackageVulnerable",
   helper_unused: "health.problemHelperUnused",
   script_unused: "health.problemScriptUnused",
   thread_no_credentials: "health.problemThreadNoCredentials",
@@ -190,6 +192,16 @@ const MANUAL_KEYS: Record<string, string> = {
   phoenix_key_expiry: "health.manualPhoenixKeyExpiry",
   phoenix_oauth_revoke: "health.manualPhoenixOauthRevoke",
   phoenix_mesa_on: "health.manualPhoenixMesaOn",
+  update_custom_integration: "health.manualUpdateCustomIntegration",
+};
+
+/** What the update review found, said beside the release link. */
+const REVIEW_KEYS: Record<string, string> = {
+  not_read: "health.releaseNotesNotRead",
+  breaking: "health.reviewBreaking",
+  checked: "health.reviewChecked",
+  bug_fixes: "health.reviewBugFixes",
+  unverified: "health.reviewUnverified",
 };
 
 const SEVERITY_KEYS: Record<string, string> = { high: "health.severityHigh", medium: "health.severityMedium", low: "health.severityLow" };
@@ -637,6 +649,7 @@ function haPath(finding: HealthFinding): string | null {
       default: return "/config/logs";
     }
   }
+  if (finding.object_kind === "package") return "/config/integrations/dashboard";
   if (finding.section === "radio" && finding.object_kind === "system") {
     // A network as a whole: its own page in Home Assistant, never the log.
     if (finding.object_id.startsWith("thread")) return "/config/thread";
@@ -714,6 +727,11 @@ const EVIDENCE_KEYS: Record<string, string> = {
   lines: "health.evidenceLines",
   key: "health.evidenceKey",
   host: "health.evidenceHost",
+  advisories: "health.evidenceAdvisories",
+  fixed_in: "health.evidenceFixedIn",
+  breaking_changes: "health.evidenceBreakingChanges",
+  general_changes: "health.evidenceGeneralChanges",
+  unverified_releases: "health.evidenceUnverifiedReleases",
 };
 
 function evidenceValue(key: string, value: unknown) {
@@ -957,7 +975,9 @@ function FindingBody({ h, finding }: { h: HealthState; finding: HealthFinding })
         </div>
       )}
       <Judgement h={h} finding={finding} />
-      {finding.section === "updates" && finding.params.review === "not_read" && <p>{t("health.releaseNotesNotRead")}</p>}
+      {finding.section === "updates" && typeof finding.params.review === "string" && REVIEW_KEYS[finding.params.review] && (
+        <p>{t(REVIEW_KEYS[finding.params.review])}</p>
+      )}
       {finding.section === "batteries" && !finding.agent_hidden && <BatteryChart finding={finding} />}
       <Evidence finding={finding} />
       <FindingActions h={h} finding={finding} />
@@ -1138,12 +1158,13 @@ export function HealthSettingsBody() {
       setSaving(false);
     }
   };
-  const sectionHelp = t("help.healthSetSection");
+  // Outside lookups say what leaves the home; every other section shares one line.
+  const sectionHelpKey = (name: string) => name === "outside" ? "help.healthSetOutside" : "help.healthSetSection";
   const sectionRow = (name: string) => (
-    <div key={name} className="toggle-row" {...helpRow(sectionHelp)}>
-      <SettingLabel help={sectionHelp}><span>{sectionLabel(name)}</span></SettingLabel>
+    <div key={name} className="toggle-row" {...helpRow(t(sectionHelpKey(name)))}>
+      <SettingLabel help={t(sectionHelpKey(name))}><span>{sectionLabel(name)}</span></SettingLabel>
       <label className={`toggle-switch${saving ? " disabled" : ""}`}>
-        <input type="checkbox" aria-label={sectionLabel(name)} data-help="help.healthSetSection" checked={settings.sections[name] !== false}
+        <input type="checkbox" aria-label={sectionLabel(name)} data-help={sectionHelpKey(name)} checked={settings.sections[name] === true || (settings.sections[name] !== false && name !== "outside")}
           disabled={saving} onChange={(e) => void save({ sections: { ...settings.sections, [name]: e.target.checked } })} />
         <span className="toggle-switch-track" />
       </label>

@@ -3347,7 +3347,8 @@
       "healthPlacesForget": "このアドレスを忘れ、そこからのサインインを再び報告します。",
       "healthPlacesForgetUser": "このユーザーの場所を忘れ、外部からのサインインを再び報告します。",
       "healthPlacesForgetAll": "すべての場所を忘れます。次回のチェックで再び学習します。",
-      "healthForgetPlace": "この場所を忘れ、そこからのサインインを次回のチェックで再び報告します。"
+      "healthForgetPlace": "この場所を忘れ、そこからのサインインを次回のチェックで再び報告します。",
+      "healthSetOutside": "カスタム統合のパッケージを OSV に問い合わせ、Core のリリースノートを Home Assistant のサイトで読みます。既定はオフ。"
     },
     "guide": {
       "title": "ガイド",
@@ -3862,7 +3863,19 @@
       "placesForgetAll": "すべて忘れる",
       "placesForgetPlace": "この場所を忘れる",
       "placesForgotten": "忘れました。このアドレスからのサインインは次回のチェックで再び報告されます。",
-      "releaseNotesNotRead": "Phoenix はこの更新のリリースノートを読めなかったため、更新で何かが壊れるかどうか判断できません。インストール前に読んでください。"
+      "releaseNotesNotRead": "Phoenix はこの更新のリリースノートを読めなかったため、更新で何かが壊れるかどうか判断できません。インストール前に読んでください。",
+      "sectionOutside": "外部への問い合わせ",
+      "problemPackageVulnerable": "カスタム統合が使うパッケージの既知の脆弱性: {count}",
+      "manualUpdateCustomIntegration": "それを使うカスタム統合を更新するか、修正版を含むリリースを作者に依頼してください。",
+      "evidenceAdvisories": "アドバイザリ",
+      "evidenceFixedIn": "修正バージョン",
+      "evidenceBreakingChanges": "使用中の統合に関わる変更",
+      "evidenceGeneralChanges": "全員に関わる変更",
+      "evidenceUnverifiedReleases": "リリースノート未読取",
+      "reviewBreaking": "リリースノートに、使用中の統合に関わる互換性のない変更が記載されています。インストール前に読んでください。",
+      "reviewChecked": "リリースノートに、使用中の統合に関わる互換性のない変更は記載されていません。",
+      "reviewBugFixes": "実行中バージョンのパッチリリースです。Home Assistant はこれらにバグ修正のみを含めます。",
+      "reviewUnverified": "リリースノートの一部を読めなかったため、この更新は確認されていません。インストール前に読んでください。"
     }
   },
   "notification": {
