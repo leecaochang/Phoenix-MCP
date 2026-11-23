@@ -3861,7 +3861,8 @@
       "placesForgetUser": "このユーザーの場所を忘れる",
       "placesForgetAll": "すべて忘れる",
       "placesForgetPlace": "この場所を忘れる",
-      "placesForgotten": "忘れました。このアドレスからのサインインは次回のチェックで再び報告されます。"
+      "placesForgotten": "忘れました。このアドレスからのサインインは次回のチェックで再び報告されます。",
+      "releaseNotesNotRead": "Phoenix はこの更新のリリースノートを読めなかったため、更新で何かが壊れるかどうか判断できません。インストール前に読んでください。"
     }
   },
   "notification": {

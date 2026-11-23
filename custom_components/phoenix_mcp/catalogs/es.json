@@ -3861,7 +3861,8 @@
       "placesForgetUser": "Olvidar los lugares de este usuario",
       "placesForgetAll": "Olvidar todo",
       "placesForgetPlace": "Olvidar este lugar",
-      "placesForgotten": "Olvidado. Un inicio de sesión desde esta dirección se volverá a informar en la próxima revisión."
+      "placesForgotten": "Olvidado. Un inicio de sesión desde esta dirección se volverá a informar en la próxima revisión.",
+      "releaseNotesNotRead": "Phoenix no pudo leer las notas de la versión de esta actualización, así que no sabe si rompe algo. Léelas antes de instalar."
     }
   },
   "notification": {

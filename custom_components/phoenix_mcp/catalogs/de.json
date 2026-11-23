@@ -3861,7 +3861,8 @@
       "placesForgetUser": "Orte dieses Benutzers vergessen",
       "placesForgetAll": "Alle vergessen",
       "placesForgetPlace": "Diesen Ort vergessen",
-      "placesForgotten": "Vergessen. Eine Anmeldung von dieser Adresse wird bei der nächsten Prüfung wieder gemeldet."
+      "placesForgotten": "Vergessen. Eine Anmeldung von dieser Adresse wird bei der nächsten Prüfung wieder gemeldet.",
+      "releaseNotesNotRead": "Phoenix konnte die Versionshinweise dieses Updates nicht lesen und kann daher nicht sagen, ob das Update etwas kaputt macht. Lesen Sie sie vor der Installation."
     }
   },
   "notification": {

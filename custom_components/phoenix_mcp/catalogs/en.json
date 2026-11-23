@@ -3879,7 +3879,8 @@
       "placesForgetUser": "Forget this user's places",
       "placesForgetAll": "Forget all",
       "placesForgetPlace": "Forget this place",
-      "placesForgotten": "Forgotten. A sign-in from this address is reported again at the next checkup."
+      "placesForgotten": "Forgotten. A sign-in from this address is reported again at the next checkup.",
+      "releaseNotesNotRead": "Phoenix couldn't read this update's release notes, so it can't tell whether the update breaks anything. Read them before installing."
     }
   },
   "notification": {

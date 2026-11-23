@@ -3861,7 +3861,8 @@
       "placesForgetUser": "Oublier les lieux de cet utilisateur",
       "placesForgetAll": "Tout oublier",
       "placesForgetPlace": "Oublier ce lieu",
-      "placesForgotten": "Oublié. Une connexion depuis cette adresse sera de nouveau signalée à la prochaine vérification."
+      "placesForgotten": "Oublié. Une connexion depuis cette adresse sera de nouveau signalée à la prochaine vérification.",
+      "releaseNotesNotRead": "Phoenix n’a pas pu lire les notes de version de cette mise à jour et ne peut donc pas dire si elle casse quelque chose. Lisez-les avant d’installer."
     }
   },
   "notification": {

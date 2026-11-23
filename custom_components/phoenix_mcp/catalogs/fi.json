@@ -3867,7 +3867,8 @@
       "placesForgetUser": "Unohda tämän käyttäjän paikat",
       "placesForgetAll": "Unohda kaikki",
       "placesForgetPlace": "Unohda tämä paikka",
-      "placesForgotten": "Unohdettu. Kirjautumisesta tästä osoitteesta ilmoitetaan taas seuraavassa tarkistuksessa."
+      "placesForgotten": "Unohdettu. Kirjautumisesta tästä osoitteesta ilmoitetaan taas seuraavassa tarkistuksessa.",
+      "releaseNotesNotRead": "Phoenix ei voinut lukea tämän päivityksen julkaisutietoja, joten se ei tiedä, rikkooko päivitys jotain. Lue ne ennen asentamista."
     }
   },
   "voice": {

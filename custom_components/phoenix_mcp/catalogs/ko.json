@@ -3867,7 +3867,8 @@
       "placesForgetUser": "이 사용자의 장소 잊기",
       "placesForgetAll": "모두 잊기",
       "placesForgetPlace": "이 장소 잊기",
-      "placesForgotten": "잊었습니다. 이 주소에서의 로그인은 다음 점검에서 다시 보고됩니다."
+      "placesForgotten": "잊었습니다. 이 주소에서의 로그인은 다음 점검에서 다시 보고됩니다.",
+      "releaseNotesNotRead": "Phoenix가 이 업데이트의 릴리스 노트를 읽지 못해 업데이트가 무언가를 망가뜨리는지 알 수 없습니다. 설치 전에 읽어 보세요."
     }
   },
   "voice": {

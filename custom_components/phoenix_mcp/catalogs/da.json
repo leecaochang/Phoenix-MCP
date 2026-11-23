@@ -3867,7 +3867,8 @@
       "placesForgetUser": "Glem denne brugers steder",
       "placesForgetAll": "Glem alle",
       "placesForgetPlace": "Glem dette sted",
-      "placesForgotten": "Glemt. Et login fra denne adresse bliver rapporteret igen ved næste tjek."
+      "placesForgotten": "Glemt. Et login fra denne adresse bliver rapporteret igen ved næste tjek.",
+      "releaseNotesNotRead": "Phoenix kunne ikke læse denne opdaterings udgivelsesnoter, så den kan ikke se, om opdateringen ødelægger noget. Læs dem, før du installerer."
     }
   },
   "voice": {

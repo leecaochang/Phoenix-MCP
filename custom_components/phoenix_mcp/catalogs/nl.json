@@ -3948,7 +3948,8 @@
       "placesForgetUser": "Plaatsen van deze gebruiker vergeten",
       "placesForgetAll": "Alles vergeten",
       "placesForgetPlace": "Deze plaats vergeten",
-      "placesForgotten": "Vergeten. Een aanmelding vanaf dit adres wordt bij de volgende controle weer gemeld."
+      "placesForgotten": "Vergeten. Een aanmelding vanaf dit adres wordt bij de volgende controle weer gemeld.",
+      "releaseNotesNotRead": "Phoenix kon de releaseopmerkingen van deze update niet lezen en weet dus niet of de update iets kapotmaakt. Lees ze voordat je installeert."
     }
   }
 }

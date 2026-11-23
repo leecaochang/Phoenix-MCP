@@ -2,13 +2,15 @@
 
 The decision model account answers one fixed choice per update; it cannot write a reply,
 invent an option or act. Notes are scrubbed, capped and sent as data. A score is kept per
-entity and offered version, so notes are read again only when a new version is offered.
+entity and offered version, so notes are read again only when a new version is offered. An update
+whose notes say nothing (Core has none, the OS only a reboot notice) is marked not read, never scored.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -22,6 +24,12 @@ from .findings import Finding
 
 _LOGGER = logging.getLogger(__name__)
 NOTES_LIMIT = 1500
+# The review when an update's notes say nothing: Core has none, the OS only its reboot notice.
+NOT_READ = "not_read"
+# Kept scores carry this prefix; older ones, made before empty notes were told apart, are dropped.
+CACHE_PREFIX = "notes2|"
+_ALERT = re.compile(r"<ha-alert\b[^>]*>.*?</ha-alert>", re.IGNORECASE | re.DOTALL)
+_TAG = re.compile(r"<[^>]+>")
 MAX_REVIEWS = 20
 REVIEW_CHOICES = {
     "routine": "Bug fixes, maintenance or small improvements; nothing existing changes.",
@@ -48,8 +56,43 @@ async def _release_notes(hass: HomeAssistant, entity_id: str, attributes: dict[s
     return str(redact_secrets_in_text(str(text)) or "")[:NOTES_LIMIT]
 
 
+def notes_readable(notes: str) -> bool:
+    """Whether release notes say anything once Home Assistant's own notices are taken out.
+
+    Core offers no release notes at all, only a link, and the OS offers only its reboot notice in an
+    ha-alert box; neither tells whether the update breaks anything.
+    """
+    return bool(_TAG.sub(" ", _ALERT.sub(" ", notes)).strip())
+
+
 async def review_updates(hass: HomeAssistant, data: Any, findings: list[Finding]) -> None:
-    """Score pending updates in place; possibly breaking ones become High. No account, no change."""
+    """Score pending updates in place; possibly breaking ones become High.
+
+    An update whose notes cannot be read is marked not read, never scored: empty notes would read
+    as routine, and the riskiest update, Core, has none. That needs no account. Scoring the rest
+    needs the decision account; without one nothing else changes.
+    """
+    reviews = data.health_store.update_reviews
+    # Scores kept before notes were checked may come from empty notes: they are dropped, once.
+    for key in [key for key in reviews if not key.startswith(CACHE_PREFIX)]:
+        reviews.pop(key, None)
+    pending = [item for item in findings if item.section == "updates"][:MAX_REVIEWS]
+    to_ask: list[tuple[Finding, str, str]] = []
+    for finding in pending:
+        cache_key = f"{CACHE_PREFIX}{finding.object_id}|{finding.params.get('latest')}"
+        score = reviews.get(cache_key)
+        if score is not None:
+            _apply(finding, score)
+            continue
+        state = hass.states.get(finding.object_id)
+        notes = await _release_notes(hass, finding.object_id, dict(state.attributes) if state else {})
+        if not notes_readable(notes):
+            # Not cached: the notes may be readable on a later scan of the same version.
+            finding.params["review"] = NOT_READ
+            continue
+        to_ask.append((finding, cache_key, notes))
+    if not to_ask:
+        return
     settings = data.store.get_settings()
     account = getattr(settings, "decision_provider_id", None)
     if not account:
@@ -62,28 +105,25 @@ async def review_updates(hass: HomeAssistant, data: Any, findings: list[Finding]
                                 request_budget=data.decision_budget,
                                 request_limit=settings.decision_request_budget)
     session = async_get_clientsession(hass)
-    reviews = data.health_store.update_reviews
-    pending = [item for item in findings if item.section == "updates"][:MAX_REVIEWS]
-    for finding in pending:
-        cache_key = f"{finding.object_id}|{finding.params.get('latest')}"
-        score = reviews.get(cache_key)
-        if score is None:
-            state = hass.states.get(finding.object_id)
-            notes = await _release_notes(hass, finding.object_id, dict(state.attributes) if state else {})
-            question = {"impact": {"type": "choice", "instructions": REVIEW_INSTRUCTIONS, "criteria": REVIEW_CHOICES}}
-            facts = {"title": finding.name, "installed": finding.params.get("installed"),
-                     "latest": finding.params.get("latest"), "notes": notes}
+    question = {"impact": {"type": "choice", "instructions": REVIEW_INSTRUCTIONS, "criteria": REVIEW_CHOICES}}
+    for finding, cache_key, notes in to_ask:
+        facts = {"title": finding.name, "installed": finding.params.get("installed"),
+                 "latest": finding.params.get("latest"), "notes": notes}
 
-            async def ask() -> str:
-                async with asyncio.timeout(settings.decision_timeout_ms / 1000):
-                    body = await provider.request_evaluation(session, facts, question, settings.decision_timeout_ms)
-                answer = provider._parse_choice(body, REVIEW_CHOICES, "impact")
-                return str(answer["choice"]) if confident_choice(answer) else "unsure"
+        async def ask(facts: dict[str, Any] = facts) -> str:
+            async with asyncio.timeout(settings.decision_timeout_ms / 1000):
+                body = await provider.request_evaluation(session, facts, question, settings.decision_timeout_ms)
+            answer = provider._parse_choice(body, REVIEW_CHOICES, "impact")
+            return str(answer["choice"]) if confident_choice(answer) else "unsure"
 
-            score = await _evaluate_guarded(_LOGGER, "health update review", ask(), lambda _reason: "")
-            if not score:
-                continue  # unanswered: try again on the next scan
-            reviews[cache_key] = score
-        finding.params["review"] = score
-        if score == "breaking":
-            finding.severity = "high"
+        score = await _evaluate_guarded(_LOGGER, "health update review", ask(), lambda _reason: "")
+        if not score:
+            continue  # unanswered: try again on the next scan
+        reviews[cache_key] = score
+        _apply(finding, score)
+
+
+def _apply(finding: Finding, score: str) -> None:
+    finding.params["review"] = score
+    if score == "breaking":
+        finding.severity = "high"

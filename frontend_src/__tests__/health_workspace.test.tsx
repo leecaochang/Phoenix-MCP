@@ -301,6 +301,25 @@ describe("Health workspace", () => {
     expect(within(details).getByRole("button", { name: "Forget this place" })).toBeDisabled();
   });
 
+  it("says when an update's release notes could not be read, beside its release link", async () => {
+    getHealthReport.mockResolvedValue(report([
+      finding("u1", { section: "updates", problem: "update_pending", severity: "low", name: "Home Assistant Core",
+        params: { installed: "2026.11.0", latest: "2026.12.0", days: 2, review: "not_read" },
+        evidence: { release_url: "https://www.home-assistant.io/latest-release-notes/" } }),
+      finding("u2", { section: "updates", problem: "update_pending", severity: "low", name: "Add-on",
+        params: { installed: "1.0", latest: "1.1", days: 2, review: "routine" } }),
+    ]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const details = area("Details");
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Home Assistant Core"))!).getAllByRole("cell")[0]);
+    await waitFor(() => expect(details).toHaveTextContent("couldn't read this update's release notes"));
+    expect(within(details).getByRole("link", { name: /latest-release-notes/ })).toBeInTheDocument();
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Add-on"))!).getAllByRole("cell")[0]);
+    await waitFor(() => expect(details).toHaveTextContent("Add-on"));
+    expect(details).not.toHaveTextContent("couldn't read");
+  });
+
   it("shows nothing but the off notice, and no badge, while Health Checkup is off", async () => {
     getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high" })]));
     renderHealth(false);

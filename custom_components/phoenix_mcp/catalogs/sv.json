@@ -3867,7 +3867,8 @@
       "placesForgetUser": "Glöm den här användarens platser",
       "placesForgetAll": "Glöm alla",
       "placesForgetPlace": "Glöm den här platsen",
-      "placesForgotten": "Glömd. En inloggning från den här adressen rapporteras igen vid nästa kontroll."
+      "placesForgotten": "Glömd. En inloggning från den här adressen rapporteras igen vid nästa kontroll.",
+      "releaseNotesNotRead": "Phoenix kunde inte läsa versionsinformationen för den här uppdateringen och vet därför inte om den förstör något. Läs den innan du installerar."
     }
   },
   "voice": {

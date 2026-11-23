@@ -3861,7 +3861,8 @@
       "placesForgetUser": "Dimentica i luoghi di questo utente",
       "placesForgetAll": "Dimentica tutto",
       "placesForgetPlace": "Dimentica questo luogo",
-      "placesForgotten": "Dimenticato. Un accesso da questo indirizzo verrà segnalato di nuovo al prossimo controllo."
+      "placesForgotten": "Dimenticato. Un accesso da questo indirizzo verrà segnalato di nuovo al prossimo controllo.",
+      "releaseNotesNotRead": "Phoenix non ha potuto leggere le note di rilascio di questo aggiornamento, quindi non sa se rompe qualcosa. Leggile prima di installare."
     }
   },
   "notification": {

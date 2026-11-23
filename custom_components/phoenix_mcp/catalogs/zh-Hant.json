@@ -3867,7 +3867,8 @@
       "placesForgetUser": "忘記此使用者的地點",
       "placesForgetAll": "全部忘記",
       "placesForgetPlace": "忘記此地點",
-      "placesForgotten": "已忘記。來自此位址的登入會在下一次檢查時再次被回報。"
+      "placesForgotten": "已忘記。來自此位址的登入會在下一次檢查時再次被回報。",
+      "releaseNotesNotRead": "Phoenix 無法讀取此更新的版本資訊，因此無法判斷更新是否會造成破壞。請在安裝前閱讀。"
     }
   },
   "voice": {

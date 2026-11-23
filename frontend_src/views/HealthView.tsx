@@ -957,6 +957,7 @@ function FindingBody({ h, finding }: { h: HealthState; finding: HealthFinding })
         </div>
       )}
       <Judgement h={h} finding={finding} />
+      {finding.section === "updates" && finding.params.review === "not_read" && <p>{t("health.releaseNotesNotRead")}</p>}
       {finding.section === "batteries" && !finding.agent_hidden && <BatteryChart finding={finding} />}
       <Evidence finding={finding} />
       <FindingActions h={h} finding={finding} />

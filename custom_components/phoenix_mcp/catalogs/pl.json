@@ -4034,7 +4034,8 @@
       "placesForgetUser": "Zapomnij miejsca tego użytkownika",
       "placesForgetAll": "Zapomnij wszystko",
       "placesForgetPlace": "Zapomnij to miejsce",
-      "placesForgotten": "Zapomniano. Logowanie z tego adresu zostanie znów zgłoszone przy następnej kontroli."
+      "placesForgotten": "Zapomniano. Logowanie z tego adresu zostanie znów zgłoszone przy następnej kontroli.",
+      "releaseNotesNotRead": "Phoenix nie mógł odczytać informacji o wydaniu tej aktualizacji, więc nie wie, czy coś zepsuje. Przeczytaj je przed instalacją."
     }
   }
 }
