@@ -576,6 +576,12 @@ function haPath(finding: HealthFinding): string | null {
       default: return null;
     }
   }
+  if (finding.section === "radio" && finding.object_kind === "system") {
+    // A network as a whole: its own page in Home Assistant, never the log.
+    if (finding.object_id.startsWith("thread")) return "/config/thread";
+    if (finding.object_id.startsWith("zha")) return "/config/zha/dashboard";
+    return "/config/integrations/integration/mqtt";
+  }
   switch (finding.object_kind) {
     case "device": return `/config/devices/device/${id}`;
     case "entry": return `/config/integrations/integration/${encodeURIComponent(String(finding.params.domain ?? ""))}`;

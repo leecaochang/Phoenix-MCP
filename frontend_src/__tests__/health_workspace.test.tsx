@@ -413,6 +413,23 @@ describe("Health workspace", () => {
     window.history.pushState(null, "", "/");
   });
 
+  it.each([
+    ["thread", "/config/thread"], ["thread_networks", "/config/thread"], ["zigbee2mqtt", "/config/integrations/integration/mqtt"],
+    ["z2m_mesh", "/config/integrations/integration/mqtt"], ["zha_backup", "/config/zha/dashboard"],
+  ])("opens a radio network's own page, never the log, for %s", async (objectId, path) => {
+    getHealthReport.mockResolvedValue(report([finding("n1", {
+      section: "radio", problem: "thread_no_preferred", severity: "medium", object_kind: "system", object_id: objectId,
+      name: "Network", params: {},
+    })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
+    const details = area("Details");
+    fireEvent.click(await within(details).findByRole("button", { name: "Open in Home Assistant" }));
+    expect(window.location.pathname).toBe(path);
+    window.history.pushState(null, "", "/");
+  });
+
   it("offers the Health workspace only while Health Checkup is on", () => {
     expect(WORKSPACE_IDS.indexOf("health")).toBe(WORKSPACE_IDS.indexOf("my") - 1);
     expect(workspaceEnabled("health", { health_enabled: false })).toBe(false);
