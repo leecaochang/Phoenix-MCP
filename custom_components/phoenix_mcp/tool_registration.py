@@ -101,12 +101,12 @@ from .tools.notify import (
 )
 from .tools.radio import (
     _execute_configure_zigbee_reporting, _execute_create_zigbee_group,
-    _execute_permit_zigbee_join, _execute_reconfigure_zigbee_device, _execute_set_thread_preferred_network,
+    _execute_permit_zigbee_join, _execute_reconfigure_zigbee_device, _execute_set_thread_preferred_network, _execute_enable_zigbee_availability,
     _execute_remove_zigbee_device, _execute_remove_zigbee_group, _execute_scan_zigbee_topology,
     _execute_set_zigbee_binding, _execute_set_zigbee_device_options,
     _execute_set_zigbee_device_property, _execute_set_zigbee_group_members,
     _tool_configure_zigbee_reporting, _tool_get_radio_device, _tool_get_radio_network,
-    _tool_get_zigbee_groups, _tool_permit_zigbee_join, _tool_reconfigure_zigbee_device, _tool_set_thread_preferred_network,
+    _tool_get_zigbee_groups, _tool_permit_zigbee_join, _tool_reconfigure_zigbee_device, _tool_set_thread_preferred_network, _tool_enable_zigbee_availability,
     _tool_remove_zigbee_device, _tool_scan_zigbee_topology, _tool_set_zigbee_binding,
     _tool_set_zigbee_device_options, _tool_set_zigbee_device_property,
     _tool_zigbee_group_change,
@@ -181,6 +181,7 @@ _register_executor("remove_device", _execute_remove_device)
 _register_executor("delete_entity", _execute_delete_entity)
 _register_executor("permit_zigbee_join", _execute_permit_zigbee_join)
 _register_executor("set_thread_preferred_network", _execute_set_thread_preferred_network)
+_register_executor("enable_zigbee_availability", _execute_enable_zigbee_availability)
 _register_executor("scan_zigbee_topology", _execute_scan_zigbee_topology)
 _register_executor("reconfigure_zigbee_device", _execute_reconfigure_zigbee_device)
 _register_executor("remove_zigbee_device", _execute_remove_zigbee_device)
@@ -275,6 +276,7 @@ _register_tool("get_zigbee_groups", _tool_get_zigbee_groups)
 _register_tool("scan_zigbee_topology", _tool_scan_zigbee_topology)
 _register_tool("permit_zigbee_join", _tool_permit_zigbee_join)
 _register_tool("set_thread_preferred_network", _tool_set_thread_preferred_network)
+_register_tool("enable_zigbee_availability", _tool_enable_zigbee_availability)
 _register_tool("reconfigure_zigbee_device", _tool_reconfigure_zigbee_device)
 _register_tool("remove_zigbee_device", _tool_remove_zigbee_device)
 _register_tool("set_zigbee_device_options", _tool_set_zigbee_device_options)

@@ -842,7 +842,9 @@
       "thread_preferred.title": "Изменить предпочтительную сеть Thread",
       "thread_preferred.network.title": "Сделать {network} предпочтительной сетью Thread",
       "thread_preferred.body": "Новые устройства Thread будут подключаться к предпочтительной сети. Устройства, уже находящиеся в другой сети Thread, останутся там.",
-      "thread_preferred.network.body": "Новые устройства Thread будут подключаться к {network}. Устройства, уже находящиеся в другой сети Thread, останутся там."
+      "thread_preferred.network.body": "Новые устройства Thread будут подключаться к {network}. Устройства, уже находящиеся в другой сети Thread, останутся там.",
+      "zigbee_availability.enable.title": "Включить сообщения об отключении в Zigbee2MQTT и перезапустить его",
+      "zigbee_availability.enable.body": "Zigbee2MQTT перезапустится, чтобы применить настройку. Устройства Zigbee будут недоступны около минуты."
     },
     "approvals": {
       "approve": "Одобрить",
@@ -1486,7 +1488,8 @@
       "delete_entity.bulk": "Удалить записи реестра объектов пакетом ({count})",
       "set_device.bulk": "Пакетно обновить данные реестра устройств ({count})",
       "thread_preferred": "Изменить предпочтительную сеть Thread",
-      "thread_preferred.network": "Сделать {network} предпочтительной сетью Thread"
+      "thread_preferred.network": "Сделать {network} предпочтительной сетью Thread",
+      "zigbee_availability.enable": "Включить сообщения об отключении в Zigbee2MQTT и перезапустить его"
     },
     "mesa": {
       "addAreaProfile": "Добавить профиль пространства",
@@ -3469,7 +3472,8 @@
       "healthRemoveAll": "Поставить в очередь одно одобрение, которое удаляет все оставшиеся объекты этой группы.",
       "healthRemoveOne": "Поставить в очередь одобрение, которое удаляет этот оставшийся объект.",
       "healthSetSuggestedAreas": "Поставить в очередь одно одобрение, которое переносит каждое устройство здесь в зону, на которую указывает его название.",
-      "healthMakePreferred": "Поставить в очередь одобрение, которое делает эту сеть Thread предпочтительной."
+      "healthMakePreferred": "Поставить в очередь одобрение, которое делает эту сеть Thread предпочтительной.",
+      "healthTurnOnAvailability": "Поставить в очередь одобрение, которое включает сообщения об отключении и перезапускает Zigbee2MQTT."
     },
     "guide": {
       "title": "Руководство",
@@ -3905,7 +3909,12 @@
       "evidenceBorderRouters": "Пограничные маршрутизаторы",
       "evidenceChannel": "Канал",
       "makePreferred": "Сделать предпочтительной",
-      "makePreferredExplain": "У Home Assistant есть учётные данные только одной сети Thread. Если сделать её предпочтительной, Matter сможет добавлять в неё устройства Thread. Ожидает вашего одобрения."
+      "makePreferredExplain": "У Home Assistant есть учётные данные только одной сети Thread. Если сделать её предпочтительной, Matter сможет добавлять в неё устройства Thread. Ожидает вашего одобрения.",
+      "turnOnAvailability": "Включить и перезапустить",
+      "turnOnAvailabilityExplain": "Включение перезапускает Zigbee2MQTT, поэтому устройства Zigbee будут недоступны около минуты. Ожидает вашего одобрения.",
+      "problemZigbeeMqttBacklog": "В Zigbee2MQTT ждали брокера MQTT сообщения ({count}), поэтому Home Assistant видит изменения с опозданием",
+      "manualCheckMqttBroker": "Проверьте брокер MQTT: его журнал, нагрузку и хост, на котором он работает.",
+      "evidenceQueued": "Ожидающие сообщения"
     }
   }
 }

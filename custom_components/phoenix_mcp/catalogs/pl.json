@@ -782,7 +782,8 @@
       "delete_entity.bulk": "Usuń zbiorczo wpisy rejestru encji ({count})",
       "set_device.bulk": "Zbiorczo zaktualizuj dane rejestru urządzeń ({count})",
       "thread_preferred": "Zmień preferowaną sieć Thread",
-      "thread_preferred.network": "Ustaw {network} jako preferowaną sieć Thread"
+      "thread_preferred.network": "Ustaw {network} jako preferowaną sieć Thread",
+      "zigbee_availability.enable": "Włącz zgłaszanie stanu offline w Zigbee2MQTT i uruchom go ponownie"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -2778,7 +2779,9 @@
       "thread_preferred.title": "Zmień preferowaną sieć Thread",
       "thread_preferred.network.title": "Ustaw {network} jako preferowaną sieć Thread",
       "thread_preferred.body": "Nowe urządzenia Thread dołączą do preferowanej sieci. Urządzenia już działające w innej sieci Thread w niej pozostaną.",
-      "thread_preferred.network.body": "Nowe urządzenia Thread dołączą do {network}. Urządzenia już działające w innej sieci Thread w niej pozostaną."
+      "thread_preferred.network.body": "Nowe urządzenia Thread dołączą do {network}. Urządzenia już działające w innej sieci Thread w niej pozostaną.",
+      "zigbee_availability.enable.title": "Włącz zgłaszanie stanu offline w Zigbee2MQTT i uruchom go ponownie",
+      "zigbee_availability.enable.body": "Zigbee2MQTT uruchomi się ponownie, aby zastosować ustawienie. Urządzenia Zigbee będą nieosiągalne przez około minutę."
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",
@@ -3473,7 +3476,8 @@
       "healthRemoveAll": "Dodaj do kolejki jedną akceptację, która usuwa wszystkie pozostałe encje w tej grupie.",
       "healthRemoveOne": "Dodaj do kolejki akceptację, która usuwa tę pozostałą encję.",
       "healthSetSuggestedAreas": "Dodaj do kolejki jedną akceptację, która przenosi każde urządzenie tutaj do obszaru sugerowanego przez jego nazwę.",
-      "healthMakePreferred": "Dodaj do kolejki zatwierdzenie, które ustawia tę sieć Thread jako preferowaną."
+      "healthMakePreferred": "Dodaj do kolejki zatwierdzenie, które ustawia tę sieć Thread jako preferowaną.",
+      "healthTurnOnAvailability": "Dodaj do kolejki zatwierdzenie, które włącza zgłaszanie stanu offline i uruchamia ponownie Zigbee2MQTT."
     },
     "guide": {
       "title": "Przewodnik",
@@ -3909,7 +3913,12 @@
       "evidenceBorderRouters": "Routery brzegowe",
       "evidenceChannel": "Kanał",
       "makePreferred": "Ustaw jako preferowaną",
-      "makePreferredExplain": "Home Assistant ma dane uwierzytelniające tylko jednej sieci Thread. Ustawienie jej jako preferowanej pozwala Matter dodawać do niej urządzenia Thread. Czeka na Twoje zatwierdzenie."
+      "makePreferredExplain": "Home Assistant ma dane uwierzytelniające tylko jednej sieci Thread. Ustawienie jej jako preferowanej pozwala Matter dodawać do niej urządzenia Thread. Czeka na Twoje zatwierdzenie.",
+      "turnOnAvailability": "Włącz i uruchom ponownie",
+      "turnOnAvailabilityExplain": "Włączenie uruchamia ponownie Zigbee2MQTT, więc urządzenia Zigbee będą nieosiągalne przez około minutę. Czeka na Twoje zatwierdzenie.",
+      "problemZigbeeMqttBacklog": "W Zigbee2MQTT czekały wiadomości na brokera MQTT ({count}), więc Home Assistant widzi zmiany z opóźnieniem",
+      "manualCheckMqttBroker": "Sprawdź brokera MQTT: jego dziennik, obciążenie i hosta, na którym działa.",
+      "evidenceQueued": "Oczekujące wiadomości"
     }
   }
 }

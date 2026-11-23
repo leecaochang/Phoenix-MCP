@@ -66,6 +66,8 @@ def health_instructions() -> str:
         "- Mapping the Zigbee mesh (scan_zigbee_topology with the finding's backend) slows the mesh while it "
         "runs, a few minutes on a large mesh; say so, and propose it alone. For a weak link or a router others depend on, suggest moving "
         "the device or adding a mains-powered router between it and the rest of the mesh.\n"
+        "- Turning on Zigbee2MQTT availability (enable_zigbee_availability) restarts Zigbee2MQTT, and Zigbee devices "
+        "pause for about a minute; say so, and propose it alone.\n"
         "- With no preferred Thread network, set one with set_thread_preferred_network, using one of the finding's "
         "choices; when there are several, ask which (get_radio_network names them). Other Thread findings have no "
         "tool fix: explain them and point to Thread in Home Assistant's settings or the border routers' own apps.\n"

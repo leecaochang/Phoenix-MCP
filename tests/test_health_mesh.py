@@ -163,7 +163,9 @@ async def test_zigbee2mqtt_is_read_from_its_retained_topics_and_its_kept_map(has
     assert door.params == {"leaves": 4, "rejoins": 1, "days": 2.0}
     chatty = next(f for f in found if f.problem == "zigbee_chatty")
     assert chatty.params == {"per_minute": 150}
-    assert all(f.fix is None for f in found)
+    off = next(f for f in found if f.problem == "zigbee_availability_off")
+    assert off.fix == {"kind": "zigbee_availability", "tool": "enable_zigbee_availability", "target": "z2m"}
+    assert all(f.fix is None for f in found if f is not off)
 
 
 async def test_a_mesh_with_no_kept_map_or_an_old_one_asks_for_one_approved_scan(hass: HomeAssistant):
@@ -302,6 +304,30 @@ async def test_the_panel_queues_only_a_fix_with_nothing_to_choose():
         assert dispatch.await_count == 1
         with pytest.raises(HealthGrantError):
             await HealthManager.async_queue_fix(owner, "someone", "hf_map")
+
+
+async def test_offline_reporting_is_turned_on_from_the_panel_and_only_for_its_finding():
+    off = {"ref": "hf_off", "fix": {"kind": "zigbee_availability", "tool": "enable_zigbee_availability", "target": "z2m"}}
+    store = HealthStore()
+    store.scans = [{"findings": [off]}]
+    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: object())
+    dispatch = AsyncMock(return_value=({}, "tools/call", "approval:enable_zigbee_availability:appr_2", "pending_approval"))
+    with patch.object(manager_module, "_dispatch_mcp", dispatch):
+        assert await HealthManager.async_queue_fix(owner, "admin", "hf_off") == ("pending_approval", "appr_2")
+    assert dispatch.call_args.args[2] == {"name": "enable_zigbee_availability", "arguments": {}}
+    assert health_call_refusal(build_scope([off], frozenset(), object()), "enable_zigbee_availability", {}) is None
+    assert health_call_refusal(build_scope([], frozenset(), object()), "enable_zigbee_availability", {})
+
+
+@pytest.mark.parametrize(("queued", "found"), [(120, True), (50, True), (49, False), (None, False)])
+async def test_a_backlog_for_the_mqtt_broker_is_one_finding(hass: HomeAssistant, queued, found):
+    _z2m_home(hass)
+    health = json.loads(json.dumps(_topics()["bridge/health"]))
+    if queued is not None:
+        health["mqtt"] = {"connected": True, "queued": queued, "published": 900, "received": 40}
+    result = await _scan(hass, _topics(**{"bridge/health": health}), {})
+    backlog = [(f.params, f.manual) for f in result if f.problem == "zigbee_mqtt_backlog"]
+    assert backlog == ([({"count": queued}, "check_mqtt_broker")] if found else [])
 
 
 async def test_a_scan_that_times_out_keeps_catching_its_map_with_no_gap(hass: HomeAssistant):

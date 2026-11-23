@@ -1726,7 +1726,8 @@
       "delete_entity.bulk": "Registereinträge von Entitäten gesammelt löschen ({count})",
       "set_device.bulk": "Geräteregister-Metadaten für Geräte gesammelt aktualisieren ({count})",
       "thread_preferred": "Bevorzugtes Thread-Netzwerk ändern",
-      "thread_preferred.network": "{network} zum bevorzugten Thread-Netzwerk machen"
+      "thread_preferred.network": "{network} zum bevorzugten Thread-Netzwerk machen",
+      "zigbee_availability.enable": "Offline-Meldungen in Zigbee2MQTT einschalten und neu starten"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2282,7 +2283,9 @@
       "thread_preferred.title": "Bevorzugtes Thread-Netzwerk ändern",
       "thread_preferred.network.title": "{network} zum bevorzugten Thread-Netzwerk machen",
       "thread_preferred.body": "Neue Thread-Geräte treten dem bevorzugten Netzwerk bei. Geräte in einem anderen Thread-Netzwerk bleiben dort.",
-      "thread_preferred.network.body": "Neue Thread-Geräte treten {network} bei. Geräte in einem anderen Thread-Netzwerk bleiben dort."
+      "thread_preferred.network.body": "Neue Thread-Geräte treten {network} bei. Geräte in einem anderen Thread-Netzwerk bleiben dort.",
+      "zigbee_availability.enable.title": "Offline-Meldungen in Zigbee2MQTT einschalten und neu starten",
+      "zigbee_availability.enable.body": "Zigbee2MQTT startet neu, um die Einstellung zu übernehmen. Zigbee-Geräte sind etwa eine Minute lang nicht erreichbar."
     },
     "common": {
       "after": "Nachher",
@@ -3318,7 +3321,8 @@
       "healthRemoveAll": "Eine Genehmigung einreihen, die alle übrig gebliebenen Entitäten dieser Gruppe entfernt.",
       "healthRemoveOne": "Eine Genehmigung einreihen, die diese übrig gebliebene Entität entfernt.",
       "healthSetSuggestedAreas": "Eine Genehmigung einreihen, die jedes Gerät hier in den einen Bereich verschiebt, den sein Name nahelegt.",
-      "healthMakePreferred": "Eine Genehmigung einreihen, die dieses Thread-Netzwerk zum bevorzugten macht."
+      "healthMakePreferred": "Eine Genehmigung einreihen, die dieses Thread-Netzwerk zum bevorzugten macht.",
+      "healthTurnOnAvailability": "Eine Genehmigung einreihen, die Offline-Meldungen einschaltet und Zigbee2MQTT neu startet."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3736,7 +3740,12 @@
       "evidenceBorderRouters": "Border-Router",
       "evidenceChannel": "Kanal",
       "makePreferred": "Bevorzugen",
-      "makePreferredExplain": "Home Assistant hat Zugangsdaten für nur ein Thread-Netzwerk. Wird es bevorzugt, kann Matter ihm Thread-Geräte hinzufügen. Es wartet auf Ihre Genehmigung."
+      "makePreferredExplain": "Home Assistant hat Zugangsdaten für nur ein Thread-Netzwerk. Wird es bevorzugt, kann Matter ihm Thread-Geräte hinzufügen. Es wartet auf Ihre Genehmigung.",
+      "turnOnAvailability": "Einschalten und neu starten",
+      "turnOnAvailabilityExplain": "Beim Einschalten startet Zigbee2MQTT neu, sodass Zigbee-Geräte etwa eine Minute lang nicht erreichbar sind. Es wartet auf Ihre Genehmigung.",
+      "problemZigbeeMqttBacklog": "Zigbee2MQTT hatte {count} Nachrichten, die auf den MQTT-Broker warteten, daher sieht Home Assistant Änderungen verspätet",
+      "manualCheckMqttBroker": "Prüfen Sie den MQTT-Broker: sein Protokoll, seine Last und den Host, auf dem er läuft.",
+      "evidenceQueued": "Wartende Nachrichten"
     }
   },
   "notification": {

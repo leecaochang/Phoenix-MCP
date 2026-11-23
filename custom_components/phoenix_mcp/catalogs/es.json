@@ -1078,7 +1078,8 @@
       "delete_entity.bulk": "Eliminar en bloque las entradas del registro de entidades ({count})",
       "set_device.bulk": "Actualizar en bloque los metadatos del registro de dispositivos ({count})",
       "thread_preferred": "Cambiar la red Thread preferida",
-      "thread_preferred.network": "Hacer de {network} la red Thread preferida"
+      "thread_preferred.network": "Hacer de {network} la red Thread preferida",
+      "zigbee_availability.enable": "Activar el aviso de desconexión en Zigbee2MQTT y reiniciarlo"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2530,7 +2531,9 @@
       "thread_preferred.title": "Cambiar la red Thread preferida",
       "thread_preferred.network.title": "Hacer de {network} la red Thread preferida",
       "thread_preferred.body": "Los nuevos dispositivos Thread se unirán a la red preferida. Los que ya están en otra red Thread se quedan en ella.",
-      "thread_preferred.network.body": "Los nuevos dispositivos Thread se unirán a {network}. Los que ya están en otra red Thread se quedan en ella."
+      "thread_preferred.network.body": "Los nuevos dispositivos Thread se unirán a {network}. Los que ya están en otra red Thread se quedan en ella.",
+      "zigbee_availability.enable.title": "Activar el aviso de desconexión en Zigbee2MQTT y reiniciarlo",
+      "zigbee_availability.enable.body": "Zigbee2MQTT se reinicia para aplicar el ajuste. Los dispositivos Zigbee no estarán accesibles durante un minuto aproximadamente."
     },
     "common": {
       "after": "Después",
@@ -3318,7 +3321,8 @@
       "healthRemoveAll": "Poner en cola una aprobación que quita todas las entidades sobrantes de este grupo.",
       "healthRemoveOne": "Poner en cola una aprobación que quita esta entidad sobrante.",
       "healthSetSuggestedAreas": "Poner en cola una aprobación que mueve cada dispositivo de aquí al área que sugiere su nombre.",
-      "healthMakePreferred": "Poner en cola una aprobación que hace preferida esta red Thread."
+      "healthMakePreferred": "Poner en cola una aprobación que hace preferida esta red Thread.",
+      "healthTurnOnAvailability": "Poner en cola una aprobación que activa el aviso de desconexión y reinicia Zigbee2MQTT."
     },
     "guide": {
       "title": "Guía",
@@ -3736,7 +3740,12 @@
       "evidenceBorderRouters": "Routers de borde",
       "evidenceChannel": "Canal",
       "makePreferred": "Hacer preferida",
-      "makePreferredExplain": "Home Assistant solo tiene credenciales de una red Thread. Hacerla preferida permite que Matter añada dispositivos Thread a ella. Espera tu aprobación."
+      "makePreferredExplain": "Home Assistant solo tiene credenciales de una red Thread. Hacerla preferida permite que Matter añada dispositivos Thread a ella. Espera tu aprobación.",
+      "turnOnAvailability": "Activar y reiniciar",
+      "turnOnAvailabilityExplain": "Al activarlo, Zigbee2MQTT se reinicia, así que los dispositivos Zigbee no estarán accesibles durante un minuto aproximadamente. Espera tu aprobación.",
+      "problemZigbeeMqttBacklog": "Zigbee2MQTT tenía {count} mensajes esperando al broker MQTT, así que Home Assistant ve los cambios con retraso",
+      "manualCheckMqttBroker": "Revisa el broker MQTT: su registro, su carga y el equipo en el que se ejecuta.",
+      "evidenceQueued": "Mensajes en espera"
     }
   },
   "notification": {

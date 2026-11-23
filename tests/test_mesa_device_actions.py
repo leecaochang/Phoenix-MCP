@@ -85,6 +85,7 @@ _NO_ENTITY_TO_JUDGE = {
     "permit_zigbee_join": "opens the coordinator's join window; it acts on the network, not a device",
     "restart_ha": "no entity target",
     "scan_zigbee_topology": "reads the mesh and changes no device",
+    "enable_zigbee_availability": "a Zigbee2MQTT setting and its restart; it acts on no device",
     "set_thread_preferred_network": "chooses which stored Thread network new devices join; it acts on no device",
     "set_dashboard_config": "dashboard configuration",
     "set_dashboard_resource": "a dashboard's script or stylesheet URL, with no entity target",

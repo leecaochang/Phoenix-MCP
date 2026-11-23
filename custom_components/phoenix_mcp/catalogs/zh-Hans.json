@@ -1238,7 +1238,8 @@
       "delete_entity.bulk": "批量删除实体的注册表条目（{count}）",
       "set_device.bulk": "批量更新设备的注册表信息（{count}）",
       "thread_preferred": "更改首选 Thread 网络",
-      "thread_preferred.network": "将 {network} 设为首选 Thread 网络"
+      "thread_preferred.network": "将 {network} 设为首选 Thread 网络",
+      "zigbee_availability.enable": "开启 Zigbee2MQTT 离线报告并重启"
     },
     "approvals": {
       "approve": "批准",
@@ -2635,7 +2636,9 @@
       "thread_preferred.title": "更改首选 Thread 网络",
       "thread_preferred.network.title": "将 {network} 设为首选 Thread 网络",
       "thread_preferred.body": "新的 Thread 设备将加入首选网络。已经在其他 Thread 网络中的设备会留在原网络。",
-      "thread_preferred.network.body": "新的 Thread 设备将加入 {network}。已经在其他 Thread 网络中的设备会留在原网络。"
+      "thread_preferred.network.body": "新的 Thread 设备将加入 {network}。已经在其他 Thread 网络中的设备会留在原网络。",
+      "zigbee_availability.enable.title": "开启 Zigbee2MQTT 离线报告并重启",
+      "zigbee_availability.enable.body": "Zigbee2MQTT 会重启以应用此设置。Zigbee 设备大约一分钟内无法访问。"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -3318,7 +3321,8 @@
       "healthRemoveAll": "将一个审批加入队列，删除此组中所有遗留的实体。",
       "healthRemoveOne": "将一个审批加入队列，删除这个遗留的实体。",
       "healthSetSuggestedAreas": "将一个审批加入队列，把这里的每个设备移到其名称所指的那个区域。",
-      "healthMakePreferred": "将把这个 Thread 网络设为首选的审批加入队列。"
+      "healthMakePreferred": "将把这个 Thread 网络设为首选的审批加入队列。",
+      "healthTurnOnAvailability": "将开启离线报告并重启 Zigbee2MQTT 的审批加入队列。"
     },
     "guide": {
       "title": "指南",
@@ -3736,7 +3740,12 @@
       "evidenceBorderRouters": "边界路由器",
       "evidenceChannel": "信道",
       "makePreferred": "设为首选",
-      "makePreferredExplain": "Home Assistant 只保存了一个 Thread 网络的凭据。将它设为首选后，Matter 就能向它添加 Thread 设备。它会等待你的批准。"
+      "makePreferredExplain": "Home Assistant 只保存了一个 Thread 网络的凭据。将它设为首选后，Matter 就能向它添加 Thread 设备。它会等待你的批准。",
+      "turnOnAvailability": "开启并重启",
+      "turnOnAvailabilityExplain": "开启后 Zigbee2MQTT 会重启，Zigbee 设备大约一分钟内无法访问。它会等待你的批准。",
+      "problemZigbeeMqttBacklog": "Zigbee2MQTT 有 {count} 条消息在等待 MQTT 代理，因此 Home Assistant 看到的变化会延迟",
+      "manualCheckMqttBroker": "检查 MQTT 代理：它的日志、负载以及运行它的主机。",
+      "evidenceQueued": "等待中的消息"
     }
   },
   "notification": {
@@ -4034,7 +4043,8 @@
       "mesa_release_lease": "提前归还租约。",
       "home_request": "把家庭请求交给 Phoenix，由它用自己的 AI 模型和密钥的权限来处理。",
       "repair_statistic": "调整统计数据的总和，或删除、重新标注 Home Assistant 报告了问题的统计数据。",
-      "set_thread_preferred_network": "选择新的 Matter 设备加入哪个已保存的 Thread 网络。"
+      "set_thread_preferred_network": "选择新的 Matter 设备加入哪个已保存的 Thread 网络。",
+      "enable_zigbee_availability": "开启 Zigbee2MQTT 的离线报告并重启它。"
     },
     "someCalls": "部分调用",
     "ref": {

@@ -1626,7 +1626,8 @@
       "delete_entity.bulk": "エンティティのレジストリ項目を一括削除（{count}）",
       "set_device.bulk": "デバイスのレジストリ情報を一括更新（{count}）",
       "thread_preferred": "優先 Thread ネットワークを変更",
-      "thread_preferred.network": "{network} を優先 Thread ネットワークにする"
+      "thread_preferred.network": "{network} を優先 Thread ネットワークにする",
+      "zigbee_availability.enable": "Zigbee2MQTT のオフライン通知をオンにして再起動"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2635,7 +2636,9 @@
       "thread_preferred.title": "優先 Thread ネットワークを変更",
       "thread_preferred.network.title": "{network} を優先 Thread ネットワークにする",
       "thread_preferred.body": "新しい Thread デバイスは優先ネットワークに参加します。すでに別の Thread ネットワークにあるデバイスはそのままです。",
-      "thread_preferred.network.body": "新しい Thread デバイスは {network} に参加します。すでに別の Thread ネットワークにあるデバイスはそのままです。"
+      "thread_preferred.network.body": "新しい Thread デバイスは {network} に参加します。すでに別の Thread ネットワークにあるデバイスはそのままです。",
+      "zigbee_availability.enable.title": "Zigbee2MQTT のオフライン通知をオンにして再起動",
+      "zigbee_availability.enable.body": "設定を適用するために Zigbee2MQTT が再起動します。約一分間、Zigbee デバイスに接続できません。"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",
@@ -3318,7 +3321,8 @@
       "healthRemoveAll": "このグループに残っているエンティティをすべて削除する承認を一件キューに追加します。",
       "healthRemoveOne": "残っているこのエンティティを削除する承認をキューに追加します。",
       "healthSetSuggestedAreas": "ここにある各デバイスを、名前から推測される一つのエリアに移す承認を一件キューに追加します。",
-      "healthMakePreferred": "この Thread ネットワークを優先にする承認をキューに追加します。"
+      "healthMakePreferred": "この Thread ネットワークを優先にする承認をキューに追加します。",
+      "healthTurnOnAvailability": "オフライン通知をオンにして Zigbee2MQTT を再起動する承認をキューに追加します。"
     },
     "guide": {
       "title": "ガイド",
@@ -3736,7 +3740,12 @@
       "evidenceBorderRouters": "ボーダールーター",
       "evidenceChannel": "チャンネル",
       "makePreferred": "優先にする",
-      "makePreferredExplain": "Home Assistant が認証情報を持つ Thread ネットワークは一つだけです。優先にすると、Matter で Thread デバイスを追加できます。承認を待ちます。"
+      "makePreferredExplain": "Home Assistant が認証情報を持つ Thread ネットワークは一つだけです。優先にすると、Matter で Thread デバイスを追加できます。承認を待ちます。",
+      "turnOnAvailability": "オンにして再起動",
+      "turnOnAvailabilityExplain": "オンにすると Zigbee2MQTT が再起動するため、約一分間 Zigbee デバイスに接続できません。承認を待ちます。",
+      "problemZigbeeMqttBacklog": "Zigbee2MQTT で {count} 件のメッセージが MQTT ブローカー待ちになっていたため、Home Assistant に変化が遅れて届きます",
+      "manualCheckMqttBroker": "MQTT ブローカーのログ、負荷、動作しているホストを確認してください。",
+      "evidenceQueued": "待機中のメッセージ"
     }
   },
   "notification": {

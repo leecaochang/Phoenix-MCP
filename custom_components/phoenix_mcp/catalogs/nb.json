@@ -949,7 +949,9 @@
       "thread_preferred.title": "Endre det foretrukne Thread-nettverket",
       "thread_preferred.network.title": "Gjør {network} til det foretrukne Thread-nettverket",
       "thread_preferred.body": "Nye Thread-enheter blir med i det foretrukne nettverket. Enheter som allerede er på et annet Thread-nettverk, blir der.",
-      "thread_preferred.network.body": "Nye Thread-enheter blir med i {network}. Enheter som allerede er på et annet Thread-nettverk, blir der."
+      "thread_preferred.network.body": "Nye Thread-enheter blir med i {network}. Enheter som allerede er på et annet Thread-nettverk, blir der.",
+      "zigbee_availability.enable.title": "Slå på frakoblingsrapportering i Zigbee2MQTT og start den på nytt",
+      "zigbee_availability.enable.body": "Zigbee2MQTT starter på nytt for å ta i bruk innstillingen. Zigbee-enheter kan ikke nås på omtrent ett minutt."
     },
     "approvals": {
       "approve": "Godkjenn",
@@ -1809,7 +1811,8 @@
       "delete_entity.bulk": "Slett registeroppføringene til entiteter samlet ({count})",
       "set_device.bulk": "Oppdater enhetsregisterets metadata for enheter samlet ({count})",
       "thread_preferred": "Endre det foretrukne Thread-nettverket",
-      "thread_preferred.network": "Gjør {network} til det foretrukne Thread-nettverket"
+      "thread_preferred.network": "Gjør {network} til det foretrukne Thread-nettverket",
+      "zigbee_availability.enable": "Slå på frakoblingsrapportering i Zigbee2MQTT og start den på nytt"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
@@ -3324,7 +3327,8 @@
       "healthRemoveAll": "Sett én godkjenning i kø som fjerner alle gjenværende entiteter i denne gruppen.",
       "healthRemoveOne": "Sett en godkjenning i kø som fjerner denne gjenværende entiteten.",
       "healthSetSuggestedAreas": "Sett én godkjenning i kø som flytter hver enhet her til det ene området navnet foreslår.",
-      "healthMakePreferred": "Legg i kø en godkjenning som gjør dette Thread-nettverket foretrukket."
+      "healthMakePreferred": "Legg i kø en godkjenning som gjør dette Thread-nettverket foretrukket.",
+      "healthTurnOnAvailability": "Legg i kø en godkjenning som slår på frakoblingsrapportering og starter Zigbee2MQTT på nytt."
     },
     "guide": {
       "title": "Veiledning",
@@ -3742,7 +3746,12 @@
       "evidenceBorderRouters": "Grenserutere",
       "evidenceChannel": "Kanal",
       "makePreferred": "Gjør foretrukket",
-      "makePreferredExplain": "Home Assistant har påloggingsinformasjon for bare ett Thread-nettverk. Når det gjøres foretrukket, kan Matter legge Thread-enheter til i det. Det venter på godkjenningen din."
+      "makePreferredExplain": "Home Assistant har påloggingsinformasjon for bare ett Thread-nettverk. Når det gjøres foretrukket, kan Matter legge Thread-enheter til i det. Det venter på godkjenningen din.",
+      "turnOnAvailability": "Slå på og start på nytt",
+      "turnOnAvailabilityExplain": "Når den slås på, starter Zigbee2MQTT på nytt, så Zigbee-enheter kan ikke nås på omtrent ett minutt. Den venter på godkjenningen din.",
+      "problemZigbeeMqttBacklog": "Zigbee2MQTT hadde {count} meldinger som ventet på MQTT-megleren, så Home Assistant ser endringer for sent",
+      "manualCheckMqttBroker": "Sjekk MQTT-megleren: loggen, belastningen og verten den kjører på.",
+      "evidenceQueued": "Ventende meldinger"
     }
   },
   "voice": {

@@ -996,7 +996,8 @@
       "healthRemoveAll": "Queue one approval that removes every left-over entity in this group.",
       "healthRemoveOne": "Queue an approval that removes this left-over entity.",
       "healthSetSuggestedAreas": "Queue one approval that moves each device here into the one area its name suggests.",
-      "healthMakePreferred": "Queue an approval that makes this Thread network the preferred one."
+      "healthMakePreferred": "Queue an approval that makes this Thread network the preferred one.",
+      "healthTurnOnAvailability": "Queue an approval that turns on offline reporting and restarts Zigbee2MQTT."
     },
     "guide": {
       "title": "Guide",
@@ -2433,6 +2434,7 @@
       "thread_preferred": "Change the preferred Thread network",
       "thread_preferred.network": "Make {network} the preferred Thread network",
       "update_calendar_event": "Update calendar event",
+      "zigbee_availability.enable": "Turn on Zigbee2MQTT offline reporting and restart it",
       "zigbee_binding": "Change a Zigbee device binding",
       "zigbee_binding.devices.bind": "Bind Zigbee device {source} to {target}",
       "zigbee_binding.devices.unbind": "Unbind Zigbee device {source} from {target}",
@@ -3024,6 +3026,8 @@
       "thread_preferred.title": "Change the preferred Thread network",
       "update_calendar_event.body": "This will apply the proposed action.",
       "update_calendar_event.title": "Update calendar event",
+      "zigbee_availability.enable.body": "Zigbee2MQTT restarts to apply the setting. Zigbee devices cannot be reached for about a minute.",
+      "zigbee_availability.enable.title": "Turn on Zigbee2MQTT offline reporting and restart it",
       "zigbee_binding.body": "This will change direct control between two Zigbee devices. Review both devices and the selected clusters below.",
       "zigbee_binding.devices.bind.body": "This will let {source} control {target} directly over Zigbee. Review the exact relationship below.",
       "zigbee_binding.devices.bind.title": "Bind Zigbee device {source} to {target}",
@@ -3754,7 +3758,12 @@
       "evidenceBorderRouters": "Border routers",
       "evidenceChannel": "Channel",
       "makePreferred": "Make preferred",
-      "makePreferredExplain": "Home Assistant holds credentials for one Thread network only. Making it preferred lets Matter add Thread devices to it. It waits for your approval."
+      "makePreferredExplain": "Home Assistant holds credentials for one Thread network only. Making it preferred lets Matter add Thread devices to it. It waits for your approval.",
+      "turnOnAvailability": "Turn on and restart",
+      "turnOnAvailabilityExplain": "Turning it on restarts Zigbee2MQTT, so Zigbee devices can't be reached for about a minute. It waits for your approval.",
+      "problemZigbeeMqttBacklog": "Zigbee2MQTT had {count} messages waiting for the MQTT broker, so Home Assistant sees changes late",
+      "manualCheckMqttBroker": "Check the MQTT broker: its log, its load, and the host it runs on.",
+      "evidenceQueued": "Messages waiting"
     }
   },
   "notification": {
@@ -4133,7 +4142,8 @@
       "mesa_release_lease": "Gives back a lease early.",
       "home_request": "Hands a household request to Phoenix, which answers it with its own AI model and the key's permissions.",
       "repair_statistic": "Adjusts a statistic's sum, or deletes or relabels a statistic Home Assistant reports an issue for.",
-      "set_thread_preferred_network": "Chooses which stored Thread network new Matter devices join."
+      "set_thread_preferred_network": "Chooses which stored Thread network new Matter devices join.",
+      "enable_zigbee_availability": "Turns on Zigbee2MQTT's offline reporting and restarts it."
     },
     "someCalls": "some calls",
     "ref": {

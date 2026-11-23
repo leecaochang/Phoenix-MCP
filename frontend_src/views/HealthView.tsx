@@ -115,6 +115,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   zigbee_weak_link: "health.problemZigbeeWeakLink",
   zigbee_backup_old: "health.problemZigbeeBackupOld",
   zigbee_backup_none: "health.problemZigbeeBackupNone",
+  zigbee_mqtt_backlog: "health.problemZigbeeMqttBacklog",
   thread_no_credentials: "health.problemThreadNoCredentials",
   thread_no_preferred: "health.problemThreadNoPreferred",
   thread_preferred_unseen: "health.problemThreadPreferredUnseen",
@@ -136,6 +137,7 @@ const MANUAL_KEYS: Record<string, string> = {
   check_backups: "health.manualCheckBackups",
   zigbee2mqtt_setting: "health.manualZigbee2mqttSetting",
   check_zigbee2mqtt: "health.manualCheckZigbee2mqtt",
+  check_mqtt_broker: "health.manualCheckMqttBroker",
   thread_credentials: "health.manualThreadCredentials",
   thread_settings: "health.manualThreadSettings",
   thread_border_router: "health.manualThreadBorderRouter",
@@ -620,6 +622,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   thread_networks: "health.evidenceThreadNetworks",
   border_routers: "health.evidenceBorderRouters",
   channel: "health.evidenceChannel",
+  queued: "health.evidenceQueued",
 };
 
 function evidenceValue(key: string, value: unknown) {
@@ -734,6 +737,7 @@ function GroupFix({ h, members }: { h: HealthState; members: HealthFinding[] }) 
 const DIRECT_FIXES: Record<string, { label: string; help: string; explain: string }> = {
   zigbee_map: { label: "health.mapMesh", help: "help.healthMapMesh", explain: "health.mapMeshExplain" },
   entity_remove: { label: "health.removeOne", help: "help.healthRemoveOne", explain: "health.removeExplain" },
+  zigbee_availability: { label: "health.turnOnAvailability", help: "help.healthTurnOnAvailability", explain: "health.turnOnAvailabilityExplain" },
   thread_preferred: { label: "health.makePreferred", help: "help.healthMakePreferred", explain: "health.makePreferredExplain" },
 };
 

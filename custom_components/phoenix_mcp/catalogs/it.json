@@ -805,7 +805,9 @@
       "thread_preferred.title": "Cambia la rete Thread preferita",
       "thread_preferred.network.title": "Rendi {network} la rete Thread preferita",
       "thread_preferred.body": "I nuovi dispositivi Thread entreranno nella rete preferita. Quelli già in un'altra rete Thread vi restano.",
-      "thread_preferred.network.body": "I nuovi dispositivi Thread entreranno in {network}. Quelli già in un'altra rete Thread vi restano."
+      "thread_preferred.network.body": "I nuovi dispositivi Thread entreranno in {network}. Quelli già in un'altra rete Thread vi restano.",
+      "zigbee_availability.enable.title": "Attiva la segnalazione offline in Zigbee2MQTT e riavvialo",
+      "zigbee_availability.enable.body": "Zigbee2MQTT si riavvia per applicare l'impostazione. I dispositivi Zigbee non sono raggiungibili per circa un minuto."
     },
     "mesaSuggestion": {
       "baseline_note": " Vietato corrisponde alla base integrata per questo dominio, quindi il profilo rende esplicita tale intenzione. Per consentire invece il controllo dell'agente con l'approvazione dell'amministratore, scegli Conferma nell'Editor dei profili prima di salvare; l'approvazione si applica quando MESA è applicato.",
@@ -2493,7 +2495,8 @@
       "delete_entity.bulk": "Elimina in blocco le voci di registro delle entità ({count})",
       "set_device.bulk": "Aggiorna in blocco i metadati di registro dei dispositivi ({count})",
       "thread_preferred": "Cambia la rete Thread preferita",
-      "thread_preferred.network": "Rendi {network} la rete Thread preferita"
+      "thread_preferred.network": "Rendi {network} la rete Thread preferita",
+      "zigbee_availability.enable": "Attiva la segnalazione offline in Zigbee2MQTT e riavvialo"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Puoi aggiungere altre autorizzazioni in seguito.",
@@ -3318,7 +3321,8 @@
       "healthRemoveAll": "Metti in coda un'approvazione che rimuove tutte le entità rimaste di questo gruppo.",
       "healthRemoveOne": "Metti in coda un'approvazione che rimuove questa entità rimasta.",
       "healthSetSuggestedAreas": "Metti in coda un'approvazione che sposta ogni dispositivo qui nell'area suggerita dal suo nome.",
-      "healthMakePreferred": "Metti in coda un'approvazione che rende preferita questa rete Thread."
+      "healthMakePreferred": "Metti in coda un'approvazione che rende preferita questa rete Thread.",
+      "healthTurnOnAvailability": "Metti in coda un'approvazione che attiva la segnalazione offline e riavvia Zigbee2MQTT."
     },
     "guide": {
       "title": "Guida",
@@ -3736,7 +3740,12 @@
       "evidenceBorderRouters": "Router di confine",
       "evidenceChannel": "Canale",
       "makePreferred": "Rendi preferita",
-      "makePreferredExplain": "Home Assistant ha le credenziali di una sola rete Thread. Renderla preferita permette a Matter di aggiungervi dispositivi Thread. Attende la tua approvazione."
+      "makePreferredExplain": "Home Assistant ha le credenziali di una sola rete Thread. Renderla preferita permette a Matter di aggiungervi dispositivi Thread. Attende la tua approvazione.",
+      "turnOnAvailability": "Attiva e riavvia",
+      "turnOnAvailabilityExplain": "Attivarla riavvia Zigbee2MQTT, quindi i dispositivi Zigbee non sono raggiungibili per circa un minuto. Attende la tua approvazione.",
+      "problemZigbeeMqttBacklog": "Zigbee2MQTT aveva {count} messaggi in attesa del broker MQTT, quindi Home Assistant vede le modifiche in ritardo",
+      "manualCheckMqttBroker": "Controlla il broker MQTT: il suo registro, il suo carico e l'host su cui gira.",
+      "evidenceQueued": "Messaggi in attesa"
     }
   },
   "notification": {

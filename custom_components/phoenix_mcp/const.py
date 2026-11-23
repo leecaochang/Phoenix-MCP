@@ -940,9 +940,16 @@ HOUSEHOLD_ADMIN_TOOLS = frozenset({"get_audit_summary", "get_approval_status", "
 # this changed. Version-sensitive surface (shapes verified against Z2M 2.x).
 Z2M_BASE_TOPIC = "zigbee2mqtt"
 Z2M_REQUEST_TIMEOUT_SECONDS = 30.0
+# Home Assistant sends new MQTT subscriptions after a short cooldown; a request waits this long for its
+# reply topic to be subscribed before publishing.
+MQTT_SUBSCRIBE_WAIT_SECONDS = 5.0
 Z2M_RETAINED_READ_TIMEOUT_SECONDS = 5.0
 # How long a Zigbee write's read-back waits for the backend to report the change.
 ZIGBEE_CONFIRM_SECONDS = 3.0
+# How long turning on Zigbee2MQTT availability waits for Zigbee2MQTT to restart and report back.
+ZIGBEE2MQTT_RESTART_WAIT_SECONDS = 180.0
+# Messages Zigbee2MQTT holds for the MQTT broker before Health calls it a backlog.
+ZIGBEE2MQTT_MQTT_BACKLOG_MIN = 50
 # Allowance between the requested join window and the end Zigbee2MQTT reports.
 ZIGBEE_PERMIT_END_TOLERANCE_SECONDS = 10
 # A topology request actively queries each router. Zigbee2MQTT documents ten seconds to two
@@ -1718,6 +1725,7 @@ HEALTH_GRANT_EXECUTION_MARGIN_SECONDS = 120
 # Fixes that run longer need their own run time on top: a mesh scan may wait its whole timeout.
 HEALTH_EXECUTION_MARGINS = MappingProxyType({
     "scan_zigbee_topology": ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
+    "enable_zigbee_availability": ZIGBEE2MQTT_RESTART_WAIT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
 })
 HEALTH_KEY_PREFIX = "health_"
 HEALTH_KEY_NAME = "Health checkup"

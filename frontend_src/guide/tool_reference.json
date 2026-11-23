@@ -3198,6 +3198,29 @@
    "onConfirm": "approval"
   },
   {
+   "name": "enable_zigbee_availability",
+   "description": "Turn on Zigbee2MQTT's availability setting, so a Zigbee device that stops responding shows as unavailable in Home Assistant instead of keeping its last value, then restart Zigbee2MQTT to apply it. Zigbee devices cannot be reached for about a minute during the restart. Mains-powered devices are pinged after 10 minutes of silence, battery devices are marked offline after 25 hours. Takes no arguments; refused when it is on already. Requires cap_radio_write (often admin-confirmed).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "caps": [
+    "cap_radio_write"
+   ],
+   "capsAny": [],
+   "capsWhen": {},
+   "capsSometimes": [],
+   "example": {},
+   "onConfirm": "approval"
+  },
+  {
    "name": "set_thread_preferred_network",
    "description": "Make one of the Thread networks Home Assistant holds credentials for its preferred network, the one Matter adds new Thread devices to. Devices already on another network stay there. Name it by extended_pan_id from get_radio_network. Requires cap_radio_write (often admin-confirmed).",
    "inputSchema": {

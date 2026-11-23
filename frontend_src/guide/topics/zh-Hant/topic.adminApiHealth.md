@@ -69,7 +69,7 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 
 `check` 重新掃描該發現所在的部分並傳回 `status`：`fixed` 或 `remains`，需要你的健康檢查存取。`series` 傳回電池發現的每日電量、到空電量的 `projection` 以及 `replacements`。未知的 `ref` 傳回 `not_found` 和 `adminError.healthFindingNotFound`。
 
-`fix` 以你的健康檢查存取身分，把無需選擇的修復加入佇列。例如繪製 Zigbee 網狀網路地圖、移除遺留實體，以及把唯一保存的 Thread 網路設為偏好。保存了多個 Thread 網路時，由代理選擇。
+`fix` 以你的健康檢查存取身分，把無需選擇的修復加入佇列。例如繪製 Zigbee 網狀網路地圖、開啟 Zigbee2MQTT 的離線回報、移除遺留實體，以及把唯一保存的 Thread 網路設為偏好。保存了多個 Thread 網路時，由代理選擇。
 
 `fix` 傳回 `outcome`（掃描等待核准時為 `pending_approval`）以及已排入佇列請求的 `approval_id`。修復需要選擇的發現傳回 `conflict` 和 `adminError.healthFixNeedsAgent`。
 

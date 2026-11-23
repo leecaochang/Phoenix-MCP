@@ -884,7 +884,8 @@
       "delete_entity.bulk": "엔티티 레지스트리 항목 일괄 삭제({count})",
       "set_device.bulk": "기기 레지스트리 정보 일괄 업데이트({count})",
       "thread_preferred": "기본 Thread 네트워크 변경",
-      "thread_preferred.network": "{network}을(를) 기본 Thread 네트워크로 설정"
+      "thread_preferred.network": "{network}을(를) 기본 Thread 네트워크로 설정",
+      "zigbee_availability.enable": "Zigbee2MQTT 오프라인 보고를 켜고 다시 시작"
     },
     "adminError": {
       "activeAccessKeyRequired": "선택한 액세스 키는 철회되었거나 만료되었습니다. 다른 액세스 키를 선택하십시오.",
@@ -2140,7 +2141,9 @@
       "thread_preferred.title": "기본 Thread 네트워크 변경",
       "thread_preferred.network.title": "{network}을(를) 기본 Thread 네트워크로 설정",
       "thread_preferred.body": "새 Thread 기기는 기본 네트워크에 참여합니다. 이미 다른 Thread 네트워크에 있는 기기는 그대로 있습니다.",
-      "thread_preferred.network.body": "새 Thread 기기는 {network}에 참여합니다. 이미 다른 Thread 네트워크에 있는 기기는 그대로 있습니다."
+      "thread_preferred.network.body": "새 Thread 기기는 {network}에 참여합니다. 이미 다른 Thread 네트워크에 있는 기기는 그대로 있습니다.",
+      "zigbee_availability.enable.title": "Zigbee2MQTT 오프라인 보고를 켜고 다시 시작",
+      "zigbee_availability.enable.body": "설정을 적용하려고 Zigbee2MQTT가 다시 시작됩니다. 약 일 분 동안 Zigbee 기기에 연결할 수 없습니다."
     },
     "approvals": {
       "approve": "승인",
@@ -3324,7 +3327,8 @@
       "healthRemoveAll": "이 그룹에 남은 엔티티를 모두 제거하는 승인 하나를 대기열에 추가합니다.",
       "healthRemoveOne": "남은 이 엔티티를 제거하는 승인을 대기열에 추가합니다.",
       "healthSetSuggestedAreas": "여기 있는 각 기기를 이름이 가리키는 한 영역으로 옮기는 승인 하나를 대기열에 추가합니다.",
-      "healthMakePreferred": "이 Thread 네트워크를 기본으로 설정하는 승인을 대기열에 추가합니다."
+      "healthMakePreferred": "이 Thread 네트워크를 기본으로 설정하는 승인을 대기열에 추가합니다.",
+      "healthTurnOnAvailability": "오프라인 보고를 켜고 Zigbee2MQTT를 다시 시작하는 승인을 대기열에 추가합니다."
     },
     "guide": {
       "title": "가이드",
@@ -3742,7 +3746,12 @@
       "evidenceBorderRouters": "보더 라우터",
       "evidenceChannel": "채널",
       "makePreferred": "기본으로 설정",
-      "makePreferredExplain": "Home Assistant에 자격 증명이 있는 Thread 네트워크는 하나뿐입니다. 기본으로 설정하면 Matter가 이 네트워크에 Thread 기기를 추가할 수 있습니다. 승인을 기다립니다."
+      "makePreferredExplain": "Home Assistant에 자격 증명이 있는 Thread 네트워크는 하나뿐입니다. 기본으로 설정하면 Matter가 이 네트워크에 Thread 기기를 추가할 수 있습니다. 승인을 기다립니다.",
+      "turnOnAvailability": "켜고 다시 시작",
+      "turnOnAvailabilityExplain": "켜면 Zigbee2MQTT가 다시 시작되므로 약 일 분 동안 Zigbee 기기에 연결할 수 없습니다. 승인을 기다립니다.",
+      "problemZigbeeMqttBacklog": "Zigbee2MQTT에서 메시지 {count}개가 MQTT 브로커를 기다리고 있어 Home Assistant가 변경을 늦게 봅니다",
+      "manualCheckMqttBroker": "MQTT 브로커의 로그, 부하, 실행 중인 호스트를 확인하세요.",
+      "evidenceQueued": "대기 중인 메시지"
     }
   },
   "voice": {

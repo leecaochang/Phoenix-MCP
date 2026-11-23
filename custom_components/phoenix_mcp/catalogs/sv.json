@@ -949,7 +949,9 @@
       "thread_preferred.title": "Byt föredraget Thread-nätverk",
       "thread_preferred.network.title": "Gör {network} till föredraget Thread-nätverk",
       "thread_preferred.body": "Nya Thread-enheter ansluter till det föredragna nätverket. Enheter som redan finns i ett annat Thread-nätverk stannar där.",
-      "thread_preferred.network.body": "Nya Thread-enheter ansluter till {network}. Enheter som redan finns i ett annat Thread-nätverk stannar där."
+      "thread_preferred.network.body": "Nya Thread-enheter ansluter till {network}. Enheter som redan finns i ett annat Thread-nätverk stannar där.",
+      "zigbee_availability.enable.title": "Slå på offlinerapportering i Zigbee2MQTT och starta om det",
+      "zigbee_availability.enable.body": "Zigbee2MQTT startar om för att tillämpa inställningen. Zigbee-enheter kan inte nås på ungefär en minut."
     },
     "approvals": {
       "approve": "Godkänn",
@@ -1809,7 +1811,8 @@
       "delete_entity.bulk": "Ta bort registerposterna för entiteter i en omgång ({count})",
       "set_device.bulk": "Uppdatera enhetsregistrets metadata för enheter i en omgång ({count})",
       "thread_preferred": "Byt föredraget Thread-nätverk",
-      "thread_preferred.network": "Gör {network} till föredraget Thread-nätverk"
+      "thread_preferred.network": "Gör {network} till föredraget Thread-nätverk",
+      "zigbee_availability.enable": "Slå på offlinerapportering i Zigbee2MQTT och starta om det"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
@@ -3324,7 +3327,8 @@
       "healthRemoveAll": "Lägg en godkännande i kö som tar bort alla kvarlämnade entiteter i den här gruppen.",
       "healthRemoveOne": "Lägg ett godkännande i kö som tar bort den här kvarlämnade entiteten.",
       "healthSetSuggestedAreas": "Lägg ett godkännande i kö som flyttar varje enhet här till det område dess namn föreslår.",
-      "healthMakePreferred": "Köa ett godkännande som gör det här Thread-nätverket föredraget."
+      "healthMakePreferred": "Köa ett godkännande som gör det här Thread-nätverket föredraget.",
+      "healthTurnOnAvailability": "Köa ett godkännande som slår på offlinerapportering och startar om Zigbee2MQTT."
     },
     "guide": {
       "title": "Guide",
@@ -3742,7 +3746,12 @@
       "evidenceBorderRouters": "Gränsroutrar",
       "evidenceChannel": "Kanal",
       "makePreferred": "Gör föredraget",
-      "makePreferredExplain": "Home Assistant har autentiseringsuppgifter för bara ett Thread-nätverk. När det görs föredraget kan Matter lägga till Thread-enheter i det. Det väntar på ditt godkännande."
+      "makePreferredExplain": "Home Assistant har autentiseringsuppgifter för bara ett Thread-nätverk. När det görs föredraget kan Matter lägga till Thread-enheter i det. Det väntar på ditt godkännande.",
+      "turnOnAvailability": "Slå på och starta om",
+      "turnOnAvailabilityExplain": "När den slås på startar Zigbee2MQTT om, så Zigbee-enheter kan inte nås på ungefär en minut. Den väntar på ditt godkännande.",
+      "problemZigbeeMqttBacklog": "Zigbee2MQTT hade {count} meddelanden som väntade på MQTT-mäklaren, så Home Assistant ser ändringar för sent",
+      "manualCheckMqttBroker": "Kontrollera MQTT-mäklaren: dess logg, dess belastning och värden den körs på.",
+      "evidenceQueued": "Väntande meddelanden"
     }
   },
   "voice": {

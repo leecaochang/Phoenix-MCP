@@ -3283,3 +3283,94 @@ class TestApprovalCardNamesMesaEntities:
             "group_entity_id": radio_env["z2m_group_eid"], "expected_hash": group["content_hash"],
         }, radio_env["z2m_group_eid"])
         assert mesa["confirm_entities"] == [radio_env["z2m_group_eid"]]
+
+
+def _restarting(broker: FakeBroker, *, comes_back: bool = True):
+    """The options and restart requests as Zigbee2MQTT answers them: restart replies, then goes offline and back."""
+    def options(request):
+        assert request["options"] == {"availability": {"enabled": True}}
+        info = json.loads(broker.retained["zigbee2mqtt/bridge/info"])
+        info["config"]["availability"] = {"enabled": True}
+        broker.retained["zigbee2mqtt/bridge/info"] = json.dumps(info)
+        return {"status": "ok", "data": {"restart_required": True}}
+
+    def restart(_request):
+        def go() -> None:
+            for state in ("offline", "online") if comes_back else ("offline",):
+                payload = json.dumps({"state": state})
+                broker.retained["zigbee2mqtt/bridge/state"] = payload
+                for cb in list(broker.subs.get("zigbee2mqtt/bridge/state", [])):
+                    cb(SimpleNamespace(topic="zigbee2mqtt/bridge/state", payload=payload))
+        asyncio.get_running_loop().call_soon(go)
+        return {"status": "ok", "data": {}}
+
+    broker.retained["zigbee2mqtt/bridge/state"] = json.dumps({"state": "online"})
+    broker.responders["options"] = options
+    broker.responders["restart"] = restart
+
+
+class TestEnableZigbeeAvailability:
+    async def test_a_confirm_key_queues_one_approval_that_turns_it_on_and_restarts(self, hass, radio_env, broker):
+        hass.config.components.add("mqtt")
+        _restarting(broker)
+        data, store = _appr_data()
+        key = _light_access_key(cap_radio_write="confirm")
+        res = await _call_tool("enable_zigbee_availability", {}, key, hass, data, "rid", "1.2.3.4")
+        assert res[1] == "pending_approval" and broker.published == []
+        approval = store._p[0]
+        assert approval["tool_name"] == "enable_zigbee_availability" and approval["cap_name"] == "cap_radio_write"
+        assert approval["diff"]["summary_key"] == "diff.zigbee_availability.enable"
+        assert approval["diff"]["preview"]["restart"] is True
+
+        out = await async_execute_approved_tool("enable_zigbee_availability", approval["args"], key, hass, data)
+        assert out[1] == "allowed" and _body(out) == {"success": True, "restarted": True, "enabled": True}
+        sent = [(topic, {k: v for k, v in body.items() if k != "transaction"}) for topic, body in broker.published]
+        assert sent == [("zigbee2mqtt/bridge/request/options", {"options": {"availability": {"enabled": True}}}),
+                        ("zigbee2mqtt/bridge/request/restart", {})]
+        # On now, so a second request is refused and sends nothing.
+        again = await _call_tool("enable_zigbee_availability", {}, key, hass, data)
+        assert again[1] == "invalid_request" and "already" in _text(again) and len(broker.published) == 2
+
+    async def test_a_restart_not_seen_in_time_is_not_reported_as_on(self, hass, radio_env, broker, monkeypatch):
+        hass.config.components.add("mqtt")
+        monkeypatch.setattr(radio, "ZIGBEE2MQTT_RESTART_WAIT_SECONDS", 0.05)
+        _restarting(broker, comes_back=False)
+        out = await _call_tool("enable_zigbee_availability", {}, _light_access_key(cap_radio_write="allow"), hass, _data())
+        body = _body(out)
+        assert out[1] == "allowed" and body["success"] is False and body["restarted"] is False and body["enabled"] is False
+        assert "did not report" in body["message"]
+
+    async def test_a_denied_key_or_a_home_without_zigbee2mqtt_sends_nothing(self, hass, radio_env, broker):
+        res = await _call_tool("enable_zigbee_availability", {}, _light_access_key(cap_radio_write="allow"), hass, _data())
+        assert res[1] == "invalid_request" and "not set up" in _text(res)
+        hass.config.components.add("mqtt")
+        res = await _call_tool("enable_zigbee_availability", {}, _light_access_key(cap_radio_write="deny"), hass, _data())
+        assert res[1] == "denied" and broker.published == []
+        out = await async_execute_approved_tool("enable_zigbee_availability", {}, _light_access_key(cap_radio_write="deny"),
+                                                hass, _data())
+        assert out[1] == "denied" and broker.published == []
+
+
+async def test_a_request_waits_until_home_assistant_has_subscribed_to_its_reply(hass, monkeypatch):
+    """Home Assistant sends subscriptions after a cooldown; publishing before that loses a fast reply."""
+    from homeassistant.components import mqtt
+
+    hass.config.components.add("mqtt")
+    confirmations: list = []
+    monkeypatch.setattr(mqtt, "async_on_subscribe_done", lambda _h, _t, _q, done: confirmations.append(done) or (lambda: None))
+    monkeypatch.setattr(mqtt, "async_subscribe", AsyncMock(return_value=lambda: None))
+    task = asyncio.ensure_future(radio._mqtt_subscribe(hass, "zigbee2mqtt/bridge/response/options", lambda msg: None))
+    await asyncio.sleep(0.05)
+    assert not task.done(), "returned before the subscription was confirmed"
+    confirmations[0]()
+    assert callable(await asyncio.wait_for(task, 1))
+
+    monkeypatch.setattr(radio, "MQTT_SUBSCRIBE_WAIT_SECONDS", 0.01)
+    assert callable(await radio._mqtt_subscribe(hass, "zigbee2mqtt/bridge/response/options", lambda msg: None))
+
+
+def test_availability_saved_but_waiting_for_a_restart_is_not_on_yet():
+    on = {"config": {"availability": {"enabled": True}}}
+    assert radio.z2m_availability_applied(on) is True
+    assert radio.z2m_availability_applied({**on, "restart_required": True}) is False
+    assert radio.z2m_availability_applied({"config": {"availability": {"enabled": False}}}) is False

@@ -192,6 +192,9 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     # runs alone; its map is kept for the next scans to judge.
     FixKind("zigbee_map", "scan_zigbee_topology", lambda args: _string(args, "backend"), plan=False,
             direct=lambda fix: {"backend": fix["target"]}),
+    # Zigbee2MQTT not reporting offline devices: turned on, then Zigbee2MQTT restarts, so it runs alone.
+    FixKind("zigbee_availability", "enable_zigbee_availability", lambda args: "z2m", plan=False,
+            direct=lambda fix: {}),
     # No preferred Thread network: one of the stored ones becomes it; with one stored, nothing to choose.
     FixKind("thread_preferred", "set_thread_preferred_network",
             lambda args: "thread" if _string(args, "extended_pan_id") else None, plan=False,

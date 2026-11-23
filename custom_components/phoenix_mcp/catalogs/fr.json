@@ -2022,7 +2022,8 @@
       "delete_entity.bulk": "Supprimer en bloc les entrées de registre d'entités ({count})",
       "set_device.bulk": "Mettre à jour en bloc les métadonnées de registre des appareils ({count})",
       "thread_preferred": "Changer le réseau Thread préféré",
-      "thread_preferred.network": "Faire de {network} le réseau Thread préféré"
+      "thread_preferred.network": "Faire de {network} le réseau Thread préféré",
+      "zigbee_availability.enable": "Activer le signalement hors ligne dans Zigbee2MQTT et le redémarrer"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2635,7 +2636,9 @@
       "thread_preferred.title": "Changer le réseau Thread préféré",
       "thread_preferred.network.title": "Faire de {network} le réseau Thread préféré",
       "thread_preferred.body": "Les nouveaux appareils Thread rejoindront le réseau préféré. Ceux déjà sur un autre réseau Thread y restent.",
-      "thread_preferred.network.body": "Les nouveaux appareils Thread rejoindront {network}. Ceux déjà sur un autre réseau Thread y restent."
+      "thread_preferred.network.body": "Les nouveaux appareils Thread rejoindront {network}. Ceux déjà sur un autre réseau Thread y restent.",
+      "zigbee_availability.enable.title": "Activer le signalement hors ligne dans Zigbee2MQTT et le redémarrer",
+      "zigbee_availability.enable.body": "Zigbee2MQTT redémarre pour appliquer le réglage. Les appareils Zigbee sont injoignables pendant environ une minute."
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n’est exécutée et la qualité de routage d’un modèle n’est pas testée.",
@@ -3318,7 +3321,8 @@
       "healthRemoveAll": "Mettre en file une approbation qui retire toutes les entités restantes de ce groupe.",
       "healthRemoveOne": "Mettre en file une approbation qui retire cette entité restante.",
       "healthSetSuggestedAreas": "Mettre en file une approbation qui place chaque appareil ici dans la pièce que son nom suggère.",
-      "healthMakePreferred": "Mettre en file une approbation qui rend ce réseau Thread préféré."
+      "healthMakePreferred": "Mettre en file une approbation qui rend ce réseau Thread préféré.",
+      "healthTurnOnAvailability": "Mettre en file une approbation qui active le signalement hors ligne et redémarre Zigbee2MQTT."
     },
     "guide": {
       "title": "Guide",
@@ -3736,7 +3740,12 @@
       "evidenceBorderRouters": "Routeurs de bordure",
       "evidenceChannel": "Canal",
       "makePreferred": "Rendre préféré",
-      "makePreferredExplain": "Home Assistant n'a les identifiants que d'un seul réseau Thread. Le rendre préféré permet à Matter d'y ajouter des appareils Thread. Il attend votre approbation."
+      "makePreferredExplain": "Home Assistant n'a les identifiants que d'un seul réseau Thread. Le rendre préféré permet à Matter d'y ajouter des appareils Thread. Il attend votre approbation.",
+      "turnOnAvailability": "Activer et redémarrer",
+      "turnOnAvailabilityExplain": "L'activer redémarre Zigbee2MQTT, donc les appareils Zigbee sont injoignables pendant environ une minute. Cela attend votre approbation.",
+      "problemZigbeeMqttBacklog": "Zigbee2MQTT avait {count} messages en attente du broker MQTT, donc Home Assistant voit les changements en retard",
+      "manualCheckMqttBroker": "Vérifiez le broker MQTT : son journal, sa charge et l'hôte sur lequel il tourne.",
+      "evidenceQueued": "Messages en attente"
     }
   },
   "notification": {

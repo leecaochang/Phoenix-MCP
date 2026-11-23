@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["证据", "电池图表", "修复"], "sectionKeywords": { "evidence": ["失效的引用", "电池", "图表", "剩余天数", "控制来源", "自动化", "整理", "没有区域", "设备类别", "Zigbee", "网状网络", "路由器", "链路质量", "Thread", "边界路由器"], "actions": ["询问", "忽略", "再次检查", "打开", "绘制网状网络地图", "设为首选"], "judgement": ["判断", "可能正常", "需要处理", "推翻", "理由"] } }
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["证据", "电池图表", "修复"], "sectionKeywords": { "evidence": ["失效的引用", "电池", "图表", "剩余天数", "控制来源", "自动化", "整理", "没有区域", "设备类别", "Zigbee", "网状网络", "路由器", "链路质量", "Thread", "边界路由器"], "actions": ["询问", "忽略", "再次检查", "打开", "绘制网状网络地图", "设为首选", "开启并重启", "MQTT 代理"], "judgement": ["判断", "可能正常", "需要处理", "推翻", "理由"] } }
 ---
 单个发现：哪里出了问题、从何时开始，以及你可以采取的措施。
 
@@ -18,6 +18,8 @@
 无线网络发现来自 Zigbee 网状网络或 Thread。其他设备依赖的路由器会列出它故障时失去通往协调器路径的设备。弱链路会显示它最好的链路质量，范围是 0 到 255。可以移动设备，或在附近加一个市电供电的路由器。
 
 Zigbee2MQTT 不保存网状网络地图。**{{label:health.mapMesh}}** 会把一次网状网络扫描加入队列等待你的批准，扫描运行时网状网络会变慢，在大型网状网络上可能需要几分钟。之后的扫描会使用这张地图，直到它超过一个月。ZHA 会保存自己的地图。
+
+Zigbee2MQTT 不报告离线设备时，失效的插座或灯会一直保留最后的状态。**{{label:health.turnOnAvailability}}** 会把这项更改加入队列等待你的批准。之后 Zigbee2MQTT 会重启，Zigbee 设备大约一分钟内无法访问。等待 MQTT 代理的消息积压意味着 Home Assistant 看到的变化会延迟，请检查代理。
 
 Thread 发现来自 Home Assistant 保存了凭据的 Thread 网络，以及它在本地网络上听到的边界路由器。健康检查不会向网络发送任何内容。Matter 只在首选网络上添加 Thread 设备，也只通过该网络的边界路由器连接它们。
 

@@ -70,6 +70,7 @@ GATE_EXEMPT: dict[str, str] = {
     "edit_energy_config": "Needs a stored Energy preference to change.",
     "install_esphome_firmware": "Needs a running Device Builder add-on.",
     "permit_zigbee_join": ZIGBEE,
+    "enable_zigbee_availability": ZIGBEE,
     "set_thread_preferred_network": "Needs a stored Thread network; test_mcp_radio_tools approves one against Home Assistant's Thread store.",
     "reconfigure_integration": "Needs an integration with a reconfigure flow.",
     "fix_repair": "Needs a fixable repair issue from an integration with a config entry.",

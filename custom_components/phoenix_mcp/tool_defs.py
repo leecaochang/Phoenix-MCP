@@ -1597,6 +1597,18 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         },
     },
     {
+        "name": "enable_zigbee_availability",
+        "description": (
+            "Turn on Zigbee2MQTT's availability setting, so a Zigbee device that stops responding shows as "
+            "unavailable in Home Assistant instead of keeping its last value, then restart Zigbee2MQTT to apply "
+            "it. Zigbee devices cannot be reached for about a minute during the restart. Mains-powered devices "
+            "are pinged after 10 minutes of silence, battery devices are marked offline after 25 hours. Takes "
+            "no arguments; refused when it is on already. Requires cap_radio_write (often admin-confirmed)."
+        ),
+        "cap": "cap_radio_write",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
         "name": "set_thread_preferred_network",
         "description": (
             "Make one of the Thread networks Home Assistant holds credentials for its preferred network, "
@@ -4485,6 +4497,7 @@ _TOOL_ANNOTATIONS: dict[str, dict] = {
     _NATIVE_TOOL_NAMES["HassBroadcast"]: _annot(False, False, False),
     "permit_zigbee_join": _annot(False, False, False),
     "set_thread_preferred_network": _annot(False, False, True),
+    "enable_zigbee_availability": _annot(False, False, True),
     "reconfigure_zigbee_device": _annot(False, True, True),
     "remove_zigbee_device": _annot(False, True, True),
     "set_zigbee_device_options": _annot(False, True, True),

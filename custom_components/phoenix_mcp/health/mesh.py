@@ -27,7 +27,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
 
 from .. import radio as radio_backend
-from ..const import ZIGBEE_TOPOLOGY_LATE_SECONDS, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS
+from ..const import ZIGBEE2MQTT_MQTT_BACKLOG_MIN, ZIGBEE_TOPOLOGY_LATE_SECONDS, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS
 from ..radio import BACKEND_Z2M, BACKEND_ZHA, RadioError
 from ..time_text import parse_datetime
 from ..tools.discovery import _accessible_entity_ids
@@ -201,14 +201,6 @@ async def _retained(ctx: ScanContext, topic: str) -> Any:
         return None
 
 
-def _availability_on(config: Mapping[str, Any]) -> bool:
-    """Zigbee2MQTT 2 keeps ``availability.enabled``; 1.x took a bare true or an object."""
-    value = config.get("availability")
-    if isinstance(value, Mapping):
-        return value.get("enabled", True) is not False
-    return bool(value)
-
-
 async def _z2m(ctx: ScanContext, devices: dict[tuple[str, str], Any], kept: Mapping[str, Any] | None) -> list[Finding]:
     state = await _retained(ctx, "bridge/state")
     online = (state.get("state") if isinstance(state, Mapping) else state) == "online"
@@ -218,8 +210,9 @@ async def _z2m(ctx: ScanContext, devices: dict[tuple[str, str], Any], kept: Mapp
     findings: list[Finding] = []
     info = await _retained(ctx, "bridge/info")
     config = info.get("config") if isinstance(info, Mapping) else None
-    if isinstance(config, Mapping) and not _availability_on(config):
-        findings.append(_bridge_finding("zigbee_availability_off", "medium", "zigbee2mqtt_setting"))
+    if isinstance(config, Mapping) and not radio_backend.z2m_availability_applied(dict(info)):
+        findings.append(Finding(SECTION, "zigbee_availability_off", "medium", "system", _BRIDGE, "Zigbee2MQTT",
+                                fix={"kind": "zigbee_availability", "tool": "enable_zigbee_availability", "target": "z2m"}))
 
     entries = await _retained(ctx, "bridge/devices")
     entries = [item for item in entries if isinstance(item, Mapping)] if isinstance(entries, list) else []
@@ -237,6 +230,13 @@ async def _z2m(ctx: ScanContext, devices: dict[tuple[str, str], Any], kept: Mapp
             findings.append(_device_finding(ctx, device, "zigbee_interview_failed", "low", manual="device_visit"))
 
     health = await _retained(ctx, "bridge/health")
+    mqtt = health.get("mqtt") if isinstance(health, Mapping) else None
+    queued = mqtt.get("queued") if isinstance(mqtt, Mapping) else None
+    if isinstance(queued, int) and not isinstance(queued, bool) and queued >= ZIGBEE2MQTT_MQTT_BACKLOG_MIN:
+        # Zigbee2MQTT sends this report through the same broker connection, so a backlog still
+        # there when the report got out is one the broker has been slow to take.
+        findings.append(_bridge_finding("zigbee_mqtt_backlog", "medium", "check_mqtt_broker",
+                                        params={"count": queued}, evidence={"queued": queued}))
     if isinstance(health, Mapping) and isinstance(health.get("devices"), Mapping):
         uptime = (health.get("process") or {}).get("uptime_sec") if isinstance(health.get("process"), Mapping) else None
         days = round(uptime / 86400, 1) if isinstance(uptime, (int, float)) and uptime > 0 else None

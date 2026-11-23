@@ -2043,6 +2043,75 @@ async def _execute_set_thread_preferred_network(
     return _tool_success(json.dumps(body)), "allowed", f"thread:{result['extended_pan_id']}"
 
 
+async def _resolve_enable_availability(hass: HomeAssistant) -> tuple[dict, str, str] | None:
+    """Why availability cannot be turned on now, or None when it can; nothing is changed."""
+    tool = "enable_zigbee_availability"
+    if not radio_backend.z2m_present(hass):
+        return _tool_error("Zigbee2MQTT is not set up."), "invalid_request", tool
+    try:
+        enabled = await radio_backend.async_z2m_availability_enabled(hass)
+    except RadioError:
+        return _tool_error("Zigbee2MQTT's settings could not be read; is it running?"), "invalid_request", tool
+    if enabled:
+        return _tool_error("Zigbee2MQTT already reports offline devices."), "invalid_request", tool
+    return None
+
+
+async def _build_diff_enable_zigbee_availability(hass: HomeAssistant) -> dict:
+    del hass
+    return {
+        "kind": "system_action",
+        **_summary("zigbee_availability.enable"),
+        "target": {"type": "system", "id": "zigbee:z2m", "label": "Zigbee2MQTT"},
+        "preview": {
+            "setting": "availability.enabled: true",
+            "restart": True,
+            "warning": "Zigbee2MQTT restarts to apply it; Zigbee devices cannot be reached for about a minute.",
+        },
+    }
+
+
+async def _tool_enable_zigbee_availability(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    """MCP tool: turn on Zigbee2MQTT's offline reporting and restart it (Confirm-eligible)."""
+    if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "enable_zigbee_availability"
+    if (refused := await _resolve_enable_availability(hass)) is not None:
+        return refused
+    blocked = await _gate(
+        "cap_radio_write", access_key, hass, data,
+        tool_name="enable_zigbee_availability", args=args, request_id=request_id,
+        client_ip=client_ip, diff=lambda: _build_diff_enable_zigbee_availability(hass),
+    )
+    if blocked is not None:
+        return blocked
+    return await _execute_enable_zigbee_availability(args, access_key, hass, data)
+
+
+@write_boundary
+async def _execute_enable_zigbee_availability(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData
+) -> tuple[dict, str, str]:
+    del args, data
+    if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "enable_zigbee_availability"
+    if (refused := await _resolve_enable_availability(hass)) is not None:
+        return refused
+    _set_progress_status("Turning on offline reporting and restarting Zigbee2MQTT; Zigbee devices pause for about a minute.")
+    try:
+        result = await radio_backend.async_enable_z2m_availability(hass)
+    except RadioError as exc:
+        _LOGGER.error("enable_zigbee_availability failed: %s", _scrub_log_text(str(exc)))
+        return _tool_error(str(exc)), "invalid_request", "zigbee:z2m"
+    body = {"success": result["enabled"] is True, **result}
+    if result["enabled"] is not True:
+        body["message"] = ("Zigbee2MQTT took the setting, but it did not report offline reporting on "
+                           "after its restart in time. Check it in Zigbee2MQTT before retrying.")
+    return _tool_success(json.dumps(body)), "allowed", "zigbee:z2m"
+
+
 async def _tool_get_zigbee_groups(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant
 ) -> tuple[dict, str, str]:

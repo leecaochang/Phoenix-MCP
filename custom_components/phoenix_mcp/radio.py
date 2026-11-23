@@ -30,10 +30,12 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 
 from .const import (
+    MQTT_SUBSCRIBE_WAIT_SECONDS,
     Z2M_BASE_TOPIC,
     Z2M_DEVICE_OPTIONS_RESPONSE_TIMEOUT_SECONDS,
     Z2M_REQUEST_TIMEOUT_SECONDS,
     Z2M_RETAINED_READ_TIMEOUT_SECONDS,
+    ZIGBEE2MQTT_RESTART_WAIT_SECONDS,
     ZIGBEE_CONFIRM_SECONDS,
     ZIGBEE_PERMIT_END_TOLERANCE_SECONDS,
     ZIGBEE_TOPOLOGY_LATE_SECONDS,
@@ -220,12 +222,28 @@ def visible_zigbee_device_map(hass: HomeAssistant, accessible_entity_ids: set[st
 
 
 async def _mqtt_subscribe(hass: HomeAssistant, topic: str, msg_callback: Callable) -> Callable:
-    """Subscribe to an MQTT topic via HA's public mqtt API; returns unsubscribe."""
+    """Subscribe to an MQTT topic via HA's public mqtt API and wait until the broker has it.
+
+    Home Assistant batches new subscriptions and sends them a moment later, so a request
+    published straight after subscribing could be answered before its reply topic is
+    subscribed, and the reply lost. Returns unsubscribe.
+    """
     require_component(hass, "mqtt")
     # Local: optional component, imported only when this path runs.
     from homeassistant.components import mqtt
 
-    return await mqtt.async_subscribe(hass, topic, msg_callback)
+    done = asyncio.Event()
+    stop_watching = mqtt.async_on_subscribe_done(hass, topic, 0, done.set)
+    try:
+        unsubscribe = await mqtt.async_subscribe(hass, topic, msg_callback)
+        try:
+            await asyncio.wait_for(done.wait(), MQTT_SUBSCRIBE_WAIT_SECONDS)
+        except TimeoutError:
+            # Not confirmed in time: carry on, as before; a reply may still arrive.
+            _LOGGER.debug("MQTT subscription to %s not confirmed in time", topic)
+    finally:
+        stop_watching()
+    return unsubscribe
 
 
 async def _mqtt_publish(hass: HomeAssistant, topic: str, payload: str) -> None:
@@ -2487,6 +2505,76 @@ async def async_remove_zigbee_group(
         raise RadioError(
             "Timed out waiting for Zigbee2MQTT to confirm group removal. Read groups again before retrying."
         ) from exc
+
+
+def z2m_availability_on(config: dict[str, Any]) -> bool:
+    """Zigbee2MQTT 2 keeps ``availability.enabled``; 1.x took a bare true or an object."""
+    value = config.get("availability")
+    if isinstance(value, dict):
+        return value.get("enabled", True) is not False
+    return bool(value)
+
+
+def z2m_availability_applied(info: dict[str, Any]) -> bool:
+    """Availability on and in effect: Zigbee2MQTT starts its availability timers only when it
+    starts, so a saved setting waiting for a restart (``restart_required``) is not on yet."""
+    config = info.get("config")
+    if not isinstance(config, dict):
+        raise RadioError("Unexpected Zigbee2MQTT bridge info payload.")
+    return z2m_availability_on(config) and info.get("restart_required") is not True
+
+
+async def async_z2m_availability_enabled(hass: HomeAssistant) -> bool:
+    """Whether Zigbee2MQTT reports offline devices, from its retained bridge info."""
+    info = await async_z2m_retained(hass, "bridge/info")
+    if not isinstance(info, dict):
+        raise RadioError("Unexpected Zigbee2MQTT bridge info payload.")
+    return z2m_availability_applied(info)
+
+
+async def async_enable_z2m_availability(hass: HomeAssistant) -> dict[str, Any]:
+    """Turn on Zigbee2MQTT availability and restart it so the setting applies.
+
+    Zigbee2MQTT marks ``availability.enabled`` as needing a restart: its availability timers
+    start only when it starts. The restart request is answered first and the restart follows in
+    the same process, which publishes its bridge state offline and then online again. The result
+    says whether that restart was seen and whether the republished settings have it on.
+    """
+    data = await async_z2m_request(hass, "options", {"options": {"availability": {"enabled": True}}})
+    restarted = False
+    if data.get("restart_required") is not False:
+        seen: list[str] = []
+        back = asyncio.Event()
+
+        @callback
+        def _state(msg: Any) -> None:
+            value = _parse_json(getattr(msg, "payload", None))
+            state = value.get("state") if isinstance(value, dict) else value
+            seen.append(str(state))
+            if state == "online" and "offline" in seen:
+                back.set()
+
+        try:
+            unsubscribe = await _mqtt_subscribe(hass, f"{Z2M_BASE_TOPIC}/bridge/state", _state)
+        except Exception as exc:  # broker/integration unavailable
+            raise RadioError(f"MQTT is not available: {exc}") from exc
+        try:
+            await async_z2m_request(hass, "restart", {})
+            try:
+                await asyncio.wait_for(back.wait(), ZIGBEE2MQTT_RESTART_WAIT_SECONDS)
+                restarted = True
+            except TimeoutError:
+                restarted = False
+        finally:
+            unsubscribe()
+    else:
+        restarted = True
+    try:
+        on = await async_z2m_availability_enabled(hass)
+    except RadioError:
+        on = None
+    # On only once it was seen applied: a setting Zigbee2MQTT holds but has not restarted for is off.
+    return {"restarted": restarted, "enabled": None if on is None else (on and restarted)}
 
 
 async def async_permit_join(

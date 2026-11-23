@@ -772,7 +772,8 @@
       "delete_entity.bulk": "Registervermeldingen van entiteiten in bulk verwijderen ({count})",
       "set_device.bulk": "Apparaatregistergegevens van apparaten in bulk bijwerken ({count})",
       "thread_preferred": "Voorkeurs-Thread-netwerk wijzigen",
-      "thread_preferred.network": "{network} het voorkeurs-Thread-netwerk maken"
+      "thread_preferred.network": "{network} het voorkeurs-Thread-netwerk maken",
+      "zigbee_availability.enable": "Offline-meldingen in Zigbee2MQTT aanzetten en herstarten"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -2722,7 +2723,9 @@
       "thread_preferred.title": "Voorkeurs-Thread-netwerk wijzigen",
       "thread_preferred.network.title": "{network} het voorkeurs-Thread-netwerk maken",
       "thread_preferred.body": "Nieuwe Thread-apparaten sluiten zich aan bij het voorkeursnetwerk. Apparaten die al op een ander Thread-netwerk zitten, blijven daar.",
-      "thread_preferred.network.body": "Nieuwe Thread-apparaten sluiten zich aan bij {network}. Apparaten die al op een ander Thread-netwerk zitten, blijven daar."
+      "thread_preferred.network.body": "Nieuwe Thread-apparaten sluiten zich aan bij {network}. Apparaten die al op een ander Thread-netwerk zitten, blijven daar.",
+      "zigbee_availability.enable.title": "Offline-meldingen in Zigbee2MQTT aanzetten en herstarten",
+      "zigbee_availability.enable.body": "Zigbee2MQTT herstart om de instelling toe te passen. Zigbee-apparaten zijn ongeveer een minuut niet bereikbaar."
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",
@@ -3405,7 +3408,8 @@
       "healthRemoveAll": "Eén goedkeuring in de wachtrij zetten die alle overgebleven entiteiten in deze groep verwijdert.",
       "healthRemoveOne": "Een goedkeuring in de wachtrij zetten die deze overgebleven entiteit verwijdert.",
       "healthSetSuggestedAreas": "Eén goedkeuring in de wachtrij zetten die elk apparaat hier naar de ruimte verplaatst die zijn naam aangeeft.",
-      "healthMakePreferred": "Zet een goedkeuring in de wachtrij die dit Thread-netwerk het voorkeursnetwerk maakt."
+      "healthMakePreferred": "Zet een goedkeuring in de wachtrij die dit Thread-netwerk het voorkeursnetwerk maakt.",
+      "healthTurnOnAvailability": "Zet een goedkeuring in de wachtrij die offline-meldingen aanzet en Zigbee2MQTT herstart."
     },
     "guide": {
       "title": "Gids",
@@ -3823,7 +3827,12 @@
       "evidenceBorderRouters": "Borderrouters",
       "evidenceChannel": "Kanaal",
       "makePreferred": "Voorkeur maken",
-      "makePreferredExplain": "Home Assistant heeft inloggegevens voor maar één Thread-netwerk. Als je het de voorkeur geeft, kan Matter er Thread-apparaten aan toevoegen. Het wacht op je goedkeuring."
+      "makePreferredExplain": "Home Assistant heeft inloggegevens voor maar één Thread-netwerk. Als je het de voorkeur geeft, kan Matter er Thread-apparaten aan toevoegen. Het wacht op je goedkeuring.",
+      "turnOnAvailability": "Aanzetten en herstarten",
+      "turnOnAvailabilityExplain": "Aanzetten herstart Zigbee2MQTT, dus Zigbee-apparaten zijn ongeveer een minuut niet bereikbaar. Het wacht op je goedkeuring.",
+      "problemZigbeeMqttBacklog": "Zigbee2MQTT had {count} berichten die op de MQTT-broker wachtten, dus Home Assistant ziet wijzigingen te laat",
+      "manualCheckMqttBroker": "Controleer de MQTT-broker: het logboek, de belasting en de host waarop hij draait.",
+      "evidenceQueued": "Wachtende berichten"
     }
   }
 }

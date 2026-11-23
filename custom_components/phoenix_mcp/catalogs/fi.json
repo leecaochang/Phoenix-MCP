@@ -949,7 +949,9 @@
       "thread_preferred.title": "Vaihda ensisijainen Thread-verkko",
       "thread_preferred.network.title": "Tee verkosta {network} ensisijainen Thread-verkko",
       "thread_preferred.body": "Uudet Thread-laitteet liittyvät ensisijaiseen verkkoon. Toisessa Thread-verkossa jo olevat laitteet pysyvät siellä.",
-      "thread_preferred.network.body": "Uudet Thread-laitteet liittyvät verkkoon {network}. Toisessa Thread-verkossa jo olevat laitteet pysyvät siellä."
+      "thread_preferred.network.body": "Uudet Thread-laitteet liittyvät verkkoon {network}. Toisessa Thread-verkossa jo olevat laitteet pysyvät siellä.",
+      "zigbee_availability.enable.title": "Ota Zigbee2MQTT:n offline-ilmoitukset käyttöön ja käynnistä se uudelleen",
+      "zigbee_availability.enable.body": "Zigbee2MQTT käynnistyy uudelleen asetuksen käyttöön ottamiseksi. Zigbee-laitteita ei tavoiteta noin minuuttiin."
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -1809,7 +1811,8 @@
       "delete_entity.bulk": "Poista entiteettien rekisterimerkinnät kerralla ({count})",
       "set_device.bulk": "Päivitä laiterekisterin tiedot laitteille kerralla ({count})",
       "thread_preferred": "Vaihda ensisijainen Thread-verkko",
-      "thread_preferred.network": "Tee verkosta {network} ensisijainen Thread-verkko"
+      "thread_preferred.network": "Tee verkosta {network} ensisijainen Thread-verkko",
+      "zigbee_availability.enable": "Ota Zigbee2MQTT:n offline-ilmoitukset käyttöön ja käynnistä se uudelleen"
     },
     "inject": {
       "mesaProfile": "MESA-profiili",
@@ -3324,7 +3327,8 @@
       "healthRemoveAll": "Lisää jonoon yksi hyväksyntä, joka poistaa tämän ryhmän kaikki jäänteenä olevat entiteetit.",
       "healthRemoveOne": "Lisää jonoon hyväksyntä, joka poistaa tämän jäänteenä olevan entiteetin.",
       "healthSetSuggestedAreas": "Lisää jonoon yksi hyväksyntä, joka siirtää jokaisen laitteen sen nimen ehdottamalle alueelle.",
-      "healthMakePreferred": "Lisää jonoon hyväksyntä, joka tekee tästä Thread-verkosta ensisijaisen."
+      "healthMakePreferred": "Lisää jonoon hyväksyntä, joka tekee tästä Thread-verkosta ensisijaisen.",
+      "healthTurnOnAvailability": "Lisää jonoon hyväksyntä, joka ottaa offline-ilmoitukset käyttöön ja käynnistää Zigbee2MQTT:n uudelleen."
     },
     "guide": {
       "title": "Opas",
@@ -3742,7 +3746,12 @@
       "evidenceBorderRouters": "Reunareitittimet",
       "evidenceChannel": "Kanava",
       "makePreferred": "Tee ensisijaiseksi",
-      "makePreferredExplain": "Home Assistantilla on tunnistetiedot vain yhteen Thread-verkkoon. Kun se tehdään ensisijaiseksi, Matter voi lisätä siihen Thread-laitteita. Se odottaa hyväksyntääsi."
+      "makePreferredExplain": "Home Assistantilla on tunnistetiedot vain yhteen Thread-verkkoon. Kun se tehdään ensisijaiseksi, Matter voi lisätä siihen Thread-laitteita. Se odottaa hyväksyntääsi.",
+      "turnOnAvailability": "Ota käyttöön ja käynnistä uudelleen",
+      "turnOnAvailabilityExplain": "Käyttöön ottaminen käynnistää Zigbee2MQTT:n uudelleen, joten Zigbee-laitteita ei tavoiteta noin minuuttiin. Se odottaa hyväksyntääsi.",
+      "problemZigbeeMqttBacklog": "Zigbee2MQTT:llä oli {count} viestiä odottamassa MQTT-välittäjää, joten Home Assistant näkee muutokset myöhässä",
+      "manualCheckMqttBroker": "Tarkista MQTT-välittäjä: sen loki, sen kuormitus ja palvelin, jolla se toimii.",
+      "evidenceQueued": "Odottavat viestit"
     }
   },
   "voice": {
