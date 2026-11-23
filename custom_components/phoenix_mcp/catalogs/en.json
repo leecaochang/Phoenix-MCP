@@ -1010,7 +1010,8 @@
       "healthPlacesForgetUser": "Forget this user's places, so their sign-ins from outside are reported again.",
       "healthPlacesForgetAll": "Forget every place; the next checkup learns them again.",
       "healthForgetPlace": "Forget this place, so a sign-in from it is reported again at the next checkup.",
-      "healthSetOutside": "Asks OSV about custom integrations' packages, reads Core release notes, and downloads DB-IP location data. Off by default."
+      "healthSetOutside": "Asks OSV about custom integrations' packages, reads Core release notes, and downloads DB-IP location data. Off by default.",
+      "healthMapMatter": "Queue one Matter network map for your approval."
     },
     "guide": {
       "title": "Guide",
@@ -3911,7 +3912,14 @@
       "unusualDataCentre": "A data centre, cloud or VPN network none of the usual sign-in places uses.",
       "problemSigninAddressesHidden": "Sign-ins arrive through a proxy that hides where people are: {count}",
       "manualForwardedHeaders": "Turn on forwarded headers in Home Assistant's network settings and trust the proxy's address, so each visitor's own address reaches Home Assistant.",
-      "evidenceProxyAddresses": "Proxy addresses"
+      "evidenceProxyAddresses": "Proxy addresses",
+      "problemMatterMeshUnmapped": "The Matter network isn't mapped, so routers other devices depend on and weak links can't be found",
+      "problemMatterSinglePoint": "If this Thread router fails, {count} Matter devices lose their path to a border router",
+      "problemMatterWeakLink": "Every Matter link this device has is weak",
+      "problemMatterUnreachable": "The Matter server can't reach this device, though its entities still show values",
+      "mapMatter": "Map the Matter network",
+      "mapMatterExplain": "Mapping asks every Matter device for its neighbours, to find routers other devices depend on and weak links. The Thread mesh is busier while it runs, and it runs only after you approve it.",
+      "evidenceRssi": "Best signal (RSSI)"
     }
   },
   "notification": {

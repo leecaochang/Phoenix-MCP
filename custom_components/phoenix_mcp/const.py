@@ -1737,6 +1737,7 @@ HEALTH_GRANT_EXECUTION_MARGIN_SECONDS = 120
 # Fixes that run longer need their own run time on top: a mesh scan may wait its whole timeout.
 HEALTH_EXECUTION_MARGINS = MappingProxyType({
     "scan_zigbee_topology": ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
+    "scan_matter_topology": MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
     "enable_zigbee_availability": ZIGBEE2MQTT_RESTART_WAIT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
 })
 HEALTH_KEY_PREFIX = "health_"

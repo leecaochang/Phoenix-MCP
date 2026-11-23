@@ -3363,7 +3363,8 @@
       "healthPlacesForgetUser": "Unohtaa tämän käyttäjän paikat, jolloin hänen kirjautumisistaan ulkoa ilmoitetaan taas.",
       "healthPlacesForgetAll": "Unohtaa kaikki paikat; seuraava tarkistus oppii ne uudelleen.",
       "healthForgetPlace": "Unohtaa tämän paikan, jolloin kirjautumisesta sieltä ilmoitetaan seuraavassa tarkistuksessa.",
-      "healthSetOutside": "Kysyy OSV:ltä mukautettujen integraatioiden paketeista, lukee Coren julkaisutiedot ja lataa DB-IP:n sijaintitiedot. Oletuksena pois."
+      "healthSetOutside": "Kysyy OSV:ltä mukautettujen integraatioiden paketeista, lukee Coren julkaisutiedot ja lataa DB-IP:n sijaintitiedot. Oletuksena pois.",
+      "healthMapMatter": "Lisää yksi Matter-verkon kartoitus jonoon hyväksyttäväksesi."
     },
     "guide": {
       "title": "Opas",
@@ -3899,7 +3900,14 @@
       "unusualDataCentre": "Konesali-, pilvi- tai VPN-verkko, jota mikään tavallisista kirjautumispaikoista ei käytä.",
       "problemSigninAddressesHidden": "Kirjautumiset tulevat välityspalvelimen kautta, joka piilottaa, missä ihmiset ovat: {count}",
       "manualForwardedHeaders": "Ota välitetyt otsakkeet käyttöön Home Assistantin verkkoasetuksissa ja luota välityspalvelimen osoitteeseen, jotta jokaisen kävijän oma osoite tavoittaa Home Assistantin.",
-      "evidenceProxyAddresses": "Välityspalvelimen osoitteet"
+      "evidenceProxyAddresses": "Välityspalvelimen osoitteet",
+      "problemMatterMeshUnmapped": "Matter-verkkoa ei ole kartoitettu, joten reitittimiä, joista muut laitteet riippuvat, ja heikkoja yhteyksiä ei löydetä",
+      "problemMatterSinglePoint": "Jos tämä Thread-reititin vikaantuu, {count} Matter-laitetta menettää reittinsä reunareitittimeen",
+      "problemMatterWeakLink": "Tämän laitteen kaikki Matter-yhteydet ovat heikkoja",
+      "problemMatterUnreachable": "Matter-palvelin ei tavoita tätä laitetta, vaikka sen entiteetit näyttävät yhä arvoja",
+      "mapMatter": "Kartoita Matter-verkko",
+      "mapMatterExplain": "Kartoitus kysyy jokaiselta Matter-laitteelta sen naapurit löytääkseen reitittimet, joista muut laitteet riippuvat, ja heikot yhteydet. Thread-verkko on kuormitetumpi sen aikana, ja se suoritetaan vasta, kun olet hyväksynyt sen.",
+      "evidenceRssi": "Paras signaali (RSSI)"
     }
   },
   "voice": {

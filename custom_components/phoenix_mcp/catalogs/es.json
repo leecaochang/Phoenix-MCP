@@ -3357,7 +3357,8 @@
       "healthPlacesForgetUser": "Olvida los lugares de este usuario, para que se vuelvan a informar sus inicios de sesión externos.",
       "healthPlacesForgetAll": "Olvida todos los lugares; la próxima revisión los vuelve a aprender.",
       "healthForgetPlace": "Olvida este lugar, para que un inicio de sesión desde él se informe en la próxima revisión.",
-      "healthSetOutside": "Consulta a OSV los paquetes de integraciones personalizadas, lee notas de Core y descarga datos de ubicación de DB-IP. Desactivado por defecto."
+      "healthSetOutside": "Consulta a OSV los paquetes de integraciones personalizadas, lee notas de Core y descarga datos de ubicación de DB-IP. Desactivado por defecto.",
+      "healthMapMatter": "Poner en cola un mapeo de la red Matter para su aprobación."
     },
     "guide": {
       "title": "Guía",
@@ -3893,7 +3894,14 @@
       "unusualDataCentre": "Una red de centro de datos, nube o VPN que no usa ninguno de los lugares habituales.",
       "problemSigninAddressesHidden": "Los inicios de sesión llegan a través de un proxy que oculta dónde está la gente: {count}",
       "manualForwardedHeaders": "Activa los encabezados reenviados en la configuración de red de Home Assistant y confía en la dirección del proxy, para que la dirección propia de cada visitante llegue a Home Assistant.",
-      "evidenceProxyAddresses": "Direcciones del proxy"
+      "evidenceProxyAddresses": "Direcciones del proxy",
+      "problemMatterMeshUnmapped": "La red Matter no está mapeada, así que no se pueden encontrar los routers de los que dependen otros dispositivos ni los enlaces débiles",
+      "problemMatterSinglePoint": "Si este router Thread falla, {count} dispositivos Matter pierden su camino hacia un router de borde",
+      "problemMatterWeakLink": "Todos los enlaces Matter de este dispositivo son débiles",
+      "problemMatterUnreachable": "El servidor Matter no puede comunicarse con este dispositivo, aunque sus entidades siguen mostrando valores",
+      "mapMatter": "Mapear la red Matter",
+      "mapMatterExplain": "El mapeo pregunta a cada dispositivo Matter por sus vecinos para encontrar los routers de los que dependen otros dispositivos y los enlaces débiles. La malla Thread está más ocupada mientras se ejecuta, y solo se ejecuta después de que usted lo apruebe.",
+      "evidenceRssi": "Mejor señal (RSSI)"
     }
   },
   "notification": {

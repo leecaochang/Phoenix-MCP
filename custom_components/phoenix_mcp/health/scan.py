@@ -102,7 +102,7 @@ def build_scope(findings: list[dict[str, Any]], prohibited: frozenset[str], key:
             entities.add(target)
         elif fix["kind"] in ("unused_helper", "unused_script") and isinstance(fix.get("entity"), str):
             entities.add(fix["entity"])
-        # zigbee_map writes nothing: the scan reads only what the grant reads, after an approval.
+        # zigbee_map and matter_map write nothing: the scan reads only what the grant reads, after an approval.
         paths = tuple(item for item in fix.get("paths") or fix.get("choices") or [] if isinstance(item, str))
         if target:
             bindings.append(FixBinding(str(finding.get("ref")), kind.name, kind.tool, target,

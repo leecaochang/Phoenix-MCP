@@ -3357,7 +3357,8 @@
       "healthPlacesForgetUser": "忘记此用户的地点，使其来自外部的登录再次被报告。",
       "healthPlacesForgetAll": "忘记所有地点；下一次检查会重新学习。",
       "healthForgetPlace": "忘记此地点，使来自它的登录在下一次检查时被报告。",
-      "healthSetOutside": "向 OSV 查询自定义集成的软件包，读取 Core 发行说明，并下载 DB-IP 位置数据。默认关闭。"
+      "healthSetOutside": "向 OSV 查询自定义集成的软件包，读取 Core 发行说明，并下载 DB-IP 位置数据。默认关闭。",
+      "healthMapMatter": "将一次 Matter 网络图绘制加入队列，等待你的批准。"
     },
     "guide": {
       "title": "指南",
@@ -3893,7 +3894,14 @@
       "unusualDataCentre": "一个常用登录地点都未使用过的数据中心、云或 VPN 网络。",
       "problemSigninAddressesHidden": "登录经过一个会隐藏用户位置的代理：{count}",
       "manualForwardedHeaders": "在 Home Assistant 的网络设置中开启转发头并信任代理的地址，使每位访问者自己的地址能传到 Home Assistant。",
-      "evidenceProxyAddresses": "代理地址"
+      "evidenceProxyAddresses": "代理地址",
+      "problemMatterMeshUnmapped": "Matter 网络尚未绘制，因此无法找出其他设备依赖的路由器和弱链路",
+      "problemMatterSinglePoint": "如果此 Thread 路由器故障，{count} 个 Matter 设备将失去通往边界路由器的路径",
+      "problemMatterWeakLink": "此设备的所有 Matter 链路都很弱",
+      "problemMatterUnreachable": "Matter 服务器无法连接此设备，但它的实体仍显示数值",
+      "mapMatter": "绘制 Matter 网络图",
+      "mapMatterExplain": "绘制网络图会询问每个 Matter 设备的相邻设备，以找出其他设备依赖的路由器和弱链路。运行期间 Thread 网络会更繁忙，并且只在你批准后运行。",
+      "evidenceRssi": "最佳信号（RSSI）"
     }
   },
   "notification": {

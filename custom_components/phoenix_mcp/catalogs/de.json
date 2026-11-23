@@ -3357,7 +3357,8 @@
       "healthPlacesForgetUser": "Vergisst die Orte dieses Benutzers, sodass seine Anmeldungen von außen wieder gemeldet werden.",
       "healthPlacesForgetAll": "Vergisst alle Orte; die nächste Prüfung lernt sie neu.",
       "healthForgetPlace": "Vergisst diesen Ort, sodass eine Anmeldung von dort bei der nächsten Prüfung wieder gemeldet wird.",
-      "healthSetOutside": "Fragt OSV nach Paketen benutzerdefinierter Integrationen, liest Core-Versionshinweise und lädt DB-IP-Standortdaten. Standardmäßig aus."
+      "healthSetOutside": "Fragt OSV nach Paketen benutzerdefinierter Integrationen, liest Core-Versionshinweise und lädt DB-IP-Standortdaten. Standardmäßig aus.",
+      "healthMapMatter": "Eine Kartierung des Matter-Netzwerks zur Genehmigung einreihen."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3893,7 +3894,14 @@
       "unusualDataCentre": "Ein Rechenzentrums-, Cloud- oder VPN-Netz, das keiner der üblichen Anmeldeorte nutzt.",
       "problemSigninAddressesHidden": "Anmeldungen kommen über einen Proxy, der verbirgt, wo Personen sind: {count}",
       "manualForwardedHeaders": "Schalten Sie in den Netzwerkeinstellungen von Home Assistant weitergeleitete Header ein und vertrauen Sie der Adresse des Proxys, damit die eigene Adresse jedes Besuchers Home Assistant erreicht.",
-      "evidenceProxyAddresses": "Proxy-Adressen"
+      "evidenceProxyAddresses": "Proxy-Adressen",
+      "problemMatterMeshUnmapped": "Das Matter-Netzwerk ist nicht kartiert, daher lassen sich Router, von denen andere Geräte abhängen, und schwache Verbindungen nicht finden",
+      "problemMatterSinglePoint": "Fällt dieser Thread-Router aus, verlieren {count} Matter-Geräte ihren Weg zu einem Border-Router",
+      "problemMatterWeakLink": "Jede Matter-Verbindung dieses Geräts ist schwach",
+      "problemMatterUnreachable": "Der Matter-Server erreicht dieses Gerät nicht, obwohl seine Entitäten noch Werte zeigen",
+      "mapMatter": "Matter-Netzwerk kartieren",
+      "mapMatterExplain": "Die Kartierung fragt jedes Matter-Gerät nach seinen Nachbarn, um Router zu finden, von denen andere Geräte abhängen, und schwache Verbindungen. Das Thread-Netz ist währenddessen stärker ausgelastet, und sie läuft erst, nachdem Sie sie genehmigt haben.",
+      "evidenceRssi": "Bestes Signal (RSSI)"
     }
   },
   "notification": {

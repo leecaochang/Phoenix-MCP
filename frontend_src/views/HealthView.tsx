@@ -126,6 +126,10 @@ const PROBLEM_KEYS: Record<string, string> = {
   zigbee_backup_old: "health.problemZigbeeBackupOld",
   zigbee_backup_none: "health.problemZigbeeBackupNone",
   zigbee_mqtt_backlog: "health.problemZigbeeMqttBacklog",
+  matter_mesh_unmapped: "health.problemMatterMeshUnmapped",
+  matter_single_point: "health.problemMatterSinglePoint",
+  matter_weak_link: "health.problemMatterWeakLink",
+  matter_unreachable: "health.problemMatterUnreachable",
   signin_failed: "health.problemSigninFailed",
   signin_bans_off: "health.problemSigninBansOff",
   signin_admin_no_mfa: "health.problemSigninAdminNoMfa",
@@ -657,6 +661,7 @@ function haPath(finding: HealthFinding): string | null {
     // A network as a whole: its own page in Home Assistant, never the log.
     if (finding.object_id.startsWith("thread")) return "/config/thread";
     if (finding.object_id.startsWith("zha")) return "/config/zha/dashboard";
+    if (finding.object_id.startsWith("matter")) return "/config/matter/dashboard";
     return "/config/integrations/integration/mqtt";
   }
   switch (finding.object_kind) {
@@ -698,6 +703,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   backup_destinations: "health.evidenceBackupDestinations",
   unreadable_locations: "health.evidenceUnreadableLocations",
   lqi: "health.evidenceLqi",
+  rssi: "health.evidenceRssi",
   map_taken: "health.evidenceMapTaken",
   leaves: "health.evidenceLeaves",
   rejoins: "health.evidenceRejoins",
@@ -903,6 +909,7 @@ function GroupFix({ h, members }: { h: HealthState; members: HealthFinding[] }) 
 /** Fixes the panel queues for approval itself: nothing to choose, so no agent is needed. */
 const DIRECT_FIXES: Record<string, { label: string; help: string; explain: string }> = {
   zigbee_map: { label: "health.mapMesh", help: "help.healthMapMesh", explain: "health.mapMeshExplain" },
+  matter_map: { label: "health.mapMatter", help: "help.healthMapMatter", explain: "health.mapMatterExplain" },
   entity_remove: { label: "health.removeOne", help: "help.healthRemoveOne", explain: "health.removeExplain" },
   unused_helper: { label: "health.removeOne", help: "help.healthRemoveUnused", explain: "health.removeUnusedExplain" },
   unused_script: { label: "health.removeOne", help: "help.healthRemoveUnused", explain: "health.removeUnusedExplain" },

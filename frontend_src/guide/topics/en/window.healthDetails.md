@@ -31,6 +31,10 @@ When Zigbee2MQTT doesn't report offline devices, a dead plug or light keeps its 
 
 A Thread finding comes from the Thread networks Home Assistant holds credentials for and the border routers it hears on your local network. Health sends nothing to the network. Matter adds Thread devices only on the preferred network, and reaches them only through that network's border routers.
 
+A Matter finding comes from the map the Matter server keeps, so Health sends nothing to the devices. It names Thread routers other devices depend on, devices whose every link is weak, and devices the Matter server can't reach while their entities still show values.
+
+When there is no map, or it is a month old, **{{label:health.mapMatter}}** queues one map for your approval. It asks every Matter device for its neighbours, and the Thread mesh is busier while it runs.
+
 With no preferred network, the agent makes one of the stored networks preferred; with one stored, **{{label:health.makePreferred}}** queues it for your approval. Fix the others in Home Assistant or in the border routers' own apps.
 
 A mesh scan starts only with at least seven minutes of Health access left; **{{label:health.accessExtend}}** first when it is close.
@@ -71,6 +75,7 @@ The [review](guide:window.healthSummary#review)'s verdict and its reason. When t
 - **{{label:health.openInHa}}** opens the item in Home Assistant.
 - **{{label:health.checkAgain}}** scans this finding's section again. It needs your Health access.
 - **{{label:health.mapMesh}}** queues the Zigbee mesh scan for your approval, without the agent. **{{label:health.reviewApproval}}** then opens that request in Approvals.
+- **{{label:health.mapMatter}}** queues the Matter map for your approval, without the agent.
 - **{{label:health.removeOne}}** queues the removal of an entity its integration no longer provides. For a group of them, **{{label:health.removeAll}}** queues one approval that removes them all.
 - For devices with no area, **{{label:health.setSuggestedAreas}}** queues one approval that moves each device into the one area its name suggests. Devices with no clear suggestion wait for you or the agent.
 - **{{label:health.ignore}}** hides the finding for every administrator: until it changes, for 7 days, or until you show it again.

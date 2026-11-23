@@ -3363,7 +3363,8 @@
       "healthPlacesForgetUser": "Glem denne brukerens steder, så påloggingene deres utenfra blir rapportert igjen.",
       "healthPlacesForgetAll": "Glem alle steder; neste sjekk lærer dem på nytt.",
       "healthForgetPlace": "Glem dette stedet, så en pålogging derfra blir rapportert ved neste sjekk.",
-      "healthSetOutside": "Spør OSV om pakkene til tilpassede integrasjoner, leser Core-utgivelsesnotater og laster ned DB-IP-plasseringsdata. Av som standard."
+      "healthSetOutside": "Spør OSV om pakkene til tilpassede integrasjoner, leser Core-utgivelsesnotater og laster ned DB-IP-plasseringsdata. Av som standard.",
+      "healthMapMatter": "Sett én kartlegging av Matter-nettverket i kø for godkjenning."
     },
     "guide": {
       "title": "Veiledning",
@@ -3899,7 +3900,14 @@
       "unusualDataCentre": "Et datasenter-, sky- eller VPN-nettverk som ingen av de vanlige påloggingsstedene bruker.",
       "problemSigninAddressesHidden": "Pålogginger kommer gjennom en proxy som skjuler hvor folk er: {count}",
       "manualForwardedHeaders": "Slå på videresendte hoder i nettverksinnstillingene til Home Assistant og stol på proxyens adresse, slik at hver besøkendes egen adresse når Home Assistant.",
-      "evidenceProxyAddresses": "Proxyadresser"
+      "evidenceProxyAddresses": "Proxyadresser",
+      "problemMatterMeshUnmapped": "Matter-nettverket er ikke kartlagt, så rutere som andre enheter er avhengige av, og svake forbindelser kan ikke finnes",
+      "problemMatterSinglePoint": "Hvis denne Thread-ruteren svikter, mister {count} Matter-enheter veien til en grenseruter",
+      "problemMatterWeakLink": "Alle Matter-forbindelsene til denne enheten er svake",
+      "problemMatterUnreachable": "Matter-serveren når ikke denne enheten, selv om entitetene fortsatt viser verdier",
+      "mapMatter": "Kartlegg Matter-nettverket",
+      "mapMatterExplain": "Kartleggingen spør hver Matter-enhet om naboene for å finne rutere som andre enheter er avhengige av, og svake forbindelser. Thread-nettet er mer belastet mens den pågår, og den kjører bare etter at du har godkjent den.",
+      "evidenceRssi": "Beste signal (RSSI)"
     }
   },
   "voice": {

@@ -3444,7 +3444,8 @@
       "healthPlacesForgetUser": "Vergeet de plaatsen van deze gebruiker, zodat diens aanmeldingen van buitenaf weer worden gemeld.",
       "healthPlacesForgetAll": "Vergeet alle plaatsen; de volgende controle leert ze opnieuw.",
       "healthForgetPlace": "Vergeet deze plaats, zodat een aanmelding vandaar bij de volgende controle wordt gemeld.",
-      "healthSetOutside": "Vraagt OSV naar pakketten van aangepaste integraties, leest Core-releaseopmerkingen en downloadt DB-IP-locatiegegevens. Standaard uit."
+      "healthSetOutside": "Vraagt OSV naar pakketten van aangepaste integraties, leest Core-releaseopmerkingen en downloadt DB-IP-locatiegegevens. Standaard uit.",
+      "healthMapMatter": "Eén kaart van het Matter-netwerk ter goedkeuring in de wachtrij zetten."
     },
     "guide": {
       "title": "Gids",
@@ -3980,7 +3981,14 @@
       "unusualDataCentre": "Een datacenter-, cloud- of VPN-netwerk dat geen van de gebruikelijke aanmeldplaatsen gebruikt.",
       "problemSigninAddressesHidden": "Aanmeldingen komen via een proxy die verbergt waar mensen zijn: {count}",
       "manualForwardedHeaders": "Zet doorgestuurde headers aan in de netwerkinstellingen van Home Assistant en vertrouw het adres van de proxy, zodat het eigen adres van elke bezoeker Home Assistant bereikt.",
-      "evidenceProxyAddresses": "Proxyadressen"
+      "evidenceProxyAddresses": "Proxyadressen",
+      "problemMatterMeshUnmapped": "Het Matter-netwerk is niet in kaart gebracht, dus routers waarvan andere apparaten afhangen en zwakke verbindingen zijn niet te vinden",
+      "problemMatterSinglePoint": "Als deze Thread-router uitvalt, verliezen {count} Matter-apparaten hun pad naar een border router",
+      "problemMatterWeakLink": "Elke Matter-verbinding van dit apparaat is zwak",
+      "problemMatterUnreachable": "De Matter-server bereikt dit apparaat niet, hoewel de entiteiten nog waarden tonen",
+      "mapMatter": "Matter-netwerk in kaart brengen",
+      "mapMatterExplain": "Het in kaart brengen vraagt elk Matter-apparaat naar zijn buren, om routers te vinden waarvan andere apparaten afhangen en zwakke verbindingen. Het Thread-netwerk is ondertussen drukker, en het draait pas nadat je het hebt goedgekeurd.",
+      "evidenceRssi": "Beste signaal (RSSI)"
     }
   }
 }

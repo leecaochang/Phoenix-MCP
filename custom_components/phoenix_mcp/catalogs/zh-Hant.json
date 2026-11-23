@@ -3363,7 +3363,8 @@
       "healthPlacesForgetUser": "忘記此使用者的地點，使其來自外部的登入再次被回報。",
       "healthPlacesForgetAll": "忘記所有地點；下一次檢查會重新學習。",
       "healthForgetPlace": "忘記此地點，使來自它的登入在下一次檢查時被回報。",
-      "healthSetOutside": "向 OSV 查詢自訂整合的套件，讀取 Core 版本資訊，並下載 DB-IP 位置資料。預設關閉。"
+      "healthSetOutside": "向 OSV 查詢自訂整合的套件，讀取 Core 版本資訊，並下載 DB-IP 位置資料。預設關閉。",
+      "healthMapMatter": "將一次 Matter 網路圖繪製加入佇列，等待你的核准。"
     },
     "guide": {
       "title": "指南",
@@ -3899,7 +3900,14 @@
       "unusualDataCentre": "一個常用登入地點都未使用過的資料中心、雲端或 VPN 網路。",
       "problemSigninAddressesHidden": "登入經過一個會隱藏使用者位置的 Proxy：{count}",
       "manualForwardedHeaders": "在 Home Assistant 的網路設定中開啟轉送標頭並信任 Proxy 的位址，使每位訪客自己的位址能傳到 Home Assistant。",
-      "evidenceProxyAddresses": "Proxy 位址"
+      "evidenceProxyAddresses": "Proxy 位址",
+      "problemMatterMeshUnmapped": "Matter 網路尚未繪製，因此無法找出其他裝置依賴的路由器和弱連結",
+      "problemMatterSinglePoint": "如果此 Thread 路由器故障，{count} 個 Matter 裝置將失去通往邊界路由器的路徑",
+      "problemMatterWeakLink": "此裝置的所有 Matter 連結都很弱",
+      "problemMatterUnreachable": "Matter 伺服器無法連線此裝置，但它的實體仍顯示數值",
+      "mapMatter": "繪製 Matter 網路圖",
+      "mapMatterExplain": "繪製網路圖會詢問每個 Matter 裝置的相鄰裝置，以找出其他裝置依賴的路由器和弱連結。執行期間 Thread 網路會更繁忙，並且只在你核准後執行。",
+      "evidenceRssi": "最佳訊號（RSSI）"
     }
   },
   "voice": {

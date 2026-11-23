@@ -3363,7 +3363,8 @@
       "healthPlacesForgetUser": "Glöm den här användarens platser, så att deras inloggningar utifrån rapporteras igen.",
       "healthPlacesForgetAll": "Glöm alla platser; nästa kontroll lär sig dem igen.",
       "healthForgetPlace": "Glöm den här platsen, så att en inloggning därifrån rapporteras vid nästa kontroll.",
-      "healthSetOutside": "Frågar OSV om anpassade integrationers paket, läser Core-versionsinformation och laddar ned DB-IP:s platsdata. Av som standard."
+      "healthSetOutside": "Frågar OSV om anpassade integrationers paket, läser Core-versionsinformation och laddar ned DB-IP:s platsdata. Av som standard.",
+      "healthMapMatter": "Lägg en kartläggning av Matter-nätverket i kö för ditt godkännande."
     },
     "guide": {
       "title": "Guide",
@@ -3899,7 +3900,14 @@
       "unusualDataCentre": "Ett datacenter-, moln- eller VPN-nätverk som ingen av de vanliga inloggningsplatserna använder.",
       "problemSigninAddressesHidden": "Inloggningar kommer via en proxy som döljer var folk är: {count}",
       "manualForwardedHeaders": "Slå på vidarebefordrade huvuden i Home Assistants nätverksinställningar och lita på proxyns adress, så att varje besökares egen adress når Home Assistant.",
-      "evidenceProxyAddresses": "Proxyadresser"
+      "evidenceProxyAddresses": "Proxyadresser",
+      "problemMatterMeshUnmapped": "Matter-nätverket är inte kartlagt, så routrar som andra enheter är beroende av och svaga länkar kan inte hittas",
+      "problemMatterSinglePoint": "Om den här Thread-routern slutar fungera förlorar {count} Matter-enheter sin väg till en gränsrouter",
+      "problemMatterWeakLink": "Alla den här enhetens Matter-länkar är svaga",
+      "problemMatterUnreachable": "Matter-servern når inte den här enheten, trots att dess entiteter fortfarande visar värden",
+      "mapMatter": "Kartlägg Matter-nätverket",
+      "mapMatterExplain": "Kartläggningen frågar varje Matter-enhet om dess grannar för att hitta routrar som andra enheter är beroende av och svaga länkar. Thread-nätet är mer belastat medan den pågår, och den körs bara efter att du har godkänt den.",
+      "evidenceRssi": "Bästa signal (RSSI)"
     }
   },
   "voice": {

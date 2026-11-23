@@ -14,18 +14,26 @@ kept with the Health record and judged on later scans until it is a month old.
 Thread is read from what Home Assistant already holds: the networks it has credentials for and
 which one it prefers, and the border routers its mDNS cache has heard announce themselves.
 Nothing is sent to the network and the network key is never read.
+
+Matter is read from the map the Matter server keeps: routers other devices depend on, devices on
+weak links, and devices the server cannot reach while their entities still show a value. No map,
+or one a month old, is a finding whose fix is one approved map refresh. Matter devices offline
+behind a bridge are already one finding in the Devices section, and a Thread network with no
+border router heard is a Thread finding, so neither is repeated here.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 import logging
 from typing import Any
 
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
 
+from .. import matter_radio
 from .. import radio as radio_backend
 from ..const import ZIGBEE2MQTT_MQTT_BACKLOG_MIN, ZIGBEE_TOPOLOGY_LATE_SECONDS, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS
 from ..radio import BACKEND_Z2M, BACKEND_ZHA, RadioError
@@ -396,15 +404,106 @@ async def thread(ctx: ScanContext) -> list[Finding] | None:
     return analyze_thread(datasets, routers, matter=matter)
 
 
+# Matter ----------------------------------------------------------------------------------------
+
+def _matter_devices(ctx: ScanContext) -> dict[str, tuple[Any, bool]]:
+    """Readable, unexcluded Matter devices by id, and whether one of their entities shows a value."""
+    found: dict[str, tuple[Any, bool]] = {}
+    for state in ctx.states():
+        device = ctx.device_of(state.entity_id)
+        if device is None or device.disabled_by is not None or not matter_radio.is_matter_device(device):
+            continue
+        showing = found.get(device.id, (device, False))[1] or state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+        found[device.id] = (device, showing)
+    return found
+
+
+def _matter_unmapped(age: int | None) -> Finding:
+    return Finding(SECTION, "matter_mesh_unmapped", "low", "system", "matter_mesh", "Matter",
+                   params={"days": age}, fix={"kind": "matter_map", "tool": "scan_matter_topology", "target": "matter"})
+
+
+def analyze_matter(ctx: ScanContext, topology: Mapping[str, Any], devices: Mapping[str, tuple[Any, bool]]) -> list[Finding]:
+    """Routers others depend on, weak links and unreachable devices, from one Matter map.
+
+    Only devices the grant reads are named; one it cannot read neither appears nor counts.
+    """
+    nodes = {str(node.get("id")): node for node in topology.get("nodes") or [] if isinstance(node, Mapping)}
+    by_node = {node_id: devices[str(node.get("ha_device_id"))][0] for node_id, node in nodes.items()
+               if node.get("kind") == "matter" and str(node.get("ha_device_id")) in devices}
+    taken = topology.get("collected_at")
+    when = {"map_taken": datetime.fromtimestamp(taken, UTC).isoformat()} if isinstance(taken, (int, float)) and taken > 0 else {}
+    findings: list[Finding] = []
+    for router, cut in matter_radio.analyze(topology).items():
+        if (device := by_node.get(router)) is None:
+            continue
+        names = sorted(ctx.device_name(by_node[node]) for node in cut if node in by_node)
+        if len(names) < SINGLE_POINT_MIN:
+            continue
+        findings.append(_device_finding(
+            ctx, device, "matter_single_point", "high" if len(names) >= SINGLE_POINT_HIGH else "medium",
+            params={"count": len(names)}, evidence={"cut_off": names[:_NAMES_SHOWN], **when},
+            affects=names, manual="device_visit"))
+    links: dict[str, list[Mapping[str, Any]]] = {}
+    for link in topology.get("connections") or []:
+        if isinstance(link, Mapping):
+            for end in ("source", "target"):
+                links.setdefault(str(link.get(end)), []).append(link)
+    for node_id, device in sorted(by_node.items(), key=lambda item: ctx.device_name(item[1])):
+        node = nodes[node_id]
+        if node.get("available") is False:
+            if devices[device.id][1]:
+                findings.append(_device_finding(ctx, device, "matter_unreachable", "medium", evidence=dict(when),
+                                                manual="device_visit"))
+            continue
+        own = links.get(node_id, [])
+        if own and all(link.get("strength") in matter_radio.WEAK_STRENGTHS for link in own):
+            best = max(own, key=lambda link: 0 if link.get("strength") == "none" else 1)
+            signal = matter_radio.link_signal(best)
+            findings.append(_device_finding(
+                ctx, device, "matter_weak_link", "medium" if node.get("role") in ("leader", "router") else "low",
+                params={"strength": best.get("strength")},
+                evidence={**signal, **when}, manual="device_visit"))
+    return findings
+
+
+async def matter(ctx: ScanContext) -> list[Finding] | None:
+    """Matter findings from the map the Matter server keeps, or None when there is nothing to judge."""
+    hass = ctx.hass
+    if not matter_radio.matter_present(hass) or ctx.excluded_integration("matter"):
+        return None
+    devices = _matter_devices(ctx)
+    if not devices:
+        return None
+    ctx.cover(SECTION).checked += len(devices)
+    try:
+        topology = await matter_radio.async_topology(hass)
+    except matter_radio.TopologyUnsupported:
+        # An older Home Assistant or Matter Server keeps no map; there is nothing more to judge.
+        return []
+    except matter_radio.MatterReadError:
+        _LOGGER.debug("Matter network map could not be read", exc_info=True)
+        return []
+    taken = topology.get("collected_at")
+    mapped = any(isinstance(node, Mapping) and node.get("kind") == "matter" for node in topology.get("nodes") or [])
+    if not mapped or not isinstance(taken, (int, float)) or taken <= 0:
+        return [_matter_unmapped(None)]
+    age = (ctx.now - datetime.fromtimestamp(taken, UTC)).days
+    if age > MAP_MAX_AGE_DAYS:
+        return [_matter_unmapped(age)]
+    return analyze_matter(ctx, topology, devices)
+
+
 async def mesh(ctx: ScanContext, kept_maps: Mapping[str, Any]) -> list[Finding]:
-    """Every Zigbee network present, Zigbee2MQTT and ZHA alike, and Thread; nothing when there is none."""
+    """Every Zigbee network present, Zigbee2MQTT and ZHA alike, Thread and Matter; nothing when there is none."""
     present = radio_backend.present_zigbee_backends(ctx.hass)
     thread_findings = await thread(ctx)
-    if not present and thread_findings is None:
+    matter_findings = await matter(ctx)
+    if not present and thread_findings is None and matter_findings is None:
         cover = ctx.cover(SECTION)
         cover.status, cover.reason = "skipped", "no_radio"
         return []
-    findings: list[Finding] = list(thread_findings or [])
+    findings: list[Finding] = [*(thread_findings or []), *(matter_findings or [])]
     if not present:
         return findings
     devices = _zigbee_devices(ctx)

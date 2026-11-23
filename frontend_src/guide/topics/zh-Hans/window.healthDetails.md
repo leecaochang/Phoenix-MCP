@@ -31,6 +31,10 @@ Zigbee2MQTT 不报告离线设备时，失效的插座或灯会一直保留最�
 
 Thread 发现来自 Home Assistant 保存了凭据的 Thread 网络，以及它在本地网络上听到的边界路由器。健康检查不会向网络发送任何内容。Matter 只在首选网络上添加 Thread 设备，也只通过该网络的边界路由器连接它们。
 
+Matter 发现来自 Matter 服务器保存的网络图，因此健康检查不会向设备发送任何内容。它会列出其他设备依赖的 Thread 路由器、所有链路都很弱的设备，以及 Matter 服务器无法连接但实体仍显示数值的设备。
+
+没有网络图或网络图已超过一个月时，**{{label:health.mapMatter}}** 会把一次网络图绘制加入队列等待你的批准。它会询问每个 Matter 设备的相邻设备，运行期间 Thread 网络会更繁忙。
+
 没有首选网络时，代理会把一个已保存的网络设为首选；只保存了一个网络时，**{{label:health.makePreferred}}** 会把它加入队列等待你的批准。其他问题请在 Home Assistant 或边界路由器自己的应用中处理。
 
 只有在健康访问权限至少还剩七分钟时，网状网络扫描才会开始；时间不够时请先 **{{label:health.accessExtend}}**。
@@ -71,6 +75,7 @@ Phoenix 访问部分包括 90 天未使用的 Phoenix 密钥和 OAuth 登录、�
 - **{{label:health.openInHa}}** 在 Home Assistant 中打开该项目。
 - **{{label:health.checkAgain}}** 再次扫描此发现所在的部分。需要你的健康访问权限。
 - **{{label:health.mapMesh}}** 不经代理，直接把 Zigbee 网状网络扫描加入队列等待你的批准。之后 **{{label:health.reviewApproval}}** 会在审批中打开该请求。
+- **{{label:health.mapMatter}}** 不经代理，直接把 Matter 网络图绘制加入队列等待你的批准。
 - **{{label:health.removeOne}}** 将删除一个集成已不再提供的实体加入队列。对于一组这样的实体，**{{label:health.removeAll}}** 会加入一个审批，把它们全部删除。
 - 对于没有区域的设备，**{{label:health.setSuggestedAreas}}** 会加入一个审批，把每个设备移到其名称所指的那个区域。没有明确建议的设备留给你或代理处理。
 - **{{label:health.ignore}}** 为每位管理员隐藏该发现：直到它发生变化、7 天，或直到你再次显示它。

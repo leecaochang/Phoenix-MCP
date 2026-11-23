@@ -185,7 +185,8 @@ def _label(node: Mapping[str, Any], names: Mapping[str, str]) -> dict[str, Any] 
     return None
 
 
-def _signal(link: Mapping[str, Any]) -> dict[str, Any]:
+def link_signal(link: Mapping[str, Any]) -> dict[str, Any]:
+    """The best LQI and RSSI either direction of one link reported."""
     best: dict[str, Any] = {}
     for side in (link.get("source_to_target"), link.get("target_to_source")):
         if not isinstance(side, Mapping):
@@ -228,7 +229,7 @@ def project_network(topology: Mapping[str, Any], names: Mapping[str, str]) -> di
             partial = True
             continue
         weak.append({"between": ends, "network": link.get("network"), "strength": link.get("strength"),
-                     **_signal(link)})
+                     **link_signal(link)})
     depended = []
     for router, cut in analyze(topology).items():
         label = _label(nodes[router], names)
@@ -299,7 +300,7 @@ def project_device(diagnostics: Mapping[str, Any], topology: Mapping[str, Any] |
         label = _label(nodes.get(other, {}), names)
         if label is not None:
             links.append({**label, "network": link.get("network"), "strength": link.get("strength"),
-                          **_signal(link)})
+                          **link_signal(link)})
     links.sort(key=lambda row: _STRENGTH_ORDER.get(str(row.get("strength")), 9))
     result["links"] = links
     cut = analyze(topology).get(node_id, [])

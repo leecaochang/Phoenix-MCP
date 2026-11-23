@@ -3363,7 +3363,8 @@
       "healthPlacesForgetUser": "Glem denne brugers steder, så brugerens logins udefra bliver rapporteret igen.",
       "healthPlacesForgetAll": "Glem alle steder; næste tjek lærer dem igen.",
       "healthForgetPlace": "Glem dette sted, så et login derfra bliver rapporteret igen ved næste tjek.",
-      "healthSetOutside": "Spørger OSV om brugerdefinerede integrationers pakker, læser Core-udgivelsesnoter og henter DB-IP-placeringsdata. Slået fra som standard."
+      "healthSetOutside": "Spørger OSV om brugerdefinerede integrationers pakker, læser Core-udgivelsesnoter og henter DB-IP-placeringsdata. Slået fra som standard.",
+      "healthMapMatter": "Sæt én kortlægning af Matter-netværket i kø til din godkendelse."
     },
     "guide": {
       "title": "Guide",
@@ -3899,7 +3900,14 @@
       "unusualDataCentre": "Et datacenter-, cloud- eller VPN-netværk, som ingen af de sædvanlige login-steder bruger.",
       "problemSigninAddressesHidden": "Logins kommer gennem en proxy, der skjuler, hvor folk er: {count}",
       "manualForwardedHeaders": "Slå videresendte headere til i Home Assistants netværksindstillinger, og stol på proxyens adresse, så hver besøgendes egen adresse når frem til Home Assistant.",
-      "evidenceProxyAddresses": "Proxyadresser"
+      "evidenceProxyAddresses": "Proxyadresser",
+      "problemMatterMeshUnmapped": "Matter-netværket er ikke kortlagt, så routere, som andre enheder afhænger af, og svage forbindelser kan ikke findes",
+      "problemMatterSinglePoint": "Hvis denne Thread-router svigter, mister {count} Matter-enheder deres vej til en grænserouter",
+      "problemMatterWeakLink": "Alle denne enheds Matter-forbindelser er svage",
+      "problemMatterUnreachable": "Matter-serveren kan ikke nå denne enhed, selvom dens entiteter stadig viser værdier",
+      "mapMatter": "Kortlæg Matter-netværket",
+      "mapMatterExplain": "Kortlægningen beder alle Matter-enheder om deres naboer for at finde routere, som andre enheder afhænger af, og svage forbindelser. Thread-nettet er mere belastet, mens det kører, og det kører kun, når du har godkendt det.",
+      "evidenceRssi": "Bedste signal (RSSI)"
     }
   },
   "voice": {

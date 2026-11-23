@@ -3357,7 +3357,8 @@
       "healthPlacesForgetUser": "Oublie les lieux de cet utilisateur, pour que ses connexions de l’extérieur soient de nouveau signalées.",
       "healthPlacesForgetAll": "Oublie tous les lieux ; la prochaine vérification les réapprend.",
       "healthForgetPlace": "Oublie ce lieu, pour qu’une connexion depuis lui soit signalée à la prochaine vérification.",
-      "healthSetOutside": "Interroge OSV sur les paquets des intégrations personnalisées, lit les notes de Core et télécharge les données de localisation DB-IP. Désactivé par défaut."
+      "healthSetOutside": "Interroge OSV sur les paquets des intégrations personnalisées, lit les notes de Core et télécharge les données de localisation DB-IP. Désactivé par défaut.",
+      "healthMapMatter": "Mettre en file une cartographie du réseau Matter pour votre approbation."
     },
     "guide": {
       "title": "Guide",
@@ -3893,7 +3894,14 @@
       "unusualDataCentre": "Un réseau de centre de données, de cloud ou de VPN qu’aucun lieu de connexion habituel n’utilise.",
       "problemSigninAddressesHidden": "Les connexions passent par un proxy qui masque où se trouvent les gens : {count}",
       "manualForwardedHeaders": "Activez les en-têtes transférés dans les paramètres réseau de Home Assistant et faites confiance à l’adresse du proxy, pour que l’adresse propre de chaque visiteur parvienne à Home Assistant.",
-      "evidenceProxyAddresses": "Adresses du proxy"
+      "evidenceProxyAddresses": "Adresses du proxy",
+      "problemMatterMeshUnmapped": "Le réseau Matter n'est pas cartographié, donc les routeurs dont dépendent d'autres appareils et les liaisons faibles ne peuvent pas être trouvés",
+      "problemMatterSinglePoint": "Si ce routeur Thread tombe en panne, {count} appareils Matter perdent leur chemin vers un routeur de bordure",
+      "problemMatterWeakLink": "Toutes les liaisons Matter de cet appareil sont faibles",
+      "problemMatterUnreachable": "Le serveur Matter ne parvient pas à joindre cet appareil, bien que ses entités affichent encore des valeurs",
+      "mapMatter": "Cartographier le réseau Matter",
+      "mapMatterExplain": "La cartographie demande à chaque appareil Matter ses voisins, pour trouver les routeurs dont dépendent d'autres appareils et les liaisons faibles. Le maillage Thread est plus chargé pendant son exécution, et elle ne s'exécute qu'après votre approbation.",
+      "evidenceRssi": "Meilleur signal (RSSI)"
     }
   },
   "notification": {

@@ -3363,7 +3363,8 @@
       "healthPlacesForgetUser": "이 사용자의 장소를 잊어 외부 로그인이 다시 보고되게 합니다.",
       "healthPlacesForgetAll": "모든 장소를 잊습니다. 다음 점검에서 다시 학습합니다.",
       "healthForgetPlace": "이 장소를 잊어 그곳에서의 로그인이 다음 점검에서 보고되게 합니다.",
-      "healthSetOutside": "사용자 지정 통합의 패키지를 OSV에 조회하고, Core 릴리스 노트를 읽고, DB-IP 위치 데이터를 내려받습니다. 기본값은 꺼짐."
+      "healthSetOutside": "사용자 지정 통합의 패키지를 OSV에 조회하고, Core 릴리스 노트를 읽고, DB-IP 위치 데이터를 내려받습니다. 기본값은 꺼짐.",
+      "healthMapMatter": "Matter 네트워크 매핑 한 번을 승인 대기열에 추가합니다."
     },
     "guide": {
       "title": "가이드",
@@ -3899,7 +3900,14 @@
       "unusualDataCentre": "평소 로그인 장소 어디에서도 쓰지 않는 데이터 센터, 클라우드 또는 VPN 네트워크입니다.",
       "problemSigninAddressesHidden": "로그인이 위치를 숨기는 프록시를 거쳐 들어옵니다: {count}",
       "manualForwardedHeaders": "Home Assistant의 네트워크 설정에서 전달된 헤더를 켜고 프록시 주소를 신뢰하여 각 방문자의 실제 주소가 Home Assistant에 전달되게 하세요.",
-      "evidenceProxyAddresses": "프록시 주소"
+      "evidenceProxyAddresses": "프록시 주소",
+      "problemMatterMeshUnmapped": "Matter 네트워크가 매핑되지 않아 다른 기기가 의존하는 라우터와 약한 링크를 찾을 수 없습니다",
+      "problemMatterSinglePoint": "이 Thread 라우터가 고장 나면 Matter 기기 {count}대가 보더 라우터로 가는 경로를 잃습니다",
+      "problemMatterWeakLink": "이 기기의 모든 Matter 링크가 약합니다",
+      "problemMatterUnreachable": "Matter 서버가 이 기기에 연결할 수 없지만, 엔티티는 아직 값을 표시합니다",
+      "mapMatter": "Matter 네트워크 매핑",
+      "mapMatterExplain": "매핑은 모든 Matter 기기에 이웃 기기를 물어, 다른 기기가 의존하는 라우터와 약한 링크를 찾습니다. 실행 중에는 Thread 메시가 더 바빠지며, 승인한 후에만 실행됩니다.",
+      "evidenceRssi": "최고 신호 (RSSI)"
     }
   },
   "voice": {

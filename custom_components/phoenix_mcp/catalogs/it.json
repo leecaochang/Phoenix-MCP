@@ -3357,7 +3357,8 @@
       "healthPlacesForgetUser": "Dimentica i luoghi di questo utente, così i suoi accessi dall'esterno vengono segnalati di nuovo.",
       "healthPlacesForgetAll": "Dimentica tutti i luoghi; il prossimo controllo li impara di nuovo.",
       "healthForgetPlace": "Dimentica questo luogo, così un accesso da lì viene segnalato al prossimo controllo.",
-      "healthSetOutside": "Chiede a OSV dei pacchetti delle integrazioni personalizzate, legge le note di Core e scarica i dati di posizione DB-IP. Spento di default."
+      "healthSetOutside": "Chiede a OSV dei pacchetti delle integrazioni personalizzate, legge le note di Core e scarica i dati di posizione DB-IP. Spento di default.",
+      "healthMapMatter": "Metti in coda una mappatura della rete Matter per la tua approvazione."
     },
     "guide": {
       "title": "Guida",
@@ -3893,7 +3894,14 @@
       "unusualDataCentre": "Una rete di data center, cloud o VPN che nessuno dei luoghi di accesso abituali usa.",
       "problemSigninAddressesHidden": "Gli accessi arrivano tramite un proxy che nasconde dove sono le persone: {count}",
       "manualForwardedHeaders": "Attiva le intestazioni inoltrate nelle impostazioni di rete di Home Assistant e considera attendibile l'indirizzo del proxy, così l'indirizzo di ogni visitatore arriva a Home Assistant.",
-      "evidenceProxyAddresses": "Indirizzi del proxy"
+      "evidenceProxyAddresses": "Indirizzi del proxy",
+      "problemMatterMeshUnmapped": "La rete Matter non è mappata, quindi non si possono trovare i router da cui dipendono altri dispositivi né i collegamenti deboli",
+      "problemMatterSinglePoint": "Se questo router Thread si guasta, {count} dispositivi Matter perdono il percorso verso un border router",
+      "problemMatterWeakLink": "Tutti i collegamenti Matter di questo dispositivo sono deboli",
+      "problemMatterUnreachable": "Il server Matter non raggiunge questo dispositivo, anche se le sue entità mostrano ancora dei valori",
+      "mapMatter": "Mappa la rete Matter",
+      "mapMatterExplain": "La mappatura chiede a ogni dispositivo Matter i suoi vicini, per trovare i router da cui dipendono altri dispositivi e i collegamenti deboli. La rete Thread è più occupata mentre è in corso, e viene eseguita solo dopo la tua approvazione.",
+      "evidenceRssi": "Segnale migliore (RSSI)"
     }
   },
   "notification": {

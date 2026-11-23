@@ -3512,7 +3512,8 @@
       "healthPlacesForgetUser": "Zapomina miejsca tego użytkownika, by jego logowania z zewnątrz były znów zgłaszane.",
       "healthPlacesForgetAll": "Zapomina wszystkie miejsca; następna kontrola pozna je od nowa.",
       "healthForgetPlace": "Zapomina to miejsce, by logowanie z niego zgłosić przy następnej kontroli.",
-      "healthSetOutside": "Pyta OSV o pakiety integracji niestandardowych, czyta informacje o wydaniach Core i pobiera dane lokalizacji DB-IP. Domyślnie wyłączone."
+      "healthSetOutside": "Pyta OSV o pakiety integracji niestandardowych, czyta informacje o wydaniach Core i pobiera dane lokalizacji DB-IP. Domyślnie wyłączone.",
+      "healthMapMatter": "Dodaj jedno mapowanie sieci Matter do kolejki do akceptacji."
     },
     "guide": {
       "title": "Przewodnik",
@@ -4066,7 +4067,14 @@
       "unusualDataCentre": "Sieć centrum danych, chmury lub VPN, której nie używa żadne zwykłe miejsce logowania.",
       "problemSigninAddressesHidden": "Logowania przychodzą przez proxy, które ukrywa, gdzie są ludzie: {count}",
       "manualForwardedHeaders": "Włącz przekazywane nagłówki w ustawieniach sieci Home Assistant i zaufaj adresowi proxy, aby własny adres każdego odwiedzającego docierał do Home Assistant.",
-      "evidenceProxyAddresses": "Adresy proxy"
+      "evidenceProxyAddresses": "Adresy proxy",
+      "problemMatterMeshUnmapped": "Sieć Matter nie jest zmapowana, więc nie da się znaleźć routerów, od których zależą inne urządzenia, ani słabych połączeń",
+      "problemMatterSinglePoint": "Jeśli ten router Thread ulegnie awarii, {count} urządzeń Matter straci drogę do routera brzegowego",
+      "problemMatterWeakLink": "Każde połączenie Matter tego urządzenia jest słabe",
+      "problemMatterUnreachable": "Serwer Matter nie może połączyć się z tym urządzeniem, choć jego encje wciąż pokazują wartości",
+      "mapMatter": "Zmapuj sieć Matter",
+      "mapMatterExplain": "Mapowanie pyta każde urządzenie Matter o jego sąsiadów, aby znaleźć routery, od których zależą inne urządzenia, oraz słabe połączenia. W tym czasie sieć Thread jest bardziej obciążona, a mapowanie działa dopiero po Twojej akceptacji.",
+      "evidenceRssi": "Najlepszy sygnał (RSSI)"
     }
   }
 }

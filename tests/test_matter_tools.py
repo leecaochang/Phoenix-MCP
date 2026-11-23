@@ -6,7 +6,9 @@ get_radio_network show a device's network, role, links and the ecosystems sharin
 with weak links and the routers others depend on. scan_matter_topology refreshes the map and
 reinterview_matter_device reads a node again; both are gated, run from an approval, and a bridged
 device is read through its bridge. Devices a key cannot read are left out without a count;
-addresses, fabric and node ids never appear. A server without a network map says so.
+addresses, fabric and node ids never appear. A server without a network map says so. Health's radio
+section judges the map the Matter server keeps: routers others depend on, weak links, devices the
+server cannot reach, and no map or a stale one, whose fix is the one map refresh the grant may run.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ import uuid
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 from matter_server.client.models.node import MatterNode, NodeDiagnostics, NodeType, NetworkType
 from matter_server.common.helpers.util import dataclass_from_dict
@@ -31,7 +34,14 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.phoenix_mcp import matter_radio
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
+from custom_components.phoenix_mcp.const import (
+    HEALTH_EXECUTION_MARGINS, HEALTH_GRANT_EXECUTION_MARGIN_SECONDS, MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
+)
 from custom_components.phoenix_mcp.data import PhoenixData
+from custom_components.phoenix_mcp.health import mesh
+from custom_components.phoenix_mcp.health.context import Coverage
+from custom_components.phoenix_mcp.health.fixes import HEALTH_TOOLS, health_call_refusal
+from custom_components.phoenix_mcp.health.scan import build_scope
 from custom_components.phoenix_mcp.policy_engine import device_registry_entries
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from tests.runtime_fixtures import mesa_off_store
@@ -471,3 +481,104 @@ async def test_a_slow_or_failed_reinterview_is_reported(hass: HomeAssistant, mat
                                 _key(*EVERYTHING, **WRITER))
     assert (body, outcome) == ({"error": "The Matter server could not interview the device."}, "invalid_request")
 
+
+
+# Health ----------------------------------------------------------------------------------------
+
+def _health_ctx(hass: HomeAssistant, excluded: frozenset[str] = frozenset()) -> SimpleNamespace:
+    """The parts of a scan context the radio section reads, over every live state."""
+    covers: dict[str, Coverage] = {}
+    entities, devices = er.async_get(hass), dr.async_get(hass)
+
+    def device_of(entity_id: str):
+        row = entities.async_get(entity_id)
+        return devices.async_get(row.device_id) if row is not None and row.device_id else None
+
+    return SimpleNamespace(
+        hass=hass, now=utcnow(), device_of=device_of, excluded_integration=lambda domain: domain in excluded,
+        states=lambda: iter(hass.states.async_all()), device_name=lambda device: device.name_by_user or device.name,
+        cover=lambda name: covers.setdefault(name, Coverage()), covers=covers)
+
+
+def _reshaped(**changes):
+    """The test map with some links' strengths or some nodes' availability changed."""
+    topology = _topology()
+    for link in topology.connections:
+        strength = changes.get(f"{link.source}|{link.target}")
+        if strength:
+            side = TopologyDirectionInfo(strength=strength, lqi=15, rssi=-91)
+            link.strength, link.source_to_target, link.target_to_source = strength, side, side
+    for node in topology.nodes:
+        if node.id in changes.get("unavailable", ()):
+            node.available = False
+    return topology
+
+
+@needs_map
+async def test_health_names_routers_others_depend_on_and_weak_links(
+        hass: HomeAssistant, matter_home: MagicMock) -> None:
+    found = await mesh.matter(_health_ctx(hass))
+    assert [(f.problem, f.name, f.severity, f.params) for f in found] == [
+        ("matter_single_point", "Eve Energy Plug", "medium", {"count": 2})]
+    assert found[0].affects == ["Eve Door", "Mock OnOff Light"] and found[0].manual == "device_visit"
+    assert found[0].evidence["map_taken"].startswith("2026-11-23")
+    # Every link of the light and of the door sensor weak: both are on weak links, the light as a router.
+    matter_home.get_network_topology.return_value = _reshaped(**{f"node:{LIGHT}|node:{CONTACT}": "weak"})
+    weak = {f.name: f for f in await mesh.matter(_health_ctx(hass)) if f.problem == "matter_weak_link"}
+    assert {name: finding.severity for name, finding in weak.items()} == {"Eve Door": "low", "Mock OnOff Light": "medium"}
+    assert weak["Eve Door"].evidence["lqi"] == 15 and weak["Eve Door"].evidence["rssi"] == -91
+    assert "strength" not in weak["Eve Door"].evidence
+
+
+@needs_map
+async def test_health_reports_a_device_the_server_cannot_reach_while_it_shows_values(
+        hass: HomeAssistant, matter_home: MagicMock) -> None:
+    matter_home.get_network_topology.return_value = _reshaped(unavailable=(f"node:{CONTACT}",))
+    found = {f.problem: f for f in await mesh.matter(_health_ctx(hass))}
+    assert found["matter_unreachable"].name == "Eve Door" and found["matter_unreachable"].severity == "medium"
+    # When Home Assistant already shows it unavailable, the Devices section reports it instead.
+    for state in hass.states.async_all():
+        entry = er.async_get(hass).async_get(state.entity_id)
+        if entry is not None and entry.device_id == _device(hass, CONTACT):
+            hass.states.async_set(state.entity_id, "unavailable")
+    assert "matter_unreachable" not in {f.problem for f in await mesh.matter(_health_ctx(hass))}
+
+
+@needs_map
+async def test_no_map_or_a_month_old_one_offers_one_map_refresh(hass: HomeAssistant, matter_home: MagicMock) -> None:
+    matter_home.get_network_topology.return_value = NetworkTopology(collected_at=0, nodes=[], connections=[])
+    (finding,) = await mesh.matter(_health_ctx(hass))
+    assert (finding.problem, finding.severity, finding.params) == ("matter_mesh_unmapped", "low", {"days": None})
+    assert finding.fix == {"kind": "matter_map", "tool": "scan_matter_topology", "target": "matter"}
+    old = _topology()
+    old.collected_at = int(utcnow().timestamp()) - 40 * 86400
+    matter_home.get_network_topology.return_value = old
+    (finding,) = await mesh.matter(_health_ctx(hass))
+    assert finding.params == {"days": 40}
+    # Reading the map never asks the devices again.
+    assert all(call.kwargs == {"refresh": False} for call in matter_home.get_network_topology.await_args_list)
+
+
+async def test_matter_alone_keeps_the_radio_section_and_an_exclusion_skips_it(
+        hass: HomeAssistant, matter_home: MagicMock) -> None:
+    ctx = _health_ctx(hass)
+    found = await mesh.mesh(ctx, {})
+    # The gateway shows nothing live (its entities are disabled), so four devices are checked.
+    assert ctx.covers["radio"].status == "scanned" and ctx.covers["radio"].checked == 4
+    assert {f.problem for f in found} <= {"matter_single_point", "matter_mesh_unmapped"}
+    excluded = _health_ctx(hass, frozenset({"matter"}))
+    assert await mesh.mesh(excluded, {}) == [] and excluded.covers["radio"].reason == "no_radio"
+    # A Matter server without a map: nothing to judge, and no finding about it.
+    matter_home.server_info = _server_info(11)
+    assert await mesh.matter(_health_ctx(hass)) == []
+
+
+def test_the_grant_may_refresh_the_matter_map_its_finding_names_and_nothing_else() -> None:
+    assert "scan_matter_topology" in HEALTH_TOOLS and "reinterview_matter_device" not in HEALTH_TOOLS
+    assert HEALTH_EXECUTION_MARGINS["scan_matter_topology"] == (
+        MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS)
+    fix = {"kind": "matter_map", "tool": "scan_matter_topology", "target": "matter"}
+    scope = build_scope([{"ref": "hf_matter", "name": "Matter", "fix": fix}], frozenset(), object())
+    assert health_call_refusal(scope, "scan_matter_topology", {}) is None
+    assert health_call_refusal(build_scope([], frozenset(), object()), "scan_matter_topology", {})
+    assert scope.write_entities == scope.write_devices == scope.write_entries == frozenset()

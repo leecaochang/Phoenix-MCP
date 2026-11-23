@@ -283,6 +283,28 @@ describe("Health workspace", () => {
     expect(within(details).queryByRole("button", { name: "Map the mesh" })).toBeNull();
   });
 
+  it("queues a Matter map from its finding and shows a Matter router's cut-off devices and signal", async () => {
+    getHealthReport.mockResolvedValue(report([finding("mm", {
+      section: "radio", problem: "matter_mesh_unmapped", severity: "low", name: "Matter", object_kind: "system",
+      object_id: "matter_mesh", fixable: true, fix: { kind: "matter_map", tool: "scan_matter_topology", target: "matter" } }),
+    finding("mw", { section: "radio", problem: "matter_weak_link", severity: "low", name: "Gate Contact",
+      params: { strength: "weak" }, evidence: { lqi: 15, rssi: -91 }, manual: "device_visit" })]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    queueHealthFix.mockResolvedValue({ ref: "mm", outcome: "pending_approval", approval_id: "appr_8" });
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const details = area("Details");
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("isn't mapped"))!).getAllByRole("cell")[0]);
+    const map = await within(details).findByRole("button", { name: "Map the Matter network" });
+    expect(details).toHaveTextContent("The Thread mesh is busier while it runs");
+    fireEvent.click(map);
+    await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("mm"));
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Gate Contact"))!).getAllByRole("cell")[0]);
+    await waitFor(() => expect(details).toHaveTextContent("Every Matter link this device has is weak"));
+    expect(details).toHaveTextContent("Best signal (RSSI)");
+    expect(within(details).queryByRole("button", { name: "Map the Matter network" })).toBeNull();
+  });
+
   it("forgets a new sign-in place from its finding, so the next checkup reports it again", async () => {
     getHealthReport.mockResolvedValue(report([finding("s1", {
       section: "signin", problem: "signin_new_place", severity: "medium", name: "Ann", object_kind: "user",

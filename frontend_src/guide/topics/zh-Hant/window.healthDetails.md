@@ -31,6 +31,10 @@ Zigbee2MQTT 不回報離線裝置時，失效的插座或燈會一直保留最�
 
 Thread 發現來自 Home Assistant 保存了憑證的 Thread 網路，以及它在本地網路上聽到的邊界路由器。健康檢查不會向網路傳送任何內容。Matter 只在偏好網路上新增 Thread 裝置，也只透過該網路的邊界路由器連線它們。
 
+Matter 發現來自 Matter 伺服器保存的網路圖，因此健康檢查不會向裝置傳送任何內容。它會列出其他裝置依賴的 Thread 路由器、所有連結都很弱的裝置，以及 Matter 伺服器無法連線但實體仍顯示數值的裝置。
+
+沒有網路圖或網路圖已超過一個月時，**{{label:health.mapMatter}}** 會把一次網路圖繪製加入佇列等待你的核准。它會詢問每個 Matter 裝置的相鄰裝置，執行期間 Thread 網路會更繁忙。
+
 沒有偏好網路時，代理會把一個已保存的網路設為偏好；只保存了一個網路時，**{{label:health.makePreferred}}** 會把它加入佇列等待你的核准。其他問題請在 Home Assistant 或邊界路由器自己的應用程式中處理。
 
 只有在健康存取權限至少還剩七分鐘時，網狀網路掃描才會開始；時間不夠時請先 **{{label:health.accessExtend}}**。
@@ -71,6 +75,7 @@ Phoenix 存取部分包括 90 天未使用的 Phoenix 金鑰和 OAuth 登入、�
 - **{{label:health.openInHa}}** 在 Home Assistant 中開啟該項目。
 - **{{label:health.checkAgain}}** 再次掃描此發現所在的部分。需要你的健康存取權限。
 - **{{label:health.mapMesh}}** 不經代理，直接把 Zigbee 網狀網路掃描加入佇列等待你的核准。之後 **{{label:health.reviewApproval}}** 會在核准中開啟該請求。
+- **{{label:health.mapMatter}}** 不經代理，直接把 Matter 網路圖繪製加入佇列等待你的核准。
 - **{{label:health.removeOne}}** 將移除一個整合已不再提供的實體加入佇列。對於一組這樣的實體，**{{label:health.removeAll}}** 會加入一個核准，把它們全部移除。
 - 對於沒有區域的裝置，**{{label:health.setSuggestedAreas}}** 會加入一個核准，把每個裝置移到其名稱所指的那個區域。沒有明確建議的裝置留給你或代理處理。
 - **{{label:health.ignore}}** 為每位管理員隱藏該發現：直到它發生變化、7 天，或直到你再次顯示它。
