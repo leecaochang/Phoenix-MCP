@@ -84,7 +84,8 @@ TRIAGE_SYSTEM = (
     "A row with a count stands for that many findings of one kind; its examples show a few of them. Its "
     "verdict, severity and reason apply to every one, so call it expected only when all of them would be.\n"
     "Also name causes several findings share, such as devices in one area that dropped off at the same minute "
-    "or one integration behind many failures, each with the ids it covers and at most 60 words of cause.\n"
+    "or one integration behind many failures, each with the ids it covers and at most 60 words of cause. "
+    "Name a row with a count in a cause only when every one of its findings shares that cause.\n"
     "Times are the home's local time; quote them that way. home_events lists when Home Assistant started (and "
     "whether the run before crashed), automations that restart or reload part of the system with when they last "
     "ran, and recent log problems with their times. When an outage lines up with one of these, say what happened "
@@ -350,7 +351,11 @@ def parse_triage(text: str, ids: dict[str, list[str]]) -> tuple[dict[str, dict[s
     for item in answer.get("causes") or []:
         if not isinstance(item, dict) or not isinstance(item.get("ids"), list):
             continue
-        refs = sorted({ref for row_id in item["ids"] if row_id in ids for ref in ids[row_id]})
+        named = [row_id for row_id in item["ids"] if row_id in ids]
+        # The model saw a folded row's examples, not its members: beside single findings it would
+        # pull in every member, most of them nothing to do with the cause, so it is left out.
+        singles = [row_id for row_id in named if len(ids[row_id]) == 1]
+        refs = sorted({ref for row_id in (singles or named) for ref in ids[row_id]})
         text_cause = _reason(item.get("cause"))
         if len(refs) > 1 and text_cause and len(causes) < MAX_CAUSES:
             causes.append({"refs": refs, "cause": text_cause})

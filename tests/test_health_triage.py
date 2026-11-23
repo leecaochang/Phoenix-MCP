@@ -317,3 +317,16 @@ def test_reasons_and_causes_are_kept_whole():
     one_sentence = "word " * 600 + "end."
     assert cause(one_sentence) == one_sentence.strip()
     assert cause("短句。" * 1000).endswith("。")
+
+
+def test_a_folded_row_beside_single_findings_never_joins_their_cause():
+    """The model sees a folded row's examples only; naming it beside four cameras must not pull 157
+    unrelated left-overs into the cameras' cause. Folded rows alone may still share one."""
+    ids = {"f1": ["hf_cam1"], "f2": ["hf_cam2"], "f3": [f"hf_left_{n}" for n in range(157)], "f4": ["hf_x", "hf_y"]}
+
+    def causes(*named: str) -> list:
+        return triage.parse_triage(json.dumps({"verdicts": [], "causes": [{"ids": list(named), "cause": "Shared hub."}]}), ids)[1]
+
+    assert causes("f1", "f2", "f3") == [{"refs": ["hf_cam1", "hf_cam2"], "cause": "Shared hub."}]
+    assert causes("f3", "f4")[0]["refs"] == sorted([f"hf_left_{n}" for n in range(157)] + ["hf_x", "hf_y"])
+    assert causes("f1", "f4") == []  # one single finding is no shared cause
