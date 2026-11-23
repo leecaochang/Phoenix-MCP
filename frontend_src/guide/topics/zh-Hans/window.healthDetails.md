@@ -41,6 +41,10 @@ Thread 发现来自 Home Assistant 保存了凭据的 Thread 网络，以及它�
 
 Phoenix 访问部分包括 90 天未使用的 Phoenix 密钥和 OAuth 登录、没有到期日期的直通模式密钥，以及关闭的 MESA。
 
+部分安全发现带有修复：**{{label:health.revokeKey}}**、**{{label:health.removeSignIn}}**、**{{label:health.deleteToken}}**、**{{label:health.turnOnMesa}}** 和 **{{label:health.makeLocalOnly}}**。每项修复都会等待你的批准，并在运行前再次确认该密钥、登录或令牌仍未被使用。Assist、语音或 AI Task 正在使用的密钥永远不会被撤销。
+
+没有到期日期的直通模式密钥没有修复，因为密钥的到期日期在创建时确定。请创建一个带到期日期的新密钥，把应用改用新密钥，然后撤销旧密钥。
+
 电池会显示过去 90 天的电量，以及一条虚线，标出其趋势到达耗尽电量的位置。当电池开始更快耗电时，虚线会按最近一周的趋势绘制。
 
 将鼠标悬停在图表上，或聚焦图表后使用方向键，即可读取某一天的数值。以大幅阶梯方式报告、或会充电再放电的电池不显示预测。

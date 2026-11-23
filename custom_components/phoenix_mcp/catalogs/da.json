@@ -951,7 +951,15 @@
       "thread_preferred.body": "Nye Thread-enheder tilslutter sig det foretrukne netværk. Enheder, der allerede er på et andet Thread-netværk, bliver der.",
       "thread_preferred.network.body": "Nye Thread-enheder tilslutter sig {network}. Enheder, der allerede er på et andet Thread-netværk, bliver der.",
       "zigbee_availability.enable.title": "Slå offlinerapportering til i Zigbee2MQTT, og genstart den",
-      "zigbee_availability.enable.body": "Zigbee2MQTT genstarter for at anvende indstillingen. Zigbee-enheder kan ikke nås i cirka et minut."
+      "zigbee_availability.enable.body": "Zigbee2MQTT genstarter for at anvende indstillingen. Zigbee-enheder kan ikke nås i cirka et minut.",
+      "security_fix.revoke_key.title": "Tilbagekald adgangsnøglen {name}",
+      "security_fix.revoke_key.body": "Alt, der stadig bruger {name}, holder op med at virke.",
+      "security_fix.revoke_oauth.title": "Fjern OAuth-login for {name}",
+      "security_fix.revoke_oauth.body": "{name} skal logge ind igen for at bruge Phoenix.",
+      "security_fix.delete_token.title": "Slet det langtidsgyldige adgangstoken {name}",
+      "security_fix.delete_token.body": "Alt, der stadig bruger {name}, kan ikke længere nå Home Assistant.",
+      "security_fix.mesa_on.title": "Slå MESA til i tilstanden Rådgivende",
+      "security_fix.mesa_on.body": "Phoenix tjekker igen sikkerhedsprofiler for enheder, før agenter handler."
     },
     "approvals": {
       "approve": "Godkend",
@@ -1812,7 +1820,11 @@
       "set_device.bulk": "Opdater enhedsregistrets metadata for enheder samlet ({count})",
       "thread_preferred": "Skift det foretrukne Thread-netværk",
       "thread_preferred.network": "Gør {network} til det foretrukne Thread-netværk",
-      "zigbee_availability.enable": "Slå offlinerapportering til i Zigbee2MQTT, og genstart den"
+      "zigbee_availability.enable": "Slå offlinerapportering til i Zigbee2MQTT, og genstart den",
+      "security_fix.revoke_key": "Tilbagekald adgangsnøglen {name}",
+      "security_fix.revoke_oauth": "Fjern OAuth-login for {name}",
+      "security_fix.delete_token": "Slet det langtidsgyldige adgangstoken {name}",
+      "security_fix.mesa_on": "Slå MESA til i tilstanden Rådgivende"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
@@ -3330,7 +3342,12 @@
       "healthMakePreferred": "Sæt en godkendelse i kø, der gør dette Thread-netværk til det foretrukne.",
       "healthTurnOnAvailability": "Sæt en godkendelse i kø, der slår offlinerapportering til og genstarter Zigbee2MQTT.",
       "healthRemoveUnused": "Sæt en godkendelse i kø, der fjerner denne ubrugte hjælper eller dette script.",
-      "healthSecurityEnable": "Tjek også logins, ændringer, adgang udefra, hemmeligheder i filer og Phoenix-nøgler. Fund forklares, vurderes aldrig af AI."
+      "healthSecurityEnable": "Tjek også logins, ændringer, adgang udefra, hemmeligheder i filer og Phoenix-nøgler. Fund forklares, vurderes aldrig af AI.",
+      "healthRevokeKey": "Sæt en godkendelse i kø, der tilbagekalder denne ubrugte adgangsnøgle.",
+      "healthRemoveSignIn": "Sæt en godkendelse i kø, der fjerner dette ubrugte OAuth-login.",
+      "healthDeleteToken": "Sæt en godkendelse i kø, der sletter dette ubrugte langtidsgyldige adgangstoken.",
+      "healthTurnOnMesa": "Sæt en godkendelse i kø, der slår MESA til i tilstanden Rådgivende.",
+      "healthMakeLocalOnly": "Sæt en godkendelse i kø, der begrænser denne webhook-udløser til det lokale netværk."
     },
     "guide": {
       "title": "Guide",
@@ -3814,7 +3831,7 @@
       "manualSetUpMonitor": "Opret en tjeneste uden for hjemmet, fx Healthchecks.io eller Uptime Kuma, der advarer dig, når Home Assistant holder op med at svare.",
       "manualUseSecrets": "Flyt hver værdi til secrets.yaml, og henvis til den med !secret. Så kan filen deles eller sikkerhedskopieres sikkert.",
       "manualPhoenixKeyRevoke": "Hvis intet bruger denne nøgle, så tilbagekald den under Adgangsnøgler.",
-      "manualPhoenixKeyExpiry": "Giv denne nøgle en udløbsdato under Adgangsnøgler, eller slå pass-through fra.",
+      "manualPhoenixKeyExpiry": "Udløb fastsættes, når en nøgle oprettes. Opret en ny nøgle med udløbsdato, flyt appen over på den, og tilbagekald denne.",
       "manualPhoenixOauthRevoke": "Hvis du ikke længere bruger denne app, så fjern dens login under Adgangsnøgler.",
       "manualPhoenixMesaOn": "Sæt MESA-håndhævelsestilstand i Indstillinger til Rådgivende eller Håndhævet.",
       "evidenceNetworks": "Netværk",
@@ -3825,7 +3842,17 @@
       "evidenceKey": "Adgangsnøgle",
       "evidenceHost": "Logget ind via",
       "evidenceLine": "Linje {line}: {key}",
-      "evidenceLineOnly": "Linje {line}"
+      "evidenceLineOnly": "Linje {line}",
+      "revokeKey": "Tilbagekald nøgle",
+      "revokeKeyExplain": "Alt, der stadig bruger denne nøgle, holder op med at virke. Den venter på din godkendelse.",
+      "removeSignIn": "Fjern login",
+      "removeSignInExplain": "Appen skal logge ind igen for at bruge Phoenix. Den venter på din godkendelse.",
+      "deleteToken": "Slet token",
+      "deleteTokenExplain": "Alt, der stadig bruger dette token, kan ikke længere nå Home Assistant. Den venter på din godkendelse.",
+      "turnOnMesa": "Slå MESA til",
+      "turnOnMesaExplain": "MESA starter i tilstanden Rådgivende. Den venter på din godkendelse.",
+      "makeLocalOnly": "Kun lokalt",
+      "makeLocalOnlyExplain": "Derefter kan kun enheder på dit hjemmenetværk kalde denne webhook. Den venter på din godkendelse."
     }
   },
   "voice": {

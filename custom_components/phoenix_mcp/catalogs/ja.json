@@ -1627,7 +1627,11 @@
       "set_device.bulk": "デバイスのレジストリ情報を一括更新（{count}）",
       "thread_preferred": "優先 Thread ネットワークを変更",
       "thread_preferred.network": "{network} を優先 Thread ネットワークにする",
-      "zigbee_availability.enable": "Zigbee2MQTT のオフライン通知をオンにして再起動"
+      "zigbee_availability.enable": "Zigbee2MQTT のオフライン通知をオンにして再起動",
+      "security_fix.revoke_key": "アクセスキー {name} を取り消す",
+      "security_fix.revoke_oauth": "{name} の OAuth ログインを削除",
+      "security_fix.delete_token": "長期アクセストークン {name} を削除",
+      "security_fix.mesa_on": "MESA を助言モードでオンにする"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2638,7 +2642,15 @@
       "thread_preferred.body": "新しい Thread デバイスは優先ネットワークに参加します。すでに別の Thread ネットワークにあるデバイスはそのままです。",
       "thread_preferred.network.body": "新しい Thread デバイスは {network} に参加します。すでに別の Thread ネットワークにあるデバイスはそのままです。",
       "zigbee_availability.enable.title": "Zigbee2MQTT のオフライン通知をオンにして再起動",
-      "zigbee_availability.enable.body": "設定を適用するために Zigbee2MQTT が再起動します。約一分間、Zigbee デバイスに接続できません。"
+      "zigbee_availability.enable.body": "設定を適用するために Zigbee2MQTT が再起動します。約一分間、Zigbee デバイスに接続できません。",
+      "security_fix.revoke_key.title": "アクセスキー {name} を取り消す",
+      "security_fix.revoke_key.body": "{name} をまだ使っているものは動かなくなります。",
+      "security_fix.revoke_oauth.title": "{name} の OAuth ログインを削除",
+      "security_fix.revoke_oauth.body": "{name} は Phoenix を使うために再びログインする必要があります。",
+      "security_fix.delete_token.title": "長期アクセストークン {name} を削除",
+      "security_fix.delete_token.body": "{name} をまだ使っているものは Home Assistant に接続できなくなります。",
+      "security_fix.mesa_on.title": "MESA を助言モードでオンにする",
+      "security_fix.mesa_on.body": "エージェントが動作する前に、Phoenix が再びデバイスの安全プロファイルを確認します。"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",
@@ -3324,7 +3336,12 @@
       "healthMakePreferred": "この Thread ネットワークを優先にする承認をキューに追加します。",
       "healthTurnOnAvailability": "オフライン通知をオンにして Zigbee2MQTT を再起動する承認をキューに追加します。",
       "healthRemoveUnused": "この未使用のヘルパーまたはスクリプトを削除する承認をキューに追加します。",
-      "healthSecurityEnable": "サインイン、変更、外部からのアクセス、ファイル内のシークレット、Phoenix のキーも確認します。結果は説明されるだけで、AI が判断することはありません。"
+      "healthSecurityEnable": "サインイン、変更、外部からのアクセス、ファイル内のシークレット、Phoenix のキーも確認します。結果は説明されるだけで、AI が判断することはありません。",
+      "healthRevokeKey": "この未使用のアクセスキーを取り消す承認をキューに入れます。",
+      "healthRemoveSignIn": "この未使用の OAuth ログインを削除する承認をキューに入れます。",
+      "healthDeleteToken": "この未使用の長期アクセストークンを削除する承認をキューに入れます。",
+      "healthTurnOnMesa": "MESA を助言モードでオンにする承認をキューに入れます。",
+      "healthMakeLocalOnly": "この Webhook トリガーをローカルネットワークに限定する承認をキューに入れます。"
     },
     "guide": {
       "title": "ガイド",
@@ -3808,7 +3825,7 @@
       "manualSetUpMonitor": "Healthchecks.io や Uptime Kuma など、Home Assistant が応答しなくなったら知らせる家の外のサービスを設定してください。",
       "manualUseSecrets": "各値を secrets.yaml に移し、!secret で参照してください。そうすればファイルを安全に共有やバックアップできます。",
       "manualPhoenixKeyRevoke": "このキーを使うものがなければ、アクセスキーで取り消してください。",
-      "manualPhoenixKeyExpiry": "アクセスキーでこのキーに有効期限を設定するか、パススルーモードをオフにしてください。",
+      "manualPhoenixKeyExpiry": "有効期限はキー作成時に決まります。有効期限付きの新しいキーを作成し、アプリをそちらに移してから、このキーを取り消してください。",
       "manualPhoenixOauthRevoke": "このアプリを使わなくなったら、アクセスキーでそのログインを削除してください。",
       "manualPhoenixMesaOn": "設定の MESA 強制モードを助言または強制にしてください。",
       "evidenceNetworks": "ネットワーク",
@@ -3819,7 +3836,17 @@
       "evidenceKey": "アクセスキー",
       "evidenceHost": "ログイン経由",
       "evidenceLine": "{line} 行目: {key}",
-      "evidenceLineOnly": "{line} 行目"
+      "evidenceLineOnly": "{line} 行目",
+      "revokeKey": "キーを取り消す",
+      "revokeKeyExplain": "このキーをまだ使っているものは動かなくなります。承認を待ちます。",
+      "removeSignIn": "ログインを削除",
+      "removeSignInExplain": "アプリは Phoenix を使うために再びログインする必要があります。承認を待ちます。",
+      "deleteToken": "トークンを削除",
+      "deleteTokenExplain": "このトークンをまだ使っているものは Home Assistant に接続できなくなります。承認を待ちます。",
+      "turnOnMesa": "MESA をオンにする",
+      "turnOnMesaExplain": "MESA は助言モードで始まります。承認を待ちます。",
+      "makeLocalOnly": "ローカルのみにする",
+      "makeLocalOnlyExplain": "以後、この Webhook を呼び出せるのはホームネットワーク内のデバイスだけになります。承認を待ちます。"
     }
   },
   "notification": {

@@ -612,7 +612,9 @@ def test_setup_imports_alone_fill_the_tool_registries():
     assert fresh["companion"] == 1
     assert fresh["handlers"] == fresh["defined"]
     assert fresh["executors"], "no approval executor registered"
-    assert set(fresh["executors"]) - set(fresh["handlers"]) == {"call_service_mesa_approved"}
+    # The Health-only security repair is routed before the registry, like the finding read; only its
+    # approved run is an executor.
+    assert set(fresh["executors"]) - set(fresh["handlers"]) == {"call_service_mesa_approved", "fix_security_finding"}
 
 
 async def test_setup_loads_its_modules_in_the_import_executor(hass, enable_custom_integrations):

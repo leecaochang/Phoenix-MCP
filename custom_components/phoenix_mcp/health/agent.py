@@ -13,12 +13,12 @@ from homeassistant.core import HomeAssistant
 
 from ..access_key_store import HealthGrantKey
 from ..audit import Outcome
-from ..const import HEALTH_FINDING_TOOL
+from ..const import HEALTH_FINDING_TOOL, HEALTH_SECURITY_FIX_TOOL
 from ..provider_constants import AGENT_CHAT_LOCAL_SERVER_KINDS
 from ..request_authority import acting_model
 from ..tool_common import _tool_error, _tool_success
 from ..tools.discovery import _repair_ref
-from .fixes import FIX_KINDS
+from .fixes import FIX_KINDS, SECURITY_ACTIONS, security_call
 from .security import masked
 from .store import SECURITY_SECTIONS
 
@@ -40,6 +40,31 @@ def finding_tool() -> dict[str, Any]:
             "required": ["ref"],
         },
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True,
+                        "openWorldHint": False},
+    }
+
+
+def security_fix_tool() -> dict[str, Any]:
+    """The Health-only repair tool, listed only to a Health grant."""
+    return {
+        "name": HEALTH_SECURITY_FIX_TOOL,
+        "description": (
+            "Repair a Security Checkup finding of the current Health scan, after an administrator approves: "
+            "revoke_key revokes a Phoenix access key unused for 90 days, revoke_oauth removes an OAuth sign-in "
+            "unused for 90 days, delete_token deletes a Home Assistant long-lived access token unused for 90 days, "
+            "and mesa_on turns MESA on in Advisory mode. Use the action and target the finding's fix names."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": list(SECURITY_ACTIONS)},
+                "target": {"type": "string", "maxLength": 128,
+                           "description": "The key, sign-in or token id from the finding's fix; 'mesa' for mesa_on."},
+            },
+            "required": ["action", "target"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": True,
                         "openWorldHint": False},
     }
 
@@ -78,6 +103,10 @@ def health_instructions() -> str:
         "- Remove left-over entities with delete_entity; for several, send their entity_ids in one call.\n"
         "- An unused helper or script is removed with delete_helper or delete_script, one per call. It may still "
         "be used from outside Home Assistant (Node-RED, an app, a shortcut); ask before removing it.\n"
+        "- A Security Checkup repair (fix_security_finding) uses the action and target the finding's fix names: it revokes "
+        "an unused Phoenix key, removes an unused OAuth sign-in, deletes an unused long-lived token or turns MESA on. "
+        "Say what stops working, and propose it alone. An open webhook trigger is fixed with the Make local only button "
+        "on its finding in the Health workspace; point the person there.\n"
         "- Install firmware one device at a time. Propose restarting Home Assistant at most once, after "
         "the fixes that need it."
     )
@@ -112,6 +141,9 @@ async def run_get_finding(arguments: dict, access_key: HealthGrantKey, hass: Hom
         open_now = bool(access_key.health_scope.bindings_for(kind.tool, target))
         body["fix"] = {"tool": kind.tool, "target": target, "open": open_now,
                        **({"operation": fix["operation"]} if fix.get("operation") else {})}
+        if kind.tool == HEALTH_SECURITY_FIX_TOOL:
+            # The call to make, as fix_security_finding takes it.
+            body["fix"]["arguments"] = security_call(fix)
         if fix["kind"] == "patch_dashboard":
             # The only card paths the patch may change, in patch_dashboard's own path form.
             body["fix"]["paths"] = [json.loads(path) for path in fix.get("paths") or [] if isinstance(path, str)]

@@ -844,6 +844,11 @@ const DIRECT_FIXES: Record<string, { label: string; help: string; explain: strin
   unused_script: { label: "health.removeOne", help: "help.healthRemoveUnused", explain: "health.removeUnusedExplain" },
   zigbee_availability: { label: "health.turnOnAvailability", help: "help.healthTurnOnAvailability", explain: "health.turnOnAvailabilityExplain" },
   thread_preferred: { label: "health.makePreferred", help: "help.healthMakePreferred", explain: "health.makePreferredExplain" },
+  security_revoke_key: { label: "health.revokeKey", help: "help.healthRevokeKey", explain: "health.revokeKeyExplain" },
+  security_revoke_oauth: { label: "health.removeSignIn", help: "help.healthRemoveSignIn", explain: "health.removeSignInExplain" },
+  security_delete_token: { label: "health.deleteToken", help: "help.healthDeleteToken", explain: "health.deleteTokenExplain" },
+  security_mesa_on: { label: "health.turnOnMesa", help: "help.healthTurnOnMesa", explain: "health.turnOnMesaExplain" },
+  webhook_local_only: { label: "health.makeLocalOnly", help: "help.healthMakeLocalOnly", explain: "health.makeLocalOnlyExplain" },
 };
 
 /** A fix the panel queues itself: one with nothing to choose, such as a single stored Thread network. */

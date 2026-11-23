@@ -23,7 +23,7 @@ from .const import (
     AI_TASK_CLIENT_IP, ASSIST_CLIENT_IP, BLOCKED_DOMAINS, CAP_CONFIRM, CAP_DENY, DOMAIN,
     HOME_COMPANION_CLIENT_IP, MAX_PENDING_APPROVALS_PER_ACCESS_KEY, MAX_TOOL_NAME_LENGTH,
     MCP_DISCOVER_TTL_MS, MCP_LEGACY_PROTOCOL_VERSION_PREFERRED, MCP_LEGACY_PROTOCOL_VERSIONS,
-    FRONTEND_URL_PATH, HEALTH_CLIENT_IP, HEALTH_FINDING_TOOL, MCP_PROTOCOL_VERSIONS, MCP_SERVER_ICONS, MESA_MODE_OFF,
+    FRONTEND_URL_PATH, HEALTH_CLIENT_IP, HEALTH_FINDING_TOOL, HEALTH_SECURITY_FIX_TOOL, MCP_PROTOCOL_VERSIONS, MCP_SERVER_ICONS, MESA_MODE_OFF,
     ORIENTATION_GUIDANCE, PHOENIX_VERSION,
     UNKNOWN_ARGUMENT_PROTECTED_FIELDS, VOICE_AGENT_CLIENT_IP, APPROVAL_TARGETS_KEY,
 )
@@ -47,7 +47,7 @@ from .request_authority import (
 )
 from .tool_catalog import (
     _EXECUTOR_REGISTRY, _tool_any_caps, _TOOL_CATALOG_FINGERPRINT, _TOOL_DEFS_BY_NAME,
-    _TOOL_HANDLERS, _tool_is_announced, _tool_required_caps, executor_tracked, run_companion_turn as run_request,
+    _TOOL_HANDLERS, _tool_is_announced, _tool_required_caps, executor_tracked, run_companion_turn as run_request, run_security_fix,
 )
 from .tool_common import (
     _CAP_FORBIDDEN_MESSAGE, RefusedBeforeWrite, UncertainOutcome, _resolve_area_id, _tool_error,
@@ -311,7 +311,9 @@ async def _call_tool_checked(
             return _tool_refused_before_write(refusal), "denied", tool_name
         if tool_name == HEALTH_FINDING_TOOL:
             return await run_get_finding(arguments, access_key, hass, data)
-    elif tool_name == HEALTH_FINDING_TOOL:
+        if tool_name == HEALTH_SECURITY_FIX_TOOL:
+            return await run_security_fix(arguments, access_key, hass, data, request_id, client_ip)
+    elif tool_name in (HEALTH_FINDING_TOOL, HEALTH_SECURITY_FIX_TOOL):
         return _tool_error(f"Unknown tool: {tool_name}"), "denied", tool_name
     internal_name = _NATIVE_TOOL_PUBLIC_TO_INTERNAL.get(tool_name, tool_name)
     entry = _TOOL_HANDLERS.get(internal_name)
@@ -735,8 +737,9 @@ async def _dispatch_tools_call(
     # keeps the audit log (method and resource both derive from it) readable.
     raw_name = params.get("name")
     tool_name = raw_name[:MAX_TOOL_NAME_LENGTH] if isinstance(raw_name, str) else ""
-    # home_request and a Health grant's finding read are handled before the registry lookup.
-    off_registry = tool_name == "home_request" or (tool_name == HEALTH_FINDING_TOOL and is_health(access_key))
+    # home_request and a Health grant's own tools (finding read, security repair) are handled before the registry lookup.
+    off_registry = tool_name == "home_request" or (
+        tool_name in (HEALTH_FINDING_TOOL, HEALTH_SECURITY_FIX_TOOL) and is_health(access_key))
     if not off_registry and _NATIVE_TOOL_PUBLIC_TO_INTERNAL.get(tool_name, tool_name) not in _TOOL_HANDLERS:
         _log(data, access_key, request_id=request_id, method="tools/call", resource="unknown_tool",
              outcome="invalid_request", client_ip=client_ip)
@@ -879,7 +882,7 @@ def _record_interrupted_write(
         _log(data, access_key, request_id=request_id, method="request/cancelled", resource=name,
              outcome="unknown", client_ip=client_ip, payload=payload)
         record_event(data, "notice", {"reason": "execution_unknown"}, outcome="unknown")
-        if name not in ("home_request", HEALTH_FINDING_TOOL):
+        if name not in ("home_request", HEALTH_FINDING_TOOL, HEALTH_SECURITY_FIX_TOOL):
             data.agent_recovery.hold_unknown(access_key.id, name, request_id)
             hass.async_create_task(
                 _retain_unknown_outcome(data, access_key.id, name, request_id),

@@ -807,7 +807,15 @@
       "thread_preferred.body": "I nuovi dispositivi Thread entreranno nella rete preferita. Quelli già in un'altra rete Thread vi restano.",
       "thread_preferred.network.body": "I nuovi dispositivi Thread entreranno in {network}. Quelli già in un'altra rete Thread vi restano.",
       "zigbee_availability.enable.title": "Attiva la segnalazione offline in Zigbee2MQTT e riavvialo",
-      "zigbee_availability.enable.body": "Zigbee2MQTT si riavvia per applicare l'impostazione. I dispositivi Zigbee non sono raggiungibili per circa un minuto."
+      "zigbee_availability.enable.body": "Zigbee2MQTT si riavvia per applicare l'impostazione. I dispositivi Zigbee non sono raggiungibili per circa un minuto.",
+      "security_fix.revoke_key.title": "Revoca la chiave di accesso {name}",
+      "security_fix.revoke_key.body": "Tutto ciò che usa ancora {name} smetterà di funzionare.",
+      "security_fix.revoke_oauth.title": "Rimuovi l'accesso OAuth di {name}",
+      "security_fix.revoke_oauth.body": "{name} dovrà accedere di nuovo per usare Phoenix.",
+      "security_fix.delete_token.title": "Elimina il token di accesso a lunga durata {name}",
+      "security_fix.delete_token.body": "Tutto ciò che usa ancora {name} non raggiungerà più Home Assistant.",
+      "security_fix.mesa_on.title": "Attiva MESA in modalità Consultiva",
+      "security_fix.mesa_on.body": "Phoenix controlla di nuovo i profili di sicurezza dei dispositivi prima che gli agenti agiscano."
     },
     "mesaSuggestion": {
       "baseline_note": " Vietato corrisponde alla base integrata per questo dominio, quindi il profilo rende esplicita tale intenzione. Per consentire invece il controllo dell'agente con l'approvazione dell'amministratore, scegli Conferma nell'Editor dei profili prima di salvare; l'approvazione si applica quando MESA è applicato.",
@@ -2496,7 +2504,11 @@
       "set_device.bulk": "Aggiorna in blocco i metadati di registro dei dispositivi ({count})",
       "thread_preferred": "Cambia la rete Thread preferita",
       "thread_preferred.network": "Rendi {network} la rete Thread preferita",
-      "zigbee_availability.enable": "Attiva la segnalazione offline in Zigbee2MQTT e riavvialo"
+      "zigbee_availability.enable": "Attiva la segnalazione offline in Zigbee2MQTT e riavvialo",
+      "security_fix.revoke_key": "Revoca la chiave di accesso {name}",
+      "security_fix.revoke_oauth": "Rimuovi l'accesso OAuth di {name}",
+      "security_fix.delete_token": "Elimina il token di accesso a lunga durata {name}",
+      "security_fix.mesa_on": "Attiva MESA in modalità Consultiva"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Puoi aggiungere altre autorizzazioni in seguito.",
@@ -3324,7 +3336,12 @@
       "healthMakePreferred": "Metti in coda un'approvazione che rende preferita questa rete Thread.",
       "healthTurnOnAvailability": "Metti in coda un'approvazione che attiva la segnalazione offline e riavvia Zigbee2MQTT.",
       "healthRemoveUnused": "Metti in coda un'approvazione che rimuove questo aiutante o script inutilizzato.",
-      "healthSecurityEnable": "Controlla anche accessi, modifiche, accesso esterno, segreti nei file e chiavi Phoenix. I risultati vengono spiegati, mai giudicati dall'IA."
+      "healthSecurityEnable": "Controlla anche accessi, modifiche, accesso esterno, segreti nei file e chiavi Phoenix. I risultati vengono spiegati, mai giudicati dall'IA.",
+      "healthRevokeKey": "Mette in coda un'approvazione che revoca questa chiave di accesso inutilizzata.",
+      "healthRemoveSignIn": "Mette in coda un'approvazione che rimuove questo accesso OAuth inutilizzato.",
+      "healthDeleteToken": "Mette in coda un'approvazione che elimina questo token di accesso a lunga durata inutilizzato.",
+      "healthTurnOnMesa": "Mette in coda un'approvazione che attiva MESA in modalità Consultiva.",
+      "healthMakeLocalOnly": "Mette in coda un'approvazione che limita questo attivatore webhook alla rete locale."
     },
     "guide": {
       "title": "Guida",
@@ -3808,7 +3825,7 @@
       "manualSetUpMonitor": "Configura un servizio fuori casa, come Healthchecks.io o Uptime Kuma, che ti avvisi quando Home Assistant smette di rispondere.",
       "manualUseSecrets": "Sposta ogni valore in secrets.yaml e richiamalo con !secret. Così il file si può condividere o salvare senza rischi.",
       "manualPhoenixKeyRevoke": "Se nulla usa questa chiave, revocala in Chiavi di accesso.",
-      "manualPhoenixKeyExpiry": "Dai a questa chiave una data di scadenza in Chiavi di accesso, oppure disattiva il pass-through.",
+      "manualPhoenixKeyExpiry": "La scadenza si imposta alla creazione di una chiave. Crea una nuova chiave con data di scadenza, sposta l'app su di essa e revoca questa.",
       "manualPhoenixOauthRevoke": "Se non usi più questa app, rimuovi il suo accesso in Chiavi di accesso.",
       "manualPhoenixMesaOn": "Imposta la modalità di applicazione MESA nelle Impostazioni su Consultiva o Applicata.",
       "evidenceNetworks": "Reti",
@@ -3819,7 +3836,17 @@
       "evidenceKey": "Chiave di accesso",
       "evidenceHost": "Accesso tramite",
       "evidenceLine": "Riga {line}: {key}",
-      "evidenceLineOnly": "Riga {line}"
+      "evidenceLineOnly": "Riga {line}",
+      "revokeKey": "Revoca chiave",
+      "revokeKeyExplain": "Tutto ciò che usa ancora questa chiave smetterà di funzionare. Attende la tua approvazione.",
+      "removeSignIn": "Rimuovi accesso",
+      "removeSignInExplain": "L'app dovrà accedere di nuovo per usare Phoenix. Attende la tua approvazione.",
+      "deleteToken": "Elimina token",
+      "deleteTokenExplain": "Tutto ciò che usa ancora questo token non raggiungerà più Home Assistant. Attende la tua approvazione.",
+      "turnOnMesa": "Attiva MESA",
+      "turnOnMesaExplain": "MESA parte in modalità Consultiva. Attende la tua approvazione.",
+      "makeLocalOnly": "Solo locale",
+      "makeLocalOnlyExplain": "Dopo, solo i dispositivi della rete di casa potranno chiamare questo webhook. Attende la tua approvazione."
     }
   },
   "notification": {

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from .const import MESA_APPROVED_EXECUTOR
+from .const import HEALTH_SECURITY_FIX_TOOL, MESA_APPROVED_EXECUTOR
+from .health.security_fix import execute_security_fix, run_security_fix
 from .tool_defs import MESA_TOOL_NAMES
 from .home_companion_turn import run_request
-from .tool_catalog import _freeze_executor_tracking, _register_companion_turn, _register_executor, _register_tool
+from .tool_catalog import (
+    _freeze_executor_tracking, _register_companion_turn, _register_executor, _register_security_fix, _register_tool,
+)
 from .tools.approvals import _tool_get_approval_status, _tool_wait_for_approval
 from .tools.automation_test import _tool_test_condition, _tool_test_trigger
 from .tools.integration_subentry import _execute_set_integration_subentry, _tool_set_integration_subentry
@@ -182,6 +185,9 @@ _register_executor("delete_entity", _execute_delete_entity)
 _register_executor("permit_zigbee_join", _execute_permit_zigbee_join)
 _register_executor("set_thread_preferred_network", _execute_set_thread_preferred_network)
 _register_executor("enable_zigbee_availability", _execute_enable_zigbee_availability)
+# The Health-only security repair: its call is routed before the registry, its approved run here.
+_register_executor(HEALTH_SECURITY_FIX_TOOL, execute_security_fix)
+_register_security_fix(run_security_fix)
 _register_executor("scan_zigbee_topology", _execute_scan_zigbee_topology)
 _register_executor("reconfigure_zigbee_device", _execute_reconfigure_zigbee_device)
 _register_executor("remove_zigbee_device", _execute_remove_zigbee_device)

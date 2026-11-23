@@ -926,6 +926,8 @@ PASS_THROUGH_EXEMPT_CAPS = frozenset({
     "cap_yaml_edit",
     "cap_esphome_yaml",
     "cap_esphome_flash",
+    # HEALTH_SECURITY_FIX_CAP: only a Health grant holds it; pass-through never turns its absence into Allow.
+    "cap_security_repair",
 })
 
 # Non-administrator and unidentified household ingress cannot use admin tools.
@@ -1742,6 +1744,10 @@ HEALTH_DETAIL_LEVEL = DETAIL_LEVEL_BALANCED
 HEALTH_CLIENT_IP = "health"
 # The Health-only read that hands the agent one finding, as untrusted data.
 HEALTH_FINDING_TOOL = "get_health_finding"
+# The Health-only Security Checkup repair, and the capability that sends each use to an administrator:
+# Confirm for a Health grant, absent (so Deny) on every other key.
+HEALTH_SECURITY_FIX_TOOL = "fix_security_finding"
+HEALTH_SECURITY_FIX_CAP = "cap_security_repair"
 # What a Health grant may read; its write tools come from the fix-kind table.
 HEALTH_READ_TOOLS = frozenset({
     "search_entities", "get_state", "describe_entity", "describe_area", "get_device", "list_devices",

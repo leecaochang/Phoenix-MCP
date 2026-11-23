@@ -1239,7 +1239,11 @@
       "set_device.bulk": "批量更新设备的注册表信息（{count}）",
       "thread_preferred": "更改首选 Thread 网络",
       "thread_preferred.network": "将 {network} 设为首选 Thread 网络",
-      "zigbee_availability.enable": "开启 Zigbee2MQTT 离线报告并重启"
+      "zigbee_availability.enable": "开启 Zigbee2MQTT 离线报告并重启",
+      "security_fix.revoke_key": "撤销访问密钥 {name}",
+      "security_fix.revoke_oauth": "删除 {name} 的 OAuth 登录",
+      "security_fix.delete_token": "删除长期访问令牌 {name}",
+      "security_fix.mesa_on": "以“建议”模式开启 MESA"
     },
     "approvals": {
       "approve": "批准",
@@ -2638,7 +2642,15 @@
       "thread_preferred.body": "新的 Thread 设备将加入首选网络。已经在其他 Thread 网络中的设备会留在原网络。",
       "thread_preferred.network.body": "新的 Thread 设备将加入 {network}。已经在其他 Thread 网络中的设备会留在原网络。",
       "zigbee_availability.enable.title": "开启 Zigbee2MQTT 离线报告并重启",
-      "zigbee_availability.enable.body": "Zigbee2MQTT 会重启以应用此设置。Zigbee 设备大约一分钟内无法访问。"
+      "zigbee_availability.enable.body": "Zigbee2MQTT 会重启以应用此设置。Zigbee 设备大约一分钟内无法访问。",
+      "security_fix.revoke_key.title": "撤销访问密钥 {name}",
+      "security_fix.revoke_key.body": "仍在使用 {name} 的一切都将停止工作。",
+      "security_fix.revoke_oauth.title": "删除 {name} 的 OAuth 登录",
+      "security_fix.revoke_oauth.body": "{name} 需要重新登录才能使用 Phoenix。",
+      "security_fix.delete_token.title": "删除长期访问令牌 {name}",
+      "security_fix.delete_token.body": "仍在使用 {name} 的一切都将无法再连接 Home Assistant。",
+      "security_fix.mesa_on.title": "以“建议”模式开启 MESA",
+      "security_fix.mesa_on.body": "在代理执行操作前，Phoenix 会重新检查设备安全配置。"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -3324,7 +3336,12 @@
       "healthMakePreferred": "将把这个 Thread 网络设为首选的审批加入队列。",
       "healthTurnOnAvailability": "将开启离线报告并重启 Zigbee2MQTT 的审批加入队列。",
       "healthRemoveUnused": "将移除这个未使用的辅助元素或脚本的审批加入队列。",
-      "healthSecurityEnable": "同时检查登录、变更、外部访问、文件中的秘密和 Phoenix 密钥。发现只做解释，从不由 AI 判断。"
+      "healthSecurityEnable": "同时检查登录、变更、外部访问、文件中的秘密和 Phoenix 密钥。发现只做解释，从不由 AI 判断。",
+      "healthRevokeKey": "加入一个撤销此未使用访问密钥的批准。",
+      "healthRemoveSignIn": "加入一个删除此未使用 OAuth 登录的批准。",
+      "healthDeleteToken": "加入一个删除此未使用长期访问令牌的批准。",
+      "healthTurnOnMesa": "加入一个以“建议”模式开启 MESA 的批准。",
+      "healthMakeLocalOnly": "加入一个将此 Webhook 触发器限制在本地网络的批准。"
     },
     "guide": {
       "title": "指南",
@@ -3808,7 +3825,7 @@
       "manualSetUpMonitor": "设置一个家外的服务，例如 Healthchecks.io 或 Uptime Kuma，在 Home Assistant 停止响应时提醒你。",
       "manualUseSecrets": "把每个值移到 secrets.yaml，并用 !secret 引用。这样文件就可以安全地分享或备份。",
       "manualPhoenixKeyRevoke": "如果没有任何东西使用此密钥，请在“访问密钥”中撤销它。",
-      "manualPhoenixKeyExpiry": "在“访问密钥”中为此密钥设置到期日期，或关闭直通模式。",
+      "manualPhoenixKeyExpiry": "到期日期在创建密钥时确定。请创建一个带到期日期的新密钥，把应用改用新密钥，然后撤销此密钥。",
       "manualPhoenixOauthRevoke": "如果不再使用此应用，请在“访问密钥”中删除它的登录。",
       "manualPhoenixMesaOn": "在设置中将 MESA 执行模式设为“建议”或“强制”。",
       "evidenceNetworks": "网络",
@@ -3819,7 +3836,17 @@
       "evidenceKey": "访问密钥",
       "evidenceHost": "登录途径",
       "evidenceLine": "第 {line} 行：{key}",
-      "evidenceLineOnly": "第 {line} 行"
+      "evidenceLineOnly": "第 {line} 行",
+      "revokeKey": "撤销密钥",
+      "revokeKeyExplain": "仍在使用此密钥的一切都将停止工作。它会等待你的批准。",
+      "removeSignIn": "删除登录",
+      "removeSignInExplain": "该应用需要重新登录才能使用 Phoenix。它会等待你的批准。",
+      "deleteToken": "删除令牌",
+      "deleteTokenExplain": "仍在使用此令牌的一切都将无法再连接 Home Assistant。它会等待你的批准。",
+      "turnOnMesa": "开启 MESA",
+      "turnOnMesaExplain": "MESA 以“建议”模式开始。它会等待你的批准。",
+      "makeLocalOnly": "仅限本地",
+      "makeLocalOnlyExplain": "之后只有家庭网络中的设备可以调用此 Webhook。它会等待你的批准。"
     }
   },
   "notification": {

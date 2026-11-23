@@ -2023,7 +2023,11 @@
       "set_device.bulk": "Mettre à jour en bloc les métadonnées de registre des appareils ({count})",
       "thread_preferred": "Changer le réseau Thread préféré",
       "thread_preferred.network": "Faire de {network} le réseau Thread préféré",
-      "zigbee_availability.enable": "Activer le signalement hors ligne dans Zigbee2MQTT et le redémarrer"
+      "zigbee_availability.enable": "Activer le signalement hors ligne dans Zigbee2MQTT et le redémarrer",
+      "security_fix.revoke_key": "Révoquer la clé d’accès {name}",
+      "security_fix.revoke_oauth": "Supprimer la connexion OAuth de {name}",
+      "security_fix.delete_token": "Supprimer le jeton d’accès longue durée {name}",
+      "security_fix.mesa_on": "Activer MESA en mode Consultatif"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2638,7 +2642,15 @@
       "thread_preferred.body": "Les nouveaux appareils Thread rejoindront le réseau préféré. Ceux déjà sur un autre réseau Thread y restent.",
       "thread_preferred.network.body": "Les nouveaux appareils Thread rejoindront {network}. Ceux déjà sur un autre réseau Thread y restent.",
       "zigbee_availability.enable.title": "Activer le signalement hors ligne dans Zigbee2MQTT et le redémarrer",
-      "zigbee_availability.enable.body": "Zigbee2MQTT redémarre pour appliquer le réglage. Les appareils Zigbee sont injoignables pendant environ une minute."
+      "zigbee_availability.enable.body": "Zigbee2MQTT redémarre pour appliquer le réglage. Les appareils Zigbee sont injoignables pendant environ une minute.",
+      "security_fix.revoke_key.title": "Révoquer la clé d’accès {name}",
+      "security_fix.revoke_key.body": "Tout ce qui utilise encore {name} cessera de fonctionner.",
+      "security_fix.revoke_oauth.title": "Supprimer la connexion OAuth de {name}",
+      "security_fix.revoke_oauth.body": "{name} devra se reconnecter pour utiliser Phoenix.",
+      "security_fix.delete_token.title": "Supprimer le jeton d’accès longue durée {name}",
+      "security_fix.delete_token.body": "Tout ce qui utilise encore {name} ne pourra plus joindre Home Assistant.",
+      "security_fix.mesa_on.title": "Activer MESA en mode Consultatif",
+      "security_fix.mesa_on.body": "Phoenix vérifie de nouveau les profils de sécurité des appareils avant que les agents n’agissent."
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n’est exécutée et la qualité de routage d’un modèle n’est pas testée.",
@@ -3324,7 +3336,12 @@
       "healthMakePreferred": "Mettre en file une approbation qui rend ce réseau Thread préféré.",
       "healthTurnOnAvailability": "Mettre en file une approbation qui active le signalement hors ligne et redémarre Zigbee2MQTT.",
       "healthRemoveUnused": "Mettre en file une approbation qui retire cette entrée ou ce script inutilisé.",
-      "healthSecurityEnable": "Vérifie aussi les connexions, les changements, l’accès externe, les secrets dans les fichiers et les clés Phoenix. Les constats sont expliqués, jamais jugés par l’IA."
+      "healthSecurityEnable": "Vérifie aussi les connexions, les changements, l’accès externe, les secrets dans les fichiers et les clés Phoenix. Les constats sont expliqués, jamais jugés par l’IA.",
+      "healthRevokeKey": "Met en file une approbation qui révoque cette clé d’accès inutilisée.",
+      "healthRemoveSignIn": "Met en file une approbation qui supprime cette connexion OAuth inutilisée.",
+      "healthDeleteToken": "Met en file une approbation qui supprime ce jeton d’accès longue durée inutilisé.",
+      "healthTurnOnMesa": "Met en file une approbation qui active MESA en mode Consultatif.",
+      "healthMakeLocalOnly": "Met en file une approbation qui limite ce déclencheur webhook au réseau local."
     },
     "guide": {
       "title": "Guide",
@@ -3808,7 +3825,7 @@
       "manualSetUpMonitor": "Mettez en place un service hors du domicile, comme Healthchecks.io ou Uptime Kuma, qui vous alerte quand Home Assistant ne répond plus.",
       "manualUseSecrets": "Déplacez chaque valeur dans secrets.yaml et faites-y référence avec !secret. Le fichier peut alors être partagé ou sauvegardé sans risque.",
       "manualPhoenixKeyRevoke": "Si rien n’utilise cette clé, révoquez-la dans Clés d’accès.",
-      "manualPhoenixKeyExpiry": "Donnez une date d’expiration à cette clé dans Clés d’accès, ou désactivez la transmission directe.",
+      "manualPhoenixKeyExpiry": "L’expiration est fixée à la création d’une clé. Créez une nouvelle clé avec une date d’expiration, passez l’application dessus et révoquez celle-ci.",
       "manualPhoenixOauthRevoke": "Si vous n’utilisez plus cette application, supprimez sa connexion dans Clés d’accès.",
       "manualPhoenixMesaOn": "Réglez le mode d’application de MESA dans les Paramètres sur Consultatif ou Appliqué.",
       "evidenceNetworks": "Réseaux",
@@ -3819,7 +3836,17 @@
       "evidenceKey": "Clé d’accès",
       "evidenceHost": "Connecté via",
       "evidenceLine": "Ligne {line} : {key}",
-      "evidenceLineOnly": "Ligne {line}"
+      "evidenceLineOnly": "Ligne {line}",
+      "revokeKey": "Révoquer la clé",
+      "revokeKeyExplain": "Tout ce qui utilise encore cette clé cessera de fonctionner. Elle attend votre approbation.",
+      "removeSignIn": "Supprimer la connexion",
+      "removeSignInExplain": "L’application devra se reconnecter pour utiliser Phoenix. Elle attend votre approbation.",
+      "deleteToken": "Supprimer le jeton",
+      "deleteTokenExplain": "Tout ce qui utilise encore ce jeton ne pourra plus joindre Home Assistant. Elle attend votre approbation.",
+      "turnOnMesa": "Activer MESA",
+      "turnOnMesaExplain": "MESA démarre en mode Consultatif. Elle attend votre approbation.",
+      "makeLocalOnly": "Local uniquement",
+      "makeLocalOnlyExplain": "Ensuite, seuls les appareils de votre réseau domestique pourront appeler ce webhook. Elle attend votre approbation."
     }
   },
   "notification": {

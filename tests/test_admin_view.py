@@ -688,7 +688,7 @@ async def test_delete_access_key_cancels_pending_approvals():
     view.hass = hass
 
     with patch(
-        "custom_components.phoenix_mcp.admin.access_keys.dismiss_approval_notification"
+        "custom_components.phoenix_mcp.access_key_revoke.dismiss_approval_notification"
     ) as dismiss:
         resp = await view.delete(_make_admin_request(), access_key_id=access_key.id)
 

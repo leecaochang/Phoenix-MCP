@@ -1079,7 +1079,11 @@
       "set_device.bulk": "Actualizar en bloque los metadatos del registro de dispositivos ({count})",
       "thread_preferred": "Cambiar la red Thread preferida",
       "thread_preferred.network": "Hacer de {network} la red Thread preferida",
-      "zigbee_availability.enable": "Activar el aviso de desconexión en Zigbee2MQTT y reiniciarlo"
+      "zigbee_availability.enable": "Activar el aviso de desconexión en Zigbee2MQTT y reiniciarlo",
+      "security_fix.revoke_key": "Revocar la clave de acceso {name}",
+      "security_fix.revoke_oauth": "Quitar el inicio de sesión OAuth de {name}",
+      "security_fix.delete_token": "Eliminar el token de acceso de larga duración {name}",
+      "security_fix.mesa_on": "Activar MESA en modo Consultivo"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2533,7 +2537,15 @@
       "thread_preferred.body": "Los nuevos dispositivos Thread se unirán a la red preferida. Los que ya están en otra red Thread se quedan en ella.",
       "thread_preferred.network.body": "Los nuevos dispositivos Thread se unirán a {network}. Los que ya están en otra red Thread se quedan en ella.",
       "zigbee_availability.enable.title": "Activar el aviso de desconexión en Zigbee2MQTT y reiniciarlo",
-      "zigbee_availability.enable.body": "Zigbee2MQTT se reinicia para aplicar el ajuste. Los dispositivos Zigbee no estarán accesibles durante un minuto aproximadamente."
+      "zigbee_availability.enable.body": "Zigbee2MQTT se reinicia para aplicar el ajuste. Los dispositivos Zigbee no estarán accesibles durante un minuto aproximadamente.",
+      "security_fix.revoke_key.title": "Revocar la clave de acceso {name}",
+      "security_fix.revoke_key.body": "Todo lo que aún use {name} dejará de funcionar.",
+      "security_fix.revoke_oauth.title": "Quitar el inicio de sesión OAuth de {name}",
+      "security_fix.revoke_oauth.body": "{name} tendrá que volver a iniciar sesión para usar Phoenix.",
+      "security_fix.delete_token.title": "Eliminar el token de acceso de larga duración {name}",
+      "security_fix.delete_token.body": "Todo lo que aún use {name} ya no podrá llegar a Home Assistant.",
+      "security_fix.mesa_on.title": "Activar MESA en modo Consultivo",
+      "security_fix.mesa_on.body": "Phoenix vuelve a comprobar los perfiles de seguridad de los dispositivos antes de que actúen los agentes."
     },
     "common": {
       "after": "Después",
@@ -3324,7 +3336,12 @@
       "healthMakePreferred": "Poner en cola una aprobación que hace preferida esta red Thread.",
       "healthTurnOnAvailability": "Poner en cola una aprobación que activa el aviso de desconexión y reinicia Zigbee2MQTT.",
       "healthRemoveUnused": "Poner en cola una aprobación que quita este ayudante o script sin usar.",
-      "healthSecurityEnable": "Comprueba también inicios de sesión, cambios, acceso externo, secretos en archivos y claves de Phoenix. Los hallazgos se explican, nunca los juzga la IA."
+      "healthSecurityEnable": "Comprueba también inicios de sesión, cambios, acceso externo, secretos en archivos y claves de Phoenix. Los hallazgos se explican, nunca los juzga la IA.",
+      "healthRevokeKey": "Pone en cola una aprobación que revoca esta clave de acceso sin usar.",
+      "healthRemoveSignIn": "Pone en cola una aprobación que quita este inicio de sesión OAuth sin usar.",
+      "healthDeleteToken": "Pone en cola una aprobación que elimina este token de acceso de larga duración sin usar.",
+      "healthTurnOnMesa": "Pone en cola una aprobación que activa MESA en modo Consultivo.",
+      "healthMakeLocalOnly": "Pone en cola una aprobación que limita este disparador de webhook a la red local."
     },
     "guide": {
       "title": "Guía",
@@ -3808,7 +3825,7 @@
       "manualSetUpMonitor": "Configura un servicio fuera de casa, como Healthchecks.io o Uptime Kuma, que te avise cuando Home Assistant deje de responder.",
       "manualUseSecrets": "Mueve cada valor a secrets.yaml y haz referencia a él con !secret. Así el archivo se puede compartir o respaldar con seguridad.",
       "manualPhoenixKeyRevoke": "Si nada usa esta clave, revócala en Claves de acceso.",
-      "manualPhoenixKeyExpiry": "Pon una fecha de caducidad a esta clave en Claves de acceso o desactiva el paso directo.",
+      "manualPhoenixKeyExpiry": "La caducidad se fija al crear una clave. Crea una clave nueva con fecha de caducidad, pasa la app a ella y revoca esta.",
       "manualPhoenixOauthRevoke": "Si ya no usas esta app, elimina su inicio de sesión en Claves de acceso.",
       "manualPhoenixMesaOn": "Pon el modo de aplicación de MESA en Ajustes en Consultivo o Aplicado.",
       "evidenceNetworks": "Redes",
@@ -3819,7 +3836,17 @@
       "evidenceKey": "Clave de acceso",
       "evidenceHost": "Sesión iniciada mediante",
       "evidenceLine": "Línea {line}: {key}",
-      "evidenceLineOnly": "Línea {line}"
+      "evidenceLineOnly": "Línea {line}",
+      "revokeKey": "Revocar clave",
+      "revokeKeyExplain": "Todo lo que aún use esta clave dejará de funcionar. Espera tu aprobación.",
+      "removeSignIn": "Quitar inicio de sesión",
+      "removeSignInExplain": "La app tendrá que volver a iniciar sesión para usar Phoenix. Espera tu aprobación.",
+      "deleteToken": "Eliminar token",
+      "deleteTokenExplain": "Todo lo que aún use este token ya no podrá llegar a Home Assistant. Espera tu aprobación.",
+      "turnOnMesa": "Activar MESA",
+      "turnOnMesaExplain": "MESA empieza en modo Consultivo. Espera tu aprobación.",
+      "makeLocalOnly": "Solo red local",
+      "makeLocalOnlyExplain": "Después solo los dispositivos de tu red doméstica podrán llamar a este webhook. Espera tu aprobación."
     }
   },
   "notification": {

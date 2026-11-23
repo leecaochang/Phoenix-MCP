@@ -951,7 +951,15 @@
       "thread_preferred.body": "Uudet Thread-laitteet liittyvät ensisijaiseen verkkoon. Toisessa Thread-verkossa jo olevat laitteet pysyvät siellä.",
       "thread_preferred.network.body": "Uudet Thread-laitteet liittyvät verkkoon {network}. Toisessa Thread-verkossa jo olevat laitteet pysyvät siellä.",
       "zigbee_availability.enable.title": "Ota Zigbee2MQTT:n offline-ilmoitukset käyttöön ja käynnistä se uudelleen",
-      "zigbee_availability.enable.body": "Zigbee2MQTT käynnistyy uudelleen asetuksen käyttöön ottamiseksi. Zigbee-laitteita ei tavoiteta noin minuuttiin."
+      "zigbee_availability.enable.body": "Zigbee2MQTT käynnistyy uudelleen asetuksen käyttöön ottamiseksi. Zigbee-laitteita ei tavoiteta noin minuuttiin.",
+      "security_fix.revoke_key.title": "Peruuta käyttöavain {name}",
+      "security_fix.revoke_key.body": "Kaikki, mikä vielä käyttää avainta {name}, lakkaa toimimasta.",
+      "security_fix.revoke_oauth.title": "Poista sovelluksen {name} OAuth-kirjautuminen",
+      "security_fix.revoke_oauth.body": "Sovelluksen {name} on kirjauduttava uudelleen käyttääkseen Phoenixia.",
+      "security_fix.delete_token.title": "Poista pitkäaikainen käyttötunnus {name}",
+      "security_fix.delete_token.body": "Mikään tunnusta {name} vielä käyttävä ei enää tavoita Home Assistantia.",
+      "security_fix.mesa_on.title": "Ota MESA käyttöön Neuvova-tilassa",
+      "security_fix.mesa_on.body": "Phoenix tarkistaa taas laitteiden turvaprofiilit ennen kuin agentit toimivat."
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -1812,7 +1820,11 @@
       "set_device.bulk": "Päivitä laiterekisterin tiedot laitteille kerralla ({count})",
       "thread_preferred": "Vaihda ensisijainen Thread-verkko",
       "thread_preferred.network": "Tee verkosta {network} ensisijainen Thread-verkko",
-      "zigbee_availability.enable": "Ota Zigbee2MQTT:n offline-ilmoitukset käyttöön ja käynnistä se uudelleen"
+      "zigbee_availability.enable": "Ota Zigbee2MQTT:n offline-ilmoitukset käyttöön ja käynnistä se uudelleen",
+      "security_fix.revoke_key": "Peruuta käyttöavain {name}",
+      "security_fix.revoke_oauth": "Poista sovelluksen {name} OAuth-kirjautuminen",
+      "security_fix.delete_token": "Poista pitkäaikainen käyttötunnus {name}",
+      "security_fix.mesa_on": "Ota MESA käyttöön Neuvova-tilassa"
     },
     "inject": {
       "mesaProfile": "MESA-profiili",
@@ -3330,7 +3342,12 @@
       "healthMakePreferred": "Lisää jonoon hyväksyntä, joka tekee tästä Thread-verkosta ensisijaisen.",
       "healthTurnOnAvailability": "Lisää jonoon hyväksyntä, joka ottaa offline-ilmoitukset käyttöön ja käynnistää Zigbee2MQTT:n uudelleen.",
       "healthRemoveUnused": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän apurin tai skriptin.",
-      "healthSecurityEnable": "Tarkista myös kirjautumiset, muutokset, ulkoinen pääsy, tiedostojen salaisuudet ja Phoenix-avaimet. Havainnot selitetään, tekoäly ei arvioi niitä."
+      "healthSecurityEnable": "Tarkista myös kirjautumiset, muutokset, ulkoinen pääsy, tiedostojen salaisuudet ja Phoenix-avaimet. Havainnot selitetään, tekoäly ei arvioi niitä.",
+      "healthRevokeKey": "Lisää jonoon hyväksyntä, joka peruuttaa tämän käyttämättömän käyttöavaimen.",
+      "healthRemoveSignIn": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän OAuth-kirjautumisen.",
+      "healthDeleteToken": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän pitkäaikaisen käyttötunnuksen.",
+      "healthTurnOnMesa": "Lisää jonoon hyväksyntä, joka ottaa MESA:n käyttöön Neuvova-tilassa.",
+      "healthMakeLocalOnly": "Lisää jonoon hyväksyntä, joka rajaa tämän webhook-laukaisimen paikalliseen verkkoon."
     },
     "guide": {
       "title": "Opas",
@@ -3814,7 +3831,7 @@
       "manualSetUpMonitor": "Ota käyttöön kodin ulkopuolinen palvelu, kuten Healthchecks.io tai Uptime Kuma, joka hälyttää, kun Home Assistant lakkaa vastaamasta.",
       "manualUseSecrets": "Siirrä jokainen arvo tiedostoon secrets.yaml ja viittaa siihen merkinnällä !secret. Silloin tiedoston voi jakaa tai varmuuskopioida turvallisesti.",
       "manualPhoenixKeyRevoke": "Jos mikään ei käytä tätä avainta, peruuta se kohdassa Käyttöavaimet.",
-      "manualPhoenixKeyExpiry": "Anna tälle avaimelle vanhenemispäivä kohdassa Käyttöavaimet tai poista läpivientitila käytöstä.",
+      "manualPhoenixKeyExpiry": "Vanheneminen asetetaan avainta luotaessa. Luo uusi avain vanhenemispäivällä, siirrä sovellus siihen ja peruuta tämä.",
       "manualPhoenixOauthRevoke": "Jos et enää käytä tätä sovellusta, poista sen kirjautuminen kohdassa Käyttöavaimet.",
       "manualPhoenixMesaOn": "Aseta Asetuksista MESA:n valvontatilaksi Neuvova tai Pakotettu.",
       "evidenceNetworks": "Verkot",
@@ -3825,7 +3842,17 @@
       "evidenceKey": "Käyttöavain",
       "evidenceHost": "Kirjautunut kautta",
       "evidenceLine": "Rivi {line}: {key}",
-      "evidenceLineOnly": "Rivi {line}"
+      "evidenceLineOnly": "Rivi {line}",
+      "revokeKey": "Peruuta avain",
+      "revokeKeyExplain": "Kaikki, mikä vielä käyttää tätä avainta, lakkaa toimimasta. Se odottaa hyväksyntääsi.",
+      "removeSignIn": "Poista kirjautuminen",
+      "removeSignInExplain": "Sovelluksen on kirjauduttava uudelleen käyttääkseen Phoenixia. Se odottaa hyväksyntääsi.",
+      "deleteToken": "Poista tunnus",
+      "deleteTokenExplain": "Mikään tätä tunnusta vielä käyttävä ei enää tavoita Home Assistantia. Se odottaa hyväksyntääsi.",
+      "turnOnMesa": "Ota MESA käyttöön",
+      "turnOnMesaExplain": "MESA aloittaa Neuvova-tilassa. Se odottaa hyväksyntääsi.",
+      "makeLocalOnly": "Vain paikallinen",
+      "makeLocalOnlyExplain": "Sen jälkeen vain kotiverkon laitteet voivat kutsua tätä webhookia. Se odottaa hyväksyntääsi."
     }
   },
   "voice": {

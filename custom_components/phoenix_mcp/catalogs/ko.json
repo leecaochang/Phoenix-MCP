@@ -885,7 +885,11 @@
       "set_device.bulk": "기기 레지스트리 정보 일괄 업데이트({count})",
       "thread_preferred": "기본 Thread 네트워크 변경",
       "thread_preferred.network": "{network}을(를) 기본 Thread 네트워크로 설정",
-      "zigbee_availability.enable": "Zigbee2MQTT 오프라인 보고를 켜고 다시 시작"
+      "zigbee_availability.enable": "Zigbee2MQTT 오프라인 보고를 켜고 다시 시작",
+      "security_fix.revoke_key": "액세스 키 {name} 취소",
+      "security_fix.revoke_oauth": "{name}의 OAuth 로그인 삭제",
+      "security_fix.delete_token": "장기 액세스 토큰 {name} 삭제",
+      "security_fix.mesa_on": "MESA를 권고 모드로 켜기"
     },
     "adminError": {
       "activeAccessKeyRequired": "선택한 액세스 키는 철회되었거나 만료되었습니다. 다른 액세스 키를 선택하십시오.",
@@ -2143,7 +2147,15 @@
       "thread_preferred.body": "새 Thread 기기는 기본 네트워크에 참여합니다. 이미 다른 Thread 네트워크에 있는 기기는 그대로 있습니다.",
       "thread_preferred.network.body": "새 Thread 기기는 {network}에 참여합니다. 이미 다른 Thread 네트워크에 있는 기기는 그대로 있습니다.",
       "zigbee_availability.enable.title": "Zigbee2MQTT 오프라인 보고를 켜고 다시 시작",
-      "zigbee_availability.enable.body": "설정을 적용하려고 Zigbee2MQTT가 다시 시작됩니다. 약 일 분 동안 Zigbee 기기에 연결할 수 없습니다."
+      "zigbee_availability.enable.body": "설정을 적용하려고 Zigbee2MQTT가 다시 시작됩니다. 약 일 분 동안 Zigbee 기기에 연결할 수 없습니다.",
+      "security_fix.revoke_key.title": "액세스 키 {name} 취소",
+      "security_fix.revoke_key.body": "{name}을(를) 아직 사용하는 것은 작동하지 않게 됩니다.",
+      "security_fix.revoke_oauth.title": "{name}의 OAuth 로그인 삭제",
+      "security_fix.revoke_oauth.body": "{name}은(는) Phoenix를 사용하려면 다시 로그인해야 합니다.",
+      "security_fix.delete_token.title": "장기 액세스 토큰 {name} 삭제",
+      "security_fix.delete_token.body": "{name}을(를) 아직 사용하는 것은 더 이상 Home Assistant에 연결할 수 없습니다.",
+      "security_fix.mesa_on.title": "MESA를 권고 모드로 켜기",
+      "security_fix.mesa_on.body": "에이전트가 작동하기 전에 Phoenix가 다시 기기 안전 프로필을 확인합니다."
     },
     "approvals": {
       "approve": "승인",
@@ -3330,7 +3342,12 @@
       "healthMakePreferred": "이 Thread 네트워크를 기본으로 설정하는 승인을 대기열에 추가합니다.",
       "healthTurnOnAvailability": "오프라인 보고를 켜고 Zigbee2MQTT를 다시 시작하는 승인을 대기열에 추가합니다.",
       "healthRemoveUnused": "이 사용하지 않는 도우미나 스크립트를 제거하는 승인을 대기열에 추가합니다.",
-      "healthSecurityEnable": "로그인, 변경 사항, 외부 접근, 파일 속 비밀 정보, Phoenix 키도 확인합니다. 결과는 설명만 하며 AI가 판단하지 않습니다."
+      "healthSecurityEnable": "로그인, 변경 사항, 외부 접근, 파일 속 비밀 정보, Phoenix 키도 확인합니다. 결과는 설명만 하며 AI가 판단하지 않습니다.",
+      "healthRevokeKey": "사용하지 않는 이 액세스 키를 취소하는 승인을 대기열에 넣습니다.",
+      "healthRemoveSignIn": "사용하지 않는 이 OAuth 로그인을 삭제하는 승인을 대기열에 넣습니다.",
+      "healthDeleteToken": "사용하지 않는 이 장기 액세스 토큰을 삭제하는 승인을 대기열에 넣습니다.",
+      "healthTurnOnMesa": "MESA를 권고 모드로 켜는 승인을 대기열에 넣습니다.",
+      "healthMakeLocalOnly": "이 웹후크 트리거를 로컬 네트워크로 제한하는 승인을 대기열에 넣습니다."
     },
     "guide": {
       "title": "가이드",
@@ -3814,7 +3831,7 @@
       "manualSetUpMonitor": "Home Assistant가 응답하지 않으면 알려 주는 집 밖의 서비스(예: Healthchecks.io, Uptime Kuma)를 설정하세요.",
       "manualUseSecrets": "각 값을 secrets.yaml로 옮기고 !secret으로 참조하세요. 그러면 파일을 안전하게 공유하거나 백업할 수 있습니다.",
       "manualPhoenixKeyRevoke": "이 키를 사용하는 것이 없으면 액세스 키에서 취소하세요.",
-      "manualPhoenixKeyExpiry": "액세스 키에서 이 키에 만료일을 지정하거나 패스스루 모드를 끄세요.",
+      "manualPhoenixKeyExpiry": "만료일은 키를 만들 때 정해집니다. 만료일이 있는 새 키를 만들고 앱을 그 키로 옮긴 뒤 이 키를 취소하세요.",
       "manualPhoenixOauthRevoke": "이 앱을 더 이상 사용하지 않으면 액세스 키에서 해당 로그인을 삭제하세요.",
       "manualPhoenixMesaOn": "설정에서 MESA 강제 모드를 권고 또는 강제로 지정하세요.",
       "evidenceNetworks": "네트워크",
@@ -3825,7 +3842,17 @@
       "evidenceKey": "액세스 키",
       "evidenceHost": "로그인 경로",
       "evidenceLine": "{line}번째 줄: {key}",
-      "evidenceLineOnly": "{line}번째 줄"
+      "evidenceLineOnly": "{line}번째 줄",
+      "revokeKey": "키 취소",
+      "revokeKeyExplain": "이 키를 아직 사용하는 것은 작동하지 않게 됩니다. 승인을 기다립니다.",
+      "removeSignIn": "로그인 삭제",
+      "removeSignInExplain": "앱이 Phoenix를 사용하려면 다시 로그인해야 합니다. 승인을 기다립니다.",
+      "deleteToken": "토큰 삭제",
+      "deleteTokenExplain": "이 토큰을 아직 사용하는 것은 더 이상 Home Assistant에 연결할 수 없습니다. 승인을 기다립니다.",
+      "turnOnMesa": "MESA 켜기",
+      "turnOnMesaExplain": "MESA는 권고 모드로 시작합니다. 승인을 기다립니다.",
+      "makeLocalOnly": "로컬 전용",
+      "makeLocalOnlyExplain": "이후에는 홈 네트워크의 기기만 이 웹후크를 호출할 수 있습니다. 승인을 기다립니다."
     }
   },
   "voice": {

@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 
 from .access_key_store import AccessKeyRecord, is_health
 from .const import CALL_SERVICE_NO_TARGET_CAPS, CAP_DENY, HOME_COMPANION_TOOLS
-from .health.agent import finding_tool
+from .health.agent import finding_tool, security_fix_tool
 from .health.fixes import HEALTH_TOOLS
 from .data import PhoenixData
 from .helpers import content_hash
@@ -150,6 +150,22 @@ async def run_companion_turn(arguments: dict, access_key: Any, hass: HomeAssista
     return await _COMPANION_TURN[0](arguments, access_key, hass, data)
 
 
+# The Health-only security repair runs approval and revocation code that reaches back into the agent
+# loop, so the dispatcher reaches it through this slot as well.
+_SECURITY_FIX: list[Any] = []
+
+
+def _register_security_fix(fn: Any) -> None:
+    """Record the function that queues a Health security repair. Called once at module import."""
+    _SECURITY_FIX[:] = [fn]
+
+
+async def run_security_fix(arguments: dict, access_key: Any, hass: HomeAssistant, data: Any,
+                           request_id: str, client_ip: str | None) -> tuple:
+    """Queue a Health security repair through the registered handler."""
+    return await _SECURITY_FIX[0](arguments, access_key, hass, data, request_id, client_ip)
+
+
 def _register_executor(tool_name: str, fn: Any) -> None:
     """Record an executor function for a tool. Called once at module import."""
     _EXECUTOR_REGISTRY[tool_name] = fn
@@ -248,7 +264,7 @@ def build_mcp_tool_list(access_key: AccessKeyRecord, data: PhoenixData) -> list[
         out = [tool for tool in out if tool["name"] in HOME_COMPANION_TOOLS]
     elif is_health(access_key):
         # The finding read is in no shared catalog; only a Health grant is shown it.
-        out = [tool for tool in out if tool["name"] in HEALTH_TOOLS] + [finding_tool()]
+        out = [tool for tool in out if tool["name"] in HEALTH_TOOLS] + [finding_tool(), security_fix_tool()]
     rank = {name: i for i, name in enumerate(_TOOL_PRIORITY)}
     out.sort(key=lambda t: rank.get(t["name"], len(rank)))
     return out

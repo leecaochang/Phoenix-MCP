@@ -29,9 +29,10 @@ from ..const import MESA_MODE_OFF
 from ..log_read import SystemLogUnavailableError, collect_log_entries
 from ..recorder_queries import read_events, read_recorder_runs
 from ..ws_dispatch import WsDispatchError, async_ws_command
-from ..yaml_includes import read_all_entries
+from ..yaml_includes import read_all_entries, write_target_refusal
 from .context import ScanContext
 from .findings import Finding
+from .fixes import security_fix
 from .security_files import ConfigFiles, scan_config_files
 
 _LOGGER = logging.getLogger(__name__)
@@ -220,8 +221,10 @@ def _tokens(ctx: ScanContext, users: list[Any]) -> list[Finding]:
             name = token.client_name or "?"
             evidence = {"user": user.name or "?", "created": _iso(token.created_at), "last_used": _iso(last)}
             if idle >= TOKEN_IDLE_DAYS:
+                # Deleted after an administrator approves; a token unused this long is no session in use.
                 findings.append(Finding(ACCESS, "token_unused", "low", "token", token.id, name,
-                                        params={"days": idle}, evidence=evidence, manual="delete_token"))
+                                        params={"days": idle}, evidence=evidence,
+                                        fix=security_fix("delete_token", token.id)))
             elif public_address(token.last_used_ip):
                 findings.append(Finding(ACCESS, "token_used_outside", "medium", "token", token.id, name,
                                         evidence={**evidence, "address": token.last_used_ip}, manual="review_token"))
@@ -390,10 +393,16 @@ async def _open_webhooks(ctx: ScanContext) -> list[Finding]:
         ctx.cover(EXPOSURE).checked += 1
         if any(item.get("trigger", item.get("platform")) == "webhook" and item.get("local_only") is False
                for item in triggers):
-            # The webhook ID is the credential that runs it, so it stays out of the finding.
-            findings.append(Finding(EXPOSURE, "exposure_webhook_open", "medium" if outside else "low", "automation",
-                                    str(config.get("id")), str(state.attributes.get("friendly_name") or state.entity_id),
-                                    manual="webhook_local_only"))
+            # The webhook ID is the credential that runs it, so it stays out of the finding. Phoenix
+            # changes only automations Home Assistant's editor keeps; hand-written ones are manual.
+            automation_id = str(config.get("id"))
+            editable = await hass.async_add_executor_job(
+                lambda: write_target_refusal(hass.config.config_dir, "automation", automation_id, create=False) is None)
+            findings.append(Finding(
+                EXPOSURE, "exposure_webhook_open", "medium" if outside else "low", "automation", automation_id,
+                str(state.attributes.get("friendly_name") or state.entity_id),
+                **({"fix": {"kind": "webhook_local_only", "tool": "edit_automation", "target": automation_id}}
+                   if editable else {"manual": "yaml_edit"})))
     return findings
 
 
@@ -467,6 +476,13 @@ async def secrets(ctx: ScanContext) -> list[Finding]:
 
 # Phoenix --------------------------------------------------------------------------------------
 
+def _surface_keys(data: Any) -> set[str]:
+    """The keys Assist, the voice agent and AI Task use: revoking one turns that surface off."""
+    settings = data.store.get_settings()
+    return {settings.assist_bound_access_key_id, settings.voice_agent_access_key_id,
+            settings.ai_task_access_key_id, settings.ai_task_decisions_access_key_id} - {None}
+
+
 def _idle_days(ctx: ScanContext, last: datetime | None, created: datetime) -> int:
     return (ctx.now - (last or created)).days
 
@@ -483,8 +499,12 @@ async def phoenix(ctx: ScanContext) -> list[Finding]:
         evidence = {"created": _iso(key.created_at), "last_used": _iso(key.last_used_at)}
         idle = _idle_days(ctx, key.last_used_at, key.created_at)
         if idle >= PHOENIX_IDLE_DAYS:
+            # Revoked after an administrator approves, unless Assist, voice or AI Task uses it.
+            surface = key.id in _surface_keys(data)
             findings.append(Finding(PHOENIX, "phoenix_key_unused", "low", "access_key", key.id, key.name,
-                                    params={"days": idle}, evidence=evidence, manual="phoenix_key_revoke"))
+                                    params={"days": idle}, evidence=evidence,
+                                    **({"manual": "phoenix_key_revoke"} if surface
+                                       else {"fix": security_fix("revoke_key", key.id)})))
         if key.pass_through and key.expires_at is None:
             findings.append(Finding(PHOENIX, "phoenix_passthrough_forever", "medium", "access_key", f"{key.id}:expiry",
                                     key.name, evidence=evidence, manual="phoenix_key_expiry"))
@@ -498,10 +518,10 @@ async def phoenix(ctx: ScanContext) -> list[Finding]:
                     params={"days": idle},
                     evidence={"key": key.name, "host": grant.redirect_host, "created": _iso(grant.created_at),
                               "last_used": _iso(grant.last_used_at)},
-                    manual="phoenix_oauth_revoke"))
+                    fix=security_fix("revoke_oauth", grant.id)))
     if data.store.get_settings().mesa_mode == MESA_MODE_OFF:
         findings.append(Finding(PHOENIX, "phoenix_mesa_off", "medium", "system", "mesa", "Phoenix",
-                                manual="phoenix_mesa_on"))
+                                fix=security_fix("mesa_on", "mesa")))
     return findings
 
 

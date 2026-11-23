@@ -543,6 +543,8 @@ class HealthGrantKey(AccessKeyRecord):
     """
 
     health_scope: HealthScope = EMPTY_SCOPE
+    # Security Checkup repairs wait for an administrator; every other key lacks it, so it is Deny there.
+    cap_security_repair: str = CAP_CONFIRM
 
 
 def is_health(access_key: object) -> TypeGuard[HealthGrantKey]:

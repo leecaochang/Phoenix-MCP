@@ -11,11 +11,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
 
 from ..access_key_store import (
-    NotesError, PermissionTree, PresetLimitError, PresetNameTakenError, access_key_name_slug,
-    normalize_notes,
+    NotesError, PermissionTree, PresetLimitError, PresetNameTakenError, normalize_notes,
 )
 from ..approvals import (
-    REASON_ACCESS_KEY_ROTATED, REASON_OAUTH_TURNED_OFF, REASON_REVOKED,
+    REASON_ACCESS_KEY_ROTATED, REASON_OAUTH_TURNED_OFF,
     async_cancel_approvals_for_access_key, audit_closed_approvals, dismiss_approval_notification,
     fire_approval_resolved_event,
 )
@@ -27,15 +26,13 @@ from ..const import (
     PERSONA_NAMES, PRESET_NAME_MAX_LENGTH,
 )
 from ..data import PhoenixData
-from ..helpers import cancel_expiry_timer
-from ..mesa import release_access_key_leases
 from ..oauth_flow import async_end_sign_ins, configured_public_url
 from ..provider_constants import AGENT_CHAT_TOOL_LOADING_MIN_BYTES
 from ..sensor import async_rename_access_key_sensors
 from ..tool_catalog import build_mcp_tool_list
 from ..tool_loading import catalog_bytes, tool_group
 from ..view_base import PhoenixView, _err
-from ..voice_agent import async_remove_assist_pipeline
+from ..access_key_revoke import async_revoke_access_key
 from .common import (
     _INJECTION_CHARS, _audit_admin, _in_menu, _ok, _read_body, _request_time, require_admin,
 )
@@ -511,83 +508,10 @@ class PhoenixAdminAccessKeyView(PhoenixView):
         """Revoke an access key, close its queued approvals, and fire the bus event."""
 
         rid = request["phoenix_mcp_rid"]
-        hass = self.hass
-        data: PhoenixData = hass.data[DOMAIN]
+        data: PhoenixData = self.hass.data[DOMAIN]
         user = request[KEY_HASS_USER]
-
-        # Settings reference validation uses this lock before the access-key-store
-        # lock. Revoke follows the same order and clears dependent references in
-        # the archival transaction, so a settings PATCH cannot bind an access key in
-        # the gap between validation and persistence.
-        async with data.settings_update_lock:
-            async with data.store.async_lock:
-                access_key = data.store.get_access_key_by_id(access_key_id)
-                if access_key is None:
-                    return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
-
-                access_key_name = access_key.name
-                now = utcnow()
-
-                await data.store.async_archive_access_key(access_key_id, revoked=True, revoked_at=now)
-                cancel_expiry_timer(data, access_key_id)
-                # If this access key was the Assist binding, the voice agent's access key or
-                # the AI Task access key, clear it in the same transaction as archival.
-                _s = data.store.get_settings()
-                _patch: dict[str, Any] = {}
-                if _s.assist_bound_access_key_id == access_key_id:
-                    _patch["assist_bound_access_key_id"] = None
-                if _s.voice_agent_access_key_id == access_key_id:
-                    _patch["voice_agent_access_key_id"] = None
-                if _s.ai_task_access_key_id == access_key_id:
-                    _patch["ai_task_access_key_id"] = None
-                if _s.ai_task_decisions_access_key_id == access_key_id:
-                    _patch["ai_task_decisions_access_key_id"] = None
-                    _patch["ai_task_decisions_enabled"] = False
-                if _patch:
-                    await data.store.async_patch_settings(**_patch)
-                # A revoked access key's queued approvals must not linger as approvable
-                # entries. Live claims are skipped; a stale marker is closed as
-                # interrupted so access key cleanup preserves its uncertainty.
-                changed_approvals = await async_cancel_approvals_for_access_key(
-                    data.store, access_key_id, REASON_REVOKED,
-                    skip_ids=data.approvals_in_progress,
-                )
-        for approval in changed_approvals:
-            dismiss_approval_notification(hass, approval.id)
-            fire_approval_resolved_event(hass, approval)
-        audit_closed_approvals(data.audit, data.store.get_settings(), changed_approvals)
-
-        # Advisory leases the access key still held. Outside the store lock: they are
-        # in-memory and unrelated to stored state.
-        release_access_key_leases(data, access_key_id)
-
-        if data.async_sync_voice_agent is not None:
-            data.async_sync_voice_agent()
-
-        if "voice_agent_access_key_id" in _patch:
-            # The voice agent lost its access key and is unregistered; remove any
-            # Phoenix-created Assist pipeline so a broken assistant is not left behind.
-            await async_remove_assist_pipeline(hass, data)
-
-        if data.async_sync_ai_task is not None and any(
-                key in _patch for key in ("ai_task_access_key_id", "ai_task_decisions_access_key_id")):
-            # A surface lost its access key and is not fully configured; remove its
-            # entity from HA (and the picker).
-            data.async_sync_ai_task()
-
-        data.rate_limiter.destroy(access_key_id)
-        data.rate_limit_notified.pop(access_key_id, None)
-        data.access_key_counters.pop(access_key_id, None)
-        data.stale_tools_advised.pop(access_key_id, None)
-        await async_end_sign_ins(data, access_key_id)
-
-        hass.bus.async_fire("phoenix_mcp_access_key_revoked", {
-            "access_key_id": access_key_id,
-            "access_key_name": access_key_name,
-            "revoked_by": user.id,
-            "timestamp": now.isoformat(),
-        })
-
+        if await async_revoke_access_key(self.hass, data, access_key_id, revoked_by=user.id) is None:
+            return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
         data.audit.record(
             request_id=rid,
             access_key_id="admin",
@@ -598,13 +522,6 @@ class PhoenixAdminAccessKeyView(PhoenixView):
             client_ip=request.remote or "",
             settings=data.store.get_settings(),
         )
-
-        slug = access_key_name_slug(access_key_name)
-        if data.async_on_access_key_archived:
-            try:
-                await data.async_on_access_key_archived(slug)
-            except Exception:
-                _LOGGER.warning("Sensor removal failed for access key %s; entity registry may have ghost entries", access_key_id, exc_info=True)
 
         return web.Response(status=204, headers={"X-Phoenix-Request-ID": rid})
 

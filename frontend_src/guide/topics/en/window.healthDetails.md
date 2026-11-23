@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left", "driven by", "automations", "tidy-up", "no area", "device class", "unused helper", "unused script", "security", "sign-in", "failed sign-in", "multi-factor", "access token", "new user", "administrator", "trusted networks", "trusted proxies", "webhook", "plain HTTP", "uptime monitor", "secrets.yaml", "password in YAML", "pass-through", "OAuth", "MESA off", "Zigbee", "mesh", "router", "link quality", "Thread", "border router"], "actions": ["ask", "ignore", "check again", "open", "map the mesh", "make preferred", "turn on and restart", "availability", "MQTT broker"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left", "driven by", "automations", "tidy-up", "no area", "device class", "unused helper", "unused script", "security", "sign-in", "failed sign-in", "multi-factor", "access token", "new user", "administrator", "trusted networks", "trusted proxies", "webhook", "plain HTTP", "uptime monitor", "secrets.yaml", "password in YAML", "pass-through", "OAuth", "MESA off", "revoke key", "remove sign-in", "delete token", "turn MESA on", "make local only", "Zigbee", "mesh", "router", "link quality", "Thread", "border router"], "actions": ["ask", "ignore", "check again", "open", "map the mesh", "make preferred", "turn on and restart", "availability", "MQTT broker"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
 ---
 One finding: what is wrong, since when, and what you can do about it.
 
@@ -40,6 +40,10 @@ Exposure covers trusted networks, a trusted proxy range wider than a proxy needs
 Secrets in files lists passwords, keys and tokens written straight into YAML files, and web addresses that contain a user name and password. It shows the file, the line and the key name, never the value.
 
 Phoenix access covers Phoenix's own keys and OAuth sign-ins unused for 90 days, pass-through keys with no expiry date, and MESA switched off.
+
+Some security findings have a repair: **{{label:health.revokeKey}}**, **{{label:health.removeSignIn}}**, **{{label:health.deleteToken}}**, **{{label:health.turnOnMesa}}** and **{{label:health.makeLocalOnly}}**. Each waits for your approval, and checks again before it runs that the key, sign-in or token is still unused. A key that Assist, voice or AI Task uses is never revoked.
+
+A pass-through key with no expiry date has no repair, because a key's expiry is set when it is created. Create a new key with an expiry date, move the app to it, and revoke the old one.
 
 A battery shows its level over the last 90 days and a dashed line where its trend reaches the empty level. When a battery starts draining faster, the line follows its last week.
 

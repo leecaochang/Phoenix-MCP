@@ -1727,7 +1727,11 @@
       "set_device.bulk": "Geräteregister-Metadaten für Geräte gesammelt aktualisieren ({count})",
       "thread_preferred": "Bevorzugtes Thread-Netzwerk ändern",
       "thread_preferred.network": "{network} zum bevorzugten Thread-Netzwerk machen",
-      "zigbee_availability.enable": "Offline-Meldungen in Zigbee2MQTT einschalten und neu starten"
+      "zigbee_availability.enable": "Offline-Meldungen in Zigbee2MQTT einschalten und neu starten",
+      "security_fix.revoke_key": "Zugriffsschlüssel {name} widerrufen",
+      "security_fix.revoke_oauth": "OAuth-Anmeldung von {name} entfernen",
+      "security_fix.delete_token": "Langlebiges Zugriffstoken {name} löschen",
+      "security_fix.mesa_on": "MESA im Modus Beratend einschalten"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2285,7 +2289,15 @@
       "thread_preferred.body": "Neue Thread-Geräte treten dem bevorzugten Netzwerk bei. Geräte in einem anderen Thread-Netzwerk bleiben dort.",
       "thread_preferred.network.body": "Neue Thread-Geräte treten {network} bei. Geräte in einem anderen Thread-Netzwerk bleiben dort.",
       "zigbee_availability.enable.title": "Offline-Meldungen in Zigbee2MQTT einschalten und neu starten",
-      "zigbee_availability.enable.body": "Zigbee2MQTT startet neu, um die Einstellung zu übernehmen. Zigbee-Geräte sind etwa eine Minute lang nicht erreichbar."
+      "zigbee_availability.enable.body": "Zigbee2MQTT startet neu, um die Einstellung zu übernehmen. Zigbee-Geräte sind etwa eine Minute lang nicht erreichbar.",
+      "security_fix.revoke_key.title": "Zugriffsschlüssel {name} widerrufen",
+      "security_fix.revoke_key.body": "Alles, was {name} noch nutzt, funktioniert nicht mehr.",
+      "security_fix.revoke_oauth.title": "OAuth-Anmeldung von {name} entfernen",
+      "security_fix.revoke_oauth.body": "{name} muss sich erneut anmelden, um Phoenix zu nutzen.",
+      "security_fix.delete_token.title": "Langlebiges Zugriffstoken {name} löschen",
+      "security_fix.delete_token.body": "Alles, was {name} noch nutzt, erreicht Home Assistant nicht mehr.",
+      "security_fix.mesa_on.title": "MESA im Modus Beratend einschalten",
+      "security_fix.mesa_on.body": "Phoenix prüft vor dem Handeln von Agenten wieder die Sicherheitsprofile der Geräte."
     },
     "common": {
       "after": "Nachher",
@@ -3324,7 +3336,12 @@
       "healthMakePreferred": "Eine Genehmigung einreihen, die dieses Thread-Netzwerk zum bevorzugten macht.",
       "healthTurnOnAvailability": "Eine Genehmigung einreihen, die Offline-Meldungen einschaltet und Zigbee2MQTT neu startet.",
       "healthRemoveUnused": "Eine Genehmigung einreihen, die diesen ungenutzten Helfer oder dieses Skript entfernt.",
-      "healthSecurityEnable": "Prüft auch Anmeldungen, Änderungen, Zugriff von außen, Geheimnisse in Dateien und Phoenix-Schlüssel. Befunde werden erklärt, nie von KI bewertet."
+      "healthSecurityEnable": "Prüft auch Anmeldungen, Änderungen, Zugriff von außen, Geheimnisse in Dateien und Phoenix-Schlüssel. Befunde werden erklärt, nie von KI bewertet.",
+      "healthRevokeKey": "Stellt eine Freigabe ein, die diesen ungenutzten Zugriffsschlüssel widerruft.",
+      "healthRemoveSignIn": "Stellt eine Freigabe ein, die diese ungenutzte OAuth-Anmeldung entfernt.",
+      "healthDeleteToken": "Stellt eine Freigabe ein, die dieses ungenutzte langlebige Zugriffstoken löscht.",
+      "healthTurnOnMesa": "Stellt eine Freigabe ein, die MESA im Modus Beratend einschaltet.",
+      "healthMakeLocalOnly": "Stellt eine Freigabe ein, die diesen Webhook-Auslöser auf das lokale Netzwerk beschränkt."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3808,7 +3825,7 @@
       "manualSetUpMonitor": "Richten Sie einen Dienst außerhalb des Hauses ein, etwa Healthchecks.io oder Uptime Kuma, der Sie warnt, wenn Home Assistant nicht mehr antwortet.",
       "manualUseSecrets": "Verschieben Sie jeden Wert nach secrets.yaml und verweisen Sie mit !secret darauf. Dann lässt sich die Datei gefahrlos teilen oder sichern.",
       "manualPhoenixKeyRevoke": "Wenn nichts diesen Schlüssel nutzt, widerrufen Sie ihn unter Zugriffsschlüssel.",
-      "manualPhoenixKeyExpiry": "Geben Sie diesem Schlüssel unter Zugriffsschlüssel ein Ablaufdatum oder schalten Sie den Durchreichungsmodus aus.",
+      "manualPhoenixKeyExpiry": "Das Ablaufdatum wird beim Erstellen eines Schlüssels festgelegt. Erstellen Sie einen neuen Schlüssel mit Ablaufdatum, stellen Sie die App darauf um und widerrufen Sie diesen.",
       "manualPhoenixOauthRevoke": "Wenn Sie diese App nicht mehr nutzen, entfernen Sie ihre Anmeldung unter Zugriffsschlüssel.",
       "manualPhoenixMesaOn": "Stellen Sie den MESA-Erzwingungsmodus in den Einstellungen auf Beratend oder Erzwungen.",
       "evidenceNetworks": "Netzwerke",
@@ -3819,7 +3836,17 @@
       "evidenceKey": "Zugriffsschlüssel",
       "evidenceHost": "Angemeldet über",
       "evidenceLine": "Zeile {line}: {key}",
-      "evidenceLineOnly": "Zeile {line}"
+      "evidenceLineOnly": "Zeile {line}",
+      "revokeKey": "Schlüssel widerrufen",
+      "revokeKeyExplain": "Alles, was diesen Schlüssel noch nutzt, funktioniert nicht mehr. Es wartet auf Ihre Freigabe.",
+      "removeSignIn": "Anmeldung entfernen",
+      "removeSignInExplain": "Die App muss sich erneut anmelden, um Phoenix zu nutzen. Es wartet auf Ihre Freigabe.",
+      "deleteToken": "Token löschen",
+      "deleteTokenExplain": "Alles, was dieses Token noch nutzt, erreicht Home Assistant nicht mehr. Es wartet auf Ihre Freigabe.",
+      "turnOnMesa": "MESA einschalten",
+      "turnOnMesaExplain": "MESA startet im Modus Beratend. Es wartet auf Ihre Freigabe.",
+      "makeLocalOnly": "Nur lokal",
+      "makeLocalOnlyExplain": "Danach können nur Geräte in Ihrem Heimnetz diesen Webhook aufrufen. Es wartet auf Ihre Freigabe."
     }
   },
   "notification": {

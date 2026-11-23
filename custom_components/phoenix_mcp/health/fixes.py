@@ -14,7 +14,8 @@ from types import MappingProxyType
 from typing import Any
 
 from ..const import (
-    CAP_ALLOW, CAP_CONFIRM, CAP_DENY, CAPABILITY_NAMES, DELETE_ENTITY_MAX_BATCH, HEALTH_READ_TOOLS, SET_DEVICE_MAX_BATCH,
+    CAP_ALLOW, CAP_CONFIRM, CAP_DENY, CAPABILITY_NAMES, DELETE_ENTITY_MAX_BATCH, HEALTH_READ_TOOLS,
+    HEALTH_SECURITY_FIX_TOOL, SET_DEVICE_MAX_BATCH,
 )
 from ..tool_contracts import normalize_tool_args
 from .scope import FixBinding, HealthScope
@@ -150,6 +151,29 @@ def _area_group(fixes: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
             for chunk in _chunks(fixes, SET_DEVICE_MAX_BATCH)]
 
 
+# Security Checkup repairs through the Health-only tool: each action changes one object its finding names.
+SECURITY_ACTIONS = ("revoke_key", "revoke_oauth", "delete_token", "mesa_on")
+
+
+def security_fix(action: str, target: str) -> dict[str, str]:
+    """The ``fix`` a security finding carries for one repair action."""
+    return {"kind": f"security_{action}", "tool": HEALTH_SECURITY_FIX_TOOL, "target": f"{action}:{target}"}
+
+
+def _security_target(action: str) -> Callable[[Mapping[str, Any]], str | None]:
+    """The binding target of a call making this action: the action and its object together."""
+    def target(args: Mapping[str, Any]) -> str | None:
+        value = args.get("target")
+        return f"{action}:{value}" if args.get("action") == action and isinstance(value, str) and value else None
+    return target
+
+
+def security_call(fix: Mapping[str, Any]) -> dict[str, Any] | None:
+    """A security repair's whole call from its finding's fix: there is nothing to choose."""
+    action, _, target = str(fix.get("target") or "").partition(":")
+    return {"action": action, "target": target} if action in SECURITY_ACTIONS and target else None
+
+
 @dataclass(frozen=True)
 class FixKind:
     """One kind of fix: its tool, where its target is read from, whether it may join a plan, and
@@ -163,6 +187,9 @@ class FixKind:
     # The whole call from the finding's fix, for a fix with nothing to choose: the panel queues it
     # for approval without asking the agent. None from it means this one has a choice to make.
     direct: Callable[[Mapping[str, Any]], dict[str, Any] | None] | None = None
+    # Like ``direct``, for a call the manager builds from what the home holds now (a stored
+    # automation); the builders sit in health/manager.py, which may read the home.
+    built: bool = False
     # Every object a batch call names, with its own part of the call; each needs an open finding of
     # this kind, and each part must keep to ``confine`` as a single call would.
     batch: Callable[[Mapping[str, Any]], Batch | None] | None = None
@@ -210,6 +237,12 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     # An entity its integration no longer provides: its registry entry is removed, one or many at once.
     FixKind("entity_remove", "delete_entity", lambda args: _single(args, "entity_id"),
             direct=lambda fix: {"entity_id": fix["target"]}, batch=_entity_batch, group=_remove_group),
+    # A webhook trigger open to the internet: local_only turned on in the stored automation, nothing else.
+    FixKind("webhook_local_only", "edit_automation", lambda args: _string(args, "automation_id"), plan=False,
+            built=True),
+    # Security repairs through the Health-only tool, one object each, after an administrator approves.
+    *(FixKind(f"security_{action}", HEALTH_SECURITY_FIX_TOOL, _security_target(action), plan=False,
+              direct=security_call) for action in SECURITY_ACTIONS),
 )})
 
 HEALTH_FIX_TOOLS = frozenset(kind.tool for kind in FIX_KINDS.values())

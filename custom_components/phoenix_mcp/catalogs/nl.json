@@ -773,7 +773,11 @@
       "set_device.bulk": "Apparaatregistergegevens van apparaten in bulk bijwerken ({count})",
       "thread_preferred": "Voorkeurs-Thread-netwerk wijzigen",
       "thread_preferred.network": "{network} het voorkeurs-Thread-netwerk maken",
-      "zigbee_availability.enable": "Offline-meldingen in Zigbee2MQTT aanzetten en herstarten"
+      "zigbee_availability.enable": "Offline-meldingen in Zigbee2MQTT aanzetten en herstarten",
+      "security_fix.revoke_key": "Toegangssleutel {name} intrekken",
+      "security_fix.revoke_oauth": "OAuth-aanmelding van {name} verwijderen",
+      "security_fix.delete_token": "Langlevend toegangstoken {name} verwijderen",
+      "security_fix.mesa_on": "MESA aanzetten in de modus Adviserend"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -2725,7 +2729,15 @@
       "thread_preferred.body": "Nieuwe Thread-apparaten sluiten zich aan bij het voorkeursnetwerk. Apparaten die al op een ander Thread-netwerk zitten, blijven daar.",
       "thread_preferred.network.body": "Nieuwe Thread-apparaten sluiten zich aan bij {network}. Apparaten die al op een ander Thread-netwerk zitten, blijven daar.",
       "zigbee_availability.enable.title": "Offline-meldingen in Zigbee2MQTT aanzetten en herstarten",
-      "zigbee_availability.enable.body": "Zigbee2MQTT herstart om de instelling toe te passen. Zigbee-apparaten zijn ongeveer een minuut niet bereikbaar."
+      "zigbee_availability.enable.body": "Zigbee2MQTT herstart om de instelling toe te passen. Zigbee-apparaten zijn ongeveer een minuut niet bereikbaar.",
+      "security_fix.revoke_key.title": "Toegangssleutel {name} intrekken",
+      "security_fix.revoke_key.body": "Alles wat {name} nog gebruikt, werkt niet meer.",
+      "security_fix.revoke_oauth.title": "OAuth-aanmelding van {name} verwijderen",
+      "security_fix.revoke_oauth.body": "{name} moet zich opnieuw aanmelden om Phoenix te gebruiken.",
+      "security_fix.delete_token.title": "Langlevend toegangstoken {name} verwijderen",
+      "security_fix.delete_token.body": "Alles wat {name} nog gebruikt, bereikt Home Assistant niet meer.",
+      "security_fix.mesa_on.title": "MESA aanzetten in de modus Adviserend",
+      "security_fix.mesa_on.body": "Phoenix controleert weer de veiligheidsprofielen van apparaten voordat agents handelen."
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",
@@ -3411,7 +3423,12 @@
       "healthMakePreferred": "Zet een goedkeuring in de wachtrij die dit Thread-netwerk het voorkeursnetwerk maakt.",
       "healthTurnOnAvailability": "Zet een goedkeuring in de wachtrij die offline-meldingen aanzet en Zigbee2MQTT herstart.",
       "healthRemoveUnused": "Zet een goedkeuring in de wachtrij die deze ongebruikte helper of dit script verwijdert.",
-      "healthSecurityEnable": "Controleer ook aanmeldingen, wijzigingen, toegang van buiten, geheimen in bestanden en Phoenix-sleutels. Bevindingen worden uitgelegd, nooit beoordeeld door AI."
+      "healthSecurityEnable": "Controleer ook aanmeldingen, wijzigingen, toegang van buiten, geheimen in bestanden en Phoenix-sleutels. Bevindingen worden uitgelegd, nooit beoordeeld door AI.",
+      "healthRevokeKey": "Zet een goedkeuring in de wachtrij die deze ongebruikte toegangssleutel intrekt.",
+      "healthRemoveSignIn": "Zet een goedkeuring in de wachtrij die deze ongebruikte OAuth-aanmelding verwijdert.",
+      "healthDeleteToken": "Zet een goedkeuring in de wachtrij die dit ongebruikte langlevende toegangstoken verwijdert.",
+      "healthTurnOnMesa": "Zet een goedkeuring in de wachtrij die MESA aanzet in de modus Adviserend.",
+      "healthMakeLocalOnly": "Zet een goedkeuring in de wachtrij die deze webhook-trigger beperkt tot het lokale netwerk."
     },
     "guide": {
       "title": "Gids",
@@ -3895,7 +3912,7 @@
       "manualSetUpMonitor": "Stel een dienst buiten het huis in, zoals Healthchecks.io of Uptime Kuma, die je waarschuwt als Home Assistant niet meer reageert.",
       "manualUseSecrets": "Verplaats elke waarde naar secrets.yaml en verwijs ernaar met !secret. Dan kun je het bestand veilig delen of back-uppen.",
       "manualPhoenixKeyRevoke": "Als niets deze sleutel gebruikt, trek hem dan in bij Toegangssleutels.",
-      "manualPhoenixKeyExpiry": "Geef deze sleutel een vervaldatum bij Toegangssleutels, of zet pass-through uit.",
+      "manualPhoenixKeyExpiry": "De vervaldatum wordt vastgelegd bij het maken van een sleutel. Maak een nieuwe sleutel met vervaldatum, zet de app daarop over en trek deze in.",
       "manualPhoenixOauthRevoke": "Als je deze app niet meer gebruikt, verwijder dan de aanmelding bij Toegangssleutels.",
       "manualPhoenixMesaOn": "Zet de MESA-handhavingsmodus in Instellingen op Adviserend of Afgedwongen.",
       "evidenceNetworks": "Netwerken",
@@ -3906,7 +3923,17 @@
       "evidenceKey": "Toegangssleutel",
       "evidenceHost": "Aangemeld via",
       "evidenceLine": "Regel {line}: {key}",
-      "evidenceLineOnly": "Regel {line}"
+      "evidenceLineOnly": "Regel {line}",
+      "revokeKey": "Sleutel intrekken",
+      "revokeKeyExplain": "Alles wat deze sleutel nog gebruikt, werkt niet meer. Het wacht op je goedkeuring.",
+      "removeSignIn": "Aanmelding verwijderen",
+      "removeSignInExplain": "De app moet zich opnieuw aanmelden om Phoenix te gebruiken. Het wacht op je goedkeuring.",
+      "deleteToken": "Token verwijderen",
+      "deleteTokenExplain": "Alles wat dit token nog gebruikt, bereikt Home Assistant niet meer. Het wacht op je goedkeuring.",
+      "turnOnMesa": "MESA aanzetten",
+      "turnOnMesaExplain": "MESA start in de modus Adviserend. Het wacht op je goedkeuring.",
+      "makeLocalOnly": "Alleen lokaal",
+      "makeLocalOnlyExplain": "Daarna kunnen alleen apparaten op je thuisnetwerk deze webhook aanroepen. Het wacht op je goedkeuring."
     }
   }
 }

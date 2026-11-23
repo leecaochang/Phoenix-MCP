@@ -8,8 +8,9 @@ same lock order and cleanup as archiving any key, without archiving anything.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime, timedelta
+from types import MappingProxyType
 import hashlib
 import json
 import logging
@@ -39,12 +40,16 @@ from .fixes import FIX_KINDS, HEALTH_CAPS, HEALTH_FINDING_ARG
 from .mesh import late_mesh_map
 from .scan import build_scope, check_section, merge_partial, new_progress, run_scan
 from .scope import EMPTY_SCOPE, FixBinding, HealthScope
+from .webhook_fix import webhook_local_only_call
 from .store import HealthStore
 
 if TYPE_CHECKING:
     from ..data import PhoenixData
 
 _LOGGER = logging.getLogger(__name__)
+# Calls built from what the home holds now, for fix kinds marked ``built``.
+_CALL_BUILDERS: Mapping[str, Callable[[HomeAssistant, Mapping[str, Any]], Awaitable[dict[str, Any] | None]]] = (
+    MappingProxyType({"webhook_local_only": webhook_local_only_call}))
 _SETTLE_SECONDS = 20
 _FIRMWARE_WATCH_SECONDS = 600
 _FIRMWARE_POLL_SECONDS = 30
@@ -391,9 +396,12 @@ class HealthManager:
                         if item.get("ref") == ref), None)
         fix = (finding or {}).get("fix") or {}
         kind = FIX_KINDS.get(str(fix.get("kind")))
-        if finding is None or finding.get("agent_hidden") or kind is None or kind.direct is None or not fix.get("target"):
+        builder = _CALL_BUILDERS.get(kind.name) if kind is not None and kind.built else None
+        if finding is None or finding.get("agent_hidden") or kind is None or not fix.get("target") or (
+                kind.direct is None and builder is None):
             return None
-        if (arguments := kind.direct(fix)) is None:
+        arguments = await builder(self.hass, fix) if builder is not None else kind.direct(fix) if kind.direct else None
+        if arguments is None:
             return None
         request_id = generate_request_id()
         _response, _method, resource, outcome = await _dispatch_mcp(
