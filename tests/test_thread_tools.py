@@ -116,7 +116,7 @@ async def test_get_radio_network_shows_thread_without_keys_or_addresses(hass: Ho
         ("Guest", GUEST, False, []), ("MyHome", HOME, False, [{"name": "Apple TV", "vendor": "Apple"}])]
     assert thread["heard_without_credentials"] == [
         {"network_name": "MyHome", "extended_pan_id": "9999888877776666", "border_routers": [{"name": "Nest Hub", "vendor": "Google"}]}]
-    assert body["absent"] == ["zigbee"]
+    assert body["absent"] == ["zigbee", "matter"]
     text = _text(res)
     assert _KEY not in text and "192.0.2.1" not in text and '"tlv"' not in text
 

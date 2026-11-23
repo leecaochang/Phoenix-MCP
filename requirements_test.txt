@@ -70,6 +70,10 @@ mypy==2.4.1
 # Health radio tests; matches the pinned HA thread manifest.
 python-otbr-api==3.1.0
 
+# Home Assistant's Matter client, for the Matter tool tests on Core's real Matter integration;
+# matches the pinned HA matter manifest.
+matter-python-client==1.5.5
+
 # Locale-aware routing replies; matches the integration manifest.
 Babel==2.18.0
 maxminddb==3.3.0

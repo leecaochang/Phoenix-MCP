@@ -57,6 +57,7 @@ from ..policy_engine import (
 from ..proxy_diagnostics import bluetooth_network, full_pass_through, serial_inventory
 from ..access_key_store import AccessKeyRecord
 from ..service_targets import CallReach, visible_reach_warnings
+from .. import matter_radio
 from .. import radio as radio_backend
 from ..component_guard import require_component
 
@@ -330,12 +331,14 @@ def _property_fallback_summary(
 
 
 def _resolve_radio_device(
-    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, tool_name: str, *, require_write: bool
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, tool_name: str, *, require_write: bool,
+    matter: bool = False,
 ) -> _ResolvedRadioDevice | tuple[dict, str, str]:
     """Resolve a device_id to a _ResolvedRadioDevice, or the tool error to return.
 
     Ghost and out-of-scope devices return identical not_found bodies. Write ops need write on an
-    entity, or on the device when it has no live entity. A non-radio device is invalid_request.
+    entity, or on the device when it has no live entity. A non-radio device is invalid_request;
+    a Matter device resolves (backend matter, no IEEE) only when ``matter`` is set.
     """
     # Callers narrow with `isinstance(result, tuple)`, so success is a frozen dataclass rather than
     # a NamedTuple. Visibility mirrors get_device: at least one accessible entity. A visible
@@ -358,6 +361,8 @@ def _resolve_radio_device(
     if device is None or not visible:
         return _tool_error("Device not found."), "not_found", device_id
     detected = radio_backend.zigbee_backend_for_device(device)
+    if detected is None and matter and matter_radio.is_matter_device(device):
+        detected = (matter_radio.DOMAIN, "")
     if detected is None:
         return _tool_error("Not a radio-managed device."), "invalid_request", device_id
     may_write = (
@@ -1933,9 +1938,11 @@ async def _tool_get_radio_network(
         thread = {"protocol": "thread", "error": "The Thread networks could not be read."}
     if thread is not None:
         networks.append(thread)
+    if matter_radio.matter_present(hass):
+        networks.append(await _matter_network(access_key, hass))
     body: dict[str, Any] = {"networks": networks}
     # Said outright, so "which Zigbee devices are weak" ends here when there are none.
-    absent = [protocol for protocol in ("zigbee", "thread")
+    absent = [protocol for protocol in ("zigbee", "thread", "matter")
               if not any(network.get("protocol") == protocol for network in networks)]
     if absent:
         body["absent"] = absent
@@ -2222,6 +2229,83 @@ async def _execute_scan_zigbee_topology(
     )
 
 
+def _matter_names(access_key: AccessKeyRecord, hass: HomeAssistant, device_ids: Iterable[Any]) -> dict[str, str]:
+    """Device id to name for the Matter devices among ``device_ids`` the key may see.
+
+    Visible as for every radio device: an entity the key reads, or read access to the device itself.
+    """
+    ent_reg = er.async_get(hass)
+    snapshot = device_registry_snapshot(hass)
+    with_entities = {entry.device_id for entity_id in _accessible_entity_ids(access_key, hass)
+                     if (entry := ent_reg.async_get(entity_id)) is not None and entry.device_id}
+    names: dict[str, str] = {}
+    for device_id in {value for value in device_ids if isinstance(value, str) and value}:
+        device = snapshot.get(device_id)
+        if device is None or not matter_radio.is_matter_device(device):
+            continue
+        if device_id in with_entities or resolve_device_registry_access(
+                device_id, access_key, hass, snapshot=snapshot) in (Permission.READ, Permission.WRITE):
+            names[device_id] = str(device.name_by_user or device.name or device_id)
+    return names
+
+
+def _map_device_ids(topology: dict[str, Any] | None) -> list[Any]:
+    return [node.get("ha_device_id") for node in (topology or {}).get("nodes") or [] if isinstance(node, dict)]
+
+
+async def _matter_network(access_key: AccessKeyRecord, hass: HomeAssistant) -> dict[str, Any]:
+    """The Matter section of get_radio_network, from the map the Matter server already keeps."""
+    try:
+        topology = await matter_radio.async_topology(hass)
+    except matter_radio.TopologyUnsupported:
+        return {"protocol": "matter", "map": "unsupported",
+                "note": "This Matter server cannot give a network map; it needs Matter Server schema 13 or newer."}
+    except matter_radio.MatterReadError:
+        _LOGGER.debug("Matter network map could not be read", exc_info=True)
+        return {"protocol": "matter", "error": "The Matter network map could not be read."}
+    return matter_radio.project_network(topology, _matter_names(access_key, hass, _map_device_ids(topology)))
+
+
+async def _matter_device(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, device: Any
+) -> tuple[dict, str, str]:
+    """get_radio_device for a Matter device; ``ping`` also pings it, which sends to the device."""
+    ping = args.get("ping", False)
+    if not isinstance(ping, bool):
+        return _tool_error("ping must be true or false."), "invalid_request", device.id
+    if args.get("property") is not None:
+        return _tool_error("property applies to Zigbee2MQTT devices only."), "invalid_request", device.id
+    try:
+        diagnostics = await matter_radio.async_node_diagnostics(hass, device.id)
+    except matter_radio.MatterReadError as exc:
+        return (_tool_error(f"Failed to read Matter device: {_scrub_log_text(str(exc))}"),
+                "invalid_request", device.id)
+    try:
+        topology: dict[str, Any] | None = await matter_radio.async_topology(hass)
+    except matter_radio.MatterReadError:
+        topology = None
+    bridge = device_entry_value(device, "via_device_id")
+    names = _matter_names(access_key, hass, [*_map_device_ids(topology), bridge])
+    projected = matter_radio.project_device(diagnostics, topology, [device.id] + ([bridge] if bridge else []), names)
+    if topology is None:
+        projected["map"] = "unavailable"
+    if bridge and bridge in names:
+        projected["through_bridge"] = {"device_id": bridge, "name": names[bridge]}
+    if ping:
+        try:
+            projected["ping"] = await matter_radio.async_ping(hass, device.id)
+        except matter_radio.MatterReadError:
+            projected["ping"] = {"error": "The ping could not be sent."}
+    projected["device_id"] = device.id
+    projected["name"] = device.name_by_user or device.name
+    area_id = device_registry_snapshot(hass).effective_area_id(device.id)
+    if area_id:
+        projected["area_id"] = area_id
+        if (area := ar.async_get(hass).async_get_area(area_id)) is not None:
+            projected["area"] = area.name
+    return _tool_success(json.dumps(projected, default=str)), "allowed", device.id
+
+
 async def _tool_get_radio_device(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant
 ) -> tuple[dict, str, str]:
@@ -2229,11 +2313,13 @@ async def _tool_get_radio_device(
     if effective_cap(access_key, "cap_diagnostics") == CAP_DENY:
         return _tool_error("Forbidden."), "denied", "get_radio_device"
     resolved = _resolve_radio_device(
-        args, access_key, hass, "get_radio_device", require_write=False
+        args, access_key, hass, "get_radio_device", require_write=False, matter=True
     )
     if isinstance(resolved, tuple):
         return resolved
     device, backend, ieee = resolved.device, resolved.backend, resolved.ieee
+    if backend == matter_radio.DOMAIN:
+        return await _matter_device(args, access_key, hass, device)
     try:
         if backend == radio_backend.BACKEND_Z2M:
             entry, current_options, _options_hash, bridge_info = (

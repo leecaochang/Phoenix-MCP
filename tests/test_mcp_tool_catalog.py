@@ -208,21 +208,21 @@ def test_catalog_payload_metrics_cover_representative_profiles_and_provider_wire
     assert metrics == {
         "read_only": {
             "tool_count": 56,
-            "canonical_bytes": 68373,
-            "claude_bytes": 62734,
-            "openai_bytes": 64358,
+            "canonical_bytes": 69025,
+            "claude_bytes": 63386,
+            "openai_bytes": 65010,
         },
         "write_capable": {
             "tool_count": 102,
-            "canonical_bytes": 135284,
-            "claude_bytes": 124320,
-            "openai_bytes": 127278,
+            "canonical_bytes": 135936,
+            "claude_bytes": 124972,
+            "openai_bytes": 127930,
         },
         "announce_all": {
             "tool_count": 175,
-            "canonical_bytes": 218601,
-            "claude_bytes": 200183,
-            "openai_bytes": 205258,
+            "canonical_bytes": 219253,
+            "claude_bytes": 200835,
+            "openai_bytes": 205910,
         },
     }
     assert metrics["announce_all"]["tool_count"] == len(_static_defs()) == 175

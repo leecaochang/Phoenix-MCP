@@ -1540,9 +1540,12 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "(Zigbee via Zigbee2MQTT or ZHA), channel, PAN id, coordinator, and whether "
             "the network is currently open for joining. Thread lists the networks Home Assistant holds "
             "credentials for (which one is preferred, its channel and extended PAN ID) with the border "
-            "routers heard on each, and heard networks it has no credentials for. Returns an empty list "
-            "when no radio network is present; absent names zigbee or thread when there is none of it. "
-            "Network keys and other credentials are never included."
+            "routers heard on each, and heard networks it has no credentials for. Matter shows the map the "
+            "Matter server keeps: Matter devices with their network (Thread or Wi-Fi), Thread role and "
+            "availability, weak links, Thread routers other devices depend on, and border routers; map is "
+            "unsupported when the Matter server cannot give one. Returns an empty list when no radio network "
+            "is present; absent names zigbee, thread or matter when there is none of it. Network keys, "
+            "addresses and other credentials are never included."
         ),
         "cap": "cap_diagnostics",
         "inputSchema": {"type": "object", "properties": {}},
@@ -1558,7 +1561,10 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "For Zigbee2MQTT, direct_property_fallback lists only "
             "readable exposes that MQTT discovery proves have no owning Home Assistant entity. Pass one listed "
             "property to read its current value and conflict hash. Prefer ordinary Home Assistant entities when a "
-            "capability is represented there. device_id is Phoenix MCP's registry id from list_devices/get_device. "
+            "capability is represented there. For a Matter device it returns the network type (Thread, Wi-Fi or "
+            "Ethernet), node type, network name, availability, Thread role, links with their strength, the devices "
+            "cut off without it, and how many ecosystems share it with their names; ping: true also pings it. "
+            "device_id is Phoenix MCP's registry id from list_devices/get_device. "
             "The radio protocol and backend are detected automatically."
         ),
         "cap": "cap_diagnostics",
@@ -1569,6 +1575,10 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
                 "property": {
                     "type": "string",
                     "description": "Optional property from direct_property_fallback.properties to read exactly.",
+                },
+                "ping": {
+                    "type": "boolean",
+                    "description": "Matter only: also ping the device on each address it is known by.",
                 },
             },
             "required": ["device_id"],
