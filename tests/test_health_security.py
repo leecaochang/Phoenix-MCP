@@ -4,7 +4,10 @@ Built on Home Assistant's real auth: users, groups, refresh tokens and their las
 report failed sign-ins and their addresses, bans switched off, administrators without a second
 factor, many administrators, sessions used from a new public address (the first checkup only
 learns), idle long-lived tokens and ones used from outside, users and administrators added since
-the last checkup, and integrations added lately. Security findings are never judged by the
+the last checkup, and integrations added lately. Exposure covers trusted networks, wide proxy
+ranges, webhooks open to the internet, plain HTTP outside and no uptime monitor; Secrets finds
+credentials written into YAML by key name without ever showing them; Phoenix covers idle keys and
+OAuth sign-ins, pass-through keys that never expire, and MESA switched off. Security findings are never judged by the
 reviewing model and reach a cloud model only with people and addresses masked.
 """
 
@@ -56,7 +59,7 @@ def _ctx(hass: HomeAssistant, store: HealthStore | None = None):
     covers: dict[str, Coverage] = {}
     return SimpleNamespace(hass=hass, now=utcnow(), data=SimpleNamespace(health_store=store or HealthStore()),
                            excluded_integration=lambda domain: False,
-                           cover=lambda name: covers.setdefault(name, Coverage()), covers=covers)
+                           cover=lambda name: covers.setdefault(name, Coverage()), covers=covers, shared={})
 
 
 def _page(*messages: str, count: int = 1):
@@ -197,3 +200,150 @@ def test_the_security_switch_and_its_sections_default_on():
     assert settings.security_enabled and all(settings.sections[name] for name in SECURITY_SECTIONS)
     assert HealthSettings.from_dict({"security_enabled": False}).security_enabled is False
     assert HealthSettings.from_dict({"sections": {"signin": False}}).sections["signin"] is False
+
+
+# Exposure, Secrets and Phoenix -----------------------------------------------------------------
+
+def _scan_ctx(hass: HomeAssistant, data=None):
+    """A context with the live states, a shared cache and Phoenix's data, as a scan builds it."""
+    ctx = _ctx(hass)
+    ctx.data = data or ctx.data
+    ctx.states = lambda domain=None: hass.states.async_all(domain)
+    return ctx
+
+
+def _http(**active):
+    return AsyncMock(return_value={"active_config_type": "stable", "stable": active})
+
+
+async def test_trusted_networks_are_reported_and_a_public_range_is_high(hass: HomeAssistant, tmp_path):
+    from homeassistant.auth.providers import auth_provider_from_config
+
+    hass.config.config_dir = str(tmp_path)
+    provider = await auth_provider_from_config(hass, hass.auth._store, {
+        "type": "trusted_networks", "trusted_networks": ["192.168.1.0/24", "0.0.0.0/0"], "allow_bypass_login": True})
+    with patch.object(type(hass.auth), "auth_providers", new=[provider]):
+        found = {f.problem: f for f in await security.exposure(_scan_ctx(hass))}
+    trusted = found["exposure_trusted_networks"]
+    assert trusted.severity == "high" and trusted.manual == "yaml_edit"
+    assert trusted.evidence == {"networks": ["192.168.1.0/24", "0.0.0.0/0"], "allow_bypass_login": True}
+
+
+@pytest.mark.parametrize(("proxies", "severity"), [
+    (["0.0.0.0/0"], "high"), (["81.2.69.0/24"], "high"), (["10.0.0.0/8"], "low"), (["172.30.33.0/24"], None),
+    (["::1", "fd00::/64"], None),
+])
+async def test_wide_trusted_proxy_ranges(hass: HomeAssistant, tmp_path, monkeypatch, proxies, severity):
+    hass.config.config_dir = str(tmp_path)
+    monkeypatch.setattr(security, "async_ws_command", _http(use_x_forwarded_for=True, trusted_proxies=proxies))
+    found = [f for f in await security.exposure(_scan_ctx(hass)) if f.problem == "exposure_wide_proxies"]
+    assert [f.severity for f in found] == ([severity] if severity else [])
+
+
+async def test_proxies_matter_only_while_forwarded_addresses_are_used(hass: HomeAssistant, tmp_path, monkeypatch):
+    hass.config.config_dir = str(tmp_path)
+    monkeypatch.setattr(security, "async_ws_command", _http(use_x_forwarded_for=False, trusted_proxies=["0.0.0.0/0"]))
+    assert not [f for f in await security.exposure(_scan_ctx(hass)) if f.problem == "exposure_wide_proxies"]
+
+
+async def test_webhook_triggers_open_to_the_internet_never_show_their_id(hass: HomeAssistant, tmp_path, quiet):
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / "automations.yaml").write_text(
+        "- id: open\n  alias: Doorbell\n  triggers:\n    - trigger: webhook\n      webhook_id: s3cr3t-hook\n"
+        "      local_only: false\n  actions: []\n"
+        "- id: home\n  alias: Local\n  triggers:\n    - trigger: webhook\n      webhook_id: other-hook\n  actions: []\n"
+        "- id: quiet\n  alias: Disabled\n  triggers:\n    - trigger: webhook\n      webhook_id: x\n      local_only: false\n"
+        "  actions: []\n", encoding="utf-8")
+    hass.states.async_set("automation.doorbell", "on", {"id": "open", "friendly_name": "Doorbell"})
+    hass.states.async_set("automation.local", "on", {"id": "home", "friendly_name": "Local"})
+    hass.states.async_set("automation.disabled", "off", {"id": "quiet", "friendly_name": "Disabled"})
+    found = [f for f in await security.exposure(_scan_ctx(hass)) if f.problem == "exposure_webhook_open"]
+    assert [(f.object_kind, f.object_id, f.name, f.severity) for f in found] == [("automation", "open", "Doorbell", "low")]
+    assert "s3cr3t" not in repr(found[0].to_dict())
+
+
+@pytest.mark.parametrize(("url", "reported"), [
+    ("http://home.example.com", True), ("http://81.2.69.160:8123", True), ("https://home.example.com", False),
+    ("http://192.168.1.5:8123", False), ("http://homeassistant.local:8123", False), (None, False),
+])
+async def test_an_outside_address_on_plain_http(hass: HomeAssistant, tmp_path, quiet, url, reported):
+    hass.config.config_dir = str(tmp_path)
+    hass.config.external_url = url
+    found = [f for f in await security.exposure(_scan_ctx(hass)) if f.problem == "exposure_plain_http"]
+    assert bool(found) is reported
+    if found:
+        assert found[0].severity == "high" and "/" not in found[0].evidence["url"].split("://", 1)[1]
+
+
+async def test_an_outside_uptime_monitor_is_found_by_integration_or_configuration(hass: HomeAssistant, tmp_path, quiet):
+    hass.config.config_dir = str(tmp_path)
+    assert [f for f in await security.exposure(_scan_ctx(hass)) if f.problem == "exposure_no_monitor"]
+    (tmp_path / "configuration.yaml").write_text(
+        "rest_command:\n  heartbeat:\n    url: https://hc-ping.com/abc\n", encoding="utf-8")
+    assert not [f for f in await security.exposure(_scan_ctx(hass)) if f.problem == "exposure_no_monitor"]
+    (tmp_path / "configuration.yaml").write_text("", encoding="utf-8")
+    MockConfigEntry(domain="uptime_kuma").add_to_hass(hass)
+    assert not [f for f in await security.exposure(_scan_ctx(hass)) if f.problem == "exposure_no_monitor"]
+
+
+async def test_secrets_written_into_yaml_are_found_by_key_name_and_never_shown(hass: HomeAssistant, tmp_path):
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / "configuration.yaml").write_text(
+        "mqtt:\n  password: hunter2   # old\n  api_key: !secret mqtt_key\n"
+        "sensor:\n  - platform: rest\n    token: \"{{ states('input_text.t') }}\"\n    Password: 'swordfish'\n"
+        "    pin: 17\n    password_hint: nope\n"
+        "camera:\n  - platform: generic\n    stream_source: rtsp://admin:pa55@192.168.1.9/live\n"
+        "    still_image_url: !secret cam_url\n# password: commented\n", encoding="utf-8")
+    (tmp_path / "secrets.yaml").write_text("mqtt_key: abc\npassword: inthesecretsfile\n", encoding="utf-8")
+    for folder in ("esphome", ".storage", "zigbee2mqtt"):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / "x.yaml").write_text("password: skipped\n", encoding="utf-8")
+    (tmp_path / "packages").mkdir()
+    (tmp_path / "packages" / "lock.yaml").write_text("lock:\n  - access_token: abcdef\n", encoding="utf-8")
+    found = {(f.problem, f.object_id): f for f in await security.secrets(_scan_ctx(hass))}
+    assert set(found) == {("secret_in_yaml", "configuration.yaml"), ("secret_in_url", "configuration.yaml:url"),
+                          ("secret_in_yaml", "packages/lock.yaml")}
+    assert found[("secret_in_yaml", "configuration.yaml")].evidence == {"lines": ["2 password", "7 Password"]}
+    assert found[("secret_in_yaml", "configuration.yaml")].params == {"count": 2}
+    assert found[("secret_in_url", "configuration.yaml:url")].evidence == {"lines": ["12"]}
+    assert found[("secret_in_yaml", "packages/lock.yaml")].evidence == {"lines": ["2 access_token"]}
+    shown = repr([f.to_dict() for f in found.values()])
+    for value in ("hunter2", "swordfish", "pa55", "abcdef", "skipped", "inthesecretsfile"):
+        assert value not in shown
+
+
+async def test_phoenix_idle_keys_open_ended_pass_through_idle_oauth_and_mesa_off(hass: HomeAssistant, tmp_path):
+    from custom_components.phoenix_mcp.access_key_store import GlobalSettings
+    from tests.runtime_fixtures import make_active_access_key, make_admin_data
+
+    hass.config.config_dir = str(tmp_path)
+    idle = make_active_access_key("Old laptop")
+    idle.created_at = utcnow() - timedelta(days=200)
+    idle.last_used_at = utcnow() - timedelta(days=120)
+    open_ended = make_active_access_key("Pass-through", pass_through=True)
+    open_ended.last_used_at = utcnow()
+    expiring = make_active_access_key("Short pass-through", pass_through=True)
+    expiring.expires_at = utcnow() + timedelta(days=7)
+    expiring.last_used_at = utcnow()
+    data = make_admin_data([idle, open_ended, expiring])
+    open_ended.oauth_enabled = True
+    await data.oauth_grants.async_create(access_key=open_ended, generation=open_ended.oauth_generation,
+                                         client_id="https://app.example/", client_name="Chat app",
+                                         redirect_host="app.example", created_by="user1")
+    grant = data.oauth_grants.list_for_key(open_ended.id)[0]
+    grant.created_at = grant.last_used_at = utcnow() - timedelta(days=95)
+    data.store.get_settings.return_value = GlobalSettings(mesa_mode="off")
+    found = {(f.problem, f.name): f for f in await security.phoenix(_scan_ctx(hass, data))}
+    assert set(found) == {("phoenix_key_unused", "Old laptop"), ("phoenix_passthrough_forever", "Pass-through"),
+                          ("phoenix_oauth_unused", "Chat app"), ("phoenix_mesa_off", "Phoenix")}
+    assert found[("phoenix_key_unused", "Old laptop")].params == {"days": 120}
+    assert found[("phoenix_oauth_unused", "Chat app")].evidence["key"] == "Pass-through"
+    data.store.get_settings.return_value = GlobalSettings(mesa_mode="advisory")
+    assert not [f for f in await security.phoenix(_scan_ctx(hass, data)) if f.problem == "phoenix_mesa_off"]
+
+
+def test_ranges_and_the_outside_address_are_masked_too():
+    finding = {"section": "exposure", "object_kind": "system", "name": "Home Assistant",
+               "evidence": {"networks": ["192.168.1.0/24", "0.0.0.0/0"], "url": "http://home.example.com"}}
+    assert security.masked(finding)["evidence"] == {"networks": ["local range", "public range 1"],
+                                                    "url": "outside address"}

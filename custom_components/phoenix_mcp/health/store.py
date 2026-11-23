@@ -19,11 +19,11 @@ _LOGGER = logging.getLogger(__name__)
 SECTIONS = (
     "devices", "silent", "system", "problems", "batteries", "updates", "integrations",
     "repairs", "statistics", "automations", "references", "control", "tidy", "radio", "logs", "database",
-    "signin", "access",
+    "signin", "access", "exposure", "secrets", "phoenix",
 )
 # The Security Checkup's sections, run only while it is switched on, and kept from the reviewing
 # model: they name users, sign-in addresses and tokens.
-SECURITY_SECTIONS = frozenset({"signin", "access"})
+SECURITY_SECTIONS = frozenset({"signin", "access", "exposure", "secrets", "phoenix"})
 # Sections a new install starts with switched off.
 _SECTIONS_OFF_BY_DEFAULT: frozenset[str] = frozenset()
 IGNORE_MODES = frozenset({"until_changed", "seven_days", "always"})

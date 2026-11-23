@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left", "driven by", "automations", "tidy-up", "no area", "device class", "unused helper", "unused script", "security", "sign-in", "failed sign-in", "multi-factor", "access token", "new user", "administrator", "Zigbee", "mesh", "router", "link quality", "Thread", "border router"], "actions": ["ask", "ignore", "check again", "open", "map the mesh", "make preferred", "turn on and restart", "availability", "MQTT broker"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "evidence": ["broken reference", "missing entity", "battery", "chart", "days left", "driven by", "automations", "tidy-up", "no area", "device class", "unused helper", "unused script", "security", "sign-in", "failed sign-in", "multi-factor", "access token", "new user", "administrator", "trusted networks", "trusted proxies", "webhook", "plain HTTP", "uptime monitor", "secrets.yaml", "password in YAML", "pass-through", "OAuth", "MESA off", "Zigbee", "mesh", "router", "link quality", "Thread", "border router"], "actions": ["ask", "ignore", "check again", "open", "map the mesh", "make preferred", "turn on and restart", "availability", "MQTT broker"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx"] }
 ---
 One finding: what is wrong, since when, and what you can do about it.
 
@@ -34,6 +34,12 @@ A mesh scan starts only with at least seven minutes of Health access left; **{{l
 A security finding comes from the Security Checkup. Sign-in covers failed sign-ins and their addresses, bans switched off, administrators without multi-factor authentication, and sign-ins from a public address that user hasn't used before. The first checkup only learns those addresses.
 
 Access covers long-lived access tokens unused for 90 days or used from outside, and users and administrators added since the last checkup. It also lists integrations added in the last 30 days, and frequent restarts. These findings are explained, never judged by the AI model.
+
+Exposure covers trusted networks, a trusted proxy range wider than a proxy needs, and webhook triggers that accept calls from the internet. It also reports an outside address on plain HTTP, and no service outside the home that notices when Home Assistant stops.
+
+Secrets in files lists passwords, keys and tokens written straight into YAML files, and web addresses that contain a user name and password. It shows the file, the line and the key name, never the value.
+
+Phoenix access covers Phoenix's own keys and OAuth sign-ins unused for 90 days, pass-through keys with no expiry date, and MESA switched off.
 
 A battery shows its level over the last 90 days and a dashed line where its trend reaches the empty level. When a battery starts draining faster, the line follows its last week.
 

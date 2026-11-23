@@ -3475,7 +3475,7 @@
       "healthMakePreferred": "Поставить в очередь одобрение, которое делает эту сеть Thread предпочтительной.",
       "healthTurnOnAvailability": "Поставить в очередь одобрение, которое включает сообщения об отключении и перезапускает Zigbee2MQTT.",
       "healthRemoveUnused": "Поставить в очередь одобрение, которое удаляет этот неиспользуемый помощник или скрипт.",
-      "healthSecurityEnable": "Также проверяет, кто может входить в Home Assistant, откуда и что изменилось. Эти результаты только объясняются, модель ИИ их никогда не оценивает."
+      "healthSecurityEnable": "Также проверяет входы, изменения, внешний доступ, секреты в файлах и ключи Phoenix. Находки только объясняются, ИИ их не оценивает."
     },
     "guide": {
       "title": "Руководство",
@@ -3957,8 +3957,38 @@
       "evidenceAdded": "Добавлен",
       "evidenceIntegrations": "Интеграции",
       "evidenceRestarts": "Запуски",
-      "consentSecurity": "Когда проверка безопасности включена, он также читает пользователей, сеансы входа и токены Home Assistant. Облачная модель ИИ видит их только со скрытыми именами и адресами.",
-      "evidenceCrashed": "После сбоя"
+      "consentSecurity": "Когда проверка безопасности включена, он также читает пользователей, сеансы входа, токены и YAML-файлы Home Assistant, а также собственные ключи Phoenix. Облачная модель ИИ видит их только со скрытыми именами и адресами и никогда не видит значение секрета.",
+      "evidenceCrashed": "После сбоя",
+      "sectionExposure": "Доступность извне",
+      "sectionSecrets": "Секреты в файлах",
+      "sectionPhoenix": "Доступ Phoenix",
+      "problemExposureTrustedNetworks": "Доверенные сети пускают без пароля",
+      "problemExposureWideProxies": "Диапазон доверенных прокси охватывает больше адресов, чем нужно прокси",
+      "problemExposureWebhookOpen": "Его триггер вебхука принимает вызовы из интернета",
+      "problemExposurePlainHttp": "Внешний адрес использует HTTP без шифрования",
+      "problemExposureNoMonitor": "Никто вне дома не заметит, если Home Assistant остановится",
+      "problemSecretInYaml": "Пароли или ключи, записанные прямо в этот файл: {count}",
+      "problemSecretInUrl": "Веб-адреса с именем пользователя и паролем в этом файле: {count}",
+      "problemPhoenixKeyUnused": "Ключ доступа Phoenix не использовался {days} дн.",
+      "problemPhoenixPassthroughForever": "Ключ доступа в сквозном режиме без срока действия",
+      "problemPhoenixOauthUnused": "Вход через OAuth не использовался {days} дн.",
+      "problemPhoenixMesaOff": "MESA выключена, поэтому профили безопасности устройств не действуют",
+      "manualWebhookLocalOnly": "Установите для триггера вебхука автоматизации режим только локальной сети, если его не вызывает внешняя служба.",
+      "manualSetUpMonitor": "Настройте службу вне дома, например Healthchecks.io или Uptime Kuma, которая предупредит, когда Home Assistant перестанет отвечать.",
+      "manualUseSecrets": "Перенесите каждое значение в secrets.yaml и ссылайтесь на него через !secret. Тогда файлом можно безопасно делиться и делать его резервные копии.",
+      "manualPhoenixKeyRevoke": "Если этот ключ ничем не используется, отзовите его в разделе «Ключи доступа».",
+      "manualPhoenixKeyExpiry": "Задайте этому ключу срок действия в разделе «Ключи доступа» или выключите сквозной режим.",
+      "manualPhoenixOauthRevoke": "Если вы больше не пользуетесь этим приложением, удалите его вход в разделе «Ключи доступа».",
+      "manualPhoenixMesaOn": "Установите в настройках режим принуждения MESA «Рекомендательный» или «Принудительный».",
+      "evidenceNetworks": "Сети",
+      "evidenceAllowBypassLogin": "Пропускает выбор пользователя",
+      "evidenceProxies": "Диапазоны прокси",
+      "evidenceUrl": "Внешний адрес",
+      "evidenceLines": "Строки",
+      "evidenceKey": "Ключ доступа",
+      "evidenceHost": "Вход через",
+      "evidenceLine": "Строка {line}: {key}",
+      "evidenceLineOnly": "Строка {line}"
     }
   }
 }

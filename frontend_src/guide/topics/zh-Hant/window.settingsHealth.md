@@ -11,7 +11,7 @@
 
 ## {{label:health.securityEnableLabel}} {#security}
 
-讓每次掃描都包含安全檢查：誰能登入 Home Assistant、從哪裡登入，以及有什麼變化。預設開啟。它的部分列在 **{{label:health.setSections}}** 中的 **{{label:health.securityTitle}}** 下。
+讓每次掃描都包含安全檢查。它檢查誰能從哪裡登入 Home Assistant、有什麼變化，以及它能透過什麼方式存取。它還會找出寫在檔案中的秘密，並檢查 Phoenix 本身的存取。預設開啟。它的部分列在 **{{label:health.setSections}}** 中的 **{{label:health.securityTitle}}** 下。
 
 它的發現只做解釋，從不由 AI 模型判斷。雲端的 AI 模型看到的版本隱藏了名稱和位址；家中伺服器上的模型看到原樣。
 

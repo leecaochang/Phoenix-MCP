@@ -11,7 +11,7 @@
 
 ## {{label:health.securityEnableLabel}} {#security}
 
-让每次扫描都包含安全检查：谁能登录 Home Assistant、从哪里登录，以及有什么变化。默认开启。它的部分列在 **{{label:health.setSections}}** 中的 **{{label:health.securityTitle}}** 下。
+让每次扫描都包含安全检查。它检查谁能从哪里登录 Home Assistant、有什么变化，以及它能通过什么方式访问。它还会找出写在文件中的秘密，并检查 Phoenix 自身的访问。默认开启。它的部分列在 **{{label:health.setSections}}** 中的 **{{label:health.securityTitle}}** 下。
 
 它的发现只做解释，从不由 AI 模型判断。云端的 AI 模型看到的版本隐藏了名称和地址；家中服务器上的模型看到原样。
 

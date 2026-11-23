@@ -57,10 +57,13 @@ export const SECTION_KEYS: Record<string, string> = {
   database: "health.sectionDatabase",
   signin: "health.sectionSignin",
   access: "health.sectionAccess",
+  exposure: "health.sectionExposure",
+  secrets: "health.sectionSecrets",
+  phoenix: "health.sectionPhoenix",
 };
 
 /** The Security Checkup's sections, run only while it is switched on. */
-export const SECURITY_SECTIONS = new Set(["signin", "access"]);
+export const SECURITY_SECTIONS = new Set(["signin", "access", "exposure", "secrets", "phoenix"]);
 
 const PROBLEM_KEYS: Record<string, string> = {
   references_broken: "health.problemReferencesBroken",
@@ -132,6 +135,17 @@ const PROBLEM_KEYS: Record<string, string> = {
   user_new_admin: "health.problemUserNewAdmin",
   integrations_added: "health.problemIntegrationsAdded",
   restarts: "health.problemRestarts",
+  exposure_trusted_networks: "health.problemExposureTrustedNetworks",
+  exposure_wide_proxies: "health.problemExposureWideProxies",
+  exposure_webhook_open: "health.problemExposureWebhookOpen",
+  exposure_plain_http: "health.problemExposurePlainHttp",
+  exposure_no_monitor: "health.problemExposureNoMonitor",
+  secret_in_yaml: "health.problemSecretInYaml",
+  secret_in_url: "health.problemSecretInUrl",
+  phoenix_key_unused: "health.problemPhoenixKeyUnused",
+  phoenix_passthrough_forever: "health.problemPhoenixPassthroughForever",
+  phoenix_oauth_unused: "health.problemPhoenixOauthUnused",
+  phoenix_mesa_off: "health.problemPhoenixMesaOff",
   helper_unused: "health.problemHelperUnused",
   script_unused: "health.problemScriptUnused",
   thread_no_credentials: "health.problemThreadNoCredentials",
@@ -169,6 +183,13 @@ const MANUAL_KEYS: Record<string, string> = {
   thread_border_router: "health.manualThreadBorderRouter",
   thread_add_router: "health.manualThreadAddRouter",
   thread_one_network: "health.manualThreadOneNetwork",
+  webhook_local_only: "health.manualWebhookLocalOnly",
+  set_up_monitor: "health.manualSetUpMonitor",
+  use_secrets: "health.manualUseSecrets",
+  phoenix_key_revoke: "health.manualPhoenixKeyRevoke",
+  phoenix_key_expiry: "health.manualPhoenixKeyExpiry",
+  phoenix_oauth_revoke: "health.manualPhoenixOauthRevoke",
+  phoenix_mesa_on: "health.manualPhoenixMesaOn",
 };
 
 const SEVERITY_KEYS: Record<string, string> = { high: "health.severityHigh", medium: "health.severityMedium", low: "health.severityLow" };
@@ -604,10 +625,15 @@ function haPath(finding: HealthFinding): string | null {
     // Where Home Assistant shows people, sessions and its own settings.
     if (finding.object_kind === "user") return "/config/users";
     if (finding.object_kind === "token") return "/profile/security";
+    if (finding.object_kind === "automation") return `/config/automation/edit/${id}`;
+    // Secrets sit in files Home Assistant has no page for; Phoenix's own access is in this panel.
+    if (finding.object_kind === "file" || finding.section === "phoenix") return null;
     switch (finding.object_id) {
       case "http_bans": return "/config/network";
       case "admins": return "/config/users";
       case "integrations_added": return "/config/integrations/dashboard";
+      case "http_proxies": case "external_url": return "/config/network";
+      case "uptime_monitor": return "/config/integrations/dashboard";
       default: return "/config/logs";
     }
   }
@@ -681,6 +707,13 @@ const EVIDENCE_KEYS: Record<string, string> = {
   integrations: "health.evidenceIntegrations",
   restarts: "health.evidenceRestarts",
   crashed: "health.evidenceCrashed",
+  networks: "health.evidenceNetworks",
+  allow_bypass_login: "health.evidenceAllowBypassLogin",
+  proxies: "health.evidenceProxies",
+  url: "health.evidenceUrl",
+  lines: "health.evidenceLines",
+  key: "health.evidenceKey",
+  host: "health.evidenceHost",
 };
 
 function evidenceValue(key: string, value: unknown) {
@@ -706,6 +739,13 @@ function evidenceValue(key: string, value: unknown) {
       <li key={i}>{t("health.evidenceSpell", { from: formatDateTime(String(spell[0])), to: formatDateTime(String(spell[1])) })}</li>
     ))}</ul>;
   }
+  if (key === "lines" && Array.isArray(value)) {
+    // "12 password": the line, and the key written on it; a URL login gives the line alone.
+    return <ul>{value.map((item, i) => {
+      const [line, name] = String(item).split(" ", 2);
+      return <li key={i}>{name ? t("health.evidenceLine", { line, key: name }) : t("health.evidenceLineOnly", { line })}</li>;
+    })}</ul>;
+  }
   if ((key === "restarts" || key === "crashed") && Array.isArray(value)) {
     return <ul>{value.map((item, i) => <li key={i}>{formatDateTime(String(item))}</li>)}</ul>;
   }
@@ -714,6 +754,7 @@ function evidenceValue(key: string, value: unknown) {
       ? <>{value.map((line, i) => <pre key={i} className="phx-health-sample">{String(line)}</pre>)}</>
       : <ul>{value.map((item, i) => <li key={i}>{String(item)}</li>)}</ul>;
   }
+  if (typeof value === "boolean") return t(value ? "mesa.yes" : "mesa.no");
   return typeof value === "object" ? null : String(value);
 }
 

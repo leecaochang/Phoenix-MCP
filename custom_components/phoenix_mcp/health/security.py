@@ -4,7 +4,11 @@ Sign-in reads Home Assistant's own failed sign-in log lines and ban list, its we
 settings, its users and whether administrators have multi-factor authentication, and where each
 user's sessions are used from. Access reads long-lived access tokens, users and administrators
 added since the last checkup or within the Recorder's window, integrations added lately and recent
-restarts. Every read uses Home Assistant's supported interfaces; nothing replaces its code.
+restarts. Exposure reads how Home Assistant can be reached: trusted networks, proxy ranges, webhook
+triggers open to the internet, an outside address without encryption, and whether anything outside
+watches that it is up. Secrets reads the YAML files for credentials written in place of a !secret.
+Phoenix reads its own access keys, OAuth sign-ins and MESA. Every read uses Home Assistant's
+supported interfaces; nothing replaces its code.
 
 These findings name users, sign-in addresses and tokens, so the reviewing model never judges them,
 and the Health agent sees them masked unless it runs on a local server.
@@ -17,18 +21,22 @@ import ipaddress
 import logging
 import re
 from typing import Any
+from urllib.parse import urlsplit
 
 from homeassistant.core import HomeAssistant
 
+from ..const import MESA_MODE_OFF
 from ..log_read import SystemLogUnavailableError, collect_log_entries
 from ..recorder_queries import read_events, read_recorder_runs
 from ..ws_dispatch import WsDispatchError, async_ws_command
+from ..yaml_includes import read_all_entries
 from .context import ScanContext
 from .findings import Finding
+from .security_files import ConfigFiles, scan_config_files
 
 _LOGGER = logging.getLogger(__name__)
 
-SIGNIN, ACCESS = "signin", "access"
+SIGNIN, ACCESS, EXPOSURE, SECRETS, PHOENIX = "signin", "access", "exposure", "secrets", "phoenix"
 # Failed sign-ins at least this many since Home Assistant started weigh more.
 FAILED_MANY = 10
 # More administrators than this widens who can change everything.
@@ -42,6 +50,12 @@ RECENT_DAYS = 30
 RESTART_DAYS = 7
 # More starts than this in RESTART_DAYS, or any crash, is worth a look.
 RESTARTS_MANY = 7
+# A Phoenix access key or OAuth sign-in unused this long is access nobody needs.
+PHOENIX_IDLE_DAYS = 90
+# A trusted proxy range wider than this (IPv4, IPv6 prefix length) trusts much of the network.
+PROXY_WIDE_PREFIX = (16, 48)
+# Integrations that watch from outside whether Home Assistant is up.
+MONITOR_DOMAINS = frozenset({"uptimerobot", "uptime_kuma", "healthchecks", "healthchecksio"})
 _NAMES_SHOWN = 20
 _BAN_LOGGER = "homeassistant.components.http.ban"
 # "Login attempt or request with invalid authentication from host (address)."
@@ -104,17 +118,26 @@ def _failed_signins(ctx: ScanContext) -> Finding | None:
                    manual="check_signins")
 
 
-async def _bans_off(ctx: ScanContext) -> Finding | None:
-    """Home Assistant bans no address for failed sign-ins unless its web server settings say so."""
+async def _http_settings(ctx: ScanContext) -> dict[str, Any] | None:
+    """The web server settings Home Assistant runs with, read once per scan; None when unreadable."""
+    if "http_settings" in ctx.shared:
+        return ctx.shared["http_settings"]
+    active: Any = None
     try:
         conf = await async_ws_command(ctx.hass, "http/config", {})
     except WsDispatchError:
-        return None
-    if not isinstance(conf, dict):
-        return None
-    slot = conf.get("active_config_type")
-    active = conf.get("default" if str(slot).startswith("default") else slot) or conf.get("stable")
-    if not isinstance(active, dict):
+        conf = None
+    if isinstance(conf, dict):
+        slot = conf.get("active_config_type")
+        active = conf.get("default" if str(slot).startswith("default") else slot) or conf.get("stable")
+    ctx.shared["http_settings"] = active if isinstance(active, dict) else None
+    return ctx.shared["http_settings"]
+
+
+async def _bans_off(ctx: ScanContext) -> Finding | None:
+    """Home Assistant bans no address for failed sign-ins unless its web server settings say so."""
+    active = await _http_settings(ctx)
+    if active is None:
         return None
     threshold = active.get("login_attempts_threshold", -1)
     enabled = active.get("ip_ban_enabled", True) is not False
@@ -295,21 +318,217 @@ async def access(ctx: ScanContext) -> list[Finding]:
     return findings
 
 
+# Exposure -------------------------------------------------------------------------------------
+
+def _network(value: Any) -> ipaddress.IPv4Network | ipaddress.IPv6Network | None:
+    try:
+        return ipaddress.ip_network(str(value), strict=False)
+    except ValueError:
+        return None
+
+
+def _has_public(network: ipaddress.IPv4Network | ipaddress.IPv6Network) -> bool:
+    """Whether a range takes in addresses on the open internet."""
+    return network.prefixlen < 8 or network.network_address.is_global or network.broadcast_address.is_global
+
+
+def _trusted_networks(ctx: ScanContext) -> list[Finding]:
+    """Trusted networks sign people in without a password; a public range or skipping the user
+    choice widens that."""
+    findings: list[Finding] = []
+    for provider in ctx.hass.auth.auth_providers:
+        if provider.type != "trusted_networks":
+            continue
+        networks = [net for net in (_network(item) for item in getattr(provider, "trusted_networks", [])) if net]
+        bypass = bool(provider.config.get("allow_bypass_login", False))
+        public = any(_has_public(net) for net in networks)
+        ctx.cover(EXPOSURE).checked += 1
+        findings.append(Finding(
+            EXPOSURE, "exposure_trusted_networks", "high" if public else "medium" if bypass else "low", "system",
+            f"trusted_networks:{provider.id or ''}", "Home Assistant",
+            evidence={"networks": [str(net) for net in networks][:_NAMES_SHOWN], "allow_bypass_login": bypass},
+            manual="yaml_edit"))
+    return findings
+
+
+async def _wide_proxies(ctx: ScanContext) -> Finding | None:
+    """A trusted proxy range that takes in the internet, or much of the network, lets any address in
+    it claim to be any other."""
+    active = await _http_settings(ctx)
+    if active is None or not active.get("use_x_forwarded_for"):
+        return None
+    proxies = [net for net in (_network(item) for item in active.get("trusted_proxies") or []) if net]
+    public = [net for net in proxies if _has_public(net)]
+    wide = [net for net in proxies if net.prefixlen < PROXY_WIDE_PREFIX[net.version == 6]]
+    if not public and not wide:
+        return None
+    return Finding(EXPOSURE, "exposure_wide_proxies", "high" if public else "low", "system", "http_proxies",
+                   "Home Assistant", evidence={"proxies": [str(net) for net in (public or wide)][:_NAMES_SHOWN]},
+                   manual="network_settings")
+
+
+async def _open_webhooks(ctx: ScanContext) -> list[Finding]:
+    """Automations whose webhook trigger answers callers from the internet, not only the home."""
+    hass = ctx.hass
+    by_id = {str(state.attributes.get("id")): state for state in ctx.states("automation")
+             if state.attributes.get("id") is not None}
+    try:
+        found = await hass.async_add_executor_job(read_all_entries, hass.config.config_dir, "automation")
+    except Exception:  # unreadable automation files leave nothing to say
+        _LOGGER.debug("Automation files could not be read", exc_info=True)
+        return []
+    outside = reachable_from_outside(hass)
+    findings: list[Finding] = []
+    for config in found.entries if isinstance(found.entries, list) else []:
+        if not isinstance(config, dict) or "use_blueprint" in config:
+            continue
+        state = by_id.get(str(config.get("id")))
+        if state is None or state.state == "off":
+            continue
+        raw = config.get("triggers", config.get("trigger")) or []
+        triggers = [item for item in (raw if isinstance(raw, list) else [raw]) if isinstance(item, dict)]
+        ctx.cover(EXPOSURE).checked += 1
+        if any(item.get("trigger", item.get("platform")) == "webhook" and item.get("local_only") is False
+               for item in triggers):
+            # The webhook ID is the credential that runs it, so it stays out of the finding.
+            findings.append(Finding(EXPOSURE, "exposure_webhook_open", "medium" if outside else "low", "automation",
+                                    str(config.get("id")), str(state.attributes.get("friendly_name") or state.entity_id),
+                                    manual="webhook_local_only"))
+    return findings
+
+
+def _plain_http(ctx: ScanContext) -> Finding | None:
+    """An outside address on plain HTTP sends passwords and tokens unencrypted across the internet."""
+    url = ctx.hass.config.external_url or ""
+    parts = urlsplit(url)
+    if parts.scheme != "http" or not parts.hostname:
+        return None
+    host = parts.hostname
+    try:
+        local = not ipaddress.ip_address(host).is_global
+    except ValueError:
+        local = host.endswith((".local", ".lan", ".home.arpa", ".internal")) or "." not in host
+    if local:
+        return None
+    return Finding(EXPOSURE, "exposure_plain_http", "high", "system", "external_url", "Home Assistant",
+                   evidence={"url": f"{parts.scheme}://{host}"}, manual="network_settings")
+
+
+async def _config_files(ctx: ScanContext) -> ConfigFiles:
+    """The configuration files read once per scan, for both secrets and monitor mentions."""
+    if "config_files" not in ctx.shared:
+        ctx.shared["config_files"] = await ctx.hass.async_add_executor_job(
+            scan_config_files, ctx.hass.config.config_dir)
+    return ctx.shared["config_files"]
+
+
+async def _no_monitor(ctx: ScanContext) -> Finding | None:
+    """Nothing outside the home notices when Home Assistant stops: no monitoring integration and no
+    configuration that reports to a monitoring service."""
+    if any(entry.domain in MONITOR_DOMAINS for entry in ctx.hass.config_entries.async_entries()):
+        return None
+    if (await _config_files(ctx)).monitor:
+        return None
+    return Finding(EXPOSURE, "exposure_no_monitor", "low", "system", "uptime_monitor", "Home Assistant",
+                   manual="set_up_monitor")
+
+
+async def exposure(ctx: ScanContext) -> list[Finding]:
+    """Trusted networks, wide proxy ranges, webhooks open to the internet, an unencrypted outside
+    address, and no outside uptime monitor."""
+    findings = _trusted_networks(ctx) + await _open_webhooks(ctx)
+    for finding in (await _wide_proxies(ctx), _plain_http(ctx), await _no_monitor(ctx)):
+        if finding is not None:
+            findings.append(finding)
+    return findings
+
+
+# Secrets in files -----------------------------------------------------------------------------
+
+async def secrets(ctx: ScanContext) -> list[Finding]:
+    """Credentials written into YAML files instead of secrets.yaml, by file, with line numbers and the
+    key name, never the value."""
+    files = await _config_files(ctx)
+    cover = ctx.cover(SECRETS)
+    cover.checked += files.checked
+    cover.not_checked += files.not_checked
+    findings: list[Finding] = []
+    for spots in files.secrets:
+        if spots.keys:
+            findings.append(Finding(SECRETS, "secret_in_yaml", "medium", "file", spots.path, spots.path,
+                                    params={"count": len(spots.keys)}, evidence={"lines": spots.keys},
+                                    manual="use_secrets"))
+        if spots.urls:
+            findings.append(Finding(SECRETS, "secret_in_url", "medium", "file", f"{spots.path}:url", spots.path,
+                                    params={"count": len(spots.urls)}, evidence={"lines": spots.urls},
+                                    manual="use_secrets"))
+    return findings
+
+
+# Phoenix --------------------------------------------------------------------------------------
+
+def _idle_days(ctx: ScanContext, last: datetime | None, created: datetime) -> int:
+    return (ctx.now - (last or created)).days
+
+
+async def phoenix(ctx: ScanContext) -> list[Finding]:
+    """Phoenix's own access: keys nobody used lately, pass-through keys that never expire, OAuth
+    sign-ins nobody used lately, and MESA switched off."""
+    data = ctx.data
+    findings: list[Finding] = []
+    for key in data.store.list_access_keys():
+        if not key.is_valid():
+            continue
+        ctx.cover(PHOENIX).checked += 1
+        evidence = {"created": _iso(key.created_at), "last_used": _iso(key.last_used_at)}
+        idle = _idle_days(ctx, key.last_used_at, key.created_at)
+        if idle >= PHOENIX_IDLE_DAYS:
+            findings.append(Finding(PHOENIX, "phoenix_key_unused", "low", "access_key", key.id, key.name,
+                                    params={"days": idle}, evidence=evidence, manual="phoenix_key_revoke"))
+        if key.pass_through and key.expires_at is None:
+            findings.append(Finding(PHOENIX, "phoenix_passthrough_forever", "medium", "access_key", f"{key.id}:expiry",
+                                    key.name, evidence=evidence, manual="phoenix_key_expiry"))
+        for grant in data.oauth_grants.list_for_key(key.id):
+            if not grant.is_live(key):
+                continue
+            idle = _idle_days(ctx, grant.last_used_at, grant.created_at)
+            if idle >= PHOENIX_IDLE_DAYS:
+                findings.append(Finding(
+                    PHOENIX, "phoenix_oauth_unused", "low", "oauth_grant", grant.id, grant.client_name or "?",
+                    params={"days": idle},
+                    evidence={"key": key.name, "host": grant.redirect_host, "created": _iso(grant.created_at),
+                              "last_used": _iso(grant.last_used_at)},
+                    manual="phoenix_oauth_revoke"))
+    if data.store.get_settings().mesa_mode == MESA_MODE_OFF:
+        findings.append(Finding(PHOENIX, "phoenix_mesa_off", "medium", "system", "mesa", "Phoenix",
+                                manual="phoenix_mesa_on"))
+    return findings
+
+
 # What the Health agent sees -------------------------------------------------------------------
 
 # Evidence that names a person or an address, masked for a model that does not run at home.
 _ADDRESS_KEYS = ("address", "addresses")
 _PERSON_KEYS = ("user", "users")
+_RANGE_KEYS = ("networks", "proxies")
 
 
 def masked(finding: dict[str, Any]) -> dict[str, Any]:
-    """A security finding with its people and addresses replaced by labels, the same label for the
-    same value: "user A", "public address 1", "local address"."""
+    """A security finding with its people, addresses and ranges replaced by labels, the same label for
+    the same value: "user A", "public address 1", "local address", "public range 1", "local range"."""
     people: dict[str, str] = {}
     places: dict[str, str] = {}
 
     def person(name: Any) -> str:
         return people.setdefault(str(name), f"user {chr(ord('A') + len(people) % 26)}")
+
+    ranges: dict[str, str] = {}
+
+    def span(value: Any) -> str:
+        network = _network(value)
+        if network is None or not _has_public(network):
+            return "local range"
+        return ranges.setdefault(str(value), f"public range {len(ranges) + 1}")
 
     def place(address: Any) -> str:
         if not public_address(address):
@@ -326,5 +545,10 @@ def masked(finding: dict[str, Any]) -> dict[str, Any]:
             evidence[key] = [place(item) for item in value] if isinstance(value, list) else place(value)
         elif key in _PERSON_KEYS:
             evidence[key] = [person(item) for item in value] if isinstance(value, list) else person(value)
+        elif key in _RANGE_KEYS and isinstance(value, list):
+            evidence[key] = [span(item) for item in value]
+        elif key == "url":
+            # The outside address names the home.
+            evidence[key] = "outside address"
     out["evidence"] = evidence
     return out

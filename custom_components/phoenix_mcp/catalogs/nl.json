@@ -3411,7 +3411,7 @@
       "healthMakePreferred": "Zet een goedkeuring in de wachtrij die dit Thread-netwerk het voorkeursnetwerk maakt.",
       "healthTurnOnAvailability": "Zet een goedkeuring in de wachtrij die offline-meldingen aanzet en Zigbee2MQTT herstart.",
       "healthRemoveUnused": "Zet een goedkeuring in de wachtrij die deze ongebruikte helper of dit script verwijdert.",
-      "healthSecurityEnable": "Controleert ook wie zich kan aanmelden bij Home Assistant, vanaf waar, en wat er veranderd is. Deze bevindingen worden alleen uitgelegd, nooit beoordeeld door het AI-model."
+      "healthSecurityEnable": "Controleer ook aanmeldingen, wijzigingen, toegang van buiten, geheimen in bestanden en Phoenix-sleutels. Bevindingen worden uitgelegd, nooit beoordeeld door AI."
     },
     "guide": {
       "title": "Gids",
@@ -3875,8 +3875,38 @@
       "evidenceAdded": "Toegevoegd",
       "evidenceIntegrations": "Integraties",
       "evidenceRestarts": "Starts",
-      "consentSecurity": "Met de beveiligingscontrole aan leest het ook de gebruikers, aanmeldsessies en tokens van Home Assistant. Een AI-model in de cloud ziet ze alleen met namen en adressen verborgen.",
-      "evidenceCrashed": "Na een crash"
+      "consentSecurity": "Met de beveiligingscontrole aan leest het ook de gebruikers, aanmeldsessies, tokens en YAML-bestanden van Home Assistant, en de eigen sleutels van Phoenix. Een AI-model in de cloud ziet ze alleen met verborgen namen en adressen, en ziet nooit de waarde van een geheim.",
+      "evidenceCrashed": "Na een crash",
+      "sectionExposure": "Blootstelling",
+      "sectionSecrets": "Geheimen in bestanden",
+      "sectionPhoenix": "Phoenix-toegang",
+      "problemExposureTrustedNetworks": "Vertrouwde netwerken melden mensen aan zonder wachtwoord",
+      "problemExposureWideProxies": "Een vertrouwd proxybereik omvat meer adressen dan een proxy nodig heeft",
+      "problemExposureWebhookOpen": "De webhook-trigger accepteert aanroepen vanaf internet",
+      "problemExposurePlainHttp": "Het externe adres gebruikt onversleuteld HTTP",
+      "problemExposureNoMonitor": "Niets buiten het huis merkt het als Home Assistant stopt",
+      "problemSecretInYaml": "Wachtwoorden of sleutels rechtstreeks in dit bestand geschreven: {count}",
+      "problemSecretInUrl": "Webadressen met gebruikersnaam en wachtwoord in dit bestand: {count}",
+      "problemPhoenixKeyUnused": "Phoenix-toegangssleutel {days} dagen niet gebruikt",
+      "problemPhoenixPassthroughForever": "Pass-through-toegangssleutel zonder vervaldatum",
+      "problemPhoenixOauthUnused": "OAuth-aanmelding {days} dagen niet gebruikt",
+      "problemPhoenixMesaOff": "MESA staat uit, dus er gelden geen veiligheidsprofielen voor apparaten",
+      "manualWebhookLocalOnly": "Zet de webhook-trigger van de automatisering op alleen lokaal netwerk, tenzij een dienst buiten het huis hem aanroept.",
+      "manualSetUpMonitor": "Stel een dienst buiten het huis in, zoals Healthchecks.io of Uptime Kuma, die je waarschuwt als Home Assistant niet meer reageert.",
+      "manualUseSecrets": "Verplaats elke waarde naar secrets.yaml en verwijs ernaar met !secret. Dan kun je het bestand veilig delen of back-uppen.",
+      "manualPhoenixKeyRevoke": "Als niets deze sleutel gebruikt, trek hem dan in bij Toegangssleutels.",
+      "manualPhoenixKeyExpiry": "Geef deze sleutel een vervaldatum bij Toegangssleutels, of zet pass-through uit.",
+      "manualPhoenixOauthRevoke": "Als je deze app niet meer gebruikt, verwijder dan de aanmelding bij Toegangssleutels.",
+      "manualPhoenixMesaOn": "Zet de MESA-handhavingsmodus in Instellingen op Adviserend of Afgedwongen.",
+      "evidenceNetworks": "Netwerken",
+      "evidenceAllowBypassLogin": "Slaat de gebruikerskeuze over",
+      "evidenceProxies": "Proxybereiken",
+      "evidenceUrl": "Extern adres",
+      "evidenceLines": "Regels",
+      "evidenceKey": "Toegangssleutel",
+      "evidenceHost": "Aangemeld via",
+      "evidenceLine": "Regel {line}: {key}",
+      "evidenceLineOnly": "Regel {line}"
     }
   }
 }

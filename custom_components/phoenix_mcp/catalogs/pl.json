@@ -3479,7 +3479,7 @@
       "healthMakePreferred": "Dodaj do kolejki zatwierdzenie, które ustawia tę sieć Thread jako preferowaną.",
       "healthTurnOnAvailability": "Dodaj do kolejki zatwierdzenie, które włącza zgłaszanie stanu offline i uruchamia ponownie Zigbee2MQTT.",
       "healthRemoveUnused": "Dodaj do kolejki zatwierdzenie, które usuwa tego nieużywanego pomocnika lub skrypt.",
-      "healthSecurityEnable": "Sprawdza też, kto może logować się do Home Assistant, skąd i co się zmieniło. Te ustalenia są tylko wyjaśniane, nigdy nie ocenia ich model AI."
+      "healthSecurityEnable": "Sprawdza też logowania, zmiany, dostęp z zewnątrz, sekrety w plikach i klucze Phoenix. Wyniki są wyjaśniane, nigdy nie ocenia ich AI."
     },
     "guide": {
       "title": "Przewodnik",
@@ -3961,8 +3961,38 @@
       "evidenceAdded": "Dodano",
       "evidenceIntegrations": "Integracje",
       "evidenceRestarts": "Uruchomienia",
-      "consentSecurity": "Gdy kontrola bezpieczeństwa jest włączona, odczytuje też użytkowników, sesje logowania i tokeny Home Assistant. Model AI w chmurze widzi je tylko z ukrytymi nazwami i adresami.",
-      "evidenceCrashed": "Po awarii"
+      "consentSecurity": "Gdy kontrola bezpieczeństwa jest włączona, odczytuje też użytkowników, sesje logowania, tokeny i pliki YAML Home Assistant oraz własne klucze Phoenix. Model AI w chmurze widzi je tylko z ukrytymi nazwami i adresami i nigdy nie widzi wartości sekretu.",
+      "evidenceCrashed": "Po awarii",
+      "sectionExposure": "Ekspozycja",
+      "sectionSecrets": "Sekrety w plikach",
+      "sectionPhoenix": "Dostęp do Phoenix",
+      "problemExposureTrustedNetworks": "Zaufane sieci logują bez hasła",
+      "problemExposureWideProxies": "Zakres zaufanych serwerów proxy obejmuje więcej adresów, niż proxy potrzebuje",
+      "problemExposureWebhookOpen": "Jego wyzwalacz webhook przyjmuje wywołania z internetu",
+      "problemExposurePlainHttp": "Adres zewnętrzny używa nieszyfrowanego HTTP",
+      "problemExposureNoMonitor": "Nic poza domem nie zauważy, gdy Home Assistant przestanie działać",
+      "problemSecretInYaml": "Hasła lub klucze wpisane wprost do tego pliku: {count}",
+      "problemSecretInUrl": "Adresy internetowe z nazwą użytkownika i hasłem w tym pliku: {count}",
+      "problemPhoenixKeyUnused": "Klucz dostępu Phoenix nieużywany od {days} dni",
+      "problemPhoenixPassthroughForever": "Klucz dostępu w trybie Pass-through bez daty wygaśnięcia",
+      "problemPhoenixOauthUnused": "Logowanie OAuth nieużywane od {days} dni",
+      "problemPhoenixMesaOff": "MESA jest wyłączona, więc nie obowiązują żadne profile bezpieczeństwa urządzeń",
+      "manualWebhookLocalOnly": "Ustaw wyzwalacz webhook automatyzacji na tylko sieć lokalną, chyba że wywołuje go usługa spoza domu.",
+      "manualSetUpMonitor": "Skonfiguruj usługę poza domem, np. Healthchecks.io lub Uptime Kuma, która ostrzeże cię, gdy Home Assistant przestanie odpowiadać.",
+      "manualUseSecrets": "Przenieś każdą wartość do secrets.yaml i odwołaj się do niej przez !secret. Wtedy plik można bezpiecznie udostępnić lub zarchiwizować.",
+      "manualPhoenixKeyRevoke": "Jeśli nic nie używa tego klucza, unieważnij go w Kluczach dostępu.",
+      "manualPhoenixKeyExpiry": "Nadaj temu kluczowi datę wygaśnięcia w Kluczach dostępu albo wyłącz tryb Pass-through.",
+      "manualPhoenixOauthRevoke": "Jeśli już nie używasz tej aplikacji, usuń jej logowanie w Kluczach dostępu.",
+      "manualPhoenixMesaOn": "Ustaw tryb wymuszania MESA w Ustawieniach na Doradczy lub Wymuszony.",
+      "evidenceNetworks": "Sieci",
+      "evidenceAllowBypassLogin": "Pomija wybór użytkownika",
+      "evidenceProxies": "Zakresy proxy",
+      "evidenceUrl": "Adres zewnętrzny",
+      "evidenceLines": "Wiersze",
+      "evidenceKey": "Klucz dostępu",
+      "evidenceHost": "Zalogowano przez",
+      "evidenceLine": "Wiersz {line}: {key}",
+      "evidenceLineOnly": "Wiersz {line}"
     }
   }
 }

@@ -803,6 +803,21 @@ async def access(ctx: ScanContext) -> list[Finding]:
     return await security.access(ctx)
 
 
+async def exposure(ctx: ScanContext) -> list[Finding]:
+    """Trusted networks, wide proxy ranges, open webhooks, plain HTTP outside, no uptime monitor."""
+    return await security.exposure(ctx)
+
+
+async def secrets(ctx: ScanContext) -> list[Finding]:
+    """Credentials written into YAML files instead of secrets.yaml."""
+    return await security.secrets(ctx)
+
+
+async def phoenix(ctx: ScanContext) -> list[Finding]:
+    """Idle Phoenix keys and OAuth sign-ins, pass-through keys that never expire, MESA off."""
+    return await security.phoenix(ctx)
+
+
 # Database noise -----------------------------------------------------------------------------
 
 async def database(ctx: ScanContext) -> list[Finding]:

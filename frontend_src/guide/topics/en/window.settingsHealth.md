@@ -11,7 +11,7 @@ Turning it off hides the workspace, stops a running scan, and ends every adminis
 
 ## {{label:health.securityEnableLabel}} {#security}
 
-Adds the Security Checkup to every scan: who can sign in to Home Assistant, from where, and what changed. On by default. Its sections are listed under **{{label:health.securityTitle}}** in **{{label:health.setSections}}**.
+Adds the Security Checkup to every scan. It checks who can sign in to Home Assistant and from where, what changed, and how it can be reached. It also finds secrets written into files and checks Phoenix's own access. On by default. Its sections are listed under **{{label:health.securityTitle}}** in **{{label:health.setSections}}**.
 
 Its findings are only ever explained, never judged by the AI model. An AI model in the cloud sees them with names and addresses hidden; a model on a server at home sees them as they are.
 
