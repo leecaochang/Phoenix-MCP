@@ -46,7 +46,7 @@ Zum ersten Mal hier? Öffnen Sie nach der unten beschriebenen Einrichtung das **
 ## Voraussetzungen
 
 - Home Assistant 2026.7.0 oder neuer.
-- Eine Phoenix MCP-Instanz pro Home Assistant. Home Assistant installiert die Abhängigkeiten `Babel>=2.18.0`, `jsonschema>=4.26.0` und `maxminddb>=3.3.0` für Sie. Bei einer Home Assistant Core-Installation installiert es außerdem die Anforderungen der Integrationen, nach denen Phoenix MCP startet, etwa ZHA, Bluetooth und ESPHome, auch wenn Sie diese nicht nutzen.
+- Eine Phoenix MCP-Instanz pro Home Assistant. Home Assistant installiert die Abhängigkeiten `Babel>=2.18.0`, `jsonschema>=4.26.0` und `maxminddb==3.3.0` für Sie. Bei einer Home Assistant Core-Installation installiert es außerdem die Anforderungen der Integrationen, nach denen Phoenix MCP startet, etwa ZHA, Bluetooth und ESPHome, auch wenn Sie diese nicht nutzen.
 
 ## Installation über den Marketplace
 

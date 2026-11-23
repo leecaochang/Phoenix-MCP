@@ -46,7 +46,7 @@ Phoenix MCP は Home Assistant の中だけで動作し、別途サービスを�
 ## 動作要件
 
 - Home Assistant 2026.7.0 以降。
-- Home Assistant ごとに Phoenix MCP インスタンスを一つだけ設定できます。Home Assistant が依存関係 `Babel>=2.18.0`、`jsonschema>=4.26.0` と `maxminddb>=3.3.0` を自動でインストールします。Home Assistant Core のインストールでは、Phoenix MCP より先に起動する統合（ZHA、Bluetooth、ESPHome など）の要件も、使用していない場合でもインストールします。
+- Home Assistant ごとに Phoenix MCP インスタンスを一つだけ設定できます。Home Assistant が依存関係 `Babel>=2.18.0`、`jsonschema>=4.26.0` と `maxminddb==3.3.0` を自動でインストールします。Home Assistant Core のインストールでは、Phoenix MCP より先に起動する統合（ZHA、Bluetooth、ESPHome など）の要件も、使用していない場合でもインストールします。
 
 ## マーケットプレイスからインストール
 

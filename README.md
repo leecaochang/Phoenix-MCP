@@ -47,7 +47,7 @@ First time here? After the setup below, open the **Phoenix MCP** panel and choos
 ## Requirements
 
 - Home Assistant 2026.7.0 or later.
-- One Phoenix MCP instance per Home Assistant. Home Assistant installs the dependencies `Babel>=2.18.0`, `jsonschema>=4.26.0` and `maxminddb>=3.3.0` for you. On a Home Assistant Core installation it also installs the requirements of the integrations Phoenix MCP starts after, such as ZHA, Bluetooth and ESPHome, even if you do not use them.
+- One Phoenix MCP instance per Home Assistant. Home Assistant installs the dependencies `Babel>=2.18.0`, `jsonschema>=4.26.0` and `maxminddb==3.3.0` for you. On a Home Assistant Core installation it also installs the requirements of the integrations Phoenix MCP starts after, such as ZHA, Bluetooth and ESPHome, even if you do not use them.
 
 ## Install from the Marketplace
 

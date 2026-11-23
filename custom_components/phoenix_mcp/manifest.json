@@ -10,7 +10,7 @@
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/leecaochang/Phoenix-MCP/issues",
-  "requirements": ["Babel>=2.18.0", "jsonschema>=4.26.0", "maxminddb>=3.3.0"],
+  "requirements": ["Babel>=2.18.0", "jsonschema>=4.26.0", "maxminddb==3.3.0"],
   "single_config_entry": true,
   "version": "2.2.0"
 }
