@@ -1,13 +1,15 @@
 /**
- * What the catalog checks cannot see, comparing whole values only: one register
- * in German, one term for "provider" in Traditional Chinese, and count-neutral
- * forms where the server sends a count without choosing a plural.
+ * What the catalog checks cannot see, comparing whole values only: the informal
+ * register in German and Spanish, as Home Assistant writes them, one term for
+ * "provider" in Traditional Chinese, and count-neutral forms where the server
+ * sends a count without choosing a plural.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import da from "../../custom_components/phoenix_mcp/catalogs/da.json";
 import de from "../../custom_components/phoenix_mcp/catalogs/de.json";
+import es from "../../custom_components/phoenix_mcp/catalogs/es.json";
 import fi from "../../custom_components/phoenix_mcp/catalogs/fi.json";
 import ko from "../../custom_components/phoenix_mcp/catalogs/ko.json";
 import nb from "../../custom_components/phoenix_mcp/catalogs/nb.json";
@@ -21,14 +23,17 @@ function flat(node: unknown, path = ""): [string, string][] {
   return Object.entries(node).flatMap(([key, value]) => flat(value, path ? `${path}.${key}` : key));
 }
 
-const DU_FORMS = /\b(du|dein\w*|dich|dir)\b/i;
-const DU_IMPERATIVES = /(?:^|[.!?:;]\s+)(Prüfe|Lade|Versuche|Wähle|Öffne|Gib|Starte|Füge|Stelle|Lege|Entferne|Kürze|Ändere|Klicke|Sieh|Nutze|Verwende|Aktiviere|Deaktiviere|Aktualisiere|Warte|Melde|Antworte|Sage)\b/;
+// Formal address: "Sie" and "Ihr..." capitalized away from a sentence start, where they can only
+// mean "you" and "your", and "Ihnen" anywhere; plus the formal imperative ("Wählen Sie").
+const SIE_FORMS = /(?<![.!?:;„"\n]\s*)(?<!^)\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres)\b|\bIhnen\b|\b\p{Lu}\p{Ll}+en Sie\b/u;
+// Formal Spanish: "usted" and the formal imperatives a sentence opens with.
+const USTED_FORMS = /\bustedes?\b|(?:^|[.!?:;¿¡]\s*)(Seleccione|Elija|Pulse|Haga|Introduzca|Compruebe|Revise|Abra|Active|Desactive|Asegúrese|Espere|Intente|Vuelva|Cambie|Utilice|Use|Escriba|Añada|Elimine|Cree|Configure|Inicie|Indique|Consulte|Copie|Pegue|Guarde|Instale|Reinicie|Conecte|Defina|Dé|Diga|Vaya|Ponga|Tenga)\b/iu;
 
-describe("German", () => {
-  it("addresses the reader in one register", () => {
+describe("the reader is addressed informally, as in Home Assistant", () => {
+  it.each([["German", de, SIE_FORMS], ["Spanish", es, USTED_FORMS]])("%s uses no formal address", (_name, catalog, formal) => {
     // This one is the operator's own message to the agent, not text addressed to the operator.
-    const addressed = flat(de).filter(([key]) => key !== "panel.wizard.promptChat");
-    expect(addressed.filter(([, value]) => DU_FORMS.test(value) || DU_IMPERATIVES.test(value))).toEqual([]);
+    const addressed = flat(catalog).filter(([key]) => key !== "panel.wizard.promptChat");
+    expect(addressed.filter(([, value]) => formal.test(value))).toEqual([]);
   });
 });
 
