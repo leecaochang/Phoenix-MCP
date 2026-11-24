@@ -75,9 +75,12 @@ function message(e: unknown, fallback: string): string {
   return e instanceof Error && e.message ? e.message : fallback;
 }
 
-/** The prompt Ask Agent sends, naming each finding by ref and name. */
+// Findings named by a person or by a name someone chose; the agent reads them by ref, masked for a cloud model.
+const PERSONAL_KINDS = new Set(["user", "token", "access_key", "oauth_grant"]);
+
+/** The prompt Ask Agent sends, naming each finding by ref and, unless the name is personal, by name. */
 export function askAgentText(findings: HealthFinding[]): string {
-  const items = findings.map((f) => t("health.askItem", { ref: f.ref, name: f.name }));
+  const items = findings.map((f) => (PERSONAL_KINDS.has(f.object_kind) ? f.ref : t("health.askItem", { ref: f.ref, name: f.name })));
   return findings.length === 1
     ? t("health.askOne", { item: items[0] })
     : t("health.askMany", { count: findings.length, items: items.join("; ") });

@@ -616,7 +616,11 @@ async def phoenix(ctx: ScanContext) -> list[Finding]:
 # What the Health agent sees -------------------------------------------------------------------
 
 # Evidence that names a person or an address, masked for a model that does not run at home.
-_ADDRESS_KEYS = ("address", "addresses")
+_ADDRESS_KEYS = ("address", "addresses", "proxy_addresses")
+# Findings named by something a person chose: a long-lived token's name, a Phoenix key's name. The
+# name can be a person's ("Anna's laptop"), so a cloud model reads a label in its place.
+_LABELLED_KINDS = {"token": "token", "access_key": "key"}
+_LOCAL_SUFFIXES = (".local", ".lan", ".home", ".internal", ".home.arpa")
 _PERSON_KEYS = ("user", "users")
 _RANGE_KEYS = ("networks", "proxies")
 
@@ -643,10 +647,28 @@ def masked(finding: dict[str, Any]) -> dict[str, Any]:
             return "local address"
         return places.setdefault(str(address), f"public address {len(places) + 1}")
 
+    labels: dict[str, dict[str, str]] = {}
+
+    def label(kind: str, name: Any) -> str:
+        seen = labels.setdefault(kind, {})
+        return seen.setdefault(str(name), f"{kind} {len(seen) + 1}")
+
+    def host(value: Any) -> str:
+        # A redirect host on the home network names a machine there; a public app domain stays.
+        name = str(value or "")
+        try:
+            ipaddress.ip_address(name.strip("[]"))
+        except ValueError:
+            return "local host" if "." not in name or name.endswith(_LOCAL_SUFFIXES) else name
+        return name if public_address(name.strip("[]")) else "local host"
+
     out = dict(finding)
-    if out.get("object_kind") == "user":
+    kind = out.get("object_kind")
+    if kind == "user":
         out["name"] = person(out.get("name"))
         out["object_id"] = "user"
+    elif kind in _LABELLED_KINDS:
+        out["name"] = label(_LABELLED_KINDS[kind], out.get("name"))
     evidence = dict(out.get("evidence") or {})
     for key, value in evidence.items():
         if key in _ADDRESS_KEYS:
@@ -662,5 +684,10 @@ def masked(finding: dict[str, Any]) -> dict[str, Any]:
         elif key == "url":
             # The outside address names the home.
             evidence[key] = "outside address"
+        elif key == "key":
+            # The Phoenix key an OAuth sign-in uses, named by whoever created it.
+            evidence[key] = label("key", value)
+        elif key == "host":
+            evidence[key] = host(value)
     out["evidence"] = evidence
     return out

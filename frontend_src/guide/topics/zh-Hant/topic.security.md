@@ -3,7 +3,7 @@
 ---
 Phoenix 只給每個 AI 智慧體你允許的內容，並隱藏它能辨識出的機密。
 
-相關：[每個操作要經過什麼](guide:topic.about#checks)、[智慧體可以做什麼](guide:topic.tools)
+相關：[每個操作要經過什麼](guide:topic.about#checks)、[智慧體可以做什麼](guide:topic.tools)、[Phoenix 安裝和連線的內容](guide:topic.footprint)
 
 ## 存取金鑰 {#keys}
 

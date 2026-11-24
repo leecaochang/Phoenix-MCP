@@ -3,7 +3,7 @@
 ---
 Phoenix gives each AI agent only what you allow and hides the secrets it can detect.
 
-Related: [What every action goes through](guide:topic.about#checks), [What Agents Can Do](guide:topic.tools)
+Related: [What every action goes through](guide:topic.about#checks), [What Agents Can Do](guide:topic.tools), [What Phoenix Installs and Contacts](guide:topic.footprint)
 
 ## Access keys {#keys}
 

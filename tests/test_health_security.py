@@ -342,6 +342,23 @@ async def test_phoenix_idle_keys_open_ended_pass_through_idle_oauth_and_mesa_off
     assert not [f for f in await security.phoenix(_scan_ctx(hass, data)) if f.problem == "phoenix_mesa_off"]
 
 
+def test_names_people_choose_and_home_hosts_are_masked_for_a_cloud_model():
+    """A token's or a Phoenix key's name can be a person's, and a redirect host on the home network
+    names a machine there: each reads as a label. A public app domain and an app's own name stay."""
+    token = {"object_kind": "token", "name": "Anna's laptop", "evidence": {"address": "81.2.69.160"}}
+    assert security.masked(token)["name"] == "token 1"
+    key = {"object_kind": "access_key", "name": "Anna's Claude", "evidence": {}}
+    assert security.masked(key)["name"] == "key 1"
+    grant = {"object_kind": "oauth_grant", "name": "Claude",
+             "evidence": {"key": "Anna's Claude", "host": "claude.ai"}}
+    out = security.masked(grant)
+    assert out["name"] == "Claude" and out["evidence"] == {"key": "key 1", "host": "claude.ai"}
+    for local in ("192.168.1.20", "nas.local", "printer", "[fd00::1]"):
+        assert security.masked({"object_kind": "oauth_grant", "evidence": {"host": local}})["evidence"]["host"] == "local host"
+    hidden = {"object_kind": "system", "evidence": {"proxy_addresses": ["172.30.32.1", "127.0.0.1"]}}
+    assert security.masked(hidden)["evidence"]["proxy_addresses"] == ["local address", "local address"]
+
+
 def test_ranges_and_the_outside_address_are_masked_too():
     finding = {"section": "exposure", "object_kind": "system", "name": "Home Assistant",
                "evidence": {"networks": ["192.168.1.0/24", "0.0.0.0/0"], "url": "http://home.example.com"}}

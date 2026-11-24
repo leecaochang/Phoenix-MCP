@@ -3,7 +3,7 @@
 ---
 Phoenix 只给每个 AI 智能体你允许的内容，并隐藏它能识别出的机密。
 
-相关：[每个操作要经过什么](guide:topic.about#checks)、[智能体能做什么](guide:topic.tools)
+相关：[每个操作要经过什么](guide:topic.about#checks)、[智能体能做什么](guide:topic.tools)、[Phoenix 安装和连接的内容](guide:topic.footprint)
 
 ## 访问密钥 {#keys}
 
