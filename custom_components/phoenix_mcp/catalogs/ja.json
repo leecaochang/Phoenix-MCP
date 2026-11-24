@@ -1366,7 +1366,8 @@
       "noModels": "（利用可能なモデルなし）",
       "noProvider": "プロバイダーアカウントが設定されていません。Agent Chat を使用するには設定で追加してください。",
       "notice": {
-        "auth": "プロバイダーがこの応答をブロックしました。再試行しません。",
+        "auth": "プロバイダーが API キーを拒否したか、このキーではこのモデルを使用できません。設定でアカウントを確認してください。再試行しません。",
+        "billing_setup": "プロバイダーアカウントに請求設定がありません。プロバイダー側で設定してから、もう一度お試しください。",
         "bad_tool_call": "モデルが無効なツール呼び出しを生成しました。",
         "bad_tool_call_retry": "モデルが送信したツール呼び出しの引数が有効な JSON ではありませんでした。その応答からは何も実行されていません。モデルが呼び出しを再送できるよう、エラーを返しました。",
         "cancelled": "キャンセルしました。",
@@ -1675,6 +1676,8 @@
       "agentcliModelRetired": "{model} はこのプロバイダーの現在のモデル一覧にありません。カスタムモデルやプライベートモデルであれば、そのまま動作する場合があります。そうでない場合は、現在のモデルを選択してください。",
       "agentcliModelUnavailable": "{model}（利用不可）",
       "agentcliModelNoTools": "{model}（ツール呼び出しなし）",
+      "agentcliModelRouted": "Google は現在 {model} への要求に {successor} で応答し、そのモデルの料金で請求します。",
+      "agentcliModelRoutedOption": "{model}（{successor} が応答）",
       "agentcliDefaultNoTools": "{model} はツールを呼び出せないため、このアカウントでは Agent Chat が動作しません。ツール呼び出しに対応するモデルを選択してください。",
       "agentcliDismissWarning": "警告を閉じる",
       "agentcliDone": "完了",

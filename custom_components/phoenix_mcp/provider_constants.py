@@ -238,6 +238,9 @@ AGENT_CHAT_LEARNED_REFUSAL_TTL_DAYS = 30
 # Request keys a refusal can be learned for, mapped to the capability it settles.
 # Deliberately short: a key is here only when refusing it has ONE unambiguous
 # consequence for what the panel should offer.
+# A learned refusal of one effort level, stored as this prefix plus the level; it removes that
+# level only (refused_levels), not the model's thinking control.
+REFUSED_LEVEL_PREFIX = "effort_level:"
 AGENT_CHAT_LEARNABLE_OPTIONS = MappingProxyType({
     "temperature": "temperature",
     "reasoning_effort": "thinking",
@@ -266,6 +269,17 @@ AGENT_CHAT_MAX_TOOL_CALL_CORRECTIONS = 2
 # provider definition opts in through max_tools; a larger catalog is declared in
 # parts (tool_loading.py), and one whose starting set still exceeds it is refused.
 AGENT_CHAT_MAX_TOOLS_PER_REQUEST = 128
+
+# Gemini ids Google still lists but answers with another model, from its deprecations page: each
+# id maps to the model that answers and the UTC date routing starts (None when it already has).
+# From that date the catalogue marks the id deprecated, so automatic mode leaves it, and names
+# the successor, whose thinking levels the panel offers and which Settings shows.
+GEMINI_ROUTED_MODELS: Mapping[str, tuple[str, str | None]] = MappingProxyType({
+    "gemini-3.5-flash": ("gemini-3.6-flash", None),
+    "gemini-3.7-flash": ("gemini-3.8-flash", None),
+    "gemini-2.5-flash": ("gemini-3.5-flash-lite", "2026-12-01"),
+    "gemini-2.5-pro": ("gemini-3.8-flash", "2026-12-01"),
+})
 # Phoenix's own client-local function that declares deferred tools; never an MCP tool.
 AGENT_CHAT_LOAD_TOOLS_NAME = "load_tools"
 # Tool-level loading: Phoenix's own loops declare a small core plus load_tools and list the

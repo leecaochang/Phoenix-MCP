@@ -506,7 +506,8 @@
       "noModels": "(ingen modeller tilgjengelige)",
       "noProvider": "Ingen leverandørkonto er konfigurert. Legg til en i Innstillinger for å bruke Agent Chat.",
       "notice": {
-        "auth": "Leverandøren blokkerte dette svaret. Det vil ikke bli forsøkt på nytt.",
+        "auth": "Leverandøren avviste API-nøkkelen, eller nøkkelen kan ikke bruke denne modellen. Kontroller kontoen i Innstillinger. Den vil ikke bli forsøkt på nytt.",
+        "billing_setup": "Leverandørkontoen har ingen fakturering satt opp. Sett den opp hos leverandøren, og prøv deretter på nytt.",
         "bad_tool_call": "Modellen produserte et ugyldig verktøykall.",
         "bad_tool_call_retry": "Modellen sendte et verktøykall der argumentene ikke var gyldig JSON. Ingenting fra det svaret ble utført; feilen ble sendt tilbake slik at modellen kan sende kallet på nytt.",
         "cancelled": "Avbrutt.",
@@ -2443,6 +2444,8 @@
       "agentcliMimoTokenPlan": "Token Plan (Kina)",
       "agentcliModelAuto": "Automatisk (nyeste tilgjengelige)",
       "agentcliModelNoTools": "{model} (ingen verktøykall)",
+      "agentcliModelRouted": "Google svarer nå på {model} med {successor}, fakturert etter den modellens priser.",
+      "agentcliModelRoutedOption": "{model} (besvares av {successor})",
       "agentcliModelReplaced": "{retired} tilbys ikke lenger av denne leverandøren, så denne kontoen bruker {model} i stedet.",
       "agentcliModelRetired": "{model} finnes ikke i leverandørens gjeldende modelliste. En egendefinert eller privat modell kan fortsatt fungere. Ellers bør du velge en gjeldende modell.",
       "agentcliModelUnavailable": "{model} (ikke lenger tilgjengelig)",

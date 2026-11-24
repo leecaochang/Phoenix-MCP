@@ -15,7 +15,7 @@ from ..catalog_text import LocalizedReason
 from .accounts import PROVIDER_DEFINITIONS, ProviderConfig
 from .base import (
     _ArgumentText, _bounded_catalog, _CHAT_TIMEOUT, _created_map, _epoch, _error_body, _FINISH_FAILURES,
-    _gemini_tool_slot, _http_failure, _http_failure_code, _IMAGE_PROBE_TIMEOUT,
+    _GEMINI_BAD_KEY, _gemini_tool_slot, _http_failure, _http_failure_code, _IMAGE_PROBE_TIMEOUT,
     _invalid_tool_calls, _invalid_tools_error, _is_expired, _json_error_hint,
     _MISTRAL_RATE_LIMIT_HEADER_FIELDS, _model_result_text, _norm,
     _infron_capabilities, _norm_stop, _ollama_capabilities, _openrouter_capabilities, _parse_provider_error,
@@ -35,6 +35,7 @@ from ..provider_constants import (
     AGENT_CHAT_LOCAL_NATIVE_SERVER, AGENT_CHAT_LOCAL_REASONING_WIRE, AGENT_CHAT_LOCAL_SERVER_OWNERS,
     AGENT_CHAT_LOCAL_PROPS_PATH, AGENT_CHAT_LOCAL_THINKING_OFF_METHODS,
     AGENT_CHAT_EFFORT_LEVEL_ORDER, AGENT_CHAT_AZURE_API_PATH, AGENT_CHAT_AZURE_DEPLOYMENTS_PATH,
+    GEMINI_ROUTED_MODELS,
 )
 
 
@@ -309,6 +310,19 @@ def _filter_mistral_models(data: list[dict]) -> list[str]:
     ]
 
 
+def _gemini_routed_capabilities(models: list[str], today: str) -> dict[str, dict]:
+    """Gemini ids Google answers with another model from ``today`` (ISO date), by GEMINI_ROUTED_MODELS.
+
+    Google's catalogue keeps listing them without a word, so this table is the only signal.
+    """
+    out: dict[str, dict] = {}
+    for model in models:
+        routed = GEMINI_ROUTED_MODELS.get(model)
+        if routed is not None and (routed[1] is None or routed[1] <= today):
+            out[model] = {"deprecated": True, "routed_to": routed[0]}
+    return out
+
+
 def _mistral_capabilities(data: list[dict], models: list[str]) -> dict[str, dict]:
     """Translate Mistral's declared model capabilities into Phoenix fields."""
     wanted = set(models)
@@ -379,7 +393,8 @@ def _filter_meta_models(models: list[str]) -> list[str]:
     # model trains on the prompts it receives, which must be an explicit operator choice.
     chat = sorted(m for m in models if m.lower().startswith(("muse-spark", "muse-wonder", "muse-ember"))
                   and "contributor" not in m.lower())
-    return chat or sorted(models)
+    # A renamed line falls back to every listed id, but never to a model that trains on prompts.
+    return chat or sorted(m for m in models if "contributor" not in m.lower())
 
 
 def _filter_nvidia_models(models: list[str]) -> list[str]:
@@ -574,6 +589,8 @@ class OpenAICompatProvider:
                         "are activated.",
                         "providerFireworksInactive",
                     )
+                if self.kind == "gemini" and resp.status == 400 and _GEMINI_BAD_KEY.search((await resp.text()).lower()):
+                    return False, LocalizedReason("API key rejected.", "providerKeyRejected")
                 if self.definition.validation_error == "qwen_openai" and resp.status == 404:
                     return False, LocalizedReason(
                         "Qwen returned HTTP 404. Phoenix uses the OpenAI-compatible Chat "
@@ -759,6 +776,10 @@ class OpenAICompatProvider:
             # A DeepSeek reasoning model can spend the whole allowance thinking
             # about an image it cannot see and return no answer; it has an off switch.
             body["thinking"] = {"type": "disabled"}
+        elif self.definition.reasoning in ("gemini", "meta"):
+            # Gemini 4 and Muse Wonder and Ember think at length by default, which could use the
+            # whole allowance; their lowest level every model accepts keeps room for the answer.
+            body["reasoning_effort"] = "low" if self.definition.reasoning == "gemini" else "minimal"
         try:
             async with session.post(self._chat_url(), headers=self._headers(), json=body,
                                     timeout=_IMAGE_PROBE_TIMEOUT, allow_redirects=False) as resp:
@@ -862,6 +883,8 @@ class OpenAICompatProvider:
                 return _mistral_capabilities(body.get("data", []), models)
             if self.definition.reasoning in ("zai", "qwen", "mimo"):
                 return {model: {"thinking": True} for model in models}
+            if self.definition.model_filter == "gemini":
+                return _gemini_routed_capabilities(models, time.strftime("%Y-%m-%d", time.gmtime()))
         except (ClientError, asyncio.TimeoutError, ValueError, AttributeError, KeyError, TypeError):
             return {}
         return {}
@@ -1329,6 +1352,9 @@ def _raised_usage(usage: dict, stream: _ChatStream) -> dict | None:
 def _chunk_choice(chunk: dict) -> tuple[dict, dict] | None:
     """The first choice of a chunk and its delta, None when it has no choices; refuses a bad shape or a block."""
     choices = chunk.get("choices")
+    if choices is None and chunk.get("type") == "error":
+        # A terminal error frame in the Responses shape, which Meta can send in a Chat Completions stream.
+        _raise_stream_error(chunk)
     if not isinstance(choices, list):
         raise _ProviderResponseError()
     if not choices:
@@ -1462,6 +1488,7 @@ _FINISH_ALIASES: dict[str, dict[str, str]] = {
     "grok": {"end_turn": "stop"},
     "together": {"eos": "stop", "function_call": "tool_calls"},
     "fireworks": {"function_call": "tool_calls"},
+    "meta": {"function_call": "tool_calls"},
 }
 
 

@@ -520,6 +520,8 @@ describe("agentCLI model capabilities (real per-provider levels)", () => {
       "gemini-3.1-pro-preview": ["low", "medium", "high"],
       "gemini-3.8-flash": ["low", "medium", "high"],
       "gemini-4-argon": ["low", "medium", "high"],
+      "gemini-4-neon": ["low", "medium", "high", "xhigh"],
+      "gemini-4-hydrogen": ["low", "medium", "high", "xhigh"],
     };
     for (const [model, levels] of Object.entries(table)) {
       const g = modelCaps("gemini", model, false);
@@ -531,10 +533,19 @@ describe("agentCLI model capabilities (real per-provider levels)", () => {
       "gemini-3.6-flash": "medium", "gemini-3.8-flash": "medium", "gemini-4-argon": "medium",
       "gemini-4-carbon": "medium", "gemini-3.1-flash-lite": "minimal", "gemini-3.5-flash-lite": "minimal",
       "gemini-3.1-pro-preview": "high", "gemini-3-pro-preview": "high", "gemini-2.5-flash": "medium",
-      "gemini-2.5-flash-lite": "none",
+      "gemini-2.5-flash-lite": "none", "gemini-4-neon": "high", "gemini-4-hydrogen": "high",
+      "gemini-3-flash-preview": "high",
     };
     for (const [model, level] of Object.entries(defaults))
       expect(modelCaps("gemini", model, false).defaultLevel, model).toBe(level);
+    // An id Google answers with another model takes that model's controls: 3.8 Flash has no Minimal.
+    expect(vals(modelCaps("gemini", "gemini-3.7-flash", false, { routed_to: "gemini-3.8-flash", deprecated: true })))
+      .toEqual(["low", "medium", "high"]);
+    // A level a real turn had refused goes; the rest of the control, and its default, stay.
+    const refused = modelCaps("gemini", "gemini-3.6-flash", false, { refused_levels: ["minimal"] });
+    expect(vals(refused)).toEqual(["low", "medium", "high"]);
+    expect(refused.defaultLevel).toBe("medium");
+    expect(modelCaps("gemini", "gemini-3.1-flash-lite", false, { refused_levels: ["minimal"] }).defaultLevel).toBe("low");
     const g15 = modelCaps("gemini", "gemini-1.5-pro", false);
     expect(g15.thinking).toEqual([]);
     expect(g15.temperature).toBe(false);

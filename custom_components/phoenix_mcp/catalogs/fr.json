@@ -1359,6 +1359,8 @@
       "agentcliModelRetired": "{model} ne figure pas dans la liste actuelle des modèles de ce fournisseur. Un modèle personnalisé ou privé peut tout de même fonctionner. Sinon, choisissez un modèle actuel.",
       "agentcliModelUnavailable": "{model} (plus disponible)",
       "agentcliModelNoTools": "{model} (pas d'appel d'outil)",
+      "agentcliModelRouted": "Google répond désormais à {model} avec {successor}, facturé aux tarifs de ce modèle.",
+      "agentcliModelRoutedOption": "{model} (répondu par {successor})",
       "agentcliDefaultNoTools": "{model} ne peut pas appeler d'outils, Agent Chat ne fonctionnera donc pas sur ce compte. Choisissez un modèle qui prend en charge l'appel d'outils.",
       "agentcliDismissWarning": "Ignorer cet avertissement",
       "agentcliDone": "Terminé",
@@ -1761,7 +1763,8 @@
       "noModels": "(aucun modèle disponible)",
       "noProvider": "Aucun compte de fournisseur n'est configuré. Ajoutez-en un dans Paramètres pour utiliser Agent Chat.",
       "notice": {
-        "auth": "Le fournisseur a bloqué cette réponse. Aucun nouvel essai ne sera effectué.",
+        "auth": "Le fournisseur a refusé la clé API, ou la clé ne peut pas utiliser ce modèle. Vérifiez le compte dans les paramètres. Aucun nouvel essai ne sera effectué.",
+        "billing_setup": "Le compte de fournisseur n’a pas de facturation configurée. Configurez-la auprès du fournisseur, puis réessayez.",
         "bad_tool_call": "Le modèle a produit un appel d'outil invalide.",
         "bad_tool_call_retry": "Le modèle a envoyé un appel d'outil dont les arguments n'étaient pas du JSON valide. Rien de cette réponse n'a été exécuté ; l'erreur a été renvoyée pour que le modèle puisse renvoyer l'appel.",
         "cancelled": "Annulé.",

@@ -622,7 +622,8 @@
       "noModels": "(사용 가능한 모델 없음)",
       "noProvider": "구성된 제공업체 계정이 없습니다. Agent Chat을 사용하려면 설정에서 계정을 추가하세요.",
       "notice": {
-        "auth": "제공업체가 이 응답을 차단했습니다. 재시도하지 않습니다.",
+        "auth": "제공업체가 API 키를 거부했거나 이 키로는 이 모델을 사용할 수 없습니다. 설정에서 계정을 확인하세요. 재시도하지 않습니다.",
+        "billing_setup": "제공업체 계정에 결제가 설정되어 있지 않습니다. 제공업체에서 설정한 다음 다시 시도하세요.",
         "bad_tool_call": "모델이 잘못된 도구 호출을 생성했습니다.",
         "bad_tool_call_retry": "모델이 보낸 도구 호출의 인수가 유효한 JSON이 아니었습니다. 해당 응답에서는 아무것도 실행되지 않았습니다. 모델이 호출을 다시 보낼 수 있도록 오류를 반환했습니다.",
         "cancelled": "취소되었습니다.",
@@ -1504,6 +1505,8 @@
       "agentcliModelRetired": "{model}이(가) 이 제공업체의 현재 모델 목록에 없습니다. 사용자 지정 모델이나 비공개 모델은 계속 작동할 수 있습니다. 그렇지 않으면 현재 모델을 선택하세요.",
       "agentcliModelUnavailable": "{model} (더 이상 사용할 수 없음)",
       "agentcliModelNoTools": "{model} (도구 호출 불가)",
+      "agentcliModelRouted": "Google은 이제 {model} 요청에 {successor}(으)로 응답하며 해당 모델의 요금으로 청구합니다.",
+      "agentcliModelRoutedOption": "{model} ({successor}이(가) 응답)",
       "agentcliDefaultNoTools": "{model}은(는) 도구를 호출할 수 없으므로 이 계정에서 Agent Chat이 작동하지 않습니다. 도구 호출을 지원하는 모델을 선택하세요.",
       "agentcliDismissWarning": "이 경고 닫기",
       "agentcliDone": "완료",

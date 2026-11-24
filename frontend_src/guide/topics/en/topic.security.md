@@ -86,6 +86,8 @@ Phoenix runs inside Home Assistant, but your AI model might not. Whatever Phoeni
 - A decision provider receives what was said. For some checks it also gets recent messages and lists of devices or tools to choose from.
 - An external app sends what it reads to its own model. That app's settings decide where it goes.
 
+Some providers keep what they receive. For a paid Gemini project created since October 26, 2026, Google stores requests for 55 days by default. On Gemini's free tier, Google can use what you send to improve its products, and people might review it.
+
 To keep everything at home, use a local model on Ollama or another local server. For decisions, use Local / System One or no decision provider. With a cloud provider, give a key only the camera, log, and YAML access you're happy to share.
 
 An Ollama server signed in to ollama.com can also run cloud models, whose names end in `cloud`. Their requests leave your home. Phoenix never switches a local account to one by itself, but uses one you pick. Set `OLLAMA_NO_CLOUD=1` on the server to turn them off.

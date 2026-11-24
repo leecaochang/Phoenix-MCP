@@ -306,6 +306,12 @@ export interface DeclaredModelCaps {
   thinking_default?: string;
   /** False when the provider declared that the model takes no effort level. */
   effort?: boolean;
+  /** The model the provider now answers this id with, while still listing it (Gemini). */
+  routed_to?: string;
+  /** Announced for retirement or routed elsewhere; automatic mode leaves it. */
+  deprecated?: boolean;
+  /** Effort levels a real turn had refused for this model; only these are removed. */
+  refused_levels?: string[];
 }
 
 // One configured provider account. Multiple of the same kind are allowed (e.g.

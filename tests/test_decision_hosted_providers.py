@@ -16,7 +16,7 @@ from custom_components.phoenix_mcp.routing.routing_tables import (
     DECISION_CLOUDFLARE_BASE_URL, DECISION_GEMINI_BASE_URL, DECISION_OPENCODE_BASE_URL,
     DECISION_ROUTE_CHOICES, DECISION_SEQUENTIAL_EXECUTION_MODELS, DECISION_TYPESAFE_BASE_URL,
     DECISION_BATCH_EXECUTION_MODELS, DECISION_PERCENTAGE_EXECUTION_MODELS, DECISION_CONTEXT_EXECUTION_MODELS,
-    DECISION_REFERENCE_EXECUTION_MODELS, DECISION_FOLLOWUP_EXECUTION_MODELS,
+    DECISION_REFERENCE_EXECUTION_MODELS, DECISION_FOLLOWUP_EXECUTION_MODELS, DECISION_HOSTED_EXECUTION_MODELS,
     DECISION_AZURE_BASE_URL, DECISION_AZURE_DEPLOYMENT,
 )
 
@@ -112,8 +112,21 @@ async def test_gemini_sends_text_input_with_its_own_key_header(socket_enabled):
     assert result["model"] == "gemini-decision-1"
 
 
-async def test_gemini_answer_naming_a_model_is_refused(socket_enabled):
-    app, _ = await _serve("/v1beta/decisions", lambda _: _answer("other-model"))
+@pytest.mark.parametrize(("named", "admitted"), [("gemini-decision-1", True), ("gemini-decision-2", False)])
+async def test_gemini_answer_naming_a_model_keeps_it_for_the_revision_check(named, admitted, socket_enabled):
+    """A model Google routed the id to does not act unqualified: the revision check sees its name."""
+    app, _ = await _serve("/v1beta/decisions", lambda _: _answer(named))
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("gemini_decision", "gemini-decision-1", DECISION_GEMINI_BASE_URL, "k")
+        provider = DecisionProvider(llm_accounts.ProviderConfig(
+            "gemini_decision", "gemini-decision-1", str(server.make_url("/v1beta")), "k"), "gemini_decisions")
+        result = await provider.classify(session, "Turn on the lamp", 1000)
+    assert result["model"] == named
+    assert revision_admitted(DECISION_HOSTED_EXECUTION_MODELS, cfg, result["model"]) is admitted
+
+
+async def test_gemini_answer_with_a_non_text_model_is_malformed(socket_enabled):
+    app, _ = await _serve("/v1beta/decisions", lambda _: {**_answer(None), "model": 7})
     async with TestServer(app) as server, ClientSession() as session:
         cfg = llm_accounts.ProviderConfig("gemini_decision", "gemini-decision-1", str(server.make_url("/v1beta")), "k")
         with pytest.raises(DecisionError, match="^malformed$"):

@@ -702,6 +702,28 @@ describe("AgentCliSettings default model", () => {
   });
 });
 
+// Google keeps listing some Gemini ids but answers them with another model.
+describe("AgentCliSettings routed Gemini models", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("names the answering model on the account and on its option", async () => {
+    getAgentCliProviders.mockResolvedValue({
+      instances: [{ id: "i1", kind: "gemini", name: "Gemini", model: "gemini-3.7-flash", capabilities: {
+        "gemini-3.7-flash": { deprecated: true, routed_to: "gemini-3.8-flash" } } }],
+    });
+    getAgentCliModels.mockResolvedValue({ models: ["gemini-3.7-flash", "gemini-4-hydrogen"] });
+    renderCard();
+    await openAccount();
+    expect(await screen.findByText(/Google now answers .*gemini-3\.7-flash.* with .*gemini-3\.8-flash/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Change Model" }));
+    const select = await screen.findByLabelText("Select default model:") as HTMLSelectElement;
+    const routed = [...select.options].find((o) => o.value === "gemini-3.7-flash")!;
+    expect(routed.text).toContain("answered by");
+    expect(routed.disabled).toBe(false);
+    expect([...select.options].find((o) => o.value === "gemini-4-hydrogen")!.text).not.toContain("answered by");
+  });
+});
+
 // A banner means only "this account is broken, fix it"; anything else belongs on
 // the option it describes.
 describe("AgentCliSettings tool-calling capability", () => {

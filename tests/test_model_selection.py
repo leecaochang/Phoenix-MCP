@@ -26,6 +26,13 @@ def test_stable_beats_preview_and_plain_beats_speed_variant():
     assert best_model("mistral", ["mistral-small-2503", "mistral-small-latest"]) == "mistral-small-latest"
 
 
+def test_gemini_prefers_hydrogen_then_flash():
+    models = ["gemini-3.8-flash", "gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon", "gemini-3.5-flash-lite"]
+    assert best_model("gemini", models) == "gemini-4-hydrogen"
+    # Without Hydrogen (a key whose tier does not offer it), Flash leads as before.
+    assert best_model("gemini", [m for m in models if "hydrogen" not in m]) == "gemini-3.8-flash"
+
+
 def test_gemini_prefers_flash_over_flash_lite_and_newest():
     models = ["gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.8-pro"]
     assert best_model("gemini", models) == "gemini-3.8-flash"

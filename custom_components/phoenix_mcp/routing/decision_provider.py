@@ -341,10 +341,13 @@ def normalized_response(kind: str, model: str, body: Any, questions: list[str] |
     if kind == "openai_decision" and isinstance(body, dict) and questions is not None:
         return {**body, "answers": _openai_answers(body, questions)}
     if kind == "gemini_decision" and isinstance(body, dict):
-        if "model" in body:
+        # Google names no model today, so the configured id stands in. A body that does name one
+        # keeps it, and the revision checks admit only a qualified revision, so a model Google
+        # routed the id to does not act unqualified.
+        if "model" in body and not isinstance(body["model"], str):
             raise DecisionError("malformed")
         usage = body.get("usage")
-        normalized = {**body, "model": model}
+        normalized = {**body, "model": body.get("model") or model}
         if isinstance(usage, dict):
             normalized["usage"] = {"input_tokens": usage.get("total_input_tokens"),
                                    "output_tokens": usage.get("total_output_tokens")}

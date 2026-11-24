@@ -261,3 +261,14 @@ async def test_only_a_model_the_account_listed_is_checked(hass, body):
     assert response["message_key"] == "adminError.providerModelNotListed"
     store.resolve.assert_not_called()
     store.set_capabilities.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("kind", "model", "effort"), [
+    ("gemini", "gemini-4-neon", "low"), ("meta", "muse-wonder-1.0", "minimal"), ("chatgpt", "m", None)])
+async def test_long_thinking_models_get_a_low_effort_in_the_image_check(kind, model, effort):
+    """Gemini 4 and Muse Wonder think at length by default and could spend the whole allowance."""
+    session = _Session(_Resp(200, {"choices": [{"message": {"role": "assistant", "content": "blue, white, red"}}]}))
+    provider = OpenAICompatProvider(ProviderConfig(kind=kind, model=model, base_url="https://x", api_key="k"))
+    assert await provider.probe_image(session, "QUJD", "question?") == (200, "blue, white, red")
+    assert session.sent[0][1].get("reasoning_effort") == effort

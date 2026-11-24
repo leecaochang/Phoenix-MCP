@@ -348,6 +348,13 @@ function applyDeclared(
     out.thinking = [...(canOff ? thinkOpts(["off"]) : []), ...levels];
     if (out.style === "boolean" && !canOff) out.thinking = thinkOpts(["on"]);
   }
+  if (declared.refused_levels?.length && out.style === "effort") {
+    // A level the provider refused in a real turn goes; the rest of the control stays.
+    const refused = declared.refused_levels;
+    out.thinking = out.thinking.filter((o) => !refused.includes(o.value));
+    const left = out.thinking.filter((o) => o.value !== "off").map((o) => o.value);
+    if (left.length && !left.includes(out.defaultLevel)) out.defaultLevel = left[0];
+  }
   return out;
 }
 
@@ -355,7 +362,8 @@ export function modelCaps(
   kind: AgentCliProviderKind, model: string, thinkingOn: boolean,
   declared?: DeclaredModelCaps,
 ): ModelCaps {
-  return applyDeclared(shippedCaps(kind, model, thinkingOn), declared, kind);
+  // A routed id runs as the model that answers it, so it takes that model's controls.
+  return applyDeclared(shippedCaps(kind, declared?.routed_to || model, thinkingOn), declared, kind);
 }
 
 /** Claude models that keep thinking when the request leaves it out (Claude 5 on). */
@@ -368,7 +376,10 @@ function geminiThinking(m: string): { levels: string[]; defaultLevel: string } {
   const all = ["minimal", "low", "medium", "high"];
   if (/gemini-3-pro/.test(m)) return { levels: ["low", "high"], defaultLevel: "high" };
   if (/gemini-3(\.\d+)?-flash-lite/.test(m)) return { levels: all, defaultLevel: "minimal" };
+  if (/gemini-3-flash-preview/.test(m)) return { levels: all, defaultLevel: "high" };
   if (/gemini-3(\.\d+)?-flash/.test(m) && !/gemini-3\.8/.test(m)) return { levels: all, defaultLevel: "medium" };
+  // Neon and Hydrogen start at High and add Extra high; Carbon and Argon start at Medium.
+  if (/gemini-4-(?:neon|hydrogen)/.test(m)) return { levels: ["low", "medium", "high", "xhigh"], defaultLevel: "high" };
   if (/gemini-(?:[4-9]|3\.)/.test(m))
     return { levels: ["low", "medium", "high"], defaultLevel: /flash|gemini-[4-9]/.test(m) ? "medium" : "high" };
   if (/gemini-2\.5-flash-lite/.test(m)) return { levels: ["none", "low", "medium", "high"], defaultLevel: "none" };
@@ -488,7 +499,7 @@ function shippedCaps(kind: AgentCliProviderKind, model: string, thinkingOn: bool
       // temperature, so temperature is not offered either.
       const topMax = /^muse-(?:wonder|ember)/.test(m);
       return { thinking: thinkOpts(["minimal", "low", "medium", "high", "xhigh",
-                                    ...(topMax || /^muse-spark-1\.3(?!.*contributor)/.test(m) ? ["max"] : [])]),
+                                    ...(topMax || /^muse-spark-(?!1\.[12](?!\d))(?!.*contributor)/.test(m) ? ["max"] : [])]),
                style: "effort", defaultLevel: topMax ? "max" : "high", temperature: false };
     }
     case "minimax":
@@ -1696,8 +1707,8 @@ export function AgentCliWindow({
                 const messageParams = p.message_params && typeof p.message_params === "object"
                   ? p.message_params as Record<string, string | number> : undefined;
                 const rateLimit = providerRateLimit(p.rate_limit);
-                if (p.refused === "images") {
-                  // The server has just recorded that this model refuses images.
+                if (p.refused === "images" || String(p.refused ?? "").startsWith("effort_level:")) {
+                  // The server has just recorded that this model refuses images, or one thinking level.
                   window.dispatchEvent(new CustomEvent("phx-agentcli-providers-changed"));
                 }
                 // The provider's own error sentence, clipped and scrubbed server-side.

@@ -21,7 +21,8 @@ from collections.abc import Mapping, Sequence
 TIER_PREFERENCES: dict[str, tuple[str, ...]] = {
     "claude": ("opus", "sonnet", "fable", "haiku"),
     "deepseek": (r"flash", r"pro"),
-    "gemini": (r"flash(?![-_]?lite)", r"pro", r"lite"),
+    # Google names Gemini 4 Hydrogen its default model and the upgrade from Flash.
+    "gemini": (r"hydrogen", r"flash(?![-_]?lite)", r"pro", r"lite"),
     # Large 4 is what Mistral names to replace Medium.
     "mistral": ("large", "medium", "small"),
     "qwen": ("max", "plus", "flash"),

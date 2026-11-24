@@ -817,7 +817,8 @@
       "noModels": "(no hay modelos disponibles)",
       "noProvider": "No hay ninguna cuenta de proveedor configurada. Añade una en Configuración para usar Agent Chat.",
       "notice": {
-        "auth": "El proveedor bloqueó esta respuesta. No se volverá a intentar.",
+        "auth": "El proveedor rechazó la clave de API, o la clave no puede usar este modelo. Revisa la cuenta en Configuración. No se volverá a intentar.",
+        "billing_setup": "La cuenta del proveedor no tiene la facturación configurada. Configúrala con el proveedor y vuelve a intentarlo.",
         "bad_tool_call": "El modelo generó una llamada de herramienta no válida.",
         "bad_tool_call_retry": "El modelo envió una llamada de herramienta cuyos argumentos no eran JSON válido. No se ejecutó nada de esa respuesta; se devolvió el error para que el modelo pueda volver a enviar la llamada.",
         "cancelled": "Cancelado.",
@@ -1895,6 +1896,8 @@
       "agentcliModelRetired": "{model} no está en la lista actual de modelos de este proveedor. Un modelo personalizado o privado puede seguir funcionando. De lo contrario, elige un modelo actual.",
       "agentcliModelUnavailable": "{model} (ya no disponible)",
       "agentcliModelNoTools": "{model} (sin llamada de herramientas)",
+      "agentcliModelRouted": "Google ahora responde a {model} con {successor}, con los precios de ese modelo.",
+      "agentcliModelRoutedOption": "{model} (responde {successor})",
       "agentcliDefaultNoTools": "{model} no puede llamar a las herramientas, por lo que Agent Chat no funcionará con esta cuenta. Elige un modelo que admita la llamada de herramientas.",
       "agentcliDismissWarning": "Descartar esta advertencia",
       "agentcliDone": "Hecho",

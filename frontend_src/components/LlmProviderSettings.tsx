@@ -271,6 +271,8 @@ export function LlmProviderSettings({ settings, onChange, saving, adding, onAddi
    */
   const cannotCallTools = (inst: AgentCliInstance, model: string) =>
     inst.capabilities?.[model]?.tools === false;
+  /** The model the provider answers this id with instead (Google's routed Gemini ids), if any. */
+  const routedTo = (inst: AgentCliInstance, model: string) => inst.capabilities?.[model]?.routed_to;
 
   // Capability probe. Its own button and its own confirmation, because unlike
   // everything else on this card it spends the operator's credit: a handful of
@@ -474,6 +476,9 @@ export function LlmProviderSettings({ settings, onChange, saving, adding, onAddi
         {/* What the last action found; the line is hidden while there is nothing to say. */}
         <div className="agentcli-settings-hint phx-provider-info" role="status">
           {inst.model_replaced_from && <p>{t("settings.agentcliModelReplaced", { retired: modelLabel(inst.kind, inst.model_replaced_from), model: modelLabel(inst.kind, inst.model) })}</p>}
+          {inst.model && routedTo(inst, inst.model) && (
+            <p>{t("settings.agentcliModelRouted", { model: modelLabel(inst.kind, inst.model), successor: modelLabel(inst.kind, routedTo(inst, inst.model)!) })}</p>
+          )}
           {refreshResult[inst.id] && <p>{cardResultText(refreshResult[inst.id]!)}</p>}
           {retiredBadge && (
             <WarningBadge text={t("settings.agentcliModelRetired", { model: modelLabel(inst.kind, inst.model) })}
@@ -494,7 +499,9 @@ export function LlmProviderSettings({ settings, onChange, saving, adding, onAddi
                 <option value={AUTO_MODEL}>{t("settings.agentcliModelAuto")}</option>
                 {(liveModels[inst.id] ?? []).map((m) => (
                   <option key={m} value={m} disabled={cannotCallTools(inst, m)}>
-                    {cannotCallTools(inst, m) ? t("settings.agentcliModelNoTools", { model: modelLabel(inst.kind, m) }) : modelLabel(inst.kind, m)}
+                    {cannotCallTools(inst, m) ? t("settings.agentcliModelNoTools", { model: modelLabel(inst.kind, m) })
+                      : routedTo(inst, m) ? t("settings.agentcliModelRoutedOption", { model: modelLabel(inst.kind, m), successor: modelLabel(inst.kind, routedTo(inst, m)!) })
+                      : modelLabel(inst.kind, m)}
                   </option>
                 ))}
                 {/* The stored model when the provider no longer lists it. It has

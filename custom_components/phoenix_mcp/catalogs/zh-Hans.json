@@ -1646,6 +1646,8 @@
       "agentcliModelRetired": "{model} 不在该提供商当前的模型列表中。自定义或私有模型可能仍可正常使用；否则请选择一个当前提供的模型。",
       "agentcliModelUnavailable": "{model}（已不再提供）",
       "agentcliModelNoTools": "{model}（不支持工具调用）",
+      "agentcliModelRouted": "Google 现在用 {successor} 回答 {model} 的请求，并按该模型的价格计费。",
+      "agentcliModelRoutedOption": "{model}（由 {successor} 回答）",
       "agentcliDefaultNoTools": "{model} 不支持工具调用，因此 Agent Chat 无法在此账户上使用。请选择一个支持工具调用的模型。",
       "agentcliDismissWarning": "关闭此提示",
       "agentcliDone": "完成",
@@ -2048,7 +2050,8 @@
       "noModels": "（没有可用的模型）",
       "noProvider": "尚未配置提供商账户。请在“设置”中添加一个才能使用 Agent Chat。",
       "notice": {
-        "auth": "提供商拦截了此响应，不会重试。",
+        "auth": "提供商拒绝了 API 密钥，或该密钥无法使用此模型。请在设置中检查该账户，不会重试。",
+        "billing_setup": "提供商账户尚未设置付款方式。请先在提供商处完成设置，然后重试。",
         "bad_tool_call": "模型生成了无效的工具调用。",
         "bad_tool_call_retry": "模型发送的工具调用参数不是有效的 JSON。该响应中的任何内容都未执行；已将错误返回给模型，以便其重新发送该调用。",
         "cancelled": "已取消。",

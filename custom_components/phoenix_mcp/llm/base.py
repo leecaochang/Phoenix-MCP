@@ -22,7 +22,7 @@ from ..data import PhoenixData
 from .accounts import PROVIDER_DEFINITIONS
 from ..provider_constants import (
     AGENT_CHAT_CAPABILITY_CONCURRENCY, AGENT_CHAT_DEFAULT_EFFORT, AGENT_CHAT_DEFAULT_MAX_TOKENS,
-    AGENT_CHAT_EFFORT_LEVEL_ORDER, AGENT_CHAT_EFFORT_LEVELS, AGENT_CHAT_LEARNABLE_OPTIONS,
+    AGENT_CHAT_EFFORT_LEVEL_ORDER, AGENT_CHAT_EFFORT_LEVELS, AGENT_CHAT_LEARNABLE_OPTIONS, REFUSED_LEVEL_PREFIX,
     AGENT_CHAT_LOAD_TOOLS_NAME, AGENT_CHAT_MAX_CATALOG_MODELS, AGENT_CHAT_MAX_JSON_BYTES,
     AGENT_CHAT_MAX_MODEL_ID_LENGTH, AGENT_CHAT_MAX_SSE_BUFFER_BYTES, AGENT_CHAT_MAX_STREAM_BYTES,
     AGENT_CHAT_MAX_TOOL_ARGUMENT_CHARS,
@@ -441,6 +441,10 @@ def _billing_refusal(kind: str, status: int, codes: list[str], message: str) -> 
     return any(phrase in lowered for phrase in phrases)
 
 
+# Google's compatibility endpoint answers a mistyped key with a 400 instead of a 401.
+_GEMINI_BAD_KEY = re.compile(r"api[ _]key not valid|pass a valid api key|api_key_invalid")
+
+
 def _http_failure_code(status: int, server_error: str = "upstream") -> str:
     """Classify a non-200 provider status for the panel and retry policy."""
     if status in (401, 403):
@@ -467,7 +471,12 @@ def _http_failure(
     envelope = _error_envelope(text)
     codes = _provider_error_codes(envelope)
     delay, daily = _google_quota(envelope) if kind == "gemini" else (None, False)
-    if _billing_refusal(kind, status, codes, _envelope_message(envelope)):
+    if "billing_not_configured" in codes:
+        # No billing at all, not spent credit: the operator has something to set up (Meta's 402).
+        code, retryable = "billing_setup", False
+    elif kind == "gemini" and status == 400 and _GEMINI_BAD_KEY.search(text.lower()):
+        code, retryable = "auth", False
+    elif _billing_refusal(kind, status, codes, _envelope_message(envelope)):
         code, retryable = "quota", False
     elif kind == "openrouter" and _OPENROUTER_IN_FLIGHT in codes:
         code, retryable = "rate_limit", True
@@ -475,6 +484,9 @@ def _http_failure(
         code, retryable = "provider_rejected", False
     elif status == 400 and _CONTEXT_LIMIT_CODES & set(codes):
         # The operator is told to shorten the conversation rather than that it was refused.
+        code, retryable = "provider_context_limit", False
+    elif kind == "meta" and status == 400 and "context length is only" in _envelope_message(envelope).lower():
+        # Meta names no code for a prompt over the model's context, only this sentence.
         code, retryable = "provider_context_limit", False
     elif kind == "gemini" and status == 403:
         # Google lists a model for any valid key, but refuses inference for a project without the
@@ -1419,6 +1431,12 @@ def _refused_option(status: int, message: str, sent: dict, ignore: tuple[str, ..
         # The model cannot take tools on this endpoint at all (OpenAI's newest
         # models require the Responses API for them).
         return "tools"
+    level = sent.get("reasoning_effort")
+    if (isinstance(level, str) and "reasoning_effort" not in ignore and re.fullmatch(r"[a-z]{2,16}", level)
+            and re.search(rf"\b{level}\b[^.]*\b(?:not supported|unsupported|not available)\b", low)):
+        # The refusal names the level sent ("Thinking level MINIMAL is not supported"): only that
+        # level goes, never the model's whole thinking control.
+        return f"{REFUSED_LEVEL_PREFIX}{level}"
     for key in AGENT_CHAT_LEARNABLE_OPTIONS:
         if key == "tools" or key in ignore:
             continue

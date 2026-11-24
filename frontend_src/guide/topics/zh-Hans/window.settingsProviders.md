@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsProviders", "title": "{{label:workspace.aiProviders}}", "parent": "workspace.settings", "order": 1, "keywords": ["API 密钥", "模型", "LLM", "账户", "额度", "TypeSafe", "JEV", "Clef", "Gemini Decision"], "sectionKeywords": { "provider-add": ["新账户", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Llama", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通义千问", "千问", "阿里云百炼", "百炼", "智谱", "月之暗面", "腾讯云", "小米", "谷歌", "离线", "本地模型", "价格", "计费"], "decision-threshold": ["threshold", "confidence", "probability", "0.90"], "decision-provider": ["TypeSafe", "JEV", "快速路径", "OpenCode", "System One", "Gemini Decision", "GPT Luna Decision", "Cloudflare", "Workers AI", "Clef", "Clef Flash", "账户 ID", "谷歌", "OpenAI Decisions", "gpt-6-luna", "Local / System One", "llama.cpp", "OLLAMA_KEEP_ALIVE", "本地 / System One"], "tool-loading": ["load_tools", "延迟加载", "工具搜索", "token", "工具太多", "上下文"] } }
+{ "id": "window.settingsProviders", "title": "{{label:workspace.aiProviders}}", "parent": "workspace.settings", "order": 1, "keywords": ["API 密钥", "模型", "LLM", "账户", "额度", "TypeSafe", "JEV", "Clef", "Gemini Decision"], "sectionKeywords": { "provider-add": ["新账户", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Muse", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通义千问", "千问", "阿里云百炼", "百炼", "智谱", "月之暗面", "腾讯云", "小米", "谷歌", "离线", "本地模型", "价格", "计费"], "decision-threshold": ["threshold", "confidence", "probability", "0.90"], "decision-provider": ["TypeSafe", "JEV", "快速路径", "OpenCode", "System One", "Gemini Decision", "GPT Luna Decision", "Cloudflare", "Workers AI", "Clef", "Clef Flash", "账户 ID", "谷歌", "OpenAI Decisions", "gpt-6-luna", "Local / System One", "llama.cpp", "OLLAMA_KEEP_ALIVE", "本地 / System One"], "tool-loading": ["load_tools", "延迟加载", "工具搜索", "token", "工具太多", "上下文"] } }
 ---
 添加 Phoenix 使用的 AI 账户。每个账户需要 API 密钥，或者对于本地模型，需要服务器地址。
 
@@ -22,6 +22,8 @@ Agent Chat、语音智能体和 AI 任务各使用其中一个账户，并搭配
 之后会切换到提供商指定的后续模型。没有的话，切换到同系列中最新的模型，再没有就切换到同一档次中最新的模型，例如另一个 Haiku 模型。
 
 如果都没有，Phoenix 会保留已停用的模型并显示警告，请另选一个模型。名称以 `:free` 结尾的模型只会切换到另一个免费模型。在本地 Ollama 服务器上，Phoenix 只在同一系列内切换，**{{label:settings.agentcliModelAuto}}** 也从不选择云端模型。
+
+Google 仍列出一些较旧的 Gemini 模型，但由较新的模型代为回答，并按较新模型的价格计费。账户选项和模型列表会写出实际回答的模型。**{{label:settings.agentcliModelAuto}}** 会跳过这些模型。
 
 当 **{{label:settings.agentcliVerifyOptions}}** 开启时，保存时还会检查模型支持哪些选项。这会消耗少量 API 额度。
 
@@ -85,7 +87,11 @@ Microsoft Azure、Infron、NVIDIA NIM、OpenCode 和 Tencent Cloud TokenHub 的�
 
 选择这些方案时 Phoenix 会给出警告。语音、AI Task 和 Agent Chat 请使用提供商的按量付费 API。
 
-Groq、Mistral AI 和 Z.ai 每个请求最多接受 128 个工具。Phoenix 对 Gemini、Kimi、OpenRouter、Infron、Cloudflare Workers AI、Microsoft Azure 和本地 OpenAI 兼容服务器也采用同样的上限。访问密钥的工具更多时，无论[{{label:settings.toolLoadingLabel}}](guide:#tool-loading)如何设置，Phoenix 都会为它们分批加载工具。
+Groq、Mistral AI 和 Z.ai 每个请求最多接受 128 个工具。Phoenix 对 Gemini、Kimi、OpenRouter、Infron、Cloudflare Workers AI、Microsoft Azure 和本地 OpenAI 兼容服务器也采用同样的上限。访问密钥的工具超过 128 个时，无论[{{label:settings.toolLoadingLabel}}](guide:#tool-loading)如何设置，Phoenix 都会为这些提供商分批加载工具。
+
+Home Assistant 自己的 Gemini 集成使用 Phoenix 的工具时，不受这个上限限制。
+
+Meta 按用量收费，因此添加密钥前，请先在 Meta 开发者账户中设置付款。Phoenix 不提供 Meta 的 Contributor 模型，这些模型会用你发送的内容进行训练。
 
 Groq 的免费套餐限制每个模型每分钟接受的 Token 数，而单个 Phoenix 请求就超过了这个上限。Groq 会拒绝该请求，等待也无济于事。请使用 Groq 的付费套餐或其他提供商。
 
@@ -135,7 +141,7 @@ Phoenix 会按计划重新检查提供商的模型列表：6 到 720 小时（�
 
 ### {{label:routing.decisionThreshold}} {#decision-threshold}
 
-决策账户执行命令前必须达到的确定程度，范围 0.70 到 1.00（默认 0.90）。选择账户即可显示此设置。每个账户各自保存。
+决策账户只有在至少达到这个确定程度时才执行命令，否则会把命令交给你的 AI 提供商。范围 0.70 到 1.00（默认 0.90）。每个账户各自保存阈值，选择账户即可显示。
 
 阈值越低，决策提供商自己处理的命令越多，转给你的 AI 提供商的命令越少。这也可能让更多错误通过，具体取决于模型。
 

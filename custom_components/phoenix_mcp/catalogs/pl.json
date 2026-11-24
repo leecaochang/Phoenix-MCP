@@ -1026,7 +1026,8 @@
       "noModels": "(brak dostępnych modeli)",
       "noProvider": "Nie skonfigurowano konta dostawcy. Dodaj je w Ustawieniach, aby korzystać z Agent Chat.",
       "notice": {
-        "auth": "Dostawca zablokował tę odpowiedź. Próba nie zostanie ponowiona.",
+        "auth": "Dostawca odrzucił klucz API albo klucz nie może używać tego modelu. Sprawdź konto w Ustawieniach. Próba nie zostanie ponowiona.",
+        "billing_setup": "Konto dostawcy nie ma skonfigurowanych płatności. Skonfiguruj je u dostawcy, a następnie spróbuj ponownie.",
         "bad_tool_call": "Model wygenerował nieprawidłowe wywołanie narzędzia.",
         "bad_tool_call_retry": "Model wysłał wywołanie narzędzia, którego argumenty nie były prawidłowym JSON-em. Nic z tej odpowiedzi nie zostało wykonane; błąd został zwrócony, aby model mógł ponownie wysłać wywołanie.",
         "cancelled": "Anulowano.",
@@ -2128,6 +2129,8 @@
       "agentcliGlobalLabel": "Używaj w całym Home Assistant",
       "agentcliIntro": "Rozmawiaj z Home Assistant przy użyciu własnego dostawcy AI, w granicach uprawnień wybranego klucza dostępu.",
       "agentcliModelNoTools": "{model} (bez wywoływania narzędzi)",
+      "agentcliModelRouted": "Google odpowiada teraz na {model} modelem {successor} i nalicza opłaty według jego cennika.",
+      "agentcliModelRoutedOption": "{model} (odpowiada {successor})",
       "agentcliModelRetired": "Modelu {model} nie ma na bieżącej liście modeli tego dostawcy. Model niestandardowy lub prywatny może nadal działać. W przeciwnym razie wybierz aktualny model.",
       "agentcliModelUnavailable": "{model} (niedostępny)",
       "agentcliNoAccounts": "Nie ma jeszcze kont dostawców.",

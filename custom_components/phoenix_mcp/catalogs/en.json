@@ -1803,6 +1803,8 @@
       "agentcliModelRetired": "{model} is not in this provider's current model list. A custom or private model can still work. Otherwise, pick a current model.",
       "agentcliModelUnavailable": "{model} (no longer available)",
       "agentcliModelNoTools": "{model} (no tool calling)",
+      "agentcliModelRouted": "Google now answers {model} with {successor}, billed at that model's prices.",
+      "agentcliModelRoutedOption": "{model} (answered by {successor})",
       "agentcliDefaultNoTools": "{model} cannot call tools, so Agent Chat will not work on this account. Pick a model that supports tool calling.",
       "agentcliDismissWarning": "Dismiss this warning",
       "agentcliDone": "Done",
@@ -2213,7 +2215,8 @@
       "noModels": "(no models available)",
       "noProvider": "No provider account is configured. Add one in Settings to use Agent Chat.",
       "notice": {
-        "auth": "The provider blocked this response. It will not be retried.",
+        "auth": "The provider refused the API key, or the key cannot use this model. Check the account in Settings. It will not be retried.",
+        "billing_setup": "The provider account has no billing set up. Set it up with the provider, then try again.",
         "bad_tool_call": "The model produced an invalid tool call.",
         "bad_tool_call_retry": "The model sent a tool call whose arguments were not valid JSON. Nothing from that response ran; the error was returned so the model can send the call again.",
         "cancelled": "Cancelled.",

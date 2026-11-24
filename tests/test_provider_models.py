@@ -568,6 +568,9 @@ async def test_opencode_stream_cancellation_closes_the_response_without_retrying
 def test_meta_filter_excludes_non_chat_and_data_sharing_models():
     ids = ["muse-spark-1.3", "muse-spark-1.3-contributor", "muse-image-1.0", "sam-3.1"]
     assert _filter_meta_models(ids) == ["muse-spark-1.3"]
+    # With no chat line it recognises, every id is offered, except one that trains on prompts.
+    assert _filter_meta_models(["muse-nova-2.0", "muse-nova-2.0-contributor"]) == ["muse-nova-2.0"]
+    assert _filter_meta_models(["muse-spark-1.3-contributor"]) == []
 
 
 def test_mistral_filter_keeps_deprecated_models_and_drops_labs_and_magistral():

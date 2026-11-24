@@ -304,7 +304,8 @@
       "noModels": "(nessun modello disponibile)",
       "noProvider": "Nessun account provider è configurato. Aggiungine uno nelle Impostazioni per usare Agent Chat.",
       "notice": {
-        "auth": "Il provider ha bloccato questa risposta. Non verrà ritentata.",
+        "auth": "Il provider ha rifiutato la chiave API, oppure la chiave non può usare questo modello. Controlla l'account nelle impostazioni. Non verrà ritentata.",
+        "billing_setup": "L'account del provider non ha la fatturazione configurata. Configurala presso il provider, poi riprova.",
         "bad_tool_call": "Il modello ha prodotto una chiamata a uno strumento non valida.",
         "bad_tool_call_retry": "Il modello ha inviato una chiamata a uno strumento i cui argomenti non erano JSON valido. Nulla di quella risposta è stato eseguito; l'errore è stato restituito perché il modello possa inviare di nuovo la chiamata.",
         "cancelled": "Annullato.",
@@ -1657,6 +1658,8 @@
       "agentcliGlobalLabel": "Usa in tutto Home Assistant",
       "agentcliIntro": "Chatta con Home Assistant usando il tuo provider di IA, entro le autorizzazioni della chiave di accesso scelta.",
       "agentcliModelNoTools": "{model} (nessuna chiamata agli strumenti)",
+      "agentcliModelRouted": "Google ora risponde a {model} con {successor}, fatturato ai prezzi di quel modello.",
+      "agentcliModelRoutedOption": "{model} (risponde {successor})",
       "agentcliModelRetired": "{model} non è nell'elenco attuale dei modelli di questo provider. Un modello personalizzato o privato può comunque funzionare. Altrimenti scegli un modello attuale.",
       "agentcliModelUnavailable": "{model} (non più disponibile)",
       "agentcliNoAccounts": "Non ci sono ancora account provider.",

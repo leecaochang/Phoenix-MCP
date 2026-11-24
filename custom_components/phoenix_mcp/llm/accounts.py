@@ -23,7 +23,7 @@ from ..provider_constants import (
     AGENT_CHAT_FIREWORKS_BASE_URL, AGENT_CHAT_GEMINI_BASE_URL, AGENT_CHAT_GROK_BASE_URL,
     AGENT_CHAT_GROK_US_BASE_URL, AGENT_CHAT_GROQ_BASE_URL, AGENT_CHAT_INFRON_BALANCE_URL, AGENT_CHAT_LOCAL_SERVER_KINDS, AGENT_CHAT_LOCAL_SERVER_NAMES,
     AGENT_CHAT_AZURE_HOST_SUFFIXES, AGENT_CHAT_INFRON_BASE_URL, AGENT_CHAT_KIMI_BASE_URL,
-    AGENT_CHAT_KIMI_CHINA_BASE_URL, AGENT_CHAT_LEARNABLE_OPTIONS, AGENT_CHAT_LEARNED_REFUSAL_TTL_DAYS,
+    AGENT_CHAT_KIMI_CHINA_BASE_URL, AGENT_CHAT_LEARNABLE_OPTIONS, AGENT_CHAT_LEARNED_REFUSAL_TTL_DAYS, REFUSED_LEVEL_PREFIX,
     AGENT_CHAT_MAX_CATALOG_MODELS, AGENT_CHAT_MAX_MODEL_ID_LENGTH,
     AGENT_CHAT_MAX_TOOLS_PER_REQUEST, AGENT_CHAT_META_BASE_URL, AGENT_CHAT_MIMO_BASE_URL,
     AGENT_CHAT_MIMO_TOKEN_PLAN_AMS_BASE_URL, AGENT_CHAT_MIMO_TOKEN_PLAN_BASE_URL,
@@ -665,9 +665,16 @@ def _with_learned(inst: dict) -> dict:
         if not isinstance(options, dict):
             continue
         for option, at in options.items():
-            cap = AGENT_CHAT_LEARNABLE_OPTIONS.get(option)
             when = parse_datetime(at) if isinstance(at, str) else None
-            if cap is None or when is None or when < cutoff:
+            if when is None or when < cutoff:
+                continue
+            if isinstance(option, str) and option.startswith(REFUSED_LEVEL_PREFIX):
+                refused = caps.setdefault(model, {}).setdefault("refused_levels", [])
+                if (level := option[len(REFUSED_LEVEL_PREFIX):]) and level not in refused:
+                    refused.append(level)
+                continue
+            cap = AGENT_CHAT_LEARNABLE_OPTIONS.get(option)
+            if cap is None:
                 continue
             caps.setdefault(model, {})[cap] = False
     return caps

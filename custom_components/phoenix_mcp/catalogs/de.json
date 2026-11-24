@@ -227,7 +227,8 @@
       "noModels": "(keine Modelle verfügbar)",
       "noProvider": "Es ist kein Anbieterkonto konfiguriert. Füge unter Einstellungen eines hinzu, um Agent Chat zu verwenden.",
       "notice": {
-        "auth": "Der Anbieter hat diese Antwort blockiert. Sie wird nicht erneut angefordert.",
+        "auth": "Der Anbieter hat den API-Schlüssel abgelehnt, oder der Schlüssel darf dieses Modell nicht nutzen. Prüfe das Konto in den Einstellungen. Sie wird nicht erneut angefordert.",
+        "billing_setup": "Für das Anbieterkonto ist keine Abrechnung eingerichtet. Richte sie beim Anbieter ein und versuche es dann erneut.",
         "bad_tool_call": "Das Modell hat einen ungültigen Tool-Aufruf erzeugt.",
         "bad_tool_call_retry": "Das Modell hat einen Tool-Aufruf gesendet, dessen Argumente kein gültiges JSON waren. Aus dieser Antwort wurde nichts ausgeführt; der Fehler wurde zurückgegeben, damit das Modell den Aufruf erneut senden kann.",
         "cancelled": "Abgebrochen.",
@@ -1256,6 +1257,8 @@
       "agentcliModelRetired": "{model} ist nicht in der aktuellen Modellliste dieses Anbieters. Ein benutzerdefiniertes oder privates Modell kann trotzdem funktionieren. Andernfalls wähle ein aktuelles Modell.",
       "agentcliModelUnavailable": "{model} (nicht mehr verfügbar)",
       "agentcliModelNoTools": "{model} (kein Tool-Aufruf)",
+      "agentcliModelRouted": "Google beantwortet {model} jetzt mit {successor}, abgerechnet zu dessen Preisen.",
+      "agentcliModelRoutedOption": "{model} (beantwortet von {successor})",
       "agentcliDefaultNoTools": "{model} kann keine Tools aufrufen, daher funktioniert Agent Chat mit diesem Konto nicht. Wähle ein Modell, das Tool-Aufrufe unterstützt.",
       "agentcliDismissWarning": "Diese Warnung verwerfen",
       "agentcliDone": "Fertig",

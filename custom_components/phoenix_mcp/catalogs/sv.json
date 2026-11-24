@@ -506,7 +506,8 @@
       "noModels": "(inga modeller tillgängliga)",
       "noProvider": "Inget leverantörskonto är konfigurerat. Lägg till ett i Inställningar för att använda Agent Chat.",
       "notice": {
-        "auth": "Leverantören blockerade det här svaret. Det kommer inte att göras om.",
+        "auth": "Leverantören avvisade API-nyckeln, eller så kan nyckeln inte använda den här modellen. Kontrollera kontot i Inställningar. Den kommer inte att göras om.",
+        "billing_setup": "Leverantörskontot har ingen fakturering konfigurerad. Konfigurera den hos leverantören och försök sedan igen.",
         "bad_tool_call": "Modellen skapade ett ogiltigt verktygsanrop.",
         "bad_tool_call_retry": "Modellen skickade ett verktygsanrop vars argument inte var giltig JSON. Inget från det svaret kördes; felet skickades tillbaka så att modellen kan skicka anropet igen.",
         "cancelled": "Avbruten.",
@@ -2443,6 +2444,8 @@
       "agentcliMimoTokenPlan": "Token Plan (Kina)",
       "agentcliModelAuto": "Automatiskt (nyaste tillgängliga)",
       "agentcliModelNoTools": "{model} (inga verktygsanrop)",
+      "agentcliModelRouted": "Google besvarar nu {model} med {successor} och debiterar enligt den modellens priser.",
+      "agentcliModelRoutedOption": "{model} (besvaras av {successor})",
       "agentcliModelReplaced": "{retired} erbjuds inte längre av den här leverantören, så det här kontot använder {model} i stället.",
       "agentcliModelRetired": "{model} finns inte i leverantörens aktuella modellista. En anpassad eller privat modell kan fortfarande fungera. Välj annars en aktuell modell.",
       "agentcliModelUnavailable": "{model} (inte längre tillgänglig)",

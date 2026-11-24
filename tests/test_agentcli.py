@@ -6283,7 +6283,9 @@ async def test_billing_refusals_are_not_retried_as_rate_limits(kind, status, bod
         system_prompt="s", messages=[], tools=[], options={}))
     err = events[-1]
     if billing:
-        assert (err["code"], err["retryable"]) == ("quota", False)
+        # An account with no billing at all gets its own notice; spent credit reads as quota.
+        expected = "billing_setup" if "billing_not_configured" in json.dumps(body) else "quota"
+        assert (err["code"], err["retryable"]) == (expected, False)
     else:
         assert err["code"] != "quota"
         assert err["retryable"] is True

@@ -1010,7 +1010,8 @@
       "noModels": "(geen modellen beschikbaar)",
       "noProvider": "Er is geen provideraccount geconfigureerd. Voeg er een toe onder Instellingen om Agent Chat te gebruiken.",
       "notice": {
-        "auth": "De provider heeft deze reactie geblokkeerd. Er volgt geen nieuwe poging.",
+        "auth": "De provider heeft de API-sleutel geweigerd, of de sleutel mag dit model niet gebruiken. Controleer het account in Instellingen. Er volgt geen nieuwe poging.",
+        "billing_setup": "Voor het provideraccount is geen facturering ingesteld. Stel die in bij de provider en probeer het daarna opnieuw.",
         "bad_tool_call": "Het model produceerde een ongeldige toolaanroep.",
         "bad_tool_call_retry": "Het model stuurde een toolaanroep waarvan de argumenten geen geldige JSON waren. Niets uit die reactie is uitgevoerd; de fout is teruggestuurd zodat het model de aanroep opnieuw kan sturen.",
         "cancelled": "Geannuleerd.",
@@ -2074,6 +2075,8 @@
       "agentcliGlobalLabel": "In heel Home Assistant gebruiken",
       "agentcliIntro": "Chat met Home Assistant via je eigen AI-provider, binnen de machtigingen van de gekozen toegangssleutel.",
       "agentcliModelNoTools": "{model} (geen toolaanroepen)",
+      "agentcliModelRouted": "Google beantwoordt {model} nu met {successor}, gefactureerd tegen de prijzen van dat model.",
+      "agentcliModelRoutedOption": "{model} (beantwoord door {successor})",
       "agentcliModelRetired": "{model} staat niet in de huidige modellenlijst van deze provider. Een aangepast of privémodel kan nog steeds werken. Kies anders een actueel model.",
       "agentcliModelUnavailable": "{model} (niet meer beschikbaar)",
       "agentcliNoAccounts": "Nog geen provideraccounts.",

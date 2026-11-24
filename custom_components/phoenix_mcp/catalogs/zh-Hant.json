@@ -310,7 +310,8 @@
       "noModels": "（沒有可用的模型）",
       "noProvider": "尚未設定提供者帳戶。請在「設定」中新增一個才能使用 Agent Chat。",
       "notice": {
-        "auth": "提供者封鎖了此回應，不會重試。",
+        "auth": "提供者拒絕了 API 金鑰，或此金鑰無法使用這個模型。請在設定中檢查該帳戶，不會重試。",
+        "billing_setup": "提供者帳戶尚未設定付款方式。請先在提供者處完成設定，然後重試。",
         "bad_tool_call": "模型生成了無效的工具呼叫。",
         "bad_tool_call_retry": "模型送出的工具呼叫參數不是有效的 JSON。該回應中的任何內容都未執行；已將錯誤傳回給模型，以便其重新發送該呼叫。",
         "cancelled": "已取消。",
@@ -1935,6 +1936,8 @@
       "agentcliGlobalLabel": "在整個 Home Assistant 中使用",
       "agentcliIntro": "使用您自己的 AI 提供者與 Home Assistant 對話，並受所選存取金鑰的權限約束。",
       "agentcliModelNoTools": "{model}（不支援工具呼叫）",
+      "agentcliModelRouted": "Google 現在以 {successor} 回答 {model} 的請求，並依該模型的價格計費。",
+      "agentcliModelRoutedOption": "{model}（由 {successor} 回答）",
       "agentcliModelRetired": "{model} 不在該提供者目前的模型清單中。自訂或私有模型可能仍可正常使用；否則請選擇一個目前提供的模型。",
       "agentcliModelUnavailable": "{model}（已不再提供）",
       "agentcliNoAccounts": "尚無提供者帳戶。",

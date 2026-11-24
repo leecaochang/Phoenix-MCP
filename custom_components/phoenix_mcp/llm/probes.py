@@ -140,6 +140,13 @@ async def _local_thinking(provider: Any, session: ClientSession) -> tuple[dict, 
     return {"thinking": True, "thinking_off": ""}, calls
 
 
+def _distinct_levels(cfg: Any, levels: list[str]) -> list[str]:
+    """Accepted levels the model really runs differently: Gemini 4 answers Minimal as Low."""
+    if cfg.kind == "gemini" and re.match(r"gemini-[4-9]", str(cfg.model or "")):
+        return [level for level in levels if level != "minimal"]
+    return levels
+
+
 async def async_probe_capabilities(
     session: ClientSession, cfg: ProviderConfig, declared: dict | None = None,
 ) -> tuple[dict, int, bool]:
@@ -170,7 +177,7 @@ async def async_probe_capabilities(
         levels, used = await _observed_effort_levels(provider, session)
         calls += used
         if levels:
-            caps["effort_levels"] = levels
+            caps["effort_levels"] = _distinct_levels(cfg, levels)
     elif fragment is not None:
         status = await provider.probe_option(session, fragment)
         calls += 1
@@ -193,7 +200,7 @@ async def async_probe_capabilities(
             # true of a working model and means something else answered the
             # calls. Recording it would strip the control entirely.
             if levels:
-                caps["effort_levels"] = levels
+                caps["effort_levels"] = _distinct_levels(cfg, levels)
 
     if calls < AGENT_CHAT_PROBE_MAX_CALLS:
         # Temperature is the mirror-image question: not "which values", but

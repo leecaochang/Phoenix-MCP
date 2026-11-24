@@ -506,7 +506,8 @@
       "noModels": "(malleja ei ole saatavilla)",
       "noProvider": "Palveluntarjoajatiliä ei ole määritetty. Lisää sellainen Asetuksissa, jotta voit käyttää Agent Chat -toimintoa.",
       "notice": {
-        "auth": "Palveluntarjoaja esti tämän vastauksen. Sitä ei yritetä uudelleen.",
+        "auth": "Palveluntarjoaja hylkäsi API-avaimen, tai avain ei voi käyttää tätä mallia. Tarkista tili asetuksista. Sitä ei yritetä uudelleen.",
+        "billing_setup": "Palveluntarjoajan tilille ei ole määritetty laskutusta. Määritä se palveluntarjoajan sivustolla ja yritä sitten uudelleen.",
         "bad_tool_call": "Malli tuotti virheellisen työkalukutsun.",
         "bad_tool_call_retry": "Malli lähetti työkalukutsun, jonka argumentit eivät olleet kelvollista JSONia. Mitään siitä vastauksesta ei suoritettu; virhe palautettiin, jotta malli voi lähettää kutsun uudelleen.",
         "cancelled": "Peruutettu.",
@@ -2443,6 +2444,8 @@
       "agentcliMimoTokenPlan": "Token Plan (Kiina)",
       "agentcliModelAuto": "Automaattinen (uusin saatavilla oleva)",
       "agentcliModelNoTools": "{model} (ei työkalujen kutsuntaa)",
+      "agentcliModelRouted": "Google vastaa nyt mallille {model} mallilla {successor} ja laskuttaa sen hinnoilla.",
+      "agentcliModelRoutedOption": "{model} (vastaa {successor})",
       "agentcliModelReplaced": "Tämä palveluntarjoaja ei tarjoa enää mallia {retired}, joten tämä tili käyttää sen sijaan mallia {model}.",
       "agentcliModelRetired": "{model} ei ole tämän palveluntarjoajan nykyisessä malliluettelossa. Mukautettu tai yksityinen malli voi silti toimia. Muussa tapauksessa valitse nykyinen malli.",
       "agentcliModelUnavailable": "{model} (ei enää saatavilla)",
