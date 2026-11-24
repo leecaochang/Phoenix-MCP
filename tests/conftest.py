@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import os
 import sys
 from unittest.mock import AsyncMock, patch
 
@@ -19,6 +20,24 @@ if importlib.util.find_spec("pytest_homeassistant") is None:
     pytest_plugins = "pytest_homeassistant_custom_component"
     for module in ("", ".common", ".components.recorder.common", ".test_util", ".test_util.aiohttp"):
         sys.modules[f"pytest_homeassistant{module}"] = importlib.import_module(f"pytest_homeassistant_custom_component{module}")
+
+
+def pytest_addoption(parser):
+    parser.addoption("--crash-tests", action="store_true",
+                     help="also run the tests that end a child interpreter on purpose (always on in CI)")
+
+
+def pytest_collection_modifyitems(config, items):
+    """Skip crashes_interpreter tests outside CI unless --crash-tests asks for them.
+
+    Each one ends a child Python in C, which on a desktop leaves a crash report and a dialog.
+    """
+    if config.getoption("--crash-tests") or os.environ.get("CI"):
+        return
+    skip = pytest.mark.skip(reason="ends a child interpreter; run with --crash-tests or in CI")
+    for item in items:
+        if "crashes_interpreter" in item.keywords:
+            item.add_marker(skip)
 
 
 @pytest.fixture(autouse=True, scope="session")

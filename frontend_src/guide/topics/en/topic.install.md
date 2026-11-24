@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.install", "title": "Installing Phoenix MCP", "parent": "topic.about", "order": 10, "keywords": ["install", "setup", "HACS", "Marketplace", "requirements"], "sectionKeywords": { "requirements": ["version", "minimum"], "marketplace": ["add from link", "custom repository", "GitHub"], "hacs": ["custom repository", "download"], "manual": ["custom_components", "copy"], "setup": ["add integration", "devices and services"], "panel": ["sidebar", "administrator"], "language": ["translation", "16 languages"], "removing": ["uninstall", "delete", "remove integration"] }, "covers": ["custom_components/phoenix_mcp/config_flow.py", "custom_components/phoenix_mcp/panel.py", "custom_components/phoenix_mcp/const.py", "custom_components/phoenix_mcp/__init__.py", "frontend_src/i18n/index.ts"] }
+{ "id": "topic.install", "title": "Installing Phoenix MCP", "parent": "topic.about", "order": 10, "keywords": ["install", "setup", "HACS", "Marketplace", "requirements"], "sectionKeywords": { "requirements": ["version", "minimum"], "marketplace": ["browse", "search", "default store"], "hacs": ["download", "search", "default store"], "manual": ["custom_components", "copy"], "setup": ["add integration", "devices and services"], "panel": ["sidebar", "administrator"], "language": ["translation", "16 languages"], "removing": ["uninstall", "delete", "remove integration"] }, "covers": ["custom_components/phoenix_mcp/config_flow.py", "custom_components/phoenix_mcp/panel.py", "custom_components/phoenix_mcp/const.py", "custom_components/phoenix_mcp/__init__.py", "frontend_src/i18n/index.ts"] }
 ---
 Phoenix MCP is a Home Assistant integration. Install it, add it once, and its panel appears in the sidebar.
 
@@ -9,13 +9,13 @@ Home Assistant 2026.7.0 or newer. Phoenix needs nothing else installed: its safe
 
 ## Installing from the Marketplace {#marketplace}
 
-From Home Assistant 2026.11, go to **Settings** > **Marketplace** and select **Add from link**. Enter `https://github.com/leecaochang/Phoenix-MCP`, then select **Add**. The first time, the Marketplace asks you to connect GitHub. Open Phoenix MCP and select **Install**. Restart Home Assistant only if it asks you to.
+On Home Assistant 2026.11 or newer, go to **Settings** > **Marketplace**, select **Browse**, and search for `Phoenix MCP`. Select **Phoenix MCP**, then select **Install**. The Marketplace tells you if Home Assistant needs a restart.
 
-If you upgrade from HACS, Phoenix moves to the Marketplace by itself. Connect GitHub there to keep getting updates.
+If you installed Phoenix with HACS, updating Home Assistant to 2026.11 or newer moves it to the Marketplace by itself.
 
 ## Installing with HACS {#hacs}
 
-On Home Assistant 2026.10 or older, add `https://github.com/leecaochang/Phoenix-MCP` to HACS as a custom repository of type Integration. Download Phoenix MCP, then restart Home Assistant. HACS checks the Home Assistant version for you.
+On Home Assistant 2026.10 or older, open HACS and search for `Phoenix MCP`. Select **Phoenix MCP**, select **Download**, and restart Home Assistant. If your Home Assistant is older than 2026.7.0, HACS won't download Phoenix.
 
 ## Installing by hand {#manual}
 

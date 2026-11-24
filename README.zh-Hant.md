@@ -3,7 +3,7 @@
 [![HACS](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml)
 [![Hassfest](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml)
 [![Tests](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.7%2B-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io)
 
 
@@ -52,19 +52,21 @@ Phoenix MCP 完全在 Home Assistant 內執行，無需部署單獨的服務。�
 
 在 Home Assistant 2026.11 或更新版本上：
 
-1. 前往 **設定 > Marketplace**，然後選擇 **從連結新增**。
-2. 輸入 `https://github.com/leecaochang/Phoenix-MCP`，然後選擇 **增加**。第一次新增時，Marketplace 會要求您連接 GitHub。
-3. 開啟 Phoenix MCP，選擇 **安裝**。僅在 Home Assistant 要求時才需要重新啟動。
+1. 前往 **設定 > Marketplace**，選擇 **瀏覽**，然後搜尋 `Phoenix MCP`。
+2. 開啟 Phoenix MCP，選擇 **安裝**。僅在 Home Assistant 要求時才需要重新啟動。
 
-如果您從 HACS 升級，Phoenix MCP 會自動轉到 Marketplace。請在那裡連接 GitHub，以便繼續取得更新。
+如果您從 HACS 升級，Phoenix MCP 會自動轉到 Marketplace。
 
 ## 透過 HACS 安裝
 
 在 Home Assistant 2026.10 或更舊版本上：
 
-1. 在 HACS 中開啟右上角選單，然後選擇 **自訂儲存庫**。
-2. 輸入 `https://github.com/leecaochang/Phoenix-MCP`，類別選擇**整合**，然後點選**新增**。
-3. 在 HACS 整合清單中找到 Phoenix MCP，安裝後重新啟動 Home Assistant。
+1. 開啟 HACS，搜尋 `Phoenix MCP`。
+2. 開啟 Phoenix MCP，下載後重新啟動 Home Assistant。
+
+無論使用哪一種，都可以透過此按鈕在您的 Home Assistant 中開啟 Phoenix MCP：
+
+[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
 
 希望手動安裝？將 `custom_components/phoenix_mcp` 資料夾複製到 Home Assistant 設定目錄下的 `custom_components/phoenix_mcp`，然後重新啟動。
 

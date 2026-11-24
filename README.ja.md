@@ -3,7 +3,7 @@
 [![HACS](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml)
 [![Hassfest](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml)
 [![Tests](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.7%2B-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io)
 
 
@@ -52,19 +52,21 @@ Phoenix MCP は Home Assistant の中だけで動作し、別途サービスを�
 
 Home Assistant 2026.11 以降の場合:
 
-1. **設定 > マーケットプレイス** を開き、**リンクから追加** を選択します。
-2. `https://github.com/leecaochang/Phoenix-MCP` を入力し、**追加** を選択します。初回は、マーケットプレイスから GitHub への接続を求められます。
-3. Phoenix MCP を開き、**インストール** を選択します。Home Assistant の再起動は、求められた場合にのみ行ってください。
+1. **設定 > マーケットプレイス** を開き、**ブラウズ** を選択して `Phoenix MCP` を検索します。
+2. Phoenix MCP を開き、**インストール** を選択します。Home Assistant の再起動は、求められた場合にのみ行ってください。
 
-HACS からアップグレードすると、Phoenix MCP は自動的にマーケットプレイスへ移行します。更新を受け取り続けるには、そこで GitHub に接続してください。
+HACS からアップグレードすると、Phoenix MCP は自動的にマーケットプレイスへ移行します。
 
 ## HACS からインストール
 
 Home Assistant 2026.10 以前の場合:
 
-1. HACS の右上のメニューを開き、**カスタムリポジトリ**を選択します。
-2. `https://github.com/leecaochang/Phoenix-MCP` を入力し、カテゴリとして**インテグレーション**を選択して、**追加**をクリックします。
-3. HACS のインテグレーション一覧で Phoenix MCP を見つけてインストールし、Home Assistant を再起動します。
+1. HACS を開き、`Phoenix MCP` を検索します。
+2. Phoenix MCP を開いてダウンロードし、Home Assistant を再起動します。
+
+どちらの場合も、このボタンでお使いの Home Assistant に Phoenix MCP を開けます:
+
+[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
 
 手動でインストールする場合は、`custom_components/phoenix_mcp` フォルダーを Home Assistant の設定ディレクトリ内の `custom_components/phoenix_mcp` にコピーしてから、再起動してください。
 

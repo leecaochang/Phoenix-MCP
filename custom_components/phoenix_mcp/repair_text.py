@@ -85,7 +85,8 @@ async def async_localize_repair_findings(hass: HomeAssistant, rows: list[dict[st
         if not isinstance(params, dict):
             out.append(row)
             continue
-        placeholders = params.get("placeholders") if isinstance(params.get("placeholders"), dict) else {}
+        raw = params.get("placeholders")
+        placeholders = raw if isinstance(raw, dict) else {}
         title, description = issue_text(strings, str(params.get("domain")), params.get("translation_key"), placeholders)
         changed = dict(row)
         if title:

@@ -4026,7 +4026,7 @@ def _zwave_summary(write: _ZwaveWrite, label: str | None) -> dict[str, Any]:
 
 def _zwave_write_diff(write: _ZwaveWrite, args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> dict:
     resolved = _resolve_zwave_write(write, args, access_key, hass)
-    if isinstance(resolved[0], dict):
+    if len(resolved) == 3:
         return {"kind": "system_action", **_zwave_summary(write, None), "preview": {}}
     device, node = resolved
     label = device.name_by_user or device.name or device.id
@@ -4045,7 +4045,7 @@ async def _zwave_device_write(
     if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
         return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", write.tool
     resolved = _resolve_zwave_write(write, args, access_key, hass)
-    if isinstance(resolved[0], dict):
+    if len(resolved) == 3:
         return resolved
     device, _node = resolved
     diff = lambda: _zwave_write_diff(write, args, access_key, hass)
@@ -4078,7 +4078,7 @@ async def _execute_zwave_device_write(
     if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
         return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", write.tool
     resolved = _resolve_zwave_write(write, args, access_key, hass)
-    if isinstance(resolved[0], dict):
+    if len(resolved) == 3:
         return resolved
     device, node = resolved
     advisory = await _radio_device_mesa_gate(

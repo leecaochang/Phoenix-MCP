@@ -43,6 +43,7 @@ REAL_TEMPLATE_WORKER = True
 POWER = "{{ (9 ** (9 ** 8)) > 0 }}"
 # A lone surrogate computed at render time, which ciso8601 cannot survive.
 COMPUTED_SURROGATE = "{{ as_timestamp('%c' % 55296, 0) > 0 }}"
+CRASHES = pytest.mark.crashes_interpreter
 
 
 def _data() -> PhoenixData:
@@ -87,15 +88,15 @@ async def _longest_stall(call) -> tuple[float, object]:
 
 @pytest.mark.parametrize("tool,caps,args", [
     ("test_condition", {"cap_config_read": "allow"}, {"condition": POWER}),
-    ("test_condition", {"cap_config_read": "allow"}, {"condition": COMPUTED_SURROGATE}),
+    pytest.param("test_condition", {"cap_config_read": "allow"}, {"condition": COMPUTED_SURROGATE}, marks=CRASHES),
     ("validate_automation_or_script", {"cap_diagnostics": "allow"}, {"type": "automation", "config": _automation(POWER)}),
-    ("validate_automation_or_script", {"cap_diagnostics": "allow"},
-     {"type": "automation", "config": _automation("{{ ('%c' % 55296) | as_timestamp(0) > 0 }}")}),
+    pytest.param("validate_automation_or_script", {"cap_diagnostics": "allow"},
+                 {"type": "automation", "config": _automation("{{ ('%c' % 55296) | as_timestamp(0) > 0 }}")}, marks=CRASHES),
     ("create_automation", {"cap_automation_write": "confirm"}, {"config": _automation(POWER)}),
     ("test_trigger", {"cap_config_read": "allow", "cap_automation_write": "allow"},
      {"trigger": {"trigger": "template", "value_template": POWER}, "timeout": 1}),
-    ("test_trigger", {"cap_config_read": "allow", "cap_automation_write": "allow"},
-     {"trigger": {"trigger": "template", "value_template": COMPUTED_SURROGATE}, "timeout": 1}),
+    pytest.param("test_trigger", {"cap_config_read": "allow", "cap_automation_write": "allow"},
+                 {"trigger": {"trigger": "template", "value_template": COMPUTED_SURROGATE}, "timeout": 1}, marks=CRASHES),
     ("create_script", {"cap_script_write": "confirm"},
      {"script_id": "probe", "config": {"sequence": [{"condition": "template", "value_template": POWER}]}}),
 ])
@@ -110,7 +111,7 @@ async def test_a_costly_or_crashing_template_costs_only_the_worker(hass, tool, c
     assert "CPU budget" in text or "exited unexpectedly" in text or "too long to compile" in text, text
 
 
-@pytest.mark.parametrize("template", [POWER, COMPUTED_SURROGATE])
+@pytest.mark.parametrize("template", [POWER, pytest.param(COMPUTED_SURROGATE, marks=CRASHES)])
 async def test_a_dashboard_card_template_costs_only_the_worker(hass, template):
     """A card's Jinja is checked before any approval, whose Preview would hand it to Core."""
     assert await async_setup_component(hass, "lovelace", {"lovelace": {}})

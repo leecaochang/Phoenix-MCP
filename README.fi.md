@@ -3,7 +3,7 @@
 [![HACS](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml)
 [![Hassfest](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml)
 [![Tests](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.7%2B-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io)
 
 
@@ -52,19 +52,21 @@ Ensimmäinen kertasi täällä? Avaa alla olevan käyttöönoton jälkeen **Phoe
 
 Home Assistant 2026.11:ssä tai uudemmassa:
 
-1. Avaa **Asetukset > Markkinapaikka** ja valitse **Lisää linkistä**.
-2. Syötä `https://github.com/leecaochang/Phoenix-MCP` ja valitse **Lisää**. Ensimmäisellä kerralla Markkinapaikka pyytää yhdistämään GitHubiin.
-3. Avaa Phoenix MCP ja valitse **Asenna**. Käynnistä Home Assistant uudelleen vain, jos sitä pyydetään.
+1. Avaa **Asetukset > Markkinapaikka**, valitse **Selaa** ja hae `Phoenix MCP`.
+2. Avaa Phoenix MCP ja valitse **Asenna**. Käynnistä Home Assistant uudelleen vain, jos sitä pyydetään.
 
-Kun päivität HACS:stä, Phoenix MCP siirtyy Markkinapaikkaan itsestään. Yhdistä siellä GitHubiin, jotta saat päivitykset jatkossakin.
+Kun päivität HACS:stä, Phoenix MCP siirtyy Markkinapaikkaan itsestään.
 
 ## Asennus HACS:n kautta
 
 Home Assistant 2026.10:ssä tai vanhemmassa:
 
-1. Avaa HACS -sovelluksessa oikean yläkulman valikko ja valitse **Mukautetut tietovarastot**.
-2. Anna `https://github.com/leecaochang/Phoenix-MCP` ja valitse kategoriaksi **Integraatio**, napsauta sitten **Lisää**.
-3. Etsi Phoenix MCP HACS -sovelluksen integraatioluettelosta, asenna se ja käynnistä Home Assistant uudelleen.
+1. Avaa HACS ja hae `Phoenix MCP`.
+2. Avaa Phoenix MCP, lataa se ja käynnistä Home Assistant uudelleen.
+
+Kummassakin tapauksessa tämä painike avaa Phoenix MCP -sivun omassa Home Assistant -asennuksessasi:
+
+[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
 
 Haluatko asentaa käsin? Kopioi `custom_components/phoenix_mcp`-kansio Home Assistant -konfiguraatiohakemistoosi `custom_components/phoenix_mcp`-polun alle ja käynnistä sitten uudelleen.
 

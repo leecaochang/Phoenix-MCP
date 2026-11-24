@@ -3,7 +3,7 @@
 [![HACS](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml)
 [![Hassfest](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml)
 [![Tests](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.7%2B-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io)
 
 
@@ -52,19 +52,21 @@ Phoenix MCP는 Home Assistant 내부에서만 실행되므로 별도의 서비�
 
 Home Assistant 2026.11 이상:
 
-1. **설정 > 마켓플레이스**로 이동하여 **링크로 추가**를 선택합니다.
-2. `https://github.com/leecaochang/Phoenix-MCP`를 입력하고 **추가**를 선택합니다. 처음에는 마켓플레이스가 GitHub 연결을 요청합니다.
-3. Phoenix MCP를 열고 **설치**를 선택합니다. Home Assistant를 다시 시작하라는 요청이 있을 때만 다시 시작하세요.
+1. **설정 > 마켓플레이스**로 이동하여 **둘러보기**를 선택하고 `Phoenix MCP`를 검색합니다.
+2. Phoenix MCP를 열고 **설치**를 선택합니다. Home Assistant를 다시 시작하라는 요청이 있을 때만 다시 시작하세요.
 
-HACS에서 업그레이드하면 Phoenix MCP는 자동으로 마켓플레이스로 옮겨집니다. 계속 업데이트를 받으려면 그곳에서 GitHub를 연결하세요.
+HACS에서 업그레이드하면 Phoenix MCP는 자동으로 마켓플레이스로 옮겨집니다.
 
 ## HACS를 통한 설치
 
 Home Assistant 2026.10 이하:
 
-1. HACS에서 오른쪽 위 메뉴를 열고 **사용자 지정 저장소**를 선택합니다.
-2. `https://github.com/leecaochang/Phoenix-MCP`를 입력하고 범주로 **통합 구성 요소**를 선택한 다음 **추가**를 클릭하세요.
-3. HACS 통합 구성 요소 목록에서 Phoenix MCP를 찾아 설치한 후 Home Assistant를 재시작하세요.
+1. HACS를 열고 `Phoenix MCP`를 검색합니다.
+2. Phoenix MCP를 열어 다운로드한 후 Home Assistant를 재시작하세요.
+
+어느 쪽이든 이 버튼을 누르면 내 Home Assistant에서 Phoenix MCP가 열립니다:
+
+[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
 
 수동으로 설치하고 싶으신가요? `custom_components/phoenix_mcp` 폴더를 Home Assistant 설정 디렉터리의 `custom_components/phoenix_mcp` 아래에 복사한 후 재시작하세요.
 

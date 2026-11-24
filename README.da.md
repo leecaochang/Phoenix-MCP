@@ -3,7 +3,7 @@
 [![HACS](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml)
 [![Hassfest](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml)
 [![Tests](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.7%2B-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io)
 
 
@@ -52,19 +52,21 @@ Første gang her? Efter opsætningen nedenfor skal du åbne panelet **Phoenix MC
 
 På Home Assistant 2026.11 eller nyere:
 
-1. Gå til **Indstillinger > Markedspladsen**, og vælg **Tilføj fra link**.
-2. Indtast `https://github.com/leecaochang/Phoenix-MCP`, og vælg **Tilføj**. Første gang beder Markedspladsen dig om at forbinde til GitHub.
-3. Åbn Phoenix MCP, og vælg **Installér**. Genstart kun Home Assistant, hvis det beder dig om det.
+1. Gå til **Indstillinger > Markedspladsen**, vælg **Gennemsé**, og søg efter `Phoenix MCP`.
+2. Åbn Phoenix MCP, og vælg **Installér**. Genstart kun Home Assistant, hvis det beder dig om det.
 
-Hvis du opgraderer fra HACS, flytter Phoenix MCP selv til Markedspladsen. Forbind til GitHub dér for at blive ved med at få opdateringer.
+Hvis du opgraderer fra HACS, flytter Phoenix MCP selv til Markedspladsen.
 
 ## Installer via HACS
 
 På Home Assistant 2026.10 eller ældre:
 
-1. Åbn menuen øverst til højre i HACS, og vælg **Brugerdefinerede repositories**.
-2. Indtast `https://github.com/leecaochang/Phoenix-MCP`, vælg **Integration** som kategori, og klik derefter på **Tilføj**.
-3. Find Phoenix MCP på HACS' integrationsliste, installér det, og genstart Home Assistant.
+1. Åbn HACS, og søg efter `Phoenix MCP`.
+2. Åbn Phoenix MCP, download det, og genstart Home Assistant.
+
+Med begge åbner denne knap Phoenix MCP i din Home Assistant:
+
+[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
 
 Vil du hellere installere manuelt? Kopiér mappen `custom_components/phoenix_mcp` til din Home Assistant-konfigurationsmappe under `custom_components/phoenix_mcp`, og genstart derefter.
 

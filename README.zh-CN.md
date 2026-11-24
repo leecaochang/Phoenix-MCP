@@ -3,7 +3,7 @@
 [![HACS](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml)
 [![Hassfest](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml)
 [![Tests](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.7%2B-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io)
 
 
@@ -64,19 +64,21 @@ Phoenix MCP 脱胎于一个被弃置的开源项目，它的名字也由此而�
 
 在 Home Assistant 2026.11 或更高版本上：
 
-1. 前往 **设置 > 市场**，然后选择 **从链接添加**。
-2. 输入 `https://github.com/leecaochang/Phoenix-MCP`，然后选择 **添加**。首次添加时，市场会要求您连接 GitHub。
-3. 打开 Phoenix MCP，选择 **安装**。仅在 Home Assistant 要求时才需要重新启动。
+1. 前往 **设置 > 市场**，选择 **浏览**，然后搜索 `Phoenix MCP`。
+2. 打开 Phoenix MCP，选择 **安装**。仅在 Home Assistant 要求时才需要重新启动。
 
-如果您从 HACS 升级，Phoenix MCP 会自动转到市场。请在那里连接 GitHub，以便继续获得更新。
+如果您从 HACS 升级，Phoenix MCP 会自动转到市场。
 
 ## 通过 HACS 安装
 
 在 Home Assistant 2026.10 或更早版本上：
 
-1. 在 HACS 中打开右上角菜单，然后选择 **自定义存储库**。
-2. 输入 `https://github.com/leecaochang/Phoenix-MCP`，类别选择**集成**，然后点击**添加**。
-3. 在 HACS 集成列表中找到 Phoenix MCP，安装后重新启动 Home Assistant。
+1. 打开 HACS，搜索 `Phoenix MCP`。
+2. 打开 Phoenix MCP，下载后重新启动 Home Assistant。
+
+无论使用哪一种，都可以通过此按钮在您的 Home Assistant 中打开 Phoenix MCP：
+
+[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
 
 希望手动安装？将 `custom_components/phoenix_mcp` 文件夹复制到 Home Assistant 配置目录下的 `custom_components/phoenix_mcp`，然后重新启动。
 

@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.install", "title": "安裝 Phoenix MCP", "parent": "topic.about", "order": 10, "keywords": ["安裝", "設定", "HACS", "Marketplace", "需求"], "sectionKeywords": { "requirements": ["版本", "最低"], "marketplace": ["從連結新增", "自訂儲存庫", "GitHub"], "hacs": ["自訂儲存庫", "下載"], "manual": ["custom_components", "複製"], "setup": ["新增整合", "裝置與服務"], "panel": ["側邊欄", "管理員"], "language": ["翻譯", "16 種語言"], "removing": ["解除安裝", "刪除", "移除整合"] } }
+{ "id": "topic.install", "title": "安裝 Phoenix MCP", "parent": "topic.about", "order": 10, "keywords": ["安裝", "設定", "HACS", "Marketplace", "需求"], "sectionKeywords": { "requirements": ["版本", "最低"], "marketplace": ["瀏覽", "搜尋", "預設商店"], "hacs": ["下載", "搜尋", "預設商店"], "manual": ["custom_components", "複製"], "setup": ["新增整合", "裝置與服務"], "panel": ["側邊欄", "管理員"], "language": ["翻譯", "16 種語言"], "removing": ["解除安裝", "刪除", "移除整合"] } }
 ---
 Phoenix MCP 是一個 Home Assistant 整合。安裝它、新增一次，它的面板就會出現在側邊欄中。
 
@@ -9,13 +9,13 @@ Home Assistant 2026.7.0 或更新版本。Phoenix 不需要安裝其他東西：
 
 ## 透過 Marketplace 安裝 {#marketplace}
 
-從 Home Assistant 2026.11 起，前往設定中的 Marketplace，選擇「從連結新增」。輸入 `https://github.com/leecaochang/Phoenix-MCP`，然後選擇「增加」。第一次新增時，Marketplace 會要求你連接 GitHub。開啟 Phoenix MCP，選擇「安裝」。只有在 Home Assistant 要求時才需要重新啟動。
+在 Home Assistant 2026.11 或更新版本上，前往設定中的 Marketplace，選擇「瀏覽」，然後搜尋 `Phoenix MCP`。選擇 Phoenix MCP，然後選擇「安裝」。如果 Home Assistant 需要重新啟動，Marketplace 會告訴你。
 
-如果你從 HACS 升級，Phoenix 會自動轉到 Marketplace。請在那裡連接 GitHub，以便繼續取得更新。
+如果你用 HACS 安裝了 Phoenix，把 Home Assistant 更新到 2026.11 或更新版本後，它會自動轉到 Marketplace。
 
 ## 使用 HACS 安裝 {#hacs}
 
-在 Home Assistant 2026.10 或更舊版本上，把 `https://github.com/leecaochang/Phoenix-MCP` 新增到 HACS，作為整合類型的自訂儲存庫。下載 Phoenix MCP，然後重新啟動 Home Assistant。HACS 會替你檢查 Home Assistant 版本。
+在 Home Assistant 2026.10 或更舊版本上，開啟 HACS，搜尋 `Phoenix MCP`。選擇 Phoenix MCP，選擇「下載」，然後重新啟動 Home Assistant。如果你的 Home Assistant 早於 2026.7.0，HACS 不會下載 Phoenix。
 
 ## 手動安裝 {#manual}
 

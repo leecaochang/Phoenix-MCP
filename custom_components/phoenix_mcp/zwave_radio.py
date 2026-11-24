@@ -94,7 +94,7 @@ def _route(hass: HomeAssistant, route: Any, names: Mapping[str, str]) -> tuple[d
     repeaters = []
     for repeater in getattr(route, "repeaters", None) or []:
         device_id = device_id_of(hass, repeater)
-        if device_id in names:
+        if device_id is not None and device_id in names:
             repeaters.append({"device_id": device_id, "name": names[device_id]})
         else:
             hidden = True
@@ -218,7 +218,7 @@ def project_network(hass: HomeAssistant, device_ids: Iterable[str], names: Mappi
     devices, weak, partial = [], [], False
     for node in nodes:
         device_id = device_id_of(hass, node)
-        if device_id not in names:
+        if device_id is None or device_id not in names:
             partial = True
             continue
         devices.append({"device_id": device_id, "name": names[device_id], "status": status(node),
@@ -292,20 +292,23 @@ def project_neighbors(hass: HomeAssistant, neighbors: Mapping[int, list[int]], d
         return seen
 
     whole = reachable(None)
+    # The name of each node the key may see, by node id.
+    visible = {node_id: names[device_id] for node_id, device_id in ids.items()
+               if device_id is not None and device_id in names}
     partial = False
     devices = []
     for node_id, device_id in ids.items():
-        if device_id not in names:
+        if node_id not in visible:
             partial = True
             continue
-        heard = sorted(names[ids[other]] for other in graph.get(node_id, ()) if ids.get(other) in names)
-        devices.append({"device_id": device_id, "name": names[device_id], "neighbours": heard,
+        neighbours = sorted(visible[other] for other in graph.get(node_id, ()) if other in visible)
+        devices.append({"device_id": device_id, "name": visible[node_id], "neighbours": neighbours,
                         "reaches_controller": node_id in whole})
-    depended = []
+    depended: list[dict[str, Any]] = []
     for relay in sorted(relays & whole - {root}):
-        cut = sorted(names[ids[other]] for other in whole - reachable(relay) - {relay} if ids.get(other) in names)
-        if cut and ids.get(relay) in names:
-            depended.append({"device_id": ids[relay], "name": names[ids[relay]], "cut_off_without_it": cut})
+        cut = sorted(visible[other] for other in whole - reachable(relay) - {relay} if other in visible)
+        if cut and relay in visible:
+            depended.append({"device_id": ids[relay], "name": visible[relay], "cut_off_without_it": cut})
     devices.sort(key=lambda row: str(row["name"]))
     depended.sort(key=lambda row: (-len(row["cut_off_without_it"]), str(row["name"])))
     return {"protocol": "zwave", "devices": devices[:MAX_NODES], "repeaters_others_depend_on": depended,

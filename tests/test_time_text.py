@@ -33,6 +33,7 @@ def _survives(body: str) -> subprocess.CompletedProcess:
                           cwd=Path(__file__).parents[1], check=False)
 
 
+@pytest.mark.crashes_interpreter
 def test_the_parser_itself_crashes_on_a_lone_surrogate():
     """The hazard the helper exists for; a parser that stops crashing retires it."""
     result = _survives("""

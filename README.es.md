@@ -3,7 +3,7 @@
 [![HACS](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml)
 [![Hassfest](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml)
 [![Tests](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.7%2B-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io)
 
 
@@ -52,19 +52,21 @@ El manual está integrado en el panel: abre el panel **Phoenix MCP** y elige **G
 
 En Home Assistant 2026.11 o posterior:
 
-1. Ve a **Configuración > Marketplace** y elige **Añadir desde enlace**.
-2. Introduce `https://github.com/leecaochang/Phoenix-MCP` y elige **Añadir**. La primera vez, Marketplace te pedirá que conecte GitHub.
-3. Abre Phoenix MCP y elige **Instalar**. Reinicia Home Assistant solo si te lo pide.
+1. Ve a **Configuración > Marketplace**, elige **Explorar** y busca `Phoenix MCP`.
+2. Abre Phoenix MCP y elige **Instalar**. Reinicia Home Assistant solo si te lo pide.
 
-Si actualizas desde HACS, Phoenix MCP pasa a Marketplace por sí solo. Conecta GitHub allí para seguir recibiendo actualizaciones.
+Si actualizas desde HACS, Phoenix MCP pasa a Marketplace por sí solo.
 
 ## Instalación mediante HACS
 
 En Home Assistant 2026.10 o anterior:
 
-1. En HACS, abre el menú de la esquina superior derecha y elige **Repositorios personalizados**.
-2. Introduce `https://github.com/leecaochang/Phoenix-MCP`, selecciona **Integración** como categoría y haz clic en **Añadir**.
-3. Encuentra Phoenix MCP en la lista de integraciones de HACS, instálalo y reinicia Home Assistant.
+1. Abre HACS y busca `Phoenix MCP`.
+2. Abre Phoenix MCP, descárgalo y reinicia Home Assistant.
+
+En ambos casos, este botón abre Phoenix MCP en tu Home Assistant:
+
+[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
 
 ¿Prefieres instalar manualmente? Copia la carpeta `custom_components/phoenix_mcp` en el directorio de configuración de Home Assistant, en `custom_components/phoenix_mcp`, y reinicia.
 
