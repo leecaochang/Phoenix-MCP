@@ -1735,7 +1735,8 @@
       "security_fix.mesa_on": "MESA im Modus Beratend einschalten",
       "matter_reinterview": "Matter-Gerät erneut interviewen",
       "matter_reinterview.device": "Matter-Gerät {label} erneut interviewen",
-      "matter_topology": "Matter-Netzwerk kartieren"
+      "matter_topology": "Matter-Netzwerk kartieren",
+      "security_fix.app_protect": "Gesicherten Modus für {name} einschalten"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2308,7 +2309,9 @@
       "matter_reinterview.device.title": "Matter-Gerät {label} erneut interviewen",
       "matter_reinterview.device.body": "Dadurch werden alle Attribute von {label} erneut gelesen. Ein batteriebetriebenes Gerät antwortet, sobald es das nächste Mal aufwacht.",
       "matter_topology.title": "Matter-Netzwerk kartieren",
-      "matter_topology.body": "Dadurch wird jedes Matter-Gerät erneut nach seinen Nachbarn gefragt. Das Thread-Netz ist währenddessen stärker ausgelastet."
+      "matter_topology.body": "Dadurch wird jedes Matter-Gerät erneut nach seinen Nachbarn gefragt. Das Thread-Netz ist währenddessen stärker ausgelastet.",
+      "security_fix.app_protect.body": "Die App {name} startet neu, falls sie läuft, und kann vollen Hardware-Zugriff, die Docker-API und die Prozesse des Hosts nicht mehr nutzen.",
+      "security_fix.app_protect.title": "Gesicherten Modus für {name} einschalten"
     },
     "common": {
       "after": "Nachher",
@@ -3347,7 +3350,7 @@
       "healthMakePreferred": "Eine Genehmigung einreihen, die dieses Thread-Netzwerk zum bevorzugten macht.",
       "healthTurnOnAvailability": "Eine Genehmigung einreihen, die Offline-Meldungen einschaltet und Zigbee2MQTT neu startet.",
       "healthRemoveUnused": "Eine Genehmigung einreihen, die diesen ungenutzten Helfer oder dieses Skript entfernt.",
-      "healthSecurityEnable": "Prüft auch Anmeldungen, Änderungen, Zugriff von außen, Geheimnisse in Dateien und Phoenix-Schlüssel. Befunde werden erklärt, nie von KI bewertet.",
+      "healthSecurityEnable": "Prüft auch Anmeldungen, Änderungen, Zugriff von außen, Apps, Geheimnisse in Dateien und Phoenix-Schlüssel. Befunde werden erklärt, nie von KI bewertet.",
       "healthRevokeKey": "Stellt eine Freigabe ein, die diesen ungenutzten Zugriffsschlüssel widerruft.",
       "healthRemoveSignIn": "Stellt eine Freigabe ein, die diese ungenutzte OAuth-Anmeldung entfernt.",
       "healthDeleteToken": "Stellt eine Freigabe ein, die dieses ungenutzte langlebige Zugriffstoken löscht.",
@@ -3359,7 +3362,8 @@
       "healthPlacesForgetAll": "Vergisst alle Orte. Der nächste Scan lernt sie neu, ohne sie zu melden.",
       "healthForgetPlace": "Vergisst diesen Ort. Wenn sich eine Sitzung weiterhin von dort anmeldet, meldet der nächste Scan sie erneut.",
       "healthSetOutside": "Fragt OSV nach Paketen benutzerdefinierter Integrationen, liest Core-Versionshinweise und lädt DB-IP-Standortdaten. Standardmäßig aus.",
-      "healthMapMatter": "Eine Kartierung des Matter-Netzwerks zur Genehmigung einreihen."
+      "healthMapMatter": "Eine Kartierung des Matter-Netzwerks zur Genehmigung einreihen.",
+      "healthProtectApp": "Stellt eine Freigabe ein, die den gesicherten Modus für diese App wieder einschaltet."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3905,7 +3909,48 @@
       "problemMatterUnreachable": "Der Matter-Server erreicht dieses Gerät nicht, obwohl seine Entitäten noch Werte zeigen",
       "mapMatter": "Matter-Netzwerk kartieren",
       "mapMatterExplain": "Die Kartierung fragt jedes Matter-Gerät nach seinen Nachbarn, um Router zu finden, von denen andere Geräte abhängen, und schwache Verbindungen. Das Thread-Netz ist währenddessen stärker ausgelastet, und sie läuft erst, nachdem du sie genehmigt hast.",
-      "evidenceRssi": "Bestes Signal (RSSI)"
+      "evidenceRssi": "Bestes Signal (RSSI)",
+      "sectionApps": "Apps",
+      "sectionCoreChanges": "Änderungen an Home Assistant",
+      "problemAppUnprotectedPowers": "Der gesicherte Modus ist aus, daher kann diese App vollen Hardware-Zugriff, die Docker-API oder die Prozesse des Hosts nutzen",
+      "problemAppUnprotected": "Der gesicherte Modus ist aus",
+      "problemAppSupervisorAdmin": "Diese App kann den Supervisor, Backups und andere Apps verwalten",
+      "problemAppOpenPort": "Diese App öffnet Ports im Heimnetz ohne die Anmeldung von Home Assistant",
+      "problemAppApparmorOff": "AppArmor ist für diese App aus",
+      "problemIntegrationOverridesCore": "Diese benutzerdefinierte Integration ersetzt die eingebaute Integration gleichen Namens",
+      "problemIntegrationReplacesCommand": "Diese benutzerdefinierte Integration beantwortet die eigenen WebSocket-Befehle von Home Assistant",
+      "problemIntegrationAuthProvider": "Diese benutzerdefinierte Integration fügt eine Anmeldemöglichkeit hinzu",
+      "problemIntegrationHttpMiddleware": "Diese benutzerdefinierte Integration sieht jede Anfrage an den Webserver von Home Assistant",
+      "problemIntegrationPatchesCore": "Diese benutzerdefinierte Integration ersetzt den Anmelde- oder Berechtigungscode von Home Assistant",
+      "manualReviewApp": "Prüfe in der Dokumentation der App, ob sie das braucht. Entferne die App, wenn du sie nicht mehr nutzt.",
+      "manualAppPort": "Prüfe, ob die App auf diesen Ports ein Passwort verlangt, oder lösche die Ports in den Netzwerkeinstellungen der App.",
+      "manualReviewIntegrationChange": "Prüfe, ob du dieser Integration vertraust. Um die Änderung rückgängig zu machen, entferne die Integration oder aktualisiere sie auf eine Version, die sie nicht vornimmt.",
+      "coverageNoApps": "(keine Apps in dieser Installation)",
+      "protectApp": "Schutz einschalten",
+      "protectAppExplain": "Die App startet neu, falls sie läuft. Es wartet auf deine Freigabe.",
+      "evidenceRepository": "Repository",
+      "evidenceAppState": "Zustand",
+      "evidenceRating": "Supervisor-Sicherheitsbewertung",
+      "ratingOutOf": "{rating} von 8",
+      "evidencePowers": "Angeforderte Rechte",
+      "evidencePorts": "Ports auf dem Host",
+      "evidenceVersion": "Version",
+      "evidenceCodeowners": "Codeverantwortliche",
+      "evidenceDocumentation": "Dokumentation",
+      "evidenceBuiltInCodeowners": "Codeverantwortliche der eingebauten Integration",
+      "evidenceBuiltInQuality": "Qualitätsskala der eingebauten Integration",
+      "evidenceConfigEntries": "Einträge, die sie jetzt nutzen",
+      "evidenceCommands": "Befehle",
+      "evidenceMiddlewares": "Middleware",
+      "evidenceProviders": "Anmeldeanbieter",
+      "evidencePatched": "Ersetzter Code",
+      "powerFullAccess": "Voller Hardware-Zugriff",
+      "powerDockerApi": "Docker-API",
+      "powerHostPid": "Host-Prozesse",
+      "appStarted": "Läuft",
+      "appStarting": "Startet",
+      "appStopped": "Gestoppt",
+      "appError": "Fehler"
     }
   },
   "notification": {

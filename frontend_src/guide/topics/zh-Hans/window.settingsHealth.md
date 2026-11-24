@@ -11,7 +11,7 @@
 
 ## {{label:health.securityEnableLabel}} {#security}
 
-让每次扫描都包含安全检查。它检查谁能从哪里登录 Home Assistant、有什么变化，以及 Home Assistant 能从外部通过什么方式访问。它还会检查 Phoenix 自身的访问，并找出写在文件中的秘密，只说明每个秘密所在的位置，从不显示其值。默认开启。
+让每次扫描都包含[安全检查](guide:topic.healthSecurity#checks)。它检查谁能登录 Home Assistant、从哪里登录，以及能通过什么方式访问它。它还会检查你的应用，以及取代 Home Assistant 部分功能的自定义集成。对于写在文件中的秘密，发现会显示它所在的位置，但从不显示值。默认开启。
 
 在 **{{label:health.setSections}}** 中的“{{label:health.securityTitle}}”下开启或关闭它的各个部分。关闭此开关会跳过这些部分，并隐藏“{{label:health.placesTitle}}”。
 

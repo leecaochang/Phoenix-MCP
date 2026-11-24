@@ -197,6 +197,10 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "Unauthorized": "0.0.0",
     },
     "homeassistant.components.homeassistant.scene": {"PLATFORM_SCHEMA": "0.0.0"},
+    "homeassistant.helpers.hassio": {
+        # The Security Checkup's apps section; verified present in the 2026.7.0 reference stack.
+        "is_hassio": "2026.7.0",
+    },
     "homeassistant.helpers.device_registry": {
         # Health tidy-ups skip service devices; verified present in the 2026.7.0 tag.
         "DeviceEntryType": "2026.7.0",

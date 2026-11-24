@@ -233,6 +233,8 @@ ALLOW_IDENTICAL = frozenset({
 # Chinese value such as "Token" pass silently.
 ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     "da": frozenset({
+        "panel.health.sectionApps",  # "Apps", Home Assistant's Danish term
+        "panel.health.evidenceVersion",  # "Version", the same word in this language
         "panel.health.evidenceClient",
         "panel.agentchat.healthUsing",
         "panel.health.setModel",
@@ -299,6 +301,9 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "de": frozenset({
+        "panel.health.sectionApps",  # "Apps", Home Assistant's German term
+        "panel.health.evidenceRepository",  # "Repository", Home Assistant's German term
+        "panel.health.evidenceVersion",  # "Version", the same word in this language
         "panel.health.evidenceClient",
         "panel.health.evidenceRestarts",
         "panel.health.colProblem",
@@ -361,6 +366,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepTest",               # "Test"
     }),
     "fi": frozenset({
+        "panel.health.powerDockerApi",  # "Docker API", as Home Assistant writes it
         "panel.settings.agentcliRegionAu",  # Region name or label spelled the same as English in this language.
         # Bare templates and shared technical fragments with no prose to translate.
         "panel.accessKeys.secondsShort",  # "{n}s", the seconds unit is "s" in Finnish
@@ -380,6 +386,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "fr": frozenset({
+        "panel.health.evidenceVersion",  # "Version", the same word in this language
+        "panel.health.evidenceDocumentation",  # "Documentation", the same word in this language
         "panel.health.evidenceClient",
         "panel.health.colSection",
         "panel.health.sectionBatteries",
@@ -423,6 +431,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.expiryMinutes",               # "Minutes"
     }),
     "es": frozenset({
+        "panel.health.appError",  # "Error", the same word in this language
         "panel.health.evidenceClient",
         "panel.routing.localAccount",  # "Local", the same word in this language
         "panel.settings.providerLocalSystemOne",  # "Local / System One", the same words in this language
@@ -574,6 +583,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.conversations.source.agentcli",  # "Agent Chat", a Phoenix product name
     }),
     "nl": frozenset({
+        "panel.health.sectionApps",  # "Apps", Home Assistant's Dutch term
         "panel.health.evidenceClient",
         "panel.health.evidenceRestarts",
         "panel.agentchat.healthUsing",

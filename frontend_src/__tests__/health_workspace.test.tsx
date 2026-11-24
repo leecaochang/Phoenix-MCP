@@ -517,6 +517,53 @@ describe("Health workspace", () => {
     window.history.pushState(null, "", "/");
   });
 
+  it("turns an app's protection back on from its finding, names its powers, and opens its own page", async () => {
+    getHealthReport.mockResolvedValue(report([finding("ap", {
+      section: "apps", problem: "app_unprotected_powers", severity: "high", name: "Tunnel", object_kind: "app",
+      object_id: "abc_tunnel", fixable: true, fix: { kind: "security_app_protect", tool: "fix_security_finding", target: "app_protect:abc_tunnel" },
+      evidence: { powers: ["full_access", "docker_api"], rating: 1, app_state: "started", repository: "Community apps", page: "/config/app/abc_tunnel" },
+    })]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    queueHealthFix.mockResolvedValue({ ref: "ap", outcome: "pending_approval", approval_id: "appr_9" });
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
+    const details = area("Details");
+    const protect = await within(details).findByRole("button", { name: "Turn protection on" });
+    expect(details).toHaveTextContent("Full hardware access");
+    expect(details).toHaveTextContent("Docker API");
+    expect(details).toHaveTextContent("1 of 8");
+    expect(details).toHaveTextContent("Running");
+    expect(details).toHaveTextContent("The app restarts if it is running");
+    fireEvent.click(protect);
+    await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("ap"));
+    fireEvent.click(within(details).getByRole("button", { name: "Open in Home Assistant" }));
+    expect(window.location.pathname).toBe("/config/app/abc_tunnel");
+    window.history.pushState(null, "", "/");
+  });
+
+  it("offers no page for an app Home Assistant has no device for, and opens a changed integration's page", async () => {
+    getHealthReport.mockResolvedValue(report([
+      finding("a2", { section: "apps", problem: "app_open_port", severity: "low", name: "Tokens", object_kind: "app",
+        object_id: "abc_tokens", manual: "app_port", evidence: { ports: ["4416/tcp"] } }),
+      finding("c1", { section: "core_changes", problem: "integration_overrides_core", severity: "low", name: "Solarman",
+        object_kind: "integration", object_id: "solarman", manual: "review_integration_change",
+        evidence: { version: "25.08.16", codeowners: ["@someone"], built_in_quality: "silver", config_entries: 1 } }),
+    ]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const details = area("Details");
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Tokens"))!).getAllByRole("cell")[0]);
+    await waitFor(() => expect(details).toHaveTextContent("4416/tcp"));
+    expect(within(details).queryByRole("button", { name: "Open in Home Assistant" })).toBeNull();
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Solarman"))!).getAllByRole("cell")[0]);
+    await waitFor(() => expect(details).toHaveTextContent("replaces the built-in integration"));
+    expect(details).toHaveTextContent("25.08.16");
+    fireEvent.click(within(details).getByRole("button", { name: "Open in Home Assistant" }));
+    expect(window.location.pathname).toBe("/config/integrations/integration/solarman");
+    window.history.pushState(null, "", "/");
+  });
+
   it("offers the Health workspace only while Health Checkup is on", () => {
     expect(WORKSPACE_IDS.indexOf("health")).toBe(WORKSPACE_IDS.indexOf("my") - 1);
     expect(workspaceEnabled("health", { health_enabled: false })).toBe(false);

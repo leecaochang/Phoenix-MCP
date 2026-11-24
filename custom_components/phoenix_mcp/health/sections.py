@@ -39,7 +39,7 @@ from .context import ScanContext
 from .control import control_map
 from .findings import Finding
 from . import outside as outside_lookups
-from . import security
+from . import apps as app_checks, core_changes as core_change_checks, security
 from .mesh import mesh as find_mesh_problems
 from .unused import unused as find_unused
 from .plausible import impossible_reading, stuck_reading
@@ -818,6 +818,16 @@ async def outside(ctx: ScanContext) -> list[Finding]:
     """Known vulnerabilities in custom integrations' packages, asked of OSV; Core release posts are read
     by the update review while this section is on."""
     return await outside_lookups.vulnerable_packages(ctx)
+
+
+async def apps(ctx: ScanContext) -> list[Finding]:
+    """Security Checkup: what each installed app is allowed to do."""
+    return await app_checks.apps(ctx)
+
+
+async def core_changes(ctx: ScanContext) -> list[Finding]:
+    """Security Checkup: custom integrations that replace parts of Home Assistant."""
+    return await core_change_checks.core_changes(ctx)
 
 
 async def phoenix(ctx: ScanContext) -> list[Finding]:

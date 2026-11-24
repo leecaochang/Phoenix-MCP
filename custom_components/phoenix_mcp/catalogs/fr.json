@@ -2031,7 +2031,8 @@
       "security_fix.mesa_on": "Activer MESA en mode Consultatif",
       "matter_reinterview": "Ré-interroger un appareil Matter",
       "matter_reinterview.device": "Ré-interroger l'appareil Matter {label}",
-      "matter_topology": "Cartographier le réseau Matter"
+      "matter_topology": "Cartographier le réseau Matter",
+      "security_fix.app_protect": "Activer le mode de protection pour {name}"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2661,7 +2662,9 @@
       "matter_reinterview.device.title": "Ré-interroger l'appareil Matter {label}",
       "matter_reinterview.device.body": "Cela relira tous les attributs de {label}. Un appareil sur batterie répond à son prochain réveil.",
       "matter_topology.title": "Cartographier le réseau Matter",
-      "matter_topology.body": "Cela redemandera à chaque appareil Matter ses voisins. Le maillage Thread est plus chargé pendant ce temps."
+      "matter_topology.body": "Cela redemandera à chaque appareil Matter ses voisins. Le maillage Thread est plus chargé pendant ce temps.",
+      "security_fix.app_protect.body": "L’application {name} redémarre si elle est en cours d’exécution et ne peut plus utiliser l’accès complet au matériel, l’API Docker ni les processus de l’hôte.",
+      "security_fix.app_protect.title": "Activer le mode de protection pour {name}"
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n’est exécutée et la qualité de routage d’un modèle n’est pas testée.",
@@ -3347,7 +3350,7 @@
       "healthMakePreferred": "Mettre en file une approbation qui rend ce réseau Thread préféré.",
       "healthTurnOnAvailability": "Mettre en file une approbation qui active le signalement hors ligne et redémarre Zigbee2MQTT.",
       "healthRemoveUnused": "Mettre en file une approbation qui retire cette entrée ou ce script inutilisé.",
-      "healthSecurityEnable": "Vérifie aussi les connexions, les changements, l’accès externe, les secrets dans les fichiers et les clés Phoenix. Les constats sont expliqués, jamais jugés par l’IA.",
+      "healthSecurityEnable": "Vérifie aussi les connexions, les changements, l’accès externe, les applications, les secrets dans les fichiers et les clés Phoenix. Les constats sont expliqués, jamais jugés par l’IA.",
       "healthRevokeKey": "Met en file une approbation qui révoque cette clé d’accès inutilisée.",
       "healthRemoveSignIn": "Met en file une approbation qui supprime cette connexion OAuth inutilisée.",
       "healthDeleteToken": "Met en file une approbation qui supprime ce jeton d’accès longue durée inutilisé.",
@@ -3359,7 +3362,8 @@
       "healthPlacesForgetAll": "Oublie tous les lieux. La prochaine analyse les réapprend sans les signaler.",
       "healthForgetPlace": "Oublie ce lieu. Si une session se connecte encore depuis celui-ci, la prochaine analyse la signale de nouveau.",
       "healthSetOutside": "Interroge OSV sur les paquets des intégrations personnalisées, lit les notes de Core et télécharge les données de localisation DB-IP. Désactivé par défaut.",
-      "healthMapMatter": "Mettre en file une cartographie du réseau Matter pour votre approbation."
+      "healthMapMatter": "Mettre en file une cartographie du réseau Matter pour votre approbation.",
+      "healthProtectApp": "Met en file une approbation qui réactive le mode de protection de cette application."
     },
     "guide": {
       "title": "Guide",
@@ -3905,7 +3909,48 @@
       "problemMatterUnreachable": "Le serveur Matter ne parvient pas à joindre cet appareil, bien que ses entités affichent encore des valeurs",
       "mapMatter": "Cartographier le réseau Matter",
       "mapMatterExplain": "La cartographie demande à chaque appareil Matter ses voisins, pour trouver les routeurs dont dépendent d'autres appareils et les liaisons faibles. Le maillage Thread est plus chargé pendant son exécution, et elle ne s'exécute qu'après votre approbation.",
-      "evidenceRssi": "Meilleur signal (RSSI)"
+      "evidenceRssi": "Meilleur signal (RSSI)",
+      "sectionApps": "Applications",
+      "sectionCoreChanges": "Modifications de Home Assistant",
+      "problemAppUnprotectedPowers": "Le mode de protection est désactivé, donc cette application peut utiliser l’accès complet au matériel, l’API Docker ou les processus de l’hôte",
+      "problemAppUnprotected": "Le mode de protection est désactivé",
+      "problemAppSupervisorAdmin": "Cette application peut gérer le Supervisor, les sauvegardes et d’autres applications",
+      "problemAppOpenPort": "Cette application ouvre des ports sur le réseau domestique sans la connexion de Home Assistant",
+      "problemAppApparmorOff": "AppArmor est désactivé pour cette application",
+      "problemIntegrationOverridesCore": "Cette intégration personnalisée remplace l’intégration native du même nom",
+      "problemIntegrationReplacesCommand": "Cette intégration personnalisée répond aux propres commandes WebSocket de Home Assistant",
+      "problemIntegrationAuthProvider": "Cette intégration personnalisée ajoute un moyen de se connecter",
+      "problemIntegrationHttpMiddleware": "Cette intégration personnalisée voit chaque requête adressée au serveur web de Home Assistant",
+      "problemIntegrationPatchesCore": "Cette intégration personnalisée remplace le code de connexion ou d’autorisations de Home Assistant",
+      "manualReviewApp": "Vérifiez dans sa documentation que l’application en a besoin. Supprimez l’application si vous ne l’utilisez plus.",
+      "manualAppPort": "Vérifiez que l’application demande un mot de passe sur ces ports, ou effacez les ports dans les paramètres réseau de l’application.",
+      "manualReviewIntegrationChange": "Vérifiez que vous faites confiance à cette intégration. Pour annuler la modification, supprimez l’intégration ou mettez-la à jour vers une version qui ne la fait pas.",
+      "coverageNoApps": "(aucune application sur cette installation)",
+      "protectApp": "Activer la protection",
+      "protectAppExplain": "L’application redémarre si elle est en cours d’exécution. Elle attend votre approbation.",
+      "evidenceRepository": "Dépôt",
+      "evidenceAppState": "État",
+      "evidenceRating": "Note de sécurité du Supervisor",
+      "ratingOutOf": "{rating} sur 8",
+      "evidencePowers": "Droits demandés",
+      "evidencePorts": "Ports sur l’hôte",
+      "evidenceVersion": "Version",
+      "evidenceCodeowners": "Responsables du code",
+      "evidenceDocumentation": "Documentation",
+      "evidenceBuiltInCodeowners": "Responsables du code de l’intégration native",
+      "evidenceBuiltInQuality": "Échelle de qualité de l’intégration native",
+      "evidenceConfigEntries": "Entrées qui l’utilisent désormais",
+      "evidenceCommands": "Commandes",
+      "evidenceMiddlewares": "Middleware",
+      "evidenceProviders": "Fournisseurs de connexion",
+      "evidencePatched": "Code remplacé",
+      "powerFullAccess": "Accès complet au matériel",
+      "powerDockerApi": "API Docker",
+      "powerHostPid": "Processus de l’hôte",
+      "appStarted": "En cours d’exécution",
+      "appStarting": "En cours de démarrage",
+      "appStopped": "Arrêtée",
+      "appError": "Erreur"
     }
   },
   "notification": {

@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.healthSecurity", "title": "The Security Checkup", "parent": "workspace.health", "order": 12, "keywords": ["security", "Security Checkup"], "sectionKeywords": { "checks": ["failed sign-in", "bans", "multi-factor", "administrators", "access token", "new user", "trusted networks", "trusted proxies", "webhook", "plain HTTP", "uptime monitor", "secrets.yaml", "password in YAML", "pass-through", "OAuth", "MESA off"], "sign-in-places": ["location", "country", "network owner", "DB-IP", "new place", "data center", "VPN", "Tailscale", "proxy", "tunnel", "forwarded headers", "reverse proxy", "X-Forwarded-For", "forget place"], "repairs": ["revoke key", "remove sign-in", "delete token", "turn MESA on", "make local only", "repair"] } }
+{ "id": "topic.healthSecurity", "title": "The Security Checkup", "parent": "workspace.health", "order": 12, "keywords": ["security", "Security Checkup"], "sectionKeywords": { "checks": ["failed sign-in", "bans", "multi-factor", "administrators", "access token", "new user", "trusted networks", "trusted proxies", "webhook", "plain HTTP", "uptime monitor", "secrets.yaml", "password in YAML", "pass-through", "OAuth", "MESA off", "app", "add-on", "protection mode", "Docker API", "AppArmor", "port", "custom integration", "override", "websocket command", "middleware", "sign-in provider"], "sign-in-places": ["location", "country", "network owner", "DB-IP", "new place", "data center", "VPN", "Tailscale", "proxy", "tunnel", "forwarded headers", "reverse proxy", "X-Forwarded-For", "forget place"], "repairs": ["revoke key", "remove sign-in", "delete token", "turn MESA on", "make local only", "turn protection on", "repair"] } }
 ---
 With the [Security Checkup](guide:window.settingsHealth#security) on, each scan also checks who can sign in to Home Assistant, from where, and how it can be reached. The agent can explain a security finding, but the [review](guide:window.healthSummary#review) never gives one a verdict.
 
@@ -10,6 +10,16 @@ With the [Security Checkup](guide:window.settingsHealth#security) on, each scan 
 - {{label:health.sectionExposure}}: sign-in through trusted networks, a trusted proxy range wider than a proxy needs, and webhook triggers open to the internet. It also reports an outside address on plain HTTP and a missing outside uptime monitor.
 - {{label:health.sectionSecrets}}: passwords, keys, and tokens written straight into YAML files, and web addresses that contain a user name and password. The finding shows the file, the line, and the key name, never the value.
 - {{label:health.sectionPhoenix}}: Phoenix's own keys and OAuth sign-ins unused for 90 days, pass-through keys with no expiry date, and MESA turned off.
+- {{label:health.sectionApps}}: apps with protection mode or AppArmor off, and apps that can manage the Supervisor and other apps. It also reports app ports open on your home network that don't use Home Assistant's sign-in.
+- {{label:health.sectionCoreChanges}}: custom integrations that replace a built-in integration or answer Home Assistant's own WebSocket commands. It also reports those that add a way to sign in, replace sign-in code, or see every request to Home Assistant's web server.
+
+## Apps and custom integrations {#apps}
+
+With protection mode off, an app that asks for full hardware access, the Docker API, or the host's processes can use them, so the finding ranks {{label:health.severityHigh}}. If the app asks for none of them, the finding ranks {{label:health.severityLow}}, because an update can add them later.
+
+Installations without the Supervisor have no apps, so the scan skips {{label:health.sectionApps}}.
+
+If a custom integration replaces a built-in one, you usually chose that on purpose. The finding shows both integrations' code owners, so you can tell whether it's the same project. While the replacement is installed, Home Assistant's fixes for the built-in integration no longer reach you. To keep the replacement, exclude it in [{{label:health.exclusionsTitle}}](guide:window.healthExclusions) so the scan skips it.
 
 ## Sign-in places {#sign-in-places}
 
@@ -37,7 +47,12 @@ Some security findings have a repair, which waits for your approval:
 - **{{label:health.deleteToken}}** for an unused long-lived access token
 - **{{label:health.turnOnMesa}}** when MESA is off
 - **{{label:health.makeLocalOnly}}** for a webhook trigger open to the internet
+- **{{label:health.protectApp}}** for an app with protection mode off
 
-Before a repair runs, Phoenix checks again that the key, sign-in, or token is still unused. A key that Assist, the Voice Agent, AI Task, or the Decisions entity uses never gets a repair.
+If the app is running, **{{label:health.protectApp}}** restarts it, because the Supervisor applies protection mode when an app starts.
 
-A pass-through key with no expiry date has no repair, because a key's expiry can't change after you create it. Create a new key with an expiry date, move the app to it, and revoke the old one.
+Before a repair runs, Phoenix checks again that its finding still applies and skips the repair if it no longer does.
+
+Phoenix never offers a repair for a key that Assist, the {{label:settings.voiceCard}}, AI Task, or the Decisions entity uses.
+
+A pass-through key with no expiry date has no repair, because you can't change a key's expiry date after you create it. Instead, create a new key with an expiry date and give it to the client that used the old one. Then revoke the old key.

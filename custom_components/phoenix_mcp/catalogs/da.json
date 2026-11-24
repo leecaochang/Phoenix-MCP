@@ -966,7 +966,9 @@
       "matter_reinterview.device.title": "Interview Matter-enheden {label} igen",
       "matter_reinterview.device.body": "Dette læser alle attributter for {label} igen. En batterienhed svarer, næste gang den vågner.",
       "matter_topology.title": "Kortlæg Matter-netværket",
-      "matter_topology.body": "Dette beder alle Matter-enheder om deres naboer igen. Thread-nettet er mere belastet, mens det kører."
+      "matter_topology.body": "Dette beder alle Matter-enheder om deres naboer igen. Thread-nettet er mere belastet, mens det kører.",
+      "security_fix.app_protect.body": "{name} genstarter, hvis den kører, og kan ikke længere bruge fuld adgang til hardware, Docker-API eller værtens processer.",
+      "security_fix.app_protect.title": "Slå beskyttelsestilstand til for {name}"
     },
     "approvals": {
       "approve": "Godkend",
@@ -1835,7 +1837,8 @@
       "security_fix.mesa_on": "Slå MESA til i tilstanden Rådgivende",
       "matter_reinterview": "Interview en Matter-enhed igen",
       "matter_reinterview.device": "Interview Matter-enheden {label} igen",
-      "matter_topology": "Kortlæg Matter-netværket"
+      "matter_topology": "Kortlæg Matter-netværket",
+      "security_fix.app_protect": "Slå beskyttelsestilstand til for {name}"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
@@ -3353,7 +3356,7 @@
       "healthMakePreferred": "Sæt en godkendelse i kø, der gør dette Thread-netværk til det foretrukne.",
       "healthTurnOnAvailability": "Sæt en godkendelse i kø, der slår offlinerapportering til og genstarter Zigbee2MQTT.",
       "healthRemoveUnused": "Sæt en godkendelse i kø, der fjerner denne ubrugte hjælper eller dette script.",
-      "healthSecurityEnable": "Tjek også logins, ændringer, adgang udefra, hemmeligheder i filer og Phoenix-nøgler. Fund forklares, vurderes aldrig af AI.",
+      "healthSecurityEnable": "Tjek også logins, ændringer, adgang udefra, apps, hemmeligheder i filer og Phoenix-nøgler. Fund forklares, vurderes aldrig af AI.",
       "healthRevokeKey": "Sæt en godkendelse i kø, der tilbagekalder denne ubrugte adgangsnøgle.",
       "healthRemoveSignIn": "Sæt en godkendelse i kø, der fjerner dette ubrugte OAuth-login.",
       "healthDeleteToken": "Sæt en godkendelse i kø, der sletter dette ubrugte langtidsgyldige adgangstoken.",
@@ -3365,7 +3368,8 @@
       "healthPlacesForgetAll": "Glem alle steder. Næste scanning lærer dem igen uden at rapportere dem.",
       "healthForgetPlace": "Glem dette sted. Hvis en session stadig logger ind derfra, rapporterer næste scanning den igen.",
       "healthSetOutside": "Spørger OSV om brugerdefinerede integrationers pakker, læser Core-udgivelsesnoter og henter DB-IP-placeringsdata. Slået fra som standard.",
-      "healthMapMatter": "Sæt én kortlægning af Matter-netværket i kø til din godkendelse."
+      "healthMapMatter": "Sæt én kortlægning af Matter-netværket i kø til din godkendelse.",
+      "healthProtectApp": "Sæt en godkendelse i kø, der slår beskyttelsestilstand til igen for denne app."
     },
     "guide": {
       "title": "Guide",
@@ -3911,7 +3915,48 @@
       "problemMatterUnreachable": "Matter-serveren kan ikke nå denne enhed, selvom dens entiteter stadig viser værdier",
       "mapMatter": "Kortlæg Matter-netværket",
       "mapMatterExplain": "Kortlægningen beder alle Matter-enheder om deres naboer for at finde routere, som andre enheder afhænger af, og svage forbindelser. Thread-nettet er mere belastet, mens det kører, og det kører kun, når du har godkendt det.",
-      "evidenceRssi": "Bedste signal (RSSI)"
+      "evidenceRssi": "Bedste signal (RSSI)",
+      "sectionApps": "Apps",
+      "sectionCoreChanges": "Ændringer i Home Assistant",
+      "problemAppUnprotectedPowers": "Beskyttelsestilstand er slået fra, så denne app kan bruge fuld adgang til hardware, Docker-API eller værtens processer",
+      "problemAppUnprotected": "Beskyttelsestilstand er slået fra",
+      "problemAppSupervisorAdmin": "Denne app kan administrere Supervisor, sikkerhedskopier og andre apps",
+      "problemAppOpenPort": "Denne app åbner porte på hjemmenetværket uden Home Assistants login",
+      "problemAppApparmorOff": "AppArmor er slået fra for denne app",
+      "problemIntegrationOverridesCore": "Denne brugerdefinerede integration erstatter den indbyggede integration med samme navn",
+      "problemIntegrationReplacesCommand": "Denne brugerdefinerede integration besvarer Home Assistants egne WebSocket-kommandoer",
+      "problemIntegrationAuthProvider": "Denne brugerdefinerede integration tilføjer en måde at logge ind på",
+      "problemIntegrationHttpMiddleware": "Denne brugerdefinerede integration ser alle forespørgsler til Home Assistants webserver",
+      "problemIntegrationPatchesCore": "Denne brugerdefinerede integration erstatter Home Assistants kode til login eller tilladelser",
+      "manualReviewApp": "Tjek i appens dokumentation, at den har brug for dette. Fjern appen, hvis du ikke længere bruger den.",
+      "manualAppPort": "Tjek, at appen beder om en adgangskode på disse porte, eller ryd portene i appens netværksindstillinger.",
+      "manualReviewIntegrationChange": "Tjek, at du har tillid til denne integration. For at fortryde ændringen skal du fjerne integrationen eller opdatere den til en version, der ikke foretager den.",
+      "coverageNoApps": "(ingen apps på denne installation)",
+      "protectApp": "Slå beskyttelse til",
+      "protectAppExplain": "Appen genstarter, hvis den kører. Den venter på din godkendelse.",
+      "evidenceRepository": "Repositorie",
+      "evidenceAppState": "Tilstand",
+      "evidenceRating": "Supervisor-sikkerhedsvurdering",
+      "ratingOutOf": "{rating} af 8",
+      "evidencePowers": "Rettigheder den beder om",
+      "evidencePorts": "Porte på værten",
+      "evidenceVersion": "Version",
+      "evidenceCodeowners": "Kodeejere",
+      "evidenceDocumentation": "Dokumentation",
+      "evidenceBuiltInCodeowners": "Den indbyggede integrations kodeejere",
+      "evidenceBuiltInQuality": "Den indbyggede integrations kvalitetsskala",
+      "evidenceConfigEntries": "Poster, der bruger den nu",
+      "evidenceCommands": "Kommandoer",
+      "evidenceMiddlewares": "Middleware",
+      "evidenceProviders": "Login-udbydere",
+      "evidencePatched": "Erstattet kode",
+      "powerFullAccess": "Fuld adgang til hardware",
+      "powerDockerApi": "Docker-API",
+      "powerHostPid": "Værtsprocesser",
+      "appStarted": "Kører",
+      "appStarting": "Starter",
+      "appStopped": "Stoppet",
+      "appError": "Fejl"
     }
   },
   "voice": {

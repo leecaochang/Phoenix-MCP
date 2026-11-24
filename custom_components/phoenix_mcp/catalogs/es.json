@@ -1087,7 +1087,8 @@
       "security_fix.mesa_on": "Activar MESA en modo Consultivo",
       "matter_reinterview": "Volver a entrevistar un dispositivo Matter",
       "matter_reinterview.device": "Volver a entrevistar el dispositivo Matter {label}",
-      "matter_topology": "Mapear la red Matter"
+      "matter_topology": "Mapear la red Matter",
+      "security_fix.app_protect": "Activar el modo de protección de {name}"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2556,7 +2557,9 @@
       "matter_reinterview.device.title": "Volver a entrevistar el dispositivo Matter {label}",
       "matter_reinterview.device.body": "Se volverán a leer todos los atributos de {label}. Un dispositivo de batería responde la próxima vez que se despierte.",
       "matter_topology.title": "Mapear la red Matter",
-      "matter_topology.body": "Se volverá a preguntar a cada dispositivo Matter por sus vecinos. La malla Thread estará más ocupada mientras tanto."
+      "matter_topology.body": "Se volverá a preguntar a cada dispositivo Matter por sus vecinos. La malla Thread estará más ocupada mientras tanto.",
+      "security_fix.app_protect.body": "{name} se reinicia si está en ejecución y ya no puede usar el acceso completo al hardware, la API de Docker ni los procesos del host.",
+      "security_fix.app_protect.title": "Activar el modo de protección de {name}"
     },
     "common": {
       "after": "Después",
@@ -3347,7 +3350,7 @@
       "healthMakePreferred": "Poner en cola una aprobación que hace preferida esta red Thread.",
       "healthTurnOnAvailability": "Poner en cola una aprobación que activa el aviso de desconexión y reinicia Zigbee2MQTT.",
       "healthRemoveUnused": "Poner en cola una aprobación que quita este ayudante o script sin usar.",
-      "healthSecurityEnable": "Comprueba también inicios de sesión, cambios, acceso externo, secretos en archivos y claves de Phoenix. Los hallazgos se explican, nunca los juzga la IA.",
+      "healthSecurityEnable": "Comprueba también inicios de sesión, cambios, acceso externo, aplicaciones, secretos en archivos y claves de Phoenix. Los hallazgos se explican, nunca los juzga la IA.",
       "healthRevokeKey": "Pone en cola una aprobación que revoca esta clave de acceso sin usar.",
       "healthRemoveSignIn": "Pone en cola una aprobación que quita este inicio de sesión OAuth sin usar.",
       "healthDeleteToken": "Pone en cola una aprobación que elimina este token de acceso de larga duración sin usar.",
@@ -3359,7 +3362,8 @@
       "healthPlacesForgetAll": "Olvida todos los lugares. El próximo análisis los vuelve a aprender sin informar de ellos.",
       "healthForgetPlace": "Olvida este lugar. Si una sesión sigue iniciándose desde él, el próximo análisis volverá a informar de ella.",
       "healthSetOutside": "Consulta a OSV los paquetes de integraciones personalizadas, lee notas de Core y descarga datos de ubicación de DB-IP. Desactivado por defecto.",
-      "healthMapMatter": "Poner en cola un mapeo de la red Matter para tu aprobación."
+      "healthMapMatter": "Poner en cola un mapeo de la red Matter para tu aprobación.",
+      "healthProtectApp": "Pone en cola una aprobación que vuelve a activar el modo de protección de esta aplicación."
     },
     "guide": {
       "title": "Guía",
@@ -3905,7 +3909,48 @@
       "problemMatterUnreachable": "El servidor Matter no puede comunicarse con este dispositivo, aunque sus entidades siguen mostrando valores",
       "mapMatter": "Mapear la red Matter",
       "mapMatterExplain": "El mapeo pregunta a cada dispositivo Matter por sus vecinos para encontrar los routers de los que dependen otros dispositivos y los enlaces débiles. La malla Thread está más ocupada mientras se ejecuta, y solo se ejecuta después de que lo apruebes.",
-      "evidenceRssi": "Mejor señal (RSSI)"
+      "evidenceRssi": "Mejor señal (RSSI)",
+      "sectionApps": "Aplicaciones",
+      "sectionCoreChanges": "Cambios en Home Assistant",
+      "problemAppUnprotectedPowers": "El modo de protección está desactivado, así que esta aplicación puede usar el acceso completo al hardware, la API de Docker o los procesos del host",
+      "problemAppUnprotected": "El modo de protección está desactivado",
+      "problemAppSupervisorAdmin": "Esta aplicación puede gestionar el Supervisor, las copias de seguridad y otras aplicaciones",
+      "problemAppOpenPort": "Esta aplicación abre puertos en la red doméstica sin el inicio de sesión de Home Assistant",
+      "problemAppApparmorOff": "AppArmor está desactivado para esta aplicación",
+      "problemIntegrationOverridesCore": "Esta integración personalizada reemplaza la integración incorporada del mismo nombre",
+      "problemIntegrationReplacesCommand": "Esta integración personalizada responde a los propios comandos WebSocket de Home Assistant",
+      "problemIntegrationAuthProvider": "Esta integración personalizada añade una forma de iniciar sesión",
+      "problemIntegrationHttpMiddleware": "Esta integración personalizada ve todas las solicitudes al servidor web de Home Assistant",
+      "problemIntegrationPatchesCore": "Esta integración personalizada reemplaza el código de inicio de sesión o de permisos de Home Assistant",
+      "manualReviewApp": "Comprueba en su documentación que la aplicación lo necesita. Elimina la aplicación si ya no la usas.",
+      "manualAppPort": "Comprueba que la aplicación pide una contraseña en estos puertos o borra los puertos en la configuración de red de la aplicación.",
+      "manualReviewIntegrationChange": "Comprueba que confías en esta integración. Para deshacer el cambio, elimina la integración o actualízala a una versión que no lo haga.",
+      "coverageNoApps": "(sin aplicaciones en esta instalación)",
+      "protectApp": "Activar protección",
+      "protectAppExplain": "La aplicación se reinicia si está en ejecución. Espera tu aprobación.",
+      "evidenceRepository": "Repositorio",
+      "evidenceAppState": "Estado",
+      "evidenceRating": "Clasificación de seguridad del Supervisor",
+      "ratingOutOf": "{rating} de 8",
+      "evidencePowers": "Permisos que solicita",
+      "evidencePorts": "Puertos en el host",
+      "evidenceVersion": "Versión",
+      "evidenceCodeowners": "Responsables del código",
+      "evidenceDocumentation": "Documentación",
+      "evidenceBuiltInCodeowners": "Responsables del código de la integración incorporada",
+      "evidenceBuiltInQuality": "Escala de calidad de la integración incorporada",
+      "evidenceConfigEntries": "Entradas que la usan ahora",
+      "evidenceCommands": "Comandos",
+      "evidenceMiddlewares": "Middleware",
+      "evidenceProviders": "Proveedores de inicio de sesión",
+      "evidencePatched": "Código reemplazado",
+      "powerFullAccess": "Acceso completo al hardware",
+      "powerDockerApi": "API de Docker",
+      "powerHostPid": "Procesos del host",
+      "appStarted": "En ejecución",
+      "appStarting": "Iniciándose",
+      "appStopped": "Detenida",
+      "appError": "Error"
     }
   },
   "notification": {

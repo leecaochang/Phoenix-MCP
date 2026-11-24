@@ -770,7 +770,9 @@
       "matter_reinterview.device.title": "重新詢問 Matter 裝置 {label}",
       "matter_reinterview.device.body": "這將重新讀取 {label} 的所有屬性。電池供電裝置會在下次喚醒時回應。",
       "matter_topology.title": "繪製 Matter 網路圖",
-      "matter_topology.body": "這將重新詢問每個 Matter 裝置的相鄰裝置。執行期間 Thread 網路會更繁忙。"
+      "matter_topology.body": "這將重新詢問每個 Matter 裝置的相鄰裝置。執行期間 Thread 網路會更繁忙。",
+      "security_fix.app_protect.body": "如果 {name} 正在執行，它會重新啟動，並且將無法再使用完全硬體存取、Docker API 或主機處理程序。",
+      "security_fix.app_protect.title": "為 {name} 開啟保護模式"
     },
     "approvals": {
       "approve": "核准",
@@ -1408,7 +1410,8 @@
       "security_fix.mesa_on": "以「建議」模式開啟 MESA",
       "matter_reinterview": "重新詢問 Matter 裝置",
       "matter_reinterview.device": "重新詢問 Matter 裝置 {label}",
-      "matter_topology": "繪製 Matter 網路圖"
+      "matter_topology": "繪製 Matter 網路圖",
+      "security_fix.app_protect": "為 {name} 開啟保護模式"
     },
     "inject": {
       "mesaProfile": "MESA 策略",
@@ -3353,7 +3356,7 @@
       "healthMakePreferred": "將把這個 Thread 網路設為偏好的核准加入佇列。",
       "healthTurnOnAvailability": "將開啟離線回報並重新啟動 Zigbee2MQTT 的核准加入佇列。",
       "healthRemoveUnused": "將移除這個未使用的輔助元素或腳本的核准加入佇列。",
-      "healthSecurityEnable": "同時檢查登入、變更、外部存取、檔案中的秘密和 Phoenix 金鑰。發現只做解釋，從不由 AI 判斷。",
+      "healthSecurityEnable": "同時檢查登入、變更、外部存取、應用程式、檔案中的秘密和 Phoenix 金鑰。發現只做解釋，從不由 AI 判斷。",
       "healthRevokeKey": "加入一個撤銷此未使用存取金鑰的核准。",
       "healthRemoveSignIn": "加入一個刪除此未使用 OAuth 登入的核准。",
       "healthDeleteToken": "加入一個刪除此未使用長期存取權杖的核准。",
@@ -3365,7 +3368,8 @@
       "healthPlacesForgetAll": "忘記所有地點。下一次掃描會重新學習，但不會回報它們。",
       "healthForgetPlace": "忘記此地點。如果仍有工作階段從那裡登入，下一次掃描會再次回報它。",
       "healthSetOutside": "向 OSV 查詢自訂整合的套件，讀取 Core 版本資訊，並下載 DB-IP 位置資料。預設關閉。",
-      "healthMapMatter": "將一次 Matter 網路圖繪製加入佇列，等待你的核准。"
+      "healthMapMatter": "將一次 Matter 網路圖繪製加入佇列，等待你的核准。",
+      "healthProtectApp": "加入一個為此應用程式重新開啟保護模式的核准。"
     },
     "guide": {
       "title": "指南",
@@ -3911,7 +3915,48 @@
       "problemMatterUnreachable": "Matter 伺服器無法連線此裝置，但它的實體仍顯示數值",
       "mapMatter": "繪製 Matter 網路圖",
       "mapMatterExplain": "繪製網路圖會詢問每個 Matter 裝置的相鄰裝置，以找出其他裝置依賴的路由器和弱連結。執行期間 Thread 網路會更繁忙，並且只在你核准後執行。",
-      "evidenceRssi": "最佳訊號（RSSI）"
+      "evidenceRssi": "最佳訊號（RSSI）",
+      "sectionApps": "應用程式",
+      "sectionCoreChanges": "對 Home Assistant 的變更",
+      "problemAppUnprotectedPowers": "保護模式已關閉，因此此應用程式可以使用完全硬體存取、Docker API 或主機處理程序",
+      "problemAppUnprotected": "保護模式已關閉",
+      "problemAppSupervisorAdmin": "此應用程式可以管理 Supervisor、備份和其他應用程式",
+      "problemAppOpenPort": "此應用程式在家用網路上開放通訊埠，且不經過 Home Assistant 的登入",
+      "problemAppApparmorOff": "此應用程式的 AppArmor 已關閉",
+      "problemIntegrationOverridesCore": "此自訂整合取代了同名的內建整合",
+      "problemIntegrationReplacesCommand": "此自訂整合會回應 Home Assistant 本身的 WebSocket 指令",
+      "problemIntegrationAuthProvider": "此自訂整合新增了一種登入方式",
+      "problemIntegrationHttpMiddleware": "此自訂整合能看到傳送至 Home Assistant 網頁伺服器的每個請求",
+      "problemIntegrationPatchesCore": "此自訂整合取代了 Home Assistant 的登入或權限程式碼",
+      "manualReviewApp": "請在應用程式的相關文件中確認它需要這樣做。如果不再使用此應用程式，請將其移除。",
+      "manualAppPort": "請確認應用程式在這些通訊埠上要求輸入密碼，或在應用程式的網路設定中清除這些通訊埠。",
+      "manualReviewIntegrationChange": "請確認您信任此整合。若要復原此變更，請移除該整合，或將其更新至不做此變更的版本。",
+      "coverageNoApps": "（此安裝中沒有應用程式）",
+      "protectApp": "開啟保護",
+      "protectAppExplain": "如果應用程式正在執行，它會重新啟動。它會等待你的核准。",
+      "evidenceRepository": "存放庫",
+      "evidenceAppState": "狀態",
+      "evidenceRating": "Supervisor 安全評級",
+      "ratingOutOf": "{rating}（共 8 級）",
+      "evidencePowers": "要求的特權",
+      "evidencePorts": "主機上的通訊埠",
+      "evidenceVersion": "版本",
+      "evidenceCodeowners": "程式碼負責人",
+      "evidenceDocumentation": "相關文件",
+      "evidenceBuiltInCodeowners": "內建整合的程式碼負責人",
+      "evidenceBuiltInQuality": "內建整合的品質等級",
+      "evidenceConfigEntries": "目前使用它的條目",
+      "evidenceCommands": "指令",
+      "evidenceMiddlewares": "中介軟體",
+      "evidenceProviders": "登入提供者",
+      "evidencePatched": "被取代的程式碼",
+      "powerFullAccess": "完全硬體存取",
+      "powerDockerApi": "Docker API 存取",
+      "powerHostPid": "主機處理程序",
+      "appStarted": "執行中",
+      "appStarting": "啟動中",
+      "appStopped": "已停止",
+      "appError": "錯誤"
     }
   },
   "voice": {

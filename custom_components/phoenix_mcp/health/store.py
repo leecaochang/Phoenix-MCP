@@ -19,11 +19,11 @@ _LOGGER = logging.getLogger(__name__)
 SECTIONS = (
     "devices", "silent", "system", "problems", "batteries", "updates", "integrations",
     "repairs", "statistics", "automations", "references", "control", "tidy", "radio", "logs", "database",
-    "signin", "access", "exposure", "secrets", "phoenix", "outside",
+    "signin", "access", "exposure", "secrets", "phoenix", "apps", "core_changes", "outside",
 )
 # The Security Checkup's sections, run only while it is switched on, and kept from the reviewing
 # model: they name users, sign-in addresses and tokens.
-SECURITY_SECTIONS = frozenset({"signin", "access", "exposure", "secrets", "phoenix"})
+SECURITY_SECTIONS = frozenset({"signin", "access", "exposure", "secrets", "phoenix", "apps", "core_changes"})
 # Sections a new install starts with switched off.
 # Outside lookups ask services outside the home, so an administrator turns them on.
 _SECTIONS_OFF_BY_DEFAULT: frozenset[str] = frozenset({"outside"})

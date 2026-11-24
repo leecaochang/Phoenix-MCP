@@ -152,7 +152,7 @@ def _area_group(fixes: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
 
 
 # Security Checkup repairs through the Health-only tool: each action changes one object its finding names.
-SECURITY_ACTIONS = ("revoke_key", "revoke_oauth", "delete_token", "mesa_on")
+SECURITY_ACTIONS = ("revoke_key", "revoke_oauth", "delete_token", "mesa_on", "app_protect")
 
 
 def security_fix(action: str, target: str) -> dict[str, str]:

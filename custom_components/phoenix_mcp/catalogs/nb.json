@@ -966,7 +966,9 @@
       "matter_reinterview.device.title": "Intervju Matter-enheten {label} på nytt",
       "matter_reinterview.device.body": "Dette leser alle attributtene til {label} på nytt. En batterienhet svarer neste gang den våkner.",
       "matter_topology.title": "Kartlegg Matter-nettverket",
-      "matter_topology.body": "Dette spør hver Matter-enhet om naboene dens på nytt. Thread-nettet er mer belastet mens det pågår."
+      "matter_topology.body": "Dette spør hver Matter-enhet om naboene dens på nytt. Thread-nettet er mer belastet mens det pågår.",
+      "security_fix.app_protect.body": "{name} starter på nytt hvis den kjører, og kan ikke lenger bruke full tilgang til maskinvare, Docker-API-et eller vertens prosesser.",
+      "security_fix.app_protect.title": "Slå på beskyttelsesmodus for {name}"
     },
     "approvals": {
       "approve": "Godkjenn",
@@ -1835,7 +1837,8 @@
       "security_fix.mesa_on": "Slå på MESA i modusen Rådgivende",
       "matter_reinterview": "Intervju en Matter-enhet på nytt",
       "matter_reinterview.device": "Intervju Matter-enheten {label} på nytt",
-      "matter_topology": "Kartlegg Matter-nettverket"
+      "matter_topology": "Kartlegg Matter-nettverket",
+      "security_fix.app_protect": "Slå på beskyttelsesmodus for {name}"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
@@ -3353,7 +3356,7 @@
       "healthMakePreferred": "Legg i kø en godkjenning som gjør dette Thread-nettverket foretrukket.",
       "healthTurnOnAvailability": "Legg i kø en godkjenning som slår på frakoblingsrapportering og starter Zigbee2MQTT på nytt.",
       "healthRemoveUnused": "Legg i kø en godkjenning som fjerner denne ubrukte hjelperen eller dette skriptet.",
-      "healthSecurityEnable": "Sjekk også pålogginger, endringer, tilgang utenfra, hemmeligheter i filer og Phoenix-nøkler. Funn forklares, vurderes aldri av AI.",
+      "healthSecurityEnable": "Sjekk også pålogginger, endringer, tilgang utenfra, apper, hemmeligheter i filer og Phoenix-nøkler. Funn forklares, vurderes aldri av AI.",
       "healthRevokeKey": "Legger i kø en godkjenning som tilbakekaller denne ubrukte tilgangsnøkkelen.",
       "healthRemoveSignIn": "Legger i kø en godkjenning som fjerner denne ubrukte OAuth-påloggingen.",
       "healthDeleteToken": "Legger i kø en godkjenning som sletter dette ubrukte langtidstokenet.",
@@ -3365,7 +3368,8 @@
       "healthPlacesForgetAll": "Glem alle steder. Neste skanning lærer dem på nytt uten å rapportere dem.",
       "healthForgetPlace": "Glem dette stedet. Hvis en økt fortsatt logger på derfra, rapporterer neste skanning den igjen.",
       "healthSetOutside": "Spør OSV om pakkene til tilpassede integrasjoner, leser Core-utgivelsesnotater og laster ned DB-IP-plasseringsdata. Av som standard.",
-      "healthMapMatter": "Sett én kartlegging av Matter-nettverket i kø for godkjenning."
+      "healthMapMatter": "Sett én kartlegging av Matter-nettverket i kø for godkjenning.",
+      "healthProtectApp": "Legger i kø en godkjenning som slår beskyttelsesmodus på igjen for denne appen."
     },
     "guide": {
       "title": "Veiledning",
@@ -3911,7 +3915,48 @@
       "problemMatterUnreachable": "Matter-serveren når ikke denne enheten, selv om entitetene fortsatt viser verdier",
       "mapMatter": "Kartlegg Matter-nettverket",
       "mapMatterExplain": "Kartleggingen spør hver Matter-enhet om naboene for å finne rutere som andre enheter er avhengige av, og svake forbindelser. Thread-nettet er mer belastet mens den pågår, og den kjører bare etter at du har godkjent den.",
-      "evidenceRssi": "Beste signal (RSSI)"
+      "evidenceRssi": "Beste signal (RSSI)",
+      "sectionApps": "Apper",
+      "sectionCoreChanges": "Endringer i Home Assistant",
+      "problemAppUnprotectedPowers": "Beskyttelsesmodus er av, så denne appen kan bruke full tilgang til maskinvare, Docker-API-et eller vertens prosesser",
+      "problemAppUnprotected": "Beskyttelsesmodus er av",
+      "problemAppSupervisorAdmin": "Denne appen kan administrere Supervisor, sikkerhetskopier og andre apper",
+      "problemAppOpenPort": "Denne appen åpner porter på hjemmenettverket uten Home Assistants pålogging",
+      "problemAppApparmorOff": "AppArmor er av for denne appen",
+      "problemIntegrationOverridesCore": "Denne tilpassede integrasjonen erstatter den innebygde integrasjonen med samme navn",
+      "problemIntegrationReplacesCommand": "Denne tilpassede integrasjonen svarer på Home Assistants egne WebSocket-kommandoer",
+      "problemIntegrationAuthProvider": "Denne tilpassede integrasjonen legger til en måte å logge på",
+      "problemIntegrationHttpMiddleware": "Denne tilpassede integrasjonen ser hver forespørsel til Home Assistants webserver",
+      "problemIntegrationPatchesCore": "Denne tilpassede integrasjonen erstatter Home Assistants kode for pålogging eller tillatelser",
+      "manualReviewApp": "Sjekk i dokumentasjonen at appen trenger dette. Fjern appen hvis du ikke bruker den lenger.",
+      "manualAppPort": "Sjekk at appen ber om passord på disse portene, eller fjern portene i appens nettverksinnstillinger.",
+      "manualReviewIntegrationChange": "Sjekk at du stoler på denne integrasjonen. For å angre endringen, fjern integrasjonen eller oppdater den til en versjon som ikke gjør den.",
+      "coverageNoApps": "(ingen apper på denne installasjonen)",
+      "protectApp": "Slå på beskyttelse",
+      "protectAppExplain": "Appen starter på nytt hvis den kjører. Den venter på godkjenningen din.",
+      "evidenceRepository": "Kodelager",
+      "evidenceAppState": "Tilstand",
+      "evidenceRating": "Sikkerhetsvurdering fra Supervisor",
+      "ratingOutOf": "{rating} av 8",
+      "evidencePowers": "Privilegier den ber om",
+      "evidencePorts": "Porter på verten",
+      "evidenceVersion": "Versjon",
+      "evidenceCodeowners": "Kodeeiere",
+      "evidenceDocumentation": "Dokumentasjon",
+      "evidenceBuiltInCodeowners": "Kodeeiere for den innebygde integrasjonen",
+      "evidenceBuiltInQuality": "Kvalitetsskala for den innebygde integrasjonen",
+      "evidenceConfigEntries": "Oppføringer som bruker den nå",
+      "evidenceCommands": "Kommandoer",
+      "evidenceMiddlewares": "Mellomvare",
+      "evidenceProviders": "Påloggingsleverandører",
+      "evidencePatched": "Erstattet kode",
+      "powerFullAccess": "Full tilgang til maskinvare",
+      "powerDockerApi": "Docker-API",
+      "powerHostPid": "Vertsprosesser",
+      "appStarted": "Kjører",
+      "appStarting": "Starter",
+      "appStopped": "Stoppet",
+      "appError": "Feil"
     }
   },
   "voice": {

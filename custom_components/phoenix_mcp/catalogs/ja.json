@@ -1636,7 +1636,8 @@
       "security_fix.mesa_on": "MESA を助言モードでオンにする",
       "matter_reinterview": "Matter デバイスを再インタビュー",
       "matter_reinterview.device": "Matter デバイス {label} を再インタビュー",
-      "matter_topology": "Matter ネットワークをマッピング"
+      "matter_topology": "Matter ネットワークをマッピング",
+      "security_fix.app_protect": "{name} の保護モードをオンにする"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2661,7 +2662,9 @@
       "matter_reinterview.device.title": "Matter デバイス {label} を再インタビュー",
       "matter_reinterview.device.body": "{label}のすべての属性を再度読み取ります。バッテリーデバイスは次に起動したときに応答します。",
       "matter_topology.title": "Matter ネットワークをマッピング",
-      "matter_topology.body": "すべての Matter デバイスに隣接デバイスを再度問い合わせます。実行中は Thread メッシュの負荷が高くなります。"
+      "matter_topology.body": "すべての Matter デバイスに隣接デバイスを再度問い合わせます。実行中は Thread メッシュの負荷が高くなります。",
+      "security_fix.app_protect.body": "{name} は実行中であれば再起動し、ハードウェアへのフルアクセス、Docker API、ホストのプロセスを使えなくなります。",
+      "security_fix.app_protect.title": "{name} の保護モードをオンにする"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",
@@ -3347,7 +3350,7 @@
       "healthMakePreferred": "この Thread ネットワークを優先にする承認をキューに追加します。",
       "healthTurnOnAvailability": "オフライン通知をオンにして Zigbee2MQTT を再起動する承認をキューに追加します。",
       "healthRemoveUnused": "この未使用のヘルパーまたはスクリプトを削除する承認をキューに追加します。",
-      "healthSecurityEnable": "サインイン、変更、外部からのアクセス、ファイル内のシークレット、Phoenix のキーも確認します。結果は説明されるだけで、AI が判断することはありません。",
+      "healthSecurityEnable": "サインイン、変更、外部からのアクセス、アプリ、ファイル内のシークレット、Phoenix のキーも確認します。結果は説明されるだけで、AI が判断することはありません。",
       "healthRevokeKey": "この未使用のアクセスキーを取り消す承認をキューに入れます。",
       "healthRemoveSignIn": "この未使用の OAuth ログインを削除する承認をキューに入れます。",
       "healthDeleteToken": "この未使用の長期アクセストークンを削除する承認をキューに入れます。",
@@ -3359,7 +3362,8 @@
       "healthPlacesForgetAll": "すべての場所を忘れます。次回のスキャンで報告せずに再び学習します。",
       "healthForgetPlace": "この場所を忘れます。まだそこからサインインしているセッションがあれば、次回のスキャンで再び報告します。",
       "healthSetOutside": "カスタム統合のパッケージを OSV に問い合わせ、Core のリリースノートを読み、DB-IP の位置データをダウンロードします。既定はオフ。",
-      "healthMapMatter": "Matter ネットワークのマップを一回、承認待ちに追加します。"
+      "healthMapMatter": "Matter ネットワークのマップを一回、承認待ちに追加します。",
+      "healthProtectApp": "このアプリの保護モードをオンに戻す承認をキューに入れます。"
     },
     "guide": {
       "title": "ガイド",
@@ -3905,7 +3909,48 @@
       "problemMatterUnreachable": "Matter サーバーはこのデバイスに到達できませんが、エンティティはまだ値を表示しています",
       "mapMatter": "Matter ネットワークをマップ",
       "mapMatterExplain": "マップを作ると、すべての Matter デバイスに隣接デバイスを問い合わせ、他のデバイスが依存しているルーターと弱いリンクを見つけます。実行中は Thread メッシュの負荷が高くなります。あなたが承認した後にだけ実行されます。",
-      "evidenceRssi": "最良の信号（RSSI）"
+      "evidenceRssi": "最良の信号（RSSI）",
+      "sectionApps": "アプリ",
+      "sectionCoreChanges": "Home Assistant への変更",
+      "problemAppUnprotectedPowers": "保護モードがオフのため、このアプリはハードウェアへのフルアクセス、Docker API、ホストのプロセスを使えます",
+      "problemAppUnprotected": "保護モードがオフです",
+      "problemAppSupervisorAdmin": "このアプリは Supervisor、バックアップ、他のアプリを管理できます",
+      "problemAppOpenPort": "このアプリは Home Assistant のログインを通さずにホームネットワーク上でポートを開いています",
+      "problemAppApparmorOff": "このアプリの AppArmor がオフです",
+      "problemIntegrationOverridesCore": "このカスタム統合は、同じ名前の組み込み統合を置き換えています",
+      "problemIntegrationReplacesCommand": "このカスタム統合は Home Assistant 自身の WebSocket コマンドに応答します",
+      "problemIntegrationAuthProvider": "このカスタム統合はログイン方法を追加します",
+      "problemIntegrationHttpMiddleware": "このカスタム統合には Home Assistant の Web サーバーへのすべてのリクエストが見えます",
+      "problemIntegrationPatchesCore": "このカスタム統合は Home Assistant のログインまたは権限のコードを置き換えています",
+      "manualReviewApp": "アプリのドキュメントで、これが必要かどうか確認してください。使わなくなったアプリは削除してください。",
+      "manualAppPort": "これらのポートでアプリがパスワードを求めるか確認するか、アプリのネットワーク設定でポートをクリアしてください。",
+      "manualReviewIntegrationChange": "この統合を信頼できるか確認してください。変更を元に戻すには、統合を削除するか、この変更を行わないバージョンに更新してください。",
+      "coverageNoApps": "（このインストールにはアプリなし）",
+      "protectApp": "保護をオンにする",
+      "protectAppExplain": "アプリが実行中なら再起動します。承認を待ちます。",
+      "evidenceRepository": "リポジトリ",
+      "evidenceAppState": "状態",
+      "evidenceRating": "Supervisor のセキュリティ評価",
+      "ratingOutOf": "8 段階中 {rating}",
+      "evidencePowers": "要求する特権",
+      "evidencePorts": "ホスト上のポート",
+      "evidenceVersion": "バージョン",
+      "evidenceCodeowners": "コードオーナー",
+      "evidenceDocumentation": "ドキュメント",
+      "evidenceBuiltInCodeowners": "組み込み統合のコードオーナー",
+      "evidenceBuiltInQuality": "組み込み統合の品質スケール",
+      "evidenceConfigEntries": "現在これを使っているエントリ",
+      "evidenceCommands": "コマンド",
+      "evidenceMiddlewares": "ミドルウェア",
+      "evidenceProviders": "ログインプロバイダー",
+      "evidencePatched": "置き換えられたコード",
+      "powerFullAccess": "ハードウェアへのフルアクセス",
+      "powerDockerApi": "Docker API へのアクセス",
+      "powerHostPid": "ホストのプロセス",
+      "appStarted": "実行中",
+      "appStarting": "開始中",
+      "appStopped": "停止",
+      "appError": "エラー"
     }
   },
   "notification": {

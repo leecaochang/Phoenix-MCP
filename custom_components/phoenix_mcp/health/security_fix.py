@@ -3,9 +3,11 @@
 ``fix_security_finding`` exists only for a Health grant, as ``get_health_finding`` does: no other
 access key sees or reaches it. Each action changes exactly the object its open finding names, and
 only after an administrator approves: revoke a Phoenix access key or OAuth sign-in nobody used for
-90 days, delete a Home Assistant long-lived access token nobody used for 90 days, or turn MESA on in
-Advisory mode. Every action checks again when it runs that its finding still holds, so an approval
-granted after the key was used, or MESA was turned on, changes nothing.
+90 days, delete a Home Assistant long-lived access token nobody used for 90 days, turn MESA on in
+Advisory mode, or turn an app's protection mode back on (restarting the app if it runs, since the
+Supervisor applies protection when the app starts). Every action checks again when it runs that its
+finding still holds, so an approval granted after the key was used, or MESA was turned on, changes
+nothing.
 
 A webhook trigger open to the internet is fixed through ``edit_automation`` (health/webhook_fix.py).
 """
@@ -30,6 +32,7 @@ from ..const import (
 from ..data import PhoenixData
 from ..request_authority import write_boundary
 from ..tool_common import _gate, _tool_error, _tool_success
+from .apps import supervisor_client
 from .fixes import SECURITY_ACTIONS
 
 # A key, sign-in or token unused this long may be removed (security.PHOENIX_IDLE_DAYS and
@@ -60,6 +63,17 @@ async def _token(hass: HomeAssistant, token_id: str) -> Any:
     return token if token is not None and token.token_type == _LONG_LIVED else None
 
 
+async def _app(hass: HomeAssistant, slug: str) -> Any:
+    """The app's current security settings from the Supervisor, or None when there is no such app."""
+    client = supervisor_client(hass)
+    if client is None:
+        return None
+    try:
+        return await client.addons.addon_info(slug)
+    except Exception:  # gone or unreachable: the repair no longer applies
+        return None
+
+
 async def _current(action: str, target: str, hass: HomeAssistant, data: PhoenixData) -> tuple[Any, str | None]:
     """What the action would change now, or why it no longer applies."""
     now = utcnow()
@@ -83,6 +97,11 @@ async def _current(action: str, target: str, hass: HomeAssistant, data: PhoenixD
         if target != "mesa" or data.store.get_settings().mesa_mode != MESA_MODE_OFF:
             return None, "MESA is already on."
         return target, None
+    if action == "app_protect":
+        app = await _app(hass, target)
+        if app is None or app.protected:
+            return None, "This app is gone or its protection mode is already on."
+        return app, None
     return None, "Unknown action."
 
 
@@ -103,9 +122,17 @@ def _diff(action: str, subject: Any) -> dict[str, Any]:
                 "target": {"type": "ha_token", "id": subject.id, "label": subject.client_name or "?"},
                 "preview": {"user": subject.user.name,
                             "last_used": subject.last_used_at.isoformat() if subject.last_used_at else None}}
+    if action == "app_protect":
+        return {"kind": "system_action", **_summary("security_fix.app_protect", name=subject.name or subject.slug),
+                "target": {"type": "app", "id": subject.slug, "label": subject.name or subject.slug},
+                "preview": {"protected": True, "restarts": _running(subject)}}
     return {"kind": "system_action", **_summary("security_fix.mesa_on"),
             "target": {"type": "system", "id": "mesa", "label": "MESA"},
             "preview": {"mesa_mode": MESA_MODE_ADVISORY}}
+
+
+def _running(app: Any) -> bool:
+    return str(getattr(app.state, "value", app.state)) in ("started", "startup")
 
 
 def _arguments(arguments: Any) -> tuple[str, str] | None:
@@ -122,7 +149,7 @@ async def run_security_fix(arguments: dict, access_key: AccessKeyRecord, hass: H
     """Queue one repair for an administrator's approval; refused when it no longer applies."""
     parsed = _arguments(arguments)
     if parsed is None:
-        return _tool_error("action must be one of revoke_key, revoke_oauth, delete_token or mesa_on, with the "
+        return _tool_error("action must be one of revoke_key, revoke_oauth, delete_token, mesa_on or app_protect, with the "
                            "finding's target."), "invalid_request", HEALTH_SECURITY_FIX_TOOL
     action, target = parsed
     subject, refusal = await _current(action, target, hass, data)
@@ -161,6 +188,21 @@ async def execute_security_fix(arguments: dict, access_key: AccessKeyRecord, has
     elif action == "delete_token":
         hass.auth.async_remove_refresh_token(subject)
         done = {"deleted_token": subject.client_name or "?"}
+    elif action == "app_protect":
+        # Local: the Supervisor client library matters only where the Supervisor runs.
+        from aiohasupervisor.models import AddonsSecurityOptions
+        client = supervisor_client(hass)
+        if client is None:
+            return _tool_error("This installation has no Supervisor."), "denied", HEALTH_SECURITY_FIX_TOOL
+        await client.addons.set_addon_security(subject.slug, AddonsSecurityOptions(protected=True))
+        done = {"protected_app": subject.name or subject.slug, "restarted": False}
+        if _running(subject):
+            # The Supervisor sets an app's powers when it starts, so protection holds only after a restart.
+            try:
+                await client.addons.restart_addon(subject.slug)
+                done["restarted"] = True
+            except Exception:  # protection is saved; it applies at the app's next start
+                done["restart_failed"] = True
     else:
         async with data.settings_update_lock:
             async with data.store.async_lock:

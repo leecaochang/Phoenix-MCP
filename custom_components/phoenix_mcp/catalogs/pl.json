@@ -790,7 +790,8 @@
       "security_fix.mesa_on": "Włącz MESA w trybie Doradczy",
       "matter_reinterview": "Przeprowadź ponowny wywiad z urządzeniem Matter",
       "matter_reinterview.device": "Przeprowadź ponowny wywiad z urządzeniem Matter {label}",
-      "matter_topology": "Zmapuj sieć Matter"
+      "matter_topology": "Zmapuj sieć Matter",
+      "security_fix.app_protect": "Włącz tryb ochrony aplikacji {name}"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -2804,7 +2805,9 @@
       "matter_reinterview.device.title": "Przeprowadź ponowny wywiad z urządzeniem Matter {label}",
       "matter_reinterview.device.body": "Spowoduje to ponowne odczytanie wszystkich atrybutów {label}. Urządzenie na baterie odpowie, gdy się następnym razem wybudzi.",
       "matter_topology.title": "Zmapuj sieć Matter",
-      "matter_topology.body": "Spowoduje to ponowne zapytanie każdego urządzenia Matter o jego sąsiadów. W tym czasie sieć Thread jest bardziej obciążona."
+      "matter_topology.body": "Spowoduje to ponowne zapytanie każdego urządzenia Matter o jego sąsiadów. W tym czasie sieć Thread jest bardziej obciążona.",
+      "security_fix.app_protect.body": "Aplikacja {name} uruchomi się ponownie, jeśli działa, i nie będzie już mogła używać pełnego dostępu do sprzętu, API Dockera ani procesów hosta.",
+      "security_fix.app_protect.title": "Włącz tryb ochrony aplikacji {name}"
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",
@@ -3502,7 +3505,7 @@
       "healthMakePreferred": "Dodaj do kolejki zatwierdzenie, które ustawia tę sieć Thread jako preferowaną.",
       "healthTurnOnAvailability": "Dodaj do kolejki zatwierdzenie, które włącza zgłaszanie stanu offline i uruchamia ponownie Zigbee2MQTT.",
       "healthRemoveUnused": "Dodaj do kolejki zatwierdzenie, które usuwa tego nieużywanego pomocnika lub skrypt.",
-      "healthSecurityEnable": "Sprawdza też logowania, zmiany, dostęp z zewnątrz, sekrety w plikach i klucze Phoenix. Wyniki są wyjaśniane, nigdy nie ocenia ich AI.",
+      "healthSecurityEnable": "Sprawdza też logowania, zmiany, dostęp z zewnątrz, aplikacje, sekrety w plikach i klucze Phoenix. Wyniki są wyjaśniane, nigdy nie ocenia ich AI.",
       "healthRevokeKey": "Dodaje do kolejki akceptację, która unieważnia ten nieużywany klucz dostępu.",
       "healthRemoveSignIn": "Dodaje do kolejki akceptację, która usuwa to nieużywane logowanie OAuth.",
       "healthDeleteToken": "Dodaje do kolejki akceptację, która usuwa ten nieużywany długoterminowy token dostępu.",
@@ -3514,7 +3517,8 @@
       "healthPlacesForgetAll": "Zapomina wszystkie miejsca. Następne skanowanie pozna je od nowa, nie zgłaszając ich.",
       "healthForgetPlace": "Zapomina to miejsce. Jeśli jakaś sesja nadal loguje się stamtąd, następne skanowanie znów ją zgłosi.",
       "healthSetOutside": "Pyta OSV o pakiety integracji niestandardowych, czyta informacje o wydaniach Core i pobiera dane lokalizacji DB-IP. Domyślnie wyłączone.",
-      "healthMapMatter": "Dodaj jedno mapowanie sieci Matter do kolejki do akceptacji."
+      "healthMapMatter": "Dodaj jedno mapowanie sieci Matter do kolejki do akceptacji.",
+      "healthProtectApp": "Dodaje do kolejki zatwierdzenie, które ponownie włącza tryb ochrony dla tej aplikacji."
     },
     "guide": {
       "title": "Przewodnik",
@@ -4078,7 +4082,48 @@
       "problemMatterUnreachable": "Serwer Matter nie może połączyć się z tym urządzeniem, choć jego encje wciąż pokazują wartości",
       "mapMatter": "Zmapuj sieć Matter",
       "mapMatterExplain": "Mapowanie pyta każde urządzenie Matter o jego sąsiadów, aby znaleźć routery, od których zależą inne urządzenia, oraz słabe połączenia. W tym czasie sieć Thread jest bardziej obciążona, a mapowanie działa dopiero po Twojej akceptacji.",
-      "evidenceRssi": "Najlepszy sygnał (RSSI)"
+      "evidenceRssi": "Najlepszy sygnał (RSSI)",
+      "sectionApps": "Aplikacje",
+      "sectionCoreChanges": "Zmiany w Home Assistant",
+      "problemAppUnprotectedPowers": "Tryb ochrony jest wyłączony, więc ta aplikacja może używać pełnego dostępu do sprzętu, API Dockera lub procesów hosta",
+      "problemAppUnprotected": "Tryb ochrony jest wyłączony",
+      "problemAppSupervisorAdmin": "Ta aplikacja może zarządzać Supervisorem, kopiami zapasowymi i innymi aplikacjami",
+      "problemAppOpenPort": "Ta aplikacja otwiera porty w sieci domowej bez logowania Home Assistant",
+      "problemAppApparmorOff": "AppArmor jest wyłączony dla tej aplikacji",
+      "problemIntegrationOverridesCore": "Ta integracja niestandardowa zastępuje wbudowaną integrację o tej samej nazwie",
+      "problemIntegrationReplacesCommand": "Ta integracja niestandardowa odpowiada na własne polecenia WebSocket Home Assistant",
+      "problemIntegrationAuthProvider": "Ta integracja niestandardowa dodaje sposób logowania",
+      "problemIntegrationHttpMiddleware": "Ta integracja niestandardowa widzi każde żądanie do serwera WWW Home Assistant",
+      "problemIntegrationPatchesCore": "Ta integracja niestandardowa zastępuje kod logowania lub uprawnień Home Assistant",
+      "manualReviewApp": "Sprawdź w dokumentacji aplikacji, czy tego potrzebuje. Usuń aplikację, jeśli już jej nie używasz.",
+      "manualAppPort": "Sprawdź, czy aplikacja wymaga hasła na tych portach, albo wyczyść porty w ustawieniach sieci aplikacji.",
+      "manualReviewIntegrationChange": "Sprawdź, czy ufasz tej integracji. Aby cofnąć zmianę, usuń integrację lub zaktualizuj ją do wersji, która jej nie wprowadza.",
+      "coverageNoApps": "(brak aplikacji w tej instalacji)",
+      "protectApp": "Włącz ochronę",
+      "protectAppExplain": "Aplikacja uruchomi się ponownie, jeśli działa. Czeka na Twoje zatwierdzenie.",
+      "evidenceRepository": "Repozytorium",
+      "evidenceAppState": "Stan",
+      "evidenceRating": "Ocena bezpieczeństwa Supervisora",
+      "ratingOutOf": "{rating} z 8",
+      "evidencePowers": "Żądane przywileje",
+      "evidencePorts": "Porty na hoście",
+      "evidenceVersion": "Wersja",
+      "evidenceCodeowners": "Właściciele kodu",
+      "evidenceDocumentation": "Dokumentacja",
+      "evidenceBuiltInCodeowners": "Właściciele kodu wbudowanej integracji",
+      "evidenceBuiltInQuality": "Skala jakości wbudowanej integracji",
+      "evidenceConfigEntries": "Wpisy, które jej teraz używają",
+      "evidenceCommands": "Polecenia",
+      "evidenceMiddlewares": "Oprogramowanie pośredniczące",
+      "evidenceProviders": "Dostawcy logowania",
+      "evidencePatched": "Zastąpiony kod",
+      "powerFullAccess": "Pełny dostęp do sprzętu",
+      "powerDockerApi": "API Dockera",
+      "powerHostPid": "Procesy hosta",
+      "appStarted": "Uruchomiono",
+      "appStarting": "Uruchamianie",
+      "appStopped": "Zatrzymano",
+      "appError": "Błąd"
     }
   }
 }

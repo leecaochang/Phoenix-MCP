@@ -966,7 +966,9 @@
       "matter_reinterview.device.title": "Haastattele Matter-laite {label} uudelleen",
       "matter_reinterview.device.body": "Tämä lukee kohteen {label} kaikki attribuutit uudelleen. Akkukäyttöinen laite vastaa, kun se seuraavan kerran herää.",
       "matter_topology.title": "Kartoita Matter-verkko",
-      "matter_topology.body": "Tämä kysyy jokaiselta Matter-laitteelta sen naapurit uudelleen. Thread-verkko on kuormitetumpi sillä aikaa."
+      "matter_topology.body": "Tämä kysyy jokaiselta Matter-laitteelta sen naapurit uudelleen. Thread-verkko on kuormitetumpi sillä aikaa.",
+      "security_fix.app_protect.body": "Sovellus {name} käynnistyy uudelleen, jos se on käynnissä, eikä voi enää käyttää täyttä käyttöoikeutta laitteistoon, Docker API:a tai isännän prosesseja.",
+      "security_fix.app_protect.title": "Ota suojaustila käyttöön sovellukselle {name}"
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -1835,7 +1837,8 @@
       "security_fix.mesa_on": "Ota MESA käyttöön Neuvova-tilassa",
       "matter_reinterview": "Haastattele Matter-laite uudelleen",
       "matter_reinterview.device": "Haastattele Matter-laite {label} uudelleen",
-      "matter_topology": "Kartoita Matter-verkko"
+      "matter_topology": "Kartoita Matter-verkko",
+      "security_fix.app_protect": "Ota suojaustila käyttöön sovellukselle {name}"
     },
     "inject": {
       "mesaProfile": "MESA-profiili",
@@ -3353,7 +3356,7 @@
       "healthMakePreferred": "Lisää jonoon hyväksyntä, joka tekee tästä Thread-verkosta ensisijaisen.",
       "healthTurnOnAvailability": "Lisää jonoon hyväksyntä, joka ottaa offline-ilmoitukset käyttöön ja käynnistää Zigbee2MQTT:n uudelleen.",
       "healthRemoveUnused": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän apurin tai skriptin.",
-      "healthSecurityEnable": "Tarkista myös kirjautumiset, muutokset, ulkoinen pääsy, tiedostojen salaisuudet ja Phoenix-avaimet. Havainnot selitetään, tekoäly ei arvioi niitä.",
+      "healthSecurityEnable": "Tarkista myös kirjautumiset, muutokset, ulkoinen pääsy, sovellukset, tiedostojen salaisuudet ja Phoenix-avaimet. Havainnot selitetään, tekoäly ei arvioi niitä.",
       "healthRevokeKey": "Lisää jonoon hyväksyntä, joka peruuttaa tämän käyttämättömän käyttöavaimen.",
       "healthRemoveSignIn": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän OAuth-kirjautumisen.",
       "healthDeleteToken": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän pitkäaikaisen käyttötunnuksen.",
@@ -3365,7 +3368,8 @@
       "healthPlacesForgetAll": "Unohtaa kaikki paikat. Seuraava skannaus oppii ne uudelleen ilmoittamatta niistä.",
       "healthForgetPlace": "Unohtaa tämän paikan. Jos jokin istunto kirjautuu yhä sieltä, seuraava skannaus ilmoittaa siitä taas.",
       "healthSetOutside": "Kysyy OSV:ltä mukautettujen integraatioiden paketeista, lukee Coren julkaisutiedot ja lataa DB-IP:n sijaintitiedot. Oletuksena pois.",
-      "healthMapMatter": "Lisää yksi Matter-verkon kartoitus jonoon hyväksyttäväksesi."
+      "healthMapMatter": "Lisää yksi Matter-verkon kartoitus jonoon hyväksyttäväksesi.",
+      "healthProtectApp": "Lisää jonoon hyväksyntä, joka ottaa suojaustilan uudelleen käyttöön tälle sovellukselle."
     },
     "guide": {
       "title": "Opas",
@@ -3911,7 +3915,48 @@
       "problemMatterUnreachable": "Matter-palvelin ei tavoita tätä laitetta, vaikka sen entiteetit näyttävät yhä arvoja",
       "mapMatter": "Kartoita Matter-verkko",
       "mapMatterExplain": "Kartoitus kysyy jokaiselta Matter-laitteelta sen naapurit löytääkseen reitittimet, joista muut laitteet riippuvat, ja heikot yhteydet. Thread-verkko on kuormitetumpi sen aikana, ja se suoritetaan vasta, kun olet hyväksynyt sen.",
-      "evidenceRssi": "Paras signaali (RSSI)"
+      "evidenceRssi": "Paras signaali (RSSI)",
+      "sectionApps": "Sovellukset",
+      "sectionCoreChanges": "Muutokset Home Assistantiin",
+      "problemAppUnprotectedPowers": "Suojaustila on pois käytöstä, joten tämä sovellus voi käyttää täyttä käyttöoikeutta laitteistoon, Docker API:a tai isännän prosesseja",
+      "problemAppUnprotected": "Suojaustila on pois käytöstä",
+      "problemAppSupervisorAdmin": "Tämä sovellus voi hallita Supervisoria, varmuuskopioita ja muita sovelluksia",
+      "problemAppOpenPort": "Tämä sovellus avaa portteja kotiverkkoon ilman Home Assistantin kirjautumista",
+      "problemAppApparmorOff": "AppArmor on pois käytöstä tälle sovellukselle",
+      "problemIntegrationOverridesCore": "Tämä mukautettu integraatio korvaa samannimisen sisäänrakennetun integraation",
+      "problemIntegrationReplacesCommand": "Tämä mukautettu integraatio vastaa Home Assistantin omiin WebSocket-komentoihin",
+      "problemIntegrationAuthProvider": "Tämä mukautettu integraatio lisää uuden kirjautumistavan",
+      "problemIntegrationHttpMiddleware": "Tämä mukautettu integraatio näkee jokaisen pyynnön Home Assistantin verkkopalvelimelle",
+      "problemIntegrationPatchesCore": "Tämä mukautettu integraatio korvaa Home Assistantin kirjautumis- tai käyttöoikeuskoodin",
+      "manualReviewApp": "Tarkista sovelluksen dokumentaatiosta, että se tarvitsee tätä. Poista sovellus, jos et enää käytä sitä.",
+      "manualAppPort": "Tarkista, että sovellus kysyy salasanaa näissä porteissa, tai tyhjennä portit sovelluksen verkkoasetuksista.",
+      "manualReviewIntegrationChange": "Tarkista, että luotat tähän integraatioon. Peru muutos poistamalla integraatio tai päivittämällä se versioon, joka ei tee sitä.",
+      "coverageNoApps": "(ei sovelluksia tässä asennuksessa)",
+      "protectApp": "Ota suojaus käyttöön",
+      "protectAppExplain": "Sovellus käynnistyy uudelleen, jos se on käynnissä. Se odottaa hyväksyntääsi.",
+      "evidenceRepository": "Tietovarasto",
+      "evidenceAppState": "Tila",
+      "evidenceRating": "Supervisorin turvallisuusluokitus",
+      "ratingOutOf": "{rating}/8",
+      "evidencePowers": "Pyydetyt oikeudet",
+      "evidencePorts": "Portit isännässä",
+      "evidenceVersion": "Versio",
+      "evidenceCodeowners": "Koodin omistajat",
+      "evidenceDocumentation": "Dokumentaatio",
+      "evidenceBuiltInCodeowners": "Sisäänrakennetun integraation koodin omistajat",
+      "evidenceBuiltInQuality": "Sisäänrakennetun integraation laatuasteikko",
+      "evidenceConfigEntries": "Sitä nyt käyttävät merkinnät",
+      "evidenceCommands": "Komennot",
+      "evidenceMiddlewares": "Väliohjelmistot",
+      "evidenceProviders": "Kirjautumisen tarjoajat",
+      "evidencePatched": "Korvattu koodi",
+      "powerFullAccess": "Täysi käyttöoikeus laitteistoon",
+      "powerDockerApi": "Docker API",
+      "powerHostPid": "Isännän prosessit",
+      "appStarted": "Käynnissä",
+      "appStarting": "Käynnistyy",
+      "appStopped": "Pysäytetty",
+      "appError": "Virhe"
     }
   },
   "voice": {

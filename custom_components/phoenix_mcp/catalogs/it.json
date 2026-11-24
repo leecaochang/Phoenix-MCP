@@ -822,7 +822,9 @@
       "matter_reinterview.device.title": "Interroga di nuovo il dispositivo Matter {label}",
       "matter_reinterview.device.body": "Verranno letti di nuovo tutti gli attributi di {label}. Un dispositivo a batteria risponde al prossimo risveglio.",
       "matter_topology.title": "Mappa la rete Matter",
-      "matter_topology.body": "Verranno chiesti di nuovo i vicini a ogni dispositivo Matter. La rete Thread è più occupata nel frattempo."
+      "matter_topology.body": "Verranno chiesti di nuovo i vicini a ogni dispositivo Matter. La rete Thread è più occupata nel frattempo.",
+      "security_fix.app_protect.body": "{name} si riavvia se è in esecuzione e non può più usare l'accesso completo all'hardware, l'API Docker o i processi dell'host.",
+      "security_fix.app_protect.title": "Attiva la modalità di protezione per {name}"
     },
     "mesaSuggestion": {
       "baseline_note": " Vietato corrisponde alla base integrata per questo dominio, quindi il profilo rende esplicita tale intenzione. Per consentire invece il controllo dell'agente con l'approvazione dell'amministratore, scegli Conferma nell'Editor dei profili prima di salvare; l'approvazione si applica quando MESA è applicato.",
@@ -2519,7 +2521,8 @@
       "security_fix.mesa_on": "Attiva MESA in modalità Consultiva",
       "matter_reinterview": "Interroga di nuovo un dispositivo Matter",
       "matter_reinterview.device": "Interroga di nuovo il dispositivo Matter {label}",
-      "matter_topology": "Mappa la rete Matter"
+      "matter_topology": "Mappa la rete Matter",
+      "security_fix.app_protect": "Attiva la modalità di protezione per {name}"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Puoi aggiungere altre autorizzazioni in seguito.",
@@ -3347,7 +3350,7 @@
       "healthMakePreferred": "Metti in coda un'approvazione che rende preferita questa rete Thread.",
       "healthTurnOnAvailability": "Metti in coda un'approvazione che attiva la segnalazione offline e riavvia Zigbee2MQTT.",
       "healthRemoveUnused": "Metti in coda un'approvazione che rimuove questo aiutante o script inutilizzato.",
-      "healthSecurityEnable": "Controlla anche accessi, modifiche, accesso esterno, segreti nei file e chiavi Phoenix. I risultati vengono spiegati, mai giudicati dall'IA.",
+      "healthSecurityEnable": "Controlla anche accessi, modifiche, accesso esterno, app, segreti nei file e chiavi Phoenix. I risultati vengono spiegati, mai giudicati dall'IA.",
       "healthRevokeKey": "Mette in coda un'approvazione che revoca questa chiave di accesso inutilizzata.",
       "healthRemoveSignIn": "Mette in coda un'approvazione che rimuove questo accesso OAuth inutilizzato.",
       "healthDeleteToken": "Mette in coda un'approvazione che elimina questo token di accesso a lunga durata inutilizzato.",
@@ -3359,7 +3362,8 @@
       "healthPlacesForgetAll": "Dimentica tutti i luoghi. La prossima analisi li impara di nuovo senza segnalarli.",
       "healthForgetPlace": "Dimentica questo luogo. Se una sessione accede ancora da lì, la prossima analisi la segnala di nuovo.",
       "healthSetOutside": "Chiede a OSV dei pacchetti delle integrazioni personalizzate, legge le note di Core e scarica i dati di posizione DB-IP. Spento di default.",
-      "healthMapMatter": "Metti in coda una mappatura della rete Matter per la tua approvazione."
+      "healthMapMatter": "Metti in coda una mappatura della rete Matter per la tua approvazione.",
+      "healthProtectApp": "Mette in coda un'approvazione che riattiva la modalità di protezione per questa app."
     },
     "guide": {
       "title": "Guida",
@@ -3905,7 +3909,48 @@
       "problemMatterUnreachable": "Il server Matter non raggiunge questo dispositivo, anche se le sue entità mostrano ancora dei valori",
       "mapMatter": "Mappa la rete Matter",
       "mapMatterExplain": "La mappatura chiede a ogni dispositivo Matter i suoi vicini, per trovare i router da cui dipendono altri dispositivi e i collegamenti deboli. La rete Thread è più occupata mentre è in corso, e viene eseguita solo dopo la tua approvazione.",
-      "evidenceRssi": "Segnale migliore (RSSI)"
+      "evidenceRssi": "Segnale migliore (RSSI)",
+      "sectionApps": "App",
+      "sectionCoreChanges": "Modifiche a Home Assistant",
+      "problemAppUnprotectedPowers": "La modalità di protezione è disattivata, quindi questa app può usare l'accesso completo all'hardware, l'API Docker o i processi dell'host",
+      "problemAppUnprotected": "La modalità di protezione è disattivata",
+      "problemAppSupervisorAdmin": "Questa app può gestire il Supervisor, i backup e le altre app",
+      "problemAppOpenPort": "Questa app apre porte sulla rete di casa senza passare dall'accesso di Home Assistant",
+      "problemAppApparmorOff": "AppArmor è disattivato per questa app",
+      "problemIntegrationOverridesCore": "Questa integrazione personalizzata sostituisce l'integrazione nativa con lo stesso nome",
+      "problemIntegrationReplacesCommand": "Questa integrazione personalizzata risponde ai comandi WebSocket propri di Home Assistant",
+      "problemIntegrationAuthProvider": "Questa integrazione personalizzata aggiunge un modo per accedere",
+      "problemIntegrationHttpMiddleware": "Questa integrazione personalizzata vede ogni richiesta al server web di Home Assistant",
+      "problemIntegrationPatchesCore": "Questa integrazione personalizzata sostituisce il codice di Home Assistant che gestisce l'accesso o le autorizzazioni",
+      "manualReviewApp": "Controlla nella documentazione che l'app ne abbia bisogno. Rimuovi l'app se non la usi più.",
+      "manualAppPort": "Controlla che l'app chieda una password su queste porte, oppure cancella le porte nelle impostazioni di rete dell'app.",
+      "manualReviewIntegrationChange": "Controlla di fidarti di questa integrazione. Per annullare la modifica, rimuovi l'integrazione o aggiornala a una versione che non la apporta.",
+      "coverageNoApps": "(nessuna app in questa installazione)",
+      "protectApp": "Attiva la protezione",
+      "protectAppExplain": "L'app si riavvia se è in esecuzione. Attende la tua approvazione.",
+      "evidenceRepository": "Archivio digitale",
+      "evidenceAppState": "Stato",
+      "evidenceRating": "Valutazione di sicurezza del Supervisor",
+      "ratingOutOf": "{rating} su 8",
+      "evidencePowers": "Poteri richiesti",
+      "evidencePorts": "Porte sull'host",
+      "evidenceVersion": "Versione",
+      "evidenceCodeowners": "Proprietari del codice",
+      "evidenceDocumentation": "Documentazione",
+      "evidenceBuiltInCodeowners": "Proprietari del codice dell'integrazione nativa",
+      "evidenceBuiltInQuality": "Scala di qualità dell'integrazione nativa",
+      "evidenceConfigEntries": "Voci che la usano ora",
+      "evidenceCommands": "Comandi",
+      "evidenceMiddlewares": "Middleware",
+      "evidenceProviders": "Provider di accesso",
+      "evidencePatched": "Codice sostituito",
+      "powerFullAccess": "Accesso completo all'hardware",
+      "powerDockerApi": "API Docker",
+      "powerHostPid": "Processi dell'host",
+      "appStarted": "In esecuzione",
+      "appStarting": "In avvio",
+      "appStopped": "Arrestato",
+      "appError": "Errore"
     }
   },
   "notification": {

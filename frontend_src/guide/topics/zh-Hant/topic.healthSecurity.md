@@ -1,7 +1,7 @@
 ---
-{ "id": "topic.healthSecurity", "title": "安全檢查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全檢查"], "sectionKeywords": { "checks": ["登入失敗", "封鎖", "多重身分驗證", "管理員", "存取權杖", "新使用者", "受信任網路", "信任代理伺服器", "Webhook", "未加密 HTTP", "運作時間監控", "secrets.yaml", "YAML 中的密碼", "直通模式", "OAuth", "MESA 關閉"], "sign-in-places": ["位置", "國家", "網路擁有者", "DB-IP", "新地點", "資料中心", "VPN", "Tailscale", "代理伺服器", "通道", "轉送標頭", "反向代理", "X-Forwarded-For", "忘記地點"], "repairs": ["撤銷金鑰", "刪除登入", "刪除權杖", "開啟 MESA", "僅限本機", "修復"] } }
+{ "id": "topic.healthSecurity", "title": "安全檢查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全檢查"], "sectionKeywords": { "checks": ["登入失敗", "封鎖", "多重身分驗證", "管理員", "存取權杖", "新使用者", "受信任網路", "信任代理伺服器", "Webhook", "未加密 HTTP", "運作時間監控", "secrets.yaml", "YAML 中的密碼", "直通模式", "OAuth", "MESA 關閉", "應用程式", "附加元件", "保護模式", "Docker API", "AppArmor", "連接埠", "自訂整合", "取代", "WebSocket 指令", "中介軟體", "登入提供者"], "sign-in-places": ["位置", "國家", "網路擁有者", "DB-IP", "新地點", "資料中心", "VPN", "Tailscale", "代理伺服器", "通道", "轉送標頭", "反向代理", "X-Forwarded-For", "忘記地點"], "repairs": ["撤銷金鑰", "刪除登入", "刪除權杖", "開啟 MESA", "僅限本機", "開啟保護", "修復"] } }
 ---
-開啟[安全檢查](guide:window.settingsHealth#security)後，每次掃描還會檢查誰能登入 Home Assistant、從哪裡登入，以及能如何連到它。代理可以解釋安全發現，但[審閱](guide:window.healthSummary#review)從不為安全發現給出判斷。
+開啟[安全檢查](guide:window.settingsHealth#security)後，每次掃描還會檢查誰能登入 Home Assistant、從哪裡登入，以及能如何連到它。智慧體可以解釋安全發現，但[審閱](guide:window.healthSummary#review)從不為安全發現給出判斷。
 
 ## 檢查的內容 {#checks}
 
@@ -10,6 +10,18 @@
 - {{label:health.sectionExposure}}：透過受信任網路登入、範圍過寬的信任代理伺服器，以及對網際網路開放的 Webhook 觸發器。它還回報使用未加密 HTTP 的外部位址和缺少外部運作時間監控。
 - {{label:health.sectionSecrets}}：直接寫在 YAML 檔案中的密碼、金鑰和權杖，以及包含使用者名稱和密碼的網址。該發現顯示檔案、行號和鍵名，從不顯示值。
 - {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 金鑰和 OAuth 登入、沒有到期日期的直通模式金鑰，以及關閉的 MESA。
+- {{label:health.sectionApps}}：關閉了保護模式或 AppArmor 的應用程式，以及能管理 Supervisor 和其他應用程式的應用程式。它還回報在家庭網路上開放、但不使用 Home Assistant 登入的應用程式連接埠。
+- {{label:health.sectionCoreChanges}}：取代內建整合或回應 Home Assistant 本身 WebSocket 指令的自訂整合。它還回報新增登入方式、取代登入程式碼，或能看到 Home Assistant 網頁伺服器每個請求的自訂整合。
+
+## 應用程式和自訂整合 {#apps}
+
+關閉保護模式後，要求完全硬體存取、Docker API 或主機處理程序的應用程式就能使用它們，因此該發現列為「{{label:health.severityHigh}}」。如果應用程式沒有要求其中任何一項，該發現列為「{{label:health.severityLow}}」，因為之後的更新可能會加上它們。
+
+沒有 Supervisor 的安裝沒有應用程式，因此掃描會略過「{{label:health.sectionApps}}」。
+
+如果自訂整合取代了內建整合，這通常是你刻意的選擇。該發現會顯示兩個整合的程式碼擁有者，讓你判斷它們是否屬於同一個專案。
+
+只要取代它的整合還安裝著，Home Assistant 對內建整合的修正就不會送達你這裡。要保留這個取代，請在[{{label:health.exclusionsTitle}}](guide:window.healthExclusions)中排除它，讓掃描略過它。
 
 ## 登入地點 {#sign-in-places}
 
@@ -37,7 +49,12 @@
 - **{{label:health.deleteToken}}**：用於未使用的長期存取權杖
 - **{{label:health.turnOnMesa}}**：用於 MESA 關閉時
 - **{{label:health.makeLocalOnly}}**：用於對網際網路開放的 Webhook 觸發器
+- **{{label:health.protectApp}}**：用於關閉了保護模式的應用程式
 
-修復執行前，Phoenix 會再次確認該金鑰、登入或權杖仍未被使用。Assist、語音智慧體、AI 任務或 Decisions 實體使用的金鑰永遠不會得到修復。
+如果應用程式正在執行，**{{label:health.protectApp}}** 會重新啟動它，因為 Supervisor 在應用程式啟動時才套用保護模式。
 
-沒有到期日期的直通模式金鑰沒有修復，因為金鑰建立後就無法變更到期日期。請建立一個帶到期日期的新金鑰，把應用程式改用新金鑰，然後撤銷舊金鑰。
+修復執行前，Phoenix 會再次確認其發現仍然成立，如果不再成立，就略過這次修復。
+
+Phoenix 從不為 Assist、{{label:settings.voiceCard}}、AI 任務或 Decisions 實體使用的金鑰提供修復。
+
+沒有到期日期的直通模式金鑰沒有修復，因為金鑰建立後就無法變更到期日期。請改為建立一個帶到期日期的新金鑰，並把它交給使用舊金鑰的用戶端。然後撤銷舊金鑰。

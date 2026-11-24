@@ -61,11 +61,13 @@ export const SECTION_KEYS: Record<string, string> = {
   exposure: "health.sectionExposure",
   secrets: "health.sectionSecrets",
   phoenix: "health.sectionPhoenix",
+  apps: "health.sectionApps",
+  core_changes: "health.sectionCoreChanges",
   outside: "health.sectionOutside",
 };
 
 /** The Security Checkup's sections, run only while it is switched on. */
-export const SECURITY_SECTIONS = new Set(["signin", "access", "exposure", "secrets", "phoenix"]);
+export const SECURITY_SECTIONS = new Set(["signin", "access", "exposure", "secrets", "phoenix", "apps", "core_changes"]);
 
 const PROBLEM_KEYS: Record<string, string> = {
   references_broken: "health.problemReferencesBroken",
@@ -154,6 +156,16 @@ const PROBLEM_KEYS: Record<string, string> = {
   phoenix_oauth_unused: "health.problemPhoenixOauthUnused",
   phoenix_mesa_off: "health.problemPhoenixMesaOff",
   package_vulnerable: "health.problemPackageVulnerable",
+  app_unprotected_powers: "health.problemAppUnprotectedPowers",
+  app_unprotected: "health.problemAppUnprotected",
+  app_supervisor_admin: "health.problemAppSupervisorAdmin",
+  app_open_port: "health.problemAppOpenPort",
+  app_apparmor_off: "health.problemAppApparmorOff",
+  integration_overrides_core: "health.problemIntegrationOverridesCore",
+  integration_replaces_command: "health.problemIntegrationReplacesCommand",
+  integration_auth_provider: "health.problemIntegrationAuthProvider",
+  integration_http_middleware: "health.problemIntegrationHttpMiddleware",
+  integration_patches_core: "health.problemIntegrationPatchesCore",
   helper_unused: "health.problemHelperUnused",
   script_unused: "health.problemScriptUnused",
   thread_no_credentials: "health.problemThreadNoCredentials",
@@ -200,6 +212,9 @@ const MANUAL_KEYS: Record<string, string> = {
   phoenix_mesa_on: "health.manualPhoenixMesaOn",
   update_custom_integration: "health.manualUpdateCustomIntegration",
   forwarded_headers: "health.manualForwardedHeaders",
+  review_app: "health.manualReviewApp",
+  app_port: "health.manualAppPort",
+  review_integration_change: "health.manualReviewIntegrationChange",
 };
 
 /** What the update review found, said beside the release link. */
@@ -228,6 +243,7 @@ const COVERAGE_REASON_KEYS: Record<string, string> = {
   model_answer: "health.coverageModelAnswer",
   no_zigbee: "health.coverageNoZigbee",
   no_radio: "health.coverageNoRadio",
+  no_apps: "health.coverageNoApps",
 };
 
 const STATUS_KEYS: Record<string, string> = {
@@ -640,6 +656,12 @@ function haPath(finding: HealthFinding): string | null {
       default: return null;
     }
   }
+  if (finding.section === "apps") {
+    // The app's own page, as the running Home Assistant routes it (it moved between versions).
+    const page = finding.evidence?.page;
+    return typeof page === "string" && page.startsWith("/") ? page : null;
+  }
+  if (finding.section === "core_changes") return `/config/integrations/integration/${id}`;
   if (SECURITY_SECTIONS.has(finding.section)) {
     // Where Home Assistant shows people, sessions and its own settings.
     if (finding.object_kind === "user") return "/config/users";
@@ -745,6 +767,36 @@ const EVIDENCE_KEYS: Record<string, string> = {
   locations: "health.evidenceLocations",
   unusual: "health.evidenceUnusual",
   proxy_addresses: "health.evidenceProxyAddresses",
+  repository: "health.evidenceRepository",
+  app_state: "health.evidenceAppState",
+  rating: "health.evidenceRating",
+  powers: "health.evidencePowers",
+  ports: "health.evidencePorts",
+  version: "health.evidenceVersion",
+  codeowners: "health.evidenceCodeowners",
+  documentation: "health.evidenceDocumentation",
+  built_in_codeowners: "health.evidenceBuiltInCodeowners",
+  built_in_quality: "health.evidenceBuiltInQuality",
+  config_entries: "health.evidenceConfigEntries",
+  commands: "health.evidenceCommands",
+  middlewares: "health.evidenceMiddlewares",
+  providers: "health.evidenceProviders",
+  patched: "health.evidencePatched",
+};
+
+/** What an app may do once its protection mode is off. */
+const POWER_KEYS: Record<string, string> = {
+  full_access: "health.powerFullAccess",
+  docker_api: "health.powerDockerApi",
+  host_pid: "health.powerHostPid",
+};
+
+/** An app's state as the Supervisor reports it. */
+const APP_STATE_KEYS: Record<string, string> = {
+  started: "health.appStarted",
+  startup: "health.appStarting",
+  stopped: "health.appStopped",
+  error: "health.appError",
 };
 
 /** Why a sign-in place ranks High. */
@@ -806,6 +858,11 @@ function evidenceValue(key: string, value: unknown) {
       return <li key={i}>{t("common.labelValue", { label: address, value: placeText(item) })}</li>;
     })}</ul>;
   }
+  if (key === "powers" && Array.isArray(value)) {
+    return <ul>{value.map((item) => <li key={String(item)}>{POWER_KEYS[String(item)] ? t(POWER_KEYS[String(item)]) : String(item)}</li>)}</ul>;
+  }
+  if (key === "app_state" && typeof value === "string") return APP_STATE_KEYS[value] ? t(APP_STATE_KEYS[value]) : value;
+  if (key === "rating" && typeof value === "number") return t("health.ratingOutOf", { rating: value });
   if ((key === "restarts" || key === "crashed") && Array.isArray(value)) {
     return <ul>{value.map((item, i) => <li key={i}>{formatDateTime(String(item))}</li>)}</ul>;
   }
@@ -919,6 +976,7 @@ const DIRECT_FIXES: Record<string, { label: string; help: string; explain: strin
   security_revoke_oauth: { label: "health.removeSignIn", help: "help.healthRemoveSignIn", explain: "health.removeSignInExplain" },
   security_delete_token: { label: "health.deleteToken", help: "help.healthDeleteToken", explain: "health.deleteTokenExplain" },
   security_mesa_on: { label: "health.turnOnMesa", help: "help.healthTurnOnMesa", explain: "health.turnOnMesaExplain" },
+  security_app_protect: { label: "health.protectApp", help: "help.healthProtectApp", explain: "health.protectAppExplain" },
   webhook_local_only: { label: "health.makeLocalOnly", help: "help.healthMakeLocalOnly", explain: "health.makeLocalOnlyExplain" },
 };
 

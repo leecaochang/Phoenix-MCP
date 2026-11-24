@@ -1247,7 +1247,8 @@
       "security_fix.mesa_on": "以“建议”模式开启 MESA",
       "matter_reinterview": "重新问询 Matter 设备",
       "matter_reinterview.device": "重新问询 Matter 设备 {label}",
-      "matter_topology": "绘制 Matter 网络图"
+      "matter_topology": "绘制 Matter 网络图",
+      "security_fix.app_protect": "为 {name} 开启保护模式"
     },
     "approvals": {
       "approve": "批准",
@@ -2661,7 +2662,9 @@
       "matter_reinterview.device.title": "重新问询 Matter 设备 {label}",
       "matter_reinterview.device.body": "这将重新读取 {label} 的所有属性。电池供电设备会在下次唤醒时响应。",
       "matter_topology.title": "绘制 Matter 网络图",
-      "matter_topology.body": "这将重新询问每个 Matter 设备的相邻设备。运行期间 Thread 网络会更繁忙。"
+      "matter_topology.body": "这将重新询问每个 Matter 设备的相邻设备。运行期间 Thread 网络会更繁忙。",
+      "security_fix.app_protect.body": "如果 {name} 正在运行，它会重启，并且将无法再使用完全硬件访问权限、Docker API 或主机进程。",
+      "security_fix.app_protect.title": "为 {name} 开启保护模式"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -3347,7 +3350,7 @@
       "healthMakePreferred": "将把这个 Thread 网络设为首选的审批加入队列。",
       "healthTurnOnAvailability": "将开启离线报告并重启 Zigbee2MQTT 的审批加入队列。",
       "healthRemoveUnused": "将移除这个未使用的辅助元素或脚本的审批加入队列。",
-      "healthSecurityEnable": "同时检查登录、变更、外部访问、文件中的秘密和 Phoenix 密钥。发现只做解释，从不由 AI 判断。",
+      "healthSecurityEnable": "同时检查登录、变更、外部访问、应用、文件中的秘密和 Phoenix 密钥。发现只做解释，从不由 AI 判断。",
       "healthRevokeKey": "加入一个撤销此未使用访问密钥的批准。",
       "healthRemoveSignIn": "加入一个删除此未使用 OAuth 登录的批准。",
       "healthDeleteToken": "加入一个删除此未使用长期访问令牌的批准。",
@@ -3359,7 +3362,8 @@
       "healthPlacesForgetAll": "忘记所有地点。下一次扫描会重新学习，但不会报告它们。",
       "healthForgetPlace": "忘记此地点。如果仍有会话从那里登录，下一次扫描会再次报告它。",
       "healthSetOutside": "向 OSV 查询自定义集成的软件包，读取 Core 发行说明，并下载 DB-IP 位置数据。默认关闭。",
-      "healthMapMatter": "将一次 Matter 网络图绘制加入队列，等待你的批准。"
+      "healthMapMatter": "将一次 Matter 网络图绘制加入队列，等待你的批准。",
+      "healthProtectApp": "加入一个为此应用重新开启保护模式的批准。"
     },
     "guide": {
       "title": "指南",
@@ -3905,7 +3909,48 @@
       "problemMatterUnreachable": "Matter 服务器无法连接此设备，但它的实体仍显示数值",
       "mapMatter": "绘制 Matter 网络图",
       "mapMatterExplain": "绘制网络图会询问每个 Matter 设备的相邻设备，以找出其他设备依赖的路由器和弱链路。运行期间 Thread 网络会更繁忙，并且只在你批准后运行。",
-      "evidenceRssi": "最佳信号（RSSI）"
+      "evidenceRssi": "最佳信号（RSSI）",
+      "sectionApps": "应用",
+      "sectionCoreChanges": "对 Home Assistant 的更改",
+      "problemAppUnprotectedPowers": "保护模式已关闭，因此此应用可以使用完全硬件访问权限、Docker API 或主机进程",
+      "problemAppUnprotected": "保护模式已关闭",
+      "problemAppSupervisorAdmin": "此应用可以管理 Supervisor、备份和其他应用",
+      "problemAppOpenPort": "此应用在家庭网络上开放端口，且不经过 Home Assistant 的登录",
+      "problemAppApparmorOff": "此应用的 AppArmor 已关闭",
+      "problemIntegrationOverridesCore": "此自定义集成取代了同名的内置集成",
+      "problemIntegrationReplacesCommand": "此自定义集成会应答 Home Assistant 自身的 WebSocket 命令",
+      "problemIntegrationAuthProvider": "此自定义集成添加了一种登录方式",
+      "problemIntegrationHttpMiddleware": "此自定义集成能看到发往 Home Assistant Web 服务器的每个请求",
+      "problemIntegrationPatchesCore": "此自定义集成取代了 Home Assistant 的登录或权限代码",
+      "manualReviewApp": "请在应用文档中确认它需要这样做。如果不再使用此应用，请将其移除。",
+      "manualAppPort": "请确认应用在这些端口上要求输入密码，或在应用的网络设置中清除这些端口。",
+      "manualReviewIntegrationChange": "请确认您信任此集成。要撤销此更改，请移除该集成，或将其更新到不做此更改的版本。",
+      "coverageNoApps": "（此安装中没有应用）",
+      "protectApp": "开启保护",
+      "protectAppExplain": "如果应用正在运行，它会重启。它会等待你的批准。",
+      "evidenceRepository": "存储库",
+      "evidenceAppState": "状态",
+      "evidenceRating": "Supervisor 安全评级",
+      "ratingOutOf": "{rating}（共 8 级）",
+      "evidencePowers": "请求的特权",
+      "evidencePorts": "主机上的端口",
+      "evidenceVersion": "版本",
+      "evidenceCodeowners": "代码负责人",
+      "evidenceDocumentation": "文档",
+      "evidenceBuiltInCodeowners": "内置集成的代码负责人",
+      "evidenceBuiltInQuality": "内置集成的品质等级",
+      "evidenceConfigEntries": "当前使用它的条目",
+      "evidenceCommands": "命令",
+      "evidenceMiddlewares": "中间件",
+      "evidenceProviders": "登录提供商",
+      "evidencePatched": "被取代的代码",
+      "powerFullAccess": "完全硬件访问权限",
+      "powerDockerApi": "Docker API 访问权限",
+      "powerHostPid": "主机进程",
+      "appStarted": "运行中",
+      "appStarting": "启动中",
+      "appStopped": "已停止",
+      "appError": "错误"
     }
   },
   "notification": {

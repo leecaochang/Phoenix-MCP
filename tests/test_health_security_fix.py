@@ -133,7 +133,7 @@ def test_a_call_must_name_its_finding_s_own_action_and_object(arguments, allowed
 
 
 def test_every_action_has_a_direct_fix_kind_that_runs_alone():
-    for action in ("revoke_key", "revoke_oauth", "delete_token", "mesa_on"):
+    for action in ("revoke_key", "revoke_oauth", "delete_token", "mesa_on", "app_protect"):
         kind = FIX_KINDS[f"security_{action}"]
         assert kind.tool == HEALTH_SECURITY_FIX_TOOL and kind.plan is False
         assert kind.direct is not None and kind.direct(fix_record(action, "x")) == {"action": action, "target": "x"}
@@ -249,3 +249,88 @@ async def test_the_webhook_call_turns_on_local_only_and_keeps_everything_else(ha
         "actions": [{"action": "light.turn_on", "target": {"entity_id": "light.hall"}}]}}
     assert await webhook_fix.webhook_local_only_call(hass, {"target": "quiet"}) is None
     assert await webhook_fix.webhook_local_only_call(hass, {"target": "gone"}) is None
+
+
+# Turning an app's protection mode back on ---------------------------------------------------------
+
+def _app(protected: bool = False, state: str = "started"):
+    from dataclasses import replace
+    from pathlib import Path
+    from aiohasupervisor.models import InstalledAddonComplete
+    raw = json.loads((Path(__file__).parent / "fixtures" / "supervisor" / "apps.json").read_text())
+    return replace(InstalledAddonComplete.from_dict(raw["info"]["396f0234_cloudflared"]), protected=protected,
+                   state=state)
+
+
+def _supervisor(monkeypatch, app, *, restart_fails: bool = False):
+    from custom_components.phoenix_mcp.health import apps
+    client = SimpleNamespace(addons=SimpleNamespace(
+        addon_info=AsyncMock(return_value=app) if app is not None else AsyncMock(side_effect=RuntimeError("gone")),
+        set_addon_security=AsyncMock(),
+        restart_addon=AsyncMock(side_effect=RuntimeError("busy") if restart_fails else None)))
+    monkeypatch.setattr(security_fix, "supervisor_client", lambda _hass: client)
+    monkeypatch.setattr(apps, "supervisor_client", lambda _hass: client)
+    return client
+
+
+_PROTECT = {"action": "app_protect", "target": "396f0234_cloudflared"}
+
+
+async def test_an_approved_protection_repair_turns_protection_on_and_restarts_a_running_app(
+        hass: HomeAssistant, monkeypatch):
+    from aiohasupervisor.models import AddonsSecurityOptions
+    client = _supervisor(monkeypatch, _app())
+    result, outcome, _ = await security_fix.execute_security_fix(_PROTECT, _grant(), hass, make_admin_data([]))
+    assert outcome == "allowed"
+    client.addons.set_addon_security.assert_awaited_once_with(
+        "396f0234_cloudflared", AddonsSecurityOptions(protected=True))
+    client.addons.restart_addon.assert_awaited_once_with("396f0234_cloudflared")
+    assert json.loads(result["content"][0]["text"]) == {"protected_app": "Cloudflared", "restarted": True}
+
+
+async def test_a_stopped_app_is_protected_without_a_restart(hass: HomeAssistant, monkeypatch):
+    client = _supervisor(monkeypatch, _app(state="stopped"))
+    result, outcome, _ = await security_fix.execute_security_fix(_PROTECT, _grant(), hass, make_admin_data([]))
+    assert outcome == "allowed" and json.loads(result["content"][0]["text"])["restarted"] is False
+    client.addons.set_addon_security.assert_awaited_once()
+    client.addons.restart_addon.assert_not_called()
+
+
+async def test_a_failed_restart_keeps_protection_and_says_so(hass: HomeAssistant, monkeypatch):
+    client = _supervisor(monkeypatch, _app(), restart_fails=True)
+    result, outcome, _ = await security_fix.execute_security_fix(_PROTECT, _grant(), hass, make_admin_data([]))
+    body = json.loads(result["content"][0]["text"])
+    assert outcome == "allowed" and body["restarted"] is False and body["restart_failed"] is True
+    client.addons.set_addon_security.assert_awaited_once()
+
+
+@pytest.mark.parametrize("app", ["protected", "gone", "no_supervisor"])
+async def test_the_repair_changes_nothing_once_it_no_longer_applies(hass: HomeAssistant, monkeypatch, app):
+    if app == "no_supervisor":
+        monkeypatch.setattr(security_fix, "supervisor_client", lambda _hass: None)
+        client = None
+    else:
+        client = _supervisor(monkeypatch, _app(protected=True) if app == "protected" else None)
+    for run in (security_fix.run_security_fix, security_fix.execute_security_fix):
+        _result, outcome, _ = await run(_PROTECT, _grant(), hass, make_admin_data([]))
+        assert outcome == "denied"
+    if client is not None:
+        client.addons.set_addon_security.assert_not_called()
+        client.addons.restart_addon.assert_not_called()
+
+
+async def test_the_protection_approval_names_the_app_and_the_restart(hass: HomeAssistant, monkeypatch):
+    _supervisor(monkeypatch, _app())
+    diff = security_fix._diff("app_protect", _app())
+    assert diff["target"] == {"type": "app", "id": "396f0234_cloudflared", "label": "Cloudflared"}
+    assert diff["preview"] == {"protected": True, "restarts": True}
+    assert security_fix._diff("app_protect", _app(state="stopped"))["preview"]["restarts"] is False
+
+
+async def test_the_protection_repair_waits_for_an_administrator(hass: HomeAssistant, monkeypatch):
+    client = _supervisor(monkeypatch, _app())
+    data = make_admin_data([])
+    with patch.object(security_fix, "_gate", AsyncMock(return_value=({"queued": True}, "pending", "x"))) as gate:
+        _result, outcome, _ = await security_fix.run_security_fix(_PROTECT, _grant(), hass, data)
+    assert outcome == "pending" and gate.await_args.kwargs["review"] is True
+    client.addons.set_addon_security.assert_not_called()

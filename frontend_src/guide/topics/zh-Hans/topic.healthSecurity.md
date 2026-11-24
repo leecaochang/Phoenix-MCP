@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.healthSecurity", "title": "安全检查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全检查"], "sectionKeywords": { "checks": ["登录失败", "封禁", "多重身份验证", "管理员", "访问令牌", "新用户", "受信任网络", "受信任代理", "Webhook", "未加密 HTTP", "在线监控", "secrets.yaml", "YAML 中的密码", "直通模式", "OAuth", "MESA 关闭"], "sign-in-places": ["位置", "国家", "网络所有者", "DB-IP", "新地点", "数据中心", "VPN", "Tailscale", "代理", "隧道", "转发头", "反向代理", "X-Forwarded-For", "忘记地点"], "repairs": ["撤销密钥", "删除登录", "删除令牌", "开启 MESA", "仅限本地", "修复"] } }
+{ "id": "topic.healthSecurity", "title": "安全检查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全检查"], "sectionKeywords": { "checks": ["登录失败", "封禁", "多重身份验证", "管理员", "访问令牌", "新用户", "受信任网络", "受信任代理", "Webhook", "未加密 HTTP", "在线监控", "secrets.yaml", "YAML 中的密码", "直通模式", "OAuth", "MESA 关闭", "应用", "加载项", "保护模式", "Docker API", "AppArmor", "端口", "自定义集成", "取代", "WebSocket 命令", "中间件", "登录提供方"], "sign-in-places": ["位置", "国家", "网络所有者", "DB-IP", "新地点", "数据中心", "VPN", "Tailscale", "代理", "隧道", "转发头", "反向代理", "X-Forwarded-For", "忘记地点"], "repairs": ["撤销密钥", "删除登录", "删除令牌", "开启 MESA", "仅限本地", "开启保护", "修复"] } }
 ---
 开启[安全检查](guide:window.settingsHealth#security)后，每次扫描还会检查谁能登录 Home Assistant、从哪里登录，以及能通过什么方式访问它。智能体可以解释安全发现，但[审阅](guide:window.healthSummary#review)从不对安全发现给出判断。
 
@@ -10,6 +10,18 @@
 - {{label:health.sectionExposure}}：通过受信任网络登录、超出代理所需的受信任代理范围，以及对互联网开放的 Webhook 触发器。它还报告使用未加密 HTTP 的外部地址，以及缺少外部在线监控。
 - {{label:health.sectionSecrets}}：直接写在 YAML 文件中的密码、密钥和令牌，以及包含用户名和密码的网址。发现会显示文件、行号和键名，从不显示值。
 - {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 自身密钥和 OAuth 登录、没有到期日期的直通模式密钥，以及关闭的 MESA。
+- {{label:health.sectionApps}}：关闭了保护模式或 AppArmor 的应用，以及能管理 Supervisor 和其他应用的应用。它还报告在家庭网络上开放、但不使用 Home Assistant 登录的应用端口。
+- {{label:health.sectionCoreChanges}}：取代内置集成或应答 Home Assistant 自身 WebSocket 命令的自定义集成。它还报告添加登录方式、取代登录代码，或能看到 Home Assistant 网页服务器每个请求的自定义集成。
+
+## 应用和自定义集成 {#apps}
+
+关闭保护模式后，请求完全硬件访问权限、Docker API 或主机进程的应用就能使用它们，因此该发现列为“{{label:health.severityHigh}}”。如果应用没有请求其中任何一项，该发现列为“{{label:health.severityLow}}”，因为以后的更新可能会加上它们。
+
+没有 Supervisor 的安装没有应用，因此扫描会跳过“{{label:health.sectionApps}}”。
+
+如果自定义集成取代了内置集成，这通常是你有意的选择。发现会显示两个集成的代码所有者，让你判断它们是否属于同一个项目。
+
+只要取代它的集成还装着，Home Assistant 对内置集成的修复就不会到达你这里。要保留这个取代，请在[{{label:health.exclusionsTitle}}](guide:window.healthExclusions)中排除它，让扫描跳过它。
 
 ## 登录地点 {#sign-in-places}
 
@@ -37,7 +49,12 @@
 - **{{label:health.deleteToken}}**：用于未使用的长期访问令牌
 - **{{label:health.turnOnMesa}}**：用于 MESA 已关闭时
 - **{{label:health.makeLocalOnly}}**：用于对互联网开放的 Webhook 触发器
+- **{{label:health.protectApp}}**：用于关闭了保护模式的应用
 
-修复运行前，Phoenix 会再次确认该密钥、登录或令牌仍未被使用。Assist、语音智能体、AI Task 或 Decisions 实体使用的密钥永远不会得到修复。
+如果应用正在运行，**{{label:health.protectApp}}** 会重启它，因为 Supervisor 在应用启动时才应用保护模式。
 
-没有到期日期的直通模式密钥没有修复，因为密钥的到期日期在创建后无法更改。请创建一个带到期日期的新密钥，把应用改用新密钥，然后撤销旧密钥。
+修复运行前，Phoenix 会再次确认其发现仍然成立，如果不再成立，就跳过这次修复。
+
+Phoenix 从不为 Assist、{{label:settings.voiceCard}}、AI Task 或 Decisions 实体使用的密钥提供修复。
+
+没有到期日期的直通模式密钥没有修复，因为密钥的到期日期在创建后无法更改。请改为创建一个带到期日期的新密钥，并把它交给使用旧密钥的客户端。然后撤销旧密钥。

@@ -966,7 +966,9 @@
       "matter_reinterview.device.title": "Intervjua Matter-enheten {label} igen",
       "matter_reinterview.device.body": "Detta läser alla attribut för {label} igen. En batterienhet svarar nästa gång den vaknar.",
       "matter_topology.title": "Kartlägg Matter-nätverket",
-      "matter_topology.body": "Detta frågar varje Matter-enhet om dess grannar igen. Thread-nätet är mer belastat medan det pågår."
+      "matter_topology.body": "Detta frågar varje Matter-enhet om dess grannar igen. Thread-nätet är mer belastat medan det pågår.",
+      "security_fix.app_protect.body": "Om {name} körs startas den om, och den kan inte längre använda fullständig åtkomst till hårdvara, Docker-API:t eller värdens processer.",
+      "security_fix.app_protect.title": "Slå på skyddsläget för {name}"
     },
     "approvals": {
       "approve": "Godkänn",
@@ -1835,7 +1837,8 @@
       "security_fix.mesa_on": "Slå på MESA i läget Rådgivande",
       "matter_reinterview": "Intervjua en Matter-enhet igen",
       "matter_reinterview.device": "Intervjua Matter-enheten {label} igen",
-      "matter_topology": "Kartlägg Matter-nätverket"
+      "matter_topology": "Kartlägg Matter-nätverket",
+      "security_fix.app_protect": "Slå på skyddsläget för {name}"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
@@ -3353,7 +3356,7 @@
       "healthMakePreferred": "Köa ett godkännande som gör det här Thread-nätverket föredraget.",
       "healthTurnOnAvailability": "Köa ett godkännande som slår på offlinerapportering och startar om Zigbee2MQTT.",
       "healthRemoveUnused": "Köa ett godkännande som tar bort den här oanvända hjälparen eller skriptet.",
-      "healthSecurityEnable": "Kontrollera också inloggningar, ändringar, åtkomst utifrån, hemligheter i filer och Phoenix-nycklar. Fynd förklaras, bedöms aldrig av AI.",
+      "healthSecurityEnable": "Kontrollera också inloggningar, ändringar, åtkomst utifrån, appar, hemligheter i filer och Phoenix-nycklar. Fynd förklaras, bedöms aldrig av AI.",
       "healthRevokeKey": "Köar ett godkännande som återkallar den här oanvända åtkomstnyckeln.",
       "healthRemoveSignIn": "Köar ett godkännande som tar bort den här oanvända OAuth-inloggningen.",
       "healthDeleteToken": "Köar ett godkännande som tar bort den här oanvända långlivade åtkomsttoken.",
@@ -3365,7 +3368,8 @@
       "healthPlacesForgetAll": "Glöm alla platser. Nästa skanning lär sig dem igen utan att rapportera dem.",
       "healthForgetPlace": "Glöm den här platsen. Om en session fortfarande loggar in därifrån rapporterar nästa skanning den igen.",
       "healthSetOutside": "Frågar OSV om anpassade integrationers paket, läser Core-versionsinformation och laddar ned DB-IP:s platsdata. Av som standard.",
-      "healthMapMatter": "Lägg en kartläggning av Matter-nätverket i kö för ditt godkännande."
+      "healthMapMatter": "Lägg en kartläggning av Matter-nätverket i kö för ditt godkännande.",
+      "healthProtectApp": "Köar ett godkännande som slår på skyddsläget igen för den här appen."
     },
     "guide": {
       "title": "Guide",
@@ -3911,7 +3915,48 @@
       "problemMatterUnreachable": "Matter-servern når inte den här enheten, trots att dess entiteter fortfarande visar värden",
       "mapMatter": "Kartlägg Matter-nätverket",
       "mapMatterExplain": "Kartläggningen frågar varje Matter-enhet om dess grannar för att hitta routrar som andra enheter är beroende av och svaga länkar. Thread-nätet är mer belastat medan den pågår, och den körs bara efter att du har godkänt den.",
-      "evidenceRssi": "Bästa signal (RSSI)"
+      "evidenceRssi": "Bästa signal (RSSI)",
+      "sectionApps": "Appar",
+      "sectionCoreChanges": "Ändringar i Home Assistant",
+      "problemAppUnprotectedPowers": "Skyddsläget är av, så den här appen kan använda fullständig åtkomst till hårdvara, Docker-API:t eller värdens processer",
+      "problemAppUnprotected": "Skyddsläget är av",
+      "problemAppSupervisorAdmin": "Den här appen kan hantera Supervisor, säkerhetskopior och andra appar",
+      "problemAppOpenPort": "Den här appen öppnar portar på hemnätverket utan Home Assistants inloggning",
+      "problemAppApparmorOff": "AppArmor är av för den här appen",
+      "problemIntegrationOverridesCore": "Den här anpassade integrationen ersätter den inbyggda integrationen med samma namn",
+      "problemIntegrationReplacesCommand": "Den här anpassade integrationen svarar på Home Assistants egna WebSocket-kommandon",
+      "problemIntegrationAuthProvider": "Den här anpassade integrationen lägger till ett sätt att logga in",
+      "problemIntegrationHttpMiddleware": "Den här anpassade integrationen ser varje begäran till Home Assistants webbserver",
+      "problemIntegrationPatchesCore": "Den här anpassade integrationen ersätter Home Assistants kod för inloggning eller behörigheter",
+      "manualReviewApp": "Kontrollera i appens dokumentation att den behöver detta. Ta bort appen om du inte längre använder den.",
+      "manualAppPort": "Kontrollera att appen frågar efter ett lösenord på de här portarna, eller rensa portarna i appens nätverksinställningar.",
+      "manualReviewIntegrationChange": "Kontrollera att du litar på den här integrationen. Ångra ändringen genom att ta bort integrationen eller uppdatera den till en version som inte gör den.",
+      "coverageNoApps": "(inga appar i den här installationen)",
+      "protectApp": "Slå på skydd",
+      "protectAppExplain": "Om appen körs startas den om. Den väntar på ditt godkännande.",
+      "evidenceRepository": "Arkiv",
+      "evidenceAppState": "Tillstånd",
+      "evidenceRating": "Supervisors säkerhetsklassificering",
+      "ratingOutOf": "{rating} av 8",
+      "evidencePowers": "Privilegier den begär",
+      "evidencePorts": "Portar på värden",
+      "evidenceVersion": "Versionsnummer",
+      "evidenceCodeowners": "Kodägare",
+      "evidenceDocumentation": "Dokumentation",
+      "evidenceBuiltInCodeowners": "Den inbyggda integrationens kodägare",
+      "evidenceBuiltInQuality": "Den inbyggda integrationens kvalitetsskala",
+      "evidenceConfigEntries": "Poster som använder den nu",
+      "evidenceCommands": "Kommandon",
+      "evidenceMiddlewares": "Mellanprogramvara",
+      "evidenceProviders": "Inloggningsleverantörer",
+      "evidencePatched": "Ersatt kod",
+      "powerFullAccess": "Fullständig åtkomst till hårdvara",
+      "powerDockerApi": "Docker-API",
+      "powerHostPid": "Värdens processer",
+      "appStarted": "Igång",
+      "appStarting": "Startar",
+      "appStopped": "Stoppad",
+      "appError": "Fel"
     }
   },
   "voice": {

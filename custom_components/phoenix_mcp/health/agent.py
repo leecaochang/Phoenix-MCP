@@ -52,14 +52,15 @@ def security_fix_tool() -> dict[str, Any]:
             "Repair a Security Checkup finding of the current Health scan, after an administrator approves: "
             "revoke_key revokes a Phoenix access key unused for 90 days, revoke_oauth removes an OAuth sign-in "
             "unused for 90 days, delete_token deletes a Home Assistant long-lived access token unused for 90 days, "
-            "and mesa_on turns MESA on in Advisory mode. Use the action and target the finding's fix names."
+            "mesa_on turns MESA on in Advisory mode, and app_protect turns an app's protection mode on and restarts "
+            "it if it runs. Use the action and target the finding's fix names."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "action": {"type": "string", "enum": list(SECURITY_ACTIONS)},
                 "target": {"type": "string", "maxLength": 128,
-                           "description": "The key, sign-in or token id from the finding's fix; 'mesa' for mesa_on."},
+                           "description": "The key, sign-in, token or app id from the finding's fix; 'mesa' for mesa_on."},
             },
             "required": ["action", "target"],
             "additionalProperties": False,

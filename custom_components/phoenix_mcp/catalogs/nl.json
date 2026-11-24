@@ -780,7 +780,8 @@
       "security_fix.mesa_on": "MESA aanzetten in de modus Adviserend",
       "matter_reinterview": "Matter-apparaat opnieuw interviewen",
       "matter_reinterview.device": "Matter-apparaat {label} opnieuw interviewen",
-      "matter_topology": "Matter-netwerk in kaart brengen"
+      "matter_topology": "Matter-netwerk in kaart brengen",
+      "security_fix.app_protect": "Beschermingsmodus aanzetten voor {name}"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -2748,7 +2749,9 @@
       "matter_reinterview.device.title": "Matter-apparaat {label} opnieuw interviewen",
       "matter_reinterview.device.body": "Hiermee worden alle attributen van {label} opnieuw gelezen. Een apparaat op batterijen antwoordt zodra het weer wakker wordt.",
       "matter_topology.title": "Matter-netwerk in kaart brengen",
-      "matter_topology.body": "Hiermee wordt elk Matter-apparaat opnieuw naar zijn buren gevraagd. Het Thread-netwerk is ondertussen drukker."
+      "matter_topology.body": "Hiermee wordt elk Matter-apparaat opnieuw naar zijn buren gevraagd. Het Thread-netwerk is ondertussen drukker.",
+      "security_fix.app_protect.body": "{name} herstart als de app draait, en kan geen volledige hardwaretoegang, de Docker-API of de processen van de host meer gebruiken.",
+      "security_fix.app_protect.title": "Beschermingsmodus aanzetten voor {name}"
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",
@@ -3434,7 +3437,7 @@
       "healthMakePreferred": "Zet een goedkeuring in de wachtrij die dit Thread-netwerk het voorkeursnetwerk maakt.",
       "healthTurnOnAvailability": "Zet een goedkeuring in de wachtrij die offline-meldingen aanzet en Zigbee2MQTT herstart.",
       "healthRemoveUnused": "Zet een goedkeuring in de wachtrij die deze ongebruikte helper of dit script verwijdert.",
-      "healthSecurityEnable": "Controleer ook aanmeldingen, wijzigingen, toegang van buiten, geheimen in bestanden en Phoenix-sleutels. Bevindingen worden uitgelegd, nooit beoordeeld door AI.",
+      "healthSecurityEnable": "Controleer ook aanmeldingen, wijzigingen, toegang van buiten, apps, geheimen in bestanden en Phoenix-sleutels. Bevindingen worden uitgelegd, nooit beoordeeld door AI.",
       "healthRevokeKey": "Zet een goedkeuring in de wachtrij die deze ongebruikte toegangssleutel intrekt.",
       "healthRemoveSignIn": "Zet een goedkeuring in de wachtrij die deze ongebruikte OAuth-aanmelding verwijdert.",
       "healthDeleteToken": "Zet een goedkeuring in de wachtrij die dit ongebruikte langlevende toegangstoken verwijdert.",
@@ -3446,7 +3449,8 @@
       "healthPlacesForgetAll": "Vergeet alle plaatsen. De volgende scan leert ze opnieuw zonder ze te melden.",
       "healthForgetPlace": "Vergeet deze plaats. Als een sessie zich nog vandaar aanmeldt, meldt de volgende scan die opnieuw.",
       "healthSetOutside": "Vraagt OSV naar pakketten van aangepaste integraties, leest Core-releaseopmerkingen en downloadt DB-IP-locatiegegevens. Standaard uit.",
-      "healthMapMatter": "Eén kaart van het Matter-netwerk ter goedkeuring in de wachtrij zetten."
+      "healthMapMatter": "Eén kaart van het Matter-netwerk ter goedkeuring in de wachtrij zetten.",
+      "healthProtectApp": "Zet een goedkeuring in de wachtrij die de beschermingsmodus voor deze app weer aanzet."
     },
     "guide": {
       "title": "Gids",
@@ -3992,7 +3996,48 @@
       "problemMatterUnreachable": "De Matter-server bereikt dit apparaat niet, hoewel de entiteiten nog waarden tonen",
       "mapMatter": "Matter-netwerk in kaart brengen",
       "mapMatterExplain": "Het in kaart brengen vraagt elk Matter-apparaat naar zijn buren, om routers te vinden waarvan andere apparaten afhangen en zwakke verbindingen. Het Thread-netwerk is ondertussen drukker, en het draait pas nadat je het hebt goedgekeurd.",
-      "evidenceRssi": "Beste signaal (RSSI)"
+      "evidenceRssi": "Beste signaal (RSSI)",
+      "sectionApps": "Apps",
+      "sectionCoreChanges": "Wijzigingen aan Home Assistant",
+      "problemAppUnprotectedPowers": "Beschermingsmodus staat uit, dus deze app kan volledige hardwaretoegang, de Docker-API of de processen van de host gebruiken",
+      "problemAppUnprotected": "Beschermingsmodus staat uit",
+      "problemAppSupervisorAdmin": "Deze app kan de Supervisor, back-ups en andere apps beheren",
+      "problemAppOpenPort": "Deze app opent poorten op het thuisnetwerk zonder de aanmelding van Home Assistant",
+      "problemAppApparmorOff": "AppArmor staat uit voor deze app",
+      "problemIntegrationOverridesCore": "Deze aangepaste integratie vervangt de ingebouwde integratie met dezelfde naam",
+      "problemIntegrationReplacesCommand": "Deze aangepaste integratie beantwoordt de eigen WebSocket-commando's van Home Assistant",
+      "problemIntegrationAuthProvider": "Deze aangepaste integratie voegt een manier toe om je aan te melden",
+      "problemIntegrationHttpMiddleware": "Deze aangepaste integratie ziet elk verzoek aan de webserver van Home Assistant",
+      "problemIntegrationPatchesCore": "Deze aangepaste integratie vervangt de aanmeld- of machtigingscode van Home Assistant",
+      "manualReviewApp": "Controleer in de documentatie of de app dit nodig heeft. Verwijder de app als je die niet meer gebruikt.",
+      "manualAppPort": "Controleer of de app op deze poorten om een wachtwoord vraagt, of wis de poorten in de netwerkinstellingen van de app.",
+      "manualReviewIntegrationChange": "Controleer of je deze integratie vertrouwt. Om de wijziging ongedaan te maken, verwijder je de integratie of werk je die bij naar een versie die dat niet doet.",
+      "coverageNoApps": "(geen apps op deze installatie)",
+      "protectApp": "Bescherming aanzetten",
+      "protectAppExplain": "De app herstart als die draait. Het wacht op je goedkeuring.",
+      "evidenceRepository": "App-repository",
+      "evidenceAppState": "Status",
+      "evidenceRating": "Beveiligingsbeoordeling van de Supervisor",
+      "ratingOutOf": "{rating} van 8",
+      "evidencePowers": "Gevraagde bevoegdheden",
+      "evidencePorts": "Poorten op de host",
+      "evidenceVersion": "Versie",
+      "evidenceCodeowners": "Code-eigenaren",
+      "evidenceDocumentation": "Documentatie",
+      "evidenceBuiltInCodeowners": "Code-eigenaren van de ingebouwde integratie",
+      "evidenceBuiltInQuality": "Kwaliteitsschaal van de ingebouwde integratie",
+      "evidenceConfigEntries": "Items die het nu gebruiken",
+      "evidenceCommands": "Commando's",
+      "evidenceMiddlewares": "Middleware",
+      "evidenceProviders": "Aanmeldproviders",
+      "evidencePatched": "Vervangen code",
+      "powerFullAccess": "Volledige hardwaretoegang",
+      "powerDockerApi": "Docker-API",
+      "powerHostPid": "Hostprocessen",
+      "appStarted": "Wordt uitgevoerd",
+      "appStarting": "Wordt gestart",
+      "appStopped": "Gestopt",
+      "appError": "Fout"
     }
   }
 }
