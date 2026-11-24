@@ -4006,7 +4006,8 @@
       "evidenceNak": "NAK",
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK 逾時",
-      "evidenceLastSeen": "上次出現"
+      "evidenceLastSeen": "上次出現",
+      "evidenceDescription": "Home Assistant 的說明"
     }
   },
   "voice": {

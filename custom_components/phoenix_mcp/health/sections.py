@@ -39,6 +39,7 @@ from .context import ScanContext
 from .control import control_map
 from .findings import Finding
 from . import outside as outside_lookups
+from ..repair_text import async_issue_strings, issue_text
 from . import apps as app_checks, core_changes as core_change_checks, security
 from .mesh import mesh as find_mesh_problems
 from .unused import unused as find_unused
@@ -494,6 +495,8 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
     registry = ir.async_get(ctx.hass)
     hidden = getattr(registry, "async_is_hidden", lambda _issue: False)
     findings = []
+    # Home Assistant's own English title and description; the report shows them in the reader's language.
+    strings = await async_issue_strings(ctx.hass, "en", (issue.domain for issue in registry.issues.values()))
     for issue in registry.issues.values():
         if not issue.active or issue.dismissed_version is not None or hidden(issue):
             continue
@@ -506,10 +509,12 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
         severity = {"critical": "high", "error": "high", "warning": "medium"}.get(str(issue.severity), "low")
         placeholders = {key: _safe_repair_text(value, ctx.key, ctx.hass)
                         for key, value in (issue.translation_placeholders or {}).items()}
+        title, description = issue_text(strings, issue.domain, issue.translation_key, placeholders)
         finding = Finding(
             "repairs", "repair_open", severity, "repair", f"{issue.domain}.{issue.issue_id}",
-            f"{issue.domain}: {issue.translation_key or issue.issue_id}",
+            title or f"{issue.domain}: {issue.translation_key or issue.issue_id}",
             params={"domain": issue.domain, "translation_key": issue.translation_key, "placeholders": placeholders},
+            evidence={"description": description} if description else {},
             since=issue.created.isoformat() if issue.created else None,
         )
         domains = {issue.domain} | ({issue.issue_domain} if isinstance(issue.issue_domain, str) else set())

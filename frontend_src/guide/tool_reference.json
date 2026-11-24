@@ -4719,7 +4719,7 @@
   },
   {
    "name": "get_repairs",
-   "description": "List active Home Assistant repair issues as a bounded diagnostic projection. Issues are ordered by severity and recency. Raw issue IDs, repair data, URLs, credentials, private topology, and out-of-scope entity IDs are not exposed; use the access-key-specific repair_ref to distinguish rows and open Home Assistant Repairs for localized descriptions and repair flows. Ignored issues are omitted unless include_ignored is true.",
+   "description": "List active Home Assistant repair issues as a bounded diagnostic projection. Issues are ordered by severity and recency. Each carries Home Assistant's own English title and description when the integration has them, filled only from the scrubbed placeholders. Raw issue IDs, repair data, URLs, credentials, private topology, and out-of-scope entity IDs are not exposed; use the access-key-specific repair_ref to distinguish rows and open Home Assistant Repairs for links and repair flows. Ignored issues are omitted unless include_ignored is true.",
    "inputSchema": {
     "type": "object",
     "properties": {

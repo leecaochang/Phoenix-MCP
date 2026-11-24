@@ -4000,7 +4000,8 @@
       "evidenceNak": "NAK",
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK-Zeitüberschreitungen",
-      "evidenceLastSeen": "Zuletzt gesehen"
+      "evidenceLastSeen": "Zuletzt gesehen",
+      "evidenceDescription": "Was Home Assistant dazu sagt"
     }
   },
   "notification": {

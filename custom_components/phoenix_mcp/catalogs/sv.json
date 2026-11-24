@@ -4006,7 +4006,8 @@
       "evidenceNak": "NAK",
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK-timeouter",
-      "evidenceLastSeen": "Senast sedd"
+      "evidenceLastSeen": "Senast sedd",
+      "evidenceDescription": "Vad Home Assistant säger"
     }
   },
   "voice": {

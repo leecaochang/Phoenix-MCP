@@ -790,6 +790,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   middlewares: "health.evidenceMiddlewares",
   providers: "health.evidenceProviders",
   patched: "health.evidencePatched",
+  description: "health.evidenceDescription",
   behind_it: "health.evidenceBehindIt",
   routed_through_it: "health.evidenceRoutedThroughIt",
   lost_share: "health.evidenceLostShare",

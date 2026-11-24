@@ -4006,7 +4006,8 @@
       "evidenceNak": "NAK",
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK-timeouts",
-      "evidenceLastSeen": "Sidst set"
+      "evidenceLastSeen": "Sidst set",
+      "evidenceDescription": "Hvad Home Assistant siger"
     }
   },
   "voice": {

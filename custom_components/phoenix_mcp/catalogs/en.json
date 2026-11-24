@@ -3961,6 +3961,7 @@
       "evidenceMiddlewares": "Middlewares",
       "evidenceProviders": "Sign-in providers",
       "evidencePatched": "Replaced code",
+      "evidenceDescription": "What Home Assistant says",
       "powerFullAccess": "Full hardware access",
       "powerDockerApi": "Docker API",
       "powerHostPid": "Host processes",

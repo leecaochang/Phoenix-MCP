@@ -4006,7 +4006,8 @@
       "evidenceNak": "NAK",
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK 시간 초과",
-      "evidenceLastSeen": "마지막 확인"
+      "evidenceLastSeen": "마지막 확인",
+      "evidenceDescription": "Home Assistant의 설명"
     }
   },
   "voice": {

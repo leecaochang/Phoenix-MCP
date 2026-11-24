@@ -4000,7 +4000,8 @@
       "evidenceNak": "NAK",
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "Délais d'expiration ACK",
-      "evidenceLastSeen": "Vu pour la dernière fois"
+      "evidenceLastSeen": "Vu pour la dernière fois",
+      "evidenceDescription": "Ce qu'indique Home Assistant"
     }
   },
   "notification": {

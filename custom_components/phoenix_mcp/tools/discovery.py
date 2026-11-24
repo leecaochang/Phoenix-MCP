@@ -41,6 +41,7 @@ import voluptuous as vol
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.const import __version__ as ha_version
 
+from ..repair_text import async_issue_strings, issue_text
 from ..authoring_validation import (
     async_target_findings, async_template_refusal, async_validation_message, authoring_input_error,
 )
@@ -2222,6 +2223,7 @@ async def _tool_get_repairs(
         issue.issue_id,
     ))
     projected: list[dict[str, Any]] = []
+    strings = await async_issue_strings(hass, "en", (issue.domain for issue in matches[:limit]))
     for issue in matches[:limit]:
         placeholders = filter_service_response(
             _redact_diagnostics(issue.translation_placeholders or {}), access_key, hass
@@ -2230,7 +2232,11 @@ async def _tool_get_repairs(
             key: _safe_repair_text(value, access_key, hass)
             for key, value in placeholders.items()
         }
+        title, description = issue_text(strings, issue.domain, issue.translation_key, placeholders)
+        readable = {key: _safe_repair_text(value, access_key, hass)
+                    for key, value in (("title", title), ("description", description)) if value is not None}
         projected.append({
+            **readable,
             "repair_ref": _repair_ref(access_key, issue.domain, issue.issue_id),
             "domain": _safe_repair_text(issue.domain, access_key, hass),
             "issue_domain": _safe_repair_text(issue.issue_domain, access_key, hass),
@@ -2255,8 +2261,9 @@ async def _tool_get_repairs(
         "issues": projected,
         "note": (
             "Repair references are access-key-specific. A fixable issue can be fixed with "
-            "fix_repair and its repair_ref, after an administrator approves; open Home "
-            "Assistant Repairs for localized descriptions and links."
+            "fix_repair and its repair_ref, after an administrator approves. title and "
+            "description are Home Assistant's own English text for the issue; open Home "
+            "Assistant Repairs for its links."
         ),
     }
     return _tool_success(json.dumps(body, default=str)), "allowed", "get_repairs"

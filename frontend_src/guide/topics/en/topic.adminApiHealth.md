@@ -50,6 +50,8 @@ DELETE /api/phoenix-mcp/admin/health/report
 
 Each finding has a `ref`, `section`, `severity` (`high`, `medium`, `low`), `problem`, `name`, `params`, and either a `fix` or a `manual` reason.
 
+For findings in the `repairs` section, `GET` takes `language`, such as `?language=de`, and answers their `name` and `evidence.description` in that language. Without `language`, or where Home Assistant has no translation for that language, both stay in English.
+
 Phoenix works out `ignored`, `new`, `fixable`, and `resolved` for you, where `resolved` lists findings that the last scan no longer found. Before the first scan, `GET` answers `"scan": null`.
 
 `scan.triage` says who reviewed the findings: `by` is `model`, `decision`, or `null` for no one. It also holds `model`, `judged`, `unjudged`, and `causes`, where each cause has a `cause` and the `refs` it covers. `sent` holds what the model received.

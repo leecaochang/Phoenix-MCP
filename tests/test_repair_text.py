@@ -1,0 +1,130 @@
+"""Repair issues in Home Assistant's own words, for get_repairs and the Health Repairs section.
+
+Built on Home Assistant's real `homeassistant` issue translations: a title and description with
+placeholders, and an issue that explains itself only in its repair flow's first step. Placeholders
+are filled from the already scrubbed values only, so a hidden entity stays hidden in the sentence;
+markdown links keep their text; descriptions are bounded. The Health report shows repair findings in
+the reader's language and keeps the stored finding English.
+"""
+
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
+import pytest
+
+from custom_components.phoenix_mcp import repair_text
+from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
+from custom_components.phoenix_mcp.data import PhoenixData
+from custom_components.phoenix_mcp.health import sections
+from custom_components.phoenix_mcp.health.context import Coverage
+from custom_components.phoenix_mcp.tool_dispatch import _call_tool
+from homeassistant.util.dt import utcnow
+from tests.runtime_fixtures import mesa_off_store
+
+
+def _key(**overrides) -> AccessKeyRecord:
+    tree = PermissionTree(domains={"light": PermissionNode(state="GREEN")},
+                          entities={"light.secret": PermissionNode(state="RED")})
+    return AccessKeyRecord(id="k", name="t", access_key_hash="x", created_at=utcnow(), created_by="u",
+                           permissions=tree, cap_diagnostics="allow", **overrides)
+
+
+async def _repairs(hass: HomeAssistant, args: dict | None = None) -> dict:
+    data = PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    result, outcome, _ = await _call_tool("get_repairs", args or {}, _key(), hass, data, "rid", "1.2.3.4")
+    assert outcome == "allowed"
+    return json.loads(result["content"][0]["text"])
+
+
+def _yaml_issue(hass: HomeAssistant, title: str = "Garden Hub") -> None:
+    ir.async_create_issue(hass, "homeassistant", "deprecated_yaml_garden", is_fixable=False,
+                          severity=ir.IssueSeverity.WARNING, translation_key="deprecated_yaml",
+                          translation_placeholders={"integration_title": title, "domain": "garden_hub"})
+
+
+async def test_get_repairs_gives_home_assistant_s_title_and_description(hass: HomeAssistant):
+    _yaml_issue(hass)
+    issue = (await _repairs(hass))["issues"][0]
+    assert issue["title"] == "The Garden Hub YAML configuration is being removed"
+    assert issue["description"].startswith("Configuring Garden Hub using YAML is being removed.")
+    assert issue["translation_key"] == "deprecated_yaml" and issue["repair_ref"].startswith("repair_")
+
+
+async def test_a_hidden_entity_in_a_placeholder_stays_hidden_in_the_sentence(hass: HomeAssistant):
+    hass.states.async_set("light.secret", "on")
+    _yaml_issue(hass, title="light.secret")
+    issue = (await _repairs(hass))["issues"][0]
+    assert "light.secret" not in json.dumps(issue)
+    assert "<redacted>" in issue["title"]
+
+
+async def test_an_issue_explained_only_in_its_repair_flow_uses_that_text(hass: HomeAssistant):
+    ir.async_create_issue(hass, "homeassistant", "missing_garden", is_fixable=True, severity=ir.IssueSeverity.ERROR,
+                          translation_key="integration_not_found", translation_placeholders={"domain": "garden_hub"})
+    issue = (await _repairs(hass))["issues"][0]
+    assert "title" in issue
+    assert issue["description"].startswith("The integration `garden_hub` could not be found.")
+
+
+async def test_an_issue_without_translations_keeps_its_own_fields(hass: HomeAssistant):
+    ir.async_create_issue(hass, "garden_hub", "odd", is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                          translation_key="no_such_string")
+    issue = (await _repairs(hass))["issues"][0]
+    assert "title" not in issue and "description" not in issue
+    assert issue["translation_key"] == "no_such_string"
+
+
+def test_links_keep_their_text_and_descriptions_are_bounded():
+    strings = {"component.demo.issues.k.title": "Title {name}",
+               "component.demo.issues.k.description": "See [the guide]({url}) now. " + "x" * 2000}
+    title, description = repair_text.issue_text(strings, "demo", "k", {"name": "A", "url": "<redacted-url>"})
+    assert title == "Title A"
+    assert description.startswith("See the guide now.") and "<redacted-url>" not in description
+    assert len(description) == repair_text.ISSUE_DESCRIPTION_MAX and description.endswith("...")
+    assert repair_text.issue_text(strings, "demo", None, {}) == (None, None)
+
+
+@pytest.mark.parametrize(("value", "valid"), [("de", True), ("zh-Hans", True), ("pt-BR", True),
+                                              ("../etc", False), ("", False), (None, False), ("x" * 20, False)])
+def test_only_language_codes_reach_the_translation_loader(value, valid):
+    assert (repair_text.valid_language(value) is not None) is valid
+
+
+def _ctx(hass: HomeAssistant) -> SimpleNamespace:
+    covers: dict[str, Coverage] = {}
+    return SimpleNamespace(hass=hass, key=_key(), cover=lambda name: covers.setdefault(name, Coverage()),
+                           excluded_integration=lambda domain: False)
+
+
+async def test_health_names_a_repair_by_its_title_and_shows_its_description(hass: HomeAssistant):
+    _yaml_issue(hass)
+    finding = (await sections.repairs(_ctx(hass)))[0]
+    assert finding.name == "The Garden Hub YAML configuration is being removed"
+    assert finding.evidence["description"].startswith("Configuring Garden Hub")
+    assert finding.params["translation_key"] == "deprecated_yaml"
+
+
+async def test_the_report_shows_repairs_in_the_reader_s_language_and_keeps_the_stored_english(hass: HomeAssistant):
+    stored = {"section": "repairs", "name": "The Garden Hub YAML configuration is being removed",
+              "params": {"domain": "homeassistant", "translation_key": "deprecated_yaml",
+                         "placeholders": {"integration_title": "Garden Hub", "domain": "garden_hub"}},
+              "evidence": {"description": "Configuring Garden Hub using YAML is being removed."}}
+    german = {"component.homeassistant.issues.deprecated_yaml.title": "Die YAML-Konfiguration von {integration_title} wird entfernt",
+              "component.homeassistant.issues.deprecated_yaml.description": "{integration_title} wird nicht mehr per YAML eingerichtet."}
+
+    async def strings(_hass, language, domains):
+        assert language == "de" and list(domains) == ["homeassistant"]
+        return german
+
+    with pytest.MonkeyPatch.context() as patcher:
+        patcher.setattr(repair_text, "async_issue_strings", strings)
+        shown = await repair_text.async_localize_repair_findings(hass, [stored, {"section": "devices", "name": "x"}], "de")
+    assert shown[0]["name"] == "Die YAML-Konfiguration von Garden Hub wird entfernt"
+    assert shown[0]["evidence"]["description"] == "Garden Hub wird nicht mehr per YAML eingerichtet."
+    assert shown[1] == {"section": "devices", "name": "x"}
+    assert stored["name"] == "The Garden Hub YAML configuration is being removed"

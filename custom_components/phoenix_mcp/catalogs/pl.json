@@ -4173,7 +4173,8 @@
       "evidenceNak": "NAK",
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "Przekroczenia limitu czasu ACK",
-      "evidenceLastSeen": "Ostatnio widziane"
+      "evidenceLastSeen": "Ostatnio widziane",
+      "evidenceDescription": "Co mówi Home Assistant"
     }
   }
 }

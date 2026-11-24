@@ -4000,7 +4000,8 @@
       "evidenceNak": "NAK",
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK 超时",
-      "evidenceLastSeen": "上次出现"
+      "evidenceLastSeen": "上次出现",
+      "evidenceDescription": "Home Assistant 的说明"
     }
   },
   "notification": {

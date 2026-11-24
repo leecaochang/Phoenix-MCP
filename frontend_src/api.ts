@@ -52,7 +52,7 @@ import type {
 
 import { validApiResponse } from "./api_response";
 
-import { hasMessage, resolveLanguage, t } from "./i18n";
+import { displayedLanguage, hasMessage, resolveLanguage, t } from "./i18n";
 import { ConnectionLostError, noteConnection } from "./utils/connection";
 
 import { setAgentCliOwner } from "./utils/agentcli_state";
@@ -450,7 +450,8 @@ export const api = {
   cancelHealthScan: () => req<{ cancelled: boolean }>("DELETE", "/health/scan"),
   /** Forget every scan result for all administrators; ignored findings and settings stay. */
   clearHealthResults: () => req<{ cleared: boolean }>("DELETE", "/health/report"),
-  getHealthReport: () => req<HealthReport>("GET", "/health/report"),
+  // Repair findings come back in the reader's language, from Home Assistant's own translations.
+  getHealthReport: () => req<HealthReport>("GET", `/health/report?language=${encodeURIComponent(displayedLanguage())}`),
   checkHealthFinding: (ref: string) => req<{ ref: string; status: string | null }>("POST", `/health/findings/${encodeURIComponent(ref)}/check`, {}),
   queueHealthFix: (ref: string) => req<{ ref: string; outcome: string; approval_id?: string | null }>("POST", `/health/findings/${encodeURIComponent(ref)}/fix`, {}),
   queueHealthGroupFix: (refs: string[]) =>

@@ -4087,7 +4087,8 @@
       "evidenceNak": "NAK",
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK-time-outs",
-      "evidenceLastSeen": "Laatst gezien"
+      "evidenceLastSeen": "Laatst gezien",
+      "evidenceDescription": "Wat Home Assistant zegt"
     }
   }
 }

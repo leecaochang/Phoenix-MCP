@@ -589,6 +589,20 @@ describe("Health workspace", () => {
     expect(within(details).getByRole("button", { name: "Rebuild routes" })).toBeTruthy();
   });
 
+  it("names a repair finding by Home Assistant's title and shows what Home Assistant says", async () => {
+    getHealthReport.mockResolvedValue(report([finding("rp", {
+      section: "repairs", problem: "repair_open", severity: "medium", object_kind: "repair", object_id: "homeassistant.yaml",
+      name: "The Garden Hub YAML configuration is being removed", manual: "open_in_ha",
+      evidence: { description: "Configuring Garden Hub using YAML is being removed." } })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(rows()[0]).toHaveTextContent("The Garden Hub YAML configuration is being removed");
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
+    const details = area("Details");
+    await waitFor(() => expect(details).toHaveTextContent("What Home Assistant says"));
+    expect(details).toHaveTextContent("Configuring Garden Hub using YAML is being removed.");
+  });
+
   it("offers the Health workspace only while Health Checkup is on", () => {
     expect(WORKSPACE_IDS.indexOf("health")).toBe(WORKSPACE_IDS.indexOf("my") - 1);
     expect(workspaceEnabled("health", { health_enabled: false })).toBe(false);

@@ -50,6 +50,8 @@ DELETE /api/phoenix-mcp/admin/health/report
 
 每個發現都有 `ref`、`section`、`severity`（`high`、`medium`、`low`）、`problem`、`name`、`params`，以及 `fix` 或 `manual` 原因。
 
+對於 `repairs` 部分的發現，`GET` 接受 `language`（例如 `?language=de`），並以該語言回傳它們的 `name` 和 `evidence.description`。沒有 `language`，或 Home Assistant 沒有該語言的翻譯時，兩者都保持英文。
+
 Phoenix 會為你算好 `ignored`、`new`、`fixable` 和 `resolved`，其中 `resolved` 列出上次掃描不再發現的問題。第一次掃描之前，`GET` 傳回 `"scan": null`。
 
 `scan.triage` 說明由誰審閱了發現：`by` 為 `model`、`decision`，或無人審閱時為 `null`。它還包含 `model`、`judged`、`unjudged` 和 `causes`，其中每個原因包含 `cause` 及其涵蓋的 `refs`。`sent` 是模型收到的內容。

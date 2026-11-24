@@ -4000,7 +4000,8 @@
       "evidenceNak": "NAK",
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK タイムアウト",
-      "evidenceLastSeen": "最終確認"
+      "evidenceLastSeen": "最終確認",
+      "evidenceDescription": "Home Assistant の説明"
     }
   },
   "notification": {
