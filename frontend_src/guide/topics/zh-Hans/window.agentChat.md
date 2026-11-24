@@ -1,5 +1,5 @@
 ---
-{ "id": "window.agentChat", "title": "{{label:agentchat.title}}", "parent": "workspace.my", "order": 5, "keywords": ["聊天", "智能体", "助手", "对话", "Shift+A"], "sectionKeywords": { "opening": ["打开", "快捷键", "Shift+A", "每个页面", "弹出"], "window": ["最小化", "最大化", "移动", "调整大小", "停靠", "关闭"], "options": ["详细", "时间戳", "页脚", "文字大小"], "connection": ["访问密钥", "提供商", "模型", "思考", "温度", "账户", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Llama", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通义千问", "千问", "阿里云百炼", "百炼", "智谱", "月之暗面", "腾讯云", "小米", "谷歌"], "conversation": ["发送", "停止", "步骤", "处理中", "复制", "token", "用量"], "memory-warning": ["长消息", "上下文", "截断", "仍然发送", "新聊天", "记忆"], "check-in": ["暂停", "继续", "签到前步骤"], "images": ["附加", "图像", "照片", "粘贴", "图片"], "approvals": ["批准", "拒绝", "审核", "等待"], "health": ["健康检查", "健康模式", "询问代理"], "clear": ["清除聊天记录", "/clear", "新对话"], "privacy": ["存储", "浏览器", "发送给提供商", "历史"] } }
+{ "id": "window.agentChat", "title": "{{label:agentchat.title}}", "parent": "workspace.my", "order": 5, "keywords": ["聊天", "智能体", "助手", "对话", "Shift+A"], "sectionKeywords": { "opening": ["打开", "快捷键", "Shift+A", "每个页面", "弹出"], "window": ["最小化", "最大化", "移动", "调整大小", "停靠", "关闭"], "options": ["详细", "时间戳", "页脚", "文字大小"], "connection": ["访问密钥", "提供商", "模型", "思考", "温度", "账户", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Llama", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通义千问", "千问", "阿里云百炼", "百炼", "智谱", "月之暗面", "腾讯云", "小米", "谷歌"], "conversation": ["发送", "停止", "步骤", "处理中", "复制", "token", "用量"], "memory-warning": ["长消息", "上下文", "截断", "仍然发送", "新聊天", "记忆"], "check-in": ["暂停", "继续", "签到前步骤"], "images": ["附加", "图像", "照片", "粘贴", "图片"], "approvals": ["批准", "拒绝", "审核", "等待"], "health": ["健康检查", "健康模式", "询问智能体"], "clear": ["清除聊天记录", "/clear", "新对话"], "privacy": ["存储", "浏览器", "发送给提供商", "历史"] } }
 ---
 与 AI 智能体谈论你的家。它通过你的某个访问密钥行动，因此只能做该密钥允许的事，每个操作都会像其他操作一样被检查和记录。
 
@@ -96,15 +96,15 @@ Home Companion 密钥无法发送图像，也无法发送给只读取文本的�
 
 ## 健康检查 {#health}
 
-[健康工作区](guide:workspace.health)中的 **{{label:health.askAgent}}** 会把发现交给 Agent Chat。聊天会切换到健康代理，它使用你的[健康访问权限](guide:window.healthSummary#access)而不是所选的访问密钥，并使用[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中设置的模型。
+在[健康工作区](guide:workspace.health)中选择 **{{label:health.askAgent}}**，即可把其中的发现交给 Agent Chat。聊天会切换到健康检查智能体。它使用你的[健康检查访问](guide:window.healthSummary#access)而不是所选的访问密钥，并使用[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中设置的模型。
 
-聊天处于健康模式时会显示一条横幅，并写明所用的模型。选择 **{{label:agentchat.healthLeave}}**，或选择另一个访问密钥，即可返回普通聊天并使用你自己的模型。你的健康访问权限会一直有效，直到一小时用完。
+聊天处于健康模式时，会有一条横幅说明这一点。如果“{{label:settings.healthLabel}}”设置了自己的模型，横幅会写出它。要返回普通聊天并使用你自己的模型，请选择 **{{label:agentchat.healthLeave}}** 或另一个访问密钥。离开会开始新的对话，但你的健康检查访问会继续有效。
 
-在健康访问权限有效期间重新加载页面，聊天会保持健康模式和原来的对话。访问权限结束后，聊天会返回普通模式并开始新的对话。
+在你的健康检查访问有效期间，重新加载页面后聊天会保持健康模式和原来的对话。访问权限结束后，聊天会返回普通模式并开始新的对话。
 
-在健康模式下，代理会用平实的语言说明，使用 **{{label:settings.styleDirect}}** 风格和 **{{label:settings.detailBalanced}}** 详细程度，不受你在 [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style) 中的选择影响。
+在健康模式下，智能体会用平实的语言说明。它使用“{{label:settings.styleDirect}}”风格和“{{label:settings.detailBalanced}}”详细程度，不受你在 [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style) 中的选择影响。
 
-在健康模式下，代理不会等待每项修复。它在一次回答中提出的修复会一起排队，组成[一个计划](guide:window.review#health-plan)，并在聊天停止后仍在审批中等待。
+在健康模式下，智能体不会等待大多数修复。它把一次回答中的修复一起排队，组成[一个计划](guide:window.review#health-plan)。聊天停止后，这些修复仍在{{label:shell.tabApprovals}}中等待。从不加入计划的修复（例如固件更新）与其他[聊天中的审批](guide:#approvals)一样处理。
 
 ## 保留什么，以及在哪里 {#privacy}
 

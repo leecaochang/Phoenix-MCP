@@ -65,9 +65,9 @@ health_disabled            health_grant_ending
 | `limit` | query, integer | 預設 50，最多 500。更大的值按 500 計。 |
 | `offset` | query, integer | 預設 0。 |
 
-回應為 `{ approvals, total, in_progress, limit, offset }`。`approvals` 中的每一項都是記錄加上 `in_progress`，在核准正在執行它時為 `true`，在 Phoenix 關閉一次未回報結果的執行之前也為 `true`。即使其狀態仍為 `pending`，也應把這樣的列視為不可操作。
+回應為 `{ approvals, total, in_progress, limit, offset }`。`approvals` 中的每一項都是記錄加上 `in_progress`。Phoenix 執行已核准的操作時，它為 `true`。如果該次執行一直沒有回報結果，它會保持 `true`，直到 Phoenix 關閉該次執行。即使該核准的狀態仍為 `pending`，也不要對它採取動作。
 
-頂層的 `in_progress` 表示 `total` 中有多少項正在被核准執行。工具列的核准按鈕顯示 `total` 減去這些項，所以你一核准，該請求就不再計入。
+頂層的 `in_progress` 表示 `total` 個核准中有多少個已在執行。工具列上的 {{label:shell.tabApprovals}} 計數為 `total` 減去這些項。你一核准某個請求，它就不再計入該計數。
 
 錯誤：[請求體](guide:topic.adminApi#bodies)中的分頁錯誤。
 
@@ -123,7 +123,7 @@ MESA 為確認而暫緩的核准，以及復原審核，會跳過能力檢查。
 | 欄位 | 類型 | 說明 |
 |---|---|---|
 | `approval_ids` | 字串陣列 | 必填。1 到 50 個 ID，每個為非空字串，不能重複。 |
-| `continue_on_failure` | 布林值 | 選用，預設為 `false`。為 `true` 時會嘗試每個核准，回應會增加 `failures`。健康檢查計畫會使用它，因為其中的修復彼此獨立。 |
+| `continue_on_failure` | 布林值 | 選用，預設為 `false`。為 `true` 時，Phoenix 會嘗試每個核准，回應會增加 `failures`。健康檢查計畫會使用它，因為其中的修復彼此獨立。 |
 
 有效的請求一律回應 `200`：
 
@@ -145,8 +145,8 @@ MESA 為確認而暫緩的核准，以及復原審核，會跳過能力檢查。
 - `applied` 列出已執行的核准。已經核准的核准也算作已套用。
 - 當每個核准都執行時，`failed` 為 `null`。其 `status` 是該項目的 HTTP 狀態。其 `error` 是該項目的錯誤代碼，否則是其 `closure_reason`，否則為 `"failed"`。
 - 當項目的錯誤帶有 `message_key` 和 `message_params` 時，`failed` 也會攜帶它們。
-- `remaining` 列出批次未嘗試的 ID。
-- `failures` 列出所有未執行的核准，格式與 `failed` 相同，僅在 `continue_on_failure` 為 `true` 時出現，此時 `failed` 是其第一項，`remaining` 為空。
+- `remaining` 列出批次未嘗試的 ID。如果 `continue_on_failure` 為 `true`，它為空。
+- `failures` 僅在 `continue_on_failure` 為 `true` 時出現。它列出所有未執行的核准，格式與 `failed` 相同。它的第一項就是 `failed`。
 
 批次會新增一筆稽核日誌條目，而不是每個核准一筆。
 

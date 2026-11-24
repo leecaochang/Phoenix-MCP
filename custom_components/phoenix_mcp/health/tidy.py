@@ -1,8 +1,8 @@
 """Tidy-ups: registry gaps that quietly make a home harder to use, each with a confined fix.
 
 A device with no area is left out of every area command, card and voice request ("turn off the
-kitchen"). A sensor with a unit but no device class gets no long-term graphs, no unit conversion
-and no place in the energy dashboard. Each finding names the one change that fixes it: the
+kitchen"). A sensor with a unit but no device class gets no unit conversion, and Home Assistant
+cannot tell what it measures; long-term statistics follow its state class, not this. Each finding names the one change that fixes it: the
 device's area, or the sensor's device class from the classes Home Assistant allows for its unit.
 Units several kinds of sensor share ("%", ppm, litres) are left out, since a CPU load is not a
 humidity. Service devices (cloud accounts, add-ons) belong to no room and are skipped.
@@ -63,7 +63,7 @@ def _device_findings(ctx: ScanContext, entities_by_device: dict[str, list[str]])
                 or getattr(device, "entry_type", None) == DeviceEntryType.SERVICE):
             continue
         if ctx.excluded_device(device):
-            ctx.cover("_excluded").excluded += 1
+            ctx.skip_excluded(f"device:{device.id}")
             continue
         if resolve_device_registry_access(device_id, ctx.key, ctx.hass) not in (Permission.READ, Permission.WRITE):
             continue

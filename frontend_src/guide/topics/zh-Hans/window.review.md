@@ -1,5 +1,5 @@
 ---
-{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["差异", "比较", "决定"], "sectionKeywords": { "health-plan": ["计划", "健康检查", "多项修复"], "reject": ["原因", "拒绝请求"], "change": ["更改前", "更改后", "预览", "代码编辑器", "并排", "使用方", "关联", "删除"] } }
+{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["差异", "比较", "决定"], "sectionKeywords": { "health-plan": ["计划", "健康检查", "多项修复", "勾选"], "reject": ["原因", "拒绝请求"], "change": ["更改前", "更改后", "预览", "代码编辑器", "并排", "使用方", "关联", "删除"] } }
 ---
 准确显示所选请求会更改什么，并让你做出决定。已决定的请求会保留在{{label:workspace.review}}中，并显示其结果。
 
@@ -23,9 +23,11 @@
 
 ## 健康检查计划 {#health-plan}
 
-当健康代理在一次回答中提出多项修复时，审阅会把它们作为一个计划一起显示，每项都有复选框。
+当健康检查智能体在一次回答中提出多项修复时，{{label:workspace.review}}会把它们作为一个计划一起显示，每项都有复选框。
 
-取消勾选不需要的项，然后选择 **批准已勾选的项**。已勾选的修复会逐一执行，其中一项失败不会阻止其余各项。未勾选的项会以"未纳入健康检查计划"为理由被拒绝。固件更新从不加入计划。
+取消勾选不需要的修复，然后选择 **{{label:approvals.planApproveName}}**。已勾选的修复会逐一执行，其中一项失败不会阻止其余各项。未勾选的修复会以“{{label:approvals.planLeftOut}}”为理由被拒绝。
+
+有些修复从不加入计划，例如固件更新或重启。它们各自作为单独的请求等待。
 
 ## 更改 {#change}
 

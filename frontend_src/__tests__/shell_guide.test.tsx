@@ -53,6 +53,14 @@ describe("compiling topics", () => {
     ]);
   });
 
+  it("refuses a label whose English text has a placeholder, which the Guide would show as typed", () => {
+    const english: Record<string, string> = { "a.plain": "Remove all", "a.counted": "Remove all {count}" };
+    const { problems } = compileGuide("en", [
+      { file: "a.md", source: file("workspace.logs", "Select {{label:a.plain}} or {{label:a.counted}}.") },
+    ], (key) => key in english, () => true, (key) => english[key]);
+    expect(problems).toEqual(['a.md: label "a.counted" has a placeholder; name the control with a label key that has none']);
+  });
+
   it("ships topics that compile cleanly, with an overview for every workspace, in the languages the panel knows", () => {
     expect(readdirSync(TOPICS).sort()).toEqual([...GUIDE_LANGUAGES].sort());
     // A folder is shipped by being there, so its name must be a language the panel offers.

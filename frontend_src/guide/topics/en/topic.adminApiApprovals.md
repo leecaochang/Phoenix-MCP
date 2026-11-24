@@ -65,9 +65,9 @@ Lists approvals, newest first.
 | `limit` | query, integer | Default 50, at most 500. A larger value counts as 500. |
 | `offset` | query, integer | Default 0. |
 
-The response is `{ approvals, total, in_progress, limit, offset }`. Each item in `approvals` is the record plus `in_progress`. It's `true` while an approve is running the approval, or until Phoenix closes a run that never reported back. Treat such a row as not actionable, even when its status is still `pending`.
+The response is `{ approvals, total, in_progress, limit, offset }`. Each item in `approvals` is the record plus `in_progress`. It's `true` while Phoenix carries out the approved action. If that run never reports back, it stays `true` until Phoenix closes the run. Don't act on that approval, even when its status is still `pending`.
 
-The top-level `in_progress` counts how many of `total` an approve is already running. The toolbar's Approvals button counts `total` minus those, so it drops a request as soon as you approve it.
+The top-level `in_progress` counts how many of the `total` approvals are already running. The {{label:shell.tabApprovals}} count on the toolbar is `total` minus those. A request leaves that count as soon as you approve it.
 
 Errors: the paging errors in [Request bodies](guide:topic.adminApi#bodies).
 
@@ -123,7 +123,7 @@ Approves several approvals in order, one at a time, through the same steps as a 
 | Field | Type | Notes |
 |---|---|---|
 | `approval_ids` | array of strings | Required. 1 to 50 IDs, each a non-empty string, with no repeats. |
-| `continue_on_failure` | boolean | Optional, default `false`. With `true`, every approval is tried and the answer adds `failures`. A Health plan uses it, since its fixes are independent. |
+| `continue_on_failure` | boolean | Optional, default `false`. With `true`, Phoenix tries every approval and the response adds `failures`. A Health plan uses it, since its fixes are independent. |
 
 A valid request always answers `200`:
 
@@ -145,8 +145,8 @@ A valid request always answers `200`:
 - `applied` lists the approvals that ran. An approval that was already approved counts as applied.
 - `failed` is `null` when every approval ran. Its `status` is that item's HTTP status. Its `error` is the item's error code, else its `closure_reason`, else `"failed"`.
 - `failed` carries `message_key` and `message_params` when the item's error had them.
-- `remaining` lists the IDs the batch didn't try. It is empty when `continue_on_failure` is `true`.
-- `failures` lists every approval that didn't run, in the same shape as `failed`, and appears only when `continue_on_failure` is `true`. `failed` is then its first item.
+- `remaining` lists the IDs the batch didn't try. If `continue_on_failure` is `true`, it's empty.
+- `failures` appears only when `continue_on_failure` is `true`. It lists every approval that didn't run, in the same shape as `failed`. Its first item is `failed`.
 
 The batch adds one audit log entry, not one per approval.
 

@@ -1,9 +1,11 @@
 ---
-{"id": "topic.adminApiHealth", "title": "健康检查端点", "parent": "topic.adminApi", "order": 60, "keywords": ["健康", "检查", "扫描", "发现", "访问", "忽略", "排除"], "sectionKeywords": {"grant": ["同意", "延长", "结束"], "scan": ["进度", "取消", "摘要"], "report": ["发现", "覆盖范围"], "finding": ["检查", "序列"], "ignores": ["忽略"], "verdicts": ["判断", "推翻"], "settings": ["阈值"], "exclusions": ["区域", "标签"]}, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/triage.py", "custom_components/phoenix_mcp/health/update_review.py"]}
+{"id": "topic.adminApiHealth", "title": "健康检查端点", "parent": "topic.adminApi", "order": 60, "keywords": ["健康", "检查", "扫描", "发现", "访问", "忽略", "排除"], "sectionKeywords": {"grant": ["同意", "延长", "结束", "expires_at", "healthNoGrant", "healthAdminOnly"], "scan": ["进度", "取消", "instance_id", "model", "摘要"], "report": ["发现", "覆盖范围", "新", "已解决", "已忽略", "可修复"], "finding": ["检查", "序列", "已修复", "仍存在", "预测"], "ignores": ["忽略", "until_changed", "seven_days", "always"], "verdicts": ["判断", "推翻", "expected", "real", "verdict_by", "rule_severity", "triage", "healthVerdictInvalid"], "settings": ["阈值", "battery_high_days", "sections"], "exclusions": ["区域", "标签", "集成", "设备", "实体"], "places": ["常用登录地点", "忘记", "healthPlacesInvalid"]}, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/control.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/mesh.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/tidy.py", "custom_components/phoenix_mcp/health/triage.py", "custom_components/phoenix_mcp/health/update_review.py", "custom_components/phoenix_mcp/health/unused.py", "custom_components/phoenix_mcp/health/security.py", "custom_components/phoenix_mcp/health/security_files.py", "custom_components/phoenix_mcp/health/security_fix.py", "custom_components/phoenix_mcp/health/webhook_fix.py", "custom_components/phoenix_mcp/health/outside.py", "custom_components/phoenix_mcp/health/geo.py"]}
 ---
-这些端点运行健康检查：对整个家庭进行只读扫描，对存在的问题排序，并让智能体逐一修复，每次修复都需要批准。登录、错误正文和请求正文的工作方式见[管理 API](guide:topic.adminApi)。
+这些端点运行健康检查。它扫描整个家庭而不更改任何内容，并对存在的问题排序。之后你或智能体可以逐一修复它发现的问题，每次修复都需要批准。登录、错误正文和请求正文的工作方式见[管理 API](guide:topic.adminApi)。
 
-每个端点都需要 Home Assistant 管理员。在设置中关闭健康检查后，除报告外的所有端点都返回 `conflict` 和 `adminError.healthDisabled`。健康检查不可用时返回 `service_unavailable` 和 `adminError.healthUnavailable`。
+每个端点都需要 Home Assistant 管理员。“{{label:settings.healthEnableLabel}}”关闭时，访问、扫描、`check`、`fix`、`fixes` 和地点端点都返回 `conflict` 和 `adminError.healthDisabled`，对报告的 `DELETE` 也是如此。如果 Phoenix 尚未设置好健康检查，这些端点返回 `service_unavailable` 和 `adminError.healthUnavailable`。
+
+关闭健康检查后，报告的 `GET`、`series`、忽略、判断、设置和排除端点仍会照常响应。
 
 ## 健康检查访问 {#grant}
 
@@ -13,13 +15,13 @@ POST  /api/phoenix-mcp/admin/health/grant
 PATCH /api/phoenix-mcp/admin/health/grant
 ```
 
-健康检查访问让健康智能体在一小时内读取整个家庭。它只能为修复当前扫描的发现而更改内容，每次更改都等待你的批准。
+健康检查访问让健康检查智能体在一小时内读取整个家庭。它只能为修复当前扫描的发现而更改内容，每次更改都等待你的批准。
 
-`POST` 在你同意后开始访问；再次 `POST` 会替换它。`PATCH` 发送 `{"action": "extend"}` 延长一小时，最多到同意后八小时；发送 `{"action": "end"}` 立即结束。访问结束时，仍在等待批准的请求会被取消。
+`POST` 记录你的同意并开始你的访问；再次 `POST` 会替换它。`PATCH` 发送 `{"action": "extend"}` 延长一小时，最多到同意后八小时。`PATCH` 发送 `{"action": "end"}` 立即结束你的访问。你的访问结束时，Phoenix 会取消它仍在等待批准的所有请求。
 
-每个请求都返回 `active`、`id`、`expires_at` 和 `scan`（正在运行的扫描进度，或 `null`）。非管理员开始访问会返回 `forbidden` 和 `adminError.healthAdminOnly`。没有访问时延长会返回 `conflict` 和 `adminError.healthNoGrant`，未知的 `action` 返回 `invalid_request` 和 `adminError.healthActionInvalid`。
+每个请求都返回 `active`、`id`、`expires_at` 和 `scan`（正在运行的扫描进度，或 `null`）。如果 Home Assistant 不再把你列为有效的管理员，`POST` 返回 `forbidden` 和 `adminError.healthAdminOnly`。没有访问时延长会返回 `conflict` 和 `adminError.healthNoGrant`，未知的 `action` 返回 `invalid_request` 和 `adminError.healthActionInvalid`。
 
-访问只属于你自己：其他管理员会开始自己的访问；你不再是管理员时访问结束。Home Assistant 重启后访问仍保留，直到时间用完。
+每位管理员各自开始自己的访问。你不再是管理员时，你的访问结束；Home Assistant 重启后访问仍保留，直到时间用完。
 
 ## 扫描 {#scan}
 
@@ -29,11 +31,11 @@ POST   /api/phoenix-mcp/admin/health/scan
 DELETE /api/phoenix-mcp/admin/health/scan
 ```
 
-`POST` 以你的健康检查访问开始扫描；整个家庭同一时间只运行一个扫描，再次 `POST` 会返回正在运行的扫描。
+`POST` 以你的健康检查访问开始扫描。整个家庭同一时间只运行一个扫描，因此再次 `POST` 会返回正在运行的扫描的进度。
 
-发送 `instance_id` 和 `model`，扫描结束时由该 AI 模型审阅发现并写一段简短摘要。未发送时，如果设置了决策模型账户，则由它审阅发现。
+发送 `instance_id` 和 `model`，扫描结束时由该 AI 模型审阅发现并写一段简短摘要。此端点不会从设置中读取它们。如果你没有发送 `instance_id`，而决策提供商已设置好，则由它审阅发现，但不写摘要。
 
-`GET` 返回 `running` 和 `progress`，其中每个部分为 `waiting`、`running`、`done`、`off`、`timed_out`、`failed` 或 `cancelled`。`DELETE` 取消扫描；已完成的部分保留结果。
+`GET` 返回 `running` 和 `progress`，其中每个部分为 `waiting`、`running`、`done`、`off`、`timed_out`、`failed` 或 `cancelled`。`DELETE` 取消扫描，已完成的部分保留结果。
 
 ## 报告 {#report}
 
@@ -42,21 +44,23 @@ GET    /api/phoenix-mcp/admin/health/report
 DELETE /api/phoenix-mcp/admin/health/report
 ```
 
-返回所有管理员共享的最近一次扫描。`scan` 包含运行时间和每个部分的 `coverage`。`summary` 包含模型的文字，以及 `sent` 中模型收到的确切内容。
+`GET` 返回所有管理员共享的最近一次扫描。它不需要健康检查访问，关闭健康检查时也能使用。`scan` 包含扫描的运行时间，并在 `coverage` 中包含每个部分的结果。`summary` 包含模型的文字，其 `sent` 字段包含 Phoenix 发送给模型的确切内容。
 
-`DELETE` 为所有管理员清除所有扫描结果：发现、摘要、审阅和判断。已忽略的发现、排除项和设置会保留，等待批准的修复会被取消。扫描运行期间返回 `conflict` 和 `adminError.healthScanRunning`。
+`DELETE` 为所有管理员清除所有扫描结果：发现、摘要、审阅和判断。已忽略的发现、排除项和设置会保留，Phoenix 会取消所有等待批准的修复。扫描运行期间，它返回 `conflict` 和 `adminError.healthScanRunning`。
 
-每个发现都有 `ref`、`section`、`severity`（`high`、`medium`、`low`）、`problem`、`name`、`params`，以及 `fix` 或 `manual` 原因。`ignored`、`new` 和 `fixable` 已为你算好；`resolved` 列出上次扫描不再发现的问题。从未扫描过的家庭返回 `"scan": null`。
+每个发现都有 `ref`、`section`、`severity`（`high`、`medium`、`low`）、`problem`、`name`、`params`，以及 `fix` 或 `manual` 原因。
 
-`scan.triage` 说明由谁审阅了发现：`by` 为 `model`、`decision`，或无人审阅时为 `null`。它还包含 `model`、`judged`、`unjudged` 和 `causes`，每项 `causes` 包含 `cause` 及其涵盖的 `refs`。`sent` 是模型收到的内容。
+Phoenix 会为你算好 `ignored`、`new`、`fixable` 和 `resolved`，其中 `resolved` 列出上次扫描不再发现的问题。第一次扫描之前，`GET` 返回 `"scan": null`。
 
-带有 `count` 的行代表同一类的这么多个发现，并附几个 `examples`；审阅用了多次调用时会出现 `calls`。
+`scan.triage` 说明由谁审阅了发现：`by` 为 `model`、`decision`，或无人审阅时为 `null`。它还包含 `model`、`judged`、`unjudged` 和 `causes`，其中每个原因包含 `cause` 及其涵盖的 `refs`。`sent` 是模型收到的内容。
 
-被审阅的发现带有 `verdict`（`expected`、`real`、`unsure`）、`verdict_by`（`admin`、`model`、`decision`）和 `triage`（模型自己的回答）。其 `severity` 是审阅后的严重程度；规则给出不同严重程度时会出现 `rule_severity`。
+在 `sent` 中，带有 `count` 的行代表同一类的这么多个发现，并附几个 `examples`。审阅用了多次调用时，`sent` 还包含 `calls`。
 
-`control` 部分的发现完全来自模型：`scan.control_review` 包含 `model`、它审阅的设备数 `judged`，以及 `sent` 中它收到的内容。没有模型能审阅时，`coverage.control` 为 `skipped`，`reason` 为 `no_model` 或 `model_answer`。
+被审阅的发现带有 `verdict`（`expected`、`real`、`unsure`）、`verdict_by`（`admin`、`model`、`decision`）和 `triage`（模型自己的回答）。其 `severity` 是报告显示的严重程度；规则给出不同严重程度时会出现 `rule_severity`。
 
-家中既没有 Zigbee 网络，也没有需要 Home Assistant 判断的 Thread 网络时，`coverage.radio` 为 `skipped`，`reason` 为 `no_radio`。较早扫描的报告写的是 `no_zigbee`。
+`control` 部分的发现完全来自模型。`scan.control_review` 包含该 `model`、它审阅的实体数 `judged`，以及模型收到的内容 `sent`。没有模型能审阅时，`coverage.control` 为 `skipped`，`reason` 为 `no_model` 或 `model_answer`。
+
+家中没有可检查的 Zigbee、Thread 或 Matter 网络时，`coverage.radio` 为 `skipped`，`reason` 为 `no_radio`。较早扫描的报告写的是 `no_zigbee`。
 
 ## 单个发现 {#finding}
 
@@ -69,13 +73,13 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 
 `check` 重新扫描该发现所在的部分并返回 `status`：`fixed` 或 `remains`，需要你的健康检查访问。`series` 返回电池发现的每日电量、到空电量的 `projection` 以及 `replacements`。未知的 `ref` 返回 `not_found` 和 `adminError.healthFindingNotFound`。
 
-`fix` 以你的健康检查访问身份，把无需选择的修复加入队列。例如绘制 Zigbee 网状网络地图、开启 Zigbee2MQTT 的离线报告、删除遗留实体，以及把唯一保存的 Thread 网络设为首选。保存了多个 Thread 网络时，由代理选择。
+`fix` 以你的健康检查访问，把无需选择的修复加入队列。例如绘制 Zigbee 网状网络地图、开启 Zigbee2MQTT 的离线报告、删除遗留实体，以及把唯一保存的 Thread 网络设为首选。保存了多个 Thread 网络时，由智能体选择。
 
-`fix` 返回 `outcome`（扫描等待批准时为 `pending_approval`）以及已排队请求的 `approval_id`。修复需要选择的发现返回 `conflict` 和 `adminError.healthFixNeedsAgent`。
+`fix` 返回 `outcome` 以及已排队请求的 `approval_id`。修复等待批准时，`outcome` 为 `pending_approval`。修复需要选择的发现返回 `conflict` 和 `adminError.healthFixNeedsAgent`。
 
-`fixes` 接收 `refs`，即同一类、共享同一修复的发现，例如遗留实体或只有一个建议区域的设备。它按批量上限用尽量少的审批把该修复加入队列。
+`fixes` 接收 `refs`，即同一类、共享同一修复的发现，例如遗留实体或只有一个建议区域的设备。它按批量上限用尽量少的审批把该修复加入队列。它返回 `queued`，其中列出每个审批及其 `outcome`、`approval_id` 和 `count`。
 
-它返回 `queued`，每项包含 `outcome`、`approval_id` 和 `count`。`refs` 不是列表时返回 `invalid_request` 和 `adminError.healthRefsInvalid`；没有共享修复的发现返回 `conflict` 和 `adminError.healthFixNeedsAgent`。
+如果 `refs` 不是包含一个或多个 ref 的列表，`fixes` 返回 `invalid_request` 和 `adminError.healthRefsInvalid`。如果这些发现没有共享的修复，它返回 `conflict` 和 `adminError.healthFixNeedsAgent`。
 
 ## 忽略 {#ignores}
 
@@ -93,7 +97,7 @@ PUT    /api/phoenix-mcp/admin/health/verdicts/{ref}
 DELETE /api/phoenix-mcp/admin/health/verdicts/{ref}
 ```
 
-`PUT` 并将 `verdict` 设为 `expected` 或 `real`，即为所有管理员推翻审阅结果；`real` 还会恢复规则给出的严重程度。`DELETE` 把该发现交还给审阅。其他判断值返回 `invalid_request` 和 `adminError.healthVerdictInvalid`；未知的发现或有关 MESA 禁止的设备的发现返回 `not_found`。
+`PUT` 并将 `verdict` 设为 `expected` 或 `real`，即为所有管理员推翻审阅结果，并恢复规则给出的严重程度。`DELETE` 移除管理员的判断，让审阅的判断重新生效。其他判断值返回 `invalid_request` 和 `adminError.healthVerdictInvalid`。未知的发现，或有关 MESA 禁止的实体的发现，返回 `not_found`。
 
 ## 设置 {#settings}
 
@@ -102,7 +106,7 @@ GET /api/phoenix-mcp/admin/health/settings
 PUT /api/phoenix-mcp/admin/health/settings
 ```
 
-扫描排序所用的阈值、`sections` 中每个部分的开关，以及健康代理和扫描摘要使用的账户和模型。`PUT` 只更改它发送的字段。
+这些端点保存扫描排序所用的阈值、`sections` 中每个部分的开关，以及 `security_enabled` 中的安全检查开关。它们还保存面板随每次扫描发送、并交给健康检查智能体的账户和模型。`PUT` 只更改它发送的字段。
 
 | 设置 | 默认值 | 范围 |
 |---|---|---|
@@ -112,7 +116,9 @@ PUT /api/phoenix-mcp/admin/health/settings
 | `offline_grace_minutes` | 60 | 5 到 10080 |
 | `automation_idle_days` | 90 | 0 到 3650，0 表示关闭 |
 | `database_window_days` | 1 | 1 或 7 |
-| `instance_id` | 空 | AI 账户 ID；为空表示使用 Agent Chat 的账户 |
+| `sections` | 除 `outside` 外全部开启 | 每个部分名称为 `true` 或 `false`，省略的名称保持当前开关 |
+| `security_enabled` | `true` | `true` 或 `false` |
+| `instance_id` | 空 | AI 账户 ID；为空表示使用 {{label:shell.agentChat}} 的账户 |
 | `model` | 空 | 该账户的模型；为空表示使用账户的默认模型 |
 
 ## 排除 {#exclusions}
@@ -122,7 +128,7 @@ GET /api/phoenix-mcp/admin/health/exclusions
 PUT /api/phoenix-mcp/admin/health/exclusions
 ```
 
-扫描跳过的 `areas`、`labels`、`integrations`、`devices` 和 `entities` 列表。规则跟随当前成员关系：你添加到被排除区域的设备也会被跳过。
+`GET` 和 `PUT` 使用扫描跳过的 `areas`、`labels`、`integrations`、`devices` 和 `entities` 列表。`PUT` 会替换全部五个列表，因此请发送你想保留的每个列表。排除项跟随当前成员关系，因此你之后添加到被排除区域的设备也会被扫描跳过。
 
 ## 常用登录地点 {#places}
 
@@ -131,12 +137,12 @@ GET /api/phoenix-mcp/admin/health/places
 POST /api/phoenix-mcp/admin/health/places
 ```
 
-`GET` 在 `users` 中列出每位用户记住的公网登录地址，含 `user_id`、`name` 和 `places`。每个地点有 `address` 和最近一次 `seen`。`learned` 说明第一次检查是否已经学习。
+`GET` 在 `users` 中列出每位用户记住的公网登录地址，含 `user_id`、`name` 和 `places`。每个地点有 `address` 和最近一次 `seen`。`learned` 说明第一次扫描是否已经学习过它们。
 
-`POST` 用于忘记。`user_id` 加 `address` 忘记一个地址，只有 `user_id` 忘记该用户的全部地址，空请求体忘记全部并重新学习。它返回列表，并在 `forgotten` 中给出删除的地址数。
+`POST` 用于忘记地点。发送 `user_id` 和 `address` 忘记一个地址，只发送 `user_id` 忘记该用户的全部地址。空请求体会忘记所有地点并重新开始学习。它返回列表，并在 `forgotten` 中给出删除的地址数。
 
-只有 `address` 而没有 `user_id` 时返回 `invalid_request` 和 `adminError.healthPlacesInvalid`。不需要审批：只改变 Phoenix 自己的记录。
+只有 `address` 而没有 `user_id` 时返回 `invalid_request` 和 `adminError.healthPlacesInvalid`。忘记地点不需要审批，因为它只改变 Phoenix 自己的记录。
 
 ## 批准消息 {#approval-messages}
 
-当你的健康检查访问即将结束、无法安全开始某个修复时，批准会返回 `conflict` 和 `adminError.approvalHealthEnding`。
+如果你的健康检查访问剩余不足 2 分钟，批准修复会返回 `conflict` 和 `adminError.approvalHealthEnding`，Phoenix 会取消该请求而不运行它。绘制 Zigbee 网状网络地图需要剩余 7 分钟，绘制 Matter 网络图或开启 Zigbee2MQTT 的离线报告需要剩余 5 分钟。请在批准前延长你的访问。

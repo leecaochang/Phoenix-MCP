@@ -61,12 +61,14 @@ def test_every_way_of_driving_a_device_is_followed_once_deep():
 
 def _ctx(hass: HomeAssistant, unreadable=(), prohibited=frozenset()):
     covers: dict[str, Coverage] = {}
+    skipped: set[str] = set()
     return SimpleNamespace(
         hass=hass, prohibited=prohibited, shared={},
         readable=lambda entity_id: entity_id not in unreadable,
         excluded_entity=lambda entity_id: entity_id == "light.excluded",
         area_name=lambda entity_id: "Garden" if entity_id.startswith("light.") else None,
         cover=lambda name: covers.setdefault(name, Coverage()), covers=covers,
+        skip_excluded=lambda ident: skipped.add(ident) or setattr(covers.setdefault("_excluded", Coverage()), "excluded", len(skipped)),
     )
 
 

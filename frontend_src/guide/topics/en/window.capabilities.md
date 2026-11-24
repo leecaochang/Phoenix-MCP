@@ -41,7 +41,7 @@ Renders Home Assistant templates. Pass-through allows it.
 
 Reads the system log, the logbook, notifications, and integration log levels. Pass-through doesn't allow it.
 
-Home Assistant and integrations write these messages. Phoenix hides entity IDs the key can't read, but a message can still name a device or entity in words, such as "Front Door Lock is unavailable".
+Home Assistant and integrations write these messages. Phoenix hides entity IDs the key can't read. A message can still name a device or entity in words, such as "Front Door Lock is unavailable".
 
 {{tools:cap_log_read}}
 
@@ -121,7 +121,7 @@ Creates, edits, and deletes blueprints. Writing a blueprint also needs the match
 
 ### {{label:caps.cap_scene_write.label}} {#scene-write}
 
-Reads, creates, edits, and deletes scenes. The key needs W on every entity in the scene. An entity that no longer exists doesn't count, so an edit can remove it.
+Reads, creates, edits, and deletes scenes. The key needs {{label:perms.letterGreen}} on every entity in the scene. An entity that no longer exists doesn't count, so an edit can remove it.
 
 {{tools:cap_scene_write}}
 
@@ -215,7 +215,7 @@ Changes the Energy dashboard's settings.
 
 Repairs Recorder statistics, the data the Energy dashboard and history graphs read. An agent adjusts a sum after a meter was replaced or reset. When Home Assistant reports an issue for a statistic, the agent also deletes it or gives it the entity's new unit. A statistic whose entity no longer exists needs a pass-through key.
 
-You restore every repair from {{label:shell.tabChanges}}. Phoenix keeps a deleted statistic's hourly rows as a safety copy for 30 days.
+Restore any repair from {{label:shell.tabChanges}}. Phoenix keeps a deleted statistic's hourly rows as a safety copy for up to 30 days.
 
 {{tools:cap_statistics_write}}
 

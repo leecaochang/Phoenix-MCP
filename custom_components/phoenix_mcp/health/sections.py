@@ -667,11 +667,11 @@ async def references(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dic
         state = entities.get(kind, {}).get(ident)
         entity_id = state.entity_id if state is not None else (f"group.{ident}" if kind == "group" else None)
         if entity_id is not None and ctx.excluded_entity(entity_id):
-            ctx.cover("_excluded").excluded += 1
+            ctx.skip_excluded(entity_id)
             continue
         if kind == "config_entry" and (entry := ctx.hass.config_entries.async_get_entry(ident)) is not None \
                 and ctx.excluded_integration(entry.domain):
-            ctx.cover("_excluded").excluded += 1
+            ctx.skip_excluded(f"config_entry:{ident}")
             continue
         if kind == "automation" and state is not None and state.state != STATE_ON:
             continue  # switched off on purpose; nothing runs it

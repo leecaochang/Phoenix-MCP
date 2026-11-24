@@ -319,7 +319,7 @@ describe("Health workspace", () => {
     fireEvent.click(forget);
     // An IPv6 address keeps its colons: only the user id comes before the first one.
     await waitFor(() => expect(forgetHealthPlaces).toHaveBeenCalledWith({ user_id: "u1", address: "2001:db8::7" }));
-    await waitFor(() => expect(details).toHaveTextContent("reported again at the next checkup"));
+    await waitFor(() => expect(details).toHaveTextContent("the next scan reports it again"));
     expect(within(details).getByRole("button", { name: "Forget this place" })).toBeDisabled();
   });
 
@@ -358,7 +358,7 @@ describe("Health workspace", () => {
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Ann"))!).getAllByRole("cell")[0]);
     await waitFor(() => expect(details).toHaveTextContent("Germany, Hetzner Online GmbH"));
     expect(details).toHaveTextContent("No usual sign-in place, and not your home, is in this country.");
-    expect(details).toHaveTextContent("A data centre, cloud or VPN network none of the usual sign-in places uses.");
+    expect(details).toHaveTextContent("A data center, cloud, or VPN network that none of the usual sign-in places uses.");
     expect(details).not.toHaveTextContent("something_else");
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Home Assistant"))!).getAllByRole("cell")[0]);
     await waitFor(() => expect(details).toHaveTextContent("81.2.69.160: United Kingdom, Andrews & Arnold Ltd"));

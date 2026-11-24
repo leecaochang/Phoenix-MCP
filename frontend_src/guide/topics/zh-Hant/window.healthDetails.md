@@ -1,85 +1,32 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["證據", "電池圖表", "修復"], "sectionKeywords": { "evidence": ["失效的參照", "電池", "圖表", "剩餘天數", "控制來源", "自動化", "整理", "沒有區域", "裝置類別", "未使用的輔助元素", "未使用的腳本", "安全", "登入", "多重身分驗證", "存取權杖", "管理員", "Zigbee", "網狀網路", "路由器", "連結品質", "Thread", "邊界路由器"], "actions": ["詢問", "忽略", "再次檢查", "開啟", "繪製網狀網路地圖", "設為偏好", "開啟並重新啟動", "MQTT 代理"], "judgement": ["判斷", "可能正常", "需要處理", "推翻", "理由"] } }
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["證據", "電池圖表", "修復"], "sectionKeywords": { "evidence": ["詳細資訊", "電池圖表", "剩餘天數", "虛線"], "judgement": ["判斷", "可能正常", "需要處理", "推翻", "理由"], "actions": ["詢問", "忽略", "重新檢查", "開啟", "審閱", "移除", "建議的區域"] } }
 ---
-單一發現：哪裡出了問題、從何時開始，以及你可以採取的措施。
+這個視窗顯示單一發現：哪裡出了問題、從何時開始，以及該怎麼處理。
+
+相關：[維護檢查](guide:topic.healthChecks)、[無線網路檢查](guide:topic.healthRadio)、[安全檢查](guide:topic.healthSecurity)
 
 ## 證據 {#evidence}
 
-詳細資訊取決於問題：失敗整合背後的裝置、一段日誌摘錄，或待處理更新的版本。
+依問題而定，你會看到失敗整合背後的裝置、一段日誌摘錄，或待處理更新的版本。
 
-設定了決策帳戶時，Phoenix 會讀取待處理更新的版本資訊，並把可能造成破壞的更新列為高。版本資訊沒有內容時（例如 Home Assistant Core 的更新），該更新會被標記為未讀取。請在安裝前開啟它的版本資訊。
-
-開啟 **{{label:health.sectionOutside}}** 後，Phoenix 會自己讀取 Core 的版本資訊，並列出影響你使用的整合的不相容變更；有這樣的變更時，該更新列為高。你正在執行的版本的修補版本只包含錯誤修正。它還會列出自訂整合所用套件中的已知漏洞，以及修正它們的版本。
-
-失效的參照會列出已不存在的實體、仍存在的相似實體，以及儀表板中的卡片路徑。自訂卡片中的參照只是可能失效，因為其欄位不一定是實體 ID。如果替換對象不明確，代理會先詢問你再選擇。
-
-控制路徑發現會列出驅動該裝置的每個自動化、它執行的操作、經過的場景、腳本或目標，以及執行時間。請在這些自動化中進行修復。
-
-整理類發現會寫明修復它的那一項變更。不屬於任何區域的裝置會被區域命令、卡片和語音請求遺漏；代理會根據名稱暗示的區域設定它的區域，或者先詢問你。
-
-有單位但沒有裝置類別的感測器不會有長期圖表；代理會設定其單位允許的類別之一。裝置或感測器的其他內容都不會變更。
-
-你建立的輔助元素或腳本，如果 Home Assistant 中沒有任何東西參照它，Assist 也不能使用它，就可能未使用。它還必須在閒置天數內（以歷史記錄所及為限）沒有變化或執行。
-
-**{{label:health.removeOne}}** 會把移除加入佇列等待你的核准。如果 Home Assistant 之外有東西在用它，請忽略這個發現。
-
-無線網路發現來自 Zigbee 網狀網路或 Thread。其他裝置依賴的路由器會列出它故障時失去通往協調器路徑的裝置。弱連結會顯示它最好的連結品質，範圍是 0 到 255。可以移動裝置，或在附近加一個市電供電的路由器。
-
-Zigbee2MQTT 不保存網狀網路地圖。**{{label:health.mapMesh}}** 會把一次網狀網路掃描加入佇列等待你的核准，掃描執行時網狀網路會變慢，在大型網狀網路上可能需要幾分鐘。之後的掃描會使用這張地圖，直到它超過一個月。ZHA 會保存自己的地圖。
-
-Zigbee2MQTT 不回報離線裝置時，失效的插座或燈會一直保留最後的狀態。**{{label:health.turnOnAvailability}}** 會把這項變更加入佇列等待你的核准。之後 Zigbee2MQTT 會重新啟動，Zigbee 裝置大約一分鐘內無法連線。等待 MQTT 代理的訊息積壓表示 Home Assistant 看到的變化會延遲，請檢查代理。
-
-Thread 發現來自 Home Assistant 保存了憑證的 Thread 網路，以及它在本地網路上聽到的邊界路由器。健康檢查不會向網路傳送任何內容。Matter 只在偏好網路上新增 Thread 裝置，也只透過該網路的邊界路由器連線它們。
-
-Matter 發現來自 Matter 伺服器保存的網路圖，因此健康檢查不會向裝置傳送任何內容。它會列出其他裝置依賴的 Thread 路由器、所有連結都很弱的裝置，以及 Matter 伺服器無法連線但實體仍顯示數值的裝置。
-
-沒有網路圖或網路圖已超過一個月時，**{{label:health.mapMatter}}** 會把一次網路圖繪製加入佇列等待你的核准。它會詢問每個 Matter 裝置的相鄰裝置，執行期間 Thread 網路會更繁忙。
-
-沒有偏好網路時，代理會把一個已保存的網路設為偏好；只保存了一個網路時，**{{label:health.makePreferred}}** 會把它加入佇列等待你的核准。其他問題請在 Home Assistant 或邊界路由器自己的應用程式中處理。
-
-只有在健康存取權限至少還剩七分鐘時，網狀網路掃描才會開始；時間不夠時請先 **{{label:health.accessExtend}}**。
-
-安全發現來自安全檢查。登入部分包括登入失敗及其位址、封鎖未開啟，以及管理員未使用多重身分驗證。它還回報從該使用者未用過的公用位址登入。
-
-第一次檢查只會學習這些位址。如果不認識某個新地點，**{{label:health.placesForgetPlace}}** 會讓它保持為不常用，下次再次回報。開啟 **{{label:health.sectionOutside}}** 後，每個公用位址會顯示所在國家和網路擁有者。
-
-此後，如果新的登入地點或從外部使用的權杖所在的國家沒有任何常用登入地點，也不是你家所在的國家，它會列為高。如果它來自所有常用地點都未使用過的資料中心、雲端或 VPN 網路，也會列為高。你網路內部或 Tailscale 網路中的位址從不查詢。
-
-如果登入經過一個不轉送訪客位址的 Proxy（例如通道附加元件）到達 Home Assistant，Phoenix 就無法看到任何人從哪裡登入。開啟轉送標頭即可解決。
-
-存取部分包括 90 天未使用或從外部使用的長期存取權杖，以及自上次檢查以來新增的使用者和管理員。它還列出最近 30 天新增的整合和頻繁重新啟動。這些發現只做解釋，從不由 AI 模型判斷。
-
-外部暴露部分包括受信任網路、超出 Proxy 所需的受信任 Proxy 範圍，以及接受網際網路呼叫的 Webhook 觸發器。它還回報使用未加密 HTTP 的外部位址，以及家外沒有任何服務會在 Home Assistant 停止時發現。
-
-檔案中的秘密部分列出直接寫在 YAML 檔案中的密碼、金鑰和權杖，以及包含使用者名稱和密碼的網址。它顯示檔案、行號和鍵名，從不顯示值。
-
-Phoenix 存取部分包括 90 天未使用的 Phoenix 金鑰和 OAuth 登入、沒有到期日期的直通模式金鑰，以及關閉的 MESA。
-
-部分安全發現帶有修復：**{{label:health.revokeKey}}**、**{{label:health.removeSignIn}}**、**{{label:health.deleteToken}}**、**{{label:health.turnOnMesa}}** 和 **{{label:health.makeLocalOnly}}**。每項修復都會等待你的核准，並在執行前再次確認該金鑰、登入或權杖仍未被使用。Assist、語音或 AI Task 正在使用的金鑰永遠不會被撤銷。
-
-沒有到期日期的直通模式金鑰沒有修復，因為金鑰的到期日期在建立時決定。請建立一個帶到期日期的新金鑰，把應用程式改用新金鑰，然後撤銷舊金鑰。
-
-電池會顯示過去 90 天的電量，以及一條虛線，標出其趨勢到達耗盡電量的位置。當電池開始更快耗電時，虛線會依最近一週的趨勢繪製。
-
-將滑鼠停在圖表上，或聚焦圖表後使用方向鍵，即可讀取某一天的數值。以大幅階梯方式回報、或會充電再放電的電池不顯示預測。
+電池發現會繪製過去 90 天的電量圖表，並以一條虛線標出其趨勢到達 [{{label:health.setBatteryEmpty}}](guide:window.settingsHealth#thresholds) 中設定之電量的位置。要查看某一天的電量，請將滑鼠停在圖表上，或聚焦圖表後使用方向鍵。
 
 ## 審閱 {#judgement}
 
-[審閱](guide:window.healthSummary#review)的判斷及其理由。審閱改變了嚴重程度時，旁邊會顯示規則給出的嚴重程度。如果這個發現與其他發現有共同原因，也會寫明。
+你會看到[審閱](guide:window.healthSummary#review)的判斷，以及模型提供的理由（如果有）。審閱改變了嚴重程度時，你也會看到掃描規則給出的嚴重程度。如果這個發現與其他發現有共同原因，審閱會寫明，而且它從不判斷安全發現。
 
-**{{label:health.markFine}}** 和 **{{label:health.markReal}}** 為所有管理員設定你自己的判斷；**{{label:health.markReal}}** 還會恢復規則給出的嚴重程度。**{{label:health.useReviewerVerdict}}** 移除你的判斷。你的判斷在該發現存在期間一直有效，其間模型不會再審閱這個發現。
+如果你不同意審閱，請選擇 **{{label:health.markFine}}** 或 **{{label:health.markReal}}**。你的判斷會為所有管理員取代審閱的判斷，**{{label:health.markReal}}** 還會恢復規則給出的嚴重程度。你的判斷在該發現存在期間一直有效，其間模型不會再審閱這個發現。
+
+一個發現只保留一位管理員的判斷，以最後設定的人為準。要恢復審閱的判斷，請選擇 **{{label:health.useReviewerVerdict}}**，即使該判斷是另一位管理員設定的，也會被移除。
 
 ## 操作 {#actions}
 
-- **{{label:health.askAgent}}** 將該發現傳送給健康代理，由其提出修復方案。當 Phoenix 無法修復該發現時，此按鈕變為 **{{label:health.askExplain}}**。
-- **{{label:health.openInHa}}** 在 Home Assistant 中開啟該項目。
-- **{{label:health.checkAgain}}** 再次掃描此發現所在的部分。需要你的健康存取權限。
-- **{{label:health.mapMesh}}** 不經代理，直接把 Zigbee 網狀網路掃描加入佇列等待你的核准。之後 **{{label:health.reviewApproval}}** 會在核准中開啟該請求。
-- **{{label:health.mapMatter}}** 不經代理，直接把 Matter 網路圖繪製加入佇列等待你的核准。
-- **{{label:health.removeOne}}** 將移除一個整合已不再提供的實體加入佇列。對於一組這樣的實體，**{{label:health.removeAll}}** 會加入一個核准，把它們全部移除。
-- 對於沒有區域的裝置，**{{label:health.setSuggestedAreas}}** 會加入一個核准，把每個裝置移到其名稱所指的那個區域。沒有明確建議的裝置留給你或代理處理。
-- **{{label:health.ignore}}** 為每位管理員隱藏該發現：直到它發生變化、7 天，或直到你再次顯示它。
+- 選擇 **{{label:health.askAgent}}**，讓健康檢查智慧體提出修復方案供你核准。如果 Phoenix 沒有修復方式，按鈕會改為 **{{label:health.askExplain}}**。對於 MESA 禁止的裝置，代理看不到該發現，請自行修復。
+- 要自行修復該項目，請選擇 **{{label:health.openInHa}}**。
+- 自行修復後，選擇 **{{label:health.checkAgain}}** 再次掃描此發現所在的部分。這需要你的健康檢查存取。
+- 修復加入佇列後，**{{label:health.reviewApproval}}** 會在{{label:shell.tabApprovals}}中開啟該請求。
+- 你核准後，**{{label:health.removeOne}}** 會刪除整合已不再提供的實體，或未使用的輔助項目或腳本。Phoenix 無法復原已移除的遺留實體。對於一組遺留實體，**{{label:health.removeAllName}}** 會以一次核准把它們全部移除。
+- 對於沒有區域的裝置，**{{label:health.setSuggestedAreasName}}** 會以一次核准，把每個裝置移到其名稱所指的那一個區域。如果名稱沒有指出區域或指出多個區域，請自行設定該裝置的區域，或詢問代理。
+- **{{label:health.ignore}}** 會在你選擇的期間內為每位管理員隱藏該發現。**{{label:health.ignoreUntilChanged}}** 會在問題有所變化時讓它回來，**{{label:health.ignoreAlways}}** 則讓它保持隱藏，直到你在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中再次顯示它。
 
-關於 MESA 禁止之裝置的發現不會交給代理。請自行修復。
-
-已核准的修復執行後，Phoenix 會再次檢查該發現。只有問題消失後才顯示 **{{label:health.statusFixed}}**。韌體更新在裝置重新啟動期間最多觀察 10 分鐘。
+已核准的修復執行後，Phoenix 會再次檢查該發現，只有問題消失後才顯示「{{label:health.statusFixed}}」。韌體更新後，Phoenix 最多等待 10 分鐘，讓裝置以新版本重新上線。

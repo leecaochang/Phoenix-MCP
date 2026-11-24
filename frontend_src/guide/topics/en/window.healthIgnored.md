@@ -3,4 +3,4 @@
 ---
 The findings you or another administrator hid, and how long each stays hidden. Select **{{label:health.unignore}}** to put one back in the list.
 
-A finding ignored until it changes comes back by itself when the problem gets worse or different, such as a battery that drops further.
+A finding you ignored with {{label:health.ignoreUntilChanged}} comes back by itself when the problem changes, such as a battery that drops further.

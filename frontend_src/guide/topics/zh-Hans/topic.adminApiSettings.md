@@ -86,7 +86,7 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 | `mesa_inject_enabled` | boolean | `false` | 在页面下次完整加载时生效。参见[常规](guide:window.settingsGeneral#inject)。 |
 | `access_key_presets_enabled` | boolean | `false` | 开启会给每个密钥一个“默认”预设。参见[常规](guide:window.settingsGeneral#presets)。 |
 | `agentcli_global` | boolean | `true` | 在页面下次完整加载时生效。参见[Agent Chat](guide:window.settingsChat#chat-global)。 |
-| `health_enabled` | boolean | `true` | 关闭会结束所有健康检查访问并停止正在运行的扫描。参见[健康检查端点](guide:topic.adminApiHealth)。 |
+| `health_enabled` | boolean | `true` | 关闭它会结束每位管理员的健康检查访问，并停止正在运行的扫描。参见[健康检查端点](guide:topic.adminApiHealth)。 |
 | `agentcli_memory_chars` | integer，0 到 960000 | 200000 | 钳制。接受数字字符串。参见[Agent Chat](guide:window.settingsChat#chat-memory)。 |
 | `agentcli_max_iterations` | integer，3 到 100 | 20 | 钳制。参见[Agent Chat](guide:window.settingsChat#chat-steps)。 |
 | `agentcli_conversation_style` | `direct`、`warm`、`calm_guide`、`lively`、`technical`、`explanatory`、`sarcastic`、`caveman`、`pirate`、`butler`、`shakespearean`、`drama_queen`、`grumpy_teenager`、`nature_documentary`、`starship_computer` 或 `noir_detective` | `direct` | 参见[Agent Chat](guide:window.settingsChat#chat-style)。 |

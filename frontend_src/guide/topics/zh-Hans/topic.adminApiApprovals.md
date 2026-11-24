@@ -65,9 +65,9 @@ health_disabled            health_grant_ending
 | `limit` | query, integer | 默认 50，最多 500。更大的值按 500 计。 |
 | `offset` | query, integer | 默认 0。 |
 
-响应为 `{ approvals, total, in_progress, limit, offset }`。`approvals` 中的每一项都是记录加上 `in_progress`，在批准正在运行它时为 `true`，在 Phoenix 关闭一次未报告结果的运行之前也为 `true`。即使其状态仍为 `pending`，也应把这样的行视为不可操作。
+响应为 `{ approvals, total, in_progress, limit, offset }`。`approvals` 中的每一项都是记录加上 `in_progress`。Phoenix 执行已批准的操作期间，它为 `true`。如果该次运行始终没有报告结果，它会一直为 `true`，直到 Phoenix 关闭这次运行。即使该审批的状态仍为 `pending`，也不要对它进行操作。
 
-顶层的 `in_progress` 表示 `total` 中有多少项正在被批准运行。工具栏的审批按钮显示 `total` 减去这些项，所以你一批准，该请求就不再计入。
+顶层的 `in_progress` 表示 `total` 个审批中有多少个已在运行。工具栏上的{{label:shell.tabApprovals}}计数是 `total` 减去这些项。你一批准某个请求，它就不再计入该计数。
 
 错误：[请求体](guide:topic.adminApi#bodies)中的分页错误。
 
@@ -123,7 +123,7 @@ MESA 为确认而暂缓的审批，以及恢复审核，会跳过能力检查。
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `approval_ids` | 字符串数组 | 必填。1 到 50 个 ID，每个为非空字符串，不能重复。 |
-| `continue_on_failure` | 布尔值 | 可选，默认为 `false`。为 `true` 时会尝试每个审批，响应会增加 `failures`。健康检查计划会使用它，因为其中的修复彼此独立。 |
+| `continue_on_failure` | 布尔值 | 可选，默认为 `false`。为 `true` 时，Phoenix 会尝试每个审批，响应会增加 `failures`。健康检查计划会使用它，因为其中的修复彼此独立。 |
 
 有效的请求始终返回 `200`：
 
@@ -145,8 +145,8 @@ MESA 为确认而暂缓的审批，以及恢复审核，会跳过能力检查。
 - `applied` 列出已运行的审批。已经批准的审批也算作已应用。
 - 当每个审批都运行时，`failed` 为 `null`。其 `status` 是该项目的 HTTP 状态。其 `error` 是该项目的错误代码，否则是其 `closure_reason`，否则为 `"failed"`。
 - 当项目的错误带有 `message_key` 和 `message_params` 时，`failed` 也会携带它们。
-- `remaining` 列出批处理未尝试的 ID。
-- `failures` 列出所有未运行的审批，格式与 `failed` 相同，仅在 `continue_on_failure` 为 `true` 时出现，此时 `failed` 是其第一项，`remaining` 为空。
+- `remaining` 列出批处理未尝试的 ID。如果 `continue_on_failure` 为 `true`，它为空。
+- `failures` 仅在 `continue_on_failure` 为 `true` 时出现。它列出所有未运行的审批，格式与 `failed` 相同。它的第一项就是 `failed`。
 
 批处理会添加一条审计日志条目，而不是每个审批一条。
 

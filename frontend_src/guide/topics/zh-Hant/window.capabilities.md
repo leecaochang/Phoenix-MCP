@@ -41,7 +41,7 @@
 
 讀取系統日誌、日誌簿、通知和整合日誌級別。直通模式不允許它。
 
-這些訊息由 Home Assistant 和整合寫入。Phoenix 會隱藏金鑰無法讀取的實體 ID，但訊息仍可能用文字提到某個裝置或實體，例如「Front Door Lock is unavailable」。
+這些訊息由 Home Assistant 和整合寫入。Phoenix 會隱藏金鑰無法讀取的實體 ID。訊息仍可能用文字提到某個裝置或實體，例如「Front Door Lock is unavailable」。
 
 {{tools:cap_log_read}}
 
@@ -121,7 +121,7 @@
 
 ### {{label:caps.cap_scene_write.label}} {#scene-write}
 
-讀取、建立、編輯和刪除場景。金鑰需要對場景中的每個實體有 W。已不存在的實體不計算在內，因此編輯可以將其刪除。
+讀取、建立、編輯和刪除場景。金鑰需要對場景中的每個實體有 {{label:perms.letterGreen}}。已不存在的實體不計算在內，因此編輯可以將其刪除。
 
 {{tools:cap_scene_write}}
 
@@ -215,7 +215,7 @@ Phoenix 會先試執行儀表板變更中的新範本。如果某個範本當機
 
 修復 Recorder 統計資料，也就是能源儀表板和歷史圖表讀取的資料。電錶更換或重設後，代理會調整總和。當 Home Assistant 回報某項統計資料有問題時，代理還會刪除它，或讓它改用實體的新單位。實體已不存在的統計資料需要直通存取金鑰。
 
-每次修復都可以在{{label:shell.tabChanges}}中還原。Phoenix 會把已刪除統計資料的每小時數值作為安全副本保留 30 天。
+任何修復都可以在{{label:shell.tabChanges}}中還原。Phoenix 會把已刪除統計資料的每小時數值作為安全副本保留，最長 30 天。
 
 {{tools:cap_statistics_write}}
 

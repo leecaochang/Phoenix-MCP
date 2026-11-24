@@ -6,8 +6,8 @@ not finish setting up, how often each device left and rejoined since Zigbee2MQTT
 which devices flood the mesh with messages. From ZHA: its own last neighbor scan and when it
 last backed up the coordinator. Either way, a mesh with many end devices and no routers.
 
-The mesh map says which routers others depend on and how strong each link is. ZHA keeps one;
-Zigbee2MQTT does not, and mapping it slows the mesh for up to two minutes, so Health asks:
+The mesh map says which routers others depend on and how strong each link is. ZHA usually keeps one;
+Zigbee2MQTT does not, and mapping it slows the mesh for a few minutes, so Health asks:
 a "not mapped" finding whose fix is one approved topology scan. The map that scan returns is
 kept with the Health record and judged on later scans until it is a month old.
 

@@ -41,7 +41,7 @@
 
 读取系统日志、日志簿、通知和集成日志级别。直通模式不允许它。
 
-这些消息由 Home Assistant 和集成写入。Phoenix 会隐藏密钥无法读取的实体 ID，但消息仍可能用文字提到某个设备或实体，例如“Front Door Lock is unavailable”。
+这些消息由 Home Assistant 和集成写入。Phoenix 会隐藏密钥无法读取的实体 ID。消息仍可能用文字提到某个设备或实体，例如“Front Door Lock is unavailable”。
 
 {{tools:cap_log_read}}
 
@@ -121,7 +121,7 @@
 
 ### {{label:caps.cap_scene_write.label}} {#scene-write}
 
-读取、创建、编辑和删除场景。密钥需要对场景中的每个实体有 W。已不存在的实体不计算在内，因此编辑可以将其删除。
+读取、创建、编辑和删除场景。密钥需要对场景中的每个实体有 {{label:perms.letterGreen}}。已不存在的实体不计算在内，因此编辑可以将其删除。
 
 {{tools:cap_scene_write}}
 
@@ -213,9 +213,9 @@ Phoenix 会先试运行仪表盘更改中的新模板。如果某个模板崩溃
 
 ### {{label:caps.cap_statistics_write.label}} {#statistics-write}
 
-修复 Recorder 统计数据，也就是能源仪表盘和历史图表读取的数据。电表更换或重置后，代理会调整总和。当 Home Assistant 报告某项统计数据有问题时，代理还会删除它，或让它改用实体的新单位。实体已不存在的统计数据需要直通访问密钥。
+修复 Recorder 统计数据，也就是能源仪表盘和历史图表读取的数据。电表更换或重置后，智能体会调整总和。当 Home Assistant 报告某项统计数据有问题时，智能体还会删除它，或让它改用实体的新单位。实体已不存在的统计数据需要直通访问密钥。
 
-每次修复都可以在{{label:shell.tabChanges}}中还原。Phoenix 会把已删除统计数据的每小时数值作为安全副本保留 30 天。
+任何修复都可以在{{label:shell.tabChanges}}中还原。Phoenix 会把已删除统计数据的每小时数值作为安全副本保留最多 30 天。
 
 {{tools:cap_statistics_write}}
 

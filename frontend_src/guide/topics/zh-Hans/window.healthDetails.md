@@ -1,85 +1,32 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["证据", "电池图表", "修复"], "sectionKeywords": { "evidence": ["失效的引用", "电池", "图表", "剩余天数", "控制来源", "自动化", "整理", "没有区域", "设备类别", "未使用的辅助元素", "未使用的脚本", "安全", "登录", "多重身份验证", "访问令牌", "管理员", "Zigbee", "网状网络", "路由器", "链路质量", "Thread", "边界路由器"], "actions": ["询问", "忽略", "再次检查", "打开", "绘制网状网络地图", "设为首选", "开启并重启", "MQTT 代理"], "judgement": ["判断", "可能正常", "需要处理", "推翻", "理由"] } }
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["证据", "电池图表", "修复"], "sectionKeywords": { "evidence": ["详细信息", "电池图表", "剩余天数", "虚线"], "judgement": ["判断", "可能正常", "需要处理", "推翻", "理由"], "actions": ["询问", "忽略", "重新检查", "打开", "审阅", "删除", "建议的区域"] } }
 ---
-单个发现：哪里出了问题、从何时开始，以及你可以采取的措施。
+此窗口显示单个发现：哪里出了问题、从何时开始，以及该如何处理。
+
+相关：[维护检查](guide:topic.healthChecks)、[无线网络检查](guide:topic.healthRadio)、[安全检查](guide:topic.healthSecurity)
 
 ## 证据 {#evidence}
 
-详细信息取决于问题：失败集成背后的设备、一段日志摘录，或待处理更新的版本。
+根据问题的不同，你会看到失败集成背后的设备、一段日志摘录，或待处理更新的版本。
 
-设置了决策账户时，Phoenix 会读取待处理更新的发行说明，并把可能造成破坏的更新列为高。发行说明没有内容时（例如 Home Assistant Core 的更新），该更新会被标记为未读取。请在安装前打开它的发行说明。
-
-开启 **{{label:health.sectionOutside}}** 后，Phoenix 会自己读取 Core 的发行说明，并列出影响你使用的集成的不兼容变更；有这样的变更时，该更新列为高。你正在运行的版本的补丁版本只包含错误修复。它还会列出自定义集成所用软件包中的已知漏洞，以及修复它们的版本。
-
-失效的引用会列出已不存在的实体、仍存在的相似实体，以及仪表板中的卡片路径。自定义卡片中的引用只是可能失效，因为其字段不一定是实体 ID。如果替换对象不明确，代理会先询问你再选择。
-
-控制路径发现会列出驱动该设备的每个自动化、它执行的操作、经过的场景、脚本或目标，以及运行时间。请在这些自动化中进行修复。
-
-整理类发现会写明修复它的那一项更改。不属于任何区域的设备会被区域命令、卡片和语音请求遗漏；代理会根据名称暗示的区域设置它的区域，或者先询问你。
-
-有单位但没有设备类别的传感器不会有长期图表；代理会设置其单位允许的类别之一。设备或传感器的其他内容都不会更改。
-
-你创建的辅助元素或脚本，如果 Home Assistant 中没有任何东西引用它，Assist 也不能使用它，就可能未使用。它还必须在闲置天数内（以历史记录所及为限）没有变化或运行。
-
-**{{label:health.removeOne}}** 会把移除加入队列等待你的批准。如果 Home Assistant 之外有东西在用它，请忽略这个发现。
-
-无线网络发现来自 Zigbee 网状网络或 Thread。其他设备依赖的路由器会列出它故障时失去通往协调器路径的设备。弱链路会显示它最好的链路质量，范围是 0 到 255。可以移动设备，或在附近加一个市电供电的路由器。
-
-Zigbee2MQTT 不保存网状网络地图。**{{label:health.mapMesh}}** 会把一次网状网络扫描加入队列等待你的批准，扫描运行时网状网络会变慢，在大型网状网络上可能需要几分钟。之后的扫描会使用这张地图，直到它超过一个月。ZHA 会保存自己的地图。
-
-Zigbee2MQTT 不报告离线设备时，失效的插座或灯会一直保留最后的状态。**{{label:health.turnOnAvailability}}** 会把这项更改加入队列等待你的批准。之后 Zigbee2MQTT 会重启，Zigbee 设备大约一分钟内无法访问。等待 MQTT 代理的消息积压意味着 Home Assistant 看到的变化会延迟，请检查代理。
-
-Thread 发现来自 Home Assistant 保存了凭据的 Thread 网络，以及它在本地网络上听到的边界路由器。健康检查不会向网络发送任何内容。Matter 只在首选网络上添加 Thread 设备，也只通过该网络的边界路由器连接它们。
-
-Matter 发现来自 Matter 服务器保存的网络图，因此健康检查不会向设备发送任何内容。它会列出其他设备依赖的 Thread 路由器、所有链路都很弱的设备，以及 Matter 服务器无法连接但实体仍显示数值的设备。
-
-没有网络图或网络图已超过一个月时，**{{label:health.mapMatter}}** 会把一次网络图绘制加入队列等待你的批准。它会询问每个 Matter 设备的相邻设备，运行期间 Thread 网络会更繁忙。
-
-没有首选网络时，代理会把一个已保存的网络设为首选；只保存了一个网络时，**{{label:health.makePreferred}}** 会把它加入队列等待你的批准。其他问题请在 Home Assistant 或边界路由器自己的应用中处理。
-
-只有在健康访问权限至少还剩七分钟时，网状网络扫描才会开始；时间不够时请先 **{{label:health.accessExtend}}**。
-
-安全发现来自安全检查。登录部分包括登录失败及其地址、封禁未开启，以及管理员未使用多重身份验证。它还报告从该用户未用过的公网地址登录。
-
-第一次检查只会学习这些地址。如果不认识某个新地点，**{{label:health.placesForgetPlace}}** 会让它保持为不常用，下次再次报告。开启 **{{label:health.sectionOutside}}** 后，每个公网地址会显示所在国家和网络所有者。
-
-此后，如果新的登录地点或从外部使用的令牌所在的国家没有任何常用登录地点，也不是你家所在的国家，它会列为高。如果它来自所有常用地点都未使用过的数据中心、云或 VPN 网络，也会列为高。你网络内部或 Tailscale 网络中的地址从不查询。
-
-如果登录经过一个不转发访问者地址的代理（例如隧道加载项）到达 Home Assistant，Phoenix 就无法看到任何人从哪里登录。开启转发头即可解决。
-
-访问部分包括 90 天未使用或从外部使用的长期访问令牌，以及自上次检查以来新增的用户和管理员。它还列出最近 30 天新增的集成和频繁重启。这些发现只做解释，从不由 AI 模型判断。
-
-外部暴露部分包括受信任网络、超出代理所需的受信任代理范围，以及接受互联网调用的 Webhook 触发器。它还报告使用未加密 HTTP 的外部地址，以及家外没有任何服务会在 Home Assistant 停止时发现。
-
-文件中的秘密部分列出直接写在 YAML 文件中的密码、密钥和令牌，以及包含用户名和密码的网址。它显示文件、行号和键名，从不显示值。
-
-Phoenix 访问部分包括 90 天未使用的 Phoenix 密钥和 OAuth 登录、没有到期日期的直通模式密钥，以及关闭的 MESA。
-
-部分安全发现带有修复：**{{label:health.revokeKey}}**、**{{label:health.removeSignIn}}**、**{{label:health.deleteToken}}**、**{{label:health.turnOnMesa}}** 和 **{{label:health.makeLocalOnly}}**。每项修复都会等待你的批准，并在运行前再次确认该密钥、登录或令牌仍未被使用。Assist、语音或 AI Task 正在使用的密钥永远不会被撤销。
-
-没有到期日期的直通模式密钥没有修复，因为密钥的到期日期在创建时确定。请创建一个带到期日期的新密钥，把应用改用新密钥，然后撤销旧密钥。
-
-电池会显示过去 90 天的电量，以及一条虚线，标出其趋势到达耗尽电量的位置。当电池开始更快耗电时，虚线会按最近一周的趋势绘制。
-
-将鼠标悬停在图表上，或聚焦图表后使用方向键，即可读取某一天的数值。以大幅阶梯方式报告、或会充电再放电的电池不显示预测。
+电池发现会以图表显示过去 90 天的电量，并用一条虚线标出其趋势到达[{{label:health.setBatteryEmpty}}](guide:window.settingsHealth#thresholds)所设电量的位置。要查看某一天的电量，请将鼠标悬停在图表上，或聚焦图表后使用方向键。
 
 ## 审阅 {#judgement}
 
-[审阅](guide:window.healthSummary#review)的判断及其理由。审阅改变了严重程度时，旁边会显示规则给出的严重程度。如果这个发现与其他发现有共同原因，也会写明。
+你会看到[审阅](guide:window.healthSummary#review)的判断，以及模型给出的理由（如果有）。如果审阅改变了严重程度，你还会看到扫描规则给出的严重程度。审阅会指出该发现与其他发现的共同原因，并且从不判断安全发现。
 
-**{{label:health.markFine}}** 和 **{{label:health.markReal}}** 为所有管理员设定你自己的判断；**{{label:health.markReal}}** 还会恢复规则给出的严重程度。**{{label:health.useReviewerVerdict}}** 移除你的判断。你的判断在该发现存在期间一直有效，其间模型不会再审阅这个发现。
+如果你不同意审阅的结果，请选择 **{{label:health.markFine}}** 或 **{{label:health.markReal}}**。你的判断会为所有管理员取代审阅的判断，**{{label:health.markReal}}** 还会恢复规则给出的严重程度。它在该发现存在期间一直有效；只要它还在，模型就不会再审阅这个发现。
+
+一个发现只保留一位管理员的判断，以最后设定的人为准。要回到审阅的判断，请选择 **{{label:health.useReviewerVerdict}}**，即使判断是其他管理员设定的，也会被移除。
 
 ## 操作 {#actions}
 
-- **{{label:health.askAgent}}** 将该发现发送给健康代理，由其提出修复方案。当 Phoenix 无法修复该发现时，此按钮变为 **{{label:health.askExplain}}**。
-- **{{label:health.openInHa}}** 在 Home Assistant 中打开该项目。
-- **{{label:health.checkAgain}}** 再次扫描此发现所在的部分。需要你的健康访问权限。
-- **{{label:health.mapMesh}}** 不经代理，直接把 Zigbee 网状网络扫描加入队列等待你的批准。之后 **{{label:health.reviewApproval}}** 会在审批中打开该请求。
-- **{{label:health.mapMatter}}** 不经代理，直接把 Matter 网络图绘制加入队列等待你的批准。
-- **{{label:health.removeOne}}** 将删除一个集成已不再提供的实体加入队列。对于一组这样的实体，**{{label:health.removeAll}}** 会加入一个审批，把它们全部删除。
-- 对于没有区域的设备，**{{label:health.setSuggestedAreas}}** 会加入一个审批，把每个设备移到其名称所指的那个区域。没有明确建议的设备留给你或代理处理。
-- **{{label:health.ignore}}** 为每位管理员隐藏该发现：直到它发生变化、7 天，或直到你再次显示它。
+- 选择 **{{label:health.askAgent}}**，让健康检查智能体提出修复方案供你批准。如果 Phoenix 没有修复方式，按钮会显示为 **{{label:health.askExplain}}**。对于 MESA 禁止的设备，智能体看不到该发现，请自行修复。
+- 要自己修复该项目，请选择 **{{label:health.openInHa}}**。
+- 自己修复之后，选择 **{{label:health.checkAgain}}** 再次扫描此发现所在的部分。需要你的健康检查访问。
+- 修复加入队列后，**{{label:health.reviewApproval}}** 会在{{label:shell.tabApprovals}}中打开它的请求。
+- 你批准后，**{{label:health.removeOne}}** 会删除集成已不再提供的实体，或未使用的辅助元素或脚本。Phoenix 无法恢复已删除的残留实体。对于一组残留实体，**{{label:health.removeAllName}}** 会在一次审批中把它们全部删除。
+- 对于没有区域的设备，**{{label:health.setSuggestedAreasName}}** 会在一次审批中把每个设备移到其名称所指的那个区域。如果名称没有指向区域或指向多个区域，请自己设置该设备的区域，或询问智能体。
+- **{{label:health.ignore}}** 会按你选择的时长为所有管理员隐藏该发现。**{{label:health.ignoreUntilChanged}}** 会在问题变化时让它回来，**{{label:health.ignoreAlways}}** 会一直隐藏它，直到你在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中重新显示它。
 
-关于 MESA 禁止的设备的发现不会交给代理。请自行修复。
-
-已批准的修复运行后，Phoenix 会再次检查该发现。只有问题消失后才显示 **{{label:health.statusFixed}}**。固件更新在设备重启期间最多观察 10 分钟。
+已批准的修复运行后，Phoenix 会再次检查该发现，只有问题消失后才显示“{{label:health.statusFixed}}”。固件更新后，Phoenix 最多等待 10 分钟，让设备以新版本重新上线。

@@ -88,7 +88,7 @@ If the Voice Agent is no longer fully set up but Home Assistant kept Phoenix's a
 | `mesa_inject_enabled` | boolean | `false` | Takes effect on the next full page load. See [General](guide:window.settingsGeneral#inject). |
 | `access_key_presets_enabled` | boolean | `false` | Turning it on gives every key a Default preset. See [General](guide:window.settingsGeneral#presets). |
 | `agentcli_global` | boolean | `true` | Takes effect on the next full page load. See [Agent Chat](guide:window.settingsChat#chat-global). |
-| `health_enabled` | boolean | `true` | Off ends every Health access and stops a running scan. See [Health Checkup Endpoints](guide:topic.adminApiHealth). |
+| `health_enabled` | boolean | `true` | Turning it off ends every administrator's Health access and stops a running scan. See [Health Checkup Endpoints](guide:topic.adminApiHealth). |
 | `agentcli_memory_chars` | integer, 0 to 960,000 | 200,000 | Clamped. Numeric strings are accepted. See [Agent Chat](guide:window.settingsChat#chat-memory). |
 | `agentcli_max_iterations` | integer, 3 to 100 | 20 | Clamped. See [Agent Chat](guide:window.settingsChat#chat-steps). |
 | `agentcli_conversation_style` | `direct`, `warm`, `calm_guide`, `lively`, `technical`, `explanatory`, `sarcastic`, `caveman`, `pirate`, `butler`, `shakespearean`, `drama_queen`, `grumpy_teenager`, `nature_documentary`, `starship_computer`, or `noir_detective` | `direct` | See [Agent Chat](guide:window.settingsChat#chat-style). |

@@ -6,6 +6,7 @@ administrator's own grant; the report, ignores and settings are shared by all ad
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import timedelta
 import logging
 from typing import Any
@@ -418,7 +419,12 @@ class PhoenixAdminHealthSettingsView(PhoenixView):
             return body
         store = self.hass.data[DOMAIN].health_store
         async with store.lock:
-            store.settings = HealthSettings.from_dict({**store.settings.to_dict(), **body})
+            current = store.settings.to_dict()
+            merged = {**current, **body}
+            # A partial section map changes only the sections it names; the rest keep their switch.
+            if isinstance(body.get("sections"), Mapping) and isinstance(current.get("sections"), Mapping):
+                merged["sections"] = {**current["sections"], **body["sections"]}
+            store.settings = HealthSettings.from_dict(merged)
             await store.async_save()
         _audit_admin(self.hass, request, rid, "health/settings")
         return _ok(store.settings.to_dict(), request_id=rid)

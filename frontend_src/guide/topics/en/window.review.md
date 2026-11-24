@@ -1,5 +1,5 @@
 ---
-{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["diff", "compare", "decide"], "sectionKeywords": { "health-plan": ["plan", "Health checkup", "several fixes", "tick"], "reject": ["reason", "deny request"], "change": ["before", "after", "preview", "code editor", "side by side", "used by", "relationships", "delete"] }, "covers": ["frontend_src/views/ApprovalsView.tsx", "frontend_src/components/ApprovalChange.tsx", "frontend_src/components/ActionPreview.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/approvals.py", "frontend_src/components/DashboardPreview.tsx", "frontend_src/utils/approval_reason.ts", "frontend_src/utils/approval_reason_draft.ts", "frontend_src/utils/approval_summary.ts", "frontend_src/utils/approval_text.ts", "frontend_src/utils.ts"] }
+{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["diff", "compare", "decide"], "sectionKeywords": { "health-plan": ["plan", "Health Checkup", "several fixes", "tick"], "reject": ["reason", "deny request"], "change": ["before", "after", "preview", "code editor", "side by side", "used by", "relationships", "delete"] }, "covers": ["frontend_src/views/ApprovalsView.tsx", "frontend_src/components/ApprovalChange.tsx", "frontend_src/components/ActionPreview.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/approvals.py", "frontend_src/components/DashboardPreview.tsx", "frontend_src/utils/approval_reason.ts", "frontend_src/utils/approval_reason_draft.ts", "frontend_src/utils/approval_summary.ts", "frontend_src/utils/approval_text.ts", "frontend_src/utils.ts"] }
 ---
 Shows what the selected request would change, so you can decide. A decided request stays in {{label:workspace.review}}, with its outcome.
 
@@ -23,9 +23,11 @@ The reason you're typing is shared with Agent Chat's {{label:agentchat.reject}} 
 
 ## A Health plan {#health-plan}
 
-When the Health agent proposes several fixes in one answer, Review shows them together as a plan, each with a tick box.
+When the Health agent proposes several fixes in one answer, {{label:workspace.review}} shows them together as a plan, each with a tick box.
 
-Untick any you don't want, then select **Approve ticked**. The ticked fixes run one after another, and one that fails doesn't stop the rest. The unticked ones are rejected with the reason "Left out of the Health plan". A firmware update never joins a plan.
+Untick any fix you don't want, then select **{{label:approvals.planApproveName}}**. The ticked fixes run one after another, and one that fails doesn't stop the rest. The unticked ones are rejected with the reason "{{label:approvals.planLeftOut}}"
+
+Some fixes never join a plan, such as a firmware update or a restart. Each waits as a request of its own.
 
 ## The change {#change}
 

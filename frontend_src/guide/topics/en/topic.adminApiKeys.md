@@ -358,7 +358,7 @@ A preset saves a key's settings so you can switch back to them later. `{pid}` is
 
 Presets are off by default. Turn on the `access_key_presets_enabled` setting first. Until then, every preset endpoint answers `403`, before it looks up the key.
 
-A preset holds the key's settings: `caps` (all 33 capabilities), `persona`, `permissions`, `pass_through`, `use_assist_exposure`, and `announce_all_tools`.
+A preset holds the key's settings: `caps` (every capability), `persona`, `permissions`, `pass_through`, `use_assist_exposure`, and `announce_all_tools`.
 
 It also holds `confirm_inline_wait_seconds`, `rate_limit_requests`, and `rate_limit_burst`, plus its own `id`, `name`, and `created_at`. The key's name and notes aren't part of it.
 

@@ -1731,8 +1731,8 @@ HEALTH_STORAGE_KEY = "phoenix_mcp_health"
 HEALTH_GRANT_SECONDS = 3600
 HEALTH_GRANT_EXTEND_SECONDS = 3600
 HEALTH_GRANT_MAX_SECONDS = 8 * 3600
-# An approval does not start executing with less grant time left than this, so an
-# install never crosses the grant's end with an unknown outcome.
+# An approved Health fix does not start with less grant time left than this, so no fix
+# is still running when the grant ends, with an unknown outcome.
 HEALTH_GRANT_EXECUTION_MARGIN_SECONDS = 120
 # Fixes that run longer need their own run time on top: a mesh scan may wait its whole timeout.
 HEALTH_EXECUTION_MARGINS = MappingProxyType({

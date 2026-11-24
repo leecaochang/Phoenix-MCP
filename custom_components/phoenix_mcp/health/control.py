@@ -303,7 +303,7 @@ async def control_map(ctx: ScanContext) -> list[dict[str, Any]]:
         if entity_id in ctx.prohibited or not ctx.readable(entity_id):
             continue
         if ctx.excluded_entity(entity_id):
-            ctx.cover("_excluded").excluded += 1
+            ctx.skip_excluded(entity_id)
             continue
         ctx.cover("control").checked += 1
         holders = {row["holder"] for row in rows}

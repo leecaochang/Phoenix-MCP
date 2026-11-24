@@ -61,7 +61,7 @@ Related: [{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-l
 
 The panel and its settings need a Home Assistant administrator. Access keys can't open them. Any administrator credential works, including an administrator's long-lived access token. Such a credential can create keys with any capability.
 
-A Health checkup runs as a separate one-hour Health access that one administrator agrees to. No token can use it: it reads the home, and it can change something only to fix a finding of the current scan, after an approval. It ends when that administrator stops being one.
+A Health Checkup runs under its own Health access, which one administrator agrees to and no token can use. The access lasts an hour unless that administrator extends it, and it ends if they stop being an administrator. The checkup only reads the home, except to fix a finding from the current scan after an administrator approves the fix.
 
 Keep the number of administrators small, and protect their tokens. Home Assistant's MCP Server reaches Phoenix without Phoenix's rate limit. Whether it needs an administrator depends on Home Assistant's version and that integration's options. Someone who isn't an administrator gets only household tools, within their own Home Assistant rights. Bind a narrow key to it.
 

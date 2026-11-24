@@ -85,6 +85,15 @@ async def test_the_health_model_is_kept_and_a_partial_update_leaves_it(hass, hea
     assert (cleared["instance_id"], cleared["model"]) == ("", "")
 
 
+async def test_a_partial_section_map_changes_only_the_sections_it_names(hass, health):
+    view = _view(PhoenixAdminHealthSettingsView, hass)
+    await view.put(make_admin_request(body=b'{"sections": {"logs": false}}'))
+    settings = _body(await view.put(make_admin_request(body=b'{"sections": {"outside": true}}')))
+    assert settings["sections"]["outside"] is True
+    assert settings["sections"]["logs"] is False
+    assert settings["sections"]["batteries"] is True
+
+
 async def test_exclusions_keep_only_known_kinds(hass, health):
     body = json.dumps({"areas": ["garage", 7], "labels": ["test"], "other": ["x"]}).encode()
     response = await _view(PhoenixAdminHealthExclusionsView, hass).put(make_admin_request(body=body))

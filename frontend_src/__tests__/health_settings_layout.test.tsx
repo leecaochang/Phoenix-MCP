@@ -59,7 +59,7 @@ describe("Settings > Health Checkup layout", () => {
     expect(screen.getByRole("combobox", { name: "Model" }).closest(".toggle-row")).not.toBeNull();
     expect(screen.getByRole("combobox", { name: "Database noise period" }).closest(".toggle-row")).not.toBeNull();
     for (const name of ["High if empty within (days)", "Medium if empty within (days)", "Empty at (%)",
-      "Offline after (minutes)", "Automation idle after (days)"]) {
+      "Offline after (minutes)", "Idle after (days)"]) {
       const field = screen.getByRole("spinbutton", { name });
       expect(field.closest(".phx-number")).not.toBeNull();
       expect(field.closest(".toggle-row")).toHaveTextContent(name);

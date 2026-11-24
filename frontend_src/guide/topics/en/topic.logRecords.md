@@ -11,9 +11,9 @@ Phoenix keeps two logs. The audit log is a short record of actions and their out
 - **Evaluate actions**: each `ai_task/evaluate` call and refusal, under the Decisions access key. The entry holds a refusal's reason, never the questions or data.
 - **MESA blocks**: an extra entry for each entity MESA refused. These need the `mesa_core.audit` logger at its default level, INFO. If you raise its level in Home Assistant's logger settings, these entries stop, but MESA still blocks.
 - **OAuth sign-ins**: each token an app is given or refused. Any entry for a signed-in app's request also names the app, in [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry).
-- **Health checkups**: one `health/scan` or `health/check` entry for each scan and each **{{label:health.checkAgain}}**. It lists each section's items checked and the findings, naming no entity. Tools the scan calls get their own entries.
+- **Health Checkup**: one `health/scan` or `health/check` entry for each scan and each time you select **{{label:health.checkAgain}}**. It counts the items each section checked and the findings, and names no entity. Tools the scan calls get their own entries.
 - **Approvals**: each request queued for approval, and what happened to it: approved, carried out, rejected, cancelled, or failed. A cancellation names its reason, such as a rotated key or a removed sign-in.
-- **Your changes in the panel**: access keys, permissions, settings, MESA profiles, restores, wipes, and other administrator actions. These show the administrator instead of an access key. A settings change names what changed, even one that turns logging off.
+- **Your changes in the panel**: access keys, permissions, settings, MESA profiles, restores, wipes, Health scans, and other administrator actions. Each names the administrator, not an access key. A settings change names what changed, even when it turns logging off.
 
 ## What isn't recorded {#not-audited}
 

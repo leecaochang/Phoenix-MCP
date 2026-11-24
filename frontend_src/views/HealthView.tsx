@@ -363,7 +363,7 @@ function HealthActions({ h, onClear }: { h: HealthState; onClear: () => void }) 
   );
 }
 
-/** How each section of a running scan stands, as a coloured icon. */
+/** How each section of a running scan stands, as a colored icon. */
 const PROGRESS_ICONS: Record<string, IconName> = {
   waiting: "pending", running: "processing", done: "success", off: "denied", timed_out: "warning", failed: "error", cancelled: "statusCancelled",
 };

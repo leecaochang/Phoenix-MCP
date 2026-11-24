@@ -35,11 +35,11 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 Agents turn things on and off, set lights, fans, climate, covers, and volume, control media and vacuums, and cancel timers. These are the same commands Home Assistant's own assistant uses. Every target needs Write in the tree.
 
-Locks, alarms, covers, and valves also need Physical control. So does any other action that reaches one, such as an integration's own unlock action. A raw device command such as `zwave_js.set_value` needs it too, whichever entity it names. On Confirm, a command that includes one waits for your approval. On Deny, the agent can't control them.
+Locks, alarms, covers, and valves also need {{label:caps.cap_physical_control.label}}. So does any other action that reaches one, such as an integration's own unlock action. A raw device command such as `zwave_js.set_value` needs it too, whichever entity it names. On Confirm, a command that includes one waits for your approval. On Deny, the agent can't control them.
 
 A raw Z-Wave or ISY command works on the whole device. The agent needs Write on everything the device can operate, such as its locks, lights, and switches. MESA checks every entity of the device. A Z-Wave multicast with `broadcast` on is refused, because it reaches every device on the network.
 
-Announcing a message through Assist satellites, or starting a conversation on one, needs Broadcast. MESA also checks every command.
+Announcing a message through Assist satellites, or starting a conversation on one, needs {{label:caps.cap_broadcast.label}}. MESA also checks every command.
 
 Allowed by: [{{label:caps.cap_physical_control.label}}](guide:window.capabilities#physical-control), [{{label:caps.cap_broadcast.label}}](guide:window.capabilities#broadcast)
 
@@ -52,10 +52,10 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 Agents can also run Home Assistant actions on targets they can write, and preview the result first. The target must be one the action works on, so `light.turn_on` on a switch is refused. `homeassistant.turn_on`, `turn_off`, `toggle`, and `update_entity` work on anything. A few actions need more:
 
 - Restarting or stopping Home Assistant needs Restart. So does installing an update, which always needs your approval.
-- Reloading automations, scripts, scenes, helpers, or the core configuration needs YAML configuration.
+- Reloading automations, scripts, scenes, helpers, or the core configuration needs {{label:caps.cap_yaml_edit.label}}.
 - An action's returned data needs Service response data. Without it, most actions still run but return no data. Actions that only return data, such as `weather.get_forecasts`, are refused.
-- Notify actions, which send messages, need Notifications. So does an integration's own action that sends through a notify entity. A legacy notify action other than a phone's always needs your approval.
-- Announcements need Broadcast: `assist_satellite.announce`, `start_conversation` and `ask_question`, `music_assistant.play_announcement`, `media_player.play_media` with `announce`, and `tts.speak`. `tts.speak` also needs Write on every speaker it names. Ordinary playback needs only Write.
+- Notify actions, which send messages, need {{label:caps.cap_notify.label}}. So does an integration's own action that sends through a notify entity. A legacy notify action other than a phone's always needs your approval.
+- Announcements need {{label:caps.cap_broadcast.label}}: `assist_satellite.announce`, `start_conversation` and `ask_question`, `music_assistant.play_announcement`, `media_player.play_media` with `announce`, and `tts.speak`. `tts.speak` also needs Write on every speaker it names. Ordinary playback needs only Write.
 - A camera or image named in an action's data as `media-source://camera/<entity_id>` or `media-source://image/<entity_id>` needs {{label:caps.cap_camera_read.label}} and Read on it, as with any still.
 - A Nest, UniFi Protect, Reolink, motionEye, or Netatmo recording named as a `media-source://` ID needs {{label:caps.cap_camera_read.label}} and Read on every camera of that integration. One hidden camera blocks them all.
 - Google Photos, Immich, iCloud, Synology Photos, System Bridge, Xbox, and uploaded images need {{label:caps.cap_camera_read.label}}, even with pass-through. So does any media source this list doesn't name, such as Frigate's. Grant it only where you'd share every item.
@@ -64,7 +64,7 @@ Agents can also run Home Assistant actions on targets they can write, and previe
 - ESPHome device actions need Write on everything the device can operate, such as its switches, buttons, and locks. They must pass MESA on every entity of the device. MESA doesn't check reloads or restarts.
 - `homeassistant.turn_on`, `turn_off`, and `toggle` take no data when a target is a script. Use `script.turn_on` to pass its inputs.
 - Searching or listing the Music Assistant library needs Service response data and Read on a Music Assistant entity, such as a speaker. Nothing plays, so MESA doesn't check these either.
-- `update.install` must pass MESA on every entity of the device. On an ESPHome device it also needs ESPHome firmware flashing.
+- `update.install` must pass MESA on every entity of the device. On an ESPHome device it also needs {{label:caps.cap_esphome_flash.label}}.
 - An entity named in a script's or automation's inputs needs the same access as a target, and MESA checks it. If one falls short, nothing runs.
 - Any input shaped like an entity ID or a 32-character registry ID counts as naming an entity.
 - An input that selects a device, area, floor, or label is refused, and so is `all` unless the script declares that input as plain data. Name each entity instead.
@@ -89,7 +89,7 @@ Agents add, change, and remove to-do items and clear completed ones, which needs
 
 If you approve a removal requested through Phoenix's to-do tool, Phoenix reads the list again first. An item that changed while the request waited stays, and the result says which. A raw `todo.remove_item` action is refused instead if any item it names changed while it waited.
 
-Agents create, change, and delete calendar events, which also needs Calendar write. MESA checks both to-do and calendar changes. Each calendar change leaves a receipt the agent can check later.
+Agents create, change, and delete calendar events, which also needs {{label:caps.cap_calendar_write.label}}. MESA checks both to-do and calendar changes. Each calendar change leaves a receipt the agent can check later.
 
 Allowed by: [{{label:caps.cap_calendar_write.label}}](guide:window.capabilities#calendar-write)
 
@@ -109,7 +109,7 @@ Before saving an automation, an agent can check that a trigger fires, waiting up
 
 Every entity the trigger or condition reaches must be one the key can read. That includes entities in its templates and every entity of a device, area, floor, or label it targets. For a device trigger, it includes every entity of the device. A device, area, floor, or label with nothing in it is refused like one that doesn't exist.
 
-A condition's templates run in the same separate, limited process as Template render, on a copy of the states the key can read. Templates must name entities directly, such as `states('sensor.x')`.
+A condition's templates run in the same separate, limited process as {{label:caps.cap_template_render.label}}, on a copy of the states the key can read. Templates must name entities directly, such as `states('sensor.x')`.
 
 Templates in a trigger need {{label:caps.cap_automation_write.label}} set to {{label:caps.modeAllow}}, because Home Assistant runs them itself on every change during the test, with no review. Phoenix first tries them in that separate process. If the capability isn't {{label:caps.modeAllow}}, test the template as a condition.
 
@@ -144,8 +144,8 @@ An automation runs as Home Assistant, not as the agent. Its actions aren't limit
 - Only the editor's own files change. Automations and scripts written by hand elsewhere in YAML are refused.
 - Automations, scripts, and scenes in a package are read and searched, but never changed. Reading one names its package and file, so you can edit it there.
 - A new automation or script can't take an ID a package already uses.
-- Listing them needs Registry read, and shows only those whose entity the key can read.
-- Blueprints need Manage blueprints plus the capability for the blueprint's kind, automation or script.
+- Listing them needs {{label:caps.cap_registry_read.label}}, and shows only those whose entity the key can read.
+- Blueprints need {{label:caps.cap_blueprint_write.label}} plus the capability for the blueprint's kind, automation or script.
 
 Allowed by: [{{label:caps.cap_automation_write.label}}](guide:window.capabilities#automation-write), [{{label:caps.cap_script_write.label}}](guide:window.capabilities#script-write), [{{label:caps.cap_blueprint_write.label}}](guide:window.capabilities#blueprint-write)
 
@@ -157,7 +157,7 @@ Agents read, create, edit, and delete scenes in Home Assistant's scene editor. E
 
 A group in a scene needs Write too. The group fails this check if the key is denied one of its members, or if Phoenix can't read them.
 
-Creating or editing a scene with a lock, alarm, cover, or valve in it, directly or through a group, also needs Physical control. On Deny, the change is refused. On Confirm, it waits for your approval and lists them as `physical_entities`.
+Creating or editing a scene with a lock, alarm, cover, or valve in it, directly or through a group, also needs {{label:caps.cap_physical_control.label}}. On Deny, the change is refused. On Confirm, it waits for your approval and lists them as `physical_entities`.
 
 Allowed by: [{{label:caps.cap_scene_write.label}}](guide:window.capabilities#scene-write), [{{label:caps.cap_physical_control.label}}](guide:window.capabilities#physical-control)
 
@@ -167,9 +167,9 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 Agents create, edit, and delete helpers: toggles, numbers, text, lists, dates, buttons, counters, timers, schedules, zones, tags, and people. They also manage helpers set up through an integration, such as Template, and change their settings.
 
-- MESA checks helper changes. A MESA Confirm asks for its own approval, even when Manage helpers is Allow.
+- MESA checks helper changes. A MESA Confirm asks for its own approval, even when {{label:caps.cap_helper_write.label}} is Allow.
 - Only zones, tags, and people follow the tree. Other helpers are limited by the capability and MESA alone, apart from the settings rule in this section.
-- Deleting a Template helper also needs Integration management.
+- Deleting a Template helper also needs {{label:caps.cap_integration_write.label}}.
 - Helpers defined in YAML can't be changed.
 
 Reading or changing the settings of a helper set up through an integration needs Read on every entity the helper owns. Otherwise the helper looks as if it doesn't exist. So does a helper that owns no entity, unless the key is pass-through.
@@ -182,14 +182,14 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Dashboards {#dashboards}
 
-Agents list, create, edit, and delete dashboards, read and search their layouts, change cards, and list the installed custom cards. All of it needs Manage dashboards, reads included.
+Agents list, create, edit, and delete dashboards, read and search their layouts, change cards, and list the installed custom cards. All of it needs {{label:caps.cap_lovelace_write.label}}, reads included.
 
 - The tree and MESA don't limit dashboard changes. Entities the key can't read show as `<redacted>`, and a change that still contains one is refused.
 - A layout that wouldn't display is refused, and so is a change to a dashboard in YAML mode.
 - Deleting a dashboard saves its layout first, so it can be restored.
 - The custom card list comes from a browser that opened the panel, refreshed at most every 10 minutes.
 
-Resources, the JavaScript and CSS that every dashboard loads, need Dashboard resources.
+Resources, the JavaScript and CSS that every dashboard loads, need {{label:caps.cap_dashboard_resources.label}}.
 
 Allowed by: [{{label:caps.cap_lovelace_write.label}}](guide:window.capabilities#lovelace-write), [{{label:caps.cap_dashboard_resources.label}}](guide:window.capabilities#dashboard-resources)
 
@@ -219,11 +219,11 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Configuration, templates, and logs {#configuration}
 
-- Configuration read covers Home Assistant's basic setup, the Energy setup, solar forecasts, and blueprints.
-- Manage Energy dashboard changes one part of the Energy setup. It can't add a second source of a type, and it refuses to change a type that already has several.
-- Template render renders templates in a separate, limited process. It works on a copy of the states the key can read, for up to 10 seconds.
-- System log read covers warnings and errors, the logbook, and notifications. The fault log and captured debug records also need Diagnostics.
-- Integration log levels changes how much an integration logs, such as turning on debug logging. A change can end after 5 to 120 minutes, last until the next restart, or stay until cleared.
+- {{label:caps.cap_config_read.label}} covers Home Assistant's basic setup, the Energy setup, solar forecasts, and blueprints.
+- {{label:caps.cap_energy_write.label}} changes one part of the Energy setup. It can't add a second source of a type, and it refuses to change a type that already has several.
+- {{label:caps.cap_template_render.label}} renders templates in a separate, limited process. It works on a copy of the states the key can read, for up to 10 seconds.
+- {{label:caps.cap_log_read.label}} covers warnings and errors, the logbook, and notifications. The fault log and captured debug records also need {{label:caps.cap_diagnostics.label}}.
+- {{label:caps.cap_log_control.label}} changes how much an integration logs, such as turning on debug logging. A change can end after 5 to 120 minutes, last until the next restart, or stay until cleared.
 
 Only the key that turned an integration up reads its debug records, and only those written since. Capture stops when the level goes back down, Home Assistant restarts, or you revoke the key.
 
@@ -245,12 +245,12 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 These tools only read. They help an agent find its way before it acts.
 
-- Search & discovery searches and describes entities, areas, and how things relate, compares them, and finds what actions are available. It can also list every reference in the home that points at an entity that no longer exists.
-- Registry read lists areas, floors, zones, devices, labels, automations, scripts, scenes, and helpers.
-- Automation traces reads how automations ran. A step that used an entity the key can't read, even through a variable, shows no values. The settings, and what a webhook-started run recorded, also need {{label:caps.cap_automation_write.label}} or {{label:caps.cap_script_write.label}}.
-- Diagnostics checks the configuration and reads system health, repairs, radio networks, and the ESPHome overview.
+- {{label:caps.cap_search.label}} searches and describes entities, areas, and how things relate. It compares an entity's state at two times, or two entities, and finds available actions. It also finds references to entities that no longer exist, wherever the key can read.
+- {{label:caps.cap_registry_read.label}} lists areas, floors, zones, devices, labels, automations, scripts, scenes, and helpers.
+- {{label:caps.cap_traces.label}} reads how automations ran. A step that used an entity the key can't read, even through a variable, shows no values. The settings, and what a webhook-started run recorded, also need {{label:caps.cap_automation_write.label}} or {{label:caps.cap_script_write.label}}.
+- {{label:caps.cap_diagnostics.label}} checks the configuration and reads system health, repairs, radio networks, and the ESPHome overview.
 
-A configuration check names the file and line only when YAML configuration isn't Deny.
+A configuration check names the file and line only when {{label:caps.cap_yaml_edit.label}} isn't Deny.
 
 Allowed by: [{{label:caps.cap_search.label}}](guide:window.capabilities#search), [{{label:caps.cap_registry_read.label}}](guide:window.capabilities#registry-read), [{{label:caps.cap_traces.label}}](guide:window.capabilities#traces), [{{label:caps.cap_diagnostics.label}}](guide:window.capabilities#diagnostics)
 
@@ -258,9 +258,9 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Files and YAML {#files}
 
-Read files lets an agent read text files in the www, themes, and custom_templates folders, up to 1 MiB each. Folder lists come in pages, 500 entries by default and up to 1,000. It can't write these files.
+{{label:caps.cap_filesystem.label}} lets an agent read text files in the www, themes, and custom_templates folders, up to 1 MiB each. Folder lists come in pages, 500 entries by default and up to 1,000. It can't write these files.
 
-YAML configuration lets an agent read your YAML files, apart from any file with secret in its name, the esphome folder, and hidden files. Names in any language work, but a file name with control characters or hidden marks that change the text direction is refused.
+{{label:caps.cap_yaml_edit.label}} lets an agent read your YAML files, apart from any file with secret in its name, the esphome folder, and hidden files. Names in any language work, but a file name with control characters or hidden marks that change the text direction is refused.
 
 Values under names that suggest a secret show as `<redacted>`, and so do comments that mention one. So does a password in a command, such as curl's `-u` or an `Authorization` header. A password under an ordinary name is visible.
 
@@ -282,7 +282,7 @@ Phoenix works out a file's device from the file name, the device name it states 
 
 A file whose device Phoenix can't tell, such as a shared package or a deleted file, needs a key that reaches every ESPHome device.
 
-Compiling, cleaning, and memory analysis need Write on the device. Installing firmware needs ESPHome firmware flashing, ESPHome device YAML, and Write on the device. MESA also checks it.
+Compiling, cleaning, and memory analysis need Write on the device. Installing firmware needs {{label:caps.cap_esphome_flash.label}}, {{label:caps.cap_esphome_yaml.label}}, and Write on the device. MESA also checks it.
 
 Allowed by: [{{label:caps.cap_esphome_yaml.label}}](guide:window.capabilities#esphome-yaml), [{{label:caps.cap_esphome_flash.label}}](guide:window.capabilities#esphome-flash)
 
@@ -290,19 +290,19 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Integrations, devices, and the system {#system}
 
-- Integration management adds, enables, disables, reloads, and removes integrations, and removes devices.
-- Integration reconfiguration changes an integration's settings. It also adds or changes subentries, such as an AI agent, and fixes repair issues.
+- {{label:caps.cap_integration_write.label}} adds, enables, disables, reloads, and removes integrations, and removes devices.
+- {{label:caps.cap_integration_reconfigure.label}} changes an integration's settings. It also adds or changes subentries, such as an AI agent, and fixes repair issues.
 - Subentries and repair fixes always wait for your approval. An AI agent subentry's settings decide which tools it gets. A fix runs the integration's own code.
 - Before asking, an agent can look at the first form of a reconfiguration, subentry, or fix without your approval. It sees the fields and their labels, not the stored settings, and nothing is submitted.
-- Manage entity registry renames entities and devices and changes entity IDs, areas, floors, labels, and categories. `recorder.purge_entities` needs it too, because it deletes history.
-- Manage statistics removes a spike from a statistic's sum, and deletes or relabels a statistic Home Assistant reports an issue for.
-- One request can hide, show, enable, disable, label, or categorize up to 500 entities, with a single approval when it needs one. Phoenix checks each entity on its own, so one it can't change doesn't stop the rest.
-- Radio management changes Zigbee networks, turns on Zigbee2MQTT's offline reporting, and changes which Thread network is preferred. Groups, bindings, and device properties also need Physical control. MESA checks changes to a Zigbee device.
-- Radio management also maps the Matter network again and re-reads a Matter device. MESA checks a Matter device the same way.
+- {{label:caps.cap_registry_write.label}} renames entities and devices and changes entity IDs, areas, floors, labels, and categories. `recorder.purge_entities` needs it too, because it deletes history.
+- {{label:caps.cap_statistics_write.label}} adjusts a statistic's sum to remove the spike a replaced or reset meter leaves. If Home Assistant reports an issue for a statistic, it also deletes the statistic or gives it the entity's new unit.
+- With {{label:caps.cap_registry_write.label}}, one request can hide, show, enable, disable, label, or categorize up to 500 entities. If it needs approval, one approval covers them all. Phoenix checks each entity separately, so one it can't change doesn't stop the rest.
+- {{label:caps.cap_radio_write.label}} changes Zigbee networks, turns on Zigbee2MQTT's offline reporting, and changes which Thread network is preferred. Changes to groups, bindings, and device properties also need {{label:caps.cap_physical_control.label}}. MESA checks changes to a Zigbee device.
+- {{label:caps.cap_radio_write.label}} also maps the Matter network again and re-reads a Matter device. Mapping the network needs {{label:caps.cap_diagnostics.label}} too. MESA checks a Matter device the same way.
 - A Zigbee device with no entities gives MESA nothing to check, so Advisory warns and goes ahead. MESA refuses when it's Enforced, when it failed to start, or when you stored a profile for that device.
-- Backup creates and lists backups, but can't restore one.
-- Restart or stop Home Assistant restarts it. The agent is told not to retry by itself.
-- Notifications sends a notification, whether through its own tool or by running a notify action.
+- {{label:caps.cap_backup.label}} creates and lists backups, but can't restore one.
+- {{label:caps.cap_restart.label}} restarts or stops Home Assistant and installs updates, and every update waits for your approval. Phoenix tells the agent not to retry a restart on its own.
+- {{label:caps.cap_notify.label}} sends a notification, whether through its own tool or by running a notify action.
 
 A backup waits up to 45 seconds and never goes to Home Assistant Cloud. Without a backup encryption key it isn't encrypted, and it includes secrets.yaml.
 
@@ -318,7 +318,7 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## On Voice, Assist, and AI Task {#household}
 
-Anyone in the household can speak to Assist or the Voice Agent. For someone who isn't a Home Assistant administrator, the key keeps five capabilities at most. They are Search & discovery, Registry read, Physical control, Broadcast, and Service response data. The rest count as Deny.
+Anyone in the household can speak to Assist or the Voice Agent. For someone who isn't a Home Assistant administrator, the key keeps five capabilities at most. They are {{label:caps.cap_search.label}}, {{label:caps.cap_registry_read.label}}, {{label:caps.cap_physical_control.label}}, {{label:caps.cap_broadcast.label}}, and Service response data. The rest count as Deny.
 
 The approval and audit tools are hidden too, and Home Assistant's admin-only actions are refused. A speaker Home Assistant can't identify is treated the same way. AI Task runs the same way, unless Home Assistant names an administrator as the person who started the task.
 

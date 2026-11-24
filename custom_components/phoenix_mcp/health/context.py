@@ -58,6 +58,12 @@ class ScanContext:
         self.entities = er.async_get(self.hass)
         self.devices = dr.async_get(self.hass)
         self._excluded = {kind: frozenset(ids) for kind, ids in self.exclusions.items()}
+        self._skipped: set[str] = set()
+
+    def skip_excluded(self, ident: str) -> None:
+        """Count an item an exclusion skipped, once per scan however many sections meet it."""
+        self._skipped.add(ident)
+        self.cover("_excluded").excluded = len(self._skipped)
 
     def entry(self, entity_id: str) -> er.RegistryEntry | None:
         return self.entities.async_get(entity_id)
@@ -101,7 +107,7 @@ class ScanContext:
             if state.entity_id in self.prohibited:
                 continue
             if self.excluded_entity(state.entity_id):
-                self.cover("_excluded").excluded += 1
+                self.skip_excluded(state.entity_id)
                 continue
             if self.readable(state.entity_id):
                 yield state

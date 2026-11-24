@@ -261,6 +261,10 @@ export function compileGuide(
     for (const text of [topic.title, topic.body]) {
       for (const [, key] of text.matchAll(LABEL)) {
         if (!LABEL_KEY.test(key) || !labelExists(key)) problems.push(`${file}: unknown label ${JSON.stringify(key)}`);
+        // The Guide shows a label without its values, so "Remove all {count}" would read as typed.
+        else if (englishLabel && /\{[A-Za-z_][A-Za-z0-9_]*\}/.test(englishLabel(key))) {
+          problems.push(`${file}: label ${JSON.stringify(key)} has a placeholder; name the control with a label key that has none`);
+        }
       }
     }
   }

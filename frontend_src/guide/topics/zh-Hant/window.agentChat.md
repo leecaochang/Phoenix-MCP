@@ -96,15 +96,15 @@ Home Companion 金鑰無法傳送影像，也無法傳送給只讀取文字的�
 
 ## 健康檢查 {#health}
 
-[健康工作區](guide:workspace.health)中的 **{{label:health.askAgent}}** 會把發現交給 Agent Chat。聊天會切換到健康代理，它使用你的[健康存取權限](guide:window.healthSummary#access)而不是所選的存取金鑰，並使用[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中設定的模型。
+在[健康工作區](guide:workspace.health)中選擇 **{{label:health.askAgent}}**，即可把發現交給 Agent Chat。聊天會切換到健康檢查智慧體。它使用你的[健康檢查存取](guide:window.healthSummary#access)而不是所選的存取金鑰，並使用[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中設定的模型。
 
-聊天處於健康模式時會顯示一條橫幅，並寫明所用的模型。選擇 **{{label:agentchat.healthLeave}}**，或選擇另一個存取金鑰，即可返回一般聊天並使用你自己的模型。你的健康存取權限會一直有效，直到一小時用完。
+聊天處於健康模式時，會顯示一條橫幅。如果{{label:settings.healthLabel}}設定了自己的模型，橫幅會寫明該模型。要返回一般聊天並使用你自己的模型，請選擇 **{{label:agentchat.healthLeave}}** 或另一個存取金鑰。離開會開始新的對話，但你的健康檢查存取仍會繼續有效。
 
-在健康存取權限有效期間重新載入頁面，聊天會保持健康模式和原來的對話。存取權限結束後，聊天會返回一般模式並開始新的對話。
+在健康檢查存取有效期間重新載入頁面，聊天會保持健康模式和原來的對話。存取結束後，聊天會返回一般模式並開始新的對話。
 
-在健康模式下，代理會用平實的語言說明，使用 **{{label:settings.styleDirect}}** 風格和 **{{label:settings.detailBalanced}}** 詳細程度，不受你在 [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style) 中的選擇影響。
+在健康模式下，代理會用平實的語言說明。它使用{{label:settings.styleDirect}}風格和{{label:settings.detailBalanced}}詳細程度，不受你在 [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style) 中的選擇影響。
 
-在健康模式下，代理不會等待每項修復。它在一次回答中提出的修復會一起排隊，組成[一個計畫](guide:window.review#health-plan)，並在聊天停止後仍在核准中等待。
+在健康模式下，代理不會等待大多數修復。它把一次回答中提出的修復一起排隊，組成[一個計畫](guide:window.review#health-plan)。聊天停止後，它們仍在{{label:shell.tabApprovals}}中等待。不會加入計畫的修復（例如韌體更新），與其他[聊天中的核准](guide:#approvals)運作方式相同。
 
 ## 保留什麼，以及在哪裡 {#privacy}
 

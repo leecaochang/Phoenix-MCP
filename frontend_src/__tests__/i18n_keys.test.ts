@@ -63,6 +63,13 @@ function collectLiterals(): Set<string> {
       found.add(value);
     }
   }
+  // A Guide page names a control by its catalog key: `{{label:<key>}}`.
+  const guide = join(SRC, "guide/topics/en");
+  for (const name of readdirSync(guide)) {
+    for (const [, key] of readFileSync(join(guide, name), "utf8").matchAll(/\{\{label:([^}]+)\}\}/g)) {
+      found.add(key);
+    }
+  }
   return found;
 }
 

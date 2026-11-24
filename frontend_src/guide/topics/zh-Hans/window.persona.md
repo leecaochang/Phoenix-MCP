@@ -31,7 +31,7 @@
 
 ## {{label:personas.power_user.label}} {#power-user}
 
-包含{{label:personas.automation_builder.label}}的所有内容，并可无需询问地重启。集成、仪表盘、实体注册表、统计数据修复、无线电、能源仪表盘、仪表盘资源和备份需要你的审批。
+包含{{label:personas.automation_builder.label}}的所有内容，并可无需询问地重启。对集成、仪表盘、实体注册表、能源仪表盘和仪表盘资源的更改需要你的审批。统计数据修复、无线电管理和备份也是如此。
 
 ## {{label:personas.home_admin.label}} {#home-admin}
 

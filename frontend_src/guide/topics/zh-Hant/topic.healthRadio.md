@@ -1,0 +1,30 @@
+---
+{ "id": "topic.healthRadio", "title": "無線網路檢查", "parent": "workspace.health", "order": 11, "keywords": ["無線電", "無線", "網狀網路"], "sectionKeywords": { "zigbee": ["網狀網路", "路由器", "連結品質", "繪製網狀網路地圖", "Zigbee2MQTT", "ZHA", "可用性", "離線回報", "MQTT 代理"], "thread-and-matter": ["邊界路由器", "偏好網路", "設為偏好", "Matter 網路圖", "繪製 Matter 網路圖", "憑證"] } }
+---
+掃描的{{label:health.sectionRadio}}部分會檢查你的 Zigbee、Thread 和 Matter 網路。
+
+## Zigbee {#zigbee}
+
+對於其他裝置依賴的路由器，該發現會列出這個路由器故障時失去通往協調器路徑的裝置。對於弱連結，它會顯示該裝置最好的連結品質，範圍是 0 到 255。可以移動裝置，或在它附近加一個市電供電的路由器。
+
+ZHA 通常會保存自己的網狀網路地圖，但 Zigbee2MQTT 不會。使用 Zigbee2MQTT 時，在你繪製網狀網路地圖之前，Phoenix 無法找出其他裝置依賴的路由器或弱連結。每張地圖 Phoenix 會一直使用到它超過 30 天。
+
+如果 Phoenix 回報網狀網路尚未繪製地圖，請選擇 **{{label:health.mapMesh}}** 並核准該請求。繪製期間網狀網路會變慢，在大型網狀網路上會持續幾分鐘。
+
+只有在你核准時健康檢查存取至少還剩七分鐘，才會開始繪製。時間不夠時，請先選擇 **{{label:health.accessExtend}}**。
+
+如果 Zigbee2MQTT 不回報離線裝置，Home Assistant 會讓失效的插座或燈一直顯示最後的狀態。要開啟離線回報，請選擇 **{{label:health.turnOnAvailability}}**，並在 Zigbee 裝置斷線一分鐘無妨時核准該請求。核准後 Zigbee2MQTT 會重新啟動，而且健康檢查存取至少需要還剩五分鐘。
+
+如果訊息積壓在等待 MQTT 代理處理，Home Assistant 會延遲看到變化。請檢查該代理。
+
+## Thread 和 Matter {#thread-and-matter}
+
+Thread 發現來自 Home Assistant 保存了憑證的 Thread 網路，以及它在本地網路上找到的邊界路由器。Phoenix 讀取這些資訊時，不會向網路傳送任何內容。Matter 只在偏好網路上新增 Thread 裝置，也只透過該網路的邊界路由器連線它們。
+
+如果沒有偏好網路，而 Home Assistant 只保存了一個網路的憑證，請選擇 **{{label:health.makePreferred}}** 並核准該請求。新的 Thread 裝置會加入偏好網路，已在其他 Thread 網路上的裝置則留在原處。
+
+有多個網路時，代理會詢問你要把哪一個設為偏好。其他 Thread 發現請在 Home Assistant 或邊界路由器自己的應用程式中處理。
+
+Phoenix 根據 Matter 伺服器保存的網路圖產生 Matter 發現，不會聯絡裝置。這些發現會列出其他裝置依賴的 Thread 路由器、只有弱連結的裝置，以及 Matter 伺服器無法連線、但實體仍顯示數值的裝置。
+
+如果沒有網路圖，或網路圖已超過 30 天，Phoenix 會回報 Matter 網路尚未繪製。要繪製它，請在健康檢查存取至少還剩五分鐘時選擇 **{{label:health.mapMatter}}** 並核准該請求。繪製時會詢問每個 Matter 裝置的相鄰裝置，因此執行期間 Thread 網狀網路會更繁忙。

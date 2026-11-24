@@ -34,7 +34,7 @@ Records hold the configuration exactly as it was, so a restore can put it back. 
 - Entities and devices: their names, areas, labels, and similar registry details. A deleted entity can't be recreated.
 - Areas, floors, labels, and categories: only while the same item still exists.
 - The Energy dashboard: its whole configuration.
-- Statistics: a sum or unit is set back. A deleted statistic comes back from its safety copy, while no statistic has its ID.
+- Statistics: a sum or unit is put back. If no statistic now has its ID, a deleted statistic comes back from its safety copy.
 
 Restoring a helper usually replaces it whole, so fields added since are removed. A configuration that used !secret, !include, or similar tags can't be restored.
 

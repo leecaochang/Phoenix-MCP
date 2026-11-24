@@ -267,3 +267,19 @@ async def test_backup_check_stays_quiet_when_home_assistant_cannot_answer(hass, 
     from custom_components.phoenix_mcp.ws_dispatch import WsDispatchError
 
     assert await _system_findings(hass, monkeypatch, WsDispatchError("backup not ready")) == []
+
+
+async def test_an_excluded_item_counts_once_however_many_sections_skip_it(hass):
+    """Every section that reads states meets the same excluded entity, but the scan reports it once."""
+    from custom_components.phoenix_mcp.health.context import ScanContext
+    from custom_components.phoenix_mcp.health.store import HealthSettings
+
+    hass.states.async_set("sensor.hidden", "1")
+    ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(),
+                      {"entities": ["sensor.hidden"]}, frozenset(), utcnow())
+    for _section in range(3):
+        assert list(ctx.states("sensor")) == []
+    assert ctx.cover("_excluded").excluded == 1
+    ctx.skip_excluded("device:abc")
+    ctx.skip_excluded("device:abc")
+    assert ctx.cover("_excluded").excluded == 2

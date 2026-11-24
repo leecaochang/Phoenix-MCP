@@ -37,6 +37,7 @@ def test_only_units_that_name_a_class_clearly_suggest_one():
 
 def _ctx(hass: HomeAssistant, prohibited=frozenset()):
     covers: dict[str, Coverage] = {}
+    skipped: set[str] = set()
     entities, devices = er.async_get(hass), dr.async_get(hass)
 
     def states():
@@ -49,6 +50,7 @@ def _ctx(hass: HomeAssistant, prohibited=frozenset()):
         entry=entities.async_get, states=states, excluded_device=lambda device: device.name == "Excluded",
         area_name=lambda entity_id: None, device_name=lambda device: device.name_by_user or device.name,
         cover=lambda name: covers.setdefault(name, Coverage()), covers=covers,
+        skip_excluded=lambda ident: skipped.add(ident) or setattr(covers.setdefault("_excluded", Coverage()), "excluded", len(skipped)),
     )
 
 

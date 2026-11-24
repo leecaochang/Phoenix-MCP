@@ -31,7 +31,7 @@ All the usual reads, and manages automations, scripts, blueprints, scenes, helpe
 
 ## {{label:personas.power_user.label}} {#power-user}
 
-Everything {{label:personas.automation_builder.label}} does, and restarts without asking. Integrations, dashboards, the entity registry, statistics repairs, radios, the Energy dashboard, dashboard resources, and backups need your approval.
+Everything {{label:personas.automation_builder.label}} does, and restarts without asking. Changes to integrations, dashboards, the entity registry, the Energy dashboard, and dashboard resources need your approval. So do statistics repairs, radio management, and backups.
 
 ## {{label:personas.home_admin.label}} {#home-admin}
 
