@@ -16,6 +16,7 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 from homeassistant import loader
+from homeassistant.config_entries import RELOAD_AFTER_UPDATE_DELAY
 
 from ..access_key_store import AccessKeyRecord
 from ..const import (
@@ -1194,14 +1195,8 @@ async def _build_diff_set_device(
             "the device is disabled. Consumers are not rewritten."
         )
     if device is not None and args.get("enabled") is True:
-        preview["activation"] = {
-            "reload_or_restart_may_be_needed": True,
-            "note": (
-                "The registry entry will be enabled. Its owning integration may "
-                "need to reload, or Home Assistant may need to restart, before "
-                "live entities return."
-            ),
-        }
+        if planned := _activation(hass, _device_entity_entries(hass, device.id)):
+            preview["activation"] = {**planned, "note": _activation_note(planned, planned=True)}
     if mesa_decision is not None:
         preview["mesa"] = _device_mesa_preview(mesa_decision, admin=True)
     label = (
@@ -1477,17 +1472,8 @@ def _commit_set_device(
         body["labels_added"] = labels_added
         body["labels_removed"] = labels_removed
     if "enabled" in args and args["enabled"]:
-        entity_ids = device_cascade_entity_ids(hass, device_id)
-        body["activation"] = {
-            "reload_or_restart_may_be_needed": any(
-                hass.states.get(entity_id) is None for entity_id in entity_ids
-            ),
-            "note": (
-                "The registry entry is enabled. Its owning integration may need "
-                "to reload, or Home Assistant may need to restart, before live "
-                "entities return."
-            ),
-        }
+        if fields := _activation(hass, _device_entity_entries(hass, device_id)):
+            body["activation"] = {**fields, "note": _activation_note(fields)}
     if mesa_decision is not None and mesa_decision.warnings:
         _add_mesa_advisory(body, mesa_decision.warnings)
     return _RegistryCommit(
@@ -1528,6 +1514,45 @@ def _bulk_device_items(args: dict) -> list[dict[str, Any]] | str:
 def _device_refusal(device_id: str, result: tuple[dict, str, str]) -> tuple[dict, str]:
     row, outcome = _bulk_refusal(device_id, result)
     return {"device_id": row.pop("entity_id"), **row}, outcome
+
+
+def _activation(hass: HomeAssistant, entries: list[er.RegistryEntry]) -> dict[str, Any]:
+    """How enabled entities start again, by Home Assistant's own rule.
+
+    Core reloads an enabled entity's config entry by itself RELOAD_AFTER_UPDATE_DELAY seconds
+    later when that entry can unload; an entity without one, or whose entry cannot unload,
+    starts only after a restart. Empty when no entity is given.
+    """
+    if not entries:
+        return {}
+    for entry in entries:
+        config_entry = hass.config_entries.async_get_entry(entry.config_entry_id) if entry.config_entry_id else None
+        if config_entry is None or not config_entry.supports_unload:
+            return {"needs_restart": True}
+    return {"reload_in_seconds": RELOAD_AFTER_UPDATE_DELAY}
+
+
+def _activation_note(fields: dict[str, Any], *, planned: bool = False) -> str:
+    """The sentence beside _activation's answer, for one entity or device."""
+    if fields.get("needs_restart"):
+        return ("Its integration cannot reload by itself, so it starts only after Home Assistant "
+                "restarts.")
+    return (f"Home Assistant {'will reload' if planned else 'reloads'} its integration by itself about "
+            f"{fields.get('reload_in_seconds')} seconds after the change; do not call reload_integration "
+            "or ask for a restart.")
+
+
+_BULK_ACTIVATION_NOTE = (
+    "reload_in_seconds: Home Assistant reloads that integration by itself after that delay, so do "
+    "not call reload_integration. needs_restart: it starts only after Home Assistant restarts."
+)
+
+
+def _device_entity_entries(hass: HomeAssistant, device_id: str) -> list[er.RegistryEntry]:
+    """The registry entries of a device and its child devices."""
+    registry = er.async_get(hass)
+    return [entry for entity_id in device_cascade_entity_ids(hass, device_id)
+            if (entry := registry.async_get(entity_id)) is not None]
 
 
 def _device_row_changes(before: dict, after: dict) -> dict[str, Any]:
@@ -1678,6 +1703,7 @@ async def _execute_set_devices(
     commits: list[_RegistryCommit] = []
     applied: list[dict] = []
     warnings: list[str] = []
+    device_activation = False
     # No await until every device is committed, so authority cannot change mid-batch.
     for item in items:
         row_args = dict(item)
@@ -1688,8 +1714,13 @@ async def _execute_set_devices(
             refusals.append(_device_refusal(item["device_id"], commit))
             continue
         commits.append(commit)
-        applied.append({"device_id": commit.resource_id,
-                        "changed": _device_row_changes(commit.before or {}, commit.after or {})})
+        device_changes = _device_row_changes(commit.before or {}, commit.after or {})
+        row = {"device_id": commit.resource_id, "changed": device_changes}
+        if device_changes.get("enabled") is True and (fields := _activation(
+                hass, _device_entity_entries(hass, commit.resource_id))):
+            row.update(fields)
+            device_activation = True
+        applied.append(row)
         try:
             advisory = json.loads(commit.result[0]["content"][0]["text"]).get("mesa_advisory") or []
         except (KeyError, IndexError, TypeError, ValueError, AttributeError):
@@ -1702,7 +1733,7 @@ async def _execute_set_devices(
         for commit in commits
     ])
     check_request_authority()
-    return _bulk_result(applied, warnings, refusals, False, tool="set_device")
+    return _bulk_result(applied, warnings, refusals, device_activation, tool="set_device")
 
 
 _REMOVE_DEVICE_CONTEXT_FINGERPRINT = "_remove_device_context_fingerprint"
@@ -2378,6 +2409,9 @@ async def _build_diff_set_entity(
             "before": before.get("disabled_by") is None,
             "after": args["enabled"],
         }
+        if entry is not None and args["enabled"] is True and entry.disabled_by is not None:
+            planned = _activation(hass, [entry])
+            preview["activation"] = {**planned, "note": _activation_note(planned, planned=True)}
     if "hidden" in args:
         fields.append("hidden")
         preview["hidden"] = {
@@ -2793,17 +2827,8 @@ def _commit_set_entity(
         body["labels_removed"] = labels_removed
     if "enabled" in args and args["enabled"]:
         if updated_entry is not None:
-            config_entry = (
-                hass.config_entries.async_get_entry(updated_entry.config_entry_id)
-                if updated_entry.config_entry_id else None
-            )
-            body["activation"] = {
-                "requires_restart": config_entry is None or not config_entry.supports_unload,
-                "note": (
-                    "The registry entry is enabled. Its integration may need to be "
-                    "reloaded or Home Assistant restarted before a live state appears."
-                ),
-            }
+            fields = _activation(hass, [updated_entry])
+            body["activation"] = {**fields, "note": _activation_note(fields)}
     if mesa_decision is not None and mesa_decision.warnings:
         _add_mesa_advisory(body, mesa_decision.warnings)
     return _RegistryCommit(
@@ -3083,10 +3108,7 @@ def _bulk_result(
         "devices" if tool == "set_device" else "entities": [*applied, *(row for row, _ in refused)],
     }
     if activation:
-        body["activation_note"] = (
-            "Enabled registry entries may need their integration reloaded or Home Assistant "
-            "restarted before a live state appears."
-        )
+        body["activation_note"] = _BULK_ACTIVATION_NOTE
     if warnings:
         _add_mesa_advisory(body, warnings)
     if not applied:
@@ -3133,8 +3155,11 @@ async def _execute_set_entities(
         commits.append(commit)
         committed.add(commit.resource_id)
         changed = _bulk_row_changes(commit.before or {}, commit.after or {})
-        applied.append({"entity_id": commit.resource_id, "changed": changed})
-        activation = activation or changed.get("enabled") is True
+        row = {"entity_id": commit.resource_id, "changed": changed}
+        if changed.get("enabled") is True and (entry := er.async_get(hass).async_get(commit.resource_id)):
+            row.update(_activation(hass, [entry]))
+            activation = True
+        applied.append(row)
         try:
             advisory = json.loads(commit.result[0]["content"][0]["text"]).get("mesa_advisory") or []
         except (KeyError, IndexError, TypeError, ValueError, AttributeError):

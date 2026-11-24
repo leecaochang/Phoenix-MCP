@@ -380,8 +380,9 @@ async def _async_durable_state(hass: HomeAssistant) -> DurableState:
     await conversations.async_load()
 
     # Raw configuration, which can carry credentials: private, and serialized off the loop.
-    versions = VersionStore(store=Store(hass, VERSION_STORAGE_VERSION, VERSION_STORAGE_KEY, private=True,
-                                        atomic_writes=True, serialize_in_event_loop=False))
+    # A failed write reaches the caller, so a write tool can say its change has no saved history.
+    versions = VersionStore(store=ReportingStore(hass, VERSION_STORAGE_VERSION, VERSION_STORAGE_KEY, private=True,
+                                                 atomic_writes=True, serialize_in_event_loop=False))
     await versions.async_load()
 
     card_catalog = CardCatalogStore(

@@ -10,7 +10,9 @@ import logging
 from collections.abc import Mapping
 from typing import Any
 
-from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigEntryDisabler, ConfigEntryState, support_entry_unload
+from homeassistant.config_entries import (
+    SOURCE_REAUTH, SOURCE_RECONFIGURE, ConfigEntryDisabler, ConfigEntryState, support_entry_unload,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
@@ -540,6 +542,12 @@ async def _tool_list_integrations(
     query = (query or "").strip().lower()
     integrations: list[dict[str, Any]] = []
     serial_usage = await integration_serial_ports(hass)
+    # Entries waiting for a new sign-in. Only the fact reaches a row the key already sees; the
+    # flow itself is acted on through its Repairs issue with fix_repair.
+    awaiting_reauth = {
+        flow["context"].get("entry_id") for flow in hass.config_entries.flow.async_progress()
+        if (flow.get("context") or {}).get("source") == SOURCE_REAUTH
+    }
     # The loop awaits each entry's support check, so the snapshot follows registry changes.
     devices = LiveDeviceSnapshot(hass)
     try:
@@ -595,6 +603,8 @@ async def _tool_list_integrations(
                 "accessible_entity_count": accessible_entities,
                 "accessible_device_count": accessible_devices,
             }
+            if entry.entry_id in awaiting_reauth:
+                row["reauth_needed"] = True
             if serial_usage and entry.entry_id in serial_usage:
                 row["serial_ports"] = serial_usage[entry.entry_id]
             if subentries := getattr(entry, "subentries", None):

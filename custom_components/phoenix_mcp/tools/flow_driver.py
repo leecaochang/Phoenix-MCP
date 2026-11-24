@@ -52,6 +52,48 @@ def _abort(manager: Any, flow_id: str | None) -> None:
         _LOGGER.debug("Could not abort flow %s", flow_id, exc_info=True)
 
 
+# Home Assistant's next_flow types (FlowType in config_entries), by value.
+_CONFIG_FLOW, _OPTIONS_FLOW, _SUBENTRY_FLOW = "config_flow", "options_flow", "config_subentries_flow"
+_FOLLOW_UP_NOTE = (
+    "Home Assistant opened this flow when the previous one finished, often to finish the setup. "
+    "Phoenix closed it; call continue_with to run it under its own checks and approval."
+)
+
+
+def follow_up_flow(hass: HomeAssistant, result: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The flow Home Assistant opened after this one finished (next_flow), closed, and how to run it.
+
+    No Phoenix tool joins a flow by its id, so the open flow is aborted, and the reply names the
+    tool and arguments that start the same flow again under that tool's own capability, scope and
+    approval checks. None when the result names no follow-up flow.
+    """
+    next_flow = result.get("next_flow")
+    if not isinstance(next_flow, (list, tuple)) or len(next_flow) != 2:
+        return None
+    flow_type, flow_id = str(getattr(next_flow[0], "value", next_flow[0])), next_flow[1]
+    managers: dict[str, Any] = {_CONFIG_FLOW: hass.config_entries.flow, _OPTIONS_FLOW: hass.config_entries.options,
+                _SUBENTRY_FLOW: hass.config_entries.subentries}
+    manager = managers.get(flow_type)
+    handler: Any = None
+    if manager is not None:
+        try:
+            handler = manager.async_get(flow_id).get("handler")
+        except Exception:  # already finished or gone: nothing left to close
+            handler = None
+        _abort(manager, flow_id)
+    if flow_type == _SUBENTRY_FLOW and isinstance(handler, tuple) and len(handler) == 2:
+        entry_id, subentry_type = handler
+        return {"type": "subentry", "subentry_type": subentry_type, "note": _FOLLOW_UP_NOTE,
+                "continue_with": {"tool": "set_integration_subentry",
+                                  "arguments": {"entry_id": entry_id, "subentry_type": subentry_type}}}
+    if flow_type == _OPTIONS_FLOW and isinstance(handler, str):
+        return {"type": "options", "note": _FOLLOW_UP_NOTE + " Read get_helper_settings first.",
+                "continue_with": {"tool": "set_helper_settings", "arguments": {"entry_id": handler}}}
+    return {"type": flow_type, **({"domain": handler} if isinstance(handler, str) else {}),
+            "note": ("Home Assistant opened another setup flow, which Phoenix closed. No Phoenix tool "
+                     "runs it: finish it in Home Assistant under Settings > Devices & services.")}
+
+
 async def async_drive_flow(
     manager: Any,
     start: Callable[[], Awaitable[Mapping[str, Any]]],
@@ -112,9 +154,12 @@ async def async_drive_flow(
                 return FlowOutcome(False, submitted, "Browser, OAuth and progress steps are unsupported; use Home Assistant's frontend.",
                                    details={"step_type": getattr(kind, "value", kind)})
             if success(result):
-                return FlowOutcome(True, submitted, "Home Assistant accepted the flow.", result, {
-                    "unused_config_fields": sorted(set(config) - encountered),
-                    "unused_menu_choices": menu_choices[menu_index:]})
+                details: dict[str, Any] = {"unused_config_fields": sorted(set(config) - encountered),
+                                           "unused_menu_choices": menu_choices[menu_index:]}
+                hass = getattr(manager, "hass", None)
+                if hass is not None and (follow_up := follow_up_flow(hass, result)) is not None:
+                    details["next_flow"] = follow_up
+                return FlowOutcome(True, submitted, "Home Assistant accepted the flow.", result, details)
             _abort(manager, flow_id)
             return FlowOutcome(False, submitted, "The integration ended the flow without the expected result.", result, {
                 "flow_result_type": getattr(kind, "value", kind), "flow_reason": result.get("reason")})

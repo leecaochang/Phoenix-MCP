@@ -16,6 +16,8 @@ from dataclasses import asdict, dataclass
 from homeassistant.helpers.storage import Store
 from homeassistant.util.dt import utcnow
 
+from .durable_storage import DurableStorageError
+
 from .access_key_schema import normalize_access_key_fields
 from .const import (
     MAX_VERSIONS_PER_RESOURCE,
@@ -177,7 +179,11 @@ class VersionStore:
                 moved += 1
         if moved:
             self._evict(resource_type, new_id)
-            await self.async_save()
+            try:
+                await self.async_save()
+            except DurableStorageError:
+                # The move stays in memory; the next save writes it.
+                _LOGGER.error("Version history for renamed %s %s could not be saved", resource_type, new_id)
         return moved
 
     def list_for(self, resource_type: str, resource_id: str) -> list[VersionRecord]:
@@ -201,7 +207,10 @@ class VersionStore:
         return next((r for r in self._versions if r.id == version_id), None)
 
     async def async_save(self) -> None:
-        """Persist the full history. No-op when no store is configured."""
+        """Persist the full history. No-op when no store is configured.
+
+        Raises DurableStorageError when the store could not write it, so a write can say so.
+        """
         if self._store is None:
             return
         await self._store.async_save({
@@ -238,10 +247,13 @@ class VersionStore:
         self._versions.clear()
         if self._store is None:
             return
-        await self._store.async_save({
-            "version": VERSION_STORAGE_VERSION,
-            "versions": [],
-        })
+        try:
+            await self._store.async_save({
+                "version": VERSION_STORAGE_VERSION,
+                "versions": [],
+            })
+        except DurableStorageError:
+            _LOGGER.error("The cleared version history could not be saved")
 
     def __len__(self) -> int:
         return len(self._versions)

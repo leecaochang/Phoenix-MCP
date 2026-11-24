@@ -657,6 +657,40 @@ def _access_key_has_other_pending(data: PhoenixData, access_key: AccessKeyRecord
 # than a plain create/edit. asyncio-safe: the value is scoped to the restore task.
 _restore_ctx: ContextVar[dict | None] = ContextVar("phx_restore_ctx", default=None)
 
+# One tool call's version-history outcome: _call_tool and the approved-executor path set a list,
+# a capture that was not saved appends to it, and the reply then carries HISTORY_NOT_SAVED.
+_history_unsaved: ContextVar[list[str] | None] = ContextVar("phoenix_mcp_history_unsaved", default=None)
+HISTORY_NOT_SAVED = (
+    "The change was applied, but its version history entry was not saved, so Changes might not be "
+    "able to roll it back."
+)
+
+
+def _note_history_unsaved(resource: str) -> None:
+    if (unsaved := _history_unsaved.get()) is not None:
+        unsaved.append(resource)
+
+
+def with_history_warning(result: tuple[dict, Any, str], unsaved: list[str]) -> tuple[dict, Any, str]:
+    """Add HISTORY_NOT_SAVED to a reply once, as a JSON object's warning or a text line."""
+    if not unsaved:
+        return result
+    content, outcome, resource = result
+    items = list(content.get("content") or [])
+    first = items[0].get("text") if items and isinstance(items[0], dict) else None
+    try:
+        body = json.loads(first) if isinstance(first, str) and first.startswith("{") else None
+    except ValueError:
+        body = None
+    if isinstance(body, dict):
+        warnings = body.get("warnings")
+        body["warnings"] = [*(warnings if isinstance(warnings, list) else []), HISTORY_NOT_SAVED]
+        items[0] = {**items[0], "text": json.dumps(body, default=str)}
+    else:
+        items.append({"type": "text", "text": HISTORY_NOT_SAVED})
+    # Keep a server-owned result type, as with_argument_notes does.
+    return type(content)({**content, "content": items}), outcome, resource
+
 
 def _dashboard_card_total(config: dict | None) -> int | None:
     """Total cards across a dashboard layout's views and sections, or None."""
@@ -746,11 +780,12 @@ async def _record_version(
     alias: str | None = None,
     summary: dict[str, Any] | None = None,
     persist: bool = True,
-) -> None:
+) -> bool:
     """Capture a config change into the version history, best-effort; never raises.
     Called from each _execute_*, so allowed and approved changes record once.
     ``approved_by_user_id`` is set only on the admin restore path. ``summary`` overrides the
     computed one-line description. ``persist=False`` leaves the save to `_record_versions`.
+    Returns whether the change is in the saved history; when not, the call's reply says so.
     """
     record_event(data, "change", {"resource_type": resource_type, "resource_id": resource_id,
                                   "action": action, "before": before, "after": after})
@@ -773,14 +808,15 @@ async def _record_version(
             access_key_id=access_key.id,
             access_key_name=access_key.name,
             approved_by_user_id=approved_by_user_id,
-            persist=persist,
+            persist=False,
             **(summary or {}),
         )
     except Exception:  # history capture must never break a write
         _LOGGER.exception(
             "Failed to record %s version for %s %s", action, resource_type, resource_id
         )
-        return
+        _note_history_unsaved(resource_id)
+        return False
     # Let the admin panel's Changes tab refresh instantly instead of waiting for
     # its poll. Best-effort: without hass the panel falls back to polling.
     if data.hass is not None:
@@ -788,23 +824,35 @@ async def _record_version(
             "phoenix_mcp_config_changed",
             {"resource_type": resource_type, "resource_id": resource_id, "action": action},
         )
+    if not persist:
+        return True
+    try:
+        await data.versions.async_save()
+    except Exception:  # history capture must never break a write
+        _LOGGER.exception("Failed to save %s version for %s %s", action, resource_type, resource_id)
+        _note_history_unsaved(resource_id)
+        return False
+    return True
 
 
 async def _record_versions(
     data: PhoenixData, access_key: AccessKeyRecord, changes: list[dict[str, Any]]
-) -> None:
+) -> bool:
     """Capture several changes from one call and save the history once; never raises.
 
-    Each item holds `_record_version`'s keyword arguments.
+    Each item holds `_record_version`'s keyword arguments. Returns whether every change is in
+    the saved history; when not, the call's reply says so once.
     """
-    for change in changes:
-        await _record_version(data, access_key, persist=False, **change)
+    recorded = [await _record_version(data, access_key, persist=False, **change) for change in changes]
     if not changes:
-        return
+        return True
     try:
         await data.versions.async_save()
     except Exception:  # history capture must never break a write
         _LOGGER.exception("Failed to save %d version records", len(changes))
+        _note_history_unsaved(str(changes[0].get("resource_id")))
+        return False
+    return all(recorded)
 
 
 def _version_content_payload(content: str | None, **extra: Any) -> dict | None:

@@ -23,7 +23,7 @@ Some records exist only as evidence and can't be restored, such as removing an i
 
 ## How long it's kept {#retention}
 
-Phoenix keeps the 20 newest changes to each item, with no time limit. History survives restarts. Deleting core data in [{{label:settings.dataCard}}](guide:window.settingsSafety#wipe-core) clears it.
+Phoenix keeps the 20 newest changes to each item through restarts, with no time limit. If Phoenix can't save a record, for example because the disk is full, the agent's reply warns you. After a restart, that record might be missing. To clear all records, use **{{label:settings.wipeCoreLabel}}** in [{{label:settings.dataCard}}](guide:window.settingsSafety#wipe-core).
 
 Records hold the configuration exactly as it was, so a restore can put it back. Only administrators can see them.
 

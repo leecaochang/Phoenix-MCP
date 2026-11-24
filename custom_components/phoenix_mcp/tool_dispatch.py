@@ -50,8 +50,8 @@ from .tool_catalog import (
     _TOOL_HANDLERS, _tool_is_announced, _tool_required_caps, executor_tracked, run_companion_turn as run_request, run_security_fix,
 )
 from .tool_common import (
-    _CAP_FORBIDDEN_MESSAGE, RefusedBeforeWrite, UncertainOutcome, _resolve_area_id, _tool_error,
-    _tool_refused_before_write, _tool_success,
+    _CAP_FORBIDDEN_MESSAGE, RefusedBeforeWrite, UncertainOutcome, _history_unsaved, _resolve_area_id, _tool_error,
+    _tool_refused_before_write, _tool_success, with_history_warning,
 )
 from .request_authority import _approved_exec_ctx
 from .tool_contracts import _RETIRED_REPLACEMENTS, adopt_near_misses, unknown_argument_error
@@ -221,9 +221,12 @@ async def async_execute_approved_tool(
     # The admin's approval covers the whole action, so the MESA gate inside the
     # executor runs under confirm-approved semantics (see _approved_exec_ctx).
     ctx = _approved_exec_ctx.set(True)
+    unsaved: list[str] = []
+    history_context = _history_unsaved.set(unsaved)
     try:
-        return await fn(args, access_key, hass, data)
+        return with_history_warning(await fn(args, access_key, hass, data), unsaved)
     finally:
+        _history_unsaved.reset(history_context)
         _approved_exec_ctx.reset(ctx)
 
 
@@ -270,10 +273,13 @@ async def _call_tool(
         return _tool_error("Forbidden."), "denied", tool_name
     notes: list[str] = []
     notes_context = _argument_notes.set(notes)
+    unsaved: list[str] = []
+    history_context = _history_unsaved.set(unsaved)
     try:
-        return with_argument_notes(await _call_tool_checked(
-            tool_name, arguments, access_key, hass, data, request_id, client_ip), notes)
+        return with_history_warning(with_argument_notes(await _call_tool_checked(
+            tool_name, arguments, access_key, hass, data, request_id, client_ip), notes), unsaved)
     finally:
+        _history_unsaved.reset(history_context)
         _argument_notes.reset(notes_context)
 
 

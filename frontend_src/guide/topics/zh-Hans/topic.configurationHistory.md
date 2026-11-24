@@ -23,7 +23,7 @@
 
 ## 保留多久 {#retention}
 
-Phoenix 会保留每个项目最新的 20 次更改，没有时间限制。历史在重启后仍会保留。在[{{label:settings.dataCard}}](guide:window.settingsSafety#wipe-core)中删除核心数据会清除它。
+Phoenix 会保留每个项目最新的 20 次更改，重启后仍在，没有时间限制。如果 Phoenix 无法保存某条记录（例如磁盘已满），智能体的回复会提醒你。重启后，这条记录可能会丢失。要清除所有记录，请使用[{{label:settings.dataCard}}](guide:window.settingsSafety#wipe-core)中的 **{{label:settings.wipeCoreLabel}}**。
 
 记录会原样保存配置，因此还原可以把它放回去。只有管理员可以看到它们。
 

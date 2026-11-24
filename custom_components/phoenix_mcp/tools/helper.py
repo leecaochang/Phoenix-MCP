@@ -76,7 +76,7 @@ from ..policy_engine import (
 from ..access_key_store import AccessKeyRecord
 from ..authoring_validation import async_template_refusal
 from ..template_scope import HelperScopeError, template_entities, validate_template_selectors
-from .flow_driver import async_flow_strings, fill_placeholders, translated_errors
+from .flow_driver import async_flow_strings, fill_placeholders, follow_up_flow, translated_errors
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1911,18 +1911,21 @@ async def _execute_config_flow_helper(
         },
         alias=entry.title,
     )
+    created: dict[str, Any] = {
+        "helper_type": helper_type,
+        "config_entry": {
+            "entry_id": entry.entry_id,
+            "domain": entry.domain,
+            "title": entry.title,
+            "state": entry.state.value,
+        },
+        "entity_ids": entity_ids,
+        "note": "The helper is materialized; no restart is needed.",
+    }
+    if (follow_up := follow_up_flow(hass, result)) is not None:
+        created["next_flow"] = follow_up
     return (
-        _tool_success(json.dumps({
-            "helper_type": helper_type,
-            "config_entry": {
-                "entry_id": entry.entry_id,
-                "domain": entry.domain,
-                "title": entry.title,
-                "state": entry.state.value,
-            },
-            "entity_ids": entity_ids,
-            "note": "The helper is materialized; no restart is needed.",
-        }, default=str)),
+        _tool_success(json.dumps(created, default=str)),
         "allowed",
         f"config_entry:{entry.entry_id}",
     )
