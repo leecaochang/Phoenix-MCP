@@ -564,6 +564,31 @@ describe("Health workspace", () => {
     window.history.pushState(null, "", "/");
   });
 
+  it("offers to remove a Z-Wave device dead for weeks, and shows a failing link's lost share", async () => {
+    getHealthReport.mockResolvedValue(report([
+      finding("zd", { section: "radio", problem: "zwave_dead_long", severity: "medium", name: "Pond Pump",
+        params: { days: 30 }, fixable: true, fix: { kind: "zwave_remove_failed", tool: "remove_zwave_failed_node", target: "dev_pump" },
+        evidence: { last_seen: "2026-10-25T06:00:00Z" } }),
+      finding("zw", { section: "radio", problem: "zwave_weak_link", severity: "medium", name: "Pergola Light",
+        fixable: true, fix: { kind: "zwave_routes", tool: "rebuild_zwave_routes", target: "dev_light" },
+        evidence: { rssi: -94, lost_share: 0.29, route_failed: true } }),
+    ]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    queueHealthFix.mockResolvedValue({ ref: "zd", outcome: "pending_approval", approval_id: "appr_z" });
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const details = area("Details");
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Pond Pump"))!).getAllByRole("cell")[0]);
+    const remove = await within(details).findByRole("button", { name: "Remove from network" });
+    expect(details).toHaveTextContent("dead for 30 days");
+    expect(details).toHaveTextContent("It must be paired again to come back");
+    fireEvent.click(remove);
+    await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("zd"));
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Pergola Light"))!).getAllByRole("cell")[0]);
+    await waitFor(() => expect(details).toHaveTextContent("29%"));
+    expect(within(details).getByRole("button", { name: "Rebuild routes" })).toBeTruthy();
+  });
+
   it("offers the Health workspace only while Health Checkup is on", () => {
     expect(WORKSPACE_IDS.indexOf("health")).toBe(WORKSPACE_IDS.indexOf("my") - 1);
     expect(workspaceEnabled("health", { health_enabled: false })).toBe(false);

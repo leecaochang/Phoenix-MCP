@@ -102,6 +102,10 @@ ALLOWED_WS_COMMANDS: frozenset[str] = frozenset(
         # re-interview (reinterview_radio_device, cap_radio_write and MESA). Commissioning, the
         # commissioning window, fabric removal and credentials stay out.
         "matter/node_diagnostics", "matter/ping_node", "matter/network_topology", "matter/interview_node",
+        # Z-Wave's neighbour map through zwave_radio.py: Home Assistant reads it with the radio off and
+        # turns the radio back on (scan_radio_network, cap_radio_write and approval). Every other Z-Wave
+        # read and write uses the node objects the integration holds; pairing, NVM and reset stay out.
+        "zwave_js/network_neighbors",
         # Blueprint authoring. HA's own handlers do the whole job: blueprint/save
         # parses the YAML, builds a Blueprint against the domain schema, refuses an
         # existing path unless allow_override, and reloads every consumer on an

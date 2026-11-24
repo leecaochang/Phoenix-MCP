@@ -1,7 +1,7 @@
 ---
-{ "id": "topic.healthRadio", "title": "无线网络检查", "parent": "workspace.health", "order": 11, "keywords": ["无线", "无线网络", "网状网络"], "sectionKeywords": { "zigbee": ["网状网络", "路由器", "链路质量", "绘制网状网络地图", "Zigbee2MQTT", "ZHA", "可用性", "离线报告", "MQTT 代理"], "thread-and-matter": ["边界路由器", "首选网络", "设为首选", "Matter 网络图", "绘制 Matter 网络图", "凭据"] } }
+{ "id": "topic.healthRadio", "title": "无线网络检查", "parent": "workspace.health", "order": 11, "keywords": ["无线", "无线网络", "网状网络"], "sectionKeywords": { "zigbee": ["网状网络", "路由器", "链路质量", "绘制网状网络地图", "Zigbee2MQTT", "ZHA", "可用性", "离线报告", "MQTT 代理"], "zwave": ["Z-Wave", "Z-Wave JS", "断线设备", "ping", "中继", "路由", "重建路由", "重新问询", "移除失效设备", "控制器", "USB 延长线", "干扰"], "thread-and-matter": ["边界路由器", "首选网络", "设为首选", "Matter 网络图", "绘制 Matter 网络图", "凭据"] } }
 ---
-扫描中的“{{label:health.sectionRadio}}”部分会检查你的 Zigbee、Thread 和 Matter 网络。
+扫描中的“{{label:health.sectionRadio}}”部分会检查你的 Zigbee、Thread、Matter 和 Z-Wave 网络。
 
 ## Zigbee {#zigbee}
 
@@ -28,3 +28,21 @@ Thread 发现来自 Home Assistant 保存了凭据的 Thread 网络，以及它�
 Phoenix 根据 Matter 服务器保存的网络图生成 Matter 发现，不联系设备。这些发现会指出其他设备依赖的 Thread 路由器、只有弱链路的设备，以及 Matter 服务器无法连接但实体仍显示数值的设备。
 
 如果没有网络图，或网络图已超过 30 天，Phoenix 会报告 Matter 网络尚未绘制网络图。要绘制，请选择 **{{label:health.mapMatter}}**，并在健康检查访问至少还剩五分钟时批准请求。绘制时会询问每个 Matter 设备的相邻设备，因此运行期间 Thread 网状网络会更繁忙。
+
+## Z-Wave {#zwave}
+
+Phoenix 根据 Z-Wave JS 在日常通信中记录的信息生成 Z-Wave 发现，不联系设备。这些信息包括每个设备的状态、信号强度、丢失的消息，以及它最近消息所走的路由。
+
+断线设备是 Z-Wave JS 无法连接的设备。请检查它的电源，然后在 Home Assistant 的设备页面上 ping 它。
+
+如果设备断线达 14 天，发现会显示 **{{label:health.removeFailed}}**。只有在你准备好重新配对该设备时，才选择它并批准请求。
+
+如果多个设备通过同一个设备传递消息，发现会列出该设备断线时会失去路由的设备。请在它附近再添加一个市电供电的 Z-Wave 设备。如果多个设备因为它们所经过的设备断线而断线，Phoenix 会在该设备上用一个发现报告它们。
+
+对于信号弱或不断失败的链路，请选择 **{{label:health.rebuildRoutes}}** 并批准请求。
+
+对于问询没有完成的设备，请选择 **{{label:health.reinterviewZwave}}** 并批准请求。对于电池设备，问询会在它下次唤醒时开始。
+
+批准 **{{label:health.removeFailed}}**、**{{label:health.rebuildRoutes}}** 和 **{{label:health.reinterviewZwave}}** 时，健康检查访问都至少需要还剩四分钟。如果时间不够，请先选择 **{{label:health.accessExtend}}**。
+
+经常丢失消息的控制器，往往受到 USB 3 端口的干扰，无论是它插着的端口还是旁边的端口。请把控制器插在一根短的 USB 延长线上，让它远离电脑。

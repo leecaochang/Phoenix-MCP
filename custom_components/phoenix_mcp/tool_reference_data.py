@@ -322,6 +322,8 @@ TOOL_EXAMPLES: dict[str, dict] = {
     "set_thread_preferred_network": {"extended_pan_id": "0123456789abcdef"},
     "enable_zigbee_availability": {},
     "reinterview_radio_device": {"device_id": "8f3c1a2b4d5e6f708192a3b4c5d6e7f8"},
+    "rebuild_zwave_routes": {"device_id": "8f3c1a2b4d5e6f708192a3b4c5d6e7f8"},
+    "remove_zwave_failed_node": {"device_id": "8f3c1a2b4d5e6f708192a3b4c5d6e7f8"},
     "remove_zigbee_device": {"device_id": "8f3c1a2b4d5e6f708192a3b4c5d6e7f8"},
     "set_zigbee_device_options": {
         "device_id": "8f3c1a2b4d5e6f708192a3b4c5d6e7f8",

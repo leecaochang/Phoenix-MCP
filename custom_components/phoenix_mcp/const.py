@@ -969,6 +969,20 @@ ZIGBEE_TOPOLOGY_LATE_SECONDS = 600.0
 MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS = 180.0
 # A Matter re-interview reads every attribute of one node; a sleepy one waits for its wake-up.
 MATTER_INTERVIEW_TIMEOUT_SECONDS = 120.0
+# Z-Wave links, judged from the statistics Z-Wave JS keeps (zwave_radio.py): an RSSI at or below this
+# is near the noise floor, and a link that lost this share of the commands sent to it, once enough
+# were sent to tell, is failing. The controller is dropping messages when its drops, NAKs, CANs and
+# ACK timeouts reach this share of what it sent, once it has sent enough.
+ZWAVE_WEAK_RSSI_DBM = -85
+ZWAVE_FAILING_SHARE = 0.15
+ZWAVE_FAILING_MIN_COMMANDS = 50
+ZWAVE_CONTROLLER_DROP_SHARE = 0.05
+ZWAVE_CONTROLLER_MIN_MESSAGES = 500
+# A Z-Wave re-interview of a battery device waits for its wake-up; a route rebuild for one device
+# asks its neighbours again; the neighbor read keeps the radio off for its whole run.
+ZWAVE_INTERVIEW_TIMEOUT_SECONDS = 120.0
+ZWAVE_ROUTES_TIMEOUT_SECONDS = 120.0
+ZWAVE_NEIGHBORS_TIMEOUT_SECONDS = 120.0
 
 # Proxy diagnostics snapshots (proxy_diagnostics.py). Nearby Bluetooth devices
 # heard within the age limit, newest first; a busy street can advertise hundreds.
@@ -1740,6 +1754,9 @@ HEALTH_EXECUTION_MARGINS = MappingProxyType({
     "scan_radio_network": max(ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS, MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS)
     + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
     "enable_zigbee_availability": ZIGBEE2MQTT_RESTART_WAIT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
+    "rebuild_zwave_routes": ZWAVE_ROUTES_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
+    "remove_zwave_failed_node": ZWAVE_ROUTES_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
+    "reinterview_radio_device": ZWAVE_INTERVIEW_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
 })
 HEALTH_KEY_PREFIX = "health_"
 HEALTH_KEY_NAME = "Health checkup"

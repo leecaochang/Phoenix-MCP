@@ -73,6 +73,9 @@ python-otbr-api==3.1.0
 # Home Assistant's Matter client, for the Matter tool tests on Core's real Matter integration;
 # matches the pinned HA matter manifest.
 matter-python-client==1.5.5
+# Home Assistant's Z-Wave JS client, for the Z-Wave tool tests on Core's real Z-Wave JS integration;
+# matches the pinned HA zwave_js manifest.
+zwave-js-server-python==0.74.0
 
 # Locale-aware routing replies; matches the integration manifest.
 Babel==2.18.0

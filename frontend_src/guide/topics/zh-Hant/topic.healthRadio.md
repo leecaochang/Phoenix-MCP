@@ -1,7 +1,7 @@
 ---
-{ "id": "topic.healthRadio", "title": "無線網路檢查", "parent": "workspace.health", "order": 11, "keywords": ["無線電", "無線", "網狀網路"], "sectionKeywords": { "zigbee": ["網狀網路", "路由器", "連結品質", "繪製網狀網路地圖", "Zigbee2MQTT", "ZHA", "可用性", "離線回報", "MQTT 代理"], "thread-and-matter": ["邊界路由器", "偏好網路", "設為偏好", "Matter 網路圖", "繪製 Matter 網路圖", "憑證"] } }
+{ "id": "topic.healthRadio", "title": "無線網路檢查", "parent": "workspace.health", "order": 11, "keywords": ["無線電", "無線", "網狀網路"], "sectionKeywords": { "zigbee": ["網狀網路", "路由器", "連結品質", "繪製網狀網路地圖", "Zigbee2MQTT", "ZHA", "可用性", "離線回報", "MQTT 代理"], "zwave": ["Z-Wave", "Z-Wave JS", "失效裝置", "ping", "中繼", "路由", "重建路由", "重新探訪", "移除失效裝置", "控制器", "USB 延長線", "干擾"], "thread-and-matter": ["邊界路由器", "偏好網路", "設為偏好", "Matter 網路圖", "繪製 Matter 網路圖", "憑證"] } }
 ---
-掃描的{{label:health.sectionRadio}}部分會檢查你的 Zigbee、Thread 和 Matter 網路。
+掃描的{{label:health.sectionRadio}}部分會檢查你的 Zigbee、Thread、Matter 和 Z-Wave 網路。
 
 ## Zigbee {#zigbee}
 
@@ -28,3 +28,21 @@ Thread 發現來自 Home Assistant 保存了憑證的 Thread 網路，以及它�
 Phoenix 根據 Matter 伺服器保存的網路圖產生 Matter 發現，不會聯絡裝置。這些發現會列出其他裝置依賴的 Thread 路由器、只有弱連結的裝置，以及 Matter 伺服器無法連線、但實體仍顯示數值的裝置。
 
 如果沒有網路圖，或網路圖已超過 30 天，Phoenix 會回報 Matter 網路尚未繪製。要繪製它，請在健康檢查存取至少還剩五分鐘時選擇 **{{label:health.mapMatter}}** 並核准該請求。繪製時會詢問每個 Matter 裝置的相鄰裝置，因此執行期間 Thread 網狀網路會更繁忙。
+
+## Z-Wave {#zwave}
+
+Phoenix 根據 Z-Wave JS 在日常通訊中記錄的資訊產生 Z-Wave 發現，不聯絡裝置。這些資訊包括每個裝置的狀態、訊號強度、遺失的訊息，以及它最近訊息所走的路由。
+
+失效裝置是 Z-Wave JS 無法連線的裝置。請檢查它的電源，然後在 Home Assistant 的裝置頁面上 ping 它。
+
+如果裝置失效達 14 天，該發現會顯示 **{{label:health.removeFailed}}**。只有在你準備好重新配對該裝置時，才選擇它並核准該請求。
+
+如果多個裝置透過同一個裝置傳遞訊息，該發現會列出該裝置失效時會失去路由的裝置。請在它附近再新增一個市電供電的 Z-Wave 裝置。如果多個裝置因為它們所經過的裝置失效而失效，Phoenix 會在該裝置上用一個發現回報它們。
+
+對於訊號弱或不斷失敗的連結，請選擇 **{{label:health.rebuildRoutes}}** 並核准該請求。
+
+對於探訪沒有完成的裝置，請選擇 **{{label:health.reinterviewZwave}}** 並核准該請求。對於電池裝置，探訪會在它下次喚醒時開始。
+
+核准 **{{label:health.removeFailed}}**、**{{label:health.rebuildRoutes}}** 和 **{{label:health.reinterviewZwave}}** 時，健康檢查存取都至少需要還剩四分鐘。如果時間不夠，請先選擇 **{{label:health.accessExtend}}**。
+
+經常遺失訊息的控制器，往往受到 USB 3 連接埠的干擾，無論是它插著的連接埠還是旁邊的連接埠。請把控制器插在一條短的 USB 延長線上，讓它遠離電腦。

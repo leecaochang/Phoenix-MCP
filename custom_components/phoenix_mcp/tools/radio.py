@@ -20,11 +20,13 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 
 from ..const import (
     CAP_CONFIRM, CAP_DENY, MATTER_INTERVIEW_TIMEOUT_SECONDS, MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS, MESA_MODE_OFF,
-    PROXY_TIMEOUT_SECONDS, Z2M_BASE_TOPIC, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
+    PROXY_TIMEOUT_SECONDS, Z2M_BASE_TOPIC, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS, ZWAVE_INTERVIEW_TIMEOUT_SECONDS,
+    ZWAVE_ROUTES_TIMEOUT_SECONDS,
 )
 from ..data import PhoenixData
 from ..device_semantics import device_entry_value, device_registry_snapshot
@@ -59,7 +61,7 @@ from ..policy_engine import (
 from ..proxy_diagnostics import bluetooth_network, full_pass_through, serial_inventory
 from ..access_key_store import AccessKeyRecord
 from ..service_targets import CallReach, visible_reach_warnings
-from .. import matter_radio
+from .. import matter_radio, zwave_radio
 from .. import radio as radio_backend
 from ..component_guard import require_component
 
@@ -340,13 +342,14 @@ def _property_fallback_summary(
 
 def _resolve_radio_device(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, tool_name: str, *, require_write: bool,
-    matter: bool = False,
+    matter: bool = False, zwave: bool = False,
 ) -> _ResolvedRadioDevice | tuple[dict, str, str]:
     """Resolve a device_id to a _ResolvedRadioDevice, or the tool error to return.
 
     Ghost and out-of-scope devices return identical not_found bodies. Write ops need write on an
     entity, or on the device when it has no live entity. A non-radio device is invalid_request;
-    a Matter device resolves (backend matter, no IEEE) only when ``matter`` is set.
+    a Matter or Z-Wave device resolves (backend matter or zwave_js, no IEEE) only when ``matter`` or
+    ``zwave`` is set.
     """
     # Callers narrow with `isinstance(result, tuple)`, so success is a frozen dataclass rather than
     # a NamedTuple. Visibility mirrors get_device: at least one accessible entity. A visible
@@ -371,6 +374,8 @@ def _resolve_radio_device(
     detected = radio_backend.zigbee_backend_for_device(device)
     if detected is None and matter and matter_radio.is_matter_device(device):
         detected = (matter_radio.DOMAIN, "")
+    if detected is None and zwave and zwave_radio.is_zwave_device(device):
+        detected = (zwave_radio.DOMAIN, "")
     if detected is None:
         return _tool_error(_NOT_RADIO), "invalid_request", device_id
     may_write = (
@@ -1949,9 +1954,11 @@ async def _tool_get_radio_network(
         networks.append(thread)
     if matter_radio.matter_present(hass):
         networks.append(await _matter_network(access_key, hass))
+    if zwave_radio.zwave_present(hass):
+        networks.append(_zwave_network(access_key, hass))
     body: dict[str, Any] = {"networks": networks}
     # Said outright, so "which Zigbee devices are weak" ends here when there are none.
-    absent = [protocol for protocol in ("zigbee", "thread", "matter")
+    absent = [protocol for protocol in ("zigbee", "thread", "matter", "zwave")
               if not any(network.get("protocol") == protocol for network in networks)]
     if absent:
         body["absent"] = absent
@@ -2535,13 +2542,15 @@ async def _tool_get_radio_device(
     if effective_cap(access_key, "cap_diagnostics") == CAP_DENY:
         return _tool_error("Forbidden."), "denied", "get_radio_device"
     resolved = _resolve_radio_device(
-        args, access_key, hass, "get_radio_device", require_write=False, matter=True
+        args, access_key, hass, "get_radio_device", require_write=False, matter=True, zwave=True
     )
     if isinstance(resolved, tuple):
         return resolved
     device, backend, ieee = resolved.device, resolved.backend, resolved.ieee
     if backend == matter_radio.DOMAIN:
         return await _matter_device(args, access_key, hass, device)
+    if backend == zwave_radio.DOMAIN:
+        return await _zwave_device(args, access_key, hass, device)
     try:
         if backend == radio_backend.BACKEND_Z2M:
             entry, current_options, _options_hash, bridge_info = (
@@ -3800,7 +3809,7 @@ async def _remove_zigbee_device(
 
 # One tool per shared radio write ------------------------------------------------------------------
 
-_SCAN_NETWORKS = ("zigbee", "matter")
+_SCAN_NETWORKS = ("zigbee", "matter", "zwave")
 
 
 def _scan_network(args: dict) -> str | tuple[dict, str, str]:
@@ -3822,6 +3831,8 @@ async def _tool_scan_radio_network(
         return network
     if network == "zigbee":
         return await _scan_zigbee(args, access_key, hass, data, request_id=request_id, client_ip=client_ip)
+    if network == "zwave":
+        return await _scan_zwave(args, access_key, hass, data, request_id=request_id, client_ip=client_ip)
     return await _scan_matter(args, access_key, hass, data, request_id=request_id, client_ip=client_ip)
 
 
@@ -3835,6 +3846,8 @@ async def _execute_scan_radio_network(
         return network
     if network == "zigbee":
         return await _execute_scan_zigbee(args, access_key, hass, data)
+    if network == "zwave":
+        return await _execute_scan_zwave(args, access_key, hass, data)
     return await _execute_scan_matter(args, access_key, hass, data)
 
 
@@ -3843,13 +3856,16 @@ def _reinterview_radio(args: dict, access_key: AccessKeyRecord, hass: HomeAssist
 
     Ghost and out-of-scope devices get the shared not-found answer before any radio is named.
     """
-    resolved = _resolve_radio_device(args, access_key, hass, REINTERVIEW_TOOL, require_write=True, matter=True)
+    resolved = _resolve_radio_device(args, access_key, hass, REINTERVIEW_TOOL, require_write=True, matter=True,
+                                     zwave=True)
     if isinstance(resolved, tuple):
         if resolved[1] == "invalid_request" and resolved[0]["content"][0]["text"] == _NOT_RADIO:
-            return (_tool_error("Not a device this tool can re-interview: it covers Zigbee (ZHA and Zigbee2MQTT) "
-                                "and Matter devices."), "invalid_request", resolved[2])
+            return (_tool_error("Not a device this tool can re-interview: it covers Zigbee (ZHA and Zigbee2MQTT), "
+                                "Matter and Z-Wave devices."), "invalid_request", resolved[2])
         return resolved
-    return "matter" if resolved.backend == matter_radio.DOMAIN else "zigbee"
+    if resolved.backend == matter_radio.DOMAIN:
+        return "matter"
+    return "zwave" if resolved.backend == zwave_radio.DOMAIN else "zigbee"
 
 
 async def _tool_reinterview_radio_device(
@@ -3864,6 +3880,9 @@ async def _tool_reinterview_radio_device(
         return radio
     if radio == "matter":
         return await _reinterview_matter(args, access_key, hass, data, request_id=request_id, client_ip=client_ip)
+    if radio == "zwave":
+        return await _zwave_device_write(_ZWAVE_REINTERVIEW, args, access_key, hass, data,
+                                         request_id=request_id, client_ip=client_ip)
     return await _reinterview_zigbee(args, access_key, hass, data, request_id=request_id, client_ip=client_ip)
 
 
@@ -3880,4 +3899,327 @@ async def _execute_reinterview_radio_device(
         return radio
     if radio == "matter":
         return await _execute_reinterview_matter(args, access_key, hass, data, request_id=request_id, client_ip=client_ip)
+    if radio == "zwave":
+        return await _execute_zwave_device_write(_ZWAVE_REINTERVIEW, args, access_key, hass, data,
+                                                 request_id=request_id, client_ip=client_ip)
     return await _execute_reinterview_zigbee(args, access_key, hass, data, request_id=request_id, client_ip=client_ip)
+
+
+# Z-Wave ------------------------------------------------------------------------------------------
+
+def _zwave_device_ids(hass: HomeAssistant) -> list[str]:
+    return [device.id for device in device_registry_entries(dr.async_get(hass)) if zwave_radio.is_zwave_device(device)]
+
+
+def _zwave_names(access_key: AccessKeyRecord, hass: HomeAssistant) -> dict[str, str]:
+    """Device id to name for the Z-Wave devices the key may see, as for every radio device."""
+    ent_reg = er.async_get(hass)
+    snapshot = device_registry_snapshot(hass)
+    with_entities = {entry.device_id for entity_id in _accessible_entity_ids(access_key, hass)
+                     if (entry := ent_reg.async_get(entity_id)) is not None and entry.device_id}
+    names: dict[str, str] = {}
+    for device_id in _zwave_device_ids(hass):
+        device = snapshot.get(device_id)
+        if device is None:
+            continue
+        if device_id in with_entities or resolve_device_registry_access(
+                device_id, access_key, hass, snapshot=snapshot) in (Permission.READ, Permission.WRITE):
+            names[device_id] = str(device.name_by_user or device.name or device_id)
+    return names
+
+
+def _zwave_network(access_key: AccessKeyRecord, hass: HomeAssistant) -> dict[str, Any]:
+    """The Z-Wave section of get_radio_network, from what Z-Wave JS already keeps; sends nothing."""
+    try:
+        return zwave_radio.project_network(hass, _zwave_device_ids(hass), _zwave_names(access_key, hass))
+    except Exception:  # one radio must not fail the others
+        _LOGGER.debug("Z-Wave network could not be read", exc_info=True)
+        return {"protocol": "zwave", "error": "The Z-Wave network could not be read."}
+
+
+async def _zwave_device(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, device: Any
+) -> tuple[dict, str, str]:
+    """get_radio_device for a Z-Wave device; ``ping`` also pings it, which sends to the device."""
+    ping = args.get("ping", False)
+    if not isinstance(ping, bool):
+        return _tool_error("ping must be true or false."), "invalid_request", device.id
+    if args.get("property") is not None:
+        return _tool_error("property applies to Zigbee2MQTT devices only."), "invalid_request", device.id
+    try:
+        node = zwave_radio.node_for_device(hass, device.id)
+    except zwave_radio.ZwaveReadError as exc:
+        return (_tool_error(f"Failed to read Z-Wave device: {_scrub_log_text(str(exc))}"),
+                "invalid_request", device.id)
+    projected = zwave_radio.project_device(hass, node, _zwave_names(access_key, hass))
+    if ping:
+        try:
+            async with asyncio.timeout(PROXY_TIMEOUT_SECONDS):
+                projected["ping"] = {"responded": bool(await node.async_ping())}
+        except Exception:  # a ping that cannot be sent says so instead of failing the read
+            projected["ping"] = {"error": "The ping could not be sent."}
+    projected["device_id"] = device.id
+    projected["name"] = device.name_by_user or device.name
+    area_id = device_registry_snapshot(hass).effective_area_id(device.id)
+    if area_id:
+        projected["area_id"] = area_id
+        if (area := ar.async_get(hass).async_get_area(area_id)) is not None:
+            projected["area"] = area.name
+    return _tool_success(json.dumps(projected, default=str)), "allowed", device.id
+
+
+@dataclasses.dataclass(frozen=True)
+class _ZwaveWrite:
+    """One device-level Z-Wave write: its tool, MESA service name and what it does."""
+
+    tool: str
+    service: str
+    note: str
+    progress: str
+    timeout: float
+    dead_only: bool = False
+
+
+_ZWAVE_REINTERVIEW = _ZwaveWrite(
+    REINTERVIEW_TOOL, "refresh_info",
+    "Interviews the device again from the start; a battery device waits until it next wakes.",
+    "Interviewing the Z-Wave device again.", ZWAVE_INTERVIEW_TIMEOUT_SECONDS)
+_ZWAVE_ROUTES = _ZwaveWrite(
+    "rebuild_zwave_routes", "rebuild_routes",
+    "Rebuilds the device's routes; it and its neighbours are busier while it runs.",
+    "Rebuilding the Z-Wave device's routes.", ZWAVE_ROUTES_TIMEOUT_SECONDS)
+_ZWAVE_REMOVE_FAILED = _ZwaveWrite(
+    "remove_zwave_failed_node", "remove_failed_node",
+    "Removes the failed device from the Z-Wave network; it must be paired again to come back.",
+    "Removing the failed Z-Wave device.", ZWAVE_ROUTES_TIMEOUT_SECONDS, dead_only=True)
+
+
+def _resolve_zwave_write(
+    write: _ZwaveWrite, args: dict, access_key: AccessKeyRecord, hass: HomeAssistant
+) -> tuple[Any, Any] | tuple[dict, str, str]:
+    """(device, node) a Z-Wave write may act on, or the refusal; sends nothing to the device."""
+    resolved = _resolve_radio_device(args, access_key, hass, write.tool, require_write=True, zwave=True)
+    if isinstance(resolved, tuple):
+        return resolved
+    if resolved.backend != zwave_radio.DOMAIN:
+        return _tool_error("Not a Z-Wave device."), "invalid_request", resolved.device.id
+    try:
+        node = zwave_radio.node_for_device(hass, resolved.device.id)
+    except zwave_radio.ZwaveReadError:
+        return _tool_error("Home Assistant's Z-Wave JS integration does not know this device."), "invalid_request", resolved.device.id
+    if getattr(node, "is_controller_node", False):
+        return _tool_error("This is the Z-Wave controller itself."), "invalid_request", resolved.device.id
+    if write.dead_only and zwave_radio.status(node) != zwave_radio.DEAD:
+        return (_tool_error("Only a device Z-Wave JS marks as dead can be removed this way; ping it first, or "
+                            "exclude it from Home Assistant's Z-Wave page."), "invalid_request", resolved.device.id)
+    return resolved.device, node
+
+
+def _zwave_summary(write: _ZwaveWrite, label: str | None) -> dict[str, Any]:
+    """The approval summary of a Z-Wave write, named when the device resolved."""
+    if write is _ZWAVE_ROUTES:
+        return _summary("zwave_routes.device", label=label) if label else _summary("zwave_routes")
+    if write is _ZWAVE_REMOVE_FAILED:
+        return _summary("zwave_remove_failed.device", label=label) if label else _summary("zwave_remove_failed")
+    return _summary("zwave_reinterview.device", label=label) if label else _summary("zwave_reinterview")
+
+
+def _zwave_write_diff(write: _ZwaveWrite, args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> dict:
+    resolved = _resolve_zwave_write(write, args, access_key, hass)
+    if isinstance(resolved[0], dict):
+        return {"kind": "system_action", **_zwave_summary(write, None), "preview": {}}
+    device, node = resolved
+    label = device.name_by_user or device.name or device.id
+    return {"kind": "system_action", **_zwave_summary(write, label),
+            "target": {"type": "device", "id": device.id, "label": label},
+            "preview": {"device": label, "manufacturer": device_entry_value(device, "manufacturer"),
+                        "model": device_entry_value(device, "model"), "status": zwave_radio.status(node),
+                        "note": write.note}}
+
+
+async def _zwave_device_write(
+    write: _ZwaveWrite, args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    """A Z-Wave device write: scope, MESA on the device, then the capability's approval."""
+    if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", write.tool
+    resolved = _resolve_zwave_write(write, args, access_key, hass)
+    if isinstance(resolved[0], dict):
+        return resolved
+    device, _node = resolved
+    diff = lambda: _zwave_write_diff(write, args, access_key, hass)
+    refused = await _radio_device_mesa_gate(
+        hass, data, access_key, (device,), tool_name=write.tool, service=write.service, service_data={},
+        args=args, diff=diff, request_id=request_id, client_ip=client_ip, resource=device.id, domain=zwave_radio.DOMAIN,
+    )
+    if isinstance(refused, tuple):
+        return refused
+    blocked = await _gate("cap_radio_write", access_key, hass, data, tool_name=write.tool, args=args,
+                          request_id=request_id, client_ip=client_ip, diff=diff)
+    if blocked is not None:
+        return blocked
+    if write is _ZWAVE_REINTERVIEW:
+        return await _execute_reinterview_radio_device(args, access_key, hass, data, request_id=request_id,
+                                                       client_ip=client_ip)
+    if write is _ZWAVE_ROUTES:
+        return await _execute_rebuild_zwave_routes(args, access_key, hass, data, request_id=request_id,
+                                                   client_ip=client_ip)
+    return await _execute_remove_zwave_failed_node(args, access_key, hass, data, request_id=request_id,
+                                                   client_ip=client_ip)
+
+
+async def _execute_zwave_device_write(
+    write: _ZwaveWrite, args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    """Run an approved Z-Wave device write after checking scope, the node and MESA again."""
+    # A MESA approval carries no capability of its own, so the current one is read here.
+    if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", write.tool
+    resolved = _resolve_zwave_write(write, args, access_key, hass)
+    if isinstance(resolved[0], dict):
+        return resolved
+    device, node = resolved
+    advisory = await _radio_device_mesa_gate(
+        hass, data, access_key, (device,), tool_name=write.tool, service=write.service, service_data={},
+        args=args, diff=lambda: _zwave_write_diff(write, args, access_key, hass), request_id=request_id,
+        client_ip=client_ip, resource=device.id, domain=zwave_radio.DOMAIN,
+    )
+    if isinstance(advisory, tuple):
+        return advisory
+    # Local: the client library is installed only with Home Assistant's Z-Wave JS integration.
+    from zwave_js_server.exceptions import BaseZwaveJSServerError
+    _set_progress_status(write.progress)
+    mark_dispatch_started()
+    try:
+        async with asyncio.timeout(write.timeout):
+            if write is _ZWAVE_REINTERVIEW:
+                await node.async_refresh_info()
+                body: dict[str, Any] = {"success": True, "message": (
+                    "The interview started; the device's entities update as it answers. A battery device "
+                    "answers when it next wakes.")}
+            elif write is _ZWAVE_ROUTES:
+                rebuilt = await node.client.driver.controller.async_rebuild_node_routes(node)
+                body = {"success": bool(rebuilt), "message": "Routes rebuilt." if rebuilt else
+                        "Z-Wave JS could not rebuild the device's routes; it may be out of reach or asleep."}
+            else:
+                await node.client.driver.controller.async_remove_failed_node(node)
+                body = {"success": True, "message": "The failed device was removed from the Z-Wave network."}
+    except TimeoutError:
+        return (_tool_error(f"Z-Wave JS did not finish within {round(write.timeout)} seconds; it may still be "
+                            "running. Check the device before retrying."), "invalid_request", device.id)
+    except BaseZwaveJSServerError as exc:  # Z-Wave JS refused the command; anything else is an unknown outcome
+        _LOGGER.error("Z-Wave %s failed: %s", write.service, _scrub_log_text(str(exc)))
+        return _tool_error("Z-Wave JS refused this for the device."), "invalid_request", device.id
+    return _with_mesa_advisory((_tool_success(json.dumps(body)), "allowed", device.id), advisory)
+
+
+async def _tool_rebuild_zwave_routes(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    """MCP tool: rebuild one Z-Wave device's routes (Confirm-eligible)."""
+    return await _zwave_device_write(_ZWAVE_ROUTES, args, access_key, hass, data,
+                                     request_id=request_id, client_ip=client_ip)
+
+
+@write_boundary
+async def _execute_rebuild_zwave_routes(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    return await _execute_zwave_device_write(_ZWAVE_ROUTES, args, access_key, hass, data,
+                                             request_id=request_id, client_ip=client_ip)
+
+
+async def _tool_remove_zwave_failed_node(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    """MCP tool: remove a Z-Wave device Z-Wave JS marks as dead (Confirm-eligible)."""
+    return await _zwave_device_write(_ZWAVE_REMOVE_FAILED, args, access_key, hass, data,
+                                     request_id=request_id, client_ip=client_ip)
+
+
+@write_boundary
+async def _execute_remove_zwave_failed_node(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    return await _execute_zwave_device_write(_ZWAVE_REMOVE_FAILED, args, access_key, hass, data,
+                                             request_id=request_id, client_ip=client_ip)
+
+
+def _zwave_entry_id(hass: HomeAssistant) -> str | tuple[dict, str, str]:
+    entries = [entry for entry in hass.config_entries.async_entries(zwave_radio.DOMAIN)
+               if entry.state is ConfigEntryState.LOADED]
+    if not entries:
+        return _tool_error("No Z-Wave network is available."), "invalid_request", SCAN_TOOL
+    if len(entries) > 1:
+        return (_tool_error("Several Z-Wave networks are set up; map them from Home Assistant's Z-Wave page."),
+                "invalid_request", SCAN_TOOL)
+    return entries[0].entry_id
+
+
+def _zwave_scan_diff(names: dict[str, str]) -> dict:
+    return {"kind": "system_action", **_summary("zwave_neighbors"),
+            "target": {"type": "system", "id": "zwave", "label": "Z-Wave network"},
+            "preview": {"visible_device_count": len(names), "target_semantics": "dynamic_accessible_devices",
+                        "target_membership": "may_change",
+                        "warning": ("This turns the Z-Wave radio off while every device's neighbours are read. "
+                                    "No Z-Wave device can be reached until it finishes, so a command sent "
+                                    "meanwhile is lost.")}}
+
+
+async def _scan_zwave(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    """Map the Z-Wave network from every device's neighbours (Confirm-eligible)."""
+    caps = ("cap_diagnostics", "cap_radio_write")
+    if any(effective_cap(access_key, cap) == CAP_DENY for cap in caps):
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", SCAN_TOOL
+    entry_id = _zwave_entry_id(hass)
+    if isinstance(entry_id, tuple):
+        return entry_id
+    names = _zwave_names(access_key, hass)
+    if not names:
+        return _tool_error("No Z-Wave devices are accessible to this access key."), "invalid_request", SCAN_TOOL
+    if not _approved_exec_ctx.get():
+        for cap in caps:
+            if effective_cap(access_key, cap) != CAP_CONFIRM:
+                continue
+            blocked = await _gate(cap, access_key, hass, data, tool_name=SCAN_TOOL, args=args, request_id=request_id,
+                                  client_ip=client_ip, diff=_zwave_scan_diff(names))
+            if blocked is not None:
+                return blocked
+    return await _execute_scan_radio_network(args, access_key, hass, data)
+
+
+@write_boundary
+async def _execute_scan_zwave(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData
+) -> tuple[dict, str, str]:
+    """Read every node's neighbours with the radio off, then project them without hidden devices."""
+    del args, data
+    caps = ("cap_diagnostics", "cap_radio_write")
+    if any(effective_cap(access_key, cap) == CAP_DENY for cap in caps):
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", SCAN_TOOL
+    entry_id = _zwave_entry_id(hass)
+    if isinstance(entry_id, tuple):
+        return entry_id
+    names = _zwave_names(access_key, hass)
+    _set_progress_status("Reading every Z-Wave device's neighbours; the radio is off meanwhile.")
+    mark_dispatch_started()
+    try:
+        neighbors = await zwave_radio.async_neighbors(hass, entry_id)
+    except zwave_radio.NeighborsUnsupported:
+        return (_tool_error("This Home Assistant cannot read Z-Wave neighbours; it needs Home Assistant 2026.11 "
+                            "or newer."), "invalid_request", "zwave")
+    except zwave_radio.ZwaveReadError as exc:
+        _LOGGER.error("Z-Wave neighbour read failed: %s", _scrub_log_text(str(exc)))
+        return _tool_error("The Z-Wave neighbours could not be read."), "invalid_request", "zwave"
+    body = {"success": True, **zwave_radio.project_neighbors(hass, neighbors, _zwave_device_ids(hass), names),
+            "message": "Z-Wave neighbours read; the radio is on again. Devices this key cannot see were omitted."}
+    return _tool_success(json.dumps(body, default=str)), "allowed", "zwave"

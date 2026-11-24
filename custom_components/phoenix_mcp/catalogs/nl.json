@@ -781,7 +781,14 @@
       "matter_reinterview": "Matter-apparaat opnieuw interviewen",
       "matter_reinterview.device": "Matter-apparaat {label} opnieuw interviewen",
       "matter_topology": "Matter-netwerk in kaart brengen",
-      "security_fix.app_protect": "Beschermingsmodus aanzetten voor {name}"
+      "security_fix.app_protect": "Beschermingsmodus aanzetten voor {name}",
+      "zwave_neighbors": "Z-Wave-netwerk in kaart brengen",
+      "zwave_reinterview": "Z-Wave-apparaat opnieuw interviewen",
+      "zwave_reinterview.device": "Z-Wave-apparaat {label} opnieuw interviewen",
+      "zwave_remove_failed": "Een defect Z-Wave-apparaat verwijderen",
+      "zwave_remove_failed.device": "Defect Z-Wave-apparaat {label} uit het netwerk verwijderen",
+      "zwave_routes": "Routes van een Z-Wave-apparaat opnieuw opbouwen",
+      "zwave_routes.device": "Routes van Z-Wave-apparaat {label} opnieuw opbouwen"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -2751,7 +2758,21 @@
       "matter_topology.title": "Matter-netwerk in kaart brengen",
       "matter_topology.body": "Hiermee wordt elk Matter-apparaat opnieuw naar zijn buren gevraagd. Het Thread-netwerk is ondertussen drukker.",
       "security_fix.app_protect.body": "{name} herstart als de app draait, en kan geen volledige hardwaretoegang, de Docker-API of de processen van de host meer gebruiken.",
-      "security_fix.app_protect.title": "Beschermingsmodus aanzetten voor {name}"
+      "security_fix.app_protect.title": "Beschermingsmodus aanzetten voor {name}",
+      "zwave_neighbors.body": "Hiermee wordt de Z-Wave-radio uitgeschakeld terwijl de buren van elk apparaat worden gelezen. Geen enkel Z-Wave-apparaat is bereikbaar tot het klaar is.",
+      "zwave_neighbors.title": "Z-Wave-netwerk in kaart brengen",
+      "zwave_reinterview.body": "Hiermee wordt het Z-Wave-apparaat opnieuw vanaf het begin geïnterviewd. Een apparaat op batterijen wacht tot het weer wakker wordt.",
+      "zwave_reinterview.device.body": "Hiermee wordt {label} opnieuw vanaf het begin geïnterviewd. Een apparaat op batterijen wacht tot het weer wakker wordt.",
+      "zwave_reinterview.device.title": "Z-Wave-apparaat {label} opnieuw interviewen",
+      "zwave_reinterview.title": "Z-Wave-apparaat opnieuw interviewen",
+      "zwave_remove_failed.body": "Hiermee wordt het defecte Z-Wave-apparaat uit het netwerk verwijderd. Het moet opnieuw worden gekoppeld om terug te komen.",
+      "zwave_remove_failed.device.body": "Hiermee wordt {label} uit het Z-Wave-netwerk verwijderd. Het moet opnieuw worden gekoppeld om terug te komen.",
+      "zwave_remove_failed.device.title": "Defect Z-Wave-apparaat {label} uit het netwerk verwijderen",
+      "zwave_remove_failed.title": "Een defect Z-Wave-apparaat verwijderen",
+      "zwave_routes.body": "Hiermee worden de routes van het Z-Wave-apparaat opnieuw opgebouwd. Het apparaat en zijn buren zijn ondertussen drukker.",
+      "zwave_routes.device.body": "Hiermee worden de routes van {label} opnieuw opgebouwd. Het apparaat en zijn buren zijn ondertussen drukker.",
+      "zwave_routes.device.title": "Routes van Z-Wave-apparaat {label} opnieuw opbouwen",
+      "zwave_routes.title": "Routes van een Z-Wave-apparaat opnieuw opbouwen"
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",
@@ -3450,7 +3471,10 @@
       "healthForgetPlace": "Vergeet deze plaats. Als een sessie zich nog vandaar aanmeldt, meldt de volgende scan die opnieuw.",
       "healthSetOutside": "Vraagt OSV naar pakketten van aangepaste integraties, leest Core-releaseopmerkingen en downloadt DB-IP-locatiegegevens. Standaard uit.",
       "healthMapMatter": "Eén kaart van het Matter-netwerk ter goedkeuring in de wachtrij zetten.",
-      "healthProtectApp": "Zet een goedkeuring in de wachtrij die de beschermingsmodus voor deze app weer aanzet."
+      "healthProtectApp": "Zet een goedkeuring in de wachtrij die de beschermingsmodus voor deze app weer aanzet.",
+      "healthRebuildRoutes": "Zet het opnieuw opbouwen van de routes van dit apparaat in de wachtrij voor je goedkeuring.",
+      "healthReinterviewZwave": "Zet een nieuw interview van dit apparaat in de wachtrij voor je goedkeuring.",
+      "healthRemoveFailed": "Zet het verwijderen van dit dode apparaat in de wachtrij voor je goedkeuring."
     },
     "guide": {
       "title": "Gids",
@@ -3866,7 +3890,7 @@
       "manualThreadBorderRouter": "Controleer of de borderrouters van het netwerk aan staan en verbonden zijn met je lokale netwerk.",
       "manualThreadAddRouter": "Voeg een tweede borderrouter toe aan hetzelfde Thread-netwerk, zoals een andere hub of slimme speaker die als borderrouter werkt.",
       "manualThreadOneNetwork": "Sluit de borderrouters vanuit hun eigen apps aan op één Thread-netwerk, zodat elk Thread-apparaat elke router kan gebruiken.",
-      "coverageNoRadio": "(geen Zigbee-, Thread- of Matter-netwerk)",
+      "coverageNoRadio": "(geen Zigbee-, Thread-, Matter- of Z-Wave-netwerk)",
       "evidenceThreadNetworks": "Thread-netwerken",
       "evidenceBorderRouters": "Borderrouters",
       "evidenceChannel": "Kanaal",
@@ -4037,7 +4061,33 @@
       "appStarted": "Wordt uitgevoerd",
       "appStarting": "Wordt gestart",
       "appStopped": "Gestopt",
-      "appError": "Fout"
+      "appError": "Fout",
+      "problemZwaveDead": "Z-Wave JS markeert dit apparaat als dood",
+      "problemZwaveDeadLong": "Z-Wave JS markeert dit apparaat al {days} dagen als dood",
+      "problemZwaveSinglePoint": "De route van {count} Z-Wave-apparaten loopt via dit apparaat",
+      "problemZwaveWeakLink": "De verbinding van dit Z-Wave-apparaat is zwak of verliest commando's",
+      "problemZwaveInterviewUnfinished": "Z-Wave JS heeft het interview van dit apparaat niet afgerond",
+      "problemZwaveControllerDrops": "De Z-Wave-controller gooit berichten weg",
+      "manualZwavePing": "Controleer de voeding van het apparaat en ping het daarna vanaf de apparaatpagina in Home Assistant. Een apparaat dat dood blijft, moet misschien worden vervangen.",
+      "manualZwaveUsb": "Een Z-Wave-stick in een USB 3-poort, of ernaast, kan storing opvangen. Sluit hem aan op een korte USB-verlengkabel, zodat hij uit de buurt van de computer zit.",
+      "rebuildRoutes": "Routes opnieuw opbouwen",
+      "rebuildRoutesExplain": "Z-Wave JS vraagt het apparaat en zijn buren om nieuwe routes. Ze zijn ondertussen drukker, en het draait pas nadat je het hebt goedgekeurd.",
+      "reinterviewZwave": "Opnieuw interviewen",
+      "reinterviewZwaveExplain": "Z-Wave JS interviewt het apparaat opnieuw vanaf het begin. Een apparaat op batterijen wacht tot het weer wakker wordt, en het draait pas nadat je het hebt goedgekeurd.",
+      "removeFailed": "Uit het netwerk verwijderen",
+      "removeFailedExplain": "Verwijdert het dode apparaat uit het Z-Wave-netwerk. Het moet opnieuw worden gekoppeld om terug te komen, en het draait pas nadat je het hebt goedgekeurd.",
+      "evidenceBehindIt": "Dode apparaten erachter",
+      "evidenceRoutedThroughIt": "Apparaten die via dit apparaat lopen",
+      "evidenceLostShare": "Verloren commando's",
+      "percentValue": "{percent}%",
+      "evidenceRouteFailed": "Een hop op de route is mislukt",
+      "evidenceStage": "Interviewfase",
+      "evidenceMessagesSent": "Verzonden berichten",
+      "evidenceDropped": "Weggegooid",
+      "evidenceNak": "NAK",
+      "evidenceCan": "CAN",
+      "evidenceAckTimeouts": "ACK-time-outs",
+      "evidenceLastSeen": "Laatst gezien"
     }
   }
 }

@@ -106,13 +106,13 @@ from .tools.radio import (
     _execute_configure_zigbee_reporting, _execute_create_zigbee_group,
     _execute_permit_zigbee_join, _execute_set_thread_preferred_network, _execute_enable_zigbee_availability,
     _execute_reinterview_radio_device, _execute_remove_zigbee_device, _execute_remove_zigbee_group,
-    _execute_scan_radio_network,
+    _execute_scan_radio_network, _execute_rebuild_zwave_routes, _execute_remove_zwave_failed_node,
     _execute_set_zigbee_binding, _execute_set_zigbee_device_options,
     _execute_set_zigbee_device_property, _execute_set_zigbee_group_members,
     _tool_configure_zigbee_reporting, _tool_get_radio_device, _tool_get_radio_network,
     _tool_get_zigbee_groups, _tool_permit_zigbee_join, _tool_set_thread_preferred_network, _tool_enable_zigbee_availability,
     _tool_reinterview_radio_device, _tool_remove_zigbee_device,
-    _tool_scan_radio_network, _tool_set_zigbee_binding,
+    _tool_scan_radio_network, _tool_set_zigbee_binding, _tool_rebuild_zwave_routes, _tool_remove_zwave_failed_node,
     _tool_set_zigbee_device_options, _tool_set_zigbee_device_property,
     _tool_zigbee_group_change,
 )
@@ -192,6 +192,8 @@ _register_executor(HEALTH_SECURITY_FIX_TOOL, execute_security_fix)
 _register_security_fix(run_security_fix)
 _register_executor("scan_radio_network", _execute_scan_radio_network)
 _register_executor("reinterview_radio_device", _execute_reinterview_radio_device)
+_register_executor("rebuild_zwave_routes", _execute_rebuild_zwave_routes)
+_register_executor("remove_zwave_failed_node", _execute_remove_zwave_failed_node)
 _register_executor("remove_zigbee_device", _execute_remove_zigbee_device)
 _register_executor("set_zigbee_device_options", _execute_set_zigbee_device_options)
 _register_executor("set_zigbee_device_property", _execute_set_zigbee_device_property)
@@ -286,6 +288,8 @@ _register_tool("permit_zigbee_join", _tool_permit_zigbee_join)
 _register_tool("set_thread_preferred_network", _tool_set_thread_preferred_network)
 _register_tool("enable_zigbee_availability", _tool_enable_zigbee_availability)
 _register_tool("reinterview_radio_device", _tool_reinterview_radio_device)
+_register_tool("rebuild_zwave_routes", _tool_rebuild_zwave_routes)
+_register_tool("remove_zwave_failed_node", _tool_remove_zwave_failed_node)
 _register_tool("remove_zigbee_device", _tool_remove_zigbee_device)
 _register_tool("set_zigbee_device_options", _tool_set_zigbee_device_options)
 _register_tool("set_zigbee_device_property", _tool_set_zigbee_device_property)

@@ -861,7 +861,21 @@
       "matter_topology.title": "Построить карту сети Matter",
       "matter_topology.body": "Каждое устройство Matter будет заново опрошено о своих соседях. Пока это идёт, сеть Thread загружена сильнее.",
       "security_fix.app_protect.body": "Приложение {name} перезапустится, если оно запущено, и больше не сможет использовать ни полный доступ к оборудованию, ни API Docker, ни процессы хоста.",
-      "security_fix.app_protect.title": "Включить режим защиты для {name}"
+      "security_fix.app_protect.title": "Включить режим защиты для {name}",
+      "zwave_neighbors.body": "Радиомодуль Z-Wave будет выключен, пока считываются соседи каждого устройства. До завершения ни одно устройство Z-Wave не будет доступно.",
+      "zwave_neighbors.title": "Построить карту сети Z-Wave",
+      "zwave_reinterview.body": "Будет заново выполнен опрос устройства Z-Wave с самого начала. Устройство с питанием от батареи ждёт, пока не проснётся в следующий раз.",
+      "zwave_reinterview.device.body": "Будет заново выполнен опрос {label} с самого начала. Устройство с питанием от батареи ждёт, пока не проснётся в следующий раз.",
+      "zwave_reinterview.device.title": "Повторно опросить устройство Z-Wave {label}",
+      "zwave_reinterview.title": "Повторно опросить устройство Z-Wave",
+      "zwave_remove_failed.body": "Неисправное устройство Z-Wave будет удалено из сети. Чтобы вернуть его, потребуется снова выполнить сопряжение.",
+      "zwave_remove_failed.device.body": "Будет удалено {label} из сети Z-Wave. Чтобы вернуть его, потребуется снова выполнить сопряжение.",
+      "zwave_remove_failed.device.title": "Удалить неисправное устройство Z-Wave {label} из сети",
+      "zwave_remove_failed.title": "Удалить неисправное устройство Z-Wave",
+      "zwave_routes.body": "Будут перестроены маршруты устройства Z-Wave. Пока это идёт, устройство и его соседи загружены сильнее.",
+      "zwave_routes.device.body": "Будут перестроены маршруты {label}. Пока это идёт, устройство и его соседи загружены сильнее.",
+      "zwave_routes.device.title": "Перестроить маршруты устройства Z-Wave {label}",
+      "zwave_routes.title": "Перестроить маршруты устройства Z-Wave"
     },
     "approvals": {
       "approve": "Одобрить",
@@ -1515,7 +1529,14 @@
       "matter_reinterview": "Повторно опросить устройство Matter",
       "matter_reinterview.device": "Повторно опросить устройство Matter {label}",
       "matter_topology": "Построить карту сети Matter",
-      "security_fix.app_protect": "Включить режим защиты для {name}"
+      "security_fix.app_protect": "Включить режим защиты для {name}",
+      "zwave_neighbors": "Построить карту сети Z-Wave",
+      "zwave_reinterview": "Повторно опросить устройство Z-Wave",
+      "zwave_reinterview.device": "Повторно опросить устройство Z-Wave {label}",
+      "zwave_remove_failed": "Удалить неисправное устройство Z-Wave",
+      "zwave_remove_failed.device": "Удалить неисправное устройство Z-Wave {label} из сети",
+      "zwave_routes": "Перестроить маршруты устройства Z-Wave",
+      "zwave_routes.device": "Перестроить маршруты устройства Z-Wave {label}"
     },
     "mesa": {
       "addAreaProfile": "Добавить профиль пространства",
@@ -3514,7 +3535,10 @@
       "healthForgetPlace": "Забыть это место. Если какой-то сеанс всё ещё входит оттуда, следующее сканирование снова сообщит о нём.",
       "healthSetOutside": "Запрашивает OSV о пакетах пользовательских интеграций, читает примечания к выпускам Core и загружает данные местоположения DB-IP. По умолчанию выключено.",
       "healthMapMatter": "Поставить в очередь одно построение карты сети Matter на одобрение.",
-      "healthProtectApp": "Ставит в очередь одобрение, которое снова включает режим защиты для этого приложения."
+      "healthProtectApp": "Ставит в очередь одобрение, которое снова включает режим защиты для этого приложения.",
+      "healthRebuildRoutes": "Поставить в очередь перестроение маршрутов этого устройства на одобрение.",
+      "healthReinterviewZwave": "Поставить в очередь повторный опрос этого устройства на одобрение.",
+      "healthRemoveFailed": "Поставить в очередь удаление этого мёртвого устройства на одобрение."
     },
     "guide": {
       "title": "Руководство",
@@ -3948,7 +3972,7 @@
       "manualThreadBorderRouter": "Проверьте, что пограничные маршрутизаторы сети включены и подключены к локальной сети.",
       "manualThreadAddRouter": "Добавьте в ту же сеть Thread второй пограничный маршрутизатор, например другой хаб или умную колонку, работающую в этой роли.",
       "manualThreadOneNetwork": "Подключите пограничные маршрутизаторы к одной сети Thread в их собственных приложениях, чтобы каждое устройство Thread могло использовать любой маршрутизатор.",
-      "coverageNoRadio": "(нет сети Zigbee, Thread или Matter)",
+      "coverageNoRadio": "(нет сети Zigbee, Thread, Matter или Z-Wave)",
       "evidenceThreadNetworks": "Сети Thread",
       "evidenceBorderRouters": "Пограничные маршрутизаторы",
       "evidenceChannel": "Канал",
@@ -4119,7 +4143,33 @@
       "appStarted": "Работает",
       "appStarting": "Запускается",
       "appStopped": "Остановлено",
-      "appError": "Ошибка"
+      "appError": "Ошибка",
+      "problemZwaveDead": "Z-Wave JS помечает это устройство как мёртвое",
+      "problemZwaveDeadLong": "Z-Wave JS помечает это устройство как мёртвое, дней: {days}",
+      "problemZwaveSinglePoint": "Устройств Z-Wave с маршрутом через это устройство: {count}",
+      "problemZwaveWeakLink": "Связь этого устройства Z-Wave слабая или теряет команды",
+      "problemZwaveInterviewUnfinished": "Z-Wave JS не завершил опрос этого устройства",
+      "problemZwaveControllerDrops": "Контроллер Z-Wave отбрасывает сообщения",
+      "manualZwavePing": "Проверьте питание устройства, затем проверьте связь с ним (пинг) на его странице в Home Assistant. Устройство, которое остаётся мёртвым, возможно, придётся заменить.",
+      "manualZwaveUsb": "Адаптер Z-Wave в порту USB 3 или рядом с таким портом может ловить помехи. Подключите его через короткий USB-удлинитель, чтобы он находился подальше от компьютера.",
+      "rebuildRoutes": "Перестроить маршруты",
+      "rebuildRoutesExplain": "Z-Wave JS запрашивает у устройства и его соседей новые маршруты. Пока это идёт, они загружены сильнее, и запускается перестроение только после вашего одобрения.",
+      "reinterviewZwave": "Повторный опрос",
+      "reinterviewZwaveExplain": "Z-Wave JS заново опрашивает устройство с самого начала. Устройство с питанием от батареи ждёт, пока не проснётся в следующий раз, и запускается опрос только после вашего одобрения.",
+      "removeFailed": "Удалить из сети",
+      "removeFailedExplain": "Удаляет мёртвое устройство из сети Z-Wave. Чтобы вернуть его, потребуется снова выполнить сопряжение, и запускается удаление только после вашего одобрения.",
+      "evidenceBehindIt": "Мёртвые устройства за ним",
+      "evidenceRoutedThroughIt": "Устройства с маршрутом через него",
+      "evidenceLostShare": "Потерянные команды",
+      "percentValue": "{percent}%",
+      "evidenceRouteFailed": "Сбой на участке его маршрута",
+      "evidenceStage": "Этап опроса",
+      "evidenceMessagesSent": "Отправлено сообщений",
+      "evidenceDropped": "Отброшено",
+      "evidenceNak": "NAK",
+      "evidenceCan": "CAN",
+      "evidenceAckTimeouts": "Тайм-ауты ACK",
+      "evidenceLastSeen": "Последний раз в сети"
     }
   }
 }

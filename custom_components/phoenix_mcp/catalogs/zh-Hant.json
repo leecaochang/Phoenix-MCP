@@ -772,7 +772,21 @@
       "matter_topology.title": "繪製 Matter 網路圖",
       "matter_topology.body": "這將重新詢問每個 Matter 裝置的相鄰裝置。執行期間 Thread 網路會更繁忙。",
       "security_fix.app_protect.body": "如果 {name} 正在執行，它會重新啟動，並且將無法再使用完全硬體存取、Docker API 或主機處理程序。",
-      "security_fix.app_protect.title": "為 {name} 開啟保護模式"
+      "security_fix.app_protect.title": "為 {name} 開啟保護模式",
+      "zwave_neighbors.body": "這將在讀取每個裝置的相鄰裝置期間關閉 Z-Wave 無線電。完成前無法連線任何 Z-Wave 裝置。",
+      "zwave_neighbors.title": "繪製 Z-Wave 網路圖",
+      "zwave_reinterview.body": "這將從頭重新探訪該 Z-Wave 裝置。電池供電裝置會等到下次喚醒時進行。",
+      "zwave_reinterview.device.body": "這將從頭重新探訪 {label}。電池供電裝置會等到下次喚醒時進行。",
+      "zwave_reinterview.device.title": "重新探訪 Z-Wave 裝置 {label}",
+      "zwave_reinterview.title": "重新探訪 Z-Wave 裝置",
+      "zwave_remove_failed.body": "這將從網路中移除該故障 Z-Wave 裝置。它必須重新配對才能恢復。",
+      "zwave_remove_failed.device.body": "這將從 Z-Wave 網路中移除 {label}。它必須重新配對才能恢復。",
+      "zwave_remove_failed.device.title": "將故障 Z-Wave 裝置 {label} 從網路中移除",
+      "zwave_remove_failed.title": "移除故障 Z-Wave 裝置",
+      "zwave_routes.body": "這將重建該 Z-Wave 裝置的路由。執行期間該裝置及其相鄰裝置會更繁忙。",
+      "zwave_routes.device.body": "這將重建 {label} 的路由。執行期間它及其相鄰裝置會更繁忙。",
+      "zwave_routes.device.title": "重建 Z-Wave 裝置 {label} 的路由",
+      "zwave_routes.title": "重建 Z-Wave 裝置的路由"
     },
     "approvals": {
       "approve": "核准",
@@ -1411,7 +1425,14 @@
       "matter_reinterview": "重新詢問 Matter 裝置",
       "matter_reinterview.device": "重新詢問 Matter 裝置 {label}",
       "matter_topology": "繪製 Matter 網路圖",
-      "security_fix.app_protect": "為 {name} 開啟保護模式"
+      "security_fix.app_protect": "為 {name} 開啟保護模式",
+      "zwave_neighbors": "繪製 Z-Wave 網路圖",
+      "zwave_reinterview": "重新探訪 Z-Wave 裝置",
+      "zwave_reinterview.device": "重新探訪 Z-Wave 裝置 {label}",
+      "zwave_remove_failed": "移除故障 Z-Wave 裝置",
+      "zwave_remove_failed.device": "將故障 Z-Wave 裝置 {label} 從網路中移除",
+      "zwave_routes": "重建 Z-Wave 裝置的路由",
+      "zwave_routes.device": "重建 Z-Wave 裝置 {label} 的路由"
     },
     "inject": {
       "mesaProfile": "MESA 策略",
@@ -3369,7 +3390,10 @@
       "healthForgetPlace": "忘記此地點。如果仍有工作階段從那裡登入，下一次掃描會再次回報它。",
       "healthSetOutside": "向 OSV 查詢自訂整合的套件，讀取 Core 版本資訊，並下載 DB-IP 位置資料。預設關閉。",
       "healthMapMatter": "將一次 Matter 網路圖繪製加入佇列，等待你的核准。",
-      "healthProtectApp": "加入一個為此應用程式重新開啟保護模式的核准。"
+      "healthProtectApp": "加入一個為此應用程式重新開啟保護模式的核准。",
+      "healthRebuildRoutes": "將此裝置的一次路由重建加入佇列，等待你的核准。",
+      "healthReinterviewZwave": "將此裝置的一次重新探訪加入佇列，等待你的核准。",
+      "healthRemoveFailed": "將移除此失效裝置加入佇列，等待你的核准。"
     },
     "guide": {
       "title": "指南",
@@ -3785,7 +3809,7 @@
       "manualThreadBorderRouter": "檢查該網路的邊界路由器是否已開啟並連線到本地網路。",
       "manualThreadAddRouter": "在同一 Thread 網路中再新增一個邊界路由器，例如另一個可充當邊界路由器的閘道器或智慧音箱。",
       "manualThreadOneNetwork": "在各邊界路由器自己的應用程式中讓它們加入同一個 Thread 網路，使每個 Thread 裝置都能使用每個路由器。",
-      "coverageNoRadio": "（沒有 Zigbee、Thread 或 Matter 網路）",
+      "coverageNoRadio": "（沒有 Zigbee、Thread、Matter 或 Z-Wave 網路）",
       "evidenceThreadNetworks": "Thread 網路",
       "evidenceBorderRouters": "邊界路由器",
       "evidenceChannel": "頻道",
@@ -3956,7 +3980,33 @@
       "appStarted": "執行中",
       "appStarting": "啟動中",
       "appStopped": "已停止",
-      "appError": "錯誤"
+      "appError": "錯誤",
+      "problemZwaveDead": "Z-Wave JS 將此裝置標記為失效",
+      "problemZwaveDeadLong": "Z-Wave JS 已將此裝置標記為失效 {days} 天",
+      "problemZwaveSinglePoint": "{count} 個 Z-Wave 裝置經由此裝置路由",
+      "problemZwaveWeakLink": "此 Z-Wave 裝置的連結很弱或正在遺失命令",
+      "problemZwaveInterviewUnfinished": "Z-Wave JS 未完成此裝置的探訪",
+      "problemZwaveControllerDrops": "Z-Wave 控制器正在丟棄訊息",
+      "manualZwavePing": "檢查裝置的電源，然後在 Home Assistant 中該裝置的頁面上 Ping 它。持續失效的裝置可能需要更換。",
+      "manualZwaveUsb": "插在 USB 3 連接埠上或其旁邊的 Z-Wave 介面卡可能會受到干擾。請用一條短的 USB 延長線把它接出來，讓它遠離電腦。",
+      "rebuildRoutes": "重建路由",
+      "rebuildRoutesExplain": "Z-Wave JS 會向該裝置及其相鄰裝置請求新路由。執行期間它們會更繁忙，並且只在你核准後執行。",
+      "reinterviewZwave": "重新探訪",
+      "reinterviewZwaveExplain": "Z-Wave JS 會從頭重新探訪該裝置。電池供電裝置會等到下次喚醒時進行，並且只在你核准後執行。",
+      "removeFailed": "從網路中移除",
+      "removeFailedExplain": "從 Z-Wave 網路中移除該失效裝置。它必須重新配對才能恢復，並且只在你核准後執行。",
+      "evidenceBehindIt": "其後的失效裝置",
+      "evidenceRoutedThroughIt": "經由它路由的裝置",
+      "evidenceLostShare": "遺失的命令",
+      "percentValue": "{percent}%",
+      "evidenceRouteFailed": "其路由上的一個躍點失敗",
+      "evidenceStage": "探訪階段",
+      "evidenceMessagesSent": "已傳送訊息",
+      "evidenceDropped": "已丟棄",
+      "evidenceNak": "NAK",
+      "evidenceCan": "CAN",
+      "evidenceAckTimeouts": "ACK 逾時",
+      "evidenceLastSeen": "上次出現"
     }
   },
   "voice": {
@@ -4249,7 +4299,9 @@
       "home_request": "把家庭請求交給 Phoenix，由它用自己的 AI 模型和金鑰的權限來處理。",
       "repair_statistic": "調整統計資料的總和，或刪除、重新標示 Home Assistant 回報了問題的統計資料。",
       "set_thread_preferred_network": "選擇新的 Matter 裝置加入哪個已保存的 Thread 網路。",
-      "enable_zigbee_availability": "開啟 Zigbee2MQTT 的離線回報並重新啟動它。"
+      "enable_zigbee_availability": "開啟 Zigbee2MQTT 的離線回報並重新啟動它。",
+      "rebuild_zwave_routes": "重建單一 Z-Wave 裝置的路由，用於連結較弱或出現故障的裝置。",
+      "remove_zwave_failed_node": "從網路中移除已徹底失效的 Z-Wave 裝置。"
     },
     "someCalls": "部分呼叫",
     "ref": {

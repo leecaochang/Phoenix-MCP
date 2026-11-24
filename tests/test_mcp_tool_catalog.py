@@ -208,25 +208,25 @@ def test_catalog_payload_metrics_cover_representative_profiles_and_provider_wire
     assert metrics == {
         "read_only": {
             "tool_count": 56,
-            "canonical_bytes": 69025,
-            "claude_bytes": 63386,
-            "openai_bytes": 65010,
+            "canonical_bytes": 69633,
+            "claude_bytes": 63994,
+            "openai_bytes": 65618,
         },
         "write_capable": {
             "tool_count": 102,
-            "canonical_bytes": 135936,
-            "claude_bytes": 124972,
-            "openai_bytes": 127930,
+            "canonical_bytes": 136544,
+            "claude_bytes": 125580,
+            "openai_bytes": 128538,
         },
         "announce_all": {
-            "tool_count": 175,
-            "canonical_bytes": 220398,
-            "claude_bytes": 201980,
-            "openai_bytes": 207055,
+            "tool_count": 177,
+            "canonical_bytes": 223061,
+            "claude_bytes": 204435,
+            "openai_bytes": 209568,
         },
     }
-    assert metrics["announce_all"]["tool_count"] == len(_static_defs()) == 175
-    assert tool_catalog.tool_catalog_counts()["total"] == 181
+    assert metrics["announce_all"]["tool_count"] == len(_static_defs()) == 177
+    assert tool_catalog.tool_catalog_counts()["total"] == 183
 
 
 def test_descriptions_name_only_tools_that_exist():
@@ -663,6 +663,8 @@ def _handler_calls_gate(fn) -> bool:
                 "_scan_matter",
                 "_reinterview_zigbee",
                 "_reinterview_matter",
+                "_zwave_device_write",
+                "_scan_zwave",
             ):
                 return True
     return False

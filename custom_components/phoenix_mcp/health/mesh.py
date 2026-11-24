@@ -33,7 +33,7 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
 
-from .. import matter_radio
+from .. import matter_radio, zwave_radio
 from .. import radio as radio_backend
 from ..const import ZIGBEE2MQTT_MQTT_BACKLOG_MIN, ZIGBEE_TOPOLOGY_LATE_SECONDS, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS
 from ..radio import BACKEND_Z2M, BACKEND_ZHA, RadioError
@@ -59,6 +59,8 @@ NO_ROUTER_END_DEVICES = 10
 # Devices a router's loss must cut off to be a single point of failure, and to be a High one.
 SINGLE_POINT_MIN = 2
 SINGLE_POINT_HIGH = 6
+# A Z-Wave device dead this long is offered removal from the network; a newer one, a ping first.
+ZWAVE_REMOVE_AFTER_DAYS = 14
 # How long Health waits for a map Zigbee2MQTT finishes after the approved scan stopped waiting; the
 # scan itself catches it for as long (ZIGBEE_TOPOLOGY_LATE_SECONDS).
 LATE_MAP_SECONDS = ZIGBEE_TOPOLOGY_LATE_SECONDS
@@ -494,16 +496,111 @@ async def matter(ctx: ScanContext) -> list[Finding] | None:
     return analyze_matter(ctx, topology, devices)
 
 
+# Z-Wave -----------------------------------------------------------------------------------------
+
+def _zwave_devices(ctx: ScanContext) -> dict[str, Any]:
+    """Readable, unexcluded Z-Wave devices by id."""
+    found: dict[str, Any] = {}
+    for state in ctx.states():
+        device = ctx.device_of(state.entity_id)
+        if device is not None and device.disabled_by is None and zwave_radio.is_zwave_device(device):
+            found[device.id] = device
+    return found
+
+
+def _zwave_fix(kind: str, tool: str, device: Any) -> dict[str, str]:
+    return {"kind": kind, "tool": tool, "target": device.id}
+
+
+def analyze_zwave(ctx: ScanContext, devices: Mapping[str, Any]) -> list[Finding]:
+    """Dead devices, repeaters others route through, failing links, unfinished interviews and a
+    controller dropping messages, from what Z-Wave JS keeps; only devices the grant reads are named."""
+    hass = ctx.hass
+    nodes = {device_id: node for device_id in devices
+             if (node := _zwave_node(hass, device_id)) is not None and not getattr(node, "is_controller_node", False)}
+    findings: list[Finding] = []
+    dead = {device_id for device_id, node in nodes.items() if zwave_radio.status(node) == zwave_radio.DEAD}
+    behind: dict[str, list[str]] = {}
+    for device_id in sorted(dead):
+        route = getattr(nodes[device_id].statistics, "lwr", None)
+        repeaters = [zwave_radio.device_id_of(hass, repeater) for repeater in getattr(route, "repeaters", None) or []]
+        cause = next((repeater for repeater in repeaters if repeater in dead and repeater != device_id), None)
+        if cause is not None:
+            behind.setdefault(cause, []).append(device_id)
+    grouped = {device_id for members in behind.values() for device_id in members}
+    for device_id in sorted(dead - grouped, key=lambda item: ctx.device_name(devices[item])):
+        device, node = devices[device_id], nodes[device_id]
+        last_seen = getattr(node.statistics, "last_seen", None)
+        days = (ctx.now - last_seen).days if isinstance(last_seen, datetime) else None
+        evidence: dict[str, Any] = {"last_seen": last_seen.isoformat()} if isinstance(last_seen, datetime) else {}
+        members = sorted(ctx.device_name(devices[other]) for other in behind.get(device_id, []))
+        if members:
+            evidence["behind_it"] = members
+        if days is not None and days >= ZWAVE_REMOVE_AFTER_DAYS:
+            findings.append(_device_finding(ctx, device, "zwave_dead_long", "medium", params={"days": days},
+                                            evidence=evidence, affects=members,
+                                            fix=_zwave_fix("zwave_remove_failed", "remove_zwave_failed_node", device)))
+        else:
+            findings.append(_device_finding(ctx, device, "zwave_dead", "medium", evidence=evidence, affects=members,
+                                            manual="zwave_ping"))
+    for repeater, routed in zwave_radio._repeaters_used(hass, nodes.values()).items():
+        if repeater not in devices or repeater in dead:
+            continue
+        names = sorted(ctx.device_name(devices[device_id]) for device_id in routed if device_id in devices)
+        if len(names) >= SINGLE_POINT_MIN:
+            findings.append(_device_finding(
+                ctx, devices[repeater], "zwave_single_point", "high" if len(names) >= SINGLE_POINT_HIGH else "medium",
+                params={"count": len(names)}, evidence={"routed_through_it": names[:_NAMES_SHOWN]}, affects=names,
+                manual="device_visit"))
+    for device_id, node in sorted(nodes.items(), key=lambda item: ctx.device_name(devices[item[0]])):
+        if device_id in dead:
+            continue
+        device = devices[device_id]
+        if (reasons := zwave_radio.failing(node)) is not None:
+            findings.append(_device_finding(
+                ctx, device, "zwave_weak_link", "medium" if node.is_routing else "low", evidence=reasons,
+                fix=_zwave_fix("zwave_routes", "rebuild_zwave_routes", device)))
+        if not node.ready and zwave_radio.status(node) in ("alive", "awake"):
+            findings.append(_device_finding(
+                ctx, device, "zwave_interview_unfinished", "low",
+                evidence={"stage": str(getattr(node, "interview_stage", None) or "")},
+                fix=_zwave_fix("zwave_reinterview", "reinterview_radio_device", device)))
+    controller = zwave_radio.controller_of(nodes.values())
+    if controller is not None and (problem := zwave_radio.controller_problem(controller)) is not None:
+        findings.append(Finding(SECTION, "zwave_controller_drops", "medium", "system", "zwave_controller",
+                                "Z-Wave controller", evidence=problem, manual="zwave_usb"))
+    return findings
+
+
+def _zwave_node(hass: HomeAssistant, device_id: str) -> Any | None:
+    try:
+        return zwave_radio.node_for_device(hass, device_id)
+    except zwave_radio.ZwaveReadError:
+        return None
+
+
+def zwave(ctx: ScanContext) -> list[Finding] | None:
+    """Z-Wave findings from what Z-Wave JS keeps, or None when there is nothing to judge; sends nothing."""
+    if not zwave_radio.zwave_present(ctx.hass) or ctx.excluded_integration(zwave_radio.DOMAIN):
+        return None
+    devices = _zwave_devices(ctx)
+    if not devices:
+        return None
+    ctx.cover(SECTION).checked += len(devices)
+    return analyze_zwave(ctx, devices)
+
+
 async def mesh(ctx: ScanContext, kept_maps: Mapping[str, Any]) -> list[Finding]:
-    """Every Zigbee network present, Zigbee2MQTT and ZHA alike, Thread and Matter; nothing when there is none."""
+    """Every Zigbee network present, Zigbee2MQTT and ZHA alike, Thread, Matter and Z-Wave; nothing when there is none."""
     present = radio_backend.present_zigbee_backends(ctx.hass)
     thread_findings = await thread(ctx)
     matter_findings = await matter(ctx)
-    if not present and thread_findings is None and matter_findings is None:
+    zwave_findings = zwave(ctx)
+    if not present and thread_findings is None and matter_findings is None and zwave_findings is None:
         cover = ctx.cover(SECTION)
         cover.status, cover.reason = "skipped", "no_radio"
         return []
-    findings: list[Finding] = [*(thread_findings or []), *(matter_findings or [])]
+    findings: list[Finding] = [*(thread_findings or []), *(matter_findings or []), *(zwave_findings or [])]
     if not present:
         return findings
     devices = _zigbee_devices(ctx)

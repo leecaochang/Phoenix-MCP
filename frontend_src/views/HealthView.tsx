@@ -132,6 +132,12 @@ const PROBLEM_KEYS: Record<string, string> = {
   matter_single_point: "health.problemMatterSinglePoint",
   matter_weak_link: "health.problemMatterWeakLink",
   matter_unreachable: "health.problemMatterUnreachable",
+  zwave_dead: "health.problemZwaveDead",
+  zwave_dead_long: "health.problemZwaveDeadLong",
+  zwave_single_point: "health.problemZwaveSinglePoint",
+  zwave_weak_link: "health.problemZwaveWeakLink",
+  zwave_interview_unfinished: "health.problemZwaveInterviewUnfinished",
+  zwave_controller_drops: "health.problemZwaveControllerDrops",
   signin_failed: "health.problemSigninFailed",
   signin_bans_off: "health.problemSigninBansOff",
   signin_admin_no_mfa: "health.problemSigninAdminNoMfa",
@@ -215,6 +221,8 @@ const MANUAL_KEYS: Record<string, string> = {
   review_app: "health.manualReviewApp",
   app_port: "health.manualAppPort",
   review_integration_change: "health.manualReviewIntegrationChange",
+  zwave_ping: "health.manualZwavePing",
+  zwave_usb: "health.manualZwaveUsb",
 };
 
 /** What the update review found, said beside the release link. */
@@ -782,6 +790,17 @@ const EVIDENCE_KEYS: Record<string, string> = {
   middlewares: "health.evidenceMiddlewares",
   providers: "health.evidenceProviders",
   patched: "health.evidencePatched",
+  behind_it: "health.evidenceBehindIt",
+  routed_through_it: "health.evidenceRoutedThroughIt",
+  lost_share: "health.evidenceLostShare",
+  route_failed: "health.evidenceRouteFailed",
+  stage: "health.evidenceStage",
+  messages_sent: "health.evidenceMessagesSent",
+  dropped: "health.evidenceDropped",
+  nak: "health.evidenceNak",
+  can: "health.evidenceCan",
+  ack_timeouts: "health.evidenceAckTimeouts",
+  last_seen: "health.evidenceLastSeen",
 };
 
 /** What an app may do once its protection mode is off. */
@@ -824,7 +843,7 @@ function evidenceValue(key: string, value: unknown) {
       : null;
   }
   if ((key === "last_automatic_backup" || key === "last_attempt" || key === "map_taken" || key === "last_backup" || key === "last_triggered"
-    || key === "last_used" || key === "signed_in" || key === "created" || key === "added")
+    || key === "last_used" || key === "signed_in" || key === "created" || key === "added" || key === "last_seen")
     && typeof value === "string") return formatDateTime(value);
   if (key === "drivers" && Array.isArray(value)) {
     // Each automation, what it does to the device, through what, and when it runs.
@@ -863,6 +882,7 @@ function evidenceValue(key: string, value: unknown) {
   }
   if (key === "app_state" && typeof value === "string") return APP_STATE_KEYS[value] ? t(APP_STATE_KEYS[value]) : value;
   if (key === "rating" && typeof value === "number") return t("health.ratingOutOf", { rating: value });
+  if (key === "lost_share" && typeof value === "number") return t("health.percentValue", { percent: Math.round(value * 100) });
   if ((key === "restarts" || key === "crashed") && Array.isArray(value)) {
     return <ul>{value.map((item, i) => <li key={i}>{formatDateTime(String(item))}</li>)}</ul>;
   }
@@ -967,6 +987,9 @@ function GroupFix({ h, members }: { h: HealthState; members: HealthFinding[] }) 
 const DIRECT_FIXES: Record<string, { label: string; help: string; explain: string }> = {
   zigbee_map: { label: "health.mapMesh", help: "help.healthMapMesh", explain: "health.mapMeshExplain" },
   matter_map: { label: "health.mapMatter", help: "help.healthMapMatter", explain: "health.mapMatterExplain" },
+  zwave_routes: { label: "health.rebuildRoutes", help: "help.healthRebuildRoutes", explain: "health.rebuildRoutesExplain" },
+  zwave_reinterview: { label: "health.reinterviewZwave", help: "help.healthReinterviewZwave", explain: "health.reinterviewZwaveExplain" },
+  zwave_remove_failed: { label: "health.removeFailed", help: "help.healthRemoveFailed", explain: "health.removeFailedExplain" },
   entity_remove: { label: "health.removeOne", help: "help.healthRemoveOne", explain: "health.removeExplain" },
   unused_helper: { label: "health.removeOne", help: "help.healthRemoveUnused", explain: "health.removeUnusedExplain" },
   unused_script: { label: "health.removeOne", help: "help.healthRemoveUnused", explain: "health.removeUnusedExplain" },

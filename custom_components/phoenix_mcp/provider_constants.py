@@ -300,9 +300,11 @@ AGENT_CHAT_VOICE_PRELOADED_GROUPS = ("device_control",)
 AGENT_CHAT_TOOL_GROUPS: Mapping[str, tuple[tuple[str, ...], str]] = MappingProxyType({
     "esphome": (("esphome",), "ESPHome Device Builder: device YAML, validation, builds, flashing, jobs, device logs "
                               "and diagnostics."),
-    "zigbee": (("zigbee", "radio", "thread", "matter"), "Zigbee, Thread, Matter and radio networks: network and device "
-                                                        "diagnostics, pairing, options, bindings, reporting, groups, the "
-                                                        "preferred Thread network, the Matter map and re-interviews."),
+    "zigbee": (("zigbee", "radio", "thread", "matter", "zwave"), "Zigbee, Thread, Matter, Z-Wave and radio networks: "
+                                                                 "network and device diagnostics, pairing, options, "
+                                                                 "bindings, reporting, groups, the preferred Thread "
+                                                                 "network, network maps, re-interviews, Z-Wave routes "
+                                                                 "and failed Z-Wave devices."),
     "dashboards": (("dashboard",), "Lovelace dashboards, their views and cards, and dashboard resources."),
     "mesa": (("mesa_",), "MESA device-safety profiles, their explanations and control leases."),
     "device_control": (("intent__", "light__", "fan__", "climate__", "media_player__", "vacuum__",

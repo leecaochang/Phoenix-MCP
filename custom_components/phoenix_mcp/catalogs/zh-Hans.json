@@ -1248,7 +1248,14 @@
       "matter_reinterview": "重新问询 Matter 设备",
       "matter_reinterview.device": "重新问询 Matter 设备 {label}",
       "matter_topology": "绘制 Matter 网络图",
-      "security_fix.app_protect": "为 {name} 开启保护模式"
+      "security_fix.app_protect": "为 {name} 开启保护模式",
+      "zwave_neighbors": "绘制 Z-Wave 网络图",
+      "zwave_reinterview": "重新问询 Z-Wave 设备",
+      "zwave_reinterview.device": "重新问询 Z-Wave 设备 {label}",
+      "zwave_remove_failed": "移除故障 Z-Wave 设备",
+      "zwave_remove_failed.device": "将故障 Z-Wave 设备 {label} 从网络中移除",
+      "zwave_routes": "重建 Z-Wave 设备的路由",
+      "zwave_routes.device": "重建 Z-Wave 设备 {label} 的路由"
     },
     "approvals": {
       "approve": "批准",
@@ -2664,7 +2671,21 @@
       "matter_topology.title": "绘制 Matter 网络图",
       "matter_topology.body": "这将重新询问每个 Matter 设备的相邻设备。运行期间 Thread 网络会更繁忙。",
       "security_fix.app_protect.body": "如果 {name} 正在运行，它会重启，并且将无法再使用完全硬件访问权限、Docker API 或主机进程。",
-      "security_fix.app_protect.title": "为 {name} 开启保护模式"
+      "security_fix.app_protect.title": "为 {name} 开启保护模式",
+      "zwave_neighbors.body": "这将在读取每个设备的相邻设备期间关闭 Z-Wave 无线电。完成前无法访问任何 Z-Wave 设备。",
+      "zwave_neighbors.title": "绘制 Z-Wave 网络图",
+      "zwave_reinterview.body": "这将从头重新问询该 Z-Wave 设备。电池供电设备会等到下次唤醒时进行。",
+      "zwave_reinterview.device.body": "这将从头重新问询 {label}。电池供电设备会等到下次唤醒时进行。",
+      "zwave_reinterview.device.title": "重新问询 Z-Wave 设备 {label}",
+      "zwave_reinterview.title": "重新问询 Z-Wave 设备",
+      "zwave_remove_failed.body": "这将从网络中移除该故障 Z-Wave 设备。它必须重新配对才能恢复。",
+      "zwave_remove_failed.device.body": "这将从 Z-Wave 网络中移除 {label}。它必须重新配对才能恢复。",
+      "zwave_remove_failed.device.title": "将故障 Z-Wave 设备 {label} 从网络中移除",
+      "zwave_remove_failed.title": "移除故障 Z-Wave 设备",
+      "zwave_routes.body": "这将重建该 Z-Wave 设备的路由。运行期间该设备及其相邻设备会更繁忙。",
+      "zwave_routes.device.body": "这将重建 {label} 的路由。运行期间它及其相邻设备会更繁忙。",
+      "zwave_routes.device.title": "重建 Z-Wave 设备 {label} 的路由",
+      "zwave_routes.title": "重建 Z-Wave 设备的路由"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -3363,7 +3384,10 @@
       "healthForgetPlace": "忘记此地点。如果仍有会话从那里登录，下一次扫描会再次报告它。",
       "healthSetOutside": "向 OSV 查询自定义集成的软件包，读取 Core 发行说明，并下载 DB-IP 位置数据。默认关闭。",
       "healthMapMatter": "将一次 Matter 网络图绘制加入队列，等待你的批准。",
-      "healthProtectApp": "加入一个为此应用重新开启保护模式的批准。"
+      "healthProtectApp": "加入一个为此应用重新开启保护模式的批准。",
+      "healthRebuildRoutes": "将此设备的一次路由重建加入队列，等待你的批准。",
+      "healthReinterviewZwave": "将此设备的一次重新问询加入队列，等待你的批准。",
+      "healthRemoveFailed": "将移除此断线设备加入队列，等待你的批准。"
     },
     "guide": {
       "title": "指南",
@@ -3779,7 +3803,7 @@
       "manualThreadBorderRouter": "检查该网络的边界路由器是否已开启并连接到本地网络。",
       "manualThreadAddRouter": "在同一 Thread 网络中再添加一个边界路由器，例如另一个可充当边界路由器的网关或智能音箱。",
       "manualThreadOneNetwork": "在各边界路由器自己的应用中让它们加入同一个 Thread 网络，使每个 Thread 设备都能使用每个路由器。",
-      "coverageNoRadio": "（没有 Zigbee、Thread 或 Matter 网络）",
+      "coverageNoRadio": "（没有 Zigbee、Thread、Matter 或 Z-Wave 网络）",
       "evidenceThreadNetworks": "Thread 网络",
       "evidenceBorderRouters": "边界路由器",
       "evidenceChannel": "信道",
@@ -3950,7 +3974,33 @@
       "appStarted": "运行中",
       "appStarting": "启动中",
       "appStopped": "已停止",
-      "appError": "错误"
+      "appError": "错误",
+      "problemZwaveDead": "Z-Wave JS 将此设备标记为断线",
+      "problemZwaveDeadLong": "Z-Wave JS 已将此设备标记为断线 {days} 天",
+      "problemZwaveSinglePoint": "{count} 个 Z-Wave 设备经由此设备路由",
+      "problemZwaveWeakLink": "此 Z-Wave 设备的链路很弱或正在丢失命令",
+      "problemZwaveInterviewUnfinished": "Z-Wave JS 未完成对此设备的问询",
+      "problemZwaveControllerDrops": "Z-Wave 控制器正在丢弃消息",
+      "manualZwavePing": "检查设备的电源，然后在 Home Assistant 中该设备的页面上 Ping 它。持续断线的设备可能需要更换。",
+      "manualZwaveUsb": "插在 USB 3 端口上或其旁边的 Z-Wave 适配器可能会受到干扰。请用一根短的 USB 延长线把它接出来，让它远离电脑。",
+      "rebuildRoutes": "重建路由",
+      "rebuildRoutesExplain": "Z-Wave JS 会向该设备及其相邻设备请求新路由。运行期间它们会更繁忙，并且只在你批准后运行。",
+      "reinterviewZwave": "重新问询",
+      "reinterviewZwaveExplain": "Z-Wave JS 会从头重新问询该设备。电池供电设备会等到下次唤醒时进行，并且只在你批准后运行。",
+      "removeFailed": "从网络中移除",
+      "removeFailedExplain": "从 Z-Wave 网络中移除该断线设备。它必须重新配对才能恢复，并且只在你批准后运行。",
+      "evidenceBehindIt": "其后的断线设备",
+      "evidenceRoutedThroughIt": "经由它路由的设备",
+      "evidenceLostShare": "丢失的命令",
+      "percentValue": "{percent}%",
+      "evidenceRouteFailed": "其路由上的一跳失败",
+      "evidenceStage": "问询阶段",
+      "evidenceMessagesSent": "已发送消息",
+      "evidenceDropped": "已丢弃",
+      "evidenceNak": "NAK",
+      "evidenceCan": "CAN",
+      "evidenceAckTimeouts": "ACK 超时",
+      "evidenceLastSeen": "上次出现"
     }
   },
   "notification": {
@@ -4249,7 +4299,9 @@
       "home_request": "把家庭请求交给 Phoenix，由它用自己的 AI 模型和密钥的权限来处理。",
       "repair_statistic": "调整统计数据的总和，或删除、重新标注 Home Assistant 报告了问题的统计数据。",
       "set_thread_preferred_network": "选择新的 Matter 设备加入哪个已保存的 Thread 网络。",
-      "enable_zigbee_availability": "开启 Zigbee2MQTT 的离线报告并重启它。"
+      "enable_zigbee_availability": "开启 Zigbee2MQTT 的离线报告并重启它。",
+      "rebuild_zwave_routes": "重建单个 Z-Wave 设备的路由，用于链路较弱或出现故障的设备。",
+      "remove_zwave_failed_node": "从网络中移除已彻底断线的 Z-Wave 设备。"
     },
     "someCalls": "部分调用",
     "ref": {

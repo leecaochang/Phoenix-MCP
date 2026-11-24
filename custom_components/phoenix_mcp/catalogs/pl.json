@@ -791,7 +791,14 @@
       "matter_reinterview": "Przeprowadź ponowny wywiad z urządzeniem Matter",
       "matter_reinterview.device": "Przeprowadź ponowny wywiad z urządzeniem Matter {label}",
       "matter_topology": "Zmapuj sieć Matter",
-      "security_fix.app_protect": "Włącz tryb ochrony aplikacji {name}"
+      "security_fix.app_protect": "Włącz tryb ochrony aplikacji {name}",
+      "zwave_neighbors": "Zmapuj sieć Z-Wave",
+      "zwave_reinterview": "Odpytaj ponownie urządzenie Z-Wave",
+      "zwave_reinterview.device": "Odpytaj ponownie urządzenie Z-Wave {label}",
+      "zwave_remove_failed": "Usuń uszkodzone urządzenie Z-Wave",
+      "zwave_remove_failed.device": "Usuń uszkodzone urządzenie Z-Wave {label} z sieci",
+      "zwave_routes": "Odbuduj trasy urządzenia Z-Wave",
+      "zwave_routes.device": "Odbuduj trasy urządzenia Z-Wave {label}"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -2807,7 +2814,21 @@
       "matter_topology.title": "Zmapuj sieć Matter",
       "matter_topology.body": "Spowoduje to ponowne zapytanie każdego urządzenia Matter o jego sąsiadów. W tym czasie sieć Thread jest bardziej obciążona.",
       "security_fix.app_protect.body": "Aplikacja {name} uruchomi się ponownie, jeśli działa, i nie będzie już mogła używać pełnego dostępu do sprzętu, API Dockera ani procesów hosta.",
-      "security_fix.app_protect.title": "Włącz tryb ochrony aplikacji {name}"
+      "security_fix.app_protect.title": "Włącz tryb ochrony aplikacji {name}",
+      "zwave_neighbors.body": "Spowoduje to wyłączenie radia Z-Wave na czas odczytu sąsiadów każdego urządzenia. Do zakończenia żadne urządzenie Z-Wave nie będzie osiągalne.",
+      "zwave_neighbors.title": "Zmapuj sieć Z-Wave",
+      "zwave_reinterview.body": "Spowoduje to ponowne odpytanie urządzenia Z-Wave od początku. Urządzenie na baterie czeka, aż się następnym razem wybudzi.",
+      "zwave_reinterview.device.body": "Spowoduje to ponowne odpytanie {label} od początku. Urządzenie na baterie czeka, aż się następnym razem wybudzi.",
+      "zwave_reinterview.device.title": "Odpytaj ponownie urządzenie Z-Wave {label}",
+      "zwave_reinterview.title": "Odpytaj ponownie urządzenie Z-Wave",
+      "zwave_remove_failed.body": "Spowoduje to usunięcie uszkodzonego urządzenia Z-Wave z sieci. Powrót wymaga ponownego sparowania.",
+      "zwave_remove_failed.device.body": "Spowoduje to usunięcie {label} z sieci Z-Wave. Powrót wymaga ponownego sparowania.",
+      "zwave_remove_failed.device.title": "Usuń uszkodzone urządzenie Z-Wave {label} z sieci",
+      "zwave_remove_failed.title": "Usuń uszkodzone urządzenie Z-Wave",
+      "zwave_routes.body": "Spowoduje to odbudowę tras urządzenia Z-Wave. W tym czasie urządzenie i jego sąsiedzi są bardziej obciążeni.",
+      "zwave_routes.device.body": "Spowoduje to odbudowę tras {label}. W tym czasie urządzenie i jego sąsiedzi są bardziej obciążeni.",
+      "zwave_routes.device.title": "Odbuduj trasy urządzenia Z-Wave {label}",
+      "zwave_routes.title": "Odbuduj trasy urządzenia Z-Wave"
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",
@@ -3518,7 +3539,10 @@
       "healthForgetPlace": "Zapomina to miejsce. Jeśli jakaś sesja nadal loguje się stamtąd, następne skanowanie znów ją zgłosi.",
       "healthSetOutside": "Pyta OSV o pakiety integracji niestandardowych, czyta informacje o wydaniach Core i pobiera dane lokalizacji DB-IP. Domyślnie wyłączone.",
       "healthMapMatter": "Dodaj jedno mapowanie sieci Matter do kolejki do akceptacji.",
-      "healthProtectApp": "Dodaje do kolejki zatwierdzenie, które ponownie włącza tryb ochrony dla tej aplikacji."
+      "healthProtectApp": "Dodaje do kolejki zatwierdzenie, które ponownie włącza tryb ochrony dla tej aplikacji.",
+      "healthRebuildRoutes": "Dodaj do kolejki odbudowę tras tego urządzenia do akceptacji.",
+      "healthReinterviewZwave": "Dodaj do kolejki ponowne odpytanie tego urządzenia do akceptacji.",
+      "healthRemoveFailed": "Dodaj do kolejki usunięcie tego nieaktywnego urządzenia do akceptacji."
     },
     "guide": {
       "title": "Przewodnik",
@@ -3952,7 +3976,7 @@
       "manualThreadBorderRouter": "Sprawdź, czy routery brzegowe sieci są włączone i połączone z siecią lokalną.",
       "manualThreadAddRouter": "Dodaj drugi router brzegowy do tej samej sieci Thread, na przykład inny hub lub inteligentny głośnik, który działa jako router brzegowy.",
       "manualThreadOneNetwork": "Połącz routery brzegowe w jedną sieć Thread w ich własnych aplikacjach, aby każde urządzenie Thread mogło korzystać z każdego routera.",
-      "coverageNoRadio": "(brak sieci Zigbee, Thread i Matter)",
+      "coverageNoRadio": "(brak sieci Zigbee, Thread, Matter i Z-Wave)",
       "evidenceThreadNetworks": "Sieci Thread",
       "evidenceBorderRouters": "Routery brzegowe",
       "evidenceChannel": "Kanał",
@@ -4123,7 +4147,33 @@
       "appStarted": "Uruchomiono",
       "appStarting": "Uruchamianie",
       "appStopped": "Zatrzymano",
-      "appError": "Błąd"
+      "appError": "Błąd",
+      "problemZwaveDead": "Z-Wave JS oznacza to urządzenie jako nieaktywne",
+      "problemZwaveDeadLong": "Z-Wave JS oznacza to urządzenie jako nieaktywne od {days} dni",
+      "problemZwaveSinglePoint": "Urządzenia Z-Wave z trasą przez to urządzenie: {count}",
+      "problemZwaveWeakLink": "Łącze tego urządzenia Z-Wave jest słabe lub gubi polecenia",
+      "problemZwaveInterviewUnfinished": "Z-Wave JS nie zakończył odpytywania tego urządzenia",
+      "problemZwaveControllerDrops": "Kontroler Z-Wave odrzuca wiadomości",
+      "manualZwavePing": "Sprawdź zasilanie urządzenia, a potem wyślij do niego ping z jego strony w Home Assistant. Urządzenie, które pozostaje nieaktywne, może wymagać wymiany.",
+      "manualZwaveUsb": "Adapter Z-Wave w porcie USB 3 lub obok takiego portu może łapać zakłócenia. Podłącz go przez krótki przedłużacz USB, tak aby był z dala od komputera.",
+      "rebuildRoutes": "Odbuduj trasy",
+      "rebuildRoutesExplain": "Z-Wave JS prosi urządzenie i jego sąsiadów o nowe trasy. W tym czasie są bardziej obciążeni, a odbudowa uruchamia się dopiero po Twojej akceptacji.",
+      "reinterviewZwave": "Odpytaj ponownie",
+      "reinterviewZwaveExplain": "Z-Wave JS odpytuje urządzenie ponownie od początku. Urządzenie na baterie czeka, aż się następnym razem wybudzi, a odpytywanie uruchamia się dopiero po Twojej akceptacji.",
+      "removeFailed": "Usuń z sieci",
+      "removeFailedExplain": "Usuwa nieaktywne urządzenie z sieci Z-Wave. Powrót wymaga ponownego sparowania, a usunięcie uruchamia się dopiero po Twojej akceptacji.",
+      "evidenceBehindIt": "Nieaktywne urządzenia za nim",
+      "evidenceRoutedThroughIt": "Urządzenia z trasą przez nie",
+      "evidenceLostShare": "Utracone polecenia",
+      "percentValue": "{percent}%",
+      "evidenceRouteFailed": "Nie powiódł się przeskok na jego trasie",
+      "evidenceStage": "Etap odpytywania",
+      "evidenceMessagesSent": "Wysłane wiadomości",
+      "evidenceDropped": "Odrzucone",
+      "evidenceNak": "NAK",
+      "evidenceCan": "CAN",
+      "evidenceAckTimeouts": "Przekroczenia limitu czasu ACK",
+      "evidenceLastSeen": "Ostatnio widziane"
     }
   }
 }

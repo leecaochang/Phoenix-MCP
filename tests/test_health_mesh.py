@@ -246,9 +246,11 @@ async def test_zha_is_judged_from_its_own_neighbor_tables_and_backup_times(hass:
 def test_the_grant_may_map_the_mesh_its_finding_names_and_touch_no_other_radio_tool():
     assert HEALTH_CAPS["cap_radio_write"] == CAP_CONFIRM
     assert "scan_radio_network" in HEALTH_TOOLS
-    for tool in ("permit_zigbee_join", "remove_zigbee_device", "reinterview_radio_device",
+    for tool in ("permit_zigbee_join", "remove_zigbee_device",
                  "set_zigbee_device_options", "set_zigbee_device_property", "set_zigbee_binding"):
         assert tool not in HEALTH_TOOLS, tool
+    # A Health tool for Z-Wave findings only: without a finding's binding, the grant may not call it.
+    assert health_call_refusal(build_scope([], frozenset(), object()), "reinterview_radio_device", {"device_id": "d"})
     scope = build_scope([{"ref": "hf_map", "name": "Zigbee2MQTT",
                           "fix": {"kind": "zigbee_map", "tool": "scan_radio_network", "target": "z2m"}}], frozenset(), object())
     assert health_call_refusal(scope, "scan_radio_network", {"network": "zigbee", "backend": "z2m"}) is None

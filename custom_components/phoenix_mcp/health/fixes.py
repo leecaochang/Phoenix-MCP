@@ -224,6 +224,13 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     # alone; the Matter server keeps the map it makes, and the next scan reads it from there.
     FixKind("matter_map", "scan_radio_network", lambda args: "matter" if args.get("network") == "matter" else None,
             plan=False, direct=lambda fix: {"network": "matter"}),
+    # Z-Wave fixes for one device each, after an administrator approves; each runs alone.
+    FixKind("zwave_routes", "rebuild_zwave_routes", lambda args: _string(args, "device_id"), plan=False,
+            direct=lambda fix: {"device_id": fix["target"]}),
+    FixKind("zwave_reinterview", "reinterview_radio_device", lambda args: _string(args, "device_id"), plan=False,
+            direct=lambda fix: {"device_id": fix["target"]}),
+    FixKind("zwave_remove_failed", "remove_zwave_failed_node", lambda args: _string(args, "device_id"), plan=False,
+            direct=lambda fix: {"device_id": fix["target"]}),
     # A helper or script nothing uses: removed, one at a time, after an administrator approves.
     FixKind("unused_script", "delete_script", lambda args: (_string(args, "script_id") or "").removeprefix("script.") or None,
             plan=False,

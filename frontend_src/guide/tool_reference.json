@@ -3106,7 +3106,7 @@
   },
   {
    "name": "get_radio_network",
-   "description": "Report every radio network this Home Assistant manages: protocol, backend (Zigbee via Zigbee2MQTT or ZHA), channel, PAN id, coordinator, and whether the network is currently open for joining. Thread lists the networks Home Assistant holds credentials for (which one is preferred, its channel and extended PAN ID) with the border routers heard on each, and heard networks it has no credentials for. Matter shows the map the Matter server keeps: Matter devices with their network (Thread or Wi-Fi), Thread role and availability, weak links, Thread routers other devices depend on, and border routers; map is unsupported when the Matter server cannot give one. Returns an empty list when no radio network is present; absent names zigbee, thread or matter when there is none of it. Network keys, addresses and other credentials are never included.",
+   "description": "Report every radio network this Home Assistant manages: protocol, backend (Zigbee via Zigbee2MQTT or ZHA), channel, PAN id, coordinator, and whether the network is currently open for joining. Thread lists the networks Home Assistant holds credentials for (which one is preferred, its channel and extended PAN ID) with the border routers heard on each, and heard networks it has no credentials for. Matter shows the map the Matter server keeps: Matter devices with their network (Thread or Wi-Fi), Thread role and availability, weak links, Thread routers other devices depend on, and border routers; map is unsupported when the Matter server cannot give one. Z-Wave shows what Z-Wave JS keeps from normal traffic, without asking the devices: each device's status (alive, asleep or dead), whether it routes and finished its interview, weak or failing links, the repeaters other devices' last working routes go through, and the controller's own message drops. Returns an empty list when no radio network is present; absent names zigbee, thread, matter or zwave when there is none of it. Network keys, addresses and other credentials are never included.",
    "inputSchema": {
     "type": "object",
     "properties": {},
@@ -3128,7 +3128,7 @@
   },
   {
    "name": "get_radio_device",
-   "description": "Radio-level diagnostics for one device: signal quality (LQI/RSSI), availability, last seen, power source, interview state, and (ZHA backend) mesh neighbors. For Zigbee2MQTT devices it also returns bounded capability exposes plus converter-option definitions, effective values, and a content hash used by set_zigbee_device_options. Its radio_configuration also returns bounded endpoint, cluster, scoped binding, and configured-reporting state plus a conflict hash for binding/reporting tools. For Zigbee2MQTT, direct_property_fallback lists only readable exposes that MQTT discovery proves have no owning Home Assistant entity. Pass one listed property to read its current value and conflict hash. Prefer ordinary Home Assistant entities when a capability is represented there. For a Matter device it returns the network type (Thread, Wi-Fi or Ethernet), node type, network name, availability, Thread role, links with their strength, the devices cut off without it, and how many ecosystems share it with their names; ping: true also pings it. device_id is Phoenix MCP's registry id from list_devices/get_device. The radio protocol and backend are detected automatically.",
+   "description": "Radio-level diagnostics for one device: signal quality (LQI/RSSI), availability, last seen, power source, interview state, and (ZHA backend) mesh neighbors. For Zigbee2MQTT devices it also returns bounded capability exposes plus converter-option definitions, effective values, and a content hash used by set_zigbee_device_options. Its radio_configuration also returns bounded endpoint, cluster, scoped binding, and configured-reporting state plus a conflict hash for binding/reporting tools. For Zigbee2MQTT, direct_property_fallback lists only readable exposes that MQTT discovery proves have no owning Home Assistant entity. Pass one listed property to read its current value and conflict hash. Prefer ordinary Home Assistant entities when a capability is represented there. For a Matter device it returns the network type (Thread, Wi-Fi or Ethernet), node type, network name, availability, Thread role, links with their strength, the devices cut off without it, and how many ecosystems share it with their names; ping: true also pings it. For a Z-Wave device it returns its status (alive, asleep or dead), whether it routes, its security class, an unfinished interview, and what Z-Wave JS measured: commands each way, drops, timeouts, round-trip time, RSSI, last seen, and the last working route with its repeaters; ping: true also pings it. device_id is Phoenix MCP's registry id from list_devices/get_device. The radio protocol and backend are detected automatically.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3142,7 +3142,7 @@
      },
      "ping": {
       "type": "boolean",
-      "description": "Matter only: also ping the device on each address it is known by."
+      "description": "Matter and Z-Wave only: also ping the device, which sends to it."
      }
     },
     "required": [
@@ -3168,7 +3168,7 @@
   },
   {
    "name": "scan_radio_network",
-   "description": "Map one radio network again and return a registry-scoped map; network is zigbee or matter. zigbee actively scans one ZHA or Zigbee2MQTT mesh: the result holds only accessible Home Assistant device IDs, one opaque coordinator node, directional neighbor links, LQI, and allowlisted relationship values. IEEE and network addresses, friendly names, routes, inaccessible nodes, hidden-node counts, and backend payloads are never returned. The mesh can be less responsive for roughly 10 seconds to a few minutes on a large mesh; when both backends exist, name one with backend. matter asks every Matter device for its Thread and Wi-Fi neighbours again and returns the map shaped like the Matter section of get_radio_network: accessible devices with their role and availability, weak links, Thread routers other devices depend on, and border routers. Devices this key cannot see are left out without a count; addresses are never returned. The Thread mesh is busier while it runs, and sleepy devices answer when they next wake, so it can take a few minutes. get_radio_network already shows the last kept map without asking the devices. Requires both Diagnostics and Radio Management and may require approval.",
+   "description": "Map one radio network again and return a registry-scoped map; network is zigbee, matter or zwave. zigbee actively scans one ZHA or Zigbee2MQTT mesh: the result holds only accessible Home Assistant device IDs, one opaque coordinator node, directional neighbor links, LQI, and allowlisted relationship values. IEEE and network addresses, friendly names, routes, inaccessible nodes, hidden-node counts, and backend payloads are never returned. The mesh can be less responsive for roughly 10 seconds to a few minutes on a large mesh; when both backends exist, name one with backend. matter asks every Matter device for its Thread and Wi-Fi neighbours again and returns the map shaped like the Matter section of get_radio_network: accessible devices with their role and availability, weak links, Thread routers other devices depend on, and border routers. Devices this key cannot see are left out without a count; addresses are never returned. The Thread mesh is busier while it runs, and sleepy devices answer when they next wake, so it can take a few minutes. get_radio_network already shows the last kept map without asking the devices. zwave reads every Z-Wave device's neighbours and returns each visible device's neighbours and the routing devices others are cut off without; Home Assistant turns the Z-Wave radio off while it reads (no Z-Wave device can be reached meanwhile, so a command sent then is lost), and Home Assistant releases before 2026.11 cannot do it. get_radio_network already shows the routes Z-Wave JS keeps without turning anything off. Requires both Diagnostics and Radio Management and may require approval.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3176,7 +3176,8 @@
       "type": "string",
       "enum": [
        "zigbee",
-       "matter"
+       "matter",
+       "zwave"
       ],
       "description": "The radio network to map."
      },
@@ -3313,13 +3314,13 @@
   },
   {
    "name": "reinterview_radio_device",
-   "description": "Have a device's own radio integration learn it again, for a device that misbehaves after a re-pair or firmware update, or whose entities look wrong or stale. What happens depends on the device's radio. A Zigbee device (ZHA or Zigbee2MQTT) has its endpoints read again and its bindings and reporting re-applied; a battery device must be awake. A Matter device has every attribute read again by the Matter server; a bridged device is read through its bridge, which reads the bridge and every device on it again, and a battery device answers when it next wakes. Completion can take a minute or more. Requires WRITE access to the device (and a Matter device's bridge) and cap_radio_write (often admin-confirmed); MESA judges the device.",
+   "description": "Have a device's own radio integration learn it again, for a device that misbehaves after a re-pair or firmware update, or whose entities look wrong or stale. What happens depends on the device's radio. A Zigbee device (ZHA or Zigbee2MQTT) has its endpoints read again and its bindings and reporting re-applied; a battery device must be awake. A Matter device has every attribute read again by the Matter server; a bridged device is read through its bridge, which reads the bridge and every device on it again, and a battery device answers when it next wakes. A Z-Wave device is interviewed again from the start; a battery device waits until it next wakes. Completion can take a minute or more. Requires WRITE access to the device (and a Matter device's bridge) and cap_radio_write (often admin-confirmed); MESA judges the device.",
    "inputSchema": {
     "type": "object",
     "properties": {
      "device_id": {
       "type": "string",
-      "description": "Zigbee or Matter device registry ID to re-interview."
+      "description": "Zigbee, Matter or Z-Wave device registry ID to re-interview."
      }
     },
     "required": [
@@ -3331,6 +3332,72 @@
     "readOnlyHint": false,
     "destructiveHint": true,
     "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "caps": [
+    "cap_radio_write"
+   ],
+   "capsAny": [],
+   "capsWhen": {},
+   "capsSometimes": [],
+   "example": {
+    "device_id": "8f3c1a2b4d5e6f708192a3b4c5d6e7f8"
+   },
+   "onConfirm": "approval"
+  },
+  {
+   "name": "rebuild_zwave_routes",
+   "description": "Rebuild one Z-Wave device's routes, for a device on a weak or failing link: Z-Wave JS asks it and its neighbours for new routes to the controller. The device and its neighbours are busier while it runs, and a battery device waits until it next wakes. The network-wide rebuild is not offered: it loads the whole network for a long time, and Home Assistant's Z-Wave page runs it. Requires WRITE access to the device and cap_radio_write (often admin-confirmed); MESA judges the device.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "device_id": {
+      "type": "string",
+      "description": "Z-Wave device registry ID."
+     }
+    },
+    "required": [
+     "device_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "caps": [
+    "cap_radio_write"
+   ],
+   "capsAny": [],
+   "capsWhen": {},
+   "capsSometimes": [],
+   "example": {
+    "device_id": "8f3c1a2b4d5e6f708192a3b4c5d6e7f8"
+   },
+   "onConfirm": "approval"
+  },
+  {
+   "name": "remove_zwave_failed_node",
+   "description": "Remove a Z-Wave device that Z-Wave JS marks as dead from the network, for a device that is gone for good. Refused for a device that is alive or asleep: ping it first, or exclude it from Home Assistant's Z-Wave page. The device must be paired again to come back. Requires WRITE access to the device and cap_radio_write (often admin-confirmed); MESA judges the device.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "device_id": {
+      "type": "string",
+      "description": "Dead Z-Wave device registry ID."
+     }
+    },
+    "required": [
+     "device_id"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
     "openWorldHint": false
    },
    "caps": [

@@ -262,7 +262,7 @@ async def test_the_network_shows_weak_links_and_the_routers_others_depend_on(
     body, outcome = await _call(hass, "get_radio_network", {}, _key(*EVERYTHING))
     assert outcome == "allowed"
     (matter,) = [network for network in body["networks"] if network["protocol"] == "matter"]
-    assert body["absent"] == ["zigbee", "thread"]
+    assert body["absent"] == ["zigbee", "thread", "zwave"]
     assert [(row["name"], row["network"], row.get("role"), row.get("bridge")) for row in matter["devices"]] == [
         ("Eve Door", "thread", "sleepy_end_device", None), ("Eve Energy Plug", "thread", "router", None),
         ("Mock OnOff Light", "thread", "router", None), ("FRITZ!Smart Gateway", "wifi", None, True)]
@@ -574,7 +574,9 @@ async def test_matter_alone_keeps_the_radio_section_and_an_exclusion_skips_it(
 
 
 def test_the_grant_may_refresh_the_matter_map_its_finding_names_and_nothing_else() -> None:
-    assert "scan_radio_network" in HEALTH_TOOLS and "reinterview_radio_device" not in HEALTH_TOOLS
+    assert "scan_radio_network" in HEALTH_TOOLS
+    # The shared re-interview is a Health tool for Z-Wave findings only: no binding, no call.
+    assert health_call_refusal(build_scope([], frozenset(), object()), "reinterview_radio_device", {"device_id": "d"})
     # One tool maps either network, so its margin covers the longer scan.
     assert HEALTH_EXECUTION_MARGINS["scan_radio_network"] >= (
         MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS)

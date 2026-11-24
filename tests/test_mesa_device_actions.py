@@ -189,6 +189,9 @@ def _radio_cases(device):
     }
     return {
         "remove_zigbee_device": ("async_remove_device", {}),
+        # Z-Wave writes act on the node Z-Wave JS holds; the seam stands in for it.
+        "rebuild_zwave_routes": (_ZWAVE_NODE, {}),
+        "remove_zwave_failed_node": (_ZWAVE_NODE, {}),
         # The device here is a Zigbee one; the Matter path is gated the same way in its own tests.
         "reinterview_radio_device": ("async_reconfigure_device", {}),
         "set_zigbee_device_options": ("async_set_z2m_device_options", {
@@ -204,12 +207,21 @@ def _radio_cases(device):
     }
 
 
+_ZWAVE_NODE = "zwave node"
+
+
 class _RadioSeam:
     """Patch the tool's resolver and record the one call that reaches the radio."""
 
     def __init__(self, tool: str, device) -> None:
         backend, resolvers = _radio_cases(device)[tool]
         self.backend = AsyncMock(side_effect=RuntimeError("stop after dispatch"))
+        if backend == _ZWAVE_NODE:
+            controller = SimpleNamespace(async_rebuild_node_routes=self.backend, async_remove_failed_node=self.backend)
+            node = SimpleNamespace(client=SimpleNamespace(driver=SimpleNamespace(controller=controller)),
+                                   async_refresh_info=self.backend, status=3)
+            self._patches = [patch(f"{_RADIO}._resolve_zwave_write", MagicMock(return_value=(device, node)))]
+            return
         # A dotted backend names its module in tools/radio.py; a bare one is a radio.py function.
         target = f"{_RADIO}.{backend}" if "." in backend else f"{_RADIO}.radio_backend.{backend}"
         self._patches = [patch(target, self.backend)]

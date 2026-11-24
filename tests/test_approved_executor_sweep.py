@@ -79,6 +79,8 @@ GATE_EXEMPT: dict[str, str] = {
     "reinterview_radio_device": ZIGBEE,
     "remove_device": "Needs an integration that supports device removal.",
     "remove_zigbee_device": ZIGBEE,
+    "rebuild_zwave_routes": "Needs a Z-Wave node; test_zwave_tools approves a rebuild against Z-Wave JS's own node model.",
+    "remove_zwave_failed_node": "Needs a dead Z-Wave node; test_zwave_tools approves a removal against Z-Wave JS's own node model.",
     "remove_zigbee_group": ZIGBEE,
     "repair_statistic": "Needs Recorder statistics; test_statistics_repair approves repairs against a real Recorder.",
     "restore_configuration": "Needs a recorded configuration recovery point.",
