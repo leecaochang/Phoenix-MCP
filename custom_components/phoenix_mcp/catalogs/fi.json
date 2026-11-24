@@ -1256,7 +1256,7 @@
         "label": "Kalenterin kirjoitus"
       },
       "cap_camera_read": {
-        "description": "Nouda pysäytyskuvia sallituista kameroista ja käytä kameratallenteita sekä yksityisiä kuva-, tiedosto- tai kaappauskirjastoja.",
+        "description": "Nouda pysäytyskuvia sallituista kameroista ja kuvaentiteeteistä ja käytä kameratallenteita sekä yksityisiä kuva-, tiedosto- tai kaappauskirjastoja.",
         "label": "Kamerakuvan luku"
       },
       "cap_config_read": {

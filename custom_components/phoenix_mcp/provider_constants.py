@@ -309,9 +309,9 @@ AGENT_CHAT_TOOL_GROUPS: Mapping[str, tuple[tuple[str, ...], str]] = MappingProxy
     "mesa": (("mesa_",), "MESA device-safety profiles, their explanations and control leases."),
     "device_control": (("intent__", "light__", "fan__", "climate__", "media_player__", "vacuum__",
                         "assist_satellite__", "homeassistant__GetLiveContext", "recognize_intent", "dry_run_service",
-                        "get_camera_image"),
+                        "get_entity_image"),
                        "Direct device commands: on/off, lights, fans, climate, covers, media players, vacuums, "
-                       "timers, broadcasts, live context, camera snapshots, intent recognition and service dry runs."),
+                       "timers, broadcasts, live context, camera and image entity pictures, intent recognition and service dry runs."),
     "history": (("get_history", "get_statistics", "get_logbook", "recent_activity", "compare_states",
                  "compare_entities", "watch_entity"),
                 "Past states, long-term statistics, the logbook, recent activity, comparisons and watching an entity."),

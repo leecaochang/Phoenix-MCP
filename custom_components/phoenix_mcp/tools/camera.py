@@ -1,8 +1,8 @@
-"""Camera image retrieval with Phoenix capability, scope, and MESA checks.
+"""Camera and image entity pictures with Phoenix capability, scope, and MESA checks.
 
-This module deliberately uses Home Assistant's in-process camera helper. It
-never calls Home Assistant's own REST camera proxy, and it never returns a
-camera URL or stores image bytes in Phoenix-owned state.
+This module deliberately uses Home Assistant's in-process camera and image helpers. It
+never calls Home Assistant's own REST camera or image proxy, and it never returns a
+picture URL or stores image bytes in Phoenix-owned state.
 """
 
 from __future__ import annotations
@@ -39,6 +39,8 @@ _MAX_CAMERA_DIMENSION = 2048
 _MAX_CAMERA_IMAGE_BYTES = 4 * 1024 * 1024
 _CAMERA_FETCH_TIMEOUT_SECONDS = 30
 _ALLOWED_CAMERA_MIME_TYPES = frozenset({"image/jpeg", "image/png", "image/gif"})
+# Non-standard names some integrations report, mapped to the type returned to the client.
+_MIME_ALIASES = {"image/jpg": "image/jpeg", "image/pjpeg": "image/jpeg"}
 
 
 def _image_size(data: bytes, mime_type: str) -> tuple[int, int] | None:
@@ -103,7 +105,7 @@ def picture_read_denied(
 
 MEDIA_READ_REFUSAL = (
     "This call names a camera or image as a media-source ID, which Home Assistant reads. That "
-    "needs camera image access to it, as get_camera_image does. No action was dispatched."
+    "needs camera image access to it, as get_entity_image does. No action was dispatched."
 )
 RECORDING_READ_REFUSAL = (
     "This call names a camera recording as a media-source ID, which Home Assistant reads. Its "
@@ -143,7 +145,7 @@ def media_read_refusal(
     """Return (message, outcome) when a call's data names a picture the key may not read.
 
     Every camera or image media-source ID needs cap_camera_read and the read check of
-    get_camera_image; a hidden and a missing one read alike. A camera recording needs that read
+    get_entity_image; a hidden and a missing one read alike. A camera recording needs that read
     on every camera of its integration, and a private library item needs the capability alone.
     An AI Task attachment from any other source is refused, as nothing scopes it, unless this key
     generated that image; such an image needs nothing more anywhere.
@@ -195,7 +197,28 @@ def _dimension(value: Any, name: str) -> tuple[int | None, str | None]:
     return value, None
 
 
-async def _tool_get_camera_image(
+# Entity domains whose picture get_entity_image reads, each through its own component.
+_PICTURE_DOMAINS = frozenset({"camera", "image"})
+
+
+async def _fetch_picture(hass: HomeAssistant, entity_id: str, width: int | None, height: int | None) -> Any:
+    """One picture from Home Assistant's camera or image component; raises on any failure.
+
+    Only the camera component rescales, so width and height reach cameras alone.
+    """
+    async with asyncio.timeout(_CAMERA_FETCH_TIMEOUT_SECONDS):
+        if entity_id.startswith("camera."):
+            require_component(hass, "camera")
+            # Local: optional component, imported only when this path runs.
+            from homeassistant.components.camera import async_get_image as camera_image
+            return await camera_image(hass, entity_id, width=width, height=height)
+        require_component(hass, "image")
+        # Local: optional component, imported only when this path runs.
+        from homeassistant.components.image import async_get_image as entity_image
+        return await entity_image(hass, entity_id, timeout=_CAMERA_FETCH_TIMEOUT_SECONDS)
+
+
+async def _tool_get_entity_image(
     args: dict,
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
@@ -203,20 +226,20 @@ async def _tool_get_camera_image(
     request_id: str = "",
     client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
-    """MCP tool: retrieve one scoped camera image as an MCP image block."""
+    """MCP tool: one scoped camera or image entity picture as an MCP image block."""
     if effective_cap(access_key, "cap_camera_read") != CAP_ALLOW:
-        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "get_camera_image"
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "get_entity_image"
 
     raw_entity_id = str_arg(args.get("entity_id"))
     if not raw_entity_id:
-        return _camera_denied("get_camera_image", "not_found")
+        return _camera_denied("get_entity_image", "not_found")
 
     entity_id = canonical_entity_id(raw_entity_id, hass)
-    if not valid_entity_id(entity_id) or not entity_id.startswith("camera."):
+    if not valid_entity_id(entity_id) or entity_id.split(".", 1)[0] not in _PICTURE_DOMAINS:
         return _camera_denied(entity_id, "not_found")
 
     if (outcome := picture_read_denied(entity_id, access_key, hass, data, request_id, client_ip,
-                                       caller="get_camera_image")) is not None:
+                                       caller="get_entity_image")) is not None:
         return _camera_denied(entity_id, outcome)
 
     width, error = _dimension(args.get("width"), "width")
@@ -225,26 +248,23 @@ async def _tool_get_camera_image(
     height, error = _dimension(args.get("height"), "height")
     if error:
         return _tool_error(error), "invalid_request", entity_id
+    is_camera = entity_id.startswith("camera.")
 
     try:
-        require_component(hass, "camera")
-        # Local: optional component, imported only when this path runs.
-        from homeassistant.components.camera import async_get_image
-
-        async with asyncio.timeout(_CAMERA_FETCH_TIMEOUT_SECONDS):
-            image = await async_get_image(hass, entity_id, width=width, height=height)
+        image = await _fetch_picture(hass, entity_id, width, height)
         image_bytes = bytes(image.content)
         content_type = str(image.content_type or "").lower().split(";", 1)[0].strip()
-    except Exception:  # camera integrations expose varied failures
-        _LOGGER.debug("Camera image retrieval failed for %s", entity_id, exc_info=True)
-        return _tool_error("Unable to retrieve the camera image."), "invalid_request", entity_id
+        content_type = _MIME_ALIASES.get(content_type, content_type)
+    except Exception:  # camera and image integrations expose varied failures
+        _LOGGER.debug("Picture retrieval failed for %s", entity_id, exc_info=True)
+        return _tool_error("Unable to retrieve the image."), "invalid_request", entity_id
 
     if not image_bytes:
-        return _tool_error("Unable to retrieve the camera image."), "invalid_request", entity_id
+        return _tool_error("Unable to retrieve the image."), "invalid_request", entity_id
     if len(image_bytes) > _MAX_CAMERA_IMAGE_BYTES:
-        return _tool_error("The camera image is too large to return."), "invalid_request", entity_id
+        return _tool_error("The image is too large to return."), "invalid_request", entity_id
     if content_type not in _ALLOWED_CAMERA_MIME_TYPES:
-        return _tool_error("The camera returned an unsupported image format."), "invalid_request", entity_id
+        return _tool_error("The entity returned an unsupported image format."), "invalid_request", entity_id
 
     encoded = base64.b64encode(image_bytes).decode("ascii")
     metadata: dict[str, Any] = {
@@ -255,9 +275,9 @@ async def _tool_get_camera_image(
     }
     if (size := _image_size(image_bytes, content_type)) is not None:
         metadata["width"], metadata["height"] = size
-    if width is not None:
+    if is_camera and width is not None:
         metadata["requested_width"] = width
-    if height is not None:
+    if is_camera and height is not None:
         metadata["requested_height"] = height
     return {
         "content": [

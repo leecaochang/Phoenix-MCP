@@ -49,7 +49,7 @@ TOOL_CALL_CAPS: dict[str, tuple[str, ...]] = {
 TOOL_EXAMPLES: dict[str, dict] = {
     # Reading the home
     "get_state": {"entity_id": ["light.living_room", "sensor.outdoor_temperature"]},
-    "get_camera_image": {"entity_id": "camera.front_door", "width": 640, "height": 360},
+    "get_entity_image": {"entity_id": "camera.front_door", "width": 640, "height": 360},
     "get_history": {"entity_id": "binary_sensor.front_door", "start_time": "7d", "mode": "summary"},
     "get_statistics": {"entity_id": "sensor.outdoor_temperature", "start_time": "7d", "period": "day"},
     "get_todo_items": {"entity_id": "todo.shopping_list", "status": "needs_action"},

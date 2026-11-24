@@ -33,7 +33,7 @@ from .tools.calendar import (
     _execute_update_calendar_event, _tool_calendar_write, _tool_get_calendar_write,
 )
 from .tools.calendar import _tool_get_calendar_events
-from .tools.camera import _tool_get_camera_image
+from .tools.camera import _tool_get_entity_image
 from .tools.config_files import _tool_get_yaml_config, _tool_list_files, _tool_read_file
 from .tools.statistics_repair import _execute_repair_statistic, _tool_repair_statistic
 from .tools.dashboard_resources import (
@@ -216,7 +216,7 @@ _register_executor(MESA_APPROVED_EXECUTOR, _execute_call_service_mesa_approved)
 # ---------------------------------------------------------------------------
 
 _register_tool("get_state", _tool_get_state)
-_register_tool("get_camera_image", _tool_get_camera_image)
+_register_tool("get_entity_image", _tool_get_entity_image)
 _register_tool("get_history", _tool_get_history)
 _register_tool("get_statistics", _tool_get_statistics)
 _register_tool("get_calendar_events", _tool_get_calendar_events)

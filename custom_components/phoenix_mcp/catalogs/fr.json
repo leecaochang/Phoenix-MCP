@@ -205,7 +205,7 @@
       },
       "cap_camera_read": {
         "label": "Lecture d'images de caméra",
-        "description": "Récupérer des images fixes des caméras autorisées et utiliser les enregistrements de caméra et les bibliothèques privées de photos, fichiers ou captures."
+        "description": "Récupérer des images fixes des caméras et entités image autorisées et utiliser les enregistrements de caméra et les bibliothèques privées de photos, fichiers ou captures."
       },
       "cap_template_render": {
         "label": "Rendu de modèles",

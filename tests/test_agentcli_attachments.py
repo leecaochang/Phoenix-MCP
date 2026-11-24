@@ -356,7 +356,7 @@ def _history_with_images() -> list[dict]:
         {"role": "user", "content": [
             {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": "QUJD"}},
             {"type": "text", "text": "what is wrong?"}]},
-        {"role": "assistant", "content": [{"type": "tool_use", "id": "t1", "name": "get_camera_image", "input": {}}]},
+        {"role": "assistant", "content": [{"type": "tool_use", "id": "t1", "name": "get_entity_image", "input": {}}]},
         {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1", "content": [
             {"type": "text", "text": "snapshot"},
             {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": "REVG"}}]}]},

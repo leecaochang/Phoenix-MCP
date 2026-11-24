@@ -62,7 +62,7 @@ describe("conversation survives a reload", () => {
   it("strips camera bytes while preserving an unavailable image placeholder", () => {
     const bytes = "iVBORw0KGgo=";
     setSessionTurns([{
-      entries: [{ kind: "tool_image", id: "tc1", name: "get_camera_image", mimeType: "image/png",
+      entries: [{ kind: "tool_image", id: "tc1", name: "get_entity_image", mimeType: "image/png",
                   dataUrl: `data:image/png;base64,${bytes}`, alt: "Camera image" }],
       messages: [{ role: "assistant", content: [
         { type: "image", source: { media_type: "image/png", data: bytes } },

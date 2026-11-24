@@ -420,7 +420,7 @@ async def test_real_ingress_attributes_mesa_denials_and_resets_context(hass, acc
         runtime.store.set(entity, SemanticProfile.from_dict(entity, {
             "semantic_profile": {"privacy_classification": {"level": "sensitive", "access_roles": {"deny_for": [access_key.persona]}}},
         }, default_origin=MetadataOrigin.USER))
-        tool, args = "get_camera_image", {"entity_id": entity}
+        tool, args = "get_entity_image", {"entity_id": entity}
     bridge = attach_mesa_audit_bridge(data)
     previous = audit_logger.level
     audit_logger.setLevel(logging.INFO)

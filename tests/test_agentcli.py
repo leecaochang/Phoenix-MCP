@@ -1522,7 +1522,7 @@ def test_append_tool_results_translates_images_only_for_vision_models():
     }
     results = [{
         "tool_use_id": "t1",
-        "tool_name": "get_camera_image",
+        "tool_name": "get_entity_image",
         "result_text": "camera metadata",
         "images": [image],
         "is_error": False,
@@ -1553,7 +1553,7 @@ def test_append_tool_results_translates_images_only_for_vision_models():
 def test_mistral_vision_uses_a_base64_data_uri_string():
     results = [{
         "tool_use_id": "t1",
-        "tool_name": "get_camera_image",
+        "tool_name": "get_entity_image",
         "result_text": "camera metadata",
         "images": [{"data": "YWJj", "mime_type": "image/jpeg"}],
         "is_error": False,

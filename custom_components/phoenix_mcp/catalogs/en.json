@@ -205,7 +205,7 @@
       },
       "cap_camera_read": {
         "label": "Camera image read",
-        "description": "Retrieve still images from permitted cameras, and use camera recordings and private photo, file or capture libraries."
+        "description": "Retrieve still images from permitted cameras and image entities, and use camera recordings and private photo, file or capture libraries."
       },
       "cap_template_render": {
         "label": "Template render",
@@ -4219,7 +4219,7 @@
     },
     "summary": {
       "get_state": "Reads the current state of one entity, or of several in one call, with their key attributes or exactly the fields asked for.",
-      "get_camera_image": "Takes one still image from a camera. It never returns a stream address.",
+      "get_entity_image": "Takes one still picture from a camera or an image entity. It never returns a stream or picture address.",
       "get_history": "Reads an entity's recorded history a page at a time, or totals how long it spent in each state. With a search filter, it answers which entities entered a state in a period.",
       "get_statistics": "Reads long-term statistics, such as hourly or daily averages and totals. With several entities, it returns one row each for the whole period, to compare rooms or meters.",
       "create_calendar_event": "Adds one event to a calendar, once or repeating.",

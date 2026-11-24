@@ -1256,7 +1256,7 @@
         "label": "Skrivning i kalender"
       },
       "cap_camera_read": {
-        "description": "Hämta stillbilder från tillåtna kameror och använd kamerainspelningar och privata bild-, fil- eller inspelningsbibliotek.",
+        "description": "Hämta stillbilder från tillåtna kameror och bildentiteter och använd kamerainspelningar och privata bild-, fil- eller inspelningsbibliotek.",
         "label": "Läsning av kamerabild"
       },
       "cap_config_read": {

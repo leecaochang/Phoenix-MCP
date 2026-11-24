@@ -34,7 +34,7 @@ from custom_components.phoenix_mcp.policy_engine import Permission, resolve_read
 from tests.runtime_fixtures import EXPOSURE_HIDDEN as HIDDEN, EXPOSURE_SHOWN as SHOWN, expose_to_assist as _expose, exposure_body as _body, exposure_data as _data, exposure_key as _key
 
 # These tests stand in for loaded components; see _module_loaded_components in conftest.
-LOADED_COMPONENTS = ("calendar", "camera", "recorder")
+LOADED_COMPONENTS = ("calendar", "camera", "image", "recorder")
 
 GHOST = "light.ghost"
 
@@ -133,7 +133,7 @@ async def test_get_calendar_write(home, calendars):
                         shown=shown, hidden=hidden, ghost="calendar.ghost")
 
 
-async def test_get_camera_image(home):
+async def test_get_entity_image(home):
     from homeassistant.components import camera
 
     for eid in ("camera.front", "camera.side"):
@@ -141,8 +141,20 @@ async def test_get_camera_image(home):
     _expose(home, "camera.front", "camera.side")
     image = SimpleNamespace(content=b"\xff\xd8jpeg", content_type="image/jpeg")
     with patch.object(camera, "async_get_image", AsyncMock(return_value=image)):
-        await _assert_gated(home, "get_camera_image", lambda eid: {"entity_id": eid}, _data(),
+        await _assert_gated(home, "get_entity_image", lambda eid: {"entity_id": eid}, _data(),
                             shown="camera.front", hidden="camera.side", ghost="camera.ghost")
+
+
+async def test_get_entity_image_on_an_image_entity(home):
+    from homeassistant.components import image as image_component
+
+    for eid in ("image.vacuum_map", "image.doorbell"):
+        home.states.async_set(eid, "2026-11-24T10:00:00+00:00")
+    _expose(home, "image.vacuum_map", "image.doorbell")
+    picture = SimpleNamespace(content=b"\x89PNG\r\n\x1a\npng", content_type="image/png")
+    with patch.object(image_component, "async_get_image", AsyncMock(return_value=picture)):
+        await _assert_gated(home, "get_entity_image", lambda eid: {"entity_id": eid}, _data(),
+                            shown="image.vacuum_map", hidden="image.doorbell", ghost="image.ghost")
 
 
 async def test_find_available_actions(home):

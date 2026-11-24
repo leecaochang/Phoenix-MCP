@@ -1045,7 +1045,7 @@
         "label": "Notifiche"
       },
       "cap_camera_read": {
-        "description": "Recupera immagini fisse dalle telecamere autorizzate e usa registrazioni delle telecamere e librerie private di foto, file o acquisizioni.",
+        "description": "Recupera immagini fisse dalle telecamere e dalle entità immagine autorizzate e usa registrazioni delle telecamere e librerie private di foto, file o acquisizioni.",
         "label": "Lettura immagini telecamera"
       },
       "cap_config_read": {
