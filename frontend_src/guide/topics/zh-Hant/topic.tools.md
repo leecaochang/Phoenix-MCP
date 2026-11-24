@@ -56,9 +56,9 @@
 
 智慧體還可以在它們可以寫入的目標上執行 Home Assistant 操作，並先預覽結果。目標必須是該操作適用的對象，因此對開關執行 `light.turn_on` 會被拒絕。`homeassistant.turn_on`、`turn_off`、`toggle` 和 `update_entity` 適用於任何對象。少數操作需要更多條件：
 
-- 重新啟動或停止 Home Assistant 需要重新啟動能力。安裝更新也需要它，並且一律需要您核准。
+- 重新啟動或停止 Home Assistant 需要{{label:caps.cap_restart.label}}。安裝更新也需要它，並且一律需要您核准。
 - 重新載入自動化、腳本、場景、輔助項目或核心設定需要{{label:caps.cap_yaml_edit.label}}。
-- 操作傳回的資料需要服務回應資料。沒有它，大多數操作仍會執行，但不傳回資料。只傳回資料的操作（例如 `weather.get_forecasts`）會被拒絕。
+- 操作傳回的資料需要{{label:caps.cap_service_response.label}}。沒有它，大多數操作仍會執行，但不傳回資料。只傳回資料的操作（例如 `weather.get_forecasts`）會被拒絕。
 - 傳送訊息的通知操作需要{{label:caps.cap_notify.label}}。整合自帶的、透過通知實體傳送訊息的操作也需要。手機以外的舊版通知操作一律需要您核准。
 - 公告播放需要{{label:caps.cap_broadcast.label}}：`assist_satellite.announce`、`start_conversation`、`ask_question`、`music_assistant.play_announcement`、帶 `announce` 的 `media_player.play_media` 和 `tts.speak`。
 - `tts.speak` 還需要對其指定的每個喇叭有 W。一般播放只需要 W。
@@ -69,7 +69,7 @@
 - AI 任務的附件只能是攝影機、影像，或同一金鑰自上次重新啟動以來用 `ai_task.generate_image` 產生的圖片。
 - ESPHome 裝置操作需要對裝置能操作的一切擁有 W，例如它的開關、按鈕和門鎖。它們必須在裝置的每個實體上通過 MESA。MESA 不檢查重新載入或重新啟動。
 - 當目標是腳本時，`homeassistant.turn_on`、`turn_off` 和 `toggle` 不接受資料。請使用 `script.turn_on` 傳遞腳本的輸入。
-- 搜尋或列出 Music Assistant 音樂庫需要服務回應資料，以及某個 Music Assistant 實體（例如喇叭）上的 R。這些操作不會播放任何內容，所以 MESA 也不檢查它們。
+- 搜尋或列出 Music Assistant 音樂庫需要{{label:caps.cap_service_response.label}}，以及某個 Music Assistant 實體（例如喇叭）上的 R。這些操作不會播放任何內容，所以 MESA 也不檢查它們。
 - `update.install` 必須在裝置的每個實體上通過 MESA。在 ESPHome 裝置上還需要{{label:caps.cap_esphome_flash.label}}。
 - 在腳本或自動化的輸入中指定的實體需要與目標相同的存取權限，MESA 也會檢查它。只要有一個不符合，就不會執行。
 - 任何形如實體 ID 或 32 字元登錄 ID 的輸入都算作指定了實體。
@@ -324,7 +324,7 @@ Phoenix 無法確定所屬裝置的檔案（例如共用套件或已刪除的檔
 
 ## 在語音、Assist 和 AI 任務中 {#household}
 
-家庭中的任何人都可以對 Assist 或語音智慧體說話。對於不是 Home Assistant 管理員的人，金鑰最多保留五項能力。它們是{{label:caps.cap_search.label}}、{{label:caps.cap_registry_read.label}}、{{label:caps.cap_physical_control.label}}、{{label:caps.cap_broadcast.label}}和服務回應資料。其餘都算作拒絕存取。
+家庭中的任何人都可以對 Assist 或語音智慧體說話。對於不是 Home Assistant 管理員的人，金鑰最多保留五項能力。它們是{{label:caps.cap_search.label}}、{{label:caps.cap_registry_read.label}}、{{label:caps.cap_physical_control.label}}、{{label:caps.cap_broadcast.label}}和{{label:caps.cap_service_response.label}}。其餘都算作拒絕存取。
 
 核准和稽核工具也會被隱藏，Home Assistant 僅限管理員的操作會被拒絕。Home Assistant 無法辨識的說話者也會被同樣對待。AI 任務也以同樣方式執行，除非 Home Assistant 指明發起任務的人是管理員。
 

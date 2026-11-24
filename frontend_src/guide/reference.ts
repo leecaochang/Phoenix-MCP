@@ -3,8 +3,10 @@
  * (`tool_reference.json`, written by `tests/tool_reference_build.py`) and the
  * catalogs' `guideTools` section. Each group of tools on the What Agents Can Do
  * page gets a reference page of its own, one section per tool: its summary,
- * what allows it, what Confirm does, its exact description and parameters, and
- * an example call. Which group a tool belongs to is read from that page's
+ * what allows it, what Confirm does, its description, its parameters as a list,
+ * an example call, and, folded, the exact text the agent receives. Where the
+ * catalog has a reader copy of a description or parameter (`guideTools.description`,
+ * `guideTools.parameter`), the page shows it in place of the agent's text. Which group a tool belongs to is read from that page's
  * `sectionKeywords`, so a tool is named in exactly one group.
  *
  * The build also links tool names in every page: a code span that is exactly a
@@ -14,7 +16,8 @@
  *
  * Reference pages ship in each language's Guide file with their headings and
  * summaries, which is all Contents and Search need. Each tool's details are the
- * same in every language and load from one file when the reader opens a page.
+ * same in every language and load from one file when the reader opens a page;
+ * the reader copy each language puts in them ships in that language's Guide file.
  */
 
 import { HEADING, lengthProblems, parseTopic, voiceProblems, type GuideBundle } from "./compile";
@@ -266,7 +269,7 @@ function ruleOf(kind: "anyOf" | "oneOf" | "allOf", rules: JsonSchema[], indent: 
   return [`${indent}${kind}: ${JSON.stringify(rules)}`];
 }
 
-/** The parameters of an object schema as an indented outline: name, type, required or default, then the exact description. */
+/** The parameters of an object schema as an indented outline: name, type, required or default, then the exact description. The folded exact text shows it. */
 export function schemaOutline(schema: JsonSchema, indent = ""): string[] {
   const lines: string[] = [];
   const required = new Set(schema.required ?? []);
@@ -294,6 +297,85 @@ export function schemaOutline(schema: JsonSchema, indent = ""): string[] {
   return lines;
 }
 
+/**
+ * Text a reader copy can replace: `{{reader:<key>}}<the agent's text>{{/reader}}`. The page
+ * shows the reader copy of its language for that key, or the agent's text where none is written.
+ * Keys are `description.<tool>` and `parameter.<tool>.<parameter path>`, as in the catalog's
+ * `guideTools.description` and `guideTools.parameter`.
+ */
+export const READER = /\{\{reader:([^}\s]+)\}\}\n?([\s\S]*?)\n?\{\{\/reader\}\}/g;
+const reader = (key: string, fallback: string, block = false): string => (block
+  ? `{{reader:${key}}}\n${fallback}\n{{/reader}}` : `{{reader:${key}}}${fallback}{{/reader}}`);
+
+/** Put each reader copy in, from the page's language; the agent's text stays where none is written. */
+export const withReaderText = (body: string, texts: Readonly<Record<string, string>>): string => body.replace(READER, (_m, key: string, fallback: string) => texts[key] ?? fallback);
+
+/** The key of a parameter's reader copy: its path through the schema, names joined by dots. */
+export const parameterKey = (tool: string, path: readonly string[]): string => `parameter.${tool}.${path.join(".")}`;
+
+/** Every parameter path of a schema with its exact description, as the reader-copy keys name them. */
+export function parameterTexts(schema: JsonSchema, path: readonly string[] = []): Array<{ path: string[]; description?: string }> {
+  const out: Array<{ path: string[]; description?: string }> = [];
+  for (const [name, prop] of Object.entries(schema.properties ?? {})) {
+    const at = [...path, name];
+    out.push({ path: at, ...(prop.description ? { description: prop.description } : {}) });
+    for (const alt of prop.oneOf ?? prop.anyOf ?? []) {
+      if (alt.properties) out.push(...parameterTexts(alt, at));
+      if (alt.items?.properties) out.push(...parameterTexts(alt.items, at));
+    }
+    if (prop.properties) out.push(...parameterTexts(prop, at));
+    if (prop.items?.properties) out.push(...parameterTexts(prop.items, at));
+  }
+  return out;
+}
+
+/** A rule over several parameters, as a list item: which of them a call needs. */
+function readableRule(kind: "anyOf" | "oneOf" | "allOf", rules: JsonSchema[], indent: string): string[] {
+  const onlyRequired = rules.every((r) => Object.keys(r).length === 1 && Array.isArray(r.required));
+  if (onlyRequired && kind !== "allOf") {
+    const sets = rules.map((r) => r.required!.map((name) => `\`${name}\``).join(" + "));
+    return [`${indent}- ${label(kind === "anyOf" ? "atLeastOne" : "exactlyOne")} ${sets.join(", ")}`];
+  }
+  if (kind === "allOf") {
+    return rules.flatMap((r) => (["anyOf", "oneOf", "allOf"] as const).flatMap((k) => (r[k] ? readableRule(k, r[k] as JsonSchema[], indent) : [])));
+  }
+  return [`${indent}- ${kind}: \`${JSON.stringify(rules)}\``];
+}
+
+/**
+ * The parameters of an object schema as a nested list: each name in bold code, its type,
+ * required or default, then its description on a line of its own. Nested objects and
+ * array items are indented under their parameter.
+ */
+export function parameterList(schema: JsonSchema, tool: string, path: readonly string[] = [], indent = ""): string[] {
+  const lines: string[] = [];
+  const required = new Set(schema.required ?? []);
+  for (const [name, prop] of Object.entries(schema.properties ?? {})) {
+    const at = [...path, name];
+    const marks = [
+      ...(required.has(name) ? [label("required")] : []),
+      ...(prop.default !== undefined ? [`${label("defaultValue")} \`${JSON.stringify(prop.default)}\``] : []),
+    ];
+    lines.push(`${indent}- **\`${name}\`** \`${typeOf(prop)}\`${marks.length ? ` · ${marks.join(" · ")}` : ""}`);
+    if (prop.description) lines.push(`${indent}  ${reader(parameterKey(tool, at), prop.description)}`);
+    for (const alt of prop.oneOf ?? prop.anyOf ?? []) {
+      const nested = alt.properties ? alt : alt.items?.properties ? alt.items : null;
+      if (!alt.description && !nested) continue;
+      lines.push(`${indent}  - \`${typeOf(alt)}\`${alt.description ? `: ${alt.description}` : ""}`);
+      if (nested) lines.push(...parameterList(nested, tool, at, `${indent}    `));
+    }
+    if (prop.properties) lines.push(...parameterList(prop, tool, at, `${indent}  `));
+    if (prop.items?.properties) {
+      lines.push(`${indent}  - ${label("eachItem")}`);
+      lines.push(...parameterList(prop.items, tool, at, `${indent}    `));
+    }
+  }
+  for (const kind of ["anyOf", "oneOf", "allOf"] as const) {
+    if (schema[kind]) lines.push(...readableRule(kind, schema[kind] as JsonSchema[], indent));
+  }
+  return lines;
+}
+
 /** A capability's name in the reader's language, linked to its section of the Capabilities window's page. */
 const capabilityLink = (cap: string): string => `[{{label:caps.${cap}.label}}](guide:window.capabilities#${cap.replace(/^cap_/, "").replace(/_/g, "-")})`;
 
@@ -312,6 +394,7 @@ export const DETAIL_LABELS = [
   "needs", "needsOne", "needsWhen", "needsNothing", "needsSometimes", "hints", "readOnly", "changes", "destructive", "idempotent",
   "openWorld", "onConfirm", "confirmApproval", "confirmRuns", "offeredWhen", "requiresEsphome", "requiresBuilder",
   "household", "householdAdmin", "offeredTo", "companionOnly", "description", "parameters", "noParameters", "example",
+  "required", "defaultValue", "eachItem", "atLeastOne", "exactlyOne", "exactText",
 ] as const;
 
 /** One tool's facts, as list items: what allows it, its hints, Confirm, and where it's offered. */
@@ -340,14 +423,22 @@ function factsOf(tool: ToolData): string[] {
   return items;
 }
 
-/** One tool's details: its facts, then its exact description, parameters and an example call. */
+/**
+ * One tool's details: its facts, its description and parameters (a reader copy where one is
+ * written), an example call, and, folded, the exact text the agent receives.
+ */
 export function toolDetails(tool: ToolData): string {
-  const params = schemaOutline(tool.inputSchema);
+  const params = parameterList(tool.inputSchema, tool.name);
+  const outline = schemaOutline(tool.inputSchema);
   return [
     ...factsOf(tool), "",
-    `**${label("description")}**`, "", `${CODE}text`, tool.description, CODE, "",
-    `**${label("parameters")}**`, "", ...(params.length ? [`${CODE}text`, ...params, CODE] : [label("noParameters")]), "",
-    `**${label("example")}**`, "", `${CODE}json`, JSON.stringify({ name: tool.name, arguments: tool.example }, null, 2), CODE,
+    `**${label("description")}**`, "", reader(`description.${tool.name}`, tool.description, true), "",
+    `**${label("parameters")}**`, "", ...(params.length ? params : [label("noParameters")]), "",
+    `**${label("example")}**`, "", `${CODE}json`, JSON.stringify({ name: tool.name, arguments: tool.example }, null, 2), CODE, "",
+    `${FOLD_CLOSE} ${label("exactText")}`, "",
+    `${CODE}text`, tool.description, CODE,
+    ...(outline.length ? ["", `${CODE}text`, ...outline, CODE] : []),
+    "", FOLD_CLOSE,
   ].join("\n");
 }
 
@@ -359,7 +450,24 @@ export interface ReferencePages {
   files: Array<{ file: string; source: string }>;
   /** Each group page's body as shipped: a `{{toolText:<tool>}}` line where each tool's details go. */
   shipped: Record<string, string>;
+  /** The language's reader copy as shipped, by key, tool names linked. */
+  readerText: Record<string, string>;
   problems: string[];
+}
+
+/**
+ * Every key a reader copy can have, with the agent's text it replaces: each tool's description
+ * and each parameter that has a description of its own.
+ */
+export function readerKeys(data: ReferenceData): Map<string, { tool: string; text: string }> {
+  const keys = new Map<string, { tool: string; text: string }>();
+  for (const tool of data.tools) {
+    keys.set(`description.${tool.name}`, { tool: tool.name, text: tool.description });
+    for (const { path, description } of parameterTexts(tool.inputSchema)) {
+      if (description) keys.set(parameterKey(tool.name, path), { tool: tool.name, text: description });
+    }
+  }
+  return keys;
 }
 
 /**
@@ -367,11 +475,31 @@ export interface ReferencePages {
  * are checked for length (and, in English, voice) like any Guide text; the
  * generated details are exempt.
  */
-export function referencePages(language: string, data: ReferenceData, groups: ToolGroups, text: ReferenceText, summary: (tool: string) => string | undefined): ReferencePages {
+export function referencePages(
+  language: string, data: ReferenceData, groups: ToolGroups, text: ReferenceText, summary: (tool: string) => string | undefined,
+  /** The language's reader copy, by key (`description.<tool>`, `parameter.<tool>.<path>`). */
+  written: Readonly<Record<string, string>> = {},
+): ReferencePages {
   const files: ReferencePages["files"] = [];
   const shipped: Record<string, string> = {};
   const problems: string[] = [];
   const links = toolLinks(data, groups);
+  // Reader copy is Guide text: checked like a summary, and its tool names linked from the tool's own page.
+  const keys = readerKeys(data);
+  const readerText: Record<string, string> = {};
+  for (const [key, said] of Object.entries(written)) {
+    const known = keys.get(key);
+    if (!known) { problems.push(`${language}: guideTools.${key} names no tool description or parameter with a description`); continue; }
+    // A parameter's copy is one line inside its list item, which a line break or a list marker would leave.
+    if (key.startsWith("parameter.") && (/\n/.test(said) || /^\s*([-*+]|\d+\.)\s/.test(said))) {
+      problems.push(`${language}: guideTools.${key}: a parameter's reader copy is one line that starts no list`);
+    }
+    for (const p of [...lengthProblems(said), ...(language === "en" ? voiceProblems(said) : [])]) problems.push(`${language}: guideTools.${key}: ${p}`);
+    const group = groups.byTool.get(known.tool);
+    const own = links.get(known.tool);
+    const others = new Map([...links].filter(([, to]) => to !== own));
+    readerText[key] = group ? linkTools(said, others, groupPage(group)) : said;
+  }
   const indexLines = groups.groups.map((g) => `- [${text(`groups.${g.anchor}`)}](guide:${groupPage(g.anchor)}) (${g.tools.length})`);
   const index = [text("intro"), "", text("exact"), "", ...indexLines].join("\n");
   files.push({
@@ -392,7 +520,7 @@ export function referencePages(language: string, data: ReferenceData, groups: To
       if (!said) { problems.push(`${language}: guideTools.summary.${tool.name} is missing`); continue; }
       for (const p of [...lengthProblems(said), ...(language === "en" ? voiceProblems(said) : [])]) problems.push(`${language}: guideTools.summary.${tool.name}: ${p}`);
       const top = ["", `## ${tool.name} {#${toolAnchor(tool)}}`, "", linkTools(said, links, id), ""];
-      full.push(...top, toolDetails(tool));
+      full.push(...top, withReaderText(toolDetails(tool), readerText));
       ship.push(...top, `{{toolText:${tool.name}}}`);
     }
     const sectionKeywords = Object.fromEntries(group.tools.filter((t) => t.shortName).map((t) => [toolAnchor(t), [t.shortName!]]));
@@ -405,7 +533,7 @@ export function referencePages(language: string, data: ReferenceData, groups: To
     });
     shipped[id] = ship.join("\n");
   });
-  return { files, shipped, problems };
+  return { files, shipped, readerText, problems };
 }
 
 /** Each tool's details, by name, as `guide/tools.json` holds them. */
@@ -432,6 +560,8 @@ export interface GuideSources {
   generated: Set<string>;
   /** Each group page's body as shipped. */
   shipped: Record<string, string>;
+  /** The language's reader copy as shipped. */
+  readerText: Record<string, string>;
   problems: string[];
 }
 
@@ -449,13 +579,15 @@ export function guideSources(
   summary: (tool: string) => string | undefined,
   /** Whether this language gets reference pages of its own; one without reads English's. */
   ownReference = true,
+  /** The language's reader copy, by key. */
+  written: Readonly<Record<string, string>> = {},
 ): GuideSources {
   const groups = toolGroups(toolsTopicSource, data);
   const problems = [...groups.problems];
   const links = toolLinks(data, groups);
-  const pages = ownReference ? referencePages(language, data, groups, text, summary) : { files: [], shipped: {}, problems: [] };
+  const pages = ownReference ? referencePages(language, data, groups, text, summary, written) : { files: [], shipped: {}, readerText: {}, problems: [] };
   problems.push(...pages.problems);
-  const written = files.map(({ file, source }) => {
+  const handWritten = files.map(({ file, source }) => {
     const normal = source.replace(/\r\n/g, "\n");
     const head = BODY_START.exec(normal);
     const parsed = parseTopic(normal);
@@ -464,7 +596,7 @@ export function guideSources(
     return { file, source: head[0] + linkTools(body, links, parsed.id) };
   });
   const generated = new Set(pages.files.map((f) => parseTopic(f.source)).flatMap((t) => (typeof t === "string" ? [] : [t.id])));
-  return { files: [...written, ...pages.files], generated, shipped: pages.shipped, problems };
+  return { files: [...handWritten, ...pages.files], generated, shipped: pages.shipped, readerText: pages.readerText, problems };
 }
 
 /** The bundle as shipped: each group page with its details left to `guide/tools.json`. */

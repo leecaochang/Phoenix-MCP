@@ -20,7 +20,7 @@ import { createPortal } from "react-dom";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { clampPosToViewport, snapResizeRect } from "../components/AgentCliWindow";
 import { ANCHOR, GUIDE_FORMAT, HEADING, LABEL, type GuideBundle, type GuideTopic } from "../guide/compile";
-import { FOLD_CLOSE, FOLD_OPEN, withRefLabels, withToolText, withoutToolText } from "../guide/reference";
+import { FOLD_CLOSE, FOLD_OPEN, withReaderText, withRefLabels, withToolText, withoutToolText } from "../guide/reference";
 import { fold, searchGuide, topicSections, type SearchSection } from "../guide/search";
 import type { GuideTarget, GuideTargetTracker } from "./guideTarget";
 import { displayedLanguage, hasMessage, t } from "../i18n";
@@ -83,7 +83,13 @@ function validBundle(raw: unknown): GuideBundle | null {
   const refLabels = b.refLabels && typeof b.refLabels === "object"
     ? Object.fromEntries(Object.entries(b.refLabels).filter(([, v]) => typeof v === "string"))
     : undefined;
-  return { format: GUIDE_FORMAT, language: String(b.language ?? ""), topics, ...(labels ? { labels } : {}), ...(refLabels ? { refLabels } : {}) };
+  const readerText = b.readerText && typeof b.readerText === "object"
+    ? Object.fromEntries(Object.entries(b.readerText).filter(([, v]) => typeof v === "string"))
+    : undefined;
+  return {
+    format: GUIDE_FORMAT, language: String(b.language ?? ""), topics,
+    ...(labels ? { labels } : {}), ...(refLabels ? { refLabels } : {}), ...(readerText ? { readerText } : {}),
+  };
 }
 
 /**
@@ -218,7 +224,7 @@ export function renderTopic(body: string): string {
   const open: number[] = [];
   let chunk: string[] = [];
   let inCode = false;
-  const flush = () => { if (chunk.length) { out.push(renderMarkdown(chunk.join("\n"), { guideLinks: true, stackTables: true })); chunk = []; } };
+  const flush = () => { if (chunk.length) { out.push(renderMarkdown(chunk.join("\n"), { guideLinks: true, stackTables: true, nestedLists: true })); chunk = []; } };
   for (const line of body.split("\n")) {
     if (/^```/.test(line)) inCode = !inCode;
     // A folded list: `+++ <summary>` opens it and `+++` closes it.
@@ -642,9 +648,9 @@ function useTopicBody(topic: FoundTopic | null, bundles: ReadonlyArray<GuideBund
   if (!topic) return "";
   if (!more) return topic.body;
   const full = blocks?.name === more ? withToolText(topic.body, blocks.blocks) : null;
-  // The details' words come in the page's own language, from its Guide file.
-  const labels = bundles?.find((b) => b?.language === (topic.lang ?? "en"))?.refLabels ?? {};
-  return full ? withRefLabels(full, labels) : withoutToolText(topic.body);
+  // The details' words and reader copy come in the page's own language, from its Guide file.
+  const own = bundles?.find((b) => b?.language === (topic.lang ?? "en"));
+  return full ? withReaderText(withRefLabels(full, own?.refLabels ?? {}), own?.readerText ?? {}) : withoutToolText(topic.body);
 }
 
 function GuideBody({ guide }: { guide: Guide }) {

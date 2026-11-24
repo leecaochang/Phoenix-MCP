@@ -52,9 +52,9 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 Agents can also run Home Assistant actions on targets they can write, and preview the result first. The target must be one the action works on, so `light.turn_on` on a switch is refused. `homeassistant.turn_on`, `turn_off`, `toggle`, and `update_entity` work on anything. A few actions need more:
 
-- Restarting or stopping Home Assistant needs Restart. So does installing an update, which always needs your approval.
+- Restarting or stopping Home Assistant needs {{label:caps.cap_restart.label}}. So does installing an update, which always needs your approval.
 - Reloading automations, scripts, scenes, helpers, or the core configuration needs {{label:caps.cap_yaml_edit.label}}.
-- An action's returned data needs Service response data. Without it, most actions still run but return no data. Actions that only return data, such as `weather.get_forecasts`, are refused.
+- An action's returned data needs {{label:caps.cap_service_response.label}}. Without it, most actions still run but return no data. Actions that only return data, such as `weather.get_forecasts`, are refused.
 - Notify actions, which send messages, need {{label:caps.cap_notify.label}}. So does an integration's own action that sends through a notify entity. A legacy notify action other than a phone's always needs your approval.
 - Announcements need {{label:caps.cap_broadcast.label}}: `assist_satellite.announce`, `start_conversation` and `ask_question`, `music_assistant.play_announcement`, `media_player.play_media` with `announce`, and `tts.speak`. `tts.speak` also needs Write on every speaker it names. Ordinary playback needs only Write.
 - A camera or image named in an action's data as `media-source://camera/<entity_id>` or `media-source://image/<entity_id>` needs {{label:caps.cap_camera_read.label}} and Read on it, as with any still.
@@ -64,7 +64,7 @@ Agents can also run Home Assistant actions on targets they can write, and previe
 - AI Task attachments must be cameras, images, or a picture the same key made with `ai_task.generate_image` since the last restart.
 - ESPHome device actions need Write on everything the device can operate, such as its switches, buttons, and locks. They must pass MESA on every entity of the device. MESA doesn't check reloads or restarts.
 - `homeassistant.turn_on`, `turn_off`, and `toggle` take no data when a target is a script. Use `script.turn_on` to pass its inputs.
-- Searching or listing the Music Assistant library needs Service response data and Read on a Music Assistant entity, such as a speaker. Nothing plays, so MESA doesn't check these either.
+- Searching or listing the Music Assistant library needs {{label:caps.cap_service_response.label}} and Read on a Music Assistant entity, such as a speaker. Nothing plays, so MESA doesn't check these either.
 - `update.install` must pass MESA on every entity of the device. On an ESPHome device it also needs {{label:caps.cap_esphome_flash.label}}.
 - An entity named in a script's or automation's inputs needs the same access as a target, and MESA checks it. If one falls short, nothing runs.
 - Any input shaped like an entity ID or a 32-character registry ID counts as naming an entity.
@@ -319,7 +319,7 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## On Voice, Assist, and AI Task {#household}
 
-Anyone in the household can speak to Assist or the Voice Agent. For someone who isn't a Home Assistant administrator, the key keeps five capabilities at most. They are {{label:caps.cap_search.label}}, {{label:caps.cap_registry_read.label}}, {{label:caps.cap_physical_control.label}}, {{label:caps.cap_broadcast.label}}, and Service response data. The rest count as Deny.
+Anyone in the household can speak to Assist or the Voice Agent. For someone who isn't a Home Assistant administrator, the key keeps five capabilities at most. They are {{label:caps.cap_search.label}}, {{label:caps.cap_registry_read.label}}, {{label:caps.cap_physical_control.label}}, {{label:caps.cap_broadcast.label}}, and {{label:caps.cap_service_response.label}}. The rest count as Deny.
 
 The approval and audit tools are hidden too, and Home Assistant's admin-only actions are refused. A speaker Home Assistant can't identify is treated the same way. AI Task runs the same way, unless Home Assistant names an administrator as the person who started the task.
 

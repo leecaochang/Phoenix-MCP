@@ -56,9 +56,9 @@
 
 智能体还可以在它们可以写入的目标上运行 Home Assistant 操作，并先预览结果。目标必须是该操作适用的对象，因此对开关运行 `light.turn_on` 会被拒绝。`homeassistant.turn_on`、`turn_off`、`toggle` 和 `update_entity` 适用于任何对象。少数操作需要更多条件：
 
-- 重启或停止 Home Assistant 需要重启能力。安装更新也需要它，并且始终需要您审批。
+- 重启或停止 Home Assistant 需要 {{label:caps.cap_restart.label}}。安装更新也需要它，并且始终需要您审批。
 - 重新加载自动化、脚本、场景、辅助元素或核心配置需要 {{label:caps.cap_yaml_edit.label}}。
-- 操作返回的数据需要服务响应数据。没有它，大多数操作仍会运行，但不返回数据。只返回数据的操作（例如 `weather.get_forecasts`）会被拒绝。
+- 操作返回的数据需要 {{label:caps.cap_service_response.label}}。没有它，大多数操作仍会运行，但不返回数据。只返回数据的操作（例如 `weather.get_forecasts`）会被拒绝。
 - 发送消息的通知操作需要 {{label:caps.cap_notify.label}}。集成自带的、通过通知实体发送消息的操作也需要。手机以外的旧版通知操作始终需要您审批。
 - 通知播放需要 {{label:caps.cap_broadcast.label}}：`assist_satellite.announce`、`start_conversation`、`ask_question`、`music_assistant.play_announcement`、带 `announce` 的 `media_player.play_media` 和 `tts.speak`。
 - `tts.speak` 还需要对其指定的每个音箱有 W。普通播放只需要 W。
@@ -69,7 +69,7 @@
 - AI 任务的附件只能是摄像头、图像，或同一密钥自上次重启以来用 `ai_task.generate_image` 生成的图片。
 - ESPHome 设备操作需要对设备能操作的一切拥有 W，例如它的开关、按钮和锁。它们必须在设备的每个实体上通过 MESA。MESA 不检查重新加载或重启。
 - 当目标是脚本时，`homeassistant.turn_on`、`turn_off` 和 `toggle` 不接受数据。请使用 `script.turn_on` 传递脚本的输入。
-- 搜索或列出 Music Assistant 音乐库需要服务响应数据，以及某个 Music Assistant 实体（例如音箱）上的 R。这些操作不会播放任何内容，所以 MESA 也不检查它们。
+- 搜索或列出 Music Assistant 音乐库需要 {{label:caps.cap_service_response.label}}，以及某个 Music Assistant 实体（例如音箱）上的 R。这些操作不会播放任何内容，所以 MESA 也不检查它们。
 - `update.install` 必须在设备的每个实体上通过 MESA。在 ESPHome 设备上还需要 {{label:caps.cap_esphome_flash.label}}。
 - 在脚本或自动化的输入中指定的实体需要与目标相同的访问权限，MESA 也会检查它。只要有一个不满足，就不会运行。
 - 任何形如实体 ID 或 32 字符注册表 ID 的输入都算作指定了实体。
@@ -324,7 +324,7 @@ Phoenix 无法确定所属设备的文件（例如共享包或已删除的文件
 
 ## 在语音、Assist 和 AI 任务中 {#household}
 
-家庭中的任何人都可以对 Assist 或语音智能体说话。对于不是 Home Assistant 管理员的人，密钥最多保留五项能力。它们是 {{label:caps.cap_search.label}}、{{label:caps.cap_registry_read.label}}、{{label:caps.cap_physical_control.label}}、{{label:caps.cap_broadcast.label}} 和服务响应数据。其余都算作拒绝访问。
+家庭中的任何人都可以对 Assist 或语音智能体说话。对于不是 Home Assistant 管理员的人，密钥最多保留五项能力。它们是 {{label:caps.cap_search.label}}、{{label:caps.cap_registry_read.label}}、{{label:caps.cap_physical_control.label}}、{{label:caps.cap_broadcast.label}} 和 {{label:caps.cap_service_response.label}}。其余都算作拒绝访问。
 
 审批和审计工具也会被隐藏，Home Assistant 仅限管理员的操作会被拒绝。Home Assistant 无法识别的说话者也会被同样对待。AI 任务也以同样方式运行，除非 Home Assistant 指明发起任务的人是管理员。
 

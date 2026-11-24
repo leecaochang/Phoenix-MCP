@@ -21,6 +21,21 @@ export interface GuideBuild {
   problems: string[];
 }
 
+/**
+ * A catalog's reader copy of the tool reference, by key: `guideTools.description.<tool>` and
+ * `guideTools.parameter.<tool>.<parameter path>`, the path's names joined by dots in one key.
+ */
+export function readerCopy(tools: Record<string, unknown> | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  const descriptions = (tools?.description ?? {}) as Record<string, unknown>;
+  for (const [tool, said] of Object.entries(descriptions)) if (typeof said === "string") out[`description.${tool}`] = said;
+  const parameters = (tools?.parameter ?? {}) as Record<string, Record<string, unknown>>;
+  for (const [tool, byPath] of Object.entries(parameters)) {
+    for (const [path, said] of Object.entries(byPath ?? {})) if (typeof said === "string") out[`parameter.${tool}.${path}`] = said;
+  }
+  return out;
+}
+
 /** Compile every language's Guide from the repository at `repo`. */
 export function buildGuide(repo: string): GuideBuild {
   const topicsDir = resolve(repo, "frontend_src/guide/topics");
@@ -68,11 +83,15 @@ export function buildGuide(repo: string): GuideBuild {
     if (ownReference && !ownTools) problems.push(`Guide topics: ${language} translates topic.tools but its catalog has no guideTools section`);
     const summaries = (ownTools?.summary ?? {}) as Record<string, string>;
     const text = referenceText(englishTools, ownTools);
-    const sources = guideSources(language, topics, data, toolsTopic, text, (tool) => summaries[tool] ?? englishSummaries[tool], ownReference);
+    // Where the language has no reader copy for a key, the page shows the agent's own text.
+    const written = readerCopy(ownTools);
+    const sources = guideSources(language, topics, data, toolsTopic, text, (tool) => summaries[tool] ?? englishSummaries[tool], ownReference, written);
     const result = compileGuide(language, sources.files, labelExists, fileExists, language === "en" ? (key) => labelOf(key)! : undefined,
       sources.generated, compiled.find((b) => b.language === "en"));
     problems.push(...sources.problems.map((p) => `Guide topics: ${p}`), ...result.problems.map((p) => `Guide topics: ${p}`));
-    const bundle = ownReference ? { ...result.bundle, refLabels: Object.fromEntries(DETAIL_LABELS.map((key) => [key, text(`ref.${key}`)])) } : result.bundle;
+    const bundle = ownReference
+      ? { ...result.bundle, refLabels: Object.fromEntries(DETAIL_LABELS.map((key) => [key, text(`ref.${key}`)])), readerText: sources.readerText }
+      : result.bundle;
     compiled.push(bundle);
     files.push({ fileName: `guide/${language}.json`, source: JSON.stringify(shipReference(bundle, sources.shipped)) });
   }

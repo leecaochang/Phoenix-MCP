@@ -1,7 +1,7 @@
 """Matter through Home Assistant's Matter integration: diagnostics, ping, the network map, a re-interview.
 
-Everything goes through Home Assistant's own Matter WebSocket commands; refreshing the map and
-re-interviewing a node are the only calls that make devices answer again, and their tools gate them. The projections keep what an
+Everything goes through Home Assistant's own Matter WebSocket commands; refreshing the map, pinging a
+node and re-interviewing it are the only calls that make devices answer again, and their tools gate them. The projections keep what an
 agent needs to judge a device and the mesh: network type, Thread role, availability, link strength,
 which routers others depend on, and which ecosystems share a device. Fabric and node ids, IP and MAC
 addresses, Thread addresses and anything a pairing needs never leave this module. Devices outside a

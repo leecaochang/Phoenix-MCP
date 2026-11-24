@@ -8,8 +8,9 @@
 // (headings, emphasis, code, lists, links, blockquotes, tables) and renders
 // anything it does not recognise as plain text. The Guide also turns
 // `guide:<topic id>`, `guide:<topic id>#<section>` and `guide:#<section>` links
-// into in-panel links (`guideLinks`), and gives its tables what they need to
-// scroll sideways or stack into one card per row (`stackTables`).
+// into in-panel links (`guideLinks`), gives its tables what they need to
+// scroll sideways or stack into one card per row (`stackTables`), and nests
+// indented list items (`nestedLists`).
 
 export interface MarkdownOptions {
   /** Render `[text](guide:<topic id>#<section>)` as a link the Guide follows itself. */
@@ -19,6 +20,11 @@ export interface MarkdownOptions {
    * after the first with its column's name, shown only when the rows stack.
    */
   stackTables?: boolean;
+  /**
+   * Nest a list item indented further than the one before it inside that item, and
+   * show an indented line that is not an item as a paragraph of the item above it.
+   */
+  nestedLists?: boolean;
 }
 /**
  * A `guide:` link: a topic id (letters, digits, dot, dash and underscore), a
@@ -204,9 +210,14 @@ export function renderMarkdown(src: string, opts: MarkdownOptions = {}): string 
   let inCode = false;
   let codeBuf: string[] = [];
   let listType: "ul" | "ol" | null = null;
+  // With nestedLists, the open lists from the outermost in, each with its items' indent.
+  const nested: Array<{ type: "ul" | "ol"; indent: number }> = [];
   let para: string[] = [];
 
-  const closeList = () => { if (listType) { out.push(`</${listType}>`); listType = null; } };
+  const closeList = () => {
+    if (listType) { out.push(`</${listType}>`); listType = null; }
+    while (nested.length) out.push(`</li></${nested.pop()!.type}>`);
+  };
   const flushPara = () => {
     if (para.length) { out.push(`<p>${inline(esc(para.join(" ")), opts)}</p>`); para = []; }
   };
@@ -240,6 +251,26 @@ export function renderMarkdown(src: string, opts: MarkdownOptions = {}): string 
     }
 
     if (/^\s*$/.test(line)) { flushPara(); closeList(); continue; }
+
+    if (opts.nestedLists) {
+      const item = line.match(/^( *)([-*+]|\d+\.)\s+(.*)$/);
+      if (item) {
+        flushPara();
+        const indent = item[1].length;
+        const type = /\d/.test(item[2]) ? "ol" : "ul";
+        while (nested.length && nested[nested.length - 1].indent > indent) out.push(`</li></${nested.pop()!.type}>`);
+        const top = nested[nested.length - 1];
+        if (top && top.indent === indent && top.type === type) out.push("</li>");
+        else {
+          if (top && top.indent === indent) out.push(`</li></${nested.pop()!.type}>`);
+          out.push(`<${type}>`);
+          nested.push({ type, indent });
+        }
+        out.push(`<li>${inline(esc(item[3]), opts)}`);
+        continue;
+      }
+      if (nested.length && /^ +\S/.test(line)) { out.push(`<p>${inline(esc(line.trim()), opts)}</p>`); continue; }
+    }
 
     const h = line.match(/^(#{1,6})\s+(.*)$/);
     if (h) { flushPara(); closeList(); const lvl = h[1].length; out.push(`<h${lvl}>${inline(esc(h[2]), opts)}</h${lvl}>`); continue; }

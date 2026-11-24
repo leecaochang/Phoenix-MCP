@@ -26,6 +26,15 @@ describe("output sanitization", () => {
 });
 
 describe("renderMarkdown", () => {
+  it("nests indented items and keeps an indented line in its item only with nestedLists", () => {
+    const src = "- a\n  text of a\n  - a1\n    - a1x\n- b\n1. c";
+    expect(renderMarkdown(src, { nestedLists: true })).toBe(
+      "<ul>\n<li>a\n<p>text of a</p>\n<ul>\n<li>a1\n<ul>\n<li>a1x\n</li></ul>\n</li></ul>\n</li>\n<li>b\n</li></ul>\n<ol>\n<li>c\n</li></ol>",
+    );
+    // Without it, as in Agent Chat, indented items stay one flat list and an indented line ends it.
+    expect(renderMarkdown(src)).toBe("<ul>\n<li>a</li>\n</ul>\n<p>  text of a</p>\n<ul>\n<li>a1</li>\n<li>a1x</li>\n<li>b</li>\n</ul>\n<ol>\n<li>c</li>\n</ol>");
+  });
+
   it("renders common inline and block markdown", () => {
     expect(renderMarkdown("**bold** and *italic*")).toContain("<strong>bold</strong>");
     expect(renderMarkdown("**bold** and *italic*")).toContain("<em>italic</em>");

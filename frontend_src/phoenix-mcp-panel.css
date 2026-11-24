@@ -584,6 +584,9 @@
 .phx-guide-topic p, .phx-guide-topic ul, .phx-guide-topic ol, .phx-guide-topic blockquote { margin: 0 0 10px; }
 .phx-guide-topic ul, .phx-guide-topic ol { padding-left: 20px; }
 .phx-guide-topic li + li { margin-top: 4px; }
+/* A nested list, such as a parameter's own fields, and an item's text on lines of its own. */
+.phx-guide-topic li > ul, .phx-guide-topic li > ol { margin: 4px 0 0; }
+.phx-guide-topic li > p { margin: 2px 0 0; }
 .phx-guide-topic a { color: var(--phx-accent); text-decoration: underline; text-underline-offset: 2px; }
 /* A code block wider than the page scrolls sideways by itself rather than the whole page. */
 .phx-guide-topic pre { max-width: 100%; overflow-x: auto; }
@@ -632,6 +635,9 @@
 .phx-guide-section { margin: 0 -8px; padding: 0 8px; border-left: 2px solid transparent; border-radius: var(--phx-radius-xs); transition: background 0.2s; }
 .phx-guide-section.is-target { background: var(--phx-accent-lt); border-left-color: var(--phx-accent); }
 .phx-guide-section.is-target .phx-guide-section.is-target { background: none; }
+/* The tool reference: a rule above each tool, so entries read as separate blocks, and each tool's name set as the identifier it is. */
+.phx-guide-reference .phx-guide-section { margin-top: 18px; border-top: 1px solid var(--phx-border); }
+.phx-guide-reference .phx-guide-section > h4 { margin-top: 14px; font-family: var(--phx-mono); font-size: 14px; font-weight: 700; }
 /* Contents and Search, two links at the top of every page. */
 .phx-guide-tools { display: flex; gap: 14px; margin: 0 0 10px; font-size: 12px; }
 .phx-guide-tool { padding: 0; border: none; background: none; color: var(--phx-accent); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }

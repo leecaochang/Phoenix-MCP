@@ -51,6 +51,8 @@ export interface GuideBundle {
   labels?: Record<string, string>;
   /** The words of the tool reference's details in this language (`guide/reference.ts`). */
   refLabels?: Record<string, string>;
+  /** The tool reference's reader copy in this language, by key (`guide/reference.ts`, `withReaderText`). */
+  readerText?: Record<string, string>;
 }
 
 export const TOPIC_ID = /^(workspace|window|wizard|topic)\.[A-Za-z0-9][A-Za-z0-9_-]*$/;

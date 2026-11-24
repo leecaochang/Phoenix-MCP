@@ -4,8 +4,8 @@ The reference is generated (tests/tool_reference_build.py writes
 frontend_src/guide/tool_reference.json; the Guide's build turns it into pages), so
 these guards hold its hand-written parts to the registry: every tool has an example
 that its own schema accepts and a summary in every catalog of a language that
-translates the tools page (and no other catalog has one), no example or summary
-outlives its tool, each capability a tool checks only for some calls is checked in its
+translates the tools page (and no other catalog has one), each such language has
+reader copy for exactly the English keys, no example or summary outlives its tool, each capability a tool checks only for some calls is checked in its
 code, every group has a title, and every capability's section of the Capabilities
 page lists its tools.
 """
@@ -25,6 +25,7 @@ from custom_components.phoenix_mcp.tool_catalog import _TOOL_HANDLERS
 from custom_components.phoenix_mcp.tool_defs import _NATIVE_TOOL_PUBLIC_TO_INTERNAL
 from custom_components.phoenix_mcp.tool_reference_data import TOOL_CALL_CAPS, TOOL_EXAMPLES
 
+from .tool_reader_stamp import reader_copy
 from .tool_reference_build import render
 
 REPO = Path(__file__).resolve().parents[1]
@@ -74,6 +75,11 @@ def test_every_guide_language_summarizes_exactly_the_tools(reference: dict, lang
     assert sorted(names - set(summaries)) == [], f"{language}: tools without a summary"
     assert sorted(set(summaries) - names) == [], f"{language}: summaries of tools that no longer exist"
     assert [name for name, text in summaries.items() if not isinstance(text, str) or not text.strip()] == []
+    if language != "en":
+        english = reader_copy(_catalogs()["en"])
+        own = reader_copy(_catalogs()[language])
+        assert sorted(set(english) - set(own)) == [], f"{language}: reader copy English has and this language lacks"
+        assert sorted(set(own) - set(english)) == [], f"{language}: reader copy English does not have"
 
 
 def test_every_group_has_a_title_and_every_tool_a_group(reference: dict) -> None:
@@ -105,7 +111,11 @@ def test_every_capability_section_lists_its_tools() -> None:
 
 
 def test_exact_text_cannot_break_the_page(reference: dict) -> None:
-    """Descriptions ship verbatim inside code blocks, and Guide labels are filled in after rendering."""
+    """Agent text ships verbatim, as Markdown where no reader copy replaces it and in code blocks folded.
+
+    Guide placeholders are filled in after it is put in, a line it starts with a list marker would
+    leave its parameter's list, and an unpaired backtick would turn the rest of a line into code.
+    """
     def strings(node):
         if isinstance(node, str):
             yield node
@@ -117,7 +127,8 @@ def test_exact_text_cannot_break_the_page(reference: dict) -> None:
                 yield from strings(value)
     bad = sorted({tool["name"] for tool in reference["tools"]
                   for text in strings([tool["description"], tool["inputSchema"], tool["example"]])
-                  if "```" in text or "{{label:" in text or "{{toolText:" in text})
+                  if any(mark in text for mark in ("```", "{{label:", "{{toolText:", "{{ref:", "{{reader:", "{{/reader}}"))
+                  or re.match(r"\s*([-*+]|\d+\.)\s", text) or text.count("`") % 2})
     assert bad == []
 
 

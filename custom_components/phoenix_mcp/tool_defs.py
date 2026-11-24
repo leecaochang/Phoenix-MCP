@@ -575,8 +575,8 @@ _ENTITY_TOOL_DEFS: list[dict] = [
             "approvals. With approval_id: returns that approval's status (pending, approved, rejected, "
             "failed, expired, cancelled) and any stored execution result. Without approval_id: returns all of this "
             "access key's currently pending approvals (id, tool, created/expires), useful after a reconnect "
-            "or to resume polling. Also returns agent_recovery records for this access key's interrupted "
-            "Phoenix-owned provider turns. outcome_unknown blocks further writes until an administrator "
+            "or to resume polling, plus agent_recovery: this access key's writes that were interrupted before "
+            "their outcome was known, from any client or Phoenix's own conversations. outcome_unknown blocks further writes until an administrator "
             "checks Home Assistant and reviews it in the Needs Attention window of the Phoenix MCP panel. dispatch_result is a receipt, not "
             "proof of physical completion. Never replay an uncertain action. Access keys only see their own records."
         ),
@@ -1551,8 +1551,10 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "routes and finished its interview, weak or failing links, the repeaters other devices' last "
             "working routes go through, and the controller's own message drops. Returns an empty list when "
             "no radio network is present; absent names zigbee, thread, matter or zwave when there is none of "
-            "it. Network keys, "
-            "addresses and other credentials are never included."
+            "it. Network keys and other credentials are never included, and device addresses are left out "
+            "except the Zigbee coordinator's own. A key with full pass-through also gets the Bluetooth "
+            "network (each scanner, and the devices heard nearby with their addresses) and the serial "
+            "port inventory."
         ),
         "cap": "cap_diagnostics",
         "inputSchema": {"type": "object", "properties": {}},
@@ -1609,7 +1611,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "other devices depend on, and border routers. Devices this key cannot see are left out without a "
             "count; addresses are never returned. The Thread mesh is busier while it runs, and sleepy devices "
             "answer when they next wake, so it can take a few minutes. get_radio_network already shows the last "
-            "kept map without asking the devices. zwave reads every Z-Wave device's neighbours and returns "
+            "kept map without asking the devices. zwave reads every Z-Wave device's neighbours (Long Range devices are not part of the mesh) and returns "
             "each visible device's neighbours and the routing devices others are cut off without; Home "
             "Assistant turns the Z-Wave radio off while it reads (no Z-Wave device can be reached meanwhile, so "
             "a command sent then is lost), and Home Assistant releases before 2026.11 cannot do it. "
@@ -2798,7 +2800,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "is what says where it has got to; the full build log comes back once it has "
             "finished. Poll every 30 seconds or so; a build normally takes several minutes. "
             "If you do not have the job_id, for example because it was started in an earlier "
-            "conversation, pass file instead and the most recent job for that device is "
+            "conversation, pass lookup with kind file instead and the most recent job for that device is "
             "reported: use this to answer 'is that build done yet?'."
         ),
         "cap": "cap_esphome_yaml",
@@ -3602,7 +3604,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "description": (
             "Add a config subentry to an integration (subentry_type), such as an AI integration's "
             "conversation agent or AI Task entity, or reconfigure one (subentry_id from list_integrations), "
-            "through Home Assistant's own subentry flow. Every call waits for an administrator's approval: an "
+            "through Home Assistant's own subentry flow. Every change waits for an administrator's approval: an "
             "AI agent's settings, such as llm_hass_api and its prompt, decide which tools and instructions it "
             "gets. Requires complete WRITE coverage of the integration. Call with inspect true first to read "
             "the flow's first form without approval. Values are validated by the "
@@ -3897,8 +3899,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "changing, or removing a single card, prefer add_dashboard_card / "
             "edit_dashboard_card / delete_dashboard_card, which do not resend the whole "
             "layout. Omit url_path for the default dashboard. Storage-mode dashboards "
-            "only (YAML-mode is rejected). " + _DASHBOARD_ACTIVE + "Every layout write first takes a safety copy, so a layout that holds a "
-            "credential or nests over 100 levels is refused, naming the location. "
+            "only (YAML-mode is rejected). " + _DASHBOARD_ACTIVE + "Every layout write first takes a safety copy of the current and the new layout, so the "
+            "write is refused, naming the location, when either holds a credential or the current one "
+            "nests over 100 levels. "
             "A layout whose views, sections, badges or cards are not lists would not display, so it is "
             "refused. May require admin approval. Pass expected_hash (the content_hash from a "
             "prior get_dashboard_config) to make the write conditional: if the layout changed "
