@@ -219,14 +219,14 @@ def test_catalog_payload_metrics_cover_representative_profiles_and_provider_wire
             "openai_bytes": 127930,
         },
         "announce_all": {
-            "tool_count": 177,
-            "canonical_bytes": 220908,
-            "claude_bytes": 202281,
-            "openai_bytes": 207414,
+            "tool_count": 175,
+            "canonical_bytes": 220398,
+            "claude_bytes": 201980,
+            "openai_bytes": 207055,
         },
     }
-    assert metrics["announce_all"]["tool_count"] == len(_static_defs()) == 177
-    assert tool_catalog.tool_catalog_counts()["total"] == 183
+    assert metrics["announce_all"]["tool_count"] == len(_static_defs()) == 175
+    assert tool_catalog.tool_catalog_counts()["total"] == 181
 
 
 def test_descriptions_name_only_tools_that_exist():
@@ -658,6 +658,11 @@ def _handler_calls_gate(fn) -> bool:
                 "_tool_restore_blueprint_configuration",
                 "_tool_restore_dashboard_layout",
                 "_tool_restore_dashboard_registry",
+                # The shared radio writes dispatch to the protocol handler that gates.
+                "_scan_zigbee",
+                "_scan_matter",
+                "_reinterview_zigbee",
+                "_reinterview_matter",
             ):
                 return True
     return False

@@ -257,7 +257,7 @@ describe("Health workspace", () => {
   it("queues a mesh map for approval from the finding itself, with no agent, and says it waits", async () => {
     getHealthReport.mockResolvedValue(report([finding("m1", {
       section: "radio", problem: "zigbee_mesh_unmapped", severity: "low", name: "Zigbee2MQTT", object_kind: "system",
-      fixable: true, fix: { kind: "zigbee_map", tool: "scan_zigbee_topology", target: "z2m" } }),
+      fixable: true, fix: { kind: "zigbee_map", tool: "scan_radio_network", target: "z2m" } }),
     finding("w1", { section: "radio", problem: "zigbee_weak_link", severity: "low", name: "Shed Sensor", params: { lqi: 20 },
       evidence: { lqi: 20, map_taken: "2026-11-20T08:00:00Z" }, manual: "device_visit" })]));
     getHealthGrant.mockResolvedValue(GRANT);
@@ -286,7 +286,7 @@ describe("Health workspace", () => {
   it("queues a Matter map from its finding and shows a Matter router's cut-off devices and signal", async () => {
     getHealthReport.mockResolvedValue(report([finding("mm", {
       section: "radio", problem: "matter_mesh_unmapped", severity: "low", name: "Matter", object_kind: "system",
-      object_id: "matter_mesh", fixable: true, fix: { kind: "matter_map", tool: "scan_matter_topology", target: "matter" } }),
+      object_id: "matter_mesh", fixable: true, fix: { kind: "matter_map", tool: "scan_radio_network", target: "matter" } }),
     finding("mw", { section: "radio", problem: "matter_weak_link", severity: "low", name: "Gate Contact",
       params: { strength: "weak" }, evidence: { lqi: 15, rssi: -91 }, manual: "device_visit" })]));
     getHealthGrant.mockResolvedValue(GRANT);

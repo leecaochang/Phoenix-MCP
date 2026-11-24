@@ -84,8 +84,7 @@ _NO_ENTITY_TO_JUDGE = {
     "patch_dashboard": "dashboard configuration",
     "permit_zigbee_join": "opens the coordinator's join window; it acts on the network, not a device",
     "restart_ha": "no entity target",
-    "scan_zigbee_topology": "reads the mesh and changes no device",
-    "scan_matter_topology": "asks every node for its neighbours and changes no device",
+    "scan_radio_network": "maps a network from what its devices report and changes no device",
     "enable_zigbee_availability": "a Zigbee2MQTT setting and its restart; it acts on no device",
     "set_thread_preferred_network": "chooses which stored Thread network new devices join; it acts on no device",
     "set_dashboard_config": "dashboard configuration",
@@ -190,10 +189,8 @@ def _radio_cases(device):
     }
     return {
         "remove_zigbee_device": ("async_remove_device", {}),
-        "reconfigure_zigbee_device": ("async_reconfigure_device", {}),
-        # The node is the device itself; a bridged device's bridge is gated the same way.
-        "reinterview_matter_device": ("matter_radio.async_interview", {
-            "_resolve_matter_interview": MagicMock(return_value=SimpleNamespace(device=device, node=device))}),
+        # The device here is a Zigbee one; the Matter path is gated the same way in its own tests.
+        "reinterview_radio_device": ("async_reconfigure_device", {}),
         "set_zigbee_device_options": ("async_set_z2m_device_options", {
             "_resolve_z2m_option_change": AsyncMock(return_value=change)}),
         "configure_zigbee_reporting": ("async_configure_z2m_reporting", {
@@ -450,12 +447,12 @@ async def test_off_mode_passes_and_an_unavailable_runtime_refuses(hass, zigbee_d
     data = await _data(hass, "off")
     backend = AsyncMock(return_value={"completed": True})
     with patch(f"{_RADIO}.radio_backend.async_reconfigure_device", backend):
-        allowed = await _call_tool("reconfigure_zigbee_device", args, _access_key(), hass, data, request_id="rid")
+        allowed = await _call_tool("reinterview_radio_device", args, _access_key(), hass, data, request_id="rid")
         assert allowed[1] == "allowed"
         data = await _data(hass, "advisory")
         data.mesa = None
         data.mesa_setup_failed = True
-        refused = await _call_tool("reconfigure_zigbee_device", args, _access_key(), hass, data, request_id="rid")
+        refused = await _call_tool("reinterview_radio_device", args, _access_key(), hass, data, request_id="rid")
     assert refused[1] == "denied"
     backend.assert_awaited_once()
 

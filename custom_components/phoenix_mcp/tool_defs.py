@@ -1585,25 +1585,38 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         },
     },
     {
-        "name": "scan_zigbee_topology",
+        "name": "scan_radio_network",
         "description": (
-            "Actively scan one ZHA or Zigbee2MQTT mesh and return a registry-scoped topology map. The result contains "
-            "only accessible Home Assistant device IDs, one opaque coordinator node, directional neighbor links, LQI, "
-            "and allowlisted relationship values. IEEE and network addresses, friendly names, routes, inaccessible "
-            "nodes, hidden-node counts, and backend payloads are never returned. This query can make the Zigbee mesh "
-            "less responsive for roughly 10 seconds to a few minutes on a large mesh. Requires both Diagnostics and Radio Management and "
-            "may require approval. When both backends exist, select one explicitly."
+            "Map one radio network again and return a registry-scoped map; network is zigbee or matter. "
+            "zigbee actively scans one ZHA or Zigbee2MQTT mesh: the result holds only accessible Home Assistant "
+            "device IDs, one opaque coordinator node, directional neighbor links, LQI, and allowlisted relationship "
+            "values. IEEE and network addresses, friendly names, routes, inaccessible nodes, hidden-node counts, and "
+            "backend payloads are never returned. The mesh can be less responsive for roughly 10 seconds to a few "
+            "minutes on a large mesh; when both backends exist, name one with backend. matter asks every Matter "
+            "device for its Thread and Wi-Fi neighbours again and returns the map shaped like the Matter section of "
+            "get_radio_network: accessible devices with their role and availability, weak links, Thread routers "
+            "other devices depend on, and border routers. Devices this key cannot see are left out without a "
+            "count; addresses are never returned. The Thread mesh is busier while it runs, and sleepy devices "
+            "answer when they next wake, so it can take a few minutes. get_radio_network already shows the last "
+            "kept map without asking the devices. Requires both Diagnostics and Radio Management and may require "
+            "approval."
         ),
         "caps": ["cap_diagnostics", "cap_radio_write"],
         "inputSchema": {
             "type": "object",
             "properties": {
+                "network": {
+                    "type": "string",
+                    "enum": ["zigbee", "matter"],
+                    "description": "The radio network to map.",
+                },
                 "backend": {
                     "type": "string",
                     "enum": ["z2m", "zha"],
-                    "description": "Zigbee backend to scan; required only when both are present.",
-                }
+                    "description": "zigbee only: the backend to scan; required only when both are present.",
+                },
             },
+            "required": ["network"],
         },
     },
     {
@@ -1666,47 +1679,21 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         },
     },
     {
-        "name": "scan_matter_topology",
+        "name": "reinterview_radio_device",
         "description": (
-            "Ask every Matter device for its Thread and Wi-Fi neighbours again and return the refreshed map, "
-            "shaped like the Matter section of get_radio_network: accessible devices with their role and "
-            "availability, weak links, Thread routers other devices depend on, and border routers. Devices "
-            "this key cannot see are left out without a count; addresses are never returned. The Thread mesh "
-            "is busier while it runs, and sleepy devices answer when they next wake, so it can take a few "
-            "minutes. get_radio_network already shows the last map without asking the devices. Requires both "
-            "Diagnostics and Radio Management and may require approval. Takes no arguments."
-        ),
-        "caps": ["cap_diagnostics", "cap_radio_write"],
-        "inputSchema": {"type": "object", "properties": {}},
-    },
-    {
-        "name": "reinterview_matter_device",
-        "description": (
-            "Have the Matter server read every attribute of a Matter device again, for a device whose "
-            "entities look wrong or stale after a firmware update. A bridged device is read through its "
-            "bridge, which reads the bridge and every device on it again. A battery device answers when it "
-            "next wakes. Requires WRITE access to the device (and its bridge) and cap_radio_write (often "
-            "admin-confirmed); MESA judges the device as for Zigbee devices."
+            "Have a device's own radio integration learn it again, for a device that misbehaves after a re-pair "
+            "or firmware update, or whose entities look wrong or stale. What happens depends on the device's "
+            "radio. A Zigbee device (ZHA or Zigbee2MQTT) has its endpoints read again and its bindings and "
+            "reporting re-applied; a battery device must be awake. A Matter device has every attribute read again "
+            "by the Matter server; a bridged device is read through its bridge, which reads the bridge and every "
+            "device on it again, and a battery device answers when it next wakes. Completion can take a minute or "
+            "more. Requires WRITE access to the device (and a Matter device's bridge) and cap_radio_write (often "
+            "admin-confirmed); MESA judges the device."
         ),
         "cap": "cap_radio_write",
         "inputSchema": {
             "type": "object",
-            "properties": {"device_id": {"type": "string", "description": "Matter device registry ID to re-interview."}},
-            "required": ["device_id"],
-        },
-    },
-    {
-        "name": "reconfigure_zigbee_device",
-        "description": (
-            "Re-interview a Zigbee device: re-read its endpoints and re-apply bindings and reporting. Use "
-            "when a device misbehaves after a re-pair or firmware update. Requires WRITE access to the "
-            "device's entities and cap_radio_write (often admin-confirmed). Battery devices must be awake; "
-            "completion can take a minute or more."
-        ),
-        "cap": "cap_radio_write",
-        "inputSchema": {
-            "type": "object",
-            "properties": {"device_id": {"type": "string", "description": "Zigbee device registry ID to reconfigure."}},
+            "properties": {"device_id": {"type": "string", "description": "Zigbee or Matter device registry ID to re-interview."}},
             "required": ["device_id"],
         },
     },
@@ -1856,7 +1843,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "maximum_report_interval 65535 disables reporting for the attribute. Short intervals can increase mesh "
             "traffic and battery use. Requires WRITE access and cap_radio_write, may require confirmation, and never "
             "accepts MQTT topics, friendly names, IEEE addresses, manufacturer options, or arbitrary payloads. For ZHA, "
-            "use reconfigure_zigbee_device to re-apply integration-managed reporting."
+            "use reinterview_radio_device to re-apply integration-managed reporting."
         ),
         "cap": "cap_radio_write",
         "inputSchema": {
@@ -4418,7 +4405,7 @@ _TOOL_ANNOTATIONS: dict[str, dict] = {
     "get_blueprint": _annot(True, False, True, open_world=True),
     "get_radio_network": _annot(True, False, True),
     "get_radio_device": _annot(True, False, True),
-    "scan_zigbee_topology": _annot(False, False, False),
+    "scan_radio_network": _annot(False, False, False),
     "list_areas": _annot(True, False, True),
     "list_floors": _annot(True, False, True),
     "list_zones": _annot(True, False, True),
@@ -4538,9 +4525,7 @@ _TOOL_ANNOTATIONS: dict[str, dict] = {
     "permit_zigbee_join": _annot(False, False, False),
     "set_thread_preferred_network": _annot(False, False, True),
     "enable_zigbee_availability": _annot(False, False, True),
-    "reconfigure_zigbee_device": _annot(False, True, True),
-    "scan_matter_topology": _annot(False, False, False),
-    "reinterview_matter_device": _annot(False, False, True),
+    "reinterview_radio_device": _annot(False, True, True),
     "remove_zigbee_device": _annot(False, True, True),
     "set_zigbee_device_options": _annot(False, True, True),
     "set_zigbee_device_property": _annot(False, True, True),
@@ -4584,8 +4569,7 @@ _NO_HOME_EFFECT_TOOLS: frozenset[str] = frozenset({
     "analyze_esphome_memory",
     "check_esphome_connectivity",
     "compile_esphome_firmware",
-    "scan_matter_topology",
-    "scan_zigbee_topology",
+    "scan_radio_network",
 })
 
 

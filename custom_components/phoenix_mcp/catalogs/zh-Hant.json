@@ -4117,9 +4117,9 @@
       "delete_entity": "刪除實體的登錄檔條目，例如裝置重新配對後遺留的條目。",
       "get_radio_network": "回報 Zigbee、Thread 和 Matter 網路，以及訊號弱的連結和其他裝置依賴的路由器。",
       "get_radio_device": "回報 Zigbee 或 Matter 裝置的訊號、連結、最後聯絡時間和無線電設定。",
-      "scan_zigbee_topology": "掃描 Zigbee 網路，繪製出哪些裝置與哪些裝置通訊。",
+      "scan_radio_network": "重新繪製 Zigbee 或 Matter 網路圖，顯示哪些裝置與哪些裝置通訊。",
       "permit_zigbee_join": "讓 Zigbee 網路在一段時間內開放給新裝置加入，或關閉它。",
-      "reconfigure_zigbee_device": "重新詢問 Zigbee 裝置，並重新套用其綁定和回報設定。",
+      "reinterview_radio_device": "讓 Zigbee 或 Matter 裝置被重新識別，用於運作異常或實體看起來不對的裝置。",
       "remove_zigbee_device": "從 Zigbee 網路中移除裝置。它必須重新配對才能再次加入。",
       "set_zigbee_device_options": "變更一個裝置的 Zigbee2MQTT 選項。",
       "set_zigbee_device_property": "設定一個沒有實體控制的 Zigbee2MQTT 裝置屬性。",
@@ -4249,9 +4249,7 @@
       "home_request": "把家庭請求交給 Phoenix，由它用自己的 AI 模型和金鑰的權限來處理。",
       "repair_statistic": "調整統計資料的總和，或刪除、重新標示 Home Assistant 回報了問題的統計資料。",
       "set_thread_preferred_network": "選擇新的 Matter 裝置加入哪個已保存的 Thread 網路。",
-      "enable_zigbee_availability": "開啟 Zigbee2MQTT 的離線回報並重新啟動它。",
-      "scan_matter_topology": "重新詢問每個 Matter 裝置的相鄰裝置，並繪製 Matter 網路圖。",
-      "reinterview_matter_device": "重新讀取 Matter 裝置的所有屬性，用於實體看起來不對或過時的情況。"
+      "enable_zigbee_availability": "開啟 Zigbee2MQTT 的離線回報並重新啟動它。"
     },
     "someCalls": "部分呼叫",
     "ref": {

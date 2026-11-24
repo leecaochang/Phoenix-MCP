@@ -248,7 +248,7 @@ describe("Review and Request Details", () => {
       id: `${scope}_second`,
       status: scope === "pending" ? "pending" : "approved",
       resolved_at: scope === "pending" ? null : "2026-08-13T04:06:00Z",
-      tool_name: "reconfigure_zigbee_device",
+      tool_name: "reinterview_radio_device",
       diff: {
         kind: "system_action",
         summary: "Reconfigure Zigbee device Fitness PIR ZB",

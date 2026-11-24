@@ -646,7 +646,7 @@ class TestScanZigbeeTopology:
             _light_access_key(cap_diagnostics="allow", cap_radio_write="deny"),
         ):
             result = await _call_tool(
-                "scan_zigbee_topology", {"backend": "z2m"}, access_key, hass, _data()
+                "scan_radio_network", {"network": "zigbee", "backend": "z2m"}, access_key, hass, _data()
             )
             assert result[1] == "denied"
             assert broker.published == []
@@ -658,8 +658,8 @@ class TestScanZigbeeTopology:
         data, store = _appr_data()
         access_key = _light_access_key(cap_diagnostics="allow", cap_radio_write="confirm")
         result = await _call_tool(
-            "scan_zigbee_topology",
-            {"backend": "z2m"},
+            "scan_radio_network",
+            {"network": "zigbee", "backend": "z2m"},
             access_key,
             hass,
             data,
@@ -669,7 +669,7 @@ class TestScanZigbeeTopology:
         assert result[1] == "pending_approval"
         assert broker.published == []
         approval = store._p[0]
-        assert approval["tool_name"] == "scan_zigbee_topology"
+        assert approval["tool_name"] == "scan_radio_network"
         assert approval["cap_name"] == "cap_radio_write"
         assert approval["diff"]["preview"]["routes"] is False
         assert approval["diff"]["preview"]["target_semantics"] == "dynamic_accessible_devices"
@@ -686,7 +686,7 @@ class TestScanZigbeeTopology:
         }
         access_key = _light_access_key(cap_diagnostics="allow", cap_radio_write="allow")
         result = await _call_tool(
-            "scan_zigbee_topology", {"backend": "z2m"}, access_key, hass, _data()
+            "scan_radio_network", {"network": "zigbee", "backend": "z2m"}, access_key, hass, _data()
         )
         assert result[1] == "allowed"
         body = _body(result)
@@ -730,8 +730,8 @@ class TestScanZigbeeTopology:
     async def test_both_backends_require_selection(self, hass, radio_env, broker):
         hass.config.components.update({"mqtt", "zha"})
         result = await _call_tool(
-            "scan_zigbee_topology",
-            {},
+            "scan_radio_network",
+            {"network": "zigbee"},
             _light_access_key(cap_diagnostics="allow", cap_radio_write="allow"),
             hass,
             _data(),
@@ -1344,7 +1344,7 @@ class TestReconfigureZigbeeDevice:
     async def test_read_only_scope_denied(self, hass, radio_env, broker):
         hass.config.components.add("mqtt")
         res = await _call_tool(
-            "reconfigure_zigbee_device", {"device_id": radio_env["z2m_bulb"]},
+            "reinterview_radio_device", {"device_id": radio_env["z2m_bulb"]},
             _read_only_light_access_key(cap_radio_write="allow"), hass, _data(),
         )
         assert res[1] == "denied"
@@ -1352,9 +1352,9 @@ class TestReconfigureZigbeeDevice:
 
     async def test_ghost_and_out_of_scope_identical(self, hass, radio_env, broker):
         access_key = _light_access_key(cap_radio_write="allow")
-        ghost = await _call_tool("reconfigure_zigbee_device", {"device_id": "ghost"}, access_key, hass, _data())
+        ghost = await _call_tool("reinterview_radio_device", {"device_id": "ghost"}, access_key, hass, _data())
         hidden = await _call_tool(
-            "reconfigure_zigbee_device", {"device_id": radio_env["z2m_lock"]}, access_key, hass, _data()
+            "reinterview_radio_device", {"device_id": radio_env["z2m_lock"]}, access_key, hass, _data()
         )
         assert ghost[1] == "not_found" and hidden[1] == "not_found"
         assert json.dumps(ghost[0]) == json.dumps(hidden[0])
@@ -1362,7 +1362,7 @@ class TestReconfigureZigbeeDevice:
     async def test_z2m_allow_completes(self, hass, radio_env, broker):
         hass.config.components.add("mqtt")
         res = await _call_tool(
-            "reconfigure_zigbee_device", {"device_id": radio_env["z2m_bulb"]},
+            "reinterview_radio_device", {"device_id": radio_env["z2m_bulb"]},
             _light_access_key(cap_radio_write="allow"), hass, _data(),
         )
         assert res[1] == "allowed"
@@ -1374,7 +1374,7 @@ class TestReconfigureZigbeeDevice:
         hass.config.components.add("mqtt")
         monkeypatch.setattr(radio, "async_reconfigure_device", AsyncMock(side_effect=TimeoutError()))
         res = await _call_tool(
-            "reconfigure_zigbee_device", {"device_id": radio_env["z2m_bulb"]},
+            "reinterview_radio_device", {"device_id": radio_env["z2m_bulb"]},
             _light_access_key(cap_radio_write="allow"), hass, _data(),
         )
         assert res[1] == "allowed"
@@ -1385,7 +1385,7 @@ class TestReconfigureZigbeeDevice:
         started = AsyncMock()
         monkeypatch.setattr(radio, "async_zha_reconfigure_device", started)
         res = await _call_tool(
-            "reconfigure_zigbee_device", {"device_id": radio_env["zha_bulb"]},
+            "reinterview_radio_device", {"device_id": radio_env["zha_bulb"]},
             _light_access_key(cap_radio_write="allow"), hass, _data(),
         )
         assert res[1] == "allowed"
@@ -1395,7 +1395,7 @@ class TestReconfigureZigbeeDevice:
     async def test_confirm_read_only_rejected_before_pending(self, hass, radio_env, broker):
         data, store = _appr_data()
         res = await _call_tool(
-            "reconfigure_zigbee_device", {"device_id": radio_env["z2m_bulb"]},
+            "reinterview_radio_device", {"device_id": radio_env["z2m_bulb"]},
             _read_only_light_access_key(cap_radio_write="confirm"), hass, data,
         )
         assert res[1] == "denied"
@@ -3141,7 +3141,7 @@ class TestAnnouncementGating:
         confirm_access_key = _light_access_key(cap_radio_write="confirm", cap_diagnostics="allow")
         gate_map = _tool_gate_map(confirm_access_key, data, hass)
         for name in (
-            "permit_zigbee_join", "reconfigure_zigbee_device",
+            "permit_zigbee_join", "reinterview_radio_device",
             "set_zigbee_device_options", "remove_zigbee_device",
         ):
             assert name in gate_map["needs_approval"]
@@ -3164,7 +3164,7 @@ class TestAnnouncementGating:
         deny_access_key = _light_access_key(cap_radio_write="deny", cap_diagnostics="deny")
         gate_map = _tool_gate_map(deny_access_key, data, hass)
         for name in (
-            "permit_zigbee_join", "reconfigure_zigbee_device",
+            "permit_zigbee_join", "reinterview_radio_device",
             "set_zigbee_device_options", "remove_zigbee_device",
             "set_zigbee_device_property",
             "get_radio_network", "get_radio_device",
@@ -3213,7 +3213,7 @@ class TestConfirmedZigbeeWrites:
     async def test_reconfigure(self, hass, radio_env, broker):
         hass.config.components.add("mqtt")
         access_key = _light_access_key(cap_radio_write="confirm")
-        await self._confirm(hass, broker, access_key, "reconfigure_zigbee_device", {"device_id": radio_env["z2m_bulb"]})
+        await self._confirm(hass, broker, access_key, "reinterview_radio_device", {"device_id": radio_env["z2m_bulb"]})
         assert broker.published[-1][0].endswith("device/configure")
 
     async def test_reporting(self, hass, radio_env, broker):
@@ -3374,3 +3374,32 @@ def test_availability_saved_but_waiting_for_a_restart_is_not_on_yet():
     assert radio.z2m_availability_applied(on) is True
     assert radio.z2m_availability_applied({**on, "restart_required": True}) is False
     assert radio.z2m_availability_applied({"config": {"availability": {"enabled": False}}}) is False
+
+
+class TestSharedRadioTools:
+    """scan_radio_network names its network; reinterview_radio_device takes the device's own radio."""
+
+    @pytest.mark.parametrize(("args", "message"), [
+        ({}, "Missing required argument: network."),
+        ({"network": "bluetooth"}, "network must be one of"),
+        ({"network": "matter", "backend": "zha"}, "backend applies to the Zigbee network only."),
+    ])
+    async def test_a_scan_names_one_network_it_covers(self, hass, radio_env, broker, args, message):
+        hass.config.components.update({"mqtt", "zha"})
+        result = await _call_tool("scan_radio_network", args,
+                                  _light_access_key(cap_diagnostics="allow", cap_radio_write="allow"), hass, _data())
+        assert result[1] == "invalid_request"
+        assert message in _text(result)
+        assert broker.published == []
+
+    async def test_a_device_on_no_covered_radio_is_told_which_radios_are(self, hass, radio_env, broker):
+        result = await _call_tool("reinterview_radio_device", {"device_id": radio_env["plain"]},
+                                  _light_access_key(cap_radio_write="allow"), hass, _data())
+        assert result[1] == "invalid_request"
+        assert "Zigbee (ZHA and Zigbee2MQTT) and Matter" in _text(result)
+        assert broker.published == []
+
+    async def test_a_ghost_device_gets_the_shared_not_found_answer(self, hass, radio_env, broker):
+        ghost = await _call_tool("reinterview_radio_device", {"device_id": "ghost"},
+                                 _light_access_key(cap_radio_write="allow"), hass, _data())
+        assert ghost[1] == "not_found" and _text(ghost) == "Device not found."

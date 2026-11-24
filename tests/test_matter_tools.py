@@ -3,8 +3,8 @@
 Home Assistant's real Matter integration runs over a mocked Matter client, as Core's own Matter tests
 do, with node dumps from Core's fixtures and the client's own result classes. get_radio_device and
 get_radio_network show a device's network, role, links and the ecosystems sharing it, and the mesh
-with weak links and the routers others depend on. scan_matter_topology refreshes the map and
-reinterview_matter_device reads a node again; both are gated, run from an approval, and a bridged
+with weak links and the routers others depend on. scan_radio_network refreshes the map and
+reinterview_radio_device reads a node again; both are gated, run from an approval, and a bridged
 device is read through its bridge. Devices a key cannot read are left out without a count;
 addresses, fabric and node ids never appear. A server without a network map says so. Health's radio
 section judges the map the Matter server keeps: routers others depend on, weak links, devices the
@@ -332,7 +332,7 @@ async def test_diagnostics_deny_and_zigbee_tools_refuse_matter_devices(
     assert outcome == "denied"
     _, outcome = await _call(hass, "get_radio_network", {}, _key(*EVERYTHING, cap_diagnostics="deny"))
     assert outcome == "denied"
-    refused, outcome = await _call(hass, "reconfigure_zigbee_device", {"device_id": _device(hass, PLUG)},
+    refused, outcome = await _call(hass, "remove_zigbee_device", {"device_id": _device(hass, PLUG)},
                                    _key(*EVERYTHING, cap_radio_write="allow"))
     assert (refused, outcome) == ({"error": "Not a radio-managed device."}, "invalid_request")
     matter_home.node_diagnostics.assert_not_awaited()
@@ -365,12 +365,12 @@ WRITER = {"cap_radio_write": "allow"}
 @needs_map
 async def test_a_scan_refreshes_the_map_and_shows_only_what_the_key_sees(
         hass: HomeAssistant, matter_home: MagicMock) -> None:
-    body, outcome = await _call(hass, "scan_matter_topology", {}, _key(*EVERYTHING, **WRITER))
+    body, outcome = await _call(hass, "scan_radio_network", {"network": "matter"}, _key(*EVERYTHING, **WRITER))
     assert outcome == "allowed" and body["success"] is True
     assert matter_home.get_network_topology.await_args_list[-1].kwargs == {"refresh": True}
     assert [row["name"] for row in body["routers_others_depend_on"]] == ["Eve Energy Plug", "Mock OnOff Light"]
     _no_secrets(body)
-    lights, _ = await _call(hass, "scan_matter_topology", {}, _key("light", **WRITER))
+    lights, _ = await _call(hass, "scan_radio_network", {"network": "matter"}, _key("light", **WRITER))
     assert [row["name"] for row in lights["devices"]] == ["Mock OnOff Light"] and lights["partial"] is True
     assert "Eve" not in json.dumps(lights)
 
@@ -380,13 +380,13 @@ async def test_a_confirm_key_queues_one_scan_that_runs_from_its_approval(
         hass: HomeAssistant, matter_home: MagicMock) -> None:
     data, store = _approval_data()
     key = _key(*EVERYTHING, cap_radio_write="confirm")
-    result, outcome, _ = await _call_tool("scan_matter_topology", {}, key, hass, data, "rid", "1.2.3.4")
+    result, outcome, _ = await _call_tool("scan_radio_network", {"network": "matter"}, key, hass, data, "rid", "1.2.3.4")
     assert outcome == "pending_approval"
     (approval,) = store.pending
     assert approval["diff"]["summary_key"] == "diff.matter_topology"
     assert approval["diff"]["preview"]["visible_device_count"] == 5
     assert all(call.kwargs == {"refresh": False} for call in matter_home.get_network_topology.await_args_list)
-    out = await async_execute_approved_tool("scan_matter_topology", approval["args"], key, hass, data)
+    out = await async_execute_approved_tool("scan_radio_network", approval["args"], key, hass, data)
     assert out[1] == "allowed" and json.loads(out[0]["content"][0]["text"])["success"] is True
     assert matter_home.get_network_topology.await_args_list[-1].kwargs == {"refresh": True}
 
@@ -396,12 +396,12 @@ async def test_a_scan_is_refused_before_any_approval_when_there_is_nothing_to_ma
     data, store = _approval_data()
     key = _key(*EVERYTHING, cap_radio_write="confirm")
     matter_home.server_info = _server_info(11)
-    body, outcome = await _call(hass, "scan_matter_topology", {}, key, data)
+    body, outcome = await _call(hass, "scan_radio_network", {"network": "matter"}, key, data)
     assert outcome == "invalid_request" and "schema 13" in body["error"] and store.pending == []
-    body, outcome = await _call(hass, "scan_matter_topology", {}, _key("climate", cap_radio_write="confirm"), data)
+    body, outcome = await _call(hass, "scan_radio_network", {"network": "matter"}, _key("climate", cap_radio_write="confirm"), data)
     assert (body, outcome) == ({"error": "No Matter devices are accessible to this access key."}, "invalid_request")
     for caps in ({"cap_radio_write": "deny"}, {"cap_diagnostics": "deny", "cap_radio_write": "allow"}):
-        _, outcome = await _call(hass, "scan_matter_topology", {}, _key(*EVERYTHING, **caps), data)
+        _, outcome = await _call(hass, "scan_radio_network", {"network": "matter"}, _key(*EVERYTHING, **caps), data)
         assert outcome == "denied"
     assert store.pending == []
 
@@ -417,12 +417,12 @@ async def test_a_slow_scan_says_it_is_still_running(hass: HomeAssistant, matter_
 
     matter_home.get_network_topology.side_effect = slow
     with patch("custom_components.phoenix_mcp.tools.radio.MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS", 0.05):
-        body, outcome = await _call(hass, "scan_matter_topology", {}, _key(*EVERYTHING, **WRITER))
+        body, outcome = await _call(hass, "scan_radio_network", {"network": "matter"}, _key(*EVERYTHING, **WRITER))
     assert outcome == "invalid_request" and "did not finish" in body["error"] and "Do not retry" in body["error"]
 
 
 async def test_a_reinterview_reads_the_node_again(hass: HomeAssistant, matter_home: MagicMock) -> None:
-    body, outcome = await _call(hass, "reinterview_matter_device", {"device_id": _device(hass, PLUG)},
+    body, outcome = await _call(hass, "reinterview_radio_device", {"device_id": _device(hass, PLUG)},
                                 _key(*EVERYTHING, **WRITER))
     assert (outcome, body["success"]) == ("allowed", True) and "bridge" not in body
     matter_home.interview_node.assert_awaited_once_with(node_id=PLUG)
@@ -434,14 +434,14 @@ async def test_a_bridged_device_is_reinterviewed_through_its_bridge(hass: HomeAs
     # The bridge's own entities are all disabled, so writing to it takes a grant on the device.
     key.permissions.devices[_device(hass, BRIDGE)] = PermissionNode(state="GREEN")
     bridged = _device(hass, BRIDGE, "42")
-    _, outcome, _ = await _call_tool("reinterview_matter_device", {"device_id": bridged}, key, hass, data)
+    _, outcome, _ = await _call_tool("reinterview_radio_device", {"device_id": bridged}, key, hass, data)
     assert outcome == "pending_approval"
     (approval,) = store.pending
     diff = approval["diff"]
     assert (diff["summary_key"], diff["summary_params"]) == ("diff.matter_reinterview.device", {"label": "my_device"})
     assert diff["preview"]["bridge"] == "FRITZ!Smart Gateway" and "every device on it" in diff["preview"]["note"]
     matter_home.interview_node.assert_not_awaited()
-    out = await async_execute_approved_tool("reinterview_matter_device", approval["args"], key, hass, data)
+    out = await async_execute_approved_tool("reinterview_radio_device", approval["args"], key, hass, data)
     assert out[1] == "allowed"
     assert json.loads(out[0]["content"][0]["text"])["bridge"] == "FRITZ!Smart Gateway"
     matter_home.interview_node.assert_awaited_once_with(node_id=BRIDGE)
@@ -452,16 +452,16 @@ async def test_a_reinterview_needs_write_on_the_device_and_its_bridge(
     read_only = AccessKeyRecord(
         id=str(uuid.uuid4()), name="t", access_key_hash="x", created_at=utcnow(), created_by="u",
         permissions=PermissionTree(domains={"switch": PermissionNode(state="YELLOW")}), cap_radio_write="allow")
-    body, outcome = await _call(hass, "reinterview_matter_device", {"device_id": _device(hass, PLUG)}, read_only)
+    body, outcome = await _call(hass, "reinterview_radio_device", {"device_id": _device(hass, PLUG)}, read_only)
     assert outcome == "denied" and "Read-only" in body["error"]
     # The bridged device's own switch is writable, but the bridge itself is outside this key.
-    body, outcome = await _call(hass, "reinterview_matter_device", {"device_id": _device(hass, BRIDGE, "42")},
+    body, outcome = await _call(hass, "reinterview_radio_device", {"device_id": _device(hass, BRIDGE, "42")},
                                 _key("switch", **WRITER))
     assert outcome == "denied"
-    hidden, hidden_outcome = await _call(hass, "reinterview_matter_device", {"device_id": _device(hass, PLUG)},
+    hidden, hidden_outcome = await _call(hass, "reinterview_radio_device", {"device_id": _device(hass, PLUG)},
                                          _key("light", **WRITER))
     assert (hidden, hidden_outcome) == ({"error": "Device not found."}, "not_found")
-    _, outcome = await _call(hass, "reinterview_matter_device", {"device_id": _device(hass, PLUG)},
+    _, outcome = await _call(hass, "reinterview_radio_device", {"device_id": _device(hass, PLUG)},
                              _key(*EVERYTHING, cap_radio_write="deny"))
     assert outcome == "denied"
     matter_home.interview_node.assert_not_awaited()
@@ -473,11 +473,11 @@ async def test_a_slow_or_failed_reinterview_is_reported(hass: HomeAssistant, mat
 
     matter_home.interview_node.side_effect = slow
     with patch("custom_components.phoenix_mcp.tools.radio.MATTER_INTERVIEW_TIMEOUT_SECONDS", 0.05):
-        body, outcome = await _call(hass, "reinterview_matter_device", {"device_id": _device(hass, CONTACT)},
+        body, outcome = await _call(hass, "reinterview_radio_device", {"device_id": _device(hass, CONTACT)},
                                     _key(*EVERYTHING, **WRITER))
     assert outcome == "allowed" and body["partial"] is True and "still running" in body["message"]
     matter_home.interview_node.side_effect = RuntimeError("node 9 at fd7a:1:2:3::9 unreachable")
-    body, outcome = await _call(hass, "reinterview_matter_device", {"device_id": _device(hass, CONTACT)},
+    body, outcome = await _call(hass, "reinterview_radio_device", {"device_id": _device(hass, CONTACT)},
                                 _key(*EVERYTHING, **WRITER))
     assert (body, outcome) == ({"error": "The Matter server could not interview the device."}, "invalid_request")
 
@@ -549,7 +549,7 @@ async def test_no_map_or_a_month_old_one_offers_one_map_refresh(hass: HomeAssist
     matter_home.get_network_topology.return_value = NetworkTopology(collected_at=0, nodes=[], connections=[])
     (finding,) = await mesh.matter(_health_ctx(hass))
     assert (finding.problem, finding.severity, finding.params) == ("matter_mesh_unmapped", "low", {"days": None})
-    assert finding.fix == {"kind": "matter_map", "tool": "scan_matter_topology", "target": "matter"}
+    assert finding.fix == {"kind": "matter_map", "tool": "scan_radio_network", "target": "matter"}
     old = _topology()
     old.collected_at = int(utcnow().timestamp()) - 40 * 86400
     matter_home.get_network_topology.return_value = old
@@ -574,11 +574,12 @@ async def test_matter_alone_keeps_the_radio_section_and_an_exclusion_skips_it(
 
 
 def test_the_grant_may_refresh_the_matter_map_its_finding_names_and_nothing_else() -> None:
-    assert "scan_matter_topology" in HEALTH_TOOLS and "reinterview_matter_device" not in HEALTH_TOOLS
-    assert HEALTH_EXECUTION_MARGINS["scan_matter_topology"] == (
+    assert "scan_radio_network" in HEALTH_TOOLS and "reinterview_radio_device" not in HEALTH_TOOLS
+    # One tool maps either network, so its margin covers the longer scan.
+    assert HEALTH_EXECUTION_MARGINS["scan_radio_network"] >= (
         MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS)
-    fix = {"kind": "matter_map", "tool": "scan_matter_topology", "target": "matter"}
+    fix = {"kind": "matter_map", "tool": "scan_radio_network", "target": "matter"}
     scope = build_scope([{"ref": "hf_matter", "name": "Matter", "fix": fix}], frozenset(), object())
-    assert health_call_refusal(scope, "scan_matter_topology", {}) is None
-    assert health_call_refusal(build_scope([], frozenset(), object()), "scan_matter_topology", {})
+    assert health_call_refusal(scope, "scan_radio_network", {"network": "matter"}) is None
+    assert health_call_refusal(build_scope([], frozenset(), object()), "scan_radio_network", {"network": "matter"})
     assert scope.write_entities == scope.write_devices == scope.write_entries == frozenset()

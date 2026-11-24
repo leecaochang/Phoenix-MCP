@@ -65,6 +65,12 @@ from ..component_guard import require_component
 
 _LOGGER = logging.getLogger(__name__)
 
+# The radio writes that mean the same thing on every radio are one tool each; the device's or the
+# named network's radio picks the protocol code below.
+SCAN_TOOL = "scan_radio_network"
+REINTERVIEW_TOOL = "reinterview_radio_device"
+_NOT_RADIO = "Not a radio-managed device."
+
 
 @dataclasses.dataclass(frozen=True)
 class _ResolvedRadioDevice:
@@ -366,7 +372,7 @@ def _resolve_radio_device(
     if detected is None and matter and matter_radio.is_matter_device(device):
         detected = (matter_radio.DOMAIN, "")
     if detected is None:
-        return _tool_error("Not a radio-managed device."), "invalid_request", device_id
+        return _tool_error(_NOT_RADIO), "invalid_request", device_id
     may_write = (
         any(resolve(eid, access_key, hass) == Permission.WRITE for eid in accessible)
         if accessible
@@ -1321,7 +1327,7 @@ async def _resolve_zigbee_reporting_change(
     if resolved.backend != radio_backend.BACKEND_Z2M:
         return (
             _tool_error(
-                "Targeted reporting configuration is available only for Zigbee2MQTT devices; use reconfigure_zigbee_device for ZHA."
+                "Targeted reporting configuration is available only for Zigbee2MQTT devices; use reinterview_radio_device for ZHA."
             ),
             "invalid_request",
             resolved.device.id,
@@ -1386,7 +1392,7 @@ def _resolve_topology_scan(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant
 ) -> _ResolvedTopologyScan | tuple[dict, str, str]:
     """Validate the backend and capture only devices visible to this access key."""
-    tool = "scan_zigbee_topology"
+    tool = SCAN_TOOL
     backend = args.get("backend")
     if backend is not None and backend not in radio_backend.ZIGBEE_BACKENDS:
         return _tool_error("backend must be one of: z2m, zha."), "invalid_request", tool
@@ -1534,7 +1540,7 @@ async def _build_diff_reconfigure_zigbee_device(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant
 ) -> dict:
     resolved = _resolve_radio_device(
-        args, access_key, hass, "reconfigure_zigbee_device", require_write=True
+        args, access_key, hass, REINTERVIEW_TOOL, require_write=True
     )
     if isinstance(resolved, tuple):
         return {"kind": "system_action", **_summary("zigbee_reconfigure"), "preview": {}}
@@ -2143,7 +2149,7 @@ async def _tool_get_zigbee_groups(
     )
 
 
-async def _tool_scan_zigbee_topology(
+async def _scan_zigbee(
     args: dict,
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
@@ -2154,7 +2160,7 @@ async def _tool_scan_zigbee_topology(
     """MCP tool: run one approval-eligible active Zigbee mesh scan."""
     caps = ("cap_diagnostics", "cap_radio_write")
     if any(effective_cap(access_key, cap) == CAP_DENY for cap in caps):
-        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "scan_zigbee_topology"
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", SCAN_TOOL
     resolved = _resolve_topology_scan(args, access_key, hass)
     if isinstance(resolved, tuple):
         return resolved
@@ -2168,7 +2174,7 @@ async def _tool_scan_zigbee_topology(
                 access_key,
                 hass,
                 data,
-                tool_name="scan_zigbee_topology",
+                tool_name=SCAN_TOOL,
                 args=args,
                 request_id=request_id,
                 client_ip=client_ip,
@@ -2176,18 +2182,18 @@ async def _tool_scan_zigbee_topology(
             )
             if blocked is not None:
                 return blocked
-    return await _execute_scan_zigbee_topology(args, access_key, hass, data)
+    return await _execute_scan_radio_network(args, access_key, hass, data)
 
 
 @write_boundary
-async def _execute_scan_zigbee_topology(
+async def _execute_scan_zigbee(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData
 ) -> tuple[dict, str, str]:
     """Re-resolve scope, scan, and project without returning radio addresses."""
     del data
     caps = ("cap_diagnostics", "cap_radio_write")
     if any(effective_cap(access_key, cap) == CAP_DENY for cap in caps):
-        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "scan_zigbee_topology"
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", SCAN_TOOL
     resolved = _resolve_topology_scan(args, access_key, hass)
     if isinstance(resolved, tuple):
         return resolved
@@ -2317,7 +2323,7 @@ async def _resolve_matter_scan(
     access_key: AccessKeyRecord, hass: HomeAssistant
 ) -> dict[str, str] | tuple[dict, str, str]:
     """The Matter devices the key may see, or why there is nothing to map; sends nothing to a device."""
-    tool = "scan_matter_topology"
+    tool = SCAN_TOOL
     if not matter_radio.matter_present(hass):
         return _tool_error("No Matter network is available."), "invalid_request", tool
     names = _matter_names(access_key, hass, _matter_device_ids(hass))
@@ -2349,14 +2355,14 @@ def _build_diff_scan_matter_topology(names: dict[str, str]) -> dict:
     }
 
 
-async def _tool_scan_matter_topology(
+async def _scan_matter(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
     request_id: str = "", client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
     """MCP tool: ask every Matter device for its neighbours again and return the scoped map."""
     caps = ("cap_diagnostics", "cap_radio_write")
     if any(effective_cap(access_key, cap) == CAP_DENY for cap in caps):
-        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "scan_matter_topology"
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", SCAN_TOOL
     names = await _resolve_matter_scan(access_key, hass)
     if isinstance(names, tuple):
         return names
@@ -2365,22 +2371,22 @@ async def _tool_scan_matter_topology(
         for cap in caps:
             if effective_cap(access_key, cap) != CAP_CONFIRM:
                 continue
-            blocked = await _gate(cap, access_key, hass, data, tool_name="scan_matter_topology", args=args,
+            blocked = await _gate(cap, access_key, hass, data, tool_name=SCAN_TOOL, args=args,
                                   request_id=request_id, client_ip=client_ip, diff=diff)
             if blocked is not None:
                 return blocked
-    return await _execute_scan_matter_topology(args, access_key, hass, data)
+    return await _execute_scan_radio_network(args, access_key, hass, data)
 
 
 @write_boundary
-async def _execute_scan_matter_topology(
+async def _execute_scan_matter(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData
 ) -> tuple[dict, str, str]:
     """Re-resolve scope, refresh the map, and project it without addresses or hidden devices."""
     del args, data
     caps = ("cap_diagnostics", "cap_radio_write")
     if any(effective_cap(access_key, cap) == CAP_DENY for cap in caps):
-        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "scan_matter_topology"
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", SCAN_TOOL
     names = await _resolve_matter_scan(access_key, hass)
     if isinstance(names, tuple):
         return names
@@ -2417,7 +2423,7 @@ def _resolve_matter_interview(
     A bridged device has no node of its own: its bridge is interviewed, so the key needs write
     access to the bridge as well.
     """
-    tool = "reinterview_matter_device"
+    tool = REINTERVIEW_TOOL
     resolved = _resolve_radio_device(args, access_key, hass, tool, require_write=True, matter=True)
     if isinstance(resolved, tuple):
         return resolved
@@ -2460,46 +2466,46 @@ def _build_diff_reinterview_matter_device(args: dict, access_key: AccessKeyRecor
     }
 
 
-async def _tool_reinterview_matter_device(
+async def _reinterview_matter(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
     request_id: str = "", client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
     """MCP tool: have the Matter server read a device's attributes again (Confirm-eligible)."""
     if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
-        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "reinterview_matter_device"
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", REINTERVIEW_TOOL
     resolved = _resolve_matter_interview(args, access_key, hass)
     if isinstance(resolved, tuple):
         return resolved
     diff = lambda: _build_diff_reinterview_matter_device(args, access_key, hass)
     refused = await _radio_device_mesa_gate(
-        hass, data, access_key, (resolved.node,), tool_name="reinterview_matter_device", service="interview",
+        hass, data, access_key, (resolved.node,), tool_name=REINTERVIEW_TOOL, service="interview",
         service_data={}, args=args, diff=diff, request_id=request_id, client_ip=client_ip,
         resource=resolved.device.id, domain="matter",
     )
     if isinstance(refused, tuple):
         return refused
-    blocked = await _gate("cap_radio_write", access_key, hass, data, tool_name="reinterview_matter_device",
+    blocked = await _gate("cap_radio_write", access_key, hass, data, tool_name=REINTERVIEW_TOOL,
                           args=args, request_id=request_id, client_ip=client_ip, diff=diff)
     if blocked is not None:
         return blocked
-    return await _execute_reinterview_matter_device(args, access_key, hass, data, request_id=request_id,
-                                                    client_ip=client_ip)
+    return await _execute_reinterview_radio_device(args, access_key, hass, data, request_id=request_id,
+                                                   client_ip=client_ip)
 
 
 @write_boundary
-async def _execute_reinterview_matter_device(
+async def _execute_reinterview_matter(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
     request_id: str = "", client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
     # A MESA approval carries no capability of its own, so the current one is read here.
     if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
-        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "reinterview_matter_device"
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", REINTERVIEW_TOOL
     resolved = _resolve_matter_interview(args, access_key, hass)
     if isinstance(resolved, tuple):
         return resolved
     device, node = resolved.device, resolved.node
     advisory = await _radio_device_mesa_gate(
-        hass, data, access_key, (node,), tool_name="reinterview_matter_device", service="interview",
+        hass, data, access_key, (node,), tool_name=REINTERVIEW_TOOL, service="interview",
         service_data={}, args=args, diff=lambda: _build_diff_reinterview_matter_device(args, access_key, hass),
         request_id=request_id, client_ip=client_ip, resource=device.id, domain="matter",
     )
@@ -2698,55 +2704,55 @@ async def _execute_permit_zigbee_join(
     return _tool_success(json.dumps(body)), "allowed", "permit_zigbee_join"
 
 
-async def _tool_reconfigure_zigbee_device(
+async def _reinterview_zigbee(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
     request_id: str = "", client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
     """MCP tool: re-interview a Zigbee device (Confirm-eligible)."""
     if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
-        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "reconfigure_zigbee_device"
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", REINTERVIEW_TOOL
     pre = _resolve_radio_device(
-        args, access_key, hass, "reconfigure_zigbee_device", require_write=True
+        args, access_key, hass, REINTERVIEW_TOOL, require_write=True
     )
     if isinstance(pre, tuple):
         return pre
     diff = lambda: _build_diff_reconfigure_zigbee_device(args, access_key, hass)
     refused = await _radio_device_mesa_gate(
         hass, data, access_key, (pre.device,),
-        tool_name="reconfigure_zigbee_device", service="reconfigure", service_data={},
+        tool_name=REINTERVIEW_TOOL, service="reconfigure", service_data={},
         args=args, diff=diff, request_id=request_id, client_ip=client_ip,
     )
     if isinstance(refused, tuple):
         return refused
     blocked = await _gate(
         "cap_radio_write", access_key, hass, data,
-        tool_name="reconfigure_zigbee_device", args=args, request_id=request_id,
+        tool_name=REINTERVIEW_TOOL, args=args, request_id=request_id,
         client_ip=client_ip, diff=diff,
     )
     if blocked is not None:
         return blocked
-    return await _execute_reconfigure_zigbee_device(
+    return await _execute_reinterview_radio_device(
         args, access_key, hass, data, request_id=request_id, client_ip=client_ip
     )
 
 
 @write_boundary
-async def _execute_reconfigure_zigbee_device(
+async def _execute_reinterview_zigbee(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
     request_id: str = "", client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
     # A MESA approval carries no capability of its own, so the current one is read here.
     if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
-        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "reconfigure_zigbee_device"
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", REINTERVIEW_TOOL
     resolved = _resolve_radio_device(
-        args, access_key, hass, "reconfigure_zigbee_device", require_write=True
+        args, access_key, hass, REINTERVIEW_TOOL, require_write=True
     )
     if isinstance(resolved, tuple):
         return resolved
     device, backend, ieee = resolved.device, resolved.backend, resolved.ieee
     advisory = await _radio_device_mesa_gate(
         hass, data, access_key, (device,),
-        tool_name="reconfigure_zigbee_device", service="reconfigure", service_data={},
+        tool_name=REINTERVIEW_TOOL, service="reconfigure", service_data={},
         args=args, diff=lambda: _build_diff_reconfigure_zigbee_device(args, access_key, hass),
         request_id=request_id, client_ip=client_ip,
     )
@@ -2776,7 +2782,7 @@ async def _reconfigure_zigbee_device(
         }
         return _tool_success(json.dumps(body)), "allowed", device.id
     except HomeAssistantError as exc:
-        _LOGGER.error("reconfigure_zigbee_device failed for %s: %s", ieee, _scrub_log_text(str(exc)))
+        _LOGGER.error("Zigbee re-interview failed for %s: %s", ieee, _scrub_log_text(str(exc)))
         return _tool_error("Failed to reconfigure the device."), "denied", device.id
     if result.get("completed"):
         message = "Reconfigure completed."
@@ -3790,3 +3796,88 @@ async def _remove_zigbee_device(
         "allowed",
         device.id,
     )
+
+
+# One tool per shared radio write ------------------------------------------------------------------
+
+_SCAN_NETWORKS = ("zigbee", "matter")
+
+
+def _scan_network(args: dict) -> str | tuple[dict, str, str]:
+    network = args.get("network")
+    if network not in _SCAN_NETWORKS:
+        return _tool_error("network must be one of: " + ", ".join(_SCAN_NETWORKS) + "."), "invalid_request", SCAN_TOOL
+    if network != "zigbee" and "backend" in args:
+        return _tool_error("backend applies to the Zigbee network only."), "invalid_request", SCAN_TOOL
+    return str(network)
+
+
+async def _tool_scan_radio_network(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    """MCP tool: map one radio network again (Confirm-eligible), by the network it names."""
+    network = _scan_network(args)
+    if isinstance(network, tuple):
+        return network
+    if network == "zigbee":
+        return await _scan_zigbee(args, access_key, hass, data, request_id=request_id, client_ip=client_ip)
+    return await _scan_matter(args, access_key, hass, data, request_id=request_id, client_ip=client_ip)
+
+
+@write_boundary
+async def _execute_scan_radio_network(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData
+) -> tuple[dict, str, str]:
+    """Run an approved network map: the named network's own executor checks everything again."""
+    network = _scan_network(args)
+    if isinstance(network, tuple):
+        return network
+    if network == "zigbee":
+        return await _execute_scan_zigbee(args, access_key, hass, data)
+    return await _execute_scan_matter(args, access_key, hass, data)
+
+
+def _reinterview_radio(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> str | tuple[dict, str, str]:
+    """The radio a device to re-interview uses, after the same scope checks every radio write makes.
+
+    Ghost and out-of-scope devices get the shared not-found answer before any radio is named.
+    """
+    resolved = _resolve_radio_device(args, access_key, hass, REINTERVIEW_TOOL, require_write=True, matter=True)
+    if isinstance(resolved, tuple):
+        if resolved[1] == "invalid_request" and resolved[0]["content"][0]["text"] == _NOT_RADIO:
+            return (_tool_error("Not a device this tool can re-interview: it covers Zigbee (ZHA and Zigbee2MQTT) "
+                                "and Matter devices."), "invalid_request", resolved[2])
+        return resolved
+    return "matter" if resolved.backend == matter_radio.DOMAIN else "zigbee"
+
+
+async def _tool_reinterview_radio_device(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    """MCP tool: have the device's own integration learn it again (Confirm-eligible)."""
+    if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", REINTERVIEW_TOOL
+    radio = _reinterview_radio(args, access_key, hass)
+    if isinstance(radio, tuple):
+        return radio
+    if radio == "matter":
+        return await _reinterview_matter(args, access_key, hass, data, request_id=request_id, client_ip=client_ip)
+    return await _reinterview_zigbee(args, access_key, hass, data, request_id=request_id, client_ip=client_ip)
+
+
+@write_boundary
+async def _execute_reinterview_radio_device(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
+    request_id: str = "", client_ip: str | None = None,
+) -> tuple[dict, str, str]:
+    """Run an approved re-interview: the device's radio is read again, then its own executor checks."""
+    if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
+        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", REINTERVIEW_TOOL
+    radio = _reinterview_radio(args, access_key, hass)
+    if isinstance(radio, tuple):
+        return radio
+    if radio == "matter":
+        return await _execute_reinterview_matter(args, access_key, hass, data, request_id=request_id, client_ip=client_ip)
+    return await _execute_reinterview_zigbee(args, access_key, hass, data, request_id=request_id, client_ip=client_ip)

@@ -199,7 +199,7 @@ def _unmapped(ctx: ScanContext, backend: str, age: int | None) -> Finding:
     return Finding(SECTION, "zigbee_mesh_unmapped", "low", "system", f"{backend}_mesh",
                    "Zigbee2MQTT" if backend == BACKEND_Z2M else "ZHA",
                    params={"days": age}, evidence={"backend": backend},
-                   fix={"kind": "zigbee_map", "tool": "scan_zigbee_topology", "target": backend})
+                   fix={"kind": "zigbee_map", "tool": "scan_radio_network", "target": backend})
 
 
 async def _retained(ctx: ScanContext, topic: str) -> Any:
@@ -420,7 +420,7 @@ def _matter_devices(ctx: ScanContext) -> dict[str, tuple[Any, bool]]:
 
 def _matter_unmapped(age: int | None) -> Finding:
     return Finding(SECTION, "matter_mesh_unmapped", "low", "system", "matter_mesh", "Matter",
-                   params={"days": age}, fix={"kind": "matter_map", "tool": "scan_matter_topology", "target": "matter"})
+                   params={"days": age}, fix={"kind": "matter_map", "tool": "scan_radio_network", "target": "matter"})
 
 
 def analyze_matter(ctx: ScanContext, topology: Mapping[str, Any], devices: Mapping[str, tuple[Any, bool]]) -> list[Finding]:

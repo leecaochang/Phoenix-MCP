@@ -174,7 +174,7 @@ async def test_a_mesh_with_no_kept_map_or_an_old_one_asks_for_one_approved_scan(
         found = await _scan(hass, _topics(), maps)
         unmapped = [f for f in found if f.problem == "zigbee_mesh_unmapped"]
         assert [(f.fix, f.params) for f in unmapped] == [
-            ({"kind": "zigbee_map", "tool": "scan_zigbee_topology", "target": "z2m"}, {"days": days})]
+            ({"kind": "zigbee_map", "tool": "scan_radio_network", "target": "z2m"}, {"days": days})]
         assert not [f for f in found if f.problem in ("zigbee_single_point", "zigbee_weak_link")]
 
 
@@ -245,15 +245,15 @@ async def test_zha_is_judged_from_its_own_neighbor_tables_and_backup_times(hass:
 
 def test_the_grant_may_map_the_mesh_its_finding_names_and_touch_no_other_radio_tool():
     assert HEALTH_CAPS["cap_radio_write"] == CAP_CONFIRM
-    assert "scan_zigbee_topology" in HEALTH_TOOLS
-    for tool in ("permit_zigbee_join", "remove_zigbee_device", "reconfigure_zigbee_device",
+    assert "scan_radio_network" in HEALTH_TOOLS
+    for tool in ("permit_zigbee_join", "remove_zigbee_device", "reinterview_radio_device",
                  "set_zigbee_device_options", "set_zigbee_device_property", "set_zigbee_binding"):
         assert tool not in HEALTH_TOOLS, tool
     scope = build_scope([{"ref": "hf_map", "name": "Zigbee2MQTT",
-                          "fix": {"kind": "zigbee_map", "tool": "scan_zigbee_topology", "target": "z2m"}}], frozenset(), object())
-    assert health_call_refusal(scope, "scan_zigbee_topology", {"backend": "z2m"}) is None
-    for refused in ({"backend": "zha"}, {}):
-        assert health_call_refusal(scope, "scan_zigbee_topology", refused), refused
+                          "fix": {"kind": "zigbee_map", "tool": "scan_radio_network", "target": "z2m"}}], frozenset(), object())
+    assert health_call_refusal(scope, "scan_radio_network", {"network": "zigbee", "backend": "z2m"}) is None
+    for refused in ({"network": "zigbee", "backend": "zha"}, {"network": "zigbee"}, {"network": "matter"}, {"backend": "z2m"}):
+        assert health_call_refusal(scope, "scan_radio_network", refused), refused
     assert scope.write_entities == scope.write_devices == scope.write_entries == frozenset()
 
 
@@ -287,17 +287,17 @@ async def test_a_map_is_kept_only_from_an_approved_scan_that_returned_one():
 async def test_the_panel_queues_only_a_fix_with_nothing_to_choose():
     store = HealthStore()
     store.scans = [{"findings": [
-        {"ref": "hf_map", "fix": {"kind": "zigbee_map", "tool": "scan_zigbee_topology", "target": "z2m"}},
+        {"ref": "hf_map", "fix": {"kind": "zigbee_map", "tool": "scan_radio_network", "target": "z2m"}},
         {"ref": "hf_room", "fix": {"kind": "device_area", "tool": "set_device", "target": "dev1"}},
-        {"ref": "hf_hidden", "agent_hidden": True, "fix": {"kind": "zigbee_map", "tool": "scan_zigbee_topology", "target": "z2m"}},
+        {"ref": "hf_hidden", "agent_hidden": True, "fix": {"kind": "zigbee_map", "tool": "scan_radio_network", "target": "z2m"}},
     ]}]
     grant = object()
     owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: grant if user == "admin" else None)
-    dispatch = AsyncMock(return_value=({}, "tools/call", "approval:scan_zigbee_topology:appr_1", "pending_approval"))
+    dispatch = AsyncMock(return_value=({}, "tools/call", "approval:scan_radio_network:appr_1", "pending_approval"))
     with patch.object(manager_module, "_dispatch_mcp", dispatch):
         assert await HealthManager.async_queue_fix(owner, "admin", "hf_map") == ("pending_approval", "appr_1")
         params = dispatch.call_args.args[2]
-        assert params == {"name": "scan_zigbee_topology", "arguments": {"backend": "z2m"}}
+        assert params == {"name": "scan_radio_network", "arguments": {"network": "zigbee", "backend": "z2m"}}
         assert dispatch.call_args.args[3] is grant
         assert await HealthManager.async_queue_fix(owner, "admin", "hf_room") is None
         assert await HealthManager.async_queue_fix(owner, "admin", "hf_hidden") is None
@@ -377,7 +377,7 @@ async def test_after_a_timed_out_approval_health_keeps_the_map_that_arrives_late
 
     store = HealthStore()
     store.scans = [{"findings": [{"ref": "hf_map", "section": "radio",
-                                  "fix": {"kind": "zigbee_map", "tool": "scan_zigbee_topology", "target": "z2m"}}]}]
+                                  "fix": {"kind": "zigbee_map", "tool": "scan_radio_network", "target": "z2m"}}]}]
     grant = HealthGrantKey.__new__(HealthGrantKey)
     checked = []
     owner = SimpleNamespace(
@@ -386,7 +386,7 @@ async def test_after_a_timed_out_approval_health_keeps_the_map_that_arrives_late
         async_apply_deferred=AsyncMock(), _keep_mesh_map=AsyncMock(return_value=False),
         async_check_many=AsyncMock(side_effect=lambda refs: checked.extend(refs)), _needs_restart=lambda finding: False,
     )
-    record = SimpleNamespace(id="ap_1", tool_name="scan_zigbee_topology", access_key_id="health_x",
+    record = SimpleNamespace(id="ap_1", tool_name="scan_radio_network", access_key_id="health_x",
                              args={manager_module.HEALTH_FINDING_ARG: ["hf_map"]})
     late = {"nodes": [{"node_id": "coordinator", "type": "coordinator"}], "links": [], "partial": False}
     with patch.object(manager_module, "late_mesh_map", AsyncMock(return_value=late)) as listen, \
@@ -412,10 +412,10 @@ async def test_a_mesh_scan_never_starts_without_time_for_its_whole_wait():
         HEALTH_EXECUTION_MARGINS, HEALTH_GRANT_EXECUTION_MARGIN_SECONDS, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
     )
 
-    assert HEALTH_EXECUTION_MARGINS["scan_zigbee_topology"] == ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS
+    assert HEALTH_EXECUTION_MARGINS["scan_radio_network"] >= ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS
     key = HealthGrantKey(id="health_x", name="Health checkup", access_key_hash="h", created_at=utcnow(), created_by="admin",
                          expires_at=utcnow() + timedelta(minutes=4))
-    record = SimpleNamespace(tool_name="scan_zigbee_topology")
+    record = SimpleNamespace(tool_name="scan_radio_network")
     attempt = SimpleNamespace(data=SimpleNamespace(store=object()), approval_id="ap_1", user=SimpleNamespace(id="admin"),
                               record=record, recovery_request=False, rid="r1")
     closed = AsyncMock(return_value=record)

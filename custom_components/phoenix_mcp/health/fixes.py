@@ -217,11 +217,13 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     FixKind("entity_device_class", "set_entity", lambda args: _single(args, "entity_id"), confine=device_class_confined),
     # Mapping the Zigbee mesh slows it for up to two minutes, so it waits for an administrator and
     # runs alone; its map is kept for the next scans to judge.
-    FixKind("zigbee_map", "scan_zigbee_topology", lambda args: _string(args, "backend"), plan=False,
-            direct=lambda fix: {"backend": fix["target"]}),
+    FixKind("zigbee_map", "scan_radio_network",
+            lambda args: _string(args, "backend") if args.get("network") == "zigbee" else None, plan=False,
+            direct=lambda fix: {"network": "zigbee", "backend": fix["target"]}),
     # Refreshing the Matter map asks every device again, so it waits for an administrator and runs
     # alone; the Matter server keeps the map it makes, and the next scan reads it from there.
-    FixKind("matter_map", "scan_matter_topology", lambda args: "matter", plan=False, direct=lambda fix: {}),
+    FixKind("matter_map", "scan_radio_network", lambda args: "matter" if args.get("network") == "matter" else None,
+            plan=False, direct=lambda fix: {"network": "matter"}),
     # A helper or script nothing uses: removed, one at a time, after an administrator approves.
     FixKind("unused_script", "delete_script", lambda args: (_string(args, "script_id") or "").removeprefix("script.") or None,
             plan=False,

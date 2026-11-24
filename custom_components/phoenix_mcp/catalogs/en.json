@@ -4216,9 +4216,9 @@
       "delete_entity": "Deletes an entity's registry entry, such as one left behind after a device was paired again.",
       "get_radio_network": "Reports the Zigbee, Thread and Matter networks, with weak links and the routers other devices depend on.",
       "get_radio_device": "Reports a Zigbee or Matter device's signal, links, last contact and radio settings.",
-      "scan_zigbee_topology": "Scans a Zigbee network and maps which devices talk to which.",
+      "scan_radio_network": "Maps a Zigbee or Matter network again, showing which devices talk to which.",
       "permit_zigbee_join": "Opens the Zigbee network for new devices for a while, or closes it.",
-      "reconfigure_zigbee_device": "Re-interviews a Zigbee device and re-applies its bindings and reporting.",
+      "reinterview_radio_device": "Has a Zigbee or Matter device learnt again, for one that misbehaves or whose entities look wrong.",
       "remove_zigbee_device": "Removes a device from the Zigbee network. It must be paired again to rejoin.",
       "set_zigbee_device_options": "Changes the Zigbee2MQTT options of one device.",
       "set_zigbee_device_property": "Sets one Zigbee2MQTT device property that no entity controls.",
@@ -4348,9 +4348,7 @@
       "home_request": "Hands a household request to Phoenix, which answers it with its own AI model and the key's permissions.",
       "repair_statistic": "Adjusts a statistic's sum, or deletes or relabels a statistic Home Assistant reports an issue for.",
       "set_thread_preferred_network": "Chooses which stored Thread network new Matter devices join.",
-      "enable_zigbee_availability": "Turns on Zigbee2MQTT's offline reporting and restarts it.",
-      "scan_matter_topology": "Asks every Matter device for its neighbours again and maps the Matter network.",
-      "reinterview_matter_device": "Reads every attribute of a Matter device again, for entities that look wrong or stale."
+      "enable_zigbee_availability": "Turns on Zigbee2MQTT's offline reporting and restarts it."
     },
     "someCalls": "some calls",
     "ref": {

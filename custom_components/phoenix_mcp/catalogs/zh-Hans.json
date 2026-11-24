@@ -4117,9 +4117,9 @@
       "delete_entity": "删除实体的注册表条目，例如设备重新配对后遗留的条目。",
       "get_radio_network": "报告 Zigbee、Thread 和 Matter 网络，以及信号弱的链路和其他设备依赖的路由器。",
       "get_radio_device": "报告 Zigbee 或 Matter 设备的信号、链路、最后联系时间和无线电设置。",
-      "scan_zigbee_topology": "扫描 Zigbee 网络，绘制出哪些设备与哪些设备通信。",
+      "scan_radio_network": "重新绘制 Zigbee 或 Matter 网络图，显示哪些设备与哪些设备通信。",
       "permit_zigbee_join": "让 Zigbee 网络在一段时间内开放给新设备加入，或关闭它。",
-      "reconfigure_zigbee_device": "重新问询 Zigbee 设备，并重新应用其绑定和上报设置。",
+      "reinterview_radio_device": "让 Zigbee 或 Matter 设备被重新识别，用于运行异常或实体看起来不对的设备。",
       "remove_zigbee_device": "从 Zigbee 网络中移除设备。它必须重新配对才能再次加入。",
       "set_zigbee_device_options": "更改一个设备的 Zigbee2MQTT 选项。",
       "set_zigbee_device_property": "设置一个没有实体控制的 Zigbee2MQTT 设备属性。",
@@ -4249,9 +4249,7 @@
       "home_request": "把家庭请求交给 Phoenix，由它用自己的 AI 模型和密钥的权限来处理。",
       "repair_statistic": "调整统计数据的总和，或删除、重新标注 Home Assistant 报告了问题的统计数据。",
       "set_thread_preferred_network": "选择新的 Matter 设备加入哪个已保存的 Thread 网络。",
-      "enable_zigbee_availability": "开启 Zigbee2MQTT 的离线报告并重启它。",
-      "scan_matter_topology": "重新询问每个 Matter 设备的相邻设备，并绘制 Matter 网络图。",
-      "reinterview_matter_device": "重新读取 Matter 设备的所有属性，用于实体看起来不对或过时的情况。"
+      "enable_zigbee_availability": "开启 Zigbee2MQTT 的离线报告并重启它。"
     },
     "someCalls": "部分调用",
     "ref": {
