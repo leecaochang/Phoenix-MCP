@@ -7,11 +7,12 @@ The usual sign-in places are listed per user and forgotten one address, one user
 from __future__ import annotations
 
 import json
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
 
+from custom_components.phoenix_mcp.admin import health as admin_health
 from custom_components.phoenix_mcp.admin.health import (
     PhoenixAdminHealthExclusionsView, PhoenixAdminHealthGrantView, PhoenixAdminHealthIgnoreView,
     PhoenixAdminHealthPlacesView, PhoenixAdminHealthReportView, PhoenixAdminHealthScanView, PhoenixAdminHealthSettingsView,
@@ -166,6 +167,21 @@ async def test_usual_sign_in_places_are_listed_and_forgotten(hass, health):
     assert store.signin_places == {} and store.signin_learned is False
 
 
+async def test_usual_sign_in_places_name_where_they_are_only_while_outside_lookups_are_on(hass, health):
+    ann = await hass.auth.async_create_user("Ann")
+    store = health.health_store
+    store.signin_places = {ann.id: {"81.2.69.160": "2026-11-20T08:00:00+00:00"}}
+    found = AsyncMock(return_value={"81.2.69.160": {"country": "GB", "network": "Andrews & Arnold Ltd", "asn": 20712}})
+    view = _view(PhoenixAdminHealthPlacesView, hass)
+    with patch.object(admin_health, "locate", found):
+        off = _body(await view.get(make_admin_request()))
+        assert "location" not in off["users"][0]["places"][0] and not found.called
+        store.settings.sections["outside"] = True
+        on = _body(await view.get(make_admin_request()))
+    assert on["users"][0]["places"][0]["location"] == {"country": "GB", "network": "Andrews & Arnold Ltd", "asn": 20712}
+    assert found.call_args.args[3] == ["81.2.69.160"]
+
+
 async def test_forgetting_places_needs_a_user_for_an_address_and_health_on(hass, health):
     view = _view(PhoenixAdminHealthPlacesView, hass)
     for body in ({"address": "81.2.69.10"}, {"user_id": 5}, {"user_id": "u", "address": 7}):
@@ -174,3 +190,17 @@ async def test_forgetting_places_needs_a_user_for_an_address_and_health_on(hass,
     assert (await view.get(make_admin_request(is_admin=False))).status == 403
     await health.store.async_patch_settings(health_enabled=False)
     assert (await view.post(make_admin_request(body=b"{}"))).status == 409
+
+
+async def test_cancelling_ends_access_only_when_it_stops_a_running_scan(hass, health):
+    manager = health.health
+    # The last scan's progress stays after it ends: its starter's access must not end with a late cancel.
+    manager.scan_progress = {"started_by": "other-admin", "status": "done"}
+    view = _view(PhoenixAdminHealthScanView, hass)
+    with patch.object(manager, "async_end", AsyncMock()) as ended:
+        response = await view.delete(make_admin_request())
+        assert _body(response)["cancelled"] is False and not ended.called
+        with patch.object(manager, "scan_running", return_value=True), patch.object(manager, "cancel_scan", return_value=True):
+            response = await view.delete(make_admin_request())
+        assert _body(response)["cancelled"] is True
+        assert [call.args[0] for call in ended.await_args_list] == ["other-admin", "admin-user-id"]

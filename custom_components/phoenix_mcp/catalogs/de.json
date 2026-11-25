@@ -358,12 +358,13 @@
         "other": "Diese Nachricht ist lang, daher sieht das Modell {count} frühere Nachrichten in diesem Chat nicht."
       },
       "checkingOptions": "Es wird geprüft, welche Optionen dieses Modell akzeptiert...",
-      "healthMode": "Gesundheitscheck: Dieser Chat nutzt deinen Gesundheitszugriff.",
-      "healthModeUntil": "Gesundheitscheck: Dieser Chat nutzt deinen Gesundheitszugriff bis {time}.",
       "healthLeave": "Verlassen",
       "healthLeft": "Dieser Chat hat den Gesundheitscheck verlassen. Dein Gesundheitszugriff läuft weiter.",
       "healthEnded": "Der Gesundheitszugriff ist beendet, daher hat dieser Chat den Gesundheitscheck verlassen.",
-      "healthUsing": "Modell: {model}."
+      "healthCheckup": "Gesundheitscheck",
+      "healthLeaveHelp": "Verlasse den Gesundheitscheck und kehre zum eigenen Zugriffsschlüssel, Konto und Modell dieses Chats zurück. Der Gesundheitszugriff läuft weiter.",
+      "healthSaveFailed": "Das Modell konnte nicht in den Gesundheitseinstellungen gespeichert werden.",
+      "healthKeyHint": "Der Gesundheitsmodus nutzt deinen Gesundheitszugriff. Wähle {leave}, um wieder einen deiner Zugriffsschlüssel zu nutzen."
     },
     "caps": {
       "cap_config_read": {
@@ -1994,7 +1995,8 @@
       "healthScanRunning": "Warte, bis der Scan fertig ist.",
       "healthFixNeedsAgent": "Die Korrektur dieses Befunds braucht den Gesundheitsagenten.",
       "healthRefsInvalid": "Wähle die Befunde aus, die behoben werden sollen.",
-      "healthPlacesInvalid": "Gib einen Benutzer an, oder einen Benutzer und eine seiner Adressen."
+      "healthPlacesInvalid": "Gib einen Benutzer an, oder einen Benutzer und eine seiner Adressen.",
+      "healthNoModel": "Für den Gesundheitscheck ist kein KI-Modell verfügbar."
     },
     "approvalSummary": {
       "action.optionalReason": "Optionaler Grund",
@@ -3322,12 +3324,13 @@
       "healthAccessExtend": "Deinen Gesundheitszugriff um eine Stunde verlängern.",
       "healthAccessEnd": "Deinen Gesundheitszugriff jetzt beenden und seine wartenden Genehmigungen abbrechen.",
       "healthScanStart": "Das ganze Zuhause jetzt auf Probleme scannen.",
-      "healthScanCancel": "Den Scan stoppen. Fertige Abschnitte behalten ihre Ergebnisse.",
+      "healthScanCancel": "Beende den Scan und den Gesundheitszugriff. Die Ergebnisse des letzten fertigen Scans bleiben.",
       "healthSelectMany": "Kästchen anzeigen, um mehrere Befunde auf einmal auszuwählen.",
       "healthIgnoredOpen": "Die ignorierten Befunde ein- oder ausblenden.",
       "healthExclusionsOpen": "Ein- oder ausblenden, was der Scan überspringt.",
       "healthSectionFilter": "Nur Befunde aus einem Abschnitt anzeigen.",
       "healthSeverityFilter": "Nur Befunde eines Schweregrads anzeigen.",
+      "healthSeverityTile": "Nur die Befunde mit diesem Schweregrad in Befunde anzeigen.",
       "healthSearch": "Befunde nach Name, Problem oder Bereich finden.",
       "healthAskSelected": "Die ausgewählten Befunde in Agent Chat an den Gesundheitsagenten senden.",
       "healthRow": "Diesen Befund auswählen, um seine Details zu sehen.",
@@ -3390,7 +3393,10 @@
       "healthProtectApp": "Stellt eine Freigabe ein, die den gesicherten Modus für diese App wieder einschaltet.",
       "healthRebuildRoutes": "Einen Neuaufbau der Routen dieses Geräts zur Genehmigung einreihen.",
       "healthReinterviewZwave": "Ein erneutes Interview dieses Geräts zur Genehmigung einreihen.",
-      "healthRemoveFailed": "Das Entfernen dieses toten Geräts zur Genehmigung einreihen."
+      "healthRemoveFailed": "Das Entfernen dieses toten Geräts zur Genehmigung einreihen.",
+      "healthCopyEntityId": "Kopiere diese Entitäts-ID, um sie an anderer Stelle in Home Assistant einzufügen.",
+      "healthAddProvider": "Öffne KI-Anbieter in den Einstellungen, um ein Konto hinzuzufügen.",
+      "healthAccessReopen": "Starte den Gesundheitszugriff erneut für eine Stunde, ohne neuen Scan."
     },
     "guide": {
       "title": "Leitfaden",
@@ -3500,25 +3506,33 @@
     },
     "health": {
       "workspace": "Gesundheit",
+      "findingsTotal": {
+        "one": "{count} Befund",
+        "other": "{count} Befunde"
+      },
+      "notableFindings": "Wichtige Befunde",
+      "noteworthy": "Bemerkenswert",
+      "welcomeTitle": "Noch kein Gesundheitsscan",
+      "welcomeText": "Wähle {scan}, um dein Zuhause auf Probleme zu prüfen.",
+      "accessStatusLabel": "Status des Gesundheitszugriffs",
+      "accessStatusOn": "Aktiv bis {time}",
+      "accessStatusOff": "Aus",
+      "lastScanLabel": "Letzter Scan",
+      "healthSettings": "Gesundheitseinstellungen",
       "summaryTitle": "Gesundheitsübersicht",
       "findings": "Befunde",
       "detailsTitle": "Befunddetails",
       "ignoredTitle": "Ignorierte Befunde",
       "exclusionsTitle": "Gesundheitsausschlüsse",
       "turnedOff": "Der Gesundheitscheck ist in den Einstellungen ausgeschaltet.",
-      "accessOff": "Der Gesundheitszugriff ist aus. Ein Scan des Zuhauses startet ihn.",
-      "accessOn": "Der Gesundheitszugriff ist bis {time} aktiv.",
-      "accessExtend": "Verlängern",
-      "accessEnd": "Jetzt beenden",
+      "accessExtend": "Gesundheitszugriff verlängern",
+      "accessEnd": "Gesundheitszugriff beenden",
       "scanStart": "Zuhause scannen",
-      "scanRunning": "Zuhause wird gescannt...",
       "scanCancel": "Scan abbrechen",
       "progressWaiting": "Wartet",
       "progressRunning": "Wird gescannt",
       "progressDone": "Fertig",
       "neverScanned": "Dieses Zuhause wurde noch nicht gescannt.",
-      "lastScan": "Letzter Scan: {time}.",
-      "lastScanCancelled": "Er wurde abgebrochen, bevor alle Abschnitte fertig waren.",
       "coverage": "Was der Scan abgedeckt hat",
       "coverageScanned": "Gescannt",
       "coverageOff": "Ausgeschaltet",
@@ -3711,14 +3725,6 @@
         "other": "{count} Befunde vermutlich in Ordnung"
       },
       "fineGroupProblem": "Für dieses Zuhause als normal beurteilt. Wähle einen aus, um ihn zu prüfen.",
-      "triageModel": {
-        "one": "{model} hat {count} Befund geprüft.",
-        "other": "{model} hat {count} Befunde geprüft."
-      },
-      "triageDecision": {
-        "one": "Das Entscheidungsmodell {model} hat {count} Befund ohne Begründung beurteilt.",
-        "other": "Das Entscheidungsmodell {model} hat {count} Befunde ohne Begründung beurteilt."
-      },
       "triageUnjudged": {
         "one": "{count} Befund wurde nicht geprüft: Die Liste war zu lang, oder die Prüfung ist fehlgeschlagen.",
         "other": "{count} Befunde wurden nicht geprüft: Die Liste war zu lang, oder die Prüfung ist fehlgeschlagen."
@@ -3923,7 +3929,6 @@
       "reviewUnverified": "Einige Versionshinweise konnten nicht gelesen werden, daher ist dieses Update nicht geprüft. Lies sie vor der Installation.",
       "evidenceLocation": "Standort",
       "evidenceLocations": "Standorte",
-      "locationCredit": "IP-Geolokalisierung von",
       "evidenceUnusual": "Ungewöhnlich",
       "unusualNewCountry": "Kein üblicher Anmeldeort und auch nicht dein Zuhause liegt in diesem Land.",
       "unusualDataCentre": "Ein Rechenzentrums-, Cloud- oder VPN-Netz, das keiner der üblichen Anmeldeorte nutzt.",
@@ -4004,7 +4009,42 @@
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK-Zeitüberschreitungen",
       "evidenceLastSeen": "Zuletzt gesehen",
-      "evidenceDescription": "Was Home Assistant dazu sagt"
+      "evidenceDescription": "Was Home Assistant dazu sagt",
+      "scanningNow": "Wird gescannt...",
+      "scanPressCancel": "(Zum Abbrechen drücken)",
+      "scanFailedLabel": "Scan fehlgeschlagen",
+      "failureCancelled": "Der Scan wurde abgebrochen.",
+      "failureAccessEnded": "Der Gesundheitszugriff endete, bevor der Scan fertig war.",
+      "failureTurnedOff": "Der Gesundheitscheck wurde ausgeschaltet, bevor der Scan fertig war.",
+      "failureRestarted": "Home Assistant wurde neu gestartet, bevor der Scan fertig war.",
+      "failureNoModel": "Kein KI-Modell verfügbar. Füge einen API-Anbieter hinzu oder wähle ein Modell in den Gesundheitseinstellungen.",
+      "failureRateLimit": "Anfragelimit erreicht. Versuche es später erneut oder wähle einen anderen Anbieter.",
+      "failureNetwork": "Der Anbieter ist nicht erreichbar. Versuche es später erneut oder wähle einen anderen Anbieter.",
+      "failureAuth": "Der Anbieter hat den API-Schlüssel abgelehnt. Prüfe das Anbieterkonto in den Einstellungen.",
+      "failureQuota": "Das Anbieterkonto hat kein Guthaben mehr. Prüfe die Abrechnung oder wähle einen anderen Anbieter.",
+      "failureTooLarge": "Der Scan ist für dieses Modell zu groß. Wähle ein Modell, das längere Anfragen annimmt.",
+      "failureInternal": "Etwas ist schiefgelaufen. Das Home Assistant-Protokoll enthält die Details.",
+      "failureProvider": "Der Anbieter hat einen Fehler gemeldet. Versuche es später erneut oder wähle einen anderen Anbieter.",
+      "noProvider": "Füge einen API-Anbieter hinzu, um einen Gesundheitscheck auszuführen.",
+      "whileScanning": "Wird gescannt. Die Ergebnisse erscheinen, wenn der Scan fertig ist.",
+      "copyEntityId": "Entitäts-ID kopieren",
+      "cancelling": "Wird abgebrochen...",
+      "addProvider": "API-Anbieter hinzufügen",
+      "rescan": "Zuhause erneut scannen",
+      "accessTools": "Gesundheitszugriff und Ergebnisse",
+      "copyDeviceId": "Geräte-ID kopieren",
+      "copyId": "ID kopieren",
+      "accessExtendShort": "Zugriff verlängern",
+      "accessReopen": "Zugriff erneut öffnen",
+      "excludeAll": "Alle",
+      "excludeKindArea": "Bereich",
+      "excludeKindLabel": "Label",
+      "excludeKindIntegration": "Integration",
+      "excludeKindDevice": "Gerät",
+      "excludeKindEntity": "Entität",
+      "analyzingPercent": "Wird analysiert ({percent})",
+      "analyzingTime": "Das kann einige Minuten dauern.",
+      "analyzingPatience": "Bitte hab etwas Geduld."
     }
   },
   "notification": {

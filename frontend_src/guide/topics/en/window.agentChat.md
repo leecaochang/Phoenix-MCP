@@ -98,7 +98,9 @@ Starts a new conversation straight away, without asking. Typing `/clear` does th
 
 Select **{{label:health.askAgent}}** in the [Health workspace](guide:workspace.health) to hand its findings to Agent Chat. The chat switches to the Health agent. It uses your [Health access](guide:window.healthSummary#access) instead of the chosen access key, with the model set in [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model).
 
-While the chat is in Health mode, a banner says so. If {{label:settings.healthLabel}} sets its own model, the banner names it. To return to normal chat with your own model, select **{{label:agentchat.healthLeave}}** or another access key. Leaving starts a new conversation, but your Health access keeps running.
+In Health mode, the connection line shows {{label:agentchat.healthCheckup}} with the account and model the agent uses. If you change the account or model in the connection fields, the [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) settings change too.
+
+To return to normal chat with your own model and choose an access key again, select **{{label:agentchat.healthLeave}}**. Leaving starts a new conversation, but your Health access keeps running.
 
 While your Health access lasts, reloading the page keeps the chat in Health mode, with its conversation. After it ends, the chat returns to normal and starts a new conversation.
 

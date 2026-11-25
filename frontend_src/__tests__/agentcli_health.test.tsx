@@ -1,7 +1,9 @@
 /**
  * Agent Chat's Health mode, entered only from the Health workspace's Ask the Agent: requests
  * carry the grant's id and, when Settings names one, the Health account and model, which the
- * banner names; Leave, another access key or the grant ending return the chat to its own key,
+ * connection line names in place of the chat's own; changing them there saves them to Health
+ * Settings. Its access key shows as Health Checkup and cannot change; Leave or the grant ending
+ * return the chat to its own key,
  * account and model. /health is no longer a command, so it goes to the model as plain text.
  */
 
@@ -11,6 +13,7 @@ import { act, render, fireEvent, screen, waitFor } from "@testing-library/react"
 const agentCliChat = vi.fn();
 const getAgentCliModels = vi.fn();
 const getHealthGrant = vi.fn();
+const putHealthSettings = vi.fn();
 
 vi.mock("../api", () => ({
   agentCliChat: (...args: unknown[]) => agentCliChat(...args),
@@ -18,12 +21,13 @@ vi.mock("../api", () => ({
     getAgentCliModels: (...args: unknown[]) => getAgentCliModels(...args),
     probeAgentCliCapabilities: vi.fn().mockResolvedValue({}),
     getHealthGrant: (...args: unknown[]) => getHealthGrant(...args),
+    putHealthSettings: (...args: unknown[]) => putHealthSettings(...args),
   },
 }));
 
 import { AgentCliWindow } from "../components/AgentCliWindow";
 import { __reloadFromStorage, __resetAgentCliState } from "../utils/agentcli_state";
-import { HEALTH_GRANT_EVENT, offerHealthPrompt, takeHealthPrompt } from "../utils/health_bridge";
+import { HEALTH_GRANT_EVENT, HEALTH_SETTINGS_EVENT, offerHealthPrompt, takeHealthPrompt } from "../utils/health_bridge";
 import type { AccessKeyRecord, AgentCliInstance } from "../types";
 
 const ACCESS_KEYS = [{ id: "t1", name: "alpha" } as AccessKeyRecord, { id: "t2", name: "beta" } as AccessKeyRecord];
@@ -64,6 +68,7 @@ beforeEach(() => {
   });
   getAgentCliModels.mockReset();
   getAgentCliModels.mockResolvedValue({ models: ["slow-model"] });
+  putHealthSettings.mockReset();
   getHealthGrant.mockReset();
   getHealthGrant.mockResolvedValue({ active: false, id: null, expires_at: null });
 });
@@ -78,12 +83,62 @@ describe("Agent Chat Health mode", () => {
       instanceId: "i-claude", model: "claude-sonnet-5-5" }));
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(1));
     expect(body(0)).toMatchObject({ access_key_id: "health_abc", instance_id: "i-claude", model: "claude-sonnet-5-5" });
-    expect(document.querySelector(".agentcli-health-banner")).toHaveTextContent("Model: claude-sonnet-5-5.");
+    // No banner: the connection line names Health Checkup, its account and model, with Leave at its end.
+    expect(document.querySelector(".agentcli-health-banner")).toBeNull();
+    const line = document.querySelector(".agentcli-connection-head")!;
+    expect(line.querySelector(".agentcli-health-summary")).toHaveTextContent(/^Health Checkup · Anthropic · /);
+    expect(line.querySelector(".agentcli-health-icon")).not.toBeNull();
+    expect(line.lastElementChild).toHaveTextContent("Leave");
 
     fireEvent.click(screen.getByRole("button", { name: "Leave" }));
     type("back to normal");
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2));
     expect(body(1)).toMatchObject({ access_key_id: "t1", instance_id: "i-azure" });
+  });
+
+  it("shows and changes the Health account and model in the connection fields, saving them to Health Settings", async () => {
+    putHealthSettings.mockImplementation(async (patch: object) => ({ instance_id: "i-azure", model: "slow-model", ...patch }));
+    getAgentCliModels.mockImplementation(async (id: string) => ({ models: id === "i-claude" ? ["claude-sonnet-5-5", "claude-opus-5-5"] : ["slow-model"] }));
+    const saved = vi.fn();
+    window.addEventListener(HEALTH_SETTINGS_EVENT, saved);
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => offerHealthPrompt({ grantId: "health_abc", expiresAt: EXPIRES, text: "Look at finding f1.",
+      instanceId: "i-claude", model: "claude-sonnet-5-5" }));
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByTitle("Change Connection"));
+    expect(screen.getByLabelText("Provider account")).toHaveValue("i-claude");
+    await waitFor(() => expect(screen.getByLabelText("Model")).toHaveValue("claude-sonnet-5-5"));
+    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "claude-opus-5-5" } });
+    await waitFor(() => expect(putHealthSettings).toHaveBeenCalledWith({ instance_id: "i-claude", model: "claude-opus-5-5" }));
+    await waitFor(() => expect(saved).toHaveBeenCalled());
+    window.removeEventListener(HEALTH_SETTINGS_EVENT, saved);
+    type("and now?");
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2));
+    expect(body(1)).toMatchObject({ access_key_id: "health_abc", instance_id: "i-claude", model: "claude-opus-5-5" });
+    // Leaving puts back the chat's own account and model, untouched.
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    expect(screen.getByLabelText("Provider account")).toHaveValue("i-azure");
+  });
+
+  it("holds every connection field, thinking and temperature included, while a reply runs", async () => {
+    let finish: () => void = () => {};
+    agentCliChat.mockImplementation((_body, onEvent: (n: string, p: unknown) => void) => new Promise<void>((resolve) => {
+      finish = () => { onEvent("done", { stop_reason: "end_turn" }); resolve(); };
+    }));
+    getAgentCliModels.mockImplementation(async (id: string) => ({ models: id === "i-claude" ? ["claude-sonnet-5-5"] : ["slow-model"] }));
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    fireEvent.click(screen.getByTitle("Change Connection"));
+    fireEvent.change(screen.getByLabelText("Provider account"), { target: { value: "i-claude" } });
+    const thinking = await screen.findByLabelText(/^Thinking/);
+    expect(thinking).toBeEnabled();
+    type("hello");
+    await waitFor(() => expect(screen.getByLabelText("Model")).toBeDisabled());
+    expect(screen.getByLabelText("Provider account")).toBeDisabled();
+    expect(screen.getByLabelText(/^Thinking/)).toBeDisabled();
+    await act(async () => { finish(); });
+    await waitFor(() => expect(screen.getByLabelText(/^Thinking/)).toBeEnabled());
   });
 
   it("keeps the chat's own account and model when Settings names no Health model", async () => {
@@ -94,7 +149,7 @@ describe("Agent Chat Health mode", () => {
     expect(body(0)).toMatchObject({ access_key_id: "health_abc", instance_id: "i-azure" });
   });
 
-  it("leaves Health mode when the grant ends or another access key is chosen", async () => {
+  it("leaves Health mode when the grant ends, and shows Health Checkup as the access key it cannot change", async () => {
     renderChat();
     await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
     act(() => offerHealthPrompt({ grantId: "health_abc", expiresAt: EXPIRES, text: "first", instanceId: "i-claude" }));
@@ -108,6 +163,13 @@ describe("Agent Chat Health mode", () => {
     act(() => offerHealthPrompt({ grantId: "health_abc", expiresAt: EXPIRES, text: "again", instanceId: "i-claude" }));
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(3));
     fireEvent.click(screen.getByTitle("Change Connection"));
+    const key = screen.getByLabelText("Access Key") as HTMLSelectElement;
+    expect(key).toBeDisabled();
+    expect([...key.options].map((option) => option.text)).toEqual(["Health Checkup"]);
+    // Leave, with its own icon, puts the chat's own keys back.
+    const leave = screen.getByRole("button", { name: "Leave" });
+    expect(leave.querySelector(".phx-icon-leave")).not.toBeNull();
+    fireEvent.click(leave);
     fireEvent.change(screen.getByLabelText("Access Key"), { target: { value: "t2" } });
     type("on beta");
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(4));
@@ -125,7 +187,7 @@ describe("Agent Chat Health mode", () => {
 
     renderChat();
     await waitFor(() => expect(getHealthGrant).toHaveBeenCalled());
-    expect(document.querySelector(".agentcli-health-banner")).toBeInTheDocument();
+    expect(document.querySelector(".agentcli-health-summary")).toBeInTheDocument();
     expect(screen.getByText("Look at finding f1.")).toBeInTheDocument();
     type("and the next one");
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2));
@@ -144,7 +206,7 @@ describe("Agent Chat Health mode", () => {
 
     renderChat();
     await waitFor(() => expect(screen.getByText(/Health access ended/)).toBeInTheDocument());
-    expect(document.querySelector(".agentcli-health-banner")).toBeNull();
+    expect(document.querySelector(".agentcli-health-summary")).toBeNull();
     expect(screen.queryByText("Look at finding f1.")).toBeNull();
     type("ordinary");
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2));

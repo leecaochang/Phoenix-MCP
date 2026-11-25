@@ -753,12 +753,13 @@
         "other": "이 메시지가 길어서 모델이 이 채팅의 이전 메시지 {count}개를 보지 못합니다."
       },
       "checkingOptions": "이 모델이 허용하는 옵션 확인 중...",
-      "healthMode": "상태 점검: 이 채팅은 상태 점검 접근을 사용합니다.",
-      "healthModeUntil": "상태 점검: 이 채팅은 {time}까지 상태 점검 접근을 사용합니다.",
       "healthLeave": "나가기",
       "healthLeft": "이 채팅이 상태 점검에서 나왔습니다. 상태 점검 접근은 계속 유지됩니다.",
       "healthEnded": "상태 점검 접근이 끝나서 이 채팅이 상태 점검에서 나왔습니다.",
-      "healthUsing": "모델: {model}."
+      "healthCheckup": "상태 점검",
+      "healthLeaveHelp": "상태 점검을 나가고 이 채팅의 원래 액세스 키, 계정, 모델로 돌아갑니다. 상태 점검 접근은 계속됩니다.",
+      "healthSaveFailed": "이 모델을 상태 점검 설정에 저장하지 못했습니다.",
+      "healthKeyHint": "상태 점검 모드는 상태 점검 접근으로 실행됩니다. 내 액세스 키를 다시 사용하려면 {leave}을(를) 선택하세요."
     },
     "diff": {
       "blueprint.create": "{domain} 블루프린트 '{rel}' 생성",
@@ -1149,7 +1150,8 @@
       "healthScanRunning": "스캔이 끝날 때까지 기다리세요.",
       "healthFixNeedsAgent": "이 발견 항목의 수정에는 상태 점검 에이전트가 필요합니다.",
       "healthRefsInvalid": "수정할 발견 항목을 선택하세요.",
-      "healthPlacesInvalid": "사용자, 또는 사용자와 그 주소 하나를 지정하세요."
+      "healthPlacesInvalid": "사용자, 또는 사용자와 그 주소 하나를 지정하세요.",
+      "healthNoModel": "상태 점검에 사용할 수 있는 AI 모델이 없습니다."
     },
     "mesa": {
       "addAreaProfile": "영역 프로필 추가",
@@ -3328,12 +3330,13 @@
       "healthAccessExtend": "상태 점검 접근을 한 시간 연장합니다.",
       "healthAccessEnd": "상태 점검 접근을 지금 끝내고 대기 중인 승인을 취소합니다.",
       "healthScanStart": "지금 홈 전체의 문제를 스캔합니다.",
-      "healthScanCancel": "스캔을 중지합니다. 끝난 섹션은 결과를 유지합니다.",
+      "healthScanCancel": "스캔을 멈추고 상태 점검 접근을 종료합니다. 마지막으로 완료된 스캔 결과는 남습니다.",
       "healthSelectMany": "확인란을 표시해 여러 발견 항목을 한 번에 선택합니다.",
       "healthIgnoredOpen": "무시한 발견 항목을 표시하거나 숨깁니다.",
       "healthExclusionsOpen": "스캔에서 건너뛰는 항목을 표시하거나 숨깁니다.",
       "healthSectionFilter": "한 섹션의 발견 항목만 표시합니다.",
       "healthSeverityFilter": "한 가지 심각도의 발견 항목만 표시합니다.",
+      "healthSeverityTile": "발견 항목에 이 심각도의 발견 항목만 표시합니다.",
       "healthSearch": "이름, 문제, 영역으로 발견 항목을 찾습니다.",
       "healthAskSelected": "선택한 발견 항목을 Agent Chat의 상태 점검 에이전트에게 보냅니다.",
       "healthRow": "이 발견 항목을 선택해 세부 정보를 봅니다.",
@@ -3396,7 +3399,10 @@
       "healthProtectApp": "이 앱의 보호 모드를 다시 켜는 승인을 대기열에 넣습니다.",
       "healthRebuildRoutes": "이 기기의 경로 재구축을 승인 대기열에 추가합니다.",
       "healthReinterviewZwave": "이 기기의 재인터뷰를 승인 대기열에 추가합니다.",
-      "healthRemoveFailed": "응답 없음 상태인 이 기기의 제거를 승인 대기열에 추가합니다."
+      "healthRemoveFailed": "응답 없음 상태인 이 기기의 제거를 승인 대기열에 추가합니다.",
+      "healthCopyEntityId": "이 엔티티 ID를 복사해 Home Assistant의 다른 곳에 붙여 넣습니다.",
+      "healthAddProvider": "설정에서 AI 공급자를 열어 계정을 추가합니다.",
+      "healthAccessReopen": "새 스캔 없이 상태 점검 접근을 한 시간 동안 다시 시작합니다."
     },
     "guide": {
       "title": "가이드",
@@ -3506,25 +3512,33 @@
     },
     "health": {
       "workspace": "상태 점검",
+      "findingsTotal": {
+        "one": "발견 항목 {count}개",
+        "other": "발견 항목 {count}개"
+      },
+      "notableFindings": "주요 발견 항목",
+      "noteworthy": "참고할 점",
+      "welcomeTitle": "아직 상태 점검 스캔이 없습니다",
+      "welcomeText": "{scan}을(를) 선택해 집의 문제를 확인하세요.",
+      "accessStatusLabel": "상태 점검 접근 상태",
+      "accessStatusOn": "{time}까지 켜짐",
+      "accessStatusOff": "꺼짐",
+      "lastScanLabel": "마지막 스캔",
+      "healthSettings": "상태 점검 설정",
       "summaryTitle": "상태 점검 요약",
       "findings": "발견 항목",
       "detailsTitle": "발견 항목 세부 정보",
       "ignoredTitle": "무시한 발견 항목",
       "exclusionsTitle": "상태 점검 제외 항목",
       "turnedOff": "상태 점검이 설정에서 꺼져 있습니다.",
-      "accessOff": "상태 점검 접근 권한이 꺼져 있습니다. 집을 스캔하면 시작됩니다.",
-      "accessOn": "상태 점검 접근이 {time}까지 켜져 있습니다.",
-      "accessExtend": "연장",
-      "accessEnd": "지금 종료",
+      "accessExtend": "상태 점검 접근 연장",
+      "accessEnd": "상태 점검 접근 종료",
       "scanStart": "홈 스캔",
-      "scanRunning": "홈을 스캔하는 중...",
       "scanCancel": "스캔 취소",
       "progressWaiting": "대기 중",
       "progressRunning": "스캔 중",
       "progressDone": "완료",
       "neverScanned": "이 홈은 아직 스캔되지 않았습니다.",
-      "lastScan": "마지막 스캔: {time}.",
-      "lastScanCancelled": "모든 섹션이 끝나기 전에 취소되었습니다.",
       "coverage": "스캔 범위",
       "coverageScanned": "스캔함",
       "coverageOff": "꺼짐",
@@ -3717,14 +3731,6 @@
         "other": "아마 문제없는 발견 항목 {count}개"
       },
       "fineGroupProblem": "이 집에서는 정상으로 판단되었습니다. 확인하려면 하나를 선택하세요.",
-      "triageModel": {
-        "one": "{model}이(가) 발견 항목 {count}개를 검토했습니다.",
-        "other": "{model}이(가) 발견 항목 {count}개를 검토했습니다."
-      },
-      "triageDecision": {
-        "one": "결정 모델 {model}이(가) 발견 항목 {count}개를 이유 없이 판단했습니다.",
-        "other": "결정 모델 {model}이(가) 발견 항목 {count}개를 이유 없이 판단했습니다."
-      },
       "triageUnjudged": {
         "one": "발견 항목 {count}개는 검토되지 않았습니다. 목록이 너무 길었거나 검토에 실패했습니다.",
         "other": "발견 항목 {count}개는 검토되지 않았습니다. 목록이 너무 길었거나 검토에 실패했습니다."
@@ -3929,7 +3935,6 @@
       "reviewUnverified": "일부 릴리스 노트를 읽지 못해 이 업데이트는 확인되지 않았습니다. 설치 전에 읽어 보세요.",
       "evidenceLocation": "위치",
       "evidenceLocations": "위치",
-      "locationCredit": "IP 위치 정보 제공:",
       "evidenceUnusual": "평소와 다름",
       "unusualNewCountry": "평소 로그인 장소나 집 어느 것도 이 나라에 있지 않습니다.",
       "unusualDataCentre": "평소 로그인 장소 어디에서도 쓰지 않는 데이터 센터, 클라우드 또는 VPN 네트워크입니다.",
@@ -4010,7 +4015,42 @@
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK 시간 초과",
       "evidenceLastSeen": "마지막 확인",
-      "evidenceDescription": "Home Assistant의 설명"
+      "evidenceDescription": "Home Assistant의 설명",
+      "scanningNow": "스캔하는 중...",
+      "scanPressCancel": "(눌러서 취소)",
+      "scanFailedLabel": "스캔 실패",
+      "failureCancelled": "스캔이 취소되었습니다.",
+      "failureAccessEnded": "스캔이 끝나기 전에 상태 점검 접근이 종료되었습니다.",
+      "failureTurnedOff": "스캔이 끝나기 전에 상태 점검이 꺼졌습니다.",
+      "failureRestarted": "스캔이 끝나기 전에 Home Assistant가 다시 시작되었습니다.",
+      "failureNoModel": "사용할 수 있는 AI 모델이 없습니다. API 공급자를 추가하거나 상태 점검 설정에서 모델을 선택하세요.",
+      "failureRateLimit": "요청 한도에 도달했습니다. 나중에 다시 시도하거나 다른 공급자를 선택하세요.",
+      "failureNetwork": "공급자에 연결할 수 없습니다. 나중에 다시 시도하거나 다른 공급자를 선택하세요.",
+      "failureAuth": "공급자가 API 키를 거부했습니다. 설정에서 공급자 계정을 확인하세요.",
+      "failureQuota": "공급자 계정의 크레딧이 없습니다. 결제 정보를 확인하거나 다른 공급자를 선택하세요.",
+      "failureTooLarge": "이 모델에는 스캔이 너무 큽니다. 더 긴 요청을 받는 모델을 선택하세요.",
+      "failureInternal": "문제가 발생했습니다. 자세한 내용은 Home Assistant 로그에 있습니다.",
+      "failureProvider": "공급자가 오류를 반환했습니다. 나중에 다시 시도하거나 다른 공급자를 선택하세요.",
+      "noProvider": "상태 점검을 실행하려면 API 공급자를 추가하세요.",
+      "whileScanning": "스캔하는 중입니다. 스캔이 끝나면 결과가 표시됩니다.",
+      "copyEntityId": "엔티티 ID 복사",
+      "cancelling": "취소하는 중...",
+      "addProvider": "API 공급자 추가",
+      "rescan": "홈 다시 스캔",
+      "accessTools": "상태 점검 접근 및 결과",
+      "copyDeviceId": "기기 ID 복사",
+      "copyId": "ID 복사",
+      "accessExtendShort": "접근 연장",
+      "accessReopen": "접근 다시 열기",
+      "excludeAll": "전체",
+      "excludeKindArea": "영역",
+      "excludeKindLabel": "라벨",
+      "excludeKindIntegration": "통합",
+      "excludeKindDevice": "기기",
+      "excludeKindEntity": "엔티티",
+      "analyzingPercent": "분석 중 ({percent})",
+      "analyzingTime": "몇 분 걸릴 수 있습니다.",
+      "analyzingPatience": "잠시 기다려 주세요."
     }
   },
   "voice": {

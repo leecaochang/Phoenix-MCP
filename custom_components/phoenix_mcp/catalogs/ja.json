@@ -1308,7 +1308,8 @@
       "healthScanRunning": "スキャンが終わるまでお待ちください。",
       "healthFixNeedsAgent": "この検出結果の修正にはヘルスエージェントが必要です。",
       "healthRefsInvalid": "修正する検出結果を選んでください。",
-      "healthPlacesInvalid": "ユーザー、またはユーザーとそのアドレスのいずれかを指定してください。"
+      "healthPlacesInvalid": "ユーザー、またはユーザーとそのアドレスのいずれかを指定してください。",
+      "healthNoModel": "ヘルスチェックに使える AI モデルがありません。"
     },
     "agentchat": {
       "accessKey": "アクセスキー",
@@ -1497,12 +1498,13 @@
         "other": "このメッセージは長いため、モデルはこのチャットの以前のメッセージ {count} 件を参照できません。"
       },
       "checkingOptions": "このモデルが受け付けるオプションを確認中...",
-      "healthMode": "ヘルスチェック: このチャットはあなたのヘルスチェックのアクセスを使用しています。",
-      "healthModeUntil": "ヘルスチェック: このチャットは {time} まであなたのヘルスチェックのアクセスを使用します。",
       "healthLeave": "退出",
       "healthLeft": "このチャットはヘルスチェックから退出しました。ヘルスチェックのアクセスは引き続き有効です。",
       "healthEnded": "ヘルスチェックのアクセスが終了したため、このチャットはヘルスチェックから退出しました。",
-      "healthUsing": "モデル: {model}。"
+      "healthCheckup": "ヘルスチェック",
+      "healthLeaveHelp": "ヘルスチェックを終了し、このチャット本来のアクセスキー、アカウント、モデルに戻ります。ヘルスアクセスは続きます。",
+      "healthSaveFailed": "このモデルをヘルスチェックの設定に保存できませんでした。",
+      "healthKeyHint": "ヘルスモードはヘルスアクセスで動作します。自分のアクセスキーを再び使うには［{leave}］を選択します。"
     },
     "diff": {
       "blueprint.create": "{domain} ブループリント「{rel}」を作成",
@@ -3322,12 +3324,13 @@
       "healthAccessExtend": "ヘルスチェックのアクセスを一時間延長します。",
       "healthAccessEnd": "ヘルスチェックのアクセスを今すぐ終了し、承認待ちの操作をキャンセルします。",
       "healthScanStart": "ホーム全体の問題を今すぐスキャンします。",
-      "healthScanCancel": "スキャンを停止します。完了したセクションの結果は残ります。",
+      "healthScanCancel": "スキャンを止めてヘルスアクセスを終了します。最後に完了したスキャンの結果は残ります。",
       "healthSelectMany": "チェックボックスを表示して、複数の検出結果を一度に選べるようにします。",
       "healthIgnoredOpen": "無視した検出結果を表示または非表示にします。",
       "healthExclusionsOpen": "スキャンでスキップする対象を表示または非表示にします。",
       "healthSectionFilter": "一つのセクションの検出結果だけを表示します。",
       "healthSeverityFilter": "一つの重大度の検出結果だけを表示します。",
+      "healthSeverityTile": "検出結果にこの重大度の検出結果だけを表示します。",
       "healthSearch": "名前、問題、エリアで検出結果を検索します。",
       "healthAskSelected": "選んだ検出結果を Agent Chat のヘルスチェックのエージェントに送ります。",
       "healthRow": "この検出結果を選んで詳細を表示します。",
@@ -3390,7 +3393,10 @@
       "healthProtectApp": "このアプリの保護モードをオンに戻す承認をキューに入れます。",
       "healthRebuildRoutes": "このデバイスのルート再構築を承認待ちに追加します。",
       "healthReinterviewZwave": "このデバイスの再インタビューを承認待ちに追加します。",
-      "healthRemoveFailed": "停止中のこのデバイスの削除を承認待ちに追加します。"
+      "healthRemoveFailed": "停止中のこのデバイスの削除を承認待ちに追加します。",
+      "healthCopyEntityId": "このエンティティ ID をコピーして、Home Assistant の別の場所に貼り付けます。",
+      "healthAddProvider": "設定の AI プロバイダーを開いてアカウントを追加します。",
+      "healthAccessReopen": "新しいスキャンをせずに、ヘルスアクセスを一時間再開します。"
     },
     "guide": {
       "title": "ガイド",
@@ -3500,25 +3506,33 @@
     },
     "health": {
       "workspace": "ヘルスチェック",
+      "findingsTotal": {
+        "one": "{count} 件の検出結果",
+        "other": "{count} 件の検出結果"
+      },
+      "notableFindings": "注目すべき検出結果",
+      "noteworthy": "注目点",
+      "welcomeTitle": "ヘルススキャンはまだありません",
+      "welcomeText": "{scan} を選択して、家の問題をチェックします。",
+      "accessStatusLabel": "ヘルスアクセスの状態",
+      "accessStatusOn": "{time} までオン",
+      "accessStatusOff": "オフ",
+      "lastScanLabel": "前回のスキャン",
+      "healthSettings": "ヘルスチェックの設定",
       "summaryTitle": "ヘルスチェックの概要",
       "findings": "検出結果",
       "detailsTitle": "検出結果の詳細",
       "ignoredTitle": "無視した検出結果",
       "exclusionsTitle": "ヘルスチェックの除外",
       "turnedOff": "ヘルスチェックは設定でオフになっています。",
-      "accessOff": "ヘルスアクセスはオフです。家をスキャンすると開始します。",
-      "accessOn": "ヘルスチェックのアクセスは {time} までオンです。",
-      "accessExtend": "延長",
-      "accessEnd": "今すぐ終了",
+      "accessExtend": "ヘルスアクセスを延長",
+      "accessEnd": "ヘルスアクセスを終了",
       "scanStart": "ホームをスキャン",
-      "scanRunning": "ホームをスキャン中...",
       "scanCancel": "スキャンをキャンセル",
       "progressWaiting": "待機中",
       "progressRunning": "スキャン中",
       "progressDone": "完了",
       "neverScanned": "このホームはまだスキャンされていません。",
-      "lastScan": "前回のスキャン: {time}。",
-      "lastScanCancelled": "すべてのセクションが終わる前にキャンセルされました。",
       "coverage": "スキャンの対象範囲",
       "coverageScanned": "スキャン済み",
       "coverageOff": "オフ",
@@ -3711,14 +3725,6 @@
         "other": "おそらく問題ない検出結果 {count} 件"
       },
       "fineGroupProblem": "この家では通常と判断されました。確認するにはひとつ選んでください。",
-      "triageModel": {
-        "one": "{model} が {count} 件の検出結果を確認しました。",
-        "other": "{model} が {count} 件の検出結果を確認しました。"
-      },
-      "triageDecision": {
-        "one": "判定モデル {model} が {count} 件の検出結果を判定しました (理由なし)。",
-        "other": "判定モデル {model} が {count} 件の検出結果を判定しました (理由なし)。"
-      },
       "triageUnjudged": {
         "one": "{count} 件の検出結果は確認されませんでした。一覧が長すぎたか、レビューに失敗しました。",
         "other": "{count} 件の検出結果は確認されませんでした。一覧が長すぎたか、レビューに失敗しました。"
@@ -3923,7 +3929,6 @@
       "reviewUnverified": "リリースノートの一部を読めなかったため、この更新は確認されていません。インストール前に読んでください。",
       "evidenceLocation": "場所",
       "evidenceLocations": "場所",
-      "locationCredit": "IP 位置情報の提供:",
       "evidenceUnusual": "通常と異なる",
       "unusualNewCountry": "いつものサインイン場所も自宅も、この国にはありません。",
       "unusualDataCentre": "いつものサインイン場所のどれも使っていない、データセンター、クラウド、または VPN のネットワークです。",
@@ -4004,7 +4009,42 @@
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK タイムアウト",
       "evidenceLastSeen": "最終確認",
-      "evidenceDescription": "Home Assistant の説明"
+      "evidenceDescription": "Home Assistant の説明",
+      "scanningNow": "スキャン中...",
+      "scanPressCancel": "（押すとキャンセル）",
+      "scanFailedLabel": "スキャンに失敗しました",
+      "failureCancelled": "スキャンはキャンセルされました。",
+      "failureAccessEnded": "スキャンが終わる前にヘルスアクセスが終了しました。",
+      "failureTurnedOff": "スキャンが終わる前にヘルスチェックがオフになりました。",
+      "failureRestarted": "スキャンが終わる前に Home Assistant が再起動しました。",
+      "failureNoModel": "使える AI モデルがありません。API プロバイダーを追加するか、ヘルスチェックの設定でモデルを選んでください。",
+      "failureRateLimit": "リクエスト数の上限に達しました。後でもう一度試すか、別のプロバイダーを選んでください。",
+      "failureNetwork": "プロバイダーに接続できませんでした。後でもう一度試すか、別のプロバイダーを選んでください。",
+      "failureAuth": "プロバイダーが API キーを拒否しました。設定でプロバイダーのアカウントを確認してください。",
+      "failureQuota": "プロバイダーのアカウントのクレジットがありません。支払い設定を確認するか、別のプロバイダーを選んでください。",
+      "failureTooLarge": "このモデルにはスキャンが大きすぎます。より長いリクエストを受け付けるモデルを選んでください。",
+      "failureInternal": "問題が発生しました。詳細は Home Assistant のログにあります。",
+      "failureProvider": "プロバイダーがエラーを返しました。後でもう一度試すか、別のプロバイダーを選んでください。",
+      "noProvider": "ヘルスチェックを実行するには、API プロバイダーを追加してください。",
+      "whileScanning": "スキャン中です。スキャンが終わると結果が表示されます。",
+      "copyEntityId": "エンティティ ID をコピー",
+      "cancelling": "キャンセル中...",
+      "addProvider": "API プロバイダーを追加",
+      "rescan": "ホームを再スキャン",
+      "accessTools": "ヘルスアクセスと結果",
+      "copyDeviceId": "デバイス ID をコピー",
+      "copyId": "ID をコピー",
+      "accessExtendShort": "アクセスを延長",
+      "accessReopen": "アクセスを再開",
+      "excludeAll": "すべて",
+      "excludeKindArea": "エリア",
+      "excludeKindLabel": "ラベル",
+      "excludeKindIntegration": "統合",
+      "excludeKindDevice": "デバイス",
+      "excludeKindEntity": "エンティティ",
+      "analyzingPercent": "分析中 ({percent})",
+      "analyzingTime": "数分かかる場合があります。",
+      "analyzingPatience": "しばらくお待ちください。"
     }
   },
   "notification": {

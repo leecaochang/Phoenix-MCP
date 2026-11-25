@@ -9,21 +9,29 @@
 
 智能体只能修复当前扫描的发现，并且只用每个发现自己的修复方式，每项修复都会等待你的批准。如果不想让扫描接触用户、登录会话、令牌、YAML 文件和 Phoenix 自身的密钥，请在[{{label:settings.healthLabel}}](guide:window.settingsHealth#security)中关闭安全检查。
 
-健康检查访问持续一小时。**{{label:health.accessExtend}}** 增加一小时，最多到你同意后的八小时；**{{label:health.accessEnd}}** 会将其停止。如果你在临近结束时才批准某项修复，Phoenix 会取消它，而不是运行它。
+健康检查访问持续一小时。访问进行期间，工具栏上的 **{{label:health.accessExtend}}** 会增加一小时，最多到你同意后的八小时。**{{label:health.accessEnd}}** 会结束它。访问结束后，**{{label:health.accessReopen}}** 会再开启一小时，但不会重新扫描。
+
+修复至少需要剩余 2 分钟的健康检查访问，较慢的修复需要更多时间。如果你在剩余时间更少时批准修复，Phoenix 会取消它，而不是运行它。
 
 只有你能使用你的健康检查访问，其他管理员各自开始自己的访问权限。如果你不再是管理员，它会提前结束，但 Home Assistant 重启不会结束它。它结束时，Phoenix 会取消它仍在等待批准的修复。
 
 ## 扫描 {#scan}
 
-**{{label:health.scanStart}}** 按部分逐一检查整个家，并显示每个部分的进度。**{{label:health.scanCancel}}** 会将其停止。已完成的部分保留新结果，其余部分保留之前的结果。整个家同一时间只运行一次扫描。
+第一次扫描前，请选择大的 **{{label:health.scanStart}}** 按钮。如果尚未设置 AI 提供商账户，窗口会改为请你添加一个，因为每次扫描都需要 AI 模型。之后，请选择工具栏上的 **{{label:health.rescan}}**。
 
-健康模型审阅发现时，窗口会显示“{{label:health.analyzing}}”。之后结果会取代进度。
+扫描会按部分逐一检查整个家，并在一颗跳动的心下方显示每个部分的进度。选择这颗心即可取消扫描。整个家同一时间只运行一次扫描。
+
+健康模型审阅发现时，这颗心会显示“{{label:health.analyzing}}”以及审阅的进度。Phoenix 根据同一模型上次所用的时间来估算进度。审阅通常需要几分钟，在家里运行的模型服务器上会久得多。
+
+只有完成的扫描才会替换结果。如果你取消扫描、AI 模型调用失败或健康检查访问结束，之前的结果会恢复，“{{label:health.scanFailedLabel}}”会说明原因。取消或模型调用失败也会结束你的健康检查访问。遇到临时故障（例如速率限制）时，Phoenix 会再尝试一次模型请求。
 
 扫描只读取。每个部分最多有 90 秒完成。
 
 ## 结果 {#results}
 
-计数显示每种严重程度各有多少未处理的发现，以及有多少为“{{label:health.verdictExpected}}”。扫描后，健康模型会写一段简短摘要，显示在计数下方的“{{label:health.summaryHeading}}”下。
+磁贴显示每种严重程度各有多少未处理的发现，以及有多少为“{{label:health.verdictExpected}}”。选择某个磁贴，可在“{{label:health.findings}}”中只显示这些发现；再次选择则显示全部。
+
+在“{{label:health.summaryHeading}}”下，健康模型会列出最重要的“{{label:health.severityHigh}}”和“{{label:health.severityMedium}}”问题，然后列出最多五项“{{label:health.noteworthy}}”要做的事。图标显示每一项涉及的内容，例如某个集成的标志或某个自动化。最后一项说明上次扫描中有多少问题已经消失。
 
 展开 **{{label:health.coverage}}** 可查看每个部分检查了多少项。显示为“{{label:health.coverageOff}}”或“{{label:health.coverageSkipped}}”的部分这次没有任何发现。显示为“{{label:health.coverageTimedOut}}”的部分保留之前的发现，并标为“{{label:health.statusNotScanned}}”。
 
@@ -33,7 +41,7 @@
 
 ## 审阅 {#review}
 
-扫描结束后，健康模型会审阅这些发现。请在[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中选择该模型。扫描规则只能看出某个读数对房间来说不可能，但模型能看出它来自烤箱。
+扫描结束后，健康模型会审阅这些发现。请在[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中选择该模型。如果它的账户已不存在，审阅会使用 {{label:shell.agentChat}} 的模型。扫描规则只能看出某个读数对房间来说不可能，但模型能看出它来自烤箱。
 
 对每个发现，模型会给出一句理由和一个判断：“{{label:health.verdictReal}}”、对这个家来说“{{label:health.verdictExpected}}”，或“{{label:health.verdictUnsure}}”。它也可以调高或调低严重程度。
 
@@ -41,12 +49,14 @@
 
 列表很长时，Phoenix 会最多分成四个请求同时发送。放不下的发现保持未审阅，窗口会显示有多少个。
 
-一个原因能解释多个发现时，模型会在“{{label:health.causesTitle}}”下指出它。例如，一台网络存储离线后，它的备份和硬盘传感器也随之出问题。展开原因下方的数量即可列出它涵盖的发现。
+一个原因能解释多个发现时，模型会在“{{label:health.causesTitle}}”下指出它。例如，一台网络存储离线后，它的备份和硬盘传感器也随之出问题。展开原因下方的数量即可列出它涵盖的发现。选择某个名称可打开该项在 Home Assistant 中的页面，选择它的复制按钮可复制其 ID。
 
-如果[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)和 {{label:shell.agentChat}} 都没有 AI 模型，[决策提供商](guide:window.settingsProviders#decision-provider)会给出不带理由的判断。如果也没有决策提供商，就只按扫描规则排序，窗口会说明这一点。
+如果无法读取健康模型的审阅，[决策提供商](guide:window.settingsProviders#decision-provider)会给出不带理由的判断。如果也没有决策提供商，就只按扫描规则排序，窗口会说明这一点。
 
 审阅还会读取自动化驱动每个设备的方式：直接控制、通过场景或脚本，或者按区域、楼层、标签或设备。
 
-当多个自动化在同一设备上相互抵消，或在同一时间重复同一操作时，它会报告一个“{{label:health.sectionControl}}”发现。例如，日落时把同一盏灯开了又关的自动化属于冲突，而一个时间开、另一个时间关属于正常。没有 AI 模型时，“{{label:health.coverage}}”会把此部分显示为“{{label:health.coverageSkipped}}”。
+当多个自动化在同一设备上相互抵消，或在同一时间重复同一操作时，它会报告一个“{{label:health.sectionControl}}”发现。例如，一个自动化在日落时开灯、另一个在日落时关同一盏灯，它们就属于冲突。一个时间开、另一个时间关属于正常。
+
+如果 Phoenix 无法读取模型的回答，“{{label:health.coverage}}”会把“{{label:health.sectionControl}}”显示为“{{label:health.coverageSkipped}}”。
 
 你自己从仪表板或用语音运行的场景和脚本也会计入。如果某个自动化在不久后反复撤销它们，例如每隔几分钟或有人移动时，就属于冲突。在固定就寝时间关闭设备的自动化不算。

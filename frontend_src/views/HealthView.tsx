@@ -14,16 +14,20 @@ import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from
 import { api, currentHass } from "../api";
 import { BusySelect } from "../components/BusyButton";
 import { ErrorMsg, Loading, ResultCount } from "../components/common";
-import { Modal } from "../components/Modal";
 import { HealthChart } from "../components/HealthChart";
+import { SubjectIcons } from "../components/HealthSubjectIcon";
 import { compareStrings, displayedLanguage, localeNumber, t, tn } from "../i18n";
-import { regionName } from "../i18n/format";
+import { localeClock, localePercent, regionName } from "../i18n/format";
 import { SEVERITY_ORDER, useHealth, type HealthState } from "../shell/health";
+import { useSettings } from "../shell/settings";
+import { HEALTH_SETTINGS_EVENT } from "../utils/health_bridge";
 import { useOnToolbar, useToolbarTools, type ToolGroup } from "../shell/tools";
 import { InlineTools, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "../shell/windowTools";
 import type { AgentCliInstance, EntityTree, HealthExclusions, HealthFinding, HealthPlaces, HealthReport, HealthSeries, HealthSettings } from "../types";
 import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
+import { CopyButton } from "../ui/CopyButton";
 import { Icon, type IconName } from "../ui/Icon";
+import { useClickAway } from "../ui/useClickAway";
 import { Disclosure } from "../ui/Disclosure";
 import { MenuButton, type MenuEntry } from "../ui/Menu";
 import { NumberField } from "../ui/NumberField";
@@ -371,19 +375,199 @@ function statusText(finding: HealthFinding): string {
 
 // ---- Health Summary ------------------------------------------------------------------------
 
-/** The one row of Health actions: access, the scan, and clearing its results. */
-function HealthActions({ h, onClear }: { h: HealthState; onClear: () => void }) {
-  const active = !!h.grant?.active;
+/** Before the first scan: a short welcome and one large Scan the Home button, or, with no provider account, what to add first. */
+function HealthWelcome({ h }: { h: HealthState }) {
+  const iconsOnly = useContext(DisplayModeContext) === "icons";
+  const settings = useSettings();
+  const label = t("health.scanStart");
+  if (h.report?.providers === 0) {
+    const add = t("health.addProvider");
+    return (
+      <div className="phx-health-welcome" data-guide="window.healthSummary#scan">
+        <h3 className="phx-health-welcome-title">{t("health.welcomeTitle")}</h3>
+        <p className="phx-health-welcome-text">{t("health.noProvider")}</p>
+        <button type="button" className={`phx-health-scan-button${iconsOnly ? " is-icon-only" : ""}`} data-help="help.healthAddProvider"
+          title={add} aria-label={iconsOnly ? add : undefined} onClick={() => settings?.reveal("providerAdd")}>
+          <Icon name="add" size={40} />
+          {!iconsOnly && <span>{add}</span>}
+        </button>
+      </div>
+    );
+  }
   return (
-    <div className="phx-health-actions-row">
-      {h.scanning
-        ? <ActionButton icon="close" label={t("health.scanCancel")} help="help.healthScanCancel" busy={h.busy === "cancel"} onClick={() => void h.cancelScan()} />
-        : <ActionButton icon="scan" label={t("health.scanStart")} help="help.healthScanStart" onClick={() => void h.startScan()} />}
-      {active && <ActionButton icon="timer" label={t("health.accessExtend")} help="help.healthAccessExtend" busy={h.busy === "extend"} onClick={() => void h.extend()} />}
-      {active && <ActionButton icon="timerOff" label={t("health.accessEnd")} help="help.healthAccessEnd" busy={h.busy === "end"} onClick={() => void h.end()} />}
-      <ActionButton icon="clearList" label={t("health.clearResults")} help="help.healthClearResults" busy={h.busy === "clear"}
-        disabled={h.scanning || !h.report?.scan} onClick={onClear} />
+    <div className="phx-health-welcome" data-guide="window.healthSummary#scan">
+      <h3 className="phx-health-welcome-title">{t("health.welcomeTitle")}</h3>
+      <p className="phx-health-welcome-text">{t("health.welcomeText", { scan: label })}</p>
+      <button type="button" className={`phx-health-scan-button${iconsOnly ? " is-icon-only" : ""}`} data-help="help.healthScanStart"
+        title={label} aria-label={iconsOnly ? label : undefined} onClick={() => void h.startScan()}>
+        <Icon name="scan" size={40} />
+        {!iconsOnly && <span>{label}</span>}
+      </button>
     </div>
+  );
+}
+
+/** A red heart whose pulse line is swept by a highlight from left to right, like a heart monitor. */
+function PulsingHeart({ size }: { size: number }) {
+  const pulse = "M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27";
+  return (
+    <svg className="phx-pulsing-heart" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path className="phx-pulsing-heart-body" d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />
+      <path className="phx-pulsing-heart-line" d={pulse} pathLength={100} />
+      <path className="phx-pulsing-heart-trace" d={pulse} pathLength={100} />
+    </svg>
+  );
+}
+
+/**
+ * How far the model's review is: its steps (the findings' review is one or a few long calls, then the
+ * control review and the summary), or the time it has run against how long this model took last time,
+ * whichever is further. By time it reaches 90% when that time is up, then keeps creeping toward 99%, so
+ * a slower review never looks stuck; only the end shows 100%.
+ */
+function reviewPercent(scan: HealthState["scan"]): number | null {
+  if (typeof scan?.review !== "number") return null;
+  const started = scan.review_started ? Date.parse(scan.review_started) : NaN;
+  const expected = scan.review_expected ?? 0;
+  const ratio = Number.isFinite(started) && expected > 0 ? Math.max(0, (Date.now() - started) / 1000 / expected) : 0;
+  const byTime = ratio <= 1 ? 90 * ratio : 90 + 9 * (1 - Math.exp(-(ratio - 1)));
+  return Math.min(99, Math.max(scan.review, Math.floor(byTime)));
+}
+
+/** While a scan runs: the large button in Scan the Home's place, which cancels the scan. */
+function HealthScanning({ h }: { h: HealthState }) {
+  const iconsOnly = useContext(DisplayModeContext) === "icons";
+  const status = h.scan?.status;
+  // Once the model reviews, the label never goes back to scanning; a stop reads as cancelling until the report is back.
+  const analyzing = !h.cancelling && (status === "summarizing" || status === "done");
+  const review = reviewPercent(h.scan);
+  const label = h.cancelling || status === "cancelled" || status === "failed" ? t("health.cancelling")
+    : analyzing ? (review !== null ? t("health.analyzingPercent", { percent: localePercent(status === "done" ? 100 : review) }) : t("health.analyzing"))
+    : t("health.scanningNow");
+  const cancel = t("health.scanPressCancel");
+  return (
+    <div className="phx-health-welcome phx-health-scanning" data-guide="window.healthSummary#scan">
+      <button type="button" className={`phx-health-scan-button is-scanning${iconsOnly ? " is-icon-only" : ""}`} data-help="help.healthScanCancel"
+        title={h.cancelling ? label : cancel} aria-label={h.cancelling ? label : `${label} ${cancel}`} disabled={h.cancelling} onClick={() => void h.cancelScan()}>
+        <PulsingHeart size={iconsOnly ? 48 : 44} />
+        {!iconsOnly && <span className="phx-health-scan-button-label">{label}</span>}
+        {!iconsOnly && !h.cancelling && <span className="phx-health-scan-button-hint">{cancel}</span>}
+      </button>
+      {/* The model's review is most of a scan's wait, often minutes. */}
+      {analyzing && <p className="phx-health-scan-patience">{t("health.analyzingTime")}<br />{t("health.analyzingPatience")}</p>}
+    </div>
+  );
+}
+
+const SUMMARY_GROUPS = [
+  { key: "high", icon: "error", label: "health.severityHigh" },
+  { key: "medium", icon: "warning", label: "health.severityMedium" },
+  { key: "noteworthy", icon: "noteworthy", label: "health.noteworthy" },
+] as const;
+
+/**
+ * The scan in brief: how many open findings, then the Health model's notable findings under High,
+ * Medium and Noteworthy, each item led by icons of what it is about. A summary written before
+ * items existed shows as its paragraphs.
+ */
+function HealthSummaryCard({ report, total }: { report: HealthReport; total: number }) {
+  const summary = report.summary;
+  const gone = report.resolved.length;
+  const byRef = new Map(report.findings.map((f) => [f.ref, f]));
+  const about = (refs: string[]) => refs.map((ref) => byRef.get(ref)).filter((f): f is HealthFinding => !!f);
+  const items = summary?.items;
+  const groups = items ? SUMMARY_GROUPS.filter((group) => (items[group.key]?.length ?? 0) > 0) : [];
+  return (
+    <section className="phx-health-summary-card" aria-labelledby="health-summary-heading" data-guide="window.healthSummary#results">
+      <h3 className="phx-health-summary-title" id="health-summary-heading">{t("health.summaryHeading")}</h3>
+      <p className="phx-health-summary-total">{tn("health.findingsTotal", total, { count: localeNumber(total) })}</p>
+      {groups.length > 0 && <>
+        <h4 className="phx-health-notable">{t("health.notableFindings")}</h4>
+        {groups.map((group) => (
+          <div key={group.key} className={`phx-health-notable-group phx-health-${group.key}`}>
+            <p className="phx-health-notable-label"><Icon name={group.icon} size={16} />{t(group.label)}</p>
+            <ul className="phx-health-notable-items">
+              {items![group.key]!.map((item, i) => (
+                <li key={i}>
+                  <SubjectIcons findings={about(item.refs)} />
+                  <span>{item.text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </>}
+      {!items && summary?.text && <>
+        <h4 className="phx-health-notable">{t("health.notableFindings")}</h4>
+        {summary.text.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean).map((part, i) => <p key={i} className="phx-health-summary-text">{part}</p>)}
+      </>}
+      {gone > 0 && (
+        <ul className="phx-health-notable-items phx-health-gone">
+          <li>
+            <span className="phx-subject-icons" data-slots={2}><span className="phx-subject-icon"><Icon name="success" size={16} /></span></span>
+            <span>{tn("health.resolvedCount", gone, { count: localeNumber(gone) })}</span>
+          </li>
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Why a scan that did not finish stopped, by the reason the server kept. */
+const FAILURE_KEYS: Record<string, string> = {
+  cancelled: "health.failureCancelled", access_ended: "health.failureAccessEnded", turned_off: "health.failureTurnedOff",
+  restarted: "health.failureRestarted", no_model: "health.failureNoModel", rate_limit: "health.failureRateLimit",
+  network: "health.failureNetwork", auth: "health.failureAuth", quota: "health.failureQuota", too_large: "health.failureTooLarge",
+  internal_error: "health.failureInternal",
+};
+
+/** Health access and the last finished scan, one labelled line each, and why the newest scan failed. */
+function HealthStatus({ h }: { h: HealthState }) {
+  const scan = h.report?.scan;
+  const failure = h.scanning ? null : h.report?.failure;
+  return (
+    <dl className="phx-health-status">
+      <div>
+        <dt>{t("health.accessStatusLabel")}</dt>
+        <dd>{h.grant?.active ? t("health.accessStatusOn", { time: h.grant.expires_at ? localeClock(h.grant.expires_at) : "" }) : t("health.accessStatusOff")}</dd>
+      </div>
+      {scan && (
+        <div>
+          <dt>{t("health.lastScanLabel")}</dt>
+          <dd>{formatDateTime(scan.finished_at)}</dd>
+        </div>
+      )}
+      {failure && (
+        <div className="phx-health-failure">
+          <dt><Icon name="warning" size={16} />{t("health.scanFailedLabel")}</dt>
+          <dd title={[formatDateTime(failure.at), failure.detail].filter(Boolean).join("\n")}>{t(FAILURE_KEYS[failure.reason] ?? "health.failureProvider")}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+/** How many open findings the last scan has at each severity, as large tiles; one shows those findings in Findings. */
+function HealthTiles({ counts, fine, shown, onShow }: { counts: Record<string, number>; fine: number; shown: string; onShow: (severity: string) => void }) {
+  const tiles = [
+    ...(["high", "medium", "low"] as const).map((severity) => ({
+      key: severity, icon: SEVERITY_ICONS[severity] ?? "info", label: t(SEVERITY_KEYS[severity] ?? "health.severityLow"), count: counts[severity] ?? 0,
+    })),
+    ...(fine > 0 ? [{ key: "fine", icon: "success" as IconName, label: t("health.verdictExpected"), count: fine }] : []),
+  ];
+  return (
+    <ul className="phx-health-tiles" aria-label={t("health.findings")}>
+      {tiles.map((tile) => (
+        <li key={tile.key}>
+          <button type="button" className={`phx-health-tile phx-health-${tile.key}${tile.count ? "" : " is-zero"}`} disabled={!tile.count}
+            aria-pressed={shown === tile.key} data-help="help.healthSeverityTile" onClick={() => onShow(tile.key)}>
+            <Icon name={tile.icon} size={22} />
+            <span className="phx-health-tile-count">{localeNumber(tile.count)}</span>
+            <span className="phx-health-tile-label">{tile.label}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -395,8 +579,8 @@ const PROGRESS_ICONS: Record<string, IconName> = {
 function ScanProgress({ h }: { h: HealthState }) {
   const analyzing = h.scan?.status === "summarizing";
   return (
-    <div className="phx-health-scan" data-guide="window.healthSummary#scan">
-      <p className="phx-health-busy" role="status"><span className="spinner phx-spinner-inline" aria-hidden="true" />{t(analyzing ? "health.analyzing" : "health.scanRunning")}</p>
+    <div className="phx-health-scan">
+      <p className="sr-only" role="status">{t(analyzing ? "health.analyzing" : "health.scanningNow")}</p>
       <ul className="phx-health-progress">
         {Object.entries(h.scan?.sections ?? {}).map(([name, state]) => (
           <li key={name} className={`phx-health-progress-${state}`}>
@@ -415,23 +599,24 @@ function TriageNote({ report }: { report: HealthReport | null }) {
   const triage = report?.scan?.triage;
   if (!triage) return null;
   if (!triage.by) return <p className="conversation-secondary" data-guide="window.healthSummary#review">{t("health.triageNone")}</p>;
-  const names = new Map((report?.findings ?? []).map((f) => [f.ref, f.name]));
+  const byRef = new Map((report?.findings ?? []).map((f) => [f.ref, f]));
+  if (!(triage.unjudged ?? 0) && !(triage.causes?.length ?? 0)) return null;
   return (
     <div className="phx-health-triage" data-guide="window.healthSummary#review">
-      <p className="conversation-secondary">
-        {tn(triage.by === "decision" ? "health.triageDecision" : "health.triageModel", triage.judged ?? 0, { model: triage.model ?? "" })}
-        {(triage.unjudged ?? 0) > 0 && <> {tn("health.triageUnjudged", triage.unjudged ?? 0)}</>}
-      </p>
+      {(triage.unjudged ?? 0) > 0 && <p className="conversation-secondary">{tn("health.triageUnjudged", triage.unjudged ?? 0)}</p>}
       {(triage.causes?.length ?? 0) > 0 && (
         <section className="phx-health-causes" aria-labelledby="health-causes-title">
           <h4 className="phx-health-heading" id="health-causes-title">{t("health.causesTitle")}</h4>
           {triage.causes!.map((cause, i) => (
             <div key={i} className="phx-health-cause">
-              <p><strong>{cause.cause}</strong></p>
+              <p className="phx-health-cause-text"><SubjectIcons findings={cause.refs.map((ref) => byRef.get(ref)).filter((f): f is HealthFinding => !!f)} /><strong>{cause.cause}</strong></p>
               <details>
                 <summary>{tn("health.causeFindings", cause.refs.length)}</summary>
                 <ul className="phx-health-cause-findings">
-                  {cause.refs.map((ref) => <li key={ref}>{names.get(ref) ?? ref}</li>)}
+                  {cause.refs.map((ref) => {
+                    const member = byRef.get(ref);
+                    return <li key={ref}>{member ? <><SubjectIcons findings={[member]} most={1} /><FindingName finding={member} /></> : ref}</li>;
+                  })}
                 </ul>
               </details>
             </div>
@@ -439,6 +624,50 @@ function TriageNote({ report }: { report: HealthReport | null }) {
         </section>
       )}
     </div>
+  );
+}
+
+const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+
+/** Opens a Home Assistant page inside Home Assistant, as its own links do. */
+function openHaPage(event: MouseEvent, path: string) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  window.history.pushState(null, "", path);
+  window.dispatchEvent(new CustomEvent("location-changed"));
+}
+
+/**
+ * What a finding's copy button copies: an entity ID where there is one (an automation, script or scene
+ * found by its config id is looked up in Home Assistant's states), else a device's ID, else the
+ * object's own id, such as a dashboard's path. Nothing for people, sign-ins or tokens.
+ */
+function copyTarget(finding: HealthFinding): { text: string; label: string } | null {
+  const id = finding.object_id;
+  if (!id || SECURITY_SECTIONS.has(finding.section) || finding.agent_hidden) return null;
+  if (ENTITY_ID.test(id)) return { text: id, label: t("health.copyEntityId") };
+  if (finding.object_kind === "device") return { text: id, label: t("health.copyDeviceId") };
+  if (["automation", "script", "scene"].includes(finding.object_kind)) {
+    const states = (currentHass() as { states?: Record<string, { attributes?: Record<string, unknown> }> } | null)?.states ?? {};
+    const direct = `${finding.object_kind}.${id}`;
+    const entity = finding.object_kind === "script" && states[direct] ? direct
+      : Object.keys(states).find((entityId) => entityId.startsWith(`${finding.object_kind}.`) && states[entityId].attributes?.id === id);
+    if (entity) return { text: entity, label: t("health.copyEntityId") };
+  }
+  return { text: id, label: t("health.copyId") };
+}
+
+/** A finding's name, linked to where Home Assistant shows it, with a copy button for its ID. */
+function FindingName({ finding }: { finding: HealthFinding }) {
+  const path = haPath(finding);
+  const copy = copyTarget(finding);
+  return (
+    <span className="phx-health-finding-ref">
+      {path
+        ? <a href={path} onClick={(event) => openHaPage(event.nativeEvent, path)}>{finding.name || finding.object_id}</a>
+        : <span>{finding.name || finding.object_id}</span>}
+      {copy && <CopyButton text={copy.text} label={copy.label} help="help.healthCopyEntityId" />}
+    </span>
   );
 }
 
@@ -466,7 +695,17 @@ function SentToModel({ report }: { report: HealthReport }) {
 
 export function HealthSummaryWindow() {
   const h = useHealth();
-  const [clearing, setClearing] = useState(false);
+  const ensureOpen = useEnsureOpen();
+  // The severity Findings shows, while its filters apply: that tile is on.
+  const filtersApply = !useOnToolbar() || !!h?.findingsFiltersOpen;
+  const tileShown = filtersApply ? h?.findingsSeverity ?? "" : "";
+  // Rescan the Home leads the workspace toolbar once a scan exists; before it, the welcome has Scan the Home.
+  const scanGroups: ToolGroup[] = h?.enabled && h.report?.scan ? [{
+    id: "healthScan",
+    label: t("health.summaryTitle"),
+    tools: [{ id: "rescan", label: t("health.rescan"), icon: "scan", help: "help.healthScanStart", disabled: h.scanning, onSelect: () => void h.startScan() }],
+  }] : [];
+  const scanOnToolbar = useToolbarTools(scanGroups);
   if (!h) return null;
   if (!h.enabled) return <p className="audit-empty">{t("health.turnedOff")}</p>;
   const report = h.report;
@@ -478,43 +717,26 @@ export function HealthSummaryWindow() {
     if (finding.verdict === "expected") fine += 1;
     else counts[finding.severity] = (counts[finding.severity] ?? 0) + 1;
   }
+  const total = fine + Object.values(counts).reduce((sum, n) => sum + n, 0);
   return (
     <div className="phx-health-summary" data-guide="window.healthSummary">
-      <HealthActions h={h} onClear={() => setClearing(true)} />
-      <p className="conversation-secondary">{h.grant?.active ? t("health.accessOn", { time: formatDateTime(h.grant.expires_at) }) : t("health.accessOff")}</p>
+      {!scanOnToolbar && scanGroups.length > 0 && <InlineTools groups={scanGroups} />}
+      {(scan || h.scanning || h.grant?.active || h.report?.failure) && <HealthStatus h={h} />}
       {h.actionError && <ErrorMsg msg={h.actionError} />}
       {h.error && <ErrorMsg msg={h.error} />}
-      {clearing && (
-        <Modal titleId="health-clear-title" onClose={() => setClearing(false)}>
-          <h3 className="modal-title" id="health-clear-title">{t("health.clearTitle")}</h3>
-          <p className="modal-body-text">{t("health.clearBody")}</p>
-          <div className="modal-actions">
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setClearing(false)}>{t("common.cancel")}</button>
-            <ActionButton icon="clearList" label={t("health.clearResults")} className="btn btn-danger btn-sm"
-              onClick={() => { setClearing(false); void h.clearResults(); }} />
-          </div>
-        </Modal>
-      )}
-      {h.scanning ? <ScanProgress h={h} /> : (
+      {h.scanning ? <><HealthScanning h={h} /><ScanProgress h={h} /></> : (
         <>
       {h.loading && !report && <Loading />}
-      {report && !scan && <p className="audit-empty">{t("health.neverScanned")}</p>}
+      {report && !scan && <HealthWelcome h={h} />}
       {scan && (
         <>
-          <p className="conversation-secondary">{t("health.lastScan", { time: formatDateTime(scan.finished_at) })}{scan.cancelled ? ` ${t("health.lastScanCancelled")}` : ""}</p>
-          <div className="phx-health-counts">
-            {(["high", "medium", "low"] as const).map((severity) => (
-              <span key={severity} className="phx-health-count"><SeverityChip severity={severity} /> {localeNumber(counts[severity] ?? 0)}</span>
-            ))}
-            {fine > 0 && <span className="phx-health-count"><FineChip /> {localeNumber(fine)}</span>}
-          </div>
-          {report?.summary?.text && (
-            <section className="phx-health-model-summary" aria-labelledby="health-summary-heading">
-              <h4 className="phx-health-heading" id="health-summary-heading">{t("health.summaryHeading")}</h4>
-              {report.summary.text.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean)
-                .map((part, i) => <p key={i}>{part}</p>)}
-            </section>
-          )}
+          <HealthTiles counts={counts} fine={fine} shown={tileShown} onShow={(severity) => {
+            // The tile that is on turns the filter off again.
+            if (severity === tileShown) { h.setFindingsSeverity(""); return; }
+            h.chooseTile(severity);
+            ensureOpen("healthFindings");
+          }} />
+          {report && <HealthSummaryCard report={report} total={total} />}
           <TriageNote report={report} />
           <Disclosure title={t("health.coverage")} guide="window.healthSummary#results" help="help.healthCoverage">
             <dl className="phx-health-coverage">
@@ -531,7 +753,6 @@ export function HealthSummaryWindow() {
             </dl>
           </Disclosure>
           {report && <SentToModel report={report} />}
-          {(report?.resolved.length ?? 0) > 0 && <p className="conversation-secondary">{tn("health.resolvedCount", report!.resolved.length)}</p>}
         </>
       )}
         </>
@@ -542,6 +763,25 @@ export function HealthSummaryWindow() {
 
 // ---- Findings -----------------------------------------------------------------------------
 
+/** Health access (re-opened after it ended, or extended and ended while it runs) and clearing the results: a group of its own, after a divider. */
+function accessTools(h: HealthState): ToolGroup[] {
+  const active = !!h.grant?.active;
+  const tools: ToolGroup["tools"] = [
+    // Access that ended can start again on its own, after consent, without a new scan.
+    ...(!active && h.report?.scan ? [
+      { id: "reopen", label: t("health.accessReopen"), icon: "timer" as IconName, help: "help.healthAccessReopen", disabled: h.busy === "grant", onSelect: () => h.requestAccess() },
+    ] : []),
+    ...(active ? [
+      { id: "extend", label: t("health.accessExtend"), short: t("health.accessExtendShort"), icon: "timer" as IconName, help: "help.healthAccessExtend", disabled: h.busy === "extend", onSelect: () => void h.extend() },
+      { id: "end", label: t("health.accessEnd"), icon: "timerOff" as IconName, help: "help.healthAccessEnd", disabled: h.busy === "end", onSelect: () => void h.end() },
+    ] : []),
+    ...(h.report?.scan ? [
+      { id: "clear", label: t("health.clearResults"), icon: "clearList" as IconName, help: "help.healthClearResults", disabled: h.scanning || h.busy === "clear", onSelect: h.askClear },
+    ] : []),
+  ];
+  return tools.length ? [{ id: "healthAccess", label: t("health.accessTools"), tools }] : [];
+}
+
 export function HealthFindingsWindow() {
   const h = useHealth();
   useWorkspaceReset(() => h?.select(null));
@@ -550,36 +790,53 @@ export function HealthFindingsWindow() {
   const exclusionsWindow = useWindowToggle("healthExclusions", true);
   const settingsWindow = useWindowToggle("settingsHealth", true);
   const [section, setSection] = useState("");
-  const [severity, setSeverity] = useState("");
+  // Shared with Health Summary, whose tiles show one severity here.
+  const severity = h?.findingsSeverity ?? "";
+  const setSeverity = (value: string) => h?.setFindingsSeverity(value);
   const [search, setSearch] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersOpen = !!h?.findingsFiltersOpen;
+  const setFiltersOpen = (open: boolean | ((was: boolean) => boolean)) => h?.setFindingsFiltersOpen(typeof open === "function" ? open(filtersOpen) : open);
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const filtersApply = !useOnToolbar() || filtersOpen;
   const activeFilters = filtersApply ? (section ? 1 : 0) + (severity ? 1 : 0) + (search.trim() ? 1 : 0) : 0;
+  // A tile chosen in Health Summary shows its severity alone, so the other filters clear.
+  const tileChoices = h?.tileChoices ?? 0;
+  const seenChoices = useRef(tileChoices);
+  useEffect(() => {
+    if (tileChoices === seenChoices.current) return;
+    seenChoices.current = tileChoices;
+    setSection("");
+    setSearch("");
+  }, [tileChoices]);
   const groups: ToolGroup[] = h ? [{
     id: "health",
     label: t("health.findings"),
     tools: [
       { id: "filters", label: activeFilters ? t("logs.filtersCount", { count: localeNumber(activeFilters) }) : t("logs.filters"), short: t("logs.filters"),
         icon: "filter", help: "help.filters", pressed: filtersOpen, badge: activeFilters || undefined, onSelect: () => setFiltersOpen((open) => !open) },
-      { id: "select", label: t("health.selectMany"), icon: "selectMultiple", help: "help.healthSelectMany", pressed: selecting,
-        onSelect: () => { setSelecting((on) => !on); setPicked(new Set()); } },
-      { id: "ignored", label: t("health.ignoredTitle"), icon: "ignore", help: "help.healthIgnoredOpen", pressed: !!ignoredWindow?.open, onSelect: () => ignoredWindow?.toggle() },
+      // Selecting needs findings from a finished scan; Ignored Findings needs one ignored, or its window open.
+      ...(h.report?.scan ? [{ id: "select", label: t("health.selectMany"), icon: "selectMultiple" as IconName, help: "help.healthSelectMany", pressed: selecting,
+        onSelect: () => { setSelecting((on) => !on); setPicked(new Set()); } }] : []),
+      ...(h.report?.findings.some((f) => f.ignored) || ignoredWindow?.open ? [{ id: "ignored", label: t("health.ignoredTitle"), icon: "ignore" as IconName,
+        help: "help.healthIgnoredOpen", pressed: !!ignoredWindow?.open, onSelect: () => ignoredWindow?.toggle() }] : []),
       { id: "exclusions", label: t("health.exclusionsTitle"), icon: "clearFilters", help: "help.healthExclusionsOpen", pressed: !!exclusionsWindow?.open, onSelect: () => exclusionsWindow?.toggle() },
-      { id: "settings", label: t("shell.tabSettings"), icon: "settings", help: "help.healthSettingsOpen", pressed: !!settingsWindow?.open, onSelect: () => settingsWindow?.toggle() },
+      { id: "settings", label: t("health.healthSettings"), icon: "settings", help: "help.healthSettingsOpen", pressed: !!settingsWindow?.open, onSelect: () => settingsWindow?.toggle() },
     ],
-  }] : [];
+  }, ...accessTools(h)] : [];
   const onToolbar = useToolbarTools(groups);
   const rows = useMemo(() => {
     const visible = (h?.report?.findings ?? []).filter((f) => !f.ignored);
     const filtered = !filtersApply ? visible : visible.filter((f) => (!section || f.section === section)
-      && (!severity || f.severity === severity)
+      // Probably fine is its own choice, as on Health Summary's tiles, and the severities leave it out.
+      && (!severity || (severity === "fine" ? f.verdict === "expected" : f.severity === severity && f.verdict !== "expected"))
       && matchesListSearch(`${f.name} ${f.object_id} ${sectionLabel(f.section)} ${problemText(f)} ${f.area ?? ""}`, search));
     return rowsOf(filtered);
   }, [h?.report, filtersApply, section, severity, search]);
   if (!h) return null;
   if (!h.enabled) return <p className="audit-empty">{t("health.turnedOff")}</p>;
+  // The last results stay out of sight while a scan runs, and come back if it does not finish.
+  if (h.scanning) return <p className="audit-empty">{t("health.whileScanning")}</p>;
   const showFilters = !onToolbar || filtersOpen;
   const columns: Column<Row>[] = [
     { id: "severity", label: t("health.colSeverity"), width: 110, sortValue: (r) => (r.key === FINE_KEY ? 4 : SEVERITY_ORDER[r.severity] ?? 3),
@@ -604,6 +861,7 @@ export function HealthFindingsWindow() {
           <select className="input input-auto" data-help="help.healthSeverityFilter" value={severity} onChange={(e) => setSeverity(e.target.value)} aria-label={t("health.colSeverity")}>
             <option value="">{t("health.allSeverities")}</option>
             {(["high", "medium", "low"] as const).map((s) => <option key={s} value={s}>{t(SEVERITY_KEYS[s])}</option>)}
+            <option value="fine">{t("health.verdictExpected")}</option>
           </select>
         </div>
         <div className="filter-row">
@@ -651,13 +909,27 @@ export function HealthFindingsWindow() {
 
 // ---- Finding Details ----------------------------------------------------------------------
 
+/**
+ * An automation's, script's or scene's own editor, from its entity ID: a script's id is its object id;
+ * an automation's or scene's is the `id` attribute Home Assistant gives one it can edit. One without an
+ * id (written in YAML without one) opens its list, searched for it.
+ */
+function editorPath(kind: string, entityId: string): string {
+  const states = (currentHass() as { states?: Record<string, { attributes?: Record<string, unknown> }> } | null)?.states ?? {};
+  const objectId = entityId.startsWith(`${kind}.`) ? entityId.slice(kind.length + 1) : entityId;
+  const configId = kind === "script" ? objectId : states[entityId]?.attributes?.id;
+  return typeof configId === "string" && configId
+    ? `/config/${kind}/edit/${encodeURIComponent(configId)}`
+    : `/config/${kind}/dashboard?search=${encodeURIComponent(entityId)}`;
+}
+
 /** Where Home Assistant shows this finding's object, by the kind of object it is. */
 function haPath(finding: HealthFinding): string | null {
   const id = encodeURIComponent(finding.object_id);
   if (finding.section === "references") {
     // A reference holder's id is its config id, or a dashboard's url path.
     switch (finding.object_kind) {
-      case "automation": case "script": case "scene": return finding.fix ? `/config/${finding.object_kind}/edit/${id}` : `/config/${finding.object_kind}/dashboard`;
+      case "automation": case "script": case "scene": return `/config/${finding.object_kind}/edit/${id}`;
       case "dashboard": return `/${id}`;
       case "group": return `/config/entities?search=${encodeURIComponent(`group.${finding.object_id}`)}`;
       case "config_entry": return "/config/helpers";
@@ -697,8 +969,7 @@ function haPath(finding: HealthFinding): string | null {
   switch (finding.object_kind) {
     case "device": return `/config/devices/device/${id}`;
     case "entry": return `/config/integrations/integration/${encodeURIComponent(String(finding.params.domain ?? ""))}`;
-    case "automation": return "/config/automation/dashboard";
-    case "script": return "/config/script/dashboard";
+    case "automation": case "script": case "scene": return editorPath(finding.object_kind, finding.object_id);
     case "repair": return "/config/repairs";
     case "statistic": return "/developer-tools/statistics";
     case "logger": case "system": return finding.object_id === "backup" ? "/config/backup" : "/config/logs";
@@ -903,7 +1174,6 @@ function Evidence({ finding }: { finding: HealthFinding }) {
     .map(([key, value]) => [key, evidenceValue(key, value)] as const)
     .filter(([, shown]) => shown !== null);
   if (!entries.length) return null;
-  const located = entries.some(([key]) => key === "location" || key === "locations");
   return (
     <>
       <dl className="phx-health-evidence">
@@ -914,13 +1184,6 @@ function Evidence({ finding }: { finding: HealthFinding }) {
           </div>
         ))}
       </dl>
-      {/* DB-IP's Lite data is licensed CC BY 4.0: it is credited wherever a location shows. */}
-      {located && (
-        <p className="conversation-secondary">
-          {t("health.locationCredit")}{" "}
-          <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">DB-IP</a>
-        </p>
-      )}
     </>
   );
 }
@@ -1014,7 +1277,9 @@ function directFix(finding: HealthFinding) {
 
 /** A new sign-in place: forgetting it keeps it unusual, so the next checkup reports it again. */
 function ForgetPlace({ finding }: { finding: HealthFinding }) {
-  const [state, setState] = useState<"idle" | "busy" | "done" | "failed">("idle");
+  const [state, setState] = useState<"idle" | "asking" | "busy" | "done" | "failed">("idle");
+  const askBox = useRef<HTMLSpanElement | null>(null);
+  useClickAway(askBox, () => setState("idle"), state === "asking");
   const address = finding.evidence?.address;
   const userId = finding.object_id.split(":", 1)[0];
   if (finding.problem !== "signin_new_place" || typeof address !== "string" || !userId) return null;
@@ -1029,8 +1294,18 @@ function ForgetPlace({ finding }: { finding: HealthFinding }) {
   };
   return (
     <>
-      <ActionButton icon="delete" label={t("health.placesForgetPlace")} help="help.healthForgetPlace" busy={state === "busy"}
-        disabled={state === "done"} onClick={() => void forget()} />
+      {/* Forgetting asks once more in place; a click anywhere else cancels. */}
+      {state === "asking" || state === "busy" ? (
+        <span className="row-actions" ref={askBox}>
+          <ActionButton icon="delete" label={t("health.placesForgetPlace")} help="help.healthForgetPlace" className="btn btn-danger btn-sm"
+            busy={state === "busy"} onClick={() => void forget()} />
+          <ActionButton icon="undo" label={t("settings.cancel")} help="help.cancelAction" className="btn btn-outline btn-sm"
+            busy={state === "busy"} onClick={() => setState("idle")} />
+        </span>
+      ) : (
+        <ActionButton icon="delete" label={t("health.placesForgetPlace")} help="help.healthForgetPlace"
+          disabled={state === "done"} onClick={() => setState("asking")} />
+      )}
       {state === "done" && <p className="conversation-secondary" role="status">{t("health.placesForgotten")}</p>}
       {state === "failed" && <ErrorMsg msg={t("health.actionFailed")} />}
     </>
@@ -1124,6 +1399,7 @@ export function HealthDetailsWindow() {
   const h = useHealth();
   if (!h) return null;
   if (!h.enabled) return <p className="audit-empty">{t("health.turnedOff")}</p>;
+  if (h.scanning) return <p className="audit-empty">{t("health.whileScanning")}</p>;
   const ref = h.selectedRef;
   if (!ref) return <p className="audit-empty">{t("health.chooseFinding")}</p>;
   if (ref === FINE_KEY) {
@@ -1279,14 +1555,37 @@ export function HealthSettingsBody() {
   const [settings, setSettings] = useState<HealthSettings | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { api.getHealthSettings().then(setSettings).catch((e) => setError(e instanceof Error ? e.message : t("health.loadFailed"))); }, []);
+  const savingRef = useRef(false);
+  savingRef.current = saving;
+  // The settings are shared: another Health Settings window, another administrator or the API may
+  // change them while this one is open. A save here tells the other windows; any window reads them
+  // again when the page comes back into focus, so a choice never shows what is no longer saved.
+  useEffect(() => {
+    let live = true;
+    const load = () => api.getHealthSettings().then((next) => { if (live && !savingRef.current) setSettings(next); })
+      .catch((e) => { if (live) setError(e instanceof Error ? e.message : t("health.loadFailed")); });
+    const saved = (e: Event) => { const next = (e as CustomEvent<HealthSettings>).detail; if (live && next) setSettings(next); };
+    const visible = () => { if (document.visibilityState === "visible") void load(); };
+    void load();
+    window.addEventListener(HEALTH_SETTINGS_EVENT, saved);
+    window.addEventListener("focus", visible);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      live = false;
+      window.removeEventListener(HEALTH_SETTINGS_EVENT, saved);
+      window.removeEventListener("focus", visible);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, []);
   if (error && !settings) return <ErrorMsg msg={error} />;
   if (!settings) return <Loading />;
   const save = async (patch: Partial<HealthSettings>) => {
     setSaving(true);
     setError(null);
     try {
-      setSettings(await api.putHealthSettings(patch));
+      const next = await api.putHealthSettings(patch);
+      setSettings(next);
+      window.dispatchEvent(new CustomEvent(HEALTH_SETTINGS_EVENT, { detail: next }));
     } catch (e) {
       setError(e instanceof Error ? e.message : t("health.actionFailed"));
     } finally {
@@ -1353,10 +1652,18 @@ export function HealthSettingsBody() {
 }
 
 /** The usual sign-in places per user, each forgettable, and Forget all. Only Phoenix's own record changes. */
+/**
+ * Usual sign-in places, one line each: the address, where it is (while the outside lookups are on) and
+ * when it was last seen, cut short with the whole line on hover, and its Forget button at the right.
+ * Every Forget asks once more in place, as Remove does elsewhere; a click anywhere else cancels.
+ */
 function SigninPlaces() {
   const [places, setPlaces] = useState<HealthPlaces | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const askBox = useRef<HTMLSpanElement | null>(null);
+  useClickAway(askBox, () => setAsking(null), asking !== null && busy === null);
   useEffect(() => { api.getHealthPlaces().then(setPlaces).catch((e) => setError(e instanceof Error ? e.message : t("health.loadFailed"))); }, []);
   if (error && !places) return <ErrorMsg msg={error} />;
   if (!places) return <Loading />;
@@ -1365,12 +1672,23 @@ function SigninPlaces() {
     setError(null);
     try {
       setPlaces(await api.forgetHealthPlaces(body));
+      setAsking(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t("health.actionFailed"));
     } finally {
       setBusy(null);
     }
   };
+  const forgetButton = (id: string, label: string, help: string, body: { user_id?: string; address?: string }, icon: IconName = "delete") => (
+    asking === id ? (
+      <span className="row-actions phx-health-places-ask" ref={askBox}>
+        <ActionButton icon={icon} label={label} help={help} className="btn btn-danger btn-sm" busy={busy === id} onClick={() => void forget(id, body)} />
+        <ActionButton icon="undo" label={t("settings.cancel")} help="help.cancelAction" className="btn btn-outline btn-sm" busy={busy === id} onClick={() => setAsking(null)} />
+      </span>
+    ) : (
+      <ActionButton icon={icon} label={label} help={help} className="btn btn-outline btn-sm" disabled={busy !== null} onClick={() => setAsking(id)} />
+    )
+  );
   return (
     <div className="phx-health-places">
       {error && <ErrorMsg msg={error} />}
@@ -1378,26 +1696,31 @@ function SigninPlaces() {
       {places.users.length === 0 && <p>{t("health.placesNone")}</p>}
       {places.users.map((user) => (
         <section key={user.user_id} className="phx-health-places-user" aria-label={user.name}>
-          <div className="phx-health-places-head">
-            <h4 className="phx-section-title">{user.name}</h4>
-            <ActionButton icon="delete" label={t("health.placesForgetUser")} help="help.healthPlacesForgetUser"
-              busy={busy === user.user_id} disabled={busy !== null} onClick={() => void forget(user.user_id, { user_id: user.user_id })} />
+          <div className="phx-health-places-row phx-health-places-head">
+            <h4 className="phx-section-title phx-health-places-text" title={user.name}>{user.name}</h4>
+            {forgetButton(user.user_id, t("health.placesForgetUser"), "help.healthPlacesForgetUser", { user_id: user.user_id })}
           </div>
           <ul>
-            {user.places.map((place) => (
-              <li key={place.address}>
-                <code>{place.address}</code> <span className="conversation-secondary">{t("health.placesSeen", { when: formatDateTime(place.seen) })}</span>
-                <ActionButton icon="delete" label={t("health.placesForget")} help="help.healthPlacesForget"
-                  busy={busy === `${user.user_id}:${place.address}`} disabled={busy !== null}
-                  onClick={() => void forget(`${user.user_id}:${place.address}`, { user_id: user.user_id, address: place.address })} />
-              </li>
-            ))}
+            {user.places.map((place) => {
+              const where = place.location ? placeText(place.location) : "";
+              const seen = t("health.placesSeen", { when: formatDateTime(place.seen) });
+              const id = `${user.user_id}:${place.address}`;
+              return (
+                <li key={place.address} className="phx-health-places-row">
+                  <span className="phx-health-places-text" title={`${place.address}${where ? ` (${where})` : ""} ${seen}`}>
+                    <code>{place.address}</code>{where && ` (${where})`} <span className="conversation-secondary">{seen}</span>
+                  </span>
+                  {forgetButton(id, t("health.placesForget"), "help.healthPlacesForget", { user_id: user.user_id, address: place.address })}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}
       {places.users.length > 0 && (
-        <ActionButton icon="clearList" label={t("health.placesForgetAll")} help="help.healthPlacesForgetAll"
-          busy={busy === "all"} disabled={busy !== null} onClick={() => void forget("all", {})} />
+        <div className="phx-health-places-all">
+          {forgetButton("all", t("health.placesForgetAll"), "help.healthPlacesForgetAll", {}, "clearList")}
+        </div>
       )}
     </div>
   );
@@ -1406,12 +1729,12 @@ function SigninPlaces() {
 // ---- Health Exclusions --------------------------------------------------------------------
 
 type ExclusionKind = keyof HealthExclusions;
-const EXCLUSION_KINDS: { kind: ExclusionKind; label: string }[] = [
-  { kind: "areas", label: "health.excludeAreas" },
-  { kind: "labels", label: "health.excludeLabels" },
-  { kind: "integrations", label: "health.excludeIntegrations" },
-  { kind: "devices", label: "health.excludeDevices" },
-  { kind: "entities", label: "health.excludeEntities" },
+const EXCLUSION_KINDS: { kind: ExclusionKind; label: string; one: string }[] = [
+  { kind: "areas", label: "health.excludeAreas", one: "health.excludeKindArea" },
+  { kind: "labels", label: "health.excludeLabels", one: "health.excludeKindLabel" },
+  { kind: "integrations", label: "health.excludeIntegrations", one: "health.excludeKindIntegration" },
+  { kind: "devices", label: "health.excludeDevices", one: "health.excludeKindDevice" },
+  { kind: "entities", label: "health.excludeEntities", one: "health.excludeKindEntity" },
 ];
 
 interface Option { id: string; name: string }
@@ -1453,15 +1776,16 @@ function useExclusionOptions(): Record<ExclusionKind, Option[]> | null {
 export function HealthExclusionsWindow() {
   const options = useExclusionOptions();
   const [rules, setRules] = useState<HealthExclusions | null>(null);
-  const [kind, setKind] = useState<ExclusionKind>("areas");
+  // All lists every kind together, so one search finds an area, an integration or an entity alike.
+  const [kind, setKind] = useState<ExclusionKind | "all">("all");
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => { api.getHealthExclusions().then(setRules).catch((e) => setError(e instanceof Error ? e.message : t("health.loadFailed"))); }, []);
   if (error && !rules) return <ErrorMsg msg={error} />;
   if (!rules || !options) return <Loading />;
-  const toggle = async (id: string, on: boolean) => {
-    const next = { ...rules, [kind]: on ? [...rules[kind], id] : rules[kind].filter((item) => item !== id) };
+  const toggle = async (of: ExclusionKind, id: string, on: boolean) => {
+    const next = { ...rules, [of]: on ? [...rules[of], id] : rules[of].filter((item) => item !== id) };
     setSaving(true);
     setError(null);
     try {
@@ -1472,16 +1796,23 @@ export function HealthExclusionsWindow() {
       setSaving(false);
     }
   };
-  const list = options[kind].filter((o) => rules[kind].includes(o.id) || matchesListSearch(`${o.name} ${o.id}`, search));
+  const kinds = kind === "all" ? EXCLUSION_KINDS : EXCLUSION_KINDS.filter((item) => item.kind === kind);
+  const list = kinds.flatMap((item) => options[item.kind]
+    .filter((o) => rules[item.kind].includes(o.id) || matchesListSearch(`${o.name} ${o.id}`, search))
+    .map((o) => ({ ...o, of: item.kind, one: item.one })));
+  const totalExcluded = EXCLUSION_KINDS.reduce((sum, item) => sum + rules[item.kind].length, 0);
   const itemHelp = t("help.healthExcludeItem");
   const shown: ReactNode = list.length ? (
     <div className="phx-setting-checks phx-health-exclusion-list">
       {list.slice(0, 200).map((o) => (
-        <div key={o.id} className="toggle-row" {...helpRow(itemHelp)}>
-          <SettingLabel help={itemHelp}><span>{o.name}</span></SettingLabel>
+        <div key={`${o.of}:${o.id}`} className="toggle-row" {...helpRow(itemHelp)}>
+          <SettingLabel help={itemHelp}>
+            <span>{o.name}</span>
+            {kind === "all" && <span className="conversation-secondary phx-health-exclusion-kind">{t(o.one)}</span>}
+          </SettingLabel>
           <label className={`toggle-switch${saving ? " disabled" : ""}`}>
-            <input type="checkbox" aria-label={o.name} data-help="help.healthExcludeItem" checked={rules[kind].includes(o.id)} disabled={saving}
-              onChange={(e) => void toggle(o.id, e.target.checked)} />
+            <input type="checkbox" aria-label={o.name} data-help="help.healthExcludeItem" checked={rules[o.of].includes(o.id)} disabled={saving}
+              onChange={(e) => void toggle(o.of, o.id, e.target.checked)} />
             <span className="toggle-switch-track" />
           </label>
         </div>
@@ -1491,7 +1822,8 @@ export function HealthExclusionsWindow() {
   return (
     <div className="phx-window-pad phx-settings phx-health-exclusions" data-guide="window.healthExclusions">
       <div className="filter-row">
-        <select className="input input-auto" data-help="help.healthExcludeKind" value={kind} onChange={(e) => setKind(e.target.value as ExclusionKind)} aria-label={t("health.excludeBy")}>
+        <select className="input input-auto" data-help="help.healthExcludeKind" value={kind} onChange={(e) => setKind(e.target.value as ExclusionKind | "all")} aria-label={t("health.excludeBy")}>
+          <option value="all">{t("health.excludeAll")} ({localeNumber(totalExcluded)})</option>
           {EXCLUSION_KINDS.map((item) => <option key={item.kind} value={item.kind}>{t(item.label)} ({localeNumber(rules[item.kind].length)})</option>)}
         </select>
         <input type="search" className="input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("health.search")}

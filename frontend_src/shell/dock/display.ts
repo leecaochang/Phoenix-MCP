@@ -17,6 +17,8 @@ export interface DisplaySnapshot {
 
 export class DisplayStore {
   private labeled = new Set<string>();
+  /** Windows that show icons and text until the user changes it, from the workspace's definition. */
+  private defaults: readonly string[] = [];
   private scrolling = false;
   private heights: Record<string, number> = {};
   private listeners = new Set<() => void>();
@@ -28,6 +30,11 @@ export class DisplayStore {
   };
 
   getVersion = (): number => this.version;
+
+  /** The windows that show icons and text in the default arrangement, and again after a reset. */
+  setDefaults(ids: readonly string[]): void {
+    this.defaults = ids;
+  }
 
   /** Whether a window always shows icons and text. */
   hasLabels = (id: string): boolean => this.labeled.has(id);
@@ -59,16 +66,19 @@ export class DisplayStore {
   snapshot(saved: ReadonlySet<string>): DisplaySnapshot {
     const labels = [...this.labeled].filter((id) => saved.has(id));
     const heights = Object.entries(this.heights).filter(([id]) => saved.has(id));
+    // With defaults, an empty list is saved too: it says the user turned them all off.
     return {
-      ...(labels.length ? { labels } : {}),
+      ...(labels.length || this.defaults.length ? { labels } : {}),
       ...(this.scrolling ? { scrolls: true } : {}),
       ...(heights.length ? { scrollHeights: Object.fromEntries(heights) } : {}),
     };
   }
 
-  /** Load saved choices; `known` drops windows that no longer exist. */
+  /** Load saved choices; `known` drops windows that no longer exist. Nothing saved brings the defaults. */
   restore(state: DisplaySnapshot | undefined, known: (id: string) => boolean): void {
-    this.labeled = new Set((Array.isArray(state?.labels) ? state.labels : []).filter((id) => typeof id === "string" && known(id)));
+    this.labeled = Array.isArray(state?.labels)
+      ? new Set(state.labels.filter((id) => typeof id === "string" && known(id)))
+      : new Set(this.defaults);
     this.scrolling = state?.scrolls === true;
     this.heights = Object.fromEntries(Object.entries(state?.scrollHeights ?? {})
       .filter(([id, h]) => known(id) && typeof h === "number" && Number.isFinite(h) && h > 0 && h < 100000));

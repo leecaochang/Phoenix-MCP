@@ -20,7 +20,9 @@ from ..const import DOMAIN
 from ..data import PhoenixData
 from ..health.battery import estimate_battery
 from ..health.control import judge_control
+from ..health.geo import locate
 from ..health.manager import HealthGrantError, HealthManager
+from ..health.model import HealthModelError, chat_accounts, first_review_seconds, health_model
 from ..health.report import build_report
 from ..health.sections import _statistic_points
 from ..health.store import IGNORE_MODES, HealthSettings
@@ -32,6 +34,9 @@ from .common import _audit_admin, _ok, _read_body, require_admin
 _LOGGER = logging.getLogger(__name__)
 
 _SERIES_DAYS = 90
+# Where a scan's review stands, in percent, once the findings' review and then the control review end.
+REVIEW_TRIAGE = 70
+REVIEW_CONTROL = 80
 
 
 def _manager(view: PhoenixView, rid: str) -> tuple[PhoenixData, HealthManager] | web.Response:
@@ -138,22 +143,62 @@ class PhoenixAdminHealthScanView(PhoenixView):
             return body
         data, manager = found
         user_id = request[KEY_HASS_USER].id
-        instance_id = str(body.get("instance_id") or "")
-        model = body.get("model") if isinstance(body.get("model"), str) else None
+        # Agent Chat's account and model, used when the Health Settings choice is gone.
+        chat_instance = str(body.get("instance_id") or "")
+        chat_model = body.get("model") if isinstance(body.get("model"), str) else None
         hass = self.hass
 
-        async def judge(scan: dict[str, Any]) -> None:
+        async def chosen() -> tuple[Any, str, str | None]:
+            """The grant and the model for the next review call, read again before each one."""
             key = manager.grant_for(user_id)
             if key is None:
-                return
-            await triage(hass, data, key, instance_id, model, scan)
+                raise HealthModelError("access_ended")
+            found_model = await health_model(hass, data, chat_instance, chat_model)
+            if found_model is None:
+                raise HealthModelError("no_model")
+            return key, *found_model
+
+        async def judge(scan: dict[str, Any]) -> None:
+            # How far the review is, in percent, for the panel: the findings' review is most of the
+            # wait, then the control review, then the summary.
+            progress = manager.scan_progress
+            ended = 0
+
+            def review(percent: int) -> None:
+                if progress is not None:
+                    progress["review"] = percent
+
+            def call_ended(calls: int) -> None:
+                nonlocal ended
+                ended += 1
+                review(min(REVIEW_TRIAGE, REVIEW_TRIAGE * ended // max(calls, 1)))
+
+            review(0)
+            key, instance_id, model = await chosen()
+            if progress is not None:
+                # How long this account and model took last time, so the panel paces its estimate by it.
+                progress["review_model"] = f"{instance_id}|{model or ''}"
+                kept = data.health_store.review_seconds.get(progress["review_model"])
+                progress["review_expected"] = kept or await first_review_seconds(hass, instance_id)
+            await triage(hass, data, key, instance_id, model, scan, call_ended)
+            review(REVIEW_TRIAGE)
+            key, instance_id, model = await chosen()
             try:
                 await judge_control(hass, data, key, instance_id, model, scan)
+            except HealthModelError:
+                raise
             except Exception:  # the rules' report stands without the control review
                 _LOGGER.warning("Health control review failed", exc_info=True)
-            if instance_id:
-                scan["summary"] = await summarize(hass, data, key, instance_id, model, scan)
+            review(REVIEW_CONTROL)
+            key, instance_id, model = await chosen()
+            scan["summary"] = await summarize(hass, data, key, instance_id, model, scan)
+            review(100)
 
+        if (manager.enabled and not manager.scan_running() and manager.grant_for(user_id) is not None
+                and await health_model(hass, data, chat_instance, chat_model) is None):
+            # Never a scan without a model to review it: say why, and end the access it would have used.
+            await manager.async_refuse_scan(user_id, "no_model")
+            return _err("conflict", "No AI model is available for the Health checkup.", 409, rid, key="healthNoModel")
         try:
             progress = await manager.async_scan(user_id, judge=judge)
         except HealthGrantError as error:
@@ -167,7 +212,16 @@ class PhoenixAdminHealthScanView(PhoenixView):
         found = _manager(self, rid)
         if isinstance(found, web.Response):
             return found
-        return _ok({"cancelled": found[1].cancel_scan()}, request_id=rid)
+        manager = found[1]
+        # The scan's starter only while it runs: the last scan's progress stays after it ends.
+        owner = (manager.scan_progress or {}).get("started_by") if manager.scan_running() else None
+        cancelled = manager.cancel_scan()
+        # Cancelling a running scan also ends Health access: the scan's own grant and the caller's.
+        # With no scan to cancel, nobody's access ends.
+        if cancelled:
+            for user_id in dict.fromkeys(item for item in (owner, request[KEY_HASS_USER].id) if isinstance(item, str)):
+                await manager.async_end(user_id)
+        return _ok({"cancelled": cancelled}, request_id=rid)
 
 
 class PhoenixAdminHealthReportView(PhoenixView):
@@ -183,6 +237,8 @@ class PhoenixAdminHealthReportView(PhoenixView):
         rid = request["phoenix_mcp_rid"]
         data: PhoenixData = self.hass.data[DOMAIN]
         report = build_report(data.health_store, utcnow())
+        # Without a chat provider account no scan can be reviewed, so none can start.
+        report["providers"] = await chat_accounts(self.hass)
         # Repair findings in the reader's language, from Home Assistant's own translations.
         language = valid_language(request.query.get("language"))
         if language and language != "en":
@@ -475,13 +531,21 @@ class PhoenixAdminHealthPlacesView(PhoenixView):
     requires_auth = True
 
     async def _body(self, store: Any) -> dict[str, Any]:
+        # Where each address is, read at home from DB-IP's databases, only while the outside lookups
+        # are on (they keep the databases current); an address never leaves the home.
+        found: dict[str, dict[str, Any]] = {}
+        if store.settings.sections.get("outside") is True:
+            addresses = sorted({address for places in store.signin_places.values() for address in places})
+            found = await locate(self.hass, store, utcnow(), addresses)
         users = []
         for user_id, places in sorted(store.signin_places.items()):
             if not places:
                 continue
             user = await self.hass.auth.async_get_user(user_id)
             users.append({"user_id": user_id, "name": (user.name if user is not None else None) or "?",
-                          "places": [{"address": address, "seen": seen} for address, seen in sorted(places.items())]})
+                          "places": [{"address": address, "seen": seen,
+                                      **({"location": found[address]} if address in found else {})}
+                                     for address, seen in sorted(places.items())]})
         return {"users": users, "learned": store.signin_learned}
 
     @require_admin

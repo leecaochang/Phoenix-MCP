@@ -233,13 +233,13 @@ ALLOW_IDENTICAL = frozenset({
 # Chinese value such as "Token" pass silently.
 ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     "da": frozenset({
+        "panel.health.excludeKindIntegration",  # Danish writes Integration as English does
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps
         "panel.health.percentValue",  # "{percent}%", the percent sign attaches as in this catalog
         "panel.health.sectionApps",  # "Apps", Home Assistant's Danish term
         "panel.health.evidenceVersion",  # "Version", the same word in this language
         "panel.health.evidenceClient",
-        "panel.agentchat.healthUsing",
         "panel.health.setModel",
         "panel.health.colProblem",
         "panel.health.colStatus",
@@ -304,6 +304,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "de": frozenset({
+        "panel.health.excludeKindIntegration",  # German writes Integration as English does
+        "panel.health.excludeKindLabel",  # German uses Label, Home Assistant's own German term
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps
         "panel.health.percentValue",  # "{percent}%", the percent sign attaches as in this catalog
@@ -485,6 +487,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepPersona",
     }),
     "it": frozenset({
+        "panel.health.excludeKindArea",  # Italian writes Area as English does
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps
         "panel.health.percentValue",  # "{percent}%", the percent sign attaches as in this catalog
@@ -609,13 +612,13 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.conversations.source.agentcli",  # "Agent Chat", a Phoenix product name
     }),
     "nl": frozenset({
+        "panel.health.excludeKindLabel",  # Dutch uses Label, Home Assistant's own Dutch term
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps
         "panel.health.percentValue",  # "{percent}%", the percent sign attaches as in this catalog
         "panel.health.sectionApps",  # "Apps", Home Assistant's Dutch term
         "panel.health.evidenceClient",
         "panel.health.evidenceRestarts",
-        "panel.agentchat.healthUsing",
         "panel.health.setModel",
         "panel.health.colItem",
         "panel.health.colStatus",
@@ -696,7 +699,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepTest",               # "Test"
     }),
     "pl": frozenset({
-        "panel.agentchat.healthUsing",
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps
         "panel.health.percentValue",  # "{percent}%", the percent sign attaches as in this catalog
@@ -750,6 +752,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.agentchat.toolResult",      # "<code>{name}</code>: {summary}"
     }),
     "sv": frozenset({
+        "panel.health.excludeKindIntegration",  # Swedish writes Integration as English does
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps
         "panel.health.percentValue",  # "{percent}%", the percent sign attaches as in this catalog

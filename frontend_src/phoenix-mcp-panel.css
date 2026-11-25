@@ -379,22 +379,24 @@
   white-space: nowrap;
 }
 .phx-toolbar[data-mode="icons"] .phx-toolbar-badge { position: absolute; top: 1px; right: 1px; min-width: 16px; height: 16px; font-size: 10px; }
-/* Icons and text along the top or bottom, or floating: each label sits under its icon, and the workspaces and
-   each window's tools share one width per group, set by the widest label, so the rows read evenly. Agent Chat,
-   Documentation and Workspace Options keep their own widths. Phones keep plain wrapping. */
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-orient="horizontal"] :is(.phx-toolbar-nav, .phx-tool-group) {
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-}
+/* Icons and text along the top or bottom, or floating: each label sits under its icon on one line, and every
+   button on both rows has the same fixed width, wide enough for the longest English label. A longer
+   translation ends in an ellipsis; the button's tooltip names it in full. Phones keep plain wrapping. */
 .phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-orient="horizontal"] .phx-toolbar-button {
   flex-direction: column;
   gap: 1px;
-  height: auto;
-  min-height: 40px;
-  padding: 3px 6px;
-  font-size: 11px;
+  width: 100px;
+  min-width: 100px;
+  height: 40px;
+  padding: 3px 1px;
+  font-size: 10px;
   line-height: 13px;
+}
+.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-orient="horizontal"] .phx-toolbar-button > svg { flex: none; }
+.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-orient="horizontal"] .phx-toolbar-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-orient="horizontal"] .phx-toolbar-badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; font-size: 10px; }
 /* The fit rule (shell/toolbarFit.ts): the main row stays on one line by taking text away in steps,
@@ -3096,15 +3098,21 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 .agentcli-connection-summary { display: flex; align-items: baseline; min-width: 0; overflow: hidden; white-space: nowrap; }
 .agentcli-connection-key { color: var(--phx-text); font-weight: 500; flex: none; }
 .agentcli-connection-rest { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+/* Health mode in the connection's place: a red heart, Health Checkup, its account and model, and Leave at the right. */
+.agentcli-health-summary { align-items: center; gap: 5px; flex: 1 1 auto; }
+.agentcli-health-icon { flex: none; color: var(--phx-error); }
+.agentcli-health-leave { flex: none; margin-inline-start: auto; }
 /* Access Key and Provider, then Model, Thinking and Temperature: one line while both rows fit,
    otherwise the second row drops below the first. Neither row ever wraps inside itself: the
    fields narrow instead, so the fields are never more than two rows. */
 .agentcli-controls { display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 8px 12px 10px; }
 .agentcli-controls[hidden] { display: none; }
-.agentcli-control-row { display: flex; gap: 8px; flex: 1 1 auto; min-width: min(100%, 230px); }
-.agentcli-control-row:has(> :nth-child(3)) { min-width: min(100%, 345px); }
-.agentcli-control { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.agentcli-control > span { font-size: 11px; color: var(--phx-text-2); }
+.agentcli-control-row { display: flex; gap: 8px; flex: 1 1 auto; min-width: min(100%, 248px); }
+.agentcli-control-row:has(> :nth-child(3)) { min-width: min(100%, 376px); }
+/* Each field has a floor, so its name and choice never squeeze into wrapping, and a ceiling, so a wide
+   window leaves room at the end instead of stretching the fields. */
+.agentcli-control { flex: 1 1 120px; min-width: 120px; max-width: 240px; display: flex; flex-direction: column; gap: 3px; }
+.agentcli-control > span { font-size: 11px; color: var(--phx-text-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .agentcli-control .agentcli-select { width: 100%; min-width: 0; }
 
 .agentcli-connection-note { flex: 1 1 100%; font-size: 12px; color: var(--phx-text-2); }
@@ -3694,8 +3702,91 @@ section.phx-guide:focus-visible,
 .phx-health-summary, .phx-health-finding { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; overflow: auto; }
 .phx-health-grant, .phx-health-actions, .phx-health-batch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .phx-health-grant p, .phx-health-scan p { margin: 0; }
-.phx-health-counts { display: flex; flex-wrap: wrap; gap: 16px; }
-.phx-health-count { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+/* Health Summary before the first scan: the welcome text over one large, square Scan the Home button. */
+.phx-health-welcome { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: auto 0; padding: 24px 12px; text-align: center; }
+.phx-health-welcome-title { margin: 0; font-size: 16px; font-weight: 600; }
+.phx-health-welcome-text { max-width: 40ch; margin: 0 0 18px; color: var(--phx-text-2); }
+.phx-health-scan-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 128px;
+  height: 128px;
+  padding: 12px;
+  border: 1px solid var(--phx-accent);
+  border-radius: var(--phx-radius);
+  background: var(--phx-accent);
+  color: var(--phx-accent-fg);
+  font: 600 14px var(--phx-font);
+  cursor: pointer;
+}
+.phx-health-scan-button.is-icon-only { width: 96px; height: 96px; }
+.phx-health-scan-button:hover { background: color-mix(in srgb, var(--phx-accent) 88%, var(--phx-text)); }
+.phx-health-scan-button:focus-visible { outline: 2px solid var(--phx-focus); outline-offset: 2px; }
+/* Health access and the last scan: a name, then its value. */
+.phx-health-status { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+.phx-health-status > div { display: contents; }
+/* A name stays on its value's first line when the value wraps. */
+.phx-health-status dt { align-self: start; color: var(--phx-text-2); }
+.phx-health-status dd { margin: 0; font-weight: 500; }
+/* Why the newest scan did not finish: a warning icon and name, then the reason. */
+.phx-health-failure dt { display: inline-flex; align-items: center; gap: 4px; color: var(--phx-warning); font-weight: 600; }
+.phx-health-failure dd { font-weight: 400; }
+/* A running scan: the Scan the Home button's place and size, its heart beating while the scan runs. */
+.phx-health-scanning { margin: 0; padding: 8px 12px 4px; }
+.phx-health-scan-button.is-scanning { gap: 4px; padding: 8px 6px; border-color: var(--phx-border); background: var(--phx-surface-2); color: var(--phx-text); }
+.phx-health-scan-button.is-scanning:hover { background: var(--phx-hover); }
+.phx-health-scan-button.is-scanning:disabled { cursor: progress; }
+.phx-health-scan-button-label { font-size: 13px; line-height: 1.2; }
+.phx-health-scan-patience { max-width: 36ch; margin: 8px 0 0; color: var(--phx-text-2); font-size: 13px; }
+.phx-health-scan-button-hint { font-size: 11px; font-weight: 400; line-height: 1.2; color: var(--phx-text-2); }
+.phx-pulsing-heart { flex: none; overflow: visible; }
+.phx-pulsing-heart-body { fill: #dc2626; stroke: #b91c1c; stroke-width: 1.5; stroke-linejoin: round; }
+.phx-pulsing-heart-line, .phx-pulsing-heart-trace { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.phx-pulsing-heart-line { stroke: rgba(255, 255, 255, 0.45); }
+.phx-pulsing-heart-trace {
+  stroke: #fff6b3;
+  stroke-dasharray: 22 100;
+  stroke-dashoffset: 22;
+  filter: drop-shadow(0 0 1px #fff6b3);
+  animation: phx-heart-trace 1.4s linear infinite;
+}
+@keyframes phx-heart-trace { from { stroke-dashoffset: 22; } to { stroke-dashoffset: -100; } }
+@media (prefers-reduced-motion: reduce) {
+  .phx-pulsing-heart-trace { animation: none; stroke-dasharray: none; stroke: #fff; filter: none; }
+}
+/* The open findings at each severity as tiles: tinted while there are any, plain at zero. */
+.phx-health-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.phx-health-tile {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 8px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--phx-border);
+  border-radius: var(--phx-radius);
+  background: var(--phx-surface-2);
+  color: var(--phx-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.phx-health-tile:not(:disabled):hover { border-color: var(--phx-text-2); }
+.phx-health-tile:focus-visible { outline: 2px solid var(--phx-focus); outline-offset: 2px; }
+.phx-health-tile:disabled { cursor: default; }
+/* The tile whose severity Findings shows: a heavier outline, drawn inside so the tile keeps its size. */
+.phx-health-tile[aria-pressed="true"] { border-color: var(--phx-text); box-shadow: inset 0 0 0 1px var(--phx-text); }
+.phx-health-tile.phx-health-high { background: var(--phx-error-bg); }
+.phx-health-tile.phx-health-medium { background: var(--phx-warning-bg); }
+.phx-health-tile.phx-health-fine { background: var(--phx-success-bg); }
+.phx-health-tile.is-zero { background: var(--phx-surface-2); }
+.phx-health-tile.is-zero svg { color: var(--phx-text-2); }
+.phx-health-tile-count { font-size: 26px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.phx-health-tile-label { grid-column: 1 / -1; font-size: 12px; color: var(--phx-text-2); }
 .phx-health-progress, .phx-health-affects, .phx-health-members, .phx-health-cause-findings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .phx-health-progress li { display: flex; justify-content: space-between; gap: 12px; }
 /* What the scan covered: section names in one column, what happened in the next. */
@@ -3711,7 +3802,37 @@ section.phx-guide:focus-visible,
 .phx-health-sent-part { margin: 0 0 6px; font-size: 12px; font-weight: 600; }
 .phx-health-sent + .phx-health-sent-part { margin-top: 12px; }
 .phx-health-summary .phx-disclosure-body { padding-bottom: 8px; }
-.phx-health-model-summary p { margin: 0 0 8px; }
+/* The scan in brief: a shaded panel with a large title, the count of open findings, and the notable
+   findings under High, Medium and Noteworthy, each item led by icons of what it is about. */
+.phx-health-summary-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--phx-border); border-radius: var(--phx-radius); background: var(--phx-surface-2); }
+.phx-health-summary-title { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.2; }
+.phx-health-summary-total { margin: 0; color: var(--phx-text-2); font-variant-numeric: tabular-nums; }
+.phx-health-notable { margin: 10px 0 0; font-size: 13px; font-weight: 600; }
+.phx-health-notable-group { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.phx-health-notable-label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
+.phx-health-noteworthy .phx-health-notable-label svg { color: var(--phx-warning); }
+.phx-health-notable-items { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0 0 0 22px; list-style: none; }
+.phx-health-notable-items li { display: flex; align-items: flex-start; gap: 8px; }
+.phx-health-summary-text { margin: 0; }
+/* What a summary item or a shared cause is about: an integration's brand image or a Phoenix icon. */
+.phx-subject-icons { display: inline-flex; flex: none; align-items: center; gap: 3px; margin-inline-end: 6px; vertical-align: text-bottom; }
+/* The slot keeps the width of its most icons, so the text beside it lines up with fewer or none. */
+.phx-subject-icons[data-slots="1"] { width: 18px; }
+.phx-subject-icons[data-slots="2"] { width: 39px; }
+.phx-health-notable-items .phx-subject-icons { margin: 1px 0 0; }
+.phx-subject-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; color: var(--phx-text-2); }
+.phx-subject-icon img { width: 18px; height: 18px; object-fit: contain; }
+.phx-health-cause-text { display: flex; align-items: flex-start; }
+.phx-health-cause-findings li { display: flex; align-items: center; }
+/* A finding named in a cause: its name links to Home Assistant's page, an entity ID has a copy button. */
+.phx-health-finding-ref { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.phx-health-finding-ref a { color: var(--phx-accent); text-decoration: none; }
+.phx-health-finding-ref a:hover { text-decoration: underline; text-underline-offset: 2px; }
+.phx-health-finding-ref .phx-copy { opacity: 0.7; }
+.phx-health-finding-ref .phx-copy:hover, .phx-health-finding-ref .phx-copy:focus-visible { opacity: 1; }
+.phx-health-gone { padding-top: 6px; }
+/* In Health Exclusions' All list, what kind of thing each row is, after its name. */
+.phx-health-exclusion-kind { margin-inline-start: 8px; font-size: 12px; }
 .phx-health-triage, .phx-health-judgement { display: flex; flex-direction: column; gap: 6px; }
 .phx-health-triage p, .phx-health-judgement p { margin: 0; }
 .phx-health-sent { max-height: 220px; overflow: auto; font-family: var(--phx-mono); font-size: 12px; background: var(--phx-surface-2); padding: 8px; border-radius: var(--phx-radius-sm); }
@@ -3743,7 +3864,6 @@ section.phx-guide:focus-visible,
 .phx-chart-tooltip { position: absolute; top: 4px; transform: translateX(-50%); background: var(--phx-raised, var(--phx-surface)); border: 1px solid var(--phx-border); border-radius: var(--phx-radius-sm); padding: 4px 8px; display: flex; flex-direction: column; font-size: 12px; pointer-events: none; white-space: nowrap; box-shadow: var(--phx-shadow-md); }
 .phx-health-chart-table table { border-collapse: collapse; font-size: 12px; margin-top: 6px; }
 .phx-health-chart-table th, .phx-health-chart-table td { padding: 2px 8px; text-align: right; border-bottom: 1px solid var(--phx-divider); }
-.agentcli-health-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; background: var(--phx-accent-lt); color: var(--phx-text); border-bottom: 1px solid var(--phx-border); }
 .phx-health-plan { border: 1px solid var(--phx-border); border-radius: var(--phx-radius-sm); padding: 10px 12px; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
 .phx-health-plan h4 { margin: 0; }
 .phx-health-plan ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -3751,20 +3871,19 @@ section.phx-guide:focus-visible,
 .phx-health-plan label { display: flex; gap: 8px; align-items: center; }
 /* Health Checkup settings: each group under its own title, ruled off from the one before. */
 .phx-health-settings-body > .phx-settings-section { border-top: 1px solid var(--phx-divider); padding-top: 12px; margin-top: 12px; }
-/* Health Summary: one row of actions, a status line with the spinner, and each section's state as a coloured icon. */
-.phx-health-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.phx-health-places { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.phx-health-places-user { align-self: stretch; }
-.phx-health-places-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.phx-health-places-head > .phx-section-title { margin: 0; }
+/* Usual sign-in places: one line per row, the text cut short with an ellipsis, its buttons at the right. */
+.phx-health-places { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.phx-health-places-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; }
+.phx-health-places-text { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.phx-health-places-row > .phx-section-title { margin: 0; }
+.phx-health-places-row > :not(.phx-health-places-text) { flex: none; }
+.phx-health-places-ask { display: inline-flex; gap: 6px; }
 .phx-health-places ul { margin: 4px 0 0; padding-left: 18px; }
-.phx-health-places li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 2px 0; }
-.phx-health-places li code { overflow-wrap: anywhere; min-width: 0; }
+.phx-health-places li { margin: 2px 0; }
+.phx-health-places-all { display: flex; justify-content: flex-end; }
 /* A fix queued from a finding: what waits, and the way to it. */
 .phx-health-queued { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 6px; background: var(--phx-info-bg); }
 .phx-health-queued > p { margin: 0; }
-.phx-health-busy { display: flex; align-items: center; gap: 8px; margin: 0; }
-.spinner.phx-spinner-inline { width: 16px; height: 16px; border-width: 2px; }
 .phx-health-progress li { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 8px; }
 .phx-health-progress li > svg { color: var(--phx-text-2); }
 .phx-health-scan { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }

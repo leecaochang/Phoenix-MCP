@@ -37,8 +37,9 @@ import { displayedLanguage, hasMessage, localeClock, localeCompactNumber, locale
 import { formatSignature } from "../i18n/format";
 import { tRich } from "../i18n/rich";
 import { registerAgentChatShortcut } from "../utils/agentchat_shortcut";
-import { HEALTH_GRANT_EVENT, HEALTH_PROMPT_EVENT, takeHealthPrompt, type HealthGrantDetail } from "../utils/health_bridge";
+import { HEALTH_GRANT_EVENT, HEALTH_PROMPT_EVENT, HEALTH_SETTINGS_EVENT, takeHealthPrompt, type HealthGrantDetail } from "../utils/health_bridge";
 import { openPopupWindow } from "../ui/popup";
+import { ActionButton } from "../ui/ActionButton";
 import { Icon } from "../ui/Icon";
 import { MenuButton, MenuRootContext, type MenuEntry } from "../ui/Menu";
 import { SelectPopupHost } from "../ui/SelectPopup";
@@ -1061,6 +1062,7 @@ export function AgentCliWindow({
   const caps = useMemo(() => modelCaps(kind, model, options.thinking, declaredCaps),
                        [kind, model, options.thinking, declaredCaps]);
 
+
   // A model these providers never checked has no thinking list, so picking one checks it, with
   // the same short requests as Check Options in Settings. Once per model: a check that learns
   // nothing still records the model as checked, and a failed one is not repeated this session.
@@ -1346,6 +1348,37 @@ export function AgentCliWindow({
     clearHistory();
     notice(message);
   }, [clearHistory, notice, setHealth]);
+  /** A Health mode change of account or model: it is Health Settings' choice from now on, saved there too. */
+  const chooseHealth = useCallback((nextInstance: string, nextModel: string) => {
+    const current = healthRef.current;
+    if (!current) return;
+    enterHealth(current.grantId, current.expiresAt, nextInstance || undefined, nextModel || undefined);
+    api.putHealthSettings({ instance_id: nextInstance, model: nextModel }).then((saved) => {
+      window.dispatchEvent(new CustomEvent(HEALTH_SETTINGS_EVENT, { detail: saved }));
+    }).catch(() => notice(t("agentchat.healthSaveFailed")));
+  }, [enterHealth, notice]);
+
+  // In Health mode the account and model are Health Settings' choice, else this chat's own. The
+  // connection fields show and change them, and a change saves to Health Settings; the chat's own
+  // choice stays underneath for when it leaves Health mode.
+  const healthInstance = health?.instanceId ? instances.find((item) => item.id === health.instanceId) : undefined;
+  const [healthModels, setHealthModels] = useState<string[]>([]);
+  useEffect(() => {
+    const id = healthInstance?.id;
+    if (!id || id === instanceId) { setHealthModels([]); return undefined; }
+    let cancelled = false;
+    api.getAgentCliModels(id).then((r) => { if (!cancelled) setHealthModels(r.models); })
+      .catch(() => { if (!cancelled) setHealthModels([]); });
+    return () => { cancelled = true; };
+  }, [healthInstance?.id, instanceId]);
+  const shownInstance = healthInstance ?? instance;
+  const shownInstanceId = shownInstance?.id ?? instanceId;
+  const shownKind: AgentCliProviderKind = shownInstance?.kind ?? kind;
+  const shownModels = healthInstance && healthInstance.id !== instanceId ? healthModels : models;
+  const shownModel = healthInstance ? (health?.model || healthInstance.model || shownModels[0] || "") : model;
+  const shownDeclared = shownInstance?.capabilities?.[shownModel];
+  const shownCaps = useMemo(() => (healthInstance ? modelCaps(shownKind, shownModel, options.thinking, shownDeclared) : caps),
+                            [healthInstance, shownKind, shownModel, options.thinking, shownDeclared, caps]);
 
   // A Health conversation restored after a reload carries on only while its access does.
   useEffect(() => {
@@ -1598,7 +1631,8 @@ export function AgentCliWindow({
             ? { continue: true, ...(continueStartedAtRef.current ? { turn_started_at: continueStartedAtRef.current } : {}) }
             : { user: text }),
           ...(images.length ? { attachments: images.map((image) => ({ mime_type: image.mimeType, data: image.data })) } : {}),
-          options: buildOptions(sendKind, options, healthAccount ? modelCaps(sendKind, sendModel, options.thinking) : caps),
+          options: buildOptions(sendKind, options, healthAccount
+            ? modelCaps(sendKind, sendModel, options.thinking, healthAccount.capabilities?.[sendModel]) : caps),
         },
         (name, payload) => {
           if (cancelledRef.current || turnGenerationRef.current !== generation) return;
@@ -2346,10 +2380,6 @@ export function AgentCliWindow({
   }, [agentChatLanguage, agentChatTitle, currentHass, size]);
 
   const noInstances = instances.length === 0;
-  // What the Health banner names: the Health model, else its account, when Settings chose one.
-  const healthAccountItem = health?.instanceId ? instances.find((item) => item.id === health.instanceId) : undefined;
-  const healthAccountName = healthAccountItem
-    ? (health?.model ? modelLabel(healthAccountItem.kind, health.model) : healthAccountItem.name) : "";
 
   const pillXY = pillPos.x >= 0 ? pillPos : pos;  // fall back before first seed
   const collapsed = minimized && !poppedOut && !docked;
@@ -2466,7 +2496,16 @@ export function AgentCliWindow({
                       title={t("agentchat.changeConnection")} onClick={() => setConnectionOpen((open) => !open)}>
                 <Icon name={connectionOpen ? "expand" : "folded"} size={14} />
               </button>
-              {connectionOpen
+              {health ? (
+                // Health mode names itself where the connection is named, with its account and model.
+                <span className="agentcli-connection-summary agentcli-health-summary">
+                  <Icon name="health" size={14} className="agentcli-health-icon" />
+                  <span className="agentcli-connection-key">{t("agentchat.healthCheckup")}</span>
+                  <span className="agentcli-connection-rest">
+                    {shownInstance ? ` · ${shownInstance.name}` : ""}{shownModel ? ` · ${modelLabel(shownKind, shownModel)}` : ""}
+                  </span>
+                </span>
+              ) : connectionOpen
                 ? <span className="agentcli-connection-label">{t("agentchat.connection")}</span>
                 : (
                   <span className="agentcli-connection-summary">
@@ -2474,21 +2513,34 @@ export function AgentCliWindow({
                     <span className="agentcli-connection-rest">{noInstances ? ` · ${t("common.none")}` : ` · ${instance?.name ?? ""} · ${model || t("agentchat.noModels")}`}</span>
                   </span>
                 )}
+              {health && (
+                <ActionButton icon="leave" label={t("agentchat.healthLeave")} help="agentchat.healthLeaveHelp"
+                  className="btn btn-outline btn-sm agentcli-health-leave" onClick={() => leaveHealth(t("agentchat.healthLeft"))} />
+              )}
             </div>
             {/* Kept mounted while closed, so the selections stay in place for the rest of the window. */}
             <div className="agentcli-controls" id={connectionId} hidden={!connectionOpen}
                  onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setConnectionOpen(false); } }}>
               {/* Two rows of their own: too narrow for one line, the second drops below the first and neither wraps. */}
               <div className="agentcli-control-row">
-                <label className="agentcli-control" title={t("agentchat.accessKeyHint")}>
+                <label className="agentcli-control" title={health ? t("agentchat.healthKeyHint", { leave: t("agentchat.healthLeave") }) : t("agentchat.accessKeyHint")}>
                   <span>{t("agentchat.accessKey")}</span>
-                  <select className="input agentcli-select" value={accessKeyId} onChange={(e) => { if (healthRef.current) leaveHealth(t("agentchat.healthLeft")); setAccessKeyId(e.target.value); }} aria-label={t("agentchat.accessKey")} disabled={sending}>
-                    {accessKeys.map((tok) => <option key={tok.id} value={tok.id}>{tok.name}</option>)}
-                  </select>
+                  {health ? (
+                    // Health mode runs on your Health access, never on a key: Leave is the way back to one.
+                    <select className="input agentcli-select" value="health" aria-label={t("agentchat.accessKey")} disabled>
+                      <option value="health">{t("agentchat.healthCheckup")}</option>
+                    </select>
+                  ) : (
+                    <select className="input agentcli-select" value={accessKeyId} onChange={(e) => setAccessKeyId(e.target.value)} aria-label={t("agentchat.accessKey")} disabled={sending}>
+                      {accessKeys.map((tok) => <option key={tok.id} value={tok.id}>{tok.name}</option>)}
+                    </select>
+                  )}
                 </label>
                 <label className="agentcli-control" title={t("agentchat.providerHint")}>
                   <span>{t("agentchat.provider")}</span>
-                  <select className="input agentcli-select" value={instanceId} onChange={(e) => setInstanceId(e.target.value)} aria-label={t("agentchat.provider")} disabled={sending || noInstances}>
+                  <select className="input agentcli-select" value={shownInstanceId}
+                          onChange={(e) => (health ? chooseHealth(e.target.value, "") : setInstanceId(e.target.value))}
+                          aria-label={t("agentchat.provider")} disabled={sending || noInstances}>
                     {noInstances
                       ? <option value="">{t("common.none")}</option>
                       : instances.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
@@ -2498,28 +2550,31 @@ export function AgentCliWindow({
               <div className="agentcli-control-row">
                 <label className="agentcli-control" title={t("agentchat.modelHint")}>
                   <span>{t("agentchat.model")}</span>
-                  <select className="input agentcli-select" value={model} onChange={(e) => setModel(e.target.value)} aria-label={t("agentchat.model")} disabled={sending || !models.length}>
+                  <select className="input agentcli-select" value={shownModel}
+                          onChange={(e) => (health ? chooseHealth(shownInstanceId, e.target.value) : setModel(e.target.value))}
+                          aria-label={t("agentchat.model")} disabled={sending || !shownModels.length}>
                     {noInstances
                       ? <option value="">{t("common.none")}</option>
-                      : models.length
-                        ? models.map((m) => <option key={m} value={m}>{modelLabel(kind, m)}</option>)
+                      : shownModels.length
+                        ? shownModels.map((m) => <option key={m} value={m}>{modelLabel(shownKind, m)}</option>)
                         : <option value="">{t("agentchat.noModels")}</option>}
                   </select>
                 </label>
-                {caps.thinking.length > 0 && (
+                {shownCaps.thinking.length > 0 && (
                   // One dropdown carries this provider's real API thinking levels.
-                  <label className="agentcli-control">
-                    <span>{kind === "ollama" ? t("agentchat.thinkingOllama") : t("agentchat.thinking")}</span>
-                    <select className="input agentcli-select" value={thinkValue(caps, options)}
-                            onChange={(e) => applyThink(caps, e.target.value, setOptions)}>
-                      {caps.thinking.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                  <label className="agentcli-control" title={shownKind === "ollama" ? t("agentchat.thinkingOllama") : t("agentchat.thinking")}>
+                    <span>{shownKind === "ollama" ? t("agentchat.thinkingOllama") : t("agentchat.thinking")}</span>
+                    {/* Like every connection field, held while a reply runs: a change would only reach the next message. */}
+                    <select className="input agentcli-select" value={thinkValue(shownCaps, options)} disabled={sending}
+                            onChange={(e) => applyThink(shownCaps, e.target.value, setOptions)}>
+                      {shownCaps.thinking.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
                     </select>
                   </label>
                 )}
-                {caps.temperature && (
+                {shownCaps.temperature && (
                   <label className="agentcli-control">
                     <span>{t("agentchat.temperature")}</span>
-                    <NumberField className="input agentcli-select agentcli-number" step="0.1" min="0" max="2" value={options.temperature} placeholder={t("agentchat.temperatureDefault")}
+                    <NumberField className="input agentcli-select agentcli-number" step="0.1" min="0" max="2" value={options.temperature} placeholder={t("agentchat.temperatureDefault")} disabled={sending}
                            onChange={(e) => setOptions((o) => ({ ...o, temperature: e.target.value }))} />
                   </label>
                 )}
@@ -2531,15 +2586,6 @@ export function AgentCliWindow({
           </div>
 
           {/* The transcript, read in order; replies are announced by the status line above, so it stays quiet. */}
-          {health && (
-            <div className="agentcli-health-banner" role="status">
-              <span>
-                {health.expiresAt ? t("agentchat.healthModeUntil", { time: localeClock(health.expiresAt) }) : t("agentchat.healthMode")}
-                {healthAccountName && <> {t("agentchat.healthUsing", { model: healthAccountName })}</>}
-              </span>
-              <button type="button" className="btn btn-outline btn-sm" onClick={() => leaveHealth(t("agentchat.healthLeft"))}>{t("agentchat.healthLeave")}</button>
-            </div>
-          )}
           <div className="agentcli-body" ref={bodyRef} role="log" aria-live="off" aria-label={t("conversations.conversation")}>
             {noInstances && (
               <div className="agentcli-empty">{t("agentchat.noProvider")}</div>

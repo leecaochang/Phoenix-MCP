@@ -29,7 +29,7 @@
 
 如果你不認識某個新地點，請選擇 **{{label:health.placesForgetPlace}}**。之後只要掃描發現有工作階段使用它，Phoenix 就會再次回報。
 
-開啟 [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections) 後，每個公用位址會顯示所在國家和網路擁有者。Phoenix 從不查詢你家庭網路內或 Tailscale 網路中的位址。
+開啟 [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections) 後，每個公用位址會顯示所在國家和網路擁有者。Phoenix 從不查詢你家庭網路內或 Tailscale 網路中的位址。IP 地理位置資料由 [DB-IP](https://db-ip.com) 提供。
 
 新的登入地點，或從家庭網路外使用的權杖，在以下任一情況下會列為「{{label:health.severityHigh}}」：
 

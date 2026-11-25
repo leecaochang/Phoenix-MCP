@@ -100,6 +100,8 @@ export function localizedApiMessage(
 class ApiError extends Error {
   status: number;
   code: string;
+  /** The catalog key of the backend's message, when it sent one. */
+  messageKey?: string;
   constructor(status: number, code: string, message: string, messageKey?: string, messageParams?: Record<string, string | number>) {
     // `message` is the English the backend sent and stays the fallback: it is
     // what every un-migrated endpoint returns, and what an older backend
@@ -107,6 +109,7 @@ class ApiError extends Error {
     super(localizedApiMessage(message, messageKey, messageParams));
     this.status = status;
     this.code = code;
+    this.messageKey = messageKey;
   }
 }
 

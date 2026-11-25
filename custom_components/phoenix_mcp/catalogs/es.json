@@ -948,12 +948,13 @@
         "other": "Este mensaje es largo, así que el modelo no verá {count} mensajes anteriores de este chat."
       },
       "checkingOptions": "Comprobando qué opciones acepta este modelo...",
-      "healthMode": "Revisión de salud: este chat usa tu acceso de salud.",
-      "healthModeUntil": "Revisión de salud: este chat usa tu acceso de salud hasta {time}.",
       "healthLeave": "Salir",
       "healthLeft": "Este chat salió de la revisión de salud. Tu acceso de salud sigue activo.",
       "healthEnded": "El acceso de salud terminó, así que este chat salió de la revisión de salud.",
-      "healthUsing": "Modelo: {model}."
+      "healthCheckup": "Revisión de salud",
+      "healthLeaveHelp": "Sal de la revisión de salud y vuelve a la clave de acceso, la cuenta y el modelo propios de este chat. El acceso de salud sigue activo.",
+      "healthSaveFailed": "No se pudo guardar este modelo en Configuración de salud.",
+      "healthKeyHint": "El modo de salud usa tu acceso de salud. Selecciona {leave} para volver a usar una de tus claves de acceso."
     },
     "diff": {
       "blueprint.create": "Crear plano de {domain} «{rel}»",
@@ -1344,7 +1345,8 @@
       "healthScanRunning": "Espera a que termine el análisis.",
       "healthFixNeedsAgent": "La corrección de este hallazgo necesita al agente de salud.",
       "healthRefsInvalid": "Elige los hallazgos que quieres corregir.",
-      "healthPlacesInvalid": "Indica un usuario, o un usuario y una de sus direcciones."
+      "healthPlacesInvalid": "Indica un usuario, o un usuario y una de sus direcciones.",
+      "healthNoModel": "No hay ningún modelo de IA disponible para la revisión de salud."
     },
     "accessKeys": {
       "announceAllHelp": "Ofrece a los agentes de esta clave todas las herramientas, incluso las que no puede usar. Solo para solucionar problemas; consume más tokens.",
@@ -3322,12 +3324,13 @@
       "healthAccessExtend": "Añade una hora a tu acceso de salud.",
       "healthAccessEnd": "Termina ahora tu acceso de salud y cancela sus aprobaciones pendientes.",
       "healthScanStart": "Analiza ahora todo el hogar en busca de problemas.",
-      "healthScanCancel": "Detén el análisis. Las secciones terminadas conservan sus resultados.",
+      "healthScanCancel": "Detén el análisis y termina el acceso de salud. Se conservan los resultados del último análisis completo.",
       "healthSelectMany": "Muestra casillas para seleccionar varios hallazgos a la vez.",
       "healthIgnoredOpen": "Muestra u oculta los hallazgos que ignoraste.",
       "healthExclusionsOpen": "Muestra u oculta lo que el análisis omite.",
       "healthSectionFilter": "Muestra solo los hallazgos de una sección.",
       "healthSeverityFilter": "Muestra solo los hallazgos de una gravedad.",
+      "healthSeverityTile": "Muestra solo los hallazgos de esta gravedad en Hallazgos.",
       "healthSearch": "Busca hallazgos por nombre, problema o área.",
       "healthAskSelected": "Envía los hallazgos elegidos al agente de salud en Agent Chat.",
       "healthRow": "Selecciona este hallazgo para ver sus detalles.",
@@ -3390,7 +3393,10 @@
       "healthProtectApp": "Pone en cola una aprobación que vuelve a activar el modo de protección de esta aplicación.",
       "healthRebuildRoutes": "Poner en cola una reconstrucción de rutas de este dispositivo para tu aprobación.",
       "healthReinterviewZwave": "Poner en cola una nueva entrevista de este dispositivo para tu aprobación.",
-      "healthRemoveFailed": "Poner en cola la eliminación de este dispositivo muerto para tu aprobación."
+      "healthRemoveFailed": "Poner en cola la eliminación de este dispositivo muerto para tu aprobación.",
+      "healthCopyEntityId": "Copia este ID de entidad para pegarlo en otro lugar de Home Assistant.",
+      "healthAddProvider": "Abre Proveedores de IA en Ajustes para añadir una cuenta.",
+      "healthAccessReopen": "Vuelve a iniciar el acceso de salud durante una hora, sin un nuevo análisis."
     },
     "guide": {
       "title": "Guía",
@@ -3500,25 +3506,33 @@
     },
     "health": {
       "workspace": "Salud",
+      "findingsTotal": {
+        "one": "{count} hallazgo",
+        "other": "{count} hallazgos"
+      },
+      "notableFindings": "Hallazgos destacados",
+      "noteworthy": "A tener en cuenta",
+      "welcomeTitle": "Aún no hay ningún análisis de salud",
+      "welcomeText": "Selecciona {scan} para buscar problemas en el hogar.",
+      "accessStatusLabel": "Estado del acceso de salud",
+      "accessStatusOn": "Activo hasta {time}",
+      "accessStatusOff": "Desactivado",
+      "lastScanLabel": "Último análisis",
+      "healthSettings": "Configuración de salud",
       "summaryTitle": "Resumen de salud",
       "findings": "Hallazgos",
       "detailsTitle": "Detalles del hallazgo",
       "ignoredTitle": "Hallazgos ignorados",
       "exclusionsTitle": "Exclusiones de salud",
       "turnedOff": "La revisión de salud está desactivada en Ajustes.",
-      "accessOff": "El acceso de salud está desactivado. Analizar el hogar lo inicia.",
-      "accessOn": "El acceso de salud está activo hasta {time}.",
-      "accessExtend": "Ampliar",
-      "accessEnd": "Terminar ahora",
+      "accessExtend": "Ampliar el acceso de salud",
+      "accessEnd": "Terminar el acceso de salud",
       "scanStart": "Analizar el hogar",
-      "scanRunning": "Analizando el hogar...",
       "scanCancel": "Cancelar análisis",
       "progressWaiting": "En espera",
       "progressRunning": "Analizando",
       "progressDone": "Listo",
       "neverScanned": "Este hogar aún no se ha analizado.",
-      "lastScan": "Último análisis: {time}.",
-      "lastScanCancelled": "Se canceló antes de que terminaran todas las secciones.",
       "coverage": "Lo que cubrió el análisis",
       "coverageScanned": "Analizada",
       "coverageOff": "Desactivada",
@@ -3711,14 +3725,6 @@
         "other": "{count} hallazgos probablemente bien"
       },
       "fineGroupProblem": "Considerados normales en este hogar. Selecciona uno para revisarlo.",
-      "triageModel": {
-        "one": "{model} revisó {count} hallazgo.",
-        "other": "{model} revisó {count} hallazgos."
-      },
-      "triageDecision": {
-        "one": "El modelo de decisión {model} juzgó {count} hallazgo, sin motivos.",
-        "other": "El modelo de decisión {model} juzgó {count} hallazgos, sin motivos."
-      },
       "triageUnjudged": {
         "one": "{count} hallazgo no se revisó: la lista era demasiado larga o la revisión falló.",
         "other": "{count} hallazgos no se revisaron: la lista era demasiado larga o la revisión falló."
@@ -3923,7 +3929,6 @@
       "reviewUnverified": "No se pudieron leer algunas de sus notas de la versión, así que esta actualización no está comprobada. Léelas antes de instalar.",
       "evidenceLocation": "Ubicación",
       "evidenceLocations": "Ubicaciones",
-      "locationCredit": "Geolocalización IP de",
       "evidenceUnusual": "Inusual",
       "unusualNewCountry": "Ningún lugar habitual de inicio de sesión, ni tu casa, está en este país.",
       "unusualDataCentre": "Una red de centro de datos, nube o VPN que no usa ninguno de los lugares habituales.",
@@ -4004,7 +4009,42 @@
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "Tiempos de espera de ACK",
       "evidenceLastSeen": "Visto por última vez",
-      "evidenceDescription": "Lo que dice Home Assistant"
+      "evidenceDescription": "Lo que dice Home Assistant",
+      "scanningNow": "Analizando ahora...",
+      "scanPressCancel": "(Pulsa para cancelar)",
+      "scanFailedLabel": "El análisis falló",
+      "failureCancelled": "El análisis se canceló.",
+      "failureAccessEnded": "El acceso de salud terminó antes de que acabara el análisis.",
+      "failureTurnedOff": "La revisión de salud se desactivó antes de que acabara el análisis.",
+      "failureRestarted": "Home Assistant se reinició antes de que acabara el análisis.",
+      "failureNoModel": "No hay ningún modelo de IA disponible. Añade un proveedor de API o elige un modelo en Configuración de salud.",
+      "failureRateLimit": "Límite de solicitudes alcanzado. Inténtalo más tarde o elige otro proveedor.",
+      "failureNetwork": "No se pudo conectar con el proveedor. Inténtalo más tarde o elige otro proveedor.",
+      "failureAuth": "El proveedor rechazó la clave de API. Revisa la cuenta del proveedor en Ajustes.",
+      "failureQuota": "La cuenta del proveedor no tiene saldo. Revisa la facturación o elige otro proveedor.",
+      "failureTooLarge": "El análisis es demasiado grande para este modelo. Elige un modelo que acepte solicitudes más largas.",
+      "failureInternal": "Algo salió mal. El registro de Home Assistant tiene los detalles.",
+      "failureProvider": "El proveedor devolvió un error. Inténtalo más tarde o elige otro proveedor.",
+      "noProvider": "Añade un proveedor de API para hacer una revisión de salud.",
+      "whileScanning": "Analizando ahora. Los resultados aparecen cuando termina el análisis.",
+      "copyEntityId": "Copiar ID de entidad",
+      "cancelling": "Cancelando...",
+      "addProvider": "Añadir un proveedor de API",
+      "rescan": "Volver a analizar el hogar",
+      "accessTools": "Acceso de salud y resultados",
+      "copyDeviceId": "Copiar ID de dispositivo",
+      "copyId": "Copiar ID",
+      "accessExtendShort": "Ampliar acceso",
+      "accessReopen": "Reabrir acceso",
+      "excludeAll": "Todo",
+      "excludeKindArea": "Área",
+      "excludeKindLabel": "Etiqueta",
+      "excludeKindIntegration": "Integración",
+      "excludeKindDevice": "Dispositivo",
+      "excludeKindEntity": "Entidad",
+      "analyzingPercent": "Analizando ({percent})",
+      "analyzingTime": "Esto puede tardar varios minutos.",
+      "analyzingPatience": "Ten paciencia."
     }
   },
   "notification": {

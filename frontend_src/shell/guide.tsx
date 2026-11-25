@@ -384,7 +384,7 @@ function useGuideTopic(workspace: string, windowId: string | null, language: str
   const [picked, setPicked] = useState(false);
   const openedAt = useRef(selectionVersion);
   useEffect(() => {
-    if (selectionVersion === openedAt.current || !onWelcomeRef.current) return;
+    if (selectionVersion === openedAt.current || !onWelcomeRef.current || !holdWelcome.current) return;
     markRef.current?.("select");
     setPicked(true);
   }, [selectionVersion]);
@@ -392,6 +392,9 @@ function useGuideTopic(workspace: string, windowId: string | null, language: str
   // on it while it has steps left and was not dismissed. Beside the wizard it plays no part.
   const welcomeBase = useRef(!topicId && !!welcome);
   const startOnWelcome = useRef(welcomeBase.current && welcomeFirst(welcome!.state));
+  // Only the Welcome the Guide opens on, the first time, holds the page while the reader tries things.
+  // Once they leave it, Welcome opened again from Contents, Search or Back gives way to their next selection.
+  const holdWelcome = useRef(startOnWelcome.current);
   const markSeenRef = useRef(welcome?.markSeen);
   markSeenRef.current = welcome?.markSeen;
   const latest = tracker?.current() ?? null;
@@ -432,12 +435,13 @@ function useGuideTopic(workspace: string, windowId: string | null, language: str
     }
     // Welcome holds the page; the reader opens the new one from its link. A wizard step's page is not
     // the reader's selection, so it always turns to it.
-    if (onWelcomeRef.current && !topicId) return;
+    if (onWelcomeRef.current && holdWelcome.current && !topicId) return;
     setHistory((h) => pushStep(h, autoRef.current!));
   }, [autoKey, selectionVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   const step = history.steps[history.at] ?? (startOnWelcome.current ? welcomePage : null) ?? auto;
   const onWelcome = step?.kind === "topic" && step.id === WELCOME_TOPIC;
   onWelcomeRef.current = onWelcome;
+  if (!onWelcome && step) holdWelcome.current = false;
   const view = step?.kind === "contents" || step?.kind === "search" ? step.kind : "topic";
   let topic: FoundTopic | null = null;
   let anchor: string | null = null;

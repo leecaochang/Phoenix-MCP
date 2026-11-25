@@ -7,6 +7,8 @@
 
 /** Asks Agent Chat to enter Health mode and send a prompt about these findings. */
 export const HEALTH_PROMPT_EVENT = "phx-agentcli-health-prompt";
+/** Fired with the saved Health settings whenever a Health Settings window or Agent Chat saves them. */
+export const HEALTH_SETTINGS_EVENT = "phx-health-settings-changed";
 /** Fired whenever this administrator's Health access starts, changes or ends. */
 export const HEALTH_GRANT_EVENT = "phx-health-grant-changed";
 

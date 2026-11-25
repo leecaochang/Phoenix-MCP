@@ -162,6 +162,36 @@ describe("the Welcome page", () => {
     panel.remove();
   });
 
+  it("opened again later, gives way to the reader's next selection", async () => {
+    const tracker = new GuideTargetTracker();
+    const panel = auditWindow(tracker);
+    const welcome = welcomeOf({ seen: true });
+    renderGuide(welcome, tracker);
+    await waitFor(() => expect(title()).toBe("Logs Workspace"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Back" })).not.toHaveAttribute("aria-disabled", "true"));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await waitFor(() => expect(title()).toBe("Welcome to the Guide"));
+    panel.select();
+    await waitFor(() => expect(title()).toBe("Audit Log"));
+    expect(welcome.mark).not.toHaveBeenCalled();
+    panel.remove();
+  });
+
+  it("holds the page only until the reader first leaves it", async () => {
+    const tracker = new GuideTargetTracker();
+    const panel = auditWindow(tracker);
+    const welcome = welcomeOf(undefined);
+    renderGuide(welcome, tracker);
+    await waitFor(() => expect(title()).toBe("Welcome to the Guide"));
+    fireEvent.click(screen.getAllByRole("button", { name: "Dismiss" })[0]);
+    await waitFor(() => expect(title()).toBe("Logs Workspace"));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await waitFor(() => expect(title()).toBe("Welcome to the Guide"));
+    panel.select();
+    await waitFor(() => expect(title()).toBe("Audit Log"));
+    panel.remove();
+  });
+
   it("suggests a word in its own search box, and lists matches that open their pages", async () => {
     const welcome = welcomeOf(undefined);
     renderGuide(welcome);

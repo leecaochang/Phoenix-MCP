@@ -24,8 +24,13 @@ const clearHealthVerdict = vi.fn();
 const queueHealthFix = vi.fn();
 const forgetHealthPlaces = vi.fn();
 const queueHealthGroupFix = vi.fn();
+const getEntityTree = vi.fn();
+const getHealthExclusions = vi.fn();
+const putHealthExclusions = vi.fn();
 
 vi.mock("../api", () => ({
+  // No Home Assistant connection: no brand images, so each item shows its Phoenix icon.
+  currentHass: () => null,
   api: {
     getHealthReport: (...a: unknown[]) => getHealthReport(...a),
     getHealthGrant: (...a: unknown[]) => getHealthGrant(...a),
@@ -41,12 +46,15 @@ vi.mock("../api", () => ({
     queueHealthFix: (...a: unknown[]) => queueHealthFix(...a),
     forgetHealthPlaces: (...a: unknown[]) => forgetHealthPlaces(...a),
     queueHealthGroupFix: (...a: unknown[]) => queueHealthGroupFix(...a),
+    getEntityTree: (...a: unknown[]) => getEntityTree(...a),
+    getHealthExclusions: (...a: unknown[]) => getHealthExclusions(...a),
+    putHealthExclusions: (...a: unknown[]) => putHealthExclusions(...a),
   },
 }));
 
 import { HealthProvider, useHealth } from "../shell/health";
 import { workspaceEnabled, WORKSPACE_IDS } from "../shell/storage";
-import { HealthDetailsWindow, HealthFindingsWindow, HealthSummaryWindow } from "../views/HealthView";
+import { HealthDetailsWindow, HealthExclusionsWindow, HealthFindingsWindow, HealthSummaryWindow } from "../views/HealthView";
 import { takeHealthPrompt } from "../utils/health_bridge";
 import type { HealthFinding, HealthReport } from "../types";
 
@@ -89,7 +97,7 @@ const area = (name: string) => screen.getByRole("region", { name });
 const rows = () => [...area("Findings").querySelectorAll<HTMLElement>("tbody tr[data-row]")];
 
 beforeEach(() => {
-  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict, clearHealthResults, cancelHealthScan, queueHealthFix, queueHealthGroupFix, forgetHealthPlaces]) fn.mockReset();
+  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict, clearHealthResults, cancelHealthScan, queueHealthFix, queueHealthGroupFix, forgetHealthPlaces, getEntityTree, getHealthExclusions, putHealthExclusions]) fn.mockReset();
   clearHealthResults.mockResolvedValue({ cleared: true });
   cancelHealthScan.mockResolvedValue({ cancelled: true });
   setHealthVerdict.mockResolvedValue({});
@@ -195,7 +203,7 @@ describe("Health workspace", () => {
     expect(prompt!.text).toContain("Front door lock (hi1)");
   });
 
-  it("keeps one row of actions, shows each section's state while scanning, then Analyzing, then the results", async () => {
+  it("hides the last results while scanning, cancels with the large heart button, and moves the scan and access actions to the toolbar", async () => {
     getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high", name: "Front door lock" })]));
     getHealthGrant.mockResolvedValue({ ...GRANT, scan: { id: "s2", grant_id: "health_abc", started_by: "u1", started_at: "2026-11-22T08:00:00Z",
       status: "running", sections: { integrations: "done", devices: "running", logs: "waiting" } } });
@@ -203,25 +211,183 @@ describe("Health workspace", () => {
       status: "running", sections: { integrations: "done", devices: "running", logs: "waiting" } } });
     renderHealth();
     const summary = area("Summary window");
-    await waitFor(() => expect(summary).toHaveTextContent("Scanning the home..."));
-    expect(summary.querySelector(".phx-health-busy .spinner")).not.toBeNull();
+    const heart = await within(summary).findByRole("button", { name: "Scanning now... (Press to cancel)" });
+    expect(heart).toHaveClass("phx-health-scan-button", "is-scanning");
+    expect(heart.querySelector(".phx-pulsing-heart-trace")).not.toBeNull();
+    expect(summary.querySelector(".spinner")).toBeNull();
     expect(summary.querySelector(".phx-health-progress-running svg")).not.toBeNull();
     expect(summary.querySelector(".phx-health-progress-done svg")).not.toBeNull();
-    expect(summary).not.toHaveTextContent("This home hasn't been scanned yet.");
+    expect(summary).not.toHaveTextContent("No Health scan yet");
+    expect(summary).toHaveTextContent("Health access statusOn until");
     expect(summary).not.toHaveTextContent("Front door lock");
-    const row = summary.querySelector(".phx-health-actions-row")!;
-    for (const name of ["Extend", "End now", "Cancel scan", "Clear scan results"]) {
-      expect(within(row as HTMLElement).getByRole("button", { name })).toBeInTheDocument();
-    }
-    expect(within(row as HTMLElement).queryByRole("button", { name: "Start Health access" })).toBeNull();
-    expect(within(row as HTMLElement).getByRole("button", { name: "Clear scan results" })).toBeDisabled();
+    expect(area("Findings")).toHaveTextContent("Scanning now. The results appear when the scan finishes.");
+    expect(summary.querySelector(".phx-window-toolbar")).toBeNull();
+    expect(within(summary).getByRole("button", { name: "Rescan the home" })).toBeDisabled();
+    fireEvent.click(heart);
+    // The button says it is cancelling at once, and keeps saying so until the scan is wrapped up.
+    expect(within(summary).getByRole("button", { name: "Cancelling..." })).toBeDisabled();
+    await waitFor(() => expect(cancelHealthScan).toHaveBeenCalled());
+    expect(within(summary).getByRole("button", { name: "Cancelling..." })).toBeInTheDocument();
+    // Cancelling also ends Health access, so the access state is read again.
+    await waitFor(() => expect(getHealthGrant.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it("welcomes a home with no scan with one large Scan the Home button and no toolbar", async () => {
+    getHealthReport.mockResolvedValue({ ...report([]), scan: null });
+    renderHealth();
+    const summary = area("Summary window");
+    await waitFor(() => expect(summary).toHaveTextContent("No Health scan yet"));
+    expect(summary).toHaveTextContent("Select Scan the home to check this home for problems.");
+    expect(summary.querySelector(".phx-window-toolbar")).toBeNull();
+    expect(summary.querySelector(".phx-health-status")).toBeNull();
+    const scan = within(summary).getByRole("button", { name: "Scan the home" });
+    expect(scan).toHaveClass("phx-health-scan-button");
+    expect(within(summary).queryByRole("button", { name: "Clear scan results" })).toBeNull();
+  });
+
+  it("shows Health access, the last scan and a tile per severity once a scan exists", async () => {
+    getHealthReport.mockResolvedValue({ ...report([finding("hi1", { severity: "high" }), finding("me1", { severity: "medium" })]),
+      failure: { reason: "rate_limit", at: "2026-11-22T09:00:00Z" } });
+    renderHealth();
+    const summary = area("Summary window");
+    await waitFor(() => expect(summary.querySelectorAll(".phx-health-tile")).toHaveLength(3));
+    expect(summary).toHaveTextContent("Health access statusOff");
+    expect(summary).toHaveTextContent("Last scan");
+    // The last finished scan stays; why the newest one stopped is its own line.
+    expect(summary.querySelector(".phx-health-failure")).toHaveTextContent("Scan failedRate limited. Try again later or select a different provider.");
+    const tiles = [...summary.querySelectorAll(".phx-health-tile")].map((tile) => `${tile.textContent}${tile.classList.contains("is-zero") ? " zero" : ""}`);
+    expect(tiles).toEqual(["1High", "1Medium", "0Low zero"]);
+    // Rescan the Home is a toolbar tool, drawn in the window here, where there is no workspace toolbar.
+    expect(within(summary).getByRole("button", { name: "Rescan the home" })).toBeInTheDocument();
+    expect(summary.querySelector(".phx-window-toolbar")).toBeNull();
+    const findingsTools = [...area("Findings").querySelectorAll(".phx-window-actions button")].map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(findingsTools.slice(-1)).toEqual(["Clear scan results"]);
+    expect(findingsTools).not.toContain("Extend Health Access");
+  });
+
+  it("shows only a tile's findings in Findings when you select the tile, and Probably fine apart", async () => {
+    getHealthReport.mockResolvedValue(report([
+      finding("hi1", { severity: "high", name: "Lock" }), finding("me1", { severity: "medium", name: "Plug" }),
+      finding("hi2", { severity: "high", name: "Oven sensor", verdict: "expected" }),
+    ]));
+    renderHealth();
+    const summary = area("Summary window");
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(within(summary).getByRole("button", { name: /0\s*Low/ })).toBeDisabled();
+    fireEvent.click(within(summary).getByRole("button", { name: /1\s*High/ }));
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(rows()[0]).toHaveTextContent("Lock");
+    expect(within(area("Findings")).getByRole("combobox", { name: "Severity" })).toHaveValue("high");
+    fireEvent.click(within(summary).getByRole("button", { name: /1\s*Probably fine/ }));
+    await waitFor(() => expect(within(area("Findings")).getByRole("combobox", { name: "Severity" })).toHaveValue("fine"));
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveTextContent("Probably fine");
+    // The tile that is on turns the filter off again.
+    const fineTile = within(summary).getByRole("button", { name: /1\s*Probably fine/ });
+    expect(fineTile).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(fineTile);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(within(area("Findings")).getByRole("combobox", { name: "Severity" })).toHaveValue("");
+    expect(fineTile).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("offers to extend and end Health access only while it runs, after the window's other tools", async () => {
+    getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high" })]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    renderHealth();
+    await waitFor(() => expect(within(area("Findings")).getByRole("button", { name: "End Health Access" })).toBeInTheDocument());
+    const names = [...area("Findings").querySelectorAll(".phx-window-actions button")].map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(names.slice(-4)).toEqual(["Health Settings", "Extend Health Access", "End Health Access", "Clear scan results"]);
+  });
+
+  it("offers Re-open Access once access ended, and Select and Ignored Findings only when they have something to act on", async () => {
+    getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high" })]));
+    startHealthGrant.mockResolvedValue(GRANT);
+    renderHealth();
+    await waitFor(() => expect(within(area("Findings")).getByRole("button", { name: "Re-open Access" })).toBeInTheDocument());
+    const names = [...area("Findings").querySelectorAll(".phx-window-actions button")].map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(names).toEqual(["Filters", "Select", "Health Exclusions", "Health Settings", "Re-open Access", "Clear scan results"]);
+    // Re-opening asks for consent, then starts access alone: no scan.
+    fireEvent.click(within(area("Findings")).getByRole("button", { name: "Re-open Access" }));
+    const dialog = await screen.findByRole("dialog", { name: "Start Health access?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Start Health access" }));
+    await waitFor(() => expect(startHealthGrant).toHaveBeenCalledTimes(1));
+    expect(startHealthScan).not.toHaveBeenCalled();
+  });
+
+  it("shows Ignored Findings once a finding is ignored, and no Select before a scan", async () => {
+    getHealthReport.mockResolvedValue({ ...report([finding("ig1", { ignored: true })]), scan: null });
+    renderHealth();
+    await waitFor(() => expect(within(area("Findings")).getByRole("button", { name: "Ignored Findings" })).toBeInTheDocument());
+    expect(within(area("Findings")).queryByRole("button", { name: "Select" })).toBeNull();
+    expect(within(area("Findings")).queryByRole("button", { name: "Re-open Access" })).toBeNull();
+  });
+
+  it("starts Health Exclusions on All, where one search finds every kind, each row naming its kind", async () => {
+    getEntityTree.mockResolvedValue({ light: {
+      devices: { d1: { device_id: "d1", name: "Kitchen Lamp", area_id: "kitchen", area_name: "Kitchen" } },
+      entity_details: { "light.kitchen": { entity_id: "light.kitchen", friendly_name: "Kitchen Light", area_id: "kitchen", area_name: "Kitchen", labels: [] } },
+    } });
+    getHealthExclusions.mockResolvedValue({ areas: [], labels: [], integrations: [], devices: ["d1"], entities: [] });
+    putHealthExclusions.mockImplementation(async (next) => next);
+    render(<HealthExclusionsWindow />);
+    const kind = await screen.findByRole("combobox", { name: "Exclude by" });
+    expect(kind).toHaveValue("all");
+    expect(kind.querySelector("option")).toHaveTextContent("All (1)");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "kitchen" } });
+    const rowsShown = [...document.querySelectorAll(".phx-health-exclusion-list .toggle-row")]
+      .map((row) => [...row.querySelectorAll("span")].filter((span) => !span.children.length && span.textContent).map((span) => span.textContent).slice(0, 2).join(" / "));
+    expect(rowsShown).toEqual(["Kitchen / Area", "Kitchen Lamp / Device", "Kitchen Light (light.kitchen) / Entity"]);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Kitchen" }));
+    await waitFor(() => expect(putHealthExclusions).toHaveBeenCalledWith(expect.objectContaining({ areas: ["kitchen"], devices: ["d1"] })));
+  });
+
+  it("shows how far the model's review is, and asks for patience while it runs", async () => {
+    getHealthReport.mockResolvedValue(report([]));
+    const progress = { id: "s3", grant_id: "health_abc", started_by: "u1", started_at: "2026-11-22T08:00:00Z",
+      status: "summarizing", review: 60, sections: { integrations: "done" } };
+    getHealthGrant.mockResolvedValue({ ...GRANT, scan: progress });
+    getHealthScan.mockResolvedValue({ running: true, progress });
+    renderHealth();
+    const summary = area("Summary window");
+    expect(await within(summary).findByRole("button", { name: "Analyzing (60%) (Press to cancel)" })).toBeInTheDocument();
+    // One sentence on each line.
+    const patience = summary.querySelector(".phx-health-scan-patience")!;
+    expect(patience.innerHTML).toBe("This may take several minutes.<br>Please be patient.");
+  });
+
+  it("moves the review's percentage with time while one long call runs, and keeps creeping once its time is up", async () => {
+    getHealthReport.mockResolvedValue(report([]));
+    const started = new Date(Date.now() - 120_000).toISOString();
+    const progress = { id: "s4", grant_id: "health_abc", started_by: "u1", started_at: started,
+      status: "summarizing", review: 0, review_started: started, review_expected: 240, sections: {} };
+    getHealthGrant.mockResolvedValue({ ...GRANT, scan: progress });
+    getHealthScan.mockResolvedValue({ running: true, progress });
+    renderHealth();
+    expect(await within(area("Summary window")).findByRole("button", { name: /^Analyzing \(45%\)/ })).toBeInTheDocument();
+    // Twice the time this model took last time: past 90%, still short of the end.
+    const late = { ...progress, review_expected: 60 };
+    getHealthScan.mockResolvedValue({ running: true, progress: late });
+    expect(await within(area("Summary window")).findByRole("button", { name: /^Analyzing \(95%\)/ }, { timeout: 4000 })).toBeInTheDocument();
+  });
+
+  it("opens an automation's editor, or its list searched for it when Home Assistant gives no id", async () => {
+    getHealthReport.mockResolvedValue(report([finding("a1", { section: "automations", problem: "automation_idle", severity: "low",
+      object_kind: "automation", object_id: "automation.porch_lights", name: "Porch lights", params: { days: 120 } })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
+    fireEvent.click(await within(area("Details")).findByRole("button", { name: "Open in Home Assistant" }));
+    // No Home Assistant states here, so no config id: the automation list, searched for it.
+    expect(`${window.location.pathname}${window.location.search}`).toBe("/config/automation/dashboard?search=automation.porch_lights");
+    window.history.pushState(null, "", "/");
   });
 
   it("clears the scan results only after you confirm", async () => {
     getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high" })]));
     renderHealth();
     await waitFor(() => expect(rows()).toHaveLength(1));
-    fireEvent.click(within(area("Summary window")).getByRole("button", { name: "Clear scan results" }));
+    fireEvent.click(within(area("Findings")).getByRole("button", { name: "Clear scan results" }));
     const dialog = await screen.findByRole("dialog", { name: "Clear all scan results?" });
     expect(clearHealthResults).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Clear scan results" }));
@@ -233,7 +399,7 @@ describe("Health workspace", () => {
     startHealthGrant.mockResolvedValue(GRANT);
     renderHealth();
     await waitFor(() => expect(getHealthReport).toHaveBeenCalled());
-    fireEvent.click(within(area("Summary window")).getByRole("button", { name: "Scan the home" }));
+    fireEvent.click(within(area("Summary window")).getByRole("button", { name: "Rescan the home" }));
     const dialog = await screen.findByRole("dialog", { name: "Start Health access?" });
     expect(startHealthScan).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Start Health access" }));
@@ -317,6 +483,13 @@ describe("Health workspace", () => {
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
     const forget = await within(details).findByRole("button", { name: "Forget this place" });
     fireEvent.click(forget);
+    // Forget asks once more in place: a red Forget beside Cancel; Cancel puts the first button back.
+    expect(forgetHealthPlaces).not.toHaveBeenCalled();
+    fireEvent.click(within(details).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(within(details).getByRole("button", { name: "Forget this place" }));
+    const confirm = within(details).getByRole("button", { name: "Forget this place" });
+    expect(confirm).toHaveClass("btn-danger");
+    fireEvent.click(confirm);
     // An IPv6 address keeps its colons: only the user id comes before the first one.
     await waitFor(() => expect(forgetHealthPlaces).toHaveBeenCalledWith({ user_id: "u1", address: "2001:db8::7" }));
     await waitFor(() => expect(details).toHaveTextContent("the next scan reports it again"));
@@ -342,7 +515,7 @@ describe("Health workspace", () => {
     expect(details).not.toHaveTextContent("couldn't read");
   });
 
-  it("shows where sign-in addresses are, credits DB-IP, and names the country in the reader's language", async () => {
+  it("shows where sign-in addresses are, credits DB-IP only in the Guide, and names the country in the reader's language", async () => {
     getHealthReport.mockResolvedValue(report([
       finding("f1", { section: "signin", problem: "signin_failed", severity: "medium", name: "Home Assistant",
         object_kind: "system", params: { count: 12 }, evidence: {
@@ -362,9 +535,6 @@ describe("Health workspace", () => {
     expect(details).not.toHaveTextContent("something_else");
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Home Assistant"))!).getAllByRole("cell")[0]);
     await waitFor(() => expect(details).toHaveTextContent("81.2.69.160: United Kingdom, Andrews & Arnold Ltd"));
-    expect(within(details).getByRole("link", { name: "DB-IP" })).toHaveAttribute("href", "https://db-ip.com");
-    fireEvent.click(within(rows().find((r) => r.textContent?.includes("admin"))!).getAllByRole("cell")[0]);
-    await waitFor(() => expect(details).toHaveTextContent("admin"));
     expect(within(details).queryByRole("link", { name: "DB-IP" })).toBeNull();
   });
 
@@ -415,12 +585,16 @@ describe("Health workspace", () => {
     expect(rows()[1]).toHaveTextContent("2 findings judged probably fine");
     expect(screen.getByRole("status", { name: "badge" })).toHaveTextContent("1");
     const summary = area("Summary window");
-    expect(summary).toHaveTextContent("claude-sonnet-5-5 reviewed 3 findings.");
+    // Who reviewed the findings is not repeated in the summary; the cause leads with icons of what it is about.
+    expect(summary).not.toHaveTextContent("reviewed 3 findings");
     expect(summary).toHaveTextContent("Kitchen power cut.");
+    expect(summary.querySelectorAll(".phx-health-cause-text .phx-subject-icon")).toHaveLength(1);
     // Each cause names its findings one per line, folded away until opened.
     const fold = within(summary).getByText("2 findings").closest("details")!;
     expect(fold.open).toBe(false);
     expect([...fold.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["Smoke alarm", "Christmas lights"]);
+    // Each name opens its page in Home Assistant.
+    expect(within(fold).getByRole("link", { name: "Smoke alarm" })).toHaveAttribute("href", "/config/devices/device/dev_hi1");
 
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[0]);
     const details = area("Details");
@@ -468,17 +642,79 @@ describe("Health workspace", () => {
     await waitFor(() => expect(area("Summary window")).toHaveTextContent("No model reviewed these findings"));
   });
 
-  it("shows the model summary one paragraph at a time", async () => {
+  it("asks for an API provider before the first scan when none is set up", async () => {
+    getHealthReport.mockResolvedValue({ ...report([]), scan: null, providers: 0 });
+    renderHealth();
+    const summary = area("Summary window");
+    await waitFor(() => expect(summary).toHaveTextContent("Add an API provider in order to run a Health checkup."));
+    expect(within(summary).queryByRole("button", { name: "Scan the home" })).toBeNull();
+    expect(within(summary).getByRole("button", { name: "Add an API provider" })).toHaveClass("phx-health-scan-button");
+  });
+
+  it("says why a scan failed even before any scan finished", async () => {
+    getHealthReport.mockResolvedValue({ ...report([]), scan: null, providers: 1, failure: { reason: "no_model", at: "2026-11-22T09:00:00Z" } });
+    renderHealth();
+    const summary = area("Summary window");
+    await waitFor(() => expect(summary.querySelector(".phx-health-failure")).not.toBeNull());
+    expect(summary).toHaveTextContent("No AI model is available.");
+    expect(within(summary).getByRole("button", { name: "Scan the home" })).toBeInTheDocument();
+  });
+
+  it("names problems gone since the last scan as the summary's last item, and links and copies an entity in a cause", async () => {
+    const scanned = { ...report([finding("e1", { object_kind: "entity", object_id: "binary_sensor.kitchen_leak", name: "Kitchen leak" })]),
+      resolved: [{ ref: "old1", section: "devices", name: "Old", problem: "device_offline" }, { ref: "old2", section: "devices", name: "Old 2", problem: "device_offline" }] };
+    scanned.scan!.triage = { by: "model", model: "m", judged: 1, causes: [{ refs: ["e1"], cause: "Coordinator restart." }], sent: { findings: [] } };
+    getHealthReport.mockResolvedValue(scanned);
+    renderHealth();
+    const summary = area("Summary window");
+    await waitFor(() => expect(summary).toHaveTextContent("2 problems from the last scan are gone."));
+    const gone = summary.querySelector(".phx-health-summary-card .phx-health-gone li")!;
+    expect(gone).toHaveTextContent("2 problems from the last scan are gone.");
+    expect(gone.querySelector(".phx-subject-icons")).toHaveAttribute("data-slots", "2");
+    const fold = summary.querySelector(".phx-health-cause details")!;
+    expect(within(fold as HTMLElement).getByRole("link", { name: "Kitchen leak" })).toHaveAttribute("href", "/config/entities?search=binary_sensor.kitchen_leak");
+    expect(within(fold as HTMLElement).getByRole("button", { name: "Copy entity ID" })).toBeInTheDocument();
+    // A device's name copies its device ID.
+    expect(within(summary.querySelectorAll(".phx-health-cause details")[0] as HTMLElement).queryAllByRole("button", { name: /Copy/ })).toHaveLength(1);
+  });
+
+  it("shows a summary written as plain text one paragraph at a time", async () => {
     getHealthReport.mockResolvedValue({ ...report([]), summary: { text: "Two problems matter.\n\nTake a backup first.\n\n", sent: {}, model: "m" } });
     renderHealth();
     await waitFor(() => expect(area("Summary window")).toHaveTextContent("Take a backup first."));
-    const paragraphs = [...area("Summary window").querySelectorAll(".phx-health-model-summary > p")].map((p) => p.textContent);
+    const paragraphs = [...area("Summary window").querySelectorAll(".phx-health-summary-text")].map((p) => p.textContent);
     expect(paragraphs).toEqual(["Two problems matter.", "Take a backup first."]);
-    // The summary comes first, under its heading; coverage and what was sent stay folded below it.
+    // The summary comes first, under its title and count; coverage and what was sent stay folded below it.
     const summary = area("Summary window");
-    const order = [...summary.querySelectorAll("h4, details > summary")].map((el) => el.textContent);
-    expect(order).toEqual(["Summary", "What the scan covered", "Sent to the AI model"]);
+    expect(summary.querySelector(".phx-health-summary-total")).toHaveTextContent("0 findings");
+    const order = [...summary.querySelectorAll("h3, h4, details > summary")].map((el) => el.textContent);
+    expect(order).toEqual(["Summary", "Notable findings", "What the scan covered", "Sent to the AI model"]);
     expect([...summary.querySelectorAll("details.phx-disclosure")].every((d) => !(d as HTMLDetailsElement).open)).toBe(true);
+  });
+
+  it("shows the notable findings under High, Medium and Noteworthy, each led by icons of what it is about", async () => {
+    const findings = [
+      finding("b1", { severity: "high", name: "Backups", object_kind: "system", object_id: "backup" }),
+      finding("z1", { severity: "medium", name: "Plug", object_kind: "device", object_id: "dev1" }),
+      finding("a1", { severity: "low", name: "Old routine", object_kind: "automation", object_id: "automation.old" }),
+    ];
+    getHealthReport.mockResolvedValue({ ...report(findings), summary: { text: "x", sent: {}, model: "m", items: {
+      high: [{ text: "Backups have failed since 22 Nov.", refs: ["b1"] }],
+      medium: [],
+      noteworthy: [{ text: "Repoint the old routine.", refs: ["a1", "gone"] }, { text: "Look at the network as a whole.", refs: [] }],
+    } } });
+    renderHealth();
+    const summary = area("Summary window");
+    await waitFor(() => expect(summary).toHaveTextContent("Backups have failed since 22 Nov."));
+    expect(summary.querySelector(".phx-health-summary-total")).toHaveTextContent("3 findings");
+    const groups = [...summary.querySelectorAll(".phx-health-notable-group")].map((g) => g.querySelector(".phx-health-notable-label")!.textContent);
+    expect(groups).toEqual(["High", "Noteworthy"]);
+    const icons = (text: string) => [...within(summary).getByText(text).closest("li")!.querySelectorAll(".phx-subject-icon svg")]
+      .map((svg) => [...svg.classList].find((c) => c.startsWith("phx-icon-")));
+    expect(icons("Backups have failed since 22 Nov.")).toEqual(["phx-icon-backup"]);
+    expect(icons("Repoint the old routine.")).toEqual(["phx-icon-automation"]);
+    expect(icons("Look at the network as a whole.")).toEqual([]);
+    expect(summary).not.toHaveTextContent("x");
   });
 
   it("shows a broken reference's missing and similar entities, and opens the automation it lives in", async () => {

@@ -448,7 +448,8 @@
       "healthScanRunning": "Odota, että skannaus valmistuu.",
       "healthFixNeedsAgent": "Tämän havainnon korjaus tarvitsee kuntoagentin.",
       "healthRefsInvalid": "Valitse korjattavat havainnot.",
-      "healthPlacesInvalid": "Anna käyttäjä tai käyttäjä ja yksi hänen osoitteistaan."
+      "healthPlacesInvalid": "Anna käyttäjä tai käyttäjä ja yksi hänen osoitteistaan.",
+      "healthNoModel": "Kuntotarkastukselle ei ole saatavilla tekoälymallia."
     },
     "agentchat": {
       "accessKey": "Käyttöavain",
@@ -637,12 +638,13 @@
         "other": "Tämä viesti on pitkä, joten malli ei näe {count} aiempaa viestiä tässä keskustelussa."
       },
       "checkingOptions": "Tarkistetaan, mitkä valinnat tämä malli hyväksyy...",
-      "healthMode": "Kuntotarkastus: tämä keskustelu käyttää kuntotarkastuksen käyttöoikeuttasi.",
-      "healthModeUntil": "Kuntotarkastus: tämä keskustelu käyttää kuntotarkastuksen käyttöoikeuttasi {time} asti.",
       "healthLeave": "Poistu",
       "healthLeft": "Tämä keskustelu poistui kuntotarkastuksesta. Kuntotarkastuksen käyttöoikeutesi on edelleen voimassa.",
       "healthEnded": "Kuntotarkastuksen käyttöoikeus päättyi, joten tämä keskustelu poistui kuntotarkastuksesta.",
-      "healthUsing": "Malli: {model}."
+      "healthCheckup": "Kuntotarkastus",
+      "healthLeaveHelp": "Poistu kuntotarkastuksesta ja palaa tämän keskustelun omaan käyttöavaimeen, tiliin ja malliin. Käyttöoikeus jatkuu.",
+      "healthSaveFailed": "Mallia ei voitu tallentaa kuntotarkastuksen asetuksiin.",
+      "healthKeyHint": "Kuntotarkastustila käyttää kuntotarkastuksen käyttöoikeutta. Valitse {leave}, niin voit taas käyttää omaa käyttöavaintasi."
     },
     "approvalSummary": {
       "action.optionalReason": "Valinnainen syy",
@@ -3328,12 +3330,13 @@
       "healthAccessExtend": "Lisää tunti kuntotarkastuksen käyttöoikeuteesi.",
       "healthAccessEnd": "Lopeta kuntotarkastuksen käyttöoikeutesi nyt ja peruuta sen odottavat hyväksynnät.",
       "healthScanStart": "Skannaa koko koti ongelmien varalta nyt.",
-      "healthScanCancel": "Pysäytä skannaus. Valmiit osiot säilyttävät tuloksensa.",
+      "healthScanCancel": "Pysäytä skannaus ja lopeta käyttöoikeus. Viimeisimmän valmiin skannauksen tulokset säilyvät.",
       "healthSelectMany": "Näytä valintaruudut, joilla voit valita useita havaintoja kerralla.",
       "healthIgnoredOpen": "Näytä tai piilota ohittamasi havainnot.",
       "healthExclusionsOpen": "Näytä tai piilota, mitä skannaus jättää väliin.",
       "healthSectionFilter": "Näytä vain yhden osion havainnot.",
       "healthSeverityFilter": "Näytä vain yhden vakavuustason havainnot.",
+      "healthSeverityTile": "Näytä Havainnoissa vain tämän vakavuustason havainnot.",
       "healthSearch": "Etsi havaintoja nimen, ongelman tai huoneen mukaan.",
       "healthAskSelected": "Lähetä valitut havainnot kuntotarkastusagentille Agent Chat -ikkunassa.",
       "healthRow": "Valitse tämä havainto nähdäksesi sen tiedot.",
@@ -3396,7 +3399,10 @@
       "healthProtectApp": "Lisää jonoon hyväksyntä, joka ottaa suojaustilan uudelleen käyttöön tälle sovellukselle.",
       "healthRebuildRoutes": "Lisää tämän laitteen reittien uudelleenrakennus jonoon hyväksyttäväksi.",
       "healthReinterviewZwave": "Lisää tämän laitteen uudelleenhaastattelu jonoon hyväksyttäväksi.",
-      "healthRemoveFailed": "Lisää tämän kuolleen laitteen poisto jonoon hyväksyttäväksi."
+      "healthRemoveFailed": "Lisää tämän kuolleen laitteen poisto jonoon hyväksyttäväksi.",
+      "healthCopyEntityId": "Kopioi tämä entiteetin tunnus, jotta voit liittää sen muualle Home Assistantissa.",
+      "healthAddProvider": "Avaa tekoälypalvelut asetuksista ja lisää tili.",
+      "healthAccessReopen": "Aloita käyttöoikeus uudelleen tunniksi ilman uutta skannausta."
     },
     "guide": {
       "title": "Opas",
@@ -3506,25 +3512,33 @@
     },
     "health": {
       "workspace": "Kuntotarkastus",
+      "findingsTotal": {
+        "one": "{count} havainto",
+        "other": "{count} havaintoa"
+      },
+      "notableFindings": "Huomionarvoiset havainnot",
+      "noteworthy": "Huomioitavaa",
+      "welcomeTitle": "Kuntotarkastusta ei ole vielä tehty",
+      "welcomeText": "Valitse {scan}, niin kodista etsitään ongelmia.",
+      "accessStatusLabel": "Käyttöoikeuden tila",
+      "accessStatusOn": "Voimassa {time} asti",
+      "accessStatusOff": "Pois päältä",
+      "lastScanLabel": "Viimeisin skannaus",
+      "healthSettings": "Kuntotarkastuksen asetukset",
       "summaryTitle": "Kuntotarkastuksen yhteenveto",
       "findings": "Havainnot",
       "detailsTitle": "Havainnon tiedot",
       "ignoredTitle": "Ohitetut havainnot",
       "exclusionsTitle": "Kuntotarkastuksen poissulkemiset",
       "turnedOff": "Kuntotarkastus on poistettu käytöstä asetuksissa.",
-      "accessOff": "Käyttöoikeus on pois päältä. Kodin skannaus käynnistää sen.",
-      "accessOn": "Kuntotarkastuksen käyttöoikeus on voimassa {time} asti.",
-      "accessExtend": "Jatka",
-      "accessEnd": "Lopeta nyt",
+      "accessExtend": "Jatka käyttöoikeutta",
+      "accessEnd": "Lopeta käyttöoikeus",
       "scanStart": "Skannaa koti",
-      "scanRunning": "Skannataan kotia...",
       "scanCancel": "Peruuta skannaus",
       "progressWaiting": "Odottaa",
       "progressRunning": "Skannataan",
       "progressDone": "Valmis",
       "neverScanned": "Tätä kotia ei ole vielä skannattu.",
-      "lastScan": "Viimeisin skannaus: {time}.",
-      "lastScanCancelled": "Se peruutettiin ennen kuin kaikki osiot valmistuivat.",
       "coverage": "Mitä skannaus kattoi",
       "coverageScanned": "Skannattu",
       "coverageOff": "Poistettu käytöstä",
@@ -3717,14 +3731,6 @@
         "other": "{count} havaintoa luultavasti kunnossa"
       },
       "fineGroupProblem": "Arvioitu tälle kodille normaaliksi. Valitse yksi tarkistaaksesi sen.",
-      "triageModel": {
-        "one": "{model} arvioi {count} havainnon.",
-        "other": "{model} arvioi {count} havaintoa."
-      },
-      "triageDecision": {
-        "one": "Päätösmalli {model} arvioi {count} havainnon ilman perusteluja.",
-        "other": "Päätösmalli {model} arvioi {count} havaintoa ilman perusteluja."
-      },
       "triageUnjudged": {
         "one": "{count} havaintoa ei arvioitu: luettelo oli liian pitkä tai arvio epäonnistui.",
         "other": "{count} havaintoa ei arvioitu: luettelo oli liian pitkä tai arvio epäonnistui."
@@ -3929,7 +3935,6 @@
       "reviewUnverified": "Osaa julkaisutiedoista ei voitu lukea, joten tätä päivitystä ei ole tarkistettu. Lue ne ennen asentamista.",
       "evidenceLocation": "Sijainti",
       "evidenceLocations": "Sijainnit",
-      "locationCredit": "IP-paikannus:",
       "evidenceUnusual": "Epätavallinen",
       "unusualNewCountry": "Mikään tavallinen kirjautumispaikka eikä kotisi ole tässä maassa.",
       "unusualDataCentre": "Konesali-, pilvi- tai VPN-verkko, jota mikään tavallisista kirjautumispaikoista ei käytä.",
@@ -4010,7 +4015,42 @@
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK-aikakatkaisut",
       "evidenceLastSeen": "Viimeksi nähty",
-      "evidenceDescription": "Mitä Home Assistant sanoo"
+      "evidenceDescription": "Mitä Home Assistant sanoo",
+      "scanningNow": "Skannataan...",
+      "scanPressCancel": "(Peruuta painamalla)",
+      "scanFailedLabel": "Skannaus epäonnistui",
+      "failureCancelled": "Skannaus peruutettiin.",
+      "failureAccessEnded": "Käyttöoikeus päättyi ennen kuin skannaus valmistui.",
+      "failureTurnedOff": "Kuntotarkastus poistettiin käytöstä ennen kuin skannaus valmistui.",
+      "failureRestarted": "Home Assistant käynnistyi uudelleen ennen kuin skannaus valmistui.",
+      "failureNoModel": "Tekoälymallia ei ole saatavilla. Lisää API-palveluntarjoaja tai valitse malli kuntotarkastuksen asetuksista.",
+      "failureRateLimit": "Pyyntöraja täyttyi. Yritä myöhemmin uudelleen tai valitse toinen palveluntarjoaja.",
+      "failureNetwork": "Palveluntarjoajaan ei saatu yhteyttä. Yritä myöhemmin uudelleen tai valitse toinen palveluntarjoaja.",
+      "failureAuth": "Palveluntarjoaja hylkäsi API-avaimen. Tarkista palveluntarjoajan tili asetuksista.",
+      "failureQuota": "Palveluntarjoajan tilillä ei ole saldoa. Tarkista laskutus tai valitse toinen palveluntarjoaja.",
+      "failureTooLarge": "Skannaus on liian suuri tälle mallille. Valitse malli, joka hyväksyy pidempiä pyyntöjä.",
+      "failureInternal": "Jokin meni vikaan. Home Assistantin lokissa on tiedot.",
+      "failureProvider": "Palveluntarjoaja palautti virheen. Yritä myöhemmin uudelleen tai valitse toinen palveluntarjoaja.",
+      "noProvider": "Lisää API-palveluntarjoaja, jotta voit tehdä kuntotarkastuksen.",
+      "whileScanning": "Skannataan. Tulokset näkyvät, kun skannaus valmistuu.",
+      "copyEntityId": "Kopioi entiteetin tunnus",
+      "cancelling": "Peruutetaan...",
+      "addProvider": "Lisää API-palveluntarjoaja",
+      "rescan": "Skannaa koti uudelleen",
+      "accessTools": "Käyttöoikeus ja tulokset",
+      "copyDeviceId": "Kopioi laitteen tunnus",
+      "copyId": "Kopioi tunnus",
+      "accessExtendShort": "Jatka oikeutta",
+      "accessReopen": "Avaa käyttöoikeus",
+      "excludeAll": "Kaikki",
+      "excludeKindArea": "Alue",
+      "excludeKindLabel": "Tunniste",
+      "excludeKindIntegration": "Integraatio",
+      "excludeKindDevice": "Laite",
+      "excludeKindEntity": "Entiteetti",
+      "analyzingPercent": "Analysoidaan ({percent})",
+      "analyzingTime": "Tämä voi kestää useita minuutteja.",
+      "analyzingPatience": "Odota hetki."
     }
   },
   "voice": {

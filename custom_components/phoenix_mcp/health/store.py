@@ -37,6 +37,7 @@ _MAX_MAP_NODES = 256
 _MAX_MAP_LINKS = 1024
 _MAX_USERS = 200
 _MAX_PLACES = 100
+_MAX_REVIEW_MODELS = 20
 
 
 def _clamp(value: Any, low: int, high: int, default: int) -> int:
@@ -144,6 +145,14 @@ def _signin_places(raw: object) -> dict[str, dict[str, str]]:
     return out
 
 
+def _failure(raw: object) -> dict[str, str] | None:
+    if isinstance(raw, Mapping) and isinstance(raw.get("reason"), str) and isinstance(raw.get("at"), str):
+        detail = raw.get("detail")
+        return {"reason": raw["reason"][:40], "at": raw["at"][:40],
+                **({"detail": detail[:300]} if isinstance(detail, str) and detail else {})}
+    return None
+
+
 def _grants(raw: object) -> list[dict[str, Any]]:
     keep = ("id", "access_key_hash", "created_by", "created_at", "consented_at", "expires_at")
     return [{key: item[key] for key in keep} for item in raw if isinstance(item, Mapping)
@@ -169,6 +178,10 @@ class HealthStore:
         self.geo: dict[str, Any] = {}
         self.first_seen: dict[str, str] = {}
         self.scans: list[dict[str, Any]] = []
+        # Why the newest scan did not finish, and when: kept until a scan finishes or results are cleared.
+        self.failure: dict[str, str] | None = None
+        # How long the last finished model review took, by "account|model", to say how far a running one is.
+        self.review_seconds: dict[str, float] = {}
         self.grants: list[dict[str, Any]] = []
         # The Zigbee map an approved topology scan returned, by backend, judged until it is old.
         self.mesh_maps: dict[str, dict[str, Any]] = {}
@@ -201,6 +214,9 @@ class HealthStore:
                            if isinstance(value, str)}
         scans = data.get("scans")
         self.scans = [scan for scan in scans if isinstance(scan, dict)][-_KEPT_SCANS:] if isinstance(scans, list) else []
+        self.failure = _failure(data.get("failure"))
+        self.review_seconds = {key: float(value) for key, value in _mapping(data.get("review_seconds"), _MAX_REVIEW_MODELS).items()
+                               if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value < 86400}
         self.grants = _grants(data.get("grants"))
         self.mesh_maps = _mesh_maps(data.get("mesh_maps"))
         self.signin_places = _signin_places(data.get("signin_places"))
@@ -219,6 +235,8 @@ class HealthStore:
             "geo": self.geo,
             "first_seen": self.first_seen,
             "scans": self.scans[-_KEPT_SCANS:],
+            "failure": self.failure,
+            "review_seconds": self.review_seconds,
             "grants": self.grants,
             "mesh_maps": self.mesh_maps,
             "signin_places": self.signin_places,
@@ -233,6 +251,7 @@ class HealthStore:
 
     def add_scan(self, scan: dict[str, Any]) -> None:
         self.scans = [*self.scans, scan][-_KEPT_SCANS:]
+        self.failure = None
         refs = {item.get("ref") for item in scan.get("findings", [])}
         self.verdicts = {ref: item for ref, item in self.verdicts.items() if ref in refs}
 
@@ -276,6 +295,7 @@ class HealthStore:
                 setattr(self.settings, item.name, getattr(fresh.settings, item.name))
             self.exclusions, self.ignores, self.verdicts = fresh.exclusions, {}, {}
             self.update_reviews, self.first_seen, self.scans, self.grants = {}, {}, [], []
+            self.failure = None
             self.release_changes, self.geo = {}, {}
             self.mesh_maps, self.signin_places, self.security_users = {}, {}, {}
             self.signin_learned = False

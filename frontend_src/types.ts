@@ -1102,10 +1102,18 @@ export interface HealthReport {
     /** What the model was sent about devices several automations drive. */
     control_review?: { model: string; judged: number; sent: { items: unknown[] } } | null;
   } | null;
-  summary?: { text: string; sent: Record<string, unknown>; model: string } | null;
+  summary?: {
+    text: string; sent: Record<string, unknown>; model: string;
+    /** The notable findings by group; absent from a summary written as plain text. */
+    items?: Partial<Record<"high" | "medium" | "noteworthy", { text: string; refs: string[] }[]>>;
+  } | null;
   findings: HealthFinding[];
   resolved: { ref: string; section: string; name: string; problem: string }[];
   high?: number;
+  /** Why the newest scan did not finish, kept until a scan finishes; the report is then the last finished one. */
+  failure?: { reason: string; at: string; detail?: string } | null;
+  /** How many chat provider accounts are set up; a scan needs one. */
+  providers?: number;
   settings: HealthSettings;
 }
 
@@ -1115,6 +1123,13 @@ export interface HealthScanProgress {
   started_by: string;
   started_at: string;
   status?: "running" | "summarizing" | "done" | "cancelled" | "failed";
+  /** Why a scan that did not finish stopped. */
+  reason?: string;
+  /** How far the model's review is by its steps, 0 to 100, while the status is summarizing. */
+  review?: number;
+  /** When the model's review started, and how many seconds the last one took (or a first guess). */
+  review_started?: string;
+  review_expected?: number;
   sections: Record<string, string>;
 }
 
@@ -1127,7 +1142,7 @@ export interface HealthGrant {
 
 /** The usual sign-in places the Security Checkup remembers, per user. */
 export interface HealthPlaces {
-  users: { user_id: string; name: string; places: { address: string; seen: string }[] }[];
+  users: { user_id: string; name: string; places: { address: string; seen: string; location?: { country?: string; network?: string; asn?: number } }[] }[];
   learned: boolean;
   forgotten?: number;
 }

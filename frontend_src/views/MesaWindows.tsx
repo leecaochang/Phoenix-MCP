@@ -162,12 +162,12 @@ export function MesaProfilesWindow() {
     id: "mesa",
     label: t("shell.tabMesa"),
     tools: [
-      { id: "add", label: t("mesa.addProfile"), icon: "add", help: "mesa.addProfileHelp",
-        menu: () => EDITOR_SCOPES.map((s) => ({ id: s, label: t(ADD_TITLE_KEYS[s]), help: t(ADD_HELP_KEYS[s]), onSelect: () => openNew(s) })) },
       { id: "filters", label: activeFilters ? t("logs.filtersCount", { count: localeNumber(activeFilters) }) : t("logs.filters"), short: t("logs.filters"), icon: "filter", help: "mesa.filtersHelp",
         pressed: filtersOpen, badge: activeFilters || undefined,
         // Opening the filters puts Import and Export away, so the list is what is under them.
         onSelect: () => { if (!filtersOpen) { setImporting(false); m?.cancelExport(); } setFiltersOpen((open) => !open); } },
+      { id: "add", label: t("mesa.addProfile"), icon: "add", help: "mesa.addProfileHelp",
+        menu: () => EDITOR_SCOPES.map((s) => ({ id: s, label: t(ADD_TITLE_KEYS[s]), help: t(ADD_HELP_KEYS[s]), onSelect: () => openNew(s) })) },
       { id: "actions", label: t("mesa.menu"), icon: "more", help: "mesa.actionsHelp", menu: actionsMenu },
     ],
   }] : [];

@@ -51,6 +51,6 @@ AI 模型可以解释这些发现，但从不审阅它们，也不会把它们�
 
 开启安全检查后，Phoenix 会记住每位用户登录所用的公网地址，某个地址 90 天未见使用后就会忘记它。来自其他公网地址的登录会被安全检查报告为新地点。
 
-选择 **{{label:health.placesForget}}** 删除一个地址，或选择 **{{label:health.placesForgetUser}}** 删除该用户的全部地址。如果某个会话仍在使用已忘记的地址，下一次扫描会把它报告为新地点。
+开启 **{{label:health.sectionOutside}}** 后，每个地址都会显示所在国家和网络所有者。选择 **{{label:health.placesForget}}** 删除一个地址，或选择 **{{label:health.placesForgetUser}}** 删除该用户的全部地址。每个按钮在删除任何内容前都会再确认一次。如果某个会话仍在使用已忘记的地址，下一次扫描会把它报告为新地点。
 
 **{{label:health.placesForgetAll}}** 删除所有地址，下一次扫描会重新学习它们而不报告任何一个。忘记地址不需要审批，因为它只改变 Phoenix 自己的记录。

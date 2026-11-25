@@ -161,7 +161,7 @@ describe("Access Keys workspace", () => {
     expect(screen.queryByRole("button", { name: "Create Access Key" })).toBeNull();
     const labels = registry.groupsFor("accessKeys", ["accessKeys"])[0].tools.map((t) => t.label);
     // No Refresh: the list keeps itself up to date while shown.
-    expect(labels).toEqual(["Set Up an Agent", "Show Archived", "Create Access Key"]);
+    expect(labels).toEqual(["Set Up an Agent", "Create Access Key", "Show Archived"]);
   });
 
   it("renames in place from Key Actions: Escape cancels, Enter saves", async () => {

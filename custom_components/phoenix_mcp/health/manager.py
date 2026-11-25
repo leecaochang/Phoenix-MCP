@@ -38,6 +38,7 @@ from ..time_text import parse_datetime
 from ..tool_dispatch import _dispatch_mcp
 from .fixes import FIX_KINDS, HEALTH_CAPS, HEALTH_FINDING_ARG
 from .mesh import late_mesh_map
+from .model import REVIEW_EXPECTED_SECONDS, HealthModelError
 from .scan import build_scope, check_section, merge_partial, new_progress, run_scan
 from .scope import EMPTY_SCOPE, FixBinding, HealthScope
 from .webhook_fix import webhook_local_only_call
@@ -51,6 +52,7 @@ _LOGGER = logging.getLogger(__name__)
 _CALL_BUILDERS: Mapping[str, Callable[[HomeAssistant, Mapping[str, Any]], Awaitable[dict[str, Any] | None]]] = (
     MappingProxyType({"webhook_local_only": webhook_local_only_call}))
 _SETTLE_SECONDS = 20
+REVIEW_MODELS_KEPT = 20
 _FIRMWARE_WATCH_SECONDS = 600
 _FIRMWARE_POLL_SECONDS = 30
 _GRANT_NAMESPACE = uuid.UUID("0d7c3a52-6b8e-4f43-9d0e-6f7d1b2a4e91")
@@ -94,6 +96,8 @@ class HealthManager:
         self.restart_pending = False
         self.scan_task: asyncio.Task | None = None
         self.scan_progress: dict[str, Any] | None = None
+        # Why the running scan is being stopped, set by whoever stops it.
+        self._stop_reason: str | None = None
 
     @property
     def enabled(self) -> bool:
@@ -200,8 +204,9 @@ class HealthManager:
         for table in (data.rate_limit_notified, data.access_key_counters, data.stale_tools_advised,
                       data.announced_tools):
             table.pop(key_id, None)
-        if self.scan_task is not None and self.scan_progress and self.scan_progress.get("grant_id") == key_id:
-            self.scan_task.cancel()
+        if (self.scan_running() and self.scan_progress and self.scan_progress.get("grant_id") == key_id
+                and self.scan_task is not asyncio.current_task()):
+            self._stop("access_ended")
         return removed is not None
 
     async def async_end_all(self, reason: str) -> None:
@@ -210,8 +215,8 @@ class HealthManager:
 
     async def async_disable(self) -> None:
         """Health Checkup turned off: stop the scan and end every grant."""
-        if self.scan_task is not None:
-            self.scan_task.cancel()
+        if self.scan_running():
+            self._stop("turned_off")
         await self.async_end_all(REASON_HEALTH_DISABLED)
 
     def _after_close(self, changed: list) -> None:
@@ -444,50 +449,99 @@ class HealthManager:
         if self.scan_running():
             return False
         async with self.store.lock:
-            self.store.scans, self.store.verdicts = [], {}
+            self.store.scans, self.store.verdicts, self.store.failure = [], {}, None
             await self.store.async_save()
         for grant in self.live_grants():
             await self.async_set_scope(grant, self._scope_from_last_scan(grant))
         return True
 
+    async def async_refuse_scan(self, user_id: str, reason: str) -> None:
+        """A scan that cannot start: keep why, as a failed scan's reason is kept, and end the access."""
+        async with self.store.lock:
+            self.store.failure = {"reason": reason, "at": utcnow().isoformat()}
+            await self.store.async_save()
+        await self.async_end(user_id, REASON_HEALTH_GRANT_ENDED)
+
     def cancel_scan(self) -> bool:
+        """Stop the running scan at the administrator's request; the grant is ended by the caller."""
         if not self.scan_running():
             return False
+        self._stop("cancelled")
+        return True
+
+    def _stop(self, reason: str) -> None:
+        """Cancel the running scan once; a second stop (cancelling ends access too) would cut short its cleanup."""
+        if self._stop_reason is not None:
+            return
+        self._stop_reason = reason
         assert self.scan_task is not None
         self.scan_task.cancel()
-        return True
+
+    async def _failed(self, key: HealthGrantKey, progress: dict[str, Any], reason: str, detail: str = "") -> None:
+        """A scan that did not finish: the last report stays, the reason is kept, and Health access ends."""
+        progress["status"], progress["reason"] = ("cancelled" if reason == "cancelled" else "failed"), reason
+        async with self.store.lock:
+            self.store.failure = {"reason": reason, "at": utcnow().isoformat(), **({"detail": detail[:300]} if detail else {})}
+            await self.store.async_save()
+        if reason != "restarted":
+            await self.async_end(key.created_by, REASON_HEALTH_GRANT_ENDED)
 
     async def _run(self, key: HealthGrantKey, progress: dict[str, Any],
                    judge: Callable[[dict[str, Any]], Any] | None) -> None:
         progress["status"] = "running"
         task = asyncio.current_task()
+        reviewed: float | None = None
         try:
-            scan = await run_scan(self.hass, self.data, key, progress)
-        except asyncio.CancelledError:
-            progress["status"] = "cancelled"
-            if task is not None:
-                task.uncancel()
-            return
-        except Exception:  # a failed scan leaves the last report in place
-            _LOGGER.exception("Health scan failed")
-            progress["status"] = "failed"
-            return
-        scan = merge_partial(scan, self.store.last_scan)
-        if judge is not None and not scan["cancelled"]:
-            # The model judges the findings, then summarizes them; the rules' report stands without either.
-            progress["status"] = "summarizing"
             try:
-                await judge(scan)
-            except Exception:  # the report stands without its summary
-                _LOGGER.warning("Health summary failed", exc_info=True)
+                scan = await run_scan(self.hass, self.data, key, progress)
+                if scan["cancelled"]:
+                    raise asyncio.CancelledError
+                scan = merge_partial(scan, self.store.last_scan)
+                if judge is not None:
+                    # The model judges the findings, then summarizes them. A provider failure stops the
+                    # scan; any other failure leaves the rules' report standing without that review.
+                    progress["status"] = "summarizing"
+                    started = utcnow()
+                    progress["review_started"] = started.isoformat()
+                    progress["review_expected"] = REVIEW_EXPECTED_SECONDS
+                    try:
+                        await judge(scan)
+                        reviewed = (utcnow() - started).total_seconds()
+                    except HealthModelError:
+                        raise
+                    except Exception:
+                        _LOGGER.warning("Health summary failed", exc_info=True)
+            except asyncio.CancelledError:
+                if task is not None:
+                    while task.cancelling():
+                        task.uncancel()
+                await self._failed(key, progress, self._stop_reason or "cancelled")
+                return
+            except HealthModelError as error:
+                _LOGGER.warning("Health scan stopped: the review model failed (%s): %s", error.reason, error.detail or "no detail")
+                await self._failed(key, progress, error.reason, error.detail)
+                return
+            except Exception:  # a failed scan leaves the last report in place
+                _LOGGER.exception("Health scan failed")
+                await self._failed(key, progress, "internal_error")
+                return
+        finally:
+            self._stop_reason = None
         scan.pop("control_candidates", None)
         scan.pop("home_events", None)
         async with self.store.lock:
             self.store.add_scan(scan)
+            model_key = progress.get("review_model")
+            if reviewed is not None and isinstance(model_key, str) and model_key:
+                # Kept per account and model: a slower model would otherwise read as stuck near the end.
+                self.store.review_seconds = {**{key: value for key, value in self.store.review_seconds.items()
+                                                if key != model_key}, model_key: max(reviewed, 1.0)}
+                while len(self.store.review_seconds) > REVIEW_MODELS_KEPT:
+                    self.store.review_seconds.pop(next(iter(self.store.review_seconds)))
             await self.store.async_save()
         for grant in self.live_grants():
             await self.async_set_scope(grant, self._scope_from_last_scan(grant))
-        progress["status"] = "cancelled" if scan["cancelled"] else "done"
+        progress["status"] = "done"
 
     async def async_set_scope(self, key: HealthGrantKey, scope: HealthScope) -> None:
         """Swap a grant's reach after a scan, deferred while one of its approvals executes.
@@ -592,5 +646,5 @@ class HealthManager:
         for unsubscribe in self._unsubscribe:
             unsubscribe()
         self._unsubscribe.clear()
-        if self.scan_task is not None:
-            self.scan_task.cancel()
+        if self.scan_running():
+            self._stop("restarted")

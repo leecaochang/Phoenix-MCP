@@ -85,7 +85,10 @@ async def test_each_call_is_judged_on_its_own_and_a_failed_one_leaves_only_its_f
          patch.object(triage, "build_provider", return_value=object()), \
          patch.object(triage, "_headless_call_seconds", return_value=30), \
          patch.object(triage, "_run_headless_turn", turn):
-        assert await triage.triage_with_model(hass, data, object(), "acct", None, scan)
+        ended: list[int] = []
+        assert await triage.triage_with_model(hass, data, object(), "acct", None, scan, ended.append)
+    # Each call that ends says how many there are, so a running scan can show how far its review is.
+    assert ended == [2, 2]
     judged = {f["ref"]: (f.get("triage") or {}).get("verdict") for f in scan["findings"]}
     assert judged == {"r0": "real", "r1": "expected", "r2": None, "r3": None}
     assert scan["triage"]["unjudged"] == 2 and scan["triage"]["judged"] == 2

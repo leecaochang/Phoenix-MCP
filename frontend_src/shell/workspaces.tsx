@@ -114,6 +114,8 @@ export interface WorkspaceDef {
   layoutVersion?: number;
   /** Windows a toolbar tool opens and closes here; Workspace Options does not offer to reopen them. */
   toolWindows?: readonly WindowId[];
+  /** Windows that show icons and text whatever the toolbar's display mode, until the user changes it. */
+  labels?: readonly WindowId[];
   /** The windows always share the visible height; the workspace never scrolls. */
   fit?: boolean;
   /** Docked windows are as tall as their content and never scroll inside; the workspace scrolls instead. */
@@ -280,8 +282,13 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     heights: { auditLog: 500, conversationLog: 500 },
     closedAt: { settingsLogs: { neighbor: "", side: "bottom", host: "float" } },
     toolWindows: ["settingsLogs"],
+    // Log Settings floats as one column, as tall as what it holds, up to the workspace's own height.
+    contentWindows: ["settingsLogs"],
+    contentMax: { settingsLogs: 1 },
     // Notifications opens to the right of Help, at its height.
     fit: true,
+    // 1: Log Settings drops the two-column width it saved when it first floated.
+    layoutVersion: 1,
   },
   health: {
     labelKey: "health.workspace",
@@ -306,6 +313,8 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     },
     toolWindows: ["healthIgnored", "healthExclusions", "settingsHealth"],
     floatWidths: { settingsHealth: 520 },
+    // Every Health window shows its buttons' names, also when the toolbar shows icons only.
+    labels: ["healthSummary", "healthFindings", "healthDetails", "healthIgnored", "healthExclusions", "settingsHealth"],
     // The floating windows are as tall as what they hold, up to the workspace's own height.
     contentWindows: ["healthIgnored", "healthExclusions", "settingsHealth"],
     contentMax: { healthIgnored: 1, healthExclusions: 1, settingsHealth: 1 },

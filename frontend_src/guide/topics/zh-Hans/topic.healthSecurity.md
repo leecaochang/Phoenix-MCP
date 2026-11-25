@@ -29,7 +29,7 @@
 
 如果你不认识某个新地点，请选择 **{{label:health.placesForgetPlace}}**。之后只要扫描发现有会话在使用它，Phoenix 就会再次报告。
 
-开启[{{label:health.sectionOutside}}](guide:window.settingsHealth#sections)后，每个公网地址都会显示所在国家和网络所有者。Phoenix 从不查询你家庭网络或 Tailscale 网络内部的地址。
+开启[{{label:health.sectionOutside}}](guide:window.settingsHealth#sections)后，每个公网地址都会显示所在国家和网络所有者。Phoenix 从不查询你家庭网络或 Tailscale 网络内部的地址。IP 地理位置数据由 [DB-IP](https://db-ip.com) 提供。
 
 新的登录地点，或从家庭网络外使用的令牌，在以下任一情况下列为“{{label:health.severityHigh}}”：
 

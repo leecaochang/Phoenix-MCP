@@ -36,6 +36,7 @@ from ..mesa import build_expand_target
 from ..tools.discovery import _domain_entries
 from .context import ScanContext
 from .findings import Finding
+from .model import review_turn, stop_on_failure
 from .triage import SEVERITIES, _json_object, _reason, _scrub
 
 _LOGGER = logging.getLogger(__name__)
@@ -382,13 +383,14 @@ async def judge_control(hass: HomeAssistant, data: Any, key: HealthGrantKey, ins
     if not ids:
         return
     provider = build_provider(cfg)
-    turn = await _run_headless_turn(
+    turn = await review_turn(lambda: _run_headless_turn(
         hass, data, key, provider, async_get_clientsession(hass), "",
         system=CONTROL_SYSTEM + UNTRUSTED_TOOL_DATA, seed=json.dumps(payload, ensure_ascii=False),
         client_ip=HEALTH_CLIENT_IP, max_iterations=1, routing_surface="chat",
         routing_language=hass.config.language, response_only=True, closing_note=False,
         turn_seconds=_headless_call_seconds(provider),
-    )
+    ))
+    stop_on_failure(turn)
     findings = parse_control(turn.text or "", ids)
     if findings is None:
         _LOGGER.info("Health control review: the model's answer was not the requested JSON")

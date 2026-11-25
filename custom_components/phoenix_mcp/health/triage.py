@@ -15,6 +15,7 @@ must be the requested JSON, and findings about MESA Prohibited objects are never
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 import json
 import logging
 import re
@@ -35,6 +36,7 @@ from ..recorder_queries import local_iso
 from ..redaction import redact_secrets_in_text
 from ..routing.decision_provider import DecisionProvider, _evaluate_guarded
 from ..routing.decision_types import confident_choice
+from .model import HealthModelError, review_turn, stop_on_failure
 from .store import SECURITY_SECTIONS
 
 _LOGGER = logging.getLogger(__name__)
@@ -80,7 +82,9 @@ TRIAGE_SYSTEM = (
     "the data cannot tell. Expected means nothing to do at all.\n"
     "- severity: high, medium or low, for how soon it needs attention and what fails meanwhile. Keep the rule's "
     "severity unless you have a reason. Safety devices (smoke, carbon monoxide, water leak, alarm, locks) "
-    "that are offline or low on battery stay real and keep at least the rule's severity.\n"
+    "that are offline now or low on battery stay real and keep at least the rule's severity. A device that only "
+    "dropped off while its hub, coordinator or Home Assistant restarted, and came back on its own, is expected, "
+    "safety devices included: that is how these networks behave.\n"
     "- reason: one short sentence, at most 20 words, a reason the administrator can check.\n"
     "A row with a count stands for that many findings of one kind; its examples show a few of them. Its "
     "verdict, severity and reason apply to every one, so call it expected only when all of them would be.\n"
@@ -389,8 +393,12 @@ def effective(finding: dict[str, Any], override: dict[str, Any] | None) -> tuple
 
 
 async def triage_with_model(hass: HomeAssistant, data: Any, key: HealthGrantKey, instance_id: str,
-                            model: str | None, scan: dict[str, Any]) -> bool:
-    """Judge the scan with the chat model; False when there is none or it did not answer as asked."""
+                            model: str | None, scan: dict[str, Any],
+                            on_call: Callable[[int], None] | None = None) -> bool:
+    """Judge the scan with the chat model; False when there is none or it did not answer as asked.
+
+    ``on_call`` hears the number of calls each time one ends, so a running scan can show how far its review is.
+    """
     store = await _get_secret_store(hass)
     cfg = store.resolve(instance_id, model or None) if instance_id else None
     if cfg is None or not cfg.model:
@@ -402,16 +410,23 @@ async def triage_with_model(hass: HomeAssistant, data: Any, key: HealthGrantKey,
     session = async_get_clientsession(hass)
 
     async def judge(payload: dict[str, Any], ids: dict[str, list[str]]) -> Any:
-        turn = await _run_headless_turn(
+        turn = await review_turn(lambda: _run_headless_turn(
             hass, data, key, provider, session, "",
             system=TRIAGE_SYSTEM + UNTRUSTED_TOOL_DATA, seed=json.dumps(payload, ensure_ascii=False, default=str),
             client_ip=HEALTH_CLIENT_IP, max_iterations=1, routing_surface="chat",
             routing_language=hass.config.language, response_only=True, closing_note=False,
             turn_seconds=_headless_call_seconds(provider),
-        )
+        ))
+        if on_call is not None:
+            on_call(len(batches))
+        stop_on_failure(turn)
         return parse_triage(turn.text or "", ids)
 
     answers = await asyncio.gather(*(judge(payload, ids) for payload, ids in batches), return_exceptions=True)
+    # A provider failure in any call stops the scan; a judged half would read as a whole review.
+    stopped = next((answer for answer in answers if isinstance(answer, HealthModelError)), None)
+    if stopped is not None:
+        raise stopped
     verdicts: dict[str, dict[str, Any]] = {}
     causes: list[dict[str, Any]] = []
     judged_ids: dict[str, list[str]] = {}
@@ -467,13 +482,15 @@ async def triage_with_decision(hass: HomeAssistant, data: Any, scan: dict[str, A
 
 
 async def triage(hass: HomeAssistant, data: Any, key: HealthGrantKey, instance_id: str, model: str | None,
-                 scan: dict[str, Any]) -> None:
+                 scan: dict[str, Any], on_call: Callable[[int], None] | None = None) -> None:
     """Judge the scan in place with the best model available; with none, say so and leave it as the rules made it."""
     try:
-        if await triage_with_model(hass, data, key, instance_id, model, scan):
+        if await triage_with_model(hass, data, key, instance_id, model, scan, on_call):
             return
         if await triage_with_decision(hass, data, scan):
             return
+    except HealthModelError:
+        raise
     except Exception:  # the report stands on its rules when the model fails
         _LOGGER.warning("Health triage failed; the report keeps the rules' view", exc_info=True)
     scan["triage"] = {"by": None}

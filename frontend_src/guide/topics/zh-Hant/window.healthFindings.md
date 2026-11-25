@@ -17,7 +17,7 @@
 
 只顯示一個部分或一種嚴重程度，或依名稱、問題或區域搜尋。被忽略的發現會離開清單，並出現在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中。
 
-從工具列開啟 [{{label:health.ignoredTitle}}](guide:window.healthIgnored)、[{{label:health.exclusionsTitle}}](guide:window.healthExclusions) 和 [{{label:settings.healthLabel}}](guide:window.settingsHealth) 設定。
+從工具列開啟 [{{label:health.ignoredTitle}}](guide:window.healthIgnored)、[{{label:health.exclusionsTitle}}](guide:window.healthExclusions) 和 [{{label:settings.healthLabel}}](guide:window.settingsHealth) 設定。你忽略某個發現後，工具列會顯示 {{label:health.ignoredTitle}}。
 
 ## 詢問代理 {#ask}
 

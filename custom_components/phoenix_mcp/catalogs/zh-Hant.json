@@ -252,7 +252,8 @@
       "healthScanRunning": "請等待掃描完成。",
       "healthFixNeedsAgent": "此發現的修復需要健康代理。",
       "healthRefsInvalid": "請選擇要修復的發現。",
-      "healthPlacesInvalid": "請指定一位使用者，或一位使用者及其一個位址。"
+      "healthPlacesInvalid": "請指定一位使用者，或一位使用者及其一個位址。",
+      "healthNoModel": "沒有可用於健康檢查的 AI 模型。"
     },
     "agentchat": {
       "accessKey": "存取金鑰",
@@ -441,12 +442,13 @@
         "other": "這則訊息較長，模型將看不到本次聊天中的 {count} 則較早訊息。"
       },
       "checkingOptions": "正在檢測該模型接受哪些選項…",
-      "healthMode": "健康檢查：此聊天使用您的健康檢查存取。",
-      "healthModeUntil": "健康檢查：此聊天在 {time} 前使用您的健康檢查存取。",
       "healthLeave": "退出",
       "healthLeft": "此聊天已退出健康檢查。您的健康檢查存取仍在繼續。",
       "healthEnded": "健康檢查存取已結束，因此此聊天已退出健康檢查。",
-      "healthUsing": "模型：{model}。"
+      "healthCheckup": "健康檢查",
+      "healthLeaveHelp": "離開健康檢查，回到此聊天自己的存取金鑰、帳戶和模型。健康存取繼續有效。",
+      "healthSaveFailed": "無法將此模型儲存到健康檢查設定。",
+      "healthKeyHint": "健康模式使用你的健康存取。選擇「{leave}」即可重新使用你的某個存取金鑰。"
     },
     "approvalSummary": {
       "action.optionalReason": "可選原因",
@@ -3328,12 +3330,13 @@
       "healthAccessExtend": "將健康檢查存取延長一小時。",
       "healthAccessEnd": "立即結束健康檢查存取，並取消其等待中的核准。",
       "healthScanStart": "立即掃描整個家庭中的問題。",
-      "healthScanCancel": "停止掃描。已完成的分項保留其結果。",
+      "healthScanCancel": "停止掃描並結束健康存取。上次完成的掃描結果會保留。",
       "healthSelectMany": "顯示核取方塊，以便一次選取多個發現。",
       "healthIgnoredOpen": "顯示或隱藏您忽略的發現。",
       "healthExclusionsOpen": "顯示或隱藏掃描略過的內容。",
       "healthSectionFilter": "只顯示某一分項的發現。",
       "healthSeverityFilter": "只顯示某一嚴重程度的發現。",
+      "healthSeverityTile": "在「發現」中只顯示此嚴重程度的發現。",
       "healthSearch": "依名稱、問題或分區尋找發現。",
       "healthAskSelected": "將所選發現傳送給 Agent Chat 中的健康檢查智慧體。",
       "healthRow": "選擇此發現以查看其詳情。",
@@ -3396,7 +3399,10 @@
       "healthProtectApp": "加入一個為此應用程式重新開啟保護模式的核准。",
       "healthRebuildRoutes": "將此裝置的一次路由重建加入佇列，等待你的核准。",
       "healthReinterviewZwave": "將此裝置的一次重新探訪加入佇列，等待你的核准。",
-      "healthRemoveFailed": "將移除此失效裝置加入佇列，等待你的核准。"
+      "healthRemoveFailed": "將移除此失效裝置加入佇列，等待你的核准。",
+      "healthCopyEntityId": "複製此實體 ID，以便貼到 Home Assistant 的其他地方。",
+      "healthAddProvider": "在設定中開啟 AI 提供者以新增帳戶。",
+      "healthAccessReopen": "重新開啟一小時的健康存取，不重新掃描。"
     },
     "guide": {
       "title": "指南",
@@ -3506,25 +3512,33 @@
     },
     "health": {
       "workspace": "健康檢查",
+      "findingsTotal": {
+        "one": "{count} 項發現",
+        "other": "{count} 項發現"
+      },
+      "notableFindings": "值得關注的發現",
+      "noteworthy": "值得注意",
+      "welcomeTitle": "尚無健康掃描",
+      "welcomeText": "選擇「{scan}」來檢查家中的問題。",
+      "accessStatusLabel": "健康存取狀態",
+      "accessStatusOn": "開啟至 {time}",
+      "accessStatusOff": "關閉",
+      "lastScanLabel": "上次掃描",
+      "healthSettings": "健康檢查設定",
       "summaryTitle": "健康檢查摘要",
       "findings": "發現",
       "detailsTitle": "發現詳情",
       "ignoredTitle": "已忽略的發現",
       "exclusionsTitle": "健康檢查排除項目",
       "turnedOff": "健康檢查已在設定中關閉。",
-      "accessOff": "健康存取權限已關閉。掃描家時會開啟它。",
-      "accessOn": "健康檢查存取在 {time} 前保持開啟。",
-      "accessExtend": "延長",
-      "accessEnd": "立即結束",
+      "accessExtend": "延長健康存取",
+      "accessEnd": "結束健康存取",
       "scanStart": "掃描家庭",
-      "scanRunning": "正在掃描家庭…",
       "scanCancel": "取消掃描",
       "progressWaiting": "等待中",
       "progressRunning": "掃描中",
       "progressDone": "完成",
       "neverScanned": "此家庭尚未掃描過。",
-      "lastScan": "上次掃描：{time}。",
-      "lastScanCancelled": "該掃描在所有分項完成前已被取消。",
       "coverage": "掃描涵蓋範圍",
       "coverageScanned": "已掃描",
       "coverageOff": "已關閉",
@@ -3717,14 +3731,6 @@
         "other": "{count} 個可能正常的發現"
       },
       "fineGroupProblem": "被判斷為此家中的正常情況。選擇一個即可核對。",
-      "triageModel": {
-        "one": "{model} 審閱了 {count} 個發現。",
-        "other": "{model} 審閱了 {count} 個發現。"
-      },
-      "triageDecision": {
-        "one": "決策模型 {model} 判斷了 {count} 個發現，未提供理由。",
-        "other": "決策模型 {model} 判斷了 {count} 個發現，未提供理由。"
-      },
       "triageUnjudged": {
         "one": "有 {count} 個發現未審閱：清單太長，或審閱失敗。",
         "other": "有 {count} 個發現未審閱：清單太長，或審閱失敗。"
@@ -3929,7 +3935,6 @@
       "reviewUnverified": "部分版本資訊無法讀取，因此此更新未經檢查。請在安裝前閱讀。",
       "evidenceLocation": "位置",
       "evidenceLocations": "位置",
-      "locationCredit": "IP 地理位置資料來自",
       "evidenceUnusual": "異常",
       "unusualNewCountry": "沒有任何常用登入地點（也不是你家）位於這個國家。",
       "unusualDataCentre": "一個常用登入地點都未使用過的資料中心、雲端或 VPN 網路。",
@@ -4010,7 +4015,42 @@
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK 逾時",
       "evidenceLastSeen": "上次出現",
-      "evidenceDescription": "Home Assistant 的說明"
+      "evidenceDescription": "Home Assistant 的說明",
+      "scanningNow": "正在掃描...",
+      "scanPressCancel": "（按下可取消）",
+      "scanFailedLabel": "掃描失敗",
+      "failureCancelled": "掃描已取消。",
+      "failureAccessEnded": "掃描完成前健康存取已結束。",
+      "failureTurnedOff": "掃描完成前健康檢查已關閉。",
+      "failureRestarted": "掃描完成前 Home Assistant 已重新啟動。",
+      "failureNoModel": "沒有可用的 AI 模型。請新增 API 提供者，或在健康檢查設定中選擇模型。",
+      "failureRateLimit": "已達到請求上限。請稍後再試或選擇其他提供者。",
+      "failureNetwork": "無法連線到提供者。請稍後再試或選擇其他提供者。",
+      "failureAuth": "提供者拒絕了 API 金鑰。請在設定中檢查提供者帳戶。",
+      "failureQuota": "提供者帳戶餘額不足。請檢查帳單或選擇其他提供者。",
+      "failureTooLarge": "這次掃描對此模型來說過大。請選擇可接受更長請求的模型。",
+      "failureInternal": "發生問題。Home Assistant 日誌中有詳細資訊。",
+      "failureProvider": "提供者傳回了錯誤。請稍後再試或選擇其他提供者。",
+      "noProvider": "新增 API 提供者後才能執行健康檢查。",
+      "whileScanning": "正在掃描。掃描完成後會顯示結果。",
+      "copyEntityId": "複製實體 ID",
+      "cancelling": "正在取消...",
+      "addProvider": "新增 API 提供者",
+      "rescan": "重新掃描家庭",
+      "accessTools": "健康存取與結果",
+      "copyDeviceId": "複製裝置 ID",
+      "copyId": "複製 ID",
+      "accessExtendShort": "延長存取",
+      "accessReopen": "重新開啟存取",
+      "excludeAll": "全部",
+      "excludeKindArea": "區域",
+      "excludeKindLabel": "標籤",
+      "excludeKindIntegration": "整合",
+      "excludeKindDevice": "裝置",
+      "excludeKindEntity": "實體",
+      "analyzingPercent": "正在分析（{percent}）",
+      "analyzingTime": "這可能需要幾分鐘。",
+      "analyzingPatience": "請耐心等候。"
     }
   },
   "voice": {

@@ -352,14 +352,15 @@ export function useLogSettingsTool(): Tool[] {
   if (!controller || !controller.windows.includes(LOG_SETTINGS_WINDOW)) return [];
   const label = t("logs.logSettings");
   const open = !!controller.hostOf(LOG_SETTINGS_WINDOW);
-  const toggle = () => controller.toggleFloating(LOG_SETTINGS_WINDOW, LOG_SETTINGS_SIZE.width, LOG_SETTINGS_SIZE.height);
+  // It opens at a guess of its height; its content then sets the height it keeps.
+  const toggle = () => { controller.toggleFloating(LOG_SETTINGS_WINDOW, LOG_SETTINGS_SIZE.width, LOG_SETTINGS_SIZE.height); controller.requestFollow(); };
   // Both logs share this tool and each receives the same request, so compare with the window as it is now, not as rendered.
   const set = (on: boolean) => { if (on !== !!controller.hostOf(LOG_SETTINGS_WINDOW)) toggle(); };
-  return [{ id: "logSettings", label, icon: "recordingSettings", help: "help.logSettings", pressed: open, shared: { id: "logSettings", label }, onSelect: toggle, onSet: set }];
+  return [{ id: "logSettings", label, icon: "settings", help: "help.logSettings", pressed: open, shared: { id: "logSettings", label }, onSelect: toggle, onSet: set }];
 }
 const LOG_SETTINGS_WINDOW = "settingsLogs";
-// Wide enough for both logs' columns side by side, as in the Settings workspace.
-const LOG_SETTINGS_SIZE = { width: 940, height: 640 };
+// One column: narrower than the width at which the settings split into two columns.
+const LOG_SETTINGS_SIZE = { width: 520, height: 640 };
 const noSubscribe = () => () => {};
 const noVersion = () => 0;
 

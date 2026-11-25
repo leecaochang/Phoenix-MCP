@@ -185,11 +185,11 @@ export function AccessKeyListView({
       label: t("shell.tabAccessKeys"),
       tools: [
         { id: "setUpAgent", label: t("accessKeys.setUpAgent"), icon: "setupAgent", help: "help.setUpAgent", onSelect: onLaunchWizard },
-        { id: "archived", label: showArchived ? t("accessKeys.hideArchived") : t("accessKeys.showArchived"), icon: "archive", help: "help.showArchived", pressed: showArchived, onSelect: () => setShowArchived(!showArchived) },
         // Opens and closes the form, except while a key is being created or its
         // one-time secret is shown: closing then would lose the secret.
         { id: "create", label: t("accessKeys.createAccessKey"), icon: "add", help: "help.createAccessKey", pressed: showCreate,
           onSelect: () => { if (!showCreate) onOpenCreate(); else if (!createBusy) onCloseCreate(); } },
+        { id: "archived", label: showArchived ? t("accessKeys.hideArchived") : t("accessKeys.showArchived"), icon: "archive", help: "help.showArchived", pressed: showArchived, onSelect: () => setShowArchived(!showArchived) },
       ],
     },
     ...(selectedKeyTools ? [selectedKeyTools] : []),

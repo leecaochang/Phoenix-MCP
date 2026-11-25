@@ -1894,12 +1894,13 @@
         "other": "Ce message est long : le modèle ne verra pas {count} messages précédents de ce chat."
       },
       "checkingOptions": "Vérification des options acceptées par ce modèle...",
-      "healthMode": "Bilan de santé : ce chat utilise votre accès au bilan de santé.",
-      "healthModeUntil": "Bilan de santé : ce chat utilise votre accès au bilan de santé jusqu'à {time}.",
       "healthLeave": "Quitter",
       "healthLeft": "Ce chat a quitté le bilan de santé. Votre accès au bilan de santé continue.",
       "healthEnded": "L'accès au bilan de santé a pris fin, donc ce chat a quitté le bilan de santé.",
-      "healthUsing": "Modèle : {model}."
+      "healthCheckup": "Bilan de santé",
+      "healthLeaveHelp": "Quittez le bilan de santé et revenez à la clé d'accès, au compte et au modèle propres à ce chat. L'accès santé continue.",
+      "healthSaveFailed": "Impossible d'enregistrer ce modèle dans les Paramètres de santé.",
+      "healthKeyHint": "Le mode santé utilise votre accès santé. Sélectionnez {leave} pour réutiliser l'une de vos clés d'accès."
     },
     "diff": {
       "blueprint.create": "Créer le blueprint {domain} « {rel} »",
@@ -2328,7 +2329,8 @@
       "healthScanRunning": "Attendez la fin de l'analyse.",
       "healthFixNeedsAgent": "La correction de ce constat nécessite l'agent de santé.",
       "healthRefsInvalid": "Choisissez les constats à corriger.",
-      "healthPlacesInvalid": "Indiquez un utilisateur, ou un utilisateur et l’une de ses adresses."
+      "healthPlacesInvalid": "Indiquez un utilisateur, ou un utilisateur et l’une de ses adresses.",
+      "healthNoModel": "Aucun modèle d'IA n'est disponible pour le bilan de santé."
     },
     "mesaSuggestion": {
       "baseline_note": " Interdit correspond à la ligne de base intégrée pour ce domaine, le profil rend donc cette intention explicite. Pour autoriser plutôt le contrôle de l'agent soumis à l'approbation de l'administrateur, choisissez Confirmer dans l'Éditeur de profil avant d'enregistrer ; l'approbation s'applique lorsque MESA est appliqué.",
@@ -3322,12 +3324,13 @@
       "healthAccessExtend": "Ajoutez une heure à votre accès au bilan de santé.",
       "healthAccessEnd": "Terminez maintenant votre accès au bilan de santé et annulez ses approbations en attente.",
       "healthScanStart": "Analysez maintenant toute la maison pour trouver des problèmes.",
-      "healthScanCancel": "Arrêtez l'analyse. Les sections terminées gardent leurs résultats.",
+      "healthScanCancel": "Arrêtez l'analyse et mettez fin à l'accès santé. Les résultats de la dernière analyse terminée restent.",
       "healthSelectMany": "Affichez des cases pour sélectionner plusieurs constats à la fois.",
       "healthIgnoredOpen": "Affichez ou masquez les constats que vous avez ignorés.",
       "healthExclusionsOpen": "Affichez ou masquez ce que l'analyse exclut.",
       "healthSectionFilter": "Affichez uniquement les constats d'une section.",
       "healthSeverityFilter": "Affichez uniquement les constats d'une gravité.",
+      "healthSeverityTile": "Affichez uniquement les constats de cette gravité dans Constats.",
       "healthSearch": "Trouvez des constats par nom, problème ou pièce.",
       "healthAskSelected": "Envoyez les constats choisis à l'agent du bilan de santé dans Agent Chat.",
       "healthRow": "Sélectionnez ce constat pour en voir les détails.",
@@ -3390,7 +3393,10 @@
       "healthProtectApp": "Met en file une approbation qui réactive le mode de protection de cette application.",
       "healthRebuildRoutes": "Mettre en file une reconstruction des routes de cet appareil pour votre approbation.",
       "healthReinterviewZwave": "Mettre en file une nouvelle interrogation de cet appareil pour votre approbation.",
-      "healthRemoveFailed": "Mettre en file la suppression de cet appareil mort pour votre approbation."
+      "healthRemoveFailed": "Mettre en file la suppression de cet appareil mort pour votre approbation.",
+      "healthCopyEntityId": "Copiez cet ID d'entité pour le coller ailleurs dans Home Assistant.",
+      "healthAddProvider": "Ouvrez Fournisseurs d'IA dans les Paramètres pour ajouter un compte.",
+      "healthAccessReopen": "Relancez l'accès santé pour une heure, sans nouvelle analyse."
     },
     "guide": {
       "title": "Guide",
@@ -3500,25 +3506,33 @@
     },
     "health": {
       "workspace": "Santé",
+      "findingsTotal": {
+        "one": "{count} constat",
+        "other": "{count} constats"
+      },
+      "notableFindings": "Constats notables",
+      "noteworthy": "À noter",
+      "welcomeTitle": "Aucune analyse de santé pour l'instant",
+      "welcomeText": "Sélectionnez {scan} pour rechercher des problèmes dans la maison.",
+      "accessStatusLabel": "État de l'accès santé",
+      "accessStatusOn": "Actif jusqu'à {time}",
+      "accessStatusOff": "Désactivé",
+      "lastScanLabel": "Dernière analyse",
+      "healthSettings": "Paramètres de santé",
       "summaryTitle": "Résumé de santé",
       "findings": "Constats",
       "detailsTitle": "Détails du constat",
       "ignoredTitle": "Constats ignorés",
       "exclusionsTitle": "Exclusions du bilan de santé",
       "turnedOff": "Le bilan de santé est désactivé dans les Paramètres.",
-      "accessOff": "L'accès santé est désactivé. Analyser la maison le démarre.",
-      "accessOn": "L'accès au bilan de santé est actif jusqu'à {time}.",
-      "accessExtend": "Prolonger",
-      "accessEnd": "Terminer maintenant",
+      "accessExtend": "Prolonger l'accès santé",
+      "accessEnd": "Mettre fin à l'accès santé",
       "scanStart": "Analyser la maison",
-      "scanRunning": "Analyse de la maison...",
       "scanCancel": "Annuler l'analyse",
       "progressWaiting": "En attente",
       "progressRunning": "Analyse en cours",
       "progressDone": "Terminé",
       "neverScanned": "Cette maison n'a pas encore été analysée.",
-      "lastScan": "Dernière analyse : {time}.",
-      "lastScanCancelled": "Elle a été annulée avant la fin de toutes les sections.",
       "coverage": "Ce que l'analyse a couvert",
       "coverageScanned": "Analysée",
       "coverageOff": "Désactivée",
@@ -3711,14 +3725,6 @@
         "other": "{count} constats probablement normaux"
       },
       "fineGroupProblem": "Jugés normaux pour cette maison. Sélectionnez-en un pour le vérifier.",
-      "triageModel": {
-        "one": "{model} a examiné {count} constat.",
-        "other": "{model} a examiné {count} constats."
-      },
-      "triageDecision": {
-        "one": "Le modèle de décision {model} a jugé {count} constat, sans motif.",
-        "other": "Le modèle de décision {model} a jugé {count} constats, sans motif."
-      },
       "triageUnjudged": {
         "one": "{count} constat n'a pas été examiné : la liste était trop longue ou l'examen a échoué.",
         "other": "{count} constats n'ont pas été examinés : la liste était trop longue ou l'examen a échoué."
@@ -3923,7 +3929,6 @@
       "reviewUnverified": "Certaines de ses notes de version n’ont pas pu être lues, cette mise à jour n’est donc pas vérifiée. Lisez-les avant d’installer.",
       "evidenceLocation": "Emplacement",
       "evidenceLocations": "Emplacements",
-      "locationCredit": "Géolocalisation IP par",
       "evidenceUnusual": "Inhabituel",
       "unusualNewCountry": "Aucun lieu de connexion habituel, ni votre domicile, n’est dans ce pays.",
       "unusualDataCentre": "Un réseau de centre de données, de cloud ou de VPN qu’aucun lieu de connexion habituel n’utilise.",
@@ -4004,7 +4009,42 @@
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "Délais d'expiration ACK",
       "evidenceLastSeen": "Vu pour la dernière fois",
-      "evidenceDescription": "Ce qu'indique Home Assistant"
+      "evidenceDescription": "Ce qu'indique Home Assistant",
+      "scanningNow": "Analyse en cours...",
+      "scanPressCancel": "(Appuyez pour annuler)",
+      "scanFailedLabel": "Échec de l'analyse",
+      "failureCancelled": "L'analyse a été annulée.",
+      "failureAccessEnded": "L'accès santé a pris fin avant la fin de l'analyse.",
+      "failureTurnedOff": "Le bilan de santé a été désactivé avant la fin de l'analyse.",
+      "failureRestarted": "Home Assistant a redémarré avant la fin de l'analyse.",
+      "failureNoModel": "Aucun modèle d'IA n'est disponible. Ajoutez un fournisseur d'API ou choisissez un modèle dans les Paramètres de santé.",
+      "failureRateLimit": "Limite de requêtes atteinte. Réessayez plus tard ou choisissez un autre fournisseur.",
+      "failureNetwork": "Le fournisseur est injoignable. Réessayez plus tard ou choisissez un autre fournisseur.",
+      "failureAuth": "Le fournisseur a refusé la clé d'API. Vérifiez le compte du fournisseur dans les Paramètres.",
+      "failureQuota": "Le compte du fournisseur n'a plus de crédit. Vérifiez sa facturation ou choisissez un autre fournisseur.",
+      "failureTooLarge": "L'analyse est trop volumineuse pour ce modèle. Choisissez un modèle qui accepte des requêtes plus longues.",
+      "failureInternal": "Une erreur s'est produite. Le journal de Home Assistant donne les détails.",
+      "failureProvider": "Le fournisseur a renvoyé une erreur. Réessayez plus tard ou choisissez un autre fournisseur.",
+      "noProvider": "Ajoutez un fournisseur d'API pour lancer un bilan de santé.",
+      "whileScanning": "Analyse en cours. Les résultats apparaissent à la fin de l'analyse.",
+      "copyEntityId": "Copier l'ID d'entité",
+      "cancelling": "Annulation...",
+      "addProvider": "Ajouter un fournisseur d'API",
+      "rescan": "Analyser à nouveau la maison",
+      "accessTools": "Accès santé et résultats",
+      "copyDeviceId": "Copier l'ID de l'appareil",
+      "copyId": "Copier l'ID",
+      "accessExtendShort": "Prolonger l'accès",
+      "accessReopen": "Rouvrir l'accès",
+      "excludeAll": "Tout",
+      "excludeKindArea": "Pièce",
+      "excludeKindLabel": "Étiquette",
+      "excludeKindIntegration": "Intégration",
+      "excludeKindDevice": "Appareil",
+      "excludeKindEntity": "Entité",
+      "analyzingPercent": "Analyse en cours ({percent})",
+      "analyzingTime": "Cela peut prendre plusieurs minutes.",
+      "analyzingPatience": "Merci de patienter."
     }
   },
   "notification": {

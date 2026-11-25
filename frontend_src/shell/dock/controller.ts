@@ -196,6 +196,8 @@ export interface WorkspaceExtras {
    * window takes the bottom band at the partner's height.
    */
   pairs?: Readonly<Record<string, string>>;
+  /** Windows that show icons and text whatever the toolbar's display mode, until the user changes it (Health). */
+  labels?: readonly string[];
 }
 
 /** The first window of each top-level column, when the grid is split into columns. */
@@ -283,6 +285,8 @@ export class WorkspaceController {
     private readonly extras: WorkspaceExtras = {},
   ) {
     this.allowed = [...windows];
+    this.display.setDefaults(extras.labels ?? []);
+    this.display.restore(undefined, () => false);
     this.folds.subscribe(() => this.markFloatingFolds());
   }
 
@@ -421,9 +425,8 @@ export class WorkspaceController {
    * Draw a floating window at the height its content needs, up to its share of
    * the workspace (a third unless the workspace says otherwise) and never past
    * its visible height, so a notice with two lines in it is not a half-empty
-   * box. Needs Attention takes all the height it needs. A window in the lower half keeps its bottom edge,
-   * so one opened in the bottom corner grows upward and shrinks back down;
-   * either way it stays inside the workspace.
+   * box. Needs Attention takes all the height it needs. The window keeps its top edge and grows or
+   * shrinks at the bottom; it moves up only as far as it must to stay inside the workspace.
    */
   private sizeFloating(id: string, needed: number): void {
     const group = this.apiOf("float")?.getPanel(id)?.group;
@@ -440,9 +443,7 @@ export class WorkspaceController {
     const box = this.floatBox(group);
     const frame = group.element.closest<HTMLElement>(".dv-resize-container");
     if (box && frame && visible > 0) {
-      const bottom = box.top + box.height;
-      const top = bottom > visible / 2 ? bottom - target : box.top;
-      frame.style.top = `${Math.max(0, Math.min(top, visible - target))}px`;
+      frame.style.top = `${Math.max(0, Math.min(box.top, visible - target))}px`;
       frame.style.bottom = "auto";
     }
     group.api.setSize({ height: target });

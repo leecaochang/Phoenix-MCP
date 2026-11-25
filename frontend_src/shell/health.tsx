@@ -10,7 +10,7 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api } from "../api";
+import { ApiError, api } from "../api";
 import { Modal } from "../components/Modal";
 import { t } from "../i18n";
 import type { HealthFinding, HealthGrant, HealthReport, HealthScanProgress, HealthSettings } from "../types";
@@ -29,7 +29,7 @@ export interface HealthState {
   report: HealthReport | null;
   loading: boolean;
   error: string | null;
-  refresh: () => void;
+  refresh: () => Promise<void>;
   grant: HealthGrant | null;
   /** Shows the consent dialog; a confirmed consent starts access and, if asked, a scan. */
   requestAccess: (then?: "scan") => void;
@@ -39,8 +39,10 @@ export interface HealthState {
   scanning: boolean;
   startScan: () => Promise<void>;
   cancelScan: () => Promise<void>;
-  /** Forget every scan result, for every administrator. */
-  clearResults: () => Promise<void>;
+  /** The scan is being cancelled: from the request until its report is read again. */
+  cancelling: boolean;
+  /** Asks to forget every scan result, for every administrator, then does it. */
+  askClear: () => void;
   selectedRef: string | null;
   select: (ref: string | null) => void;
   selected: HealthFinding | null;
@@ -58,6 +60,15 @@ export interface HealthState {
   queueGroupFix: (refs: string[]) => Promise<void>;
   /** Approvals this administrator queued from findings, by finding ref, that wait for a decision. */
   queued: Record<string, string>;
+  /** The severity Findings shows ("fine" for Probably fine, "" for all), shared with Health Summary's tiles. */
+  findingsSeverity: string;
+  setFindingsSeverity: (severity: string) => void;
+  /** Whether Findings' filters are open; shut, on the toolbar, they do not apply. */
+  findingsFiltersOpen: boolean;
+  setFindingsFiltersOpen: (open: boolean) => void;
+  /** Counts the tiles chosen in Health Summary; each choice clears Findings' other filters. */
+  tileChoices: number;
+  chooseTile: (severity: string) => void;
   /** Open one approval's Review in the Approvals workspace. */
   reviewApproval: (approvalId: string) => void;
   busy: string | null;
@@ -93,7 +104,12 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   const [grant, setGrant] = useState<HealthGrant | null>(null);
   const [scan, setScan] = useState<HealthScanProgress | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [selectedRef, setSelectedRef] = useState<string | null>(null);
+  const [findingsSeverity, setFindingsSeverity] = useState("");
+  const [findingsFiltersOpen, setFindingsFiltersOpen] = useState(false);
+  const [tileChoices, setTileChoices] = useState(0);
   const [consent, setConsent] = useState<null | { then?: "scan" }>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [queued, setQueued] = useState<Record<string, string>>({});
@@ -102,10 +118,10 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   const grantRef = useRef<HealthGrant | null>(null);
   grantRef.current = grant;
 
-  const refresh = useCallback(() => {
+  const refresh = useCallback((): Promise<void> => {
     const isLatest = latest();
     setLoading(true);
-    api.getHealthReport().then((next) => {
+    return api.getHealthReport().then((next) => {
       if (!isLatest()) return;
       setReport(next);
       setError(null);
@@ -135,17 +151,29 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     return () => window.clearInterval(timer);
   }, [active, refreshGrant]);
 
-  // Follow a running scan; when it ends, read the new report.
+  // Follow a running scan; when it ends, read the new report, and only then leave the scanning view,
+  // so the last results never show for a moment before the new ones.
   useEffect(() => {
     if (!scanning) return undefined;
+    let ending = false;
+    const finish = async () => {
+      ending = true;
+      await refresh();
+      setScanning(false);
+      setCancelling(false);
+      // A scan that stopped early also ended Health access.
+      refreshGrant();
+    };
     const timer = window.setInterval(() => {
+      if (ending) return;
       api.getHealthScan().then((state) => {
+        if (ending) return;
         if (state.progress) setScan(state.progress);
-        if (!state.running) { setScanning(false); refresh(); }
-      }).catch(() => setScanning(false));
+        if (!state.running) void finish();
+      }).catch(() => { if (!ending) void finish(); });
     }, SCAN_POLL_MS);
     return () => window.clearInterval(timer);
-  }, [scanning, refresh]);
+  }, [scanning, refresh, refreshGrant]);
 
   /** The Health account and model from Settings, read when used so a change there applies at once. */
   const healthModel = useCallback(async (): Promise<Pick<HealthSettings, "instance_id" | "model">> => {
@@ -160,18 +188,20 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   const startScan = useCallback(async () => {
     setActionError(null);
     const durable = getDurable();
-    const chosen = await healthModel();
     try {
-      // The summary uses the Health model, else the account and model Agent Chat is on.
-      const state = chosen.instance_id
-        ? await api.startHealthScan(chosen.instance_id, chosen.model || undefined)
-        : await api.startHealthScan(durable.instanceId, durable.model);
+      // The server reviews with the Health Settings model, else this Agent Chat account and model.
+      const state = await api.startHealthScan(durable.instanceId, durable.model);
       setScan(state.progress);
       setScanning(true);
     } catch (e) {
-      setActionError(message(e, t("health.scanFailed")));
+      // A scan refused for want of a model says why under Last scan, and Health access has ended.
+      if (!(e instanceof ApiError && e.messageKey === "adminError.healthNoModel")) {
+        setActionError(message(e, t("health.scanFailed")));
+      }
+      refresh();
+      refreshGrant();
     }
-  }, [healthModel]);
+  }, [refresh, refreshGrant]);
 
   const confirmConsent = useCallback(async () => {
     const then = consent?.then;
@@ -229,8 +259,16 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     scan,
     scanning,
     startScan: () => (grant?.active ? startScan() : Promise.resolve(setConsent({ then: "scan" }))),
-    cancelScan: () => run("cancel", async () => { await api.cancelHealthScan(); }),
-    clearResults: () => run("clear", async () => { await api.clearHealthResults(); setSelectedRef(null); refresh(); }),
+    // Cancelling also ends Health access; the scanning view says so until the scan is wrapped up.
+    cancelScan: async () => {
+      setCancelling(true);
+      let sent = false;
+      await run("cancel", async () => { await api.cancelHealthScan(); sent = true; refreshGrant(); });
+      // A refused cancel leaves the scan running, and the button as it was.
+      if (!sent) setCancelling(false);
+    },
+    cancelling,
+    askClear: () => setConfirmClear(true),
     selectedRef,
     select: setSelectedRef,
     selected,
@@ -265,6 +303,12 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
       })
       : Promise.resolve(setConsent({}))),
     queued,
+    findingsSeverity,
+    setFindingsSeverity,
+    findingsFiltersOpen,
+    setFindingsFiltersOpen,
+    tileChoices,
+    chooseTile: (severity) => { setFindingsSeverity(severity); setFindingsFiltersOpen(true); setTileChoices((n) => n + 1); },
     reviewApproval: (approvalId) => {
       const url = `/phoenix-mcp/approvals/${encodeURIComponent(approvalId)}`;
       window.history.pushState(null, "", url);
@@ -277,6 +321,17 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   return (
     <HealthContext.Provider value={value}>
       {children}
+      {confirmClear && (
+        <Modal titleId="health-clear-title" onClose={() => setConfirmClear(false)} overWorkspace>
+          <h3 className="modal-title" id="health-clear-title">{t("health.clearTitle")}</h3>
+          <p className="modal-body-text">{t("health.clearBody")}</p>
+          <div className="modal-actions">
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setConfirmClear(false)}>{t("common.cancel")}</button>
+            <ActionButton icon="clearList" label={t("health.clearResults")} className="btn btn-danger btn-sm"
+              onClick={() => { setConfirmClear(false); void run("clear", async () => { await api.clearHealthResults(); setSelectedRef(null); await refresh(); }); }} />
+          </div>
+        </Modal>
+      )}
       {consent && (
         <Modal titleId="health-consent-title" onClose={busy === "grant" ? undefined : () => setConsent(null)} overWorkspace>
           <h3 className="modal-title" id="health-consent-title">{t("health.consentTitle")}</h3>

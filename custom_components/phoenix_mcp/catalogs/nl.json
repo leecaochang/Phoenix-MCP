@@ -1141,12 +1141,13 @@
         "other": "Dit bericht is lang, dus het model ziet {count} eerdere berichten in deze chat niet."
       },
       "checkingOptions": "Controleren welke opties dit model accepteert...",
-      "healthMode": "Gezondheidscheck: deze chat gebruikt je gezondheidstoegang.",
-      "healthModeUntil": "Gezondheidscheck: deze chat gebruikt je gezondheidstoegang tot {time}.",
       "healthLeave": "Verlaten",
       "healthLeft": "Deze chat heeft de gezondheidscheck verlaten. Je gezondheidstoegang loopt door.",
       "healthEnded": "De gezondheidstoegang is beëindigd, dus deze chat heeft de gezondheidscheck verlaten.",
-      "healthUsing": "Model: {model}."
+      "healthCheckup": "Gezondheidscheck",
+      "healthLeaveHelp": "Verlaat de gezondheidscheck en ga terug naar de eigen toegangssleutel, het account en het model van deze chat. De gezondheidstoegang loopt door.",
+      "healthSaveFailed": "Dit model kon niet worden opgeslagen in Gezondheidsinstellingen.",
+      "healthKeyHint": "De gezondheidsmodus gebruikt je gezondheidstoegang. Kies {leave} om weer een van je toegangssleutels te gebruiken."
     },
     "adminError": {
       "activeAccessKeyRequired": "De gekozen toegangssleutel is ingetrokken of verlopen. Kies een andere toegangssleutel.",
@@ -1394,7 +1395,8 @@
       "healthScanRunning": "Wacht tot de scan klaar is.",
       "healthFixNeedsAgent": "Voor de oplossing van deze bevinding is de gezondheidsagent nodig.",
       "healthRefsInvalid": "Kies de bevindingen die je wilt oplossen.",
-      "healthPlacesInvalid": "Geef een gebruiker op, of een gebruiker en een van diens adressen."
+      "healthPlacesInvalid": "Geef een gebruiker op, of een gebruiker en een van diens adressen.",
+      "healthNoModel": "Er is geen AI-model beschikbaar voor de gezondheidscheck."
     },
     "wizard": {
       "accessSub": "Selecteer het driehoekje naast <code>light</code> om de lichtgroep te openen. Daarin staan je lichtapparaten; selecteer het driehoekje naast een apparaat om de entiteiten te zien. Of typ de naam van je licht in het filterveld. Selecteer daarna <strong>W</strong> bij een licht dat je kunt controleren, zodat de agent het kan lezen en bedienen. Je kunt later meer machtigingen toevoegen.",
@@ -3409,12 +3411,13 @@
       "healthAccessExtend": "Voeg een uur toe aan je gezondheidstoegang.",
       "healthAccessEnd": "Beëindig je gezondheidstoegang nu en annuleer de wachtende goedkeuringen.",
       "healthScanStart": "Scan nu het hele huis op problemen.",
-      "healthScanCancel": "Stop de scan. Voltooide secties houden hun resultaten.",
+      "healthScanCancel": "Stop de scan en beëindig de gezondheidstoegang. De resultaten van de laatste voltooide scan blijven.",
       "healthSelectMany": "Toon vakjes om meerdere bevindingen tegelijk te selecteren.",
       "healthIgnoredOpen": "Toon of verberg de bevindingen die je hebt genegeerd.",
       "healthExclusionsOpen": "Toon of verberg wat de scan overslaat.",
       "healthSectionFilter": "Toon alleen bevindingen uit één sectie.",
       "healthSeverityFilter": "Toon alleen bevindingen met één ernstniveau.",
+      "healthSeverityTile": "Toon alleen bevindingen met dit ernstniveau in Bevindingen.",
       "healthSearch": "Vind bevindingen op naam, probleem of ruimte.",
       "healthAskSelected": "Stuur de gekozen bevindingen naar de gezondheidsagent in Agent Chat.",
       "healthRow": "Selecteer deze bevinding om de details te zien.",
@@ -3477,7 +3480,10 @@
       "healthProtectApp": "Zet een goedkeuring in de wachtrij die de beschermingsmodus voor deze app weer aanzet.",
       "healthRebuildRoutes": "Zet het opnieuw opbouwen van de routes van dit apparaat in de wachtrij voor je goedkeuring.",
       "healthReinterviewZwave": "Zet een nieuw interview van dit apparaat in de wachtrij voor je goedkeuring.",
-      "healthRemoveFailed": "Zet het verwijderen van dit dode apparaat in de wachtrij voor je goedkeuring."
+      "healthRemoveFailed": "Zet het verwijderen van dit dode apparaat in de wachtrij voor je goedkeuring.",
+      "healthCopyEntityId": "Kopieer deze entiteit-ID om hem elders in Home Assistant te plakken.",
+      "healthAddProvider": "Open AI-providers in Instellingen om een account toe te voegen.",
+      "healthAccessReopen": "Start de gezondheidstoegang opnieuw voor een uur, zonder nieuwe scan."
     },
     "guide": {
       "title": "Gids",
@@ -3587,25 +3593,33 @@
     },
     "health": {
       "workspace": "Gezondheid",
+      "findingsTotal": {
+        "one": "{count} bevinding",
+        "other": "{count} bevindingen"
+      },
+      "notableFindings": "Opvallende bevindingen",
+      "noteworthy": "Het vermelden waard",
+      "welcomeTitle": "Nog geen gezondheidsscan",
+      "welcomeText": "Selecteer {scan} om het huis op problemen te controleren.",
+      "accessStatusLabel": "Status gezondheidstoegang",
+      "accessStatusOn": "Aan tot {time}",
+      "accessStatusOff": "Uit",
+      "lastScanLabel": "Laatste scan",
+      "healthSettings": "Gezondheidsinstellingen",
       "summaryTitle": "Gezondheidsoverzicht",
       "findings": "Bevindingen",
       "detailsTitle": "Details van bevinding",
       "ignoredTitle": "Genegeerde bevindingen",
       "exclusionsTitle": "Gezondheidsuitsluitingen",
       "turnedOff": "De gezondheidscheck staat uit in Instellingen.",
-      "accessOff": "Gezondheidstoegang staat uit. Het huis scannen start hem.",
-      "accessOn": "De gezondheidstoegang staat aan tot {time}.",
-      "accessExtend": "Verlengen",
-      "accessEnd": "Nu beëindigen",
+      "accessExtend": "Gezondheidstoegang verlengen",
+      "accessEnd": "Gezondheidstoegang beëindigen",
       "scanStart": "Het huis scannen",
-      "scanRunning": "Het huis wordt gescand...",
       "scanCancel": "Scan annuleren",
       "progressWaiting": "Wachten",
       "progressRunning": "Scannen",
       "progressDone": "Klaar",
       "neverScanned": "Dit huis is nog niet gescand.",
-      "lastScan": "Laatste scan: {time}.",
-      "lastScanCancelled": "Hij is geannuleerd voordat elke sectie klaar was.",
       "coverage": "Wat de scan heeft gedekt",
       "coverageScanned": "Gescand",
       "coverageOff": "Uitgeschakeld",
@@ -3798,14 +3812,6 @@
         "other": "{count} bevindingen waarschijnlijk in orde"
       },
       "fineGroupProblem": "Beoordeeld als normaal voor dit huis. Selecteer er een om die te controleren.",
-      "triageModel": {
-        "one": "{model} heeft {count} bevinding beoordeeld.",
-        "other": "{model} heeft {count} bevindingen beoordeeld."
-      },
-      "triageDecision": {
-        "one": "Het beslismodel {model} heeft {count} bevinding beoordeeld, zonder redenen.",
-        "other": "Het beslismodel {model} heeft {count} bevindingen beoordeeld, zonder redenen."
-      },
       "triageUnjudged": {
         "one": "{count} bevinding is niet beoordeeld: de lijst was te lang, of de beoordeling is mislukt.",
         "other": "{count} bevindingen zijn niet beoordeeld: de lijst was te lang, of de beoordeling is mislukt."
@@ -4010,7 +4016,6 @@
       "reviewUnverified": "Sommige releaseopmerkingen konden niet worden gelezen, dus deze update is niet gecontroleerd. Lees ze voordat je installeert.",
       "evidenceLocation": "Locatie",
       "evidenceLocations": "Locaties",
-      "locationCredit": "IP-geolocatie door",
       "evidenceUnusual": "Ongebruikelijk",
       "unusualNewCountry": "Geen gebruikelijke aanmeldplaats, en ook je huis niet, ligt in dit land.",
       "unusualDataCentre": "Een datacenter-, cloud- of VPN-netwerk dat geen van de gebruikelijke aanmeldplaatsen gebruikt.",
@@ -4091,7 +4096,42 @@
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK-time-outs",
       "evidenceLastSeen": "Laatst gezien",
-      "evidenceDescription": "Wat Home Assistant zegt"
+      "evidenceDescription": "Wat Home Assistant zegt",
+      "scanningNow": "Bezig met scannen...",
+      "scanPressCancel": "(Druk om te annuleren)",
+      "scanFailedLabel": "Scan mislukt",
+      "failureCancelled": "De scan is geannuleerd.",
+      "failureAccessEnded": "De gezondheidstoegang eindigde voordat de scan klaar was.",
+      "failureTurnedOff": "De gezondheidscheck werd uitgezet voordat de scan klaar was.",
+      "failureRestarted": "Home Assistant herstartte voordat de scan klaar was.",
+      "failureNoModel": "Er is geen AI-model beschikbaar. Voeg een API-provider toe of kies een model in Gezondheidsinstellingen.",
+      "failureRateLimit": "Limiet voor verzoeken bereikt. Probeer het later opnieuw of kies een andere provider.",
+      "failureNetwork": "De provider is niet bereikbaar. Probeer het later opnieuw of kies een andere provider.",
+      "failureAuth": "De provider weigerde de API-sleutel. Controleer het provideraccount in Instellingen.",
+      "failureQuota": "Het provideraccount heeft geen tegoed meer. Controleer de facturering of kies een andere provider.",
+      "failureTooLarge": "De scan is te groot voor dit model. Kies een model dat langere verzoeken accepteert.",
+      "failureInternal": "Er ging iets mis. Het logboek van Home Assistant bevat de details.",
+      "failureProvider": "De provider gaf een fout. Probeer het later opnieuw of kies een andere provider.",
+      "noProvider": "Voeg een API-provider toe om een gezondheidscheck uit te voeren.",
+      "whileScanning": "Bezig met scannen. De resultaten verschijnen als de scan klaar is.",
+      "copyEntityId": "Entiteit-ID kopiëren",
+      "cancelling": "Bezig met annuleren...",
+      "addProvider": "Een API-provider toevoegen",
+      "rescan": "Het huis opnieuw scannen",
+      "accessTools": "Gezondheidstoegang en resultaten",
+      "copyDeviceId": "Apparaat-ID kopiëren",
+      "copyId": "ID kopiëren",
+      "accessExtendShort": "Toegang verlengen",
+      "accessReopen": "Toegang heropenen",
+      "excludeAll": "Alles",
+      "excludeKindArea": "Ruimte",
+      "excludeKindLabel": "Label",
+      "excludeKindIntegration": "Integratie",
+      "excludeKindDevice": "Apparaat",
+      "excludeKindEntity": "Entiteit",
+      "analyzingPercent": "Bezig met analyseren ({percent})",
+      "analyzingTime": "Dit kan enkele minuten duren.",
+      "analyzingPatience": "Even geduld."
     }
   }
 }

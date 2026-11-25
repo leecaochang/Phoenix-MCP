@@ -448,7 +448,8 @@
       "healthScanRunning": "Vent til skanningen er ferdig.",
       "healthFixNeedsAgent": "Rettingen av dette funnet trenger helseagenten.",
       "healthRefsInvalid": "Velg funnene som skal rettes.",
-      "healthPlacesInvalid": "Oppgi en bruker, eller en bruker og en av adressene deres."
+      "healthPlacesInvalid": "Oppgi en bruker, eller en bruker og en av adressene deres.",
+      "healthNoModel": "Ingen AI-modell er tilgjengelig for helsesjekken."
     },
     "agentchat": {
       "accessKey": "Tilgangsnøkkel",
@@ -637,12 +638,13 @@
         "other": "Meldingen er lang, så modellen ser ikke {count} tidligere meldinger i denne chatten."
       },
       "checkingOptions": "Sjekker hvilke alternativer denne modellen godtar...",
-      "healthMode": "Helsesjekk: denne chatten bruker helsesjekktilgangen din.",
-      "healthModeUntil": "Helsesjekk: denne chatten bruker helsesjekktilgangen din til {time}.",
       "healthLeave": "Forlat",
       "healthLeft": "Denne chatten forlot helsesjekken. Helsesjekktilgangen din fortsetter.",
       "healthEnded": "Helsesjekktilgangen ble avsluttet, så denne chatten forlot helsesjekken.",
-      "healthUsing": "Modell: {model}."
+      "healthCheckup": "Helsesjekk",
+      "healthLeaveHelp": "Forlat helsesjekken og gå tilbake til chattens egen tilgangsnøkkel, konto og modell. Helsetilgangen fortsetter.",
+      "healthSaveFailed": "Kunne ikke lagre modellen i Helsesjekkinnstillinger.",
+      "healthKeyHint": "Helsemodus bruker helsetilgangen din. Velg {leave} for å bruke en av tilgangsnøklene dine igjen."
     },
     "approvalSummary": {
       "action.optionalReason": "Valgfri begrunnelse",
@@ -3328,12 +3330,13 @@
       "healthAccessExtend": "Legg til én time i helsesjekktilgangen din.",
       "healthAccessEnd": "Avslutt helsesjekktilgangen din nå, og avbryt de ventende godkjenningene.",
       "healthScanStart": "Skann hele hjemmet for problemer nå.",
-      "healthScanCancel": "Stopp skanningen. Ferdige seksjoner beholder resultatene sine.",
+      "healthScanCancel": "Stopp skanningen og avslutt helsetilgangen. Resultatene fra den siste fullførte skanningen blir værende.",
       "healthSelectMany": "Vis avkrysningsbokser for å velge flere funn samtidig.",
       "healthIgnoredOpen": "Vis eller skjul funnene du har ignorert.",
       "healthExclusionsOpen": "Vis eller skjul hva skanningen hopper over.",
       "healthSectionFilter": "Vis bare funn fra én seksjon.",
       "healthSeverityFilter": "Vis bare funn med én alvorlighetsgrad.",
+      "healthSeverityTile": "Vis bare funn med denne alvorlighetsgraden i Funn.",
       "healthSearch": "Finn funn etter navn, problem eller område.",
       "healthAskSelected": "Send de valgte funnene til helsesjekkagenten i Agent Chat.",
       "healthRow": "Velg dette funnet for å se detaljene.",
@@ -3396,7 +3399,10 @@
       "healthProtectApp": "Legger i kø en godkjenning som slår beskyttelsesmodus på igjen for denne appen.",
       "healthRebuildRoutes": "Sett en gjenoppbygging av rutene til denne enheten i kø for godkjenning.",
       "healthReinterviewZwave": "Sett et nytt intervju av denne enheten i kø for godkjenning.",
-      "healthRemoveFailed": "Sett fjerningen av denne døde enheten i kø for godkjenning."
+      "healthRemoveFailed": "Sett fjerningen av denne døde enheten i kø for godkjenning.",
+      "healthCopyEntityId": "Kopier denne enhets-ID-en, så du kan lime den inn et annet sted i Home Assistant.",
+      "healthAddProvider": "Åpne AI-leverandører i Innstillinger for å legge til en konto.",
+      "healthAccessReopen": "Start helsetilgangen igjen i en time, uten en ny skanning."
     },
     "guide": {
       "title": "Veiledning",
@@ -3506,25 +3512,33 @@
     },
     "health": {
       "workspace": "Helsesjekk",
+      "findingsTotal": {
+        "one": "{count} funn",
+        "other": "{count} funn"
+      },
+      "notableFindings": "Viktige funn",
+      "noteworthy": "Verdt å merke seg",
+      "welcomeTitle": "Ingen helseskanning ennå",
+      "welcomeText": "Velg {scan} for å sjekke hjemmet for problemer.",
+      "accessStatusLabel": "Status for helsetilgang",
+      "accessStatusOn": "På til {time}",
+      "accessStatusOff": "Av",
+      "lastScanLabel": "Siste skanning",
+      "healthSettings": "Helsesjekkinnstillinger",
       "summaryTitle": "Helsesammendrag",
       "findings": "Funn",
       "detailsTitle": "Detaljer om funn",
       "ignoredTitle": "Ignorerte funn",
       "exclusionsTitle": "Unntak fra helsesjekk",
       "turnedOff": "Helsesjekk er slått av i Innstillinger.",
-      "accessOff": "Helsetilgang er av. Skanning av hjemmet starter den.",
-      "accessOn": "Helsesjekktilgang er på til {time}.",
-      "accessExtend": "Forleng",
-      "accessEnd": "Avslutt nå",
+      "accessExtend": "Forleng helsetilgangen",
+      "accessEnd": "Avslutt helsetilgangen",
       "scanStart": "Skann hjemmet",
-      "scanRunning": "Skanner hjemmet...",
       "scanCancel": "Avbryt skanning",
       "progressWaiting": "Venter",
       "progressRunning": "Skanner",
       "progressDone": "Ferdig",
       "neverScanned": "Dette hjemmet er ikke skannet ennå.",
-      "lastScan": "Siste skanning: {time}.",
-      "lastScanCancelled": "Den ble avbrutt før alle seksjoner var ferdige.",
       "coverage": "Hva skanningen dekket",
       "coverageScanned": "Skannet",
       "coverageOff": "Slått av",
@@ -3717,14 +3731,6 @@
         "other": "{count} funn sannsynligvis i orden"
       },
       "fineGroupProblem": "Vurdert som normalt for dette hjemmet. Velg ett for å sjekke det.",
-      "triageModel": {
-        "one": "{model} gjennomgikk {count} funn.",
-        "other": "{model} gjennomgikk {count} funn."
-      },
-      "triageDecision": {
-        "one": "Beslutningsmodellen {model} vurderte {count} funn uten begrunnelser.",
-        "other": "Beslutningsmodellen {model} vurderte {count} funn uten begrunnelser."
-      },
       "triageUnjudged": {
         "one": "{count} funn ble ikke gjennomgått: listen var for lang, eller gjennomgangen mislyktes.",
         "other": "{count} funn ble ikke gjennomgått: listen var for lang, eller gjennomgangen mislyktes."
@@ -3929,7 +3935,6 @@
       "reviewUnverified": "Noen utgivelsesnotater kunne ikke leses, så denne oppdateringen er ikke sjekket. Les dem før du installerer.",
       "evidenceLocation": "Plassering",
       "evidenceLocations": "Plasseringer",
-      "locationCredit": "IP-geolokasjon fra",
       "evidenceUnusual": "Uvanlig",
       "unusualNewCountry": "Ingen vanlige påloggingssteder, og ikke hjemmet ditt, er i dette landet.",
       "unusualDataCentre": "Et datasenter-, sky- eller VPN-nettverk som ingen av de vanlige påloggingsstedene bruker.",
@@ -4010,7 +4015,42 @@
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK-tidsavbrudd",
       "evidenceLastSeen": "Sist sett",
-      "evidenceDescription": "Hva Home Assistant sier"
+      "evidenceDescription": "Hva Home Assistant sier",
+      "scanningNow": "Skanner nå...",
+      "scanPressCancel": "(Trykk for å avbryte)",
+      "scanFailedLabel": "Skanningen mislyktes",
+      "failureCancelled": "Skanningen ble avbrutt.",
+      "failureAccessEnded": "Helsetilgangen tok slutt før skanningen var ferdig.",
+      "failureTurnedOff": "Helsesjekk ble slått av før skanningen var ferdig.",
+      "failureRestarted": "Home Assistant startet på nytt før skanningen var ferdig.",
+      "failureNoModel": "Ingen AI-modell er tilgjengelig. Legg til en API-leverandør, eller velg en modell i Helsesjekkinnstillinger.",
+      "failureRateLimit": "Grensen for antall forespørsler er nådd. Prøv igjen senere, eller velg en annen leverandør.",
+      "failureNetwork": "Leverandøren kunne ikke nås. Prøv igjen senere, eller velg en annen leverandør.",
+      "failureAuth": "Leverandøren avviste API-nøkkelen. Sjekk leverandørkontoen i Innstillinger.",
+      "failureQuota": "Leverandørkontoen er tom for kreditt. Sjekk betalingen, eller velg en annen leverandør.",
+      "failureTooLarge": "Skanningen er for stor for denne modellen. Velg en modell som tar imot lengre forespørsler.",
+      "failureInternal": "Noe gikk galt. Home Assistant-loggen har detaljene.",
+      "failureProvider": "Leverandøren returnerte en feil. Prøv igjen senere, eller velg en annen leverandør.",
+      "noProvider": "Legg til en API-leverandør for å kjøre en helsesjekk.",
+      "whileScanning": "Skanner nå. Resultatene vises når skanningen er ferdig.",
+      "copyEntityId": "Kopier enhets-ID",
+      "cancelling": "Avbryter...",
+      "addProvider": "Legg til en API-leverandør",
+      "rescan": "Skann hjemmet på nytt",
+      "accessTools": "Helsetilgang og resultater",
+      "copyDeviceId": "Kopier enhets-ID",
+      "copyId": "Kopier ID",
+      "accessExtendShort": "Forleng tilgang",
+      "accessReopen": "Åpne tilgang igjen",
+      "excludeAll": "Alle",
+      "excludeKindArea": "Område",
+      "excludeKindLabel": "Etikett",
+      "excludeKindIntegration": "Integrasjon",
+      "excludeKindDevice": "Enhet",
+      "excludeKindEntity": "Entitet",
+      "analyzingPercent": "Analyserer ({percent})",
+      "analyzingTime": "Dette kan ta flere minutter.",
+      "analyzingPatience": "Vær tålmodig."
     }
   },
   "voice": {

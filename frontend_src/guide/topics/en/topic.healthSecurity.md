@@ -27,7 +27,7 @@ The first scan learns where each user signs in from without reporting it, and ke
 
 If you don't recognize a new place, select **{{label:health.placesForgetPlace}}**. Phoenix reports it again whenever a scan finds a session that uses it.
 
-With [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections) on, each public address shows its country and network owner. Phoenix never looks up addresses inside your home network or a Tailscale network.
+With [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections) on, each public address shows its country and network owner. Phoenix never looks up addresses inside your home network or a Tailscale network. IP geolocation by [DB-IP](https://db-ip.com).
 
 A new sign-in place, or a token used from outside your home network, ranks {{label:health.severityHigh}} in either of these cases:
 

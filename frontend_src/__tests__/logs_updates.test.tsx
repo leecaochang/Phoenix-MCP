@@ -204,6 +204,7 @@ describe("tools shared by both logs", () => {
       getVersion: () => version,
       hostOf: (id: string) => (id === "settingsLogs" && open ? "float" : null),
       toggleFloating: vi.fn(() => { open = !open; version++; listeners.forEach((l) => l()); }),
+      requestFollow: vi.fn(),
     } as unknown as WorkspaceController;
     both(registry, controller);
     const logSettings = () => registry.groupsFor("logs", order).flatMap((g) => g.tools).filter((t) => t.id === "logSettings");

@@ -8,8 +8,9 @@ import {
   Download, Ellipsis, Eraser, Eye, FileDiff, FileText, FunnelX, FilePenLine, GitBranch, GripHorizontal, GripVertical, History, Info, KeyRound, KeySquare,
   LayoutDashboard, Lightbulb, ListChecks, ListEnd, ListFilter, ListX, Maximize2, Menu, MessageSquarePlus, MessageSquareText, MessagesSquare, Minimize2, Minus, OctagonAlert, PanelBottom,
   PanelBottomClose, PanelBottomOpen, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, PanelTopClose, PanelTopOpen, PanelsTopLeft, Paperclip, Pencil, PictureInPicture2, Plus, RotateCw, Rows2, Save, ScrollText, Search, SearchCheck,
-  Settings, Shield, SlidersHorizontal, Timer, TimerOff, StepBack, StepForward, SquareArrowDownLeft, SquareArrowOutUpRight, Square, Star, Trash2, TriangleAlert, Upload,
-  WandSparkles, X, Sun, MonitorCog, MoonStar, HeartPulse, Stethoscope, EyeOff, ExternalLink, Bot,
+  Settings, Shield, Timer, TimerOff, StepBack, StepForward, SquareArrowDownLeft, SquareArrowOutUpRight, Square, Star, Trash2, TriangleAlert, Upload,
+  WandSparkles, X, Sun, MonitorCog, MoonStar, HeartPulse, EyeOff, ExternalLink, Bot,
+  Workflow, DatabaseBackup, Cpu, Puzzle, CircleDot, Wrench, LogIn,
 } from "lucide-react";
 
 // Named imports only, so each bundle carries just the glyphs it draws. Names
@@ -107,7 +108,6 @@ const ICONS = {
   save: Save,
   suggestions: Lightbulb,
   search: Search,
-  recordingSettings: SlidersHorizontal,
   diff: FileDiff,
   preview: Eye,
   before: StepBack,
@@ -120,10 +120,23 @@ const ICONS = {
   themeAuto: MonitorCog,
   themeDark: MoonStar,
   health: HeartPulse,
-  scan: Stethoscope,
+  scan: HeartPulse,
   ignore: EyeOff,
   openExternal: ExternalLink,
   askAgent: Bot,
+  // What a Health finding is about, when Home Assistant has no brand image for it.
+  automation: Workflow,
+  script: ScrollText,
+  backup: DatabaseBackup,
+  dashboard: LayoutDashboard,
+  device: Cpu,
+  integration: Puzzle,
+  entity: CircleDot,
+  repair: Wrench,
+  key: KeyRound,
+  noteworthy: Lightbulb,
+  // An arrow into a box, as Material's exit-to-app: back to the app's own way of working.
+  leave: LogIn,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

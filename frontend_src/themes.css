@@ -47,8 +47,8 @@
   --phx-ws-logs: currentColor;
   --phx-ws-settings: currentColor;
   --phx-ws-my: currentColor;
+  --phx-ws-health: currentColor;
   --phx-ws-fg: var(--phx-toolbar-current-fg);
-  --phx-tools-bg: var(--phx-toolbar-btn-bg);
   /* Welcome to the Guide: one hue per step, green for done. */
   --phx-welcome-point: #5452d6;
   --phx-welcome-point-bg: rgba(84,82,214,0.11);
@@ -101,7 +101,7 @@
   --phx-ws-logs: #4d7c0f;
   --phx-ws-settings: #57534e;
   --phx-ws-my: #be185d;
-  --phx-tools-bg: var(--phx-surface-2);
+  --phx-ws-health: #1d4ed8;
 }
 @media (prefers-color-scheme: dark) {
   :host([data-phx-palette="wayfinding"]:not(.phx-theme-light)) {
@@ -113,7 +113,7 @@
     --phx-ws-logs: #b5e07a;
     --phx-ws-settings: #c4bfba;
     --phx-ws-my: #f59ac6;
-    --phx-tools-bg: var(--phx-surface-2);
+    --phx-ws-health: #8fb4ff;
   }
 }
 :host([data-phx-palette="wayfinding"].phx-theme-dark) {
@@ -125,7 +125,7 @@
   --phx-ws-logs: #b5e07a;
   --phx-ws-settings: #c4bfba;
   --phx-ws-my: #f59ac6;
-  --phx-tools-bg: var(--phx-surface-2);
+  --phx-ws-health: #8fb4ff;
 }
 
 /* Framed */
@@ -687,9 +687,8 @@
   color: var(--phx-toolbar-danger);
 }
 .phx-toolbar-chat { border-color: var(--phx-toolbar-btn-fg); box-shadow: inset 0 0 0 1px var(--phx-toolbar-btn-fg); }
-.phx-toolbar-tools .phx-toolbar-button:not(.is-current) { background: var(--phx-tools-bg); }
-/* A tool that is on is filled and its icon inverted, as the current workspace is; written after the
-   tools row's own fill, which it must outrank. */
+/* The tools row's buttons look and highlight exactly as the workspace row's. A tool that is on is filled
+   and its icon inverted, as the current workspace is. */
 .phx-toolbar .phx-toolbar-button[aria-pressed="true"]:not(.is-current),
 .phx-toolbar .phx-toolbar-button[aria-pressed="true"]:not(.is-current):hover { background: var(--phx-toolbar-current-bg); border-color: var(--phx-toolbar-current-bg); color: var(--phx-toolbar-current-fg); }
 
@@ -701,6 +700,7 @@
 .phx-toolbar-button[data-toolbar-workspace="logs"]:not(.is-current) > svg { color: var(--phx-ws-logs); }
 .phx-toolbar-button[data-toolbar-workspace="settings"]:not(.is-current) > svg { color: var(--phx-ws-settings); }
 .phx-toolbar-button[data-toolbar-workspace="my"]:not(.is-current) > svg { color: var(--phx-ws-my); }
+.phx-toolbar-button[data-toolbar-workspace="health"]:not(.is-current) > svg { color: var(--phx-ws-health); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="accessKeys"] { background: var(--phx-ws-accessKeys); border-color: var(--phx-ws-accessKeys); color: var(--phx-ws-fg); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="approvals"] { background: var(--phx-ws-approvals); border-color: var(--phx-ws-approvals); color: var(--phx-ws-fg); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="changes"] { background: var(--phx-ws-changes); border-color: var(--phx-ws-changes); color: var(--phx-ws-fg); }
@@ -708,7 +708,7 @@
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="logs"] { background: var(--phx-ws-logs); border-color: var(--phx-ws-logs); color: var(--phx-ws-fg); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="settings"] { background: var(--phx-ws-settings); border-color: var(--phx-ws-settings); color: var(--phx-ws-fg); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="my"] { background: var(--phx-ws-my); border-color: var(--phx-ws-my); color: var(--phx-ws-fg); }
-:host([data-phx-palette="wayfinding"]) .phx-toolbar-tools .phx-toolbar-button:not(.is-current) { border-color: transparent; }
+:host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="health"] { background: var(--phx-ws-health); border-color: var(--phx-ws-health); color: var(--phx-ws-fg); }
 /* The tools row under the workspaces takes the current workspace's hue on its icons, and a tool
    that is on is filled with it; a danger tool keeps its red. */
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-tools[data-workspace="accessKeys"] { --phx-action-icon: var(--phx-ws-accessKeys); }
@@ -718,6 +718,7 @@
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-tools[data-workspace="logs"] { --phx-action-icon: var(--phx-ws-logs); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-tools[data-workspace="settings"] { --phx-action-icon: var(--phx-ws-settings); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-tools[data-workspace="my"] { --phx-action-icon: var(--phx-ws-my); }
+:host([data-phx-palette="wayfinding"]) .phx-toolbar-tools[data-workspace="health"] { --phx-action-icon: var(--phx-ws-health); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-tools .phx-toolbar-button:not([aria-pressed="true"]):not(:disabled):not(.is-danger) > svg { color: var(--phx-action-icon); }
 :host([data-phx-palette="wayfinding"]) :is(.phx-toolbar-tools .phx-toolbar-button, .phx-window-body .phx-action)[aria-pressed="true"]:not(.is-danger),
 :host([data-phx-palette="wayfinding"]) :is(.phx-toolbar-tools .phx-toolbar-button, .phx-window-body .phx-action)[aria-pressed="true"]:not(.is-danger):hover { background: var(--phx-action-icon); border-color: var(--phx-action-icon); color: var(--phx-ws-fg); }

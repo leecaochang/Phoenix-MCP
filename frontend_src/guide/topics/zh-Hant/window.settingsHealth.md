@@ -51,6 +51,6 @@ AI 模型可以解釋這些發現，但從不審閱它們，也不會把它們�
 
 開啟安全檢查後，Phoenix 會記住每位使用者登入時使用的公用位址，並在 90 天未看到某個位址被使用後忘記它。安全檢查會把來自其他任何公用位址的登入回報為新地點。
 
-選擇 **{{label:health.placesForget}}** 刪除一個位址，或選擇 **{{label:health.placesForgetUser}}** 刪除該使用者的全部位址。如果某個工作階段仍在使用已忘記的位址，下一次掃描會把它回報為新地點。
+開啟 **{{label:health.sectionOutside}}** 後，每個位址都會顯示所在國家和網路擁有者。選擇 **{{label:health.placesForget}}** 刪除一個位址，或選擇 **{{label:health.placesForgetUser}}** 刪除該使用者的全部位址。每個按鈕在刪除任何內容前都會再確認一次。如果某個工作階段仍在使用已忘記的位址，下一次掃描會把它回報為新地點。
 
 **{{label:health.placesForgetAll}}** 刪除所有位址，下一次掃描會重新學習它們而不回報任何位址。忘記不需要核准，因為它只改變 Phoenix 自己的紀錄。

@@ -246,7 +246,8 @@
       "healthScanRunning": "Attendi la fine dell'analisi.",
       "healthFixNeedsAgent": "La correzione di questo rilevamento richiede l'agente di salute.",
       "healthRefsInvalid": "Scegli i rilevamenti da correggere.",
-      "healthPlacesInvalid": "Indica un utente, oppure un utente e uno dei suoi indirizzi."
+      "healthPlacesInvalid": "Indica un utente, oppure un utente e uno dei suoi indirizzi.",
+      "healthNoModel": "Nessun modello di IA disponibile per il controllo di salute."
     },
     "agentchat": {
       "accessKey": "Chiave di accesso",
@@ -435,12 +436,13 @@
         "other": "Questo messaggio è lungo, quindi il modello non vedrà {count} messaggi precedenti in questa chat."
       },
       "checkingOptions": "Verifica delle opzioni accettate da questo modello in corso...",
-      "healthMode": "Controllo di salute: questa chat usa il tuo accesso al controllo di salute.",
-      "healthModeUntil": "Controllo di salute: questa chat usa il tuo accesso al controllo di salute fino a {time}.",
       "healthLeave": "Esci",
       "healthLeft": "Questa chat ha lasciato il controllo di salute. Il tuo accesso al controllo di salute resta attivo.",
       "healthEnded": "L'accesso al controllo di salute è terminato, quindi questa chat ha lasciato il controllo di salute.",
-      "healthUsing": "Modello: {model}."
+      "healthCheckup": "Controllo di salute",
+      "healthLeaveHelp": "Esci dal controllo di salute e torna alla chiave di accesso, all'account e al modello di questa chat. L'accesso salute resta attivo.",
+      "healthSaveFailed": "Impossibile salvare questo modello nelle Impostazioni della salute.",
+      "healthKeyHint": "La modalità salute usa il tuo accesso salute. Seleziona {leave} per usare di nuovo una delle tue chiavi di accesso."
     },
     "audit": {
       "accessPassThrough": "Pass-through",
@@ -3322,12 +3324,13 @@
       "healthAccessExtend": "Aggiungi un'ora al tuo accesso al controllo di salute.",
       "healthAccessEnd": "Termina ora il tuo accesso al controllo di salute e annulla le sue approvazioni in attesa.",
       "healthScanStart": "Analizza ora tutta la casa in cerca di problemi.",
-      "healthScanCancel": "Ferma l'analisi. Le sezioni completate mantengono i risultati.",
+      "healthScanCancel": "Ferma l'analisi e termina l'accesso salute. Restano i risultati dell'ultima analisi completata.",
       "healthSelectMany": "Mostra le caselle per selezionare più rilevamenti insieme.",
       "healthIgnoredOpen": "Mostra o nascondi i rilevamenti che hai ignorato.",
       "healthExclusionsOpen": "Mostra o nascondi ciò che l'analisi salta.",
       "healthSectionFilter": "Mostra solo i rilevamenti di una sezione.",
       "healthSeverityFilter": "Mostra solo i rilevamenti di una gravità.",
+      "healthSeverityTile": "Mostra solo i rilevamenti di questa gravità in Rilevamenti.",
       "healthSearch": "Trova rilevamenti per nome, problema o area.",
       "healthAskSelected": "Invia i rilevamenti scelti all'agente del controllo di salute in Agent Chat.",
       "healthRow": "Seleziona questo rilevamento per vederne i dettagli.",
@@ -3390,7 +3393,10 @@
       "healthProtectApp": "Mette in coda un'approvazione che riattiva la modalità di protezione per questa app.",
       "healthRebuildRoutes": "Metti in coda una ricostruzione dei percorsi di questo dispositivo per la tua approvazione.",
       "healthReinterviewZwave": "Metti in coda una nuova interrogazione di questo dispositivo per la tua approvazione.",
-      "healthRemoveFailed": "Metti in coda la rimozione di questo dispositivo non funzionante per la tua approvazione."
+      "healthRemoveFailed": "Metti in coda la rimozione di questo dispositivo non funzionante per la tua approvazione.",
+      "healthCopyEntityId": "Copia questo ID entità per incollarlo altrove in Home Assistant.",
+      "healthAddProvider": "Apri Fornitori di IA nelle Impostazioni per aggiungere un account.",
+      "healthAccessReopen": "Avvia di nuovo l'accesso salute per un'ora, senza una nuova analisi."
     },
     "guide": {
       "title": "Guida",
@@ -3500,25 +3506,33 @@
     },
     "health": {
       "workspace": "Salute",
+      "findingsTotal": {
+        "one": "{count} rilevamento",
+        "other": "{count} rilevamenti"
+      },
+      "notableFindings": "Rilevamenti importanti",
+      "noteworthy": "Da notare",
+      "welcomeTitle": "Nessuna analisi di salute finora",
+      "welcomeText": "Seleziona {scan} per cercare problemi nella casa.",
+      "accessStatusLabel": "Stato dell'accesso salute",
+      "accessStatusOn": "Attivo fino alle {time}",
+      "accessStatusOff": "Disattivato",
+      "lastScanLabel": "Ultima analisi",
+      "healthSettings": "Impostazioni della salute",
       "summaryTitle": "Riepilogo salute",
       "findings": "Rilevamenti",
       "detailsTitle": "Dettagli del rilevamento",
       "ignoredTitle": "Rilevamenti ignorati",
       "exclusionsTitle": "Esclusioni del controllo di salute",
       "turnedOff": "Il controllo di salute è disattivato nelle Impostazioni.",
-      "accessOff": "L'accesso salute è disattivato. L'analisi della casa lo avvia.",
-      "accessOn": "L'accesso al controllo di salute è attivo fino a {time}.",
-      "accessExtend": "Estendi",
-      "accessEnd": "Termina ora",
+      "accessExtend": "Estendi l'accesso salute",
+      "accessEnd": "Termina l'accesso salute",
       "scanStart": "Analizza la casa",
-      "scanRunning": "Analisi della casa in corso...",
       "scanCancel": "Annulla analisi",
       "progressWaiting": "In attesa",
       "progressRunning": "Analisi in corso",
       "progressDone": "Fatto",
       "neverScanned": "Questa casa non è ancora stata analizzata.",
-      "lastScan": "Ultima analisi: {time}.",
-      "lastScanCancelled": "È stata annullata prima che tutte le sezioni finissero.",
       "coverage": "Cosa ha coperto l'analisi",
       "coverageScanned": "Analizzata",
       "coverageOff": "Disattivata",
@@ -3711,14 +3725,6 @@
         "other": "{count} rilevamenti probabilmente a posto"
       },
       "fineGroupProblem": "Giudicati normali per questa casa. Selezionane uno per controllarlo.",
-      "triageModel": {
-        "one": "{model} ha esaminato {count} rilevamento.",
-        "other": "{model} ha esaminato {count} rilevamenti."
-      },
-      "triageDecision": {
-        "one": "Il modello decisionale {model} ha giudicato {count} rilevamento, senza motivi.",
-        "other": "Il modello decisionale {model} ha giudicato {count} rilevamenti, senza motivi."
-      },
       "triageUnjudged": {
         "one": "{count} rilevamento non è stato esaminato: l'elenco era troppo lungo o la revisione non è riuscita.",
         "other": "{count} rilevamenti non sono stati esaminati: l'elenco era troppo lungo o la revisione non è riuscita."
@@ -3923,7 +3929,6 @@
       "reviewUnverified": "Alcune note di rilascio non sono state lette, quindi questo aggiornamento non è verificato. Leggile prima di installare.",
       "evidenceLocation": "Posizione",
       "evidenceLocations": "Posizioni",
-      "locationCredit": "Geolocalizzazione IP di",
       "evidenceUnusual": "Insolito",
       "unusualNewCountry": "Nessun luogo di accesso abituale, né la tua casa, si trova in questo paese.",
       "unusualDataCentre": "Una rete di data center, cloud o VPN che nessuno dei luoghi di accesso abituali usa.",
@@ -4004,7 +4009,42 @@
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "Tempo scaduto per ACK",
       "evidenceLastSeen": "Visto l'ultima volta",
-      "evidenceDescription": "Cosa dice Home Assistant"
+      "evidenceDescription": "Cosa dice Home Assistant",
+      "scanningNow": "Analisi in corso...",
+      "scanPressCancel": "(Premi per annullare)",
+      "scanFailedLabel": "Analisi non riuscita",
+      "failureCancelled": "L'analisi è stata annullata.",
+      "failureAccessEnded": "L'accesso salute è terminato prima della fine dell'analisi.",
+      "failureTurnedOff": "Il controllo di salute è stato disattivato prima della fine dell'analisi.",
+      "failureRestarted": "Home Assistant si è riavviato prima della fine dell'analisi.",
+      "failureNoModel": "Nessun modello di IA disponibile. Aggiungi un fornitore API o scegli un modello nelle Impostazioni della salute.",
+      "failureRateLimit": "Limite di richieste raggiunto. Riprova più tardi o scegli un altro fornitore.",
+      "failureNetwork": "Impossibile raggiungere il fornitore. Riprova più tardi o scegli un altro fornitore.",
+      "failureAuth": "Il fornitore ha rifiutato la chiave API. Controlla l'account del fornitore nelle Impostazioni.",
+      "failureQuota": "L'account del fornitore non ha più credito. Controlla la fatturazione o scegli un altro fornitore.",
+      "failureTooLarge": "L'analisi è troppo grande per questo modello. Scegli un modello che accetta richieste più lunghe.",
+      "failureInternal": "Qualcosa è andato storto. Il registro di Home Assistant contiene i dettagli.",
+      "failureProvider": "Il fornitore ha restituito un errore. Riprova più tardi o scegli un altro fornitore.",
+      "noProvider": "Aggiungi un fornitore API per eseguire un controllo di salute.",
+      "whileScanning": "Analisi in corso. I risultati compaiono al termine dell'analisi.",
+      "copyEntityId": "Copia ID entità",
+      "cancelling": "Annullamento...",
+      "addProvider": "Aggiungi un fornitore API",
+      "rescan": "Analizza di nuovo la casa",
+      "accessTools": "Accesso salute e risultati",
+      "copyDeviceId": "Copia ID dispositivo",
+      "copyId": "Copia ID",
+      "accessExtendShort": "Estendi accesso",
+      "accessReopen": "Riapri accesso",
+      "excludeAll": "Tutto",
+      "excludeKindArea": "Area",
+      "excludeKindLabel": "Etichetta",
+      "excludeKindIntegration": "Integrazione",
+      "excludeKindDevice": "Dispositivo",
+      "excludeKindEntity": "Entità",
+      "analyzingPercent": "Analisi in corso ({percent})",
+      "analyzingTime": "Potrebbe richiedere diversi minuti.",
+      "analyzingPatience": "Attendi."
     }
   },
   "notification": {

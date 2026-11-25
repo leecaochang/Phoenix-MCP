@@ -33,9 +33,11 @@ DELETE /api/phoenix-mcp/admin/health/scan
 
 `POST` 在你的健康檢查存取下開始掃描。整個家庭同一時間只執行一個掃描，所以再次 `POST` 會傳回正在執行的掃描進度。
 
-傳送 `instance_id` 和 `model`，掃描結束時由該 AI 模型審閱發現並寫一段簡短摘要。這個端點不會從設定讀取它們。如果你沒有傳送 `instance_id`，而決策提供者已設定好，則由它審閱發現，但不寫摘要。
+掃描結束時，由 AI 模型審閱發現並撰寫簡短摘要。Phoenix 使用 [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) 設定中選擇的模型。如果沒有選擇，或該帳戶已不存在，則使用你傳送的 `instance_id` 和 `model`。兩者都沒有時，`POST` 傳回 `conflict` 和 `adminError.healthNoModel`，掃描不會開始，你的健康檢查存取也會結束。
 
-`GET` 傳回 `running` 和 `progress`，其中每個部分為 `waiting`、`running`、`done`、`off`、`timed_out`、`failed` 或 `cancelled`。`DELETE` 取消掃描，已完成的部分保留結果。
+`GET` 傳回 `running` 和 `progress`，其中每個部分為 `waiting`、`running`、`done`、`off`、`timed_out`、`failed` 或 `cancelled`。
+
+只有完成的掃描才會取代最近一次報告。如果你以 `DELETE` 取消掃描、AI 模型呼叫失敗或健康檢查存取結束，掃描會停止，`progress` 會提供 `reason`。取消或模型呼叫失敗也會結束健康檢查存取。
 
 ## 報告 {#report}
 
@@ -45,6 +47,8 @@ DELETE /api/phoenix-mcp/admin/health/report
 ```
 
 `GET` 傳回所有管理員共用的最近一次掃描。它不需要健康檢查存取，健康檢查關閉時也能使用。`scan` 包含掃描執行的時間，並在 `coverage` 中列出每個部分的結果。`summary` 包含模型的文字，其 `sent` 欄位是 Phoenix 傳送給模型的確切內容。
+
+在有掃描完成之前，`failure` 說明最新一次掃描為何沒有完成，包含 `reason` 和時間。`providers` 是已設定的 AI 提供者帳戶數量。掃描至少需要一個。
 
 `DELETE` 為所有管理員清除所有掃描結果：發現、摘要、審閱和判斷。已忽略的發現、排除項和設定會保留，Phoenix 會取消等待核准的修復。掃描執行期間，它傳回 `conflict` 和 `adminError.healthScanRunning`。
 
@@ -147,4 +151,4 @@ POST /api/phoenix-mcp/admin/health/places
 
 ## 核准訊息 {#approval-messages}
 
-如果你的健康檢查存取剩餘不足 2 分鐘，核准修復會傳回 `conflict` 和 `adminError.approvalHealthEnding`，Phoenix 會取消該請求而不執行。繪製 Zigbee 網狀網路地圖需要剩餘 7 分鐘，繪製 Matter 網路圖或開啟 Zigbee2MQTT 的離線回報需要剩餘 5 分鐘。請在核准之前延長存取。
+如果你的健康檢查存取剩餘不足 2 分鐘，核准修復會傳回 `conflict` 和 `adminError.approvalHealthEnding`，Phoenix 會取消該請求而不執行。核准繪製 Zigbee 網狀網路或 Matter 網路地圖的修復需要剩餘 7 分鐘。開啟 Zigbee2MQTT 離線回報的修復需要剩餘 5 分鐘。請在核准之前延長存取。

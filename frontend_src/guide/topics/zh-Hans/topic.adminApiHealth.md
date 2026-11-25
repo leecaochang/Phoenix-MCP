@@ -1,5 +1,5 @@
 ---
-{"id": "topic.adminApiHealth", "title": "健康检查端点", "parent": "topic.adminApi", "order": 60, "keywords": ["健康", "检查", "扫描", "发现", "访问", "忽略", "排除"], "sectionKeywords": {"grant": ["同意", "延长", "结束", "expires_at", "healthNoGrant", "healthAdminOnly"], "scan": ["进度", "取消", "instance_id", "model", "摘要"], "report": ["发现", "覆盖范围", "新", "已解决", "已忽略", "可修复"], "finding": ["检查", "序列", "已修复", "仍存在", "预测"], "ignores": ["忽略", "until_changed", "seven_days", "always"], "verdicts": ["判断", "推翻", "expected", "real", "verdict_by", "rule_severity", "triage", "healthVerdictInvalid"], "settings": ["阈值", "battery_high_days", "sections"], "exclusions": ["区域", "标签", "集成", "设备", "实体"], "places": ["常用登录地点", "忘记", "healthPlacesInvalid"]}, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/control.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/mesh.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/tidy.py", "custom_components/phoenix_mcp/health/triage.py", "custom_components/phoenix_mcp/health/update_review.py", "custom_components/phoenix_mcp/health/unused.py", "custom_components/phoenix_mcp/health/security.py", "custom_components/phoenix_mcp/health/security_files.py", "custom_components/phoenix_mcp/health/security_fix.py", "custom_components/phoenix_mcp/health/webhook_fix.py", "custom_components/phoenix_mcp/health/outside.py", "custom_components/phoenix_mcp/health/geo.py", "custom_components/phoenix_mcp/health/apps.py", "custom_components/phoenix_mcp/health/core_changes.py"]}
+{"id": "topic.adminApiHealth", "title": "健康检查端点", "parent": "topic.adminApi", "order": 60, "keywords": ["健康", "检查", "扫描", "发现", "访问", "忽略", "排除"], "sectionKeywords": {"grant": ["同意", "延长", "结束", "expires_at", "healthNoGrant", "healthAdminOnly"], "scan": ["进度", "取消", "instance_id", "model", "摘要"], "report": ["发现", "覆盖范围", "新", "已解决", "已忽略", "可修复"], "finding": ["检查", "序列", "已修复", "仍存在", "预测"], "ignores": ["忽略", "until_changed", "seven_days", "always"], "verdicts": ["判断", "推翻", "expected", "real", "verdict_by", "rule_severity", "triage", "healthVerdictInvalid"], "settings": ["阈值", "battery_high_days", "sections"], "exclusions": ["区域", "标签", "集成", "设备", "实体"], "places": ["常用登录地点", "忘记", "healthPlacesInvalid"]}, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/control.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/mesh.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/tidy.py", "custom_components/phoenix_mcp/health/triage.py", "custom_components/phoenix_mcp/health/update_review.py", "custom_components/phoenix_mcp/health/unused.py", "custom_components/phoenix_mcp/health/security.py", "custom_components/phoenix_mcp/health/security_files.py", "custom_components/phoenix_mcp/health/security_fix.py", "custom_components/phoenix_mcp/health/webhook_fix.py", "custom_components/phoenix_mcp/health/outside.py", "custom_components/phoenix_mcp/health/geo.py", "custom_components/phoenix_mcp/health/apps.py", "custom_components/phoenix_mcp/health/core_changes.py", "custom_components/phoenix_mcp/health/model.py"]}
 ---
 这些端点运行健康检查。它扫描整个家庭而不更改任何内容，并对存在的问题排序。之后你或智能体可以逐一修复它发现的问题，每次修复都需要批准。登录、错误正文和请求正文的工作方式见[管理 API](guide:topic.adminApi)。
 
@@ -33,9 +33,11 @@ DELETE /api/phoenix-mcp/admin/health/scan
 
 `POST` 以你的健康检查访问开始扫描。整个家庭同一时间只运行一个扫描，因此再次 `POST` 会返回正在运行的扫描的进度。
 
-发送 `instance_id` 和 `model`，扫描结束时由该 AI 模型审阅发现并写一段简短摘要。此端点不会从设置中读取它们。如果你没有发送 `instance_id`，而决策提供商已设置好，则由它审阅发现，但不写摘要。
+扫描结束时，由 AI 模型审阅发现并写一段简短摘要。Phoenix 使用 [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) 设置中选择的模型。如果没有选择，或该账户已不存在，则使用你发送的 `instance_id` 和 `model`。两者都没有时，`POST` 返回 `conflict` 和 `adminError.healthNoModel`，扫描不会开始，你的健康检查访问也会结束。
 
-`GET` 返回 `running` 和 `progress`，其中每个部分为 `waiting`、`running`、`done`、`off`、`timed_out`、`failed` 或 `cancelled`。`DELETE` 取消扫描，已完成的部分保留结果。
+`GET` 返回 `running` 和 `progress`，其中每个部分为 `waiting`、`running`、`done`、`off`、`timed_out`、`failed` 或 `cancelled`。
+
+只有完成的扫描才会替换最近一次报告。如果你用 `DELETE` 取消扫描、AI 模型调用失败或健康检查访问结束，扫描会停止，`progress` 会给出 `reason`。取消或模型调用失败也会结束健康检查访问。
 
 ## 报告 {#report}
 
@@ -45,6 +47,8 @@ DELETE /api/phoenix-mcp/admin/health/report
 ```
 
 `GET` 返回所有管理员共享的最近一次扫描。它不需要健康检查访问，关闭健康检查时也能使用。`scan` 包含扫描的运行时间，并在 `coverage` 中包含每个部分的结果。`summary` 包含模型的文字，其 `sent` 字段包含 Phoenix 发送给模型的确切内容。
+
+在有扫描完成之前，`failure` 说明最新一次扫描为何没有完成，包含 `reason` 和时间。`providers` 是已设置的 AI 提供商账户数量。扫描至少需要一个。
 
 `DELETE` 为所有管理员清除所有扫描结果：发现、摘要、审阅和判断。已忽略的发现、排除项和设置会保留，Phoenix 会取消所有等待批准的修复。扫描运行期间，它返回 `conflict` 和 `adminError.healthScanRunning`。
 
@@ -147,4 +151,4 @@ POST /api/phoenix-mcp/admin/health/places
 
 ## 批准消息 {#approval-messages}
 
-如果你的健康检查访问剩余不足 2 分钟，批准修复会返回 `conflict` 和 `adminError.approvalHealthEnding`，Phoenix 会取消该请求而不运行它。绘制 Zigbee 网状网络地图需要剩余 7 分钟，绘制 Matter 网络图或开启 Zigbee2MQTT 的离线报告需要剩余 5 分钟。请在批准前延长你的访问。
+如果你的健康检查访问剩余不足 2 分钟，批准修复会返回 `conflict` 和 `adminError.approvalHealthEnding`，Phoenix 会取消该请求而不运行它。批准绘制 Zigbee 网状网络或 Matter 网络地图的修复需要剩余 7 分钟。开启 Zigbee2MQTT 离线报告的修复需要剩余 5 分钟。请在批准前延长你的访问。

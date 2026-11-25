@@ -1,7 +1,7 @@
 """Where a sign-in address is: country and network owner, looked up at home.
 
-DB-IP's free Lite databases (Creative Commons Attribution 4.0; the panel credits DB-IP wherever it
-shows a location) are downloaded once a month into Home Assistant's cache folder, which backups
+DB-IP's free Lite databases (Creative Commons Attribution 4.0; the Guide credits DB-IP where it
+describes sign-in places) are downloaded once a month into Home Assistant's cache folder, which backups
 leave out, and read with MaxMind's open-source reader. Only that download goes outside, and only
 while the outside lookups are on; a sign-in address never leaves the home. A failed download is
 tried again after a day, and the files already kept stay in use meanwhile.

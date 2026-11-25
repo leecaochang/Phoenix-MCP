@@ -448,7 +448,8 @@
       "healthScanRunning": "Vänta tills skanningen är klar.",
       "healthFixNeedsAgent": "Åtgärden för det här fyndet kräver hälsoagenten.",
       "healthRefsInvalid": "Välj de fynd som ska åtgärdas.",
-      "healthPlacesInvalid": "Ange en användare, eller en användare och en av användarens adresser."
+      "healthPlacesInvalid": "Ange en användare, eller en användare och en av användarens adresser.",
+      "healthNoModel": "Ingen AI-modell är tillgänglig för hälsokontrollen."
     },
     "agentchat": {
       "accessKey": "Åtkomstnyckel",
@@ -637,12 +638,13 @@
         "other": "Meddelandet är långt, så modellen ser inte {count} tidigare meddelanden i den här chatten."
       },
       "checkingOptions": "Kontrollerar vilka alternativ modellen accepterar...",
-      "healthMode": "Hälsokontroll: den här chatten använder din åtkomst för hälsokontroll.",
-      "healthModeUntil": "Hälsokontroll: den här chatten använder din åtkomst för hälsokontroll till {time}.",
       "healthLeave": "Lämna",
       "healthLeft": "Den här chatten lämnade hälsokontrollen. Din åtkomst för hälsokontroll fortsätter.",
       "healthEnded": "Åtkomsten för hälsokontroll upphörde, så den här chatten lämnade hälsokontrollen.",
-      "healthUsing": "Modell: {model}."
+      "healthCheckup": "Hälsokontroll",
+      "healthLeaveHelp": "Lämna hälsokontrollen och gå tillbaka till chattens egen åtkomstnyckel, konto och modell. Hälsoåtkomsten fortsätter.",
+      "healthSaveFailed": "Det gick inte att spara modellen i Hälsokontrollinställningar.",
+      "healthKeyHint": "Hälsoläget använder din hälsoåtkomst. Välj {leave} för att använda en av dina åtkomstnycklar igen."
     },
     "approvalSummary": {
       "action.optionalReason": "Valfri orsak",
@@ -3328,12 +3330,13 @@
       "healthAccessExtend": "Lägg till en timme till din åtkomst för hälsokontroll.",
       "healthAccessEnd": "Avsluta din åtkomst för hälsokontroll nu och avbryt dess väntande godkännanden.",
       "healthScanStart": "Skanna hela hemmet efter problem nu.",
-      "healthScanCancel": "Stoppa skanningen. Klara avsnitt behåller sina resultat.",
+      "healthScanCancel": "Stoppa skanningen och avsluta hälsoåtkomsten. Resultaten från den senaste klara skanningen finns kvar.",
       "healthSelectMany": "Visa rutor för att välja flera fynd samtidigt.",
       "healthIgnoredOpen": "Visa eller dölj fynden du har ignorerat.",
       "healthExclusionsOpen": "Visa eller dölj vad skanningen hoppar över.",
       "healthSectionFilter": "Visa bara fynd från ett avsnitt.",
       "healthSeverityFilter": "Visa bara fynd med en viss allvarlighetsgrad.",
+      "healthSeverityTile": "Visa bara fynd med den här allvarlighetsgraden i Fynd.",
       "healthSearch": "Hitta fynd efter namn, problem eller område.",
       "healthAskSelected": "Skicka de valda fynden till hälsokontrollagenten i Agent Chat.",
       "healthRow": "Välj det här fyndet för att se detaljerna.",
@@ -3396,7 +3399,10 @@
       "healthProtectApp": "Köar ett godkännande som slår på skyddsläget igen för den här appen.",
       "healthRebuildRoutes": "Lägg en ombyggnad av rutterna för den här enheten i kö för ditt godkännande.",
       "healthReinterviewZwave": "Lägg en ny intervju av den här enheten i kö för ditt godkännande.",
-      "healthRemoveFailed": "Lägg borttagningen av den här döda enheten i kö för ditt godkännande."
+      "healthRemoveFailed": "Lägg borttagningen av den här döda enheten i kö för ditt godkännande.",
+      "healthCopyEntityId": "Kopiera det här entitets-ID:t för att klistra in det någon annanstans i Home Assistant.",
+      "healthAddProvider": "Öppna AI-leverantörer i Inställningar för att lägga till ett konto.",
+      "healthAccessReopen": "Starta hälsoåtkomsten igen i en timme, utan en ny skanning."
     },
     "guide": {
       "title": "Guide",
@@ -3506,25 +3512,33 @@
     },
     "health": {
       "workspace": "Hälsokontroll",
+      "findingsTotal": {
+        "one": "{count} fynd",
+        "other": "{count} fynd"
+      },
+      "notableFindings": "Viktiga fynd",
+      "noteworthy": "Värt att notera",
+      "welcomeTitle": "Ingen hälsoskanning än",
+      "welcomeText": "Välj {scan} för att kontrollera hemmet efter problem.",
+      "accessStatusLabel": "Status för hälsoåtkomst",
+      "accessStatusOn": "På till {time}",
+      "accessStatusOff": "Av",
+      "lastScanLabel": "Senaste skanning",
+      "healthSettings": "Hälsokontrollinställningar",
       "summaryTitle": "Hälsosammanfattning",
       "findings": "Fynd",
       "detailsTitle": "Detaljer om fynd",
       "ignoredTitle": "Ignorerade fynd",
       "exclusionsTitle": "Undantag från hälsokontroll",
       "turnedOff": "Hälsokontroll är avstängd i Inställningar.",
-      "accessOff": "Hälsoåtkomst är av. En skanning av hemmet startar den.",
-      "accessOn": "Åtkomst för hälsokontroll är på till {time}.",
-      "accessExtend": "Förläng",
-      "accessEnd": "Avsluta nu",
+      "accessExtend": "Förläng hälsoåtkomsten",
+      "accessEnd": "Avsluta hälsoåtkomsten",
       "scanStart": "Skanna hemmet",
-      "scanRunning": "Skannar hemmet...",
       "scanCancel": "Avbryt skanning",
       "progressWaiting": "Väntar",
       "progressRunning": "Skannar",
       "progressDone": "Klar",
       "neverScanned": "Det här hemmet har inte skannats än.",
-      "lastScan": "Senaste skanning: {time}.",
-      "lastScanCancelled": "Den avbröts innan alla avsnitt var klara.",
       "coverage": "Vad skanningen täckte",
       "coverageScanned": "Skannad",
       "coverageOff": "Avstängd",
@@ -3717,14 +3731,6 @@
         "other": "{count} fynd troligen i sin ordning"
       },
       "fineGroupProblem": "Bedömda som normala för det här hemmet. Välj ett för att kontrollera det.",
-      "triageModel": {
-        "one": "{model} granskade {count} fynd.",
-        "other": "{model} granskade {count} fynd."
-      },
-      "triageDecision": {
-        "one": "Beslutsmodellen {model} bedömde {count} fynd utan motiveringar.",
-        "other": "Beslutsmodellen {model} bedömde {count} fynd utan motiveringar."
-      },
       "triageUnjudged": {
         "one": "{count} fynd granskades inte: listan var för lång, eller så misslyckades granskningen.",
         "other": "{count} fynd granskades inte: listan var för lång, eller så misslyckades granskningen."
@@ -3929,7 +3935,6 @@
       "reviewUnverified": "En del versionsinformation kunde inte läsas, så den här uppdateringen är inte kontrollerad. Läs den innan du installerar.",
       "evidenceLocation": "Plats",
       "evidenceLocations": "Platser",
-      "locationCredit": "IP-geolokalisering från",
       "evidenceUnusual": "Ovanligt",
       "unusualNewCountry": "Ingen vanlig inloggningsplats, och inte ditt hem, finns i det här landet.",
       "unusualDataCentre": "Ett datacenter-, moln- eller VPN-nätverk som ingen av de vanliga inloggningsplatserna använder.",
@@ -4010,7 +4015,42 @@
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK-timeouter",
       "evidenceLastSeen": "Senast sedd",
-      "evidenceDescription": "Vad Home Assistant säger"
+      "evidenceDescription": "Vad Home Assistant säger",
+      "scanningNow": "Skannar nu...",
+      "scanPressCancel": "(Tryck för att avbryta)",
+      "scanFailedLabel": "Skanningen misslyckades",
+      "failureCancelled": "Skanningen avbröts.",
+      "failureAccessEnded": "Hälsoåtkomsten tog slut innan skanningen var klar.",
+      "failureTurnedOff": "Hälsokontroll stängdes av innan skanningen var klar.",
+      "failureRestarted": "Home Assistant startade om innan skanningen var klar.",
+      "failureNoModel": "Ingen AI-modell är tillgänglig. Lägg till en API-leverantör eller välj en modell i Hälsokontrollinställningar.",
+      "failureRateLimit": "Gränsen för antal förfrågningar är nådd. Försök igen senare eller välj en annan leverantör.",
+      "failureNetwork": "Leverantören gick inte att nå. Försök igen senare eller välj en annan leverantör.",
+      "failureAuth": "Leverantören avvisade API-nyckeln. Kontrollera leverantörskontot i Inställningar.",
+      "failureQuota": "Leverantörskontot saknar kredit. Kontrollera faktureringen eller välj en annan leverantör.",
+      "failureTooLarge": "Skanningen är för stor för den här modellen. Välj en modell som tar emot längre förfrågningar.",
+      "failureInternal": "Något gick fel. Home Assistant-loggen har detaljerna.",
+      "failureProvider": "Leverantören returnerade ett fel. Försök igen senare eller välj en annan leverantör.",
+      "noProvider": "Lägg till en API-leverantör för att köra en hälsokontroll.",
+      "whileScanning": "Skannar nu. Resultaten visas när skanningen är klar.",
+      "copyEntityId": "Kopiera entitets-ID",
+      "cancelling": "Avbryter...",
+      "addProvider": "Lägg till en API-leverantör",
+      "rescan": "Skanna hemmet igen",
+      "accessTools": "Hälsoåtkomst och resultat",
+      "copyDeviceId": "Kopiera enhets-ID",
+      "copyId": "Kopiera ID",
+      "accessExtendShort": "Förläng åtkomst",
+      "accessReopen": "Öppna åtkomst igen",
+      "excludeAll": "Alla",
+      "excludeKindArea": "Område",
+      "excludeKindLabel": "Etikett",
+      "excludeKindIntegration": "Integration",
+      "excludeKindDevice": "Enhet",
+      "excludeKindEntity": "Entitet",
+      "analyzingPercent": "Analyserar ({percent})",
+      "analyzingTime": "Det kan ta flera minuter.",
+      "analyzingPatience": "Ha tålamod."
     }
   },
   "voice": {

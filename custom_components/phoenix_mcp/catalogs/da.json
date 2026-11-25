@@ -448,7 +448,8 @@
       "healthScanRunning": "Vent, til scanningen er færdig.",
       "healthFixNeedsAgent": "Rettelsen til dette fund kræver sundhedsagenten.",
       "healthRefsInvalid": "Vælg de fund, der skal rettes.",
-      "healthPlacesInvalid": "Angiv en bruger, eller en bruger og en af brugerens adresser."
+      "healthPlacesInvalid": "Angiv en bruger, eller en bruger og en af brugerens adresser.",
+      "healthNoModel": "Der er ingen AI-model til rådighed for sundhedstjekket."
     },
     "agentchat": {
       "accessKey": "Adgangsnøgle",
@@ -637,12 +638,13 @@
         "other": "Beskeden er lang, så modellen kan ikke se {count} tidligere beskeder i denne chat."
       },
       "checkingOptions": "Tjekker, hvilke indstillinger denne model accepterer...",
-      "healthMode": "Sundhedstjek: denne chat bruger din sundhedsadgang.",
-      "healthModeUntil": "Sundhedstjek: denne chat bruger din sundhedsadgang indtil {time}.",
       "healthLeave": "Forlad",
       "healthLeft": "Denne chat har forladt sundhedstjekket. Din sundhedsadgang kører videre.",
       "healthEnded": "Sundhedsadgangen sluttede, så denne chat forlod sundhedstjekket.",
-      "healthUsing": "Model: {model}."
+      "healthCheckup": "Sundhedstjek",
+      "healthLeaveHelp": "Forlad sundhedstjekket, og gå tilbage til chattens egen adgangsnøgle, konto og model. Sundhedsadgangen kører videre.",
+      "healthSaveFailed": "Modellen kunne ikke gemmes i Sundhedsindstillinger.",
+      "healthKeyHint": "Sundhedstilstand kører på din sundhedsadgang. Vælg {leave} for at bruge en af dine adgangsnøgler igen."
     },
     "approvalSummary": {
       "action.optionalReason": "Valgfri begrundelse",
@@ -3328,12 +3330,13 @@
       "healthAccessExtend": "Føj en time til din sundhedsadgang.",
       "healthAccessEnd": "Afslut din sundhedsadgang nu, og annullér dens ventende godkendelser.",
       "healthScanStart": "Scan hele hjemmet for problemer nu.",
-      "healthScanCancel": "Stop scanningen. Færdige afsnit beholder deres resultater.",
+      "healthScanCancel": "Stop scanningen, og afslut sundhedsadgangen. Resultaterne fra den seneste færdige scanning bliver.",
       "healthSelectMany": "Vis afkrydsningsfelter for at vælge flere fund på én gang.",
       "healthIgnoredOpen": "Vis eller skjul de fund, du har ignoreret.",
       "healthExclusionsOpen": "Vis eller skjul, hvad scanningen springer over.",
       "healthSectionFilter": "Vis kun fund fra ét afsnit.",
       "healthSeverityFilter": "Vis kun fund med én alvorsgrad.",
+      "healthSeverityTile": "Vis kun fund med denne alvorsgrad i Fund.",
       "healthSearch": "Find fund efter navn, problem eller område.",
       "healthAskSelected": "Send de valgte fund til sundhedsagenten i Agent Chat.",
       "healthRow": "Vælg dette fund for at se detaljerne.",
@@ -3396,7 +3399,10 @@
       "healthProtectApp": "Sæt en godkendelse i kø, der slår beskyttelsestilstand til igen for denne app.",
       "healthRebuildRoutes": "Sæt en genopbygning af ruter for denne enhed i kø til din godkendelse.",
       "healthReinterviewZwave": "Sæt et nyt interview af denne enhed i kø til din godkendelse.",
-      "healthRemoveFailed": "Sæt fjernelsen af denne døde enhed i kø til din godkendelse."
+      "healthRemoveFailed": "Sæt fjernelsen af denne døde enhed i kø til din godkendelse.",
+      "healthCopyEntityId": "Kopiér dette entitets-id, så du kan indsætte det et andet sted i Home Assistant.",
+      "healthAddProvider": "Åbn AI-udbydere i Indstillinger for at tilføje en konto.",
+      "healthAccessReopen": "Start sundhedsadgang igen i en time uden en ny scanning."
     },
     "guide": {
       "title": "Guide",
@@ -3506,25 +3512,33 @@
     },
     "health": {
       "workspace": "Sundhedstjek",
+      "findingsTotal": {
+        "one": "{count} fund",
+        "other": "{count} fund"
+      },
+      "notableFindings": "Vigtige fund",
+      "noteworthy": "Værd at bemærke",
+      "welcomeTitle": "Ingen sundhedsscanning endnu",
+      "welcomeText": "Vælg {scan} for at tjekke hjemmet for problemer.",
+      "accessStatusLabel": "Status for sundhedsadgang",
+      "accessStatusOn": "Slået til indtil {time}",
+      "accessStatusOff": "Slået fra",
+      "lastScanLabel": "Seneste scanning",
+      "healthSettings": "Sundhedsindstillinger",
       "summaryTitle": "Sundhedsoversigt",
       "findings": "Fund",
       "detailsTitle": "Detaljer om fund",
       "ignoredTitle": "Ignorerede fund",
       "exclusionsTitle": "Undtagelser fra sundhedstjek",
       "turnedOff": "Sundhedstjek er slået fra i Indstillinger.",
-      "accessOff": "Sundhedsadgang er slået fra. Den starter, når du scanner hjemmet.",
-      "accessOn": "Sundhedsadgang er slået til indtil {time}.",
-      "accessExtend": "Forlæng",
-      "accessEnd": "Afslut nu",
+      "accessExtend": "Forlæng sundhedsadgang",
+      "accessEnd": "Afslut sundhedsadgang",
       "scanStart": "Scan hjemmet",
-      "scanRunning": "Scanner hjemmet...",
       "scanCancel": "Annullér scanning",
       "progressWaiting": "Venter",
       "progressRunning": "Scanner",
       "progressDone": "Færdig",
       "neverScanned": "Dette hjem er ikke blevet scannet endnu.",
-      "lastScan": "Seneste scanning: {time}.",
-      "lastScanCancelled": "Den blev annulleret, før alle afsnit var færdige.",
       "coverage": "Hvad scanningen dækkede",
       "coverageScanned": "Scannet",
       "coverageOff": "Slået fra",
@@ -3717,14 +3731,6 @@
         "other": "{count} fund vurderet sandsynligvis i orden"
       },
       "fineGroupProblem": "Vurderet normalt for dette hjem. Vælg et for at tjekke det.",
-      "triageModel": {
-        "one": "{model} gennemgik {count} fund.",
-        "other": "{model} gennemgik {count} fund."
-      },
-      "triageDecision": {
-        "one": "Beslutningsmodellen {model} vurderede {count} fund uden begrundelser.",
-        "other": "Beslutningsmodellen {model} vurderede {count} fund uden begrundelser."
-      },
       "triageUnjudged": {
         "one": "{count} fund blev ikke gennemgået: listen var for lang, eller gennemgangen mislykkedes.",
         "other": "{count} fund blev ikke gennemgået: listen var for lang, eller gennemgangen mislykkedes."
@@ -3929,7 +3935,6 @@
       "reviewUnverified": "Nogle af udgivelsesnoterne kunne ikke læses, så denne opdatering er ikke tjekket. Læs dem, før du installerer.",
       "evidenceLocation": "Placering",
       "evidenceLocations": "Placeringer",
-      "locationCredit": "IP-geolokalisering fra",
       "evidenceUnusual": "Usædvanligt",
       "unusualNewCountry": "Intet sædvanligt login-sted, og ikke dit hjem, ligger i dette land.",
       "unusualDataCentre": "Et datacenter-, cloud- eller VPN-netværk, som ingen af de sædvanlige login-steder bruger.",
@@ -4010,7 +4015,42 @@
       "evidenceCan": "CAN",
       "evidenceAckTimeouts": "ACK-timeouts",
       "evidenceLastSeen": "Sidst set",
-      "evidenceDescription": "Hvad Home Assistant siger"
+      "evidenceDescription": "Hvad Home Assistant siger",
+      "scanningNow": "Scanner nu...",
+      "scanPressCancel": "(Tryk for at annullere)",
+      "scanFailedLabel": "Scanningen mislykkedes",
+      "failureCancelled": "Scanningen blev annulleret.",
+      "failureAccessEnded": "Sundhedsadgangen sluttede, før scanningen var færdig.",
+      "failureTurnedOff": "Sundhedstjek blev slået fra, før scanningen var færdig.",
+      "failureRestarted": "Home Assistant genstartede, før scanningen var færdig.",
+      "failureNoModel": "Der er ingen AI-model til rådighed. Tilføj en API-udbyder, eller vælg en model i Sundhedsindstillinger.",
+      "failureRateLimit": "Grænsen for antal forespørgsler er nået. Prøv igen senere, eller vælg en anden udbyder.",
+      "failureNetwork": "Udbyderen kunne ikke nås. Prøv igen senere, eller vælg en anden udbyder.",
+      "failureAuth": "Udbyderen afviste API-nøglen. Tjek udbyderkontoen i Indstillinger.",
+      "failureQuota": "Udbyderkontoen har ikke mere kredit. Tjek betalingen, eller vælg en anden udbyder.",
+      "failureTooLarge": "Scanningen er for stor til denne model. Vælg en model, der tager imod længere forespørgsler.",
+      "failureInternal": "Noget gik galt. Home Assistant-loggen har detaljerne.",
+      "failureProvider": "Udbyderen returnerede en fejl. Prøv igen senere, eller vælg en anden udbyder.",
+      "noProvider": "Tilføj en API-udbyder for at køre et sundhedstjek.",
+      "whileScanning": "Scanner nu. Resultaterne vises, når scanningen er færdig.",
+      "copyEntityId": "Kopiér entitets-id",
+      "cancelling": "Annullerer...",
+      "addProvider": "Tilføj en API-udbyder",
+      "rescan": "Scan hjemmet igen",
+      "accessTools": "Sundhedsadgang og resultater",
+      "copyDeviceId": "Kopiér enheds-id",
+      "copyId": "Kopiér id",
+      "accessExtendShort": "Forlæng adgang",
+      "accessReopen": "Genåbn adgang",
+      "excludeAll": "Alle",
+      "excludeKindArea": "Område",
+      "excludeKindLabel": "Etiket",
+      "excludeKindIntegration": "Integration",
+      "excludeKindDevice": "Enhed",
+      "excludeKindEntity": "Entitet",
+      "analyzingPercent": "Analyserer ({percent})",
+      "analyzingTime": "Det kan tage flere minutter.",
+      "analyzingPatience": "Hav tålmodighed."
     }
   },
   "voice": {

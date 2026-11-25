@@ -33,7 +33,9 @@ import { HealthSettingsBody } from "../views/HealthView";
 const PLACES = {
   learned: true,
   users: [
-    { user_id: "u1", name: "Ann", places: [{ address: "81.2.69.160", seen: "2026-11-20T08:00:00+00:00" }, { address: "81.2.69.192", seen: "2026-11-21T08:00:00+00:00" }] },
+    { user_id: "u1", name: "Ann", places: [
+      { address: "81.2.69.160", seen: "2026-11-20T08:00:00+00:00", location: { country: "GB", network: "Andrews & Arnold Ltd", asn: 20712 } },
+      { address: "81.2.69.192", seen: "2026-11-21T08:00:00+00:00" }] },
     { user_id: "u2", name: "Bob", places: [{ address: "81.2.69.10", seen: "2026-11-22T08:00:00+00:00" }] },
   ],
 };
@@ -88,7 +90,22 @@ describe("Settings > Health Checkup layout", () => {
     const ann = await screen.findByRole("region", { name: "Ann" });
     expect(ann).toHaveTextContent("81.2.69.160");
     expect(ann).toHaveTextContent("81.2.69.192");
+    // Where an address is shows beside it, and the whole line is its hover text, since a narrow window cuts it short.
+    const first = ann.querySelectorAll("li")[0];
+    expect(first.querySelector(".phx-health-places-text")).toHaveTextContent("81.2.69.160 (United Kingdom, Andrews & Arnold Ltd) Last seen");
+    expect(first.querySelector(".phx-health-places-text")!.getAttribute("title")).toMatch(/^81\.2\.69\.160 \(United Kingdom, Andrews & Arnold Ltd\) Last seen/);
+    // DB-IP is credited in the Guide, not beside the list.
+    expect(screen.queryByText(/IP geolocation by/)).toBeNull();
+    // Forget asks once more in place: a red Forget beside Cancel, and a click elsewhere cancels.
     fireEvent.click(within(ann).getAllByRole("button", { name: "Forget" })[1]);
+    expect(within(ann).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => expect(within(ann).queryByRole("button", { name: "Cancel" })).toBeNull());
+    expect(forgetHealthPlaces).not.toHaveBeenCalled();
+    fireEvent.click(within(ann).getAllByRole("button", { name: "Forget" })[1]);
+    const confirm = within(ann.querySelectorAll("li")[1] as HTMLElement).getByRole("button", { name: "Forget" });
+    expect(confirm).toHaveClass("btn-danger");
+    fireEvent.click(confirm);
     await waitFor(() => expect(forgetHealthPlaces).toHaveBeenCalledWith({ user_id: "u1", address: "81.2.69.192" }));
   });
 
@@ -98,10 +115,29 @@ describe("Settings > Health Checkup layout", () => {
     fireEvent.click(await screen.findByText("Usual sign-in places"));
     const bob = await screen.findByRole("region", { name: "Bob" });
     fireEvent.click(within(bob).getByRole("button", { name: "Forget this user's places" }));
+    fireEvent.click(within(bob).getByRole("button", { name: "Forget this user's places" }));
     await waitFor(() => expect(forgetHealthPlaces).toHaveBeenCalledWith({ user_id: "u2" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Forget all" }));
     fireEvent.click(await screen.findByRole("button", { name: "Forget all" }));
     await waitFor(() => expect(forgetHealthPlaces).toHaveBeenLastCalledWith({}));
     expect(await screen.findByText(/No places remembered yet/)).toBeInTheDocument();
+  });
+
+  it("keeps every Health Settings window on the saved choice, after a save in another window or a change elsewhere", async () => {
+    getAgentCliProviders.mockResolvedValue({ instances: [
+      { id: "i-claude", kind: "claude", name: "Anthropic", model: "claude-sonnet-5-5" },
+      { id: "i-ollama", kind: "ollama", name: "Ollama (local)", model: "qwen" }] });
+    render(<><section aria-label="one"><HealthSettingsBody /></section><section aria-label="two"><HealthSettingsBody /></section></>);
+    const one = await within(screen.getByRole("region", { name: "one" })).findByRole("combobox", { name: "Provider account" });
+    const two = await within(screen.getByRole("region", { name: "two" })).findByRole("combobox", { name: "Provider account" });
+    await waitFor(() => expect(two.querySelectorAll("option")).toHaveLength(3));
+    fireEvent.change(one, { target: { value: "i-ollama" } });
+    await waitFor(() => expect(two).toHaveValue("i-ollama"));
+    // Changed elsewhere (another administrator, or the API): the windows read it again when the page has focus again.
+    getHealthSettings.mockResolvedValue({ ...SETTINGS, instance_id: "i-claude" });
+    fireEvent.focus(window);
+    await waitFor(() => expect(one).toHaveValue("i-claude"));
+    expect(two).toHaveValue("i-claude");
   });
 
   it("offers no places list while the Security Checkup is off", async () => {

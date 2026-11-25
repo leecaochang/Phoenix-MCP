@@ -203,6 +203,11 @@ export function regionName(code: string, language: string): string {
   }
 }
 
+/** A whole percentage, 0 to 100, as the reader's locale writes one ("60%", "60 %"). */
+export function localePercent(percent: number): string {
+  return (percent / 100).toLocaleString(numberLocale, { style: "percent", maximumFractionDigits: 0 });
+}
+
 export function localeNumber(value: number): string {
   // Preserve numeric evidence in interpolated summaries; Intl's default of
   // three fractional digits can otherwise turn a small nonzero value into 0.

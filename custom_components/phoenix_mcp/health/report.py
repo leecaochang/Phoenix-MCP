@@ -36,7 +36,8 @@ def build_report(store: HealthStore, now: datetime) -> dict[str, Any]:
     """The last scan as the panel shows it; a home never scanned gives an empty report."""
     scan = store.last_scan
     if scan is None:
-        return {"scan": None, "findings": [], "resolved": [], "settings": store.settings.to_dict()}
+        return {"scan": None, "findings": [], "resolved": [], "failure": store.failure,
+                "settings": store.settings.to_dict()}
     previous = store.scans[-2] if len(store.scans) > 1 else None
     both = _checked_sections(scan) & _checked_sections(previous)
     before = {item.get("ref"): item for item in (previous or {}).get("findings", [])}
@@ -69,4 +70,4 @@ def build_report(store: HealthStore, now: datetime) -> dict[str, Any]:
                                               "coverage", "excluded", "triage", "control_review")}
     summary = scan.get("summary")
     return {"scan": header, "summary": summary, "findings": findings, "resolved": resolved, "high": high,
-            "settings": store.settings.to_dict()}
+            "failure": store.failure, "settings": store.settings.to_dict()}

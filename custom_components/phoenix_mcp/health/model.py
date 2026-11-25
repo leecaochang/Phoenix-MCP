@@ -1,0 +1,105 @@
+"""The Health model: which chat account and model a scan's reviews use, and the errors that stop a scan.
+
+The Health Settings choice comes first; when its account is gone or has no model, the account and
+model Agent Chat uses take over. A review call that ends on a provider error (a rate limit, a
+network failure, a refused key) stops the whole scan: a report judged by half a review would read
+as complete. An answer that only fails to be the JSON asked for leaves its findings as the rules
+made them, as before.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Awaitable, Callable
+import logging
+from typing import Any
+
+from homeassistant.core import HomeAssistant
+
+from ..agent_turn import TURN_AUTHORITY_LOST, TURN_OUTCOME_UNKNOWN, TURN_PROVIDER_ERROR
+from ..llm.accounts import _get_secret_store, provider_purpose
+from ..provider_constants import AGENT_CHAT_LOCAL_SERVER_KINDS
+
+# Provider error codes grouped under the reason the panel names.
+_REASONS = {
+    "rate_limit": "rate_limit",
+    "network": "network", "upstream": "network", "provider_slow": "network", "provider_silent": "network",
+    "provider_transient": "network", "provider_incomplete": "network",
+    "auth": "auth", "unauthorized": "auth", "gemini_project_refused": "auth",
+    "quota": "quota", "billing_setup": "quota",
+    "provider_context_limit": "too_large", "request_over_minute_limit": "too_large",
+}
+
+
+_LOGGER = logging.getLogger(__name__)
+# Failures a moment later may not repeat: a dropped or cut-short stream, a garbled reply, a busy
+# provider. One more try after a pause, before the scan stops. A call that ran out of time is not
+# tried again: it already waited its whole limit.
+RETRIED_CODES = frozenset({"rate_limit", "network", "upstream", "provider_silent", "provider_transient",
+                           "provider_incomplete", "provider_malformed"})
+REVIEW_RETRY_SECONDS = 15
+
+
+async def review_turn(call: Callable[[], Awaitable[Any]]) -> Any:
+    """One review call, tried once more after a pause when it failed in a way that may not repeat."""
+    turn = await call()
+    code = str(getattr(turn, "detail_code", "") or "")
+    if getattr(turn, "outcome", None) == TURN_PROVIDER_ERROR and code in RETRIED_CODES:
+        _LOGGER.info("Health review call failed (%s); trying once more", code)
+        await asyncio.sleep(REVIEW_RETRY_SECONDS)
+        turn = await call()
+    return turn
+
+
+class HealthModelError(Exception):
+    """A model call that stops the scan; ``reason`` names the panel's sentence."""
+
+    def __init__(self, reason: str, detail: str = "") -> None:
+        super().__init__(reason)
+        self.reason = reason
+        # The provider's own words, for an administrator; never shown to the model.
+        self.detail = detail[:300]
+
+
+def stop_on_failure(turn: Any) -> None:
+    """Raise HealthModelError when a review call ended without an answer for a reason that stops the scan."""
+    outcome = getattr(turn, "outcome", None)
+    if outcome == TURN_AUTHORITY_LOST:
+        raise HealthModelError("access_ended")
+    if outcome in (TURN_PROVIDER_ERROR, TURN_OUTCOME_UNKNOWN):
+        code = str(getattr(turn, "detail_code", "") or "")
+        raise HealthModelError(_REASONS.get(code, "provider_error"),
+                               " ".join(part for part in (code, str(getattr(turn, "detail", "") or "")) if part))
+
+
+async def health_model(hass: HomeAssistant, data: Any, chat_instance: str,
+                       chat_model: str | None) -> tuple[str, str | None] | None:
+    """The account and model a scan's reviews use now: Health Settings' choice, else Agent Chat's; None when neither resolves."""
+    store = await _get_secret_store(hass)
+    settings = data.health_store.settings
+    for instance_id, model in ((settings.instance_id, settings.model or None), (chat_instance, chat_model or None)):
+        if not instance_id:
+            continue
+        cfg = store.resolve(instance_id, model)
+        if cfg is not None and cfg.model:
+            return instance_id, model
+    return None
+
+
+# How long a model review is expected to take before this account and model have finished one: a
+# server the operator runs at home is usually much slower than a hosted model.
+REVIEW_EXPECTED_SECONDS = 240
+REVIEW_EXPECTED_LOCAL_SECONDS = 900
+
+
+async def first_review_seconds(hass: HomeAssistant, instance_id: str) -> float:
+    """The first guess at a review's length for this account, before it has finished one."""
+    store = await _get_secret_store(hass)
+    kind = str((store.get(instance_id) or {}).get("kind") or "")
+    return REVIEW_EXPECTED_LOCAL_SECONDS if kind in AGENT_CHAT_LOCAL_SERVER_KINDS else REVIEW_EXPECTED_SECONDS
+
+
+async def chat_accounts(hass: HomeAssistant) -> int:
+    """How many chat provider accounts are set up; a Health checkup needs one."""
+    store = await _get_secret_store(hass)
+    return sum(1 for item in store.list_instances() if provider_purpose(str(item.get("kind"))) == "conversation")

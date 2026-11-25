@@ -17,7 +17,7 @@ Problems that share a cause are one finding. When a hub or an integration is dow
 
 Show one section or severity, or search by name, problem, or area. Ignored findings leave the list and appear in [{{label:health.ignoredTitle}}](guide:window.healthIgnored).
 
-Open [{{label:health.ignoredTitle}}](guide:window.healthIgnored), [{{label:health.exclusionsTitle}}](guide:window.healthExclusions), and the [{{label:settings.healthLabel}}](guide:window.settingsHealth) settings from the toolbar.
+Open [{{label:health.ignoredTitle}}](guide:window.healthIgnored), [{{label:health.exclusionsTitle}}](guide:window.healthExclusions), and the [{{label:settings.healthLabel}}](guide:window.settingsHealth) settings from the toolbar. Once you ignore a finding, the toolbar shows {{label:health.ignoredTitle}}.
 
 ## Asking the agent {#ask}
 
