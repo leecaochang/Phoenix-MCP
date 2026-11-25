@@ -7,9 +7,11 @@ import dataclasses
 import hashlib
 import json
 import logging
-from typing import Any
+from typing import Any, cast
 
 import attr
+from homeassistant.components.sensor.const import DEVICE_CLASS_UNITS, UNIT_CONVERTERS, SensorDeviceClass
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import (
     area_registry as ar, category_registry as cr, device_registry as dr, entity_registry as er,
@@ -21,7 +23,7 @@ from homeassistant.config_entries import RELOAD_AFTER_UPDATE_DELAY
 from ..access_key_store import AccessKeyRecord
 from ..const import (
     CAP_CONFIRM, CAP_DENY, DELETE_ENTITY_MAX_BATCH, DOMAIN, MAX_ENTITY_ALIAS_LENGTH, MAX_ENTITY_ALIASES, MESA_MODE_OFF,
-    SET_DEVICE_MAX_BATCH, SET_ENTITY_MAX_BATCH,
+    SENSOR_DISPLAY_PRECISION_MAX, SET_DEVICE_MAX_BATCH, SET_ENTITY_MAX_BATCH,
 )
 from ..data import PhoenixData
 from ..device_semantics import (
@@ -46,7 +48,10 @@ from ..tool_common import (
 )
 from ..request_authority import _approved_exec_ctx
 from ..tool_contracts import handler_arguments, normalize_tool_args
-from .discovery import _registry_relationship_preview, _registry_relationships_preview
+from .discovery import (
+    SENSOR_OPTION_FIELDS as _SENSOR_OPTION_FIELDS, _registry_relationship_preview,
+    _registry_relationships_preview, _sensor_display_options as _sensor_options,
+)
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -57,7 +62,9 @@ def _entity_meta_snapshot(entry: Any) -> dict:
 
     `aliases` stays in HA's raw wire form (see `_alias_wire`): restore replays it, and resolving the
     COMPUTED_NAME sentinel would freeze the name and break voice matching after a rename.
+    A sensor also carries its unit and display precision overrides.
     """
+    sensor = _sensor_options(entry) if entry.domain == "sensor" else {}
     return {
         "entity_id": entry.entity_id,
         "name": entry.name,
@@ -69,6 +76,7 @@ def _entity_meta_snapshot(entry: Any) -> dict:
         "labels": sorted(entry.labels),
         "categories": dict(sorted(entry.categories.items())),
         "aliases": _alias_wire(entry.aliases),
+        **sensor,
     }
 
 
@@ -184,7 +192,7 @@ _SET_ENTITY_UPDATE_ARGUMENTS = frozenset(
     {
         "name", "use_device_name", "icon", "area_id", "device_class", "enabled",
         "hidden", "add_aliases", "remove_aliases", "add_labels", "remove_labels",
-        "categories", "new_entity_id",
+        "categories", "new_entity_id", *_SENSOR_OPTION_FIELDS,
     }
 )
 
@@ -264,6 +272,87 @@ def _category_patch_error(args: dict, hass: HomeAssistant) -> str | None:
     return None
 
 
+# What a unit change does to long-term statistics, checked on a live recorder: the
+# statistics keep their first unit and the compile converts new readings into it.
+_UNIT_STATISTICS_NOTE = (
+    "Long-term statistics keep the unit they were first recorded in, and Home Assistant "
+    "converts new readings into it, so their history stays continuous and no statistics "
+    "repair is needed."
+)
+
+
+def _sensor_unit_error(hass: HomeAssistant, entry: er.RegistryEntry, unit: str) -> str | None:
+    """Refuse a unit the sensor would ignore, naming the units it accepts.
+
+    The sensor converts with its integration's device class, not a registry override, and only
+    from a current unit that class's converter knows; otherwise Home Assistant drops the setting.
+    """
+    device_class = entry.original_device_class
+    if device_class is None:
+        return (
+            f"{entry.entity_id} has no device class from its integration, so Home Assistant "
+            "cannot convert its unit. A device_class override does not change that."
+        )
+    converter = UNIT_CONVERTERS.get(device_class)
+    if converter is None:
+        return f"Home Assistant cannot convert the unit of {device_class} sensors."
+    state = hass.states.get(entry.entity_id)
+    current = (
+        state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) if state is not None
+        else entry.unit_of_measurement
+    )
+    # A plain string finds the StrEnum key, as the sensor itself looks it up.
+    units: set[Any] = DEVICE_CLASS_UNITS.get(cast(SensorDeviceClass, device_class)) or set()
+    allowed = ", ".join(sorted((str(item) for item in units if item), key=str.casefold))
+    if current not in converter.VALID_UNITS:
+        shown = f"in {current}" if current else "without a unit"
+        return (
+            f"{entry.entity_id} reports its readings {shown}, which Home Assistant cannot "
+            f"convert to other {device_class} units."
+        )
+    if unit not in units:
+        return f"{entry.entity_id} cannot show {unit}. Allowed units: {allowed}."
+    return None
+
+
+def _sensor_option_shape_error(args: dict) -> str | None:
+    """Refuse a unit or display precision of the wrong shape, whatever the entity."""
+    if "display_precision" in args:
+        precision = args["display_precision"]
+        if precision is not None and (
+            not isinstance(precision, int) or isinstance(precision, bool)
+            or not 0 <= precision <= SENSOR_DISPLAY_PRECISION_MAX
+        ):
+            return (
+                f"display_precision must be a whole number from 0 to {SENSOR_DISPLAY_PRECISION_MAX}, "
+                "or null for the sensor's default."
+            )
+    unit = args.get("unit_of_measurement")
+    if unit is not None and (not isinstance(unit, str) or not unit.strip()):
+        return "unit_of_measurement must be a unit, or null for the sensor's default."
+    return None
+
+
+def _sensor_option_error(
+    args: dict, hass: HomeAssistant, entry: er.RegistryEntry
+) -> str | None:
+    """Validate set_entity's unit and display precision for one entity; None means valid or absent."""
+    if not any(field in args for field in _SENSOR_OPTION_FIELDS):
+        return None
+    if entry.domain != "sensor":
+        return f"Only sensors have a unit and display precision; {entry.entity_id} is not a sensor."
+    shape_error = _sensor_option_shape_error(args)
+    if shape_error is not None:
+        return shape_error
+    if "unit_of_measurement" in args:
+        unit = args["unit_of_measurement"]
+        # Setting the override already stored changes nothing, so a restore of an
+        # unchanged unit never fails on a sensor whose own unit has since moved.
+        if unit is not None and unit != _sensor_options(entry)["unit_of_measurement"]:
+            return _sensor_unit_error(hass, entry, unit)
+    return None
+
+
 def _set_entity_value_error(
     args: dict,
     hass: HomeAssistant,
@@ -291,6 +380,9 @@ def _set_entity_value_error(
     for field in ("enabled", "hidden"):
         if field in args and not isinstance(args[field], bool):
             return f"{field} must be true or false."
+    sensor_error = _sensor_option_error(args, hass, entry)
+    if sensor_error is not None:
+        return sensor_error
 
     if "new_entity_id" in args:
         new_entity_id = args["new_entity_id"]
@@ -2387,7 +2479,7 @@ async def _build_diff_set_entity(
     entity_id = str(args.get("entity_id") or "")
     entry = er.async_get(hass).async_get(entity_id)
     before = _entity_meta_snapshot(entry) if entry else {}
-    fields = [f for f in ("name", "icon", "area_id", "device_class") if f in args]
+    fields = [f for f in ("name", "icon", "area_id", "device_class", *_SENSOR_OPTION_FIELDS) if f in args]
     preview: dict[str, Any] = {
         **_approval_reason(access_key, "cap_registry_write", mesa_decision),
         **{f: {"before": before.get(f), "after": args.get(f)} for f in fields},
@@ -2777,20 +2869,31 @@ def _commit_set_entity(
                 er.RegistryEntryHider(args["hidden_by"])
                 if args["hidden_by"] is not None else None
             )
-    if not updates:
+    sensor_changes = {field: args[field] for field in _SENSOR_OPTION_FIELDS if field in args}
+    if not updates and not sensor_changes:
         return (
             _tool_error("Provide at least one of the supported entity registry updates."),
             "invalid_request", entity_id,
         )
 
     before = _entity_meta_snapshot(reg.async_get(entity_id))
+    updated_id = new_entity_id if isinstance(new_entity_id, str) else entity_id
     mark_dispatch_started()
     try:
-        reg.async_update_entity(entity_id, **updates)
+        if updates:
+            reg.async_update_entity(entity_id, **updates)
+        if sensor_changes:
+            # The registry replaces a domain's options whole, so keep the sensor's own keys.
+            options = dict(entry.options.get("sensor") or {})
+            for field, value in sensor_changes.items():
+                if value is None:
+                    options.pop(field, None)
+                else:
+                    options[field] = value
+            reg.async_update_entity_options(updated_id, "sensor", options or None)
     except Exception as exc:  # surface a clean tool error
         _LOGGER.error("set_entity failed for %s: %s", entity_id, _scrub_log_text(str(exc)))
         return _tool_error("Failed to update entity."), "denied", entity_id
-    updated_id = new_entity_id if isinstance(new_entity_id, str) else entity_id
     updated_entry = reg.async_get(updated_id)
     if updated_entry is None:
         _LOGGER.error(
@@ -2825,6 +2928,8 @@ def _commit_set_entity(
     if label_add or label_remove:
         body["labels_added"] = labels_added
         body["labels_removed"] = labels_removed
+    if before.get("unit_of_measurement") != after.get("unit_of_measurement"):
+        body["statistics_note"] = _UNIT_STATISTICS_NOTE
     if "enabled" in args and args["enabled"]:
         if updated_entry is not None:
             fields = _activation(hass, [updated_entry])
@@ -2840,7 +2945,9 @@ def _commit_set_entity(
 
 # A batch changes only what each entity carries for itself; name, icon, area, device
 # class, aliases and new_entity_id stay one entity per call.
-_SET_ENTITY_BULK_ARGUMENTS = ("enabled", "hidden", "add_labels", "remove_labels", "categories")
+_SET_ENTITY_BULK_ARGUMENTS = (
+    "enabled", "hidden", "add_labels", "remove_labels", "categories", *_SENSOR_OPTION_FIELDS,
+)
 _REGISTRY_MESA_FINGERPRINTS = "_registry_mesa_fingerprints"
 
 
@@ -2865,15 +2972,19 @@ def _bulk_changes_error(args: dict, hass: HomeAssistant) -> str | None:
     )
     if unsupported:
         return (
-            "With entity_ids, changes may hold only enabled, hidden, add_labels, remove_labels "
-            f"and categories. Change {', '.join(unsupported)} one entity at a time with entity_id."
+            "With entity_ids, changes may hold only enabled, hidden, add_labels, remove_labels, "
+            "categories, unit_of_measurement and display_precision. "
+            f"Change {', '.join(unsupported)} one entity at a time with entity_id."
         )
     if not any(field in args for field in _SET_ENTITY_BULK_ARGUMENTS):
         return "Provide at least one of the supported entity registry updates."
     for field in ("enabled", "hidden"):
         if field in args and not isinstance(args[field], bool):
             return f"{field} must be true or false."
-    return _label_edit_error(args, hass) or _category_patch_error(args, hass)
+    return (
+        _sensor_option_shape_error(args) or _label_edit_error(args, hass)
+        or _category_patch_error(args, hass)
+    )
 
 
 def _bulk_refusal(entity_id: str, result: tuple[dict, str, str]) -> tuple[dict, str]:
@@ -2992,6 +3103,11 @@ async def _build_diff_set_entities(
         if label_edit is not None:
             after_labels = _apply_registry_id_edits(set(entry.labels), *label_edit)[0]
             row["labels"] = {"before": sorted(entry.labels), "after": sorted(after_labels)}
+        if entry.domain == "sensor":
+            current = _sensor_options(entry)
+            for field in _SENSOR_OPTION_FIELDS:
+                if field in changes:
+                    row[field] = {"before": current[field], "after": changes[field]}
         if isinstance(changes.get("categories"), dict):
             after_categories = dict(entry.categories)
             for scope, category_id in changes["categories"].items():
@@ -3023,6 +3139,7 @@ async def _build_diff_set_entities(
         *(field for field in ("enabled", "hidden") if field in changes),
         *(["labels"] if label_edit is not None else []),
         *(["categories"] if "categories" in changes else []),
+        *(field for field in _SENSOR_OPTION_FIELDS if field in changes),
     ]
     return {
         "kind": "system_action",
@@ -3094,6 +3211,9 @@ def _bulk_row_changes(before: dict, after: dict) -> dict[str, Any]:
     }
     if categories:
         changed["categories"] = categories
+    for field in _SENSOR_OPTION_FIELDS:
+        if before.get(field) != after.get(field):
+            changed[field] = after.get(field)
     return changed
 
 
@@ -3109,6 +3229,8 @@ def _bulk_result(
     }
     if activation:
         body["activation_note"] = _BULK_ACTIVATION_NOTE
+    if any("unit_of_measurement" in row.get("changed", {}) for row in applied):
+        body["statistics_note"] = _UNIT_STATISTICS_NOTE
     if warnings:
         _add_mesa_advisory(body, warnings)
     if not applied:

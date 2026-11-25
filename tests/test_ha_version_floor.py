@@ -121,6 +121,9 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
     "homeassistant.components.sensor.const": {
         # Health tidy-ups read the classes each unit allows; verified present in the 2026.7.0 tag.
         "DEVICE_CLASS_UNITS": "2026.7.0",
+        # set_entity judges a sensor unit as the sensor does; verified present in the 2026.7.0 stack.
+        "SensorDeviceClass": "2026.7.0",
+        "UNIT_CONVERTERS": "2026.7.0",
     },
     "homeassistant.components.websocket_api": {
         "const": "0.0.0",
@@ -144,6 +147,7 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "support_entry_unload": "0.0.0",
     },
     "homeassistant.const": {
+        "ATTR_UNIT_OF_MEASUREMENT": "0.0.0",
         "LIGHT_LUX": "0.0.0",
         "PERCENTAGE": "0.0.0",
         "STATE_ON": "0.0.0",

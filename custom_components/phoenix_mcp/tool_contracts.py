@@ -84,7 +84,7 @@ _RETIRED_REPLACEMENTS: dict[str, dict[str, str]] = {
         field: f"changes.{field}" for field in (
             "name", "use_device_name", "icon", "area_id", "device_class", "new_entity_id",
             "enabled", "hidden", "add_aliases", "remove_aliases", "add_labels",
-            "remove_labels", "categories",
+            "remove_labels", "categories", "unit_of_measurement", "display_precision",
         )
     },
     "set_device": {

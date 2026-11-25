@@ -303,7 +303,7 @@ Phoenix 无法确定所属设备的文件（例如共享包或已删除的文件
 - 有些修复和子条目包含由 Home Assistant 自行运行的步骤，例如迁移。Phoenix 最多等待该步骤 2 分钟。届时仍在运行的步骤会继续运行，Phoenix 会报告更改尚未完成。
 - Phoenix 无法运行需要打开登录页面的步骤，请在 Home Assistant 中完成该步骤。
 - 在提出请求之前，智能体可以查看重新配置、子条目或修复的第一个表单，无需你的批准。它能看到字段及其标签，但看不到已存储的设置，也不会提交任何内容。
-- {{label:caps.cap_registry_write.label}} 会重命名实体和设备，并更改实体 ID、区域、楼层、标签和类别。`recorder.purge_entities` 也需要它，因为该操作会删除历史记录。
+- {{label:caps.cap_registry_write.label}} 会重命名实体和设备，并更改实体 ID、区域、楼层、标签、类别，以及传感器显示的单位和小数位数。`recorder.purge_entities` 也需要它，因为该操作会删除历史记录。
 - {{label:caps.cap_statistics_write.label}} 会调整统计总和，去除电表更换或重置后留下的尖峰。如果 Home Assistant 报告某项统计数据有问题，它还会删除该统计数据，或让它改用实体的新单位。
 - 有了 {{label:caps.cap_registry_write.label}}，一次请求最多可隐藏、显示、启用、禁用 500 个实体，或更改其标签和类别；需要批准时只批准一次。Phoenix 逐个检查，某个实体无法更改不影响其余。
 - {{label:caps.cap_radio_write.label}} 会更改 Zigbee 网络，开启 Zigbee2MQTT 的离线报告，以及更改哪个 Thread 网络是首选。对群组、绑定和设备属性的更改还需要 {{label:caps.cap_physical_control.label}}。MESA 会检查对 Zigbee 设备的更改。

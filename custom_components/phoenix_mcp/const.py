@@ -1328,6 +1328,11 @@ MAX_TOOL_NAME_LENGTH = 200
 # to a voice assistant rather than any HA limit.
 MAX_ENTITY_ALIASES = 32
 MAX_ENTITY_ALIAS_LENGTH = 255
+# The largest display precision set_entity writes to a sensor: the choices Home
+# Assistant's entity settings dialog offers, so the dialog can still show what an
+# agent set. Core leaves the value unbounded, and the frontend's number formatting
+# throws on very large ones.
+SENSOR_DISPLAY_PRECISION_MAX = 6
 # How many entities one set_entity call with entity_ids may change. Each entity is
 # checked at the call and again when it applies, and the approval runs inline in
 # the administrator's request, so the bound keeps one batch to seconds. It is the

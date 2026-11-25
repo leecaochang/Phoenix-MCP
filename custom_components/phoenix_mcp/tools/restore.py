@@ -368,6 +368,8 @@ async def async_restore_version(
                     "categories",
                     "disabled_by",
                     "hidden_by",
+                    "unit_of_measurement",
+                    "display_precision",
                 )
                 if key in target
             }

@@ -303,7 +303,7 @@ Phoenix 無法確定所屬裝置的檔案（例如共用套件或已刪除的檔
 - 有些修復和子項目包含由 Home Assistant 自行執行的步驟，例如遷移。Phoenix 最多等待該步驟 2 分鐘。屆時仍在執行的步驟會繼續執行，Phoenix 會回報變更尚未完成。
 - Phoenix 無法執行需要開啟登入頁面的步驟，請在 Home Assistant 中完成該步驟。
 - 在提出請求之前，代理可以檢視重新設定、子項目或修復的第一個表單，無需你的核准。它能看到欄位及其標籤，但看不到已儲存的設定，也不會提交任何內容。
-- {{label:caps.cap_registry_write.label}}會重新命名實體和裝置，並變更實體 ID、分區、樓層、分類和類別。`recorder.purge_entities` 也需要它，因為該操作會刪除歷史記錄。
+- {{label:caps.cap_registry_write.label}}會重新命名實體和裝置，並變更實體 ID、分區、樓層、分類、類別，以及感測器顯示的單位和小數位數。`recorder.purge_entities` 也需要它，因為該操作會刪除歷史記錄。
 - {{label:caps.cap_statistics_write.label}}會調整統計資料的總和，去除更換或歸零的電錶留下的尖峰。如果 Home Assistant 回報某個統計資料有問題，它也會刪除該統計資料，或為它改用實體的新單位。
 - 有了{{label:caps.cap_registry_write.label}}，一個請求最多可隱藏、顯示、啟用、停用 500 個實體或變更其分類和類別。需要核准時一次核准即涵蓋全部。Phoenix 逐一檢查實體，無法變更其中之一不影響其餘。
 - {{label:caps.cap_radio_write.label}}會變更 Zigbee 網路，開啟 Zigbee2MQTT 的離線回報，以及變更哪個 Thread 網路是偏好網路。變更群組、綁定和裝置屬性還需要{{label:caps.cap_physical_control.label}}。MESA 會檢查對 Zigbee 裝置的變更。

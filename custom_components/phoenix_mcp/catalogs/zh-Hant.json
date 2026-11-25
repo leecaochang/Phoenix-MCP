@@ -4205,7 +4205,7 @@
       "create_blueprint": "根據 YAML 建立新的自動化或腳本藍圖。",
       "edit_blueprint": "取代一個藍圖。以它為基礎的每個自動化或腳本都會重新載入。",
       "delete_blueprint": "刪除一個沒有任何內容以它為基礎的藍圖。",
-      "set_entity": "變更實體的名稱、圖示、分區、別名、分類和其他登錄檔設定。",
+      "set_entity": "變更實體的名稱、圖示、分區、別名、分類、感測器的單位和其他登錄檔設定。",
       "set_area_or_floor": "建立、變更或刪除分區或樓層。",
       "set_device": "變更裝置的名稱、分區、分類或啟用狀態。",
       "remove_device": "透過擁有該裝置的整合移除裝置。",
@@ -4361,7 +4361,7 @@
       "set_todo_item": "在金鑰可以寫入的待辦清單中新增、變更或移除一個項目，或清除清單中已完成的項目。\n\n- `add`：項目文字放在 `summary`，可加上到期日和備註。\n- `update`：重新命名、完成、重新開啟一個項目，或設定其到期日或備註。`null` 會清除到期日或備註。\n- `remove`：刪除一個項目。\n- `clear_completed`：移除已完成的項目，一次呼叫最多 500 個。結果會列出每一項，以及還剩多少已完成的項目。\n\n對 `update` 和 `remove`，`item` 填入 `get_todo_items` 提供的項目 ID；只有一個項目使用該文字時，也可以填入其確切文字。\n\n移除是永久性的：Phoenix 不保留副本，因此無法還原項目。每次變更都以對應的待辦操作執行，與 `call_service` 經過相同的範圍、MESA 和核准檢查。\n\nPhoenix 會讀回清單，如果變更沒有出現，就回報錯誤。如果項目在其移除等待核准期間有變更，Phoenix 會保留該項目，結果會列出它。",
       "get_yaml_config": "讀取設定資料夾中的一個 YAML 檔案，或其中的一個鍵。不指定 `file` 時讀取 `configuration.yaml`。`key` 傳回一個對應，例如 `http` 或 `homeassistant.packages`。\n\n文字保持原樣，但憑證會顯示為 `<redacted>`。這包括類似憑證名稱下的值、URL 或其他值中的憑證，以及提到憑證的註解。這是依名稱判斷的，所以放在一般名稱下的機密仍然可見。`!include` 和 `!secret` 依原樣顯示，從不解析。\n\nPhoenix 會拒絕無法解析的檔案，因為它無法找出檔案中的憑證。錯誤會指出行號。名稱含有 `secret` 的檔案、隱藏資料夾和 `esphome` 資料夾一律無法讀取。ESPHome 裝置檔案有自己的工具 `get_esphome_yaml`。\n\n此工具只讀取，YAML 請自行編輯。自動化、腳本和場景有各自的工具。",
       "get_radio_device": "回報一個裝置的無線電健康狀況。\n\n- Zigbee：連結品質和訊號強度、可用性、最後上線時間、電源和識別狀態。ZHA 也會提供裝置的鄰近裝置。\n- Zigbee2MQTT：還有裝置的選項及其目前值（可用 `set_zigbee_device_options` 變更），以及端點、叢集、綁定和回報設定。它也會列出沒有實體顯示的屬性，`property` 可讀取其中一個的目前值。\n- Matter：網路類型（Thread、Wi-Fi 或乙太網路）、節點類型、網路名稱、可用性、Thread 角色，以及連結及其強度。它也會提供少了此裝置就會斷線的裝置，以及共用此裝置的生態系統。\n- Z-Wave：狀態（存活、休眠或失效）、是否轉送路由、安全等級和未完成的識別。Z-Wave JS 另測得命令、遺失、逾時、往返時間、訊號強度、最後上線和可用路由。\n\n對 Matter 和 Z-Wave，`ping` 也會向裝置傳送 ping。",
-      "set_entity": "變更實體的登錄檔設定：名稱、圖示、分區、裝置類別、啟用或隱藏、分類、類別，以及 Assist 用來辨認它的別名。這需要對實體有 W。已停用的實體，或只有登錄檔條目的實體，需要從其裝置或網域繼承的 W。\n\n`null` 會清除名稱、圖示、分區或裝置類別。別名和分類以新增和移除值的方式變更，從不取代整個清單。變更別名絕不會讓 Assist 無法以實體本身的名稱回應。\n\n`new_entity_id` 在同一網域內重新命名實體，核准會先顯示有哪些內容使用該實體。MESA 會依實體完整繼承的策略檢查重新命名。每次變更都會出現在{{label:shell.tabChanges}}中。\n\n要對多個實體做同一項變更，`entity_ids` 最多接受 500 個，且只有啟用、隱藏、分類和類別可以這樣變更。一次核准涵蓋整批，但 Phoenix 會分別檢查每個實體，並列出每個實體的變更或拒絕原因。",
+      "set_entity": "變更實體的登錄檔設定：名稱、圖示、分區、裝置類別、分類、類別，以及 Assist 用來辨認它的別名。它還能啟用、停用、隱藏或顯示實體，並設定感測器的單位和顯示精度。\n\n這需要對實體有 W。已停用的實體，或只有登錄檔條目的實體，需要從其裝置或網域繼承的 W。\n\n`null` 會清除名稱、圖示、分區或裝置類別。別名和分類以新增和移除值的方式變更，從不取代整個清單。變更別名絕不會讓 Assist 無法以實體本身的名稱回應。\n\n如果 Home Assistant 無法將感測器讀數換算成新單位，Phoenix 會拒絕這項變更，並列出該感測器接受的單位。長期統計會保留最初記錄時的單位。`null` 會恢復感測器的預設單位或顯示精度。\n\n`new_entity_id` 在同一網域內重新命名實體，核准會先顯示有哪些內容使用該實體。MESA 會依實體完整繼承的策略檢查重新命名。每次變更都會出現在{{label:shell.tabChanges}}中。\n\n要對多個實體做同一項變更，`entity_ids` 最多接受 500 個。批次只能變更實體是否啟用或隱藏、分類和類別，以及感測器的單位和顯示精度。一次核准涵蓋整批，但 Phoenix 會分別檢查每個實體，並列出每個實體的變更或拒絕原因。",
       "set_helper_settings": "變更以另一個實體為基礎的輔助項目的設定，例如在舊來源被移除後讓它改指向新來源。來源消失的輔助項目會保留，但默默不產生任何值，其他工具也無法讓它改指向新來源。\n\n智慧體會送回 `get_helper_settings` 傳回的 `editable_settings`，並填入新值。遺漏的欄位保持原值，`null` 會清除選填欄位。使用 `expected_hash` 時，如果設定在 `get_helper_settings` 傳回後有變更，Phoenix 會拒絕變更。\n\n變更指定的任何實體都必須是金鑰已能控制的，MESA 也會檢查輔助項目的每個實體。輔助項目會以新設定重新載入，不需重新啟動。如果輔助項目的設定表單有多個步驟，請在 Home Assistant 中自行變更。",
       "get_radio_network": "回報 Home Assistant 管理的每個無線電網路，不詢問裝置。結果也會列出家中沒有的每類無線電網路。\n\n- Zigbee：後端（ZHA 或 Zigbee2MQTT），以及其頻道、PAN ID、協調器和網路是否開放加入。\n- Thread：Home Assistant 持有憑證的網路、哪一個是偏好網路，以及每個網路上偵測到的邊界路由器。它也會列出 Home Assistant 偵測到但沒有憑證的網路。\n- Matter：Matter 伺服器保存的網路圖。它提供每個裝置的網路、Thread 角色和可用性，以及弱連結、其他裝置依賴的路由器和邊界路由器。\n- Z-Wave：Z-Wave JS 從一般通訊中保存的資訊，例如每個裝置的狀態和是否轉送路由。它也會提供弱或故障的連結、路由經過的中繼器，以及控制器遺失的訊息。\n\n結果從不包含網路金鑰或其他憑證，除了 Zigbee 協調器本身的位址外，也不包含裝置位址。\n\n可以看到 Home Assistant 所見一切的直通金鑰，還會取得序列埠和藍牙網路。對藍牙，結果會列出每個掃描器，以及附近偵測到的裝置及其位址。",
       "get_logs": "讀取 Home Assistant 的警告和錯誤，最新的在前。同一訊息的重複共用一個條目，Phoenix 自己的訊息不包含在內。`search` 比對移除憑證後的完整訊息文字。`get_log_detail` 讀取一個條目的全文。\n\nHome Assistant 的日誌只保留警告和錯誤。金鑰必須先用 `set_integration_log_level` 提高整合的日誌級別，才能讀取其 info 和 debug 訊息。之後把 `source` 設為 `integration_debug`，就能讀取整合在級別提高期間寫入的內容。這還需要{{label:caps.cap_diagnostics.label}}。\n\n把 `source` 設為 `fault_log` 會讀取 `home-assistant.log.fault` 的結尾，也就是 Home Assistant 當機時寫入的傾印。這需要{{label:caps.cap_log_read.label}}和{{label:caps.cap_diagnostics.label}}。傾印沒有時間或級別。",
@@ -4428,7 +4428,9 @@
       },
       "set_entity": {
         "changes.name": "實體自己的名稱。從 Home Assistant 2026.11 起，裝置上的實體會顯示為裝置名稱加上此名稱。在名為 Kitchen Sensor 的裝置上，`Temperature` 會顯示為 Kitchen Sensor Temperature。`null` 或空名稱會恢復整合提供的名稱。",
-        "changes.use_device_name": "`true` 會讓有名稱的裝置上的實體以該裝置命名，並跟隨裝置的重新命名，自 Home Assistant 2026.10 起適用。`false` 會恢復整合提供的名稱。一次變更不能同時設定此項和 `name`。"
+        "changes.use_device_name": "`true` 會讓有名稱的裝置上的實體以該裝置命名，並跟隨裝置的重新命名，自 Home Assistant 2026.10 起適用。`false` 會恢復整合提供的名稱。一次變更不能同時設定此項和 `name`。",
+        "changes.unit_of_measurement": "僅限感測器。感測器顯示讀數所用的單位，例如 `kWh`。感測器需要由其整合提供的裝置類別，且 Home Assistant 能在該類別的單位之間換算。`null` 會恢復感測器的預設單位。",
+        "changes.display_precision": "僅限感測器。感測器顯示的小數位數，從 0 到 6。它在 Home Assistant 中的實體設定提供相同的選項。`null` 會恢復感測器的預設顯示精度。"
       },
       "home_request": {
         "request": "以使用者自己的話描述的整個任務，包括他們設定的任何限制。"

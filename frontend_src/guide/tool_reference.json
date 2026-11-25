@@ -2673,7 +2673,7 @@
   },
   {
    "name": "set_entity",
-   "description": "Update an entity's user-controlled registry metadata: friendly name, icon, area, device class, enabled/hidden state, labels, categories, and/or the alternative spoken names (aliases) Assist matches it by. Requires WRITE access to a live entity; a disabled or otherwise registry-only entity instead requires inherited WRITE on its device or domain. cap_registry_write also applies and is often admin-confirmed. Use null to clear name, icon, area_id, or device_class. Aliases and labels are edited by adding and removing values rather than by replacing the list, so an entity never loses the ability to answer to its own name; describe_entity reports the names it currently matches. new_entity_id renames within the same domain only after checking Phoenix identity blockers and showing known relationship consumers. Rename is governed by the fully inherited MESA profile. Captured in version history. To apply the same enabled, hidden, label or category change to many entities, send entity_ids (up to 500) instead of entity_id: one approval covers the batch, each entity is checked on its own, and the result lists each entity's changes or its refusal. Registry disabling unloads an entity; to stop running script executions use call_service with script.turn_off. To disable future automation triggers use automation.turn_off.",
+   "description": "Update an entity's user-controlled registry metadata: friendly name, icon, area, device class, enabled/hidden state, labels, categories, the alternative spoken names (aliases) Assist matches it by, and a sensor's unit and display precision. Requires WRITE access to a live entity; a disabled or otherwise registry-only entity instead requires inherited WRITE on its device or domain. cap_registry_write also applies and is often admin-confirmed. Use null to clear name, icon, area_id, or device_class. Aliases and labels are edited by adding and removing values rather than by replacing the list, so an entity never loses the ability to answer to its own name; describe_entity reports the names it currently matches. new_entity_id renames within the same domain only after checking Phoenix identity blockers and showing known relationship consumers. Rename is governed by the fully inherited MESA profile. Captured in version history. To apply the same enabled, hidden, label, category, unit or precision change to many entities, send entity_ids (up to 500) instead of entity_id: one approval covers the batch, each entity is checked on its own, and the result lists each entity's changes or its refusal. Registry disabling unloads an entity; to stop running script executions use call_service with script.turn_off. To disable future automation triggers use automation.turn_off.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2688,7 +2688,7 @@
       },
       "minItems": 1,
       "maxItems": 500,
-      "description": "Entity registry IDs that all get the same change. changes may then hold only enabled, hidden, add_labels, remove_labels and categories."
+      "description": "Entity registry IDs that all get the same change. changes may then hold only enabled, hidden, add_labels, remove_labels, categories, unit_of_measurement and display_precision."
      },
      "changes": {
       "type": "object",
@@ -2783,6 +2783,22 @@
          ]
         },
         "description": "Category patch keyed by scope. Values are existing category IDs; null removes that scope."
+       },
+       "unit_of_measurement": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Sensors only: the unit to show readings in, such as 'kWh'; null restores the sensor's default unit. The sensor's integration must give it a device class whose units Home Assistant converts, and a refusal lists the allowed units."
+       },
+       "display_precision": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "maximum": 6,
+        "description": "Sensors only: how many decimals to show, 0 to 6; null restores the sensor's default."
        }
       }
      }

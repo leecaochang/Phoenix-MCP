@@ -1458,7 +1458,19 @@ def _registry_projection(entry: er.RegistryEntry) -> dict[str, Any]:
         "labels": sorted(entry.labels),
         "categories": dict(sorted(entry.categories.items())),
         "has_entity_name": entry.has_entity_name,
+        **(_sensor_display_options(entry) if entry.domain == "sensor" else {}),
     }
+
+
+# The sensor options set_entity writes, under the registry's "sensor" options as the entity
+# settings dialog writes them. Other keys there belong to the sensor itself.
+SENSOR_OPTION_FIELDS = ("unit_of_measurement", "display_precision")
+
+
+def _sensor_display_options(entry: er.RegistryEntry) -> dict[str, Any]:
+    """A sensor's unit and display precision overrides, as set_entity names them; None when unset."""
+    options: Mapping[str, Any] = entry.options.get("sensor") or {}
+    return {field: options.get(field) for field in SENSOR_OPTION_FIELDS}
 
 
 def _search_candidate_ids(

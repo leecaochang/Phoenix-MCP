@@ -51,7 +51,7 @@
     "description.set_dashboard_config": "960229a3b637",
     "description.set_dashboard_resource": "02291b46f832",
     "description.set_device": "51969a05ac21",
-    "description.set_entity": "b668e73b3db8",
+    "description.set_entity": "4c80a670390f",
     "description.set_helper_settings": "4a2fac6903b4",
     "description.set_integration_subentry": "68d750c8e413",
     "description.set_todo_item": "3a60fbb59dbd",
@@ -70,7 +70,9 @@
     "parameter.search_entities.include_membership": "6583b2758745",
     "parameter.search_entities.power": "c5ed0445f2d1",
     "parameter.search_entities.stale_hours": "e95fd0f64cf1",
+    "parameter.set_entity.changes.display_precision": "db0550fd6884",
     "parameter.set_entity.changes.name": "9aa43a8ce4ef",
+    "parameter.set_entity.changes.unit_of_measurement": "e6467570bf3e",
     "parameter.set_entity.changes.use_device_name": "ca4dc64291e7"
   }
 }

@@ -4205,7 +4205,7 @@
       "create_blueprint": "根据 YAML 创建新的自动化或脚本蓝图。",
       "edit_blueprint": "替换一个蓝图。基于它的每个自动化或脚本都会重新加载。",
       "delete_blueprint": "删除一个没有任何内容基于它的蓝图。",
-      "set_entity": "更改实体的名称、图标、区域、别名、标签和其他注册表设置。",
+      "set_entity": "更改实体的名称、图标、区域、别名、标签、传感器的单位和其他注册表设置。",
       "set_area_or_floor": "创建、更改或删除区域或楼层。",
       "set_device": "更改设备的名称、区域、标签或启用状态。",
       "remove_device": "通过拥有该设备的集成移除设备。",
@@ -4361,7 +4361,7 @@
       "set_todo_item": "在密钥可以写入的待办列表中添加、更改或移除一个事项，或清除列表中已完成的事项。\n\n- `add`：事项文本放在 `summary` 中，可附截止日期和备注。\n- `update`：重命名、完成、重新打开一个事项，或设置其截止日期或备注。`null` 会清除截止日期或备注。\n- `remove`：删除一个事项。\n- `clear_completed`：移除已完成的事项，一次最多 500 个。结果会列出每一个，以及还剩多少已完成的事项。\n\n对于 `update` 和 `remove`，`item` 填写 `get_todo_items` 给出的事项 ID。只有一个事项是该文本时，也可以填写确切文本。\n\n移除是永久性的：Phoenix 不保留副本，因此你无法还原该事项。每项更改都作为对应的待办操作运行，范围、MESA 和审批检查与 `call_service` 相同。\n\nPhoenix 会重新读取列表，如果更改没有出现在列表中，就会报告错误。如果某个事项在其移除等待审批期间发生变化，Phoenix 会保留该事项，结果会指明它。",
       "get_yaml_config": "读取配置文件夹中的 YAML 文件，或其中的一个键。不指定 `file` 时读取 `configuration.yaml`。`key` 返回一个映射，例如 `http` 或 `homeassistant.packages`。\n\n文本保持原样，只是凭据显示为 `<redacted>`。这包括名称像凭据的键下的值、网址或其他值中的凭据，以及提到凭据的注释。这是按名称判断的，因此普通名称下的机密仍然可见。`!include` 和 `!secret` 按原样显示，从不解析。\n\nPhoenix 会拒绝无法解析的文件，因为它无法找到文件中的凭据。错误会给出行号。名称含 `secret` 的文件、隐藏文件夹和 `esphome` 文件夹始终无法读取。ESPHome 设备文件有自己的工具 `get_esphome_yaml`。\n\n此工具只读取，YAML 请自己编辑。自动化、脚本和场景有各自的工具。",
       "get_radio_device": "报告一个设备的无线电健康状况。\n\n- Zigbee：链路质量和信号强度、可用性、最后在线时间、电源类型和识别状态。ZHA 还会给出设备的邻居。\n- Zigbee2MQTT：还有设备的选项及其当前值（可用 `set_zigbee_device_options` 更改），以及端点、簇、绑定和上报设置。它还会列出没有实体显示的属性，`property` 可读取其中一个的当前值。\n- Matter：网络类型（Thread、Wi-Fi 或以太网）、节点类型、网络名称、可用性、Thread 角色，以及链路及其强度。它还会给出没有此设备就会断开的设备，以及共享该设备的生态系统。\n- Z-Wave：存活、休眠或失效，是否路由，安全等级和未完成的识别。还有 Z-Wave JS 测得的命令数、丢包、超时、往返时间、信号强度、最后在线和最后可用路由。\n\n对于 Matter 和 Z-Wave，`ping` 还会向设备发送 ping。",
-      "set_entity": "更改实体的注册表设置：名称、图标、区域、设备类型、启用或隐藏、标签、类别，以及 Assist 用来识别它的别名。它需要对该实体有 W。已禁用的实体，或只有注册表条目的实体，需要从其设备或域继承的 W。\n\n`null` 会清除名称、图标、区域或设备类型。别名和标签通过添加和移除值来更改，从不替换整个列表。更改别名绝不会让 Assist 不再响应实体自己的名称。\n\n`new_entity_id` 在同一域内重命名实体，审批会先显示哪些内容在使用该实体。MESA 会对照实体完整的继承策略检查重命名。每项更改都会出现在{{label:shell.tabChanges}}中。\n\n要对许多实体做同一项更改，`entity_ids` 最多接受 500 个，这种方式只能更改启用、隐藏、标签和类别。一次审批涵盖整批，但 Phoenix 会逐个检查每个实体，并列出每个实体的更改或拒绝。",
+      "set_entity": "更改实体的注册表设置：名称、图标、区域、设备类型、标签、类别，以及 Assist 用来识别它的别名。它还能启用、禁用、隐藏或显示实体，并设置传感器的单位和显示精度。\n\n它需要对该实体有 W。已禁用的实体，或只有注册表条目的实体，需要从其设备或域继承的 W。\n\n`null` 会清除名称、图标、区域或设备类型。别名和标签通过添加和移除值来更改，从不替换整个列表。更改别名绝不会让 Assist 不再响应实体自己的名称。\n\n如果 Home Assistant 无法将传感器读数换算成新单位，Phoenix 会拒绝这项更改，并列出该传感器接受的单位。长期统计保留最初记录时的单位。`null` 会恢复传感器的默认单位或显示精度。\n\n`new_entity_id` 在同一域内重命名实体，审批会先显示哪些内容在使用该实体。MESA 会对照实体完整的继承策略检查重命名。每项更改都会出现在{{label:shell.tabChanges}}中。\n\n要对许多实体做同一项更改，`entity_ids` 最多接受 500 个。批量只能更改实体是否启用或隐藏、标签和类别，以及传感器的单位和显示精度。一次审批涵盖整批，但 Phoenix 会逐个检查每个实体，并列出每个实体的更改或拒绝。",
       "set_helper_settings": "更改基于另一个实体的辅助元素的设置，例如在旧来源被移除后让它改用新来源。来源已不存在的辅助元素仍然保留，只是悄无声息地不产生任何结果，也没有其他工具能让它改用新来源。\n\n智能体发回 `get_helper_settings` 返回的 `editable_settings`，并填入新值。遗漏的字段保持原值，`null` 会清除可选字段。指定 `expected_hash` 时，如果设置在 `get_helper_settings` 返回后有变化，Phoenix 会拒绝更改。\n\n更改中指定的任何实体都必须是密钥已经可以控制的，MESA 会检查辅助元素的每个实体。辅助元素会用新设置重新加载，无需重启。如果辅助元素的设置表单有多个步骤，请在 Home Assistant 中自行更改它。",
       "get_radio_network": "报告 Home Assistant 管理的每个无线电网络，不询问设备。结果还会指出家中没有的每种无线电网络。\n\n- Zigbee：后端（ZHA 或 Zigbee2MQTT），及其信道、PAN ID、协调器，以及网络是否开放加入。\n- Thread：Home Assistant 保存了凭据的网络、哪个是首选，以及在每个网络上侦听到的边界路由器。它还会列出 Home Assistant 侦听到但没有凭据的网络。\n- Matter：Matter 服务器保存的网络图。它给出每个设备的网络、Thread 角色和可用性，以及弱链路、其他设备依赖的路由器和边界路由器。\n- Z-Wave：Z-Wave JS 从正常通信中保留的信息，例如每个设备的状态和是否参与路由。它还会给出较弱或出现故障的链路、路由经过的中继器，以及控制器丢弃的消息。\n\n结果绝不包含网络密钥或其他凭据，也不包含设备地址，Zigbee 协调器自身的地址除外。\n\n能看到 Home Assistant 所见一切的直通密钥还会得到串口和蓝牙网络。对于蓝牙，结果会列出每个扫描器以及附近侦听到的设备及其地址。",
       "get_logs": "读取 Home Assistant 的警告和错误，最新的在前。同一消息的重复项合并为一个条目，不包含 Phoenix 自己的消息。`search` 匹配移除凭据后的完整消息文本。`get_log_detail` 读取某个条目的全文。\n\nHome Assistant 的日志只保留警告和错误。密钥只有先用 `set_integration_log_level` 调高某个集成的日志级别，才能读取该集成的信息和调试消息。之后，把 `source` 设为 `integration_debug` 可读取级别调高期间该集成写下的内容。这还需要 {{label:caps.cap_diagnostics.label}}。\n\n把 `source` 设为 `fault_log` 会读取 `home-assistant.log.fault` 的末尾，即 Home Assistant 崩溃时写下的转储。这需要 {{label:caps.cap_log_read.label}} 和 {{label:caps.cap_diagnostics.label}}。转储没有时间或级别。",
@@ -4428,7 +4428,9 @@
       },
       "set_entity": {
         "changes.name": "实体自己的名称。从 Home Assistant 2026.11 起，设备上的实体显示为设备名称加上此名称。在名为“厨房传感器”的设备上，`Temperature` 显示为“厨房传感器 Temperature”。`null` 或空名称会恢复集成提供的名称。",
-        "changes.use_device_name": "`true` 让已命名设备上的实体以该设备命名并跟随设备的重命名，自 Home Assistant 2026.10 起可用。`false` 恢复集成提供的名称。一次更改不能同时设置此项和 `name`。"
+        "changes.use_device_name": "`true` 让已命名设备上的实体以该设备命名并跟随设备的重命名，自 Home Assistant 2026.10 起可用。`false` 恢复集成提供的名称。一次更改不能同时设置此项和 `name`。",
+        "changes.unit_of_measurement": "仅限传感器。传感器显示读数所用的单位，例如 `kWh`。传感器需要由其集成提供的设备类型，且 Home Assistant 能在该类型的单位之间换算。`null` 会恢复传感器的默认单位。",
+        "changes.display_precision": "仅限传感器。传感器显示的小数位数，从 0 到 6。它在 Home Assistant 中的实体设置提供相同的选项。`null` 会恢复传感器的默认显示精度。"
       },
       "home_request": {
         "request": "以用户原话表述的完整任务，以及用户设定的任何限制。"
