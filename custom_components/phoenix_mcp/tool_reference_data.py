@@ -52,6 +52,7 @@ TOOL_EXAMPLES: dict[str, dict] = {
     "get_entity_image": {"entity_id": "camera.front_door", "width": 640, "height": 360},
     "get_history": {"entity_id": "binary_sensor.front_door", "start_time": "7d", "mode": "summary"},
     "get_statistics": {"entity_id": "sensor.outdoor_temperature", "start_time": "7d", "period": "day"},
+    "search_statistics": {"unit_class": "energy", "kind": "external"},
     "get_todo_items": {"entity_id": "todo.shopping_list", "status": "needs_action"},
     "get_calendar_events": {"entity_id": ["calendar.family", "calendar.work"], "end_time": "+14d"},
     "homeassistant__GetLiveContext": {},

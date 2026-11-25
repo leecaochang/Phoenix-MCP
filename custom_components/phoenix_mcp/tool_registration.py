@@ -65,7 +65,7 @@ from .tools.helper import (
     _execute_create_helper, _execute_delete_helper, _execute_edit_helper, _execute_set_config_entry_options, _tool_create_helper, _tool_edit_helper, _tool_get_helper_settings, _tool_list_helpers, _tool_set_helper_settings,
 )
 from .tools.helper_delete import _tool_delete_helper
-from .tools.history import _tool_get_history, _tool_get_state, _tool_get_statistics
+from .tools.history import _tool_get_history, _tool_get_state, _tool_get_statistics, _tool_search_statistics
 from .tools.integrations import (
     _execute_reconfigure_integration, _execute_reload_integration, _execute_remove_integration,
     _execute_set_integration, _execute_set_integration_enabled, _tool_list_integrations,
@@ -219,6 +219,7 @@ _register_tool("get_state", _tool_get_state)
 _register_tool("get_entity_image", _tool_get_entity_image)
 _register_tool("get_history", _tool_get_history)
 _register_tool("get_statistics", _tool_get_statistics)
+_register_tool("search_statistics", _tool_search_statistics)
 _register_tool("get_calendar_events", _tool_get_calendar_events)
 _register_tool("get_todo_items", _tool_get_todo_items)
 _register_tool("set_todo_item", _tool_set_todo_item)

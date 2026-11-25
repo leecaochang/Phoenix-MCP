@@ -190,7 +190,9 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "valid_entity_id": "0.0.0",
     },
     "homeassistant.data_entry_flow": {
+        "EVENT_DATA_ENTRY_FLOW_PROGRESSED": "0.0.0",
         "FlowResultType": "0.0.0",
+        "UnknownFlow": "0.0.0",
     },
     "homeassistant.exceptions": {
         "HomeAssistantError": "0.0.0",

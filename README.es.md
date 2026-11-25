@@ -13,7 +13,7 @@ Phoenix MCP proporciona a tus agentes de IA un acceso seguro y limitado a Home A
 
 Phoenix MCP se ejecuta por completo dentro de Home Assistant, sin ningún servicio aparte que desplegar. Usa las aplicaciones que ya tienes, como Claude Code, Cursor, ChatGPT o Gemini CLI, o chatea desde el propio Home Assistant con el proveedor de IA que elijas, en la nube o localmente mediante Ollama.
 
-Una configuración guiada te lleva de la instalación a un agente en funcionamiento en pocos minutos, respaldada por un catálogo de 183 herramientas para leer, controlar y crear tu configuración. Phoenix MCP usa una interfaz de ventanas familiar y personalizable que facilita empezar. La documentación completa está integrada y disponible en todo momento.
+Una configuración guiada te lleva de la instalación a un agente en funcionamiento en pocos minutos, respaldada por un catálogo de 184 herramientas para leer, controlar y crear tu configuración. Phoenix MCP usa una interfaz de ventanas familiar y personalizable que facilita empezar. La documentación completa está integrada y disponible en todo momento.
 
 ## Capturas de pantalla
 

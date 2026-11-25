@@ -21,7 +21,7 @@ from ..const import (
     CAP_DENY, DOMAIN, GET_STATE_MAX_IDS, HISTORY_SUMMARY_BATCH_SECONDS,
     HISTORY_SUMMARY_MANY_MAX_STATES, HISTORY_SUMMARY_MAX_ROWS, HISTORY_SUMMARY_MAX_SECONDS,
     HISTORY_SUMMARY_MAX_STATES, HISTORY_SUMMARY_PAGE_ROWS, RECORDER_PARALLEL_READS, SEARCH_ENTITIES_MAX_LIMIT,
-    TOOL_RESULT_MAX_BYTES,
+    STATISTIC_SEARCH_DEFAULT_LIMIT, STATISTIC_SEARCH_MAX_LIMIT, TOOL_RESULT_MAX_BYTES,
 )
 from ..conversation_log import json_size
 from ..data import PhoenixData
@@ -33,8 +33,8 @@ from ..history_summary import (
     scan_state_changes, summary_body, SummaryUnavailableError,
 )
 from ..policy_engine import (
-    filter_entities_for_access_key, Permission, resolve_read, scrub_attributes, scrub_sensitive_attributes,
-    scrub_state_dict as _scrub_state_dict,
+    filter_entities_for_access_key, Permission, resolve_read, resolve_statistic_read, scrub_attributes,
+    scrub_sensitive_attributes, scrub_state_dict as _scrub_state_dict,
 )
 from ..recorder_queries import (
     backward_page_start, ceil_us, compact_row_page, floor_us, forward_page_end, from_us, iso_utc, local_iso,
@@ -44,7 +44,10 @@ from ..recorder_queries import (
     statistic_timestamp, to_us,
 )
 from ..request_authority import check_request_authority, request_authority
-from ..tool_common import _project_state, _tool_error, _tool_success, longest_fitting
+from ..redaction import redact_diagnostics
+from ..tool_common import (
+    _project_state, _tool_error, _tool_success, fitted_offset_page, longest_fitting, offset_page,
+)
 from ..tool_contracts import normalize_tool_args
 from ..tool_input import note_argument_adjustment
 from .discovery import _tool_search_entities, _area_name_for_entity
@@ -890,7 +893,7 @@ async def _statistics_summary_many(
         return _tool_error("Statistics need a range that starts before the current time."), "invalid_request", tool
 
     def readable(entity_id: str) -> bool:
-        return resolve_read(entity_id, access_key, hass) not in (
+        return resolve_statistic_read(entity_id, access_key, hass) not in (
             Permission.NOT_FOUND, Permission.NO_ACCESS, Permission.DENY)
 
     ids = list(dict.fromkeys(item.strip() for item in raw_ids))
@@ -898,6 +901,7 @@ async def _statistics_summary_many(
     rows: list[dict[str, Any]] = []
     no_statistics: list[str] = []
     unscanned: list[str] = []
+    metadata: dict[str, Any] = {}
     try:
         require_component(hass, "recorder")
         # Local: optional component, imported only when this path runs.
@@ -945,7 +949,8 @@ async def _statistics_summary_many(
 
     registries = (er.async_get(hass), device_registry_snapshot(hass), ar.async_get(hass))
     rows = [{"entity_id": row["entity_id"],
-             "name": (state.name if (state := hass.states.get(row["entity_id"])) is not None else None),
+             "name": (state.name if (state := hass.states.get(row["entity_id"])) is not None
+                      else _external_statistic_name(row["entity_id"], metadata)),
              "area": _area_name_for_entity(row["entity_id"], *registries),
              **{key: value for key, value in row.items() if key != "entity_id"}}
             for row in rows if row["entity_id"] in still]
@@ -1006,11 +1011,12 @@ async def _statistics_page(args: dict, access_key: AccessKeyRecord, hass: HomeAs
     if not entity_id:
         return _tool_error("Missing required argument: entity_id"), "invalid_request", "get_statistics"
 
-    perm = resolve_read(entity_id, access_key, hass)
+    perm = resolve_statistic_read(entity_id, access_key, hass)
+    missing = "Statistic not found." if ":" in entity_id else "Entity not found."
     if perm == Permission.NOT_FOUND:
-        return _tool_error("Entity not found."), "not_found", entity_id
+        return _tool_error(missing), "not_found", entity_id
     if perm in (Permission.NO_ACCESS, Permission.DENY):
-        return _tool_error("Entity not found."), "denied", entity_id
+        return _tool_error(missing), "denied", entity_id
 
     try:
         window = parse_recorder_window(args, default_range=timedelta(days=30))
@@ -1113,3 +1119,91 @@ async def _statistics_page(args: dict, access_key: AccessKeyRecord, hass: HomeAs
     # holds no metadata for this entity, not that the values are unitless.
     body["units"] = units
     return _tool_success(json.dumps(compact_row_page(body, "statistics"), default=str)), "allowed", entity_id
+
+
+def _external_statistic_name(statistic_id: str, metadata: dict[str, Any]) -> str | None:
+    """An external statistic's own name from its metadata, scrubbed like an integration title."""
+    if ":" not in statistic_id:
+        return None
+    name = (metadata.get(statistic_id) or {}).get("name")
+    return str(redact_diagnostics(name)) if isinstance(name, str) and name else None
+
+
+_STATISTIC_KINDS = ("entity", "external")
+_STATISTIC_SEARCH_TYPES = ("mean", "sum")
+
+
+def _statistic_search_error(args: dict[str, Any]) -> str | None:
+    for name in ("query", "unit_class"):
+        if args.get(name) is not None and not isinstance(args.get(name), str):
+            return f"{name} must be a string."
+    if args.get("statistic_type") not in (None, *_STATISTIC_SEARCH_TYPES):
+        return "statistic_type must be mean or sum."
+    if args.get("kind") not in (None, *_STATISTIC_KINDS):
+        return "kind must be entity or external."
+    return None
+
+
+def _mean_type(value: Any) -> str | None:
+    """Core's StatisticMeanType as a word; none for a statistic without a mean."""
+    name = str(getattr(value, "name", "") or "").lower()
+    return name if name and name != "none" else None
+
+
+async def _tool_search_statistics(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant,
+) -> tuple[dict, str, str]:
+    """MCP tool: find statistic IDs, external ones included, by text, unit class and type.
+
+    Only statistics the key may read are matched, counted or listed; one whose entity no longer
+    exists is never listed.
+    """
+    tool = "search_statistics"
+    if effective_cap(access_key, "cap_search") == CAP_DENY:
+        return _tool_error("Forbidden."), "denied", tool
+    if (error := _statistic_search_error(args)) is not None:
+        return _tool_error(error), "invalid_request", tool
+    query = (args.get("query") or "").strip().lower()
+    unit_class = (args.get("unit_class") or "").strip().lower()
+    kind = args.get("kind")
+    try:
+        require_component(hass, "recorder")
+        # Local: optional component, imported only when this path runs.
+        from homeassistant.components.recorder.statistics import async_list_statistic_ids
+
+        found = await async_list_statistic_ids(hass, statistic_type=args.get("statistic_type"))
+    except Exception:
+        _LOGGER.warning("MCP statistics search failed", exc_info=True)
+        return _tool_error("Statistics search failed."), "invalid_request", tool
+    rows: list[dict[str, Any]] = []
+    for item in sorted(found, key=lambda row: str(row.get("statistic_id"))):
+        statistic_id = item.get("statistic_id")
+        if not isinstance(statistic_id, str):
+            continue
+        external = ":" in statistic_id
+        if kind is not None and (kind == "external") != external:
+            continue
+        if unit_class and str(item.get("unit_class") or "").lower() != unit_class:
+            continue
+        if resolve_statistic_read(statistic_id, access_key, hass) not in (Permission.READ, Permission.WRITE):
+            continue
+        state = None if external else hass.states.get(statistic_id)
+        raw_name = item.get("name")
+        name = (state.name if state is not None
+                else str(redact_diagnostics(raw_name)) if isinstance(raw_name, str) and raw_name else None)
+        if query and query not in f"{statistic_id} {name or ''} {item.get('source') or ''}".lower():
+            continue
+        row: dict[str, Any] = {
+            "statistic_id": statistic_id, "name": name, "source": item.get("source"),
+            "unit_class": item.get("unit_class"), "unit": item.get("display_unit_of_measurement"),
+            "has_sum": bool(item.get("has_sum")), "mean_type": _mean_type(item.get("mean_type")),
+        }
+        if (stored := item.get("statistics_unit_of_measurement")) != row["unit"]:
+            row["stored_unit"] = stored
+        rows.append(row)
+    paged = offset_page(rows, args, default_limit=STATISTIC_SEARCH_DEFAULT_LIMIT, max_limit=STATISTIC_SEARCH_MAX_LIMIT)
+    if isinstance(paged, str):
+        return _tool_error(paged), "invalid_request", tool
+    page, envelope = paged
+    body = fitted_offset_page(page, envelope, lambda items, env: {**env, "statistics": items})
+    return _tool_success(json.dumps(body, default=str)), "allowed", tool

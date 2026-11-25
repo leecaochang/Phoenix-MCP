@@ -326,7 +326,7 @@ AGENT_CHAT_TOOL_GROUPS: Mapping[str, tuple[tuple[str, ...], str]] = MappingProxy
                         "get_entity_image"),
                        "Direct device commands: on/off, lights, fans, climate, covers, media players, vacuums, "
                        "timers, broadcasts, live context, camera and image entity pictures, intent recognition and service dry runs."),
-    "history": (("get_history", "get_statistics", "get_logbook", "recent_activity", "compare_states",
+    "history": (("get_history", "get_statistics", "search_statistics", "get_logbook", "recent_activity", "compare_states",
                  "compare_entities", "watch_entity"),
                 "Past states, long-term statistics, the logbook, recent activity, comparisons and watching an entity."),
     "calendar_todo": (("_calendar_", "get_calendar", "todo"), "Calendar events and to-do lists: read, create, change and delete."),

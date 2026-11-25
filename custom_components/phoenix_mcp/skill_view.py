@@ -110,6 +110,9 @@ grain of the model gives the smoothest results and avoids dead ends.
   ("which room was warmest", "what used the most energy"), `get_statistics`
   takes the same `select` or `entity_id` list: one row per entity with its
   mean, min and max, or a total's change.
+  A utility's energy use and cost often have no entity: `search_statistics`
+  (`kind: "external"`, `unit_class: "energy"`) finds their `domain:name` IDs,
+  which `get_statistics` and the Energy dashboard take.
   Read `complete` before reporting a zero or a total; unrecorded time is not a
   state. A zone's states are occupant counts.
 - `repair_statistic`, when granted (`cap_statistics_write`, often

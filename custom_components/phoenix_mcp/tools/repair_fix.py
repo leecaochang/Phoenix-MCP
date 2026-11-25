@@ -46,6 +46,7 @@ _CAP = "cap_integration_reconfigure"
 _BINDING = "_repair_fix_binding"
 _NOT_FOUND = "Repair not found."
 _DESCRIPTION_MAX = 600
+_REPAIRS_PATH = "/config/repairs"
 
 
 def _args_error(args: dict[str, Any]) -> str | None:
@@ -253,6 +254,7 @@ async def _execute_fix_repair(
     remaining = ir.async_get(hass).async_get_issue(issue.domain, issue.issue_id) is not None
     status = ("fixed" if outcome.finished and not remaining
               else "finished_issue_remains" if outcome.finished
+              else "still_running" if outcome.running
               else "not_finished_may_have_changed" if outcome.submitted else "not_started")
     body = {
         "status": status,
@@ -264,6 +266,8 @@ async def _execute_fix_repair(
         "details": redact_structure(_safe_details(outcome.details, access_key, hass)),
         "automatic_rollback": False,
     }
+    if outcome.details.get("step_type"):
+        body["frontend_path"] = _REPAIRS_PATH
     ok = outcome.finished
     return (_tool_success if ok else _tool_error)(json.dumps(body, default=str)), \
         "allowed" if ok else "invalid_request", _TOOL

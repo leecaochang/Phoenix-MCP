@@ -109,6 +109,8 @@ DEVICE_LIST_DEFAULT_LIMIT = 100
 DEVICE_LIST_MAX_LIMIT = 500
 INTEGRATION_LIST_DEFAULT_LIMIT = 100
 INTEGRATION_LIST_MAX_LIMIT = 500
+STATISTIC_SEARCH_DEFAULT_LIMIT = 50
+STATISTIC_SEARCH_MAX_LIMIT = 200
 CALENDAR_EVENTS_DEFAULT_LIMIT = 100
 # get_todo_items pages items across lists like calendar events.
 TODO_ITEMS_DEFAULT_LIMIT = 100
@@ -1515,6 +1517,9 @@ TRACE_SCOPE_MAX_DEPTH = 32
 HELPER_FIELD_HELP_MAX = 300
 # Longest HA step description attached to a helper flow form.
 HELPER_STEP_HELP_MAX = 600
+# How long one repair fix or subentry flow waits in all on steps Home Assistant runs by
+# itself (a migration, a firmware or restart step) before it reports the step still running.
+FLOW_PROGRESS_WAIT_SECONDS = 120
 
 # The delegated persona has a bounded household catalog, narrowed by capabilities.
 HOME_COMPANION_TOOLS = frozenset({
@@ -1757,6 +1762,7 @@ HEALTH_EXECUTION_MARGINS = MappingProxyType({
     "rebuild_zwave_routes": ZWAVE_ROUTES_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
     "remove_zwave_failed_node": ZWAVE_ROUTES_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
     "reinterview_radio_device": ZWAVE_INTERVIEW_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
+    "fix_repair": FLOW_PROGRESS_WAIT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
 })
 HEALTH_KEY_PREFIX = "health_"
 HEALTH_KEY_NAME = "Health checkup"

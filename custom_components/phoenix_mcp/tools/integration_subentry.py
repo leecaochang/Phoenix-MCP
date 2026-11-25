@@ -18,7 +18,6 @@ from typing import Any
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.loader import async_get_integration
 
 from ..access_key_store import AccessKeyRecord
 from ..capability import effective_cap
@@ -36,7 +35,7 @@ from .integration_reconfigure import MENU_CHOICE_BUDGET, RECONFIGURE_SUCCESS_REA
 from .integrations import (
     _ConfigEntryActionDecision, _config_entry_action_decision, _config_entry_mesa_error,
     _config_entry_mesa_preview, _config_entry_private_identity, _config_entry_write_error,
-    _reconfigure_identity_error, _reconfigure_shared_owner_error,
+    _reconfigure_identity_error, _reconfigure_shared_owner_error, supported_subentry_types,
 )
 
 _TOOL = "set_integration_subentry"
@@ -63,15 +62,6 @@ def _args_error(args: dict[str, Any]) -> str | None:
     return None
 
 
-async def _supported_types(hass: HomeAssistant, entry: Any) -> dict[str, dict[str, bool]]:
-    """The subentry types the entry's handler offers; the handler is loaded first."""
-    try:
-        await (await async_get_integration(hass, entry.domain)).async_get_platform("config_flow")
-        return dict(entry.supported_subentry_types)
-    except Exception:  # an integration without a config flow offers no subentries
-        return {}
-
-
 async def _resolve(
     hass: HomeAssistant, access_key: AccessKeyRecord, data: PhoenixData, args: dict[str, Any], session_id: str,
 ) -> tuple[Any, Any, str, _ConfigEntryActionDecision, str] | tuple[dict, str, str]:
@@ -87,7 +77,7 @@ async def _resolve(
         return _reconfigure_identity_error(entry_id)
     if identity.same_domain_coowners:
         return _reconfigure_shared_owner_error(entry_id, identity)
-    supported = await _supported_types(hass, entry)
+    supported = await supported_subentry_types(hass, entry)
     subentry = None
     if args.get("subentry_id") is not None:
         subentry = entry.subentries.get(args["subentry_id"])
@@ -242,7 +232,8 @@ async def _execute_set_integration_subentry(
     current = hass.config_entries.async_get_entry(entry.entry_id)
     added = sorted(set(current.subentries) - before) if current is not None else []
     body: dict[str, Any] = {
-        "status": "applied" if outcome.finished else "not_finished_may_have_changed" if outcome.submitted else "not_started",
+        "status": ("applied" if outcome.finished else "still_running" if outcome.running
+                   else "not_finished_may_have_changed" if outcome.submitted else "not_started"),
         "entry_id": entry.entry_id,
         "subentry_type": kind,
         "applied": outcome.finished,
@@ -251,6 +242,8 @@ async def _execute_set_integration_subentry(
         "details": redact_structure(dict(outcome.details)),
         "automatic_rollback": False,
     }
+    if outcome.details.get("step_type"):
+        body["frontend_path"] = f"/config/integrations/integration/{entry.domain}"
     if subentry is not None:
         body["subentry_id"] = subentry.subentry_id
     elif added:

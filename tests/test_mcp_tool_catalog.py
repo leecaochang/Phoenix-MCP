@@ -207,26 +207,26 @@ def test_catalog_payload_metrics_cover_representative_profiles_and_provider_wire
     }
     assert metrics == {
         "read_only": {
-            "tool_count": 56,
-            "canonical_bytes": 70021,
-            "claude_bytes": 64382,
-            "openai_bytes": 66006,
+            "tool_count": 57,
+            "canonical_bytes": 71739,
+            "claude_bytes": 65997,
+            "openai_bytes": 67650,
         },
         "write_capable": {
-            "tool_count": 102,
-            "canonical_bytes": 137108,
-            "claude_bytes": 126144,
-            "openai_bytes": 129102,
+            "tool_count": 103,
+            "canonical_bytes": 138826,
+            "claude_bytes": 127759,
+            "openai_bytes": 130746,
         },
         "announce_all": {
-            "tool_count": 177,
-            "canonical_bytes": 224119,
-            "claude_bytes": 205493,
-            "openai_bytes": 210626,
+            "tool_count": 178,
+            "canonical_bytes": 226400,
+            "claude_bytes": 207671,
+            "openai_bytes": 212833,
         },
     }
-    assert metrics["announce_all"]["tool_count"] == len(_static_defs()) == 177
-    assert tool_catalog.tool_catalog_counts()["total"] == 183
+    assert metrics["announce_all"]["tool_count"] == len(_static_defs()) == 178
+    assert tool_catalog.tool_catalog_counts()["total"] == 184
 
 
 def test_descriptions_name_only_tools_that_exist():

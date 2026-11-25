@@ -34,9 +34,12 @@ from pytest_homeassistant.common import (
 from custom_components.phoenix_mcp.access_key_store import (
     AccessKeyRecord, AccessKeyStore, GlobalSettings, PermissionNode, PermissionTree,
 )
-from custom_components.phoenix_mcp.const import DOMAIN
+from custom_components.phoenix_mcp.const import (
+    DOMAIN, FLOW_PROGRESS_WAIT_SECONDS, HEALTH_EXECUTION_MARGINS, HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
+)
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.mesa import async_setup_mesa
+from custom_components.phoenix_mcp.request_authority import AuthorityChangedError, _approved_exec_ctx, execution_guard
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.tools.discovery import _repair_ref
 from custom_components.phoenix_mcp.tools.flow_driver import describe_step
@@ -123,6 +126,40 @@ class _DoneFlow(RepairsFlow):
         return self.async_create_entry(data={})
 
 
+class _ProgressFlow(RepairsFlow):
+    """A fix flow that runs a task with a progress step, then asks to confirm, as a migration does."""
+
+    gate: asyncio.Event
+    tasks: list = []
+
+    def __init__(self) -> None:
+        self.task: asyncio.Task | None = None
+
+    async def async_step_init(self, user_input=None):
+        if self.task is None:
+            self.task = self.hass.async_create_task(_ProgressFlow.gate.wait())
+            _ProgressFlow.tasks.append(self.task)
+        if not self.task.done():
+            return self.async_show_progress(step_id="init", progress_action="migrate", progress_task=self.task)
+        return self.async_show_progress_done(next_step_id="confirm")
+
+    async def async_step_confirm(self, user_input=None):
+        if user_input is not None:
+            _AnswerFlow.answers.append(user_input)
+            return self.async_create_entry(data={})
+        return self.async_show_form(step_id="confirm", data_schema=vol.Schema({vol.Required("keep"): bool}))
+
+
+class _BrowserFlow(RepairsFlow):
+    """A fix flow that sends the user to an external sign-in page."""
+
+    async def async_step_init(self, user_input=None):
+        return self.async_external_step(step_id="init", url="https://example.invalid/sign-in")
+
+
+_FLOWS = {"stale": _DoneFlow, "migrate": _ProgressFlow, "signin": _BrowserFlow}
+
+
 @pytest.fixture
 async def repair_home(hass):
     assert await async_setup_component(hass, "homeassistant", {})
@@ -130,7 +167,7 @@ async def repair_home(hass):
     platform = ModuleType(f"{FIX}.repairs")
 
     async def async_create_fix_flow(hass_, issue_id, data):
-        return _DoneFlow() if issue_id == "stale" else _AnswerFlow()
+        return _FLOWS.get(issue_id, _AnswerFlow)()
 
     platform.async_create_fix_flow = async_create_fix_flow  # type: ignore[attr-defined]
     mock_platform(hass, f"{FIX}.repairs", platform)
@@ -140,6 +177,7 @@ async def repair_home(hass):
     ir.async_create_issue(hass, FIX, "worn", is_fixable=True, severity=ir.IssueSeverity.WARNING,
                           translation_key="worn", data={"part": "belt"})
     _AnswerFlow.answers = []
+    _ProgressFlow.gate, _ProgressFlow.tasks = asyncio.Event(), []
     return entry, entity_id
 
 
@@ -200,6 +238,83 @@ async def test_an_issue_that_changed_after_approval_is_not_fixed(hass, repair_ho
     result, outcome = await _approve(hass, data, pending, key)
     assert outcome == "denied", result
     assert _AnswerFlow.answers == []
+
+
+def _issue(hass, issue_id: str) -> None:
+    ir.async_create_issue(hass, FIX, issue_id, is_fixable=True, severity=ir.IssueSeverity.WARNING, translation_key=issue_id)
+
+
+async def test_a_fix_waits_for_its_progress_step_then_answers_the_next_form(hass, repair_home):
+    _entry, entity_id = repair_home
+    _issue(hass, "migrate")
+    data, pending = await _data(hass)
+    key = _key(entity_id)
+    await _call_tool("fix_repair", {"repair_ref": _repair_ref(key, FIX, "migrate"), "config": {"keep": False}}, key, hass, data)
+    hass.loop.call_later(0.2, _ProgressFlow.gate.set)
+    result, outcome = await _approve(hass, data, pending, key)
+    assert outcome == "allowed", result
+    assert json.loads(_text(result))["status"] == "fixed"
+    assert _AnswerFlow.answers == [{"keep": False}]
+    assert ir.async_get(hass).async_get_issue(FIX, "migrate") is None
+
+
+async def test_a_progress_step_still_running_at_the_deadline_is_left_running(hass, repair_home):
+    """Never reported as success, and never closed: closing the flow would cancel the integration's task."""
+    _entry, entity_id = repair_home
+    _issue(hass, "migrate")
+    data, pending = await _data(hass)
+    key = _key(entity_id)
+    await _call_tool("fix_repair", {"repair_ref": _repair_ref(key, FIX, "migrate"), "config": {"keep": True}}, key, hass, data)
+    with patch("custom_components.phoenix_mcp.tools.flow_driver.FLOW_PROGRESS_WAIT_SECONDS", 0.1):
+        result, outcome = await _approve(hass, data, pending, key)
+    assert outcome == "invalid_request", result
+    body = json.loads(_text(result))
+    assert (body["status"], body["retry_safe"], body["issue_resolved"]) == ("still_running", False, False)
+    assert body["details"]["progress_action"] == "migrate"
+    assert not _ProgressFlow.tasks[0].cancelled() and _open_flows(hass) == 1
+    assert _AnswerFlow.answers == []
+    _ProgressFlow.gate.set()
+    await hass.async_block_till_done()
+
+
+async def test_authority_lost_during_a_progress_wait_stops_the_flow(hass, repair_home):
+    """After the wait, current authority is checked before the flow is asked for its next step."""
+    _entry, entity_id = repair_home
+    _issue(hass, "migrate")
+    data, pending = await _data(hass)
+    key = _key(entity_id)
+    await _call_tool("fix_repair", {"repair_ref": _repair_ref(key, FIX, "migrate"), "config": {"keep": True}}, key, hass, data)
+
+    def revoked() -> None:
+        raise AuthorityChangedError("Unauthorized.")
+
+    approved, guard = _approved_exec_ctx.set(True), execution_guard.set(revoked)
+    try:
+        hass.loop.call_later(0.1, _ProgressFlow.gate.set)
+        with pytest.raises(AuthorityChangedError):
+            await _execute_fix_repair(pending[0]["args"], key, hass, data)
+    finally:
+        execution_guard.reset(guard)
+        _approved_exec_ctx.reset(approved)
+    assert _AnswerFlow.answers == [] and _open_flows(hass) == 0
+    assert ir.async_get(hass).async_get_issue(FIX, "migrate") is not None
+
+
+async def test_a_browser_step_is_still_refused_with_the_repairs_page(hass, repair_home):
+    _entry, entity_id = repair_home
+    _issue(hass, "signin")
+    data, pending = await _data(hass)
+    key = _key(entity_id)
+    await _call_tool("fix_repair", {"repair_ref": _repair_ref(key, FIX, "signin")}, key, hass, data)
+    result, outcome = await _approve(hass, data, pending, key)
+    assert outcome == "invalid_request", result
+    body = json.loads(_text(result))
+    assert (body["status"], body["frontend_path"]) == ("not_started", "/config/repairs")
+    assert body["details"]["step_type"] == "external" and _open_flows(hass) == 0
+
+
+def test_a_health_fix_keeps_grant_time_for_its_progress_wait():
+    assert HEALTH_EXECUTION_MARGINS["fix_repair"] >= FLOW_PROGRESS_WAIT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS
 
 
 @pytest.mark.parametrize("ref", ["repair_0000", "not-a-ref"])
@@ -314,6 +429,31 @@ async def test_list_integrations_names_subentries(hass, agent_home):
     assert outcome == "allowed", content
     [row] = [row for row in json.loads(_text(content))["integrations"] if row["entry_id"] == entry.entry_id]
     assert [(sub["subentry_type"], sub["title"]) for sub in row["subentries"]] == [("agent", "Kitchen agent")]
+
+
+async def test_list_integrations_names_the_subentry_types_a_key_may_add(hass, agent_home):
+    entry, entity_id = agent_home
+    data, _ = await _data(hass)
+    key = _key(entity_id)
+    content, outcome, _ = await _call_tool("list_integrations", {}, key, hass, data)
+    assert outcome == "allowed", content
+    [row] = [row for row in json.loads(_text(content))["integrations"] if row["entry_id"] == entry.entry_id]
+    assert row["supported_subentry_types"] == [{"subentry_type": "agent", "supports_reconfigure": True}]
+
+
+@pytest.mark.parametrize(("state", "write_cap", "reconfigure_cap"), [
+    ("YELLOW", "allow", "allow"),  # read-only scope: set_integration_subentry would refuse
+    ("GREEN", "allow", "deny"),  # no reconfigure capability: listed for integration writes only
+])
+async def test_list_integrations_names_no_subentry_types_a_key_cannot_use(hass, agent_home, state, write_cap, reconfigure_cap):
+    entry, entity_id = agent_home
+    data, _ = await _data(hass)
+    key = _key(entity_id, cap=reconfigure_cap, state=state)
+    key.cap_integration_write = write_cap
+    content, outcome, _ = await _call_tool("list_integrations", {}, key, hass, data)
+    assert outcome == "allowed", content
+    [row] = [row for row in json.loads(_text(content))["integrations"] if row["entry_id"] == entry.entry_id]
+    assert "supported_subentry_types" not in row
 
 
 async def test_list_integrations_names_only_subentries_the_key_sees_something_of(hass, agent_home):

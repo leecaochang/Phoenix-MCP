@@ -15,6 +15,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.loader import async_get_integration
 
 from ..access_key_store import AccessKeyRecord
 from ..authoring_validation import async_template_refusal
@@ -257,6 +258,33 @@ def _config_entry_metadata_snapshot(entry: Any) -> dict[str, Any]:
         "pref_disable_polling": bool(entry.pref_disable_polling),
         "disabled_by": _config_entry_value(entry.disabled_by),
     }
+
+
+async def supported_subentry_types(hass: HomeAssistant, entry: Any) -> dict[str, dict[str, bool]]:
+    """The subentry types the entry's handler offers; the handler is loaded first."""
+    try:
+        await (await async_get_integration(hass, entry.domain)).async_get_platform("config_flow")
+        return dict(entry.supported_subentry_types)
+    except Exception:  # an integration without a config flow offers no subentries
+        return {}
+
+
+async def _add_subentry_types(rows: list[dict[str, Any]], access_key: AccessKeyRecord, hass: HomeAssistant) -> None:
+    """Name the subentry types set_integration_subentry may add on each listed entry the key may change.
+
+    Only the page's rows are checked, so a listing loads at most one page's config flows.
+    """
+    if effective_cap(access_key, "cap_integration_reconfigure") == CAP_DENY:
+        return
+    for row in rows:
+        entry = hass.config_entries.async_get_entry(row["entry_id"])
+        if entry is None or _config_entry_write_error(entry.entry_id, access_key, hass) is not None:
+            continue
+        if types := await supported_subentry_types(hass, entry):
+            row["supported_subentry_types"] = [
+                {"subentry_type": kind, "supports_reconfigure": bool(flags.get("supports_reconfigure"))}
+                for kind, flags in sorted(types.items())
+            ]
 
 
 def _config_entry_write_error(
@@ -542,8 +570,8 @@ async def _tool_list_integrations(
     query = (query or "").strip().lower()
     integrations: list[dict[str, Any]] = []
     serial_usage = await integration_serial_ports(hass)
-    # Entries waiting for a new sign-in. Only the fact reaches a row the key already sees; the
-    # flow itself is acted on through its Repairs issue with fix_repair.
+    # Entries waiting for a new sign-in. Only the fact reaches a row the key already sees; Core's
+    # Repairs issue for it is not fixable, so the sign-in happens in Home Assistant.
     awaiting_reauth = {
         flow["context"].get("entry_id") for flow in hass.config_entries.flow.async_progress()
         if (flow.get("context") or {}).get("source") == SOURCE_REAUTH
@@ -631,6 +659,7 @@ async def _tool_list_integrations(
     if isinstance(paged, str):
         return _tool_error(paged), "invalid_request", "list_integrations"
     page, envelope = paged
+    await _add_subentry_types(page, access_key, hass)
     extra: dict[str, Any] = {}
     # HA's discovered-but-not-added list is HA-wide, so only a key that sees what
     # HA sees gets it, once, on the first page.

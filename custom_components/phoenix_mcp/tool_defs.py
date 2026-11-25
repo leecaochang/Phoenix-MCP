@@ -10,7 +10,7 @@ tool_registration.
 
 from __future__ import annotations
 
-from .const import BACKUP_COMPLETION_WAIT_SECONDS, GET_STATE_MAX_IDS, LIST_FILES_DEFAULT_LIMIT, LIST_FILES_MAX_LIMIT, ORIENTATION_GUIDANCE, PATCH_DASHBOARD_MAX_CHANGES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_TARGET_MAX_GROUPS, SERVICE_TARGET_MAX_IDS, SET_ENTITY_MAX_BATCH, DELETE_ENTITY_MAX_BATCH, SET_DEVICE_MAX_BATCH
+from .const import BACKUP_COMPLETION_WAIT_SECONDS, FLOW_PROGRESS_WAIT_SECONDS, GET_STATE_MAX_IDS, LIST_FILES_DEFAULT_LIMIT, LIST_FILES_MAX_LIMIT, ORIENTATION_GUIDANCE, PATCH_DASHBOARD_MAX_CHANGES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_TARGET_MAX_GROUPS, STATISTIC_SEARCH_DEFAULT_LIMIT, STATISTIC_SEARCH_MAX_LIMIT, SERVICE_TARGET_MAX_IDS, SET_ENTITY_MAX_BATCH, DELETE_ENTITY_MAX_BATCH, SET_DEVICE_MAX_BATCH
 
 _SYSTEM_LOG_DETAIL_PROPERTIES = {
     "detail_ref": {
@@ -258,7 +258,8 @@ _ENTITY_TOOL_DEFS: list[dict] = [
     {
         "name": "get_statistics",
         "description": (
-            "Get a bounded page of Recorder statistics for one accessible entity. Five-minute data uses "
+            "Get a bounded page of Recorder statistics for one accessible entity, or for an external statistic "
+            "(domain:name) from search_statistics. Five-minute data uses "
             "short-term retention; hour, day, week, month, and year use long-term statistics. Calendar "
             "periods align in Home Assistant's local timezone. Rows come as statistics_csv, a CSV table with a "
             "header: start in local time (a row ends where the next starts), then the values in units, rounded to keep "
@@ -272,7 +273,7 @@ _ENTITY_TOOL_DEFS: list[dict] = [
             "type": "object",
             "properties": {
                 "entity_id": {"oneOf": [
-                    {"type": "string", "description": "Accessible entity whose Recorder statistics to read."},
+                    {"type": "string", "description": "Accessible entity, or external statistic ID, whose Recorder statistics to read."},
                     {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": SEARCH_ENTITIES_MAX_LIMIT,
                      "description": "Several entities, one row each for the whole window."},
                 ], "description": "Entity ID, or a list of entity IDs."},
@@ -305,6 +306,34 @@ _ENTITY_TOOL_DEFS: list[dict] = [
                     "type": "string",
                     "description": "The ISO UTC next_cursor from the previous page.",
                 },
+            },
+        },
+    },
+    {
+        "name": "search_statistics",
+        "description": (
+            "Find Recorder statistic IDs to read with get_statistics or to use in the Energy dashboard, including "
+            "external statistics with no entity (domain:name, such as a utility's energy use and cost imported by "
+            "its integration). An external statistic is listed when this access key can read its integration "
+            "(the part before the colon); an entity's statistic when it can read the entity. Each row gives "
+            "statistic_id, name, source, unit_class, unit (the display unit get_statistics returns), has_sum "
+            "(a total, read as change) and mean_type (a measurement, read as mean, min and max). Filter by "
+            "query, unit_class, statistic_type or kind; results are paged (total, has_more, next_offset)."
+        ),
+        "cap": "cap_search",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Case-insensitive text matched against statistic_id, name and source."},
+                "unit_class": {"type": "string", "description": "Exact unit class, such as energy, power, volume or temperature."},
+                "statistic_type": {"type": "string", "enum": ["mean", "sum"],
+                                   "description": "mean for measurements, sum for totals such as meters."},
+                "kind": {"type": "string", "enum": ["entity", "external"],
+                         "description": "entity for statistics of entities, external for statistics with no entity."},
+                "limit": {"type": "integer", "minimum": 1, "maximum": STATISTIC_SEARCH_MAX_LIMIT,
+                          "default": STATISTIC_SEARCH_DEFAULT_LIMIT, "description": "Maximum rows to return."},
+                "offset": {"type": "integer", "minimum": 0, "default": 0,
+                           "description": "Rows to skip; pass next_offset from the previous page."},
             },
         },
     },
@@ -3530,8 +3559,10 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "List Home Assistant config entries visible through this access key's accessible owned entities or "
             "devices. Returns safe registry metadata, normalized state and disabled reason, scrubbed setup "
             "failure reason, feature support (null when probing is inconclusive), preferences, and accessible "
-            "entity/device counts. reauth_needed: true marks an entry waiting for a new sign-in; fix it through its "
-            "Repairs issue with fix_repair. Never returns config-entry data, options, unique IDs, discovery identity, "
+            "entity/device counts. reauth_needed: true marks an entry waiting for a new sign-in, which an "
+            "administrator completes in Home Assistant; no Phoenix tool signs in. supported_subentry_types, on entries this key may change, names each "
+            "subentry_type set_integration_subentry can add and whether it can reconfigure one. "
+            "Never returns config-entry data, options, unique IDs, discovery identity, "
             "URLs, credentials, or network identity. Use entry_id with integration management tools. Filter by "
             "domain or a title query; results are paged (total, has_more, next_offset)."
         ),
@@ -3609,7 +3640,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "gets. Requires complete WRITE coverage of the integration. Call with inspect true first to read "
             "the flow's first form without approval. Values are validated by the "
             "integration only after approval; flat form values and ordered menu choices as for "
-            "reconfigure_integration. Applied results are never safe to retry automatically."
+            "reconfigure_integration. A step Home Assistant runs by itself is waited on for up to "
+            f"{FLOW_PROGRESS_WAIT_SECONDS} seconds; status still_running means it was left running. Browser "
+            "and OAuth steps are refused with frontend_path. Applied results are never safe to retry automatically."
         ),
         "cap": "cap_integration_reconfigure",
         "inputSchema": {
@@ -3639,8 +3672,10 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "first to read the flow's first form without approval. Every fix waits for an "
             "administrator's approval, since the integration decides what it changes. Requires complete WRITE "
             "coverage of the issue's integration; issues from Home Assistant itself or from integrations "
-            "without a config entry are refused. Status is fixed, finished_issue_remains, "
-            "not_finished_may_have_changed or not_started; retry only when retry_safe is true."
+            "without a config entry are refused. A step Home Assistant runs by itself, such as a migration, "
+            f"is waited on for up to {FLOW_PROGRESS_WAIT_SECONDS} seconds; browser and OAuth steps are refused "
+            "with frontend_path. Status is fixed, finished_issue_remains, still_running (left running; check "
+            "get_repairs later), not_finished_may_have_changed or not_started; retry only when retry_safe is true."
         ),
         "cap": "cap_integration_reconfigure",
         "inputSchema": {
@@ -4423,6 +4458,7 @@ _TOOL_ANNOTATIONS: dict[str, dict] = {
     "get_entity_image": _annot(True, False, True),
     "get_history": _annot(True, False, True),
     "get_statistics": _annot(True, False, True),
+    "search_statistics": _annot(True, False, True),
     "get_calendar_events": _annot(True, False, True),
     "get_todo_items": _annot(True, False, True),
     "set_todo_item": _annot(False, True, False),

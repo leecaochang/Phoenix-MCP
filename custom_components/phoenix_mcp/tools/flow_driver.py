@@ -1,9 +1,11 @@
 """Bounded driver for one Home Assistant data-entry flow, for repair fixes and config subentries.
 
 The caller starts the flow on its own manager and says what success looks like; this module
-answers each form from the caller's flat values and each menu from its menu choices, refuses
-browser, OAuth and progress steps, and aborts anything it does not finish. It never reads or
-writes stored configuration itself: Home Assistant's flow validates and applies.
+answers each form from the caller's flat values and each menu from its menu choices, waits a
+bounded time on progress steps Home Assistant runs by itself, refuses browser and OAuth steps,
+and aborts anything it does not finish. A progress step still running at the deadline is left
+running, since closing its flow would stop the integration's task. It never reads or writes
+stored configuration itself: Home Assistant's flow validates and applies.
 
 Inspection opens a flow, describes its first step with Home Assistant's own English strings, and
 closes it without submitting anything, so an agent can read a form before an approval is asked.
@@ -11,6 +13,7 @@ closes it without submitting anything, so an agent can read a form before an app
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from collections.abc import Awaitable, Callable, Iterable, Mapping
@@ -18,15 +21,15 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.data_entry_flow import EVENT_DATA_ENTRY_FLOW_PROGRESSED, FlowResultType, UnknownFlow
 from homeassistant.helpers.translation import async_get_translations
 
-from ..const import HELPER_FIELD_HELP_MAX, HELPER_STEP_HELP_MAX, REDACTION_SENTINEL
+from ..const import FLOW_PROGRESS_WAIT_SECONDS, HELPER_FIELD_HELP_MAX, HELPER_STEP_HELP_MAX, REDACTION_SENTINEL
 from ..policy_engine import is_sensitive_key
+from ..request_authority import AuthorityChangedError, check_request_authority
 from .integration_reconfigure import (
-    FLOW_STEP_BUDGET, RECONFIGURE_SUCCESS_REASON, _UNSUPPORTED_TYPES, _form_payload, _public_schema,
-    _result_type,
+    FLOW_STEP_BUDGET, RECONFIGURE_SUCCESS_REASON, _form_payload, _public_schema, _result_type,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,13 +37,26 @@ _LOGGER = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class FlowOutcome:
-    """What one bounded flow run did, without guessing past what Home Assistant reported."""
+    """What one bounded flow run did, without guessing past what Home Assistant reported.
+
+    ``running`` is a progress step still running at the deadline: its flow is left open.
+    """
 
     finished: bool
     submitted: bool
     reason: str
     result: Mapping[str, Any] | None = None
     details: dict[str, Any] = field(default_factory=dict)
+    running: bool = False
+
+
+# Steps that need a browser: an external sign-in page or OAuth.
+_BROWSER_TYPES = frozenset({FlowResultType.EXTERNAL_STEP, FlowResultType.EXTERNAL_STEP_DONE})
+_PROGRESS_TYPES = frozenset({FlowResultType.SHOW_PROGRESS, FlowResultType.SHOW_PROGRESS_DONE})
+BROWSER_STEP_REASON = "Browser and OAuth steps are unsupported; finish this in Home Assistant's frontend."
+# How often a progress wait also reads the flow's current step, for a flow whose change
+# arrived before the wait listened for it.
+_PROGRESS_POLL_SECONDS = 2.0
 
 
 def _abort(manager: Any, flow_id: str | None) -> None:
@@ -94,6 +110,62 @@ def follow_up_flow(hass: HomeAssistant, result: Mapping[str, Any]) -> dict[str, 
                      "runs it: finish it in Home Assistant under Settings > Devices & services.")}
 
 
+async def _progress_changed(manager: Any, flow_id: str, step_id: Any, deadline: float) -> bool:
+    """Wait for Home Assistant to report the flow's progress step changed; False at the deadline.
+
+    Home Assistant fires its progressed event when the step's task ends or its text changes; the
+    flow's current step is also read every few seconds, and a flow that is gone has changed too.
+    """
+    loop = asyncio.get_running_loop()
+    changed = asyncio.Event()
+    hass = getattr(manager, "hass", None)
+
+    @callback
+    def progressed(event: Event) -> None:
+        if event.data.get("flow_id") == flow_id:
+            changed.set()
+
+    unsubscribe = hass.bus.async_listen(EVENT_DATA_ENTRY_FLOW_PROGRESSED, progressed) if hass is not None else None
+    try:
+        while not changed.is_set():
+            try:
+                if manager.async_get(flow_id).get("step_id") != step_id:
+                    return True
+            except UnknownFlow:
+                return True
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return False
+            try:
+                await asyncio.wait_for(changed.wait(), min(remaining, _PROGRESS_POLL_SECONDS))
+            except TimeoutError:
+                continue
+        return True
+    finally:
+        if unsubscribe is not None:
+            unsubscribe()
+
+
+async def _through_progress(
+    manager: Any, flow_id: Any, result: Mapping[str, Any], deadline: float,
+) -> Mapping[str, Any] | FlowOutcome | None:
+    """The flow's first step after its progress steps, an outcome when it ended, or None at the deadline.
+
+    Authority is checked again after each wait, before the flow is asked for its next step.
+    """
+    while _result_type(result) in _PROGRESS_TYPES:
+        if _result_type(result) is FlowResultType.SHOW_PROGRESS and not await _progress_changed(
+                manager, flow_id, result.get("step_id"), deadline):
+            return None
+        check_request_authority()
+        try:
+            result = await manager.async_configure(flow_id)
+        except UnknownFlow:
+            return FlowOutcome(False, True, "The flow ended while Home Assistant ran its progress step.",
+                               details={"step_id": result.get("step_id")})
+    return result
+
+
 async def async_drive_flow(
     manager: Any,
     start: Callable[[], Awaitable[Mapping[str, Any]]],
@@ -114,9 +186,24 @@ async def async_drive_flow(
     encountered: set[str] = set()
     menu_index = 0
     submitted = False
+    deadline = asyncio.get_running_loop().time() + FLOW_PROGRESS_WAIT_SECONDS
     try:
         for _step in range(FLOW_STEP_BUDGET):
             kind = _result_type(result)
+            if kind in _PROGRESS_TYPES:
+                # Home Assistant runs this step by itself, often after earlier answers were sent.
+                submitted = True
+                after = await _through_progress(manager, flow_id, result, deadline)
+                if after is None:
+                    return FlowOutcome(False, True, (
+                        "Home Assistant is still running this step. Phoenix left it running, since closing the "
+                        "flow would stop it; check the result later before trying again."), running=True,
+                        details={"step_id": result.get("step_id"), "progress_action": result.get("progress_action"),
+                                 "waited_seconds": FLOW_PROGRESS_WAIT_SECONDS})
+                if isinstance(after, FlowOutcome):
+                    return after
+                result = after
+                kind = _result_type(result)
             if kind is FlowResultType.FORM:
                 if submitted and result.get("errors"):
                     _abort(manager, flow_id)
@@ -149,9 +236,9 @@ async def async_drive_flow(
                 submitted = True
                 result = await manager.async_configure(flow_id, {"next_step_id": choice})
                 continue
-            if kind in _UNSUPPORTED_TYPES:
+            if kind in _BROWSER_TYPES:
                 _abort(manager, flow_id)
-                return FlowOutcome(False, submitted, "Browser, OAuth and progress steps are unsupported; use Home Assistant's frontend.",
+                return FlowOutcome(False, submitted, BROWSER_STEP_REASON,
                                    details={"step_type": getattr(kind, "value", kind)})
             if success(result):
                 details: dict[str, Any] = {"unused_config_fields": sorted(set(config) - encountered),
@@ -165,6 +252,9 @@ async def async_drive_flow(
                 "flow_result_type": getattr(kind, "value", kind), "flow_reason": result.get("reason")})
         _abort(manager, flow_id)
         return FlowOutcome(False, submitted, "The flow exceeded Phoenix's step budget.", details={"step_budget": FLOW_STEP_BUDGET})
+    except AuthorityChangedError:
+        _abort(manager, flow_id)
+        raise
     except Exception as err:  # third-party flow boundary; keep the ambiguity visible
         _LOGGER.exception("Flow %s failed", flow_id)
         _abort(manager, flow_id)
@@ -306,6 +396,12 @@ def describe_step(result: Mapping[str, Any], strings: Mapping[str, str], base: s
         body["last_step"] = result.get("last_step")
         if result.get("errors"):
             body["errors"] = translated_errors(strings, base, result.get("errors"), placeholders)
+    elif kind is FlowResultType.SHOW_PROGRESS:
+        action = result.get("progress_action")
+        body["progress_action"] = action
+        progress = strings.get(f"{base}progress.{action}") if isinstance(action, str) else None
+        if isinstance(progress, str) and progress.strip():
+            body["progress"] = fill(progress.strip())[:HELPER_STEP_HELP_MAX]
     elif kind is FlowResultType.MENU:
         raw = result.get("menu_options")
         options = list(raw) if isinstance(raw, (list, tuple)) else list(raw or {})
@@ -350,8 +446,11 @@ async def async_inspect_flow(
                 "reason": "The integration ended its flow without showing a form. Phoenix submitted nothing.",
             }
         body = {"status": "inspected", "step": describe_step(result, strings, base, placeholders)}
-        if kind in _UNSUPPORTED_TYPES:
-            body["reason"] = "Browser, OAuth and progress steps are unsupported; use Home Assistant's frontend."
+        if kind in _BROWSER_TYPES:
+            body["reason"] = BROWSER_STEP_REASON
+        elif kind in _PROGRESS_TYPES:
+            body["reason"] = (f"Home Assistant runs this step by itself. Without inspect, Phoenix waits up to "
+                              f"{FLOW_PROGRESS_WAIT_SECONDS} seconds for it, then continues the flow.")
         return body
     finally:
         if kind not in (FlowResultType.CREATE_ENTRY, FlowResultType.ABORT):

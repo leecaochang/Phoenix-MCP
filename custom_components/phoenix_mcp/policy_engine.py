@@ -693,6 +693,29 @@ def resolve_read(
     return (resolve_registry_access if registry else resolve)(entity_id, access_key, hass)
 
 
+def resolve_statistic_read(statistic_id: Any, access_key: AccessKeyRecord, hass: HomeAssistant) -> Permission:
+    """Read access to one statistic: an entity's follows the entity, an external one its integration.
+
+    An external statistic (``domain:name``) is readable when the key reads a config entry of the
+    integration named before the colon; a key that sees what Home Assistant sees, and a Health
+    grant, read every one. Anything else reads as missing. Event loop only.
+    """
+    if not isinstance(statistic_id, str) or ":" not in statistic_id:
+        return resolve_read(statistic_id, access_key, hass)
+    domain = statistic_id.split(":", 1)[0]
+    if domain == DOMAIN:
+        return Permission.NOT_FOUND
+    if isinstance(access_key, HealthGrantKey) or (
+            access_key.pass_through and household_admin_access() and assist_expose_check(access_key, hass) is None):
+        return Permission.READ
+    entries = hass.config_entries.async_entries(domain)
+    snapshot = device_registry_snapshot(hass) if entries else None
+    if any(resolve_config_entry_registry_access(entry.entry_id, access_key, hass, snapshot=snapshot)
+           in (Permission.READ, Permission.WRITE) for entry in entries):
+        return Permission.READ
+    return Permission.NOT_FOUND
+
+
 def filter_entities_for_access_key(
     entities: list[State],
     access_key: AccessKeyRecord,
