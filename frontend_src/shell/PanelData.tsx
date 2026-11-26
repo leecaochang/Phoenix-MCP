@@ -148,7 +148,7 @@ export interface PanelData {
   globalChatReady: boolean;
 }
 
-const PanelDataContext = createContext<PanelData | null>(null);
+export const PanelDataContext = createContext<PanelData | null>(null);
 
 /** The panel data, or null outside the provider (a window drawn on its own). */
 export function usePanelDataOrNull(): PanelData | null {

@@ -7,6 +7,7 @@
  */
 
 import { createContext, useContext, useSyncExternalStore } from "react";
+import { readSticky, writeSticky } from "../utils/stickySelection";
 import type { AuditEntry, ConversationSummary } from "../types";
 import { AuditEntryDetail, auditEntryKey } from "../components/AuditEntry";
 import { ConversationDetail, EntryDetail, SignalIcon, label, outcomeIcon, outcomeSignal, rowStatus } from "../components/ConversationRecord";
@@ -90,6 +91,8 @@ export class LogSelection {
 
   set(value: LogRecord | null, reveal = true): void {
     this.value = value;
+    // Remembered for this tab, so coming back from a Home Assistant page chooses the same record again.
+    writeSticky("log", value ? `${value.kind}:${keyOf(value)}` : null);
     this.version++;
     for (const listener of this.listeners) listener();
     if (value && reveal) this.onSelect?.();
@@ -109,9 +112,21 @@ export class LogSelection {
     this.set({ ...v, entry, ordered }, false);
   }
 
-  /** The log's rows in their current shown order, so Previous and Next reach new rows and follow a re-sort. */
-  reorder(kind: LogRecord["kind"], ordered: LogRecord["entry"][]): void {
+  /**
+   * The log's rows in their current shown order, so Previous and Next reach new rows and follow a re-sort.
+   * With nothing chosen yet, the record this tab had chosen before is chosen again once its row is shown;
+   * `make` builds the record as the log's own choice would.
+   */
+  reorder(kind: LogRecord["kind"], ordered: LogRecord["entry"][], make?: (entry: LogRecord["entry"]) => LogRecord): void {
     const v = this.value;
+    if (!v && make) {
+      const remembered = readSticky("log");
+      const prefix = `${kind}:`;
+      const entry = remembered?.startsWith(prefix)
+        ? ordered.find((e) => keyOf({ kind, entry: e } as LogRecord) === remembered.slice(prefix.length)) : undefined;
+      if (entry) this.set(make(entry), false);
+      return;
+    }
     if (v?.kind !== kind) return;
     if (ordered.length === v.ordered.length && ordered.every((e, i) => keyOf(v, e) === keyOf(v, v.ordered[i]))) return;
     this.set({ ...v, ordered } as LogRecord, false);

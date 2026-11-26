@@ -306,11 +306,12 @@ class HealthManager:
         return kept
 
     def _needs_restart(self, finding: dict[str, Any]) -> bool:
-        """Custom integrations installed through HACS take effect only after a restart."""
+        """Custom integrations installed through Home Assistant's Marketplace, or HACS before it, take
+        effect only after a restart."""
         # Local: always loaded with Core's registries.
         from homeassistant.helpers import entity_registry as er
         entry = er.async_get(self.hass).async_get(str(finding.get("object_id")))
-        return entry is not None and entry.platform == "hacs"
+        return entry is not None and entry.platform in ("marketplace", "hacs")
 
     async def _watch_firmware(self, finding: dict[str, Any]) -> None:
         """Wait for a device to come back on its new firmware; mark it fixed, or report it."""

@@ -12,6 +12,7 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { readSticky, writeSticky } from "../utils/stickySelection";
 import { api } from "../api";
 import type { VersionRecord, VersionSummary } from "../types";
 import { t } from "../i18n";
@@ -222,7 +223,9 @@ export function ChangesProvider({ hass, active = true, children }: {
 
   // ---- The chosen change and its item's history ---------------------------
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The chosen change outlives the panel: coming back from a Home Assistant page chooses it again.
+  const [selectedId, setSelectedId] = useState<string | null>(() => readSticky("changes"));
+  useEffect(() => { writeSticky("changes", selectedId); }, [selectedId]);
   const selectedRef = useRef(selectedId);
   selectedRef.current = selectedId;
   const [record, setRecord] = useState<VersionRecord | null>(null);

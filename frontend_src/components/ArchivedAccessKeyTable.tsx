@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { readSticky, writeSticky } from "../utils/stickySelection";
 import type { ArchivedAccessKeyRecord } from "../types";
 import { api } from "../api";
 import { accessKeyStatusLabel, formatDate } from "../utils";
@@ -21,7 +22,8 @@ export function ArchivedAccessKeyTable({ accessKeys, onDeleted }: Props) {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A row can be chosen, so Up and Down step through a long list and keep the row in view.
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(() => readSticky("archived-keys"));
+  useEffect(() => { writeSticky("archived-keys", chosen); }, [chosen]);
   // A click anywhere else cancels a delete waiting for its confirmation.
   const confirming = useRef<HTMLSpanElement | null>(null);
   useClickAway(confirming, () => setConfirmId(null), !!confirmId && !deleting);

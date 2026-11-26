@@ -6,7 +6,10 @@
  * columns keep their place for when they are shown again. Rows are chosen by
  * pointer or keyboard, and the chosen row stays marked across refreshes. An
  * optional fixed first column of tick boxes picks several rows at once; Space
- * on a row ticks it, and ticking never changes the chosen row.
+ * on a row ticks it, and ticking never changes the chosen row. Rows that hold
+ * other rows (a group of findings) can show them right under themselves: a
+ * fixed column of disclosure buttons, or Right and Left on the row, opens and
+ * closes them, and each shown row can be chosen on its own.
  */
 
 import { Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
@@ -54,6 +57,18 @@ export interface TableSelection<Row> {
   allHelp?: string;
 }
 
+/** Rows that hold other rows, shown under them while open; the fixed first column holds their disclosure buttons. */
+export interface TableExpand<Row> {
+  /** The rows this one holds; null or empty for a row that holds none. */
+  children: (row: Row) => Row[] | null;
+  open: ReadonlySet<string>;
+  onToggle: (key: string) => void;
+  /** Accessible name of a row's disclosure button. */
+  label: (row: Row, open: boolean) => string;
+  /** Catalog key of what the disclosure button does; shown in the Help window. */
+  help?: string;
+}
+
 const DEFAULT_WIDTH = 140;
 /** A fitted column grows to its contents up to this width unless it says otherwise. */
 const FIT_MAX = 240;
@@ -64,6 +79,7 @@ const CELL_EXTRA = 22;
 /** Rows measured when fitting; enough to see the longest values without slowing large logs. */
 const FIT_ROWS = 200;
 const PICK_WIDTH = 36;
+const EXPAND_WIDTH = 32;
 const RESIZE_STEP = 16;
 const MAX_WIDTH = 2000;
 const DRAG_THRESHOLD = 5;
@@ -90,7 +106,7 @@ function clean(settings: TableSettings): TableSettings {
   return out;
 }
 
-export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort, selectedKey, onSelect, onOrder, rowLabel, rowClass, rowHelp, empty, selection, detail, fitColumns = true, maxRows = null }: {
+export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort, thenBy, selectedKey, onSelect, onOrder, rowLabel, rowClass, rowHelp, empty, selection, expand, detail, fitColumns = true, maxRows = null }: {
   /** Settings are kept under this id. */
   id: string;
   /** Accessible name of the table. */
@@ -100,6 +116,8 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
   rowKey: (row: Row) => string;
   /** The order rows arrive in, shown as the sort until the user picks another. */
   defaultSort?: SortState;
+  /** Columns that order rows the sorted column leaves level, first to last, each ascending. */
+  thenBy?: readonly string[];
   selectedKey?: string | null;
   /** Choosing a row; receives the rows in their shown order, for stepping through them. */
   onSelect?: (row: Row, ordered: Row[]) => void;
@@ -113,6 +131,8 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
   empty?: ReactNode;
   /** Tick boxes in a fixed first column, while picking several rows. */
   selection?: TableSelection<Row>;
+  /** Rows that hold other rows, opened and closed in a fixed first column. */
+  expand?: TableExpand<Row>;
   /** What the chosen row offers, shown in a row of its own right under it; nothing when it returns null. */
   detail?: (row: Row) => ReactNode;
   /**
@@ -141,23 +161,42 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
   // Fitted widths only grow while the table is shown, so rows arriving never make a column jump narrower.
   const [fitted, setFitted] = useState<Record<string, number>>({});
   const widthOf = (c: Column<Row>) => (liveWidth?.id === c.id ? liveWidth.width : settings.widths?.[c.id] ?? (fitColumns ? fitted[c.id] : undefined) ?? c.width ?? DEFAULT_WIDTH);
-  const total = visible.reduce((sum, c) => sum + widthOf(c), 0) + (selection ? PICK_WIDTH : 0);
+  const total = visible.reduce((sum, c) => sum + widthOf(c), 0) + (selection ? PICK_WIDTH : 0) + (expand ? EXPAND_WIDTH : 0);
 
-  const ordered = useMemo(() => {
+  const sortRows = useMemo(() => {
     const col = sort ? byId.get(sort.column) : undefined;
-    if (!sort || !col?.sortValue) return rows;
-    const dir = sort.dir === "asc" ? 1 : -1;
-    return rows
-      .map((row, index) => ({ row, index, value: col.sortValue!(row) }))
+    const keys = [
+      ...(sort && col?.sortValue ? [{ value: col.sortValue, dir: sort.dir === "asc" ? 1 : -1 }] : []),
+      ...(thenBy ?? []).filter((cid) => cid !== sort?.column).map((cid) => byId.get(cid)?.sortValue)
+        .filter((value): value is NonNullable<typeof value> => !!value).map((value) => ({ value, dir: 1 })),
+    ];
+    return (list: Row[]): Row[] => (!keys.length ? list : list
+      .map((row, index) => ({ row, index, values: keys.map((key) => key.value(row)) }))
       .sort((a, b) => {
-        const c = typeof a.value === "number" && typeof b.value === "number"
-          ? a.value - b.value : compareStrings(String(a.value), String(b.value));
-        return c ? c * dir : a.index - b.index;
+        for (let i = 0; i < keys.length; i++) {
+          const x = a.values[i];
+          const y = b.values[i];
+          const c = typeof x === "number" && typeof y === "number" ? x - y : compareStrings(String(x), String(y));
+          if (c) return c * keys[i].dir;
+        }
+        return a.index - b.index;
       })
-      .map((x) => x.row);
-  }, [rows, sort, byId]);
-  // The rows on screen: choosing, stepping and the keys move only among these.
-  const sorted = useMemo(() => (maxRows === null ? ordered : ordered.slice(0, maxRows)), [ordered, maxRows]);
+      .map((x) => x.row));
+  }, [sort, byId, thenBy]);
+  const ordered = useMemo(() => sortRows(rows), [rows, sortRows]);
+  // The rows on screen, each open row followed by the rows it holds: choosing, stepping and the keys move only among these.
+  const { sorted, parentOf } = useMemo(() => {
+    const top = maxRows === null ? ordered : ordered.slice(0, maxRows);
+    const parents = new Map<string, Row>();
+    if (!expand) return { sorted: top, parentOf: parents };
+    const shown = top.flatMap((row) => {
+      const kids = expand.open.has(rowKey(row)) ? expand.children(row) : null;
+      if (!kids?.length) return [row];
+      for (const kid of kids) parents.set(rowKey(kid), row);
+      return [row, ...sortRows(kids)];
+    });
+    return { sorted: shown, parentOf: parents };
+  }, [ordered, maxRows, expand, sortRows, rowKey]);
   const onOrderRef = useRef(onOrder);
   onOrderRef.current = onOrder;
   useEffect(() => { onOrderRef.current?.(sorted); }, [sorted]);
@@ -321,17 +360,31 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
     const middle = box.top + head + (scroller.clientHeight - head) / 2;
     scroller.scrollTop += r.top + r.height / 2 - middle;
   };
+  // A selection whose row is not drawn yet (one remembered from before Home Assistant opened another page,
+  // with the rows still loading) is brought into view once its row arrives.
+  const unshown = useRef<string | null>(null);
   useEffect(() => {
     if (!selectedKey || onPhone) return;
     const tr = [...(body.current?.querySelectorAll<HTMLElement>("tr[data-row]") ?? [])].find((r) => r.dataset.row === selectedKey);
     const scroller = rowScroller();
     const byPointer = pointerChoice.current;
     pointerChoice.current = false;
+    unshown.current = tr ? null : selectedKey;
     if (!tr) return;
     centred.current = !byPointer && !!scroller && scroller.scrollHeight > scroller.clientHeight ? selectedKey : null;
     if (centred.current) centre(tr);
     else tr.scrollIntoView?.({ block: "nearest" });
   }, [selectedKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!unshown.current || unshown.current !== selectedKey || onPhone) return;
+    const tr = [...(body.current?.querySelectorAll<HTMLElement>("tr[data-row]") ?? [])].find((r) => r.dataset.row === selectedKey);
+    if (!tr) return;
+    unshown.current = null;
+    const scroller = rowScroller();
+    centred.current = scroller && scroller.scrollHeight > scroller.clientHeight ? selectedKey : null;
+    if (centred.current) centre(tr);
+    else tr.scrollIntoView?.({ block: "nearest" });
+  }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
   // The table can change height right after a choice (Log Details sizes itself to the record):
   // a centred row is centred again, until the user scrolls the list themselves.
   useEffect(() => {
@@ -370,6 +423,18 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
     // Moving with the keys: a row under a pointer that has not moved is not the user's choice.
     wrap.current?.setAttribute("data-keyboard", "");
     const next = e.key === "ArrowDown" ? index + 1 : e.key === "ArrowUp" ? index - 1 : e.key === "Home" ? 0 : e.key === "End" ? sorted.length - 1 : -2;
+    const row = sorted[index];
+    const key = rowKey(row);
+    const holds = !!expand?.children(row)?.length;
+    if (expand && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+      // Right opens a row that holds others; Left closes it, or from a row it holds goes back to it.
+      e.preventDefault();
+      const parent = parentOf.get(key);
+      if (e.key === "ArrowRight" && holds && !expand.open.has(key)) expand.onToggle(key);
+      else if (e.key === "ArrowLeft" && holds && expand.open.has(key)) expand.onToggle(key);
+      else if (e.key === "ArrowLeft" && parent) choose(parent, true);
+      return;
+    }
     if (next >= 0 && next < sorted.length) {
       e.preventDefault();
       choose(sorted[next], true);
@@ -386,7 +451,7 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
   useLayoutEffect(() => {
     if (!fitColumns || !head.current || !body.current) return;
     const next: Record<string, number> = {};
-    const offset = selection ? 1 : 0;
+    const offset = (selection ? 1 : 0) + (expand ? 1 : 0);
     const rowEls = [...body.current.querySelectorAll<HTMLTableRowElement>("tr[data-row]")].slice(0, FIT_ROWS);
     const range = document.createRange();
     visible.forEach((col, i) => {
@@ -423,14 +488,16 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
         e.currentTarget.removeAttribute("data-keyboard");
       }}>
       {/* A grid only where rows are chosen with the arrow keys; otherwise a plain table reads better. */}
-      <table className="phx-table" role={onSelect ? "grid" : undefined} aria-label={label} style={{ minWidth: total }}>
+      <table className="phx-table" role={onSelect ? (expand ? "treegrid" : "grid") : undefined} aria-label={label} style={{ minWidth: total }}>
         <colgroup>
+          {expand && <col style={{ width: EXPAND_WIDTH }} />}
           {selection && <col style={{ width: PICK_WIDTH }} />}
           {visible.map((c, i) => <col key={c.id} style={fitColumns || i < visible.length - 1 ? { width: widthOf(c) } : undefined} />)}
           {fitColumns && <col />}
         </colgroup>
         <thead>
           <tr ref={head}>
+            {expand && <th className="phx-table-expand" scope="col"><span className="sr-only">{t("table.expandColumn")}</span></th>}
             {selection && (
               <th className="phx-table-pick" scope="col">
                 <input type="checkbox" checked={selection.all} aria-label={selection.allLabel} data-help={selection.allHelp}
@@ -469,16 +536,33 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
             const key = rowKey(row);
             const selected = selectedKey === key;
             const shown = selected && detail ? detail(row) : null;
+            const holds = !!expand?.children(row)?.length;
+            const isOpen = holds && !!expand?.open.has(key);
+            const child = parentOf.has(key);
             return (
               <Fragment key={key}>
                 <tr data-row={key}
-                  className={`${rowClass?.(row) ?? ""}${selected ? " is-selected" : ""}`.trim() || undefined}
+                  className={`${rowClass?.(row) ?? ""}${selected ? " is-selected" : ""}${child ? " is-child" : ""}`.trim() || undefined}
                   aria-selected={onSelect ? selected : undefined}
+                  aria-level={expand && onSelect ? (child ? 2 : 1) : undefined}
+                  aria-expanded={expand && onSelect && holds ? isOpen : undefined}
                   aria-label={rowLabel?.(row)}
                   data-help={onSelect ? rowHelp ?? "help.tableRow" : undefined}
                   tabIndex={onSelect ? (key === focusKey ? 0 : -1) : undefined}
                   onClick={onSelect ? () => { pointerChoice.current = true; choose(row, false); } : undefined}
                   onKeyDown={onSelect ? rowKeys(index) : undefined}>
+                  {expand && (
+                    // Opening stays apart from choosing: a click on the button never picks the row for review.
+                    <td className="phx-table-expand" onClick={(e) => e.stopPropagation()}>
+                      {holds && (
+                        <button type="button" className="phx-table-expander" tabIndex={-1} aria-expanded={isOpen}
+                          aria-label={expand.label(row, isOpen)} title={expand.label(row, isOpen)} data-help={expand.help}
+                          onClick={() => expand.onToggle(key)}>
+                          <Icon name={isOpen ? "expand" : "folded"} size={16} />
+                        </button>
+                      )}
+                    </td>
+                  )}
                   {selection && (
                     // Ticking stays apart from choosing: a click on the box never picks the row for review.
                     <td className="phx-table-pick" onClick={(e) => e.stopPropagation()}>
@@ -486,12 +570,15 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
                         aria-label={selection.label(row)} onChange={() => selection.onToggle(key)} />
                     </td>
                   )}
-                  {visible.map((col) => <td key={col.id} className={col.className} title={col.title?.(row)}>{col.cell(row)}</td>)}
+                  {visible.map((col, i) => (
+                    <td key={col.id} className={[col.className, child && i === 0 ? "phx-td-indent" : ""].filter(Boolean).join(" ") || undefined}
+                      title={col.title?.(row)}>{col.cell(row)}</td>
+                  ))}
                   {fitColumns && <td className="phx-td-fill" aria-hidden="true" />}
                 </tr>
                 {shown && (
                   <tr className="phx-table-detail" data-detail-for={key}>
-                    <td colSpan={visible.length + (selection ? 1 : 0) + (fitColumns ? 1 : 0)}>{shown}</td>
+                    <td colSpan={visible.length + (selection ? 1 : 0) + (expand ? 1 : 0) + (fitColumns ? 1 : 0)}>{shown}</td>
                   </tr>
                 )}
               </Fragment>

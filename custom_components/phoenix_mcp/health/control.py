@@ -359,7 +359,8 @@ def parse_control(text: str, ids: dict[str, dict[str, Any]]) -> list[Finding] | 
         finding = Finding(
             "control", PROBLEMS[item["kind"]], str(severity), "entity", candidate["entity_id"], candidate["name"],
             params={"count": len(involved)}, area=candidate.get("area"),
-            evidence={"drivers": [{key: row[key] for key in ("by", "action", "via", "when") if row.get(key)} for row in rows],
+            # "holder" (automation:<id>, script:<id>, scene:<id>) lets the panel link each driver to its editor.
+            evidence={"drivers": [{key: row[key] for key in ("by", "holder", "action", "via", "when") if row.get(key)} for row in rows],
                       "reason": _reason(item.get("reason"))},
             manual="open_in_ha",
         )

@@ -112,8 +112,12 @@ async def test_an_override_of_a_built_in_shows_both_manifests_and_ranks_low(hass
     assert _by_problem(found) == {"integration_overrides_core": ("solarman", "low")}
     evidence = found[0].evidence
     assert evidence["version"] == "25.08.16" and evidence["codeowners"] == ["@someone"]
-    assert evidence["documentation"] == "github.com" and evidence["config_entries"] == 1
-    assert evidence["built_in_codeowners"] and evidence["built_in_quality"]
+    assert evidence["documentation"] == "https://github.com/someone/ha-solarman" and evidence["config_entries"] == 1
+    # The built-in's page to compare, and whether the same people keep both; not the built-in's own details.
+    assert evidence["built_in"] == "https://www.home-assistant.io/integrations/solarman/"
+    assert evidence["shares_code_owner"] is False
+    assert "built_in_codeowners" not in evidence and "built_in_quality" not in evidence
+    assert list(evidence)[0] == "documentation"
     assert found[0].manual == "review_integration_change"
 
 
@@ -143,6 +147,28 @@ async def test_core_websocket_commands_answered_by_custom_code_are_reported(
     found, _ = await _scan(hass)
     assert _by_problem(found) == {"integration_replaces_command": ("shadow", "medium")}
     assert found[0].evidence["commands"] == ["lovelace/config", "subscribe_entities"]
+
+
+@pytest.mark.parametrize(("update", "manual", "waiting"), [
+    (None, "review_integration_change", None),
+    # Home Assistant's Marketplace names the integration in its picture; an update is waiting.
+    (("on", "/api/brands/integration/shadow/icon.png", "1.1"), "review_integration_update", "1.1"),
+    # HACS from the brands site; another integration's update says nothing about this one.
+    (("on", "https://brands.home-assistant.io/_/other/icon.png", "2.0"), "review_integration_change", None),
+    # Up to date: nothing to install.
+    (("off", "/api/brands/integration/shadow/icon.png", "1.0"), "review_integration_change", None),
+])
+async def test_the_step_mentions_an_update_only_when_one_waits_for_that_integration(
+        hass: HomeAssistant, custom, clean, monkeypatch, update, manual, waiting):
+    module = _custom_module(hass, "shadow", monkeypatch)
+    custom["shadow"] = _integration("shadow", version="1.0")
+    hass.data["websocket_api"].update({"subscribe_entities": (module.handler, None)})
+    if update:
+        state, picture, latest = update
+        hass.states.async_set("update.shadow_update", state, {"entity_picture": picture, "latest_version": latest, "installed_version": "1.0"})
+    found, _ = await _scan(hass)
+    assert found[0].manual == manual
+    assert found[0].evidence.get("update_available") == waiting
 
 
 async def test_an_auth_command_answered_by_custom_code_is_high(hass: HomeAssistant, custom, clean, monkeypatch):

@@ -18,6 +18,7 @@ import { usePanelData } from "./PanelData";
 import { toolbarVertical, withToolbarDock, workspaceEnabled, WORKSPACE_IDS, type Env, type ToolbarDock, type ToolbarState, type WorkspaceId } from "./storage";
 import { chooseFit, fitClass, rowFits, singleColumnFits, singleRowFits } from "./toolbarFit";
 import { SHARED_GROUP, ToolRegistryContext, type Tool, type ToolGroup, type ToolRegistry } from "./tools";
+import { ToolButton } from "./ToolButton";
 import { useSettings } from "./settings";
 import { HELP_WINDOW } from "./help";
 import { useHealth } from "./health";
@@ -152,19 +153,9 @@ function ToolRow({ registry, workspace, order, groups }: { registry: ToolRegistr
     <div className="phx-toolbar-tools" role="group" aria-label={t("workspace.tools")} data-workspace={workspace}>
       {groups.map((group) => (
         <div key={group.id} className="phx-tool-group" role="group" aria-label={group.label}>
-          {group.tools.map((tool) => tool.menu ? (
-            <MenuButton key={tool.id} label={tool.label} help={tool.help} icon={<Icon name={tool.icon} size={16} />} items={() => registry.latest(workspace, group.id, tool.id)?.menu?.() ?? []}
-              className={`phx-toolbar-button${tool.tone === "danger" ? " is-danger" : ""}`} disabled={tool.disabled}>
-              <span className="phx-toolbar-label">{tool.short ?? tool.label}</span>
-            </MenuButton>
-          ) : (
-            <button key={tool.id} type="button" className={`phx-toolbar-button${tool.tone === "danger" ? " is-danger" : ""}`} data-tool={tool.id}
-              aria-label={tool.label} title={tool.label} data-help={tool.help} disabled={tool.disabled} aria-pressed={tool.pressed}
-              onClick={() => run(group, tool)}>
-              <Icon name={tool.icon} size={16} />
-              <span className="phx-toolbar-label">{tool.short ?? tool.label}</span>
-              {tool.badge ? <span className="phx-toolbar-badge" aria-hidden="true">{localeNumber(tool.badge)}</span> : null}
-            </button>
+          {group.tools.map((tool) => (
+            <ToolButton key={tool.id} tool={tool} onSelect={() => run(group, tool)}
+              menu={tool.menu ? () => registry.latest(workspace, group.id, tool.id)?.menu?.() ?? [] : undefined} />
           ))}
         </div>
       ))}

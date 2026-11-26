@@ -14,6 +14,9 @@ size cap, and every answer read as data:
 
 - DB-IP (download.db-ip.com), for its free country and network-owner databases, once a month;
   sign-in addresses are looked up in them at home (health/geo.py) and never sent.
+- The HACS removed list (raw.githubusercontent.com/hacs/default/master/removed), read whole, for
+  custom integrations no store installed; their repositories are matched at home (health/notices.py)
+  and never sent.
 
 Nothing fails a scan: a release that could not be read is listed as unverified, never as clean.
 """
@@ -46,7 +49,9 @@ HA_SITE = "www.home-assistant.io"
 OSV_HOST = "api.osv.dev"
 # DB-IP's free location databases, downloaded monthly for sign-in addresses (health/geo.py).
 GEO_HOST = "download.db-ip.com"
-OUTSIDE_HOSTS = frozenset({HA_SITE, OSV_HOST, GEO_HOST})
+# The HACS removed list, for custom integrations installed by hand (health/notices.py).
+REMOVED_LIST_HOST = "raw.githubusercontent.com"
+OUTSIDE_HOSTS = frozenset({HA_SITE, OSV_HOST, GEO_HOST, REMOVED_LIST_HOST})
 FETCH_SECONDS = 15
 FEED_MAX_BYTES = 2_000_000
 POST_MAX_BYTES = 3_000_000

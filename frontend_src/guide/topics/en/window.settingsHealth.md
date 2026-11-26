@@ -1,7 +1,7 @@
 ---
-{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["health", "checkup", "scan", "model", "thresholds", "sections", "security", "Security Checkup"], "sectionKeywords": { "health": ["turn off", "Health workspace"], "health-model": ["account", "model", "provider", "Health agent", "summary", "review"], "thresholds": ["battery", "offline", "idle", "database"], "sections": ["turn off a section", "outside lookups", "OSV"], "places": ["usual sign-in places", "forget", "sign-in address"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
+{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["health", "checkup", "scan", "model", "thresholds", "categories", "security", "Security Checkup"], "sectionKeywords": { "health": ["turn off", "Health workspace"], "health-model": ["account", "model", "provider", "Health agent", "summary", "review"], "thresholds": ["battery", "offline", "idle", "database"], "sections": ["turn off a category", "outside lookups", "OSV"], "places": ["usual sign-in places", "forget", "sign-in address"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
 ---
-Turn the Health Checkup on or off and choose its model, its thresholds, and the sections it scans. Every administrator shares these settings, and a change applies from the next scan.
+Turn the Health Checkup on or off and choose its model, its thresholds, and the categories it scans. Every administrator shares these settings. Changes to thresholds and categories apply from the next scan.
 
 ## {{label:settings.healthEnableLabel}} {#health}
 
@@ -13,7 +13,7 @@ Turning it off hides the workspace, stops a running scan, and ends every adminis
 
 Adds the [Security Checkup](guide:topic.healthSecurity#checks) to every scan. It checks who can sign in to Home Assistant, from where, and how it can be reached. It also checks your apps and custom integrations that replace parts of Home Assistant. For a secret written into a file, the finding shows where it is but never the value. On by default.
 
-Turn its sections on or off under {{label:health.securityTitle}} in **{{label:health.setSections}}**. Turning this switch off skips those sections and hides {{label:health.placesTitle}}.
+Turn its categories on or off under {{label:health.securityTitle}} in **{{label:health.setSections}}**. Turning this switch off skips those categories and hides {{label:health.placesTitle}}.
 
 The AI model can explain these findings, but it never reviews them or adds them to the scan summary. An AI model in the cloud sees them with names and addresses hidden, while a model on a server at home sees them as they are.
 
@@ -37,15 +37,15 @@ Under {{label:health.setChecksTitle}}:
 - **{{label:health.setAutomationIdle}}**: a scan reports an automation, script, or helper that goes [unused](guide:topic.healthChecks#tidy-ups) this long. 0 to 3,650 (default 90). Set to 0 to turn the check off.
 - **{{label:health.setDatabaseWindow}}**: 1 day (default) or 7 days.
 
-## Sections {#sections}
+## Categories {#sections}
 
-To skip a section in every scan, turn off its switch in **{{label:health.setSections}}**. The scan's coverage list then shows it as {{label:health.coverageOff}}.
+To skip a category in every scan, turn off its switch in **{{label:health.setSections}}**. {{label:health.coverage}} then shows it as {{label:health.coverageOff}}.
 
-Apart from your AI accounts, **{{label:health.sectionOutside}}** is the only section that contacts services outside your home, so it is off by default. It sends the names and versions of the packages your custom integrations use to OSV, a public database of known vulnerabilities.
+Apart from your AI accounts, **{{label:health.sectionOutside}}** is the only category that contacts services outside your home, so it is off by default. It sends the names and versions of the packages your custom integrations use to OSV, a public database of known vulnerabilities.
 
-It also reads the release notes on the Home Assistant website to see whether an update breaks an integration you use, and sends nothing about your home.
+It also reads the release notes on the Home Assistant website to see whether an update breaks an integration you use. To check the custom integrations you installed by hand, it downloads the HACS list of removed repositories from GitHub. Neither sends anything about your home.
 
-If the Security Checkup is on too, Phoenix downloads DB-IP's free location data at most once a month, and only when a scan has addresses to look up. It looks up those addresses in that copy at home, so no address leaves your network.
+If the Security Checkup is on too, Phoenix downloads DB-IP's free location data at most once a month. It downloads only when a scan or the {{label:health.placesTitle}} list has addresses to look up. Phoenix looks up each address in its local copy of that data, so no address leaves your network.
 
 ## {{label:health.placesTitle}} {#places}
 

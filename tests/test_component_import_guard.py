@@ -41,6 +41,8 @@ EXECUTOR_ONLY = {
     ("tools/statistics_repair.py", "_unit_map"),
     ("tools/blueprint.py", "_validate_blueprint_source"),
     ("tools/blueprint.py", "_canonical_blueprint_source"),
+    ("health/series.py", "_history"),
+    ("recorder_queries.py", "state_rows_by_hour"),
 }
 # Reached only after the same component was confirmed loaded.
 CONFIRMED_BY_CALLER = {

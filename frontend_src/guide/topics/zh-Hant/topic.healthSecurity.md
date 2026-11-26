@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.healthSecurity", "title": "安全檢查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全檢查"], "sectionKeywords": { "checks": ["登入失敗", "封鎖", "多重身分驗證", "管理員", "存取權杖", "新使用者", "受信任網路", "信任代理伺服器", "Webhook", "未加密 HTTP", "運作時間監控", "secrets.yaml", "YAML 中的密碼", "直通模式", "OAuth", "MESA 關閉", "應用程式", "附加元件", "保護模式", "Docker API", "AppArmor", "連接埠", "自訂整合", "取代", "WebSocket 指令", "中介軟體", "登入提供者"], "sign-in-places": ["位置", "國家", "網路擁有者", "DB-IP", "新地點", "資料中心", "VPN", "Tailscale", "代理伺服器", "通道", "轉送標頭", "反向代理", "X-Forwarded-For", "忘記地點"], "repairs": ["撤銷金鑰", "刪除登入", "刪除權杖", "開啟 MESA", "僅限本機", "開啟保護", "修復"] } }
+{ "id": "topic.healthSecurity", "title": "安全檢查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全檢查"], "sectionKeywords": { "checks": ["登入失敗", "封鎖", "多重身分驗證", "管理員", "存取權杖", "新使用者", "受信任網路", "信任代理伺服器", "Webhook", "未加密 HTTP", "運作時間監控", "secrets.yaml", "YAML 中的密碼", "直通模式", "OAuth", "MESA 關閉", "應用程式", "附加元件", "保護模式", "Docker API", "AppArmor", "連接埠", "自訂整合", "取代", "WebSocket 指令", "中介軟體", "登入提供者", "已移除", "Marketplace", "HACS", "警報"], "sign-in-places": ["位置", "國家", "網路擁有者", "DB-IP", "新地點", "資料中心", "VPN", "Tailscale", "代理伺服器", "通道", "轉送標頭", "反向代理", "X-Forwarded-For", "忘記地點"], "repairs": ["撤銷金鑰", "刪除登入", "刪除權杖", "開啟 MESA", "僅限本機", "開啟保護", "修復"] } }
 ---
 開啟[安全檢查](guide:window.settingsHealth#security)後，每次掃描還會檢查誰能登入 Home Assistant、從哪裡登入，以及能如何連到它。智慧體可以解釋安全發現，但[審閱](guide:window.healthSummary#review)從不為安全發現給出判斷。
 
@@ -7,11 +7,14 @@
 
 - {{label:health.sectionSignin}}：登入失敗及其位址，以及多次登入失敗後未封鎖位址。它還回報未使用多重身分驗證的管理員、超過三位管理員，以及來自新公用位址的登入。
 - {{label:health.sectionAccess}}：90 天未使用或從家庭網路外使用的長期存取權杖。它還回報自上次掃描以來新增的使用者和管理員、最近 30 天新增的整合，以及頻繁的重新啟動。
-- {{label:health.sectionExposure}}：透過受信任網路登入、範圍過寬的信任代理伺服器，以及對網際網路開放的 Webhook 觸發器。它還回報使用未加密 HTTP 的外部位址和缺少外部運作時間監控。
+- {{label:health.sectionExposure}}：透過受信任網路登入、範圍過寬的信任代理伺服器，以及對網際網路開放的 Webhook 觸發器。它還回報使用未加密 HTTP 的外部位址，以及未發現外部運作時間監控的情況。
 - {{label:health.sectionSecrets}}：直接寫在 YAML 檔案中的密碼、金鑰和權杖，以及包含使用者名稱和密碼的網址。該發現顯示檔案、行號和鍵名，從不顯示值。
 - {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 金鑰和 OAuth 登入、沒有到期日期的直通模式金鑰，以及關閉的 MESA。
 - {{label:health.sectionApps}}：關閉了保護模式或 AppArmor 的應用程式，以及能管理 Supervisor 和其他應用程式的應用程式。它還回報在家庭網路上開放、但不使用 Home Assistant 登入的應用程式連接埠。
 - {{label:health.sectionCoreChanges}}：取代內建整合或回應 Home Assistant 本身 WebSocket 指令的自訂整合。它還回報新增登入方式、取代登入程式碼，或能看到 Home Assistant 網頁伺服器每個請求的自訂整合。
+- {{label:health.sectionNotices}}：Marketplace 或 HACS 已從其商店移除的整合、儀表板卡片和佈景主題，以及 Home Assistant 關於你所用整合的警報。
+
+Phoenix 只在你的整合和設定檔中尋找運作時間監控。如果你使用的監控服務在兩處都沒有出現，請在有關運作時間監控的發現上選擇 **{{label:health.ignore}}**。
 
 ## 應用程式和自訂整合 {#apps}
 
@@ -19,9 +22,15 @@
 
 沒有 Supervisor 的安裝沒有應用程式，因此掃描會略過「{{label:health.sectionApps}}」。
 
-如果自訂整合取代了內建整合，這通常是你刻意的選擇。該發現會顯示兩個整合的程式碼擁有者，讓你判斷它們是否屬於同一個專案。
+如果自訂整合取代了內建整合，這通常是你刻意的選擇。該發現會連結到內建整合的頁面，並說明兩者是否有共同的程式碼擁有者，讓你判斷它們是否屬於同一個專案。
 
 只要取代它的整合還安裝著，Home Assistant 對內建整合的修正就不會送達你這裡。要保留這個取代，請在[{{label:health.exclusionsTitle}}](guide:window.healthExclusions)中排除它，讓掃描略過它。
+
+作者不再維護某個存放庫，或它違反商店規則時，商店會將其移除。它仍然安裝著，但不再取得修正，因此該發現列為「{{label:health.severityMedium}}」，並附上商店的理由。
+
+如果 Marketplace 把某個存放庫標記為嚴重，Marketplace 會解除安裝它。該存放庫的發現列為「{{label:health.severityHigh}}」，請檢查是否有內容用到它。
+
+安全檢查開啟時，商店移除和警報會顯示在「{{label:health.sectionNotices}}」下，而不是「{{label:health.sectionRepairs}}」下。
 
 ## 登入地點 {#sign-in-places}
 

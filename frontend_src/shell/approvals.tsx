@@ -11,6 +11,7 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { readSticky, writeSticky } from "../utils/stickySelection";
 import { api } from "../api";
 import type { ApprovalRecord, ApprovalStatus, BatchApproveResult } from "../types";
 import { t } from "../i18n";
@@ -266,6 +267,22 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   // ---- Review -------------------------------------------------------------
 
   const [selected, setSelected] = useState<ApprovalRecord | null>(null);
+  // The chosen request outlives the panel: coming back from a Home Assistant page chooses it again once
+  // the list it is in has loaded.
+  const remembered = useRef(readSticky("approvals"));
+  useEffect(() => {
+    if (selected) {
+      remembered.current = null;
+      writeSticky("approvals", selected.id);
+    } else if (!remembered.current) {
+      writeSticky("approvals", null);
+    }
+  }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (selected || !remembered.current) return;
+    const found = records.find((r) => r.id === remembered.current);
+    if (found) setSelected(found);
+  }, [records]); // eslint-disable-line react-hooks/exhaustive-deps
   // The request opened from a link, until it is decided or left: leaving it
   // tells Agent Chat its review closed, as closing the former dialog did.
   const [linkedId, setLinkedId] = useState<string | null>(null);

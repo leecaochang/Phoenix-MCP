@@ -214,6 +214,38 @@ export function localeNumber(value: number): string {
   return value.toLocaleString(numberLocale, { useGrouping: numberGrouping, maximumSignificantDigits: 21 });
 }
 
+/** An amount of minutes, hours or days in the reader's own words and digits ("1.5 hours"). */
+export function localeDuration(value: number, unit: "minute" | "hour" | "day"): string {
+  try {
+    return value.toLocaleString(numberLocale, { style: "unit", unit, unitDisplay: "long", useGrouping: numberGrouping });
+  } catch {
+    return `${localeNumber(value)} ${unit}`;
+  }
+}
+
+/** A short month and day in the reader's own order, for an axis with one row a day. */
+export function localeMonthDay(ts: number): string {
+  const date = new Date(ts);
+  if (Number.isNaN(date.getTime())) return "";
+  try {
+    return date.toLocaleDateString(getFormatLocale() ?? numberLocale, { month: "numeric", day: "numeric" });
+  } catch {
+    return localeDate(date);
+  }
+}
+
+const ENGLISH_COUNTS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+
+/**
+ * A count of things in running text: zero to nine spelled out in English ("Logged one error"), as the
+ * Guide writes them; any other count, and every count in another language, in the locale's digits.
+ */
+export function localeCount(value: number): string {
+  const english = (pluralLocale ?? "en").toLowerCase().startsWith("en");
+  return english && Number.isInteger(value) && value >= 0 && value < ENGLISH_COUNTS.length
+    ? ENGLISH_COUNTS[value] : localeNumber(value);
+}
+
 /** A file size in the locale's own digits and unit, matching the backend's 1024-byte KB. */
 export function localeFileSize(bytes: number): string {
   const kilo = bytes >= 1024;

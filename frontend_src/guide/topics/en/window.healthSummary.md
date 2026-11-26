@@ -19,13 +19,13 @@ Only you can use your Health access, and other administrators start their own. I
 
 Before the first scan, select the large **{{label:health.scanStart}}** button. If no AI provider account is set up, the window asks you to add one instead, because every scan needs an AI model. After that, select **{{label:health.rescan}}** on the toolbar.
 
-A scan checks the whole home, section by section, and shows each section's progress below a beating heart. Select the heart to cancel the scan. One scan runs at a time for the whole home.
+A scan checks the whole home, category by category, and shows each category's progress below a beating heart. Select the heart to cancel the scan. One scan runs at a time for the whole home.
 
 While the Health model reviews the findings, the heart shows {{label:health.analyzing}} and how far along the review is. Phoenix estimates it from how long the same model took last time. The review often takes a few minutes, and much longer on a model server at home.
 
 Only a scan that finishes replaces the results. If you cancel the scan, the AI model fails, or your Health access ends, the previous results come back and {{label:health.scanFailedLabel}} says why. Cancelling or a model failure also ends your Health access. Phoenix tries a model request once more after a temporary failure, such as a rate limit.
 
-The scan only reads. Each section has up to 90 seconds to finish.
+The scan only reads, and each category has up to 90 seconds to finish.
 
 ## Results {#results}
 
@@ -33,7 +33,7 @@ The tiles show how many open findings have each severity, and how many are {{lab
 
 Under {{label:health.summaryHeading}}, the Health model lists the {{label:health.severityHigh}} and {{label:health.severityMedium}} problems that matter most. Then it lists up to five {{label:health.noteworthy}} things to do. Icons show what each item is about, such as an integration's logo or an automation. The last item says how many problems from the previous scan are gone.
 
-Open **{{label:health.coverage}}** to see how many items each section checked. A section that's {{label:health.coverageOff}} or {{label:health.coverageSkipped}} found nothing this time. One that {{label:health.coverageTimedOut}} keeps its previous findings, marked {{label:health.statusNotScanned}}.
+Open **{{label:health.coverage}}** to see how many items the scan checked in each category. A category shown as {{label:health.coverageOff}} or {{label:health.coverageSkipped}} wasn't checked this time and has no findings. A category shown as {{label:health.coverageTimedOut}} keeps its previous findings, each marked {{label:health.statusNotScanned}}.
 
 Open **{{label:health.sentTitle}}** to see exactly what Phoenix sent to the AI model. The part under {{label:health.sentSummary}} has problem types, counts, and names, but never entity IDs or log text. The part under {{label:health.sentReview}} has names, areas, evidence, and log excerpts, with each email address replaced by "[email]". Phoenix never sends findings about devices MESA prohibits.
 

@@ -30,7 +30,7 @@ While it runs, Phoenix connects only to these places:
 - The AI provider of each account you add, at that provider's addresses.
 - The ESPHome Device Builder that the ESPHome integration uses, on your network.
 - The web address an app names for itself when it signs in with OAuth. After an administrator opens the sign-in request, Phoenix reads the app's name there. Phoenix connects only to a public address, never to one inside your network.
-- `www.home-assistant.io` and `api.osv.dev`, when **{{label:health.sectionOutside}}** is on in the Health Checkup (off by default).
+- `www.home-assistant.io` for Home Assistant's release notes, `api.osv.dev` for known vulnerabilities, and `raw.githubusercontent.com` for the HACS list of removed repositories, only while **{{label:health.sectionOutside}}** is on in the Health Checkup. It's off by default.
 - `download.db-ip.com`, when the Security Checkup and **{{label:health.sectionOutside}}** are both on. Phoenix downloads the location data at most once a month. If a download fails, it tries again the next day.
 
 Installing or updating Phoenix also needs GitHub, and PyPI for its packages.

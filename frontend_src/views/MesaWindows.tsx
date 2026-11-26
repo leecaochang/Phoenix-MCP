@@ -8,6 +8,7 @@
  */
 
 import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { useStickyState } from "../utils/stickySelection";
 import type { MesaProfileScope, MesaSuggestion, MesaValidationIssue } from "../types";
 import { ErrorMsg, Loading, ResultCount } from "../components/common";
 import { MesaIdentity } from "../components/MesaIdentity";
@@ -125,11 +126,12 @@ export function MesaProfilesWindow() {
   const m = useMesa();
   const ensureOpen = useEnsureOpen();
   const suggestions = useWindowToggle("mesaSuggestions");
-  const [search, setSearch] = useState("");
-  const [scope, setScope] = useState("");
-  const [control, setControl] = useState("");
-  const [enforcement, setEnforcement] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  // Filters outlive a reload of the page, kept for this tab.
+  const [search, setSearch] = useStickyState("mesa:search", "");
+  const [scope, setScope] = useStickyState("mesa:scope", "");
+  const [control, setControl] = useStickyState("mesa:control", "");
+  const [enforcement, setEnforcement] = useStickyState("mesa:enforcement", "");
+  const [filtersOpen, setFiltersOpen] = useStickyState("mesa:filtersOpen", false);
   // Importing and exporting both open in place at the top of the list.
   const [importing, setImporting] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);

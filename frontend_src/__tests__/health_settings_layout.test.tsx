@@ -68,7 +68,7 @@ describe("Settings > Health Checkup layout", () => {
     }
     expect(screen.getByRole("heading", { name: "Batteries" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Other checks" })).toBeInTheDocument();
-    const sections = screen.getByText("Sections to scan");
+    const sections = screen.getByText("Categories to scan");
     expect(sections.tagName).toBe("SUMMARY");
     expect(sections.closest("details")).not.toHaveAttribute("open");
     fireEvent.click(sections);

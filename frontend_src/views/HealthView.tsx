@@ -7,33 +7,37 @@
  * Many findings of one kind (statistics, mostly) fold into one row, so a
  * single noisy kind never buries the rest of the report. Findings a reviewing
  * model or an administrator judged normal for the home fold into one Probably
- * Fine row at the end: never hidden, and each can be judged again.
+ * Fine row at the end: never hidden, and each can be judged again. A folded
+ * row opens in place to show each of its findings as a row of its own.
  */
 
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useStickyState } from "../utils/stickySelection";
 import { api, currentHass } from "../api";
 import { BusySelect } from "../components/BusyButton";
 import { ErrorMsg, Loading, ResultCount } from "../components/common";
 import { HealthChart } from "../components/HealthChart";
-import { SubjectIcons } from "../components/HealthSubjectIcon";
-import { compareStrings, displayedLanguage, localeNumber, t, tn } from "../i18n";
-import { localeClock, localePercent, regionName } from "../i18n/format";
+import { HealthHistoryChart } from "../components/HealthHistoryChart";
+import { usePanelDataOrNull } from "../shell/PanelData";
+import { EvidenceGrid } from "../components/EvidenceGrid";
+import { ItemIcon, SubjectIcons } from "../components/HealthSubjectIcon";
+import { compareStrings, displayedLanguage, hasMessage, localeNumber, rawMessage, t, tn } from "../i18n";
+import { localeClock, localeCount, localePercent, regionName } from "../i18n/format";
 import { SEVERITY_ORDER, useHealth, type HealthState } from "../shell/health";
 import { useSettings } from "../shell/settings";
 import { HEALTH_SETTINGS_EVENT } from "../utils/health_bridge";
-import { useOnToolbar, useToolbarTools, type ToolGroup } from "../shell/tools";
-import { InlineTools, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "../shell/windowTools";
+import { useOnToolbar, useToolbarTools, type Tool, type ToolGroup } from "../shell/tools";
+import { InlineTools, WindowToolbar, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "../shell/windowTools";
 import type { AgentCliInstance, EntityTree, HealthExclusions, HealthFinding, HealthPlaces, HealthReport, HealthSeries, HealthSettings } from "../types";
 import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
 import { CopyButton } from "../ui/CopyButton";
 import { Icon, type IconName } from "../ui/Icon";
 import { useClickAway } from "../ui/useClickAway";
 import { Disclosure } from "../ui/Disclosure";
-import { MenuButton, type MenuEntry } from "../ui/Menu";
 import { NumberField } from "../ui/NumberField";
 import { SettingLabel, helpRow } from "../ui/SettingLabel";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
-import { formatDateTime, modelLabel } from "../utils";
+import { formatDate, formatDateTime, modelLabel } from "../utils";
 import { isImeKey } from "../utils/ime";
 import { matchesListSearch } from "../utils/list_search";
 
@@ -67,16 +71,18 @@ export const SECTION_KEYS: Record<string, string> = {
   phoenix: "health.sectionPhoenix",
   apps: "health.sectionApps",
   core_changes: "health.sectionCoreChanges",
+  notices: "health.sectionNotices",
   outside: "health.sectionOutside",
 };
 
 /** The Security Checkup's sections, run only while it is switched on. */
-export const SECURITY_SECTIONS = new Set(["signin", "access", "exposure", "secrets", "phoenix", "apps", "core_changes"]);
+export const SECURITY_SECTIONS = new Set(["signin", "access", "exposure", "secrets", "phoenix", "apps", "core_changes", "notices"]);
 
 const PROBLEM_KEYS: Record<string, string> = {
   references_broken: "health.problemReferencesBroken",
   references_possibly_broken: "health.problemReferencesPossiblyBroken",
   backup_failed: "health.problemBackupFailed",
+  backup_on_server: "health.problemBackupOnServer",
   backup_unreachable: "health.problemBackupUnreachable",
   control_conflict: "health.problemControlConflict",
   control_redundant: "health.problemControlRedundant",
@@ -111,6 +117,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   automation_failing: "health.problemAutomationFailing",
   automation_never_triggered: "health.problemAutomationNeverTriggered",
   automation_idle: "health.problemAutomationIdle",
+  automation_trigger_down: "health.problemAutomationTriggerDown",
   log_errors: "health.problemLogErrors",
   log_warnings: "health.problemLogWarnings",
   crash_recorded: "health.problemCrashRecorded",
@@ -129,6 +136,9 @@ const PROBLEM_KEYS: Record<string, string> = {
   zigbee_mesh_unmapped: "health.problemZigbeeMeshUnmapped",
   zigbee_single_point: "health.problemZigbeeSinglePoint",
   zigbee_weak_link: "health.problemZigbeeWeakLink",
+  zigbee_lopsided_link: "health.problemZigbeeLopsidedLink",
+  zigbee_router_lost: "health.problemZigbeeRouterLost",
+  zigbee_routers_lost_unnamed: "health.problemZigbeeRoutersLostUnnamed",
   zigbee_backup_old: "health.problemZigbeeBackupOld",
   zigbee_backup_none: "health.problemZigbeeBackupNone",
   zigbee_mqtt_backlog: "health.problemZigbeeMqttBacklog",
@@ -176,6 +186,10 @@ const PROBLEM_KEYS: Record<string, string> = {
   integration_auth_provider: "health.problemIntegrationAuthProvider",
   integration_http_middleware: "health.problemIntegrationHttpMiddleware",
   integration_patches_core: "health.problemIntegrationPatchesCore",
+  store_removed: "health.problemStoreRemoved",
+  store_removed_critical: "health.problemStoreRemovedCritical",
+  integration_alert: "health.problemIntegrationAlert",
+  integration_on_removed_list: "health.problemIntegrationOnRemovedList",
   helper_unused: "health.problemHelperUnused",
   script_unused: "health.problemScriptUnused",
   thread_no_credentials: "health.problemThreadNoCredentials",
@@ -186,19 +200,90 @@ const PROBLEM_KEYS: Record<string, string> = {
   thread_router_unconfigured: "health.problemThreadRouterUnconfigured",
 };
 
+/** A whole group's problem in general, for kinds whose one-finding text carries its own numbers or names. */
+const PROBLEM_GROUP_KEYS: Record<string, string> = {
+  references_broken: "health.problemReferencesBrokenGroup",
+  references_possibly_broken: "health.problemReferencesPossiblyBrokenGroup",
+  sensor_no_device_class: "health.problemSensorNoDeviceClassGroup",
+  integration_broken: "health.problemIntegrationBrokenGroup",
+  device_offline: "health.problemDeviceOfflineGroup",
+  integration_devices_offline: "health.problemIntegrationDevicesOfflineGroup",
+  protected_offline: "health.problemProtectedOfflineGroup",
+  device_silent: "health.problemDeviceSilentGroup",
+  device_drop_outs: "health.problemDeviceDropOutsGroup",
+  reading_stuck: "health.problemReadingStuckGroup",
+  reading_impossible: "health.problemReadingImpossibleGroup",
+  battery_empty_soon: "health.problemBatteryEmptySoonGroup",
+  battery_low: "health.problemBatteryLowGroup",
+  battery_low_steady: "health.problemBatteryLowSteadyGroup",
+  problem_reported: "health.problemReportedGroup",
+  update_pending: "health.problemUpdatePendingGroup",
+  firmware_pending: "health.problemFirmwarePendingGroup",
+  automation_failing: "health.problemAutomationFailingGroup",
+  automation_never_triggered: "health.problemAutomationNeverTriggeredGroup",
+  automation_idle: "health.problemAutomationIdleGroup",
+  automation_trigger_down: "health.problemAutomationTriggerDownGroup",
+  log_errors: "health.problemLogErrorsGroup",
+  log_warnings: "health.problemLogWarningsGroup",
+  entity_chatty: "health.problemEntityChattyGroup",
+  disk_low: "health.problemDiskLowGroup",
+  database_large: "health.problemDatabaseLargeGroup",
+  backup_old: "health.problemBackupOldGroup",
+  zigbee_no_routers: "health.problemZigbeeNoRoutersGroup",
+  zigbee_rejoins: "health.problemZigbeeRejoinsGroup",
+  zigbee_chatty: "health.problemZigbeeChattyGroup",
+  zigbee_single_point: "health.problemZigbeeSinglePointGroup",
+  zigbee_weak_link: "health.problemZigbeeWeakLinkGroup",
+  zigbee_lopsided_link: "health.problemZigbeeLopsidedLinkGroup",
+  zigbee_routers_lost_unnamed: "health.problemZigbeeRoutersLostUnnamedGroup",
+  zigbee_backup_old: "health.problemZigbeeBackupOldGroup",
+  zigbee_mqtt_backlog: "health.problemZigbeeMqttBacklogGroup",
+  matter_single_point: "health.problemMatterSinglePointGroup",
+  zwave_dead_long: "health.problemZwaveDeadLongGroup",
+  zwave_single_point: "health.problemZwaveSinglePointGroup",
+  signin_failed: "health.problemSigninFailedGroup",
+  signin_many_admins: "health.problemSigninManyAdminsGroup",
+  signin_addresses_hidden: "health.problemSigninAddressesHiddenGroup",
+  token_unused: "health.problemTokenUnusedGroup",
+  integrations_added: "health.problemIntegrationsAddedGroup",
+  restarts: "health.problemRestartsGroup",
+  secret_in_yaml: "health.problemSecretInYamlGroup",
+  secret_in_url: "health.problemSecretInUrlGroup",
+  phoenix_key_unused: "health.problemPhoenixKeyUnusedGroup",
+  phoenix_oauth_unused: "health.problemPhoenixOauthUnusedGroup",
+  package_vulnerable: "health.problemPackageVulnerableGroup",
+  helper_unused: "health.problemHelperUnusedGroup",
+  script_unused: "health.problemScriptUnusedGroup",
+  thread_preferred_unseen: "health.problemThreadPreferredUnseenGroup",
+  thread_single_router: "health.problemThreadSingleRouterGroup",
+  thread_networks_split: "health.problemThreadNetworksSplitGroup",
+};
+
+/** A battery's steps: the rule's three, and the two the review may settle "charge or replace" with. */
+const BATTERY_STEPS = new Set(["replace_battery", "charge_battery", "charge_or_replace_battery"]);
+const BATTERY_ANSWERS = new Set(["replace_battery", "charge_battery"]);
+
 const MANUAL_KEYS: Record<string, string> = {
   device_visit: "health.manualDeviceVisit",
   replace_battery: "health.manualReplaceBattery",
+  charge_battery: "health.manualChargeBattery",
+  charge_or_replace_battery: "health.manualChargeOrReplaceBattery",
   yaml_edit: "health.manualYamlEdit",
   sign_in: "health.manualSignIn",
   remove_in_ha: "health.manualRemoveInHa",
   free_space: "health.manualFreeSpace",
-  open_in_ha: "health.manualOpenInHa",
   battery_too_low_for_firmware: "health.manualBatteryTooLow",
   no_fix: "health.manualNoFix",
   check_backups: "health.manualCheckBackups",
+  backup_set_up: "health.manualBackupSetUp",
+  backup_turn_on: "health.manualBackupTurnOn",
+  backup_check_schedule: "health.manualBackupCheckSchedule",
+  backup_see_failure: "health.manualBackupSeeFailure",
+  backup_location_offline: "health.manualBackupLocationOffline",
+  backup_store_elsewhere: "health.manualBackupStoreElsewhere",
   zigbee2mqtt_setting: "health.manualZigbee2mqttSetting",
   check_zigbee2mqtt: "health.manualCheckZigbee2mqtt",
+  zigbee_repair_router: "health.manualZigbeeRepairRouter",
   check_mqtt_broker: "health.manualCheckMqttBroker",
   check_signins: "health.manualCheckSignins",
   network_settings: "health.manualNetworkSettings",
@@ -225,6 +310,12 @@ const MANUAL_KEYS: Record<string, string> = {
   review_app: "health.manualReviewApp",
   app_port: "health.manualAppPort",
   review_integration_change: "health.manualReviewIntegrationChange",
+  review_integration_update: "health.manualReviewIntegrationUpdate",
+  uninstall_from_marketplace: "health.manualUninstallFromMarketplace",
+  uninstall_from_hacs: "health.manualUninstallFromHacs",
+  confirm_critical_removal: "health.manualConfirmCriticalRemoval",
+  read_alert: "health.manualReadAlert",
+  remove_custom_integration: "health.manualRemoveCustomIntegration",
   zwave_ping: "health.manualZwavePing",
   zwave_usb: "health.manualZwaveUsb",
 };
@@ -300,9 +391,30 @@ function textParams(params: Record<string, unknown>): Record<string, string> {
 }
 
 /** The finding's problem in one line, from its code and parameters. */
+/** A row name inside a sentence: a spelled-out count that opens it goes back to lower case ("Expand nine findings"). */
+function midSentence(name: string): string {
+  return /^(Zero|One|Two|Three|Four|Five|Six|Seven|Eight|Nine) /.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name;
+}
+
+/** A counted sentence with its count spelled out where the Guide would ("Nine findings", "Logged one error"). */
+function counted(key: string, value: number, params: Record<string, string> = {}): string {
+  const word = localeCount(value);
+  const text = tn(key, value, { ...params, count: word });
+  return word !== localeNumber(value) && text.startsWith(word) ? word.charAt(0).toUpperCase() + text.slice(1) : text;
+}
+
+/** The parameter a problem's plural text counts by, where it is not "count". */
+const PLURAL_PARAMS: Record<string, string> = { log_errors: "errors", log_warnings: "warnings" };
+
 export function problemText(finding: Pick<HealthFinding, "problem" | "params">): string {
   const key = PROBLEM_KEYS[finding.problem];
-  return key ? t(key, textParams(finding.params ?? {})) : finding.problem;
+  if (!key) return finding.problem;
+  const params = textParams(finding.params ?? {});
+  // A text with plural forms counts its own noun ("References 4 missing entities", "Logged 1 error").
+  const count = finding.params?.[PLURAL_PARAMS[finding.problem] ?? "count"];
+  return typeof count === "number" && hasMessage(`${key}.other`)
+    ? counted(key, count, params)
+    : t(key, params);
 }
 
 function FineChip() {
@@ -333,6 +445,14 @@ interface Row {
   area: string | null;
   since: string | null;
   members: HealthFinding[];
+  /** Judged probably fine: the Probably Fine row and each finding in it. */
+  fine?: boolean;
+}
+
+/** One finding as a row of its own, alone or under the folded row that holds it. */
+function findingRow(f: HealthFinding): Row {
+  return { key: f.ref, severity: f.severity, section: f.section, problem: f.problem, name: f.name, area: f.area, since: f.since,
+    members: [f], fine: f.verdict === "expected" };
 }
 
 function rowsOf(findings: HealthFinding[]): Row[] {
@@ -347,22 +467,32 @@ function rowsOf(findings: HealthFinding[]): Row[] {
     if (members.length > GROUP_AT) {
       const worst = members.reduce((a, b) => (SEVERITY_ORDER[a.severity] <= SEVERITY_ORDER[b.severity] ? a : b));
       rows.push({ key: `group:${kind}`, severity: worst.severity, section: worst.section, problem: worst.problem,
-        name: tn("health.groupName", members.length), area: null, since: null, members });
+        name: counted("health.groupName", members.length), area: null, since: null, members });
     } else {
-      rows.push(...members.map((f) => ({ key: f.ref, severity: f.severity, section: f.section, problem: f.problem,
-        name: f.name, area: f.area, since: f.since, members: [f] })));
+      rows.push(...members.map(findingRow));
     }
   }
   if (fine.length) {
-    rows.push({ key: FINE_KEY, severity: "low", section: "", problem: "", name: tn("health.fineGroupName", fine.length),
-      area: null, since: null, members: fine });
+    rows.push({ key: FINE_KEY, severity: "low", section: "", problem: "", name: counted("health.fineGroupName", fine.length),
+      area: null, since: null, members: fine, fine: true });
   }
   return rows;
 }
 
+/**
+ * What several findings of one kind have in common: their text when every one says the same, else the
+ * kind's general text (one finding's numbers would misstate the rest), else what the row holds.
+ */
+function groupProblemText(members: HealthFinding[]): string {
+  const texts = new Set(members.map(problemText));
+  if (texts.size === 1) return [...texts][0];
+  const general = PROBLEM_GROUP_KEYS[members[0].problem];
+  return general ? t(general) : t("health.groupProblem");
+}
+
 function rowProblem(row: Row): string {
   if (row.key === FINE_KEY) return t("health.fineGroupProblem");
-  return row.members.length > 1 ? t("health.groupProblem") : problemText(row.members[0]);
+  return row.members.length === 1 ? problemText(row.members[0]) : groupProblemText(row.members);
 }
 
 function statusText(finding: HealthFinding): string {
@@ -480,7 +610,7 @@ function HealthSummaryCard({ report, total }: { report: HealthReport; total: num
   return (
     <section className="phx-health-summary-card" aria-labelledby="health-summary-heading" data-guide="window.healthSummary#results">
       <h3 className="phx-health-summary-title" id="health-summary-heading">{t("health.summaryHeading")}</h3>
-      <p className="phx-health-summary-total">{tn("health.findingsTotal", total, { count: localeNumber(total) })}</p>
+      <p className="phx-health-summary-total">{counted("health.findingsTotal", total)}</p>
       {groups.length > 0 && <>
         <h4 className="phx-health-notable">{t("health.notableFindings")}</h4>
         {groups.map((group) => (
@@ -505,7 +635,7 @@ function HealthSummaryCard({ report, total }: { report: HealthReport; total: num
         <ul className="phx-health-notable-items phx-health-gone">
           <li>
             <span className="phx-subject-icons" data-slots={2}><span className="phx-subject-icon"><Icon name="success" size={16} /></span></span>
-            <span>{tn("health.resolvedCount", gone, { count: localeNumber(gone) })}</span>
+            <span>{counted("health.resolvedCount", gone)}</span>
           </li>
         </ul>
       )}
@@ -603,7 +733,7 @@ function TriageNote({ report }: { report: HealthReport | null }) {
   if (!(triage.unjudged ?? 0) && !(triage.causes?.length ?? 0)) return null;
   return (
     <div className="phx-health-triage" data-guide="window.healthSummary#review">
-      {(triage.unjudged ?? 0) > 0 && <p className="conversation-secondary">{tn("health.triageUnjudged", triage.unjudged ?? 0)}</p>}
+      {(triage.unjudged ?? 0) > 0 && <p className="conversation-secondary">{counted("health.triageUnjudged", triage.unjudged ?? 0)}</p>}
       {(triage.causes?.length ?? 0) > 0 && (
         <section className="phx-health-causes" aria-labelledby="health-causes-title">
           <h4 className="phx-health-heading" id="health-causes-title">{t("health.causesTitle")}</h4>
@@ -611,7 +741,7 @@ function TriageNote({ report }: { report: HealthReport | null }) {
             <div key={i} className="phx-health-cause">
               <p className="phx-health-cause-text"><SubjectIcons findings={cause.refs.map((ref) => byRef.get(ref)).filter((f): f is HealthFinding => !!f)} /><strong>{cause.cause}</strong></p>
               <details>
-                <summary>{tn("health.causeFindings", cause.refs.length)}</summary>
+                <summary>{counted("health.causeFindings", cause.refs.length)}</summary>
                 <ul className="phx-health-cause-findings">
                   {cause.refs.map((ref) => {
                     const member = byRef.get(ref);
@@ -628,6 +758,61 @@ function TriageNote({ report }: { report: HealthReport | null }) {
 }
 
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+/** From this many affected devices on, they scroll in a grid instead of a list. */
+const LONG_AFFECTS = 8;
+/** Evidence that only repeats the affected devices, which the finding already lists and links. */
+const AFFECTS_REPEATED = new Set(["cut_off", "behind_it", "routed_through_it"]);
+/** An entity ID inside a sentence: a domain, a dot and an object id. */
+const ENTITY_IN_TEXT = /\b([a-z][a-z0-9_]*\.[a-z0-9_]+)\b/g;
+
+function liveStates(): Record<string, { attributes?: Record<string, unknown> }> {
+  return (currentHass() as { states?: Record<string, { attributes?: Record<string, unknown> }> } | null)?.states ?? {};
+}
+
+/**
+ * An entity as a reference: a live one by its name, linked to its settings in Home Assistant; a missing
+ * one by its ID. Its ID can be copied either way, since a missing one is what an editor needs to find.
+ */
+function EntityRef({ id }: { id: string }) {
+  const state = liveStates()[id];
+  const path = `/config/entities?search=${encodeURIComponent(id)}`;
+  const name = typeof state?.attributes?.friendly_name === "string" ? state.attributes.friendly_name : "";
+  // A live entity by its name, linked, its ID on hover and to copy; a missing one by the ID it was.
+  return (
+    <span className="phx-health-entity-ref">
+      {state
+        ? <a href={path} title={id} onClick={(event) => openHaPage(event.nativeEvent, path)} data-help="help.healthEntityLink">{name || id}</a>
+        : <code>{id}</code>}
+      <CopyButton text={id} label={t("health.copyEntityId")} help="help.healthCopyEntityId" />
+    </span>
+  );
+}
+
+/** A sentence with each entity ID in it as a reference: an ID of a domain this home has, live or gone. */
+/** Home Assistant's entity domains, so an entity ID in a sentence is told from a version or a file name. */
+const ENTITY_DOMAINS = new Set([
+  "ai_task", "air_quality", "alarm_control_panel", "assist_satellite", "automation", "binary_sensor", "button",
+  "calendar", "camera", "climate", "conversation", "counter", "cover", "date", "datetime", "device_tracker", "event",
+  "fan", "geo_location", "group", "humidifier", "image", "image_processing", "infrared", "input_boolean",
+  "input_button", "input_datetime", "input_number", "input_select", "input_text", "lawn_mower", "light", "lock",
+  "media_player", "notify", "number", "persistent_notification", "person", "plant", "proximity", "radio_frequency",
+  "remote", "scene", "schedule", "script", "select", "sensor", "siren", "stt", "sun", "switch", "tag", "text",
+  "time", "timer", "todo", "tts", "update", "vacuum", "valve", "wake_word", "water_heater", "weather", "zone",
+]);
+
+function LinkedText({ text }: { text: string }) {
+  const domains = new Set([...ENTITY_DOMAINS, ...Object.keys(liveStates()).map((id) => id.split(".", 1)[0])]);
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(ENTITY_IN_TEXT)) {
+    const id = match[1];
+    if (!domains.has(id.split(".", 1)[0])) continue;
+    parts.push(text.slice(last, match.index), <EntityRef key={`${id}-${match.index}`} id={id} />);
+    last = (match.index ?? 0) + id.length;
+  }
+  parts.push(text.slice(last));
+  return <>{parts}</>;
+}
 
 /** Opens a Home Assistant page inside Home Assistant, as its own links do. */
 function openHaPage(event: MouseEvent, path: string) {
@@ -638,34 +823,52 @@ function openHaPage(event: MouseEvent, path: string) {
 }
 
 /**
- * What a finding's copy button copies: an entity ID where there is one (an automation, script or scene
- * found by its config id is looked up in Home Assistant's states), else a device's ID, else the
- * object's own id, such as a dashboard's path. Nothing for people, sign-ins or tokens.
+ * The entity a finding is about, if any: its own entity ID, or the entity of an automation, script or
+ * scene found by its config id in Home Assistant's states.
+ */
+function entityOf(finding: HealthFinding): string | null {
+  const id = finding.object_id;
+  if (!id) return null;
+  if (ENTITY_ID.test(id)) return id;
+  if (!["automation", "script", "scene"].includes(finding.object_kind)) return null;
+  const states = (currentHass() as { states?: Record<string, { attributes?: Record<string, unknown> }> } | null)?.states ?? {};
+  const direct = `${finding.object_kind}.${id}`;
+  return (finding.object_kind === "script" && states[direct] ? direct
+    : Object.keys(states).find((entityId) => entityId.startsWith(`${finding.object_kind}.`) && states[entityId].attributes?.id === id)) ?? null;
+}
+
+/**
+ * What a finding's copy button copies: an entity ID where there is one, else a device's ID, else the
+ * object's own id, such as a dashboard's path. Nothing for people, sign-ins or tokens, nor for Home
+ * Assistant as a whole, whose ids (restarts, fault_log) are Phoenix's own names.
  */
 function copyTarget(finding: HealthFinding): { text: string; label: string } | null {
   const id = finding.object_id;
-  if (!id || SECURITY_SECTIONS.has(finding.section) || finding.agent_hidden) return null;
-  if (ENTITY_ID.test(id)) return { text: id, label: t("health.copyEntityId") };
+  if (!id || SECURITY_SECTIONS.has(finding.section) || finding.agent_hidden || finding.object_kind === "system") return null;
+  const entity = entityOf(finding);
+  if (entity) return { text: entity, label: t("health.copyEntityId") };
   if (finding.object_kind === "device") return { text: id, label: t("health.copyDeviceId") };
-  if (["automation", "script", "scene"].includes(finding.object_kind)) {
-    const states = (currentHass() as { states?: Record<string, { attributes?: Record<string, unknown> }> } | null)?.states ?? {};
-    const direct = `${finding.object_kind}.${id}`;
-    const entity = finding.object_kind === "script" && states[direct] ? direct
-      : Object.keys(states).find((entityId) => entityId.startsWith(`${finding.object_kind}.`) && states[entityId].attributes?.id === id);
-    if (entity) return { text: entity, label: t("health.copyEntityId") };
-  }
   return { text: id, label: t("health.copyId") };
 }
 
-/** A finding's name, linked to where Home Assistant shows it, with a copy button for its ID. */
-function FindingName({ finding }: { finding: HealthFinding }) {
+/** The Phoenix access key a finding is about, for opening it in Access Keys; null for any other finding. */
+function accessKeyOf(finding: HealthFinding): string | null {
+  return finding.section === "phoenix" && finding.object_kind === "access_key" ? finding.object_id.split(":")[0] || null : null;
+}
+
+/** A finding's name, linked to where Home Assistant shows it (or, for a Phoenix key, to the key in Access
+ * Keys), with a copy button for its ID. */
+function FindingName({ finding, icon = false, onOpen }: { finding: HealthFinding; icon?: boolean; onOpen?: () => void }) {
   const path = haPath(finding);
   const copy = copyTarget(finding);
   return (
     <span className="phx-health-finding-ref">
+      {icon && <ItemIcon finding={finding} entityId={entityOf(finding)} />}
       {path
         ? <a href={path} onClick={(event) => openHaPage(event.nativeEvent, path)}>{finding.name || finding.object_id}</a>
-        : <span>{finding.name || finding.object_id}</span>}
+        : onOpen
+          ? <a href="#" data-help="help.healthViewAccessKey" onClick={(event) => { event.preventDefault(); onOpen(); }}>{finding.name || finding.object_id}</a>
+          : <span>{finding.name || finding.object_id}</span>}
       {copy && <CopyButton text={copy.text} label={copy.label} help="help.healthCopyEntityId" />}
     </span>
   );
@@ -747,6 +950,7 @@ export function HealthSummaryWindow() {
                     {t(COVERAGE_KEYS[cover.status] ?? "health.coverageScanned")}
                     {cover.reason && COVERAGE_REASON_KEYS[cover.reason] ? ` ${t(COVERAGE_REASON_KEYS[cover.reason])}` : ""}
                     {cover.checked ? ` ${t("health.coverageChecked", { count: localeNumber(cover.checked) })}` : ""}
+                    {cover.not_checked ? ` ${t("health.coverageNotChecked", { count: localeNumber(cover.not_checked) })}` : ""}
                   </dd>
                 </div>
               ))}
@@ -789,15 +993,16 @@ export function HealthFindingsWindow() {
   const ignoredWindow = useWindowToggle("healthIgnored", true);
   const exclusionsWindow = useWindowToggle("healthExclusions", true);
   const settingsWindow = useWindowToggle("settingsHealth", true);
-  const [section, setSection] = useState("");
+  // Filters outlive a reload of the page, kept for this tab.
+  const [section, setSection] = useStickyState("health:section", "");
   // Shared with Health Summary, whose tiles show one severity here.
   const severity = h?.findingsSeverity ?? "";
   const setSeverity = (value: string) => h?.setFindingsSeverity(value);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useStickyState("health:search", "");
   const filtersOpen = !!h?.findingsFiltersOpen;
   const setFiltersOpen = (open: boolean | ((was: boolean) => boolean)) => h?.setFindingsFiltersOpen(typeof open === "function" ? open(filtersOpen) : open);
-  const [selecting, setSelecting] = useState(false);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
+  // Folded rows open to show each finding they hold.
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const filtersApply = !useOnToolbar() || filtersOpen;
   const activeFilters = filtersApply ? (section ? 1 : 0) + (severity ? 1 : 0) + (search.trim() ? 1 : 0) : 0;
   // A tile chosen in Health Summary shows its severity alone, so the other filters clear.
@@ -815,9 +1020,7 @@ export function HealthFindingsWindow() {
     tools: [
       { id: "filters", label: activeFilters ? t("logs.filtersCount", { count: localeNumber(activeFilters) }) : t("logs.filters"), short: t("logs.filters"),
         icon: "filter", help: "help.filters", pressed: filtersOpen, badge: activeFilters || undefined, onSelect: () => setFiltersOpen((open) => !open) },
-      // Selecting needs findings from a finished scan; Ignored Findings needs one ignored, or its window open.
-      ...(h.report?.scan ? [{ id: "select", label: t("health.selectMany"), icon: "selectMultiple" as IconName, help: "help.healthSelectMany", pressed: selecting,
-        onSelect: () => { setSelecting((on) => !on); setPicked(new Set()); } }] : []),
+      // Ignored Findings needs one ignored, or its window open.
       ...(h.report?.findings.some((f) => f.ignored) || ignoredWindow?.open ? [{ id: "ignored", label: t("health.ignoredTitle"), icon: "ignore" as IconName,
         help: "help.healthIgnoredOpen", pressed: !!ignoredWindow?.open, onSelect: () => ignoredWindow?.toggle() }] : []),
       { id: "exclusions", label: t("health.exclusionsTitle"), icon: "clearFilters", help: "help.healthExclusionsOpen", pressed: !!exclusionsWindow?.open, onSelect: () => exclusionsWindow?.toggle() },
@@ -839,8 +1042,8 @@ export function HealthFindingsWindow() {
   if (h.scanning) return <p className="audit-empty">{t("health.whileScanning")}</p>;
   const showFilters = !onToolbar || filtersOpen;
   const columns: Column<Row>[] = [
-    { id: "severity", label: t("health.colSeverity"), width: 110, sortValue: (r) => (r.key === FINE_KEY ? 4 : SEVERITY_ORDER[r.severity] ?? 3),
-      cell: (r) => (r.key === FINE_KEY ? <FineChip /> : <SeverityChip severity={r.severity} />) },
+    { id: "severity", label: t("health.colSeverity"), width: 110, sortValue: (r) => (r.fine ? 4 : SEVERITY_ORDER[r.severity] ?? 3),
+      cell: (r) => (r.fine ? <FineChip /> : <SeverityChip severity={r.severity} />) },
     { id: "section", label: t("health.colSection"), width: 140, sortValue: (r) => sectionLabel(r.section), cell: (r) => sectionLabel(r.section) },
     { id: "name", label: t("health.colItem"), width: 220, maxWidth: 360, sortValue: (r) => r.name, title: (r) => r.name, cell: (r) => r.name },
     { id: "problem", label: t("health.colProblem"), width: 280, maxWidth: 480, sortValue: (r) => rowProblem(r), title: (r) => rowProblem(r), cell: (r) => rowProblem(r) },
@@ -848,7 +1051,7 @@ export function HealthFindingsWindow() {
     { id: "status", label: t("health.colStatus"), width: 120, sortValue: (r) => (r.members.length === 1 ? statusText(r.members[0]) : ""),
       cell: (r) => (r.members.length === 1 ? statusText(r.members[0]) : "") },
   ];
-  const pickedFindings = rows.filter((r) => picked.has(r.key)).flatMap((r) => r.members).filter((f) => !f.agent_hidden);
+  const children = (r: Row): Row[] | null => (r.members.length > 1 ? r.members.map(findingRow) : null);
   return (
     <div className="phx-list-view phx-health-findings">
       {!onToolbar && <InlineTools groups={groups} />}
@@ -869,36 +1072,29 @@ export function HealthFindingsWindow() {
             placeholder={t("health.search")} aria-label={t("health.search")} data-help="help.healthSearch" />
         </div>
       </div>
-      {selecting && (
-        <div className="phx-health-batch">
-          <ActionButton icon="askAgent" label={t("health.askSelected", { count: localeNumber(pickedFindings.length) })} help="help.healthAskSelected"
-            disabled={!pickedFindings.length || !!h.scanning} onClick={() => h.askAgent(pickedFindings)} />
-        </div>
-      )}
       {h.loading && !h.report && <Loading />}
       <div className="changes-table" data-guide="window.healthFindings#list">
         <ConfigTable
           id="healthFindings"
           label={t("health.findings")}
           defaultSort={{ column: "severity", dir: "asc" }}
+          thenBy={["severity", "section", "name", "problem"]}
           columns={columns}
           rows={rows}
           rowKey={(r) => r.key}
           selectedKey={h.selectedRef}
           onSelect={(r) => { h.select(r.key); ensureOpen("healthDetails"); }}
-          rowLabel={(r) => (r.key === FINE_KEY ? [t("health.verdictExpected"), r.name] : [t(SEVERITY_KEYS[r.severity]), sectionLabel(r.section), r.name, rowProblem(r)]).join(t("common.listSeparator"))}
+          onOrder={(shown) => h.setOrder(shown.map((r) => r.key))}
+          rowLabel={(r) => (r.key === FINE_KEY ? [t("health.verdictExpected"), r.name]
+            : [r.fine ? t("health.verdictExpected") : t(SEVERITY_KEYS[r.severity]), sectionLabel(r.section), r.name, rowProblem(r)]).join(t("common.listSeparator"))}
           rowHelp="help.healthRow"
-          selection={selecting ? {
-            picked,
-            selectable: (r) => r.members.some((f) => !f.agent_hidden),
-            onToggle: (key) => setPicked((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; }),
-            onToggleAll: () => setPicked((prev) => (rows.length > 0 && rows.every((r) => prev.has(r.key)) ? new Set() : new Set(rows.map((r) => r.key)))),
-            all: rows.length > 0 && rows.every((r) => picked.has(r.key)),
-            label: (r) => r.name,
-            allLabel: t("health.pickAll"),
-            help: "help.healthPick",
-            allHelp: "help.healthPickAll",
-          } : undefined}
+          expand={{
+            children,
+            open: expanded,
+            onToggle: (key) => setExpanded((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; }),
+            label: (r, open) => t(open ? "health.collapseRow" : "health.expandRow", { name: midSentence(r.name) }),
+            help: "help.healthExpandRow",
+          }}
           empty={h.loading ? null : <p className="audit-empty">{h.report?.scan ? t("health.noFindings") : t("health.neverScanned")}</p>}
         />
       </div>
@@ -942,6 +1138,12 @@ function haPath(finding: HealthFinding): string | null {
     return typeof page === "string" && page.startsWith("/") ? page : null;
   }
   if (finding.section === "core_changes") return `/config/integrations/integration/${id}`;
+  if (finding.section === "notices") {
+    // A removed repository's page in the store that installed it; an alert, and a critical removal the
+    // store already made, wait in Repairs.
+    const page = finding.evidence?.page;
+    return typeof page === "string" && page.startsWith("/") ? page : "/config/repairs";
+  }
   if (SECURITY_SECTIONS.has(finding.section)) {
     // Where Home Assistant shows people, sessions and its own settings.
     if (finding.object_kind === "user") return "/config/users";
@@ -959,6 +1161,7 @@ function haPath(finding: HealthFinding): string | null {
     }
   }
   if (finding.object_kind === "package") return "/config/integrations/dashboard";
+  if (finding.section === "outside" && finding.object_kind === "integration") return `/config/integrations/integration/${id}`;
   if (finding.section === "radio" && finding.object_kind === "system") {
     // A network as a whole: its own page in Home Assistant, never the log.
     if (finding.object_id.startsWith("thread")) return "/config/thread";
@@ -972,7 +1175,7 @@ function haPath(finding: HealthFinding): string | null {
     case "automation": case "script": case "scene": return editorPath(finding.object_kind, finding.object_id);
     case "repair": return "/config/repairs";
     case "statistic": return "/developer-tools/statistics";
-    case "logger": case "system": return finding.object_id === "backup" ? "/config/backup" : "/config/logs";
+    case "logger": case "system": return finding.object_id === "backup" || finding.object_id === "backup_storage" ? "/config/backup" : "/config/logs";
     case "entity": return `/config/entities?search=${id}`;
     default: return null;
   }
@@ -999,11 +1202,15 @@ const EVIDENCE_KEYS: Record<string, string> = {
   missing_entities: "health.evidenceMissingEntities",
   similar_entities: "health.evidenceSimilarEntities",
   card_paths: "health.evidenceCardPaths",
+  card_locations: "health.evidenceCardLocations",
   backup_name: "health.evidenceBackupName",
   backup_locations: "health.evidenceBackupLocations",
   backup_destinations: "health.evidenceBackupDestinations",
   unreadable_locations: "health.evidenceUnreadableLocations",
   lqi: "health.evidenceLqi",
+  neighbor: "health.evidenceNeighbor",
+  hears_lqi: "health.evidenceHearsLqi",
+  heard_lqi: "health.evidenceHeardLqi",
   rssi: "health.evidenceRssi",
   map_taken: "health.evidenceMapTaken",
   leaves: "health.evidenceLeaves",
@@ -1016,6 +1223,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   channel: "health.evidenceChannel",
   queued: "health.evidenceQueued",
   last_triggered: "health.evidenceLastTriggered",
+  triggers_down: "health.evidenceTriggersDown",
   addresses: "health.evidenceAddresses",
   address: "health.evidenceAddress",
   login_attempts_threshold: "health.evidenceLoginThreshold",
@@ -1028,6 +1236,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   created: "health.evidenceCreated",
   added: "health.evidenceAdded",
   integrations: "health.evidenceIntegrations",
+  runs: "health.evidenceRuns",
   restarts: "health.evidenceRestarts",
   crashed: "health.evidenceCrashed",
   networks: "health.evidenceNetworks",
@@ -1047,6 +1256,8 @@ const EVIDENCE_KEYS: Record<string, string> = {
   unusual: "health.evidenceUnusual",
   proxy_addresses: "health.evidenceProxyAddresses",
   repository: "health.evidenceRepository",
+  removal_record: "health.evidenceRemovalRecord",
+  alert: "health.evidenceAlert",
   app_state: "health.evidenceAppState",
   rating: "health.evidenceRating",
   powers: "health.evidencePowers",
@@ -1054,6 +1265,8 @@ const EVIDENCE_KEYS: Record<string, string> = {
   version: "health.evidenceVersion",
   codeowners: "health.evidenceCodeowners",
   documentation: "health.evidenceDocumentation",
+  built_in: "health.evidenceBuiltIn",
+  shares_code_owner: "health.evidenceSharesCodeOwner",
   built_in_codeowners: "health.evidenceBuiltInCodeowners",
   built_in_quality: "health.evidenceBuiltInQuality",
   config_entries: "health.evidenceConfigEntries",
@@ -1108,24 +1321,77 @@ function placeText(value: unknown): string {
     .filter(Boolean).join(t("common.listSeparator"));
 }
 
-function evidenceValue(key: string, value: unknown) {
+/** More items than this, and a plain list becomes a scrolling grid. */
+const LONG_LIST = 8;
+/** Evidence lists drawn their own way, never as a plain list. */
+const SHAPED_LISTS = new Set(["drivers", "spells", "lines", "unusual", "locations", "powers", "samples"]);
+
+/** A plain list too long to show whole: it scrolls in a grid that takes the room the window has left. */
+function isLongList(key: string, value: unknown): value is unknown[] {
+  return Array.isArray(value) && value.length > LONG_LIST && !SHAPED_LISTS.has(key);
+}
+
+/**
+ * A log excerpt with each device of the integration that logged it named by a link to that device's page.
+ * Home Assistant's log page has no address for one entry, so the device is the closest page to open.
+ */
+function LogSample({ text, integration }: { text: string; integration?: string }) {
+  const hass = currentHass() as { devices?: Record<string, { name?: string | null; name_by_user?: string | null }>;
+    entities?: Record<string, { platform?: string; device_id?: string | null }> } | null;
+  const names = new Map<string, string>();
+  if (integration && hass?.devices && hass.entities) {
+    const ids = new Set(Object.values(hass.entities).filter((e) => e.platform === integration && e.device_id).map((e) => e.device_id as string));
+    for (const id of ids) {
+      const device = hass.devices[id];
+      for (const name of [device?.name_by_user, device?.name]) if (name && name.length >= 3) names.set(name, id);
+    }
+  }
+  if (!names.size) return <pre className="phx-health-sample">{text}</pre>;
+  // Longest names first, so "Lock (690D)" wins over "Lock".
+  const pattern = new RegExp([...names.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    const path = `/config/devices/device/${encodeURIComponent(names.get(match[0])!)}`;
+    parts.push(text.slice(last, match.index),
+      <a key={match.index} href={path} onClick={(event) => openHaPage(event.nativeEvent, path)}>{match[0]}</a>);
+    last = (match.index ?? 0) + match[0].length;
+  }
+  parts.push(text.slice(last));
+  return <pre className="phx-health-sample">{parts}</pre>;
+}
+
+function evidenceValue(key: string, value: unknown, finding?: HealthFinding) {
+  if (key === "missing_entities" && Array.isArray(value)) {
+    return <ul className="phx-health-entity-list">{value.map((id) => <li key={String(id)}><EntityRef id={String(id)} /></li>)}</ul>;
+  }
   if (key === "release_url") {
     return typeof value === "string" && /^https?:\/\//.test(value)
       ? <a href={value} target="_blank" rel="noopener noreferrer" data-help="help.healthReleaseNotes">{value}</a>
       : null;
   }
+  // A manifest's documentation and the built-in's page are links; a scan from before kept the host alone.
+  if ((key === "documentation" || key === "built_in") && typeof value === "string" && value.startsWith("https://")) {
+    return <a href={value} target="_blank" rel="noopener noreferrer">{value.replace(/^https:\/\//, "").replace(/\/$/, "")}</a>;
+  }
+  // A code owner is a GitHub user or team, linked to its page there.
+  if ((key === "codeowners" || key === "built_in_codeowners") && Array.isArray(value)) {
+    return <ul>{value.map((owner) => {
+      const name = String(owner).replace(/^@/, "");
+      const [org, team] = name.split("/");
+      const href = team ? `https://github.com/orgs/${encodeURIComponent(org)}/teams/${encodeURIComponent(team)}` : `https://github.com/${encodeURIComponent(name)}`;
+      return <li key={name}><a href={href} target="_blank" rel="noopener noreferrer">{String(owner)}</a></li>;
+    })}</ul>;
+  }
+  if (key === "removal_record") {
+    return typeof value === "string" && value.startsWith("https://")
+      ? <a href={value} target="_blank" rel="noopener noreferrer" data-help="help.healthRemovalRecord">{value}</a>
+      : null;
+  }
   if ((key === "last_automatic_backup" || key === "last_attempt" || key === "map_taken" || key === "last_backup" || key === "last_triggered"
     || key === "last_used" || key === "signed_in" || key === "created" || key === "added" || key === "last_seen")
     && typeof value === "string") return formatDateTime(value);
-  if (key === "drivers" && Array.isArray(value)) {
-    // Each automation, what it does to the device, through what, and when it runs.
-    return <ul>{value.map((row, i) => {
-      const item = (row ?? {}) as { by?: unknown; action?: unknown; via?: unknown; when?: unknown };
-      const when = Array.isArray(item.when) ? item.when.map(String).join(t("common.listSeparator")) : "";
-      return <li key={i}>{t("common.labelValue", { label: String(item.by ?? ""), value: String(item.action ?? "") })}
-        {item.via ? ` (${String(item.via)})` : ""}{when ? `${t("common.listSeparator")}${when}` : ""}</li>;
-    })}</ul>;
-  }
+  if (key === "drivers" && Array.isArray(value)) return <DriverList rows={value} />;
   if (key === "spells" && Array.isArray(value)) {
     return <ul>{value.map((spell, i) => Array.isArray(spell) && (
       <li key={i}>{t("health.evidenceSpell", { from: formatDateTime(String(spell[0])), to: formatDateTime(String(spell[1])) })}</li>
@@ -1152,57 +1418,334 @@ function evidenceValue(key: string, value: unknown) {
   if (key === "powers" && Array.isArray(value)) {
     return <ul>{value.map((item) => <li key={String(item)}>{POWER_KEYS[String(item)] ? t(POWER_KEYS[String(item)]) : String(item)}</li>)}</ul>;
   }
+  // A Zigbee link's other end: a device by name, or the coordinator, which has no device of its own.
+  if (key === "neighbor" && value === "coordinator") return t("health.zigbeeCoordinator");
+  // The device at a link's other end, linked to its page with its ID to copy.
+  if (key === "neighbor" && typeof value === "string" && typeof finding?.evidence?.neighbor_id === "string") {
+    return <DeviceRef id={finding.evidence.neighbor_id} name={value} />;
+  }
   if (key === "app_state" && typeof value === "string") return APP_STATE_KEYS[value] ? t(APP_STATE_KEYS[value]) : value;
   if (key === "rating" && typeof value === "number") return t("health.ratingOutOf", { rating: value });
   if (key === "lost_share" && typeof value === "number") return t("health.percentValue", { percent: Math.round(value * 100) });
-  if ((key === "restarts" || key === "crashed") && Array.isArray(value)) {
-    return <ul>{value.map((item, i) => <li key={i}>{formatDateTime(String(item))}</li>)}</ul>;
-  }
   if (Array.isArray(value)) {
-    return key === "samples"
-      ? <>{value.map((line, i) => <pre key={i} className="phx-health-sample">{String(line)}</pre>)}</>
-      : <ul>{value.map((item, i) => <li key={i}>{String(item)}</li>)}</ul>;
+    if (key === "samples") {
+      const integration = finding?.object_kind === "logger" ? finding.object_id : undefined;
+      return <>{value.map((line, i) => <LogSample key={i} text={String(line)} integration={integration} />)}</>;
+    }
+    if (key === "area_hints") return <ul className="phx-health-entity-list">{value.map((name, i) => <li key={i}><AreaRef name={String(name)} /></li>)}</ul>;
+    // Any entity ID in a list item is a reference to open and copy.
+    return <ul className="phx-health-entity-list">{value.map((item, i) => <li key={i}><LinkedText text={String(item)} /></li>)}</ul>;
   }
   if (typeof value === "boolean") return t(value ? "mesa.yes" : "mesa.no");
+  if (typeof value === "string") return <LinkedText text={value} />;
   return typeof value === "object" ? null : String(value);
 }
 
-function Evidence({ finding }: { finding: HealthFinding }) {
-  const entries = Object.entries(finding.evidence ?? {})
-    .filter(([key, value]) => EVIDENCE_KEYS[key] && !(finding.section === "batteries" && key === "reason")
-      && value !== null && value !== undefined && value !== "" && !(Array.isArray(value) && !value.length))
-    .map(([key, value]) => [key, evidenceValue(key, value)] as const)
-    .filter(([, shown]) => shown !== null);
-  if (!entries.length) return null;
+type GridRow = [ReactNode, ReactNode];
+
+/** Home Assistant's runs, newest first, each with how it ended; a scan from before runs were records gives its starts and crashed starts. */
+function runRows(evidence: Record<string, unknown>): GridRow[] | null {
+  const ended = (crashed: boolean, running: boolean) => t(crashed ? "health.runCrashed" : running ? "health.runRunning" : "health.runEnded");
+  if (Array.isArray(evidence.runs)) {
+    return evidence.runs.map((run) => {
+      const item = (run ?? {}) as { start?: unknown; end?: unknown; crashed?: unknown };
+      return [ended(!!item.crashed, !item.end), formatDateTime(String(item.start ?? ""))];
+    });
+  }
+  if (!Array.isArray(evidence.restarts)) return null;
+  const crashed = new Set(Array.isArray(evidence.crashed) ? evidence.crashed.map(String) : []);
+  return [...evidence.restarts].map(String).reverse()
+    .map((start, i): GridRow => [ended(crashed.has(start), i === 0 && !crashed.has(start)), formatDateTime(start)]);
+}
+
+/** Integrations added lately, newest first: the integration (marked when custom) and the day it was added. */
+function integrationRows(evidence: Record<string, unknown>): GridRow[] | null {
+  if (!Array.isArray(evidence.integrations)) return null;
+  return evidence.integrations.map((entry): GridRow => {
+    // A scan from before these were records: "Title (domain), YYYY-MM-DD".
+    if (typeof entry === "string") {
+      const at = entry.lastIndexOf(", ");
+      return at > 0 ? [entry.slice(0, at), entry.slice(at + 2)] : [entry, ""];
+    }
+    const item = (entry ?? {}) as { name?: unknown; domain?: unknown; custom?: unknown; added?: unknown };
+    const domain = String(item.domain ?? "");
+    const path = `/config/integrations/integration/${encodeURIComponent(domain)}`;
+    // Each integration opens its own page in Home Assistant.
+    return [
+      <>{domain ? <a href={path} onClick={(event) => openHaPage(event.nativeEvent, path)}>{`${String(item.name ?? "")} (${domain})`}</a>
+        : String(item.name ?? "")}{item.custom ? <span className="phx-health-tag">{t("health.integrationCustom")}</span> : null}</>,
+      typeof item.added === "string" ? formatDate(item.added) : "",
+    ];
+  });
+}
+
+/** Evidence that is a list of two-part rows, drawn as a grid instead of under a label. Runs lead with how each ended, a label greyed beside its time. */
+/** A device's drop-outs, newest first: when it went offline and when it came back. */
+function spellRows(evidence: Record<string, unknown>): GridRow[] | null {
+  if (!Array.isArray(evidence.spells)) return null;
+  return evidence.spells.filter((spell): spell is unknown[] => Array.isArray(spell)).reverse()
+    .map((spell): GridRow => [formatDateTime(String(spell[0] ?? "")), formatDateTime(String(spell[1] ?? ""))]);
+}
+
+/** A card's type as a reader knows it: a custom card without its "custom:" prefix. */
+function cardType(value: unknown): string {
+  return String(value ?? "").replace(/^custom:/, "");
+}
+
+/** Where on a dashboard each broken reference sits: the view (linked to it), the section, the card and its entry. */
+function locationRows(evidence: Record<string, unknown>): GridRow[] | null {
+  if (!Array.isArray(evidence.card_locations)) return null;
+  return evidence.card_locations.map((entry) => {
+    const item = (entry ?? {}) as { view?: unknown; view_index?: unknown; view_url?: unknown; section?: unknown; section_index?: unknown;
+      card?: unknown; card_type?: unknown; row?: unknown };
+    const view = typeof item.view === "string" && item.view ? item.view
+      : typeof item.view_index === "number" ? t("health.viewNumber", { n: localeNumber(item.view_index + 1) }) : "";
+    const url = typeof item.view_url === "string" && item.view_url.startsWith("/") ? item.view_url : null;
+    const section = typeof item.section === "string" && item.section ? item.section
+      : typeof item.section_index === "number" ? t("health.sectionNumber", { n: localeNumber(item.section_index + 1) }) : "";
+    const type = cardType(item.card_type);
+    const card = typeof item.card === "string" && item.card ? (type ? `${item.card} (${type})` : item.card) : type;
+    return [
+      url ? <a href={url} onClick={(event) => openHaPage(event.nativeEvent, url)}>{view}</a> : view,
+      section, card, typeof item.row === "number" ? localeNumber(item.row) : "",
+    ] as unknown as GridRow;
+  });
+}
+
+const GRID_EVIDENCE: Record<string, (evidence: Record<string, unknown>) => GridRow[] | null> = {
+  runs: runRows, restarts: runRows, integrations: integrationRows, spells: spellRows, card_locations: locationRows,
+};
+/** Grids whose columns need naming; the others' cells explain themselves. */
+const GRID_HEADERS: Record<string, string[]> = {
+  spells: ["health.spellOffline", "health.spellBack"],
+  card_locations: ["health.locationView", "health.locationSection", "health.locationCard", "health.locationRow"],
+};
+
+/**
+ * Evidence kept behind a finding's Details triangle, shut at first: readings and settings values (link
+ * quality, signal, counters, timestamps, a ban threshold, where backups go) that back the finding up but
+ * are not what the reader acts on. Lists of what is affected, log excerpts, links and reasons stay in view.
+ */
+const DETAIL_KEYS = new Set([
+  "value", "unit", "device_classes", "last_automatic_backup", "last_attempt", "last_backup",
+  "backup_name", "backup_locations", "backup_destinations", "unreadable_locations", "lqi", "hears_lqi", "heard_lqi",
+  "rssi", "map_taken", "leaves", "rejoins", "since_days", "per_minute", "channel", "queued", "last_triggered",
+  "login_attempts_threshold", "ip_ban_enabled", "allow_bypass_login", "last_used", "signed_in", "created",
+  "config_entries", "middlewares", "lost_share", "route_failed", "stage", "messages_sent", "dropped", "nak",
+  "can", "ack_timeouts", "last_seen", "built_in_quality", "shares_code_owner", "fixed_in",
+]);
+
+/** A finding's detail values behind a disclosure triangle, shut at first. */
+function DetailsDisclosure({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`phx-health-evidence-details${open ? " is-open" : ""}`}>
+      <button type="button" className="phx-health-chart-toggle" aria-expanded={open} data-help="help.healthEvidenceDetails"
+        onClick={() => setOpen((was) => !was)}>
+        <Icon name={open ? "expand" : "folded"} size={14} />
+        {t("health.evidenceDetails")}
+      </button>
+      {open && children}
+    </div>
+  );
+}
+
+/** An area by its name, linked to its page in Home Assistant when this home has one by that name, with its ID to copy. */
+function AreaRef({ name }: { name: string }) {
+  const areas = (currentHass() as { areas?: Record<string, { area_id: string; name?: string }> } | null)?.areas ?? {};
+  const area = Object.values(areas).find((item) => item.name === name);
+  if (!area) return <>{name}</>;
+  const path = `/config/areas/area/${encodeURIComponent(area.area_id)}`;
+  return (
+    <span className="phx-health-entity-ref">
+      <a href={path} onClick={(event) => openHaPage(event.nativeEvent, path)}>{name}</a>
+      <CopyButton text={area.area_id} label={t("health.copyId")} help="help.healthCopyEntityId" />
+    </span>
+  );
+}
+
+/** A device by its name, linked to its page in Home Assistant, with a button to copy its ID. */
+function DeviceRef({ id, name }: { id: string; name: string }) {
+  const path = `/config/devices/device/${encodeURIComponent(id)}`;
+  return (
+    <span className="phx-health-entity-ref">
+      <a href={path} onClick={(event) => openHaPage(event.nativeEvent, path)}>{name}</a>
+      <CopyButton text={id} label={t("health.copyDeviceId")} help="help.healthCopyEntityId" />
+    </span>
+  );
+}
+
+/**
+ * The devices a finding also affects: each linked with its ID to copy when the scan named its device, as
+ * bullets, or as a grid that scrolls once there are eight or more. A scan from before ids were kept lists
+ * the names alone.
+ */
+function AffectedDevices({ finding }: { finding: HealthFinding }) {
+  const ids = finding.affects_ids?.length === finding.affects.length ? finding.affects_ids : null;
+  const item = (name: string, i: number) => (ids ? <DeviceRef id={ids[i]} name={name} /> : name);
+  if (finding.affects.length >= LONG_AFFECTS) {
+    return <EvidenceGrid rows={finding.affects.map((name, i) => [item(name, i)])} label={counted("health.affects", finding.affects.length)} />;
+  }
+  return <ul className="phx-health-entity-list">{finding.affects.map((name, i) => <li key={`${name}-${i}`}>{item(name, i)}</li>)}</ul>;
+}
+
+/** A sentence with an element where its {entity} placeholder stands, in the reader's language's order. */
+function withEntity(key: string, entity: ReactNode): ReactNode {
+  const [before, after = ""] = rawMessage(key).split("{entity}");
+  return <>{before}{entity}{after}</>;
+}
+
+interface ReplacementItem { missing: string; likely?: string[]; less_likely?: string[] }
+
+/**
+ * Each missing entity with what may stand in for it. The review's pick leads as the likely replacement,
+ * with any other likely ones beside it; when the review found none fits, or made no pick, the likely and
+ * the less likely candidates are listed as found. A missing entity with no candidate says so. With several
+ * missing entities each heads its own group; with one, it is the group's first row.
+ */
+function Replacements({ finding }: { finding: HealthFinding }) {
+  const evidence = finding.evidence ?? {};
+  const items = new Map<string, ReplacementItem>();
+  for (const id of Array.isArray(evidence.missing_entities) ? evidence.missing_entities : []) items.set(String(id), { missing: String(id) });
+  for (const item of (Array.isArray(evidence.replacements) ? evidence.replacements : []) as ReplacementItem[]) items.set(item.missing, item);
+  if (!items.size) return null;
+  const picks = finding.triage?.replacements ?? {};
+  const list = (ids: string[]) => <ul className="phx-health-entity-list">{ids.map((id) => <li key={id}><EntityRef id={id} /></li>)}</ul>;
+  const many = items.size > 1;
   return (
     <>
-      <dl className="phx-health-evidence">
-        {entries.map(([key, shown]) => (
-          <div key={key}>
-            <dt>{t(EVIDENCE_KEYS[key])}</dt>
-            <dd>{shown}</dd>
+      {[...items.values()].map((item) => {
+        const likely = item.likely ?? [];
+        const pick = item.missing in picks ? picks[item.missing] : undefined;
+        const rows: [string, ReactNode][] = [];
+        if (!many) rows.push(["health.evidenceMissingEntity", <EntityRef id={item.missing} />]);
+        // The review decides: its pick, with any other close match beside it, or that none fits. Without a
+        // review, only a close match (the same words and domain) is offered. The looser candidates are what
+        // the review chooses among, never a suggestion of their own.
+        if (typeof pick === "string") {
+          rows.push(["health.replacementPick", <EntityRef id={pick} />]);
+          if (likely.some((id) => id !== pick)) rows.push(["health.replacementsOther", list(likely.filter((id) => id !== pick))]);
+        } else if (pick === undefined && likely.length) {
+          rows.push(["health.replacementsLikely", list(likely)]);
+        } else {
+          rows.push(["health.replacementPick", t("health.replacementUnknown")]);
+        }
+        return (
+          <div key={item.missing} className={many ? "phx-health-replacement-group" : undefined}>
+            {many && <p className="phx-health-grid-label">{withEntity("health.replacementFor", <EntityRef id={item.missing} />)}</p>}
+            <dl className="phx-health-evidence">
+              {rows.map(([key, value]) => <div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}
+            </dl>
           </div>
-        ))}
-      </dl>
+        );
+      })}
     </>
   );
 }
 
-function IgnoreMenu({ h, finding }: { h: HealthState; finding: HealthFinding }) {
-  const items: MenuEntry[] = (Object.keys(IGNORE_KEYS) as (keyof typeof IGNORE_KEYS)[]).map((mode) => ({
-    id: mode, label: t(IGNORE_KEYS[mode]), help: t(IGNORE_HELP[mode]),
-    onSelect: () => void h.ignore(finding.ref, mode),
-  }));
-  const iconsOnly = useContext(DisplayModeContext) === "icons";
+/**
+ * The automations, scripts and scenes behind a control path finding, each once, linked to its editor
+ * with a copy button; what each does and when is left to the reviewer's reason. A scan from before
+ * drivers named their holder lists the names alone.
+ */
+function DriverList({ rows }: { rows: unknown[] }) {
+  const seen = new Map<string, { by: string; holder: string }>();
+  for (const row of rows) {
+    const item = (row ?? {}) as { by?: unknown; holder?: unknown };
+    const holder = typeof item.holder === "string" ? item.holder : "";
+    const key = holder || String(item.by ?? "");
+    if (key && !seen.has(key)) seen.set(key, { by: String(item.by ?? ""), holder });
+  }
   return (
-    <MenuButton label={t("health.ignore")} help="help.healthIgnore" icon={<Icon name="ignore" size={16} />} items={items}
-      className={`btn btn-outline btn-sm phx-action${iconsOnly ? " is-icon-only" : ""}`}>
-      {!iconsOnly && <span>{t("health.ignore")}</span>}
-    </MenuButton>
+    <ul className="phx-health-drivers">
+      {[...seen.values()].map(({ by, holder }) => {
+        const [kind, id] = holder.split(/:(.*)/s);
+        // Said as a reference holder is: its editor in Home Assistant, its entity ID to copy.
+        const linked = id && ["automation", "script", "scene"].includes(kind)
+          ? { section: "references", object_kind: kind, object_id: id, name: by } as unknown as HealthFinding : null;
+        return <li key={holder || by}>{linked ? <FindingName finding={linked} /> : by}</li>;
+      })}
+    </ul>
   );
 }
 
-function BatteryChart({ finding }: { finding: HealthFinding }) {
+function Evidence({ finding }: { finding: HealthFinding }) {
+  const evidence = finding.evidence ?? {};
+  const gridKey = Object.keys(GRID_EVIDENCE).find((key) => key in evidence);
+  const grid = gridKey ? GRID_EVIDENCE[gridKey](evidence) : null;
+  const entries = Object.entries(evidence)
+    // A grid stands for every key it draws (runs, or starts with their crashed ones).
+    .filter(([key]) => !(grid && (key in GRID_EVIDENCE || key === "crashed")))
+    // Readable card locations stand for the raw paths; the agent still reads the paths to patch them.
+    .filter(([key]) => !(key === "card_paths" && grid && gridKey === "card_locations"))
+    // Replacements are drawn on their own with each missing entity and the review's pick.
+    .filter(([key]) => key !== "replacements" && !(finding.section === "references" && key === "missing_entities"))
+    // The affected devices are listed and linked above.
+    .filter(([key]) => !(AFFECTS_REPEATED.has(key) && finding.affects.length))
+    // The version and a waiting update sit under the name; a reason the callout already says is not repeated.
+    .filter(([key]) => key !== "version" && key !== "update_available")
+    .filter(([key, value]) => EVIDENCE_KEYS[key] && !(finding.section === "batteries" && key === "reason")
+      && !(key === "reason" && value === finding.triage?.reason)
+      && value !== null && value !== undefined && value !== "" && !(Array.isArray(value) && !value.length))
+  // Long lists leave the label-and-value list for a grid of their own beside it, so they can shrink to the window.
+  const long = entries.filter(([key, value]) => isLongList(key, value));
+  const rendered = entries.filter(([key, value]) => !isLongList(key, value))
+    .map(([key, value]) => [key, evidenceValue(key, value, finding)] as const)
+    .filter(([, value]) => value !== null);
+  const shown = rendered.filter(([key]) => !DETAIL_KEYS.has(key));
+  const details = rendered.filter(([key]) => DETAIL_KEYS.has(key));
+  if (!shown.length && !details.length && !grid?.length && !long.length && !Array.isArray(evidence.replacements)
+    && !Array.isArray(evidence.missing_entities)) return null;
+  return (
+    <>
+      <Replacements finding={finding} />
+      {grid && grid.length > 0 && <EvidenceGrid rows={grid} label={t(EVIDENCE_KEYS[gridKey!] ?? "health.evidenceRuns")}
+        headers={GRID_HEADERS[gridKey!]?.map((key) => t(key))} labelled={gridKey === "runs" || gridKey === "restarts"} />}
+      {shown.length > 0 && <dl className="phx-health-evidence">
+        {shown.map(([key, value]) => (
+          <div key={key}>
+            <dt>{t(EVIDENCE_KEYS[key])}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>}
+      {long.map(([key, value]) => (
+        <Fragment key={key}>
+          <p className="phx-health-grid-label">{t(EVIDENCE_KEYS[key])}</p>
+          <EvidenceGrid rows={(value as unknown[]).map((item) => [<LinkedText text={String(item)} />])} label={t(EVIDENCE_KEYS[key])} />
+        </Fragment>
+      ))}
+      {details.length > 0 && (
+        <DetailsDisclosure>
+          <dl className="phx-health-evidence">
+            {details.map(([key, value]) => <div key={key}><dt>{t(EVIDENCE_KEYS[key])}</dt><dd>{value}</dd></div>)}
+          </dl>
+        </DetailsDisclosure>
+      )}
+    </>
+  );
+}
+
+/** Ignoring a finding: for how long, chosen from the Ignore tool's menu. */
+function ignoreTool(h: HealthState, finding: HealthFinding): Tool {
+  return {
+    id: "ignore", label: t("health.ignore"), icon: "ignore", help: "help.healthIgnore",
+    menu: () => (Object.keys(IGNORE_KEYS) as (keyof typeof IGNORE_KEYS)[]).map((mode) => ({
+      id: mode, label: t(IGNORE_KEYS[mode]), help: t(IGNORE_HELP[mode]), onSelect: () => void h.ignore(finding.ref, mode),
+    })),
+  };
+}
+
+/** The problems whose history has a chart: a battery's level, a sensor's readings, a device's offline
+ * spells, and an entity's state rows per hour. A battery-low switch is only on or off. */
+const HISTORY_PROBLEMS = new Set(["reading_stuck", "reading_impossible", "device_drop_outs", "device_offline", "entity_chatty"]);
+
+function hasChart(finding: HealthFinding): boolean {
+  if (finding.agent_hidden) return false;
+  return (finding.section === "batteries" && finding.object_id.startsWith("sensor.")) || HISTORY_PROBLEMS.has(finding.problem);
+}
+
+function FindingChart({ finding, wide, onToggleWide }: { finding: HealthFinding; wide: boolean; onToggleWide: () => void }) {
   const [series, setSeries] = useState<HealthSeries | null>(null);
   useEffect(() => {
     let active = true;
@@ -1210,7 +1753,22 @@ function BatteryChart({ finding }: { finding: HealthFinding }) {
     api.getHealthSeries(finding.ref).then((next) => { if (active) setSeries(next); }).catch(() => undefined);
     return () => { active = false; };
   }, [finding.ref]);
-  return series ? <HealthChart series={series} /> : null;
+  if (!series) return null;
+  return series.kind && series.kind !== "battery"
+    ? <HealthHistoryChart series={series} wide={wide} onToggleWide={onToggleWide} />
+    : <HealthChart series={series} wide={wide} onToggleWide={onToggleWide} />;
+}
+
+/** Previous and Next Record: the row before or after the chosen one, in the order Findings shows them. */
+function RecordNav({ h }: { h: HealthState }) {
+  return (
+    <div className="phx-log-details-nav" data-guide="window.healthDetails#step">
+      <ActionButton icon="previous" label={t("workspace.previousRecord")} help="help.previousRecord" inactive={!h.neighbour(-1)}
+        onClick={() => h.step(-1)} className="btn btn-outline btn-sm" />
+      <ActionButton icon="next" label={t("workspace.nextRecord")} help="help.nextRecord" inactive={!h.neighbour(1)}
+        onClick={() => h.step(1)} className="btn btn-outline btn-sm" />
+    </div>
+  );
 }
 
 /** Fixes the panel queues for a whole group at once, in as few approvals as the server allows. */
@@ -1221,42 +1779,45 @@ const GROUP_FIXES: Record<string, { label: string; help: string; icon: IconName;
     eligible: (f) => typeof f.fix?.suggested === "string" && !!f.fix.suggested },
 };
 
-function GroupFix({ h, members }: { h: HealthState; members: HealthFinding[] }) {
+/** A group's one fix for all its findings, if it has one: the tool, and the approvals it already waits on. */
+function groupFix(h: HealthState, members: HealthFinding[]): { tool: Tool; waiting: number; approvals: string[] } | null {
   const kind = members[0]?.fix?.kind;
   const config = kind && members.every((f) => f.fix?.kind === kind) ? GROUP_FIXES[kind] : undefined;
   const open = members.filter((f) => f.status !== "fixed" && (config?.eligible?.(f) ?? true));
-  const group = open.length > 0 ? config : undefined;
-  if (!group) return null;
+  if (!config || !open.length) return null;
   const waiting = open.filter((f) => f.ref in h.queued);
-  const approvals = [...new Set(waiting.map((f) => h.queued[f.ref]).filter(Boolean))];
+  return {
+    tool: { id: "groupFix", label: t(config.label, { count: localeNumber(open.length) }), icon: config.icon, help: config.help,
+      busy: h.busy === `group:${open[0].ref}`, disabled: !!h.scanning || waiting.length === open.length,
+      onSelect: () => void h.queueGroupFix(open.map((f) => f.ref)) },
+    waiting: waiting.length,
+    approvals: [...new Set(waiting.map((f) => h.queued[f.ref]).filter(Boolean))],
+  };
+}
+
+/** Fix requests waiting for a decision, each with a way to its review in Approvals. */
+function Queued({ h, approvals }: { h: HealthState; approvals: string[] }) {
   return (
-    <>
-      <ActionButton icon={group.icon} label={t(group.label, { count: localeNumber(open.length) })} help={group.help}
-        busy={h.busy === `group:${open[0].ref}`} disabled={!!h.scanning || waiting.length === open.length}
-        onClick={() => void h.queueGroupFix(open.map((f) => f.ref))} />
-      {waiting.length > 0 && (
-        <div className="phx-health-queued" role="status">
-          <p>{t("health.fixQueued")}</p>
-          {approvals.map((id) => (
-            <ActionButton key={id} icon="approvals" label={t("health.reviewApproval")} help="help.healthReviewApproval"
-              onClick={() => h.reviewApproval(id)} />
-          ))}
-        </div>
-      )}
-    </>
+    <div className="phx-health-queued" role="status">
+      <p>{t("health.fixQueued")}</p>
+      {approvals.map((id) => (
+        <ActionButton key={id} icon="approvals" label={t("health.reviewApproval")} help="help.healthReviewApproval" onClick={() => h.reviewApproval(id)} />
+      ))}
+    </div>
   );
 }
 
 /** Fixes the panel queues for approval itself: nothing to choose, so no agent is needed. */
-const DIRECT_FIXES: Record<string, { label: string; help: string; explain: string }> = {
+/** A fix's explanation, said in the attention callout right after the problem when it finishes that thought. */
+const DIRECT_FIXES: Record<string, { label: string; help: string; explain: string; icon?: IconName; inCallout?: boolean }> = {
   zigbee_map: { label: "health.mapMesh", help: "help.healthMapMesh", explain: "health.mapMeshExplain" },
   matter_map: { label: "health.mapMatter", help: "help.healthMapMatter", explain: "health.mapMatterExplain" },
   zwave_routes: { label: "health.rebuildRoutes", help: "help.healthRebuildRoutes", explain: "health.rebuildRoutesExplain" },
   zwave_reinterview: { label: "health.reinterviewZwave", help: "help.healthReinterviewZwave", explain: "health.reinterviewZwaveExplain" },
-  zwave_remove_failed: { label: "health.removeFailed", help: "help.healthRemoveFailed", explain: "health.removeFailedExplain" },
-  entity_remove: { label: "health.removeOne", help: "help.healthRemoveOne", explain: "health.removeExplain" },
-  unused_helper: { label: "health.removeOne", help: "help.healthRemoveUnused", explain: "health.removeUnusedExplain" },
-  unused_script: { label: "health.removeOne", help: "help.healthRemoveUnused", explain: "health.removeUnusedExplain" },
+  zwave_remove_failed: { label: "health.removeFailed", help: "help.healthRemoveFailed", explain: "health.removeFailedExplain", icon: "delete" },
+  entity_remove: { label: "health.removeOne", help: "help.healthRemoveOne", explain: "health.removeExplain", icon: "delete", inCallout: true },
+  unused_helper: { label: "health.removeOne", help: "help.healthRemoveUnused", explain: "health.removeUnusedExplain", icon: "delete" },
+  unused_script: { label: "health.removeOne", help: "help.healthRemoveUnused", explain: "health.removeUnusedExplain", icon: "delete" },
   zigbee_availability: { label: "health.turnOnAvailability", help: "help.healthTurnOnAvailability", explain: "health.turnOnAvailabilityExplain" },
   thread_preferred: { label: "health.makePreferred", help: "help.healthMakePreferred", explain: "health.makePreferredExplain" },
   security_revoke_key: { label: "health.revokeKey", help: "help.healthRevokeKey", explain: "health.revokeKeyExplain" },
@@ -1275,14 +1836,17 @@ function directFix(finding: HealthFinding) {
   return DIRECT_FIXES[finding.fix.kind];
 }
 
-/** A new sign-in place: forgetting it keeps it unusual, so the next checkup reports it again. */
-function ForgetPlace({ finding }: { finding: HealthFinding }) {
-  const [state, setState] = useState<"idle" | "asking" | "busy" | "done" | "failed">("idle");
-  const askBox = useRef<HTMLSpanElement | null>(null);
-  useClickAway(askBox, () => setState("idle"), state === "asking");
+type ForgetState = "idle" | "asking" | "busy" | "done" | "failed";
+
+/**
+ * Forgetting a new sign-in place keeps it unusual, so the next checkup reports it again. The tool asks
+ * once more in place, beside a Cancel tool; nothing for any other finding.
+ */
+function useForgetPlace(finding: HealthFinding): { tools: Tool[]; status: ReactNode } {
+  const [state, setState] = useState<ForgetState>("idle");
   const address = finding.evidence?.address;
   const userId = finding.object_id.split(":", 1)[0];
-  if (finding.problem !== "signin_new_place" || typeof address !== "string" || !userId) return null;
+  if (finding.problem !== "signin_new_place" || typeof address !== "string" || !userId) return { tools: [], status: null };
   const forget = async () => {
     setState("busy");
     try {
@@ -1292,106 +1856,228 @@ function ForgetPlace({ finding }: { finding: HealthFinding }) {
       setState("failed");
     }
   };
-  return (
-    <>
-      {/* Forgetting asks once more in place; a click anywhere else cancels. */}
-      {state === "asking" || state === "busy" ? (
-        <span className="row-actions" ref={askBox}>
-          <ActionButton icon="delete" label={t("health.placesForgetPlace")} help="help.healthForgetPlace" className="btn btn-danger btn-sm"
-            busy={state === "busy"} onClick={() => void forget()} />
-          <ActionButton icon="undo" label={t("settings.cancel")} help="help.cancelAction" className="btn btn-outline btn-sm"
-            busy={state === "busy"} onClick={() => setState("idle")} />
-        </span>
-      ) : (
-        <ActionButton icon="delete" label={t("health.placesForgetPlace")} help="help.healthForgetPlace"
-          disabled={state === "done"} onClick={() => setState("asking")} />
-      )}
-      {state === "done" && <p className="conversation-secondary" role="status">{t("health.placesForgotten")}</p>}
-      {state === "failed" && <ErrorMsg msg={t("health.actionFailed")} />}
-    </>
-  );
+  const label = t("health.placesForgetPlace");
+  const tools: Tool[] = state === "asking" || state === "busy" ? [
+    { id: "forgetConfirm", label, icon: "delete", tone: "danger", help: "help.healthForgetPlace", busy: state === "busy", onSelect: () => void forget() },
+    { id: "forgetCancel", label: t("settings.cancel"), icon: "undo", help: "help.cancelAction", disabled: state === "busy", onSelect: () => setState("idle") },
+  ] : [
+    { id: "forget", label, short: t("health.toolForgetPlace"), icon: "delete", help: "help.healthForgetPlace", disabled: state === "done", onSelect: () => setState("asking") },
+  ];
+  const status = state === "done" ? <p className="conversation-secondary" role="status">{t("health.placesForgotten")}</p>
+    : state === "failed" ? <ErrorMsg msg={t("health.actionFailed")} /> : null;
+  return { tools, status };
 }
 
-function FindingActions({ h, finding }: { h: HealthState; finding: HealthFinding }) {
+/** The tools for one finding, left to right as they apply: ask, check, open, fix, ignore, forget, and the verdict. */
+function findingTools(h: HealthState, finding: HealthFinding, forget: Tool[], openKey: (() => void) | null = null): Tool[] {
   const path = haPath(finding);
   const direct = directFix(finding);
-  return (
-    <div className="phx-health-actions">
-      <ForgetPlace finding={finding} />
-      {direct && (
-        <ActionButton icon="scan" label={t(direct.label)} help={direct.help} busy={h.busy === `fix:${finding.ref}`}
-          disabled={!!h.scanning || finding.ref in h.queued} onClick={() => void h.queueFix(finding.ref)} />
-      )}
-      {!finding.agent_hidden && !direct && (
-        <ActionButton icon="askAgent" label={t(finding.fixable ? "health.askAgent" : "health.askExplain")}
-          help={finding.fixable ? "help.healthAskAgent" : "help.healthAskExplain"} disabled={!!h.scanning} onClick={() => h.askAgent([finding])} />
-      )}
-      {path && <ActionButton icon="openExternal" label={t("health.openInHa")} help="help.healthOpenInHa" onClick={() => { window.history.pushState(null, "", path); window.dispatchEvent(new CustomEvent("location-changed")); }} />}
-      {h.grant?.active && <ActionButton icon="refresh" label={t("health.checkAgain")} help="help.healthCheckAgain" busy={h.busy === `check:${finding.ref}`} onClick={() => void h.check(finding.ref)} />}
-      <IgnoreMenu h={h} finding={finding} />
-    </div>
-  );
+  const verdictBusy = h.busy === `verdict:${finding.ref}`;
+  const tools: Tool[] = [];
+  if (!finding.agent_hidden && !direct) {
+    tools.push({ id: "ask", label: t(finding.fixable ? "health.askAgent" : "health.askExplain"), short: t("health.toolAsk"), icon: "askAgent",
+      help: finding.fixable ? "help.healthAskAgent" : "help.healthAskExplain", disabled: !!h.scanning, onSelect: () => void h.askAgent([finding]) });
+  }
+  if (h.grant?.active) {
+    tools.push({ id: "check", label: t("health.checkAgain"), icon: "refresh", help: "help.healthCheckAgain",
+      busy: h.busy === `check:${finding.ref}`, onSelect: () => void h.check(finding.ref) });
+  }
+  if (path) {
+    tools.push({ id: "open", label: t("health.openInHa"), short: t("health.toolOpenInHa"), icon: "openExternal", help: "help.healthOpenInHa",
+      onSelect: () => { window.history.pushState(null, "", path); window.dispatchEvent(new CustomEvent("location-changed")); } });
+  }
+  // A Phoenix key lives in this panel, not in Home Assistant: its finding opens it in Access Keys.
+  if (openKey) tools.push({ id: "openKey", label: t("health.viewAccessKey"), icon: "key", help: "help.healthViewAccessKey", onSelect: openKey });
+  if (direct) {
+    tools.push({ id: "fix", label: t(direct.label), icon: direct.icon ?? "scan", help: direct.help, busy: h.busy === `fix:${finding.ref}`,
+      disabled: !!h.scanning || finding.ref in h.queued, onSelect: () => void h.queueFix(finding.ref) });
+  }
+  tools.push(ignoreTool(h, finding), ...forget);
+  if (!finding.agent_hidden) {
+    tools.push(finding.verdict === "expected"
+      ? { id: "markReal", label: t("health.markReal"), icon: "warning", help: "help.healthMarkReal", busy: verdictBusy, onSelect: () => void h.setVerdict(finding.ref, "real") }
+      : { id: "markFine", label: t("health.markFine"), icon: "success", help: "help.healthMarkFine", busy: verdictBusy, onSelect: () => void h.setVerdict(finding.ref, "expected") });
+    if (finding.verdict_by === "admin") {
+      tools.push({ id: "reviewerVerdict", label: t("health.useReviewerVerdict"), icon: "undo", help: "help.healthUseReviewerVerdict", busy: verdictBusy,
+        onSelect: () => void h.setVerdict(finding.ref, null) });
+    }
+  }
+  return tools;
 }
 
-/** The reviewer's verdict with its reason, the rules' severity when it differs, and the controls to overrule it. */
-function Judgement({ h, finding }: { h: HealthState; finding: HealthFinding }) {
-  if (finding.agent_hidden) return null;
-  const triage = h.report?.scan?.triage;
-  const cause = finding.triage?.cause !== undefined ? triage?.causes?.[finding.triage.cause] : undefined;
-  const busy = h.busy === `verdict:${finding.ref}`;
-  const by = finding.verdict_by === "admin" ? t("health.judgedAdmin")
-    : finding.verdict ? t(finding.verdict_by === "decision" ? "health.judgedDecision" : "health.judgedModel", { model: triage?.model ?? "" }) : "";
+/**
+ * Whether a finding's reason was given to its whole folded row. A scan from before the review marked
+ * these says so by the reason itself: more findings of the kind than fold together share it word for word.
+ */
+function groupReason(finding: HealthFinding, findings: HealthFinding[]): boolean {
+  if (finding.triage?.group) return true;
+  const reason = finding.triage?.reason;
+  if (!reason) return false;
+  return findings.filter((f) => f.section === finding.section && f.problem === finding.problem && f.triage?.reason === reason).length > GROUP_AT;
+}
+
+const ACTION_ICONS: Record<string, IconName> = { real: "actionNeeded", expected: "actionFine", unsure: "actionUnsure" };
+
+/**
+ * What the reader needs to know first, set apart with an icon coloured by what it asks: the verdict and
+ * the problem on one line ("Needs attention: Dropped out 34 times this week"), the reviewer's reason under
+ * it. Attention takes the severity's colour, Probably fine green, Unsure grey; a finding nobody reviewed
+ * shows its problem alone.
+ */
+function AttentionCallout({ verdict, severity, problem, reason, note }: { verdict?: string | null; severity: string; problem?: string; reason?: string; note?: string }) {
+  if (!verdict && !problem && !reason) return null;
+  const label = verdict ? t(VERDICT_KEYS[verdict] ?? "health.verdictUnsure") : "";
+  const tone = verdict === "expected" ? "fine" : verdict === "unsure" ? "unsure" : severity;
   return (
-    <div className="phx-health-judgement" data-guide="window.healthDetails#judgement">
-      {finding.verdict && (
-        <p><strong>{t(VERDICT_KEYS[finding.verdict] ?? "health.verdictUnsure")}</strong>{finding.triage?.reason && finding.verdict_by !== "admin" ? ` ${finding.triage.reason}` : ""}</p>
-      )}
-      {by && <p className="conversation-secondary">{by}</p>}
-      {finding.rule_severity && <p className="conversation-secondary">{t("health.ruleSeverity", { severity: t(SEVERITY_KEYS[finding.rule_severity]) })}</p>}
-      {cause && <p className="conversation-secondary">{t("health.sharedCause", { cause: cause.cause })}</p>}
-      <div className="phx-health-actions">
-        {finding.verdict !== "expected" && <ActionButton icon="success" label={t("health.markFine")} help="help.healthMarkFine" busy={busy} onClick={() => void h.setVerdict(finding.ref, "expected")} />}
-        {finding.verdict === "expected" && <ActionButton icon="warning" label={t("health.markReal")} help="help.healthMarkReal" busy={busy} onClick={() => void h.setVerdict(finding.ref, "real")} />}
-        {finding.verdict_by === "admin" && <ActionButton icon="undo" label={t("health.useReviewerVerdict")} help="help.healthUseReviewerVerdict" busy={busy} onClick={() => void h.setVerdict(finding.ref, null)} />}
+    <div className={`phx-health-attention is-${tone}`} data-guide="window.healthDetails#judgement">
+      <Icon name={verdict ? ACTION_ICONS[verdict] ?? "actionInfo" : "actionInfo"} size={26} className="phx-health-attention-icon" />
+      <div>
+        <p className="phx-health-attention-title">
+          {label && <strong>{problem || reason ? t("health.verdictWithReason", { verdict: label }) : label}</strong>}
+          {label && problem ? " " : ""}{problem && note ? t("health.problemWithNote", { problem, note }) : problem}
+        </p>
+        {reason && <p className="phx-health-attention-reason"><LinkedText text={reason} /></p>}
       </div>
     </div>
   );
 }
 
-function FindingBody({ h, finding }: { h: HealthState; finding: HealthFinding }) {
+/** The verdict and reason every finding of a folded row shares, as the row's own; null when they differ. */
+function groupVerdict(members: HealthFinding[]): { verdict: string; reason: string } | null {
+  const first = members[0]?.triage;
+  if (!first?.reason || !members[0].verdict || members[0].verdict_by === "admin" || !members.every((f) => f.verdict === members[0].verdict
+    && f.verdict_by !== "admin" && f.triage?.reason === first.reason)) return null;
+  return { verdict: members[0].verdict, reason: first.reason };
+}
+
+/** The reviewer's reason for one finding: none when an administrator set the verdict, or when it was given to the whole folded row ("These 57 ..."). */
+function findingReason(h: HealthState, finding: HealthFinding): string {
+  if (finding.agent_hidden || finding.verdict_by === "admin") return "";
+  // A cause the finding shares says what happened and why, in more detail than its own reason, so it stands
+  // in the callout in the reason's place.
+  const cause = finding.triage?.cause !== undefined ? h.report?.scan?.triage?.causes?.[finding.triage.cause]?.cause : undefined;
+  if (cause) return cause;
+  if (!finding.triage?.reason) return "";
+  return groupReason(finding, h.report?.findings ?? []) ? "" : finding.triage.reason;
+}
+
+/**
+ * Under the attention callout: whether an administrator set the verdict. Left out: the rules' own severity
+ * (the one at the top is the reviewed one), which model judged (the reader acts on the verdict, not on who
+ * gave it), and a cause the finding shares with others, which heads its group in the Health Summary and
+ * which the finding's own reason already says.
+ */
+function Judgement({ finding }: { h: HealthState; finding: HealthFinding }) {
+  if (finding.agent_hidden || !(finding.verdict_by === "admin" && finding.verdict)) return null;
   return (
-    <div className="phx-health-finding">
-      <p className="phx-health-finding-head"><SeverityChip severity={finding.severity} /> {sectionLabel(finding.section)}</p>
-      <h3 className="phx-health-finding-name">{finding.name}</h3>
-      <p>{problemText(finding)}</p>
-      {finding.since && <p className="conversation-secondary">{t("health.since", { time: formatDateTime(finding.since) })}</p>}
-      {finding.area && <p className="conversation-secondary">{t("health.area", { area: finding.area })}</p>}
-      {finding.affects.length > 0 && (
-        <div>
-          <p>{tn("health.affects", finding.affects.length)}</p>
-          <ul className="phx-health-affects">{finding.affects.map((name) => <li key={name}>{name}</li>)}</ul>
-        </div>
-      )}
-      {finding.fix ? <p>{t(directFix(finding)?.explain ?? "health.fixAvailable")}</p> : finding.manual && <p>{t(MANUAL_KEYS[finding.manual] ?? "health.manualNoFix")}</p>}
-      {finding.agent_hidden && <p className="conversation-secondary">{t("health.agentHidden")}</p>}
-      {statusText(finding) && <p className="conversation-secondary">{statusText(finding)}</p>}
-      {finding.ref in h.queued && finding.status !== "fixed" && (
-        <div className="phx-health-queued" role="status">
-          <p>{t("health.fixQueued")}</p>
-          {h.queued[finding.ref] && (
-            <ActionButton icon="approvals" label={t("health.reviewApproval")} help="help.healthReviewApproval"
-              onClick={() => h.reviewApproval(h.queued[finding.ref])} />
-          )}
-        </div>
-      )}
-      <Judgement h={h} finding={finding} />
-      {finding.section === "updates" && typeof finding.params.review === "string" && REVIEW_KEYS[finding.params.review] && (
-        <p>{t(REVIEW_KEYS[finding.params.review])}</p>
-      )}
-      {finding.section === "batteries" && !finding.agent_hidden && <BatteryChart finding={finding} />}
-      <Evidence finding={finding} />
-      <FindingActions h={h} finding={finding} />
+    <div className="phx-health-judgement">
+      <p className="conversation-secondary">{t("health.judgedAdmin")}</p>
     </div>
+  );
+}
+
+/** One finding: its toolbar, then what it is, the verdict, the evidence and any fix waiting for approval. */
+function FindingDetails({ h, finding }: { h: HealthState; finding: HealthFinding }) {
+  const forget = useForgetPlace(finding);
+  const panel = usePanelDataOrNull();
+  const keyId = accessKeyOf(finding);
+  const openKey = keyId && panel ? () => panel.openDetail(keyId) : null;
+  const chart = hasChart(finding);
+  // A click on the chart spreads it across the window below the toolbar; another puts it back.
+  const [chartWide, setChartWide] = useState(false);
+  // The review knows a device the rule only judges by its history, so its battery step (charge or replace) wins.
+  const manual = finding.manual && BATTERY_STEPS.has(finding.manual) && BATTERY_ANSWERS.has(finding.triage?.step ?? "")
+    ? finding.triage!.step! : finding.manual;
+  return (
+    <div className="phx-health-details">
+      <WindowToolbar label={t("health.detailsTools")} groups={[{ id: "finding", label: t("health.detailsTools"), tools: findingTools(h, finding, forget.tools, openKey) }]} />
+      {/* With a chart, the text takes two thirds and the chart the right third, top aligned, so the chart is in
+          view without scrolling; a narrow window stacks them (see .phx-health-finding.has-chart). */}
+      {/* The severity and category, and at the window's top right the steps to the record before and after. */}
+      <div className="phx-health-details-bar">
+        <p className="phx-health-finding-head">{finding.verdict === "expected" ? <FineChip /> : <SeverityChip severity={finding.severity} />} {sectionLabel(finding.section)}
+          {finding.new && !finding.ignored && !finding.status && <span className="phx-health-tag">{t("health.newFinding")}</span>}</p>
+        <RecordNav h={h} />
+      </div>
+      <div className={`phx-health-finding${chart ? " has-chart" : ""}${chart && chartWide ? " is-chart-wide" : ""}`}>
+        <div className="phx-health-finding-text">
+        <h3 className="phx-health-finding-name"><FindingName finding={finding} icon onOpen={openKey ?? undefined} /></h3>
+        {finding.area && <p className="conversation-secondary">{t("health.area", { area: finding.area })}</p>}
+        {/* An integration's or app's version, and the one waiting to install, belong with its name. */}
+        {typeof finding.evidence?.version === "string" && finding.evidence.version && (
+          <p className="conversation-secondary">{t("common.labelValue", { label: t("health.evidenceVersion"), value: finding.evidence.version })}</p>
+        )}
+        {typeof finding.evidence?.update_available === "string" && (
+          <p className="conversation-secondary">{t("common.labelValue", { label: t("health.evidenceUpdateAvailable"), value: finding.evidence.update_available })}</p>
+        )}
+        {finding.since && <p className="conversation-secondary">{t("health.since", { time: formatDateTime(finding.since) })}</p>}
+        {/* The verdict, the problem and the reason first, then the step to take. A broken reference's count
+            says less than the entities listed below it, so its callout carries the reason alone. */}
+        <AttentionCallout verdict={finding.agent_hidden ? null : finding.verdict} severity={finding.severity}
+          problem={finding.section === "references" && (finding.evidence?.missing_entities || finding.evidence?.card_paths) ? undefined : problemText(finding)}
+          reason={findingReason(h, finding)}
+          note={directFix(finding)?.inCallout ? t(directFix(finding)!.explain) : undefined} />
+        {finding.affects.length > 0 && (
+          <div>
+            <p>{counted("health.affects", finding.affects.length)}</p>
+            <AffectedDevices finding={finding} />
+          </div>
+        )}
+        {/* "Open it in Home Assistant" would only say what the toolbar's View in HA does. A step for the
+            administrator is labelled as the recommended action; "no fix" is a statement, not a step. */}
+        {/* A fix the agent proposes needs no sentence: Ask the Agent is on the toolbar. One the panel queues says what it does. */}
+        {finding.fix ? (directFix(finding) && !directFix(finding)!.inCallout ? <p>{t(directFix(finding)!.explain)}</p> : null)
+          : manual && manual !== "open_in_ha" && (manual !== "no_fix" && MANUAL_KEYS[manual]
+            ? (
+              <div className="phx-health-recommended">
+                <Icon name="actionStep" size={22} className="phx-health-recommended-icon" />
+                <p><strong>{t("health.recommendedAction")}</strong> {t(MANUAL_KEYS[manual], { ask: t("health.toolAsk") })}</p>
+              </div>
+            )
+            : <p>{t("health.manualNoFix")}</p>)}
+        {/* Phoenix reads only Home Assistant's own backups; one made another way may be current. */}
+        {(finding.problem === "backup_old" || finding.problem === "backup_none") && <p className="conversation-secondary">{t("health.backupOutsideNote")}</p>}
+        {finding.agent_hidden && <p className="conversation-secondary">{t("health.agentHidden")}</p>}
+        {/* "New" says it in the top row, beside the severity. */}
+        {statusText(finding) && !(finding.new && !finding.ignored && !finding.status && !finding.not_scanned) && <p className="conversation-secondary">{statusText(finding)}</p>}
+        {finding.ref in h.queued && finding.status !== "fixed" && <Queued h={h} approvals={h.queued[finding.ref] ? [h.queued[finding.ref]] : []} />}
+        {forget.status}
+        <Judgement h={h} finding={finding} />
+        {finding.section === "updates" && typeof finding.params.review === "string" && REVIEW_KEYS[finding.params.review] && (
+          <p>{t(REVIEW_KEYS[finding.params.review])}</p>
+        )}
+        <Evidence finding={finding} />
+        </div>
+        {chart && <div className="phx-health-finding-chart"><FindingChart finding={finding} wide={chartWide} onToggleWide={() => setChartWide((was) => !was)} /></div>}
+      </div>
+    </div>
+  );
+}
+
+/** A folded row: the problem its findings share, the tools that act on all of them, and how to see each one. */
+function GroupDetails({ h, members }: { h: HealthState; members: HealthFinding[] }) {
+  const fixable = members.filter((f) => !f.agent_hidden);
+  const fix = groupFix(h, fixable);
+  const tools: Tool[] = [
+    ...(fixable.length ? [{ id: "askAll", label: t("health.askAll", { count: localeNumber(fixable.length) }), short: t("health.toolAsk"), icon: "askAgent" as IconName,
+      help: "help.healthAskAll", disabled: !!h.scanning, onSelect: () => void h.askAgent(fixable) }] : []),
+    ...(fix ? [fix.tool] : []),
+  ];
+  return (
+    <>
+      <WindowToolbar label={t("health.detailsTools")} groups={[{ id: "group", label: t("health.detailsTools"), tools }]} />
+      <div className="phx-health-details-bar">
+        <p className="phx-health-finding-head"><SeverityChip severity={members[0].severity} /> {sectionLabel(members[0].section)}</p>
+        <RecordNav h={h} />
+      </div>
+      <div className="phx-health-finding">
+        <h3 className="phx-health-finding-name">{counted("health.groupName", members.length)}</h3>
+        <AttentionCallout verdict={groupVerdict(members)?.verdict} severity={members[0].severity}
+          problem={groupProblemText(members)} reason={groupVerdict(members)?.reason} />
+        <p>{tools.length ? counted("health.groupBatchHint", members.length, { ask: t("health.toolAsk") }) : t("health.groupExpandHint")}</p>
+        {fix && fix.waiting > 0 && <Queued h={h} approvals={fix.approvals} />}
+      </div>
+    </>
   );
 }
 
@@ -1407,17 +2093,12 @@ export function HealthDetailsWindow() {
     if (!members.length) return <p className="audit-empty">{t("health.chooseFinding")}</p>;
     return (
       <div className="phx-health-finding">
-        <p className="phx-health-finding-head"><FineChip /></p>
-        <h3 className="phx-health-finding-name">{tn("health.fineGroupName", members.length)}</h3>
+        <div className="phx-health-details-bar">
+          <p className="phx-health-finding-head"><FineChip /></p>
+          <RecordNav h={h} />
+        </div>
+        <h3 className="phx-health-finding-name">{counted("health.fineGroupName", members.length)}</h3>
         <p>{t("health.fineGroupProblem")}</p>
-        <ul className="phx-health-members">
-          {members.map((f) => (
-            <li key={f.ref}>
-              <button type="button" className="btn btn-link" data-help="help.healthMember" onClick={() => h.select(f.ref)}>{f.name}</button>
-              {f.triage?.reason && f.verdict_by !== "admin" && <span className="conversation-secondary"> {f.triage.reason}</span>}
-            </li>
-          ))}
-        </ul>
       </div>
     );
   }
@@ -1425,27 +2106,12 @@ export function HealthDetailsWindow() {
     const kind = ref.slice("group:".length);
     const members = (h.report?.findings ?? []).filter((f) => !f.ignored && f.verdict !== "expected" && `${f.section}|${f.problem}` === kind);
     if (!members.length) return <p className="audit-empty">{t("health.chooseFinding")}</p>;
-    const fixable = members.filter((f) => !f.agent_hidden);
-    return (
-      <div className="phx-health-finding">
-        <p className="phx-health-finding-head"><SeverityChip severity={members[0].severity} /> {sectionLabel(members[0].section)}</p>
-        <h3 className="phx-health-finding-name">{tn("health.groupName", members.length)}</h3>
-        <p>{problemText(members[0])}</p>
-        {fixable.length > 0 && <ActionButton icon="askAgent" label={t("health.askAll", { count: localeNumber(fixable.length) })} help="help.healthAskAll" disabled={!!h.scanning} onClick={() => h.askAgent(fixable)} />}
-        <GroupFix h={h} members={fixable} />
-        <ul className="phx-health-members">
-          {members.map((f) => (
-            <li key={f.ref}>
-              <button type="button" className="btn btn-link" data-help="help.healthMember" onClick={() => h.select(f.ref)}>{f.name}</button>
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
+    return <GroupDetails h={h} members={members} />;
   }
   const finding = h.report?.findings.find((f) => f.ref === ref);
   if (!finding) return <p className="audit-empty">{t("health.chooseFinding")}</p>;
-  return <FindingBody h={h} finding={finding} />;
+  // A new finding starts with its own tools, such as a Forget question left open on the last one.
+  return <FindingDetails key={finding.ref} h={h} finding={finding} />;
 }
 
 // ---- Ignored Findings ---------------------------------------------------------------------

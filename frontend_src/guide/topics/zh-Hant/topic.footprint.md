@@ -30,7 +30,7 @@ Phoenix 沒有自己的伺服器，不傳送使用情況報告，也不檢查更
 - 你新增的每個帳戶的 AI 提供者，使用該提供者的位址。
 - ESPHome 整合所用的 ESPHome Device Builder，它在你的網路中。
 - 應用程式透過 OAuth 登入時為自己指定的網址。管理員開啟登入請求後，Phoenix 會從那裡讀取應用程式的名稱。Phoenix 只連線到公開位址，從不連線到你網路內部的位址。
-- `www.home-assistant.io` 和 `api.osv.dev`：在健康檢查中開啟 **{{label:health.sectionOutside}}** 時（預設關閉）。
+- `www.home-assistant.io` 用於 Home Assistant 的版本資訊，`api.osv.dev` 用於已知漏洞，`raw.githubusercontent.com` 用於 HACS 已移除存放庫清單。**{{label:health.sectionOutside}}** 預設關閉。只有在健康檢查中開啟它時，Phoenix 才會聯絡這些位址。
 - `download.db-ip.com`：安全檢查和 **{{label:health.sectionOutside}}** 都開啟時。Phoenix 每月最多下載一次位置資料。下載失敗時，它會在隔天重試。
 
 安裝或更新 Phoenix 還需要連線到 GitHub，安裝它的套件還需要連線到 PyPI。

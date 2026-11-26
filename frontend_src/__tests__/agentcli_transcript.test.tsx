@@ -4,7 +4,7 @@
  * another tab of the same browser saves the conversation.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 
 const agentCliChat = vi.fn();
 const getAgentCliModels = vi.fn();
@@ -92,8 +92,13 @@ describe("what redraws", () => {
       emit("assistant_delta", { text: " second" });
       finish();
     });
+    // The reply is also spoken, a frame after the turn ends: let that frame pass every time, as a busy
+    // machine does, so the transcript and the announcement are each checked where they belong.
+    await act(async () => { await new Promise((resolve) => requestAnimationFrame(resolve)); });
     // The last fold may land a tick after the stream ends; a lost token would never appear.
-    expect(await screen.findByText("first second")).toBeTruthy();
+    const transcript = document.querySelector(".agentcli-body") as HTMLElement;
+    expect(await within(transcript).findByText("first second")).toBeTruthy();
+    expect(screen.getAllByRole("status").some((region) => region.textContent === "first second")).toBe(true);
   });
 });
 

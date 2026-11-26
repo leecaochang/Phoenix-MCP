@@ -7,7 +7,7 @@ sections are skipped, exclusions hide what they cover, and a cancelled scan keep
 from __future__ import annotations
 
 from datetime import timedelta
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -44,9 +44,15 @@ async def health(hass: HomeAssistant, access_key_store):
 
 
 def _device(hass, entry, name, *, via=None):
-    return dr.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id, identifiers={(entry.domain, name)}, name=name,
-        **({"via_device_id": via.id} if via is not None else {}))
+    # Newer Home Assistant takes the parent's id and refuses `via_device`; the 2026.7 floor knows only `via_device`.
+    registry = dr.async_get(hass)
+    base = {"config_entry_id": entry.entry_id, "identifiers": {(entry.domain, name)}, "name": name}
+    if via is None:
+        return registry.async_get_or_create(**base)
+    try:
+        return registry.async_get_or_create(**base, via_device_id=via.id)
+    except TypeError:
+        return registry.async_get_or_create(**base, via_device=next(iter(via.identifiers)))
 
 
 def _entity(hass, entry, device, domain, object_id, state, attributes=None, *, since=None):
@@ -102,6 +108,8 @@ async def test_a_scan_ranks_one_finding_per_cause(hass, health, admin, home):
     # The hub is down and the bulb behind it folds into the hub's finding.
     offline = found["device_offline"]
     assert [item["name"] for item in offline] == ["Hub"] and offline[0]["affects"] == ["Bulb"]
+    # Each affected device's id beside its name, so the panel can link it.
+    assert offline[0]["affects_ids"] == [home["bulb"].id]
     assert offline[0]["severity"] == "high"
     # The cloud plug's integration failed to start, so it is that finding, with a reload fix.
     broken = found["integration_broken"][0]
@@ -223,6 +231,7 @@ async def test_backup_age_counts_every_location_and_every_kind(hass, monkeypatch
     stale = {"backups": [_backup("Automatic backup", now - timedelta(days=16), nas)],
              "agent_errors": {"hassio.offsite": "unreachable"}}
     [finding] = await _system_findings(hass, monkeypatch, stale)
+    # Nothing says how automatic backups are set up, so the step stays the general one.
     assert (finding.problem, finding.severity, finding.params["days"], finding.manual) == ("backup_old", "high", 16, "check_backups")
     assert finding.evidence == {"backup_name": "Automatic backup", "backup_locations": ["hassio.NAS_BACKUP"],
                                 "unreadable_locations": ["hassio.offsite"]}
@@ -257,9 +266,70 @@ async def test_an_offline_backup_location_does_not_hide_a_recent_automatic_backu
     record.last_attempted_automatic_backup = now - timedelta(hours=1)
     record.last_completed_automatic_backup = now - timedelta(days=2)
     [finding] = await _system_findings(hass, monkeypatch, old_local)
-    assert (finding.problem, finding.severity) == ("backup_failed", "high")
+    assert (finding.problem, finding.severity, finding.manual) == ("backup_failed", "high", "backup_see_failure")
     assert finding.evidence["last_attempt"] == record.last_attempted_automatic_backup.isoformat()
     assert finding.evidence["last_automatic_backup"] == record.last_completed_automatic_backup.isoformat()
+
+
+@pytest.mark.parametrize(("configured", "recurrence", "schedule", "step"), [
+    (False, "daily", "not_set_up", "backup_set_up"),
+    (True, "never", "off", "backup_turn_on"),
+    (True, "daily", "scheduled", "backup_check_schedule"),
+])
+async def test_an_old_backup_says_how_automatic_backups_are_set_up(hass, monkeypatch, configured, recurrence, schedule, step):
+    """Never set up, turned off, or scheduled but not running: each has its own step."""
+    from types import SimpleNamespace
+
+    from homeassistant.components.backup.config import ScheduleRecurrence
+    from homeassistant.components.backup.const import DATA_MANAGER
+
+    now = utcnow()
+    record = SimpleNamespace(last_completed_automatic_backup=now - timedelta(days=20),
+                             last_attempted_automatic_backup=now - timedelta(days=20),
+                             automatic_backups_configured=configured,
+                             schedule=SimpleNamespace(recurrence=ScheduleRecurrence(recurrence)),
+                             create_backup=SimpleNamespace(agent_ids=["hassio.NAS_BACKUP"]))
+    hass.data[DATA_MANAGER] = SimpleNamespace(config=SimpleNamespace(data=record))
+    nas = {"hassio.NAS_BACKUP": {"protected": True, "size": 1}}
+    [finding] = await _system_findings(hass, monkeypatch, {"backups": [_backup("Automatic backup", now - timedelta(days=20), nas)],
+                                                           "agent_errors": {}})
+    assert (finding.problem, finding.params["schedule"], finding.manual) == ("backup_old", schedule, step)
+
+
+async def test_backups_kept_only_on_the_home_assistant_server_are_their_own_finding(hass, monkeypatch):
+    """Where automatic backups go decides; with none set up, where the newest backup is. A location off the
+    server anywhere among them is enough."""
+    from types import SimpleNamespace
+
+    from homeassistant.components.backup.const import DATA_MANAGER
+    from custom_components.phoenix_mcp.health import sections
+    from custom_components.phoenix_mcp.health.context import ScanContext
+    from custom_components.phoenix_mcp.health.store import HealthSettings
+
+    now = utcnow()
+    local = {"hassio.local": {"protected": True, "size": 1}}
+    fresh = {"backups": [_backup("Automatic backup", now - timedelta(hours=3), local)], "agent_errors": {}}
+
+    async def scan(agent_ids):
+        hass.data[DATA_MANAGER] = SimpleNamespace(config=SimpleNamespace(data=SimpleNamespace(
+            last_completed_automatic_backup=now - timedelta(hours=3), last_attempted_automatic_backup=now - timedelta(hours=3),
+            automatic_backups_configured=True, schedule=None, create_backup=SimpleNamespace(agent_ids=agent_ids))))
+
+        async def fake_ws(_hass, _command, _payload):
+            return fresh
+
+        monkeypatch.setattr(sections, "async_ws_command", fake_ws)
+        hass.config.components.add("backup")
+        ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), {}, frozenset(), utcnow())
+        return [f for f in await sections.system(ctx) if f.problem == "backup_on_server"]
+
+    [finding] = await scan(["hassio.local"])
+    assert (finding.severity, finding.object_id, finding.manual) == ("low", "backup_storage", "backup_store_elsewhere")
+    assert finding.evidence == {"backup_locations": ["hassio.local"]}
+    assert await scan(["hassio.local", "hassio.NAS_BACKUP"]) == []
+    assert await scan(["cloud.cloud"]) == []
+    # No automatic backups set up: the newest backup's own location decides.
+    assert len(await scan([])) == 1
 
 
 async def test_backup_check_stays_quiet_when_home_assistant_cannot_answer(hass, monkeypatch):
@@ -283,3 +353,130 @@ async def test_an_excluded_item_counts_once_however_many_sections_skip_it(hass):
     ctx.skip_excluded("device:abc")
     ctx.skip_excluded("device:abc")
     assert ctx.cover("_excluded").excluded == 2
+
+
+@pytest.mark.parametrize(("evidence", "manual"), [
+    ({"reason": "rechargeable"}, "charge_battery"),
+    ({"battery_type": "Rechargeable"}, "charge_battery"),
+    ({"replacements": ["2026-10-01T00:00:00+00:00"]}, "replace_battery"),
+    ({"battery_type": "CR2032"}, "replace_battery"),
+    ({"reason": "not_draining", "replacements": []}, "charge_or_replace_battery"),
+    ({}, "charge_or_replace_battery"),
+])
+async def test_a_battery_step_is_charge_replace_or_either_by_what_the_scan_knows(hass: HomeAssistant, evidence, manual):
+    """Charging seen or a rechargeable type: charge. A swap seen or a cell type: replace. Neither known: either."""
+    from custom_components.phoenix_mcp.health import sections
+    from custom_components.phoenix_mcp.health.context import ScanContext
+    from custom_components.phoenix_mcp.health.store import HealthSettings
+
+    hass.states.async_set("sensor.headset_battery", "8", {"device_class": "battery", "unit_of_measurement": "%"})
+    ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), {}, frozenset(), utcnow())
+    finding = sections._battery_finding(ctx, hass.states.get("sensor.headset_battery"), "battery_low", "high", {"level": 8}, evidence)
+    assert finding.manual == manual
+
+
+async def test_a_battery_low_switch_is_left_out_when_its_device_reports_a_level(hass: HomeAssistant, monkeypatch):
+    """One battery, one finding: the level wins over the device's own low switch; a switch alone still counts."""
+    from custom_components.phoenix_mcp.health import sections
+    from custom_components.phoenix_mcp.health.context import ScanContext
+    from custom_components.phoenix_mcp.health.store import HealthSettings
+
+    entry = MockConfigEntry(domain="zha")
+    entry.add_to_hass(hass)
+    devices, entities = dr.async_get(hass), er.async_get(hass)
+    door = devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("zha", "door")})
+    plug = devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("zha", "plug")})
+    for unique_id, entity_id, device in (("lvl", "sensor.door_battery", door), ("low", "binary_sensor.door_battery_low", door),
+                                         ("low2", "binary_sensor.plug_battery_low", plug)):
+        domain, object_id = entity_id.split(".")
+        entities.async_get_or_create(domain, "zha", unique_id, suggested_object_id=object_id, device_id=device.id)
+    hass.states.async_set("sensor.door_battery", "5", {"device_class": "battery", "unit_of_measurement": "%"})
+    hass.states.async_set("binary_sensor.door_battery_low", "on", {"device_class": "battery"})
+    hass.states.async_set("binary_sensor.plug_battery_low", "on", {"device_class": "battery"})
+
+    async def no_history(*_args, **_kwargs):
+        return {}
+
+    monkeypatch.setattr(sections, "_daily_statistics", no_history)
+    ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), {}, frozenset(), utcnow())
+    ctx.states = lambda: [hass.states.get(e) for e in ("sensor.door_battery", "binary_sensor.door_battery_low", "binary_sensor.plug_battery_low")]
+    found = {(f.object_id, f.problem) for f in await sections.batteries(ctx)}
+    assert ("sensor.door_battery", "battery_low") in found
+    assert ("binary_sensor.door_battery_low", "battery_low_reported") not in found
+    assert ("binary_sensor.plug_battery_low", "battery_low_reported") in found
+
+
+@pytest.mark.parametrize(("platform", "restart"), [("marketplace", True), ("hacs", True), ("zwave_js", False)])
+async def test_an_update_installed_through_the_marketplace_waits_for_a_restart(hass: HomeAssistant, platform, restart):
+    """Home Assistant's Marketplace, like HACS before it, applies a custom integration's update at the next start."""
+    from types import SimpleNamespace
+
+    er.async_get(hass).async_get_or_create("update", platform, "repo1", suggested_object_id="loona_update")
+    finding = {"object_id": "update.loona_update"}
+    assert HealthManager._needs_restart(SimpleNamespace(hass=hass), finding) is restart
+
+
+async def test_an_idle_automation_waiting_on_healthy_sensors_is_not_reported_but_a_dead_trigger_is(hass: HomeAssistant, monkeypatch):
+    """A door that seldom opens is no problem, nor is one seldom left open at sunset; a trigger sensor that
+    is down is, and it is named."""
+    from custom_components.phoenix_mcp.health import sections
+    from custom_components.phoenix_mcp.health.context import ScanContext
+    from custom_components.phoenix_mcp.health.store import HealthSettings
+
+    entry = MockConfigEntry(domain="zha")
+    entry.add_to_hass(hass)
+    devices, entities = dr.async_get(hass), er.async_get(hass)
+    now = utcnow()
+
+    def sensor(name, state, *, reported_days=0, battery_days=None):
+        device = devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("zha", name)}, name=name)
+        door = entities.async_get_or_create("binary_sensor", "zha", f"{name}_door", suggested_object_id=f"{name}_door", device_id=device.id)
+        hass.states.async_set(door.entity_id, state, {"friendly_name": f"{name} door"},
+                              timestamp=(now - timedelta(days=reported_days)).timestamp())
+        if battery_days is not None:
+            battery = entities.async_get_or_create("sensor", "zha", f"{name}_battery", suggested_object_id=f"{name}_battery", device_id=device.id)
+            hass.states.async_set(battery.entity_id, "80", timestamp=(now - timedelta(days=battery_days)).timestamp())
+        return door.entity_id, device.id
+
+    quiet, _ = sensor("office", "off", reported_days=90, battery_days=1)     # unchanged for months; its battery still reports
+    dead, _ = sensor("garage", "unavailable", reported_days=20)
+    silent, _ = sensor("loft", "off", reported_days=90, battery_days=60)    # the whole device has gone quiet
+    _, keypad = sensor("hall", "off", reported_days=90, battery_days=2)
+    hidden, _ = sensor("vault", "off", reported_days=90, battery_days=1)
+    configs = [
+        {"id": "a_quiet", "triggers": [{"trigger": "state", "entity_id": quiet, "to": "on"}]},
+        {"id": "a_dead", "triggers": [{"trigger": "state", "entity_id": [dead]}]},
+        {"id": "a_silent", "triggers": [{"trigger": "state", "entity_id": silent}]},
+        {"id": "a_clock", "triggers": [{"trigger": "time", "at": "07:00"}]},
+        {"id": "a_device", "triggers": [{"platform": "device", "device_id": keypad, "domain": "zha", "type": "opened"}]},
+        {"id": "a_hidden", "triggers": [{"trigger": "state", "entity_id": hidden}]},
+        # Fires each evening; Home Assistant marks it triggered only when the door is found open.
+        {"id": "a_sunset", "triggers": [{"event": "sunset", "offset": "-00:10:00", "trigger": "sun"},
+                                        {"event": "sunset", "offset": "+01:00:00", "trigger": "sun"}],
+         "conditions": [{"condition": "state", "entity_id": quiet, "state": "on", "for": {"minutes": 20}}]},
+        {"id": "a_pattern", "trigger": [{"platform": "time_pattern", "minutes": "/5"}], "condition": [{"condition": "template"}]},
+        {"id": "a_morning", "triggers": [{"trigger": "time", "at": ["07:00", "19:30:00"]}], "conditions": [{"condition": "sun"}]},
+        {"id": "a_alarm_time", "triggers": [{"trigger": "time", "at": "input_datetime.alarm"}], "conditions": [{"condition": "sun"}]},
+        {"id": "a_sunset_dead", "triggers": [{"trigger": "sun", "event": "sunset"}, {"trigger": "state", "entity_id": dead}],
+         "conditions": [{"condition": "sun"}]},
+    ]
+    last = (now - timedelta(days=91)).isoformat()
+    for cfg in configs:
+        hass.states.async_set(f"automation.{cfg['id']}", "on", {"id": cfg["id"], "last_triggered": last, "friendly_name": cfg["id"]})
+    monkeypatch.setattr(sections, "_domain_entries", lambda _hass, domain: (configs if domain == "automation" else [], []))
+    monkeypatch.setattr(sections, "_restore_saved_traces", AsyncMock())
+    monkeypatch.setattr(sections, "_trace_overview", lambda *_a: ({"content": [{"text": "{}"}]}, None, None))
+    ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(automation_idle_days=60), {}, frozenset(), now)
+    monkeypatch.setattr(ctx, "readable", lambda entity_id: entity_id != hidden)
+    monkeypatch.setattr(ctx, "states", lambda domain=None: (s for s in hass.states.async_all(domain) if s.entity_id.startswith("automation.")))
+    found = {f.object_id: f for f in await sections.automations(ctx)}
+    assert not {"automation.a_quiet", "automation.a_device", "automation.a_sunset", "automation.a_pattern",
+                "automation.a_morning"} & set(found)
+    assert found["automation.a_sunset_dead"].problem == "automation_trigger_down"
+    down = found["automation.a_dead"]
+    assert (down.problem, down.severity, down.params, down.manual) == ("automation_trigger_down", "medium", {"trigger": "garage door"}, "device_visit")
+    assert down.evidence["triggers_down"] == [dead]
+    # A device gone quiet, a clock with no condition to hold it, a time read from an entity, and a sensor
+    # the grant cannot read leave the finding as it was.
+    idle = ("automation.a_silent", "automation.a_clock", "automation.a_alarm_time", "automation.a_hidden")
+    assert {key: found[key].problem for key in idle} == dict.fromkeys(idle, "automation_idle")

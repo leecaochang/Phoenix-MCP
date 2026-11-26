@@ -1,12 +1,14 @@
 /**
  * Helpers for windows that offer tools: drawing a window's tools inside it
- * when it is not in the shell, toggling another window of the workspace open
- * or closed, and bringing a window into view.
+ * when it is not in the shell, a window's own toolbar for actions on what it
+ * shows, toggling another window of the workspace open or closed, and
+ * bringing a window into view.
  */
 
 import { useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import { ControllerContext } from "./dock/TitleBar";
-import type { Tool, ToolGroup } from "./tools";
+import { WindowPlaceContext, type Tool, type ToolGroup } from "./tools";
+import { ToolButton } from "./ToolButton";
 import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
 import { Icon } from "../ui/Icon";
 import { MenuButton } from "../ui/Menu";
@@ -27,6 +29,30 @@ export function InlineTools({ groups }: { groups: ToolGroup[] }) {
         <ActionButton key={tool.id} icon={tool.icon} label={tool.label} help={tool.help} disabled={tool.disabled} pressed={tool.pressed}
           onClick={() => tool.onSelect?.()} className="btn btn-outline btn-sm" />
       ))}
+    </div>
+  );
+}
+
+/**
+ * A window's own toolbar across its full width, for actions on what the window shows: the main
+ * toolbar's buttons, theme and display mode, its groups split by bars, wrapping onto a second row
+ * when they do not fit. Nothing is drawn when no tool applies.
+ */
+export function WindowToolbar({ label, groups }: { label: string; groups: ToolGroup[] }) {
+  const mode = useContext(DisplayModeContext);
+  const place = useContext(WindowPlaceContext);
+  const shown = groups.filter((group) => group.tools.length > 0);
+  if (!shown.length) return null;
+  return (
+    <div className="phx-toolbar phx-window-toolbar" role="group" aria-label={label} data-mode={mode} data-orient="horizontal">
+      <div className="phx-toolbar-tools" data-workspace={place?.workspace}>
+        {shown.map((group) => (
+          // One group is the toolbar itself; several are named apart.
+          <div key={group.id} className="phx-tool-group" role={shown.length > 1 ? "group" : undefined} aria-label={shown.length > 1 ? group.label : undefined}>
+            {group.tools.map((tool) => <ToolButton key={tool.id} tool={tool} onSelect={() => tool.onSelect?.()} />)}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

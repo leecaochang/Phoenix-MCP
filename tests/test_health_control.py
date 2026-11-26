@@ -160,6 +160,8 @@ def test_a_finding_names_only_automations_that_drive_the_device():
     found = findings[0]
     assert (found.section, found.problem, found.severity, found.object_id) == ("control", "control_conflict", "high", "light.path")
     assert [row["by"] for row in found.evidence["drivers"]] == ["Path at Sunset", "Quiet at Sunset"]
+    # The model never sees where a driver lives; the panel does, to link each to its editor.
+    assert [row["holder"] for row in found.evidence["drivers"]] == ["automation:a1", "automation:a2"]
     assert found.evidence["reason"] == "Both run at sunset." and found.manual == "open_in_ha"
     assert control.parse_control("Looks fine to me.", ids) is None
 

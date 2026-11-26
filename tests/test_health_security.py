@@ -13,7 +13,7 @@ reviewing model and reach a cloud model only with people and addresses masked.
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -162,7 +162,41 @@ async def test_integrations_added_lately(hass: HomeAssistant):
     with patch("homeassistant.loader.async_get_custom_components", AsyncMock(return_value={"hue": object()})):
         found = next(f for f in await security.access(_ctx(hass)) if f.problem == "integrations_added")
     assert found.severity == "medium" and found.params == {"count": 1, "days": 30}
-    assert found.evidence["integrations"][0].startswith("Hue bridge (hue, custom), ")
+    added = found.evidence["integrations"]
+    assert [(item["name"], item["domain"], item["custom"]) for item in added] == [("Hue bridge", "hue", True)]
+    assert added[0]["added"].endswith("+00:00")
+
+
+async def test_restarts_list_each_run_newest_first_with_how_it_ended(hass: HomeAssistant):
+    """A crashed run is the one that crashed: its start is when that run began, and the run after it is clean."""
+    start = utcnow().replace(tzinfo=None) - timedelta(days=2)
+    runs = [{"start": start + timedelta(hours=i), "end": start + timedelta(hours=i, minutes=50), "crashed": i == 3} for i in range(8)]
+    runs.append({"start": start + timedelta(hours=9), "end": None, "crashed": False})
+    recorder = SimpleNamespace(async_add_executor_job=AsyncMock(return_value=runs))
+    hass.config.components.add("recorder")
+    with patch("homeassistant.components.recorder.get_instance", return_value=recorder):
+        found = await security._restarts(_ctx(hass))
+    assert found is not None and found.severity == "medium"
+    assert found.params == {"count": 9, "crashes": 1, "days": 7}
+    shown = found.evidence["runs"]
+    assert shown[0]["end"] is None and shown[0]["start"].endswith("+00:00")
+    assert [run["crashed"] for run in shown] == [False, False, False, False, False, True, False, False, False]
+    assert shown[5]["start"] == (start + timedelta(hours=3)).replace(tzinfo=timezone.utc).isoformat()
+
+
+async def test_restarts_keep_a_crash_older_than_the_newest_runs(hass: HomeAssistant):
+    """Many clean starts after a crash never push the crash, the reason for Medium, out of the list."""
+    start = utcnow().replace(tzinfo=None) - timedelta(days=5)
+    runs = [{"start": start + timedelta(minutes=10 * i), "end": start + timedelta(minutes=10 * i + 5), "crashed": i == 0}
+            for i in range(30)]
+    recorder = SimpleNamespace(async_add_executor_job=AsyncMock(return_value=runs))
+    hass.config.components.add("recorder")
+    with patch("homeassistant.components.recorder.get_instance", return_value=recorder):
+        found = await security._restarts(_ctx(hass))
+    shown = found.evidence["runs"]
+    assert len(shown) == security._NAMES_SHOWN + 1
+    assert shown[-1]["crashed"] and shown[-1]["start"] == start.replace(tzinfo=timezone.utc).isoformat()
+    assert not any(run["crashed"] for run in shown[:-1])
 
 
 def test_people_and_addresses_are_masked_with_one_label_per_value():
@@ -337,6 +371,8 @@ async def test_phoenix_idle_keys_open_ended_pass_through_idle_oauth_and_mesa_off
     assert set(found) == {("phoenix_key_unused", "Old laptop"), ("phoenix_passthrough_forever", "Pass-through"),
                           ("phoenix_oauth_unused", "Chat app"), ("phoenix_mesa_off", "Phoenix")}
     assert found[("phoenix_key_unused", "Old laptop")].params == {"days": 120}
+    # When a pass-through key was made says nothing about its fix; when it was last used may.
+    assert set(found[("phoenix_passthrough_forever", "Pass-through")].evidence) == {"last_used"}
     assert found[("phoenix_oauth_unused", "Chat app")].evidence["key"] == "Pass-through"
     data.store.get_settings.return_value = GlobalSettings(mesa_mode="advisory")
     assert not [f for f in await security.phoenix(_scan_ctx(hass, data)) if f.problem == "phoenix_mesa_off"]

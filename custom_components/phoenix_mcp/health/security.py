@@ -320,11 +320,12 @@ async def _integrations_added(ctx: ScanContext) -> Finding | None:
     if not recent:
         return None
     has_custom = any(entry.domain in custom for entry in recent)
-    lines = [f"{entry.title} ({entry.domain}{', custom' if entry.domain in custom else ''}), "
-             f"{entry.created_at.date().isoformat()}" for entry in recent[:_NAMES_SHOWN]]
+    # Records, so the panel shows each date in the reader's own format and says "custom" in their language.
+    added = [{"name": entry.title, "domain": entry.domain, "custom": entry.domain in custom, "added": _iso(entry.created_at)}
+             for entry in recent[:_NAMES_SHOWN]]
     return Finding(ACCESS, "integrations_added", "medium" if has_custom else "low", "system", "integrations_added",
                    "Home Assistant", params={"count": len(recent), "days": RECENT_DAYS},
-                   evidence={"integrations": lines}, manual="review_integrations")
+                   evidence={"integrations": added}, manual="review_integrations")
 
 
 async def _restarts(ctx: ScanContext) -> Finding | None:
@@ -344,12 +345,16 @@ async def _restarts(ctx: ScanContext) -> Finding | None:
     crashes = sum(1 for run in runs if run["crashed"])
     if not crashes and len(runs) <= RESTARTS_MANY:
         return None
+    # The newest runs, and every crash in the period however far back, newest first, each with how it ended:
+    # a crash, a clean stop, or still running (no end yet). A crashed run is the one that crashed, so its
+    # start is when that run began, not the start after it. The crashes are why the finding is Medium.
+    newest = runs[-_NAMES_SHOWN:]
+    kept = [run for run in runs[:-_NAMES_SHOWN] if run["crashed"]][-_NAMES_SHOWN:] + newest
+    shown = [{"start": _iso(_utc(run["start"])), "end": _iso(_utc(run["end"])) if run["end"] else None,
+              "crashed": run["crashed"]} for run in reversed(kept)]
     return Finding(ACCESS, "restarts", "medium" if crashes else "low", "system", "restarts", "Home Assistant",
                    params={"count": len(runs), "crashes": crashes, "days": RESTART_DAYS},
-                   evidence={"restarts": [_iso(_utc(run["start"])) for run in runs[-_NAMES_SHOWN:]],
-                             **({"crashed": [_iso(_utc(run["start"])) for run in runs if run["crashed"]][-_NAMES_SHOWN:]}
-                                if crashes else {})},
-                   manual="open_in_ha")
+                   evidence={"runs": shown}, manual="open_in_ha")
 
 
 async def access(ctx: ScanContext) -> list[Finding]:
@@ -594,8 +599,10 @@ async def phoenix(ctx: ScanContext) -> list[Finding]:
                                     **({"manual": "phoenix_key_revoke"} if surface
                                        else {"fix": security_fix("revoke_key", key.id)})))
         if key.pass_through and key.expires_at is None:
+            # When the key was made says nothing about the fix, which is a new key with an expiry date.
             findings.append(Finding(PHOENIX, "phoenix_passthrough_forever", "medium", "access_key", f"{key.id}:expiry",
-                                    key.name, evidence=evidence, manual="phoenix_key_expiry"))
+                                    key.name, evidence={"last_used": evidence["last_used"]} if evidence["last_used"] else {},
+                                    manual="phoenix_key_expiry"))
         for grant in data.oauth_grants.list_for_key(key.id):
             if not grant.is_live(key):
                 continue

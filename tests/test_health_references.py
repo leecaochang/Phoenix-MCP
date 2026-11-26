@@ -84,8 +84,8 @@ async def test_each_holder_is_one_finding_ranked_by_what_it_breaks(hass: HomeAss
         "Packaged one": ("medium", "references_broken"),
     }
     assert found["Morning"].fix == {"kind": "edit_automation", "tool": "edit_automation", "target": "a1"}
-    assert found["Morning"].evidence == {"missing_entities": ["light.porch_old"],
-                                         "similar_entities": ["light.porch_old: light.porch"]}
+    assert found["Morning"].evidence == {"missing_entities": ["light.porch_old"], "replacements": [
+        {"missing": "light.porch_old", "likely": ["light.porch"], "less_likely": []}]}
     assert found["Greet"].fix["target"] == "greet"
     assert found["Evening"].fix == {"kind": "edit_scene", "tool": "edit_scene", "target": "s1",
                                     "entities": ["light.kitchen", "light.porch_old"]}
@@ -150,3 +150,45 @@ def test_bindings_carry_the_dashboard_paths_and_the_scene_members():
     assert [item.ref for item in matching_bindings(scope, "edit_scene", {"scene_id": "s1"})] == ["hf_scene"]
     assert matching_bindings(scope, "edit_scene", {"scene_id": "s2"}) == ()
     assert FixBinding("r", "k", "t", "x").paths == ()
+
+
+def test_a_replacement_keeps_every_word_and_adds_only_a_radio_or_number():
+    """The renamed device's main entity is likely; its other entities, and other domains, are less likely;
+    an entity sharing none of the words is no match."""
+    from custom_components.phoenix_mcp.health.sections import _replacements
+
+    ids = ["switch.garden_pump_zb", "switch.garden_pump_zb_child_lock", "switch.office_ir_learn",
+           "sensor.garden_pump_zb_current", "sensor.garden_pump_zb_power", "light.living_room",
+           "light.porch", "light.porch_2", "switch.garden_pump_zb_2", "update.garden_pump_zb",
+           "automation.garden_pump_on", "button.garden_pump_zb_identify", "light.garden_pump_zb_lamp"]
+    pool = [(entity_id, entity_id.split(".")[0], entity_id.split(".")[1].split("_")) for entity_id in ids]
+    assert _replacements(pool, "switch.garden_pump") == {
+        "likely": ["switch.garden_pump_zb", "switch.garden_pump_zb_2"],
+        "less_likely": ["light.garden_pump_zb_lamp", "switch.garden_pump_zb_child_lock"]}
+    # A reading the new device does not have: nothing likely; the device's other readings less likely, and
+    # never its update, button or automation.
+    assert _replacements(pool, "sensor.garden_pump_trigger_source") == {"likely": [], "less_likely": [
+        "sensor.garden_pump_zb_current", "sensor.garden_pump_zb_power"]}
+    assert _replacements(pool, "light.livingroom")["likely"] == ["light.living_room"]
+    assert _replacements(pool, "light.porch_old")["likely"] == ["light.porch", "light.porch_2"]
+    assert _replacements(pool, "switch.office_learn")["likely"] == []
+
+
+def test_a_card_path_reads_as_its_view_section_card_and_row():
+    from custom_components.phoenix_mcp.health.sections import _card_location
+
+    config = {"views": [
+        {"title": "Garden", "path": "garden", "sections": [{"cards": [
+            {"type": "heading", "heading": "Pests"}, {"type": "tile"},
+            {"type": "entities", "title": "Pump", "entities": ["a", {"entity": "b"}]}]}]},
+        {"cards": [{"type": "vertical-stack", "cards": [{"type": "glance", "title": "Inner"}]}]},
+    ]}
+    assert _card_location(config, "home", ["views", 0, "sections", 0, "cards", 2, "entities", 1, "entity"]) == {
+        "view": "Garden", "view_index": 0, "view_url": "/home/garden", "section_index": 0, "section": "Pests",
+        "card_index": 2, "card_type": "entities", "card": "Pump", "row": 2}
+    # A view without a path is addressed by its index; a stack is the card a reader sees.
+    assert _card_location(config, "home", ["views", 1, "cards", 0, "cards", 0, "entity"]) == {
+        "view": None, "view_index": 1, "view_url": "/home/1", "card_index": 0, "card_type": "vertical-stack", "card": None}
+    assert _card_location(None, "home", ["views", 0]) is None
+    assert _card_location(config, "home", ["views", 9, "cards", 0]) is None
+

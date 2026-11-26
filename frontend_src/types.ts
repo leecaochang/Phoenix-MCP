@@ -1054,6 +1054,8 @@ export interface HealthFinding {
   manual: string | null;
   agent_hidden: boolean;
   affects: string[];
+  /** Each affected device's id, in the order of `affects`; empty in a scan from before ids were kept. */
+  affects_ids?: string[];
   status?: "fixed" | "remains" | "firmware_not_back";
   not_scanned?: boolean;
   ignored: boolean;
@@ -1066,7 +1068,11 @@ export interface HealthFinding {
   /** The rules' severity, present only when the judged one differs. */
   rule_severity?: HealthSeverity;
   /** The reviewing model's own answer; cause indexes the scan's shared causes. */
-  triage?: { verdict?: HealthVerdict; severity?: HealthSeverity; reason?: string; cause?: number };
+  /** `group`: the verdict was given to a folded row of findings, so its reason speaks of all of them. */
+  /** `step`: the battery step the review chose over the rule's (charge or replace). */
+  triage?: { verdict?: HealthVerdict; severity?: HealthSeverity; reason?: string; cause?: number; group?: boolean; step?: string;
+    /** A broken reference's replacement for each missing entity, picked by the review from the offered candidates; null when none fits. */
+    replacements?: Record<string, string | null> };
 }
 
 export type HealthVerdict = "expected" | "real" | "unsure";
@@ -1172,8 +1178,17 @@ export interface HealthExclusions {
 
 export interface HealthSeries {
   ref: string;
+  /** What the history is: a battery's daily levels, a sensor's readings, a device's offline spells, or state rows per hour. */
+  kind?: "battery" | "reading" | "availability" | "rate";
   empty_level?: number;
-  points: { t: string; mean: number | null; min: number | null; max: number | null }[];
+  points: { t: string; mean?: number | null; min?: number | null; max?: number | null; value?: number | null; count?: number }[];
+  unit?: string | null;
+  /** A sensor's physical range in its own unit, for an impossible reading. */
+  limits?: { low?: number; high?: number };
+  start?: string;
+  end?: string;
+  /** Offline spells; an end of null is a spell still going. */
+  spells?: { start: string; end: string | null }[];
   projection: { t: string; level: number }[];
   replacements?: string[];
   days_to_empty?: number | null;

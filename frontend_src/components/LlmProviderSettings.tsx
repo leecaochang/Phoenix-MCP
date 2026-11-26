@@ -1,5 +1,6 @@
 import { BusyInput, BusySelect } from "./BusyButton";
 import { useId, useMemo, useEffect, useRef, useState, type RefObject } from "react";
+import { readSticky, writeSticky } from "../utils/stickySelection";
 import { api } from "../api";
 import { ActionButton } from "../ui/ActionButton";
 import { useClickAway } from "../ui/useClickAway";
@@ -169,7 +170,9 @@ export function LlmProviderSettings({ settings, onChange, saving, adding, onAddi
   // otherwise be indistinguishable from one that dropped every model.
   const [liveModels, setLiveModels] = useState<Record<string, string[]>>({});
   const [editing, setEditing] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The chosen account outlives the panel: coming back from a Home Assistant page chooses it again.
+  const [selectedId, setSelectedId] = useState<string | null>(() => readSticky("providers"));
+  useEffect(() => { writeSticky("providers", selectedId); }, [selectedId]);
   const [modelDraft, setModelDraft] = useState("");
   const [probeOnSave, setProbeOnSave] = useState(true);
   const [modelError, setModelError] = useState<string | null>(null);

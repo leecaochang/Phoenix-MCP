@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.healthSecurity", "title": "The Security Checkup", "parent": "workspace.health", "order": 12, "keywords": ["security", "Security Checkup"], "sectionKeywords": { "checks": ["failed sign-in", "bans", "multi-factor", "administrators", "access token", "new user", "trusted networks", "trusted proxies", "webhook", "plain HTTP", "uptime monitor", "secrets.yaml", "password in YAML", "pass-through", "OAuth", "MESA off", "app", "add-on", "protection mode", "Docker API", "AppArmor", "port", "custom integration", "override", "websocket command", "middleware", "sign-in provider"], "sign-in-places": ["location", "country", "network owner", "DB-IP", "new place", "data center", "VPN", "Tailscale", "proxy", "tunnel", "forwarded headers", "reverse proxy", "X-Forwarded-For", "forget place"], "repairs": ["revoke key", "remove sign-in", "delete token", "turn MESA on", "make local only", "turn protection on", "repair"] } }
+{ "id": "topic.healthSecurity", "title": "The Security Checkup", "parent": "workspace.health", "order": 12, "keywords": ["security", "Security Checkup"], "sectionKeywords": { "checks": ["failed sign-in", "bans", "multi-factor", "administrators", "access token", "new user", "trusted networks", "trusted proxies", "webhook", "plain HTTP", "uptime monitor", "secrets.yaml", "password in YAML", "pass-through", "OAuth", "MESA off", "app", "add-on", "protection mode", "Docker API", "AppArmor", "port", "custom integration", "override", "websocket command", "middleware", "sign-in provider", "removed", "Marketplace", "HACS", "alert"], "sign-in-places": ["location", "country", "network owner", "DB-IP", "new place", "data center", "VPN", "Tailscale", "proxy", "tunnel", "forwarded headers", "reverse proxy", "X-Forwarded-For", "forget place"], "repairs": ["revoke key", "remove sign-in", "delete token", "turn MESA on", "make local only", "turn protection on", "repair"] } }
 ---
 With the [Security Checkup](guide:window.settingsHealth#security) on, each scan also checks who can sign in to Home Assistant, from where, and how it can be reached. The agent can explain a security finding, but the [review](guide:window.healthSummary#review) never gives one a verdict.
 
@@ -7,11 +7,14 @@ With the [Security Checkup](guide:window.settingsHealth#security) on, each scan 
 
 - {{label:health.sectionSignin}}: failed sign-ins and their addresses, no address ban after repeated failed sign-ins, administrators without multi-factor authentication, more than three administrators, and sign-ins from a new public address.
 - {{label:health.sectionAccess}}: long-lived access tokens unused for 90 days or used from outside your home network. It also reports users and administrators added since the last scan, integrations added in the last 30 days, and frequent restarts.
-- {{label:health.sectionExposure}}: sign-in through trusted networks, a trusted proxy range wider than a proxy needs, and webhook triggers open to the internet. It also reports an outside address on plain HTTP and a missing outside uptime monitor.
+- {{label:health.sectionExposure}}: sign-in through trusted networks, a trusted proxy range wider than needed, and webhook triggers open to the internet. It also reports plain HTTP on the outside address, and no sign of an outside uptime monitor.
 - {{label:health.sectionSecrets}}: passwords, keys, and tokens written straight into YAML files, and web addresses that contain a user name and password. The finding shows the file, the line, and the key name, never the value.
 - {{label:health.sectionPhoenix}}: Phoenix's own keys and OAuth sign-ins unused for 90 days, pass-through keys with no expiry date, and MESA turned off.
 - {{label:health.sectionApps}}: apps with protection mode or AppArmor off, and apps that can manage the Supervisor and other apps. It also reports app ports open on your home network that don't use Home Assistant's sign-in.
 - {{label:health.sectionCoreChanges}}: custom integrations that replace a built-in integration or answer Home Assistant's own WebSocket commands. It also reports those that add a way to sign in, replace sign-in code, or see every request to Home Assistant's web server.
+- {{label:health.sectionNotices}}: integrations, dashboard cards, and themes that the Marketplace or HACS removed from its store, and Home Assistant's alerts about integrations you use.
+
+Phoenix looks for an uptime monitor only among your integrations and configuration files. If you use a monitoring service that appears in neither, select **{{label:health.ignore}}** on the finding about an uptime monitor.
 
 ## Apps and custom integrations {#apps}
 
@@ -19,7 +22,15 @@ With protection mode off, an app that asks for full hardware access, the Docker 
 
 Installations without the Supervisor have no apps, so the scan skips {{label:health.sectionApps}}.
 
-If a custom integration replaces a built-in one, you usually chose that on purpose. The finding shows both integrations' code owners, so you can tell whether it's the same project. While the replacement is installed, Home Assistant's fixes for the built-in integration no longer reach you. To keep the replacement, exclude it in [{{label:health.exclusionsTitle}}](guide:window.healthExclusions) so the scan skips it.
+If a custom integration replaces a built-in one, you usually chose that on purpose. The finding links to the built-in integration's page. It also says whether the two share a code owner, which tells you whether it's the same project.
+
+While the replacement is installed, Home Assistant's fixes for the built-in integration no longer reach you. To keep the replacement, exclude it in [{{label:health.exclusionsTitle}}](guide:window.healthExclusions) so the scan skips it.
+
+A store removes a repository when its author stops maintaining it or when the repository breaks the store's rules. The finding gives the store's reason and ranks {{label:health.severityMedium}}, because your copy stays installed but gets no more fixes.
+
+If the Marketplace marks a repository as critical, the Marketplace uninstalls it. The finding for that repository ranks {{label:health.severityHigh}}, so check whether anything used it.
+
+While the Security Checkup is on, store removals and alerts show under {{label:health.sectionNotices}} instead of {{label:health.sectionRepairs}}.
 
 ## Sign-in places {#sign-in-places}
 

@@ -329,6 +329,33 @@ def count_state_rows(hass: HomeAssistant, since: datetime, limit: int) -> list[t
         return [(str(entity_id), int(rows)) for entity_id, rows in session.execute(query) if entity_id]
 
 
+def state_rows_by_hour(hass: HomeAssistant, entity_id: str, hours: list[datetime], end: datetime) -> list[int]:
+    """How many state rows one entity wrote in each hour starting at ``hours``, the last running to ``end``.
+    Recorder executor only.
+
+    One count per hour over the states table's (metadata_id, last_updated_ts) index, never a read of
+    the rows: a chatty entity writes tens of thousands a day, and the database counts them in place.
+    """
+    # Local: optional component, imported only when this path runs.
+    from homeassistant.components.recorder.db_schema import States, StatesMeta
+    from homeassistant.components.recorder.util import session_scope
+    from sqlalchemy import func, select
+
+    with session_scope(hass=hass, read_only=True) as session:
+        metadata_id = session.execute(
+            select(StatesMeta.metadata_id).where(StatesMeta.entity_id == entity_id)).scalar()
+        if metadata_id is None:
+            return [0] * len(hours)
+        counts = []
+        for index, start in enumerate(hours):
+            stop = hours[index + 1] if index + 1 < len(hours) else end
+            counts.append(int(session.execute(
+                select(func.count(States.state_id)).where(
+                    States.metadata_id == metadata_id, States.last_updated_ts >= start.timestamp(),
+                    States.last_updated_ts < stop.timestamp())).scalar() or 0))
+        return counts
+
+
 def count_distinct_states(hass: HomeAssistant, entity_ids: list[str], since: datetime) -> dict[str, int]:
     """How many different states each entity stored since ``since``. Recorder executor only.
 

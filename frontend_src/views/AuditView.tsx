@@ -8,6 +8,7 @@
  */
 
 import { useState, useEffect, useCallback, useContext, useMemo, useRef, useSyncExternalStore } from "react";
+import { useStickyState } from "../utils/stickySelection";
 import type { AuditEntry, AccessKeyRecord, Outcome } from "../types";
 import { api } from "../api";
 import { AuditOutcome, accessLabel, auditEntryKey, mesaLabel, formatAccessKeyName, formatAccessKeyNameShort, outcomeLabel } from "../components/AuditEntry";
@@ -57,23 +58,24 @@ export function AuditView({ accessKeys }: Props) {
   // A failed read is reported as such: an empty table would claim there was no
   // activity when the evidence was only unavailable.
   const [error, setError] = useState<string | null>(null);
-  const [outcomeFilter, setOutcomeFilter] = useState<Outcome | "">("");
-  const [accessKeyFilter, setAccessKeyFilter] = useState("");
-  const [timeWindow, setTimeWindow] = useState<TimeWindow>("");
-  const [methodFilter, setMethodFilter] = useState("");
-  const [resourceFilter, setResourceFilter] = useState("");
-  const [ipFilter, setIpFilter] = useState("");
+  // Filters outlive a reload of the page, kept for this tab.
+  const [outcomeFilter, setOutcomeFilter] = useStickyState<Outcome | "">("audit:outcome", "");
+  const [accessKeyFilter, setAccessKeyFilter] = useStickyState("audit:accessKey", "");
+  const [timeWindow, setTimeWindow] = useStickyState<TimeWindow>("audit:timeWindow", "");
+  const [methodFilter, setMethodFilter] = useStickyState("audit:method", "");
+  const [resourceFilter, setResourceFilter] = useStickyState("audit:resource", "");
+  const [ipFilter, setIpFilter] = useStickyState("audit:ip", "");
   // Set by Needs Attention, to show what became of one uncertain write.
-  const [requestFilter, setRequestFilter] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [requestFilter, setRequestFilter] = useStickyState("audit:request", "");
+  const [filtersOpen, setFiltersOpen] = useStickyState("audit:filtersOpen", false);
   // Hidden filters stop applying, and come back as they were when shown again.
   const filtersApply = !useOnToolbar() || filtersOpen;
 
   // Method/resource/ip are server-side filters; debounce them so typing does
   // not fire a request per keystroke.
-  const [debouncedMethod, setDebouncedMethod] = useState("");
-  const [debouncedResource, setDebouncedResource] = useState("");
-  const [debouncedIp, setDebouncedIp] = useState("");
+  const [debouncedMethod, setDebouncedMethod] = useState(methodFilter);
+  const [debouncedResource, setDebouncedResource] = useState(resourceFilter);
+  const [debouncedIp, setDebouncedIp] = useState(ipFilter);
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedMethod(methodFilter);
@@ -367,7 +369,7 @@ export function AuditView({ accessKeys }: Props) {
           rowKey={auditEntryKey}
           defaultSort={SERVER_SORT}
           selectedKey={logSelection?.selectedKey("audit")}
-          onOrder={(ordered) => logSelection?.reorder("audit", ordered)}
+          onOrder={(ordered) => logSelection?.reorder("audit", ordered, (entry) => ({ kind: "audit", entry: entry as typeof ordered[number], ordered, nameOf: displayName }))}
           onSelect={(entry, ordered) => logSelection?.set({ kind: "audit", entry, ordered, nameOf: displayName })}
           rowLabel={(e) => t("audit.openEntryAria", { outcome: outcomeLabel(e), name: displayName(e) })}
           empty={<p className="audit-empty">{t("audit.empty")}</p>}

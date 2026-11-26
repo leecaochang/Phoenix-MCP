@@ -1,9 +1,11 @@
 /**
- * Small icons for what a Health finding is about, shown beside the summary's items and a shared
- * cause's findings: the integration's own brand image where Home Assistant has one, otherwise a
- * Phoenix icon for the kind of thing (an automation, a script, a backup, a dashboard).
+ * Icons for what a Health finding is about. Beside the summary's items and a shared cause's findings,
+ * small ones: the integration's own brand image where Home Assistant has one, otherwise a Phoenix icon
+ * for the kind of thing (an automation, a script, a backup, a dashboard). Beside the finding's name in
+ * Finding Details, one sized to the name: Home Assistant's own icon for an entity, the brand for a
+ * device or integration, else Home Assistant's icon for that kind of thing.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { currentHass } from "../api";
 import type { HealthFinding } from "../types";
 import { Icon, type IconName } from "../ui/Icon";
@@ -18,6 +20,7 @@ export interface Subject { brand: string | null; icon: IconName }
 const KIND_ICONS: Record<string, IconName> = {
   automation: "automation", script: "script", dashboard: "dashboard", access_key: "key", logger: "logs",
   statistic: "statistics", repair: "repair", device: "device", integration: "integration", entry: "integration",
+  repository: "integration",
 };
 
 const devicePlatforms = new WeakMap<Registry, Map<string, string>>();
@@ -42,7 +45,7 @@ export function subjectOf(finding: HealthFinding, entities: Registry | null): Su
   const params = finding.params ?? {};
   const named = (key: string) => (typeof params[key] === "string" && params[key] ? String(params[key]) : null);
   const domain = id.includes(".") ? id.split(".")[0] : "";
-  if (kind === "system" && id === "backup") return { brand: null, icon: "backup" };
+  if (kind === "system" && (id === "backup" || id === "backup_storage")) return { brand: null, icon: "backup" };
   // Home Assistant itself: its starts, crashes and configuration.
   if (kind === "system") return { brand: "homeassistant", icon: "health" };
   // A log comes from a logger named after its integration's module.
@@ -90,8 +93,8 @@ function useBrandsToken(): string | null {
   return token;
 }
 
-/** One subject's icon: its brand image while it loads, else the Phoenix icon. Decorative; the text names it. */
-export function SubjectIcon({ subject, title }: { subject: Subject; title?: string }) {
+/** A brand's image address for the theme the panel shows, null without one; `fail` drops it when it will not load. */
+function useBrand(brand: string | null) {
   const token = useBrandsToken();
   const [failed, setFailed] = useState(false);
   const self = useRef<HTMLSpanElement | null>(null);
@@ -102,12 +105,59 @@ export function SubjectIcon({ subject, title }: { subject: Subject; title?: stri
     setDark(panel?.classList.contains("phx-theme-dark")
       || (!panel?.classList.contains("phx-theme-light") && !!window.matchMedia?.("(prefers-color-scheme: dark)").matches));
   }, []);
-  const brand = subject.brand && token && !failed ? brandIconUrl(subject.brand, token, dark) : null;
+  return { self, url: brand && token && !failed ? brandIconUrl(brand, token, dark) : null, fail: () => setFailed(true) };
+}
+
+/** One subject's icon: its brand image while it loads, else the Phoenix icon. Decorative; the text names it. */
+export function SubjectIcon({ subject, title }: { subject: Subject; title?: string }) {
+  const { self, url, fail } = useBrand(subject.brand);
   return (
     <span ref={self} className="phx-subject-icon" title={title} aria-hidden="true">
-      {brand
-        ? <img src={brand} alt="" width={18} height={18} loading="lazy" onError={() => setFailed(true)} />
+      {url
+        ? <img src={url} alt="" width={18} height={18} loading="lazy" onError={fail} />
         : <Icon name={subject.icon} size={16} />}
+    </span>
+  );
+}
+
+/** Home Assistant's icon for each kind of thing a finding can be about, for one with no icon of its own. */
+const KIND_MDI: Record<string, string> = {
+  entity: "mdi:shape", automation: "mdi:robot", script: "mdi:script-text", scene: "mdi:palette", group: "mdi:google-circles-communities",
+  device: "mdi:devices", integration: "mdi:puzzle", entry: "mdi:puzzle", config_entry: "mdi:puzzle", app: "mdi:puzzle",
+  dashboard: "mdi:view-dashboard", statistic: "mdi:chart-line", repair: "mdi:wrench", logger: "mdi:text-box-outline",
+  user: "mdi:account", token: "mdi:key-variant", access_key: "mdi:key", package: "mdi:package-variant",
+  file: "mdi:file-document-outline", system: "mdi:home-assistant", repository: "mdi:source-repository",
+};
+
+/** A Home Assistant element that takes its data as properties, which React would only set as attributes. */
+function HaElement({ tag, props }: { tag: "ha-state-icon" | "ha-icon"; props: Record<string, unknown> }) {
+  const self = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (self.current) Object.assign(self.current, props);
+  });
+  const Tag = tag as unknown as "span";
+  return <Tag ref={self} />;
+}
+
+/**
+ * The icon beside a finding's name in Finding Details, as large as the name: an entity's own icon as
+ * Home Assistant draws it, a device's or integration's brand, else Home Assistant's icon for its kind.
+ * Outside Home Assistant (no such elements), the Phoenix icon. Decorative; the name beside it says it.
+ */
+export function ItemIcon({ finding, entityId }: { finding: HealthFinding; entityId: string | null }) {
+  const hass = currentHass() as { states?: Record<string, unknown> } | null;
+  const stateObj = entityId ? hass?.states?.[entityId] : undefined;
+  const subject = subjectOf(finding, entityRegistry());
+  const { self, url, fail } = useBrand(stateObj ? null : subject.brand);
+  const defined = (tag: string) => typeof customElements !== "undefined" && !!customElements.get(tag);
+  const mdi = finding.object_kind === "system" && (finding.object_id === "backup" || finding.object_id === "backup_storage") ? "mdi:backup-restore"
+    : KIND_MDI[finding.object_kind] ?? "mdi:alert-circle-outline";
+  return (
+    <span ref={self} className="phx-item-icon" aria-hidden="true">
+      {stateObj && defined("ha-state-icon") ? <HaElement tag="ha-state-icon" props={{ hass, stateObj }} />
+        : url ? <img src={url} alt="" loading="lazy" onError={fail} />
+        : defined("ha-icon") ? <HaElement tag="ha-icon" props={{ icon: mdi }} />
+        : <Icon name={subject.icon} size={20} />}
     </span>
   );
 }

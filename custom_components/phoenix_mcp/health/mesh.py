@@ -49,6 +49,13 @@ SECTION = "radio"
 MAP_MAX_AGE_DAYS = 30
 # A device whose best link is below this LQI (0 to 255) is on a weak link.
 WEAK_LQI = 40
+# A device's link to its parent (or, with none named, its strongest neighbour) is lopsided when one
+# direction is weak (below WEAK_LQI) and the other at least this much stronger. On a real 36-router
+# mesh the two directions of a link differed by 30 at the median and 63 at the 90th percentile, often
+# with both ends strong; only a weak end makes the gap matter.
+LOPSIDED_GAP = 40
+# How long Zigbee2MQTT may take to answer coordinator_check, which reads the adapter's own tables.
+COORDINATOR_CHECK_SECONDS = 20
 # Leaves or address changes since Zigbee2MQTT started before a device counts as unreliable.
 REJOIN_MIN = 3
 # Messages a second, averaged since Zigbee2MQTT started at least an hour ago, that flood the mesh.
@@ -81,19 +88,32 @@ def analyze_map(nodes: Iterable[Mapping[str, Any]], links: Iterable[Mapping[str,
     coordinator; the end devices that hear only those routers go with them. A device is on a weak
     link when every link it appears in is weaker than ``WEAK_LQI``. Links without an LQI count
     for paths but not for strength.
+
+    A link is directed: ``target`` heard ``source`` at ``lqi``, from the target's own neighbour table.
+    A device's link to its parent (else its strongest neighbour) is lopsided when both directions
+    were heard, one below ``WEAK_LQI`` and the other at least ``LOPSIDED_GAP`` above it; a link only
+    one end reported (end devices keep no table) says nothing about the other direction.
     """
     kinds = {str(node.get("node_id")): str(node.get("type")) for node in nodes if node.get("node_id")}
     relays = {node for node, kind in kinds.items() if kind in ("coordinator", "router")}
     neighbors: dict[str, set[str]] = {node: set() for node in kinds}
     best: dict[str, int] = {}
+    # heard[(a, b)]: how well b hears a. parent[node]: the neighbour a table names as its parent.
+    heard: dict[tuple[str, str], int] = {}
+    parent: dict[str, str] = {}
     for link in links:
         source, target = str(link.get("source")), str(link.get("target"))
         if source not in kinds or target not in kinds or source == target:
             continue
         neighbors[source].add(target)
         neighbors[target].add(source)
+        if link.get("relationship") == "parent":
+            parent[target] = source
+        elif link.get("relationship") == "child":
+            parent[source] = target
         lqi = link.get("lqi")
         if isinstance(lqi, int) and not isinstance(lqi, bool):
+            heard[(source, target)] = max(heard.get((source, target), -1), lqi)
             for node in (source, target):
                 best[node] = max(best.get(node, -1), lqi)
 
@@ -121,7 +141,24 @@ def analyze_map(nodes: Iterable[Mapping[str, Any]], links: Iterable[Mapping[str,
             single_points[router] = cut
     weak = {node: lqi for node, lqi in best.items()
             if kinds.get(node) in ("router", "end_device") and 0 <= lqi < WEAK_LQI}
-    return {"single_points": single_points, "weak": weak}
+
+    def strength(node: str, other: str) -> int:
+        return max(heard.get((node, other), -1), heard.get((other, node), -1))
+
+    lopsided: dict[str, dict[str, Any]] = {}
+    for node, kind in kinds.items():
+        if kind not in ("router", "end_device") or not neighbors[node]:
+            continue
+        named = parent.get(node)
+        partner = named if named is not None and named in neighbors[node] else max(
+            sorted(neighbors[node]), key=lambda other: strength(node, other))
+        hears, heard_by = heard.get((partner, node)), heard.get((node, partner))
+        if hears is None or heard_by is None:
+            continue
+        low, high = min(hears, heard_by), max(hears, heard_by)
+        if low < WEAK_LQI and high - low >= LOPSIDED_GAP:
+            lopsided[node] = {"neighbor": partner, "hears": hears, "heard": heard_by}
+    return {"single_points": single_points, "weak": weak, "lopsided": lopsided}
 
 
 async def late_mesh_map(hass: HomeAssistant, key: Any, timeout: float = LATE_MAP_SECONDS) -> dict[str, Any] | None:
@@ -182,11 +219,12 @@ def _map_findings(ctx: ScanContext, devices: Mapping[str, Any], kept: Mapping[st
     for router, cut in result["single_points"].items():
         if (device := devices.get(router)) is None:
             continue
-        names = [ctx.device_name(devices[node]) for node in cut if node in devices]
+        cut_off = [devices[node] for node in cut if node in devices]
+        names = [ctx.device_name(item) for item in cut_off]
         findings.append(_device_finding(
             ctx, device, "zigbee_single_point", "high" if len(cut) >= SINGLE_POINT_HIGH else "medium",
             params={"count": len(cut)}, evidence={"cut_off": names[:_NAMES_SHOWN], **when},
-            affects=names, manual="device_visit"))
+            affects=names, affects_ids=[item.id for item in cut_off], manual="device_visit"))
     kinds = {str(node.get("node_id")): node.get("type") for node in kept.get("nodes") or []}
     for node, lqi in sorted(result["weak"].items()):
         if (device := devices.get(node)) is None:
@@ -194,6 +232,19 @@ def _map_findings(ctx: ScanContext, devices: Mapping[str, Any], kept: Mapping[st
         findings.append(_device_finding(
             ctx, device, "zigbee_weak_link", "medium" if kinds.get(node) == "router" else "low",
             params={"lqi": lqi}, evidence={"lqi": lqi, **when}, manual="device_visit"))
+    for node, link in sorted(result["lopsided"].items()):
+        if (device := devices.get(node)) is None:
+            continue
+        # The neighbour is readable (the map holds no other) or the coordinator, which has no device here.
+        neighbor = "coordinator" if link["neighbor"] == "coordinator" else (
+            ctx.device_name(devices[link["neighbor"]]) if link["neighbor"] in devices else None)
+        if neighbor is None:
+            continue
+        findings.append(_device_finding(
+            ctx, device, "zigbee_lopsided_link", "low", params={"hears": link["hears"], "heard": link["heard"]},
+            evidence={"neighbor": neighbor, "hears_lqi": link["hears"], "heard_lqi": link["heard"], **when,
+                      **({"neighbor_id": devices[link["neighbor"]].id} if link["neighbor"] in devices else {})},
+            manual="device_visit"))
     return findings
 
 
@@ -239,6 +290,8 @@ async def _z2m(ctx: ScanContext, devices: dict[tuple[str, str], Any], kept: Mapp
         if failed:
             findings.append(_device_finding(ctx, device, "zigbee_interview_failed", "low", manual="device_visit"))
 
+    findings.extend(await _lost_routers(ctx, devices))
+
     health = await _retained(ctx, "bridge/health")
     mqtt = health.get("mqtt") if isinstance(health, Mapping) else None
     queued = mqtt.get("queued") if isinstance(mqtt, Mapping) else None
@@ -271,6 +324,35 @@ async def _z2m(ctx: ScanContext, devices: dict[tuple[str, str], Any], kept: Mapp
         findings.append(_unmapped(ctx, BACKEND_Z2M, age))
     else:
         findings.extend(_map_findings(ctx, _by_id(devices), kept or {}, str((kept or {}).get("at"))))
+    return findings
+
+
+async def _lost_routers(ctx: ScanContext, devices: dict[tuple[str, str], Any]) -> list[Finding]:
+    """Routers Zigbee2MQTT knows that the coordinator's own tables have lost, from one coordinator_check.
+
+    It only reads, so it needs no approval. Adapters that keep no coordinator backup answer with an
+    error, and a slow one may not answer: either is a check not made, never a healthy mesh. Routers the
+    grant reads are named one by one; the rest are only counted.
+    """
+    try:
+        answer = await radio_backend.async_z2m_request(ctx.hass, "coordinator_check", {}, timeout=COORDINATOR_CHECK_SECONDS)
+    except (RadioError, TimeoutError):
+        ctx.cover(SECTION).not_checked += 1
+        return []
+    ctx.cover(SECTION).checked += 1
+    missing = answer.get("missing_routers")
+    missing = [item for item in missing if isinstance(item, Mapping)] if isinstance(missing, list) else []
+    findings: list[Finding] = []
+    unnamed = 0
+    for item in missing:
+        device = devices.get((BACKEND_Z2M, str(item.get("ieee_address") or "").lower()))
+        if device is None:
+            unnamed += 1
+            continue
+        findings.append(_device_finding(ctx, device, "zigbee_router_lost", "medium", manual="zigbee_repair_router"))
+    if unnamed:
+        findings.append(_bridge_finding("zigbee_routers_lost_unnamed", "medium", "zigbee_repair_router",
+                                        params={"count": unnamed}))
     return findings
 
 
@@ -439,13 +521,14 @@ def analyze_matter(ctx: ScanContext, topology: Mapping[str, Any], devices: Mappi
     for router, cut in matter_radio.analyze(topology).items():
         if (device := by_node.get(router)) is None:
             continue
-        names = sorted(ctx.device_name(by_node[node]) for node in cut if node in by_node)
+        cut_off = sorted((by_node[node] for node in cut if node in by_node), key=ctx.device_name)
+        names = [ctx.device_name(item) for item in cut_off]
         if len(names) < SINGLE_POINT_MIN:
             continue
         findings.append(_device_finding(
             ctx, device, "matter_single_point", "high" if len(names) >= SINGLE_POINT_HIGH else "medium",
             params={"count": len(names)}, evidence={"cut_off": names[:_NAMES_SHOWN], **when},
-            affects=names, manual="device_visit"))
+            affects=names, affects_ids=[item.id for item in cut_off], manual="device_visit"))
     links: dict[str, list[Mapping[str, Any]]] = {}
     for link in topology.get("connections") or []:
         if isinstance(link, Mapping):
@@ -533,25 +616,28 @@ def analyze_zwave(ctx: ScanContext, devices: Mapping[str, Any]) -> list[Finding]
         last_seen = getattr(node.statistics, "last_seen", None)
         days = (ctx.now - last_seen).days if isinstance(last_seen, datetime) else None
         evidence: dict[str, Any] = {"last_seen": last_seen.isoformat()} if isinstance(last_seen, datetime) else {}
-        members = sorted(ctx.device_name(devices[other]) for other in behind.get(device_id, []))
+        behind_it = sorted((devices[other] for other in behind.get(device_id, [])), key=ctx.device_name)
+        members = [ctx.device_name(item) for item in behind_it]
+        member_ids = [item.id for item in behind_it]
         if members:
             evidence["behind_it"] = members
         if days is not None and days >= ZWAVE_REMOVE_AFTER_DAYS:
             findings.append(_device_finding(ctx, device, "zwave_dead_long", "medium", params={"days": days},
-                                            evidence=evidence, affects=members,
+                                            evidence=evidence, affects=members, affects_ids=member_ids,
                                             fix=_zwave_fix("zwave_remove_failed", "remove_zwave_failed_node", device)))
         else:
             findings.append(_device_finding(ctx, device, "zwave_dead", "medium", evidence=evidence, affects=members,
-                                            manual="zwave_ping"))
+                                            affects_ids=member_ids, manual="zwave_ping"))
     for repeater, routed in zwave_radio._repeaters_used(hass, nodes.values()).items():
         if repeater not in devices or repeater in dead:
             continue
-        names = sorted(ctx.device_name(devices[device_id]) for device_id in routed if device_id in devices)
+        through = sorted((devices[device_id] for device_id in routed if device_id in devices), key=ctx.device_name)
+        names = [ctx.device_name(item) for item in through]
         if len(names) >= SINGLE_POINT_MIN:
             findings.append(_device_finding(
                 ctx, devices[repeater], "zwave_single_point", "high" if len(names) >= SINGLE_POINT_HIGH else "medium",
                 params={"count": len(names)}, evidence={"routed_through_it": names[:_NAMES_SHOWN]}, affects=names,
-                manual="device_visit"))
+                affects_ids=[item.id for item in through], manual="device_visit"))
     for device_id, node in sorted(nodes.items(), key=lambda item: ctx.device_name(devices[item[0]])):
         if device_id in dead:
             continue

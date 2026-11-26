@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": { "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["driven by", "automations", "conflict", "work against each other"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "batteries": ["battery", "dashed line", "draining", "empty level"] } }
+{ "id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": { "backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["cause", "automations", "conflict", "work against each other"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"] } }
 ---
 Most findings say what's wrong and how to fix it. Findings about updates, broken references, control paths, tidy-ups, and batteries need more context before you act on them.
 
@@ -11,17 +11,25 @@ With [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections) on,
 
 With {{label:health.sectionOutside}} on, Phoenix also checks the packages your custom integrations use for known vulnerabilities and names the version that fixes them.
 
+The same lookups check custom integrations you installed by hand against the HACS list of removed repositories. The Marketplace and HACS already check the ones they installed. Phoenix finds each integration's repository through the GitHub link in its manifest. If the manifest has no such link, Phoenix lists that integration as not checked.
+
 ## {{label:health.sectionReferences}} {#broken-references}
 
-If an automation, a dashboard card, or anything else points at an entity that no longer exists, the finding lists the missing entities. It also lists similar entities that do exist, and for a dashboard, the card paths. If more than one similar entity fits, or none does, the agent asks you what to use.
+If an automation, a dashboard card, or anything else points at an entity that no longer exists, the finding lists the missing entities. For a dashboard, it also shows where each one is: the view, the section, the card, and the entry in the card.
+
+For each missing entity, the [review](guide:window.healthSummary#review) picks the entity that does the same job now, or says it can't tell. It picks from entities of the same kind whose IDs share words with the old ID, such as `switch.garden_pump_zb` for `switch.garden_pump`.
+
+If there's no Health model, or its review can't be read, a decision account picks the entity.
+
+Without a review, the finding suggests only a close match. That's an entity that keeps every word of the old ID and adds only a word such as `zb` or a number. If more than one fits, or none does, the agent asks you what to use.
 
 Phoenix can't be sure a reference inside a custom card is broken, because a custom card's fields aren't always entity IDs.
 
 ## {{label:health.sectionControl}} {#control-paths}
 
-This finding appears when automations that drive the same entity work against each other or repeat each other. It lists every automation that drives the entity, and the scenes and scripts that drive it when you run them yourself.
+This finding appears when automations that drive the same entity work against each other or repeat each other. Under {{label:health.evidenceDrivers}}, the finding lists the automations involved and any scene or script that drives the entity when you run it yourself.
 
-For each one, the finding shows what it does, when it runs, and any scene, script, or target it goes through. Fix the problem in those automations, scenes, or scripts.
+The review says what each one does and when. Select a name to open it in Home Assistant and fix the problem there.
 
 ## {{label:health.sectionTidy}} {#tidy-ups}
 
@@ -41,6 +49,24 @@ A helper or script you made counts as unused when all of these are true:
 If history is shorter than that, Phoenix looks as far back as history goes, but it needs at least a week of it.
 
 To remove an unused helper or script, select **{{label:health.removeOne}}** and approve the request. If something outside Home Assistant uses it, select **{{label:health.ignore}}** instead.
+
+## {{label:health.sectionAutomations}} {#automations}
+
+Phoenix reports an automation that hasn't run for the number of days in [{{label:health.setAutomationIdle}}](guide:window.settingsHealth#thresholds) only when its triggers don't explain why.
+
+If every trigger is a working sensor that still reports, the automation is waiting, and Phoenix doesn't report it. A contact sensor on a door that seldom opens is one example.
+
+Home Assistant marks an automation as triggered only when its conditions pass. So if the conditions stop an automation each time a scheduled trigger fires, such as at sunset or at a set time, the automation is waiting too. For example, an automation might check at sunset whether a door was left open.
+
+If a trigger sensor is unavailable, the automation can't run, and the finding names that sensor.
+
+## Backups {#backups}
+
+Phoenix reads Home Assistant's backup settings and its list of backups, including those on a network share or in the cloud.
+
+If backups are old or missing, the finding says what to do. It also says whether automatic backups aren't set up, are turned off, or have stopped running. If the newest backup's location can't be reached, such as a network drive that's offline, the finding says so.
+
+If every backup stays on the Home Assistant server, a separate {{label:health.severityLow}} finding suggests storing them elsewhere. Phoenix can't see backups made outside Home Assistant, such as NAS or virtual machine snapshots.
 
 ## {{label:health.sectionBatteries}} {#batteries}
 

@@ -69,6 +69,24 @@ def test_findings_past_one_calls_budget_go_to_the_next_call_and_past_the_last_ar
     assert all(row["name"] == "x" * 60 for row in payload["findings"])
 
 
+def test_findings_of_one_kind_stay_in_one_call_unless_the_kind_is_larger_than_a_call(hass: HomeAssistant):
+    """Each call names its shared causes alone, so a kind split over two calls came back as two causes."""
+    scan = {"findings": [
+        *[_finding(f"a{index}", problem="kind_a") for index in range(3)],
+        *[_finding(f"b{index}", problem="kind_b") for index in range(3)],
+        *[_finding(f"c{index}", problem="kind_c", severity="low") for index in range(6)],
+        # Sorted apart from its kind by nothing but arrival order; it still joins kind_a.
+        _finding("a3", problem="kind_a"),
+    ]}
+    one = len(json.dumps(triage._row(hass, scan["findings"][0], "f10")))
+    with patch.object(triage, "MAX_TRIAGE_CHARS", len(triage.TRIAGE_SYSTEM) + 5 * one + 5), \
+         patch.object(triage, "MAX_TRIAGE_CALLS", 4):
+        batches = triage.triage_batches(hass, scan, {})
+    refs = [[ref for refs in ids.values() for ref in refs] for _batch, ids in batches]
+    # kind_b would straddle the first call, so it starts the second; kind_c fits no call whole, so it fills on.
+    assert refs == [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "c0", "c1"], ["c2", "c3", "c4", "c5"]]
+
+
 async def test_each_call_is_judged_on_its_own_and_a_failed_one_leaves_only_its_findings_unjudged(hass: HomeAssistant):
     scan = {"findings": [_finding(f"r{index}", problem=f"kind_{index}") for index in range(4)]}
     one = len(json.dumps(triage._row(hass, scan["findings"][0], "f1")))
@@ -122,7 +140,9 @@ def test_many_findings_of_one_kind_go_as_one_row_and_each_gets_its_verdict(hass:
                                     {"id": smoke_id, "verdict": "real", "severity": "medium", "reason": "A smoke sensor."}],
                        "causes": [{"ids": [group_id], "cause": "Removed integration left them all behind."}]})
     verdicts, causes = triage.parse_triage(text, ids)
-    assert len(verdicts) == 200 and verdicts["lo0"] == {"verdict": "real", "severity": "low", "reason": "Leftovers to remove."}
+    assert len(verdicts) == 200 and verdicts["lo0"] == {"verdict": "real", "severity": "low", "reason": "Leftovers to remove.", "group": True}
+    # A finding judged on its own carries no group mark.
+    assert "group" not in verdicts["smoke"]
     assert len(causes[0]["refs"]) == 199
 
 
@@ -266,6 +286,34 @@ async def test_without_a_chat_model_the_decision_account_gives_verdicts_alone(ha
     assert (scan["triage"]["by"], scan["triage"]["model"]) == ("decision", "d1")
 
 
+async def test_without_a_chat_model_the_decision_account_chooses_a_broken_reference_s_replacement(hass: HomeAssistant):
+    """It chooses among the finding's candidates or none; an unsure answer, or one it was not offered, is left out."""
+    data = MagicMock()
+    data.health_store = HealthStore()
+    data.store.get_settings.return_value = SimpleNamespace(
+        decision_provider_id="dec", decision_request_budget=0, decision_timeout_ms=5000)
+    secrets = MagicMock()
+    secrets.resolve.return_value = SimpleNamespace(model="d1", kind="local_decision")
+    provider = MagicMock()
+    provider.request_evaluation = AsyncMock(return_value={})
+    sure = lambda choice: {"choice": choice, "probabilities": {choice: 0.97}}  # noqa: E731
+    provider._parse_choice.side_effect = [
+        sure("real"), sure("switch.garden_pump_zb"),           # r1: verdict, then its replacement
+        sure("real"), sure("none"),                                 # r2: none fits
+        sure("real"), {"choice": "switch.garden_pump_zb", "probabilities": {"switch.garden_pump_zb": 0.5, "none": 0.5}},
+        sure("real"), sure("lock.front_door"),                      # r4: not offered
+    ]
+    with patch.object(triage, "_get_secret_store", AsyncMock(return_value=secrets)), \
+            patch.object(triage, "DecisionProvider", return_value=provider), \
+            patch.object(triage, "PROVIDER_DEFINITIONS", {"local_decision": SimpleNamespace(adapter="x")}):
+        scan = {"findings": [_broken_reference(ref) for ref in ("r1", "r2", "r3", "r4")]}
+        await triage.triage(hass, data, MagicMock(), "", None, scan)
+    picks = [finding["triage"].get("replacements") for finding in scan["findings"]]
+    assert picks == [{"switch.garden_pump": "switch.garden_pump_zb"}, {"switch.garden_pump": None}, None, None]
+    question = provider.request_evaluation.await_args_list[1].args[2]["replacement"]
+    assert set(question["criteria"]) == {"switch.garden_pump_zb", "switch.garden_pump_zb_child_lock", "none"}
+
+
 @pytest.fixture
 async def health(hass: HomeAssistant, access_key_store):
     data = PhoenixData(store=access_key_store, rate_limiter=RateLimiter(), audit=MagicMock(spec=AuditLog), hass=hass)
@@ -333,3 +381,53 @@ def test_a_folded_row_beside_single_findings_never_joins_their_cause():
     assert causes("f1", "f2", "f3") == [{"refs": ["hf_cam1", "hf_cam2"], "cause": "Shared hub."}]
     assert causes("f3", "f4")[0]["refs"] == sorted([f"hf_left_{n}" for n in range(157)] + ["hf_x", "hf_y"])
     assert causes("f1", "f4") == []  # one single finding is no shared cause
+
+
+def test_the_review_may_settle_a_battery_step_but_never_leave_it_open(hass: HomeAssistant):
+    """The rule's "charge or replace" goes to the model, which may answer charge or replace, nothing else."""
+    hass.states.async_set("sensor.headset_battery", "8", {"device_class": "battery"})
+    row = triage._row(hass, _finding("b", section="batteries", problem="battery_low", object_kind="entity",
+                                     object_id="sensor.headset_battery", manual="charge_or_replace_battery"), "f1")
+    assert row["step"] == "charge_or_replace_battery"
+    answer = {"verdicts": [{"id": "f1", "verdict": "real", "step": "charge_battery"},
+                           {"id": "f2", "verdict": "real", "step": "charge_or_replace_battery"},
+                           {"id": "f3", "verdict": "real", "step": "delete_device"}]}
+    verdicts, _causes = triage.parse_triage(json.dumps(answer), {"f1": ["a"], "f2": ["b"], "f3": ["c"]})
+    assert verdicts["a"]["step"] == "charge_battery"
+    assert "step" not in verdicts["b"] and "step" not in verdicts["c"]
+
+
+def _broken_reference(ref: str) -> dict:
+    return _finding(ref, section="references", problem="references_broken", object_kind="automation",
+                    object_id="a1", name="AC turns on", evidence={
+                        "missing_entities": ["switch.garden_pump"],
+                        "replacements": [{"missing": "switch.garden_pump", "likely": ["switch.garden_pump_zb"],
+                                          "less_likely": ["switch.garden_pump_zb_child_lock"]}]})
+
+
+def test_the_review_sees_what_each_replacement_candidate_is(hass: HomeAssistant):
+    hass.states.async_set("switch.garden_pump_zb", "on", {"friendly_name": "Garden Pump"})
+    hass.states.async_set("switch.garden_pump_zb_child_lock", "off", {"friendly_name": "Garden Pump Child lock"})
+    row = triage._row(hass, _broken_reference("r"), "f1")
+    assert row["candidates"]["switch.garden_pump_zb"]["name"] == "Garden Pump"
+    assert row["candidates"]["switch.garden_pump_zb_child_lock"]["name"] == "Garden Pump Child lock"
+    assert "candidates" not in triage._row(hass, _finding("x"), "f2")
+
+
+def test_the_review_picks_a_replacement_only_from_the_offered_candidates():
+    """Its pick, or none fits, is kept; an entity it was not offered, or a pick for a folded row, is not."""
+    text = json.dumps({"verdicts": [
+        {"id": "f1", "verdict": "real", "severity": "medium", "reason": "Renamed.",
+         "replacements": {"switch.garden_pump": "switch.garden_pump_zb"}},
+        {"id": "f2", "verdict": "real", "severity": "medium", "reason": "Renamed.",
+         "replacements": {"switch.garden_pump": "lock.front_door"}},
+        {"id": "f3", "verdict": "real", "severity": "medium", "reason": "Gone.", "replacements": {"switch.garden_pump": None}},
+        {"id": "f4", "verdict": "real", "severity": "low", "reason": "Many.", "replacements": {"switch.garden_pump": "switch.garden_pump_zb"}},
+    ]})
+    verdicts, _ = triage.parse_triage(text, {"f1": ["r1"], "f2": ["r2"], "f3": ["r3"], "f4": ["r4", "r5"]})
+    assert "replacements" not in verdicts["r4"]
+    scan = {"findings": [_broken_reference(ref) for ref in ("r1", "r2", "r3", "r4")]}
+    triage.apply_triage(scan, verdicts, [], {"by": "model"})
+    picks = {finding["ref"]: finding["triage"].get("replacements") for finding in scan["findings"]}
+    assert picks == {"r1": {"switch.garden_pump": "switch.garden_pump_zb"}, "r2": None,
+                     "r3": {"switch.garden_pump": None}, "r4": None}

@@ -1,7 +1,7 @@
 ---
-{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["健康", "检查", "扫描", "模型", "阈值", "部分", "安全", "安全检查"], "sectionKeywords": { "health": ["关闭", "健康工作区"], "health-model": ["账户", "模型", "提供商", "健康检查智能体", "摘要", "审阅"], "thresholds": ["电池", "离线", "闲置", "数据库"], "sections": ["关闭某个部分", "外部查询", "OSV"], "places": ["常用登录地点", "忘记", "登录地址"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
+{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["健康", "检查", "扫描", "模型", "阈值", "类别", "安全", "安全检查"], "sectionKeywords": { "health": ["关闭", "健康工作区"], "health-model": ["账户", "模型", "提供商", "健康检查智能体", "摘要", "审阅"], "thresholds": ["电池", "离线", "闲置", "数据库"], "sections": ["关闭某个类别", "外部查询", "OSV"], "places": ["常用登录地点", "忘记", "登录地址"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
 ---
-开启或关闭健康检查，并选择它的模型、阈值和要扫描的部分。所有管理员共享这些设置，更改从下一次扫描开始生效。
+开启或关闭健康检查，并选择它的模型、阈值和要扫描的类别。所有管理员共享这些设置，对阈值和类别的更改从下一次扫描开始生效。
 
 ## {{label:settings.healthEnableLabel}} {#health}
 
@@ -13,7 +13,7 @@
 
 让每次扫描都包含[安全检查](guide:topic.healthSecurity#checks)。它检查谁能登录 Home Assistant、从哪里登录，以及能通过什么方式访问它。它还会检查你的应用，以及取代 Home Assistant 部分功能的自定义集成。对于写在文件中的秘密，发现会显示它所在的位置，但从不显示值。默认开启。
 
-在 **{{label:health.setSections}}** 中的“{{label:health.securityTitle}}”下开启或关闭它的各个部分。关闭此开关会跳过这些部分，并隐藏“{{label:health.placesTitle}}”。
+在 **{{label:health.setSections}}** 中的“{{label:health.securityTitle}}”下开启或关闭它的各个类别。关闭此开关会跳过这些类别，并隐藏“{{label:health.placesTitle}}”。
 
 AI 模型可以解释这些发现，但从不审阅它们，也不会把它们写进扫描摘要。云端的 AI 模型看到的版本隐藏了名称和地址，而家中服务器上的模型看到原样。
 
@@ -37,15 +37,15 @@ AI 模型可以解释这些发现，但从不审阅它们，也不会把它们�
 - **{{label:health.setAutomationIdle}}**：自动化、脚本或辅助元素[未使用](guide:topic.healthChecks#tidy-ups)达到这么久时，扫描会报告它。0 至 3,650（默认 90）。设为 0 即关闭此检查。
 - **{{label:health.setDatabaseWindow}}**：1 天（默认）或 7 天。
 
-## 部分 {#sections}
+## 类别 {#sections}
 
-要在每次扫描中跳过某个部分，请在 **{{label:health.setSections}}** 中关闭它的开关。扫描的覆盖范围列表随后会把它显示为“{{label:health.coverageOff}}”。
+要在每次扫描中跳过某个类别，请在 **{{label:health.setSections}}** 中关闭它的开关。{{label:health.coverage}} 随后会把它显示为“{{label:health.coverageOff}}”。
 
-除了你的 AI 账户之外，**{{label:health.sectionOutside}}** 是唯一会联系家外服务的部分，因此默认关闭。它把自定义集成所用软件包的名称和版本发送给 OSV（一个公开的已知漏洞数据库）。
+除了你的 AI 账户之外，**{{label:health.sectionOutside}}** 是唯一会联系家外服务的类别，因此默认关闭。它把自定义集成所用软件包的名称和版本发送给 OSV（一个公开的已知漏洞数据库）。
 
-它还会读取 Home Assistant 网站上的发行说明，看更新是否会破坏你使用的集成，不发送任何关于你家的信息。
+它还会读取 Home Assistant 网站上的发行说明，看更新是否会破坏你使用的集成。为检查你手动安装的自定义集成，它会从 GitHub 下载 HACS 已移除存储库列表。两者都不发送任何关于你家的信息。
 
-如果同时开启了安全检查，Phoenix 最多每月下载一次 DB-IP 的免费位置数据，并且只在扫描有地址需要查询时才下载。它在家中用这份副本查询这些地址，因此没有任何地址离开你的网络。
+如果同时开启了安全检查，Phoenix 最多每月下载一次 DB-IP 的免费位置数据，并且只在扫描或 {{label:health.placesTitle}} 列表有地址需要查询时才下载。它在家中用这份副本查询这些地址，因此没有任何地址离开你的网络。
 
 ## {{label:health.placesTitle}} {#places}
 

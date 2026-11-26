@@ -26,7 +26,8 @@ function readingOrder(a: Element, b: Element): number {
 /** The areas F6 cycles through now, in order. */
 export function focusAreas(root: ParentNode): FocusArea[] {
   const areas: FocusArea[] = [];
-  const toolbar = root.querySelector(".phx-toolbar");
+  // The main toolbar; a window's own toolbar belongs to its window's area.
+  const toolbar = root.querySelector(".phx-toolbar:not(.phx-window-toolbar)");
   if (shown(toolbar)) areas.push({ key: "toolbar", holds: (el) => toolbar.contains(el), target: toolbar });
 
   // A window is marked by its title bar's menu button; its content, when unfolded, takes focus.

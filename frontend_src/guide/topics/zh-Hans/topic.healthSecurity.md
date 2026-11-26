@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.healthSecurity", "title": "安全检查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全检查"], "sectionKeywords": { "checks": ["登录失败", "封禁", "多重身份验证", "管理员", "访问令牌", "新用户", "受信任网络", "受信任代理", "Webhook", "未加密 HTTP", "在线监控", "secrets.yaml", "YAML 中的密码", "直通模式", "OAuth", "MESA 关闭", "应用", "加载项", "保护模式", "Docker API", "AppArmor", "端口", "自定义集成", "取代", "WebSocket 命令", "中间件", "登录提供方"], "sign-in-places": ["位置", "国家", "网络所有者", "DB-IP", "新地点", "数据中心", "VPN", "Tailscale", "代理", "隧道", "转发头", "反向代理", "X-Forwarded-For", "忘记地点"], "repairs": ["撤销密钥", "删除登录", "删除令牌", "开启 MESA", "仅限本地", "开启保护", "修复"] } }
+{ "id": "topic.healthSecurity", "title": "安全检查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全检查"], "sectionKeywords": { "checks": ["登录失败", "封禁", "多重身份验证", "管理员", "访问令牌", "新用户", "受信任网络", "受信任代理", "Webhook", "未加密 HTTP", "在线监控", "secrets.yaml", "YAML 中的密码", "直通模式", "OAuth", "MESA 关闭", "应用", "加载项", "保护模式", "Docker API", "AppArmor", "端口", "自定义集成", "取代", "WebSocket 命令", "中间件", "登录提供方", "已移除", "Marketplace", "HACS", "警报"], "sign-in-places": ["位置", "国家", "网络所有者", "DB-IP", "新地点", "数据中心", "VPN", "Tailscale", "代理", "隧道", "转发头", "反向代理", "X-Forwarded-For", "忘记地点"], "repairs": ["撤销密钥", "删除登录", "删除令牌", "开启 MESA", "仅限本地", "开启保护", "修复"] } }
 ---
 开启[安全检查](guide:window.settingsHealth#security)后，每次扫描还会检查谁能登录 Home Assistant、从哪里登录，以及能通过什么方式访问它。智能体可以解释安全发现，但[审阅](guide:window.healthSummary#review)从不对安全发现给出判断。
 
@@ -7,11 +7,14 @@
 
 - {{label:health.sectionSignin}}：登录失败及其地址、多次登录失败后不封禁地址，以及未使用多重身份验证的管理员。它还报告超过三位管理员，以及来自新公网地址的登录。
 - {{label:health.sectionAccess}}：90 天未使用或曾从家庭网络外使用的长期访问令牌。它还报告自上次扫描以来新增的用户和管理员、最近 30 天新增的集成，以及频繁重启。
-- {{label:health.sectionExposure}}：通过受信任网络登录、超出代理所需的受信任代理范围，以及对互联网开放的 Webhook 触发器。它还报告使用未加密 HTTP 的外部地址，以及缺少外部在线监控。
+- {{label:health.sectionExposure}}：通过受信任网络登录、超出代理所需的受信任代理范围，以及对互联网开放的 Webhook 触发器。它还报告使用未加密 HTTP 的外部地址，以及未发现外部在线监控的情况。
 - {{label:health.sectionSecrets}}：直接写在 YAML 文件中的密码、密钥和令牌，以及包含用户名和密码的网址。发现会显示文件、行号和键名，从不显示值。
 - {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 自身密钥和 OAuth 登录、没有到期日期的直通模式密钥，以及关闭的 MESA。
 - {{label:health.sectionApps}}：关闭了保护模式或 AppArmor 的应用，以及能管理 Supervisor 和其他应用的应用。它还报告在家庭网络上开放、但不使用 Home Assistant 登录的应用端口。
 - {{label:health.sectionCoreChanges}}：取代内置集成或应答 Home Assistant 自身 WebSocket 命令的自定义集成。它还报告添加登录方式、取代登录代码，或能看到 Home Assistant 网页服务器每个请求的自定义集成。
+- {{label:health.sectionNotices}}：Marketplace 或 HACS 已从其商店移除的集成、仪表板卡片和主题，以及 Home Assistant 关于你所用集成的警报。
+
+Phoenix 只在你的集成和配置文件中查找在线监控。如果你使用的监控服务在两处都没有出现，请在有关在线监控的发现上选择 **{{label:health.ignore}}**。
 
 ## 应用和自定义集成 {#apps}
 
@@ -19,9 +22,15 @@
 
 没有 Supervisor 的安装没有应用，因此扫描会跳过“{{label:health.sectionApps}}”。
 
-如果自定义集成取代了内置集成，这通常是你有意的选择。发现会显示两个集成的代码所有者，让你判断它们是否属于同一个项目。
+如果自定义集成取代了内置集成，这通常是你有意的选择。发现会链接到内置集成的页面，并说明两者是否有共同的代码所有者，让你判断它们是否属于同一个项目。
 
 只要取代它的集成还装着，Home Assistant 对内置集成的修复就不会到达你这里。要保留这个取代，请在[{{label:health.exclusionsTitle}}](guide:window.healthExclusions)中排除它，让扫描跳过它。
+
+作者不再维护某个存储库，或它违反商店规则时，商店会将其移除。它仍然装着，但不再获得修复，因此该发现列为“{{label:health.severityMedium}}”，并给出商店的理由。
+
+如果 Marketplace 把某个存储库标记为严重，Marketplace 会卸载它。该存储库的发现列为“{{label:health.severityHigh}}”，请检查是否有内容用到了它。
+
+安全检查开启时，商店移除和警报显示在“{{label:health.sectionNotices}}”下，而不是“{{label:health.sectionRepairs}}”下。
 
 ## 登录地点 {#sign-in-places}
 

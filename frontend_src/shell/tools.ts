@@ -28,6 +28,8 @@ export interface Tool {
   short?: string;
   /** A small count on the button, such as active filters. */
   badge?: number;
+  /** A request it started is running: it keeps focus but does nothing. */
+  busy?: boolean;
   /**
    * Tools with the same shared id in a workspace's open windows show as one
    * button that acts on every one of them. `countLabel` is a catalog key with
@@ -72,7 +74,7 @@ export class ToolRegistry {
   set(place: WindowPlace, groups: ToolGroup[] | null): void {
     const key = `${place.workspace}:${place.window}`;
     // Closures change on every render; only labels and states decide whether the toolbar redraws.
-    const signature = groups ? JSON.stringify(groups.map((g) => [g.id, g.label, g.tools.map((t) => [t.id, t.label, t.icon, !!t.disabled, !!t.pressed, t.tone, t.short, t.badge, t.help, t.shared?.id, t.shared?.label])])) : "";
+    const signature = groups ? JSON.stringify(groups.map((g) => [g.id, g.label, g.tools.map((t) => [t.id, t.label, t.icon, !!t.disabled, !!t.pressed, t.tone, t.short, t.badge, !!t.busy, t.help, t.shared?.id, t.shared?.label])])) : "";
     if (groups) this.entries.set(key, { place, groups }); else this.entries.delete(key);
     if (this.signatures.get(key) === signature) return;
     this.signatures.set(key, signature);

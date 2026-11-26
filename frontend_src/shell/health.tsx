@@ -10,6 +10,7 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { readSticky, useStickyState, writeSticky } from "../utils/stickySelection";
 import { ApiError, api } from "../api";
 import { Modal } from "../components/Modal";
 import { t } from "../i18n";
@@ -46,7 +47,12 @@ export interface HealthState {
   selectedRef: string | null;
   select: (ref: string | null) => void;
   selected: HealthFinding | null;
-  /** Unignored High findings: the toolbar badge. */
+  /** The Findings rows in the order the table shows them, open groups' rows included, for Previous and Next Record. */
+  setOrder: (keys: string[]) => void;
+  /** The row before (-1) or after (1) the chosen one in that order, or null at either end. */
+  neighbour: (delta: -1 | 1) => string | null;
+  step: (delta: -1 | 1) => void;
+  /** Unignored High findings: the toolbar badge; none while a scan runs. */
   highCount: number;
   askAgent: (findings: HealthFinding[]) => Promise<void>;
   ignore: (ref: string, mode: "until_changed" | "seven_days" | "always") => Promise<void>;
@@ -106,11 +112,24 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   const [scanning, setScanning] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [selectedRef, setSelectedRef] = useState<string | null>(null);
-  const [findingsSeverity, setFindingsSeverity] = useState("");
-  const [findingsFiltersOpen, setFindingsFiltersOpen] = useState(false);
+  // The chosen finding outlives the panel: a link into Home Assistant closes it, and coming back opens it
+  // anew, so it is kept for this browser tab.
+  const [selectedRef, setSelectedRef] = useState<string | null>(() => readSticky("health"));
+  useEffect(() => { writeSticky("health", selectedRef); }, [selectedRef]);
+  const [order, setOrderState] = useState<string[]>([]);
+  const setOrder = useCallback((keys: string[]) => {
+    setOrderState((prev) => (prev.length === keys.length && prev.every((key, i) => key === keys[i]) ? prev : keys));
+  }, []);
+  const neighbour = (delta: -1 | 1): string | null => {
+    const at = selectedRef ? order.indexOf(selectedRef) : -1;
+    return at < 0 ? null : order[at + delta] ?? null;
+  };
+  // Findings' filters outlive a reload of the page, kept for this tab.
+  const [findingsSeverity, setFindingsSeverity] = useStickyState("health:severity", "");
+  const [findingsFiltersOpen, setFindingsFiltersOpen] = useStickyState("health:filtersOpen", false);
   const [tileChoices, setTileChoices] = useState(0);
-  const [consent, setConsent] = useState<null | { then?: "scan" }>(null);
+  // What the consent dialog goes on to do once access starts: a scan, or the question Ask the Agent was asked.
+  const [consent, setConsent] = useState<null | { then?: "scan"; ask?: HealthFinding[] }>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [queued, setQueued] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState<string | null>(null);
@@ -203,20 +222,34 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     }
   }, [refresh, refreshGrant]);
 
+  /** Hand Agent Chat a prompt about these findings under this access, on the Health model, and open it. */
+  const sendAsk = useCallback(async (grantId: string, expiresAt: HealthGrant["expires_at"], findings: HealthFinding[]) => {
+    const chosen = await healthModel();
+    offerHealthPrompt({
+      grantId, expiresAt, text: askAgentText(findings),
+      ...(chosen.instance_id ? { instanceId: chosen.instance_id, model: chosen.model || undefined } : {}),
+    });
+    window.dispatchEvent(new CustomEvent("phx-open-agentcli", { detail: {} }));
+  }, [healthModel]);
+
   const confirmConsent = useCallback(async () => {
     const then = consent?.then;
+    const ask = consent?.ask;
     setBusy("grant");
     setActionError(null);
     try {
-      applyGrant(await api.startHealthGrant());
+      const granted = await api.startHealthGrant();
+      applyGrant(granted);
       setConsent(null);
       if (then === "scan") await startScan();
+      // Agreeing to access was the user's way to ask: the question goes on at once, under the new access.
+      if (ask && granted?.active && granted.id) await sendAsk(granted.id, granted.expires_at, ask);
     } catch (e) {
       setActionError(message(e, t("health.grantFailed")));
     } finally {
       setBusy(null);
     }
-  }, [consent, applyGrant, startScan]);
+  }, [consent, applyGrant, startScan, sendAsk]);
 
   const run = useCallback(async (name: string, work: () => Promise<unknown>) => {
     setBusy(name);
@@ -232,14 +265,10 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
 
   const askAgent = useCallback(async (findings: HealthFinding[]) => {
     const current = grantRef.current;
-    if (!current?.active || !current.id) { setConsent({}); return; }
-    const chosen = await healthModel();
-    offerHealthPrompt({
-      grantId: current.id, expiresAt: current.expires_at, text: askAgentText(findings),
-      ...(chosen.instance_id ? { instanceId: chosen.instance_id, model: chosen.model || undefined } : {}),
-    });
-    window.dispatchEvent(new CustomEvent("phx-open-agentcli", { detail: {} }));
-  }, [healthModel]);
+    // Without access, the consent dialog asks first and then sends this question itself.
+    if (!current?.active || !current.id) { setConsent({ ask: findings }); return; }
+    await sendAsk(current.id, current.expires_at, findings);
+  }, [sendAsk]);
 
   const selected = useMemo(
     () => report?.findings.find((f) => f.ref === selectedRef) ?? null,
@@ -272,7 +301,12 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     selectedRef,
     select: setSelectedRef,
     selected,
-    highCount: enabled ? report?.high ?? 0 : 0,
+    setOrder,
+    neighbour,
+    step: (delta) => { const next = neighbour(delta); if (next) setSelectedRef(next); },
+    // A running scan's results are not in yet: the last scan's count would say something no longer known. When the
+    // scan ends, finished or not, the count is that of the results then shown, new or the ones it kept.
+    highCount: enabled && !scanning ? report?.high ?? 0 : 0,
     askAgent,
     ignore: (ref, mode) => run(`ignore:${ref}`, async () => { await api.ignoreHealthFinding(ref, mode); refresh(); }),
     unignore: (ref) => run(`unignore:${ref}`, async () => { await api.unignoreHealthFinding(ref); refresh(); }),

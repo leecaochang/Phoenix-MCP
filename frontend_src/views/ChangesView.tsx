@@ -7,6 +7,7 @@
  */
 
 import { useContext, useEffect, useState, type ReactNode } from "react";
+import { useStickyState } from "../utils/stickySelection";
 import type { VersionSummary } from "../types";
 import { ErrorMsg, Loading, ResultCount } from "../components/common";
 import { CodeToggle, diffLines, LayoutToggle, RawDiffPane, rememberCodeView, rememberDiffLayout, storedCodeView, storedDiffLayout } from "../components/DiffView";
@@ -116,10 +117,11 @@ export function ChangesListWindow() {
   useWorkspaceReset(() => c?.select(null));
   // Choosing a change brings Comparison back if the user closed it, as Log Details comes back in Logs.
   const ensureOpen = useEnsureOpen();
-  const [search, setSearch] = useState("");
-  const [type, setType] = useState("");
-  const [action, setAction] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  // Filters outlive a reload of the page, kept for this tab.
+  const [search, setSearch] = useStickyState("changes:search", "");
+  const [type, setType] = useStickyState("changes:type", "");
+  const [action, setAction] = useStickyState("changes:action", "");
+  const [filtersOpen, setFiltersOpen] = useStickyState("changes:filtersOpen", false);
   // Hidden filters, the search included, stop applying and come back as they were.
   const filtersApply = !useOnToolbar() || filtersOpen;
   const activeFilters = filtersApply ? (type ? 1 : 0) + (action ? 1 : 0) + (search.trim() ? 1 : 0) : 0;

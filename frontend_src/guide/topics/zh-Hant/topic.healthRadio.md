@@ -1,11 +1,13 @@
 ---
-{ "id": "topic.healthRadio", "title": "無線網路檢查", "parent": "workspace.health", "order": 11, "keywords": ["無線電", "無線", "網狀網路"], "sectionKeywords": { "zigbee": ["網狀網路", "路由器", "連結品質", "繪製網狀網路地圖", "Zigbee2MQTT", "ZHA", "可用性", "離線回報", "MQTT 代理"], "zwave": ["Z-Wave", "Z-Wave JS", "失效裝置", "ping", "中繼", "路由", "重建路由", "重新探訪", "移除失效裝置", "控制器", "USB 延長線", "干擾"], "thread-and-matter": ["邊界路由器", "偏好網路", "設為偏好", "Matter 網路圖", "繪製 Matter 網路圖", "憑證"] } }
+{ "id": "topic.healthRadio", "title": "無線網路檢查", "parent": "workspace.health", "order": 11, "keywords": ["無線電", "無線", "網狀網路"], "sectionKeywords": { "zigbee": ["網狀網路", "路由器", "連結品質", "繪製網狀網路地圖", "Zigbee2MQTT", "ZHA", "可用性", "離線回報", "MQTT 代理", "單向弱連結", "遺失的路由器", "協調器檢查"], "zwave": ["Z-Wave", "Z-Wave JS", "失效裝置", "ping", "中繼", "路由", "重建路由", "重新探訪", "移除失效裝置", "控制器", "USB 延長線", "干擾"], "thread-and-matter": ["邊界路由器", "偏好網路", "設為偏好", "Matter 網路圖", "繪製 Matter 網路圖", "憑證"] } }
 ---
-掃描的{{label:health.sectionRadio}}部分會檢查你的 Zigbee、Thread、Matter 和 Z-Wave 網路。
+掃描的{{label:health.sectionRadio}}類別會檢查你的 Zigbee、Thread、Matter 和 Z-Wave 網路。
 
 ## Zigbee {#zigbee}
 
 對於其他裝置依賴的路由器，該發現會列出這個路由器故障時失去通往協調器路徑的裝置。對於弱連結，它會顯示該裝置最好的連結品質，範圍是 0 到 255。可以移動裝置，或在它附近加一個市電供電的路由器。
+
+連結也可能一個方向好、另一個方向差。當裝置能清楚收到其主要鄰居的訊號，鄰居卻很難收到它的訊號（或反過來）時，該發現會顯示兩個方向各自的連結品質。可以移動裝置，或在兩者之間加一個路由器。
 
 ZHA 通常會保存自己的網狀網路地圖，但 Zigbee2MQTT 不會。使用 Zigbee2MQTT 時，在你繪製網狀網路地圖之前，Phoenix 無法找出其他裝置依賴的路由器或弱連結。每張地圖 Phoenix 會一直使用到它超過 30 天。
 
@@ -16,6 +18,8 @@ ZHA 通常會保存自己的網狀網路地圖，但 Zigbee2MQTT 不會。使用
 如果 Zigbee2MQTT 不回報離線裝置，Home Assistant 會讓失效的插座或燈一直顯示最後的狀態。要開啟離線回報，請選擇 **{{label:health.turnOnAvailability}}**，並在 Zigbee 裝置斷線一分鐘無妨時核准該請求。核准後 Zigbee2MQTT 會重新啟動，而且健康檢查存取至少需要還剩五分鐘。
 
 如果訊息積壓在等待 MQTT 代理處理，Home Assistant 會延遲看到變化。請檢查該代理。
+
+使用 Zigbee2MQTT 時，每次掃描還會詢問協調器已失去追蹤哪些路由器。這樣的路由器在 Home Assistant 中可能看起來正常，實際上卻不轉送任何內容。請在 Zigbee2MQTT 中重新設定它，或重新配對。有些轉接器無法回答，對於這些轉接器，這項檢查會在 {{label:health.coverage}} 下計為未檢查。
 
 ## Thread 和 Matter {#thread-and-matter}
 

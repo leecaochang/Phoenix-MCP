@@ -10,6 +10,8 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent }
 import { localeNumber, t } from "../i18n";
 import type { HealthSeries } from "../types";
 import { formatDate } from "../utils";
+import { Icon } from "../ui/Icon";
+import { EvidenceGrid } from "./EvidenceGrid";
 
 const WIDTH = 560;
 const HEIGHT = 200;
@@ -19,12 +21,19 @@ const PLOT_H = HEIGHT - PAD.top - PAD.bottom;
 
 interface Point { at: number; mean: number; min: number; max: number }
 
-export function HealthChart({ series }: { series: HealthSeries }) {
+export function HealthChart({ series, wide = false, onToggleWide }: {
+  series: HealthSeries;
+  /** Drawn across the whole window rather than beside the finding's text. */
+  wide?: boolean;
+  /** A click, Enter or Space on the chart widens it, or puts it back beside the text. */
+  onToggleWide?: () => void;
+}) {
   const id = useId();
   const svgRef = useRef<SVGSVGElement>(null);
   const [focus, setFocus] = useState<number | null>(null);
+  const [tableOpen, setTableOpen] = useState(false);
   const points: Point[] = useMemo(() => series.points
-    .filter((p) => p.mean !== null)
+    .filter((p) => p.mean != null)
     .map((p) => ({ at: Date.parse(p.t), mean: p.mean as number, min: p.min ?? (p.mean as number), max: p.max ?? (p.mean as number) }))
     .filter((p) => Number.isFinite(p.at)), [series.points]);
   const projection = series.projection.map((p) => ({ at: Date.parse(p.t), level: p.level }));
@@ -51,6 +60,11 @@ export function HealthChart({ series }: { series: HealthSeries }) {
   };
   const onMove = (e: MouseEvent<SVGSVGElement>) => setFocus(nearest(e.clientX));
   const onKey = (e: KeyboardEvent<SVGSVGElement>) => {
+    if ((e.key === "Enter" || e.key === " ") && onToggleWide) {
+      e.preventDefault();
+      onToggleWide();
+      return;
+    }
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
     const step = e.key === "ArrowLeft" ? -1 : 1;
@@ -67,7 +81,9 @@ export function HealthChart({ series }: { series: HealthSeries }) {
       <div className="phx-health-chart-plot">
         <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" tabIndex={0}
           aria-labelledby={`${id}-title`} aria-describedby={`${id}-summary`}
-          onMouseMove={onMove} onMouseLeave={() => setFocus(null)} onKeyDown={onKey} onBlur={() => setFocus(null)}>
+          className={onToggleWide ? (wide ? "is-wide" : "is-narrow") : undefined}
+          data-help={onToggleWide ? (wide ? "help.healthChartNarrow" : "help.healthChartWide") : undefined}
+          onClick={onToggleWide} onMouseMove={onMove} onMouseLeave={() => setFocus(null)} onKeyDown={onKey} onBlur={() => setFocus(null)}>
           {[0, 25, 50, 75, 100].map((level) => (
             <g key={level}>
               <line className="phx-chart-grid" x1={PAD.left} x2={WIDTH - PAD.right} y1={y(level)} y2={y(level)} />
@@ -96,24 +112,29 @@ export function HealthChart({ series }: { series: HealthSeries }) {
           )}
         </svg>
         {shown && (
-          <div className="phx-chart-tooltip" role="status" style={{ left: `${(x(shown.at) / WIDTH) * 100}%` }}>
+          // In the right half the tip opens to the left of the point, in the left half to its right, so it stays in view.
+          <div className="phx-chart-tooltip" role="status"
+            style={{ left: `${(x(shown.at) / WIDTH) * 100}%`, transform: x(shown.at) > WIDTH / 2 ? "translateX(calc(-100% - 8px))" : "translateX(8px)" }}>
             <strong>{formatDate(new Date(shown.at).toISOString())}</strong>
             <span>{t("health.chartPoint", { mean: localeNumber(Math.round(shown.mean)), min: localeNumber(Math.round(shown.min)), max: localeNumber(Math.round(shown.max)) })}</span>
           </div>
         )}
       </div>
-      <details className="phx-health-chart-table">
-        <summary>{t("health.chartTable")}</summary>
-        <table>
-          <thead><tr><th>{t("health.chartDay")}</th><th>{t("health.chartMean")}</th><th>{t("health.chartMin")}</th><th>{t("health.chartMax")}</th></tr></thead>
-          <tbody>
-            {points.map((p) => (
-              <tr key={p.at}><td>{formatDate(new Date(p.at).toISOString())}</td><td>{localeNumber(Math.round(p.mean))}%</td>
-                <td>{localeNumber(Math.round(p.min))}%</td><td>{localeNumber(Math.round(p.max))}%</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+      {/* A button and a panel rather than <details>, whose contents cannot shrink: the table takes the room
+          its window has left and scrolls, never growing the window. */}
+      <div className={`phx-health-chart-table${tableOpen ? " is-open" : ""}`}>
+        <button type="button" className="phx-health-chart-toggle" aria-expanded={tableOpen} data-help="help.healthChartTable"
+          onClick={() => setTableOpen((open) => !open)}>
+          <Icon name={tableOpen ? "expand" : "folded"} size={14} />
+          {t("health.chartTable")}
+        </button>
+        {tableOpen && (
+          <EvidenceGrid label={t("health.chartTable")} className="is-numeric"
+            headers={[t("health.chartDay"), t("health.chartMean"), t("health.chartMin"), t("health.chartMax")]}
+            rows={[...points].reverse().map((p) => [formatDate(new Date(p.at).toISOString()), `${localeNumber(Math.round(p.mean))}%`,
+              `${localeNumber(Math.round(p.min))}%`, `${localeNumber(Math.round(p.max))}%`])} />
+        )}
+      </div>
     </figure>
   );
 }

@@ -26,3 +26,5 @@ if (typeof globalThis.ResizeObserver === "undefined") {
     disconnect() {}
   } as unknown as typeof ResizeObserver;
 }
+// A choice a test made is remembered for the tab (utils/stickySelection); each test starts with none.
+beforeEach(() => window.sessionStorage.clear());

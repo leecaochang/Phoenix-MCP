@@ -25,6 +25,7 @@ from ..health.manager import HealthGrantError, HealthManager
 from ..health.model import HealthModelError, chat_accounts, first_review_seconds, health_model
 from ..health.report import build_report
 from ..health.sections import _statistic_points
+from ..health.series import finding_series
 from ..health.store import IGNORE_MODES, HealthSettings
 from ..health.summary import summarize
 from ..health.triage import OVERRIDE_VERDICTS, triage
@@ -340,7 +341,8 @@ class PhoenixAdminHealthGroupFixView(PhoenixView):
 
 
 class PhoenixAdminHealthSeriesView(PhoenixView):
-    """GET a battery finding's daily levels and projection, for the panel's chart."""
+    """GET the history behind a finding, for the panel's chart: a battery's daily levels and projection,
+    a sensor's readings, a device's offline spells, or an entity's state rows per hour."""
 
     url = "/api/phoenix-mcp/admin/health/findings/{ref}/series"
     name = "api:phoenix-mcp:admin:health:series"
@@ -354,6 +356,8 @@ class PhoenixAdminHealthSeriesView(PhoenixView):
         if finding is None:
             return _err("not_found", "No such finding.", 404, rid, key="healthFindingNotFound")
         hass = self.hass
+        if (other := await finding_series(hass, finding, utcnow())) is not None:
+            return _ok({"ref": ref, "projection": [], **other}, request_id=rid)
         if finding.get("section") != "batteries" or "recorder" not in hass.config.components:
             return _ok({"ref": ref, "points": [], "projection": []}, request_id=rid)
         # Local: optional component, imported only when this path runs.
@@ -372,7 +376,7 @@ class PhoenixAdminHealthSeriesView(PhoenixView):
         settings = data.health_store.settings
         estimate = estimate_battery(points, now=now, empty_level=float(settings.battery_empty_level))
         return _ok({
-            "ref": ref, "empty_level": settings.battery_empty_level,
+            "ref": ref, "kind": "battery", "empty_level": settings.battery_empty_level,
             "points": [{"t": point.start.isoformat(), "mean": point.mean, "min": point.min, "max": point.max}
                        for point in points],
             "projection": [{"t": when.isoformat(), "level": level} for when, level in estimate.projection],

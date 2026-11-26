@@ -22,6 +22,7 @@ from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, Perm
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.health import sections
 from custom_components.phoenix_mcp.health.context import Coverage
+from custom_components.phoenix_mcp.health.store import HealthSettings
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from homeassistant.util.dt import utcnow
 from tests.runtime_fixtures import mesa_off_store
@@ -97,8 +98,8 @@ def test_only_language_codes_reach_the_translation_loader(value, valid):
 
 def _ctx(hass: HomeAssistant) -> SimpleNamespace:
     covers: dict[str, Coverage] = {}
-    return SimpleNamespace(hass=hass, key=_key(), cover=lambda name: covers.setdefault(name, Coverage()),
-                           excluded_integration=lambda domain: False)
+    return SimpleNamespace(hass=hass, key=_key(), settings=HealthSettings(),
+                           cover=lambda name: covers.setdefault(name, Coverage()), excluded_integration=lambda domain: False)
 
 
 async def test_health_names_a_repair_by_its_title_and_shows_its_description(hass: HomeAssistant):

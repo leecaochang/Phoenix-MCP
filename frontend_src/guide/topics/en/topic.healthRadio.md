@@ -1,11 +1,13 @@
 ---
-{ "id": "topic.healthRadio", "title": "Radio Network Checks", "parent": "workspace.health", "order": 11, "keywords": ["radio", "wireless", "mesh"], "sectionKeywords": { "zigbee": ["mesh", "router", "link quality", "map the mesh", "Zigbee2MQTT", "ZHA", "availability", "offline reporting", "MQTT broker"], "thread-and-matter": ["border router", "preferred network", "make preferred", "Matter map", "map the Matter network", "credentials"], "zwave": ["Z-Wave", "Z-Wave JS", "dead device", "ping", "repeater", "route", "rebuild routes", "re-interview", "remove failed device", "controller", "USB extension cable", "interference"] } }
+{ "id": "topic.healthRadio", "title": "Radio Network Checks", "parent": "workspace.health", "order": 11, "keywords": ["radio", "wireless", "mesh"], "sectionKeywords": { "zigbee": ["mesh", "router", "link quality", "map the mesh", "Zigbee2MQTT", "ZHA", "availability", "offline reporting", "MQTT broker", "lopsided link", "lost router", "coordinator check"], "thread-and-matter": ["border router", "preferred network", "make preferred", "Matter map", "map the Matter network", "credentials"], "zwave": ["Z-Wave", "Z-Wave JS", "dead device", "ping", "repeater", "route", "rebuild routes", "re-interview", "remove failed device", "controller", "USB extension cable", "interference"] } }
 ---
-The {{label:health.sectionRadio}} section of a scan checks your Zigbee, Thread, Matter, and Z-Wave networks.
+The {{label:health.sectionRadio}} category of a scan checks your Zigbee, Thread, Matter, and Z-Wave networks.
 
 ## Zigbee {#zigbee}
 
 For a router other devices depend on, the finding lists the devices that lose their path to the coordinator if that router fails. For a weak link, it shows the device's best link quality, from 0 to 255. Move the device, or add a mains-powered router near it.
+
+A link can also be good one way and poor the other. When a device hears its main neighbor well but the neighbor hears it poorly, or the reverse, the finding shows the link quality each way. Move the device, or add a router between them.
 
 ZHA usually keeps its own map of the mesh, but Zigbee2MQTT doesn't. With Zigbee2MQTT, Phoenix can't find routers other devices depend on or weak links until you map the mesh. Phoenix uses each map until it's more than 30 days old.
 
@@ -16,6 +18,8 @@ Mapping starts only if at least seven minutes of Health access are left when you
 If Zigbee2MQTT doesn't report offline devices, Home Assistant keeps showing a dead plug or light in its last state. To turn on offline reporting, select **{{label:health.turnOnAvailability}}** and approve the request when a minute without Zigbee devices doesn't matter. Approving it restarts Zigbee2MQTT and needs at least five minutes of Health access left.
 
 If messages pile up waiting for the MQTT broker, Home Assistant sees changes late. Check the broker.
+
+With Zigbee2MQTT, each scan also asks the coordinator which routers it has lost track of. Such a router can look fine in Home Assistant while it routes nothing. Reconfigure it in Zigbee2MQTT, or pair it again. Some adapters can't answer, and for those the check counts as not checked under {{label:health.coverage}}.
 
 ## Thread and Matter {#thread-and-matter}
 

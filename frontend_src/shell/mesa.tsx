@@ -12,6 +12,7 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { readSticky, writeSticky } from "../utils/stickySelection";
 import { api, ApiError, currentHass } from "../api";
 import type {
   EntityTree as EntityTreeData, MesaIssuesResponse, MesaProfileDocument, MesaProfileListItem, MesaProfileScope, MesaSuggestion, MesaValidationIssue,
@@ -366,7 +367,15 @@ export function MesaProvider({ active = true, onFindings, children }: {
 
   // ---- The profile in Profile Editor --------------------------------------
 
-  const [editing, setEditing] = useState<Opened | null>(null);
+  // The open profile outlives the panel: coming back from a Home Assistant page opens it again. A new
+  // profile not yet saved has nothing to reopen.
+  const [editing, setEditing] = useState<Opened | null>(() => {
+    const [scope, ...rest] = (readSticky("mesa") ?? "").split("|");
+    return scope && rest.length ? { scope: scope as MesaProfileScope, key: rest.join("|"), isNew: false, nonce: 0 } : null;
+  });
+  useEffect(() => {
+    writeSticky("mesa", editing && !editing.isNew && editing.key ? `${editing.scope}|${editing.key}` : null);
+  }, [editing?.scope, editing?.key, editing?.isNew]); // eslint-disable-line react-hooks/exhaustive-deps
   const nonce = useRef(0);
   const editingRef = useRef(editing);
   editingRef.current = editing;
@@ -384,7 +393,8 @@ export function MesaProvider({ active = true, onFindings, children }: {
 
   // ---- Suggestions ---------------------------------------------------------
 
-  const [selectedSuggestion, selectSuggestion] = useState<string | null>(null);
+  const [selectedSuggestion, selectSuggestion] = useState<string | null>(() => readSticky("mesa-suggestion"));
+  useEffect(() => { writeSticky("mesa-suggestion", selectedSuggestion); }, [selectedSuggestion]);
   const [suggestionBusy, setSuggestionBusy] = useState<string | null>(null);
   const [rescanning, setRescanning] = useState(false);
   const [suggestionError, setSuggestionError] = useState<string | null>(null);

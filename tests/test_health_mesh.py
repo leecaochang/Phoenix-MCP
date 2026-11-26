@@ -62,6 +62,33 @@ def test_a_router_is_a_single_point_only_when_other_routers_hang_on_it():
     assert small["single_points"] == {}
 
 
+def test_a_link_good_one_way_and_poor_the_other_is_lopsided_only_when_both_ends_reported_it():
+    """A link reads `target heard source`; one end alone (end devices keep no table) says nothing of the other way."""
+    nodes = [{"node_id": "coordinator", "type": "coordinator"}] + [
+        {"node_id": name, "type": kind} for name, kind in (("hall", "router"), ("shed", "router"), ("door", "end_device"))]
+    both_ways = [{"source": "coordinator", "target": "hall", "lqi": 200}, {"source": "hall", "target": "coordinator", "lqi": 180}]
+    # Symmetric: strong both ways.
+    assert mesh.analyze_map(nodes, [*both_ways, {"source": "hall", "target": "shed", "lqi": 150},
+                                    {"source": "shed", "target": "hall", "lqi": 140}])["lopsided"] == {}
+    # Lopsided: the shed hears the hall at 120, the hall hears the shed at 18; its best link passes the weak check.
+    found = mesh.analyze_map(nodes, [*both_ways, {"source": "hall", "target": "shed", "lqi": 120},
+                                     {"source": "shed", "target": "hall", "lqi": 18}])
+    assert found["lopsided"] == {"shed": {"neighbor": "hall", "hears": 120, "heard": 18}}
+    assert "shed" not in found["weak"]
+    # One-sided: only the shed's own table reported the link.
+    assert mesh.analyze_map(nodes, [*both_ways, {"source": "hall", "target": "shed", "lqi": 120}])["lopsided"] == {}
+    # A wide gap with both ends strong is no problem; a weak end with a gap under LOPSIDED_GAP is not lopsided.
+    for hears, heard in ((170, 70), (30 + mesh.LOPSIDED_GAP - 1, 30)):
+        assert mesh.analyze_map(nodes, [*both_ways, {"source": "hall", "target": "shed", "lqi": hears},
+                                        {"source": "shed", "target": "hall", "lqi": heard}])["lopsided"] == {}
+    # The parent the tables name is judged, though a stronger neighbour exists.
+    found = mesh.analyze_map(nodes, [*both_ways, {"source": "coordinator", "target": "shed", "lqi": 230},
+                                     {"source": "shed", "target": "coordinator", "lqi": 220},
+                                     {"source": "hall", "target": "shed", "lqi": 120, "relationship": "parent"},
+                                     {"source": "shed", "target": "hall", "lqi": 18}])
+    assert found["lopsided"] == {"shed": {"neighbor": "hall", "hears": 120, "heard": 18}}
+
+
 _DEVICES = {
     "Hall Plug": ("0x00124b0000000001", "Router"),
     "Shed Plug": ("0x00124b0000000002", "Router"),
@@ -142,9 +169,14 @@ def _topics(**overrides) -> dict:
     return topics
 
 
-async def _scan(hass, topics, maps, prohibited=frozenset()):
-    with patch.object(mesh.radio_backend, "async_z2m_retained", _retained(topics)):
-        return await mesh.mesh(_ctx(hass, prohibited), maps)
+async def _unsupported(_hass, path, _payload, **_kw):
+    raise RadioError(f"Zigbee2MQTT rejected the {path} request: Coordinator check is not supported by this adapter")
+
+
+async def _scan(hass, topics, maps, prohibited=frozenset(), request=_unsupported, ctx=None):
+    with patch.object(mesh.radio_backend, "async_z2m_retained", _retained(topics)), \
+         patch.object(mesh.radio_backend, "async_z2m_request", request):
+        return await mesh.mesh(ctx or _ctx(hass, prohibited), maps)
 
 
 async def test_zigbee2mqtt_is_read_from_its_retained_topics_and_its_kept_map(hass: HomeAssistant):
@@ -159,6 +191,9 @@ async def test_zigbee2mqtt_is_read_from_its_retained_topics_and_its_kept_map(has
     hall = next(f for f in found if f.problem == "zigbee_single_point")
     assert hall.severity == "medium" and hall.params == {"count": 3}
     assert hall.evidence["cut_off"] == hall.affects and sorted(hall.affects) == ["Shed Door", "Shed Motion", "Shed Plug"]
+    from homeassistant.helpers import device_registry as dr
+    registry = dr.async_get(hass)
+    assert [registry.async_get(device_id).name for device_id in hall.affects_ids] == hall.affects
     door = next(f for f in found if f.problem == "zigbee_rejoins")
     assert door.params == {"leaves": 4, "rejoins": 1, "days": 2.0}
     chatty = next(f for f in found if f.problem == "zigbee_chatty")
@@ -166,6 +201,56 @@ async def test_zigbee2mqtt_is_read_from_its_retained_topics_and_its_kept_map(has
     off = next(f for f in found if f.problem == "zigbee_availability_off")
     assert off.fix == {"kind": "zigbee_availability", "tool": "enable_zigbee_availability", "target": "z2m"}
     assert all(f.fix is None for f in found if f is not off)
+
+
+def _missing(*ieees):
+    async def answer(_hass, path, _payload, *, timeout):
+        assert path == "coordinator_check" and timeout == mesh.COORDINATOR_CHECK_SECONDS
+        return {"missing_routers": [{"ieee_address": ieee, "friendly_name": f"Router {ieee[-2:]}"} for ieee in ieees]}
+    return answer
+
+
+async def test_routers_the_coordinator_lost_are_named_when_readable_and_counted_when_not(hass: HomeAssistant):
+    home = _z2m_home(hass)
+    shed = er.async_get(hass).async_get_entity_id("sensor", "mqtt", _DEVICES["Shed Plug"][0] + "_linkquality")
+    lost = ("zigbee_router_lost", "zigbee_routers_lost_unnamed")
+    # None missing: checked, nothing found.
+    ctx = _ctx(hass)
+    found = await _scan(hass, _topics(), {"z2m": _map(home, 2)}, request=_missing(), ctx=ctx)
+    assert not [f for f in found if f.problem in lost] and ctx.covers["radio"].not_checked == 0
+    # Missing: Kitchen Plug is read and named; Shed Plug is hidden and an unknown router is no device here, so both are counted.
+    ctx = _ctx(hass, frozenset({shed}))
+    found = await _scan(hass, _topics(), {"z2m": _map(home, 2)}, request=_missing(
+        _DEVICES["Kitchen Plug"][0], _DEVICES["Shed Plug"][0], "0x00124b00000000ff"), ctx=ctx)
+    named = [f for f in found if f.problem == "zigbee_router_lost"]
+    assert [(f.name, f.severity, f.manual) for f in named] == [("Kitchen Plug", "medium", "zigbee_repair_router")]
+    counted = [f for f in found if f.problem == "zigbee_routers_lost_unnamed"]
+    assert [(f.params, f.name) for f in counted] == [({"count": 2}, "Zigbee2MQTT")]
+    assert "Shed Plug" not in json.dumps([f.to_dict() for f in found if f.problem in lost])
+
+
+@pytest.mark.parametrize("failure", [RadioError("Coordinator check is not supported by this adapter"), TimeoutError()])
+async def test_an_adapter_that_cannot_answer_is_not_checked_never_healthy(hass: HomeAssistant, failure):
+    home = _z2m_home(hass)
+
+    async def fails(*_args, **_kw):
+        raise failure
+
+    ctx = _ctx(hass)
+    found = await _scan(hass, _topics(), {"z2m": _map(home, 2)}, request=fails, ctx=ctx)
+    assert not [f for f in found if f.problem.startswith("zigbee_router") or f.problem.startswith("zigbee_routers")]
+    assert ctx.covers["radio"].not_checked == 1
+
+
+async def test_a_lopsided_link_in_the_kept_map_names_the_device_and_both_directions(hass: HomeAssistant):
+    home = _z2m_home(hass)
+    kept = _map(home, 2)
+    ids = {name: device.id for name, device in home.items()}
+    kept["links"].append({"source": ids["Shed Plug"], "target": ids["Hall Plug"], "lqi": 18})
+    found = await _scan(hass, _topics(), {"z2m": kept})
+    [link] = [f for f in found if f.problem == "zigbee_lopsided_link"]
+    assert (link.name, link.severity, link.params) == ("Shed Plug", "low", {"hears": 120, "heard": 18})
+    assert {key: link.evidence[key] for key in ("neighbor", "hears_lqi", "heard_lqi")} == {"neighbor": "Hall Plug", "hears_lqi": 120, "heard_lqi": 18}
 
 
 async def test_a_mesh_with_no_kept_map_or_an_old_one_asks_for_one_approved_scan(hass: HomeAssistant):

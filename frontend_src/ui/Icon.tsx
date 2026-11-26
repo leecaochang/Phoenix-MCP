@@ -3,8 +3,8 @@
 import type { CSSProperties } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
-  Archive, ArrowDownLeft, ChartColumn, ArrowLeftRight, CheckCheck, FileClock, RotateCcw, CircleSlash, CircleX, ClockAlert, LoaderCircle, SquareCheckBig, Undo2, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Ban, BookOpen, Check, ChevronDown, ChevronRight, ChevronUp,
-  CircleAlert, CircleCheck, CirclePause, Clock, Code, Columns2, Copy,
+  BadgeAlert, BadgeCheck, BadgeInfo, BadgeQuestionMark, Archive, ArrowDownLeft, ChartColumn, ArrowLeftRight, CheckCheck, FileClock, RotateCcw, CircleSlash, CircleX, ClockAlert, LoaderCircle, SquareCheckBig, Undo2, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Ban, BookOpen, Check, ChevronDown, ChevronRight, ChevronUp,
+  CircleAlert, CircleArrowRight, CircleCheck, CirclePause, Clock, Code, Columns2, Copy,
   Download, Ellipsis, Eraser, Eye, FileDiff, FileText, FunnelX, FilePenLine, GitBranch, GripHorizontal, GripVertical, History, Info, KeyRound, KeySquare,
   LayoutDashboard, Lightbulb, ListChecks, ListEnd, ListFilter, ListX, Maximize2, Menu, MessageSquarePlus, MessageSquareText, MessagesSquare, Minimize2, Minus, OctagonAlert, PanelBottom,
   PanelBottomClose, PanelBottomOpen, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, PanelTopClose, PanelTopOpen, PanelsTopLeft, Paperclip, Pencil, PictureInPicture2, Plus, RotateCw, Rows2, Save, ScrollText, Search, SearchCheck,
@@ -135,6 +135,12 @@ const ICONS = {
   repair: Wrench,
   key: KeyRound,
   noteworthy: Lightbulb,
+  // The attention callout in Finding Details, by verdict.
+  actionNeeded: BadgeAlert,
+  actionFine: BadgeCheck,
+  actionUnsure: BadgeQuestionMark,
+  actionInfo: BadgeInfo,
+  actionStep: CircleArrowRight,
   // An arrow into a box, as Material's exit-to-app: back to the app's own way of working.
   leave: LogIn,
 } satisfies Record<string, LucideIcon>;

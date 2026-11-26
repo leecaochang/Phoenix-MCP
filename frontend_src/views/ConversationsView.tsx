@@ -6,6 +6,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useStickyState } from "../utils/stickySelection";
 import { api } from "../api";
 import type { AccessKeyRecord, ConversationSummary } from "../types";
 import { BusyButton } from "../components/BusyButton";
@@ -59,18 +60,19 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
   const rowLimit = useRowLimit();
   const [total, setTotal] = useState(0);
   const [limit, setLimit] = useState(25);
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [source, setSource] = useState("");
-  const [outcome, setOutcome] = useState("");
-  const [days, setDays] = useState("");
+  // Filters outlive a reload of the page, kept for this tab.
+  const [search, setSearch] = useStickyState("conversations:search", "");
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+  const [source, setSource] = useStickyState("conversations:source", "");
+  const [outcome, setOutcome] = useStickyState("conversations:outcome", "");
+  const [days, setDays] = useStickyState("conversations:days", "");
   const [enabled, setEnabled] = useState(false);
   const [available, setAvailable] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearing, setClearing] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useStickyState("conversations:filtersOpen", false);
   // Hidden filters, the text search included, stop applying and come back as they were.
   const filtersApply = !useOnToolbar() || filtersOpen;
   const generation = useRef(0);
@@ -212,7 +214,7 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
         rowKey={(e) => e.id}
         defaultSort={SERVER_SORT}
         selectedKey={logSelection?.selectedKey("conversation")}
-        onOrder={(ordered) => logSelection?.reorder("conversation", ordered)}
+        onOrder={(ordered) => logSelection?.reorder("conversation", ordered, (entry) => ({ kind: "conversation", entry: entry as typeof ordered[number], ordered, accessKeyNames }))}
         onSelect={(entry, ordered) => logSelection?.set({ kind: "conversation", entry, ordered, accessKeyNames })}
         rowLabel={(e) => [conversationTitle(e), label("outcome", rowStatus(e))].join(t("common.listSeparator"))}
         rowHelp="help.conversationRow"

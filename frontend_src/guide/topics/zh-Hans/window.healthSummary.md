@@ -19,13 +19,13 @@
 
 第一次扫描前，请选择大的 **{{label:health.scanStart}}** 按钮。如果尚未设置 AI 提供商账户，窗口会改为请你添加一个，因为每次扫描都需要 AI 模型。之后，请选择工具栏上的 **{{label:health.rescan}}**。
 
-扫描会按部分逐一检查整个家，并在一颗跳动的心下方显示每个部分的进度。选择这颗心即可取消扫描。整个家同一时间只运行一次扫描。
+扫描会按类别逐一检查整个家，并在一颗跳动的心下方显示每个类别的进度。选择这颗心即可取消扫描。整个家同一时间只运行一次扫描。
 
 健康模型审阅发现时，这颗心会显示“{{label:health.analyzing}}”以及审阅的进度。Phoenix 根据同一模型上次所用的时间来估算进度。审阅通常需要几分钟，在家里运行的模型服务器上会久得多。
 
 只有完成的扫描才会替换结果。如果你取消扫描、AI 模型调用失败或健康检查访问结束，之前的结果会恢复，“{{label:health.scanFailedLabel}}”会说明原因。取消或模型调用失败也会结束你的健康检查访问。遇到临时故障（例如速率限制）时，Phoenix 会再尝试一次模型请求。
 
-扫描只读取。每个部分最多有 90 秒完成。
+扫描只读取。每个类别最多有 90 秒完成。
 
 ## 结果 {#results}
 
@@ -33,7 +33,7 @@
 
 在“{{label:health.summaryHeading}}”下，健康模型会列出最重要的“{{label:health.severityHigh}}”和“{{label:health.severityMedium}}”问题，然后列出最多五项“{{label:health.noteworthy}}”要做的事。图标显示每一项涉及的内容，例如某个集成的标志或某个自动化。最后一项说明上次扫描中有多少问题已经消失。
 
-展开 **{{label:health.coverage}}** 可查看每个部分检查了多少项。显示为“{{label:health.coverageOff}}”或“{{label:health.coverageSkipped}}”的部分这次没有任何发现。显示为“{{label:health.coverageTimedOut}}”的部分保留之前的发现，并标为“{{label:health.statusNotScanned}}”。
+展开 **{{label:health.coverage}}** 可查看每个类别检查了多少项。显示为“{{label:health.coverageOff}}”或“{{label:health.coverageSkipped}}”的类别这次没有检查，也没有发现。显示为“{{label:health.coverageTimedOut}}”的类别保留之前的发现，并标为“{{label:health.statusNotScanned}}”。
 
 展开 **{{label:health.sentTitle}}** 可查看 Phoenix 发送给 AI 模型的确切内容。“{{label:health.sentSummary}}”下包含问题类型、计数和名称，但绝不包含实体 ID 或日志文本。“{{label:health.sentReview}}”下包含名称、区域、证据和日志摘录，其中每个电子邮件地址都替换为“[email]”。Phoenix 从不发送有关 MESA 禁止的设备的发现。
 

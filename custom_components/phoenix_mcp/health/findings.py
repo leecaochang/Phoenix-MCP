@@ -16,9 +16,10 @@ from ..helpers import keyed_hash
 SEVERITIES = ("high", "medium", "low")
 # Why a finding has no fix in Phoenix. Codes, so a later fix kind can claim exactly its rows.
 MANUAL_REASONS = frozenset({
-    "device_visit", "replace_battery", "yaml_edit", "sign_in", "remove_in_ha", "free_space",
+    "device_visit", "replace_battery", "charge_battery", "charge_or_replace_battery", "yaml_edit", "sign_in", "remove_in_ha", "free_space",
     "open_in_ha", "battery_too_low_for_firmware", "no_fix", "check_backups", "zigbee2mqtt_setting",
-    "check_zigbee2mqtt",
+    "check_zigbee2mqtt", "backup_set_up", "backup_turn_on", "backup_check_schedule", "backup_see_failure",
+    "backup_location_offline", "backup_store_elsewhere",
 })
 
 
@@ -41,6 +42,8 @@ class Finding:
     # Never handed to the agent or the model: MESA Prohibited objects.
     agent_hidden: bool = False
     affects: list[str] = field(default_factory=list)
+    # The device id of each name in ``affects``, in the same order, so the panel can link each one.
+    affects_ids: list[str] = field(default_factory=list)
     ref: str = ""
     fingerprint: str = ""
 

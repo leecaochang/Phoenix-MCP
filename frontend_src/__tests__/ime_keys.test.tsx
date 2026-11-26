@@ -89,8 +89,8 @@ describe.each(COMPOSING)("a key press during composition, flagged by %s", (_name
   });
 });
 
-/** Files whose Enter and Escape handlers sit on buttons, rows and menus, where no text is composed. */
-const NO_TEXT_FIELD = new Set(["Menu.tsx", "ConfigTable.tsx", "TitleBar.tsx", "SelectPopup.tsx"]);
+/** Files whose Enter and Escape handlers sit on buttons, rows, menus and charts, where no text is composed. */
+const NO_TEXT_FIELD = new Set(["Menu.tsx", "ConfigTable.tsx", "TitleBar.tsx", "SelectPopup.tsx", "HealthChart.tsx", "HealthHistoryChart.tsx"]);
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((item) => {

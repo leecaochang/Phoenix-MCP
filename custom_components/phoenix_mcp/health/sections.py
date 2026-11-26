@@ -9,17 +9,18 @@ tell", never proof of a fault, except where unavailability itself is the finding
 from __future__ import annotations
 
 import asyncio
-import difflib
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 import json
 import math
 import os
+import re
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, State
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
@@ -31,16 +32,16 @@ from ..recorder_queries import (
 from ..time_text import parse_datetime
 from ..tools.authoring import _read_config_entry, _restore_saved_traces, _scene_physical_members, _trace_overview
 from ..tools.backup import _backup_to_summary
-from ..tools.discovery import _repair_ref, _safe_repair_text
+from ..tools.discovery import _domain_entries, _repair_ref, _safe_repair_text
 from ..tools.statistics_repair import CLEARABLE_ISSUES, RELABEL_ISSUE
-from ..ws_dispatch import WsDispatchError, async_ws_command
+from ..ws_dispatch import WsDispatchError, async_get_lovelace_config, async_ws_command
 from .battery import BatteryPoint, estimate_battery
 from .context import ScanContext
 from .control import control_map
 from .findings import Finding
 from . import outside as outside_lookups
 from ..repair_text import async_issue_strings, issue_text
-from . import apps as app_checks, core_changes as core_change_checks, security
+from . import apps as app_checks, core_changes as core_change_checks, notices as notice_checks, security
 from .mesh import mesh as find_mesh_problems
 from .unused import unused as find_unused
 from .plausible import impossible_reading, stuck_reading
@@ -191,9 +192,11 @@ async def devices(ctx: ScanContext) -> list[Finding]:
         config_entry = ctx.hass.config_entries.async_get_entry(entry_id)
         if config_entry is None:
             continue
-        names = sorted(ctx.device_name(offline[member][0]) for member in members)
+        ordered = sorted(members, key=lambda member: ctx.device_name(offline[member][0]))
+        names = [ctx.device_name(offline[member][0]) for member in ordered]
         if entry_id in failed:
             failed[entry_id].affects.extend(names)
+            failed[entry_id].affects_ids.extend(ordered)
             grouped.update(members)
             continue
         # Local: always loaded with Core's registries.
@@ -205,7 +208,7 @@ async def devices(ctx: ScanContext) -> list[Finding]:
                 "devices", "integration_devices_offline", "high" if ctx.now - since > _DAY else "medium",
                 "entry", entry_id, config_entry.title or config_entry.domain,
                 params={"count": len(members), "hours": _hours(ctx.now - since), "domain": config_entry.domain},
-                since=since.isoformat(), affects=names,
+                since=since.isoformat(), affects=names, affects_ids=ordered,
                 fix={"kind": "reload_integration", "tool": "reload_integration", "target": entry_id},
             )
             findings.append(finding)
@@ -213,15 +216,16 @@ async def devices(ctx: ScanContext) -> list[Finding]:
     for device_id, (device, since, down) in offline.items():
         if device_id in grouped or (device.via_device_id in offline):
             continue
-        children = sorted(ctx.device_name(item[0]) for other, item in offline.items()
-                          if item[0].via_device_id == device_id and other not in grouped)
+        behind = sorted((other for other, item in offline.items() if item[0].via_device_id == device_id and other not in grouped),
+                        key=lambda other: ctx.device_name(offline[other][0]))
+        children = [ctx.device_name(offline[other][0]) for other in behind]
         age = ctx.now - since
         findings.append(Finding(
             "devices", "device_offline", "high" if age > _DAY else "medium", "device", device_id,
             ctx.device_name(device), params={"hours": _hours(age), "entities": len(down)},
             area=ctx.area_name(down[0].entity_id), since=since.isoformat(),
             evidence={"entities": [item.entity_id for item in down[:10]]},
-            manual="device_visit", affects=children,
+            manual="device_visit", affects=children, affects_ids=behind,
         ))
     return findings + left_over
 
@@ -369,18 +373,28 @@ def _statistic_points(rows: list[dict[str, Any]]) -> list[BatteryPoint]:
 
 
 async def batteries(ctx: ScanContext) -> list[Finding]:
-    """Batteries ranked by projected days to empty, not by percentage."""
+    """Batteries ranked by projected days to empty, not by percentage.
+
+    A device's battery-low switch is reported only when the device has no battery level to read: the
+    level says the same and more, so one battery never shows as two findings ranked differently.
+    """
     sensors: dict[str, State] = {}
     findings: list[Finding] = []
+    low_switches: list[State] = []
     for state in ctx.states():
         if state.attributes.get("device_class") != "battery":
             continue
         if state.domain == "binary_sensor":
             ctx.cover("batteries").checked += 1
             if state.state == STATE_ON:
-                findings.append(_battery_finding(ctx, state, "battery_low_reported", "medium", {}))
+                low_switches.append(state)
         elif state.domain == "sensor" and _float(state.state) is not None:
             sensors[state.entity_id] = state
+    with_level = {entry.device_id for entity_id in sensors if (entry := ctx.entry(entity_id)) is not None and entry.device_id}
+    for state in low_switches:
+        entry = ctx.entry(state.entity_id)
+        if entry is None or not entry.device_id or entry.device_id not in with_level:
+            findings.append(_battery_finding(ctx, state, "battery_low_reported", "medium", {}))
     daily = await _daily_statistics(ctx, sorted(sensors), ctx.now - timedelta(days=_BATTERY_DAYS))
     settings = ctx.settings
     for entity_id, state in sensors.items():
@@ -414,8 +428,19 @@ def _battery_finding(ctx: ScanContext, state: State, problem: str, severity: str
     return Finding(
         "batteries", problem, severity, "entity", state.entity_id,
         ctx.device_name(device) if device is not None else state.name, params=params,
-        area=ctx.area_name(state.entity_id), evidence=evidence, manual="replace_battery",
+        area=ctx.area_name(state.entity_id), evidence=evidence, manual=_battery_step(evidence),
     )
+
+
+def _battery_step(evidence: dict[str, Any]) -> str:
+    """Charge a battery seen charging or typed rechargeable; replace one seen swapped or typed as a cell
+    (Battery Notes' "CR2032"); with neither known, the panel says charge or replace."""
+    battery_type = str(evidence.get("battery_type") or "").lower()
+    if evidence.get("reason") == "rechargeable" or "recharge" in battery_type:
+        return "charge_battery"
+    if evidence.get("replacements") or battery_type:
+        return "replace_battery"
+    return "charge_or_replace_battery"
 
 
 async def _daily_statistics(ctx: ScanContext, statistic_ids: list[str], start: datetime) -> dict[str, list[dict[str, Any]]]:
@@ -497,8 +522,12 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
     findings = []
     # Home Assistant's own English title and description; the report shows them in the reader's language.
     strings = await async_issue_strings(ctx.hass, "en", (issue.domain for issue in registry.issues.values()))
+    # Store removals and alerts are the Security Checkup's notices while that section runs; else they stay here.
+    notices_run = ctx.settings.security_enabled and ctx.settings.sections.get("notices", True)
     for issue in registry.issues.values():
         if not issue.active or issue.dismissed_version is not None or hidden(issue):
+            continue
+        if notices_run and notice_checks.notice_kind(issue) is not None:
             continue
         if issue.domain == "sensor" and issue.translation_key in _STATISTICS_REPAIR_ISSUES:
             continue
@@ -566,8 +595,92 @@ async def statistics(ctx: ScanContext) -> list[Finding]:
 
 # Automations --------------------------------------------------------------------------------
 
+# A trigger sensor counts as still reporting when it, or another entity of its device, reported this recently.
+TRIGGER_REPORTING_DAYS = 7
+# Triggers fired by a sensor's own changes: an automation on these waits for the sensor, not for the clock.
+_SENSOR_TRIGGERS = frozenset({"state", "numeric_state", "device"})
+# Triggers that fire on their own every day; a time trigger only when every time it names is fixed.
+_SCHEDULE_TRIGGERS = frozenset({"sun", "time_pattern"})
+_FIXED_TIME = re.compile(r"^\d{1,2}:\d{2}(:\d{2})?$")
+
+
+def _scheduled(trigger: dict[str, Any]) -> bool:
+    """Whether a trigger fires on a schedule of its own: sunrise or sunset, a time pattern, or fixed times."""
+    kind = str(trigger.get("trigger", trigger.get("platform")))
+    if kind in _SCHEDULE_TRIGGERS:
+        return True
+    at = trigger.get("at")
+    times = [at] if isinstance(at, str) else at if isinstance(at, list) else []
+    return kind == "time" and bool(times) and all(isinstance(item, str) and _FIXED_TIME.match(item) for item in times)
+
+
+def _trigger_entities(ctx: ScanContext, trigger: dict[str, Any]) -> list[str] | None:
+    """The entities one sensor trigger watches, or None for a trigger with no sensor to check."""
+    if str(trigger.get("trigger", trigger.get("platform"))) not in _SENSOR_TRIGGERS:
+        return None
+    raw = trigger.get("entity_id")
+    ids = [raw] if isinstance(raw, str) else [item for item in raw if isinstance(item, str)] if isinstance(raw, list) else []
+    # Device triggers may name the entity by its registry id rather than its entity ID.
+    resolved = [er.async_resolve_entity_id(ctx.entities, item) or item for item in ids]
+    if not resolved and isinstance(trigger.get("device_id"), str):
+        resolved = [entry.entity_id for entry in er.async_entries_for_device(ctx.entities, trigger["device_id"])]
+    return resolved or None
+
+
+def _reporting(ctx: ScanContext, entity_id: str) -> bool:
+    """Whether this entity, or any entity of its device, reported within TRIGGER_REPORTING_DAYS: a door
+    contact that never changes still sends its battery or link quality."""
+    since = ctx.now - timedelta(days=TRIGGER_REPORTING_DAYS)
+    entry = ctx.entry(entity_id)
+    family = [row.entity_id for row in er.async_entries_for_device(ctx.entities, entry.device_id)] \
+        if entry is not None and entry.device_id else [entity_id]
+    return any((state := ctx.hass.states.get(item)) is not None and state.last_reported >= since for item in family)
+
+
+def _idle_triggers(ctx: ScanContext, cfg: dict[str, Any] | None) -> tuple[str, list[str]]:
+    """What an idle automation's triggers say: ("waiting", []) when every one is a sensor that is up and
+    still reporting, or a schedule held back by the automation's conditions, so it waits for a rare event;
+    ("down", sensors) when a trigger sensor is unavailable, so it cannot run; ("unknown", []) otherwise,
+    when the trigger is a template, an event, a time read from an entity, a schedule with no condition to
+    hold it, or a sensor the grant cannot read or no longer exists (broken references report those).
+
+    Home Assistant marks an automation triggered only once its conditions pass, so one that fires each
+    sunset and finds the door shut looks idle while it works."""
+    raw = (cfg or {}).get("triggers", (cfg or {}).get("trigger"))
+    triggers = [raw] if isinstance(raw, dict) else [item for item in raw if isinstance(item, dict)] if isinstance(raw, list) else []
+    if not triggers:
+        return "unknown", []
+    conditions = (cfg or {}).get("conditions", (cfg or {}).get("condition"))
+    watched: list[str] = []
+    for trigger in triggers:
+        if _scheduled(trigger):
+            if not conditions:
+                return "unknown", []
+            continue
+        entities = _trigger_entities(ctx, trigger)
+        if entities is None:
+            return "unknown", []
+        watched.extend(entities)
+    down: list[str] = []
+    for entity_id in dict.fromkeys(watched):
+        state = ctx.hass.states.get(entity_id)
+        if state is None or entity_id in ctx.prohibited or not ctx.readable(entity_id):
+            return "unknown", []
+        if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            down.append(entity_id)
+        elif not _reporting(ctx, entity_id):
+            return "unknown", []
+    return ("down", down) if down else ("waiting", [])
+
+
 async def automations(ctx: ScanContext) -> list[Finding]:
-    """Automations and scripts that fail, never ran, or have gone idle."""
+    """Automations and scripts that fail, never ran, or have gone idle.
+
+    An idle automation whose every trigger is a sensor that is up and still reporting, or a schedule its
+    conditions hold back, is waiting for something rare (a door that seldom opens, or is seldom left open
+    at sunset) and is not reported. One whose trigger sensor is
+    unavailable cannot run, and that sensor is named instead.
+    """
     findings: list[Finding] = []
     await _restore_saved_traces(ctx.hass)
     result, _outcome, _resource = _trace_overview(ctx.key, ctx.hass)
@@ -583,6 +696,7 @@ async def automations(ctx: ScanContext) -> list[Finding]:
         if recent:
             failing[row["entity_id"]] = {"count": len(recent), "last": recent[0]}
     idle_days = ctx.settings.automation_idle_days
+    configs: dict[str, dict[str, Any]] | None = None
     for state in [*ctx.states("automation"), *ctx.states("script")]:
         ctx.cover("automations").checked += 1
         is_automation = state.domain == "automation"
@@ -608,6 +722,23 @@ async def automations(ctx: ScanContext) -> list[Finding]:
                 state.name, params={"days": (ctx.now - created).days}, manual="open_in_ha",
             ))
         elif last is not None and idle_days and ctx.now - last > timedelta(days=idle_days):
+            if configs is None:
+                # Read once, and only when an automation has gone idle: it reads the YAML, off the loop.
+                entries, _gaps = await ctx.hass.async_add_executor_job(_domain_entries, ctx.hass, "automation")
+                configs = {str(cfg["id"]): cfg for cfg in entries if isinstance(cfg, dict) and cfg.get("id")}
+            verdict, down = _idle_triggers(ctx, configs.get(str(state.attributes.get("id"))))
+            if verdict == "waiting":
+                continue
+            if verdict == "down":
+                names = [sensor.name for eid in down if (sensor := ctx.hass.states.get(eid)) is not None]
+                # The sensor needs the fix, not the automation.
+                findings.append(Finding(
+                    "automations", "automation_trigger_down", "medium", "automation", state.entity_id, state.name,
+                    params={"trigger": names[0] if names else down[0]}, since=last.isoformat(),
+                    # By entity ID, so the panel links each one and shows its name.
+                    evidence={"triggers_down": down}, manual="device_visit",
+                ))
+                continue
             findings.append(Finding(
                 "automations", "automation_idle", "low", "automation", state.entity_id, state.name,
                 params={"days": (ctx.now - last).days}, since=last.isoformat(), manual="open_in_ha",
@@ -633,17 +764,150 @@ def _holder_entities(ctx: ScanContext, domain: str) -> dict[str, State]:
     return out
 
 
-def _similar(ctx: ScanContext, missing: str) -> list[str]:
-    """Readable live entities of the same domain whose ids look like the missing one."""
-    domain = missing.split(".", 1)[0]
-    candidates = [state.entity_id for state in ctx.hass.states.async_all(domain)
-                  if state.entity_id not in ctx.prohibited and ctx.readable(state.entity_id)]
-    return difflib.get_close_matches(missing, candidates, n=3, cutoff=0.6)
+# Words a renamed or re-paired entity gains without becoming a different thing: the radio or integration
+# it moved to, a number, new or old. Any other added word (power, child_lock) names another entity of the
+# device, so that candidate is less likely.
+_VARIANT_WORDS = frozenset({
+    "zb", "z2m", "zigbee", "zha", "zwave", "zw", "matter", "thread", "wifi", "wlan", "tuya", "esp",
+    "esphome", "ble", "bt", "new", "old",
+})
+_MAX_LIKELY = 3
+_MAX_LESS_LIKELY = 5
+# Domains that can stand in for one another: a switch re-paired as a light, a reading become a binary sensor.
+# Any other domain stands only for itself, so a switch is never offered an update, a button or an automation.
+_COMPATIBLE_DOMAINS = (
+    frozenset({"switch", "light", "fan", "input_boolean", "siren"}),
+    frozenset({"sensor", "binary_sensor"}),
+    frozenset({"script", "scene"}),
+    frozenset({"cover", "valve"}),
+    frozenset({"input_number", "number"}),
+    frozenset({"input_select", "select"}),
+    frozenset({"input_button", "button"}),
+    frozenset({"input_text", "text"}),
+)
+
+
+def _compatible(domain: str) -> frozenset[str]:
+    return next((group for group in _COMPATIBLE_DOMAINS if domain in group), frozenset({domain}))
+
+
+def _variant(word: str, domain: str) -> bool:
+    return word in _VARIANT_WORDS or word.isdigit() or word == domain or (word[:1] == "v" and word[1:].isdigit())
+
+
+def _added_words(words: list[str], wanted: list[str]) -> list[str] | None:
+    """The words a candidate id adds to the wanted ones, or None when it lacks one of them."""
+    extra = list(words)
+    for word in wanted:
+        if word not in extra:
+            return None
+        extra.remove(word)
+    return extra
+
+
+def _replacement_pool(ctx: ScanContext) -> list[tuple[str, str, list[str]]]:
+    """Every readable live entity as (entity ID, domain, the words of its object id), read once a scan."""
+    return [(state.entity_id, state.domain, [word for word in state.object_id.split("_") if word])
+            for state in ctx.hass.states.async_all()
+            if state.entity_id not in ctx.prohibited and ctx.readable(state.entity_id)]
+
+
+def _replacements(pool: list[tuple[str, str, list[str]]], missing: str) -> dict[str, list[str]]:
+    """Live entities that may stand in for a missing one, by the words of their ids.
+
+    Likely: the same domain, every word of the missing id, and nothing added but variant words, or the
+    same words run together (switch.garden_pump, switch.garden_pump_zb). Less likely: every word
+    of the missing id with a feature word added or a compatible domain (switch.garden_pump_zb_child_lock,
+    light.garden_pump), or, for a reading the new device lacks, the device's own leading words
+    (sensor.garden_pump_trigger_source, sensor.garden_pump_zb_current). Fewest feature words first.
+    Only the same or a compatible domain (_COMPATIBLE_DOMAINS) is a candidate, and an entity sharing none
+    of the words is no match.
+    """
+    domain, _, object_id = missing.partition(".")
+    words_of_missing = [word for word in object_id.split("_") if word]
+    # A variant word of the missing id itself (light.porch_old) need not carry over either.
+    wanted = [word for word in words_of_missing if not _variant(word, domain)] or words_of_missing
+    # The device's own words: the leading ones, at least two and at least half of the id.
+    stems = [wanted[:size] for size in range(len(wanted) - 1, max(2, (len(wanted) + 1) // 2) - 1, -1)]
+    likely: list[tuple[int, str]] = []
+    full: list[tuple[int, bool, int, str]] = []
+    stem: list[tuple[int, bool, int, str]] = []
+    compatible = _compatible(domain)
+    for entity_id, candidate_domain, words in pool:
+        if entity_id == missing or candidate_domain not in compatible:
+            continue
+        extra = _added_words(words, wanted)
+        if extra is None:
+            if candidate_domain == domain and "".join(words) == "".join(words_of_missing):
+                likely.append((0, entity_id))
+            elif (extra := next((found for prefix in stems if (found := _added_words(words, prefix)) is not None),
+                                None)) is not None:
+                features = sum(not _variant(word, candidate_domain) for word in extra)
+                stem.append((features, candidate_domain != domain, len(extra), entity_id))
+            continue
+        features = sum(not _variant(word, domain) for word in extra)
+        if candidate_domain == domain and not features:
+            likely.append((len(extra), entity_id))
+        else:
+            full.append((features, candidate_domain != domain, len(extra), entity_id))
+    # Every word kept outranks the device's words alone.
+    less = sorted(full) + sorted(stem)
+    return {"likely": [entity_id for _, entity_id in sorted(likely)[:_MAX_LIKELY]],
+            "less_likely": [item[-1] for item in less[:_MAX_LESS_LIKELY]]}
 
 
 def _dashboard_path(path: list[Any]) -> str:
     return "".join(f"[{step}]" if isinstance(step, int) else (f".{step}" if index else str(step))
                    for index, step in enumerate(path))
+
+
+def _card_title(card: dict[str, Any]) -> str | None:
+    for key in ("title", "name", "heading"):
+        if isinstance(card.get(key), str) and card[key].strip():
+            return card[key].strip()[:80]
+    return None
+
+
+def _card_location(config: Any, url_path: str, path: list[Any]) -> dict[str, Any] | None:
+    """Where a card path points, as a reader finds it: the view (and its address), the section, the
+    outermost card with its type and title, and the entry in that card's list."""
+    if not isinstance(config, dict):
+        return None
+    node: Any = config
+    out: dict[str, Any] = {}
+    steps = list(path)
+    for index, step in enumerate(steps):
+        parent_key = steps[index - 1] if index else None
+        if isinstance(step, int):
+            if not isinstance(node, list) or not 0 <= step < len(node):
+                return out or None
+            node = node[step]
+            if not isinstance(node, dict):
+                continue
+            if parent_key == "views" and "view" not in out:
+                out["view"] = node.get("title") if isinstance(node.get("title"), str) else None
+                out["view_index"] = step
+                view_path = node.get("path") if isinstance(node.get("path"), str) and node.get("path") else str(step)
+                out["view_url"] = f"/{url_path}/{view_path}"
+            elif parent_key == "sections" and "section_index" not in out:
+                heading = next((card for card in node.get("cards") or [] if isinstance(card, dict)
+                                and card.get("type") == "heading"), None)
+                out["section_index"] = step
+                out["section"] = _card_title(heading) if heading else _card_title(node)
+            elif parent_key in ("cards", "badges", "card") and "card_type" not in out:
+                out["card_index"] = step
+                out["card_type"] = str(node.get("type") or "")[:60]
+                out["card"] = _card_title(node)
+            elif parent_key in ("entities", "rows", "chips", "items") and "card_type" in out and "row" not in out:
+                out["row"] = step + 1
+        elif isinstance(node, dict):
+            node = node.get(step)
+            if step == "card" and isinstance(node, dict) and "card_type" not in out:
+                out["card_type"] = str(node.get("type") or "")[:60]
+                out["card"] = _card_title(node)
+        else:
+            return out or None
+    return out or None
 
 
 async def references(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -> list[Finding]:
@@ -666,6 +930,8 @@ async def references(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dic
             item["custom_paths"] += int(holder.get("custom_card_paths") or 0)
             item["all_paths"] += int(holder.get("path_count") or 0)
     entities = {domain: _holder_entities(ctx, domain) for domain in ("automation", "script", "scene")}
+    pool = _replacement_pool(ctx) if holders else []
+    matched: dict[str, dict[str, list[str]]] = {}
     findings: list[Finding] = []
     for (kind, ident), item in sorted(holders.items()):
         ctx.cover("references").checked += 1
@@ -686,15 +952,26 @@ async def references(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dic
             severity = "medium"  # no id, so nothing says whether it is on
         problem = "references_broken"
         evidence: dict[str, Any] = {"missing_entities": missing[:_MAX_REFERENCE_LIST]}
-        if similar := [f"{gone}: {', '.join(close)}" for gone in missing[:_MAX_REFERENCE_LIST]
-                       if (close := _similar(ctx, gone))]:
-            evidence["similar_entities"] = similar
+        replacements = []
+        for gone in missing[:_MAX_REFERENCE_LIST]:
+            found = matched.setdefault(gone, _replacements(pool, gone))
+            if found["likely"] or found["less_likely"]:
+                replacements.append({"missing": gone, **found})
+        if replacements:
+            evidence["replacements"] = replacements
         fix: dict[str, Any] | None = None
         manual: str | None = None
         if kind == "dashboard":
             if item["all_paths"] and item["custom_paths"] == item["all_paths"]:
                 problem = "references_possibly_broken"
             evidence["card_paths"] = [_dashboard_path(path) for path in item["paths"][:_MAX_REFERENCE_LIST]]
+            try:
+                config = await async_get_lovelace_config(ctx.hass, None if ident == "lovelace" else ident)
+            except WsDispatchError:
+                config = None
+            if locations := [place for path in item["paths"][:_MAX_REFERENCE_LIST]
+                             if (place := _card_location(config, ident, path)) is not None]:
+                evidence["card_locations"] = locations
             if item["paths"]:
                 fix = {"kind": "patch_dashboard", "tool": "patch_dashboard", "target": ident,
                        "paths": [json.dumps(path) for path in item["paths"]]}
@@ -820,9 +1097,15 @@ async def secrets(ctx: ScanContext) -> list[Finding]:
 
 
 async def outside(ctx: ScanContext) -> list[Finding]:
-    """Known vulnerabilities in custom integrations' packages, asked of OSV; Core release posts are read
-    by the update review while this section is on."""
-    return await outside_lookups.vulnerable_packages(ctx)
+    """Known vulnerabilities in custom integrations' packages, asked of OSV, and custom integrations
+    installed by hand that the HACS removed list names; Core release posts are read by the update
+    review while this section is on."""
+    return [*await outside_lookups.vulnerable_packages(ctx), *await notice_checks.removed_integrations(ctx)]
+
+
+async def notices(ctx: ScanContext) -> list[Finding]:
+    """Security Checkup: integrations the store removed, and Home Assistant's alerts about integrations."""
+    return await notice_checks.notices(ctx)
 
 
 async def apps(ctx: ScanContext) -> list[Finding]:
@@ -879,6 +1162,10 @@ async def database(ctx: ScanContext) -> list[Finding]:
 
 # A listed backup this much older than the recorded automatic one is not that backup.
 _BACKUP_LIST_SLACK = timedelta(hours=1)
+# Backup locations on the Home Assistant server itself: with the Supervisor, and without it.
+_ON_SERVER_BACKUP_LOCATIONS = frozenset({"hassio.local", "backup.local"})
+# The step for an old or missing backup, by how automatic backups are set up.
+_BACKUP_STEPS = {"not_set_up": "backup_set_up", "off": "backup_turn_on", "scheduled": "backup_check_schedule"}
 
 
 async def system(ctx: ScanContext) -> list[Finding]:
@@ -915,7 +1202,7 @@ async def system(ctx: ScanContext) -> list[Finding]:
                                         state.name, manual="device_visit"))
     if (backups := await _newest_backup(hass)) is not None:
         newest, unreadable = backups
-        completed, attempted, destinations = _automatic_backup_record(hass)
+        completed, attempted, destinations, schedule = _automatic_backup_record(hass)
         listed = parse_datetime(str(newest.get("date") or "")) if newest else None
         # A location that is offline (a NAS during a power cut) hides its backups from the list, but
         # Home Assistant still knows when its last automatic backup finished.
@@ -931,30 +1218,46 @@ async def system(ctx: ScanContext) -> list[Finding]:
         if attempted is not None and (completed is None or attempted > completed) and ctx.now - attempted < timedelta(days=2):
             findings.append(Finding(
                 "system", "backup_failed", "high", "system", "backup", "Backups",
-                params={"days": age_days}, evidence=evidence | {"last_attempt": attempted.isoformat()}, manual="check_backups"))
+                params={"days": age_days}, evidence=evidence | {"last_attempt": attempted.isoformat()},
+                manual="backup_see_failure"))
         elif age_days is None or age_days > 7:
+            # Why none were made lately, as Home Assistant's backup settings say: never set up, turned
+            # off, or scheduled but not running.
+            params: dict[str, Any] = {"days": age_days}
+            if schedule is not None:
+                params["schedule"] = schedule
             findings.append(Finding(
                 "system", "backup_old" if age_days is not None else "backup_none",
                 "high" if age_days is None or age_days > 14 else "medium", "system", "backup", "Backups",
-                params={"days": age_days}, evidence=evidence, manual="check_backups"))
+                params=params, evidence=evidence, manual=_BACKUP_STEPS.get(schedule or "", "check_backups")))
         elif completed is not None and (listed is None or completed - listed > _BACKUP_LIST_SLACK):
             # Backups are still made, but no location lists the newest one: where it went is
             # unreachable now, so it could not be restored from there today.
             findings.append(Finding(
                 "system", "backup_unreachable", "medium", "system", "backup", "Backups",
-                params={"days": age_days}, evidence=evidence, manual="check_backups"))
+                params={"days": age_days}, evidence=evidence, manual="backup_location_offline"))
+        # Every backup kept on the Home Assistant server itself is lost with it. Where automatic backups go
+        # says it; with none set up, where the newest backup is.
+        stored = destinations or [str(agent) for agent in (newest or {}).get("agents") or []]
+        if stored and set(stored) <= _ON_SERVER_BACKUP_LOCATIONS:
+            findings.append(Finding(
+                "system", "backup_on_server", "low", "system", "backup_storage", "Backup storage",
+                evidence={"backup_locations": sorted(stored)}, manual="backup_store_elsewhere"))
     return findings
 
 
-def _automatic_backup_record(hass: HomeAssistant) -> tuple[datetime | None, datetime | None, list[str]]:
-    """When Home Assistant's last automatic backup finished, when it last tried one, and where
-    automatic backups go.
+def _automatic_backup_record(
+    hass: HomeAssistant,
+) -> tuple[datetime | None, datetime | None, list[str], str | None]:
+    """When Home Assistant's last automatic backup finished, when it last tried one, where automatic
+    backups go, and how they are set up: ``not_set_up``, ``off`` (the schedule says never), ``scheduled``,
+    or None when the record cannot say.
 
     Read from the backup manager's own record, which knows of a backup on a location that is
     offline now. Only these fields are read: the same record holds the backup encryption key.
     """
     if "backup" not in hass.config.components:
-        return None, None, []
+        return None, None, [], None
     try:
         # Local: optional component, imported only when this path runs.
         from homeassistant.components.backup.const import DATA_MANAGER
@@ -964,11 +1267,16 @@ def _automatic_backup_record(hass: HomeAssistant) -> tuple[datetime | None, date
         completed = getattr(data, "last_completed_automatic_backup", None)
         attempted = getattr(data, "last_attempted_automatic_backup", None)
         agent_ids = getattr(getattr(data, "create_backup", None), "agent_ids", None)
+        configured = getattr(data, "automatic_backups_configured", None)
+        recurrence = getattr(getattr(data, "schedule", None), "recurrence", None)
     except Exception:  # an older or newer backup integration: fall back to the listed backups
-        return None, None, []
+        return None, None, [], None
     destinations = sorted(str(agent) for agent in agent_ids) if isinstance(agent_ids, (list, tuple)) else []
+    recurrence = getattr(recurrence, "value", recurrence)
+    schedule = ("not_set_up" if configured is False else "off" if recurrence == "never"
+                else "scheduled" if isinstance(recurrence, str) else None)
     return (completed if isinstance(completed, datetime) else None,
-            attempted if isinstance(attempted, datetime) else None, destinations)
+            attempted if isinstance(attempted, datetime) else None, destinations, schedule)
 
 
 async def _newest_backup(hass: HomeAssistant) -> tuple[dict[str, Any] | None, list[str]] | None:
@@ -1029,6 +1337,6 @@ async def prohibited(ctx: ScanContext) -> list[Finding]:
             if low:
                 findings.append(Finding(
                     "batteries", "protected_battery_low", "high", "entity", state.entity_id, state.name,
-                    params={"level": level}, area=ctx.area_name(state.entity_id), manual="replace_battery",
+                    params={"level": level}, area=ctx.area_name(state.entity_id), manual=_battery_step({}),
                     agent_hidden=True))
     return findings

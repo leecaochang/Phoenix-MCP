@@ -20,6 +20,7 @@ import functools
 import json
 import logging
 from pathlib import Path
+import re
 import sys
 from typing import Any
 from urllib.parse import urlsplit
@@ -113,8 +114,29 @@ def _read_manifest(path: Path) -> dict[str, Any]:
     return raw if isinstance(raw, dict) else {}
 
 
-def _docs_host(url: Any) -> str | None:
-    return urlsplit(url).hostname if isinstance(url, str) and url else None
+# An update entity's picture names the integration it installs: Home Assistant's Marketplace serves it as
+# /api/brands/integration/<domain>/icon.png, HACS from the brands site as /_/<domain>/icon.png.
+UPDATE_PICTURE = re.compile(r"/(?:api/brands/integration|_)/([a-z0-9_]+)/icon\.png")
+
+
+def _waiting_update(hass: HomeAssistant, domain: str) -> str | None:
+    """The version an update entity offers for this custom integration, when one is waiting; else None."""
+    for state in hass.states.async_all("update"):
+        found = UPDATE_PICTURE.search(str(state.attributes.get("entity_picture") or ""))
+        if found and found.group(1) == domain and state.state == "on":
+            return str(state.attributes.get("latest_version") or "") or None
+    return None
+
+
+def _review(hass: HomeAssistant, domain: str) -> tuple[str, dict[str, Any]]:
+    """The step for a changed integration: check it can be trusted, and mention an update only when one waits."""
+    latest = _waiting_update(hass, domain)
+    return ("review_integration_update", {"update_available": latest}) if latest else ("review_integration_change", {})
+
+
+def _docs_url(url: Any) -> str | None:
+    """A manifest's documentation link, kept only when it is an https address."""
+    return url if isinstance(url, str) and urlsplit(url).scheme == "https" and urlsplit(url).hostname else None
 
 
 def _builtin_manifests(folder: Path, domains: Iterable[str]) -> dict[str, dict[str, Any]]:
@@ -129,15 +151,18 @@ def _overrides(ctx: ScanContext, custom: dict[str, Any], builtin: dict[str, dict
     for domain in sorted(builtin):
         theirs = builtin[domain]
         manifest = custom[domain].manifest
+        manual, waiting = _review(ctx.hass, domain)
+        owners = [str(owner) for owner in manifest.get("codeowners") or []]
+        # Whether the same people keep both says whether it is one project; the built-in's page is there to compare.
+        shared = {owner.lower() for owner in owners} & {str(owner).lower() for owner in theirs.get("codeowners") or []}
         findings.append(Finding(
             CORE_CHANGES, "integration_overrides_core", "high" if domain in SECURITY_CORE_DOMAINS else "low",
             "integration", domain, str(manifest.get("name") or domain),
-            evidence={"version": manifest.get("version"), "codeowners": list(manifest.get("codeowners") or []),
-                      "documentation": _docs_host(manifest.get("documentation")),
-                      "built_in_codeowners": list(theirs.get("codeowners") or []),
-                      "built_in_quality": theirs.get("quality_scale"),
-                      "config_entries": len(ctx.hass.config_entries.async_entries(domain))},
-            manual="review_integration_change"))
+            evidence={"documentation": _docs_url(manifest.get("documentation")), "version": manifest.get("version"),
+                      "codeowners": owners, "built_in": f"https://www.home-assistant.io/integrations/{domain}/",
+                      "shares_code_owner": bool(shared),
+                      "config_entries": len(ctx.hass.config_entries.async_entries(domain)), **waiting},
+            manual=manual))
     return findings
 
 
@@ -211,8 +236,10 @@ def _changed(ctx: ScanContext, problem: str, domain: str, custom: dict[str, Any]
     integration = custom.get(domain)
     name = str(integration.manifest.get("name") or domain) if integration is not None else domain
     version = integration.manifest.get("version") if integration is not None else None
+    manual, waiting = _review(ctx.hass, domain)
+    documentation = _docs_url(integration.manifest.get("documentation")) if integration is not None else None
     return Finding(CORE_CHANGES, problem, severity, "integration", domain, name,
-                   evidence={"version": version, **evidence}, manual="review_integration_change")
+                   evidence={"documentation": documentation, "version": version, **waiting, **evidence}, manual=manual)
 
 
 def _read(cover: Any, read: Callable[[], Any]) -> Any:
