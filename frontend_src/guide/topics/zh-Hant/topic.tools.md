@@ -120,7 +120,7 @@
 
 觸發條件中的範本需要 {{label:caps.cap_automation_write.label}} 設為 {{label:caps.modeAllow}}，因為測試期間 Home Assistant 會自己在每次變化時執行它們，不經審核。Phoenix 會先在那個個別程序中試執行它們。如果該能力不是 {{label:caps.modeAllow}}，請把範本當作條件來測試。
 
-事件、MQTT、Webhook 和對話觸發條件會被拒絕，因為任何金鑰的範圍都無法限制它們涉及的內容。
+智慧體可以測試以下類型的觸發條件：狀態、數值狀態、時間、時間模式、太陽、Home Assistant、區域、範本和裝置。它也可以測試 `light.turned_on` 這樣的實體觸發條件。Phoenix 會拒絕其他所有類型，包括事件、MQTT、Webhook 和對話觸發條件。
 
 允許它的能力：[{{label:caps.cap_config_read.label}}](guide:window.capabilities#config-read)；範本觸發條件還需要 [{{label:caps.cap_automation_write.label}}](guide:window.capabilities#automation-write) 設為 {{label:caps.modeAllow}}
 
@@ -269,7 +269,11 @@
 
 {{label:caps.cap_yaml_edit.label}}讓智慧體讀取你的 YAML 檔案，名稱中含有 secret 的檔案、esphome 資料夾和隱藏檔案除外。檔名可以使用任何語言，但含有控制字元或改變文字方向的隱藏標記的檔名會被拒絕。
 
-名稱暗示機密的值以及提到機密的註解會顯示為 `<redacted>`，命令中的密碼也是如此，例如 curl 的 `-u` 或 `Authorization` 標頭。使用普通名稱的密碼可見。有 YAML 錯誤的檔案不會顯示，智慧體只會得到需要修復的行號。沒有工具會寫入 YAML 設定。
+名稱暗示機密的值以及提到機密的註解會顯示為 `<redacted>`，命令中的密碼也是如此，例如 curl 的 `-u` 或 `Authorization` 標頭。使用普通名稱的密碼可見。
+
+權限樹不適用於 YAML 檔案，因此智慧體能看到檔案中提到的每個實體，即使是金鑰無法讀取的實體。
+
+有 YAML 錯誤的檔案不會顯示，智慧體只會得到需要修復的行號。沒有工具會寫入 YAML 設定。
 
 允許它的能力：[{{label:caps.cap_filesystem.label}}](guide:window.capabilities#filesystem)、[{{label:caps.cap_yaml_edit.label}}](guide:window.capabilities#yaml-edit)
 
@@ -281,7 +285,9 @@
 
 使用 ESPHome Device Builder 應用程式時，它們還可以校驗、編譯、讀取裝置日誌、分析記憶體並檢查連線。沒有該應用程式時，只能讀取和搜尋。
 
-secrets.yaml 中的值無論出現在哪裡都會被遮蔽，即使在網址或註解中。金鑰無法讀取的實體 ID 顯示為 `<redacted-entity>`，在檔案中以及 Device Builder 的輸出和日誌中都是如此。任何智慧體都不能讀取或安裝名稱含 secret 的檔案。
+secrets.yaml 中 8 個或更多字元的值，無論出現在哪裡，Phoenix 都會遮蔽，即使在網址或註解中。較短的值只有作為密碼或金鑰的值時才會被遮蔽。
+
+金鑰無法讀取的實體 ID 顯示為 `<redacted-entity>`，在檔案中以及 Device Builder 的輸出和日誌中都是如此。任何智慧體都不能讀取或安裝名稱含 secret 的檔案。
 
 密碼或金鑰直接或經由其他替換變數使用的替換變數也會被遮蔽，無論用在檔案本身還是它包含的本機套件中。如果檔案使用遠端套件，任何本機檔案都沒有用到的替換變數也會被遮蔽。
 
@@ -307,13 +313,18 @@ Phoenix 無法確定所屬裝置的檔案（例如共用套件或已刪除的檔
 - {{label:caps.cap_statistics_write.label}}會調整統計資料的總和，去除更換或歸零的電錶留下的尖峰。如果 Home Assistant 回報某個統計資料有問題，它也會刪除該統計資料，或為它改用實體的新單位。
 - 有了{{label:caps.cap_registry_write.label}}，一個請求最多可隱藏、顯示、啟用、停用 500 個實體或變更其分類和類別。需要核准時一次核准即涵蓋全部。Phoenix 逐一檢查實體，無法變更其中之一不影響其餘。
 - {{label:caps.cap_radio_write.label}}會變更 Zigbee 網路，開啟 Zigbee2MQTT 的離線回報，以及變更哪個 Thread 網路是偏好網路。變更群組、綁定和裝置屬性還需要{{label:caps.cap_physical_control.label}}。MESA 會檢查對 Zigbee 裝置的變更。
-- {{label:caps.cap_radio_write.label}}還會重新繪製 Matter 網路圖，以及重新讀取 Matter 裝置。繪製網路圖還需要{{label:caps.cap_diagnostics.label}}。MESA 以同樣的方式檢查 Matter 裝置。
+- 掃描 Zigbee、Matter 或 Z-Wave 網路以更新網路圖，需要同時具備{{label:caps.cap_radio_write.label}}和{{label:caps.cap_diagnostics.label}}。
+- {{label:caps.cap_radio_write.label}}還會重新訪談 Matter 或 Z-Wave 裝置，重建 Z-Wave 裝置的路由，以及移除失效的 Z-Wave 裝置。MESA 也會檢查這些變更，就像檢查 Zigbee 裝置一樣。
 - 沒有實體的 Zigbee 裝置無從檢查，因此建議模式會發出警告並繼續。MESA 處於強制模式、啟動失敗，或你為該裝置儲存了策略時，則會拒絕。
 - {{label:caps.cap_backup.label}}會建立和列出備份，但無法還原備份。
 - {{label:caps.cap_restart.label}}會重新啟動或停止 Home Assistant 並安裝更新，每次更新都會等待你的核准。Phoenix 會告知智慧體不要自行重試重新啟動。
 - {{label:caps.cap_notify.label}}會傳送通知，無論是透過自己的工具還是執行通知操作。
 
-備份最多等待 45 秒，絕不會傳到 Home Assistant Cloud。沒有備份加密金鑰時它不會加密，並且會包含 secrets.yaml。
+Phoenix 最多等待 45 秒讓備份完成。如果耗時更長，備份會繼續執行。
+
+備份會存到 Home Assistant 備份設定中的位置，或智慧體選擇的其他位置，但絕不會傳到 Home Assistant Cloud。
+
+沒有備份加密金鑰時，備份不會加密，其中包含的 secrets.yaml 副本也不會加密。如果某個位置設定為以不加密方式儲存備份，即使有金鑰，備份存到那裡時也不會加密。
 
 允許它的能力：[{{label:caps.cap_integration_write.label}}](guide:window.capabilities#integration-write)、[{{label:caps.cap_integration_reconfigure.label}}](guide:window.capabilities#integration-reconfigure)、[{{label:caps.cap_registry_write.label}}](guide:window.capabilities#registry-write)、[{{label:caps.cap_statistics_write.label}}](guide:window.capabilities#statistics-write)、[{{label:caps.cap_radio_write.label}}](guide:window.capabilities#radio-write)、[{{label:caps.cap_backup.label}}](guide:window.capabilities#backup)、[{{label:caps.cap_restart.label}}](guide:window.capabilities#restart)、[{{label:caps.cap_notify.label}}](guide:window.capabilities#notify)
 

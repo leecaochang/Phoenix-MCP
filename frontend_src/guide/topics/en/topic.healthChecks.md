@@ -5,7 +5,9 @@ Most findings say what's wrong and how to fix it. Findings about updates, broken
 
 ## {{label:health.sectionUpdates}} {#updates}
 
-With a [decision account](guide:window.settingsProviders#decision-provider) set up, Phoenix reads a pending update's release notes and ranks the update {{label:health.severityHigh}} if it might break something. If Phoenix can't read an update's release notes, as with Home Assistant Core while {{label:health.sectionOutside}} is off, the finding says so. Read them yourself before you install the update.
+During a scan, Phoenix asks Home Assistant for each pending update's release notes, with or without a decision account. Home Assistant might download them from the update's source, such as GitHub.
+
+With a [decision account](guide:window.settingsProviders#decision-provider) set up, Phoenix sends it the notes and ranks the update {{label:health.severityHigh}} if it might break something. If Phoenix can't read an update's release notes, as with Home Assistant Core while {{label:health.sectionOutside}} is off, the finding says so. Read them yourself before you install the update.
 
 With [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections) on, Phoenix reads Home Assistant Core's release notes on the Home Assistant website and lists the backward-incompatible changes for integrations you use. If it finds any, the update ranks {{label:health.severityHigh}}. A patch release of the version you run has only bug fixes, so Phoenix lists no backward-incompatible changes for it.
 
@@ -19,7 +21,7 @@ If an automation, a dashboard card, or anything else points at an entity that no
 
 For each missing entity, the [review](guide:window.healthSummary#review) picks the entity that does the same job now, or says it can't tell. It picks from entities of the same kind whose IDs share words with the old ID, such as `switch.garden_pump_zb` for `switch.garden_pump`.
 
-If there's no Health model, or its review can't be read, a decision account picks the entity.
+If Phoenix can't read the Health model's review, a decision account picks the entity instead, but only for the 30 most severe findings.
 
 Without a review, the finding suggests only a close match. That's an entity that keeps every word of the old ID and adds only a word such as `zb` or a number. If more than one fits, or none does, the agent asks you what to use.
 

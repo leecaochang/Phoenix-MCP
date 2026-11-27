@@ -106,9 +106,9 @@ Phoenix 也會在智慧體下次呼叫時提醒它。如果它的工具已變更
 
 在這條路徑上，金鑰的速率限制不適用，稽核日誌會把呼叫顯示為 Assist，應用程式只有主動要求時才會收到 Phoenix 的說明。
 
-從 2026.10 起，請檢查該整合的選項。新條目預設開啟 Expose all AI tools，會提供每一組工具，包括 Phoenix 的工具。請關閉 **Expose all AI tools**，並在 **AI tools** 下選擇 **Phoenix MCP (scoped)**。
+從 2026.10 起，如果你使用 `/api/mcp`，請檢查該整合的選項。新條目預設開啟 **Expose all AI tools**，因此應用程式會取得 Home Assistant 中的每一組 AI 工具，包括 Phoenix 的工具。請關閉 **Expose all AI tools**，並在 **AI tools** 下選擇 **Phoenix MCP (scoped)**。
 
-從 2026.11 起，Read-only 選項只給應用程式留下標記為唯讀的工具，但它不能取代金鑰的能力設定。
+從 2026.11 起，**Read-only** 選項把 `/api/mcp` 上的應用程式限制為只能使用標記為唯讀的工具。金鑰的能力設定依然適用。Home Assistant 在 `/api/mcp/phoenix_mcp` 上會忽略這些選項，因此在那裡只有金鑰的設定會限制應用程式。
 
 使用過 Home Assistant 內建的 Home Assistant API 的應用程式會看到 Phoenix 的工具名稱，而不是 Home Assistant 的。Phoenix 沒有設定整合或讀取完整日誌的工具。
 

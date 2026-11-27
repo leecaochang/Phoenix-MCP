@@ -115,7 +115,7 @@ A condition's templates run in the same separate, limited process as {{label:cap
 
 Templates in a trigger need {{label:caps.cap_automation_write.label}} set to {{label:caps.modeAllow}}, because Home Assistant runs them itself on every change during the test, with no review. Phoenix first tries them in that separate process. If the capability isn't {{label:caps.modeAllow}}, test the template as a condition.
 
-Event, MQTT, webhook, and conversation triggers are refused, because no key's scope limits what they reach.
+An agent can test these kinds of trigger: state, numeric state, time, time pattern, sun, Home Assistant, zone, template, device, and entity triggers such as `light.turned_on`. Phoenix refuses every other kind, including event, MQTT, webhook, and conversation triggers.
 
 Allowed by: [{{label:caps.cap_config_read.label}}](guide:window.capabilities#config-read); template triggers also need [{{label:caps.cap_automation_write.label}}](guide:window.capabilities#automation-write) set to {{label:caps.modeAllow}}
 
@@ -266,6 +266,8 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 Values under names that suggest a secret show as `<redacted>`, and so do comments that mention one. So does a password in a command, such as curl's `-u` or an `Authorization` header. A password under an ordinary name is visible.
 
+The tree doesn't apply to YAML files, so the agent sees every entity a file names, even ones the key can't read.
+
 A file with a YAML mistake isn't shown. The agent gets the line to fix instead. No tool writes YAML configuration.
 
 Allowed by: [{{label:caps.cap_filesystem.label}}](guide:window.capabilities#filesystem), [{{label:caps.cap_yaml_edit.label}}](guide:window.capabilities#yaml-edit)
@@ -276,7 +278,9 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 Agents read and search ESPHome device configuration. Passwords, keys, every request header value, credentials in web addresses, and comments that mention them are masked. With the ESPHome Device Builder app, they can also validate, compile, read device logs, analyze memory, and check connections. Without the app, only reading and searching remain.
 
-A value from secrets.yaml is masked wherever it appears, even inside a web address or a comment. Entity IDs the key can't read show as `<redacted-entity>`, in files and in the Device Builder's output and logs. No agent can read or install a file with secret in its name.
+Phoenix masks any value of 8 or more characters from secrets.yaml wherever it appears, even inside a web address or a comment. It masks a shorter one only when it's the value of a password or key.
+
+Entity IDs the key can't read show as `<redacted-entity>`, in files and in the Device Builder's output and logs. No agent can read or install a file with secret in its name.
 
 A substitution that a password or key uses is masked too, directly or through another substitution, in the file or in a local package it includes. If the file uses a remote package, every substitution no local file uses is masked too.
 
@@ -302,13 +306,16 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 - {{label:caps.cap_statistics_write.label}} adjusts a statistic's sum to remove the spike a replaced or reset meter leaves. If Home Assistant reports an issue for a statistic, it also deletes the statistic or gives it the entity's new unit.
 - With {{label:caps.cap_registry_write.label}}, one request can hide, show, enable, disable, label, or categorize up to 500 entities. If it needs approval, one approval covers them all. Phoenix checks each entity separately, so one it can't change doesn't stop the rest.
 - {{label:caps.cap_radio_write.label}} changes Zigbee networks, turns on Zigbee2MQTT's offline reporting, and changes which Thread network is preferred. Changes to groups, bindings, and device properties also need {{label:caps.cap_physical_control.label}}. MESA checks changes to a Zigbee device.
-- {{label:caps.cap_radio_write.label}} also maps the Matter network again and re-reads a Matter device. Mapping the network needs {{label:caps.cap_diagnostics.label}} too. MESA checks a Matter device the same way.
+- Scanning a Zigbee, Matter, or Z-Wave network to update its map needs both {{label:caps.cap_radio_write.label}} and {{label:caps.cap_diagnostics.label}}.
+- {{label:caps.cap_radio_write.label}} also re-interviews a Matter or Z-Wave device, rebuilds a Z-Wave device's routes, and removes a dead Z-Wave device. MESA checks these changes too, as it does for a Zigbee device.
 - A Zigbee device with no entities gives MESA nothing to check, so Advisory warns and goes ahead. MESA refuses when it's Enforced, when it failed to start, or when you stored a profile for that device.
 - {{label:caps.cap_backup.label}} creates and lists backups, but can't restore one.
 - {{label:caps.cap_restart.label}} restarts or stops Home Assistant and installs updates, and every update waits for your approval. Phoenix tells the agent not to retry a restart on its own.
 - {{label:caps.cap_notify.label}} sends a notification, whether through its own tool or by running a notify action.
 
-A backup waits up to 45 seconds and never goes to Home Assistant Cloud. Without a backup encryption key it isn't encrypted, and it includes secrets.yaml.
+Phoenix waits up to 45 seconds for a backup to finish. If it takes longer, the backup keeps running.
+
+A backup goes to the locations in Home Assistant's backup settings, or to others the agent picks, but never to Home Assistant Cloud. Without a backup encryption key, the backup isn't encrypted, and neither is the copy of secrets.yaml it includes. If a location is set to store backups unencrypted, the backup goes there unencrypted, even with a key.
 
 Allowed by: [{{label:caps.cap_integration_write.label}}](guide:window.capabilities#integration-write), [{{label:caps.cap_integration_reconfigure.label}}](guide:window.capabilities#integration-reconfigure), [{{label:caps.cap_registry_write.label}}](guide:window.capabilities#registry-write), [{{label:caps.cap_statistics_write.label}}](guide:window.capabilities#statistics-write), [{{label:caps.cap_radio_write.label}}](guide:window.capabilities#radio-write), [{{label:caps.cap_backup.label}}](guide:window.capabilities#backup), [{{label:caps.cap_restart.label}}](guide:window.capabilities#restart), [{{label:caps.cap_notify.label}}](guide:window.capabilities#notify)
 

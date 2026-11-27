@@ -11,6 +11,7 @@ After an agent's write succeeds, Phoenix records the change, with the item befor
 - Blueprints
 - Entity and device registry edits, and integration names and options
 - Areas, floors, labels, and categories
+- Statistics repairs
 - Restores from this panel, as rollbacks
 
 ## What is not {#not-recorded}

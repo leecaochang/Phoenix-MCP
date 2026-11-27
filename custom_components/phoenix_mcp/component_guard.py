@@ -3,8 +3,8 @@
 Importing a component that Home Assistant has not loaded reads it from disk, which must not
 happen on the event loop. A loaded component is already in sys.modules, so its import costs
 nothing. Every function-local component import in Phoenix MCP calls require_component first
-or checks hass.config.components itself, as tests/test_component_import_guard.py enforces;
-imported_module serves code that may run before the component is set up.
+or checks hass.config.components itself; imported_module serves code that may run before the
+component is set up.
 """
 
 from __future__ import annotations

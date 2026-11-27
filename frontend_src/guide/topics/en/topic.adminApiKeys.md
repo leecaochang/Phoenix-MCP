@@ -169,7 +169,7 @@ The response is `201` with the new record plus `access_key`, the key itself: `ph
 
 PATCH refuses any field not in this table. You can't change `expires_at` at all.
 
-`persona` sets the key's persona label. It doesn't change any capability, so send the capability values you want in the same request.
+`persona` sets the key's persona label but changes no capability. If the same request sends a capability field, Phoenix sets the label from the resulting capabilities: the persona they match exactly, or `custom`. If the request names `custom`, the label stays `custom`. A `home_companion` key keeps its label.
 
 A key with persona `home_companion` always has `pass_through` and `announce_all_tools` off. Phoenix refuses a request to turn either on.
 

@@ -31,16 +31,20 @@ A follow-up that says "it" instead of naming the device, such as "Now turn it of
 
 ## Actions the decision provider runs {#risky-actions}
 
-The decision provider picks the action from your words. Phoenix checks that you named the device, but it can't check the action. So the decision provider only runs actions that are easy to undo, or that take their value from your words:
+The decision provider picks the action from your words. Phoenix checks that you named the device, but it can't check the action. So the decision provider runs only the actions in this list. Most are easy to undo or take their value from your words:
 
 - Reading a state or an attribute of a device you name
-- Lights, switches, fans, and media players
-- Timers
-- Stopping a cover or valve, and pausing or docking a vacuum or mower
-- Climate fan, preset, and swing modes, and humidifier modes
-- Stepping a counter or number helper up or down, and turning a remote on or off
-- A number you say, such as a brightness, temperature, or cover position
-- A text you put in quotes, and a select option you name
+- Controlling lights, switches, fans, and media players, including clearing a player's playlist or taking it out of a group
+- Starting, pausing, finishing, or cancelling a timer
+- Stopping a cover or valve
+- Pausing, stopping, docking, or locating a vacuum, and pausing or docking a mower
+- Setting a climate entity's fan, preset, or swing mode, and a humidifier's mode
+- Stepping a counter or number helper up or down, or resetting a counter
+- Turning a remote on or off
+- Setting a number you say, such as a brightness, temperature, or cover position
+- Setting text you put in quotes, or a select option you name
+
+Clearing a playlist or resetting a counter loses what was there before.
 
 Everything else goes to your AI model instead, just as when the decision provider isn't sure. That includes locks, sirens, alarms, cameras, automations, scripts, and scenes, and opening or closing covers and valves. Your access key's permissions and approvals still apply there.
 

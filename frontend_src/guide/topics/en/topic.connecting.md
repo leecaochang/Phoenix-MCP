@@ -106,7 +106,9 @@ From 2026.10, the `/api/mcp` address follows that integration's **Require an adm
 
 On that route, the key's rate limit doesn't apply, and the audit log shows the calls as Assist. The app gets Phoenix's instructions only if it asks for them.
 
-From 2026.10, check that integration's options. A new entry has Expose all AI tools on, which serves every set of tools, Phoenix's included. Turn off **Expose all AI tools** and select **Phoenix MCP (scoped)** under **AI tools**. From 2026.11, the Read-only option leaves an app only the tools marked read-only, but it doesn't replace the key's capabilities.
+From 2026.10, if you use `/api/mcp`, check that integration's options. A new entry has **Expose all AI tools** turned on, so the app gets every set of AI tools in Home Assistant, including Phoenix's. Turn off **Expose all AI tools** and select **Phoenix MCP (scoped)** under **AI tools**.
+
+From 2026.11, the **Read-only** option limits an app on `/api/mcp` to tools marked read-only. The key's capabilities still apply. Home Assistant ignores these options on `/api/mcp/phoenix_mcp`, so there only the key's settings limit an app.
 
 An app that used Home Assistant's own Home Assistant API finds Phoenix's tool names instead of Home Assistant's. Phoenix has no tools for setting up integrations or reading the full log.
 

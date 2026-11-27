@@ -5,7 +5,9 @@
 
 ## {{label:health.sectionUpdates}} {#updates}
 
-設定了[決策帳戶](guide:window.settingsProviders#decision-provider)時，Phoenix 會讀取待處理更新的版本資訊，並把可能造成破壞的更新列為「{{label:health.severityHigh}}」。如果 Phoenix 無法讀取某個更新的版本資訊（例如{{label:health.sectionOutside}}關閉時的 Home Assistant Core），該發現會說明這一點。請在安裝更新前自行閱讀版本資訊。
+掃描時，無論是否設定了決策帳戶，Phoenix 都會向 Home Assistant 取得每個待處理更新的版本資訊。Home Assistant 可能會從更新的來源（例如 GitHub）下載這些資訊。
+
+設定了[決策帳戶](guide:window.settingsProviders#decision-provider)時，Phoenix 會把版本資訊傳送給它，並把可能造成破壞的更新列為「{{label:health.severityHigh}}」。如果 Phoenix 無法讀取某個更新的版本資訊（例如{{label:health.sectionOutside}}關閉時的 Home Assistant Core），該發現會說明這一點。請在安裝更新前自行閱讀版本資訊。
 
 開啟 [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections) 後，Phoenix 會讀取 Home Assistant 網站上 Home Assistant Core 的版本資訊，並列出影響你使用的整合的不相容變更。如果找到任何不相容變更，該更新會列為「{{label:health.severityHigh}}」。你正在執行的版本的修補版本只包含錯誤修正，因此 Phoenix 不會為它列出不相容變更。
 
@@ -19,7 +21,7 @@
 
 對於每個缺少的實體，[審核](guide:window.healthSummary#review)會選出現在發揮相同作用的實體，或說明無法確定。它在 ID 與舊 ID 有相同詞語的同類實體中選擇，例如為 `switch.garden_pump` 選出 `switch.garden_pump_zb`。
 
-如果沒有健康模型，或無法讀取它的審核結果，則由決策帳戶選出實體。
+如果 Phoenix 無法讀取健康模型的審核結果，則改由決策帳戶選出實體，但僅限最嚴重的 30 個發現。
 
 沒有審核時，該發現只會建議保留舊 ID 中每個詞、只多出 `zb` 或數字之類詞語的實體，就像重新命名或重新配對的裝置那樣。如果有多個符合，或沒有任何一個符合，代理會詢問你要使用哪一個。
 

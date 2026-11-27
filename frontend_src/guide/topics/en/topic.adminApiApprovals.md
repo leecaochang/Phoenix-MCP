@@ -210,6 +210,7 @@ Phoenix records versions of these resource types:
 ```text
 automation  script  scene      helper     dashboard  entity  device
 blueprint   energy  config_entry  area    floor      label   category
+statistic
 ```
 
 Each version has an action: `create`, `edit`, `delete`, or `rollback`.

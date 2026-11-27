@@ -41,9 +41,11 @@ AI 模型可以解釋這些發現，但從不審閱它們，也不會把它們�
 
 要在每次掃描中略過某個類別，請在 **{{label:health.setSections}}** 中關閉它的開關。{{label:health.coverage}} 隨後會將它顯示為「{{label:health.coverageOff}}」。
 
-除了你的 AI 帳戶之外，**{{label:health.sectionOutside}}** 是唯一會聯絡家外服務的類別，因此預設關閉。它把自訂整合所用套件的名稱和版本傳送給 OSV（一個公開的已知漏洞資料庫）。
+除了你的 AI 帳戶之外，**{{label:health.sectionOutside}}** 是唯一由 Phoenix 自己聯絡家外服務的類別。它預設關閉。它把自訂整合所用套件的名稱和版本傳送給 OSV（一個公開的已知漏洞資料庫）。
 
 它還會讀取 Home Assistant 網站上的版本資訊，查看更新是否會破壞你使用的整合。為了檢查你手動安裝的自訂整合，它會從 GitHub 下載 HACS 已移除存放庫清單。兩者都不傳送任何關於你家的資訊。
+
+另有兩個類別會向 Home Assistant 取得它可能從家外取得的資訊。對於「{{label:health.sectionUpdates}}」，Phoenix 會取得每個待處理更新的版本資訊，Home Assistant 可能會從 GitHub 或更新的發布者那裡下載。對於「{{label:health.sectionSystem}}」，Phoenix 會取得你的備份清單，Home Assistant 會讀取每個備份位置（例如 Home Assistant Cloud）來產生該清單。
 
 如果安全檢查也已開啟，Phoenix 最多每月下載一次 DB-IP 的免費位置資料，而且只在掃描或 {{label:health.placesTitle}} 清單有位址需要查詢時才下載。它在家中的這份副本裡查詢這些位址，因此沒有任何位址離開你的網路。
 

@@ -107,7 +107,7 @@ Each account in `instances` has these fields. The API key is never among them.
 
 `POST /api/phoenix-mcp/admin/agentcli/providers` takes the [setup fields](guide:#setup-fields).
 
-For a conversation kind, Phoenix runs the provider's credential check. For a decision kind, it requires your model to be in the provider's list. TypeSafe's model list also checks the key. For the other decision kinds, Phoenix sends one small decision, which costs a few tokens.
+For a conversation kind, Phoenix runs the provider's credential check. A decision kind's `model` must be in the provider's list. For `typesafe` and `azure_decision`, reading that list also checks the key. For every other decision kind, Phoenix also sends one small decision request, which costs a few tokens.
 
 If that passes, Phoenix stores the account and tries to read its model list and declared capabilities.
 
@@ -116,11 +116,11 @@ The response is `201` with `{"instance": {...}}`, holding the account fields lis
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.providerUnknown` | `kind` isn't a known kind. |
-| 400 | `invalid_request` | `adminError.providerApiKeyRequired` | `api_key` is missing. |
+| 400 | `invalid_request` | `adminError.providerApiKeyRequired` | `api_key` is missing, isn't a string, is over 4,096 characters, or has a control character. |
 | 400 | `invalid_request` | `adminError.providerEndpointInvalid` | `endpoint_id` isn't one of the kind's values. |
 | 400 | `invalid_request` | `adminError.providerAccountIdInvalid` | `account_id` isn't 32 hexadecimal characters. |
 | 400 | `invalid_request` | `adminError.ollamaUrlRequired`, `adminError.providerServerUrlRequired`, `adminError.providerBaseUrlRequired` | A required `base_url` is missing. |
-| 400 | `invalid_request` | `adminError.providerUrlInvalid`, `adminError.providerUrlScheme`, `adminError.providerRemoteUrlScheme`, `adminError.providerUrlHostRequired`, `adminError.providerUrlCredentialsForbidden`, `adminError.providerUrlFragmentForbidden`, `adminError.providerUrlAddressForbidden`, `adminError.providerUrlResolutionForbidden`, `adminError.providerRemoteUrlAddressForbidden`, `adminError.providerRemoteUrlResolutionForbidden`, `adminError.providerRemoteUrlResolutionFailed`, `adminError.providerAzureEndpointInvalid` | `base_url` isn't an acceptable URL. |
+| 400 | `invalid_request` | `adminError.providerUrlInvalid`, `adminError.providerUrlScheme`, `adminError.providerRemoteUrlScheme`, `adminError.providerUrlHostRequired`, `adminError.providerUrlCredentialsForbidden`, `adminError.providerUrlFragmentForbidden`, `adminError.providerUrlAddressForbidden`, `adminError.providerUrlResolutionForbidden`, `adminError.providerRemoteUrlAddressForbidden`, `adminError.providerRemoteUrlResolutionForbidden`, `adminError.providerRemoteUrlResolutionFailed`, `adminError.providerAzureEndpointInvalid` | `base_url` isn't an acceptable URL. For a decision kind, this error also covers a `base_url` with a query or a `model` over 200 characters. |
 | 400 | `invalid_request` | `adminError.providerConnectionFailed`, or a key for the provider's own failure | The credential check failed. `adminError.providerConnectionFailed` comes with a `detail`. |
 | 400 | `invalid_request` | `adminError.providerModelRequired` | A decision kind has no `model`. |
 | 400 | `invalid_request` | `adminError.providerModelNotListed` | The model isn't in the provider's list. |
@@ -290,15 +290,15 @@ This route accepts a body of up to 6,706,518 bytes. Everything except the images
 
 ### Errors before the stream {#chat-errors}
 
-Phoenix answers the first check that fails with an HTTP status. The [body errors](guide:topic.adminApi#bodies) apply too.
+Phoenix runs these checks in order, from the top of the table. It answers with the HTTP status of the first check that fails. The [body errors](guide:topic.adminApi#bodies) apply too. While Phoenix is still starting, it answers `setupIncomplete` before it reads the body.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
 | 413 | `request_too_large` | `adminError.bodyTooLarge` | The body, or the images, are over their limits. |
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix isn't set up. |
-| 503 | `service_unavailable` | `adminError.serviceDisabled` | The kill switch is on. |
-| 503 | `service_unavailable` | `adminError.setupIncomplete` | Phoenix is still starting. |
 | 503 | `service_unavailable` | `adminError.serviceStopping` | Home Assistant is shutting down. |
+| 503 | `service_unavailable` | `adminError.setupIncomplete` | Phoenix is still starting. |
+| 503 | `service_unavailable` | `adminError.serviceDisabled` | The kill switch is on. |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | No access key has this ID. |
 | 400 | `invalid_request` | `adminError.accessKeyInactive` | The access key isn't active. |
 | 404 | `not_found` | `adminError.providerNotConfigured` | No provider account has this ID. |
@@ -307,9 +307,9 @@ Phoenix answers the first check that fails with an HTTP status. The [body errors
 | 400 | `invalid_request` | `adminError.attachmentsContinue` | Images were sent with `continue: true`. They go only with a new message. |
 | 400 | `invalid_request` | `adminError.attachmentsCompanion` | Images were sent with a Home Companion key, which takes text only. |
 | 400 | `invalid_request` | `adminError.attachmentsVisionUnsupported` | The model doesn't accept images. |
-| 400 | `invalid_request` | `adminError.invalidHostHeader` | The request's `Host` header doesn't form a URL. |
 | 400 | `invalid_request` | `adminError.nothingToContinue` | `continue: true` was sent, but there's no conversation to continue. |
 | 400 | `invalid_request` | `adminError.emptyMessage` | The message is empty, with no images. |
+| 400 | `invalid_request` | `adminError.invalidHostHeader` | The request's `Host` header doesn't form a URL. |
 
 ## Event stream {#events}
 
@@ -331,7 +331,7 @@ Phoenix sends a `: keepalive` comment every 15 seconds. Once the stream starts, 
 | `focus_declined` | none | The model declined a request outside the home in Home-focused mode. Phoenix removes the model's marker from the reply. |
 | `tool_call` | `id`, `name`, `arguments` | Sent before the tool runs. |
 | `tool_progress` | `id`, `message`; optional `message_key`, `message_params` | Live status of a long tool, at most every 2 seconds. |
-| `approval_required` | `approval_id`, `tool_name`, `review_url`, `expires_at`, `diff` | The turn waits up to 900 seconds for a decision. |
+| `approval_required` | `approval_id`, `tool_name`, `review_url`, `expires_at`, `diff`; optional `plan_id` | For a tool call the model makes, the turn waits up to 900 seconds for a decision. After a routed command or a Home Companion request, the turn ends instead. A fix of a Health plan comes with `plan_id`, and the turn goes on without waiting. |
 | `approval_resolved` | `approval_id`, `status`, `reason`; optional `reason_kind` | `reason_kind` is `execution` when the approved action failed. |
 | `tool_image` | `id`, `name`, `index`, `mime_type`, `data` | A base64 image from a tool result. |
 | `tool_result` | `id`, `name`, `is_error`, `summary` | `summary` is shortened for display. |

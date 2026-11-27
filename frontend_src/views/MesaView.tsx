@@ -364,9 +364,8 @@ export function deleteProfile(scope: ProfileScope, key: string): Promise<void> {
 }
 
 /**
- * A field's name. Its explanation is no longer a "?" badge beside it: it reads
- * in the Help window while the label or the field has the pointer or the
- * keyboard.
+ * A field's name. Its explanation reads in the Help window while the label or
+ * the field has the pointer or the keyboard.
  */
 function FieldLabel({ id, text, help }: { id?: string; text: string; help: string }) {
   return (

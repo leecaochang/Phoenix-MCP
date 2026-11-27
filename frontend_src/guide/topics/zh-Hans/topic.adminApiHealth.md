@@ -66,7 +66,7 @@ Phoenix 会为你算好 `ignored`、`new`、`fixable` 和 `resolved`，其中 `r
 
 `control` 部分的发现完全来自模型。`scan.control_review` 包含该 `model`、它审阅的实体数 `judged`，以及模型收到的内容 `sent`。没有模型能审阅时，`coverage.control` 为 `skipped`，`reason` 为 `no_model` 或 `model_answer`。
 
-家中没有可检查的 Zigbee、Thread 或 Matter 网络时，`coverage.radio` 为 `skipped`，`reason` 为 `no_radio`。较早扫描的报告写的是 `no_zigbee`。
+家中没有可检查的 Zigbee、Thread、Matter 或 Z-Wave 网络时，`coverage.radio` 为 `skipped`，`reason` 为 `no_radio`。较早扫描的报告写的是 `no_zigbee`。
 
 ## 单个发现 {#finding}
 
@@ -119,7 +119,9 @@ GET /api/phoenix-mcp/admin/health/settings
 PUT /api/phoenix-mcp/admin/health/settings
 ```
 
-这些端点保存扫描排序所用的阈值、`sections` 中每个部分的开关，以及 `security_enabled` 中的安全检查开关。它们还保存面板随每次扫描发送、并交给健康检查智能体的账户和模型。`PUT` 只更改它发送的字段。
+这些端点保存扫描排序所用的阈值、`sections` 中每个部分的开关，以及 `security_enabled` 中的安全检查开关。它们还保存面板随每次扫描发送、并交给健康检查智能体的账户和模型。
+
+`PUT` 只更改它发送的字段。超出范围或类型错误的值会恢复为默认值，且不报错。在 `sections` 和 `security_enabled` 中，除 `false` 以外的任何值都会打开开关。
 
 | 设置 | 默认值 | 范围 |
 |---|---|---|
@@ -151,6 +153,8 @@ POST /api/phoenix-mcp/admin/health/places
 ```
 
 `GET` 在 `users` 中列出每位用户记住的公网登录地址，含 `user_id`、`name` 和 `places`。每个地点有 `address` 和最近一次 `seen`。`learned` 说明第一次扫描是否已经学习过它们。
+
+`outside` 部分开启时，地点还可能带有 `location`，包含其 `country` 代码、`network` 所有者和 `asn`。
 
 `POST` 用于忘记地点。发送 `user_id` 和 `address` 忘记一个地址，只发送 `user_id` 忘记该用户的全部地址。空请求体会忘记所有地点并重新开始学习。它返回列表，并在 `forgotten` 中给出删除的地址数。
 

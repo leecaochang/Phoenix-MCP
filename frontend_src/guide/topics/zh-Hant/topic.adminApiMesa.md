@@ -216,7 +216,7 @@ POST   /api/phoenix-mcp/admin/mesa/orphans/clear
 回應為 `{ issues, orphans, orphan_devices, orphan_areas, orphan_integrations, suggestions, dismissed_suggestions }`。
 
 - 一個問題為 `{ entity_id, declared_value, automation_id, role, severity, recommendation }`。
-- 建議具有相同形狀，另加一個用於忽略或恢復它們的 `key`。
+- 建議是 `{ key, signal, scope, subject_id, suggested_mode, reason, reason_key, reason_params, evidence }`。`scope` 為 `entity` 或 `domain`。傳送它的 `key` 即可忽略或恢復它。
 - 孤立項清單列出其實體、裝置、分區或整合已不存在的策略。
 
 ### 清除孤立項 {#clear-orphans}

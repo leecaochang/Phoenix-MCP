@@ -7,7 +7,9 @@
 
 健康检查智能体需要健康检查访问才能读取家中信息并提出修复方案。你的访问权限关闭时，**{{label:health.scanStart}}** 和 **{{label:health.askAgent}}** 会先请你用 **{{label:health.consentAgree}}** 开启它。
 
-智能体只能修复当前扫描的发现，并且只用每个发现自己的修复方式，每项修复都会等待你的批准。如果不想让扫描接触用户、登录会话、令牌、YAML 文件和 Phoenix 自身的密钥，请在[{{label:settings.healthLabel}}](guide:window.settingsHealth#security)中关闭安全检查。
+智能体只能修复当前扫描的发现，并且只用每个发现自己的修复方式，每项修复都会等待你的批准。
+
+安全检查会读取用户、登录会话、令牌和 Phoenix 自身的密钥。如果不想让扫描接触这些内容，请在[{{label:settings.healthLabel}}](guide:window.settingsHealth#security)中关闭它。“{{label:health.sectionTidy}}”类别仍会读取你的 YAML 文件，以找出没有任何地方使用的辅助元素和脚本。
 
 健康检查访问持续一小时。访问进行期间，工具栏上的 **{{label:health.accessExtend}}** 会增加一小时，最多到你同意后的八小时。**{{label:health.accessEnd}}** 会结束它。访问结束后，**{{label:health.accessReopen}}** 会再开启一小时，但不会重新扫描。
 
@@ -35,7 +37,9 @@
 
 展开 **{{label:health.coverage}}** 可查看每个类别检查了多少项。显示为“{{label:health.coverageOff}}”或“{{label:health.coverageSkipped}}”的类别这次没有检查，也没有发现。显示为“{{label:health.coverageTimedOut}}”的类别保留之前的发现，并标为“{{label:health.statusNotScanned}}”。
 
-展开 **{{label:health.sentTitle}}** 可查看 Phoenix 发送给 AI 模型的确切内容。“{{label:health.sentSummary}}”下包含问题类型、计数和名称，但绝不包含实体 ID 或日志文本。“{{label:health.sentReview}}”下包含名称、区域、证据和日志摘录，其中每个电子邮件地址都替换为“[email]”。Phoenix 从不发送有关 MESA 禁止的设备的发现。
+展开 **{{label:health.sentTitle}}** 可查看 Phoenix 发送给 AI 模型的确切内容。“{{label:health.sentSummary}}”下包含问题类型、计数、名称和审阅给出的一句话理由，但不包含证据或日志摘录。名称或理由中可能含有实体 ID。
+
+“{{label:health.sentReview}}”下包含名称、区域、证据和日志摘录，其中每个电子邮件地址都替换为“[email]”。Phoenix 从不发送有关 MESA 禁止的设备的发现。
 
 对于云端模型，Phoenix 会把日志摘录中的 IP 地址和登录失败的主机名替换为占位符，例如 `<public-address>`。
 
@@ -53,7 +57,7 @@
 
 一个原因能解释多个发现时，模型会在“{{label:health.causesTitle}}”下指出它。例如，一台网络存储离线后，它的备份和硬盘传感器也随之出问题。展开原因下方的数量即可列出它涵盖的发现。选择某个名称可打开该项在 Home Assistant 中的页面，选择它的复制按钮可复制其 ID。
 
-如果无法读取健康模型的审阅，[决策提供商](guide:window.settingsProviders#decision-provider)会给出不带理由的判断。如果也没有决策提供商，就只按扫描规则排序，窗口会说明这一点。
+如果 Phoenix 无法读取健康模型的审阅，[决策提供商](guide:window.settingsProviders#decision-provider)会为最多 30 个发现给出不带理由的判断，最严重的优先。如果也没有决策提供商，就只按扫描规则排序，窗口会说明这一点。
 
 审阅还会读取自动化驱动每个设备的方式：直接控制、通过场景或脚本，或者按区域、楼层、标签或设备。
 

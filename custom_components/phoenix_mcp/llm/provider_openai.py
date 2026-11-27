@@ -950,8 +950,8 @@ class OpenAICompatProvider:
             if thinking is False:
                 body["max_tokens"] = AGENT_CHAT_DEEPSEEK_MAX_TOKENS
         elif self.definition.reasoning == "effort":
-            # xAI (and OpenAI's Chat Completions, which Phoenix now uses only for
-            # probes; turns go through OpenAIResponsesProvider) take a top-level
+            # xAI (and OpenAI's Chat Completions, which serves probes only; turns
+            # go through OpenAIResponsesProvider) take a top-level
             # reasoning_effort; sending it marks a reasoning turn (skip
             # temperature). A model that does not accept the level returns a
             # clean error.

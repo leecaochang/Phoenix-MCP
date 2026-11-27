@@ -7,7 +7,9 @@
 
 健康檢查智慧體需要健康檢查存取才能讀取家中資訊並提出修復方案。你的存取關閉時，**{{label:health.scanStart}}** 和 **{{label:health.askAgent}}** 會先請你用 **{{label:health.consentAgree}}** 開始存取。
 
-代理只能修復目前掃描的發現，使用每個發現自己的修復方式，每項修復都等待你的核准。若不想讓掃描接觸使用者、登入工作階段、權杖、YAML 檔案和 Phoenix 本身的金鑰，請在 [{{label:settings.healthLabel}}](guide:window.settingsHealth#security) 中關閉安全檢查。
+代理只能修復目前掃描的發現，使用每個發現自己的修復方式，每項修復都等待你的核准。
+
+安全檢查會讀取使用者、登入工作階段、權杖和 Phoenix 本身的金鑰。若不想讓掃描接觸這些內容，請在 [{{label:settings.healthLabel}}](guide:window.settingsHealth#security) 中關閉它。「{{label:health.sectionTidy}}」類別仍會讀取你的 YAML 檔案，以找出沒有任何地方使用的輔助項目和腳本。
 
 健康檢查存取持續一小時。存取進行期間，工具列上的 **{{label:health.accessExtend}}** 會增加一小時，最多到你同意後的八小時。**{{label:health.accessEnd}}** 會結束它。存取結束後，**{{label:health.accessReopen}}** 會再開啟一小時，但不會重新掃描。
 
@@ -35,7 +37,9 @@
 
 展開 **{{label:health.coverage}}** 可查看每個類別檢查了多少項目。「{{label:health.coverageOff}}」或「{{label:health.coverageSkipped}}」的類別這次沒有檢查，也沒有發現。「{{label:health.coverageTimedOut}}」的類別會保留先前的發現，並標示為「{{label:health.statusNotScanned}}」。
 
-展開 **{{label:health.sentTitle}}** 可查看 Phoenix 傳送給 AI 模型的確切內容。**{{label:health.sentSummary}}** 下的部分包含問題類型、計數和名稱，絕不包含實體 ID 或日誌文字。**{{label:health.sentReview}}** 下的部分包含名稱、區域、證據和日誌摘錄，電子郵件地址都替換為「[email]」。Phoenix 從不傳送 MESA 禁止之裝置的發現。
+展開 **{{label:health.sentTitle}}** 可查看 Phoenix 傳送給 AI 模型的確切內容。**{{label:health.sentSummary}}** 下的部分包含問題類型、計數、名稱和審閱給出的一句話理由，但不包含證據或日誌摘錄。名稱或理由中可能含有實體 ID。
+
+**{{label:health.sentReview}}** 下的部分包含名稱、區域、證據和日誌摘錄，電子郵件地址都替換為「[email]」。Phoenix 從不傳送 MESA 禁止之裝置的發現。
 
 對於雲端模型，Phoenix 會把日誌摘錄中的 IP 位址和登入失敗的主機名稱替換為預留位置，例如 `<public-address>`。
 
@@ -53,7 +57,7 @@
 
 一個原因能解釋多個發現時，模型會在 **{{label:health.causesTitle}}** 下指出它。例如一台網路儲存離線後，它的備份和硬碟感測器也隨之出問題。展開原因下方的數量即可列出它涵蓋的發現。選擇某個名稱可開啟該項在 Home Assistant 中的頁面，選擇它的複製按鈕可複製其 ID。
 
-如果無法讀取健康模型的審閱，[決策提供者](guide:window.settingsProviders#decision-provider)會提供不附理由的判斷。如果也沒有決策提供者，只按掃描規則排序發現，視窗會說明這一點。
+如果 Phoenix 無法讀取健康模型的審閱，[決策提供者](guide:window.settingsProviders#decision-provider)會為最多 30 個發現提供不附理由的判斷，最嚴重的優先。如果也沒有決策提供者，只按掃描規則排序發現，視窗會說明這一點。
 
 審閱還會讀取自動化驅動每個裝置的方式：直接控制、透過場景或腳本，或依區域、樓層、標籤或裝置。
 

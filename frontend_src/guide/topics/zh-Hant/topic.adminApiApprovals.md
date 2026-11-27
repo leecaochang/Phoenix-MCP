@@ -210,6 +210,7 @@ Phoenix 記錄這些資源類型的版本：
 ```text
 automation  script  scene      helper     dashboard  entity  device
 blueprint   energy  config_entry  area    floor      label   category
+statistic
 ```
 
 每個版本都有一個操作：`create`、`edit`、`delete` 或 `rollback`。

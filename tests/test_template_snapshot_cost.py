@@ -31,7 +31,7 @@ def _key() -> AccessKeyRecord:
 def _home(hass: HomeAssistant, count: int) -> None:
     for index in range(count):
         hass.states.async_set(f"sensor.s{index}", str(index),
-                              {"friendly_name": f"Capteur n°{index} – salon", "values": [1.5, None, {"a": index}]})
+                              {"friendly_name": f"Capteur n°{index} - salon", "values": [1.5, None, {"a": index}]})
 
 
 def _counting_states():

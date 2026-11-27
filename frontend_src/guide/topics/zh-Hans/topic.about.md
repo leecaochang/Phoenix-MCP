@@ -9,7 +9,7 @@ Phoenix MCP 让 AI 智能体安全地在你的 Home Assistant 中工作。每个
 - **外部应用**：用访问密钥连接 MCP 客户端，例如桌面助手或编码工具。应用自己的模型负责思考。
 - **Home Assistant 自带的助手**：Phoenix 可以作为语音智能体回答、运行 AI 任务操作，或把自己的工具借给其他助手。
 
-无论使用哪种方式，检查都相同，审计日志会记录每个操作。
+无论使用哪种方式，检查都相同。审计日志会记录每个智能体所做的事，但你的[日志设置](guide:window.settingsLogs#audit-log)排除的内容除外。
 
 相关：[{{label:agentchat.title}}](guide:window.agentChat)、[连接外部应用](guide:topic.connecting)、[语音智能体、AI 任务或 Assist 工具提供商](guide:topic.homeAssistantFeatures)
 

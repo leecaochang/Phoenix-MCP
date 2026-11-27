@@ -51,6 +51,7 @@ An error answers with a status code and this body:
 | `already_exists` | 409 | The item already exists. |
 | `stale_version` | 409 | Another change landed first. Read again and retry. |
 | `restore_unverified` | 409 | A restore was sent, but the result doesn't match. Check before retrying. |
+| `oauth_busy` | 404 | Too many sign-in requests from the app's address are already waiting. See [OAuth sign-in](guide:topic.adminApiKeys#oauth). |
 | `precondition_failed` | 412 | A required confirmation or condition is missing. |
 | `request_too_large` | 413 | The body is over 1 MiB. |
 | `internal_error` | 500 | Something failed inside Phoenix. |

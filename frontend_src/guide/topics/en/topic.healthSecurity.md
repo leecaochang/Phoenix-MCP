@@ -45,6 +45,8 @@ A new sign-in place, or a token used from outside your home network, ranks {{lab
 - It's in a country other than your home's, and none of the usual sign-in places is in that country.
 - It's on a data center, cloud, or VPN network that none of the usual sign-in places uses.
 
+Both cases need [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections) on, because they use DB-IP location data.
+
 If sign-ins reach Home Assistant through a proxy app, such as a tunnel, Home Assistant might see only the proxy's address. In that case, Phoenix can't tell where anyone signs in from.
 
 To fix that, go to **Settings** > **System** > **Network** > **HTTP server**. Under **Reverse proxy**, turn on **Trust X-Forwarded-For** and add the proxy's address to **Trusted proxies**. On older Home Assistant releases, set `use_x_forwarded_for` and `trusted_proxies` under `http:` in your YAML configuration.

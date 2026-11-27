@@ -5,7 +5,9 @@
 
 ## {{label:health.sectionUpdates}} {#updates}
 
-设置了[决策账户](guide:window.settingsProviders#decision-provider)时，Phoenix 会读取待处理更新的发行说明，并把可能造成破坏的更新列为“{{label:health.severityHigh}}”。如果 Phoenix 无法读取某个更新的发行说明（例如关闭“{{label:health.sectionOutside}}”时的 Home Assistant Core），发现会说明这一点。请在安装更新前自己阅读发行说明。
+扫描时，无论是否设置了决策账户，Phoenix 都会向 Home Assistant 获取每个待处理更新的发行说明。Home Assistant 可能会从更新的来源（例如 GitHub）下载这些说明。
+
+设置了[决策账户](guide:window.settingsProviders#decision-provider)时，Phoenix 会把发行说明发送给它，并把可能造成破坏的更新列为“{{label:health.severityHigh}}”。如果 Phoenix 无法读取某个更新的发行说明（例如关闭“{{label:health.sectionOutside}}”时的 Home Assistant Core），发现会说明这一点。请在安装更新前自己阅读发行说明。
 
 开启[{{label:health.sectionOutside}}](guide:window.settingsHealth#sections)后，Phoenix 会在 Home Assistant 网站上读取 Home Assistant Core 的发行说明，并列出影响你所用集成的不兼容变更。如果找到任何不兼容变更，该更新列为“{{label:health.severityHigh}}”。你正在运行的版本的补丁版本只包含错误修复，因此 Phoenix 不会为它列出不兼容变更。
 
@@ -19,7 +21,7 @@
 
 对于每个缺失的实体，[审核](guide:window.healthSummary#review)会选出现在起相同作用的实体，或说明无法确定。它在 ID 与旧 ID 有相同词语的同类实体中选择，例如为 `switch.garden_pump` 选出 `switch.garden_pump_zb`。
 
-如果没有健康模型，或无法读取它的审核结果，则由决策账户选出实体。
+如果 Phoenix 无法读取健康模型的审核结果，则改由决策账户选出实体，但仅限最严重的 30 个发现。
 
 没有审核时，该发现只会建议保留旧 ID 中每个词、只多出 `zb` 或数字之类词语的实体，就像重命名或重新配对的设备那样。如果有多个符合，或一个都不符合，智能体会询问你要使用哪个。
 

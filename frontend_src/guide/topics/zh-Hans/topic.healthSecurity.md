@@ -45,6 +45,8 @@ Phoenix 只在你的集成和配置文件中查找在线监控。如果你使用
 - 它位于你家所在国家以外的国家，且没有任何常用登录地点位于该国家。
 - 它位于数据中心、云或 VPN 网络上，且没有任何常用登录地点使用该网络。
 
+两种情况都需要开启 [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections)，因为它们使用 DB-IP 位置数据。
+
 如果登录经过代理应用（例如隧道）到达 Home Assistant，Home Assistant 可能只看到代理的地址。这种情况下，Phoenix 无法知道任何人从哪里登录。
 
 要解决这个问题，请前往 **设置** > **系统** > **网络** > **HTTP 服务器**。在 **反向代理** 下，开启 **信任 X-Forwarded-For**，并把代理的地址添加到 **信任的代理**。在较旧的 Home Assistant 版本中，请在 YAML 配置的 `http:` 下设置 `use_x_forwarded_for` 和 `trusted_proxies`。

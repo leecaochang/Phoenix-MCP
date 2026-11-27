@@ -41,9 +41,11 @@ Under {{label:health.setChecksTitle}}:
 
 To skip a category in every scan, turn off its switch in **{{label:health.setSections}}**. {{label:health.coverage}} then shows it as {{label:health.coverageOff}}.
 
-Apart from your AI accounts, **{{label:health.sectionOutside}}** is the only category that contacts services outside your home, so it is off by default. It sends the names and versions of the packages your custom integrations use to OSV, a public database of known vulnerabilities.
+Apart from your AI accounts, **{{label:health.sectionOutside}}** is the only category where Phoenix itself contacts services outside your home. It's off by default. It sends the names and versions of the packages your custom integrations use to OSV, a public database of known vulnerabilities.
 
 It also reads the release notes on the Home Assistant website to see whether an update breaks an integration you use. To check the custom integrations you installed by hand, it downloads the HACS list of removed repositories from GitHub. Neither sends anything about your home.
+
+Two other categories ask Home Assistant for information it might fetch from outside your home. For {{label:health.sectionUpdates}}, Phoenix asks for each pending update's release notes, which Home Assistant might download from GitHub or the update's maker. For {{label:health.sectionSystem}}, Phoenix asks for your list of backups, which Home Assistant builds by reading each backup location, such as Home Assistant Cloud.
 
 If the Security Checkup is on too, Phoenix downloads DB-IP's free location data at most once a month. It downloads only when a scan or the {{label:health.placesTitle}} list has addresses to look up. Phoenix looks up each address in its local copy of that data, so no address leaves your network.
 

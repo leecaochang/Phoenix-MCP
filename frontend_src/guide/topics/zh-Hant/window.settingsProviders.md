@@ -137,6 +137,8 @@ Phoenix 會按排程重新檢查提供者的模型清單：6 到 720 小時（�
 
 它也可以為自動化和腳本回答 Home Assistant 的「評估」動作，請參閱[決策](guide:window.settingsHome#ai-decisions)。
 
+健康檢查也會用它讀取待處理更新的版本資訊。如果沒有健康模型，或該模型沒有提供可用的審核結果，決策提供者會改為判斷健康檢查的發現。這些請求同樣計入[每小時決策請求上限](guide:#decision-request-limit)。
+
 相關：[命令如何路由](guide:topic.commandRouting)
 
 ### {{label:routing.decisionThreshold}} {#decision-threshold}

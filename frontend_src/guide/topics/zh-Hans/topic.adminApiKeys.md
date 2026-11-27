@@ -169,7 +169,7 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 
 PATCH 拒绝不在此表中的任何字段，且 `expires_at` 根本无法更改。
 
-`persona` 设置密钥的角色标签。它不会更改任何能力，因此请在同一请求中发送你想要的能力值。
+`persona` 设置密钥的角色标签，但不更改任何能力。如果同一请求还发送了能力字段，Phoenix 会根据最终的能力设置标签：使用完全匹配的角色，否则为 `custom`。如果请求指定 `custom`，标签保持为 `custom`。`home_companion` 密钥保留其标签。
 
 角色为 `home_companion` 的密钥始终关闭 `pass_through` 和 `announce_all_tools`。要求开启其中任一都会被拒绝。
 

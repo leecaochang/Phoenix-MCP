@@ -11,11 +11,11 @@
 
 ## {{label:personas.read_only.label}} {#read-only}
 
-只读取：配置、模板、系统日志、搜索、注册表、自动化跟踪、诊断和服务响应数据。它不更改任何配置，但仍可控制权限树中设为 W 的任何对象。
+查找实体和区域，渲染模板，并读取配置、系统日志、注册表、自动化跟踪和诊断。它还会获取操作返回的数据。它不更改任何配置，但仍可控制权限树中设为 W 的任何对象。
 
 ## {{label:personas.voice_assistant.label}} {#voice-assistant}
 
-读取配置、模板、搜索和注册表，获取服务响应数据，并可以广播。通知和物理控制需要你的审批。
+查找实体和区域，渲染模板，并读取配置和注册表。它还会获取操作返回的数据，并可以广播。通知和物理控制需要你的审批。
 
 ## {{label:personas.dashboard_designer.label}} {#dashboard-designer}
 
@@ -23,7 +23,7 @@
 
 ## {{label:personas.maintenance.label}} {#maintenance}
 
-读取配置、模板、日志、搜索、注册表、跟踪和诊断，并创建备份。重启、实体注册表更改、统计数据修复和无线电管理需要你的审批。
+查找实体和区域，渲染模板，并读取配置、系统日志、注册表、自动化跟踪和诊断。它还会获取操作返回的数据并创建备份。重启、实体注册表更改、统计数据修复和无线电管理需要你的审批。
 
 ## {{label:personas.automation_builder.label}} {#automation-builder}
 
@@ -39,11 +39,11 @@
 
 ## {{label:personas.new_user.label}} {#new-user}
 
-读取配置、模板、搜索和注册表，并获取服务响应数据。物理控制需要你的审批。设置向导从这个角色开始。
+查找实体和区域，渲染模板，并读取配置和注册表。它还会获取操作返回的数据。物理控制需要你的审批。设置向导从这个角色开始。
 
 ## {{label:personas.esphome.label}} {#esphome}
 
-读取配置、日志、搜索、注册表、诊断和 ESPHome 设备 YAML。刷写固件需要你的审批；这是唯一允许刷写的角色。
+查找实体和区域，并读取配置、系统日志、注册表、诊断和 ESPHome 设备 YAML。它还会获取操作返回的数据。刷写固件需要你的审批；这是唯一允许刷写的角色。
 
 ## {{label:personas.home_companion.label}} {#home-companion}
 

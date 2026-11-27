@@ -35,11 +35,13 @@ Deletes every access key, pending approval, and entity hint, and resets all sett
 
 It also deletes the audit log, Conversation Log, change history, routing statistics, and rate-limit counts. It removes the voice assistant Phoenix created, unless it's Home Assistant's only assistant. Agent Chat conversations go too, in this browser only.
 
-Safety copies, the calendar change journal, and dashboard resource records stay. To remove those, see [Removing Phoenix completely](guide:topic.security#removing).
+It signs out every app that uses OAuth, stops a running Health Checkup scan, and clears {{label:attention.title}}. The Health Checkup loses its settings, results, exclusions, ignored findings, and {{label:health.placesTitle}}. The count toward the hourly limit on decision requests resets, and any log level an agent raised for a set time goes back straight away.
+
+It keeps safety copies, the calendar change journal, dashboard resource records, and the location data the Security Checkup downloaded. To remove those, see [Removing Phoenix completely](guide:topic.security#removing).
 
 ### {{label:settings.wipeProvidersLabel}} {#wipe-providers}
 
-Deletes every AI and decision provider account, with their keys. The Voice Agent, AI Task, and command routing lose their accounts. Phoenix also removes the voice assistant it created.
+Deletes every AI and decision provider account, with their keys. The Voice Agent, AI Task, and command routing lose their accounts, and Decisions turns off. Phoenix also removes the voice assistant it created.
 
 ### {{label:settings.wipeMesaLabel}} {#wipe-mesa}
 

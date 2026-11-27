@@ -51,6 +51,7 @@
 | `already_exists` | 409 | 項目已存在。 |
 | `stale_version` | 409 | 另一項變更改先到達。請重新讀取並重試。 |
 | `restore_unverified` | 409 | 已傳送還原，但結果不符合。重試前請檢查。 |
+| `oauth_busy` | 404 | 來自該應用程式位址的等待中登入請求已經太多。參見 [OAuth 登入](guide:topic.adminApiKeys#oauth)。 |
 | `precondition_failed` | 412 | 缺少必要的確認或條件。 |
 | `request_too_large` | 413 | 本文超過 1 MiB。 |
 | `internal_error` | 500 | Phoenix 內部有內容失敗。 |

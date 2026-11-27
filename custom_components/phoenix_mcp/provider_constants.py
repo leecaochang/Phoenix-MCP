@@ -141,8 +141,8 @@ AGENT_CHAT_OPENCODE_BASE_URL = "https://opencode.ai/zen/v1"
 AGENT_CHAT_OPENCODE_CONSOLE_BASE_URL = "https://opencode.ai/inference/openai/v1"
 AGENT_CHAT_OPENCODE_CONSOLE_MODELS_URL = "https://opencode.ai/inference/v1/models"
 # Console eligibility needs a documented Chat Completions endpoint or a qualified
-# live tool round. The catalog now also lists each model's API family; this set
-# remains the documented source until that metadata is qualified. Free models are
+# live tool round. The catalog also lists each model's API family; this set is
+# the documented source until that metadata is qualified. Free models are
 # left out: OpenCode serves them only to its own app.
 # Source: https://opencode.ai/docs/console/models/
 AGENT_CHAT_OPENCODE_CHAT_MODELS = frozenset({

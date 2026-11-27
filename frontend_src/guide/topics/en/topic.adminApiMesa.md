@@ -216,7 +216,7 @@ Answers `{ canonical_tags, canonical_roots }`, both sorted. It works while MESA 
 The response is `{ issues, orphans, orphan_devices, orphan_areas, orphan_integrations, suggestions, dismissed_suggestions }`.
 
 - An issue is `{ entity_id, declared_value, automation_id, role, severity, recommendation }`.
-- Suggestions have the same shape, plus a `key` you use to dismiss or restore them.
+- A suggestion is `{ key, signal, scope, subject_id, suggested_mode, reason, reason_key, reason_params, evidence }`. `scope` is `entity` or `domain`. Send its `key` to dismiss or restore it.
 - The orphan lists name profiles whose entity, device, area, or integration no longer exists.
 
 ### Clear orphans {#clear-orphans}

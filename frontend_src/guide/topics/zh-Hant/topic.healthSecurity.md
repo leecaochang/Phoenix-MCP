@@ -45,6 +45,8 @@ Phoenix 只在你的整合和設定檔中尋找運作時間監控。如果你使
 - 它位於你家所在國家以外的國家，而且沒有任何常用登入地點位於該國家。
 - 它位於所有常用登入地點都未使用過的資料中心、雲端或 VPN 網路。
 
+兩種情況都需要開啟 [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections)，因為它們使用 DB-IP 位置資料。
+
 如果登入經由代理伺服器應用程式（例如通道）到達 Home Assistant，Home Assistant 可能只看到代理伺服器的位址。這時 Phoenix 無法判斷任何人是從哪裡登入的。
 
 要解決這個問題，請前往 **設定** > **系統** > **網路** > **HTTP 伺服器**。在 **反向代理** 下開啟 **信任 X-Forwarded-For**，並把代理伺服器的位址加入 **信任代理伺服器**。在較舊的 Home Assistant 版本中，請在 YAML 設定的 `http:` 下設定 `use_x_forwarded_for` 和 `trusted_proxies`。

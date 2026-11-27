@@ -35,11 +35,13 @@
 
 它还会删除审计日志、对话日志、变更历史、路由统计和速率限制计数。它还会移除 Phoenix 创建的语音助手，除非它是 Home Assistant 唯一的助手。Agent Chat 对话也会被删除，但仅限此浏览器。
 
-安全副本、日历更改记录和仪表盘资源记录会保留。要移除它们，请参阅[完全移除 Phoenix](guide:topic.security#removing)。
+它会让每个通过 OAuth 使用 Phoenix 的应用退出登录，停止正在运行的健康检查扫描，并清空{{label:attention.title}}。健康检查会失去它的设置、结果、排除项、已忽略的发现和{{label:health.placesTitle}}。每小时决策请求上限的计数会重置，智能体限时调高的日志级别会立即恢复。
+
+它会保留安全副本、日历更改记录、仪表盘资源记录，以及安全检查下载的位置数据。要移除它们，请参阅[完全移除 Phoenix](guide:topic.security#removing)。
 
 ### {{label:settings.wipeProvidersLabel}} {#wipe-providers}
 
-删除所有 AI 和决策提供商账户及其密钥。语音智能体、AI 任务和命令路由会失去账户。Phoenix 还会移除它创建的语音助手。
+删除所有 AI 和决策提供商账户及其密钥。语音智能体、AI 任务和命令路由会失去账户，决策也会关闭。Phoenix 还会移除它创建的语音助手。
 
 ### {{label:settings.wipeMesaLabel}} {#wipe-mesa}
 

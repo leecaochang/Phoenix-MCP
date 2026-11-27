@@ -107,7 +107,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 
 `POST /api/phoenix-mcp/admin/agentcli/providers` 接受[设置字段](guide:#setup-fields)。
 
-对于对话类型，Phoenix 会运行提供商的凭据检查。对于决策类型，它要求你的模型在提供商的列表中。TypeSafe 的模型列表也会检查密钥。对于其他决策类型，Phoenix 会发送一个小的决策，这会花费少量 token。
+对于对话类型，Phoenix 会运行提供商的凭据检查。决策类型的 `model` 必须在提供商的列表中。对于 `typesafe` 和 `azure_decision`，读取该列表也会检查密钥。对于其他所有决策类型，Phoenix 还会发送一个小的决策请求，这会花费少量 token。
 
 如果通过，Phoenix 会存储账户，并尝试读取其模型列表和声明的能力。
 
@@ -116,11 +116,11 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.providerUnknown` | `kind` 不是已知类型。 |
-| 400 | `invalid_request` | `adminError.providerApiKeyRequired` | 缺少 `api_key`。 |
+| 400 | `invalid_request` | `adminError.providerApiKeyRequired` | `api_key` 缺失、不是字符串、超过 4,096 个字符，或含有控制字符。 |
 | 400 | `invalid_request` | `adminError.providerEndpointInvalid` | `endpoint_id` 不是该类型的值之一。 |
 | 400 | `invalid_request` | `adminError.providerAccountIdInvalid` | `account_id` 不是 32 个十六进制字符。 |
 | 400 | `invalid_request` | `adminError.ollamaUrlRequired`、`adminError.providerServerUrlRequired`、`adminError.providerBaseUrlRequired` | 缺少必需的 `base_url`。 |
-| 400 | `invalid_request` | `adminError.providerUrlInvalid`、`adminError.providerUrlScheme`、`adminError.providerRemoteUrlScheme`、`adminError.providerUrlHostRequired`、`adminError.providerUrlCredentialsForbidden`、`adminError.providerUrlFragmentForbidden`、`adminError.providerUrlAddressForbidden`、`adminError.providerUrlResolutionForbidden`、`adminError.providerRemoteUrlAddressForbidden`、`adminError.providerRemoteUrlResolutionForbidden`、`adminError.providerRemoteUrlResolutionFailed`、`adminError.providerAzureEndpointInvalid` | `base_url` 不是可接受的 URL。 |
+| 400 | `invalid_request` | `adminError.providerUrlInvalid`、`adminError.providerUrlScheme`、`adminError.providerRemoteUrlScheme`、`adminError.providerUrlHostRequired`、`adminError.providerUrlCredentialsForbidden`、`adminError.providerUrlFragmentForbidden`、`adminError.providerUrlAddressForbidden`、`adminError.providerUrlResolutionForbidden`、`adminError.providerRemoteUrlAddressForbidden`、`adminError.providerRemoteUrlResolutionForbidden`、`adminError.providerRemoteUrlResolutionFailed`、`adminError.providerAzureEndpointInvalid` | `base_url` 不是可接受的 URL。对于决策类型，带查询的 `base_url` 或超过 200 个字符的 `model` 也会得到此错误。 |
 | 400 | `invalid_request` | `adminError.providerConnectionFailed`，或提供商自身失败的键 | 凭据检查失败。`adminError.providerConnectionFailed` 会带有 `detail`。 |
 | 400 | `invalid_request` | `adminError.providerModelRequired` | 决策类型没有 `model`。 |
 | 400 | `invalid_request` | `adminError.providerModelNotListed` | 模型不在提供商的列表中。 |
@@ -290,15 +290,15 @@ Phoenix 只在提供商支持的地方使用每个选项。
 
 ### 流开始前的错误 {#chat-errors}
 
-Phoenix 以 HTTP 状态回应第一个未通过的检查。[正文错误](guide:topic.adminApi#bodies)也适用。
+Phoenix 从表格顶部开始依次运行这些检查，并以第一个未通过的检查的 HTTP 状态回应。[正文错误](guide:topic.adminApi#bodies)也适用。Phoenix 仍在启动时，会在读取正文之前回应 `setupIncomplete`。
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
 | 413 | `request_too_large` | `adminError.bodyTooLarge` | 正文或图像超出其限制。 |
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix 尚未设置。 |
-| 503 | `service_unavailable` | `adminError.serviceDisabled` | 紧急停止开关已开启。 |
-| 503 | `service_unavailable` | `adminError.setupIncomplete` | Phoenix 仍在启动。 |
 | 503 | `service_unavailable` | `adminError.serviceStopping` | Home Assistant 正在关闭。 |
+| 503 | `service_unavailable` | `adminError.setupIncomplete` | Phoenix 仍在启动。 |
+| 503 | `service_unavailable` | `adminError.serviceDisabled` | 紧急停止开关已开启。 |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | 没有访问密钥具有此 ID。 |
 | 400 | `invalid_request` | `adminError.accessKeyInactive` | 访问密钥不活动。 |
 | 404 | `not_found` | `adminError.providerNotConfigured` | 没有提供商账户具有此 ID。 |
@@ -307,9 +307,9 @@ Phoenix 以 HTTP 状态回应第一个未通过的检查。[正文错误](guide:
 | 400 | `invalid_request` | `adminError.attachmentsContinue` | 图像与 `continue: true` 一起发送。图像只能随新消息发送。 |
 | 400 | `invalid_request` | `adminError.attachmentsCompanion` | 图像与 Home Companion 密钥一起发送，而它只接受文本。 |
 | 400 | `invalid_request` | `adminError.attachmentsVisionUnsupported` | 模型不接受图像。 |
-| 400 | `invalid_request` | `adminError.invalidHostHeader` | 请求的 `Host` 标头无法构成 URL。 |
 | 400 | `invalid_request` | `adminError.nothingToContinue` | 发送了 `continue: true`，但没有可继续的对话。 |
 | 400 | `invalid_request` | `adminError.emptyMessage` | 消息为空，且没有图像。 |
+| 400 | `invalid_request` | `adminError.invalidHostHeader` | 请求的 `Host` 标头无法构成 URL。 |
 
 ## 事件流 {#events}
 
@@ -331,7 +331,7 @@ Phoenix 每 15 秒发送一条 `: keepalive` 注释。流开始后，问题会�
 | `focus_declined` | 无 | 在家庭专注模式下，模型拒绝了关于家之外的请求。Phoenix 会从回复中移除模型的标记。 |
 | `tool_call` | `id`、`name`、`arguments` | 在工具运行前发送。 |
 | `tool_progress` | `id`、`message`；可选 `message_key`、`message_params` | 长时间运行工具的实时状态，最多每 2 秒一次。 |
-| `approval_required` | `approval_id`、`tool_name`、`review_url`、`expires_at`、`diff` | 轮次最多等待 900 秒以获取决定。 |
+| `approval_required` | `approval_id`、`tool_name`、`review_url`、`expires_at`、`diff`；可选 `plan_id` | 对于模型发起的工具调用，轮次最多等待 900 秒以获取决定。在路由命令或 Home Companion 请求之后，轮次会直接结束。健康检查计划中的修复带有 `plan_id`，轮次不等待，继续进行。 |
 | `approval_resolved` | `approval_id`、`status`、`reason`；可选 `reason_kind` | 当已批准的操作失败时，`reason_kind` 为 `execution`。 |
 | `tool_image` | `id`、`name`、`index`、`mime_type`、`data` | 来自工具结果的 base64 图像。 |
 | `tool_result` | `id`、`name`、`is_error`、`summary` | `summary` 会缩短以供显示。 |

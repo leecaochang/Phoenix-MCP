@@ -41,9 +41,11 @@ AI 模型可以解释这些发现，但从不审阅它们，也不会把它们�
 
 要在每次扫描中跳过某个类别，请在 **{{label:health.setSections}}** 中关闭它的开关。{{label:health.coverage}} 随后会把它显示为“{{label:health.coverageOff}}”。
 
-除了你的 AI 账户之外，**{{label:health.sectionOutside}}** 是唯一会联系家外服务的类别，因此默认关闭。它把自定义集成所用软件包的名称和版本发送给 OSV（一个公开的已知漏洞数据库）。
+除了你的 AI 账户之外，**{{label:health.sectionOutside}}** 是唯一由 Phoenix 自己联系家外服务的类别。它默认关闭。它把自定义集成所用软件包的名称和版本发送给 OSV（一个公开的已知漏洞数据库）。
 
 它还会读取 Home Assistant 网站上的发行说明，看更新是否会破坏你使用的集成。为检查你手动安装的自定义集成，它会从 GitHub 下载 HACS 已移除存储库列表。两者都不发送任何关于你家的信息。
+
+另有两个类别会向 Home Assistant 获取它可能从家外取得的信息。对于“{{label:health.sectionUpdates}}”，Phoenix 会获取每个待处理更新的发行说明，Home Assistant 可能会从 GitHub 或更新的发布者那里下载。对于“{{label:health.sectionSystem}}”，Phoenix 会获取你的备份列表，Home Assistant 会读取每个备份位置（例如 Home Assistant Cloud）来生成该列表。
 
 如果同时开启了安全检查，Phoenix 最多每月下载一次 DB-IP 的免费位置数据，并且只在扫描或 {{label:health.placesTitle}} 列表有地址需要查询时才下载。它在家中用这份副本查询这些地址，因此没有任何地址离开你的网络。
 

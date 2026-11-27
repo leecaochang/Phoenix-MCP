@@ -51,12 +51,12 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 | 400 | `invalid_request` | `adminError.unknownFields` | 某个字段不可写，例如 `voice_agent_pipeline_id`。`message_params` 包含 `fields`。 |
 | 400 | `invalid_request` | `adminError.booleanRequired` | 某个布尔设置收到了其他类型。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.valueAllowed` | 某个选择设置收到了其他值：`mesa_mode`、某种风格、某个详细级别、某种路由模式、`audit_flush_interval` 或 `audit_log_maxlen`。`message_params` 包含 `field` 和 `values`。 |
-| 400 | `invalid_request` | `adminError.integerRequired` | 某个整数设置收到了其他类型。`message_params` 包含 `field`。 |
+| 400 | `invalid_request` | `adminError.integerRequired` | `audit_flush_interval`、`audit_log_maxlen`、`agentcli_memory_chars`、`agentcli_max_iterations` 或 `provider_catalog_refresh_hours` 无法读作整数。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.routingLanguagesInvalid` | `command_routing_languages` 指定了不是已安装 Assist 语言的语言。 |
-| 400 | `invalid_request` | `adminError.conversationLimitInvalid` | 对话日志限制、`command_routing_timeout_ms`、`decision_timeout_ms` 或 `decision_request_budget` 超出范围。`message_params` 包含 `field`、`min` 和 `max`。 |
-| 400 | `invalid_request` | `adminError.accessKeyIdOrNull` | 某个访问密钥设置不是字符串或 `null`。`message_params` 包含 `field`。 |
+| 400 | `invalid_request` | `adminError.conversationLimitInvalid` | 对话日志限制、`command_routing_timeout_ms`、`decision_timeout_ms` 或 `decision_request_budget` 不是 JSON 整数或超出范围。`message_params` 包含 `field`、`min` 和 `max`。 |
+| 400 | `invalid_request` | `adminError.accessKeyIdOrNull` | `assist_bound_access_key_id` 不是字符串或 `null`。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | 某个访问密钥设置指定的不是活动密钥。`message_params` 包含 `field`。 |
-| 400 | `invalid_request` | `adminError.stringOrNull` | 某个模型设置不是字符串或 `null`。`message_params` 包含 `field`。 |
+| 400 | `invalid_request` | `adminError.stringOrNull` | 其他访问密钥设置，或某个提供商、决策账户或模型设置，不是字符串或 `null`。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.configuredProviderRequired` | 某个提供商设置指定的账户不存在。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.decisionProviderRequired` | 在没有决策账户的情况下开启了某个决策功能。 |
 | 400 | `invalid_request` | `adminError.toolRoutingUnqualified` | 为没有合格语言的模型把工具审核模式设为 `advise`。 |
@@ -133,7 +133,7 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 - `agentcli_routing_shadow_enabled`：在聊天路由关闭时，仅以观察方式运行 Agent Chat 命令识别。任何把任一路由模式设为 `off` 或 `auto` 的更改都会关闭它。
 - `command_routing_languages`：用于 `local_shadow`、`local`、`hybrid` 和后台观察的语言，来自已安装的 Assist 句子语言加上 `zh-Hans` 和 `zh-Hant`。`auto` 则使用每个已安装的 Assist 语言。
 - `command_routing_timeout_ms`：本地识别可以花费的时间，以毫秒为单位。
-- `decision_shadow_enabled`：把识别遗漏的语音智能体命令发送给决策提供商，仅作为观察。它只能与 `voice_agent_routing_mode` 的 `local` 或 `local_shadow` 一起工作。
+- `decision_shadow_enabled`：把识别遗漏的语音智能体命令发送给决策提供商，仅作为观察，在 `voice_agent_routing_mode` 为 `local` 或 `local_shadow` 时生效。任一路由模式设为 `off` 或 `auto` 会关闭它。
 
 三种工具审核模式要求决策提供商在模型提议的每次工具调用运行前检查它。它们是 `agentcli_tool_routing_mode`、`voice_agent_tool_routing_mode` 和 `ai_task_tool_routing_mode`。
 
@@ -169,10 +169,11 @@ DELETE /api/phoenix-mcp/admin/wipe
 - 访问密钥、已归档密钥、实体提示，以及所有重置为默认值的设置。
 - 所有 OAuth 登录，以及开放中的登录时段和等待批准的登录。
 - 待处理审批。Phoenix 会消除其通知并报告它们已解决。
-- 审计日志、对话日志、版本历史，以及结果未知的智能体写入记录。
+- 审计日志、对话日志、版本历史，以及{{label:attention.title}}列出的结果未知的智能体写入。
 - 路由统计、决策请求计数、卡片目录缓存和路由澄清。
 - 速率限制计数、请求计数和通知标记。
 - 每个密钥的传感器和过期计时器。Phoenix 还会恢复智能体限时更改的集成日志级别。
+- 健康检查数据：报告、设置、排除项、已忽略的发现、判断、健康检查访问和常用登录地点。正在运行的扫描会停止。
 - Phoenix Assist 管道。
 
 之后，Phoenix 会应用每个已更改的默认值，例如 MESA 模式、语音智能体、AI 任务和添加到 Home Assistant 页面的模块。如果智能体路由已关闭，它会打开它们。

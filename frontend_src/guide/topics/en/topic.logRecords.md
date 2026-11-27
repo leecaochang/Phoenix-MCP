@@ -10,7 +10,7 @@ Phoenix keeps two logs. The audit log is a short record of actions and their out
 - **Other MCP requests**: listing tools, starting and ending a session, and requests a key wasn't allowed to make. If an app disconnects during a change, an entry named `request/cancelled` records it.
 - **Evaluate actions**: each `ai_task/evaluate` call and refusal, under the Decisions access key. The entry holds a refusal's reason, never the questions or data.
 - **MESA blocks**: an extra entry for each entity MESA refused. These need the `mesa_core.audit` logger at its default level, INFO. If you raise its level in Home Assistant's logger settings, these entries stop, but MESA still blocks.
-- **OAuth sign-ins**: each token an app is given or refused. Any entry for a signed-in app's request also names the app, in [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry).
+- **OAuth sign-ins**: each sign-in an app completes, and each refused code or token that belongs to a key. Any entry for a signed-in app's request also names the app, in [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry).
 - **Health Checkup**: one `health/scan` or `health/check` entry for each scan and each time you select **{{label:health.checkAgain}}**. It counts the items each section checked and the findings, and names no entity. Tools the scan calls get their own entries.
 - **Approvals**: each request queued for approval, and what happened to it: approved, carried out, rejected, cancelled, or failed. A cancellation names its reason, such as a rotated key or a removed sign-in.
 - **Your changes in the panel**: access keys, permissions, settings, MESA profiles, restores, wipes, Health scans, and other administrator actions. Each names the administrator, not an access key. A settings change names what changed, even when it turns logging off.
@@ -23,6 +23,8 @@ Phoenix doesn't record:
 - Requests while Phoenix is starting or stopped by the kill switch
 - Chat or voice turns that call no tool
 - Most panel reads
+- A token an app renews for a sign-in it already has
+- Entries your [logging settings](guide:window.settingsLogs#audit-log) turn off
 
 Turn on the [Conversation Log](guide:window.settingsLogs#conversation-log) to see the conversations themselves.
 

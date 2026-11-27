@@ -2503,15 +2503,15 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "description": (
             "List the ESPHome device YAML files this access key can see, or read one. Credentials "
             "(values under credential-named keys, including every list or mapping below one and any "
-            "key there that is not an option name, and anything matching the ESPHome secrets.yaml) "
-            "are replaced with __PHOENIX_REDACTED__<path>__ placeholders. A credential or "
-            "secrets.yaml value inside a URL, lambda or other value shows as <redacted>, and so does "
+            "key there that is not an option name, and any ESPHome secrets.yaml value of 8 or more "
+            "characters) are replaced with __PHOENIX_REDACTED__<path>__ placeholders. A credential or "
+            "such value inside a URL, lambda or other value shows as <redacted>, and so does "
             "a comment that names or quotes one. Entity IDs this key cannot read show as "
             "<redacted-entity>. A file that does not parse is refused, as its credentials cannot be "
             "located, and so is one whose device cannot be told apart from an adopted device this "
             "key cannot reach. Files named like secrets are never readable. Read-only: "
             "the operator edits device YAML in the ESPHome dashboard. content_hash changes "
-            "whenever the visible content does. defined_secrets lists the secret NAMES available "
+            "when the visible content does. defined_secrets lists the secret NAMES available "
             "for !secret references."
         ),
         "cap": "cap_esphome_yaml",

@@ -11,11 +11,11 @@ With any [{{label:settings.colorThemeLabel}}](guide:window.settingsGeneral#color
 
 ## {{label:personas.read_only.label}} {#read-only}
 
-Reads only: configuration, templates, system logs, search, the registry, automation traces, diagnostics, and service response data. It changes no configuration, but it can still control anything set to W in the tree.
+Finds entities and areas, renders templates, and reads configuration, system logs, the registry, automation traces, and diagnostics. It also gets the data an action returns. It changes no configuration, but it can still control anything set to W in the tree.
 
 ## {{label:personas.voice_assistant.label}} {#voice-assistant}
 
-Reads configuration, templates, search, and the registry, gets service response data, and can broadcast. Notifications and physical control need your approval.
+Finds entities and areas, renders templates, and reads configuration and the registry. It also gets the data an action returns and can broadcast. Notifications and physical control need your approval.
 
 ## {{label:personas.dashboard_designer.label}} {#dashboard-designer}
 
@@ -23,7 +23,7 @@ Reads configuration, templates, search, the registry, and theme and card files, 
 
 ## {{label:personas.maintenance.label}} {#maintenance}
 
-Reads configuration, templates, logs, search, the registry, traces, and diagnostics, and creates backups. Restarts, entity registry changes, statistics repairs, and radio management need your approval.
+Finds entities and areas, renders templates, and reads configuration, system logs, the registry, automation traces, and diagnostics. It also gets the data an action returns and creates backups. Restarts, entity registry changes, statistics repairs, and radio management need your approval.
 
 ## {{label:personas.automation_builder.label}} {#automation-builder}
 
@@ -39,11 +39,11 @@ Everything {{label:personas.power_user.label}} does, plus reading theme and card
 
 ## {{label:personas.new_user.label}} {#new-user}
 
-Reads configuration, templates, search, and the registry, and gets service response data. Physical control needs your approval. The setup wizard starts with this persona.
+Finds entities and areas, renders templates, and reads configuration and the registry. It also gets the data an action returns. Physical control needs your approval. The setup wizard starts with this persona.
 
 ## {{label:personas.esphome.label}} {#esphome}
 
-Reads configuration, logs, search, the registry, diagnostics, and ESPHome device YAML. Flashing firmware needs your approval. This is the only persona that allows it.
+Finds entities and areas, and reads configuration, system logs, the registry, diagnostics, and ESPHome device YAML. It also gets the data an action returns. Flashing firmware needs your approval. This is the only persona that allows it.
 
 ## {{label:personas.home_companion.label}} {#home-companion}
 

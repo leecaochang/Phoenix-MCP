@@ -83,6 +83,9 @@ Phoenix 在 Home Assistant 內執行，但你的 AI 模型不一定如此。Phoe
 - 工具結果也會傳送：狀態、名稱、歷史記錄、日誌、YAML 檔案和攝影機影像，也就是存取金鑰允許智慧體讀取的任何內容。
 - 語音智慧體、AI 任務和 Home Companion 會把同類資料傳送給各自的帳戶。
 - {{label:settings.healthLabel}}會把發現和日誌摘錄傳送給它的模型。對於雲端模型，Phoenix 會把這些日誌文字中的 IP 位址和登入失敗的主機名稱替換為預留位置，例如 `<public-address>`。
+- 如果健康模型沒有提供可用的審查結果，{{label:settings.healthLabel}}會改為把最多 30 個發現傳送給你的決策提供者。決策提供者會逐一判斷它們，並為缺少的實體挑選替代實體。
+- 如果你使用決策提供者，{{label:settings.healthLabel}}還會把待處理更新的版本資訊傳送給它。決策提供者會判斷每個更新是否可能造成破壞。
+- 開啟 **{{label:health.sectionOutside}}** 時，{{label:settings.healthLabel}}會查詢自訂整合所用 Python 套件的已知漏洞。它會把這些套件的名稱和版本傳送給 OSV。
 - 決策會把自動化傳入的問題和資料傳送到你的決策提供者。
 - 決策提供者會收到使用者所說的話。某些檢查還會讓它收到最近的訊息，以及可供選擇的裝置或工具清單。
 - 外部應用程式會把讀取到的內容傳送給自己的模型。傳送到哪裡由該應用程式的設定決定。
@@ -95,7 +98,7 @@ Phoenix 在 Home Assistant 內執行，但你的 AI 模型不一定如此。Phoe
 
 Phoenix 透過不加密、無需密碼的一般 HTTP 存取本機 Ollama 伺服器，並依你提供的位址存取本機 OpenAI 相容伺服器。使用一般 HTTP 時，網路中任何能攔截這些流量的人都能讀取家庭資料並偽造模型的回覆。
 
-相關：[{{label:workspace.aiProviders}}](guide:window.settingsProviders)
+相關：[{{label:workspace.aiProviders}}](guide:window.settingsProviders)、[Phoenix 連線到哪裡](guide:topic.footprint#contacts)
 
 ## 保持安全 {#checklist}
 
@@ -109,7 +112,7 @@ Phoenix 透過不加密、無需密碼的一般 HTTP 存取本機 Ollama 伺服�
 
 ## 出問題時怎麼辦 {#emergency}
 
-如果金鑰洩漏，請輪換它。舊值會立即失效，應用程式需要新的值。輪換還會取消應用程式用該金鑰排隊的核准。不再使用的金鑰請撤銷。
+如果金鑰洩漏，請輪換它。舊值會立即失效，因此請把新的值交給使用該金鑰的每個應用程式。輪換也會讓透過 OAuth 使用該金鑰的每個應用程式登出，並取消應用程式和 Agent Chat 用該金鑰排隊的核准。不再使用的金鑰請撤銷。
 
 如果問題出在某個已登入的應用程式，請在金鑰的 OAuth 設定中移除它的登入。這會取消它發出的核准，該金鑰的其他應用程式仍可正常使用。
 
@@ -117,7 +120,11 @@ Phoenix 透過不加密、無需密碼的一般 HTTP 存取本機 Ollama 伺服�
 
 ## 完全移除 Phoenix {#removing}
 
-刪除整合會撤銷金鑰、清除所有 AI 提供者帳戶，並解除 Phoenix 與 Assist、語音智慧體、AI 任務和決策提供者的關聯。它會保留其他設定、日誌和已歸檔的金鑰。它也會立即恢復智慧體限時調高的日誌層級。要同時移除 Phoenix 的資料，請先使用 **{{label:settings.wipeCoreLabel}}**。
+刪除整合會撤銷金鑰並清除所有 AI 提供者帳戶。Assist、語音智慧體、AI 任務和決策提供者會失去與 Phoenix 的關聯。智慧體限時調高的日誌層級會立即恢復。
+
+刪除整合也會移除所有 OAuth 登入，以及安全檢查下載的位置資料。健康檢查會失去它的設定、結果、排除項目、已忽略的發現和{{label:health.placesTitle}}。
+
+其他設定、日誌和{{label:accessKeys.archivedTitle}}中的金鑰會保留。要同時移除 Phoenix 的資料，請在刪除整合前使用{{label:settings.dataCard}}中的 **{{label:settings.wipeCoreLabel}}**。
 
 這樣仍會留下安全副本、行事曆變更記錄、儀表板資源記錄，以及 MESA 策略（除非你選擇了[{{label:settings.wipeMesaLabel}}](guide:window.settingsSafety#wipe-mesa)）。刪除整合後，請刪除 `.storage` 資料夾中所有以 `phoenix_mcp` 開頭的剩餘檔案。
 

@@ -61,9 +61,9 @@ Turns the key's name into a text box. Press Enter to save, or Esc to cancel. Dou
 
 ### {{label:accessKeys.rotate}} {#rotate}
 
-Gives the key a new secret value and shows it. Everything else stays the same, including its permissions and history. The old value stops working straight away, so update every app that uses it. **{{label:accessKeys.helpConnect}}** in the same dialog shows each app's setup with the new value.
+Gives the key a new secret value and shows it. The key keeps its permissions and history. The old value stops working straight away, so update every app that uses it. **{{label:accessKeys.helpConnect}}** in the same dialog shows each app's setup with the new value.
 
-Rotating cancels the approvals apps queued with the key, because whoever held the old value might have asked for them. Requests from the Voice Agent, Assist, and AI Task stay.
+After a rotation, every app that uses OAuth with the key must sign in again. Rotating also cancels the approvals that apps and Agent Chat queued with the key, because whoever held the old value might have asked for them. Approvals from the Voice Agent, Assist, and AI Task stay.
 
 ### {{label:accessKeys.enablePtLabel}} {#enable-pass-through}
 

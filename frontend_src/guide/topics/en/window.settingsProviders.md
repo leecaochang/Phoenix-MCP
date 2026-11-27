@@ -137,6 +137,8 @@ To use it, select its account. Select **{{label:routing.noProvider}}** to stop u
 
 It can also answer Home Assistant's Evaluate action for automations and scripts: see [Decisions](guide:window.settingsHome#ai-decisions).
 
+Health also uses it to read release notes for pending updates. If there's no Health model, or that model gives no usable review, the decision provider judges Health's findings instead. These requests also count toward the [hourly limit on decision requests](guide:#decision-request-limit).
+
 Related: [How a command is routed](guide:topic.commandRouting)
 
 ### {{label:routing.decisionThreshold}} {#decision-threshold}

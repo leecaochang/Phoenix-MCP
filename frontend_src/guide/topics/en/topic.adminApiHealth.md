@@ -66,7 +66,7 @@ A reviewed finding has `verdict` (`expected`, `real`, `unsure`), `verdict_by` (`
 
 Findings in the `control` section come from the model alone. `scan.control_review` holds that `model`, the number of entities it `judged`, and `sent`, what the model received. When no model could review them, `coverage.control` is `skipped` with `reason` `no_model` or `model_answer`.
 
-When the home has no Zigbee, Thread, or Matter network to check, `coverage.radio` is `skipped` with `reason` `no_radio`. Reports from earlier scans say `no_zigbee` instead.
+When the home has no Zigbee, Thread, Matter, or Z-Wave network to check, `coverage.radio` is `skipped` with `reason` `no_radio`. Reports from earlier scans say `no_zigbee` instead.
 
 ## One finding {#finding}
 
@@ -119,7 +119,9 @@ GET /api/phoenix-mcp/admin/health/settings
 PUT /api/phoenix-mcp/admin/health/settings
 ```
 
-These endpoints hold the thresholds the scan ranks by, a switch for each section in `sections`, and the Security Checkup switch in `security_enabled`. They also hold the account and model the panel sends with each scan and gives the Health agent. A `PUT` changes only the fields it sends.
+These endpoints hold the thresholds the scan ranks by, a switch for each section in `sections`, and the Security Checkup switch in `security_enabled`. They also hold the account and model the panel sends with each scan and gives the Health agent.
+
+A `PUT` changes only the fields it sends. A value outside its range, or of the wrong type, goes back to the default without an error. In `sections` and `security_enabled`, any value other than `false` turns the switch on.
 
 | Setting | Default | Range |
 |---|---|---|
@@ -151,6 +153,8 @@ POST /api/phoenix-mcp/admin/health/places
 ```
 
 `GET` lists each user's remembered public sign-in addresses in `users`, with `user_id`, `name`, and `places`. Each place has its `address` and when it was last `seen`. `learned` says whether the first scan has learned them yet.
+
+While the `outside` section is on, a place might also have `location`, with its `country` code, `network` owner, and `asn`.
 
 `POST` forgets places. Send `user_id` and `address` to forget one address, or `user_id` alone to forget all of that user's. An empty body forgets every place and starts learning again. It answers the list, with the number of addresses removed in `forgotten`.
 

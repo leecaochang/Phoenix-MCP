@@ -83,6 +83,9 @@ Phoenix 在 Home Assistant 内运行，但你的 AI 模型不一定如此。Phoe
 - 工具结果也会发送：状态、名称、历史记录、日志、YAML 文件和摄像头图像，也就是访问密钥允许智能体读取的任何内容。
 - 语音智能体、AI 任务和 Home Companion 会把同类数据发送给各自的账户。
 - {{label:settings.healthLabel}}会把发现和日志摘录发送给它的模型。对于云端模型，Phoenix 会把这些日志文本中的 IP 地址和登录失败的主机名替换为占位符，例如 `<public-address>`。
+- 如果健康模型没有给出可用的审核结果，{{label:settings.healthLabel}}会改为把最多 30 个发现发送给你的决策提供商。决策提供商会逐一判断它们，并为缺失的实体挑选替代实体。
+- 如果你使用决策提供商，{{label:settings.healthLabel}}还会把待处理更新的发行说明发送给它。决策提供商会判断每个更新是否可能造成破坏。
+- 开启 **{{label:health.sectionOutside}}** 时，{{label:settings.healthLabel}}会查询自定义集成所用 Python 软件包的已知漏洞。它会把这些软件包的名称和版本发送给 OSV。
 - 决策会把自动化传入的问题和数据发送到你的决策提供商。
 - 决策提供商会收到用户所说的话。某些检查还会让它收到最近的消息，以及可供选择的设备或工具列表。
 - 外部应用会把读取到的内容发送给自己的模型。发送到哪里由该应用的设置决定。
@@ -95,7 +98,7 @@ Phoenix 在 Home Assistant 内运行，但你的 AI 模型不一定如此。Phoe
 
 Phoenix 通过不加密、无需密码的普通 HTTP 访问本地 Ollama 服务器，并按你提供的地址访问本地 OpenAI 兼容服务器。使用普通 HTTP 时，网络中任何能截获这些流量的人都能读取家庭数据并伪造模型的回复。
 
-相关：[{{label:workspace.aiProviders}}](guide:window.settingsProviders)
+相关：[{{label:workspace.aiProviders}}](guide:window.settingsProviders)、[Phoenix 连接到哪里](guide:topic.footprint#contacts)
 
 ## 保持安全 {#checklist}
 
@@ -109,7 +112,7 @@ Phoenix 通过不加密、无需密码的普通 HTTP 访问本地 Ollama 服务�
 
 ## 出现问题怎么办 {#emergency}
 
-如果密钥泄露，请轮换它。旧值会立即失效，应用需要新的值。轮换还会取消应用用该密钥排队的审批。不再使用的密钥请吊销。
+如果密钥泄露，请轮换它。旧值会立即失效，因此请把新的值交给使用该密钥的每个应用。轮换还会让通过 OAuth 使用该密钥的每个应用退出登录，并取消应用和 Agent Chat 用该密钥排队的审批。不再使用的密钥请吊销。
 
 如果问题出在某个已登录的应用，请在密钥的 OAuth 设置中移除它的登录。这会取消它发出的审批，该密钥的其他应用仍可正常使用。
 
@@ -117,7 +120,11 @@ Phoenix 通过不加密、无需密码的普通 HTTP 访问本地 Ollama 服务�
 
 ## 完全移除 Phoenix {#removing}
 
-删除集成会吊销密钥、清除所有 AI 提供商账户，并解除 Phoenix 与 Assist、语音智能体、AI 任务和决策提供商的关联。它会保留其他设置、日志和已归档的密钥。它还会立即恢复智能体限时调高的日志级别。要同时移除 Phoenix 的数据，请先使用 **{{label:settings.wipeCoreLabel}}**。
+删除集成会吊销密钥并清除所有 AI 提供商账户。Assist、语音智能体、AI 任务和决策提供商会失去与 Phoenix 的关联。智能体限时调高的日志级别会立即恢复。
+
+删除集成还会移除所有 OAuth 登录，以及安全检查下载的位置数据。健康检查会失去它的设置、结果、排除项、已忽略的发现和{{label:health.placesTitle}}。
+
+其他设置、日志和{{label:accessKeys.archivedTitle}}中的密钥会保留。要同时移除 Phoenix 的数据，请在删除集成前使用{{label:settings.dataCard}}中的 **{{label:settings.wipeCoreLabel}}**。
 
 这样仍会留下安全副本、日历更改记录、仪表盘资源记录，以及 MESA 策略（除非你选择了[{{label:settings.wipeMesaLabel}}](guide:window.settingsSafety#wipe-mesa)）。删除集成后，请删除 `.storage` 文件夹中所有以 `phoenix_mcp` 开头的剩余文件。
 

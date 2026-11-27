@@ -10,14 +10,14 @@ Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。
 - **其他 MCP 請求**：列出工具、開始和結束工作階段，以及金鑰無權發出的請求。如果應用程式在變更期間中斷連線，名為 `request/cancelled` 的條目會記錄這一情況。
 - **評估動作**：每次 `ai_task/evaluate` 呼叫和拒絕，記在 Decisions 存取金鑰名下。條目包含拒絕原因，絕不包含問題或資料。
 - **MESA 阻止**：MESA 每拒絕一個實體就多一筆條目。這需要 `mesa_core.audit` 記錄器保持預設層級 INFO。若在 Home Assistant 的記錄器設定中提高其層級，這些條目會停止，但 MESA 仍會阻止。
-- **OAuth 登入**：應用程式每次獲得或被拒絕權杖。已登入應用程式的請求所寫入的任何條目，都會在[{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry)中註明該應用程式。
+- **OAuth 登入**：應用程式每次完成登入，以及每次拒絕屬於某個金鑰的代碼或權杖。已登入應用程式的請求所寫入的任何條目，都會在[{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry)中註明該應用程式。
 - **健康檢查**：每次掃描和你每次選擇 **{{label:health.checkAgain}}** 時，各有一筆 `health/scan` 或 `health/check` 條目。它統計每個部分檢查的項數和發現數，不寫出任何實體。掃描呼叫的工具各有自己的條目。
 - **核准**：每個進入核准佇列的請求，以及它的後續結果：已核准、已執行、已拒絕、已取消或失敗。取消會註明原因，例如金鑰已輪換或登入已移除。
 - **你在面板中的變更**：存取金鑰、權限、設定、MESA 策略、還原、清除、健康掃描等管理員操作，記為管理員而非金鑰。設定變更寫明改了什麼，即使是關閉日誌。
 
 ## 什麼不被記錄 {#not-audited}
 
-沒有有效存取金鑰的請求、Phoenix 啟動期間或緊急停止開關阻止的請求，以及不呼叫任何工具的聊天或語音輪次。大多數面板讀取也不被記錄。
+沒有有效存取金鑰的請求、Phoenix 啟動期間或緊急停止開關阻止的請求，以及不呼叫任何工具的聊天或語音輪次。大多數面板讀取也不被記錄。應用程式為既有登入續期權杖，以及你的[日誌設定](guide:window.settingsLogs#audit-log)關閉的條目，同樣不被記錄。
 
 開啟[對話記錄](guide:window.settingsLogs#conversation-log)以查看對話本身。
 

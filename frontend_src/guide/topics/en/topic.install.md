@@ -39,6 +39,8 @@ The panel speaks 16 languages. By default, it follows your Home Assistant profil
 
 Deleting the integration revokes every access key, cancels requests waiting for approval, and erases every AI provider account and its API key. It also unlinks Phoenix from Assist, the Voice Agent, AI Task, and the decision provider. Any log level an agent raised for a set time goes back straight away.
 
+Deleting the integration also removes every OAuth sign-in and the location data the Security Checkup downloaded. The Health Checkup loses its settings, results, exclusions, ignored findings, and {{label:health.placesTitle}}.
+
 Everything else stays in Home Assistant's storage. That includes settings such as the kill switch and MESA mode, the audit log, Conversation Log, MESA profiles, change history, and recovery copies. If you add Phoenix again, it picks them up. The revoked keys appear in {{label:accessKeys.archivedTitle}}.
 
 To remove Phoenix's data too, use **{{label:settings.wipeCoreLabel}}** in [{{label:settings.dataCard}}](guide:window.settingsSafety#wipe-core) before deleting the integration. [A few things stay](guide:topic.security#removing), including safety copies.

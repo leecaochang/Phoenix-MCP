@@ -9,7 +9,7 @@ Phoenix MCP lets AI agents work with your Home Assistant, safely. Each agent get
 - **An external app**: connect an MCP client, such as a desktop assistant or a coding tool, with an access key. The app's own model does the thinking.
 - **Home Assistant's own assistants**: Phoenix can answer as a voice agent, run AI Task actions, or lend its tools to another assistant.
 
-Whichever you use, the same checks apply. The audit log records each action.
+Whichever you use, the same checks apply. The audit log records what each agent does, except what your [logging settings](guide:window.settingsLogs#audit-log) leave out.
 
 Related: [{{label:agentchat.title}}](guide:window.agentChat), [Connecting External Apps](guide:topic.connecting), [Voice Agent, AI Task, or Assist Tool Provider](guide:topic.homeAssistantFeatures)
 

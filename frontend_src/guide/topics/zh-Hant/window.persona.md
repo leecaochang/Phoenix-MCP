@@ -11,11 +11,11 @@
 
 ## {{label:personas.read_only.label}} {#read-only}
 
-只讀取：設定、範本、系統日誌、搜尋、登錄、自動化追蹤、診斷和服務回應資料。它不變更任何設定，但仍可控制權限樹中設為 W 的任何對象。
+尋找實體和區域，轉譯範本，並讀取設定、系統日誌、登錄檔、自動化追蹤和診斷。它還會取得動作傳回的資料。它不變更任何設定，但仍可控制權限樹中設為 W 的任何對象。
 
 ## {{label:personas.voice_assistant.label}} {#voice-assistant}
 
-讀取設定、模板、搜尋和登錄檔，取得服務回應資料，並可以廣播。通知和物理控制需要你的核准。
+尋找實體和區域，轉譯範本，並讀取設定和登錄檔。它還會取得動作傳回的資料，並可以廣播。通知和物理控制需要你的核准。
 
 ## {{label:personas.dashboard_designer.label}} {#dashboard-designer}
 
@@ -23,7 +23,7 @@
 
 ## {{label:personas.maintenance.label}} {#maintenance}
 
-讀取設定、模板、日誌、搜尋、登錄檔、追蹤和診斷，並建立備份。重新啟動、實體登錄檔變更、統計資料修復和無線電裝置管理需要你的核准。
+尋找實體和區域，轉譯範本，並讀取設定、系統日誌、登錄檔、自動化追蹤和診斷。它還會取得動作傳回的資料並建立備份。重新啟動、實體登錄檔變更、統計資料修復和無線電裝置管理需要你的核准。
 
 ## {{label:personas.automation_builder.label}} {#automation-builder}
 
@@ -39,11 +39,11 @@
 
 ## {{label:personas.new_user.label}} {#new-user}
 
-讀取設定、模板、搜尋和登錄檔，並取得服務回應資料。物理控制需要你的核准。設定精靈從這個角色開始。
+尋找實體和區域，轉譯範本，並讀取設定和登錄檔。它還會取得動作傳回的資料。物理控制需要你的核准。設定精靈從這個角色開始。
 
 ## {{label:personas.esphome.label}} {#esphome}
 
-讀取設定、日誌、搜尋、登錄檔、診斷和 ESPHome 裝置 YAML。刷寫韌體需要你的核准；這是唯一允許刷寫的角色。
+尋找實體和區域，並讀取設定、系統日誌、登錄檔、診斷和 ESPHome 裝置 YAML。它還會取得動作傳回的資料。刷寫韌體需要你的核准；這是唯一允許刷寫的角色。
 
 ## {{label:personas.home_companion.label}} {#home-companion}
 

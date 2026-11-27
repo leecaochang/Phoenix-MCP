@@ -1,15 +1,14 @@
 """What the Guide's tool reference says about each tool beyond its definition.
 
-Data only, never read at runtime: tests/tool_reference_build.py copies it beside each
-tool's schema into the reference the Guide builds. Two things live here:
+Data only, never read at runtime: the Guide's tool reference is built from it, beside each
+tool's schema. Two things live here:
 
-- TOOL_EXAMPLES, one example call per published tool. A test checks every example
-  against its tool's own inputSchema, so an example cannot drift from the schema it
-  illustrates. Names, IDs and values are made up for illustration.
+- TOOL_EXAMPLES, one example call per published tool. Each example must be valid against
+  its tool's own inputSchema. Names, IDs and values are made up for illustration.
 - TOOL_CALL_CAPS, the capabilities a tool checks only for some calls, by what a call
   targets or asks for, beyond those its definition declares. Only checks that refuse
-  the call belong here, not ones that merely add detail to a result. A test finds each
-  capability named in the code of the tool's handler or a module it imports.
+  the call belong here, not ones that merely add detail to a result, and each capability
+  must be named in the code of the tool's handler or a module it imports.
 """
 
 from __future__ import annotations

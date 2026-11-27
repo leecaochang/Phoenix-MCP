@@ -19,6 +19,8 @@ Home Assistant OS and Home Assistant Container already include Babel and jsonsch
 
 Home Assistant installs maxminddb only for Phoenix, at the exact version Phoenix requires. A new maxminddb release reaches you only with a Phoenix update.
 
+While Agent Chat's **{{label:settings.agentcliGlobalLabel}}** or MESA's **{{label:settings.injectLabel}}** is on, Home Assistant loads a Phoenix script on every page for everyone who signs in. For someone who isn't an administrator, the script shows nothing and deletes any Agent Chat conversation left in that browser.
+
 Phoenix itself never downloads code. The only files it downloads hold data, such as the Security Checkup's location data, which Phoenix reads and never runs.
 
 ## Where Phoenix connects {#contacts}
@@ -30,8 +32,15 @@ While it runs, Phoenix connects only to these places:
 - The AI provider of each account you add, at that provider's addresses.
 - The ESPHome Device Builder that the ESPHome integration uses, on your network.
 - The web address an app names for itself when it signs in with OAuth. After an administrator opens the sign-in request, Phoenix reads the app's name there. Phoenix connects only to a public address, never to one inside your network.
-- `www.home-assistant.io` for Home Assistant's release notes, `api.osv.dev` for known vulnerabilities, and `raw.githubusercontent.com` for the HACS list of removed repositories, only while **{{label:health.sectionOutside}}** is on in the Health Checkup. It's off by default.
-- `download.db-ip.com`, when the Security Checkup and **{{label:health.sectionOutside}}** are both on. Phoenix downloads the location data at most once a month. If a download fails, it tries again the next day.
+
+**{{label:health.sectionOutside}}** in the {{label:settings.healthLabel}} is off by default. While it's on, Phoenix also connects to these places:
+
+- `www.home-assistant.io` for Home Assistant's release notes.
+- `raw.githubusercontent.com` for the HACS list of removed repositories.
+- `api.osv.dev` for known vulnerabilities. Phoenix sends it the names and versions of the Python packages your custom integrations use.
+- `download.db-ip.com` for location data, when a Security Checkup scan or the {{label:health.placesTitle}} list has addresses to look up. Phoenix downloads the data at most once a month. If a download fails, Phoenix tries again the next day.
+
+Each Health Checkup scan also reads the release notes of pending updates other than Home Assistant Core, even while **{{label:health.sectionOutside}}** is off. It doesn't read them again for a version your decision provider has already judged. Home Assistant's update entities supply the notes, and some download them first, as the Marketplace's do from GitHub.
 
 Installing or updating Phoenix also needs GitHub, and PyPI for its packages.
 

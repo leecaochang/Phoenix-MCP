@@ -83,6 +83,9 @@ Phoenix runs inside Home Assistant, but your AI model might not. Whatever Phoeni
 - Tool results go too: states, names, history, logs, YAML files, and camera images, whatever the access key lets the agent read.
 - The Voice Agent, AI Task, and Home Companion send the same kinds of data to their accounts.
 - The {{label:settings.healthLabel}} sends findings and log excerpts to its model. For a cloud model, Phoenix replaces the IP addresses and failed sign-in host names in that log text with placeholders such as `<public-address>`.
+- If the Health model gives no usable review, the {{label:settings.healthLabel}} sends your decision provider up to 30 findings instead. The decision provider judges each one and picks replacements for missing entities.
+- If you use a decision provider, the {{label:settings.healthLabel}} also sends it the release notes of pending updates. The decision provider judges whether each update might break something.
+- With **{{label:health.sectionOutside}}** on, the {{label:settings.healthLabel}} looks up known vulnerabilities in the Python packages your custom integrations use. It sends their names and versions to OSV.
 - Decisions sends the questions and data an automation passes in to your decision provider.
 - A decision provider receives what was said. For some checks it also gets recent messages and lists of devices or tools to choose from.
 - An external app sends what it reads to its own model. That app's settings decide where it goes.
@@ -95,7 +98,7 @@ An Ollama server signed in to ollama.com can also run cloud models, whose names 
 
 Phoenix reaches a local Ollama server over plain HTTP, without a password, and a local OpenAI-compatible server at the address you give. Over plain HTTP, anyone on your network who can intercept that traffic can read the home data and write the model's replies.
 
-Related: [{{label:workspace.aiProviders}}](guide:window.settingsProviders)
+Related: [{{label:workspace.aiProviders}}](guide:window.settingsProviders), [Where Phoenix connects](guide:topic.footprint#contacts)
 
 ## Keeping it safe {#checklist}
 
@@ -109,7 +112,7 @@ Related: [What Pass-Through Opens](guide:topic.passThrough)
 
 ## If something goes wrong {#emergency}
 
-If a key leaks, rotate it. The old value stops working straight away. The app needs the new one. Rotating also cancels the approvals apps queued with the key. Revoke a key you no longer use.
+If a key leaks, rotate it. The old value stops working straight away, so give the new one to every app that uses the key. Rotating also signs out every app that uses OAuth with the key and cancels the approvals that apps and Agent Chat queued with it. Revoke a key you no longer use.
 
 If one signed-in app is the problem, remove its sign-in in the key's OAuth settings. That cancels the approvals it asked for, and the key's other apps keep working.
 
@@ -117,7 +120,11 @@ If an agent misbehaves, turn on the [{{label:settings.killSwitchCard}}](guide:to
 
 ## Removing Phoenix completely {#removing}
 
-Deleting the integration revokes the keys, erases every AI provider account, and unlinks Phoenix from Assist, the Voice Agent, AI Task, and the decision provider. It keeps other settings, logs, and archived keys. It also restores any log level that an agent raised for a set time, straight away. To remove Phoenix's data too, use **{{label:settings.wipeCoreLabel}}** first.
+Deleting the integration revokes the keys and erases every AI provider account. Assist, the Voice Agent, AI Task, and the decision provider lose their link to Phoenix. Any log level that an agent raised for a set time goes back straight away.
+
+Deleting the integration also removes every OAuth sign-in and the location data the Security Checkup downloaded. The Health Checkup loses its settings, results, exclusions, ignored findings, and {{label:health.placesTitle}}.
+
+Other settings, logs, and the keys in {{label:accessKeys.archivedTitle}} stay. To remove Phoenix's data too, use **{{label:settings.wipeCoreLabel}}** in {{label:settings.dataCard}} before you delete the integration.
 
 That leaves safety copies, the calendar change journal, dashboard resource records, and, unless you choose [{{label:settings.wipeMesaLabel}}](guide:window.settingsSafety#wipe-mesa), MESA profiles. After you delete the integration, delete any remaining files that start with `phoenix_mcp` in the `.storage` folder.
 

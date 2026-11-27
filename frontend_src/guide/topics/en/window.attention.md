@@ -7,7 +7,7 @@ Things Phoenix can't settle by itself. The window appears over the workspace whi
 
 An action that reached Home Assistant, but Phoenix never learned whether it worked. This happens when a conversation is cut off, an external app disconnects during a change, or Home Assistant restarts mid-action. It also happens when Agent Chat makes a change Phoenix can't confirm. The item names the access key, the tool, and when it started.
 
-Until you review it, that access key can't make any more changes, though it can still read. A calendar change with an unknown outcome is listed the same way.
+Until you review it, that access key can't make any more changes. Apps that connect with it can still use read tools. Agent Chat, the Voice Agent, and AI Task refuse every request with that key, even a question. A calendar change with an unknown outcome is listed the same way.
 
 A change Phoenix refused before writing anything isn't listed, and neither is one you rejected. An app that disconnects while it waits for your approval isn't listed either: the request stays in Approvals. While one of a key's changes is still running, Phoenix refuses its other changes until that one finishes. Reads carry on.
 

@@ -53,12 +53,12 @@ If the Voice Agent is no longer fully set up but Home Assistant kept Phoenix's a
 | 400 | `invalid_request` | `adminError.unknownFields` | A field isn't writable, such as `voice_agent_pipeline_id`. `message_params` has `fields`. |
 | 400 | `invalid_request` | `adminError.booleanRequired` | A boolean setting got another type. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.valueAllowed` | A choice setting got another value: `mesa_mode`, a style, a detail level, a routing mode, `audit_flush_interval`, or `audit_log_maxlen`. `message_params` has `field` and `values`. |
-| 400 | `invalid_request` | `adminError.integerRequired` | An integer setting got another type. `message_params` has `field`. |
+| 400 | `invalid_request` | `adminError.integerRequired` | `audit_flush_interval`, `audit_log_maxlen`, `agentcli_memory_chars`, `agentcli_max_iterations`, or `provider_catalog_refresh_hours` can't be read as an integer. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.routingLanguagesInvalid` | `command_routing_languages` names a language that isn't an installed Assist language. |
-| 400 | `invalid_request` | `adminError.conversationLimitInvalid` | A Conversation Log limit, `command_routing_timeout_ms`, `decision_timeout_ms`, or `decision_request_budget` is out of range. `message_params` has `field`, `min`, and `max`. |
-| 400 | `invalid_request` | `adminError.accessKeyIdOrNull` | An access key setting isn't a string or `null`. `message_params` has `field`. |
+| 400 | `invalid_request` | `adminError.conversationLimitInvalid` | A Conversation Log limit, `command_routing_timeout_ms`, `decision_timeout_ms`, or `decision_request_budget` isn't a JSON integer or is out of range. `message_params` has `field`, `min`, and `max`. |
+| 400 | `invalid_request` | `adminError.accessKeyIdOrNull` | `assist_bound_access_key_id` isn't a string or `null`. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | An access key setting doesn't name an active key. `message_params` has `field`. |
-| 400 | `invalid_request` | `adminError.stringOrNull` | A model setting isn't a string or `null`. `message_params` has `field`. |
+| 400 | `invalid_request` | `adminError.stringOrNull` | Another access key setting, or a provider, decision account, or model setting, isn't a string or `null`. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.configuredProviderRequired` | A provider setting names no existing account. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.decisionProviderRequired` | A decision feature was turned on with no decision account. |
 | 400 | `invalid_request` | `adminError.toolRoutingUnqualified` | A tool review mode was set to `advise` for a model with no qualified language. |
@@ -135,7 +135,7 @@ The panel has no control for these settings and values. Set them only through th
 - `agentcli_routing_shadow_enabled`: runs Agent Chat command recognition as observation only, while chat routing is off. Any change that sets either routing mode to `off` or `auto` turns it off.
 - `command_routing_languages`: the languages for `local_shadow`, `local`, `hybrid`, and background observation, from the installed Assist sentence languages plus `zh-Hans` and `zh-Hant`. `auto` uses every installed Assist language instead.
 - `command_routing_timeout_ms`: how long local recognition can take, in milliseconds.
-- `decision_shadow_enabled`: sends Voice Agent commands that recognition missed to the decision provider, as observation only. It works only with `voice_agent_routing_mode` `local` or `local_shadow`.
+- `decision_shadow_enabled`: sends Voice Agent commands that recognition missed to the decision provider, for observation only. It applies while `voice_agent_routing_mode` is `local` or `local_shadow`. `off` or `auto` in either routing mode ends it.
 
 The three tool review modes ask the decision provider to check each tool call the model proposes, before it runs. They are `agentcli_tool_routing_mode`, `voice_agent_tool_routing_mode`, and `ai_task_tool_routing_mode`.
 
@@ -171,10 +171,11 @@ A missing flag, or one that isn't a boolean, uses its default. So `{"confirm": "
 - Access keys, archived keys, entity hints, and every setting back to its default.
 - Every OAuth sign-in, with open sign-in periods and sign-ins waiting for approval.
 - Pending approvals. Phoenix dismisses their notifications and reports them resolved.
-- The audit log, the Conversation Log, version history, and the journal of agent writes with an unknown outcome.
+- The audit log, the Conversation Log, version history, and the agent writes with an unknown outcome that {{label:attention.title}} lists.
 - Routing statistics, the decision request count, the card catalog cache, and routing clarifications.
 - Rate limit counts, request counters, and notification markers.
 - Per-key sensors and expiry timers. Phoenix also puts back any integration log level an agent changed for a limited time.
+- Health Checkup data: reports, settings, exclusions, ignored findings, verdicts, Health access, and the usual sign-in places. A running scan stops.
 - The Phoenix Assist pipeline.
 
 Afterwards, Phoenix applies each changed default, such as MESA mode, the Voice Agent, AI Task, and the modules added to Home Assistant's pages. If the agent routes were off, Phoenix opens them.
