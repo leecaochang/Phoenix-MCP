@@ -17,8 +17,8 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.hassio import is_hassio
 
+from ..component_guard import supervisor_client
 from .context import ScanContext
 from .findings import Finding
 from .fixes import security_fix
@@ -35,15 +35,6 @@ _CORE_REPOSITORY = "core"
 _APPARMOR_OFF = "disable"
 # More apps than this are not read in one scan; the rest count as not checked.
 MAX_APPS = 100
-
-
-def supervisor_client(hass: HomeAssistant) -> Any | None:
-    """Home Assistant's Supervisor client, or None on an installation without the Supervisor."""
-    if not is_hassio(hass) or "hassio" not in hass.config.components:
-        return None
-    # Local: the client exists only where the Supervisor does, once its integration is loaded.
-    from homeassistant.components.hassio import get_supervisor_client
-    return get_supervisor_client(hass)
 
 
 def _value(field: Any) -> str:

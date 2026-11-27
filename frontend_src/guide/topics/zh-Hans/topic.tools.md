@@ -255,7 +255,7 @@
 - {{label:caps.cap_search.label}} 会搜索和描述实体、区域及其关联，比较某实体两个时间的状态或比较两个实体，并找出可用操作。它还会在密钥可读的范围内找出指向已不存在实体的引用。
 - {{label:caps.cap_registry_read.label}} 会列出区域、楼层、地点、设备、标签、自动化、脚本、场景和辅助元素。
 - {{label:caps.cap_traces.label}} 会读取自动化的运行方式。用到密钥无法读取的实体的步骤（包括经由变量）不显示任何值。设置以及 webhook 启动的运行所记录的内容还需要 {{label:caps.cap_automation_write.label}} 或 {{label:caps.cap_script_write.label}}。
-- {{label:caps.cap_diagnostics.label}} 会检查配置并读取系统健康状况、修复项、无线电网络和 ESPHome 概览。
+- {{label:caps.cap_diagnostics.label}} 会检查 Home Assistant 的配置并读取系统健康状况、修复项、已安装的应用、无线电网络和 ESPHome 概览。
 
 只有在 {{label:caps.cap_yaml_edit.label}} 不为拒绝访问时，配置检查才会指出文件和行号。
 

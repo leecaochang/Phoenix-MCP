@@ -44,7 +44,7 @@ from ..repair_text import async_issue_strings, issue_text
 from ..authoring_validation import (
     CONFIG_ERRORS, async_target_findings, async_template_refusal, async_validation_message, authoring_input_error,
 )
-from ..const import UPDATE_INSTALL_SERVICE, CAPABILITY_DENIED_REASONS, CAP_ALLOW, CAP_CONFIRM, CAP_DENY, DEVICE_LIST_DEFAULT_LIMIT, DEVICE_LIST_MAX_LIMIT, DUAL_GATE_SERVICES, MAX_COMPARE_LIST_VALUES, MAX_COMPARE_VALUE_CHARS, MAX_DANGLING_PATHS, MAX_CONFIG_CHECK_MESSAGES, MAX_SEARCH_QUERY_LEN, MAX_SEARCH_MEMBERS, MAX_SEARCH_MEMBER_CHECKS, MAX_SEARCH_MEMBER_ID_LEN, MESA_MODE_OFF, MUSIC_ASSISTANT_LIBRARY_SERVICES, STORAGE_HELPER_TYPES, NO_TARGET_SERVICES, RUNTIME_SERVICE_GUIDANCE, SCRIPT_ENTITY_SERVICES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_FUZZY_MATCH_CUTOFF, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_FIELDS_MAX, SERVICE_FIELD_MAX_DESCRIPTION, SERVICE_FIELD_MAX_OPTIONS, SERVICE_FIELD_VALUE_MAX_DEPTH, REDACTION_SENTINEL, REFERENCE_WARNING_MAX
+from ..const import UPDATE_INSTALL_SERVICE, CAPABILITY_DENIED_REASONS, CAP_ALLOW, CAP_CONFIRM, CAP_DENY, DEVICE_LIST_DEFAULT_LIMIT, DEVICE_LIST_MAX_LIMIT, DUAL_GATE_SERVICES, MAX_COMPARE_LIST_VALUES, MAX_COMPARE_VALUE_CHARS, MAX_DANGLING_PATHS, MAX_CONFIG_CHECK_MESSAGES, MAX_SEARCH_QUERY_LEN, MAX_SEARCH_MEMBERS, MAX_SEARCH_MEMBER_CHECKS, MAX_SEARCH_MEMBER_ID_LEN, MESA_MODE_OFF, MUSIC_ASSISTANT_LIBRARY_SERVICES, STORAGE_HELPER_TYPES, NO_TARGET_SERVICES, RUNTIME_SERVICE_GUIDANCE, SCRIPT_ENTITY_SERVICES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_FUZZY_MATCH_CUTOFF, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_FIELDS_MAX, SYSTEM_HEALTH_MAX_APPS, SERVICE_FIELD_MAX_DESCRIPTION, SERVICE_FIELD_MAX_OPTIONS, SERVICE_FIELD_VALUE_MAX_DEPTH, REDACTION_SENTINEL, REFERENCE_WARNING_MAX
 from ..consumer_identity import ConsumerIdentityIndex, IDENTITY_COVERAGE
 from ..household_authority import household_admin_access
 from ..audit import MAX_QUERY_LIMIT
@@ -88,7 +88,7 @@ from ..access_key_store import AccessKeyRecord
 from .. import yaml_includes
 from ..time_text import parse_datetime
 from .helper import _helper_config_entry
-from ..component_guard import require_component
+from ..component_guard import require_component, supervisor_client
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -2128,7 +2128,37 @@ async def _tool_get_system_health(
         "home_assistant_version": ha_version,
         "integrations": _redact_diagnostics(integrations),
     }
+    body.update(await _installed_apps(hass))
     return _tool_success(json.dumps(body, default=str)), "allowed", "get_system_health"
+
+
+async def _installed_apps(hass: HomeAssistant) -> dict[str, Any]:
+    """Each installed app's version, update and running state, on a Supervisor installation only.
+
+    The same fields Home Assistant's own app listing reads, from one call to the Supervisor. Off
+    the Supervisor nothing is added; a Supervisor that does not answer leaves apps_unavailable.
+    """
+    client = supervisor_client(hass)
+    if client is None:
+        return {}
+    try:
+        installed = await client.addons.list()
+    except Exception:  # an unreachable Supervisor is reported, never a failed call
+        _LOGGER.debug("The Supervisor's app list could not be read", exc_info=True)
+        return {"apps_unavailable": True}
+    ordered = sorted(installed, key=lambda app: (str(app.name).casefold(), str(app.slug)))
+    apps = [{
+        "name": _redact_diagnostics(str(app.name)),
+        "slug": str(app.slug),
+        "installed_version": app.version,
+        "latest_version": app.version_latest,
+        "update_available": bool(app.update_available),
+        "state": str(getattr(app.state, "value", app.state)),
+    } for app in ordered[:SYSTEM_HEALTH_MAX_APPS]]
+    result: dict[str, Any] = {"apps": apps}
+    if omitted := len(ordered) - len(apps):
+        result["apps_omitted"] = omitted
+    return result
 
 
 _REPAIR_SEVERITIES = frozenset({"critical", "error", "warning"})

@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import sys
 from types import ModuleType
+from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.hassio import is_hassio
 
 
 class ComponentNotLoaded(HomeAssistantError, ImportError):
@@ -42,3 +44,12 @@ def imported_module(name: str) -> ModuleType:
     if module is None:
         raise ComponentNotLoaded(f"{name} is not imported.")
     return module
+
+
+def supervisor_client(hass: HomeAssistant) -> Any | None:
+    """Home Assistant's Supervisor client, or None on an installation without the Supervisor."""
+    if not is_hassio(hass) or "hassio" not in hass.config.components:
+        return None
+    # Local: the client exists only where the Supervisor does, once its integration is loaded.
+    from homeassistant.components.hassio import get_supervisor_client
+    return get_supervisor_client(hass)

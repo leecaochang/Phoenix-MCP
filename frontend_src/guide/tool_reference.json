@@ -4776,7 +4776,7 @@
   },
   {
    "name": "get_system_health",
-   "description": "Get Home Assistant system health: version and per-integration health info (secret-keyed values and embedded credentials are redacted).",
+   "description": "Get Home Assistant system health: version and per-integration health info (secret-keyed values and embedded credentials are redacted). On a Supervisor installation, apps lists each installed app (formerly add-on) with its name, slug, installed_version, latest_version, update_available and state (started, stopped, error, unknown); apps_unavailable is true when the Supervisor does not answer.",
    "inputSchema": {
     "type": "object",
     "properties": {},

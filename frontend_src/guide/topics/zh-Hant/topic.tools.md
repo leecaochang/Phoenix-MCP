@@ -255,7 +255,7 @@
 - {{label:caps.cap_search.label}}會搜尋和描述實體、分區及其關聯方式，比較實體在兩個時間點的狀態或兩個實體，並找出可用的操作。它也會在金鑰可讀取的範圍內找出指向已不存在實體的參照。
 - {{label:caps.cap_registry_read.label}}會列出分區、樓層、區域、裝置、分類、自動化、腳本、場景和輔助項目。
 - {{label:caps.cap_traces.label}}會讀取自動化的執行方式。用到金鑰無法讀取的實體的步驟（包括經由變數）不顯示任何值。設定以及 webhook 啟動的執行所記錄的內容還需要 {{label:caps.cap_automation_write.label}} 或 {{label:caps.cap_script_write.label}}。
-- {{label:caps.cap_diagnostics.label}}會檢查設定並讀取系統健康狀況、修復項、無線網路和 ESPHome 概覽。
+- {{label:caps.cap_diagnostics.label}}會檢查 Home Assistant 的設定並讀取系統健康狀況、修復項、已安裝的應用程式、無線網路和 ESPHome 概覽。
 
 只有在{{label:caps.cap_yaml_edit.label}}不是拒絕存取時，設定檢查才會指出檔案和行號。
 

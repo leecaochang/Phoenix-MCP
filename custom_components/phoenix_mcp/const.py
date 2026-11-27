@@ -1690,6 +1690,8 @@ LOCATION_REGISTRY_FIELDS = frozenset({
 
 # Bound public configuration-check summaries; raw validation prose stays in HA.
 MAX_CONFIG_CHECK_MESSAGES = 50
+# Installed apps get_system_health lists on a Supervisor installation; the rest are counted.
+SYSTEM_HEALTH_MAX_APPS = 100
 
 # Resolved approval history is bounded; unresolved effects retain their evidence.
 APPROVAL_HISTORY_LIMIT = 500

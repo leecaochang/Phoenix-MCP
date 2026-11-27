@@ -183,8 +183,10 @@ async def test_missing_repository_names_fall_back_to_the_slug(hass: HomeAssistan
 
 
 async def test_no_client_without_the_supervisor_or_before_its_integration_loads(hass: HomeAssistant, monkeypatch):
-    monkeypatch.setattr(apps, "is_hassio", lambda _hass: False)
+    from custom_components.phoenix_mcp import component_guard
+
+    monkeypatch.setattr(component_guard, "is_hassio", lambda _hass: False)
     assert apps.supervisor_client(hass) is None
-    monkeypatch.setattr(apps, "is_hassio", lambda _hass: True)
+    monkeypatch.setattr(component_guard, "is_hassio", lambda _hass: True)
     assert "hassio" not in hass.config.components
     assert apps.supervisor_client(hass) is None

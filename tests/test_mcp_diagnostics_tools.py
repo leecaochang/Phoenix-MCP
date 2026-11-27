@@ -725,3 +725,80 @@ class TestDiagnostics:
         assert body["valid"] is False
         assert body["errors"][0]["message"].startswith("Configuration validation failed")
         assert "bad yaml" not in json.dumps(body)
+
+
+# Installed apps --------------------------------------------------------------------------------
+
+def _supervisor_apps(monkeypatch, client):
+    """Point get_system_health at a Supervisor client, as on a Supervisor installation."""
+    from custom_components.phoenix_mcp.tools import discovery
+
+    monkeypatch.setattr(discovery, "supervisor_client", lambda _hass: client)
+
+
+def _apps_client(rows=None, *, error=None):
+    """A client answering with the Supervisor's own app list, parsed by its client's model."""
+    from pathlib import Path
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from aiohasupervisor.models import InstalledAddon
+
+    fixture = json.loads((Path(__file__).parent / "fixtures" / "supervisor" / "apps.json").read_text())
+    listed = [InstalledAddon.from_dict(row) for row in (rows if rows is not None else fixture["addons"])]
+    return SimpleNamespace(addons=SimpleNamespace(list=AsyncMock(return_value=listed, side_effect=error))), fixture
+
+
+async def test_system_health_lists_each_installed_app(hass, monkeypatch):
+    """Name, slug, both versions, update and running state, sorted by name, as Core's own listing gives them."""
+    _, fixture = _apps_client([])
+    # One app behind and stopped, so a swapped field cannot pass.
+    rows = [{**row, "version_latest": "7.2.0", "update_available": True, "state": "stopped"}
+            if row["slug"] == "core_mosquitto" else row for row in fixture["addons"]]
+    client, _ = _apps_client(rows)
+    _supervisor_apps(monkeypatch, client)
+    content, outcome, _ = await _call("get_system_health", {}, _access_key(cap_diagnostics="allow"), hass)
+    assert outcome == "allowed"
+    body = _json(content)
+    assert {"name": "Mosquitto broker", "slug": "core_mosquitto", "installed_version": "7.1.3",
+            "latest_version": "7.2.0", "update_available": True, "state": "stopped"} in body["apps"]
+    expected = sorted(rows, key=lambda row: (row["name"].casefold(), row["slug"]))
+    assert body["apps"] == [{
+        "name": row["name"], "slug": row["slug"], "installed_version": row["version"],
+        "latest_version": row["version_latest"], "update_available": row["update_available"], "state": row["state"],
+    } for row in expected]
+    assert "apps_omitted" not in body and "apps_unavailable" not in body
+
+
+async def test_system_health_has_no_apps_off_the_supervisor(hass, monkeypatch):
+    _supervisor_apps(monkeypatch, None)
+    body = _json((await _call("get_system_health", {}, _access_key(cap_diagnostics="allow"), hass))[0])
+    assert "apps" not in body and "apps_unavailable" not in body
+
+
+async def test_system_health_says_when_the_supervisor_does_not_answer(hass, monkeypatch):
+    client, _ = _apps_client(error=RuntimeError("supervisor down"))
+    _supervisor_apps(monkeypatch, client)
+    content, outcome, _ = await _call("get_system_health", {}, _access_key(cap_diagnostics="allow"), hass)
+    assert outcome == "allowed"
+    body = _json(content)
+    assert body["apps_unavailable"] is True and "apps" not in body
+
+
+async def test_system_health_counts_apps_past_its_limit(hass, monkeypatch):
+    from custom_components.phoenix_mcp.tools import discovery
+
+    client, _ = _apps_client()
+    _supervisor_apps(monkeypatch, client)
+    monkeypatch.setattr(discovery, "SYSTEM_HEALTH_MAX_APPS", 2)
+    body = _json((await _call("get_system_health", {}, _access_key(cap_diagnostics="allow"), hass))[0])
+    assert len(body["apps"]) == 2
+    assert body["apps_omitted"] == len(client.addons.list.return_value) - 2
+
+
+async def test_system_health_apps_need_diagnostics(hass, monkeypatch):
+    client, _ = _apps_client()
+    _supervisor_apps(monkeypatch, client)
+    _, outcome, _ = await _call("get_system_health", {}, _access_key(cap_diagnostics="deny"), hass)
+    assert outcome == "denied"
+    client.addons.list.assert_not_called()

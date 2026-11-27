@@ -39,6 +39,7 @@ COVERED: dict[str, tuple[str, ...]] = {
     "search__search": ("search_entities", "list_devices", "list_areas", "list_labels",
                        "list_automations", "list_scripts", "list_scenes"),
     "system_health__get_system_info": ("get_system_health",),
+    "hassio__get_apps": ("get_system_health",),
     "llm__GetDateTime": ("llm__GetDateTime",),
     "automation__list_automations": ("list_automations",),
     "automation__get_config": ("get_automation",),
@@ -104,11 +105,6 @@ ABSENT: dict[str, str] = {
     "config__configure_flow": (
         "answers the steps of any flow config__start_flow or a discovery started; Phoenix answers "
         "only the flows its own tools start, each behind its capability and approval"
-    ),
-    "hassio__get_apps": (
-        "lists every installed app with its version, update and running state; get_system_health "
-        "reports each app's name and version (Supervisor's system health), but not whether it runs "
-        "or has an update"
     ),
 }
 
