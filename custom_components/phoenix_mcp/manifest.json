@@ -2,7 +2,7 @@
   "domain": "phoenix_mcp",
   "name": "Phoenix MCP",
   "after_dependencies": ["assist_pipeline", "backup", "blueprint", "bluetooth", "cloud", "conversation", "esphome", "http", "logger", "lovelace", "mqtt", "network", "recorder", "repairs", "template", "trace", "usb", "zha"],
-  "categories": ["ai_voice", "other_ecosystems"],
+  "categories": ["ai_voice", "other_ecosystems", "diy_makers"],
   "codeowners": ["@leecaochang"],
   "config_flow": true,
   "dependencies": ["frontend"],

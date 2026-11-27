@@ -287,6 +287,7 @@ async def test_expand_target_resolves_device_area_floor_label(hass: HomeAssistan
 
     # area_id: entities of devices in the area count, UNLESS the entity is
     # assigned its own (different) area; a directly-assigned entity counts too.
+    ar.async_get(hass).async_create("Somewhere else")  # Core refuses an area it does not have
     ent_reg.async_update_entity(second.entity_id, area_id="somewhere_else")
     direct = ent_reg.async_get_or_create(
         "switch", "test_integration", "u3", suggested_object_id="rack_plug")
@@ -543,6 +544,7 @@ async def test_get_entity_device_maps_to_the_owning_device(hass: HomeAssistant):
         "lock", "demo", "uid_lock", device_id=device.id, suggested_object_id="front",
         original_name="Front lock",
     )
+    ar.async_get(hass).async_create("Hallway")  # Core refuses an area it does not have
     er.async_get(hass).async_update_entity(entry.entity_id, area_id="hallway")
 
     get_device = _build_get_entity_device(hass)
@@ -611,6 +613,7 @@ async def test_device_layer_tightens_and_scope_only_breaks_ties(hass: HomeAssist
         "lock", "demo", "uid_rank", device_id=device.id, suggested_object_id="rank",
         original_name="Rank lock",
     )
+    ar.async_get(hass).async_create("Hallway")  # Core refuses an area it does not have
     er.async_get(hass).async_update_entity(entry.entity_id, area_id="hallway")
     runtime = await async_setup_mesa(hass, "advisory")
 

@@ -15,7 +15,7 @@ from pathlib import Path
 
 import homeassistant.components
 import pytest
-from homeassistant.const import KEY_DATA_LOGGING
+from homeassistant.const import KEY_DATA_LOGGING, MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import llm as ha_llm
 from homeassistant.setup import async_setup_component
@@ -40,6 +40,40 @@ COVERED: dict[str, tuple[str, ...]] = {
                        "list_automations", "list_scripts", "list_scenes"),
     "system_health__get_system_info": ("get_system_health",),
     "llm__GetDateTime": ("llm__GetDateTime",),
+    "automation__list_automations": ("list_automations",),
+    "automation__get_config": ("get_automation",),
+    "script__list_scripts": ("list_scripts",),
+    "script__get_config": ("get_script",),
+    "scene__list_scenes": ("list_scenes",),
+    "scene__get_config": ("get_scene",),
+    "blueprint__list_blueprints": ("list_blueprints",),
+    "blueprint__get_blueprint": ("get_blueprint",),
+    "trace__list_traces": ("get_automation_traces",),
+    "trace__get_trace": ("get_automation_traces",),
+    "config__get_area_settings": ("describe_area", "list_areas"),
+    "config__create_area": ("set_area_or_floor",),
+    "config__update_area_settings": ("set_area_or_floor",),
+    "config__delete_area": ("set_area_or_floor",),
+    "config__get_floor_settings": ("list_floors",),
+    "config__create_floor": ("set_area_or_floor",),
+    "config__update_floor_settings": ("set_area_or_floor",),
+    "config__delete_floor": ("set_area_or_floor",),
+    "config__get_label_settings": ("list_labels",),
+    "config__create_label": ("set_label_or_category",),
+    "config__update_label_settings": ("set_label_or_category",),
+    "config__delete_label": ("set_label_or_category",),
+    "config__get_device_settings": ("get_device",),
+    "config__update_device_settings": ("set_device",),
+    "config__get_entity_settings": ("describe_entity",),
+    "config__update_entity_settings": ("set_entity",),
+    "config__remove_entity": ("delete_entity",),
+    "config__get_core_config": ("get_config",),
+    "energy__get_preferences": ("get_energy_config",),
+    "energy__update_preferences": ("edit_energy_config",),
+    "history__search_statistics": ("search_statistics",),
+    "repairs__get_issues": ("get_repairs",),
+    "repairs__start_fix_flow": ("fix_repair",),
+    "repairs__configure_fix_flow": ("fix_repair",),
 }
 
 # Admin tools with no Phoenix counterpart, and why.
@@ -56,7 +90,45 @@ ABSENT: dict[str, str] = {
         "reads raw Core, Supervisor and app logs at every level; Phoenix reads only the scrubbed "
         "WARNING-and-above system log (get_logs), as raw logs are unscoped whole-home text"
     ),
+    "config__update_core_config": (
+        "changes the home's name, location, units, time zone and currency, which every entity, "
+        "statistic and automation reads; Phoenix reads them (get_config) but never writes them"
+    ),
+    "config__start_flow": (
+        "starts any config flow, mainly setting up a new integration from a form that takes hosts "
+        "and credentials; Phoenix runs only the flows of an entry an access key covers "
+        "(reconfigure_integration, set_integration_subentry, fix_repair) and of helpers (create_helper)"
+    ),
+    "config__configure_flow": (
+        "answers the steps of any flow config__start_flow or a discovery started; Phoenix answers "
+        "only the flows its own tools start, each behind its capability and approval"
+    ),
+    "config__get_flows_in_progress": (
+        "lists discovered devices and reauthentication flows waiting for an answer, which "
+        "config__configure_flow completes; Phoenix does not set up integrations, and "
+        "list_integrations already marks an entry that needs a new sign-in"
+    ),
+    "hassio__get_apps": (
+        "lists every installed app with its version, update and running state; get_system_health "
+        "reports each app's name and version (Supervisor's system health), but not whether it runs "
+        "or has an update"
+    ),
 }
+
+# Admin tools Core added in 2026.12: a Core without them is not missing an entry.
+SINCE_2026_12 = frozenset({
+    "automation__list_automations", "automation__get_config", "script__list_scripts", "script__get_config",
+    "scene__list_scenes", "scene__get_config", "blueprint__list_blueprints", "blueprint__get_blueprint",
+    "trace__list_traces", "trace__get_trace", "config__get_area_settings", "config__create_area",
+    "config__update_area_settings", "config__delete_area", "config__get_floor_settings", "config__create_floor",
+    "config__update_floor_settings", "config__delete_floor", "config__get_label_settings", "config__create_label",
+    "config__update_label_settings", "config__delete_label", "config__get_device_settings",
+    "config__update_device_settings", "config__get_entity_settings", "config__update_entity_settings",
+    "config__remove_entity", "config__get_core_config", "energy__get_preferences", "energy__update_preferences",
+    "history__search_statistics", "repairs__get_issues", "repairs__start_fix_flow", "repairs__configure_fix_flow",
+    "config__update_core_config", "config__start_flow", "config__configure_flow", "config__get_flows_in_progress",
+    "hassio__get_apps",
+})
 
 
 def _phoenix_tools() -> set[str]:
@@ -103,7 +175,10 @@ async def test_every_admin_tool_is_covered_or_explained(admin_tools):
 async def test_the_map_has_no_stale_entries(admin_tools):
     assert not set(COVERED) & set(ABSENT), "a tool is both covered and absent"
     assert all(reason.strip() for reason in ABSENT.values()), "every ABSENT entry needs a reason"
-    gone = sorted((set(COVERED) | set(ABSENT)) - admin_tools)
+    gone = set(COVERED) | set(ABSENT)
+    if (MAJOR_VERSION, MINOR_VERSION) < (2026, 12):
+        gone -= SINCE_2026_12
+    gone = sorted(gone - admin_tools)
     assert not gone, f"the map names tools the admin LLM API no longer offers: {gone}"
     ours = _phoenix_tools()
     missing = sorted({tool for tools in COVERED.values() for tool in tools} - ours)

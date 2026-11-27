@@ -315,9 +315,13 @@ def _core_states(domain: str) -> set[str]:
     return {STATE_ON, STATE_OFF}
 
 
+# States a supported older Core still reports: media players left standby in Core 2026.12.
+_RETIRED_STATES = {"media_player": {"standby"}}
+
+
 @pytest.mark.parametrize("domain", sorted(COMMAND_SUMMARY_STATES))
 def test_summary_states_are_states_core_reports(domain) -> None:
-    assert set(COMMAND_SUMMARY_STATES[domain]) - _core_states(domain) == set()
+    assert set(COMMAND_SUMMARY_STATES[domain]) - _core_states(domain) - _RETIRED_STATES.get(domain, set()) == set()
 
 
 def test_mesa_cover_classes_are_core_device_classes() -> None:

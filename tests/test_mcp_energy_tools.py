@@ -701,7 +701,8 @@ async def test_energy_restore_uses_owned_snapshot_and_verifies_readback(hass: Ho
         if command == "energy/get_prefs":
             return json.loads(json.dumps(current))
         assert command == "energy/save_prefs"
-        current = json.loads(json.dumps(payload))
+        # Core stores what its save schema makes of the payload, as the real manager does.
+        current = {**current, **json.loads(json.dumps(validate_ws_payload(_hass, command, payload)))}
         return {}
 
     runtime = _data()
@@ -715,11 +716,12 @@ async def test_energy_restore_uses_owned_snapshot_and_verifies_readback(hass: Ho
     assert outcome == "allowed"
     assert resource == "restore_configuration"
     assert body["status"] == "verified"
-    assert current == desired
+    # The stored form of the snapshot: Core 2026.12 drops the grid's cost_adjustment_day.
+    assert current == validate_ws_payload(hass, "energy/save_prefs", desired)
     record = runtime.config_recovery.get(body["recovery_id"])
     assert record["phase"] == "verified"
     assert record["before"]["preferences"] == {key: [] for key in ("energy_sources", "device_consumption", "device_consumption_water")}
-    assert record["source"] == snapshot
+    assert record["source"] == _energy_recovery_snapshot(current)
 
 
 async def test_agent_restore_receipt_accepts_energy_owned_record(hass: HomeAssistant) -> None:

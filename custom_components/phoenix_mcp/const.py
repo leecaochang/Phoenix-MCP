@@ -411,6 +411,7 @@ BUILTIN_CARD_TYPES = frozenset({
     "energy-grid-neutrality-gauge", "energy-sankey", "energy-self-sufficiency-gauge",
     "energy-solar-consumed-gauge", "energy-solar-graph", "energy-sources-table",
     "energy-usage-graph", "energy-water-graph", "water-flow-sankey", "water-sankey",
+    "gas-flow-sankey", "gas-sankey", "timer-list",
 })
 # A Voice model call that has sent nothing after this long is abandoned and the
 # speaker hears that the provider is too slow, instead of waiting out the

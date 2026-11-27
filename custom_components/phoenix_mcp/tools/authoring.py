@@ -34,7 +34,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.core import Context, State
 
 from ..authoring_validation import (
-    async_template_refusal, async_validation_message, authoring_input_error, validation_message,
+    CONFIG_ERRORS, async_template_refusal, async_validation_message, authoring_input_error, validation_message,
 )
 from ..const import APPROVAL_REVIEWED_HASH_KEY, CAP_DENY, DOMAIN, TRACE_SCOPE_MAX_DEPTH
 from ..template_scope import HelperScopeError, caller_template_strings, is_template, template_entities
@@ -541,7 +541,7 @@ async def _config_validation_error(
 ) -> tuple[dict, str, str] | None:
     """Run an HA config validator; return an error triple, or None when the config validates.
 
-    vol.Invalid and HomeAssistantError are the caller's error, answered with bounded value-free
+    vol.Invalid, Core's ValidationErrors and HomeAssistantError are the caller's error, answered with bounded value-free
     guidance. Anything else is logged with a traceback and reported as internal.
     """
     # Calling HA drift or a Phoenix bug a validation failure would send the agent to rewrite a
@@ -550,7 +550,7 @@ async def _config_validation_error(
     try:
         if await validator(hass, config_key, config) is None:
             return _tool_error(invalid_message), "invalid_request", tool_name
-    except vol.Invalid as exc:
+    except CONFIG_ERRORS as exc:
         # Names a trigger or condition key Core has not registered, with its closest matches.
         return _tool_error(await async_validation_message(hass, domain, config, exc)), "invalid_request", tool_name
     except HomeAssistantError:

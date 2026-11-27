@@ -25,8 +25,23 @@ from .template_render import TemplateRenderError, TemplateWorkerBusyError, async
 from .template_scope import caller_template_strings
 from .yaml_includes import TAG_STRING_REFUSAL, contains_tag_strings
 
+try:
+    # Core 2026.12 collects every error of an automation or script config in one exception.
+    from homeassistant.helpers.validation_errors import ValidationErrors, iter_validation_errors
+except ImportError:
+    ValidationErrors = None
+    iter_validation_errors = None
+try:
+    from probatio import VirtualPathComponent
+except ImportError:
+    VirtualPathComponent = None  # type: ignore[assignment,misc]
+
 if TYPE_CHECKING:
     from .data import PhoenixData
+
+# What a Core config validator raises for the caller's config: the exception classes an
+# authoring tool projects with validation_message.
+CONFIG_ERRORS: tuple[type[Exception], ...] = (vol.Invalid,) + ((ValidationErrors,) if ValidationErrors else ())
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -63,20 +78,40 @@ def expected_shape(domain: str) -> str:
     return 'Expected shape: script_id="my_script", config={"sequence": [{"delay": "00:00:01"}]}.'
 
 
+def _located_errors(error: Exception | None) -> list[tuple[Exception | None, list]]:
+    """Each single error with its path from the config's root.
+
+    A ValidationErrors record carries its own whole path; the path of its exception is not used.
+    """
+    if ValidationErrors is not None and isinstance(error, ValidationErrors):
+        located = []
+        for info in iter_validation_errors(error):
+            path = list(info.path)
+            # A trailing group is not a key of the config: the error is about its parent.
+            if path and VirtualPathComponent is not None and isinstance(path[-1], VirtualPathComponent):
+                path.pop()
+            located.append((info.exception, path))
+        return located
+    if isinstance(error, vol.MultipleInvalid):
+        return [(item, list(item.path)) for item in error.errors]
+    return [(error, list(error.path) if isinstance(error, vol.Invalid) else [])]
+
+
 def validation_message(
-    domain: str, error: vol.Invalid | None = None, extra: Iterable[str] = (), *, path_offset: int = 0,
+    domain: str, error: Exception | None = None, extra: Iterable[str] = (), *, path_offset: int = 0,
 ) -> str:
     """Project error classes and paths, never validator text or input values.
 
-    ``extra`` carries Phoenix's own findings; ``path_offset`` skips a wrapping schema's path
-    parts.
+    ``error`` is a vol.Invalid or, from Core 2026.12, a ValidationErrors; any other error, such
+    as a HomeAssistantError record, is an invalid value. ``extra`` carries Phoenix's own findings;
+    ``path_offset`` skips a wrapping schema's path parts.
     """
     findings = []
-    errors = error.errors if isinstance(error, vol.MultipleInvalid) else [error]
-    for item in errors[:AUTHORING_MAX_ERRORS]:
+    errors = _located_errors(error)
+    for item, item_path in errors[:AUTHORING_MAX_ERRORS]:
         path = "config"
         if item is not None:
-            for part in item.path[path_offset:path_offset + AUTHORING_MAX_PATH_DEPTH]:
+            for part in item_path[path_offset:path_offset + AUTHORING_MAX_PATH_DEPTH]:
                 if isinstance(part, vol.Marker):
                     part = part.schema
                 if type(part) is int and 0 <= part <= 100000:
@@ -103,7 +138,7 @@ def validation_message(
 
 
 async def async_validation_message(
-    hass: HomeAssistant, domain: str, config: Any, error: vol.Invalid | None = None
+    hass: HomeAssistant, domain: str, config: Any, error: Exception | None = None
 ) -> str:
     """Project a Core validation failure, naming every unregistered key."""
     return validation_message(domain, error, await async_unknown_key_findings(hass, config))

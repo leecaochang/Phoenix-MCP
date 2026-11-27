@@ -364,3 +364,22 @@ async def test_an_unverified_energy_version_restore_is_reported_as_unverified(ha
     assert json.loads(response.text)["message_key"] == "adminError.restoreUnverified"
     assert [r.id for r in data.versions.list_recent()] == [record.id]
     assert data.config_recovery.records()[0]["phase"] == "partial"
+
+
+async def test_a_gas_device_is_reachable_on_a_core_that_keeps_one(hass: HomeAssistant, energy) -> None:
+    """Core 2026.12's gas device list is addressed like the electricity and water lists."""
+    from homeassistant.components.energy.data import EnergyManager
+
+    if "device_consumption_gas" not in EnergyManager.default_preferences():
+        pytest.skip("this Home Assistant keeps no gas devices")
+    hass.states.async_set("sensor.stove_gas", "1", {"unit_of_measurement": "m³"})
+    await async_ws_command(hass, "energy/save_prefs", {
+        "device_consumption_gas": [{"stat_consumption": "sensor.stove_gas", "name": "Stove"}]})
+    data = _data()
+    result = await _edit(hass, _key(cap_energy_write="allow"), data, {"kind": "device_name", "name": "Stove"},
+                         {"name": "Range"}, op="rename_device")
+    body = _body(result)
+    assert result[1] == "allowed", body
+    stored = await async_ws_command(hass, "energy/get_prefs", {})
+    assert stored["device_consumption_gas"] == [{"stat_consumption": "sensor.stove_gas", "name": "Range"}]
+    assert body["device_consumption_gas"] == stored["device_consumption_gas"]

@@ -122,3 +122,21 @@ async def test_several_sources_of_one_type_all_count(hass: HomeAssistant, meters
     one, two = (await _usage(hass, meters))["usage"], (await _usage(hass, meters, prefs))["usage"]
     extra = next(row["change"] for row in two["sources"] if row["statistic"] == "sensor.workshop")
     assert two["electricity_used"]["value"] == round(one["electricity_used"]["value"] + extra, 4)
+
+
+async def test_a_battery_measured_per_direction_counts_like_one_measured_in_total(
+    hass: HomeAssistant, meters: datetime,
+) -> None:
+    """Core 2026.12 measures a battery per direction; the home's use sums the same either way."""
+    directions = {**PREFS, "energy_sources": [*PREFS["energy_sources"][:2], {
+        "type": "battery", "stat_energy_to_home": "sensor.battery_out", "stat_energy_from_grid": "sensor.battery_in"}]}
+    total, split = (await _usage(hass, meters))["usage"], (await _usage(hass, meters, directions))["usage"]
+    assert split["electricity_used"] == total["electricity_used"]
+    assert {(row["measured"], row["statistic"]) for row in split["sources"] if row["type"] == "battery"} == {
+        ("discharged", "sensor.battery_out"), ("charged", "sensor.battery_in")}
+
+
+async def test_a_gas_device_is_marked_gas(hass: HomeAssistant, meters: datetime) -> None:
+    prefs = {**PREFS, "device_consumption": [], "device_consumption_gas": [{"stat_consumption": "sensor.workshop"}]}
+    devices = (await _usage(hass, meters, prefs))["usage"]["devices"]
+    assert [(row["statistic"], row["gas"], row["water"]) for row in devices] == [("sensor.workshop", True, False)]

@@ -840,11 +840,15 @@ class TestDescribeRegistryOnlyEntity:
             device_id=reg_env["hub"].id, suggested_object_id="disabled_describe",
             original_name="Disabled Describe", original_device_class="outlet",
         )
+        # Core refuses a label it does not have.
+        from homeassistant.helpers import label_registry as lr
+
+        lr.async_get(hass).async_create("Safe label")
         entry = ent_reg.async_update_entity(
             entry.entity_id,
             disabled_by=er.RegistryEntryDisabler.USER,
             hidden_by=er.RegistryEntryHider.USER,
-            labels={"safe-label"},
+            labels={"safe_label"},
             categories={"scope": "safe-category"},
         )
         content, outcome, _ = await _call(
@@ -858,7 +862,7 @@ class TestDescribeRegistryOnlyEntity:
         assert body["registry"]["disabled_by"] == "user"
         assert body["registry"]["hidden_by"] == "user"
         assert body["registry"]["device_id"] == reg_env["hub"].id
-        assert body["registry"]["labels"] == ["safe-label"]
+        assert body["registry"]["labels"] == ["safe_label"]
         assert body["registry"]["categories"] == {"scope": "safe-category"}
         assert body["registry"]["name_source"] == "integration"
         assert set(body["registry"]) == {

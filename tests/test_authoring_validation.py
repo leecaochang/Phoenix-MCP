@@ -171,13 +171,13 @@ async def _core_rejection(hass, domain, config):
     from homeassistant.exceptions import HomeAssistantError
 
     from custom_components.phoenix_mcp.authoring_validation import (
-        async_validation_message,
+        CONFIG_ERRORS, async_validation_message,
     )
 
     validator = automation_validator if domain == "automation" else script_validator
     try:
         await validator(hass, "phoenix_mcp_validate", config)
-    except vol.Invalid as err:
+    except CONFIG_ERRORS as err:
         return await async_validation_message(hass, domain, config, err), err
     except HomeAssistantError as err:
         return await async_validation_message(hass, domain, config), err
@@ -283,3 +283,67 @@ def test_legacy_key_sets_match_core_alias_tables():
 
     assert authoring_validation._LEGACY_TRIGGER_KEYS == set(trigger._PLATFORM_ALIASES)
     assert authoring_validation._BUILTIN_CONDITION_KEYS == set(condition._PLATFORM_ALIASES)
+
+
+def _validation_errors(*records):
+    """A Core 2026.12 ValidationErrors of (exception, path) records; skipped on older Core."""
+    module = pytest.importorskip("homeassistant.helpers.validation_errors")
+    return module.ValidationErrors(module.ValidationErrorInfo(exc, path) for exc, path in records)
+
+
+def test_validation_errors_records_are_projected_by_their_own_paths():
+    """Each record's whole path locates it; the path inside its exception is not used."""
+    from homeassistant.exceptions import HomeAssistantError
+
+    error = _validation_errors(
+        (vol.RequiredFieldInvalid("token=secret is required", path=["ignored"]), ("conditions", 1, "target")),
+        (vol.Invalid("Invalid trigger 'sensor.hidden_vault' specified"), ("triggers", 0)),
+        (HomeAssistantError("Integration 'batery' not found"), ("actions", 2, "condition")),
+        (vol.TypeInvalid("expected str"), ("alias",)),
+    )
+    text = validation_message("automation", error)
+    assert "config.conditions[1].target is required." in text
+    assert "config.triggers[0] has an invalid value or structure." in text
+    assert "config.actions[2].condition has an invalid value or structure." in text
+    assert "config.alias has the wrong type." in text
+    assert "ignored" not in text
+    assert "secret" not in text and "hidden_vault" not in text and "batery" not in text and "Invalid trigger" not in text
+
+
+def test_validation_errors_are_capped():
+    """Collected errors give one finding each, within the error cap."""
+    text = validation_message("automation", _validation_errors(
+        *((vol.Invalid("bad"), ("triggers", index)) for index in range(AUTHORING_MAX_ERRORS + 2))))
+    assert text.count("has an invalid value or structure") == AUTHORING_MAX_ERRORS
+    assert "Additional validation errors omitted" in text
+    assert f"config.triggers[{AUTHORING_MAX_ERRORS - 1}]" in text
+
+
+def test_validation_errors_trailing_group_names_its_parent():
+    """A probatio group at the end of a path is not a config key; the error is about the parent."""
+    probatio = pytest.importorskip("probatio")
+    group = getattr(probatio, "VirtualPathComponent", None)
+    if group is None:
+        pytest.skip("this probatio has no path groups")
+    inclusive = probatio.Schema({probatio.Inclusive("before", "window"): str, probatio.Inclusive("after", "window"): str})
+    try:
+        inclusive({"before": "x"})
+    except probatio.Invalid as err:
+        located = [item for item in (err.errors if isinstance(err, probatio.MultipleInvalid) else [err])]
+    else:
+        pytest.skip("this probatio accepts a partial inclusive group")
+    records = [(item, ("conditions", 0, *item.path)) for item in located]
+    assert any(isinstance(path[-1], group) for _, path in records), records
+    text = validation_message("automation", _validation_errors(*records))
+    assert "config.conditions[0] has an invalid value or structure." in text
+    assert "[field]" not in text
+
+
+async def test_core_validation_errors_reach_the_tool_reply(hass):
+    """validate_automation_or_script projects Core's collected errors, not a bare failure."""
+    if not hasattr(pytest.importorskip("homeassistant.helpers.validation_errors"), "ValidationErrors"):
+        pytest.skip("this Home Assistant raises the first error only")
+    text, err = await _core_rejection(hass, "automation", {"triggers": [{"trigger": "time"}], "actions": [{"delay": "not a duration"}]})
+    assert type(err).__name__ == "ValidationErrors"
+    assert "config.triggers[0]" in text and "config.actions[0]" in text
+    assert "not a duration" not in text

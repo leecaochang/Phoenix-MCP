@@ -227,33 +227,38 @@ async def test_energy_recovery_admits_a_dead_statistic_but_not_an_out_of_scope_e
 # YAML-mode dashboards
 
 
+YAML_BOARD = "yaml-board"
+
+
 @pytest.fixture
 async def yaml_dashboard(hass, hass_admin_user):
+    """A dashboard from lovelace: dashboards:, the only YAML dashboard Core 2026.12 still has."""
     Path(hass.config.path("secrets.yaml")).write_text("cam_url: https://cam.example/stream/s3cr3tvalue\n")
-    Path(hass.config.path("ui-lovelace.yaml")).write_text(
+    Path(hass.config.path("yaml-board.yaml")).write_text(
         "title: T\nviews:\n  - title: V\n    cards:\n      - type: picture\n        image: !secret cam_url\n"
     )
-    assert await async_setup_component(hass, "lovelace", {"lovelace": {"mode": "yaml"}})
+    assert await async_setup_component(hass, "lovelace", {"lovelace": {"dashboards": {
+        YAML_BOARD: {"mode": "yaml", "filename": "yaml-board.yaml", "title": "Y"}}}})
 
 
 async def test_a_yaml_dashboard_write_stores_no_resolved_secret(hass, yaml_dashboard):
     key, data = _key(cap_lovelace_write="allow"), _runtime()
-    config = {"views": []}
-    result = await lovelace._execute_set_dashboard_config({"config": config}, key, hass, data)
+    args = {"url_path": YAML_BOARD, "config": {"views": []}}
+    result = await lovelace._execute_set_dashboard_config(args, key, hass, data)
     assert result[1] == "invalid_request" and "YAML-mode" in result[0]["content"][0]["text"]
     assert data.config_recovery.records() == []
-    diff = await lovelace._build_diff_set_dashboard_config({"config": config}, key, hass)
+    diff = await lovelace._build_diff_set_dashboard_config(args, key, hass)
     assert "s3cr3tvalue" not in json.dumps(diff, default=str)
 
 
 async def test_card_and_patch_writes_refuse_a_yaml_dashboard_before_any_snapshot(hass, yaml_dashboard):
     key, data = _key(cap_lovelace_write="allow"), _runtime()
-    refused = await lovelace._dashboard_card_current({}, hass, "delete_dashboard_card")
+    refused = await lovelace._dashboard_card_current({"url_path": YAML_BOARD}, hass, "delete_dashboard_card")
     assert isinstance(refused, tuple) and "YAML-mode" in refused[0]["content"][0]["text"]
-    args = {"view_index": 0, "card_index": 0}
+    args = {"url_path": YAML_BOARD, "view_index": 0, "card_index": 0}
     diff = await lovelace._build_diff_dashboard_card(args, "delete", key, hass)
     assert "s3cr3tvalue" not in json.dumps(diff, default=str)
-    changes = {"changes": [{"op": "remove", "path": ["views", 0, "cards", 0]}]}
+    changes = {"url_path": YAML_BOARD, "changes": [{"op": "remove", "path": ["views", 0, "cards", 0]}]}
     diff = await lovelace._build_diff_patch_dashboard(changes, key, hass)
     assert "s3cr3tvalue" not in json.dumps(diff, default=str)
     assert data.config_recovery.records() == []
@@ -261,8 +266,8 @@ async def test_card_and_patch_writes_refuse_a_yaml_dashboard_before_any_snapshot
 
 async def test_restore_refuses_a_target_that_became_yaml_mode(hass, yaml_dashboard):
     key, data = _key(cap_lovelace_write="allow"), _runtime()
-    snapshot = lovelace._dashboard_layout_snapshot(None, {"views": []})
-    rid = await data.config_recovery.begin("dashboard_layout:lovelace", "dashboard_layout_write", key.id, snapshot)
+    snapshot = lovelace._dashboard_layout_snapshot(YAML_BOARD, {"views": []})
+    rid = await data.config_recovery.begin(f"dashboard_layout:{YAML_BOARD}", "dashboard_layout_write", key.id, snapshot)
     await data.config_recovery.mark(rid, "verified")
     data.config_recovery.leave(rid)
     result = await _tool_restore_configuration({"recovery_id": rid, "side": "before"}, key, hass, data)

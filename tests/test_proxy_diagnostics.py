@@ -74,12 +74,16 @@ async def _tool(hass: HomeAssistant, name: str, args: dict, key: AccessKeyRecord
 
 async def test_describe_entity_reports_a_transmitters_frequencies_and_modulations(hass: HomeAssistant) -> None:
     """kitchen_sink's own transmitter entity reports its range through describe_entity."""
-    from homeassistant.components.kitchen_sink.radio_frequency import DemoRadioFrequency
+    from homeassistant.components.kitchen_sink import radio_frequency as demo
     from homeassistant.components.radio_frequency import DATA_COMPONENT
 
     assert await async_setup_component(hass, "radio_frequency", {})
-    await hass.data[DATA_COMPONENT].async_add_entities(
-        [DemoRadioFrequency(unique_id="rf", device_name="RF Blaster", entity_name="Transmitter")])
+    if hasattr(demo, "DemoRadioFrequencyEntityDescription"):  # Core 2026.12 takes a description
+        transmitter = demo.DemoRadioFrequency(demo.DemoRadioFrequencyEntityDescription(
+            key="rf", name="Transmitter", device_name="RF Blaster"))
+    else:
+        transmitter = demo.DemoRadioFrequency(unique_id="rf", device_name="RF Blaster", entity_name="Transmitter")
+    await hass.data[DATA_COMPONENT].async_add_entities([transmitter])
     await hass.async_block_till_done()
     entity_id = next(iter(hass.states.async_entity_ids("radio_frequency")))
     body, outcome = await _tool(hass, "describe_entity", {"entity_id": entity_id}, _key())

@@ -50,16 +50,16 @@ from ..config_recovery import ConfigurationRecoveryError, safe_snapshot
 from ..recorder_queries import parse_recorder_window, read_statistic_window
 from ..request_authority import AuthorityChangedError, check_request_authority, write_boundary
 from ..ws_dispatch import WsCommandNotDispatchedError, WsDispatchError, async_ws_command, validate_ws_payload
-from ..component_guard import require_component
+from ..component_guard import ComponentNotLoaded, imported_module, require_component
 
 _LOGGER = logging.getLogger(__name__)
 
 
-# The three top-level keys of HA's EnergyPreferences. device_consumption_water is
-# NotRequired upstream, so an instance configured before it existed returns two
-# keys rather than three; every one of them is emitted here so a caller never has
-# to distinguish "no water devices" from "this HA is too old to have the key".
-_PREFS_KEYS = ("energy_sources", "device_consumption", "device_consumption_water")
+# The top-level keys of HA's EnergyPreferences. device_consumption_water and, from Core
+# 2026.12, device_consumption_gas are NotRequired upstream, so an instance configured before
+# they existed returns fewer keys; every one of them is emitted here so a caller never has to
+# distinguish "no water devices" from "this HA is too old to have the key".
+_PREFS_KEYS = ("energy_sources", "device_consumption", "device_consumption_water", "device_consumption_gas")
 
 # The two dispatch failures that both mean "there is no Energy configuration to
 # look at", which is an ANSWER (configured: false) rather than a failed read.
@@ -83,8 +83,13 @@ _NO_CONFIG_ERRORS = ("not_found", "not available")
 def _default_prefs() -> dict[str, Any]:
     """Return the empty preferences of a never-configured instance, as HA's EnergyManager does."""
     # Callers pair it with configured=False, so "never set up" differs from "set up, then everything
-    # removed".
-    return {key: [] for key in _PREFS_KEYS}
+    # removed". Core's own default, so a first save reads back with exactly the keys this Core keeps.
+    try:
+        manager = imported_module("homeassistant.components.energy.data").EnergyManager
+    except ComponentNotLoaded:
+        # Without the Energy integration nothing can be saved; these are the keys every Core keeps.
+        return {key: [] for key in _PREFS_KEYS[:3]}
+    return copy.deepcopy(dict(manager.default_preferences()))
 
 
 def _referenced_entities(prefs: Any, _depth: int = 0) -> list[str]:
@@ -164,7 +169,10 @@ async def _tool_get_energy_config(
 _SOURCE_METERS: dict[Any, dict[str, str]] = {
     "grid": {"stat_energy_from": "imported", "stat_energy_to": "exported"},
     "solar": {"stat_energy_from": "produced"},
-    "battery": {"stat_energy_from": "discharged", "stat_energy_to": "charged"},
+    # Measured in total, or from Core 2026.12 per direction, from the battery's point of view.
+    "battery": {"stat_energy_from": "discharged", "stat_energy_to": "charged",
+                "stat_energy_to_home": "discharged", "stat_energy_to_grid": "discharged",
+                "stat_energy_from_grid": "charged", "stat_energy_from_solar": "charged"},
     "gas": {"stat_energy_from": "used"},
     "water": {"stat_energy_from": "used"},
 }
@@ -217,6 +225,7 @@ async def _energy_usage(
                     state = hass.states.get(entry["stat_consumption"])
                     devices.append({"name": entry.get("name") or (state.name if state is not None else None),
                                     "statistic": entry["stat_consumption"], "water": key.endswith("_water"),
+                                    "gas": key.endswith("_gas"),
                                     "change": value, "unit": unit})
     check_request_authority()
     usage: dict[str, Any] = {"range": {"start": start.isoformat(), "end": end.isoformat()},
@@ -398,10 +407,10 @@ def _is_external_statistic(value: str) -> bool:
     return ":" in value
 
 
-# The prefs keys holding device_consumption entries. Both are searched when
-# addressing or replacing, so a water device is reachable; add_device writes to
+# The prefs keys holding device_consumption entries. All are searched when
+# addressing or replacing, so a water or gas device is reachable; add_device writes to
 # the electricity list, which is what "individual device" means on the dashboard.
-_DEVICE_KEYS = ("device_consumption", "device_consumption_water")
+_DEVICE_KEYS = ("device_consumption", "device_consumption_water", "device_consumption_gas")
 
 
 def _find_device(prefs: dict, statistic: str, device_name: str) -> tuple[str, int]:
@@ -645,7 +654,10 @@ def _apply_op(prefs: dict, args: dict, access_key: AccessKeyRecord, hass: HomeAs
         # The merged source, not the caller's fields alone, is what Core's schema
         # judges: an update supplying only a price meets the meter already there.
         existing.update(fields)
+        source = existing
         action = "update"
+    if source_type == "battery":
+        _check_battery_total(source)
     return new, {
         "op": f"set_source.{action}",
         "source_type": source_type,
@@ -654,18 +666,37 @@ def _apply_op(prefs: dict, args: dict, access_key: AccessKeyRecord, hass: HomeAs
     }
 
 
+def _check_battery_total(source: dict) -> None:
+    """Name the missing meter of a battery measured in total. Raises _OpError.
+
+    Core 2026.12 reports a half-set total only by its group name, and a battery measured per
+    direction (set up in Home Assistant) has no total meters to name.
+    """
+    try:
+        directions = getattr(imported_module("homeassistant.components.energy.const"), "BATTERY_DIRECTIONS", ())
+    except ComponentNotLoaded:
+        directions = ()
+    if any(energy_key in source for energy_key, _ in directions):
+        return
+    total = ("stat_energy_from", "stat_energy_to")
+    missing = [field for field in total if not source.get(field)]
+    if len(missing) == 1:
+        raise _OpError(
+            f"A battery needs both stat_energy_from (discharge) and stat_energy_to (charge); {missing[0]} is missing."
+        )
+
+
 def _verify_structure(before: dict, after: dict, op: str) -> None:
     """Refuse a result that changed more than the operation is allowed to change.
 
     The backstop for HA's full-replace semantics, catching an _apply_op bug before it reaches the
     wire. Counts suffice: every op has an exact effect on list lengths.
     """
-    def counts(prefs: dict) -> tuple[int, int, int]:
-        return tuple(len(prefs.get(key) or []) for key in _PREFS_KEYS)  # type: ignore[return-value]
+    def counts(prefs: dict) -> tuple[int, int]:
+        return len(prefs.get("energy_sources") or []), sum(len(prefs.get(key) or []) for key in _DEVICE_KEYS)
 
-    sources_before, elec_before, water_before = counts(before)
-    sources_after, elec_after, water_after = counts(after)
-    devices_before, devices_after = elec_before + water_before, elec_after + water_after
+    sources_before, devices_before = counts(before)
+    sources_after, devices_after = counts(after)
 
     if op in ("replace_statistic", "set_source.update", "rename_device"):
         allowed = sources_after == sources_before and devices_after == devices_before

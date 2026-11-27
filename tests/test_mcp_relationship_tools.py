@@ -424,6 +424,10 @@ class TestRelationshipSelectors:
     async def test_label_scope(self, hass, rel_env):
         from homeassistant.helpers import entity_registry as er_mod
 
+        from homeassistant.helpers import label_registry as lr_mod
+
+        # Core refuses a label it does not have.
+        lr_mod.async_get(hass).async_create("critical")
         er_mod.async_get(hass).async_update_entity("light.kitchen", labels={"critical"})
         content, outcome, _ = await _call(
             "get_relationships", {"label": "critical"}, _access_key(), hass)

@@ -581,6 +581,8 @@ _LIBRARY_IDS = {
     "icloud": "media-source://icloud/entry/album/123",
     "image_upload": "media-source://image_upload/0f3c/original",
     "immich": "media-source://immich/entry|albums|1|asset|image/jpeg",
+    "indi_allsky": "media-source://indi_allsky/entry#images/night.jpg",
+    "shelly": "media-source://shelly/entry:clip-1",
     "synology_dsm": "media-source://synology_dsm/entry/0_0/1_2",
     "system_bridge": "media-source://system_bridge/entry~~documents~~tax.pdf",
     "xbox": "media-source://xbox/xuid/screenshots/1",
@@ -606,7 +608,8 @@ def test_every_private_core_source_has_a_sample_id():
     """Every core source not judged open, a picture or a recording one is private, ai_task aside."""
     core = {path.parent.name for path in (Path(homeassistant.__file__).parent / "components").glob("*/media_source.py")}
     private = core - MEDIA_SOURCE_OPEN_DOMAINS - MEDIA_SOURCE_ENTITY_DOMAINS - MEDIA_SOURCE_RECORDING_DOMAINS
-    assert set(_LIBRARY_IDS) == private - {"ai_task"}
+    # A sample for a source an older Core lacks (shelly, indi_allsky before 2026.12) is kept.
+    assert set(_LIBRARY_IDS) & core == private - {"ai_task"}
 
 
 @pytest.mark.parametrize("media_id", [

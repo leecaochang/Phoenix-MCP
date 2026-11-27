@@ -37,13 +37,12 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.util.dt import as_utc, utcnow
 
-import voluptuous as vol
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.const import __version__ as ha_version
 
 from ..repair_text import async_issue_strings, issue_text
 from ..authoring_validation import (
-    async_target_findings, async_template_refusal, async_validation_message, authoring_input_error,
+    CONFIG_ERRORS, async_target_findings, async_template_refusal, async_validation_message, authoring_input_error,
 )
 from ..const import UPDATE_INSTALL_SERVICE, CAPABILITY_DENIED_REASONS, CAP_ALLOW, CAP_CONFIRM, CAP_DENY, DEVICE_LIST_DEFAULT_LIMIT, DEVICE_LIST_MAX_LIMIT, DUAL_GATE_SERVICES, MAX_COMPARE_LIST_VALUES, MAX_COMPARE_VALUE_CHARS, MAX_DANGLING_PATHS, MAX_CONFIG_CHECK_MESSAGES, MAX_SEARCH_QUERY_LEN, MAX_SEARCH_MEMBERS, MAX_SEARCH_MEMBER_CHECKS, MAX_SEARCH_MEMBER_ID_LEN, MESA_MODE_OFF, MUSIC_ASSISTANT_LIBRARY_SERVICES, STORAGE_HELPER_TYPES, NO_TARGET_SERVICES, RUNTIME_SERVICE_GUIDANCE, SCRIPT_ENTITY_SERVICES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_FUZZY_MATCH_CUTOFF, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_FIELDS_MAX, SERVICE_FIELD_MAX_DESCRIPTION, SERVICE_FIELD_MAX_OPTIONS, SERVICE_FIELD_VALUE_MAX_DEPTH, REDACTION_SENTINEL, REFERENCE_WARNING_MAX
 from ..consumer_identity import ConsumerIdentityIndex, IDENTITY_COVERAGE
@@ -3663,7 +3662,7 @@ async def _tool_validate_automation_or_script(
         if result is None:
             valid = False
             errors.append("Config failed schema validation.")
-    except vol.Invalid as exc:
+    except CONFIG_ERRORS as exc:
         valid = False
         errors.append(await async_validation_message(hass, cfg_type, config, exc))
     except HomeAssistantError:

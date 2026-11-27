@@ -138,3 +138,46 @@ async def test_conversation_ingress_forwards_only_ha_origin(hass, satellite_home
     assert answer.call_args.kwargs['satellite_id'] == h.satellite.entity_id
     assert answer.call_args.kwargs['device_id'] == h.device.id
     assert answer.call_args.kwargs['include_review_hint'] is False
+
+
+@pytest.mark.parametrize("sentence", [
+    "turn on the lamp", "turn on the lights", "turn on the lights in the garage", "turn on the lamp in the garage",
+    "turn on the lamp in the kitchen", "is the lamp on", "turn on the kitchen lamp", "turn on the lamp in the attic",
+])
+async def test_reading_choice_matches_core_default_agent(hass, sentence):
+    """Phoenix picks the reading Core's own default agent would handle, on the real recognizer."""
+    from homeassistant.components.conversation import default_agent
+    from homeassistant.components.conversation.agent_manager import async_get_agent
+    from homeassistant.components.conversation.const import HOME_ASSISTANT_AGENT
+    from homeassistant.components.conversation.models import ConversationInput
+    from homeassistant.core import Context
+    from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
+    from homeassistant.setup import async_setup_component
+    from pytest_homeassistant.common import MockConfigEntry
+    from custom_components.phoenix_mcp.routing.intent_recognition import reading_to_try
+
+    core_choice = getattr(default_agent, "_get_debug_result", None)
+    if core_choice is None:
+        pytest.skip("this Home Assistant returns one reading")
+    config = MockConfigEntry(domain="test_integration")
+    config.add_to_hass(hass)
+    areas = ar.async_get(hass)
+    kitchen, garage = areas.async_create("Kitchen"), areas.async_create("Garage")
+    areas.async_create("Attic")
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=config.entry_id, identifiers={("test", "sat")})
+    dr.async_get(hass).async_update_device(device.id, area_id=kitchen.id)
+    satellite = er.async_get(hass).async_get_or_create("assist_satellite", "test", "sat", config_entry=config,
+                                                       device_id=device.id)
+    for unique_id, name, area in (("a", "Lamp", kitchen), ("b", "Kitchen lamp", garage), ("c", "Ceiling", garage)):
+        entry = er.async_get(hass).async_get_or_create("light", "test", unique_id, original_name=name)
+        er.async_get(hass).async_update_entity(entry.entity_id, area_id=area.id)
+        hass.states.async_set(entry.entity_id, "off", {"friendly_name": name})
+    assert await async_setup_component(hass, "homeassistant", {})
+    assert await async_setup_component(hass, "conversation", {})
+    await hass.async_block_till_done()
+    agent = async_get_agent(hass, HOME_ASSISTANT_AGENT)
+    user_input = ConversationInput(text=sentence, context=Context(), conversation_id=None, device_id=device.id,
+                                   satellite_id=satellite.entity_id, language="en", agent_id=HOME_ASSISTANT_AGENT)
+    readings = await agent.async_recognize_intents(user_input, strict_intents_only=True)
+    assert readings
+    assert reading_to_try(hass, readings, kitchen.id) is core_choice(hass, readings, kitchen)[0]
