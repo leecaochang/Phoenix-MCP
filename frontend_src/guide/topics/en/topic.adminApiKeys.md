@@ -66,7 +66,7 @@ Most endpoints answer with the key's record. It never contains the key itself.
 
 ### Capability fields {#capability-fields}
 
-Each key has these 32 fields. Each takes `deny`, `allow`, or `confirm`, but only the fields marked Yes accept `confirm`.
+Each key has these 33 fields. Each takes `deny`, `allow`, or `confirm`, but only the fields marked Yes accept `confirm`.
 
 | Field | Accepts `confirm` | Capability |
 |---|---|---|

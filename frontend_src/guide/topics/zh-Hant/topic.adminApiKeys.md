@@ -66,7 +66,7 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 
 ### 能力欄位 {#capability-fields}
 
-每個金鑰都有這 32 個欄位。每個欄位接受 `deny`、`allow` 或 `confirm`，但只有標記為「是」的欄位接受 `confirm`。
+每個金鑰都有這 33 個欄位。每個欄位接受 `deny`、`allow` 或 `confirm`，但只有標記為「是」的欄位接受 `confirm`。
 
 | 欄位 | 接受 `confirm` | 能力 |
 |---|---|---|

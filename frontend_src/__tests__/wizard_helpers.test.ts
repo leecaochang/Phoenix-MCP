@@ -142,6 +142,10 @@ describe("buildAgentTabs", () => {
     // Claude Code sits in the Claude tab, and the ChatGPT desktop app in the ChatGPT tab; the commands carry the HTTPS address and no header.
     const codes = (key: string) => tabs.find((t) => t.key === key)!.blocks.map((b) => b.code).filter(Boolean);
     expect(codes("claude")).toEqual(["claude mcp add --transport http phoenix https://ha.example/api/phoenix-mcp"]);
+    // With a key, each key gets its own server name, as its key setup does, so a second key does not replace the first.
+    const keyed = (key: string) => buildOAuthTabs("https://ha.example/api/phoenix-mcp", "home_2").find((t) => t.key === key)!.blocks;
+    expect(keyed("claude").map((b) => b.code).filter(Boolean)).toEqual(["claude mcp add --transport http phx-home-2 https://ha.example/api/phoenix-mcp"]);
+    expect(keyed("chatgpt").map((b) => b.code).filter(Boolean)).toEqual(["codex mcp add phx-home-2 --url https://ha.example/api/phoenix-mcp"]);
     // The Codex CLI (0.148 and later) signs in with OpenAI's client document; its command carries no key.
     expect(codes("chatgpt")).toEqual(["codex mcp add phoenix --url https://ha.example/api/phoenix-mcp"]);
     // VS Code says how many tools it takes in one request.

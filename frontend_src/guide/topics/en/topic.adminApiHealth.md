@@ -158,4 +158,6 @@ An `address` without a `user_id` answers `invalid_request` with `adminError.heal
 
 ## Approval messages {#approval-messages}
 
-If less than 2 minutes of your Health access remain, approving a fix answers `conflict` with `adminError.approvalHealthEnding`, and Phoenix cancels the request without running it. Approving a fix that maps the Zigbee mesh or the Matter network needs 7 minutes left. A fix that turns on Zigbee2MQTT's offline reporting needs 5. Extend your access before you approve.
+If less than 2 minutes of your Health access remain, approving a fix answers `conflict` with `adminError.approvalHealthEnding`, and Phoenix cancels the request without running it.
+
+Approving a fix that maps the Zigbee mesh or the Matter network needs 7 minutes left. Turning on Zigbee2MQTT's offline reporting needs 5 minutes, and a Z-Wave fix, a device re-interview, or a fix from Repairs needs 4. Extend your access before you approve.

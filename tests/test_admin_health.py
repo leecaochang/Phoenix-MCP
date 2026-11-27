@@ -16,6 +16,7 @@ from custom_components.phoenix_mcp.admin import health as admin_health
 from custom_components.phoenix_mcp.admin.health import (
     PhoenixAdminHealthExclusionsView, PhoenixAdminHealthGrantView, PhoenixAdminHealthIgnoreView,
     PhoenixAdminHealthPlacesView, PhoenixAdminHealthReportView, PhoenixAdminHealthScanView, PhoenixAdminHealthSettingsView,
+    PhoenixAdminHealthVerdictView,
 )
 from custom_components.phoenix_mcp.audit import AuditLog
 from custom_components.phoenix_mcp.const import DOMAIN
@@ -204,3 +205,24 @@ async def test_cancelling_ends_access_only_when_it_stops_a_running_scan(hass, he
             response = await view.delete(make_admin_request())
         assert _body(response)["cancelled"] is True
         assert [call.args[0] for call in ended.await_args_list] == ["other-admin", "admin-user-id"]
+
+
+async def test_removing_an_ignore_or_a_verdict_and_cancelling_a_scan_are_audited(hass, health):
+    """Each DELETE that changes something writes an admin audit row; one that finds nothing writes none."""
+    store, manager = health.health_store, health.health
+    store.add_scan({"findings": [{"ref": "hf_a", "fingerprint": "fp", "section": "logs"}]})
+    store.ignores["hf_a"] = {"mode": "always"}
+    store.verdicts["hf_a"] = {"verdict": "expected"}
+
+    def recorded() -> list[str]:
+        return [call.kwargs["resource"] for call in health.audit.record.call_args_list]
+
+    await _view(PhoenixAdminHealthIgnoreView, hass).delete(make_admin_request(), ref="hf_a")
+    await _view(PhoenixAdminHealthVerdictView, hass).delete(make_admin_request(), ref="hf_a")
+    await _view(PhoenixAdminHealthIgnoreView, hass).delete(make_admin_request(), ref="hf_a")
+    await _view(PhoenixAdminHealthScanView, hass).delete(make_admin_request())
+    assert recorded() == ["health/ignore/remove", "health/verdict/remove"]
+    with patch.object(manager, "scan_running", return_value=True), patch.object(manager, "cancel_scan", return_value=True), \
+            patch.object(manager, "async_end", AsyncMock()):
+        await _view(PhoenixAdminHealthScanView, hass).delete(make_admin_request())
+    assert recorded()[-1] == "health/scan/cancel"

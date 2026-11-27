@@ -31,7 +31,7 @@ With more than one network, the agent asks you which one to make preferred. Fix 
 
 Phoenix builds Matter findings from the map the Matter server keeps, without contacting the devices. They name Thread routers other devices depend on, devices with only weak links, and devices the Matter server can't reach while their entities still show values.
 
-If there's no map, or it's more than 30 days old, Phoenix reports the Matter network as not mapped. To map it, select **{{label:health.mapMatter}}** and approve the request while at least five minutes of Health access are left. Mapping asks every Matter device for its neighbors, so the Thread mesh is busier while it runs.
+If there's no map, or it's more than 30 days old, Phoenix reports the Matter network as not mapped. To map it, select **{{label:health.mapMatter}}** and approve the request while at least seven minutes of Health access are left. Mapping asks every Matter device for its neighbors, so the Thread mesh is busier while it runs.
 
 ## Z-Wave {#zwave}
 

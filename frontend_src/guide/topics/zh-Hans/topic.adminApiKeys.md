@@ -66,7 +66,7 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 
 ### 能力字段 {#capability-fields}
 
-每个密钥都有这 32 个字段。每个字段接受 `deny`、`allow` 或 `confirm`，但只有标记为“是”的字段接受 `confirm`。
+每个密钥都有这 33 个字段。每个字段接受 `deny`、`allow` 或 `confirm`，但只有标记为“是”的字段接受 `confirm`。
 
 | 字段 | 接受 `confirm` | 能力 |
 |---|---|---|

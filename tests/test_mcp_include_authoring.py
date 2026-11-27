@@ -297,14 +297,14 @@ class TestAutomationSplitLayout:
 
         _, outcome, _ = await _call_tool(
             "edit_automation",
-            {"automation_id": "ui", "config": dict(AUTOMATION_CFG, alias="UI2"), "expected_hash": content_hash(yi.read_entry(str(env), "automation", "ui"))},
+            {"automation_id": "ui", "config": dict(AUTOMATION_CFG, alias="Second UI"), "expected_hash": content_hash(yi.read_entry(str(env), "automation", "ui"))},
             access_key, hass, MagicMock(),
         )
         assert outcome == "allowed"
         assert changed_files(before, snapshot(env)) == {"automations.yaml"}
         text = read(env, "automations.yaml")
         assert text.startswith("# keep me\n")
-        assert "alias: UI2" in text
+        assert "alias: Second UI" in text
 
     @pytest.mark.parametrize("configuration,directories", [
         pytest.param("default_config:\nfrontend:\n", (), id="unrouted"),

@@ -1,7 +1,7 @@
 ---
 { "id": "workspace.settings", "title": "设置工作区", "order": 60, "keywords": ["选项", "偏好", "配置"] }
 ---
-适用于整个 Phoenix 的设置，分布在六个窗口中。选择一个窗口或其中某项设置，即可在指南中阅读相关说明。
+适用于整个 Phoenix 的设置，分布在七个窗口中。选择一个窗口或其中某项设置，即可在指南中阅读相关说明。
 
 - [{{label:workspace.aiProviders}}](guide:window.settingsProviders)：Phoenix 使用的 AI 账户，以及可选的{{label:routing.providerSection}}
 - [{{label:settings.agentcliCard}}](guide:window.settingsChat)：Agent Chat 的行为方式

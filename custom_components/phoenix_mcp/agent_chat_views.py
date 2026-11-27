@@ -41,7 +41,8 @@ from .catalog_text import LocalizedReason
 from .home_companion import is_companion
 from .net_guard import ip_is_blocked
 from .routing.routing_tables import (
-    DECISION_AZURE_API_PATH, DECISION_CLOUDFLARE_ACCOUNT_ID, DECISION_THRESHOLD_MAX, DECISION_THRESHOLD_MIN,
+    DECISION_AZURE_API_PATH, DECISION_CLOUDFLARE_ACCOUNT_ID, DECISION_FIXED_MODELS, DECISION_THRESHOLD_MAX,
+    DECISION_THRESHOLD_MIN,
 )
 from .llm.accounts import (
     _catalog_of, _default_base_url, _default_model, _get_secret_store, _provider_catalog,
@@ -620,8 +621,9 @@ class PhoenixAgentCliProvidersView(PhoenixView):
             decision_models, error = await _checked_decision_models(provider, session, body.get("model"), rid)
             if error is not None:
                 return error
-            if kind == "local_decision":
-                # A listed model may still not answer decisions; one question proves it does.
+            if kind == "local_decision" or kind in DECISION_FIXED_MODELS:
+                # A listed model may still not answer decisions, and a fixed list proves no key:
+                # one question proves the account decides.
                 ok, reason = await provider.validate(session)
                 if not ok:
                     return _err("invalid_request", f"Connection failed: {reason}", 400, rid,

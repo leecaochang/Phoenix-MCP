@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 import inspect
 import logging
+import shutil
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import timedelta
@@ -1302,6 +1303,11 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
         await async_remove_content_hash_key(hass)
     except Exception:  # removal retires credentials regardless
         _LOGGER.exception("Phoenix MCP: could not remove the content hash key during removal")
+    try:
+        # Phoenix's cache folder holds only downloaded location data; a new setup downloads it again.
+        await hass.async_add_executor_job(shutil.rmtree, hass.config.cache_path(DOMAIN), True)
+    except Exception:  # removal retires credentials regardless
+        _LOGGER.exception("Phoenix MCP: could not remove the cache folder during removal")
     await async_wipe_agentcli_secrets(hass)
 
 

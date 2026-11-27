@@ -563,6 +563,17 @@ async def test_removal_forgets_the_tracked_assist_pipeline(hass, enable_custom_i
     assert remove.await_args.args[1].store is data.store
 
 
+async def test_removal_deletes_the_downloaded_location_data(hass, enable_custom_integrations):
+    """Complete removal leaves no Phoenix data behind, the cache folder with DB-IP's files included."""
+    entry, _data = await _setup(hass)
+    folder = Path(hass.config.cache_path("phoenix_mcp", "geo"))
+    folder.mkdir(parents=True)
+    (folder / "country.mmdb").write_bytes(b"data")
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert not Path(hass.config.cache_path("phoenix_mcp")).exists()
+
+
 def test_every_first_party_import_in_setup_runs_off_the_event_loop():
     """A local import outside the list first executes on the event loop."""
     tree = ast.parse(Path(phoenix.__file__).read_text(encoding="utf-8"))

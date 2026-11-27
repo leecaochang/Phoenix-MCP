@@ -64,7 +64,7 @@ Approving while the kill switch is on cancels the request instead, except for a 
 
 Phoenix cancels a Health Checkup's requests when its Health access ends or you turn off {{label:settings.healthLabel}}. They are also cancelled when a later scan no longer finds the problem they would fix.
 
-If you approve one with less than two minutes of Health access left, Phoenix cancels it and runs nothing, so no fix outlasts your Health access. A Zigbee network map needs 7 minutes left. A Matter network map, or turning on Zigbee2MQTT's offline reporting, needs 5.
+If you approve one with less than two minutes of Health access left, Phoenix cancels it and runs nothing, so no fix outlasts your Health access. Mapping a Zigbee or Matter network needs 7 minutes left, and turning on Zigbee2MQTT's offline reporting needs 5. A Z-Wave fix, a device re-interview, or a fix from Repairs needs 4.
 
 If you reload or close the page, an approved action that's running carries on.
 

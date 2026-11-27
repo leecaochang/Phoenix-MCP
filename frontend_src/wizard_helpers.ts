@@ -252,8 +252,10 @@ export function buildAgentTabs(url: string, accessKey: string, accessKeyName: st
 // address, the one apps must use. Only clients that identify themselves with a Client ID
 // Metadata Document can sign in, since Phoenix has no dynamic registration; the Codex CLI,
 // Cursor, Gemini CLI and DeepSeek Harness can't, so they appear only with the key.
-export function buildOAuthTabs(url: string): AgentTab[] {
+export function buildOAuthTabs(url: string, accessKeyName?: string): AgentTab[] {
   const approve = t("wizard.oauthStepApprove");
+  // The key's own server name, as in its key setup, so an app can hold several keys side by side.
+  const server = accessKeyName ? mcpServerName(accessKeyName) : "phoenix";
   return [
     {
       // One tab for Claude: a connector added in Claude also reaches Claude Code on the same account.
@@ -265,8 +267,8 @@ export function buildOAuthTabs(url: string): AgentTab[] {
           t("wizard.oauthClaudeStep4"), approve] },
         { hint: t("wizard.oauthClaudeNote") },
         { title: t("wizard.oauthClaudeCodeTitle"), hint: t("wizard.oauthClaudeCodeNote"),
-          code: `claude mcp add --transport http phoenix ${shellArg(url)}` },
-        { steps: [t("wizard.oauthClaudeCodeStep1"), t("wizard.oauthClaudeCodeStep2"), approve] },
+          code: `claude mcp add --transport http ${server} ${shellArg(url)}` },
+        { steps: [t("wizard.oauthClaudeCodeStep1"), t("wizard.oauthClaudeCodeStep2", { server }), approve] },
       ],
     },
     {
@@ -280,7 +282,7 @@ export function buildOAuthTabs(url: string): AgentTab[] {
           t("wizard.oauthChatgptStep4"), approve] },
         { hint: t("wizard.oauthChatgptNote") },
         { title: t("wizard.oauthCodexAppTitle"), steps: [t("wizard.oauthCodexAppStep1"), t("wizard.oauthCodexAppStep2"), approve] },
-        { hint: t("wizard.oauthCodexCliNote"), code: `codex mcp add phoenix --url ${shellArg(url)}` },
+        { hint: t("wizard.oauthCodexCliNote", { server }), code: `codex mcp add ${server} --url ${shellArg(url)}` },
       ],
     },
     {
@@ -288,7 +290,7 @@ export function buildOAuthTabs(url: string): AgentTab[] {
       label: "VS Code",
       href: "https://code.visualstudio.com/docs/agent-customization/mcp-servers",
       blocks: [
-        { steps: [t("wizard.oauthVscodeStep1"), t("wizard.oauthVscodeStep2"), approve] },
+        { steps: [t("wizard.oauthVscodeStep1", { server }), t("wizard.oauthVscodeStep2"), approve] },
         { hint: t("wizard.oauthVscodeToolsNote") },
       ],
     },

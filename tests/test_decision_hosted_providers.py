@@ -1,4 +1,7 @@
 """Wire contracts and qualification boundaries of the hosted decision providers beside TypeSafe."""
+import json
+from unittest.mock import AsyncMock, patch
+
 import pytest
 from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
@@ -17,8 +20,9 @@ from custom_components.phoenix_mcp.routing.routing_tables import (
     DECISION_ROUTE_CHOICES, DECISION_SEQUENTIAL_EXECUTION_MODELS, DECISION_TYPESAFE_BASE_URL,
     DECISION_BATCH_EXECUTION_MODELS, DECISION_PERCENTAGE_EXECUTION_MODELS, DECISION_CONTEXT_EXECUTION_MODELS,
     DECISION_REFERENCE_EXECUTION_MODELS, DECISION_FOLLOWUP_EXECUTION_MODELS, DECISION_HOSTED_EXECUTION_MODELS,
-    DECISION_AZURE_BASE_URL, DECISION_AZURE_DEPLOYMENT,
+    DECISION_AZURE_BASE_URL, DECISION_AZURE_DEPLOYMENT, DECISION_FIXED_MODELS,
 )
+from tests.runtime_fixtures import make_admin_request, patch_readers
 
 ACCOUNT = "0123456789abcdef0123456789abcdef"
 # The act-now answer every first-message classify request also asks for.
@@ -649,3 +653,27 @@ async def test_an_integer_past_the_digit_limit_is_a_malformed_answer(socket_enab
         cfg = llm_accounts.ProviderConfig("typesafe", "m", str(server.make_url("")).rstrip("/"))
         with pytest.raises(DecisionError, match="^malformed$"):
             await DecisionProvider(cfg, "systemone").list_models(session)
+
+
+@pytest.mark.parametrize("kind", ["openai_decision", "opencode_decision", "gemini_decision", "cloudflare_decision"])
+async def test_adding_a_fixed_list_account_asks_one_decision_and_refuses_a_key_that_fails(kind, hass):
+    """A fixed model list proves no key, so Add asks one small decision before it stores the account."""
+    body = {"kind": kind, "api_key": "a-key", "account_id": ACCOUNT, "model": sorted(DECISION_FIXED_MODELS[kind])[0]}
+
+    async def add(answer):
+        store = llm_accounts.AgentCliStore(AsyncMock())
+        view = agent_chat_views.PhoenixAgentCliProvidersView()
+        view.hass = hass
+        with patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)), \
+                patch.object(DecisionProvider, "request_evaluation", answer):
+            response = await view.post(make_admin_request(body=json.dumps(body).encode()))
+        return response, store
+
+    refused = AsyncMock(side_effect=DecisionError("http_401"))
+    response, store = await add(refused)
+    assert response.status == 400, response.body
+    assert refused.await_count == 1 and not store.list_instances(), response.body
+    accepted = AsyncMock(return_value={"answers": {}})
+    response, store = await add(accepted)
+    assert response.status == 201, response.body
+    assert accepted.await_count == 1 and len(store.list_instances()) == 1

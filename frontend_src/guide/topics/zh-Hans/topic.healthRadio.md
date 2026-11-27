@@ -31,7 +31,7 @@ Thread 发现来自 Home Assistant 保存了凭据的 Thread 网络，以及它�
 
 Phoenix 根据 Matter 服务器保存的网络图生成 Matter 发现，不联系设备。这些发现会指出其他设备依赖的 Thread 路由器、只有弱链路的设备，以及 Matter 服务器无法连接但实体仍显示数值的设备。
 
-如果没有网络图，或网络图已超过 30 天，Phoenix 会报告 Matter 网络尚未绘制网络图。要绘制，请选择 **{{label:health.mapMatter}}**，并在健康检查访问至少还剩五分钟时批准请求。绘制时会询问每个 Matter 设备的相邻设备，因此运行期间 Thread 网状网络会更繁忙。
+如果没有网络图，或网络图已超过 30 天，Phoenix 会报告 Matter 网络尚未绘制网络图。要绘制，请选择 **{{label:health.mapMatter}}**，并在健康检查访问至少还剩七分钟时批准请求。绘制时会询问每个 Matter 设备的相邻设备，因此运行期间 Thread 网状网络会更繁忙。
 
 ## Z-Wave {#zwave}
 

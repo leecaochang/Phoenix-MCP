@@ -217,3 +217,73 @@ def test_count_guard_accepts_current_roles_and_ignores_attributes() -> None:
         f'<p>{counts["native"]} native tools plus {counts["additional"]} more.</p>'
         '<div title="900 tools"><script>const caption = "800 tools";</script></div>'
     ) == []
+
+
+# Counts and times the pages state outside the noun patterns above, each read from its owner.
+_SMALL = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9}
+_ZH_SMALL = {"二": 2, "两": 2, "兩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+GUIDE_TOPICS = ROOT / "frontend_src" / "guide" / "topics"
+
+
+def _number(text: str) -> int:
+    return int(text) if text.isdigit() else _SMALL.get(text.lower(), _ZH_SMALL.get(text, -1))
+
+
+def _settings_windows() -> int:
+    source = (ROOT / "frontend_src" / "shell" / "settingsIndex.ts").read_text(encoding="utf-8")
+    union = re.search(r"export type SettingsWindowId = ([^;]+);", source)
+    assert union, "SettingsWindowId moved"
+    return len(re.findall(r'"settings\w+"', union.group(1)))
+
+
+@pytest.mark.parametrize(("language", "pattern"), [
+    ("en", r"in (\w+) windows\."), ("zh-Hans", r"分布在(\S)个窗口中"), ("zh-Hant", r"分佈在(\S)個視窗中"),
+])
+def test_the_settings_page_counts_the_settings_windows(language, pattern):
+    text = (GUIDE_TOPICS / language / "workspace.settings.md").read_text(encoding="utf-8")
+    found = re.search(pattern, text)
+    assert found, f"{language}: the window count sentence moved"
+    assert _number(found.group(1)) == _settings_windows()
+
+
+@pytest.mark.parametrize(("language", "pattern"), [
+    ("en", r"Each key has these (\d+) fields"), ("zh-Hans", r"每个密钥都有这 (\d+) 个字段"),
+    ("zh-Hant", r"每個金鑰都有這 (\d+) 個欄位"),
+])
+def test_the_key_page_counts_every_capability_field(language, pattern):
+    text = (GUIDE_TOPICS / language / "topic.adminApiKeys.md").read_text(encoding="utf-8")
+    found = re.search(pattern, text)
+    assert found, f"{language}: the field count sentence moved"
+    assert int(found.group(1)) == len(CAPABILITY_NAMES)
+
+
+# Each statement of how much Health access a fix needs left, and the tools it speaks for.
+_MARGIN_CLAIMS = [
+    ("topic.adminApiHealth.md", r"If less than (\d+) minutes of your Health access remain", None),
+    ("topic.adminApiHealth.md", r"maps the Zigbee mesh or the Matter network needs (\d+) minutes", ["scan_radio_network"]),
+    ("topic.adminApiHealth.md", r"offline reporting needs (\d+) minutes", ["enable_zigbee_availability"]),
+    ("topic.adminApiHealth.md", r"a fix from Repairs needs (\d+)\.", ["rebuild_zwave_routes", "remove_zwave_failed_node",
+                                                                 "reinterview_radio_device", "fix_repair"]),
+    ("topic.approvalLifecycle.md", r"less than (\w+) minutes of Health access left", None),
+    ("topic.approvalLifecycle.md", r"Mapping a Zigbee or Matter network needs (\d+) minutes", ["scan_radio_network"]),
+    ("topic.approvalLifecycle.md", r"offline reporting needs (\d+)\.", ["enable_zigbee_availability"]),
+    ("topic.approvalLifecycle.md", r"a fix from Repairs needs (\d+)\.", ["rebuild_zwave_routes", "remove_zwave_failed_node",
+                                                                   "reinterview_radio_device", "fix_repair"]),
+    ("topic.healthRadio.md", r"Mapping starts only if at least (\w+) minutes", ["scan_radio_network"]),
+    ("topic.healthRadio.md", r"while at least (\w+) minutes of Health access are left", ["scan_radio_network"]),
+    ("topic.healthRadio.md", r"each need at least (\w+) minutes of Health access", ["rebuild_zwave_routes",
+                                                                                    "remove_zwave_failed_node",
+                                                                                    "reinterview_radio_device"]),
+]
+
+
+@pytest.mark.parametrize(("page", "pattern", "tools"), _MARGIN_CLAIMS)
+def test_every_health_access_margin_the_guide_states_matches_the_constant(page, pattern, tools):
+    """Typed minutes go stale when a timeout moves, and a fix approved too late is cancelled for good."""
+    from custom_components.phoenix_mcp.const import HEALTH_EXECUTION_MARGINS, HEALTH_GRANT_EXECUTION_MARGIN_SECONDS
+
+    found = re.search(pattern, (GUIDE / page).read_text(encoding="utf-8"))
+    assert found, f"{page}: the sentence moved; update this claim with it"
+    seconds = {HEALTH_EXECUTION_MARGINS[tool] for tool in tools} if tools else {HEALTH_GRANT_EXECUTION_MARGIN_SECONDS}
+    assert len(seconds) == 1, f"{page}: one figure stands for tools with different margins: {tools}"
+    assert _number(found.group(1)) * 60 == seconds.pop()

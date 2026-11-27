@@ -43,7 +43,9 @@ describe("external client connection instructions", () => {
     expect(screen.queryByRole("tab", { name: "Codex" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Claude Code" })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Claude" }));
-    expect(screen.getByRole("tabpanel")).toHaveTextContent("claude mcp add --transport http phoenix https://public.example/api/phoenix-mcp");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("claude mcp add --transport http phx-phone https://public.example/api/phoenix-mcp");
+    // The sign-in step names the same per-key server.
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("run /mcp, select phx-phone and choose to sign in.");
     // Switching method shows the key and its clients.
     fireEvent.click(screen.getByRole("button", { name: "Paste the Access Key" }));
     expect(document.body.textContent).toContain("phx_example");

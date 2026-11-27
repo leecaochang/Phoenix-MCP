@@ -222,6 +222,7 @@ class PhoenixAdminHealthScanView(PhoenixView):
         if cancelled:
             for user_id in dict.fromkeys(item for item in (owner, request[KEY_HASS_USER].id) if isinstance(item, str)):
                 await manager.async_end(user_id)
+            _audit_admin(self.hass, request, rid, "health/scan/cancel")
         return _ok({"cancelled": cancelled}, request_id=rid)
 
 
@@ -425,6 +426,8 @@ class PhoenixAdminHealthIgnoreView(PhoenixView):
             removed = store.ignores.pop(ref, None) is not None
             if removed:
                 await store.async_save()
+        if removed:
+            _audit_admin(self.hass, request, rid, "health/ignore/remove")
         return _ok({"ref": ref, "removed": removed}, request_id=rid)
 
 
@@ -464,6 +467,8 @@ class PhoenixAdminHealthVerdictView(PhoenixView):
             removed = store.verdicts.pop(ref, None) is not None
             if removed:
                 await store.async_save()
+        if removed:
+            _audit_admin(self.hass, request, rid, "health/verdict/remove")
         return _ok({"ref": ref, "removed": removed}, request_id=rid)
 
 

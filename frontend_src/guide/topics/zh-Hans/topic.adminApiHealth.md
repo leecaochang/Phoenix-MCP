@@ -158,4 +158,6 @@ POST /api/phoenix-mcp/admin/health/places
 
 ## 批准消息 {#approval-messages}
 
-如果你的健康检查访问剩余不足 2 分钟，批准修复会返回 `conflict` 和 `adminError.approvalHealthEnding`，Phoenix 会取消该请求而不运行它。批准绘制 Zigbee 网状网络或 Matter 网络地图的修复需要剩余 7 分钟。开启 Zigbee2MQTT 离线报告的修复需要剩余 5 分钟。请在批准前延长你的访问。
+如果你的健康检查访问剩余不足 2 分钟，批准修复会返回 `conflict` 和 `adminError.approvalHealthEnding`，Phoenix 会取消该请求而不运行它。
+
+批准绘制 Zigbee 网状网络或 Matter 网络地图的修复需要剩余 7 分钟。开启 Zigbee2MQTT 离线报告需要剩余 5 分钟，Z-Wave 修复、重新问询设备或来自“修复”的修复需要剩余 4 分钟。请在批准前延长你的访问。

@@ -1,5 +1,5 @@
 /**
- * Renders the Settings workspace as the shell does: its six windows around
+ * Renders the Settings workspace as the shell does: its windows around
  * their shared state, each in a `data-phx-window` frame inside one root, so
  * reveals and Find Setting can find their settings. Windows offer their tools
  * to `registry` as they do in the shell, and `state` follows the shared

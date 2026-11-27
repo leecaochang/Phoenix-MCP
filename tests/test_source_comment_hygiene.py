@@ -7,9 +7,11 @@ Python to the same rule. Dates that belong to a protocol or a fixture stay allow
 The patterns recognise the usual ways of writing these, not every phrasing. The person
 and date scan covers comments and docstrings of those sources. A second scan reads every
 tracked text file, strings included, for internal context: review finding ids, internal
-document paths and home directories. Literals private to the maintainer's network (addresses,
-host names) live in a Git-ignored local file, ``PRIVATE_LITERALS``; without it, as in CI,
-that part is skipped.
+document and tool names, worktree paths, the test environment, and home directories. Literals
+private to the maintainer's network and home (addresses, host names, device and entity names) live
+in a Git-ignored local file, ``PRIVATE_LITERALS``, also checked in the generated bundles; without
+it, as in CI, that part is skipped. Neither scan can tell a real entity from an invented one unless
+the local file names it.
 """
 
 from __future__ import annotations
@@ -46,12 +48,15 @@ RECORD_REFERENCE = re.compile(
 PROTOCOL_REVISIONS = {"2025-03-26", "2026-07-28"}
 
 # Internal context no tracked file may carry, in comments or strings: review finding ids
-# such as X-QZ-1, Q8-FOO-BAR-02 or Q7B-FOO-02, merged finding names such as M-FOO-BAR,
-# internal notes, and a home directory.
+# such as X-QZ-1, Q8-FOO-BAR-02, Q7B-FOO-02, S4READ-01 or D2-01, merged finding names such as
+# M-FOO-BAR, internal notes and instruction files, local tools and worktrees, the internal branch,
+# the test and production environments, and a home directory.
 INTERNAL_CONTEXT = re.compile(
     r"\b[A-Z](?:\d{1,2}[A-Z]?)?-(?=[A-Z0-9]*[A-Z][A-Z0-9]*[A-Z])[A-Z][A-Z0-9]+(?:-[A-Z0-9]+)*-\d+\b"
-    r"|\bM-[A-Z][A-Z0-9]{2,}(?:-[A-Z0-9]+)*\b"
-    r"|docs-internal/|\bBACKLOG\.md\b|/(?:Users|home)/[a-z][a-z0-9_.-]*/"
+    r"|\bM-[A-Z][A-Z0-9]{2,}(?:-[A-Z0-9]+)*\b|\b[A-Z]\d[A-Z]*-\d{2}\b"
+    r"|docs-internal/|\b(?:BACKLOG|AGENTS|SPEC|WORKFLOW|CLAUDE)\.md\b|\.claude/worktrees/|\bcodegraph\b|\bdocaudit\b"
+    r"|\bUI2\b|\btest server\b|测试服务器|\b(?:on|against) (?:the )?production\b|生产环境"
+    r"|/(?:Users|home)/[a-z][a-z0-9_.-]*/"
 )
 # Fixture values the scan would otherwise flag, each one a deliberate example.
 INTERNAL_CONTEXT_FIXTURES = {"/Users/private/"}
@@ -157,8 +162,8 @@ def _python_files() -> list[pathlib.Path]:
     )
 
 
-def _tracked_text_files() -> dict[str, str]:
-    """Every tracked text file outside the generated bundles, by repository path."""
+def _tracked_text_files(*, generated: bool = False) -> dict[str, str]:
+    """Every tracked text file by repository path, the generated bundles only when asked for."""
     try:
         listed = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True,
                                 check=True).stdout.split("\0")
@@ -167,7 +172,8 @@ def _tracked_text_files() -> dict[str, str]:
     texts = {}
     for name in listed:
         path = ROOT / name
-        if not name or name.startswith(GENERATED) or name == f"tests/{pathlib.Path(__file__).name}" or not path.is_file():
+        if (not name or (name.startswith(GENERATED) and not generated)
+                or name == f"tests/{pathlib.Path(__file__).name}" or not path.is_file()):
             continue
         raw = path.read_bytes()
         if b"\0" in raw:
@@ -204,7 +210,8 @@ def test_no_tracked_file_carries_a_private_literal() -> None:
         pytest.skip("no local list of private literals here")
     problems = {
         name: [literal for literal in literals if literal in text]
-        for name, text in _tracked_text_files().items()
+        # A bundle built from a working tree can carry text no tracked source holds.
+        for name, text in _tracked_text_files(generated=True).items()
     }
     assert {name: found for name, found in problems.items() if found} == {}
 
@@ -220,6 +227,14 @@ def test_no_tracked_file_carries_a_private_literal() -> None:
     "// copied from /Users/someone/Documents/project/x.ts\n",
     "// smoke-tested on the test server, see BACKLOG.md\n",
     '"""Mirror of mesa_core internals, see docs-internal/spec/mesa.md."""\n',
+    "// as AGENTS.md and WORKFLOW.md say\n",
+    "// copied from .claude/worktrees/raven/x.ts\n",
+    "# found with codegraph during the docaudit\n",
+    "// built on the UI2 branch\n",
+    "msg = 'fixes S4READ-01, S6W-02 and D2-01'\n",
+    "// verified on production, see the test server\n",
+    "# verified live against production\n",
+    "# 已在测试服务器上验证，生产环境同样\n",
 ])
 def test_the_tracked_scan_finds_internal_context(text: str) -> None:
     assert _internal_context(text)
@@ -231,6 +246,9 @@ def test_the_tracked_scan_finds_internal_context(text: str) -> None:
     "path = '/Users/private/secret.txt'  # the scrub fixture\n",
     "token = 'phx_' + 'a-b-1'\n",
     "license = 'CC-BY-4.0'; size = 'M-2'\n",
+    "hash = 'SHA-256'; time = 'ISO-8601'; codec = 'H264'\n",
+    "server = TestServer(app); alias = 'Smoke test'\n",
+    '"""Real Home Assistant system-log fixtures, production code unchanged."""\n',
 ])
 def test_the_tracked_scan_leaves_ordinary_text(text: str) -> None:
     assert _internal_context(text) == []

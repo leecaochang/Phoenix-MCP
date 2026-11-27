@@ -158,7 +158,7 @@ export function ConnectInstructions({ accessKey, accessKeyName, accessKeyId, oau
           {accessKeyId
             ? <AccessKeyOAuth accessKeyId={accessKeyId} compact onAddress={setOauthUrl} />
             : <p className="wizard-hint">{t("wizard.oauthNoKey")}</p>}
-          <ClientTabs key="oauth" tabs={buildOAuthTabs(oauthUrl ?? mcpUrl)} />
+          <ClientTabs key="oauth" tabs={buildOAuthTabs(oauthUrl ?? mcpUrl, accessKeyName)} />
         </>
       )}
     </div>
