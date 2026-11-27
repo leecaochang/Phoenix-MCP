@@ -169,6 +169,8 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 Agents create, edit, and delete helpers: toggles, numbers, text, lists, dates, buttons, counters, timers, schedules, zones, tags, and people. They also manage helpers set up through an integration, such as Template, and change their settings.
 
+An agent can ask which helper types your Home Assistant offers. It gets the same list as the Create helper dialog in Home Assistant.
+
 - MESA checks helper changes. A MESA Confirm asks for its own approval, even when {{label:caps.cap_helper_write.label}} is Allow.
 - Only zones, tags, and people follow the tree. Other helpers are limited by the capability and MESA alone, apart from the settings rule in this section.
 - Deleting a Template helper also needs {{label:caps.cap_integration_write.label}}.

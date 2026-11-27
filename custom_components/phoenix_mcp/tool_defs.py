@@ -3259,13 +3259,18 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
     {
         "name": "list_helpers",
         "description": (
-            "List Home Assistant storage helpers and accessible Template entities, with each helper's id for editing. Person rows expose only accessible tracker relationships and whether a private user link exists, never the user id."
+            "List Home Assistant storage helpers and accessible Template entities, with each helper's id for editing. Person rows expose only accessible tracker relationships and whether a private user link exists, never the user id. "
+            "With available_types true it lists instead every helper_type create_helper takes, as Home Assistant's Create helper dialog offers them: "
+            "kind storage (config) or config_flow (flow_steps), its name, and Home Assistant's categories, such as helpers.calculate_value, named in categories; "
+            "category keeps one of them."
         ),
         "cap": "cap_registry_read",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "helper_type": {"type": "string", "description": "Optional filter, e.g. input_boolean."},
+                "available_types": {"type": "boolean", "description": "List the helper types create_helper takes instead of existing helpers."},
+                "category": {"type": "string", "description": "With available_types: keep one category, e.g. calculate_value or helpers.calculate_value."},
             },
         },
     },
@@ -3275,7 +3280,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "Create a Home Assistant helper. Storage helpers (input_boolean, input_number, input_text, "
             "input_select, input_datetime, input_button, counter, timer, schedule, zone, tag, person) use config. A helper "
             "integration that Home Assistant creates through a config flow, such as mold_indicator or "
-            "history_stats, uses cumulative flow_steps instead: start with [] to receive its first real "
+            "history_stats (list_helpers with available_types lists every one), uses cumulative flow_steps instead: start with [] to receive its first real "
             "form or supported menu, then append each {step_id, data} and call again. Fields carry Home Assistant's own help text. A rejected step returns that form with its errors: replace that step's data rather than appending. Template creation starts with {step_id: 'user', data: {next_step_id: '<listed type>'}}, followed by the returned final form. Every supported Template type offered by this Home Assistant release is listed. Incomplete flows are closed "
             "without creating anything; the final form is approval-gated. If Home Assistant opens a follow-up "
             "flow once the helper exists, next_flow names the tool and arguments that run it. Creating a zone requires "

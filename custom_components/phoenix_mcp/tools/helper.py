@@ -14,6 +14,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 import logging
+from pathlib import Path
 from collections.abc import Mapping
 from typing import Any, cast
 
@@ -21,10 +22,12 @@ import voluptuous as vol
 
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
+from homeassistant import generated
 from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER, ConfigEntry
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.loader import IntegrationNotFound, async_get_integration
+from homeassistant.helpers.translation import async_get_translations
+from homeassistant.loader import IntegrationNotFound, async_get_integration, async_get_integration_descriptions
 from homeassistant.util import slugify
 
 from ..const import (
@@ -833,9 +836,15 @@ def _template_helper_entry(hass: HomeAssistant, helper_type: str, helper_id: str
 async def _tool_list_helpers(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant
 ) -> tuple[dict, str, str]:
-    """MCP tool: list accessible helper entities with their editable helper id."""
+    """MCP tool: list accessible helper entities with their editable helper id, or the types create_helper takes."""
     if effective_cap(access_key, "cap_registry_read") == CAP_DENY:
         return _tool_error("Forbidden."), "denied", "list_helpers"
+    if args.get("available_types"):
+        category = args.get("category")
+        if category is not None and not isinstance(category, str):
+            return _tool_error("category must be a string."), "invalid_request", "list_helpers"
+        body = await _creatable_helper_types(hass, category)
+        return _tool_success(json.dumps(body, default=str)), "allowed", "list_helpers"
     type_filter = args.get("helper_type")
     registry = er.async_get(hass)
     scoped_storage_items: dict[str, dict[str, dict[str, Any]]] = {}
@@ -914,6 +923,61 @@ async def _tool_list_helpers(
         helpers.append(helper)
     helpers.sort(key=lambda h: h["entity_id"])
     return _tool_success(json.dumps(fitted_list(helpers, "helpers"), default=str)), "allowed", "list_helpers"
+
+
+def _category_names() -> dict[str, str]:
+    """Home Assistant's English names of integration categories, as ``slug`` and ``slug.subslug``.
+
+    Read from the file Core ships from 2026.11; an older Core has none, and categories stay ids.
+    """
+    path = Path(generated.__path__[0]) / "integration_categories.json"
+    try:
+        categories = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    names: dict[str, str] = {}
+    for category in categories if isinstance(categories, list) else []:
+        if not isinstance(category, dict) or not isinstance(category.get("slug"), str):
+            continue
+        names[category["slug"]] = str(category.get("name") or category["slug"])
+        for sub in category.get("subcategories") or []:
+            if isinstance(sub, dict) and isinstance(sub.get("slug"), str):
+                names[f"{category['slug']}.{sub['slug']}"] = str(sub.get("name") or sub["slug"])
+    return names
+
+
+async def _creatable_helper_types(hass: HomeAssistant, category: str | None) -> dict[str, Any]:
+    """Every helper type create_helper takes, as Home Assistant's Create helper dialog lists them.
+
+    Storage helpers are named as create_helper names them. Config-flow helpers come from Core's
+    integration descriptions (built-in and custom), each one only if create_helper would take it,
+    so a type that needs an interactive step (OTP) stays out. Each has its English name and Core's
+    categories; ``category`` keeps one category, by its id or its last part.
+    """
+    descriptions = await async_get_integration_descriptions(hass)
+    described: dict[str, Any] = {}
+    for side in ("core", "custom"):
+        helpers = (descriptions.get(side) or {}).get("helper") or {}
+        described.update({domain: meta for domain, meta in helpers.items() if isinstance(meta, dict)})
+    rows: list[dict[str, Any]] = []
+    for domain in sorted(set(described) | HELPER_TYPES):
+        if domain in HELPER_TYPES:
+            kind = "storage"
+        elif await _is_config_flow_helper(hass, domain):
+            kind = "config_flow"
+        else:
+            continue
+        categories = [item for item in described.get(domain, {}).get("categories") or [] if isinstance(item, str)]
+        if category and category not in categories and not any(item.endswith(f".{category}") for item in categories):
+            continue
+        rows.append({"helper_type": domain, "kind": kind, "categories": categories})
+    titles = await async_get_translations(hass, "en", "title", [row["helper_type"] for row in rows])
+    for row in rows:
+        domain = row["helper_type"]
+        row["name"] = titles.get(f"component.{domain}.title") or described.get(domain, {}).get("name") or domain
+    names = await hass.async_add_executor_job(_category_names)
+    used = sorted({item for row in rows for item in row["categories"]})
+    return {"helper_types": rows, "categories": {item: names.get(item, item) for item in used}}
 
 
 def _helper_icon_error(helper_type: str, icon: Any, *, editing: bool) -> str | None:
