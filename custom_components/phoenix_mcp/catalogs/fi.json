@@ -3711,6 +3711,8 @@
       "problemIntegrationGlitch": "Käynnistys epäonnistui hetki sitten, ja sitä yritetään uudelleen",
       "problemIntegrationBroken": "Käynnistys epäonnistui ({state})",
       "problemIntegrationBrokenGroup": "Käynnistys epäonnistui",
+      "problemIntegrationSlowStart": "Määritys kesti {seconds} sekuntia Home Assistantin käynnistyessä",
+      "problemIntegrationSlowStartGroup": "Hidas määrittää Home Assistantin käynnistyessä",
       "problemDeviceOffline": "Offline-tilassa {hours} tuntia",
       "problemDeviceOfflineGroup": "Offline-tilassa offline-rajaa pidempään",
       "problemIntegrationDevicesOffline": "Kaikki {count} laitetta offline-tilassa, {hours} tuntia",

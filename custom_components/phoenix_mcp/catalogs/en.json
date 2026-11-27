@@ -3723,6 +3723,8 @@
       "problemIntegrationGlitch": "Failed to start a moment ago and is retrying",
       "problemIntegrationBroken": "Failed to start ({state})",
       "problemIntegrationBrokenGroup": "Failed to start",
+      "problemIntegrationSlowStart": "Took {seconds} seconds to set up when Home Assistant started",
+      "problemIntegrationSlowStartGroup": "Slow to set up when Home Assistant starts",
       "problemDeviceOffline": "Offline for {hours} hours",
       "problemDeviceOfflineGroup": "Offline for longer than the offline limit",
       "problemIntegrationDevicesOffline": "All {count} devices are offline, for {hours} hours",

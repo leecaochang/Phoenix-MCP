@@ -3705,6 +3705,8 @@
       "problemIntegrationGlitch": "Échec du démarrage il y a un instant, nouvelle tentative en cours",
       "problemIntegrationBroken": "Échec du démarrage ({state})",
       "problemIntegrationBrokenGroup": "Échec du démarrage",
+      "problemIntegrationSlowStart": "A mis {seconds} secondes à se configurer au démarrage de Home Assistant",
+      "problemIntegrationSlowStartGroup": "Lente à se configurer au démarrage de Home Assistant",
       "problemDeviceOffline": "Hors ligne depuis {hours} heures",
       "problemDeviceOfflineGroup": "Hors ligne au-delà de la limite fixée",
       "problemIntegrationDevicesOffline": "Les {count} appareils sont hors ligne, depuis {hours} heures",

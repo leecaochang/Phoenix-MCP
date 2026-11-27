@@ -3711,6 +3711,8 @@
       "problemIntegrationGlitch": "조금 전에 시작하지 못해 다시 시도하는 중입니다",
       "problemIntegrationBroken": "시작하지 못했습니다({state})",
       "problemIntegrationBrokenGroup": "시작하지 못했습니다",
+      "problemIntegrationSlowStart": "Home Assistant 시작 시 설정하는 데 {seconds}초가 걸렸습니다",
+      "problemIntegrationSlowStartGroup": "Home Assistant 시작 시 설정이 느림",
       "problemDeviceOffline": "{hours}시간 동안 오프라인",
       "problemDeviceOfflineGroup": "오프라인 기준보다 오래 오프라인",
       "problemIntegrationDevicesOffline": "기기 {count}개 모두 {hours}시간 동안 오프라인",

@@ -3711,6 +3711,8 @@
       "problemIntegrationGlitch": "Kunde inte starta för en stund sedan och försöker igen",
       "problemIntegrationBroken": "Kunde inte starta ({state})",
       "problemIntegrationBrokenGroup": "Kunde inte starta",
+      "problemIntegrationSlowStart": "Tog {seconds} sekunder att konfigurera när Home Assistant startade",
+      "problemIntegrationSlowStartGroup": "Långsam att konfigurera när Home Assistant startar",
       "problemDeviceOffline": "Offline i {hours} timmar",
       "problemDeviceOfflineGroup": "Offline längre än offlinegränsen",
       "problemIntegrationDevicesOffline": "Alla {count} enheter är offline, i {hours} timmar",

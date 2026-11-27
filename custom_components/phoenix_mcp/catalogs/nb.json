@@ -3711,6 +3711,8 @@
       "problemIntegrationGlitch": "Klarte ikke å starte for et øyeblikk siden og prøver igjen",
       "problemIntegrationBroken": "Klarte ikke å starte ({state})",
       "problemIntegrationBrokenGroup": "Klarte ikke å starte",
+      "problemIntegrationSlowStart": "Brukte {seconds} sekunder på å settes opp da Home Assistant startet",
+      "problemIntegrationSlowStartGroup": "Treg å sette opp når Home Assistant starter",
       "problemDeviceOffline": "Frakoblet i {hours} timer",
       "problemDeviceOfflineGroup": "Frakoblet lenger enn frakoblingsgrensen",
       "problemIntegrationDevicesOffline": "Alle {count} enheter er frakoblet, i {hours} timer",

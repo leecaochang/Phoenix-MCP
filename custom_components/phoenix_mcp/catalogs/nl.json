@@ -3792,6 +3792,8 @@
       "problemIntegrationGlitch": "Starten is zojuist mislukt en wordt opnieuw geprobeerd",
       "problemIntegrationBroken": "Starten mislukt ({state})",
       "problemIntegrationBrokenGroup": "Starten mislukt",
+      "problemIntegrationSlowStart": "Had {seconds} seconden nodig om in te stellen bij het starten van Home Assistant",
+      "problemIntegrationSlowStartGroup": "Traag in te stellen bij het starten van Home Assistant",
       "problemDeviceOffline": "Al {hours} uur offline",
       "problemDeviceOfflineGroup": "Langer offline dan de offlinegrens",
       "problemIntegrationDevicesOffline": "Alle {count} apparaten zijn offline, al {hours} uur",

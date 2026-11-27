@@ -132,12 +132,16 @@ async def test_the_agent_reads_a_log_finding_masked_unless_its_model_runs_at_hom
     line = await _ban_line(hass, caplog, OUTSIDE, "host.example.net")
     finding = {"ref": "hf_l", "section": "logs", "problem": "log_warnings", "object_kind": "logger",
                "object_id": "http", "name": "http", "evidence": {"samples": [line]}}
-    data = SimpleNamespace(health_store=SimpleNamespace(last_scan={"findings": [finding]}))
-    for kind, present, absent in (("anthropic", "<public-address>", OUTSIDE), ("ollama", OUTSIDE, "<public-address>")):
-        with _as(kind):
-            content, outcome, _ = await run_get_finding({"ref": "hf_l"}, object(), object(), data)
-        text = content["content"][0]["text"]
-        assert outcome == "allowed" and present in text and absent not in text, (kind, text)
+    # A slow integration's own log lines, in another section, are read the same way.
+    slow = {"ref": "hf_s", "section": "integrations", "problem": "integration_slow_start", "object_kind": "integration",
+            "object_id": "http", "name": "HTTP", "evidence": {"samples": [line]}}
+    data = SimpleNamespace(health_store=SimpleNamespace(last_scan={"findings": [finding, slow]}))
+    for ref in ("hf_l", "hf_s"):
+        for kind, present, absent in (("anthropic", "<public-address>", OUTSIDE), ("ollama", OUTSIDE, "<public-address>")):
+            with _as(kind):
+                content, outcome, _ = await run_get_finding({"ref": ref}, object(), object(), data)
+            text = content["content"][0]["text"]
+            assert outcome == "allowed" and present in text and absent not in text, (ref, kind, text)
 
 
 async def test_the_review_payload_masks_log_lines_for_a_model_outside_home(hass: HomeAssistant, caplog):
@@ -149,13 +153,16 @@ async def test_the_review_payload_masks_log_lines_for_a_model_outside_home(hass:
                  "object_id": "http", "name": "http", "evidence": {"samples": [line]}},
                 {"ref": "hf_d", "section": "devices", "problem": "device_offline", "severity": "low",
                  "object_kind": "device", "object_id": "d1", "name": "Bridge", "evidence": {"host": OUTSIDE}},
+                # A slow integration carries its own log lines in another section.
+                {"ref": "hf_s", "section": "integrations", "problem": "integration_slow_start", "severity": "low",
+                 "object_kind": "integration", "object_id": "http", "name": "HTTP", "evidence": {"samples": [line]}},
             ]}
     outside = str(triage_batches(hass, scan, {}, outside=True))
     at_home = str(triage_batches(hass, scan, {}, outside=False))
-    assert "host.example.net" not in outside and outside.count("<public-address>") == 2
+    assert "host.example.net" not in outside and outside.count("<public-address>") == 3
     # Only log lines are masked: a device's own address is evidence about the device.
     assert outside.count(OUTSIDE) == 1
-    assert at_home.count(OUTSIDE) == 3 and "<public-address>" not in at_home
+    assert at_home.count(OUTSIDE) == 4 and "<public-address>" not in at_home
 
 
 def test_an_excerpt_never_cuts_an_address_in_half():

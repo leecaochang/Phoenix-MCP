@@ -91,6 +91,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   integration_sign_in: "health.problemIntegrationSignIn",
   integration_glitch: "health.problemIntegrationGlitch",
   integration_broken: "health.problemIntegrationBroken",
+  integration_slow_start: "health.problemIntegrationSlowStart",
   device_offline: "health.problemDeviceOffline",
   integration_devices_offline: "health.problemIntegrationDevicesOffline",
   entity_left_over: "health.problemEntityLeftOver",
@@ -206,6 +207,7 @@ const PROBLEM_GROUP_KEYS: Record<string, string> = {
   references_possibly_broken: "health.problemReferencesPossiblyBrokenGroup",
   sensor_no_device_class: "health.problemSensorNoDeviceClassGroup",
   integration_broken: "health.problemIntegrationBrokenGroup",
+  integration_slow_start: "health.problemIntegrationSlowStartGroup",
   device_offline: "health.problemDeviceOfflineGroup",
   integration_devices_offline: "health.problemIntegrationDevicesOfflineGroup",
   protected_offline: "health.problemProtectedOfflineGroup",
@@ -1172,6 +1174,7 @@ function haPath(finding: HealthFinding): string | null {
   switch (finding.object_kind) {
     case "device": return `/config/devices/device/${id}`;
     case "entry": return `/config/integrations/integration/${encodeURIComponent(String(finding.params.domain ?? ""))}`;
+    case "integration": return `/config/integrations/integration/${id}`;
     case "automation": case "script": case "scene": return editorPath(finding.object_kind, finding.object_id);
     case "repair": return "/config/repairs";
     case "statistic": return "/developer-tools/statistics";

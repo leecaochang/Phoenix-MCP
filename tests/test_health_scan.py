@@ -7,6 +7,7 @@ sections are skipped, exclusions hide what they cover, and a cancelled scan keep
 from __future__ import annotations
 
 from datetime import timedelta
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -555,3 +556,78 @@ async def test_a_repair_names_the_integration_entry_it_is_about(hass, health, ad
     assert repairs["porchcam.firmware_old"]["params"]["entry_id"] == entry.entry_id
     assert repairs["porchcam.firmware_old"]["evidence"]["entry"] == "Porch camera"
     assert "entry_id" not in repairs["porchcam.general"]["params"]
+
+
+def _timed_start(hass, domain: str, seconds: float, *, entry=None, waited: float = 0.0) -> None:
+    """Time one setup with Core's own clock while Home Assistant starts, as it times every integration.
+
+    ``waited`` is spent inside Core's pause for a base component, which Core leaves out of the time.
+    """
+    from homeassistant import setup
+    from homeassistant.core import CoreState
+
+    ticks = iter([0.0, 1.0, 1.0 + waited, seconds] if waited else [0.0, seconds])
+    running = hass.state
+    hass.set_state(CoreState.starting)
+    try:
+        with patch.object(setup.time, "monotonic", side_effect=lambda: next(ticks)):
+            group = entry.entry_id if entry is not None else None
+            phase = setup.SetupPhases.CONFIG_ENTRY_SETUP if entry is not None else setup.SetupPhases.SETUP
+            with setup.async_start_setup(hass, domain, phase, group):
+                if waited:
+                    with setup.async_pause_setup(hass, setup.SetupPhases.WAIT_BASE_PLATFORM_SETUP):
+                        pass
+    finally:
+        hass.set_state(running)
+
+
+async def test_integrations_that_start_slowly_are_named_slowest_first(hass, health, admin):
+    """Only an integration's own setup counts; the slowest config entry and a custom version are named."""
+    from pytest_homeassistant.common import MockModule, mock_integration
+
+    mock_integration(hass, MockModule("slowpoke", partial_manifest={"name": "Slow Poke", "version": "1.2.3"}),
+                     built_in=False)
+    cloud = MockConfigEntry(domain="slowpoke", title="Upstairs hub")
+    cloud.add_to_hass(hass)
+    other = MockConfigEntry(domain="slowpoke", title="Garage hub")
+    other.add_to_hass(hass)
+    _timed_start(hass, "slowpoke", 34.0, entry=cloud)
+    _timed_start(hass, "slowpoke", 8.0, entry=other)
+    _timed_start(hass, "glacial", 75.0)
+    _timed_start(hass, "quick", 12.0)
+    _timed_start(hass, "patient", 40.0, waited=25.0)  # 15 s of its own work
+    found = {f["object_id"]: f for f in (await _scan(hass, health, admin))["findings"]
+             if f["problem"] == "integration_slow_start"}
+    assert list(found) == ["glacial", "slowpoke"]
+    assert found["glacial"]["severity"] == "medium" and found["glacial"]["params"]["seconds"] == 75
+    slow = found["slowpoke"]
+    assert slow["severity"] == "low" and slow["name"] == "Slow Poke"
+    assert slow["params"] == {"domain": "slowpoke", "seconds": 34, "custom": True}
+    assert slow["evidence"]["version"] == "1.2.3" and slow["evidence"]["entry"] == "Upstairs hub"
+    assert slow["manual"] == "open_in_ha"
+
+
+async def test_an_excluded_integration_is_not_named_for_a_slow_start(hass, health, admin):
+    _timed_start(hass, "glacial", 75.0)
+    health.health_store.exclusions["integrations"] = ["glacial"]
+    findings = (await _scan(hass, health, admin))["findings"]
+    assert not [f for f in findings if f["problem"] == "integration_slow_start"]
+
+
+async def test_the_log_check_adds_a_slow_integrations_own_log_lines(hass):
+    """The reviewer reads why a slow integration took long next to the finding."""
+    from custom_components.phoenix_mcp.health import sections
+    from custom_components.phoenix_mcp.health.findings import Finding
+
+    slow = Finding("integrations", "integration_slow_start", "low", "integration", "slowpoke", "Slow Poke")
+    ctx = SimpleNamespace(shared={"slow_starts": {"slowpoke": slow}}, excluded_integration=lambda _domain: False,
+                          cover=lambda _name: SimpleNamespace(checked=0))
+
+    async def call(_tool, args):
+        if args.get("source") == "fault_log":
+            return {}
+        return {"entries": [{"logger": "custom_components.slowpoke.api", "level": "WARNING", "occurrences": 2,
+                             "messages": ["Cloud did not answer within 30 s, retrying"]}]}
+
+    await sections.logs(ctx, call)
+    assert slow.evidence["samples"] == ["Cloud did not answer within 30 s, retrying"]

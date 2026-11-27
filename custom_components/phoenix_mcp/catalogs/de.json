@@ -3705,6 +3705,8 @@
       "problemIntegrationGlitch": "Start gerade fehlgeschlagen, neuer Versuch läuft",
       "problemIntegrationBroken": "Start fehlgeschlagen ({state})",
       "problemIntegrationBrokenGroup": "Start fehlgeschlagen",
+      "problemIntegrationSlowStart": "Brauchte beim Start von Home Assistant {seconds} Sekunden zum Einrichten",
+      "problemIntegrationSlowStartGroup": "Beim Start von Home Assistant langsam einzurichten",
       "problemDeviceOffline": "Seit {hours} Stunden offline",
       "problemDeviceOfflineGroup": "Länger offline als die Offline-Grenze",
       "problemIntegrationDevicesOffline": "Alle {count} Geräte sind offline, seit {hours} Stunden",

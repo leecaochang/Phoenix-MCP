@@ -1,7 +1,7 @@
 ---
-{ "id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": { "backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["cause", "automations", "conflict", "work against each other"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"] } }
+{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["cause", "automations", "conflict", "work against each other"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"]}}
 ---
-Most findings say what's wrong and how to fix it. Findings about updates, broken references, control paths, tidy-ups, and batteries need more context before you act on them.
+Most findings say what's wrong and how to fix it. Findings about updates, broken references, control paths, tidy-ups, slow starts, and batteries need more context before you act on them.
 
 ## {{label:health.sectionUpdates}} {#updates}
 
@@ -61,6 +61,12 @@ If every trigger is a working sensor that still reports, the automation is waiti
 Home Assistant marks an automation as triggered only when its conditions pass. So if the conditions stop an automation each time a scheduled trigger fires, such as at sunset or at a set time, the automation is waiting too. For example, an automation might check at sunset whether a door was left open.
 
 If a trigger sensor is unavailable, the automation can't run, and the finding names that sensor.
+
+## Slow starts {#slow-start}
+
+When Home Assistant starts, it times each integration's setup. Phoenix reports an integration whose own setup takes 20 seconds or more, not counting time spent waiting for other integrations. It reports up to five integrations, slowest first, and ranks a finding {{label:health.severityLow}}, or {{label:health.severityMedium}} at 60 seconds or more.
+
+The finding names the integration entry that took longest. For a custom integration, it also names the integration's version. If the integration logged warnings or errors, the finding includes them so the review can say why it was slow.
 
 ## Backups {#backups}
 

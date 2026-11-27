@@ -22,9 +22,11 @@ from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.loader import async_get_loaded_integration
+from homeassistant.setup import async_get_domain_setup_times, async_get_setup_timings
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN
+from ..const import DOMAIN, HEALTH_SLOW_START_MAX, HEALTH_SLOW_START_MEDIUM_SECONDS, HEALTH_SLOW_START_SECONDS
 from ..policy_engine import device_config_entry_ids
 from ..recorder_queries import (
     count_state_rows, oldest_stored_state, read_all_statistic_issues, read_statistic_metadata,
@@ -154,10 +156,51 @@ async def integrations(ctx: ScanContext) -> list[Finding]:
         failed[entry.entry_id] = finding
         findings.append(finding)
     ctx.shared["failed_entries"] = failed
+    findings += _slow_starts(ctx)
     return findings
 
 
 # Devices ------------------------------------------------------------------------------------
+
+def _slow_starts(ctx: ScanContext) -> list[Finding]:
+    """Integrations whose own setup took long while Home Assistant started, slowest first.
+
+    Core times each integration only during the start, without the time it spent waiting for other
+    integrations or for imports, and shows the same figures as its integration startup times. A
+    custom integration names its version, and the config entry that took longest is named, since a
+    reader acts on that one. The log check adds the integration's own log lines for the reviewer.
+    """
+    timings = async_get_setup_timings(ctx.hass)
+    slow = sorted(((domain, seconds) for domain, seconds in timings.items()
+                   if seconds >= HEALTH_SLOW_START_SECONDS and not ctx.excluded_integration(domain)),
+                  key=lambda item: -item[1])
+    findings: list[Finding] = []
+    shared: dict[str, Finding] = ctx.shared.setdefault("slow_starts", {})
+    for domain, seconds in slow[:HEALTH_SLOW_START_MAX]:
+        name, evidence = domain, {}
+        params: dict[str, Any] = {"domain": domain, "seconds": round(seconds)}
+        try:
+            integration = async_get_loaded_integration(ctx.hass, domain)
+        except Exception:  # timed but not loaded: the domain stands in for its name
+            integration = None
+        if integration is not None:
+            name = integration.name or domain
+            params["custom"] = not integration.is_built_in
+            if not integration.is_built_in and integration.version:
+                evidence["version"] = str(integration.version)
+        groups = {group: sum(phases.values()) for group, phases in async_get_domain_setup_times(ctx.hass, domain).items()
+                  if group is not None}
+        if groups:
+            entry = ctx.hass.config_entries.async_get_entry(max(groups, key=lambda group: groups[group]))
+            if entry is not None and (len(groups) > 1 or entry.title != name):
+                evidence["entry"] = _safe_repair_text(entry.title or entry.domain, ctx.key, ctx.hass)
+        finding = Finding("integrations", "integration_slow_start",
+                          "medium" if seconds >= HEALTH_SLOW_START_MEDIUM_SECONDS else "low", "integration", domain,
+                          name, params=params, evidence=evidence, manual="open_in_ha")
+        shared[domain] = finding
+        findings.append(finding)
+    return findings
+
 
 async def devices(ctx: ScanContext) -> list[Finding]:
     """Devices whose every entity is unavailable, grouped under a down hub or integration."""
@@ -1069,6 +1112,10 @@ async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -
             evidence={"samples": group["samples"]}, manual="open_in_ha",
         ))
     ctx.shared["log_events"] = events
+    # An integration that started slowly carries its own log lines, for the reviewer to say why.
+    for integration, slow in ctx.shared.get("slow_starts", {}).items():
+        if (logged := grouped.get(integration)) is not None and logged["samples"]:
+            slow.evidence["samples"] = logged["samples"]
     fault = await call("get_logs", {"source": "fault_log", "limit": 1})
     if fault.get("crash_recorded"):
         findings.append(Finding("logs", "crash_recorded", "high", "system", "fault_log", "Home Assistant",

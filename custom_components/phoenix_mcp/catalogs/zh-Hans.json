@@ -3705,6 +3705,8 @@
       "problemIntegrationGlitch": "刚才启动失败，正在重试",
       "problemIntegrationBroken": "启动失败（{state}）",
       "problemIntegrationBrokenGroup": "启动失败",
+      "problemIntegrationSlowStart": "Home Assistant 启动时设置用了 {seconds} 秒",
+      "problemIntegrationSlowStartGroup": "Home Assistant 启动时设置较慢",
       "problemDeviceOffline": "已离线 {hours} 小时",
       "problemDeviceOfflineGroup": "离线时间超过设定的时长",
       "problemIntegrationDevicesOffline": "全部 {count} 个设备均已离线 {hours} 小时",

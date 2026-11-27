@@ -3705,6 +3705,8 @@
       "problemIntegrationGlitch": "少し前に起動に失敗し、再試行中です",
       "problemIntegrationBroken": "起動に失敗しました（{state}）",
       "problemIntegrationBrokenGroup": "起動に失敗しました",
+      "problemIntegrationSlowStart": "Home Assistant の起動時にセットアップに {seconds} 秒かかりました",
+      "problemIntegrationSlowStartGroup": "Home Assistant の起動時のセットアップが遅い",
       "problemDeviceOffline": "{hours} 時間オフライン",
       "problemDeviceOfflineGroup": "設定した上限を超えてオフライン",
       "problemIntegrationDevicesOffline": "{count} 台のデバイスすべてが {hours} 時間オフライン",

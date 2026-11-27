@@ -202,7 +202,9 @@ def _row(hass: HomeAssistant, finding: dict[str, Any], row_id: str, outside: boo
     if finding.get("evidence"):
         evidence = {key: value for key, value in finding["evidence"].items() if value not in (None, "", [])}
         # A log line can name the address a sign-in came from; a model outside the home reads labels.
-        row["evidence"] = _scrub(mask_addresses_in(evidence) if outside and finding.get("section") == "logs" else evidence)
+        # Log lines travel in the log check's findings and as a slow integration's samples.
+        logged = finding.get("section") == "logs" or "samples" in evidence
+        row["evidence"] = _scrub(mask_addresses_in(evidence) if outside and logged else evidence)
     if finding.get("affects"):
         row["affects"] = _scrub(finding["affects"])
     kind, object_id = finding.get("object_kind"), str(finding.get("object_id") or "")

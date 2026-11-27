@@ -3705,6 +3705,8 @@
       "problemIntegrationGlitch": "No pudo iniciarse hace un momento y lo está reintentando",
       "problemIntegrationBroken": "No pudo iniciarse ({state})",
       "problemIntegrationBrokenGroup": "No pudo iniciarse",
+      "problemIntegrationSlowStart": "Tardó {seconds} segundos en configurarse al iniciar Home Assistant",
+      "problemIntegrationSlowStartGroup": "Lenta en configurarse al iniciar Home Assistant",
       "problemDeviceOffline": "Sin conexión desde hace {hours} horas",
       "problemDeviceOfflineGroup": "Sin conexión durante más tiempo del límite establecido",
       "problemIntegrationDevicesOffline": "Los {count} dispositivos están sin conexión desde hace {hours} horas",

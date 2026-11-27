@@ -3711,6 +3711,8 @@
       "problemIntegrationGlitch": "Kunne ikke starte for et øjeblik siden og prøver igen",
       "problemIntegrationBroken": "Kunne ikke starte ({state})",
       "problemIntegrationBrokenGroup": "Kunne ikke starte",
+      "problemIntegrationSlowStart": "Tog {seconds} sekunder at sætte op, da Home Assistant startede",
+      "problemIntegrationSlowStartGroup": "Langsom at sætte op, når Home Assistant starter",
       "problemDeviceOffline": "Offline i {hours} timer",
       "problemDeviceOfflineGroup": "Offline i længere tid end offlinegrænsen",
       "problemIntegrationDevicesOffline": "Alle {count} enheder er offline, i {hours} timer",

@@ -145,8 +145,8 @@ async def run_get_finding(arguments: dict, access_key: HealthGrantKey, hass: Hom
     if finding.get("section") in SECURITY_SECTIONS and not _runs_at_home():
         # People and addresses stay at home: a cloud model reads labels instead.
         body = masked(body)
-    elif finding.get("section") == "logs" and not _runs_at_home():
-        # A log line can name the address a sign-in came from.
+    elif (finding.get("section") == "logs" or "samples" in (finding.get("evidence") or {})) and not _runs_at_home():
+        # A log line can name the address a sign-in came from; a slow integration carries its own.
         body["evidence"] = mask_addresses_in(body.get("evidence"))
     fix = finding.get("fix")
     if isinstance(fix, dict) and fix.get("kind") in FIX_KINDS:

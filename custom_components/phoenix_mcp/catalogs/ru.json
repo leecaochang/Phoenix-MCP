@@ -3872,6 +3872,8 @@
       "problemIntegrationGlitch": "Только что не запустилась, выполняется повторная попытка",
       "problemIntegrationBroken": "Не удалось запустить ({state})",
       "problemIntegrationBrokenGroup": "Не удалось запустить",
+      "problemIntegrationSlowStart": "Настройка при запуске Home Assistant заняла {seconds} с",
+      "problemIntegrationSlowStartGroup": "Медленно настраивается при запуске Home Assistant",
       "problemDeviceOffline": "Не в сети {hours} ч",
       "problemDeviceOfflineGroup": "Не в сети дольше заданного предела",
       "problemIntegrationDevicesOffline": "Все устройства ({count}) не в сети {hours} ч",

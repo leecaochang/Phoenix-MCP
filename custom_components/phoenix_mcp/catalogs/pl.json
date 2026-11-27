@@ -3876,6 +3876,8 @@
       "problemIntegrationGlitch": "Przed chwilą nie udało się uruchomić, trwa ponawianie",
       "problemIntegrationBroken": "Nie udało się uruchomić ({state})",
       "problemIntegrationBrokenGroup": "Nie udało się uruchomić",
+      "problemIntegrationSlowStart": "Konfiguracja przy uruchamianiu Home Assistant trwała {seconds} s",
+      "problemIntegrationSlowStartGroup": "Wolna konfiguracja przy uruchamianiu Home Assistant",
       "problemDeviceOffline": "Offline od {hours} godz.",
       "problemDeviceOfflineGroup": "Offline dłużej niż ustawiony limit",
       "problemIntegrationDevicesOffline": "Wszystkie urządzenia ({count}) są offline od {hours} godz.",
