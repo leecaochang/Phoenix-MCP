@@ -159,7 +159,9 @@ Sends notifications, through its own tool, a notify action, or any other action 
 
 ### {{label:caps.cap_restart.label}} {#restart}
 
-Restarts or stops Home Assistant and installs updates. Every update needs your approval, even on {{label:caps.modeAllow}}. ESPHome firmware uses its own capability instead.
+Restarts or stops Home Assistant and installs updates, except ESPHome firmware updates, which need [{{label:caps.cap_esphome_flash.label}}](guide:#esphome-flash). Every update needs your approval, even on {{label:caps.modeAllow}}.
+
+The approval request shows the update's release notes, or a link to them, as Home Assistant's install dialog does. With Home Assistant 2026.12 or later, it also shows any steps the integration asks for before installing, such as waking a sleeping battery device.
 
 {{tools:cap_restart}}
 
@@ -223,7 +225,7 @@ Restore any repair from {{label:shell.tabChanges}}. Phoenix keeps a deleted stat
 
 ### {{label:caps.cap_esphome_flash.label}} {#esphome-flash}
 
-Installs firmware on ESPHome devices, through the ESPHome Device Builder. It also needs {{label:caps.cap_esphome_yaml.label}}. Only the {{label:personas.esphome.label}} persona allows it, with your approval. `update.install` on an ESPHome device needs this capability as well.
+Installs firmware on ESPHome devices, through the ESPHome Device Builder. It also needs {{label:caps.cap_esphome_yaml.label}}. Only the {{label:personas.esphome.label}} persona allows it, with your approval. `update.install` on an ESPHome device needs this capability too, in place of {{label:caps.cap_restart.label}}.
 
 {{tools:cap_esphome_flash}}
 

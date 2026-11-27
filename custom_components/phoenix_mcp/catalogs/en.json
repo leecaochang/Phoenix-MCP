@@ -60,6 +60,8 @@
       "previewPhoenixHeading": "Phoenix Settings That Name It",
       "previewAllDetails": "All Details (YAML)",
       "previewChange": "from {before} to {after}",
+      "releaseNotes": "Release notes",
+      "releaseNotesLink": "Open release notes",
       "previewMore": "and {count} more",
       "previewNothingUses": "Nothing uses it in the places Phoenix checked.",
       "previewNotChecked": "Not checked: {reason}",

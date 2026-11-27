@@ -1007,6 +1007,8 @@
       "previewPhoenixHeading": "Phoenix-asetukset, jotka mainitsevat sen",
       "previewAllDetails": "Kaikki tiedot (YAML)",
       "previewChange": "ennen: {before}, jälkeen: {after}",
+      "releaseNotes": "Julkaisutiedot",
+      "releaseNotesLink": "Avaa julkaisutiedot",
       "previewMore": "ja {count} muuta",
       "previewNothingUses": "Mikään Phoenixin tarkistamista kohteista ei käytä sitä.",
       "previewNotChecked": "Ei tarkistettu: {reason}",

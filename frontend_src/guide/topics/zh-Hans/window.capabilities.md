@@ -159,7 +159,9 @@
 
 ### {{label:caps.cap_restart.label}} {#restart}
 
-重启或停止 Home Assistant 并安装更新。每次更新都需要您审批，即使设为{{label:caps.modeAllow}}也一样。ESPHome 固件使用它自己的能力。
+重启或停止 Home Assistant 并安装更新，但 ESPHome 固件更新除外，它需要[{{label:caps.cap_esphome_flash.label}}](guide:#esphome-flash)。每次更新都需要您审批，即使设为{{label:caps.modeAllow}}也一样。
+
+审批请求会像 Home Assistant 的安装对话框一样，显示该更新的发行说明或其链接。在 Home Assistant 2026.12 或更高版本中，审批还会显示集成要求在安装前完成的步骤，例如唤醒处于休眠的电池设备。
 
 {{tools:cap_restart}}
 
@@ -223,7 +225,7 @@ Phoenix 会先试运行仪表盘更改中的新模板。如果某个模板崩溃
 
 ### {{label:caps.cap_esphome_flash.label}} {#esphome-flash}
 
-通过 ESPHome Device Builder 在 ESPHome 设备上安装固件。它还需要 {{label:caps.cap_esphome_yaml.label}}。只有{{label:personas.esphome.label}}角色允许它，并且需要你的审批。ESPHome 设备上的 `update.install` 也需要此能力。
+通过 ESPHome Device Builder 在 ESPHome 设备上安装固件。它还需要 {{label:caps.cap_esphome_yaml.label}}。只有{{label:personas.esphome.label}}角色允许它，并且需要你的审批。ESPHome 设备上的 `update.install` 也需要此能力，而不是{{label:caps.cap_restart.label}}。
 
 {{tools:cap_esphome_flash}}
 

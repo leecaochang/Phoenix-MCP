@@ -69,6 +69,10 @@ ALLOWED_WS_COMMANDS: frozenset[str] = frozenset(
         # Core 2026.12's per-entity database usage, read and refreshed by Health's database check
         # (health/sections.py), the only caller; it runs as the Health grant's administrator.
         "recorder/database_usage",
+        # An update's release notes and, from Core 2026.12, what its integration asks a person to
+        # do first (wake a sleeping device), translated by Core. tools/service.py is the only
+        # caller, for update entities the key may already install.
+        "update/release_notes",
         "lovelace/dashboards/list", "lovelace/dashboards/create",
         "lovelace/dashboards/update", "lovelace/dashboards/delete",
         # Storage-mode dashboard resources. HA's collection handlers validate the

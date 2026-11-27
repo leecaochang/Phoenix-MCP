@@ -54,6 +54,8 @@
       "previewPhoenixHeading": "Paramètres Phoenix qui le nomment",
       "previewAllDetails": "Tous les détails (YAML)",
       "previewChange": "de {before} à {after}",
+      "releaseNotes": "Notes de version",
+      "releaseNotesLink": "Ouvrir les notes de version",
       "previewMore": "et {count} de plus",
       "previewNothingUses": "Rien ne l’utilise parmi les éléments vérifiés par Phoenix.",
       "previewNotChecked": "Non vérifié : {reason}",

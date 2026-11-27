@@ -54,6 +54,8 @@
       "previewPhoenixHeading": "これを指定している Phoenix の設定",
       "previewAllDetails": "すべての詳細（YAML）",
       "previewChange": "{before} から {after} へ",
+      "releaseNotes": "リリースノート",
+      "releaseNotesLink": "リリースノートを開く",
       "previewMore": "ほか {count} 件",
       "previewNothingUses": "Phoenix が確認した範囲では、これを使用しているものはありません。",
       "previewNotChecked": "未確認：{reason}",

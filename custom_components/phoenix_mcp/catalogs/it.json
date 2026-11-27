@@ -882,6 +882,8 @@
       "previewPhoenixHeading": "Impostazioni di Phoenix che lo nominano",
       "previewAllDetails": "Tutti i dettagli (YAML)",
       "previewChange": "da {before} a {after}",
+      "releaseNotes": "Note di rilascio",
+      "releaseNotesLink": "Apri le note di rilascio",
       "previewMore": "e altri {count}",
       "previewNothingUses": "Niente lo usa nei punti controllati da Phoenix.",
       "previewNotChecked": "Non controllato: {reason}",

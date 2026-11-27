@@ -2216,6 +2216,8 @@
       "previewPhoenixHeading": "이 항목을 지정하는 Phoenix 설정",
       "previewAllDetails": "모든 세부 정보(YAML)",
       "previewChange": "{before}에서 {after}(으)로",
+      "releaseNotes": "릴리스 노트",
+      "releaseNotesLink": "릴리스 노트 열기",
       "previewMore": "외 {count}개 더",
       "previewNothingUses": "Phoenix가 확인한 범위에서는 이 항목을 사용하는 곳이 없습니다.",
       "previewNotChecked": "확인하지 않음: {reason}",

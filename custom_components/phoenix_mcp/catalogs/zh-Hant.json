@@ -811,6 +811,8 @@
       "previewPhoenixHeading": "提及它的 Phoenix 設定",
       "previewAllDetails": "全部詳細資料（YAML）",
       "previewChange": "從 {before} 改為 {after}",
+      "releaseNotes": "版本資訊",
+      "releaseNotesLink": "開啟版本資訊",
       "previewMore": "另有 {count} 項",
       "previewNothingUses": "在 Phoenix 檢查過的範圍內，沒有任何內容使用它。",
       "previewNotChecked": "未檢查：{reason}",

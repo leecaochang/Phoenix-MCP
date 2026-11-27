@@ -1774,6 +1774,13 @@ HEALTH_HEAVY_ENTITY_MEGABYTES = 50
 HEALTH_HEAVY_ENTITY_PERCENT = 5
 HEALTH_HEAVY_ENTITY_MEDIUM_PERCENT = 20
 HEALTH_HEAVY_ENTITY_MAX = 10
+# What an integration asks a person to do before an update installs (Core 2026.12): how long
+# reading it may take, how many update entities are read, and how long one message may be.
+UPDATE_MESSAGES_SECONDS = 10
+UPDATE_MESSAGES_MAX_ENTITIES = 20
+UPDATE_MESSAGE_MAX_CHARS = 1000
+# How much of an update's release notes its approval shows, as Home Assistant's install dialog does.
+UPDATE_NOTES_MAX_CHARS = 4000
 HEALTH_GRANT_SECONDS = 3600
 HEALTH_GRANT_EXTEND_SECONDS = 3600
 HEALTH_GRANT_MAX_SECONDS = 8 * 3600

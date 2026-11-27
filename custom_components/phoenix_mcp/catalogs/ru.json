@@ -900,6 +900,8 @@
       "previewPhoenixHeading": "Настройки Phoenix, где это указано",
       "previewAllDetails": "Все сведения (YAML)",
       "previewChange": "с {before} на {after}",
+      "releaseNotes": "Примечания к выпуску",
+      "releaseNotesLink": "Открыть примечания к выпуску",
       "previewMore": "и ещё {count}",
       "previewNothingUses": "В местах, которые проверил Phoenix, это нигде не используется.",
       "previewNotChecked": "Не проверено: {reason}",

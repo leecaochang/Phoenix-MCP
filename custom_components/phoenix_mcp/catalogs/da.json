@@ -1007,6 +1007,8 @@
       "previewPhoenixHeading": "Phoenix-indstillinger, der nævner det",
       "previewAllDetails": "Alle detaljer (YAML)",
       "previewChange": "fra {before} til {after}",
+      "releaseNotes": "Udgivelsesnoter",
+      "releaseNotesLink": "Åbn udgivelsesnoter",
       "previewMore": "og {count} flere",
       "previewNothingUses": "Intet bruger det de steder, Phoenix har tjekket.",
       "previewNotChecked": "Ikke tjekket: {reason}",

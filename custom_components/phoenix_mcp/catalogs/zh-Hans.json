@@ -1274,6 +1274,8 @@
       "previewPhoenixHeading": "提及它的 Phoenix 设置",
       "previewAllDetails": "全部详情（YAML）",
       "previewChange": "从 {before} 改为 {after}",
+      "releaseNotes": "发行说明",
+      "releaseNotesLink": "打开发行说明",
       "previewMore": "另有 {count} 项",
       "previewNothingUses": "在 Phoenix 检查过的范围内，没有任何内容使用它。",
       "previewNotChecked": "未检查：{reason}",

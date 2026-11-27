@@ -810,6 +810,8 @@
       "previewPhoenixHeading": "Phoenix-instellingen die het noemen",
       "previewAllDetails": "Alle details (YAML)",
       "previewChange": "van {before} naar {after}",
+      "releaseNotes": "Release-opmerkingen",
+      "releaseNotesLink": "Release-opmerkingen openen",
       "previewMore": "en {count} meer",
       "previewNothingUses": "Niets gebruikt het op de plekken die Phoenix heeft gecontroleerd.",
       "previewNotChecked": "Niet gecontroleerd: {reason}",

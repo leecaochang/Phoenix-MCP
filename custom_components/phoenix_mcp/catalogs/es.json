@@ -475,6 +475,8 @@
       "previewPhoenixHeading": "Configuración de Phoenix que lo nombra",
       "previewAllDetails": "Todos los detalles (YAML)",
       "previewChange": "de {before} a {after}",
+      "releaseNotes": "Notas de la versión",
+      "releaseNotesLink": "Abrir las notas de la versión",
       "previewMore": "y {count} más",
       "previewNothingUses": "Nada lo usa en los lugares que Phoenix comprobó.",
       "previewNotChecked": "No comprobado: {reason}",

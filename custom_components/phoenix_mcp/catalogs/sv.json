@@ -1007,6 +1007,8 @@
       "previewPhoenixHeading": "Phoenix-inställningar som nämner det",
       "previewAllDetails": "Alla detaljer (YAML)",
       "previewChange": "från {before} till {after}",
+      "releaseNotes": "Versionsinformation",
+      "releaseNotesLink": "Öppna versionsinformationen",
       "previewMore": "och {count} till",
       "previewNothingUses": "Inget använder det på de platser Phoenix kontrollerade.",
       "previewNotChecked": "Inte kontrollerat: {reason}",

@@ -13,6 +13,7 @@ import { ActionPreview, MesaPreviewBlock } from "./ActionPreview";
 import { diffSummary } from "../utils/approval_text";
 import { ENERGY_SOURCE_LABEL_KEYS } from "../utils/approval_summary";
 import { t } from "../i18n";
+import { renderMarkdown } from "../utils/markdown";
 
 const CARD_OP_TOOLS = new Set(["add_dashboard_card", "edit_dashboard_card", "delete_dashboard_card"]);
 
@@ -207,10 +208,49 @@ function TodoRemovalBlock({ items }: { items: TodoReviewItem[] }) {
   );
 }
 
+type UpdateNotes = {
+  entity_id?: string;
+  messages?: Array<{ severity?: string; message?: string }>;
+  notes?: string;
+  url?: string;
+};
+
+/** What a person reads before an update installs, as Home Assistant's install dialog shows it. */
+function UpdateNotesBlock({ rows }: { rows: UpdateNotes[] }) {
+  return (
+    <div className="approval-update-notes">
+      {rows.map((row, index) => (
+        <div key={row.entity_id ?? index}>
+          <div className="stat-label">{row.entity_id}</div>
+          {(row.messages ?? []).length > 0 && (
+            <ul className="mesa-preview-warnings approval-update-messages">
+              {(row.messages ?? []).map((item, i) => (
+                <li key={i} style={{ whiteSpace: "pre-line" }}>{item.message}</li>
+              ))}
+            </ul>
+          )}
+          {row.notes && (
+            <details>
+              <summary>{t("approvals.releaseNotes")}</summary>
+              {/* renderMarkdown escapes every character of the notes before it adds its own tags. */}
+              <div className="phx-markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(row.notes) }} />
+            </details>
+          )}
+          {row.url && (
+            <a href={row.url} target="_blank" rel="noopener noreferrer">{t("approvals.releaseNotesLink")}</a>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ServicePreview({ preview }: { preview: Record<string, unknown> }) {
   const mesa = preview.mesa as Record<string, unknown> | undefined;
   const todoRemoval = isTodoRemoval(preview);
-  const hidden = todoRemoval ? ["mesa", "todo_items", "warning"] : ["mesa"];
+  // An update's release notes and what its integration asks a person to do first.
+  const updateNotes = Array.isArray(preview.update_notes) ? preview.update_notes as UpdateNotes[] : [];
+  const hidden = todoRemoval ? ["mesa", "todo_items", "warning", "update_notes"] : ["mesa", "update_notes"];
   return (
     <div>
       <div className="approval-detail-meta">
@@ -222,6 +262,7 @@ function ServicePreview({ preview }: { preview: Record<string, unknown> }) {
         ))}
       </div>
       {todoRemoval && <TodoRemovalBlock items={Array.isArray(preview.todo_items) ? preview.todo_items as TodoReviewItem[] : []} />}
+      {updateNotes.length > 0 && <UpdateNotesBlock rows={updateNotes} />}
       {mesa && <MesaPreviewBlock mesa={mesa} />}
     </div>
   );

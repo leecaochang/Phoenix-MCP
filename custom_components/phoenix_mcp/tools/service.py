@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import json
 import logging
 from typing import Any
@@ -21,6 +22,7 @@ from ..const import (
     NO_TARGET_SERVICES, PRIMARY_ENTITY_DOMAINS, PROXY_TIMEOUT_SECONDS, SERVICE_FAILURE_TEXT_MAX,
     SERVICE_RESULT_STATES_MAX, APPROVAL_TARGETS_KEY,
     TTS_SPEAK_PLAYER_FIELD, TTS_SPEAK_SERVICE, UPDATE_INSTALL_SERVICE,
+    UPDATE_MESSAGE_MAX_CHARS, UPDATE_MESSAGES_MAX_ENTITIES, UPDATE_MESSAGES_SECONDS, UPDATE_NOTES_MAX_CHARS,
 )
 from ..data import PhoenixData
 from ..helpers import (
@@ -53,7 +55,8 @@ from ..tool_common import (
     _add_mesa_advisory, _CAP_FORBIDDEN_MESSAGE, _gate, _mesa_confirm_annotation, _pending_or_inline, _tool_error, _tool_refused_before_write, _tool_reported_failure, _tool_success, MESA_DENIED_MESSAGE,
     redaction_sentinel_path,
 )
-from ..redaction import redact_diagnostics, redact_inaccessible_entity_ids_in_text
+from ..redaction import redact_diagnostics, redact_inaccessible_entity_ids_in_text, redact_secrets_in_text
+from ..ws_dispatch import WsDispatchError, async_ws_command
 from ..request_authority import _approved_exec_ctx
 from ..tool_contracts import normalize_tool_args, service_name_error
 from .camera import media_read_refusal, remember_generated_image
@@ -198,7 +201,9 @@ async def _tool_call_service(
         blocked = await _gate(
             required_cap, access_key, hass, data,
             tool_name="call_service", args=args, request_id=request_id,
-            client_ip=client_ip, diff=lambda: _build_diff_call_service(args, access_key, hass),
+            client_ip=client_ip,
+            diff=(lambda: _build_diff_with_update_messages(args, access_key, hass, reach.entities)) if review
+            else (lambda: _build_diff_call_service(args, access_key, hass)),
             target_entities=reach.entities if bind_targets else None, review=review,
         )
         if blocked is not None:
@@ -625,6 +630,9 @@ async def _execute_call_service(
         except vol.Invalid as err:
             return _tool_refused_before_write(_validation_error_message(err)), "invalid_request", resource
 
+    # Read before the install starts, while the update is still pending: a sleeping device's
+    # wake-up step is what the person needs while it waits.
+    install_messages = await update_messages(hass, permitted_entities) if service_key == UPDATE_INSTALL_SERVICE else []
     try:
         async with asyncio.timeout(PROXY_TIMEOUT_SECONDS):
             service_context = household_service_kwargs(hass, domain, service)
@@ -643,6 +651,7 @@ async def _execute_call_service(
                 "success": True,
                 "partial": True,
                 "message": "Service dispatched but HA did not respond within the timeout window.",
+                **({"update_messages": install_messages} if install_messages else {}),
             })),
             "allowed",
             resource,
@@ -691,6 +700,8 @@ async def _execute_call_service(
 
     remember_generated_image(data, access_key, service_key, svc_response)
     body: dict[str, Any] = {"success": True}
+    if install_messages:
+        body["update_messages"] = install_messages
     if local_plan:
 
         body["state_verification"] = await async_verify_command_state(
@@ -751,6 +762,77 @@ async def _execute_call_service_mesa_approved(
 # Each builder produces the structured payload shown in the admin Approvals UI.
 # Diffs are best-effort: anything missing or non-fatal renders an empty preview
 # rather than blocking creation of the pending approval.
+
+
+_NOTES_ALERT = re.compile(r"<ha-alert\b[^>]*>(.*?)</ha-alert>", re.IGNORECASE | re.DOTALL)
+_NOTES_TAG = re.compile(r"<[^>]+>")
+
+
+def _plain_notes(text: str) -> str:
+    """Release notes as text: HTML tags dropped (an alert box keeps its words), secrets redacted, capped."""
+    plain = _NOTES_TAG.sub("", _NOTES_ALERT.sub(r"\1", text)).strip()
+    plain = str(redact_secrets_in_text(plain) or "")
+    return plain if len(plain) <= UPDATE_NOTES_MAX_CHARS else plain[:UPDATE_NOTES_MAX_CHARS].rstrip() + "..."
+
+
+async def update_reviews(hass: HomeAssistant, entity_ids: list[str]) -> list[dict[str, Any]]:
+    """What a person reads before an update installs, per update entity, as Home Assistant's dialog shows it.
+
+    Each row has the entity, its release notes as text (or its release summary), a link to the
+    release when the entity names an http(s) one, and from Core 2026.12 what its integration asks
+    a person to do first, in Core's language: wake a sleeping Z-Wave device, keep it powered. Core
+    gives messages only while an update is pending, for an entity that offers release notes.
+    Bounded in time and count, and never fails the caller; an entity with nothing to show is left out.
+    """
+    rows: list[dict[str, Any]] = []
+    try:
+        async with asyncio.timeout(UPDATE_MESSAGES_SECONDS):
+            for entity_id in [item for item in entity_ids if item.startswith("update.")][:UPDATE_MESSAGES_MAX_ENTITIES]:
+                state = hass.states.get(entity_id)
+                attributes = state.attributes if state is not None else {}
+                row: dict[str, Any] = {"entity_id": entity_id}
+                try:
+                    answer = await async_ws_command(hass, "update/release_notes", {"entity_id": entity_id})
+                except WsDispatchError:  # no release notes, unavailable, or not this Core's command
+                    answer = None
+                answer = answer if isinstance(answer, dict) else {}
+                messages = []
+                for item in answer.get("messages") or []:
+                    text = item.get("message") if isinstance(item, dict) else None
+                    if isinstance(text, str) and text.strip():
+                        messages.append({"severity": str(item.get("severity") or "info"),
+                                         "message": redact_diagnostics(text.strip()[:UPDATE_MESSAGE_MAX_CHARS])})
+                if messages:
+                    row["messages"] = messages
+                notes = answer.get("release_notes") or attributes.get("release_summary")
+                if isinstance(notes, str) and (notes := _plain_notes(notes)):
+                    row["notes"] = notes
+                url = attributes.get("release_url")
+                if isinstance(url, str) and url.startswith(("https://", "http://")):
+                    row["url"] = url
+                if len(row) > 1:
+                    rows.append(row)
+    except TimeoutError:
+        _LOGGER.debug("Update release notes were not read in time")
+    return rows
+
+
+async def update_messages(hass: HomeAssistant, entity_ids: list[str]) -> list[dict[str, str]]:
+    """Only what each update's integration asks a person to do first, for the agent's reply.
+
+    The notes themselves are outside text and stay with the person who approves.
+    """
+    return [{"entity_id": row["entity_id"], **message}
+            for row in await update_reviews(hass, entity_ids) for message in row.get("messages", [])]
+
+
+async def _build_diff_with_update_messages(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant,
+                                           entity_ids: list[str]) -> dict:
+    """The call_service diff, with each update's release notes and what its integration asks first."""
+    diff = _build_diff_call_service(args, access_key, hass)
+    if reviews := await update_reviews(hass, entity_ids):
+        diff["preview"]["update_notes"] = reviews
+    return diff
 
 
 def _build_diff_call_service(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> dict:
