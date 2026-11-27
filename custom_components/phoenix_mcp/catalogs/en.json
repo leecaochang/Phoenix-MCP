@@ -3783,6 +3783,8 @@
       "problemCrashRecorded": "Home Assistant recorded a crash",
       "problemEntityChatty": "Writes {per_day} database rows a day",
       "problemEntityChattyGroup": "Writes many database rows a day",
+      "problemEntityHeavy": "Takes {megabytes} MB of the database ({percent}%)",
+      "problemEntityHeavyGroup": "Takes a large share of the database",
       "problemDiskLow": "Only {free_gb} GB free ({free_percent}%)",
       "problemDiskLowGroup": "Low on free disk space",
       "problemDatabaseLarge": "The database is {megabytes} MB, over {limit} MB",

@@ -3765,6 +3765,8 @@
       "problemCrashRecorded": "Home Assistant a enregistré un plantage",
       "problemEntityChatty": "Écrit {per_day} lignes par jour dans la base de données",
       "problemEntityChattyGroup": "Écrit beaucoup de lignes par jour dans la base de données",
+      "problemEntityHeavy": "Occupe {megabytes} MB de la base de données ({percent} %)",
+      "problemEntityHeavyGroup": "Occupe une grande partie de la base de données",
       "problemDiskLow": "Seulement {free_gb} Go libres ({free_percent}%)",
       "problemDiskLowGroup": "Peu d'espace disque libre",
       "problemDatabaseLarge": "La base de données fait {megabytes} Mo, au-delà de {limit} Mo",

@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "維護檢查", "parent": "workspace.health", "order": 10, "keywords": ["發現類型", "檢查"], "sectionKeywords": {"backups": ["備份", "自動備份", "網路共用資料夾", "Home Assistant Cloud", "快照"], "updates": ["版本資訊", "未讀取", "外部查詢", "OSV", "漏洞", "不相容變更", "破壞性更新", "修補版本", "已移除存放庫", "HACS"], "broken-references": ["失效的參照", "缺少的實體", "自訂卡片"], "control-paths": ["原因", "自動化", "衝突", "相互抵銷"], "tidy-ups": ["整理", "沒有區域", "裝置類別", "未使用的輔助項目", "未使用的腳本"], "automations": ["自動化", "觸發條件", "條件", "日落", "排程"], "batteries": ["電池", "虛線", "耗電", "耗盡電量"], "slow-start": ["啟動時間", "啟動緩慢", "設定時間", "重新啟動"]}}
+{"id": "topic.healthChecks", "title": "維護檢查", "parent": "workspace.health", "order": 10, "keywords": ["發現類型", "檢查"], "sectionKeywords": {"backups": ["備份", "自動備份", "網路共用資料夾", "Home Assistant Cloud", "快照"], "updates": ["版本資訊", "未讀取", "外部查詢", "OSV", "漏洞", "不相容變更", "破壞性更新", "修補版本", "已移除存放庫", "HACS"], "broken-references": ["失效的參照", "缺少的實體", "自訂卡片"], "control-paths": ["原因", "自動化", "衝突", "相互抵銷"], "tidy-ups": ["整理", "沒有區域", "裝置類別", "未使用的輔助項目", "未使用的腳本"], "automations": ["自動化", "觸發條件", "條件", "日落", "排程"], "batteries": ["電池", "虛線", "耗電", "耗盡電量"], "slow-start": ["啟動時間", "啟動緩慢", "設定時間", "重新啟動"], "database": ["資料庫", "Recorder", "資料庫大小", "儲存空間", "列"]}}
 ---
 大多數發現會說明哪裡出了問題以及如何修復。有關更新、失效的參照、控制路徑、整理、啟動緩慢和電池的發現，需要更多背景資訊，你才能據以處理。
 
@@ -67,6 +67,18 @@ Home Assistant 只有在條件符合時才會把自動化標記為已觸發。�
 Home Assistant 啟動時，會為每個整合的設定計時。如果某個整合自身的設定用了 20 秒或更久（不計等待其他整合的時間），Phoenix 會回報它。Phoenix 最多回報五個整合，最慢的在前；發現評為{{label:health.severityLow}}，達到 60 秒或更久則為{{label:health.severityMedium}}。
 
 發現會寫明用時最長的整合條目。如果是自訂整合，還會寫明該整合的版本。如果該整合記錄了警告或錯誤，發現會包含這些日誌，以便審查說明它為什麼慢。
+
+## {{label:health.sectionDatabase}} {#database}
+
+如果某個實體每天向 Home Assistant 的資料庫寫入 1,000 列或更多（按[{{label:health.setDatabaseWindow}}](guide:window.settingsHealth#thresholds)內的日平均值計算），Phoenix 會回報它。
+
+在 Home Assistant 2026.12 或更新版本中，如果某個實體的歷史紀錄佔用 50 MB 或更多，且至少佔資料庫的 5%，Phoenix 還會給出大小方面的發現。大小發現評為{{label:health.severityLow}}，達到 20% 或更多則為{{label:health.severityMedium}}。
+
+要修復這兩種發現，請讓 Recorder 不再記錄該實體。
+
+掃描請求時，Home Assistant 會測量每個實體佔用的空間，並將這些大小保留一小時。如果這些大小沒能及時得出，該次掃描沒有大小方面的發現。這一小時內的下一次掃描會使用它們。
+
+在 MySQL 和 MariaDB 上，大小是近似值。如果資料庫無法回報資料表大小，Phoenix 不會給出大小方面的發現。
 
 ## 備份 {#backups}
 

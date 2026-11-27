@@ -1766,6 +1766,14 @@ HEALTH_STORAGE_KEY = "phoenix_mcp_health"
 HEALTH_SLOW_START_SECONDS = 20
 HEALTH_SLOW_START_MEDIUM_SECONDS = 60
 HEALTH_SLOW_START_MAX = 5
+# Core's database usage report (2026.12): a scan waits this long for one Core computes, and an
+# entity is reported when its states and attributes take both this many megabytes and this share
+# of the database; from the medium share the finding is medium. Only the largest few are reported.
+HEALTH_DATABASE_USAGE_SECONDS = 45
+HEALTH_HEAVY_ENTITY_MEGABYTES = 50
+HEALTH_HEAVY_ENTITY_PERCENT = 5
+HEALTH_HEAVY_ENTITY_MEDIUM_PERCENT = 20
+HEALTH_HEAVY_ENTITY_MAX = 10
 HEALTH_GRANT_SECONDS = 3600
 HEALTH_GRANT_EXTEND_SECONDS = 3600
 HEALTH_GRANT_MAX_SECONDS = 8 * 3600

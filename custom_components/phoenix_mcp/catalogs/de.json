@@ -3765,6 +3765,8 @@
       "problemCrashRecorded": "Home Assistant hat einen Absturz aufgezeichnet",
       "problemEntityChatty": "Schreibt {per_day} Datenbankzeilen pro Tag",
       "problemEntityChattyGroup": "Schreibt viele Datenbankzeilen pro Tag",
+      "problemEntityHeavy": "Belegt {megabytes} MB der Datenbank ({percent} %)",
+      "problemEntityHeavyGroup": "Belegt einen großen Teil der Datenbank",
       "problemDiskLow": "Nur {free_gb} GB frei ({free_percent}%)",
       "problemDiskLowGroup": "Wenig freier Speicherplatz",
       "problemDatabaseLarge": "Die Datenbank hat {megabytes} MB, mehr als {limit} MB",

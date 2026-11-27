@@ -3765,6 +3765,8 @@
       "problemCrashRecorded": "Home Assistant 记录了一次崩溃",
       "problemEntityChatty": "每天写入 {per_day} 行数据库记录",
       "problemEntityChattyGroup": "每天写入大量数据库记录",
+      "problemEntityHeavy": "占用数据库 {megabytes} MB（{percent}%）",
+      "problemEntityHeavyGroup": "占用数据库的很大一部分",
       "problemDiskLow": "仅剩 {free_gb} GB 可用空间（{free_percent}%）",
       "problemDiskLowGroup": "可用磁盘空间不足",
       "problemDatabaseLarge": "数据库大小为 {megabytes} MB，超过 {limit} MB",

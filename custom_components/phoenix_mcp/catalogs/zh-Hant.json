@@ -3771,6 +3771,8 @@
       "problemCrashRecorded": "Home Assistant 記錄了一次當機",
       "problemEntityChatty": "每天寫入 {per_day} 列資料庫記錄",
       "problemEntityChattyGroup": "每天寫入大量資料庫記錄",
+      "problemEntityHeavy": "佔用資料庫 {megabytes} MB（{percent}%）",
+      "problemEntityHeavyGroup": "佔用資料庫的很大一部分",
       "problemDiskLow": "僅剩 {free_gb} GB 可用空間（{free_percent}%）",
       "problemDiskLowGroup": "可用磁碟空間不足",
       "problemDatabaseLarge": "資料庫大小為 {megabytes} MB，超過 {limit} MB",

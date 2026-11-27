@@ -3765,6 +3765,8 @@
       "problemCrashRecorded": "Home Assistant ha registrato un arresto anomalo",
       "problemEntityChatty": "Scrive {per_day} righe al giorno nel database",
       "problemEntityChattyGroup": "Scrive molte righe al giorno nel database",
+      "problemEntityHeavy": "Occupa {megabytes} MB del database ({percent}%)",
+      "problemEntityHeavyGroup": "Occupa una grande parte del database",
       "problemDiskLow": "Solo {free_gb} GB liberi ({free_percent}%)",
       "problemDiskLowGroup": "Poco spazio libero su disco",
       "problemDatabaseLarge": "Il database occupa {megabytes} MB, oltre {limit} MB",

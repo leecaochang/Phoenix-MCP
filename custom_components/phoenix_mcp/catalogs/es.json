@@ -3765,6 +3765,8 @@
       "problemCrashRecorded": "Home Assistant registró un bloqueo",
       "problemEntityChatty": "Escribe {per_day} filas al día en la base de datos",
       "problemEntityChattyGroup": "Escribe muchas filas al día en la base de datos",
+      "problemEntityHeavy": "Ocupa {megabytes} MB de la base de datos ({percent} %)",
+      "problemEntityHeavyGroup": "Ocupa una gran parte de la base de datos",
       "problemDiskLow": "Solo {free_gb} GB libres ({free_percent}%)",
       "problemDiskLowGroup": "Poco espacio libre en disco",
       "problemDatabaseLarge": "La base de datos ocupa {megabytes} MB, más de {limit} MB",

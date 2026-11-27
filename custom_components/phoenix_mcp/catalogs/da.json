@@ -3771,6 +3771,8 @@
       "problemCrashRecorded": "Home Assistant registrerede et nedbrud",
       "problemEntityChatty": "Skriver {per_day} databaserækker om dagen",
       "problemEntityChattyGroup": "Skriver mange databaserækker om dagen",
+      "problemEntityHeavy": "Fylder {megabytes} MB af databasen ({percent} %)",
+      "problemEntityHeavyGroup": "Fylder en stor del af databasen",
       "problemDiskLow": "Kun {free_gb} GB ledig ({free_percent}%)",
       "problemDiskLowGroup": "Lidt ledig diskplads",
       "problemDatabaseLarge": "Databasen er {megabytes} MB, over {limit} MB",

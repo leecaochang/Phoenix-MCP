@@ -3852,6 +3852,8 @@
       "problemCrashRecorded": "Home Assistant heeft een crash vastgelegd",
       "problemEntityChatty": "Schrijft {per_day} databaserijen per dag",
       "problemEntityChattyGroup": "Schrijft veel databaserijen per dag",
+      "problemEntityHeavy": "Neemt {megabytes} MB van de database in ({percent}%)",
+      "problemEntityHeavyGroup": "Neemt een groot deel van de database in",
       "problemDiskLow": "Slechts {free_gb} GB vrij ({free_percent}%)",
       "problemDiskLowGroup": "Weinig vrije schijfruimte",
       "problemDatabaseLarge": "De database is {megabytes} MB, meer dan {limit} MB",

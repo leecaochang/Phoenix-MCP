@@ -31,7 +31,7 @@ RATE_DAYS = 7
 MAX_POINTS = 400
 READING_PROBLEMS = frozenset({"reading_stuck", "reading_impossible"})
 AVAILABILITY_PROBLEMS = frozenset({"device_drop_outs", "device_offline"})
-RATE_PROBLEMS = frozenset({"entity_chatty"})
+RATE_PROBLEMS = frozenset({"entity_chatty", "entity_heavy"})
 _HOUR = timedelta(hours=1)
 
 

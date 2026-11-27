@@ -3771,6 +3771,8 @@
       "problemCrashRecorded": "Home Assistant kirjasi kaatumisen",
       "problemEntityChatty": "Kirjoittaa {per_day} tietokantariviä päivässä",
       "problemEntityChattyGroup": "Kirjoittaa paljon tietokantarivejä päivässä",
+      "problemEntityHeavy": "Vie {megabytes} MB tietokannasta ({percent} %)",
+      "problemEntityHeavyGroup": "Vie suuren osan tietokannasta",
       "problemDiskLow": "Vain {free_gb} GB vapaana ({free_percent} %)",
       "problemDiskLowGroup": "Vähän vapaata levytilaa",
       "problemDatabaseLarge": "Tietokanta on {megabytes} MB, yli {limit} MB",

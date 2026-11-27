@@ -3940,6 +3940,8 @@
       "problemCrashRecorded": "Home Assistant zarejestrował awarię",
       "problemEntityChatty": "Zapisuje dziennie wiersze bazy danych: {per_day}",
       "problemEntityChattyGroup": "Zapisuje dziennie wiele wierszy bazy danych",
+      "problemEntityHeavy": "Zajmuje {megabytes} MB bazy danych ({percent}%)",
+      "problemEntityHeavyGroup": "Zajmuje dużą część bazy danych",
       "problemDiskLow": "Wolne tylko {free_gb} GB ({free_percent}%)",
       "problemDiskLowGroup": "Mało wolnego miejsca na dysku",
       "problemDatabaseLarge": "Baza danych ma {megabytes} MB, ponad {limit} MB",

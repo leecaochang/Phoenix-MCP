@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["cause", "automations", "conflict", "work against each other"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"]}}
+{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["cause", "automations", "conflict", "work against each other"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows"]}}
 ---
 Most findings say what's wrong and how to fix it. Findings about updates, broken references, control paths, tidy-ups, slow starts, and batteries need more context before you act on them.
 
@@ -67,6 +67,18 @@ If a trigger sensor is unavailable, the automation can't run, and the finding na
 When Home Assistant starts, it times each integration's setup. Phoenix reports an integration whose own setup takes 20 seconds or more, not counting time spent waiting for other integrations. It reports up to five integrations, slowest first, and ranks a finding {{label:health.severityLow}}, or {{label:health.severityMedium}} at 60 seconds or more.
 
 The finding names the integration entry that took longest. For a custom integration, it also names the integration's version. If the integration logged warnings or errors, the finding includes them so the review can say why it was slow.
+
+## {{label:health.sectionDatabase}} {#database}
+
+Phoenix reports an entity that writes 1,000 or more rows a day to Home Assistant's database, on average over the [{{label:health.setDatabaseWindow}}](guide:window.settingsHealth#thresholds).
+
+With Home Assistant 2026.12 or later, a size finding reports an entity whose history takes up at least 50 MB and 5% of the database. A size finding ranks {{label:health.severityLow}}, or {{label:health.severityMedium}} at 20% or more.
+
+To fix either finding, leave the entity out of the Recorder.
+
+When a scan asks, Home Assistant measures how much space each entity takes and keeps these sizes for an hour. If the sizes aren't ready in time, that scan has no size findings. The next scan within the hour uses them.
+
+On MySQL and MariaDB, the sizes are approximate. If the database can't report its table sizes, Phoenix reports no size findings.
 
 ## Backups {#backups}
 

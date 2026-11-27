@@ -3771,6 +3771,8 @@
       "problemCrashRecorded": "Home Assistant가 충돌을 기록했습니다",
       "problemEntityChatty": "하루에 데이터베이스 행 {per_day}개를 기록함",
       "problemEntityChattyGroup": "하루에 데이터베이스 행을 많이 기록함",
+      "problemEntityHeavy": "데이터베이스에서 {megabytes}MB({percent}%)를 차지합니다",
+      "problemEntityHeavyGroup": "데이터베이스에서 큰 비중을 차지합니다",
       "problemDiskLow": "여유 공간이 {free_gb} GB({free_percent}%)뿐임",
       "problemDiskLowGroup": "디스크 여유 공간 부족",
       "problemDatabaseLarge": "데이터베이스가 {megabytes} MB로 {limit} MB를 넘음",

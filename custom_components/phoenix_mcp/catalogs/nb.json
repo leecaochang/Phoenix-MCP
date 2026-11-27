@@ -3771,6 +3771,8 @@
       "problemCrashRecorded": "Home Assistant registrerte et krasj",
       "problemEntityChatty": "Skriver {per_day} databaserader per dag",
       "problemEntityChattyGroup": "Skriver mange databaserader per dag",
+      "problemEntityHeavy": "Tar {megabytes} MB av databasen ({percent} %)",
+      "problemEntityHeavyGroup": "Tar en stor del av databasen",
       "problemDiskLow": "Bare {free_gb} GB ledig ({free_percent}%)",
       "problemDiskLowGroup": "Lite ledig diskplass",
       "problemDatabaseLarge": "Databasen er {megabytes} MB, over {limit} MB",

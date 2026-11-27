@@ -3936,6 +3936,8 @@
       "problemCrashRecorded": "Home Assistant зафиксировал сбой",
       "problemEntityChatty": "Строк в базе данных в день: {per_day}",
       "problemEntityChattyGroup": "Записывает в базу данных много строк в день",
+      "problemEntityHeavy": "Занимает {megabytes} MB базы данных ({percent}%)",
+      "problemEntityHeavyGroup": "Занимает большую часть базы данных",
       "problemDiskLow": "Свободно только {free_gb} GB ({free_percent}%)",
       "problemDiskLowGroup": "Мало свободного места на диске",
       "problemDatabaseLarge": "База данных занимает {megabytes} MB, больше {limit} MB",

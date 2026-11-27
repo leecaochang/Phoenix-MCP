@@ -66,6 +66,9 @@ ALLOWED_WS_COMMANDS: frozenset[str] = frozenset(
     [f"{domain}/{op}" for domain in _HELPER_DOMAINS for op in ("create", "update", "delete", "list")]
     + [
         "backup/agents/info", "backup/info", "backup/generate",
+        # Core 2026.12's per-entity database usage, read and refreshed by Health's database check
+        # (health/sections.py), the only caller; it runs as the Health grant's administrator.
+        "recorder/database_usage",
         "lovelace/dashboards/list", "lovelace/dashboards/create",
         "lovelace/dashboards/update", "lovelace/dashboards/delete",
         # Storage-mode dashboard resources. HA's collection handlers validate the

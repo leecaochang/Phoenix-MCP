@@ -26,7 +26,11 @@ from homeassistant.loader import async_get_loaded_integration
 from homeassistant.setup import async_get_domain_setup_times, async_get_setup_timings
 from homeassistant.util import dt as dt_util
 
-from ..const import DOMAIN, HEALTH_SLOW_START_MAX, HEALTH_SLOW_START_MEDIUM_SECONDS, HEALTH_SLOW_START_SECONDS
+from ..const import (
+    DOMAIN, HEALTH_DATABASE_USAGE_SECONDS, HEALTH_HEAVY_ENTITY_MAX, HEALTH_HEAVY_ENTITY_MEDIUM_PERCENT,
+    HEALTH_HEAVY_ENTITY_MEGABYTES, HEALTH_HEAVY_ENTITY_PERCENT, HEALTH_SLOW_START_MAX,
+    HEALTH_SLOW_START_MEDIUM_SECONDS, HEALTH_SLOW_START_SECONDS,
+)
 from ..policy_engine import device_config_entry_ids
 from ..recorder_queries import (
     count_state_rows, oldest_stored_state, read_all_statistic_issues, read_statistic_metadata,
@@ -1214,14 +1218,81 @@ async def database(ctx: ScanContext) -> list[Finding]:
             and (ctx.hass.states.get(entity_id) is None or ctx.readable(entity_id))][:20]
     metadata = await instance.async_add_executor_job(read_statistic_metadata, ctx.hass, {item for item, _ in busy})
     findings = []
+    chatty: dict[str, Finding] = {}
     for entity_id, count in busy:
         ctx.cover("database").checked += 1
         per_day = int(count / days)
         state = ctx.hass.states.get(entity_id)
-        findings.append(Finding(
+        chatty[entity_id] = Finding(
             "database", "entity_chatty", "medium" if per_day >= 10 * _NOISE_PER_DAY else "low", "entity",
             entity_id, state.name if state else entity_id,
             params={"per_day": per_day, "keeps_statistics": entity_id in metadata},
+            area=ctx.area_name(entity_id), manual="yaml_edit",
+        )
+        findings.append(chatty[entity_id])
+    findings += _heavy_entities(ctx, await _database_usage(ctx), chatty)
+    return findings
+
+
+async def _database_usage(ctx: ScanContext) -> dict[str, Any] | None:
+    """Core's database usage report: the last one if Core still keeps it, else one it computes now.
+
+    Core 2026.12 keeps a report for an hour. Computing one reads the whole database, so the scan
+    waits a bounded time; a report still running when that ends is kept by Core for the next scan.
+    Older Core has no report, and one in the middle of a migration gives none.
+    """
+    try:
+        usage = await async_ws_command(ctx.hass, "recorder/database_usage", {})
+        if usage is None:
+            async with asyncio.timeout(HEALTH_DATABASE_USAGE_SECONDS):
+                usage = await async_ws_command(ctx.hass, "recorder/database_usage", {"refresh": True})
+    except TimeoutError:
+        return None
+    except WsDispatchError:  # no such command on this Core, or a migration is running
+        return None
+    return usage if isinstance(usage, dict) else None
+
+
+def _heavy_entities(ctx: ScanContext, usage: dict[str, Any] | None, chatty: dict[str, Finding]) -> list[Finding]:
+    """Entities whose states and attributes take a large share of the database, largest first.
+
+    Only entities the grant reads are named; the rest of the database is the share no finding
+    names. A chatty entity carries its size on its own finding instead of a second one. Byte
+    figures are approximate on MySQL and MariaDB and missing on an engine that cannot report
+    table sizes, where nothing is reported.
+    """
+    total = (usage or {}).get("total_bytes") or 0
+    if not usage or total <= 0:
+        return []
+    sized = []
+    for row in usage.get("entities") or []:
+        entity_id = row.get("entity_id")
+        states_bytes, attributes_bytes = row.get("states_bytes"), row.get("attributes_bytes")
+        if not isinstance(entity_id, str) or states_bytes is None or attributes_bytes is None:
+            continue
+        if entity_id in ctx.prohibited or ctx.excluded_entity(entity_id):
+            continue
+        if ctx.hass.states.get(entity_id) is not None and not ctx.readable(entity_id):
+            continue
+        size = states_bytes + attributes_bytes
+        sized.append((entity_id, size, row))
+    sized.sort(key=lambda item: -item[1])
+    findings: list[Finding] = []
+    for entity_id, size, row in sized[:HEALTH_HEAVY_ENTITY_MAX]:
+        megabytes, percent = size / 1024**2, size / total * 100
+        if megabytes < HEALTH_HEAVY_ENTITY_MEGABYTES or percent < HEALTH_HEAVY_ENTITY_PERCENT:
+            break
+        params = {"megabytes": round(megabytes), "percent": round(percent)}
+        evidence = {"states": row.get("states"),
+                    "attributes_megabytes": round(row["attributes_bytes"] / 1024**2, 1)}
+        if (finding := chatty.get(entity_id)) is not None:
+            finding.params |= params
+            finding.evidence |= evidence
+            continue
+        state = ctx.hass.states.get(entity_id)
+        findings.append(Finding(
+            "database", "entity_heavy", "medium" if percent >= HEALTH_HEAVY_ENTITY_MEDIUM_PERCENT else "low",
+            "entity", entity_id, state.name if state else entity_id, params=params, evidence=evidence,
             area=ctx.area_name(entity_id), manual="yaml_edit",
         ))
     return findings

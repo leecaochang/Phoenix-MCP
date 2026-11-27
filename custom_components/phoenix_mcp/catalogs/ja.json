@@ -3765,6 +3765,8 @@
       "problemCrashRecorded": "Home Assistant がクラッシュを記録しました",
       "problemEntityChatty": "毎日 {per_day} 行をデータベースに書き込んでいます",
       "problemEntityChattyGroup": "毎日多くの行をデータベースに書き込んでいます",
+      "problemEntityHeavy": "データベースの {megabytes} MB（{percent}%）を使用しています",
+      "problemEntityHeavyGroup": "データベースの大きな割合を使用しています",
       "problemDiskLow": "空き容量は {free_gb} GB（{free_percent}%）のみ",
       "problemDiskLowGroup": "ディスクの空き容量が少ない",
       "problemDatabaseLarge": "データベースは {megabytes} MB で、{limit} MB を超えています",
