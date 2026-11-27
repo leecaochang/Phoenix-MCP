@@ -251,9 +251,9 @@ describe("Review and Request Details", () => {
       tool_name: "reinterview_radio_device",
       diff: {
         kind: "system_action",
-        summary: "Reconfigure Zigbee device Fitness PIR ZB",
+        summary: "Reconfigure Zigbee device Hallway PIR ZB",
         summary_key: "diff.zigbee_reconfigure.device",
-        summary_params: { label: "Fitness PIR ZB" },
+        summary_params: { label: "Hallway PIR ZB" },
       },
     });
     vi.mocked(api.listApprovals).mockResolvedValue({ approvals: [first, second], total: 2, limit: 50, offset: 0 });
@@ -262,7 +262,7 @@ describe("Review and Request Details", () => {
     await waitFor(() => expect(within(reviewWindow()).getByRole("heading", { name: "Restart Home Assistant" })).toBeTruthy());
 
     fireEvent.keyDown(listRows()[0], { key: "ArrowDown" });
-    expect(await within(reviewWindow()).findByRole("heading", { name: "Reconfigure (re-interview) Zigbee device Fitness PIR ZB" })).toBeTruthy();
+    expect(await within(reviewWindow()).findByRole("heading", { name: "Reconfigure (re-interview) Zigbee device Hallway PIR ZB" })).toBeTruthy();
     expect(listRows()[1]).toHaveFocus();
     fireEvent.keyDown(listRows()[1], { key: "ArrowUp" });
     expect(await within(reviewWindow()).findByRole("heading", { name: "Restart Home Assistant" })).toBeTruthy();

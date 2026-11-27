@@ -35,9 +35,9 @@ describe("friendly approval summary", () => {
   it.each([
     [
       "diff.zigbee_reconfigure.device",
-      { label: "Fitness PIR ZB" },
-      "Reconfigure (re-interview) Zigbee device Fitness PIR ZB",
-      "This will interview Fitness PIR ZB again. It may be briefly unresponsive. Battery devices must be awake.",
+      { label: "Hallway PIR ZB" },
+      "Reconfigure (re-interview) Zigbee device Hallway PIR ZB",
+      "This will interview Hallway PIR ZB again. It may be briefly unresponsive. Battery devices must be awake.",
     ],
     [
       "diff.integration.reload",
@@ -64,7 +64,7 @@ describe("friendly approval summary", () => {
   it.each([
     [{ target: { type: "file", id: "/config/templates.yaml" } }, "Update templates.yaml"],
     [{ target: { type: "integration", label: "ping" } }, "Update integration ping"],
-    [{ target: { type: "device", label: "Fitness PIR ZB" } }, "Update Fitness PIR ZB"],
+    [{ target: { type: "device", label: "Hallway PIR ZB" } }, "Update Hallway PIR ZB"],
     [{ target: { type: "service", label: "light.turn_on" } }, "Run light.turn_on"],
     [{ summary_key: "diff.from_a_newer_backend" }, "Review proposed action"],
     [{}, "Review proposed action"],

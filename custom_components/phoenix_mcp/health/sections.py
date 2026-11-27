@@ -813,15 +813,10 @@ def _replacement_pool(ctx: ScanContext) -> list[tuple[str, str, list[str]]]:
 
 
 def _replacements(pool: list[tuple[str, str, list[str]]], missing: str) -> dict[str, list[str]]:
-    """Live entities that may stand in for a missing one, by the words of their ids.
+    """Live entities that may stand in for a missing one, by the words of their ids, fewest feature words first.
 
-    Likely: the same domain, every word of the missing id, and nothing added but variant words, or the
-    same words run together (switch.garden_pump, switch.garden_pump_zb). Less likely: every word
-    of the missing id with a feature word added or a compatible domain (switch.garden_pump_zb_child_lock,
-    light.garden_pump), or, for a reading the new device lacks, the device's own leading words
-    (sensor.garden_pump_trigger_source, sensor.garden_pump_zb_current). Fewest feature words first.
-    Only the same or a compatible domain (_COMPATIBLE_DOMAINS) is a candidate, and an entity sharing none
-    of the words is no match.
+    Likely: the same domain, every missing word, only variant words added (switch.garden_pump_zb). Less likely:
+    a feature word added, a compatible domain, or for a reading the device's leading words. No shared word, no match.
     """
     domain, _, object_id = missing.partition(".")
     words_of_missing = [word for word in object_id.split("_") if word]

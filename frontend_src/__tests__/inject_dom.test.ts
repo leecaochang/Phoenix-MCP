@@ -41,7 +41,7 @@ describe("onEntityPage", () => {
 
 describe("areaIdFromPath", () => {
   it("extracts the area_id from an area detail URL", () => {
-    expect(areaIdFromPath("/config/areas/area/fitness")).toBe("fitness");
+    expect(areaIdFromPath("/config/areas/area/office")).toBe("office");
     expect(areaIdFromPath("/config/areas/area/living_room/")).toBe("living_room");
   });
 
