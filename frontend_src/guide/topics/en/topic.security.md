@@ -82,6 +82,7 @@ Phoenix runs inside Home Assistant, but your AI model might not. Whatever Phoeni
 - Agent Chat sends the conversation with every message, including images you attach.
 - Tool results go too: states, names, history, logs, YAML files, and camera images, whatever the access key lets the agent read.
 - The Voice Agent, AI Task, and Home Companion send the same kinds of data to their accounts.
+- The {{label:settings.healthLabel}} sends findings and log excerpts to its model. For a cloud model, Phoenix replaces the IP addresses and failed sign-in host names in that log text with placeholders such as `<public-address>`.
 - Decisions sends the questions and data an automation passes in to your decision provider.
 - A decision provider receives what was said. For some checks it also gets recent messages and lists of devices or tools to choose from.
 - An external app sends what it reads to its own model. That app's settings decide where it goes.

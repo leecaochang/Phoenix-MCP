@@ -96,7 +96,7 @@ async def test_each_call_is_judged_on_its_own_and_a_failed_one_leaves_only_its_f
     async def turn(*_a, **_kw):
         return SimpleNamespace(text=next(answers))
 
-    store = SimpleNamespace(resolve=lambda *_a, **_kw: SimpleNamespace(model="m1"))
+    store = SimpleNamespace(resolve=lambda *_a, **_kw: SimpleNamespace(model="m1", kind="anthropic"))
     data = SimpleNamespace(health_store=SimpleNamespace(verdicts={}))
     with patch.object(triage, "MAX_TRIAGE_CHARS", len(triage.TRIAGE_SYSTEM) + 2 * one + 5), \
          patch.object(triage, "_get_secret_store", AsyncMock(return_value=store)), \
@@ -238,7 +238,7 @@ async def test_the_model_judges_the_scan_and_a_bad_answer_leaves_the_rules_view(
     data.health_store = HealthStore()
     data.store.get_settings.return_value = SimpleNamespace(decision_provider_id=None)
     secrets = MagicMock()
-    secrets.resolve.return_value = SimpleNamespace(model="m1")
+    secrets.resolve.return_value = SimpleNamespace(model="m1", kind="anthropic")
     answer = json.dumps({"verdicts": [{"id": "f1", "verdict": "expected", "severity": "low", "reason": "Seasonal."}]})
     turn = AsyncMock(return_value=SimpleNamespace(text=answer))
     with patch.object(triage, "_get_secret_store", AsyncMock(return_value=secrets)), \

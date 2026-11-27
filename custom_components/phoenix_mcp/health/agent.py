@@ -15,6 +15,7 @@ from ..access_key_store import HealthGrantKey
 from ..audit import Outcome
 from ..const import HEALTH_FINDING_TOOL, HEALTH_SECURITY_FIX_TOOL
 from ..provider_constants import AGENT_CHAT_LOCAL_SERVER_KINDS
+from ..redaction import mask_addresses_in
 from ..request_authority import acting_model
 from ..tool_common import _tool_error, _tool_success
 from ..tools.discovery import _repair_ref
@@ -144,6 +145,9 @@ async def run_get_finding(arguments: dict, access_key: HealthGrantKey, hass: Hom
     if finding.get("section") in SECURITY_SECTIONS and not _runs_at_home():
         # People and addresses stay at home: a cloud model reads labels instead.
         body = masked(body)
+    elif finding.get("section") == "logs" and not _runs_at_home():
+        # A log line can name the address a sign-in came from.
+        body["evidence"] = mask_addresses_in(body.get("evidence"))
     fix = finding.get("fix")
     if isinstance(fix, dict) and fix.get("kind") in FIX_KINDS:
         kind = FIX_KINDS[fix["kind"]]

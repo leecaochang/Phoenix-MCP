@@ -20,9 +20,11 @@ from homeassistant.util.dt import utcnow
 from .const import LOG_DETAIL_STALE_MESSAGE, SYSTEM_LOG_MAX_RESPONSE_BYTES
 from .policy_engine import Permission, resolve
 from .redaction import (
-    _redact_entity_ids, _scrub_diagnostic_str, _scrub_log_text,
+    _redact_entity_ids, _scrub_diagnostic_str, _scrub_log_text, mask_addresses,
     redact_inaccessible_entity_ids_in_text,
 )
+from .access_key_store import is_health
+from .request_authority import acting_model_outside_home
 from .system_log_payload import (
     compact_log_entry, log_detail_chunk, log_detail_ref, log_payload_budget, log_result_size,
 )
@@ -195,6 +197,12 @@ def _strict_diagnostic_text(text: str) -> str:
 def _strict_phoenix_log_text(text: str, access_key: AccessKeyRecord, hass: HomeAssistant) -> str:
     """Apply the stronger Phoenix self-diagnostics text boundary."""
     return redact_inaccessible_entity_ids_in_text(_strict_diagnostic_text(text), access_key, hass)
+
+
+def masks_addresses(access_key: AccessKeyRecord | None) -> bool:
+    """Whether log text read for a Health grant goes to a model outside the home, which sees
+    the addresses in it (a failed sign-in's above all) only as labels."""
+    return access_key is not None and is_health(access_key) and acting_model_outside_home()
 
 
 def _scoped_log_text(text: str, access_key: AccessKeyRecord, hass: HomeAssistant) -> str:
@@ -432,6 +440,9 @@ def collect_log_entries(
             scrub = lambda value: _strict_phoenix_log_text(value, access_key, hass)
         elif access_key is not None:
             scrub = lambda value: _scoped_log_text(value, access_key, hass)
+        if masks_addresses(access_key):
+            scoped = scrub
+            scrub = lambda value: mask_addresses(scoped(value))
         safe_messages = [scrub(message) for message in messages]
         exception = _log_exception(getattr(record, "exception", None))
         safe_exception = scrub(exception) if exception else None

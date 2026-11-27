@@ -1002,6 +1002,15 @@ async def references(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dic
 
 # Logs ---------------------------------------------------------------------------------------
 
+def _excerpt(text: str, chars: int) -> str:
+    """The start of a log message, cut at a space so an address is never cut in half, which would keep
+    part of it out of reach of the masking a model outside the home reads it with."""
+    if len(text) <= chars:
+        return text
+    cut = text[:chars]
+    return cut.rsplit(" ", 1)[0] if " " in cut else cut
+
+
 def _integration_of(logger: str) -> str:
     for prefix in ("homeassistant.components.", "custom_components."):
         if logger.startswith(prefix):
@@ -1021,7 +1030,7 @@ async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -
             # When each problem happened, so a reviewer can line an outage up with it.
             messages = bucket.get("messages") or bucket.get("message") or []
             events.append({key: bucket.get(key) for key in ("logger", "level", "first_occurred", "latest_occurred", "occurrences")}
-                          | {"message": str(messages[0] if isinstance(messages, list) and messages else messages)[:200]})
+                          | {"message": _excerpt(str(messages[0] if isinstance(messages, list) and messages else messages), 200)})
         integration = _integration_of(str(bucket.get("logger") or ""))
         if ctx.excluded_integration(integration):
             continue
@@ -1030,7 +1039,7 @@ async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -
         group["errors" if str(bucket.get("level")).upper() in ("ERROR", "CRITICAL") else "warnings"] += count
         if len(group["samples"]) < 3:
             messages = bucket.get("messages") or bucket.get("message") or []
-            group["samples"].append((messages[0] if isinstance(messages, list) and messages else str(messages))[:300])
+            group["samples"].append(_excerpt(str(messages[0] if isinstance(messages, list) and messages else messages), 300))
     findings = []
     for integration, group in grouped.items():
         ctx.cover("logs").checked += 1

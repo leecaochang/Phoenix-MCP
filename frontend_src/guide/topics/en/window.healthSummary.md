@@ -37,6 +37,8 @@ Open **{{label:health.coverage}}** to see how many items the scan checked in eac
 
 Open **{{label:health.sentTitle}}** to see exactly what Phoenix sent to the AI model. The part under {{label:health.sentSummary}} has problem types, counts, and names, but never entity IDs or log text. The part under {{label:health.sentReview}} has names, areas, evidence, and log excerpts, with each email address replaced by "[email]". Phoenix never sends findings about devices MESA prohibits.
 
+For a cloud model, Phoenix replaces the IP addresses and failed sign-in host names in log excerpts with placeholders such as `<public-address>`.
+
 **{{label:health.clearResults}}** removes the last scan's results for every administrator, but keeps ignored findings, exclusions, and settings. Phoenix cancels fixes still waiting for approval, and until the next scan the Health agent has no findings to fix. That scan marks no finding {{label:health.statusNew}}, because it has nothing to compare with.
 
 ## Review {#review}

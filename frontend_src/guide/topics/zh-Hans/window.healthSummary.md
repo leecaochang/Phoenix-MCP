@@ -37,6 +37,8 @@
 
 展开 **{{label:health.sentTitle}}** 可查看 Phoenix 发送给 AI 模型的确切内容。“{{label:health.sentSummary}}”下包含问题类型、计数和名称，但绝不包含实体 ID 或日志文本。“{{label:health.sentReview}}”下包含名称、区域、证据和日志摘录，其中每个电子邮件地址都替换为“[email]”。Phoenix 从不发送有关 MESA 禁止的设备的发现。
 
+对于云端模型，Phoenix 会把日志摘录中的 IP 地址和登录失败的主机名替换为占位符，例如 `<public-address>`。
+
 **{{label:health.clearResults}}** 会为所有管理员删除上次扫描的结果，但保留已忽略的发现、排除项和设置。Phoenix 会取消仍在等待批准的修复；在下次扫描之前，健康检查智能体没有可修复的发现。下次扫描不会把任何发现标为“{{label:health.statusNew}}”，因为没有可以比较的结果。
 
 ## 审阅 {#review}

@@ -54,6 +54,9 @@ SHAPES = {
     "yaml list marker": lambda n: " " * (n // 2) + "-" + " " * (n // 2) + "x",
     "colons": lambda n: ":" * n + "g",
     "hex and colons": lambda n: "abcd:" * (n // 5) + "g",
+    "dotted numbers": lambda n: "1.2." * (n // 4) + "g",
+    "version words before numbers": lambda n: "version " * (n // 16) + "1.2.3.4 " * (n // 16),
+    "sign-in line without its address": lambda n: "invalid authentication from " + "a" * n + " (",
     "url userinfo": lambda n: "://" + "a" * (n // 2) + ":" + "b" * (n // 2),
     "repeated userinfo": lambda n: "://a:b" * (n // 6),
     "private key header": lambda n: "-----BEGIN " * (n // 11),
@@ -102,6 +105,7 @@ SHAPES = {
 SCANNERS = {
     "redact_secrets_in_text": redaction.redact_secrets_in_text,
     "_scrub_log_text": redaction._scrub_log_text,
+    "mask_addresses": redaction.mask_addresses,
     "sanitized": lambda text: history.sanitized(text, max_bytes=CONVERSATION_LOG_SCAN_BYTES),
     "sanitized hiding addresses": lambda text: history.sanitized(text, max_bytes=CONVERSATION_LOG_SCAN_BYTES, hide_ip=True),
     "_spoken_text": voice_agent._spoken_text,

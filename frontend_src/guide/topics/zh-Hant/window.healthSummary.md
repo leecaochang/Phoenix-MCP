@@ -37,6 +37,8 @@
 
 展開 **{{label:health.sentTitle}}** 可查看 Phoenix 傳送給 AI 模型的確切內容。**{{label:health.sentSummary}}** 下的部分包含問題類型、計數和名稱，絕不包含實體 ID 或日誌文字。**{{label:health.sentReview}}** 下的部分包含名稱、區域、證據和日誌摘錄，電子郵件地址都替換為「[email]」。Phoenix 從不傳送 MESA 禁止之裝置的發現。
 
+對於雲端模型，Phoenix 會把日誌摘錄中的 IP 位址和登入失敗的主機名稱替換為預留位置，例如 `<public-address>`。
+
 **{{label:health.clearResults}}** 會為所有管理員刪除上次掃描的結果，但保留已忽略的發現、排除項和設定。Phoenix 會取消仍在等待核准的修復，在下一次掃描之前，健康檢查智慧體沒有可修復的發現。由於沒有可比較的內容，下一次掃描不會把任何發現標示為「{{label:health.statusNew}}」。
 
 ## 審閱 {#review}

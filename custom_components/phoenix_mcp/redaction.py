@@ -399,6 +399,54 @@ def _scrub_diagnostic_str(text: str, identifiers: _IdentifierPatterns | None = N
     return _scrub_network_topology(redact_secrets_in_text(text) or "", identifiers)
 
 
+# IP literals in log text, confirmed with ipaddress before they are replaced, so a time such as
+# 12:30:45 or a MAC address stays. A four-part version written after "v" or "version" stays too.
+_IPV4_LITERAL_RE = re.compile(r"(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?!\w|\.\d)")
+_IPV6_LITERAL_RE = re.compile(r"(?<![\w:.])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?:%[\w.-]+)?(?![\w:])", re.IGNORECASE)
+_VERSION_BEFORE_RE = re.compile(r"(?:\bv|\bversion\s*)$", re.IGNORECASE)
+# Home Assistant's failed sign-in line names the host and the address it came from.
+_SIGN_IN_FROM_RE = re.compile(r"(invalid authentication from )(\S+)( \()([^)\s]+)(\))")
+
+
+def _address_label(value: str) -> str | None:
+    try:
+        address = ipaddress.ip_address(value.split("%", 1)[0])
+    except ValueError:
+        return None
+    return "<public-address>" if address.is_global else "<local-address>"
+
+
+def mask_addresses(text: str) -> str:
+    """Log text for a model outside the home: every IP address replaced by <public-address> or
+    <local-address>, and the host a failed sign-in came from by <public-host> or <local-host>."""
+    def sign_in(match: re.Match[str]) -> str:
+        label = _address_label(match[4])
+        host = "<public-host>" if label == "<public-address>" else "<local-host>"
+        return f"{match[1]}{host}{match[3]}{label or match[4]}{match[5]}"
+
+    def literal(match: re.Match[str]) -> str:
+        if _VERSION_BEFORE_RE.search(match.string[max(0, match.start() - 9):match.start()]):
+            return match[0]
+        return _address_label(match[0]) or match[0]
+
+    text = _SIGN_IN_FROM_RE.sub(sign_in, text)
+    text = _IPV4_LITERAL_RE.sub(literal, text)
+    return _IPV6_LITERAL_RE.sub(literal, text)
+
+
+def mask_addresses_in(value: Any, _depth: int = 0) -> Any:
+    """`mask_addresses` over every string in a structure, keeping its shape."""
+    if _depth > 25:
+        return "<redacted>"
+    if isinstance(value, str):
+        return mask_addresses(value)
+    if isinstance(value, list):
+        return [mask_addresses_in(item, _depth + 1) for item in value]
+    if isinstance(value, dict):
+        return {key: mask_addresses_in(item, _depth + 1) for key, item in value.items()}
+    return value
+
+
 def redact_diagnostics(obj: Any, _depth: int = 0, _identifiers: _IdentifierPatterns | None = None) -> Any:
     """Apply redact_structure plus a conservative network-topology scrub for diagnostics.
     Scrubs private IPs, LAN and overlay hostnames, the instance's own hosts and addresses,

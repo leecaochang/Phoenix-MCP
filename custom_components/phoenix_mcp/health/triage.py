@@ -32,8 +32,9 @@ from ..agent_turn import UNTRUSTED_TOOL_DATA, _headless_call_seconds, _run_headl
 from ..const import HEALTH_CLIENT_IP
 from ..llm.accounts import PROVIDER_DEFINITIONS, _get_secret_store
 from ..llm.factory import build_provider
+from ..provider_constants import AGENT_CHAT_LOCAL_SERVER_KINDS
 from ..recorder_queries import local_iso
-from ..redaction import redact_secrets_in_text
+from ..redaction import mask_addresses_in, redact_secrets_in_text
 from ..routing.decision_provider import DecisionProvider, _evaluate_guarded
 from ..routing.decision_types import confident_choice
 from .model import HealthModelError, review_turn, stop_on_failure
@@ -186,7 +187,7 @@ def _device_context(hass: HomeAssistant, device_id: str) -> dict[str, Any]:
     return {key: _scrub(value) for key, value in pairs if value}
 
 
-def _row(hass: HomeAssistant, finding: dict[str, Any], row_id: str) -> dict[str, Any]:
+def _row(hass: HomeAssistant, finding: dict[str, Any], row_id: str, outside: bool = True) -> dict[str, Any]:
     row: dict[str, Any] = {
         "id": row_id, "section": finding.get("section"), "problem": finding.get("problem"),
         "severity": finding.get("severity"), "name": _scrub(str(finding.get("name") or ""))[:80],
@@ -199,7 +200,9 @@ def _row(hass: HomeAssistant, finding: dict[str, Any], row_id: str) -> dict[str,
     if params:
         row["params"] = _scrub(params)
     if finding.get("evidence"):
-        row["evidence"] = _scrub({key: value for key, value in finding["evidence"].items() if value not in (None, "", [])})
+        evidence = {key: value for key, value in finding["evidence"].items() if value not in (None, "", [])}
+        # A log line can name the address a sign-in came from; a model outside the home reads labels.
+        row["evidence"] = _scrub(mask_addresses_in(evidence) if outside and finding.get("section") == "logs" else evidence)
     if finding.get("affects"):
         row["affects"] = _scrub(finding["affects"])
     kind, object_id = finding.get("object_kind"), str(finding.get("object_id") or "")
@@ -290,11 +293,11 @@ def _kind(finding: dict[str, Any]) -> tuple[Any, Any, Any]:
     return finding.get("section"), finding.get("problem"), finding.get("severity")
 
 
-def _group_row(hass: HomeAssistant, members: list[dict[str, Any]], row_id: str) -> dict[str, Any]:
+def _group_row(hass: HomeAssistant, members: list[dict[str, Any]], row_id: str, outside: bool = True) -> dict[str, Any]:
     first = members[0]
     examples = []
     for finding in members[:GROUP_EXAMPLES]:
-        example = {key: value for key, value in _row(hass, finding, "").items()
+        example = {key: value for key, value in _row(hass, finding, "", outside).items()
                    if key in ("name", "area", "since", "params", "object")}
         examples.append(example)
     return {"id": row_id, "section": first.get("section"), "problem": first.get("problem"),
@@ -305,7 +308,8 @@ def _group_row(hass: HomeAssistant, members: list[dict[str, Any]], row_id: str) 
 Batch = tuple[dict[str, Any], dict[str, list[str]]]
 
 
-def triage_batches(hass: HomeAssistant, scan: dict[str, Any], overrides: dict[str, Any]) -> list[Batch]:
+def triage_batches(hass: HomeAssistant, scan: dict[str, Any], overrides: dict[str, Any],
+                   outside: bool = True) -> list[Batch]:
     """The review's calls: each one's payload within budget, and its row ids mapped back to refs.
 
     Rows go most severe first; one that does not fit the call being filled starts the next, and a
@@ -313,7 +317,7 @@ def triage_batches(hass: HomeAssistant, scan: dict[str, Any], overrides: dict[st
     a new call rather than straddle two, since each call names its shared causes on its own and a
     split kind would come back as two causes. Every call carries the same home events.
     """
-    events = _scrub_events(scan.get("home_events"))
+    events = _scrub_events(scan.get("home_events"), outside)
     base = len(TRIAGE_SYSTEM) + len(json.dumps(events, ensure_ascii=False, default=str))
     batches: list[Batch] = []
     rows: list[dict[str, Any]] = []
@@ -325,7 +329,7 @@ def triage_batches(hass: HomeAssistant, scan: dict[str, Any], overrides: dict[st
             batches.append(({"now": _scrub(scan.get("finished_at")), "home_events": events, "findings": list(rows)}, dict(ids)))
 
     units = _units(hass, _candidates(scan, overrides))[:MAX_TRIAGE_ROWS]
-    built = [_row(hass, unit[0], "") if len(unit) == 1 else _group_row(hass, unit, "") for unit in units]
+    built = [_row(hass, unit[0], "", outside) if len(unit) == 1 else _group_row(hass, unit, "", outside) for unit in units]
     # Without the id, whose length each row adds once it is numbered.
     costs = [len(json.dumps(row, ensure_ascii=False, default=str)) for row in built]
     for index, (unit, row) in enumerate(zip(units, built)):
@@ -373,16 +377,18 @@ def triage_payload(hass: HomeAssistant, scan: dict[str, Any], overrides: dict[st
     return merged(triage_batches(hass, scan, overrides), scan)
 
 
-def _scrub_events(events: Any) -> dict[str, Any]:
-    """The home's events as the model reads them: local times, short messages, no secrets."""
+def _scrub_events(events: Any, outside: bool = True) -> dict[str, Any]:
+    """The home's events as the model reads them: local times, short messages, no secrets, and for a
+    model outside the home no addresses in log lines."""
     if not isinstance(events, dict):
         return {}
     out: dict[str, Any] = {}
     for key in ("home_assistant_starts", "system_automations", "log_events"):
         items = events.get(key)
         if isinstance(items, list) and items:
-            out[key] = [{str(name)[:40]: _scrub(value) for name, value in item.items()} for item in items[:40]
-                        if isinstance(item, dict)]
+            mask = outside and key == "log_events"
+            out[key] = [{str(name)[:40]: _scrub(mask_addresses_in(value) if mask else value) for name, value in item.items()}
+                        for item in items[:40] if isinstance(item, dict)]
     return out
 
 
@@ -510,7 +516,7 @@ async def triage_with_model(hass: HomeAssistant, data: Any, key: HealthGrantKey,
     cfg = store.resolve(instance_id, model or None) if instance_id else None
     if cfg is None or not cfg.model:
         return False
-    batches = triage_batches(hass, scan, data.health_store.verdicts)
+    batches = triage_batches(hass, scan, data.health_store.verdicts, cfg.kind not in AGENT_CHAT_LOCAL_SERVER_KINDS)
     if not batches:
         return False
     provider = build_provider(cfg)
@@ -570,7 +576,7 @@ async def triage_with_decision(hass: HomeAssistant, data: Any, scan: dict[str, A
     verdicts: dict[str, dict[str, Any]] = {}
     sent: list[dict[str, Any]] = []
     for index, finding in enumerate(_candidates(scan, data.health_store.verdicts)[:MAX_DECISION_FINDINGS]):
-        facts = _row(hass, finding, f"f{index + 1}")
+        facts = _row(hass, finding, f"f{index + 1}", cfg.kind not in AGENT_CHAT_LOCAL_SERVER_KINDS)
         sent.append(facts)
 
         async def ask(facts: dict[str, Any] = facts) -> str:

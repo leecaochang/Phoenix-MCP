@@ -19,7 +19,8 @@ from .const import (
     FAULT_LOG_FILENAME, FAULT_LOG_MAX_BYTES, FAULT_LOG_MAX_LINES,
     FAULT_LOG_MAX_BLOCK_BYTES, FAULT_LOG_MAX_PAGE_BYTES,
 )
-from .log_read import _safe_log_path, _strict_diagnostic_text, _strict_phoenix_log_text
+from .log_read import _safe_log_path, _strict_diagnostic_text, _strict_phoenix_log_text, masks_addresses
+from .redaction import mask_addresses
 from .capability import effective_cap
 from .request_authority import check_request_authority, request_authority
 from .tool_common import _tool_error, _tool_success
@@ -112,7 +113,8 @@ def _scrub_block(text, access_key, hass: HomeAssistant):
         else:
             line = _strict_phoenix_log_text(line, access_key, hass)
         lines.append(_ABSOLUTE_PATH.sub("<redacted-path>", _THREAD_ID.sub(r"\1<thread>", line)))
-    return "".join(lines)
+    text = "".join(lines)
+    return mask_addresses(text) if masks_addresses(access_key) else text
 
 
 def _decode_cursor(cursor, access_key):

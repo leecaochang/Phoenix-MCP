@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any, Awaitable, Callable, TypeVar
 from homeassistant.util.dt import utcnow
 
 from .const import DOMAIN, HEALTH_KEY_PREFIX
+from .provider_constants import AGENT_CHAT_LOCAL_SERVER_KINDS
 
 if TYPE_CHECKING:
     from .household_authority import HouseholdAuthority
@@ -158,6 +159,12 @@ def note_acting_model(config: Any) -> None:
     """Name the provider account's kind and model as the acting model, or none when either is missing."""
     kind, model = getattr(config, "kind", None), getattr(config, "model", None)
     acting_model.set((kind, model) if isinstance(kind, str) and kind and isinstance(model, str) and model else None)
+
+
+def acting_model_outside_home() -> bool:
+    """Whether a model is acting and runs outside the home, not on Ollama or a local server."""
+    model = acting_model.get()
+    return model is not None and model[0] not in AGENT_CHAT_LOCAL_SERVER_KINDS
 
 
 def acting_model_scope(run: _Turn) -> _Turn:
