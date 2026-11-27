@@ -1029,7 +1029,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "bounded tail of home-assistant.log.fault, requiring both Log read and Diagnostics. "
             "Fault dumps preserve all thread lines within each block, support scrubbed search, "
             "block order and whole-block cursor paging, and report incomplete coverage. "
-            "They have no timestamps or log levels; absent/empty differs from unreadable."
+            "They have no timestamps or log levels; source.written is the newest dump's time. Old dumps stay "
+            "until the file is deleted. Absent/empty differs from unreadable."
         ),
         "cap": "cap_log_read",
         # Sources beyond the system log also need Diagnostics; decided before any argument check.

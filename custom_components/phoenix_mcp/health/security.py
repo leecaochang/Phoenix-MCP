@@ -34,7 +34,7 @@ from .context import ScanContext
 from .findings import Finding
 from .geo import hosting_network, locate
 from .fixes import security_fix
-from .security_files import ConfigFiles, scan_config_files
+from .security_files import ConfigFiles, WwwFiles, scan_config_files, scan_www
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -70,6 +70,14 @@ _BAN_LOGGER = "homeassistant.components.http.ban"
 _FAILED_RE = re.compile(r"invalid authentication from (\S+) \(([^)\s]+)\)")
 _TOKEN_NORMAL = "normal"
 _TOKEN_LONG_LIVED = "long_lived_access_token"
+# A screen whose sessions came from a Fully Kiosk tablet's address this recently is still in use.
+SCREEN_RECENT_DAYS = 14
+# Words a user or companion app device is named with when it is a shared screen on a wall or a stand.
+_SCREEN_WORDS = re.compile(r"\b(?:tablet|kiosk|panel|wall|display|dashboard|screen)s?\b", re.IGNORECASE)
+# The Mosquitto app checks MQTT logins against Home Assistant's users; these are the addresses it
+# answers at. The logins the app and Supervisor make for themselves are no person's account.
+_MOSQUITTO_HOSTS = frozenset({"core-mosquitto", "localhost", "127.0.0.1", "::1", "172.30.32.1"})
+_APP_LOGINS = frozenset({"homeassistant", "addons"})
 
 
 def public_address(address: Any) -> bool:
@@ -82,8 +90,28 @@ def public_address(address: Any) -> bool:
 
 
 def reachable_from_outside(hass: HomeAssistant) -> bool:
-    """Whether Home Assistant is set up to be reached from outside the home network."""
-    return bool(hass.config.external_url) or "cloud" in hass.config.components
+    """Whether Home Assistant is set up to be reached from outside the home network.
+
+    An external URL, or Home Assistant Cloud's remote access signed in and turned on. The cloud
+    integration being loaded says nothing: default_config loads it without a subscription.
+    """
+    return bool(hass.config.external_url) or _cloud_remote_on(hass)
+
+
+def _cloud_remote_on(hass: HomeAssistant) -> bool:
+    if "cloud" not in hass.config.components:
+        return False
+    try:
+        # Local: optional component, imported only when it is loaded.
+        from homeassistant.components import cloud
+    except ImportError:
+        return False
+    try:
+        cloud.async_remote_ui_url(hass)
+    except (cloud.CloudNotAvailable, KeyError, AttributeError):
+        # Signed out, remote access off, or Cloud still starting.
+        return False
+    return True
 
 
 def _utc(value: datetime) -> datetime:
@@ -220,9 +248,84 @@ def _hidden_addresses(ctx: ScanContext, users: list[Any]) -> Finding | None:
                    evidence={"proxy_addresses": sorted(seen)[:_NAMES_SHOWN]}, manual="forwarded_headers")
 
 
+def _sign_in_name(user: Any) -> str | None:
+    """The user name a person types to sign in with a password, if they have one."""
+    for credential in getattr(user, "credentials", None) or []:
+        if credential.auth_provider_type == "homeassistant" and isinstance(credential.data.get("username"), str):
+            return credential.data["username"]
+    return None
+
+
+def _account_risk(user: Any) -> str | None:
+    """A shared login's risk: an administrator's, or one that also signs in from outside the home."""
+    if user.is_admin:
+        return "admin"
+    return None if user.local_only else "remote"
+
+
+def _screens(ctx: ScanContext, users: list[Any]) -> list[Finding]:
+    """Wall panels and tablets signed in as an administrator, or as a user who can sign in from outside.
+
+    A screen is a user named for one, a companion app device named for one, or a Fully Kiosk tablet
+    whose address recently used one of the user's sessions.
+    """
+    hass = ctx.hass
+    kiosks = {str(entry.data.get("host")): entry.title for entry in hass.config_entries.async_entries("fully_kiosk")
+              if entry.data.get("host") and not ctx.excluded_integration(entry.domain)}
+    apps = [entry for entry in hass.config_entries.async_entries("mobile_app") if not ctx.excluded_integration(entry.domain)]
+    recent = ctx.now - timedelta(days=SCREEN_RECENT_DAYS)
+    findings: list[Finding] = []
+    for user in users:
+        screens: set[str] = set()
+        if _SCREEN_WORDS.search(f"{user.name or ''} {_sign_in_name(user) or ''}"):
+            screens.add(str(user.name or "?"))
+        for token in user.refresh_tokens.values():
+            if (getattr(token, "token_type", None) == _TOKEN_NORMAL and token.last_used_ip in kiosks
+                    and token.last_used_at is not None and token.last_used_at >= recent):
+                screens.add(kiosks[token.last_used_ip])
+        for entry in apps:
+            device = str(entry.data.get("device_name") or entry.title or "")
+            if entry.data.get("user_id") == user.id and _SCREEN_WORDS.search(device):
+                screens.add(device)
+        if not screens or (risk := _account_risk(user)) is None:
+            continue
+        findings.append(Finding(SIGNIN, f"signin_screen_{risk}", "medium" if risk == "admin" else "low", "user", user.id,
+                                user.name or "?", evidence={"screens": sorted(screens)[:_NAMES_SHOWN]},
+                                manual="screen_own_user"))
+    return findings
+
+
+def _mqtt_logins(ctx: ScanContext, users: list[Any]) -> list[Finding]:
+    """The MQTT integration signing in to the Mosquitto app as a person's Home Assistant account.
+
+    The Mosquitto app accepts any Home Assistant user, so an administrator's password then sits in the
+    MQTT integration and in each device set up the same way, and crosses the network unencrypted on
+    MQTT's plain port. The integration the Supervisor sets up uses the app's own login and is left out.
+    """
+    hass = ctx.hass
+    if ctx.excluded_integration("mqtt"):
+        return []
+    by_name = {name.casefold(): user for user in users if (name := _sign_in_name(user))}
+    findings: list[Finding] = []
+    for entry in hass.config_entries.async_entries("mqtt"):
+        username = entry.data.get("username")
+        broker = str(entry.data.get("broker") or "").lower()
+        if entry.source == "hassio" or not isinstance(username, str) or username.casefold() in _APP_LOGINS:
+            continue
+        if broker not in _MOSQUITTO_HOSTS and not broker.endswith("mosquitto"):
+            continue
+        ctx.cover(SIGNIN).checked += 1
+        user = by_name.get(username.casefold())
+        if user is None or (risk := _account_risk(user)) is None:
+            continue
+        findings.append(Finding(SIGNIN, f"signin_mqtt_{risk}", "high" if risk == "admin" else "low", "user", user.id,
+                                user.name or "?", evidence={"entry": entry.title}, manual="mqtt_own_user"))
+    return findings
+
+
 async def signin(ctx: ScanContext) -> list[Finding]:
     """Failed sign-ins, bans switched off, administrators without a second factor, many administrators,
-    and sessions used from a new public address."""
+    sessions used from a new public address, and shared screens or MQTT signing in as a person."""
     hass = ctx.hass
     findings = [finding for finding in (_failed_signins(ctx), await _bans_off(ctx)) if finding is not None]
     users = await _users(hass)
@@ -239,6 +342,7 @@ async def signin(ctx: ScanContext) -> list[Finding]:
                                 evidence={"users": sorted(user.name or "?" for user in admins)[:_NAMES_SHOWN]},
                                 manual="review_users"))
     findings += _new_places(ctx, users)
+    findings += _screens(ctx, users) + _mqtt_logins(ctx, users)
     if (hidden := _hidden_addresses(ctx, users)) is not None:
         findings.append(hidden)
     await _locate(ctx, findings)
@@ -552,11 +656,24 @@ async def _no_monitor(ctx: ScanContext) -> Finding | None:
                    manual="set_up_monitor")
 
 
+async def _www_files(ctx: ScanContext) -> Finding | None:
+    """Configuration, databases, backups, logs, keys or credentials in the www folder, which Home
+    Assistant serves at /local/ to anyone who can reach it, signed in or not."""
+    found: WwwFiles = await ctx.hass.async_add_executor_job(scan_www, ctx.hass.config.config_dir)
+    cover = ctx.cover(EXPOSURE)
+    cover.checked += found.checked
+    cover.not_checked += found.not_checked
+    if not found.total:
+        return None
+    return Finding(EXPOSURE, "exposure_www_files", "high" if reachable_from_outside(ctx.hass) else "medium", "file",
+                   "www", "www", params={"count": found.total}, evidence={"files": found.files}, manual="move_www_files")
+
+
 async def exposure(ctx: ScanContext) -> list[Finding]:
     """Trusted networks, wide proxy ranges, webhooks open to the internet, an unencrypted outside
-    address, and no outside uptime monitor."""
+    address, files anyone can download from the www folder, and no outside uptime monitor."""
     findings = _trusted_networks(ctx) + await _open_webhooks(ctx)
-    for finding in (await _wide_proxies(ctx), _plain_http(ctx), await _no_monitor(ctx)):
+    for finding in (await _wide_proxies(ctx), _plain_http(ctx), await _www_files(ctx), await _no_monitor(ctx)):
         if finding is not None:
             findings.append(finding)
     return findings

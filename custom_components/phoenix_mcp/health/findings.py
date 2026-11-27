@@ -19,8 +19,13 @@ MANUAL_REASONS = frozenset({
     "device_visit", "replace_battery", "charge_battery", "charge_or_replace_battery", "yaml_edit", "sign_in", "remove_in_ha", "free_space",
     "open_in_ha", "battery_too_low_for_firmware", "no_fix", "check_backups", "zigbee2mqtt_setting",
     "check_zigbee2mqtt", "backup_set_up", "backup_turn_on", "backup_check_schedule", "backup_see_failure",
-    "backup_location_offline", "backup_store_elsewhere",
+    "backup_location_offline", "backup_store_elsewhere", "delete_crash_log",
+    "screen_own_user", "mqtt_own_user", "move_www_files",
 })
+# How long a problem has lasted grows every scan; it is not a change "ignore until it changes" wakes for.
+_AGE_PARAMS = frozenset({"hours", "days"})
+# Evidence that is what the problem is about, not a reading of it: a different list is a different problem.
+_IDENTITY_EVIDENCE = ("missing_entities",)
 
 
 @dataclass
@@ -51,7 +56,9 @@ class Finding:
         """Fill ``ref`` and ``fingerprint`` once the finding is complete."""
         identity = f"{self.section}\0{self.object_kind}\0{self.object_id}\0{self.problem}".encode()
         self.ref = "hf_" + keyed_hash(identity)[:20]
-        change = json.dumps([self.severity, self.params, self.fix and self.fix.get("target")],
+        params = {key: value for key, value in self.params.items() if key not in _AGE_PARAMS}
+        named = {key: self.evidence[key] for key in _IDENTITY_EVIDENCE if key in self.evidence}
+        change = json.dumps([self.severity, params, self.fix and self.fix.get("target"), *([named] if named else [])],
                             sort_keys=True, default=str).encode()
         self.fingerprint = keyed_hash(change)[:16]
         return self

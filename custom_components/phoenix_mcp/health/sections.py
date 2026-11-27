@@ -77,6 +77,12 @@ _SILENCE_BUDGET = 300
 _BATTERY_DAYS = 90
 _NOISE_PER_DAY = 1000
 _DAY = timedelta(days=1)
+_WEEK = timedelta(days=7)
+# The crashing thread's frames, most recent first, up to the line that closes the thread's block.
+_CRASH_THREAD = re.compile(r"(?m)^Current thread [^\n]*\n((?:[ \t]+[^\n]*\n?)+)")
+_CRASH_FRAMES = 20
+# Other readings of a device whose sensor reports a problem: what the sensor itself cannot say.
+_PROBLEM_READINGS = 12
 
 
 def _hours(delta: timedelta) -> int:
@@ -521,20 +527,69 @@ async def _daily_statistics(ctx: ScanContext, statistic_ids: list[str], start: d
 
 async def problems(ctx: ScanContext) -> list[Finding]:
     """Integrations' own fault reports: problem-class binary sensors that are on."""
-    findings = []
+    reporting = []
     for state in ctx.states("binary_sensor"):
         if state.attributes.get("device_class") != "problem":
             continue
         ctx.cover("problems").checked += 1
-        if state.state != STATE_ON:
-            continue
-        age = ctx.now - state.last_changed
+        if state.state == STATE_ON:
+            reporting.append(state)
+    # A restart resets last_changed, so how long a sensor has reported comes from the recorder.
+    history = await _significant_history(ctx, [state.entity_id for state in reporting], ctx.now - timedelta(days=_HISTORY_DAYS))
+    findings = []
+    for state in reporting:
+        first = _on_since(_history_rows(history.get(state.entity_id, [])), state.last_changed)
+        age = ctx.now - first
         findings.append(Finding(
             "problems", "problem_reported", "high" if age > _DAY else "medium", "entity", state.entity_id,
             state.name, params={"hours": _hours(age)}, area=ctx.area_name(state.entity_id),
-            since=state.last_changed.isoformat(), manual="open_in_ha",
+            since=first.isoformat(), evidence=_problem_context(ctx, state), manual="open_in_ha",
         ))
     return findings
+
+
+def _on_since(rows: list[tuple[datetime, str]], fallback: datetime) -> datetime:
+    """When the newest unbroken run of "on" began; a restart's own "on" row does not break it."""
+    first = fallback
+    for when, value in reversed(rows):
+        if value == STATE_ON:
+            first = min(first, when)
+        elif value not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            break
+    return first
+
+
+def _problem_context(ctx: ScanContext, state: State) -> dict[str, Any]:
+    """The integration and the device's other readings, since a problem sensor rarely says what is wrong."""
+    entry = ctx.entry(state.entity_id)
+    if entry is None:
+        return {}
+    owner = ctx.hass.config_entries.async_get_entry(entry.config_entry_id) if entry.config_entry_id else None
+    evidence: dict[str, Any] = {"entry": owner.title or owner.domain} if owner is not None else {}
+    if entry.device_id is None:
+        return evidence
+    readings = []
+    for sibling in ctx.entities.entities.get_entries_for_device_id(entry.device_id):
+        if sibling.entity_id == state.entity_id or sibling.domain not in ("sensor", "binary_sensor"):
+            continue
+        # The same scope as every reading the scan reports: never a Prohibited, excluded or unreadable entity.
+        if (sibling.entity_id in ctx.prohibited or ctx.excluded_entity(sibling.entity_id)
+                or not ctx.readable(sibling.entity_id)):
+            continue
+        other = ctx.hass.states.get(sibling.entity_id)
+        if other is None or other.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            continue
+        # A binary sensor counts only when it is another problem report, which reads as Problem or OK.
+        if sibling.domain == "binary_sensor" and other.attributes.get("device_class") != "problem":
+            continue
+        readings.append({"entity_id": sibling.entity_id, "state": _excerpt(other.state, 80),
+                         "unit": other.attributes.get("unit_of_measurement"), "domain": sibling.domain,
+                         "device_class": other.attributes.get("device_class")})
+        if len(readings) == _PROBLEM_READINGS:
+            break
+    if readings:
+        evidence["readings"] = readings
+    return evidence
 
 
 # Updates ------------------------------------------------------------------------------------
@@ -607,6 +662,8 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
             evidence={"description": description} if description else {},
             since=issue.created.isoformat() if issue.created else None,
         )
+        if issue.created:
+            finding.params["hours"] = _hours(ctx.now - issue.created)
         if owner is not None:
             # The integration entry the issue is about, so the report groups it there.
             finding.params["entry_id"] = owner.entry_id
@@ -1122,9 +1179,26 @@ async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -
             slow.evidence["samples"] = logged["samples"]
     fault = await call("get_logs", {"source": "fault_log", "limit": 1})
     if fault.get("crash_recorded"):
-        findings.append(Finding("logs", "crash_recorded", "high", "system", "fault_log", "Home Assistant",
-                                manual="open_in_ha"))
+        findings.append(_crash(ctx, fault))
     return findings
+
+
+def _crash(ctx: ScanContext, fault: dict[str, Any]) -> Finding:
+    """The newest crash dump: what went wrong, when, and where the crashing thread was."""
+    entries = fault.get("entries") or []
+    text = str(entries[0].get("text") or "") if entries and isinstance(entries[0], dict) else ""
+    header = text.split("\n", 1)[0].strip()
+    error = header.removeprefix("Fatal Python error:").strip() if header.startswith("Fatal Python error:") else header
+    current = _CRASH_THREAD.search(text)
+    frames = [line.strip() for line in (current.group(1).splitlines() if current else []) if line.strip()][:_CRASH_FRAMES]
+    params: dict[str, Any] = {"error": _excerpt(error, 120) if error else None, "count": int(fault.get("total") or 1)}
+    written = parse_datetime(str((fault.get("source") or {}).get("written") or ""))
+    if written is not None:
+        params["written"] = written.isoformat()
+    # Home Assistant keeps every dump until the file is deleted, so an old crash stays a finding: Medium once a week old.
+    severity = "medium" if written is not None and ctx.now - written > _WEEK else "high"
+    return Finding("logs", "crash_recorded", severity, "system", "fault_log", "Home Assistant", params=params,
+                   evidence={"frames": frames} if frames else {}, manual="delete_crash_log")
 
 
 # Control paths ------------------------------------------------------------------------------

@@ -15,7 +15,7 @@ from aiohttp import web
 from homeassistant.components.http.const import KEY_HASS_USER
 from homeassistant.util.dt import utcnow
 
-from ..repair_text import async_localize_repair_findings, valid_language
+from ..repair_text import async_panel_repair_text, valid_language
 from ..const import DOMAIN
 from ..data import PhoenixData
 from ..health.battery import estimate_battery
@@ -241,12 +241,12 @@ class PhoenixAdminHealthReportView(PhoenixView):
         report = build_report(data.health_store, utcnow())
         # Without a chat provider account no scan can be reviewed, so none can start.
         report["providers"] = await chat_accounts(self.hass)
-        # Repair findings in the reader's language, from Home Assistant's own translations.
-        language = valid_language(request.query.get("language"))
-        if language and language != "en":
-            for key in ("findings", "resolved"):
-                if isinstance(report.get(key), list):
-                    report[key] = await async_localize_repair_findings(self.hass, report[key], language)
+        # Repair and setup-failure text as Home Assistant shows it, whole and in the reader's language;
+        # the stored findings that agents and the review model read keep their scrubbed copy.
+        language = valid_language(request.query.get("language")) or "en"
+        for key in ("findings", "resolved"):
+            if isinstance(report.get(key), list):
+                report[key] = await async_panel_repair_text(self.hass, report[key], language)
         return _ok(report, request_id=rid)
 
     @require_admin

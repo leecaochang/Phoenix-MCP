@@ -97,7 +97,9 @@ const PERSONAL_KINDS = new Set(["user", "token", "access_key", "oauth_grant"]);
 
 /** The prompt Ask Agent sends, naming each finding by ref and, unless the name is personal, by name. */
 export function askAgentText(findings: HealthFinding[]): string {
-  const items = findings.map((f) => (PERSONAL_KINDS.has(f.object_kind) ? f.ref : t("health.askItem", { ref: f.ref, name: f.name })));
+  // The agent gets the name the scan stored, which keeps private values out; the panel may show more.
+  const items = findings.map((f) => (PERSONAL_KINDS.has(f.object_kind) ? f.ref
+    : t("health.askItem", { ref: f.ref, name: f.agent_name ?? f.name })));
   return findings.length === 1
     ? t("health.askOne", { item: items[0] })
     : t("health.askMany", { count: findings.length, items: items.join("; ") });

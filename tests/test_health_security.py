@@ -449,6 +449,24 @@ async def test_proxy_sessions_weigh_more_when_reachable_from_outside(hass: HomeA
     assert found.severity == "medium"
 
 
+async def test_a_loaded_cloud_integration_alone_is_not_reachable_from_outside(hass: HomeAssistant):
+    """default_config loads cloud without a subscription; only remote access turned on counts."""
+    from homeassistant.components import cloud
+
+    hass.config.external_url = None
+    assert security.reachable_from_outside(hass) is False
+    hass.config.components.add("cloud")
+    # Not signed in: Home Assistant's own check raises.
+    assert security.reachable_from_outside(hass) is False
+    with patch.object(cloud, "async_remote_ui_url", side_effect=cloud.CloudNotAvailable):
+        assert security.reachable_from_outside(hass) is False
+    with patch.object(cloud, "async_remote_ui_url", return_value="https://abc.ui.nabu.casa"):
+        assert security.reachable_from_outside(hass) is True
+    hass.config.components.remove("cloud")
+    hass.config.external_url = "https://home.example"
+    assert security.reachable_from_outside(hass) is True
+
+
 async def test_add_on_tokens_and_old_sessions_through_a_proxy_are_not_reported(hass: HomeAssistant, quiet):
     user = await _user(hass, "Ann")
     # An add-on such as Node-RED signs in from the add-on network with a long-lived token.
@@ -456,3 +474,102 @@ async def test_add_on_tokens_and_old_sessions_through_a_proxy_are_not_reported(h
     old = await _session(hass, user, "172.30.33.2")
     old.last_used_at = utcnow() - timedelta(days=security.PROXY_SESSION_DAYS + 1)
     assert not [f for f in await security.signin(_ctx(hass)) if f.problem == "signin_addresses_hidden"]
+
+
+# Shared screens, MQTT logins and the www folder --------------------------------------------------
+
+def _named(user, username: str):
+    """Give a test user a password sign-in name, as Home Assistant's own sign-in records it."""
+    from homeassistant.auth.models import Credentials
+
+    user.credentials.append(Credentials(auth_provider_type="homeassistant", auth_provider_id=None,
+                                        data={"username": username}))
+    return user
+
+
+async def test_a_screen_signed_in_as_an_administrator_is_reported(hass: HomeAssistant, quiet):
+    admin = _named(await _user(hass, "Ann", admin=True), "ann")
+    await _user(hass, "Kitchen Panel")
+    local_panel = await _user(hass, "Hall Tablet")
+    local_panel.local_only = True
+    plain = await _user(hass, "Bob", admin=True)
+    MockConfigEntry(domain="fully_kiosk", title="Wall Tablet", data={"host": "192.168.1.50"}).add_to_hass(hass)
+    MockConfigEntry(domain="mobile_app", title="Bob's phone", data={"user_id": plain.id, "device_name": "Bob's phone"}).add_to_hass(hass)
+    # Ann's session from the Fully Kiosk tablet's address, used this week.
+    await _session(hass, admin, "192.168.1.50")
+    stale = await _session(hass, plain, "192.168.1.50")
+    stale.last_used_at = utcnow() - timedelta(days=security.SCREEN_RECENT_DAYS + 1)
+    by = {(f.problem, f.name): f for f in await security.signin(_ctx(hass)) if f.problem.startswith("signin_screen_")}
+    assert set(by) == {("signin_screen_admin", "Ann"), ("signin_screen_remote", "Kitchen Panel")}
+    assert by[("signin_screen_admin", "Ann")].evidence == {"screens": ["Wall Tablet"]}
+    assert by[("signin_screen_admin", "Ann")].severity == "medium" and by[("signin_screen_admin", "Ann")].manual == "screen_own_user"
+    assert by[("signin_screen_remote", "Kitchen Panel")].severity == "low"
+
+
+async def test_a_companion_app_screen_names_its_device(hass: HomeAssistant, quiet):
+    admin = await _user(hass, "Ann", admin=True)
+    MockConfigEntry(domain="mobile_app", title="Living Room Dashboard",
+                    data={"user_id": admin.id, "device_name": "Living Room Dashboard"}).add_to_hass(hass)
+    found = [f for f in await security.signin(_ctx(hass)) if f.problem == "signin_screen_admin"]
+    assert [f.evidence for f in found] == [{"screens": ["Living Room Dashboard"]}]
+
+
+@pytest.mark.parametrize("source,broker,username,expected", [
+    ("user", "core-mosquitto", "ann", "signin_mqtt_admin"),
+    ("user", "localhost", "ANN", "signin_mqtt_admin"),
+    ("user", "core-mosquitto", "bob", "signin_mqtt_remote"),
+    ("user", "core-mosquitto", "cleo", None),            # allowed to sign in only from the home network
+    ("hassio", "core-mosquitto", "ann", None),           # the app's own login, set up by the Supervisor
+    ("user", "core-mosquitto", "addons", None),
+    ("user", "nas.example", "ann", None),                # another broker keeps its own logins
+    ("user", "core-mosquitto", "someone", None),         # no Home Assistant user by that name
+])
+async def test_mqtt_signing_in_as_a_person_is_reported(hass: HomeAssistant, quiet, source, broker, username, expected):
+    _named(await _user(hass, "Ann", admin=True), "ann")
+    _named(await _user(hass, "Bob"), "bob")
+    cleo = _named(await _user(hass, "Cleo"), "cleo")
+    cleo.local_only = True
+    MockConfigEntry(domain="mqtt", title="Mosquitto broker", source=source,
+                    data={"broker": broker, "port": 1883, "username": username, "password": "s3cret-pass"}).add_to_hass(hass)
+    found = [f for f in await security.signin(_ctx(hass)) if f.problem.startswith("signin_mqtt_")]
+    assert [f.problem for f in found] == ([expected] if expected else [])
+    if expected:
+        assert found[0].evidence == {"entry": "Mosquitto broker"} and found[0].manual == "mqtt_own_user"
+        assert found[0].severity == ("high" if expected == "signin_mqtt_admin" else "low")
+        assert "s3cret-pass" not in str(found[0].to_dict())
+
+
+def test_the_www_folder_scan_finds_files_anyone_can_download(tmp_path):
+    from custom_components.phoenix_mcp.health.security_files import scan_www
+
+    www = tmp_path / "www"
+    (www / "community" / "card").mkdir(parents=True)
+    (www / "backup" / "old").mkdir(parents=True)
+    (www / ".git").mkdir()
+    files = {
+        "secrets.yaml": "api_key: abc\n", "backup/old/home-assistant_v2.db": "", "backup/old/full.tar": "",
+        "notes.json": '{\n  "password": "hunter2",\n  "user": "ann"\n}\n', "blank.json": '{\n  "password": "",\n}\n',
+        "card.js": "password: 'Password',\n", "floor-plan.svg": "<svg/>", ".env": "TOKEN=1\n",
+        "community/card/info.yaml": "name: card\n", ".git/config": "[core]\n",
+    }
+    for name, text in files.items():
+        (www / name).write_text(text)
+    found = scan_www(str(tmp_path))
+    assert sorted(found.files) == ["/local/.env", "/local/backup/old/full.tar", "/local/backup/old/home-assistant_v2.db",
+                           "/local/notes.json", "/local/secrets.yaml"]
+    assert found.total == 5 and found.checked == 8 and found.not_checked == 0
+    assert scan_www(str(tmp_path / "missing")).files == []
+
+
+async def test_www_files_rank_by_whether_home_assistant_is_reachable_from_outside(hass: HomeAssistant, tmp_path):
+    from custom_components.phoenix_mcp.health.security_files import WwwFiles
+
+    with patch.object(security, "scan_www", return_value=WwwFiles(files=["/local/a.db"], total=3, checked=9)):
+        inside = await security._www_files(_ctx(hass))
+        hass.config.external_url = "https://home.example"
+        outside = await security._www_files(_ctx(hass))
+    assert inside.problem == "exposure_www_files" and inside.params == {"count": 3}
+    assert inside.evidence == {"files": ["/local/a.db"]} and inside.manual == "move_www_files"
+    assert (inside.severity, outside.severity) == ("medium", "high")
+    with patch.object(security, "scan_www", return_value=WwwFiles(checked=9)):
+        assert await security._www_files(_ctx(hass)) is None

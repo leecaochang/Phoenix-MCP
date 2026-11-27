@@ -269,6 +269,8 @@ def main() -> None:
         for module in ("homeassistant.util.dt", "custom_components.phoenix_mcp.template_sandbox",
                        "custom_components.phoenix_mcp.template_diagnostics"):
             importlib.import_module(module)
+        # A template that builds a lone surrogate gets a template error, not a dead worker.
+        importlib.import_module("custom_components.phoenix_mcp.time_text").guard_parser()
         phase = "work_limit"
         usage = resource.getrusage(resource.RUSAGE_SELF)
         work_limit = min(startup_seconds, math.ceil(usage.ru_utime + usage.ru_stime + limits["TEMPLATE_WORKER_CPU_SECONDS"]))

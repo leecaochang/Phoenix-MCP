@@ -1046,6 +1046,8 @@ export interface HealthFinding {
   object_kind: string;
   object_id: string;
   name: string;
+  /** The stored name, when the panel shows Home Assistant's fuller one; what Ask the Agent sends. */
+  agent_name?: string;
   params: Record<string, unknown>;
   area: string | null;
   since: string | null;

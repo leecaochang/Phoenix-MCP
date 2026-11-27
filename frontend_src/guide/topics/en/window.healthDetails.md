@@ -9,6 +9,10 @@ Related: [Maintenance Checks](guide:topic.healthChecks), [Radio Network Checks](
 
 Depending on the problem, you see a log excerpt, the versions of a pending update, or why an integration failed and the devices behind it. If Home Assistant has a translation, the reason is in your language. If Home Assistant names the integration behind one of its repairs, you see that too.
 
+A problem sensor rarely says what's wrong. Its finding shows the integration and the device's other readings, which often explain the problem.
+
+For a crash, you see when Home Assistant crashed and where in its code. Home Assistant doesn't delete crash reports itself, so an old crash stays a finding until you delete its report.
+
 Select **{{label:health.evidenceDetails}}** to see the readings and settings behind the finding, such as link quality or a sign-in ban threshold.
 
 Select an entity ID to open its settings in Home Assistant, or select its copy button to copy it. Select a device named in a log excerpt to open its device page.

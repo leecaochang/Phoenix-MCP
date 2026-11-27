@@ -43,6 +43,73 @@ def test_the_parser_itself_crashes_on_a_lone_surrogate():
     assert result.returncode < 0
 
 
+@pytest.mark.crashes_interpreter
+def test_the_guard_turns_a_template_built_surrogate_into_an_ordinary_failure():
+    """While Phoenix is loaded a template cannot crash Home Assistant through ciso8601.
+
+    The surrogate is built at render time, past any check of the template's source. A child that
+    still crashes is the regression; the parent sees it as a non-zero return code.
+    """
+    result = _survives("""
+        import asyncio
+        import ciso8601
+        from homeassistant.core import HomeAssistant
+        from homeassistant.helpers.template import Template
+        from homeassistant.util import dt as dt_util
+        from custom_components.phoenix_mcp import time_text
+
+        original = ciso8601.parse_datetime
+        time_text.guard_parser()
+        time_text.guard_parser()
+        guarded = ciso8601.parse_datetime
+        assert guarded is not original and guarded.__wrapped__ is original
+        assert dt_util.parse_datetime("\\ud800") is None
+        assert dt_util.parse_datetime("2026-01-01T00:00:00\\ud800") is None
+        assert dt_util.parse_datetime("2026-11-27T09:00:00+00:00").hour == 9
+        assert ciso8601.parse_datetime_as_naive("2026-11-27 09:00:00").hour == 9
+        for name in ("parse_datetime", "parse_datetime_as_naive", "parse_rfc3339"):
+            try:
+                getattr(ciso8601, name)("\\udc00")
+            except ValueError:
+                pass
+            else:
+                raise AssertionError(name)
+
+        async def render():
+            hass = HomeAssistant("/tmp")
+            built = "('%c' % 55296)"
+            assert Template("{{ as_timestamp(" + built + ", 0) }}", hass).async_render() == 0
+            assert Template("{{ " + built + " | as_datetime(None) }}", hass).async_render() is None
+
+        asyncio.run(render())
+        time_text.release_parser()
+        assert ciso8601.parse_datetime is original
+        time_text.release_parser()
+        assert ciso8601.parse_datetime is original
+        print("survived")
+    """)
+    assert result.returncode == 0, result.stderr[-2000:]
+    assert "survived" in result.stdout
+
+
+@pytest.mark.crashes_interpreter
+def test_the_template_worker_answers_a_template_built_surrogate():
+    """The worker installs the guard too, so the caller gets an answer instead of a dead worker."""
+    result = _survives("""
+        import json, subprocess, sys
+        from pathlib import Path
+        worker = Path("custom_components/phoenix_mcp/template_worker.py")
+        payload = {"template": "{{ as_timestamp(('%c' % 55296), 0) }}", "time_zone": "UTC", "states": []}
+        done = subprocess.run([sys.executable, str(worker)], input=json.dumps(payload).encode(),
+                              capture_output=True, timeout=60, env={"PYTHONPATH": ":".join(sys.path), "PYTHONMALLOC": "pymalloc"})
+        assert done.returncode == 0, (done.returncode, done.stderr[-500:])
+        assert done.stdout.decode() == "0", done.stdout
+        print("survived")
+    """)
+    assert result.returncode == 0, result.stderr[-2000:]
+    assert "survived" in result.stdout
+
+
 @pytest.mark.parametrize("body", [
     pytest.param("""
         from custom_components.phoenix_mcp.time_text import parse_date, parse_datetime

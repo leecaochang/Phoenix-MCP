@@ -1128,6 +1128,55 @@ describe("Health workspace", () => {
     expect(details).toHaveTextContent("Device did not respond");
   });
 
+  it("opens a Probably Fine row that holds one finding, and its text speaks of that one", async () => {
+    getHealthReport.mockResolvedValue(report([
+      finding("xmas", { severity: "high", name: "Christmas lights", verdict: "expected", verdict_by: "model",
+        triage: { verdict: "expected", reason: "Out of season." } }),
+    ]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(rows()[0]).toHaveTextContent("One finding judged probably fine");
+    expect(rows()[0]).toHaveTextContent("Expand the row to check it.");
+    fireEvent.click(within(rows()[0]).getByRole("button", { name: /^Expand / }));
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(rows()[1]).toHaveTextContent("Christmas lights");
+    // The group's Details name each finding, to open it there.
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    const details = area("Details");
+    await waitFor(() => expect(details).toHaveTextContent("Select it to check:"));
+    fireEvent.click(within(details).getByRole("link", { name: "Christmas lights" }));
+    await waitFor(() => expect(details.querySelector(".phx-health-attention-reason")).toHaveTextContent("Out of season."));
+  });
+
+  it("says how long a problem has lasted in words, never zero hours, and shows no Since line", async () => {
+    getHealthReport.mockResolvedValue(report([
+      finding("pump", { section: "problems", problem: "problem_reported", object_kind: "entity", object_id: "binary_sensor.pump_fault",
+        name: "Pump fault", params: { hours: 0 }, since: "2026-11-22T07:59:00Z" }),
+      finding("matter", { section: "integrations", problem: "integration_broken", severity: "high", object_kind: "entry",
+        object_id: "entry_matter", name: "Matter", params: { state: "setup_retry", domain: "matter", hours: 89 }, since: "2026-11-18T15:00:00Z" }),
+      finding("hub", { params: { hours: 5 }, name: "Hub" }),
+      finding("crash", { section: "logs", problem: "crash_recorded", severity: "high", object_kind: "system", object_id: "fault_log",
+        name: "Home Assistant", params: { error: "Segmentation fault", count: 2, written: "2026-11-13T07:12:00Z" },
+        evidence: { frames: ['File "homeassistant/util/dt.py", line 234 in parse_datetime'] }, manual: "delete_crash_log" }),
+    ]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    const text = rows().map((row) => row.textContent).join("\n");
+    expect(text).toContain("Has reported a problem for less than an hour");
+    expect(text).toContain("Hasn't started for three days; Home Assistant keeps retrying");
+    expect(text).toContain("Offline for five hours");
+    expect(text).toMatch(/Crashed two times, last on .+: Segmentation fault/);
+    expect(text).not.toMatch(/0 hours|setup_retry/);
+    fireEvent.click(within(rows().find((row) => row.textContent?.includes("Pump fault"))!).getAllByRole("cell")[1]);
+    const details = area("Details");
+    await waitFor(() => expect(details).toHaveTextContent("Pump fault"));
+    expect(details).not.toHaveTextContent("Since");
+    fireEvent.click(within(rows().find((row) => row.textContent?.includes("Crashed"))!).getAllByRole("cell")[1]);
+    await waitFor(() => expect(details).toHaveTextContent("Where it crashed"));
+    expect(details).toHaveTextContent("parse_datetime");
+    expect(details).toHaveTextContent("home-assistant.log.fault");
+  });
+
   it("folds findings judged probably fine into one last row, kept out of the counts and badge", async () => {
     const triaged = report([
       finding("hi1", { severity: "high", name: "Smoke alarm", verdict: "real", verdict_by: "model", rule_severity: "medium",

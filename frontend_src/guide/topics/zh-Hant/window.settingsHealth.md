@@ -35,7 +35,7 @@ AI 模型可以解釋這些發現，但從不審閱它們，也不會把它們�
 
 - **{{label:health.setOfflineGrace}}**：5 至 10080（預設 60）。電池裝置在兩次回報之間會休眠，因此時間延長為四倍。
 - **{{label:health.setAutomationIdle}}**：自動化、腳本或輔助項目[未使用](guide:topic.healthChecks#tidy-ups)達到這麼久時，掃描會回報它。0 至 3650（預設 90）。設為 0 即關閉此檢查。
-- **{{label:health.setDatabaseWindow}}**：1 天（預設）或 7 天。
+- **{{label:health.setDatabaseWindow}}**：如果某個實體在這段時間內平均每天向 Home Assistant 的[資料庫](guide:topic.healthChecks#database)寫入 1,000 列或更多，掃描會回報它。**{{label:health.setDatabaseWindowDay}}**（預設）或 **{{label:health.setDatabaseWindowWeek}}**。
 
 ## 類別 {#sections}
 

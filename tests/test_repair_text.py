@@ -98,7 +98,7 @@ def test_only_language_codes_reach_the_translation_loader(value, valid):
 
 def _ctx(hass: HomeAssistant) -> SimpleNamespace:
     covers: dict[str, Coverage] = {}
-    return SimpleNamespace(hass=hass, key=_key(), settings=HealthSettings(),
+    return SimpleNamespace(hass=hass, now=utcnow(), key=_key(), settings=HealthSettings(),
                            cover=lambda name: covers.setdefault(name, Coverage()), excluded_integration=lambda domain: False)
 
 
@@ -110,22 +110,39 @@ async def test_health_names_a_repair_by_its_title_and_shows_its_description(hass
     assert finding.params["translation_key"] == "deprecated_yaml"
 
 
-async def test_the_report_shows_repairs_in_the_reader_s_language_and_keeps_the_stored_english(hass: HomeAssistant):
-    stored = {"section": "repairs", "name": "The Garden Hub YAML configuration is being removed",
-              "params": {"domain": "homeassistant", "translation_key": "deprecated_yaml",
-                         "placeholders": {"integration_title": "Garden Hub", "domain": "garden_hub"}},
-              "evidence": {"description": "Configuring Garden Hub using YAML is being removed."}}
-    german = {"component.homeassistant.issues.deprecated_yaml.title": "Die YAML-Konfiguration von {integration_title} wird entfernt",
-              "component.homeassistant.issues.deprecated_yaml.description": "{integration_title} wird nicht mehr per YAML eingerichtet."}
+async def test_the_panel_shows_the_live_repair_whole_and_in_the_readers_language(hass: HomeAssistant):
+    """The panel gets Home Assistant's own placeholders, unclipped; the stored finding keeps its scrubbed copy."""
+    folder = "/config/www/snapshots"
+    ir.async_create_issue(hass, "spook", "www_ghost", is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                          translation_key="www_ghost", translation_placeholders={"folder": folder})
+    stored = {"section": "repairs", "object_id": "spook.www_ghost", "name": "Files anyone can download: <redacted-path>/",
+              "params": {"domain": "spook", "translation_key": "www_ghost", "placeholders": {"folder": "<redacted-path>"}},
+              "evidence": {"description": "The folder <redacted-path> holds..."}}
+    long_text = "The folder `{folder}` holds files. " + "Anyone can download them. " * 40
+    english = {"component.spook.issues.www_ghost.title": "Files anyone can download: {folder}/",
+               "component.spook.issues.www_ghost.description": long_text}
+    german = {"component.spook.issues.www_ghost.title": "Dateien zum Herunterladen: {folder}/",
+              "component.spook.issues.www_ghost.description": "Der Ordner `{folder}` enthält Dateien."}
 
     async def strings(_hass, language, domains):
-        assert language == "de" and list(domains) == ["homeassistant"]
-        return german
+        assert list(domains) == ["spook"]
+        return {"en": english, "de": german}.get(language, {})
 
     with pytest.MonkeyPatch.context() as patcher:
         patcher.setattr(repair_text, "async_issue_strings", strings)
-        shown = await repair_text.async_localize_repair_findings(hass, [stored, {"section": "devices", "name": "x"}], "de")
-    assert shown[0]["name"] == "Die YAML-Konfiguration von Garden Hub wird entfernt"
-    assert shown[0]["evidence"]["description"] == "Garden Hub wird nicht mehr per YAML eingerichtet."
+        shown = await repair_text.async_panel_repair_text(hass, [stored, {"section": "devices", "name": "x"}], "en")
+        german_shown = await repair_text.async_panel_repair_text(hass, [stored], "de")
+        french_shown = await repair_text.async_panel_repair_text(hass, [stored], "fr")
+    assert shown[0]["name"] == f"Files anyone can download: {folder}/"
+    assert shown[0]["agent_name"] == "Files anyone can download: <redacted-path>/"
+    assert shown[0]["evidence"]["description"] == long_text.strip().replace("{folder}", folder)
+    assert len(shown[0]["evidence"]["description"]) > repair_text.ISSUE_DESCRIPTION_MAX
+    assert german_shown[0]["evidence"]["description"] == f"Der Ordner `{folder}` enthält Dateien."
+    assert french_shown[0]["name"] == f"Files anyone can download: {folder}/"
     assert shown[1] == {"section": "devices", "name": "x"}
-    assert stored["name"] == "The Garden Hub YAML configuration is being removed"
+    # The stored finding, which agents and the review model read, is untouched.
+    assert stored["name"] == "Files anyone can download: <redacted-path>/"
+    assert stored["evidence"]["description"] == "The folder <redacted-path> holds..."
+    # A repair that has since closed keeps the stored text.
+    ir.async_delete_issue(hass, "spook", "www_ghost")
+    assert (await repair_text.async_panel_repair_text(hass, [stored], "en"))[0] is stored

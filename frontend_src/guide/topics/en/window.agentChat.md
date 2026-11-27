@@ -96,7 +96,7 @@ Starts a new conversation straight away, without asking. Typing `/clear` does th
 
 ## Health Checkup {#health}
 
-Select **{{label:health.askAgent}}** in the [Health workspace](guide:workspace.health) to hand its findings to Agent Chat. The chat switches to the Health agent. It uses your [Health access](guide:window.healthSummary#access) instead of the chosen access key, with the model set in [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model).
+Select **{{label:health.askAgent}}** in the [Health workspace](guide:workspace.health) to hand its findings to Agent Chat. The chat switches to the Health agent. It uses your [Health access](guide:window.healthSummary#access) instead of the chosen access key, with the model set in [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model). Every time you select **{{label:health.askAgent}}**, Agent Chat starts a new conversation.
 
 In Health mode, the connection line shows {{label:agentchat.healthCheckup}} with the account and model the agent uses. If you change the account or model in the connection fields, the [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) settings change too.
 
@@ -107,6 +107,8 @@ While your Health access lasts, reloading the page keeps the chat in Health mode
 In Health mode the agent explains in plain words. It uses the {{label:settings.styleDirect}} style and {{label:settings.detailBalanced}} detail, whatever you chose in [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style).
 
 In Health mode the agent doesn't wait for most fixes. It queues the fixes from one answer together as [one plan](guide:window.review#health-plan). They keep waiting in {{label:shell.tabApprovals}} after the chat stops. A fix that never joins a plan, such as a firmware update, works like any other [approval in the chat](guide:#approvals).
+
+When you approve or reject a queued fix, the agent replies to your decision in the chat.
 
 ## What's kept, and where {#privacy}
 

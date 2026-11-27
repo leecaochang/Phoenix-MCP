@@ -54,7 +54,9 @@ DELETE /api/phoenix-mcp/admin/health/report
 
 每个发现都有 `ref`、`section`、`severity`（`high`、`medium`、`low`）、`problem`、`name`、`params`，以及 `fix` 或 `manual` 原因。
 
-带上 `language`（例如 `?language=de`）时，`GET` 以该语言返回三个字段：修复的 `name` 和 `evidence.description`，以及失败集成的 `evidence.reason`。没有 `language`，或 Home Assistant 没有该语言的翻译时，它们保持英文。
+`GET` 按 Home Assistant 当前显示的样子完整返回三个字段：修复的 `name` 和 `evidence.description`，以及失败集成的 `evidence.reason`。带上 `language`（例如 `?language=de`）时，如果 Home Assistant 有该语言的翻译，它们使用该语言，否则使用英文。
+
+智能体和 AI 模型读取的是保存的发现，其中隐藏的实体、地址和路径已移除，长文本已缩短。两个名称不同时，`agent_name` 保存的是已存的那个名称。
 
 Phoenix 会为你算好 `ignored`、`new`、`fixable` 和 `resolved`，其中 `resolved` 列出上次扫描不再发现的问题。第一次扫描之前，`GET` 返回 `"scan": null`。
 

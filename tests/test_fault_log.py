@@ -96,6 +96,16 @@ async def test_order_search_and_whole_block_pages(context):
     assert no_match["crash_recorded"] is True and no_match["count"] == 0
 
 
+async def test_a_dump_carries_when_the_file_was_last_written(context):
+    import os
+    *_, path = context
+    path.write_text(_dump())
+    os.utime(path, (1795000000, 1795000000))
+    body, outcome, error = await _call(context)
+    assert outcome == "allowed" and not error
+    assert body["source"]["written"] == "2026-11-18T11:06:40+00:00"
+
+
 async def test_real_python_multithread_traceback(context):
     # Use CPython's real multithread writer without crashing any process.
     process = await asyncio.to_thread(subprocess.run, [sys.executable, "-c", '''

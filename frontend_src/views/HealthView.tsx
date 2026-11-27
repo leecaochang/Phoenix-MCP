@@ -90,7 +90,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   sensor_no_device_class: "health.problemSensorNoDeviceClass",
   integration_sign_in: "health.problemIntegrationSignIn",
   integration_glitch: "health.problemIntegrationGlitch",
-  integration_broken: "health.problemIntegrationBroken",
+  integration_broken: "health.problemIntegrationBrokenGroup",
   integration_slow_start: "health.problemIntegrationSlowStart",
   device_offline: "health.problemDeviceOffline",
   integration_devices_offline: "health.problemIntegrationDevicesOffline",
@@ -157,6 +157,10 @@ const PROBLEM_KEYS: Record<string, string> = {
   signin_failed: "health.problemSigninFailed",
   signin_bans_off: "health.problemSigninBansOff",
   signin_admin_no_mfa: "health.problemSigninAdminNoMfa",
+  signin_screen_admin: "health.problemSigninScreenAdmin",
+  signin_screen_remote: "health.problemSigninScreenRemote",
+  signin_mqtt_admin: "health.problemSigninMqttAdmin",
+  signin_mqtt_remote: "health.problemSigninMqttRemote",
   signin_many_admins: "health.problemSigninManyAdmins",
   signin_new_place: "health.problemSigninNewPlace",
   signin_addresses_hidden: "health.problemSigninAddressesHidden",
@@ -170,6 +174,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   exposure_wide_proxies: "health.problemExposureWideProxies",
   exposure_webhook_open: "health.problemExposureWebhookOpen",
   exposure_plain_http: "health.problemExposurePlainHttp",
+  exposure_www_files: "health.problemExposureWwwFiles",
   exposure_no_monitor: "health.problemExposureNoMonitor",
   secret_in_yaml: "health.problemSecretInYaml",
   secret_in_url: "health.problemSecretInUrl",
@@ -278,6 +283,7 @@ const MANUAL_KEYS: Record<string, string> = {
   free_space: "health.manualFreeSpace",
   battery_too_low_for_firmware: "health.manualBatteryTooLow",
   no_fix: "health.manualNoFix",
+  delete_crash_log: "health.manualDeleteCrashLog",
   check_backups: "health.manualCheckBackups",
   backup_set_up: "health.manualBackupSetUp",
   backup_turn_on: "health.manualBackupTurnOn",
@@ -292,6 +298,9 @@ const MANUAL_KEYS: Record<string, string> = {
   check_signins: "health.manualCheckSignins",
   network_settings: "health.manualNetworkSettings",
   set_up_mfa: "health.manualSetUpMfa",
+  screen_own_user: "health.manualScreenOwnUser",
+  mqtt_own_user: "health.manualMqttOwnUser",
+  move_www_files: "health.manualMoveWwwFiles",
   review_users: "health.manualReviewUsers",
   review_sessions: "health.manualReviewSessions",
   delete_token: "health.manualDeleteToken",
@@ -410,10 +419,48 @@ function counted(key: string, value: number, params: Record<string, string> = {}
 /** The parameter a problem's plural text counts by, where it is not "count". */
 const PLURAL_PARAMS: Record<string, string> = { log_errors: "errors", log_warnings: "warnings" };
 
+/** A failed integration's text by how it failed, with how long it has been so. */
+const BROKEN_KEYS: Record<string, string> = {
+  setup_retry: "health.problemIntegrationRetrying",
+  setup_error: "health.problemIntegrationSetupError",
+  migration_error: "health.problemIntegrationMigrationError",
+  failed_unload: "health.problemIntegrationFailedUnload",
+};
+
+/** How long a problem has lasted, from its whole hours: under an hour, then hours up to two days, then days. */
+function durationText(hours: number): string {
+  if (hours < 1) return t("health.durationUnderHour");
+  if (hours < 48) return tn("health.durationHours", hours, { count: localeCount(hours) });
+  const days = Math.floor(hours / 24);
+  return tn("health.durationDays", days, { count: localeCount(days) });
+}
+
+/** The text key for a finding: some problems read differently by their state or by what the scan knows. */
+function problemKey(finding: Pick<HealthFinding, "problem" | "params">): string | undefined {
+  const params = finding.params ?? {};
+  if (finding.problem === "integration_broken" && typeof params.state === "string" && BROKEN_KEYS[params.state]) {
+    return BROKEN_KEYS[params.state];
+  }
+  // A scan from before these carried no age or crash time; it keeps the plain text.
+  if (finding.problem === "repair_open" && typeof params.hours === "number") return "health.problemRepairOpenFor";
+  if (finding.problem === "crash_recorded" && typeof params.written === "string") {
+    const several = typeof params.count === "number" && params.count > 1;
+    const error = typeof params.error === "string" && !!params.error;
+    if (several) return error ? "health.problemCrashesOn" : "health.problemCrashesOnPlain";
+    return error ? "health.problemCrashOn" : "health.problemCrashOnPlain";
+  }
+  return PROBLEM_KEYS[finding.problem];
+}
+
 export function problemText(finding: Pick<HealthFinding, "problem" | "params">): string {
-  const key = PROBLEM_KEYS[finding.problem];
+  const key = problemKey(finding);
   if (!key) return finding.problem;
   const params = textParams(finding.params ?? {});
+  // How long, in words: never "0 hours".
+  if (typeof finding.params?.hours === "number") params.duration = durationText(finding.params.hours);
+  if (typeof finding.params?.written === "string") params.time = formatDateTime(finding.params.written);
+  // A crash count reads as the Guide writes counts ("Crashed two times").
+  if (finding.problem === "crash_recorded" && typeof finding.params?.count === "number") params.count = localeCount(finding.params.count);
   // A text with plural forms counts its own noun ("References 4 missing entities", "Logged 1 error").
   const count = finding.params?.[PLURAL_PARAMS[finding.problem] ?? "count"];
   return typeof count === "number" && hasMessage(`${key}.other`)
@@ -495,7 +542,7 @@ function groupProblemText(members: HealthFinding[]): string {
 }
 
 function rowProblem(row: Row): string {
-  if (row.key === FINE_KEY) return t("health.fineGroupProblem");
+  if (row.key === FINE_KEY) return t(row.members.length === 1 ? "health.fineGroupProblemOne" : "health.fineGroupProblem");
   return row.members.length === 1 ? problemText(row.members[0]) : groupProblemText(row.members);
 }
 
@@ -1055,7 +1102,8 @@ export function HealthFindingsWindow() {
     { id: "status", label: t("health.colStatus"), width: 120, sortValue: (r) => (r.members.length === 1 ? statusText(r.members[0]) : ""),
       cell: (r) => (r.members.length === 1 ? statusText(r.members[0]) : "") },
   ];
-  const children = (r: Row): Row[] | null => (r.members.length > 1 ? r.members.map(findingRow) : null);
+  // The Probably Fine row opens on its findings even when it holds only one.
+  const children = (r: Row): Row[] | null => (r.members.length > 1 || r.key === FINE_KEY ? r.members.map(findingRow) : null);
   return (
     <div className="phx-list-view phx-health-findings">
       {!onToolbar && <InlineTools groups={groups} />}
@@ -1192,6 +1240,8 @@ function haPath(finding: HealthFinding): string | null {
 const EVIDENCE_KEYS: Record<string, string> = {
   reason: "health.evidenceReason",
   entry: "health.evidenceIntegrationEntry",
+  screens: "health.evidenceScreens",
+  files: "health.evidenceWwwFiles",
   entities: "health.evidenceEntities",
   value: "health.evidenceState",
   spells: "health.evidenceSpells",
@@ -1199,6 +1249,8 @@ const EVIDENCE_KEYS: Record<string, string> = {
   release_url: "health.evidenceReleaseNotes",
   last_error: "health.evidenceLastError",
   samples: "health.evidenceSamples",
+  frames: "health.evidenceCrashFrames",
+  readings: "health.evidenceReadings",
   drivers: "health.evidenceDrivers",
   last_automatic_backup: "health.evidenceLastAutomaticBackup",
   last_attempt: "health.evidenceLastAttempt",
@@ -1330,7 +1382,7 @@ function placeText(value: unknown): string {
 /** More items than this, and a plain list becomes a scrolling grid. */
 const LONG_LIST = 8;
 /** Evidence lists drawn their own way, never as a plain list. */
-const SHAPED_LISTS = new Set(["drivers", "spells", "lines", "unusual", "locations", "powers", "samples"]);
+const SHAPED_LISTS = new Set(["drivers", "spells", "lines", "unusual", "locations", "powers", "samples", "frames"]);
 
 /** A plain list too long to show whole: it scrolls in a grid that takes the room the window has left. */
 function isLongList(key: string, value: unknown): value is unknown[] {
@@ -1434,6 +1486,8 @@ function evidenceValue(key: string, value: unknown, finding?: HealthFinding) {
   if (key === "rating" && typeof value === "number") return t("health.ratingOutOf", { rating: value });
   if (key === "lost_share" && typeof value === "number") return t("health.percentValue", { percent: Math.round(value * 100) });
   if (Array.isArray(value)) {
+    // The crashing thread's frames, most recent first, as the crash report printed them.
+    if (key === "frames") return <pre className="phx-health-sample">{value.map(String).join("\n")}</pre>;
     if (key === "samples") {
       const integration = finding?.object_kind === "logger" ? finding.object_id : undefined;
       return <>{value.map((line, i) => <LogSample key={i} text={String(line)} integration={integration} />)}</>;
@@ -1485,6 +1539,25 @@ function integrationRows(evidence: Record<string, unknown>): GridRow[] | null {
   });
 }
 
+/** A reading as the scan saw it: a problem report as Problem or OK, a time as a time, a number with its unit. */
+function readingValue(item: { state?: unknown; unit?: unknown; domain?: unknown; device_class?: unknown }): string {
+  const state = String(item.state ?? "");
+  if (item.domain === "binary_sensor") return t(state === "on" ? "health.readingProblem" : "health.readingOk");
+  if (item.device_class === "timestamp" && !Number.isNaN(Date.parse(state))) return formatDateTime(state);
+  const number = Number(state);
+  const shown = state !== "" && Number.isFinite(number) ? localeNumber(number) : state;
+  return typeof item.unit === "string" && item.unit ? `${shown} ${item.unit}` : shown;
+}
+
+/** The other readings of a device whose problem sensor reports a problem, each entity linked. */
+function readingRows(evidence: Record<string, unknown>): GridRow[] | null {
+  if (!Array.isArray(evidence.readings)) return null;
+  return evidence.readings.map((entry): GridRow => {
+    const item = (entry ?? {}) as { entity_id?: unknown; state?: unknown; unit?: unknown; domain?: unknown; device_class?: unknown };
+    return [<EntityRef id={String(item.entity_id ?? "")} />, readingValue(item)];
+  });
+}
+
 /** Evidence that is a list of two-part rows, drawn as a grid instead of under a label. Runs lead with how each ended, a label greyed beside its time. */
 /** A device's drop-outs, newest first: when it went offline and when it came back. */
 function spellRows(evidence: Record<string, unknown>): GridRow[] | null {
@@ -1520,6 +1593,7 @@ function locationRows(evidence: Record<string, unknown>): GridRow[] | null {
 
 const GRID_EVIDENCE: Record<string, (evidence: Record<string, unknown>) => GridRow[] | null> = {
   runs: runRows, restarts: runRows, integrations: integrationRows, spells: spellRows, card_locations: locationRows,
+  readings: readingRows,
 };
 /** Grids whose columns need naming; the others' cells explain themselves. */
 const GRID_HEADERS: Record<string, string[]> = {
@@ -1705,6 +1779,8 @@ function Evidence({ finding }: { finding: HealthFinding }) {
   return (
     <>
       <Replacements finding={finding} />
+      {/* A device's other readings say nothing of where they come from, so the grid is titled. */}
+      {grid && grid.length > 0 && gridKey === "readings" && <p className="phx-health-grid-label">{t(EVIDENCE_KEYS.readings)}</p>}
       {grid && grid.length > 0 && <EvidenceGrid rows={grid} label={t(EVIDENCE_KEYS[gridKey!] ?? "health.evidenceRuns")}
         headers={GRID_HEADERS[gridKey!]?.map((key) => t(key))} labelled={gridKey === "runs" || gridKey === "restarts"} />}
       {shown.length > 0 && <dl className="phx-health-evidence">
@@ -2016,7 +2092,6 @@ function FindingDetails({ h, finding }: { h: HealthState; finding: HealthFinding
         {typeof finding.evidence?.update_available === "string" && (
           <p className="conversation-secondary">{t("common.labelValue", { label: t("health.evidenceUpdateAvailable"), value: finding.evidence.update_available })}</p>
         )}
-        {finding.since && <p className="conversation-secondary">{t("health.since", { time: formatDateTime(finding.since) })}</p>}
         {/* The verdict, the problem and the reason first, then the step to take. A broken reference's count
             says less than the entities listed below it, so its callout carries the reason alone. */}
         <AttentionCallout verdict={finding.agent_hidden ? null : finding.verdict} severity={finding.severity}
@@ -2104,7 +2179,16 @@ export function HealthDetailsWindow() {
           <RecordNav h={h} />
         </div>
         <h3 className="phx-health-finding-name">{counted("health.fineGroupName", members.length)}</h3>
-        <p>{t("health.fineGroupProblem")}</p>
+        <p>{t(members.length === 1 ? "health.fineGroupDetailsOne" : "health.fineGroupDetails")}</p>
+        {/* Each finding by name and problem, to open it here. */}
+        <ul>
+          {members.map((f) => (
+            <li key={f.ref}>
+              <a href="#" data-help="help.healthFineMember" onClick={(event) => { event.preventDefault(); h.select(f.ref); }}>{f.name || f.object_id}</a>
+              {t("common.listSeparator")}{problemText(f)}
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }

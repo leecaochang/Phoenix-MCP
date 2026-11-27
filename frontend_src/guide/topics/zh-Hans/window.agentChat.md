@@ -96,7 +96,7 @@ Home Companion 密钥无法发送图像，也无法发送给只读取文本的�
 
 ## 健康检查 {#health}
 
-在[健康工作区](guide:workspace.health)中选择 **{{label:health.askAgent}}**，即可把其中的发现交给 Agent Chat。聊天会切换到健康检查智能体。它使用你的[健康检查访问](guide:window.healthSummary#access)而不是所选的访问密钥，并使用[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中设置的模型。
+在[健康工作区](guide:workspace.health)中选择 **{{label:health.askAgent}}**，即可把其中的发现交给 Agent Chat。聊天会切换到健康检查智能体。它使用你的[健康检查访问](guide:window.healthSummary#access)而不是所选的访问密钥，并使用[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中设置的模型。每次选择 **{{label:health.askAgent}}** 都会开始新的对话。
 
 健康模式下，连接行会显示 {{label:agentchat.healthCheckup}}，以及智能体使用的账户和模型。如果你在连接字段中更改账户或模型，[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) 设置也会随之更改。
 
@@ -107,6 +107,8 @@ Home Companion 密钥无法发送图像，也无法发送给只读取文本的�
 在健康模式下，智能体会用平实的语言说明。它使用“{{label:settings.styleDirect}}”风格和“{{label:settings.detailBalanced}}”详细程度，不受你在 [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style) 中的选择影响。
 
 在健康模式下，智能体不会等待大多数修复。它把一次回答中的修复一起排队，组成[一个计划](guide:window.review#health-plan)。聊天停止后，这些修复仍在{{label:shell.tabApprovals}}中等待。从不加入计划的修复（例如固件更新）与其他[聊天中的审批](guide:#approvals)一样处理。
+
+你批准或拒绝已排队的修复后，智能体会在聊天中回复你的决定。
 
 ## 保留什么，以及在哪里 {#privacy}
 

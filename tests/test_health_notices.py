@@ -39,7 +39,7 @@ def _ctx(hass: HomeAssistant, settings: HealthSettings | None = None,
          excluded: frozenset[str] = frozenset()) -> SimpleNamespace:
     covers: dict[str, Coverage] = {}
     skipped: list[str] = []
-    return SimpleNamespace(hass=hass, key=_key(), settings=settings or HealthSettings(), covers=covers,
+    return SimpleNamespace(hass=hass, now=utcnow(), key=_key(), settings=settings or HealthSettings(), covers=covers,
                            cover=lambda name: covers.setdefault(name, Coverage()),
                            excluded_integration=lambda domain: domain in excluded, skip_excluded=skipped.append,
                            skipped=skipped)

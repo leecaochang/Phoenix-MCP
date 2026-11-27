@@ -14,6 +14,8 @@ With the [Security Checkup](guide:window.settingsHealth#security) on, each scan 
 - {{label:health.sectionCoreChanges}}: custom integrations that replace a built-in integration or answer Home Assistant's own WebSocket commands. It also reports those that add a way to sign in, replace sign-in code, or see every request to Home Assistant's web server.
 - {{label:health.sectionNotices}}: integrations, dashboard cards, and themes that the Marketplace or HACS removed from its store, and Home Assistant's alerts about integrations you use.
 
+{{label:health.sectionSignin}} also reports a wall panel or tablet signed in as an administrator, and an MQTT connection that signs in with an administrator's user name and password. {{label:health.sectionExposure}} also reports files in the `www` folder that anyone can download without signing in.
+
 Home Assistant 2026.12 and later record each use of a long-lived access token. On earlier versions, Phoenix can't tell whether a token is unused or used from outside your home network. It counts these tokens as not checked.
 
 Phoenix looks for an uptime monitor only among your integrations and configuration files. If you use a monitoring service that appears in neither, select **{{label:health.ignore}}** on the finding about an uptime monitor.

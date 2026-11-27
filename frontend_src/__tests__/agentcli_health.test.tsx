@@ -5,6 +5,8 @@
  * Settings. Its access key shows as Health Checkup and cannot change; Leave or the grant ending
  * return the chat to its own key,
  * account and model. /health is no longer a command, so it goes to the model as plain text.
+ * Each Ask the Agent starts a new conversation, and a Health plan's fix decided after its turn ended
+ * is told to the agent, which then answers.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -22,6 +24,15 @@ vi.mock("../api", () => ({
     probeAgentCliCapabilities: vi.fn().mockResolvedValue({}),
     getHealthGrant: (...args: unknown[]) => getHealthGrant(...args),
     putHealthSettings: (...args: unknown[]) => putHealthSettings(...args),
+  },
+}));
+
+// The approval bus, so a test can resolve an approval as the Approvals window or a notification would.
+const approvalHandlers: { onResolved?: (id: string, status: string) => void }[] = [];
+vi.mock("../utils/approval_events", () => ({
+  subscribeApprovalEvents: (_filter: unknown, handlers: { onResolved?: (id: string, status: string) => void }) => {
+    approvalHandlers.push(handlers);
+    return () => { approvalHandlers.splice(approvalHandlers.indexOf(handlers), 1); };
   },
 }));
 
@@ -94,6 +105,23 @@ describe("Agent Chat Health mode", () => {
     type("back to normal");
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2));
     expect(body(1)).toMatchObject({ access_key_id: "t1", instance_id: "i-azure" });
+  });
+
+  it("keeps the Health conversation when the chat's own key is Home Companion, which keeps none", async () => {
+    render(
+      <AgentCliWindow accessKeys={[{ id: "hc", name: "home", persona: "home_companion" } as AccessKeyRecord]}
+        instances={INSTANCES} memoryChars={960000} initialAccessKeyId="hc" onClose={() => {}} />,
+    );
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => offerHealthPrompt({ grantId: "health_abc", expiresAt: EXPIRES, text: "Look at finding f1.", instanceId: "i-claude" }));
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByText("Look at finding f1.")).toBeInTheDocument());
+    type("Option 1");
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2));
+    // The reply goes with the conversation so far, and the first exchange stays on screen.
+    expect(body(1)).toMatchObject({ access_key_id: "health_abc", user: "Option 1" });
+    expect((agentCliChat.mock.calls[1][0] as { messages: unknown[] }).messages.length).toBeGreaterThan(0);
+    expect(screen.getByText("Look at finding f1.")).toBeInTheDocument();
   });
 
   it("shows and changes the Health account and model in the connection fields, saving them to Health Settings", async () => {
@@ -213,17 +241,42 @@ describe("Agent Chat Health mode", () => {
     expect(body(1)).toMatchObject({ access_key_id: "t1" });
   });
 
-  it("starts afresh when the Health account changes under the same access", async () => {
+  it("starts a new conversation on every Ask the Agent, clearing the last one", async () => {
     renderChat();
     await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
     act(() => offerHealthPrompt({ grantId: "health_abc", expiresAt: EXPIRES, text: "first", instanceId: "i-claude" }));
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(1));
-    act(() => offerHealthPrompt({ grantId: "health_abc", expiresAt: EXPIRES, text: "same account", instanceId: "i-claude" }));
+    await waitFor(() => expect(screen.getByText("first")).toBeInTheDocument());
+    act(() => offerHealthPrompt({ grantId: "health_abc", expiresAt: EXPIRES, text: "second", instanceId: "i-claude" }));
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2));
-    expect((agentCliChat.mock.calls[1][0] as { messages: unknown[] }).messages.length).toBeGreaterThan(0);
+    expect(body(1)).toMatchObject({ user: "second", messages: [] });
+    await waitFor(() => expect(screen.queryByText("first")).toBeNull());
     act(() => offerHealthPrompt({ grantId: "health_abc", expiresAt: EXPIRES, text: "other account", instanceId: "i-azure" }));
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(3));
     expect(body(2)).toMatchObject({ instance_id: "i-azure", messages: [] });
+  });
+
+  it("tells the agent when a fix it queued for the Health plan is rejected later, so it answers", async () => {
+    agentCliChat.mockImplementationOnce(async (_body, onEvent: (n: string, p: unknown) => void) => {
+      onEvent("assistant_delta", { text: "Queued a fix." });
+      onEvent("approval_required", { approval_id: "appr_1", tool_name: "set_entity", plan_id: "plan_1" });
+      onEvent("messages", { messages: [{ role: "user", content: "q" }, { role: "assistant", content: "Queued a fix." }] });
+      onEvent("done", { stop_reason: "end_turn" });
+    });
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => offerHealthPrompt({ grantId: "health_abc", expiresAt: EXPIRES, text: "Look at finding f1.", instanceId: "i-claude" }));
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByText("Queued a fix.")).toBeInTheDocument());
+    act(() => { for (const handlers of approvalHandlers) handlers.onResolved?.("appr_1", "rejected"); });
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2), { timeout: 4000 });
+    expect(body(1)).toMatchObject({ access_key_id: "health_abc" });
+    expect(body(1).user).toContain("set_entity rejected");
+    expect((agentCliChat.mock.calls[1][0] as { messages: unknown[] }).messages.length).toBeGreaterThan(0);
+    // The same decision arriving again is told once.
+    act(() => { for (const handlers of approvalHandlers) handlers.onResolved?.("appr_1", "rejected"); });
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    expect(agentCliChat).toHaveBeenCalledTimes(2);
   });
 
   it("sends /health to the model as ordinary text: Health starts in its workspace", async () => {

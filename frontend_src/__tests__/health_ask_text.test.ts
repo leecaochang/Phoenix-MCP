@@ -22,4 +22,12 @@ describe("askAgentText", () => {
     for (const ref of ["hf_user", "hf_token", "hf_key", "hf_grant", "hf_sys"]) expect(text).toContain(ref);
     expect(text).toContain("Home Assistant");
   });
+
+  it("names a repair by the scan's scrubbed name, not the fuller one the panel shows", () => {
+    const shown = { ...finding("hf_repair", "repair", "Files anyone can download: /config/www/snapshots/"),
+      agent_name: "Files anyone can download: <redacted-path>/" } as HealthFinding;
+    const text = askAgentText([shown]);
+    expect(text).toContain("<redacted-path>");
+    expect(text).not.toContain("/config/www");
+  });
 });

@@ -10,6 +10,7 @@ import os
 import re
 import stat
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 from homeassistant.core import HomeAssistant
 
@@ -40,6 +41,8 @@ class FaultSnapshot:
     status: str
     text: str = ""
     clipped: bool = False
+    # When the file was last written (a POSIX time): the newest dump's time, since dumps carry none.
+    modified: float | None = None
 
 
 def read_fault_snapshot(config_dir: str) -> FaultSnapshot:
@@ -88,7 +91,7 @@ def read_fault_snapshot(config_dir: str) -> FaultSnapshot:
         clipped = bool(start) or len(lines) > FAULT_LOG_MAX_LINES
         if len(lines) > FAULT_LOG_MAX_LINES:
             text = "".join(lines[-FAULT_LOG_MAX_LINES:])
-        return FaultSnapshot("available", text, clipped)
+        return FaultSnapshot("available", text, clipped, after.st_mtime)
     except (OSError, UnicodeError, ValueError):
         return FaultSnapshot("unavailable")
     finally:
@@ -161,6 +164,9 @@ def fault_log_page(snapshot, access_key, hass: HomeAssistant, *, search, order, 
     headers = list(_HEADER.finditer(snapshot.text))
     if headers:
         body["crash_recorded"] = True
+        if snapshot.modified is not None:
+            # Dumps carry no time of their own; the file's last write is when the newest one was made.
+            source["written"] = datetime.fromtimestamp(snapshot.modified, UTC).isoformat()
     elif not snapshot.text.strip() and not snapshot.clipped:
         body["crash_recorded"] = False
     omitted = snapshot.clipped

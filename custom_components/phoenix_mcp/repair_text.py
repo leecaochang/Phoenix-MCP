@@ -1,10 +1,12 @@
 """Home Assistant's own words for a repair issue: its translated title and description.
 
-Read from the integration's `issues` translations, as Home Assistant's Repairs page shows them, and
-filled only from placeholders the caller has already scrubbed, so an out-of-scope entity, a URL or
-private topology that the placeholders held stays out. Markdown links keep their text and lose their
-target. A description is bounded; an issue without a translation has no title or description, and
-callers keep their own fields for it.
+Read from the integration's `issues` translations, as Home Assistant's Repairs page shows them. What
+an agent or a model reads is filled only from placeholders the caller has already scrubbed, so an
+out-of-scope entity, a URL or private topology that the placeholders held stays out, and its
+description is bounded. The administrator's panel instead shows the live issue's own placeholders in
+full, as Home Assistant's Repairs page does (``async_panel_repair_text``). Markdown links keep their
+text and lose their target. An issue without a translation has no title or description, and callers
+keep their own fields for it.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ import re
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 
 from .tools.flow_driver import fill_placeholders
@@ -44,14 +47,17 @@ async def async_issue_strings(hass: HomeAssistant, language: str, domains: Itera
         return {}
 
 
-def _clean(text: str, placeholders: Mapping[str, Any], limit: int) -> str:
+def _clean(text: str, placeholders: Mapping[str, Any], limit: int | None) -> str:
     filled = _LINK.sub(r"\1", fill_placeholders(text.strip(), placeholders))
-    return filled if len(filled) <= limit else filled[: limit - 3].rstrip() + "..."
+    return filled if limit is None or len(filled) <= limit else filled[: limit - 3].rstrip() + "..."
 
 
 def issue_text(strings: Mapping[str, str], domain: str, translation_key: str | None,
-               placeholders: Mapping[str, Any]) -> tuple[str | None, str | None]:
-    """(title, description) of one issue from its integration's strings, or (None, None)."""
+               placeholders: Mapping[str, Any], *, bounded: bool = True) -> tuple[str | None, str | None]:
+    """(title, description) of one issue from its integration's strings, or (None, None).
+
+    ``bounded`` False keeps the whole text, for the administrator's panel only.
+    """
     if not translation_key:
         return None, None
     base = f"component.{domain}.issues.{translation_key}."
@@ -61,8 +67,9 @@ def issue_text(strings: Mapping[str, str], domain: str, translation_key: str | N
         # A fixable issue often explains itself in its repair flow's first step instead.
         steps = sorted(key for key in strings if key.startswith(f"{base}fix_flow.step.") and key.endswith(".description"))
         description = strings.get(steps[0]) if steps else None
-    return (_clean(title, placeholders, ISSUE_TITLE_MAX) if isinstance(title, str) and title.strip() else None,
-            _clean(description, placeholders, ISSUE_DESCRIPTION_MAX)
+    return (_clean(title, placeholders, ISSUE_TITLE_MAX if bounded else None)
+            if isinstance(title, str) and title.strip() else None,
+            _clean(description, placeholders, ISSUE_DESCRIPTION_MAX if bounded else None)
             if isinstance(description, str) and description.strip() else None)
 
 
@@ -79,59 +86,85 @@ async def async_exception_strings(hass: HomeAssistant, language: str, domains: I
 
 
 def exception_text(strings: Mapping[str, str], domain: str, translation_key: str | None,
-                   placeholders: Mapping[str, Any]) -> str | None:
+                   placeholders: Mapping[str, Any], *, bounded: bool = True) -> str | None:
     """An integration's translated message for one error, as a config entry's setup reason names it."""
     if not translation_key:
         return None
     message = strings.get(f"component.{domain}.exceptions.{translation_key}.message")
-    return _clean(message, placeholders, ISSUE_DESCRIPTION_MAX) if isinstance(message, str) and message.strip() else None
+    return _clean(message, placeholders, ISSUE_DESCRIPTION_MAX if bounded else None) \
+        if isinstance(message, str) and message.strip() else None
 
 
-async def _localize_setup_reasons(hass: HomeAssistant, rows: list[dict[str, Any]], language: str) -> list[dict[str, Any]]:
-    """Failed-integration findings with the entry's setup reason in ``language``, as copies."""
-    wanted = [row for row in rows if row.get("section") == "integrations" and isinstance(row.get("params"), dict)
-              and row["params"].get("reason_key")]
+async def _panel_setup_reasons(hass: HomeAssistant, rows: list[dict[str, Any]], language: str) -> list[dict[str, Any]]:
+    """Failed-integration findings with the entry's live setup reason in ``language``, in full, as copies."""
+    wanted = {id(row): entry for row in rows if row.get("section") == "integrations"
+              and (entry := hass.config_entries.async_get_entry(str(row.get("object_id")))) is not None
+              and entry.reason}
     if not wanted:
         return rows
-    strings = await async_exception_strings(hass, language, (row["params"].get("reason_domain") for row in wanted))
-    chosen = {id(row) for row in wanted}
+    domains = {getattr(entry, "error_reason_translation_domain", None) or entry.domain for entry in wanted.values()}
+    strings = await async_exception_strings(hass, language, domains)
+    # Home Assistant's English where it has no text in the reader's language.
+    english = strings if language == "en" else await async_exception_strings(hass, "en", domains)
     out = []
     for row in rows:
-        params = row.get("params") if id(row) in chosen else None
-        raw = params.get("reason_placeholders") if isinstance(params, dict) else None
-        reason = exception_text(strings, str(params.get("reason_domain")), params.get("reason_key"),
-                                raw if isinstance(raw, dict) else {}) if isinstance(params, dict) else None
-        out.append({**row, "evidence": {**(row.get("evidence") or {}), "reason": reason}} if reason else row)
+        entry = wanted.get(id(row))
+        if entry is None:
+            out.append(row)
+            continue
+        key = getattr(entry, "error_reason_translation_key", None)
+        placeholders = getattr(entry, "error_reason_translation_placeholders", None) or {}
+        domain = getattr(entry, "error_reason_translation_domain", None) or entry.domain
+        key = key if isinstance(key, str) else None
+        reason = (exception_text(strings, domain, key, placeholders, bounded=False)
+                  or exception_text(english, domain, key, placeholders, bounded=False) or str(entry.reason))
+        out.append({**row, "evidence": {**(row.get("evidence") or {}), "reason": reason}})
     return out
 
 
-async def async_localize_repair_findings(hass: HomeAssistant, rows: list[dict[str, Any]],
-                                         language: str) -> list[dict[str, Any]]:
-    """Health repair findings with their title and description, and failed integrations with their
-    setup reason, in ``language``, as copies.
+def _live_issue(registry: ir.IssueRegistry, row: dict[str, Any]) -> ir.IssueEntry | None:
+    """The open issue a repair finding names, by its domain and issue id."""
+    domain = (row.get("params") or {}).get("domain")
+    object_id = str(row.get("object_id") or "")
+    if not isinstance(domain, str) or not object_id.startswith(f"{domain}."):
+        return None
+    issue = registry.issues.get((domain, object_id[len(domain) + 1:]))
+    return issue if issue is not None and issue.active else None
 
-    The stored finding keeps Home Assistant's English text; a language Home Assistant has no text
-    for keeps it too.
+
+async def async_panel_repair_text(hass: HomeAssistant, rows: list[dict[str, Any]],
+                                  language: str) -> list[dict[str, Any]]:
+    """Repair and failed-integration findings as the administrator's panel shows them, as copies.
+
+    The title, description and setup reason come from Home Assistant's live issue or entry, in
+    ``language`` where Home Assistant has it, filled from the issue's own placeholders and kept
+    whole, as Home Assistant's own Repairs page shows them. Only this admin view gets that text: the
+    stored finding, which agents and the review model read, keeps its scrubbed and bounded copy,
+    and ``agent_name`` carries its name for what the panel hands to the agent.
     """
-    rows = await _localize_setup_reasons(hass, rows, language)
-    wanted = [row for row in rows if row.get("section") == "repairs" and isinstance(row.get("params"), dict)
-              and row["params"].get("translation_key")]
+    rows = await _panel_setup_reasons(hass, rows, language)
+    registry = ir.async_get(hass)
+    wanted = {id(row): issue for row in rows if row.get("section") == "repairs"
+              and (issue := _live_issue(registry, row)) is not None and issue.translation_key}
     if not wanted:
         return rows
-    strings = await async_issue_strings(hass, language, (row["params"].get("domain") for row in wanted))
-    chosen = {id(row) for row in wanted}
+    domains = {issue.domain for issue in wanted.values()}
+    strings = await async_issue_strings(hass, language, domains)
+    english = strings if language == "en" else await async_issue_strings(hass, "en", domains)
     out = []
     for row in rows:
-        params = row.get("params") if id(row) in chosen else None
-        if not isinstance(params, dict):
+        issue = wanted.get(id(row))
+        if issue is None:
             out.append(row)
             continue
-        raw = params.get("placeholders")
-        placeholders = raw if isinstance(raw, dict) else {}
-        title, description = issue_text(strings, str(params.get("domain")), params.get("translation_key"), placeholders)
+        placeholders = issue.translation_placeholders or {}
+        title, description = issue_text(strings, issue.domain, issue.translation_key, placeholders, bounded=False)
+        if not (title or description):
+            title, description = issue_text(english, issue.domain, issue.translation_key, placeholders, bounded=False)
         changed = dict(row)
-        if title:
+        if title and title != row.get("name"):
             changed["name"] = title
+            changed["agent_name"] = row.get("name")
         if description:
             changed["evidence"] = {**(row.get("evidence") or {}), "description": description}
         out.append(changed)

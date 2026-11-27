@@ -123,6 +123,24 @@ async def test_a_scan_ranks_one_finding_per_cause(hass, health, admin, home):
     assert all(item["ref"].startswith("hf_") and item["fingerprint"] for item in scan["findings"])
 
 
+async def test_a_problem_sensor_names_its_integration_and_its_device_readings(hass, health, admin, home):
+    lamp_entry = next(entry for entry in hass.config_entries.async_entries("fine"))
+    power = _entity(hass, lamp_entry, home["lamp"], "sensor", "lamp_power", "12.5", {"unit_of_measurement": "W"})
+    secret = _entity(hass, lamp_entry, home["lamp"], "sensor", "lamp_secret", "7")
+    gone = _entity(hass, lamp_entry, home["lamp"], "sensor", "lamp_gone", "unavailable")
+    health.health_store.set_exclusions({"entities": [secret]})
+    scan = await _scan(hass, health, admin)
+    reported = _by_problem(scan)["problem_reported"][0]
+    assert reported["evidence"]["entry"] == "Fine"
+    readings = {item["entity_id"]: item for item in reported["evidence"]["readings"]}
+    # Sensors only: never the light, the excluded sensor or one that cannot be read, nor the problem sensor itself.
+    assert set(readings) == {power}
+    assert readings[power]["state"] == "12.5" and readings[power]["unit"] == "W"
+    assert gone not in readings and reported["object_id"] not in readings
+    # Without the recorder the age is the live state's own, two days here.
+    assert reported["params"]["hours"] >= 47
+
+
 async def test_the_scope_binds_each_fix_to_its_object(hass, health, admin, home):
     scan = await _scan(hass, health, admin)
     key = health.health.grant_for(admin.id)
@@ -497,7 +515,7 @@ def _retrying(hass, domain: str, title: str, key: str | None, translation_domain
 
 async def test_a_translated_setup_reason_is_kept_and_shown_in_the_readers_language(hass, health, admin):
     """The scan stores the reason's key and English text; the report reads it in the reader's language."""
-    from custom_components.phoenix_mcp.repair_text import async_localize_repair_findings
+    from custom_components.phoenix_mcp.repair_text import async_panel_repair_text
 
     entry = _retrying(hass, "cloudy", "Cloudy", "update_failed_timeout", "homeassistant")
     strings = {"en": {"component.homeassistant.exceptions.update_failed_timeout.message": "Timed out (en)"},
@@ -513,10 +531,11 @@ async def test_a_translated_setup_reason_is_kept_and_shown_in_the_readers_langua
         assert finding["params"]["reason_domain"] == "homeassistant"
         assert finding["params"]["reason_key"] == "update_failed_timeout"
         assert finding["evidence"]["reason"] == "Timed out (en)"
-        localized = await async_localize_repair_findings(hass, [finding], "de")
+        localized = await async_panel_repair_text(hass, [finding], "de")
         assert localized[0]["evidence"]["reason"] == "Zeitüberschreitung"
         assert finding["evidence"]["reason"] == "Timed out (en)", "the stored finding keeps English"
-        assert (await async_localize_repair_findings(hass, [finding], "fr"))[0]["evidence"]["reason"] == "Timed out (en)"
+        # A language Home Assistant has no text for shows its English.
+        assert (await async_panel_repair_text(hass, [finding], "fr"))[0]["evidence"]["reason"] == "Timed out (en)"
 
 
 async def test_an_untranslated_setup_reason_keeps_the_entrys_text(hass, health, admin):

@@ -235,6 +235,8 @@ ALLOW_IDENTICAL = frozenset({
 # Chinese value such as "Token" pass silently.
 ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     "da": frozenset({
+        "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
+        "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.evidenceIntegrationEntry",  # "Integration", as Danish writes it
         "panel.health.replacementFor",  # the same word in this language
         "panel.health.excludeKindIntegration",  # Danish writes Integration as English does
@@ -307,6 +309,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "de": frozenset({
+        "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
+        "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.evidenceIntegrationEntry",  # "Integration", as German writes it
         "panel.health.evidenceDetails",  # "Details", the same word in this language
         "panel.health.excludeKindIntegration",  # German writes Integration as English does
@@ -378,6 +382,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepTest",               # "Test"
     }),
     "fi": frozenset({
+        "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps
         "panel.health.powerDockerApi",  # "Docker API", as Home Assistant writes it
@@ -400,6 +405,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "fr": frozenset({
+        "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.locationSection",  # the same word in this language
         "panel.health.sectionNumber",  # the same word in this language
         "panel.health.evidenceDrivers",  # "Cause", the same word in French
@@ -450,6 +456,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.expiryMinutes",               # "Minutes"
     }),
     "es": frozenset({
+        "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps
         "panel.health.percentValue",  # "{percent}%", the percent sign attaches as in this catalog
@@ -493,6 +500,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepPersona",
     }),
     "it": frozenset({
+        "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.excludeKindArea",  # Italian writes Area as English does
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps
@@ -544,6 +552,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepTest",               # "Test"
     }),
     "ja": frozenset({
+        "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps
         "panel.health.percentValue",  # "{percent}%", the percent sign attaches as in this catalog
@@ -568,6 +577,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "nb": frozenset({
+        "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
+        "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.replacementFor",  # the same word in this language
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps
@@ -618,6 +629,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.conversations.source.agentcli",  # "Agent Chat", a Phoenix product name
     }),
     "nl": frozenset({
+        "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.evidenceDetails",  # "Details", the same word in this language
         "panel.health.excludeKindLabel",  # Dutch uses Label, Home Assistant's own Dutch term
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
@@ -705,6 +717,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepTest",               # "Test"
     }),
     "pl": frozenset({
+        "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
+        "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps
         "panel.health.percentValue",  # "{percent}%", the percent sign attaches as in this catalog
@@ -757,6 +771,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.agentchat.toolResult",      # "<code>{name}</code>: {summary}"
     }),
     "sv": frozenset({
+        "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
+        "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.evidenceIntegrationEntry",  # "Integration", as Swedish writes it
         "panel.health.excludeKindIntegration",  # Swedish writes Integration as English does
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps

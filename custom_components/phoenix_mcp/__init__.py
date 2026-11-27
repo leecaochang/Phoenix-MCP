@@ -40,6 +40,7 @@ from .routing.routing_tables import (
 )
 from .data import DurableState, PhoenixData
 from .log_scrub import install_traceback_scrub
+from .time_text import guard_parser, release_parser
 from .helpers import RepeatedFailureLog, cancel_expiry_timer
 from .catalog_text import async_load_catalogs
 from .policy_engine import template_blocklist_vars
@@ -286,6 +287,7 @@ async def _rollback_failed_setup(
 ) -> None:
     """Remove every surface a partial setup could have published."""
     hass.data[RUNTIME_READY_KEY] = False
+    release_parser()
     if data is not None:
         data.ready = False
         data.shutting_down = True
@@ -347,6 +349,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         )
         return False
     hass.data[RUNTIME_READY_KEY] = False
+    # A template that builds a lone surrogate must not crash Home Assistant in ciso8601.
+    guard_parser()
     try:
         await hass.async_add_import_executor_job(_import_setup_modules)
         result = await _async_setup_entry_impl(hass, entry)
@@ -1213,6 +1217,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await _async_shutdown_mesa_workers()
         from .debug_capture import async_detach_debug_capture
         async_detach_debug_capture(hass)
+        release_parser()
         if data is not None:
             for label, save in (("usage", data.store.async_flush_last_used), ("audit", data.audit.async_save)):
                 try:

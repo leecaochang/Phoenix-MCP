@@ -35,7 +35,7 @@ Under {{label:health.setChecksTitle}}:
 
 - **{{label:health.setOfflineGrace}}**: 5 to 10,080 (default 60). Battery devices get four times as long, because they sleep between reports.
 - **{{label:health.setAutomationIdle}}**: a scan reports an automation, script, or helper that goes [unused](guide:topic.healthChecks#tidy-ups) this long. 0 to 3,650 (default 90). Set to 0 to turn the check off.
-- **{{label:health.setDatabaseWindow}}**: 1 day (default) or 7 days.
+- **{{label:health.setDatabaseWindow}}**: a scan reports an entity that writes an average of 1,000 or more rows a day to Home Assistant's [database](guide:topic.healthChecks#database) over this period. **{{label:health.setDatabaseWindowDay}}** (default) or **{{label:health.setDatabaseWindowWeek}}**.
 
 ## Categories {#sections}
 
