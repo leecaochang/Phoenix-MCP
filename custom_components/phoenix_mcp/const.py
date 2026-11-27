@@ -1439,6 +1439,11 @@ MCP_LEGACY_PROTOCOL_VERSION_PREFERRED = MCP_LEGACY_PROTOCOL_VERSIONS[0]
 # never about what it is allowed to DO.
 MCP_DISCOVER_TTL_MS = 300_000
 
+# Freshness hint (milliseconds) on skills/list, skills/get and the skill's
+# resources/read. The skill text is fixed for a build, and a Phoenix update
+# restarts Home Assistant, so an hour only delays a client seeing a new guide.
+MCP_SKILL_TTL_MS = 3_600_000
+
 # The panel's static folder, served by Home Assistant without authentication. It holds the
 # panel bundles and Phoenix's icon, which MCP clients may show beside the server's name.
 FRONTEND_URL_PATH = "/local/phoenix-mcp"

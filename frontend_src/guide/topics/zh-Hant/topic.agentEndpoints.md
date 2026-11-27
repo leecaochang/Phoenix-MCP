@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.agentEndpoints", "title": "智慧體端點", "parent": "topic.adminApi", "order": 60, "keywords": ["MCP 端點", "JSON-RPC", "智慧體 API", "phx_", "Streamable HTTP"], "sectionKeywords": { "routes": ["405", "尾隨斜線", "緊急停止開關"], "oauth": ["OAuth", "PKCE", "well-known", "權杖端點", "重新整理權杖", "phxo_", "phxr_", "Client ID Metadata Document"], "bearer": ["Authorization", "Bearer", "401", "WWW-Authenticate", "未授權", "建議"], "origin": ["Origin", "瀏覽器", "403", "CORS"], "mcp": ["POST", "JSON-RPC", "批次", "-32700", "-32600", "-32601", "SSE", "text/event-stream", "協定版本", "2026-07-28", "2025-03-26"], "sessions": ["Mcp-Session-Id", "舊版", "工作階段限制", "initialize"], "end-session": ["DELETE", "關閉工作階段"], "context": ["內容文件", "format=json", "實體"], "skill": ["SKILL.md", "技能指南", "Markdown"], "rate-limit": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After", "429", "rate_limited", "突發"] } }
+{ "id": "topic.agentEndpoints", "title": "智慧體端點", "parent": "topic.adminApi", "order": 60, "keywords": ["MCP 端點", "JSON-RPC", "智慧體 API", "phx_", "Streamable HTTP"], "sectionKeywords": { "routes": ["405", "尾隨斜線", "緊急停止開關"], "oauth": ["OAuth", "PKCE", "well-known", "權杖端點", "重新整理權杖", "phxo_", "phxr_", "Client ID Metadata Document"], "bearer": ["Authorization", "Bearer", "401", "WWW-Authenticate", "未授權", "建議"], "origin": ["Origin", "瀏覽器", "403", "CORS"], "mcp": ["POST", "JSON-RPC", "批次", "-32700", "-32600", "-32601", "SSE", "text/event-stream", "協定版本", "2026-07-28", "2025-03-26"], "sessions": ["Mcp-Session-Id", "舊版", "工作階段限制", "initialize"], "end-session": ["DELETE", "關閉工作階段"], "context": ["內容文件", "format=json", "實體"], "skill": ["SKILL.md", "技能指南", "Markdown"], "skill-mcp": ["skills/list", "skills/get", "resources/read", "skill://", "io.modelcontextprotocol/skills", "技能擴充", "摘要", "sha256"], "rate-limit": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After", "429", "rate_limited", "突發"] } }
 ---
 智慧體使用 Phoenix 存取金鑰（`phx_...`）透過這些路由存取 Phoenix，而不是 Home Assistant 權杖。本頁面向建置或檢查 MCP 用戶端的開發者。
 
@@ -160,6 +160,21 @@ Home Companion 金鑰只會收到 `access_key_name`、`persona`、空的 `entiti
 `GET /api/phoenix-mcp/skill` 以 Markdown（`text/markdown`）傳回 Phoenix MCP 技能指南。它不需要金鑰，不受速率限制，也不包含關於你家的任何內容。它對所有人都是相同的。
 
 Phoenix 正在啟動或關閉，或緊急停止開關開啟時，它傳回 `503` 和純文字 "Service unavailable."。其回應不帶有 `X-Phoenix-Request-ID`。
+
+### 透過 MCP 取得技能 {#skill-mcp}
+
+MCP 端點也透過技能擴充，以名為 `phoenix` 的技能提供同一份指南。`server/discover` 和 `initialize` 都在其功能中宣告 `io.modelcontextprotocol/skills`，因此支援 MCP 技能的應用程式無需安裝就能找到該指南。
+
+```
+skills/list      the phoenix skill
+skills/get       uri: skill://phoenix/SKILL.md
+resources/read   uri: skill://phoenix/SKILL.md
+```
+
+- 這些方法和其他所有 MCP 請求一樣檢查金鑰或 OAuth 權杖，稽核日誌會記錄每次呼叫。
+- 每個清單項目包含技能的名稱和描述，以及檔案的 `sha256:` 摘要和以位元組為單位的大小。摘要和大小與 `resources/read` 傳回的位元組以及 `/skill` 提供的位元組一致。
+- Home Companion 金鑰會得到空清單，`skills/get` 和 `resources/read` 對它傳回 `-32602`，因為該指南描述的工具是這個金鑰沒有的。
+- 以其他任何 `uri` 呼叫 `skills/get` 都會傳回 `-32602`。
 
 相關：[智慧體會收到什麼](guide:topic.connecting#primer)
 

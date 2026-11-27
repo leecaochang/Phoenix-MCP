@@ -2427,7 +2427,7 @@
       "providerTitle": "모델 제공업체 설정",
       "serverNameHint": "각 액세스 키는 별도의 서버 이름을 사용합니다. 권한이 다른 도구가 중복되지 않도록 Phoenix MCP 서버는 한 번에 하나만 활성화하세요.",
       "showAllDevices": "모든 기기 표시",
-      "skillClaudeHint": "Phoenix MCP 가이드를 Claude Code 스킬로 설치하십시오. 이 명령을 터미널에서 실행한 뒤 /skills에서 확인하십시오.",
+      "skillClaudeHint": "Phoenix MCP는 연결을 통해서도 이 스킬을 보내며, Claude Code가 MCP 스킬을 지원하면 스스로 목록에 표시합니다. /skills에 phoenix가 보이지 않으면 이 명령을 터미널에서 실행한 뒤 /skills를 다시 확인하십시오.",
       "skillCodexHint": "가이드를 ~/.agents/skills/phoenix/SKILL.md에 설치하세요. /skills에 나타나지 않으면 Codex를 다시 시작하세요.",
       "skillCursorHint": "가이드를 Cursor 스킬로 설치하세요. Cursor는 Claude Code나 Codex용으로 설치한 스킬도 읽으므로, 이미 설치했다면 이 단계를 건너뛰세요. Customize > Skills에서 확인하고, 없으면 Cursor를 다시 시작하세요.",
       "skillGeminiHint": "가이드를 ~/.gemini/skills/phoenix/SKILL.md에 설치하고 Gemini에서 /skills reload를 실행하세요.",

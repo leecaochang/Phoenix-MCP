@@ -22,7 +22,7 @@ from .audit import generate_request_id, Outcome
 from .const import (
     AI_TASK_CLIENT_IP, ASSIST_CLIENT_IP, BLOCKED_DOMAINS, CAP_CONFIRM, CAP_DENY, DOMAIN,
     HOME_COMPANION_CLIENT_IP, MAX_PENDING_APPROVALS_PER_ACCESS_KEY, MAX_TOOL_NAME_LENGTH,
-    MCP_DISCOVER_TTL_MS, MCP_LEGACY_PROTOCOL_VERSION_PREFERRED, MCP_LEGACY_PROTOCOL_VERSIONS,
+    MCP_DISCOVER_TTL_MS, MCP_SKILL_TTL_MS, MCP_LEGACY_PROTOCOL_VERSION_PREFERRED, MCP_LEGACY_PROTOCOL_VERSIONS,
     FRONTEND_URL_PATH, HEALTH_CLIENT_IP, HEALTH_FINDING_TOOL, HEALTH_SECURITY_FIX_TOOL, MCP_PROTOCOL_VERSIONS, MCP_SERVER_ICONS, MESA_MODE_OFF,
     ORIENTATION_GUIDANCE, PHOENIX_VERSION,
     UNKNOWN_ARGUMENT_PROTECTED_FIELDS, VOICE_AGENT_CLIENT_IP, APPROVAL_TARGETS_KEY,
@@ -38,6 +38,9 @@ from .home_companion import is_companion, wrapper_tool, authorize_call, record_o
 from .household_authority import household_tool_access
 from .mesa_audit import mesa_advisory_ctx
 from .mesa_tools import mesa_tool_defs
+from .skills import (
+    PHOENIX_SKILL_URI, SKILLS_EXTENSION, phoenix_skill_contents, phoenix_skill_entry, phoenix_skill_resource,
+)
 from .policy_engine import filter_entities_for_access_key, Permission, resolve
 from .provider_constants import AGENT_CHAT_CLIENT_IP
 from .request_authority import (
@@ -107,7 +110,9 @@ def _boundary_tracked(handler: Any, tool_name: str) -> bool:
 
 # What this server can do, answered identically by initialize and
 # server/discover: one definition, because both make the same claim to two
-# generations of client and must never disagree.
+# generations of client and must never disagree. The Skills extension is
+# declared in both: Claude Code reads it from initialize, which has no other
+# place to carry it.
 #
 # listChanged and subscribe are FALSE on purpose: this transport is stateless
 # and holds no connection to push a notification down. A tool list that moves
@@ -117,6 +122,7 @@ _SERVER_CAPABILITIES: dict[str, dict] = {
     "tools": {"listChanged": False},
     "resources": {"subscribe": False},
     "prompts": {},
+    "extensions": {SKILLS_EXTENSION: {}},
 }
 
 
@@ -829,6 +835,8 @@ _MCP_METHODS: frozenset[str] = frozenset({
     "resources/read",
     "prompts/list",
     "prompts/get",
+    "skills/list",
+    "skills/get",
 })
 # 2026-07-28 removed ping together with the session lifecycle.
 _MCP_MODERN_METHODS = _MCP_METHODS - {
@@ -1000,6 +1008,41 @@ async def _dispatch_mcp(
             request_authority.reset(admitted_context)
 
 
+def _dispatch_skills(
+    method: str, msg_id: Any, params: dict, access_key: AccessKeyRecord,
+    data: PhoenixData, client_ip: str, request_id: str,
+) -> tuple[dict | None, str, str, str]:
+    """Answer skills/list and skills/get of the Skills extension; Phoenix serves one skill.
+
+    A Home Companion key gets an empty listing and no skill: the guide describes tools it
+    does not have. skills/get of any other URI is -32602, as the extension requires.
+    """
+    companion = is_companion(access_key)
+    if method == "skills/list":
+        resp = _jsonrpc_result(msg_id, {
+            "skills": [] if companion else [phoenix_skill_entry()],
+            "ttlMs": MCP_SKILL_TTL_MS,
+            # The listing depends on the persona, so a shared cache must not reuse it.
+            "cacheScope": "private",
+        })
+        _log(data, access_key, request_id=request_id, method="skills/list",
+             resource="/api/phoenix-mcp", outcome="allowed", client_ip=client_ip)
+        return resp, "skills/list", "/api/phoenix-mcp", "allowed"
+    uri = params.get("uri")
+    if companion or uri != PHOENIX_SKILL_URI:
+        outcome: Outcome = "denied" if companion else "invalid_request"
+        _log(data, access_key, request_id=request_id, method="skills/get",
+             resource="/api/phoenix-mcp", outcome=outcome, client_ip=client_ip)
+        return (_jsonrpc_error(msg_id, -32602, "No skill is served at this URI."),
+                "skills/get", "/api/phoenix-mcp", outcome)
+    resp = _jsonrpc_result(msg_id, {
+        "skill": phoenix_skill_entry(), "ttlMs": MCP_SKILL_TTL_MS, "cacheScope": "public",
+    })
+    _log(data, access_key, request_id=request_id, method="skills/get",
+         resource=PHOENIX_SKILL_URI, outcome="allowed", client_ip=client_ip)
+    return resp, "skills/get", PHOENIX_SKILL_URI, "allowed"
+
+
 def _server_info(base_url: str) -> dict[str, Any]:
     """Phoenix's MCP Implementation record, the same in initialize and server/discover.
 
@@ -1079,9 +1122,15 @@ async def _dispatch_mcp_authorized(
 
     if is_companion(access_key) and method in {"resources/list", "resources/templates/list", "prompts/list"}:
         key = {"resources/list": "resources", "resources/templates/list": "resourceTemplates", "prompts/list": "prompts"}[method]
+        _log(data, access_key, request_id=request_id, method=method,
+             resource="/api/phoenix-mcp", outcome="allowed", client_ip=client_ip)
         return _jsonrpc_result(msg_id, {key: []}), method, "/api/phoenix-mcp", "allowed"
     if is_companion(access_key) and method in {"resources/read", "prompts/get"}:
+        _log(data, access_key, request_id=request_id, method=method,
+             resource="/api/phoenix-mcp", outcome="denied", client_ip=client_ip)
         return _jsonrpc_error(msg_id, -32602, "Unavailable for this persona."), method, "/api/phoenix-mcp", "denied"
+    if method in ("skills/list", "skills/get"):
+        return _dispatch_skills(method, msg_id, params, access_key, data, client_ip, request_id)
     if method == "tools/list":
         tools = _announced_tools(access_key, hass, data)
         resp = _jsonrpc_result(msg_id, {"tools": tools})
@@ -1115,6 +1164,7 @@ async def _dispatch_mcp_authorized(
                     "name": "Phoenix MCP Server Info",
                     "mimeType": "application/json",
                 },
+                phoenix_skill_resource(),
             ]
         })
         _log(data, access_key, request_id=request_id, method="resources/list",
@@ -1145,6 +1195,17 @@ async def _dispatch_mcp_authorized(
             _log(data, access_key, request_id=request_id, method="resources/read",
                  resource="homeassistant://assist/context-snapshot", outcome="allowed", client_ip=client_ip)
             return resp, "resources/read", "homeassistant://assist/context-snapshot", "allowed"
+        if uri == PHOENIX_SKILL_URI:
+            resp = _jsonrpc_result(msg_id, {
+                "contents": [phoenix_skill_contents()],
+                # The same guide for every key that may read it, and the same bytes the
+                # unauthenticated skill page serves.
+                "ttlMs": MCP_SKILL_TTL_MS,
+                "cacheScope": "public",
+            })
+            _log(data, access_key, request_id=request_id, method="resources/read",
+                 resource=PHOENIX_SKILL_URI, outcome="allowed", client_ip=client_ip)
+            return resp, "resources/read", PHOENIX_SKILL_URI, "allowed"
         if uri != "phx://server-info":
             if msg_id is not None:
                 _log(data, access_key, request_id=request_id, method="resources/read",

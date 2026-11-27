@@ -115,6 +115,10 @@ async def test_single_external_catalog_and_no_resource_backdoor(hass,companion):
         assert list((await rpc(hass,companion,method=method))[0]['result'].values()) == [[]]
     for method in ['resources/read','prompts/get']:
         assert 'error' in (await rpc(hass,companion,method=method))[0]
+    assert (await rpc(hass,companion,method='skills/list'))[0]['result']['skills'] == []
+    for method in ['skills/get','resources/read']:
+        refused = await tool_dispatch._dispatch_mcp(method,'id',{'uri':'skill://phoenix/SKILL.md'},companion[1],hass,companion[0],'test','http://test')
+        assert refused[0]['error']['code'] == -32602
 
 
 @pytest.mark.parametrize('name',['phoenix_request','get_state','read_file','call_service','HassTurnOn','intent__HassTurnOn'])

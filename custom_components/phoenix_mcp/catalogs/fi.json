@@ -2936,7 +2936,7 @@
       "providerTitle": "Määritä palveluntarjoajasi",
       "serverNameHint": "Jokainen käyttöavain käyttää erillistä palvelimen nimeä. Ota kerrallaan käyttöön vain yksi Phoenix MCP -palvelin, jotta vältät eri käyttöoikeuksilla varustetut päällekkäiset työkalut.",
       "showAllDevices": "Näytä kaikki laitteet",
-      "skillClaudeHint": "Asenna Phoenix MCP -opas Claude Code -taitona. Suorita tämä terminaalissasi ja tarkista sitten /skills.",
+      "skillClaudeHint": "Phoenix MCP lähettää tämän taidon myös yhteyden kautta, ja Claude Code näyttää sen itse, kun se tukee MCP-taitoja. Jos /skills ei näytä phoenixia, suorita tämä terminaalissasi ja tarkista /skills uudelleen.",
       "skillCodexHint": "Asenna opas sijaintiin ~/.agents/skills/phoenix/SKILL.md. Käynnistä Codex uudelleen, jos sitä ei ole lueteltu kohdassa /skills.",
       "skillCursorHint": "Asenna opas Cursor-taitona. Cursor lukee myös taidot, jotka on asennettu Claude Codea tai Codexia varten, joten ohita tämä, jos teit sen jo. Tarkista kohta Customize > Skills; käynnistä Cursor uudelleen, jos taito puuttuu.",
       "skillGeminiHint": "Asenna opas sijaintiin ~/.gemini/skills/phoenix/SKILL.md ja suorita sitten /skills reload Geminissä.",

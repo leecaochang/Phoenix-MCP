@@ -94,7 +94,9 @@ Phoenix 也會在智慧體下次呼叫時提醒它。如果它的工具已變更
 
 應用程式連線時，Phoenix 會向它傳送簡短的安全工作說明：核准和試運作如何運作、哪些操作需要你的核准，以及金鑰的備註。Home Companion 金鑰會收到更短的固定版本。
 
-支援技能的應用程式還可以安裝 Phoenix MCP 技能，這是較長的指南，顯示在 **{{label:wizard.skillSectionTitle}}** 下。它對所有人都是相同的，不包含關於你家的任何資訊。
+Phoenix 也有一份較長的指南，即 Phoenix MCP 技能。它對所有人都是相同的，不包含關於你家的任何資訊。支援 MCP 技能的應用程式（例如 Claude 和 Claude Code）會透過連線取得它。對於其他應用程式，[連線說明](guide:#commands)會在 {{label:wizard.skillSectionTitle}} 下說明如何安裝。
+
+相關：[透過 MCP 取得技能](guide:topic.agentEndpoints#skill-mcp)
 
 ## 透過 Home Assistant 的 MCP Server {#ha-mcp-server}
 

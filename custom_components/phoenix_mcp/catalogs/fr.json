@@ -900,7 +900,7 @@
       "providerTitle": "Configurez votre fournisseur de modèle",
       "serverNameHint": "Chaque clé d’accès utilise un nom de serveur distinct. N’activez qu’un serveur Phoenix MCP à la fois pour éviter des outils en double avec des droits différents.",
       "showAllDevices": "Afficher tous les appareils",
-      "skillClaudeHint": "Installez le guide Phoenix MCP en tant que compétence Claude Code. Exécutez ceci dans votre terminal, puis vérifiez /skills.",
+      "skillClaudeHint": "Phoenix MCP envoie aussi cette compétence par la connexion, et Claude Code la liste de lui-même lorsqu'il prend en charge les compétences MCP. Si /skills n'affiche pas phoenix, exécutez ceci dans votre terminal, puis vérifiez à nouveau /skills.",
       "skillCodexHint": "Installez le guide dans ~/.agents/skills/phoenix/SKILL.md. Redémarrez Codex s’il n’apparaît pas dans /skills.",
       "skillCursorHint": "Installez le guide en tant que compétence Cursor. Cursor lit aussi les compétences installées pour Claude Code ou Codex ; si vous l’avez déjà fait, ignorez cette étape. Vérifiez Customize > Skills ; redémarrez Cursor si elle manque.",
       "skillGeminiHint": "Installez le guide dans ~/.gemini/skills/phoenix/SKILL.md, puis exécutez /skills reload dans Gemini.",

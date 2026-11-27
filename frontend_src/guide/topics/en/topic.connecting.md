@@ -94,7 +94,9 @@ Related: [Reconnecting an agent](guide:window.accessKeys#reconnect)
 
 When an app connects, Phoenix sends it short instructions for working safely. They cover how approvals and dry runs work, which actions need your approval, and the key's notes. A Home Companion key gets a shorter fixed version.
 
-Apps that support skills can also install the Phoenix MCP skill, a longer guide shown under **{{label:wizard.skillSectionTitle}}**. It's the same for everyone and holds nothing about your home.
+Phoenix also has a longer guide, the Phoenix MCP skill. It's the same for everyone and holds nothing about your home. Apps that support MCP skills, such as Claude and Claude Code, get it through the connection. For other apps, the [connect instructions](guide:#commands) show how to install it under {{label:wizard.skillSectionTitle}}.
+
+Related: [Skill over MCP](guide:topic.agentEndpoints#skill-mcp)
 
 ## Through Home Assistant's MCP Server {#ha-mcp-server}
 

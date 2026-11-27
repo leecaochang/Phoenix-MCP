@@ -587,6 +587,46 @@ async def test_audit_rows_name_the_signed_in_app_and_key_rows_do_not(oauth):
     assert any("oauth_app" not in row for row in rows if row["access_key_id"] == access_key.id)
 
 
+async def _skills_call(app, token, method, params=None, *, modern=True):
+    """One skills request with this bearer; modern carries the 2026-07-28 metadata and headers."""
+    params = dict(params or {})
+    headers = {**HOST, "Authorization": f"Bearer {token}", "Accept": "application/json"}
+    if modern:
+        params["_meta"] = {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {"name": "test", "version": "1"},
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }
+        headers.update({"MCP-Protocol-Version": "2026-07-28", "Mcp-Method": method})
+        if method == "resources/read":
+            headers["Mcp-Name"] = params["uri"]
+    return await app.post("/api/phoenix-mcp", headers=headers,
+                          json={"jsonrpc": "2.0", "id": 2, "method": method, "params": params})
+
+
+async def test_a_sign_in_gets_the_same_skill_as_its_key_and_loses_it_with_the_sign_in(oauth):
+    app, admin, data, _fetch = oauth
+    access_key, raw = await _key(data)
+    tokens = await _sign_in(app, admin, access_key.id)
+    uri = "skill://phoenix/SKILL.md"
+    for method, params in (("skills/list", {}), ("skills/get", {"uri": uri}), ("resources/read", {"uri": uri})):
+        by_token = await _skills_call(app, tokens["access_token"], method, params)
+        by_key = await _skills_call(app, raw, method, params)
+        assert by_token.status == by_key.status == 200
+        token_result = (await by_token.json())["result"]
+        assert token_result == (await by_key.json())["result"]
+        assert "error" not in token_result
+    rows = [e for e in data.audit.query(access_key_id=access_key.id) or [] if e.method.startswith("skills/")]
+    assert {e.method for e in rows if e.oauth_app == APP_LABEL} == {"skills/list", "skills/get"}
+
+    sign_in = data.oauth_grants.list_for_key(access_key.id)[0]
+    removed = await admin.delete(f"/api/phoenix-mcp/admin/access-keys/{access_key.id}/oauth/sign-ins/{sign_in.id}")
+    assert removed.status == 204
+    refused = await _skills_call(app, tokens["access_token"], "skills/get", {"uri": uri})
+    assert refused.status == 401
+    assert "phoenix" not in await refused.text()
+
+
 async def test_a_rate_limited_sign_in_is_labeled_too(oauth):
     from types import SimpleNamespace
 

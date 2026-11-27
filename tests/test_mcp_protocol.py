@@ -11,14 +11,17 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import hashlib
 import inspect
 import json
+import re
 import textwrap
 from unittest.mock import patch
 
 import pytest
+import yaml
 
-from custom_components.phoenix_mcp import const, mcp_transport, tool_dispatch
+from custom_components.phoenix_mcp import const, mcp_transport, skill_view, tool_dispatch
 from custom_components.phoenix_mcp.const import (
     MCP_DISCOVER_TTL_MS,
     MCP_LEGACY_PROTOCOL_VERSION_PREFERRED,
@@ -635,6 +638,215 @@ class TestLegacyProtocolEra:
             [self._initialize_body()], "application/json", raw))
         assert resp.status == 400
         assert json.loads(resp.text)["error"]["code"] == -32600
+
+
+# --- Skills extension --------------------------------------------------------
+
+
+class TestSkillsExtension:
+    """The Phoenix skill over MCP: one skill whose manifest matches the bytes served."""
+
+    _SKILL = "skill://phoenix/SKILL.md"
+
+    async def _modern(self, method: str, params: dict | None = None, *, access_key_setup=None):
+        access_key, raw, data, hass = _strict_env()
+        if access_key_setup is not None:
+            access_key_setup(access_key)
+        name = (params or {}).get("uri") if method == "resources/read" else None
+        resp = await _view(hass).post(_make_request(
+            _modern_body(method, params=params), "application/json", raw,
+            _modern_headers(method, name)))
+        return resp, json.loads(resp.text)
+
+    async def test_discover_declares_the_extension_and_resources(self):
+        resp, *_ = await _dispatch("server/discover")
+        capabilities = resp["result"]["capabilities"]
+        assert capabilities["extensions"] == {"io.modelcontextprotocol/skills": {}}
+        assert "resources" in capabilities
+        # directoryRead is not claimed: Phoenix has no resources/directory/read.
+        assert "resources/directory/read" not in _MCP_METHODS
+
+    async def test_initialize_declares_the_extension_too(self):
+        # Claude Code connects with initialize and reads the extension from its
+        # capabilities; it never calls server/discover.
+        resp, *_ = await _dispatch("initialize", {"protocolVersion": "2025-03-26"})
+        assert resp["result"]["capabilities"]["extensions"] == {"io.modelcontextprotocol/skills": {}}
+
+    async def test_list_entry_carries_frontmatter_and_a_manifest_of_the_served_bytes(self):
+        resp, body = await self._modern("skills/list")
+        assert resp.status == 200
+        result = body["result"]
+        assert result["resultType"] == "complete"
+        assert result["ttlMs"] == const.MCP_SKILL_TTL_MS
+        assert result["cacheScope"] == "private"
+        assert "nextCursor" not in result
+        [skill] = result["skills"]
+        assert skill["uri"] == self._SKILL
+        frontmatter = skill["frontmatter"]
+        assert set(frontmatter) == {"name", "description"}
+        assert frontmatter["name"] == "phoenix"
+        # The SKILL.md parent directory must equal the skill's name.
+        assert skill["uri"].split("/")[-2] == frontmatter["name"]
+        assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", frontmatter["name"])
+        assert 1 <= len(frontmatter["description"]) <= 1024
+        assert frontmatter["description"].startswith("Use when controlling, inspecting, or configuring")
+
+        _read_resp, read = await self._modern("resources/read", {"uri": self._SKILL})
+        [content] = read["result"]["contents"]
+        served = content["text"].encode("utf-8")
+        [manifest] = skill["resources"]
+        assert manifest == {
+            "uri": self._SKILL,
+            "digest": "sha256:" + hashlib.sha256(served).hexdigest(),
+            "size": len(served),
+        }
+        assert re.fullmatch(r"sha256:[0-9a-f]{64}", manifest["digest"])
+
+    async def test_frontmatter_is_the_files_own_frontmatter(self):
+        _resp, body = await self._modern("skills/list")
+        text = skill_view.PHOENIX_SKILL_MARKDOWN
+        head = text.split("---\n", 2)[1]
+        assert body["result"]["skills"][0]["frontmatter"] == yaml.safe_load(head)
+
+    async def test_read_serves_the_skill_page_text_as_markdown(self):
+        resp, body = await self._modern("resources/read", {"uri": self._SKILL})
+        assert resp.status == 200
+        result = body["result"]
+        assert result["contents"] == [{
+            "uri": self._SKILL, "mimeType": "text/markdown",
+            "text": skill_view.PHOENIX_SKILL_MARKDOWN,
+        }]
+        assert result["ttlMs"] == const.MCP_SKILL_TTL_MS
+        assert result["cacheScope"] == "public"
+
+    async def test_get_returns_the_same_entry_as_the_list(self):
+        _resp, listed = await self._modern("skills/list")
+        resp, body = await self._modern("skills/get", {"uri": self._SKILL})
+        assert resp.status == 200
+        result = body["result"]
+        assert result["skill"] == listed["result"]["skills"][0]
+        assert result["resultType"] == "complete"
+        assert result["ttlMs"] == const.MCP_SKILL_TTL_MS
+        assert result["cacheScope"] == "public"
+
+    @pytest.mark.parametrize("uri", [
+        "skill://phoenix/references/other.md", "skill://other/SKILL.md", "skill://phoenix", "", None, 7,
+    ])
+    async def test_get_of_an_unknown_uri_is_invalid_params(self, uri):
+        params = {} if uri is None else {"uri": uri}
+        _resp, body = await self._modern("skills/get", params)
+        assert body["error"]["code"] == -32602
+        assert "result" not in body
+
+    async def test_read_of_an_unknown_skill_file_is_invalid_params(self):
+        _resp, body = await self._modern("resources/read", {"uri": "skill://phoenix/references/other.md"})
+        assert body["error"]["code"] == -32602
+
+    async def test_resources_list_names_the_skill_file(self):
+        resp, *_ = await _dispatch("resources/list")
+        [entry] = [r for r in resp["result"]["resources"] if r["uri"] == self._SKILL]
+        assert entry["name"] == "phoenix"
+        assert entry["mimeType"] == "text/markdown"
+        assert entry["description"].startswith("Use when controlling")
+
+    @pytest.mark.parametrize("method,params", [
+        ("skills/list", {}), ("skills/get", {"uri": "skill://phoenix/SKILL.md"}),
+        ("resources/read", {"uri": "skill://phoenix/SKILL.md"}),
+    ])
+    async def test_every_method_needs_a_key(self, method, params):
+        access_key, raw, data, hass = _strict_env()
+        data.store.get_access_key_by_hash.return_value = None
+        name = params.get("uri") if method == "resources/read" else None
+        resp = await _view(hass).post(_make_request(
+            _modern_body(method, params=params), "application/json", raw,
+            _modern_headers(method, name)))
+        assert resp.status == 401
+        assert "phoenix" not in resp.text
+
+    @pytest.mark.parametrize("method,params", [
+        ("skills/list", {}), ("skills/get", {"uri": "skill://phoenix/SKILL.md"}),
+    ])
+    async def test_every_method_rechecks_current_authority(self, method, params):
+        access_key, _raw, data, hass = _env()
+        with patch.object(tool_dispatch, "check_request_authority",
+                          side_effect=tool_dispatch.AuthorityChangedError()):
+            resp, _m, _r, outcome = await _dispatch_mcp(
+                method, 1, params, access_key, hass, data, "127.0.0.1", base_url=_BASE_URL)
+        assert outcome == "denied"
+        assert "result" not in resp
+
+    @pytest.mark.parametrize("method,params,outcome,resource", [
+        ("skills/list", {}, "allowed", "/api/phoenix-mcp"),
+        ("skills/get", {"uri": "skill://phoenix/SKILL.md"}, "allowed", "skill://phoenix/SKILL.md"),
+        ("skills/get", {"uri": "skill://other/SKILL.md"}, "invalid_request", "/api/phoenix-mcp"),
+        ("resources/read", {"uri": "skill://phoenix/SKILL.md"}, "allowed", "skill://phoenix/SKILL.md"),
+    ])
+    async def test_every_method_is_audited(self, method, params, outcome, resource):
+        access_key, _raw, data, hass = _env()
+        with patch.object(tool_dispatch, "_log") as logged:
+            await _dispatch_mcp(method, 1, params, access_key, hass, data, "127.0.0.1", base_url=_BASE_URL)
+        assert logged.call_count == 1
+        assert logged.call_args.kwargs["method"] == method
+        assert logged.call_args.kwargs["outcome"] == outcome
+        assert logged.call_args.kwargs["resource"] == resource
+
+    async def test_a_home_companion_key_gets_no_skill(self):
+        def companion(access_key):
+            access_key.persona = "home_companion"
+
+        _resp, listed = await self._modern("skills/list", access_key_setup=companion)
+        assert listed["result"]["skills"] == []
+        _resp, got = await self._modern("skills/get", {"uri": self._SKILL}, access_key_setup=companion)
+        assert got["error"]["code"] == -32602
+        _resp, read = await self._modern("resources/read", {"uri": self._SKILL}, access_key_setup=companion)
+        assert read["error"]["code"] == -32602
+
+    @pytest.mark.parametrize("method,params,outcome", [
+        ("skills/list", {}, "allowed"), ("skills/get", {"uri": "skill://phoenix/SKILL.md"}, "denied"),
+        ("resources/read", {"uri": "skill://phoenix/SKILL.md"}, "denied"), ("resources/list", {}, "allowed"),
+        ("prompts/get", {"name": "x"}, "denied"),
+    ])
+    async def test_every_home_companion_answer_is_audited(self, method, params, outcome):
+        access_key, _raw, data, hass = _env()
+        access_key.persona = "home_companion"
+        with patch.object(tool_dispatch, "_log") as logged:
+            await _dispatch_mcp(method, 1, params, access_key, hass, data, "127.0.0.1", base_url=_BASE_URL)
+        assert logged.call_count == 1
+        assert (logged.call_args.kwargs["method"], logged.call_args.kwargs["outcome"]) == (method, outcome)
+
+    async def _legacy(self, method: str, params: dict) -> dict:
+        _access_key, raw, _data, hass = _strict_env()
+        init = await _view(hass).post(_make_request(
+            TestLegacyProtocolEra._initialize_body(), "application/json", raw))
+        session = {"Mcp-Session-Id": init.headers["Mcp-Session-Id"]}
+        await _view(hass).post(_make_request(
+            {"jsonrpc": "2.0", "method": "notifications/initialized"}, "application/json", raw, session))
+        resp = await _view(hass).post(_make_request(
+            {"jsonrpc": "2.0", "id": 2, "method": method, "params": params},
+            "application/json", raw, session))
+        assert resp.status == 200
+        return json.loads(resp.text)
+
+    async def test_legacy_sessions_serve_the_same_skill(self):
+        _resp, modern = await self._modern("skills/list")
+        listed = await self._legacy("skills/list", {})
+        assert listed["result"]["skills"] == modern["result"]["skills"]
+        got = await self._legacy("skills/get", {"uri": self._SKILL})
+        assert got["result"]["skill"] == modern["result"]["skills"][0]
+        unknown = await self._legacy("skills/get", {"uri": "skill://other/SKILL.md"})
+        assert unknown["error"]["code"] == -32602
+
+    async def test_legacy_sessions_can_still_read_the_skill_file(self):
+        _access_key, raw, _data, hass = _strict_env()
+        init = await _view(hass).post(_make_request(
+            TestLegacyProtocolEra._initialize_body(), "application/json", raw))
+        session = {"Mcp-Session-Id": init.headers["Mcp-Session-Id"]}
+        await _view(hass).post(_make_request(
+            {"jsonrpc": "2.0", "method": "notifications/initialized"}, "application/json", raw, session))
+        resp = await _view(hass).post(_make_request(
+            {"jsonrpc": "2.0", "id": 2, "method": "resources/read", "params": {"uri": self._SKILL}},
+            "application/json", raw, session))
+        assert json.loads(resp.text)["result"]["contents"][0]["text"] == skill_view.PHOENIX_SKILL_MARKDOWN
 
 
 # --- unknown methods ---------------------------------------------------------

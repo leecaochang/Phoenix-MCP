@@ -1465,7 +1465,7 @@
       "providerTitle": "Je modelprovider instellen",
       "serverNameHint": "Elke toegangssleutel heeft een eigen servernaam. Schakel slechts één Phoenix MCP-server tegelijk in om dubbele tools met verschillende rechten te voorkomen.",
       "showAllDevices": "Alle apparaten weergeven",
-      "skillClaudeHint": "Installeer de Phoenix MCP-gids als een Claude Code-skill. Voer dit uit in je terminal en controleer daarna /skills.",
+      "skillClaudeHint": "Phoenix MCP stuurt deze skill ook via de verbinding, en Claude Code toont hem vanzelf waar het MCP-skills ondersteunt. Als /skills phoenix niet toont, voer dit dan uit in je terminal en controleer /skills opnieuw.",
       "skillCodexHint": "Installeer de handleiding in ~/.agents/skills/phoenix/SKILL.md. Herstart Codex als deze niet onder /skills staat.",
       "skillCursorHint": "Installeer de handleiding als Cursor-skill. Cursor leest ook skills die voor Claude Code of Codex zijn geïnstalleerd, dus sla dit over als je dat al hebt gedaan. Controleer Customize > Skills; herstart Cursor als de skill ontbreekt.",
       "skillGeminiHint": "Installeer de handleiding in ~/.gemini/skills/phoenix/SKILL.md en voer /skills reload uit in Gemini.",

@@ -2554,7 +2554,7 @@
       "providerTitle": "Настройте вашего провайдера моделей",
       "serverNameHint": "Каждому ключу доступа соответствует отдельное имя сервера. Включайте только один сервер Phoenix MCP, чтобы избежать дублирующихся инструментов с разными правами.",
       "showAllDevices": "Показать все устройства",
-      "skillClaudeHint": "Установите руководство Phoenix MCP как навык Claude Code. Выполните это в терминале, затем проверьте /skills.",
+      "skillClaudeHint": "Phoenix MCP также передаёт этот навык через подключение, и Claude Code сам показывает его, если поддерживает навыки MCP. Если /skills не показывает phoenix, выполните это в терминале, затем снова проверьте /skills.",
       "skillCodexHint": "Установите руководство в ~/.agents/skills/phoenix/SKILL.md. Перезапустите Codex, если оно не отображается в /skills.",
       "skillCursorHint": "Установите руководство как навык Cursor. Cursor также читает навыки, установленные для Claude Code или Codex, поэтому пропустите этот шаг, если уже сделали это. Проверьте Customize > Skills; если навыка нет, перезапустите Cursor.",
       "skillGeminiHint": "Установите руководство в ~/.gemini/skills/phoenix/SKILL.md и выполните /skills reload в Gemini.",

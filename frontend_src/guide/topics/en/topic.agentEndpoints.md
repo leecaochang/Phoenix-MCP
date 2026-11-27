@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.agentEndpoints", "title": "Agent Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["MCP endpoint", "JSON-RPC", "agent API", "phx_", "Streamable HTTP"], "sectionKeywords": { "routes": ["405", "trailing slash", "kill switch"], "oauth": ["OAuth", "PKCE", "well-known", "token endpoint", "refresh token", "phxo_", "phxr_", "Client ID Metadata Document"], "bearer": ["Authorization", "Bearer", "401", "WWW-Authenticate", "unauthorized", "suggestions"], "origin": ["Origin", "browser", "403", "CORS"], "mcp": ["POST", "JSON-RPC", "batch", "-32700", "-32600", "-32601", "SSE", "text/event-stream", "protocol version", "2026-07-28", "2025-03-26"], "sessions": ["Mcp-Session-Id", "legacy", "session limit", "initialize"], "end-session": ["DELETE", "close session"], "context": ["context document", "format=json", "entities"], "skill": ["SKILL.md", "skill guide", "Markdown"], "rate-limit": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After", "429", "rate_limited", "burst"] }, "covers": ["custom_components/phoenix_mcp/mcp_transport.py", "custom_components/phoenix_mcp/skill_view.py", "custom_components/phoenix_mcp/rate_limiter.py", "custom_components/phoenix_mcp/oauth_views.py", "custom_components/phoenix_mcp/oauth_flow.py", "custom_components/phoenix_mcp/oauth_client_metadata.py", "custom_components/phoenix_mcp/access_key_auth.py"] }
+{ "id": "topic.agentEndpoints", "title": "Agent Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["MCP endpoint", "JSON-RPC", "agent API", "phx_", "Streamable HTTP"], "sectionKeywords": { "routes": ["405", "trailing slash", "kill switch"], "oauth": ["OAuth", "PKCE", "well-known", "token endpoint", "refresh token", "phxo_", "phxr_", "Client ID Metadata Document"], "bearer": ["Authorization", "Bearer", "401", "WWW-Authenticate", "unauthorized", "suggestions"], "origin": ["Origin", "browser", "403", "CORS"], "mcp": ["POST", "JSON-RPC", "batch", "-32700", "-32600", "-32601", "SSE", "text/event-stream", "protocol version", "2026-07-28", "2025-03-26"], "sessions": ["Mcp-Session-Id", "legacy", "session limit", "initialize"], "end-session": ["DELETE", "close session"], "context": ["context document", "format=json", "entities"], "skill": ["SKILL.md", "skill guide", "Markdown"], "skill-mcp": ["skills/list", "skills/get", "resources/read", "skill://", "io.modelcontextprotocol/skills", "Skills extension", "digest", "sha256"], "rate-limit": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After", "429", "rate_limited", "burst"] }, "covers": ["custom_components/phoenix_mcp/mcp_transport.py", "custom_components/phoenix_mcp/skill_view.py", "custom_components/phoenix_mcp/skills.py", "custom_components/phoenix_mcp/rate_limiter.py", "custom_components/phoenix_mcp/oauth_views.py", "custom_components/phoenix_mcp/oauth_flow.py", "custom_components/phoenix_mcp/oauth_client_metadata.py", "custom_components/phoenix_mcp/access_key_auth.py"] }
 ---
 Agents reach Phoenix through these routes with a Phoenix access key (`phx_...`), not a Home Assistant token. This page is for developers building an MCP client or checking one.
 
@@ -162,6 +162,21 @@ A Home Companion key gets only `access_key_name`, `persona`, an empty `entities`
 `GET /api/phoenix-mcp/skill` answers with the Phoenix MCP skill guide as Markdown (`text/markdown`). It needs no key, isn't rate limited, and holds nothing about your home. It's the same for everyone.
 
 While Phoenix is starting or shutting down, or the kill switch is on, it answers `503` with the plain text "Service unavailable." Its responses carry no `X-Phoenix-Request-ID`.
+
+### Skill over MCP {#skill-mcp}
+
+The MCP endpoint serves the same guide as a skill named `phoenix`, through the Skills extension. `server/discover` and `initialize` both declare `io.modelcontextprotocol/skills` in their capabilities, so an app that supports MCP skills finds the guide without installing it.
+
+```
+skills/list      the phoenix skill
+skills/get       uri: skill://phoenix/SKILL.md
+resources/read   uri: skill://phoenix/SKILL.md
+```
+
+- Phoenix checks the key or OAuth token for these methods, as for any other MCP request, and records each call in the audit log.
+- Each listing entry has the skill's name and description, and the file's `sha256:` digest and size in bytes. The digest and size match the bytes that `resources/read` returns and `/skill` serves.
+- A Home Companion key gets an empty list, and `skills/get` and `resources/read` answer it with `-32602`, because the guide describes tools that key doesn't have.
+- `skills/get` with any other `uri` answers `-32602`.
 
 Related: [What the agent is told](guide:topic.connecting#primer)
 

@@ -2623,7 +2623,7 @@
       "providerTitle": "設定您的模型提供者",
       "serverNameHint": "每個存取金鑰使用獨立的伺服器名稱。一次只啟用一個 Phoenix MCP 伺服器，避免出現權限不同的重複工具。",
       "showAllDevices": "顯示所有裝置",
-      "skillClaudeHint": "將 Phoenix MCP 指南安裝為 Claude Code 技能。請在終端中執行此命令，然後檢查 /skills。",
+      "skillClaudeHint": "Phoenix MCP 也會透過連線傳送此技能，Claude Code 在支援 MCP 技能時會自動列出它。如果 /skills 中沒有 phoenix，請在終端中執行此命令，然後再次檢查 /skills。",
       "skillCodexHint": "將指南安裝至 ~/.agents/skills/phoenix/SKILL.md。如果 /skills 未列出，請重新啟動 Codex。",
       "skillCursorHint": "將指南安裝為 Cursor 技能。Cursor 也會讀取為 Claude Code 或 Codex 安裝的技能，如果已安裝過，可略過此步驟。在「Customize > Skills」中檢查；如果缺少，請重新啟動 Cursor。",
       "skillGeminiHint": "將指南安裝至 ~/.gemini/skills/phoenix/SKILL.md，接著在 Gemini 中執行 /skills reload。",

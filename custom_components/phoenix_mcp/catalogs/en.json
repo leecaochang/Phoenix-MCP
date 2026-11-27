@@ -1352,7 +1352,7 @@
       "providerTitle": "Set Up Your Model Provider",
       "serverNameHint": "Each access key uses a separate server name. Enable only one Phoenix MCP server at a time to avoid duplicate tools with different permissions.",
       "showAllDevices": "Show All Devices",
-      "skillClaudeHint": "Install the Phoenix MCP guide as a Claude Code skill. Run this in your terminal, then check /skills.",
+      "skillClaudeHint": "Phoenix MCP also sends this skill through the connection, and Claude Code lists it on its own where it supports MCP skills. If /skills doesn't show phoenix, run this in your terminal, then check /skills again.",
       "skillCodexHint": "Install the guide at ~/.agents/skills/phoenix/SKILL.md. Restart Codex if it is not listed under /skills.",
       "skillCursorHint": "Install the guide as a Cursor skill. Cursor also reads skills installed for Claude Code or Codex, so skip this if you did that. Check Customize > Skills; restart Cursor if it is missing.",
       "skillGeminiHint": "Install the guide at ~/.gemini/skills/phoenix/SKILL.md, then run /skills reload in Gemini.",

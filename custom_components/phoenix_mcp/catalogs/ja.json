@@ -907,7 +907,7 @@
       "providerTitle": "モデルプロバイダーを設定",
       "serverNameHint": "各アクセスキーに固有のサーバー名を使います。権限が異なるツールの重複を避けるため、Phoenix MCP サーバーは一度に一つだけ有効にしてください。",
       "showAllDevices": "すべてのデバイスを表示",
-      "skillClaudeHint": "Phoenix MCP ガイドを Claude Code のスキルとしてインストールします。ターミナルで実行してから、/skills で確認してください。",
+      "skillClaudeHint": "Phoenix MCP はこのスキルを接続経由でも送信し、Claude Code は MCP スキルに対応していれば自動的に一覧に表示します。/skills に phoenix が表示されない場合は、ターミナルでこれを実行してから、もう一度 /skills を確認してください。",
       "skillCodexHint": "ガイドを ~/.agents/skills/phoenix/SKILL.md にインストールします。/skills に表示されなければ Codex を再起動します。",
       "skillCursorHint": "ガイドを Cursor のスキルとしてインストールします。Cursor は Claude Code や Codex 用にインストールされたスキルも読み込むため、すでに済ませている場合はこの手順を省略できます。Customize > Skills で確認し、見つからなければ Cursor を再起動します。",
       "skillGeminiHint": "ガイドを ~/.gemini/skills/phoenix/SKILL.md にインストールし、Gemini で /skills reload を実行します。",

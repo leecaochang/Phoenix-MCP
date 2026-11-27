@@ -633,7 +633,7 @@
       "providerTitle": "Modellanbieter einrichten",
       "serverNameHint": "Jeder Zugriffsschlüssel erhält einen eigenen Servernamen. Nur einen Phoenix MCP-Server gleichzeitig aktivieren, um doppelte Tools mit unterschiedlichen Rechten zu vermeiden.",
       "showAllDevices": "Alle Geräte anzeigen",
-      "skillClaudeHint": "Installiere die Phoenix MCP-Anleitung als Claude-Code-Skill. Führe dies in deinem Terminal aus und prüfe dann /skills.",
+      "skillClaudeHint": "Phoenix MCP sendet diesen Skill auch über die Verbindung, und Claude Code listet ihn von selbst auf, wo es MCP-Skills unterstützt. Wenn /skills phoenix nicht anzeigt, führe dies in deinem Terminal aus und prüfe /skills erneut.",
       "skillCodexHint": "Die Anleitung unter ~/.agents/skills/phoenix/SKILL.md installieren. Codex neu starten, falls sie unter /skills fehlt.",
       "skillCursorHint": "Die Anleitung als Cursor-Skill installieren. Cursor liest auch Skills, die für Claude Code oder Codex installiert wurden; wer das bereits getan hat, überspringt diesen Schritt. Unter Customize > Skills prüfen; Cursor neu starten, falls der Skill fehlt.",
       "skillGeminiHint": "Die Anleitung unter ~/.gemini/skills/phoenix/SKILL.md installieren, dann in Gemini /skills reload ausführen.",
