@@ -5,7 +5,8 @@
  * records the window as closed and Workspace Options offers it back; Maximize
  * shows one window and keeps the others mounted; folding and the per-window
  * labels choice are saved; Add to My Workspace is in the window menu, not the
- * title bar; the record keeps phone stacks through reading
+ * title bar; windows hidden in place (a key's windows while none is chosen)
+ * are left out; the record keeps phone stacks through reading
  * and section merges; Help and Notification History are not stacked on a
  * phone and the open Guide comes last; and a phone is told from a tablet by its touch-only
  * screen's shorter side, so a phone keeps the stack in landscape.
@@ -71,6 +72,20 @@ describe("phone order", () => {
 });
 
 describe("phone stack", () => {
+  it("leaves out the windows hidden in place, as a desktop does", () => {
+    // Access Keys with no key chosen: only the key list shows, not the key's windows.
+    const keyWindows = ["persona", "capabilities", "keySettings", "presets", "permissions", "permissionSummary"];
+    const { view } = stack(undefined, { workspace: "accessKeys", hidden: keyWindows });
+    expect(shownIds(view.container)).toEqual(["accessKeys"]);
+    // Choosing a key shows them again in their places.
+    view.rerender(
+      <MenuRootContext.Provider value={document.body}>
+        <PhoneStack workspace="accessKeys" onLayout={vi.fn()} onMaximize={vi.fn()} showAttention={false} settings={null} hidden={[]} />
+      </MenuRootContext.Provider>,
+    );
+    expect(shownIds(view.container)).toEqual(["accessKeys", ...keyWindows.filter((id) => id !== "presets")]);
+  });
+
   it("starts with the windows the desktop leaves closed closed, and offers them back", () => {
     const { view } = stack(undefined);
     // Log Settings starts closed in Logs, as it does on a desktop.

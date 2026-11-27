@@ -26,6 +26,7 @@ import { WizardGuideContext } from "../shell/guide";
 import { Icon } from "../ui/Icon";
 import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
 import { NumberField } from "../ui/NumberField";
+import { useWizardResumed, useWizardValue } from "./wizardProgress";
 
 const NAME_REGEX = /^[A-Za-z0-9_\-]{3,32}$/;
 
@@ -56,21 +57,25 @@ interface Props {
 }
 
 export function OnboardingWizard({ onCancel, onFinish }: Props) {
-  const [step, setStep] = useState<Step>("choose");
-  const [branch, setBranch] = useState<Branch | null>(null);
-  const [persona, setPersona] = useState<Persona | null>("new_user");
-  const [name, setName] = useState(() => t("accessKeys.namePlaceholder"));
-  const [ttlUnit, setTtlUnit] = useState<TtlUnit>("none");
-  const [ttlValue, setTtlValue] = useState("24");
+  // The run's progress outlives this component: the shell mounts it again when the panel changes layout.
+  const resumed = useWizardResumed();
+  const [step, setStep] = useWizardValue<Step>("step", "choose");
+  const [branch, setBranch] = useWizardValue<Branch | null>("branch", null);
+  const [persona, setPersona] = useWizardValue<Persona | null>("persona", "new_user");
+  const [name, setName] = useWizardValue("name", t("accessKeys.namePlaceholder"));
+  const [ttlUnit, setTtlUnit] = useWizardValue<TtlUnit>("ttlUnit", "none");
+  const [ttlValue, setTtlValue] = useWizardValue("ttlValue", "24");
   // The suggested name moves on to a free one when an earlier run used it, until the person types their own.
-  const nameTyped = useRef(false);
+  // A resumed run already did that, and its key may now hold the name.
+  const nameTyped = useRef(resumed);
   useEffect(() => {
+    if (nameTyped.current) return;
     let live = true;
     api.listAccessKeys()
       .then((keys) => { if (live && !nameTyped.current) setName((current) => freeAccessKeyName(current, keys.map((k) => k.name))); })
       .catch(() => { /* the server still refuses a taken name when the key is created */ });
     return () => { live = false; };
-  }, []);
+  }, [setName]);
   // An expiry needs a whole number of 1 or more: anything else would create a key that is already expired.
   const ttlAmount = Number(ttlValue);
   const ttlInvalid = ttlUnit !== "none" && !(ttlValue.trim() !== "" && Number.isInteger(ttlAmount) && ttlAmount >= 1);
@@ -81,9 +86,9 @@ export function OnboardingWizard({ onCancel, onFinish }: Props) {
   const nameInput = useRef<HTMLInputElement | null>(null);
   const expiryInput = useRef<HTMLInputElement | null>(null);
 
-  const [rawAccessKey, setRawAccessKey] = useState<string | null>(null);
-  const [accessKeyId, setAccessKeyId] = useState<string | null>(null);
-  const [permissions, setPermissions] = useState<PermissionTree>({ domains: {}, devices: {}, entities: {} });
+  const [rawAccessKey, setRawAccessKey] = useWizardValue<string | null>("rawAccessKey", null);
+  const [accessKeyId, setAccessKeyId] = useWizardValue<string | null>("accessKeyId", null);
+  const [permissions, setPermissions] = useWizardValue<PermissionTree>("permissions", { domains: {}, devices: {}, entities: {} });
 
   const [entityTree, setEntityTree] = useState<EntityTreeData | null>(null);
   const [mesaEnforced, setMesaEnforced] = useState(false);
@@ -91,11 +96,11 @@ export function OnboardingWizard({ onCancel, onFinish }: Props) {
   const [voiceProvider, setVoiceProvider] = useState(true);
   // With the kill switch on Agent Chat cannot open, so Try Now says so rather than waiting.
   const [killSwitch, setKillSwitch] = useState(false);
-  const [showAllDomains, setShowAllDomains] = useState(false);
+  const [showAllDomains, setShowAllDomains] = useWizardValue("showAllDomains", false);
 
-  const [connected, setConnected] = useState(false);
+  const [connected, setConnected] = useWizardValue("connected", false);
   // The app that signed in with OAuth, when that is how the agent connected.
-  const [signedInApp, setSignedInApp] = useState<string | null>(null);
+  const [signedInApp, setSignedInApp] = useWizardValue<string | null>("signedInApp", null);
 
   useEffect(() => {
     api.getEntityTree().then(setEntityTree).catch(() => null);
@@ -196,7 +201,7 @@ export function OnboardingWizard({ onCancel, onFinish }: Props) {
     } catch {
       // transient; keep polling
     }
-  }, [accessKeyId]);
+  }, [accessKeyId, setConnected, setSignedInApp]);
   // An approval in this tab shows at once.
   useOAuthChanges(() => { if (step === "connect" || step === "test") void poll(); }, accessKeyId ?? undefined);
 
@@ -229,7 +234,7 @@ export function OnboardingWizard({ onCancel, onFinish }: Props) {
     patchAgentCliDurable({ instanceId, model, prefill: t("wizard.promptChat"), freshConversation: true });
     window.dispatchEvent(new CustomEvent("phx-open-agentcli", { detail: { accessKeyId } }));
     setStep("try");
-  }, [accessKeyId]);
+  }, [accessKeyId, setStep]);
 
   const prompts = buildTestPrompt(grantedFriendlyName || t("wizard.yourDevice"), mesaEnforced);
 
@@ -486,7 +491,7 @@ export function WizardProviderSetup({ onBack, onTryNow }: {
 }) {
   const [instances, setInstances] = useState<AgentCliInstance[] | null>(null);
   const [providerTypes, setProviderTypes] = useState<AgentCliProviderType[]>([]);
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useWizardValue("providerAccount", "");
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -496,10 +501,11 @@ export function WizardProviderSetup({ onBack, onTryNow }: {
       .then((r) => {
         setInstances(r.instances);
         setProviderTypes(r.provider_types ?? []);
-        if (r.instances.length > 0) setSelected(r.instances[0].id);
+        // The account chosen before the wizard was mounted again stays chosen while it exists.
+        if (r.instances.length > 0) setSelected((current) => (r.instances.some((i) => i.id === current) ? current : r.instances[0].id));
       })
       .catch(() => { setInstances([]); setProviderTypes([]); });
-  }, []);
+  }, [setSelected]);
 
   const tryExisting = async () => {
     setBusy(true);

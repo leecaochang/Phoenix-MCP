@@ -169,7 +169,7 @@ function PhoneWindow({ id, workspace, folded, labels, maximized, menu, onFold, o
 }
 
 export function PhoneStack({ workspace, layout, onLayout, maximized = null, onMaximize, showAttention, onCloseAttention, settings, mesa = null,
-  showArchived = false, onCloseArchived, myWindows = [], onAddToMy, onRemoveFromMy, guide }: {
+  showArchived = false, onCloseArchived, myWindows = [], onAddToMy, onRemoveFromMy, hidden = [], guide }: {
   workspace: WorkspaceId;
   /** The user's arrangement of this workspace; absent until they change it. */
   layout?: PhoneLayout;
@@ -189,6 +189,8 @@ export function PhoneStack({ workspace, layout, onLayout, maximized = null, onMa
   /** Add a window to My Workspace from its window menu, and take one out by closing it there. */
   onAddToMy?: (id: string) => void;
   onRemoveFromMy?: (id: string) => void;
+  /** Windows hidden in place, as on a desktop: Access Keys hides a key's windows while none is chosen. */
+  hidden?: readonly string[];
   /** The Guide, at the bottom of the stack while it is open. */
   guide?: ReactNode;
 }) {
@@ -199,7 +201,7 @@ export function PhoneStack({ workspace, layout, onLayout, maximized = null, onMa
   const all = phoneOrder(phoneWindows(workspace, myWindows), layout?.order) as WindowId[];
   const windows = all.filter((id) => {
     if (id === ATTENTION_WINDOW) return showAttention;
-    return !closed.includes(id) && windowAvailable(id, settings, mesa, showArchived) === true;
+    return !hidden.includes(id) && !closed.includes(id) && windowAvailable(id, settings, mesa, showArchived) === true;
   });
   // Needs Attention leads the stack when it is shown, and the others move below it.
   windows.sort((a, b) => Number(b === ATTENTION_WINDOW) - Number(a === ATTENTION_WINDOW));

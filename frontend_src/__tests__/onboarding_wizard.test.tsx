@@ -3,7 +3,8 @@
  * Phoenix leads the stepper as a completed step, the choice between Agent
  * Chat and an external app is step 2 and where the wizard opens, and every
  * Back goes to the step before it in the new order. Each step reports itself
- * for the Guide.
+ * for the Guide. Mounted again during a run, as a change of layout does, it
+ * resumes at the same step with the key it created.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,6 +35,7 @@ vi.mock("../components/ConnectInstructions", () => ({
 
 import { OnboardingWizard } from "../views/OnboardingWizard";
 import { WizardGuideContext, type WizardGuideStep } from "../shell/guide";
+import { WizardProgressContext, type WizardProgress } from "../views/wizardProgress";
 import { DisplayModeContext } from "../ui/ActionButton";
 import { getDurable, setSessionTurns, __resetAgentCliState } from "../utils/agentcli_state";
 
@@ -215,5 +217,49 @@ describe("the setup wizard", () => {
 
     act(() => view.unmount());
     expect(report).toHaveBeenLastCalledWith(null);
+  });
+});
+
+describe("the wizard mounted again", () => {
+  const inProgress = (progress: WizardProgress) => (
+    <WizardProgressContext.Provider value={progress}>
+      <OnboardingWizard onCancel={vi.fn()} onFinish={vi.fn()} />
+    </WizardProgressContext.Provider>
+  );
+
+  it("resumes at the same step with the key it created, as when the panel changes layout", async () => {
+    const progress: WizardProgress = new Map();
+    const first = render(inProgress(progress));
+    await toAccess("Connect an External App");
+    press("Grant desk");
+    expect(mocks.listAccessKeys).toHaveBeenCalledOnce();
+    first.unmount();
+
+    render(inProgress(progress));
+    expect(heading()).toBe("Grant Access to One Light");
+    expect(current()).toBe("Access");
+    // The grant is remembered, and the next step still has the key to show.
+    press("Next");
+    expect(heading()).toBe("Connect Phoenix MCP to Your AI Agent");
+    expect(screen.getByText("Connection instructions")).toBeInTheDocument();
+    press("Back");
+    press("Back");
+    // The key is not created again, and its name is not moved on to a free one.
+    expect(screen.getByRole("textbox", { name: /^Name/ })).toHaveValue("my_access_key");
+    press("Next");
+    await waitFor(() => expect(heading()).toBe("Grant Access to One Light"));
+    expect(mocks.createAccessKey).toHaveBeenCalledOnce();
+    expect(mocks.listAccessKeys).toHaveBeenCalledOnce();
+  });
+
+  it("starts fresh once the shell forgets the run", async () => {
+    const progress: WizardProgress = new Map();
+    const first = render(inProgress(progress));
+    await toAccess("Agent Chat in Home Assistant (Recommended)");
+    first.unmount();
+    progress.clear();
+    render(inProgress(progress));
+    expect(heading()).toBe("Choose How to Connect");
+    expect(screen.getByRole("button", { name: /^Agent Chat in Home Assistant/ })).toHaveAttribute("aria-pressed", "false");
   });
 });

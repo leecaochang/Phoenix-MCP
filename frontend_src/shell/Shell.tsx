@@ -48,6 +48,7 @@ import { WindowMenuExtrasContext, type WindowMenuExtras } from "./dock/TitleBar"
 import { visibleWindowEl } from "./visibility";
 import { TITLE_BAR_HEIGHT } from "./dock/fold";
 import { AccessKeyDetailProvider } from "../views/AccessKeyDetail";
+import { WizardProgressContext, type WizardProgress } from "../views/wizardProgress";
 
 /** Below this panel width the phone stack is used; the gap between the two bounds stops flicker. */
 const PHONE_BELOW = 680;
@@ -60,6 +61,7 @@ const SIZE_FOLLOW_MS = 2000;
 /** Arrangements are written this long after the last change. */
 const SAVE_DELAY_MS = 1000;
 const TRANSIENT = new Set([ATTENTION_WINDOW]);
+const EMPTY_IDS: readonly string[] = [];
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
@@ -89,17 +91,25 @@ export function isPhone(win: Window = window): boolean {
   return touchOnly && shortSide > 0 && shortSide < PHONE_SHORT_SIDE;
 }
 
-function useEnvironment(root: React.RefObject<HTMLElement | null>): Env {
-  const [env, setEnv] = useState<Env>(() => (isPhone() || window.innerWidth < (PHONE_BELOW + DESKTOP_ABOVE) / 2 ? "mobile" : "desktop"));
+/**
+ * The layout the panel's width calls for, and whether it was measured: the first guess
+ * comes from the window's width, before the panel has one.
+ */
+function useEnvironment(root: React.RefObject<HTMLElement | null>): { env: Env; measured: boolean } {
+  const [state, setState] = useState<{ env: Env; measured: boolean }>(() => ({
+    env: isPhone() || window.innerWidth < (PHONE_BELOW + DESKTOP_ABOVE) / 2 ? "mobile" : "desktop",
+    measured: false,
+  }));
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
-    const decide = (width: number) => setEnv((current) => {
-      if (isPhone()) return "mobile";
+    const decide = (width: number) => setState((current) => {
+      const at = (env: Env) => (env === current.env && current.measured ? current : { env, measured: true });
+      if (isPhone()) return at("mobile");
       if (width <= 0) return current;
-      if (width < PHONE_BELOW) return "mobile";
-      if (width > DESKTOP_ABOVE) return "desktop";
-      return current;
+      if (width < PHONE_BELOW) return at("mobile");
+      if (width > DESKTOP_ABOVE) return at("desktop");
+      return at(current.env);
     });
     decide(el.getBoundingClientRect().width);
     if (typeof ResizeObserver === "undefined") return;
@@ -107,7 +117,7 @@ function useEnvironment(root: React.RefObject<HTMLElement | null>): Env {
     observer.observe(el);
     return () => observer.disconnect();
   }, [root]);
-  return env;
+  return state;
 }
 
 /** What Welcome's Point step counts as a button, and how long the pointer must rest on one. */
@@ -135,7 +145,7 @@ export function Shell() {
   // Stable, so React never detaches the root between renders: an inline callback left root.current
   // null while children's layout effects ran, and the toolbar could not keep itself inside the panel.
   const attachRoot = useCallback((el: HTMLDivElement | null) => { root.current = el; setRootEl(el); }, []);
-  const env = useEnvironment(root);
+  const { env, measured } = useEnvironment(root);
   useAreaKeys(root);
   const userId = (d.hass as { user?: { id?: string } } | null)?.user?.id ?? null;
 
@@ -160,11 +170,14 @@ export function Shell() {
   guideRef.current = guide;
   // The start workspace was read before the panel's width was known, so possibly from the
   // other environment's record; and a Home Assistant record adopted later has its own. Each
-  // record that arrives decides it until the user moves to another workspace.
+  // record that arrives decides it until the user moves to another workspace, or until the
+  // panel is resized into the other layout: that swaps the record but keeps the workspace.
   const startWorkspace = useRef<WorkspaceId | null>(d.workspace);
+  const startEnv = useRef<Env | null>(null);
+  useEffect(() => { if (measured && startEnv.current === null) startEnv.current = env; }, [measured, env]);
   useEffect(() => {
     const last = record?.lastWorkspace;
-    if (startWorkspace.current === null || d.workspace !== startWorkspace.current) {
+    if (startWorkspace.current === null || d.workspace !== startWorkspace.current || (startEnv.current !== null && env !== startEnv.current)) {
       startWorkspace.current = null;
       return;
     }
@@ -236,11 +249,17 @@ export function Shell() {
   // While no key is chosen Access Keys shows only its list, maximized; the key's windows
   // keep their places for the next one, and choosing a key returns the list to its own size.
   const keyChosen = d.accessKeyView.name === "detail";
+  const hiddenKeyWindows = keyChosen ? EMPTY_IDS : KEY_WINDOWS;
   useEffect(() => {
     const keys = controllerFor("accessKeys");
-    keys.setHiddenWindows(keyChosen ? [] : KEY_WINDOWS);
+    keys.setHiddenWindows(hiddenKeyWindows);
     keys.holdMaximized(keyChosen ? null : "accessKeys");
-  }, [keyChosen, controllerFor]);
+  }, [keyChosen, hiddenKeyWindows, controllerFor]);
+  // The setup wizard's progress lives here, above both layouts, so a change of layout resumes it;
+  // closing the wizard forgets it.
+  const wizardProgress = useMemo<WizardProgress>(() => new Map(), []);
+  const wizardOpen = d.accessKeyView.name === "wizard";
+  useEffect(() => { if (!wizardOpen) wizardProgress.clear(); }, [wizardOpen, wizardProgress]);
 
   const registry = useMemo(() => new ToolRegistry(), []);
   // Open (or unfold) a window and bring it into view: in My Workspace when it is shown there and holds it,
@@ -918,6 +937,7 @@ export function Shell() {
     <WindowMenuExtrasContext.Provider value={menuExtras}>
     <ChatDockContext.Provider value={chatDock}>
     <WizardGuideContext.Provider value={wizardGuide}>
+    <WizardProgressContext.Provider value={wizardProgress}>
     <AccessKeyDetailProvider
       accessKeyId={d.accessKeyView.name === "detail" ? d.accessKeyView.accessKeyId : null}
       onDeselect={d.goBack}
@@ -950,6 +970,7 @@ export function Shell() {
               </WorkspaceVisibleContext.Provider>
             ))
             : <PhoneStack workspace={active} showAttention={attentionShownIn(active)}
+              hidden={active === "accessKeys" ? hiddenKeyWindows : EMPTY_IDS}
               layout={phone[active]} onLayout={(next) => updatePhone(active, next)}
               maximized={phoneMax[active] ?? null} onMaximize={(id) => setPhoneMax((prev) => ({ ...prev, [active]: id }))}
               onCloseArchived={() => setShowArchived(false)}
@@ -994,6 +1015,7 @@ export function Shell() {
         <OAuthRequestHost />
       </div>
     </AccessKeyDetailProvider>
+    </WizardProgressContext.Provider>
     </WizardGuideContext.Provider>
     </ChatDockContext.Provider>
     </WindowMenuExtrasContext.Provider>

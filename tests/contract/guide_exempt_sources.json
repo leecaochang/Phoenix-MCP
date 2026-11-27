@@ -46,5 +46,6 @@
   "frontend_src/utils/latest_request.ts": "Discards superseded responses.",
   "frontend_src/utils/markdown.ts": "Guide link rendering.",
   "frontend_src/version.ts": "Build number.",
+  "frontend_src/views/wizardProgress.ts": "Keeps the setup wizard's progress while the panel changes layout; the wizard simply stays where it was.",
   "frontend_src/vite-env.d.ts": "Build type declarations."
 }
