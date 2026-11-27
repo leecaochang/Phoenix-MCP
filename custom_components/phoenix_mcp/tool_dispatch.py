@@ -1008,21 +1008,28 @@ async def _dispatch_mcp(
             request_authority.reset(admitted_context)
 
 
+def _skill_tools(access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData) -> frozenset[str]:
+    """The tools this key's skill guide is trimmed to: exactly what tools/list announces to it."""
+    return frozenset(tool["name"] for tool in _announced_tools(access_key, hass, data))
+
+
 def _dispatch_skills(
     method: str, msg_id: Any, params: dict, access_key: AccessKeyRecord,
-    data: PhoenixData, client_ip: str, request_id: str,
+    hass: HomeAssistant, data: PhoenixData, client_ip: str, request_id: str,
 ) -> tuple[dict | None, str, str, str]:
     """Answer skills/list and skills/get of the Skills extension; Phoenix serves one skill.
 
-    A Home Companion key gets an empty listing and no skill: the guide describes tools it
-    does not have. skills/get of any other URI is -32602, as the extension requires.
+    The skill's file is the guide trimmed to this key's tools, so its digest and size are
+    this key's, and every answer is private to it. A Home Companion key gets an empty listing
+    and no skill: the guide describes tools it does not have. skills/get of any other URI is
+    -32602, as the extension requires.
     """
     companion = is_companion(access_key)
     if method == "skills/list":
         resp = _jsonrpc_result(msg_id, {
-            "skills": [] if companion else [phoenix_skill_entry()],
+            "skills": [] if companion else [phoenix_skill_entry(_skill_tools(access_key, hass, data))],
             "ttlMs": MCP_SKILL_TTL_MS,
-            # The listing depends on the persona, so a shared cache must not reuse it.
+            # The guide follows the key's tools, so a shared cache must not reuse it.
             "cacheScope": "private",
         })
         _log(data, access_key, request_id=request_id, method="skills/list",
@@ -1036,7 +1043,8 @@ def _dispatch_skills(
         return (_jsonrpc_error(msg_id, -32602, "No skill is served at this URI."),
                 "skills/get", "/api/phoenix-mcp", outcome)
     resp = _jsonrpc_result(msg_id, {
-        "skill": phoenix_skill_entry(), "ttlMs": MCP_SKILL_TTL_MS, "cacheScope": "public",
+        "skill": phoenix_skill_entry(_skill_tools(access_key, hass, data)), "ttlMs": MCP_SKILL_TTL_MS,
+        "cacheScope": "private",
     })
     _log(data, access_key, request_id=request_id, method="skills/get",
          resource=PHOENIX_SKILL_URI, outcome="allowed", client_ip=client_ip)
@@ -1130,7 +1138,7 @@ async def _dispatch_mcp_authorized(
              resource="/api/phoenix-mcp", outcome="denied", client_ip=client_ip)
         return _jsonrpc_error(msg_id, -32602, "Unavailable for this persona."), method, "/api/phoenix-mcp", "denied"
     if method in ("skills/list", "skills/get"):
-        return _dispatch_skills(method, msg_id, params, access_key, data, client_ip, request_id)
+        return _dispatch_skills(method, msg_id, params, access_key, hass, data, client_ip, request_id)
     if method == "tools/list":
         tools = _announced_tools(access_key, hass, data)
         resp = _jsonrpc_result(msg_id, {"tools": tools})
@@ -1197,11 +1205,10 @@ async def _dispatch_mcp_authorized(
             return resp, "resources/read", "homeassistant://assist/context-snapshot", "allowed"
         if uri == PHOENIX_SKILL_URI:
             resp = _jsonrpc_result(msg_id, {
-                "contents": [phoenix_skill_contents()],
-                # The same guide for every key that may read it, and the same bytes the
-                # unauthenticated skill page serves.
+                "contents": [phoenix_skill_contents(_skill_tools(access_key, hass, data))],
+                # The guide trimmed to this key's tools: the bytes its skills manifest describes.
                 "ttlMs": MCP_SKILL_TTL_MS,
-                "cacheScope": "public",
+                "cacheScope": "private",
             })
             _log(data, access_key, request_id=request_id, method="resources/read",
                  resource=PHOENIX_SKILL_URI, outcome="allowed", client_ip=client_ip)

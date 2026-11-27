@@ -157,13 +157,13 @@ Home Companion 密钥只会收到 `access_key_name`、`persona`、空的 `entiti
 
 ## 技能 {#skill}
 
-`GET /api/phoenix-mcp/skill` 以 Markdown（`text/markdown`）返回 Phoenix MCP 技能指南。它不需要密钥，不受速率限制，也不包含关于你家的任何内容。它对所有人都是相同的。
+`GET /api/phoenix-mcp/skill` 以 Markdown（`text/markdown`）返回完整的 Phoenix MCP 技能指南。该路由不需要密钥，也不受速率限制。该指南不包含关于你家的任何内容，对所有人都是相同的。
 
 Phoenix 正在启动或关闭，或紧急停止开关开启时，它返回 `503` 和纯文本 "Service unavailable."。其响应不带有 `X-Phoenix-Request-ID`。
 
 ### 通过 MCP 获取技能 {#skill-mcp}
 
-MCP 端点还通过技能扩展，以名为 `phoenix` 的技能提供同一份指南。`server/discover` 和 `initialize` 都在其功能中声明 `io.modelcontextprotocol/skills`，因此支持 MCP 技能的应用无需安装就能找到该指南。
+MCP 端点还通过技能扩展，以名为 `phoenix` 的技能提供该指南。`server/discover` 和 `initialize` 都在其功能中声明 `io.modelcontextprotocol/skills`。支持 MCP 技能的应用会在那里找到该指南，因此你无需安装。
 
 ```
 skills/list      the phoenix skill
@@ -172,7 +172,9 @@ resources/read   uri: skill://phoenix/SKILL.md
 ```
 
 - 这些方法和其他所有 MCP 请求一样检查密钥或 OAuth 令牌，审计日志会记录每次调用。
-- 每个列表条目包含技能的名称和描述，以及文件的 `sha256:` 摘要和以字节为单位的大小。摘要和大小与 `resources/read` 返回的字节以及 `/skill` 提供的字节一致。
+- Phoenix 会把每个密钥的指南裁剪到 `tools/list` 为该密钥提供的工具。例如，只读密钥不会得到编写自动化或仪表板的建议。密钥的工具变化时，它的指南也随之变化。
+- 每个 `skills/list` 条目给出技能的名称和描述，以及 `SKILL.md` 的 `sha256:` 摘要和以字节为单位的大小。摘要和大小与 `resources/read` 返回给同一密钥的字节一致。
+- 这三个方法都会在结果中把 `cacheScope` 设为 `private`，告诉共享缓存不要把一个密钥的指南交给另一个密钥。
 - Home Companion 密钥得到空列表，`skills/get` 和 `resources/read` 对它返回 `-32602`，因为该指南描述的工具是这个密钥没有的。
 - 以其他任何 `uri` 调用 `skills/get` 都返回 `-32602`。
 

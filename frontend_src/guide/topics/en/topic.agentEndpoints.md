@@ -159,13 +159,13 @@ A Home Companion key gets only `access_key_name`, `persona`, an empty `entities`
 
 ## Skill {#skill}
 
-`GET /api/phoenix-mcp/skill` answers with the Phoenix MCP skill guide as Markdown (`text/markdown`). It needs no key, isn't rate limited, and holds nothing about your home. It's the same for everyone.
+`GET /api/phoenix-mcp/skill` answers with the whole Phoenix MCP skill guide as Markdown (`text/markdown`). The route needs no key and has no rate limit. The guide contains nothing about your home and is the same for everyone.
 
 While Phoenix is starting or shutting down, or the kill switch is on, it answers `503` with the plain text "Service unavailable." Its responses carry no `X-Phoenix-Request-ID`.
 
 ### Skill over MCP {#skill-mcp}
 
-The MCP endpoint serves the same guide as a skill named `phoenix`, through the Skills extension. `server/discover` and `initialize` both declare `io.modelcontextprotocol/skills` in their capabilities, so an app that supports MCP skills finds the guide without installing it.
+The MCP endpoint serves the guide as a skill named `phoenix`, through the Skills extension. `server/discover` and `initialize` both declare `io.modelcontextprotocol/skills` in their capabilities. An app that supports MCP skills finds the guide there, so you don't need to install it.
 
 ```
 skills/list      the phoenix skill
@@ -174,7 +174,9 @@ resources/read   uri: skill://phoenix/SKILL.md
 ```
 
 - Phoenix checks the key or OAuth token for these methods, as for any other MCP request, and records each call in the audit log.
-- Each listing entry has the skill's name and description, and the file's `sha256:` digest and size in bytes. The digest and size match the bytes that `resources/read` returns and `/skill` serves.
+- Phoenix trims each key's guide to the tools that `tools/list` offers that key. For example, a read-only key gets no advice on writing automations or dashboards. When the key's tools change, its guide changes too.
+- Each `skills/list` entry gives the skill's name and description, and the `sha256:` digest and size in bytes of `SKILL.md`. The digest and size match the bytes that `resources/read` returns to the same key.
+- All three methods mark their results with `cacheScope` set to `private`, which tells a shared cache not to give one key's guide to another key.
 - A Home Companion key gets an empty list, and `skills/get` and `resources/read` answer it with `-32602`, because the guide describes tools that key doesn't have.
 - `skills/get` with any other `uri` answers `-32602`.
 

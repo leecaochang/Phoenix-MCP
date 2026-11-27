@@ -21,7 +21,7 @@ from unittest.mock import patch
 import pytest
 import yaml
 
-from custom_components.phoenix_mcp import const, mcp_transport, skill_view, tool_dispatch
+from custom_components.phoenix_mcp import const, mcp_transport, skill_view, skills, tool_dispatch
 from custom_components.phoenix_mcp.const import (
     MCP_DISCOVER_TTL_MS,
     MCP_LEGACY_PROTOCOL_VERSION_PREFERRED,
@@ -644,7 +644,7 @@ class TestLegacyProtocolEra:
 
 
 class TestSkillsExtension:
-    """The Phoenix skill over MCP: one skill whose manifest matches the bytes served."""
+    """The Phoenix skill over MCP: one skill, trimmed to the key's tools, whose manifest matches the bytes served."""
 
     _SKILL = "skill://phoenix/SKILL.md"
 
@@ -708,16 +708,18 @@ class TestSkillsExtension:
         head = text.split("---\n", 2)[1]
         assert body["result"]["skills"][0]["frontmatter"] == yaml.safe_load(head)
 
-    async def test_read_serves_the_skill_page_text_as_markdown(self):
+    async def test_read_serves_the_guide_trimmed_to_the_tools_this_key_lists(self):
+        _resp, listed = await self._modern("tools/list")
+        tools = frozenset(tool["name"] for tool in listed["result"]["tools"])
         resp, body = await self._modern("resources/read", {"uri": self._SKILL})
         assert resp.status == 200
         result = body["result"]
         assert result["contents"] == [{
-            "uri": self._SKILL, "mimeType": "text/markdown",
-            "text": skill_view.PHOENIX_SKILL_MARKDOWN,
+            "uri": self._SKILL, "mimeType": "text/markdown", "text": skills.skill_markdown(tools),
         }]
+        # The guide follows the key, so no shared cache may hand it to another.
         assert result["ttlMs"] == const.MCP_SKILL_TTL_MS
-        assert result["cacheScope"] == "public"
+        assert result["cacheScope"] == "private"
 
     async def test_get_returns_the_same_entry_as_the_list(self):
         _resp, listed = await self._modern("skills/list")
@@ -727,7 +729,7 @@ class TestSkillsExtension:
         assert result["skill"] == listed["result"]["skills"][0]
         assert result["resultType"] == "complete"
         assert result["ttlMs"] == const.MCP_SKILL_TTL_MS
-        assert result["cacheScope"] == "public"
+        assert result["cacheScope"] == "private"
 
     @pytest.mark.parametrize("uri", [
         "skill://phoenix/references/other.md", "skill://other/SKILL.md", "skill://phoenix", "", None, 7,
@@ -846,7 +848,8 @@ class TestSkillsExtension:
         resp = await _view(hass).post(_make_request(
             {"jsonrpc": "2.0", "id": 2, "method": "resources/read", "params": {"uri": self._SKILL}},
             "application/json", raw, session))
-        assert json.loads(resp.text)["result"]["contents"][0]["text"] == skill_view.PHOENIX_SKILL_MARKDOWN
+        _resp, modern = await self._modern("resources/read", {"uri": self._SKILL})
+        assert json.loads(resp.text)["result"]["contents"] == modern["result"]["contents"]
 
 
 # --- unknown methods ---------------------------------------------------------

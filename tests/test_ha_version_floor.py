@@ -69,6 +69,8 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         # Integration loading is older than any claimed floor and is the same
         # public module HA's own device-removal endpoint uses.
         "loader": "0.0.0",
+        # The generated tables (integration categories among them), verified present in 2026.7.0.
+        "generated": "0.0.0",
     },
     "homeassistant.components.automation.config": {
         "async_validate_config_item": "0.0.0",
@@ -299,7 +301,11 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         # Both verified present in 2026.7.0 and long older.
         "async_get_integrations": "0.0.0",
         "async_get_loaded_integration": "0.0.0",
+        # What the Create helper dialog lists, verified present in 2026.7.0.
+        "async_get_integration_descriptions": "0.0.0",
     },
+    # Setup timings, verified present in 2026.7.0.
+    "homeassistant.setup": {"async_get_domain_setup_times": "0.0.0", "async_get_setup_timings": "0.0.0"},
     # Trigger and condition description loaders, verified present in 2026.7.0.
     "homeassistant.helpers.condition": {"async_get_all_descriptions": "0.0.0"},
     "homeassistant.helpers.trigger": {"async_get_all_descriptions": "0.0.0"},

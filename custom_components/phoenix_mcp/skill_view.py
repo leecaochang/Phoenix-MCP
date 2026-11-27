@@ -1,5 +1,11 @@
-"""Unauthenticated Markdown skill guide endpoint for Phoenix MCP agents."""
+"""The Phoenix MCP skill guide, and the unauthenticated endpoint that serves it whole.
 
+The source carries `needs` markers, each on the line before the block or heading it gates,
+naming the tools that block is for; `skills.py` trims the guide to each key's tools with them.
+The skill page and PHOENIX_SKILL_MARKDOWN are the whole guide with the markers removed.
+"""
+
+import re
 
 from aiohttp import web
 
@@ -7,7 +13,11 @@ from .view_base import PhoenixView
 
 from .const import DOMAIN, ORIENTATION_GUIDANCE
 
-PHOENIX_SKILL_MARKDOWN = """---
+# A line `<!-- needs: tool_a tool_b -->`: the next block stays for a key with one of these tools.
+# A word starting with @ is a group of tools named in skills.MARKER_GROUPS.
+NEEDS_MARKER = re.compile(r"<!-- needs: ([A-Za-z0-9_@ ]+) -->")
+
+PHOENIX_SKILL_SOURCE = """---
 name: phoenix
 description: >-
   Use when controlling, inspecting, or configuring Home Assistant through a Phoenix MCP
@@ -140,12 +150,13 @@ grain of the model gives the smoothest results and avoids dead ends.
   which devices are offline, Bluetooth proxy connection slots (a proxy with no
   free slots is a common cause of "my BLE sensor stopped updating"), whether a
   firmware update is waiting, and the custom API actions each device declares.
-  Those actions are callable with `call_service` under the `esphome` domain
-  (for example `esphome.my_device_send_code`). They take NO entity target:
-  pass only the arguments the device declared, which `get_esphome_overview` and
-  `find_available_actions` both list. `dry_run_service` will name any argument
-  you got wrong before you send it.
+  - Those actions are callable with `call_service` under the `esphome` domain
+    (for example `esphome.my_device_send_code`). They take NO entity target:
+    pass only the arguments the device declared, which `get_esphome_overview` and
+    `find_available_actions` both list. `dry_run_service` will name any argument
+    you got wrong before you send it.
 
+<!-- needs: get_esphome_yaml -->
 ### Reading ESPHome device YAML
 
 - Call `get_esphome_yaml` with no arguments to list the device files you can
@@ -164,6 +175,7 @@ grain of the model gives the smoothest results and avoids dead ends.
   the current file. With no `file` it lists deleted configurations that history
   still holds. It never restores anything.
 
+<!-- needs: validate_esphome_yaml get_esphome_board get_esphome_component get_esphome_automations check_esphome_connectivity -->
 ### Checking ESPHome work, and looking things up
 
 These tools need the ESPHome Device Builder add-on. If they are missing from
@@ -191,6 +203,7 @@ at what they would have told you.
   and ping a device that shows offline. It reports a verdict and counts, never
   an address.
 
+<!-- needs: compile_esphome_firmware install_esphome_firmware -->
 ### Building and flashing ESPHome firmware
 
 Once the operator has saved an edit, the full loop is validate, compile, install. Validation catches schema
@@ -263,31 +276,40 @@ config is good on the strength of validation alone if you can compile it.
 ### 4. Act
 - Prefer the native intent tools (`intent__HassTurnOn`, `intent__HassTurnOff`,
   `light__HassLightSet`, `intent__HassSetPosition`, climate/media/fan tools) for
-  everyday control; fall back to `call_service` for anything they do not cover.
+  everyday control.
+- `call_service` covers anything the native intent tools do not.
 - Supply explicit targets for call_service and dry_run_service; targetless services are unsupported. Use kind all only for intentional domain-wide targeting. Entity, device, area, floor and label selectors in service.data are refused, and so is template syntax ({{ }}, {% %}): read the values first and send them as plain text. Phoenix resolves device/area targets to writable entities, silently dropping inaccessible members.
 - When the user names a source ("from my library", "from YouTube Music"), pass source to media_player__HassMediaSearchAndPlay.
+<!-- needs: call_service -->
 - For Music Assistant, call music_assistant.play_media on a speaker with media_id set to a name (plus media_type and artist) or a uri. To find what is in the library, call music_assistant.search or get_library without a target, then play a returned uri; service.data needs config_entry_id only when several Music Assistant servers are readable.
+<!-- needs: call_service -->
 - A genre, mood or year is not a name play_media can resolve. For "80s synth pop" or "music from 1969", first search with media_type playlist, which reaches connected streaming services, and play the best match. With no streaming service nothing suitable comes back: choose artists or albums that fit from your own knowledge, search the library for them, and pass the uris you found together as the media_id list, with media_type left out.
+<!-- needs: @authoring @dashboards create_helper set_dashboard_resource -->
 - Authoring tools, when granted: automations and scripts (`cap_automation_write`
   / `cap_script_write`), scenes (`cap_scene_write`), helpers such as
   `input_boolean`, `input_number`, `timer`, `counter` (`cap_helper_write`),
   dashboards (`cap_lovelace_write`), dashboard resources (`cap_dashboard_resources`).
+<!-- needs: @radio -->
 - Radio management, when granted (`cap_radio_write`, often admin-confirmed):
-  `permit_zigbee_join` opens the Zigbee network for pairing (duration 0 closes
-  it), `reinterview_radio_device` has a misbehaving Zigbee or Matter device learnt
-  again, `remove_zigbee_device` removes one from the network (re-pairing required to
-  rejoin), `enable_zigbee_availability` turns on Zigbee2MQTT's offline reporting
-  (it restarts Zigbee2MQTT), `set_thread_preferred_network` picks which stored
-  Thread network new Matter devices join, and `scan_radio_network` maps the Zigbee
-  or Matter network again (`get_radio_network` already shows the last map). These
-  device actions and `set_zigbee_device_options` and
-  `configure_zigbee_reporting` are judged by MESA across every entity of the
-  device, including ones you cannot write; with MESA active, a device that has no
-  entity is refused.
+  - `permit_zigbee_join` opens the Zigbee network for pairing (duration 0 closes it).
+  - `reinterview_radio_device` has a misbehaving Zigbee or Matter device learnt again.
+  - `remove_zigbee_device` removes one from the network (re-pairing required to rejoin).
+  - `enable_zigbee_availability` turns on Zigbee2MQTT's offline reporting (it
+    restarts Zigbee2MQTT).
+  - `set_thread_preferred_network` picks which stored Thread network new Matter
+    devices join.
+  - `scan_radio_network` maps the Zigbee or Matter network again
+    (`get_radio_network` already shows the last map).
+  - MESA judges each of these device actions, and `set_zigbee_device_options`
+    and `configure_zigbee_reporting`, across every entity of the device,
+    including ones you cannot write; with MESA active, a device that has no
+    entity is refused.
 
+<!-- needs: @control @authoring @dashboards set_entity set_device -->
 ### 5. Verify
-- Re-read state (`get_state`, `describe_entity`) or `get_automation_traces` after
-  a change. Do not assume success; confirm it.
+- Re-read state (`get_state`, `describe_entity`) after a change. Do not assume
+  success; confirm it.
+- `get_automation_traces` shows what an automation or script did when it ran.
 
 ## Approval is normal, not an error
 
@@ -341,13 +363,15 @@ error to retry around.
 
 ## Risky and irreversible actions
 
-Backups (`create_backup`), integration enable/disable
-(`set_integration_enabled`), dashboard edits, and automation, script and scene
-edits are the most consequential tools and are almost always behind the confirm
-gate. Before requesting one: state plainly what it will change, and prefer a
-backup first for configuration edits. File and YAML tools only read; neither
-`configuration.yaml` nor any other hand-written YAML can be changed through
-Phoenix MCP. There is no restore-backup tool by design.
+<!-- needs: create_backup set_integration_enabled @authoring @dashboards -->
+Backups, integration enable/disable, dashboard edits, and automation, script
+and scene edits are the most consequential tools and are almost always behind
+the confirm gate. Before requesting one: state plainly what it will change, and
+prefer a backup first for configuration edits.
+
+File and YAML tools only read; neither `configuration.yaml` nor any other
+hand-written YAML can be changed through Phoenix MCP. There is no
+restore-backup tool by design.
 
 ## Bounded subscriptions
 
@@ -364,9 +388,12 @@ The advertised tool list reflects this access key's capabilities. If a tool is a
 cannot use it. Do not attempt unadvertised tools; ask the operator to grant the
 capability instead. A `forbidden` result means the same thing.
 
+<!-- needs: create_calendar_event update_calendar_event delete_calendar_event -->
 ## Calendar event authoring
 
-Use `get_calendar_events` to read an accessible calendar and its integration-provided `uid`, `recurrence_id`, `rrule` and `content_hash`. Reads are bounded to 31 days and 500 events. `create_calendar_event`, `update_calendar_event` and `delete_calendar_event` require `cap_calendar_write`, WRITE scope, integration feature support and MESA. Generic calendar writes through `call_service` are refused.
+Use `get_calendar_events` to read an accessible calendar and its integration-provided `uid`, `recurrence_id`, `rrule` and `content_hash`. Reads are bounded to 31 days and 500 events. `create_calendar_event`, `update_calendar_event` and `delete_calendar_event` require `cap_calendar_write`, WRITE scope, integration feature support and MESA.
+
+Generic calendar writes through `call_service` are refused.
 
 Creation supplies `event` with `summary`, `start` and exclusive `end`, using all-day ISO dates or timestamps with timezones. Updates and deletes supply the current `uid`, `expected_hash`, `start_time` and `end_time` lookup window. Updates explicitly select `mode`: `replace` requires summary/start/end and clears omitted optional fields; `patch` preserves omissions and accepts null to clear description/location. Recurrence-rule removal is refused because Home Assistant has no validated clear value; an existing rule must be retained or explicitly replaced. Recurring writes require the exact `recurrence_id`; the optional range is spelled `THISANDFUTURE` and requires a visible recurrence rule; edited exceptions are refused.
 
@@ -374,19 +401,22 @@ Writes save a durable receipt before dispatch. Use `get_calendar_write(entity_id
 
 ## Home Assistant authoring best practices
 
-General, for automations, scripts, and scenes:
+<!-- needs: @authoring -->
+### Automations, scripts, and scenes in general
 
-- ALWAYS read before you edit. `edit_automation`, `edit_script`, and `edit_scene`
-  REPLACE the entire configuration: anything you do not resend is destroyed. Call
-  `get_automation` / `get_script` / `get_scene` first, modify the config it
-  returns, and send the whole thing back. Never reconstruct an existing config
-  from memory or from what the user described; you will silently drop triggers,
-  conditions, or actions you did not know about. Use `list_automations` /
-  `list_scripts` / `list_scenes` to find the id each of those tools takes.
+- ALWAYS read before you edit. An edit REPLACES the entire configuration:
+  anything you do not resend is destroyed. Read the current config first, modify
+  the config it returns, and send the whole thing back. Never reconstruct an
+  existing config from memory or from what the user described; you will silently
+  drop triggers, conditions, or actions you did not know about.
+  - `edit_automation`: read with `get_automation`; `list_automations` finds the id.
+  - `edit_script`: read with `get_script`; `list_scripts` finds the id.
+  - `edit_scene`: read with `get_scene`; `list_scenes` finds the id.
 - Pass the `content_hash` from that read back as the edit's `expected_hash`. The
   write is then refused if the config changed in between (someone edited it in
   the UI, or an approval sat in the queue) instead of overwriting their change;
   on a refusal, re-read and reapply your change to the fresh config.
+<!-- needs: create_automation edit_automation -->
 - Automation alias additions, removals, and renames require that current hash.
   Same-alias automation edits may omit it. Creation never replaces an occupied
   ID: omit `automation_id` for a new generated ID, or supply an unused literal ID.
@@ -410,6 +440,7 @@ General, for automations, scripts, and scenes:
 - After editing automations, scripts, or scenes they are reloaded automatically;
   you do not need to restart Home Assistant for those changes.
 
+<!-- needs: create_automation edit_automation create_blueprint edit_blueprint -->
 ### Automations
 
 - Structure: one or more `trigger`s, optional `condition`s (all must pass), then
@@ -455,18 +486,25 @@ action:
 mode: single
 ```
 
+<!-- needs: create_script edit_script create_scene edit_scene call_service -->
 ### Scripts and scenes
 
-- Use `call_service` for runtime actions with an explicit entity target: `automation.trigger` runs actions now (`skip_condition` defaults to true); `automation.turn_on` enables future triggers; `automation.turn_off` disables future triggers and stops running actions unless `stop_actions=false`. `script.turn_on` starts without waiting for completion, with inputs in `service.data.variables`; `script.turn_off` stops all current runs without disabling the script. `scene.turn_on` activates a scene, including integration scenes that the authoring tools cannot edit. `set_entity(changes={"enabled":false})` disables the registry entity, which is a separate operation.
+- Use `call_service` for runtime actions with an explicit entity target: `automation.trigger` runs actions now (`skip_condition` defaults to true); `automation.turn_on` enables future triggers; `automation.turn_off` disables future triggers and stops running actions unless `stop_actions=false`. `script.turn_on` starts without waiting for completion, with inputs in `service.data.variables`; `script.turn_off` stops all current runs without disabling the script. `scene.turn_on` activates a scene, including integration scenes that the authoring tools cannot edit.
+- Disabling the registry entity is a separate operation: `set_entity(changes={"enabled":false})`.
+<!-- needs: call_service -->
 - Named `script.<stored_id>` services wait for completion and take inputs directly in `service.data`. Target that exact script's current entity ID, even after a rename; `find_available_actions` lists its matching service. An unrelated target cannot authorize a named script. A service timeout may leave effects in progress; inspect before retrying.
+<!-- needs: @authoring -->
 - Author configuration with the existing create/edit tools, then make a separate runtime call after a successful response. Authoring awaits blocking reload; script/scene receipts additionally report `reload_status` and scoped `registration`. On reload failure or registration timeout, inspect the saved configuration or retry entity lookup instead of repeating creation. Runtime WRITE and MESA checks apply to the automation/script/scene itself; HA-native downstream actions do not receive recursive Phoenix checks.
+<!-- needs: create_script edit_script -->
 - A script runs a `sequence` of steps (service calls, `delay`, `wait_template`,
   `wait_for_trigger`, `choose`). Use `fields` to make it callable with parameters
   and `variables` for values reused across steps; `mode` works as in automations.
+<!-- needs: create_scene edit_scene -->
 - A scene is a snapshot of entity states. Every entity it sets must be writable by
   this access key. Keep a scene to the entities you actually want to pin, not the whole
   room.
 
+<!-- needs: @dashboards -->
 ### Dashboards and cards
 
 - To add, change, or remove ONE card, find it with a `get_dashboard_config` search,
@@ -494,6 +532,7 @@ mode: single
   `markdown` for notes, and the `area` card for an at-a-glance area.
 - Group related entities into one card instead of scattering single-entity cards.
 
+<!-- needs: @dashboards set_dashboard_resource -->
 ### Conditional and visibility
 
 - To show a card only in some states, prefer the per-card `visibility` conditions
@@ -525,6 +564,7 @@ mode: single
   reach only resources with `phoenix_created` true. HACS and the Marketplace
   register the cards they install themselves.
 
+<!-- needs: set_entity -->
 ### Voice names for an entity
 
 - When a voice command does not reach an entity, the usual cause is the name.
@@ -537,6 +577,7 @@ mode: single
   and changes nothing. The result reports what actually changed, so check it
   rather than assuming your edit applied.
 
+<!-- needs: set_entity -->
 ### Entity registry metadata
 
 - `set_entity` can clear name, icon, area, and device-class overrides with an
@@ -574,6 +615,7 @@ mode: single
   approval: an enforced `confirm` rule is already merged into the ordinary registry
   approval.
 
+<!-- needs: @integrations -->
 ### Integration registry lifecycle
 
 - Discover exact config-entry IDs with `list_integrations`. A scoped access key sees an
@@ -581,8 +623,9 @@ mode: single
   WRITE on every owned entity and an explicit WRITE grant on every owned device;
   do not retry a whole-entry refusal by targeting only one child.
 - `set_integration` changes only the title and the two safe polling/new-entity
-  preferences. `set_integration_enabled` toggles only user-controlled state, and
-  `reload_integration` refuses disabled, transitioning, or unsupported entries.
+  preferences.
+- `set_integration_enabled` toggles only user-controlled state.
+- `reload_integration` refuses disabled, transitioning, or unsupported entries.
 - `reconfigure_integration` uses the separate `cap_integration_reconfigure` and
   submits agent-provided values only after review. The approval is not Home
   Assistant's form, the operator cannot edit it, and the integration validates
@@ -605,6 +648,7 @@ mode: single
   need even if an integration raises. Its version is an audit record and cannot
   restore the removed entry.
 
+<!-- needs: set_area_or_floor -->
 ### Area and floor registry metadata
 
 - `set_area_or_floor` uses `kind: area|floor`, `operation: create|update|delete`, an exact `location_id` for update/delete, and a nonempty `changes` object for create/update. Creation requires `changes.name`, omits `location_id`, and requires pass-through authority. Delete omits `changes`.
@@ -614,12 +658,14 @@ mode: single
 - Rename/delete preserve inherited MESA gates over complete affected membership. Unresolved MESA identity context refuses. Other metadata is not an actuation. Approvals pin current identity, membership, metadata and MESA context; a drifted review must be replaced.
 - Successful writes create history. Admin metadata restore requires the same surviving identity. Deletion clears placement references, does not rewrite consumers, and has no automatic inverse. Interrupted/uncertain writes must be inspected before any retry; Phoenix does not replay them.
 
+<!-- needs: set_device remove_device -->
 ### Device registry metadata
 
 - `set_device` changes the display-name override, area, user-controlled enabled
   state, or labels. It always needs an explicit device WRITE grant; access
   inherited from a child entity or domain is enough to read the device but never
   to mutate the whole device.
+<!-- needs: set_device -->
 - Use `changes.name: null` to clear the user override and restore the
   integration-provided device name. Omitting name preserves the override; an
   empty string also clears it. Non-empty names containing only single/double
@@ -627,12 +673,15 @@ mode: single
   approval. Names containing quotes alongside other text are allowed. Clear the
   area override with null. Add and remove labels rather than replacing the
   label set. A label-only edit does not change child authorization.
+<!-- needs: set_device -->
 - Name, area, and enabled-state edits require every attached registry entity to
   remain writable. A RED or YELLOW entity restriction blocks the whole update;
   do not retry by omitting that child.
+<!-- needs: set_device -->
 - Only user-disabled devices can be toggled, and a device cannot be enabled while
   any owning config entry is disabled. Enabling may require an integration reload
   or Home Assistant restart before its entities return.
+<!-- needs: set_device -->
 - Device rename and enable/disable are evaluated for every attached entity under
   `device_registry.rename|enable|disable`, so entity, device, area, integration,
   and domain MESA layers all contribute. One denial blocks the whole device and
@@ -647,6 +696,7 @@ mode: single
   removal hook; it never deletes a raw registry row. It needs
   `cap_integration_write` plus explicit device WRITE. Pass `config_entry_id` for
   a multi-owner device; Phoenix infers it only when exactly one owner exists.
+<!-- needs: remove_device -->
 - The removal preview shows exactly the selected owner's entities and consumers,
   remaining owners, child devices at risk of losing their parent, device
   permission references, and device-level MESA configuration. Removal evaluates
@@ -655,6 +705,7 @@ mode: single
   may reject removal. Successful removal versions are audit-only and cannot be
   restored.
 
+<!-- needs: get_yaml_config -->
 ### YAML configuration
 
 - `get_yaml_config` reads `configuration.yaml` and the other YAML files in the
@@ -676,6 +727,7 @@ mode: single
   validation fails. Then a reload of the affected domain, or a restart, applies
   the change. Edits do NOT take effect on their own.
 
+<!-- needs: call_service climate__HassClimateSetTemperature -->
 ### Climate
 
 - Read the device first (`describe_entity`). Set only an `hvac_mode` the device
@@ -686,6 +738,7 @@ mode: single
 - Read current state before overriding; do not fight an active schedule or away
   preset without telling the user.
 
+<!-- needs: @authoring create_helper -->
 ## Further reading
 
 For a deeper Home Assistant authoring guide (blueprints, YAML-only integrations,
@@ -693,6 +746,10 @@ helper selection), see the community Agent Skill at
 https://github.com/homeassistant-ai/skills. Phoenix MCP's permission tree, approval
 gate, and MESA remain the enforcement regardless of any external guidance.
 """.replace("{orientation}", ORIENTATION_GUIDANCE)
+
+PHOENIX_SKILL_MARKDOWN = "\n".join(
+    line for line in PHOENIX_SKILL_SOURCE.split("\n") if not NEEDS_MARKER.fullmatch(line.strip())
+)
 
 
 class PhoenixSkillView(PhoenixView):
