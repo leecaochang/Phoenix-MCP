@@ -54,7 +54,7 @@ Until a scan finishes, `failure` says why the newest scan did not finish, with i
 
 Each finding has a `ref`, `section`, `severity` (`high`, `medium`, `low`), `problem`, `name`, `params`, and either a `fix` or a `manual` reason.
 
-For findings in the `repairs` section, `GET` takes `language`, such as `?language=de`, and answers their `name` and `evidence.description` in that language. Without `language`, or where Home Assistant has no translation for that language, both stay in English.
+With `language`, such as `?language=de`, `GET` answers three fields in that language: a repair's `name` and `evidence.description`, and a failed integration's `evidence.reason`. Without `language`, or where Home Assistant has no translation for that language, they stay in English.
 
 Phoenix works out `ignored`, `new`, `fixable`, and `resolved` for you, where `resolved` lists findings that the last scan no longer found. Before the first scan, `GET` answers `"scan": null`.
 

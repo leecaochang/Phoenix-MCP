@@ -1186,6 +1186,7 @@ function haPath(finding: HealthFinding): string | null {
  * the item's name already say them. */
 const EVIDENCE_KEYS: Record<string, string> = {
   reason: "health.evidenceReason",
+  entry: "health.evidenceIntegrationEntry",
   entities: "health.evidenceEntities",
   value: "health.evidenceState",
   spells: "health.evidenceSpells",

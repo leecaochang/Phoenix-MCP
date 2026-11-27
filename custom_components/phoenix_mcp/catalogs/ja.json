@@ -3771,6 +3771,7 @@
       "problemBackupOld": "Home Assistant の最新のバックアップは {days} 日前のものです",
       "problemBackupOldGroup": "Home Assistant の最新のバックアップが古くなっています",
       "problemBackupNone": "Home Assistant にバックアップがありません",
+      "evidenceIntegrationEntry": "統合",
       "evidenceReason": "理由",
       "evidenceEntities": "エンティティ",
       "evidenceState": "状態",

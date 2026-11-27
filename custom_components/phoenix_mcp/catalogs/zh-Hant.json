@@ -3777,6 +3777,7 @@
       "problemBackupOld": "Home Assistant 最新的備份已有 {days} 天",
       "problemBackupOldGroup": "Home Assistant 最新的備份已經很舊",
       "problemBackupNone": "Home Assistant 沒有備份",
+      "evidenceIntegrationEntry": "整合",
       "evidenceReason": "原因",
       "evidenceEntities": "實體",
       "evidenceState": "狀態",
@@ -4570,7 +4571,7 @@
       "set_integration_subentry": "透過 Home Assistant 自己的表單，新增或重新設定整合的一部分，例如 AI 整合的對話代理或 AI 任務實體。每次變更都會等待管理員核准。AI 代理的設定，例如提示詞和它使用的 Home Assistant API，決定它取得哪些工具和指示。\n\n它需要對整合提供的一切有 W。`inspect` 可在不經核准的情況下讀取表單的第一步，但整合只在核准後才檢查這些值。\n\n如果整合中有自行執行的步驟，例如遷移，Phoenix 最多等待它 2 分鐘。屆時仍在執行的步驟會繼續執行，結果顯示 `still_running`。Phoenix 無法執行需要開啟登入頁面的步驟，請在 Home Assistant 中完成。",
       "get_automation": "讀取自動化的整個設定：其觸發、條件、操作和模式。因為 `edit_automation` 會取代整個設定，智慧體會先用此工具讀取自動化。如果該次編輯把傳回的 `content_hash` 作為 `expected_hash` 帶上，自動化在期間有變更時 Phoenix 會拒絕編輯。\n\nYAML 標記顯示為文字，例如 `!secret my_key`，Phoenix 從不讀取機密的值。套件中的自動化傳回時會標示為不可編輯，並附上其檔案。沒有 `id` 的 YAML 自動化沒有可讀取的已儲存設定。",
       "fix_repair": "透過整合自己的修復流程，修復 Home Assistant 標記為可修復的修復項。智慧體用 `config` 回答流程中的表單，用 `menu_choices` 選擇選單。`inspect` 可在不經核准的情況下讀取第一步。\n\n每次修復都會等待管理員核准，因為由整合決定它變更什麼。智慧體需要對整合提供的一切有 W。Phoenix 會拒絕來自 Home Assistant 本身以及沒有設定項目的整合的修復項。\n\n如果流程中有自行執行的步驟，例如遷移，Phoenix 最多等待它 2 分鐘。屆時仍在執行的步驟會繼續執行，結果顯示 `still_running`。Phoenix 無法執行需要開啟登入頁面的步驟，請在 Home Assistant 中完成。\n\n結果中的 `retry_safe` 說明再次嘗試修復是否安全。",
-      "list_integrations": "列出存取金鑰能看到其實體或裝置的整合。每列提供整合的狀態、支援的功能，以及金鑰能讀取其中多少實體和裝置。如果設定失敗，還會說明原因。`reauth_needed` 表示該整合需要重新登入，由管理員在 Home Assistant 中完成。\n\n對於金鑰可以變更的整合，`supported_subentry_types` 列出 `set_integration_subentry` 可以新增的部分，例如 AI 代理。任何一列都不包含已儲存的設定、憑證、位址或網路識別資訊。`domain` 和 `query` 用於縮小清單，較長的清單分頁傳回。"
+      "list_integrations": "當存取金鑰能看到某個整合的至少一個實體或裝置時，該整合就會列出。每列提供整合的狀態、支援的功能，以及金鑰能看到其中多少實體和裝置。如果設定失敗，還會說明原因。整合的列都不包含已儲存的設定、憑證、位址或網路識別資訊。\n\n`reauth_needed` 表示該整合需要管理員在 Home Assistant 中重新登入。對於金鑰可以變更的整合，`supported_subentry_types` 列出 `set_integration_subentry` 可以新增的部分，例如 AI 代理。\n\n在第一頁，`discovered` 列出 Home Assistant 已發現但尚無人新增的裝置。每一項都寫明所屬整合和 Home Assistant 發現它的方式。直通金鑰還會得到每個裝置的藍牙位址或 USB 資訊，以及去掉主機名稱和 IP 位址後的標題。\n\n`domain` 和 `query` 用於縮小清單，較長的清單分頁傳回。"
     },
     "parameter": {
       "get_history": {

@@ -140,9 +140,13 @@ def _entry_platforms() -> list[str]:
     """
     from .ai_task import ai_task_supported
 
+    from .voice_agent import voice_entity_supported
+
     platforms = list(PLATFORMS)
     if ai_task_supported():
         platforms.append("ai_task")
+    if voice_entity_supported():
+        platforms.append("conversation")
     return platforms
 
 
@@ -622,11 +626,11 @@ async def _async_register_conversation_agents(hass: HomeAssistant, entry: Config
         async_register_assist_api(hass, data)
     entry.async_on_unload(lambda: async_unregister_assist_api(data))
 
-    # Phoenix MCP voice agent: register Phoenix MCP as HA's own conversation agent when fully
-    # configured, so native Assist/voice runs Phoenix MCP's own model loop (voice_agent.py).
-    # NOT kill-switch-gated: it stays registered but declines every turn under the
-    # kill switch, so an Assist pipeline pointed at Phoenix MCP degrades gracefully instead of
-    # hard-erroring. The admin settings PATCH re-syncs it live via this closure.
+    # Phoenix MCP voice agent: a conversation entity while fully configured, so native
+    # Assist/voice runs Phoenix MCP's own model loop (voice_agent.py). The conversation platform,
+    # forwarded below, adds it through this closure. NOT kill-switch-gated: it stays but declines
+    # every turn under the kill switch, so an Assist pipeline pointed at Phoenix MCP degrades
+    # gracefully instead of hard-erroring. The admin settings PATCH re-syncs it live.
     from .voice_agent import async_sync_voice_agent, async_unregister_voice_agent
 
     @callback
@@ -668,6 +672,15 @@ async def _async_forward_platforms(hass: HomeAssistant, entry: ConfigEntry, data
             data.forwarded_platforms.add("ai_task")
         except Exception:
             _LOGGER.warning("Could not set up the Phoenix MCP AI Task entity", exc_info=True)
+
+    # The voice agent's conversation entity (conversation.py), guarded the same way.
+    from .voice_agent import voice_entity_supported
+    if voice_entity_supported():
+        try:
+            await hass.config_entries.async_forward_entry_setups(entry, ["conversation"])
+            data.forwarded_platforms.add("conversation")
+        except Exception:
+            _LOGGER.warning("Could not set up the Phoenix MCP voice agent entity", exc_info=True)
 
 
 def _start_periodic_work(hass: HomeAssistant, entry: ConfigEntry, data: PhoenixData) -> Callable[[], Awaitable[None]]:

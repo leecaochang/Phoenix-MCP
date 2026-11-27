@@ -3777,6 +3777,7 @@
       "problemBackupOld": "Home Assistants nyeste sikkerhetskopi er {days} dager gammel",
       "problemBackupOldGroup": "Home Assistants nyeste sikkerhetskopi er gammel",
       "problemBackupNone": "Home Assistant har ingen sikkerhetskopier",
+      "evidenceIntegrationEntry": "Integrasjon",
       "evidenceReason": "Årsak",
       "evidenceEntities": "Entiteter",
       "evidenceState": "Tilstand",

@@ -1,8 +1,9 @@
 """Phoenix MCP as a Home Assistant conversation agent.
 
-Registers through conversation.async_set_agent and drives Assist with Phoenix's own model
-loop, the counterpart to the llm.API bridge in assist_api.py. Not named conversation.py, so HA
-does not treat it as an entity platform.
+A conversation entity on Phoenix's conversation platform (conversation.py), present while the
+voice agent is fully configured, that drives Assist with Phoenix's own model loop: the
+counterpart to the llm.API bridge in assist_api.py. Assist pipelines name it by its entity ID;
+one that still names the config entry, as before the entity existed, is moved to it.
 
 Every tool dispatches through tool_dispatch._dispatch_mcp, so scope, MESA, approvals and audit
 apply. A confirm-gated action degrades to queued and a turn never blocks. The key, provider
@@ -18,7 +19,7 @@ from typing import Any, Literal
 
 from homeassistant.const import MATCH_ALL
 from homeassistant.core import Context, HomeAssistant
-from homeassistant.helpers import intent
+from homeassistant.helpers import entity_registry as er, intent
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from uuid import uuid4
 
@@ -283,12 +284,16 @@ async def _async_voice_answer(
 
 if _CONVERSATION_AVAILABLE:
 
-    class PhoenixConversationAgent(_conversation.AbstractConversationAgent):
-        """A conversation agent that runs Phoenix MCP's scoped model loop for one bound access key."""
+    class PhoenixConversationAgent(_conversation.ConversationEntity):
+        """A conversation entity that runs Phoenix MCP's scoped model loop for one bound access key."""
 
-        def __init__(self, hass: HomeAssistant, data: Any) -> None:
+        _attr_name = "Phoenix MCP"
+
+        def __init__(self, hass: HomeAssistant, data: Any, entry: Any = None) -> None:
             self.hass = hass
             self._data = data
+            if entry is not None:
+                self._attr_unique_id = voice_entity_unique_id(entry.entry_id)
 
         @property
         def supported_languages(self) -> list[str] | Literal["*"]:
@@ -326,28 +331,92 @@ else:  # pragma: no cover - conversation absent only in broken envs
     PhoenixConversationAgent = None  # type: ignore[assignment,misc]
 
 
-def async_register_voice_agent(hass: HomeAssistant, entry: Any, data: Any) -> None:
-    """Register (or replace) Phoenix MCP's conversation agent for this config entry.
+_VOICE_ENTITY_SUFFIX = "voice_agent"
 
-    Idempotent (async_set_agent replaces by entry_id); never raises. A no-op when
-    the conversation component is unavailable.
+
+def voice_entity_supported() -> bool:
+    """Whether this Home Assistant has the conversation entity Phoenix's voice agent is."""
+    return _CONVERSATION_AVAILABLE
+
+
+def voice_entity_unique_id(entry_id: str) -> str:
+    return f"{entry_id}_{_VOICE_ENTITY_SUFFIX}"
+
+
+def voice_entity_id(hass: HomeAssistant, entry: Any) -> str | None:
+    """The registered entity ID of Phoenix MCP's conversation entity, or None while it has none."""
+    return er.async_get(hass).async_get_entity_id("conversation", DOMAIN, voice_entity_unique_id(entry.entry_id))
+
+
+def async_register_voice_agent(hass: HomeAssistant, entry: Any, data: Any) -> None:
+    """Add Phoenix MCP's conversation entity for this config entry, once. Never raises.
+
+    The registry entry is made first, so its entity ID is known before the platform adds the
+    entity. A no-op before the conversation platform is set up, or while a person has disabled
+    the entity.
     """
-    if not _CONVERSATION_AVAILABLE:
+    if not _CONVERSATION_AVAILABLE or data.async_add_voice_entity is None or data.voice_entity is not None:
         return
     try:
-        _conversation.async_set_agent(hass, entry, PhoenixConversationAgent(hass, data))
+        registry = er.async_get(hass)
+        registered = registry.async_get_or_create(
+            "conversation", DOMAIN, voice_entity_unique_id(entry.entry_id),
+            config_entry=entry, suggested_object_id="phoenix_mcp")
+        if registered.disabled:
+            return
+        entity = PhoenixConversationAgent(hass, data, entry)
+        data.voice_entity = entity
+        data.async_add_voice_entity([entity])
+        hass.async_create_task(async_migrate_voice_pipelines(hass, entry, registered.entity_id),
+                               "phoenix_mcp voice pipeline migration")
     except Exception:
-        _LOGGER.warning("Could not register the Phoenix MCP voice agent", exc_info=True)
+        data.voice_entity = None
+        _LOGGER.warning("Could not add the Phoenix MCP voice agent", exc_info=True)
 
 
 def async_unregister_voice_agent(hass: HomeAssistant, entry: Any) -> None:
-    """Unregister Phoenix MCP's conversation agent. Idempotent; never raises."""
-    if not _CONVERSATION_AVAILABLE:
-        return
+    """Forget the live entity when the entry unloads, which removes it. Idempotent; never raises.
+
+    The registry entry stays, so a person's name or entity ID for it outlasts a restart.
+    """
+    data = hass.data.get(DOMAIN)
+    if data is not None:
+        data.voice_entity = None
+        data.async_add_voice_entity = None
+
+
+def _async_remove_voice_entity(hass: HomeAssistant, entry: Any, data: Any) -> None:
+    """Remove the conversation entity and its registry entry while the voice agent is not configured."""
+    data.voice_entity = None
     try:
-        _conversation.async_unset_agent(hass, entry)
+        entity_id = voice_entity_id(hass, entry)
+        if entity_id is not None:
+            er.async_get(hass).async_remove(entity_id)
     except Exception:
-        _LOGGER.debug("Voice agent unregister failed", exc_info=True)
+        _LOGGER.debug("Voice agent removal failed", exc_info=True)
+
+
+async def async_migrate_voice_pipelines(hass: HomeAssistant, entry: Any, entity_id: str) -> int:
+    """Point every Assist pipeline that names this config entry at the conversation entity.
+
+    Before the entity existed Phoenix's agent was named by its entry ID, in the pipeline Phoenix
+    made and in any a person pointed at it. Returns how many moved; never raises.
+    """
+    if "assist_pipeline" not in hass.config.components:
+        return 0
+    try:
+        # Local: optional component, imported only when this path runs.
+        from homeassistant.components.assist_pipeline.pipeline import async_get_pipelines, async_update_pipeline
+
+        moved = 0
+        for pipeline in async_get_pipelines(hass):
+            if pipeline.conversation_engine == entry.entry_id:
+                await async_update_pipeline(hass, pipeline, conversation_engine=entity_id)
+                moved += 1
+        return moved
+    except Exception:
+        _LOGGER.warning("Could not move Assist pipelines to the Phoenix MCP voice agent", exc_info=True)
+        return 0
 
 
 def async_sync_voice_agent(hass: HomeAssistant, entry: Any, data: Any) -> None:
@@ -370,8 +439,11 @@ def async_sync_voice_agent(hass: HomeAssistant, entry: Any, data: Any) -> None:
     # per-turn async_voice_answer gate keeps it unavailable until startup ends.
     if fully_configured and not data.shutting_down:
         async_register_voice_agent(hass, entry, data)
+    elif data.shutting_down:
+        # Unload removes the live entity and keeps its registry entry.
+        data.voice_entity = None
     else:
-        async_unregister_voice_agent(hass, entry)
+        _async_remove_voice_entity(hass, entry, data)
 
 
 # --- One-click Assist pipeline setup -------------------------------------------------
@@ -412,7 +484,7 @@ def _pipeline_store(hass: HomeAssistant) -> Any:
     return getattr(pipeline_data, "pipeline_store", None)
 
 
-def _resolve_pipeline_settings(hass: HomeAssistant, entry_id: str) -> dict:
+def _resolve_pipeline_settings(hass: HomeAssistant, agent_id: str) -> dict:
     """Build pipeline settings for Phoenix MCP's agent (best-effort STT/TTS defaults)."""
     try:
         require_component(hass, "assist_pipeline")
@@ -422,7 +494,7 @@ def _resolve_pipeline_settings(hass: HomeAssistant, entry_id: str) -> dict:
         )
 
         settings = _async_resolve_default_pipeline_settings(
-            hass, conversation_engine_id=entry_id, pipeline_name="Phoenix MCP"
+            hass, conversation_engine_id=agent_id, pipeline_name="Phoenix MCP"
         )
     except Exception:  # private helper drift: fall back to text-only
         # WARNING, not debug: the fallback yields a pipeline with no STT or TTS, and
@@ -436,7 +508,7 @@ def _resolve_pipeline_settings(hass: HomeAssistant, entry_id: str) -> dict:
         )
         lang = hass.config.language or "en"
         settings = {
-            "conversation_engine": entry_id,
+            "conversation_engine": agent_id,
             "conversation_language": lang,
             "language": lang,
             "name": "Phoenix MCP",
@@ -485,9 +557,12 @@ async def async_create_assist_pipeline(
         return {"pipeline_id": existing, "name": getattr(item, "name", "Phoenix MCP"),
                 "preferred": _is_preferred(store, existing)}
 
-    # Ensure the agent is registered so conversation_engine resolves to a live agent.
+    # Ensure the entity exists so conversation_engine names a live agent.
     async_register_voice_agent(hass, entry, data)
-    settings = _resolve_pipeline_settings(hass, entry.entry_id)
+    entity_id = voice_entity_id(hass, entry)
+    if entity_id is None:
+        raise VoicePipelineError(LocalizedReason("Could not create the Phoenix MCP Assist pipeline.", "assistPipelineFailed"))
+    settings = _resolve_pipeline_settings(hass, entity_id)
     try:
         pipeline = await store.async_create_item(settings)
     except Exception as err:

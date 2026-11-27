@@ -3771,6 +3771,7 @@
       "problemBackupOld": "La copia de seguridad más reciente de Home Assistant tiene {days} días",
       "problemBackupOldGroup": "La copia de seguridad más reciente de Home Assistant es antigua",
       "problemBackupNone": "Home Assistant no tiene copias de seguridad",
+      "evidenceIntegrationEntry": "Integración",
       "evidenceReason": "Motivo",
       "evidenceEntities": "Entidades",
       "evidenceState": "Estado",

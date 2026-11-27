@@ -3771,6 +3771,7 @@
       "problemBackupOld": "La sauvegarde la plus récente de Home Assistant date de {days} jours",
       "problemBackupOldGroup": "La sauvegarde la plus récente de Home Assistant est ancienne",
       "problemBackupNone": "Home Assistant n'a aucune sauvegarde",
+      "evidenceIntegrationEntry": "Intégration",
       "evidenceReason": "Motif",
       "evidenceEntities": "Entités",
       "evidenceState": "État",

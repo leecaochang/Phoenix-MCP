@@ -71,6 +71,8 @@ COVERED: dict[str, tuple[str, ...]] = {
     "energy__get_preferences": ("get_energy_config",),
     "energy__update_preferences": ("edit_energy_config",),
     "history__search_statistics": ("search_statistics",),
+    # Discovered devices under discovered; an entry waiting for a sign-in is reauth_needed.
+    "config__get_flows_in_progress": ("list_integrations",),
     "repairs__get_issues": ("get_repairs",),
     "repairs__start_fix_flow": ("fix_repair",),
     "repairs__configure_fix_flow": ("fix_repair",),
@@ -102,11 +104,6 @@ ABSENT: dict[str, str] = {
     "config__configure_flow": (
         "answers the steps of any flow config__start_flow or a discovery started; Phoenix answers "
         "only the flows its own tools start, each behind its capability and approval"
-    ),
-    "config__get_flows_in_progress": (
-        "lists discovered devices and reauthentication flows waiting for an answer, which "
-        "config__configure_flow completes; Phoenix does not set up integrations, and "
-        "list_integrations already marks an entry that needs a new sign-in"
     ),
     "hassio__get_apps": (
         "lists every installed app with its version, update and running state; get_system_health "

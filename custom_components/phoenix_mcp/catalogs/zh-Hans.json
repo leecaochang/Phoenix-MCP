@@ -3771,6 +3771,7 @@
       "problemBackupOld": "Home Assistant 最新的备份已有 {days} 天",
       "problemBackupOldGroup": "Home Assistant 最新的备份已经很旧",
       "problemBackupNone": "Home Assistant 没有备份",
+      "evidenceIntegrationEntry": "集成",
       "evidenceReason": "原因",
       "evidenceEntities": "实体",
       "evidenceState": "状态",
@@ -4570,7 +4571,7 @@
       "set_integration_subentry": "通过 Home Assistant 自己的表单，添加或重新配置集成的一部分，例如 AI 集成的对话代理或 AI 任务实体。每次更改都会等待管理员审批。AI 代理的设置（例如其提示词和使用的 Home Assistant API）决定它获得哪些工具和指令。\n\n它需要对集成提供的一切有 W。`inspect` 无需审批即可读取表单的第一步，但集成只在审批后才检查这些值。\n\n如果集成中有自行运行的步骤，例如迁移，Phoenix 最多等待它 2 分钟。届时仍在运行的步骤会继续运行，结果显示 `still_running`。Phoenix 无法运行需要打开登录页面的步骤，请在 Home Assistant 中完成。",
       "get_automation": "读取自动化的整个配置：其触发器、条件、操作和模式。由于 `edit_automation` 会替换整个配置，智能体会先用此工具读取该自动化。如果那次编辑把它返回的 `content_hash` 作为 `expected_hash` 带上，自动化在期间有变化时 Phoenix 会拒绝编辑。\n\nYAML 标签以文本显示，例如 `!secret my_key`，Phoenix 从不读取机密的值。包中的自动化会被标记为不可编辑，并附带其文件。没有 `id` 的 YAML 自动化没有可读取的存储配置。",
       "fix_repair": "通过集成自己的修复流程，修复 Home Assistant 标记为可修复的修复项。智能体用 `config` 回答流程中的表单，用 `menu_choices` 选择菜单。`inspect` 无需审批即可读取第一步。\n\n每次修复都会等待管理员审批，因为由集成决定它更改什么。智能体需要对集成提供的一切有 W。Phoenix 会拒绝来自 Home Assistant 本身以及没有配置条目的集成的修复项。\n\n如果流程中有自行运行的步骤，例如迁移，Phoenix 最多等待它 2 分钟。届时仍在运行的步骤会继续运行，结果显示 `still_running`。Phoenix 无法运行需要打开登录页面的步骤，请在 Home Assistant 中完成。\n\n结果中的 `retry_safe` 说明再次尝试修复是否安全。",
-      "list_integrations": "列出访问密钥能看到其实体或设备的集成。每行给出集成的状态、支持的功能，以及密钥能读取其中多少实体和设备。如果设置失败，还会说明原因。`reauth_needed` 表示该集成需要重新登录，由管理员在 Home Assistant 中完成。\n\n对于密钥可以更改的集成，`supported_subentry_types` 列出 `set_integration_subentry` 可以添加的部分，例如 AI 代理。任何一行都不包含已存储的设置、凭据、地址或网络标识。`domain` 和 `query` 用于缩小列表，较长的列表分页返回。"
+      "list_integrations": "当访问密钥能看到某个集成的至少一个实体或设备时，该集成就会列出。每行给出集成的状态、支持的功能，以及密钥能看到其中多少实体和设备。如果设置失败，还会说明原因。集成的行都不包含已存储的设置、凭据、地址或网络标识。\n\n`reauth_needed` 表示该集成需要管理员在 Home Assistant 中重新登录。对于密钥可以更改的集成，`supported_subentry_types` 列出 `set_integration_subentry` 可以添加的部分，例如 AI 代理。\n\n在第一页，`discovered` 列出 Home Assistant 已发现但尚无人添加的设备。每一项都写明所属集成和 Home Assistant 发现它的方式。直通密钥还会得到每个设备的蓝牙地址或 USB 信息，以及去掉主机名和 IP 地址后的标题。\n\n`domain` 和 `query` 用于缩小列表，较长的列表分页返回。"
     },
     "parameter": {
       "get_history": {

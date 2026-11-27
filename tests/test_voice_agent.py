@@ -721,39 +721,110 @@ _FULL_CFG = dict(
 )
 
 
-def test_sync_registers_only_when_fully_configured():
-    hass, entry = MagicMock(), MagicMock()
-    hass.data = {}
-    with patch.object(voice_agent._conversation, "async_set_agent") as set_agent, \
-         patch.object(voice_agent._conversation, "async_unset_agent") as unset_agent:
-        voice_agent.async_sync_voice_agent(hass, entry, _make_data(**_FULL_CFG))
-        assert set_agent.call_count == 1
-        assert unset_agent.call_count == 0
+@pytest.fixture
+def voice_entry(hass):
+    """Phoenix's config entry, so the voice agent's registry entry has an owner."""
+    from pytest_homeassistant.common import MockConfigEntry
 
-        # Enabled but no provider selected: NOT registered (would answer "not configured").
-        voice_agent.async_sync_voice_agent(hass, entry, _make_data(voice_agent_enabled=True, voice_agent_access_key_id="t"))
-        assert set_agent.call_count == 1
-        assert unset_agent.call_count == 1
+    from custom_components.phoenix_mcp.const import DOMAIN
 
-        # Disabled: unregister.
-        voice_agent.async_sync_voice_agent(hass, entry, _make_data(voice_agent_enabled=False))
-        assert unset_agent.call_count == 2
-
-        # Kill switch on + fully configured: STAYS registered (async_voice_answer declines
-        # every turn), so a pipeline pointed at Phoenix MCP degrades gracefully, not hard-errors.
-        voice_agent.async_sync_voice_agent(hass, entry, _make_data(kill_switch=True, **_FULL_CFG))
-        assert set_agent.call_count == 2
-        assert unset_agent.call_count == 2
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    return entry
 
 
-def test_sync_registers_configured_agent_before_runtime_ready_on_restart():
-    data = _make_data(**_FULL_CFG)
+def _voice_data(**settings):
+    """Runtime data with the conversation platform set up; the list records each added entity."""
+    data = _make_data(**settings)
+    added: list = []
+    data.voice_entity = None
+    data.async_add_voice_entity = added.extend
+    return data, added
+
+
+def _configure(data, **settings) -> None:
+    data.store.get_settings.return_value = GlobalSettings(**settings)
+
+
+async def test_sync_adds_the_entity_only_when_fully_configured(hass, voice_entry):
+    data, added = _voice_data(**_FULL_CFG)
+    voice_agent.async_sync_voice_agent(hass, voice_entry, data)
+    assert len(added) == 1 and data.voice_entity is added[0]
+    assert isinstance(added[0], voice_agent._conversation.ConversationEntity)
+    assert voice_agent.voice_entity_id(hass, voice_entry) == "conversation.phoenix_mcp"
+    voice_agent.async_sync_voice_agent(hass, voice_entry, data)
+    assert len(added) == 1, "a second sync adds nothing"
+
+    # Kill switch on + fully configured: the entity STAYS (async_voice_answer declines every
+    # turn), so a pipeline pointed at Phoenix MCP degrades gracefully, not hard-errors.
+    _configure(data, kill_switch=True, **_FULL_CFG)
+    voice_agent.async_sync_voice_agent(hass, voice_entry, data)
+    assert data.voice_entity is added[0]
+
+    # Enabled but no provider selected: removed with its registry entry.
+    _configure(data, voice_agent_enabled=True, voice_agent_access_key_id="t")
+    voice_agent.async_sync_voice_agent(hass, voice_entry, data)
+    assert data.voice_entity is None and voice_agent.voice_entity_id(hass, voice_entry) is None
+
+    # Configured again: the same entity ID comes back.
+    _configure(data, **_FULL_CFG)
+    voice_agent.async_sync_voice_agent(hass, voice_entry, data)
+    assert len(added) == 2 and voice_agent.voice_entity_id(hass, voice_entry) == "conversation.phoenix_mcp"
+
+
+async def test_sync_adds_the_configured_entity_before_runtime_ready_on_restart(hass, voice_entry):
+    data, added = _voice_data(**_FULL_CFG)
     data.ready = False
-    with patch.object(voice_agent._conversation, "async_set_agent") as set_agent, \
-         patch.object(voice_agent._conversation, "async_unset_agent") as unset_agent:
-        voice_agent.async_sync_voice_agent(MagicMock(data={}), MagicMock(), data)
-    set_agent.assert_called_once()
-    unset_agent.assert_not_called()
+    voice_agent.async_sync_voice_agent(hass, voice_entry, data)
+    assert len(added) == 1
+
+
+async def test_sync_waits_for_the_platform_and_respects_a_disabled_entity(hass, voice_entry):
+    from homeassistant.helpers import entity_registry as er
+
+    data, added = _voice_data(**_FULL_CFG)
+    data.async_add_voice_entity = None
+    voice_agent.async_sync_voice_agent(hass, voice_entry, data)
+    assert data.voice_entity is None, "nothing is added before the conversation platform is set up"
+    data.async_add_voice_entity = added.extend
+    voice_agent.async_sync_voice_agent(hass, voice_entry, data)
+    entity_id = voice_agent.voice_entity_id(hass, voice_entry)
+    data.voice_entity = None
+    er.async_get(hass).async_update_entity(entity_id, disabled_by=er.RegistryEntryDisabler.USER)
+    voice_agent.async_sync_voice_agent(hass, voice_entry, data)
+    assert len(added) == 1 and data.voice_entity is None
+
+
+async def test_unload_keeps_the_registry_entry(hass, voice_entry):
+    """A person's entity ID for the agent outlasts a restart."""
+    from custom_components.phoenix_mcp.const import DOMAIN
+
+    data, _ = _voice_data(**_FULL_CFG)
+    hass.data[DOMAIN] = data
+    voice_agent.async_sync_voice_agent(hass, voice_entry, data)
+    voice_agent.async_unregister_voice_agent(hass, voice_entry)
+    assert data.voice_entity is None and data.async_add_voice_entity is None
+    assert voice_agent.voice_entity_id(hass, voice_entry) == "conversation.phoenix_mcp"
+
+
+async def test_pipelines_naming_the_entry_move_to_the_entity(hass, voice_entry):
+    """The pipeline Phoenix made and one a person pointed at it move; any other stays."""
+    from homeassistant.components.assist_pipeline.pipeline import async_get_pipelines
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, "homeassistant", {})
+    assert await async_setup_component(hass, "assist_pipeline", {})
+    store = voice_agent._pipeline_store(hass)
+    for name in ("Phoenix MCP", "Kitchen speaker"):
+        await store.async_create_item({**voice_agent._resolve_pipeline_settings(hass, voice_entry.entry_id), "name": name})
+    others = {p.id: p.conversation_engine for p in async_get_pipelines(hass) if p.conversation_engine != voice_entry.entry_id}
+    assert others, "Home Assistant's own default pipeline stays as a control"
+    moved = await voice_agent.async_migrate_voice_pipelines(hass, voice_entry, "conversation.phoenix_mcp")
+    assert moved == 2
+    engines = {p.id: p.conversation_engine for p in async_get_pipelines(hass)}
+    assert sorted(engines[p] for p in engines if p not in others) == ["conversation.phoenix_mcp"] * 2
+    assert {p: engines[p] for p in others} == others
+    assert await voice_agent.async_migrate_voice_pipelines(hass, voice_entry, "conversation.phoenix_mcp") == 0
 
 
 @pytest.mark.asyncio
@@ -908,11 +979,14 @@ async def test_create_pipeline_sets_preferred_and_tracks_id():
     data = _make_pipeline_data(**_FULL_CFG)
     with patch.object(voice_agent, "_pipeline_store", return_value=store), \
          patch.object(voice_agent, "async_register_voice_agent"), \
+         patch.object(voice_agent, "voice_entity_id", return_value="conversation.phoenix_mcp"), \
          patch.object(voice_agent, "_resolve_pipeline_settings",
-                      return_value={"name": "Phoenix MCP", "conversation_engine": "e"}):
+                      return_value={"name": "Phoenix MCP", "conversation_engine": "conversation.phoenix_mcp"}) as resolve:
         res = await voice_agent.async_create_assist_pipeline(
             MagicMock(), MagicMock(entry_id="e"), data, preferred=True,
         )
+    # The pipeline names the entity, never the config entry.
+    assert resolve.call_args.args[1] == "conversation.phoenix_mcp"
     assert res["name"] == "Phoenix MCP"
     assert res["preferred"] is True
     assert store.async_get_preferred_item() == res["pipeline_id"]

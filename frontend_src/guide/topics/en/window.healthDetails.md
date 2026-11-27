@@ -7,7 +7,7 @@ Related: [Maintenance Checks](guide:topic.healthChecks), [Radio Network Checks](
 
 ## Evidence {#evidence}
 
-Depending on the problem, you see the devices behind a failed integration, a log excerpt, or the versions of a pending update.
+Depending on the problem, you see a log excerpt, the versions of a pending update, or why an integration failed and the devices behind it. If Home Assistant has a translation, the reason is in your language. If Home Assistant names the integration behind one of its repairs, you see that too.
 
 Select **{{label:health.evidenceDetails}}** to see the readings and settings behind the finding, such as link quality or a sign-in ban threshold.
 

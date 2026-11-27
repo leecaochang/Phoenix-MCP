@@ -3564,9 +3564,13 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "entity/device counts. reauth_needed: true marks an entry waiting for a new sign-in, which an "
             "administrator completes in Home Assistant; no Phoenix tool signs in. supported_subentry_types, on entries this key may change, names each "
             "subentry_type set_integration_subentry can add and whether it can reconfigure one. "
-            "Never returns config-entry data, options, unique IDs, discovery identity, "
-            "URLs, credentials, or network identity. Use entry_id with integration management tools. Filter by "
-            "domain or a title query; results are paged (total, has_more, next_offset)."
+            "Integration rows never include config-entry data, options, unique IDs, discovery identity, "
+            "URLs, credentials, or network identity. Use entry_id with integration management tools. The first "
+            "page also lists, under discovered, devices Home Assistant discovered that nobody has added yet: each "
+            "one's integration domain and discovery source, and for a pass-through key its title placeholders "
+            "without host or IP placeholders, and the Bluetooth address or USB identifiers the discovery saw. "
+            "Filter by domain or a title query; results are paged (total, "
+            "has_more, next_offset)."
         ),
         "caps_any": ["cap_integration_write", "cap_integration_reconfigure"],
         "inputSchema": {"type": "object", "properties": {

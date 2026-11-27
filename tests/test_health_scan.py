@@ -7,7 +7,7 @@ sections are skipped, exclusions hide what they cover, and a cancelled scan keep
 from __future__ import annotations
 
 from datetime import timedelta
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -480,3 +480,78 @@ async def test_an_idle_automation_waiting_on_healthy_sensors_is_not_reported_but
     # the grant cannot read leave the finding as it was.
     idle = ("automation.a_silent", "automation.a_clock", "automation.a_alarm_time", "automation.a_hidden")
     assert {key: found[key].problem for key in idle} == dict.fromkeys(idle, "automation_idle")
+
+
+def _retrying(hass, domain: str, title: str, key: str | None, translation_domain: str | None = None):
+    """An entry retrying setup with the reason a coordinator gave, as Core stores it on the entry."""
+    entry = MockConfigEntry(domain=domain, title=title, state=ConfigEntryState.SETUP_RETRY)
+    entry.add_to_hass(hass)
+    # Core sets these through its own state change; the test writes them as that change leaves them.
+    object.__setattr__(entry, "reason", "Timed out while fetching the data")
+    object.__setattr__(entry, "error_reason_translation_domain", translation_domain)
+    object.__setattr__(entry, "error_reason_translation_key", key)
+    object.__setattr__(entry, "error_reason_translation_placeholders", None)
+    return entry
+
+
+async def test_a_translated_setup_reason_is_kept_and_shown_in_the_readers_language(hass, health, admin):
+    """The scan stores the reason's key and English text; the report reads it in the reader's language."""
+    from custom_components.phoenix_mcp.repair_text import async_localize_repair_findings
+
+    entry = _retrying(hass, "cloudy", "Cloudy", "update_failed_timeout", "homeassistant")
+    strings = {"en": {"component.homeassistant.exceptions.update_failed_timeout.message": "Timed out (en)"},
+               "de": {"component.homeassistant.exceptions.update_failed_timeout.message": "Zeitüberschreitung"}}
+
+    async def translations(_hass, language, category, domains):
+        assert category == "exceptions" and list(domains) == ["homeassistant"]
+        return strings.get(language, {})
+
+    with patch("custom_components.phoenix_mcp.repair_text.async_get_translations", translations):
+        scan = await _scan(hass, health, admin)
+        finding = next(f for f in scan["findings"] if f["object_id"] == entry.entry_id)
+        assert finding["params"]["reason_domain"] == "homeassistant"
+        assert finding["params"]["reason_key"] == "update_failed_timeout"
+        assert finding["evidence"]["reason"] == "Timed out (en)"
+        localized = await async_localize_repair_findings(hass, [finding], "de")
+        assert localized[0]["evidence"]["reason"] == "Zeitüberschreitung"
+        assert finding["evidence"]["reason"] == "Timed out (en)", "the stored finding keeps English"
+        assert (await async_localize_repair_findings(hass, [finding], "fr"))[0]["evidence"]["reason"] == "Timed out (en)"
+
+
+async def test_an_untranslated_setup_reason_keeps_the_entrys_text(hass, health, admin):
+    entry = _retrying(hass, "cloudy", "Cloudy", None)
+    finding = next(f for f in (await _scan(hass, health, admin))["findings"] if f["object_id"] == entry.entry_id)
+    assert "reason_key" not in finding["params"]
+    assert finding["evidence"]["reason"] == "Timed out while fetching the data"
+
+
+async def test_core_names_its_coordinator_retry_reasons():
+    """The keys Core 2026.12's coordinator gives a retrying entry have Core's own text."""
+    import json
+    from pathlib import Path
+
+    import homeassistant.components.homeassistant as core_component
+    from homeassistant.helpers import update_coordinator
+
+    if not hasattr(update_coordinator, "_setup_retry_translation_key"):
+        pytest.skip("this Home Assistant gives a retrying entry no reason key")
+    strings = json.loads((Path(core_component.__file__).parent / "strings.json").read_text())["exceptions"]
+    assert {"update_failed", "update_failed_timeout"} <= set(strings)
+
+
+async def test_a_repair_names_the_integration_entry_it_is_about(hass, health, admin):
+    """An issue that names its config entry carries that entry, and the entry's exclusion hides it."""
+    import inspect
+
+    if "config_entry_id" not in inspect.getfullargspec(ir.async_create_issue).kwonlyargs:
+        pytest.skip("this Home Assistant's issues name no config entry")
+    entry = MockConfigEntry(domain="porchcam", title="Porch camera")
+    entry.add_to_hass(hass)
+    ir.async_create_issue(hass, "porchcam", "firmware_old", is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                          translation_key="firmware_old", config_entry_id=entry.entry_id)
+    ir.async_create_issue(hass, "porchcam", "general", is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                          translation_key="general")
+    repairs = {f["object_id"]: f for f in (await _scan(hass, health, admin))["findings"] if f["problem"] == "repair_open"}
+    assert repairs["porchcam.firmware_old"]["params"]["entry_id"] == entry.entry_id
+    assert repairs["porchcam.firmware_old"]["evidence"]["entry"] == "Porch camera"
+    assert "entry_id" not in repairs["porchcam.general"]["params"]

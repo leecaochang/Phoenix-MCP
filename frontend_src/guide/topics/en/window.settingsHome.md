@@ -11,7 +11,9 @@ Related: [Which one to use](guide:topic.homeAssistantFeatures)
 
 ## {{label:settings.voiceCard}} {#voice-agent}
 
-Makes Phoenix a Home Assistant conversation agent named Phoenix MCP. Set the access key, account, and model first: the agent appears only once all three are set.
+Makes Phoenix a Home Assistant conversation agent: an entity named Phoenix MCP. The entity exists only while **{{label:settings.voiceEnableLabel}}** is on and the access key, account, and model are all set.
+
+If you turn off the agent or clear the access key, account, or model, Phoenix removes the entity. You lose any changes you made to it in Home Assistant.
 
 ### {{label:settings.voiceEnableLabel}} {#voice-enable}
 

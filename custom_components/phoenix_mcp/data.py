@@ -171,6 +171,10 @@ class PhoenixData:
     # + kill switch. Set in __init__ (captures hass+entry); called by the admin
     # settings PATCH when voice_agent_* or the kill switch changes.
     async_sync_voice_agent: Callable | None = None
+    # The conversation platform's add callback (conversation.py) while it is set up, and the
+    # live voice conversation entity while it exists.
+    async_add_voice_entity: Callable | None = None
+    voice_entity: object | None = None
     # Adds/removes the Phoenix MCP AI Task entity (ai_task.py) to match current settings, so
     # it exists only while fully configured. Set by the ai_task platform's setup
     # (captures hass+entry+async_add_entities); called by the admin settings PATCH,

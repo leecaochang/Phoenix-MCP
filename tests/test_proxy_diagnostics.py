@@ -275,7 +275,8 @@ async def test_list_integrations_reports_port_usage_without_identity(hass: HomeA
         {"transport": "network", "description": None, "present": True, "active": False}]
     text = json.dumps(body)
     assert STICK_PATH not in text and STICK_SERIAL not in text and "192.168.1.50" not in text
-    assert "discovered" not in body
+    # A scoped key's discovered rows name only an integration and a source.
+    assert all(set(row) == {"domain", "source"} for row in body["discovered"])
 
 
 async def test_pass_through_radio_network_inventories_every_port(hass: HomeAssistant, serial: dict) -> None:
@@ -347,11 +348,21 @@ async def test_pass_through_lists_discovered_devices_without_lan_identity(hass: 
     assert body["discovered_omitted"] == 0
 
 
-async def test_discovered_devices_need_a_key_that_sees_what_ha_sees(hass: HomeAssistant, discoveries: None) -> None:
+async def test_discovered_device_detail_needs_a_key_that_sees_what_ha_sees(hass: HomeAssistant, discoveries: None) -> None:
     assert await async_setup_component(hass, "homeassistant", {})
     filtered = _key(pass_through=True, cap_integration_write="confirm")
     filtered.use_assist_exposure = True
-    for key, args in ((_key(cap_integration_write="confirm"), {}), (filtered, {}),
+    # A key that may read configuration gets each discovery's integration and source, nothing more.
+    for key in (_key(cap_integration_write="confirm"), filtered):
+        body, outcome = await _tool(hass, "list_integrations", {}, key)
+        assert outcome == "allowed"
+        assert sorted(row["source"] for row in body["discovered"] if row["domain"] == "discoverable") == [
+            "bluetooth", "usb", "zeroconf"]
+        assert all(set(row) == {"domain", "source"} for row in body["discovered"])
+        text = json.dumps(body["discovered"])
+        assert "Neighbour Speaker" not in text and STICK_SERIAL not in text and "Printer" not in text
+    # Without configuration read, or past the first page, nothing.
+    for key, args in ((_key(cap_integration_write="confirm", cap_config_read="deny"), {}),
                       (_key(pass_through=True, cap_integration_write="confirm"), {"offset": 1})):
         body, outcome = await _tool(hass, "list_integrations", args, key)
         assert outcome == "allowed" and "discovered" not in body

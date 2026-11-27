@@ -661,15 +661,16 @@ async def _tool_list_integrations(
     page, envelope = paged
     await _add_subentry_types(page, access_key, hass)
     extra: dict[str, Any] = {}
-    # HA's discovered-but-not-added list is HA-wide, so only a key that sees what
-    # HA sees gets it, once, on the first page.
-    if (not envelope.get("offset") and full_pass_through(access_key, hass)
-            and effective_cap(access_key, "cap_integration_write") != CAP_DENY):
-        discovered, omitted = discovered_flows(hass)
+    # HA's discovered-but-not-added list is HA-wide, once, on the first page. A key that sees what
+    # HA sees gets each device's title; a key that may read configuration gets only each one's
+    # integration and discovery source, as no entity or device its scope covers names them.
+    detail = full_pass_through(access_key, hass) and effective_cap(access_key, "cap_integration_write") != CAP_DENY
+    if not envelope.get("offset") and (detail or effective_cap(access_key, "cap_config_read") != CAP_DENY):
+        discovered, omitted = discovered_flows(hass, detail=detail)
         discovered = [
             row for row in discovered
             if (not domain_filter or row["domain"] == domain_filter)
-            and (not query or query in f"{row['domain']} {' '.join(str(v) for v in row['title_placeholders'].values())}".lower())
+            and (not query or query in f"{row['domain']} {' '.join(str(v) for v in row.get('title_placeholders', {}).values())}".lower())
         ]
         extra = {"discovered": discovered, "discovered_omitted": omitted}
     body = fitted_offset_page(page, envelope, lambda rows, env: {**env, "integrations": rows, **extra})

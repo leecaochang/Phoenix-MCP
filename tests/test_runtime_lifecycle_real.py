@@ -143,7 +143,6 @@ async def test_startup_archives_expired_access_keys_and_schedules_future_expiry(
 
 
 async def test_real_entry_reload_has_stable_routes_and_deletion_retires_credentials(hass, enable_custom_integrations, caplog):
-    from homeassistant.components import conversation
     from homeassistant.helpers import llm
 
     entry, data = await _setup_runtime(hass)
@@ -169,7 +168,7 @@ async def test_real_entry_reload_has_stable_routes_and_deletion_retires_credenti
         assert hass.data[DOMAIN] is not previous
         assert hass.data[DOMAIN].store.get_access_key_by_id(access_key.id) is not None
         assert any(api.id == DOMAIN for api in llm.async_get_apis(hass))
-        assert conversation.async_get_agent(hass, entry.entry_id) is not None
+        assert _voice_agent(hass, entry) is not None
         counts = {event: hass.bus.async_listeners().get(event, 0) for event in watched}
         if expected_listeners is not None:
             assert counts == expected_listeners
@@ -178,7 +177,7 @@ async def test_real_entry_reload_has_stable_routes_and_deletion_retires_credenti
     await hass.async_block_till_done()
     assert DOMAIN not in hass.data
     assert all(api.id != DOMAIN for api in llm.async_get_apis(hass))
-    assert conversation.async_get_agent(hass, entry.entry_id) is None
+    assert _voice_agent(hass, entry) is None
     assert not any("UrlManager" in record.message or "setup rollback" in record.message or "Setup failed" in record.message for record in caplog.records if record.levelno >= 40)
     assert (await hass.config_entries.async_remove(entry.entry_id))["require_restart"] is False
     restored = await AccessKeyStore.async_create(hass)
@@ -616,12 +615,14 @@ async def test_setup_refuses_a_home_assistant_older_than_the_minimum(hass, enabl
 
 
 def _voice_agent(hass, entry):
-    from homeassistant.components.conversation.agent_manager import get_agent_manager
+    """The live voice conversation entity of this entry, or None."""
+    from homeassistant.components.conversation.const import DATA_COMPONENT
 
-    try:
-        return get_agent_manager(hass).async_get_agent(entry.entry_id)
-    except ValueError:
-        return None
+    from custom_components.phoenix_mcp.voice_agent import voice_entity_id
+
+    entity_id = voice_entity_id(hass, entry)
+    component = hass.data.get(DATA_COMPONENT)
+    return component.get_entity(entity_id) if entity_id and component is not None else None
 
 
 async def test_a_settings_change_finishing_on_a_retired_runtime_leaves_the_live_one_alone(

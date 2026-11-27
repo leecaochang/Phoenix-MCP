@@ -11,7 +11,9 @@
 
 ## {{label:settings.voiceCard}} {#voice-agent}
 
-讓 Phoenix 成為一個名為 Phoenix MCP 的 Home Assistant 對話智慧體。請先設定存取金鑰、帳戶和模型：三者都設定好後，智慧體才會出現。
+讓 Phoenix 成為 Home Assistant 的對話智慧體：一個名為 Phoenix MCP 的實體。只有在 **{{label:settings.voiceEnableLabel}}** 開啟，且存取金鑰、帳戶和模型都設定好時，這個實體才存在。
+
+如果你關閉智慧體，或清除存取金鑰、帳戶或模型，Phoenix 會移除實體。你在 Home Assistant 中對它所做的任何變更都會遺失。
 
 ### {{label:settings.voiceEnableLabel}} {#voice-enable}
 

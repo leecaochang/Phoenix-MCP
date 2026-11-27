@@ -247,12 +247,29 @@ async def signin(ctx: ScanContext) -> list[Finding]:
 
 # Access and changes ---------------------------------------------------------------------------
 
+def records_token_use(hass: HomeAssistant) -> bool:
+    """Whether Core records each use of a long-lived token.
+
+    From Core 2026.12 HTTP and websocket authentication log every use. Before, a long-lived token's
+    last use is set once, when it is made, so it says nothing about whether the token is in use.
+    """
+    return callable(getattr(hass.auth, "async_log_access_token_usage", None))
+
+
 def _tokens(ctx: ScanContext, users: list[Any]) -> list[Finding]:
-    """Long-lived access tokens nobody used for TOKEN_IDLE_DAYS, and ones last used from outside."""
+    """Long-lived access tokens nobody used for TOKEN_IDLE_DAYS, and ones last used from outside.
+
+    Judged only where Core records their use; elsewhere each token is counted as not checked, since
+    calling a token in daily use idle would offer to delete it.
+    """
     findings: list[Finding] = []
+    judged = records_token_use(ctx.hass)
     for user in users:
         for token in list(user.refresh_tokens.values()):
             if getattr(token, "token_type", None) != _TOKEN_LONG_LIVED:
+                continue
+            if not judged:
+                ctx.cover(ACCESS).not_checked += 1
                 continue
             ctx.cover(ACCESS).checked += 1
             last = token.last_used_at

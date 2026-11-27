@@ -11,7 +11,9 @@
 
 ## {{label:settings.voiceCard}} {#voice-agent}
 
-让 Phoenix 成为一个名为 Phoenix MCP 的 Home Assistant 对话智能体。请先设置访问密钥、账户和模型：三者都设置好后，智能体才会出现。
+让 Phoenix 成为 Home Assistant 的对话智能体：一个名为 Phoenix MCP 的实体。只有在 **{{label:settings.voiceEnableLabel}}** 开启，且访问密钥、账户和模型都设置好时，这个实体才存在。
+
+如果你关闭智能体，或清除访问密钥、账户或模型，Phoenix 会移除实体。你在 Home Assistant 中对它所做的任何更改都会丢失。
 
 ### {{label:settings.voiceEnableLabel}} {#voice-enable}
 

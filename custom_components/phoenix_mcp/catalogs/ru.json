@@ -3942,6 +3942,7 @@
       "problemBackupOld": "Самой новой резервной копии Home Assistant {days} дн.",
       "problemBackupOldGroup": "Самая новая резервная копия Home Assistant устарела",
       "problemBackupNone": "В Home Assistant нет резервных копий",
+      "evidenceIntegrationEntry": "Интеграция",
       "evidenceReason": "Причина",
       "evidenceEntities": "Объекты",
       "evidenceState": "Состояние",

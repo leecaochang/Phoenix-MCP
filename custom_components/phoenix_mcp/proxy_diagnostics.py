@@ -406,8 +406,14 @@ def _discovery_identities(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
     return identities
 
 
-def discovered_flows(hass: HomeAssistant) -> tuple[list[dict[str, Any]], int]:
-    """Pass-through discovered-but-not-added devices: (rows, omitted count)."""
+def discovered_flows(hass: HomeAssistant, *, detail: bool = True) -> tuple[list[dict[str, Any]], int]:
+    """Discovered-but-not-added devices: (rows, omitted count).
+
+    With ``detail`` (a key that sees what Home Assistant sees) each row has its title placeholders,
+    with host keys dropped and addresses in values redacted, and the Bluetooth or USB identity the
+    discovery saw.
+    Without, only its integration and discovery source: nothing a key's scope could cover names it.
+    """
     # Local: not part of the recorded Home Assistant import floor.
     from homeassistant.config_entries import DISCOVERY_SOURCES
 
@@ -415,10 +421,13 @@ def discovered_flows(hass: HomeAssistant) -> tuple[list[dict[str, Any]], int]:
         flow for flow in hass.config_entries.flow.async_progress()
         if flow.get("context", {}).get("source") in DISCOVERY_SOURCES and flow.get("handler") != DOMAIN
     ]
-    identities = _discovery_identities(hass)
-    rows = []
+    identities = _discovery_identities(hass) if detail else {}
+    rows: list[dict[str, Any]] = []
     for flow in flows:
         context = flow.get("context") or {}
+        if not detail:
+            rows.append({"domain": flow.get("handler"), "source": context.get("source")})
+            continue
         placeholders = context.get("title_placeholders") or {}
         rows.append({
             "domain": flow.get("handler"),

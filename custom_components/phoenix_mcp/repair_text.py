@@ -66,13 +66,54 @@ def issue_text(strings: Mapping[str, str], domain: str, translation_key: str | N
             if isinstance(description, str) and description.strip() else None)
 
 
+async def async_exception_strings(hass: HomeAssistant, language: str, domains: Iterable[str]) -> Mapping[str, str]:
+    """The `exceptions` translations of these integrations in one language; empty when unreadable."""
+    wanted = sorted({domain for domain in domains if isinstance(domain, str) and domain})
+    if not wanted:
+        return {}
+    try:
+        return dict(await async_get_translations(hass, language, "exceptions", wanted))
+    except Exception:  # translations are a courtesy; the entry's own reason still describes it
+        _LOGGER.debug("No exception translations for %s in %s", wanted, language, exc_info=True)
+        return {}
+
+
+def exception_text(strings: Mapping[str, str], domain: str, translation_key: str | None,
+                   placeholders: Mapping[str, Any]) -> str | None:
+    """An integration's translated message for one error, as a config entry's setup reason names it."""
+    if not translation_key:
+        return None
+    message = strings.get(f"component.{domain}.exceptions.{translation_key}.message")
+    return _clean(message, placeholders, ISSUE_DESCRIPTION_MAX) if isinstance(message, str) and message.strip() else None
+
+
+async def _localize_setup_reasons(hass: HomeAssistant, rows: list[dict[str, Any]], language: str) -> list[dict[str, Any]]:
+    """Failed-integration findings with the entry's setup reason in ``language``, as copies."""
+    wanted = [row for row in rows if row.get("section") == "integrations" and isinstance(row.get("params"), dict)
+              and row["params"].get("reason_key")]
+    if not wanted:
+        return rows
+    strings = await async_exception_strings(hass, language, (row["params"].get("reason_domain") for row in wanted))
+    chosen = {id(row) for row in wanted}
+    out = []
+    for row in rows:
+        params = row.get("params") if id(row) in chosen else None
+        raw = params.get("reason_placeholders") if isinstance(params, dict) else None
+        reason = exception_text(strings, str(params.get("reason_domain")), params.get("reason_key"),
+                                raw if isinstance(raw, dict) else {}) if isinstance(params, dict) else None
+        out.append({**row, "evidence": {**(row.get("evidence") or {}), "reason": reason}} if reason else row)
+    return out
+
+
 async def async_localize_repair_findings(hass: HomeAssistant, rows: list[dict[str, Any]],
                                          language: str) -> list[dict[str, Any]]:
-    """Health repair findings with their title and description in ``language``, as copies.
+    """Health repair findings with their title and description, and failed integrations with their
+    setup reason, in ``language``, as copies.
 
     The stored finding keeps Home Assistant's English text; a language Home Assistant has no text
     for keeps it too.
     """
+    rows = await _localize_setup_reasons(hass, rows, language)
     wanted = [row for row in rows if row.get("section") == "repairs" and isinstance(row.get("params"), dict)
               and row["params"].get("translation_key")]
     if not wanted:

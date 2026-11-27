@@ -3858,6 +3858,7 @@
       "problemBackupOld": "De nieuwste back-up van Home Assistant is {days} dagen oud",
       "problemBackupOldGroup": "De nieuwste back-up van Home Assistant is oud",
       "problemBackupNone": "Home Assistant heeft geen back-ups",
+      "evidenceIntegrationEntry": "Integratie",
       "evidenceReason": "Reden",
       "evidenceEntities": "Entiteiten",
       "evidenceState": "Status",

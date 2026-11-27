@@ -530,6 +530,7 @@ async def test_a_failed_setup_detaches_debug_capture(hass, enable_custom_integra
 async def test_unload_names_only_the_platforms_this_entry_forwarded(hass, enable_custom_integrations):
     entry, data = await _setup(hass)
     data.forwarded_platforms.discard("ai_task")
+    data.forwarded_platforms.discard("conversation")
     with patch.object(hass.config_entries, "async_unload_platforms",
                       wraps=hass.config_entries.async_unload_platforms) as unload:
         assert await hass.config_entries.async_unload(entry.entry_id)

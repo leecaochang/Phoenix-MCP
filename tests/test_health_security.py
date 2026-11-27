@@ -17,6 +17,7 @@ from datetime import timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
+from homeassistant.auth import AuthManager
 from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
@@ -130,6 +131,12 @@ async def test_a_new_public_sign_in_place_is_reported_after_the_first_checkup_le
     assert [(f.name, f.evidence["address"]) for f in away] == [("Bob", OUTSIDE)]
 
 
+# Core records each use of a long-lived token from 2026.12; before, only when it is made.
+records_use = pytest.mark.skipif(not callable(getattr(AuthManager, "async_log_access_token_usage", None)),
+                                 reason="this Home Assistant does not record long-lived token use")
+
+
+@records_use
 async def test_idle_long_lived_tokens_and_ones_used_from_outside(hass: HomeAssistant):
     user = await _user(hass, "Ann", admin=True)
     await _long_lived(hass, user, "Old script", idle_days=120)
@@ -139,6 +146,26 @@ async def test_idle_long_lived_tokens_and_ones_used_from_outside(hass: HomeAssis
     assert set(found) == {"Old script", "Cloud bridge"}
     assert found["Old script"].problem == "token_unused" and found["Old script"].params == {"days": 120}
     assert found["Cloud bridge"].problem == "token_used_outside" and found["Cloud bridge"].evidence["address"] == OUTSIDE
+
+
+@records_use
+async def test_a_long_lived_token_in_use_is_not_idle(hass: HomeAssistant):
+    """Each request Core authenticates with the token moves its last use, so a daily script stays quiet."""
+    user = await _user(hass, "Ann", admin=True)
+    token = await _long_lived(hass, user, "Daily script", idle_days=400)
+    hass.auth.async_log_access_token_usage(token, HOME)
+    assert not [f for f in await security.access(_ctx(hass)) if f.problem.startswith("token_")]
+
+
+async def test_without_recorded_use_long_lived_tokens_are_counted_not_judged(hass: HomeAssistant, monkeypatch):
+    """A Core that records only a token's creation gets neither finding, and every token counts as not checked."""
+    monkeypatch.delattr(type(hass.auth), "async_log_access_token_usage", raising=False)
+    user = await _user(hass, "Ann", admin=True)
+    await _long_lived(hass, user, "Old script", idle_days=400)
+    await _long_lived(hass, user, "Cloud bridge", address=OUTSIDE)
+    ctx = _ctx(hass)
+    assert not [f for f in await security.access(ctx) if f.problem.startswith("token_")]
+    assert ctx.covers["access"].not_checked == 2
 
 
 async def test_users_and_administrators_added_since_the_last_checkup(hass: HomeAssistant):

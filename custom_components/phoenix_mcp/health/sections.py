@@ -40,7 +40,7 @@ from .context import ScanContext
 from .control import control_map
 from .findings import Finding
 from . import outside as outside_lookups
-from ..repair_text import async_issue_strings, issue_text
+from ..repair_text import async_exception_strings, async_issue_strings, exception_text, issue_text
 from . import apps as app_checks, core_changes as core_change_checks, notices as notice_checks, security
 from .mesh import mesh as find_mesh_problems
 from .unused import unused as find_unused
@@ -130,11 +130,22 @@ async def integrations(ctx: ScanContext) -> list[Finding]:
         else:
             kind = "broken"
             severity = "high" if state != "setup_retry" or age > _DAY else "medium"
+        params = {"state": state, "domain": entry.domain, "hours": _hours(age)}
+        reason = _safe_repair_text(entry.reason, ctx.key, ctx.hass) if entry.reason else None
+        # A translated reason (Core 2026.12 gives one for a coordinator's timeouts and connection
+        # errors) is shown in the reader's language; the English text is stored.
+        reason_key = getattr(entry, "error_reason_translation_key", None)
+        if isinstance(reason_key, str) and reason_key:
+            reason_domain = getattr(entry, "error_reason_translation_domain", None) or entry.domain
+            placeholders = {key: _safe_repair_text(value, ctx.key, ctx.hass)
+                            for key, value in (getattr(entry, "error_reason_translation_placeholders", None) or {}).items()}
+            params.update(reason_domain=reason_domain, reason_key=reason_key, reason_placeholders=placeholders)
+            english = exception_text(await async_exception_strings(ctx.hass, "en", [reason_domain]),
+                                     reason_domain, reason_key, placeholders)
+            reason = english or reason
         finding = Finding(
             "integrations", f"integration_{kind}", severity, "entry", entry.entry_id,
-            entry.title or entry.domain, params={"state": state, "domain": entry.domain, "hours": _hours(age)},
-            since=first.isoformat(),
-            evidence={"reason": _safe_repair_text(entry.reason, ctx.key, ctx.hass) if entry.reason else None},
+            entry.title or entry.domain, params=params, since=first.isoformat(), evidence={"reason": reason},
         )
         if kind != "sign_in" and state != "migration_error":
             finding.fix = {"kind": "reload_integration", "tool": "reload_integration", "target": entry.entry_id}
@@ -531,7 +542,10 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
             continue
         if issue.domain == "sensor" and issue.translation_key in _STATISTICS_REPAIR_ISSUES:
             continue
-        if ctx.excluded_integration(issue.domain):
+        # Issues name their config entry from issue registry 1.3; many integrations set it from 2026.12.
+        entry_id = getattr(issue, "config_entry_id", None)
+        owner = ctx.hass.config_entries.async_get_entry(entry_id) if isinstance(entry_id, str) else None
+        if ctx.excluded_integration(issue.domain) or (owner is not None and ctx.excluded_integration(owner.domain)):
             ctx.cover("repairs").excluded += 1
             continue
         ctx.cover("repairs").checked += 1
@@ -546,6 +560,10 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
             evidence={"description": description} if description else {},
             since=issue.created.isoformat() if issue.created else None,
         )
+        if owner is not None:
+            # The integration entry the issue is about, so the report groups it there.
+            finding.params["entry_id"] = owner.entry_id
+            finding.evidence["entry"] = _safe_repair_text(owner.title or owner.domain, ctx.key, ctx.hass)
         domains = {issue.domain} | ({issue.issue_domain} if isinstance(issue.issue_domain, str) else set())
         entries = [entry.entry_id for domain in domains for entry in ctx.hass.config_entries.async_entries(domain)]
         if issue.is_fixable and DOMAIN not in domains and entries and all(

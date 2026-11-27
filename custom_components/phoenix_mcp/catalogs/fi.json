@@ -3777,6 +3777,7 @@
       "problemBackupOld": "Home Assistantin uusin varmuuskopio on {days} päivää vanha",
       "problemBackupOldGroup": "Home Assistantin uusin varmuuskopio on vanha",
       "problemBackupNone": "Home Assistantilla ei ole varmuuskopioita",
+      "evidenceIntegrationEntry": "Integraatio",
       "evidenceReason": "Syy",
       "evidenceEntities": "Entiteetit",
       "evidenceState": "Tila",

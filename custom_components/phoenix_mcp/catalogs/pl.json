@@ -3946,6 +3946,7 @@
       "problemBackupOld": "Najnowsza kopia zapasowa Home Assistant ma {days} dni",
       "problemBackupOldGroup": "Najnowsza kopia zapasowa Home Assistant jest stara",
       "problemBackupNone": "Home Assistant nie ma kopii zapasowych",
+      "evidenceIntegrationEntry": "Integracja",
       "evidenceReason": "Powód",
       "evidenceEntities": "Encje",
       "evidenceState": "Stan",

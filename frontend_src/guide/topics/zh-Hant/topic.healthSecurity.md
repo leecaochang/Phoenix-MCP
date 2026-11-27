@@ -14,6 +14,8 @@
 - {{label:health.sectionCoreChanges}}：取代內建整合或回應 Home Assistant 本身 WebSocket 指令的自訂整合。它還回報新增登入方式、取代登入程式碼，或能看到 Home Assistant 網頁伺服器每個請求的自訂整合。
 - {{label:health.sectionNotices}}：Marketplace 或 HACS 已從其商店移除的整合、儀表板卡片和佈景主題，以及 Home Assistant 關於你所用整合的警報。
 
+Home Assistant 2026.12 及更新版本會記錄長期存取權杖的每次使用。在更早的版本中，Phoenix 無法判斷權杖是否未使用或曾從家庭網路外使用。它將這些權杖計為未檢查。
+
 Phoenix 只在你的整合和設定檔中尋找運作時間監控。如果你使用的監控服務在兩處都沒有出現，請在有關運作時間監控的發現上選擇 **{{label:health.ignore}}**。
 
 ## 應用程式和自訂整合 {#apps}

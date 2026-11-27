@@ -73,6 +73,8 @@ async def test_phoenix_findings_offer_their_repair_and_a_surface_key_stays_manua
 
 
 async def test_an_idle_long_lived_token_offers_its_deletion(hass: HomeAssistant):
+    if not security.records_token_use(hass):
+        pytest.skip("this Home Assistant does not record long-lived token use")
     user = await hass.auth.async_create_user("Ann", group_ids=[GROUP_ID_ADMIN])
     token = await hass.auth.async_create_refresh_token(
         user, client_name="Old script", token_type="long_lived_access_token", access_token_expiration=timedelta(days=3650))

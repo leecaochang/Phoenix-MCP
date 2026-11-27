@@ -235,6 +235,7 @@ ALLOW_IDENTICAL = frozenset({
 # Chinese value such as "Token" pass silently.
 ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     "da": frozenset({
+        "panel.health.evidenceIntegrationEntry",  # "Integration", as Danish writes it
         "panel.health.replacementFor",  # the same word in this language
         "panel.health.excludeKindIntegration",  # Danish writes Integration as English does
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
@@ -306,6 +307,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "de": frozenset({
+        "panel.health.evidenceIntegrationEntry",  # "Integration", as German writes it
         "panel.health.evidenceDetails",  # "Details", the same word in this language
         "panel.health.excludeKindIntegration",  # German writes Integration as English does
         "panel.health.excludeKindLabel",  # German uses Label, Home Assistant's own German term
@@ -755,6 +757,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.agentchat.toolResult",      # "<code>{name}</code>: {summary}"
     }),
     "sv": frozenset({
+        "panel.health.evidenceIntegrationEntry",  # "Integration", as Swedish writes it
         "panel.health.excludeKindIntegration",  # Swedish writes Integration as English does
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps

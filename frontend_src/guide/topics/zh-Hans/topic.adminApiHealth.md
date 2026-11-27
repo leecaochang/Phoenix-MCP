@@ -54,7 +54,7 @@ DELETE /api/phoenix-mcp/admin/health/report
 
 每个发现都有 `ref`、`section`、`severity`（`high`、`medium`、`low`）、`problem`、`name`、`params`，以及 `fix` 或 `manual` 原因。
 
-对于 `repairs` 部分的发现，`GET` 接受 `language`（例如 `?language=de`），并以该语言返回它们的 `name` 和 `evidence.description`。没有 `language`，或 Home Assistant 没有该语言的翻译时，两者都保持英文。
+带上 `language`（例如 `?language=de`）时，`GET` 以该语言返回三个字段：修复的 `name` 和 `evidence.description`，以及失败集成的 `evidence.reason`。没有 `language`，或 Home Assistant 没有该语言的翻译时，它们保持英文。
 
 Phoenix 会为你算好 `ignored`、`new`、`fixable` 和 `resolved`，其中 `resolved` 列出上次扫描不再发现的问题。第一次扫描之前，`GET` 返回 `"scan": null`。
 
