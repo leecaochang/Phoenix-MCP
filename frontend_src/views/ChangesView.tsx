@@ -26,6 +26,7 @@ import { ConfigTable, type Column } from "../ui/table/ConfigTable";
 import { shownCount, useRowLimit } from "../ui/table/rowLimit";
 import { formatDateTime } from "../utils";
 import { matchesListSearch } from "../utils/list_search";
+import { FilterInput } from "../components/FilterInput";
 
 // The backend records resource types and actions as slugs. An unknown slug falls
 // through to the raw value rather than a blank label.
@@ -181,7 +182,7 @@ export function ChangesListWindow() {
           {activeFilters > 0 && <ActionButton icon="clearFilters" label={t("logs.clearFilters")} help="help.clearFilters" onClick={clearFilters} />}
         </div>
         <div className="filter-row">
-          <input type="search" className="input" value={search} onChange={(e) => { forget(); setSearch(e.target.value); }}
+          <FilterInput onClear={() => { forget(); setSearch(""); }} type="search" className="input" value={search} onChange={(e) => { forget(); setSearch(e.target.value); }}
             placeholder={t("changes.search")} aria-label={t("changes.search")} data-help="help.changesSearch" />
         </div>
       </div>

@@ -85,7 +85,7 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 `series` 返回发现图表背后的历史记录。它的 `kind` 说明是哪种历史记录：
 
 - `battery`：每日电量、到空电量的 `projection` 以及 `replacements`。
-- `reading`，用于读数卡住或不可能的读数：以 `points` 给出读数和 `unit`，不可能的读数还有 `limits`。
+- `reading`，用于读数卡住或超出常见范围的读数：以 `points` 给出读数和 `unit`。对于超出范围的读数，`limits` 还会给出该范围的最低值和最高值。
 - `availability`，用于掉线或离线设备：`start` 到 `end` 之间的离线 `spells`。
 - `rate`，用于占满数据库的实体：以 `points` 给出每小时状态的 `count`。
 

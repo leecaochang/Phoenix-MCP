@@ -85,7 +85,7 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 `series` 傳回發現圖表背後的歷史記錄。它的 `kind` 說明是哪種歷史記錄：
 
 - `battery`：每日電量、到空電量的 `projection` 以及 `replacements`。
-- `reading`，用於讀數卡住或不可能的讀數：以 `points` 提供讀數和 `unit`，不可能的讀數還有 `limits`。
+- `reading`，用於讀數卡住或超出常見範圍的讀數：以 `points` 提供讀數和 `unit`。對於超出範圍的讀數，`limits` 還會提供該範圍的最低值和最高值。
 - `availability`，用於斷線或離線裝置：`start` 到 `end` 之間的離線 `spells`。
 - `rate`，用於塞滿資料庫的實體：以 `points` 提供每小時狀態的 `count`。
 

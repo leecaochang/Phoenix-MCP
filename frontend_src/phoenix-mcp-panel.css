@@ -662,7 +662,7 @@
 .phx-guide-contents { list-style: none; margin: 0; padding-left: 0; }
 .phx-guide-contents .phx-guide-contents { padding-left: 16px; }
 .phx-guide-contents li { margin: 4px 0 0; }
-.phx-guide-search { width: 100%; margin: 0 0 10px; }
+.phx-guide-search { width: 100%; }
 .phx-guide-results { list-style: none; margin: 0; padding: 0; }
 .phx-guide-results li + li { margin-top: 10px; }
 /* Recent searches under an empty search field, newest first. */
@@ -1970,6 +1970,24 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
    gap under the title bar and between rows is the same everywhere. */
 .filter-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
 .filter-row input[type="search"] { flex: 1 1 180px; min-width: 0; }
+/* A filter or search box with its clear button: the wrapper takes the box's place in the row. */
+.phx-filter-input { position: relative; display: flex; align-items: center; min-width: 0; }
+.phx-filter-input > input { flex: 1 1 auto; width: 100%; min-width: 0; }
+.phx-filter-input:has(> .phx-filter-clear) > input { padding-inline-end: 28px; }
+.phx-filter-input > input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.phx-filter-clear {
+  position: absolute; inset-inline-end: 5px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--phx-radius-sm);
+  background: none; color: var(--phx-text-2); cursor: pointer;
+}
+.phx-filter-clear:hover { color: var(--phx-text); background: var(--phx-hover); }
+.phx-filter-clear:focus-visible { outline: 2px solid var(--phx-accent); outline-offset: 0; }
+.filter-row > .phx-filter-input { flex: 1 1 0; min-width: 80px; }
+.filter-row > .phx-filter-input.is-search { flex: 1 1 180px; min-width: 0; }
+.tree-filter > .phx-filter-input { flex: 1 1 200px; }
+.phx-find-setting-field > .phx-filter-input { flex: 1; }
+.phx-guide-search-wrap { margin: 0 0 10px; }
 .filter-row .input:not(.input-auto):not(select):not(.phx-number) { flex: 1 1 0; min-width: 80px; width: auto; }
 .filter-row .input-auto { flex: 0 0 auto; }
 .filter-row-right { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
@@ -3613,6 +3631,7 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 }
 .conversation-secondary, .conversation-event time { color: var(--phx-text-2); font-size: 13px; }
 .conversation-toolbar input[type="search"] { min-width: 180px; }
+.conversation-toolbar > .phx-filter-input { min-width: 180px; }
 .conversation-list { border-top: 1px solid var(--phx-border); }
 
 /* An expanded conversation is framed, so where it ends and the next record begins is unmistakable. */
@@ -3675,6 +3694,7 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
   .conversation-nested .conversation-event { padding-right: 0; padding-left: 24px; }
   .conversation-nested .conversation-event > .conversation-icon { left: 0; }
   .conversation-toolbar.filter-row input[type="search"] { flex: 1 1 100%; min-width: 0; }
+  .conversation-toolbar.filter-row > .phx-filter-input { flex: 1 1 100%; min-width: 0; }
 }
 
 /* Recovery stays in Phoenix, with neutral presentation and explicit review. */
@@ -3861,38 +3881,47 @@ section.phx-guide:focus-visible,
 .phx-health-drivers { display: flex; flex-direction: column; gap: 4px; margin: 0; padding-inline-start: 1.2em; }
 .phx-health-finding-ref a { color: var(--phx-accent); text-decoration: none; }
 .phx-health-finding-ref a:hover { text-decoration: underline; text-underline-offset: 2px; }
+/* An entity, device or area named in a finding, and a finding in a list, stay ink like every finding's name,
+   underlined so they still read as links beside plain text. */
+.phx-health-entity-ref a, .phx-health-grid .phx-health-finding-ref a { color: var(--phx-accent); text-decoration: underline; text-underline-offset: 2px; }
 .phx-health-finding-ref .phx-copy { opacity: 0.7; }
 .phx-health-finding-ref .phx-copy:hover, .phx-health-finding-ref .phx-copy:focus-visible { opacity: 1; }
 .phx-health-gone { padding-top: 6px; }
 /* In Health Exclusions' All list, what kind of thing each row is, after its name. */
-.phx-health-exclusion-kind { margin-inline-start: 8px; font-size: 12px; }
-.phx-health-triage, .phx-health-judgement { display: flex; flex-direction: column; gap: 6px; }
-.phx-health-triage p, .phx-health-judgement p { margin: 0; }
+.phx-health-scope-kind { margin-inline-start: 8px; font-size: 12px; }
+.phx-health-triage { display: flex; flex-direction: column; gap: 6px; }
+.phx-health-triage p { margin: 0; }
 .phx-health-sent { max-height: 220px; overflow: auto; font-family: var(--phx-mono); font-size: 12px; background: var(--phx-surface-2); padding: 8px; border-radius: var(--phx-radius-sm); }
 .phx-health-finding-head { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--phx-text-2); }
 .phx-health-finding-head .phx-health-tag { margin-inline-start: 0; color: var(--phx-text); }
-/* The attention callout: the one thing on every finding the eye goes to first, its icon coloured as the severity
-   chip is (High red, Medium amber, Low and Unsure grey) or green when probably fine. */
-.phx-health-attention { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: var(--phx-radius-sm);
-  border: 1px solid color-mix(in srgb, var(--phx-attention, var(--phx-text-2)) 35%, transparent);
-  background: color-mix(in srgb, var(--phx-attention, var(--phx-text-2)) 8%, var(--phx-surface)); }
-.phx-health-attention.is-high { --phx-attention: var(--phx-error); }
-.phx-health-attention.is-medium { --phx-attention: var(--phx-warning); }
-.phx-health-attention.is-fine { --phx-attention: var(--phx-success); }
-.phx-health-attention-icon { flex: none; color: var(--phx-attention, var(--phx-text-2)); }
-.phx-health-attention p { margin: 0; }
-.phx-health-attention-title { font-size: 1.05em; }
-.phx-health-attention-reason { margin-top: 4px !important; }
-/* The step to take: a box of its own in the accent colour, apart from the severity colours, and set off from
-   the attention callout above it. */
-.phx-health-recommended { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; margin-top: 8px;
-  border-radius: var(--phx-radius-sm); border: 1px solid color-mix(in srgb, var(--phx-accent) 30%, transparent);
-  background: color-mix(in srgb, var(--phx-accent) 6%, var(--phx-surface)); }
-.phx-health-recommended p { margin: 0; }
-.phx-health-recommended-icon { flex: none; color: var(--phx-accent); }
+/* The verdict block: the one thing on every finding the eye goes to first, said once. Its word and icon take the
+   severity's colour (High red, Medium amber, Low and Unsure grey) or green when probably fine, over a faint tint
+   of the same; the problem under it is the block's headline. */
+.phx-health-verdict { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: var(--phx-radius-sm);
+  border: 1px solid color-mix(in srgb, var(--phx-verdict, var(--phx-text-2)) 35%, transparent);
+  background: color-mix(in srgb, var(--phx-verdict, var(--phx-text-2)) 8%, var(--phx-surface)); }
+.phx-health-verdict.is-high { --phx-verdict: var(--phx-error); }
+.phx-health-verdict.is-medium { --phx-verdict: var(--phx-warning); }
+.phx-health-verdict.is-fine { --phx-verdict: var(--phx-success); }
+.phx-health-verdict-icon { flex: none; margin-top: 1px; color: var(--phx-verdict, var(--phx-text-2)); }
+.phx-health-verdict-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.phx-health-verdict-label { display: flex; flex-wrap: wrap; font-size: 14px; font-weight: 600; color: var(--phx-verdict, var(--phx-text-2)); }
+.phx-health-verdict-label > span + span::before { content: "\00b7"; margin-inline: 6px; }
+.phx-health-verdict-problem { font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.phx-health-verdict-note { color: var(--phx-text-2); font-size: 14px; }
+.phx-health-verdict-problem + .phx-health-verdict-note { margin-top: 2px !important; }
+/* What to Do, Why and Evidence: a small grey heading with its icon over plain text, no box, so the status
+   block stays the only coloured thing in the window. */
+.phx-health-section { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.phx-health-section-label { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 600; color: var(--phx-text-2); }
+.phx-health-section-label svg { flex: none; }
+.phx-health-section-body { display: flex; flex-direction: column; gap: 6px; }
+/* The name with what identifies it (area, version, an update waiting) on one quiet line under it. */
+.phx-health-identity { display: flex; flex-direction: column; gap: 2px; }
+.phx-health-identity-facts { display: flex; flex-wrap: wrap; color: var(--phx-text-2); font-size: 14px; }
+.phx-health-identity-facts > span + span::before { content: "\00b7"; margin-inline: 6px; }
 .phx-health-finding-name { margin: 0; font-size: 1.1em; }
-/* Finding Details fills its window: the toolbar, then the finding, whose lists (.phx-health-grid) give up
-   height first and scroll inside themselves, so the window itself scrolls only when even they can shrink no more. */
+/* Finding Details fills its window: the toolbar, then the finding, whose text and evidence columns each scroll on their own. */
 .phx-health-details { display: flex; flex-direction: column; height: 100%; min-height: 0; container-type: inline-size; }
 .phx-health-details > .phx-window-toolbar { flex: none; }
 /* The finding's severity and category, with Previous and Next Record at the window's top right. */
@@ -3900,67 +3929,85 @@ section.phx-guide:focus-visible,
   padding-top: 8px; margin-bottom: 8px; }
 .phx-health-details-bar > .phx-health-finding-head { margin: 0; }
 .phx-health-details > .phx-health-finding { flex: 1 1 auto; min-height: 0; }
-.phx-health-finding-text { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-height: 0; min-width: 0; }
+.phx-health-finding-text { display: flex; flex-direction: column; gap: 14px; flex: 1 1 auto; min-height: 0; min-width: 0; }
 .phx-health-finding-text > * { flex-shrink: 0; }
-.phx-health-finding-text > .phx-health-grid { flex: 0 1 auto; min-height: 5.5em; }
-/* With a chart: text two thirds, chart the right third at the top; a window too narrow for that stacks them. */
-.phx-health-finding.has-chart { flex-direction: row; align-items: stretch; gap: 20px; }
-.phx-health-finding.has-chart > .phx-health-finding-text { flex: 2 1 0; }
-.phx-health-finding-chart { flex: 1 1 0; align-self: flex-start; min-width: 0; max-height: 100%; display: flex; flex-direction: column; min-height: 0; }
+/* Text and evidence side by side, each scrolling on its own, split at --phx-split (the text's share, half unless the
+   divider was dragged); with nothing to show, the evidence column and its divider hide and the text takes the window.
+   A window too narrow for two readable columns (a table needs room for its columns) stacks them, the evidence below. */
+.phx-health-finding.has-evidence { flex-direction: row; align-items: stretch; gap: 0; }
+.phx-health-finding.has-evidence > .phx-health-finding-text { flex: var(--phx-split, 0.5) 1 0; overflow-y: auto; }
+.phx-health-finding-evidence { flex: calc(1 - var(--phx-split, 0.5)) 1 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.phx-health-finding-evidence:has(> .phx-health-evidence-body:empty),
+.phx-health-split:has(+ .phx-health-finding-evidence > .phx-health-evidence-body:empty) { display: none; }
+/* With no evidence the text takes the whole width, whatever share the divider was left at. */
+.phx-health-finding.has-evidence:has(> .phx-health-finding-evidence > .phx-health-evidence-body:empty) > .phx-health-finding-text { flex: 1 1 0; }
+/* The divider: a hairline in a grab area wide enough to hit, darker under the pointer, while dragged and when focused. */
+.phx-health-split { position: relative; flex: none; width: 13px; margin-inline: 4px; cursor: col-resize; touch-action: none; }
+.phx-health-split::after { content: ""; position: absolute; top: 0; bottom: 0; left: 6px; width: 1px; background: var(--phx-divider); transition: background-color 150ms ease, width 150ms ease, left 150ms ease; }
+.phx-health-split:hover::after, .phx-health-split:active::after, .phx-health-split:focus-visible::after { left: 5px; width: 3px; background: var(--phx-text-2); }
+.phx-health-split:focus-visible { outline: 2px solid var(--phx-focus); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .phx-health-split::after { transition: none; } }
+.phx-health-evidence-body { display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+/* The column scrolls as a whole, so nothing in it shrinks: a chart keeps its height above a long grid. */
+.phx-health-evidence-body > * { flex-shrink: 0; }
+.phx-health-affects { display: flex; flex-direction: column; gap: 4px; }
+.phx-health-finding-chart { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 /* The chart's column never grows past the window: an open data table shrinks into the room left and scrolls. */
 .phx-health-finding-chart > .phx-health-chart { flex: 0 1 auto; min-height: 0; }
 .phx-health-chart > :not(.phx-health-chart-table) { flex-shrink: 0; }
 .phx-health-chart-table { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
 .phx-health-chart-toggle { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; padding: 2px 0; border: none; background: none; color: inherit; font: inherit; cursor: pointer; }
 .phx-health-chart-toggle:focus-visible { outline: 2px solid var(--phx-focus); outline-offset: 2px; }
-/* A radio finding's measurements, behind their Details toggle. */
-.phx-health-evidence-details { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
-.phx-health-chart-table > .phx-health-grid { flex: 0 1 auto; min-height: 4.5em; }
 /* Widened: the chart alone across the window, below the toolbar. */
 .phx-health-finding.is-chart-wide > .phx-health-finding-text,
+.phx-health-finding.is-chart-wide > .phx-health-split,
+.phx-health-finding.is-chart-wide .phx-health-finding-evidence > .phx-health-section-label,
+.phx-health-finding.is-chart-wide .phx-health-evidence-body > :not(.phx-health-finding-chart),
 .phx-health-finding.is-chart-wide .phx-health-chart-table { display: none; }
-.phx-health-finding.is-chart-wide > .phx-health-finding-chart { flex: 1 1 auto; align-self: stretch; }
+.phx-health-finding.is-chart-wide > .phx-health-finding-evidence { flex: 1 1 auto; }
+.phx-health-finding.is-chart-wide .phx-health-finding-chart { flex: 1 1 auto; align-self: stretch; }
 /* The plot as tall as the room left, its width following the chart's shape, so the hover tip still lines up. */
 .phx-health-finding.is-chart-wide .phx-health-chart { flex: 1 1 auto; }
 .phx-health-finding.is-chart-wide .phx-health-chart-plot { flex: 1 1 auto; min-height: 8em; width: fit-content; max-width: 100%; margin-inline: auto; }
 .phx-health-finding.is-chart-wide .phx-health-chart-plot svg { width: auto; max-width: 100%; height: 100%; }
 .phx-health-chart-plot svg.is-narrow { cursor: zoom-in; }
 .phx-health-chart-plot svg.is-wide { cursor: zoom-out; }
-@container (max-width: 560px) {
-  .phx-health-finding.has-chart { flex-direction: column; }
-  .phx-health-finding.has-chart > .phx-health-finding-text, .phx-health-finding-chart { flex: none; align-self: stretch; }
+@container (max-width: 720px) {
+  .phx-health-finding.has-evidence { flex-direction: column; overflow-y: auto; }
+  .phx-health-finding.has-evidence > .phx-health-finding-text, .phx-health-finding-evidence { flex: none; overflow-y: visible; }
+  .phx-health-split { display: none; }
+  .phx-health-finding-evidence { padding: 14px 0 0; border-top: 1px solid var(--phx-divider); }
+  .phx-health-evidence-body { overflow-y: visible; }
 }
-.phx-health-grid { display: grid; align-content: start; overflow-y: auto;
-  border: 1px solid var(--phx-divider); border-radius: var(--phx-radius-sm); }
-.phx-health-grid-row { display: contents; }
-.phx-health-grid-row > span { padding: 5px 10px; border-bottom: 1px solid var(--phx-divider); }
-.phx-health-grid-row > span:first-child { padding-inline-end: 34px; }
-.phx-health-grid-row:last-child > span { border-bottom: none; }
-.phx-health-grid.is-labelled .phx-health-grid-row > span:first-child { color: var(--phx-text-2); }
-.phx-health-grid-head > span { position: sticky; top: 0; z-index: 1; background: var(--phx-surface); font-weight: 600; color: var(--phx-text-2); }
-.phx-health-grid.is-numeric .phx-health-grid-row > span:not(:first-child) { text-align: end; font-variant-numeric: tabular-nums; }
+/* A Finding Details list: the panel's own table in a hairline box, its columns fitted to the width there is. */
+.phx-health-grid { min-width: 0; border: 1px solid var(--phx-divider); border-radius: var(--phx-radius-sm); }
+.phx-health-grid .phx-table tbody tr:last-child > td { border-bottom: none; }
+.phx-health-grid .phx-table td.is-label { color: var(--phx-text-2); }
+.phx-health-grid .phx-table td.is-numeric { text-align: end; font-variant-numeric: tabular-nums; }
 /* A long list's label, above its grid, in the evidence list's label colour. */
-.phx-health-grid-label { margin: 0; color: var(--phx-text-2); font-size: 0.92em; }
+.phx-health-grid-label { margin: 0; color: var(--phx-text-2); font-size: 14px; }
 /* Each missing entity's candidates as a group of their own, set apart from the one before. */
 .phx-health-replacement-group { display: flex; flex-direction: column; gap: 4px; }
 .phx-health-replacement-group + .phx-health-replacement-group { margin-top: 10px; }
-.phx-health-chart-table .phx-health-grid { margin-top: 6px; font-size: 11px; overflow-x: auto; }
-.phx-health-grid.is-numeric .phx-health-grid-row > span { padding: 4px; }
-.phx-health-grid.is-numeric .phx-health-grid-row > span:first-child { padding-inline: 6px 10px; }
-.phx-health-grid:focus-visible { outline: 2px solid var(--phx-focus); outline-offset: 1px; }
-.phx-health-tag { margin-inline-start: 8px; padding: 0 6px; border-radius: 9px; background: var(--phx-accent-lt); font-size: 0.85em; }
+.phx-health-chart-table .phx-health-grid { margin-top: 6px; }
+.phx-health-tag { margin-inline-start: 8px; padding: 0 6px; border-radius: 9px; background: var(--phx-accent-lt); font-size: 14px; }
+.phx-health-tag.is-attention { background: var(--phx-warning-bg); color: var(--phx-warning); font-weight: 600; }
 /* The item's icon beside its name in Finding Details: as tall as the name's letters, brand images kept whole. */
 .phx-item-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.3em; height: 1.3em; margin-inline-end: 4px; color: var(--phx-text-2); --mdc-icon-size: 1.3em; }
 .phx-item-icon img { width: 100%; height: 100%; object-fit: contain; }
 .phx-health-finding-name .phx-health-finding-ref { gap: 6px; }
 .phx-health-finding p { margin: 0; }
-.phx-health-evidence { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; font-size: 0.92em; }
+.phx-health-evidence { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+/* A long value (a list, a log excerpt, a crash's frames) under a bold heading of its own, the full width below it. */
+.phx-health-evidence-block { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.phx-health-evidence-heading { margin: 0; font-size: 14px; font-weight: 600; color: var(--phx-text); }
 /* Each label-and-value pair joins the list's two columns; anything inside a value (a grid) keeps its own box. */
 .phx-health-evidence > div { display: contents; }
-.phx-health-evidence dt { color: var(--phx-text-2); }
+/* Every evidence label reads the same, beside a short value or over a long one: the block heading's bold. */
+.phx-health-evidence dt { font-size: 14px; font-weight: 600; color: var(--phx-text); }
 .phx-health-evidence dd { margin: 0; overflow-wrap: anywhere; }
 .phx-health-evidence ul { margin: 0; padding-left: 18px; }
-.phx-health-sample { margin: 0 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--phx-mono); font-size: 0.92em; }
+.phx-health-sample { margin: 0 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--phx-mono); font-size: 14px; }
 .phx-health-consent { margin: 0 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 .phx-health-chart { margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .phx-health-chart-title { font-weight: 600; }
@@ -3979,6 +4026,8 @@ section.phx-guide:focus-visible,
 /* A device's days, one row each: the hours it was watched, each offline spell marked in the chart colour. */
 .phx-chart-online { fill: var(--phx-divider); }
 .phx-chart-offline { fill: var(--phx-accent); }
+/* A spell a drop-out finding didn't count (too long, or outside its scan's week) stays visible but quieter. */
+.phx-chart-offline.is-other { fill: var(--phx-line-strong); }
 .phx-chart-offline.is-focus { stroke: var(--phx-text); stroke-width: 1.5; }
 .phx-chart-bar { fill: var(--phx-accent); }
 .phx-chart-axis-small { font-size: 9px; }
@@ -3991,15 +4040,9 @@ section.phx-guide:focus-visible,
 .phx-health-plan label { display: flex; gap: 8px; align-items: center; }
 /* Health Checkup settings: each group under its own title, ruled off from the one before. */
 .phx-health-settings-body > .phx-settings-section { border-top: 1px solid var(--phx-divider); padding-top: 12px; margin-top: 12px; }
-/* Usual sign-in places: one line per row, the text cut short with an ellipsis, its buttons at the right. */
+/* Usual sign-in places: the grid, Forget all below it at the right; a Forget asking again holds two buttons. */
 .phx-health-places { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-.phx-health-places-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; }
-.phx-health-places-text { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.phx-health-places-row > .phx-section-title { margin: 0; }
-.phx-health-places-row > :not(.phx-health-places-text) { flex: none; }
 .phx-health-places-ask { display: inline-flex; gap: 6px; }
-.phx-health-places ul { margin: 4px 0 0; padding-left: 18px; }
-.phx-health-places li { margin: 2px 0; }
 .phx-health-places-all { display: flex; justify-content: flex-end; }
 /* A fix queued from a finding: what waits, and the way to it. */
 .phx-health-queued { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 6px; background: var(--phx-info-bg); }
@@ -4012,4 +4055,12 @@ section.phx-guide:focus-visible,
 .phx-health-progress li.phx-health-progress-done > svg { color: var(--phx-success); }
 .phx-health-progress li.phx-health-progress-timed_out > svg { color: var(--phx-warning); }
 .phx-health-progress li.phx-health-progress-failed > svg { color: var(--phx-error); }
-.phx-health-exclusions .filter-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.phx-health-scope .filter-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.phx-health-scope-more { align-self: flex-start; margin-top: 8px; }
+
+/* Finding Details: no text below the prose size (14px), outside its toolbar and buttons. Shared pieces drawn in it
+   (tables, notes, an update's warnings and release notes, a chart's tip, empty messages) are raised here. */
+.phx-health-details .phx-table, .phx-health-details .phx-table th,
+.phx-health-details .conversation-secondary, .phx-health-details .audit-empty, .phx-health-empty,
+.phx-health-details .mesa-preview-warnings, .phx-health-details .phx-markdown,
+.phx-health-details .phx-copy-failed, .phx-health-details .phx-chart-tooltip { font-size: 14px; }

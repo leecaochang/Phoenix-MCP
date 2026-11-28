@@ -5,7 +5,7 @@ Your Health access, the scan, and a short account of what the last scan found.
 
 ## Health access {#access}
 
-The Health agent needs Health access to read the home and propose fixes. When your access is off, **{{label:health.scanStart}}** and **{{label:health.askAgent}}** first ask you to start it with **{{label:health.consentAgree}}**.
+The Health agent needs Health access to read the home and propose fixes. When your access is off, **{{label:health.scanStart}}** and **{{label:health.toolAsk}}** first ask you to start it with **{{label:health.consentAgree}}**.
 
 The agent can fix only findings of the current scan, using each finding's own fix, and every fix waits for your approval.
 

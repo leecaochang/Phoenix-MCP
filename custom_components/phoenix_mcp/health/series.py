@@ -6,7 +6,9 @@ Three kinds besides a battery's daily levels (``admin/health.py``):
   mean, minimum and maximum when there are more than ``MAX_POINTS``. An impossible reading carries the
   physical range of its device class in the sensor's own unit.
 - ``availability``: when a device's entity was offline over ``AVAILABILITY_DAYS``, for drop-outs and an
-  offline device, as spells from going unavailable to the next real state.
+  offline device, as spells from going unavailable to the next real state. For drop-outs, each spell the
+  scan counted is marked ``counted``: the same rule (``silence.drop_outs``) at the moment the scan counted,
+  so the chart's longer window and later end never change the number the finding states.
 - ``rate``: how many state rows an entity wrote in each hour of the last ``RATE_DAYS``, for a chatty
   entity, counted by the database one hour at a time.
 
@@ -24,6 +26,7 @@ from homeassistant.core import HomeAssistant, State
 
 from ..recorder_queries import state_rows_by_hour
 from .plausible import PLAUSIBLE_RANGES
+from .silence import drop_outs
 
 READING_DAYS = 14
 AVAILABILITY_DAYS = 14
@@ -128,6 +131,19 @@ def offline_spells(states: list[State], now: datetime, start: datetime) -> list[
     return spells
 
 
+def counted_spells(states: list[State], finding: dict[str, Any]) -> set[tuple[datetime, datetime]]:
+    """The spells a drop-out finding counted, as (went offline, came back); none for a scan before they were timed."""
+    stamp = (finding.get("evidence") or {}).get("counted_at")
+    try:
+        counted_at = datetime.fromisoformat(stamp) if isinstance(stamp, str) else None
+    except ValueError:
+        counted_at = None
+    if finding.get("problem") != "device_drop_outs" or counted_at is None:
+        return set()
+    found = drop_outs([(state.last_changed, state.state) for state in states], now=counted_at)
+    return set(found.spells) if found is not None else set()
+
+
 def hour_starts(now: datetime, days: int) -> list[datetime]:
     """The start of each whole hour in the window, oldest first, the current partial hour last."""
     current = now.replace(minute=0, second=0, microsecond=0)
@@ -155,8 +171,13 @@ async def finding_series(hass: HomeAssistant, finding: dict[str, Any], now: date
     start = now - timedelta(days=days)
     states = await instance.async_add_executor_job(_history, hass, entity_id, start, now)
     if kind == "availability":
+        spells = offline_spells(states, now, start)
+        counted = counted_spells(states, finding)
+        for spell in spells:
+            if spell["end"] is not None and (datetime.fromisoformat(spell["start"]), datetime.fromisoformat(spell["end"])) in counted:
+                spell["counted"] = True
         return {"kind": kind, "entity_id": entity_id, "start": start.isoformat(), "end": now.isoformat(),
-                "spells": offline_spells(states, now, start), "points": [{"t": start.isoformat()}]}
+                "spells": spells, "points": [{"t": start.isoformat()}]}
     current = hass.states.get(entity_id)
     attributes = current.attributes if current is not None else {}
     unit = attributes.get("unit_of_measurement")

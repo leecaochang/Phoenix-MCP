@@ -32,7 +32,7 @@ Phoenix 只在你的整合和設定檔中尋找運作時間監控。如果你使
 
 如果自訂整合取代了內建整合，這通常是你刻意的選擇。該發現會連結到內建整合的頁面，並說明兩者是否有共同的程式碼擁有者，讓你判斷它們是否屬於同一個專案。
 
-只要取代它的整合還安裝著，Home Assistant 對內建整合的修正就不會送達你這裡。要保留這個取代，請在[{{label:health.exclusionsTitle}}](guide:window.healthExclusions)中排除它，讓掃描略過它。
+只要取代它的整合還安裝著，Home Assistant 對內建整合的修正就不會送達你這裡。要保留這個取代，請在[{{label:health.scopeTitle}}](guide:window.healthScope)中關閉它的開關。之後每次掃描都會略過該整合及其包含的所有內容。
 
 作者不再維護某個存放庫，或它違反商店規則時，商店會將其移除。它仍然安裝著，但不再取得修正，因此該發現列為「{{label:health.severityMedium}}」，並附上商店的理由。
 

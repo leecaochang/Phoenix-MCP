@@ -16,7 +16,7 @@ import { ApprovalsListWindow, RequestDetailsWindow, ReviewWindow } from "../view
 import { AuditView } from "../views/AuditView";
 import { ChangesListWindow, ComparisonWindow, ItemHistoryWindow } from "../views/ChangesView";
 import { ConversationsView } from "../views/ConversationsView";
-import { HealthDetailsWindow, HealthExclusionsWindow, HealthFindingsWindow, HealthIgnoredWindow, HealthSummaryWindow } from "../views/HealthView";
+import { HealthDetailsWindow, HealthScopeWindow, HealthFindingsWindow, HealthIgnoredWindow, HealthSummaryWindow } from "../views/HealthView";
 import { AdvisoryWindow, MesaProfilesWindow, ProfileEditorWindow, SuggestedProfilesWindow } from "../views/MesaWindows";
 import type { MesaFindings } from "./mesa";
 import { SETTINGS_WINDOW_TITLE_KEYS } from "./settingsIndex";
@@ -71,7 +71,7 @@ export const WINDOW_TITLE_KEYS = {
   healthFindings: "health.findings",
   healthDetails: "health.detailsTitle",
   healthIgnored: "health.ignoredTitle",
-  healthExclusions: "health.exclusionsTitle",
+  healthScope: "health.scopeTitle",
   agentChat: "agentchat.title",
   attention: "attention.title",
   notifications: "notifications.title",
@@ -294,9 +294,9 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     labelKey: "health.workspace",
     helpKey: "help.wsHealth",
     icon: "health",
-    windows: ["healthSummary", "healthFindings", "healthDetails", "healthIgnored", "healthExclusions", "settingsHealth", "attention"],
+    windows: ["healthSummary", "healthFindings", "healthDetails", "healthIgnored", "healthScope", "settingsHealth", "attention"],
     // Health Summary on the left at full height and a third of the width; Findings over Finding
-    // Details on the right, half the height each. Ignored Findings, Health Exclusions and the Health
+    // Details on the right, half the height each. Ignored Findings, Checkup Scope and the Health
     // Checkup settings open floating from Findings' tools.
     arrange: (api, add) => {
       add("healthSummary");
@@ -308,16 +308,16 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     heights: { healthFindings: 500, healthDetails: 500 },
     closedAt: {
       healthIgnored: { neighbor: "", side: "bottom", host: "float" },
-      healthExclusions: { neighbor: "", side: "bottom", host: "float" },
+      healthScope: { neighbor: "", side: "bottom", host: "float" },
       settingsHealth: { neighbor: "", side: "bottom", host: "float" },
     },
-    toolWindows: ["healthIgnored", "healthExclusions", "settingsHealth"],
+    toolWindows: ["healthIgnored", "healthScope", "settingsHealth"],
     floatWidths: { settingsHealth: 520 },
     // Every Health window shows its buttons' names, also when the toolbar shows icons only.
-    labels: ["healthSummary", "healthFindings", "healthDetails", "healthIgnored", "healthExclusions", "settingsHealth"],
+    labels: ["healthSummary", "healthFindings", "healthDetails", "healthIgnored", "healthScope", "settingsHealth"],
     // The floating windows are as tall as what they hold, up to the workspace's own height.
-    contentWindows: ["healthIgnored", "healthExclusions", "settingsHealth"],
-    contentMax: { healthIgnored: 1, healthExclusions: 1, settingsHealth: 1 },
+    contentWindows: ["healthIgnored", "healthScope", "settingsHealth"],
+    contentMax: { healthIgnored: 1, healthScope: 1, settingsHealth: 1 },
     // 2: Summary on the left at full height; Findings over Finding Details on the right.
     layoutVersion: 2,
     fit: true,
@@ -655,7 +655,7 @@ export const WINDOW_CONTENT: Record<WindowId, FunctionComponent> = {
   healthFindings: HealthFindingsWindow,
   healthDetails: HealthDetailsWindow,
   healthIgnored: HealthIgnoredWindow,
-  healthExclusions: HealthExclusionsWindow,
+  healthScope: HealthScopeWindow,
   agentChat: ChatDockWindow,
   attention: AttentionContent,
   notifications: NotificationsWindow,

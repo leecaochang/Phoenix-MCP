@@ -15,6 +15,7 @@ import json
 import math
 import os
 import re
+from types import MappingProxyType
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntryState
@@ -81,12 +82,13 @@ _WEEK = timedelta(days=7)
 # The crashing thread's frames, most recent first, up to the line that closes the thread's block.
 _CRASH_THREAD = re.compile(r"(?m)^Current thread [^\n]*\n((?:[ \t]+[^\n]*\n?)+)")
 _CRASH_FRAMES = 20
-# Other readings of a device whose sensor reports a problem: what the sensor itself cannot say.
+# Other readings of a device that reports a problem: what the report itself cannot say.
 _PROBLEM_READINGS = 12
 
 
-def _hours(delta: timedelta) -> int:
-    return max(0, int(delta.total_seconds() // 3600))
+def _hours(delta: timedelta) -> float:
+    """How long, in hours to three decimals: the panel says a part hour in minutes, never "one minute" for 40."""
+    return max(0.0, round(delta.total_seconds() / 3600, 3))
 
 
 def _float(value: Any) -> float | None:
@@ -228,15 +230,22 @@ async def devices(ctx: ScanContext) -> list[Finding]:
             continue
         by_device.setdefault(entry.device_id, []).append(state)
     grace = timedelta(minutes=ctx.settings.offline_grace_minutes)
-    offline: dict[str, tuple[Any, datetime, list[State]]] = {}
+    candidates: dict[str, list[State]] = {}
     for device_id, states in by_device.items():
         ctx.cover("devices").checked += 1
         if any(item.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN) for item in states):
             continue
         down = [item for item in states if item.state == STATE_UNAVAILABLE]
-        if not down:
-            continue  # all unknown: can't tell
-        since = min(item.last_changed for item in down)
+        if down:  # all unknown: can't tell
+            candidates[device_id] = down
+    # A restart resets last_changed, so a device down for days would read as down since the restart, and its
+    # grace would start again. The recorder knows when the unbroken offline run began.
+    history = await _significant_history(
+        ctx, [item.entity_id for down in candidates.values() for item in down], ctx.now - timedelta(days=_HISTORY_DAYS))
+    offline: dict[str, tuple[Any, datetime, list[State]]] = {}
+    for device_id, down in candidates.items():
+        since = min(_state_since(_history_rows(history.get(item.entity_id, [])), STATE_UNAVAILABLE, item.last_changed)
+                    for item in down)
         limit = grace * 4 if _device_has_battery(ctx, device_id) else grace
         device = ctx.devices.async_get(device_id)
         if device is None or ctx.now - since < limit:
@@ -328,6 +337,19 @@ def _silence_candidates(ctx: ScanContext) -> dict[str, State]:
     return {state.entity_id: state for device_id, (_rank, state) in chosen.items() if device_id not in offline}
 
 
+def _held_since(rows: list[tuple[datetime, str]], value: float, fallback: datetime) -> datetime:
+    """When the sensor began reading this value, walking back through its history; a spell it could not be read,
+    such as a restart, does not end the run. Without history it is the live state's own time."""
+    since = fallback
+    for when, raw in sorted(rows, key=lambda row: row[0], reverse=True):
+        if raw in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            continue
+        if _float(raw) != value:
+            break
+        since = min(since, when)
+    return since
+
+
 def _history_rows(rows: list[Any]) -> list[tuple[datetime, str]]:
     out: list[tuple[datetime, str]] = []
     for row in rows:
@@ -375,7 +397,9 @@ async def silent(ctx: ScanContext) -> list[Finding]:
             findings.append(Finding(
                 "silent", "device_drop_outs", "medium", "device", object_id, name,
                 params={"count": len(spells.spells)}, area=area, manual="device_visit",
-                evidence={"entity_id": entity_id, "spells": [[a.isoformat(), b.isoformat()] for a, b in spells.spells[:10]]},
+                # When the spells were counted, so the chart can mark the same ones in its longer, later window.
+                evidence={"entity_id": entity_id, "spells": [[a.isoformat(), b.isoformat()] for a, b in spells.spells[:10]],
+                          "counted_at": ctx.now.isoformat()},
             ))
             continue
         recent = state.last_reported >= ctx.now - timedelta(hours=6)
@@ -389,11 +413,15 @@ async def silent(ctx: ScanContext) -> list[Finding]:
         value = _float(state.state)
         device_class = state.attributes.get("device_class")
         if value is not None and impossible_reading(device_class, value, state.attributes.get("unit_of_measurement")):
-            # Ovens, probes and nozzles also report temperature, so this stays Low and ignorable.
+            # Ovens, probes and nozzles also report temperature, so this stays Low and ignorable. How long
+            # the value has held tells the review an oven in use from a probe stuck or left on for days; it is
+            # read from the recorded history, since a restart resets last_changed.
+            held = _held_since(rows, value, state.last_changed)
             findings.append(Finding(
                 "silent", "reading_impossible", "low", "entity", entity_id, state.name,
                 params={"value": state.state, "unit": state.attributes.get("unit_of_measurement"),
-                        "device_class": device_class}, area=area, manual="device_visit",
+                        "device_class": device_class, "hours": _hours(ctx.now - held)},
+                area=area, since=held.isoformat(), manual="device_visit",
             ))
     return findings
 
@@ -525,36 +553,110 @@ async def _daily_statistics(ctx: ScanContext, statistic_ids: list[str], start: d
 
 # Reported problems --------------------------------------------------------------------------
 
+# Binary sensor classes whose "on" is an alarm: the finding, its severity and the step.
+_ALARM_CLASSES: MappingProxyType[str, tuple[str, str, str]] = MappingProxyType({
+    # Smoke may mean a fire; carbon monoxide can be neither seen nor smelled: each has its own safety step.
+    "smoke": ("smoke_detected", "high", "check_for_smoke"),
+    "carbon_monoxide": ("co_detected", "high", "check_for_gas"),
+    "gas": ("gas_detected", "high", "check_for_gas"),
+    "moisture": ("water_detected", "high", "check_for_alarm"),
+    "safety": ("unsafe_reported", "high", "check_for_alarm"),
+    "tamper": ("tamper_detected", "medium", "check_tamper"),
+})
+# States Home Assistant defines as a fault or an alarm, whatever the home: the finding, its severity and the step.
+_FAULT_STATES: MappingProxyType[tuple[str, str], tuple[str, str, str]] = MappingProxyType({
+    ("lock", "jammed"): ("lock_jammed", "high", "clear_jam"),
+    ("alarm_control_panel", "triggered"): ("alarm_triggered", "high", "check_alarm_panel"),
+    ("siren", STATE_ON): ("siren_on", "medium", "turn_off_siren"),
+    ("vacuum", "error"): ("device_error", "medium", "clear_device_error"),
+    ("lawn_mower", "error"): ("device_error", "medium", "clear_device_error"),
+})
+# States a device passes through in seconds or minutes. Held past _STUCK_AFTER, the change stopped partway:
+# power or connection lost mid-move, or a stalled motor. A lock stuck locking may be unlocked, so it ranks high.
+_PASSING_STATES: MappingProxyType[str, frozenset[str]] = MappingProxyType({
+    "lock": frozenset({"locking", "unlocking", "opening"}),
+    "cover": frozenset({"opening", "closing"}),
+    "valve": frozenset({"opening", "closing"}),
+    "alarm_control_panel": frozenset({"arming", "disarming", "pending"}),
+    "vacuum": frozenset({"returning"}),
+    "lawn_mower": frozenset({"returning"}),
+})
+_STUCK_AFTER = timedelta(hours=1)
+_REPORTING_DOMAINS = ("binary_sensor", "lock", "alarm_control_panel", "siren", "vacuum", "lawn_mower", "cover", "valve")
+
+
+def _watched(state: State) -> bool:
+    """Whether this section reads the state at all: a problem or alarm sensor, or a device of a watched domain."""
+    if state.domain != "binary_sensor":
+        return state.domain in _REPORTING_DOMAINS
+    device_class = state.attributes.get("device_class")
+    return device_class == "problem" or device_class in _ALARM_CLASSES
+
+
+def _reported(state: State) -> tuple[str, str, str] | None:
+    """What a state says is wrong with its device, as (problem, severity, step), or None.
+
+    A problem sensor's severity is left empty: it follows how long the sensor has been on.
+    """
+    if state.domain == "binary_sensor":
+        if state.state != STATE_ON:
+            return None
+        device_class = state.attributes.get("device_class")
+        if device_class == "problem":
+            return ("problem_reported", "", "open_in_ha")
+        return _ALARM_CLASSES.get(str(device_class))
+    found = _FAULT_STATES.get((state.domain, state.state))
+    if found is not None:
+        return found
+    if state.state in _PASSING_STATES.get(state.domain, ()):
+        return ("state_stuck", "high", "clear_jam") if state.domain == "lock" else ("state_stuck", "medium", "device_visit")
+    return None
+
+
 async def problems(ctx: ScanContext) -> list[Finding]:
-    """Integrations' own fault reports: problem-class binary sensors that are on."""
-    reporting = []
-    for state in ctx.states("binary_sensor"):
-        if state.attributes.get("device_class") != "problem":
-            continue
-        ctx.cover("problems").checked += 1
-        if state.state == STATE_ON:
-            reporting.append(state)
-    # A restart resets last_changed, so how long a sensor has reported comes from the recorder.
-    history = await _significant_history(ctx, [state.entity_id for state in reporting], ctx.now - timedelta(days=_HISTORY_DAYS))
+    """What devices report about themselves: faults, alarms, jams, errors and changes stuck partway.
+
+    MESA Prohibited devices are read too, so the administrator hears of a jammed lock or a smoke alarm
+    the agent may not see; their findings are kept from the agent.
+    """
+    reporting: list[tuple[State, tuple[str, str, str], bool]] = []
+    for domain in _REPORTING_DOMAINS:
+        for state in ctx.states(domain):
+            if _watched(state):
+                ctx.cover("problems").checked += 1
+                if (found := _reported(state)) is not None:
+                    reporting.append((state, found, False))
+    for state in ctx.prohibited_states():
+        if _watched(state) and (found := _reported(state)) is not None:
+            reporting.append((state, found, True))
+    # A restart resets last_changed, so how long a state has held comes from the recorder.
+    history = await _significant_history(ctx, [state.entity_id for state, _, _ in reporting], ctx.now - timedelta(days=_HISTORY_DAYS))
     findings = []
-    for state in reporting:
-        first = _on_since(_history_rows(history.get(state.entity_id, [])), state.last_changed)
+    for state, (problem, severity, manual), hidden in reporting:
+        first = _state_since(_history_rows(history.get(state.entity_id, [])), state.state, state.last_changed)
         age = ctx.now - first
+        if problem == "state_stuck" and age < _STUCK_AFTER:
+            continue
+        if problem == "problem_reported":
+            severity = "high" if age > _DAY else "medium"
+        params: dict[str, Any] = {"hours": _hours(age)}
+        if problem == "state_stuck":
+            params["state"] = state.state
         findings.append(Finding(
-            "problems", "problem_reported", "high" if age > _DAY else "medium", "entity", state.entity_id,
-            state.name, params={"hours": _hours(age)}, area=ctx.area_name(state.entity_id),
-            since=first.isoformat(), evidence=_problem_context(ctx, state), manual="open_in_ha",
+            "problems", problem, severity, "entity", state.entity_id, state.name, params=params,
+            area=ctx.area_name(state.entity_id), since=first.isoformat(), evidence=_problem_context(ctx, state),
+            manual=manual, agent_hidden=hidden,
         ))
     return findings
 
 
-def _on_since(rows: list[tuple[datetime, str]], fallback: datetime) -> datetime:
-    """When the newest unbroken run of "on" began; a restart's own "on" row does not break it."""
+def _state_since(rows: list[tuple[datetime, str]], value: str, fallback: datetime) -> datetime:
+    """When the newest unbroken run of ``value`` began; a restart's unavailable or unknown rows do not break it."""
     first = fallback
-    for when, value in reversed(rows):
-        if value == STATE_ON:
+    for when, row in reversed(rows):
+        if row == value:
             first = min(first, when)
-        elif value not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+        elif row not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             break
     return first
 
@@ -1547,12 +1649,17 @@ async def prohibited(ctx: ScanContext) -> list[Finding]:
     """Offline and battery problems of Prohibited entities, never handed to the agent."""
     findings = []
     grace = timedelta(minutes=ctx.settings.offline_grace_minutes)
-    for state in ctx.prohibited_states():
-        if state.state == STATE_UNAVAILABLE and ctx.now - state.last_changed > grace:
+    states = list(ctx.prohibited_states())
+    down = [state.entity_id for state in states if state.state == STATE_UNAVAILABLE]
+    history = await _significant_history(ctx, down, ctx.now - timedelta(days=_HISTORY_DAYS))
+    for state in states:
+        since = (_state_since(_history_rows(history.get(state.entity_id, [])), STATE_UNAVAILABLE, state.last_changed)
+                 if state.state == STATE_UNAVAILABLE else state.last_changed)
+        if state.state == STATE_UNAVAILABLE and ctx.now - since > grace:
             findings.append(Finding(
                 "devices", "protected_offline", "high", "entity", state.entity_id, state.name,
-                params={"hours": _hours(ctx.now - state.last_changed)}, area=ctx.area_name(state.entity_id),
-                since=state.last_changed.isoformat(), manual="device_visit", agent_hidden=True))
+                params={"hours": _hours(ctx.now - since)}, area=ctx.area_name(state.entity_id),
+                since=since.isoformat(), manual="device_visit", agent_hidden=True))
         elif state.attributes.get("device_class") == "battery":
             level = _float(state.state)
             low = (state.domain == "binary_sensor" and state.state == STATE_ON) or (level is not None and level <= 20)

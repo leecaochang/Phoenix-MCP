@@ -85,7 +85,7 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 `series` answers the history behind a finding's chart. Its `kind` says which history it is:
 
 - `battery`: the daily levels, the `projection` to the empty level, and `replacements`.
-- `reading`, for a stuck or impossible reading: the readings as `points` with `unit`, and `limits` for an impossible one.
+- `reading`, for a stuck reading or one outside the usual range: the readings as `points` with `unit`. For a reading outside the range, `limits` also gives the range's lowest and highest values.
 - `availability`, for drop-outs or an offline device: the offline `spells` between `start` and `end`.
 - `rate`, for an entity that fills the database: `points` with the `count` of states in each hour.
 

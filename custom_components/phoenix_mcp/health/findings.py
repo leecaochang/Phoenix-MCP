@@ -21,6 +21,7 @@ MANUAL_REASONS = frozenset({
     "check_zigbee2mqtt", "backup_set_up", "backup_turn_on", "backup_check_schedule", "backup_see_failure",
     "backup_location_offline", "backup_store_elsewhere", "delete_crash_log",
     "screen_own_user", "mqtt_own_user", "move_www_files", "move_unused_www_files",
+    "check_for_alarm", "check_for_smoke", "check_for_gas", "check_tamper", "clear_jam", "check_alarm_panel", "turn_off_siren", "clear_device_error",
 })
 # Counts that grow by themselves are not a change "ignore until it changes" wakes for: how long a
 # problem has lasted, and the files an integration keeps adding to a www folder.

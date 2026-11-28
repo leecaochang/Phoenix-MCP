@@ -25,6 +25,7 @@ import { ActionButton } from "../ui/ActionButton";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
 import { shownCount, useRowLimit } from "../ui/table/rowLimit";
 import { useTableSettings } from "../ui/table/settings";
+import { FilterInput } from "../components/FilterInput";
 
 interface Props {
   accessKeys: AccessKeyRecord[];
@@ -302,7 +303,7 @@ export function AuditView({ accessKeys }: Props) {
             <option value="1h">{t("audit.pastHour")}</option>
             <option value="5m">{t("audit.past5m")}</option>
           </select>
-          <input
+          <FilterInput onClear={() => setMethodFilter("")}
             className="input"
             aria-label={t("audit.filterMethodAria")}
             data-filter="method"
@@ -311,7 +312,7 @@ export function AuditView({ accessKeys }: Props) {
             value={methodFilter}
             onChange={(e) => setMethodFilter(e.target.value)}
           />
-          <input
+          <FilterInput onClear={() => setResourceFilter("")}
             className="input"
             aria-label={t("audit.filterResourceAria")}
             data-filter="resource"
@@ -320,7 +321,7 @@ export function AuditView({ accessKeys }: Props) {
             value={resourceFilter}
             onChange={(e) => setResourceFilter(e.target.value)}
           />
-          <input
+          <FilterInput onClear={() => setIpFilter("")}
             className="input"
             aria-label={t("audit.filterIpAria")}
             data-filter="source"
@@ -329,7 +330,7 @@ export function AuditView({ accessKeys }: Props) {
             value={ipFilter}
             onChange={(e) => setIpFilter(e.target.value)}
           />
-          <input
+          <FilterInput onClear={() => setRequestFilter("")}
             className="input"
             aria-label={t("audit.filterRequestAria")}
             data-filter="request"

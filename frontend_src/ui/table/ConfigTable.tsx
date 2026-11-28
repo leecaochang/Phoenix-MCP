@@ -160,7 +160,10 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
   const sort = settings.sort && byId.get(settings.sort.column)?.sortValue ? settings.sort : defaultSort;
   // Fitted widths only grow while the table is shown, so rows arriving never make a column jump narrower.
   const [fitted, setFitted] = useState<Record<string, number>>({});
-  const widthOf = (c: Column<Row>) => (liveWidth?.id === c.id ? liveWidth.width : settings.widths?.[c.id] ?? (fitColumns ? fitted[c.id] : undefined) ?? c.width ?? DEFAULT_WIDTH);
+  // A fitted width also stays within the column's current maxWidth, so a column that may grow only to a share of
+  // a narrowing window narrows with it; a width the user set is kept as set.
+  const fittedWidth = (c: Column<Row>) => (fitted[c.id] === undefined ? undefined : Math.min(fitted[c.id], c.maxWidth ?? FIT_MAX));
+  const widthOf = (c: Column<Row>) => (liveWidth?.id === c.id ? liveWidth.width : settings.widths?.[c.id] ?? (fitColumns ? fittedWidth(c) : undefined) ?? c.width ?? DEFAULT_WIDTH);
   const total = visible.reduce((sum, c) => sum + widthOf(c), 0) + (selection ? PICK_WIDTH : 0) + (expand ? EXPAND_WIDTH : 0);
 
   const sortRows = useMemo(() => {

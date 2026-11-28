@@ -6,7 +6,7 @@
 - [{{label:health.summaryTitle}}](guide:window.healthSummary)：你的健康检查访问、扫描及其覆盖范围
 - [{{label:health.findings}}](guide:window.healthFindings)：上次扫描发现的每个问题，最严重的排在最前
 - [{{label:health.detailsTitle}}](guide:window.healthDetails)：单个发现、其证据以及你可以采取的措施
-- [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 和 [{{label:health.exclusionsTitle}}](guide:window.healthExclusions)：你隐藏的内容以及扫描跳过的内容
+- [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 和 [{{label:health.scopeTitle}}](guide:window.healthScope)：你隐藏的内容以及扫描跳过的内容
 
 各类发现的含义：[维护检查](guide:topic.healthChecks)、[无线网络检查](guide:topic.healthRadio)、[安全检查](guide:topic.healthSecurity)
 

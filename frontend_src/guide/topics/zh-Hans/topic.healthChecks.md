@@ -1,7 +1,7 @@
 ---
-{"id": "topic.healthChecks", "title": "维护检查", "parent": "workspace.health", "order": 10, "keywords": ["发现类型", "检查"], "sectionKeywords": {"backups": ["备份", "自动备份", "网络共享", "Home Assistant Cloud", "快照"], "updates": ["发行说明", "未读取", "外部查询", "OSV", "漏洞", "不兼容变更", "破坏性更新", "补丁版本", "已移除存储库", "HACS"], "broken-references": ["失效的引用", "不存在的实体", "自定义卡片"], "control-paths": ["原因", "自动化", "冲突", "相互抵消"], "tidy-ups": ["整理", "没有区域", "设备类别", "未使用的辅助元素", "未使用的脚本"], "automations": ["自动化", "触发器", "条件", "日落", "日程"], "batteries": ["电池", "虚线", "耗电", "耗尽电量"], "slow-start": ["启动时间", "启动缓慢", "设置时间", "重启"], "database": ["数据库", "Recorder", "数据库大小", "存储", "行"]}}
+{"id": "topic.healthChecks", "title": "维护检查", "parent": "workspace.health", "order": 10, "keywords": ["发现类型", "检查"], "sectionKeywords": {"backups": ["备份", "自动备份", "网络共享", "Home Assistant Cloud", "快照"], "updates": ["发行说明", "未读取", "外部查询", "OSV", "漏洞", "不兼容变更", "破坏性更新", "补丁版本", "已移除存储库", "HACS"], "broken-references": ["失效的引用", "不存在的实体", "自定义卡片"], "control-paths": ["原因", "自动化", "冲突", "相互抵消"], "tidy-ups": ["整理", "没有区域", "设备类别", "未使用的辅助元素", "未使用的脚本"], "automations": ["自动化", "触发器", "条件", "日落", "日程"], "batteries": ["电池", "虚线", "耗电", "耗尽电量"], "slow-start": ["启动时间", "启动缓慢", "设置时间", "重启"], "database": ["数据库", "Recorder", "数据库大小", "存储", "行"], "reported-problems": ["问题传感器", "烟雾", "一氧化碳", "燃气", "漏水", "水", "拆动", "卡住", "锁", "警报", "警报器", "扫地机", "割草机", "打开", "关闭"]}}
 ---
-大多数发现都会说明哪里出了问题以及如何修复。有关更新、失效的引用、控制路径、整理、启动缓慢和电池的发现，需要了解更多背景后再处理。
+大多数发现都会说明哪里出了问题以及如何修复。本页中的发现需要了解更多背景后再处理。
 
 ## {{label:health.sectionUpdates}} {#updates}
 
@@ -93,5 +93,17 @@ Phoenix 会读取 Home Assistant 的备份设置和备份列表，包括网络�
 如果电池开始更快耗电，其图表上的虚线只按最近一周的读数绘制。
 
 会充电再放电的电池没有虚线。以大幅阶梯方式报告的电池，只有在电量从不上升时才有虚线。
+
+## {{label:health.sectionProblems}} {#reported-problems}
+
+Phoenix 会报告正在检测到烟雾、一氧化碳、燃气、水、拆动、不安全情况或其他问题的传感器。它还会报告卡住的锁、已触发的报警面板、仍在鸣响的警报器，以及出错的扫地机或割草机。
+
+如果锁、窗帘、阀门、报警面板、扫地机或割草机的一次变化超过一小时还没完成，就算作卡住。例如，它可能仍在打开、关闭、上锁、布防或返回底座。
+
+每个发现都会根据 Home Assistant 的历史记录说明该状态持续了多久。对于 Recorder 不记录的实体，时间从它最近一次变化算起，而 Home Assistant 重启会重置这个时间。
+
+Phoenix 也会检查 MESA 禁止的设备，但智能体看不到它们的发现。
+
+Phoenix 只在你开始扫描时检查这些状态，所以它不是报警系统。要在烟雾或漏水发生时立即得知，请使用自动化或警报。
 
 相关：[{{label:health.detailsTitle}}](guide:window.healthDetails#evidence)

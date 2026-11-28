@@ -27,6 +27,7 @@ import { renderTopic, topicTitle, useSearchSections, type FoundTopic, type Guide
 import type { Theme } from "./settings";
 import { WELCOME_STEPS, type WelcomeState, type WelcomeStep } from "./storage";
 import { isImeKey } from "../utils/ime";
+import { FilterInput } from "../components/FilterInput";
 
 export const WELCOME_TOPIC = "topic.welcome";
 /** The section holding the look controls. */
@@ -130,7 +131,7 @@ function SearchTry({ guide, onType }: { guide: Guide; onType: () => void }) {
     <div className="phx-welcome-finder">
       <label className="phx-welcome-search-field">
         <Icon name="search" size={14} />
-        <input type="search" className="input" value={query} placeholder={t("guide.welcomeSearchHint", { word: SEARCH_SUGGESTION })}
+        <FilterInput onClear={() => setQuery("")} type="search" className="input" value={query} placeholder={t("guide.welcomeSearchHint", { word: SEARCH_SUGGESTION })}
           aria-label={t("guide.searchPlaceholder")} data-help="help.guideSearchInput"
           onChange={(e) => { setQuery(e.target.value); if (e.target.value.trim()) onType(); }}
           onKeyDown={(e) => { if (e.key === "Enter" && hits[0] && !isImeKey(e)) { e.preventDefault(); guide.open(hits[0].section.topic, hits[0].section.anchor); } }} />

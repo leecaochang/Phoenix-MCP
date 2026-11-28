@@ -56,7 +56,8 @@ SUMMARY_SYSTEM = (
 
 
 def _age(hours: Any) -> str | None:
-    if not isinstance(hours, int):
+    """A finding's age as a coarse band; hours are fractional, so "40 minutes" stays "under a day"."""
+    if isinstance(hours, bool) or not isinstance(hours, (int, float)):
         return None
     for limit, label in ((24, "under a day"), (168, "1 to 7 days"), (720, "1 to 4 weeks")):
         if hours < limit:

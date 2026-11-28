@@ -18,17 +18,22 @@ from custom_components.phoenix_mcp.health import sections
 from custom_components.phoenix_mcp.health.findings import Finding
 
 
-def test_a_problem_sensor_is_on_since_its_run_began_not_since_the_last_restart():
+def test_a_reported_state_holds_since_its_run_began_not_since_the_last_restart():
     now = utcnow()
     at = [now - timedelta(days=days) for days in (6, 5, 2, 1)]
     restart = now - timedelta(minutes=10)
     rows = [(at[0], "off"), (at[1], "on"), (at[2], "on"), (at[3], "unavailable"), (restart, "on")]
     # The restart's own "on" row and a spell it could not be read do not break the run.
-    assert sections._on_since(rows, restart) == at[1]
+    assert sections._state_since(rows, "on", restart) == at[1]
     # With no recorded history it is the live state's own time.
-    assert sections._on_since([], restart) == restart
+    assert sections._state_since([], "on", restart) == restart
     # A run that began after an "off" starts at that run.
-    assert sections._on_since([(at[0], "on"), (at[1], "off"), (at[2], "on")], restart) == at[2]
+    assert sections._state_since([(at[0], "on"), (at[1], "off"), (at[2], "on")], "on", restart) == at[2]
+    # Any state, not only "on": a lock jammed since day 5, which locked fine before.
+    jammed = [(at[0], "locked"), (at[1], "jammed"), (at[3], "unknown"), (restart, "jammed")]
+    assert sections._state_since(jammed, "jammed", restart) == at[1]
+    # Another state between two runs ends the older one.
+    assert sections._state_since([(at[0], "opening"), (at[1], "open"), (at[2], "opening")], "opening", restart) == at[2]
 
 
 def _fault(text: str, written=None, total=1) -> dict:

@@ -85,12 +85,16 @@ TRIAGE_SYSTEM = (
     "judge what they mean in this home. For each finding decide:\n"
     "- verdict: \"expected\" when it is normal for this home and needs no action (seasonal decorations "
     "unplugged out of season, a test or holiday automation that is idle by design, an oven or sauna probe "
-    "reading a temperature that would be impossible for a room); \"real\" when it needs attention, including "
+    "reading a temperature too high for a room for as long as it is in use; a probe holding one such value for "
+    "many hours or days is stuck or left on, which is real); \"real\" when it needs attention, including "
     "harmless leftovers or broken references worth cleaning up, which are real at low severity; \"unsure\" when "
     "the data cannot tell. Expected means nothing to do at all.\n"
     "- severity: high, medium or low, for how soon it needs attention and what fails meanwhile. Keep the rule's "
     "severity unless you have a reason. Safety devices (smoke, carbon monoxide, water leak, alarm, locks) "
-    "that are offline now or low on battery stay real and keep at least the rule's severity. A device that only "
+    "that are offline now or low on battery stay real and keep at least the rule's severity. A sensor that "
+    "detects smoke, carbon monoxide, gas or water, a jammed lock and a triggered alarm stay real too, even after "
+    "many hours, when the sensor may be faulty; only a device that is plainly something else, such as a rain or "
+    "soil sensor that is wet, is expected. A device that only "
     "dropped off while its hub, coordinator or Home Assistant restarted, and came back on its own, is expected, "
     "safety devices included: that is how these networks behave.\n"
     "- reason: one short sentence, at most 20 words, a reason the administrator can check. Write it as a full "
@@ -174,9 +178,18 @@ def _entity_context(hass: HomeAssistant, entity_id: str) -> dict[str, Any]:
                 out[key] = _scrub(state.attributes[key])
     if entry is not None:
         out["integration"] = entry.platform
+        # Which of the integration's entries (a hub, an account) it belongs to, by the name the home gave it, so a
+        # cause shared by two hubs of one integration is never put down to one of them.
+        if entry.config_entry_id and (title := _entry_title(hass, entry.config_entry_id)):
+            out["integration_entry"] = title
         if entry.device_id:
             out.update(_device_context(hass, entry.device_id))
     return out
+
+
+def _entry_title(hass: HomeAssistant, entry_id: str) -> str:
+    config_entry = hass.config_entries.async_get_entry(entry_id)
+    return _scrub(config_entry.title)[:60] if config_entry is not None and config_entry.title else ""
 
 
 def _device_context(hass: HomeAssistant, device_id: str) -> dict[str, Any]:
@@ -184,7 +197,11 @@ def _device_context(hass: HomeAssistant, device_id: str) -> dict[str, Any]:
     if device is None:
         return {}
     pairs = (("manufacturer", getattr(device, "manufacturer", None)), ("model", getattr(device, "model", None)))
-    return {key: _scrub(value) for key, value in pairs if value}
+    out = {key: _scrub(value) for key, value in pairs if value}
+    primary = getattr(device, "primary_config_entry", None)
+    if primary and "integration_entry" not in out and (title := _entry_title(hass, primary)):
+        out["integration_entry"] = title
+    return out
 
 
 def _row(hass: HomeAssistant, finding: dict[str, Any], row_id: str, outside: bool = True) -> dict[str, Any]:

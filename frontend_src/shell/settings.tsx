@@ -29,6 +29,7 @@ import { ControllerContext } from "./dock/TitleBar";
 import { visibleWindowEl } from "./visibility";
 import { HOME_TAB_LABEL_KEYS, SETTING_INDEX, SETTINGS_WINDOW_TITLE_KEYS, type AriaName, type HomeTab, type SettingEntry, type SettingsWindowId } from "./settingsIndex";
 import { isImeKey } from "../utils/ime";
+import { FilterInput } from "../components/FilterInput";
 
 export type Theme = "light" | "dark" | "auto";
 
@@ -409,7 +410,7 @@ function FindSettingPanel({ root, onClose, onPick }: { root: HTMLElement; onClos
       }}>
       <label className="phx-find-setting-field">
         <Icon name="search" size={16} />
-        <input type="search" className="input" aria-label={t("workspace.findSetting")} placeholder={t("workspace.findSettingPlaceholder")}
+        <FilterInput onClear={() => setQuery("")} type="search" className="input" aria-label={t("workspace.findSetting")} placeholder={t("workspace.findSettingPlaceholder")}
           value={query} onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && results[0] && !isImeKey(e)) { e.preventDefault(); onPick(results[0].id); } }} />
       </label>

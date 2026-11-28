@@ -32,7 +32,7 @@ Installations without the Supervisor have no apps, so the scan skips {{label:hea
 
 If a custom integration replaces a built-in one, you usually chose that on purpose. The finding links to the built-in integration's page. It also says whether the two share a code owner, which tells you whether it's the same project.
 
-While the replacement is installed, Home Assistant's fixes for the built-in integration no longer reach you. To keep the replacement, exclude it in [{{label:health.exclusionsTitle}}](guide:window.healthExclusions) so the scan skips it.
+While the replacement is installed, Home Assistant's fixes for the built-in integration no longer reach you. To keep the replacement, turn off its switch in [{{label:health.scopeTitle}}](guide:window.healthScope). Every scan then skips the integration and everything in it.
 
 A store removes a repository when its author stops maintaining it or when the repository breaks the store's rules. The finding gives the store's reason and ranks {{label:health.severityMedium}}, because your copy stays installed but gets no more fixes.
 

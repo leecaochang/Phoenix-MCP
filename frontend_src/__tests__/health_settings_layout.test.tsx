@@ -84,39 +84,42 @@ describe("Settings > Health Checkup layout", () => {
     expect(outsideLookups).toHaveAttribute("data-help", "help.healthSetOutside");
   });
 
-  it("lists each user's usual sign-in places and forgets one address, one user's, or all", async () => {
+  it("lists the usual sign-in places in a grid, by user and newest first, and forgets one in place", async () => {
     render(<HealthSettingsBody />);
     fireEvent.click(await screen.findByText("Usual sign-in places"));
-    const ann = await screen.findByRole("region", { name: "Ann" });
-    expect(ann).toHaveTextContent("81.2.69.160");
-    expect(ann).toHaveTextContent("81.2.69.192");
-    // Where an address is shows beside it, and the whole line is its hover text, since a narrow window cuts it short.
-    const first = ann.querySelectorAll("li")[0];
-    expect(first.querySelector(".phx-health-places-text")).toHaveTextContent("81.2.69.160 (United Kingdom, Andrews & Arnold Ltd) Last seen");
-    expect(first.querySelector(".phx-health-places-text")!.getAttribute("title")).toMatch(/^81\.2\.69\.160 \(United Kingdom, Andrews & Arnold Ltd\) Last seen/);
+    const grid = await screen.findByRole("table", { name: "Usual sign-in places" });
+    expect(within(grid).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(
+      expect.arrayContaining(["User", "Last Seen", "IP Address", "Country", "Provider", "Actions"]));
+    const headers = within(grid).getAllByRole("columnheader").map((cell) => cell.textContent ?? "");
+    expect(headers.indexOf("User")).toBeLessThan(headers.indexOf("Last Seen"));
+    expect(headers.indexOf("Last Seen")).toBeLessThan(headers.indexOf("IP Address"));
+    expect(headers.indexOf("Provider")).toBeLessThan(headers.indexOf("Actions"));
+    // Ann before Bob, and Ann's newer address first.
+    const rows = within(grid).getAllByRole("row").slice(1).map((row) => row.textContent ?? "");
+    expect(rows.map((text) => text.match(/81\.2\.69\.\d+/)?.[0])).toEqual(["81.2.69.192", "81.2.69.160", "81.2.69.10"]);
+    expect(rows[1]).toContain("United Kingdom");
+    expect(rows[1]).toContain("Andrews & Arnold Ltd");
     // DB-IP is credited in the Guide, not beside the list.
     expect(screen.queryByText(/IP geolocation by/)).toBeNull();
+    // No per-user Forget: one per row, and Forget all.
+    expect(screen.queryByRole("button", { name: "Forget this user's places" })).toBeNull();
     // Forget asks once more in place: a red Forget beside Cancel, and a click elsewhere cancels.
-    fireEvent.click(within(ann).getAllByRole("button", { name: "Forget" })[1]);
-    expect(within(ann).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    const row = () => within(grid).getAllByRole("row").find((r) => r.textContent?.includes("81.2.69.192"))!;
+    fireEvent.click(within(row()).getByRole("button", { name: "Forget" }));
+    expect(within(row()).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     fireEvent.pointerDown(document.body);
-    await waitFor(() => expect(within(ann).queryByRole("button", { name: "Cancel" })).toBeNull());
+    await waitFor(() => expect(within(row()).queryByRole("button", { name: "Cancel" })).toBeNull());
     expect(forgetHealthPlaces).not.toHaveBeenCalled();
-    fireEvent.click(within(ann).getAllByRole("button", { name: "Forget" })[1]);
-    const confirm = within(ann.querySelectorAll("li")[1] as HTMLElement).getByRole("button", { name: "Forget" });
+    fireEvent.click(within(row()).getByRole("button", { name: "Forget" }));
+    const confirm = within(row()).getByRole("button", { name: "Forget" });
     expect(confirm).toHaveClass("btn-danger");
     fireEvent.click(confirm);
     await waitFor(() => expect(forgetHealthPlaces).toHaveBeenCalledWith({ user_id: "u1", address: "81.2.69.192" }));
   });
 
-  it("forgets a whole user or every place, and hides the list while the Security Checkup is off", async () => {
-    forgetHealthPlaces.mockResolvedValueOnce(PLACES);
+  it("forgets every place with Forget all", async () => {
     render(<HealthSettingsBody />);
     fireEvent.click(await screen.findByText("Usual sign-in places"));
-    const bob = await screen.findByRole("region", { name: "Bob" });
-    fireEvent.click(within(bob).getByRole("button", { name: "Forget this user's places" }));
-    fireEvent.click(within(bob).getByRole("button", { name: "Forget this user's places" }));
-    await waitFor(() => expect(forgetHealthPlaces).toHaveBeenCalledWith({ user_id: "u2" }));
     fireEvent.click(await screen.findByRole("button", { name: "Forget all" }));
     fireEvent.click(await screen.findByRole("button", { name: "Forget all" }));
     await waitFor(() => expect(forgetHealthPlaces).toHaveBeenLastCalledWith({}));

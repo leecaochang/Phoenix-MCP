@@ -25,6 +25,7 @@ import type { MenuEntry } from "../ui/Menu";
 import { useClickAway } from "../ui/useClickAway";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
 import { matchesListSearch } from "../utils/list_search";
+import { FilterInput } from "../components/FilterInput";
 import {
   ADD_HELP_KEYS, ADD_TITLE_KEYS, CONTROL_MODE_LABEL_KEYS, EDITOR_SCOPES, MesaImport, ProfileEditor, SCOPE_HELP, SCOPE_LABEL_KEYS, deleteProfile, isEnforced, profileSource, rawControlMode,
   resetProfileEditorDisclosures, tagsOf,
@@ -260,7 +261,7 @@ export function MesaProfilesWindow() {
           {activeFilters > 0 && <ActionButton icon="clearFilters" label={t("logs.clearFilters")} help="mesa.clearFiltersHelp" onClick={clearFilters} />}
         </div>
         <div className="filter-row">
-          <input type="search" className="input" data-help="mesa.searchHelp" value={search} onChange={(e) => setSearch(e.target.value)}
+          <FilterInput onClear={() => setSearch("")} type="search" className="input" data-help="mesa.searchHelp" value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder={t("mesa.searchPlaceholder")} aria-label={t("mesa.searchAria")} />
           <ResultCount count={shown.length} query={`${search}|${control}|${enforcement}|${scope}`} />
         </div>

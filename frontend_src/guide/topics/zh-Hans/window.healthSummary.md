@@ -5,7 +5,7 @@
 
 ## 健康检查访问 {#access}
 
-健康检查智能体需要健康检查访问才能读取家中信息并提出修复方案。你的访问权限关闭时，**{{label:health.scanStart}}** 和 **{{label:health.askAgent}}** 会先请你用 **{{label:health.consentAgree}}** 开启它。
+健康检查智能体需要健康检查访问才能读取家中信息并提出修复方案。你的访问权限关闭时，**{{label:health.scanStart}}** 和 **{{label:health.toolAsk}}** 会先请你用 **{{label:health.consentAgree}}** 开启它。
 
 智能体只能修复当前扫描的发现，并且只用每个发现自己的修复方式，每项修复都会等待你的批准。
 

@@ -5,7 +5,7 @@
 
 ## 健康檢查存取 {#access}
 
-健康檢查智慧體需要健康檢查存取才能讀取家中資訊並提出修復方案。你的存取關閉時，**{{label:health.scanStart}}** 和 **{{label:health.askAgent}}** 會先請你用 **{{label:health.consentAgree}}** 開始存取。
+健康檢查智慧體需要健康檢查存取才能讀取家中資訊並提出修復方案。你的存取關閉時，**{{label:health.scanStart}}** 和 **{{label:health.toolAsk}}** 會先請你用 **{{label:health.consentAgree}}** 開始存取。
 
 代理只能修復目前掃描的發現，使用每個發現自己的修復方式，每項修復都等待你的核准。
 

@@ -53,6 +53,6 @@ If the Security Checkup is on too, Phoenix downloads DB-IP's free location data 
 
 With the Security Checkup on, Phoenix remembers the public addresses each user signs in from, and forgets an address after 90 days without seeing it in use. The Security Checkup reports a sign-in from any other public address as a new place.
 
-With **{{label:health.sectionOutside}}** on, each address shows its country and network owner. Select **{{label:health.placesForget}}** to remove one address, or **{{label:health.placesForgetUser}}** to remove all of that user's. Each one asks once more before it removes anything. If a session still uses a forgotten address, the next scan reports it as a new place.
+The list is sorted by user, each user's newest address first, until you select a column header to sort by it. With **{{label:health.sectionOutside}}** on, each address shows its country and provider. Select **{{label:health.placesForget}}** to remove one address, and confirm when it asks. If a session still uses a forgotten address, the next scan reports it as a new place.
 
 **{{label:health.placesForgetAll}}** removes every address, and the next scan learns them again without reporting any. Forgetting needs no approval, because it changes only Phoenix's own record.

@@ -17,10 +17,10 @@
 
 只显示一个类别或一种严重程度，或按名称、问题或区域搜索。被忽略的发现会离开列表，并显示在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中。
 
-从工具栏可以打开 [{{label:health.ignoredTitle}}](guide:window.healthIgnored)、[{{label:health.exclusionsTitle}}](guide:window.healthExclusions) 和 [{{label:settings.healthLabel}}](guide:window.settingsHealth) 设置。你忽略某个发现后，工具栏会显示 {{label:health.ignoredTitle}}。
+从工具栏可以打开 [{{label:health.ignoredTitle}}](guide:window.healthIgnored)、[{{label:health.scopeTitle}}](guide:window.healthScope) 和 [{{label:settings.healthLabel}}](guide:window.settingsHealth) 设置。你忽略某个发现后，工具栏会显示 {{label:health.ignoredTitle}}。
 
 ## 询问智能体 {#ask}
 
-要询问某个发现，请先选择它，然后在 [{{label:health.detailsTitle}}](guide:window.healthDetails#actions) 中选择 **{{label:health.toolAsk}}**。对于包含多个同类发现的行，智能体会一次收到全部发现。
+要让健康检查智能体查看某个发现，请先选择它，然后在 [{{label:health.detailsTitle}}](guide:window.healthDetails#actions) 中选择 **{{label:health.toolAsk}}**。对于包含多个同类发现的行，智能体会一次收到全部发现。
 
 {{label:shell.agentChat}} 会打开，并把这些发现发送给健康检查智能体。智能体会解释每个发现，并为有修复方式的发现提出修复。每项修复都在 [{{label:shell.tabApprovals}}](guide:workspace.approvals) 中等待你的批准，一起提出的修复会组成[一个计划](guide:window.review#health-plan)。

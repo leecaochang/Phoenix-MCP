@@ -41,6 +41,14 @@ def test_the_payload_keeps_only_what_ranking_needs():
         assert leaked not in text
 
 
+def test_ages_in_part_hours_keep_their_band():
+    """Hours are fractional (40 minutes is 0.667); a whole-number check would drop every such age."""
+    scan = {"findings": [_finding("a", params={"hours": 0.667}), _finding("b", params={"hours": 30.5}),
+                         _finding("c", params={"hours": True})]}
+    ages = {row["name"]: row["params"].get("age") for row in summary.summary_payload(scan)["findings"]}
+    assert ages == {"Device a": "under a day", "Device b": "1 to 7 days", "Device c": None}
+
+
 async def test_the_call_is_tool_free_and_skipped_without_a_model_or_when_too_large(hass: HomeAssistant):
     store = MagicMock()
     turn = AsyncMock(return_value=SimpleNamespace(text="First.\n\nSecond."))

@@ -14,6 +14,7 @@ import { Icon } from "../ui/Icon";
 import { AccessKeyStatus } from "../components/AccessKeyStatus";
 import { useOAuthChanges } from "../components/AccessKeyOAuth";
 import { EditableAccessKeyName } from "./AccessKeyDetail";
+import { FilterInput } from "../components/FilterInput";
 
 const MAX_ACTIVE_ACCESS_KEYS_WARNING = 50;
 /** How often the list is read again while it is on screen, so Last Used and keys made elsewhere stay current. */
@@ -246,7 +247,7 @@ export function AccessKeyListView({
       {createForm}
 
       <div className="phx-filters"><div className="filter-row">
-        <input type="search" className="input" data-guide="window.accessKeys#key-list" data-help="help.accessKeyFilter" aria-label={t("accessKeys.filterAria")} placeholder={t("accessKeys.filterPlaceholder")}
+        <FilterInput onClear={() => setFilter("")} type="search" className="input" data-guide="window.accessKeys#key-list" data-help="help.accessKeyFilter" aria-label={t("accessKeys.filterAria")} placeholder={t("accessKeys.filterPlaceholder")}
           value={filter} onChange={(e) => setFilter(e.target.value)} />
         <ResultCount count={filtered.length} query={filter} />
       </div></div>

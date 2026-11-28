@@ -96,7 +96,7 @@ Starts a new conversation straight away, without asking. Typing `/clear` does th
 
 ## Health Checkup {#health}
 
-Select **{{label:health.askAgent}}** in the [Health workspace](guide:workspace.health) to hand its findings to Agent Chat. The chat switches to the Health agent. It uses your [Health access](guide:window.healthSummary#access) instead of the chosen access key, with the model set in [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model). Every time you select **{{label:health.askAgent}}**, Agent Chat starts a new conversation.
+Select **{{label:health.toolAsk}}** in the [Health workspace](guide:workspace.health) to hand its findings to Agent Chat. The chat switches to the Health agent. It uses your [Health access](guide:window.healthSummary#access) instead of the chosen access key, with the model set in [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model). Every time you select **{{label:health.toolAsk}}**, Agent Chat starts a new conversation.
 
 In Health mode, the connection line shows {{label:agentchat.healthCheckup}} with the account and model the agent uses. If you change the account or model in the connection fields, the [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) settings change too.
 

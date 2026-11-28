@@ -308,7 +308,8 @@ describe("Find Setting on the toolbar", () => {
     expect(field).toHaveFocus();
     await waitFor(() => expect(findTool(registry)?.pressed).toBe(true));
     fireEvent.change(field, { target: { value: "kill switch" } });
-    const results = within(dialog).getAllByRole("button");
+    // The results only: the field's clear button comes before them.
+    const results = within(within(dialog).getByRole("group", { name: "Matching settings" })).getAllByRole("button");
     expect(results[0]).toHaveTextContent("Emergency Kill SwitchSafety");
     fireEvent.keyDown(field, { key: "Enter" });
     await waitFor(() => expect(killSwitch()).toHaveFocus());

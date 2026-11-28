@@ -17,10 +17,10 @@
 
 只顯示一個類別或一種嚴重程度，或依名稱、問題或區域搜尋。被忽略的發現會離開清單，並出現在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中。
 
-從工具列開啟 [{{label:health.ignoredTitle}}](guide:window.healthIgnored)、[{{label:health.exclusionsTitle}}](guide:window.healthExclusions) 和 [{{label:settings.healthLabel}}](guide:window.settingsHealth) 設定。你忽略某個發現後，工具列會顯示 {{label:health.ignoredTitle}}。
+從工具列開啟 [{{label:health.ignoredTitle}}](guide:window.healthIgnored)、[{{label:health.scopeTitle}}](guide:window.healthScope) 和 [{{label:settings.healthLabel}}](guide:window.settingsHealth) 設定。你忽略某個發現後，工具列會顯示 {{label:health.ignoredTitle}}。
 
 ## 詢問代理 {#ask}
 
-要詢問某個發現，請先選擇它，然後在 [{{label:health.detailsTitle}}](guide:window.healthDetails#actions) 中選擇 **{{label:health.toolAsk}}**。對於包含多個同類發現的列，智慧體會一次收到全部發現。
+要讓健康檢查智慧體查看某個發現，請先選擇它，然後在 [{{label:health.detailsTitle}}](guide:window.healthDetails#actions) 中選擇 **{{label:health.toolAsk}}**。對於包含多個同類發現的列，智慧體會一次收到全部發現。
 
 {{label:shell.agentChat}} 會開啟，並把這些發現傳送給健康檢查智慧體。代理會解釋每個發現，並為有修復方案的發現提出修復。每項修復都在 [{{label:shell.tabApprovals}}](guide:workspace.approvals) 中等待你的核准，一起提出的修復會組成[一個計畫](guide:window.review#health-plan)。

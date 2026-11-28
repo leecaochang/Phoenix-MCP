@@ -14,6 +14,7 @@ import { scrollMotion } from "../ui/motion";
 import { useClickAway } from "../ui/useClickAway";
 import { companionCap, companionDomainCap, companionLabel, type CompanionDomains } from "../utils/companion_reach";
 import { isImeKey } from "../utils/ime";
+import { FilterInput } from "./FilterInput";
 
 const INDIRECT_CONTROL_DOMAINS = new Set([
   "automation", "script", "scene",
@@ -1291,7 +1292,7 @@ export function EntityTree({ accessKeyId, permissions, onPermissionsChange, onEn
         {selectBy && (
           <SelectByControls tree={tree} choice={choice} integrations={integrations} integrationsError={integrationsError} onChange={setChoice} />
         )}
-        <input
+        <FilterInput onClear={() => setFilter("")}
           className="input"
           placeholder={t("perms.filterPlaceholder")}
           value={filter}

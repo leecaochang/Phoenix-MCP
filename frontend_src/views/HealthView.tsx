@@ -11,7 +11,7 @@
  * row opens in place to show each of its findings as a row of its own.
  */
 
-import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { useStickyState } from "../utils/stickySelection";
 import { api, currentHass } from "../api";
 import { BusySelect } from "../components/BusyButton";
@@ -19,7 +19,7 @@ import { ErrorMsg, Loading, ResultCount } from "../components/common";
 import { HealthChart } from "../components/HealthChart";
 import { HealthHistoryChart } from "../components/HealthHistoryChart";
 import { usePanelDataOrNull } from "../shell/PanelData";
-import { EvidenceGrid } from "../components/EvidenceGrid";
+import { EvidenceGrid, sortedBy, type GridCell } from "../components/EvidenceGrid";
 import { ItemIcon, SubjectIcons } from "../components/HealthSubjectIcon";
 import { compareStrings, displayedLanguage, hasMessage, localeNumber, rawMessage, t, tn } from "../i18n";
 import { localeClock, localeCount, localePercent, regionName } from "../i18n/format";
@@ -39,9 +39,11 @@ import { Disclosure } from "../ui/Disclosure";
 import { NumberField } from "../ui/NumberField";
 import { SettingLabel, helpRow } from "../ui/SettingLabel";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
+import { useTableSettings } from "../ui/table/settings";
 import { formatDate, formatDateTime, modelLabel } from "../utils";
 import { isImeKey } from "../utils/ime";
 import { matchesListSearch } from "../utils/list_search";
+import { FilterInput } from "../components/FilterInput";
 
 /** A kind of finding folds into one row once it has more rows than this. */
 const GROUP_AT = 8;
@@ -108,6 +110,17 @@ const PROBLEM_KEYS: Record<string, string> = {
   battery_low_steady: "health.problemBatteryLowSteady",
   protected_battery_low: "health.problemProtectedBatteryLow",
   problem_reported: "health.problemReported",
+  smoke_detected: "health.problemSmokeDetected",
+  co_detected: "health.problemCoDetected",
+  gas_detected: "health.problemGasDetected",
+  water_detected: "health.problemWaterDetected",
+  unsafe_reported: "health.problemUnsafeReported",
+  tamper_detected: "health.problemTamperDetected",
+  lock_jammed: "health.problemLockJammed",
+  alarm_triggered: "health.problemAlarmTriggered",
+  siren_on: "health.problemSirenOn",
+  device_error: "health.problemDeviceError",
+  state_stuck: "health.problemStateStuck",
   update_pending: "health.problemUpdatePending",
   firmware_pending: "health.problemFirmwarePending",
   repair_open: "health.problemRepairOpen",
@@ -229,6 +242,17 @@ const PROBLEM_GROUP_KEYS: Record<string, string> = {
   battery_low: "health.problemBatteryLowGroup",
   battery_low_steady: "health.problemBatteryLowSteadyGroup",
   problem_reported: "health.problemReportedGroup",
+  smoke_detected: "health.problemSmokeDetectedGroup",
+  co_detected: "health.problemCoDetectedGroup",
+  gas_detected: "health.problemGasDetectedGroup",
+  water_detected: "health.problemWaterDetectedGroup",
+  unsafe_reported: "health.problemUnsafeReportedGroup",
+  tamper_detected: "health.problemTamperDetectedGroup",
+  lock_jammed: "health.problemLockJammedGroup",
+  alarm_triggered: "health.problemAlarmTriggeredGroup",
+  siren_on: "health.problemSirenOnGroup",
+  device_error: "health.problemDeviceErrorGroup",
+  state_stuck: "health.problemStateStuckGroup",
   update_pending: "health.problemUpdatePendingGroup",
   firmware_pending: "health.problemFirmwarePendingGroup",
   automation_failing: "health.problemAutomationFailingGroup",
@@ -272,6 +296,16 @@ const PROBLEM_GROUP_KEYS: Record<string, string> = {
   thread_networks_split: "health.problemThreadNetworksSplitGroup",
 };
 
+/**
+ * Steps whose text starts with a verb in every panel language, so a probably fine finding can say them as the end of
+ * one sentence ("If it keeps happening, charge the device."). Any other step follows the lead-in as it is written.
+ */
+const INLINE_STEPS = new Set(["device_visit", "replace_battery", "charge_battery", "charge_or_replace_battery", "sign_in",
+  "remove_in_ha", "free_space", "check_backups", "backup_see_failure", "backup_location_offline", "zigbee_repair_router",
+  "check_mqtt_broker", "thread_settings", "thread_border_router", "thread_add_router", "thread_one_network",
+  "thread_credentials", "zwave_ping", "read_alert", "check_for_alarm", "check_for_smoke", "check_for_gas", "check_tamper", "clear_jam", "check_alarm_panel",
+  "turn_off_siren", "clear_device_error"]);
+
 /** A battery's steps: the rule's three, and the two the review may settle "charge or replace" with. */
 const BATTERY_STEPS = new Set(["replace_battery", "charge_battery", "charge_or_replace_battery"]);
 const BATTERY_ANSWERS = new Set(["replace_battery", "charge_battery"]);
@@ -296,6 +330,11 @@ const BACKGROUND_KEYS: Record<string, string> = {
   reading_impossible: "health.whyReadingImpossible",
   battery_low_steady: "health.whyBatteryLowSteady",
   problem_reported: "health.whyProblemReported",
+  smoke_detected: "health.whySmokeDetected",
+  water_detected: "health.whyWaterDetected",
+  tamper_detected: "health.whyTamperDetected",
+  lock_jammed: "health.whyLockJammed",
+  state_stuck: "health.whyStateStuck",
   statistic_entity_not_recorded: "health.whyStatisticEntityNotRecorded",
   statistic_entity_no_longer_recorded: "health.whyStatisticEntityNoLongerRecorded",
   statistic_no_state: "health.whyStatisticNoState",
@@ -389,6 +428,14 @@ const MANUAL_KEYS: Record<string, string> = {
   mqtt_own_user: "health.manualMqttOwnUser",
   move_www_files: "health.manualMoveWwwFiles",
   move_unused_www_files: "health.manualMoveUnusedWwwFiles",
+  check_for_alarm: "health.manualCheckForAlarm",
+  check_for_smoke: "health.manualCheckForSmoke",
+  check_for_gas: "health.manualCheckForGas",
+  check_tamper: "health.manualCheckTamper",
+  clear_jam: "health.manualClearJam",
+  check_alarm_panel: "health.manualCheckAlarmPanel",
+  turn_off_siren: "health.manualTurnOffSiren",
+  clear_device_error: "health.manualClearDeviceError",
   review_users: "health.manualReviewUsers",
   review_sessions: "health.manualReviewSessions",
   delete_token: "health.manualDeleteToken",
@@ -518,6 +565,18 @@ const BROKEN_KEYS: Record<string, string> = {
   failed_unload: "health.problemIntegrationFailedUnload",
 };
 
+/** A change stuck partway, by the state it stopped in: "Stuck opening for 3 hours". */
+const STUCK_KEYS: Record<string, string> = {
+  opening: "health.problemStuckOpening",
+  closing: "health.problemStuckClosing",
+  locking: "health.problemStuckLocking",
+  unlocking: "health.problemStuckUnlocking",
+  arming: "health.problemStuckArming",
+  disarming: "health.problemStuckDisarming",
+  pending: "health.problemStuckPending",
+  returning: "health.problemStuckReturning",
+};
+
 /** How long a problem has lasted, from its whole hours: under an hour, then hours up to two days, then days. */
 
 /** The text key for a finding: some problems read differently by their state or by what the scan knows. */
@@ -526,8 +585,12 @@ function problemKey(finding: Pick<HealthFinding, "problem" | "params">): string 
   if (finding.problem === "integration_broken" && typeof params.state === "string" && BROKEN_KEYS[params.state]) {
     return BROKEN_KEYS[params.state];
   }
+  if (finding.problem === "state_stuck" && typeof params.state === "string" && STUCK_KEYS[params.state]) {
+    return STUCK_KEYS[params.state];
+  }
   // A scan from before these carried no age or crash time; it keeps the plain text.
   if (finding.problem === "repair_open" && typeof params.hours === "number") return "health.problemRepairOpenFor";
+  if (finding.problem === "reading_impossible" && typeof params.hours === "number") return "health.problemReadingImpossibleFor";
   if (finding.problem === "crash_recorded" && typeof params.written === "string") {
     const several = typeof params.count === "number" && params.count > 1;
     const error = typeof params.error === "string" && !!params.error;
@@ -610,7 +673,9 @@ function rowsOf(findings: HealthFinding[]): Row[] {
       rows.push(...members.map(findingRow));
     }
   }
-  if (fine.length) {
+  // One finding judged probably fine is a row of its own: a fold around a single row only hides it.
+  if (fine.length === 1) rows.push(findingRow(fine[0]));
+  else if (fine.length) {
     rows.push({ key: FINE_KEY, severity: "low", section: "", problem: "", name: counted("health.fineGroupName", fine.length),
       area: null, since: null, members: fine, fine: true });
   }
@@ -629,7 +694,7 @@ function groupProblemText(members: HealthFinding[]): string {
 }
 
 function rowProblem(row: Row): string {
-  if (row.key === FINE_KEY) return t(row.members.length === 1 ? "health.fineGroupProblemOne" : "health.fineGroupProblem");
+  if (row.key === FINE_KEY) return t("health.fineGroupProblem");
   return row.members.length === 1 ? problemText(row.members[0]) : groupProblemText(row.members);
 }
 
@@ -1129,7 +1194,7 @@ export function HealthFindingsWindow() {
   useWorkspaceReset(() => h?.select(null));
   const ensureOpen = useEnsureOpen();
   const ignoredWindow = useWindowToggle("healthIgnored", true);
-  const exclusionsWindow = useWindowToggle("healthExclusions", true);
+  const scopeWindow = useWindowToggle("healthScope", true);
   const settingsWindow = useWindowToggle("settingsHealth", true);
   // Filters outlive a reload of the page, kept for this tab.
   const [section, setSection] = useStickyState("health:section", "");
@@ -1161,7 +1226,7 @@ export function HealthFindingsWindow() {
       // Ignored Findings needs one ignored, or its window open.
       ...(h.report?.findings.some((f) => f.ignored) || ignoredWindow?.open ? [{ id: "ignored", label: t("health.ignoredTitle"), icon: "ignore" as IconName,
         help: "help.healthIgnoredOpen", pressed: !!ignoredWindow?.open, onSelect: () => ignoredWindow?.toggle() }] : []),
-      { id: "exclusions", label: t("health.exclusionsTitle"), icon: "clearFilters", help: "help.healthExclusionsOpen", pressed: !!exclusionsWindow?.open, onSelect: () => exclusionsWindow?.toggle() },
+      { id: "scope", label: t("health.scopeTitle"), icon: "checkupScope", help: "help.healthScopeOpen", pressed: !!scopeWindow?.open, onSelect: () => scopeWindow?.toggle() },
       { id: "settings", label: t("health.healthSettings"), icon: "settings", help: "help.healthSettingsOpen", pressed: !!settingsWindow?.open, onSelect: () => settingsWindow?.toggle() },
     ],
   }, ...accessTools(h)] : [];
@@ -1207,7 +1272,7 @@ export function HealthFindingsWindow() {
           </select>
         </div>
         <div className="filter-row">
-          <input type="search" className="input" value={search} onChange={(e) => setSearch(e.target.value)}
+          <FilterInput onClear={() => setSearch("")} type="search" className="input" value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder={t("health.search")} aria-label={t("health.search")} data-help="help.healthSearch" />
         </div>
       </div>
@@ -1588,7 +1653,7 @@ function evidenceValue(key: string, value: unknown, finding?: HealthFinding) {
   return typeof value === "object" ? null : String(value);
 }
 
-type GridRow = [ReactNode, ReactNode];
+type GridRow = GridCell[];
 
 /** Home Assistant's runs, newest first, each with how it ended; a scan from before runs were records gives its starts and crashed starts. */
 function runRows(evidence: Record<string, unknown>): GridRow[] | null {
@@ -1596,13 +1661,13 @@ function runRows(evidence: Record<string, unknown>): GridRow[] | null {
   if (Array.isArray(evidence.runs)) {
     return evidence.runs.map((run) => {
       const item = (run ?? {}) as { start?: unknown; end?: unknown; crashed?: unknown };
-      return [ended(!!item.crashed, !item.end), formatDateTime(String(item.start ?? ""))];
+      return [ended(!!item.crashed, !item.end), sortedBy(formatDateTime(String(item.start ?? "")), String(item.start ?? ""))];
     });
   }
   if (!Array.isArray(evidence.restarts)) return null;
   const crashed = new Set(Array.isArray(evidence.crashed) ? evidence.crashed.map(String) : []);
   return [...evidence.restarts].map(String).reverse()
-    .map((start, i): GridRow => [ended(crashed.has(start), i === 0 && !crashed.has(start)), formatDateTime(start)]);
+    .map((start, i): GridRow => [ended(crashed.has(start), i === 0 && !crashed.has(start)), sortedBy(formatDateTime(start), start)]);
 }
 
 /** Integrations added lately, newest first: the integration (marked when custom) and the day it was added. */
@@ -1619,9 +1684,9 @@ function integrationRows(evidence: Record<string, unknown>): GridRow[] | null {
     const path = `/config/integrations/integration/${encodeURIComponent(domain)}`;
     // Each integration opens its own page in Home Assistant.
     return [
-      <>{domain ? <a href={path} onClick={(event) => openHaPage(event.nativeEvent, path)}>{`${String(item.name ?? "")} (${domain})`}</a>
-        : String(item.name ?? "")}{item.custom ? <span className="phx-health-tag">{t("health.integrationCustom")}</span> : null}</>,
-      typeof item.added === "string" ? formatDate(item.added) : "",
+      sortedBy(<>{domain ? <a href={path} onClick={(event) => openHaPage(event.nativeEvent, path)}>{`${String(item.name ?? "")} (${domain})`}</a>
+        : String(item.name ?? "")}{item.custom ? <span className="phx-health-tag">{t("health.integrationCustom")}</span> : null}</>, String(item.name ?? "")),
+      typeof item.added === "string" ? sortedBy(formatDate(item.added), item.added) : "",
     ];
   });
 }
@@ -1641,7 +1706,9 @@ function readingRows(evidence: Record<string, unknown>): GridRow[] | null {
   if (!Array.isArray(evidence.readings)) return null;
   return evidence.readings.map((entry): GridRow => {
     const item = (entry ?? {}) as { entity_id?: unknown; state?: unknown; unit?: unknown; domain?: unknown; device_class?: unknown };
-    return [<EntityRef id={String(item.entity_id ?? "")} />, readingValue(item)];
+    const number = Number(item.state);
+    return [sortedBy(<EntityRef id={String(item.entity_id ?? "")} />, String(item.entity_id ?? "")),
+      sortedBy(readingValue(item), item.state !== "" && Number.isFinite(number) ? number : String(item.state ?? ""))];
   });
 }
 
@@ -1650,7 +1717,8 @@ function readingRows(evidence: Record<string, unknown>): GridRow[] | null {
 function spellRows(evidence: Record<string, unknown>): GridRow[] | null {
   if (!Array.isArray(evidence.spells)) return null;
   return evidence.spells.filter((spell): spell is unknown[] => Array.isArray(spell)).reverse()
-    .map((spell): GridRow => [formatDateTime(String(spell[0] ?? "")), formatDateTime(String(spell[1] ?? ""))]);
+    .map((spell): GridRow => [sortedBy(formatDateTime(String(spell[0] ?? "")), String(spell[0] ?? "")),
+      sortedBy(formatDateTime(String(spell[1] ?? "")), String(spell[1] ?? ""))]);
 }
 
 /** A card's type as a reader knows it: a custom card without its "custom:" prefix. */
@@ -1672,9 +1740,9 @@ function locationRows(evidence: Record<string, unknown>): GridRow[] | null {
     const type = cardType(item.card_type);
     const card = typeof item.card === "string" && item.card ? (type ? `${item.card} (${type})` : item.card) : type;
     return [
-      url ? <a href={url} onClick={(event) => openHaPage(event.nativeEvent, url)}>{view}</a> : view,
-      section, card, typeof item.row === "number" ? localeNumber(item.row) : "",
-    ] as unknown as GridRow;
+      url ? sortedBy(<a href={url} onClick={(event) => openHaPage(event.nativeEvent, url)}>{view}</a>, view) : view,
+      section, card, typeof item.row === "number" ? sortedBy(localeNumber(item.row), item.row) : "",
+    ];
   });
 }
 
@@ -1682,39 +1750,21 @@ const GRID_EVIDENCE: Record<string, (evidence: Record<string, unknown>) => GridR
   runs: runRows, restarts: runRows, integrations: integrationRows, spells: spellRows, card_locations: locationRows,
   readings: readingRows,
 };
-/** Grids whose columns need naming; the others' cells explain themselves. */
+/** Each grid's column headers, which also name its columns in their menus. */
 const GRID_HEADERS: Record<string, string[]> = {
+  runs: ["health.colStatus", "health.chartTime"],
+  restarts: ["health.colStatus", "health.chartTime"],
+  integrations: ["health.evidenceIntegrationEntry", "health.evidenceAdded"],
+  readings: ["health.excludeKindEntity", "health.chartReading"],
   spells: ["health.spellOffline", "health.spellBack"],
   card_locations: ["health.locationView", "health.locationSection", "health.locationCard", "health.locationRow"],
 };
 
-/**
- * Evidence kept behind a finding's Details triangle, shut at first: readings and settings values (link
- * quality, signal, counters, timestamps, a ban threshold, where backups go) that back the finding up but
- * are not what the reader acts on. Lists of what is affected, log excerpts, links and reasons stay in view.
- */
-const DETAIL_KEYS = new Set([
-  "value", "unit", "device_classes", "last_automatic_backup", "last_attempt", "last_backup",
-  "backup_name", "backup_locations", "backup_destinations", "unreadable_locations", "lqi", "hears_lqi", "heard_lqi",
-  "rssi", "map_taken", "leaves", "rejoins", "since_days", "per_minute", "channel", "queued", "last_triggered",
-  "login_attempts_threshold", "ip_ban_enabled", "allow_bypass_login", "last_used", "signed_in", "created",
-  "config_entries", "middlewares", "lost_share", "route_failed", "stage", "messages_sent", "dropped", "nak",
-  "can", "ack_timeouts", "last_seen", "built_in_quality", "shares_code_owner", "fixed_in",
-]);
+/** Text longer than this, and any list, reads as a block under its own heading rather than beside its label. */
+const LONG_TEXT = 48;
 
-/** A finding's detail values behind a disclosure triangle, shut at first. */
-function DetailsDisclosure({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className={`phx-health-evidence-details${open ? " is-open" : ""}`}>
-      <button type="button" className="phx-health-chart-toggle" aria-expanded={open} data-help="help.healthEvidenceDetails"
-        onClick={() => setOpen((was) => !was)}>
-        <Icon name={open ? "expand" : "folded"} size={14} />
-        {t("health.evidenceDetails")}
-      </button>
-      {open && children}
-    </div>
-  );
+function isBlockValue(value: unknown): boolean {
+  return Array.isArray(value) || (typeof value === "string" && value.length > LONG_TEXT);
 }
 
 /** An area by its name, linked to its page in Home Assistant when this home has one by that name, with its ID to copy. */
@@ -1751,7 +1801,8 @@ function AffectedDevices({ finding }: { finding: HealthFinding }) {
   const ids = finding.affects_ids?.length === finding.affects.length ? finding.affects_ids : null;
   const item = (name: string, i: number) => (ids ? <DeviceRef id={ids[i]} name={name} /> : name);
   if (finding.affects.length >= LONG_AFFECTS) {
-    return <EvidenceGrid rows={finding.affects.map((name, i) => [item(name, i)])} label={counted("health.affects", finding.affects.length)} />;
+    return <EvidenceGrid id="affects" rows={finding.affects.map((name, i) => [sortedBy(item(name, i), name)])}
+      label={counted("health.affects", finding.affects.length)} headers={[t("health.excludeKindDevice")]} />;
   }
   return <ul className="phx-health-entity-list">{finding.affects.map((name, i) => <li key={`${name}-${i}`}>{item(name, i)}</li>)}</ul>;
 }
@@ -1838,11 +1889,13 @@ function DriverList({ rows }: { rows: unknown[] }) {
 
 function Evidence({ finding }: { finding: HealthFinding }) {
   const evidence = finding.evidence ?? {};
-  const gridKey = Object.keys(GRID_EVIDENCE).find((key) => key in evidence);
+  // A charted finding's drop-outs are in the chart and its table, all of them; the scan keeps only the first ten.
+  const charted = (key: string) => key === "spells" && hasChart(finding);
+  const gridKey = Object.keys(GRID_EVIDENCE).find((key) => key in evidence && !charted(key));
   const grid = gridKey ? GRID_EVIDENCE[gridKey](evidence) : null;
   const entries = Object.entries(evidence)
     // A grid stands for every key it draws (runs, or starts with their crashed ones).
-    .filter(([key]) => !(grid && (key in GRID_EVIDENCE || key === "crashed")))
+    .filter(([key]) => !(grid && (key in GRID_EVIDENCE || key === "crashed")) && !charted(key))
     // Readable card locations stand for the raw paths; the agent still reads the paths to patch them.
     .filter(([key]) => !(key === "card_paths" && grid && gridKey === "card_locations"))
     // Replacements are drawn on their own with each missing entity and the review's pick.
@@ -1857,40 +1910,39 @@ function Evidence({ finding }: { finding: HealthFinding }) {
   // Long lists leave the label-and-value list for a grid of their own beside it, so they can shrink to the window.
   const long = entries.filter(([key, value]) => isLongList(key, value));
   const rendered = entries.filter(([key, value]) => !isLongList(key, value))
-    .map(([key, value]) => [key, evidenceValue(key, value, finding)] as const)
+    .map(([key, value]) => [key, evidenceValue(key, value, finding), isBlockValue(value)] as const)
     .filter(([, value]) => value !== null);
-  const shown = rendered.filter(([key]) => !DETAIL_KEYS.has(key));
-  const details = rendered.filter(([key]) => DETAIL_KEYS.has(key));
-  if (!shown.length && !details.length && !grid?.length && !long.length && !Array.isArray(evidence.replacements)
+  // Short values sit beside their labels; a list, a log excerpt or a crash's frames get the full width under a heading.
+  const pairs = rendered.filter(([, , block]) => !block);
+  const blocks = rendered.filter(([, , block]) => block);
+  if (!rendered.length && !grid?.length && !long.length && !Array.isArray(evidence.replacements)
     && !Array.isArray(evidence.missing_entities)) return null;
   return (
     <>
       <Replacements finding={finding} />
       {/* A device's other readings say nothing of where they come from, so the grid is titled. */}
-      {grid && grid.length > 0 && gridKey === "readings" && <p className="phx-health-grid-label">{t(EVIDENCE_KEYS.readings)}</p>}
-      {grid && grid.length > 0 && <EvidenceGrid rows={grid} label={t(EVIDENCE_KEYS[gridKey!] ?? "health.evidenceRuns")}
+      {grid && grid.length > 0 && gridKey === "readings" && <h5 className="phx-health-evidence-heading">{t(EVIDENCE_KEYS.readings)}</h5>}
+      {grid && grid.length > 0 && <EvidenceGrid id={gridKey!} rows={grid} label={t(EVIDENCE_KEYS[gridKey!] ?? "health.evidenceRuns")}
         headers={GRID_HEADERS[gridKey!]?.map((key) => t(key))} labelled={gridKey === "runs" || gridKey === "restarts"} />}
-      {shown.length > 0 && <dl className="phx-health-evidence">
-        {shown.map(([key, value]) => (
+      {pairs.length > 0 && <dl className="phx-health-evidence">
+        {pairs.map(([key, value]) => (
           <div key={key}>
             <dt>{t(EVIDENCE_KEYS[key])}</dt>
             <dd>{value}</dd>
           </div>
         ))}
       </dl>}
-      {long.map(([key, value]) => (
-        <Fragment key={key}>
-          <p className="phx-health-grid-label">{t(EVIDENCE_KEYS[key])}</p>
-          <EvidenceGrid rows={(value as unknown[]).map((item) => [<LinkedText text={String(item)} />])} label={t(EVIDENCE_KEYS[key])} />
-        </Fragment>
+      {blocks.map(([key, value]) => (
+        <section key={key} className="phx-health-evidence-block">
+          <h5 className="phx-health-evidence-heading">{t(EVIDENCE_KEYS[key])}</h5>
+          {value}
+        </section>
       ))}
-      {details.length > 0 && (
-        <DetailsDisclosure>
-          <dl className="phx-health-evidence">
-            {details.map(([key, value]) => <div key={key}><dt>{t(EVIDENCE_KEYS[key])}</dt><dd>{value}</dd></div>)}
-          </dl>
-        </DetailsDisclosure>
-      )}
+      {/* A long list is a table of its own, its column headed by the list's name. */}
+      {long.map(([key, value]) => (
+        <EvidenceGrid key={key} id={key} rows={(value as unknown[]).map((item) => [sortedBy(<LinkedText text={String(item)} />, String(item))])}
+          label={t(EVIDENCE_KEYS[key])} headers={[t(EVIDENCE_KEYS[key])]} />
+      ))}
     </>
   );
 }
@@ -2076,13 +2128,12 @@ function findingTools(h: HealthState, finding: HealthFinding, forget: Tool[], op
   const verdictBusy = h.busy === `verdict:${finding.ref}`;
   const tools: Tool[] = [];
   if (!finding.agent_hidden && !direct) {
-    tools.push({ id: "ask", label: t(finding.fixable ? "health.askAgent" : "health.askExplain"), short: t("health.toolAsk"), icon: "askAgent",
+    tools.push({ id: "ask", label: t("health.toolAsk"), icon: "followUp",
       help: finding.fixable ? "help.healthAskAgent" : "help.healthAskExplain", disabled: !!h.scanning, onSelect: () => void h.askAgent([finding]) });
   }
-  if (h.grant?.active) {
-    tools.push({ id: "check", label: t("health.checkAgain"), icon: "refresh", help: "help.healthCheckAgain",
-      busy: h.busy === `check:${finding.ref}`, onSelect: () => void h.check(finding.ref) });
-  }
+  // Always offered: without Health access it asks for access first, as Follow Up does.
+  tools.push({ id: "check", label: t("health.checkAgain"), icon: "refresh", help: "help.healthCheckAgain",
+    busy: h.busy === `check:${finding.ref}`, disabled: !!h.scanning, onSelect: () => void h.check(finding.ref) });
   if (path) {
     tools.push({ id: "open", label: t("health.openInHa"), short: t("health.toolOpenInHa"), icon: "openExternal", help: "help.healthOpenInHa",
       onSelect: () => { window.history.pushState(null, "", path); window.dispatchEvent(new CustomEvent("location-changed")); } });
@@ -2117,29 +2168,133 @@ function groupReason(finding: HealthFinding, findings: HealthFinding[]): boolean
   return findings.filter((f) => f.section === finding.section && f.problem === finding.problem && f.triage?.reason === reason).length > GROUP_AT;
 }
 
-const ACTION_ICONS: Record<string, IconName> = { real: "actionNeeded", expected: "actionFine", unsure: "actionUnsure" };
 
 /**
- * What the reader needs to know first, set apart with an icon coloured by what it asks: the verdict and
- * the problem on one line ("Needs attention: Dropped out 34 times this week"), the reviewer's reason under
- * it. Attention takes the severity's colour, Probably fine green, Unsure grey; a finding nobody reviewed
- * shows its problem alone.
+ * What the reader needs first, said once: the verdict with its icon and colour (Needs attention takes the
+ * severity's colour, Probably fine green, Unsure grey), the severity beside it unless the finding is judged
+ * fine, the problem under it, and notes on the finding's own state. A finding nobody reviewed leads with
+ * its severity alone.
  */
-function AttentionCallout({ verdict, severity, problem, reason, note }: { verdict?: string | null; severity: string; problem?: string; reason?: string; note?: string }) {
-  if (!verdict && !problem && !reason) return null;
-  const label = verdict ? t(VERDICT_KEYS[verdict] ?? "health.verdictUnsure") : "";
+function VerdictBlock({ verdict, severity, problem, notes = [] }: { verdict?: string | null; severity: string; problem: string; notes?: string[] }) {
   const tone = verdict === "expected" ? "fine" : verdict === "unsure" ? "unsure" : severity;
+  const level = t(SEVERITY_KEYS[severity] ?? "health.severityLow");
+  // Needs attention is said in the top row, beside the category; Probably fine stands for the severity it overrules.
+  const words = verdict === "expected" ? [t("health.verdictExpected")]
+    : verdict && verdict !== "real" ? [t(VERDICT_KEYS[verdict] ?? "health.verdictUnsure"), level] : [level];
+  // The icons of Health Summary's tiles, so a level looks the same in both windows.
+  const icon: IconName = verdict === "expected" ? "success" : verdict === "unsure" ? "unsure" : SEVERITY_ICONS[severity] ?? "info";
   return (
-    <div className={`phx-health-attention is-${tone}`} data-guide="window.healthDetails#judgement">
-      <Icon name={verdict ? ACTION_ICONS[verdict] ?? "actionInfo" : "actionInfo"} size={26} className="phx-health-attention-icon" />
-      <div>
-        <p className="phx-health-attention-title">
-          {label && <strong>{problem || reason ? t("health.verdictWithReason", { verdict: label }) : label}</strong>}
-          {label && problem ? " " : ""}{problem && note ? t("health.problemWithNote", { problem, note }) : problem}
-        </p>
-        {reason && <p className="phx-health-attention-reason"><LinkedText text={reason} /></p>}
+    <div className={`phx-health-verdict is-${tone}`} data-guide="window.healthDetails#judgement">
+      <Icon name={icon} size={24} className="phx-health-verdict-icon" />
+      <div className="phx-health-verdict-text">
+        <p className="phx-health-verdict-label">{words.map((word) => <span key={word}>{word}</span>)}</p>
+        {problem && <p className="phx-health-verdict-problem">{problem}</p>}
+        {notes.map((note) => <p key={note} className="phx-health-verdict-note">{note}</p>)}
       </div>
     </div>
+  );
+}
+
+/** Needs attention, as the review judged a finding, in the top row after its category, in caution amber. */
+function AttentionTag() {
+  return <span className="phx-health-tag is-attention">{t("health.verdictReal")}</span>;
+}
+
+/** One labelled part of a finding: What to Do, Why or Evidence, each under a small heading with its icon. */
+function DetailSection({ kind, icon, label, children }: { kind: string; icon: IconName; label: string; children: ReactNode }) {
+  return (
+    <section className={`phx-health-section is-${kind}`}>
+      <h4 className="phx-health-section-label"><Icon name={icon} size={14} />{t(label)}</h4>
+      <div className="phx-health-section-body">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * Why a finding matters, as one statement: what is specific to this finding (the reviewer's reason, an
+ * update's review) first, then the problem's background, which is the same for every finding of its kind.
+ * A finding judged probably fine keeps the review's reason alone: the background says why the problem is
+ * usually real, which would argue against the verdict above it.
+ */
+function WhySection({ reason, review = "", problem, fine = false }: { reason: string; review?: string; problem: string; fine?: boolean }) {
+  const background = BACKGROUND_KEYS[problem] && !fine ? t(BACKGROUND_KEYS[problem]) : "";
+  if (!reason && !review && !background) return null;
+  return (
+    <DetailSection kind="why" icon="hint" label="health.sectionWhy">
+      <p>{[reason && <LinkedText key="reason" text={reason} />, review, background].filter(Boolean)
+        .flatMap((part, i) => (i ? [" ", part] : [part]))}</p>
+    </DetailSection>
+  );
+}
+
+/**
+ * The right-hand column of Finding Details: everything that shows the problem rather than says it. It
+ * hides itself when nothing in it has anything to draw, and the text then takes the whole window.
+ */
+function EvidenceColumn({ children }: { children: ReactNode }) {
+  return (
+    <aside className="phx-health-finding-evidence" aria-label={t("health.sectionEvidence")}>
+      <h4 className="phx-health-section-label"><Icon name="statistics" size={14} />{t("health.sectionEvidence")}</h4>
+      <div className="phx-health-evidence-body">{children}</div>
+    </aside>
+  );
+}
+
+/** Where Finding Details keeps the split between its text and its evidence: with the workspace's table layouts, so it is
+ * saved and synced with the workspace, shared by every finding, and set back to half by Reset This Workspace. */
+const SPLIT_ID = "healthDetails.split";
+/** The narrowest share either side keeps, so neither column can be dragged away. */
+const SPLIT_MIN = 0.25;
+
+/**
+ * The divider between a finding's text and its evidence: drag it, or focus it and press Left or Right, to give one
+ * side more room. The text's share is kept, in thousandths, as the split table setting's one width.
+ */
+function useSplit(): { boxRef: RefObject<HTMLDivElement | null>; style: CSSProperties; divider: ReactNode } {
+  const [settings, save] = useTableSettings(SPLIT_ID);
+  const saved = settings.widths?.text;
+  const clamp = (ratio: number) => Math.min(1 - SPLIT_MIN, Math.max(SPLIT_MIN, ratio));
+  const ratio = typeof saved === "number" ? clamp(saved / 1000) : 0.5;
+  const [dragging, setDragging] = useState<number | null>(null);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const keep = (next: number) => {
+    const share = Math.round(clamp(next) * 1000);
+    save(share === 500 ? {} : { widths: { text: share } });
+  };
+  const at = (clientX: number) => {
+    const box = boxRef.current?.getBoundingClientRect();
+    if (!box || box.width <= 0) return ratio;
+    const from = document.dir === "rtl" || boxRef.current?.closest("[dir=rtl]") ? box.right - clientX : clientX - box.left;
+    return clamp(from / box.width);
+  };
+  const shown = dragging ?? ratio;
+  const divider = (
+    <div className="phx-health-split" role="separator" aria-orientation="vertical" tabIndex={0} aria-label={t("health.splitLabel")}
+      data-help="help.healthSplit" aria-valuenow={Math.round(shown * 100)} aria-valuemin={SPLIT_MIN * 100} aria-valuemax={(1 - SPLIT_MIN) * 100}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setDragging(at(event.clientX));
+      }}
+      onPointerMove={(event) => { if (dragging !== null) setDragging(at(event.clientX)); }}
+      onPointerUp={(event) => { if (dragging !== null) { keep(at(event.clientX)); setDragging(null); } }}
+      onPointerCancel={() => setDragging(null)}
+      onKeyDown={(event) => {
+        const step = event.key === "ArrowLeft" ? -0.05 : event.key === "ArrowRight" ? 0.05 : 0;
+        if (step) { event.preventDefault(); keep(ratio + step); }
+      }} />
+  );
+  return { boxRef, style: { "--phx-split": String(shown) } as CSSProperties, divider };
+}
+
+/** A link that opens another finding here, as a cell of a list of findings, in the ink of every finding's name. */
+function FindingLink({ h, finding }: { h: HealthState; finding: HealthFinding }) {
+  return (
+    <span className="phx-health-finding-ref">
+      <a href="#" data-help="help.healthFineMember" onClick={(event) => { event.preventDefault(); h.select(finding.ref); }}>
+        {finding.name || finding.object_id}
+      </a>
+    </span>
   );
 }
 
@@ -2151,33 +2306,71 @@ function groupVerdict(members: HealthFinding[]): { verdict: string; reason: stri
   return { verdict: members[0].verdict, reason: first.reason };
 }
 
-/** The reviewer's reason for one finding: none when an administrator set the verdict, or when it was given to the whole folded row ("These 57 ..."). */
+/**
+ * The reviewer's reason for one finding: none when an administrator set the verdict. Its own reason comes first,
+ * since it names this finding; a cause it shares with others (which heads their group in the Health Summary) stands
+ * in only when the finding has no reason of its own, or when its reason was given to the whole folded row.
+ */
 function findingReason(h: HealthState, finding: HealthFinding): string {
   if (finding.agent_hidden || finding.verdict_by === "admin") return "";
-  // A cause the finding shares says what happened and why, in more detail than its own reason, so it stands
-  // in the callout in the reason's place.
+  const own = finding.triage?.reason && !groupReason(finding, h.report?.findings ?? []) ? finding.triage.reason : "";
+  if (own) return own;
   const cause = finding.triage?.cause !== undefined ? h.report?.scan?.triage?.causes?.[finding.triage.cause]?.cause : undefined;
-  if (cause) return cause;
-  if (!finding.triage?.reason) return "";
-  return groupReason(finding, h.report?.findings ?? []) ? "" : finding.triage.reason;
+  return cause ?? "";
 }
 
 /**
- * Under the attention callout: whether an administrator set the verdict. Left out: the rules' own severity
- * (the one at the top is the reviewed one), which model judged (the reader acts on the verdict, not on who
- * gave it), and a cause the finding shares with others, which heads its group in the Health Summary and
- * which the finding's own reason already says.
+ * The finding's own state, said under its problem: an administrator's verdict (the rules' severity and
+ * the model that judged are left out; the reader acts on the verdict), fixed, ignored or not scanned, and
+ * a MESA Prohibited device. "New" is said in the top row, beside the category.
  */
-function Judgement({ finding }: { h: HealthState; finding: HealthFinding }) {
-  if (finding.agent_hidden || !(finding.verdict_by === "admin" && finding.verdict)) return null;
-  return (
-    <div className="phx-health-judgement">
-      <p className="conversation-secondary">{t("health.judgedAdmin")}</p>
-    </div>
-  );
+function statusNotes(finding: HealthFinding): string[] {
+  const notes: string[] = [];
+  if (!finding.agent_hidden && finding.verdict_by === "admin" && finding.verdict) notes.push(t("health.judgedAdmin"));
+  const status = statusText(finding);
+  if (status && !(finding.new && !finding.ignored && !finding.status && !finding.not_scanned)) notes.push(status);
+  if (finding.agent_hidden) notes.push(t("health.agentHidden"));
+  return notes;
 }
 
-/** One finding: its toolbar, then what it is, the verdict, the evidence and any fix waiting for approval. */
+/**
+ * What the administrator does about a finding. A fix the panel queues says what it does; one the agent
+ * proposes needs no sentence, since Follow Up is on the toolbar; "Open it in Home Assistant" would only
+ * say what View in HA does. A step judged probably fine waits: nothing now, the step if it keeps happening.
+ */
+function todoParts(h: HealthState, finding: HealthFinding, forgetStatus: ReactNode): ReactNode[] {
+  // The review knows a device the rule only judges by its history, so its battery step (charge or replace) wins.
+  const manual = finding.manual && BATTERY_STEPS.has(finding.manual) && BATTERY_ANSWERS.has(finding.triage?.step ?? "")
+    ? finding.triage!.step! : finding.manual;
+  const direct = directFix(finding);
+  const parts: ReactNode[] = [];
+  if (finding.fix) {
+    if (direct) parts.push(<p key="fix">{t(direct.explain)}</p>);
+  } else if (manual && manual !== "open_in_ha") {
+    const step = manual !== "no_fix" && MANUAL_KEYS[manual] ? t(MANUAL_KEYS[manual], { ask: t("health.toolAsk") }) : "";
+    if (!step) parts.push(<p key="none">{t("health.manualNoFix")}</p>);
+    else if (finding.verdict === "expected" && !finding.agent_hidden) {
+      // One sentence when the step starts with a verb in every language: "If it keeps happening, check the device."
+      const then = INLINE_STEPS.has(manual)
+        ? t("health.fineIfContinuesStep", { step: step.charAt(0).toLocaleLowerCase(displayedLanguage()) + step.slice(1) })
+        : `${t("health.fineIfContinues")} ${step}`;
+      parts.push(<p key="wait"><strong>{t("health.fineNothingNow")}</strong> {then}</p>);
+    } else parts.push(<p key="step" className="phx-health-step">{step}</p>);
+  }
+  // Phoenix reads only Home Assistant's own backups; one made another way may be current.
+  if (finding.problem === "backup_old" || finding.problem === "backup_none") {
+    parts.push(<p key="backups" className="conversation-secondary">{t("health.backupOutsideNote")}</p>);
+  }
+  if (finding.ref in h.queued && finding.status !== "fixed") parts.push(<Queued key="queued" h={h} approvals={h.queued[finding.ref] ? [h.queued[finding.ref]] : []} />);
+  if (forgetStatus) parts.push(<Fragment key="forget">{forgetStatus}</Fragment>);
+  return parts;
+}
+
+/**
+ * One finding, answer first: its toolbar; the category and the steps to the record before and after;
+ * then, on the left, what it is about, the verdict and the problem, What to Do and Why; on the right the
+ * evidence: the chart, the devices it also affects, an update's notes and the values the scan found.
+ */
 function FindingDetails({ h, finding }: { h: HealthState; finding: HealthFinding }) {
   const forget = useForgetPlace(finding);
   const panel = usePanelDataOrNull();
@@ -2186,141 +2379,141 @@ function FindingDetails({ h, finding }: { h: HealthState; finding: HealthFinding
   const chart = hasChart(finding);
   // A click on the chart spreads it across the window below the toolbar; another puts it back.
   const [chartWide, setChartWide] = useState(false);
-  // The review knows a device the rule only judges by its history, so its battery step (charge or replace) wins.
-  const manual = finding.manual && BATTERY_STEPS.has(finding.manual) && BATTERY_ANSWERS.has(finding.triage?.step ?? "")
-    ? finding.triage!.step! : finding.manual;
+  const split = useSplit();
+  const todo = todoParts(h, finding, forget.status);
+  const review = finding.section === "updates" && typeof finding.params.review === "string" && REVIEW_KEYS[finding.params.review]
+    ? t(REVIEW_KEYS[finding.params.review]) : "";
+  // An integration's or app's version, and the one waiting to install, belong with its name.
+  const facts = [
+    finding.area ? t("health.area", { area: finding.area }) : "",
+    typeof finding.evidence?.version === "string" && finding.evidence.version
+      ? t("common.labelValue", { label: t("health.evidenceVersion"), value: finding.evidence.version }) : "",
+    typeof finding.evidence?.update_available === "string"
+      ? t("common.labelValue", { label: t("health.evidenceUpdateAvailable"), value: finding.evidence.update_available }) : "",
+  ].filter(Boolean);
   return (
     <div className="phx-health-details">
       <WindowToolbar label={t("health.detailsTools")} groups={[{ id: "finding", label: t("health.detailsTools"), tools: findingTools(h, finding, forget.tools, openKey) }]} />
-      {/* With a chart, the text takes two thirds and the chart the right third, top aligned, so the chart is in
-          view without scrolling; a narrow window stacks them (see .phx-health-finding.has-chart). */}
-      {/* The severity and category, and at the window's top right the steps to the record before and after. */}
       <div className="phx-health-details-bar">
-        <p className="phx-health-finding-head">{finding.verdict === "expected" ? <FineChip /> : <SeverityChip severity={finding.severity} />} {sectionLabel(finding.section)}
+        <p className="phx-health-finding-head">{sectionLabel(finding.section)}
+          {!finding.agent_hidden && finding.verdict === "real" && <AttentionTag />}
           {finding.new && !finding.ignored && !finding.status && <span className="phx-health-tag">{t("health.newFinding")}</span>}</p>
         <RecordNav h={h} />
       </div>
-      <div className={`phx-health-finding${chart ? " has-chart" : ""}${chart && chartWide ? " is-chart-wide" : ""}`}>
+      {/* The text and the evidence take half each, top aligned, so a chart is in view without
+          scrolling; a narrow window stacks them, and a widened chart takes the whole window. */}
+      <div ref={split.boxRef} style={split.style} className={`phx-health-finding has-evidence${chart && chartWide ? " is-chart-wide" : ""}`}>
         <div className="phx-health-finding-text">
-        <h3 className="phx-health-finding-name"><FindingName finding={finding} icon onOpen={openKey ?? undefined} /></h3>
-        {finding.area && <p className="conversation-secondary">{t("health.area", { area: finding.area })}</p>}
-        {/* An integration's or app's version, and the one waiting to install, belong with its name. */}
-        {typeof finding.evidence?.version === "string" && finding.evidence.version && (
-          <p className="conversation-secondary">{t("common.labelValue", { label: t("health.evidenceVersion"), value: finding.evidence.version })}</p>
-        )}
-        {typeof finding.evidence?.update_available === "string" && (
-          <p className="conversation-secondary">{t("common.labelValue", { label: t("health.evidenceUpdateAvailable"), value: finding.evidence.update_available })}</p>
-        )}
-        {/* The verdict, the problem and the reason first, then the step to take. A broken reference's count
-            says less than the entities listed below it, so its callout carries the reason alone. */}
-        <AttentionCallout verdict={finding.agent_hidden ? null : finding.verdict} severity={finding.severity}
-          problem={finding.section === "references" && (finding.evidence?.missing_entities || finding.evidence?.card_paths) ? undefined : problemText(finding)}
-          reason={findingReason(h, finding)}
-          note={directFix(finding)?.inCallout ? t(directFix(finding)!.explain) : undefined} />
-        {BACKGROUND_KEYS[finding.problem] && <p><strong>{t("health.backgroundLabel")}</strong> {t(BACKGROUND_KEYS[finding.problem])}</p>}
-        {finding.section === "updates" && <UpdateNotes finding={finding} />}
-        {finding.affects.length > 0 && (
-          <div>
-            <p>{counted("health.affects", finding.affects.length)}</p>
-            <AffectedDevices finding={finding} />
+          <div className="phx-health-identity">
+            <h3 className="phx-health-finding-name"><FindingName finding={finding} icon onOpen={openKey ?? undefined} /></h3>
+            {facts.length > 0 && <p className="phx-health-identity-facts">{facts.map((fact) => <span key={fact}>{fact}</span>)}</p>}
           </div>
-        )}
-        {/* "Open it in Home Assistant" would only say what the toolbar's View in HA does. A step for the
-            administrator is labelled as the recommended action; "no fix" is a statement, not a step. */}
-        {/* A fix the agent proposes needs no sentence: Ask the Agent is on the toolbar. One the panel queues says what it does. */}
-        {finding.fix ? (directFix(finding) && !directFix(finding)!.inCallout ? <p>{t(directFix(finding)!.explain)}</p> : null)
-          : manual && manual !== "open_in_ha" && (manual !== "no_fix" && MANUAL_KEYS[manual]
-            ? (
-              <div className="phx-health-recommended">
-                <Icon name="actionStep" size={22} className="phx-health-recommended-icon" />
-                <p><strong>{t("health.recommendedAction")}</strong> {t(MANUAL_KEYS[manual], { ask: t("health.toolAsk") })}</p>
-              </div>
-            )
-            : <p>{t("health.manualNoFix")}</p>)}
-        {/* Phoenix reads only Home Assistant's own backups; one made another way may be current. */}
-        {(finding.problem === "backup_old" || finding.problem === "backup_none") && <p className="conversation-secondary">{t("health.backupOutsideNote")}</p>}
-        {finding.agent_hidden && <p className="conversation-secondary">{t("health.agentHidden")}</p>}
-        {/* "New" says it in the top row, beside the severity. */}
-        {statusText(finding) && !(finding.new && !finding.ignored && !finding.status && !finding.not_scanned) && <p className="conversation-secondary">{statusText(finding)}</p>}
-        {finding.ref in h.queued && finding.status !== "fixed" && <Queued h={h} approvals={h.queued[finding.ref] ? [h.queued[finding.ref]] : []} />}
-        {forget.status}
-        <Judgement h={h} finding={finding} />
-        {finding.section === "updates" && typeof finding.params.review === "string" && REVIEW_KEYS[finding.params.review] && (
-          <p>{t(REVIEW_KEYS[finding.params.review])}</p>
-        )}
-        <Evidence finding={finding} />
+          <VerdictBlock verdict={finding.agent_hidden ? null : finding.verdict} severity={finding.severity} problem={problemText(finding)} notes={statusNotes(finding)} />
+          {todo.length > 0 && <DetailSection kind="todo" icon="actionStep" label="health.sectionTodo">{todo}</DetailSection>}
+          <WhySection reason={findingReason(h, finding)} review={review} problem={finding.problem} fine={finding.verdict === "expected" && !finding.agent_hidden} />
         </div>
-        {chart && <div className="phx-health-finding-chart"><FindingChart finding={finding} wide={chartWide} onToggleWide={() => setChartWide((was) => !was)} /></div>}
+        {split.divider}
+        <EvidenceColumn>
+          {chart && <div className="phx-health-finding-chart"><FindingChart finding={finding} wide={chartWide} onToggleWide={() => setChartWide((was) => !was)} /></div>}
+          {finding.affects.length > 0 && (
+            <div className="phx-health-affects">
+              <p className="phx-health-grid-label">{counted("health.affects", finding.affects.length)}</p>
+              <AffectedDevices finding={finding} />
+            </div>
+          )}
+          {finding.section === "updates" && <UpdateNotes finding={finding} />}
+          <Evidence finding={finding} />
+        </EvidenceColumn>
       </div>
     </div>
   );
 }
 
-/** A folded row: the problem its findings share, the tools that act on all of them, and how to see each one. */
+/**
+ * A folded row, in the shape of one finding: how many, their shared verdict or worst severity and their
+ * problem, what to do with all of them, the reason they share, and on the right each finding to open.
+ */
 function GroupDetails({ h, members }: { h: HealthState; members: HealthFinding[] }) {
   const fixable = members.filter((f) => !f.agent_hidden);
   const fix = groupFix(h, fixable);
+  const shared = groupVerdict(members);
+  const areas = members.some((f) => f.area);
+  const split = useSplit();
   const tools: Tool[] = [
-    ...(fixable.length ? [{ id: "askAll", label: t("health.askAll", { count: localeNumber(fixable.length) }), short: t("health.toolAsk"), icon: "askAgent" as IconName,
+    ...(fixable.length ? [{ id: "askAll", label: t("health.askAll", { count: localeNumber(fixable.length) }), short: t("health.toolAsk"), icon: "followUp" as IconName,
       help: "help.healthAskAll", disabled: !!h.scanning, onSelect: () => void h.askAgent(fixable) }] : []),
     ...(fix ? [fix.tool] : []),
   ];
   return (
-    <>
+    <div className="phx-health-details">
       <WindowToolbar label={t("health.detailsTools")} groups={[{ id: "group", label: t("health.detailsTools"), tools }]} />
       <div className="phx-health-details-bar">
-        <p className="phx-health-finding-head"><SeverityChip severity={members[0].severity} /> {sectionLabel(members[0].section)}</p>
+        <p className="phx-health-finding-head">{sectionLabel(members[0].section)}{shared?.verdict === "real" && <AttentionTag />}</p>
+        <RecordNav h={h} />
+      </div>
+      <div ref={split.boxRef} style={split.style} className="phx-health-finding has-evidence">
+        <div className="phx-health-finding-text">
+          <h3 className="phx-health-finding-name">{counted("health.groupName", members.length)}</h3>
+          <VerdictBlock verdict={shared?.verdict} severity={members[0].severity} problem={groupProblemText(members)} />
+          <DetailSection kind="todo" icon="actionStep" label="health.sectionTodo">
+            <p>{tools.length ? counted("health.groupBatchHint", members.length, { ask: t("health.toolAsk") }) : t("health.groupExpandHint")}</p>
+            {fix && fix.waiting > 0 && <Queued h={h} approvals={fix.approvals} />}
+          </DetailSection>
+          <WhySection reason={shared?.reason ?? ""} problem={members[0].problem} fine={shared?.verdict === "expected"} />
+        </div>
+        {split.divider}
+        <EvidenceColumn>
+          {/* The Area column only when some finding has an area. */}
+          <EvidenceGrid id="groupMembers" label={t("health.findings")}
+            headers={[t("health.colItem"), ...(areas ? [t("health.colArea")] : []), t("health.colProblem")]}
+            rows={members.map((f) => [sortedBy(<FindingLink h={h} finding={f} />, f.name || f.object_id), ...(areas ? [f.area ?? ""] : []), problemText(f)])} />
+        </EvidenceColumn>
+      </div>
+    </div>
+  );
+}
+
+/** The findings judged probably fine, together: how many, and each by name, category and problem, to open here. */
+function FineDetails({ h, members }: { h: HealthState; members: HealthFinding[] }) {
+  return (
+    <div className="phx-health-details">
+      <div className="phx-health-details-bar">
+        {/* The verdict block below says Probably fine; the top row holds only the steps. */}
+        <span />
         <RecordNav h={h} />
       </div>
       <div className="phx-health-finding">
-        <h3 className="phx-health-finding-name">{counted("health.groupName", members.length)}</h3>
-        <AttentionCallout verdict={groupVerdict(members)?.verdict} severity={members[0].severity}
-          problem={groupProblemText(members)} reason={groupVerdict(members)?.reason} />
-        <p>{tools.length ? counted("health.groupBatchHint", members.length, { ask: t("health.toolAsk") }) : t("health.groupExpandHint")}</p>
-        {fix && fix.waiting > 0 && <Queued h={h} approvals={fix.approvals} />}
+        <div className="phx-health-finding-text">
+          <VerdictBlock verdict="expected" severity="low" problem={counted("health.groupName", members.length)} />
+          <p>{t("health.fineGroupDetails")}</p>
+          <EvidenceGrid id="fineMembers" label={t("health.findings")} headers={[t("health.colItem"), t("health.colSection"), t("health.colProblem")]}
+            rows={members.map((f) => [sortedBy(<FindingLink h={h} finding={f} />, f.name || f.object_id), sectionLabel(f.section), problemText(f)])} />
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 
 export function HealthDetailsWindow() {
   const h = useHealth();
   if (!h) return null;
-  if (!h.enabled) return <p className="audit-empty">{t("health.turnedOff")}</p>;
-  if (h.scanning) return <p className="audit-empty">{t("health.whileScanning")}</p>;
+  if (!h.enabled) return <p className="audit-empty phx-health-empty">{t("health.turnedOff")}</p>;
+  if (h.scanning) return <p className="audit-empty phx-health-empty">{t("health.whileScanning")}</p>;
   const ref = h.selectedRef;
-  if (!ref) return <p className="audit-empty">{t("health.chooseFinding")}</p>;
+  if (!ref) return <p className="audit-empty phx-health-empty">{t("health.chooseFinding")}</p>;
   if (ref === FINE_KEY) {
     const members = (h.report?.findings ?? []).filter((f) => !f.ignored && f.verdict === "expected");
-    if (!members.length) return <p className="audit-empty">{t("health.chooseFinding")}</p>;
-    return (
-      <div className="phx-health-finding">
-        <div className="phx-health-details-bar">
-          <p className="phx-health-finding-head"><FineChip /></p>
-          <RecordNav h={h} />
-        </div>
-        <h3 className="phx-health-finding-name">{counted("health.fineGroupName", members.length)}</h3>
-        <p>{t(members.length === 1 ? "health.fineGroupDetailsOne" : "health.fineGroupDetails")}</p>
-        {/* Each finding by name and problem, to open it here. */}
-        <ul>
-          {members.map((f) => (
-            <li key={f.ref}>
-              <a href="#" data-help="help.healthFineMember" onClick={(event) => { event.preventDefault(); h.select(f.ref); }}>{f.name || f.object_id}</a>
-              {t("common.listSeparator")}{problemText(f)}
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
+    if (!members.length) return <p className="audit-empty phx-health-empty">{t("health.chooseFinding")}</p>;
+    return <FineDetails h={h} members={members} />;
   }
   if (ref.startsWith("group:")) {
     const kind = ref.slice("group:".length);
     const members = (h.report?.findings ?? []).filter((f) => !f.ignored && f.verdict !== "expected" && `${f.section}|${f.problem}` === kind);
-    if (!members.length) return <p className="audit-empty">{t("health.chooseFinding")}</p>;
+    if (!members.length) return <p className="audit-empty phx-health-empty">{t("health.chooseFinding")}</p>;
     return <GroupDetails h={h} members={members} />;
   }
   const finding = h.report?.findings.find((f) => f.ref === ref);
-  if (!finding) return <p className="audit-empty">{t("health.chooseFinding")}</p>;
+  if (!finding) return <p className="audit-empty phx-health-empty">{t("health.chooseFinding")}</p>;
   // A new finding starts with its own tools, such as a Forget question left open on the last one.
   return <FindingDetails key={finding.ref} h={h} finding={finding} />;
 }
@@ -2528,11 +2721,14 @@ export function HealthSettingsBody() {
   );
 }
 
-/** The usual sign-in places per user, each forgettable, and Forget all. Only Phoenix's own record changes. */
+/** One remembered sign-in place, a row of the places grid. */
+interface PlaceRow { key: string; userId: string; user: string; address: string; seen: string; country: string; provider: string }
+
 /**
- * Usual sign-in places, one line each: the address, where it is (while the outside lookups are on) and
- * when it was last seen, cut short with the whole line on hover, and its Forget button at the right.
- * Every Forget asks once more in place, as Remove does elsewhere; a click anywhere else cancels.
+ * Usual sign-in places as the panel's own grid: User, Last Seen, IP Address, Country and Provider (where the
+ * outside lookups found one), then each place's Forget. Sorted by user, then newest first, until the reader picks
+ * another sort. Every Forget asks once more in place, as Remove does elsewhere; a click anywhere else cancels.
+ * Forget all clears every user's places. Only Phoenix's own record changes.
  */
 function SigninPlaces() {
   const [places, setPlaces] = useState<HealthPlaces | null>(null);
@@ -2542,6 +2738,13 @@ function SigninPlaces() {
   const askBox = useRef<HTMLSpanElement | null>(null);
   useClickAway(askBox, () => setAsking(null), asking !== null && busy === null);
   useEffect(() => { api.getHealthPlaces().then(setPlaces).catch((e) => setError(e instanceof Error ? e.message : t("health.loadFailed"))); }, []);
+  // Each user's places newest first, so the default sort by user keeps that order within each user.
+  const rows = useMemo<PlaceRow[]>(() => (places?.users ?? []).flatMap((user) => [...user.places]
+    .sort((a, b) => Date.parse(b.seen) - Date.parse(a.seen))
+    .map((place) => ({
+      key: `${user.user_id}:${place.address}`, userId: user.user_id, user: user.name, address: place.address, seen: place.seen,
+      country: countryName(place.location?.country), provider: typeof place.location?.network === "string" ? place.location.network : "",
+    }))), [places]);
   if (error && !places) return <ErrorMsg msg={error} />;
   if (!places) return <Loading />;
   const forget = async (id: string, body: { user_id?: string; address?: string }) => {
@@ -2566,35 +2769,24 @@ function SigninPlaces() {
       <ActionButton icon={icon} label={label} help={help} className="btn btn-outline btn-sm" disabled={busy !== null} onClick={() => setAsking(id)} />
     )
   );
+  const columns: Column<PlaceRow>[] = [
+    { id: "user", label: t("health.placesColUser"), sortValue: (row) => row.user, cell: (row) => row.user, title: (row) => row.user },
+    { id: "seen", label: t("health.placesColSeen"), sortValue: (row) => Date.parse(row.seen), cell: (row) => formatDateTime(row.seen) },
+    { id: "address", label: t("health.placesColAddress"), sortValue: (row) => row.address, cell: (row) => <code>{row.address}</code>, title: (row) => row.address },
+    { id: "country", label: t("health.placesColCountry"), sortValue: (row) => row.country, cell: (row) => row.country, title: (row) => row.country },
+    { id: "provider", label: t("health.placesColProvider"), sortValue: (row) => row.provider, cell: (row) => row.provider, title: (row) => row.provider },
+    { id: "actions", label: t("health.placesColActions"), width: 190, className: "phx-td-actions",
+      cell: (row) => forgetButton(row.key, t("health.placesForget"), "help.healthPlacesForget", { user_id: row.userId, address: row.address }) },
+  ];
   return (
     <div className="phx-health-places">
       {error && <ErrorMsg msg={error} />}
       <p className="conversation-secondary">{t("health.placesIntro")}</p>
-      {places.users.length === 0 && <p>{t("health.placesNone")}</p>}
-      {places.users.map((user) => (
-        <section key={user.user_id} className="phx-health-places-user" aria-label={user.name}>
-          <div className="phx-health-places-row phx-health-places-head">
-            <h4 className="phx-section-title phx-health-places-text" title={user.name}>{user.name}</h4>
-            {forgetButton(user.user_id, t("health.placesForgetUser"), "help.healthPlacesForgetUser", { user_id: user.user_id })}
-          </div>
-          <ul>
-            {user.places.map((place) => {
-              const where = place.location ? placeText(place.location) : "";
-              const seen = t("health.placesSeen", { when: formatDateTime(place.seen) });
-              const id = `${user.user_id}:${place.address}`;
-              return (
-                <li key={place.address} className="phx-health-places-row">
-                  <span className="phx-health-places-text" title={`${place.address}${where ? ` (${where})` : ""} ${seen}`}>
-                    <code>{place.address}</code>{where && ` (${where})`} <span className="conversation-secondary">{seen}</span>
-                  </span>
-                  {forgetButton(id, t("health.placesForget"), "help.healthPlacesForget", { user_id: user.user_id, address: place.address })}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-      {places.users.length > 0 && (
+      {rows.length === 0 ? <p>{t("health.placesNone")}</p> : (
+        <ConfigTable id="healthPlaces" label={t("health.placesTitle")} columns={columns} rows={rows} rowKey={(row) => row.key}
+          defaultSort={{ column: "user", dir: "asc" }} />
+      )}
+      {rows.length > 0 && (
         <div className="phx-health-places-all">
           {forgetButton("all", t("health.placesForgetAll"), "help.healthPlacesForgetAll", {}, "clearList")}
         </div>
@@ -2603,7 +2795,7 @@ function SigninPlaces() {
   );
 }
 
-// ---- Health Exclusions --------------------------------------------------------------------
+// ---- Checkup Scope ----------------------------------------------------------------------------
 
 type ExclusionKind = keyof HealthExclusions;
 const EXCLUSION_KINDS: { kind: ExclusionKind; label: string; one: string }[] = [
@@ -2650,19 +2842,33 @@ function useExclusionOptions(): Record<ExclusionKind, Option[]> | null {
   }, [tree, entries]);
 }
 
-export function HealthExclusionsWindow() {
+/** Items Checkup Scope lists at a time, before Load More. */
+const SCOPE_PAGE = 200;
+
+/** What the list shows: every kind together, only the items turned on or off, or one kind. */
+type ScopeView = ExclusionKind | "all" | "enabled" | "disabled";
+
+/**
+ * Checkup Scope: every area, label, integration, device and entity with a switch that is on while the checkup
+ * looks at it. Turning one off adds it to the stored exclusions, so the scan skips it and everything in it.
+ */
+export function HealthScopeWindow() {
   const options = useExclusionOptions();
   const [rules, setRules] = useState<HealthExclusions | null>(null);
   // All lists every kind together, so one search finds an area, an integration or an entity alike.
-  const [kind, setKind] = useState<ExclusionKind | "all">("all");
+  const [kind, setKind] = useState<ScopeView>("all");
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // A long home lists its items a page at a time; a new filter or search starts again from the first page.
+  const [pages, setPages] = useState(1);
+  useEffect(() => { setPages(1); }, [kind, search]);
   useEffect(() => { api.getHealthExclusions().then(setRules).catch((e) => setError(e instanceof Error ? e.message : t("health.loadFailed"))); }, []);
   if (error && !rules) return <ErrorMsg msg={error} />;
   if (!rules || !options) return <Loading />;
-  const toggle = async (of: ExclusionKind, id: string, on: boolean) => {
-    const next = { ...rules, [of]: on ? [...rules[of], id] : rules[of].filter((item) => item !== id) };
+  // A switch turned off excludes its item; turned back on, the item is checked again.
+  const toggle = async (of: ExclusionKind, id: string, checked: boolean) => {
+    const next = { ...rules, [of]: checked ? rules[of].filter((item) => item !== id) : [...rules[of], id] };
     setSaving(true);
     setError(null);
     try {
@@ -2673,38 +2879,55 @@ export function HealthExclusionsWindow() {
       setSaving(false);
     }
   };
-  const kinds = kind === "all" ? EXCLUSION_KINDS : EXCLUSION_KINDS.filter((item) => item.kind === kind);
+  const everyKind = kind === "all" || kind === "enabled" || kind === "disabled";
+  const kinds = everyKind ? EXCLUSION_KINDS : EXCLUSION_KINDS.filter((item) => item.kind === kind);
   const list = kinds.flatMap((item) => options[item.kind]
-    .filter((o) => rules[item.kind].includes(o.id) || matchesListSearch(`${o.name} ${o.id}`, search))
-    .map((o) => ({ ...o, of: item.kind, one: item.one })));
+    .filter((o) => {
+      const off = rules[item.kind].includes(o.id);
+      if ((kind === "enabled" && off) || (kind === "disabled" && !off)) return false;
+      // An item turned off stays in view whatever the search, so what the scan skips is never hidden.
+      return off || matchesListSearch(`${o.name} ${o.id}`, search);
+    })
+    .map((o) => ({ ...o, of: item.kind, one: item.one })))
+    // All, Enabled and Disabled list every kind together, so one alphabetical list reads best; each row names its kind.
+    .sort((a, b) => (everyKind ? compareStrings(a.name, b.name) : 0));
   const totalExcluded = EXCLUSION_KINDS.reduce((sum, item) => sum + rules[item.kind].length, 0);
   const itemHelp = t("help.healthExcludeItem");
+  const limit = pages * SCOPE_PAGE;
   const shown: ReactNode = list.length ? (
-    <div className="phx-setting-checks phx-health-exclusion-list">
-      {list.slice(0, 200).map((o) => (
+    <div className="phx-setting-checks phx-health-scope-list">
+      {list.slice(0, limit).map((o) => (
         <div key={`${o.of}:${o.id}`} className="toggle-row" {...helpRow(itemHelp)}>
           <SettingLabel help={itemHelp}>
             <span>{o.name}</span>
-            {kind === "all" && <span className="conversation-secondary phx-health-exclusion-kind">{t(o.one)}</span>}
+            {everyKind && <span className="conversation-secondary phx-health-scope-kind">{t(o.one)}</span>}
           </SettingLabel>
           <label className={`toggle-switch${saving ? " disabled" : ""}`}>
-            <input type="checkbox" aria-label={o.name} data-help="help.healthExcludeItem" checked={rules[o.of].includes(o.id)} disabled={saving}
+            <input type="checkbox" aria-label={o.name} data-help="help.healthExcludeItem" checked={!rules[o.of].includes(o.id)} disabled={saving}
               onChange={(e) => void toggle(o.of, o.id, e.target.checked)} />
             <span className="toggle-switch-track" />
           </label>
         </div>
       ))}
+      {list.length > limit && (
+        <ActionButton icon="loadMore" label={t("common.loadMore")} className="btn btn-outline btn-sm phx-health-scope-more"
+          helpText={t("help.healthScopeMore", { count: localeNumber(Math.min(SCOPE_PAGE, list.length - limit)) })}
+          onClick={() => setPages((n) => n + 1)} />
+      )}
     </div>
   ) : <p className="audit-empty">{t("health.excludeNone")}</p>;
   return (
-    <div className="phx-window-pad phx-settings phx-health-exclusions" data-guide="window.healthExclusions">
+    <div className="phx-window-pad phx-settings phx-health-scope" data-guide="window.healthScope">
       <div className="filter-row">
-        <select className="input input-auto" data-help="help.healthExcludeKind" value={kind} onChange={(e) => setKind(e.target.value as ExclusionKind | "all")} aria-label={t("health.excludeBy")}>
-          <option value="all">{t("health.excludeAll")} ({localeNumber(totalExcluded)})</option>
-          {EXCLUSION_KINDS.map((item) => <option key={item.kind} value={item.kind}>{t(item.label)} ({localeNumber(rules[item.kind].length)})</option>)}
+        <select className="input input-auto" data-help="help.healthExcludeKind" value={kind} onChange={(e) => setKind(e.target.value as ScopeView)} aria-label={t("health.excludeBy")}>
+          <option value="all">{t("health.excludeAll")}</option>
+          <option value="enabled">{t("health.scopeEnabled")}</option>
+          {/* The count only while something is off: "Disabled (0)" says nothing "Disabled" doesn't. */}
+          <option value="disabled">{totalExcluded ? `${t("health.scopeDisabled")} (${localeNumber(totalExcluded)})` : t("health.scopeDisabled")}</option>
+          {EXCLUSION_KINDS.map((item) => <option key={item.kind} value={item.kind}>{t(item.label)}</option>)}
         </select>
-        <input type="search" className="input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("health.search")}
-          aria-label={t("health.search")} data-help="help.healthExcludeSearch" />
+        <FilterInput onClear={() => setSearch("")} type="search" className="input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("health.scopeSearch")}
+          aria-label={t("health.scopeSearch")} data-help="help.healthExcludeSearch" />
       </div>
       {shown}
       {error && <ErrorMsg msg={error} />}

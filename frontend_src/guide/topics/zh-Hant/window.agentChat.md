@@ -96,7 +96,7 @@ Home Companion 金鑰無法傳送影像，也無法傳送給只讀取文字的�
 
 ## 健康檢查 {#health}
 
-在[健康工作區](guide:workspace.health)中選擇 **{{label:health.askAgent}}**，即可把發現交給 Agent Chat。聊天會切換到健康檢查智慧體。它使用你的[健康檢查存取](guide:window.healthSummary#access)而不是所選的存取金鑰，並使用[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中設定的模型。每次選擇 **{{label:health.askAgent}}** 都會開始新的對話。
+在[健康工作區](guide:workspace.health)中選擇 **{{label:health.toolAsk}}**，即可把發現交給 Agent Chat。聊天會切換到健康檢查智慧體。它使用你的[健康檢查存取](guide:window.healthSummary#access)而不是所選的存取金鑰，並使用[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中設定的模型。每次選擇 **{{label:health.toolAsk}}** 都會開始新的對話。
 
 健康模式下，連線列會顯示 {{label:agentchat.healthCheckup}}，以及智慧體使用的帳戶和模型。如果你在連線欄位中變更帳戶或模型，[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) 設定也會隨之變更。
 

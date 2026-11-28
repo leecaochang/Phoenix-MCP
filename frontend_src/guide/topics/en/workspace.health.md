@@ -6,7 +6,7 @@ Health scans your whole home for problems and ranks them by how urgent they are.
 - [{{label:health.summaryTitle}}](guide:window.healthSummary): your Health access, the scan, and what it covered
 - [{{label:health.findings}}](guide:window.healthFindings): every problem the last scan found, most serious first
 - [{{label:health.detailsTitle}}](guide:window.healthDetails): one finding, its evidence, and what you can do about it
-- [{{label:health.ignoredTitle}}](guide:window.healthIgnored) and [{{label:health.exclusionsTitle}}](guide:window.healthExclusions): what you hid, and what the scan skips
+- [{{label:health.ignoredTitle}}](guide:window.healthIgnored) and [{{label:health.scopeTitle}}](guide:window.healthScope): what you hid, and what the scan skips
 
 What the findings mean: [Maintenance Checks](guide:topic.healthChecks), [Radio Network Checks](guide:topic.healthRadio), [The Security Checkup](guide:topic.healthSecurity)
 

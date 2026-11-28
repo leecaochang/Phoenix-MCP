@@ -179,14 +179,12 @@ LITERALS: dict[str, tuple[str, ...]] = {
 # else that matches English exactly is almost certainly a copy that was never
 # translated, which nothing at runtime would ever report.
 ALLOW_IDENTICAL = frozenset({
-    "panel.health.problemWithNote",  # "{problem}. {note}", a bare template joining two sentences
     "panel.common.labelValue",        # placeholders only: "{label}: {value}"
     "voice.local_state",              # placeholders only: "{name}: {state}."
     "panel.settings.selectedOptionHelp",  # placeholders only: "{option}: {description}"
     "panel.settings.modelWithMode",   # "{model} ({mode})": placeholders and brackets only
     "panel.approvals.previewEntityNamed",  # "{name} ({id})": placeholders and brackets only
     "panel.health.askItem",           # "{name} ({ref})": placeholders and brackets only
-    "panel.health.verdictWithReason", # "{verdict}:": a placeholder and its colon only
     "panel.perms.colId",              # "ID"
     "panel.mesa.colId",               # "ID"
     "panel.accessKeys.namePlaceholder",   # "my_access_key", a literal example value
@@ -312,7 +310,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.evidenceIntegrationEntry",  # "Integration", as German writes it
-        "panel.health.evidenceDetails",  # "Details", the same word in this language
         "panel.health.excludeKindIntegration",  # German writes Integration as English does
         "panel.health.excludeKindLabel",  # German uses Label, Home Assistant's own German term
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
@@ -632,7 +629,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     }),
     "nl": frozenset({
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
-        "panel.health.evidenceDetails",  # "Details", the same word in this language
         "panel.health.excludeKindLabel",  # Dutch uses Label, Home Assistant's own Dutch term
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps

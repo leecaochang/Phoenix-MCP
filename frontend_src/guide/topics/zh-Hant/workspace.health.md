@@ -6,7 +6,7 @@
 - [{{label:health.summaryTitle}}](guide:window.healthSummary)：你的健康檢查存取、掃描及其涵蓋範圍
 - [{{label:health.findings}}](guide:window.healthFindings)：上次掃描發現的每個問題，最嚴重的排在最前
 - [{{label:health.detailsTitle}}](guide:window.healthDetails)：單一發現、其證據以及你可以採取的措施
-- [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 和 [{{label:health.exclusionsTitle}}](guide:window.healthExclusions)：你隱藏的內容以及掃描略過的內容
+- [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 和 [{{label:health.scopeTitle}}](guide:window.healthScope)：你隱藏的內容以及掃描略過的內容
 
 發現的含義：[維護檢查](guide:topic.healthChecks)、[無線網路檢查](guide:topic.healthRadio)、[安全檢查](guide:topic.healthSecurity)
 

@@ -12,7 +12,7 @@ import { localeClock, localeCount, localeDuration, localeMonthDay } from "../i18
 import type { HealthSeries } from "../types";
 import { formatDate, formatDateTime } from "../utils";
 import { Icon } from "../ui/Icon";
-import { EvidenceGrid } from "./EvidenceGrid";
+import { EvidenceGrid, sortedBy, type GridCell } from "./EvidenceGrid";
 
 const WIDTH = 560;
 const HEIGHT = 200;
@@ -59,7 +59,7 @@ export function ticks(low: number, high: number): number[] {
 function ChartFrame({ title, summary, height, focus, wide, onToggleWide, onMove, onLeave, onStep, children, table }: {
   title: string; summary: string; height: number; focus: Focus | null; wide: boolean; onToggleWide?: () => void;
   onMove: (svgX: number, svgY: number) => void; onLeave: () => void; onStep: (step: number) => void; children: ReactNode;
-  table: { headers: string[]; rows: ReactNode[][] };
+  table: { id: string; headers: string[]; rows: GridCell[][] };
 }) {
   const id = useId();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -111,7 +111,7 @@ function ChartFrame({ title, summary, height, focus, wide, onToggleWide, onMove,
           {t("health.chartTable")}
         </button>
         {tableOpen && (table.rows.length
-          ? <EvidenceGrid label={t("health.chartTable")} className="is-numeric" headers={table.headers} rows={table.rows} />
+          ? <EvidenceGrid id={table.id} label={t("health.chartTable")} className="is-numeric" headers={table.headers} rows={table.rows} />
           : <p className="audit-empty">{t("health.chartNoRows")}</p>)}
       </div>
     </figure>
@@ -179,10 +179,13 @@ function ReadingChart({ series, wide, onToggleWide }: { series: HealthSeries; wi
       }}
       onLeave={() => cursor.setIndex(null)} onStep={cursor.step}
       table={{
+        id: hourly ? "readingsHourly" : "readings",
         headers: hourly ? [t("health.chartTime"), t("health.chartMean"), t("health.chartMin"), t("health.chartMax")] : [t("health.chartTime"), t("health.chartReading")],
-        rows: [...known].reverse().map((p) => hourly
-          ? [formatDateTime(new Date(p.at).toISOString()), valueText(p.value, unit), valueText(p.min ?? p.value, unit), valueText(p.max ?? p.value, unit)]
-          : [formatDateTime(new Date(p.at).toISOString()), valueText(p.value, unit)]),
+        rows: [...known].reverse().map((p) => {
+          const when = sortedBy(formatDateTime(new Date(p.at).toISOString()), p.at);
+          const value = (v: number) => sortedBy(valueText(v, unit), v);
+          return hourly ? [when, value(p.value), value(p.min ?? p.value), value(p.max ?? p.value)] : [when, value(p.value)];
+        }),
       }}>
       {axis.map((value) => (
         <g key={value}>
@@ -206,7 +209,8 @@ function ReadingChart({ series, wide, onToggleWide }: { series: HealthSeries; wi
   );
 }
 
-interface Spell { start: number; end: number; ongoing: boolean }
+/** An offline spell; counted when it is one of the drop-outs its finding states, as its scan counted them. */
+interface Spell { start: number; end: number; ongoing: boolean; counted: boolean }
 
 const DAY_MS = 24 * HOUR_MS;
 
@@ -235,7 +239,7 @@ function AvailabilityChart({ series, wide, onToggleWide }: { series: HealthSerie
   const end = Date.parse(series.end ?? "");
   const valid = Number.isFinite(start) && Number.isFinite(end) && end > start;
   const spells: Spell[] = useMemo(() => (series.spells ?? [])
-    .map((s) => ({ start: Date.parse(s.start), end: s.end ? Date.parse(s.end) : end, ongoing: !s.end }))
+    .map((s) => ({ start: Date.parse(s.start), end: s.end ? Date.parse(s.end) : end, ongoing: !s.end, counted: !!s.counted }))
     .filter((s) => Number.isFinite(s.start) && Number.isFinite(s.end)), [series.spells, end]);
   const rows = useMemo(() => (valid ? midnights(start, end) : []), [valid, start, end]);
   const rowEnd = (i: number) => (i + 1 < rows.length ? rows[i + 1] : rows[i] + DAY_MS);
@@ -258,16 +262,21 @@ function AvailabilityChart({ series, wide, onToggleWide }: { series: HealthSerie
   const width = (bar: Bar) => Math.max(MIN_SPELL_PX, x(bar.to, bar.row) - left(bar));
   const days = Math.round((end - start) / DAY_MS);
   const total = spells.reduce((sum, s) => sum + (s.end - s.start), 0);
+  // A drop-out finding states how many short spells its scan counted, in the week before the scan; the chart
+  // reaches further back and up to now, so it says that same number and draws those spells darker.
+  const counted = spells.filter((s) => s.counted).length;
   const shown = cursor.index === null ? null : bars[cursor.index];
   const spellLine = (s: Spell) => s.ongoing ? t("health.chartStillOffline") : t("health.chartBackOnline", { time: formatDateTime(new Date(s.end).toISOString()) });
   const labelEvery = rowH >= 10 ? 1 : 2;
   return (
     <ChartFrame title={t("health.chartAvailabilityTitle", { days: localeNumber(days) })}
-      summary={spells.length ? tn("health.chartAvailabilitySummary", spells.length, { count: localeCount(spells.length), days: localeNumber(days), duration: durationText(total) })
+      summary={spells.length ? [tn("health.chartAvailabilitySummary", spells.length, { count: localeCount(spells.length), days: localeNumber(days), duration: durationText(total) }),
+        ...(counted ? [tn("health.chartDropOutsCounted", counted, { count: localeCount(counted) })] : [])].join(" ")
         : t("health.chartAlwaysOnline", { days: localeNumber(days) })}
       height={HEIGHT} wide={wide} onToggleWide={onToggleWide}
       focus={shown ? { x: left(shown) + width(shown) / 2, y: y(shown.row) + rowH / 2, title: formatDateTime(new Date(shown.spell.start).toISOString()),
-        lines: [t("health.chartOfflineFor", { duration: durationText(shown.spell.end - shown.spell.start) }), spellLine(shown.spell)] } : null}
+        lines: [t("health.chartOfflineFor", { duration: durationText(shown.spell.end - shown.spell.start) }), spellLine(shown.spell),
+          ...(shown.spell.counted ? [t("health.chartCountedSpell")] : [])] } : null}
       onMove={(svgX, svgY) => {
         const row = Math.floor((svgY - top) / rowH);
         const onRow = bars.map((bar, index) => ({ bar, index })).filter(({ bar }) => bar.row === row);
@@ -278,9 +287,12 @@ function AvailabilityChart({ series, wide, onToggleWide }: { series: HealthSerie
       }}
       onLeave={() => cursor.setIndex(null)} onStep={cursor.step}
       table={{
-        headers: [t("health.chartWentOffline"), t("health.chartCameBack"), t("health.chartLasted")],
-        rows: [...spells].reverse().map((s) => [formatDateTime(new Date(s.start).toISOString()),
-          s.ongoing ? t("health.chartNotYet") : formatDateTime(new Date(s.end).toISOString()), durationText(s.end - s.start)]),
+        id: "availability",
+        headers: [t("health.chartWentOffline"), t("health.chartCameBack"), t("health.chartLasted"), ...(counted ? [t("health.chartCountedHeader")] : [])],
+        rows: [...spells].reverse().map((s) => [sortedBy(formatDateTime(new Date(s.start).toISOString()), s.start),
+          sortedBy(s.ongoing ? t("health.chartNotYet") : formatDateTime(new Date(s.end).toISOString()), s.ongoing ? Infinity : s.end),
+          sortedBy(durationText(s.end - s.start), s.end - s.start),
+          ...(counted ? [s.counted ? t("health.chartCountedCell") : ""] : [])]),
       }}>
       {rows.map((midnight, i) => {
         const from = Math.max(start, midnight);
@@ -289,7 +301,7 @@ function AvailabilityChart({ series, wide, onToggleWide }: { series: HealthSerie
           width={x(to, i) - x(from, i)} height={Math.max(rowH - 2, 1)} /> : null;
       })}
       {bars.map((bar, index) => (
-        <rect key={`off-${bar.spell.start}-${bar.row}`} className={`phx-chart-offline${shown === bar ? " is-focus" : ""}`}
+        <rect key={`off-${bar.spell.start}-${bar.row}`} className={`phx-chart-offline${counted && !bar.spell.counted ? " is-other" : ""}${shown === bar ? " is-focus" : ""}`}
           x={left(bar)} y={y(bar.row) + 1} width={width(bar)} height={Math.max(rowH - 2, 1)} data-bar={index} />
       ))}
       {rows.map((midnight, i) => (rows.length - 1 - i) % labelEvery === 0 && (
@@ -336,8 +348,9 @@ function RateChart({ series, wide, onToggleWide }: { series: HealthSeries; wide:
       onMove={(svgX) => cursor.setIndex(Math.min(Math.max(Math.floor((svgX - PAD.left) / slot), 0), points.length - 1))}
       onLeave={() => cursor.setIndex(null)} onStep={cursor.step}
       table={{
+        id: "rate",
         headers: [t("health.chartHour"), t("health.chartStatesHeader")],
-        rows: [...points].reverse().map((p) => [formatDateTime(new Date(p.at).toISOString()), localeNumber(p.count)]),
+        rows: [...points].reverse().map((p) => [sortedBy(formatDateTime(new Date(p.at).toISOString()), p.at), sortedBy(localeNumber(p.count), p.count)]),
       }}>
       {axis.map((value) => (
         <g key={value}>

@@ -130,8 +130,9 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   const [findingsSeverity, setFindingsSeverity] = useStickyState("health:severity", "");
   const [findingsFiltersOpen, setFindingsFiltersOpen] = useStickyState("health:filtersOpen", false);
   const [tileChoices, setTileChoices] = useState(0);
-  // What the consent dialog goes on to do once access starts: a scan, or the question Ask the Agent was asked.
-  const [consent, setConsent] = useState<null | { then?: "scan"; ask?: HealthFinding[] }>(null);
+  // What the consent dialog goes on to do once access starts: a scan, the question Follow Up was asked, or the
+  // finding Check Again was asked to check.
+  const [consent, setConsent] = useState<null | { then?: "scan"; ask?: HealthFinding[]; check?: string }>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [queued, setQueued] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState<string | null>(null);
@@ -237,6 +238,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   const confirmConsent = useCallback(async () => {
     const then = consent?.then;
     const ask = consent?.ask;
+    const check = consent?.check;
     setBusy("grant");
     setActionError(null);
     try {
@@ -246,12 +248,13 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
       if (then === "scan") await startScan();
       // Agreeing to access was the user's way to ask: the question goes on at once, under the new access.
       if (ask && granted?.active && granted.id) await sendAsk(granted.id, granted.expires_at, ask);
+      if (check && granted?.active) { await api.checkHealthFinding(check); refresh(); }
     } catch (e) {
       setActionError(message(e, t("health.grantFailed")));
     } finally {
       setBusy(null);
     }
-  }, [consent, applyGrant, startScan, sendAsk]);
+  }, [consent, applyGrant, startScan, sendAsk, refresh]);
 
   const run = useCallback(async (name: string, work: () => Promise<unknown>) => {
     setBusy(name);
@@ -316,7 +319,10 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
       if (verdict) await api.setHealthVerdict(ref, verdict); else await api.clearHealthVerdict(ref);
       refresh();
     }),
-    check: (ref) => run(`check:${ref}`, async () => { await api.checkHealthFinding(ref); refresh(); }),
+    // Without access, the consent dialog asks first and then checks this finding itself.
+    check: (ref) => (grant?.active
+      ? run(`check:${ref}`, async () => { await api.checkHealthFinding(ref); refresh(); })
+      : Promise.resolve(setConsent({ check: ref }))),
     queueFix: (ref) => (grant?.active
       ? run(`fix:${ref}`, async () => {
         const { outcome, approval_id: approvalId } = await api.queueHealthFix(ref);

@@ -104,6 +104,36 @@ async def test_offline_spells_end_at_the_next_real_state_and_one_still_going_sta
     assert spells[1]["end"] is None
 
 
+async def test_a_drop_out_finding_marks_only_the_spells_its_scan_counted(recorder_mock, hass: HomeAssistant):
+    """The chart reaches further back and later than the scan; only the scan's own short spells are marked."""
+    now = dt_util.utcnow()
+    counted_at = now - timedelta(days=2)
+    # (went offline, came back), in hours before now.
+    spells = [
+        (24 * 10, 24 * 10 - 0.1),  # short, but more than 7 days before the scan
+        (24 * 5, 24 * 5 - 0.2),    # short, inside the scan's week: counted
+        (24 * 4, 24 * 4 - 0.25),   # counted
+        (24 * 3.5, 24 * 3),        # half a day: an outage, not a drop-out
+        (24 * 3, 24 * 3 - 0.1),    # counted
+        (24, 24 - 0.1),            # short, but after the scan
+    ]
+    hass.states.async_set("sensor.t", "20", timestamp=(now - timedelta(days=12)).timestamp())
+    for went, back in spells:
+        hass.states.async_set("sensor.t", "unavailable", timestamp=(now - timedelta(hours=went)).timestamp())
+        hass.states.async_set("sensor.t", "20", timestamp=(now - timedelta(hours=back)).timestamp())
+    await async_wait_recording_done(hass)
+    finding = _finding("device_drop_outs", "dev1", kind="device", entity_id="sensor.t", counted_at=counted_at.isoformat())
+    out = await series.finding_series(hass, finding, now)
+    marked = [round((now - dt_util.parse_datetime(s["start"])).total_seconds() / 3600, 3) for s in out["spells"] if s.get("counted")]
+    assert len(out["spells"]) == 6
+    assert marked == [24 * 5, 24 * 4, 24 * 3]
+    # A scan from before the counting time was kept marks nothing; an offline device never does.
+    del finding["evidence"]["counted_at"]
+    assert not any(s.get("counted") for s in (await series.finding_series(hass, finding, now))["spells"])
+    offline = _finding("device_offline", "dev1", section="devices", kind="device", entity_id="sensor.t", counted_at=counted_at.isoformat())
+    assert not any(s.get("counted") for s in (await series.finding_series(hass, offline, now))["spells"])
+
+
 async def test_a_chatty_entity_s_rows_are_counted_per_hour(recorder_mock, hass: HomeAssistant):
     now = dt_util.utcnow()
     hour = now.replace(minute=0, second=0, microsecond=0)

@@ -25,6 +25,7 @@ import { approvalListTitle, approvalOutcome, diffSummary, friendlyReason } from 
 import { localizedApprovalReason } from "../utils/approval_reason";
 import { friendlyApprovalSummary } from "../utils/approval_summary";
 import { isImeKey } from "../utils/ime";
+import { FilterInput } from "../components/FilterInput";
 
 /** What each Show choice lists, for the Help window. */
 const SCOPE_HELP_KEYS: Record<ApprovalsScope, string> = {
@@ -210,7 +211,7 @@ export function ApprovalsListWindow() {
         <select className="input input-auto" data-guide="window.approvals#show" data-help="help.approvalsShow" aria-label={t("approvals.show")} value={a.scope} onChange={(e) => a.setScope(e.target.value as ApprovalsScope)}>
           {APPROVALS_SCOPES.map((scope) => <option key={scope} value={scope} data-help={SCOPE_HELP_KEYS[scope]}>{scopeLabel(scope)}</option>)}
         </select>
-        <input type="search" className="input" data-guide="window.approvals#search" data-help="help.approvalsSearch" placeholder={t("approvals.searchPlaceholder")} aria-label={t("approvals.searchAria")}
+        <FilterInput onClear={() => a.setSearch("")} type="search" className="input" data-guide="window.approvals#search" data-help="help.approvalsSearch" placeholder={t("approvals.searchPlaceholder")} aria-label={t("approvals.searchAria")}
           value={a.search} onChange={(e) => a.setSearch(e.target.value)} />
         <ResultCount count={a.shown.length} query={listQuery} loading={a.loading || reading} />
       </div></div>

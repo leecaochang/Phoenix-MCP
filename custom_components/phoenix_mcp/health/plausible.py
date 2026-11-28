@@ -48,7 +48,8 @@ _PERCENT = PlausibleRange(frozenset({PERCENTAGE}), PERCENTAGE, 0.0, 100.0)
 
 # Keys are sensor device class values. Temperature is bounded by the range met on Earth
 # outdoors and in homes (record low about -89 C, record high about 57 C, plus margin), so
-# an oven, sauna or processor probe reading above 70 C is reported as impossible.
+# an oven, sauna or processor probe reading above 70 C is reported as outside the usual
+# range, on purpose: the review judges whether that probe is in use or stuck.
 # Atmospheric pressure spans the lowest hurricane and highest anticyclone readings.
 PLAUSIBLE_RANGES: MappingProxyType[str, PlausibleRange] = MappingProxyType({
     "temperature": PlausibleRange(
@@ -78,6 +79,8 @@ PLAUSIBLE_RANGES: MappingProxyType[str, PlausibleRange] = MappingProxyType({
     "power_factor": PlausibleRange(
         frozenset({PERCENTAGE, None}), None, -1.0, 1.0, UnitlessRatioConverter,
     ),
+    # Home Assistant's pH class has no unit; a sensor that writes "pH" as one is not judged.
+    "ph": PlausibleRange(frozenset({None}), None, 0.0, 14.0),
 })
 
 

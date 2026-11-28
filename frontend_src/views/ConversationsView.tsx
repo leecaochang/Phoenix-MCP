@@ -22,6 +22,7 @@ import { InlineConfirm } from "../ui/InlineConfirm";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
 import { shownCount, useRowLimit } from "../ui/table/rowLimit";
 import { useTableSettings } from "../ui/table/settings";
+import { FilterInput } from "../components/FilterInput";
 
 /** The server's own order, newest first; any other sort covers only the loaded conversations. */
 const SERVER_SORT = { column: "latest", dir: "desc" } as const;
@@ -199,7 +200,7 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
       </div>
       {/* The search sits below the filters, in the same wrapper, as in the Audit Log. */}
       <div className="filter-row conversation-toolbar">
-        <input className="input" type="search" data-help="help.conversationSearch" aria-label={t("conversations.search")} placeholder={t("conversations.search")} value={search}
+        <FilterInput onClear={() => { setSearch(""); resetPage(); }} className="input" type="search" data-help="help.conversationSearch" aria-label={t("conversations.search")} placeholder={t("conversations.search")} value={search}
           onChange={e => { setSearch(e.target.value); resetPage(); }} />
         {!onToolbar && <BusyButton className="btn btn-ghost btn-sm btn-icon" busy={loading} onClick={() => void load()} aria-label={t("common.refresh")} title={t("common.refresh")}><RefreshIcon /></BusyButton>}
       </div>

@@ -38,6 +38,7 @@ import type { WorkspaceController } from "./dock/controller";
 import type { GuideRect } from "./storage";
 import { WELCOME_TOPIC, WelcomeCard, useWelcome, welcomeFirst } from "./guideWelcome";
 import { isImeKey } from "../utils/ime";
+import { FilterInput } from "../components/FilterInput";
 
 declare const __GUIDE_LANGUAGES__: string[];
 /** Languages with Guide topics, read from the topic folders at build time; readers of any other language get English. */
@@ -585,7 +586,7 @@ function SearchView({ guide }: { guide: Guide }) {
   return (
     <article className="phx-guide-topic">
       <h3>{t("guide.search")}</h3>
-      <input ref={input} type="search" className="input phx-guide-search" data-help="help.guideSearchInput" autoFocus value={query} placeholder={t("guide.searchPlaceholder")}
+      <FilterInput onClear={() => change("")} wrapClassName="phx-guide-search-wrap" ref={input} type="search" className="input phx-guide-search" data-help="help.guideSearchInput" autoFocus value={query} placeholder={t("guide.searchPlaceholder")}
         aria-label={t("guide.searchPlaceholder")} onChange={(e) => change(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter" && hits[0] && !isImeKey(e)) { e.preventDefault(); guide.open(hits[0].section.topic, hits[0].section.anchor); } }} />
       {!query.trim() && history.length > 0 && (

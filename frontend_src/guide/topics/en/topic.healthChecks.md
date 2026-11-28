@@ -1,7 +1,7 @@
 ---
-{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["cause", "automations", "conflict", "work against each other"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows"]}}
+{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["cause", "automations", "conflict", "work against each other"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows"], "reported-problems": ["problem sensor", "smoke", "carbon monoxide", "gas", "leak", "water", "tamper", "jammed", "lock", "alarm", "siren", "vacuum", "lawn mower", "stuck", "opening", "closing"]}}
 ---
-Most findings say what's wrong and how to fix it. Findings about updates, broken references, control paths, tidy-ups, slow starts, and batteries need more context before you act on them.
+Most findings say what's wrong and how to fix it. The findings on this page need more context before you act on them.
 
 ## {{label:health.sectionUpdates}} {#updates}
 
@@ -93,5 +93,17 @@ If every backup stays on the Home Assistant server, a separate {{label:health.se
 If a battery starts draining faster, the dashed line on its chart follows only the last week of readings.
 
 A battery that charges and drains gets no dashed line. A battery that reports in large steps gets one only if its level never goes up.
+
+## {{label:health.sectionProblems}} {#reported-problems}
+
+Phoenix reports a sensor that's detecting smoke, carbon monoxide, gas, water, tampering, something unsafe, or another problem. It also reports a jammed lock, a triggered alarm panel, a siren that's still sounding, and a vacuum or lawn mower with an error.
+
+A lock, cover, valve, alarm panel, vacuum, or lawn mower counts as stuck if a change takes more than an hour. For example, it might still be opening, closing, locking, arming, or returning to its dock.
+
+Each finding says how long the state has lasted, based on Home Assistant's history. For an entity the Recorder leaves out, the time counts from its last change, which a Home Assistant restart resets.
+
+Phoenix also checks devices that MESA prohibits, but the agent can't see their findings.
+
+Phoenix checks these states only when you start a scan, so it isn't an alarm system. To hear about smoke or a leak as it happens, use an automation or an alert.
 
 Related: [{{label:health.detailsTitle}}](guide:window.healthDetails#evidence)

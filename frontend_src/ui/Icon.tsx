@@ -3,13 +3,13 @@
 import type { CSSProperties } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
-  BadgeAlert, BadgeCheck, BadgeInfo, BadgeQuestionMark, Archive, ArrowDownLeft, ChartColumn, ArrowLeftRight, CheckCheck, FileClock, RotateCcw, CircleSlash, CircleX, ClockAlert, LoaderCircle, SquareCheckBig, Undo2, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Ban, BookOpen, Check, ChevronDown, ChevronRight, ChevronUp,
+  CircleQuestionMark, Stethoscope, MessageCircleHeart, Archive, ArrowDownLeft, ChartColumn, ArrowLeftRight, CheckCheck, FileClock, RotateCcw, CircleSlash, CircleX, ClockAlert, LoaderCircle, SquareCheckBig, Undo2, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Ban, BookOpen, Check, ChevronDown, ChevronRight, ChevronUp,
   CircleAlert, CircleArrowRight, CircleCheck, CirclePause, Clock, Code, Columns2, Copy,
   Download, Ellipsis, Eraser, Eye, FileDiff, FileText, FunnelX, FilePenLine, GitBranch, GripHorizontal, GripVertical, History, Info, KeyRound, KeySquare,
   LayoutDashboard, Lightbulb, ListChecks, ListEnd, ListFilter, ListX, Maximize2, Menu, MessageSquarePlus, MessageSquareText, MessagesSquare, Minimize2, Minus, OctagonAlert, PanelBottom,
   PanelBottomClose, PanelBottomOpen, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, PanelTopClose, PanelTopOpen, PanelsTopLeft, Paperclip, Pencil, PictureInPicture2, Plus, RotateCw, Rows2, Save, ScrollText, Search, SearchCheck,
   Settings, Shield, Timer, TimerOff, StepBack, StepForward, SquareArrowDownLeft, SquareArrowOutUpRight, Square, Star, Trash2, TriangleAlert, Upload,
-  WandSparkles, X, Sun, MonitorCog, MoonStar, HeartPulse, EyeOff, ExternalLink, Bot,
+  WandSparkles, X, Sun, MonitorCog, MoonStar, HeartPulse, EyeOff, ExternalLink,
   Workflow, DatabaseBackup, Cpu, Puzzle, CircleDot, Wrench, LogIn,
 } from "lucide-react";
 
@@ -123,7 +123,8 @@ const ICONS = {
   scan: HeartPulse,
   ignore: EyeOff,
   openExternal: ExternalLink,
-  askAgent: Bot,
+  // Follow Up: a conversation with the Health agent about a finding.
+  followUp: MessageCircleHeart,
   // What a Health finding is about, when Home Assistant has no brand image for it.
   automation: Workflow,
   script: ScrollText,
@@ -135,11 +136,10 @@ const ICONS = {
   repair: Wrench,
   key: KeyRound,
   noteworthy: Lightbulb,
-  // The attention callout in Finding Details, by verdict.
-  actionNeeded: BadgeAlert,
-  actionFine: BadgeCheck,
-  actionUnsure: BadgeQuestionMark,
-  actionInfo: BadgeInfo,
+  // Finding Details: an Unsure verdict, and the heading of What to Do.
+  unsure: CircleQuestionMark,
+  // Checkup Scope: what the Health checkup looks at.
+  checkupScope: Stethoscope,
   actionStep: CircleArrowRight,
   // An arrow into a box, as Material's exit-to-app: back to the app's own way of working.
   leave: LogIn,

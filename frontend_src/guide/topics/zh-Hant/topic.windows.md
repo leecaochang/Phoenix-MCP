@@ -9,6 +9,8 @@
 
 第二列是你已開啟視窗的工具，例如{{label:logs.filters}}或{{label:common.refresh}}。多個視窗共用的工具只會顯示一次，但會作用於所有視窗。
 
+篩選框或搜尋框中有文字時，框的右端會顯示一個 X。選擇它即可清空該框。
+
 ## {{label:workspace.toolbarOptions}} {#toolbar-options}
 
 從工具列的最後一個按鈕開啟它們，或在工具列上按右鍵。

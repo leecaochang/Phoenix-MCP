@@ -12,7 +12,7 @@ import type { HealthSeries } from "../types";
 import { formatDate } from "../utils";
 import { healthDuration } from "../utils/health_duration";
 import { Icon } from "../ui/Icon";
-import { EvidenceGrid } from "./EvidenceGrid";
+import { EvidenceGrid, sortedBy } from "./EvidenceGrid";
 
 const WIDTH = 560;
 const HEIGHT = 200;
@@ -130,10 +130,11 @@ export function HealthChart({ series, wide = false, onToggleWide }: {
           {t("health.chartTable")}
         </button>
         {tableOpen && (
-          <EvidenceGrid label={t("health.chartTable")} className="is-numeric"
+          <EvidenceGrid id="battery" label={t("health.chartTable")} className="is-numeric"
             headers={[t("health.chartDay"), t("health.chartMean"), t("health.chartMin"), t("health.chartMax")]}
-            rows={[...points].reverse().map((p) => [formatDate(new Date(p.at).toISOString()), `${localeNumber(Math.round(p.mean))}%`,
-              `${localeNumber(Math.round(p.min))}%`, `${localeNumber(Math.round(p.max))}%`])} />
+            rows={[...points].reverse().map((p) => [sortedBy(formatDate(new Date(p.at).toISOString()), p.at),
+              sortedBy(`${localeNumber(Math.round(p.mean))}%`, p.mean), sortedBy(`${localeNumber(Math.round(p.min))}%`, p.min),
+              sortedBy(`${localeNumber(Math.round(p.max))}%`, p.max)])} />
         )}
       </div>
     </figure>

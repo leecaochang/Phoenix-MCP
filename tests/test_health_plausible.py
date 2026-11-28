@@ -232,3 +232,10 @@ def test_too_few_changes_or_no_last_change_cannot_be_judged():
     assert stuck_reading(changes, last, now=NOW, min_samples=7) == timedelta(days=2)
     assert stuck_reading(_every(30, timedelta(minutes=10), last), None, now=NOW) is None
     assert stuck_reading([], last, now=NOW) is None
+
+
+@pytest.mark.parametrize(("value", "impossible"), [(0.0, False), (7.2, False), (14.0, False), (-0.5, True), (15.3, True)])
+def test_ph_stays_on_its_scale(value, impossible):
+    assert impossible_reading("ph", value, None) is impossible
+    # A unit Core does not allow for the class is not judged.
+    assert impossible_reading("ph", 15.3, "pH") is False

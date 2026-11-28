@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -425,6 +425,53 @@ async def test_a_battery_low_switch_is_left_out_when_its_device_reports_a_level(
     assert ("binary_sensor.plug_battery_low", "battery_low_reported") in found
 
 
+async def test_a_reading_outside_the_usual_range_says_how_long_it_has_held(hass: HomeAssistant, monkeypatch):
+    """An oven probe at 250 C for six days: the finding carries how long, so the review can tell a stuck probe from an oven in use."""
+    from datetime import timedelta
+
+    from custom_components.phoenix_mcp.health import sections
+    from custom_components.phoenix_mcp.health.context import ScanContext
+    from custom_components.phoenix_mcp.health.store import HealthSettings
+
+    entry = MockConfigEntry(domain="zha")
+    entry.add_to_hass(hass)
+    probe = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("zha", "probe")})
+    er.async_get(hass).async_get_or_create("sensor", "zha", "oven", suggested_object_id="oven_probe", device_id=probe.id,
+                                           original_device_class="temperature")
+    now = utcnow()
+    held = now - timedelta(days=6)
+    hass.states.async_set("sensor.oven_probe", "250", {"device_class": "temperature", "unit_of_measurement": "°C"},
+                          timestamp=held.timestamp())
+
+    async def no_history(*_args, **_kwargs):
+        return {}
+
+    monkeypatch.setattr(sections, "_significant_history", no_history)
+    ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), {}, frozenset(), now)
+    ctx.states = lambda domain=None: [hass.states.get("sensor.oven_probe")]
+    found = [f for f in await sections.silent(ctx) if f.problem == "reading_impossible"]
+    assert len(found) == 1
+    assert found[0].params["hours"] == 144 and found[0].params["value"] == "250"
+    assert found[0].since == hass.states.get("sensor.oven_probe").last_changed.isoformat()
+
+    # A restart resets last_changed: the recorded history still says how long the value has held.
+    from homeassistant.core import State
+
+    hass.states.async_set("sensor.oven_probe", "250", {"device_class": "temperature", "unit_of_measurement": "°C"},
+                          force_update=True, timestamp=(now - timedelta(minutes=5)).timestamp())
+    history = [State("sensor.oven_probe", "180", last_changed=now - timedelta(days=8)),
+               State("sensor.oven_probe", "250", last_changed=held),
+               State("sensor.oven_probe", "unavailable", last_changed=now - timedelta(minutes=6)),
+               State("sensor.oven_probe", "250", last_changed=now - timedelta(minutes=5))]
+
+    async def recorded(*_args, **_kwargs):
+        return {"sensor.oven_probe": history}
+
+    monkeypatch.setattr(sections, "_significant_history", recorded)
+    found = [f for f in await sections.silent(ctx) if f.problem == "reading_impossible"]
+    assert found[0].params["hours"] == 144 and found[0].since == held.isoformat()
+
+
 @pytest.mark.parametrize(("platform", "restart"), [("marketplace", True), ("hacs", True), ("zwave_js", False)])
 async def test_an_update_installed_through_the_marketplace_waits_for_a_restart(hass: HomeAssistant, platform, restart):
     """Home Assistant's Marketplace, like HACS before it, applies a custom integration's update at the next start."""
@@ -650,3 +697,128 @@ async def test_the_log_check_adds_a_slow_integrations_own_log_lines(hass):
 
     await sections.logs(ctx, call)
     assert slow.evidence["samples"] == ["Cloud did not answer within 30 s, retrying"]
+
+
+@pytest.fixture
+def reports(hass: HomeAssistant):
+    """Devices whose state says something is wrong, beside look-alikes in states that are normal."""
+    long_ago = utcnow() - timedelta(days=2)
+    entry = MockConfigEntry(domain="houseware", title="Houseware")
+    entry.add_to_hass(hass)
+
+    def add(name, domain, state, attributes=None, since=long_ago):
+        return _entity(hass, entry, _device(hass, entry, name), domain, name, state, attributes, since=since)
+
+    ids = {
+        "smoke": add("hall_smoke", "binary_sensor", "on", {"device_class": "smoke"}),
+        "co": add("boiler_co", "binary_sensor", "on", {"device_class": "carbon_monoxide"}),
+        "gas": add("stove_gas", "binary_sensor", "on", {"device_class": "gas"}),
+        "water": add("sink_leak", "binary_sensor", "on", {"device_class": "moisture"}),
+        "unsafe": add("press_guard", "binary_sensor", "on", {"device_class": "safety"}),
+        "tamper": add("door_tamper", "binary_sensor", "on", {"device_class": "tamper"}),
+        "jammed": add("front_lock", "lock", "jammed"),
+        "triggered": add("house_alarm", "alarm_control_panel", "triggered"),
+        "siren": add("yard_siren", "siren", "on"),
+        "vacuum": add("hall_vacuum", "vacuum", "error"),
+        "mower": add("lawn_robot", "lawn_mower", "error"),
+        "cover": add("garage", "cover", "opening", {"device_class": "garage"}),
+        "valve": add("main_water", "valve", "closing"),
+        "arming": add("shed_alarm", "alarm_control_panel", "arming"),
+        "unlocking": add("back_lock", "lock", "unlocking"),
+        "returning": add("upstairs_vacuum", "vacuum", "returning"),
+        # Changes that began less than an hour ago are still under way.
+        "moving": add("blind", "cover", "closing", since=utcnow() - timedelta(minutes=20)),
+        # Under an hour: its age in minutes reaches the panel, not a whole hour rounded down to none.
+        "recent": add("utility_leak", "binary_sensor", "on", {"device_class": "moisture"}, since=utcnow() - timedelta(minutes=40)),
+    }
+    quiet = [
+        add("attic_smoke", "binary_sensor", "off", {"device_class": "smoke"}),
+        add("porch_motion", "binary_sensor", "on", {"device_class": "motion"}),
+        add("kitchen_door", "binary_sensor", "on", {"device_class": "door"}),
+        add("hot_tub_heat", "binary_sensor", "on", {"device_class": "heat"}),
+        add("side_lock", "lock", "unlocked"),
+        add("home_alarm", "alarm_control_panel", "disarmed"),
+        add("away_alarm", "alarm_control_panel", "armed_away"),
+        add("door_chime", "siren", "off"),
+        add("loft_vacuum", "vacuum", "docked"),
+        add("awning", "cover", "open"),
+        add("drip_valve", "valve", "open"),
+        add("gone_lock", "lock", "unavailable"),
+    ]
+    return ids, quiet
+
+
+async def test_devices_that_report_a_fault_or_an_alarm_are_each_one_finding(hass, health, admin, reports):
+    ids, quiet = reports
+    scan = await _scan(hass, health, admin)
+    found = {item["object_id"]: item for item in scan["findings"] if item["section"] == "problems"}
+    expected = {
+        "smoke": ("smoke_detected", "high", "check_for_smoke"), "co": ("co_detected", "high", "check_for_gas"),
+        "gas": ("gas_detected", "high", "check_for_gas"), "water": ("water_detected", "high", "check_for_alarm"),
+        "unsafe": ("unsafe_reported", "high", "check_for_alarm"), "tamper": ("tamper_detected", "medium", "check_tamper"),
+        "jammed": ("lock_jammed", "high", "clear_jam"), "triggered": ("alarm_triggered", "high", "check_alarm_panel"),
+        "siren": ("siren_on", "medium", "turn_off_siren"), "vacuum": ("device_error", "medium", "clear_device_error"),
+        "mower": ("device_error", "medium", "clear_device_error"),
+    }
+    for key, (problem, severity, manual) in expected.items():
+        item = found[ids[key]]
+        assert (item["problem"], item["severity"], item["manual"]) == (problem, severity, manual), key
+        # Without the recorder the age is the live state's own, two days here.
+        assert item["params"]["hours"] >= 47 and not item["agent_hidden"], key
+    assert 0.6 < found[ids["recent"]]["params"]["hours"] < 0.7
+    for entity_id in quiet:
+        assert entity_id not in found, entity_id
+    # Every watched entity is counted, quiet ones included; motion, door and heat sensors are not watched.
+    assert scan["coverage"]["problems"]["checked"] == len(ids) + len(quiet) - 3
+
+
+async def test_a_change_stuck_partway_for_over_an_hour_names_its_state(hass, health, admin, reports):
+    ids, _ = reports
+    scan = await _scan(hass, health, admin)
+    stuck = {item["object_id"]: item for item in scan["findings"] if item["problem"] == "state_stuck"}
+    assert {stuck[ids[key]]["params"]["state"] for key in ("cover", "valve", "arming", "unlocking", "returning")} == {
+        "opening", "closing", "arming", "unlocking", "returning"}
+    # A lock stuck partway may be unlocked: high, and the jam's step.
+    assert (stuck[ids["unlocking"]]["severity"], stuck[ids["unlocking"]]["manual"]) == ("high", "clear_jam")
+    assert (stuck[ids["cover"]]["severity"], stuck[ids["cover"]]["manual"]) == ("medium", "device_visit")
+    assert ids["moving"] not in stuck
+
+
+async def test_a_prohibited_jammed_lock_reaches_the_administrator_and_never_the_agent(hass, health, admin, reports):
+    ids, _ = reports
+    hidden = frozenset({ids["jammed"], ids["water"]})
+    with patch("custom_components.phoenix_mcp.health.scan.prohibited_entities", AsyncMock(return_value=hidden)):
+        scan = await _scan(hass, health, admin)
+    found = {item["object_id"]: item for item in scan["findings"] if item["section"] == "problems"}
+    assert found[ids["jammed"]]["problem"] == "lock_jammed" and found[ids["jammed"]]["agent_hidden"]
+    assert found[ids["water"]]["problem"] == "water_detected" and found[ids["water"]]["agent_hidden"]
+    assert not found[ids["smoke"]]["agent_hidden"]
+
+
+async def test_excluded_reports_stay_out(hass, health, admin, reports):
+    ids, _ = reports
+    health.health_store.set_exclusions({"entities": [ids["jammed"], ids["cover"]]})
+    scan = await _scan(hass, health, admin)
+    reported = {item["object_id"] for item in scan["findings"]}
+    assert ids["jammed"] not in reported and ids["cover"] not in reported and ids["smoke"] in reported
+
+
+async def test_a_device_down_before_a_restart_counts_from_when_it_went_down(hass, health, admin):
+    """Its live state is ten minutes old after a restart, inside the grace; history says three days."""
+    entry = MockConfigEntry(domain="porchly", title="Porchly")
+    entry.add_to_hass(hass)
+    restart = utcnow() - timedelta(minutes=10)
+    went_down = utcnow() - timedelta(days=3)
+    camera = _entity(hass, entry, _device(hass, entry, "Porch Camera"), "camera", "porch", "unavailable", since=restart)
+    rows = [State(camera, "idle", last_changed=went_down - timedelta(hours=1)), State(camera, "unavailable", last_changed=went_down),
+            State(camera, "unknown", last_changed=restart - timedelta(minutes=1)), State(camera, "unavailable", last_changed=restart)]
+
+    async def history(_ctx, entity_ids, _start):
+        return {camera: rows} if camera in entity_ids else {}
+
+    with patch("custom_components.phoenix_mcp.health.sections._significant_history", history):
+        scan = await _scan(hass, health, admin)
+    offline = [item for item in scan["findings"] if item["problem"] == "device_offline" and item["name"] == "Porch Camera"]
+    assert len(offline) == 1, [item["name"] for item in scan["findings"] if item["problem"] == "device_offline"]
+    assert offline[0]["severity"] == "high" and 71 < offline[0]["params"]["hours"] < 73
+    assert offline[0]["since"] == went_down.isoformat()

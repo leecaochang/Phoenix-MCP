@@ -146,6 +146,27 @@ def test_many_findings_of_one_kind_go_as_one_row_and_each_gets_its_verdict(hass:
     assert len(causes[0]["refs"]) == 199
 
 
+async def test_an_entity_names_the_integration_entry_it_belongs_to(hass: HomeAssistant):
+    """Two hubs of one integration: each sensor names its own, so a shared cause can't lump them together."""
+    from homeassistant.helpers import device_registry as dr, entity_registry as er
+    from pytest_homeassistant.common import MockConfigEntry
+
+    rows = {}
+    for title, object_id in (("Kitchen Hub", "oven_probe"), ("Garden Hub", "greenhouse_fan")):
+        entry = MockConfigEntry(domain="garden_hub", title=title)
+        entry.add_to_hass(hass)
+        device = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("garden_hub", object_id)})
+        er.async_get(hass).async_get_or_create("sensor", "garden_hub", object_id, suggested_object_id=object_id,
+                                               config_entry=entry, device_id=device.id)
+        hass.states.async_set(f"sensor.{object_id}", "250")
+        rows[object_id] = triage._row(hass, _finding(object_id, object_kind="entity", object_id=f"sensor.{object_id}"), "f1")
+        rows[f"{object_id}_device"] = triage._row(hass, _finding(object_id, object_kind="device", object_id=device.id), "f2")
+    assert rows["oven_probe"]["object"]["integration"] == "garden_hub"
+    assert rows["oven_probe"]["object"]["integration_entry"] == "Kitchen Hub"
+    assert rows["greenhouse_fan"]["object"]["integration_entry"] == "Garden Hub"
+    assert rows["oven_probe_device"]["object"]["integration_entry"] == "Kitchen Hub"
+
+
 def test_entity_findings_carry_their_kind_of_device(hass: HomeAssistant):
     hass.states.async_set("sensor.oven_probe", "250", {"device_class": "temperature", "unit_of_measurement": "°C"})
     row = triage._row(hass, _finding("a", object_kind="entity", object_id="sensor.oven_probe"), "f1")

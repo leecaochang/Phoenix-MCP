@@ -1860,7 +1860,7 @@ export function AgentCliWindow({
     const take = () => {
       const detail = takeHealthPrompt();
       if (!detail) return;
-      // Each Ask the Agent starts a new conversation: an earlier one about other findings would
+      // Each Follow Up starts a new conversation: an earlier one about other findings would
       // steer the answer, and its fixes were already decided.
       enterHealth(detail.grantId, detail.expiresAt, detail.instanceId, detail.model);
       clearHistory();

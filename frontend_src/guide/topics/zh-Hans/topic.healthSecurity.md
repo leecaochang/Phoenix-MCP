@@ -32,7 +32,7 @@ Phoenix 只在你的集成和配置文件中查找在线监控。如果你使用
 
 如果自定义集成取代了内置集成，这通常是你有意的选择。发现会链接到内置集成的页面，并说明两者是否有共同的代码所有者，让你判断它们是否属于同一个项目。
 
-只要取代它的集成还装着，Home Assistant 对内置集成的修复就不会到达你这里。要保留这个取代，请在[{{label:health.exclusionsTitle}}](guide:window.healthExclusions)中排除它，让扫描跳过它。
+只要取代它的集成还装着，Home Assistant 对内置集成的修复就不会到达你这里。要保留这个取代，请在[{{label:health.scopeTitle}}](guide:window.healthScope)中关闭它的开关。之后每次扫描都会跳过该集成及其包含的所有内容。
 
 作者不再维护某个存储库，或它违反商店规则时，商店会将其移除。它仍然装着，但不再获得修复，因此该发现列为“{{label:health.severityMedium}}”，并给出商店的理由。
 

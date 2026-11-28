@@ -1,7 +1,7 @@
 /**
  * The Health workspace's windows around their shared state: ranked and folded
  * findings, the consent dialog in front of every start of Health access, the
- * prompt Ask the Agent hands to Agent Chat, MESA Prohibited findings kept from
+ * prompt Follow Up hands to Agent Chat, MESA Prohibited findings kept from
  * the agent, the off switch, and the reviewing model's verdicts: findings judged
  * probably fine fold into one row at the end, never hidden, and an administrator
  * can overrule any verdict.
@@ -28,6 +28,7 @@ const queueHealthGroupFix = vi.fn();
 const getEntityTree = vi.fn();
 const getHealthExclusions = vi.fn();
 const putHealthExclusions = vi.fn();
+const checkHealthFinding = vi.fn();
 
 // No Home Assistant connection unless a test gives one: no brand images, so each item shows its Phoenix icon.
 const hassState: { value: unknown } = { value: null };
@@ -52,15 +53,27 @@ vi.mock("../api", () => ({
     getEntityTree: (...a: unknown[]) => getEntityTree(...a),
     getHealthExclusions: (...a: unknown[]) => getHealthExclusions(...a),
     putHealthExclusions: (...a: unknown[]) => putHealthExclusions(...a),
+    checkHealthFinding: (...a: unknown[]) => checkHealthFinding(...a),
   },
 }));
 
 import { HealthProvider, useHealth } from "../shell/health";
 import { PanelDataContext } from "../shell/PanelData";
 import { workspaceEnabled, WORKSPACE_IDS } from "../shell/storage";
-import { HealthDetailsWindow, HealthExclusionsWindow, HealthFindingsWindow, HealthSummaryWindow } from "../views/HealthView";
+import { HealthDetailsWindow, HealthScopeWindow, HealthFindingsWindow, HealthSummaryWindow } from "../views/HealthView";
 import { takeHealthPrompt } from "../utils/health_bridge";
-import type { HealthFinding, HealthReport } from "../types";
+import type { HealthFinding, HealthReport, HealthSeverity } from "../types";
+import { TableSettingsContext, TableSettingsStore } from "../ui/table/settings";
+
+/** Finding Details' verdict block: the words of its label (verdict, severity) and its problem line. */
+function verdictLabel(details: HTMLElement): string[] {
+  return [...(details.querySelector(".phx-health-verdict-label")?.children ?? [])].map((span) => span.textContent ?? "");
+}
+
+/** One of Finding Details' labelled parts, by kind: todo (What to Do) or why. */
+function part(details: HTMLElement, kind: "todo" | "why"): HTMLElement | null {
+  return details.querySelector<HTMLElement>(`.phx-health-section.is-${kind} .phx-health-section-body`);
+}
 
 function finding(ref: string, over: Partial<HealthFinding> = {}): HealthFinding {
   return {
@@ -137,9 +150,9 @@ describe("Health workspace", () => {
 
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Nine findings"))!).getAllByRole("cell")[1]);
     const details = area("Details");
-    await waitFor(() => expect(within(details).getByRole("button", { name: "Ask the agent about all 9" })).toBeInTheDocument());
+    await waitFor(() => expect(within(details).getByRole("button", { name: "Follow Up on All 9" })).toBeInTheDocument());
     // Details explains the group and names no member; the row in Findings opens to show each one.
-    expect(details).toHaveTextContent("All nine findings have the same issue. Select Ask the Agent to act on them together, or expand this row to review each finding individually.");
+    expect(details).toHaveTextContent("All nine findings have the same issue. Select Follow Up to act on them together, or expand this row to review each finding individually.");
     expect(within(details).queryByRole("button", { name: "sensor 3" })).toBeNull();
     expect(rows()).toHaveLength(3);
     const group = rows().find((r) => r.textContent?.includes("Nine findings"))!;
@@ -160,7 +173,7 @@ describe("Health workspace", () => {
     await waitFor(() => expect(rows()).toHaveLength(3));
   });
 
-  it("says what removing a left-over entity does right after the problem, once", async () => {
+  it("says what removing a left-over entity does under What to Do, once", async () => {
     getHealthReport.mockResolvedValue(report([finding("lo", { section: "devices", problem: "entity_left_over", severity: "low",
       object_kind: "entity", object_id: "sensor.gbeacon_distance", name: "GBeacon F5D0 Estimated distance", verdict: "real", verdict_by: "model",
       triage: { verdict: "real" }, fixable: true, fix: { kind: "entity_remove", tool: "remove_entity", target: "sensor.gbeacon_distance" } })]));
@@ -168,8 +181,10 @@ describe("Health workspace", () => {
     await waitFor(() => expect(rows()).toHaveLength(1));
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
-    const title = await waitFor(() => details.querySelector<HTMLElement>(".phx-health-attention-title")!);
-    expect(title).toHaveTextContent("Needs attention: Its integration no longer provides this entity. Removing this unused entity deletes its registry entry, and this can't be reversed.");
+    await waitFor(() => expect(details.querySelector(".phx-health-verdict-problem")).toHaveTextContent("Its integration no longer provides this entity"));
+    expect(details.querySelector(".phx-health-finding-head .is-attention")).toHaveTextContent("Needs attention");
+    expect(verdictLabel(details)).toEqual(["Low"]);
+    expect(part(details, "todo")).toHaveTextContent("Removing this unused entity deletes its registry entry, and this can't be reversed.");
     expect(details.textContent?.match(/Removing this unused entity/g)).toHaveLength(1);
   });
 
@@ -197,7 +212,7 @@ describe("Health workspace", () => {
     await waitFor(() => expect(rows()).toHaveLength(11));
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("old sensor 2"))!).getAllByRole("cell")[1]);
     await waitFor(() => expect(within(details).getByRole("button", { name: "Remove" })).toBeInTheDocument());
-    expect(within(details).queryByRole("button", { name: /Ask the agent/ })).toBeNull();
+    expect(within(details).queryByRole("button", { name: /Follow Up/ })).toBeNull();
   });
 
   it("sets suggested areas only for the devices with one clear suggestion", async () => {
@@ -216,7 +231,22 @@ describe("Health workspace", () => {
     await waitFor(() => expect(details).toHaveTextContent("Waiting for your approval in Approvals."));
   });
 
-  it("asks for consent before Ask the Agent, then sends the question under the new grant in the same step", async () => {
+  it("asks for consent before Check Again without Health access, then checks the finding under the new grant", async () => {
+    getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high", name: "Front door lock" })]));
+    startHealthGrant.mockResolvedValue(GRANT);
+    checkHealthFinding.mockResolvedValue({ ref: "hi1", status: "fixed" });
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    fireEvent.click(await within(area("Details")).findByRole("button", { name: "Check Again" }));
+    const dialog = await screen.findByRole("dialog", { name: "Start Health access?" });
+    expect(checkHealthFinding).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Start Health access" }));
+    await waitFor(() => expect(checkHealthFinding).toHaveBeenCalledWith("hi1"));
+    expect(startHealthGrant).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for consent before Follow Up, then sends the question under the new grant in the same step", async () => {
     getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high", name: "Front door lock", fixable: true, fix: { kind: "reload", tool: "reload_integration", target: "e1" } })]));
     startHealthGrant.mockResolvedValue(GRANT);
     getHealthSettings.mockResolvedValue({ ...SETTINGS, instance_id: "i-claude", model: "claude-sonnet-5-5" });
@@ -225,7 +255,7 @@ describe("Health workspace", () => {
     renderHealth();
     await waitFor(() => expect(rows()).toHaveLength(1));
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
-    fireEvent.click(within(area("Details")).getByRole("button", { name: "Ask the agent" }));
+    fireEvent.click(within(area("Details")).getByRole("button", { name: "Follow Up" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Start Health access?" });
     expect(startHealthGrant).not.toHaveBeenCalled();
@@ -345,7 +375,7 @@ describe("Health workspace", () => {
     renderHealth();
     await waitFor(() => expect(within(area("Findings")).getByRole("button", { name: "Re-open Access" })).toBeInTheDocument());
     const names = [...area("Findings").querySelectorAll(".phx-window-actions button")].map((b) => b.getAttribute("aria-label") ?? b.textContent);
-    expect(names).toEqual(["Filters", "Health Exclusions", "Health Settings", "Re-open Access", "Clear scan results"]);
+    expect(names).toEqual(["Filters", "Checkup Scope", "Health Settings", "Re-open Access", "Clear scan results"]);
     // Re-opening asks for consent, then starts access alone: no scan.
     fireEvent.click(within(area("Findings")).getByRole("button", { name: "Re-open Access" }));
     const dialog = await screen.findByRole("dialog", { name: "Start Health access?" });
@@ -361,23 +391,63 @@ describe("Health workspace", () => {
     expect(within(area("Findings")).queryByRole("button", { name: "Re-open Access" })).toBeNull();
   });
 
-  it("starts Health Exclusions on All, where one search finds every kind, each row naming its kind", async () => {
+  it("lists a long home a page at a time, with Load More for the rest", async () => {
+    const entity_details = Object.fromEntries(Array.from({ length: 250 }, (_, i) => {
+      const id = `sensor.s${String(i).padStart(3, "0")}`;
+      return [id, { entity_id: id, friendly_name: `Sensor ${String(i).padStart(3, "0")}`, labels: [] }];
+    }));
+    getEntityTree.mockResolvedValue({ sensor: { devices: {}, entity_details } });
+    getHealthExclusions.mockResolvedValue({ areas: [], labels: [], integrations: [], devices: [], entities: [] });
+    render(<HealthScopeWindow />);
+    const items = () => document.querySelectorAll(".phx-health-scope-list .toggle-row").length;
+    await waitFor(() => expect(items()).toBe(200));
+    const more = screen.getByRole("button", { name: "Load More" });
+    expect(more).toHaveAttribute("data-help-text", "Show the next 50 items in this list.");
+    fireEvent.click(more);
+    expect(items()).toBe(250);
+    expect(screen.queryByRole("button", { name: "Load More" })).toBeNull();
+    // A new search starts again from the first page.
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "sensor" } });
+    await waitFor(() => expect(items()).toBe(200));
+  });
+
+  it("starts Checkup Scope on All, where one search finds every kind, and a switch turned off leaves its item out", async () => {
     getEntityTree.mockResolvedValue({ light: {
       devices: { d1: { device_id: "d1", name: "Kitchen Lamp", area_id: "kitchen", area_name: "Kitchen" } },
-      entity_details: { "light.kitchen": { entity_id: "light.kitchen", friendly_name: "Kitchen Light", area_id: "kitchen", area_name: "Kitchen", labels: [] } },
+      entity_details: { "light.kitchen": { entity_id: "light.kitchen", friendly_name: "Kitchen Light", area_id: "kitchen", area_name: "Kitchen", labels: [] },
+        "light.bath_fan": { entity_id: "light.bath_fan", friendly_name: "Bathroom Fan", labels: [] } },
     } });
     getHealthExclusions.mockResolvedValue({ areas: [], labels: [], integrations: [], devices: ["d1"], entities: [] });
     putHealthExclusions.mockImplementation(async (next) => next);
-    render(<HealthExclusionsWindow />);
-    const kind = await screen.findByRole("combobox", { name: "Exclude by" });
+    render(<HealthScopeWindow />);
+    const kind = await screen.findByRole("combobox", { name: "Show" });
     expect(kind).toHaveValue("all");
-    expect(kind.querySelector("option")).toHaveTextContent("All (1)");
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "kitchen" } });
-    const rowsShown = [...document.querySelectorAll(".phx-health-exclusion-list .toggle-row")]
+    // All, then the two states (Disabled counts what the scan skips), then each kind.
+    expect([...kind.querySelectorAll("option")].map((o) => o.textContent)).toEqual(
+      ["All", "Enabled", "Disabled (1)", "Areas", "Labels", "Integrations", "Devices", "Entities"]);
+    const rowsShown = () => [...document.querySelectorAll(".phx-health-scope-list .toggle-row")]
       .map((row) => [...row.querySelectorAll("span")].filter((span) => !span.children.length && span.textContent).map((span) => span.textContent).slice(0, 2).join(" / "));
-    expect(rowsShown).toEqual(["Kitchen / Area", "Kitchen Lamp / Device", "Kitchen Light (light.kitchen) / Entity"]);
+    // Every kind together in one alphabetical list, never grouped by kind; each row names its kind.
+    await waitFor(() => expect(rowsShown()).toEqual(["Bathroom Fan (light.bath_fan) / Entity", "Kitchen / Area", "Kitchen Lamp / Device",
+      "Kitchen Light (light.kitchen) / Entity"]));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "kitchen" } });
+    expect(rowsShown()).toEqual(["Kitchen / Area", "Kitchen Lamp / Device", "Kitchen Light (light.kitchen) / Entity"]);
+    // On while the checkup looks at it: the excluded device's switch is off, the others on.
+    expect(screen.getByRole("checkbox", { name: "Kitchen Lamp" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Kitchen" })).toBeChecked();
+    fireEvent.change(kind, { target: { value: "disabled" } });
+    expect(rowsShown()).toEqual(["Kitchen Lamp / Device"]);
+    fireEvent.change(kind, { target: { value: "enabled" } });
+    expect(rowsShown()).toEqual(["Kitchen / Area", "Kitchen Light (light.kitchen) / Entity"]);
+    // Turning a switch off excludes its item; turning one on includes it again.
     fireEvent.click(screen.getByRole("checkbox", { name: "Kitchen" }));
     await waitFor(() => expect(putHealthExclusions).toHaveBeenCalledWith(expect.objectContaining({ areas: ["kitchen"], devices: ["d1"] })));
+    fireEvent.change(kind, { target: { value: "all" } });
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Kitchen Lamp" }));
+    await waitFor(() => expect(putHealthExclusions).toHaveBeenLastCalledWith(expect.objectContaining({ areas: ["kitchen"], devices: [] })));
+    // With nothing switched off, Disabled carries no count.
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Kitchen" }));
+    await waitFor(() => expect(kind.querySelector('option[value="disabled"]')).toHaveTextContent(/^Disabled$/));
   });
 
   it("shows how far the model's review is, and asks for patience while it runs", async () => {
@@ -436,8 +506,10 @@ describe("Health workspace", () => {
     const details = area("Details");
     const group = rows().find((r) => r.textContent?.includes("10 findings"))!;
     fireEvent.click(within(group).getAllByRole("cell")[1]);
-    await waitFor(() => expect(details.querySelector(".phx-health-attention-reason")).toHaveTextContent(reason));
-    expect(details.querySelector(".phx-health-attention-title")).toHaveTextContent(/^Needs attention: /);
+    await waitFor(() => expect(part(details, "why")).toHaveTextContent(reason));
+    expect(details.querySelector(".phx-health-finding-head .is-attention")).toHaveTextContent("Needs attention");
+    // Each finding of the row is listed beside it, to open here.
+    expect(within(details).getByRole("link", { name: "Old 3" })).toBeInTheDocument();
     fireEvent.click(within(group).getByRole("button", { name: "Expand 10 findings" }));
     for (const name of ["Old 3", "Old 9"]) {
       fireEvent.click(within(await waitFor(() => rows().find((r) => r.textContent?.includes(name))!)).getAllByRole("cell")[1]);
@@ -447,7 +519,7 @@ describe("Health workspace", () => {
     }
     // A finding judged on its own keeps its reason.
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
-    await waitFor(() => expect(details.querySelector(".phx-health-attention-reason")).toHaveTextContent("A lock offline."));
+    await waitFor(() => expect(part(details, "why")).toHaveTextContent("A lock offline."));
   });
 
   it("describes a folded row in general when its findings differ, never by one finding's numbers", async () => {
@@ -458,8 +530,8 @@ describe("Health workspace", () => {
     expect(rows()[0]).toHaveTextContent("Points at entities that are missing");
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
-    await waitFor(() => expect(details).toHaveTextContent("Points at entities that are missing"));
-    expect(details).not.toHaveTextContent(/References \d+ missing/);
+    await waitFor(() => expect(details.querySelector(".phx-health-verdict-problem")).toHaveTextContent("Points at entities that are missing"));
+    expect(details.querySelector(".phx-health-finding-text")).not.toHaveTextContent(/References \w+ missing/);
     // Each finding still says its own number once the row opens.
     fireEvent.click(within(rows()[0]).getByRole("button", { name: "Expand 10 findings" }));
     await waitFor(() => expect(rows()).toHaveLength(11));
@@ -498,16 +570,18 @@ describe("Health workspace", () => {
     const details = area("Details");
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("started"))!).getAllByRole("cell")[1]);
     const runs = await within(details).findByRole("table", { name: "Home Assistant runs" });
-    const cells = within(runs).getAllByRole("row").map((row) => within(row).getAllByRole("cell")[0].textContent);
+    // The panel's own table: named columns, sortable, under the header row.
+    expect(within(runs).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Status", "Time"]);
+    const cells = within(runs).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[0].textContent);
     expect(cells).toEqual(["Still running", "Ended in a crash", "Ended normally"]);
     // The toolbar's View in HA says what "Open it in Home Assistant" would.
     expect(details).not.toHaveTextContent("Open it in Home Assistant");
-    expect(details).not.toHaveTextContent("Recommended action");
+    expect(part(details, "todo")).toBeNull();
 
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Integrations added"))!).getAllByRole("cell")[1]);
     const added = await within(details).findByRole("table", { name: "Integrations" });
     expect(within(added).getAllByRole("cell")[0]).toHaveTextContent("Hue bridge (hue)Custom");
-    expect(details.querySelector(".phx-health-recommended")).toHaveTextContent(/^Recommended action: Check that each integration/);
+    expect(part(details, "todo")).toHaveTextContent(/^Check that each integration/);
   });
 
   it("says how long an update has waited in minutes, hours or days, and shows its release notes", async () => {
@@ -552,15 +626,16 @@ describe("Health workspace", () => {
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("/local/audio/"))!).getAllByRole("cell")[1]);
     await within(details).findByText("/local/audio/chime.mp3");
     expect(details).toHaveTextContent("Holds 2 files that nothing in Home Assistant links to and that anyone can download without signing in");
-    expect(details).toHaveTextContent("Background: Automations and integrations often save files in this folder");
-    expect(details.querySelector(".phx-health-recommended")).toHaveTextContent(/^Recommended action: Find out which automation or integration writes/);
+    // With nothing said of this finding alone, the background stands as Why, unfolded.
+    expect(part(details, "why")).toHaveTextContent(/^Automations and integrations often save files, such as camera snapshots, in the www folder/);
+    expect(part(details, "todo")).toHaveTextContent(/^Find out which automation or integration writes/);
     // A new user explains itself.
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Bob"))!).getAllByRole("cell")[1]);
     await waitFor(() => expect(details).not.toHaveTextContent("/local/audio/"));
-    expect(details).not.toHaveTextContent("Background:");
+    expect(part(details, "why")).toBeNull();
   });
 
-  it("puts a battery's chart in the right third beside the text, its daily levels in a labelled grid", async () => {
+  it("puts a battery's chart in the evidence column beside the text, its daily levels in a labelled grid", async () => {
     getHealthReport.mockResolvedValue(report([finding("bt", { section: "batteries", problem: "battery_low", severity: "medium",
       object_kind: "entity", object_id: "sensor.remote_battery", name: "Remote", params: { level: 12 } })]));
     getHealthSeries.mockResolvedValue({ ref: "bt", points: [
@@ -579,9 +654,10 @@ describe("Health workspace", () => {
     expect(body).toHaveClass("is-chart-wide");
     fireEvent.keyDown(chart, { key: "Enter" });
     expect(body).not.toHaveClass("is-chart-wide");
-    expect(body).toHaveClass("has-chart");
+    expect(body).toHaveClass("has-evidence");
     expect(body.querySelector(".phx-health-finding-text")).toHaveTextContent("Remote");
-    expect(body.querySelector(".phx-health-finding-chart")).toContainElement(table);
+    expect(body.querySelector(".phx-health-finding-text")).not.toContainElement(table);
+    expect(body.querySelector(".phx-health-finding-evidence .phx-health-finding-chart")).toContainElement(table);
     // Newest day first, under headers that name each column.
     expect(within(table).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Day", "Mean", "Lowest", "Highest"]);
     expect(within(table).getAllByRole("row")[1]).toHaveTextContent("15%14%16%");
@@ -595,7 +671,7 @@ describe("Health workspace", () => {
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
     const chart = await within(details).findByRole("img");
-    expect(details.querySelector(".phx-health-finding")).toHaveClass("has-chart");
+    expect(details.querySelector(".phx-health-finding-evidence .phx-health-finding-chart")).toContainElement(chart);
     return { details, chart };
   }
 
@@ -665,13 +741,14 @@ describe("Health workspace", () => {
     expect(within(table).getAllByRole("row")).toHaveLength(4);
   });
 
-  it("draws an impossible reading's physical limits", async () => {
-    const { chart } = await openChart(finding("im", { section: "silent", problem: "reading_impossible", severity: "low",
-      object_kind: "entity", object_id: "sensor.bath_humidity", name: "Bath humidity", params: { value: "140", unit: "%" } }), {
+  it("draws the usual range of a reading outside it, and says how long the value has held", async () => {
+    const { details, chart } = await openChart(finding("im", { section: "silent", problem: "reading_impossible", severity: "low",
+      object_kind: "entity", object_id: "sensor.bath_humidity", name: "Bath humidity", params: { value: "140", unit: "%", hours: 144 } }), {
       kind: "reading", unit: "%", limits: { low: 0, high: 100 },
       points: [{ t: "2026-11-25T00:00:00+00:00", value: 60 }, { t: "2026-11-26T00:00:00+00:00", value: 140 }] });
-    expect(chart).toHaveTextContent("Highest possible: 100%");
-    expect(chart).toHaveTextContent("Lowest possible: 0%");
+    expect(details.querySelector(".phx-health-verdict-problem")).toHaveTextContent("At 140 % for six days, outside the usual range for this kind of sensor");
+    expect(chart).toHaveTextContent("Top of usual range: 100%");
+    expect(chart).toHaveTextContent("Bottom of usual range: 0%");
   });
 
   it("marks each offline spell on a strip, an unfinished one still offline, and says how long in all", async () => {
@@ -689,6 +766,32 @@ describe("Health workspace", () => {
     const table = await within(details).findByRole("table", { name: "Show the data as a table" });
     expect(within(table).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Went offline", "Back online", "Lasted"]);
     expect(within(table).getAllByRole("row")[1]).toHaveTextContent("Not yet");
+  });
+
+  it("says how many drop-outs the finding counted and highlights those, apart from the chart's other spells", async () => {
+    const { details, chart } = await openChart(finding("dc", { section: "silent", problem: "device_drop_outs", severity: "medium",
+      object_kind: "device", object_id: "lock1", name: "Front door lock", params: { count: 3 } }), {
+      kind: "availability", start: "2026-11-12T00:00:00+00:00", end: "2026-11-26T00:00:00+00:00", points: [{ t: "2026-11-12T00:00:00+00:00" }],
+      spells: [{ start: "2026-11-13T07:00:00+00:00", end: "2026-11-13T07:10:00+00:00" },
+        { start: "2026-11-19T07:00:00+00:00", end: "2026-11-19T07:10:00+00:00", counted: true },
+        { start: "2026-11-20T07:00:00+00:00", end: "2026-11-20T07:10:00+00:00", counted: true },
+        { start: "2026-11-21T01:00:00+00:00", end: "2026-11-21T09:00:00+00:00" },
+        { start: "2026-11-22T07:00:00+00:00", end: "2026-11-22T07:10:00+00:00", counted: true }] });
+    // The chart's own count covers its 14 days; the finding's number is said too, the same as its problem text.
+    expect(details).toHaveTextContent(/It went offline five times in 14 days, for 8\.7 hours in all\. The finding counts three of them: the drop-outs of 30 minutes or less in the 7 days before the scan, highlighted here\./);
+    expect(chart.querySelectorAll(".phx-chart-offline:not(.is-other)")).toHaveLength(3);
+    expect(chart.querySelectorAll(".phx-chart-offline.is-other")).toHaveLength(2);
+    // Not by colour alone: a counted spell says so when picked, and the table has a column for it.
+    fireEvent.keyDown(chart, { key: "ArrowLeft" });
+    expect(details.querySelector(".phx-chart-tooltip")).toHaveTextContent("Counted by the finding");
+    fireEvent.click(within(details).getByRole("button", { name: "Show the data as a table" }));
+    const table = await within(details).findByRole("table", { name: "Show the data as a table" });
+    expect(within(table).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Went offline", "Back online", "Lasted", "Counted"]);
+    const counts = () => within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[3].textContent);
+    expect(counts()).toEqual(["Yes", "", "Yes", "Yes", ""]);
+    // The panel's own table sorts by the time itself, not its text: oldest first after one click on its header.
+    fireEvent.click(within(table).getByRole("button", { name: "Went offline" }));
+    expect(counts()).toEqual(["", "Yes", "Yes", "", "Yes"]);
   });
 
   it("picks the offline bar under the pointer: a spell's part after midnight, and each of two bars minutes apart", async () => {
@@ -738,14 +841,35 @@ describe("Health workspace", () => {
     const pick = async (name: string) => {
       fireEvent.click(within(rows().find((r) => r.textContent?.includes(name))!).getAllByRole("cell")[1]);
       await waitFor(() => expect(within(details).getByRole("heading", { name })).toBeInTheDocument());
-      return details.querySelector(".phx-health-recommended")?.textContent;
+      return part(details, "todo")?.textContent;
     };
-    expect(await pick("Quest3")).toBe("Recommended action: Charge the device.");
+    expect(await pick("Quest3")).toBe("Charge the device.");
     expect(details).not.toHaveTextContent("rules ranked");
-    expect(await pick("Remote")).toBe("Recommended action: Charge or replace the battery.");
+    expect(await pick("Remote")).toBe("Charge or replace the battery.");
   });
 
-  it("leads with the area, then the attention callout, then the step, and lists drop-outs as a grid", async () => {
+  it("holds a probably fine finding's step for if it keeps happening, never as a step to take now", async () => {
+    getHealthReport.mockResolvedValue(report([finding("zb", { section: "silent", problem: "device_drop_outs", severity: "medium",
+      object_kind: "device", object_id: "screen1", name: "Window screen", params: { count: 74 }, manual: "device_visit",
+      verdict: "expected", verdict_by: "model", triage: { verdict: "expected", reason: "Dropped out when the coordinator restarted." } })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    const details = area("Details");
+    await waitFor(() => expect(within(details).getByRole("heading", { name: "Window screen" })).toBeInTheDocument());
+    expect(verdictLabel(details)).toEqual(["Probably fine"]);
+    expect(details.querySelector(".phx-health-verdict")).toHaveClass("is-fine");
+    const todo = part(details, "todo")!;
+    expect(todo.querySelector("strong")).toHaveTextContent("Nothing to do now.");
+    // One sentence, the step lowercased after the lead-in, on one line.
+    expect(todo.querySelectorAll("p")).toHaveLength(1);
+    expect(todo).toHaveTextContent(/^Nothing to do now\. If it keeps happening, check the device itself: its power, battery, and connection\.$/);
+    expect(todo.querySelector(".phx-health-step")).toBeNull();
+    // The background says why drop-outs are usually real, which would argue with the verdict: only the review's reason stays.
+    expect(part(details, "why")).toHaveTextContent(/^Dropped out when the coordinator restarted\.$/);
+  });
+
+  it("leads with the area, then the status, What to Do and Why, and leaves the drop-outs to the chart", async () => {
     getHealthReport.mockResolvedValue(report([finding("do", { section: "silent", problem: "device_drop_outs", severity: "medium",
       object_kind: "device", object_id: "lock1", name: "Front door lock", params: { count: 34 }, area: "Outside", manual: "device_visit", new: true,
       verdict: "real", verdict_by: "model", triage: { verdict: "real", reason: "This lock drops out on its own pattern." },
@@ -754,19 +878,29 @@ describe("Health workspace", () => {
     await waitFor(() => expect(rows()).toHaveLength(1));
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
-    const callout = await waitFor(() => details.querySelector<HTMLElement>(".phx-health-attention")!);
+    await waitFor(() => expect(details.querySelector(".phx-health-verdict")).toBeInTheDocument());
+    // The category and New lead the top row; the severity is said once, in the status block.
     expect(details.querySelector(".phx-health-finding-head")).toHaveTextContent("New finding");
+    expect(details.querySelector(".phx-health-finding-head")).not.toHaveTextContent("Medium");
+    // Needs attention leads the top row after the category; the verdict block keeps the severity.
+    expect(details.querySelector(".phx-health-finding-head")).toHaveTextContent(/^Silent devicesNeeds attentionNew finding$/);
+    expect(verdictLabel(details)).toEqual(["Medium"]);
+    expect(details.querySelector(".phx-health-verdict")).toHaveClass("is-medium");
     const order = [...details.querySelectorAll(".phx-health-finding-text > *")].map((el) => el.textContent ?? "");
     const at = (text: string) => order.findIndex((line) => line.includes(text));
-    expect(at("Area: Outside")).toBeLessThan(at("Needs attention"));
-    expect(at("Needs attention")).toBeLessThan(at("Recommended action"));
-    // The problem rides in the callout: no line of its own.
-    expect(callout.querySelector(".phx-health-attention-title")).toHaveTextContent("Needs attention: Dropped out 34 times this week");
+    expect(at("Area: Outside")).toBeLessThan(at("Dropped out 34 times"));
+    expect(at("Dropped out 34 times")).toBeLessThan(at("What to Do"));
+    expect(at("What to Do")).toBeLessThan(at("This lock drops out on its own pattern."));
+    // The problem is the status block's headline, and said nowhere else in the text.
+    expect(details.querySelector(".phx-health-verdict-problem")).toHaveTextContent("Dropped out 34 times this week");
     expect(order.filter((line) => line.includes("Dropped out 34 times"))).toHaveLength(1);
     expect(order.some((line) => line.trim() === "New")).toBe(false);
-    const grid = within(details).getByRole("table", { name: "Drop-outs" });
-    expect(within(grid).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Went offline", "Came back"]);
-    expect(within(grid).getAllByRole("row")).toHaveLength(3);
+    // One statement: the reason specific to this finding, then the background every drop-out finding shares.
+    expect(part(details, "why")!.querySelectorAll("p")).toHaveLength(1);
+    expect(part(details, "why")).toHaveTextContent(/^This lock drops out on its own pattern\. If a device drops out at the same hour every day, something on a schedule is usually the cause/);
+    expect(within(part(details, "why")!).queryByRole("button")).toBeNull();
+    // The scan keeps only the first ten drop-outs; the chart and its table have every one, so no short list beside them.
+    expect(within(details).queryByRole("table", { name: "Drop-outs" })).toBeNull();
   });
 
   it("charts a battery level, never a battery-low switch", async () => {
@@ -777,7 +911,7 @@ describe("Health workspace", () => {
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
     await waitFor(() => expect(within(details).getByRole("heading", { name: "Door" })).toBeInTheDocument());
-    expect(details.querySelector(".phx-health-finding")).not.toHaveClass("has-chart");
+    expect(details.querySelector(".phx-health-finding-chart")).toBeNull();
     expect(details).not.toHaveTextContent("Not enough battery history");
     expect(getHealthSeries).not.toHaveBeenCalledWith("sw");
   });
@@ -798,19 +932,19 @@ describe("Health workspace", () => {
     const open = async (name: string) => {
       fireEvent.click(within(rows().find((r) => r.textContent?.includes(name))!).getAllByRole("cell")[1]);
       await waitFor(() => expect(within(details).getByRole("heading", { name })).toBeInTheDocument());
-      return [...details.querySelectorAll(".phx-health-finding-text > *")].map((el) => el.textContent ?? "");
+      return [...details.querySelectorAll(".phx-health-identity-facts > span")].map((el) => el.textContent ?? "");
     };
     let lines = await open("Loona");
-    expect(lines[1]).toBe("Version: 1.0.2");
-    expect(details.querySelector(".phx-health-recommended")).toHaveTextContent(
-      "Recommended action: Check that you trust this integration. If you don't trust it, remove it.");
+    expect(lines).toEqual(["Version: 1.0.2"]);
+    expect(part(details, "todo")).toHaveTextContent(
+      "Check that you trust this integration. If you don't trust it, remove it.");
     expect(details).not.toHaveTextContent("update it");
     // Eleven commands: a grid that scrolls, not a long list.
     expect(within(details).getByRole("table", { name: "Commands" })).toBeInTheDocument();
 
     lines = await open("Shadow");
-    expect(lines.slice(1, 3)).toEqual(["Version: 1.0", "Update available: 1.1"]);
-    expect(details.querySelector(".phx-health-recommended")).toHaveTextContent("An update is ready to install");
+    expect(lines).toEqual(["Version: 1.0", "Update available: 1.1"]);
+    expect(part(details, "todo")).toHaveTextContent("An update is ready to install");
     expect(within(details).queryByRole("table", { name: "Commands" })).toBeNull();
   });
 
@@ -821,8 +955,8 @@ describe("Health workspace", () => {
     await waitFor(() => expect(rows()).toHaveLength(1));
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
-    await waitFor(() => expect(details.querySelector(".phx-health-recommended")).toHaveTextContent(
-      "Recommended action: This requires a manual change to Home Assistant's YAML configuration, which Phoenix can't make. Select Ask the Agent for step-by-step instructions."));
+    await waitFor(() => expect(part(details, "todo")).toHaveTextContent(
+      "This requires a manual change to Home Assistant's YAML configuration, which Phoenix can't make. Select Follow Up for step-by-step instructions."));
   });
 
   it("sorts findings by severity, then category, subject and finding", async () => {
@@ -847,14 +981,14 @@ describe("Health workspace", () => {
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const toolbar = await within(area("Details")).findByRole("group", { name: "Finding actions" });
     expect(toolbar).toHaveClass("phx-toolbar", "phx-window-toolbar");
-    // Left to right; no Health access means no Check Again, and nothing here to forget or remove.
+    // Left to right; Check Again shows without Health access too, and nothing here to forget or remove.
     const tools = within(toolbar).getAllByRole("button");
     expect(tools.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(
-      ["Ask the agent to explain", "View in Home Assistant", "Ignore", "Mark Probably Fine"]);
+      ["Follow Up", "Check Again", "View in Home Assistant", "Ignore", "Mark Probably Fine"]);
     // Shorter text shows where the full name would not fit; the full name stays its name and tooltip.
-    expect(tools[0]).toHaveTextContent("Ask the Agent");
-    expect(tools[1]).toHaveTextContent("View in HA");
-    expect(tools[1]).toHaveAttribute("title", "View in Home Assistant");
+    expect(tools[0]).toHaveTextContent("Follow Up");
+    expect(tools[2]).toHaveTextContent("View in HA");
+    expect(tools[2]).toHaveAttribute("title", "View in Home Assistant");
     // The body keeps no action buttons of its own.
     expect(area("Details").querySelector(".phx-health-finding .phx-health-actions")).toBeNull();
   });
@@ -895,12 +1029,12 @@ describe("Health workspace", () => {
     await waitFor(() => expect(rows()).toHaveLength(2));
     const details = area("Details");
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Backups"))!).getAllByRole("cell")[1]);
-    await waitFor(() => expect(details.querySelector(".phx-health-recommended")).toHaveTextContent(
-      "Recommended action: Automatic backups aren't set up. Set them up in Home Assistant's backup settings. To make a backup now, select Ask the Agent."));
+    await waitFor(() => expect(part(details, "todo")).toHaveTextContent(
+      "Automatic backups aren't set up. Set them up in Home Assistant's backup settings. To make a backup now, select Follow Up."));
     expect(details).toHaveTextContent("Phoenix only sees backups that Home Assistant makes.");
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Backup storage"))!).getAllByRole("cell")[1]);
     await waitFor(() => expect(details).toHaveTextContent("All backups are stored on the same server as Home Assistant"));
-    expect(details.querySelector(".phx-health-recommended")).toHaveTextContent("It is recommended to store backups elsewhere");
+    expect(part(details, "todo")).toHaveTextContent("It is recommended to store backups elsewhere");
     expect(details).not.toHaveTextContent("Phoenix only sees backups");
     fireEvent.click(within(details).getByRole("button", { name: "View in Home Assistant" }));
     expect(window.location.pathname).toBe("/config/backup");
@@ -922,8 +1056,8 @@ describe("Health workspace", () => {
     await waitFor(() => expect(rows()).toHaveLength(1));
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
-    await waitFor(() => expect(details.querySelector(".phx-health-recommended")).toHaveTextContent(
-      "Recommended action: Expiry can't be changed after a key is created. Create a new key with an expiry date, and revoke this one."));
+    await waitFor(() => expect(part(details, "todo")).toHaveTextContent(
+      "Expiry can't be changed after a key is created. Create a new key with an expiry date, and revoke this one."));
     expect(within(details).queryByRole("button", { name: "View in Home Assistant" })).toBeNull();
     fireEvent.click(within(details).getByRole("button", { name: "View Access Key" }));
     expect(openDetail).toHaveBeenCalledWith("key123");
@@ -931,7 +1065,7 @@ describe("Health workspace", () => {
     expect(openDetail).toHaveBeenCalledTimes(2);
   });
 
-  it("links each device a radio finding names, lists a few as bullets and many in a grid, and keeps measurements under Details", async () => {
+  it("links each device a radio finding names, lists a few as bullets and many in a grid, and shows its measurements", async () => {
     const shed = ["Mesh Shed Door", "Mesh Shed Motion", "Mesh Shed Plug"];
     const many = Array.from({ length: 9 }, (_, i) => `Bulb ${i + 1}`);
     getHealthReport.mockResolvedValue(report([
@@ -952,10 +1086,9 @@ describe("Health workspace", () => {
     const door = await within(details).findByRole("link", { name: "Mesh Shed Door" });
     expect(door).toHaveAttribute("href", "/config/devices/device/d1");
     expect(within(details).getAllByRole("button", { name: "Copy device ID" }).length).toBeGreaterThanOrEqual(3);
-    // The measurements wait behind Details, shut at first.
-    expect(details).not.toHaveTextContent("Mesh mapped");
-    fireEvent.click(within(details).getByRole("button", { name: "Details" }));
+    // The measurements are shown with the rest of the evidence, behind no toggle.
     expect(details).toHaveTextContent("Mesh mapped");
+    expect(within(details).queryByRole("button", { name: "Details" })).toBeNull();
     // The cut-off devices are the affected ones: listed once.
     expect(details.textContent?.match(/Mesh Shed Door/g)).toHaveLength(1);
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Repeater"))!).getAllByRole("cell")[1]);
@@ -963,11 +1096,10 @@ describe("Health workspace", () => {
     expect(within(grid).getByRole("link", { name: "Bulb 9" })).toHaveAttribute("href", "/config/devices/device/b8");
     expect(details).not.toHaveTextContent("Routed through it");
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Kitchen Sensor"))!).getAllByRole("cell")[1]);
-    fireEvent.click(await within(details).findByRole("button", { name: "Details" }));
     expect(await within(details).findByRole("link", { name: "Mesh Hall Plug" })).toHaveAttribute("href", "/config/devices/device/hall");
   });
 
-  it("keeps a finding's settings values behind a shut Details triangle", async () => {
+  it("shows a finding's settings values beside their labels, and a long value under a bold heading of its own", async () => {
     getHealthReport.mockResolvedValue(report([finding("bn", { section: "signin", problem: "signin_no_bans", severity: "high",
       object_kind: "system", object_id: "http_bans", name: "Home Assistant", manual: "set_login_threshold",
       evidence: { login_attempts_threshold: -1, ip_ban_enabled: true } })]));
@@ -975,12 +1107,56 @@ describe("Health workspace", () => {
     await waitFor(() => expect(rows()).toHaveLength(1));
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
-    const toggle = await within(details).findByRole("button", { name: "Details" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(details).not.toHaveTextContent("Login attempt threshold");
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(details).toHaveTextContent("Login attempt threshold");
+    await waitFor(() => expect(details.querySelector(".phx-health-evidence")).toHaveTextContent("Login attempt threshold"));
+    expect(within(details).queryByRole("button", { name: "Details" })).toBeNull();
+  });
+
+  it("moves the divider between text and evidence, keeps it for the next finding, and puts it back at half on reset", async () => {
+    getHealthReport.mockResolvedValue(report([
+      finding("a1", { name: "Alpha", evidence: { reason: "Lost the hub" } }),
+      finding("b2", { name: "Beta", evidence: { reason: "Lost the hub too" } }),
+    ]));
+    // The workspace's table layouts, which Reset This Workspace empties.
+    const store = new TableSettingsStore();
+    render(
+      <TableSettingsContext.Provider value={store}>
+        <HealthProvider enabled active>
+          <section aria-label="Findings"><HealthFindingsWindow /></section>
+          <section aria-label="Details"><HealthDetailsWindow /></section>
+        </HealthProvider>
+      </TableSettingsContext.Provider>,
+    );
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    const details = area("Details");
+    const divider = await within(details).findByRole("separator", { name: "Text and evidence divider" });
+    expect(divider).toHaveAttribute("aria-valuenow", "50");
+    fireEvent.keyDown(divider, { key: "ArrowRight" });
+    fireEvent.keyDown(divider, { key: "ArrowRight" });
+    expect(within(details).getByRole("separator", { name: "Text and evidence divider" })).toHaveAttribute("aria-valuenow", "60");
+    expect((details.querySelector(".phx-health-finding") as HTMLElement).style.getPropertyValue("--phx-split")).toBe("0.6");
+    // Another finding opens with the same split.
+    fireEvent.click(within(rows()[1]).getAllByRole("cell")[1]);
+    await waitFor(() => expect(within(details).getByRole("heading", { name: /Beta|Alpha/ })).toBeInTheDocument());
+    expect(within(details).getByRole("separator", { name: "Text and evidence divider" })).toHaveAttribute("aria-valuenow", "60");
+    // It never closes either side.
+    for (let i = 0; i < 10; i++) fireEvent.keyDown(within(details).getByRole("separator", { name: "Text and evidence divider" }), { key: "ArrowRight" });
+    expect(within(details).getByRole("separator", { name: "Text and evidence divider" })).toHaveAttribute("aria-valuenow", "75");
+    act(() => store.restore(undefined));
+    expect(within(details).getByRole("separator", { name: "Text and evidence divider" })).toHaveAttribute("aria-valuenow", "50");
+  });
+
+  it("puts a crash's frames under a heading, the full width, never beside their label", async () => {
+    getHealthReport.mockResolvedValue(report([finding("cr", { section: "logs", problem: "crash_recorded", severity: "high", object_kind: "system",
+      object_id: "fault_log", name: "Home Assistant", params: { error: "Segmentation fault", count: 1, written: "2026-11-13T07:12:00Z" },
+      evidence: { frames: ['File "homeassistant/util/dt.py", line 234 in parse_datetime'] }, manual: "delete_crash_log" })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    const details = area("Details");
+    const heading = await within(details).findByRole("heading", { name: "Where it crashed" });
+    expect(heading.closest(".phx-health-evidence-block")).toHaveTextContent("parse_datetime");
+    expect(heading.closest("dl")).toBeNull();
   });
 
   it("links every entity and suggested area a finding lists, by name, with a copy button", async () => {
@@ -1026,7 +1202,7 @@ describe("Health workspace", () => {
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
     await waitFor(() => expect(within(details).getByRole("heading", { name: "Prohibited lock" })).toBeInTheDocument());
-    expect(within(details).queryByRole("button", { name: /Ask the agent/ })).toBeNull();
+    expect(within(details).queryByRole("button", { name: /Follow Up/ })).toBeNull();
     expect(details).toHaveTextContent("MESA Prohibited");
   });
 
@@ -1043,7 +1219,7 @@ describe("Health workspace", () => {
     const details = area("Details");
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Zigbee2MQTT"))!).getAllByRole("cell")[1]);
     await waitFor(() => expect(within(details).getByRole("button", { name: "Map the mesh" })).toBeInTheDocument());
-    expect(within(details).queryByRole("button", { name: /Ask the agent/ })).toBeNull();
+    expect(within(details).queryByRole("button", { name: /Follow Up/ })).toBeNull();
     expect(details).toHaveTextContent("a few minutes on a large mesh");
     fireEvent.click(within(details).getByRole("button", { name: "Map the mesh" }));
     await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("m1"));
@@ -1055,8 +1231,6 @@ describe("Health workspace", () => {
     expect(pushed).toHaveBeenCalledWith(null, "", "/phoenix-mcp/approvals/appr_7");
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Shed Sensor"))!).getAllByRole("cell")[1]);
     await waitFor(() => expect(details).toHaveTextContent("link quality 20 of 255"));
-    // The measurements wait behind Details.
-    fireEvent.click(within(details).getByRole("button", { name: "Details" }));
     expect(details).toHaveTextContent("Best link quality");
     expect(within(details).queryByRole("button", { name: "Map the mesh" })).toBeNull();
   });
@@ -1079,7 +1253,6 @@ describe("Health workspace", () => {
     await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("mm"));
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Gate Contact"))!).getAllByRole("cell")[1]);
     await waitFor(() => expect(details).toHaveTextContent("Every Matter link this device has is weak"));
-    fireEvent.click(within(details).getByRole("button", { name: "Details" }));
     expect(details).toHaveTextContent("Best signal (RSSI)");
     expect(within(details).queryByRole("button", { name: "Map the Matter network" })).toBeNull();
   });
@@ -1181,24 +1354,37 @@ describe("Health workspace", () => {
     expect(details).toHaveTextContent("Device did not respond");
   });
 
-  it("opens a Probably Fine row that holds one finding, and its text speaks of that one", async () => {
+  it("gives the shared cause in Why only to a finding the review gave no reason of its own", async () => {
+    const triaged = report([
+      finding("p1", { severity: "medium", name: "Porch plug", verdict: "real", verdict_by: "model", triage: { verdict: "real", cause: 0 } }),
+      finding("p2", { severity: "medium", name: "Porch light", verdict: "real", verdict_by: "model", triage: { verdict: "real", reason: "The light itself.", cause: 0 } }),
+    ]);
+    triaged.scan!.triage = { by: "model", model: "m", judged: 2, causes: [{ refs: ["p1", "p2"], cause: "The porch circuit tripped." }], sent: { findings: [] } };
+    getHealthReport.mockResolvedValue(triaged);
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const details = area("Details");
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Porch plug"))!).getAllByRole("cell")[1]);
+    await waitFor(() => expect(part(details, "why")).toHaveTextContent(/^The porch circuit tripped\./));
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Porch light"))!).getAllByRole("cell")[1]);
+    await waitFor(() => expect(part(details, "why")).toHaveTextContent(/^The light itself\./));
+  });
+
+  it("shows a lone probably fine finding as its own row, never folded into a row of one", async () => {
     getHealthReport.mockResolvedValue(report([
       finding("xmas", { severity: "high", name: "Christmas lights", verdict: "expected", verdict_by: "model",
         triage: { verdict: "expected", reason: "Out of season." } }),
     ]));
     renderHealth();
     await waitFor(() => expect(rows()).toHaveLength(1));
-    expect(rows()[0]).toHaveTextContent("One finding judged probably fine");
-    expect(rows()[0]).toHaveTextContent("Expand the row to check it.");
-    fireEvent.click(within(rows()[0]).getByRole("button", { name: /^Expand / }));
-    await waitFor(() => expect(rows()).toHaveLength(2));
-    expect(rows()[1]).toHaveTextContent("Christmas lights");
-    // The group's Details name each finding, to open it there.
+    expect(rows()[0]).toHaveTextContent("Christmas lights");
+    expect(rows()[0]).toHaveTextContent("Probably fine");
+    expect(within(rows()[0]).queryByRole("button", { name: /^Expand / })).toBeNull();
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
-    await waitFor(() => expect(details).toHaveTextContent("Select it to check:"));
-    fireEvent.click(within(details).getByRole("link", { name: "Christmas lights" }));
-    await waitFor(() => expect(details.querySelector(".phx-health-attention-reason")).toHaveTextContent("Out of season."));
+    await waitFor(() => expect(part(details, "why")).toHaveTextContent("Out of season."));
+    // Judged probably fine: no severity beside the verdict.
+    expect(verdictLabel(details)).toEqual(["Probably fine"]);
   });
 
   it("says how long a problem has lasted in words, never zero hours, and shows no Since line", async () => {
@@ -1231,6 +1417,34 @@ describe("Health workspace", () => {
     expect(details).toHaveTextContent("home-assistant.log.fault");
   });
 
+  it("reads what devices report in words: alarms, jams, errors and the state a change stopped in", async () => {
+    const report_ = (ref: string, problem: string, name: string, params: Record<string, unknown>, manual: string, severity: HealthSeverity = "high") =>
+      finding(ref, { section: "problems", problem, severity, object_kind: "entity", object_id: `x.${ref}`, name, params, manual });
+    getHealthReport.mockResolvedValue(report([
+      report_("leak", "water_detected", "Laundry Leak", { hours: 3 }, "check_for_alarm"),
+      report_("lock", "lock_jammed", "Front Door", { hours: 50 }, "clear_jam"),
+      report_("door", "state_stuck", "Garage Door", { hours: 2, state: "opening" }, "device_visit", "medium"),
+      report_("alarm", "state_stuck", "House Alarm", { hours: 4, state: "pending" }, "device_visit", "medium"),
+      // A state the panel has no words for reads as stuck partway, never as a raw state.
+      report_("odd", "state_stuck", "Odd Thing", { hours: 6, state: "wobbling" }, "device_visit", "medium"),
+      report_("mower", "device_error", "Garden Robot", { hours: 26 }, "clear_device_error", "medium"),
+    ]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(6));
+    const text = rows().map((row) => row.textContent).join("\n");
+    expect(text).toContain("Detecting water for three hours");
+    expect(text).toContain("Jammed for two days");
+    expect(text).toContain("Stuck opening for two hours");
+    expect(text).toContain("Stuck in its entry delay for four hours");
+    expect(text).toContain("Stuck partway for six hours");
+    expect(text).toContain("Reporting an error for one day");
+    expect(text).not.toMatch(/wobbling|state_stuck|lock_jammed/);
+    fireEvent.click(within(rows().find((row) => row.textContent?.includes("Front Door"))!).getAllByRole("cell")[1]);
+    const details = area("Details");
+    await waitFor(() => expect(part(details, "todo")).toHaveTextContent("Check that the door is fully closed and nothing blocks the bolt"));
+    expect(part(details, "why")).toHaveTextContent("Until you clear the jam, the door might not be locked.");
+  });
+
   it("folds findings judged probably fine into one last row, kept out of the counts and badge", async () => {
     const triaged = report([
       finding("hi1", { severity: "high", name: "Smoke alarm", verdict: "real", verdict_by: "model", rule_severity: "medium",
@@ -1261,12 +1475,12 @@ describe("Health workspace", () => {
 
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
-    // The verdict leads the callout with the problem, its icon in the severity's colour; under it, the cause the
-    // finding shares, which says more than its own reason, in that reason's place.
-    await waitFor(() => expect(details.querySelector(".phx-health-attention-reason")).toHaveTextContent("Kitchen power cut."));
-    expect(details).not.toHaveTextContent("A safety device.");
-    expect(details.querySelector(".phx-health-attention-title")).toHaveTextContent(/^Needs attention: /);
-    expect(details.querySelector(".phx-health-attention")).toHaveClass("is-high");
+    // Why gives the finding's own reason, which names this finding; the cause it shares heads its group in the summary.
+    await waitFor(() => expect(part(details, "why")).toHaveTextContent(/^A safety device\./));
+    expect(part(details, "why")).not.toHaveTextContent("Kitchen power cut.");
+    expect(details.querySelector(".phx-health-finding-head .is-attention")).toHaveTextContent("Needs attention");
+    expect(verdictLabel(details)).toEqual(["High"]);
+    expect(details.querySelector(".phx-health-verdict")).toHaveClass("is-high");
     // Which model judged is no help to the reader.
     expect(details).not.toHaveTextContent("claude-sonnet-5-5");
     // The severity at the top is the reviewed one; the rules' own would only contradict it.
@@ -1282,9 +1496,9 @@ describe("Health workspace", () => {
     await waitFor(() => expect(details).toHaveTextContent("Out of season."));
     fireEvent.click(within(oven).getAllByRole("cell")[1]);
     await waitFor(() => expect(details).toHaveTextContent("Set by an administrator."));
-    fireEvent.click(within(details).getByRole("button", { name: "Use Reviewer's Verdict" }));
+    fireEvent.click(within(details).getByRole("button", { name: "Use Review's Verdict" }));
     await waitFor(() => expect(clearHealthVerdict).toHaveBeenCalledWith("oven"));
-    fireEvent.click(within(details).getByRole("button", { name: "Flag for Attention" }));
+    fireEvent.click(within(details).getByRole("button", { name: "Mark Needs Attention" }));
     await waitFor(() => expect(setHealthVerdict).toHaveBeenCalledWith("oven", "real"));
   });
 
@@ -1426,7 +1640,7 @@ describe("Health workspace", () => {
     expect(details).not.toHaveTextContent("For switch.garden_pump:");
     expect(details).not.toHaveTextContent("Missing entities");
     // The entity in the review's sentence, and each one listed, can be copied.
-    const reason = details.querySelector(".phx-health-attention-reason")!;
+    const reason = part(details, "why")!;
     expect(within(reason as HTMLElement).getByRole("button", { name: "Copy entity ID" })).toBeTruthy();
     expect(within(details).getAllByRole("button", { name: "Copy entity ID" }).length).toBeGreaterThanOrEqual(3);
   });
@@ -1626,7 +1840,6 @@ describe("Health workspace", () => {
     fireEvent.click(remove);
     await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("zd"));
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Pergola Light"))!).getAllByRole("cell")[1]);
-    fireEvent.click(await within(details).findByRole("button", { name: "Details" }));
     await waitFor(() => expect(details).toHaveTextContent("29%"));
     expect(within(details).getByRole("button", { name: "Rebuild routes" })).toBeTruthy();
   });

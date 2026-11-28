@@ -1198,7 +1198,7 @@ export interface HealthSeries {
   start?: string;
   end?: string;
   /** Offline spells; an end of null is a spell still going. */
-  spells?: { start: string; end: string | null }[];
+  spells?: { start: string; end: string | null; counted?: boolean }[];
   projection: { t: string; level: number }[];
   replacements?: string[];
   days_to_empty?: number | null;

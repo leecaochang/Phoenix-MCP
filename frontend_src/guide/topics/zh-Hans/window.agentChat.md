@@ -96,7 +96,7 @@ Home Companion 密钥无法发送图像，也无法发送给只读取文本的�
 
 ## 健康检查 {#health}
 
-在[健康工作区](guide:workspace.health)中选择 **{{label:health.askAgent}}**，即可把其中的发现交给 Agent Chat。聊天会切换到健康检查智能体。它使用你的[健康检查访问](guide:window.healthSummary#access)而不是所选的访问密钥，并使用[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中设置的模型。每次选择 **{{label:health.askAgent}}** 都会开始新的对话。
+在[健康工作区](guide:workspace.health)中选择 **{{label:health.toolAsk}}**，即可把其中的发现交给 Agent Chat。聊天会切换到健康检查智能体。它使用你的[健康检查访问](guide:window.healthSummary#access)而不是所选的访问密钥，并使用[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中设置的模型。每次选择 **{{label:health.toolAsk}}** 都会开始新的对话。
 
 健康模式下，连接行会显示 {{label:agentchat.healthCheckup}}，以及智能体使用的账户和模型。如果你在连接字段中更改账户或模型，[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) 设置也会随之更改。
 
