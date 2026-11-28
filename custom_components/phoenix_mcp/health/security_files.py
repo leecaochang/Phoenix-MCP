@@ -6,15 +6,20 @@ the like) holding a literal value instead of a !secret or !env_var reference, an
 carry a user name and password. Nothing is guessed from how a value looks. The same read notes
 whether the files mention an outside uptime monitor. Home Assistant serves the www folder at
 /local/ without signing in, so a configuration copy, database, backup, log or key there, or a text
-file holding a credential, can be downloaded by anyone who can reach it. Runs in the executor and
-reports where a secret sits, never its value.
+file holding a credential, can be downloaded by anyone who can reach it. The same walk lists, by
+folder, the files there that are not dashboard code and that nothing links to, such as an
+integration's camera snapshots. Runs in the executor and reports where a secret sits, never its
+value.
 """
 
 from __future__ import annotations
 
+from bisect import insort
+from collections.abc import Collection
 from dataclasses import dataclass, field
 import os
 import re
+from urllib.parse import unquote
 
 from ..yaml_includes import is_secrets_file
 
@@ -45,6 +50,13 @@ WWW_SENSITIVE_PREFIXES = ("id_rsa", "id_ecdsa", "id_ed25519", ".env")
 # Text a person writes or exports, read for credentials. Card code (JavaScript, CSS) is left out:
 # its words for form fields would read as written-in passwords.
 WWW_TEXT_SUFFIXES = (".json", ".txt", ".ini", ".conf", ".cfg", ".csv", ".xml", ".html", ".htm", ".md")
+# What the frontend loads as code. A folder holding any of it is a card or a theme someone put
+# there on purpose, with its images.
+WWW_CODE_SUFFIXES = frozenset({".js", ".mjs", ".cjs", ".css", ".map"})
+# Files straight in the www folder, as their own group. No folder can have this name.
+WWW_ROOT = "."
+# Files named per folder: enough to tell what they are.
+MAX_UNUSED_SHOWN = 10
 
 _KEY_LINE = re.compile(r"""^\s*(?:-\s+)?["']?([A-Za-z_][\w-]*)["']?\s*:\s*(.*?)\s*$""")
 _URL_CREDENTIALS = re.compile(r"""[A-Za-z][A-Za-z0-9+.-]*://[^\s/@:'"{}]+:[^\s/@'"{}]+@""")
@@ -79,6 +91,24 @@ class WwwFiles:
     total: int = 0
     checked: int = 0
     not_checked: int = 0
+    # Files that are not code and that nothing links to, by top-level folder (WWW_ROOT for files
+    # straight in www). Empty when the caller did not ask.
+    unused: dict[str, UnusedFiles] = field(default_factory=dict)
+
+
+@dataclass
+class UnusedFiles:
+    """The unused files in one www folder: how many, and the first few by /local/ address."""
+
+    count: int = 0
+    first: list[str] = field(default_factory=list)
+
+    def add(self, address: str) -> None:
+        """Count a file, and keep it while it is among the first by name."""
+        self.count += 1
+        if len(self.first) < MAX_UNUSED_SHOWN or address < self.first[-1]:
+            insort(self.first, address)
+            del self.first[MAX_UNUSED_SHOWN:]
 
 
 def _literal(value: str) -> bool:
@@ -153,26 +183,56 @@ def _www_sensitive(path: str, name: str) -> bool:
     return bool(spots.keys or spots.urls)
 
 
-def scan_www(config_dir: str) -> WwwFiles:
-    """Files under the www folder that Home Assistant serves to anyone at /local/."""
+def scan_www(config_dir: str, links: str | None = None, folders_in_use: Collection[str] = ()) -> WwwFiles:
+    """Files under the www folder that Home Assistant serves to anyone at /local/.
+
+    With ``links``, every text that dashboards, themes, states, automations, scripts and config
+    entries hold that mentions /local/, joined, it also groups the files that nothing links to by
+    their top-level folder. A folder that holds code is a card or theme and is left out whole, as
+    are ``folders_in_use``, where a template builds the file name. A file already reported as
+    sensitive is not listed again.
+    """
     found = WwwFiles()
     www = os.path.join(config_dir, "www")
+    coded: set[str] = set()
     for root, dirs, files in os.walk(www, topdown=True):
         top = root == www
         dirs[:] = sorted(d for d in dirs if not d.startswith(".") and not (top and d.lower() in WWW_SKIPPED_FOLDERS))
+        if top and links is not None:
+            dirs[:] = [d for d in dirs if d not in folders_in_use]
         for name in sorted(files):
             path = os.path.join(root, name)
+            relative = os.path.relpath(path, www).replace(os.sep, "/")
+            address = "/local/" + relative
+            folder = WWW_ROOT if top else relative.split("/", 1)[0]
+            sensitive = False
             if found.checked >= MAX_FILES:
                 found.not_checked += 1
-                continue
-            try:
-                sensitive = _www_sensitive(path, name)
-            except OSError:
-                found.not_checked += 1
-                continue
-            found.checked += 1
+            else:
+                try:
+                    sensitive = _www_sensitive(path, name)
+                except OSError:
+                    found.not_checked += 1
+                else:
+                    found.checked += 1
             if sensitive:
                 found.total += 1
                 if len(found.files) < MAX_SPOTS:
-                    found.files.append("/local/" + os.path.relpath(path, www).replace(os.sep, "/"))
+                    found.files.append(address)
+            if links is None or name.startswith(".") or folder in coded:
+                continue
+            if os.path.splitext(name)[1].lower() in WWW_CODE_SUFFIXES:
+                # A file straight in www says nothing about its neighbours; one in a folder makes the
+                # whole folder a card or a theme.
+                if not top:
+                    coded.add(folder)
+                    found.unused.pop(folder, None)
+                continue
+            if not sensitive and address not in links:
+                found.unused.setdefault(folder, UnusedFiles()).add(address)
     return found
+
+
+def local_links(texts: Collection[str]) -> str:
+    """The texts that mention /local/, as written and URL-decoded, joined for ``scan_www``."""
+    return "\n".join({*texts, *(unquote(text) for text in texts)})

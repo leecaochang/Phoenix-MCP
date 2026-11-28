@@ -20,10 +20,11 @@ MANUAL_REASONS = frozenset({
     "open_in_ha", "battery_too_low_for_firmware", "no_fix", "check_backups", "zigbee2mqtt_setting",
     "check_zigbee2mqtt", "backup_set_up", "backup_turn_on", "backup_check_schedule", "backup_see_failure",
     "backup_location_offline", "backup_store_elsewhere", "delete_crash_log",
-    "screen_own_user", "mqtt_own_user", "move_www_files",
+    "screen_own_user", "mqtt_own_user", "move_www_files", "move_unused_www_files",
 })
-# How long a problem has lasted grows every scan; it is not a change "ignore until it changes" wakes for.
-_AGE_PARAMS = frozenset({"hours", "days"})
+# Counts that grow by themselves are not a change "ignore until it changes" wakes for: how long a
+# problem has lasted, and the files an integration keeps adding to a www folder.
+_AGE_PARAMS = frozenset({"hours", "days", "file_count"})
 # Evidence that is what the problem is about, not a reading of it: a different list is a different problem.
 _IDENTITY_EVIDENCE = ("missing_entities",)
 

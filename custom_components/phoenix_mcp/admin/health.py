@@ -28,6 +28,7 @@ from ..health.sections import _statistic_points
 from ..health.series import finding_series
 from ..health.store import IGNORE_MODES, HealthSettings
 from ..health.summary import summarize
+from ..tools.service import update_reviews
 from ..health.triage import OVERRIDE_VERDICTS, triage
 from ..view_base import PhoenixView, _err
 from .common import _audit_admin, _ok, _read_body, require_admin
@@ -587,9 +588,34 @@ class PhoenixAdminHealthPlacesView(PhoenixView):
         return _ok({**await self._body(store), "forgotten": forgotten}, request_id=rid)
 
 
+class PhoenixAdminHealthNotesView(PhoenixView):
+    """GET what a pending update's finding shows before it installs: its release notes, release link
+    and the integration's own steps, read live as Home Assistant's update dialog reads them.
+
+    For the administrator's panel only. The notes are outside text, so they never enter the stored
+    finding that agents read; the update review reads them on its own, scrubbed and capped.
+    """
+
+    url = "/api/phoenix-mcp/admin/health/findings/{ref}/notes"
+    name = "api:phoenix-mcp:admin:health:notes"
+    requires_auth = True
+
+    @require_admin
+    async def get(self, request: web.Request, ref: str) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        data: PhoenixData = self.hass.data[DOMAIN]
+        finding = _finding(data, ref)
+        if finding is None:
+            return _err("not_found", "No such finding.", 404, rid, key="healthFindingNotFound")
+        rows = await update_reviews(self.hass, [str(finding.get("object_id"))]) \
+            if finding.get("section") == "updates" else []
+        return _ok({"ref": ref, **(rows[0] if rows else {})}, request_id=rid)
+
+
 HEALTH_VIEWS = [
     PhoenixAdminHealthGrantView, PhoenixAdminHealthScanView, PhoenixAdminHealthReportView,
     PhoenixAdminHealthCheckView, PhoenixAdminHealthFixView, PhoenixAdminHealthGroupFixView,
     PhoenixAdminHealthSeriesView, PhoenixAdminHealthIgnoreView, PhoenixAdminHealthVerdictView,
     PhoenixAdminHealthSettingsView, PhoenixAdminHealthExclusionsView, PhoenixAdminHealthPlacesView,
+    PhoenixAdminHealthNotesView,
 ]

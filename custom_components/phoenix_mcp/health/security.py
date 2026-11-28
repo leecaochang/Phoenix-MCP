@@ -21,9 +21,13 @@ import ipaddress
 import logging
 import re
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
+from homeassistant.components.frontend import DATA_THEMES
+from homeassistant.components.lovelace.const import LOVELACE_DATA, ConfigNotFound
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from ..const import MESA_MODE_OFF
 from ..log_read import SystemLogUnavailableError, collect_log_entries
@@ -34,7 +38,7 @@ from .context import ScanContext
 from .findings import Finding
 from .geo import hosting_network, locate
 from .fixes import security_fix
-from .security_files import ConfigFiles, WwwFiles, scan_config_files, scan_www
+from .security_files import WWW_ROOT, ConfigFiles, WwwFiles, local_links, scan_config_files, scan_www
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -656,27 +660,119 @@ async def _no_monitor(ctx: ScanContext) -> Finding | None:
                    manual="set_up_monitor")
 
 
-async def _www_files(ctx: ScanContext) -> Finding | None:
+# A /local/ link that a template fills in when it runs: Jinja, a JavaScript template, or a quoted
+# start that a template joins the rest onto, as in '/local/icons/' ~ kind. Read up to the first
+# space, quote, ? or #, so a template elsewhere in the same text is not taken for part of the link.
+_BUILT_LINK = re.compile(r"""/local/([^\s'"?#]*?)(?:\{\{|\{%|\$\{|['"]\s*[~+])""")
+# Only automations and scripts keep the configuration they were made from.
+_CONFIGURED_DOMAINS = ("automation", "script")
+
+
+def _collect_local(node: Any, found: set[str]) -> None:
+    """Every text in ``node`` that mentions /local/. Custom cards keep pictures under any key, so
+    every string counts, not a list of known keys."""
+    if isinstance(node, str):
+        if "/local/" in node:
+            found.add(node)
+    elif isinstance(node, dict):
+        for value in node.values():
+            _collect_local(value, found)
+    elif isinstance(node, (list, tuple, set)):
+        for value in node:
+            _collect_local(value, found)
+
+
+async def _local_link_texts(hass: HomeAssistant) -> set[str] | None:
+    """What dashboards, themes, states, automations, scripts and config entries say about /local/.
+
+    None when a dashboard can't be read: without its links, files it shows would be reported.
+    """
+    found: set[str] = set()
+    data = hass.data.get(LOVELACE_DATA)
+    dashboards = dict(data.dashboards) if data is not None else {}
+    for key, dashboard in dashboards.items():
+        if key is None and "lovelace" in dashboards:
+            continue  # the old default dashboard, which nobody can open any more
+        try:
+            config = await dashboard.async_load(False)
+        except ConfigNotFound:
+            continue  # generated on the fly, so it links to nothing in www
+        except HomeAssistantError:
+            return None
+        _collect_local(config, found)
+    _collect_local(hass.data.get(DATA_THEMES, {}), found)
+    for state in hass.states.async_all():
+        _collect_local(state.state, found)
+        _collect_local(dict(state.attributes), found)
+    for domain in _CONFIGURED_DOMAINS:
+        if component := hass.data.get(DATA_INSTANCES, {}).get(domain):
+            for entity in list(component.entities):
+                _collect_local(getattr(entity, "raw_config", None), found)
+    for entry in hass.config_entries.async_entries():
+        _collect_local(dict(entry.data), found)
+        _collect_local(dict(entry.options), found)
+    return found
+
+
+def _built_folders(texts: set[str]) -> set[str] | None:
+    """The www folders that template-built links point into, or None when one builds the folder
+    itself or a file straight in www, so any file may be the one."""
+    folders: set[str] = set()
+    for text in texts:
+        for match in _BUILT_LINK.finditer(text):
+            folder, slash, _ = match[1].partition("/")
+            if not slash:
+                return None
+            folders.add(unquote(folder))
+    return folders
+
+
+async def _www_scan(ctx: ScanContext) -> tuple[WwwFiles, bool]:
+    """The www walk, and whether it judged unused files. Spook's own repair reports those when it is
+    installed, and Repairs shows it, so Phoenix leaves them to it."""
+    links: str | None = None
+    folders: set[str] = set()
+    if "spook" not in ctx.hass.config.components:
+        texts = await _local_link_texts(ctx.hass)
+        built = _built_folders(texts) if texts is not None else None
+        if texts is not None and built is not None:
+            links, folders = local_links(texts), built
+    found: WwwFiles = await ctx.hass.async_add_executor_job(scan_www, ctx.hass.config.config_dir, links, folders)
+    return found, links is not None
+
+
+async def _www_files(ctx: ScanContext) -> list[Finding]:
     """Configuration, databases, backups, logs, keys or credentials in the www folder, which Home
-    Assistant serves at /local/ to anyone who can reach it, signed in or not."""
-    found: WwwFiles = await ctx.hass.async_add_executor_job(scan_www, ctx.hass.config.config_dir)
+    Assistant serves at /local/ to anyone who can reach it, signed in or not, and by folder the
+    files there that nothing links to."""
+    found, judged = await _www_scan(ctx)
     cover = ctx.cover(EXPOSURE)
     cover.checked += found.checked
     cover.not_checked += found.not_checked
-    if not found.total:
-        return None
-    return Finding(EXPOSURE, "exposure_www_files", "high" if reachable_from_outside(ctx.hass) else "medium", "file",
-                   "www", "www", params={"count": found.total}, evidence={"files": found.files}, manual="move_www_files")
+    outside = reachable_from_outside(ctx.hass)
+    findings: list[Finding] = []
+    if found.total:
+        findings.append(Finding(EXPOSURE, "exposure_www_files", "high" if outside else "medium", "file", "www", "www",
+                                params={"count": found.total}, evidence={"files": found.files},
+                                manual="move_www_files"))
+    if judged:
+        for folder, unused in sorted(found.unused.items()):
+            address = "/local/" if folder == WWW_ROOT else f"/local/{folder}/"
+            # Keyed to the folder: an integration that keeps adding files is the same finding.
+            findings.append(Finding(EXPOSURE, "exposure_www_unused", "medium" if outside else "low", "file",
+                                    f"www:{folder}", address, params={"file_count": unused.count},
+                                    evidence={"files": unused.first}, manual="move_unused_www_files"))
+    return findings
 
 
 async def exposure(ctx: ScanContext) -> list[Finding]:
     """Trusted networks, wide proxy ranges, webhooks open to the internet, an unencrypted outside
     address, files anyone can download from the www folder, and no outside uptime monitor."""
     findings = _trusted_networks(ctx) + await _open_webhooks(ctx)
-    for finding in (await _wide_proxies(ctx), _plain_http(ctx), await _www_files(ctx), await _no_monitor(ctx)):
+    for finding in (await _wide_proxies(ctx), _plain_http(ctx), await _no_monitor(ctx)):
         if finding is not None:
             findings.append(finding)
-    return findings
+    return findings + await _www_files(ctx)
 
 
 # Secrets in files -----------------------------------------------------------------------------

@@ -1178,6 +1178,14 @@ export interface HealthExclusions {
   entities: string[];
 }
 
+/** What a pending update's finding shows before it installs, read live: notes, link and the integration's steps. */
+export interface HealthUpdateNotes {
+  ref: string;
+  notes?: string;
+  url?: string;
+  messages?: Array<{ severity?: string; message?: string }>;
+}
+
 export interface HealthSeries {
   ref: string;
   /** What the history is: a battery's daily levels, a sensor's readings, a device's offline spells, or state rows per hour. */

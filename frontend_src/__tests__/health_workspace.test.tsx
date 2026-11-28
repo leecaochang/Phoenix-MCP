@@ -16,6 +16,7 @@ const startHealthGrant = vi.fn();
 const startHealthScan = vi.fn();
 const getHealthScan = vi.fn();
 const getHealthSeries = vi.fn();
+const getHealthNotes = vi.fn();
 const getHealthSettings = vi.fn();
 const clearHealthResults = vi.fn();
 const cancelHealthScan = vi.fn();
@@ -39,6 +40,7 @@ vi.mock("../api", () => ({
     startHealthScan: (...a: unknown[]) => startHealthScan(...a),
     getHealthScan: (...a: unknown[]) => getHealthScan(...a),
     getHealthSeries: (...a: unknown[]) => getHealthSeries(...a),
+    getHealthNotes: (...a: unknown[]) => getHealthNotes(...a),
     getHealthSettings: (...a: unknown[]) => getHealthSettings(...a),
     clearHealthResults: (...a: unknown[]) => clearHealthResults(...a),
     cancelHealthScan: (...a: unknown[]) => cancelHealthScan(...a),
@@ -107,6 +109,7 @@ beforeEach(() => {
   getHealthSettings.mockResolvedValue({ ...SETTINGS });
   getHealthGrant.mockResolvedValue(NO_GRANT);
   getHealthSeries.mockResolvedValue({ ref: "x", points: [], projection: [] });
+  getHealthNotes.mockResolvedValue({ ref: "x" });
   startHealthScan.mockResolvedValue({ running: true, progress: null });
   getHealthScan.mockResolvedValue({ running: false, progress: null });
   takeHealthPrompt();
@@ -505,6 +508,56 @@ describe("Health workspace", () => {
     const added = await within(details).findByRole("table", { name: "Integrations" });
     expect(within(added).getAllByRole("cell")[0]).toHaveTextContent("Hue bridge (hue)Custom");
     expect(details.querySelector(".phx-health-recommended")).toHaveTextContent(/^Recommended action: Check that each integration/);
+  });
+
+  it("says how long an update has waited in minutes, hours or days, and shows its release notes", async () => {
+    getHealthReport.mockResolvedValue(report([
+      finding("fw", { section: "updates", problem: "firmware_pending", severity: "low", object_kind: "entity",
+        object_id: "update.coordinator_core_firmware", name: "Coordinator core firmware", params: { latest: "v3.4.6", days: 0, hours: 0.34 } }),
+      finding("up", { section: "updates", problem: "update_pending", severity: "low", object_kind: "entity",
+        object_id: "update.hacs", name: "HACS", params: { latest: "2.1", days: 0, hours: 5.5 } }),
+      finding("old", { section: "updates", problem: "update_pending", severity: "low", object_kind: "entity",
+        object_id: "update.esphome", name: "ESPHome", params: { latest: "2026.11", days: 3 } }),
+    ]));
+    getHealthNotes.mockResolvedValue({ ref: "fw", notes: "### v3.4.6\n\n- [v3.4.5.dev0](https://example.com/log)",
+      messages: [{ severity: "warning", message: "Keep the coordinator powered." }] });
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    const text = rows().map((r) => r.textContent).join("|");
+    // Under an hour in minutes, under a day in hours, then days; a scan from before kept whole days only.
+    expect(text).toContain("Firmware v3.4.6 waiting for 20 minutes");
+    expect(text).toContain("Update 2.1 waiting for five hours");
+    expect(text).toContain("Update 2026.11 waiting for three days");
+    expect(text).not.toMatch(/0 days/);
+    const details = area("Details");
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Coordinator core"))!).getAllByRole("cell")[1]);
+    const link = await within(details).findByRole("link", { name: "v3.4.5.dev0" });
+    expect(link).toHaveAttribute("href", "https://example.com/log");
+    expect(details).toHaveTextContent("Release notes");
+    expect(details).toHaveTextContent("Keep the coordinator powered.");
+    expect(getHealthNotes).toHaveBeenCalledWith("fw");
+  });
+
+  it("gives the background of a problem whose cause isn't in its text, and counts unused www files", async () => {
+    getHealthReport.mockResolvedValue(report([
+      finding("wu", { section: "exposure", problem: "exposure_www_unused", severity: "low", object_kind: "file",
+        object_id: "www:audio", name: "/local/audio/", params: { file_count: 2 }, manual: "move_unused_www_files",
+        evidence: { files: ["/local/audio/chime.mp3", "/local/audio/red_alert.mp3"] } }),
+      finding("ua", { section: "access", problem: "user_added", severity: "low", object_kind: "user",
+        object_id: "u1", name: "Bob", manual: "open_in_ha" }),
+    ]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const details = area("Details");
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("/local/audio/"))!).getAllByRole("cell")[1]);
+    await within(details).findByText("/local/audio/chime.mp3");
+    expect(details).toHaveTextContent("Holds 2 files that nothing in Home Assistant links to and that anyone can download without signing in");
+    expect(details).toHaveTextContent("Background: Automations and integrations often save files in this folder");
+    expect(details.querySelector(".phx-health-recommended")).toHaveTextContent(/^Recommended action: Find out which automation or integration writes/);
+    // A new user explains itself.
+    fireEvent.click(within(rows().find((r) => r.textContent?.includes("Bob"))!).getAllByRole("cell")[1]);
+    await waitFor(() => expect(details).not.toHaveTextContent("/local/audio/"));
+    expect(details).not.toHaveTextContent("Background:");
   });
 
   it("puts a battery's chart in the right third beside the text, its daily levels in a labelled grid", async () => {
@@ -1162,7 +1215,8 @@ describe("Health workspace", () => {
     renderHealth();
     await waitFor(() => expect(rows()).toHaveLength(4));
     const text = rows().map((row) => row.textContent).join("\n");
-    expect(text).toContain("Has reported a problem for less than an hour");
+    // Under an hour counts minutes, at least one.
+    expect(text).toContain("Has reported a problem for one minute");
     expect(text).toContain("Hasn't started for three days; Home Assistant keeps retrying");
     expect(text).toContain("Offline for five hours");
     expect(text).toMatch(/Crashed two times, last on .+: Segmentation fault/);

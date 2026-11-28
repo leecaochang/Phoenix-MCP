@@ -472,9 +472,9 @@ async def batteries(ctx: ScanContext) -> list[Finding]:
                                     "replacements": [item.isoformat() for item in estimate.replacements]}
         days = estimate.days_to_empty
         if estimate.status == "estimate" and days is not None and days <= settings.battery_high_days:
-            findings.append(_battery_finding(ctx, state, "battery_empty_soon", "high", {"days": round(days)}, evidence))
+            findings.append(_battery_finding(ctx, state, "battery_empty_soon", "high", _empty_in(days), evidence))
         elif estimate.status == "estimate" and days is not None and days <= settings.battery_medium_days:
-            findings.append(_battery_finding(ctx, state, "battery_empty_soon", "medium", {"days": round(days)}, evidence))
+            findings.append(_battery_finding(ctx, state, "battery_empty_soon", "medium", _empty_in(days), evidence))
         elif level is not None and level <= settings.battery_empty_level:
             findings.append(_battery_finding(ctx, state, "battery_low", "high", {"level": level}, evidence))
         elif level is not None and level <= 20:
@@ -592,6 +592,11 @@ def _problem_context(ctx: ScanContext, state: State) -> dict[str, Any]:
     return evidence
 
 
+def _empty_in(days: float) -> dict[str, Any]:
+    """When a battery runs out, in whole days and exact hours: under a day reads in hours, not "0 days"."""
+    return {"days": round(days), "hours": round(max(days, 0.0) * 24, 3)}
+
+
 # Updates ------------------------------------------------------------------------------------
 
 async def updates(ctx: ScanContext) -> list[Finding]:
@@ -605,13 +610,16 @@ async def updates(ctx: ScanContext) -> list[Finding]:
         latest = str(state.attributes.get("latest_version") or "")
         first = parse_datetime(store.first_seen.setdefault(f"{state.entity_id}|{latest}", ctx.now.isoformat())) or ctx.now
         age_days = (ctx.now - first).days
+        # The exact age too, so a version offered today reads in hours or minutes, not "0 days".
+        age_hours = round((ctx.now - first).total_seconds() / 3600, 3)
         entry = ctx.entry(state.entity_id)
         device = ctx.devices.async_get(entry.device_id) if entry and entry.device_id else None
         firmware = (entry is not None and entry.platform == "esphome") or state.attributes.get("device_class") == "firmware"
         finding = Finding(
             "updates", "firmware_pending" if firmware else "update_pending", "medium" if age_days > 90 else "low",
             "entity", state.entity_id, str(state.attributes.get("title") or state.name),
-            params={"installed": state.attributes.get("installed_version"), "latest": latest, "days": age_days},
+            params={"installed": state.attributes.get("installed_version"), "latest": latest, "days": age_days,
+                    "hours": age_hours},
             since=first.isoformat(), area=ctx.area_name(state.entity_id),
             evidence={"release_url": state.attributes.get("release_url"), "device": device.id if device else None},
         )

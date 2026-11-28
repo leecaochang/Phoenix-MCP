@@ -416,6 +416,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.health.evidenceDocumentation",  # "Documentation", the same word in this language
         "panel.health.evidenceClient",
         "panel.health.sectionBatteries",
+        "panel.health.durationMinutes.one",  # "{count} minute", the same word in French
+        "panel.health.durationMinutes.other",  # "{count} minutes", the same word in French
         "panel.routing.localAccount",  # "Local", the same word in this language
         "panel.settings.providerLocalSystemOne",  # "Local / System One", the same words in this language
         "panel.approvals.previewKindScript",  # "Scripts ({count})", Home Assistant's French term

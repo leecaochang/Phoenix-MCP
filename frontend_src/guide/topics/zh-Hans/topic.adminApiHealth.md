@@ -77,6 +77,7 @@ POST /api/phoenix-mcp/admin/health/findings/{ref}/check
 POST /api/phoenix-mcp/admin/health/findings/{ref}/fix
 POST /api/phoenix-mcp/admin/health/fixes
 GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
+GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 ```
 
 `check` 重新扫描该发现所在的部分并返回 `status`：`fixed` 或 `remains`，需要你的健康检查访问。未知的 `ref` 返回 `not_found` 和 `adminError.healthFindingNotFound`。
@@ -87,6 +88,10 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 - `reading`，用于读数卡住或不可能的读数：以 `points` 给出读数和 `unit`，不可能的读数还有 `limits`。
 - `availability`，用于掉线或离线设备：`start` 到 `end` 之间的离线 `spells`。
 - `rate`，用于占满数据库的实体：以 `points` 给出每小时状态的 `count`。
+
+`notes` 返回待安装更新的发现在更新安装前显示的内容，Phoenix 在你请求时从 Home Assistant 读取。在返回内容中，`notes` 是 Markdown 格式的发行说明，`url` 是发行链接，`messages` 列出更新的集成要求的步骤。
+
+对于其他发现，`notes` 只返回它的 `ref`。Phoenix 从不把发行说明与发现一起保存，因此读取发现的智能体看不到它们。
 
 `fix` 以你的健康检查访问，把无需选择的修复加入队列。例如绘制 Zigbee 网状网络地图、开启 Zigbee2MQTT 的离线报告、删除遗留实体，以及把唯一保存的 Thread 网络设为首选。保存了多个 Thread 网络时，由智能体选择。
 

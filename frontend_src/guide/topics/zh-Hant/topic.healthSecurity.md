@@ -14,7 +14,11 @@
 - {{label:health.sectionCoreChanges}}：取代內建整合或回應 Home Assistant 本身 WebSocket 指令的自訂整合。它還回報新增登入方式、取代登入程式碼，或能看到 Home Assistant 網頁伺服器每個請求的自訂整合。
 - {{label:health.sectionNotices}}：Marketplace 或 HACS 已從其商店移除的整合、儀表板卡片和佈景主題，以及 Home Assistant 關於你所用整合的警報。
 
-{{label:health.sectionSignin}}還會回報以管理員身分登入的壁掛面板或平板電腦，以及使用管理員使用者名稱和密碼登入的 MQTT 連線。{{label:health.sectionExposure}}還會回報 `www` 資料夾中任何人無需登入就能下載的檔案。
+{{label:health.sectionSignin}}還會回報以管理員身分登入的壁掛面板或平板電腦，以及使用管理員使用者名稱和密碼的 MQTT 連線。
+
+{{label:health.sectionExposure}}還會檢查 `www` 資料夾，因為任何人無需登入就能下載其中的檔案。它會回報其中的高風險檔案，例如設定檔、資料庫、備份和金鑰。
+
+它還會回報 `www` 資料夾中 Home Assistant 裡沒有任何內容連結到的檔案，例如自動化儲存的攝影機快照，每個資料夾一項發現。如果安裝了 Spook，Phoenix 會把這些檔案留給 Spook，它的修復顯示在{{label:health.sectionRepairs}}中。
 
 Home Assistant 2026.12 及更新版本會記錄長期存取權杖的每次使用。在更早的版本中，Phoenix 無法判斷權杖是否未使用或曾從家庭網路外使用。它將這些權杖計為未檢查。
 

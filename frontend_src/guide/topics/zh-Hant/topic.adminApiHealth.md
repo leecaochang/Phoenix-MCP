@@ -77,6 +77,7 @@ POST /api/phoenix-mcp/admin/health/findings/{ref}/check
 POST /api/phoenix-mcp/admin/health/findings/{ref}/fix
 POST /api/phoenix-mcp/admin/health/fixes
 GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
+GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 ```
 
 `check` 重新掃描該發現所在的部分並傳回 `status`：`fixed` 或 `remains`。它需要你的健康檢查存取。未知的 `ref` 傳回 `not_found` 和 `adminError.healthFindingNotFound`。
@@ -87,6 +88,10 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 - `reading`，用於讀數卡住或不可能的讀數：以 `points` 提供讀數和 `unit`，不可能的讀數還有 `limits`。
 - `availability`，用於斷線或離線裝置：`start` 到 `end` 之間的離線 `spells`。
 - `rate`，用於塞滿資料庫的實體：以 `points` 提供每小時狀態的 `count`。
+
+`notes` 回傳待安裝更新的發現在更新安裝前顯示的內容，Phoenix 在你請求時從 Home Assistant 讀取。在回傳內容中，`notes` 是 Markdown 格式的發行說明，`url` 是發行連結，`messages` 列出更新的整合要求的步驟。
+
+對於其他發現，`notes` 只回傳它的 `ref`。Phoenix 從不把發行說明與發現一起儲存，因此讀取發現的代理看不到它們。
 
 `fix` 在你的健康檢查存取下，把無需選擇的修復加入佇列。例如繪製 Zigbee 網狀網路地圖、開啟 Zigbee2MQTT 的離線回報、移除遺留實體，以及把唯一保存的 Thread 網路設為偏好。保存了多個 Thread 網路時，由代理選擇。
 

@@ -26,9 +26,11 @@ import { localeClock, localeCount, localePercent, regionName } from "../i18n/for
 import { SEVERITY_ORDER, useHealth, type HealthState } from "../shell/health";
 import { useSettings } from "../shell/settings";
 import { HEALTH_SETTINGS_EVENT } from "../utils/health_bridge";
+import { healthDuration } from "../utils/health_duration";
+import { renderMarkdown } from "../utils/markdown";
 import { useOnToolbar, useToolbarTools, type Tool, type ToolGroup } from "../shell/tools";
 import { InlineTools, WindowToolbar, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "../shell/windowTools";
-import type { AgentCliInstance, EntityTree, HealthExclusions, HealthFinding, HealthPlaces, HealthReport, HealthSeries, HealthSettings } from "../types";
+import type { AgentCliInstance, EntityTree, HealthExclusions, HealthFinding, HealthPlaces, HealthReport, HealthSeries, HealthSettings, HealthUpdateNotes } from "../types";
 import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
 import { CopyButton } from "../ui/CopyButton";
 import { Icon, type IconName } from "../ui/Icon";
@@ -175,6 +177,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   exposure_webhook_open: "health.problemExposureWebhookOpen",
   exposure_plain_http: "health.problemExposurePlainHttp",
   exposure_www_files: "health.problemExposureWwwFiles",
+  exposure_www_unused: "health.problemExposureWwwUnused",
   exposure_no_monitor: "health.problemExposureNoMonitor",
   secret_in_yaml: "health.problemSecretInYaml",
   secret_in_url: "health.problemSecretInUrl",
@@ -209,6 +212,7 @@ const PROBLEM_KEYS: Record<string, string> = {
 
 /** A whole group's problem in general, for kinds whose one-finding text carries its own numbers or names. */
 const PROBLEM_GROUP_KEYS: Record<string, string> = {
+  exposure_www_unused: "health.problemExposureWwwUnusedGroup",
   references_broken: "health.problemReferencesBrokenGroup",
   references_possibly_broken: "health.problemReferencesPossiblyBrokenGroup",
   sensor_no_device_class: "health.problemSensorNoDeviceClassGroup",
@@ -272,6 +276,89 @@ const PROBLEM_GROUP_KEYS: Record<string, string> = {
 const BATTERY_STEPS = new Set(["replace_battery", "charge_battery", "charge_or_replace_battery"]);
 const BATTERY_ANSWERS = new Set(["replace_battery", "charge_battery"]);
 
+/**
+ * Background for a problem whose cause, or whose risk, a reader can't tell from its text: why it
+ * usually happens, or why it matters. Problems that explain themselves have none.
+ */
+const BACKGROUND_KEYS: Record<string, string> = {
+  references_broken: "health.whyReferencesBroken",
+  references_possibly_broken: "health.whyReferencesPossiblyBroken",
+  sensor_no_device_class: "health.whySensorNoDeviceClass",
+  integration_sign_in: "health.whyIntegrationSignIn",
+  integration_glitch: "health.whyIntegrationGlitch",
+  integration_broken: "health.whyIntegrationBroken",
+  integration_slow_start: "health.whyIntegrationSlowStart",
+  device_offline: "health.whyDeviceOffline",
+  integration_devices_offline: "health.whyIntegrationDevicesOffline",
+  device_silent: "health.whyDeviceSilent",
+  device_drop_outs: "health.whyDeviceDropOuts",
+  reading_stuck: "health.whyReadingStuck",
+  reading_impossible: "health.whyReadingImpossible",
+  battery_low_steady: "health.whyBatteryLowSteady",
+  problem_reported: "health.whyProblemReported",
+  statistic_entity_not_recorded: "health.whyStatisticEntityNotRecorded",
+  statistic_entity_no_longer_recorded: "health.whyStatisticEntityNoLongerRecorded",
+  statistic_no_state: "health.whyStatisticNoState",
+  statistic_state_class_removed: "health.whyStatisticStateClassRemoved",
+  statistic_units_changed: "health.whyStatisticUnitsChanged",
+  statistic_mean_type_changed: "health.whyStatisticMeanTypeChanged",
+  automation_failing: "health.whyAutomationFailing",
+  automation_never_triggered: "health.whyAutomationNeverTriggered",
+  crash_recorded: "health.whyCrashRecorded",
+  entity_chatty: "health.whyEntityChatty",
+  entity_heavy: "health.whyEntityHeavy",
+  database_large: "health.whyDatabaseLarge",
+  disk_low: "health.whyDiskLow",
+  under_voltage: "health.whyUnderVoltage",
+  backup_on_server: "health.whyBackupOnServer",
+  backup_none: "health.whyBackupNone",
+  backup_old: "health.whyBackupOld",
+  zigbee_availability_off: "health.whyZigbeeAvailabilityOff",
+  zigbee_no_routers: "health.whyZigbeeNoRouters",
+  zigbee_interview_failed: "health.whyZigbeeInterviewFailed",
+  zigbee_rejoins: "health.whyZigbeeRejoins",
+  zigbee_chatty: "health.whyZigbeeChatty",
+  zigbee_single_point: "health.whyZigbeeSinglePoint",
+  zigbee_weak_link: "health.whyZigbeeWeakLink",
+  zigbee_lopsided_link: "health.whyZigbeeLopsidedLink",
+  zigbee_router_lost: "health.whyZigbeeRouterLost",
+  zigbee_mqtt_backlog: "health.whyZigbeeMqttBacklog",
+  matter_unreachable: "health.whyMatterUnreachable",
+  thread_no_preferred: "health.whyThreadNoPreferred",
+  thread_networks_split: "health.whyThreadNetworksSplit",
+  thread_preferred_unseen: "health.whyThreadPreferredUnseen",
+  zwave_dead: "health.whyZwaveDead",
+  zwave_interview_unfinished: "health.whyZwaveInterviewUnfinished",
+  zwave_controller_drops: "health.whyZwaveControllerDrops",
+  signin_bans_off: "health.whySigninBansOff",
+  signin_admin_no_mfa: "health.whySigninAdminNoMfa",
+  signin_screen_admin: "health.whySigninScreenAdmin",
+  signin_screen_remote: "health.whySigninScreenRemote",
+  signin_mqtt_admin: "health.whySigninMqttAdmin",
+  signin_mqtt_remote: "health.whySigninMqttRemote",
+  signin_many_admins: "health.whySigninManyAdmins",
+  exposure_trusted_networks: "health.whyExposureTrustedNetworks",
+  exposure_wide_proxies: "health.whyExposureWideProxies",
+  exposure_webhook_open: "health.whyExposureWebhookOpen",
+  exposure_plain_http: "health.whyExposurePlainHttp",
+  exposure_www_files: "health.whyExposureWwwFiles",
+  exposure_www_unused: "health.whyExposureWwwUnused",
+  secret_in_yaml: "health.whySecretInFiles",
+  secret_in_url: "health.whySecretInFiles",
+  app_unprotected: "health.whyProtectionMode",
+  app_unprotected_powers: "health.whyProtectionMode",
+  app_open_port: "health.whyAppOpenPort",
+  app_apparmor_off: "health.whyAppApparmorOff",
+  integration_overrides_core: "health.whyIntegrationOverridesCore",
+  integration_http_middleware: "health.whyIntegrationHttpMiddleware",
+  store_removed: "health.whyStoreRemoved",
+  integration_on_removed_list: "health.whyStoreRemoved",
+  control_conflict: "health.whyControlConflict",
+  helper_unused: "health.whyLeftOver",
+  script_unused: "health.whyLeftOver",
+  restarts: "health.whyRestarts",
+};
+
 const MANUAL_KEYS: Record<string, string> = {
   device_visit: "health.manualDeviceVisit",
   replace_battery: "health.manualReplaceBattery",
@@ -301,6 +388,7 @@ const MANUAL_KEYS: Record<string, string> = {
   screen_own_user: "health.manualScreenOwnUser",
   mqtt_own_user: "health.manualMqttOwnUser",
   move_www_files: "health.manualMoveWwwFiles",
+  move_unused_www_files: "health.manualMoveUnusedWwwFiles",
   review_users: "health.manualReviewUsers",
   review_sessions: "health.manualReviewSessions",
   delete_token: "health.manualDeleteToken",
@@ -417,7 +505,10 @@ function counted(key: string, value: number, params: Record<string, string> = {}
 }
 
 /** The parameter a problem's plural text counts by, where it is not "count". */
-const PLURAL_PARAMS: Record<string, string> = { log_errors: "errors", log_warnings: "warnings" };
+/** Problems that once said "{days} days" and now say how long in words. */
+const DAY_DURATIONS = new Set(["update_pending", "firmware_pending", "battery_empty_soon"]);
+
+const PLURAL_PARAMS: Record<string, string> = { log_errors: "errors", log_warnings: "warnings", exposure_www_unused: "file_count" };
 
 /** A failed integration's text by how it failed, with how long it has been so. */
 const BROKEN_KEYS: Record<string, string> = {
@@ -428,12 +519,6 @@ const BROKEN_KEYS: Record<string, string> = {
 };
 
 /** How long a problem has lasted, from its whole hours: under an hour, then hours up to two days, then days. */
-function durationText(hours: number): string {
-  if (hours < 1) return t("health.durationUnderHour");
-  if (hours < 48) return tn("health.durationHours", hours, { count: localeCount(hours) });
-  const days = Math.floor(hours / 24);
-  return tn("health.durationDays", days, { count: localeCount(days) });
-}
 
 /** The text key for a finding: some problems read differently by their state or by what the scan knows. */
 function problemKey(finding: Pick<HealthFinding, "problem" | "params">): string | undefined {
@@ -457,7 +542,9 @@ export function problemText(finding: Pick<HealthFinding, "problem" | "params">):
   if (!key) return finding.problem;
   const params = textParams(finding.params ?? {});
   // How long, in words: never "0 hours".
-  if (typeof finding.params?.hours === "number") params.duration = durationText(finding.params.hours);
+  if (typeof finding.params?.hours === "number") params.duration = healthDuration(finding.params.hours);
+  // A scan from before exact ages were kept has whole days only.
+  else if (DAY_DURATIONS.has(finding.problem) && typeof finding.params?.days === "number") params.duration = healthDuration(finding.params.days * 24);
   if (typeof finding.params?.written === "string") params.time = formatDateTime(finding.params.written);
   // A crash count reads as the Guide writes counts ("Crashed two times").
   if (finding.problem === "crash_recorded" && typeof finding.params?.count === "number") params.count = localeCount(finding.params.count);
@@ -1841,6 +1928,38 @@ function FindingChart({ finding, wide, onToggleWide }: { finding: HealthFinding;
     : <HealthChart series={series} wide={wide} onToggleWide={onToggleWide} />;
 }
 
+/**
+ * A pending update's release notes and its integration's steps, read live when the finding opens, as
+ * Home Assistant's update dialog shows them. The release link is already among the evidence.
+ */
+function UpdateNotes({ finding }: { finding: HealthFinding }) {
+  const [notes, setNotes] = useState<HealthUpdateNotes | null>(null);
+  useEffect(() => {
+    let active = true;
+    setNotes(null);
+    api.getHealthNotes(finding.ref).then((next) => { if (active) setNotes(next); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [finding.ref]);
+  const messages = (notes?.messages ?? []).filter((item) => item.message);
+  if (!notes?.notes && !messages.length) return null;
+  return (
+    <div className="approval-update-notes">
+      {messages.length > 0 && (
+        <ul className="mesa-preview-warnings approval-update-messages">
+          {messages.map((item, i) => <li key={i} style={{ whiteSpace: "pre-line" }}>{item.message}</li>)}
+        </ul>
+      )}
+      {notes?.notes && (
+        <details>
+          <summary>{t("approvals.releaseNotes")}</summary>
+          {/* renderMarkdown escapes every character of the notes before it adds its own tags. */}
+          <div className="phx-markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(notes.notes) }} />
+        </details>
+      )}
+    </div>
+  );
+}
+
 /** Previous and Next Record: the row before or after the chosen one, in the order Findings shows them. */
 function RecordNav({ h }: { h: HealthState }) {
   return (
@@ -2098,6 +2217,8 @@ function FindingDetails({ h, finding }: { h: HealthState; finding: HealthFinding
           problem={finding.section === "references" && (finding.evidence?.missing_entities || finding.evidence?.card_paths) ? undefined : problemText(finding)}
           reason={findingReason(h, finding)}
           note={directFix(finding)?.inCallout ? t(directFix(finding)!.explain) : undefined} />
+        {BACKGROUND_KEYS[finding.problem] && <p><strong>{t("health.backgroundLabel")}</strong> {t(BACKGROUND_KEYS[finding.problem])}</p>}
+        {finding.section === "updates" && <UpdateNotes finding={finding} />}
         {finding.affects.length > 0 && (
           <div>
             <p>{counted("health.affects", finding.affects.length)}</p>

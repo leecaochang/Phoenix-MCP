@@ -77,6 +77,7 @@ POST /api/phoenix-mcp/admin/health/findings/{ref}/check
 POST /api/phoenix-mcp/admin/health/findings/{ref}/fix
 POST /api/phoenix-mcp/admin/health/fixes
 GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
+GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 ```
 
 `check` scans that finding's section again and answers `status`: `fixed` or `remains`. It needs your Health access. An unknown `ref` answers `not_found` with `adminError.healthFindingNotFound`.
@@ -87,6 +88,10 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 - `reading`, for a stuck or impossible reading: the readings as `points` with `unit`, and `limits` for an impossible one.
 - `availability`, for drop-outs or an offline device: the offline `spells` between `start` and `end`.
 - `rate`, for an entity that fills the database: `points` with the `count` of states in each hour.
+
+`notes` answers what a pending update's finding shows before the update installs, and Phoenix reads it from Home Assistant when you ask. In the answer, `notes` is the release notes in Markdown, `url` is the release link, and `messages` lists the steps the update's integration asks for.
+
+For any other finding, `notes` answers only its `ref`. Phoenix never stores the notes with the finding, so an agent that reads the finding doesn't see them.
 
 `fix` queues a fix that needs no choices, under your Health access. Examples are mapping the Zigbee mesh, turning on Zigbee2MQTT's offline reporting, removing a left-over entity, and making the only stored Thread network preferred. With several stored Thread networks, the agent makes the choice.
 

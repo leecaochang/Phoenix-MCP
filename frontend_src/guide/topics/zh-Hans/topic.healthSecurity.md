@@ -14,7 +14,11 @@
 - {{label:health.sectionCoreChanges}}：取代内置集成或应答 Home Assistant 自身 WebSocket 命令的自定义集成。它还报告添加登录方式、取代登录代码，或能看到 Home Assistant 网页服务器每个请求的自定义集成。
 - {{label:health.sectionNotices}}：Marketplace 或 HACS 已从其商店移除的集成、仪表板卡片和主题，以及 Home Assistant 关于你所用集成的警报。
 
-{{label:health.sectionSignin}}还会报告以管理员身份登录的壁挂面板或平板电脑，以及使用管理员用户名和密码登录的 MQTT 连接。{{label:health.sectionExposure}}还会报告 `www` 文件夹中任何人无需登录就能下载的文件。
+{{label:health.sectionSignin}}还会报告以管理员身份登录的壁挂面板或平板电脑，以及使用管理员用户名和密码的 MQTT 连接。
+
+{{label:health.sectionExposure}}还会检查 `www` 文件夹，因为任何人无需登录就能下载其中的文件。它会报告其中的高风险文件，例如配置文件、数据库、备份和密钥。
+
+它还会报告 `www` 文件夹中 Home Assistant 里没有任何内容链接到的文件，例如自动化保存的摄像头快照，每个文件夹一项发现。如果安装了 Spook，Phoenix 会把这些文件留给 Spook，它的修复显示在{{label:health.sectionRepairs}}中。
 
 Home Assistant 2026.12 及更高版本会记录长期访问令牌的每次使用。在更早的版本中，Phoenix 无法判断令牌是否未使用或曾从家庭网络外使用。它将这些令牌计为未检查。
 

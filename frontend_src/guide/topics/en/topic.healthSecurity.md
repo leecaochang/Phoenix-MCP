@@ -14,7 +14,11 @@ With the [Security Checkup](guide:window.settingsHealth#security) on, each scan 
 - {{label:health.sectionCoreChanges}}: custom integrations that replace a built-in integration or answer Home Assistant's own WebSocket commands. It also reports those that add a way to sign in, replace sign-in code, or see every request to Home Assistant's web server.
 - {{label:health.sectionNotices}}: integrations, dashboard cards, and themes that the Marketplace or HACS removed from its store, and Home Assistant's alerts about integrations you use.
 
-{{label:health.sectionSignin}} also reports a wall panel or tablet signed in as an administrator, and an MQTT connection that signs in with an administrator's user name and password. {{label:health.sectionExposure}} also reports files in the `www` folder that anyone can download without signing in.
+{{label:health.sectionSignin}} also reports wall panels or tablets signed in as an administrator, and MQTT connections that use an administrator's user name and password.
+
+{{label:health.sectionExposure}} also checks the `www` folder, because anyone can download its files without signing in. It reports risky files there, such as configuration files, databases, backups, and keys.
+
+It also reports files in the `www` folder that nothing in Home Assistant links to, such as camera snapshots that an automation saves, with one finding for each folder. If Spook is installed, Phoenix leaves these files to Spook. Its repair shows under {{label:health.sectionRepairs}}.
 
 Home Assistant 2026.12 and later record each use of a long-lived access token. On earlier versions, Phoenix can't tell whether a token is unused or used from outside your home network. It counts these tokens as not checked.
 

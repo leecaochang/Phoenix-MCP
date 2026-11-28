@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "step": ["previous", "next", "record"], "evidence": ["details", "battery chart", "days left", "dashed line", "chart", "readings", "offline", "states per hour"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"], "actions": ["toolbar", "ask", "ignore", "check again", "open", "review", "remove", "suggested areas", "group"]}, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx", "frontend_src/components/HealthHistoryChart.tsx", "frontend_src/components/EvidenceGrid.tsx"]}
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "step": ["previous", "next", "record"], "evidence": ["details", "battery chart", "days left", "dashed line", "chart", "readings", "offline", "states per hour"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"], "actions": ["toolbar", "ask", "ignore", "check again", "open", "review", "remove", "suggested areas", "group"]}, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx", "frontend_src/components/HealthHistoryChart.tsx", "frontend_src/components/EvidenceGrid.tsx", "frontend_src/utils/health_duration.ts"]}
 ---
 This window shows one finding: what's wrong, since when, and what to do about it.
 
@@ -7,7 +7,9 @@ Related: [Maintenance Checks](guide:topic.healthChecks), [Radio Network Checks](
 
 ## Evidence {#evidence}
 
-Depending on the problem, you see a log excerpt, the versions of a pending update, or why an integration failed and the devices behind it. If Home Assistant has a translation, the reason is in your language. If Home Assistant names the integration behind one of its repairs, you see that too.
+Depending on the problem, you see a log excerpt or a pending update's versions and release notes. For a failed integration, you see why it failed and the devices behind it. If Home Assistant has a translation, the reason is in your language. If Home Assistant names the integration behind one of its repairs, you see that too.
+
+If a problem's cause or risk isn't obvious, the finding also explains why it usually happens or why it matters.
 
 A problem sensor rarely says what's wrong. Its finding shows the integration and the device's other readings, which often explain the problem.
 

@@ -85,3 +85,25 @@ def test_a_different_missing_entity_is_a_change_even_at_the_same_count():
     plain = Finding("devices", "device_offline", "medium", "device", "dev1", "Hub", params={"x": 1}).seal().fingerprint
     assert plain == Finding("devices", "device_offline", "medium", "device", "dev1", "Hub", params={"x": 1},
                             evidence={"entities": ["light.a"]}).seal().fingerprint
+
+
+async def test_an_update_offered_today_carries_its_age_in_hours(hass):
+    """A version first seen 20 minutes ago is 0 whole days old; its exact age lets the panel say minutes."""
+    from unittest.mock import MagicMock
+
+    from custom_components.phoenix_mcp.health.context import ScanContext
+    from custom_components.phoenix_mcp.health.store import HealthSettings
+
+    now = utcnow()
+    hass.states.async_set("update.core_firmware", "on", {"latest_version": "v3.4.6", "installed_version": "v3.4.5",
+                                                          "title": "Core firmware"})
+    store = SimpleNamespace(first_seen={"update.core_firmware|v3.4.6": (now - timedelta(minutes=20)).isoformat()})
+    ctx = ScanContext(hass, SimpleNamespace(health_store=store), MagicMock(), HealthSettings(), {}, frozenset(), now)
+    ctx.states = lambda domain=None: [hass.states.get("update.core_firmware")]
+    [finding] = await sections.updates(ctx)
+    assert finding.params["days"] == 0 and abs(finding.params["hours"] - 1 / 3) < 0.01
+
+
+def test_a_battery_empty_within_a_day_carries_its_hours():
+    assert sections._empty_in(0.25) == {"days": 0, "hours": 6.0}
+    assert sections._empty_in(9.6) == {"days": 10, "hours": 230.4}

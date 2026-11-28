@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import html
 import re
 import json
 import logging
@@ -766,12 +767,33 @@ async def _execute_call_service_mesa_approved(
 
 _NOTES_ALERT = re.compile(r"<ha-alert\b[^>]*>(.*?)</ha-alert>", re.IGNORECASE | re.DOTALL)
 _NOTES_TAG = re.compile(r"<[^>]+>")
+# HTML that release notes use for structure, kept as the Markdown the panel renders: a link to an
+# http(s) address, list items, headings, and line and paragraph breaks.
+_NOTES_LINK = re.compile(r"""<a\b[^>]*?\bhref\s*=\s*["'](https?://[^"'\s]+)["'][^>]*>(.*?)</a\s*>""", re.IGNORECASE | re.DOTALL)
+_NOTES_ITEM = re.compile(r"<li\b[^>]*>", re.IGNORECASE)
+_NOTES_HEADING = re.compile(r"<h[1-6]\b[^>]*>(.*?)</h[1-6]\s*>", re.IGNORECASE | re.DOTALL)
+_NOTES_BREAK = re.compile(r"<br\s*/?>|</tr\s*>", re.IGNORECASE)
+_NOTES_BLOCK_END = re.compile(r"</(?:p|div|ul|ol|table)\s*>", re.IGNORECASE)
+
+
+def _notes_link(match: re.Match[str]) -> str:
+    label = " ".join(_NOTES_TAG.sub("", match[2]).split()).replace("[", "(").replace("]", ")")
+    return f"[{label}]({match[1]})" if label else match[1]
 
 
 def _plain_notes(text: str) -> str:
-    """Release notes as text: HTML tags dropped (an alert box keeps its words), secrets redacted, capped."""
-    plain = _NOTES_TAG.sub("", _NOTES_ALERT.sub(r"\1", text)).strip()
-    plain = str(redact_secrets_in_text(plain) or "")
+    """Release notes as Markdown: an HTML list, heading or link becomes its Markdown, other tags are
+    dropped (an alert box keeps its words), entities decoded, secrets redacted, capped."""
+    if "<" in text:
+        text = _NOTES_ALERT.sub(r"\1", text)
+        text = _NOTES_LINK.sub(_notes_link, text)
+        text = _NOTES_HEADING.sub(lambda m: "\n\n### " + " ".join(_NOTES_TAG.sub("", m[1]).split()) + "\n\n", text)
+        text = _NOTES_ITEM.sub("\n- ", text)
+        text = _NOTES_BLOCK_END.sub("\n\n", _NOTES_BREAK.sub("\n", text))
+        text = html.unescape(_NOTES_TAG.sub("", text))
+        lines = [" ".join(line.split()) for line in text.splitlines()]
+        text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
+    plain = str(redact_secrets_in_text(text.strip()) or "")
     return plain if len(plain) <= UPDATE_NOTES_MAX_CHARS else plain[:UPDATE_NOTES_MAX_CHARS].rstrip() + "..."
 
 
@@ -795,7 +817,8 @@ async def update_reviews(hass: HomeAssistant, entity_ids: list[str]) -> list[dic
                     answer = await async_ws_command(hass, "update/release_notes", {"entity_id": entity_id})
                 except WsDispatchError:  # no release notes, unavailable, or not this Core's command
                     answer = None
-                answer = answer if isinstance(answer, dict) else {}
+                # Core 2026.12 answers an object with the notes and messages; before, the notes alone.
+                answer = answer if isinstance(answer, dict) else {"release_notes": answer} if isinstance(answer, str) else {}
                 messages = []
                 for item in answer.get("messages") or []:
                     text = item.get("message") if isinstance(item, dict) else None

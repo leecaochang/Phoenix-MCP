@@ -565,11 +565,92 @@ async def test_www_files_rank_by_whether_home_assistant_is_reachable_from_outsid
     from custom_components.phoenix_mcp.health.security_files import WwwFiles
 
     with patch.object(security, "scan_www", return_value=WwwFiles(files=["/local/a.db"], total=3, checked=9)):
-        inside = await security._www_files(_ctx(hass))
+        [inside] = await security._www_files(_ctx(hass))
         hass.config.external_url = "https://home.example"
-        outside = await security._www_files(_ctx(hass))
+        [outside] = await security._www_files(_ctx(hass))
     assert inside.problem == "exposure_www_files" and inside.params == {"count": 3}
     assert inside.evidence == {"files": ["/local/a.db"]} and inside.manual == "move_www_files"
     assert (inside.severity, outside.severity) == ("medium", "high")
     with patch.object(security, "scan_www", return_value=WwwFiles(checked=9)):
-        assert await security._www_files(_ctx(hass)) is None
+        assert await security._www_files(_ctx(hass)) == []
+
+
+def test_the_www_folder_scan_groups_files_nothing_links_to_by_folder(tmp_path):
+    from custom_components.phoenix_mcp.health.security_files import MAX_UNUSED_SHOWN, WWW_ROOT, local_links, scan_www
+
+    www = tmp_path / "www"
+    for folder in ("audio", "my card/img", "snapshots", "icons", ".hidden", "community/card"):
+        (www / folder).mkdir(parents=True)
+    files = ["audio/chime.mp3", "audio/red_alert.mp3", "audio/doorbell.mp3", "audio/.DS_Store",
+             "my card/card.js", "my card/img/bg.png", "card.js", "plan (1).png", "logo.png", "config.yaml",
+             "icons/sun.png", ".hidden/a.png", "community/card/demo.gif",
+             *(f"snapshots/{n:02}.jpg" for n in range(MAX_UNUSED_SHOWN + 5))]
+    for name in files:
+        (www / name).write_text("x")
+    links = local_links({"/local/audio/doorbell.mp3", "/local/plan%20(1).png"})
+    found = scan_www(str(tmp_path), links, {"icons"})
+    assert set(found.unused) == {"audio", "snapshots", WWW_ROOT}
+    assert found.unused["audio"].first == ["/local/audio/chime.mp3", "/local/audio/red_alert.mp3"]
+    # A file straight in www is judged alone: the card beside it says nothing about it; a sensitive
+    # one is already its own finding.
+    assert found.unused[WWW_ROOT].first == ["/local/logo.png"] and found.files == ["/local/config.yaml"]
+    snaps = found.unused["snapshots"]
+    assert snaps.count == MAX_UNUSED_SHOWN + 5 and len(snaps.first) == MAX_UNUSED_SHOWN
+    assert snaps.first[0] == "/local/snapshots/00.jpg"
+    # Without links, nothing is judged as unused.
+    assert scan_www(str(tmp_path)).unused == {}
+
+
+def test_a_template_built_link_keeps_its_whole_folder_in_use():
+    assert security._built_folders({"/local/icons/{{ kind }}.png", "'/local/sounds/' ~ name", "/local/plain.png"}) \
+        == {"icons", "sounds"}
+    assert security._built_folders({"image: /local/my%20icons/${n}.png"}) == {"my icons"}
+    # A link that builds the folder itself, or a file straight in www, could be any file.
+    assert security._built_folders({"/local/{{ folder }}/a.png"}) is None
+    assert security._built_folders({"/local/{{ name }}"}) is None
+
+
+async def test_unused_www_files_come_from_what_dashboards_and_states_link_to(hass: HomeAssistant, tmp_path):
+    from homeassistant.components.lovelace.const import LOVELACE_DATA
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, "lovelace", {})
+    await hass.data[LOVELACE_DATA].dashboards[None].async_save(
+        {"views": [{"cards": [{"type": "picture", "image": "/local/audio/cover.png"}]}]})
+    hass.states.async_set("camera.porch", "idle", {"entity_picture": "/local/snapshots/porch.jpg"})
+    hass.config.config_dir = str(tmp_path)
+    for name in ("audio/chime.mp3", "audio/cover.png", "snapshots/porch.jpg"):
+        (tmp_path / "www" / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "www" / name).write_text("x")
+    [unused] = await security._www_files(_ctx(hass))
+    assert (unused.problem, unused.name, unused.severity) == ("exposure_www_unused", "/local/audio/", "low")
+    assert unused.params == {"file_count": 1} and unused.evidence == {"files": ["/local/audio/chime.mp3"]}
+    assert unused.manual == "move_unused_www_files" and unused.object_id == "www:audio"
+    hass.config.external_url = "https://home.example"
+    [outside] = await security._www_files(_ctx(hass))
+    assert outside.severity == "medium"
+    # More files in the same folder are the same finding, so an ignored one stays ignored.
+    (tmp_path / "www" / "audio" / "red_alert.mp3").write_text("x")
+    [more] = await security._www_files(_ctx(hass))
+    assert more.params == {"file_count": 2} and more.seal().fingerprint == outside.seal().fingerprint
+    # Spook reports these itself, and Repairs shows its repair.
+    hass.config.components.add("spook")
+    try:
+        assert await security._www_files(_ctx(hass)) == []
+    finally:
+        hass.config.components.remove("spook")
+
+
+async def test_an_unreadable_dashboard_stops_the_unused_files_check(hass: HomeAssistant, tmp_path):
+    from homeassistant.components.lovelace.const import LOVELACE_DATA
+    from homeassistant.exceptions import HomeAssistantError
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, "lovelace", {})
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / "www").mkdir()
+    (tmp_path / "www" / "chime.mp3").write_text("x")
+    with patch.object(hass.data[LOVELACE_DATA].dashboards[None], "async_load",
+                      side_effect=HomeAssistantError("broken")):
+        assert await security._www_files(_ctx(hass)) == []
+    assert [f.name for f in await security._www_files(_ctx(hass))] == ["/local/"]

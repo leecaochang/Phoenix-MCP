@@ -1,7 +1,7 @@
 import type { CompanionDomains } from "./utils/companion_reach";
 import type {
   AttentionItem,
-  HealthExclusions, HealthGrant, HealthPlaces, HealthReport, HealthScanProgress, HealthSeries, HealthSettings,
+  HealthExclusions, HealthGrant, HealthPlaces, HealthReport, HealthScanProgress, HealthSeries, HealthSettings, HealthUpdateNotes,
   ConversationEntry, ConversationListResponse,
   CommandRoutePreview,
   RoutingStatisticsResponse,
@@ -460,6 +460,7 @@ export const api = {
   queueHealthGroupFix: (refs: string[]) =>
     req<{ queued: Array<{ outcome: string; approval_id: string | null; count: number }> }>("POST", "/health/fixes", { refs }),
   getHealthSeries: (ref: string) => req<HealthSeries>("GET", `/health/findings/${encodeURIComponent(ref)}/series`),
+  getHealthNotes: (ref: string) => req<HealthUpdateNotes>("GET", `/health/findings/${encodeURIComponent(ref)}/notes`),
   ignoreHealthFinding: (ref: string, mode: "until_changed" | "seven_days" | "always") =>
     req<{ ref: string; mode: string }>("PUT", `/health/ignores/${encodeURIComponent(ref)}`, { mode }),
   unignoreHealthFinding: (ref: string) => req<{ ref: string; removed: boolean }>("DELETE", `/health/ignores/${encodeURIComponent(ref)}`),

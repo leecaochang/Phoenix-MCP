@@ -10,6 +10,7 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent }
 import { localeNumber, t } from "../i18n";
 import type { HealthSeries } from "../types";
 import { formatDate } from "../utils";
+import { healthDuration } from "../utils/health_duration";
 import { Icon } from "../ui/Icon";
 import { EvidenceGrid } from "./EvidenceGrid";
 
@@ -71,7 +72,7 @@ export function HealthChart({ series, wide = false, onToggleWide }: {
     setFocus((current) => Math.min(Math.max((current ?? points.length - 1) + step, 0), points.length - 1));
   };
   const summary = series.days_to_empty != null
-    ? t("health.chartSummaryDays", { level: localeNumber(Math.round(last.mean)), days: localeNumber(Math.round(series.days_to_empty)), empty: localeNumber(empty) })
+    ? t("health.chartSummaryDays", { level: localeNumber(Math.round(last.mean)), duration: healthDuration(series.days_to_empty * 24), empty: localeNumber(empty) })
     : t("health.chartSummary", { level: localeNumber(Math.round(last.mean)) });
 
   return (
