@@ -4337,7 +4337,7 @@
       "whyLeftOver": "Apurit ja skriptit jäävät usein jäljelle poistetusta automaatiosta tai kojelaudasta.",
       "whyRestarts": "Toistuvat uudelleenkäynnistykset johtuvat yleensä kokoonpanomuutoksista, päivityksistä tai kaatumisista.",
       "problemExposureWwwUnused": {
-        "one": "Sisältää {file_count} tiedoston, johon mikään Home Assistantissa ei linkitä ja jonka kuka tahansa voi ladata kirjautumatta",
+        "one": "Sisältää {count} tiedoston, johon mikään Home Assistantissa ei linkitä ja jonka kuka tahansa voi ladata kirjautumatta",
         "other": "Sisältää {file_count} tiedostoa, joihin mikään Home Assistantissa ei linkitä ja jotka kuka tahansa voi ladata kirjautumatta"
       },
       "problemExposureWwwUnusedGroup": "Sisältää tiedostoja, joihin mikään Home Assistantissa ei linkitä ja jotka kuka tahansa voi ladata kirjautumatta",

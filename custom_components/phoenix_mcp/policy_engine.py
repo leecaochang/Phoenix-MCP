@@ -41,7 +41,7 @@ from .device_semantics import (
 from .access_key_store import AccessKeyRecord, HealthGrantKey
 from .capability import service_capabilities, strictest_capability
 from .household_authority import household_admin_access
-from .request_authority import household_authority
+from .request_authority import household_authority, intent_preferences
 
 _LOGGER = logging.getLogger(__name__)
 SWITCH_AS_X_PLATFORM = "switch_as_x"
@@ -1447,10 +1447,11 @@ def resolve_intent_entities(
     """Resolve intent targeting (area/name/floor/domain/device_class) to an entity_id list.
 
     Matches through HA's async_match_targets. Silently drops entities the key cannot WRITE, or
-    read when ``read_only`` serves a preview. Returns an empty list when nothing matches.
+    read when ``read_only`` serves a preview. Returns an empty list when nothing matches. A
+    native tool call's checked device area settles duplicate names, as in HA's intent tools.
     """
     # Local: not part of the recorded Home Assistant import floor.
-    from homeassistant.helpers.intent import MatchTargetsConstraints
+    from homeassistant.helpers.intent import MatchTargetsConstraints, MatchTargetsPreferences
     from homeassistant.helpers.intent import async_match_targets
 
     # A model does not always follow the tool schema (for example a list for name
@@ -1524,9 +1525,11 @@ def resolve_intent_entities(
         assistant=None,
         allow_duplicate_names=allow_duplicate_names,
     )
+    preferred = intent_preferences.get()
     result = async_match_targets(
         hass,
         constraints,
+        MatchTargetsPreferences(area_id=preferred[0], floor_id=preferred[1]) if preferred else None,
         states=permitted,
     )
     if not result.is_match:

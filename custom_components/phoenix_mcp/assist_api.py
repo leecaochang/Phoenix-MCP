@@ -31,6 +31,7 @@ from .const import ASSIST_CLIENT_IP, DOMAIN
 from .helpers import instance_base_url as _base_url
 from .redaction import access_key_notes_block
 from .home_companion import is_companion
+from .device_hint import speaking_for
 from .household_authority import household_scope
 from .request_authority import AuthorityChangedError
 from .schema_compat import schema_engine
@@ -244,17 +245,19 @@ class PhoenixAssistTool(_llm.Tool):
                 )
 
             request_id = generate_request_id()
-            resp_msg, _m, _r, outcome = await _dispatch_mcp(
-                "tools/call",
-                tool_input.id,
-                {"name": self.name, "arguments": unwrap_json_fields(tool_input.tool_args or {}, self._json_paths)},
-                access_key,
-                hass,
-                data,
-                ASSIST_CLIENT_IP,
-                _base_url(hass),
-                request_id=request_id,
-            )
+            # The conversation's satellite or app device, checked like a client's header.
+            with speaking_for(getattr(llm_context, "device_id", None)):
+                resp_msg, _m, _r, outcome = await _dispatch_mcp(
+                    "tools/call",
+                    tool_input.id,
+                    {"name": self.name, "arguments": unwrap_json_fields(tool_input.tool_args or {}, self._json_paths)},
+                    access_key,
+                    hass,
+                    data,
+                    ASSIST_CLIENT_IP,
+                    _base_url(hass),
+                    request_id=request_id,
+                )
             result = dispatch_tool_result(resp_msg)
             pending = _parse_pending(
                 result,
@@ -367,7 +370,9 @@ class PhoenixAssistAPI(_llm.API):
                     return deepcopy(entry[1])
                 return _llm.selector_serializer(node)
 
-            api_prompt = _build_instructions(access_key, data, _base_url(self.hass), self.hass) + "\n\n" + _ASSIST_ADDENDUM
+            with speaking_for(getattr(llm_context, "device_id", None)):
+                instructions = _build_instructions(access_key, data, _base_url(self.hass), self.hass)
+            api_prompt = instructions + "\n\n" + _ASSIST_ADDENDUM
             return _llm.APIInstance(
                 api=self,
                 api_prompt=api_prompt,

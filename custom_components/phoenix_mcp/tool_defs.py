@@ -3158,7 +3158,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "Validate an automation or script config without saving it. Returns structural validity plus, "
             "for each referenced entity, whether it is accessible to this access key (entities outside the "
             "access key's scope are reported as inaccessible and not visible). warnings name an unregistered "
-            "service and a target its service, trigger or condition does not apply to. Its templates "
+            "service, a target its service, trigger or condition does not apply to, and a template trigger or "
+            "condition a native one expresses, with that native form. Its templates "
             "are first compiled and trial-rendered in a separate, time-limited worker, and refused if "
             "they exceed its limits. Decouples the schema check from committing the write."
         ),
@@ -3626,7 +3627,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
                 },
                 "inspect": {
                     "type": "boolean",
-                    "description": "True to see the flow's first step (fields, labels, help or menu) without submitting or approval; send no config.",
+                    "description": "True to see the flow's first step (fields, labels, help, option labels and submit label, or menu) without submitting or approval; send no config.",
                 },
                 "config": {
                     "type": "object",
@@ -3665,7 +3666,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
                 "subentry_id": {"type": "string", "minLength": 1, "description": "To reconfigure a subentry: its id from list_integrations."},
                 "inspect": {
                     "type": "boolean",
-                    "description": "True to see the flow's first step (fields, labels, help or menu) without submitting or approval; send no config.",
+                    "description": "True to see the flow's first step (fields, labels, help, option labels and submit label, or menu) without submitting or approval; send no config.",
                 },
                 "config": {"type": "object", "description": "Flat field values for the subentry forms."},
                 "menu_choices": {
@@ -3696,7 +3697,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
                 "repair_ref": {"type": "string", "minLength": 1, "description": "The repair_ref get_repairs returned."},
                 "inspect": {
                     "type": "boolean",
-                    "description": "True to see the flow's first step (fields, labels, help or menu) without submitting or approval; send no config.",
+                    "description": "True to see the flow's first step (fields, labels, help, option labels and submit label, or menu) without submitting or approval; send no config.",
                 },
                 "config": {"type": "object", "description": "Flat values for the fix flow's forms; empty for a confirm-only fix."},
                 "menu_choices": {

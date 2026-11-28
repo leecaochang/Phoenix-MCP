@@ -301,6 +301,39 @@ async def test_mcp_post_initialize_returns_result_inline():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("meta", "named"), [(None, "abc123"), ({"io.home-assistant/device_id": None}, None),
+                                             ({"io.home-assistant/device_id": "def456"}, "def456")])
+async def test_mcp_post_reads_the_device_header_under_request_metadata(meta, named):
+    from custom_components.phoenix_mcp.device_hint import DeviceArea
+
+    access_key, raw = _make_access_key()
+    data = _make_data(access_key)
+    data.mcp_sessions.clear()
+    view = _make_mcp_view(data)
+    params = {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "client", "version": "1"}}
+    if meta is not None:
+        params["_meta"] = meta
+    request = _make_request(
+        method="POST",
+        headers={"Authorization": f"Bearer {raw}", "Home-Assistant-Device-Id": "abc123"},
+        body=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": params}).encode(),
+    )
+    seen: list = []
+
+    def area(_hass, _key, device_id):
+        seen.append(device_id)
+        return DeviceArea("kitchen", "Kitchen", None, None) if device_id else None
+
+    with patch("custom_components.phoenix_mcp.tool_dispatch.device_area", area):
+        result = await view.post(request)
+
+    assert result.status == 200
+    assert seen == [named]
+    instructions = json.loads(result.text)["result"]["instructions"]
+    assert ("You are in area Kitchen and all generic commands" in instructions) is (named is not None)
+
+
+@pytest.mark.asyncio
 async def test_mcp_post_body_drains_partial_stream():
     """A tool-call body split across multiple reads (aiohttp's normal short-read
     behaviour) must still be fully assembled before parsing, not truncated."""

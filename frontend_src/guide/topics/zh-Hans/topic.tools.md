@@ -37,6 +37,10 @@
 
 智能体可以打开和关闭设备，设置灯、风扇、温控、卷帘和音量，控制媒体播放器和吸尘器，并取消定时器。这些命令与 Home Assistant 自带助手使用的命令相同。每个目标都需要权限树中的 W。
 
+Assist 和语音智能体会告诉 Phoenix 是哪个设备听到了请求，例如语音卫星。外部应用也可以指明自己的设备，方法见[智能体端点](guide:topic.agentEndpoints#device)。
+
+如果密钥能读取该设备，而命令使用的名称由两个实体共用，命令会作用于该设备所在区域中的那个实体。Phoenix 还会把这个区域告诉智能体。
+
 锁、警报、卷帘和阀门还需要 {{label:caps.cap_physical_control.label}}。任何会作用到它们的其他操作也需要，例如集成自带的开锁操作；`zwave_js.set_value` 这类原始设备命令无论指向哪个实体都需要。
 
 设为确认时，包含其中一项的命令会等待你的审批。设为拒绝访问时，智能体无法控制它们。
@@ -153,6 +157,8 @@
 - 新建的自动化或脚本不能使用包中已有的 id。
 - 列出它们需要 {{label:caps.cap_registry_read.label}}，并且只显示密钥可以读取其实体的那些。
 - 蓝图需要 {{label:caps.cap_blueprint_write.label}}，以及蓝图所属类型（自动化或脚本）的能力。
+- 智能体检查或保存自动化或脚本时，Phoenix 会提醒它某个模板触发器或条件其实不需要模板。Phoenix 会保留模板原样。
+- 对于这样的模板，状态、数值状态或时间触发器能做同样的事，状态或数值状态条件也一样。
 
 允许它的能力：[{{label:caps.cap_automation_write.label}}](guide:window.capabilities#automation-write)、[{{label:caps.cap_script_write.label}}](guide:window.capabilities#script-write)、[{{label:caps.cap_blueprint_write.label}}](guide:window.capabilities#blueprint-write)
 
@@ -310,7 +316,9 @@ Phoenix 无法确定所属设备的文件（例如共享包或已删除的文件
 - 子条目和修复始终等待你的批准。AI 代理子条目的设置决定它获得哪些工具。修复运行的是集成自身的代码。
 - 有些修复和子条目包含由 Home Assistant 自行运行的步骤，例如迁移。Phoenix 最多等待该步骤 2 分钟。届时仍在运行的步骤会继续运行，Phoenix 会报告更改尚未完成。
 - Phoenix 无法运行需要打开登录页面的步骤，请在 Home Assistant 中完成该步骤。
-- 在提出请求之前，智能体可以查看重新配置、子条目或修复的第一个表单，无需你的批准。它能看到字段及其标签，但看不到已存储的设置，也不会提交任何内容。
+- 在请求进行更改之前，智能体可以打开重新配置、子条目或修复的第一个表单，无需你的批准。Phoenix 不会提交该表单。
+- 在该表单中，智能体能看到字段、字段标签、列表选项的名称和按钮文字，但看不到已存储的设置。
+- 如果 Home Assistant 中止了重新配置、子条目或修复，智能体会收到 Home Assistant 的消息，例如“Device is already configured”。创建辅助元素或更改其设置时也一样。
 - {{label:caps.cap_registry_write.label}} 会重命名实体和设备，并更改实体 ID、区域、楼层、标签、类别，以及传感器显示的单位和小数位数。`recorder.purge_entities` 也需要它，因为该操作会删除历史记录。
 - {{label:caps.cap_statistics_write.label}} 会调整统计总和，去除电表更换或重置后留下的尖峰。如果 Home Assistant 报告某项统计数据有问题，它还会删除该统计数据，或让它改用实体的新单位。
 - 有了 {{label:caps.cap_registry_write.label}}，一次请求最多可隐藏、显示、启用、禁用 500 个实体，或更改其标签和类别；需要批准时只批准一次。Phoenix 逐个检查，某个实体无法更改不影响其余。

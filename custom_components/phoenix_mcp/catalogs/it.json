@@ -4331,7 +4331,7 @@
       "whyLeftOver": "Aiutanti e script spesso restano da un'automazione o da una plancia che è stata eliminata.",
       "whyRestarts": "I riavvii frequenti di solito derivano da modifiche alla configurazione, aggiornamenti o arresti anomali.",
       "problemExposureWwwUnused": {
-        "one": "Contiene {file_count} file a cui nulla in Home Assistant rimanda e che chiunque può scaricare senza accedere",
+        "one": "Contiene {count} file a cui nulla in Home Assistant rimanda e che chiunque può scaricare senza accedere",
         "other": "Contiene {file_count} file a cui nulla in Home Assistant rimanda e che chiunque può scaricare senza accedere"
       },
       "problemExposureWwwUnusedGroup": "Contiene file a cui nulla in Home Assistant rimanda e che chiunque può scaricare senza accedere",

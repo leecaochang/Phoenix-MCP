@@ -64,9 +64,9 @@ _INTENT_COMPONENTS = (
 # entry here: mirroring that decision is not a Phoenix MCP choice.
 NOT_PUBLISHED: dict[str, str] = {
     # HA exposes the timer family only when the voice device driving the request
-    # supports timers. An MCP request carries no device context to make that
-    # decision with, so the timer surface here is HassCancelAllTimers (which HA
-    # publishes unconditionally) plus call_service on the timer domain.
+    # supports timers. Phoenix's tool list is fixed per access key, not per
+    # requesting device, so the timer surface here is HassCancelAllTimers (which
+    # HA publishes unconditionally) plus call_service on the timer domain.
     "HassStartTimer": "needs voice-device timer context",
     "HassCancelTimer": "needs voice-device timer context",
     "HassIncreaseTimer": "needs voice-device timer context",

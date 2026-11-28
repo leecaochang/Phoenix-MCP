@@ -118,6 +118,11 @@ policy_version: ContextVar[int | None] = ContextVar("phoenix_request_policy_vers
 
 dispatch_request_id: ContextVar[str] = ContextVar("phoenix_dispatch_request_id", default="")
 dispatch_client_ip: ContextVar[str | None] = ContextVar("phoenix_dispatch_client_ip", default=None)
+# The device a request names, unchecked: a client hint that device_hint scopes before any use.
+requested_device: ContextVar[str | None] = ContextVar("phoenix_requested_device", default=None)
+# The (area_id, floor_id) native target matching prefers, taken from a checked requested device.
+intent_preferences: ContextVar[tuple[str | None, str | None] | None] = ContextVar(
+    "phoenix_intent_preferences", default=None)
 
 execution_guard: ContextVar[Callable[[], None] | None] = ContextVar("phoenix_execution_guard", default=None)
 

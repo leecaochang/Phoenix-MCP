@@ -4337,7 +4337,7 @@
       "whyLeftOver": "輔助元素和腳本往往是已刪除的自動化或儀表板留下來的。",
       "whyRestarts": "頻繁重新啟動通常是由設定變更、更新或當機造成的。",
       "problemExposureWwwUnused": {
-        "one": "包含 {file_count} 個 Home Assistant 中沒有任何地方連結、且任何人不需登入即可下載的檔案",
+        "one": "包含 {count} 個 Home Assistant 中沒有任何地方連結、且任何人不需登入即可下載的檔案",
         "other": "包含 {file_count} 個 Home Assistant 中沒有任何地方連結、且任何人不需登入即可下載的檔案"
       },
       "problemExposureWwwUnusedGroup": "包含 Home Assistant 中沒有任何地方連結、且任何人不需登入即可下載的檔案",

@@ -4337,7 +4337,7 @@
       "whyLeftOver": "Hjelpere og skript blir ofte liggende igjen etter en automasjon eller et dashbord som er slettet.",
       "whyRestarts": "Hyppige omstarter skyldes vanligvis konfigurasjonsendringer, oppdateringer eller krasj.",
       "problemExposureWwwUnused": {
-        "one": "Inneholder {file_count} fil som ingenting i Home Assistant lenker til, og som alle kan laste ned uten å logge på",
+        "one": "Inneholder {count} fil som ingenting i Home Assistant lenker til, og som alle kan laste ned uten å logge på",
         "other": "Inneholder {file_count} filer som ingenting i Home Assistant lenker til, og som alle kan laste ned uten å logge på"
       },
       "problemExposureWwwUnusedGroup": "Inneholder filer som ingenting i Home Assistant lenker til, og som alle kan laste ned uten å logge på",

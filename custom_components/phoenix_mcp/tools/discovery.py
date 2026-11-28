@@ -43,6 +43,7 @@ from homeassistant.const import __version__ as ha_version
 from ..repair_text import async_issue_strings, issue_text
 from ..authoring_validation import (
     CONFIG_ERRORS, async_target_findings, async_template_refusal, async_validation_message, authoring_input_error,
+    native_form_findings,
 )
 from ..const import UPDATE_INSTALL_SERVICE, CAPABILITY_DENIED_REASONS, CAP_ALLOW, CAP_CONFIRM, CAP_DENY, DEVICE_LIST_DEFAULT_LIMIT, DEVICE_LIST_MAX_LIMIT, DUAL_GATE_SERVICES, MAX_COMPARE_LIST_VALUES, MAX_COMPARE_VALUE_CHARS, MAX_DANGLING_PATHS, MAX_CONFIG_CHECK_MESSAGES, MAX_SEARCH_QUERY_LEN, MAX_SEARCH_MEMBERS, MAX_SEARCH_MEMBER_CHECKS, MAX_SEARCH_MEMBER_ID_LEN, MESA_MODE_OFF, MUSIC_ASSISTANT_LIBRARY_SERVICES, STORAGE_HELPER_TYPES, NO_TARGET_SERVICES, RUNTIME_SERVICE_GUIDANCE, SCRIPT_ENTITY_SERVICES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_FUZZY_MATCH_CUTOFF, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_FIELDS_MAX, SYSTEM_HEALTH_MAX_APPS, SERVICE_FIELD_MAX_DESCRIPTION, SERVICE_FIELD_MAX_OPTIONS, SERVICE_FIELD_VALUE_MAX_DEPTH, REDACTION_SENTINEL, REFERENCE_WARNING_MAX
 from ..consumer_identity import ConsumerIdentityIndex, IDENTITY_COVERAGE
@@ -3643,9 +3644,11 @@ def reference_warnings(hass: HomeAssistant, access_key: AccessKeyRecord, cfg_typ
 
 
 async def async_config_warnings(hass: HomeAssistant, access_key: AccessKeyRecord, cfg_type: str, config: dict) -> list[str]:
-    """A saved config's reference warnings plus its unregistered services and wrong-kind targets."""
+    """A saved config's reference warnings, its unregistered services and wrong-kind targets, and
+    the templates a native trigger or condition expresses."""
+    readable = _readable_by(access_key, hass)
     return [*reference_warnings(hass, access_key, cfg_type, config),
-            *await async_target_findings(hass, config, _readable_by(access_key, hass))]
+            *await async_target_findings(hass, config, readable), *native_form_findings(config, readable)]
 
 
 def _readable_by(access_key: AccessKeyRecord, hass: HomeAssistant) -> Callable[[str], bool]:
@@ -3713,7 +3716,8 @@ async def _tool_validate_automation_or_script(
         refs.append({"entity_id": eid, "exists": accessible, "accessible": accessible})
     body = {"type": cfg_type, "valid": valid, "errors": errors, "referenced_entities": refs}
     if valid:
-        warnings = await async_target_findings(hass, config, _readable_by(access_key, hass))
+        readable = _readable_by(access_key, hass)
+        warnings = [*await async_target_findings(hass, config, readable), *native_form_findings(config, readable)]
         check_request_authority()
         if warnings:
             body["warnings"] = warnings

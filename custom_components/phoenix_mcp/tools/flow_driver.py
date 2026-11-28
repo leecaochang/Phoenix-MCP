@@ -9,13 +9,18 @@ stored configuration itself: Home Assistant's flow validates and applies.
 
 Inspection opens a flow, describes its first step with Home Assistant's own English strings, and
 closes it without submitting anything, so an agent can read a form before an approval is asked.
+A flow that ends gets the integration's text for its abort reason or its new entry, as Home
+Assistant's dialog shows it, falling back to Home Assistant's common abort strings.
 """
 
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
+import sys
+from pathlib import Path
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -25,7 +30,10 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.data_entry_flow import EVENT_DATA_ENTRY_FLOW_PROGRESSED, FlowResultType, UnknownFlow
 from homeassistant.helpers.translation import async_get_translations
 
-from ..const import FLOW_PROGRESS_WAIT_SECONDS, HELPER_FIELD_HELP_MAX, HELPER_STEP_HELP_MAX, REDACTION_SENTINEL
+from ..const import (
+    FLOW_OPTION_LABELS_MAX, FLOW_PROGRESS_WAIT_SECONDS, HELPER_FIELD_HELP_MAX, HELPER_STEP_HELP_MAX,
+    REDACTION_SENTINEL,
+)
 from ..policy_engine import is_sensitive_key
 from ..request_authority import AuthorityChangedError, check_request_authority
 from .integration_reconfigure import (
@@ -293,13 +301,71 @@ def translated_errors(strings: Mapping[str, str], base: str, errors: Any, placeh
     return out
 
 
-async def async_flow_strings(hass: HomeAssistant, domain: str, category: str) -> dict[str, str]:
-    """The integration's English strings for one category; empty when it has none."""
+# Where the common abort texts sit among a flow's strings: no integration key starts so.
+_COMMON_ABORT = "common.config_flow.abort."
+_common_abort_cache: dict[str, str] | None = None
+
+
+def _read_common_abort_strings() -> dict[str, str]:
+    """Home Assistant's common abort texts from its strings file; empty when it cannot be read."""
     try:
-        return dict(await async_get_translations(hass, "en", category, [domain]))
-    except Exception:  # strings are documentation, never required
-        _LOGGER.debug("No %s translations for %s", category, domain, exc_info=True)
+        # The strings file sits beside Core's own core.py.
+        core_file = sys.modules[HomeAssistant.__module__].__file__ or ""
+        source = json.loads((Path(core_file).parent / "strings.json").read_text(encoding="utf-8"))
+        table = source["common"]["config_flow"]["abort"]
+    except Exception:  # the texts are documentation, never required
+        _LOGGER.debug("Home Assistant's common abort strings are unavailable", exc_info=True)
         return {}
+    return {f"{_COMMON_ABORT}{key}": value for key, value in table.items()
+            if isinstance(key, str) and isinstance(value, str)}
+
+
+async def _common_abort_strings(hass: HomeAssistant) -> dict[str, str]:
+    global _common_abort_cache
+    if _common_abort_cache is None:
+        _common_abort_cache = await hass.async_add_executor_job(_read_common_abort_strings)
+    return _common_abort_cache
+
+
+async def async_flow_strings(hass: HomeAssistant, domain: str, category: str) -> dict[str, str]:
+    """The integration's English strings for one category, its selector option labels and
+    Home Assistant's common abort texts; empty parts are left out."""
+    strings: dict[str, str] = dict(await _common_abort_strings(hass))
+    for wanted in (category, "selector"):
+        try:
+            strings.update(await async_get_translations(hass, "en", wanted, [domain]))
+        except Exception:  # strings are documentation, never required
+            _LOGGER.debug("No %s translations for %s", wanted, domain, exc_info=True)
+    return strings
+
+
+def ending_text(result: Mapping[str, Any], strings: Mapping[str, str], base: str,
+                placeholders: Mapping[str, Any]) -> str | None:
+    """Home Assistant's text for how a flow ended: its abort reason or its new entry; else None.
+
+    An abort reads ``<base>abort.<reason>``, then the common abort text of that reason; a created
+    entry reads ``<base>create_entry.<description>``, ``default`` when it names none.
+    """
+    kind = _result_type(result)
+    if kind is FlowResultType.ABORT and isinstance(reason := result.get("reason"), str):
+        text = strings.get(f"{base}abort.{reason}") or strings.get(f"{_COMMON_ABORT}{reason}")
+    elif kind is FlowResultType.CREATE_ENTRY:
+        key = result.get("description") or "default"
+        text = strings.get(f"{base}create_entry.{key}") if isinstance(key, str) else None
+    else:
+        return None
+    return fill_placeholders(text.strip(), placeholders)[:HELPER_STEP_HELP_MAX] if isinstance(text, str) and text.strip() else None
+
+
+async def async_ending_text(
+    hass: HomeAssistant, result: Mapping[str, Any] | None, domain: str, category: str, base: str,
+    stored: set[str], scrub: Callable[[str], Any],
+) -> str | None:
+    """ending_text for a flow that ended, with its placeholders made safe for the key."""
+    if not isinstance(result, Mapping) or _result_type(result) not in (FlowResultType.ABORT, FlowResultType.CREATE_ENTRY):
+        return None
+    strings = await async_flow_strings(hass, domain, category)
+    return ending_text(result, strings, base, safe_placeholders(result.get("description_placeholders"), stored, scrub))
 
 
 def stored_strings(values: Iterable[Any]) -> set[str]:
@@ -345,8 +411,32 @@ def safe_placeholders(
     return out
 
 
-def _annotate(fields: list, strings: Mapping[str, str], step: str, prefix: str, fill: Callable[[str], str]) -> None:
-    """Give each field its label and help from the step's strings; section fields read sections.<name>."""
+def option_labels(item: Mapping[str, Any], strings: Mapping[str, str], base: str) -> dict[str, str]:
+    """A select field's option labels from the integration's ``selector.<translation_key>`` strings.
+
+    ``base`` is the flow's strings prefix, which names the integration. Empty when the selector
+    names no translation key or the integration has no labels for it.
+    """
+    selector = item.get("selector")
+    select = selector.get("select") if isinstance(selector, Mapping) else None
+    key = select.get("translation_key") if isinstance(select, Mapping) else None
+    parts = base.split(".")
+    if not isinstance(key, str) or not isinstance(select, Mapping) or len(parts) < 2 \
+            or not isinstance(options := select.get("options"), list):
+        return {}
+    labels: dict[str, str] = {}
+    for option in options[:FLOW_OPTION_LABELS_MAX]:
+        value = option.get("value") if isinstance(option, Mapping) else option
+        text = strings.get(f"component.{parts[1]}.selector.{key}.options.{value}") if isinstance(value, str) else None
+        if isinstance(value, str) and isinstance(text, str) and text.strip():
+            labels[value] = text.strip()[:HELPER_FIELD_HELP_MAX]
+    return labels
+
+
+def _annotate(fields: list, strings: Mapping[str, str], base: str, step: str, prefix: str,
+              fill: Callable[[str], str]) -> None:
+    """Give each field its label, help and option labels from the step's strings; section fields
+    read sections.<name>."""
     for item in fields:
         if not isinstance(item, dict) or not isinstance(item.get("name"), str):
             continue
@@ -355,11 +445,13 @@ def _annotate(fields: list, strings: Mapping[str, str], step: str, prefix: str, 
             text = strings.get(f"{prefix}{key}.{name}")
             if isinstance(text, str) and text.strip():
                 item[attr] = fill(text.strip())[:HELPER_FIELD_HELP_MAX]
+        if labels := option_labels(item, strings, base):
+            item["option_labels"] = labels
         if isinstance(item.get("schema"), list):
             title = strings.get(f"{step}sections.{name}.name")
             if "label" not in item and isinstance(title, str) and title.strip():
                 item["label"] = fill(title.strip())[:HELPER_FIELD_HELP_MAX]
-            _annotate(item["schema"], strings, step, f"{step}sections.{name}.", fill)
+            _annotate(item["schema"], strings, base, step, f"{step}sections.{name}.", fill)
 
 
 def describe_step(result: Mapping[str, Any], strings: Mapping[str, str], base: str,
@@ -391,9 +483,11 @@ def describe_step(result: Mapping[str, Any], strings: Mapping[str, str], base: s
             body["note"] = "This form could not be described; Home Assistant's frontend shows it."
         else:
             if step:
-                _annotate(schema, strings, step, step, fill)
+                _annotate(schema, strings, base, step, step, fill)
             body["schema"] = schema
         body["last_step"] = result.get("last_step")
+        if (submit := text("submit", HELPER_FIELD_HELP_MAX)) is not None:
+            body["submit_label"] = submit
         if result.get("errors"):
             body["errors"] = translated_errors(strings, base, result.get("errors"), placeholders)
     elif kind is FlowResultType.SHOW_PROGRESS:
@@ -438,13 +532,16 @@ async def async_inspect_flow(
         placeholders = safe_placeholders(result.get("description_placeholders"), stored, scrub)
         if kind in (FlowResultType.CREATE_ENTRY, FlowResultType.ABORT):
             reason = result.get("reason")
-            return {
+            ended = {
                 "status": "flow_ended_at_first_step",
                 "step_type": getattr(kind, "value", kind),
                 "flow_reason": scrub(str(reason)) if reason is not None else None,
                 "may_have_changed": kind is FlowResultType.CREATE_ENTRY or reason == RECONFIGURE_SUCCESS_REASON,
                 "reason": "The integration ended its flow without showing a form. Phoenix submitted nothing.",
             }
+            if (flow_text := ending_text(result, strings, base, placeholders)) is not None:
+                ended["flow_text"] = flow_text
+            return ended
         body = {"status": "inspected", "step": describe_step(result, strings, base, placeholders)}
         if kind in _BROWSER_TYPES:
             body["reason"] = BROWSER_STEP_REASON

@@ -4331,7 +4331,7 @@
       "whyLeftOver": "辅助元素和脚本往往是已删除的自动化或仪表盘遗留下来的。",
       "whyRestarts": "频繁重启通常是由配置更改、更新或崩溃引起的。",
       "problemExposureWwwUnused": {
-        "one": "包含 {file_count} 个 Home Assistant 中没有任何地方链接、且任何人无需登录即可下载的文件",
+        "one": "包含 {count} 个 Home Assistant 中没有任何地方链接、且任何人无需登录即可下载的文件",
         "other": "包含 {file_count} 个 Home Assistant 中没有任何地方链接、且任何人无需登录即可下载的文件"
       },
       "problemExposureWwwUnusedGroup": "包含 Home Assistant 中没有任何地方链接、且任何人无需登录即可下载的文件",

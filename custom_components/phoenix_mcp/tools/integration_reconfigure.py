@@ -59,6 +59,8 @@ class ReconfigureFlowResult:
     applied: bool
     reason: str
     details: dict[str, Any]
+    # The flow's last result when it ended with an abort, for Home Assistant's text of it.
+    ended: Mapping[str, Any] | None = None
 
 
 def _result_type(result: Mapping[str, Any]) -> Any:
@@ -461,6 +463,7 @@ async def async_run_reconfigure_flow(
                         "unused_menu_choices": unused_menus,
                         "reload_verified": verified,
                     },
+                    result,
                 )
 
             await _abort_flow(hass, flow_id)
@@ -483,6 +486,7 @@ async def async_run_reconfigure_flow(
                     else None,
                     "step_id": result.get("step_id"),
                 },
+                result if result_type is FlowResultType.ABORT else None,
             )
 
         await _abort_flow(hass, flow_id)

@@ -4331,7 +4331,7 @@
       "whyLeftOver": "Helfer und Skripte bleiben oft von einer Automatisierung oder einem Dashboard übrig, das gelöscht wurde.",
       "whyRestarts": "Häufige Neustarts kommen meist von Konfigurationsänderungen, Updates oder Abstürzen.",
       "problemExposureWwwUnused": {
-        "one": "Enthält {file_count} Datei, auf die nichts in Home Assistant verlinkt und die jeder ohne Anmeldung herunterladen kann",
+        "one": "Enthält {count} Datei, auf die nichts in Home Assistant verlinkt und die jeder ohne Anmeldung herunterladen kann",
         "other": "Enthält {file_count} Dateien, auf die nichts in Home Assistant verlinkt und die jeder ohne Anmeldung herunterladen kann"
       },
       "problemExposureWwwUnusedGroup": "Enthält Dateien, auf die nichts in Home Assistant verlinkt und die jeder ohne Anmeldung herunterladen kann",

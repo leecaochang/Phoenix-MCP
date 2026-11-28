@@ -11,6 +11,9 @@ from traceback import format_tb
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
+from jinja2 import nodes
+from jinja2.exceptions import TemplateSyntaxError
+from jinja2.sandbox import ImmutableSandboxedEnvironment
 from homeassistant.components.automation.config import PLATFORM_SCHEMA
 from homeassistant.components.script.config import SCRIPT_ENTITY_SCHEMA
 from homeassistant.core import HomeAssistant, valid_entity_id
@@ -20,7 +23,10 @@ from homeassistant.helpers.service import async_get_all_descriptions as async_ge
 from homeassistant.helpers.trigger import async_get_all_descriptions as async_get_all_trigger_descriptions
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 
-from .const import AUTHORING_MAX_ERRORS, AUTHORING_MAX_PATH_DEPTH, AUTHORING_TARGET_CHECK_MAX, REFERENCE_WARNING_MAX
+from .const import (
+    AUTHORING_MAX_ERRORS, AUTHORING_MAX_PATH_DEPTH, AUTHORING_NATIVE_TEMPLATE_MAX, AUTHORING_TARGET_CHECK_MAX,
+    REFERENCE_WARNING_MAX,
+)
 from .template_render import TemplateRenderError, TemplateWorkerBusyError, async_check_caller_templates
 from .template_scope import caller_template_strings
 from .yaml_includes import TAG_STRING_REFUSAL, contains_tag_strings
@@ -243,6 +249,124 @@ async def async_target_findings(hass: HomeAssistant, config: Any, readable: Call
         _LOGGER.debug("target findings lookup failed", exc_info=True)
         findings.append(_NOT_CHECKED)
     return _capped(findings)
+
+
+# Parses only: nothing is compiled or rendered, so no filter or global needs to exist.
+_TEMPLATE_PARSER = ImmutableSandboxedEnvironment()
+# A literal state, attribute or time is echoed only in this shape, so a finding never quotes
+# free text from the config.
+_ECHOABLE_LITERAL = re.compile(r"[A-Za-z0-9_ .:-]{1,64}")
+_CLOCK = re.compile(r"([01][0-9]|2[0-3]):[0-5][0-9]")
+_FLIPPED = {"gt": "lt", "lt": "gt", "eq": "eq"}
+
+
+def native_form_findings(config: Any, readable: Callable[[str], bool]) -> list[str]:
+    """Name each template trigger or condition that one native trigger or condition expresses.
+
+    Only exact shapes are matched from the template's parsed form, one entity each: is_state,
+    states() ==, states() | float > or <, is_state_attr, and a clock compare as a time trigger.
+    A hidden entity, a disabled step and anything else are left alone. Warns only; never raises.
+    """
+    findings: list[str] = []
+    try:
+        for path, kind, key, item in _key_sites(config):
+            if key != "template" or kind == "action" or item.get("enabled", True) is False:
+                continue
+            native = _native_form(item.get("value_template"), kind, readable)
+            if native is None:
+                continue
+            noun = native.get("trigger") or native.get("condition")
+            finding = (f"{path.rpartition('.')[0]} is a template {kind} that a native {noun} {kind} expresses: "
+                       f"{json.dumps(native)}. The template works as written; a native {kind} is easier to read "
+                       "and edit, and Home Assistant does not render it on every change.")
+            if kind == "trigger" and "for" in item:
+                finding += " Keep its for."
+            findings.append(finding)
+    except Exception:
+        _LOGGER.debug("native form findings walk failed", exc_info=True)
+    return _capped(findings)
+
+
+def _native_form(template: Any, kind: str, readable: Callable[[str], bool]) -> dict[str, Any] | None:
+    """The native trigger or condition ``template`` is exactly equal to, or None."""
+    if not isinstance(template, str) or len(template) > AUTHORING_NATIVE_TEMPLATE_MAX:
+        return None
+    try:
+        parsed = _TEMPLATE_PARSER.parse(template)
+    except TemplateSyntaxError:
+        return None
+    if len(parsed.body) != 1 or not isinstance(output := parsed.body[0], nodes.Output):
+        return None
+    parts = [node for node in output.nodes if not (isinstance(node, nodes.TemplateData) and not node.data.strip())]
+    if len(parts) != 1:
+        return None
+    form = _expression_form(parts[0], kind)
+    if form is None or ("entity_id" in form and not readable(form["entity_id"])):
+        return None
+    return {kind: form.pop("platform"), **form}
+
+
+def _expression_form(expr: nodes.Node, kind: str) -> dict[str, Any] | None:
+    state_key = "to" if kind == "trigger" else "state"
+    if (args := _call_args(expr, "is_state", 2)) and _entity(args[0]) and _literal(args[1]):
+        return {"platform": "state", "entity_id": args[0], state_key: args[1]}
+    if (args := _call_args(expr, "is_state_attr", 3)) and _entity(args[0]) and _literal(args[1]) and _literal(args[2]):
+        return {"platform": "state", "entity_id": args[0], "attribute": args[1], state_key: args[2]}
+    if not isinstance(expr, nodes.Compare) or len(expr.ops) != 1:
+        return None
+    left, op, right = expr.expr, expr.ops[0].op, expr.ops[0].expr
+    if op not in _FLIPPED:
+        return None
+    if _number(left) is not None or isinstance(left, nodes.Const):
+        left, op, right = right, _FLIPPED[op], left
+    if op == "eq":
+        value = right.value if isinstance(right, nodes.Const) else None
+        if (args := _call_args(left, "states", 1)) and _entity(args[0]) and isinstance(value, str) and _literal(value):
+            if args[0] == "sensor.time" and kind == "trigger" and _CLOCK.fullmatch(value):
+                return {"platform": "time", "at": f"{value}:00"}
+            return {"platform": "state", "entity_id": args[0], state_key: value}
+        if kind == "trigger" and _clock_now(left) and isinstance(value, str) and _CLOCK.fullmatch(value):
+            return {"platform": "time", "at": f"{value}:00"}
+        return None
+    number = _number(right)
+    if (number is None or not isinstance(left, nodes.Filter) or left.name != "float" or left.args or left.kwargs
+            or left.dyn_args or left.dyn_kwargs):
+        return None
+    if (args := _call_args(left.node, "states", 1)) and _entity(args[0]):
+        return {"platform": "numeric_state", "entity_id": args[0], "above" if op == "gt" else "below": number}
+    return None
+
+
+def _call_args(expr: Any, name: str, count: int) -> list[Any] | None:
+    """The constant arguments of a plain call to the global ``name``, or None."""
+    if not (isinstance(expr, nodes.Call) and isinstance(expr.node, nodes.Name) and expr.node.name == name
+            and len(expr.args) == count and not expr.kwargs and expr.dyn_args is None and expr.dyn_kwargs is None):
+        return None
+    values = [arg.value for arg in expr.args if isinstance(arg, nodes.Const)]
+    return values if len(values) == count else None
+
+
+def _entity(value: Any) -> bool:
+    return isinstance(value, str) and valid_entity_id(value)
+
+
+def _literal(value: Any) -> bool:
+    return isinstance(value, str) and bool(_ECHOABLE_LITERAL.fullmatch(value))
+
+
+def _number(expr: Any) -> int | float | None:
+    if isinstance(expr, nodes.Neg) and (inner := _number(expr.node)) is not None:
+        return -inner
+    if isinstance(expr, nodes.Const) and type(expr.value) in (int, float):
+        return expr.value
+    return None
+
+
+def _clock_now(expr: Any) -> bool:
+    """Whether ``expr`` is exactly now().strftime('%H:%M')."""
+    return (isinstance(expr, nodes.Call) and isinstance(expr.node, nodes.Getattr) and expr.node.attr == "strftime"
+            and _call_args(expr.node.node, "now", 0) == [] and len(expr.args) == 1 and not expr.kwargs
+            and isinstance(expr.args[0], nodes.Const) and expr.args[0].value == "%H:%M")
 
 
 def _templated(value: Any) -> bool:

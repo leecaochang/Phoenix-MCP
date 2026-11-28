@@ -21,7 +21,7 @@ from .access_key_store import AccessKeyRecord
 from .agent_recovery import tool_is_read_only
 from .audit import generate_request_id, Outcome
 from .const import (
-    DOMAIN, MAX_BATCH_ITEMS, MCP_AUTHORITY_CHANGED_ERROR, MCP_DISCOVER_TTL_MS,
+    DOMAIN, MAX_BATCH_ITEMS, MCP_AUTHORITY_CHANGED_ERROR, MCP_DEVICE_ID_HEADER, MCP_DISCOVER_TTL_MS,
     MCP_LEGACY_PROTOCOL_VERSION_PREFERRED, MCP_LEGACY_PROTOCOL_VERSIONS,
     MCP_LEGACY_SESSION_BUSY_RETRY_SECONDS, MCP_PROTOCOL_VERSIONS, MCP_SSE_KEEPALIVE_SECONDS,
     PHOENIX_VERSION, MAX_REQUEST_BODY_BYTES as _MAX_BODY, MCP_BODY_READ_TIMEOUT_SECONDS,
@@ -39,7 +39,7 @@ from .access_key_auth import (
 )
 from .oauth_flow import bearer_challenge
 from .rate_limiter import RateLimitResult
-from .request_authority import AuthorityChangedError, request_authority, RequestAuthority
+from .request_authority import AuthorityChangedError, request_authority, RequestAuthority, requested_device
 from .tool_common import _progress_ctx, _ProgressBus, _tool_success
 from .tool_dispatch import (
     _build_context_json, _build_context_plain, _dispatch_mcp, _jsonrpc_error, _jsonrpc_result,
@@ -1551,6 +1551,8 @@ class PhoenixMcpView(PhoenixView):
             oauth_token_until=_oauth_token_until(request),
         )
         request_authority.set(authority)
+        # A client hint, read per message beside its request metadata and scoped before use.
+        requested_device.set(request.headers.get(MCP_DEVICE_ID_HEADER))
         post = _McpPost(request, hass, data, access_key, request_id, client_ip)
 
         chunks = await _read_post_body(post)

@@ -30,7 +30,9 @@ from ..redaction import redact_diagnostics, redact_structure
 from ..request_authority import _approved_exec_ctx, write_boundary
 from ..tool_common import _CAP_FORBIDDEN_MESSAGE, _gate, _record_version, _tool_error, _tool_success
 from .discovery import _safe_repair_text
-from .flow_driver import async_drive_flow, async_flow_strings, async_inspect_flow, inspect_mode, stored_strings
+from .flow_driver import (
+    async_drive_flow, async_ending_text, async_flow_strings, async_inspect_flow, inspect_mode, stored_strings,
+)
 from .integration_reconfigure import MENU_CHOICE_BUDGET, RECONFIGURE_SUCCESS_REASON, _result_type
 from .integrations import (
     _ConfigEntryActionDecision, _config_entry_action_decision, _config_entry_mesa_error,
@@ -244,6 +246,11 @@ async def _execute_set_integration_subentry(
     }
     if outcome.details.get("step_type"):
         body["frontend_path"] = f"/config/integrations/integration/{entry.domain}"
+    stored = [entry.data, entry.options] + ([subentry.data] if subentry is not None else [])
+    if (flow_text := await async_ending_text(
+            hass, outcome.result, entry.domain, "config_subentries", f"component.{entry.domain}.config_subentries.{kind}.",
+            stored_strings(stored), lambda text: _safe_repair_text(text, access_key, hass))) is not None:
+        body["flow_text"] = flow_text
     if subentry is not None:
         body["subentry_id"] = subentry.subentry_id
     elif added:

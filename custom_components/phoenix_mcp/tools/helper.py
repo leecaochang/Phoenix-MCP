@@ -79,7 +79,10 @@ from ..policy_engine import (
 from ..access_key_store import AccessKeyRecord
 from ..authoring_validation import async_template_refusal
 from ..template_scope import HelperScopeError, template_entities, validate_template_selectors
-from .flow_driver import async_flow_strings, fill_placeholders, follow_up_flow, translated_errors
+from .flow_driver import (
+    async_ending_text, async_flow_strings, fill_placeholders, follow_up_flow, option_labels, stored_strings,
+    translated_errors,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -642,20 +645,22 @@ def _invalid_form_errors(err: vol.Invalid) -> dict[str, Any]:
 async def _with_field_help(
     hass: HomeAssistant, domain: str, category: str, step_id: Any, schema: Any,
     placeholders: Any = None, errors: Any = None,
-) -> tuple[str | None, dict[str, str]]:
-    """Add HA's own English help to each field; return the step's description and error texts.
+) -> tuple[str | None, dict[str, str], str | None]:
+    """Add HA's own English help and option labels to each field; return the step's description,
+    error texts and submit button label.
 
     A field gets its data_description, else its label; section fields read sections.<name>. The
     step's placeholders are filled in and each form error code gets HA's text for it. Static
     integration strings, so no scope or privacy boundary moves.
     """
     if not isinstance(step_id, str):
-        return None, {}
+        return None, {}, None
     strings = await async_flow_strings(hass, domain, category)
     if not strings:
-        return None, {}
+        return None, {}, None
     filled = placeholders if isinstance(placeholders, Mapping) else {}
-    step = f"component.{domain}.{category}.step.{step_id}."
+    base = f"component.{domain}.{category}."
+    step = f"{base}step.{step_id}."
 
     def annotate(fields: list, prefix: str) -> None:
         for field in fields:
@@ -665,18 +670,30 @@ async def _with_field_help(
             text = strings.get(f"{prefix}data_description.{name}") or strings.get(f"{prefix}data.{name}")
             if isinstance(text, str) and text.strip():
                 field["help"] = fill_placeholders(text.strip(), filled)[:HELPER_FIELD_HELP_MAX]
+            if labels := option_labels(field, strings, base):
+                field["option_labels"] = labels
             if isinstance(field.get("schema"), list):
                 annotate(field["schema"], f"{step}sections.{name}.")
 
     if isinstance(schema, list):
         annotate(schema, step)
-    description = strings.get(f"{step}description")
+    description, submit = strings.get(f"{step}description"), strings.get(f"{step}submit")
     text = (fill_placeholders(description.strip(), filled)[:HELPER_STEP_HELP_MAX]
             if isinstance(description, str) and description.strip() else None)
+    submit_label = submit.strip()[:HELPER_FIELD_HELP_MAX] if isinstance(submit, str) and submit.strip() else None
     if not isinstance(errors, Mapping) or not errors:
-        return text, {}
-    messages = translated_errors(strings, f"component.{domain}.{category}.", errors, filled)
-    return text, {name: message for name, message in messages.items() if message != str(errors.get(name))}
+        return text, {}, submit_label
+    messages = translated_errors(strings, base, errors, filled)
+    return text, {name: message for name, message in messages.items() if message != str(errors.get(name))}, submit_label
+
+
+async def _refusal_text(
+    hass: HomeAssistant, result: Any, domain: str, category: str, stored: set[str], access_key: AccessKeyRecord,
+) -> str:
+    """Home Assistant's text for a refused helper flow, as a sentence to append, or empty."""
+    text = await async_ending_text(hass, result, domain, category, f"component.{domain}.{category}.", stored,
+                                   lambda value: _readable_setting_text(value, access_key, hass))
+    return f" {text}" if text else ""
 
 
 def _creation_menu_error(body: dict, supplied: dict) -> str | None:
@@ -715,13 +732,15 @@ async def _prepare_config_flow_helper(
 
     async def _described(body: dict[str, Any]) -> dict[str, Any]:
         step = body["step"]
-        described, messages = await _with_field_help(
+        described, messages, submit = await _with_field_help(
             hass, helper_type, "config", step.get("step_id"), step.get("schema"),
             step.get("description_placeholders"), step.get("errors"))
         if described:
             step["help"] = described
         if messages:
             step["error_messages"] = messages
+        if submit:
+            step["submit_label"] = submit
         return body
 
     try:
@@ -730,7 +749,8 @@ async def _prepare_config_flow_helper(
         )
         flow_id = result.get("flow_id")
         if result.get("type") == FlowResultType.ABORT:
-            return "error", f"Home Assistant refused this helper flow: {result.get('reason')}."
+            return "error", (f"Home Assistant refused this helper flow: {result.get('reason')}."
+                             + await _refusal_text(hass, result, helper_type, "config", set(), access_key))
 
         for index, supplied in enumerate(steps):
             body = _flow_step_body(helper_type, result)
@@ -777,7 +797,8 @@ async def _prepare_config_flow_helper(
             except vol.Invalid as err:
                 return "form", await _described(_rejected_step_body(body, index, _invalid_form_errors(err)))
             if result.get("type") == FlowResultType.ABORT:
-                return "error", f"Home Assistant refused this helper flow: {result.get('reason')}."
+                return "error", (f"Home Assistant refused this helper flow: {result.get('reason')}."
+                                 + await _refusal_text(hass, result, helper_type, "config", set(), access_key))
             if result.get("type") == FlowResultType.CREATE_ENTRY:
                 # last_step=False promises this cannot happen. If an integration
                 # breaks that contract the entry already exists: it is removed and
@@ -1852,8 +1873,9 @@ async def _execute_config_flow_helper(
             if result.get("type") == FlowResultType.ABORT:
                 return (
                     _tool_error(
-                        f"Home Assistant refused this helper: {result.get('reason')}. "
-                        "Nothing was created."
+                        f"Home Assistant refused this helper: {result.get('reason')}."
+                        + await _refusal_text(hass, result, helper_type, "config", set(), access_key)
+                        + " Nothing was created."
                     ),
                     "invalid_request", "create_helper",
                 )
@@ -2850,11 +2872,13 @@ async def _tool_get_helper_settings(
             return _helper_settings_result(body, tool)
         placeholders = {name: _readable_setting_text(str(value), access_key, hass)
                         for name, value in (result.get("description_placeholders") or {}).items()}
-        described, _messages = await _with_field_help(
+        described, _messages, submit = await _with_field_help(
             hass, entry.domain, "options" if mechanism == _OPTIONS else "config", result.get("step_id"), schema,
             placeholders)
         if described:
             body["help"] = described
+        if submit:
+            body["submit_label"] = submit
         body["schema"] = schema
         # THE FIELDS A CALLER ACTUALLY SENDS BACK, taken from the SCHEMA's own
         # suggested values rather than from the stored settings. Intersecting
@@ -3261,7 +3285,9 @@ async def _apply_config_entry_options(
             detail = ", ".join(f"{field}: {msg}" for field, msg in errors.items())
             message = f"The settings were rejected ({detail}). Nothing was changed."
         elif result.get("type") == FlowResultType.ABORT:
-            message = f"Nothing was changed; the helper refused: {result.get('reason')}."
+            message = (f"Nothing was changed; the helper refused: {result.get('reason')}."
+                       + await _refusal_text(hass, result, entry.domain, "options" if mechanism == _OPTIONS else "config",
+                                             stored_strings([entry.data, entry.options]), access_key))
         else:
             message = (
                 "Nothing was changed. This helper's settings flow asks for more than one "

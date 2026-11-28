@@ -1723,7 +1723,7 @@ class TestResolveIntentEntities:
         access_key = _make_access_key(domains={"switch": "GREEN"})
         captured: dict = {}
 
-        def _fake_match(hass_, constraints, states=None):
+        def _fake_match(hass_, constraints, preferences=None, states=None):
             captured["ids"] = {s.entity_id for s in states}
             return MatchTargetsResult(is_match=False)
 

@@ -32,7 +32,9 @@ from ..redaction import redact_structure
 from ..request_authority import _approved_exec_ctx, write_boundary
 from ..tool_common import _CAP_FORBIDDEN_MESSAGE, _gate, _tool_error, _tool_success
 from .discovery import _repair_ref, _safe_repair_text
-from .flow_driver import async_drive_flow, async_flow_strings, async_inspect_flow, inspect_mode, stored_strings
+from .flow_driver import (
+    async_drive_flow, async_ending_text, async_flow_strings, async_inspect_flow, inspect_mode, stored_strings,
+)
 from .integration_reconfigure import MENU_CHOICE_BUDGET, _result_type
 from .integrations import (
     _ConfigEntryActionDecision, _config_entry_action_decision, _config_entry_mesa_error,
@@ -268,6 +270,11 @@ async def _execute_fix_repair(
     }
     if outcome.details.get("step_type"):
         body["frontend_path"] = _REPAIRS_PATH
+    stored = [issue.data or {}] + [value for entry in entries for value in (entry.data, entry.options)]
+    if (flow_text := await async_ending_text(
+            hass, outcome.result, issue.domain, "issues", f"component.{issue.domain}.issues.{issue.translation_key}.fix_flow.",
+            stored_strings(stored), lambda text: _safe_repair_text(text, access_key, hass))) is not None:
+        body["flow_text"] = flow_text
     ok = outcome.finished
     return (_tool_success if ok else _tool_error)(json.dumps(body, default=str)), \
         "allowed" if ok else "invalid_request", _TOOL

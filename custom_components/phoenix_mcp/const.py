@@ -1155,6 +1155,9 @@ TARGET_SELECTOR_KEYS = frozenset({"entity_id", "device_id", "area_id", "floor_id
 
 # Server-owned exact control bindings, persisted with approval executor arguments.
 APPROVAL_TARGETS_KEY = "_phoenix_approval_targets"
+# Server-owned area and floor of the device a request names, persisted with a native tool's
+# arguments so an approved call settles duplicate names as the reviewed one did.
+INTENT_PREFERENCE_KEY = "_phoenix_preferred_area"
 # Server-owned hash of the content an edit's review showed, persisted with its arguments; an
 # approved edit whose target no longer hashes to it is refused.
 APPROVAL_REVIEWED_HASH_KEY = "_phoenix_reviewed_hash"
@@ -1445,6 +1448,13 @@ MCP_DISCOVER_TTL_MS = 300_000
 # restarts Home Assistant, so an hour only delays a client seeing a new guide.
 MCP_SKILL_TTL_MS = 3_600_000
 
+# Where an MCP client names the device it speaks for, as Core's MCP server reads them: the
+# header on any request, overridden by the request metadata key when that is present. A device
+# ID longer than this, or with other characters than Core's IDs use, reads as no device.
+MCP_DEVICE_ID_HEADER = "Home-Assistant-Device-Id"
+MCP_DEVICE_ID_META = "io.home-assistant/device_id"
+MCP_DEVICE_ID_MAX_CHARS = 64
+
 # The panel's static folder, served by Home Assistant without authentication. It holds the
 # panel bundles and Phoenix's icon, which MCP clients may show beside the server's name.
 FRONTEND_URL_PATH = "/local/phoenix-mcp"
@@ -1522,12 +1532,16 @@ AUTHORING_MAX_ERRORS = 8
 AUTHORING_MAX_PATH_DEPTH = 8
 # Authoring warnings look up at most this many entity targets per config.
 AUTHORING_TARGET_CHECK_MAX = 100
+# A template trigger or condition longer than this is never matched against a native form.
+AUTHORING_NATIVE_TEMPLATE_MAX = 500
 # Trace scoping replaces anything nested deeper than this with a sentinel.
 TRACE_SCOPE_MAX_DEPTH = 32
 # Longest HA field help (data_description or label) attached to a helper flow field.
 HELPER_FIELD_HELP_MAX = 300
 # Longest HA step description attached to a helper flow form.
 HELPER_STEP_HELP_MAX = 600
+# Most select options of one flow field that get the integration's own label.
+FLOW_OPTION_LABELS_MAX = 100
 # How long one repair fix or subentry flow waits in all on steps Home Assistant runs by
 # itself (a migration, a firmware or restart step) before it reports the step still running.
 FLOW_PROGRESS_WAIT_SECONDS = 120

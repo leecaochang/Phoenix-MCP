@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.agentEndpoints", "title": "Agent Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["MCP endpoint", "JSON-RPC", "agent API", "phx_", "Streamable HTTP"], "sectionKeywords": { "routes": ["405", "trailing slash", "kill switch"], "oauth": ["OAuth", "PKCE", "well-known", "token endpoint", "refresh token", "phxo_", "phxr_", "Client ID Metadata Document"], "bearer": ["Authorization", "Bearer", "401", "WWW-Authenticate", "unauthorized", "suggestions"], "origin": ["Origin", "browser", "403", "CORS"], "mcp": ["POST", "JSON-RPC", "batch", "-32700", "-32600", "-32601", "SSE", "text/event-stream", "protocol version", "2026-07-28", "2025-03-26"], "sessions": ["Mcp-Session-Id", "legacy", "session limit", "initialize"], "end-session": ["DELETE", "close session"], "context": ["context document", "format=json", "entities"], "skill": ["SKILL.md", "skill guide", "Markdown"], "skill-mcp": ["skills/list", "skills/get", "resources/read", "skill://", "io.modelcontextprotocol/skills", "Skills extension", "digest", "sha256"], "rate-limit": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After", "429", "rate_limited", "burst"] }, "covers": ["custom_components/phoenix_mcp/mcp_transport.py", "custom_components/phoenix_mcp/skill_view.py", "custom_components/phoenix_mcp/skills.py", "custom_components/phoenix_mcp/rate_limiter.py", "custom_components/phoenix_mcp/oauth_views.py", "custom_components/phoenix_mcp/oauth_flow.py", "custom_components/phoenix_mcp/oauth_client_metadata.py", "custom_components/phoenix_mcp/access_key_auth.py"] }
+{ "id": "topic.agentEndpoints", "title": "Agent Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["MCP endpoint", "JSON-RPC", "agent API", "phx_", "Streamable HTTP"], "sectionKeywords": { "routes": ["405", "trailing slash", "kill switch"], "oauth": ["OAuth", "PKCE", "well-known", "token endpoint", "refresh token", "phxo_", "phxr_", "Client ID Metadata Document"], "bearer": ["Authorization", "Bearer", "401", "WWW-Authenticate", "unauthorized", "suggestions"], "origin": ["Origin", "browser", "403", "CORS"], "mcp": ["POST", "JSON-RPC", "batch", "-32700", "-32600", "-32601", "SSE", "text/event-stream", "protocol version", "2026-07-28", "2025-03-26"], "sessions": ["Mcp-Session-Id", "legacy", "session limit", "initialize"], "end-session": ["DELETE", "close session"], "context": ["context document", "format=json", "entities"], "skill": ["SKILL.md", "skill guide", "Markdown"], "skill-mcp": ["skills/list", "skills/get", "resources/read", "skill://", "io.modelcontextprotocol/skills", "Skills extension", "digest", "sha256"], "device": ["Home-Assistant-Device-Id", "io.home-assistant/device_id", "device ID", "_meta", "area"], "rate-limit": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After", "429", "rate_limited", "burst"] }, "covers": ["custom_components/phoenix_mcp/mcp_transport.py", "custom_components/phoenix_mcp/skill_view.py", "custom_components/phoenix_mcp/skills.py", "custom_components/phoenix_mcp/rate_limiter.py", "custom_components/phoenix_mcp/oauth_views.py", "custom_components/phoenix_mcp/oauth_flow.py", "custom_components/phoenix_mcp/oauth_client_metadata.py", "custom_components/phoenix_mcp/access_key_auth.py", "custom_components/phoenix_mcp/device_hint.py"] }
 ---
 Agents reach Phoenix through these routes with a Phoenix access key (`phx_...`), not a Home Assistant token. This page is for developers building an MCP client or checking one.
 
@@ -140,6 +140,17 @@ When the key's own sessions are all busy, `Retry-After` is 5 seconds. Otherwise 
 |---|---|---|
 | 400 | `invalid_request` | The `Mcp-Session-Id` header is missing. |
 | 404 | `not_found` | The session doesn't exist, has expired, or belongs to another key. |
+
+### The requesting device {#device}
+
+An app can name the Home Assistant device it speaks for, as it does with Home Assistant's own MCP server. Send the device ID in the `Home-Assistant-Device-Id` header, or in the request's `_meta` under `io.home-assistant/device_id`. If both are sent, the `_meta` value wins. A `null` in `_meta` means no device.
+
+If the key can read the device, Phoenix uses its area in two ways:
+
+- If a built-in command such as `intent__HassTurnOn` uses a name that two entities share, it acts on the one in that area. If the command waits for your approval, it still uses that area when you approve it.
+- The replies to `initialize`, `server/discover`, and `prompts/get` tell the agent to use the device's area when a command names no area, such as "turn on the lights".
+
+If the device is unknown, the key can't read it, or the ID is malformed, Phoenix acts as if no device was sent.
 
 ## Context {#context}
 

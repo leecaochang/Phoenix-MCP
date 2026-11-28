@@ -12,9 +12,11 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
+from pathlib import Path
 from types import ModuleType
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import homeassistant
 import pytest
 import voluptuous as vol
 from homeassistant import config_entries
@@ -157,7 +159,21 @@ class _BrowserFlow(RepairsFlow):
         return self.async_external_step(step_id="init", url="https://example.invalid/sign-in")
 
 
-_FLOWS = {"stale": _DoneFlow, "migrate": _ProgressFlow, "signin": _BrowserFlow}
+class _AbortFlow(RepairsFlow):
+    """A fix flow that ends with an abort, as one for an issue another fix already handled does."""
+
+    reason = "gone_away"
+
+    async def async_step_init(self, user_input=None):
+        return self.async_abort(reason=self.reason, description_placeholders={"part": "belt"})
+
+
+def _aborting(reason: str) -> type[RepairsFlow]:
+    return type(f"_Abort_{reason}", (_AbortFlow,), {"reason": reason})
+
+
+_FLOWS = {"stale": _DoneFlow, "migrate": _ProgressFlow, "signin": _BrowserFlow,
+          "gone": _aborting("gone_away"), "busy": _aborting("already_in_progress"), "odd": _aborting("odd_reason")}
 
 
 @pytest.fixture
@@ -506,6 +522,7 @@ _STRINGS = {
         f"component.{SUB}.config.step.reconfigure.data_description.host": "Where {name} listens.",
     },
     "config_subentries": {
+        f"component.{SUB}.config_subentries.agent.create_entry.default": "The agent is ready.",
         f"component.{SUB}.config_subentries.agent.step.user.title": "New agent",
         f"component.{SUB}.config_subentries.agent.step.user.data.prompt": "Instructions",
         f"component.{SUB}.config_subentries.agent.step.reconfigure.data.prompt": "Instructions",
@@ -514,6 +531,8 @@ _STRINGS = {
         f"component.{FIX}.issues.worn.fix_flow.step.confirm.title": "Replace the {part}",
         f"component.{FIX}.issues.worn.fix_flow.step.confirm.description": "Order it from {shop}.",
         f"component.{FIX}.issues.worn.fix_flow.step.confirm.data.keep": "Keep the old one",
+        f"component.{FIX}.issues.gone.fix_flow.abort.gone_away": "The {part} was already replaced.",
+        f"component.{FIX}.issues.stale.fix_flow.create_entry.default": "Nothing was left to fix.",
     },
 }
 
@@ -653,7 +672,7 @@ async def test_helper_help_fills_placeholders_and_names_error_codes(hass, string
         "component.helpy.config.error.not_numeric": "{what} must be numeric.",
     })
     schema = [{"name": "source"}]
-    description, messages = await _with_field_help(
+    description, messages, _submit = await _with_field_help(
         hass, "helpy", "config", "user", schema, {"what": "sensor"}, {"source": "not_numeric", "base": "unknown_code"})
     assert description == "Pick a source for sensor."
     assert schema[0]["help"] == "The sensor to follow."
@@ -669,3 +688,98 @@ def test_a_form_section_takes_its_own_title_and_its_fields_their_labels():
     assert (section["label"], section["schema"][0]["label"]) == ("Advanced settings", "Timeout")
     assert "default" not in json.dumps(section)
 
+
+
+# Flow endings, option labels and submit labels, read as Home Assistant's dialog shows them.
+@pytest.mark.parametrize(("issue_id", "expected"), [
+    ("gone", "The belt was already replaced."),
+    ("busy", "common"),
+    ("odd", None),
+    ("stale", "Nothing was left to fix."),
+])
+async def test_a_flow_ending_at_its_first_step_gives_its_text(hass, repair_home, strings, issue_id, expected):
+    _entry, entity_id = repair_home
+    ir.async_create_issue(hass, FIX, issue_id, is_fixable=True, severity=ir.IssueSeverity.WARNING, translation_key=issue_id)
+    data, _pending = await _data(hass)
+    key = _key(entity_id)
+    content, _outcome, _ = await _call_tool(
+        "fix_repair", {"repair_ref": _repair_ref(key, FIX, issue_id), "inspect": True}, key, hass, data)
+    body = json.loads(_text(content))
+    assert body["status"] == "flow_ended_at_first_step"
+    if expected == "common":
+        # Home Assistant's own common abort text, which its releases reword.
+        source = json.loads((Path(homeassistant.__file__).parent / "strings.json").read_text(encoding="utf-8"))
+        expected = source["common"]["config_flow"]["abort"]["already_in_progress"]
+    assert body.get("flow_text") == expected
+
+
+@pytest.mark.parametrize(("issue_id", "expected"), [("gone", "The belt was already replaced."), ("odd", None)])
+async def test_an_approved_fix_that_aborts_gives_its_text(hass, repair_home, strings, issue_id, expected):
+    _entry, entity_id = repair_home
+    ir.async_create_issue(hass, FIX, issue_id, is_fixable=True, severity=ir.IssueSeverity.WARNING, translation_key=issue_id)
+    data, pending = await _data(hass)
+    key = _key(entity_id)
+    content, outcome, _ = await _call_tool("fix_repair", {"repair_ref": _repair_ref(key, FIX, issue_id)}, key, hass, data)
+    assert outcome == "pending_approval", content
+    result, outcome = await _approve(hass, data, pending, key)
+    body = json.loads(_text(result))
+    assert outcome == "invalid_request" and body["details"]["flow_reason"] == ("gone_away" if issue_id == "gone" else "odd_reason")
+    assert body.get("flow_text") == expected
+
+
+async def test_an_added_subentry_gives_its_create_entry_text(hass, agent_home, strings):
+    entry, entity_id = agent_home
+    data, pending = await _data(hass)
+    key = _key(entity_id)
+    content, outcome, _ = await _call_tool("set_integration_subentry", {
+        "entry_id": entry.entry_id, "subentry_type": "agent", "config": {"prompt": "Be brief"}}, key, hass, data)
+    assert outcome == "pending_approval", content
+    result, outcome = await _approve(hass, data, pending, key)
+    assert outcome == "allowed", result
+    assert json.loads(_text(result))["flow_text"] == "The agent is ready."
+
+
+async def test_a_reconfigure_gives_home_assistants_common_success_text(hass, agent_home, strings):
+    entry, entity_id = agent_home
+    hass.config_entries.async_update_entry(entry, data={"host": "10.0.0.7"})
+    data, _pending = await _data(hass)
+    key = _key(entity_id)
+    result, outcome, _ = await _call_tool(
+        "reconfigure_integration", {"entry_id": entry.entry_id, "config": {"host": "10.0.0.8"}}, key, hass, data)
+    body = json.loads(_text(result))
+    assert body["applied"] is True, body
+    assert body["flow_text"] == "Reconfiguration was successful"
+
+
+def test_a_select_field_takes_its_option_labels_and_a_form_its_submit_label():
+    strings = {"component.x.selector.speed.options.fast": "Fast lane",
+               "component.x.config.step.edit.submit": "Save {name}",
+               "component.y.selector.speed.options.slow": "Another integration's label"}
+    result = {"type": FlowResultType.FORM, "step_id": "edit", "data_schema": vol.Schema({
+        vol.Required("speed"): selector.SelectSelector(selector.SelectSelectorConfig(
+            options=["fast", "slow"], translation_key="speed")),
+        vol.Optional("plain"): selector.SelectSelector(selector.SelectSelectorConfig(options=["fast"]))})}
+    body = describe_step(result, strings, "component.x.config.", {"name": "Box"})
+    speed, plain = body["schema"]
+    assert speed["option_labels"] == {"fast": "Fast lane"}
+    assert "option_labels" not in plain
+    assert body["submit_label"] == "Save Box"
+    assert "submit_label" not in describe_step({**result, "step_id": "other"}, strings, "component.x.config.", {})
+
+
+@pytest.mark.parametrize(("result", "expected"), [
+    ({"type": FlowResultType.CREATE_ENTRY, "description": "linked"}, "Linked to Box."),
+    ({"type": FlowResultType.CREATE_ENTRY}, "Added."),
+    ({"type": FlowResultType.ABORT, "reason": "single_instance_allowed"},
+     "Already configured. Only a single configuration is possible."),
+    ({"type": FlowResultType.ABORT, "reason": None}, None),
+    ({"type": FlowResultType.FORM, "step_id": "user"}, None),
+])
+async def test_a_helper_refusal_and_an_ending_read_home_assistants_text(hass, strings, result, expected):
+    from custom_components.phoenix_mcp.tools.flow_driver import async_ending_text
+
+    _STRINGS["config"].update({"component.helpy.config.create_entry.linked": "Linked to {name}.",
+                               "component.helpy.config.create_entry.default": "Added."})
+    text = await async_ending_text(hass, {**result, "description_placeholders": {"name": "Box"}}, "helpy", "config",
+                                   "component.helpy.config.", set(), str)
+    assert text == expected

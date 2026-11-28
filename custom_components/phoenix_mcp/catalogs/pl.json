@@ -4522,7 +4522,7 @@
       "whyLeftOver": "Pomocnicy i skrypty często zostają po usuniętej automatyzacji lub panelu.",
       "whyRestarts": "Częste restarty wynikają zwykle ze zmian konfiguracji, aktualizacji lub awarii.",
       "problemExposureWwwUnused": {
-        "one": "Zawiera {file_count} plik, do którego nic w Home Assistant nie odsyła i który każdy może pobrać bez logowania",
+        "one": "Zawiera {count} plik, do którego nic w Home Assistant nie odsyła i który każdy może pobrać bez logowania",
         "few": "Zawiera {file_count} pliki, do których nic w Home Assistant nie odsyła i które każdy może pobrać bez logowania",
         "many": "Zawiera {file_count} plików, do których nic w Home Assistant nie odsyła i które każdy może pobrać bez logowania",
         "other": "Zawiera {file_count} pliku, do których nic w Home Assistant nie odsyła i które każdy może pobrać bez logowania"

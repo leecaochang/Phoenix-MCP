@@ -4337,7 +4337,7 @@
       "whyLeftOver": "도우미와 스크립트는 삭제된 자동화나 대시보드에서 남은 것인 경우가 많습니다.",
       "whyRestarts": "잦은 재시작은 보통 구성 변경, 업데이트, 또는 충돌 때문입니다.",
       "problemExposureWwwUnused": {
-        "one": "Home Assistant의 어디에서도 링크하지 않으며 누구나 로그인 없이 내려받을 수 있는 파일 {file_count}개가 있습니다",
+        "one": "Home Assistant의 어디에서도 링크하지 않으며 누구나 로그인 없이 내려받을 수 있는 파일 {count}개가 있습니다",
         "other": "Home Assistant의 어디에서도 링크하지 않으며 누구나 로그인 없이 내려받을 수 있는 파일 {file_count}개가 있습니다"
       },
       "problemExposureWwwUnusedGroup": "Home Assistant의 어디에서도 링크하지 않으며 누구나 로그인 없이 내려받을 수 있는 파일이 있습니다",

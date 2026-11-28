@@ -4331,7 +4331,7 @@
       "whyLeftOver": "ヘルパーやスクリプトは、削除されたオートメーションやダッシュボードの残りであることがよくあります。",
       "whyRestarts": "頻繁な再起動は、たいてい設定の変更、アップデート、またはクラッシュが原因です。",
       "problemExposureWwwUnused": {
-        "one": "Home Assistant のどこからもリンクされておらず、サインインせずに誰でもダウンロードできるファイルが {file_count} 個あります",
+        "one": "Home Assistant のどこからもリンクされておらず、サインインせずに誰でもダウンロードできるファイルが {count} 個あります",
         "other": "Home Assistant のどこからもリンクされておらず、サインインせずに誰でもダウンロードできるファイルが {file_count} 個あります"
       },
       "problemExposureWwwUnusedGroup": "Home Assistant のどこからもリンクされておらず、サインインせずに誰でもダウンロードできるファイルがあります",

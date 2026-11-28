@@ -25,10 +25,14 @@ from .const import (
     MCP_DISCOVER_TTL_MS, MCP_SKILL_TTL_MS, MCP_LEGACY_PROTOCOL_VERSION_PREFERRED, MCP_LEGACY_PROTOCOL_VERSIONS,
     FRONTEND_URL_PATH, HEALTH_CLIENT_IP, HEALTH_FINDING_TOOL, HEALTH_SECURITY_FIX_TOOL, MCP_PROTOCOL_VERSIONS, MCP_SERVER_ICONS, MESA_MODE_OFF,
     ORIENTATION_GUIDANCE, PHOENIX_VERSION,
-    UNKNOWN_ARGUMENT_PROTECTED_FIELDS, VOICE_AGENT_CLIENT_IP, APPROVAL_TARGETS_KEY,
+    UNKNOWN_ARGUMENT_PROTECTED_FIELDS, VOICE_AGENT_CLIENT_IP, APPROVAL_TARGETS_KEY, INTENT_PREFERENCE_KEY,
 )
 from .conversation_log import record_event, recorded_exchange
 from .data import PhoenixData
+from .device_hint import (
+    area_prompt_line, device_area, message_device_id, readable_device_id, stored_intent_preference,
+    with_intent_preference,
+)
 from .device_semantics import device_registry_snapshot_from_registry
 from .helpers import log_internal_failure, log_request as _log
 from .capability import access_key_has_write_scope, effective_cap, effective_caps
@@ -46,7 +50,7 @@ from .provider_constants import AGENT_CHAT_CLIENT_IP
 from .request_authority import (
     AuthorityChangedError, check_request_authority, dispatch_progress, DispatchProgress,
     policy_version, PolicyChangedError, request_authority, RequestAuthority, dispatch_client_ip,
-    dispatch_request_id,
+    dispatch_request_id, intent_preferences, requested_device,
 )
 from .tool_catalog import (
     _EXECUTOR_REGISTRY, _tool_any_caps, _TOOL_CATALOG_FINGERPRINT, _TOOL_DEFS_BY_NAME,
@@ -59,7 +63,8 @@ from .tool_common import (
 from .request_authority import _approved_exec_ctx
 from .tool_contracts import _RETIRED_REPLACEMENTS, adopt_near_misses, unknown_argument_error
 from .tool_defs import (
-    _ENTITY_TOOL_DEFS, _NATIVE_TOOL_DEFS, _NATIVE_TOOL_PUBLIC_TO_INTERNAL, _NO_HOME_EFFECT_TOOLS, _SYSTEM_TOOL_DEFS,
+    _ENTITY_TOOL_DEFS, _NATIVE_TOOL_DEFS, _NATIVE_TOOL_NAMES, _NATIVE_TOOL_PUBLIC_TO_INTERNAL, _NO_HOME_EFFECT_TOOLS,
+    _SYSTEM_TOOL_DEFS,
 )
 from .tool_input import (
     _argument_notes, decode_container_strings, scalar_arguments, tool_arguments_error,
@@ -85,6 +90,10 @@ from .tools.service import _tool_call_service
 from .tools.todo import _tool_set_todo_item
 
 _LOGGER = logging.getLogger(__name__)
+
+# Native tools that match targets by name, area and floor: the requesting device's area
+# settles a duplicate name for them, as HA's intent tools do.
+_DEVICE_AREA_TOOLS = frozenset(_NATIVE_TOOL_NAMES) - {"GetLiveContext", "GetDateTime"}
 
 # Handlers that call mark_dispatch_started() before every effect, so returning
 # without it proves nothing was written: an agent turn gets such a refusal back
@@ -229,9 +238,11 @@ async def async_execute_approved_tool(
     ctx = _approved_exec_ctx.set(True)
     unsaved: list[str] = []
     history_context = _history_unsaved.set(unsaved)
+    preference_context = intent_preferences.set(stored_intent_preference(args))
     try:
         return with_history_warning(await fn(args, access_key, hass, data), unsaved)
     finally:
+        intent_preferences.reset(preference_context)
         _history_unsaved.reset(history_context)
         _approved_exec_ctx.reset(ctx)
 
@@ -309,6 +320,8 @@ async def _call_tool_checked(
         arguments = decoded
     if APPROVAL_TARGETS_KEY in arguments:
         return _tool_refused_before_write("Approval target bindings are server-owned."), "invalid_request", tool_name
+    if INTENT_PREFERENCE_KEY in arguments:
+        return _tool_refused_before_write("The requesting device's area is server-owned."), "invalid_request", tool_name
     if is_companion(access_key):
         refusal = authorize_call(access_key, tool_name, arguments)
         if refusal:
@@ -349,6 +362,9 @@ async def _call_tool_checked(
             arguments, error = scalar_arguments(tool_name, arguments, read_only=tool_is_read_only(tool_name))
             if error:
                 return _tool_refused_before_write(error), "invalid_request", tool_name
+    if internal_name in _DEVICE_AREA_TOOLS:
+        # Bound into the arguments, so an approval reviews and reruns the same choice.
+        arguments = with_intent_preference(arguments, device_area(hass, access_key, requested_device.get()))
     context = {"data": data, "request_id": request_id, "client_ip": client_ip}
     request_context = dispatch_request_id.set(request_id)
     client_context = dispatch_client_ip.set(client_ip)
@@ -357,6 +373,7 @@ async def _call_tool_checked(
     if parent_progress is not None:
         parent_progress.tracked = progress.tracked
     progress_context = dispatch_progress.set(progress)
+    preference_context = intent_preferences.set(stored_intent_preference(arguments))
     try:
         result = await handler(
             arguments, access_key, hass, **{k: context[k] for k in wanted}, **bound
@@ -365,6 +382,7 @@ async def _call_tool_checked(
         exc.not_dispatched = progress.tracked and not progress.started
         raise
     finally:
+        intent_preferences.reset(preference_context)
         dispatch_request_id.reset(request_context)
         dispatch_client_ip.reset(client_context)
         dispatch_progress.reset(progress_context)
@@ -404,21 +422,20 @@ def _refused_before_write(result: tuple) -> tuple:
     return result
 
 
-async def _get_ha_assist_api(hass: HomeAssistant) -> Any:
+async def _get_ha_assist_api(hass: HomeAssistant, device_id: str | None = None) -> Any:
     """Return HA's Assist LLM APIInstance, or raise if unavailable.
 
     LLMContext's fields vary across HA versions, so kwargs are filtered to the live dataclass;
-    an unknown field would otherwise read as no prompts.
+    an unknown field would otherwise read as no prompts. ``device_id`` must already be one the
+    key can read.
     """
-
-
     wanted = {
         "platform": DOMAIN,
         "context": None,
         "user_prompt": None,
         "language": "en",
         "assistant": "conversation",
-        "device_id": None,
+        "device_id": device_id,
     }
     declared = {f.name for f in dataclasses.fields(_ha_llm.LLMContext)}
     kwargs: dict[str, Any] = {k: v for k, v in wanted.items() if k in declared}
@@ -649,6 +666,8 @@ def _build_instructions(access_key: AccessKeyRecord, data: PhoenixData, base_url
             "entity. Prefer its purpose-built triggers/conditions and ready-to-use config examples "
             "over generic state/numeric_state equivalents."
         )
+    if area_line := area_prompt_line(device_area(hass, access_key, requested_device.get())):
+        lines.append(f"- {area_line}")
     lines.append("")
     lines.append(
         f"Full Phoenix MCP and Home Assistant usage guide: {base_url}/api/phoenix-mcp/skill (fetch it before "
@@ -932,6 +951,7 @@ async def _dispatch_mcp(
     context = None
     progress = DispatchProgress(tracked=False)
     progress_context = dispatch_progress.set(progress)
+    device_context = requested_device.set(message_device_id(params))
     write_entered = False
     dispatch_entered = False
     result = None
@@ -1001,6 +1021,7 @@ async def _dispatch_mcp(
              outcome="invalid_request", client_ip=client_ip)
         return _jsonrpc_error(msg_id, -32603, "Internal error."), method, "/api/phoenix-mcp", "invalid_request"
     finally:
+        requested_device.reset(device_context)
         dispatch_progress.reset(progress_context)
         if context is not None:
             policy_version.reset(context)
@@ -1259,7 +1280,7 @@ async def _dispatch_mcp_authorized(
         name = params.get("name", "")
         if access_key.pass_through:
             try:
-                api_inst = await _get_ha_assist_api(hass)
+                api_inst = await _get_ha_assist_api(hass, readable_device_id(hass, access_key, requested_device.get()))
                 expected_name = f"Default prompt for Home Assistant {api_inst.api.name}"
                 if name != expected_name:
                     _log(data, access_key, request_id=request_id, method="prompts/get",
@@ -1285,6 +1306,8 @@ async def _dispatch_mcp_authorized(
                      resource="/api/phoenix-mcp", outcome="denied", client_ip=client_ip)
                 return _jsonrpc_error(msg_id, -32602, "Unknown prompt."), "prompts/get", "/api/phoenix-mcp", "denied"
             prompt_text = _UNTRUSTED_DATA_BOUNDARY + "\n\n" + _build_context_plain(access_key, hass)
+            if area_line := area_prompt_line(device_area(hass, access_key, requested_device.get())):
+                prompt_text += "\n\n" + area_line
             resp = _jsonrpc_result(msg_id, {
                 "description": "Describes the Home Assistant entities and capabilities accessible to this access key",
                 "messages": [{"role": "user", "content": {"type": "text", "text": prompt_text}}],

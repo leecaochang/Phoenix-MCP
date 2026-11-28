@@ -47,7 +47,7 @@ from ..tool_common import (
 from ..request_authority import _approved_exec_ctx, write_boundary
 from ..tool_contracts import normalize_tool_args
 from .discovery import _registry_relationships_preview, _safe_repair_text
-from .flow_driver import async_flow_strings, async_inspect_flow, inspect_mode, stored_strings
+from .flow_driver import async_ending_text, async_flow_strings, async_inspect_flow, inspect_mode, stored_strings
 from .integration_reconfigure import (
     async_run_reconfigure_flow, MENU_CHOICE_BUDGET,
     STATUS_APPLY_FAILED as RECONFIGURE_APPLY_FAILED,
@@ -997,6 +997,10 @@ async def _execute_reconfigure_integration(
         "details": redact_structure(flow_result.details),
         "automatic_rollback": False,
     }
+    if (flow_text := await async_ending_text(
+            hass, flow_result.ended, entry.domain, "config", f"component.{entry.domain}.config.",
+            stored_strings([entry.data, entry.options]), lambda text: _safe_repair_text(text, access_key, hass))) is not None:
+        body["flow_text"] = flow_text
     if identity.cross_domain_coowners:
         body["cross_domain_coowners"] = identity.cross_domain_coowners
         body["warning"] = (

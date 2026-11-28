@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.agentEndpoints", "title": "智慧體端點", "parent": "topic.adminApi", "order": 60, "keywords": ["MCP 端點", "JSON-RPC", "智慧體 API", "phx_", "Streamable HTTP"], "sectionKeywords": { "routes": ["405", "尾隨斜線", "緊急停止開關"], "oauth": ["OAuth", "PKCE", "well-known", "權杖端點", "重新整理權杖", "phxo_", "phxr_", "Client ID Metadata Document"], "bearer": ["Authorization", "Bearer", "401", "WWW-Authenticate", "未授權", "建議"], "origin": ["Origin", "瀏覽器", "403", "CORS"], "mcp": ["POST", "JSON-RPC", "批次", "-32700", "-32600", "-32601", "SSE", "text/event-stream", "協定版本", "2026-07-28", "2025-03-26"], "sessions": ["Mcp-Session-Id", "舊版", "工作階段限制", "initialize"], "end-session": ["DELETE", "關閉工作階段"], "context": ["內容文件", "format=json", "實體"], "skill": ["SKILL.md", "技能指南", "Markdown"], "skill-mcp": ["skills/list", "skills/get", "resources/read", "skill://", "io.modelcontextprotocol/skills", "技能擴充", "摘要", "sha256"], "rate-limit": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After", "429", "rate_limited", "突發"] } }
+{ "id": "topic.agentEndpoints", "title": "智慧體端點", "parent": "topic.adminApi", "order": 60, "keywords": ["MCP 端點", "JSON-RPC", "智慧體 API", "phx_", "Streamable HTTP"], "sectionKeywords": { "routes": ["405", "尾隨斜線", "緊急停止開關"], "oauth": ["OAuth", "PKCE", "well-known", "權杖端點", "重新整理權杖", "phxo_", "phxr_", "Client ID Metadata Document"], "bearer": ["Authorization", "Bearer", "401", "WWW-Authenticate", "未授權", "建議"], "origin": ["Origin", "瀏覽器", "403", "CORS"], "mcp": ["POST", "JSON-RPC", "批次", "-32700", "-32600", "-32601", "SSE", "text/event-stream", "協定版本", "2026-07-28", "2025-03-26"], "sessions": ["Mcp-Session-Id", "舊版", "工作階段限制", "initialize"], "end-session": ["DELETE", "關閉工作階段"], "context": ["內容文件", "format=json", "實體"], "skill": ["SKILL.md", "技能指南", "Markdown"], "skill-mcp": ["skills/list", "skills/get", "resources/read", "skill://", "io.modelcontextprotocol/skills", "技能擴充", "摘要", "sha256"], "device": ["Home-Assistant-Device-Id", "io.home-assistant/device_id", "裝置 ID", "_meta", "區域"], "rate-limit": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After", "429", "rate_limited", "突發"] } }
 ---
 智慧體使用 Phoenix 存取金鑰（`phx_...`）透過這些路由存取 Phoenix，而不是 Home Assistant 權杖。本頁面向建置或檢查 MCP 用戶端的開發者。
 
@@ -138,6 +138,17 @@ Phoenix 在執行前會按整個批次計入速率限制。當剩餘限制太少
 |---|---|---|
 | 400 | `invalid_request` | 缺少 `Mcp-Session-Id` 標頭。 |
 | 404 | `not_found` | 工作階段不存在、已過期或屬於另一個金鑰。 |
+
+### 發出請求的裝置 {#device}
+
+應用程式可以指明它所代表的 Home Assistant 裝置，與使用 Home Assistant 自帶 MCP 伺服器時相同。在 `Home-Assistant-Device-Id` 標頭中傳送裝置 ID，或放在請求的 `_meta` 中的 `io.home-assistant/device_id` 下。如果兩者都傳送，以 `_meta` 中的值為準。`_meta` 中的 `null` 表示沒有裝置。
+
+如果金鑰能讀取該裝置，Phoenix 會以兩種方式使用它的區域：
+
+- 如果 `intent__HassTurnOn` 等內建命令使用的名稱由兩個實體共用，命令會作用於該區域中的那個實體。如果命令要等你核准，核准後它仍使用該區域。
+- 對 `initialize`、`server/discover` 和 `prompts/get` 的回覆會告訴智慧體：命令沒有指明區域時（例如「打開燈」），使用該裝置的區域。
+
+如果裝置未知、金鑰無法讀取它，或 ID 格式不正確，Phoenix 會當作沒有傳送裝置。
 
 ## 內容 {#context}
 

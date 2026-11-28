@@ -4418,7 +4418,7 @@
       "whyLeftOver": "Helpers en scripts blijven vaak over van een automatisering of dashboard dat is verwijderd.",
       "whyRestarts": "Vaak herstarten komt meestal door configuratiewijzigingen, updates of crashes.",
       "problemExposureWwwUnused": {
-        "one": "Bevat {file_count} bestand waar niets in Home Assistant naar linkt en dat iedereen zonder aanmelden kan downloaden",
+        "one": "Bevat {count} bestand waar niets in Home Assistant naar linkt en dat iedereen zonder aanmelden kan downloaden",
         "other": "Bevat {file_count} bestanden waar niets in Home Assistant naar linkt en die iedereen zonder aanmelden kan downloaden"
       },
       "problemExposureWwwUnusedGroup": "Bevat bestanden waar niets in Home Assistant naar linkt en die iedereen zonder aanmelden kan downloaden",

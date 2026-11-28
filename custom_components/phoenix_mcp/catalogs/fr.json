@@ -4331,7 +4331,7 @@
       "whyLeftOver": "Les entrées et les scripts restent souvent d'une automatisation ou d'un tableau de bord qui a été supprimé.",
       "whyRestarts": "Les redémarrages fréquents viennent généralement de modifications de configuration, de mises à jour ou de plantages.",
       "problemExposureWwwUnused": {
-        "one": "Contient {file_count} fichier vers lequel rien dans Home Assistant ne pointe et que n'importe qui peut télécharger sans connexion",
+        "one": "Contient {count} fichier vers lequel rien dans Home Assistant ne pointe et que n'importe qui peut télécharger sans connexion",
         "other": "Contient {file_count} fichiers vers lesquels rien dans Home Assistant ne pointe et que n'importe qui peut télécharger sans connexion"
       },
       "problemExposureWwwUnusedGroup": "Contient des fichiers vers lesquels rien dans Home Assistant ne pointe et que n'importe qui peut télécharger sans connexion",

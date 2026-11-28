@@ -6103,7 +6103,7 @@
   },
   {
    "name": "validate_automation_or_script",
-   "description": "Validate an automation or script config without saving it. Returns structural validity plus, for each referenced entity, whether it is accessible to this access key (entities outside the access key's scope are reported as inaccessible and not visible). warnings name an unregistered service and a target its service, trigger or condition does not apply to. Its templates are first compiled and trial-rendered in a separate, time-limited worker, and refused if they exceed its limits. Decouples the schema check from committing the write.",
+   "description": "Validate an automation or script config without saving it. Returns structural validity plus, for each referenced entity, whether it is accessible to this access key (entities outside the access key's scope are reported as inaccessible and not visible). warnings name an unregistered service, a target its service, trigger or condition does not apply to, and a template trigger or condition a native one expresses, with that native form. Its templates are first compiled and trial-rendered in a separate, time-limited worker, and refused if they exceed its limits. Decouples the schema check from committing the write.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -7069,7 +7069,7 @@
      },
      "inspect": {
       "type": "boolean",
-      "description": "True to see the flow's first step (fields, labels, help or menu) without submitting or approval; send no config."
+      "description": "True to see the flow's first step (fields, labels, help, option labels and submit label, or menu) without submitting or approval; send no config."
      },
      "config": {
       "type": "object",
@@ -7131,7 +7131,7 @@
      },
      "inspect": {
       "type": "boolean",
-      "description": "True to see the flow's first step (fields, labels, help or menu) without submitting or approval; send no config."
+      "description": "True to see the flow's first step (fields, labels, help, option labels and submit label, or menu) without submitting or approval; send no config."
      },
      "config": {
       "type": "object",
@@ -7184,7 +7184,7 @@
      },
      "inspect": {
       "type": "boolean",
-      "description": "True to see the flow's first step (fields, labels, help or menu) without submitting or approval; send no config."
+      "description": "True to see the flow's first step (fields, labels, help, option labels and submit label, or menu) without submitting or approval; send no config."
      },
      "config": {
       "type": "object",

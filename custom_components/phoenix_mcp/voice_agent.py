@@ -29,6 +29,7 @@ from .catalog_text import LocalizedReason, spoken_sentences, voice_text
 from .const import DOMAIN, VOICE_MAX_SPOKEN_CHARS
 from .helpers import instance_base_url as _base_url
 from .home_companion import is_companion
+from .device_hint import speaking_for
 from .household_authority import household_scope
 from .llm.accounts import _get_secret_store
 from .llm.factory import build_provider
@@ -131,11 +132,12 @@ async def async_voice_answer(
 
     try:
         async with household_scope(hass, context):
-            return await _async_voice_answer(
-                hass, data, user_text, include_review_hint=include_review_hint,
-                language=language, satellite_id=satellite_id, device_id=device_id,
-                conversation_id=conversation_id,
-            )
+            with speaking_for(device_id):
+                return await _async_voice_answer(
+                    hass, data, user_text, include_review_hint=include_review_hint,
+                    language=language, satellite_id=satellite_id, device_id=device_id,
+                    conversation_id=conversation_id,
+                )
     except AuthorityChangedError:
         return voice_text(language, "access_key_unavailable")
 

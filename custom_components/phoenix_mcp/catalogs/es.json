@@ -4331,7 +4331,7 @@
       "whyLeftOver": "Los ayudantes y los scripts suelen quedar de una automatización o un panel que se eliminó.",
       "whyRestarts": "Los reinicios frecuentes suelen deberse a cambios de configuración, actualizaciones o bloqueos.",
       "problemExposureWwwUnused": {
-        "one": "Contiene {file_count} archivo al que nada en Home Assistant enlaza y que cualquiera puede descargar sin iniciar sesión",
+        "one": "Contiene {count} archivo al que nada en Home Assistant enlaza y que cualquiera puede descargar sin iniciar sesión",
         "other": "Contiene {file_count} archivos a los que nada en Home Assistant enlaza y que cualquiera puede descargar sin iniciar sesión"
       },
       "problemExposureWwwUnusedGroup": "Contiene archivos a los que nada en Home Assistant enlaza y que cualquiera puede descargar sin iniciar sesión",

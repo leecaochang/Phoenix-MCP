@@ -4337,7 +4337,7 @@
       "whyLeftOver": "Hjælpere og scripts er ofte rester fra en automatisering eller et betjeningspanel, der er blevet slettet.",
       "whyRestarts": "Hyppige genstarter skyldes som regel konfigurationsændringer, opdateringer eller nedbrud.",
       "problemExposureWwwUnused": {
-        "one": "Indeholder {file_count} fil, som intet i Home Assistant linker til, og som alle kan hente uden at logge ind",
+        "one": "Indeholder {count} fil, som intet i Home Assistant linker til, og som alle kan hente uden at logge ind",
         "other": "Indeholder {file_count} filer, som intet i Home Assistant linker til, og som alle kan hente uden at logge ind"
       },
       "problemExposureWwwUnusedGroup": "Indeholder filer, som intet i Home Assistant linker til, og som alle kan hente uden at logge ind",

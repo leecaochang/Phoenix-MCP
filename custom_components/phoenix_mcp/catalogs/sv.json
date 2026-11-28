@@ -4337,7 +4337,7 @@
       "whyLeftOver": "Hjälpare och skript blir ofta kvar efter en automation eller kontrollpanel som har tagits bort.",
       "whyRestarts": "Täta omstarter beror oftast på konfigurationsändringar, uppdateringar eller krascher.",
       "problemExposureWwwUnused": {
-        "one": "Innehåller {file_count} fil som inget i Home Assistant länkar till och som vem som helst kan ladda ner utan inloggning",
+        "one": "Innehåller {count} fil som inget i Home Assistant länkar till och som vem som helst kan ladda ner utan inloggning",
         "other": "Innehåller {file_count} filer som inget i Home Assistant länkar till och som vem som helst kan ladda ner utan inloggning"
       },
       "problemExposureWwwUnusedGroup": "Innehåller filer som inget i Home Assistant länkar till och som vem som helst kan ladda ner utan inloggning",

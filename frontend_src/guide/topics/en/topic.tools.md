@@ -37,6 +37,10 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 Agents turn things on and off, set lights, fans, climate, covers, and volume, control media and vacuums, and cancel timers. These are the same commands Home Assistant's own assistant uses. Every target needs Write in the tree.
 
+Assist and the Voice Agent tell Phoenix which device, such as a voice satellite, heard the request. An external app can name its device too: see [Agent Endpoints](guide:topic.agentEndpoints#device).
+
+If the key can read that device and two entities share a name, a command using it acts on the one in the device's area. Phoenix also tells the agent the area.
+
 Locks, alarms, covers, and valves also need {{label:caps.cap_physical_control.label}}. So does any other action that reaches one, such as an integration's own unlock action. A raw device command such as `zwave_js.set_value` needs it too, whichever entity it names. On Confirm, a command that includes one waits for your approval. On Deny, the agent can't control them.
 
 A raw Z-Wave or ISY command works on the whole device. The agent needs Write on everything the device can operate, such as its locks, lights, and switches. MESA checks every entity of the device. A Z-Wave multicast with `broadcast` on is refused, because it reaches every device on the network.
@@ -148,6 +152,8 @@ An automation runs as Home Assistant, not as the agent. Its actions aren't limit
 - A new automation or script can't take an ID a package already uses.
 - Listing them needs {{label:caps.cap_registry_read.label}}, and shows only those whose entity the key can read.
 - Blueprints need {{label:caps.cap_blueprint_write.label}} plus the capability for the blueprint's kind, automation or script.
+- When an agent checks or saves an automation or script, Phoenix tells it about a template trigger or condition that doesn't need a template. Phoenix leaves the template as written.
+- In those cases, a state, numeric state, or time trigger does the same job as the template trigger. A state or numeric state condition does the same job as the template condition.
 
 Allowed by: [{{label:caps.cap_automation_write.label}}](guide:window.capabilities#automation-write), [{{label:caps.cap_script_write.label}}](guide:window.capabilities#script-write), [{{label:caps.cap_blueprint_write.label}}](guide:window.capabilities#blueprint-write)
 
@@ -303,7 +309,9 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 - Subentries and repair fixes always wait for your approval. An AI agent subentry's settings decide which tools it gets. A fix runs the integration's own code.
 - Some fixes and subentries include a step Home Assistant runs by itself, such as a migration. Phoenix waits up to 2 minutes for it. A step still running after that carries on, and Phoenix reports the change as unfinished.
 - Phoenix can't run a step that opens a sign-in page. Finish that step in Home Assistant.
-- Before asking, an agent can look at the first form of a reconfiguration, subentry, or fix without your approval. It sees the fields and their labels, not the stored settings, and nothing is submitted.
+- Before it asks to make a change, an agent can open the first form of a reconfiguration, subentry, or fix without your approval. Phoenix doesn't submit the form.
+- In that form, the agent sees the fields, their labels, the names of a list's choices, and the button text, but not the stored settings.
+- If Home Assistant stops a reconfiguration, subentry, or fix, the agent gets Home Assistant's message, such as "Device is already configured". The same goes for creating a helper or changing its settings.
 - {{label:caps.cap_registry_write.label}} renames entities and devices. It also changes entity IDs, areas, floors, labels, categories, and the unit and decimals a sensor shows. The `recorder.purge_entities` action needs it too, because that action deletes history.
 - {{label:caps.cap_statistics_write.label}} adjusts a statistic's sum to remove the spike a replaced or reset meter leaves. If Home Assistant reports an issue for a statistic, it also deletes the statistic or gives it the entity's new unit.
 - With {{label:caps.cap_registry_write.label}}, one request can hide, show, enable, disable, label, or categorize up to 500 entities. If it needs approval, one approval covers them all. Phoenix checks each entity separately, so one it can't change doesn't stop the rest.

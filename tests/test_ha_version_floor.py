@@ -78,11 +78,18 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "PLATFORM_SCHEMA": "0.0.0",
     },
     "homeassistant.components.frontend": {
+        # Present in the 2026.7.0 floor stack (HassKey since 2024.6.0).
+        "DATA_THEMES": "0.0.0",
         "add_extra_js_url": "0.0.0",
         "async_register_built_in_panel": "0.0.0",
         "async_remove_panel": "0.0.0",
         # Verified absent in 2024.6.0, present in 2024.7.0.
         "remove_extra_js_url": "2024.7.0",
+    },
+    "homeassistant.components.lovelace.const": {
+        "ConfigNotFound": "0.0.0",
+        # Verified absent in 2025.1.4 and present in 2025.2.0.
+        "LOVELACE_DATA": "2025.2.0",
     },
     "homeassistant.components.http": {
         "HomeAssistantView": "0.0.0",

@@ -4278,7 +4278,7 @@
       "analyzingPatience": "Please be patient.",
       "backgroundLabel": "Background:",
       "problemExposureWwwUnused": {
-        "one": "Holds {file_count} file that nothing in Home Assistant links to and that anyone can download without signing in",
+        "one": "Holds {count} file that nothing in Home Assistant links to and that anyone can download without signing in",
         "other": "Holds {file_count} files that nothing in Home Assistant links to and that anyone can download without signing in"
       },
       "problemExposureWwwUnusedGroup": "Holds files that nothing in Home Assistant links to and that anyone can download without signing in",
