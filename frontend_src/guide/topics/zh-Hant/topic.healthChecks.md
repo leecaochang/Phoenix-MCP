@@ -13,6 +13,8 @@
 
 開啟{{label:health.sectionOutside}}後，Phoenix 還會檢查自訂整合所用的套件是否有已知漏洞，並指出修正它們的版本。
 
+如果其中某個套件是已知的惡意軟體，該發現的等級為{{label:health.severityHigh}}，並把惡意軟體公告列在最前面。更新該套件沒有用。請依照發現中的步驟操作，最後一步是變更 Home Assistant 保存的密碼和權杖。
+
 同樣的外部查詢還會對照 HACS 已移除存放庫清單，檢查你手動安裝的自訂整合。Marketplace 和 HACS 已經會檢查它們自己安裝的內容。Phoenix 透過資訊清單中的 GitHub 連結找到每個整合的存放庫。如果某個整合沒有 GitHub 連結，掃描會把它列為未檢查。
 
 ## {{label:health.sectionReferences}} {#broken-references}

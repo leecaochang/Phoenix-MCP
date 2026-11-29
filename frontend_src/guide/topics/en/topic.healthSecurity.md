@@ -22,6 +22,10 @@ Phoenix also reports `www` files that nothing in Home Assistant links to, such a
 
 Home Assistant 2026.12 and later record each use of a long-lived access token. On earlier versions, Phoenix can't tell whether a token is unused or used from outside your home network. It counts these tokens as {{label:health.coverageNotCheckedLabel}}.
 
+{{label:health.sectionCoreChanges}} also reports dashboard resources, extra frontend modules set in `configuration.yaml`, and custom panels that load code from another site. That code can do anything the person viewing the page can do.
+
+If the address doesn't name a fixed version, or uses plain HTTP, the code can change without anyone at home touching it. That finding ranks {{label:health.severityMedium}}, and one whose address names a fixed version over HTTPS ranks {{label:health.severityLow}}. The finding shows the address without any user name, password, or query string.
+
 Phoenix looks for an uptime monitor only among your integrations and configuration files. If you use a monitoring service that appears in neither, select **{{label:health.ignore}}** on the finding about an uptime monitor.
 
 ## Apps and custom integrations {#apps}

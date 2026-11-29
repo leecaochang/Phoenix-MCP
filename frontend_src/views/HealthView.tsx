@@ -199,6 +199,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   phoenix_oauth_unused: "health.problemPhoenixOauthUnused",
   phoenix_mesa_off: "health.problemPhoenixMesaOff",
   package_vulnerable: "health.problemPackageVulnerable",
+  package_malicious: "health.problemPackageMalicious",
   app_unprotected_powers: "health.problemAppUnprotectedPowers",
   app_unprotected: "health.problemAppUnprotected",
   app_supervisor_admin: "health.problemAppSupervisorAdmin",
@@ -209,6 +210,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   integration_auth_provider: "health.problemIntegrationAuthProvider",
   integration_http_middleware: "health.problemIntegrationHttpMiddleware",
   integration_patches_core: "health.problemIntegrationPatchesCore",
+  frontend_code_remote: "health.problemFrontendCodeRemote",
   store_removed: "health.problemStoreRemoved",
   store_removed_critical: "health.problemStoreRemovedCritical",
   integration_alert: "health.problemIntegrationAlert",
@@ -289,6 +291,8 @@ const PROBLEM_GROUP_KEYS: Record<string, string> = {
   phoenix_key_unused: "health.problemPhoenixKeyUnusedGroup",
   phoenix_oauth_unused: "health.problemPhoenixOauthUnusedGroup",
   package_vulnerable: "health.problemPackageVulnerableGroup",
+  package_malicious: "health.problemPackageMaliciousGroup",
+  frontend_code_remote: "health.problemFrontendCodeRemoteGroup",
   helper_unused: "health.problemHelperUnusedGroup",
   script_unused: "health.problemScriptUnusedGroup",
   thread_preferred_unseen: "health.problemThreadPreferredUnseenGroup",
@@ -458,6 +462,9 @@ const MANUAL_KEYS: Record<string, string> = {
   phoenix_oauth_revoke: "health.manualPhoenixOauthRevoke",
   phoenix_mesa_on: "health.manualPhoenixMesaOn",
   update_custom_integration: "health.manualUpdateCustomIntegration",
+  remove_malicious_package: "health.manualRemoveMaliciousPackage",
+  remote_code_resource: "health.manualRemoteCodeResource",
+  remote_code_yaml: "health.manualRemoteCodeYaml",
   forwarded_headers: "health.manualForwardedHeaders",
   review_app: "health.manualReviewApp",
   app_port: "health.manualAppPort",
@@ -1397,6 +1404,10 @@ function haPath(finding: HealthFinding): string | null {
     // The app's own page, as the running Home Assistant routes it (it moved between versions).
     const page = finding.evidence?.page;
     return isHaPath(page) ? page : null;
+  }
+  if (finding.section === "core_changes" && finding.object_kind === "frontend_code") {
+    // A stored dashboard resource is changed in Settings; a module or panel only in configuration.yaml.
+    return finding.manual === "remote_code_resource" ? "/config/lovelace/resources" : null;
   }
   if (finding.section === "core_changes") return `/config/integrations/integration/${id}`;
   if (finding.section === "notices") {

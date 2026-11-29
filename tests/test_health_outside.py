@@ -230,3 +230,94 @@ async def test_a_vulnerable_package_is_one_finding_and_an_unanswered_one_not_che
         ("package_vulnerable", "requests 2.25.0", "high", {"count": 1})]
     assert found[0].evidence == {"integrations": ["My Cloud"], "advisories": ["GHSA-b: Remote code"], "fixed_in": "2.31.0"}
     assert (covers["outside"].checked, covers["outside"].not_checked) == (1, 1)
+
+
+@pytest.mark.parametrize(("vector", "score"), [
+    ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:H/A:N", 8.6),
+    ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", 9.8),
+    ("CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:L/I:L/A:N", 6.4),
+    ("CVSS:3.0/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N", 5.5),
+    ("CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N", 3.1),
+    ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N", 0.0),
+    ("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N", None),
+    ("CVSS:3.1/AV:N/AC:L", None),
+    ("CVSS:3.1/AV:X/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", None),
+])
+def test_cvss_3_vectors_score_as_first_s_calculator(vector, score):
+    assert outside.cvss3_score(vector) == score
+
+
+@pytest.mark.parametrize(("severity", "expected"), [
+    ([{"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:H/A:N"},
+      {"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N"}], "high"),
+    ([{"type": "CVSS_V3", "score": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"}], "medium"),
+    ([{"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N"}], "low"),
+    ([{"type": "CVSS_V4", "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"}], "medium"),
+    ([], "medium"),
+])
+def test_a_record_without_a_label_ranks_by_its_cvss_3_score(severity, expected):
+    found = outside.advisories([{"id": "PYSEC-2024-154", "summary": "Crypto miner", "severity": severity}])
+    assert found[0]["severity"] == expected and found[0]["malicious"] is False
+
+
+def test_github_s_label_wins_over_the_score():
+    found = outside.advisories([{"id": "GHSA-x", "database_specific": {"severity": "LOW"},
+                                 "severity": [{"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}]}])
+    assert found[0]["severity"] == "low"
+
+
+def test_malware_is_high_first_and_keeps_its_mark_through_a_merge():
+    vulns = [
+        {"id": "GHSA-crit", "summary": "Remote code", "database_specific": {"severity": "CRITICAL"}},
+        # The GitHub copy comes first and keeps the id, but the malware record it aliases marks it.
+        {"id": "GHSA-jxr6", "aliases": ["MAL-2025-6794"], "summary": "Malicious code in ultralytics",
+         "database_specific": {"severity": "LOW"},
+         "affected": [{"ranges": [{"events": [{"introduced": "8.3.41"}, {"fixed": "8.3.42"}]}]}]},
+        {"id": "MAL-2025-6794", "aliases": ["GHSA-jxr6", "PYSEC-2025-72"], "summary": "malware copy"},
+        {"id": "PYSEC-2025-72", "aliases": ["MAL-2025-6794"], "summary": "pypi copy",
+         "affected": [{"ranges": [{"events": [{"fixed": "8.3.43"}]}]}]},
+    ]
+    found = outside.advisories(vulns)
+    assert [(item["id"], item["severity"], item["malicious"]) for item in found] == [
+        ("GHSA-jxr6", "high", True), ("GHSA-crit", "high", False)]
+    assert found[0]["summary"] == "Malicious code in ultralytics" and found[0]["fixed"] == ["8.3.42", "8.3.43"]
+
+
+def test_a_malware_record_alone_is_high():
+    found = outside.advisories([{"id": "MAL-2025-6794", "summary": "Malicious code"}])
+    assert (found[0]["severity"], found[0]["malicious"]) == ("high", True)
+
+
+def test_a_record_naming_two_groups_joins_them():
+    found = outside.advisories([
+        {"id": "A", "summary": "first", "database_specific": {"severity": "LOW"}},
+        {"id": "B", "summary": "second", "database_specific": {"severity": "HIGH"}},
+        {"id": "C", "aliases": ["A", "B"], "summary": "both"},
+    ])
+    assert [(item["id"], item["severity"]) for item in found] == [("A", "high")]
+
+
+async def test_a_malicious_package_is_its_own_finding_with_removal_advice(hass: HomeAssistant, monkeypatch):
+    monkeypatch.setattr(outside, "async_get_custom_components", AsyncMock(return_value={
+        "vision": SimpleNamespace(name="Vision", requirements=["ultralytics==8.3.41"])}))
+    monkeypatch.setattr(outside, "_installed_packages", lambda requirements: [
+        outside.Package("ultralytics", "8.3.41", ["Vision"]), outside.Package("requests", "2.25.0", ["Vision"])])
+
+    async def osv(_hass, package):
+        if package.name == "requests":
+            return outside.advisories([{"id": "GHSA-b", "summary": "Leak", "database_specific": {"severity": "MODERATE"},
+                                        "affected": [{"ranges": [{"events": [{"fixed": "2.31.0"}]}]}]}])
+        return outside.advisories([
+            *[{"id": f"GHSA-{n}", "summary": f"Bug {n}", "database_specific": {"severity": "CRITICAL"}} for n in range(6)],
+            {"id": "MAL-2025-6794", "summary": "Malicious code", "affected": [{"ranges": [{"events": [{"fixed": "8.3.42"}]}]}]},
+        ])
+
+    monkeypatch.setattr(outside, "_osv", osv)
+    ctx = SimpleNamespace(hass=hass, cover=lambda name: Coverage(), excluded_integration=lambda domain: False)
+    found = {f.object_id: f for f in await outside.vulnerable_packages(ctx)}
+    bad = found["ultralytics"]
+    assert (bad.problem, bad.severity, bad.manual, bad.params) == ("package_malicious", "high", "remove_malicious_package",
+                                                                   {"count": 7})
+    # Shown first though six critical advisories would fill the list; no version fixes malware that ran.
+    assert bad.evidence["advisories"][0] == "MAL-2025-6794: Malicious code" and "fixed_in" not in bad.evidence
+    assert (found["requests"].problem, found["requests"].manual) == ("package_vulnerable", "update_custom_integration")

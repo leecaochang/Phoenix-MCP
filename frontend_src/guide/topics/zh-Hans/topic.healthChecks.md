@@ -13,6 +13,8 @@
 
 开启“{{label:health.sectionOutside}}”后，Phoenix 还会检查自定义集成所用的软件包是否有已知漏洞，并指出修复它们的版本。
 
+如果其中某个软件包是已知的恶意软件，该发现的级别为{{label:health.severityHigh}}，并把恶意软件公告列在最前面。更新该软件包没有用。请按照发现中的步骤操作，最后一步是更改 Home Assistant 保存的密码和令牌。
+
 同样的外部查询还会对照 HACS 已移除存储库列表，检查你手动安装的自定义集成。Marketplace 和 HACS 已经会检查它们自己安装的内容。Phoenix 通过清单中的 GitHub 链接找到每个集成的存储库。如果某个集成没有 GitHub 链接，扫描会把它列为未检查。
 
 ## {{label:health.sectionReferences}} {#broken-references}

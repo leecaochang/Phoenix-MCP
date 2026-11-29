@@ -22,6 +22,10 @@
 
 Home Assistant 2026.12 及更高版本会记录长期访问令牌的每次使用。在更早的版本中，Phoenix 无法判断令牌是否未使用或曾从家庭网络外使用。它将这些令牌计为{{label:health.coverageNotCheckedLabel}}。
 
+“{{label:health.sectionCoreChanges}}”还会报告从其他网站加载代码的仪表盘资源、在 `configuration.yaml` 中设置的额外前端模块和自定义面板。这些代码能做查看该页面的人能做的任何事。
+
+如果地址没有指定固定版本，或使用普通 HTTP，即使家里没有人改动，代码也可能发生变化。这样的发现级别为{{label:health.severityMedium}}；地址通过 HTTPS 指定了固定版本的，级别为{{label:health.severityLow}}。发现中显示的地址不含任何用户名、密码或查询字符串。
+
 Phoenix 只在你的集成和配置文件中查找在线监控。如果你使用的监控服务在两处都没有出现，请在有关在线监控的发现上选择 **{{label:health.ignore}}**。
 
 ## 应用和自定义集成 {#apps}

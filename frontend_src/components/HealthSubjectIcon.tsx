@@ -127,6 +127,7 @@ const KIND_MDI: Record<string, string> = {
   dashboard: "mdi:view-dashboard", statistic: "mdi:chart-line", repair: "mdi:wrench", logger: "mdi:text-box-outline",
   user: "mdi:account", token: "mdi:key-variant", access_key: "mdi:key", package: "mdi:package-variant",
   file: "mdi:file-document-outline", system: "mdi:home-assistant", repository: "mdi:source-repository",
+  frontend_code: "mdi:web",
 };
 
 /** A Home Assistant element that takes its data as properties, which React would only set as attributes. */

@@ -15,6 +15,8 @@ With [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections) on,
 
 With {{label:health.sectionOutside}} on, Phoenix also checks the packages your custom integrations use for known vulnerabilities and names the version that fixes them.
 
+If one of those packages is known malware, the finding ranks {{label:health.severityHigh}} and lists the malware advisory first. Updating the package doesn't help. Follow the steps in the finding, which end with changing the passwords and tokens that Home Assistant holds.
+
 The same lookups check custom integrations you installed by hand against the HACS list of removed repositories. The Marketplace and HACS already check the ones they installed. Phoenix finds each integration's repository through the GitHub link in its manifest. If the manifest has no such link, Phoenix lists that integration as not checked.
 
 ## {{label:health.sectionReferences}} {#broken-references}

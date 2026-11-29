@@ -80,6 +80,15 @@ _TAG = re.compile(r"<[^>]+>")
 _REQUIREMENT = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 _GHSA_SEVERITY = {"CRITICAL": "high", "HIGH": "high", "MODERATE": "medium", "MEDIUM": "medium", "LOW": "low"}
 _RANK = {"high": 0, "medium": 1, "low": 2}
+# OSV's malicious-packages records: code written to do harm, not a mistake to update past.
+_MALWARE_PREFIX = "MAL-"
+# CVSS 3.x base metric weights (FIRST's specification, section 7.4); PR changes with the scope.
+_CVSS3_WEIGHTS: dict[str, dict[str, float]] = {
+    "AV": {"N": 0.85, "A": 0.62, "L": 0.55, "P": 0.2}, "AC": {"L": 0.77, "H": 0.44},
+    "UI": {"N": 0.85, "R": 0.62}, "C": {"H": 0.56, "L": 0.22, "N": 0.0},
+    "I": {"H": 0.56, "L": 0.22, "N": 0.0}, "A": {"H": 0.56, "L": 0.22, "N": 0.0},
+}
+_CVSS3_PRIVILEGES = {"U": {"N": 0.85, "L": 0.62, "H": 0.27}, "C": {"N": 0.85, "L": 0.68, "H": 0.5}}
 
 
 class OutsideError(Exception):
@@ -285,11 +294,55 @@ def _installed_packages(requirements: dict[str, list[str]]) -> list[Package]:
     return list(packages.values())[:MAX_PACKAGES]
 
 
+def _roundup(value: float) -> float:
+    """CVSS 3.1's Roundup: the smallest one-decimal number not below the value, free of float error."""
+    whole = round(value * 100_000)
+    return whole / 100_000.0 if whole % 10_000 == 0 else (whole // 10_000 + 1) / 10.0
+
+
+def cvss3_score(vector: str) -> float | None:
+    """The base score of a CVSS 3.0 or 3.1 vector string, or None when it is not one."""
+    parts = vector.split("/")
+    if not parts or not parts[0].startswith("CVSS:3"):
+        return None
+    metrics = dict(part.split(":", 1) for part in parts[1:] if ":" in part)
+    try:
+        scope = metrics["S"]
+        weights = {name: _CVSS3_WEIGHTS[name][metrics[name]] for name in _CVSS3_WEIGHTS}
+        privileges = _CVSS3_PRIVILEGES[scope][metrics["PR"]]
+    except KeyError:
+        return None
+    base = 1 - (1 - weights["C"]) * (1 - weights["I"]) * (1 - weights["A"])
+    impact = 6.42 * base if scope == "U" else 7.52 * (base - 0.029) - 3.25 * (base - 0.02) ** 15
+    if impact <= 0:
+        return 0.0
+    exploitability = 8.22 * weights["AV"] * weights["AC"] * privileges * weights["UI"]
+    total = impact + exploitability if scope == "U" else 1.08 * (impact + exploitability)
+    return _roundup(min(total, 10.0))
+
+
+def _cvss_severity(vuln: dict[str, Any]) -> str | None:
+    """The severity of the highest CVSS 3.x score a record gives, by CVSS's own bands."""
+    scores = [score for item in vuln.get("severity") or [] if isinstance(item, dict)
+              if (score := cvss3_score(str(item.get("score") or ""))) is not None]
+    if not scores:
+        return None
+    top = max(scores)
+    return "high" if top >= 7.0 else "medium" if top >= 4.0 else "low"
+
+
+def malicious(vuln: dict[str, Any]) -> bool:
+    """Whether OSV records this as a malicious package, under its own id or an alias."""
+    return any(str(name).startswith(_MALWARE_PREFIX) for name in [vuln.get("id"), *(vuln.get("aliases") or [])])
+
+
 def _severity(vuln: dict[str, Any]) -> str:
+    """Malware is High; else GitHub's label, else the record's CVSS 3.x score, else Medium."""
+    if malicious(vuln):
+        return "high"
     specific = vuln.get("database_specific")
-    if not isinstance(specific, dict):
-        specific = {}
-    return _GHSA_SEVERITY.get(str(specific.get("severity") or "").upper(), "medium")
+    label = str(specific.get("severity") or "").upper() if isinstance(specific, dict) else ""
+    return _GHSA_SEVERITY.get(label) or _cvss_severity(vuln) or "medium"
 
 
 def _fixed(vuln: dict[str, Any]) -> list[str]:
@@ -303,19 +356,41 @@ def _version_key(version: str) -> tuple[Any, ...]:
 
 
 def advisories(vulns: list[Any]) -> list[dict[str, Any]]:
-    """One advisory per vulnerability: OSV lists a GitHub advisory and its PyPI copy separately."""
-    seen: set[str] = set()
-    out = []
+    """One advisory per vulnerability, malware first, then by severity.
+
+    OSV lists one vulnerability under several records (a GitHub advisory, its PyPI copy, a malware
+    record): they merge into the first one's id and summary, keeping the strongest severity, the
+    malware mark and every fixed version.
+    """
+    merged: list[dict[str, Any]] = []
+    owner: dict[str, dict[str, Any]] = {}
     for vuln in vulns:
         if not isinstance(vuln, dict) or vuln.get("withdrawn"):
             continue
         names = {str(vuln.get("id"))} | {str(alias) for alias in vuln.get("aliases") or []}
-        if names & seen:
-            continue
-        seen |= names
-        out.append({"id": str(vuln.get("id")), "summary": _text(str(vuln.get("summary") or ""))[:160],
-                    "severity": _severity(vuln), "fixed": _fixed(vuln)})
-    out.sort(key=lambda item: (_RANK[str(item["severity"])], str(item["id"])))
+        touched = {id(owner[name]) for name in names if name in owner}
+        # The earliest record's group keeps its id and summary.
+        groups = [item for item in merged if id(item) in touched]
+        item = groups[0] if groups else None
+        if item is None:
+            item = {"id": str(vuln.get("id")), "summary": _text(str(vuln.get("summary") or ""))[:160],
+                    "severity": "low", "fixed": [], "malicious": False, "_names": set()}
+            merged.append(item)
+        for other in groups[1:]:
+            # A record aliasing two groups joins them.
+            item["_names"] |= other["_names"]
+            item["fixed"] += other["fixed"]
+            item["malicious"] |= other["malicious"]
+            item["severity"] = min(item["severity"], other["severity"], key=_RANK.__getitem__)
+            merged[:] = [kept for kept in merged if kept is not other]
+        item["_names"] |= names
+        item["fixed"] += [version for version in _fixed(vuln) if version not in item["fixed"]]
+        item["malicious"] |= malicious(vuln)
+        item["severity"] = min(item["severity"], _severity(vuln), key=_RANK.__getitem__)
+        for name in item["_names"]:
+            owner[name] = item
+    out = [{key: value for key, value in item.items() if key != "_names"} for item in merged]
+    out.sort(key=lambda item: (not item["malicious"], _RANK[str(item["severity"])], str(item["id"])))
     return out
 
 
@@ -356,11 +431,14 @@ async def vulnerable_packages(ctx: ScanContext) -> list[Finding]:
         if not found:
             continue
         fixed = sorted({version for item in found for version in item["fixed"]}, key=_version_key)
+        # Malware already ran: a later version undoes nothing, so it is removed and the home's
+        # credentials changed. A fixed version is still named, as the record gives it.
+        malware = found[0]["malicious"]
         findings.append(Finding(
-            OUTSIDE, "package_vulnerable", found[0]["severity"], "package", package.name,
-            f"{package.name} {package.version}", params={"count": len(found)},
+            OUTSIDE, "package_malicious" if malware else "package_vulnerable", found[0]["severity"], "package",
+            package.name, f"{package.name} {package.version}", params={"count": len(found)},
             evidence={"integrations": sorted(set(package.integrations)),
                       "advisories": [f"{item['id']}: {item['summary']}" for item in found[:_ADVISORIES_SHOWN]],
-                      **({"fixed_in": fixed[-1]} if fixed else {})},
-            manual="update_custom_integration"))
+                      **({"fixed_in": fixed[-1]} if fixed and not malware else {})},
+            manual="remove_malicious_package" if malware else "update_custom_integration"))
     return findings

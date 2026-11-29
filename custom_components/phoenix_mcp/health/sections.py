@@ -49,7 +49,7 @@ from .control import control_map
 from .findings import Finding
 from . import outside as outside_lookups
 from ..repair_text import async_exception_strings, async_issue_strings, exception_text, issue_text
-from . import apps as app_checks, core_changes as core_change_checks, notices as notice_checks, security
+from . import apps as app_checks, core_changes as core_change_checks, frontend_code, notices as notice_checks, security
 from .mesh import mesh as find_mesh_problems
 from .unused import unused as find_unused
 from .plausible import impossible_reading, stuck_reading
@@ -1373,8 +1373,9 @@ async def apps(ctx: ScanContext) -> list[Finding]:
 
 
 async def core_changes(ctx: ScanContext) -> list[Finding]:
-    """Security Checkup: custom integrations that replace parts of Home Assistant."""
-    return await core_change_checks.core_changes(ctx)
+    """Security Checkup: custom integrations that replace parts of Home Assistant, and code its pages
+    load from another site."""
+    return [*await core_change_checks.core_changes(ctx), *await frontend_code.remote_code(ctx)]
 
 
 async def phoenix(ctx: ScanContext) -> list[Finding]:
