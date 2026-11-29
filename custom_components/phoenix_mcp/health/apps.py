@@ -19,6 +19,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
 from ..component_guard import supervisor_client
+from ..policy_engine import devices_by_identifier
 from .context import ScanContext
 from .findings import Finding
 from .fixes import security_fix
@@ -48,8 +49,8 @@ def _page(hass: HomeAssistant, slug: str) -> str | None:
     The device's configuration URL follows the running Home Assistant's own routes, which moved
     from ``hassio/addon`` to ``config/app``; it is read rather than guessed.
     """
-    device = dr.async_get(hass).async_get_device(identifiers={("hassio", slug)})
-    url = device.configuration_url if device is not None else None
+    devices = devices_by_identifier(dr.async_get(hass), ("hassio", slug))
+    url = devices[0].configuration_url if devices else None
     prefix = "homeassistant://"
     return "/" + url[len(prefix):].lstrip("/") if isinstance(url, str) and url.startswith(prefix) else None
 

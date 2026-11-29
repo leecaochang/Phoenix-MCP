@@ -12,6 +12,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
@@ -147,3 +148,36 @@ def test_an_approved_fix_still_matches_with_the_keys_its_approval_added():
     assert health_call_refusal(scope, "set_device", {
         "device_id": "dev1", "area_id": "kitchen", "_device_mesa_fingerprint": "f"}) is None
     assert health_call_refusal(scope, "set_device", {"device_id": "dev1", "area_id": "kitchen", "_health_findings": ["hf_room"]})
+
+
+@pytest.mark.usefixtures("requires_child_devices")
+async def test_a_child_device_takes_its_parent_s_room_and_kind(hass: HomeAssistant, caplog):
+    """A child sits in its parent's area and is a service when its parent is, read without a deprecation."""
+    entry = MockConfigEntry(domain="garden_hub")
+    entry.add_to_hass(hass)
+    devices, entities = dr.async_get(hass), er.async_get(hass)
+    kitchen = ar.async_get(hass).async_get_or_create("Kitchen")
+
+    def main(name: str, **extra):
+        return devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("garden_hub", name)},
+                                           name=name, **extra)
+
+    def child(name: str, parent):
+        part = devices.async_get_or_create_child(config_entry_id=entry.entry_id, identifiers={("garden_hub", name)},
+                                                 name=name, parent_device_id=parent.id)
+        row = entities.async_get_or_create("sensor", "garden_hub", name, device_id=part.id, config_entry=entry,
+                                           original_device_class="power")
+        hass.states.async_set(row.entity_id, "5", {"unit_of_measurement": "W"})
+        return part
+
+    placed = main("Placed Strip")
+    devices.async_update_device(placed.id, area_id=kitchen.id)
+    child("Placed Outlet", placed)
+    child("Service Outlet", main("Weather Service", entry_type=DeviceEntryType.SERVICE))
+    loose = child("Loose Outlet", main("Loose Strip"))
+
+    with patch.object(tidy, "resolve_device_registry_access", return_value=Permission.READ):
+        found = await tidy.tidy(_ctx(hass))
+
+    assert [f.object_id for f in found if f.problem == "device_no_area"] == [loose.id]
+    assert "entry_type" not in caplog.text and "deprecated" not in caplog.text

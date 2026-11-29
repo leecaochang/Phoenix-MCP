@@ -20,6 +20,7 @@ from homeassistant.helpers import device_registry as dr
 
 from .const import DOMAIN
 from .access_key_store import access_key_name_slug
+from .policy_engine import devices_by_identifier
 
 if TYPE_CHECKING:
     from .data import PhoenixData
@@ -244,17 +245,9 @@ async def async_rename_access_key_sensors(
             sensor.async_follow_access_key_update(access_key)
 
     device_registry = dr.async_get(hass)
-    # HA 2026.9 deprecated the identifier-only lookup because identifiers are
-    # no longer globally unique across config entries. Access key sensors have no
-    # entry-specific lookup context, so use the collection API and retain the
-    # legacy fallback for older HA releases.
-    if hasattr(device_registry, "async_get_devices"):
-        devices = device_registry.async_get_devices(identifiers={(DOMAIN, access_key.id)})
-        device = devices[0] if devices else None
-    else:
-        device = device_registry.async_get_device(identifiers={(DOMAIN, access_key.id)})
-    if device is not None:
-        device_registry.async_update_device(device.id, name=_device_name(access_key.name))
+    devices = devices_by_identifier(device_registry, (DOMAIN, access_key.id))
+    if devices:
+        device_registry.async_update_device(devices[0].id, name=_device_name(access_key.name))
 
 
 async def async_create_access_key_sensors(

@@ -32,6 +32,7 @@ from ..agent_turn import UNTRUSTED_TOOL_DATA, _headless_call_seconds, _run_headl
 from ..const import HEALTH_CLIENT_IP
 from ..llm.accounts import PROVIDER_DEFINITIONS, _get_secret_store
 from ..llm.factory import build_provider
+from ..policy_engine import device_config_entry_ids
 from ..provider_constants import AGENT_CHAT_LOCAL_SERVER_KINDS
 from ..recorder_queries import local_iso
 from ..redaction import mask_addresses_in, redact_secrets_in_text
@@ -198,7 +199,9 @@ def _device_context(hass: HomeAssistant, device_id: str) -> dict[str, Any]:
         return {}
     pairs = (("manufacturer", getattr(device, "manufacturer", None)), ("model", getattr(device, "model", None)))
     out = {key: _scrub(value) for key, value in pairs if value}
-    primary = getattr(device, "primary_config_entry", None)
+    # A sole owner needs no primary entry, which HA 2026.7 may leave unset and later releases deprecate.
+    owners = device_config_entry_ids(device)
+    primary = owners[0] if len(owners) == 1 else getattr(device, "primary_config_entry", None)
     if primary and "integration_entry" not in out and (title := _entry_title(hass, primary)):
         out["integration_entry"] = title
     return out

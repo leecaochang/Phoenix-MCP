@@ -18,7 +18,7 @@ import json
 import logging
 import re
 from collections.abc import Callable, Mapping
-from typing import Any, cast
+from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
@@ -33,6 +33,7 @@ from ..const import HEALTH_CLIENT_IP
 from ..llm.accounts import _get_secret_store
 from ..llm.factory import build_provider
 from ..mesa import build_expand_target
+from ..policy_engine import device_registry_entries
 from ..tools.discovery import _domain_entries
 from .context import ScanContext
 from .findings import Finding
@@ -270,7 +271,7 @@ def _names(hass: HomeAssistant) -> dict[str, str]:
     names.update({f"floor_id:{floor.floor_id}": floor.name for floor in fr.async_get(hass).async_list_floors()})
     names.update({f"label_id:{label.label_id}": label.name for label in lr.async_get(hass).async_list_labels()})
     names.update({f"device_id:{device.id}": device.name_by_user or device.name or device.id
-                  for device in cast(Any, dr.async_get(hass).devices).values()})
+                  for device in device_registry_entries(dr.async_get(hass))})
     return names
 
 

@@ -280,6 +280,19 @@ def device_config_entry_ids(device: Any) -> list[str]:
     return sorted(entry_id for entry_id in config_entries if isinstance(entry_id, str))
 
 
+def devices_by_identifier(registry: Any, identifier: tuple[str, str]) -> list[Any]:
+    """Every main device holding this identifier, across supported HA versions.
+
+    From HA 2026.10 an identifier is unique only within one config entry, so async_get_devices
+    lists every holder and async_get_device is deprecated; earlier releases have one at most.
+    """
+    finder = getattr(registry, "async_get_devices", None)
+    if finder is not None:
+        return list(finder(identifiers={identifier}))
+    device = registry.async_get_device(identifiers={identifier})
+    return [device] if device is not None else []
+
+
 def _entity_ids_on_devices(hass: HomeAssistant, device_ids: Collection[str]) -> list[str]:
     """Return every registry entity attached to one of these devices, disabled ones included.
 

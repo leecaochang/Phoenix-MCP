@@ -18,6 +18,7 @@ from homeassistant.components.sensor.const import DEVICE_CLASS_UNITS
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.device_registry import DeviceEntryType
 
+from ..device_semantics import device_effective_area_id
 from ..policy_engine import Permission, resolve_device_registry_access
 from .context import ScanContext
 from .findings import Finding
@@ -59,8 +60,14 @@ def _device_findings(ctx: ScanContext, entities_by_device: dict[str, list[str]])
     findings: list[Finding] = []
     for device_id, entity_ids in sorted(entities_by_device.items()):
         device = ctx.devices.async_get(device_id)
-        if (device is None or device.area_id or device.disabled_by is not None
-                or getattr(device, "entry_type", None) == DeviceEntryType.SERVICE):
+        # A child device with no area of its own sits in its parent's.
+        if device is None or device.disabled_by is not None or device_effective_area_id(ctx.hass, device_id):
+            continue
+        # A child device has no entry type of its own (HA 2026.12 reports reading it); its
+        # parent's says whether it is a service.
+        parent_id = getattr(device, "parent_device_id", None)
+        owner = ctx.devices.async_get(parent_id) if parent_id else device
+        if getattr(owner, "entry_type", None) == DeviceEntryType.SERVICE:
             continue
         if ctx.excluded_device(device):
             ctx.skip_excluded(f"device:{device.id}")

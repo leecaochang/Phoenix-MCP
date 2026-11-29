@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import ast
 from datetime import datetime, timedelta
 from itertools import product
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
@@ -18,6 +20,7 @@ from homeassistant.helpers.entity_registry import RegistryEntryHider
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.phoenix_mcp import policy_engine
 from custom_components.phoenix_mcp.policy_engine import (
     Permission,
     call_needs_physical_gate,
@@ -1898,3 +1901,28 @@ async def test_named_script_service_takes_exactly_its_own_entity(hass: HomeAssis
 async def test_named_script_service_refuses_a_disabled_script(hass: HomeAssistant):
     run = _named_script(hass, "run", disabled_by=er.RegistryEntryDisabler.USER)
     assert not service_target_binding_valid("script", "run", [run], hass)
+
+
+def test_device_registry_lookups_core_deprecates_stay_behind_a_fallback():
+    """Core removes these in 2027: they stay only where a release without the replacement needs them."""
+    package = Path(policy_engine.__file__).parent
+    fallbacks = {("policy_engine.py", "devices_by_identifier"), ("proxy_diagnostics.py", "_bluetooth_devices")}
+    found = []
+    for path in package.rglob("*.py"):
+        if "mesa_core" in path.parts:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        owner = {child: node.name for node in ast.walk(tree)
+                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) for child in ast.walk(node)}
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Attribute):
+                continue
+            name = path.relative_to(package).as_posix()
+            if node.attr == "async_get_device" and (name, owner.get(node)) not in fallbacks:
+                found.append(f"{name}:{node.lineno} async_get_device")
+            if node.attr == "primary_config_entry":
+                found.append(f"{name}:{node.lineno} primary_config_entry")
+            if node.attr == "devices" and ast.unparse(node.value) in ("dr.async_get(hass)", "dr.async_get(self.hass)"):
+                found.append(f"{name}:{node.lineno} the devices mapping")
+    assert found == []
+

@@ -23,6 +23,7 @@ from .const import (
     ZWAVE_CONTROLLER_DROP_SHARE, ZWAVE_CONTROLLER_MIN_MESSAGES, ZWAVE_FAILING_MIN_COMMANDS, ZWAVE_FAILING_SHARE,
     ZWAVE_NEIGHBORS_TIMEOUT_SECONDS, ZWAVE_WEAK_RSSI_DBM,
 )
+from .policy_engine import devices_by_identifier
 from .ws_dispatch import WsCommandNotDispatchedError, WsDispatchError, async_ws_command
 
 DOMAIN = "zwave_js"
@@ -73,8 +74,8 @@ def device_id_of(hass: HomeAssistant, node: Any) -> str | None:
         identifier = get_device_id(node.client.driver, node)
     except Exception:  # a node without a driver, such as one being removed
         return None
-    device = dr.async_get(hass).async_get_device(identifiers={identifier})
-    return device.id if device is not None else None
+    devices = devices_by_identifier(dr.async_get(hass), identifier)
+    return devices[0].id if devices else None
 
 
 def status(node: Any) -> str:
