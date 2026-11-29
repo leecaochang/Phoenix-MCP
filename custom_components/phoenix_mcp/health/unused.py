@@ -127,14 +127,16 @@ async def _referenced(hass: HomeAssistant, scope: set[str]) -> set[str] | None:
     """Which of these entities anything refers to, or None when some source could not be read."""
     dashboards, skipped = await _relationship_dashboards(hass)
     entries = _relationship_config_entries(hass)
-    _consumers, refs, unreadable = await hass.async_add_executor_job(
+    consumers, refs, unreadable = await hass.async_add_executor_job(
         _scan_relationships, hass, scope, dashboards, entries)
     if skipped or unreadable:
         return None
     hits, gaps, _read = await _relationship_graph_hits(hass, scope)
     if gaps:
         return None
-    used = (set(refs) | {hit[2] for hit in hits}) & scope
+    # An ID named only in a template is in a consumer but, kept out of dangling reports, not in refs.
+    named = {item["entity_id"] for consumer in consumers for item in consumer["entities"]}
+    used = (set(refs) | named | {hit[2] for hit in hits}) & scope
     mentioned = await hass.async_add_executor_job(yaml_mentions, hass.config.config_dir, scope - used)
     return None if mentioned is None else used | mentioned
 

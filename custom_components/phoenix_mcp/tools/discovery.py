@@ -123,6 +123,13 @@ def _domain_entries(hass: HomeAssistant, domain: str) -> tuple[Any, list[dict]]:
     return found.entries, [{"kind": domain, "reason": r} for r in found.unreadable]
 
 
+def _mentions(config: Any, entity_id: str) -> bool:
+    """Whether any string in a configuration names entity_id, in a template or alone."""
+    hits: list[tuple[list, str, bool]] = []
+    _entity_mentions(config, {entity_id}, [], hits)
+    return bool(hits)
+
+
 def _references_for_entity_details(
     hass: HomeAssistant, entity_id: str,
 ) -> tuple[list[dict], list[dict]]:
@@ -142,6 +149,7 @@ def _references_for_entity_details(
             continue
         by_role = entities_by_role(cfg, expand)
         roles = sorted(role for role, ents in by_role.items() if entity_id in ents)
+        roles = roles or (["reference"] if _mentions(cfg, entity_id) else [])
         if roles:
             refs.append({"kind": "automation", "id": str(cfg.get("id", "")), "name": cfg.get("alias"), "roles": roles,
                          **({"_identity_config": cfg} if not cfg.get("id") else {})})
@@ -153,8 +161,9 @@ def _references_for_entity_details(
             continue
         found: set[str] = set()
         _collect_entity_id_values(cfg, found)
-        if entity_id in found:
-            refs.append({"kind": "script", "id": script_id, "name": cfg.get("alias"), "roles": ["sequence"]})
+        if entity_id in found or _mentions(cfg, entity_id):
+            refs.append({"kind": "script", "id": script_id, "name": cfg.get("alias"),
+                         "roles": ["sequence" if entity_id in found else "reference"]})
 
     scenes, gaps = _domain_entries(hass, "scene")
     not_searched.extend(gaps)
@@ -162,8 +171,10 @@ def _references_for_entity_details(
         if not isinstance(scene, dict):
             continue
         members = scene.get("entities")
-        if isinstance(members, dict) and entity_id in members:
-            refs.append({"kind": "scene", "id": str(scene.get("id", "")), "name": scene.get("name"), "roles": ["member"],
+        member = isinstance(members, dict) and entity_id in members
+        if member or _mentions(scene, entity_id):
+            refs.append({"kind": "scene", "id": str(scene.get("id", "")), "name": scene.get("name"),
+                         "roles": ["member" if member else "reference"],
                          **({"_identity_config": scene} if not scene.get("id") else {})})
 
     return refs, not_searched
@@ -208,6 +219,36 @@ def _entity_id_strings(node: Any, path: list, out: list[tuple[list, str]]) -> No
             _entity_id_strings(value, [*path, index], out)
     elif isinstance(node, str) and _ENTITY_ID_RE.match(node):
         out.append((path, node))
+
+
+# An entity ID inside longer text, as a template names it: states('sensor.x'), is_state("light.a",
+# "on") or states.sensor.x.state. Whole tokens only, so input_number.tax is not found inside
+# input_number.tax_rate.
+_ENTITY_MENTION_RE = re.compile(
+    r"(?=(?:(?<![\w.])(?:states\.)?|(?<=\.)states\.)([a-z0-9_]+\.[a-z0-9_]+)(?!\w))")
+
+TEMPLATE_COVERAGE = {
+    "kind": "template",
+    "reason": "An entity ID that a template builds while it runs, such as states('sensor.' ~ name), "
+              "cannot be found.",
+}
+
+
+def _entity_mentions(node: Any, scope: set[str], path: list, out: list[tuple[list, str, bool]]) -> None:
+    """Collect each in-scope entity ID named in a string value, with its path and whether the
+    string is that ID alone.
+
+    Only IDs in `scope` are kept, so text never yields a dangling reference or an unrelated ID.
+    """
+    if isinstance(node, dict):
+        for key, value in node.items():
+            _entity_mentions(value, scope, [*path, key], out)
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            _entity_mentions(value, scope, [*path, index], out)
+    elif isinstance(node, str) and "." in node:
+        whole = bool(_ENTITY_ID_RE.match(node))
+        out.extend((path, eid, whole) for eid in dict.fromkeys(_ENTITY_MENTION_RE.findall(node)) if eid in scope)
 
 
 _TEMPLATE_MARKERS = ("{{", "}}", "{%", "|")
@@ -337,6 +378,15 @@ def _consumer(kind: str, cid: str, name: Any) -> dict:
 def _record(consumer: dict, entity_id: str, role: str) -> None:
     consumer["entities"].setdefault(entity_id, set()).add(role)
     consumer["roles"].add(role)
+
+
+def _record_mentions(consumer: dict, config: Any, scope: set[str]) -> None:
+    """Record in-scope IDs a configuration names only in text, such as a template, as `reference`."""
+    hits: list[tuple[list, str, bool]] = []
+    _entity_mentions(config, scope, [], hits)
+    for _path, entity_id, _whole in hits:
+        if entity_id not in consumer["entities"]:
+            _record(consumer, entity_id, "reference")
 
 
 def _finish(consumer: dict) -> dict:
@@ -559,6 +609,7 @@ def _scan_relationships(
                         "name": entry["name"], "typed": True, "service": True, **evidence})
             if eid in scope:
                 _record(entry, eid, "action")
+        _record_mentions(entry, cfg, scope)
         if entry["entities"]:
             consumers.append(entry)
 
@@ -574,6 +625,7 @@ def _scan_relationships(
                         "typed": True, "service": False})
         for eid in found & scope:
             _record(entry, eid, "sequence")
+        _record_mentions(entry, cfg, scope)
         if entry["entities"]:
             consumers.append(entry)
 
@@ -592,6 +644,7 @@ def _scan_relationships(
                                "typed": True, "service": False, **evidence})
         for eid in set(members) & scope:
             _record(entry, eid, "member")
+        _record_mentions(entry, scene, scope)
         if entry["entities"]:
             consumers.append(entry)
 
@@ -637,6 +690,12 @@ def _scan_relationships(
             if eid in scope:
                 _record(entry, eid, "card")
                 entry["paths"].append(path)
+        mentions: list[tuple[list, str, bool]] = []
+        _entity_mentions(config, scope, [], mentions)
+        for path, eid, whole in mentions:
+            if not whole:
+                _record(entry, eid, "card")
+                entry["paths"].append(path)
         if entry["entities"]:
             consumers.append(entry)
 
@@ -651,6 +710,10 @@ def _scan_relationships(
         for _path, eid in hits:
             if eid in scope:
                 _record(entry, eid, record["domain"])
+        mentions = []
+        _entity_mentions(record["payload"], scope, [], mentions)
+        for _path, eid, _whole in mentions:
+            _record(entry, eid, record["domain"])
         if entry["entities"]:
             consumers.append(entry)
 
@@ -2564,7 +2627,7 @@ async def _registry_relationships_preview(
     identity_index = ConsumerIdentityIndex(hass)
     identity_index.bind(consumers)
     _merge_graph_hits(hass, consumers, graph_hits)
-    incomplete = [*graph_gaps, *skipped, *unreadable, IDENTITY_COVERAGE]
+    incomplete = [*graph_gaps, *skipped, *unreadable, IDENTITY_COVERAGE, TEMPLATE_COVERAGE]
     preview: dict[str, Any] = {
         "consumers": consumers,
         "consumer_count": len(consumers),
@@ -2639,7 +2702,7 @@ async def _tool_get_relationships(
     _merge_graph_hits(hass, consumers, graph_hits)
     # A YAML branch this cannot read is the same class of gap as a capability it
     # does not hold, so it lands in the same field.
-    not_searched.extend([*unreadable, IDENTITY_COVERAGE])
+    not_searched.extend([*unreadable, IDENTITY_COVERAGE, TEMPLATE_COVERAGE])
     consumers = [c for c in consumers if _consumer_visible(c, access_key, hass, identity_index)]
     refs = {eid: visible for eid, holders in refs.items()
             if (visible := [h for h in identity_index.bind(holders) if _consumer_visible(h, access_key, hass, identity_index)])}

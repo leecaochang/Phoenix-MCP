@@ -457,7 +457,7 @@ class TestRelationshipCoverage:
         body = _json(content)
         assert body["searched"] == ["automation", "script", "scene", "group"]
         assert {n["kind"] for n in body["not_searched"]} == {
-            "dashboard", "config_entry", "reference_graph", "consumer_identity",
+            "dashboard", "config_entry", "reference_graph", "consumer_identity", "template",
         }
         cap_gaps = [n for n in body["not_searched"] if n["kind"] in {"dashboard", "config_entry"}]
         assert all("requires cap_" in n["reason"] for n in cap_gaps)
@@ -1313,3 +1313,123 @@ class TestWholeHomeDangling:
         for scope in ({"kind": "home", "id": "x"}, {"kind": "home", "id": ["all"]}):
             content, outcome, _ = await self._home(hass, monkeypatch, key, scope=scope)
             assert outcome == "invalid_request" and 'takes id "all"' in content["content"][0]["text"], scope
+
+
+class TestTemplateReferences:
+    """An entity ID written in a template or other text is a use, found as a whole token.
+
+    Only in-scope IDs leave the text, so it never names an unrelated or hidden entity and never
+    adds a dangling reference. An ID a template builds while it runs cannot be found, and
+    not_searched says so.
+    """
+
+    @pytest.fixture
+    def templated(self, hass, rel_env, monkeypatch):
+        """Every source holding light.kitchen in a template only, and a dashboard reader."""
+        import custom_components.phoenix_mcp.tools.discovery as disc
+
+        _write(os.path.join(hass.config.config_dir, "automations.yaml"), [{
+            "id": "auto_t", "alias": "Templated",
+            "trigger": [{"platform": "template", "value_template": "{{ is_state('light.kitchen', 'on') }}"}],
+            "action": [{"service": "notify.notify", "data": {
+                "message": "{{ states.light.bedroom.state }} and {{ states('sensor.gone') }} {{ states('sensor.secret') }}"}}],
+        }])
+        _write(hass.config.path("scripts.yaml"), {
+            "report": {"alias": "Report", "sequence": [
+                {"service": "notify.notify", "data": {"message": "{{ state_attr('light.kitchen', 'brightness') }}"}}]},
+        })
+        layout = {"views": [{"cards": [
+            {"type": "markdown", "content": "Kitchen is {{ states('light.kitchen') }}"},
+            {"type": "tile", "entity": "light.bedroom"},
+        ]}]}
+
+        async def _list(hass_, cmd, payload):
+            return [{"url_path": "home", "title": "Home"}]
+
+        async def _config(hass_, url_path):
+            return layout if url_path == "home" else None
+
+        monkeypatch.setattr(disc, "async_ws_command", _list)
+        monkeypatch.setattr(disc, "async_get_lovelace_config", _config)
+        price = MockConfigEntry(domain="energy_prices", entry_id="price", title="Prices",
+                                data={"price_template": "{{ states('light.kitchen') | float * 2 }}"})
+        helper = MockConfigEntry(domain="template", entry_id="tpl", title="Kitchen on",
+                                 options={"template_type": "binary_sensor",
+                                          "state": "{{ is_state(\"light.kitchen\", 'on') }}"})
+        key = _access_key(cap_lovelace_write="allow", cap_integration_write="allow")
+        for entry in (price, helper):
+            entry.add_to_hass(hass)
+            row = er.async_get(hass).async_get_or_create(
+                "sensor", entry.domain, entry.entry_id, config_entry=entry, suggested_object_id=entry.entry_id)
+            hass.states.async_set(row.entity_id, "1")
+            key.permissions.entities[row.entity_id] = PermissionNode(state="GREEN")
+        return key
+
+    async def test_every_source_finds_an_id_written_only_in_a_template(self, hass, templated):
+        content, _, _ = await _call("get_relationships", {"entity_id": "light.kitchen"}, templated, hass)
+        body = _json(content)
+        by = {(c["kind"], c["id"]): c for c in body["consumers"]}
+        assert by[("automation", "auto_t")]["entities"] == [{"entity_id": "light.kitchen", "roles": ["reference"]}]
+        assert by[("script", "report")]["entities"] == [{"entity_id": "light.kitchen", "roles": ["reference"]}]
+        dashboard = by[("dashboard", "home")]
+        assert dashboard["paths"] == [["views", 0, "cards", 0, "content"]]
+        assert by[("config_entry", "price")]["entities"] == [{"entity_id": "light.kitchen", "roles": ["energy_prices"]}]
+        assert by[("config_entry", "tpl")]["entities"] == [{"entity_id": "light.kitchen", "roles": ["template"]}]
+        assert "light.kitchen" not in body["unreferenced"]
+
+    async def test_the_states_object_form_and_a_typed_role_beside_it(self, hass, templated):
+        content, _, _ = await _call("get_relationships", {"entity_id": "light.bedroom"}, templated, hass)
+        by = {(c["kind"], c["id"]): c for c in _json(content)["consumers"]}
+        assert by[("automation", "auto_t")]["entities"] == [{"entity_id": "light.bedroom", "roles": ["reference"]}]
+        # The tile names it as a whole value; the role and path are the card's, once.
+        assert by[("dashboard", "home")]["paths"] == [["views", 0, "cards", 1, "entity"]]
+
+    async def test_a_typed_role_is_not_diluted_by_a_mention(self, hass, rel_env):
+        _write(os.path.join(hass.config.config_dir, "automations.yaml"), [{
+            "id": "auto1", "alias": "Morning",
+            "trigger": [{"platform": "state", "entity_id": "light.kitchen"}],
+            "action": [{"service": "notify.notify", "data": {"message": "{{ states('light.kitchen') }}"}}],
+        }])
+        content, _, _ = await _call("get_relationships", {"entity_id": "light.kitchen"}, _access_key(), hass)
+        automation = next(c for c in _json(content)["consumers"] if c["kind"] == "automation")
+        assert automation["entities"] == [{"entity_id": "light.kitchen", "roles": ["trigger"]}]
+
+    async def test_text_names_no_hidden_entity_and_no_dangling_reference(self, hass, templated):
+        content, _, _ = await _call("get_relationships", {"entity_id": "light.kitchen"}, templated, hass)
+        body = _json(content)
+        text = json.dumps(body)
+        assert "sensor.secret" not in text and "sensor.gone" not in text
+        assert body["dangling_references"] == []
+        home, _, _ = await _call("get_relationships", {"scope": {"kind": "home", "id": "all"}}, templated, hass)
+        assert "sensor.gone" not in _dangling(_json(home))
+
+    async def test_a_whole_token_only(self, hass, rel_env):
+        tax = er.async_get(hass).async_get_or_create("light", "test_integration", "uid_tax", suggested_object_id="tax")
+        hass.states.async_set(tax.entity_id, "on")
+        _write(hass.config.path("scripts.yaml"), {
+            "rate": {"alias": "Rate", "sequence": [
+                {"service": "notify.notify", "data": {"message": "{{ states('light.tax_rate') }} light.taxes"}}]},
+        })
+        content, _, _ = await _call("get_relationships", {"entity_id": "light.tax"}, _access_key(), hass)
+        body = _json(content)
+        assert body["consumers"] == [] and body["unreferenced"] == ["light.tax"]
+
+    async def test_not_searched_says_built_ids_cannot_be_found(self, hass, rel_env):
+        content, _, _ = await _call("get_relationships", {"entity_id": "light.kitchen"}, _access_key(), hass)
+        reasons = {n["kind"]: n["reason"] for n in _json(content)["not_searched"]}
+        assert "builds while it runs" in reasons["template"]
+
+    async def test_the_approval_preview_finds_a_template_consumer(self, hass, templated):
+        import custom_components.phoenix_mcp.tools.discovery as disc
+
+        preview = await disc._registry_relationships_preview(hass, ["light.kitchen"])
+        kinds = {(c["kind"], c["id"]) for c in preview["consumers"]}
+        assert {("automation", "auto_t"), ("script", "report"), ("dashboard", "home"),
+                ("config_entry", "price"), ("config_entry", "tpl")} <= kinds
+        assert any(gap["kind"] == "template" for gap in preview["not_searched"])
+
+    async def test_describe_entity_lists_a_template_consumer(self, hass, templated):
+        content, _, _ = await _call("describe_entity", {"entity_id": "light.kitchen"}, templated, hass)
+        refs = {(r["kind"], r["id"]): r["roles"] for r in _json(content)["referenced_by"]}
+        assert refs[("automation", "auto_t")] == ["reference"]
+        assert refs[("script", "report")] == ["reference"]

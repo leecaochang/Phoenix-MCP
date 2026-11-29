@@ -174,3 +174,26 @@ async def test_the_panel_queues_one_removal_for_its_finding():
                                               "arguments": {"helper_type": "input_boolean", "helper_id": "guest_mode_id"}}
         await HealthManager.async_queue_fix(owner, "admin", "hf_old_party")
         assert dispatch.call_args.args[2] == {"name": "delete_script", "arguments": {"script_id": "old_party"}}
+
+
+async def test_a_helper_named_only_in_a_template_is_in_use(hass: HomeAssistant):
+    """The real relationship scan: a dashboard template and a template helper's options are uses."""
+    from pytest_homeassistant.common import MockConfigEntry
+
+    in_card = _helper(hass, "input_number", "in_a_card")
+    in_helper = _helper(hass, "input_number", "in_a_helper")
+    unused_one = _helper(hass, "input_number", "unused_one")
+    MockConfigEntry(domain="template", entry_id="tpl", title="Above target",
+                    options={"state": "{{ states('input_number.in_a_helper') | float > 3 }}"}).add_to_hass(hass)
+    dashboard = ("home", "Home", {"views": [{"cards": [
+        {"type": "markdown", "content": "Set to {{ states.input_number.in_a_card.state }}"}]}]})
+    recorder = SimpleNamespace(async_add_executor_job=AsyncMock(return_value={}))
+    hass.config.components.add("recorder")
+    with patch("homeassistant.components.recorder.get_instance", return_value=recorder), \
+            patch.object(unused_module, "oldest_stored_state", AsyncMock(return_value=utcnow() - timedelta(days=30))), \
+            patch.object(unused_module, "_relationship_dashboards", AsyncMock(return_value=([dashboard], []))), \
+            patch.object(unused_module, "_relationship_graph_hits", AsyncMock(return_value=(set(), [], True))), \
+            patch.object(unused_module, "entity_exposed_to_assist", return_value=False):
+        found = await unused_module.unused(_ctx(hass))
+    assert {finding.object_id for finding in found} == {unused_one}
+    assert in_card not in {f.object_id for f in found} and in_helper not in {f.object_id for f in found}
