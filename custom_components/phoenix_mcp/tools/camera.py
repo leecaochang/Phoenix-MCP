@@ -14,17 +14,20 @@ import json
 import logging
 from typing import Any
 
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from ..const import AI_TASK_GENERATED_IMAGES_KEPT, AI_TASK_IMAGE_SERVICE, CAP_ALLOW, MESA_MODE_OFF
+from ..const import AI_TASK_ATTACHMENT_FIELD, AI_TASK_GENERATED_IMAGES_KEPT, AI_TASK_IMAGE_SERVICE, CAP_ALLOW, MESA_MODE_OFF
 from ..data import PhoenixData
 from ..tool_input import str_arg
 from ..capability import effective_cap
 from ..mesa import build_caller_context
 from ..mesa_audit import request_context
-from ..policy_engine import Permission, canonical_entity_id, resolve_read
+from ..policy_engine import (
+    Permission, canonical_entity_id, required_service_cap, resolve_read, resolve_service_targets,
+)
 from ..access_key_store import AccessKeyRecord
 from ..service_targets import (
     AI_TASK_ATTACHMENT_REFUSAL, media_source_entities, media_source_library_items, media_source_recordings,
@@ -185,6 +188,44 @@ def remember_generated_image(
         return
     kept = [item for item in data.generated_images.get(access_key.id, []) if item != media_id]
     data.generated_images[access_key.id] = [*kept, media_id][-AI_TASK_GENERATED_IMAGES_KEPT:]
+
+
+def picture_attachment(entity_id: str, mime_type: str) -> dict[str, str]:
+    """The AI Task attachment that names this camera or image entity's picture."""
+    return {"media_content_id": f"media-source://{entity_id.split('.', 1)[0]}/{entity_id}",
+            "media_content_type": mime_type}
+
+
+def picture_describers(entity_id: str, mime_type: str, access_key: AccessKeyRecord,
+                       hass: HomeAssistant) -> list[str]:
+    """AI Task entities this key may ask, with no approval, to describe this picture.
+
+    Each one takes data tasks with attachments and is writable to the key, and every capability
+    ai_task.generate_data needs is Allow; its response needs cap_service_response, as Core
+    registers it response-only. MESA still judges the call.
+    """
+    if "ai_task" not in hass.config.components or not hass.services.has_service("ai_task", "generate_data"):
+        return []
+    # Local: optional component, confirmed loaded above.
+    from homeassistant.components.ai_task.const import AITaskEntityFeature
+    needed = AITaskEntityFeature.GENERATE_DATA | AITaskEntityFeature.SUPPORT_ATTACHMENTS
+    candidates = [
+        state.entity_id for state in hass.states.async_all("ai_task")
+        if state.state != STATE_UNAVAILABLE
+        and isinstance(features := state.attributes.get("supported_features"), int)
+        and features & needed == needed
+    ]
+    if not candidates:
+        return []
+    writable, _ = resolve_service_targets(entity_id=candidates, service_domain="ai_task",
+                                          access_key=access_key, hass=hass)
+    service_data = {AI_TASK_ATTACHMENT_FIELD: [picture_attachment(entity_id, mime_type)]}
+    return sorted(
+        target for target in writable
+        if (cap := required_service_cap(domain="ai_task", service="generate_data", service_data=service_data,
+                                        entity_id=target, access_key=access_key, hass=hass)) is None
+        or effective_cap(access_key, cap) == CAP_ALLOW
+    )
 
 
 def _dimension(value: Any, name: str) -> tuple[int | None, str | None]:

@@ -33,6 +33,12 @@ Phoenix 也可以使用你的決策提供者，為自動化和腳本回答 Home 
 
 Home Assistant 自帶的**裝置控制**和 **Home Assistant** 選項不經過 Phoenix。如果同時選擇它們，模型會得到繞過金鑰、核准、MESA 和稽核日誌的工具。**Home Assistant** 選項能觸及的最多：所有實體和操作、範本、日誌和設定。
 
+Home Assistant 無法把攝影機或影像實體的影像傳給該智慧體的模型。Phoenix 會告訴模型，這張影像沒有送到它那裡。
+
+如果金鑰能在支援附件的 AI 任務實體上執行 `ai_task.generate_data`，Phoenix 還會向該智慧體的模型建議這個操作。要讓 Phoenix 提出這個建議，金鑰還需要把 [{{label:caps.cap_service_response.label}}](guide:window.capabilities#service-response) 設為**{{label:caps.modeAllow}}**。
+
+AI 任務實體的模型描述影像，因此影像會傳送給該模型的提供者。Phoenix 會請該智慧體的模型告訴使用者，這段描述出自另一個模型。
+
 從 Home Assistant 2026.11 起，一次對話會保留開始時的工具。對金鑰指引或權限的修改會隨下一次工具呼叫送達模型。如果模型呼叫已失去的工具，Phoenix 會立即拒絕。新增的工具需要開始新的對話。
 
 相關：[{{label:workspace.homeAssistant}}](guide:window.settingsHome)

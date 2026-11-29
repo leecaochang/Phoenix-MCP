@@ -254,29 +254,29 @@ async def test_changing_the_model_learns_its_limit(hass):
 
 async def test_two_local_accounts_are_told_apart_by_address():
     store = llm_accounts.AgentCliStore(AsyncMock())
-    await store.add("local_decision", {"base_url": "http://192.168.1.103:11434/v1", "model": "clef"})
-    await store.add("local_decision", {"base_url": "http://192.168.1.104:8080/v1", "model": "clef"})
+    await store.add("local_decision", {"base_url": "http://10.20.30.40:11434/v1", "model": "clef"})
+    await store.add("local_decision", {"base_url": "http://10.20.30.41:8080/v1", "model": "clef"})
     assert sorted(item["name"] for item in store.list_instances()) == [
-        "Local (192.168.1.103:11434)", "Local (192.168.1.104:8080)"]
+        "Local (10.20.30.40:11434)", "Local (10.20.30.41:8080)"]
 
 
 async def test_one_server_holds_one_account_per_model():
     store = llm_accounts.AgentCliStore(AsyncMock())
-    await store.add("local_decision", {"base_url": "http://192.168.1.103:11434/v1", "model": "clef"})
+    await store.add("local_decision", {"base_url": "http://10.20.30.40:11434/v1", "model": "clef"})
     # Another model on the same server is another account; the same model again is not.
-    assert not store.has_duplicate("local_decision", {"base_url": "http://192.168.1.103:11434/v1/", "model": "d3:9b"})
-    assert store.has_duplicate("local_decision", {"base_url": "http://192.168.1.103:11434/v1/", "model": "clef"})
-    assert store.has_duplicate("local_decision", {"base_url": "http://192.168.1.103:11434/v1", "model": "clef:latest"})
-    assert not store.has_duplicate("local_decision", {"base_url": "http://192.168.1.104:11434/v1", "model": "clef"})
+    assert not store.has_duplicate("local_decision", {"base_url": "http://10.20.30.40:11434/v1/", "model": "d3:9b"})
+    assert store.has_duplicate("local_decision", {"base_url": "http://10.20.30.40:11434/v1/", "model": "clef"})
+    assert store.has_duplicate("local_decision", {"base_url": "http://10.20.30.40:11434/v1", "model": "clef:latest"})
+    assert not store.has_duplicate("local_decision", {"base_url": "http://10.20.30.41:11434/v1", "model": "clef"})
 
 
 async def test_two_accounts_on_one_server_are_told_apart_by_id():
     store = llm_accounts.AgentCliStore(AsyncMock())
-    first = await store.add("local_decision", {"base_url": "http://192.168.1.103:11434/v1", "model": "clef"})
-    second = await store.add("local_decision", {"base_url": "http://192.168.1.103:11434/v1", "model": "d3:9b"})
-    other = await store.add("local_decision", {"base_url": "http://192.168.1.104:8080/v1", "model": "clef"})
+    first = await store.add("local_decision", {"base_url": "http://10.20.30.40:11434/v1", "model": "clef"})
+    second = await store.add("local_decision", {"base_url": "http://10.20.30.40:11434/v1", "model": "d3:9b"})
+    other = await store.add("local_decision", {"base_url": "http://10.20.30.41:8080/v1", "model": "clef"})
     names = {item["id"]: item["name"] for item in store.list_instances()}
-    assert names == {first: f"Local ({first[:8]})", second: f"Local ({second[:8]})", other: "Local (192.168.1.104:8080)"}
+    assert names == {first: f"Local ({first[:8]})", second: f"Local ({second[:8]})", other: "Local (10.20.30.41:8080)"}
 
 
 async def test_adding_a_second_model_on_one_server_succeeds_and_the_same_model_is_refused(hass):
@@ -336,7 +336,7 @@ async def test_a_capacity_the_server_names_wins_over_the_learned_one():
 
 async def test_the_limit_survives_a_capability_refresh_that_does_not_mention_it():
     store = llm_accounts.AgentCliStore(AsyncMock())
-    instance_id = await store.add("local_decision", {"base_url": "http://192.168.1.103:11434/v1",
+    instance_id = await store.add("local_decision", {"base_url": "http://10.20.30.40:11434/v1",
                                                      "model": "clef-flash:latest"})
     await store.set_capabilities(instance_id, {"clef-flash:latest": {"choice_limit": 255}}, "2026-11-15T00:00:00+00:00")
     await store.set_capabilities(instance_id, {}, "2026-11-15T01:00:00+00:00")
@@ -359,7 +359,7 @@ async def test_a_probe_answer_must_be_a_decision():
 
 @pytest.mark.parametrize("model", ["clef-flash:latest", "clef:27b-q8_0", "laya:latest", "anything"])
 def test_any_model_may_act_on_a_single_sequential_command(model):
-    cfg = llm_accounts.ProviderConfig("local_decision", model, "http://192.168.1.103:11434/v1")
+    cfg = llm_accounts.ProviderConfig("local_decision", model, "http://10.20.30.40:11434/v1")
     assert sequential_revision_admitted(cfg, model, model)
     # Both answers must still come from one revision.
     assert not sequential_revision_admitted(cfg, model, model + "-other")
@@ -374,7 +374,7 @@ _FOLLOW_UPS = [DECISION_CONTEXT_EXECUTION_MODELS, DECISION_REFERENCE_EXECUTION_M
 @pytest.mark.parametrize("model", ["clef-flash", "clef-flash:latest", "laya:latest", "jev-1.13.0", "jev-latest", "clefx:latest"])
 def test_no_registry_admits_a_local_server_outside_the_qualified_family(registry, model):
     """Joint and percentage decisions stay preview-only, and follow-ups too unless the model is clef."""
-    cfg = llm_accounts.ProviderConfig("local_decision", model, "http://192.168.1.103:11434/v1")
+    cfg = llm_accounts.ProviderConfig("local_decision", model, "http://10.20.30.40:11434/v1")
     assert not revision_admitted(registry, cfg, model)
     assert not registry_covers(registry, cfg)
     assert all(kind != "local_decision" for kind, _, _ in registry)
@@ -382,7 +382,7 @@ def test_no_registry_admits_a_local_server_outside_the_qualified_family(registry
 
 @pytest.mark.parametrize("model", ["clef:latest", "clef:27b-q8_0", "clef", "library/clef:27b"])
 def test_local_clef_handles_follow_ups_answering_as_itself(model):
-    cfg = llm_accounts.ProviderConfig("local_decision", model, "http://192.168.1.103:11434/v1")
+    cfg = llm_accounts.ProviderConfig("local_decision", model, "http://10.20.30.40:11434/v1")
     for registry in _FOLLOW_UPS:
         assert registry_covers(registry, cfg)
         assert revision_admitted(registry, cfg, model)
@@ -403,7 +403,7 @@ def test_the_family_rule_is_for_local_servers_only(kind):
 
 def test_a_local_server_gets_no_exact_percentages_or_rounding():
     provider = DecisionProvider(
-        llm_accounts.ProviderConfig("local_decision", "clef", "http://192.168.1.103:11434/v1"), "systemone")
+        llm_accounts.ProviderConfig("local_decision", "clef", "http://10.20.30.40:11434/v1"), "systemone")
     assert not provider.supports_exact_percentages()
     assert provider.rounding_error == 0
 

@@ -538,7 +538,7 @@ it("saves an account's own threshold in hundredths from 0.70 to 1.00", async () 
 it("names a local server's account Local, in the panel's language, with its model and without Ollama's default tag", async () => {
   mocks.list.mockResolvedValue({ instances: [
     { id: "one", kind: "local_decision", name: "Local", model: "clef-flash:latest" },
-    { id: "two", kind: "local_decision", name: "Local (192.168.1.104:8080)", model: "clef:27b-q8_0" },
+    { id: "two", kind: "local_decision", name: "Local (10.20.30.41:8080)", model: "clef:27b-q8_0" },
     { id: "three", kind: "typesafe", name: "TypeSafe", model: "jev-latest" },
   ], provider_types: [...types, { kind: "local_decision", label: "Local / System One", label_key: "settings.providerLocalSystemOne",
     fields: [{ id: "base_url", type: "url", label_key: "settings.agentcliServerUrl", required: true }] }] });
@@ -547,7 +547,7 @@ it("names a local server's account Local, in the panel's language, with its mode
   const first = await screen.findByRole("radio", { name: `${t("routing.localAccount")} clef-flash` });
   expect(first).toBeChecked();
   // A tag that says something, such as a quantization, stays.
-  screen.getByRole("radio", { name: `${t("routing.localAccount")} (192.168.1.104:8080) clef:27b-q8_0` });
+  screen.getByRole("radio", { name: `${t("routing.localAccount")} (10.20.30.41:8080) clef:27b-q8_0` });
   screen.getByRole("radio", { name: "TypeSafe jev-latest" });
   fireEvent.click(screen.getByRole("button", { name: t("settings.addAccount") }));
   expect(within(await screen.findByLabelText("Provider type")).getByRole("option", { name: t("settings.providerLocalSystemOne") }))

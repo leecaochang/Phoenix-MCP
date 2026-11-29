@@ -33,6 +33,12 @@ In that agent's **AI tools** setting (**Control Home Assistant** before 2026.11)
 
 Home Assistant's own **Device control** and **Home Assistant** options don't pass through Phoenix. If you select them as well, they give the model tools that bypass the key, approvals, MESA, and the audit log. The **Home Assistant** option reaches the most: every entity and action, templates, logs, and configuration.
 
+Home Assistant can't pass a picture from a camera or image entity to the agent's model. Phoenix tells the model that the picture never reached it.
+
+If the key can run `ai_task.generate_data` on an AI Task entity that takes attachments, Phoenix also suggests that action to the agent's model. For Phoenix to suggest it, the key also needs [{{label:caps.cap_service_response.label}}](guide:window.capabilities#service-response) set to **{{label:caps.modeAllow}}**.
+
+The AI Task entity's model describes the picture, so the picture goes to that model's provider. Phoenix asks the agent's model to tell the person that another model wrote the description.
+
 From Home Assistant 2026.11, a conversation keeps the tools it started with. A change to the key's guidance or permissions reaches the model with its next tool call. If the model calls a tool it has lost, Phoenix refuses it straight away. A tool you add needs a new conversation.
 
 Related: [{{label:workspace.homeAssistant}}](guide:window.settingsHome)
