@@ -12,7 +12,7 @@ GET    /api/phoenix-mcp/admin/settings
 PATCH  /api/phoenix-mcp/admin/settings
 ```
 
-读取和更改设置工作区背后的设置。每项设置对操作员意味着什么，请参见其窗口页面：[常规](guide:window.settingsGeneral)、[安全](guide:window.settingsSafety)、[日志](guide:window.settingsLogs)、[Agent Chat](guide:window.settingsChat)、[Home Assistant](guide:window.settingsHome) 和 [AI 提供商](guide:window.settingsProviders)。
+读取和更改{{label:shell.tabSettings}}工作区背后的设置。要了解各项设置的作用，请参见[{{label:workspace.general}}](guide:window.settingsGeneral)、[{{label:workspace.safety}}](guide:window.settingsSafety)、[{{label:workspace.logs}}](guide:window.settingsLogs)、[{{label:settings.agentcliCard}}](guide:window.settingsChat)、[{{label:workspace.homeAssistant}}](guide:window.settingsHome)、[{{label:settings.healthLabel}}](guide:window.settingsHealth) 和 [{{label:workspace.aiProviders}}](guide:window.settingsProviders)。
 
 ### 读取设置 {#settings-read}
 
@@ -22,7 +22,7 @@ PATCH  /api/phoenix-mcp/admin/settings
 - `assist_api_supported`
 - `voice_agent_pipeline_supported`
 - `voice_agent_pipeline_preferred`
-- `voice_agent_pipeline_id`，仅由[语音智能体助手](guide:#voice-pipeline)路由设置
+- `voice_agent_pipeline_id`，仅由[{{label:settings.voiceCard}}助手](guide:#voice-pipeline)端点设置
 - `ai_task_supported`
 - `ai_task_decisions_supported`
 - `esphome_integration`、`esphome_builder` 和 `esphome_builder_live`
@@ -35,16 +35,17 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 
 接受的更改会产生这些效果：
 
-- 它会取消正在进行的决策工作，并使进行中的路由结果和命令审批失效。
-- 开启 `access_key_presets_enabled` 会给每个密钥一个“默认”预设。
+- Phoenix 会取消正在进行的决策工作，并丢弃尚未使用的路由结果。仍在等待审批的路由命令在你批准时会失败。
+- 开启 `access_key_presets_enabled` 会给每个没有预设的密钥一个“默认”预设。
 - 开启 `kill_switch` 会丢弃开放中的 OAuth 登录时段和等待批准的登录。已批准的登录会保留并暂停。
+- 开启 `kill_switch` 还会取消正在运行的健康扫描，并结束所有健康检查访问。
 - 关闭 `kill_switch` 会重新打开智能体路由。
 - Phoenix 会立即应用 `mesa_mode`。
-- 更改 `kill_switch` 会更新语音智能体、AI 任务和 Assist 工具提供商。
-- 更改 `voice_agent_` 或 `ai_task_` 设置会更新该功能。更改 `decision_provider_id` 还会更新 AI 任务。
+- `kill_switch` 开启时，{{label:settings.voiceCard}}只回复自己不可用，{{label:settings.aiTaskCard}}实体不可用，{{label:settings.assistCard}}不提供任何工具。
+- 更改 `voice_agent_` 或 `ai_task_` 设置会立即应用到该功能。更改 `decision_provider_id` 还会应用到 {{label:settings.aiTaskCard}}。
 - `mesa_inject_enabled` 和 `agentcli_global` 会在页面下次完整加载时生效。
 
-审计日志会记录更改，包含已更改设置的名称，而不是其值。响应与读取相同。如果语音智能体不再完全设置好，但 Home Assistant 保留了 Phoenix 的助手，响应会添加 `voice_agent_pipeline_kept: true`。它是唯一助手或删除失败时，Home Assistant 会保留它。
+审计日志会记录更改，包含已更改设置的名称，而不是其值。响应与读取相同。如果{{label:settings.voiceCard}}不再完全设置好，但 Home Assistant 保留了 Phoenix 的助手，响应会添加 `voice_agent_pipeline_kept: true`。它是唯一助手或删除失败时，Home Assistant 会保留它。
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
@@ -52,7 +53,7 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 | 400 | `invalid_request` | `adminError.booleanRequired` | 某个布尔设置收到了其他类型。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.valueAllowed` | 某个选择设置收到了其他值：`mesa_mode`、某种风格、某个详细级别、某种路由模式、`audit_flush_interval` 或 `audit_log_maxlen`。`message_params` 包含 `field` 和 `values`。 |
 | 400 | `invalid_request` | `adminError.integerRequired` | `audit_flush_interval`、`audit_log_maxlen`、`agentcli_memory_chars`、`agentcli_max_iterations` 或 `provider_catalog_refresh_hours` 无法读作整数。`message_params` 包含 `field`。 |
-| 400 | `invalid_request` | `adminError.routingLanguagesInvalid` | `command_routing_languages` 指定了不是已安装 Assist 语言的语言。 |
+| 400 | `invalid_request` | `adminError.routingLanguagesInvalid` | `command_routing_languages` 不是列表、重复了某种语言，或指定了已安装的 Assist 语言、`zh-Hans` 和 `zh-Hant` 以外的语言。 |
 | 400 | `invalid_request` | `adminError.conversationLimitInvalid` | 对话日志限制、`command_routing_timeout_ms`、`decision_timeout_ms` 或 `decision_request_budget` 不是 JSON 整数或超出范围。`message_params` 包含 `field`、`min` 和 `max`。 |
 | 400 | `invalid_request` | `adminError.accessKeyIdOrNull` | `assist_bound_access_key_id` 不是字符串或 `null`。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | 某个访问密钥设置指定的不是活动密钥。`message_params` 包含 `field`。 |
@@ -63,83 +64,83 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 
 ### 可写设置 {#writable-settings}
 
-“拒绝”表示超出范围的值返回 `400`。“钳制”表示 Phoenix 将其移到最近的边界。“决策账户”是决策类型的账户，“对话账户”是其他任何账户。
+“拒绝”表示超出范围的值返回 `400`。“钳制”表示 Phoenix 将其移到最近的边界。“决策账户”是决策类型的账户，“对话账户”是其他任何账户。对于接受 `null` 的设置，空字符串同样会将其设为 `null`。
 
 | 设置 | 类型和范围 | 默认值 | 说明 |
 |---|---|---|---|
 | `kill_switch` | boolean | `false` | 关闭它会打开智能体路由。开启时，聊天路由返回 `503`。参见[紧急停止开关](guide:window.settingsSafety#kill-switch)。 |
-| `disable_all_logging` | boolean | `false` | 面板以相反方式显示它，即 **{{label:settings.logEnableLabel}}**。参见[日志](guide:window.settingsLogs#log-enable)。 |
-| `log_allowed` | boolean | `true` | 参见[日志](guide:window.settingsLogs#log-allowed)。 |
-| `log_denied` | boolean | `true` | 参见[日志](guide:window.settingsLogs#log-denied)。 |
-| `log_rate_limited` | boolean | `true` | 参见[日志](guide:window.settingsLogs#log-rate-limited)。 |
-| `log_entity_names` | boolean | `true` | 参见[日志](guide:window.settingsLogs#log-entity-ids)。 |
-| `log_client_ip` | boolean | `true` | 参见[日志](guide:window.settingsLogs#log-client-ip)。 |
-| `notify_on_rate_limit` | boolean | `false` | 参见[日志](guide:window.settingsLogs#notify-rate-limit)。 |
-| `notify_on_approval` | boolean | `true` | 参见[日志](guide:window.settingsLogs#notify-approval)。 |
-| `audit_flush_interval` | integer：0、5、10、15、30 或 60 分钟 | 15 | 否则拒绝。接受数字字符串。参见[日志](guide:window.settingsLogs#log-flush)。 |
-| `audit_log_maxlen` | integer：100、1000、5000 或 10000 | 10000 | 否则拒绝。接受数字字符串。参见[日志](guide:window.settingsLogs#log-max-entries)。 |
-| `conversation_log_enabled` | boolean | `false` | 参见[日志](guide:window.settingsLogs#conversation-log)。 |
-| `conversation_log_max_entries` | integer，1 到 2000 | 100 | 拒绝。需要 JSON 整数。参见[日志](guide:window.settingsLogs#conversation-entries)。 |
-| `conversation_log_max_days` | integer，1 到 365 | 7 | 拒绝。需要 JSON 整数。参见[日志](guide:window.settingsLogs#conversation-days)。 |
-| `conversation_log_max_mb` | integer，1 到 250（十进制 MB） | 25 | 拒绝。需要 JSON 整数。参见[日志](guide:window.settingsLogs#conversation-size)。 |
-| `mesa_mode` | `off`、`advisory` 或 `enforced` | `advisory` | 参见[安全](guide:window.settingsSafety#mesa-mode)。 |
-| `mesa_inject_enabled` | boolean | `false` | 在页面下次完整加载时生效。参见[常规](guide:window.settingsGeneral#inject)。 |
-| `access_key_presets_enabled` | boolean | `false` | 开启会给每个密钥一个“默认”预设。参见[常规](guide:window.settingsGeneral#presets)。 |
-| `agentcli_global` | boolean | `true` | 在页面下次完整加载时生效。参见[Agent Chat](guide:window.settingsChat#chat-global)。 |
+| `disable_all_logging` | boolean | `false` | 面板以相反方式显示它，即 **{{label:settings.logEnableLabel}}**。参见[{{label:workspace.logs}}](guide:window.settingsLogs#log-enable)。 |
+| `log_allowed` | boolean | `true` | 参见[{{label:workspace.logs}}](guide:window.settingsLogs#log-allowed)。 |
+| `log_denied` | boolean | `true` | 参见[{{label:workspace.logs}}](guide:window.settingsLogs#log-denied)。 |
+| `log_rate_limited` | boolean | `true` | 参见[{{label:workspace.logs}}](guide:window.settingsLogs#log-rate-limited)。 |
+| `log_entity_names` | boolean | `true` | 参见[{{label:workspace.logs}}](guide:window.settingsLogs#log-entity-ids)。 |
+| `log_client_ip` | boolean | `true` | 参见[{{label:workspace.logs}}](guide:window.settingsLogs#log-client-ip)。 |
+| `notify_on_rate_limit` | boolean | `false` | 参见[{{label:workspace.logs}}](guide:window.settingsLogs#notify-rate-limit)。 |
+| `notify_on_approval` | boolean | `true` | 参见[{{label:workspace.logs}}](guide:window.settingsLogs#notify-approval)。 |
+| `audit_flush_interval` | integer：0、5、10、15、30 或 60 分钟 | 15 | 否则拒绝。接受数字字符串。参见[{{label:workspace.logs}}](guide:window.settingsLogs#log-flush)。 |
+| `audit_log_maxlen` | integer：100、1000、5000 或 10000 | 10000 | 否则拒绝。接受数字字符串。参见[{{label:workspace.logs}}](guide:window.settingsLogs#log-max-entries)。 |
+| `conversation_log_enabled` | boolean | `false` | 参见[{{label:workspace.logs}}](guide:window.settingsLogs#conversation-log)。 |
+| `conversation_log_max_entries` | integer，1 到 2000 | 100 | 拒绝。需要 JSON 整数。参见[{{label:workspace.logs}}](guide:window.settingsLogs#conversation-entries)。 |
+| `conversation_log_max_days` | integer，1 到 365 | 7 | 拒绝。需要 JSON 整数。参见[{{label:workspace.logs}}](guide:window.settingsLogs#conversation-days)。 |
+| `conversation_log_max_mb` | integer，1 到 250（十进制 MB） | 25 | 拒绝。需要 JSON 整数。参见[{{label:workspace.logs}}](guide:window.settingsLogs#conversation-size)。 |
+| `mesa_mode` | `off`、`advisory` 或 `enforced` | `advisory` | 参见[{{label:workspace.safety}}](guide:window.settingsSafety#mesa-mode)。 |
+| `mesa_inject_enabled` | boolean | `false` | 在页面下次完整加载时生效。参见[{{label:workspace.general}}](guide:window.settingsGeneral#inject)。 |
+| `access_key_presets_enabled` | boolean | `false` | 开启会给每个没有预设的密钥一个“默认”预设。参见[{{label:workspace.general}}](guide:window.settingsGeneral#presets)。 |
+| `agentcli_global` | boolean | `true` | 在页面下次完整加载时生效。参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-global)。 |
 | `health_enabled` | boolean | `true` | 关闭它会结束每位管理员的健康检查访问，并停止正在运行的扫描。参见[健康检查端点](guide:topic.adminApiHealth)。 |
-| `agentcli_memory_chars` | integer，0 到 960000 | 200000 | 钳制。接受数字字符串。参见[Agent Chat](guide:window.settingsChat#chat-memory)。 |
-| `agentcli_max_iterations` | integer，3 到 100 | 20 | 钳制。参见[Agent Chat](guide:window.settingsChat#chat-steps)。 |
-| `agentcli_conversation_style` | `direct`、`warm`、`calm_guide`、`lively`、`technical`、`explanatory`、`sarcastic`、`caveman`、`pirate`、`butler`、`shakespearean`、`drama_queen`、`grumpy_teenager`、`nature_documentary`、`starship_computer` 或 `noir_detective` | `direct` | 参见[Agent Chat](guide:window.settingsChat#chat-style)。 |
-| `agentcli_detail_level` | `concise`、`balanced` 或 `detailed` | `concise` | 参见[Agent Chat](guide:window.settingsChat#chat-detail)。 |
-| `agentcli_home_focused` | boolean | `false` | 偏好，不是安全控制。参见[Agent Chat](guide:window.settingsChat#chat-home-focused)。 |
-| `agentcli_routing_mode` | `off`、`auto`、`local` 或 `hybrid` | `off` | 面板只写入 `off` 和 `auto`。`hybrid` 需要决策账户。参见[Agent Chat](guide:window.settingsChat#chat-commands)和[仅 API 设置](guide:#api-only)。 |
+| `agentcli_memory_chars` | integer，0 到 960000 | 200000 | 钳制。接受数字字符串。参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-memory)。 |
+| `agentcli_max_iterations` | integer，3 到 100 | 20 | 钳制。接受数字字符串。参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-steps)。 |
+| `agentcli_conversation_style` | `direct`、`warm`、`calm_guide`、`lively`、`technical`、`explanatory`、`sarcastic`、`caveman`、`pirate`、`butler`、`shakespearean`、`drama_queen`、`grumpy_teenager`、`nature_documentary`、`starship_computer` 或 `noir_detective` | `direct` | 参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style)。 |
+| `agentcli_detail_level` | `concise`、`balanced` 或 `detailed` | `concise` | 参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-detail)。 |
+| `agentcli_home_focused` | boolean | `false` | 偏好，不是安全控制。参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-home-focused)。 |
+| `agentcli_routing_mode` | `off`、`auto`、`local` 或 `hybrid` | `off` | 面板只写入 `off` 和 `auto`。`hybrid` 需要决策账户。参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-commands)和[仅 API 设置](guide:#api-only)。 |
 | `agentcli_routing_shadow_enabled` | boolean | `false` | 仅 API。参见[仅 API 设置](guide:#api-only)。 |
-| `voice_agent_routing_mode` | `off`、`auto`、`local_shadow`、`local` 或 `hybrid` | `off` | 面板只写入 `off` 和 `auto`。参见[Home Assistant](guide:window.settingsHome#voice-commands)和[仅 API 设置](guide:#api-only)。 |
+| `voice_agent_routing_mode` | `off`、`auto`、`local_shadow`、`local` 或 `hybrid` | `off` | 面板只写入 `off` 和 `auto`。参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-commands)和[仅 API 设置](guide:#api-only)。 |
 | `command_routing_languages` | 路由语言标签列表，无重复 | `["en"]` | 仅 API。空列表会暂停使用它的模式中的识别。参见[仅 API 设置](guide:#api-only)。 |
 | `command_routing_timeout_ms` | integer，50 到 5000 | 500 | 仅 API。拒绝。需要 JSON 整数。 |
-| `decision_provider_id` | 决策账户 ID 或 `null` | `null` | 正在使用的决策账户。设置它也会设置默认值。`null` 会关闭影子观察、所有工具审核、决策和每个 `hybrid` 模式。参见[AI 提供商](guide:window.settingsProviders#decision-provider)。 |
+| `decision_provider_id` | 决策账户 ID 或 `null` | `null` | 正在使用的决策账户。设置它也会设置默认值。`null` 会关闭影子观察、所有工具审核、{{label:settings.aiDecisionsHeading}}和每个 `hybrid` 模式。参见[{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。 |
 | `decision_provider_default_id` | 决策账户 ID 或 `null` | `null` | 选定的默认值，在决策提供商关闭时保留。在正在使用账户时设置它会切换到该账户。 |
 | `decision_shadow_enabled` | boolean | `false` | 仅 API。开启它需要决策账户。参见[仅 API 设置](guide:#api-only)。 |
-| `decision_timeout_ms` | integer，250 到 30000 | 5000 | 拒绝。需要 JSON 整数。参见[AI 提供商](guide:window.settingsProviders#decision-timeout)。 |
-| `decision_request_budget` | integer，每小时 0 到 100000 | 0 | 0 表示不限。拒绝。需要 JSON 整数。参见[AI 提供商](guide:window.settingsProviders#decision-request-limit)。 |
+| `decision_timeout_ms` | integer，250 到 30000 | 5000 | 拒绝。需要 JSON 整数。参见[{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-timeout)。 |
+| `decision_request_budget` | integer，每小时 0 到 100000 | 0 | 0 表示不限。拒绝。需要 JSON 整数。参见[{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-request-limit)。 |
 | `agentcli_tool_routing_mode` | `off`、`observe` 或 `advise` | `off` | 仅 API。参见[仅 API 设置](guide:#api-only)。 |
 | `voice_agent_tool_routing_mode` | `off`、`observe` 或 `advise` | `off` | 仅 API。参见[仅 API 设置](guide:#api-only)。 |
 | `ai_task_tool_routing_mode` | `off`、`observe` 或 `advise` | `off` | 仅 API。参见[仅 API 设置](guide:#api-only)。 |
-| `provider_catalog_refresh_enabled` | boolean | `true` | 参见[AI 提供商](guide:window.settingsProviders#provider-checks)。 |
-| `provider_catalog_refresh_hours` | integer，6 到 720 | 24 | 钳制。参见[AI 提供商](guide:window.settingsProviders#provider-checks-hours)。 |
-| `assist_bound_access_key_id` | 活动访问密钥 ID 或 `null` | `null` | 空字符串也会清除它。参见[Home Assistant](guide:window.settingsHome#assist-access-key)。 |
-| `voice_agent_enabled` | boolean | `false` | 参见[Home Assistant](guide:window.settingsHome#voice-enable)。 |
-| `voice_agent_access_key_id` | 活动访问密钥 ID 或 `null` | `null` | 参见[Home Assistant](guide:window.settingsHome#voice-access-key)。 |
-| `voice_agent_provider_id` | 对话账户 ID 或 `null` | `null` | 参见[Home Assistant](guide:window.settingsHome#voice-provider)。 |
-| `voice_agent_model` | string 或 `null` | `null` | Phoenix 不会对照提供商检查它。参见[Home Assistant](guide:window.settingsHome#voice-model)。 |
-| `voice_agent_conversation_style` | 同 `agentcli_conversation_style` | `direct` | 参见[Home Assistant](guide:window.settingsHome#voice-style)。 |
-| `voice_agent_detail_level` | 同 `agentcli_detail_level` | `concise` | 参见[Home Assistant](guide:window.settingsHome#voice-detail)。 |
-| `voice_agent_home_focused` | boolean | `false` | 参见[Home Assistant](guide:window.settingsHome#voice-home-focused)。 |
-| `ai_task_enabled` | boolean | `false` | 参见[Home Assistant](guide:window.settingsHome#ai-task-enable)。 |
-| `ai_task_access_key_id` | 活动访问密钥 ID 或 `null` | `null` | 参见[Home Assistant](guide:window.settingsHome#ai-task-access-key)。 |
-| `ai_task_decisions_enabled` | boolean | `false` | 需要正在使用决策账户。参见[Home Assistant](guide:window.settingsHome#ai-decisions-enable)。 |
-| `ai_task_decisions_access_key_id` | 活动访问密钥 ID 或 `null` | `null` | 参见[Home Assistant](guide:window.settingsHome#ai-decisions-access-key)。 |
-| `ai_task_provider_id` | 对话账户 ID 或 `null` | `null` | 参见[Home Assistant](guide:window.settingsHome#ai-task-provider)。 |
-| `ai_task_model` | string 或 `null` | `null` | 参见[Home Assistant](guide:window.settingsHome#ai-task-model)。 |
-| `ai_task_conversation_style` | 同 `agentcli_conversation_style` | `direct` | 参见[Home Assistant](guide:window.settingsHome#ai-task-style)。 |
-| `ai_task_detail_level` | 同 `agentcli_detail_level` | `balanced` | 参见[Home Assistant](guide:window.settingsHome#ai-task-detail)。 |
+| `provider_catalog_refresh_enabled` | boolean | `true` | 参见[{{label:workspace.aiProviders}}](guide:window.settingsProviders#provider-checks)。 |
+| `provider_catalog_refresh_hours` | integer，6 到 720 | 24 | 钳制。接受数字字符串。参见[{{label:workspace.aiProviders}}](guide:window.settingsProviders#provider-checks-hours)。 |
+| `assist_bound_access_key_id` | 活动访问密钥 ID 或 `null` | `null` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#assist-access-key)。 |
+| `voice_agent_enabled` | boolean | `false` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-enable)。 |
+| `voice_agent_access_key_id` | 活动访问密钥 ID 或 `null` | `null` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-access-key)。 |
+| `voice_agent_provider_id` | 对话账户 ID 或 `null` | `null` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-provider)。 |
+| `voice_agent_model` | string 或 `null` | `null` | Phoenix 不会对照提供商检查它。参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-model)。 |
+| `voice_agent_conversation_style` | 同 `agentcli_conversation_style` | `direct` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-style)。 |
+| `voice_agent_detail_level` | 同 `agentcli_detail_level` | `concise` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-detail)。 |
+| `voice_agent_home_focused` | boolean | `false` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-home-focused)。 |
+| `ai_task_enabled` | boolean | `false` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-enable)。 |
+| `ai_task_access_key_id` | 活动访问密钥 ID 或 `null` | `null` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-access-key)。 |
+| `ai_task_decisions_enabled` | boolean | `false` | 需要正在使用决策账户。参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-decisions-enable)。 |
+| `ai_task_decisions_access_key_id` | 活动访问密钥 ID 或 `null` | `null` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-decisions-access-key)。 |
+| `ai_task_provider_id` | 对话账户 ID 或 `null` | `null` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-provider)。 |
+| `ai_task_model` | string 或 `null` | `null` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-model)。 |
+| `ai_task_conversation_style` | 同 `agentcli_conversation_style` | `direct` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-style)。 |
+| `ai_task_detail_level` | 同 `agentcli_detail_level` | `balanced` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-detail)。 |
 
 ## 没有面板控件的设置 {#api-only}
 
 面板没有这些设置和值的控件。只能通过 API 设置它们。
 
 - `agentcli_routing_mode` 的 `local` 和 `hybrid`：面板都显示为开启。`hybrid` 需要决策账户。
-- `voice_agent_routing_mode` 的 `local_shadow`、`local` 和 `hybrid`。使用决策账户时，`auto` 本身按 `hybrid` 工作；否则按 `local` 工作。
-- `agentcli_routing_shadow_enabled`：在聊天路由关闭时，仅以观察方式运行 Agent Chat 命令识别。任何把任一路由模式设为 `off` 或 `auto` 的更改都会关闭它。
+- `voice_agent_routing_mode` 的 `local_shadow`、`local` 和 `hybrid`。使用决策账户时，面板设置的 `auto` 值按 `hybrid` 工作；否则按 `local` 工作。
+- `agentcli_routing_shadow_enabled`：在聊天路由关闭时，运行 {{label:agentchat.title}} 命令识别但不据此执行操作。任何把任一路由模式设为 `off` 或 `auto` 的 `PATCH` 都会关闭它。
 - `command_routing_languages`：用于 `local_shadow`、`local`、`hybrid` 和后台观察的语言，来自已安装的 Assist 句子语言加上 `zh-Hans` 和 `zh-Hant`。`auto` 则使用每个已安装的 Assist 语言。
 - `command_routing_timeout_ms`：本地识别可以花费的时间，以毫秒为单位。
-- `decision_shadow_enabled`：把识别遗漏的语音智能体命令发送给决策提供商，仅作为观察，在 `voice_agent_routing_mode` 为 `local` 或 `local_shadow` 时生效。任一路由模式设为 `off` 或 `auto` 会关闭它。
+- `decision_shadow_enabled`：把识别遗漏的{{label:settings.voiceCard}}命令发送给决策提供商，仅作为观察，在 `voice_agent_routing_mode` 为 `local` 或 `local_shadow` 时生效。任一路由模式设为 `off` 或 `auto` 会关闭它。
 
 三种工具审核模式要求决策提供商在模型提议的每次工具调用运行前检查它。它们是 `agentcli_tool_routing_mode`、`voice_agent_tool_routing_mode` 和 `ai_task_tool_routing_mode`。
 
 - `observe` 和 `advise` 需要决策账户。
 - `advise` 还需要合格语言。`tool_routing_qualified_languages` 列出它们。为空时，Phoenix 会以 `adminError.toolRoutingUnqualified` 拒绝 `advise`。
-- Home Companion 密钥跳过工具审核。
+- {{label:personas.home_companion.label}} 密钥跳过工具审核。
 
 相关：[命令如何路由](guide:topic.commandRouting)
 
@@ -173,16 +174,16 @@ DELETE /api/phoenix-mcp/admin/wipe
 - 路由统计、决策请求计数、卡片目录缓存和路由澄清。
 - 速率限制计数、请求计数和通知标记。
 - 每个密钥的传感器和过期计时器。Phoenix 还会恢复智能体限时更改的集成日志级别。
-- 健康检查数据：报告、设置、排除项、已忽略的发现、判断、健康检查访问和常用登录地点。正在运行的扫描会停止。
+- {{label:settings.healthLabel}}数据：报告、设置、排除项、已忽略的发现、判断、健康检查访问和{{label:health.placesTitle}}。正在运行的扫描会停止。
 - Phoenix Assist 管道。
 
-之后，Phoenix 会应用每个已更改的默认值，例如 MESA 模式、语音智能体、AI 任务和添加到 Home Assistant 页面的模块。如果智能体路由已关闭，它会打开它们。
+之后，Phoenix 会应用恢复的默认值，例如应用到 MESA 模式、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}，以及它添加到 Home Assistant 页面的内容。如果智能体路由已关闭，它会打开它们。
 
-`wipe_providers` 会清除每个 Agent Chat 和决策账户及其 API 密钥。它还会清除使用它们的设置。即语音智能体和 AI 任务的提供商与模型，以及正在使用的决策账户及其默认值。影子观察、工具审核和每个 `hybrid` 模式也会关闭。
+`wipe_providers` 会清除每个对话账户和决策账户及其 API 密钥。它还会清除使用它们的设置。即{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}的提供商与模型，以及正在使用的决策账户及其默认值。影子观察、工具审核和每个 `hybrid` 模式也会关闭。
 
 `wipe_mesa` 会清除每条 MESA 策略和已忽略的建议。
 
-没有哪个标志会清除配置恢复记录、日历写入日志或仪表盘资源记录。请使用单独的端点移除已解决的恢复记录。
+没有哪个标志会清除配置恢复记录、日历写入日志或仪表盘资源记录。要移除已解决的恢复记录，请使用[审核和删除](guide:topic.adminApiApprovals#recovery-review)。
 
 响应为 `204`，没有正文。
 
@@ -219,7 +220,7 @@ GET    /api/phoenix-mcp/admin/info
 | `min_ha_version` | Phoenix 支持的最旧 Home Assistant 版本。 |
 | `github_url` | 项目仓库。 |
 | `tool_count` | `total`、`native` 和 `additional`，按完整工具目录计数，与开启了哪些功能无关。 |
-| `home_companion_reach` | Home Companion 密钥的 `control_domains`、`read_domains` 和 `sensor_classes`。 |
+| `home_companion_reach` | {{label:personas.home_companion.label}} 密钥的 `control_domains`、`read_domains` 和 `sensor_classes`。 |
 
 ## 面板字符串 {#catalog}
 
@@ -233,7 +234,7 @@ GET    /api/phoenix-mcp/admin/catalog/{language}
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
-| 404 | `not_found` | `adminError.catalogNotFound` | 找不到目录。仅当英文目录缺失时才会发生。 |
+| 404 | `not_found` | `adminError.catalogNotFound` | Phoenix 既找不到请求的目录，也找不到英文目录。 |
 
 ## 审计日志 {#audit}
 
@@ -289,9 +290,9 @@ GET    /api/phoenix-mcp/admin/conversations/{entry_id}
 |---|---|---|
 | `limit` | integer | 默认 25，最多 100。 |
 | `offset` | integer | 参见[请求体](guide:topic.adminApi#bodies)。 |
-| `search` | string | 最多 512 个字符。匹配已记录内容，不区分大小写。 |
-| `source` | string | 最多 64 个字符：`mcp`、`agentcli`、`assist`、`voice`、`ai_task` 或 `home_companion`。 |
-| `outcome` | string | 最多 64 个字符。一个状态值。`failed` 和 `denied` 也匹配结果混合的轮次。 |
+| `search` | string | 匹配已记录内容，不区分大小写。Phoenix 只使用前 512 个字符。 |
+| `source` | string | `mcp`、`agentcli`、`assist`、`voice`、`ai_task` 或 `home_companion`。Phoenix 只使用前 64 个字符。 |
+| `outcome` | string | 一个状态值，例如 `completed`、`failed`、`denied`、`pending_approval`、`cancelled`、`interrupted`、`unknown` 或 `running`。`failed` 和 `denied` 也匹配结果混合的轮次。Phoenix 只使用前 64 个字符。 |
 | `since` | string | ISO 时间。没有时区的时间按本地时间计算。 |
 | `grouped` | string | 为分组行设为 `true`。 |
 
@@ -299,7 +300,7 @@ GET    /api/phoenix-mcp/admin/conversations/{entry_id}
 
 每个条目有 `id`、`source`、`started_at`、`updated_at`、`finished_at`、`coverage`、`status` 和 `execution_status`。它还有 `response_status`、`tool_count`、`change_count`、`omissions`、`omitted_events`、`first_tool`、`excerpt` 和 `prompt_attachments`。
 
-分组条目还有 `latest_at`。Agent Chat 线程会添加 `turns`（最早的在前）和 `history_missing`。
+分组条目还有 `latest_at`。{{label:agentchat.title}} 线程会添加 `turns`（最早的在前）和 `history_missing`。
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
@@ -323,7 +324,7 @@ GET    /api/phoenix-mcp/admin/conversations/{entry_id}
 | 400 | `invalid_request` | `adminError.conversationClearConfirm` | 正文不完全是 `{"confirm": true}`。 |
 | 503 | `service_unavailable` | `adminError.conversationStorageUnavailable` | 日志已在内存中清除，但保存失败。请重试。 |
 
-## 语音智能体助手 {#voice-pipeline}
+## {{label:settings.voiceCard}}助手 {#voice-pipeline}
 
 ```
 POST   /api/phoenix-mcp/admin/voice_agent/pipeline
@@ -332,7 +333,7 @@ POST   /api/phoenix-mcp/admin/voice_agent/pipeline/preferred
 DELETE /api/phoenix-mcp/admin/voice_agent/pipeline/preferred
 ```
 
-创建和移除使用 Phoenix 语音智能体的 Home Assistant 助手，并选择它是否为首选。
+创建和移除使用 Phoenix {{label:settings.voiceCard}}的 Home Assistant 助手，并选择它是否为首选。
 
 相关：[Home Assistant 设置](guide:window.settingsHome#voice-assistant)
 
@@ -344,7 +345,7 @@ DELETE /api/phoenix-mcp/admin/voice_agent/pipeline/preferred
 |---|---|---|
 | `preferred` | boolean | 可选。默认 `true`。使助手成为 Home Assistant 的首选助手。 |
 
-请先完整设置语音智能体：已启用，并有访问密钥、提供商和模型。如果 Phoenix 的助手仍然存在，Phoenix 会复用它。
+请先完整设置{{label:settings.voiceCard}}：已启用，并有访问密钥、提供商和模型。如果 Phoenix 的助手仍然存在，Phoenix 会复用它。
 
 响应包含 `pipeline_id`、`name` 和 `preferred`。
 
@@ -353,7 +354,7 @@ DELETE /api/phoenix-mcp/admin/voice_agent/pipeline/preferred
 | 400 | `invalid_request` | `adminError.booleanRequired` | `preferred` 不是布尔值。 |
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix 尚未设置。 |
 | 400 | `invalid_request` | `adminError.assistPipelineUnavailable` | Home Assistant 没有助手支持。 |
-| 400 | `invalid_request` | `adminError.voiceAgentNotConfigured` | 语音智能体尚未完全设置并开启。 |
+| 400 | `invalid_request` | `adminError.voiceAgentNotConfigured` | {{label:settings.voiceCard}}尚未完全设置并开启。 |
 | 400 | `invalid_request` | `adminError.assistPipelineFailed` | 创建助手失败。 |
 
 ### 移除助手 {#remove-pipeline}
@@ -373,7 +374,7 @@ DELETE /api/phoenix-mcp/admin/voice_agent/pipeline/preferred
 | 400 | `invalid_request` | `adminError.assistantOnlyOneStaysPreferred` | Phoenix 的是唯一助手，因此它保持首选。 |
 | 400 | `invalid_request` | `adminError.assistantPreferredFailed` | 保存首选设置失败。 |
 
-## AI 任务默认值 {#ai-task}
+## {{label:settings.aiTaskCard}}默认值 {#ai-task}
 
 ```
 GET    /api/phoenix-mcp/admin/ai_task/preferred
@@ -384,25 +385,25 @@ POST   /api/phoenix-mcp/admin/ai_task/evaluate_preferred
 DELETE /api/phoenix-mcp/admin/ai_task/evaluate_preferred
 ```
 
-读取和设置 Home Assistant 的默认数据生成实体。`POST` 让 Phoenix 的 AI 任务实体成为默认，替换其他任何实体。`DELETE` 仅在默认实体是 Phoenix 的时候清除它。
+读取和设置 Home Assistant 的默认数据生成实体。`POST` 让 Phoenix 的 {{label:settings.aiTaskCard}}实体成为默认，替换其他任何实体。`DELETE` 仅在默认实体是 Phoenix 的时候清除它。
 
-`preferred` 路由返回以下字段：
+`preferred` 端点返回以下字段：
 
 | 字段 | 说明 |
 |---|---|
 | `supported` | Home Assistant 是否支持 AI 任务。 |
-| `entity_id` | Phoenix 的 AI 任务实体，或在 AI 任务完全设置好之前为 `null`。 |
+| `entity_id` | Phoenix 的 {{label:settings.aiTaskCard}}实体，或在 {{label:settings.aiTaskCard}}完全设置好之前为 `null`。 |
 | `gen_data_entity_id` | 当前默认实体。 |
 | `gen_data_name` | 当前默认实体的名称。 |
 | `is_preferred` | Phoenix 的实体是否为默认。 |
 
-`evaluate_preferred` 路由对 Home Assistant 的默认 Decisions 实体执行相同操作。它们返回 `entity_id`、`evaluate_entity_id`、`evaluate_name` 和 `is_preferred`。
+`evaluate_preferred` 端点对 Home Assistant 的默认{{label:settings.aiDecisionsHeading}}实体执行相同操作。它们返回 `entity_id`、`evaluate_entity_id`、`evaluate_name` 和 `is_preferred`。
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix 尚未设置。 |
-| 400 | `invalid_request` | `adminError.aiTaskNotConfigured` | 仅限对 `preferred` 的 `POST`。Phoenix 的 AI 任务尚未完全设置并开启。 |
-| 400 | `invalid_request` | `adminError.aiDecisionsNotConfigured` | 仅限对 `evaluate_preferred` 的 `POST`。Phoenix 的 Decisions 实体尚未用访问密钥开启。 |
+| 400 | `invalid_request` | `adminError.aiTaskNotConfigured` | 仅限对 `preferred` 的 `POST`。Phoenix 的 {{label:settings.aiTaskCard}}尚未完全设置并开启。 |
+| 400 | `invalid_request` | `adminError.aiDecisionsNotConfigured` | 仅限对 `evaluate_preferred` 的 `POST`。Phoenix 的{{label:settings.aiDecisionsHeading}}实体尚未用访问密钥开启。 |
 | 400 | `invalid_request` | `adminError.aiTaskPreferencesUnavailable` | 仅限 `POST`。Home Assistant 没有保存默认值的位置。 |
 | 400 | `invalid_request` | `adminError.aiTaskPreferredFailed` | 仅限对 `preferred` 的 `POST`。保存默认值失败。 |
 
@@ -447,7 +448,7 @@ DELETE /api/phoenix-mcp/admin/command-routing/statistics
 | `messages` | list | 更早的轮次，用于历史审核。需要 `decision`，且不能有 `targets`。 |
 | `references` | boolean | 需要 `messages`。 |
 
-不允许其他字段。任何需要 `decision` 的选项都会向决策提供商发送请求。该请求计入 `decision_request_budget`。
+Phoenix 会拒绝任何其他字段。使用 `decision` 时，测试可能向决策提供商发送请求，每个请求都计入 `decision_request_budget`。
 
 响应包含 `route`（`local_candidate` 或 `provider`）、`reason`、`proposal`、`executed: false`、`elapsed_ms`、`voice_observations` 和 `decision_observations`。根据选项，它还可能包含 `decision_shadow`、`batch_review` 或 `context_review`。
 

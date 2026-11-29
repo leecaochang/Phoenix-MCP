@@ -5,8 +5,8 @@
 
 ## 檢查的內容 {#checks}
 
-- {{label:health.sectionSignin}}：登入失敗及其位址，以及多次登入失敗後未封鎖位址。它還回報未使用多重身分驗證的管理員、超過三位管理員，以及來自新公用位址的登入。
-- {{label:health.sectionAccess}}：90 天未使用或從家庭網路外使用的長期存取權杖。它還回報自上次掃描以來新增的使用者和管理員、最近 30 天新增的整合，以及頻繁的重新啟動。
+- {{label:health.sectionSignin}}：登入失敗及其位址，以及從不因多次登入失敗而封鎖位址的設定。它還回報未使用多重身分驗證的管理員、超過三位管理員，以及來自新公用位址的登入。
+- {{label:health.sectionAccess}}：90 天未使用或從家庭網路外使用的長期存取權杖。它還回報新使用者、新管理員、最近 30 天新增的整合，以及頻繁的重新啟動。
 - {{label:health.sectionExposure}}：透過受信任網路登入、範圍過寬的信任代理伺服器，以及對網際網路開放的 Webhook 觸發器。它還回報使用未加密 HTTP 的外部位址，以及未發現外部運作時間監控的情況。
 - {{label:health.sectionSecrets}}：直接寫在 YAML 檔案中的密碼、金鑰和權杖，以及包含使用者名稱和密碼的網址。該發現顯示檔案、行號和鍵名，從不顯示值。
 - {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 金鑰和 OAuth 登入、沒有到期日期的直通模式金鑰，以及關閉的 MESA。
@@ -14,13 +14,13 @@
 - {{label:health.sectionCoreChanges}}：取代內建整合或回應 Home Assistant 本身 WebSocket 指令的自訂整合。它還回報新增登入方式、取代登入程式碼，或能看到 Home Assistant 網頁伺服器每個請求的自訂整合。
 - {{label:health.sectionNotices}}：Marketplace 或 HACS 已從其商店移除的整合、儀表板卡片和佈景主題，以及 Home Assistant 關於你所用整合的警報。
 
-{{label:health.sectionSignin}}還會回報以管理員身分登入的壁掛面板或平板電腦，以及使用管理員使用者名稱和密碼的 MQTT 連線。
+{{label:health.sectionSignin}}還會檢查壁掛面板、平板電腦，以及 MQTT 整合登入 Mosquitto 應用程式所用的帳戶。凡是以管理員，或可從家庭網路外登入的使用者身分登入的，都會回報。
 
 {{label:health.sectionExposure}}還會檢查 `www` 資料夾，因為任何人無需登入就能下載其中的檔案。它會回報其中的高風險檔案，例如設定檔、資料庫、備份和金鑰。
 
 它還會回報 `www` 資料夾中 Home Assistant 裡沒有任何內容連結到的檔案，例如自動化儲存的攝影機快照，每個資料夾一項發現。如果安裝了 Spook，Phoenix 會把這些檔案留給 Spook，它的修復顯示在{{label:health.sectionRepairs}}中。
 
-Home Assistant 2026.12 及更新版本會記錄長期存取權杖的每次使用。在更早的版本中，Phoenix 無法判斷權杖是否未使用或曾從家庭網路外使用。它將這些權杖計為未檢查。
+Home Assistant 2026.12 及更新版本會記錄長期存取權杖的每次使用。在更早的版本中，Phoenix 無法判斷權杖是否未使用或曾從家庭網路外使用。它將這些權杖計為{{label:health.coverageNotCheckedLabel}}。
 
 Phoenix 只在你的整合和設定檔中尋找運作時間監控。如果你使用的監控服務在兩處都沒有出現，請在有關運作時間監控的發現上選擇 **{{label:health.ignore}}**。
 

@@ -4,6 +4,7 @@ from unittest.mock import patch
 import pytest
 
 from custom_components.phoenix_mcp.const import MAX_SEARCH_QUERY_LEN
+from custom_components.phoenix_mcp.routing.command_routing import routing_language
 from custom_components.phoenix_mcp.routing.numeric_evidence import read_explicit_percentage, read_explicit_scalar, compare_percentage
 
 
@@ -245,6 +246,39 @@ def test_finnish_percent_cases_used_by_assist_are_recognized(sentence):
 ])
 def test_conjunction_is_not_a_competing_number(language, sentence, expected):
     assert read_explicit_percentage(sentence, language) == expected
+
+
+@pytest.mark.parametrize('sentence,percentage,scalar', [
+    # "et" joins parts of a spelled French number and of an ordinary sentence.
+    ('règle la lampe du salon et de la cuisine à 50 %', 50, 50),
+    ('mets la lampe à cinquante et un pour cent et ferme le volet', 51, None),
+    ('mets la lampe à 20 et 50 %', None, None),
+    ('mets la lampe à vingt et cinquante pour cent', None, None),
+])
+def test_french_conjunction_is_not_a_competing_number(sentence, percentage, scalar):
+    assert read_explicit_percentage(sentence, 'fr') == percentage
+    assert read_explicit_scalar(sentence, 'fr') == scalar
+
+
+@pytest.mark.parametrize('language,sentence,expected', [
+    ('da', 'sæt lampen til 50 procents', 50),
+    ('zh-TW', '亮度調到 50 趴', 50), ('zh-TW', '亮度調到五十趴', 50),
+    # The spoken sign follows the number, is Taiwanese only, and two signs are no evidence.
+    ('zh-TW', '趴 50', None), ('zh-CN', '亮度调到 50 趴', None), ('zh-TW', '百分之50趴', None),
+])
+def test_percent_forms_home_assistant_s_sentences_accept(language, sentence, expected):
+    assert read_explicit_percentage(sentence, language) == expected
+
+
+@pytest.mark.parametrize('tag', ['no', 'no-NO', 'no_NO', 'nb', 'nb-NO'])
+def test_norwegian_tags_route_as_bokmal(tag):
+    assert routing_language(tag, preview=True) == 'nb'
+    assert routing_language(tag, enabled=['nb']) == 'nb'
+    assert routing_language(tag, enabled=['en']) is None
+
+
+def test_nynorsk_is_not_routed_as_bokmal():
+    assert routing_language('nn', preview=True) is None
 
 
 def test_all_assist_languages_can_read_literal_percent_symbols():

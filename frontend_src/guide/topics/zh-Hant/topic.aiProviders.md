@@ -1,0 +1,39 @@
+---
+{ "id": "topic.aiProviders", "title": "AI 提供者要求", "parent": "window.settingsProviders", "order": 10, "keywords": ["API 金鑰", "帳戶", "模型", "LLM"], "sectionKeywords": { "provider-kinds": ["Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Muse", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通義千問", "千問", "阿里雲百煉", "百煉", "智譜", "月之暗面", "騰訊雲", "小米", "離線", "本機模型", "區域"], "coding-plans": ["Coding Plan", "Token Plan", "程式設計工具", "條款", "封鎖"], "tool-limits": ["128 個工具", "工具太多"], "billing-limits": ["價格", "計費", "付款", "免費方案", "每分鐘 Token", "限流", "Contributor"] } }
+---
+在[新增帳戶](guide:window.settingsProviders#provider-add)之前，先查看你的提供者需要什麼，以及哪些限制會影響 Phoenix。
+
+## 每個提供者要求什麼 {#provider-kinds}
+
+許多提供者只需要 API 金鑰。其他提供者需要不同的或額外的資訊，例如區域或位址：
+
+- OpenAI、Grok、Kimi、Mistral AI 和 MiniMax：金鑰簽發所在的區域。
+- Xiaomi MiMo：按用量付費，或你的 Token Plan 區域。
+- Tencent Cloud TokenHub：簽發金鑰的站點。金鑰只能在該站點使用。
+- OpenCode：Zen 或 Console 路徑。每個金鑰只能在一條路徑上新增。
+- Z.ai：Standard API、Coding Plan 或 China。同一個金鑰可以為這些選項各新增一次。
+- {{label:settings.providerQwen}}：API 金鑰和你的工作區基礎 URL，後者是一個公開的 HTTPS 位址。
+- Cloudflare Workers AI：你的 Cloudflare 帳戶 ID，以及具有 Workers AI 權限的 API 權杖。Phoenix 只列出標記為可使用工具的模型。免費方案每天只有少量額度，部分模型需要 Workers Paid 方案。
+- Microsoft Azure：資源的端點及其中一個金鑰。也可以填寫 Foundry 中的專案端點。請先在 Foundry 中部署模型：Phoenix 依部署名稱列出你的聊天模型部署。
+- Ollama（本機）：你的 Ollama 伺服器位址。Home Assistant 會連線它，因此請使用 Home Assistant 主機可以存取的位址。一般 `http://` 流量不加密；請參閱[哪些資料會離開你的家](guide:topic.security#leaves-home)。
+- {{label:settings.providerLocalOpenAI}}：你的 llama.cpp、vLLM、Bionic 或 LocalAI 伺服器位址，例如 `http://host:8080/v1`。位址沒有路徑時，Phoenix 會加上 `/v1`。只有伺服器需要時才填寫 API 金鑰。
+
+## 程式設計方案 {#coding-plans}
+
+有些方案只供程式設計工具使用：Z.ai 的 Coding Plan、Xiaomi MiMo 的 Token Plan，以及阿里雲的 Coding Plan 和 Token Plan。它們的條款不允許在 Home Assistant 這類應用程式中使用。如果這樣做，提供者可能會限流或封鎖你的金鑰。
+
+選擇這些方案時 Phoenix 會發出警告。{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和 {{label:agentchat.title}} 請使用提供者的按量付費 API。
+
+## 工具數量限制 {#tool-limits}
+
+Groq、Mistral AI 和 Z.ai 每個請求最多接受 128 個工具。Phoenix 對 Gemini、Kimi、OpenRouter、Infron、Cloudflare Workers AI、Microsoft Azure 和本機 OpenAI 相容伺服器也採用同樣的上限。
+
+存取金鑰的工具超過 128 個時，無論[{{label:settings.toolLoadingLabel}}](guide:window.settingsProviders#tool-loading)如何設定，Phoenix 都會為這些提供者分批載入工具。Home Assistant 自己的 Gemini 整合使用 Phoenix 的工具時，不受這個上限限制。
+
+## 計費與 Token 限制 {#billing-limits}
+
+Meta 依用量收費，因此新增金鑰前，請先在 Meta 開發者帳戶中設定付款。Phoenix 不提供 Meta 的 Contributor 模型，這些模型會用你傳送的內容進行訓練。
+
+Groq 的免費方案限制每個模型每分鐘接受的 Token 數，而單一 Phoenix 請求就超過了這個上限。Groq 會拒絕該請求，等待也無濟於事。請使用 Groq 的付費方案或其他提供者。
+
+每個 Azure 部署都有自己的每分鐘 Token 上限。先前的請求用完上限時，Agent Chat 最多等待一分鐘。單一 Phoenix 請求可能超過較低的上限（例如 20,000 個 Token），這時等待也無濟於事。請在 Foundry 中提高該部署的上限，或選擇上限更高的部署。

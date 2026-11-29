@@ -34,7 +34,7 @@
 
 ## 審閱 {#judgement}
 
-如果[審閱](guide:window.healthSummary#review)判斷該發現確有問題，頂部一列的類別後面會顯示「{{label:health.verdictReal}}」。發現名稱下方顯示嚴重程度；如果審閱改變了嚴重程度，顯示的就是審閱給出的嚴重程度。
+如果[審閱](guide:window.healthSummary#review)判斷該發現確有問題，頂部一列會顯示「{{label:health.verdictReal}}」。如果審閱改變了嚴重程度，你看到的就是審閱給出的嚴重程度。
 
 判斷為「{{label:health.verdictExpected}}」時，它會取代嚴重程度；判斷為「{{label:health.verdictUnsure}}」時，它會顯示在嚴重程度旁邊。如果審閱提供了理由，「{{label:health.sectionWhy}}」部分會顯示它。
 
@@ -64,8 +64,10 @@
 - 要自行修復，請選擇 **{{label:health.toolOpenInHa}}**。對於 Phoenix 自己的存取金鑰，**{{label:health.viewAccessKey}}** 會在{{label:shell.tabAccessKeys}}中開啟該金鑰。
 - 自行修復後，選擇 **{{label:health.checkAgain}}** 再次掃描此發現所在的類別。如果健康檢查存取已關閉，它會先請你開啟。
 - 修復加入佇列後，**{{label:health.reviewApproval}}** 會在{{label:shell.tabApprovals}}中開啟該請求。
-- 你核准後，**{{label:health.removeOne}}** 會刪除整合已不再提供的實體，或未使用的輔助項目或腳本。Phoenix 無法復原已移除的遺留實體。對於一組遺留實體，**{{label:health.removeAllName}}** 會以一次核准把它們全部移除。
-- 對於沒有區域的裝置，**{{label:health.setSuggestedAreasName}}** 會以一次核准，把每個裝置移到其名稱所指的那一個區域。如果名稱沒有指出區域或指出多個區域，請自行設定該裝置的區域，或詢問代理。
+- 你核准後，**{{label:health.removeOne}}** 會刪除整合已不再提供的實體，或未使用的輔助項目或腳本。Phoenix 無法復原已移除的遺留實體。**{{label:health.removeAllName}}** 會移除一組遺留實體，每 500 個使用一次核准。
+- 對於沒有區域的裝置，**{{label:health.setSuggestedAreasName}}** 依名稱把裝置移到對應區域，每 100 個一次核准。名稱未指出區域或指出多個區域時，請自行設定區域，或詢問代理。
 - **{{label:health.ignore}}** 會在你選擇的期間內為每位管理員隱藏該發現。**{{label:health.ignoreUntilChanged}}** 會在問題有所變化時讓它回來，**{{label:health.ignoreAlways}}** 則讓它保持隱藏，直到你在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中再次顯示它。
+
+緊急停止開關開啟時，{{label:health.toolAsk}}、{{label:health.checkAgain}}和各項修復都無法使用，但你仍然可以忽略發現和變更判斷。
 
 已核准的修復執行後，Phoenix 會再次檢查該發現，只有問題消失後才顯示「{{label:health.statusFixed}}」。韌體更新後，Phoenix 最多等待 10 分鐘，讓裝置以新版本重新上線。

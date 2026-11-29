@@ -91,6 +91,8 @@ def test_links_keep_their_text_and_descriptions_are_bounded():
 
 
 @pytest.mark.parametrize(("value", "valid"), [("de", True), ("zh-Hans", True), ("pt-BR", True),
+                                              ("es-419", True), ("zh-Hans-CN", True), ("sr-Latn-RS", True),
+                                              ("de-DE-x-evil", False), ("de-DE-CH-AT", False), ("de\n", False),
                                               ("../etc", False), ("", False), (None, False), ("x" * 20, False)])
 def test_only_language_codes_reach_the_translation_loader(value, valid):
     assert (repair_text.valid_language(value) is not None) is valid

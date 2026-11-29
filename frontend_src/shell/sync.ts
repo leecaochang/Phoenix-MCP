@@ -111,12 +111,14 @@ export class RemoteRecord {
   private firstChange = 0;
   private writing: Promise<void> | null = null;
   private unsubscribe: (() => unknown) | null = null;
+  /** Set by stop(): a subscription that arrives afterwards is closed and delivers nothing. */
+  private stopped = false;
 
   constructor(
     private readonly connection: UserDataConnection,
     private readonly env: Env,
     private readonly writer: string,
-    /** The current local record, read when a write happens. */
+    /** This environment's local record, read when a write happens. */
     private readonly local: () => ShellRecord | null,
     /** Called after a write with the record now stored, so the browser's copy can match it. */
     private readonly onWritten: (stored: ShellRecord) => void,
@@ -126,6 +128,7 @@ export class RemoteRecord {
   async start(first: (stored: ShellRecord | null) => void): Promise<void> {
     let delivered = false;
     const take = (value: unknown) => {
+      if (this.stopped) return;
       const parsed = value == null ? null : parseRecord(value);
       if (parsed === "newer") {
         this.writable = false;
@@ -142,17 +145,20 @@ export class RemoteRecord {
       }
     };
     try {
-      this.unsubscribe = await this.connection.subscribeMessage<{ value?: unknown }>(
+      const unsubscribe = await this.connection.subscribeMessage<{ value?: unknown }>(
         (event) => take(event?.value), { type: "frontend/subscribe_user_data", key: remoteKey(this.env) },
       );
+      if (this.stopped) void unsubscribe();
+      else this.unsubscribe = unsubscribe;
     } catch {
+      if (this.stopped) return;
       try {
         const result = await this.connection.sendMessagePromise<{ value?: unknown }>({ type: "frontend/get_user_data", key: remoteKey(this.env) });
         take(result?.value);
       } catch {
         this.ready = true;
         this.writable = false;
-        if (!delivered) first(null);
+        if (!delivered && !this.stopped) first(null);
       }
     }
   }
@@ -163,6 +169,7 @@ export class RemoteRecord {
   }
 
   stop(): void {
+    this.stopped = true;
     if (this.timer !== undefined) clearTimeout(this.timer);
     this.timer = undefined;
     void this.unsubscribe?.();
@@ -182,7 +189,8 @@ export class RemoteRecord {
 
   /** Write the changed sections now. */
   async flush(): Promise<void> {
-    if (this.writing) await this.writing;
+    // Every caller waits its turn, so two never write at once from the same stored copy.
+    while (this.writing) await this.writing;
     if (!this.ready || !this.writable || !this.changed.size) return;
     const local = this.local();
     if (!local) return;
@@ -191,16 +199,22 @@ export class RemoteRecord {
     this.firstChange = 0;
     const merged = mergeRecords(this.latest, local, sections, this.writer);
     if (JSON.stringify(merged).length > MAX_RECORD_BYTES) return;
+    let written = false;
     this.writing = (async () => {
       try {
         await this.connection.sendMessagePromise({ type: "frontend/set_user_data", key: remoteKey(this.env), value: merged });
         this.latest = merged;
-        this.onWritten(merged);
+        written = true;
       } catch {
         // Keep the sections for the next try; the browser's copy still has them.
         for (const s of sections) this.changed.add(s);
       }
     })();
     try { await this.writing; } finally { this.writing = null; }
+    if (!written) return;
+    // Reported after the write has ended, so hasPending() answers for what is still unsent.
+    // Sections changed while it ran stay as this browser has them.
+    const now = this.changed.size ? this.local() : null;
+    this.onWritten(now ? { ...mergeRecords(merged, now, this.changed, this.writer), rev: merged.rev } : merged);
   }
 }

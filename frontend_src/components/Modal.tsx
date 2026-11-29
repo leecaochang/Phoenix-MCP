@@ -1,5 +1,5 @@
 /**Accessible modal with focus trap, ARIA dialog role, and Escape to close.*/
-import React, { useContext, useEffect, useRef, useCallback, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { announceDialog } from "../utils/dialog_presence";
 import { createPortal } from "react-dom";
 import { ActionButton } from "../ui/ActionButton";
@@ -50,17 +50,43 @@ const VERTICAL_ARROW_OWNER = [
 const TABBABLE = "button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), "
   + "textarea:not([disabled]), summary, [tabindex]:not([tabindex='-1'])";
 
-/** The controls Tab can reach, in order. A closed <details> shows only its own
- *  summary: a control inside it matches the selector but is not reachable, and
- *  treating it as the trap's last element lets Tab leave the dialog. */
+/** The controls Tab can reach, in order. A control inside a closed <details>,
+ *  under something hidden or inert, or taken out of Tab order matches the
+ *  selector but is not reachable, and treating it as one end of the trap lets
+ *  Tab leave the dialog. A closed <details> still shows its own summary. */
 function tabbable(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(TABBABLE)).filter((el) => {
+    if (el.getAttribute("tabindex") === "-1" || el.getAttribute("type") === "hidden") return false;
     const ownDetails = el.tagName === "SUMMARY" ? el.parentElement : null;
-    for (let node = el.parentElement; node && node !== root; node = node.parentElement) {
-      if (node.tagName === "DETAILS" && !node.hasAttribute("open") && node !== ownDetails) return false;
+    for (let node: HTMLElement | null = el; node && node !== root; node = node.parentElement) {
+      if (node.hasAttribute("hidden") || node.hasAttribute("inert")) return false;
+      if (node !== el && node.tagName === "DETAILS" && !node.hasAttribute("open") && node !== ownDetails) return false;
     }
     return true;
   });
+}
+
+/** Wrap Tab at either end of a dialog, so focus never reaches what is behind it. */
+function keepTabInside(e: KeyboardEvent, modal: HTMLElement): void {
+  const active = activeElement();
+  if (!active || !modal.contains(active)) return;
+  const focusable = tabbable(modal);
+  if (focusable.length === 0) {
+    // Nothing tabbable inside: keep focus pinned on the dialog itself.
+    e.preventDefault();
+    modal.focus();
+    return;
+  }
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  // A click on the dialog's plain text focuses the dialog itself, which sits before its first control.
+  if (e.shiftKey && (active === first || active === modal)) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus();
+  }
 }
 
 /** Put focus in a dialog: on its first control, or on the dialog itself when it has none. */
@@ -214,16 +240,21 @@ export function Modal({ titleId, onClose, onNavigatePrevious, onNavigateNext, re
     };
   }, []);
 
-  // Escape is bound on the document, not the modal div, so it fires even when
+  // Keys are bound on the document, not the modal div, so Escape fires even when
   // focus has fallen outside the dialog (e.g. after clicking a non-focusable
-  // label, which lands focus on <body>). Keyboard events are composed, so this
-  // also catches Escape from inside the injector's shadow-root modal.
+  // label, which lands focus on <body>), and Tab is kept inside even when it
+  // comes from a list drawn outside the dialog for a control inside it. Keyboard
+  // events are composed, so this also hears the injector's shadow-root modal.
   useEffect(() => {
     const close = () => onCloseRef.current?.();
     modalStack.push(close);
     const onKey = (e: KeyboardEvent) => {
       if (modalStack[modalStack.length - 1] !== close) return;
       if (isImeKey(e)) return;
+      if (e.key === "Tab") {
+        if (modalRef.current) keepTabInside(e, modalRef.current);
+        return;
+      }
       if (e.key === "Escape") {
         // Taken even when it closes nothing, so it cannot reach a dialog or window behind this one.
         e.stopPropagation();
@@ -259,30 +290,6 @@ export function Modal({ titleId, onClose, onNavigatePrevious, onNavigateNext, re
     };
   }, []);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key !== "Tab") return;
-    const modal = modalRef.current;
-    if (!modal) return;
-    const focusable = tabbable(modal);
-    if (focusable.length === 0) {
-      // Nothing tabbable inside: keep focus pinned on the dialog itself.
-      e.preventDefault();
-      modal.focus();
-      return;
-    }
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const active = activeElement();
-    // A click on the dialog's plain text focuses the dialog itself, which sits before its first control.
-    if (e.shiftKey && (active === first || active === modal)) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && active === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  }, []);
-
   const dialog = (
     <div ref={backdropRef} className="modal-backdrop" onClick={dismiss === "all" ? onClose : undefined}>
       <div
@@ -293,7 +300,6 @@ export function Modal({ titleId, onClose, onNavigatePrevious, onNavigateNext, re
         aria-labelledby={titleId}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        onKeyDown={handleKeyDown}
       >
         {children}
       </div>

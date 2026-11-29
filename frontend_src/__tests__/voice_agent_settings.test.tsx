@@ -192,7 +192,7 @@ describe("VoiceAgentSettings", () => {
     render(<VoiceAgentSettings settings={settings({ ...FULL, voice_agent_pipeline_id: "pl1" })} onChange={vi.fn()} onSave={onSave}
       saving={false} onRefresh={vi.fn().mockResolvedValue(undefined)} />);
     fireEvent.click(screen.getByLabelText("Enable Phoenix MCP voice agent"));
-    await waitFor(() => expect(notify).toHaveBeenCalledWith("Voice agent disabled, and its Home Assistant assistant removed"));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith("Voice agent turned off, and its Home Assistant assistant removed"));
   });
 
   it("reports nothing when the save that turns Voice off fails", async () => {

@@ -1,7 +1,7 @@
 ---
 { "id": "topic.adminApiApprovals", "title": "审批与变更端点", "parent": "topic.adminApi", "order": 20, "keywords": ["审批 API", "批准", "拒绝", "取消", "版本", "回滚", "撤销", "恢复", "需要关注", "卡片目录"], "sectionKeywords": { "approvals": ["待处理", "approval_id", "PendingApproval"], "list-approvals": ["in_progress", "状态筛选", "access_key_id"], "approve": ["approvalExecutionInterrupted", "approvalProcessing", "killSwitchEngaged", "approvalCapabilityDenied", "approvalAccessKeyInactive", "execution_failed", "refused_before_write"], "batch-approve": ["approval_ids", "批处理", "applied", "remaining", "全部批准"], "reject": ["原因", "closure_reason"], "cancel": ["DELETE", "admin_cancelled"], "claims": ["phoenix_mcp_approval_claimed", "phoenix_mcp_approval_resolved", "claim", "认领", "事件"], "history": ["版本", "resource_type", "resource_id", "truncated"], "read-version": ["restore_refusals", "restore_active_content", "yaml_tags", "audit_only", "template_incompatible", "entity_missing"], "restore-version": ["expected_latest_id", "stale_version", "restore_unverified", "rollback", "side"], "attention": ["attention", "需要关注", "未知结果", "checked_outcome", "日历"], "recovery": ["config-recovery", "安全副本", "快照", "phase"], "recovery-action": ["inspect", "reviewed", "delete", "recoveryBlocked"], "recovery-restore": ["isError", "recoveryManualOnly", "zigbee"], "card-catalog": ["自定义卡片", "采集", "resource_fingerprint", "stub_config"] } }
 ---
-这些端点处理智能体请求你批准的事项，以及它们所做的更改：审批、配置历史、恢复记录、需要关注和仪表盘卡片目录。登录、错误正文和请求体如[管理 API](guide:topic.adminApi)所述。
+使用这些端点处理审批、配置历史、恢复记录、{{label:attention.title}}和仪表盘卡片目录。登录、错误正文和请求体见[管理 API](guide:topic.adminApi)。
 
 相关：[错误](guide:topic.adminApi#errors)、[请求体](guide:topic.adminApi#bodies)、[审批如何运作](guide:topic.approvalLifecycle)、[变更记录的内容](guide:topic.configurationHistory)
 
@@ -34,7 +34,7 @@ POST   /api/phoenix-mcp/admin/approvals/{approval_id}/reject
 | `oauth_app` | 通过 OAuth 登录发出请求的应用的 `name` 和 `host`；直接用密钥发出的请求为 `null`。 |
 | `provider`, `model` | 发出请求的 Phoenix AI 模型的提供商类型和模型；其他请求为 `null`。 |
 | `household_request`、`ha_user_id` | 家庭请求标志，以及请求背后的 Home Assistant 用户。 |
-| `execution_started_at` | 批准开始运行操作的时间。 |
+| `execution_started_at` | 已批准的操作开始运行的时间。 |
 
 `closure_reason` 是你自己的拒绝原因，或以下值之一：
 
@@ -65,7 +65,9 @@ health_disabled            health_grant_ending
 | `limit` | query, integer | 默认 50，最多 500。更大的值按 500 计。 |
 | `offset` | query, integer | 默认 0。 |
 
-响应为 `{ approvals, total, in_progress, limit, offset }`。`approvals` 中的每一项都是记录加上 `in_progress`。Phoenix 执行已批准的操作期间，它为 `true`。如果该次运行始终没有报告结果，它会一直为 `true`，直到 Phoenix 关闭这次运行。即使该审批的状态仍为 `pending`，也不要对它进行操作。
+响应为 `{ approvals, total, in_progress, limit, offset }`，`approvals` 中的每一项都是记录加上 `in_progress`。
+
+Phoenix 执行已批准的操作期间，该标志为 `true`。如果操作始终没有回报结果，该标志会一直为 `true`，直到 Phoenix 关闭该审批。对于 `in_progress: true` 的审批，即使其状态仍为 `pending`，也不要对它进行操作。
 
 顶层的 `in_progress` 表示 `total` 个审批中有多少个已在运行。工具栏上的{{label:shell.tabApprovals}}计数是 `total` 减去这些项。你一批准某个请求，它就不再计入该计数。
 
@@ -81,9 +83,11 @@ health_disabled            health_grant_ending
 
 ### 批准 {#approve}
 
-批准该审批记录，并按智能体的请求运行暂缓的操作。该端点不接受正文，并忽略你发送的任何正文。
+批准一个待处理的请求，并按智能体的请求运行暂缓的操作。该端点不接受正文，并忽略你发送的任何正文。
 
-Phoenix 按下文错误表的顺序检查审批。运行任何内容之前，它会向磁盘保存一个执行标记。如果某次运行到达操作却从未回报，该标记会保留，之后每次批准、拒绝或取消都会返回 `409`。
+Phoenix 按错误表列出的顺序检查审批，然后在运行任何内容之前向磁盘保存一个执行标记。`approvalRecordFailed` 之后的各行说明标记保存后可能出现的问题。
+
+如果某次运行到达操作却从未回报，该标记会保留。在 Phoenix 关闭该审批之前，之后每次批准、拒绝或取消调用都会返回 `409`。
 
 如果客户端断开连接，操作仍会完成。请从记录或 `phoenix_mcp_approval_resolved` 事件读取结果。
 
@@ -101,25 +105,25 @@ MESA 为确认而暂缓的审批，以及恢复审核，会跳过能力检查。
 |---|---|---|---|
 | 409 | `conflict` | `adminError.approvalWipeInProgress` | Phoenix 数据正在被删除。 |
 | 404 | `not_found` | `adminError.approvalNotFound` | 没有审批具有此 ID，或它在运行时消失了。 |
-| 409 | `conflict` | `adminError.approvalProcessing` | 另一个批准正在运行它。 |
-| 409 | `conflict` | `adminError.approvalExecutionInterrupted` | 较早的批准已到达操作，但从未回报。在做其他任何事情之前，请检查结果。 |
+| 409 | `conflict` | `adminError.approvalProcessing` | 另一个批准调用正在运行它。 |
+| 409 | `conflict` | `adminError.approvalExecutionInterrupted` | 较早的批准调用已到达操作，但从未回报。在做其他任何事情之前，请检查结果。 |
 | 409 | `conflict` | `adminError.approvalExpired` | 它已超过 `expires_at`，因此本次调用以 `expired` 关闭它。没有运行任何内容。 |
-| 409 | `conflict` | `adminError.approvalAlreadyResolved` | 另一个请求先完成了它。 |
 | 404 | `not_found` | `adminError.approvalAccessKeyInactive` | 访问密钥不再活动。Phoenix 以 `cancelled` 关闭审批，原因为 `access_key_inactive`。 |
-| 404 | `not_found` | `adminError.approvalCredentialEnded` | 应用发出请求之后密钥已轮换，或发出请求的 OAuth 登录已结束。Phoenix 以 `cancelled` 关闭审批，原因为 `access_key_rotated` 或 `oauth_sign_in_ended`。 |
 | 409 | `conflict` | `adminError.approvalHealthEnding` | 你的健康检查访问结束得太早，此修复无法完成。Phoenix 以 `cancelled` 关闭审批，原因为 `health_grant_ending`。没有运行任何内容。 |
-| 403 | `forbidden` | `adminError.approvalCapabilityDenied` | 此密钥的能力现在设为拒绝访问。Phoenix 以 `failed` 关闭审批，原因为 `capability_denied`。 |
+| 404 | `not_found` | `adminError.approvalCredentialEnded` | 请求到达之后密钥已轮换，或发出请求的 OAuth 登录已结束。Phoenix 以 `cancelled` 关闭审批，原因为 `access_key_rotated` 或 `oauth_sign_in_ended`。 |
+| 403 | `forbidden` | `adminError.approvalCapabilityDenied` | 此密钥的能力现在设为{{label:caps.modeDeny}}。Phoenix 以 `failed` 关闭审批，原因为 `capability_denied`。 |
 | 503 | `service_unavailable` | `adminError.killSwitchEngaged` | 紧急停止开关已开启。Phoenix 以 `cancelled` 关闭审批，原因为 `kill_switch`。 |
 | 503 | `service_unavailable` | `adminError.approvalRecordFailed` | Phoenix 无法保存执行标记。没有运行任何内容，审批仍为待处理。 |
 | 400 | `invalid_request` | `adminError.approvalExecutorMissing` | Phoenix 没有运行此工具的方式。没有运行任何内容。 |
-| 500 | `internal_error` | `adminError.approvalExecutionUncertain` | 运行引发错误。Phoenix 以 `failed` 关闭审批，原因为 `execution_interrupted`，并且不会再提供它。 |
-| 500 | `internal_error` | `adminError.approvalOutcomeNotSaved` | 操作已完成，但 Phoenix 无法保存其结果。Phoenix 不会再提供此审批，之后以 `failed` 关闭它，原因为 `execution_interrupted`。它的 `approval/executed` 或 `approval/failed` 审计条目带有 `finalization: "not_saved"`，记录了实际发生的情况。 |
+| 500 | `internal_error` | `adminError.approvalExecutionUncertain` | 运行引发错误。Phoenix 以 `failed` 关闭审批，原因为 `execution_interrupted`，你无法再批准它。 |
+| 500 | `internal_error` | `adminError.approvalOutcomeNotSaved` | 操作已完成，但 Phoenix 无法保存其结果。你无法再批准它，之后 Phoenix 以 `failed` 关闭它，原因为 `execution_interrupted`。它的 `approval/executed` 或 `approval/failed` 审计条目带有 `finalization: "not_saved"`，记录了实际发生的情况。 |
+| 409 | `conflict` | `adminError.approvalAlreadyResolved` | 运行已完成，但审批此前已以另一种状态结束。 |
 
-其中五个错误听起来是临时的，但会永久关闭审批：`approvalAccessKeyInactive`、`approvalCredentialEnded`、`approvalCapabilityDenied`、`killSwitchEngaged` 和 `approvalHealthEnding`。之后修复条件也不会让它恢复。
+其中五个错误听起来是临时的，但会永久关闭审批：`approvalAccessKeyInactive`、`approvalHealthEnding`、`approvalCredentialEnded`、`approvalCapabilityDenied` 和 `killSwitchEngaged`。之后修复条件也不会让它恢复。
 
 ### 批准多个 {#batch-approve}
 
-按顺序逐个批准多个审批，经过与单个批准相同的步骤。批处理会在第一个未返回 `200` 且 `status: "approved"` 的审批处停止。如果客户端断开连接，正在运行的审批会完成，其余审批保持待处理。
+按顺序逐个批准一组请求，步骤与[批准](guide:#approve)相同。除非 `continue_on_failure` 为 `true`，批处理会在第一个未返回 `200` 且 `status: "approved"` 的审批处停止。如果客户端断开连接，正在运行的审批会完成，其余审批保持待处理。
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
@@ -143,13 +147,14 @@ MESA 为确认而暂缓的审批，以及恢复审核，会跳过能力检查。
 }
 ```
 
-- `applied` 列出已运行的审批。已经批准的审批也算作已应用。
-- 当每个审批都运行时，`failed` 为 `null`。其 `status` 是该项目的 HTTP 状态。其 `error` 是该项目的错误代码，否则是其 `closure_reason`，否则为 `"failed"`。
+- `applied` 列出成功运行的审批。已经批准的审批也算作已应用。
+- 当每个审批都已应用时，`failed` 为 `null`。否则，它描述第一个未应用的审批。
+- 在 `failed` 中，`status` 是 HTTP 状态，`error` 是错误代码。没有代码时，`error` 为 `closure_reason`，否则为 `"failed"`。
 - 当项目的错误带有 `message_key` 和 `message_params` 时，`failed` 也会携带它们。
 - `remaining` 列出批处理未尝试的 ID。如果 `continue_on_failure` 为 `true`，它为空。
-- `failures` 仅在 `continue_on_failure` 为 `true` 时出现。它列出所有未运行的审批，格式与 `failed` 相同。它的第一项就是 `failed`。
+- `failures` 仅在 `continue_on_failure` 为 `true` 时出现。它列出所有未应用的审批，格式与 `failed` 相同。它的第一项就是 `failed`。
 
-批处理会添加一条审计日志条目，而不是每个审批一条。
+批处理尝试的每个审批都会添加其常规审计日志条目，批处理还会添加一条带有计数的 `approval/batch_approve` 条目。
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
@@ -174,20 +179,20 @@ MESA 为确认而暂缓的审批，以及恢复审核，会跳过能力检查。
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.approvalReasonString` | `reason` 不是字符串。 |
 | 404 | `not_found` | `adminError.approvalNotFound` | 没有审批具有此 ID。 |
-| 409 | `conflict` | `adminError.approvalProcessing` | 批准正在运行它。 |
-| 409 | `conflict` | `adminError.approvalExecutionInterrupted` | 较早的批准已到达操作，但从未回报。请先检查结果。 |
+| 409 | `conflict` | `adminError.approvalProcessing` | 批准调用正在运行它。 |
+| 409 | `conflict` | `adminError.approvalExecutionInterrupted` | 较早的批准调用已到达操作，但从未回报。请先检查结果。 |
 
 ### 取消 {#cancel}
 
-取消待处理的审批。它的工作方式与拒绝相同，`status: "cancelled"`，`closure_reason: "admin_cancelled"`。不发送正文。
+取消待处理的审批，使用 `status: "cancelled"` 和 `closure_reason: "admin_cancelled"`。不发送正文。
 
-响应以及已结束和逾期审批的处理与[拒绝](guide:#reject)相同。错误相同，但 `approvalReasonString` 除外。
+响应以及已结束和逾期审批的处理与[拒绝](guide:#reject)相同。错误相同，但 `approvalReasonString` 除外。取消恢复审核不会记录你已检查它。
 
 ### 认领和事件 {#claims}
 
 Phoenix 在 Home Assistant 的事件总线上触发两个事件，以便脚本无需轮询即可跟踪审批：
 
-- 当批准取得审批时，在操作运行前触发 `phoenix_mcp_approval_claimed`，`claimed: true`。数据：`approval_id`、`claimed`、`timestamp`。
+- 当批准调用认领审批时，在操作运行前触发 `phoenix_mcp_approval_claimed`，`claimed: true`。数据：`approval_id`、`claimed`、`timestamp`。
 - 如果运行前的失败使审批保持待处理，它会再次以 `claimed: false` 触发。
 - 审批达到最终状态时触发 `phoenix_mcp_approval_resolved`。数据：`approval_id`、`access_key_id`、`access_key_name`、`tool_name`、`status`、`closure_reason`、`approved_by_user_id`、`timestamp`。
 
@@ -281,7 +286,7 @@ Phoenix 保留每个资源最新的 20 个版本。超过 100,000 字节的原�
 | 404 | `not_found` | `adminError.versionNotFound` | 没有版本具有此 ID。 |
 | 400 | `invalid_request` | `adminError.restoreSideInvalid` | `side` 不是 `"before"` 或 `"after"`。 |
 | 400 | `invalid_request` | `adminError.stringOrNull` | `expected_latest_id` 不是字符串或 null。`message_params.field` 为 `expected_latest_id`。 |
-| 409 | `stale_version` | `adminError.restoreStale` | `expected_latest_id` 不再是最新版本。没有应用任何内容。 |
+| 409 | `stale_version` | `adminError.restoreStale` | `expected_latest_id` 不再是最新版本的 ID。没有应用任何内容。 |
 | 500 | `internal_error` | `adminError.restoreFailed` | 还原引发错误。 |
 | 409 | `restore_unverified` | `adminError.restoreUnverified` | Phoenix 发送了还原，但读回的资源不匹配。它可能已部分应用，因此重试前请检查。 |
 | 400 | `invalid_request` | `adminError.restoreNoConfigSide` | 该侧没有可还原的配置。 |
@@ -290,7 +295,7 @@ Phoenix 保留每个资源最新的 20 个版本。超过 100,000 字节的原�
 | 400 | `invalid_request` | `adminError.restoreToolReported` | 还原工具因其他原因拒绝。`message_params.detail` 保存其自己的英文文本。 |
 | 400 | `invalid_request` | `adminError.restoreNotApplicable` | 还原无法应用到当前配置。 |
 
-## 需要关注 {#attention}
+## {{label:attention.title}} {#attention}
 
 ```
 GET    /api/phoenix-mcp/admin/attention
@@ -299,7 +304,7 @@ POST   /api/phoenix-mcp/admin/attention/{kind}/{record_id}
 
 使用它们查找 Phoenix 不知道结果的智能体和日历操作，并在你查看后把它们标记为已检查。
 
-相关：[需要关注](guide:window.attention)
+相关：[{{label:attention.title}}](guide:window.attention)
 
 ### 列出项目 {#attention-items}
 
@@ -430,15 +435,13 @@ POST   /api/phoenix-mcp/admin/card_catalog
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `entries` | array | 必填。最多保留 500 个条目，每个 `type` 一个。`type` 最多 120 个字符。超过 2000 字节的 `stub_config` 会被丢弃。 |
+| `entries` | array | 必填。Phoenix 最多保留 500 个条目，每个 `type` 一个。它会把 `type` 截断到 120 个字符，并丢弃超过 2000 字节的 `stub_config`。 |
 | `resource_count` | number | 可选。浏览器看到的仪表盘资源数量。 |
 | `failed_imports` | `{ url, error }` 的数组 | 可选。最多保留 50 个。 |
 
 Phoenix 会清理每个字段，并跳过错误条目，而不是失败。它会自行读取仪表盘资源，并存储 `resource_fingerprint`，即对其类型和 URL 的 SHA-256。当 Phoenix 无法读取它们时，指纹为 `null`。
 
 响应为 `{ harvested, harvested_at, cards, available, failed_imports }`。最后三个是计数。
-
-面板每个浏览器和面板版本最多每 10 分钟报告一次。当没有发现资源也没有发现卡片时，它会跳过报告，并且只在出现更多卡片时再次报告。
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|

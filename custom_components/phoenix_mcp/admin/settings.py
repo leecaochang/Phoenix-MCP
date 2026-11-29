@@ -17,7 +17,7 @@ from ..ai_task import (
     set_ai_task_preferred,
 )
 from ..approvals import (
-    REASON_WIPED, collect_pending_approvals_for_wipe, dismiss_approval_notification,
+    REASON_KILL_SWITCH, REASON_WIPED, collect_pending_approvals_for_wipe, dismiss_approval_notification,
     fire_approval_resolved_event,
 )
 from ..assist_api import assist_api_supported, async_register_assist_api
@@ -349,7 +349,6 @@ async def _validated_settings_patch(
                 return {}, _err(
                     "invalid_request", "assist_bound_access_key_id must reference an active access key.",
                     400, rid, key="activeAccessKeyRequired",
-                    params={"field": "assist_bound_access_key_id"},
                 )
 
     # Voice-agent and AI-Task string fields: each is None/"" (clear) or must
@@ -374,7 +373,7 @@ async def _validated_settings_patch(
             if vtok is None or not vtok.is_valid():
                 return {}, _err(
                     "invalid_request", f"{tkey} must reference an active access key.",
-                    400, rid, key="activeAccessKeyRequired", params={"field": tkey},
+                    400, rid, key="activeAccessKeyRequired",
                 )
         if patchable.get(pkey):
             if provider_store is None:
@@ -406,7 +405,7 @@ async def _validated_settings_patch(
         if bound is None or not bound.is_valid():
             return {}, _err(
                 "invalid_request", "ai_task_decisions_access_key_id must reference an active access key.",
-                400, rid, key="activeAccessKeyRequired", params={"field": "ai_task_decisions_access_key_id"},
+                400, rid, key="activeAccessKeyRequired",
             )
     if (patchable.get("decision_shadow_enabled") or patchable.get("ai_task_decisions_enabled")
             or patchable.get("voice_agent_routing_mode") == "hybrid"
@@ -468,6 +467,11 @@ async def _apply_settings_side_effects(
         # Nothing begun before the kill switch may finish after it: open sign-in windows,
         # parked requests and unredeemed codes go. Approved sign-ins stay, paused.
         data.oauth.clear()
+        if data.health is not None:
+            # As Health turned off: a running scan stops and every grant ends. In the
+            # background, because ending a grant takes the settings lock still held here.
+            hass.async_create_background_task(
+                data.health.async_disable(REASON_KILL_SWITCH, "access_ended"), "phoenix_mcp_health_kill_switch")
 
     if "kill_switch" in patchable and old_kill_switch and not updated.kill_switch:
         # Kill switch just deactivated: re-register routes if not already registered.
@@ -595,7 +599,7 @@ class PhoenixAdminCommandPreviewView(PhoenixView):
         access_key = data.store.get_access_key_by_id(access_key_id)
         if access_key is None or not access_key.is_valid():
             return _err("invalid_request", "Select an active access key.", 400, rid,
-                        key="activeAccessKeyRequired", params={"field": "access_key_id"})
+                        key="activeAccessKeyRequired")
         authority = RoutingAuthority.capture(data, access_key)
         language = body.get("language", "en")
         result = await async_evaluate_command(self.hass, data, access_key, sentence, language, preview=True)

@@ -118,6 +118,35 @@ async def test_an_interrupted_agent_calendar_write_is_listed_once(attention_env,
     assert [(row["kind"], row["id"]) for row in items] == [("agent", "req-other"), ("calendar", "r")]
 
 
+async def test_reviewing_a_calendar_item_releases_the_same_calls_agent_row(attention_env, hass):
+    client, data, access_key = attention_env
+    await data.agent_recovery.begin(access_key.id, "create_calendar_event", "req-cal")
+    data.agent_recovery.interrupted("req-cal")
+    data.calendar_writes = CalendarWriteJournal(hass)
+    data.calendar_writes.records = [{"receipt_id": "r", "request_id": "req-cal", "entity_id": "calendar.test",
+                                    "access_key_id": access_key.id, "operation": "create",
+                                    "created_at": "2026-10-03T00:00:00Z", "status": "outcome_unknown", "requested": {}}]
+    data.calendar_writes.save = AsyncMock()
+    response = await client.post("/api/phoenix-mcp/admin/attention/calendar/r", json={"checked_outcome": True})
+    assert response.status == 200
+    assert not data.agent_recovery.blocks(access_key.id)
+    assert await (await client.get("/api/phoenix-mcp/admin/attention")).json() == {"items": []}
+
+
+@pytest.mark.parametrize("status", ["applied", "not_applied", "reviewed"])
+async def test_an_agent_row_stays_listed_when_its_calendar_row_is_not(attention_env, hass, status):
+    """A turn that failed after its calendar write must leave something to release."""
+    client, data, access_key = attention_env
+    await data.agent_recovery.begin(access_key.id, "create_calendar_event", "req-cal")
+    data.agent_recovery.interrupted("req-cal")
+    data.calendar_writes = CalendarWriteJournal(hass)
+    data.calendar_writes.records = [{"receipt_id": "r", "request_id": "req-cal", "entity_id": "calendar.test",
+                                    "access_key_id": access_key.id, "operation": "create",
+                                    "created_at": "2026-10-03T00:00:00Z", "status": status, "requested": {}}]
+    items = (await (await client.get("/api/phoenix-mcp/admin/attention")).json())["items"]
+    assert [(row["kind"], row["id"]) for row in items] == [("agent", "req-cal")]
+
+
 async def test_unreadable_calendar_history_is_not_an_empty_list(attention_env, hass):
     client, data, _ = attention_env
     data.calendar_writes = CalendarWriteJournal(hass)

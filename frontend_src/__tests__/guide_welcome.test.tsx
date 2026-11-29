@@ -102,7 +102,7 @@ describe("the Welcome page", () => {
     // A demo: nothing to tick off, no progress and no finishing line.
     expect(document.querySelector(".phx-welcome-progress, .phx-welcome-finished")).toBeNull();
     // Labels come from the catalog, so the tip names Quick Help and the Help menu as the panel does.
-    expect(tipText("point")).toBe("Point at a buttonQuick Help, along the bottom, says what it does. Show or hide it in the Help menu.");
+    expect(tipText("point")).toBe("Point at a buttonQuick Help, along the bottom, says what the button does. Show or hide it in the Help menu.");
 
     const guide = screen.getByRole("region", { name: "Guide" });
     // Dismiss in the header and again at the end.

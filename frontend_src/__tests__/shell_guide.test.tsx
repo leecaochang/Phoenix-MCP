@@ -369,7 +369,8 @@ describe("the Guide's window controls", () => {
     fireEvent.keyDown(menu, { key: "ArrowLeft" });
     fireEvent.blur(menu);
     expect(onRect).toHaveBeenLastCalledWith({ x: 10, y: 34, w: 360, h: 400 });
-    expect(screen.queryByRole("status")).toBeNull();
+    // The live region stays in the page, empty, so the next hint is spoken.
+    expect(screen.getByRole("status").textContent).toBe("");
     fireEvent.click(menu);
     fireEvent.click(screen.getByRole("menuitem", { name: "Move with Keyboard" }));
     fireEvent.keyDown(menu, { key: "ArrowRight" });
@@ -381,7 +382,7 @@ describe("the Guide's window controls", () => {
     fireEvent.keyDown(menu, { key: "ArrowUp" });
     fireEvent.keyDown(menu, { key: "Enter" });
     expect(onRect).toHaveBeenLastCalledWith({ x: 34, y: 34, w: 384, h: 376 });
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
 
     fireEvent.click(menu);
     fireEvent.click(screen.getByRole("menuitem", { name: "Close" }));

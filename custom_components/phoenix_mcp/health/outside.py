@@ -1,5 +1,7 @@
 """Outside lookups: what the Health Checkup asks services outside the home, only while switched on.
 
+The kill switch refuses every request here, whatever the section switch says.
+
 Two questions, each to one allow-listed host over HTTPS, without redirects, with a timeout and a
 size cap, and every answer read as data:
 
@@ -39,6 +41,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.loader import async_get_custom_components
 
+from ..const import DOMAIN
 from .context import ScanContext
 from .findings import Finding
 
@@ -83,11 +86,22 @@ class OutsideError(Exception):
     """A lookup that could not be made or answered; the caller reports it as unverified."""
 
 
+def kill_switch_on(hass: HomeAssistant) -> bool:
+    """Whether the kill switch is on, which stops every outside lookup and download."""
+    data = hass.data.get(DOMAIN)
+    return data is not None and bool(data.store.get_settings().kill_switch)
+
+
 async def fetch(hass: HomeAssistant, url: str, *, max_bytes: int, body: Any = None) -> bytes:
-    """One request to an allow-listed host over HTTPS, without redirects, within the time and size caps."""
+    """One request to an allow-listed host over HTTPS, without redirects, within the time and size caps.
+
+    Refused while the kill switch is on.
+    """
     parts = urlsplit(url)
     if parts.scheme != "https" or parts.hostname not in OUTSIDE_HOSTS:
         raise OutsideError(f"{parts.hostname} is not an outside lookup host")
+    if kill_switch_on(hass):
+        raise OutsideError("the kill switch is on")
     session = async_get_clientsession(hass)
     try:
         async with session.request("POST" if body is not None else "GET", url, json=body, allow_redirects=False,

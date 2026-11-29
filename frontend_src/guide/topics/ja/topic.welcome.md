@@ -5,7 +5,7 @@
 
 ## ボタンを指す {#point}
 
-下部の**{{label:help.title}}**がその役割を説明します。**{{label:shell.help}}**メニューで表示を切り替えます。
+下部の{{label:help.title}}がその役割を説明します。**{{label:shell.help}}**メニューで表示を切り替えます。
 
 ## ウィンドウ内の項目を選ぶ {#select}
 

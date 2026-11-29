@@ -7,7 +7,7 @@
 - [{{label:accessKeys.cardPersona}}](guide:window.persona) 和 [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities)：密钥可以使用哪些工具，哪些需要等待你的审批。
 - [{{label:accessKeys.permissionsTree}}](guide:window.permissions)：密钥可以读取或控制哪些设备和实体。
 - [{{label:accessKeys.permissionSummary}}](guide:window.permissionSummary)：权限树中设置的规则，汇总在一张表里。
-- [{{label:workspace.keySettings}}](guide:window.keySettings)：给智能体的指引、工具声明、审批等待和速率限制。
+- [{{label:workspace.keySettings}}](guide:window.keySettings)：给智能体的指引、工具声明、审批等待、速率限制和 OAuth 登录。
 - [{{label:accessKeys.cardPresets}}](guide:window.presets)：开启预设后，可在多个已保存的设置之间切换。
 - [{{label:accessKeys.archivedTitle}}](guide:window.archivedAccessKeys)：已吊销和已过期的密钥。
 

@@ -156,8 +156,11 @@ export function Shell() {
   const [store, setStore] = useState(() => ({ key: recordKey, record: readRecord(userId, env), generation: 0 }));
   if (store.key !== recordKey) setStore({ key: recordKey, record: readRecord(userId, env), generation: store.generation + 1 });
   const record = store.record;
-  const recordRef = useRef(record);
-  recordRef.current = record;
+  // One holder per user and environment: a save still under way for the layout just left keeps
+  // reading and updating its own record, never the one now shown.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const recordRef = useMemo(() => ({ current: null as ShellRecord | null }), [recordKey]);
+  if (store.key === recordKey) recordRef.current = record;
   // The Quick Help setting and the workspaces where Quick Help was reopened or closed against it.
   const [help, setHelp] = useState<HelpPrefs>(() => record?.help ?? DEFAULT_HELP);
   useEffect(() => { setHelp(record?.help ?? DEFAULT_HELP); }, [record]);
@@ -375,7 +378,7 @@ export function Shell() {
     rec.pending = !!remote.current?.writable;
     writeRecord(userId, env, rec);
     remote.current?.schedule(sections, now);
-  }, [env, userId]);
+  }, [env, userId, recordRef]);
   const flush = useCallback((now = false) => {
     window.clearTimeout(saveTimer.current);
     saveTimer.current = undefined;
@@ -411,7 +414,7 @@ export function Shell() {
     }
     dirty.current.clear();
     commit(changed, now);
-  }, [commit, controllers]);
+  }, [commit, controllers, recordRef]);
   const markChanged = useCallback((sections: Section[], now = false) => {
     for (const section of sections) dirty.current.add(section);
     if (now) {
@@ -445,7 +448,8 @@ export function Shell() {
       const rec = recordRef.current;
       if (!rec) return;
       for (const key of Object.keys(rec)) delete (rec as unknown as Record<string, unknown>)[key];
-      Object.assign(rec, stored, { pending: dirty.current.size > 0 || sync.hasPending() });
+      // Unsaved changes noted since a layout switch belong to the layout now shown, not to this one.
+      Object.assign(rec, stored, { pending: (remote.current === sync && dirty.current.size > 0) || sync.hasPending() });
       writeRecord(userId, env, rec);
     });
     remote.current = sync;
@@ -471,18 +475,18 @@ export function Shell() {
   // The toolbar, Help and the visible workspace are part of the record.
   useEffect(() => {
     if (!same(toolbar, recordRef.current?.toolbar ?? DEFAULT_TOOLBAR)) markChanged(["toolbar"]);
-  }, [toolbar, markChanged]);
+  }, [toolbar, markChanged, recordRef]);
   useEffect(() => {
     for (const [id, controller] of controllers) controller.want(HELP_WINDOW, helpOpen(help, id));
     if (!same(help, recordRef.current?.help ?? DEFAULT_HELP)) markChanged(["help"]);
-  }, [help, controllers, markChanged]);
+  }, [help, controllers, markChanged, recordRef]);
   useEffect(() => {
     if (!same(guide, recordRef.current?.guide ?? GUIDE_CLOSED)) markChanged(["guide"]);
-  }, [guide, markChanged]);
+  }, [guide, markChanged, recordRef]);
   useEffect(() => {
     controllers.get("my")?.setWindows(myWorkspaceWindows(myWindows));
     if (!same(myWindows, recordRef.current?.myWindows ?? [])) markChanged(["myWindows"]);
-  }, [myWindows, controllers, markChanged]);
+  }, [myWindows, controllers, markChanged, recordRef]);
   /** Change a workspace's phone arrangement, starting from its default when the user has not arranged it yet. */
   const updatePhone = useCallback((ws: WorkspaceId, next: PhoneLayout | null) => {
     setPhone((prev) => {
@@ -646,13 +650,13 @@ export function Shell() {
     if (env === "desktop") {
       // Checked while Help is shown in this workspace; choosing it shows or hides Help everywhere.
       const shown = helpOpen(helpRef.current, workspaceRef.current);
-      items.push({ id: "help-bar", label: t("help.title"), help: t("help.menuQuickHelp"), checked: shown, onSelect: () => setHelp({ show: !shown, workspaces: {} }) });
+      items.push({ id: "help-bar", label: t("help.title"), help: t("help.menuQuickHelp"), checked: shown, toggle: true, onSelect: () => setHelp({ show: !shown, workspaces: {} }) });
     }
     const here = workspaceRef.current;
     // The wizard keeps the Guide shown in Access Keys until it ends.
     const pinned = here === "accessKeys" && !!wizardRef.current;
     const guideOpen = pinned || guideRef.current.open;
-    items.push({ id: "guide", label: t("guide.title"), help: t("help.menuGuide"), checked: guideOpen, disabled: pinned, onSelect: () => {
+    items.push({ id: "guide", label: t("guide.title"), help: t("help.menuGuide"), checked: guideOpen, toggle: true, disabled: pinned, onSelect: () => {
       updateGuide({ open: !guideOpen });
       if (!guideOpen && env === "mobile") setRevealGuide(true);
     } });
@@ -690,7 +694,7 @@ export function Shell() {
     markChanged(sections, true);
     if (rec) commit(WORKSPACE_IDS.filter((id) => !controllers.has(id)).map((id) => `ws:${id}` as Section), true);
     notify(t("workspace.panelDefaultsRestored"));
-  }, [clearMy, commit, controllers, deselectKey, markChanged, notify, setShowArchived]);
+  }, [clearMy, commit, controllers, deselectKey, markChanged, notify, recordRef, setShowArchived]);
 
   const actions = useMemo<WorkspaceActions>(() => ({
     saveMyDefault: (controller) => {
@@ -742,7 +746,7 @@ export function Shell() {
     },
     attentionHidden: (controller) => attentionRef.current.waiting && !attentionRef.current.attentionShownIn(controller.id as WorkspaceId),
     showAttention: (controller) => attentionRef.current.showAttentionIn(controller.id as WorkspaceId),
-  }), [clearMy, commit, deselectKey, markChanged, notify, restorePanelDefaults, setShowArchived]);
+  }), [clearMy, commit, deselectKey, markChanged, notify, recordRef, restorePanelDefaults, setShowArchived]);
 
   // Phones: Workspace Options with the same choices as on a desktop, over the stack's arrangement.
   const phoneActions = useMemo(() => ({

@@ -11,7 +11,7 @@
 
 ## {{label:settings.themeLabel}} {#theme}
 
-{{label:settings.themeLight}}、{{label:settings.themeAuto}}（預設）或 {{label:settings.themeDark}}。{{label:settings.themeAuto}} 會跟隨 Home Assistant 的深色模式。此選擇僅適用於目前的瀏覽器。
+在淺色和深色之間切換面板、指南和 {{label:agentchat.title}}。可選{{label:settings.themeLight}}、{{label:settings.themeDark}}或{{label:settings.themeAuto}}（預設）；{{label:settings.themeAuto}}會跟隨 Home Assistant 的深色模式。此選擇僅適用於目前的瀏覽器。
 
 ## {{label:settings.colorThemeLabel}} {#color-theme}
 
@@ -31,7 +31,7 @@
 
 ## {{label:settings.presetsLabel}} {#presets}
 
-預設會儲存存取金鑰的整套設定，讓你可以切換金鑰的設定。開啟預設會給每個金鑰一個起始預設，並在存取金鑰中顯示 **{{label:accessKeys.cardPresets}}** 視窗。預設為關閉。
+預設會儲存存取金鑰的整套設定，讓你可以切換金鑰的設定。開啟預設會給每個金鑰一個起始預設，並在{{label:shell.tabAccessKeys}}中顯示{{label:accessKeys.cardPresets}}視窗。預設為關閉。
 
 每個金鑰最多可以儲存 8 個預設。關閉預設會隱藏它們，但不會刪除它們。
 

@@ -30,6 +30,7 @@ from ..helpers import (
     service_not_found_hint as _service_not_found_hint, validation_error_message as _validation_error_message,
 )
 from ..tool_input import sanitize_service_data as _sanitize_service_data, str_arg
+from ..web_links import web_link
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
 from ..household_authority import household_service_kwargs
@@ -801,7 +802,7 @@ async def update_reviews(hass: HomeAssistant, entity_ids: list[str]) -> list[dic
     """What a person reads before an update installs, per update entity, as Home Assistant's dialog shows it.
 
     Each row has the entity, its release notes as text (or its release summary), a link to the
-    release when the entity names an http(s) one, and from Core 2026.12 what its integration asks
+    release when the entity names a plain http(s) one (``web_link``), and from Core 2026.12 what its integration asks
     a person to do first, in Core's language: wake a sleeping Z-Wave device, keep it powered. Core
     gives messages only while an update is pending, for an entity that offers release notes.
     Bounded in time and count, and never fails the caller; an entity with nothing to show is left out.
@@ -830,8 +831,7 @@ async def update_reviews(hass: HomeAssistant, entity_ids: list[str]) -> list[dic
                 notes = answer.get("release_notes") or attributes.get("release_summary")
                 if isinstance(notes, str) and (notes := _plain_notes(notes)):
                     row["notes"] = notes
-                url = attributes.get("release_url")
-                if isinstance(url, str) and url.startswith(("https://", "http://")):
+                if url := web_link(attributes.get("release_url"), schemes=("https", "http")):
                     row["url"] = url
                 if len(row) > 1:
                     rows.append(row)

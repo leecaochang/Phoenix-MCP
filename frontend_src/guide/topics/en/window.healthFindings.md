@@ -1,13 +1,13 @@
 ---
 { "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["problems", "list", "severity"], "sectionKeywords": { "list": ["severity", "high", "medium", "low", "grouped", "expand", "probably fine"], "filters": ["search", "category"], "ask": ["agent", "fix", "group"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx"] }
 ---
-Every problem the last scan found, most serious first. Select one to see it in [{{label:health.detailsTitle}}](guide:window.healthDetails).
+This window lists the problems the last scan found, most serious first. Select one to see it in [{{label:health.detailsTitle}}](guide:window.healthDetails).
 
 ## The list {#list}
 
 Severity depends on how soon something breaks and what it affects. With the default [thresholds](guide:window.settingsHealth#thresholds), a battery that empties within two weeks is {{label:health.severityHigh}}, even at 40%. A battery at 15% that barely drops is {{label:health.severityLow}}.
 
-When more than eight findings report the same problem, such as statistics whose entity is no longer recorded, they fold into one row. Select the row to act on all of them at once, or expand it to show each finding on a row of its own.
+When more than eight findings report the same problem, such as statistics whose entity is no longer recorded, they fold into one row. Select the row to act on all of them together, or expand it to see each finding separately.
 
 Findings the [review](guide:window.healthSummary#review) judged normal for this home, such as decorations unplugged out of season, fold into one **{{label:health.verdictExpected}}** row at the end. They stay in the list, but the severity counts and the toolbar badge leave them out. Expand the row and select a finding to see its reason.
 

@@ -341,6 +341,26 @@ describe("Comparison and Restore", () => {
     expect(within(comparisonWindow()).getByRole("group", { name: "Restore" }).textContent).not.toContain("Needs your review");
   });
 
+  it("refuses to restore active content the confirmation did not name, and names it when asked again", async () => {
+    const center = new Notifications();
+    const edit = version({ action: "edit", has_before: true });
+    const newer = version({ id: "v2", action: "edit" });
+    vi.mocked(api.listVersions).mockResolvedValueOnce(page([edit])).mockResolvedValue(page([newer, edit]));
+    vi.mocked(api.getVersion).mockResolvedValue({ ...record(edit), restore_active_content: { before: [], after: [] } });
+    renderChanges({ center });
+    await choose("My automation");
+    fireEvent.click(openRestore()[0]);
+    const confirm = within(comparisonWindow()).getByRole("group", { name: "Restore" });
+    expect(confirm.textContent).not.toContain("Needs your review");
+    // The item is edited in Home Assistant: no change is recorded, but a restore would now bring a card back.
+    vi.mocked(api.getVersion).mockResolvedValue({ ...record(edit), restore_active_content: { before: ["custom:button-card"], after: [] } });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Confirm Restore" }));
+    await waitFor(() => expect(center.history.length).toBe(1));
+    expect(api.restoreVersion).not.toHaveBeenCalled();
+    fireEvent.click(openRestore()[0]);
+    expect(within(comparisonWindow()).getByRole("group", { name: "Restore" }).textContent).toContain("custom:button-card");
+  });
+
   it("names the reason the server gives for a side it would refuse", async () => {
     const edit = version({ action: "edit", has_before: true, resource_type: "entity", resource_id: "light.gone" });
     const newer = version({ id: "v2", action: "edit", resource_type: "entity", resource_id: "light.gone" });
@@ -492,4 +512,5 @@ describe("Comparison of device YAML", () => {
     const { container } = await openDetail();
     expect(container.querySelectorAll(".diff-line").length).toBe(0);
   });
+
 });

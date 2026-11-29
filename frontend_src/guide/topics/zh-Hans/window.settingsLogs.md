@@ -11,7 +11,7 @@
 
 ### {{label:settings.logEnableLabel}} {#log-enable}
 
-记录审计条目和对话。关闭它会停止所有记录；其他日志设置随后会灰显。默认开启。
+两种日志的总开关。关闭它会停止写入新条目，其他日志设置也会灰显。默认开启。
 
 Phoenix 的传感器会继续计数，通知仍会到达。
 
@@ -23,17 +23,17 @@ Phoenix 的传感器会继续计数，通知仍会到达。
 
 记录被拒绝、格式错误、不受支持或指向不存在内容的请求。MESA 阻止也计在这里。默认开启。
 
-**{{label:settings.logEnableLabel}}** 开启时，Phoenix 始终会记录等待审批的请求、你的审批决定，以及在更改可能已运行时中断的请求。
-
-每个密钥每分钟的前 30 个格式错误、不受支持或超出速率限制的请求各有一条条目。该分钟内其余的此类请求共用一条条目，并在其负载中计数。
-
-被权限或 MESA 拒绝的请求，以及指向不存在内容的请求，始终各有一条条目。可能已运行的写入也是如此。
-
 ### {{label:settings.logRateLimitedLabel}} {#log-rate-limited}
 
 记录因密钥发送过多而被拒绝的请求。默认开启。
 
 这三个开关只影响新条目。已有条目保持不变。
+
+**{{label:settings.logEnableLabel}}** 开启时，Phoenix 始终会记录等待审批的请求、你的审批决定，以及在更改可能已运行时中断的请求。
+
+每个密钥每分钟的前 30 个格式错误、不受支持或超出速率限制的请求各有一条条目。该分钟内其余的此类请求共用一条条目，并在其负载中计数。
+
+被权限或 MESA 拒绝的请求，以及指向不存在内容的请求，从不共用条目。可能已运行的写入也是如此。
 
 ### {{label:settings.flushIntervalLabel}} {#log-flush}
 
@@ -47,7 +47,7 @@ Phoenix 把审批决定和结果以及管理员条目保存在一个大小相同
 
 ## {{label:conversations.title}} {#conversation-log}
 
-**{{label:conversations.enable}}** 会保留智能体说了什么、做了什么：Agent Chat 和语音对话、AI 任务，以及 MCP 客户端、Assist 和{{label:personas.home_companion.label}}的工具调用。在{{label:workspace.logs}}工作区中查看。默认关闭。关闭它会保留已记录的内容。
+**{{label:conversations.enable}}** 会保留智能体说了什么、做了什么：{{label:agentchat.title}} 和语音对话、{{label:settings.aiTaskCard}}，以及 MCP 客户端、Assist 和{{label:personas.home_companion.label}}的工具调用。在{{label:workspace.logs}}工作区中查看。默认关闭。关闭它会保留已记录的内容。
 
 三个限制控制保留多少内容。每个限制在你更改后片刻保存。日志超过限制时，最旧的对话会先被移除。
 
@@ -61,7 +61,7 @@ Phoenix 把审批决定和结果以及管理员条目保存在一个大小相同
 
 ### {{label:conversations.limit.mb}} {#conversation-size}
 
-日志可以占用多少空间：1 到 250 MB（默认 25）。当前使用的空间显示在限制下方。日志较大时，Home Assistant 启动时加载它所需的时间更长，内存占用也可能达到此大小的约两倍。
+日志可以占用多少空间：1 到 250 MB（默认 25）。当前使用的空间显示在限制下方。日志较大时，Home Assistant 启动时加载它所需的时间更长，内存占用也可能达到日志大小的约两倍。
 
 ## {{label:settings.privacySection}} {#privacy}
 
@@ -75,7 +75,7 @@ Phoenix 把审批决定和结果以及管理员条目保存在一个大小相同
 
 ### {{label:settings.logClientIpLabel}} {#log-client-ip}
 
-关闭时，两种日志都会隐藏调用方的 IP 地址，但写入工具调用参数中的地址会留在审计负载中。默认开启。Agent Chat、语音、Assist、AI 任务和{{label:personas.home_companion.label}}仍会按名称显示，因为它们不是地址。
+关闭时，两种日志都会隐藏调用方的 IP 地址。默认开启。写入工具调用参数中的地址会留在审计负载中。{{label:agentchat.title}}、语音、Assist、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}}和{{label:settings.healthLabel}}仍会按名称显示。
 
 ## {{label:settings.haNotifications}} {#notifications}
 

@@ -19,7 +19,7 @@
 
 开启智能体。默认关闭。关闭它还会移除 Phoenix 创建的 Assist 助手。若要保留智能体而只移除助手，请改为关闭 **{{label:settings.voiceAssistSetup}}**。
 
-**{{label:settings.killSwitchCard}}** 开启时，智能体仍会保留，但只会回复它不可用。
+{{label:settings.killSwitchCard}}开启时，智能体仍会保留，但只会回复它不可用。
 
 ### {{label:settings.voiceAssistSetup}} {#voice-assistant}
 
@@ -39,7 +39,7 @@
 
 选择其他密钥或关闭智能体，也会停止仍在使用旧密钥运行的对话。
 
-Home Companion 密钥会把对话交给 Home Companion 处理，并隐藏 **{{label:routing.enableVoice}}**。
+{{label:personas.home_companion.label}} 密钥会把对话交给 Home Companion 处理，并隐藏{{label:routing.enableVoice}}。
 
 ### {{label:settings.providerAccount}} {#voice-provider}
 
@@ -67,11 +67,11 @@ Home Companion 密钥会把对话交给 Home Companion 处理，并隐藏 **{{la
 
 ### {{label:settings.detailLevel}} {#voice-detail}
 
-回复说多少内容。默认：{{label:settings.detailConcise}}。
+回复说多少内容，选项与 [Agent Chat](guide:window.settingsChat#chat-detail) 相同。默认：{{label:settings.detailConcise}}。
 
 ### {{label:settings.homeFocused}} {#voice-home-focused}
 
-要求模型只谈论你的家。默认关闭。这是偏好，不是安全控制。
+要求模型只谈论你的家，并拒绝其他话题，与在 [Agent Chat](guide:window.settingsChat#chat-home-focused) 中相同。默认关闭。不要依赖它来保障安全，因为模型可能忽略它。
 
 ### {{label:routingStats.title}} {#voice-statistics}
 
@@ -91,7 +91,7 @@ Home Companion 密钥会把对话交给 Home Companion 处理，并隐藏 **{{la
 
 ### {{label:settings.aiTaskDefaultLabel}} {#ai-task-default}
 
-让 Phoenix 的实体成为 Home Assistant 的默认 AI 任务。这会立即替换任何当前默认项，无需询问。快速帮助会显示它替换了哪一个。
+让 Phoenix 的实体成为 Home Assistant 的默认 AI 任务。这会立即替换任何当前默认项，无需询问。{{label:help.title}}会显示它替换了哪一个。
 
 关闭它会让 Home Assistant 没有默认项。之前的默认项不会恢复。
 
@@ -123,7 +123,7 @@ Home Companion 密钥会把对话交给 Home Companion 处理，并隐藏 **{{la
 
 每次回答后，该实体的 `answering_model` 属性会写明给出回答的模型，例如 `jev-1.13.0`。用阈值比较概率的自动化可以检查它，因为 `jev-latest` 会随每个新的 JEV 版本而变化。
 
-此部分仅在 Home Assistant 2026.11 或更高版本上、且正在使用决策提供商时显示。要添加或选择决策提供商，请前往 [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。
+此部分位于{{label:settings.aiTaskCard}}选项卡的末尾。它仅在 Home Assistant 2026.11 或更高版本上、且正在使用决策提供商时显示。要添加或选择决策提供商，请前往 [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。
 
 问题和传入的数据会发送到你的决策提供商，每次发送的请求都计入[请求限额](guide:window.settingsProviders#decision-request-limit)。根据回答执行操作的自动化以 Home Assistant 的身份运行，不受 Phoenix 检查。
 
@@ -137,17 +137,17 @@ Home Companion 密钥会把对话交给 Home Companion 处理，并隐藏 **{{la
 
 ### {{label:settings.aiDecisionsDefaultLabel}} {#ai-decisions-default}
 
-将其设为 Home Assistant 中未指定实体的“评估”操作的默认实体，并立即替换当前默认实体。打开{{label:settings.aiDecisionsEnableLabel}}并选择访问密钥后可用。
+将其设为 Home Assistant 中未指定实体的“评估”操作的默认实体，并立即替换当前默认实体。关闭它会让 Home Assistant 没有默认项。
 
 ### {{label:settings.accessKey}} {#ai-decisions-access-key}
 
-允许“评估”操作运行的访问密钥。它与 AI 任务的密钥相互独立。它必须处于有效状态，并将 **{{label:caps.cap_service_response.label}}** 设为 {{label:caps.modeAllow}}；直通密钥已视为此设置。
+允许“评估”操作运行的访问密钥。它与 AI 任务的密钥相互独立。它必须处于有效状态，并将{{label:caps.cap_service_response.label}}设为 {{label:caps.modeAllow}}。直通密钥视为已有此设置，除非该能力设为{{label:caps.modeConfirm}}。
 
 实体权限和 MESA 在此不适用：此操作没有目标实体，也不会改变任何内容。
 
 ### {{label:routingStats.aiTaskTitle}} {#ai-decisions-statistics}
 
-**{{label:routingStats.aiTaskShow}}** 会打开一个窗口，统计该实体回答、拒绝或失败的“评估”操作，以及它们使用的决策 token。请参阅[评估](guide:topic.routingStatistics#evaluate)。
+**{{label:routingStats.aiTaskShow}}** 会在单独的窗口中打开“评估”计数。各项计数的含义见[评估](guide:topic.routingStatistics#evaluate)。
 
 ## {{label:settings.assistCard}} {#assist-tool-provider}
 
@@ -155,7 +155,7 @@ Home Companion 密钥会把对话交给 Home Companion 处理，并隐藏 **{{la
 
 ### {{label:settings.assistBoundAccessKey}} {#assist-access-key}
 
-另一个模型获得其工具的访问密钥。使用 **{{label:settings.assistNotBound}}**（默认）时，不提供任何工具。**{{label:settings.killSwitchCard}}** 开启时也是如此。
+另一个模型获得其工具的访问密钥。使用 **{{label:settings.assistNotBound}}**（默认）时，不提供任何工具。{{label:settings.killSwitchCard}}开启时也是如此。
 
 更改密钥会拒绝之前轮次的工具调用，因此对话无法保留旧密钥的权限。Home Assistant 的 MCP Server 使用同一个密钥，且不受密钥的速率限制。
 

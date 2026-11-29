@@ -83,4 +83,4 @@ def test_english_public_docs_list_every_shipped_language() -> None:
     install = (REPO / "frontend_src" / "guide" / "topics" / "en" / "topic.install.md").read_text(encoding="utf-8")
 
     assert f"The panel currently supports {names}." in readme
-    assert f"The panel speaks {len(_shipped_codes())} languages." in install
+    assert f"The panel supports {len(_shipped_codes())} languages" in install

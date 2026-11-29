@@ -3,6 +3,10 @@
  * bundles, so they share only window events and one window-held hand-off: a prompt waiting
  * for the chat to open. Health starts only in the Health workspace; Ask the Agent then takes
  * the chat over with the Health access and the Health model.
+ *
+ * Any script on the page can write the hand-off, so it names only the access and the text.
+ * Agent Chat asks the server whether that access is this administrator's, and takes the
+ * account and model from Health Settings, before it runs anything.
  */
 
 /** Asks Agent Chat to enter Health mode and send a prompt about these findings. */
@@ -12,13 +16,14 @@ export const HEALTH_SETTINGS_EVENT = "phx-health-settings-changed";
 /** Fired whenever this administrator's Health access starts, changes or ends. */
 export const HEALTH_GRANT_EVENT = "phx-health-grant-changed";
 
+/** Whether an id is a Health access's, which alone may run a Health conversation. */
+export function isHealthGrantId(id: unknown): id is string {
+  return typeof id === "string" && id.startsWith("health_");
+}
+
 export interface HealthPromptDetail {
   grantId: string;
-  expiresAt: string | null;
   text: string;
-  /** The Health provider account and model; absent means the chat's own. */
-  instanceId?: string;
-  model?: string;
 }
 
 export interface HealthGrantDetail {

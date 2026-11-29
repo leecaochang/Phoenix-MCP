@@ -33,6 +33,7 @@ import type { QuickAddScope } from "./QuickAdd";
 const LOG = "[Phoenix MCP inject]";
 const POLL_MS = 2000;
 const DEBOUNCE_MS = 150;
+const SCOPE_RETRY_MS = 30_000;
 
 // The scopes this injector decorates, taken from the modal it opens rather
 // than restated, so a level the modal accepts can never be unreachable here.
@@ -50,7 +51,8 @@ const profiled: Record<Scope, Set<string>> = {
 /** How far each scope's list has come; a scope not here has not been asked for. */
 const scopeReads = new Map<Scope, "reading" | "done">();
 let opening = false;
-let observedRoots = new WeakSet<ShadowRoot>();
+/** The observer on each shadow root still in the page. */
+const observedRoots = new Map<ShadowRoot, MutationObserver>();
 const observers = new Set<MutationObserver>();
 const timeouts = new Set<number>();
 const intervals = new Set<number>();
@@ -237,19 +239,15 @@ function ensureColumnWidth(sr: ShadowRoot): void {
 // an else-branch, so a new surface can never silently claim the wrong scope by
 // falling through to another scope's scanner.
 function scan(): void {
+  releaseDetachedRoots();
   // Each scope's list is read once, by the first page that can show its buttons: most pages cannot.
   // Nothing paints until it arrives, so a profiled target does not start with the Create glyph.
   const scope = pageScope();
   if (!scope) return;
   if (scopeReads.get(scope) !== "done") {
     if (!scopeReads.has(scope)) {
-      const generation = identityGeneration;
       scopeReads.set(scope, "reading");
-      void refreshScope(scope).then(() => {
-        if (generation !== identityGeneration) return;
-        scopeReads.set(scope, "done");
-        safe(scan);
-      });
+      readScope(scope);
     }
     return;
   }
@@ -427,7 +425,6 @@ function debouncedScan(reason = "?"): void {
 /** Observe a table's shadow root so virtualized row changes repaint promptly. */
 function observeRoot(sr: ShadowRoot): void {
   if (observedRoots.has(sr)) return;
-  observedRoots.add(sr);
   try {
     const observer = new MutationObserver((records) => {
       // Ignore the injector's own button/style writes so applyButtonState's
@@ -439,22 +436,34 @@ function observeRoot(sr: ShadowRoot): void {
       childList: true,
       subtree: true,
     });
-    observers.add(observer);
+    observedRoots.set(sr, observer);
   } catch (e) {
     log("observe failed", e);
   }
 }
 
-async function refreshProfiled(): Promise<void> {
+/** Stop watching tables Home Assistant has taken out of the page; one put back is observed again. */
+function releaseDetachedRoots(): void {
+  for (const [sr, observer] of observedRoots) {
+    if (sr.host.isConnected) continue;
+    observer.disconnect();
+    observedRoots.delete(sr);
+  }
+}
+
+/** Resolves false when the list could not be read. */
+async function refreshProfiled(): Promise<boolean> {
   const generation = identityGeneration;
   try {
     const response = await api.listMesaProfiles({ all: true });
     const set = new Set(response.profiles.map((profile) => profile.entity_id));
-    if (disposed || generation !== identityGeneration) return;
+    if (disposed || generation !== identityGeneration) return true;
     replaceProfiled("entity", set);
     dbg("refreshProfiled done, entities=", set.size, [...set].slice(0, 12));
+    return true;
   } catch (e) {
     log("profile list refresh failed", e);
+    return false;
   }
 }
 
@@ -475,14 +484,16 @@ const SCOPED_REFRESH: Record<Exclude<Scope, "entity">, () => Promise<string[]>> 
   integration: async () => (await api.listMesaIntegrations()).integrations.map((i) => i.integration),
 };
 
-async function refreshScoped(scope: Exclude<Scope, "entity">): Promise<void> {
+async function refreshScoped(scope: Exclude<Scope, "entity">): Promise<boolean> {
   const generation = identityGeneration;
   try {
     const keys = await SCOPED_REFRESH[scope]();
-    if (disposed || generation !== identityGeneration) return;
+    if (disposed || generation !== identityGeneration) return true;
     replaceProfiled(scope, keys);
+    return true;
   } catch (e) {
     log(`${scope} profile list refresh failed`, e);
+    return false;
   }
 }
 
@@ -493,8 +504,20 @@ function pageScope(): Scope | null {
 }
 
 /** Read one scope's profiled keys again. */
-function refreshScope(scope: Scope): Promise<void> {
+function refreshScope(scope: Scope): Promise<boolean> {
   return scope === "entity" ? refreshProfiled() : refreshScoped(scope);
+}
+
+/** A scope's first read, then paint. A failed one paints what is known and is tried again later,
+ *  so a profiled target does not keep the Create glyph until the page is reloaded. */
+function readScope(scope: Scope): void {
+  const generation = identityGeneration;
+  void refreshScope(scope).then((read) => {
+    if (generation !== identityGeneration) return;
+    scopeReads.set(scope, "done");
+    if (!read) trackedTimeout(() => readScope(scope), SCOPE_RETRY_MS);
+    safe(scan);
+  });
 }
 
 async function openModal(scope: Scope, key: string): Promise<void> {
@@ -646,12 +669,13 @@ controller = {
     for (const id of timeouts) window.clearTimeout(id);
     for (const id of intervals) window.clearInterval(id);
     for (const observer of observers) observer.disconnect();
+    for (const observer of observedRoots.values()) observer.disconnect();
     for (const { type, handler } of listeners) window.removeEventListener(type, handler);
     timeouts.clear();
     intervals.clear();
     observers.clear();
     listeners.length = 0;
-    observedRoots = new WeakSet<ShadowRoot>();
+    observedRoots.clear();
     for (const element of deepQueryAll(`.${BTN_CLASS},#${WIDEN_STYLE_ID},[data-phx-mesa-modal]`)) element.remove();
     for (const element of deepQueryAll("[data-phx-widen]")) {
       element.removeAttribute("data-phx-widen");

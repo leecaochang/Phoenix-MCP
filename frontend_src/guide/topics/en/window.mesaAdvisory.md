@@ -1,21 +1,21 @@
 ---
 { "id": "window.mesaAdvisory", "title": "{{label:workspace.advisory}}", "parent": "workspace.mesa", "order": 4, "keywords": ["MESA", "findings", "notices", "warnings"], "sectionKeywords": { "inspection": ["templates", "blueprint", "partially inspected"], "validation": ["trigger", "condition", "triggers automations"], "orphans": ["orphaned", "missing", "deleted target"], "dismiss": ["hide", "restore notices"], "refresh": ["stale", "update", "out of date"] }, "covers": ["frontend_src/views/MesaWindows.tsx", "frontend_src/shell/mesa.tsx", "custom_components/phoenix_mcp/mesa.py", "custom_components/phoenix_mcp/__init__.py"] }
 ---
-Things MESA noticed while checking your profiles and automations. The window appears only while it has something to show. None of it changes how MESA treats an action.
+This window lists things MESA noticed while checking your profiles and automations. It appears only while it has something to show, and nothing in it changes how MESA treats an action.
 
 ## Partly inspected automations {#inspection}
 
-Automations that use templates or blueprints, so MESA couldn't read every entity they touch. Select **{{label:mesa.viewAutomationDetails}}** to list them. You don't need to do anything.
+Some automations use templates or blueprints, so MESA couldn't read every entity they touch. Select **{{label:mesa.viewAutomationDetails}}** to list those automations. You don't need to do anything.
 
 ## Trigger findings {#validation}
 
-An entity whose profile says **{{label:mesa.fieldTriggersAutomations}}** is {{label:mesa.trigNone}}, but an automation uses it. In a trigger, it's an error. In a condition, it's a warning. Each finding says what to change, in the profile or in the automation.
+A finding appears when an entity's profile sets {{label:mesa.fieldTriggersAutomations}} to {{label:mesa.trigNone}}, but an automation still uses that entity. A use in a trigger is an error, and a use in a condition is a warning. Each finding says what to change, in the profile or in the automation.
 
 Related: [{{label:mesa.fieldTriggersAutomations}}](guide:window.mesaEditor#triggers-automations)
 
 ## Orphaned profiles {#orphans}
 
-Profiles whose entity, device, area, or integration no longer exists, such as after you remove a device. An integration counts as gone when it has no entities and isn't loaded. Select one to open it in [{{label:workspace.profileEditor}}](guide:window.mesaEditor), where you can delete it. Phoenix never deletes them for you.
+These profiles point to an entity, device, area, or integration that no longer exists, for example after you remove a device. An integration counts as gone when it has no entities and isn't loaded. Select a profile to open it in [{{label:workspace.profileEditor}}](guide:window.mesaEditor), where you can delete it. Phoenix never deletes them for you.
 
 ## {{label:mesa.dismiss}} {#dismiss}
 

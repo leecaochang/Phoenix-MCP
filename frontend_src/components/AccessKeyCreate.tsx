@@ -305,7 +305,7 @@ export function AccessKeyCreateForm({ existingNames, onCreated, onClose, onOpenS
               />
             )}
           </div>
-          {ttlInvalid && <span id={`${uid}expiry-error`} className="field-error">{t("accessKeys.expiryAmountError")}</span>}
+          {ttlInvalid && <span id={`${uid}expiry-error`} className="field-error" role="alert">{t("accessKeys.expiryAmountError")}</span>}
         </div>
 
         {!passThrough && (

@@ -5,7 +5,7 @@ Opas selittää Phoenixia työskennellessäsi. Kokeile mitä tahansa näistä ta
 
 ## Osoita painiketta {#point}
 
-**{{label:help.title}}** alareunassa kertoo, mitä se tekee. Näytä tai piilota se **{{label:shell.help}}**-valikosta.
+{{label:help.title}} alareunassa kertoo, mitä se tekee. Näytä tai piilota se **{{label:shell.help}}**-valikosta.
 
 ## Valitse jotain ikkunasta {#select}
 

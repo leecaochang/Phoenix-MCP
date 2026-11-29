@@ -7,20 +7,25 @@ The kill switch cuts off every way an AI can reach your home through Phoenix. It
 
 - External apps connected over MCP are refused. Requests already running stop at their next check.
 - Agent Chat closes, and you can't open it again while the switch is on.
-- A running Agent Chat, Voice, or AI Task turn sends nothing more to its AI model. A Voice or AI Task reply still arriving is cut off within a second.
+- A turn already running in {{label:agentchat.title}}, the {{label:settings.voiceCard}}, or {{label:settings.aiTaskCard}} sends nothing more to its AI model. If a reply is still arriving for the {{label:settings.voiceCard}} or {{label:settings.aiTaskCard}}, it stops within a second.
 - The Voice Agent only replies that it's unavailable.
 - The AI Task entity becomes unavailable.
-- Assist Tool Provider offers no tools.
+- The {{label:settings.assistCard}} returns no tools.
 - Approving a waiting request cancels it instead. A configuration recovery review is the exception: it still runs.
-- Phoenix pauses apps signed in with OAuth. No app can start a new sign-in. Approved sign-ins work again once the switch is off.
-- Phoenix drops open sign-in periods and sign-ins waiting for approval. An app that was signing in starts again afterwards.
+- Phoenix pauses apps signed in with OAuth and blocks new sign-ins. Once you turn the switch off, approved sign-ins work again.
+- Phoenix drops open sign-in periods and sign-ins waiting for approval. After you turn the switch off, an app that was signing in must start again.
+- Phoenix cancels a running Health scan, ends all Health access, and cancels the Health fixes still waiting for approval.
+- In the {{label:settings.healthLabel}}, you can't start a scan, start or extend Health access, use **{{label:health.toolAsk}}**, check a finding again, or queue a fix. You also can't see or forget {{label:health.placesTitle}}.
+- The {{label:settings.healthLabel}} doesn't look anything up online, and your decision provider doesn't review pending updates.
 
 ## What keeps working {#keeps}
 
-This panel keeps working, so you can review what happened and turn the switch off again. You can still restore a change in {{label:shell.tabChanges}} and edit MESA profiles. The in-context profile buttons stay. You can still see and remove the apps signed in to a key.
+This panel keeps working, so you can review what happened and turn the switch off again. You can still restore a change in {{label:shell.tabChanges}}, edit MESA profiles, and see or remove the apps signed in to a key. {{label:settings.injectLabel}} stay too.
+
+In the Health workspace, you can still read the last results, ignore findings, change [{{label:health.scopeTitle}}](guide:window.healthScope) and the Health settings, and clear the results.
 
 ## After a restart {#restart}
 
-If the switch is on when Home Assistant starts, Phoenix doesn't open its connections at all. Turning the switch off opens them, without a restart.
+If the switch is on when Home Assistant starts, external apps and {{label:agentchat.title}} work again as soon as you turn it off, without another restart.
 
 Related: [Emergency kill switch](guide:window.settingsSafety#kill-switch)

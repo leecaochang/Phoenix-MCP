@@ -2600,7 +2600,7 @@ describe("unsent message box survives a panel remount", () => {
     await waitFor(() => expect(composer()).toBeDisabled());
     expect(composer().placeholder).toBe("Phoenix is unavailable");
     expect(view.getByRole("button", { name: "Send" })).toHaveAttribute("aria-disabled", "true");
-    expect(view.container.querySelector(".agentcli-offline")?.textContent).toMatch(/Retrying, please wait/);
+    expect(view.container.querySelector(".agentcli-offline")?.textContent).toMatch(/Retrying\.\.\./);
 
     act(() => noteConnection(true));
     await waitFor(() => expect(composer()).not.toBeDisabled());

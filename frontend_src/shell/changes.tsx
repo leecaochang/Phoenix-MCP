@@ -236,14 +236,13 @@ export function ChangesProvider({ hass, active = true, children }: {
   const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
 
-  // A recorded change never changes, so a copy once read is kept: stepping back to it, or to a neighbour
-  // fetched ahead, shows it at once instead of a loading state.
+  // A copy once read is kept, so stepping back to it, or to a neighbour fetched ahead, shows it at once
+  // instead of a loading state. What was recorded never changes, but why Restore would refuse a side, and
+  // the active content a restore would bring back, follow the item as it is now: choosing a change reads it
+  // again, and Restore checks once more before it applies.
   const recordCache = useRef(new Map<string, VersionRecord>());
-  const readRecord = useCallback((id: string): Promise<VersionRecord> => {
-    const cached = recordCache.current.get(id);
-    if (cached) return Promise.resolve(cached);
-    return api.getVersion(id).then((r) => { recordCache.current.set(id, r); return r; });
-  }, []);
+  const fetchRecord = useCallback((id: string): Promise<VersionRecord> =>
+    api.getVersion(id).then((r) => { recordCache.current.set(id, r); return r; }), []);
   const beginRecord = useLatestRequest();
   useEffect(() => {
     if (!selectedId) {
@@ -252,9 +251,11 @@ export function ChangesProvider({ hass, active = true, children }: {
       return;
     }
     const isLatest = beginRecord();
-    setRecordLoading(true);
+    const cached = recordCache.current.get(selectedId);
+    if (cached) setRecord(cached);
+    setRecordLoading(!cached);
     setRecordError(null);
-    readRecord(selectedId)
+    fetchRecord(selectedId)
       .then((r) => {
         if (!isLatest()) return;
         setRecord(r);
@@ -267,6 +268,7 @@ export function ChangesProvider({ hass, active = true, children }: {
         setRecord(null);
         // Gone: evicted by the item's limit of 20 while the list still showed it. It leaves the list.
         if (isNotFound(e)) {
+          recordCache.current.delete(selectedId);
           setFeed((prev) => prev.filter((v) => v.id !== selectedId));
           setRecordError(t("changes.versionGone"));
         } else {
@@ -274,23 +276,26 @@ export function ChangesProvider({ hass, active = true, children }: {
         }
       })
       .finally(() => { if (isLatest()) setRecordLoading(false); });
-  }, [selectedId, beginRecord, readRecord]);
+  }, [selectedId, beginRecord, fetchRecord]);
 
   const beginHistory = useLatestRequest();
   const recordRef = useRef(record);
   recordRef.current = record;
-  /** Reload the chosen item's history, so Restore After and the stale check stay current. */
+  /** Reload the chosen change and its item's history, so the Restore choices and the stale check stay current. */
   const reloadHistory = useCallback(async () => {
     const r = recordRef.current;
     if (!r) return;
     const isLatest = beginHistory();
+    void fetchRecord(r.id)
+      .then((current) => { if (isLatest() && recordRef.current?.id === r.id) setRecord(current); })
+      .catch(() => undefined);
     try {
       const resp = await api.listVersions({ resource_type: r.resource_type, resource_id: r.resource_id });
       if (isLatest() && recordRef.current?.id === r.id) setHistory(resp.versions);
     } catch {
       // The history shown stays as it was; the restore check reads it again anyway.
     }
-  }, [beginHistory]);
+  }, [beginHistory, fetchRecord]);
 
   // Live: Phoenix fires phoenix_mcp_config_changed when an agent or a restore records a change.
   useEffect(() => {
@@ -324,8 +329,8 @@ export function ChangesProvider({ hass, active = true, children }: {
     if (!selectedId) return;
     const at = order.indexOf(selectedId);
     if (at < 0) return;
-    for (const id of [order[at - 1], order[at + 1]]) if (id) readRecord(id).catch(() => undefined);
-  }, [selectedId, order, readRecord]);
+    for (const id of [order[at - 1], order[at + 1]]) if (id && !recordCache.current.has(id)) fetchRecord(id).catch(() => undefined);
+  }, [selectedId, order, fetchRecord]);
   const step = (delta: -1 | 1) => {
     const next = neighbour(delta);
     if (next) select(next);
@@ -348,10 +353,19 @@ export function ChangesProvider({ hass, active = true, children }: {
     setRestoreError(null);
     try {
       // The stale check: the item's latest change must still be the one seen when Restore was chosen.
-      const fresh = (await api.listVersions({ resource_type: r.resource_type, resource_id: r.resource_id })).versions;
+      // The record is read again too: an edit made in Home Assistant records no change, yet can leave
+      // active content to review that the confirmation did not name.
+      const [versions, current] = await Promise.all([
+        api.listVersions({ resource_type: r.resource_type, resource_id: r.resource_id }),
+        fetchRecord(r.id),
+      ]);
+      const fresh = versions.versions;
       if (selectedRef.current !== r.id) return;
       setHistory(fresh);
-      if ((fresh[0]?.id ?? null) !== c.latestId || !restoreAvailability(r, fresh, c.side).ok) {
+      setRecord(current);
+      const named = r.restore_active_content?.[c.side] ?? [];
+      const unnamed = (current.restore_active_content?.[c.side] ?? []).some((item) => !named.includes(item));
+      if ((fresh[0]?.id ?? null) !== c.latestId || unnamed || !restoreAvailability(current, fresh, c.side).ok) {
         setConfirm(null);
         notify(t("changes.restoreStale", { name }), "error");
         return;
@@ -378,7 +392,7 @@ export function ChangesProvider({ hass, active = true, children }: {
     } finally {
       setRestoring(false);
     }
-  }, [record, confirm, restoring, notify, loadFeed, select, reloadHistory, order]);
+  }, [record, confirm, restoring, notify, loadFeed, select, reloadHistory, order, fetchRecord]);
 
   const value: ChangesState = {
     feed, loading, loadingMore, error, hasMore, total,

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import ts from "typescript";
 import { Modal } from "../components/Modal";
 import { TagInput } from "../components/TagInput";
 import { InlineConfirm } from "../ui/InlineConfirm";
@@ -91,20 +92,40 @@ describe.each(COMPOSING)("a key press during composition, flagged by %s", (_name
 
 /** Files whose Enter and Escape handlers sit on buttons, rows, menus and charts, where no text is composed. */
 const NO_TEXT_FIELD = new Set(["Menu.tsx", "ConfigTable.tsx", "TitleBar.tsx", "SelectPopup.tsx", "HealthChart.tsx", "HealthHistoryChart.tsx"]);
+/** The same, for one handler of a file that also has text fields: the Guide's keyboard move and resize, on its menu button. */
+const NO_TEXT_HANDLER = new Set(["guide.tsx keyStep"]);
+
+/** Each function that compares a key to Enter or Escape without asking isImeKey, as "file handler line". */
+function unguardedHandlers(path: string): string[] {
+  const name = path.split("/").pop()!;
+  const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
+  const found: string[] = [];
+  const walk = (node: ts.Node) => {
+    if (ts.isBinaryExpression(node) && /\.key$/.test(node.left.getText()) && /^"(Enter|Escape)"$/.test(node.right.getText())) {
+      let handler: ts.Node | undefined = node;
+      while (handler && !ts.isFunctionLike(handler)) handler = handler.parent;
+      const owner = handler?.parent && ts.isVariableDeclaration(handler.parent) ? handler.parent.name.getText() : "";
+      if (handler && !handler.getText().includes("isImeKey(") && !NO_TEXT_HANDLER.has(`${name} ${owner}`)) {
+        found.push(`${path} ${owner} line ${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
+      }
+    }
+    ts.forEachChild(node, walk);
+  };
+  walk(source);
+  return found;
+}
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((item) => {
-    if (item.name === "__tests__") return [];
+    if (item.name === "__tests__" || item.name === "node_modules") return [];
     const path = join(dir, item.name);
     return item.isDirectory() ? sources(path) : /\.tsx?$/.test(item.name) ? [path] : [];
   });
 }
 
-it("guards every file that reads Enter or Escape on a text field", () => {
-  const unguarded = sources("frontend_src").filter((path) => {
-    const name = path.split("/").pop()!;
-    const text = readFileSync(path, "utf8");
-    return !NO_TEXT_FIELD.has(name) && /key [!=]== "(Enter|Escape)"/.test(text) && !text.includes("isImeKey(e)");
-  });
+it("guards every handler that reads Enter or Escape on a text field", () => {
+  const unguarded = sources("frontend_src")
+    .filter((path) => !NO_TEXT_FIELD.has(path.split("/").pop()!))
+    .flatMap(unguardedHandlers);
   expect(unguarded).toEqual([]);
 });

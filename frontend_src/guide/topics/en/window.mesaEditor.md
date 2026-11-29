@@ -1,25 +1,25 @@
 ---
 { "id": "window.mesaEditor", "title": "{{label:workspace.profileEditor}}", "parent": "workspace.mesa", "order": 2, "keywords": ["MESA", "edit profile"], "sectionKeywords": { "target": ["entity", "device", "area", "integration", "domain"], "tags": ["semantic tags", "capability tags"], "control-mode": ["autonomous", "confirm", "read-only", "prohibited", "unset", "approval"], "enforcement": ["advisory", "enforced"], "triggers-automations": ["likely", "trigger validation"], "effect": ["reversible", "reversibility cost", "side-effect scope"], "privacy-level": ["public", "normal", "sensitive", "restricted"], "save": ["discard", "unsaved"], "effective-resolution": ["inherited", "origin", "from", "resolution warnings"], "from-home-assistant": ["dialog", "in-context", "plus button"] }, "covers": ["frontend_src/views/MesaView.tsx", "frontend_src/views/MesaWindows.tsx", "frontend_src/components/TagInput.tsx", "frontend_src/inject/QuickAdd.tsx", "custom_components/phoenix_mcp/admin/mesa.py"] }
 ---
-The profile you chose in [{{label:workspace.mesaProfiles}}](guide:window.mesaProfiles), or a new one. The title says what kind of profile it is and what it covers.
+In this window, you edit the profile you selected in [{{label:workspace.mesaProfiles}}](guide:window.mesaProfiles), or set up a new one. The title says what kind of profile it is and what it covers.
 
 ## What it covers {#target}
 
-For a new profile, select what it covers from the list. Enter part of its name or ID to narrow the list. Capitals and accents don't matter. Screen readers announce how many match. The list leaves out targets that already have a profile of this kind. Once a profile is saved, its target can't change.
+For a new profile, select what it covers from the list. To narrow the list, enter part of a name or ID. Capitals and accents don't matter. The list leaves out targets that already have a profile of this kind. Once you save a profile, you can't change its target.
 
 ## {{label:mesa.semanticTags}} {#tags}
 
-Standard MESA tags that tell agents what the device is and does, such as a door lock or a heater. Tags don't change what agents can do. Add up to 6. **{{label:mesa.showSuggestions}}** lists tags that suit the domain.
+Standard MESA tags that tell agents what the device is and does, such as a door lock or a heater. Tags don't change what agents can do. Add up to six, and select **{{label:mesa.showSuggestions}}** to see tags that suit the domain.
 
 ## {{label:mesa.fieldControlMode}} {#control-mode}
 
 How agents can change what the profile covers:
 
-- **{{label:mesa.modeAutonomous}}**: agents act freely.
+- **{{label:mesa.modeAutonomous}}**: agents act without asking you. If the privacy level is {{label:mesa.privRestricted}}, their actions need confirmation.
 - **{{label:mesa.modeConfirm}}**: use it to approve each action yourself. Actions wait for your approval only while MESA is enforced.
-- **{{label:mesa.modeReadOnly}}**: agents can't change it, in any MESA mode except {{label:settings.mesaModeOff}}.
-- **{{label:mesa.modeProhibited}}**: agents can't act on it while MESA is enforced. In {{label:settings.mesaModeAdvisory}} mode it only warns them.
-- **{{label:mesa.unset}}**: leaves the decision to other profiles or the built-in baseline. The list shows **{{label:mesa.modeInherited}}**.
+- **{{label:mesa.modeReadOnly}}**: blocks changes even while MESA is in {{label:settings.mesaModeAdvisory}} mode. Only {{label:settings.mesaModeOff}} lifts the block.
+- **{{label:mesa.modeProhibited}}**: use it for anything agents must leave alone. MESA blocks actions on it while enforced, and in {{label:settings.mesaModeAdvisory}} mode it only warns agents.
+- **{{label:mesa.unset}}**: leaves the decision to other profiles or the built-in baseline, and [{{label:workspace.mesaProfiles}}](guide:window.mesaProfiles) shows {{label:mesa.modeInherited}}.
 
 A new entity profile starts at the mode the entity has now. Other new profiles start at {{label:mesa.unset}}.
 
@@ -37,7 +37,7 @@ Related: [What happens when an action breaks a rule](guide:topic.mesaRules#modes
 
 ## {{label:mesa.fieldTriggersAutomations}} {#triggers-automations}
 
-Whether changing this is likely to start automations. MESA checks your automations against it. If it's marked **{{label:mesa.trigNone}}** and an automation still uses it, MESA shows a finding in [{{label:workspace.advisory}}](guide:window.mesaAdvisory#validation). Default: **{{label:mesa.trigUnknown}}**.
+Whether changing this is likely to start automations. MESA checks your automations against this setting. If you select **{{label:mesa.trigNone}}** but a trigger or condition still uses what the profile covers, a finding appears in [{{label:workspace.advisory}}](guide:window.mesaAdvisory#validation). {{label:mesa.trigUnknown}} by default.
 
 ## Describing the effect {#effect}
 
@@ -45,13 +45,13 @@ Whether changing this is likely to start automations. MESA checks your automatio
 
 ## {{label:mesa.fieldPrivacyLevel}} {#privacy-level}
 
-How sensitive the data is that this exposes to agents. Default: **{{label:mesa.privNormal}}**. **{{label:mesa.privRestricted}}** makes an {{label:mesa.modeAutonomous}} profile need confirmation.
+How sensitive the data is that agents get from what the profile covers. {{label:mesa.privNormal}} by default. For highly personal or safety-critical devices, choose **{{label:mesa.privRestricted}}**. Actions then need confirmation even under an {{label:mesa.modeAutonomous}} profile.
 
 Related: [Privacy](guide:topic.mesaRules#privacy)
 
 ## Saving {#save}
 
-**{{label:mesa.save}}** stores the profile. It takes effect straight away. For an existing profile, {{label:mesa.save}} is available once you've changed something.
+Select **{{label:mesa.save}}** to apply the profile straight away. For an existing profile, **{{label:mesa.save}}** stays unavailable until you change something.
 
 **{{label:mesa.discardChanges}}** puts the form back as it was saved, or closes a new profile. Selecting another profile in the list also replaces the form, so you lose unsaved changes.
 
@@ -61,20 +61,18 @@ Related: [What {{label:workspace.profileEditor}} can't set](guide:topic.mesaRule
 
 ### Trigger warnings {#save-warnings}
 
-After you save an entity profile, Phoenix checks your automations against it. If it finds a problem, the profile is saved and the warnings are listed under the form. Select **{{label:mesa.dismiss}}** to close them.
+After you save an entity profile, Phoenix checks your automations against it. Phoenix saves the profile even when it finds a problem, and lists the warnings under the form. Select **{{label:mesa.dismiss}}** to close them.
 
 ### {{label:mesa.delete}} {#delete}
 
-Removes the profile after you confirm in place. What it covered then follows its other profiles, or the built-in baseline.
+Removes the profile after you confirm. You can't undo this. What it covered then follows its other profiles, or the built-in baseline.
 
 ## {{label:mesa.effectiveResolution}} {#effective-resolution}
 
-For a saved entity profile, the values MESA uses once every level is combined. Check it when a setting doesn't behave as the profile says. **{{label:mesa.colFrom}}** names the level each value comes from. **{{label:mesa.colOrigin}}** says who wrote it: user for you, developer for an integration's vendor profile.
+Shows the values MESA uses for a saved entity profile, with every level combined. Check it when a setting doesn't behave as the profile says. The {{label:mesa.colFrom}} column names the level each value comes from. The {{label:mesa.colOrigin}} column says who wrote it: user means you, and developer means an integration's vendor profile.
 
-**{{label:mesa.resolutionWarnings}}** above it means a rule didn't take effect as written, such as an override that MESA ignored. The warnings come from MESA itself and are in English.
+When a rule doesn't take effect as written, such as an override that MESA ignored, {{label:mesa.resolutionWarnings}} appear. The warnings are in English.
 
 ## From Home Assistant's pages {#from-home-assistant}
 
-With profile buttons turned on, the same editor opens as a dialog from Home Assistant's own pages. It opens for the entity, device, area, or integration you're looking at. {{label:mesa.cancel}} asks before it discards your changes.
-
-Related: [{{label:settings.injectLabel}}](guide:window.settingsGeneral#inject)
+If you turn on [{{label:settings.injectLabel}}](guide:window.settingsGeneral#inject), you can open this editor from Home Assistant's own pages. It opens as a dialog for the entity, device, area, or integration you're looking at. **{{label:mesa.cancel}}** asks before it discards your changes.

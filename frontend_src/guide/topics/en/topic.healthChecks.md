@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["cause", "automations", "conflict", "work against each other"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows"], "reported-problems": ["problem sensor", "smoke", "carbon monoxide", "gas", "leak", "water", "tamper", "jammed", "lock", "alarm", "siren", "vacuum", "lawn mower", "stuck", "opening", "closing"]}}
+{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["cause", "automations", "conflict", "work against each other", "redundant"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows"], "reported-problems": ["problem sensor", "smoke", "carbon monoxide", "gas", "leak", "water", "tamper", "jammed", "lock", "alarm", "siren", "vacuum", "lawn mower", "stuck", "opening", "closing"]}}
 ---
 Most findings say what's wrong and how to fix it. The findings on this page need more context before you act on them.
 
@@ -7,7 +7,9 @@ Most findings say what's wrong and how to fix it. The findings on this page need
 
 During a scan, Phoenix asks Home Assistant for each pending update's release notes, with or without a decision account. Home Assistant might download them from the update's source, such as GitHub.
 
-With a [decision account](guide:window.settingsProviders#decision-provider) set up, Phoenix sends it the notes and ranks the update {{label:health.severityHigh}} if it might break something. If Phoenix can't read an update's release notes, as with Home Assistant Core while {{label:health.sectionOutside}} is off, the finding says so. Read them yourself before you install the update.
+If you set up a [decision account](guide:window.settingsProviders#decision-provider), Phoenix sends the release notes to it. If the update might break something, Phoenix ranks the update {{label:health.severityHigh}}.
+
+If Phoenix can't read an update's release notes, the finding says so. That happens with Home Assistant Core while {{label:health.sectionOutside}} is off. Read the notes yourself before you install the update.
 
 With [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections) on, Phoenix reads Home Assistant Core's release notes on the Home Assistant website and lists the backward-incompatible changes for integrations you use. If it finds any, the update ranks {{label:health.severityHigh}}. A patch release of the version you run has only bug fixes, so Phoenix lists no backward-incompatible changes for it.
 
@@ -29,9 +31,13 @@ Phoenix can't be sure a reference inside a custom card is broken, because a cust
 
 ## {{label:health.sectionControl}} {#control-paths}
 
-This finding appears when automations that drive the same entity work against each other or repeat each other. Under {{label:health.evidenceDrivers}}, the finding lists the automations involved and any scene or script that drives the entity when you run it yourself.
+This finding appears when the [review](guide:window.healthSummary#review) finds automations that work against each other on one device, or repeat each other at the same time. Phoenix follows how each one reaches the device: directly, through a scene or script, or by targeting an area, floor, label, or device.
 
-The review says what each one does and when. Select a name to open it in Home Assistant and fix the problem there.
+For example, if one automation turns a light on at sunset and another turns it off at sunset, they conflict. Turning it on at one time and off at another is normal.
+
+Scenes and scripts you run yourself, from a dashboard or by voice, count too. If an automation keeps undoing one of them soon after, for example every few minutes or on motion, that's a conflict. An automation that turns its devices off at a fixed bedtime isn't.
+
+Under {{label:health.evidenceDrivers}}, the finding lists the automations, scenes, and scripts involved. The review says what each one does and when. Select a name to open it in Home Assistant and fix the problem there.
 
 ## {{label:health.sectionTidy}} {#tidy-ups}
 
@@ -43,10 +49,10 @@ If a sensor has a unit but no device class, Home Assistant can't show its value 
 
 A helper or script you made counts as unused when all of these are true:
 
-- It's more than 30 days old
-- Nothing in Home Assistant refers to it
-- Assist can't use it
-- It hasn't changed or run for the number of days in [{{label:health.setAutomationIdle}}](guide:window.settingsHealth#thresholds)
+- It's more than 30 days old.
+- Nothing in Home Assistant refers to it.
+- Assist can't use it.
+- It hasn't changed or run for the number of days in [{{label:health.setAutomationIdle}}](guide:window.settingsHealth#thresholds).
 
 If history is shorter than that, Phoenix looks as far back as history goes, but it needs at least a week of it.
 
@@ -58,7 +64,7 @@ Phoenix reports an automation that hasn't run for the number of days in [{{label
 
 If every trigger is a working sensor that still reports, the automation is waiting, and Phoenix doesn't report it. A contact sensor on a door that seldom opens is one example.
 
-Home Assistant marks an automation as triggered only when its conditions pass. So if the conditions stop an automation each time a scheduled trigger fires, such as at sunset or at a set time, the automation is waiting too. For example, an automation might check at sunset whether a door was left open.
+Home Assistant marks an automation as triggered only when its conditions pass. So if its conditions stop it each time a scheduled trigger fires, such as at sunset or a set time, it's waiting too. For example, an automation might check at sunset whether a door was left open.
 
 If a trigger sensor is unavailable, the automation can't run, and the finding names that sensor.
 
@@ -98,7 +104,7 @@ A battery that charges and drains gets no dashed line. A battery that reports in
 
 Phoenix reports a sensor that's detecting smoke, carbon monoxide, gas, water, tampering, something unsafe, or another problem. It also reports a jammed lock, a triggered alarm panel, a siren that's still sounding, and a vacuum or lawn mower with an error.
 
-A lock, cover, valve, alarm panel, vacuum, or lawn mower counts as stuck if a change takes more than an hour. For example, it might still be opening, closing, locking, arming, or returning to its dock.
+If a lock, cover, valve, alarm panel, vacuum, or lawn mower takes more than an hour to change state, it counts as stuck. For example, it might still be opening, closing, locking, arming, or returning to its dock.
 
 Each finding says how long the state has lasted, based on Home Assistant's history. For an entity the Recorder leaves out, the time counts from its last change, which a Home Assistant restart resets.
 

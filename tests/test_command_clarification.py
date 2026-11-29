@@ -12,6 +12,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 
 from custom_components.phoenix_mcp import agent_chat, tool_dispatch, voice_agent
+from custom_components.phoenix_mcp.catalog_text import load_catalogs, panel_catalog, voice_text
+from custom_components.phoenix_mcp.locales import SHIPPED_LOCALES
 from custom_components.phoenix_mcp.tools import service as service_tools
 from custom_components.phoenix_mcp.routing import clarification_store, command_clarification as cc
 from custom_components.phoenix_mcp.audit import AuditLog
@@ -104,7 +106,7 @@ async def test_changed_choices_never_select_from_old_list(hass, ambiguous_home, 
         context = nullcontext()
     with context:
         selected, reply = await cc.async_clarification_reply(hass, h.data, h.access_key, request, '1', 'en', ingress='voice')
-    assert selected is None and 'repeat the full command' in reply
+    assert selected is None and reply == voice_text('en', 'local_clarification_expired')
 
 
 @pytest.mark.parametrize('answer,expected', [('cancel', 'Cancelled.'), ('取消', 'Cancelled.'),
@@ -114,6 +116,20 @@ async def test_cancel_and_unrecognized_reply_consume_no_action(hass, ambiguous_h
     request = (await async_evaluate_command(hass, h.data, h.access_key, 'turn on the desk lamp', clarify=True))['_clarification']
     proposal, reply = await cc.async_clarification_reply(hass, h.data, h.access_key, request, answer, 'en', ingress='voice')
     assert proposal is None and reply == expected
+
+
+@pytest.mark.parametrize('language', sorted(SHIPPED_LOCALES))
+def test_the_cancel_word_each_prompt_names_cancels(language):
+    """The spoken prompt tells the user which word cancels, so that word must be accepted."""
+    load_catalogs()
+    word = panel_catalog(language)['common.cancel']
+    prompt = voice_text(language, 'local_clarification', choices='1. light.a')
+    assert word.casefold() in prompt.casefold()
+    assert cc.is_clarification_cancel(word) and cc.is_clarification_cancel(f'{word.lower()}.')
+
+
+def test_danish_cancel_is_accepted_without_its_accent():
+    assert cc.is_clarification_cancel('Annuller.')
 
 
 @pytest.mark.parametrize('change', ['new_competitor', 'alias', 'scope'])

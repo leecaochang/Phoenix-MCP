@@ -192,3 +192,67 @@ it.each(palettes.flatMap((name) => [[name, "light"], [name, "dark"]]))("keeps th
     expect(contrast(rgb(values["--phx-toolbar-btn-fg"]), rgb(values["--phx-toolbar-bg"])), "toolbar icons").toBeGreaterThanOrEqual(4.5);
   }
 });
+
+/** The declarations of the rule written for exactly this selector at the start of a line. */
+function declared(sheet: string, selector: string): Record<string, string> {
+  const at = sheet.search(new RegExp(`^\\s*${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{`, "m"));
+  expect(at, selector).toBeGreaterThanOrEqual(0);
+  const body = sheet.slice(sheet.indexOf("{", at) + 1, sheet.indexOf("}", at)).replace(/\/\*[\s\S]*?\*\//g, "");
+  return Object.fromEntries([...body.matchAll(/(?:^|;)\s*([\w-]+):\s*([^;]+)/g)].map((m) => [m[1], m[2].trim()]));
+}
+/** A declared color as one theme paints it: a hex value, or the token it names. */
+function paint(value: string, theme: (token: string) => string): number[] {
+  const token = value.match(/^var\((--phx-[\w-]+)\)$/);
+  const hex = token ? theme(token[1]) : value;
+  return rgb(hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join("")}` : hex);
+}
+const over = (tint: number[], under: number[]) => under.slice(0, 3).map((v, i) => tint[i] * (tint[3] ?? 1) + v * (1 - (tint[3] ?? 1)));
+
+it.each(everyTheme)("keeps the pairs outside the plain text tokens legible in theme %s, %s", (name, mode) => {
+  const value = themeValues(name, mode);
+  const token = (n: string) => rgb(value(n));
+
+  // The tree's Dynamic badge sits on its own tint, over a row that can be hovered.
+  const badge = declared(css, ".tree-badge-dynamic");
+  for (const surface of ["--phx-surface", "--phx-surface-2", "--phx-hover"]) {
+    const fill = over(paint(badge.background, value), token(surface));
+    expect(contrast(paint(badge.color, value), fill), `Dynamic badge on ${surface}`).toBeGreaterThanOrEqual(4.5);
+  }
+
+  // A wizard step not yet reached is a label to read, at full strength.
+  expect(declared(css, ".wizard-step").opacity).toBeUndefined();
+  const number = declared(css, ".wizard-step-num");
+  expect(contrast(paint(number.color, value), paint(number.background, value)), "wizard step number").toBeGreaterThanOrEqual(4.5);
+
+  // A drop-out the finding did not count is still a mark on the chart: its edge holds 3:1 against the row.
+  const uncounted = declared(css, ".phx-chart-offline.is-other");
+  const watched = declared(css, ".phx-chart-online");
+  for (const under of [paint(watched.fill, value), token("--phx-surface")]) {
+    expect(contrast(paint(uncounted.stroke, value), under), "uncounted spell").toBeGreaterThanOrEqual(3);
+  }
+
+  // The selection chips of the Welcome card take their step's hue as a fill.
+  for (const step of ["--phx-welcome-point", "--phx-welcome-select", "--phx-welcome-search"]) {
+    expect(contrast(token("--phx-surface"), token(step)), `held chip ${step}`).toBeGreaterThanOrEqual(4.5);
+  }
+
+  for (const surface of ["--phx-bg", "--phx-surface", "--phx-surface-2", "--phx-raised"]) {
+    expect(contrast(token("--phx-field-border"), token(surface)), `field border on ${surface}`).toBeGreaterThanOrEqual(3);
+    // With icon-only buttons the heart is all the Scan button shows.
+    expect(contrast(paint(declared(css, ".phx-pulsing-heart-body").fill, value), token(surface)), `heart on ${surface}`).toBeGreaterThanOrEqual(3);
+  }
+
+  const syntax = declared(css, mode === "light" ? ".yaml-editor" : ":host(.phx-theme-dark) .yaml-editor");
+  const colors = Object.entries(syntax).filter(([property, color]) => property.startsWith("--codemirror-") && color.startsWith("#"));
+  expect(colors.length).toBeGreaterThanOrEqual(9);
+  for (const [property, color] of colors) {
+    for (const surface of ["--phx-surface", "--phx-surface-2"]) {
+      expect(contrast(paint(color, value), token(surface)), `${property} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+});
+
+it("gives system dark the same syntax colors as forced dark", () => {
+  const forced = declared(css, ":host(.phx-theme-dark) .yaml-editor");
+  expect(declared(css, ":host(:not(.phx-theme-light)) .yaml-editor")).toEqual(forced);
+});

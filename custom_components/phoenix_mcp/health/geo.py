@@ -19,7 +19,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
-from .outside import GEO_HOST, OutsideError, fetch
+from .outside import GEO_HOST, OutsideError, fetch, kill_switch_on
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -99,7 +99,9 @@ async def ensure_databases(hass: HomeAssistant, store: Any, now: datetime) -> bo
     if have and state.get("month") in months:
         return True
     tried = state.get("tried")
-    if tried and now - datetime.fromisoformat(tried) < GEO_RETRY:
+    # Under the kill switch nothing is downloaded and no attempt is counted, so the first
+    # lookup after it is turned off fetches straight away.
+    if kill_switch_on(hass) or (tried and now - datetime.fromisoformat(tried) < GEO_RETRY):
         return have
     state["tried"] = now.isoformat()
     for month in months:

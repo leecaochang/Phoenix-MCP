@@ -207,7 +207,7 @@ describe("approval status and reason labels", () => {
 
   it("names every reason the server emits, and the recovery reason stored as English", async () => {
     const { localizedApprovalReason } = await import("../utils/approval_reason");
-    expect(localizedApprovalReason("agent_chat_wait_timed_out")).toBe("No decision in time; Agent Chat stopped waiting");
+    expect(localizedApprovalReason("agent_chat_wait_timed_out")).toBe("No decision in time, so Agent Chat stopped waiting");
     expect(localizedApprovalReason("phoenix_mcp_data_wiped")).toBe("Cancelled when Phoenix MCP data was wiped");
     expect(localizedApprovalReason("integration_removed")).toBe("Cancelled when Phoenix MCP was removed");
     expect(localizedApprovalReason("Configuration changed; replaced by a fresh review."))

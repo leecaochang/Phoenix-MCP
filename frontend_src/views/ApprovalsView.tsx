@@ -6,7 +6,7 @@
  * result. Their shared state is `shell/approvals.tsx`.
  */
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { ApprovalRecord, ApprovalStatus, BatchApproveResult } from "../types";
 import { ApprovalChange } from "../components/ApprovalChange";
 import { ErrorMsg, Loading, ResultCount, StatusRegion } from "../components/common";
@@ -266,19 +266,26 @@ function ReasonRow({ a, locked, decisions }: { a: ApprovalsState; locked: boolea
   // Approve and Reject are not "elsewhere": Reject closes the row itself, and Approve stays unavailable while it is open.
   const row = useRef<HTMLDivElement | null>(null);
   useClickAway(row, () => a.setRejecting(false), !locked && a.deciding === null, decisions);
+  // Review can be open in two workspaces at once, each with a reason field of its own.
+  const reasonId = useId();
+  // Escape and Cancel close it from inside, so focus goes back to Reject rather than being lost with the row.
+  const cancel = () => {
+    decisions.current?.querySelector<HTMLElement>(".phx-decision-reject")?.focus();
+    a.setRejecting(false);
+  };
   return (
     <div ref={row} className="approval-reject-row phx-review-reason" data-guide="window.review#reject">
-      <label htmlFor="phx-review-reason" className="approval-reason-label">{t("approvalSummary.action.optionalReason")}</label>
-      <input ref={input} id="phx-review-reason" type="text" className="approval-reason-input" data-help="help.rejectReason" value={a.reason}
+      <label htmlFor={reasonId} className="approval-reason-label">{t("approvalSummary.action.optionalReason")}</label>
+      <input ref={input} id={reasonId} type="text" className="approval-reason-input" data-help="help.rejectReason" value={a.reason}
         placeholder={t("approvalSummary.action.reasonPlaceholder")} readOnly={locked} aria-disabled={locked || undefined}
         onChange={(e) => a.setReason(e.target.value)}
         onKeyDown={(e) => {
           if (isImeKey(e)) return;
           if (e.key === "Enter") { e.preventDefault(); if (!locked) void a.reject(); }
-          if (e.key === "Escape") { e.preventDefault(); a.setRejecting(false); }
+          if (e.key === "Escape") { e.preventDefault(); cancel(); }
         }} />
       <ActionButton icon="check" label={t("approvals.confirmReject")} help="help.confirmReject" busy={locked} onClick={() => { void a.reject(); }} className="btn btn-sm phx-decision-reject" />
-      <ActionButton icon="undo" label={t("approvals.cancelReject")} help="help.cancelReject" busy={a.deciding !== null} onClick={() => a.setRejecting(false)} className="btn btn-outline btn-sm" />
+      <ActionButton icon="undo" label={t("approvals.cancelReject")} help="help.cancelReject" busy={a.deciding !== null} onClick={cancel} className="btn btn-outline btn-sm" />
     </div>
   );
 }
@@ -293,9 +300,10 @@ function HealthPlan({ a, record }: { a: ApprovalsState; record: ApprovalRecord }
   const [leftOut, setLeftOut] = useState<ReadonlySet<string>>(() => new Set());
   const busy = a.batchBusy || members.some((m) => a.locked(m));
   const ticked = members.filter((m) => !leftOut.has(m.id));
+  const titleId = useId();
   return (
-    <section className="phx-health-plan" aria-labelledby={`plan-${record.plan_id}`} data-guide="window.review#health-plan">
-      <h4 id={`plan-${record.plan_id}`}>{tn("approvals.planTitle", members.length)}</h4>
+    <section className="phx-health-plan" aria-labelledby={titleId} data-guide="window.review#health-plan">
+      <h4 id={titleId}>{tn("approvals.planTitle", members.length)}</h4>
       <p className="conversation-secondary">{t("approvals.planIntro")}</p>
       <ul>
         {members.map((m) => (

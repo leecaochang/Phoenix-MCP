@@ -125,7 +125,9 @@ async def async_run_agent_turn(
             if stopped in done:
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
-                await emit("error", {"code": "cancelled", "message": voice_text(routing_language, "local_cancelled") + " " + voice_text(routing_language, "companion_unverified")})
+                await emit("error", {"code": "cancelled", "message": spoken_sentences(
+                    [voice_text(routing_language, "local_cancelled"),
+                     voice_text(routing_language, "companion_unverified")], routing_language)})
             else:
                 report = await task
                 if (frame := usage.frame()) is not None:

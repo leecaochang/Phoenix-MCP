@@ -5,6 +5,7 @@ import {
   localeNumber, canonicalLanguage, primeTranslations, resolveLanguage, setFormatLocale,
   setLanguagePreference, syncTranslations, tn,
 } from "../i18n";
+import { localeDayStarts, localeDuration, localeFileSize, localeMonthDay } from "../i18n/format";
 import en from "../../custom_components/phoenix_mcp/catalogs/en.json";
 
 const ISO = "2026-03-04T22:05:06Z";
@@ -223,5 +224,33 @@ describe("human-facing numeric interpolation", () => {
     setFormatLocale(profile({ number_format: "decimal_comma" }));
     expect(tn("items", 1234)).toBe("1.234 items");
     expect(tn("items", 1)).toBe("1 item");
+  });
+});
+
+describe("numbers that carry words", () => {
+  it.each([
+    ["en", "decimal_comma", "5 hours", "2,5 kB", "1,2M"],
+    ["ja", "comma_decimal", "5 時間", "2.5 KB", "120万"],
+    ["de", "none", "5 Stunden", "2.5 kB", "1.2\u00a0Mio."],
+  ])("writes %s words with the separators of %s", (language, format, duration, size, compact) => {
+    setFormatLocale(profile({ number_format: format }), language);
+    expect(localeDuration(5, "hour")).toBe(duration);
+    expect(localeFileSize(2560)).toBe(size);
+    expect(localeCompactNumber(1_200_000)).toBe(compact);
+  });
+});
+
+describe("a chart's days", () => {
+  it("names a day and starts it in the server's zone and calendar order", () => {
+    setFormatLocale(profile({ date_format: "DMY" }, "Pacific/Kiritimati"));
+    expect(localeMonthDay(Date.parse("2026-03-04T23:30:00Z"))).toBe("5/3");
+    expect(localeDayStarts(Date.parse("2026-03-04T23:30:00Z"), Date.parse("2026-03-06T00:00:00Z"), 40).map((at) => new Date(at).toISOString()))
+      .toEqual(["2026-03-04T10:00:00.000Z", "2026-03-05T10:00:00.000Z"]);
+  });
+
+  it("keeps each day at midnight across a clock change, up to the cap", () => {
+    setFormatLocale(profile({}, "America/New_York"));
+    const days = localeDayStarts(Date.parse("2026-03-07T12:00:00Z"), Date.parse("2026-03-20T00:00:00Z"), 3);
+    expect(days.map((at) => new Date(at).toISOString())).toEqual(["2026-03-07T05:00:00.000Z", "2026-03-08T05:00:00.000Z", "2026-03-09T04:00:00.000Z"]);
   });
 });

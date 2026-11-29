@@ -1,30 +1,30 @@
 ---
 { "id": "topic.approvalLifecycle", "title": "核准如何運作", "parent": "workspace.approvals", "order": 10, "keywords": ["確認", "生命週期", "過期", "pending_approval", "wait_for_approval"], "sectionKeywords": { "agent": ["同步等待核准", "wait_for_approval", "語音", "assist"], "expiry": ["過期", "逾時", "一小時"], "history": ["保留", "保留期"] } }
 ---
-從智慧體提出請求的那一刻起，直到請求被決定，會發生什麼，以及智慧體沿途會被告知什麼。
+Phoenix 會暫緩需要核准的請求，直到你做出決定或請求過期。它也會告訴智慧體請求的狀態。
 
 ## 什麼在等你 {#held}
 
 設為{{label:caps.modeConfirm}}的能力會暫緩它涵蓋的變更。同一能力涵蓋的讀取會直接執行。
 
-MESA 的{{label:mesa.modeConfirm}}只在 MESA 處於{{label:settings.mesaModeEnforced}}時暫緩操作。一次核准同時涵蓋兩者，因此你永遠不會對同一操作核准兩次。設定復原在放回內容之前也會在{{label:shell.tabApprovals}}中詢問。
+只有當 MESA 處於{{label:settings.mesaModeEnforced}}，或策略本身設為{{label:mesa.modeEnforced}}時，MESA 的{{label:mesa.modeConfirm}}才會暫緩操作。一次核准同時涵蓋兩者，因此你永遠不會對同一操作核准兩次。設定復原在放回內容之前也會在{{label:shell.tabApprovals}}中詢問。
 
 相關：[拒絕存取、允許和確認](guide:window.capabilities#modes)
 
 ## 智慧體會被告知什麼 {#agent}
 
 - 外部應用程式會立即得知請求正在等待，之後可以詢問結果。使用[同步等待核准](guide:window.keySettings#inline-wait)時，應用程式會先等待那麼長時間以取得你的決定。
-- 對於其 AI 模型做出的變更，Agent Chat 最多等待 15 分鐘以取得你的決定。如果時間到仍無決定，或聊天先結束，請求會取消。
-- 對於 Phoenix 不使用你的 AI 模型就執行的[簡單命令](guide:topic.commandRouting)，或 Home Companion 請求，Agent Chat 不會等待。它會顯示該請求（請求在{{label:shell.tabApprovals}}中等待），然後結束回覆。
-- 在健康模式下，Agent Chat 不會等待加入[健康檢查計畫](guide:window.review#health-plan)的修復。該計畫在{{label:shell.tabApprovals}}中等待。
-- 語音智慧體、Assist 和 AI 任務不會等待：它們會回報變更正在等待核准，然後繼續。之後核准仍會執行它。
-- 每個智慧體也會得知審核頁面顯示的內容：操作、為何需要核准，以及頁面列出哪些類別的詳細資料。它不會得知詳細資料本身，例如使用該目標的自動化名稱。
+- 對於其 AI 模型做出的變更，{{label:agentchat.title}} 最多等待 15 分鐘以取得你的決定。如果時間到仍無決定，或聊天先結束，請求會取消。
+- 對於 Phoenix 不使用你的 AI 模型就執行的[簡單命令](guide:topic.commandRouting)，或 {{label:personas.home_companion.label}} 請求，{{label:agentchat.title}} 不會等待你的決定。它會顯示該請求（請求在{{label:shell.tabApprovals}}中等待），然後結束回覆。
+- 在健康模式下，對於加入[健康檢查計畫](guide:window.review#health-plan)的修復，{{label:agentchat.title}} 不會等待你的決定。該計畫在{{label:shell.tabApprovals}}中等待。
+- {{label:settings.voiceCard}}、Assist 和 {{label:settings.aiTaskCard}}不會等待：它們會回報變更正在等待核准，然後繼續。之後核准仍會執行它。
+- 請求等待時，Phoenix 也會告訴智慧體操作、需要核准的原因，以及{{label:workspace.review}}視窗列出哪些類別的詳細資料。智慧體不會得知詳細資料本身，例如哪些自動化使用該目標。
 
 ## 請求等待多久 {#expiry}
 
 待處理的請求會在一小時後過期。過期後，{{label:workspace.review}}只提供**{{label:approvals.reject}}**。拒絕會將它記錄為已過期。
 
-每個存取金鑰最多可同時有 100 個待處理請求。其中，一位 Home Assistant 使用者透過語音智慧體、Assist 或 AI 任務最多可有 10 個。如果該使用者再次提出已在等待的相同請求，Phoenix 不會新增請求。來自應用程式或 Agent Chat 的兩個相同請求則會分開保留。
+每個存取金鑰最多可同時有 100 個待處理請求。其中，一位 Home Assistant 使用者透過{{label:settings.voiceCard}}、Assist 或 {{label:settings.aiTaskCard}}最多可有 10 個。如果該使用者再次提出已在等待的相同請求，Phoenix 不會新增請求。來自應用程式或 {{label:agentchat.title}} 的兩個相同請求則會分開保留。
 
 ## 你核准後會發生什麼 {#approve}
 
@@ -32,7 +32,7 @@ Phoenix 會在執行前再次檢查請求：
 
 - 已過期的請求會以已過期狀態關閉。
 - 如果存取金鑰已撤銷或已過期，請求會取消。
-- 如果應用程式或 Agent Chat 發出請求之後金鑰已輪換，請求會取消。
+- 如果應用程式或 {{label:agentchat.title}} 發出請求之後金鑰已輪換，請求會取消。
 - 如果請求來自登入已結束的應用程式，請求會取消。
 - 如果其能力現在為{{label:caps.modeDeny}}，請求會在未執行的情況下失敗。
 - 如果緊急停止開關已開啟，請求會被取消，設定復原審核除外。
@@ -57,22 +57,17 @@ Phoenix 會在執行前再次檢查請求：
 
 ## 什麼會提前結束請求 {#cancelled}
 
-重新啟動 Home Assistant 會取消所有待處理的請求。重新載入 Phoenix 則不會，已在執行的已核准操作也會繼續。撤銷存取金鑰、金鑰過期和刪除核心資料也會取消其請求。
+重新啟動 Home Assistant 會取消所有待處理的請求。重新載入 Phoenix 則不會，已在執行的已核准操作也會繼續，重新載入或關閉頁面時也一樣。撤銷存取金鑰或金鑰過期會取消該金鑰的待處理請求，刪除核心資料則會取消所有待處理的請求。
 
-輪換金鑰會讓透過 OAuth 使用它的每個應用程式登出。它也會取消應用程式和 Agent Chat 用該金鑰發出的請求，但不會取消來自語音智慧體、Assist 或 AI 任務的請求。
+輪換金鑰會讓透過 OAuth 使用它的每個應用程式登出。它也會取消應用程式和 {{label:agentchat.title}} 用該金鑰發出的請求，但不會取消來自{{label:settings.voiceCard}}、Assist 或 {{label:settings.aiTaskCard}}的請求。
 
 移除某個應用程式的登入，或為該金鑰關閉 OAuth 登入，會取消該應用程式發出的請求，包括應用程式仍在等待的請求。應用程式自行登出，或某個權杖被使用兩次而結束登入時，也是如此。直接用存取金鑰發出的請求會保留。
 
-在緊急停止開關開啟時核准，會改為取消請求，設定復原審核除外。
-
 健康檢查存取結束或你關閉{{label:settings.healthLabel}}時，Phoenix 會取消健康檢查的請求。之後的掃描不再發現請求要修復的問題時，也會取消它們。
 
-如果你在健康檢查存取剩餘不足兩分鐘時核准其中一項，Phoenix 會取消它且不執行任何操作。這樣任何修復都不會超過你的健康檢查存取。
+如果你在健康檢查存取剩餘不足兩分鐘時核准健康檢查請求，Phoenix 會取消它且不執行任何操作。
 
 繪製 Zigbee 或 Matter 網路圖需要剩餘 7 分鐘，開啟 Zigbee2MQTT 的離線回報需要剩餘 5 分鐘。Z-Wave 修復、重新問詢裝置或來自「修復」的修復需要剩餘 4 分鐘。
-
-正在執行的已核准操作在你重新載入或關閉頁面時也會繼續。
-
 ## 通知 {#notify}
 
 開啟 **{{label:settings.notifyApprovalLabel}}** 後，每個請求都會產生一則連結到它的 Home Assistant 通知，請求決定後通知會消失。

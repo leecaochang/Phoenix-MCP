@@ -19,7 +19,7 @@ ZHA 通常會保存自己的網狀網路地圖，但 Zigbee2MQTT 不會。使用
 
 如果訊息積壓在等待 MQTT 代理處理，Home Assistant 會延遲看到變化。請檢查該代理。
 
-使用 Zigbee2MQTT 時，每次掃描還會詢問協調器已失去追蹤哪些路由器。這樣的路由器在 Home Assistant 中可能看起來正常，實際上卻不轉送任何內容。請在 Zigbee2MQTT 中重新設定它，或重新配對。有些轉接器無法回答，對於這些轉接器，這項檢查會在 {{label:health.coverage}} 下計為未檢查。
+使用 Zigbee2MQTT 時，每次掃描還會詢問協調器已失去追蹤哪些路由器。這樣的路由器在 Home Assistant 中可能看起來正常，實際上卻不轉送任何內容。請在 Zigbee2MQTT 中重新設定它，或重新配對。有些轉接器無法回答，對於這些轉接器，這項檢查會在 {{label:health.coverage}} 下計為{{label:health.coverageNotCheckedLabel}}。
 
 ## Thread 和 Matter {#thread-and-matter}
 
@@ -39,7 +39,7 @@ Phoenix 根據 Z-Wave JS 在日常通訊中記錄的資訊產生 Z-Wave 發現�
 
 失效裝置是 Z-Wave JS 無法連線的裝置。請檢查它的電源，然後在 Home Assistant 的裝置頁面上 ping 它。
 
-如果裝置失效達 14 天，該發現會顯示 **{{label:health.removeFailed}}**。只有在你準備好重新配對該裝置時，才選擇它並核准該請求。
+如果 Z-Wave JS 已有 14 天沒有收到某個失效裝置的訊息，該發現會顯示 **{{label:health.removeFailed}}**。只有在你準備好重新配對該裝置時，才選擇該按鈕並核准該請求。
 
 如果多個裝置透過同一個裝置傳遞訊息，該發現會列出該裝置失效時會失去路由的裝置。請在它附近再新增一個市電供電的 Z-Wave 裝置。如果多個裝置因為它們所經過的裝置失效而失效，Phoenix 會在該裝置上用一個發現回報它們。
 

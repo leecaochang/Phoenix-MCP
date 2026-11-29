@@ -203,12 +203,12 @@ describe("AuditView", () => {
       .mockResolvedValueOnce({ entries: [entry()], total: 1 });
     const { findByRole, queryByText, getByLabelText, findByText } = render(<AuditView accessKeys={[]} />);
 
-    expect((await findByRole("alert")).textContent).toBe("Could not load the audit log. The log tries again every 5 seconds; while updates are paused, press Refresh.");
+    expect((await findByRole("alert")).textContent).toBe("Could not load the audit log. The log tries again every 5 seconds. While updates are paused, press Refresh.");
     expect(queryByText("No audit entries found.")).toBeNull();
 
     fireEvent.click(getByLabelText("Refresh audit log"));
     await findByText("create_automation");
-    expect(queryByText("Could not load the audit log. The log tries again every 5 seconds; while updates are paused, press Refresh.")).toBeNull();
+    expect(queryByText("Could not load the audit log. The log tries again every 5 seconds. While updates are paused, press Refresh.")).toBeNull();
   });
 
   it("drops rows a live list repeats on the next page, and reads on from where the server's list was read", async () => {

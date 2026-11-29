@@ -8,7 +8,7 @@
 
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { localeNumber, t, tn } from "../i18n";
-import { localeClock, localeCount, localeDuration, localeMonthDay } from "../i18n/format";
+import { formatSignature, localeClock, localeCount, localeDayStarts, localeDuration, localeMonthDay, localePercent } from "../i18n/format";
 import type { HealthSeries } from "../types";
 import { formatDate, formatDateTime } from "../utils";
 import { Icon } from "../ui/Icon";
@@ -26,10 +26,12 @@ const HOUR_MS = 3_600_000;
 
 interface Focus { x: number; y: number | null; title: string; lines: string[] }
 
-/** A reading rounded for reading, with its unit; a percent sits against the number. */
+/** A reading rounded for reading, with its unit; a percent is written as the reader's locale writes one. */
 function valueText(value: number, unit?: string | null): string {
   const shown = localeNumber(Math.round(value * 100) / 100);
-  return !unit ? shown : unit === "%" ? `${shown}%` : `${shown} ${unit}`;
+  // The locale's whole percentage, with this number in the place of its digit, keeps any decimals.
+  if (unit === "%") return localePercent(0).replace(/\p{Nd}+/u, shown);
+  return unit ? `${shown} ${unit}` : shown;
 }
 
 /** How long, in the reader's own words for minutes, hours or days. */
@@ -82,8 +84,10 @@ function ChartFrame({ title, summary, height, focus, wide, onToggleWide, onMove,
       <figcaption className="phx-health-chart-title" id={`${id}-title`}>{title}</figcaption>
       <p className="phx-health-chart-summary" id={`${id}-summary`}>{summary}</p>
       <div className="phx-health-chart-plot">
-        <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${height}`} role="img" tabIndex={0}
-          aria-labelledby={`${id}-title`} aria-describedby={`${id}-summary`}
+        {/* A plot that widens is a button that says whether it is wide; the arrow keys read its points. */}
+        <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${height}`} role={onToggleWide ? "button" : "img"} tabIndex={0}
+          aria-labelledby={`${id}-title`} aria-describedby={`${id}-summary`} aria-keyshortcuts="ArrowLeft ArrowRight"
+          aria-expanded={onToggleWide ? wide : undefined}
           className={onToggleWide ? (wide ? "is-wide" : "is-narrow") : undefined}
           data-help={onToggleWide ? (wide ? "help.healthChartNarrow" : "help.healthChartWide") : undefined}
           onClick={onToggleWide} onMouseMove={move} onMouseLeave={onLeave} onKeyDown={key} onBlur={onLeave}>
@@ -97,12 +101,14 @@ function ChartFrame({ title, summary, height, focus, wide, onToggleWide, onMove,
         </svg>
         {focus && (
           // In the right half the tip opens to the left of the point, in the left half to its right, so it stays in view.
-          <div className="phx-chart-tooltip" role="status"
+          <div className="phx-chart-tooltip" aria-hidden="true"
             style={{ left: `${(focus.x / WIDTH) * 100}%`, transform: focus.x > WIDTH / 2 ? "translateX(calc(-100% - 8px))" : "translateX(8px)" }}>
             <strong>{focus.title}</strong>
             {focus.lines.map((line) => <span key={line}>{line}</span>)}
           </div>
         )}
+        {/* Mounted all along, so the first point reached is heard too. */}
+        <span className="sr-only" role="status">{focus ? [focus.title, ...focus.lines].join(t("common.listSeparator")) : ""}</span>
       </div>
       <div className={`phx-health-chart-table${tableOpen ? " is-open" : ""}`}>
         <button type="button" className="phx-health-chart-toggle" aria-expanded={tableOpen} data-help="help.healthChartTable"
@@ -213,18 +219,7 @@ function ReadingChart({ series, wide, onToggleWide }: { series: HealthSeries; wi
 interface Spell { start: number; end: number; ongoing: boolean; counted: boolean }
 
 const DAY_MS = 24 * HOUR_MS;
-
-/** Each local midnight from the one before start to the last before end. */
-function midnights(start: number, end: number): number[] {
-  const day = new Date(start);
-  day.setHours(0, 0, 0, 0);
-  const out: number[] = [];
-  while (day.getTime() < end && out.length < 40) {
-    out.push(day.getTime());
-    day.setDate(day.getDate() + 1);
-  }
-  return out;
-}
+const PLAIN_NOON = Date.UTC(2000, 0, 15, 12);
 
 /** One offline spell's part on one day's row: a spell over midnight is two bars, each its own to point at. */
 interface Bar { spell: Spell; row: number; from: number; to: number }
@@ -241,8 +236,12 @@ function AvailabilityChart({ series, wide, onToggleWide }: { series: HealthSerie
   const spells: Spell[] = useMemo(() => (series.spells ?? [])
     .map((s) => ({ start: Date.parse(s.start), end: s.end ? Date.parse(s.end) : end, ongoing: !s.end, counted: !!s.counted }))
     .filter((s) => Number.isFinite(s.start) && Number.isFinite(s.end)), [series.spells, end]);
-  const rows = useMemo(() => (valid ? midnights(start, end) : []), [valid, start, end]);
+  // One row a day, in the time zone the row's label and the times beside it use.
+  const zone = formatSignature();
+  const rows = useMemo(() => (valid ? localeDayStarts(start, end, 40) : []), [valid, start, end, zone]); // eslint-disable-line react-hooks/exhaustive-deps
   const rowEnd = (i: number) => (i + 1 < rows.length ? rows[i + 1] : rows[i] + DAY_MS);
+  // Midnight of a day with no clock change, from which the axis counts its hours in that same zone.
+  const plainDay = localeDayStarts(PLAIN_NOON, PLAIN_NOON + 1, 1)[0];
   // Each spell's part on each row, top row first and left to right, the order the arrow keys step in.
   const bars: Bar[] = useMemo(() => spells.flatMap((spell) => rows.flatMap((midnight, row) => {
     const next = row + 1 < rows.length ? rows[row + 1] : midnight + DAY_MS;
@@ -311,7 +310,7 @@ function AvailabilityChart({ series, wide, onToggleWide }: { series: HealthSerie
         <g key={`hour-${hour}`}>
           <line className="phx-chart-grid" x1={PAD.left + (hour / 24) * PLOT_W} x2={PAD.left + (hour / 24) * PLOT_W} y1={top} y2={HEIGHT - PAD.bottom} />
           <text className="phx-chart-axis" x={PAD.left + (hour / 24) * PLOT_W} y={HEIGHT - 8}
-            textAnchor={hour === 0 ? "start" : hour === 24 ? "end" : "middle"}>{localeClock(new Date(2000, 0, 1, hour % 24))}</text>
+            textAnchor={hour === 0 ? "start" : hour === 24 ? "end" : "middle"}>{localeClock(plainDay + hour * HOUR_MS)}</text>
         </g>
       ))}
     </ChartFrame>

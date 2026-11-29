@@ -23,10 +23,10 @@ from pathlib import Path
 import re
 import sys
 from typing import Any
-from urllib.parse import urlsplit
 
 from homeassistant.core import HomeAssistant
 
+from ..web_links import web_link
 from .context import ScanContext
 from .findings import Finding
 
@@ -135,8 +135,8 @@ def _review(hass: HomeAssistant, domain: str) -> tuple[str, dict[str, Any]]:
 
 
 def _docs_url(url: Any) -> str | None:
-    """A manifest's documentation link, kept only when it is an https address."""
-    return url if isinstance(url, str) and urlsplit(url).scheme == "https" and urlsplit(url).hostname else None
+    """A manifest's documentation link, kept only when it is a plain https address (``web_link``)."""
+    return web_link(url)
 
 
 def _builtin_manifests(folder: Path, domains: Iterable[str]) -> dict[str, dict[str, Any]]:

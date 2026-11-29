@@ -4,6 +4,7 @@ from homeassistant.core import callback
 import asyncio
 import copy
 from datetime import timedelta
+import json
 import logging
 
 from homeassistant.setup import async_setup_component
@@ -412,6 +413,7 @@ async def test_sweep_records_an_expired_approval_in_the_audit_log(hass, enable_c
     entry, data = await _setup_runtime(hass)
     try:
         access_key, _ = await data.store.async_create_access_key("sweeper", "admin")
+        await data.store.async_patch_settings(log_entity_names=False)
         token = acting_model.set(("claude", "claude-sonnet-5-5"))
         async with data.store.async_lock:
             approval = await async_create_pending_approval(
@@ -428,9 +430,43 @@ async def test_sweep_records_an_expired_approval_in_the_audit_log(hass, enable_c
         # The interval job runs as a background task.
         await hass.async_block_till_done(wait_background_tasks=True)
         audited = [e for e in data.audit.query(limit=50) if e.method == "approval/expired"]
-        assert [e.resource for e in audited] == [f"approval:restart_ha:{approval.id}"]
+        # With entity names hidden the resource is withheld; the payload still names the approval.
+        assert [json.loads(e.payload) for e in audited] == [{"approval_id": approval.id}]
         assert audited[0].request_id == "rid-sweep" and audited[0].outcome == "denied"
         assert (audited[0].provider, audited[0].model) == ("claude", "claude-sonnet-5-5")
+    finally:
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_restart_names_each_approval_it_closes_with_entity_names_hidden(hass, enable_custom_integrations):
+    """A queued request cancelled at startup and an interrupted one stay linkable by approval ID."""
+    from custom_components.phoenix_mcp import _DURABLE_STATE_KEY
+    from custom_components.phoenix_mcp.approvals import async_create_pending_approval
+
+    entry, data = await _setup_runtime(hass)
+    access_key, _ = await data.store.async_create_access_key("restarted", "admin")
+    await data.store.async_patch_settings(log_entity_names=False)
+    async with data.store.async_lock:
+        queued, started = [await async_create_pending_approval(
+            data.store, access_key_id=access_key.id, access_key_name=access_key.name,
+            tool_name="restart_ha", cap_name="cap_restart", args={"n": index}, diff={}, request_id=f"rid-{index}",
+        ) for index in range(2)]
+        rows = data.store.get_pending_approvals()
+        for row in rows:
+            if row["id"] == started.id:
+                row["execution_started_at"] = utcnow().isoformat()
+        data.store.set_pending_approvals(rows)
+        await data.store.async_save()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    # Without the state a reload keeps, the next setup is a restart.
+    hass.data.pop(_DURABLE_STATE_KEY)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    try:
+        audit = hass.data[DOMAIN].audit
+        named = {e.method: json.loads(e.payload).get("approval_id") for e in audit.query(limit=50)
+                 if e.method in ("approval/failed", "approval/cancelled")}
+        assert named == {"approval/failed": started.id, "approval/cancelled": queued.id}
     finally:
         assert await hass.config_entries.async_unload(entry.entry_id)
 

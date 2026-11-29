@@ -11,7 +11,7 @@ This choice applies to this browser only, and changes the panel and Agent Chat s
 
 ## {{label:settings.themeLabel}} {#theme}
 
-{{label:settings.themeLight}}, {{label:settings.themeAuto}} (default), or {{label:settings.themeDark}}. {{label:settings.themeAuto}} follows Home Assistant's dark mode. This choice applies to this browser only.
+Switches the panel, the Guide, and {{label:agentchat.title}} between light and dark. Choose {{label:settings.themeLight}}, {{label:settings.themeDark}}, or {{label:settings.themeAuto}} (default), which follows Home Assistant's dark mode. This choice applies to this browser only.
 
 ## {{label:settings.colorThemeLabel}} {#color-theme}
 
@@ -31,7 +31,7 @@ Every theme except {{label:settings.colorTheme.spartan}} also colors three perso
 
 ## {{label:settings.presetsLabel}} {#presets}
 
-A preset saves an access key's whole setup, so you can switch the key between setups. Turning presets on gives every key a starting preset, and shows the **{{label:accessKeys.cardPresets}}** window in Access Keys. Off by default.
+A preset saves an access key's whole setup, so you can switch the key between setups. Turning presets on gives every key a starting preset, and shows the {{label:accessKeys.cardPresets}} window in {{label:shell.tabAccessKeys}}. Off by default.
 
 Each key can hold up to eight presets. Turning presets off hides them, but doesn't delete them.
 

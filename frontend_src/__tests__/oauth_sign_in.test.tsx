@@ -164,6 +164,18 @@ it("names the app by its full client address", async () => {
   expect(screen.getByText("https://app.example/c.json")).toBeInTheDocument();
 });
 
+it("puts the checked host first and apart from the address and the app's own name", async () => {
+  vi.mocked(api.getOAuthRequest).mockResolvedValue({
+    ...REQUEST, client_id: "https://evil.example/a/claude.ai/c.json", client_host: "evil.example", client_name: "Claude Official",
+  });
+  render(<OAuthRequestDialog link="r1" onClose={() => {}} />);
+  await settle();
+  const facts = [...document.querySelectorAll(".phx-oauth-facts dd")];
+  expect(facts[0].querySelector(".phx-oauth-host")?.textContent).toBe("evil.example");
+  expect(facts[0].textContent).toContain("https://evil.example/a/claude.ai/c.json");
+  expect(facts[1].textContent).toContain("Claude Official");
+});
+
 it("tells a screen reader the end time once and warns once near the end", async () => {
   vi.mocked(api.getOAuthRequest).mockResolvedValue({ ...REQUEST, expires_at: new Date(NOW + 62_000).toISOString() });
   render(<OAuthRequestDialog link="r1" onClose={() => {}} />);
@@ -240,7 +252,7 @@ it("sends a panel on plain HTTP to the HTTPS address and offers nothing that wou
   vi.spyOn(window, "location", "get").mockReturnValue({ ...original, protocol: "http:" } as Location);
   render(<AccessKeyOAuth accessKeyId="k1" />);
   await settle();
-  expect(screen.getByRole("alert")).toHaveTextContent("OAuth is not available over HTTP. Please sign in at https://phx.example/ instead.");
+  expect(screen.getByRole("alert")).toHaveTextContent("OAuth is not available over HTTP. Sign in at https://phx.example/ instead.");
   expect(screen.getByRole("link", { name: "https://phx.example/" })).toHaveAttribute("href", "https://phx.example/phoenix-mcp");
   expect(screen.getByRole("checkbox", { name: "Allow OAuth sign-in" })).toBeDisabled();
   expect(screen.queryByText("https://phx.example/api/phoenix-mcp")).toBeNull();

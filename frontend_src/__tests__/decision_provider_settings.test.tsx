@@ -41,6 +41,19 @@ it("offers only local routing and TypeSafe / JEV", async () => {
   expect(mocks.probe).not.toHaveBeenCalled();
 });
 
+it("keeps its choice checked in each copy when the window is open twice", async () => {
+  render(<>
+    <DecisionProviderSettings settings={settings} onChange={vi.fn()} saving={false} />
+    <DecisionProviderSettings settings={settings} onChange={vi.fn()} saving={false} />
+  </>);
+  await screen.findAllByText("TypeSafe / JEV");
+  // One name across both copies would make them one radio group, with only one of the two checked.
+  const radios = screen.getAllByRole("radio", { name: "No decision provider" });
+  expect(radios).toHaveLength(2);
+  for (const radio of radios) expect(radio).toBeChecked();
+  expect((radios[0] as HTMLInputElement).name).not.toBe((radios[1] as HTMLInputElement).name);
+});
+
 it("saves an hourly request limit and rejects empty or fractional drafts", async () => {
   mocks.list.mockResolvedValue({ instances: [{ id: "decision", name: "TypeSafe / JEV", model: "jev-latest" }], provider_types: types });
   const change = vi.fn();

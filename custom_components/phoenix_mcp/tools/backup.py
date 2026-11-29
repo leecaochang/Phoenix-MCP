@@ -210,7 +210,7 @@ def _backup_plan(manager: Any, args: dict) -> _BackupPlan:
         skipped = [a for a in configured if _single_slot_backup_agent(a)]
         agent_ids, destination = [a for a in configured if a not in skipped], "backup_settings"
         if not agent_ids:
-            available = list(manager.backup_agents)
+            available = [a for a in manager.backup_agents if not _single_slot_backup_agent(a)]
             agent_ids = next(([a] for a in LOCAL_BACKUP_AGENT_IDS if a in available), available[:1])
             destination = "local"
         if not agent_ids:

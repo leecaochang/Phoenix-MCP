@@ -3,13 +3,13 @@
 ---
 An agent works through tools. The [Tool Reference](guide:topic.toolReference) lists every tool with its parameters and an example call.
 
-Two settings decide every action. [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities) decide what kind of thing an agent can do. The [{{label:accessKeys.permissionsTree}}](guide:window.permissions) decides which entities it can do it to.
+Two settings on each key limit what an agent can do. [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities) decide what kind of thing it can do, and the [{{label:accessKeys.permissionsTree}}](guide:window.permissions) decides which entities it can do it to.
 
 ## How capabilities apply {#rules}
 
 - If a tool's capability is {{label:caps.modeDeny}}, Phoenix doesn't offer it to the agent. Phoenix refuses a call to it before it runs.
 - **{{label:accessKeys.announceAllLabel}}** lists every tool anyway, for troubleshooting. The agent still can't use the hidden ones.
-- Confirm holds a change for your approval. Reads that use the same capability run straight away.
+- {{label:caps.modeConfirm}} holds a change for your approval. Reads that use the same capability run straight away.
 - A result that lists many entities stops at about 64 KB.
 
 Pass-through allows most read capabilities without setting them. Every capability that changes something keeps its own setting.
@@ -18,7 +18,7 @@ Related: [Deny, Allow, and Confirm](guide:window.capabilities#modes), [What pass
 
 ## Reading the home {#reading}
 
-Agents read current states, history, statistics, calendars, to-do lists, and a summary of the whole home. They see only the entities the tree lets them read. Sensitive attributes are always removed.
+Agents read current states, history, statistics, calendars, to-do lists, and a summary of the whole home. They see only the entities the tree lets them read. Phoenix always removes sensitive attributes.
 
 Most reads need no capability, so the tree alone decides what an agent can read. Images from cameras and image entities need {{label:caps.cap_camera_read.label}}. Searching for statistics needs {{label:caps.cap_search.label}}, and so does using a search filter to pick the entities for history or statistics.
 
@@ -37,13 +37,17 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 Agents turn things on and off, set lights, fans, climate, covers, and volume, control media and vacuums, and cancel timers. These are the same commands Home Assistant's own assistant uses. Every target needs Write in the tree.
 
-Assist and the Voice Agent tell Phoenix which device, such as a voice satellite, heard the request. An external app can name its device too: see [Agent Endpoints](guide:topic.agentEndpoints#device).
+Assist and the {{label:settings.voiceCard}} tell Phoenix which device, such as a voice satellite, heard the request. An external app can name its device too.
 
-If the key can read that device and two entities share a name, a command using it acts on the one in the device's area. Phoenix also tells the agent the area.
+Related: [Agent Endpoints](guide:topic.agentEndpoints#device)
 
-Locks, alarms, covers, and valves also need {{label:caps.cap_physical_control.label}}. So does any other action that reaches one, such as an integration's own unlock action. A raw device command such as `zwave_js.set_value` needs it too, whichever entity it names. On Confirm, a command that includes one waits for your approval. On Deny, the agent can't control them.
+If the key can read that device, Phoenix uses its area. When two entities share a name, a command that uses it acts on the one in that area. Phoenix also tells the agent the area.
 
-A raw Z-Wave or ISY command works on the whole device. The agent needs Write on everything the device can operate, such as its locks, lights, and switches. MESA checks every entity of the device. A Z-Wave multicast with `broadcast` on is refused, because it reaches every device on the network.
+Controlling locks, alarms, covers, and valves also needs {{label:caps.cap_physical_control.label}}. So does any other action that reaches one, such as an integration's own unlock action. A raw device command such as `zwave_js.set_value` needs it too, whichever entity it names.
+
+On {{label:caps.modeConfirm}}, a command that includes any of these devices waits for your approval. On {{label:caps.modeDeny}}, the agent can't control them.
+
+A raw Z-Wave or ISY command works on the whole device. The agent needs Write on everything the device can operate, such as its locks, lights, and switches. MESA checks every entity of the device. Phoenix refuses a Z-Wave multicast with `broadcast` on, because it reaches every device on the network.
 
 Announcing a message through Assist satellites, or starting a conversation on one, needs {{label:caps.cap_broadcast.label}}. MESA also checks every command.
 
@@ -55,35 +59,37 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Running any action {#actions}
 
-Agents can also run Home Assistant actions on targets they can write, and preview the result first. The target must be one the action works on, so `light.turn_on` on a switch is refused. `homeassistant.turn_on`, `turn_off`, `toggle`, and `update_entity` work on anything. A few actions need more:
+Agents can also run Home Assistant actions on targets they have Write on, and preview the result first. The target must match the action, so Phoenix refuses `light.turn_on` on a switch. `homeassistant.turn_on`, `turn_off`, `toggle`, and `update_entity` work on any entity. A few actions need more:
 
-- Restarting or stopping Home Assistant needs {{label:caps.cap_restart.label}}. So does installing an update, which always needs your approval.
-- Reloading automations, scripts, scenes, helpers, or the core configuration needs {{label:caps.cap_yaml_edit.label}}.
-- An action's returned data needs {{label:caps.cap_service_response.label}}. Without it, most actions still run but return no data. Actions that only return data, such as `weather.get_forecasts`, are refused.
+- Restarting or stopping Home Assistant needs {{label:caps.cap_restart.label}}, and so does installing any update except an ESPHome one. You must approve every update before Phoenix installs it.
+- Reloading automations, scripts, scenes, helpers, or the core configuration needs {{label:caps.cap_yaml_edit.label}}. MESA doesn't check reloads or restarts.
+- To get the data an action returns, the agent needs {{label:caps.cap_service_response.label}}. Without it, most actions still run but return no data. Phoenix refuses actions that only return data, such as `weather.get_forecasts`.
 - Notify actions, which send messages, need {{label:caps.cap_notify.label}}. So does an integration's own action that sends through a notify entity. A legacy notify action other than a phone's always needs your approval.
-- Announcements need {{label:caps.cap_broadcast.label}}: `assist_satellite.announce`, `start_conversation` and `ask_question`, `music_assistant.play_announcement`, `media_player.play_media` with `announce`, and `tts.speak`. `tts.speak` also needs Write on every speaker it names. Ordinary playback needs only Write.
+- Announcements need {{label:caps.cap_broadcast.label}}: `assist_satellite.announce`, `start_conversation`, `ask_question`, `music_assistant.play_announcement`, `media_player.play_media` with `announce`, and `tts.speak`. `tts.speak` also needs Write on every speaker it names. Ordinary playback needs only Write.
 - A camera or image named in an action's data as `media-source://camera/<entity_id>` or `media-source://image/<entity_id>` needs {{label:caps.cap_camera_read.label}} and Read on it, as with any still.
 - A Nest, UniFi Protect, Reolink, motionEye, or Netatmo recording named as a `media-source://` ID needs {{label:caps.cap_camera_read.label}} and Read on every camera of that integration. One hidden camera blocks them all.
 - Google Photos, Immich, iCloud, Synology Photos, System Bridge, Xbox, and uploaded images need {{label:caps.cap_camera_read.label}}, even with pass-through. So does any media source this list doesn't name, such as Frigate's. Grant it only where you'd share every item.
-- A key's own AI Task images, local media, radio, spoken text, and Jellyfin and DLNA servers need nothing extra.
-- AI Task attachments must be cameras, images, or a picture the same key made with `ai_task.generate_image` since the last restart.
-- ESPHome device actions need Write on everything the device can operate, such as its switches, buttons, and locks. They must pass MESA on every entity of the device. MESA doesn't check reloads or restarts.
-- `homeassistant.turn_on`, `turn_off`, and `toggle` take no data when a target is a script. Use `script.turn_on` to pass its inputs.
-- Searching or listing the Music Assistant library needs {{label:caps.cap_service_response.label}} and Read on a Music Assistant entity, such as a speaker. Nothing plays, so MESA doesn't check these either.
-- `update.install` must pass MESA on every entity of the device. On an ESPHome device it also needs {{label:caps.cap_esphome_flash.label}}.
+- These media sources need nothing extra: the key's own {{label:settings.aiTaskCard}} images, local media, radio, text-to-speech, Jellyfin, and DLNA servers.
+- {{label:settings.aiTaskCard}} attachments must be cameras, image entities, or pictures the same key made with `ai_task.generate_image` since the last restart.
+- ESPHome device actions need Write on everything the device can operate, such as its switches, buttons, and locks. MESA must allow them on every entity of the device.
+- When a target is a script, `homeassistant.turn_on`, `turn_off`, and `toggle` take no data. To pass a script's inputs, the agent uses `script.turn_on`.
+- Searching or listing the Music Assistant library needs {{label:caps.cap_service_response.label}} and Read on a Music Assistant entity, such as a speaker. Nothing plays, so MESA doesn't check these.
+- MESA must allow `update.install` on every entity of the device. On an ESPHome device, it needs {{label:caps.cap_esphome_flash.label}} instead of {{label:caps.cap_restart.label}}.
 - An entity named in a script's or automation's inputs needs the same access as a target, and MESA checks it. If one falls short, nothing runs.
 - Any input shaped like an entity ID or a 32-character registry ID counts as naming an entity.
-- An input that selects a device, area, floor, or label is refused, and so is `all` unless the script declares that input as plain data. Name each entity instead.
+- Phoenix refuses an input that selects a device, area, floor, or label. It also refuses `all`, unless the script declares that input as plain data. The agent names each entity instead.
 
 An entity with no unique ID, such as a YAML light or an automation without an `id`, can't be a target. Home Assistant keeps no registry entry for it, so Phoenix refuses the action for every key and tells the agent why.
 
-An action that needs several capabilities follows the strictest. Deny refuses it, and Confirm holds it for your approval.
+If an action needs several capabilities, the strictest setting applies. {{label:caps.modeDeny}} refuses it, and {{label:caps.modeConfirm}} holds it for your approval.
 
-An action that doesn't declare a target, such as `shell_command`, `rest_command`, or `python_script`, is refused for every key, pass-through included. That holds whatever target the agent names, even an entity of the action's own domain. Other actions without a target are refused too.
+Some actions, such as `shell_command`, `rest_command`, or `python_script`, don't declare a target. Phoenix refuses them for every key, pass-through included, whatever target the agent names, even an entity of the action's own domain. Phoenix also refuses a call that names no target, except for restarts, reloads, Music Assistant library reads, and ESPHome device actions.
 
 A custom action declares a target when Home Assistant runs it on its entities, or when its registered schema names `entity_id`.
 
-Calendar changes, `homeassistant.reload_config_entry`, and `todo.remove_completed_items` are refused as well, because they have their own tools. If an action is still running after 30 seconds, Phoenix reports it as possibly incomplete. If Home Assistant says an action failed, the agent gets the reason and is told to check the result before trying again.
+Phoenix also refuses calendar changes, `homeassistant.reload_config_entry`, and `todo.remove_completed_items`, because they have their own tools. If an action is still running after 30 seconds, Phoenix reports it as possibly incomplete.
+
+If Home Assistant says an action failed, Phoenix tells the agent to check the result before trying again. Except for automations, scripts, and scenes, it also passes on the reason.
 
 Allowed by: [{{label:caps.cap_restart.label}}](guide:window.capabilities#restart), [{{label:caps.cap_yaml_edit.label}}](guide:window.capabilities#yaml-edit), [{{label:caps.cap_service_response.label}}](guide:window.capabilities#service-response), [{{label:caps.cap_notify.label}}](guide:window.capabilities#notify), [{{label:caps.cap_search.label}}](guide:window.capabilities#search) for previews
 
@@ -91,9 +97,9 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Lists and calendars {#lists}
 
-Agents add, change, and remove to-do items and clear completed ones, which needs only Write on the list. Removing an item is permanent: Phoenix keeps no copy, so you [can't restore it](guide:topic.configurationHistory#not-recorded). The result names what went. Item text that still holds a `<redacted>` mark from a read is refused.
+Agents add, change, and remove to-do items and clear completed ones. These changes need only Write on the list. Removing an item is permanent: Phoenix keeps no copy, so you [can't restore it](guide:topic.configurationHistory#not-recorded). The result names the removed items. Phoenix refuses item text that still holds a `<redacted>` mark from a read.
 
-If you approve a removal requested through Phoenix's to-do tool, Phoenix reads the list again first. An item that changed while the request waited stays, and the result says which. A raw `todo.remove_item` action is refused instead if any item it names changed while it waited.
+If you approve a removal requested through Phoenix's to-do tool, Phoenix reads the list again first. Items that changed while the request waited stay on the list, and the result names them. If an item named by a raw `todo.remove_item` action changed while the action waited, Phoenix refuses the whole action instead.
 
 Agents create, change, and delete calendar events, which also needs {{label:caps.cap_calendar_write.label}}. MESA checks both to-do and calendar changes. Each calendar change leaves a receipt the agent can check later.
 
@@ -117,25 +123,25 @@ Every entity the trigger or condition reaches must be one the key can read. That
 
 A condition's templates run in the same separate, limited process as {{label:caps.cap_template_render.label}}, on a copy of the states the key can read. Templates must name entities directly, such as `states('sensor.x')`.
 
-Templates in a trigger need {{label:caps.cap_automation_write.label}} set to {{label:caps.modeAllow}}, because Home Assistant runs them itself on every change during the test, with no review. Phoenix first tries them in that separate process. If the capability isn't {{label:caps.modeAllow}}, test the template as a condition.
+To let an agent test a trigger that uses templates, set {{label:caps.cap_automation_write.label}} to {{label:caps.modeAllow}}. Home Assistant runs those templates itself on every change during the test, without review. Phoenix first tries them in that separate process. If the capability isn't {{label:caps.modeAllow}}, the agent can test the template as a condition instead.
 
-An agent can test these kinds of trigger: state, numeric state, time, time pattern, sun, Home Assistant, zone, template, device, and entity triggers such as `light.turned_on`. Phoenix refuses every other kind, including event, MQTT, webhook, and conversation triggers.
+An agent can test state, numeric state, time, time pattern, sun, zone, template, device, and Home Assistant start and shutdown triggers. It can also test entity triggers such as `light.turned_on`. Phoenix refuses every other kind, including event, MQTT, webhook, and conversation triggers.
 
-Allowed by: [{{label:caps.cap_config_read.label}}](guide:window.capabilities#config-read); template triggers also need [{{label:caps.cap_automation_write.label}}](guide:window.capabilities#automation-write) set to {{label:caps.modeAllow}}
+Allowed by: [{{label:caps.cap_config_read.label}}](guide:window.capabilities#config-read). Template triggers also need [{{label:caps.cap_automation_write.label}}](guide:window.capabilities#automation-write) set to {{label:caps.modeAllow}}.
 
 Every tool in this group, with its parameters: [Tool Reference](guide:topic.tools-testing)
 
-## Home Companion {#home-companion}
+## {{label:personas.home_companion.label}} {#home-companion}
 
-A [{{label:personas.home_companion.label}}](guide:window.persona#home-companion) key offers a single tool. The app sends one plain request, such as "turn off the downstairs lights". Phoenix carries it out with its own model, checks the result, and reports back.
+A [{{label:personas.home_companion.label}}](guide:window.persona#home-companion) key has one tool. The app sends one plain request, such as "turn off the downstairs lights". Phoenix carries it out with an AI model, checks the result, and reports back.
 
 - It controls lights, fans, switches, climate, covers, valves, media players, vacuums, humidifiers, and timers.
 - It reads sensors, weather, calendars, and the sun, but can't change them. Sensors are limited to temperature, humidity, light, power, energy, and battery.
 - Locks, alarms, and cameras are out of its reach.
-- Each key handles one request at a time, with up to 8 actions and 2 minutes per request.
-- Pass-through and **{{label:accessKeys.announceAllLabel}}** are always off.
+- Each key handles one request at a time. Tool calls in one request, lookups included, are limited to eight, and the request to 2 minutes.
+- Pass-through and {{label:accessKeys.announceAllLabel}} are always off.
 
-In Agent Chat it uses the chat's model. Everywhere else it uses the Voice Agent's provider and model.
+In {{label:agentchat.title}}, {{label:personas.home_companion.label}} uses the chat's model. Everywhere else it uses the {{label:settings.voiceCard}}'s provider and model.
 
 Related: [Voice Agent](guide:topic.homeAssistantFeatures#voice-agent)
 
@@ -143,17 +149,16 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Automations and scripts {#automations}
 
-Agents read, create, edit, and delete the automations and scripts that Home Assistant's own editor manages. On Confirm, the approval shows the new configuration, or the before and after of an edit. Every change is kept in [{{label:shell.tabChanges}}](guide:topic.configurationHistory).
+Agents read, create, edit, and delete the automations and scripts that Home Assistant's own editor manages. On {{label:caps.modeConfirm}}, the approval shows the new configuration, or the before and after of an edit. Every change is recorded in [{{label:shell.tabChanges}}](guide:topic.configurationHistory).
 
-An automation runs as Home Assistant, not as the agent. Its actions aren't limited by the key's tree or by MESA. So these capabilities let an agent control devices indirectly. Use Confirm to review each one.
+An automation runs as Home Assistant, not as the agent. Neither the key's tree nor MESA limits its actions. An agent that can write automations or scripts can therefore control devices indirectly. To review each change, use {{label:caps.modeConfirm}}.
 
-- Only the editor's own files change. Automations and scripts written by hand elsewhere in YAML are refused.
-- Automations, scripts, and scenes in a package are read and searched, but never changed. Reading one names its package and file, so you can edit it there.
+- Phoenix changes only the automations and scripts that Home Assistant's editor manages, and refuses ones written by hand elsewhere in YAML.
+- Agents can read and search automations, scripts, and scenes in a package, but never change them. When an agent reads one, the result names its package and file, so you can edit it there.
 - A new automation or script can't take an ID a package already uses.
 - Listing them needs {{label:caps.cap_registry_read.label}}, and shows only those whose entity the key can read.
 - Blueprints need {{label:caps.cap_blueprint_write.label}} plus the capability for the blueprint's kind, automation or script.
 - When an agent checks or saves an automation or script, Phoenix tells it about a template trigger or condition that doesn't need a template. Phoenix leaves the template as written.
-- In those cases, a state, numeric state, or time trigger does the same job as the template trigger. A state or numeric state condition does the same job as the template condition.
 
 Allowed by: [{{label:caps.cap_automation_write.label}}](guide:window.capabilities#automation-write), [{{label:caps.cap_script_write.label}}](guide:window.capabilities#script-write), [{{label:caps.cap_blueprint_write.label}}](guide:window.capabilities#blueprint-write)
 
@@ -161,11 +166,11 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Scenes {#scenes}
 
-Agents read, create, edit, and delete scenes in Home Assistant's scene editor. Every entity in a scene needs Write in the tree, even just to read the scene. MESA doesn't check scene changes.
+Agents read, create, edit, and delete scenes in Home Assistant's scene editor. To read or change a scene, the key needs Write in the tree on every entity in it. MESA doesn't check scene changes.
 
-A group in a scene needs Write too. The group fails this check if the key is denied one of its members, or if Phoenix can't read them.
+A group in a scene needs Write too. The group fails this check if the key is denied any member, or if Phoenix can't read its members.
 
-Creating or editing a scene with a lock, alarm, cover, or valve in it, directly or through a group, also needs {{label:caps.cap_physical_control.label}}. On Deny, the change is refused. On Confirm, it waits for your approval and lists them as `physical_entities`.
+Creating or editing a scene with a lock, alarm, cover, or valve in it, directly or through a group, also needs {{label:caps.cap_physical_control.label}}. On {{label:caps.modeDeny}}, Phoenix refuses the change. On {{label:caps.modeConfirm}}, the change waits for your approval and lists those entities as `physical_entities`.
 
 Allowed by: [{{label:caps.cap_scene_write.label}}](guide:window.capabilities#scene-write), [{{label:caps.cap_physical_control.label}}](guide:window.capabilities#physical-control)
 
@@ -175,10 +180,10 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 Agents create, edit, and delete helpers: toggles, numbers, text, lists, dates, buttons, counters, timers, schedules, zones, tags, and people. They also manage helpers set up through an integration, such as Template, and change their settings.
 
-An agent can ask which helper types your Home Assistant offers. It gets the same list as the Create helper dialog in Home Assistant.
+An agent can ask which helper types Phoenix can create on your Home Assistant. The list follows Home Assistant's Create helper dialog, but leaves out types Phoenix can't set up, such as One-Time Password (OTP).
 
-- MESA checks helper changes. A MESA Confirm asks for its own approval, even when {{label:caps.cap_helper_write.label}} is Allow.
-- Only zones, tags, and people follow the tree. Other helpers are limited by the capability and MESA alone, apart from the settings rule in this section.
+- MESA checks helper changes. While MESA enforces a {{label:mesa.modeConfirm}} on the helper, the change needs approval, even when {{label:caps.cap_helper_write.label}} is {{label:caps.modeAllow}}.
+- Only changes to zones, tags, and people follow the tree. For other helpers, just the capability and MESA limit changes, apart from the settings of helpers set up through an integration.
 - Deleting a Template helper also needs {{label:caps.cap_integration_write.label}}.
 - Helpers defined in YAML can't be changed.
 
@@ -195,7 +200,7 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 Agents list, create, edit, and delete dashboards, read and search their layouts, change cards, and list the installed custom cards. All of it needs {{label:caps.cap_lovelace_write.label}}, reads included.
 
 - The tree and MESA don't limit dashboard changes. Entities the key can't read show as `<redacted>`, and a change that still contains one is refused.
-- A layout that wouldn't display is refused, and so is a change to a dashboard in YAML mode.
+- Phoenix refuses a layout that wouldn't display, and a change to a dashboard in YAML mode.
 - Deleting a dashboard saves its layout first, so it can be restored.
 - The custom card list comes from a browser that opened the panel, refreshed at most every 10 minutes.
 
@@ -207,7 +212,7 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Restoring a change {#restore}
 
-An agent can put back one of its own earlier changes to a Template helper, blueprint, Energy setup, dashboard, or dashboard resource. It asks for a receipt first, then sends the restore. The restore goes through the usual approval for that capability. An agent sees only its own records.
+An agent can undo one of its own earlier changes to a Template helper, blueprint, Energy setup, dashboard, or dashboard resource. The restore follows the approval setting of the capability that covers the item. An agent sees only its own records.
 
 Allowed by: any of [{{label:caps.cap_helper_write.label}}](guide:window.capabilities#helper-write), [{{label:caps.cap_blueprint_write.label}}](guide:window.capabilities#blueprint-write), [{{label:caps.cap_energy_write.label}}](guide:window.capabilities#energy-write), [{{label:caps.cap_lovelace_write.label}}](guide:window.capabilities#lovelace-write), [{{label:caps.cap_dashboard_resources.label}}](guide:window.capabilities#dashboard-resources)
 
@@ -235,17 +240,17 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 - {{label:caps.cap_log_read.label}} covers warnings and errors, the logbook, and notifications. The fault log and captured debug records also need {{label:caps.cap_diagnostics.label}}.
 - {{label:caps.cap_log_control.label}} changes how much an integration logs, such as turning on debug logging. A change can end after 5 to 120 minutes, last until the next restart, or stay until cleared.
 
-Only the key that turned an integration up reads its debug records, and only those written since. Capture stops when the level goes back down, Home Assistant restarts, or you revoke the key.
+Only the key that raised an integration's log level can read that integration's debug records. It sees only records written since the change. Capture stops when the level goes back down, Home Assistant restarts, or you revoke the key.
 
-Capture also stops when the integration's level is changed outside Phoenix, even to the same level. Debug logging you turned on yourself stays out of their reach.
+Capture also stops when the integration's level is changed outside Phoenix, even to the same level. Agents can't read the records from debug logging you turned on yourself.
 
 Entity IDs the key can't read show as `<redacted-entity>` in log and logbook text, such as what triggered an automation.
 
 Template functions that need Home Assistant itself, such as area or device lookups, return nothing.
 
-Phoenix tries the templates in a new or changed automation, script, or Template helper in that same process, before Home Assistant checks them. It does the same for a configuration an agent validates. A template that runs too long or stops the process is refused, so it can't stall or stop Home Assistant.
+Before Home Assistant checks a new or changed automation, script, or Template helper, Phoenix test-runs its templates in a separate process. It does the same for a configuration an agent validates. To protect Home Assistant, Phoenix refuses a template that runs too long or stops that process.
 
-Phoenix tries only the templates a change adds. It doesn't try saved ones again. If that process stays busy with other requests, the agent is asked to retry, and nothing changes.
+Phoenix test-runs only the templates a change adds, not saved ones. If that process stays busy with other requests, Phoenix asks the agent to retry, and nothing changes.
 
 Allowed by: [{{label:caps.cap_config_read.label}}](guide:window.capabilities#config-read), [{{label:caps.cap_energy_write.label}}](guide:window.capabilities#energy-write), [{{label:caps.cap_template_render.label}}](guide:window.capabilities#template-render), [{{label:caps.cap_log_read.label}}](guide:window.capabilities#log-read), [{{label:caps.cap_log_control.label}}](guide:window.capabilities#log-control)
 
@@ -260,7 +265,7 @@ These tools only read. They help an agent find its way before it acts.
 - {{label:caps.cap_traces.label}} reads how automations ran. A step that used an entity the key can't read, even through a variable, shows no values. The settings, and what a webhook-started run recorded, also need {{label:caps.cap_automation_write.label}} or {{label:caps.cap_script_write.label}}.
 - {{label:caps.cap_diagnostics.label}} checks Home Assistant's configuration and reads system health, repairs, installed apps, radio networks, and the ESPHome overview.
 
-A configuration check names the file and line only when {{label:caps.cap_yaml_edit.label}} isn't Deny.
+If {{label:caps.cap_yaml_edit.label}} is {{label:caps.modeAllow}} or {{label:caps.modeConfirm}}, a configuration check also names the file and line.
 
 Allowed by: [{{label:caps.cap_search.label}}](guide:window.capabilities#search), [{{label:caps.cap_registry_read.label}}](guide:window.capabilities#registry-read), [{{label:caps.cap_traces.label}}](guide:window.capabilities#traces), [{{label:caps.cap_diagnostics.label}}](guide:window.capabilities#diagnostics)
 
@@ -270,13 +275,13 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 {{label:caps.cap_filesystem.label}} lets an agent read text files in the www, themes, and custom_templates folders, up to 1 MiB each. Folder lists come in pages, 500 entries by default and up to 1,000. It can't write these files.
 
-{{label:caps.cap_yaml_edit.label}} lets an agent read your YAML files, apart from any file with secret in its name, the esphome folder, and hidden files. Names in any language work, but a file name with control characters or hidden marks that change the text direction is refused.
+{{label:caps.cap_yaml_edit.label}} lets an agent read your YAML files, apart from any file with secret in its name, the esphome folder, and hidden files. File names can be in any language, but Phoenix refuses one with control characters or hidden marks that change the text direction.
 
 Values under names that suggest a secret show as `<redacted>`, and so do comments that mention one. So does a password in a command, such as curl's `-u` or an `Authorization` header. A password under an ordinary name is visible.
 
 The tree doesn't apply to YAML files, so the agent sees every entity a file names, even ones the key can't read.
 
-A file with a YAML mistake isn't shown. The agent gets the line to fix instead. No tool writes YAML configuration.
+If a file has a YAML mistake, Phoenix gives the agent the line to fix instead of the file. No tool writes YAML configuration.
 
 Allowed by: [{{label:caps.cap_filesystem.label}}](guide:window.capabilities#filesystem), [{{label:caps.cap_yaml_edit.label}}](guide:window.capabilities#yaml-edit)
 
@@ -284,13 +289,13 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## ESPHome {#esphome}
 
-Agents read and search ESPHome device configuration. Passwords, keys, every request header value, credentials in web addresses, and comments that mention them are masked. With the ESPHome Device Builder app, they can also validate, compile, read device logs, analyze memory, and check connections. Without the app, only reading and searching remain.
+Agents read and search ESPHome device configuration. Phoenix masks passwords, keys, every request header value, credentials in web addresses, and comments that mention them. With the ESPHome Device Builder app, agents can also validate, compile, read device logs, analyze memory, and check connections. Without the app, agents can only read and search.
 
-Phoenix masks any value of 8 or more characters from secrets.yaml wherever it appears, even inside a web address or a comment. It masks a shorter one only when it's the value of a password or key.
+If a value in secrets.yaml has eight or more characters, Phoenix masks it wherever it appears, even in a web address or comment. It masks a shorter one only when it's the value of a password or key.
 
 Entity IDs the key can't read show as `<redacted-entity>`, in files and in the Device Builder's output and logs. No agent can read or install a file with secret in its name.
 
-A substitution that a password or key uses is masked too, directly or through another substitution, in the file or in a local package it includes. If the file uses a remote package, every substitution no local file uses is masked too.
+Phoenix also masks substitutions that a password or key uses, even through another substitution. This covers the file and the local packages it includes. If Phoenix can't read a package, such as a remote one, it also masks every substitution that is unused in the files it read.
 
 Phoenix works out a file's device from the file name, the device name it states and any `use_address` or static IP. A key limited to some devices reads only their files. A file that states its own name and matches no device follows the capability alone.
 
@@ -304,9 +309,9 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Integrations, devices, and the system {#system}
 
-- {{label:caps.cap_integration_write.label}} adds, enables, disables, reloads, and removes integrations, and removes devices.
+- With {{label:caps.cap_integration_write.label}}, an agent can disable and enable integrations, reload or remove them, and remove devices.
 - {{label:caps.cap_integration_reconfigure.label}} changes an integration's settings. It also adds or changes subentries, such as an AI agent, and fixes repair issues.
-- Subentries and repair fixes always wait for your approval. An AI agent subentry's settings decide which tools it gets. A fix runs the integration's own code.
+- Subentries and repair fixes always wait for your approval. The subentry settings of an AI agent decide which tools the agent gets, and a repair fix runs the integration's own code.
 - Some fixes and subentries include a step Home Assistant runs by itself, such as a migration. Phoenix waits up to 2 minutes for it. A step still running after that carries on, and Phoenix reports the change as unfinished.
 - Phoenix can't run a step that opens a sign-in page. Finish that step in Home Assistant.
 - Before it asks to make a change, an agent can open the first form of a reconfiguration, subentry, or fix without your approval. Phoenix doesn't submit the form.
@@ -318,9 +323,9 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 - {{label:caps.cap_radio_write.label}} changes Zigbee networks, turns on Zigbee2MQTT's offline reporting, and changes which Thread network is preferred. Changes to groups, bindings, and device properties also need {{label:caps.cap_physical_control.label}}. MESA checks changes to a Zigbee device.
 - Scanning a Zigbee, Matter, or Z-Wave network to update its map needs both {{label:caps.cap_radio_write.label}} and {{label:caps.cap_diagnostics.label}}.
 - {{label:caps.cap_radio_write.label}} also re-interviews a Matter or Z-Wave device, rebuilds a Z-Wave device's routes, and removes a dead Z-Wave device. MESA checks these changes too, as it does for a Zigbee device.
-- A Zigbee device with no entities gives MESA nothing to check, so Advisory warns and goes ahead. MESA refuses when it's Enforced, when it failed to start, or when you stored a profile for that device.
+- A Zigbee device with no entities gives MESA nothing to check. In {{label:settings.mesaModeAdvisory}} mode, MESA warns but allows the change, unless the device has its own profile. MESA refuses it in {{label:settings.mesaModeEnforced}} mode or after a failed start.
 - {{label:caps.cap_backup.label}} creates and lists backups, but can't restore one.
-- {{label:caps.cap_restart.label}} restarts or stops Home Assistant and installs updates, and every update waits for your approval. Phoenix tells the agent not to retry a restart on its own.
+- With {{label:caps.cap_restart.label}}, an agent can restart or stop Home Assistant, and install updates except ESPHome ones. Every update waits for your approval. Phoenix tells the agent not to retry a restart on its own.
 - {{label:caps.cap_notify.label}} sends a notification, whether through its own tool or by running a notify action.
 
 Phoenix waits up to 45 seconds for a backup to finish. If it takes longer, the backup keeps running.
@@ -337,10 +342,10 @@ Every key can check its own approval requests and wait up to 30 seconds for up t
 
 Every tool in this group, with its parameters: [Tool Reference](guide:topic.tools-introspection)
 
-## On Voice, Assist, and AI Task {#household}
+## On {{label:settings.voiceCard}}, Assist, and {{label:settings.aiTaskCard}} {#household}
 
-Anyone in the household can speak to Assist or the Voice Agent. For someone who isn't a Home Assistant administrator, the key keeps five capabilities at most. They are {{label:caps.cap_search.label}}, {{label:caps.cap_registry_read.label}}, {{label:caps.cap_physical_control.label}}, {{label:caps.cap_broadcast.label}}, and {{label:caps.cap_service_response.label}}. The rest count as Deny.
+Anyone in the household can speak to Assist or the {{label:settings.voiceCard}}. For someone who isn't a Home Assistant administrator, the key can use at most these five capabilities: {{label:caps.cap_search.label}}, {{label:caps.cap_registry_read.label}}, {{label:caps.cap_physical_control.label}}, {{label:caps.cap_broadcast.label}}, and {{label:caps.cap_service_response.label}}. The rest count as {{label:caps.modeDeny}}.
 
-The approval and audit tools are hidden too, and Home Assistant's admin-only actions are refused. A speaker Home Assistant can't identify is treated the same way. AI Task runs the same way, unless Home Assistant names an administrator as the person who started the task.
+Phoenix also hides the approval and audit tools and refuses Home Assistant's admin-only actions. If Home Assistant can't identify the person speaking, the same limits apply. They also apply to {{label:settings.aiTaskCard}}, unless Home Assistant names an administrator as the person who started the task.
 
 Related: [Voice Agent, AI Task, or Assist Tool Provider](guide:topic.homeAssistantFeatures), [Assist and the Voice Agent](guide:topic.permissionResolution#household)

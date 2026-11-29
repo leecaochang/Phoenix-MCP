@@ -1,7 +1,7 @@
 ---
 { "id": "workspace.settings", "title": "Settings Workspace", "order": 60, "keywords": ["options", "preferences", "configuration"], "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/shell/settingsIndex.ts", "frontend_src/shell/settings.tsx", "frontend_src/ui/SettingLabel.tsx", "frontend_src/ui/Disclosure.tsx"] }
 ---
-Settings that apply to all of Phoenix, in seven windows. Select a window, or one of its settings, to read about it in the Guide.
+This workspace has seven windows of settings that apply to all of Phoenix. Select a window, or one of its settings, to read about it in the Guide.
 
 - [{{label:workspace.aiProviders}}](guide:window.settingsProviders): the AI accounts Phoenix uses, and the optional {{label:routing.providerSection}}
 - [{{label:settings.agentcliCard}}](guide:window.settingsChat): how Agent Chat behaves

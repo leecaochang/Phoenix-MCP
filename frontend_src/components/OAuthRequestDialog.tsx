@@ -163,11 +163,15 @@ export function OAuthRequestDialog({ link, onClose }: { link: string; onClose: (
         {request && (
           <>
             <p>{t("oauth.requestIntro")}</p>
+            {/* The checked host comes first and stands out; the name is only the app's own claim. */}
             <dl className="phx-oauth-facts">
+              <dt>{t("oauth.appHost")}</dt>
+              <dd>
+                {request.client_host && <code className="phx-oauth-host">{request.client_host}</code>}
+                <code>{request.client_id}</code>
+              </dd>
               <dt>{t("oauth.appName")}</dt>
               <dd>{request.client_name ? t("oauth.claimedName", { name: appName }) : appName}</dd>
-              <dt>{t("oauth.appHost")}</dt>
-              <dd><code>{request.client_id}</code></dd>
               <dt>{t("oauth.returnHost")}</dt>
               <dd><code>{request.redirect_host}</code></dd>
             </dl>

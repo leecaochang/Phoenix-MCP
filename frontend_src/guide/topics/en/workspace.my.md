@@ -7,26 +7,28 @@ Related: [Working with Windows](guide:topic.windows)
 
 ## Adding a window {#adding}
 
-Select **{{label:workspace.addToMy}}** in a window's menu. The window also stays in its own workspace. Both copies show the same selected record. Filters, columns, and sizes are separate in each copy.
+Select **{{label:workspace.addToMy}}** in a window's menu to copy it here. The original stays in its own workspace. Both copies show the same selected record, but each keeps its own filters, columns, and size.
 
-The first window fills the workspace. Each next one goes beside or under the others, a row at a time.
+The first window fills the workspace. Each window you add after it goes beside or under the others, so the workspace grows a row at a time.
 
 ## Removing a window {#removing}
 
-Closing a window here removes it. To bring it back, add it again from its own workspace. **{{label:workspace.restoreOriginal}}** removes every window.
+Closing a window here removes it, and you can add it again from its own workspace. To start again with an empty workspace, select **{{label:workspace.restoreOriginal}}**.
 
-My Default here keeps the arrangement and the windows in it, so restoring it brings back windows you removed since.
+Select **{{label:workspace.saveMyDefault}}** here to keep the arrangement and its windows. **{{label:workspace.restoreMyDefault}}** then brings back windows you removed after saving.
 
 ## {{label:workspace.verticalScrolling}} {#scrolling}
 
-Off by default, so the windows share the screen's height. Turn it on from any window's menu here to let the workspace grow taller and scroll. Each window then gets back the height it had before.
+Lets the workspace grow taller and scroll. Off by default. While it's off, the windows share the screen's height. When you turn it on from any window's menu here, each window gets back the height it had the last time it was on, or at least its default height.
 
 With it on, drag the border under a window to make it taller.
 
 ## {{label:agentchat.title}} {#chat}
 
-To dock {{label:agentchat.title}} here, select **{{label:workspace.addToMy}}** in its own menu. While another workspace is shown, {{label:agentchat.title}} floats over it. It docks again when you come back here. If you closed it meanwhile, it stays closed. To open it, select **{{label:shell.agentChat}}** in its empty window here. **{{label:agentchat.floatChat}}** undocks it. Closing it here closes {{label:agentchat.title}}.
+To dock {{label:agentchat.title}} here, select **{{label:workspace.addToMy}}** in its own menu. While you're in another workspace, {{label:agentchat.title}} floats over it, and it docks again when you come back. **{{label:agentchat.floatChat}}** undocks it. If you close it here, you close {{label:agentchat.title}} altogether.
+
+If you closed {{label:agentchat.title}} somewhere else, it stays closed. To open it, select **{{label:shell.agentChat}}** in its empty window here.
 
 ## On a phone {#phones}
 
-To add a window here, select **{{label:workspace.addToMy}}** in its menu. To remove it, close it here. {{label:agentchat.title}} can't be added on a phone. A phone keeps its own My Workspace, apart from the one on a computer.
+On a phone, you add and remove windows the same way. A phone keeps its own My Workspace, and you can't add {{label:agentchat.title}} to it.

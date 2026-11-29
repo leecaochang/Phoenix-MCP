@@ -103,6 +103,18 @@ class HealthManager:
     def enabled(self) -> bool:
         return bool(getattr(self.data.store.get_settings(), "health_enabled", True))
 
+    @property
+    def killed(self) -> bool:
+        """Whether the kill switch is on."""
+        return bool(self.data.store.get_settings().kill_switch)
+
+    def _refuse_when_stopped(self) -> None:
+        """Refuse new work while Health is turned off or the kill switch is on."""
+        if not self.enabled:
+            raise HealthGrantError("Health Checkup is turned off.", "healthDisabled")
+        if self.killed:
+            raise HealthGrantError("Phoenix MCP is disabled (kill switch).", "serviceDisabled")
+
     # Grants -----------------------------------------------------------------------------
 
     def grant_for(self, user_id: str) -> HealthGrantKey | None:
@@ -115,8 +127,7 @@ class HealthManager:
 
     async def async_start(self, user_id: str) -> HealthGrantKey:
         """Create the administrator's grant after consent, ending any earlier one first."""
-        if not self.enabled:
-            raise HealthGrantError("Health Checkup is turned off.", "healthDisabled")
+        self._refuse_when_stopped()
         if not await _active_admin(self.hass, user_id):
             raise HealthGrantError("Only an administrator can start a Health checkup.", "healthAdminOnly")
         await self.async_end(user_id, REASON_HEALTH_GRANT_ENDED)
@@ -133,11 +144,15 @@ class HealthManager:
         )
         _apply_caps(key)
         key.health_scope = self._scope_from_last_scan(key)
+        # Again after the waits above: either switch may have moved, and installing adds the key
+        # before anything else can run.
+        self._refuse_when_stopped()
         await self._install(key, consented_at=now)
         return key
 
     async def async_extend(self, user_id: str) -> HealthGrantKey:
         """Add an hour to a live grant, never past the cap measured from its consent."""
+        self._refuse_when_stopped()
         key = self.grant_for(user_id)
         if key is None:
             raise HealthGrantError("There is no Health access to extend.", "healthNoGrant")
@@ -213,11 +228,12 @@ class HealthManager:
         for key in self.data.store.list_internal_keys():
             await self.async_end(key.created_by, reason)
 
-    async def async_disable(self) -> None:
-        """Health Checkup turned off: stop the scan and end every grant."""
+    async def async_disable(self, approval_reason: str = REASON_HEALTH_DISABLED,
+                            scan_reason: str = "turned_off") -> None:
+        """Stop the scan and end every grant: Health Checkup turned off, or the kill switch."""
         if self.scan_running():
-            self._stop("turned_off")
-        await self.async_end_all(REASON_HEALTH_DISABLED)
+            self._stop(scan_reason)
+        await self.async_end_all(approval_reason)
 
     def _after_close(self, changed: list) -> None:
         for approval in changed:
@@ -327,22 +343,33 @@ class HealthManager:
         await self._set_status(finding["ref"], "firmware_not_back")
 
     async def async_check(self, ref: str) -> str | None:
-        """Re-check one finding with its section; its status becomes fixed or remains."""
+        """Re-check one finding with its section; its status becomes fixed or remains.
+
+        None, with the status unchanged, without live access or under the kill switch.
+        """
         finding = next((item for item in (self.store.last_scan or {}).get("findings", [])
                         if item.get("ref") == ref), None)
         grant = next(iter(self.live_grants()), None)
-        if finding is None or grant is None:
+        if finding is None or grant is None or self.killed:
             return None
         still = ref in await check_section(self.hass, self.data, grant, str(finding.get("section")))
+        if not self._still_live(grant):
+            return None
         status = "remains" if still else "fixed"
         await self._set_status(ref, status)
         return status
+
+    def _still_live(self, grant: HealthGrantKey) -> bool:
+        """Whether a grant read as before a wait. A section whose reads were refused finds
+        nothing, which must not read as fixed."""
+        return (not self.killed
+                and self.data.store.get_access_key_by_id(grant.id, include_internal=True) is grant)
 
     async def async_check_many(self, refs: list[str]) -> dict[str, str]:
         """Re-check several findings, running each section once; each becomes fixed or remains."""
         findings = {item.get("ref"): item for item in (self.store.last_scan or {}).get("findings", [])}
         grant = next(iter(self.live_grants()), None)
-        if grant is None:
+        if grant is None or self.killed:
             return {}
         sections: dict[str, list[str]] = {}
         for ref in dict.fromkeys(refs):
@@ -351,6 +378,8 @@ class HealthManager:
         statuses: dict[str, str] = {}
         for section, members in sections.items():
             still = await check_section(self.hass, self.data, grant, section)
+            if not self._still_live(grant):
+                break
             statuses.update({ref: "remains" if ref in still else "fixed" for ref in members})
         async with self.store.lock:
             for item in (self.store.last_scan or {}).get("findings", []):
@@ -365,6 +394,7 @@ class HealthManager:
         Every finding must carry the same fix kind with a group form, and none may be hidden from the
         agent. Returns each queued call's outcome, approval and size, or None when the group has no such fix.
         """
+        self._refuse_when_stopped()
         key = self.grant_for(user_id)
         if key is None:
             raise HealthGrantError("Start Health access first.", "healthNoGrant")
@@ -395,6 +425,7 @@ class HealthManager:
         Returns the dispatch outcome ("pending_approval" when it waits) and the approval's id, or
         None when the finding has no such fix. The call goes through every check an agent's call meets.
         """
+        self._refuse_when_stopped()
         key = self.grant_for(user_id)
         if key is None:
             raise HealthGrantError("Start Health access first.", "healthNoGrant")
@@ -431,8 +462,7 @@ class HealthManager:
 
     async def async_scan(self, user_id: str, *, judge: Callable[[dict[str, Any]], Any] | None = None) -> dict[str, Any]:
         """Start a scan as the administrator's grant, or return the one already running."""
-        if not self.enabled:
-            raise HealthGrantError("Health Checkup is turned off.", "healthDisabled")
+        self._refuse_when_stopped()
         if self.scan_running() and self.scan_progress is not None:
             return self.scan_progress
         key = self.grant_for(user_id)
@@ -512,6 +542,10 @@ class HealthManager:
                         raise
                     except Exception:
                         _LOGGER.warning("Health summary failed", exc_info=True)
+                # A switch thrown as the scan ended can show here before its cancellation arrives.
+                if self.killed or not self.enabled:
+                    self._stop_reason = self._stop_reason or ("access_ended" if self.killed else "turned_off")
+                    raise asyncio.CancelledError
             except asyncio.CancelledError:
                 if task is not None:
                     while task.cancelling():
@@ -594,8 +628,12 @@ class HealthManager:
     # Lifecycle --------------------------------------------------------------------------
 
     async def async_restore(self) -> None:
-        """Bring back unexpired grants after a restart, dropping any whose creator lost admin."""
-        if not self.enabled:
+        """Bring back unexpired grants after a restart, dropping any whose creator lost admin,
+        and all of them while Health is turned off or the kill switch is on."""
+        # Listening either way: a grant started once the switches allow it is watched too.
+        self._unsubscribe.append(self.hass.bus.async_listen("user_updated", self._user_changed))
+        self._unsubscribe.append(self.hass.bus.async_listen("user_removed", self._user_changed))
+        if not self.enabled or self.killed:
             await self._forget_all_records()
             return
         now = utcnow()
@@ -620,8 +658,6 @@ class HealthManager:
             async with self.store.lock:
                 self.store.grants = kept
                 await self.store.async_save()
-        self._unsubscribe.append(self.hass.bus.async_listen("user_updated", self._user_changed))
-        self._unsubscribe.append(self.hass.bus.async_listen("user_removed", self._user_changed))
 
     async def _forget_all_records(self) -> None:
         if self.store.grants:

@@ -5,7 +5,7 @@ Przewodnik objaśnia Phoenix podczas pracy. Wypróbuj dowolną z tych rzeczy alb
 
 ## Wskaż przycisk {#point}
 
-**{{label:help.title}}** na dole wyjaśnia, do czego służy. Pokaż ją lub ukryj w menu **{{label:shell.help}}**.
+{{label:help.title}} na dole wyjaśnia, do czego służy. Pokaż ją lub ukryj w menu **{{label:shell.help}}**.
 
 ## Zaznacz coś w oknie {#select}
 

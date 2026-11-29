@@ -41,6 +41,6 @@ Home Assistant 2026.7.0 或更高版本。Phoenix 不需要安装其他东西：
 
 删除集成还会移除所有 OAuth 登录，以及安全检查下载的位置数据。健康检查会失去它的设置、结果、排除项、已忽略的发现和{{label:health.placesTitle}}。
 
-其他所有内容都保留在 Home Assistant 的存储中。包括紧急停止开关和 MESA 模式等设置，以及审计日志、对话日志、MESA 策略、变更历史和安全副本。如果你再次添加 Phoenix，它会读取这些内容。已吊销的密钥会出现在{{label:accessKeys.archivedTitle}}中。
+其他所有内容都保留在 Home Assistant 的存储中。包括紧急停止开关和 MESA 模式等设置，以及审计日志、{{label:conversations.title}}、MESA 策略、变更历史和安全副本。如果你再次添加 Phoenix，它会读取这些内容。已吊销的密钥会出现在{{label:accessKeys.archivedTitle}}中。
 
 要同时移除 Phoenix 的数据，请在删除集成前使用[{{label:settings.dataCard}}](guide:window.settingsSafety#wipe-core)中的 **{{label:settings.wipeCoreLabel}}**。[有少量内容会保留](guide:topic.security#removing)，包括安全副本。

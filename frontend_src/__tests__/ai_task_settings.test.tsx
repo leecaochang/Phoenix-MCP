@@ -134,7 +134,7 @@ describe("AiTaskSettings", () => {
     getAiTaskPreferred.mockResolvedValue(prefStatus({ entity_id: null }));
     renderCard(settings());
     expect(await defaultSwitch()).toBeDisabled();
-    expect(screen.getByText("Enable and fully configure the AI Task first.")).toBeTruthy();
+    expect(screen.getByText("Turn on and fully configure the AI Task first.")).toBeTruthy();
   });
 
   it("sets the default directly and names the default it replaced", async () => {
@@ -199,7 +199,7 @@ describe("AiTaskSettings", () => {
     fireEvent.click(screen.getByLabelText("Enable Phoenix MCP AI Task"));  // toggle off
     expect(onChange).toHaveBeenCalledExactlyOnceWith("ai_task_enabled", false);
     expect(screen.queryByRole("dialog")).toBeNull();
-    await waitFor(() => expect(center.toast?.text).toBe("AI Task disabled, and it is no longer the default"));
+    await waitFor(() => expect(center.toast?.text).toBe("AI Task turned off, and it is no longer the default"));
   });
 
   it("does not expose internal decision review for any access key", async () => {

@@ -646,7 +646,7 @@ export interface OAuthSignInRequest {
   keys: OAuthEligibleKey[];
 }
 
-export interface PatchAccessKeyBody {
+export interface PatchAccessKeyBody extends Partial<CapabilityFlagsMap> {
   name?: string;
   notes?: string | null;
   oauth_enabled?: boolean;
@@ -655,38 +655,6 @@ export interface PatchAccessKeyBody {
   rate_limit_requests?: number;
   rate_limit_burst?: number;
   persona?: Persona;
-  cap_automation_write?: CapMode;
-  cap_script_write?: CapMode;
-  cap_blueprint_write?: CapMode;
-  cap_log_read?: CapMode;
-  cap_log_control?: CapMode;
-  cap_config_read?: CapMode;
-  cap_template_render?: CapMode;
-  cap_restart?: CapMode;
-  cap_physical_control?: CapMode;
-  cap_service_response?: CapMode;
-  cap_broadcast?: CapMode;
-  cap_notify?: CapMode;
-  cap_search?: CapMode;
-  cap_registry_read?: CapMode;
-  cap_traces?: CapMode;
-  cap_diagnostics?: CapMode;
-  cap_scene_write?: CapMode;
-  cap_helper_write?: CapMode;
-  cap_calendar_write?: CapMode;
-  cap_integration_write?: CapMode;
-  cap_integration_reconfigure?: CapMode;
-  cap_lovelace_write?: CapMode;
-  cap_registry_write?: CapMode;
-  cap_radio_write?: CapMode;
-  cap_energy_write?: CapMode;
-  cap_statistics_write?: CapMode;
-  cap_dashboard_resources?: CapMode;
-  cap_backup?: CapMode;
-  cap_filesystem?: CapMode;
-  cap_yaml_edit?: CapMode;
-  cap_esphome_yaml?: CapMode;
-  cap_esphome_flash?: CapMode;
   use_assist_exposure?: boolean;
   announce_all_tools?: boolean;
   confirm_inline_wait_seconds?: number;

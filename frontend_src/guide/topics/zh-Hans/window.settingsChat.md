@@ -11,7 +11,7 @@ Agent Chat（Phoenix 自己的聊天窗口）的设置。请在聊天窗口本�
 
 这不适用于{{label:personas.home_companion.label}}密钥，也不适用于非纯文本消息。
 
-相关：[决策提供商](guide:window.settingsProviders#decision-provider)、[命令如何路由](guide:topic.commandRouting)
+相关：[{{label:routing.providerSection}}](guide:window.settingsProviders#decision-provider)、[命令如何路由](guide:topic.commandRouting)
 
 ## {{label:settings.agentcliGlobalLabel}} {#chat-global}
 
@@ -19,7 +19,7 @@ Agent Chat（Phoenix 自己的聊天窗口）的设置。请在聊天窗口本�
 
 Shift+A 需要你的 Home Assistant 个人资料中开启键盘快捷键。在此面板中，即使该设置关闭，Shift+A 仍然有效。
 
-更改会在页面下次完整加载时生效。**{{label:settings.killSwitchCard}}** 会在所有地方关闭 Agent Chat。
+更改会在页面下次完整加载时生效。{{label:settings.killSwitchCard}}会在所有地方关闭 Agent Chat。
 
 ## {{label:settings.agentcliMemoryLabel}} {#chat-memory}
 
@@ -31,7 +31,7 @@ Phoenix 随每条新消息发送的较早对话量，以字符计：0 到 960,00
 
 更多记忆会给模型更多上下文，但每条消息的费用也更高。上下文窗口较小的模型（例如在本地运行的模型）需要更低的值。
 
-Related: [长消息](guide:window.agentChat#memory-warning)
+相关：[长消息](guide:window.agentChat#memory-warning)
 
 ## {{label:settings.agentcliStepsLabel}} {#chat-steps}
 

@@ -7,7 +7,7 @@
 
 ## 適用於每個 MESA 端點 {#shared}
 
-除 `device-options`、`integration-options` 和 `vocabulary` 外，每個 MESA 端點都需要 MESA 正在執行。未執行時，它們傳回：
+除 `device-options`、`integration-options` 和 `vocabulary` 外，每個 MESA 端點都需要 MESA 正在執行。需要它執行的端點可能傳回這些錯誤：
 
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
@@ -43,7 +43,7 @@ DELETE /api/phoenix-mcp/admin/mesa/profiles/{entity_id}
 | `tag` | query, string | 僅列出有效標籤包含此標籤的策略。 |
 | `area` | query, string | 僅列出此分區中的實體。 |
 | `origin` | query, string | `developer`、`user`、`hybrid`、`inferred_ai` 或 `unknown`。 |
-| `limit` | query, integer | 預設 50。1 到 200 之外的值按最近的邊界計算。 |
+| `limit` | query, integer | 預設 50。小於 1 的值按 1 計算，大於 200 的值按 200 計算。 |
 | `cursor` | query, string | 上一頁的 `next_cursor`。第一頁省略它。 |
 
 回應為 `{ profiles, total_matched, has_more, next_cursor }`。`profiles` 中的每一項為 `{ entity_id, document }`。當 `has_more` 為 `true` 時，用 `cursor` 請求下一頁。
@@ -65,7 +65,7 @@ DELETE /api/phoenix-mcp/admin/mesa/profiles/{entity_id}
 
 ### 儲存實體策略 {#save-profile}
 
-儲存實體的策略，替換它原有的策略。傳送一個策略文件：
+儲存實體的策略，替換它原有的策略。傳送一個策略文件，形狀與讀取回應中的 `stored` 欄位相同：
 
 ```json
 {
@@ -74,7 +74,7 @@ DELETE /api/phoenix-mcp/admin/mesa/profiles/{entity_id}
 }
 ```
 
-你也可以傳送一個裸語意策略。讀取回應中的 `stored` 欄位具有相同形狀。Phoenix 會用目前結構描述版本給文件打上標記，如果文件未指定來源，則以來源 `user` 儲存。
+你也可以傳送一個裸語意策略，即只包含 `semantic_profile` 的內容。Phoenix 會用目前結構描述版本給文件打上標記，如果文件未指定來源，則以來源 `user` 儲存。
 
 若要在不覆蓋現有策略的情況下建立策略，請傳送標頭 `If-None-Match: *`。如果實體已有策略，則不儲存任何內容，你會收到 `412`。
 
@@ -145,10 +145,10 @@ DELETE /api/phoenix-mcp/admin/mesa/domains/{domain}
 
 ### 選擇器清單 {#picker-lists}
 
-這些清單列出你可以把策略授予什麼，供你自己的應用程式中的選擇器使用。它們在 MESA 關閉時也能運作。
+這些清單列出你可以把策略授予什麼，供你自己的應用程式中的選擇器使用。它們在 MESA 未執行時也能運作。
 
 - `device-options` 傳回 `{ devices: [{ id, name }] }`，依名稱排序。名稱是使用者給裝置的名稱，否則是裝置名稱，否則是其 ID。
-- `integration-options` 傳回 `{ integrations: [{ id, name }] }`：每個建立過實體的整合，Phoenix MCP 本身除外。
+- `integration-options` 傳回 `{ integrations: [{ id, name }] }`：在 Home Assistant 實體登錄表中有實體的每個整合，Phoenix MCP 本身除外。
 
 ## 部署預設設定 {#defaults}
 
@@ -205,7 +205,7 @@ POST   /api/phoenix-mcp/admin/mesa/orphans/clear
 
 ### 詞彙表 {#vocabulary}
 
-傳回 `{ canonical_tags, canonical_roots }`，兩者都已排序。它在 MESA 關閉時也能運作。
+傳回 `{ canonical_tags, canonical_roots }`，兩者都已排序。它在 MESA 未執行時也能運作。
 
 ### 問題、孤立項和建議 {#read-issues}
 

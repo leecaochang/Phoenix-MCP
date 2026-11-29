@@ -5,7 +5,7 @@ Le guide explique Phoenix pendant que vous travaillez. Essayez l’une de ces ac
 
 ## Pointez sur un bouton {#point}
 
-**{{label:help.title}}**, en bas, dit à quoi il sert. Affichez-la ou masquez-la via le menu **{{label:shell.help}}**.
+{{label:help.title}}, en bas, dit à quoi il sert. Affichez-la ou masquez-la via le menu **{{label:shell.help}}**.
 
 ## Sélectionnez un élément d’une fenêtre {#select}
 

@@ -5,7 +5,7 @@
 
 ## 覆盖范围 {#target}
 
-对于新策略，从列表中选择它覆盖的内容。输入名称或 ID 的一部分可缩小列表，大小写和重音符号不影响匹配。屏幕阅读器会读出匹配的数量。已经有此类策略的目标不会提供。策略保存后，其目标无法更改。
+对于新策略，从列表中选择它覆盖的内容。输入名称或 ID 的一部分可缩小列表，大小写和重音符号不影响匹配。已经有此类策略的目标不会提供。策略保存后，其目标无法更改。
 
 ## {{label:mesa.semanticTags}} {#tags}
 
@@ -15,11 +15,11 @@
 
 智能体可以如何更改策略覆盖的内容：
 
-- **{{label:mesa.modeAutonomous}}**：智能体可以自由操作。
+- **{{label:mesa.modeAutonomous}}**：智能体无需询问你即可操作，除非 {{label:mesa.privRestricted}} 隐私级别使其需要确认。
 - **{{label:mesa.modeConfirm}}**：用它亲自审批每个操作。只有在 MESA 强制执行时，操作才会等待你的审批。
-- **{{label:mesa.modeReadOnly}}**：除 {{label:settings.mesaModeOff}} 外的任何 MESA 模式下，智能体都不能更改它。
-- **{{label:mesa.modeProhibited}}**：MESA 强制执行时，智能体不能对它操作。在 {{label:settings.mesaModeAdvisory}} 模式下，它只会警告智能体。
-- **{{label:mesa.unset}}**：策略不做决定。由其他策略或内置基线决定，列表会显示 **{{label:mesa.modeInherited}}**。
+- **{{label:mesa.modeReadOnly}}**：即使 MESA 处于 {{label:settings.mesaModeAdvisory}} 模式，也会阻止更改。只有 {{label:settings.mesaModeOff}} 会解除阻止。
+- **{{label:mesa.modeProhibited}}**：用于智能体绝不能碰的内容。MESA 强制执行时会阻止对它的操作，在 {{label:settings.mesaModeAdvisory}} 模式下只会警告智能体。
+- **{{label:mesa.unset}}**：策略不做决定。由其他策略或内置基线决定，[{{label:workspace.mesaProfiles}}](guide:window.mesaProfiles)中会显示 {{label:mesa.modeInherited}}。
 
 新建的实体策略从实体当前的模式开始。其他新策略从 {{label:mesa.unset}} 开始。
 
@@ -37,7 +37,7 @@
 
 ## {{label:mesa.fieldTriggersAutomations}} {#triggers-automations}
 
-更改此项是否可能启动自动化。MESA 会用它对自动化进行检查：标记为 **{{label:mesa.trigNone}}** 但仍被自动化使用时，会在[{{label:workspace.advisory}}](guide:window.mesaAdvisory#validation)中显示一条发现。默认：**{{label:mesa.trigUnknown}}**。
+更改此项是否可能启动自动化。MESA 会用此项检查你的自动化。选择 **{{label:mesa.trigNone}}** 后，如果某个自动化的触发器或条件仍在使用它覆盖的内容，会在[{{label:workspace.advisory}}](guide:window.mesaAdvisory#validation)中显示一条发现。默认为 {{label:mesa.trigUnknown}}。
 
 ## 描述效果 {#effect}
 
@@ -45,13 +45,13 @@
 
 ## {{label:mesa.fieldPrivacyLevel}} {#privacy-level}
 
-此策略向智能体公开的数据有多敏感。默认：**{{label:mesa.privNormal}}**。**{{label:mesa.privRestricted}}** 会让 {{label:mesa.modeAutonomous}} 策略需要确认。
+此策略向智能体公开的数据有多敏感。默认为 {{label:mesa.privNormal}}。对高度私密或涉及安全的设备，请选择 **{{label:mesa.privRestricted}}**，这样即使是 {{label:mesa.modeAutonomous}} 策略也需要确认。
 
 相关：[隐私](guide:topic.mesaRules#privacy)
 
 ## 保存 {#save}
 
-**{{label:mesa.save}}** 会保存策略。它会立即生效。对于已有策略，在你更改内容后 {{label:mesa.save}} 才可用。
+选择 **{{label:mesa.save}}** 可立即应用策略。对于已有策略，在你更改内容之前，**{{label:mesa.save}}** 不可用。
 
 **{{label:mesa.discardChanges}}** 会把表单恢复为已保存的状态，或关闭新策略。在列表中选择另一条策略也会替换表单，因此未保存的更改会丢失。
 
@@ -65,16 +65,14 @@
 
 ### {{label:mesa.delete}} {#delete}
 
-在你就地确认后移除策略。它覆盖的内容随后遵循其他策略，或内置基线。
+在你确认后移除策略，且无法撤销。它覆盖的内容随后遵循其他策略，或内置基线。
 
 ## {{label:mesa.effectiveResolution}} {#effective-resolution}
 
-对于已保存的实体策略，这是合并所有层级后 MESA 使用的值。当某项设置的表现与策略不符时，请查看它。**{{label:mesa.colFrom}}** 注明每个值来自哪个层级。**{{label:mesa.colOrigin}}** 说明由谁写入：user 表示你，developer 表示集成供应商策略。
+对于已保存的实体策略，这是合并所有层级后 MESA 使用的值。当某项设置的表现与策略不符时，请查看它。{{label:mesa.colFrom}} 注明每个值来自哪个层级。{{label:mesa.colOrigin}} 说明由谁写入：user 表示你，developer 表示集成供应商策略。
 
-其上的 **{{label:mesa.resolutionWarnings}}** 表示有规则未能按原样生效，例如 MESA 忽略了某个覆盖。警告来自 MESA 本身，且为英文。
+当有规则未能按原样生效时（例如 MESA 忽略了某个覆盖），会出现 {{label:mesa.resolutionWarnings}}。这些警告为英文。
 
 ## 来自 Home Assistant 的页面 {#from-home-assistant}
 
-开启策略按钮后，同一个编辑器会从 Home Assistant 自己的页面以对话框形式打开。它针对你正在查看的实体、设备、区域或集成打开。{{label:mesa.cancel}} 会先询问，再丢弃你的更改。
-
-相关：[{{label:settings.injectLabel}}](guide:window.settingsGeneral#inject)
+开启[{{label:settings.injectLabel}}](guide:window.settingsGeneral#inject)后，可以从 Home Assistant 自己的页面打开这个编辑器。它以对话框形式打开，针对你正在查看的实体、设备、区域或集成。**{{label:mesa.cancel}}** 会先询问，再丢弃你的更改。

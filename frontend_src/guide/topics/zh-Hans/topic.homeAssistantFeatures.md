@@ -19,13 +19,15 @@ Phoenix 使用你的账户和模型，为自动化和脚本运行 Home Assistant
 
 该用户需要对 AI 任务实体有控制权限，即使任务未指定实体。不是由人发起的自动化不需要。
 
-它还可以为自动化和脚本回答 Home Assistant 的“评估”操作，请参阅[决策](guide:window.settingsHome#ai-decisions)。
+Phoenix 还可以使用你的决策提供商，为自动化和脚本回答 Home Assistant 的“评估”操作。
+
+相关：[决策](guide:window.settingsHome#ai-decisions)
 
 ## Assist 工具提供商 {#assist-tool-provider}
 
 由另一个集成的模型回答，Phoenix 只借用工具。绑定的访问密钥决定该模型获得哪些工具，发起请求的 Home Assistant 用户会进一步限制它们。Phoenix 在这里不运行模型，也不使用你的额度。
 
-如果你已有喜欢的对话智能体，并希望它通过 Phoenix 的控制访问你的家，请使用它。
+如果想让你正在使用的对话智能体通过 Phoenix 的控制访问你的家，请使用 {{label:settings.assistCard}}。
 
 在该智能体的 **AI 工具**设置（2026.11 之前叫**控制 Home Assistant**）中，只选择 **Phoenix MCP (scoped)**，不要选其他。
 

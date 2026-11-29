@@ -14,8 +14,8 @@ describe("friendly approval summary", () => {
 
   it.each([
     ["exact", "This approval covers the entities listed below. Changed targets require a new request."],
-    ["future_native_execution", "Home Assistant resolves future targets when this configuration runs. Membership may change, and later execution is outside Phoenix permission and MESA checks."],
-    ["dynamic_accessible_devices", "Accessible devices are resolved again at execution and may have changed."],
+    ["future_native_execution", "Home Assistant resolves future targets when this configuration runs. Membership might change, and later execution is outside Phoenix permission and MESA checks."],
+    ["dynamic_accessible_devices", "Accessible devices are resolved again at execution and might have changed."],
   ])("explains %s target semantics on named script summaries", (semantics, explanation) => {
     const summary = friendlyApprovalSummary({
       summary_key: "diff.create_script", summary_params: { script_id: "future_room" },
@@ -37,7 +37,7 @@ describe("friendly approval summary", () => {
       "diff.zigbee_reconfigure.device",
       { label: "Hallway PIR ZB" },
       "Reconfigure (re-interview) Zigbee device Hallway PIR ZB",
-      "This will interview Hallway PIR ZB again. It may be briefly unresponsive. Battery devices must be awake.",
+      "This will interview Hallway PIR ZB again. It might be briefly unresponsive. Battery devices must be awake.",
     ],
     [
       "diff.integration.reload",
@@ -114,7 +114,7 @@ describe("friendly approval summary", () => {
       },
     })).toEqual({
       title: "Remove Kitchen motion sensor from Zigbee2MQTT",
-      body: "This will ask the Zigbee2MQTT integration to remove Kitchen motion sensor. You may need to add the device again, and this action cannot be undone from Phoenix MCP.",
+      body: "This will ask the Zigbee2MQTT integration to remove Kitchen motion sensor. You might need to add the device again, and this action cannot be undone from Phoenix MCP.",
     });
   });
 

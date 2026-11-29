@@ -569,9 +569,11 @@
 }
 .phx-guide-titlebar {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 4px;
-  height: 36px;
+  /* A floor, so a keyboard hint that wraps further under larger text spacing is never cut. */
+  min-height: 36px;
   padding: 0 4px;
   border-bottom: 1px solid var(--phx-border);
   cursor: move;
@@ -783,6 +785,7 @@
 .phx-oauth-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 12px 0; }
 .phx-oauth-facts dt { font-weight: 600; }
 .phx-oauth-facts dd { margin: 0; overflow-wrap: anywhere; }
+.phx-oauth-host { display: block; font-size: 16px; font-weight: 700; }
 .phx-oauth-keys { border: 1px solid var(--phx-border); border-radius: var(--phx-radius-sm); padding: 8px 12px; margin: 12px 0; }
 .phx-oauth-keys > legend { padding: 0 4px; font-weight: 600; }
 .phx-oauth-key { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
@@ -900,7 +903,8 @@
   display: flex; flex-direction: column; gap: 8px;
   padding: 10px 12px; border: 1px solid var(--phx-border); border-radius: var(--phx-radius-sm); background: var(--phx-surface);
 }
-.phx-provider-account > .phx-provider-info:empty { display: none; }
+/* Empty, it takes no room but stays in the page, so what arrives in it is spoken. */
+.phx-provider-account > .phx-provider-info:empty { position: absolute; }
 .phx-provider-info > p { margin: 0; }
 .phx-provider-account .agentcli-account-actions,
 .phx-provider-account .agentcli-settings-model-edit { margin: 0; }
@@ -1718,10 +1722,14 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
 .reconnect-banner-text { flex: 1; min-width: 0; }
 .reconnect-banner-dismiss {
   flex: none; background: none; border: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px;
   font-size: 20px; line-height: 1; color: var(--phx-text-2);
-  padding: 0 2px; margin: -2px -2px 0 0;
+  padding: 0 2px; margin: -2px -4px 0 0;
 }
 .reconnect-banner-dismiss:hover { color: var(--phx-text); }
+@media (pointer: coarse) {
+  .reconnect-banner-dismiss { min-width: 32px; min-height: 32px; }
+}
 
 /* ============================================================
    Timestamps
@@ -1915,7 +1923,8 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
 /* Device entities align with 1st-level (deviceless) entities: no extra indent. */
 .tree-children-flat { margin: 0; padding: 0; }
 .tree-badge { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 4px; flex-shrink: 0; }
-.tree-badge-dynamic { background: var(--phx-info-bg);    color: var(--phx-info); }
+/* Primary text: the info grey on its own tint falls under 4.5:1 on hovered and tinted dark surfaces. */
+.tree-badge-dynamic { background: var(--phx-info-bg);    color: var(--phx-text); }
 .tree-badge-risk    { background: var(--phx-error-bg);   color: var(--phx-error); }
 .tree-badge-ghost   { background: var(--phx-warning-bg); color: var(--phx-warning); }
 .tree-stale-devices { border-top: 1px solid var(--phx-border); margin-block-start: 14px; padding-block-start: 12px; }
@@ -1973,12 +1982,12 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
 /* A filter or search box with its clear button: the wrapper takes the box's place in the row. */
 .phx-filter-input { position: relative; display: flex; align-items: center; min-width: 0; }
 .phx-filter-input > input { flex: 1 1 auto; width: 100%; min-width: 0; }
-.phx-filter-input:has(> .phx-filter-clear) > input { padding-inline-end: 28px; }
+.phx-filter-input:has(> .phx-filter-clear) > input { padding-inline-end: 30px; }
 .phx-filter-input > input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
 .phx-filter-clear {
-  position: absolute; inset-inline-end: 5px; top: 50%; transform: translateY(-50%);
+  position: absolute; inset-inline-end: 3px; top: 50%; transform: translateY(-50%);
   display: inline-flex; align-items: center; justify-content: center;
-  width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--phx-radius-sm);
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--phx-radius-sm);
   background: none; color: var(--phx-text-2); cursor: pointer;
 }
 .phx-filter-clear:hover { color: var(--phx-text); background: var(--phx-hover); }
@@ -2479,6 +2488,7 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
 }
 
 .approval-history-more { display: flex; justify-content: center; margin-top: 10px; }
+.approval-update-notes code { overflow-wrap: anywhere; }
 
 .approval-detail-meta {
   display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px;
@@ -2548,20 +2558,20 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
   --card-background-color: var(--phx-surface);
   --code-editor-gutter-color: var(--phx-surface-2);
   --secondary-background-color: var(--phx-surface-2);
-  /* Syntax colors: HA's own light-editor palette (the defaults compiled into
-     ha-code-editor), so the code view stays the editor operators know from HA
-     itself. One deviation: comments render as --phx-text-2, because HA's own
-     comment greys sit under 4.5:1 on both of our surfaces. The dark palette
-     (HA's dark-theme set) is pinned in the two dark-scope rules below. */
-  --codemirror-keyword: #6262ff;
-  --codemirror-operator: #cda869;
-  --codemirror-variable: #07a;
-  --codemirror-atom: #f90;
-  --codemirror-number: #ca7841;
-  --codemirror-def: #8da6ce;
-  --codemirror-string: #07a;
+  /* Syntax colors: the hues of HA's own light-editor palette (the defaults
+     compiled into ha-code-editor), so the code view stays the editor operators
+     know from HA itself, darkened where HA's value sits under 4.5:1 on our
+     surfaces. Comments render as --phx-text-2 for the same reason. The dark
+     palette (HA's dark-theme set) is pinned in the two dark-scope rules below. */
+  --codemirror-keyword: #5555ff;
+  --codemirror-operator: #8a682e;
+  --codemirror-variable: #0075a7;
+  --codemirror-atom: #9f5f00;
+  --codemirror-number: #a35c2d;
+  --codemirror-def: #496fab;
+  --codemirror-string: #0075a7;
   --codemirror-property: #905;
-  --codemirror-qualifier: #690;
+  --codemirror-qualifier: #527a00;
   --codemirror-comment: var(--phx-text-2);
   --codemirror-meta: var(--phx-text);
 }
@@ -2573,7 +2583,7 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
     --codemirror-operator: #89ddff;
     --codemirror-variable: #f07178;
     --codemirror-atom: #f78c6c;
-    --codemirror-number: #ff5370;
+    --codemirror-number: #ff5d78;
     --codemirror-def: #82aaff;
     --codemirror-string: #c3e88d;
     --codemirror-property: #c792ea;
@@ -2586,7 +2596,7 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
   --codemirror-operator: #89ddff;
   --codemirror-variable: #f07178;
   --codemirror-atom: #f78c6c;
-  --codemirror-number: #ff5370;
+  --codemirror-number: #ff5d78;
   --codemirror-def: #82aaff;
   --codemirror-string: #c3e88d;
   --codemirror-property: #c792ea;
@@ -2727,16 +2737,15 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 .wizard-root.is-guided { padding-right: 384px; }
 
 .wizard-stepper { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 16px 0; flex-wrap: wrap; justify-content: center; }
-.wizard-step { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--phx-text-2); opacity: 0.7; }
+.wizard-step { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--phx-text-2); }
 .wizard-step-num {
   display: inline-flex; align-items: center; justify-content: center;
   width: 20px; height: 20px; border-radius: 50%; font-size: 11px; font-weight: 600;
   background: var(--phx-border); color: var(--phx-text-2);
 }
 .wizard-step + .wizard-step::before { content: ""; }
-.wizard-step-active { opacity: 1; color: var(--phx-text); }
+.wizard-step-active { color: var(--phx-text); }
 .wizard-step-active .wizard-step-num { background: var(--phx-accent); color: var(--phx-accent-fg); }
-.wizard-step-done { opacity: 1; }
 .wizard-step-done .wizard-step-num { background: var(--phx-success); color: var(--phx-accent-fg); }
 
 .wizard-body { max-width: 720px; }
@@ -2909,6 +2918,12 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
   min-width: 18px; height: 18px; padding: 0 5px; flex: 0 0 auto;
   border: 1px solid var(--phx-border); border-radius: 9px; background: var(--phx-surface);
   color: var(--phx-text-2); font-size: 10px; font-weight: 600; line-height: 1; cursor: pointer;
+  position: relative;
+}
+/* The badge stays small; its pointer target reaches 24 px, and 32 under a coarse pointer. */
+.mesa-link::after { content: ""; position: absolute; inset: -4px; }
+@media (pointer: coarse) {
+  .mesa-link::after { inset: -8px; }
 }
 .mesa-link:hover { border-color: var(--phx-accent); color: var(--phx-accent); background: var(--phx-accent-lt); }
 .mesa-link-exists { border-color: var(--phx-accent); color: var(--phx-accent); }
@@ -3287,7 +3302,7 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 .agentcli-attachment { position: relative; }
 .agentcli-attachment img { display: block; width: 56px; height: 56px; object-fit: cover; border-radius: var(--phx-radius-sm); border: 1px solid var(--phx-divider); }
 .agentcli-attachment-remove {
-  position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; padding: 0;
+  position: absolute; top: -7px; right: -7px; width: 24px; height: 24px; padding: 0;
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
   border-radius: 50%; border: 1px solid var(--phx-border); background: var(--phx-surface); color: var(--phx-text);
 }
@@ -3524,6 +3539,8 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 .agentcli-warn > span { flex: 1; }
 .agentcli-warn-close {
   flex: none; background: none; border: 0; cursor: pointer; padding: 0 2px;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 24px; min-height: 24px; margin-block: -3px;
   font-size: 16px; line-height: 1; color: inherit; opacity: 0.7;
 }
 .agentcli-warn-close:hover { opacity: 1; }
@@ -3535,6 +3552,12 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
   border: 1px solid var(--phx-error); border-radius: 50%;
   background: none; color: var(--phx-error);
   font-size: 10px; font-weight: 600; line-height: 1; vertical-align: middle;
+  position: relative;
+}
+/* Looks small, but its pointer target reaches 24 px, and 32 under a coarse pointer. */
+.agentcli-warn-badge::after { content: ""; position: absolute; inset: -6px; }
+@media (pointer: coarse) {
+  .agentcli-warn-badge::after { inset: -10px; }
 }
 .agentcli-warn-badge:hover { background: var(--phx-error-bg); }
 
@@ -3777,6 +3800,7 @@ section.phx-guide:focus-visible,
 .phx-health-scan-button.is-icon-only { width: 96px; height: 96px; }
 .phx-health-scan-button:hover { background: color-mix(in srgb, var(--phx-accent) 88%, var(--phx-text)); }
 .phx-health-scan-button:focus-visible { outline: 2px solid var(--phx-focus); outline-offset: 2px; }
+.phx-health-scan-button:disabled:not(.is-scanning) { opacity: 0.5; cursor: default; }
 /* Health access and the last scan: a name, then its value. */
 .phx-health-status { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
 .phx-health-status > div { display: contents; }
@@ -3795,7 +3819,9 @@ section.phx-guide:focus-visible,
 .phx-health-scan-patience { max-width: 36ch; margin: 8px 0 0; color: var(--phx-text-2); font-size: 13px; }
 .phx-health-scan-button-hint { font-size: 11px; font-weight: 400; line-height: 1.2; color: var(--phx-text-2); }
 .phx-pulsing-heart { flex: none; overflow: visible; }
-.phx-pulsing-heart-body { fill: #dc2626; stroke: #b91c1c; stroke-width: 1.5; stroke-linejoin: round; }
+/* This red holds 3:1 against every theme's surfaces, light and dark: with icon-only buttons the
+   heart is all the Scan button shows. */
+.phx-pulsing-heart-body { fill: #e53535; stroke: #b91c1c; stroke-width: 1.5; stroke-linejoin: round; }
 .phx-pulsing-heart-line, .phx-pulsing-heart-trace { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .phx-pulsing-heart-line { stroke: rgba(255, 255, 255, 0.45); }
 .phx-pulsing-heart-trace {
@@ -4026,8 +4052,10 @@ section.phx-guide:focus-visible,
 /* A device's days, one row each: the hours it was watched, each offline spell marked in the chart colour. */
 .phx-chart-online { fill: var(--phx-divider); }
 .phx-chart-offline { fill: var(--phx-accent); }
-/* A spell a drop-out finding didn't count (too long, or outside its scan's week) stays visible but quieter. */
-.phx-chart-offline.is-other { fill: var(--phx-line-strong); }
+/* A spell a drop-out finding didn't count (too long, or outside its scan's week) stays visible but
+   quieter: hollow, with a secondary-text edge, so it reads against the row and apart from a counted
+   spell by shape as well as color. */
+.phx-chart-offline.is-other { fill: var(--phx-surface); stroke: var(--phx-text-2); stroke-width: 1; }
 .phx-chart-offline.is-focus { stroke: var(--phx-text); stroke-width: 1.5; }
 .phx-chart-bar { fill: var(--phx-accent); }
 .phx-chart-axis-small { font-size: 9px; }

@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Icon } from "./Icon";
-import { hasMessage, t } from "../i18n";
+import { foldForSearch, hasMessage, t } from "../i18n";
 import { tPlain } from "../i18n/rich";
 
 /** Space kept between the list and the edges of the window it opens in. */
@@ -41,6 +41,15 @@ interface OpenState {
   pressAt: { x: number; y: number } | null;
   /** Counts openings, so each one starts a fresh list. */
   serial: number;
+  /** The list's id, which the dropdown names while it is open. */
+  listId: string;
+}
+
+/** Take back what an open list put on its dropdown. */
+function release(select: HTMLSelectElement) {
+  select.removeAttribute("data-phx-open");
+  select.removeAttribute("aria-expanded");
+  select.removeAttribute("aria-controls");
 }
 
 // Every root a host serves. Agent Chat can sit inside the shell's root; each dropdown belongs to
@@ -147,7 +156,7 @@ function SelectList({ state, closing, onClose, onChoose, keysRef }: {
   const openedAt = useRef<{ top: number; left: number } | null>(null);
   const typed = useRef({ text: "", at: 0 });
   const armed = useRef(false);
-  const id = useRef(`phx-select-${Math.random().toString(36).slice(2, 9)}`).current;
+  const id = state.listId;
   keysRef.current = (e) => { scrollRef.current?.focus({ preventScroll: true }); onKeyDown(e); };
   useEffect(() => () => { keysRef.current = null; }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -247,12 +256,13 @@ function SelectList({ state, closing, onClose, onChoose, keysRef }: {
     // Typing jumps to the next choice that starts with what was typed.
     if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const now = performance.now();
-      const text = (now - typed.current.at < 700 ? typed.current.text : "") + e.key.toLocaleLowerCase();
+      // Case and accents fold in the panel's language, so "u" reaches "Übersicht".
+      const text = (now - typed.current.at < 700 ? typed.current.text : "") + foldForSearch(e.key);
       typed.current = { text, at: now };
       const start = text.length === 1 ? active + 1 : active;
       for (let k = 0; k < choices.length; k++) {
         const i = (start + k) % choices.length;
-        if (!choices[i].disabled && choices[i].label.toLocaleLowerCase().startsWith(text)) { setActive(i); break; }
+        if (!choices[i].disabled && foldForSearch(choices[i].label).startsWith(text)) { setActive(i); break; }
       }
       e.preventDefault();
       e.stopPropagation();
@@ -289,9 +299,10 @@ function SelectList({ state, closing, onClose, onChoose, keysRef }: {
         onContextMenu={(e) => e.preventDefault()}>
         <ul ref={scrollRef} id={id} role="listbox" tabIndex={-1} aria-label={nameOf(select)}
           aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined} onKeyDown={(e: ReactKeyboardEvent<HTMLUListElement>) => onKeyDown(e)}>
-          {/* One highlight glides to the choice under the pointer or keys. */}
-          <span className="phx-select-highlight" aria-hidden="true"
-            style={{ transform: `translateY(${activeRow?.offsetTop ?? active * rowHeightGuess}px)`, height: activeRow?.offsetHeight ?? rowHeightGuess, opacity: active >= 0 && !choices[active]?.disabled ? 1 : 0 }} />
+          {/* One highlight glides to the choice under the pointer or keys. It scrolls with the
+              list, so it is a list item of its own, hidden from assistive technology. */}
+          <li className="phx-select-highlight" aria-hidden="true"
+            style={{ transform: `translateY(${activeRow?.offsetTop ?? active * rowHeightGuess}px)`, height: activeRow?.offsetHeight ?? rowHeightGuess, opacity: active >= 0 && !choices[active]?.disabled ? 1 : 0 }}></li>
           {choices.map((choice, i) => [
             // A heading is not a choice: it carries no option role, so every index stays a choice's.
             choice.group !== null && choice.group !== choices[i - 1]?.group && (
@@ -338,9 +349,7 @@ export function SelectPopupHost({ root }: { root: HTMLElement | null }) {
     const current = stateRef.current;
     if (!current || closingRef.current) return;
     closingRef.current = true;
-    current.select.removeAttribute("data-phx-open");
-    current.select.setAttribute("aria-expanded", "false");
-    current.select.removeAttribute("aria-controls");
+    release(current.select);
     if (refocus) current.select.focus({ preventScroll: true });
     setClosing(true);
     const view = current.select.ownerDocument.defaultView ?? window;
@@ -354,16 +363,27 @@ export function SelectPopupHost({ root }: { root: HTMLElement | null }) {
     if (!choices.length) return;
     if (closeTimer.current) { (select.ownerDocument.defaultView ?? window).clearTimeout(closeTimer.current); closeTimer.current = null; }
     flushSync(() => setClosing(false));
+    // Opening one dropdown while another's list is still up leaves nothing behind on the other.
+    if (stateRef.current && stateRef.current.select !== select) release(stateRef.current.select);
     closingRef.current = false;
     serial.current += 1;
+    const listId = `phx-select-${Math.random().toString(36).slice(2, 9)}`;
     select.focus({ preventScroll: true });
     select.setAttribute("data-phx-open", "");
     select.setAttribute("aria-expanded", "true");
+    select.setAttribute("aria-controls", listId);
     // Drawn at once, so the list holds focus before the next key arrives.
     flushSync(() => setState({
-      select, choices, chosen: select.selectedIndex, pressAt, serial: serial.current,
+      select, choices, chosen: select.selectedIndex, pressAt, serial: serial.current, listId,
       compact: select.classList.contains("agentcli-select"),
     }));
+  }, []);
+
+  // A host that goes away with its list open takes the close timer and the dropdown's marks with it.
+  useEffect(() => () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+    if (stateRef.current) release(stateRef.current.select);
   }, []);
 
   const choose = useCallback((value: string) => {
@@ -381,8 +401,11 @@ export function SelectPopupHost({ root }: { root: HTMLElement | null }) {
       const select = eligible(e.composedPath()[0] ?? e.target);
       return select && servedBy(select, root) ? select : null;
     };
+    /** Whether the latest press in this root was a touch. */
+    let touched = false;
     const onPointerDown = (e: PointerEvent) => {
-      if (e.button !== 0 || e.pointerType === "touch") return;
+      touched = e.pointerType === "touch";
+      if (e.button !== 0 || touched) return;
       const select = mine(e);
       if (!select) return;
       e.preventDefault();
@@ -390,10 +413,12 @@ export function SelectPopupHost({ root }: { root: HTMLElement | null }) {
       open(select, { x: e.clientX, y: e.clientY });
     };
     // The browser opens its own list on mousedown, which a cancelled pointerdown does not stop everywhere.
+    // A touch sends a mousedown too, after its pointerdown, and cancelling that one would keep the
+    // system picker from opening.
     const onMouseDown = (e: MouseEvent) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || touched) return;
       const select = mine(e);
-      if (select && !unavailable(select) && !(e as MouseEvent & { sourceCapabilities?: { firesTouchEvents?: boolean } }).sourceCapabilities?.firesTouchEvents) e.preventDefault();
+      if (select && !unavailable(select)) e.preventDefault();
     };
     const onKeyDown = (e: KeyboardEvent) => {
       const select = mine(e);

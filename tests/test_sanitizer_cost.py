@@ -28,6 +28,7 @@ from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.llm import probes
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from custom_components.phoenix_mcp.tool_dispatch import _dispatch_mcp
+from custom_components.phoenix_mcp.tools import lovelace
 from tests.runtime_fixtures import make_admin_request
 
 SMALL, FACTOR = 4_000, 8
@@ -100,6 +101,11 @@ SHAPES = {
     "command header flags": lambda n: "-H a " * (n // 5),
     "command header names": lambda n: "--header=" + "a" * n,
     "unicode space": lambda n: " " * n + "x",
+    "data media types": lambda n: "data:text/" * (n // 10),
+    "data then spaces": lambda n: "data:" + " " * n,
+    "reference zeros": lambda n: "&#" + "0" * n + "x",
+    "long reference": lambda n: "&#x" + "1" * n,
+    "repeated references": lambda n: "&#000" * (n // 5),
 }
 
 SCANNERS = {
@@ -111,6 +117,7 @@ SCANNERS = {
     "_spoken_text": voice_agent._spoken_text,
     "probe thinking": lambda text: probes._PROBE_THINKING.sub("", text),
     "device file scalar": lambda text: esphome_yaml._scrubbed(text, esphome_yaml._device_secret_key),
+    "dashboard active content": lambda text: lovelace._active_items({"content": text}),
 }
 
 

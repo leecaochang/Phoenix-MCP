@@ -19,4 +19,4 @@
 
 ## 一小時之後 {#pruned}
 
-請求決定一小時後，Phoenix 會清除其參數、更改和結果。操作被中斷的請求會把這些內容保留七天。請求會連同結果保留在歷史中，但 {{label:workspace.review}} 和這些部分沒有內容可顯示。
+請求決定一小時後，Phoenix 會清除其參數、更改和結果。操作被中斷的請求會把這些內容保留七天。請求會連同結果保留在歷史中，但 {{label:workspace.review}} 不再顯示更改，{{label:approvals.detailTabArgs}}和{{label:approvals.detailTabResult}}也沒有內容可顯示。

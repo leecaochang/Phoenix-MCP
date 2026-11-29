@@ -1,32 +1,37 @@
 ---
 { "id": "topic.adminApi", "title": "Admin API", "parent": "topic.about", "order": 60, "keywords": ["API", "REST", "developer", "endpoint", "integration", "script", "curl"], "sectionKeywords": { "auth": ["authentication", "long-lived access token", "401", "403", "administrator", "Bearer"], "responses": ["envelope", "X-Phoenix-Request-ID", "Cache-Control", "204"], "errors": ["error code", "message_key", "message_params", "message_passthrough", "status code"], "bodies": ["413", "request body", "JSON", "pagination", "limit", "offset"], "ids": ["node id", "entity id", "domain"], "states": ["GREY", "YELLOW", "GREEN", "RED", "permission state"] }, "covers": ["custom_components/phoenix_mcp/admin/common.py", "custom_components/phoenix_mcp/admin/registry.py", "custom_components/phoenix_mcp/agent_chat_views.py", "custom_components/phoenix_mcp/provider_constants.py", "custom_components/phoenix_mcp/const.py"] }
 ---
-The panel is built on Phoenix's admin API. Use it from a script, an automation tool, or your own app. Everything the panel does, the API does. These pages are for developers.
+The panel is built on Phoenix's admin API. Use it from a script, an automation tool, or your own app. The panel manages Phoenix through the same calls, so your code can do that too.
 
 Related: [Access Key Endpoints](guide:topic.adminApiKeys), [Approval and Change Endpoints](guide:topic.adminApiApprovals), [MESA Endpoints](guide:topic.adminApiMesa), [Agent Chat Endpoints](guide:topic.adminApiChat), [Settings and System Endpoints](guide:topic.adminApiSettings), [Health Checkup Endpoints](guide:topic.adminApiHealth), [Agent Endpoints](guide:topic.agentEndpoints)
 
 ## Signing in {#auth}
 
-Every admin endpoint lives under `/api/phoenix-mcp/admin` and needs a Home Assistant administrator. Send any administrator's token, such as a long-lived access token, as `Authorization: Bearer <token>`.
+Every admin endpoint needs a Home Assistant administrator. All of them are under `/api/phoenix-mcp/admin`, except `/api/phoenix-mcp/agentcli/chat`, which runs an [{{label:agentchat.title}} turn](guide:topic.adminApiChat#chat). Send any administrator's token, such as a long-lived access token, as `Authorization: Bearer <token>`.
 
 - Without a valid token, Home Assistant itself answers `401` before Phoenix runs, with no JSON body.
 - A signed-in user who isn't an administrator gets `403` with error `forbidden`.
-- While Phoenix is still starting, every endpoint except the catalog answers `503` with error `service_unavailable`.
-- Phoenix access keys (`phx_...`) and the tokens apps get by OAuth sign-in can't open these endpoints. They're for agents only.
+- While Phoenix is still starting, every endpoint except the translation catalog, `/api/phoenix-mcp/admin/catalog/{language}`, answers `503` with error `service_unavailable`.
+- Phoenix access keys (`phx_...`) and OAuth sign-in tokens can't call these endpoints. Those credentials are for agents only.
 
-The admin API keeps working while the kill switch is on. Only these refuse: turning on OAuth sign-in for a key, opening a sign-in period, and loading or approving an app's sign-in. Approving a request cancels it instead, except a configuration recovery review.
+While the kill switch is on, the admin API keeps working. Phoenix refuses only these calls:
+
+- {{label:agentchat.title}} turns
+- Turning on OAuth sign-in for a key, opening a sign-in period, and reading or approving an app's sign-in request
+- [{{label:settings.healthLabel}} calls](guide:topic.adminApiHealth) that start or extend Health access, start a scan, check or fix findings, or read or forget sign-in places
+- Approving a waiting request, which also cancels it, unless it's a configuration recovery review
 
 Related: [The administrator side](guide:topic.security#admin)
 
 ## Responses {#responses}
 
-A successful call answers `200` or `201` with a JSON body, or `204` with no body. Every response carries `X-Phoenix-Request-ID`. Home Assistant's log records it at the info level, and a change's audit entry records it too. Responses with a body add `Cache-Control: no-store`.
+A successful call answers `200` or `201` with a JSON body, or `204` with no body. Every response from Phoenix carries `X-Phoenix-Request-ID`. Phoenix writes it to Home Assistant's log at the info level, and to the audit entry of a change. Responses with a body add `Cache-Control: no-store`, except the {{label:agentchat.title}} stream, which sends `no-cache`.
 
-While {{label:settings.logEnableLabel}} and {{label:settings.logAllowedLabel}} are on, every change you make through the API adds one entry to the audit log, under the administrator who made it. Reads aren't recorded.
+While {{label:settings.logEnableLabel}} and {{label:settings.logAllowedLabel}} are on, Phoenix records API changes in the audit log under the administrator who made them. Phoenix doesn't record reads, except a MESA export.
 
 ## Errors {#errors}
 
-An error answers with a status code and this body:
+When a call fails, Phoenix returns a status code and this body:
 
 ```json
 {
@@ -37,7 +42,7 @@ An error answers with a status code and this body:
 }
 ```
 
-- `error` is one of the codes in the table in this section. Code against it, not the message.
+- In your code, check the `error` code instead of `message`.
 - `message_key` names the panel's translation of the message, and `message_params` fills it in. `message_params` appears only when the message has values.
 - Text from outside Phoenix, such as an AI provider's own error, comes with `message_passthrough: true` instead of a key.
 
@@ -68,12 +73,12 @@ Send a JSON object of up to 1 MiB. An empty body counts as `{}`. Phoenix reads t
 | Not valid JSON | 400 | `adminError.badJson` |
 | JSON that isn't an object | 400 | `adminError.bodyNotObject` |
 
-Lists that page take `limit` and `offset`, both whole numbers of 0 or more. Each endpoint caps `limit`. A bad value answers `400` with `adminError.badPagination` or `adminError.paginationNonNegative`.
+Most paged lists take `limit` and `offset`, both whole numbers of 0 or more. Phoenix lowers a `limit` over the endpoint's cap to that cap. For a negative value, or one that isn't a whole number, it answers `400` with `adminError.badPagination` or `adminError.paginationNonNegative`. The [MESA profile list](guide:topic.adminApiMesa#list-profiles) pages with a cursor instead.
 
 ## IDs in paths {#ids}
 
-- A domain is lower-case letters, digits, and underscores, starting with a letter, such as `light`.
-- An entity ID is a domain, a dot, and lower-case letters, digits, and underscores, such as `light.kitchen`.
+- A domain is lowercase letters, digits, and underscores, starting with a letter, such as `light`.
+- An entity ID is a domain, a dot, and lowercase letters, digits, and underscores, such as `light.kitchen`.
 - A device ID is Home Assistant's device registry ID.
 - Any ID is at most 255 characters and can't contain `<`, `>`, `"`, `'`, `&`, or `;`.
 

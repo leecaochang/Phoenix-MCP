@@ -5,21 +5,21 @@
 
 角色決定智慧體可以使用哪些工具，而不是它可以存取哪些裝置。後者由[{{label:accessKeys.permissionsTree}}](guide:window.permissions)決定。唯一的例外是{{label:personas.home_companion.label}}。
 
-角色不會阻止智慧體控制裝置。除{{label:personas.home_companion.label}}外，使用任何角色時，智慧體都可以控制你在權限樹中設為 W 的任何內容。只有門鎖、警報控制面板、捲簾和閥門還需要[{{label:caps.cap_physical_control.label}}](guide:window.capabilities#physical-control)。
+大多數裝置控制與角色無關。除{{label:personas.home_companion.label}}外，使用任何角色時，智慧體都可以控制你在權限樹中設為 W 的內容。
 
-除 {{label:settings.colorTheme.spartan}} 外的任何[{{label:settings.colorThemeLabel}}](guide:window.settingsGeneral#color-theme)下，三個角色有自己的色彩：{{label:personas.home_companion.label}}為金色，{{label:personas.new_user.label}}為綠色，{{label:personas.custom.label}}為藍色。
+門鎖、警報控制面板、捲簾和閥門還需要[{{label:caps.cap_physical_control.label}}](guide:window.capabilities#physical-control)。原始 Z-Wave 和 ISY 命令，以及對 Zigbee 群組、綁定和裝置屬性的變更也需要。
 
 ## {{label:personas.read_only.label}} {#read-only}
 
-尋找實體和區域，轉譯範本，並讀取設定、系統日誌、登錄檔、自動化追蹤和診斷。它還會取得動作傳回的資料。它不變更任何設定，但仍可控制權限樹中設為 W 的任何對象。
+尋找實體和區域，轉譯範本，並讀取設定、系統日誌、登錄檔、自動化追蹤和診斷。它還會取得動作傳回的資料。它不變更任何設定，但仍可控制你在權限樹中設為 W 的內容，需要{{label:caps.cap_physical_control.label}}的內容除外。
 
 ## {{label:personas.voice_assistant.label}} {#voice-assistant}
 
-尋找實體和區域，轉譯範本，並讀取設定和登錄檔。它還會取得動作傳回的資料，並可以廣播。通知和物理控制需要你的核准。
+尋找實體和區域，轉譯範本，並讀取設定和登錄檔。它還會取得動作傳回的資料，並可以傳送廣播。通知以及任何需要{{label:caps.cap_physical_control.label}}的操作都要等待你核准。
 
 ## {{label:personas.dashboard_designer.label}} {#dashboard-designer}
 
-讀取設定、模板、搜尋、登錄檔以及主題和卡片檔案，並管理儀表板。對能源儀表板和儀表板資源的變更需要你的核准。
+尋找實體和區域，轉譯範本，讀取設定、登錄檔以及主題和卡片檔案，並管理儀表板。對能源儀表板和儀表板資源的變更需要你的核准。
 
 ## {{label:personas.maintenance.label}} {#maintenance}
 
@@ -27,7 +27,7 @@
 
 ## {{label:personas.automation_builder.label}} {#automation-builder}
 
-包含所有一般讀取，並管理自動化、腳本、藍圖、場景、輔助項目和行事曆事件。它還可以廣播。通知、物理控制和重新啟動需要你的核准。
+讀取{{label:personas.read_only.label}}能讀取的內容，並管理自動化、腳本、藍圖、場景、輔助項目和行事曆事件。它還可以傳送廣播，但通知、重新啟動以及任何需要{{label:caps.cap_physical_control.label}}的操作都要等待你核准。
 
 ## {{label:personas.power_user.label}} {#power-user}
 
@@ -35,11 +35,11 @@
 
 ## {{label:personas.home_admin.label}} {#home-admin}
 
-包含{{label:personas.power_user.label}}的所有內容，並讀取主題和卡片檔案以及 ESPHome 裝置 YAML。重新啟動和 YAML 設定也需要你的核准。它不允許攝影機影像、整合日誌級別或 ESPHome 韌體刷寫。
+包含{{label:personas.power_user.label}}的所有內容，但重新啟動前會先詢問你。它也會讀取主題和卡片檔案、ESPHome 裝置 YAML 以及你的 YAML 設定，但重新載入 YAML 設定需要你的核准。它不能查看攝影機影像、變更整合日誌級別或刷寫 ESPHome 韌體。
 
 ## {{label:personas.new_user.label}} {#new-user}
 
-尋找實體和區域，轉譯範本，並讀取設定和登錄檔。它還會取得動作傳回的資料。物理控制需要你的核准。設定精靈從這個角色開始。
+尋找實體和區域，轉譯範本，並讀取設定和登錄檔。它還會取得動作傳回的資料，任何需要{{label:caps.cap_physical_control.label}}的操作都要等待你核准。設定精靈從這個角色開始。
 
 ## {{label:personas.esphome.label}} {#esphome}
 
@@ -47,13 +47,13 @@
 
 ## {{label:personas.home_companion.label}} {#home-companion}
 
-用於家庭助理。智慧體只取得一個工具，把請求轉交給 Phoenix 自己的模型，並且無論權限樹授予什麼，都只能存取家用裝置。物理控制需要你的核准。
+用於供家人使用的助理。智慧體只取得一個工具，把請求轉交給 Phoenix 呼叫的模型。無論權限樹授予什麼，該角色都只能存取家用裝置，任何需要{{label:caps.cap_physical_control.label}}的操作都要等待你核准。
 
 它可以控制燈、風扇、開關、開關輔助項目、溫控、遮蔽裝置、閥門、媒體播放器、掃地機、加濕器和計時器。
 
 它可以讀取二元感測器、天氣、行事曆和太陽，以及溫度、濕度、照度、功率、電能和電池感測器。即使設為 W，它也不能變更這些。其他內容它都無法存取，因此權限樹在那裡顯示{{label:perms.stateNoAccess}}。
 
-在 Agent Chat 中它使用那裡選擇的帳戶；其他所有場合使用語音智慧體的帳戶和模型。它不能使用直通模式或宣告全部工具：選擇它會將兩者關閉，並在關閉時告知你。變更能力不會使它變為{{label:personas.custom.label}}。
+在 {{label:agentchat.title}} 中，此角色使用那裡選擇的帳戶。在其他所有場合，它使用{{label:settings.voiceCard}}的帳戶和模型。它不能使用{{label:accessKeys.passThroughMode}}或{{label:accessKeys.announceAllLabel}}，因此選擇它時，Phoenix 會關閉兩者並告知你。如果你變更某項能力，角色仍是{{label:personas.home_companion.label}}。
 
 ## {{label:personas.custom.label}} {#custom}
 

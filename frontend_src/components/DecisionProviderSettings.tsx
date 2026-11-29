@@ -261,7 +261,8 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
       aria-describedby={`${uid}provider-hint`}>
       <div className="routing-choice" {...helpRow(t("routing.noProviderHelp"))}>
         <label className="routing-account-choice">
-          <BusyInput type="radio" name="decision-account" checked={!inUse}
+          {/* One radio group per window: the same name in two open copies would join them. */}
+          <BusyInput type="radio" name={`${uid}decision-account`} checked={!inUse}
             busy={saving || busy} disabled={!accountsLoaded}
             onChange={() => use("")} onClick={() => closeOptions()} />
           <span>{t("routing.noProvider")}</span>
@@ -270,7 +271,7 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
       {accounts.map(account => <div className="routing-choice" key={account.id} ref={open === account.id ? openRow : undefined}>
         {/* Choosing an account opens its options under it; clicking it again closes them. */}
         <label className="routing-account-choice">
-          <BusyInput type="radio" name="decision-account"
+          <BusyInput type="radio" name={`${uid}decision-account`}
             checked={inUse && account.id === settings.decision_provider_id} busy={saving || busy} data-help="routing.accountChoiceHelp"
             onChange={() => use(account.id)}
             onClick={() => {

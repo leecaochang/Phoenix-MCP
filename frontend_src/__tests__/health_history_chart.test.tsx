@@ -2,9 +2,11 @@
  * The history charts' value axis and durations: every value sits inside the axis, however far it
  * lies from the physical limits drawn beside it, and a duration reads in minutes, hours or days.
  */
-import { describe, expect, it } from "vitest";
-import { durationText, ticks } from "../components/HealthHistoryChart";
-import { localeCount } from "../i18n/format";
+import { afterEach, describe, expect, it } from "vitest";
+import { render } from "@testing-library/react";
+import { durationText, HealthHistoryChart, ticks } from "../components/HealthHistoryChart";
+import { localeCount, setFormatLocale } from "../i18n/format";
+import type { HealthSeries } from "../types";
 
 describe("the value axis", () => {
   it.each([
@@ -23,6 +25,26 @@ describe("durations", () => {
     [30_000, "1 minute"], [25 * 60_000, "25 minutes"], [90 * 60_000, "1.5 hours"], [3 * 86_400_000, "3 days"],
   ])("%d ms reads as %s", (ms, text) => {
     expect(durationText(ms)).toBe(text);
+  });
+});
+
+describe("under Home Assistant's time zone and number settings", () => {
+  afterEach(() => { setFormatLocale({}, "en"); });
+
+  it("labels the hours and days in that zone and writes a percentage as the language does", () => {
+    // A server zone far from any test machine's, with a language that spaces its percent sign.
+    setFormatLocale({ language: "de", locale: { language: "de", time_zone: "server", time_format: "24", date_format: "DMY" },
+      config: { time_zone: "Pacific/Kiritimati" } }, "de", "de");
+    const view = render(<HealthHistoryChart series={{ ref: "a", kind: "availability", points: [], projection: [], spells: [],
+      start: "2026-11-20T00:00:00+00:00", end: "2026-11-21T00:00:00+00:00" } as HealthSeries} />);
+    const texts = [...view.container.querySelectorAll(".phx-chart-axis")].map((el) => el.textContent);
+    expect(texts.slice(-5)).toEqual(["00:00", "06:00", "12:00", "18:00", "00:00"]);
+    expect(texts[0]).toContain("20");
+    view.unmount();
+
+    const reading = render(<HealthHistoryChart series={{ ref: "r", kind: "reading", unit: "%", projection: [], points: [
+      { t: "2026-11-20T00:00:00+00:00", value: 21.5 }, { t: "2026-11-21T00:00:00+00:00", value: 21.5 }] } as HealthSeries} />);
+    expect(reading.container.querySelector(".phx-health-chart-summary")!.textContent).toMatch(/21,5\s%/);
   });
 });
 

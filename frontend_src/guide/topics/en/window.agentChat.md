@@ -1,36 +1,38 @@
 ---
 { "id": "window.agentChat", "title": "{{label:agentchat.title}}", "parent": "workspace.my", "order": 5, "keywords": ["chat", "agent", "assistant", "conversation", "Shift+A"], "sectionKeywords": { "opening": ["open", "shortcut", "Shift+A", "every page", "pop out"], "window": ["minimize", "maximize", "move", "resize", "dock", "close"], "options": ["verbose", "timestamps", "footer", "text size"], "connection": ["access key", "provider", "model", "thinking", "temperature", "account", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Muse", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM"], "conversation": ["send", "stop", "steps", "working", "copy", "tokens", "usage"], "check-in": ["paused", "continue", "steps before check-in"], "memory-warning": ["long message", "context", "cut off", "send anyway", "new chat", "memory"], "images": ["attach", "image", "photo", "paste", "picture"], "approvals": ["approve", "reject", "review", "waiting"], "clear": ["clear chat history", "/clear", "new conversation"], "health": ["Health Checkup", "Health mode", "Ask the agent"], "privacy": ["stored", "browser", "sent to the provider", "history"] }, "covers": ["frontend_src/components/AgentCliWindow.tsx", "frontend_src/inject/agentchat.ts", "frontend_src/utils/agentcli_state.ts", "frontend_src/utils/chat_attachments.ts", "custom_components/phoenix_mcp/agent_chat.py", "custom_components/phoenix_mcp/agent_turn.py", "custom_components/phoenix_mcp/agent_dispatch.py", "custom_components/phoenix_mcp/agent_chat_views.py", "custom_components/phoenix_mcp/llm/", "custom_components/phoenix_mcp/provider_constants.py", "frontend_src/inject/AgentChatWindow.tsx", "frontend_src/utils/agentchat_review.ts", "frontend_src/utils/dialog_presence.ts", "frontend_src/utils/agentchat_shortcut.ts", "frontend_src/utils/chat_notice.ts", "frontend_src/utils/health_bridge.ts"] }
 ---
-Talk to an AI agent about your home. It acts through one of your access keys and can do only what that key allows. Phoenix checks and logs every action like any other.
+Talk to an AI agent about your home. Only administrators can use {{label:agentchat.title}}. The agent acts through one of your access keys, so it can do only what that key allows. Phoenix checks and logs its actions the same way it does any other agent's.
 
 Related: [{{label:settings.agentcliCard}} settings](guide:window.settingsChat), [{{label:workspace.aiProviders}}](guide:window.settingsProviders)
 
 ## Opening Agent Chat {#opening}
 
-Select **{{label:shell.agentChat}}** on the toolbar. It appears once you have an access key and an AI provider account. Shift+A also opens and closes it, unless you're typing in a field. It needs keyboard shortcuts turned on in your Home Assistant profile.
+Once you have an access key and an AI provider account, the toolbar shows **{{label:shell.agentChat}}**. Select it to open the chat. With keyboard shortcuts turned on in your Home Assistant profile, Shift+A also opens and closes it, unless you're typing in a field.
 
-With **{{label:settings.agentcliGlobalLabel}}** on (the default), Agent Chat stays open as you move around Home Assistant. With it off, Agent Chat opens only in the Phoenix panel. Leaving the panel ends a reply in progress.
+With {{label:settings.agentcliGlobalLabel}} on (the default), {{label:agentchat.title}} stays open as you move around Home Assistant. With it off, {{label:agentchat.title}} opens only in the Phoenix panel. In that case, leaving the panel ends a reply in progress.
 
-While the kill switch is on, Chat closes and can't be opened. A running request also stops when you sign out, or when your account is removed, turned off, or no longer an administrator. It stops too when you delete or edit the AI provider account it uses.
+If floating {{label:agentchat.title}} can't load, for example while Home Assistant restarts, it shows why. Select **{{label:conversations.retry}}** to load it again.
+
+While the kill switch is on, {{label:agentchat.title}} closes, and you can't open it. A reply in progress also stops if you sign out, or if your account is removed, turned off, or no longer an administrator. Deleting or editing the AI provider account that the reply uses stops it too.
 
 ## The window {#window}
 
-Drag it by its title bar and resize it from any edge. Edges near the side of the screen snap to it. **{{label:agentchat.minimize}}** shrinks it to a small bar you can move, and **{{label:agentchat.maximize}}** fills the screen.
+Drag the window by its title bar and resize it from any edge. An edge near a side of the screen snaps to that side. **{{label:agentchat.minimize}}** shrinks the window to a small bar you can move, and **{{label:agentchat.maximize}}** fills the screen.
 
-While a Phoenix dialog is open, such as a sign-in to approve, floating Agent Chat steps off the screen so it can't cover the dialog. It comes back when the dialog closes, with the conversation as it was.
+While a Phoenix dialog is open, such as a sign-in to approve, floating {{label:agentchat.title}} hides so it can't cover the dialog. It comes back when the dialog closes, with the conversation as it was.
 
-**{{label:agentchat.popOut}}** moves Chat to a browser window of its own, and the conversation carries on there. On a phone, Chat opens full screen.
+**{{label:agentchat.popOut}}** moves {{label:agentchat.title}} to a browser window of its own, and the conversation carries on there. On a phone, {{label:agentchat.title}} opens full screen.
 
-On a computer, you can also dock Chat in [My Workspace](guide:workspace.my#chat). Closing Chat doesn't clear the conversation.
+If you prefer, dock {{label:agentchat.title}} in [{{label:workspace.myWorkspace}}](guide:workspace.my#chat) on a computer. Closing {{label:agentchat.title}} doesn't clear the conversation.
 
 ## {{label:agentchat.options}} {#options}
 
 The menu button in the title bar:
 
 - **{{label:agentchat.connection}}** shows the [connection fields](guide:#connection).
-- **{{label:agentchat.verbose}}** shows each tool the agent calls, its result, and the model's reasoning when it shares it. Off by default.
-- **{{label:agentchat.showTimestamps}}** adds the time under each message. Off by default.
-- **{{label:agentchat.showFooter}}** shows the footer with text size and token use. On by default.
+- **{{label:agentchat.verbose}}** adds each tool call, its result, and any reasoning the model shares. Turn it on to see how the agent reached a reply. Off by default.
+- **{{label:agentchat.showTimestamps}}** shows when each message was sent, which helps when you check a long chat against your logs. Off by default.
+- **{{label:agentchat.showFooter}}** shows the bar under the message box, with the text-size buttons and token use. Turn it off to give the conversation more room. On by default.
 - **{{label:agentchat.decreaseTextSize}}** and **{{label:agentchat.increaseTextSize}}** change the size of the conversation's text.
 
 These choices are kept in this browser.
@@ -39,10 +41,10 @@ These choices are kept in this browser.
 
 The line under the title shows the access key, provider, and model in use. Select its triangle to change them.
 
-- **{{label:agentchat.accessKey}}**: the agent works with this key's permissions.
+- **{{label:agentchat.accessKey}}**: the agent can do only what this key's permissions and capabilities allow, and MESA applies as usual.
 - **{{label:agentchat.provider}}**: the AI provider account that runs the agent.
 - **{{label:agentchat.model}}**: the model to use, from that account's list.
-- **{{label:agentchat.thinking}}** and **{{label:agentchat.temperature}}**: shown only when the model offers them. {{label:agentchat.thinking}} starts at the model's own level. It offers {{label:agentchat.levelOff}} only where the model can stop thinking. Leave **{{label:agentchat.temperature}}** empty for the provider's default.
+- **{{label:agentchat.thinking}}** and **{{label:agentchat.temperature}}**: these appear only when the model supports them. {{label:agentchat.thinking}} starts at the model's own level, and you can choose {{label:agentchat.levelOff}} only if the model can turn thinking off. For the provider's default, leave **{{label:agentchat.temperature}}** empty.
 
 For some providers, Phoenix learns a model's thinking levels only by checking its options. If you select a model that was never checked, Phoenix [checks it](guide:window.settingsProviders#check-options) once.
 
@@ -50,13 +52,13 @@ Changing the access key or provider starts a new conversation. While a reply is 
 
 ## Talking to the agent {#conversation}
 
-Press Enter to send, or Shift+Enter for a new line. While the agent works, a line shows what it's doing and how long it has waited for the provider. **{{label:agentchat.stop}}** ends the reply and puts your message back in the box.
+Press Enter to send, or Shift+Enter for a new line. While the agent works, the status line shows what it's doing and how long it has waited for the provider. **{{label:agentchat.stop}}** ends the reply and puts your message back in the box.
 
-If the model asks for more than 64 actions in one reply, none of them run and the reply stops. A working model needs far fewer.
+If the model asks for more than 64 actions in one reply, none of them run and the reply stops.
 
-If the connection drops during a reply, a grey notice tells you. Your message comes back only if nothing had arrived yet, because the agent might already have acted.
+If the connection drops during a reply, a gray notice tells you. If nothing had arrived yet, your message goes back in the box. Otherwise it stays out, because the agent might already have acted.
 
-If the provider says you're over its rate limit and when to try again, Agent Chat waits and retries for up to a minute. The status line shows it retrying, and **{{label:agentchat.stop}}** still works. The Home Companion persona and the Voice Agent don't wait: they say the provider's rate limit was reached, so you can try again after a minute.
+If the provider returns a rate-limit error with a retry time, {{label:agentchat.title}} waits and retries for up to a minute. The status line shows that it's retrying, and **{{label:agentchat.stop}}** still works. The {{label:personas.home_companion.label}} persona and the {{label:settings.voiceCard}} don't wait. They report the rate limit instead, so try again after a minute.
 
 Copy a message with its copy button. The footer shows the tokens used in this conversation, and how much of the model's context the last request took.
 
@@ -78,31 +80,33 @@ A conversation that grows slowly past the limit doesn't ask. A notice tells you 
 
 ## Images {#images}
 
-Paste an image, drop it on the window, or select **{{label:agentchat.attachImage}}**. Each message takes up to four images. Phoenix shrinks large photos before sending them. After shrinking, an image can be up to 2 MiB, and a message's images up to 4 MiB in total.
+Paste an image, drop it on the window, or select **{{label:agentchat.attachImage}}**. Each message takes up to four images, and Phoenix shrinks large photos before sending them. After shrinking, each image can be up to 2 MiB, and all the images in one message up to 4 MiB.
 
-Images can't be sent with a Home Companion key, or to a model that only reads text. They aren't kept after a reload, so the agent can't see them again later.
+You can't send images with a {{label:personas.home_companion.label}} key, or to a model that only reads text. Phoenix doesn't keep images after a reload, so the agent can't see them again.
 
 ## Approvals in the chat {#approvals}
 
-When an action needs your approval, a card appears in the conversation. Select **{{label:agentchat.approve}}** or **{{label:agentchat.reject}}**, or **{{label:agentchat.review}}** to see the full change first in Approvals.
+When an action needs your approval, a card appears in the conversation. Select **{{label:agentchat.approve}}** or **{{label:agentchat.reject}}**, or **{{label:agentchat.review}}** to see the full change first in {{label:shell.tabApprovals}}.
 
-The agent waits up to 15 minutes. Approving in Approvals or from a notification updates the card too. Stopping, closing Agent Chat, or reloading cancels actions that are still waiting.
+The agent waits up to 15 minutes for your decision. Approving in {{label:shell.tabApprovals}} or from a notification updates the card too. If you stop the reply, close {{label:agentchat.title}}, or reload the page, Phoenix cancels actions that are still waiting.
 
 Related: [How an approval works](guide:topic.approvalLifecycle)
 
 ## {{label:agentchat.clearHistory}} {#clear}
 
-Starts a new conversation straight away, without asking. Typing `/clear` does the same. The Conversation Log keeps what it already recorded.
+Starts a new conversation straight away, without asking. Typing `/clear` does the same. The {{label:conversations.title}} keeps what it already recorded.
 
-## Health Checkup {#health}
+## {{label:settings.healthLabel}} {#health}
 
-Select **{{label:health.toolAsk}}** in the [Health workspace](guide:workspace.health) to hand its findings to Agent Chat. The chat switches to the Health agent. It uses your [Health access](guide:window.healthSummary#access) instead of the chosen access key, with the model set in [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model). Every time you select **{{label:health.toolAsk}}**, Agent Chat starts a new conversation.
+Select **{{label:health.toolAsk}}** in the [Health workspace](guide:workspace.health) to hand its findings to the Health agent. {{label:agentchat.title}} starts a new conversation each time. The agent uses your [Health access](guide:window.healthSummary#access) instead of the chosen access key, and the model set in [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model).
 
 In Health mode, the connection line shows {{label:agentchat.healthCheckup}} with the account and model the agent uses. If you change the account or model in the connection fields, the [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) settings change too.
 
 To return to normal chat with your own model and choose an access key again, select **{{label:agentchat.healthLeave}}**. Leaving starts a new conversation, but your Health access keeps running.
 
-While your Health access lasts, reloading the page keeps the chat in Health mode, with its conversation. After it ends, the chat returns to normal and starts a new conversation.
+While your Health access lasts, the chat stays in Health mode with its conversation, even if you reload the page. When the access ends or is replaced, the chat returns to normal and starts a new conversation.
+
+After a reload, or a change from another tab, {{label:agentchat.title}} checks your access and the Health account and model before it sends anything. If it can't check them, it keeps the conversation and tells you nothing was sent.
 
 In Health mode the agent explains in plain words. It uses the {{label:settings.styleDirect}} style and {{label:settings.detailBalanced}} detail, whatever you chose in [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style).
 
@@ -112,16 +116,14 @@ When you approve or reject a queued fix, the agent replies to your decision in t
 
 ## What's kept, and where {#privacy}
 
-There's one conversation per browser for each Home Assistant user, kept in this browser, so it's still there after a reload. Tabs share it. The newest messages, within [{{label:settings.agentcliMemoryLabel}}](guide:window.settingsChat#chat-memory), and tool results are sent to the provider with each message. Phoenix keeps no copy on the server, except in the Conversation Log when that's on.
+Each browser keeps one conversation for each Home Assistant user, so it's still there after a reload, and your tabs share it. With each message, Phoenix sends the provider the newest messages within [{{label:settings.agentcliMemoryLabel}}](guide:window.settingsChat#chat-memory), along with tool results. Phoenix keeps no copy on the server, except in the {{label:conversations.title}} when that's on.
 
 If two tabs run a reply at the same moment, the one that finishes last is the one kept. While another tab is running a reply, this tab says so above the message box.
 
 Phoenix deletes a conversation after 30 days without use, and when you delete core data in this browser. Other browsers keep theirs.
 
-While **{{label:settings.agentcliGlobalLabel}}** or **{{label:settings.injectLabel}}** is on, Phoenix also deletes it when someone who isn't an administrator signs in on this browser. With both off, Phoenix doesn't load for that person, so the conversation stays.
+While {{label:settings.agentcliGlobalLabel}} or {{label:settings.injectLabel}} is on, Phoenix also deletes it when someone who isn't an administrator signs in on this browser. With both off, Phoenix doesn't load for that person, so the conversation stays.
 
 Home Assistant closes the connection of a page left hidden for 5 minutes. This cuts off a running reply. For long replies, keep the page in view, or turn off **Suspend background connections** in your Home Assistant profile. When Agent Chat is popped out, the main page behind it counts too.
 
 Related: [What leaves your home](guide:topic.security#leaves-home)
-
-Only administrators can use Agent Chat.

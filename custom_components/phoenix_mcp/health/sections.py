@@ -41,6 +41,7 @@ from ..tools.authoring import _read_config_entry, _restore_saved_traces, _scene_
 from ..tools.backup import _backup_to_summary
 from ..tools.discovery import _domain_entries, _repair_ref, _safe_repair_text
 from ..tools.statistics_repair import CLEARABLE_ISSUES, RELABEL_ISSUE
+from ..web_links import web_link
 from ..ws_dispatch import WsDispatchError, async_get_lovelace_config, async_ws_command
 from .battery import BatteryPoint, estimate_battery
 from .context import ScanContext
@@ -723,7 +724,8 @@ async def updates(ctx: ScanContext) -> list[Finding]:
             params={"installed": state.attributes.get("installed_version"), "latest": latest, "days": age_days,
                     "hours": age_hours},
             since=first.isoformat(), area=ctx.area_name(state.entity_id),
-            evidence={"release_url": state.attributes.get("release_url"), "device": device.id if device else None},
+            evidence={"release_url": web_link(state.attributes.get("release_url"), schemes=("https", "http")),
+                      "device": device.id if device else None},
         )
         level = _device_battery_level(ctx, device.id) if (firmware and device is not None) else None
         if level is not None and level < 30:

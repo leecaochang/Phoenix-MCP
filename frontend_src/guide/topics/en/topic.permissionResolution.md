@@ -7,19 +7,19 @@ Phoenix decides every request the same way, whichever app or feature sends it.
 
 1. An entity that doesn't exist is {{label:perms.stateNotFound}}.
 2. Phoenix's own entities are never reachable.
-3. A Home Companion key reaches only its household devices.
+3. A {{label:personas.home_companion.label}} key reaches only its household devices.
 4. A pass-through key reaches everything else. If you limited it, it reaches only Assist-exposed entities.
 5. Otherwise Phoenix reads the tree: the entity, its device, the main device it's part of (if any), then its domain.
 
 ## Deny wins {#deny}
 
-A D anywhere in that chain denies, even when the entity itself is set to W.
+A D at any of those levels denies access, even when the entity itself is set to W.
 
-A group with a D member is refused too, because acting on the group would reach that member. In a wider request, such as a whole area, Phoenix leaves the group out and acts on the rest. A Switch as X entity counts as a group holding the switch behind it. Scenes, scripts, and automations don't count as groups.
+Phoenix also refuses a group with a D member, because acting on the group would reach that member. In a wider request, such as a whole area, Phoenix leaves the group out and acts on the rest. A Switch as X entity counts as a group holding the switch behind it. Scenes, scripts, and automations don't count as groups.
 
 ## The nearest grant decides {#nearest}
 
-Otherwise the nearest R or W decides. The entity's setting comes first, then its device's, its main device's, and its domain's. If every level is N, the answer is {{label:perms.stateNoAccess}}.
+Otherwise the nearest R or W decides. Phoenix checks the entity's own setting first, then the settings on its device, main device, and domain, in that order. If every level is N, the answer is {{label:perms.stateNoAccess}}.
 
 ## Examples {#examples}
 
@@ -37,7 +37,7 @@ Set the media player's device to W and its signal strength sensor to D. The agen
 
 ## Assist and the Voice Agent {#household}
 
-When someone speaks to Assist or the Voice Agent, Phoenix also limits the result to what that Home Assistant user can see and control.
+When someone speaks to Assist or the {{label:settings.voiceCard}}, Phoenix also limits the result to what that Home Assistant user can see and control.
 
 Related: [Capabilities for household speakers](guide:topic.tools#household)
 
@@ -47,7 +47,7 @@ An entity that's disabled, or has no current state, is visible only through a gr
 
 ## What the tree shows {#tree-label}
 
-After each name, the tree shows the result of these rules. On a Home Companion key, it also shows the companion's limits: devices it can't reach show {{label:perms.stateNoAccess}}, and W on a sensor shows {{label:perms.stateRead}}. It doesn't take the person speaking into account.
+After each name, the tree shows the result of these rules. On a {{label:personas.home_companion.label}} key, it also shows that persona's limits. Devices the key can't reach show {{label:perms.stateNoAccess}}, and W on a sensor shows {{label:perms.stateRead}}. It doesn't take the person speaking into account.
 
 ## Control through automations, scripts, and scenes {#indirect}
 
@@ -55,13 +55,15 @@ An automation, script, or scene runs as Home Assistant, not as the agent. So W o
 
 R is safe for triggering: the agent can see these entities but can't run them. The tree marks these domains with "!".
 
-To guard a trigger, give the automation, script, or scene a MESA profile set to Confirm. When {{label:settings.mesaModeLabel}} or that profile is {{label:settings.mesaModeEnforced}}, each run waits for your approval, whatever its actions do. Under {{label:settings.mesaModeAdvisory}}, the run goes ahead. [{{label:mesa.suggestTitle}}](guide:window.mesaSuggestions) finds the ones that reach risky devices.
+To guard a trigger, give the automation, script, or scene a MESA profile set to {{label:mesa.modeConfirm}}. Unless {{label:settings.mesaModeLabel}} is {{label:settings.mesaModeOff}}, each run an agent starts waits for your approval when the mode or that profile is {{label:settings.mesaModeEnforced}}, whatever its actions do. Under {{label:settings.mesaModeAdvisory}}, the run goes ahead. [{{label:mesa.suggestTitle}}](guide:window.mesaSuggestions) finds the automations, scripts, and scenes that reach risky devices.
 
 An approval covers only the entities the agent asked for, and their group members. If the group changes, the agent must ask again. Phoenix doesn't check what a scene or script then does.
 
 An entity the agent names in a run's inputs is different: it [needs the same access as a target](guide:topic.tools#actions). Phoenix sees only what an input names outright, so a script that builds an entity ID from parts gets past this.
 
-Phoenix checks inputs on `script.turn_on`, on a script run by name, and on `automation.trigger`. It checks them whether the script is chosen by its ID, an area, or a device. `homeassistant.turn_on`, `turn_off`, and `toggle` hand their data to a script unchecked. Phoenix lets them run a script only without data.
+Phoenix checks inputs on `script.turn_on`, on a script run by name, and on `automation.trigger`. It checks them whether the script is chosen by its ID, an area, or a device.
+
+`homeassistant.turn_on`, `turn_off`, and `toggle` hand their data to a script unchecked. So Phoenix runs them on a script only when the call carries no data.
 
 Generic Thermostat and Generic Hygrostat helpers also act as Home Assistant. Phoenix doesn't look through them to the switch they drive.
 
@@ -69,6 +71,6 @@ Related: [Automations and scripts](guide:topic.tools#automations)
 
 ## Always blocked {#always-blocked}
 
-Whatever the tree says, and with pass-through too, no key can reach Phoenix's own entities, such as its access key sensors. Secrets in attributes are removed as well.
+Whatever the tree says, and even with pass-through, no key can reach Phoenix's own entities, such as its access key sensors. Phoenix also removes secrets from attributes.
 
 Related: [What agents never see](guide:topic.security#hidden)

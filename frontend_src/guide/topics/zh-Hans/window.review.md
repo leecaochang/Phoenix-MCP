@@ -9,7 +9,7 @@
 
 ## {{label:approvals.approve}} {#approve}
 
-立即运行请求，不再询问。Phoenix 会先检查它是否仍被允许：密钥必须仍然有效，其能力不能是拒绝访问，紧急停止开关必须关闭。否则请求会在不运行的情况下关闭。
+立即运行请求，不再询问。Phoenix 会先检查它是否仍被允许：密钥以及请求背后的登录必须仍然有效，其能力不能设为{{label:caps.modeDeny}}，紧急停止开关必须关闭。否则请求会在不运行的情况下关闭。
 
 如果操作失败，请求会以失败结束，并且不会再提供。如果你仍然想要该更改，请让智能体重试。
 
@@ -19,7 +19,7 @@
 
 拒绝请求。**{{label:approvals.reject}}** 会打开一个用于填写可选原因的框，智能体会收到该原因，以便调整下一次提议。按 Enter 或选择 **{{label:approvals.confirmReject}}** 拒绝，或选择 **{{label:approvals.cancelReject}}** 退出。
 
-你输入的原因也会同步到 Agent Chat 的 {{label:agentchat.reject}} 按钮。
+如果你在 {{label:agentchat.title}} 中为此请求选择 {{label:agentchat.reject}}，它会发送你在这里输入的原因。
 
 ## 健康检查计划 {#health-plan}
 
@@ -33,17 +33,17 @@
 
 更改的显示方式取决于请求做什么：
 
-- 配置和 YAML：**{{label:common.before}}** 和 **{{label:common.after}}** 并排显示。在 **{{label:changes.lineViewShort}}** 和 **{{label:changes.codeEditorShort}}** 之间切换，或把两侧上下堆叠。
+- 配置和 YAML：{{label:common.before}} 和 {{label:common.after}} 并排显示。在 **{{label:changes.lineViewShort}}** 和 **{{label:changes.codeEditorShort}}** 之间切换，或把两侧上下堆叠。
 - 仪表盘、卡片和能源仪表盘：**{{label:common.diff}}** 或 **{{label:common.preview}}**，后者会绘制结果。每个请求都先显示 **{{label:common.diff}}**。预览会以你的权限运行卡片，因此只对你信任的更改选择它。
 - 对设备的操作：操作、其目标，以及 MESA 允许、暂缓或阻止的内容。
-- 删除、重命名、辅助元素、集成等系统操作：请求为何需要批准、将发生什么、谁在使用它、哪些 Phoenix 设置提及它。展开底部的 **{{label:approvals.previewAllDetails}}** 查看全部。
+- 删除、重命名、辅助元素、集成等系统操作：请求为何需要批准、将发生什么、谁在使用它、哪些 Phoenix 设置提及它。展开 **{{label:approvals.previewAllDetails}}** 查看全部。
 - 对多个实体做同一项注册表更改：每个实体的更改前后，以及 MESA 对它的判断。批准时，Phoenix 会再次检查每个实体，跳过不再通过的实体。
 - 删除待办事项：每个事项及其状态，并提示删除后无法恢复。
 
-Phoenix 会先试运行仪表盘更改中的所有新模板。如果某个模板崩溃、运行太久或超出限制，该更改就不会送到你这里。预览从不运行模板：含模板的卡片会以文本显示。
+Phoenix 会先试运行仪表盘更改中的所有新模板。如果某个模板崩溃、运行太久或超出限制，该更改就不会送到你这里。预览从不绘制含 Jinja 模板的卡片，而是以文本显示其配置。
 
-其他视图选择会保存在此浏览器中，变更也会使用它们。
+Phoenix 会在此浏览器中记住你选择的是 {{label:changes.codeEditorShort}} 还是 {{label:changes.lineViewShort}}，以及两侧是否上下堆叠。{{label:shell.tabChanges}}使用相同的选择。
 
 ## 在请求间切换 {#step}
 
-**{{label:workspace.previousRecord}}** 和 **{{label:workspace.nextRecord}}** 可在不离开审核的情况下在列表中移动。
+**{{label:workspace.previousRecord}}** 和 **{{label:workspace.nextRecord}}** 可在不离开{{label:workspace.review}}的情况下在列表中移动。

@@ -5,7 +5,16 @@
 
 每个端点都需要 Home Assistant 管理员。“{{label:settings.healthEnableLabel}}”关闭时，访问、扫描、`check`、`fix`、`fixes` 和地点端点都返回 `conflict` 和 `adminError.healthDisabled`，对报告的 `DELETE` 也是如此。如果 Phoenix 尚未设置好健康检查，这些端点返回 `service_unavailable` 和 `adminError.healthUnavailable`。
 
-关闭健康检查后，报告的 `GET`、`series`、忽略、判断、设置和排除端点仍会照常响应。
+关闭健康检查后，报告的 `GET` 以及 `series`、`notes`、忽略、判断、设置和排除端点仍会照常响应。
+
+紧急停止开关开启时，以下调用返回 `503`、`service_unavailable` 和 `adminError.serviceDisabled`：
+
+- 访问的 `POST`，以及用 `PATCH` 延长访问
+- 扫描的 `POST`
+- `check`、`fix` 和 `fixes`
+- 两个地点端点
+
+开启紧急停止开关还会取消正在运行的扫描（`reason` 为 `access_ended`），并结束所有健康检查访问。其他操作照常工作，例如读取报告、更改忽略和设置、清除结果以及结束访问。
 
 ## 健康检查访问 {#grant}
 
@@ -46,7 +55,7 @@ GET    /api/phoenix-mcp/admin/health/report
 DELETE /api/phoenix-mcp/admin/health/report
 ```
 
-`GET` 返回所有管理员共享的最近一次扫描。它不需要健康检查访问，关闭健康检查时也能使用。`scan` 包含扫描的运行时间，并在 `coverage` 中包含每个部分的结果。`summary` 包含模型的文字，其 `sent` 字段包含 Phoenix 发送给模型的确切内容。
+`GET` 返回所有管理员共享的最近一次扫描。它不需要健康检查访问，关闭健康检查时也能使用。`scan` 包含扫描的运行时间，并在 `coverage` 中包含每个部分的结果。`summary` 包含模型的文字，其 `sent` 字段包含 Phoenix 发送给模型的扫描数据。
 
 在有扫描完成之前，`failure` 说明最新一次扫描为何没有完成，包含 `reason` 和时间。`providers` 是已设置的 AI 提供商账户数量。扫描至少需要一个。
 
@@ -126,7 +135,7 @@ GET /api/phoenix-mcp/admin/health/settings
 PUT /api/phoenix-mcp/admin/health/settings
 ```
 
-这些端点保存扫描排序所用的阈值、`sections` 中每个部分的开关，以及 `security_enabled` 中的安全检查开关。它们还保存面板随每次扫描发送、并交给健康检查智能体的账户和模型。
+这些端点读取和更新扫描排序所用的阈值、`sections` 中每个部分的开关，以及 `security_enabled` 中的安全检查开关。它们还读取和更新为扫描审阅和健康检查智能体选定的账户和模型。
 
 `PUT` 只更改它发送的字段。超出范围或类型错误的值会恢复为默认值，且不报错。在 `sections` 和 `security_enabled` 中，除 `false` 以外的任何值都会打开开关。
 
@@ -163,7 +172,7 @@ POST /api/phoenix-mcp/admin/health/places
 
 `outside` 部分开启时，地点还可能带有 `location`，包含其 `country` 代码、`network` 所有者和 `asn`。
 
-`POST` 用于忘记地点。发送 `user_id` 和 `address` 忘记一个地址，只发送 `user_id` 忘记该用户的全部地址。空请求体会忘记所有地点并重新开始学习。它返回列表，并在 `forgotten` 中给出删除的地址数。
+`POST` 用于忘记地点。发送 `user_id` 和 `address` 忘记一个地址，只发送 `user_id` 忘记该用户的全部地址。空请求体会忘记所有地点并重新开始学习。`POST` 返回更新后的列表，并在 `forgotten` 中给出删除的地址数。
 
 只有 `address` 而没有 `user_id` 时返回 `invalid_request` 和 `adminError.healthPlacesInvalid`。忘记地点不需要审批，因为它只改变 Phoenix 自己的记录。
 

@@ -38,7 +38,7 @@ Codex 的設定還會把工具逾時提高到 330 秒，這樣較長的 ESPHome 
 
 ## 使用多個金鑰 {#several-keys}
 
-為每個應用程式或任務分配自己的金鑰，只賦予它需要的權限。每個金鑰在應用程式中都有自己的伺服器名稱，例如 phx-home，因此一個應用程式可以同時持有多個金鑰。
+為每個應用程式或任務分配自己的金鑰，只賦予它需要的權限。每個金鑰在應用程式中都有自己的伺服器名稱，例如 `phx-home`，因此一個應用程式可以同時持有多個金鑰。
 
 重新命名金鑰不會影響它繼續運作，但新的設定命令會使用新名稱。
 
@@ -68,19 +68,21 @@ VS Code 每個請求最多接受 128 個工具。權限較多的金鑰可能提�
 
 ### 核准登入 {#oauth-approve}
 
-Phoenix 會顯示應用程式自稱的名稱、識別它的完整位址，以及它返回的位址。請檢查這些是否與你剛連線的應用程式相符。
+Phoenix 會先顯示經過核對、用來識別該應用程式的網站，下方是應用程式的完整 ID 位址。對話方塊還會顯示應用程式自稱的名稱和它返回到哪裡。請檢查這些是否與你正在連線的應用程式相符。
 
-選擇應用程式取得的金鑰，然後選擇 **{{label:oauth.approve}}**。只有開啟 OAuth 且登入時段正在開放的金鑰才會列出。你的瀏覽器會回到應用程式，應用程式隨即完成連線。
+從清單中選擇應用程式取得的金鑰，清單只顯示開啟 OAuth 且登入時段正在開放的金鑰。然後選擇 **{{label:oauth.approve}}**，你的瀏覽器會回到應用程式，應用程式隨即完成連線。
 
 對於不是你發起的登入，請選擇 **{{label:oauth.deny}}**。Phoenix 會拒絕它無法驗證的應用程式，並且只從公用網際網路位址擷取應用程式的描述。
 
-只有 Home Assistant 管理員可以核准。應用程式只會取得金鑰的權利，絕不會取得你的權利。對話方塊會倒數顯示該金鑰的登入時段，並且只能透過它的按鈕關閉，因為被關掉的請求無法找回。如果時間到了，請從應用程式重新開始。
+只有 Home Assistant 管理員可以核准登入，應用程式取得該金鑰的權限，而不是管理員的權限。
+
+對話方塊會倒數顯示該金鑰的登入時段，並且只能透過它的按鈕關閉，因為被關掉的請求無法找回。如果時間到了，請從應用程式重新開始。
 
 ## 從家庭網路外連線 {#remote}
 
 Phoenix 沒有自己的遠端服務。家庭網路外的應用程式會像瀏覽器一樣存取它：透過你的 Nabu Casa 位址、你自己的網域，或 Tailscale 等 VPN。把設定命令中的 URL 改為該位址，後面加上 `/api/phoenix-mcp`。
 
-在家庭網路外請使用 https 位址，因為金鑰會隨每個請求傳送。反向代理必須傳遞 Authorization 標頭、允許長時間回應，並傳遞原始主機和 https。託管應用程式從其供應商的伺服器連線，因此家庭網路或 VPN 位址對它們無效。
+在家庭網路外請使用 HTTPS 位址，因為金鑰會隨每個請求傳送。反向代理必須傳遞 Authorization 標頭、允許長時間回應，並轉送原始主機和 HTTPS 協定。託管應用程式從其供應商的伺服器連線，因此家庭網路或 VPN 位址對它們無效。
 
 ## 工具變更時 {#reconnect}
 
@@ -100,9 +102,11 @@ Phoenix 也有一份較長的指南，即 Phoenix MCP 技能，其中不包含�
 
 相關：[透過 MCP 取得技能](guide:topic.agentEndpoints#skill-mcp)
 
-## 透過 Home Assistant 的 MCP Server {#ha-mcp-server}
+## 透過 Home Assistant 的 Model Context Protocol 整合 {#ha-mcp-server}
 
-登入 Home Assistant 本身的應用程式也可以透過 Home Assistant 的 Model Context Protocol 整合存取 Phoenix 的工具。對大多數應用程式來說，[OAuth 登入](guide:#oauth)更簡單，並把它們限定在一個金鑰上。在 2026.11 之前，它叫 MCP Server。它們使用綁定到 [Assist 工具提供者](guide:topic.homeAssistantFeatures#assist-tool-provider)的金鑰。
+登入 Home Assistant 本身的應用程式也可以透過 Home Assistant 的 Model Context Protocol 整合存取 Phoenix 的工具。這些應用程式使用綁定到 [Assist 工具提供者](guide:topic.homeAssistantFeatures#assist-tool-provider)的金鑰。對大多數應用程式來說，[OAuth 登入](guide:#oauth)更簡單，並把每個應用程式限定在你為它核准的金鑰上。
+
+在 2026.11 之前，該整合叫 Model Context Protocol Server。
 
 從 2026.8 起，請使用 `/api/mcp/phoenix_mcp`，它需要管理員登入。Home Assistant 2026.7 沒有這個位址，因此請在該版本上使用 `/api/mcp`。
 
@@ -112,11 +116,13 @@ Phoenix 也有一份較長的指南，即 Phoenix MCP 技能，其中不包含�
 
 從 2026.10 起，如果你使用 `/api/mcp`，請檢查該整合的選項。新條目預設開啟 **Expose all AI tools**，因此應用程式會取得 Home Assistant 中的每一組 AI 工具，包括 Phoenix 的工具。請關閉 **Expose all AI tools**，並在 **AI tools** 下選擇 **Phoenix MCP (scoped)**。
 
+在 2026.10 中，這兩個選項分別叫 **Expose all LLM APIs** 和 **Control Home Assistant**。
+
 從 2026.11 起，**Read-only** 選項把 `/api/mcp` 上的應用程式限制為只能使用標記為唯讀的工具。金鑰的能力設定依然適用。Home Assistant 在 `/api/mcp/phoenix_mcp` 上會忽略這些選項，因此在那裡只有金鑰的設定會限制應用程式。
 
-使用過 Home Assistant 內建的 Home Assistant API 的應用程式會看到 Phoenix 的工具名稱，而不是 Home Assistant 的。Phoenix 沒有設定整合或讀取完整日誌的工具。
+如果你把應用程式從「Home Assistant」這組 AI 工具切換到 Phoenix 的工具組，它看到的是 Phoenix 的工具名稱，而不是 Home Assistant 的。Phoenix 沒有設定整合或讀取完整日誌的工具。
 
-在這條路徑上，Home Assistant 其他 API 的工具不經過 Phoenix，因此金鑰、核准、MESA 和稽核日誌都不涵蓋它們。當兩個 API 提供同名工具時，Home Assistant 會加上前綴，例如 `phoenix-mcp__`。
+在這條路徑上，Home Assistant 其他 AI 工具組中的工具不經過 Phoenix，因此金鑰、核准、MESA 和稽核日誌都不涵蓋它們。當兩個工具組提供同名工具時，Home Assistant 會加上前綴，例如 `phoenix-mcp__`。
 
 「Home Assistant」這組 AI 工具是 2026.11 為管理員新增的，能觸及一切：任何實體或操作、範本、日誌和設定。若要讓應用程式保持在 Phoenix 的檢查之內，只選擇 **Phoenix MCP (scoped)**。
 

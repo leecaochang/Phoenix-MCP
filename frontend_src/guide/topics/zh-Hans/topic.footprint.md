@@ -19,13 +19,13 @@ Home Assistant OS 和 Home Assistant Container 已为 Home Assistant 自己的�
 
 Home Assistant 只为 Phoenix 安装 maxminddb，并且正好是 Phoenix 要求的版本。maxminddb 的新版本只会随 Phoenix 的更新到达你这里。
 
-开启 Agent Chat 的 **{{label:settings.agentcliGlobalLabel}}** 或 MESA 的 **{{label:settings.injectLabel}}** 时，Home Assistant 会在每个页面上为每位登录的人加载一个 Phoenix 脚本。对于不是管理员的人，这个脚本不显示任何内容，并会删除该浏览器中留下的 Agent Chat 对话。
+{{label:shell.agentChat}} 的“{{label:settings.agentcliGlobalLabel}}”设置或 MESA 的“{{label:settings.injectLabel}}”设置开启时，Home Assistant 会在每个页面上为每位登录的人加载一个 Phoenix 脚本。对于不是管理员的人，这个脚本不显示任何内容，并会删除该浏览器中留下的 {{label:shell.agentChat}} 对话。
 
 Phoenix 本身从不下载代码。它下载的文件只包含数据，例如安全检查的位置数据。Phoenix 只读取这些数据，从不运行它们。
 
 ## Phoenix 连接到哪里 {#contacts}
 
-Phoenix 没有自己的服务器，不发送使用情况报告，也不检查更新。新版本由 Home Assistant 和 HACS 告诉你。
+Phoenix 没有自己的服务器，不发送使用情况报告，也不检查更新。Home Assistant 会通过市场或 HACS 告诉你有新版本。
 
 运行时，Phoenix 只连接以下地方：
 
@@ -33,14 +33,14 @@ Phoenix 没有自己的服务器，不发送使用情况报告，也不检查更
 - ESPHome 集成所用的 ESPHome Device Builder，它在你的网络中。
 - 应用通过 OAuth 登录时为自己指定的网址。管理员打开登录请求后，Phoenix 会从那里读取应用的名称。Phoenix 只连接公网地址，从不连接你网络内部的地址。
 
-{{label:settings.healthLabel}}中的 **{{label:health.sectionOutside}}** 默认关闭。开启后，Phoenix 还会连接以下地方：
+{{label:settings.healthLabel}}中的{{label:health.sectionOutside}}默认关闭。开启后，Phoenix 还会连接以下地方：
 
 - `www.home-assistant.io`，用于 Home Assistant 的发行说明。
 - `raw.githubusercontent.com`，用于 HACS 已移除存储库列表。
 - `api.osv.dev`，用于已知漏洞。Phoenix 会把自定义集成所用 Python 软件包的名称和版本发送给它。
 - `download.db-ip.com`，用于位置数据，在安全检查扫描或{{label:health.placesTitle}}列表有地址需要查询时连接。Phoenix 每月最多下载一次这些数据。下载失败时，Phoenix 会在第二天重试。
 
-即使 **{{label:health.sectionOutside}}** 已关闭，每次健康检查扫描也会读取待处理更新的发行说明（Home Assistant Core 除外）。决策提供商已判断过的版本不再读取。发行说明由 Home Assistant 的更新实体提供，有些会先下载，例如 Marketplace 从 GitHub 下载。
+即使{{label:health.sectionOutside}}已关闭，每次{{label:settings.healthLabel}}扫描也会读取待处理更新的发行说明（Home Assistant Core 除外）。决策提供商已判断过的版本不再读取。发行说明由 Home Assistant 的更新实体提供，有些会先下载，例如 Marketplace 从 GitHub 下载。
 
 安装或更新 Phoenix 还需要访问 GitHub，安装它的包还需要访问 PyPI。
 
@@ -59,4 +59,4 @@ Phoenix 没有自己的服务器，不发送使用情况报告，也不检查更
 每个集成和每个 Python 包都在 Home Assistant 自己的进程中运行，Phoenix 及其三个包也不例外。它们中的任何一个都能读取 Home Assistant 能读取的内容，包括令牌和 secrets.yaml。
 
 - 只安装你信任的集成，并且只安装你需要的集成。
-- 若要对照已知漏洞检查自定义集成所用的包，请在健康检查中开启 **{{label:health.sectionOutside}}**。如果你希望保持关闭，可以不时开启它运行一次扫描。
+- 若要对照已知漏洞检查自定义集成所用的包，请在{{label:settings.healthLabel}}中开启 **{{label:health.sectionOutside}}**。如果你希望保持关闭，可以不时开启它运行一次扫描。

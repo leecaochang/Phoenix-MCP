@@ -1,30 +1,30 @@
 ---
 { "id": "topic.approvalLifecycle", "title": "审批如何运作", "parent": "workspace.approvals", "order": 10, "keywords": ["确认", "生命周期", "过期", "pending_approval", "wait_for_approval"], "sectionKeywords": { "agent": ["同步等待审批", "wait_for_approval", "语音", "assist"], "expiry": ["过期", "超时", "一小时"], "history": ["保留", "保留期"] } }
 ---
-从智能体请求的那一刻起，直到请求被决定，会发生什么，以及智能体沿途会被告知什么。
+Phoenix 会暂缓需要审批的请求，直到你做出决定或请求过期。它还会告诉智能体请求的状态。
 
 ## 什么在等你 {#held}
 
 设为{{label:caps.modeConfirm}}的能力会暂缓它涵盖的更改。同一能力涵盖的读取会直接运行。
 
-MESA 的{{label:mesa.modeConfirm}}只在 MESA 处于{{label:settings.mesaModeEnforced}}时暂缓操作。一次审批同时覆盖两者，因此你永远不会对同一操作批准两次。配置恢复在放回内容之前也会在{{label:shell.tabApprovals}}中询问。
+只有当 MESA 处于{{label:settings.mesaModeEnforced}}，或策略本身设为{{label:mesa.modeEnforced}}时，MESA 的{{label:mesa.modeConfirm}}才会暂缓操作。一次审批同时覆盖两者，因此你永远不会对同一操作批准两次。配置恢复在放回内容之前也会在{{label:shell.tabApprovals}}中询问。
 
 相关：[拒绝访问、允许和确认](guide:window.capabilities#modes)
 
 ## 智能体会被告知什么 {#agent}
 
 - 外部应用会立即得知请求正在等待，之后可以询问结果。使用[同步等待审批](guide:window.keySettings#inline-wait)时，应用会先等待那么长时间以获取你的决定。
-- 对于其 AI 模型做出的更改，Agent Chat 最多等待 15 分钟以获取你的决定。如果到时仍无决定，或聊天先结束，请求会被取消。
-- 对于 Phoenix 不使用你的 AI 模型就执行的[简单命令](guide:topic.commandRouting)，或 Home Companion 请求，Agent Chat 不会等待。它会显示该请求（请求在{{label:shell.tabApprovals}}中等待），然后结束回复。
-- 在健康模式下，Agent Chat 不会等待加入[健康检查计划](guide:window.review#health-plan)的修复。该计划在{{label:shell.tabApprovals}}中等待。
-- 语音智能体、Assist 和 AI 任务不会等待：它们会报告更改正在等待审批，然后继续。之后批准仍会执行它。
-- 每个智能体还会得知审核页面显示的内容：操作、为何需要审批，以及页面列出哪些类别的详情。它不会得知详情本身，例如使用该目标的自动化名称。
+- 对于其 AI 模型做出的更改，{{label:agentchat.title}} 最多等待 15 分钟以获取你的决定。如果到时仍无决定，或聊天先结束，请求会被取消。
+- 对于 Phoenix 不使用你的 AI 模型就执行的[简单命令](guide:topic.commandRouting)，或 {{label:personas.home_companion.label}} 请求，{{label:agentchat.title}} 不会等待你的决定。它会显示该请求（请求在{{label:shell.tabApprovals}}中等待），然后结束回复。
+- 在健康模式下，对于加入[健康检查计划](guide:window.review#health-plan)的修复，{{label:agentchat.title}} 不会等待你的决定。该计划在{{label:shell.tabApprovals}}中等待。
+- {{label:settings.voiceCard}}、Assist 和 {{label:settings.aiTaskCard}}不会等待：它们会报告更改正在等待审批，然后继续。之后批准仍会执行它。
+- 请求等待时，Phoenix 还会告诉智能体操作、需要审批的原因，以及{{label:workspace.review}}窗口列出哪些类别的详情。智能体不会得知详情本身，例如哪些自动化使用该目标。
 
 ## 请求等待多久 {#expiry}
 
 待处理的请求会在一小时后过期。过期后，{{label:workspace.review}}只提供**{{label:approvals.reject}}**。拒绝会将其记录为已过期。
 
-每个访问密钥最多可同时有 100 个待处理请求。其中，一位 Home Assistant 用户通过语音智能体、Assist 或 AI 任务最多可有 10 个。如果该用户再次提出已在等待的同一请求，Phoenix 不会新增请求。来自应用或 Agent Chat 的两个相同请求则会分开保留。
+每个访问密钥最多可同时有 100 个待处理请求。其中，一位 Home Assistant 用户通过{{label:settings.voiceCard}}、Assist 或 {{label:settings.aiTaskCard}}最多可有 10 个。如果该用户再次提出已在等待的同一请求，Phoenix 不会新增请求。来自应用或 {{label:agentchat.title}} 的两个相同请求则会分开保留。
 
 ## 你批准后会发生什么 {#approve}
 
@@ -32,7 +32,7 @@ Phoenix 会在运行前再次检查请求：
 
 - 已过期的请求会以已过期状态关闭。
 - 如果访问密钥已被吊销或已过期，请求会被取消。
-- 如果应用或 Agent Chat 发出请求之后密钥已轮换，请求会被取消。
+- 如果应用或 {{label:agentchat.title}} 发出请求之后密钥已轮换，请求会被取消。
 - 如果请求来自登录已结束的应用，请求会被取消。
 - 如果其能力现在为{{label:caps.modeDeny}}，请求会在不运行的情况下失败。
 - 如果紧急停止开关已打开，请求会被取消，配置恢复审核除外。
@@ -57,22 +57,17 @@ Phoenix 会在运行前再次检查请求：
 
 ## 什么会提前结束请求 {#cancelled}
 
-重启 Home Assistant 会取消所有待处理的请求。重新加载 Phoenix 则不会，已在运行的已批准操作也会继续。吊销访问密钥、密钥过期和删除核心数据也会取消其请求。
+重启 Home Assistant 会取消所有待处理的请求。重新加载 Phoenix 则不会，已在运行的已批准操作也会继续，重新加载或关闭页面时也一样。吊销访问密钥或密钥过期会取消该密钥的待处理请求，删除核心数据则会取消所有待处理的请求。
 
-轮换密钥会让通过 OAuth 使用它的每个应用退出登录。它还会取消应用和 Agent Chat 用该密钥发出的请求，但不会取消来自语音智能体、Assist 或 AI 任务的请求。
+轮换密钥会让通过 OAuth 使用它的每个应用退出登录。它还会取消应用和 {{label:agentchat.title}} 用该密钥发出的请求，但不会取消来自{{label:settings.voiceCard}}、Assist 或 {{label:settings.aiTaskCard}}的请求。
 
 移除某个应用的登录，或为该密钥关闭 OAuth 登录，会取消该应用发出的请求，包括应用仍在等待的请求。应用自行退出登录，或某个令牌被使用两次而结束登录时，也是如此。直接用访问密钥发出的请求会保留。
 
-在紧急停止开关打开时批准，会改为取消请求，配置恢复审核除外。
-
 健康检查访问结束，或你关闭“{{label:settings.healthLabel}}”时，Phoenix 会取消健康检查的请求。之后的扫描不再发现该请求要修复的问题时，请求也会被取消。
 
-如果你在健康检查访问剩余不足两分钟时批准请求，Phoenix 会取消它，不运行任何内容，这样任何修复都不会超过你的健康检查访问。
+如果你在健康检查访问剩余不足两分钟时批准健康检查请求，Phoenix 会取消它，不运行任何内容。
 
 绘制 Zigbee 或 Matter 网络图需要剩余 7 分钟，开启 Zigbee2MQTT 的离线报告需要剩余 5 分钟。Z-Wave 修复、重新问询设备或来自“修复”的修复需要剩余 4 分钟。
-
-正在运行的已批准操作在你重新加载或关闭页面时也会继续。
-
 ## 通知 {#notify}
 
 开启 **{{label:settings.notifyApprovalLabel}}** 后，每个请求都会产生一条链接到它的 Home Assistant 通知，请求决定后通知会消失。

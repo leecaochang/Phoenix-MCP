@@ -124,7 +124,7 @@ describe("the connection watcher", () => {
       expect(document.activeElement).toBe(dialog);
       expect(field).toHaveAttribute("inert");
       expect(dialog).toHaveTextContent("Phoenix is unavailable");
-      expect(dialog).toHaveTextContent(/Retrying, please wait/);
+      expect(dialog).toHaveTextContent(/Retrying\.\.\./);
       expect(dialog.querySelector(".phx-offline-spinner")).not.toBeNull();
 
       // It keeps asking on its own; one reply is what clears it.

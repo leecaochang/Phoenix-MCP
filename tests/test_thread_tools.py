@@ -186,7 +186,8 @@ def test_health_may_prefer_only_a_network_its_finding_names():
 async def test_the_panel_queues_the_one_stored_network_and_leaves_a_choice_to_the_agent():
     store = HealthStore()
     store.scans = [{"findings": [_no_preferred([HOME]), {**_no_preferred([GUEST, HOME]), "ref": "hf_two"}]}]
-    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: object())
+    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: object(),
+                            _refuse_when_stopped=lambda: None)
     dispatch = AsyncMock(return_value=({}, "tools/call", "approval:set_thread_preferred_network:appr_9", "pending_approval"))
     with patch.object(manager_module, "_dispatch_mcp", dispatch):
         assert await HealthManager.async_queue_fix(owner, "admin", "hf_t") == ("pending_approval", "appr_9")

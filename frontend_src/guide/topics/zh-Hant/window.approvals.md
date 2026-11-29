@@ -11,17 +11,17 @@
 
 ## 搜尋 {#search}
 
-在 **{{label:approvals.show}}** 涵蓋的全部請求中，依存取金鑰、OAuth 應用程式、工具、標題或原因搜尋。
+在{{label:approvals.show}}涵蓋的全部請求中，依存取金鑰、OAuth 應用程式、工具、標題或原因搜尋。
 
 ## 清單 {#list}
 
-每一列顯示請求及其狀態。更多欄，例如存取金鑰、工具和時間，預設為隱藏；可從欄標題的選單中顯示。最新的請求在最前。
+每一列顯示請求及其狀態。更多欄，例如存取金鑰、工具和時間，預設為隱藏；可從欄標題的選單中顯示。最新的請求在最前。正在被某人核准的請求會顯示為{{label:approvals.processing}}。
 
-使用方向鍵在清單中移動。{{label:workspace.review}}會顯示你移到的請求。正在被某人核准的請求會顯示為{{label:approvals.processing}}。
+使用上下方向鍵在清單中移動。{{label:workspace.review}}會顯示你移到的請求。
 
 ## {{label:approvals.selectMultiple}} {#select-multiple}
 
-一次核准多個待處理請求。在工具列上選擇 **{{label:approvals.selectMultiple}}**，勾選請求，然後選擇顯示已選數量的核准按鈕。列出至少兩個待處理請求時可用。
+一步核准多個待處理請求。在工具列上用 **{{label:approvals.selectMultiple}}** 顯示核取方塊，選取請求，然後選擇 **{{label:approvals.approveSelectedLabel}}**。列出至少兩個你可以核准的請求時，**{{label:approvals.selectMultiple}}** 才可用。
 
 Phoenix 會從最新開始逐個核准，並在第一個未成功的請求處停止。其餘請求保持待處理並保持勾選。一批最多包含 50 個請求，因此全選只會勾選前 50 個。已過期的請求無法勾選。**{{label:approvals.cancelSelection}}** 會退出而不核准。
 

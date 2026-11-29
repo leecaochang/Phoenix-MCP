@@ -5,7 +5,7 @@ Veiledningen forklarer Phoenix mens du jobber. Prøv noe av dette, eller bare fo
 
 ## Pek på en knapp {#point}
 
-**{{label:help.title}}** nederst forteller hva den gjør. Vis eller skjul den i **{{label:shell.help}}**-menyen.
+{{label:help.title}} nederst forteller hva den gjør. Vis eller skjul den i **{{label:shell.help}}**-menyen.
 
 ## Velg noe i et vindu {#select}
 

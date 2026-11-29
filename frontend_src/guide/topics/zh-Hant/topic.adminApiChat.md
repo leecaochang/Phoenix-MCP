@@ -156,7 +156,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 | 400 | `invalid_request` | `adminError.decisionModelRequired` | `auto: true` 傳給了決策帳戶，而決策帳戶需要具體模型。 |
 | 400 | `invalid_request` | `adminError.providerModelNotListed` 以及[新增帳戶](guide:#add-provider)下的決策提供者錯誤 | 決策帳戶的模型既未列出，也不是 `jev-1.13.0` 這樣已審核的固定版本，或決策提供者檢查失敗。 |
 | 409 | `conflict` | `adminError.providerAccountChanged` | 決策帳戶在檢查期間發生了變化。請重新讀取並重試。 |
-| 409 | `already_exists` | `adminError.providerAlreadyConfigured` | 同一伺服器上的另一個本機 / System One 帳戶已在使用此模型。 |
+| 409 | `already_exists` | `adminError.providerAlreadyConfigured` | 同一伺服器上的另一個 `local_decision` 帳戶已在使用此模型。 |
 | 404 | `not_found` | `adminError.providerAccountNotFound` | 沒有帳戶具有此 ID。 |
 
 ### 移除帳戶 {#remove-provider}
@@ -182,7 +182,9 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 
 ### 重新整理模型和能力 {#refresh-models}
 
-`POST /api/phoenix-mcp/admin/agentcli/providers/{instance_id}/refresh` 不接受本文。它會重新讀取模型清單和宣告的能力並儲存它們。選項檢查得出的努力層級和溫度限制會繼續保留，除非提供者現在宣告了它們。它不傳送補全請求，因此不消耗 token。對於 `ollama`，它會為每個模型傳送一個請求。
+`POST /api/phoenix-mcp/admin/agentcli/providers/{instance_id}/refresh` 不接受本文。它會重新讀取模型清單和宣告的能力並儲存它們。選項檢查得出的努力層級和溫度限制會繼續保留，除非提供者現在宣告了它們。
+
+重新整理不傳送補全請求，因此託管提供者不會收費。對於 `ollama` 和 `ollama_cloud`，它會為每個模型傳送一個請求。對於 `local_decision`，它會向帳戶的模型提一兩個簡短的測試問題。
 
 回應包含 `models`、`capabilities`、`declared`（提供者是否回報能力）和 `checked_at`。
 
@@ -250,6 +252,7 @@ POST   /api/phoenix-mcp/agentcli/chat
 | 欄位 | 類型 | 說明 |
 |---|---|---|
 | `access_key_id` | string | 必填。智慧體工作所用的存取金鑰。它必須處於有效狀態。 |
+| `health_mode` | boolean | `true` 表示本次對話在你自己的健康檢查存取權限下執行。此時 `access_key_id` 必須是它的 ID。 |
 | `instance_id` | string | 必填。要使用的提供者帳戶。 |
 | `model` | string | 選填。覆蓋此輪次中帳戶的模型。 |
 | `user` | string | 新訊息。除非傳送 `attachments` 或 `continue: true`，否則必填。 |
@@ -272,7 +275,7 @@ Phoenix 只在提供者支援的地方使用每個選項。
 | 欄位 | 類型 | 說明 |
 |---|---|---|
 | `thinking` | boolean | 開啟模型的推理。Claude 和 MiniMax 預設為 `true`。其他類型使用提供者自己的預設值。對於 Claude，`false` 會傳送模型宣告的關閉設定，`effort` 最高為 `high`。 |
-| `effort` | string | `low`、`medium`、`high`、`xhigh` 或 `max`。Claude 預設為 `high`。其他類型使用提供者自己的預設值。對於 Claude，空字串表示不傳送。 |
+| `effort` | string | `none`、`minimal`、`low`、`medium`、`high`、`xhigh` 或 `max`，視模型而定。Claude 接受 `low` 到 `max`，預設為 `high`；其他類型使用提供者自己的預設值。MiniMax 僅在 MiniMax-M3.1-Flash 上接受 `low` 到 `max`。對於 Claude，任何其他值（包括空字串）都不傳送 effort。 |
 | `show_thinking` | boolean | 是否顯示模型的推理。 |
 | `temperature` | number | 提供者的取樣溫度。 |
 | `max_tokens` | integer | 模型最多可以寫入的 token 數。僅限 Claude 和 MiniMax。預設 32000。 |
@@ -282,9 +285,9 @@ Phoenix 只在提供者支援的地方使用每個選項。
 每個附件為 `{"mime_type": "image/jpeg", "data": "<base64>"}`。
 
 - 最多傳送 4 張影像，每張為 JPEG、PNG 或 GIF。
-- 每張影像解碼後最多 2 MiB，每邊最多 8000 像素，所有影像合計最多 4 MiB。
+- 每張影像解碼後最多 2 MiB，每邊最多 8000 像素，所有附加影像合計最多 4 MiB。
 - 影像自身的標頭必須與其 `mime_type` 符合。
-- `messages` 中的影像共用同樣的 4 MiB 預算。超出會傳回 `413`。
+- `messages` 中已有的影像有單獨的 4 MiB 限制。超出會傳回 `413`。
 
 此路由接受最大 6,706,518 位元組的本文。除影像外的一切仍必須適合 1 MiB。
 
@@ -299,7 +302,7 @@ Phoenix 從表格頂端開始依序執行這些檢查，並以第一個未通過
 | 503 | `service_unavailable` | `adminError.serviceStopping` | Home Assistant 正在關閉。 |
 | 503 | `service_unavailable` | `adminError.setupIncomplete` | Phoenix 仍在啟動。 |
 | 503 | `service_unavailable` | `adminError.serviceDisabled` | 緊急停止開關已開啟。 |
-| 404 | `not_found` | `adminError.accessKeyNotFound` | 沒有存取金鑰具有此 ID。 |
+| 404 | `not_found` | `adminError.accessKeyNotFound` | 沒有存取金鑰具有此 ID、它是另一位管理員的健康檢查存取權限，或 `health_mode` 為 `true` 而此 ID 不是健康檢查存取權限。 |
 | 400 | `invalid_request` | `adminError.accessKeyInactive` | 存取金鑰無效。 |
 | 404 | `not_found` | `adminError.providerNotConfigured` | 沒有提供者帳戶具有此 ID。 |
 | 400 | `invalid_request` | `adminError.providerModelMissing` | 帳戶沒有選擇模型。 |

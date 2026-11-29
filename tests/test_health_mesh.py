@@ -379,7 +379,8 @@ async def test_the_panel_queues_only_a_fix_with_nothing_to_choose():
         {"ref": "hf_hidden", "agent_hidden": True, "fix": {"kind": "zigbee_map", "tool": "scan_radio_network", "target": "z2m"}},
     ]}]
     grant = object()
-    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: grant if user == "admin" else None)
+    owner = SimpleNamespace(store=store, hass=object(), data=object(), _refuse_when_stopped=lambda: None,
+                            grant_for=lambda user: grant if user == "admin" else None)
     dispatch = AsyncMock(return_value=({}, "tools/call", "approval:scan_radio_network:appr_1", "pending_approval"))
     with patch.object(manager_module, "_dispatch_mcp", dispatch):
         assert await HealthManager.async_queue_fix(owner, "admin", "hf_map") == ("pending_approval", "appr_1")
@@ -397,7 +398,8 @@ async def test_offline_reporting_is_turned_on_from_the_panel_and_only_for_its_fi
     off = {"ref": "hf_off", "fix": {"kind": "zigbee_availability", "tool": "enable_zigbee_availability", "target": "z2m"}}
     store = HealthStore()
     store.scans = [{"findings": [off]}]
-    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: object())
+    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: object(),
+                            _refuse_when_stopped=lambda: None)
     dispatch = AsyncMock(return_value=({}, "tools/call", "approval:enable_zigbee_availability:appr_2", "pending_approval"))
     with patch.object(manager_module, "_dispatch_mcp", dispatch):
         assert await HealthManager.async_queue_fix(owner, "admin", "hf_off") == ("pending_approval", "appr_2")

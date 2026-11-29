@@ -5,6 +5,6 @@
 
 Phoenix 會為你選擇 {{label:personas.new_user.label}}，作為首次測試的穩妥起點。如果你已經清楚智慧體的任務，可以另選一個。之後可在[{{label:accessKeys.cardCapabilities}}](guide:window.capabilities)中變更個別能力。
 
-角色不會決定智慧體可以存取哪些裝置；那會在兩步之後由你選擇。例外是{{label:personas.home_companion.label}}，它只能存取家用裝置。
+角色不會決定智慧體可以存取哪些裝置；那會在精靈的後續步驟中由你選擇。例外是{{label:personas.home_companion.label}}，它只能存取家用裝置。
 
 相關：[每個角色允許什麼](guide:window.persona)

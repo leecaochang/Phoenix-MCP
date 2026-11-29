@@ -2,6 +2,7 @@
 import asyncio
 import json
 from copy import deepcopy
+import re
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -12,7 +13,9 @@ from custom_components.phoenix_mcp import agent_chat, home_companion, home_compa
 from custom_components.phoenix_mcp.llm import accounts as llm_accounts
 from custom_components.phoenix_mcp.llm import base as llm_base
 from custom_components.phoenix_mcp.llm import provider_claude as llm_provider_claude
-from custom_components.phoenix_mcp.const import DOMAIN, HOME_COMPANION_MAX_CONTEXT_BYTES, HOME_COMPANION_TOOLS
+from custom_components.phoenix_mcp.const import (
+    DOMAIN, HOME_COMPANION_CONTEXT_PATTERNS, HOME_COMPANION_MAX_CONTEXT_BYTES, HOME_COMPANION_TOOLS,
+)
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.personas import get_persona_caps, detect_persona
 from custom_components.phoenix_mcp.policy_engine import resolve, Permission
@@ -648,6 +651,26 @@ async def test_chat_cancellation_stops_inner_planner(hass,companion,monkeypatch)
     assert any(name=='error' and value['code']=='cancelled' for name,value in events)
 
 
+async def test_a_stopped_chinese_chat_joins_its_two_sentences_without_a_space(hass,companion,monkeypatch):
+    data,access_key,_,_=companion
+    cancel=asyncio.Event()
+    entered=asyncio.Event()
+    async def wait(_):
+        entered.set()
+        await asyncio.Event().wait()
+    scripted(monkeypatch,[],before=wait)
+    events=[]
+    async def emit(name,value):events.append((name,value))
+    task=asyncio.create_task(agent_chat.async_run_agent_turn(hass=hass,data=data,access_key=access_key,
+        provider=home_companion_turn.build_provider(None),session=None,messages=[{'role':'user','content':'读取温度'}],
+        options={},client_ip='test',base_url='',emit=emit,cancel=cancel,routing_language='zh-Hans'))
+    await entered.wait()
+    cancel.set()
+    await task
+    [message]=[value['message'] for name,value in events if name=='error']
+    assert message==voice_text('zh-Hans','local_cancelled')+voice_text('zh-Hans','companion_unverified')
+
+
 @pytest.mark.parametrize('surface',['voice','chat'])
 async def test_companion_uses_wrapper_under_auto_routing_without_announcing_guessed_tools(hass,companion,monkeypatch,surface):
     from custom_components.phoenix_mcp.voice_agent import async_voice_answer
@@ -877,6 +900,9 @@ async def test_invalid_proposal_after_received_control_keeps_receipt_without_rep
     ('zh-Hant', '關掉那些燈。'), ('ja', 'それらのライトを消して。'), ('ko', '그것들을 꺼 주세요.'),
     ('sv', 'Släck de där lamporna.'), ('da', 'Sluk disse lamper.'),
     ('nb', 'Slå av disse lampene.'), ('fi', 'Sammuta nuo valot.'),
+    # Traditional characters, and the Norwegian tags Phoenix reads as Bokmal.
+    ('zh-Hant', '把這個關掉。'), ('zh-TW', '把那個關掉。'), ('zh-HK', '把這些關掉。'), ('zh-Hant', '把它們關掉。'),
+    ('zh-TW', '把它關掉。'), ('no', 'Slå av disse lampene.'), ('no-NO', 'Slå den av.'), ('NB-no', 'Slå den av.'),
 ])
 async def test_context_only_request_cannot_actuate_even_an_already_off_device(hass, companion, monkeypatch, language, utterance):
     catalogs = scripted(monkeypatch, [[('intent__HassTurnOff', {'domain': ['light']})]])
@@ -887,6 +913,12 @@ async def test_context_only_request_cannot_actuate_even_an_already_off_device(ha
     assert report['status'] == 'clarification_needed' and report['execution'] == 'not_attempted'
     service.assert_not_awaited()
     assert not data.store.get_pending_approvals() and not data.agent_recovery.records(access_key.id)
+
+
+def test_the_chinese_word_for_other_is_not_a_context_reference():
+    pattern = HOME_COMPANION_CONTEXT_PATTERNS['zh']
+    assert not re.search(pattern, '关掉其它灯') and not re.search(pattern, '關掉其它燈')
+    assert re.search(pattern, '把它关掉')
 
 
 @pytest.mark.parametrize('domain,noun', [

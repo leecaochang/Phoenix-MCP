@@ -29,6 +29,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
 from ..tools.discovery import _safe_repair_text
+from ..web_links import web_link
 from .context import ScanContext
 from .core_changes import UPDATE_PICTURE
 from .findings import Finding
@@ -114,7 +115,7 @@ def _store_finding(ctx: ScanContext, issue: ir.IssueEntry, kind: str, repositori
             params={"store": issue.domain},
             evidence={key: value for key, value in (
                 ("repository", name), ("reason", _text(ctx, placeholders.get("reason"))),
-                ("removal_record", issue.learn_more_url)) if value},
+                ("removal_record", web_link(issue.learn_more_url))) if value},
             since=issue.created.isoformat() if issue.created else None, manual="confirm_critical_removal")
     # HACS spelled the placeholder "repositry_id"; the issue id carries it either way.
     repository_id = issue.issue_id.removeprefix("removed_")

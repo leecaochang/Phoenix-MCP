@@ -9,10 +9,10 @@
 
 选择一个条目，即可在[{{label:workspace.logDetails}}](guide:window.logDetails)中阅读它。上下方向键可在列表中移动。
 
-- **{{label:audit.rowAccess}}** 说明密钥是使用了其权限还是[直通模式](guide:topic.passThrough)。
-- **{{label:audit.rowMesa}}** 在 MESA 警告智能体但允许操作运行时显示 {{label:mesa.modeAdvisory}}。
-- **{{label:audit.rowIp}}** 是调用方的 IP 地址，或发起调用的 Phoenix 功能，例如 Agent Chat。
-- **{{label:audit.colAccessKey}}** 显示密钥的当前名称，即使此后已重命名。
+- {{label:audit.rowAccess}} 说明密钥是使用了其权限还是[直通模式](guide:topic.passThrough)。
+- {{label:audit.rowMesa}} 在 MESA 警告智能体但允许操作运行时显示 {{label:mesa.modeAdvisory}}。
+- {{label:audit.rowIp}} 是调用方的 IP 地址，或发起调用的 Phoenix 功能，例如 {{label:agentchat.title}}。
+- {{label:audit.colAccessKey}} 显示密钥的当前名称，即使此后已重命名。
 
 日志一次加载 100 个条目；选择 **{{label:common.loadMore}}** 加载更多。按最新优先之外的任何顺序排序，只会对已加载的条目排序。
 

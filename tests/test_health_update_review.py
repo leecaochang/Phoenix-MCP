@@ -52,7 +52,8 @@ def _home(hass: HomeAssistant, entities: dict[str, UpdateEntity]) -> None:
 def _data(account: str | None = None, reviews: dict | None = None):
     store = HealthStore()
     store.update_reviews = dict(reviews or {})
-    settings = SimpleNamespace(decision_provider_id=account, decision_request_budget=10, decision_timeout_ms=5000)
+    settings = SimpleNamespace(decision_provider_id=account, decision_request_budget=10, decision_timeout_ms=5000,
+                               kill_switch=False)
     return SimpleNamespace(health_store=store, store=SimpleNamespace(get_settings=lambda: settings), decision_budget=None)
 
 

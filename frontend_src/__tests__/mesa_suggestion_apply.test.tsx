@@ -31,7 +31,7 @@ const refresh = () => {
   fireEvent.click(profilesWindow().getByRole("button", { name: "MESA Actions" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "Rescan" }));
 };
-const ADVISORY = "This is advisory only; no action is required.";
+const ADVISORY = "This is advisory only. No action is required.";
 
 it.each(["entity", "domain"] as const)("does not replace a %s profile created after the suggestion loaded", async (scope) => {
   const subject = scope === "entity" ? "lock.front" : "lock";

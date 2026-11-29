@@ -1,7 +1,7 @@
 ---
 { "id": "topic.adminApiApprovals", "title": "Approval and Change Endpoints", "parent": "topic.adminApi", "order": 20, "keywords": ["approvals API", "approve", "reject", "cancel", "versions", "rollback", "undo", "recovery", "Needs Attention", "card catalog"], "sectionKeywords": { "approvals": ["pending", "approval_id", "PendingApproval"], "list-approvals": ["in_progress", "status filter", "access_key_id"], "approve": ["approvalExecutionInterrupted", "approvalProcessing", "killSwitchEngaged", "approvalCapabilityDenied", "approvalAccessKeyInactive", "execution_failed", "refused_before_write"], "batch-approve": ["approval_ids", "continue_on_failure", "failures", "batch", "applied", "remaining", "approve all"], "reject": ["reason", "closure_reason"], "cancel": ["DELETE", "admin_cancelled"], "claims": ["phoenix_mcp_approval_claimed", "phoenix_mcp_approval_resolved", "claim", "event"], "history": ["versions", "resource_type", "resource_id", "truncated"], "read-version": ["restore_refusals", "restore_active_content", "yaml_tags", "audit_only", "template_incompatible", "entity_missing"], "restore-version": ["expected_latest_id", "stale_version", "restore_unverified", "rollback", "side"], "attention": ["attention", "unknown outcome", "checked_outcome", "calendar"], "recovery": ["config-recovery", "safety copy", "snapshot", "phase"], "recovery-action": ["inspect", "reviewed", "delete", "recoveryBlocked"], "recovery-restore": ["isError", "recoveryManualOnly", "zigbee"], "card-catalog": ["custom cards", "harvest", "resource_fingerprint", "stub_config"] }, "covers": ["custom_components/phoenix_mcp/admin/approvals.py", "custom_components/phoenix_mcp/approvals.py", "custom_components/phoenix_mcp/config_recovery.py"] }
 ---
-These endpoints handle what agents ask you to approve and the changes they make. They cover approvals, configuration history, recovery records, Needs Attention, and the dashboard card catalog. Signing in, the error body, and request bodies work as described in [Admin API](guide:topic.adminApi).
+Use these endpoints for approvals, configuration history, recovery records, {{label:attention.title}}, and the dashboard card catalog. For signing in, the error body, and request bodies, see [Admin API](guide:topic.adminApi).
 
 Related: [Errors](guide:topic.adminApi#errors), [Request bodies](guide:topic.adminApi#bodies), [How an Approval Works](guide:topic.approvalLifecycle), [What Changes Records](guide:topic.configurationHistory)
 
@@ -29,14 +29,14 @@ Use these to review, approve, reject, or cancel the actions agents are waiting o
 | `created_at`, `expires_at`, `resolved_at` | When it was asked, when it expires, and when it ended. |
 | `approved_by_user_id`, `approved_at` | Who approved it, and when. |
 | `closure_reason` | Why it ended without running, or why its run failed. See the list after this table. |
-| `result` | The tool's result after an approve. |
+| `result` | The tool's result after approval. |
 | `request_id`, `client_ip` | The agent request that asked. |
 | `oauth_app` | `name` and `host` of the app whose OAuth sign-in asked, or `null` for a request sent with the key itself. |
 | `provider`, `model` | The provider type and model of the Phoenix AI model that asked, or `null` for any other request. |
 | `household_request`, `ha_user_id` | The household request flag, and the Home Assistant user behind the request. |
-| `execution_started_at` | When an approve started running the action. |
+| `execution_started_at` | When the approved action started running. |
 
-`closure_reason` is your own reason for a reject, or one of these values:
+`closure_reason` is your own reason for a rejection, or one of these values:
 
 ```text
 access_key_inactive        capability_denied
@@ -65,7 +65,9 @@ Lists approvals, newest first.
 | `limit` | query, integer | Default 50, at most 500. A larger value counts as 500. |
 | `offset` | query, integer | Default 0. |
 
-The response is `{ approvals, total, in_progress, limit, offset }`. Each item in `approvals` is the record plus `in_progress`. It's `true` while Phoenix carries out the approved action. If that run never reports back, it stays `true` until Phoenix closes the run. Don't act on that approval, even when its status is still `pending`.
+The response is `{ approvals, total, in_progress, limit, offset }`, and each item in `approvals` is the record plus `in_progress`.
+
+That flag is `true` while Phoenix carries out the approved action. If the action never reports back, the flag stays `true` until Phoenix closes the approval. Don't act on an approval with `in_progress: true`, even if its status is still `pending`.
 
 The top-level `in_progress` counts how many of the `total` approvals are already running. The {{label:shell.tabApprovals}} count on the toolbar is `total` minus those. A request leaves that count as soon as you approve it.
 
@@ -81,9 +83,11 @@ Returns the approval record plus `in_progress`, as in [List approvals](guide:#li
 
 ### Approve {#approve}
 
-Approves the approval and runs the held action as the agent asked it. The endpoint takes no body and ignores any you send.
+Approves a pending request and runs the held action as the agent asked. The endpoint takes no body and ignores any you send.
 
-Phoenix checks the approval in the order of the error table in this section. Before running anything, it saves an execution marker to disk. If a run reaches the action and never reports back, that marker stays, and every later approve, reject, or cancel answers `409`.
+Phoenix checks the approval in the order of the error table. Before it runs anything, it saves an execution marker to disk. The rows after `approvalRecordFailed` cover what can go wrong once the marker is saved.
+
+If a run reaches the action and never reports back, that marker stays. Until Phoenix closes the approval, every later approve, reject, or cancel call answers `409`.
 
 If the client disconnects, the action still finishes. Read the outcome from the record or the `phoenix_mcp_approval_resolved` event.
 
@@ -101,25 +105,25 @@ The response is `200` with the updated record:
 |---|---|---|---|
 | 409 | `conflict` | `adminError.approvalWipeInProgress` | Phoenix data is being deleted. |
 | 404 | `not_found` | `adminError.approvalNotFound` | No approval has this ID, or it disappeared while running. |
-| 409 | `conflict` | `adminError.approvalProcessing` | Another approve is running it now. |
-| 409 | `conflict` | `adminError.approvalExecutionInterrupted` | An earlier approve reached the action and never reported back. Check the result before doing anything else. |
+| 409 | `conflict` | `adminError.approvalProcessing` | Another approve call is running it now. |
+| 409 | `conflict` | `adminError.approvalExecutionInterrupted` | An earlier approve call reached the action and never reported back. Check the result before doing anything else. |
 | 409 | `conflict` | `adminError.approvalExpired` | It was past `expires_at`, so this call closed it as `expired`. Nothing ran. |
-| 409 | `conflict` | `adminError.approvalAlreadyResolved` | Another request finished it first. |
 | 404 | `not_found` | `adminError.approvalAccessKeyInactive` | The access key is no longer active. Phoenix closes the approval as `cancelled`, reason `access_key_inactive`. |
-| 404 | `not_found` | `adminError.approvalCredentialEnded` | The key was rotated since an app's request, or the OAuth sign-in that asked has ended. Phoenix closes the approval as `cancelled`, reason `access_key_rotated` or `oauth_sign_in_ended`. |
 | 409 | `conflict` | `adminError.approvalHealthEnding` | Your Health access ends too soon for this fix to finish. Phoenix closes the approval as `cancelled`, reason `health_grant_ending`. Nothing ran. |
-| 403 | `forbidden` | `adminError.approvalCapabilityDenied` | The capability is now set to Deny for this key. Phoenix closes the approval as `failed`, reason `capability_denied`. |
+| 404 | `not_found` | `adminError.approvalCredentialEnded` | The key was rotated after the request arrived, or the OAuth sign-in that asked has ended. Phoenix closes the approval as `cancelled`, reason `access_key_rotated` or `oauth_sign_in_ended`. |
+| 403 | `forbidden` | `adminError.approvalCapabilityDenied` | The capability is now set to {{label:caps.modeDeny}} for this key. Phoenix closes the approval as `failed`, reason `capability_denied`. |
 | 503 | `service_unavailable` | `adminError.killSwitchEngaged` | The kill switch is on. Phoenix closes the approval as `cancelled`, reason `kill_switch`. |
 | 503 | `service_unavailable` | `adminError.approvalRecordFailed` | Phoenix couldn't save the execution marker. Nothing ran and the approval is still pending. |
 | 400 | `invalid_request` | `adminError.approvalExecutorMissing` | Phoenix has no way to run this tool. Nothing ran. |
-| 500 | `internal_error` | `adminError.approvalExecutionUncertain` | The run raised an error. Phoenix closes the approval as `failed`, reason `execution_interrupted`, and won't offer it again. |
-| 500 | `internal_error` | `adminError.approvalOutcomeNotSaved` | The action finished, but Phoenix couldn't save its result. Phoenix won't offer the approval again and later closes it as `failed`, reason `execution_interrupted`. Its `approval/executed` or `approval/failed` audit row, with `finalization: "not_saved"`, says what happened. |
+| 500 | `internal_error` | `adminError.approvalExecutionUncertain` | The run raised an error. Phoenix closes the approval as `failed`, reason `execution_interrupted`, and you can't approve it again. |
+| 500 | `internal_error` | `adminError.approvalOutcomeNotSaved` | The action finished, but Phoenix couldn't save its result. You can't approve it again, and Phoenix later closes it as `failed`, reason `execution_interrupted`. Its `approval/executed` or `approval/failed` entry in the audit log, with `finalization: "not_saved"`, says what happened. |
+| 409 | `conflict` | `adminError.approvalAlreadyResolved` | The run finished, but the approval had already ended with another status. |
 
-Five of those errors sound temporary but close the approval for good: `approvalAccessKeyInactive`, `approvalCredentialEnded`, `approvalCapabilityDenied`, `killSwitchEngaged`, and `approvalHealthEnding`. Fixing the condition afterwards doesn't bring it back.
+Five of those errors sound temporary but close the approval for good: `approvalAccessKeyInactive`, `approvalHealthEnding`, `approvalCredentialEnded`, `approvalCapabilityDenied`, and `killSwitchEngaged`. Fixing the condition afterward doesn't bring it back.
 
 ### Approve several {#batch-approve}
 
-Approves several approvals in order, one at a time, through the same steps as a single approve. The batch stops at the first approval that doesn't come back as `200` with `status: "approved"`. If the client disconnects, the running approval finishes and the rest stay pending.
+Approves a list of requests in order, one at a time, with the same steps as [Approve](guide:#approve). Unless `continue_on_failure` is `true`, the batch stops at the first approval that doesn't come back as `200` with `status: "approved"`. If the client disconnects, the running approval finishes and the rest stay pending.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -143,13 +147,14 @@ A valid request always answers `200`:
 }
 ```
 
-- `applied` lists the approvals that ran. An approval that was already approved counts as applied.
-- `failed` is `null` when every approval ran. Its `status` is that item's HTTP status. Its `error` is the item's error code, else its `closure_reason`, else `"failed"`.
+- `applied` lists the approvals that ran successfully. An approval that was already approved counts as applied.
+- `failed` is `null` when every approval applied. Otherwise, it describes the first approval that didn't apply.
+- In `failed`, `status` is the HTTP status and `error` is the error code. Without a code, `error` is the `closure_reason`, or else `"failed"`.
 - `failed` carries `message_key` and `message_params` when the item's error had them.
 - `remaining` lists the IDs the batch didn't try. If `continue_on_failure` is `true`, it's empty.
-- `failures` appears only when `continue_on_failure` is `true`. It lists every approval that didn't run, in the same shape as `failed`. Its first item is `failed`.
+- `failures` appears only when `continue_on_failure` is `true`. It lists every approval that didn't apply, in the same shape as `failed`, which is also its first item.
 
-The batch adds one audit log entry, not one per approval.
+Each approval the batch tries adds its usual audit log entries, and the batch adds one `approval/batch_approve` entry with the counts.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
@@ -174,20 +179,20 @@ Rejecting a recovery review also records that you checked it. If the recovery re
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.approvalReasonString` | `reason` isn't a string. |
 | 404 | `not_found` | `adminError.approvalNotFound` | No approval has this ID. |
-| 409 | `conflict` | `adminError.approvalProcessing` | An approve is running it now. |
-| 409 | `conflict` | `adminError.approvalExecutionInterrupted` | An earlier approve reached the action and never reported back. Check the result first. |
+| 409 | `conflict` | `adminError.approvalProcessing` | An approve call is running it now. |
+| 409 | `conflict` | `adminError.approvalExecutionInterrupted` | An earlier approve call reached the action and never reported back. Check the result first. |
 
 ### Cancel {#cancel}
 
-Cancels a pending approval. It works like reject, with `status: "cancelled"` and `closure_reason: "admin_cancelled"`. Send no body.
+Cancels a pending approval. It ends with `status: "cancelled"` and `closure_reason: "admin_cancelled"`. Send no body.
 
-The response, and the handling of ended and overdue approvals, match [Reject](guide:#reject). The errors are the same except `approvalReasonString`.
+The response matches [Reject](guide:#reject), and so does what happens to ended and overdue approvals. The errors are the same except `approvalReasonString`. Cancelling a recovery review doesn't record that you checked it.
 
 ### Claims and events {#claims}
 
 Phoenix fires two events on Home Assistant's event bus, so a script can follow approvals without polling:
 
-- `phoenix_mcp_approval_claimed` fires with `claimed: true` when an approve takes the approval, before the action runs. Data: `approval_id`, `claimed`, `timestamp`.
+- `phoenix_mcp_approval_claimed` fires with `claimed: true` when an approve call claims the approval, before the action runs. Data: `approval_id`, `claimed`, `timestamp`.
 - It fires again with `claimed: false` if a failure before the run leaves the approval pending.
 - `phoenix_mcp_approval_resolved` fires whenever an approval reaches a final status. Data: `approval_id`, `access_key_id`, `access_key_name`, `tool_name`, `status`, `closure_reason`, `approved_by_user_id`, `timestamp`.
 
@@ -281,7 +286,7 @@ The response is `200` with `{ "restored": true, version_id, resource_type, resou
 | 404 | `not_found` | `adminError.versionNotFound` | No version has this ID. |
 | 400 | `invalid_request` | `adminError.restoreSideInvalid` | `side` is something other than `"before"` or `"after"`. |
 | 400 | `invalid_request` | `adminError.stringOrNull` | `expected_latest_id` isn't a string or null. `message_params.field` is `expected_latest_id`. |
-| 409 | `stale_version` | `adminError.restoreStale` | `expected_latest_id` isn't the newest version any more. Nothing was applied. |
+| 409 | `stale_version` | `adminError.restoreStale` | `expected_latest_id` is no longer the ID of the newest version. Nothing was applied. |
 | 500 | `internal_error` | `adminError.restoreFailed` | The restore raised an error. |
 | 409 | `restore_unverified` | `adminError.restoreUnverified` | Phoenix sent the restore, but reading the resource back doesn't match. It might be partly applied, so check before you retry. |
 | 400 | `invalid_request` | `adminError.restoreNoConfigSide` | That side holds no configuration to restore. |
@@ -290,7 +295,7 @@ The response is `200` with `{ "restored": true, version_id, resource_type, resou
 | 400 | `invalid_request` | `adminError.restoreToolReported` | The restore tool refused for another reason. `message_params.detail` holds its own English text. |
 | 400 | `invalid_request` | `adminError.restoreNotApplicable` | The restore couldn't be applied to the current configuration. |
 
-## Needs Attention {#attention}
+## {{label:attention.title}} {#attention}
 
 ```
 GET    /api/phoenix-mcp/admin/attention
@@ -299,7 +304,7 @@ POST   /api/phoenix-mcp/admin/attention/{kind}/{record_id}
 
 Use these to find agent and calendar actions whose outcome Phoenix doesn't know, and to mark them checked once you have looked.
 
-Related: [Needs Attention](guide:window.attention)
+Related: [{{label:attention.title}}](guide:window.attention)
 
 ### List items {#attention-items}
 
@@ -316,7 +321,7 @@ When a request wrote to a calendar, its calendar item replaces the agent item fo
 
 ### Mark an action checked {#attention-review}
 
-Records that you checked the outcome of one agent or calendar action. Use the item's `kind` and `id` in the path. Phoenix saves only your review. It doesn't run the action again or undo it.
+Records that you checked the outcome of one agent or calendar action. Put the item's `kind` and `id` in the path. Phoenix saves only your review, without running the action again or undoing it.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -420,7 +425,7 @@ The card catalog lists the custom dashboard cards a browser found. The panel sen
 
 ### Read the catalog {#read-catalog}
 
-The response is `{ harvested, entries, harvested_at, resource_count, failed_imports, resource_fingerprint }`. `harvested` stays `false` until a browser has reported. That isn't the same as having no custom cards.
+The response is `{ harvested, entries, harvested_at, resource_count, failed_imports, resource_fingerprint }`. `harvested` stays `false` until a browser reports. That isn't the same as having no custom cards.
 
 Each item in `entries` has `type`, `name`, `description`, `documentation_url`, `preview`, `available`, `has_visual_editor`, `stub_config`, and `source`. `source` is `picker` or `element`.
 
@@ -430,15 +435,13 @@ Replaces the whole catalog with what a browser found.
 
 | Field | Type | Notes |
 |---|---|---|
-| `entries` | array | Required. At most 500 entries are kept, one per `type`. A `type` is at most 120 characters. A `stub_config` over 2,000 bytes is dropped. |
+| `entries` | array | Required. Phoenix keeps at most 500 entries, one per `type`. It cuts a `type` to 120 characters and drops a `stub_config` over 2,000 bytes. |
 | `resource_count` | number | Optional. How many dashboard resources the browser saw. |
-| `failed_imports` | array of `{ url, error }` | Optional. At most 50 are kept. |
+| `failed_imports` | array of `{ url, error }` | Optional. Phoenix keeps at most 50. |
 
 Phoenix cleans every field and skips bad entries instead of failing. It reads the dashboard resources itself and stores `resource_fingerprint`, a SHA-256 over their types and URLs. The fingerprint is `null` when Phoenix can't read them.
 
 The response is `{ harvested, harvested_at, cards, available, failed_imports }`. The last three are counts.
-
-The panel reports at most once every 10 minutes per browser and panel version. It skips the report when it found no resources and no cards, and reports again only when more cards appear.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|

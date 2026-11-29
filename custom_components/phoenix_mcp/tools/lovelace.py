@@ -14,6 +14,7 @@ the dispatcher.
 from __future__ import annotations
 
 import copy
+import html
 import json
 import logging
 import re
@@ -549,15 +550,33 @@ async def _card_warnings(payload: Any, data: PhoenixData, hass: HomeAssistant) -
 # templates of button-card and its kin ([[[ ]]]).
 _TEMPLATE_MARKERS = (("{{", "{{ }}"), ("{%", "{% %}"), ("[[[", "[[[ ]]]"))
 # An absolute or protocol-relative URL, which a viewer's browser fetches or follows; a relative
-# path stays on Home Assistant itself. javascript: runs where it is followed. A web scheme with
-# no slashes (http:host) leaves the page when its scheme differs from the page's own. Matched
-# after _URL_SPELLING, as a browser reads a URL.
+# path stays on Home Assistant itself. javascript: (and vbscript:) runs where it is followed. A
+# web scheme with no slashes (http:host) leaves the page when its scheme differs from the page's
+# own. A data: URL carries its own page or file, so a frame runs what it holds; it is named only
+# in a data URL's shape, a media type or none and then ";" or ",", so "Data: 5" stays text.
+# Matched after _URL_SPELLING, as a browser reads a URL.
 _ACTIVE_URL_RE = re.compile(
-    r"(?i)(?:\b[a-z][a-z0-9+.-]*:)?//[^\s/'\"<>()\[\]{}|\\^`]+|\bjavascript:|\b(?:https?|wss?|ftp):(?!//)[^\s'\"<>]+")
+    # A scheme starts where no scheme character precedes it, which keeps the search linear.
+    r"(?i)(?:(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:)?//[^\s/'\"<>()\[\]{}|\\^`]+|\b(?:javascript|vbscript):"
+    r"|\b(?:https?|wss?|ftp):(?!//)[^\s'\"<>]+"
+    r"|\bdata:(?: *(?:application|audio|font|image|message|model|multipart|text|video)/[a-z0-9!#$&^_.+-]+ *)?[;,]")
 # A browser drops tab, newline and the other C0 controls inside a URL and reads a backslash as a
 # slash, so java<TAB>script: and /\host are javascript: and //host to it.
 _URL_SPELLING = {**{code: None for code in range(32)}, ord("\\"): "/"}
+# HTML character references, as in a link or image inside a card's Markdown or HTML, are decoded
+# before matching. Leading zeros are dropped and a longer number than any character has stands
+# for the replacement character, as a browser reads it: Python refuses to convert huge numbers.
+_REFERENCE_ZEROS = re.compile(r"&#(?:0+(?=[0-9])|([xX])0+(?=[0-9a-fA-F]))")
+_REFERENCE_OVERLONG = re.compile(r"&#(?:[xX][0-9a-fA-F]{9,}|[0-9]{9,});?")
 _ACTIVE_CONTENT_SHOWN = 10
+
+
+def _url_text(text: str) -> str:
+    """A string as a browser would read a URL written in it."""
+    if "&" in text:
+        text = _REFERENCE_ZEROS.sub(lambda match: "&#" + (match.group(1) or ""), text)
+        text = html.unescape(_REFERENCE_OVERLONG.sub("�", text))
+    return text.translate(_URL_SPELLING)
 
 
 def _active_items(layout: Any) -> set[tuple[str, str]]:
@@ -580,7 +599,7 @@ def _active_items(layout: Any) -> set[tuple[str, str]]:
             for marker, label in _TEMPLATE_MARKERS:
                 if marker in node:
                     found.add((label, node))
-            for match in _ACTIVE_URL_RE.finditer(node.translate(_URL_SPELLING)):
+            for match in _ACTIVE_URL_RE.finditer(_url_text(node)):
                 found.add((match.group(0)[:100], node))
     return found
 

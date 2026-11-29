@@ -5,23 +5,25 @@
 
 能力决定智能体可以做哪类事情。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)决定它可以对哪些设备和实体做。
 
-## 拒绝访问、允许和确认 {#modes}
+## {{label:caps.modeDeny}}、{{label:caps.modeAllow}}和{{label:caps.modeConfirm}} {#modes}
 
 - **{{label:caps.modeDeny}}**：智能体不能使用这些工具。它们不会提供给智能体，除非开启了{{label:accessKeys.announceAllLabel}}。
 - **{{label:caps.modeAllow}}**：智能体可以自由使用它们。
-- **{{label:caps.modeConfirm}}**：更改会在[审批](guide:workspace.approvals)中等待你决定。使用同一能力的读取会直接运行。
+- **{{label:caps.modeConfirm}}**：更改会在[{{label:shell.tabApprovals}}](guide:workspace.approvals)中等待你决定。使用同一能力的读取会直接运行。
 
-{{label:caps.tierRead}}和{{label:caps.tierEveryday}}只能设为{{label:caps.modeDeny}}或{{label:caps.modeAllow}}。它们的 **{{label:caps.modeConfirm}}** 按钮为灰色。
+{{label:caps.tierRead}}和{{label:caps.tierEveryday}}只能设为{{label:caps.modeDeny}}或{{label:caps.modeAllow}}。它们的{{label:caps.modeConfirm}}按钮为灰色。
 
 更改会立即生效。放宽能力会让智能体继续。收紧能力会拒绝智能体已在进行的请求。你批准请求时，Phoenix 会再次检查能力。如果现在为{{label:caps.modeDeny}}，请求会失败。
 
-相关：[同步等待审批](guide:window.keySettings#inline-wait)、[直通模式会开放什么](guide:topic.passThrough)
+相关：[{{label:accessKeys.inlineWaitLabel}}](guide:window.keySettings#inline-wait)、[直通模式会开放什么](guide:topic.passThrough)
 
 ## {{label:caps.tierRead}} {#reads}
 
 ### {{label:caps.cap_config_read.label}} {#config-read}
 
-读取 Home Assistant 的配置、能源设置、太阳能预测、蓝图和 MESA 策略。直通模式允许它。
+读取 Home Assistant 的设置（例如版本和单位制），以及能源设置、太阳能预测、蓝图和 MESA 策略。读取到的设置不包含精确坐标、网址和文件路径。
+
+智能体还可以等待实体发生变化、查看 Assist 如何理解一句话，以及测试触发器或条件。这些功能只涉及密钥可以读取的实体。直通模式允许它。
 
 {{tools:cap_config_read}}
 
@@ -35,7 +37,7 @@
 
 ### {{label:caps.cap_template_render.label}} {#template-render}
 
-渲染 Home Assistant 模板。直通模式允许它。
+渲染 Home Assistant 模板，让智能体可以计算数值，或在使用模板前先试一试。模板只能读取密钥可以读取的实体，`area_entities()` 之类的函数不返回任何内容。直通模式允许它。
 
 {{tools:cap_template_render}}
 
@@ -49,19 +51,19 @@
 
 ### {{label:caps.cap_search.label}} {#search}
 
-搜索实体，并描述区域、实体、关系和可用操作，包括试运行。每个角色和直通模式都允许它。
+在密钥可访问的范围内搜索并描述实体、区域、关系和可用操作，包括试运行。每个角色和直通模式都允许它。
 
 {{tools:cap_search}}
 
 ### {{label:caps.cap_registry_read.label}} {#registry-read}
 
-列出区域、楼层、地点、设备、自动化、脚本、场景、辅助元素和标签。每个角色和直通模式都允许它。
+列出区域、楼层、地点、设备、自动化、脚本、场景、辅助元素和标签，智能体由此查到它们的名称和 ID。每个角色和直通模式都允许它。
 
 {{tools:cap_registry_read}}
 
 ### {{label:caps.cap_traces.label}} {#traces}
 
-读取自动化跟踪。直通模式允许它。
+读取自动化和脚本的运行跟踪，智能体要靠它查明某次运行为什么失败或没有运行。它只涵盖密钥可以读取的自动化和脚本，并隐藏密钥无法读取的任何实体的值。直通模式允许它。
 
 {{tools:cap_traces}}
 
@@ -75,7 +77,7 @@
 
 ### {{label:caps.cap_filesystem.label}} {#filesystem}
 
-读取 www、themes 和 custom_templates 文件夹中的文件。直通模式不允许它。
+读取 www、themes 和 custom_templates 文件夹中的文本文件，例如自定义卡片的代码或主题。对于处理仪表盘或模板的智能体，请设为{{label:caps.modeAllow}}。直通模式不允许它。
 
 {{tools:cap_filesystem}}
 
@@ -83,7 +85,7 @@
 
 ### {{label:caps.cap_broadcast.label}} {#broadcast}
 
-通过 Assist 卫星设备播报消息、在其上发起对话，并在音箱上播放通知和语音文本。密钥还需要对音箱有 W。普通播放只需要 W。直通模式允许它。
+通过 Assist 卫星设备播报消息、在其上发起对话，并在音箱上播放通知和语音文本。密钥还需要对音箱有 {{label:perms.letterGreen}}。普通播放只需要 {{label:perms.letterGreen}}。直通模式允许它。
 
 {{tools:cap_broadcast}}
 
@@ -105,19 +107,23 @@
 
 ### {{label:caps.cap_automation_write.label}} {#automation-write}
 
-读取、创建、编辑和删除自动化。添加运行代码或触及主机的调用时，始终需要您审批，即使设为{{label:caps.modeAllow}}也一样。重启、更新、模板化的动作名称和蓝图也是如此。
+读取、创建、编辑和删除自动化。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)不限制它们，因此自动化可以操作密钥无法访问的实体。
+
+有些添加始终需要您审批，即使设为{{label:caps.modeAllow}}也一样。它们是蓝图、模板化的动作名称、重启或更新，以及运行代码或触及主机的调用。
 
 {{tools:cap_automation_write}}
 
 ### {{label:caps.cap_script_write.label}} {#script-write}
 
-读取、创建、编辑和删除脚本。自动化的审批规则同样适用于此。Phoenix 会拒绝蓝图中除 `!input` 以外的 YAML 标签，例如 `!include` 或 `!env_var`，因为它们会读取主机上的文件和环境变量。
+读取、创建、编辑和删除脚本。与自动化一样，脚本可以操作密钥无法访问的实体，并适用相同的审批规则。
 
 {{tools:cap_script_write}}
 
 ### {{label:caps.cap_blueprint_write.label}} {#blueprint-write}
 
-创建、编辑和删除蓝图。写入蓝图还需要匹配的自动化或脚本能力：任一为{{label:caps.modeDeny}}，Phoenix 就会拒绝它。任一为{{label:caps.modeConfirm}}，写入就会等待你的审批。自动化的审批规则同样适用于此。
+创建、编辑和删除蓝图。要写入蓝图，密钥还需要按蓝图类型拥有{{label:caps.cap_automation_write.label}}或{{label:caps.cap_script_write.label}}。如果该能力或{{label:caps.cap_blueprint_write.label}}为{{label:caps.modeDeny}}，Phoenix 就会拒绝写入。任一为{{label:caps.modeConfirm}}，写入就会等待你的审批。
+
+自动化的审批规则同样适用于此。Phoenix 会拒绝蓝图中除 `!input` 以外的 YAML 标签，例如 `!include` 或 `!env_var`，因为它们会读取主机上的文件和环境变量。
 
 {{tools:cap_blueprint_write}}
 
@@ -129,13 +135,15 @@
 
 ### {{label:caps.cap_helper_write.label}} {#helper-write}
 
-创建、编辑和删除辅助元素，并更改其设置。
+创建、编辑和删除辅助元素（例如输入类辅助元素、计时器、地点和模板辅助元素），并更改其设置。{{label:accessKeys.permissionsTree}}不限制智能体编辑或删除哪些输入类、计数器、计时器或时间表辅助元素。
+
+地点、NFC 标签和人员需要 {{label:perms.letterGreen}}，辅助元素设置中使用的每个实体也一样。删除模板辅助元素还需要{{label:caps.cap_integration_write.label}}。
 
 {{tools:cap_helper_write}}
 
 ### {{label:caps.cap_calendar_write.label}} {#calendar-write}
 
-创建、更改和删除日历事件。
+在密钥拥有 {{label:perms.letterGreen}} 的日历上创建、更改和删除事件，前提是该日历所属的集成支持。已删除的事件无法恢复。
 
 {{tools:cap_calendar_write}}
 
@@ -145,7 +153,7 @@
 
 控制锁、警报控制面板、卷帘和阀门，无论通过它们自身的操作，还是其他会作用到它们的操作。`zwave_js.set_value` 这类原始设备命令始终需要它，设备上有这些实体时，其 ESPHome 操作也需要。
 
-智能体还需要在{{label:accessKeys.permissionsTree}}中对它们有 W。原始命令或 ESPHome 操作需要对其设备能操作的一切拥有 W，包括按钮。更改 Zigbee 设备的无线电工具也需要{{label:caps.cap_physical_control.label}}。
+智能体还需要在{{label:accessKeys.permissionsTree}}中对它们有 {{label:perms.letterGreen}}。原始命令或 ESPHome 操作需要对其设备能操作的一切拥有 {{label:perms.letterGreen}}，包括按钮。更改 Zigbee 设备的无线电工具也需要{{label:caps.cap_physical_control.label}}。
 
 创建或编辑包含这些实体的场景也需要此能力。
 
@@ -163,17 +171,25 @@
 
 审批请求会像 Home Assistant 的安装对话框一样，显示该更新的发行说明或其链接。在 Home Assistant 2026.12 或更高版本中，审批还会显示集成要求在安装前完成的步骤，例如唤醒处于休眠的电池设备。
 
+发行链接旁会注明它打开的网站。Phoenix 会省略任何不是普通网页地址的内容，包括带有用户名的地址。
+
 {{tools:cap_restart}}
 
 ### {{label:caps.cap_log_control.label}} {#log-control}
 
-更改集成的日志级别。它还需要 {{label:caps.cap_log_read.label}}。没有角色允许它。
+更改某个集成写入日志的详细程度，对整个 Home Assistant 生效。详细日志会占用磁盘空间，还可能记录敏感数据。
+
+更改可以持续到下次重启、保留过一次重启，或一直保留到有人清除它。持续到下次重启的更改还可以设 5 到 120 分钟的时限，到时后 Phoenix 会恢复原先的级别。
+
+此能力还需要 {{label:caps.cap_log_read.label}}。没有角色允许它。
 
 {{tools:cap_log_control}}
 
 ### {{label:caps.cap_integration_write.label}} {#integration-write}
 
-添加、更改、启用、禁用、重新加载和移除集成，并移除设备。
+更改集成的名称和选项、启用和禁用集成、重新加载和移除集成，并移除设备。
+
+更改集成时，密钥需要对该集成拥有的所有内容有 {{label:perms.letterGreen}}，移除设备时则需要对该设备有 {{label:perms.letterGreen}}。请仔细核对每一次移除。{{label:shell.tabChanges}}可以还原已移除的模板辅助元素，但无法还原其他移除。
 
 {{tools:cap_integration_write}}
 
@@ -187,7 +203,9 @@
 
 读取和更改仪表盘。没有它，智能体也无法读取仪表盘。
 
-卡片会以打开仪表盘的人的权限运行。因此，添加模板、添加或更改任何自定义卡片，或添加来自其他网站的图片或链接的更改，即使设为{{label:caps.modeAllow}}也会等待你的批准。智能体还原早先的布局并带回此类卡片时也是如此。
+卡片会以打开仪表盘的人的权限运行。因此，有些更改即使设为{{label:caps.modeAllow}}也会等待你的批准。
+
+这些更改会添加模板，或添加、更改任何自定义卡片。添加来自其他网站的图片或链接，或添加脚本链接、data 链接的更改也一样。智能体还原早先的布局并带回此类卡片时也是如此。
 
 把仅限管理员的仪表盘设为所有人可见，也会等待你的批准。
 
@@ -199,7 +217,7 @@ Phoenix 会先试运行仪表盘更改中的新模板。如果某个模板崩溃
 
 ### {{label:caps.cap_registry_write.label}} {#registry-write}
 
-重命名实体，更改其区域、设备、标签和类别，并删除它们。实体的 ID 可以在其域内更改。使用 `recorder.purge_entities` 清除实体的历史记录也需要此能力。
+重命名实体，更改其区域、设备、标签和类别，并删除它们。它还可以编辑设备，并管理区域、楼层、标签和类别。实体的 ID 可以在其域内更改。使用 `recorder.purge_entities` 清除实体的历史记录也需要此能力。
 
 {{tools:cap_registry_write}}
 
@@ -211,13 +229,13 @@ Phoenix 会先试运行仪表盘更改中的新模板。如果某个模板崩溃
 
 ### {{label:caps.cap_energy_write.label}} {#energy-write}
 
-更改能源仪表盘的设置。
+更改能源仪表盘的电网、太阳能、电池、燃气和水来源、它们的价格，以及单个设备。智能体一次更改一项，它添加的实体必须是密钥可以读取的。可在{{label:shell.tabChanges}}中还原早先的设置。
 
 {{tools:cap_energy_write}}
 
 ### {{label:caps.cap_statistics_write.label}} {#statistics-write}
 
-修复 Recorder 统计数据，也就是能源仪表盘和历史图表读取的数据。电表更换或重置后，智能体会调整总和。当 Home Assistant 报告某项统计数据有问题时，智能体还会删除它，或让它改用实体的新单位。实体已不存在的统计数据需要直通访问密钥。
+修复 Recorder 统计数据，也就是能源仪表盘和历史图表读取的数据。电表更换或重置后，智能体可以调整总和。当 Home Assistant 报告某项统计数据有问题时，智能体还可以删除它，或让它改用实体的新单位。实体已不存在的统计数据需要直通访问密钥。
 
 任何修复都可以在{{label:shell.tabChanges}}中还原。Phoenix 会把已删除统计数据的每小时数值作为安全副本保留最多 30 天。
 
@@ -239,15 +257,15 @@ Phoenix 会先试运行仪表盘更改中的新模板。如果某个模板崩溃
 
 ### {{label:caps.cap_backup.label}} {#backup}
 
-列出和创建备份。
+列出备份并创建新备份，备份内容和加密方式沿用 Home Assistant 的备份设置。智能体无法恢复备份，请在 Home Assistant 中恢复。
 
 {{tools:cap_backup}}
 
 ### {{label:caps.cap_dashboard_resources.label}} {#dashboard-resources}
 
-添加和更改仪表盘资源，即自定义卡片加载的 JavaScript 文件。每次更改都需要您审批，因此没有{{label:caps.modeAllow}}选项。文件必须来自 `/local/` 或 `/hacsfiles/`。Phoenix 只更改它自己添加的资源。
+添加、更改和移除仪表盘资源，即仪表盘加载的 JavaScript 和 CSS 文件，包括自定义卡片。每次更改都需要您审批，因此没有{{label:caps.modeAllow}}选项。文件必须来自 `/local/` 或 `/hacsfiles/`，并且 Phoenix 只更改和移除它自己添加的资源。
 
-每个打开仪表盘的浏览器都会以该用户的 Home Assistant 访问权限运行这些文件。管理员的浏览器打开 Phoenix MCP 面板时也会运行它们，以读取它们添加的自定义卡片。
+每个打开仪表盘的浏览器都会以该用户的 Home Assistant 访问权限运行这些 JavaScript 文件。管理员的浏览器打开 Phoenix MCP 面板时也会运行其中的 JavaScript 模块，面板由此读取它们添加的自定义卡片。
 
 {{tools:cap_dashboard_resources}}
 

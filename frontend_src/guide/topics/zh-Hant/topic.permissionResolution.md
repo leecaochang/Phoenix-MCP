@@ -7,13 +7,13 @@
 
 1. 不存在的實體為 {{label:perms.stateNotFound}}。
 2. Phoenix 自己的實體永遠無法存取。
-3. Home Companion 金鑰只能存取其家用裝置。
+3. {{label:personas.home_companion.label}} 金鑰只能存取其家用裝置。
 4. 直通金鑰可以存取其他所有內容，或者如果你限制了它，只能存取向 Assist 公開的實體。
 5. 否則 Phoenix 會讀取權限樹：實體、其裝置、它所屬的主裝置（如有），然後是它的域。
 
 ## 拒絕存取優先 {#deny}
 
-該鏈中任何位置的 D 都會拒絕存取，即使實體本身設為 W。
+這些層級中任何一級的 D 都會拒絕存取，即使實體本身設為 W。
 
 含有 D 成員的群組也會被拒絕，因為對群組的操作會觸及該成員。在範圍更大的請求中（例如整個分區），Phoenix 會略過該群組，只對其餘實體執行操作。Switch as X 實體算作包含其背後開關的群組。場景、腳本和自動化不算作群組。
 
@@ -37,7 +37,7 @@
 
 ## Assist 和語音智慧體 {#household}
 
-有人對 Assist 或語音智慧體說話時，Phoenix 還會把結果限制為該 Home Assistant 使用者可以看到和控制的內容。
+有人對 Assist 或{{label:settings.voiceCard}}說話時，Phoenix 還會把結果限制為該 Home Assistant 使用者可以看到和控制的內容。
 
 相關：[家用揚聲器可用的能力](guide:topic.tools#household)
 
@@ -47,7 +47,7 @@
 
 ## 權限樹顯示什麼 {#tree-label}
 
-權限樹在每個名稱後顯示依這些規則得出的結果。在 Home Companion 金鑰上，它還會顯示 Home Companion 的限制：它無法存取的裝置顯示 {{label:perms.stateNoAccess}}，感測器上的 W 顯示 {{label:perms.stateRead}}。它不會考慮說話者。
+權限樹在每個名稱後顯示依這些規則得出的結果。在 {{label:personas.home_companion.label}} 金鑰上，它還會顯示 Home Companion 的限制：它無法存取的裝置顯示 {{label:perms.stateNoAccess}}，感測器上的 W 顯示 {{label:perms.stateRead}}。它不會考慮說話者。
 
 ## 透過自動化、腳本和場景控制 {#indirect}
 
@@ -55,7 +55,9 @@
 
 R 用於觸發是安全的：智慧體可以看到這些實體，但無法執行它們。權限樹會用「!」標記這些域。
 
-若要保護觸發器，請為自動化、腳本或場景設定一個設為確認的 MESA 策略。當{{label:settings.mesaModeLabel}}或該策略為{{label:settings.mesaModeEnforced}}時，每次執行都會等待你的核准，無論其操作做什麼。在{{label:settings.mesaModeAdvisory}}下，執行會直接進行。[{{label:mesa.suggestTitle}}](guide:window.mesaSuggestions)會找出會觸及風險裝置的那些。
+若要保護觸發器，請為自動化、腳本或場景設定一個設為{{label:mesa.modeConfirm}}的 MESA 策略。除非{{label:settings.mesaModeLabel}}為{{label:settings.mesaModeOff}}，否則當該模式或該策略為{{label:settings.mesaModeEnforced}}時，智慧體發起的每次執行都會等待你的核准，無論其操作做什麼。在{{label:settings.mesaModeAdvisory}}下，執行會直接進行。
+
+[{{label:mesa.suggestTitle}}](guide:window.mesaSuggestions)會找出會觸及風險裝置的自動化、腳本和場景。
 
 核准只涵蓋智慧體請求的實體及其群組成員。如果群組變更，智慧體必須重新詢問。Phoenix 不會檢查場景或腳本隨後做了什麼。
 

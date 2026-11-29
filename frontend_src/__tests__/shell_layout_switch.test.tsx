@@ -122,4 +122,31 @@ describe("resizing the panel across the phone width", () => {
     resize(1400);
     await waitFor(() => expect(desktopFrame(el)).toHaveAttribute("data-workspace", "accessKeys"));
   });
+
+  it("sends each layout's own record when the width changes before a save is out", async () => {
+    const toolbar = (dock: string) => ({ dock, x: 16, y: 12, collapsed: false, toolsShown: true, mode: "icons" });
+    for (const [env, dock] of [["desktop", "left"], ["mobile", "right"]]) {
+      localStorage.setItem(`phx-ui:u1:${env}`, JSON.stringify({ schema: 1, savedAt: 1, workspaces: {}, toolbar: toolbar(dock), lastWorkspace: "accessKeys" }));
+    }
+    const sets: Array<{ key: string; value: { toolbar?: { dock: string } } }> = [];
+    const connection = {
+      sendMessagePromise: vi.fn(async (message: { type: string; key: string; value?: { toolbar?: { dock: string } } }) => {
+        if (message.type === "frontend/set_user_data") sets.push({ key: message.key, value: message.value! });
+        return undefined;
+      }),
+      // Nothing is stored yet, so each layout's record waits to be sent.
+      subscribeMessage: vi.fn(async (cb: (event: { value: unknown }) => void) => { cb({ value: null }); return () => undefined; }),
+    };
+    const el = document.createElement("phoenix-mcp-panel") as Panel;
+    document.body.appendChild(el);
+    el.hass = { user: { id: "u1" }, connection };
+    await waitFor(() => expect(desktopFrame(el)).not.toBeNull());
+    await waitFor(() => expect(connection.subscribeMessage).toHaveBeenCalled());
+
+    resize(600);
+    await waitFor(() => expect(sets.some((s) => s.key === "phoenix_mcp_ui:desktop")).toBe(true));
+    for (const write of sets.filter((s) => s.key === "phoenix_mcp_ui:desktop")) expect(write.value.toolbar?.dock).toBe("left");
+    expect(JSON.parse(localStorage.getItem("phx-ui:u1:desktop")!).toolbar.dock).toBe("left");
+    expect(JSON.parse(localStorage.getItem("phx-ui:u1:mobile")!).toolbar.dock).toBe("right");
+  });
 });

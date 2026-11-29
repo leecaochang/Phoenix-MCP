@@ -11,7 +11,7 @@
 
 ### {{label:settings.logEnableLabel}} {#log-enable}
 
-記錄稽核條目和對話。關閉它會停止所有記錄；其他日誌設定隨後會顯示為灰色。預設為開啟。
+兩種日誌的總開關。關閉它會停止寫入新條目，其他日誌設定也會顯示為灰色。預設為開啟。
 
 Phoenix 的感測器會繼續計數，通知仍會到達。
 
@@ -23,17 +23,17 @@ Phoenix 的感測器會繼續計數，通知仍會到達。
 
 記錄被拒絕存取、格式錯誤、不受支援或指向不存在內容的請求。MESA 阻止也計在這裡。預設為開啟。
 
-**{{label:settings.logEnableLabel}}** 開啟時，Phoenix 一律會記錄等待核准的請求、你的核准決定，以及在變更可能已執行時中斷的請求。
-
-每把金鑰每分鐘的前 30 個格式錯誤、不受支援或超出速率限制的請求各有一筆條目。該分鐘內其餘的此類請求共用一筆條目，並在其負載中計數。
-
-被權限或 MESA 拒絕存取的請求，以及指向不存在內容的請求，一律各有一筆條目。可能已執行的寫入也是如此。
-
 ### {{label:settings.logRateLimitedLabel}} {#log-rate-limited}
 
 記錄因金鑰傳送過多而被拒絕的請求。預設為開啟。
 
 這三個開關只影響新條目。已有條目保持不變。
+
+**{{label:settings.logEnableLabel}}** 開啟時，Phoenix 一律會記錄等待核准的請求、你的核准決定，以及在變更可能已執行時中斷的請求。
+
+每把金鑰每分鐘的前 30 個格式錯誤、不受支援或超出速率限制的請求各有一筆條目。該分鐘內其餘的此類請求共用一筆條目，並在其負載中計數。
+
+被權限或 MESA 拒絕存取的請求，以及指向不存在內容的請求，從不共用條目。可能已執行的寫入也是如此。
 
 ### {{label:settings.flushIntervalLabel}} {#log-flush}
 
@@ -47,7 +47,7 @@ Phoenix 把核准決定和結果以及管理員條目保存在一個大小相同
 
 ## {{label:conversations.title}} {#conversation-log}
 
-**{{label:conversations.enable}}** 會保留智慧體說了什麼、做了什麼：Agent Chat 和語音對話、AI 任務，以及 MCP 用戶端、Assist 和{{label:personas.home_companion.label}}的工具呼叫。在{{label:workspace.logs}}工作區中檢視。預設為關閉。關閉它會保留已記錄的內容。
+**{{label:conversations.enable}}** 會保留智慧體說了什麼、做了什麼：{{label:agentchat.title}} 和語音對話、{{label:settings.aiTaskCard}}，以及 MCP 用戶端、Assist 和{{label:personas.home_companion.label}}的工具呼叫。在{{label:workspace.logs}}工作區中檢視。預設為關閉。關閉它會保留已記錄的內容。
 
 三個限制控制保留多少內容。每個限制在你變更後片刻儲存。日誌超過限制時，最舊的對話會先被移除。
 
@@ -61,7 +61,7 @@ Phoenix 把核准決定和結果以及管理員條目保存在一個大小相同
 
 ### {{label:conversations.limit.mb}} {#conversation-size}
 
-日誌可以佔用多少空間：1 到 250 MB（預設 25）。目前使用的空間會顯示在限制下方。日誌較大時，Home Assistant 啟動時載入它所需的時間更長，記憶體用量也可能達到此大小的約兩倍。
+日誌可以佔用多少空間：1 到 250 MB（預設 25）。目前使用的空間會顯示在限制下方。日誌較大時，Home Assistant 啟動時載入它所需的時間更長，記憶體用量也可能達到日誌大小的約兩倍。
 
 ## {{label:settings.privacySection}} {#privacy}
 
@@ -75,7 +75,7 @@ Phoenix 把核准決定和結果以及管理員條目保存在一個大小相同
 
 ### {{label:settings.logClientIpLabel}} {#log-client-ip}
 
-關閉時，兩種日誌都會隱藏呼叫方的 IP 位址，但寫入工具呼叫參數中的位址會留在稽核負載中。預設為開啟。Agent Chat、語音、Assist、AI 任務和{{label:personas.home_companion.label}}仍會依名稱顯示，因為它們不是位址。
+關閉時，兩種日誌都會隱藏呼叫方的 IP 位址。預設為開啟。寫入工具呼叫參數中的位址會留在稽核負載中。{{label:agentchat.title}}、語音、Assist、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}}和{{label:settings.healthLabel}}仍會依名稱顯示。
 
 ## {{label:settings.haNotifications}} {#notifications}
 

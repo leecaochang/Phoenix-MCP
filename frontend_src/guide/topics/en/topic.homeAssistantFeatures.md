@@ -19,13 +19,15 @@ Phoenix runs Home Assistant's AI Task actions for automations and scripts, with 
 
 That person needs control of the AI Task entity, even when the task names no entity. An automation that no person started doesn't need that control.
 
-It can also answer Home Assistant's Evaluate action for automations and scripts: see [Decisions](guide:window.settingsHome#ai-decisions).
+Phoenix can also use your decision provider to answer Home Assistant's Evaluate action for automations and scripts.
+
+Related: [Decisions](guide:window.settingsHome#ai-decisions)
 
 ## Assist Tool Provider {#assist-tool-provider}
 
 Another integration's model answers, and Phoenix only lends it tools. The bound access key decides which tools that model gets, and the Home Assistant user who asked limits them further. Phoenix runs no model here, and uses none of your credit.
 
-If you already have a conversation agent you like and want it to reach your home through Phoenix's controls, use the Assist Tool Provider.
+To let a conversation agent you already use reach your home through Phoenix's controls, use the {{label:settings.assistCard}}.
 
 In that agent's **AI tools** setting (**Control Home Assistant** before 2026.11), select **Phoenix MCP (scoped)** and nothing else.
 

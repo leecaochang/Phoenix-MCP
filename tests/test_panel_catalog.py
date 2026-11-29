@@ -253,6 +253,13 @@ def test_catalogs_dir_is_not_the_translations_dir() -> None:
     )
 
 
+def test_strings_json_and_the_english_translation_hold_the_same_text() -> None:
+    """strings.json is the source hassfest reads; Home Assistant shows translations/en.json."""
+    root = CATALOGS_DIR.parent
+    source = json.loads((root / "strings.json").read_text(encoding="utf-8"))
+    assert source == json.loads((root / "translations" / "en.json").read_text(encoding="utf-8"))
+
+
 def _admin_request(is_admin: bool = True) -> MagicMock:
     from homeassistant.components.http.const import KEY_AUTHENTICATED, KEY_HASS_USER
 

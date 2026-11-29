@@ -1,7 +1,7 @@
 ---
-{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["grant", "consent", "scan"], "sectionKeywords": { "access": ["one hour", "extend", "end", "consent", "re-open"], "scan": ["cancel", "progress", "rescan", "scan failed", "percent", "rate limited"], "results": ["summary", "notable findings", "tiles", "coverage", "what was sent", "sent to the AI model"], "review": ["probably fine", "verdict", "shared cause", "causes behind several findings", "decision model", "reviewing model", "control paths", "conflict", "redundant"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/utils/health_bridge.ts", "frontend_src/components/HealthSubjectIcon.tsx", "frontend_src/utils/brands.ts"] }
+{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["grant", "consent", "scan"], "sectionKeywords": { "access": ["one hour", "extend", "end", "consent", "re-open"], "scan": ["cancel", "progress", "rescan", "scan failed", "percent", "rate limited"], "results": ["summary", "notable findings", "tiles", "coverage", "what was sent", "sent to the AI model"], "review": ["probably fine", "verdict", "shared cause", "causes behind several findings", "decision model", "reviewing model"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/utils/health_bridge.ts", "frontend_src/components/HealthSubjectIcon.tsx", "frontend_src/utils/brands.ts"] }
 ---
-Your Health access, the scan, and a short account of what the last scan found.
+This window shows your Health access, the scan, and a short summary of what the last scan found.
 
 ## Health access {#access}
 
@@ -15,11 +15,13 @@ Health access lasts one hour. While it runs, **{{label:health.accessExtend}}** o
 
 A fix needs at least 2 minutes of Health access left, and a slow fix needs more. If you approve one with less time left, Phoenix cancels it instead of running it.
 
-Only you can use your Health access, and other administrators start their own. It ends early if you stop being an administrator, but a Home Assistant restart doesn't end it. When it ends, Phoenix cancels its fixes still waiting for approval.
+Your Health access works only for you, so other administrators start their own. A Home Assistant restart doesn't end it, but if you stop being an administrator, your access ends early. When it ends, Phoenix cancels its fixes still waiting for approval.
+
+While the [{{label:settings.killSwitchCard}}](guide:topic.killSwitch) is on, you can't scan, re-open or extend Health access, use **{{label:health.toolAsk}}**, check a finding again, or queue a fix. Turning the switch on stops a running scan and ends all Health access.
 
 ## The scan {#scan}
 
-Before the first scan, select the large **{{label:health.scanStart}}** button. If no AI provider account is set up, the window asks you to add one instead, because every scan needs an AI model. After that, select **{{label:health.rescan}}** on the toolbar.
+To run the first scan, select **{{label:health.scanStart}}**. Every scan needs an AI model. If you have no AI provider account, the window asks you to add one instead. To scan again, select **{{label:health.rescan}}** on the toolbar.
 
 A scan checks the whole home, category by category, and shows each category's progress below a beating heart. Select the heart to cancel the scan. One scan runs at a time for the whole home.
 
@@ -59,10 +61,4 @@ When one cause explains several findings, the model names it under {{label:healt
 
 If Phoenix can't read the Health model's review, the [decision provider](guide:window.settingsProviders#decision-provider) gives verdicts without reasons for up to 30 findings, the most severe first. If there's no decision provider either, the scan's rules alone rank the findings, and the window says so.
 
-The review also reads how your automations drive each device: directly, through a scene or script, or by area, floor, label, or device.
-
-It reports a {{label:health.sectionControl}} finding when automations work against each other on one device, or repeat each other at the same time. For example, if one automation turns a light on at sunset and another turns it off at sunset, they conflict. Turning it on at one time and off at another is normal.
-
-If Phoenix can't read the model's answer, {{label:health.coverage}} shows {{label:health.sectionControl}} as {{label:health.coverageSkipped}}.
-
-Scenes and scripts you run yourself, from a dashboard or by voice, count too. If an automation keeps undoing one of them soon after, for example every few minutes or on motion, that's a conflict. An automation that turns its devices off at a fixed bedtime isn't.
+The review also reports automations that work against or repeat each other. They appear as [{{label:health.sectionControl}} findings](guide:topic.healthChecks#control-paths). If Phoenix can't read the model's answer, {{label:health.coverage}} shows {{label:health.sectionControl}} as {{label:health.coverageSkipped}}.

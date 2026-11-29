@@ -1,7 +1,7 @@
 ---
 { "id": "window.permissions", "title": "{{label:accessKeys.permissionsTree}}", "parent": "workspace.accessKeys", "order": 4, "keywords": ["实体", "设备", "域", "授权", "范围"], "sectionKeywords": { "states": ["读取", "写入", "拒绝访问", "N R W D"], "select-by": ["区域", "标签", "集成", "房间"], "hints": ["实体提示", "备注"], "clear-all": ["重置权限"], "pass-through": ["限定范围模式"] } }
 ---
-决定密钥可以访问哪些设备和实体，以及它只能读取还是也可以控制。新密钥在你在权限树中授予内容之前无法访问任何东西。
+决定密钥可以访问哪些设备和实体，以及它只能读取还是也可以控制。除非创建时就设为直通密钥，否则新密钥在你在权限树中授予内容之前无法访问任何东西。
 
 ## 设置访问权限 {#states}
 
@@ -18,7 +18,7 @@
 
 每个名称后的文字显示结果：{{label:perms.stateWrite}}、{{label:perms.stateRead}}、{{label:perms.stateDeny}}、{{label:perms.stateNoAccess}}或{{label:perms.stateNotFound}}。
 
-无论你如何设置，{{label:personas.home_companion.label}} 密钥都只能访问家用设备。其他类型的设备显示{{label:perms.stateNoAccess}}；传感器、天气、日历和太阳即使设为 W 也显示{{label:perms.stateRead}}。参见[{{label:personas.home_companion.label}}](guide:window.persona#home-companion)。
+无论你如何设置，{{label:personas.home_companion.label}} 密钥都只能访问家用设备。二元传感器、天气、日历、太阳，以及温度、湿度、光照、功率、能源和电池传感器即使设为 W 也显示{{label:perms.stateRead}}。其他传感器和其他类型的设备显示{{label:perms.stateNoAccess}}。参见[{{label:personas.home_companion.label}}](guide:window.persona#home-companion)。
 
 相关：[权限如何判定](guide:topic.permissionResolution)
 
@@ -28,7 +28,7 @@
 
 对域或设备的授权也会覆盖之后添加给它的实体。{{label:perms.dynamicBadge}}徽标标记这类授权。“!”标记的是 W 会延伸得比看起来更远的域，例如 homeassistant、backup、automation、script 和 scene。
 
-标记为“{{label:perms.missingBadge}}”的行，是对不在 Home Assistant 已启用实体列表中的实体的授权。末尾的“{{label:perms.unmatchedDevicesTitle}}”列出对已不存在设备的授权；把它们设为 N 即可移除。
+标记为“{{label:perms.missingBadge}}”的行，是对不在 Home Assistant 已启用实体列表中的实体的授权。权限树末尾的“{{label:perms.unmatchedDevicesTitle}}”列出对没有已启用实体的设备（例如已移除的设备）的授权；把它们设为 N 即可移除。
 
 实体、设备、区域或标签发生变化时，权限树会自行更新。
 
@@ -56,7 +56,7 @@
 
 ## {{label:workspace.clearAllPermissions}} {#clear-all}
 
-在你确认后，工具栏上的 **{{label:workspace.clearAllPermissions}}** 会移除此密钥的所有授权。它还会删除此密钥自己的提示；适用于所有密钥的提示会保留。
+在你确认后，工具栏上的 **{{label:workspace.clearAllPermissions}}** 会移除此密钥的所有授权，使密钥失去对所有实体的访问权限。它还会删除此密钥自己的提示；适用于所有密钥的提示会保留。此操作无法撤销。
 
 ## 直通密钥 {#pass-through}
 

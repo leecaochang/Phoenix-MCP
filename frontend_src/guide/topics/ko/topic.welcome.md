@@ -5,7 +5,7 @@
 
 ## 버튼 가리키기 {#point}
 
-아래쪽의 **{{label:help.title}}**이 그 기능을 알려 줍니다. **{{label:shell.help}}** 메뉴에서 표시하거나 숨깁니다.
+아래쪽의 {{label:help.title}}이 그 기능을 알려 줍니다. **{{label:shell.help}}** 메뉴에서 표시하거나 숨깁니다.
 
 ## 창에서 항목 선택하기 {#select}
 

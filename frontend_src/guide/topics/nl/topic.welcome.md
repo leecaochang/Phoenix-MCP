@@ -5,7 +5,7 @@ De gids legt Phoenix uit terwijl je werkt. Probeer er een paar uit, of ga gewoon
 
 ## Wijs een knop aan {#point}
 
-**{{label:help.title}}** onderaan vertelt wat die doet. Toon of verberg het via het menu **{{label:shell.help}}**.
+{{label:help.title}} onderaan vertelt wat die doet. Toon of verberg het via het menu **{{label:shell.help}}**.
 
 ## Selecteer iets in een venster {#select}
 

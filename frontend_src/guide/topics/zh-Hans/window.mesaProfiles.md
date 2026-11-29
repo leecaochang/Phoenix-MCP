@@ -1,7 +1,7 @@
 ---
 { "id": "window.mesaProfiles", "title": "{{label:workspace.mesaProfiles}}", "parent": "workspace.mesa", "order": 1, "keywords": ["MESA", "策略列表"], "sectionKeywords": { "add": ["新策略", "创建"], "filters": ["搜索", "类型", "控制模式", "执行模式", "继承"], "list": ["列", "供应商", "来源", "标签"], "delete": ["移除"], "actions": ["重新扫描", "恢复已忽略"], "import": ["存档", "备份", "替换", "上传"], "export": ["存档", "备份", "下载"] } }
 ---
-每条 MESA 策略，无论覆盖什么，都在一个列表中。列表显示期间每 30 秒更新一次。
+每条 MESA 策略，无论覆盖什么，都在一个列表中。列表会自动更新。
 
 ## {{label:mesa.addProfile}} {#add}
 
@@ -23,7 +23,7 @@
 
 ## {{label:mesa.delete}} {#delete}
 
-移除策略。选择 **{{label:mesa.delete}}**，然后选择 **{{label:common.confirm}}**，或点击其他任意位置退出。它覆盖的内容随后遵循其他策略，或者如果没有剩余策略，则遵循内置基线。
+选择 **{{label:mesa.delete}}**，然后选择 **{{label:common.confirm}}**，即可移除策略。要退出，请选择 **{{label:common.cancel}}** 或点击其他任意位置。它覆盖的内容随后遵循其他策略，或者如果没有剩余策略，则遵循内置基线。
 
 集成自己的供应商策略会在 Home Assistant 下次启动时恢复，除非你已为该集成保存了自己的策略。
 
@@ -41,7 +41,7 @@
 
 从 MESA 存档文件（例如你导出的文件）中添加策略。选择 **{{label:mesa.browse}}** 并选择文件。Phoenix 会在导入前显示存档包含的内容。
 
-这里已存在的策略会保持原样。开启 **{{label:mesa.replaceExisting}}** 可改为覆盖它们；按钮会变红并显示 **{{label:mesa.importAndReplace}}**。不会再要求确认。
+这里已存在的策略会保持原样。开启 **{{label:mesa.replaceExisting}}** 可改为覆盖它们；按钮随后显示 **{{label:mesa.importAndReplace}}**。不会再要求确认。
 
 导入的策略会立即生效。Phoenix 会检查每条策略，并列出它拒绝的策略。针对此家庭没有的目标的策略会出现在[{{label:workspace.advisory}}](guide:window.mesaAdvisory#orphans)中。
 
@@ -51,4 +51,4 @@
 
 ## {{label:mesa.exportTitle}} {#export}
 
-把所有策略下载为一个存档文件，如有部署默认设置也会包含。选择 **{{label:mesa.export}}** 以确认。该文件包含你完整的智能体安全策略，请妥善保存。
+把所有策略和部署默认设置（如有）下载为一个存档文件，可用于备份或以后导入。选择 **{{label:mesa.export}}** 以确认。该文件包含你完整的智能体安全策略（包括策略备注），请妥善保存。

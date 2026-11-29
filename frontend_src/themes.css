@@ -52,8 +52,8 @@
   /* Welcome to the Guide: one hue per step, green for done. */
   --phx-welcome-point: #5452d6;
   --phx-welcome-point-bg: rgba(84,82,214,0.11);
-  --phx-welcome-select: #0d8577;
-  --phx-welcome-select-bg: rgba(13,133,119,0.11);
+  --phx-welcome-select: #0c8274;
+  --phx-welcome-select-bg: rgba(12,130,116,0.11);
   --phx-welcome-search: #c23c6a;
   --phx-welcome-search-bg: rgba(194,60,106,0.10);
   --phx-welcome-done: #257343;
@@ -184,7 +184,7 @@
   --phx-border: #d2dce8;
   --phx-divider: #e3eaf2;
   --phx-line-strong: #a9bad0;
-  --phx-field-border: #7b8ca3;
+  --phx-field-border: #76879f;
   --phx-focus: #2a5cad;
   --phx-read: #6b3fc4;
   --phx-read-bg: rgba(107,63,196,0.10);
@@ -755,6 +755,7 @@
 :host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="logs"] { --phx-action-icon: var(--phx-ws-logs); }
 :host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="settings"] { --phx-action-icon: var(--phx-ws-settings); }
 :host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="my"] { --phx-action-icon: var(--phx-ws-my); }
+:host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="health"] { --phx-action-icon: var(--phx-ws-health); }
 .phx-window-body :is(.btn, button.phx-action):not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):not(.btn-primary):not(.btn-danger):not(.btn-warning):not(.btn-text-danger):not(.btn-text-warning) > svg:not(.phx-icon-delete) { color: var(--phx-action-icon); }
 /* Wayfinding also colors each window's own controls (fold, menu, float, maximize, close), its
    column menus and icon buttons, so every control icon in a workspace wears its hue. Status icons
@@ -846,8 +847,11 @@
 /* Light, Auto and Dark as one pill of icons. */
 .phx-welcome-modes { display: inline-flex; padding: 2px; gap: 2px; border-radius: 999px; background: var(--phx-surface-2); border: 1px solid var(--phx-border); }
 .phx-welcome-mode {
-  display: grid; place-items: center; width: 24px; height: 22px; border: 0; border-radius: 999px;
+  display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 999px;
   background: none; color: var(--phx-text-2); cursor: pointer;
+}
+@media (pointer: coarse) {
+  .phx-welcome-mode { width: 32px; height: 32px; }
 }
 .phx-welcome-mode:hover { color: var(--phx-text); background: var(--phx-hover); }
 .phx-welcome-mode.is-current { background: var(--phx-surface); color: var(--phx-text); box-shadow: 0 1px 2px rgba(0,0,0,0.18); }

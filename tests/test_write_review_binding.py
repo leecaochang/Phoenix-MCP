@@ -372,6 +372,18 @@ class TestDashboardActiveContent:
         {"type": "iframe", "url": "http:example.invalid/"},
         {"type": "button", "tap_action": {"action": "url", "url_path": "java\tscript:alert(1)"}},
         {"type": "button", "tap_action": {"action": "url", "url_path": "java\nscript:alert(1)"}},
+        {"type": "button", "tap_action": {"action": "url", "url_path": "VBScript:msgbox(1)"}},
+        # A data: URL carries its own page: a frame runs it, and base64 hides what it reaches.
+        {"type": "iframe", "url": "data:text/html,<script>alert(1)</script>"},
+        {"type": "iframe", "url": "DATA:Text/HTML;base64,PHNjcmlwdD48L3NjcmlwdD4="},
+        {"type": "iframe", "url": " data: text/html ,x"},
+        {"type": "iframe", "url": "da\tta:te\nxt/html,x"},
+        {"type": "iframe", "url": "data:;base64,eA=="},
+        {"type": "picture", "image": "data:image/svg+xml,<svg onload=alert(1)>"},
+        # HTML references, as Markdown and HTML in a card decode them.
+        {"type": "markdown", "content": "[open](data&colon;text/html,x)"},
+        {"type": "markdown", "content": "<a href=\"&#x64;&#97;ta:text/html,x\">open</a>"},
+        {"type": "markdown", "content": "<a href=\"java&Tab;script&#0000000058;alert(1)\">open</a>"},
     ])
     async def test_active_card_waits_for_approval_under_allow(self, hass, card):
         await _seed_dashboard(hass, [dict(WEATHER)])
@@ -386,6 +398,11 @@ class TestDashboardActiveContent:
         {"type": "markdown", "content": "Plain text"},
         {"type": "picture", "image": "/local/a.png"},
         {"type": "tile", "entity": "light.kitchen"},
+        # Ordinary text that only resembles a URL scheme.
+        {"type": "tile", "entity": "light.kitchen", "name": "Data: 5"},
+        {"type": "entities", "title": "Data: 5, 6", "entities": ["light.kitchen"]},
+        {"type": "markdown", "content": "Sensor data: on/off, auto. Metadata:text/html, usage data: text/html"},
+        {"type": "markdown", "content": "Tom &amp; Ann &#" + "9" * 5000 + "; data : text/html, x"},
     ])
     async def test_plain_card_stays_allow(self, hass, card):
         await _seed_dashboard(hass, [dict(WEATHER)])

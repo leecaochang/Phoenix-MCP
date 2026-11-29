@@ -3,13 +3,13 @@
 ---
 智能体通过工具工作。[工具参考](guide:topic.toolReference)列出每个工具的参数和调用示例。
 
-两个设置决定每个操作。[{{label:accessKeys.cardCapabilities}}](guide:window.capabilities)决定智能体可以做哪类事情。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)决定它可以对哪些实体做。
+每个密钥上的两个设置限定智能体能做什么。[{{label:accessKeys.cardCapabilities}}](guide:window.capabilities)决定它可以做哪类事情。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)决定它可以对哪些实体做。
 
 ## 能力如何生效 {#rules}
 
 - 如果工具的能力为 {{label:caps.modeDeny}}，Phoenix 不会把它提供给智能体。Phoenix 会在运行前拒绝对它的调用。
 - **{{label:accessKeys.announceAllLabel}}** 会仍然列出所有工具，用于排查问题。智能体仍然无法使用隐藏的工具。
-- 确认会暂缓更改以等待你的审批。使用同一能力的读取会直接运行。
+- {{label:caps.modeConfirm}}会暂缓更改以等待你的审批。使用同一能力的读取会直接运行。
 - 列出许多实体的结果会在约 64 KB 时停止。
 
 直通模式允许大多数读取能力，而无需设置它们。每个会更改内容的能力都保留自己的设置。
@@ -37,13 +37,15 @@
 
 智能体可以打开和关闭设备，设置灯、风扇、温控、卷帘和音量，控制媒体播放器和吸尘器，并取消定时器。这些命令与 Home Assistant 自带助手使用的命令相同。每个目标都需要权限树中的 W。
 
-Assist 和语音智能体会告诉 Phoenix 是哪个设备听到了请求，例如语音卫星。外部应用也可以指明自己的设备，方法见[智能体端点](guide:topic.agentEndpoints#device)。
+Assist 和{{label:settings.voiceCard}}会告诉 Phoenix 是哪个设备听到了请求，例如语音卫星。外部应用也可以指明自己的设备。
+
+相关：[智能体端点](guide:topic.agentEndpoints#device)
 
 如果密钥能读取该设备，而命令使用的名称由两个实体共用，命令会作用于该设备所在区域中的那个实体。Phoenix 还会把这个区域告诉智能体。
 
 锁、警报、卷帘和阀门还需要 {{label:caps.cap_physical_control.label}}。任何会作用到它们的其他操作也需要，例如集成自带的开锁操作；`zwave_js.set_value` 这类原始设备命令无论指向哪个实体都需要。
 
-设为确认时，包含其中一项的命令会等待你的审批。设为拒绝访问时，智能体无法控制它们。
+设为{{label:caps.modeConfirm}}时，包含其中一项的命令会等待你的审批。设为{{label:caps.modeDeny}}时，智能体无法控制它们。
 
 原始 Z-Wave 或 ISY 命令作用于整个设备。智能体需要对设备能操作的一切（例如锁、灯和开关）有 W，MESA 也会检查设备的每个实体。
 
@@ -59,10 +61,10 @@ Assist 和语音智能体会告诉 Phoenix 是哪个设备听到了请求，例�
 
 ## 运行任意操作 {#actions}
 
-智能体还可以在它们可以写入的目标上运行 Home Assistant 操作，并先预览结果。目标必须是该操作适用的对象，因此对开关运行 `light.turn_on` 会被拒绝。`homeassistant.turn_on`、`turn_off`、`toggle` 和 `update_entity` 适用于任何对象。少数操作需要更多条件：
+智能体还可以在它们可以写入的目标上运行 Home Assistant 操作，并先预览结果。目标必须是该操作适用的对象，因此对开关运行 `light.turn_on` 会被拒绝。`homeassistant.turn_on`、`turn_off`、`toggle` 和 `update_entity` 适用于任何实体。少数操作需要更多条件：
 
-- 重启或停止 Home Assistant 需要 {{label:caps.cap_restart.label}}。安装更新也需要它，并且始终需要您审批。
-- 重新加载自动化、脚本、场景、辅助元素或核心配置需要 {{label:caps.cap_yaml_edit.label}}。
+- 重启或停止 Home Assistant 需要 {{label:caps.cap_restart.label}}。安装 ESPHome 以外的任何更新也需要它。每次安装更新都需要您审批。
+- 重新加载自动化、脚本、场景、辅助元素或核心配置需要 {{label:caps.cap_yaml_edit.label}}。MESA 不检查重新加载或重启。
 - 操作返回的数据需要 {{label:caps.cap_service_response.label}}。没有它，大多数操作仍会运行，但不返回数据。只返回数据的操作（例如 `weather.get_forecasts`）会被拒绝。
 - 发送消息的通知操作需要 {{label:caps.cap_notify.label}}。集成自带的、通过通知实体发送消息的操作也需要。手机以外的旧版通知操作始终需要您审批。
 - 通知播放需要 {{label:caps.cap_broadcast.label}}：`assist_satellite.announce`、`start_conversation`、`ask_question`、`music_assistant.play_announcement`、带 `announce` 的 `media_player.play_media` 和 `tts.speak`。
@@ -70,25 +72,29 @@ Assist 和语音智能体会告诉 Phoenix 是哪个设备听到了请求，例�
 - 操作数据中以 `media-source://camera/<entity_id>` 或 `media-source://image/<entity_id>` 指定的摄像头或图像，需要 {{label:caps.cap_camera_read.label}} 和对它的 R，与获取静态图像相同。
 - 以 `media-source://` ID 指定的 Nest、UniFi Protect、Reolink、motionEye 或 Netatmo 录像，需要 {{label:caps.cap_camera_read.label}} 和对该集成每个摄像头的 R。只要有一个摄像头不可见，全部录像都会被拒绝。
 - Google Photos、Immich、iCloud、Synology Photos、System Bridge、Xbox、上传的图像以及此处未列出的任何媒体源（例如 Frigate 的）需要 {{label:caps.cap_camera_read.label}}，直通模式下也是如此。它涵盖所有条目，因此只在你愿意全部共享时授予。
-- 密钥自己用 AI 任务生成的图像、本地媒体、电台、语音朗读、Jellyfin 和 DLNA 服务器不需要额外权限。
-- AI 任务的附件只能是摄像头、图像，或同一密钥自上次重启以来用 `ai_task.generate_image` 生成的图片。
-- ESPHome 设备操作需要对设备能操作的一切拥有 W，例如它的开关、按钮和锁。它们必须在设备的每个实体上通过 MESA。MESA 不检查重新加载或重启。
+- 密钥自己用 {{label:settings.aiTaskCard}}生成的图像、本地媒体、电台、语音朗读、Jellyfin 和 DLNA 服务器不需要额外权限。
+- {{label:settings.aiTaskCard}}的附件只能是摄像头、图像实体，或同一密钥自上次重启以来用 `ai_task.generate_image` 生成的图片。
+- ESPHome 设备操作需要对设备能操作的一切拥有 W，例如它的开关、按钮和锁。它们必须在设备的每个实体上通过 MESA。
 - 当目标是脚本时，`homeassistant.turn_on`、`turn_off` 和 `toggle` 不接受数据。请使用 `script.turn_on` 传递脚本的输入。
 - 搜索或列出 Music Assistant 音乐库需要 {{label:caps.cap_service_response.label}}，以及某个 Music Assistant 实体（例如音箱）上的 R。这些操作不会播放任何内容，所以 MESA 也不检查它们。
-- `update.install` 必须在设备的每个实体上通过 MESA。在 ESPHome 设备上还需要 {{label:caps.cap_esphome_flash.label}}。
+- `update.install` 必须在设备的每个实体上通过 MESA。在 ESPHome 设备上，它需要的是 {{label:caps.cap_esphome_flash.label}}，而不是 {{label:caps.cap_restart.label}}。
 - 在脚本或自动化的输入中指定的实体需要与目标相同的访问权限，MESA 也会检查它。只要有一个不满足，就不会运行。
 - 任何形如实体 ID 或 32 字符注册表 ID 的输入都算作指定了实体。
 - 选择设备、区域、楼层或标签的输入会被拒绝。`all` 也会被拒绝，除非脚本把该输入声明为普通数据。请逐个指定实体。
 
 没有唯一 ID 的实体（例如 YAML 灯或没有 `id` 的自动化）不能作为目标。Home Assistant 不为它保留注册表条目，因此 Phoenix 会对所有密钥拒绝该操作，并告诉智能体原因。
 
-需要多个能力的操作遵循最严格的那个。拒绝访问会拒绝它，确认会让它等待你的审批。
+需要多个能力的操作遵循最严格的那个。{{label:caps.modeDeny}}会拒绝它，{{label:caps.modeConfirm}}会让它等待你的审批。
 
-未声明目标的操作（例如 `shell_command`、`rest_command` 或 `python_script`）对每个密钥都会被拒绝，包括直通密钥。智能体指定什么目标都一样，即使是该操作所属域的实体。没有目标的其他操作也会被拒绝。
+有些操作（例如 `shell_command`、`rest_command` 或 `python_script`）未声明目标。无论智能体指定什么目标，即使是该操作所属域的实体，这些操作对每个密钥都会被拒绝，包括直通密钥。
+
+除重启、重新加载、读取 Music Assistant 音乐库和 ESPHome 设备操作外，未指定任何目标的调用也会被拒绝。
 
 自定义操作由 Home Assistant 在其实体上运行，或其注册的架构列出 `entity_id` 时，算作已声明目标。
 
-日历更改、`homeassistant.reload_config_entry` 和 `todo.remove_completed_items` 同样会被拒绝，因为它们有自己的工具。运行超过 30 秒的操作会被报告为可能未完成。如果 Home Assistant 表示操作失败，智能体会收到原因，并被告知在重试前先检查结果。
+日历更改、`homeassistant.reload_config_entry` 和 `todo.remove_completed_items` 同样会被拒绝，因为它们有自己的工具。运行超过 30 秒的操作会被报告为可能未完成。
+
+如果 Home Assistant 表示操作失败，智能体会被告知在重试前先检查结果。除自动化、脚本和场景外，智能体还会收到原因。
 
 允许它的能力：[{{label:caps.cap_restart.label}}](guide:window.capabilities#restart)、[{{label:caps.cap_yaml_edit.label}}](guide:window.capabilities#yaml-edit)、[{{label:caps.cap_service_response.label}}](guide:window.capabilities#service-response)、[{{label:caps.cap_notify.label}}](guide:window.capabilities#notify)、[{{label:caps.cap_search.label}}](guide:window.capabilities#search)（用于预览）
 
@@ -122,25 +128,25 @@ Assist 和语音智能体会告诉 Phoenix 是哪个设备听到了请求，例�
 
 条件中的模板与 {{label:caps.cap_template_render.label}} 在同一个单独的受限进程中运行，作用于密钥可读取状态的副本。模板必须直接指定实体，例如 `states('sensor.x')`。
 
-触发器中的模板需要 {{label:caps.cap_automation_write.label}} 设为 {{label:caps.modeAllow}}，因为测试期间 Home Assistant 会自己在每次变化时运行它们，不经审核。Phoenix 会先在那个单独的进程中试运行它们。如果该能力不是 {{label:caps.modeAllow}}，请把模板作为条件来测试。
+若要让智能体测试使用模板的触发器，请把 {{label:caps.cap_automation_write.label}} 设为 {{label:caps.modeAllow}}。测试期间 Home Assistant 会自己在每次变化时运行这些模板，不经审核。Phoenix 会先在那个单独的进程中试运行它们。如果该能力不是 {{label:caps.modeAllow}}，请把模板作为条件来测试。
 
-智能体可以测试以下类型的触发器：状态、数值状态、时间、时间模式、太阳、Home Assistant、区域、模板和设备。它也可以测试 `light.turned_on` 这样的实体触发器。Phoenix 会拒绝其他所有类型，包括事件、MQTT、Webhook 和对话触发器。
+智能体可以测试以下类型的触发器：状态、数值状态、时间、时间模式、太阳、区域、模板和设备。它也可以测试 Home Assistant 启动和关闭触发器，以及 `light.turned_on` 这样的实体触发器。Phoenix 会拒绝其他所有类型，包括事件、MQTT、Webhook 和对话触发器。
 
 允许它的能力：[{{label:caps.cap_config_read.label}}](guide:window.capabilities#config-read)；模板触发器还需要 [{{label:caps.cap_automation_write.label}}](guide:window.capabilities#automation-write) 设为 {{label:caps.modeAllow}}
 
 本组每个工具及其参数：[工具参考](guide:topic.tools-testing)
 
-## Home Companion {#home-companion}
+## {{label:personas.home_companion.label}} {#home-companion}
 
-[{{label:personas.home_companion.label}}](guide:window.persona#home-companion)密钥只提供一个工具。应用发送一个普通请求，例如“关掉楼下的灯”。Phoenix 用自己的模型执行，检查结果并回报。
+[{{label:personas.home_companion.label}}](guide:window.persona#home-companion)密钥只提供一个工具。应用发送一个普通请求，例如“关掉楼下的灯”。Phoenix 用一个 AI 模型执行，检查结果并回报。
 
 - 它控制灯、风扇、开关、温控、卷帘、阀门、媒体播放器、吸尘器、加湿器和定时器。
 - 它读取传感器、天气、日历和太阳，但无法更改它们。传感器仅限于温度、湿度、光照、功率、能耗和电池。
 - 锁、警报和摄像头不在它的范围内。
-- 每个密钥一次处理一个请求，每个请求最多 8 个操作和 2 分钟。
-- 直通模式和 **{{label:accessKeys.announceAllLabel}}** 始终关闭。
+- 每个密钥一次处理一个请求。一个请求最多用时 2 分钟，最多调用 8 次工具（查找也计算在内）。
+- 直通模式和 {{label:accessKeys.announceAllLabel}} 始终关闭。
 
-在 Agent Chat 中它使用聊天的模型。其他所有场合使用语音智能体的提供商和模型。
+在 Agent Chat 中它使用聊天的模型。其他所有场合使用{{label:settings.voiceCard}}的提供商和模型。
 
 相关：[语音智能体](guide:topic.homeAssistantFeatures#voice-agent)
 
@@ -148,17 +154,16 @@ Assist 和语音智能体会告诉 Phoenix 是哪个设备听到了请求，例�
 
 ## 自动化和脚本 {#automations}
 
-智能体可以读取、创建、编辑和删除 Home Assistant 自带编辑器管理的自动化和脚本。设为确认时，审批会显示新配置，或编辑前后的内容。每次更改都保存在[{{label:shell.tabChanges}}](guide:topic.configurationHistory)中。
+智能体可以读取、创建、编辑和删除 Home Assistant 自带编辑器管理的自动化和脚本。设为{{label:caps.modeConfirm}}时，审批会显示新配置，或编辑前后的内容。每次更改都记录在[{{label:shell.tabChanges}}](guide:topic.configurationHistory)中。
 
-自动化以 Home Assistant 身份运行，而不是智能体。其操作不受密钥权限树或 MESA 的限制。因此这些能力让智能体可以间接控制设备。请使用确认来逐个审核。
+自动化以 Home Assistant 身份运行，而不是智能体。其操作不受密钥权限树或 MESA 的限制。因此，能编写自动化或脚本的智能体可以间接控制设备。请使用{{label:caps.modeConfirm}}来逐个审核。
 
-- 只有编辑器自己的文件会更改。在 YAML 中手工编写的自动化和脚本会被拒绝。
+- Phoenix 只更改 Home Assistant 编辑器管理的自动化和脚本，在 YAML 中其他地方手工编写的会被拒绝。
 - 包（package）中的自动化、脚本和场景可以读取和搜索，但不会被更改。读取时会给出它所在的包和文件，方便您在那里编辑。
 - 新建的自动化或脚本不能使用包中已有的 id。
 - 列出它们需要 {{label:caps.cap_registry_read.label}}，并且只显示密钥可以读取其实体的那些。
 - 蓝图需要 {{label:caps.cap_blueprint_write.label}}，以及蓝图所属类型（自动化或脚本）的能力。
 - 智能体检查或保存自动化或脚本时，Phoenix 会提醒它某个模板触发器或条件其实不需要模板。Phoenix 会保留模板原样。
-- 对于这样的模板，状态、数值状态或时间触发器能做同样的事，状态或数值状态条件也一样。
 
 允许它的能力：[{{label:caps.cap_automation_write.label}}](guide:window.capabilities#automation-write)、[{{label:caps.cap_script_write.label}}](guide:window.capabilities#script-write)、[{{label:caps.cap_blueprint_write.label}}](guide:window.capabilities#blueprint-write)
 
@@ -170,7 +175,7 @@ Assist 和语音智能体会告诉 Phoenix 是哪个设备听到了请求，例�
 
 场景中的组也需要 W。如果密钥被拒绝访问组的某个成员，或 Phoenix 无法读取成员，组就不符合要求。
 
-创建或编辑包含锁、警报、卷帘或阀门的场景（直接包含或通过组包含）还需要 {{label:caps.cap_physical_control.label}}。设为拒绝访问时，更改会被拒绝。设为确认时，它会等待你的审批，并把它们列为 `physical_entities`。
+创建或编辑包含锁、警报、卷帘或阀门的场景（直接包含或通过组包含）还需要 {{label:caps.cap_physical_control.label}}。设为{{label:caps.modeDeny}}时，更改会被拒绝。设为{{label:caps.modeConfirm}}时，它会等待你的审批，并把它们列为 `physical_entities`。
 
 允许它的能力：[{{label:caps.cap_scene_write.label}}](guide:window.capabilities#scene-write)、[{{label:caps.cap_physical_control.label}}](guide:window.capabilities#physical-control)
 
@@ -180,10 +185,10 @@ Assist 和语音智能体会告诉 Phoenix 是哪个设备听到了请求，例�
 
 智能体可以创建、编辑和删除辅助元素。包括开关、数字、文本、列表、日期、按钮、计数器、定时器、日程、地点、标签和人员。它们还可以管理通过集成设置的辅助元素，例如模板，并更改其设置。
 
-智能体可以查询你的 Home Assistant 提供哪些辅助元素类型。它得到的列表与 Home Assistant 中“创建辅助元素”对话框的相同。
+智能体可以查询 Phoenix 能在你的 Home Assistant 上创建哪些辅助元素类型。该列表沿用 Home Assistant 中“创建辅助元素”对话框的列表，但不包括 Phoenix 无法设置的类型，例如 One-Time Password (OTP)。
 
-- MESA 会检查辅助元素更改。MESA 确认会请求自己的审批，即使 {{label:caps.cap_helper_write.label}} 为允许。
-- 只有地点、标签和人员遵循权限树。其他辅助元素仅受能力和 MESA 限制，但下面的设置规则除外。
+- MESA 会检查辅助元素更改。当 MESA 对该辅助元素强制执行{{label:mesa.modeConfirm}}时，即使 {{label:caps.cap_helper_write.label}} 为{{label:caps.modeAllow}}，更改也需要审批。
+- 只有对地点、标签和人员的更改遵循权限树。对其他辅助元素的更改仅受能力和 MESA 限制，但通过集成设置的辅助元素的设置除外。
 - 删除模板辅助元素还需要 {{label:caps.cap_integration_write.label}}。
 - 在 YAML 中定义的辅助元素无法更改。
 
@@ -212,7 +217,7 @@ Assist 和语音智能体会告诉 Phoenix 是哪个设备听到了请求，例�
 
 ## 还原更改 {#restore}
 
-智能体可以放回自己之前对模板辅助元素、蓝图、能源设置、仪表盘或仪表盘资源所做的更改。它会先请求回执，然后发送还原，还原会经过该能力通常的审批。智能体只能看到自己的记录。
+智能体可以撤销自己之前对模板辅助元素、蓝图、能源设置、仪表盘或仪表盘资源所做的更改。还原遵循涵盖该项目的能力的审批设置。智能体只能看到自己的记录。
 
 允许它的能力：以下任一项：[{{label:caps.cap_helper_write.label}}](guide:window.capabilities#helper-write)、[{{label:caps.cap_blueprint_write.label}}](guide:window.capabilities#blueprint-write)、[{{label:caps.cap_energy_write.label}}](guide:window.capabilities#energy-write)、[{{label:caps.cap_lovelace_write.label}}](guide:window.capabilities#lovelace-write)、[{{label:caps.cap_dashboard_resources.label}}](guide:window.capabilities#dashboard-resources)
 
@@ -248,7 +253,7 @@ Assist 和语音智能体会告诉 Phoenix 是哪个设备听到了请求，例�
 
 需要 Home Assistant 本身的模板函数，例如区域或设备查找，不会返回任何内容。
 
-新建或更改的自动化、脚本或模板辅助元素中的模板，以及智能体验证的配置中的模板，都会先在同一个进程中试运行。之后 Home Assistant 才会检查它们。运行太久或使该进程停止的模板会被拒绝，因此它无法让 Home Assistant 卡住或停止。
+在 Home Assistant 检查新建或更改的自动化、脚本或模板辅助元素之前，Phoenix 会在单独的进程中试运行其中的模板。对智能体验证的配置也同样如此。为保护 Home Assistant，运行太久或使该进程停止的模板会被拒绝。
 
 只有更改新增的模板才会试运行，已保存的模板不会再次试运行。如果该进程一直忙于其他请求，智能体会被要求重试，而且不会做任何更改。
 
@@ -265,7 +270,7 @@ Assist 和语音智能体会告诉 Phoenix 是哪个设备听到了请求，例�
 - {{label:caps.cap_traces.label}} 会读取自动化的运行方式。用到密钥无法读取的实体的步骤（包括经由变量）不显示任何值。设置以及 webhook 启动的运行所记录的内容还需要 {{label:caps.cap_automation_write.label}} 或 {{label:caps.cap_script_write.label}}。
 - {{label:caps.cap_diagnostics.label}} 会检查 Home Assistant 的配置并读取系统健康状况、修复项、已安装的应用、无线电网络和 ESPHome 概览。
 
-只有在 {{label:caps.cap_yaml_edit.label}} 不为拒绝访问时，配置检查才会指出文件和行号。
+只有在 {{label:caps.cap_yaml_edit.label}} 不为{{label:caps.modeDeny}}时，配置检查才会指出文件和行号。
 
 允许它的能力：[{{label:caps.cap_search.label}}](guide:window.capabilities#search)、[{{label:caps.cap_registry_read.label}}](guide:window.capabilities#registry-read)、[{{label:caps.cap_traces.label}}](guide:window.capabilities#traces)、[{{label:caps.cap_diagnostics.label}}](guide:window.capabilities#diagnostics)
 
@@ -297,7 +302,7 @@ secrets.yaml 中 8 个或更多字符的值，无论出现在哪里，Phoenix �
 
 密钥无法读取的实体 ID 显示为 `<redacted-entity>`，在文件中以及 Device Builder 的输出和日志中都是如此。任何智能体都不能读取或安装名称含 secret 的文件。
 
-密码或密钥直接或经由其他替换变量使用的替换变量也会被遮蔽，无论用在文件本身还是它包含的本地包中。如果文件使用远程包，任何本地文件都没有用到的替换变量也会被遮蔽。
+密码或密钥直接或经由其他替换变量使用的替换变量也会被遮蔽，无论用在文件本身还是它包含的本地包中。如果 Phoenix 无法读取某个包（例如远程包），在它读取到的内容中没有任何地方引用的替换变量都会被遮蔽。
 
 Phoenix 根据文件名、文件声明的设备名称以及任何 `use_address` 或静态 IP 确定文件所属的设备。仅限部分设备的密钥只能读取这些设备的文件。声明了自己的名称且不匹配任何设备的文件只受能力限制。
 
@@ -311,7 +316,7 @@ Phoenix 无法确定所属设备的文件（例如共享包或已删除的文件
 
 ## 集成、设备和系统 {#system}
 
-- {{label:caps.cap_integration_write.label}} 会添加、启用、禁用、重新加载和移除集成，并移除设备。
+- {{label:caps.cap_integration_write.label}} 会启用、禁用、重新加载和移除集成，并移除设备。
 - {{label:caps.cap_integration_reconfigure.label}} 会更改集成的设置，也会添加或更改子条目（例如 AI 代理）并执行修复项的修复。
 - 子条目和修复始终等待你的批准。AI 代理子条目的设置决定它获得哪些工具。修复运行的是集成自身的代码。
 - 有些修复和子条目包含由 Home Assistant 自行运行的步骤，例如迁移。Phoenix 最多等待该步骤 2 分钟。届时仍在运行的步骤会继续运行，Phoenix 会报告更改尚未完成。
@@ -325,9 +330,9 @@ Phoenix 无法确定所属设备的文件（例如共享包或已删除的文件
 - {{label:caps.cap_radio_write.label}} 会更改 Zigbee 网络，开启 Zigbee2MQTT 的离线报告，以及更改哪个 Thread 网络是首选。对群组、绑定和设备属性的更改还需要 {{label:caps.cap_physical_control.label}}。MESA 会检查对 Zigbee 设备的更改。
 - 扫描 Zigbee、Matter 或 Z-Wave 网络以更新网络图，需要同时具备 {{label:caps.cap_radio_write.label}} 和 {{label:caps.cap_diagnostics.label}}。
 - {{label:caps.cap_radio_write.label}} 还会重新访谈 Matter 或 Z-Wave 设备，重建 Z-Wave 设备的路由，以及移除失效的 Z-Wave 设备。MESA 也会检查这些更改，就像检查 Zigbee 设备一样。
-- 没有实体的 Zigbee 设备无从检查，因此建议模式会发出警告并继续。MESA 处于强制模式、启动失败，或你为该设备保存了策略时，则会拒绝。
+- 没有实体的 Zigbee 设备无从检查，因此{{label:settings.mesaModeAdvisory}}模式会发出警告并继续。MESA 处于{{label:settings.mesaModeEnforced}}模式、启动失败，或你为该设备保存了策略时，则会拒绝。
 - {{label:caps.cap_backup.label}} 会创建和列出备份，但无法还原备份。
-- {{label:caps.cap_restart.label}} 会重启或停止 Home Assistant 并安装更新，每次更新都会等待你的批准。Phoenix 会告诉智能体不要自行重试重启。
+- {{label:caps.cap_restart.label}} 会重启或停止 Home Assistant，并安装 ESPHome 以外的更新。每次更新都会等待你的批准。Phoenix 会告诉智能体不要自行重试重启。
 - {{label:caps.cap_notify.label}} 会发送通知，无论是通过自己的工具还是运行通知操作。
 
 Phoenix 最多等待 45 秒让备份完成。如果耗时更长，备份会继续运行。
@@ -346,10 +351,10 @@ Phoenix 最多等待 45 秒让备份完成。如果耗时更长，备份会继�
 
 本组每个工具及其参数：[工具参考](guide:topic.tools-introspection)
 
-## 在语音、Assist 和 AI 任务中 {#household}
+## 在{{label:settings.voiceCard}}、Assist 和 {{label:settings.aiTaskCard}}中 {#household}
 
-家庭中的任何人都可以对 Assist 或语音智能体说话。对于不是 Home Assistant 管理员的人，密钥最多保留五项能力。它们是 {{label:caps.cap_search.label}}、{{label:caps.cap_registry_read.label}}、{{label:caps.cap_physical_control.label}}、{{label:caps.cap_broadcast.label}} 和 {{label:caps.cap_service_response.label}}。其余都算作拒绝访问。
+家庭中的任何人都可以对 Assist 或{{label:settings.voiceCard}}说话。对于不是 Home Assistant 管理员的人，密钥最多保留五项能力。它们是 {{label:caps.cap_search.label}}、{{label:caps.cap_registry_read.label}}、{{label:caps.cap_physical_control.label}}、{{label:caps.cap_broadcast.label}} 和 {{label:caps.cap_service_response.label}}。其余都算作{{label:caps.modeDeny}}。
 
-审批和审计工具也会被隐藏，Home Assistant 仅限管理员的操作会被拒绝。Home Assistant 无法识别的说话者也会被同样对待。AI 任务也以同样方式运行，除非 Home Assistant 指明发起任务的人是管理员。
+审批和审计工具也会被隐藏，Home Assistant 仅限管理员的操作会被拒绝。Home Assistant 无法识别的说话者也会被同样对待。{{label:settings.aiTaskCard}}也以同样方式运行，除非 Home Assistant 指明发起任务的人是管理员。
 
 相关：[语音智能体、AI 任务或 Assist 工具提供商](guide:topic.homeAssistantFeatures)、[Assist 和语音智能体](guide:topic.permissionResolution#household)

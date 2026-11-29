@@ -55,6 +55,7 @@ const PARTIAL_INSPECTION_RECOMMENDATION = "templates or blueprint inputs require
 /** How often the workspace reads everything again while it is shown. */
 const UPDATE_MS = 30_000;
 const NO_KEYS: ReadonlySet<string> = new Set();
+const PROFILE_SCOPES: readonly MesaProfileScope[] = ["entity", "device", "area", "integration", "domain"];
 
 const EMPTY_ISSUES: MesaIssuesResponse = { issues: [], orphans: [], orphan_devices: [], orphan_areas: [], orphan_integrations: [], suggestions: [], dismissed_suggestions: [] };
 
@@ -162,6 +163,8 @@ export function MesaProvider({ active = true, onFindings, children }: {
   const [deviceOptions, setDeviceOptions] = useState<{ id: string; name: string }[]>([]);
 
   const beginLoad = useLatestRequest();
+  // Counts the answers a dismissal, restore or rescan applied, so a read begun before one does not put the old findings back.
+  const findingsChanged = useRef(0);
   /**
    * Read everything again. A quiet read is the one the workspace makes by
    * itself every half minute while it is shown, so there is no Refresh button:
@@ -174,6 +177,7 @@ export function MesaProvider({ active = true, onFindings, children }: {
    */
   const reload = useCallback(async (quiet = false) => {
     const isLatest = beginLoad();
+    const changed = findingsChanged.current;
     if (quiet) { /* keep what is shown */ } else {
       setLoading(true);
       setError(null);
@@ -214,30 +218,34 @@ export function MesaProvider({ active = true, onFindings, children }: {
         // half-minute read recomputes only the suggestions, the cheap part.
         api.getMesaIssues(quiet ? "suggestions" : true),
       ]);
-      if (isLatest()) showFindings(found);
+      if (isLatest() && changed === findingsChanged.current) showFindings(found);
     } catch (e) {
       if (isLatest() && !quiet) setError(e instanceof Error ? e.message : t("mesa.loadFailed"));
     } finally {
-      if (isLatest() && !quiet) setLoading(false);
+      // A quiet read that superseded a shown one ends its loading state too.
+      if (isLatest()) setLoading(false);
     }
   }, [beginLoad]);
   const refresh = useCallback(() => { void reload(); }, [reload]);
 
-  // The registry and vocabularies load once, on the first visit.
-  const started = useRef(false);
+  // The registry and vocabularies load once, on the first visit; one that failed is read again on the next.
+  const started = useRef(new Set<string>());
   useEffect(() => {
     if (!active) return;
     void reload();
-    if (started.current) return;
-    started.current = true;
+    const once = <T,>(name: string, read: () => Promise<T>, apply: (value: T) => void) => {
+      if (started.current.has(name)) return;
+      started.current.add(name);
+      read().then(apply).catch(() => { started.current.delete(name); });
+    };
     // The registry serves the editor's key search and the list's friendly names.
-    api.getEntityTree().then(setEntityTree).catch(() => null);
+    once("tree", () => api.getEntityTree(), setEntityTree);
     // The canonical MESA tag vocabulary powers the tag-input autocomplete.
-    api.getMesaVocabulary().then((v) => setCanonicalTags(v.canonical_tags)).catch(() => null);
+    once("vocabulary", () => api.getMesaVocabulary(), (v) => setCanonicalTags(v.canonical_tags));
     // Installed integrations (those with entities) for the integration-profile picker.
-    api.getMesaIntegrationOptions().then((r) => setIntegrationOptions(r.integrations)).catch(() => null);
+    once("integrations", () => api.getMesaIntegrationOptions(), (r) => setIntegrationOptions(r.integrations));
     // Registered devices for the device-profile picker: a device id is opaque.
-    api.getMesaDeviceOptions().then((r) => setDeviceOptions(r.devices)).catch(() => null);
+    once("devices", () => api.getMesaDeviceOptions(), (r) => setDeviceOptions(r.devices));
   }, [active, reload]);
 
   // Every half minute while the workspace is shown, so a profile changed in another
@@ -371,7 +379,7 @@ export function MesaProvider({ active = true, onFindings, children }: {
   // profile not yet saved has nothing to reopen.
   const [editing, setEditing] = useState<Opened | null>(() => {
     const [scope, ...rest] = (readSticky("mesa") ?? "").split("|");
-    return scope && rest.length ? { scope: scope as MesaProfileScope, key: rest.join("|"), isNew: false, nonce: 0 } : null;
+    return PROFILE_SCOPES.includes(scope as MesaProfileScope) && rest.length ? { scope: scope as MesaProfileScope, key: rest.join("|"), isNew: false, nonce: 0 } : null;
   });
   useEffect(() => {
     writeSticky("mesa", editing && !editing.isNew && editing.key ? `${editing.scope}|${editing.key}` : null);
@@ -408,6 +416,7 @@ export function MesaProvider({ active = true, onFindings, children }: {
     setSuggestionError(null);
     try {
       const resp = await api.dismissMesaSuggestion(s.key);
+      findingsChanged.current += 1;
       setIssues((prev) => ({ ...prev, suggestions: resp.suggestions, dismissed_suggestions: resp.dismissed_suggestions }));
     } catch (e) {
       setSuggestionError(e instanceof Error ? e.message : t("mesa.dismissSuggestionFailed"));
@@ -420,6 +429,7 @@ export function MesaProvider({ active = true, onFindings, children }: {
     setSuggestionError(null);
     try {
       const resp = await api.restoreMesaSuggestions({ all: true });
+      findingsChanged.current += 1;
       setIssues((prev) => ({ ...prev, suggestions: resp.suggestions, dismissed_suggestions: resp.dismissed_suggestions }));
     } catch (e) {
       setSuggestionError(e instanceof Error ? e.message : t("mesa.restoreSuggestionsFailed"));
@@ -431,7 +441,9 @@ export function MesaProvider({ active = true, onFindings, children }: {
     setSuggestionError(null);
     try {
       // Rescan recomputes every finding, not only the suggestions.
-      setIssues(await api.getMesaIssues(true));
+      const found = await api.getMesaIssues(true);
+      findingsChanged.current += 1;
+      setIssues(found);
     } catch (e) {
       setSuggestionError(e instanceof Error ? e.message : t("mesa.rescanFailed"));
     } finally {

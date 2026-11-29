@@ -114,19 +114,20 @@ class PhoenixAdminAttentionView(PhoenixView):
             agent_items.append({"id": row["request_id"], "kind": "agent", "tool": row["tool"],
                                 "access_key_name": access_key.name if access_key else row["access_key_id"],
                                 "started_at": row["started_at"], "dispatch_result": row["dispatch_result"]})
-        # A calendar write the calendar journal records says more than the same
-        # call's agent row (what it changed, with a snapshot), so the agent row
-        # gives way to it, whatever its review state.
+        # A listed calendar write says more than the same call's agent row (what
+        # it changed, with a snapshot), so the agent row gives way to it. Only a
+        # listed one: any other still-unresolved agent row must stay reviewable.
         calendar_requests: set[str] = set()
         journal = data.calendar_writes
         if journal is not None:
             try:
                 async with journal.lock:
                     rows = await journal.load()
-                    calendar_requests = {row["request_id"] for row in rows if isinstance(row.get("request_id"), str)}
                     for row in rows:
                         if row["status"] != "outcome_unknown" or row["receipt_id"] in journal.active:
                             continue
+                        if isinstance(row.get("request_id"), str):
+                            calendar_requests.add(row["request_id"])
                         access_key = data.store.get_access_key_by_id(row["access_key_id"])
                         items.append({"id": row["receipt_id"], "kind": "calendar",
                                       "tool": row["operation"] + "_calendar_event",
@@ -171,7 +172,14 @@ class PhoenixAdminAttentionReviewView(PhoenixView):
             if kind == "agent":
                 reviewed = await data.agent_recovery.reviewed(record_id)
             else:
-                reviewed = data.calendar_writes is not None and await data.calendar_writes.reviewed(record_id)
+                journal = data.calendar_writes
+                reviewed = journal is not None and await journal.reviewed(record_id)
+                if journal is not None and reviewed:
+                    # The one listed item also stands for the same call's agent row.
+                    request_id = next((row.get("request_id") for row in journal.records or []
+                                       if row.get("receipt_id") == record_id), None)
+                    if isinstance(request_id, str):
+                        await data.agent_recovery.reviewed(request_id)
         except Exception:
             _LOGGER.exception("Could not save action review")
             return _err("service_unavailable", "The review could not be saved. The action still needs review.",

@@ -7,10 +7,11 @@
       }
     },
     "abort": {
-      "already_configured": "Phoenix MCP is already configured."
+      "already_configured": "Phoenix MCP is already configured.",
+      "single_instance_allowed": "Phoenix MCP is already configured."
     },
     "create_entry": {
-      "default": "Use the Phoenix MCP panel in the sidebar to manage your access keys. The panel is shown only to administrators."
+      "default": "Use the Phoenix MCP panel in the sidebar to manage your access keys. Only administrators see the panel."
     }
   },
   "entity": {
@@ -24,19 +25,19 @@
         }
       },
       "request_count": {
-        "name": "Request Count"
+        "name": "Request count"
       },
       "denied_count": {
-        "name": "Denied Count"
+        "name": "Denied count"
       },
       "rate_limit_hits": {
-        "name": "Rate Limit Hits"
+        "name": "Rate limit hits"
       },
       "last_access": {
-        "name": "Last Access"
+        "name": "Last access"
       },
       "expires_in": {
-        "name": "Expires In"
+        "name": "Expires in"
       }
     }
   }

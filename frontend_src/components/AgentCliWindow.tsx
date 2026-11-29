@@ -32,12 +32,13 @@ import type {
   AgentCliInstance,
   DeclaredModelCaps,
   AccessKeyRecord,
+  ApprovalRecord,
 } from "../types";
 import { displayedLanguage, hasMessage, localeClock, localeCompactNumber, localeNumber, resolveLanguage, t, tn } from "../i18n";
 import { formatSignature } from "../i18n/format";
 import { tRich } from "../i18n/rich";
 import { registerAgentChatShortcut } from "../utils/agentchat_shortcut";
-import { HEALTH_GRANT_EVENT, HEALTH_PROMPT_EVENT, HEALTH_SETTINGS_EVENT, takeHealthPrompt, type HealthGrantDetail } from "../utils/health_bridge";
+import { HEALTH_GRANT_EVENT, HEALTH_PROMPT_EVENT, HEALTH_SETTINGS_EVENT, isHealthGrantId, takeHealthPrompt, type HealthGrantDetail, type HealthPromptDetail } from "../utils/health_bridge";
 import { openPopupWindow } from "../ui/popup";
 import { ActionButton } from "../ui/ActionButton";
 import { Icon } from "../ui/Icon";
@@ -825,6 +826,33 @@ const CHECK_ON_SELECT_KINDS: ReadonlySet<AgentCliProviderKind> = new Set(["azure
 const PLAN_OUTCOME_GATHER_MS = 1500;
 const TERMINAL_APPROVAL_STATUSES: ReadonlySet<string> = new Set(["approved", "rejected", "cancelled", "expired", "failed", "resolved"]);
 
+/** Answers that say this reader holds no such Health access (409: Health Checkup is turned off, which ends it);
+ * any other failure says nothing about it. */
+const HEALTH_REFUSED: ReadonlySet<number> = new Set([401, 403, 404, 409]);
+
+/**
+ * The Health conversation the server allows for this access: the administrator's active grant, with the
+ * account and model Health Settings name now. Null when the grant is not this one; throws when the
+ * server could not be asked.
+ */
+async function readHealth(grantId: string): Promise<SessionHealth | null> {
+  if (!isHealthGrantId(grantId)) return null;
+  try {
+    const grant = await api.getHealthGrant();
+    if (!grant.active || grant.id !== grantId) return null;
+    const settings = await api.getHealthSettings();
+    const instanceId = settings.instance_id || undefined;
+    return { grantId, expiresAt: grant.expires_at, instanceId, model: instanceId ? settings.model || undefined : undefined };
+  } catch (err) {
+    const status = (err as { status?: unknown } | null)?.status;
+    if (typeof status === "number" && HEALTH_REFUSED.has(status)) return null;
+    throw err;
+  }
+}
+
+/** How checking a Health conversation ended: it may send ("same", or "changed" to a new one), or may not. */
+type HealthCheck = "same" | "changed" | "ended" | "failed" | "superseded";
+
 export function AgentCliWindow({
   accessKeys, instances, memoryChars, initialAccessKeyId, onClose, hass = null, getHass: getLiveHass,
   summonVersion, focusRequest = 0, dockMount = null, dock = null,
@@ -883,6 +911,7 @@ export function AgentCliWindow({
   // The connection fields (key, provider, model and its options) open under the line that names them.
   const [connectionOpen, setConnectionOpen] = useState(false);
   const connectionId = useId();
+  const connectionToggle = useRef<HTMLButtonElement>(null);
   const [options, setOptions] = useState<GenOptions>(saved.options);
   const [showFooter, setShowFooter] = useState(saved.showFooter);
   const [showTimestamps, setShowTimestamps] = useState(saved.showTimestamps);
@@ -1303,11 +1332,15 @@ export function AgentCliWindow({
 
   const displayed = useMemo(() => [...turns.flatMap((turn) => turn.entries), ...live], [turns, live]);
 
+  // Health plan fixes decided after their turn ended, told to the agent together once no reply runs.
+  const planOutcomes = useRef<{ approvalId: string; toolName: string; status: string }[]>([]);
+
   // Start a fresh conversation: drop the transcript and memory, cancel any turn
   // in flight. Shared by the gear's "Clear chat history" button and the /clear
   // slash command.
   const clearHistory = useCallback(() => {
     restoredApprovals.current.clear();
+    planOutcomes.current = [];
     turnGenerationRef.current += 1;
     cancelledRef.current = true;
     abortRef.current?.abort();
@@ -1335,11 +1368,23 @@ export function AgentCliWindow({
     setSessionHealth(next, persistenceOwner);
   }, [persistenceOwner]);
   const notice = useCallback((message: string) => updateLive((prev) => [...prev, { kind: "notice", message }]), [updateLive]);
+  // A Health conversation restored from storage, or adopted from another tab, names an access, account
+  // and model the server has not confirmed. It sends nothing until it has.
+  const [healthUnchecked, setHealthUncheckedState] = useState(() => health !== null);
+  const healthUncheckedRef = useRef(healthUnchecked);
+  const setHealthUnchecked = useCallback((next: boolean) => {
+    healthUncheckedRef.current = next;
+    setHealthUncheckedState(next);
+  }, []);
+  // Counts changes of which Health conversation this is, so an answer about an earlier one is dropped.
+  const healthRevision = useRef(0);
+  const healthSave = useRef<Promise<unknown>>(Promise.resolve());
   // A conversation carries on only under the same Health access and account: another account
   // reads the history in its own message format, so a changed Health account starts afresh.
   const sameHealth = useCallback((grantId: string, instanceId?: string) =>
     healthRef.current?.grantId === grantId && (healthRef.current?.instanceId ?? "") === (instanceId ?? ""), []);
   const enterHealth = useCallback((grantId: string, expiresAt: string | null, instanceId?: string, model?: string) => {
+    healthRevision.current += 1;
     if (!sameHealth(grantId, instanceId)) clearHistory();
     const next = { grantId, expiresAt, instanceId, model };
     healthRef.current = next;
@@ -1347,17 +1392,59 @@ export function AgentCliWindow({
   }, [clearHistory, sameHealth, setHealth]);
   const leaveHealth = useCallback((message: string) => {
     if (!healthRef.current) return;
+    healthRevision.current += 1;
     healthRef.current = null;
     setHealth(null);
+    setHealthUnchecked(false);
     clearHistory();
     notice(message);
-  }, [clearHistory, notice, setHealth]);
+    announce(message);
+  }, [announce, clearHistory, notice, setHealth, setHealthUnchecked]);
+  // An answer that arrives after the window closed must not write the stored conversation.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  // Ask the server about the Health conversation on screen. It ends only when the server says the access
+  // is not this one; a failed read leaves the conversation as it is, still unable to send.
+  const healthCheck = useRef<{ revision: number; result: Promise<HealthCheck> } | null>(null);
+  const verifyHealth = useCallback((): Promise<HealthCheck> => {
+    const revision = healthRevision.current;
+    if (healthCheck.current?.revision === revision) return healthCheck.current.result;
+    const run = async (): Promise<HealthCheck> => {
+      const restored = healthRef.current;
+      if (!restored) return "superseded";
+      // A model just chosen here is saved first, so the settings read back include it.
+      await healthSave.current;
+      let found: SessionHealth | null | undefined;
+      try { found = await readHealth(restored.grantId); } catch { found = undefined; }
+      if (!mounted.current || healthRevision.current !== revision) return "superseded";
+      if (found === undefined) return "failed";
+      if (!found) {
+        leaveHealth(t("agentchat.healthEnded"));
+        return "ended";
+      }
+      const changed = !sameHealth(found.grantId, found.instanceId);
+      enterHealth(found.grantId, found.expiresAt ?? restored.expiresAt, found.instanceId, found.model);
+      setHealthUnchecked(false);
+      return changed ? "changed" : "same";
+    };
+    const result = run().finally(() => { if (healthCheck.current?.result === result) healthCheck.current = null; });
+    healthCheck.current = { revision, result };
+    return result;
+  }, [enterHealth, leaveHealth, sameHealth, setHealthUnchecked]);
+  const healthCheckFailed = useCallback(() => {
+    const message = t("agentchat.healthCheckFailed");
+    notice(message);
+    announce(message);
+  }, [announce, notice]);
   /** A Health mode change of account or model: it is Health Settings' choice from now on, saved there too. */
   const chooseHealth = useCallback((nextInstance: string, nextModel: string) => {
     const current = healthRef.current;
     if (!current) return;
     enterHealth(current.grantId, current.expiresAt, nextInstance || undefined, nextModel || undefined);
-    api.putHealthSettings({ instance_id: nextInstance, model: nextModel }).then((saved) => {
+    healthSave.current = api.putHealthSettings({ instance_id: nextInstance, model: nextModel }).then((saved) => {
       window.dispatchEvent(new CustomEvent(HEALTH_SETTINGS_EVENT, { detail: saved }));
     }).catch(() => notice(t("agentchat.healthSaveFailed")));
   }, [enterHealth, notice]);
@@ -1386,20 +1473,7 @@ export function AgentCliWindow({
 
   // A Health conversation restored after a reload carries on only while its access does.
   useEffect(() => {
-    const restored = healthRef.current;
-    if (!restored) return undefined;
-    let current = true;
-    api.getHealthGrant().then((grant) => {
-      if (!current || healthRef.current?.grantId !== restored.grantId) return;
-      if (grant.active && grant.id === restored.grantId) {
-        const next = { ...restored, expiresAt: grant.expires_at ?? restored.expiresAt };
-        healthRef.current = next;
-        setHealth(next);
-      } else {
-        leaveHealth(t("agentchat.healthEnded"));
-      }
-    }).catch(() => { /* unreachable now: the server still refuses a turn once the access is gone */ });
-    return () => { current = false; };
+    if (healthUncheckedRef.current) void verifyHealth();
     // Once, for the conversation restored on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1537,7 +1611,9 @@ export function AgentCliWindow({
     memoryOverride?: unknown[],
     images: ChatAttachment[] = [],
   ) => {
-    if (sending) return;
+    // Read once: a Health turn names its access and says it is one, so it never runs on a key.
+    const healthNow = healthRef.current;
+    if (sending || (healthNow && healthUncheckedRef.current)) return;
     const generation = ++turnGenerationRef.current;
     followNextUpdate.current = true;
     setConnectionOpen(false);
@@ -1547,7 +1623,7 @@ export function AgentCliWindow({
     lastAttachmentsRef.current = images;
     // Home Companion keeps no conversation. In Health mode the turn runs as the Health access, which
     // keeps one whatever key the chat has selected underneath.
-    const stateless = !healthRef.current
+    const stateless = !healthNow
       && accessKeys.find((accessKey) => accessKey.id === accessKeyId)?.persona === "home_companion";
     if (stateless) {
       setTurns([]);
@@ -1622,14 +1698,15 @@ export function AgentCliWindow({
     };
 
     // A Health account the chat still knows replaces the chosen one for this request.
-    const healthAccount = healthRef.current?.instanceId
-      ? instances.find((item) => item.id === healthRef.current?.instanceId) : undefined;
+    const healthAccount = healthNow?.instanceId
+      ? instances.find((item) => item.id === healthNow.instanceId) : undefined;
     const sendKind = healthAccount?.kind ?? kind;
-    const sendModel = healthAccount ? healthRef.current?.model ?? "" : model;
+    const sendModel = healthAccount ? healthNow?.model ?? "" : model;
     try {
       await agentCliChat(
         {
-          access_key_id: healthRef.current?.grantId ?? accessKeyId,
+          access_key_id: healthNow ? healthNow.grantId : accessKeyId,
+          ...(healthNow ? { health_mode: true } : {}),
           instance_id: healthAccount?.id ?? instanceId,
           model: sendModel || undefined,
           messages: sentMessages,
@@ -1700,7 +1777,7 @@ export function AgentCliWindow({
               push({ kind: "approval", approvalId: String(p.approval_id ?? ""),
                      toolName: String(p.tool_name ?? ""),
                      status: "pending", ...(typeof p.plan_id === "string" && p.plan_id ? { plan: true } : {}) });
-              setAnnouncement(t("agentchat.announceApproval", { name: String(p.tool_name ?? "") }));
+              announce(t("agentchat.announceApproval", { name: String(p.tool_name ?? "") }));
               break;
             case "approval_resolved":
               updateLive((prev) => prev.map((e) =>
@@ -1708,7 +1785,7 @@ export function AgentCliWindow({
                   ? { ...e, status: String(p.status ?? "resolved"),
                       reason: typeof p.reason === "string" && p.reason ? p.reason : undefined,
                       executionReason: p.reason_kind === "execution" } : e));
-              setAnnouncement(t("agentchat.announceResolved", { status: approvalStatusLabel(String(p.status ?? "resolved")) }));
+              announce(t("agentchat.announceResolved", { status: approvalStatusLabel(String(p.status ?? "resolved")) }));
               break;
             case "usage": {
               // Turn-cumulative totals from the server, added onto the session
@@ -1847,11 +1924,67 @@ export function AgentCliWindow({
   const companionKey = !health && accessKeys.find((accessKey) => accessKey.id === accessKeyId)?.persona === "home_companion";
   const attachBlocked = instances.length === 0 ? t("agentchat.configureFirst")
     : companionKey ? t("agentchat.attachCompanion")
-    : declaredCaps?.vision === false ? t("agentchat.attachNoVision") : "";
+    : shownDeclared?.vision === false ? t("agentchat.attachNoVision") : "";
 
   // A message long enough to push earlier turns out of Chat memory waits here
   // for a choice, keyed to its text so an edit dismisses it.
   const [memoryWarning, setMemoryWarning] = useState<{ text: string; count: number; all: boolean } | null>(null);
+
+  // The latest turn runner, for a turn that waited for the server before it could start.
+  const runTurnRef = useRef(runTurn);
+  runTurnRef.current = runTurn;
+  // Set while a message or a prompt waits for its Health access to be checked, so a second one waits too.
+  const healthBusy = useRef(false);
+
+  const startTurn = useCallback(async (
+    mode: "user" | "continue", text: string, memoryOverride?: unknown[], images: ChatAttachment[] = [],
+  ) => {
+    if (!healthRef.current || !healthUncheckedRef.current) {
+      void runTurn(mode, text, memoryOverride, images);
+      return;
+    }
+    healthBusy.current = true;
+    const checked = await verifyHealth();
+    healthBusy.current = false;
+    if (!mounted.current) return;
+    if (checked === "same" || (checked === "changed" && mode === "user")) {
+      void runTurnRef.current(mode, text, checked === "changed" ? [] : memoryOverride, images);
+      return;
+    }
+    // Nothing was sent, so what was typed comes back.
+    if (text) setInput((current) => current || text);
+    if (images.length) setAttachments((current) => (current.length ? current : images));
+    if (checked === "failed") healthCheckFailed();
+  }, [runTurn, verifyHealth, healthCheckFailed]);
+
+  // The newest prompt offered by the Health workspace; an older one still being checked is dropped.
+  const offered = useRef(0);
+  // Counts the times Health access was reported ended, so an answer sent before one is dropped.
+  const accessEnds = useRef(0);
+  const runOffered = useCallback(async (detail: HealthPromptDetail) => {
+    const mine = ++offered.current;
+    const ends = accessEnds.current;
+    healthBusy.current = true;
+    let found: SessionHealth | null | undefined;
+    try { found = await readHealth(detail.grantId); } catch { found = undefined; }
+    if (mine !== offered.current || !mounted.current) return;
+    healthBusy.current = false;
+    if (ends !== accessEnds.current) return;
+    if (found === undefined) {
+      healthCheckFailed();
+      return;
+    }
+    if (!found) {
+      if (healthRef.current?.grantId === detail.grantId) leaveHealth(t("agentchat.healthEnded"));
+      return;
+    }
+    // Each Follow Up starts a new conversation: an earlier one about other findings would
+    // steer the answer, and its fixes were already decided.
+    enterHealth(found.grantId, found.expiresAt, found.instanceId, found.model);
+    setHealthUnchecked(false);
+    clearHistory();
+    void runTurnRef.current("user", String(detail.text), []);
+  }, [clearHistory, enterHealth, healthCheckFailed, leaveHealth, setHealthUnchecked]);
 
   // A prompt from the Health workspace switches this chat to Health access and sends it. One left
   // while a reply was running waits for that reply to finish.
@@ -1859,39 +1992,36 @@ export function AgentCliWindow({
     if (sending) return undefined;
     const take = () => {
       const detail = takeHealthPrompt();
-      if (!detail) return;
-      // Each Follow Up starts a new conversation: an earlier one about other findings would
-      // steer the answer, and its fixes were already decided.
-      enterHealth(detail.grantId, detail.expiresAt, detail.instanceId, detail.model);
-      clearHistory();
-      void runTurn("user", detail.text, []);
+      if (detail) void runOffered(detail);
     };
     take();
     window.addEventListener(HEALTH_PROMPT_EVENT, take);
     return () => window.removeEventListener(HEALTH_PROMPT_EVENT, take);
-  }, [sending, enterHealth, runTurn, clearHistory]);
+  }, [sending, runOffered]);
 
   // Health access started, changed or ended elsewhere.
   useEffect(() => {
     const changed = (e: Event) => {
       const grant = (e as CustomEvent<HealthGrantDetail | null>).detail;
-      if (grant?.active && grant.id) {
-        if (healthRef.current?.grantId === grant.id) {
-          const next = { ...healthRef.current, expiresAt: grant.expires_at };
-          healthRef.current = next;
-          setHealth(next);
-        }
-      } else if (healthRef.current) {
+      if (!grant?.active) accessEnds.current += 1;
+      const current = healthRef.current;
+      if (!current) return;
+      if (!grant?.active || grant.id !== current.grantId) {
         leaveHealth(t("agentchat.healthEnded"));
+        return;
       }
+      const next = { ...current, expiresAt: grant.expires_at };
+      healthRef.current = next;
+      setHealth(next);
+      if (healthUncheckedRef.current) void verifyHealth();
     };
     window.addEventListener(HEALTH_GRANT_EVENT, changed);
     return () => window.removeEventListener(HEALTH_GRANT_EVENT, changed);
-  }, [leaveHealth, setHealth]);
+  }, [leaveHealth, setHealth, verifyHealth]);
 
   const send = useCallback(async (choice: "check" | "anyway" | "new" = "check") => {
     const text = input.trim();
-    if ((!text && !attachments.length) || sending) return;
+    if ((!text && !attachments.length) || sending || healthBusy.current) return;
     // Slash commands are handled locally and never sent to the model. /clear
     // starts a new conversation, identical to the gear's Clear chat history.
     if (text.toLowerCase() === "/clear") {
@@ -1920,8 +2050,8 @@ export function AgentCliWindow({
     setAttachments([]);
     setAttachError("");
     // A new chat sends no memory: the cleared turns are still in this render's state.
-    void runTurn("user", text, choice === "new" ? [] : undefined, images);
-  }, [input, sending, runTurn, clearHistory, attachments, attachBlocked, companionKey, turns, memoryChars]);
+    void startTurn("user", text, choice === "new" ? [] : undefined, images);
+  }, [input, sending, startTurn, clearHistory, attachments, attachBlocked, companionKey, turns, memoryChars]);
 
   const addFiles = useCallback(async (files: File[]) => {
     if (!files.length) return;
@@ -1949,8 +2079,8 @@ export function AgentCliWindow({
   // Grant the agent another batch of rounds from where it paused: resends the
   // held conversation with continue:true, no new user message.
   const continueTurn = useCallback(() => {
-    void runTurn("continue", "");
-  }, [runTurn]);
+    if (!healthBusy.current) void startTurn("continue", "");
+  }, [startTurn]);
 
 
   useEffect(() => {
@@ -1973,56 +2103,6 @@ export function AgentCliWindow({
   const resolvingApprovalsRef = useRef<Set<string>>(new Set());
   const approvalEventVersions = useRef(new Map<string, number>());
 
-  const resolveApproval = useCallback(async (approvalId: string, approve: boolean) => {
-    // Guard against a second click landing before the optimistic re-render
-    // below has taken the buttons away.
-    if (resolvingApprovalsRef.current.has(approvalId)) return;
-    resolvingApprovalsRef.current.add(approvalId);
-    // Take the buttons away immediately: the card otherwise stays clickable
-    // for the whole round trip plus tool execution, and repeated Approve
-    // clicks each fire another request whose conflict error lands in the
-    // chat. Only a still-pending card is swapped, so a fast SSE resolution
-    // is never overwritten.
-    const marker = approve ? t("agentchat.approving") : t("agentchat.rejecting");
-    updateLive((prev) => prev.map((e) =>
-      e.kind === "approval" && e.approvalId === approvalId && e.status === "pending"
-        ? { ...e, status: marker } : e));
-    try {
-      if (approve) {
-        await api.approveApproval(approvalId);
-      } else {
-        // A reason typed into the panel's approval detail modal but never
-        // submitted there (the operator reviewed in the panel, then rejected
-        // from the chat) still steers the next proposal. Empty when nothing
-        // was typed, which is the plain do-not-retry rejection.
-        const reason = getReasonDraft(approvalId);
-        await api.rejectApproval(approvalId, reason ? { reason } : {});
-      }
-      // The draft has served its purpose either way; the resolved bubble shows
-      // the reason the server recorded.
-      clearReasonDraft(approvalId);
-      // The stream's approval_resolved event updates the card's own status on
-      // success; nothing else to do here.
-    } catch (err: unknown) {
-      // A failure (the capability having been denied since, a transient
-      // network error, ...) must be visible: otherwise the card keeps showing
-      // Approve/Reject with no sign that the click did nothing. Surface it and
-      // restore the buttons so the admin can retry. Restore only from this
-      // handler's own marker: if the SSE event resolved the card meanwhile
-      // (say, an admin approved it in the panel while this reject failed),
-      // that final status wins.
-      updateLive((prev) => prev.map((e) =>
-        e.kind === "approval" && e.approvalId === approvalId && e.status === marker
-          ? { ...e, status: "pending" } : e));
-      updateLive((prev) => [...prev, {
-        kind: "error", code: "approval_action_failed",
-        message: err instanceof Error ? err.message : t("agentchat.approvalActionFailed"),
-      }]);
-    } finally {
-      resolvingApprovalsRef.current.delete(approvalId);
-    }
-  }, [updateLive]);
-
   // Update one approval card wherever it currently lives.
   //
   // While the agent is blocked waiting for a human the stream is still open and
@@ -2044,18 +2124,80 @@ export function AgentCliWindow({
         ? { ...turn, entries: turn.entries.map(mapEntry) } : turn));
   }, [updateLive]);
 
-  // Home Assistant restarting cancels the approvals it was still holding, so a
-  // card left offering Approve and Reject is stale. When it answers again, every
-  // unresolved card is verified the same way a restored one is.
   const turnsRef = useRef(turns);
   turnsRef.current = turns;
-  // Health plan fixes decided after their turn ended, told to the agent together once no reply runs.
-  const planOutcomes = useRef<{ approvalId: string; toolName: string; status: string }[]>([]);
   const [planOutcomeNonce, setPlanOutcomeNonce] = useState(0);
+  // A Health plan's fix decided after its turn ended: the agent hears the outcome next. Called
+  // before the card takes its final status, from whichever answer says so first.
+  const notePlanOutcome = useCallback((approvalId: string, status: string) => {
+    const card = [...liveRef.current, ...turnsRef.current.flatMap((turn) => turn.entries)]
+      .find((e): e is Extract<ChatEntry, { kind: "approval" }> => e.kind === "approval" && e.approvalId === approvalId);
+    if (card?.plan && !TERMINAL_APPROVAL_STATUSES.has(card.status) && (status === "approved" || status === "rejected")
+        && !planOutcomes.current.some((item) => item.approvalId === approvalId)) {
+      planOutcomes.current.push({ approvalId, toolName: card.toolName, status });
+      setPlanOutcomeNonce((n) => n + 1);
+    }
+  }, []);
+
+  const resolveApproval = useCallback(async (approvalId: string, approve: boolean) => {
+    // Guard against a second click landing before the optimistic re-render
+    // below has taken the buttons away.
+    if (resolvingApprovalsRef.current.has(approvalId)) return;
+    resolvingApprovalsRef.current.add(approvalId);
+    // Take the buttons away immediately: the card otherwise stays clickable
+    // for the whole round trip plus tool execution, and repeated Approve
+    // clicks each fire another request whose conflict error lands in the
+    // chat. Only a still-pending card is swapped, so a fast SSE resolution
+    // is never overwritten.
+    const marker = approve ? t("agentchat.approving") : t("agentchat.rejecting");
+    updateApprovalEntry(approvalId, (e) => (e.status === "pending" ? { ...e, status: marker } : e));
+    try {
+      let record: ApprovalRecord | undefined;
+      if (approve) {
+        record = await api.approveApproval(approvalId);
+      } else {
+        // A reason typed into the panel's approval detail modal but never
+        // submitted there (the operator reviewed in the panel, then rejected
+        // from the chat) still steers the next proposal. Empty when nothing
+        // was typed, which is the plain do-not-retry rejection.
+        const reason = getReasonDraft(approvalId);
+        record = await api.rejectApproval(approvalId, reason ? { reason } : {});
+      }
+      // The draft has served its purpose either way; the resolved bubble shows
+      // the reason the server recorded.
+      clearReasonDraft(approvalId);
+      // The answer says how the request stands. The stream or the event bus may say it too, and a
+      // card one of them already settled keeps what they said.
+      const status = record?.in_progress ? marker : record?.status;
+      if (status) {
+        notePlanOutcome(approvalId, status);
+        const reason = record?.closure_reason || undefined;
+        updateApprovalEntry(approvalId, (e) => (e.status === marker ? { ...e, status, reason: reason ?? e.reason } : e));
+      }
+    } catch (err: unknown) {
+      // A failure (the capability having been denied since, a transient
+      // network error, ...) must be visible: otherwise the card keeps showing
+      // Approve/Reject with no sign that the click did nothing. Surface it and
+      // restore the buttons so the admin can retry. Restore only from this
+      // handler's own marker: if the SSE event resolved the card meanwhile
+      // (say, an admin approved it in the panel while this reject failed),
+      // that final status wins.
+      updateApprovalEntry(approvalId, (e) => (e.status === marker ? { ...e, status: "pending" } : e));
+      const message = err instanceof Error ? err.message : t("agentchat.approvalActionFailed");
+      updateLive((prev) => [...prev, { kind: "error", code: "approval_action_failed", message }]);
+      announce(t("agentchat.announceError", { message: serverText("approval_action_failed", message) }));
+    } finally {
+      resolvingApprovalsRef.current.delete(approvalId);
+    }
+  }, [announce, notePlanOutcome, updateApprovalEntry, updateLive]);
+
+  // Health plan fixes decided after their turn ended are told to the agent together once no reply
+  // runs, and only in a conversation the server has confirmed.
   useEffect(() => {
-    if (sending || !planOutcomes.current.length) return undefined;
+    if (sending || healthUnchecked || !planOutcomes.current.length) return undefined;
     // A moment's wait gathers the fixes decided together, such as a whole plan rejected at once.
     const timer = setTimeout(() => {
+      if (healthBusy.current) return;
       const outcomes = planOutcomes.current.splice(0);
       if (!outcomes.length || !healthRef.current) return;
       const items = outcomes.map((item) => t(item.status === "approved" ? "agentchat.planApproved" : "agentchat.planRejected",
@@ -2063,10 +2205,14 @@ export function AgentCliWindow({
       void runTurn("user", t("agentchat.planOutcome", { items }));
     }, PLAN_OUTCOME_GATHER_MS);
     return () => clearTimeout(timer);
-  }, [sending, planOutcomeNonce, runTurn]);
+  }, [sending, healthUnchecked, planOutcomeNonce, runTurn]);
+  // Home Assistant restarting cancels the approvals it was still holding, so a
+  // card left offering Approve and Reject is stale. When it answers again, every
+  // unresolved card is verified the same way a restored one is.
   const [verifyNonce, setVerifyNonce] = useState(0);
   useEffect(() => onConnectionChange((up) => {
     if (!up) return;
+    if (healthUncheckedRef.current) void verifyHealth();
     let found = false;
     for (const entry of [...liveRef.current, ...turnsRef.current.flatMap((turn) => turn.entries)]) {
       if (entry.kind !== "approval" || TERMINAL_APPROVAL_STATUSES.has(entry.status)) continue;
@@ -2074,7 +2220,7 @@ export function AgentCliWindow({
       found = true;
     }
     if (found) setVerifyNonce((n) => n + 1);
-  }), []);
+  }), [verifyHealth]);
 
   // Agent Chat open in two tabs shows one conversation: a save in the other tab
   // replaces this one's, so neither brings an older copy back. A running turn keeps
@@ -2086,15 +2232,23 @@ export function AgentCliWindow({
     setTurns(adopted);
     // The other tab's turns ran under its Health mode, or under none.
     const adoptedHealth = getSessionHealth();
+    const before = healthRef.current;
     healthRef.current = adoptedHealth;
     setHealthState(adoptedHealth);
+    // Another Health conversation than the one confirmed here is checked before it may send.
+    if (!adoptedHealth || before?.grantId !== adoptedHealth.grantId || before.instanceId !== adoptedHealth.instanceId
+        || before.model !== adoptedHealth.model) {
+      healthRevision.current += 1;
+      setHealthUnchecked(adoptedHealth !== null);
+      if (adoptedHealth) void verifyHealth();
+    }
     setUsage(getSessionUsage());
     setPendingContinue(null);
     // The other tab may close before it finishes checking a card it restored.
     const unchecked = adopted.flatMap((turn) => turn.entries).filter((e) => e.kind === "approval" && e.checking);
     for (const entry of unchecked) if (entry.kind === "approval") restoredApprovals.current.add(entry.approvalId);
     if (unchecked.length) setVerifyNonce((n) => n + 1);
-  }), [persistenceOwner]);
+  }), [persistenceOwner, setHealthUnchecked, verifyHealth]);
 
   // Resolution events sent while this document was absent cannot reach its
   // subscription. Verify restored cards before offering actions, and poll until
@@ -2137,14 +2291,7 @@ export function AgentCliWindow({
   // write the same status, so the duplicate is harmless.
   useEffect(() => subscribeApprovalEvents(null, {
     onResolved: (approvalId, status) => {
-      // A Health plan's fix decided after its turn ended: the agent hears the outcome next.
-      const card = [...liveRef.current, ...turnsRef.current.flatMap((turn) => turn.entries)]
-        .find((e): e is Extract<ChatEntry, { kind: "approval" }> => e.kind === "approval" && e.approvalId === approvalId);
-      if (card?.plan && !TERMINAL_APPROVAL_STATUSES.has(card.status) && (status === "approved" || status === "rejected")
-          && !planOutcomes.current.some((item) => item.approvalId === approvalId)) {
-        planOutcomes.current.push({ approvalId, toolName: card.toolName, status });
-        setPlanOutcomeNonce((n) => n + 1);
-      }
+      notePlanOutcome(approvalId, status);
       // Unconditional for a matching id, exactly like the SSE handler: an
       // approval resolves once, so the server's status is authoritative.
       updateApprovalEntry(approvalId, (e) => ({ ...e, status: status || "resolved" }));
@@ -2162,7 +2309,7 @@ export function AgentCliWindow({
         return e.status === t("agentchat.approving") ? { ...e, status: "pending" } : e;
       });
     },
-  }), [updateApprovalEntry]);
+  }), [notePlanOutcome, updateApprovalEntry]);
 
   // --- drag ---
   const startDrag = useCallback((e: React.PointerEvent, phoneCircle = false) => {
@@ -2397,7 +2544,8 @@ export function AgentCliWindow({
     if (!opened) {
       const message = t("agentchat.popOutBlocked");
       setPopOutError(message);
-      setAnnouncement(message);
+      // A second refusal leaves the alert as it was, so it is said again here.
+      announce(message);
       return;
     }
     const { window: popup, mount } = opened;
@@ -2409,7 +2557,7 @@ export function AgentCliWindow({
     setMode("normal");
     setPopOutError("");
     setPopupMount(mount);
-  }, [agentChatLanguage, agentChatTitle, currentHass, size]);
+  }, [agentChatLanguage, agentChatTitle, announce, currentHass, size]);
 
   const noInstances = instances.length === 0;
 
@@ -2523,7 +2671,7 @@ export function AgentCliWindow({
           <div className="agentcli-connection" data-guide="window.agentChat#connection">
             <div className="agentcli-connection-head">
               {/* Only the triangle opens the fields: the line itself is text, not a control. */}
-              <button type="button" className="agentcli-connection-toggle" aria-expanded={connectionOpen}
+              <button type="button" ref={connectionToggle} className="agentcli-connection-toggle" aria-expanded={connectionOpen}
                       aria-controls={connectionId} aria-label={t("agentchat.changeConnection")}
                       title={t("agentchat.changeConnection")} onClick={() => setConnectionOpen((open) => !open)}>
                 <Icon name={connectionOpen ? "expand" : "folded"} size={14} />
@@ -2552,7 +2700,14 @@ export function AgentCliWindow({
             </div>
             {/* Kept mounted while closed, so the selections stay in place for the rest of the window. */}
             <div className="agentcli-controls" id={connectionId} hidden={!connectionOpen}
-                 onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setConnectionOpen(false); } }}>
+                 onKeyDown={(e) => {
+                   // An input method's own Escape cancels its composition, not the fields.
+                   if (e.key !== "Escape" || isImeKey(e)) return;
+                   e.stopPropagation();
+                   setConnectionOpen(false);
+                   // Focus was inside the fields, which are about to hide.
+                   connectionToggle.current?.focus();
+                 }}>
               {/* Two rows of their own: too narrow for one line, the second drops below the first and neither wraps. */}
               <div className="agentcli-control-row">
                 <label className="agentcli-control" title={health ? t("agentchat.healthKeyHint", { leave: t("agentchat.healthLeave") }) : t("agentchat.accessKeyHint")}>
@@ -2613,7 +2768,7 @@ export function AgentCliWindow({
               </div>
               {checkingModel === model && model
                 ? <div className="agentcli-connection-note" role="status">{t("agentchat.checkingOptions")}</div>
-                : caps.note && <div className="agentcli-connection-note">{caps.note}</div>}
+                : shownCaps.note && <div className="agentcli-connection-note">{shownCaps.note}</div>}
             </div>
           </div>
 
@@ -2687,7 +2842,7 @@ export function AgentCliWindow({
                   ))}
                 </ul>
               )}
-              {attachments.length > 0 && (attachBlocked || declaredCaps?.vision !== true) && (
+              {attachments.length > 0 && (attachBlocked || shownDeclared?.vision !== true) && (
                 <div className="agentcli-attachment-note">{attachBlocked || t("agentchat.attachVisionUnknown")}</div>
               )}
               {attachError && <div className="agentcli-attachment-error" role="alert">{attachError}</div>}

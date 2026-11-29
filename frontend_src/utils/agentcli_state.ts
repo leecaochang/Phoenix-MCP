@@ -8,6 +8,7 @@
 //     Each browser holds one conversation per user, shared by its tabs.
 
 import { clearAllReasonDrafts } from "./approval_reason_draft";
+import { isHealthGrantId } from "./health_bridge";
 
 export interface AgentCliOptions {
   thinking: boolean;
@@ -281,7 +282,7 @@ export interface SessionHealth {
 function sessionHealth(value: unknown): SessionHealth | null {
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
-  if (typeof record.grantId !== "string" || !record.grantId) return null;
+  if (!isHealthGrantId(record.grantId)) return null;
   return {
     grantId: record.grantId,
     expiresAt: typeof record.expiresAt === "string" ? record.expiresAt : null,
@@ -485,13 +486,17 @@ function load(): Conversation {
     if (raw) {
       const p = JSON.parse(raw) as Partial<Conversation>;
       const d = defaultConversation();
+      const health = sessionHealth(p.health);
+      // Turns saved as a Health conversation that no longer names a Health access would run
+      // under an ordinary key, so they are dropped.
+      const unusable = !!p.health && !health;
       conversation = {
-        logConversationId: typeof p.logConversationId === "string" ? p.logConversationId : "",
-        turns: Array.isArray(p.turns) ? p.turns : d.turns,
+        logConversationId: typeof p.logConversationId === "string" && !unusable ? p.logConversationId : "",
+        turns: Array.isArray(p.turns) && !unusable ? p.turns : d.turns,
         draft: typeof p.draft === "string" ? p.draft : d.draft,
-        usage: { ...d.usage, ...(p.usage || {}) },
+        usage: unusable ? d.usage : { ...d.usage, ...(p.usage || {}) },
         turnsRevision: typeof p.turnsRevision === "number" ? p.turnsRevision : d.turnsRevision,
-        health: sessionHealth(p.health),
+        health,
       };
     }
   } catch {

@@ -51,7 +51,12 @@ let latestDock: import("./AgentChatWindow").AgentChatDock | null = null;
 function trackedTimeout(fn: () => void, delay: number): number {
   const id = window.setTimeout(() => {
     timeouts.delete(id);
-    if (!disposed) fn();
+    if (disposed) return;
+    // These run on every Home Assistant page, so a failure here never reaches it.
+    try { fn(); } catch (e) {
+      // eslint-disable-next-line no-console
+      console.debug(LOG, "deferred step failed", e);
+    }
   }, delay);
   timeouts.add(id);
   return id;
@@ -131,6 +136,17 @@ async function toggle(): Promise<void> {
   await restore();
 }
 
+/** Start, trying again later if reading the page's Home Assistant state failed before the bridge was up. */
+function startOrRetry(): void {
+  try {
+    start();
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.debug(LOG, "start failed", e);
+    if (!bridge) trackedTimeout(startOrRetry, 2000);
+  }
+}
+
 function start(): void {
   if (disposed) return;
   const hass = getHass();
@@ -138,28 +154,28 @@ function start(): void {
     // The root and its partial hass object can exist before browser
     // authentication finishes. Wait for the user instead of permanently
     // falling back to the panel after an arbitrary startup deadline.
-    trackedTimeout(start, 250);
+    trackedTimeout(startOrRetry, 250);
     return;
   }
   setAgentCliOwner(typeof hass.user.id === "string" ? hass.user.id : null);
   if (!hass.user.is_admin) {
     // What an admin's chat left in this browser is not for this user to read.
     purgeAgentCliStorage();
-    trackedTimeout(start, 2000);
+    trackedTimeout(startOrRetry, 2000);
     return;
   }
   const owner = hass.user.id;
   const watchIdentity = () => {
+    // The next look is booked first, so a failure in this one does not end the watch.
+    trackedTimeout(watchIdentity, 1000);
     const current = getHass();
     if (!current?.user?.is_admin || current.user.id !== owner) {
       controller.dispose();
       identityGeneration += 1;
       disposed = false;
       controllerHost[FLAG] = controller;
-      start();
-      return;
+      startOrRetry();
     }
-    trackedTimeout(watchIdentity, 1000);
   };
   trackedTimeout(watchIdentity, 1000);
   bridge = {
@@ -219,10 +235,5 @@ if (!claimInjectController(controllerHost, FLAG, controller)) {
   // eslint-disable-next-line no-console
   console.debug(LOG, "an equal or newer build is already active; standing down");
 } else {
-  try {
-    start();
-  } catch (e) {
-    // eslint-disable-next-line no-console
-    console.debug(LOG, "start failed", e);
-  }
+  startOrRetry();
 }

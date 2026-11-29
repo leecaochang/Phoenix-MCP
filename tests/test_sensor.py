@@ -146,8 +146,8 @@ def test_make_sensors_names_come_from_the_translation_catalog():
          / "custom_components" / "phoenix_mcp" / "translations" / "en.json").read_text()
     )["entity"]["sensor"]
     assert catalog["status"]["name"] == "Status"
-    assert catalog["request_count"]["name"] == "Request Count"
-    assert catalog["last_access"]["name"] == "Last Access"
+    assert catalog["request_count"]["name"] == "Request count"
+    assert catalog["last_access"]["name"] == "Last access"
     # Every sensor type must have an entry, or HA falls back to the object id.
     assert set(catalog) == {s._sensor_type for s in sensors}
 

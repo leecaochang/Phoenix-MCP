@@ -7,4 +7,4 @@ Use 3 to 32 letters, digits, underscores, or hyphens. Each key needs its own nam
 
 An expiry date ends the key automatically. Once the key exists, you can't change its expiry date. Select **{{label:wizard.createAccessKey}}** to create the key.
 
-If you're connecting an external app, the key's value appears in the {{label:wizard.stepConnect}} step. With Agent Chat, Phoenix never shows it. To use the key in an app later, rotate it to get a value.
+If you're connecting an external app, the key's value appears in the {{label:wizard.stepConnect}} step. If you're setting up {{label:shell.agentChat}}, Phoenix never shows the value. To use the key in an app later, rotate it to get a value.

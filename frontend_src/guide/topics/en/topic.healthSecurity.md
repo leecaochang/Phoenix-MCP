@@ -5,28 +5,28 @@ With the [Security Checkup](guide:window.settingsHealth#security) on, each scan 
 
 ## What it checks {#checks}
 
-- {{label:health.sectionSignin}}: failed sign-ins and their addresses, no address ban after repeated failed sign-ins, administrators without multi-factor authentication, more than three administrators, and sign-ins from a new public address.
-- {{label:health.sectionAccess}}: long-lived access tokens unused for 90 days or used from outside your home network. It also reports users and administrators added since the last scan, integrations added in the last 30 days, and frequent restarts.
+- {{label:health.sectionSignin}}: failed sign-ins and their addresses, settings that never ban an address for repeated failures, administrators without multi-factor authentication, more than three administrators, and sign-ins from new public addresses.
+- {{label:health.sectionAccess}}: long-lived access tokens unused for 90 days or used from outside your home network. New users, new administrators, integrations added in the last 30 days, and frequent restarts show up here too.
 - {{label:health.sectionExposure}}: sign-in through trusted networks, a trusted proxy range wider than needed, and webhook triggers open to the internet. It also reports plain HTTP on the outside address, and no sign of an outside uptime monitor.
 - {{label:health.sectionSecrets}}: passwords, keys, and tokens written straight into YAML files, and web addresses that contain a user name and password. The finding shows the file, the line, and the key name, never the value.
 - {{label:health.sectionPhoenix}}: Phoenix's own keys and OAuth sign-ins unused for 90 days, pass-through keys with no expiry date, and MESA turned off.
-- {{label:health.sectionApps}}: apps with protection mode or AppArmor off, and apps that can manage the Supervisor and other apps. It also reports app ports open on your home network that don't use Home Assistant's sign-in.
+- {{label:health.sectionApps}}: apps with protection mode or AppArmor off, and apps that can manage the Supervisor and other apps. The scan also reports app ports that are open on your home network and don't use Home Assistant's sign-in.
 - {{label:health.sectionCoreChanges}}: custom integrations that replace a built-in integration or answer Home Assistant's own WebSocket commands. It also reports those that add a way to sign in, replace sign-in code, or see every request to Home Assistant's web server.
 - {{label:health.sectionNotices}}: integrations, dashboard cards, and themes that the Marketplace or HACS removed from its store, and Home Assistant's alerts about integrations you use.
 
-{{label:health.sectionSignin}} also reports wall panels or tablets signed in as an administrator, and MQTT connections that use an administrator's user name and password.
+{{label:health.sectionSignin}} also checks wall panels, tablets, and the MQTT integration's sign-in to the Mosquitto app. It reports any that sign in as an administrator, or as a user who can sign in from outside your home network.
 
 {{label:health.sectionExposure}} also checks the `www` folder, because anyone can download its files without signing in. It reports risky files there, such as configuration files, databases, backups, and keys.
 
-It also reports files in the `www` folder that nothing in Home Assistant links to, such as camera snapshots that an automation saves, with one finding for each folder. If Spook is installed, Phoenix leaves these files to Spook. Its repair shows under {{label:health.sectionRepairs}}.
+Phoenix also reports `www` files that nothing in Home Assistant links to, such as camera snapshots saved by an automation. You get one finding per folder. If Spook is installed, Phoenix leaves these files to Spook, whose repair shows under {{label:health.sectionRepairs}}.
 
-Home Assistant 2026.12 and later record each use of a long-lived access token. On earlier versions, Phoenix can't tell whether a token is unused or used from outside your home network. It counts these tokens as not checked.
+Home Assistant 2026.12 and later record each use of a long-lived access token. On earlier versions, Phoenix can't tell whether a token is unused or used from outside your home network. It counts these tokens as {{label:health.coverageNotCheckedLabel}}.
 
 Phoenix looks for an uptime monitor only among your integrations and configuration files. If you use a monitoring service that appears in neither, select **{{label:health.ignore}}** on the finding about an uptime monitor.
 
 ## Apps and custom integrations {#apps}
 
-With protection mode off, an app that asks for full hardware access, the Docker API, or the host's processes can use them, so the finding ranks {{label:health.severityHigh}}. If the app asks for none of them, the finding ranks {{label:health.severityLow}}, because an update can add them later.
+With protection mode off, an app can use whichever of these it asks for: full hardware access, the Docker API, and the host's processes. If it asks for any of them, the finding ranks {{label:health.severityHigh}}. If the app asks for none of them, the finding ranks {{label:health.severityLow}}, because an update can add them later.
 
 Installations without the Supervisor have no apps, so the scan skips {{label:health.sectionApps}}.
 

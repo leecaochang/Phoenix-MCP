@@ -12,8 +12,8 @@ import { useStickyState } from "../utils/stickySelection";
 import type { AuditEntry, AccessKeyRecord, Outcome } from "../types";
 import { api } from "../api";
 import { AuditOutcome, accessLabel, auditEntryKey, mesaLabel, formatAccessKeyName, formatAccessKeyNameShort, outcomeLabel } from "../components/AuditEntry";
-import { RefreshIcon, ResultCount } from "../components/common";
-import { localeDateTime, localeDateTimeShort, localeNumber, t } from "../i18n";
+import { Loading, RefreshIcon, ResultCount } from "../components/common";
+import { displayedLanguage, localeDateTime, localeDateTimeShort, localeNumber, t } from "../i18n";
 import { friendlyResource, resourceFilterValue } from "../utils";
 import { auditSourceFilterValue, auditSourceLabel, isNamedAuditSource } from "../utils/audit_source";
 import { useLatestRequest } from "../utils/latest_request";
@@ -120,7 +120,7 @@ export function AuditView({ accessKeys }: Props) {
     setResourceFilter("");
     setIpFilter("");
     setFiltersOpen(true);
-  }, [focus, focusVersion]);
+  }, [focus, focusVersion, setAccessKeyFilter, setFiltersOpen, setIpFilter, setMethodFilter, setOutcomeFilter, setRequestFilter, setResourceFilter, setTimeWindow]);
 
   /** The query for one load, its time window counted back from now so Past 5 Minutes slides. */
   const query = useCallback((offset: number) => {
@@ -186,6 +186,8 @@ export function AuditView({ accessKeys }: Props) {
     try {
       const resp = await api.getAudit(query(0));
       if (generation !== loadGeneration.current || loadsRunning.current > 0) return;
+      // With later pages loaded, the newest page says nothing about whether older entries remain.
+      const deeper = readTo.current > resp.entries.length;
       setEntries((prev) => {
         if (prev.length <= PAGE_SIZE) {
           readTo.current = resp.entries.length;
@@ -195,7 +197,7 @@ export function AuditView({ accessKeys }: Props) {
         return [...resp.entries.filter((e) => !shown.has(auditEntryKey(e))), ...prev];
       });
       setTotal(resp.total);
-      setHasMore((more) => more || resp.entries.length < resp.total);
+      if (!deeper) setHasMore(resp.entries.length < resp.total);
       setError(null);
     } catch {
       // A failed background update keeps what is shown; the next one or Refresh retries.
@@ -239,6 +241,8 @@ export function AuditView({ accessKeys }: Props) {
   const showFilters = !onToolbar || filtersOpen;
 
 
+  // The headings are translated, so a change of language rebuilds them.
+  const language = displayedLanguage();
   const columns = useMemo((): Column<AuditEntry>[] => [
     { id: "time", label: t("audit.rowTime"), width: 170, sortValue: (e) => e.timestamp, cell: (e) => localeDateTimeShort(e.timestamp), title: (e) => localeDateTime(e.timestamp) },
     { id: "outcome", label: t("audit.rowOutcome"), width: 140, sortValue: (e) => outcomeLabel(e), cell: (e) => <AuditOutcome entry={e} /> },
@@ -248,7 +252,7 @@ export function AuditView({ accessKeys }: Props) {
     { id: "accessKey", label: t("audit.colAccessKey"), width: 170, maxWidth: 240, sortValue: displayName, cell: (e) => formatAccessKeyNameShort(displayName(e)), title: (e) => formatAccessKeyName(displayName(e)) },
     { id: "method", label: t("audit.rowMethod"), width: 130, maxWidth: 200, sortValue: (e) => e.method, cell: (e) => e.method, className: "phx-cell-mono" },
     { id: "source", label: t("audit.rowIp"), width: 150, maxWidth: 220, sortValue: (e) => auditSourceLabel(e.client_ip), cell: (e) => <span className={isNamedAuditSource(e.client_ip) ? "audit-source-name" : undefined}>{auditSourceLabel(e.client_ip)}</span>, title: (e) => auditSourceLabel(e.client_ip), className: "audit-cell-source" },
-  ], [displayName]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [displayName, language]); // eslint-disable-line react-hooks/exhaustive-deps
   // Sorting by anything but the server's order covers only the entries loaded so far.
   const [tableSettings] = useTableSettings("auditLog");
   const partialSort = hasMore && !!tableSettings.sort && !(tableSettings.sort.column === SERVER_SORT.column && tableSettings.sort.dir === SERVER_SORT.dir);
@@ -357,7 +361,7 @@ export function AuditView({ accessKeys }: Props) {
 
       {error && <div className="banner banner-error mb-8" role="alert">{error}</div>}
       {loading ? (
-        <div className="loading-wrap"><div className="spinner" /><span>{t("common.loading")}</span></div>
+        <Loading />
       ) : !(error && entries.length === 0) && (
         <div className="log-group" data-guide="window.auditLog#list">
         <ConfigTable

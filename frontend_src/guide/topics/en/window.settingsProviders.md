@@ -15,13 +15,15 @@ If something is wrong with an account, such as a model the provider no longer of
 
 ### {{label:settings.accountChangeModel}} {#change-model}
 
-Select one of the models the provider offers. Models that can't use tools are greyed out, because Phoenix needs tools to act.
+Select one of the models the provider offers. Models that can't use tools are grayed out, because Phoenix needs tools to act.
 
 **{{label:settings.agentcliModelAuto}}** uses a current model suited to agent work. It skips previews and models announced for retirement. If you pick a model yourself, Phoenix keeps it until the provider retires it.
 
 After that, Phoenix switches to the successor the provider names. Without one, it uses the newest model of the same family, or else of the same tier, such as another Haiku model.
 
-If there's none, Phoenix keeps the retired model and shows a warning. Select another model. A model whose name ends in `:free` switches only to another free model. On a local Ollama server, Phoenix switches only within the family. **{{label:settings.agentcliModelAuto}}** never chooses a cloud model there.
+If there's none, Phoenix keeps the retired model and shows a warning so you can select another model.
+
+Phoenix replaces a model whose name ends in `:free` only with another free model. On a local Ollama server, Phoenix switches only within the family, and **{{label:settings.agentcliModelAuto}}** never chooses a cloud model there.
 
 Google still lists some older Gemini models, but a newer model answers in their place, at its own prices. The account's options and the model list name the model that answers. **{{label:settings.agentcliModelAuto}}** skips these models.
 
@@ -41,7 +43,7 @@ Microsoft Azure, Infron, NVIDIA NIM, OpenCode, and Tencent Cloud TokenHub show n
 
 ### Removing an account {#remove-account}
 
-Removing an account deletes its stored key. Confirm in place first.
+Deletes the account and its stored key after you confirm.
 
 If the Voice Agent or AI Task used the account, they lose it. Phoenix also removes the Assist assistant and AI Task entity it created for them.
 
@@ -55,9 +57,9 @@ Decides how Agent Chat, the Voice Agent, and AI Task give this account's model t
 
 Loading in parts sends far fewer tokens with each request, with the same results. A request that needs a tool not loaded yet takes one extra step. The Voice Agent starts with the device control tools, so spoken commands don't wait for that step.
 
-**{{label:settings.toolLoadingAlways}}** loads in parts whatever the size. **{{label:settings.toolLoadingNever}}** always sends every tool, except to providers that accept only 128 tools.
+**{{label:settings.toolLoadingAlways}}** loads in parts however few tools the key has. **{{label:settings.toolLoadingNever}}** sends every tool each time, except to [providers that accept only 128 tools](guide:topic.aiProviders#tool-limits).
 
-Loading tools in parts never gives the model more access. Phoenix checks every call as usual. The {{label:settings.toolLoadingLabel}} setting doesn't affect Home Companion keys.
+Loading tools in parts never gives the model more access, and Phoenix checks every call as usual. The {{label:settings.toolLoadingLabel}} setting doesn't affect {{label:personas.home_companion.label}} keys.
 
 ## Adding an account {#provider-add}
 
@@ -68,48 +70,23 @@ Loading tools in parts never gives the model more access. Phoenix checks every c
 
 If you change a field after validating, validate again. Phoenix checks the details once more before it saves the account.
 
-### What each provider asks for {#provider-kinds}
+Most providers need only an API key, and some also ask for a region, a plan, an address, or an account ID. Some plans and free tiers don't work with Phoenix.
 
-Most providers need only an API key. Some also need to know where your account is:
-
-- OpenAI, Grok, Kimi, Mistral AI, and MiniMax: the region your key was issued for.
-- Xiaomi MiMo: pay as you go, or your Token Plan region.
-- Tencent Cloud TokenHub: the site that issued your key. A key works only on that site.
-- OpenCode: the Zen or Console route. You can add a key on one route only.
-- Z.ai: Standard API, Coding Plan, or China. You can save the same key once for each plan.
-- Qwen: your workspace's base URL, a public HTTPS address, as well as the API key.
-- Cloudflare Workers AI: your Cloudflare account ID and an API token with Workers AI permissions. Phoenix lists only models marked for tool use. The free plan has a small daily allowance, and some models need Workers Paid.
-- Microsoft Azure: your resource's endpoint and one of its keys. The project endpoint from Foundry works too. Deploy a model in Foundry first: Phoenix lists your chat model deployments by their names.
-- Ollama (local): your Ollama server's address. Home Assistant connects to it, so use an address the Home Assistant host can reach. Plain `http://` traffic isn't encrypted. See [What leaves your home](guide:topic.security#leaves-home).
-- {{label:settings.providerLocalOpenAI}}: the address of your llama.cpp, vLLM, Bionic, or LocalAI server, such as `http://host:8080/v1`. Phoenix adds `/v1` to an address without a path. Add an API key only if your server needs one.
-
-Some plans are for coding tools only: Z.ai's Coding Plan, Xiaomi MiMo's Token Plan, and Alibaba Cloud's Coding Plan and Token Plan. Their terms forbid use from an app such as Home Assistant. The provider might throttle or block the key.
-
-Phoenix warns when you choose one of these plans. For the Voice Agent, AI Task, and Agent Chat, use the provider's pay-as-you-go API.
-
-Groq, Mistral AI, and Z.ai accept at most 128 tools per request. Phoenix applies the same limit to Gemini, Kimi, OpenRouter, Infron, Cloudflare Workers AI, Microsoft Azure, and a local OpenAI-compatible server. If the access key has more than 128 tools, Phoenix loads them in parts for these providers, whatever the [{{label:settings.toolLoadingLabel}}](guide:#tool-loading) setting.
-
-The limit doesn't apply when Home Assistant's own Gemini integration uses Phoenix's tools.
-
-Meta charges for what you use, so set up billing in your Meta developer account before you add the key. Phoenix doesn't offer Meta's Contributor models, which train on what you send.
-
-Groq's free tier limits how many tokens each model accepts per minute. A single Phoenix request is larger than that limit. Groq refuses it, and waiting doesn't help. Use a paid Groq tier or another provider.
-
-Each Azure deployment has its own limit on tokens per minute. When earlier requests used up that limit, Agent Chat waits up to a minute. A single Phoenix request can be larger than a low limit, such as 20,000 tokens. Waiting doesn't help then. Raise the deployment's limit in Foundry, or choose a deployment with more room.
+Related: [AI Provider Requirements](guide:topic.aiProviders)
 
 ## {{label:settings.catalogChecks}} {#catalog-checks}
 
-Phoenix rereads each account's model list on a schedule. This keeps the lists up to date, so **{{label:settings.agentcliModelAuto}}** can move to a newer model.
+Phoenix reloads each AI account's model list on a schedule. This keeps the lists up to date, so **{{label:settings.agentcliModelAuto}}** can move to a newer model.
 
 ### {{label:settings.providerChecksLabel}} {#provider-checks}
 
-Once an hour, Phoenix rereads any model list older than the period set in **{{label:settings.providerChecksHoursLabel}}**. This uses no tokens. On by default.
+Reloads any model list older than the period set in **{{label:settings.providerChecksHoursLabel}}**. This uses no tokens. On by default.
 
 When it's off, Phoenix still reads a list for a new account, when a provider reports a missing model, and when you switch to **{{label:settings.agentcliModelAuto}}**.
 
 ### {{label:settings.providerChecksHoursLabel}} {#provider-checks-hours}
 
-How often Phoenix rereads each model list: 6 to 720 hours (default 24).
+How old a model list gets before Phoenix reloads it: 6 to 720 hours (default 24). A shorter period picks up new models sooner.
 
 ## {{label:routing.providerSection}} {#decision-provider}
 
@@ -121,21 +98,21 @@ Choose from these decision providers:
 
 - Cloudflare / Clef: Clef or Clef Flash on Workers AI, with your Cloudflare account ID and an API token.
 - Google / Gemini Decision: Google's Gemini Decision model, with a Gemini API key.
-- Local / System One: a decision model on your own server, such as Ollama or llama.cpp. For Ollama, set `OLLAMA_KEEP_ALIVE` to keep the model loaded. Raise `num_ctx` to `16384`, and `num_batch` too for d3.
+- {{label:settings.providerLocalSystemOne}}: a decision model on your server, such as Ollama or llama.cpp. For Ollama, set `OLLAMA_KEEP_ALIVE` to keep the model loaded, and raise `num_ctx` to `16384`. For the `d3` model, raise `num_batch` too.
 - Microsoft / Decision: Microsoft-Decision-1 in Azure AI Foundry, with your resource's endpoint and key.
 - OpenAI / Decisions: OpenAI's gpt-6-luna decision model, with an OpenAI API key.
 - OpenCode / System One: JEV, Gemini Decision, or GPT Luna Decision, with an OpenCode Console API key.
 - TypeSafe / JEV: TypeSafe's JEV model, with a TypeSafe API key. Its jev-preview model only observes and never carries out commands.
 
-Add an account and select its model. Only one decision provider can be in use at a time. Each account shows its model beside its name. A local server can hold several accounts, one for each of its models.
+Add an account and select its model, which shows beside the account's name. Phoenix uses only one decision provider at a time, but you can add several accounts for a local server, one for each of its models.
 
 A decision account is separate from any AI provider account from the same company. If you already use that key for an AI provider account, add it here again.
 
-Every decision provider except Microsoft / Decision also handles follow-up messages that depend on the conversation. With Local / System One, only the clef model does. See [Follow-up messages](guide:topic.commandRouting#follow-ups). Local / System One and Microsoft / Decision also send commands with a number, such as a brightness, to your AI model.
+Every decision provider except Microsoft / Decision also handles follow-up messages that depend on the conversation. With {{label:settings.providerLocalSystemOne}}, only the clef model handles them. See [Follow-up messages](guide:topic.commandRouting#follow-ups). {{label:settings.providerLocalSystemOne}} and Microsoft / Decision also pass commands with a number, such as a brightness level, to your main AI model.
 
-To use it, select its account. Select **{{label:routing.noProvider}}** to stop using it. Commands then rely on sentence matching alone.
+To use a decision provider, select its account. To rely on sentence matching alone, select **{{label:routing.noProvider}}**.
 
-It can also answer Home Assistant's Evaluate action for automations and scripts: see [Decisions](guide:window.settingsHome#ai-decisions).
+A decision provider can also answer the Evaluate action that your automations and scripts run. See [{{label:settings.aiDecisionsHeading}}](guide:window.settingsHome#ai-decisions).
 
 Health also uses it to read release notes for pending updates. If there's no Health model, or that model gives no usable review, the decision provider judges Health's findings instead. These requests also count toward the [hourly limit on decision requests](guide:#decision-request-limit).
 
@@ -143,9 +120,9 @@ Related: [How a command is routed](guide:topic.commandRouting)
 
 ### {{label:routing.decisionThreshold}} {#decision-threshold}
 
-A decision account carries out a command only when it's at least this sure, and otherwise passes it to your AI provider. From 0.70 to 1.00 (default 0.90). Each account keeps its own threshold, which shows when you select the account.
+How sure the decision provider must be to carry out a command: 0.70 to 1.00 (default 0.90). Less certain commands go to your main AI model. Each account keeps its own threshold, which shows when you select the account.
 
-A lower threshold lets the decision provider handle more commands itself, and routes fewer commands to your AI provider. It might also let more mistakes through, depending on the model.
+A lower threshold sends fewer commands to your main AI model. Depending on the model, it might also let more mistakes through.
 
 The decision provider first checks a follow-up against the conversation. It checks whether the message is a real request, whether an earlier instruction rules it out, and what "it" refers to. That check always needs at least 0.90, whatever the threshold.
 

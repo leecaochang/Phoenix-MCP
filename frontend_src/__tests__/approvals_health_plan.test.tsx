@@ -53,7 +53,7 @@ describe("Health plan in Review", () => {
     expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([true, true]);
     expect(plan).not.toHaveTextContent("Edit ccc");
     fireEvent.click(boxes[1]);
-    fireEvent.click(within(plan).getByRole("button", { name: "Approve ticked (1)" }));
+    fireEvent.click(within(plan).getByRole("button", { name: "Approve Selected (1)" }));
     await waitFor(() => expect(api.rejectApproval).toHaveBeenCalledWith("bb", { reason: "Left out of the Health plan." }));
     expect(api.batchApproveApprovals).toHaveBeenCalledWith(["a"], true);
   });
@@ -67,7 +67,7 @@ describe("Health plan in Review", () => {
     });
     await open([record("a", { plan_id: "plan_1" }), record("bb", { plan_id: "plan_1" })]);
     const plan = within(reviewWindow()).getByRole("region", { name: "Health plan: 2 fixes" });
-    fireEvent.click(within(plan).getByRole("button", { name: "Approve ticked (2)" }));
+    fireEvent.click(within(plan).getByRole("button", { name: "Approve Selected (2)" }));
     await waitFor(() => expect(plan).toHaveTextContent("Didn't apply: 1."));
     expect(api.batchApproveApprovals).toHaveBeenCalledWith(["a", "bb"], true);
     expect(api.rejectApproval).not.toHaveBeenCalled();

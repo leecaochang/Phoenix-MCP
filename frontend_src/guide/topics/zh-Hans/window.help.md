@@ -7,10 +7,10 @@
 
 指向{{label:help.title}}窗口本身会保留其文本，方便你阅读。需要超过一行时，请从 **{{label:shell.help}}** 菜单打开指南。
 
-## 显示和隐藏快速帮助 {#showing}
+## 显示和隐藏{{label:help.title}} {#showing}
 
 **{{label:shell.help}}** 菜单中的 **{{label:help.title}}** 会在每个工作区显示或隐藏它。它默认开启。
 
-在一个工作区中关闭快速帮助，只会在那里隐藏它。再次在 **{{label:shell.help}}** 菜单中选择它，它就会重新应用于每个工作区。
+在一个工作区中关闭{{label:help.title}}，只会在那里隐藏它。再次在 **{{label:shell.help}}** 菜单中选择它，它就会重新应用于每个工作区。
 
-快速帮助在手机上不可用。
+{{label:help.title}}在手机上不可用。

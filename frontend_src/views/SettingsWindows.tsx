@@ -8,7 +8,7 @@
  * where it was made.
  */
 
-import { useContext, useEffect, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { useContext, useEffect, useId, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { AgentCliSettings } from "../components/AgentCliSettings";
 import { AiTaskSettings } from "../components/AiTaskSettings";
 import { AssistBridgeSettings } from "../components/AssistBridgeSettings";
@@ -175,10 +175,8 @@ export function AiTaskRoutingStatisticsWindow() {
   return <div className="phx-window-pad"><RoutingStatisticsContent surface="ai_task" /></div>;
 }
 
-const tabId = (tab: HomeTab) => `phx-home-tab-${tab}`;
 /** What each tab is for, shown in Help over the tab and its empty space. */
 const HOME_TAB_HELP_KEYS: Record<HomeTab, string> = { voice: "settings.voiceIntro", aiTask: "settings.aiTaskIntro", assist: "settings.assistIntro" };
-const panelId = (tab: HomeTab) => `phx-home-panel-${tab}`;
 /** Each tab's section on the Home Assistant page of the Guide. */
 const HOME_TAB_GUIDE: Record<HomeTab, string> = { voice: "window.settingsHome#voice-agent", aiTask: "window.settingsHome#ai-task", assist: "window.settingsHome#assist-tool-provider" };
 
@@ -187,6 +185,10 @@ export function HomeAssistantWindow() {
   const s = useSettings();
   const { settings, saving, change, saveForResult, error } = useSettingsChange();
   useSettingsTools("settingsHome");
+  // The window can be open in two workspaces at once, so each keeps ids of its own.
+  const uid = useId();
+  const tabId = (tab: HomeTab) => `phx-home-tab-${tab}-${uid}`;
+  const panelId = (tab: HomeTab) => `phx-home-panel-${tab}-${uid}`;
   if (!s || !settings) return <SettingsPending />;
   const current = s.homeTab;
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
@@ -197,7 +199,7 @@ export function HomeAssistantWindow() {
     if (!next) return;
     e.preventDefault();
     s.setHomeTab(next);
-    (e.currentTarget.parentElement?.querySelector(`#${tabId(next)}`) as HTMLElement | null)?.focus();
+    (e.currentTarget.parentElement?.querySelector(`[id="${tabId(next)}"]`) as HTMLElement | null)?.focus();
   };
   return (
     <SettingsBody error={error}>
@@ -238,7 +240,7 @@ export function SafetyWindow() {
     : t("settings.mesaModeHelp");
   return (
     <SettingsBody error={error}>
-      <div id="phx-kill-switch-card" className="phx-kill-switch">
+      <div className="phx-kill-switch">
         <KillSwitch settings={settings} onToggle={(value) => change("kill_switch", value)} saving={saving} />
       </div>
       {/* What the modes do, and what Enforced means without profiles, is in Help. */}
@@ -278,13 +280,14 @@ export function SafetyWindow() {
 export function LogsSettingsWindow() {
   const { settings, saving, change, error } = useSettingsChange();
   useSettingsTools("settingsLogs");
+  const auditId = useId();
   if (!settings) return <SettingsPending />;
   const greyed = settings.disable_all_logging ? " toggle-row-greyed" : "";
   return (
     <SettingsBody error={error}>
       <div className="phx-settings-columns">
-        <section aria-labelledby="phx-settings-audit">
-          <h3 id="phx-settings-audit" className="phx-section-title">{t("shell.tabAudit")}</h3>
+        <section aria-labelledby={auditId}>
+          <h3 id={auditId} className="phx-section-title">{t("shell.tabAudit")}</h3>
           <LoggingSettings settings={settings} onToggle={change} saving={saving} only={AUDIT_TOGGLES} />
           <div className={`toggle-row toggle-row-stacked-control${greyed}`} {...helpRow(t("settings.flushIntervalHelp"))}>
             <SettingLabel help={t("settings.flushIntervalHelp")}><span>{t("settings.flushIntervalLabel")}</span></SettingLabel>
@@ -351,6 +354,7 @@ export function GeneralSettingsWindow() {
   const { settings, saving, change, error } = useSettingsChange();
   const injectBlocked = useSyncExternalStore(subscribeInjectCompatibility, injectSessionBlocked);
   useSettingsTools("settingsGeneral");
+  const injectHelpId = useId();
   if (!s || !settings) return <SettingsPending />;
   const info = s.info;
   return (
@@ -389,12 +393,12 @@ export function GeneralSettingsWindow() {
         </div>
         <div className="toggle-row" {...helpRow(t("settings.injectHelp"))}>
           {/* Why the switch is off stays in the window; what it does is in Help. */}
-          <SettingLabel help={injectBlocked ? null : t("settings.injectHelp")} helpId="phx-inject-help">
+          <SettingLabel help={injectBlocked ? null : t("settings.injectHelp")} helpId={injectHelpId}>
             <span>{t("settings.injectLabel")}</span>
-            {injectBlocked && <small id="phx-inject-help">{t("settings.injectUnavailable")}</small>}
+            {injectBlocked && <small id={injectHelpId}>{t("settings.injectUnavailable")}</small>}
           </SettingLabel>
           <label className={`toggle-switch${saving || injectBlocked ? " disabled" : ""}`}>
-            <BusyInput type="checkbox" aria-label={t("settings.injectLabel")} aria-describedby="phx-inject-help"
+            <BusyInput type="checkbox" aria-label={t("settings.injectLabel")} aria-describedby={injectHelpId}
               checked={settings.mesa_inject_enabled && !injectBlocked} busy={saving} disabled={injectBlocked}
               onChange={(e) => change("mesa_inject_enabled", e.target.checked)} />
             <span className="toggle-switch-track" />

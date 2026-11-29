@@ -13,12 +13,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { readSticky, useStickyState, writeSticky } from "../utils/stickySelection";
 import { ApiError, api } from "../api";
 import { Modal } from "../components/Modal";
-import { t } from "../i18n";
-import type { HealthFinding, HealthGrant, HealthReport, HealthScanProgress, HealthSettings } from "../types";
+import { displayedLanguage, t } from "../i18n";
+import type { HealthFinding, HealthGrant, HealthReport, HealthScanProgress } from "../types";
 import { ActionButton } from "../ui/ActionButton";
 import { getDurable } from "../utils/agentcli_state";
 import { HEALTH_GRANT_EVENT, offerHealthPrompt } from "../utils/health_bridge";
-import { useLatestRequest } from "../utils/latest_request";
+import { useLatestRequest, useNewestAnswer } from "../utils/latest_request";
+import { usePanelDataOrNull } from "./PanelData";
 
 
 const SCAN_POLL_MS = 2_000;
@@ -27,6 +28,8 @@ export const SEVERITY_ORDER: Record<string, number> = { high: 0, medium: 1, low:
 
 export interface HealthState {
   enabled: boolean;
+  /** The kill switch is on: no scan or access runs, and the server refuses every action that needs one. */
+  stopped: boolean;
   report: HealthReport | null;
   loading: boolean;
   error: string | null;
@@ -92,6 +95,12 @@ function message(e: unknown, fallback: string): string {
   return e instanceof Error && e.message ? e.message : fallback;
 }
 
+/** Answers that say there is nothing here for this reader; any other failure may be gone by the next read. */
+const GRANT_REFUSED: ReadonlySet<unknown> = new Set([401, 403, 404]);
+/** A scan read is also refused while Health Checkup is turned off. */
+const SCAN_REFUSED: ReadonlySet<unknown> = new Set([401, 403, 404, 409]);
+const statusOf = (e: unknown): unknown => (e as { status?: unknown } | null)?.status;
+
 // Findings named by a person or by a name someone chose; the agent reads them by ref, masked for a cloud model.
 const PERSONAL_KINDS = new Set(["user", "token", "access_key", "oauth_grant"]);
 
@@ -137,6 +146,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   const [queued, setQueued] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState<string | null>(null);
   const latest = useLatestRequest();
+  const stopped = !!usePanelDataOrNull()?.settings?.kill_switch;
   const grantRef = useRef<HealthGrant | null>(null);
   grantRef.current = grant;
 
@@ -158,14 +168,37 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     window.dispatchEvent(new CustomEvent(HEALTH_GRANT_EVENT, { detail: next }));
   }, []);
 
+  // Access answers can arrive out of order. A read counts only when no later read has answered and no
+  // change of access began or finished since it was sent, so it neither revives nor ends access that it
+  // knows nothing of.
+  const newestRead = useNewestAnswer();
+  const grantChanges = useRef(0);
+  useEffect(() => () => { grantChanges.current += 1; }, []);
   const refreshGrant = useCallback(() => {
-    if (!enabled) { applyGrant(null); return; }
-    api.getHealthGrant().then(applyGrant).catch(() => applyGrant(null));
-  }, [enabled, applyGrant]);
+    const newest = newestRead();
+    if (!enabled || stopped) { newest(); applyGrant(null); return; }
+    const changes = grantChanges.current;
+    const current = () => changes === grantChanges.current && newest();
+    api.getHealthGrant().then((next) => { if (current()) applyGrant(next); })
+      // A failed read changes nothing: the access may well still run.
+      .catch((e) => { if (GRANT_REFUSED.has(statusOf(e)) && current()) applyGrant(null); });
+  }, [enabled, stopped, applyGrant, newestRead]);
+  /** Start, extend or end access: the newest change's answer stands over any read. */
+  const changeGrant = useCallback(async (change: () => Promise<HealthGrant>): Promise<HealthGrant> => {
+    const mine = ++grantChanges.current;
+    const next = await change();
+    if (mine === grantChanges.current) {
+      grantChanges.current += 1;
+      applyGrant(next);
+    }
+    return next;
+  }, [applyGrant]);
 
   // The report is shared and readable while Health is off; access needs it on. It is read once
-  // at start for the toolbar badge, and again whenever the workspace is shown.
-  useEffect(() => { if (active || enabled) refresh(); }, [active, enabled, refresh]);
+  // at start for the toolbar badge, and again whenever the workspace is shown or the panel's
+  // language changes, since Home Assistant's own repair texts come back in that language.
+  const language = displayedLanguage();
+  useEffect(() => { if (active || enabled) refresh(); }, [active, enabled, refresh, language]);
   useEffect(() => {
     if (!active) return undefined;
     refreshGrant();
@@ -178,9 +211,11 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   useEffect(() => {
     if (!scanning) return undefined;
     let ending = false;
+    let disposed = false;
     const finish = async () => {
       ending = true;
       await refresh();
+      if (disposed) return;
       setScanning(false);
       setCancelling(false);
       // A scan that stopped early also ended Health access.
@@ -192,20 +227,23 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
         if (ending) return;
         if (state.progress) setScan(state.progress);
         if (!state.running) void finish();
-      }).catch(() => { if (!ending) void finish(); });
+      })
+        // The scan runs on whether or not this read arrives, so it is read again; a refusal ends the watch.
+        .catch((e) => { if (!ending && SCAN_REFUSED.has(statusOf(e))) void finish(); });
     }, SCAN_POLL_MS);
-    return () => window.clearInterval(timer);
+    return () => { disposed = true; ending = true; window.clearInterval(timer); };
   }, [scanning, refresh, refreshGrant]);
 
-  /** The Health account and model from Settings, read when used so a change there applies at once. */
-  const healthModel = useCallback(async (): Promise<Pick<HealthSettings, "instance_id" | "model">> => {
-    try {
-      const settings = await api.getHealthSettings();
-      return { instance_id: settings.instance_id ?? "", model: settings.model ?? "" };
-    } catch {
-      return { instance_id: "", model: "" };
-    }
-  }, []);
+  // The kill switch cancels a running scan and ends every access, so neither is waited for.
+  useEffect(() => {
+    if (!stopped) return;
+    refreshGrant();
+    setConsent(null);
+    if (!scanning) return;
+    setScanning(false);
+    setCancelling(false);
+    void refresh();
+  }, [stopped, scanning, refresh, refreshGrant]);
 
   const startScan = useCallback(async () => {
     setActionError(null);
@@ -225,15 +263,11 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     }
   }, [refresh, refreshGrant]);
 
-  /** Hand Agent Chat a prompt about these findings under this access, on the Health model, and open it. */
-  const sendAsk = useCallback(async (grantId: string, expiresAt: HealthGrant["expires_at"], findings: HealthFinding[]) => {
-    const chosen = await healthModel();
-    offerHealthPrompt({
-      grantId, expiresAt, text: askAgentText(findings),
-      ...(chosen.instance_id ? { instanceId: chosen.instance_id, model: chosen.model || undefined } : {}),
-    });
+  /** Hand Agent Chat a prompt about these findings under this access, and open it. */
+  const sendAsk = useCallback((grantId: string, findings: HealthFinding[]) => {
+    offerHealthPrompt({ grantId, text: askAgentText(findings) });
     window.dispatchEvent(new CustomEvent("phx-open-agentcli", { detail: {} }));
-  }, [healthModel]);
+  }, []);
 
   const confirmConsent = useCallback(async () => {
     const then = consent?.then;
@@ -242,19 +276,18 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     setBusy("grant");
     setActionError(null);
     try {
-      const granted = await api.startHealthGrant();
-      applyGrant(granted);
+      const granted = await changeGrant(api.startHealthGrant);
       setConsent(null);
       if (then === "scan") await startScan();
       // Agreeing to access was the user's way to ask: the question goes on at once, under the new access.
-      if (ask && granted?.active && granted.id) await sendAsk(granted.id, granted.expires_at, ask);
+      if (ask && granted?.active && granted.id) sendAsk(granted.id, ask);
       if (check && granted?.active) { await api.checkHealthFinding(check); refresh(); }
     } catch (e) {
       setActionError(message(e, t("health.grantFailed")));
     } finally {
       setBusy(null);
     }
-  }, [consent, applyGrant, startScan, sendAsk, refresh]);
+  }, [consent, changeGrant, startScan, sendAsk, refresh]);
 
   const run = useCallback(async (name: string, work: () => Promise<unknown>) => {
     setBusy(name);
@@ -272,7 +305,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     const current = grantRef.current;
     // Without access, the consent dialog asks first and then sends this question itself.
     if (!current?.active || !current.id) { setConsent({ ask: findings }); return; }
-    await sendAsk(current.id, current.expires_at, findings);
+    sendAsk(current.id, findings);
   }, [sendAsk]);
 
   const selected = useMemo(
@@ -282,14 +315,15 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
 
   const value: HealthState = {
     enabled,
+    stopped,
     report,
     loading,
     error,
     refresh,
     grant,
     requestAccess: (then) => setConsent({ then }),
-    extend: () => run("extend", async () => applyGrant(await api.changeHealthGrant("extend"))),
-    end: () => run("end", async () => applyGrant(await api.changeHealthGrant("end"))),
+    extend: () => run("extend", () => changeGrant(() => api.changeHealthGrant("extend"))),
+    end: () => run("end", () => changeGrant(() => api.changeHealthGrant("end"))),
     scan,
     scanning,
     startScan: () => (grant?.active ? startScan() : Promise.resolve(setConsent({ then: "scan" }))),

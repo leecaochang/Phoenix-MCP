@@ -11,7 +11,7 @@ Agent Chat（Phoenix 自己的聊天視窗）的設定。請在聊天視窗本�
 
 這不適用於{{label:personas.home_companion.label}}金鑰，也不適用於非純文字訊息。
 
-相關：[決策提供者](guide:window.settingsProviders#decision-provider)、[命令如何路由](guide:topic.commandRouting)
+相關：[{{label:routing.providerSection}}](guide:window.settingsProviders#decision-provider)、[命令如何路由](guide:topic.commandRouting)
 
 ## {{label:settings.agentcliGlobalLabel}} {#chat-global}
 
@@ -19,7 +19,7 @@ Agent Chat（Phoenix 自己的聊天視窗）的設定。請在聊天視窗本�
 
 Shift+A 需要你的 Home Assistant 個人資料中開啟鍵盤快速鍵。在此面板中，即使該設定關閉，Shift+A 仍然有效。
 
-變更會在頁面下次完整載入時生效。**{{label:settings.killSwitchCard}}** 會在所有地方關閉 Agent Chat。
+變更會在頁面下次完整載入時生效。{{label:settings.killSwitchCard}}會在所有地方關閉 Agent Chat。
 
 ## {{label:settings.agentcliMemoryLabel}} {#chat-memory}
 
@@ -31,7 +31,7 @@ Phoenix 隨每則新訊息傳送的較早對話量，以字元計：0 到 960,00
 
 更多記憶會給模型更多上下文，但每則訊息的費用也更高。上下文視窗較小的模型（例如在本機執行的模型）需要更低的值。
 
-Related: [長訊息](guide:window.agentChat#memory-warning)
+相關：[長訊息](guide:window.agentChat#memory-warning)
 
 ## {{label:settings.agentcliStepsLabel}} {#chat-steps}
 

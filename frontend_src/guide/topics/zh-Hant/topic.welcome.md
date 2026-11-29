@@ -5,7 +5,7 @@
 
 ## 指向一個按鈕 {#point}
 
-底部的**{{label:help.title}}**會說明它的作用。可在**{{label:shell.help}}**選單中顯示或隱藏它。
+底部的{{label:help.title}}會說明它的作用。可在**{{label:shell.help}}**選單中顯示或隱藏它。
 
 ## 在視窗中選擇內容 {#select}
 

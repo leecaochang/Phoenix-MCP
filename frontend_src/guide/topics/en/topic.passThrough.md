@@ -5,22 +5,22 @@ A pass-through key skips the {{label:accessKeys.permissionsTree}}: it can read a
 
 ## What it turns on {#allows}
 
-Pass-through also turns on these capabilities. They stay on while it's on, and none of them can be Confirm or Deny:
+Pass-through also turns on these capabilities. While it's on, each counts as {{label:caps.modeAllow}}, even if you set it to {{label:caps.modeDeny}}, and none offers {{label:caps.modeConfirm}}:
 
-- {{label:caps.cap_config_read.label}}, {{label:caps.cap_template_render.label}}, {{label:caps.cap_search.label}}, and {{label:caps.cap_registry_read.label}}.
-- {{label:caps.cap_traces.label}}, {{label:caps.cap_diagnostics.label}}, {{label:caps.cap_broadcast.label}}, and {{label:caps.cap_service_response.label}}.
+- {{label:caps.cap_config_read.label}}, {{label:caps.cap_template_render.label}}, {{label:caps.cap_search.label}}, and {{label:caps.cap_registry_read.label}}
+- {{label:caps.cap_traces.label}}, {{label:caps.cap_diagnostics.label}}, {{label:caps.cap_broadcast.label}}, and {{label:caps.cap_service_response.label}}
 
 {{label:caps.cap_diagnostics.label}} and {{label:caps.cap_service_response.label}} can expose sensitive details about your system.
 
 ## What stays in your control {#keeps}
 
-Every other capability keeps its own setting. That includes physical control, restarts, notifications, camera images, system logs, files, ESPHome YAML, and every configuration change. Confirm stays Confirm.
+Every other capability keeps its own setting, including {{label:caps.cap_physical_control.label}}, {{label:caps.cap_restart.label}}, {{label:caps.cap_notify.label}}, {{label:caps.cap_camera_read.label}}, {{label:caps.cap_log_read.label}}, {{label:caps.cap_filesystem.label}}, {{label:caps.cap_esphome_yaml.label}}, and every configuration change. A capability set to {{label:caps.modeConfirm}} still asks for your approval.
 
 Locks, alarm panels, covers, and valves still need {{label:caps.cap_physical_control.label}}. Sensitive attributes, such as camera stream addresses, are still removed.
 
 ## Narrowing it {#limit}
 
-**{{label:accessKeys.assistExposureLabel}}** in [{{label:workspace.keySettings}}](guide:window.keySettings#assist-exposure) limits the key to the entities exposed to Assist. Home Companion keys can't use pass-through at all.
+To narrow a pass-through key to what you expose to Assist, turn on **{{label:accessKeys.assistExposureLabel}}** in [{{label:workspace.keySettings}}](guide:window.keySettings#assist-exposure). {{label:personas.home_companion.label}} keys can't use pass-through at all.
 
 ## Turning it off {#off}
 

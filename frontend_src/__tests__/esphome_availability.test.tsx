@@ -42,7 +42,7 @@ describe("ESPHome availability in the panel", () => {
         esphome={{ integration: true, builder: false }}
       />,
     );
-    expect(screen.getAllByText("Device Builder add-on not detected"))
+    expect(screen.getAllByText("Device Builder app not detected"))
       .toHaveLength(ESPHOME_CAP_ROWS);
   });
 

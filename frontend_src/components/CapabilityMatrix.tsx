@@ -436,12 +436,12 @@ interface ModeRadioProps {
 
 function ModeRadio({ cap, mode, current, onSelect, disabled, busy, unavailable }: ModeRadioProps) {
   const checked = current === mode;
-  const id = `${cap}-${mode}`;
   const unavailableKey = mode === "allow" ? "caps.allowUnavailable" : "caps.confirmUnavailable";
   return (
     <button
       type="button"
-      id={id}
+      // Names the choice without an id: the window can be open in two workspaces at once.
+      data-cap-mode={`${cap}-${mode}`}
       disabled={disabled}
       aria-disabled={busy || disabled}
       aria-pressed={checked}

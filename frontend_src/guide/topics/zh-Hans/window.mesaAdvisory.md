@@ -9,7 +9,7 @@ MESA 在检查你的策略和自动化时注意到的事情。窗口仅在有事
 
 ## 触发发现 {#validation}
 
-某实体的策略说 **{{label:mesa.fieldTriggersAutomations}}** 为 {{label:mesa.trigNone}}，但有自动化使用了它。在触发器中这是错误，在条件中是警告。每条发现都会说明要更改什么，在策略中还是在自动化中。
+某实体的策略说 {{label:mesa.fieldTriggersAutomations}} 为 {{label:mesa.trigNone}}，但有自动化使用了它。在触发器中这是错误，在条件中是警告。每条发现都会说明要更改什么，在策略中还是在自动化中。
 
 相关：[{{label:mesa.fieldTriggersAutomations}}](guide:window.mesaEditor#triggers-automations)
 

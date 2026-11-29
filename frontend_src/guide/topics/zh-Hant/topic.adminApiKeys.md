@@ -66,7 +66,7 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 
 ### 能力欄位 {#capability-fields}
 
-每個金鑰都有這 33 個欄位。每個欄位接受 `deny`、`allow` 或 `confirm`，但只有標記為「是」的欄位接受 `confirm`。
+每個金鑰都有這 33 個欄位。每個欄位接受 `deny` 或 `allow`，標記為「是」的欄位還接受 `confirm`。唯一的例外是 `cap_dashboard_resources`，它拒絕 `allow`。
 
 | 欄位 | 接受 `confirm` | 能力 |
 |---|---|---|
@@ -192,7 +192,7 @@ PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更
 | 400 | `invalid_request` | `adminError.nonNegativeRequired` | 速率限制為負數。`message_params` 指明 `field`。 |
 | 400 | `invalid_request` | `adminError.maximumRequired` | 速率限制超過 100000。`message_params` 給出 `field` 和 `max`。 |
 | 400 | `invalid_request` | `adminError.unknownPersona` | `persona` 不是列出的值之一。 |
-| 400 | `invalid_request` | `adminError.companionSettingRefused` | Home Companion 金鑰要求 `pass_through` 或 `announce_all_tools`。 |
+| 400 | `invalid_request` | `adminError.companionSettingRefused` | 請求為{{label:personas.home_companion.label}}金鑰開啟 `pass_through` 或 `announce_all_tools`。 |
 | 400 | `invalid_request` | `adminError.notesString` | `notes` 不是字串或 `null`。 |
 | 400 | `invalid_request` | `adminError.notesTooLong` | `notes` 超過 `max` 個字元。 |
 | 400 | `invalid_request` | `adminError.notesInvalidCharacters` | `notes` 包含被拒絕的字元。 |
@@ -205,7 +205,7 @@ PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更
 
 `DELETE /access-keys/{id}` 立即撤銷金鑰並將它移到歸檔。回應為 `204`，沒有本文。Phoenix 還會：
 
-- 從 Assist、語音智慧體、AI 任務和決策綁定中移除金鑰。Phoenix 為該金鑰建立的 Assist 管線、AI 任務實體或決策實體也會被移除。
+- 解除金鑰與{{label:settings.assistCard}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和{{label:settings.aiDecisionsHeading}}的關聯。Phoenix 為該金鑰建立的 Assist 管線、AI 任務實體或決策實體也會被移除。
 - 取消該金鑰排隊的核准，並釋放其 MESA 租約。
 - 捨棄其速率限制狀態和請求計數，並移除其感測器。
 - 結束該金鑰的每個 OAuth 登入。
@@ -217,7 +217,7 @@ PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更
 
 `POST /access-keys/{id}/rotate` 為金鑰提供新值，不接受本文。舊值以及該金鑰的每個 OAuth 登入都會立即失效。金鑰保留其速率限制狀態和計數。
 
-輪換還會取消應用程式用該金鑰排隊的所有核准，原因為 `access_key_rotated`，因為持有舊值的人可能排隊了這些請求。來自語音智慧體、Assist 和 AI 任務的請求會保留。
+輪換還會取消該金鑰下等待中的核准，原因為 `access_key_rotated`，因為持有舊值的人可能排隊了這些請求。來自{{label:settings.voiceCard}}、Assist 和{{label:settings.aiTaskCard}}的請求是例外，會保留。
 
 回應為 `200`，包含記錄以及 `access_key`，即新值。與建立時一樣，Phoenix 只顯示一次。Phoenix 觸發 `phoenix_mcp_access_key_rotated` 事件，包含 `access_key_id`、`access_key_name`、`rotated_by` 和 `timestamp`。
 
@@ -239,7 +239,7 @@ PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更
 
 ### 金鑰工具 {#key-tools}
 
-`GET /access-keys/{id}/tools` 列出使用此金鑰的智慧體可以使用的工具。它與此金鑰的 MCP 用戶端從 `tools/list` 取得的清單相同，由金鑰的角色、能力和寫入範圍決定。Agent Chat 不包含日期工具，因為每一輪都已帶有時間。
+`GET /access-keys/{id}/tools` 列出使用此金鑰的智慧體可以使用的工具。它與此金鑰的 MCP 用戶端從 `tools/list` 取得的清單相同，由金鑰的角色、能力以及它能否控制任何實體決定。{{label:agentchat.title}} 不包含日期工具，因為它已經隨每則訊息向模型提供日期和時間。
 
 | 欄位 | 類型 | 說明 |
 |---|---|---|
@@ -248,7 +248,7 @@ PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更
 | `count` | integer | 提供的工具數量。 |
 | `catalog_bytes` | integer | 工具定義作為精簡 JSON 的大小。 |
 | `loads_in_parts` | boolean | {{label:agentchat.title}} 在{{label:settings.toolLoadingLabel}}為{{label:settings.toolLoadingAuto}}時是否分批載入此目錄。 |
-| `tools` | array | 每個工具一個物件：`name`、`read_only`（工具是否只讀取）和 `group`（{{label:agentchat.title}} 分批載入時載入它的分組，始終宣告的工具為 `null`）。 |
+| `tools` | array | 每個工具一個物件：`name`、`read_only`（工具是否只讀取）和 `group`（{{label:agentchat.title}} 分批載入工具時該工具所在的分組；{{label:agentchat.title}} 始終傳送給模型的工具為 `null`）。 |
 
 | 狀態 | `error` | `message_key` | 何時 |
 |---|---|---|---|
@@ -282,7 +282,7 @@ POST   /api/phoenix-mcp/admin/oauth/requests/{request_id}/deny
 | `max_sign_ins` | integer | 一個金鑰最多可有的登入數（10）。 |
 | `sign_ins` | array | 每項包含 `id`、`client_id`、`client_name`、`redirect_host`、`created_at`、`created_by` 和 `last_used_at`。 |
 
-`GET /oauth/summary` 傳回 `keys`，以每個允許 OAuth 登入的金鑰 ID 為鍵。每一項包含 `sign_ins`（已登入應用程式的數量）和 `window_open_until`。它也包含 `kill_switch`。
+`GET /oauth/summary` 傳回 `keys`，以每個允許 OAuth 登入的金鑰 ID 為鍵。每一項包含 `sign_ins`（已登入應用程式的數量）和 `window_open_until`。回應中也包含 `kill_switch`。
 
 `POST /access-keys/{id}/oauth/window` 把登入時段開啟 10 分鐘，並傳回同樣的狀態。它不接受本文。
 
@@ -290,19 +290,23 @@ POST   /api/phoenix-mcp/admin/oauth/requests/{request_id}/deny
 
 `DELETE /access-keys/{id}/oauth/sign-ins/{sign_in_id}` 結束一個登入並傳回 `204`。它還會取消該登入排隊的核准，原因為 `oauth_sign_in_removed`。緊急停止開關開啟時它也能使用。
 
-`GET /oauth/requests/{request_id}` 傳回一個等待中的請求。其欄位為 `client_id`、`client_host`、`client_name`、`verified`、`problem` 和 `redirect_host`。它還有 `loopback_only`、`created_at`、`expires_at` 和 `keys`。開啟它會擷取一次應用程式的中繼資料文件。`keys` 列出此請求目前可以核准使用的金鑰。
+`GET /oauth/requests/{request_id}` 傳回一個等待中的請求。其欄位為 `id`、`client_id`、`client_host`、`client_name`、`verified`、`problem` 和 `redirect_host`。
+
+它還有 `loopback_only`、`created_at`、`expires_at` 和 `keys`。首次呼叫會擷取應用程式的中繼資料文件，每個請求只擷取一次。
+
+`keys` 列出允許 OAuth 登入且登入時段處於開啟狀態的有效金鑰。`at_cap` 為 `true` 的金鑰已達到登入數量上限。
 
 `POST /oauth/requests/{request_id}/approve` 接受 `access_key_id`，並傳回 `redirect_to`，即帶有 `code`、`state` 和 `iss` 的應用程式位址。請把瀏覽器轉到那裡。`POST .../deny` 傳回 `redirect_to`；如果應用程式未經驗證，則傳回 `null`。
 
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
-| 503 | `service_unavailable` | `adminError.oauthKillSwitch` | 緊急停止開關已開啟。移除登入仍然可用。 |
+| 503 | `service_unavailable` | `adminError.oauthKillSwitch` | 緊急停止開關已開啟。讀取登入狀態、拒絕請求、關閉登入時段和移除登入仍然可用。 |
 | 404 | `not_found` | `adminError.oauthRequestExpired` | 請求已結束、已得到答覆或從未存在。 |
 | 404 | `oauth_busy` | `adminError.oauthBusy` | 僅限 `GET`：該應用程式的位址已有過多等待中的請求，因此此請求從未被保留。應用程式不會得知這一點。 |
 | 400 | `invalid_request` | `adminError.oauthClientNotVerified` | 核准一個應用程式未經驗證的請求。 |
-| 400 | `invalid_request` | `adminError.oauthKeyNotEligible` | 金鑰不存在、已關閉 OAuth，或沒有開放的登入時段。 |
+| 400 | `invalid_request` | `adminError.oauthKeyNotEligible` | 金鑰不存在或已失效、已關閉 OAuth，或沒有開放的登入時段。 |
 | 409 | `conflict` | `adminError.oauthSignInLimit` | 金鑰已有 `max` 個登入。 |
-| 400 | `invalid_request` | `adminError.oauthNotEnabled` | 在已關閉 OAuth 的金鑰上開啟登入時段。 |
+| 400 | `invalid_request` | `adminError.oauthNotEnabled` | 在已失效或已關閉 OAuth 的金鑰上開啟登入時段。 |
 | 400 | `invalid_request` | `adminError.oauthNoHttps` | 在 Home Assistant 沒有 HTTPS 位址時開啟登入時段。 |
 | 404 | `not_found` | `adminError.oauthSignInNotFound` | 此金鑰沒有使用此 ID 的登入。 |
 | 503 | `service_unavailable` | `adminError.oauthSaveFailed` | 無法移除該登入。 |
@@ -324,7 +328,7 @@ POST   /api/phoenix-mcp/admin/oauth/requests/{request_id}/deny
 
 由 OAuth 登入發出的請求所寫入的條目還有 `oauth_app`，包含該登入的 `name` 和 `host`。
 
-由 Phoenix 的 AI 模型發出的請求所寫入的條目還有 `provider` 和 `model`：提供者類型和所用的模型。
+由 Phoenix 呼叫的 AI 模型發出的請求所寫入的條目還有 `provider` 和 `model`：提供者類型和所用的模型。
 
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
@@ -603,7 +607,7 @@ GET    /api/phoenix-mcp/admin/access-keys/{id}/scope
 
 ### 實體樹 {#entity-tree}
 
-`GET /entities` 傳回每個實體，依域和裝置分組。它不分頁。Phoenix 會快取該樹；新增任何非空值的 `force_reload` 可重建它。
+`GET /entities` 傳回家中的實體，依域和裝置分組。它不分頁。Phoenix 會快取該樹；新增任何非空值的 `force_reload` 可重建它。
 
 ```json
 {

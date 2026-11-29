@@ -257,7 +257,7 @@ def test_administrator_verdicts_last_while_their_finding_does():
 async def test_the_model_judges_the_scan_and_a_bad_answer_leaves_the_rules_view(hass: HomeAssistant):
     data = MagicMock()
     data.health_store = HealthStore()
-    data.store.get_settings.return_value = SimpleNamespace(decision_provider_id=None)
+    data.store.get_settings.return_value = SimpleNamespace(decision_provider_id=None, kill_switch=False)
     secrets = MagicMock()
     secrets.resolve.return_value = SimpleNamespace(model="m1", kind="anthropic")
     answer = json.dumps({"verdicts": [{"id": "f1", "verdict": "expected", "severity": "low", "reason": "Seasonal."}]})
@@ -288,7 +288,7 @@ async def test_without_a_chat_model_the_decision_account_gives_verdicts_alone(ha
     data = MagicMock()
     data.health_store = HealthStore()
     data.store.get_settings.return_value = SimpleNamespace(
-        decision_provider_id="dec", decision_request_budget=0, decision_timeout_ms=5000)
+        decision_provider_id="dec", decision_request_budget=0, decision_timeout_ms=5000, kill_switch=False)
     secrets = MagicMock()
     secrets.resolve.return_value = SimpleNamespace(model="d1", kind="local_decision")
     provider = MagicMock()
@@ -312,7 +312,7 @@ async def test_without_a_chat_model_the_decision_account_chooses_a_broken_refere
     data = MagicMock()
     data.health_store = HealthStore()
     data.store.get_settings.return_value = SimpleNamespace(
-        decision_provider_id="dec", decision_request_budget=0, decision_timeout_ms=5000)
+        decision_provider_id="dec", decision_request_budget=0, decision_timeout_ms=5000, kill_switch=False)
     secrets = MagicMock()
     secrets.resolve.return_value = SimpleNamespace(model="d1", kind="local_decision")
     provider = MagicMock()

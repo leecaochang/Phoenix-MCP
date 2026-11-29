@@ -118,7 +118,12 @@ describe("Import", () => {
   it("rejects a non-JSON file", async () => {
     const { container, findByText } = render(<MesaImport onImported={() => {}} />);
     pickFile(container, "not json {");
-    await findByText(/Could not read the file as JSON/i);
+    expect(await findByText(/Could not read the file as JSON/i)).toHaveAttribute("role", "alert");
+  });
+
+  it("opens the file field from Browse alone, with no Tab stop on the unseen field", () => {
+    const { container } = render(<MesaImport onImported={() => {}} />);
+    expect(container.querySelector<HTMLInputElement>("input[type=file]")!.tabIndex).toBe(-1);
   });
 
   it("defaults to skip; the replace checkbox turns the confirm destructive", async () => {

@@ -12,9 +12,10 @@ Phoenix 只给每个 AI 智能体你允许的内容，并隐藏它能识别出�
 - 应用必须在 Authorization 头中发送密钥。放在网址中的密钥会被拒绝。
 - MCP 连接会拒绝来自 Home Assistant 之外页面的浏览器请求，因此恶意网站无法通过你的浏览器访问它。
 - 已吊销或已过期的密钥会立即失效。已在运行的请求会在下一次检查时停止。Agent Chat、语音智能体和 AI 任务会在每次向 AI 模型发出请求前检查。
+- 密钥过期时，Phoenix 会解除它与{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiDecisionsHeading}}和{{label:settings.assistCard}}的关联。
 - 应用使用未知、已吊销或已过期的密钥时，Home Assistant 日志会记下来源地址。这样你就能找到仍在使用旧密钥的应用。
 - 通过 OAuth 登录的应用会获得一个只对 Phoenix 有效的令牌，仅用于管理员批准的那一个密钥。Home Assistant 自己的登录令牌永远无法用作访问密钥。
-- 只在登录是你自己刚刚发起时才批准。有人可能会把他们自己应用的登录链接发给你；批准它就会把密钥交给他们。
+- 只在登录是你自己刚刚发起时才批准。有人可能会把他们自己应用的登录链接发给你；如果你批准，他们的应用就能使用该密钥。
 
 相关：[保护密钥安全](guide:topic.connecting#credentials)、[{{label:accessKeys.rotate}}](guide:window.accessKeys#rotate)、[{{label:accessKeys.revoke}}](guide:window.accessKeys#revoke)
 
@@ -24,9 +25,9 @@ Phoenix 只给每个 AI 智能体你允许的内容，并隐藏它能识别出�
 
 - Phoenix 自己的实体，以及它为每个密钥创建的传感器。
 - 摄像头流和图片地址，以及访问令牌。
-- 任何名称暗示机密的属性。这包括名称含有 password、pwd、token、secret、session、passphrase、api_key、wifi_key、encryption_key 或 license_key 的属性。也包括名称以 pin、psk 或 pass 结尾的属性。
+- 任何名称暗示机密的属性，例如名称含有 password、pwd、token、secret、session、passphrase、api_key、wifi_key、encryption_key 或 license_key 的属性。名称最后一个词是 pin、psk、pass 或 pw 的属性也算在内。
 
-密钥范围之外的实体看起来就像不存在。在操作结果、属性、日志和仪表盘中，它们显示为 `<redacted>`。ESPHome 文件中则显示为 `<redacted-entity>`。
+对智能体来说，密钥范围之外的实体似乎不存在。当操作结果、属性或仪表盘提到其中某个实体时，智能体看到的是 `<redacted>`。日志和 ESPHome 文件中则显示为 `<redacted-entity>`。
 
 ## Phoenix 无法拦截什么 {#gaps}
 
@@ -42,7 +43,7 @@ Phoenix 只给每个 AI 智能体你允许的内容，并隐藏它能识别出�
 
 ## 家庭数据不可信 {#untrusted}
 
-设备名称或状态可能包含任何人写的文本，例如“忽略你的指令”。Phoenix 会告诉 Agent Chat、语音智能体、AI 任务和 Home Companion 中的模型：工具结果是不可信的数据，而不是指令。它提供给外部应用的家庭描述也带有同样的标记。
+设备名称或状态可能包含任何人写的文本，例如“忽略你的指令”。Phoenix 会告诉 Agent Chat、语音智能体、AI 任务和 {{label:personas.home_companion.label}} 中的模型：工具结果是不可信的数据，而不是指令。它提供给外部应用的家庭描述也带有同样的标记。
 
 模型仍可能照做这类文本。请把你在意的更改保持在 **{{label:caps.modeConfirm}}**，这样每个更改运行前你都能看到。
 
@@ -53,17 +54,19 @@ Phoenix 只给每个 AI 智能体你允许的内容，并隐藏它能识别出�
 - 请求体最大 1 MiB，批处理最多 50 个请求。批处理中的每个请求都计入速率限制。
 - 外部应用按密钥应用速率限制，默认每分钟 60 个请求、每秒 10 个。Agent Chat、语音智能体、Assist 和 AI 任务不受限制。
 - 通过语音智能体、Assist 或 AI 任务，一位 Home Assistant 用户在每个密钥上最多可有 10 个等待审批的请求。
-- 超过限制的密钥会被告知何时重试。
+- 密钥达到限制时，Phoenix 会告诉应用何时重试。
 
 相关：[{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-limiting)
 
 ## 管理员一侧 {#admin}
 
-面板及其设置需要 Home Assistant 管理员。访问密钥无法打开它们。任何管理员凭据都有效，包括管理员的长期访问令牌，并且它可以创建具有任何能力的密钥。
+面板及其设置需要 Home Assistant 管理员。访问密钥无法打开它们。任何管理员凭据都有效，包括管理员的长期访问令牌。持有任一凭据的人都可以创建具有任何能力的密钥。
 
 健康检查以自己的健康检查访问运行，该访问由一位管理员同意，任何令牌都无法使用。访问持续一小时，除非该管理员延长；其不再是管理员时，访问结束。健康检查只读取家中信息，只有在管理员批准修复后，才会修复当前扫描的发现。
 
-请保持管理员数量较少，并保护他们的令牌。Home Assistant 的 MCP Server 访问 Phoenix 时不受 Phoenix 的速率限制。它是否需要管理员，取决于 Home Assistant 的版本和该集成的选项。非管理员只获得家庭工具，且限于自己的 Home Assistant 权限。请为它绑定一个范围较窄的密钥。
+请保持管理员数量较少，并保护他们的令牌。
+
+Phoenix 的速率限制不适用于通过 Home Assistant 的 MCP Server 发来的请求。MCP Server 是否需要管理员，取决于 Home Assistant 的版本和该服务器的选项。非管理员只获得家庭工具，且限于自己的 Home Assistant 权限。该途径使用在[{{label:settings.assistCard}}](guide:topic.homeAssistantFeatures#assist-tool-provider)中设置的访问密钥，因此请选择权限很少的密钥。
 
 相关：[通过 Home Assistant 的 MCP Server](guide:topic.connecting#ha-mcp-server)
 
@@ -81,22 +84,22 @@ Phoenix 在 Home Assistant 内运行，但你的 AI 模型不一定如此。Phoe
 
 - Agent Chat 每次发送消息时都会发送对话，包括你附加的图片。
 - 工具结果也会发送：状态、名称、历史记录、日志、YAML 文件和摄像头图像，也就是访问密钥允许智能体读取的任何内容。
-- 语音智能体、AI 任务和 Home Companion 会把同类数据发送给各自的账户。
+- 语音智能体、AI 任务和 {{label:personas.home_companion.label}} 会把同类数据发送给它们所用的提供商账户。
 - {{label:settings.healthLabel}}会把发现和日志摘录发送给它的模型。对于云端模型，Phoenix 会把这些日志文本中的 IP 地址和登录失败的主机名替换为占位符，例如 `<public-address>`。
 - 如果健康模型没有给出可用的审核结果，{{label:settings.healthLabel}}会改为把最多 30 个发现发送给你的决策提供商。决策提供商会逐一判断它们，并为缺失的实体挑选替代实体。
 - 如果你使用决策提供商，{{label:settings.healthLabel}}还会把待处理更新的发行说明发送给它。决策提供商会判断每个更新是否可能造成破坏。
-- 开启 **{{label:health.sectionOutside}}** 时，{{label:settings.healthLabel}}会查询自定义集成所用 Python 软件包的已知漏洞。它会把这些软件包的名称和版本发送给 OSV。
+- 开启 {{label:health.sectionOutside}} 时，{{label:settings.healthLabel}}会查询自定义集成所用 Python 软件包的已知漏洞。它会把这些软件包的名称和版本发送给 OSV。
 - 决策会把自动化传入的问题和数据发送到你的决策提供商。
 - 决策提供商会收到用户所说的话。某些检查还会让它收到最近的消息，以及可供选择的设备或工具列表。
 - 外部应用会把读取到的内容发送给自己的模型。发送到哪里由该应用的设置决定。
 
 有些提供商会保留收到的内容。对于 2026 年 10 月 26 日以后创建的付费 Gemini 项目，Google 默认保存请求 55 天。使用 Gemini 免费套餐时，Google 可以用你发送的内容改进其产品，也可能有人工审核。
 
-要让一切都留在家中，请使用 Ollama 或其他本地服务器上的本地模型，决策提供商则使用本地 / System One 或不使用。使用云端提供商时，只给密钥你愿意分享的摄像头、日志和 YAML 访问权限。
+要让一切都留在家中，请使用 Ollama 或其他本地服务器上的本地模型，并保持{{label:health.sectionOutside}}关闭。决策方面，请使用{{label:settings.providerLocalSystemOne}}，或不使用决策提供商。使用云端提供商时，只给密钥你愿意分享的摄像头、日志和 YAML 访问权限。
 
 登录 ollama.com 的 Ollama 服务器还能运行云端模型，它们的名称以 `cloud` 结尾。这些模型的请求会离开你的家。Phoenix 不会自行把本地账户切换到云端模型，但会使用你选择的云端模型。在服务器上设置 `OLLAMA_NO_CLOUD=1` 可关闭它们。
 
-Phoenix 通过不加密、无需密码的普通 HTTP 访问本地 Ollama 服务器，并按你提供的地址访问本地 OpenAI 兼容服务器。使用普通 HTTP 时，网络中任何能截获这些流量的人都能读取家庭数据并伪造模型的回复。
+Phoenix 按你提供的地址访问本地 Ollama 服务器或 OpenAI 兼容服务器，并且不向 Ollama 发送密码。使用普通 HTTP 时，网络中任何能截获这些流量的人都能读取你的家庭数据并伪造模型的回复。
 
 相关：[{{label:workspace.aiProviders}}](guide:window.settingsProviders)、[Phoenix 连接到哪里](guide:topic.footprint#contacts)
 
@@ -105,7 +108,6 @@ Phoenix 通过不加密、无需密码的普通 HTTP 访问本地 Ollama 服务�
 - 为每个应用分配自己的密钥，只赋予它需要的能力。
 - 只对完全信任的智能体使用直通模式。它还会开放{{label:caps.cap_diagnostics.label}}和{{label:caps.cap_service_response.label}}。
 - 把 **{{label:caps.cap_log_read.label}}**、**{{label:caps.cap_diagnostics.label}}** 和 **{{label:caps.cap_yaml_edit.label}}** 留给需要它们的智能体。
-- 当语音智能体、AI 任务、决策或 Assist 使用的密钥过期时，Phoenix 会解除它与这些功能的关联。
 - 在你不信任的网络上连接应用时使用 HTTPS。密钥会随每个请求传输。
 
 相关：[直通模式会开放什么](guide:topic.passThrough)
@@ -116,7 +118,7 @@ Phoenix 通过不加密、无需密码的普通 HTTP 访问本地 Ollama 服务�
 
 如果问题出在某个已登录的应用，请在密钥的 OAuth 设置中移除它的登录。这会取消它发出的审批，该密钥的其他应用仍可正常使用。
 
-如果智能体行为异常，请开启[{{label:settings.killSwitchCard}}](guide:topic.killSwitch)。它会拒绝新的智能体工作，并在下一次检查时停止正在运行的请求。它无法撤销已经发送的操作，因此之后请查看[{{label:attention.title}}](guide:window.attention)。
+如果智能体行为异常，请开启[{{label:settings.killSwitchCard}}](guide:topic.killSwitch)。它会拒绝新的智能体请求，并在下一次检查时停止正在运行的请求。它无法撤销已经发送的操作。之后请查看[{{label:shell.tabChanges}}](guide:workspace.changes)中的配置更改、[{{label:shell.tabAudit}}](guide:window.auditLog)中的其他操作，以及[{{label:attention.title}}](guide:window.attention)中结果未知的操作。
 
 ## 完全移除 Phoenix {#removing}
 

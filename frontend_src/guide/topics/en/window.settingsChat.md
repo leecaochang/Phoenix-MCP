@@ -1,7 +1,7 @@
 ---
 { "id": "window.settingsChat", "title": "{{label:settings.agentcliCard}}", "parent": "workspace.settings", "order": 2, "keywords": ["chat"], "sectionKeywords": { "chat-global": ["Shift+A", "shortcut", "keyboard"], "chat-memory": ["history", "memory", "context"], "chat-steps": ["steps", "tool calls"], "chat-style": ["tone", "style"] }, "covers": ["frontend_src/components/AgentCliSettings.tsx", "frontend_src/components/CommandRoutingToggle.tsx", "frontend_src/components/ConversationBehaviorControls.tsx"] }
 ---
-Settings for Agent Chat, Phoenix's own chat window. Choose the access key, account, and model in the chat window itself.
+These settings control Agent Chat, Phoenix's own chat window. Select the access key, account, and model in the chat window itself.
 
 ## {{label:routing.enableChat}} {#chat-commands}
 
@@ -11,7 +11,7 @@ If a decision provider is in use, it handles the commands sentence matching miss
 
 This doesn't apply to {{label:personas.home_companion.label}} keys, or to messages that aren't plain text.
 
-Related: [Decision provider](guide:window.settingsProviders#decision-provider), [How a command is routed](guide:topic.commandRouting)
+Related: [{{label:routing.providerSection}}](guide:window.settingsProviders#decision-provider), [How a command is routed](guide:topic.commandRouting)
 
 ## {{label:settings.agentcliGlobalLabel}} {#chat-global}
 
@@ -19,7 +19,7 @@ Lets Agent Chat open on any Home Assistant page, not just in this panel. Press S
 
 Shift+A needs keyboard shortcuts turned on in your Home Assistant profile. In this panel, Shift+A works even when this setting is off.
 
-A change takes effect the next time the page fully loads. The **{{label:settings.killSwitchCard}}** closes Agent Chat everywhere.
+A change takes effect the next time the page fully loads. Turning on the {{label:settings.killSwitchCard}} closes Agent Chat everywhere.
 
 ## {{label:settings.agentcliMemoryLabel}} {#chat-memory}
 
@@ -52,7 +52,7 @@ How replies sound. This changes the wording, not what Phoenix does. {{label:sett
 | {{label:settings.styleTechnical}} | Entity IDs, action names, attributes, and units. | light.kitchen: off to on via light.turn_on, brightness 255. |
 | {{label:settings.styleExplanatory}} | Finishes the task, then explains how it worked and how to do it yourself. | The kitchen lights are on. How this worked: I ran light.turn_on on the two lights in the Kitchen area. |
 
-The styles under {{label:settings.styleEnglishOnly}} play a character, such as {{label:settings.stylePirate}}, {{label:settings.styleNoirDetective}}, or {{label:settings.styleStarshipComputer}}. A character stays in voice for the whole reply, at every detail level. Characters work only in English. A reply in any other language uses {{label:settings.styleDirect}} instead.
+The styles under {{label:settings.styleEnglishOnly}} play a character, such as {{label:settings.stylePirate}}, {{label:settings.styleNoirDetective}}, or {{label:settings.styleStarshipComputer}}. A character keeps its voice for the whole reply, whatever the detail level. Characters work only in English, and a reply in any other language uses {{label:settings.styleDirect}} instead.
 
 Every style drops jokes and character voices for failures, approvals, security questions, and destructive actions. Numbers, names, and whether something happened stay exact.
 

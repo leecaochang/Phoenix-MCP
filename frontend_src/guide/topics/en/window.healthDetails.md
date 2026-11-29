@@ -34,7 +34,7 @@ To see a point's values, hover over a chart, or focus it and use the arrow keys.
 
 ## The review {#judgement}
 
-If the [review](guide:window.healthSummary#review) judged the finding real, {{label:health.verdictReal}} follows the category in the top row. Under the finding's name, you see the severity, or the review's severity if the review changed it. A {{label:health.verdictExpected}} verdict takes the severity's place, and an {{label:health.verdictUnsure}} verdict shows beside it. If the review gave a reason, the {{label:health.sectionWhy}} section shows it.
+If the [review](guide:window.healthSummary#review) judged the finding real, {{label:health.verdictReal}} shows in the top row. If the review changed the severity, you see the new one. A {{label:health.verdictExpected}} verdict replaces the severity, but an {{label:health.verdictUnsure}} verdict shows next to the severity. If the review gave a reason, the {{label:health.sectionWhy}} section shows it.
 
 For many problems, the {{label:health.sectionWhy}} section also says what usually causes them or why they matter. For a {{label:health.verdictExpected}} verdict, it leaves that out and shows only the review's reason.
 
@@ -58,12 +58,14 @@ A finding keeps one administrator's verdict, whoever set it last. If you agree w
 
 The toolbar at the top of the window shows the actions that apply to this finding. For a row of several findings, its actions apply to all of them at once.
 
-- Select **{{label:health.toolAsk}}** to have the Health agent propose a fix for your approval, or explain the finding when Phoenix has no fix. For a device MESA prohibits, the agent can't see the finding, so fix it yourself.
+- Select **{{label:health.toolAsk}}** to have the Health agent propose a fix for your approval. When Phoenix has no fix, the agent explains the finding instead. If MESA prohibits a device, the agent can't see its finding, so fix it yourself.
 - To fix it yourself, select **{{label:health.toolOpenInHa}}**. For a finding about one of Phoenix's own access keys, select **{{label:health.viewAccessKey}}** instead and fix the key in {{label:shell.tabAccessKeys}}.
-- After you fix something yourself, select **{{label:health.checkAgain}}** to scan this finding's category again. If Health access is off, it asks you to start it first.
+- After you fix something yourself, select **{{label:health.checkAgain}}** to scan this finding's category again. If Health access is off, Phoenix asks you to start it first.
 - After you queue a fix, **{{label:health.reviewApproval}}** opens its request in {{label:shell.tabApprovals}}.
-- **{{label:health.removeOne}}** deletes an entity its integration no longer provides, or an unused helper or script, once you approve. Phoenix can't bring back a removed left-over entity. For a group of left-over entities, **{{label:health.removeAllName}}** removes them all in one approval.
-- For devices with no area, **{{label:health.setSuggestedAreasName}}** moves each device into the area its name suggests, with one approval for all of them. If a name suggests no area or several, set that device's area yourself, or ask the agent.
+- After you approve, **{{label:health.removeOne}}** deletes an unused helper or script, or a leftover entity its integration no longer provides. Phoenix can't bring back a removed leftover entity. **{{label:health.removeAllName}}** deletes a group of leftover entities, with one approval per 500.
+- For devices with no area, **{{label:health.setSuggestedAreasName}}** moves each device into the area its name suggests, with one approval per 100 devices. If a name suggests no area or several, set that device's area yourself, or ask the agent.
 - **{{label:health.ignore}}** hides the finding from every administrator for as long as you choose. **{{label:health.ignoreUntilChanged}}** brings it back if the problem changes, and **{{label:health.ignoreAlways}}** keeps it hidden until you show it again in [{{label:health.ignoredTitle}}](guide:window.healthIgnored).
+
+While the kill switch is on, {{label:health.toolAsk}}, {{label:health.checkAgain}}, and the fixes are unavailable, but you can still ignore findings and change verdicts.
 
 After an approved fix runs, Phoenix checks the finding again and shows {{label:health.statusFixed}} only when the problem is gone. After a firmware update, Phoenix waits up to 10 minutes for the device to come back on the new version.

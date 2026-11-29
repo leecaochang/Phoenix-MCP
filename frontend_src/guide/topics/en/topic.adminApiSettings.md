@@ -12,7 +12,7 @@ GET    /api/phoenix-mcp/admin/settings
 PATCH  /api/phoenix-mcp/admin/settings
 ```
 
-Read and change the settings behind the Settings workspace. For what each setting means to an operator, see its window page: [General](guide:window.settingsGeneral), [Safety](guide:window.settingsSafety), [Logs](guide:window.settingsLogs), [Agent Chat](guide:window.settingsChat), [Home Assistant](guide:window.settingsHome), and [AI providers](guide:window.settingsProviders).
+Read and change the settings behind the {{label:shell.tabSettings}} workspace. To learn what each setting does, see [{{label:workspace.general}}](guide:window.settingsGeneral), [{{label:workspace.safety}}](guide:window.settingsSafety), [{{label:workspace.logs}}](guide:window.settingsLogs), [{{label:settings.agentcliCard}}](guide:window.settingsChat), [{{label:workspace.homeAssistant}}](guide:window.settingsHome), [{{label:settings.healthLabel}}](guide:window.settingsHealth), and [{{label:workspace.aiProviders}}](guide:window.settingsProviders).
 
 ### Read settings {#settings-read}
 
@@ -22,7 +22,7 @@ Read and change the settings behind the Settings workspace. For what each settin
 - `assist_api_supported`
 - `voice_agent_pipeline_supported`
 - `voice_agent_pipeline_preferred`
-- `voice_agent_pipeline_id`, set only by the [Voice Agent assistant](guide:#voice-pipeline) routes
+- `voice_agent_pipeline_id`, which only the [{{label:settings.voiceCard}} assistant](guide:#voice-pipeline) endpoints set
 - `ai_task_supported`
 - `ai_task_decisions_supported`
 - `esphome_integration`, `esphome_builder`, and `esphome_builder_live`
@@ -31,30 +31,31 @@ Read and change the settings behind the Settings workspace. For what each settin
 
 `PATCH /api/phoenix-mcp/admin/settings` takes any subset of the writable settings. No setting needs a confirmation field, not even `kill_switch`.
 
-Phoenix checks every value before it writes anything. The first problem rejects the whole request, and nothing changes.
+Phoenix checks every value before writing anything. If any value fails validation, Phoenix rejects the whole request and changes nothing.
 
 An accepted change has these effects:
 
-- It cancels decision work in progress, and invalidates routing results and command approvals still in flight.
-- Turning `access_key_presets_enabled` on gives every key a Default preset.
+- Phoenix cancels any decision work in progress and drops routing results it hasn't used yet. A routed command still waiting for approval fails if you approve it.
+- Turning `access_key_presets_enabled` on gives each key without presets a Default preset.
 - Turning `kill_switch` on drops open OAuth sign-in periods and sign-ins waiting for approval. Approved sign-ins stay, paused.
+- Turning `kill_switch` on also cancels a running Health scan and ends all Health access.
 - Turning `kill_switch` off opens the agent routes again.
 - Phoenix applies `mesa_mode` straight away.
-- A change to `kill_switch` updates the Voice Agent, AI Task, and Assist Tool Provider.
-- A change to a `voice_agent_` or `ai_task_` setting updates that feature. A change to `decision_provider_id` also updates AI Task.
+- While `kill_switch` is on, the {{label:settings.voiceCard}} only replies that it's unavailable, the {{label:settings.aiTaskCard}} entities are unavailable, and {{label:settings.assistCard}} offers no tools.
+- A change to a `voice_agent_` or `ai_task_` setting applies to that feature straight away. A change to `decision_provider_id` also applies to {{label:settings.aiTaskCard}}.
 - `mesa_inject_enabled` and `agentcli_global` take effect on the next full page load.
 
 The audit log records the change with the names of the changed settings, not their values. The response is the same as for a read.
 
-If the Voice Agent is no longer fully set up but Home Assistant kept Phoenix's assistant, the response adds `voice_agent_pipeline_kept: true`. Home Assistant keeps it when it's the only assistant or when deleting it failed.
+If the {{label:settings.voiceCard}} is no longer fully set up but Home Assistant kept Phoenix's assistant, the response adds `voice_agent_pipeline_kept: true`. Home Assistant keeps it when it's the only assistant or when deleting it fails.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.unknownFields` | A field isn't writable, such as `voice_agent_pipeline_id`. `message_params` has `fields`. |
-| 400 | `invalid_request` | `adminError.booleanRequired` | A boolean setting got another type. `message_params` has `field`. |
-| 400 | `invalid_request` | `adminError.valueAllowed` | A choice setting got another value: `mesa_mode`, a style, a detail level, a routing mode, `audit_flush_interval`, or `audit_log_maxlen`. `message_params` has `field` and `values`. |
+| 400 | `invalid_request` | `adminError.booleanRequired` | A boolean setting has a value other than `true` or `false`. `message_params` has `field`. |
+| 400 | `invalid_request` | `adminError.valueAllowed` | One of these settings has a value that isn't allowed: `mesa_mode`, a style, a detail level, a routing mode, `audit_flush_interval`, or `audit_log_maxlen`. `message_params` has `field` and `values`. |
 | 400 | `invalid_request` | `adminError.integerRequired` | `audit_flush_interval`, `audit_log_maxlen`, `agentcli_memory_chars`, `agentcli_max_iterations`, or `provider_catalog_refresh_hours` can't be read as an integer. `message_params` has `field`. |
-| 400 | `invalid_request` | `adminError.routingLanguagesInvalid` | `command_routing_languages` names a language that isn't an installed Assist language. |
+| 400 | `invalid_request` | `adminError.routingLanguagesInvalid` | `command_routing_languages` isn't a list, repeats a language, or names one other than an installed Assist language, `zh-Hans`, or `zh-Hant`. |
 | 400 | `invalid_request` | `adminError.conversationLimitInvalid` | A Conversation Log limit, `command_routing_timeout_ms`, `decision_timeout_ms`, or `decision_request_budget` isn't a JSON integer or is out of range. `message_params` has `field`, `min`, and `max`. |
 | 400 | `invalid_request` | `adminError.accessKeyIdOrNull` | `assist_bound_access_key_id` isn't a string or `null`. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | An access key setting doesn't name an active key. `message_params` has `field`. |
@@ -65,83 +66,83 @@ If the Voice Agent is no longer fully set up but Home Assistant kept Phoenix's a
 
 ### Writable settings {#writable-settings}
 
-"Rejected" means an out-of-range value answers `400`. "Clamped" means Phoenix moves it to the nearest bound. A "decision account" is an account of the decision kind. A "conversation account" is any other account.
+"Rejected" means Phoenix answers `400` to a value out of range. "Clamped" means it moves the value to the nearest limit. A "decision account" is a decision provider account, and a "conversation account" is any other account. Where a setting accepts `null`, an empty string also sets it to `null`.
 
 | Setting | Type and range | Default | Notes |
 |---|---|---|---|
 | `kill_switch` | boolean | `false` | Turning it off opens the agent routes. While on, the chat route answers `503`. See [Kill switch](guide:window.settingsSafety#kill-switch). |
-| `disable_all_logging` | boolean | `false` | The panel shows it the other way round, as **{{label:settings.logEnableLabel}}**. See [Logs](guide:window.settingsLogs#log-enable). |
-| `log_allowed` | boolean | `true` | See [Logs](guide:window.settingsLogs#log-allowed). |
-| `log_denied` | boolean | `true` | See [Logs](guide:window.settingsLogs#log-denied). |
-| `log_rate_limited` | boolean | `true` | See [Logs](guide:window.settingsLogs#log-rate-limited). |
-| `log_entity_names` | boolean | `true` | See [Logs](guide:window.settingsLogs#log-entity-ids). |
-| `log_client_ip` | boolean | `true` | See [Logs](guide:window.settingsLogs#log-client-ip). |
-| `notify_on_rate_limit` | boolean | `false` | See [Logs](guide:window.settingsLogs#notify-rate-limit). |
-| `notify_on_approval` | boolean | `true` | See [Logs](guide:window.settingsLogs#notify-approval). |
-| `audit_flush_interval` | integer: 0, 5, 10, 15, 30, or 60 minutes | 15 | Rejected otherwise. Numeric strings are accepted. See [Logs](guide:window.settingsLogs#log-flush). |
-| `audit_log_maxlen` | integer: 100, 1,000, 5,000, or 10,000 | 10,000 | Rejected otherwise. Numeric strings are accepted. See [Logs](guide:window.settingsLogs#log-max-entries). |
-| `conversation_log_enabled` | boolean | `false` | See [Logs](guide:window.settingsLogs#conversation-log). |
-| `conversation_log_max_entries` | integer, 1 to 2,000 | 100 | Rejected. Needs a JSON integer. See [Logs](guide:window.settingsLogs#conversation-entries). |
-| `conversation_log_max_days` | integer, 1 to 365 | 7 | Rejected. Needs a JSON integer. See [Logs](guide:window.settingsLogs#conversation-days). |
-| `conversation_log_max_mb` | integer, 1 to 250 (decimal MB) | 25 | Rejected. Needs a JSON integer. See [Logs](guide:window.settingsLogs#conversation-size). |
-| `mesa_mode` | `off`, `advisory`, or `enforced` | `advisory` | See [Safety](guide:window.settingsSafety#mesa-mode). |
-| `mesa_inject_enabled` | boolean | `false` | Takes effect on the next full page load. See [General](guide:window.settingsGeneral#inject). |
-| `access_key_presets_enabled` | boolean | `false` | Turning it on gives every key a Default preset. See [General](guide:window.settingsGeneral#presets). |
-| `agentcli_global` | boolean | `true` | Takes effect on the next full page load. See [Agent Chat](guide:window.settingsChat#chat-global). |
+| `disable_all_logging` | boolean | `false` | The panel inverts this setting and labels it **{{label:settings.logEnableLabel}}**. See [{{label:workspace.logs}}](guide:window.settingsLogs#log-enable). |
+| `log_allowed` | boolean | `true` | See [{{label:workspace.logs}}](guide:window.settingsLogs#log-allowed). |
+| `log_denied` | boolean | `true` | See [{{label:workspace.logs}}](guide:window.settingsLogs#log-denied). |
+| `log_rate_limited` | boolean | `true` | See [{{label:workspace.logs}}](guide:window.settingsLogs#log-rate-limited). |
+| `log_entity_names` | boolean | `true` | See [{{label:workspace.logs}}](guide:window.settingsLogs#log-entity-ids). |
+| `log_client_ip` | boolean | `true` | See [{{label:workspace.logs}}](guide:window.settingsLogs#log-client-ip). |
+| `notify_on_rate_limit` | boolean | `false` | See [{{label:workspace.logs}}](guide:window.settingsLogs#notify-rate-limit). |
+| `notify_on_approval` | boolean | `true` | See [{{label:workspace.logs}}](guide:window.settingsLogs#notify-approval). |
+| `audit_flush_interval` | integer: 0, 5, 10, 15, 30, or 60 minutes | 15 | Rejected otherwise. A numeric string also works. See [{{label:workspace.logs}}](guide:window.settingsLogs#log-flush). |
+| `audit_log_maxlen` | integer: 100, 1,000, 5,000, or 10,000 | 10,000 | Rejected otherwise. A numeric string also works. See [{{label:workspace.logs}}](guide:window.settingsLogs#log-max-entries). |
+| `conversation_log_enabled` | boolean | `false` | See [{{label:workspace.logs}}](guide:window.settingsLogs#conversation-log). |
+| `conversation_log_max_entries` | integer, 1 to 2,000 | 100 | Rejected. Needs a JSON integer. See [{{label:workspace.logs}}](guide:window.settingsLogs#conversation-entries). |
+| `conversation_log_max_days` | integer, 1 to 365 | 7 | Rejected. Needs a JSON integer. See [{{label:workspace.logs}}](guide:window.settingsLogs#conversation-days). |
+| `conversation_log_max_mb` | integer, 1 to 250 (decimal MB) | 25 | Rejected. Needs a JSON integer. See [{{label:workspace.logs}}](guide:window.settingsLogs#conversation-size). |
+| `mesa_mode` | `off`, `advisory`, or `enforced` | `advisory` | See [{{label:workspace.safety}}](guide:window.settingsSafety#mesa-mode). |
+| `mesa_inject_enabled` | boolean | `false` | Takes effect on the next full page load. See [{{label:workspace.general}}](guide:window.settingsGeneral#inject). |
+| `access_key_presets_enabled` | boolean | `false` | Turning it on gives each key without presets a Default preset. See [{{label:workspace.general}}](guide:window.settingsGeneral#presets). |
+| `agentcli_global` | boolean | `true` | Takes effect on the next full page load. See [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-global). |
 | `health_enabled` | boolean | `true` | Turning it off ends every administrator's Health access and stops a running scan. See [Health Checkup Endpoints](guide:topic.adminApiHealth). |
-| `agentcli_memory_chars` | integer, 0 to 960,000 | 200,000 | Clamped. Numeric strings are accepted. See [Agent Chat](guide:window.settingsChat#chat-memory). |
-| `agentcli_max_iterations` | integer, 3 to 100 | 20 | Clamped. See [Agent Chat](guide:window.settingsChat#chat-steps). |
-| `agentcli_conversation_style` | `direct`, `warm`, `calm_guide`, `lively`, `technical`, `explanatory`, `sarcastic`, `caveman`, `pirate`, `butler`, `shakespearean`, `drama_queen`, `grumpy_teenager`, `nature_documentary`, `starship_computer`, or `noir_detective` | `direct` | See [Agent Chat](guide:window.settingsChat#chat-style). |
-| `agentcli_detail_level` | `concise`, `balanced`, or `detailed` | `concise` | See [Agent Chat](guide:window.settingsChat#chat-detail). |
-| `agentcli_home_focused` | boolean | `false` | A preference, not a security control. See [Agent Chat](guide:window.settingsChat#chat-home-focused). |
-| `agentcli_routing_mode` | `off`, `auto`, `local`, or `hybrid` | `off` | The panel writes only `off` and `auto`. `hybrid` needs a decision account. See [Agent Chat](guide:window.settingsChat#chat-commands) and [API-only settings](guide:#api-only). |
+| `agentcli_memory_chars` | integer, 0 to 960,000 | 200,000 | Clamped, and a numeric string also works. See [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-memory). |
+| `agentcli_max_iterations` | integer, 3 to 100 | 20 | Clamped, and a numeric string also works. See [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-steps). |
+| `agentcli_conversation_style` | `direct`, `warm`, `calm_guide`, `lively`, `technical`, `explanatory`, `sarcastic`, `caveman`, `pirate`, `butler`, `shakespearean`, `drama_queen`, `grumpy_teenager`, `nature_documentary`, `starship_computer`, or `noir_detective` | `direct` | See [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style). |
+| `agentcli_detail_level` | `concise`, `balanced`, or `detailed` | `concise` | See [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-detail). |
+| `agentcli_home_focused` | boolean | `false` | A preference, not a security control. See [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-home-focused). |
+| `agentcli_routing_mode` | `off`, `auto`, `local`, or `hybrid` | `off` | The panel sets only `off` and `auto`. `hybrid` needs a decision account. See [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-commands) and [API-only settings](guide:#api-only). |
 | `agentcli_routing_shadow_enabled` | boolean | `false` | API only. See [API-only settings](guide:#api-only). |
-| `voice_agent_routing_mode` | `off`, `auto`, `local_shadow`, `local`, or `hybrid` | `off` | The panel writes only `off` and `auto`. See [Home Assistant](guide:window.settingsHome#voice-commands) and [API-only settings](guide:#api-only). |
+| `voice_agent_routing_mode` | `off`, `auto`, `local_shadow`, `local`, or `hybrid` | `off` | The panel sets only `off` and `auto`. See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-commands) and [API-only settings](guide:#api-only). |
 | `command_routing_languages` | list of routing language tags, no duplicates | `["en"]` | API only. An empty list pauses recognition in the modes that use it. See [API-only settings](guide:#api-only). |
 | `command_routing_timeout_ms` | integer, 50 to 5,000 | 500 | API only. Rejected. Needs a JSON integer. |
-| `decision_provider_id` | decision account ID or `null` | `null` | The decision account in use. Setting it also sets the default. `null` turns off shadow observation, all tool review, Decisions, and every `hybrid` mode. See [AI providers](guide:window.settingsProviders#decision-provider). |
-| `decision_provider_default_id` | decision account ID or `null` | `null` | The chosen default, kept while the decision provider is off. Setting it while an account is in use switches to it. |
+| `decision_provider_id` | decision account ID or `null` | `null` | The decision account in use. Setting it also sets the default. `null` turns off shadow observation, all tool review, {{label:settings.aiDecisionsHeading}}, and every `hybrid` mode. See [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider). |
+| `decision_provider_default_id` | decision account ID or `null` | `null` | The chosen default, kept while the decision provider is off. While a decision account is in use, setting this also switches to that account. |
 | `decision_shadow_enabled` | boolean | `false` | API only. Turning it on needs a decision account. See [API-only settings](guide:#api-only). |
-| `decision_timeout_ms` | integer, 250 to 30,000 | 5,000 | Rejected. Needs a JSON integer. See [AI providers](guide:window.settingsProviders#decision-timeout). |
-| `decision_request_budget` | integer, 0 to 100,000 per hour | 0 | 0 means no limit. Rejected. Needs a JSON integer. See [AI providers](guide:window.settingsProviders#decision-request-limit). |
+| `decision_timeout_ms` | integer, 250 to 30,000 | 5,000 | Rejected. Needs a JSON integer. See [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-timeout). |
+| `decision_request_budget` | integer, 0 to 100,000 per hour | 0 | 0 means no limit. Rejected. Needs a JSON integer. See [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-request-limit). |
 | `agentcli_tool_routing_mode` | `off`, `observe`, or `advise` | `off` | API only. See [API-only settings](guide:#api-only). |
 | `voice_agent_tool_routing_mode` | `off`, `observe`, or `advise` | `off` | API only. See [API-only settings](guide:#api-only). |
 | `ai_task_tool_routing_mode` | `off`, `observe`, or `advise` | `off` | API only. See [API-only settings](guide:#api-only). |
-| `provider_catalog_refresh_enabled` | boolean | `true` | See [AI providers](guide:window.settingsProviders#provider-checks). |
-| `provider_catalog_refresh_hours` | integer, 6 to 720 | 24 | Clamped. See [AI providers](guide:window.settingsProviders#provider-checks-hours). |
-| `assist_bound_access_key_id` | active access key ID or `null` | `null` | An empty string also clears it. See [Home Assistant](guide:window.settingsHome#assist-access-key). |
-| `voice_agent_enabled` | boolean | `false` | See [Home Assistant](guide:window.settingsHome#voice-enable). |
-| `voice_agent_access_key_id` | active access key ID or `null` | `null` | See [Home Assistant](guide:window.settingsHome#voice-access-key). |
-| `voice_agent_provider_id` | conversation account ID or `null` | `null` | See [Home Assistant](guide:window.settingsHome#voice-provider). |
-| `voice_agent_model` | string or `null` | `null` | Phoenix doesn't check it against the provider. See [Home Assistant](guide:window.settingsHome#voice-model). |
-| `voice_agent_conversation_style` | as `agentcli_conversation_style` | `direct` | See [Home Assistant](guide:window.settingsHome#voice-style). |
-| `voice_agent_detail_level` | as `agentcli_detail_level` | `concise` | See [Home Assistant](guide:window.settingsHome#voice-detail). |
-| `voice_agent_home_focused` | boolean | `false` | See [Home Assistant](guide:window.settingsHome#voice-home-focused). |
-| `ai_task_enabled` | boolean | `false` | See [Home Assistant](guide:window.settingsHome#ai-task-enable). |
-| `ai_task_access_key_id` | active access key ID or `null` | `null` | See [Home Assistant](guide:window.settingsHome#ai-task-access-key). |
-| `ai_task_decisions_enabled` | boolean | `false` | Needs a decision account in use. See [Home Assistant](guide:window.settingsHome#ai-decisions-enable). |
-| `ai_task_decisions_access_key_id` | active access key ID or `null` | `null` | See [Home Assistant](guide:window.settingsHome#ai-decisions-access-key). |
-| `ai_task_provider_id` | conversation account ID or `null` | `null` | See [Home Assistant](guide:window.settingsHome#ai-task-provider). |
-| `ai_task_model` | string or `null` | `null` | See [Home Assistant](guide:window.settingsHome#ai-task-model). |
-| `ai_task_conversation_style` | as `agentcli_conversation_style` | `direct` | See [Home Assistant](guide:window.settingsHome#ai-task-style). |
-| `ai_task_detail_level` | as `agentcli_detail_level` | `balanced` | See [Home Assistant](guide:window.settingsHome#ai-task-detail). |
+| `provider_catalog_refresh_enabled` | boolean | `true` | See [{{label:workspace.aiProviders}}](guide:window.settingsProviders#provider-checks). |
+| `provider_catalog_refresh_hours` | integer, 6 to 720 | 24 | Clamped, and a numeric string also works. See [{{label:workspace.aiProviders}}](guide:window.settingsProviders#provider-checks-hours). |
+| `assist_bound_access_key_id` | active access key ID or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#assist-access-key). |
+| `voice_agent_enabled` | boolean | `false` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-enable). |
+| `voice_agent_access_key_id` | active access key ID or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-access-key). |
+| `voice_agent_provider_id` | conversation account ID or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-provider). |
+| `voice_agent_model` | string or `null` | `null` | Phoenix doesn't check it against the provider. See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-model). |
+| `voice_agent_conversation_style` | as `agentcli_conversation_style` | `direct` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-style). |
+| `voice_agent_detail_level` | as `agentcli_detail_level` | `concise` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-detail). |
+| `voice_agent_home_focused` | boolean | `false` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-home-focused). |
+| `ai_task_enabled` | boolean | `false` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-enable). |
+| `ai_task_access_key_id` | active access key ID or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-access-key). |
+| `ai_task_decisions_enabled` | boolean | `false` | Needs a decision account in use. See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-decisions-enable). |
+| `ai_task_decisions_access_key_id` | active access key ID or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-decisions-access-key). |
+| `ai_task_provider_id` | conversation account ID or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-provider). |
+| `ai_task_model` | string or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-model). |
+| `ai_task_conversation_style` | as `agentcli_conversation_style` | `direct` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-style). |
+| `ai_task_detail_level` | as `agentcli_detail_level` | `balanced` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-detail). |
 
 ## Settings without a panel control {#api-only}
 
 The panel has no control for these settings and values. Set them only through the API.
 
 - `agentcli_routing_mode` `local` and `hybrid`: the panel shows either as on. `hybrid` needs a decision account.
-- `voice_agent_routing_mode` `local_shadow`, `local`, and `hybrid`. `auto` itself works as `hybrid` while a decision account is in use, and as `local` otherwise.
-- `agentcli_routing_shadow_enabled`: runs Agent Chat command recognition as observation only, while chat routing is off. Any change that sets either routing mode to `off` or `auto` turns it off.
+- `voice_agent_routing_mode` `local_shadow`, `local`, and `hybrid`. The panel's `auto` value works as `hybrid` while a decision account is in use, and as `local` otherwise.
+- `agentcli_routing_shadow_enabled`: while chat routing is off, runs {{label:agentchat.title}} command recognition without acting on it. Any `PATCH` that sets either routing mode to `off` or `auto` turns this off.
 - `command_routing_languages`: the languages for `local_shadow`, `local`, `hybrid`, and background observation, from the installed Assist sentence languages plus `zh-Hans` and `zh-Hant`. `auto` uses every installed Assist language instead.
 - `command_routing_timeout_ms`: how long local recognition can take, in milliseconds.
-- `decision_shadow_enabled`: sends Voice Agent commands that recognition missed to the decision provider, for observation only. It applies while `voice_agent_routing_mode` is `local` or `local_shadow`. `off` or `auto` in either routing mode ends it.
+- `decision_shadow_enabled`: sends {{label:settings.voiceCard}} commands that recognition missed to the decision provider, for observation only. It applies while `voice_agent_routing_mode` is `local` or `local_shadow`. `off` or `auto` in either routing mode turns it off.
 
 The three tool review modes ask the decision provider to check each tool call the model proposes, before it runs. They are `agentcli_tool_routing_mode`, `voice_agent_tool_routing_mode`, and `ai_task_tool_routing_mode`.
 
 - `observe` and `advise` need a decision account.
-- `advise` also needs a qualified language. `tool_routing_qualified_languages` lists them. While it's empty, Phoenix refuses `advise` with `adminError.toolRoutingUnqualified`.
-- Home Companion keys skip tool review.
+- `advise` also needs a qualified language from `tool_routing_qualified_languages`. While that list is empty, Phoenix refuses `advise` with `adminError.toolRoutingUnqualified`.
+- {{label:personas.home_companion.label}} keys skip tool review.
 
 Related: [How a command is routed](guide:topic.commandRouting)
 
@@ -168,23 +169,23 @@ A missing flag, or one that isn't a boolean, uses its default. So `{"confirm": "
 
 `wipe_core` clears:
 
-- Access keys, archived keys, entity hints, and every setting back to its default.
+- Access keys, archived keys, entity hints, and every setting, which goes back to its default.
 - Every OAuth sign-in, with open sign-in periods and sign-ins waiting for approval.
 - Pending approvals. Phoenix dismisses their notifications and reports them resolved.
 - The audit log, the Conversation Log, version history, and the agent writes with an unknown outcome that {{label:attention.title}} lists.
 - Routing statistics, the decision request count, the card catalog cache, and routing clarifications.
 - Rate limit counts, request counters, and notification markers.
 - Per-key sensors and expiry timers. Phoenix also puts back any integration log level an agent changed for a limited time.
-- Health Checkup data: reports, settings, exclusions, ignored findings, verdicts, Health access, and the usual sign-in places. A running scan stops.
+- {{label:settings.healthLabel}} data: reports, settings, exclusions, ignored findings, verdicts, Health access, and {{label:health.placesTitle}}. A running scan stops.
 - The Phoenix Assist pipeline.
 
-Afterwards, Phoenix applies each changed default, such as MESA mode, the Voice Agent, AI Task, and the modules added to Home Assistant's pages. If the agent routes were off, Phoenix opens them.
+Afterward, Phoenix applies the restored defaults, for example to MESA mode, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and what it adds to Home Assistant's pages. If the agent routes were off, Phoenix opens them.
 
-`wipe_providers` clears every Agent Chat and decision account, with their API keys. It also clears the settings that use them. These are the provider and model of the Voice Agent and of AI Task, and the decision account in use and its default. Shadow observation, tool review, and every `hybrid` mode turn off too.
+`wipe_providers` clears every conversation and decision account with their API keys, along with the settings that use them. Those are the provider and model of the {{label:settings.voiceCard}} and {{label:settings.aiTaskCard}}, plus the decision account in use and its default. Shadow observation, tool review, and every `hybrid` mode turn off too.
 
 `wipe_mesa` clears every MESA profile and dismissed suggestion.
 
-No flag clears configuration recovery records, the calendar write journal, or dashboard resource records. Remove a resolved recovery record with its own endpoint.
+No flag clears configuration recovery records, the calendar write journal, or dashboard resource records. To remove a resolved recovery record, use [Review and delete](guide:topic.adminApiApprovals#recovery-review).
 
 The response is `204` with no body.
 
@@ -221,7 +222,7 @@ Returns Phoenix's version and what it offers agents.
 | `min_ha_version` | The oldest Home Assistant version Phoenix supports. |
 | `github_url` | The project's repository. |
 | `tool_count` | `total`, `native`, and `additional`, counted from the full tool catalog, whatever is turned on. |
-| `home_companion_reach` | `control_domains`, `read_domains`, and `sensor_classes` for Home Companion keys. |
+| `home_companion_reach` | `control_domains`, `read_domains`, and `sensor_classes` for {{label:personas.home_companion.label}} keys. |
 
 ## Panel strings {#catalog}
 
@@ -235,7 +236,7 @@ The response is `{"language": "<code>", "resources": {...}}`, with flat dotted k
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
-| 404 | `not_found` | `adminError.catalogNotFound` | No catalog was found. This happens only if the English catalog is missing. |
+| 404 | `not_found` | `adminError.catalogNotFound` | Phoenix found neither the requested catalog nor the English one. |
 
 ## Audit log {#audit}
 
@@ -261,9 +262,9 @@ The response has `entries` and `total`. Each entry has `request_id`, `timestamp`
 
 It might also have `payload`, `mesa_advisory`, `preset`, `stale_tools_advisory`, `ha_user_id`, and `originating_access_key_id`.
 
-A row written for a request an OAuth sign-in made also has `oauth_app`, with that sign-in's `name` and `host`.
+Entries for requests from an OAuth sign-in also have `oauth_app`, with that sign-in's `name` and `host`.
 
-A row written for a request one of Phoenix's AI models made also has `provider` and `model`: the provider type and the model it used.
+Entries for requests from one of Phoenix's AI models also have `provider` and `model`: the provider type and the model used.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
@@ -293,9 +294,9 @@ Related: [Conversation Log](guide:window.conversationLog)
 |---|---|---|
 | `limit` | integer | Default 25, at most 100. |
 | `offset` | integer | See [Request bodies](guide:topic.adminApi#bodies). |
-| `search` | string | At most 512 characters. Matches recorded content, any case. |
-| `source` | string | At most 64 characters: `mcp`, `agentcli`, `assist`, `voice`, `ai_task`, or `home_companion`. |
-| `outcome` | string | At most 64 characters. A status value. `failed` and `denied` also match turns with mixed results. |
+| `search` | string | Matches recorded content, ignoring case. Phoenix uses only the first 512 characters. |
+| `source` | string | `mcp`, `agentcli`, `assist`, `voice`, `ai_task`, or `home_companion`. Phoenix uses only the first 64 characters. |
+| `outcome` | string | A status value, such as `completed`, `failed`, `denied`, `pending_approval`, `cancelled`, `interrupted`, `unknown`, or `running`. `failed` and `denied` also match turns with mixed results. Phoenix uses only the first 64 characters. |
 | `since` | string | An ISO time. A time without a zone counts as local time. |
 | `grouped` | string | Set to `true` for grouped rows. |
 
@@ -303,7 +304,7 @@ The response has `entries`, `total`, `enabled`, `available`, `bytes`, and `max_b
 
 Each entry has `id`, `source`, `started_at`, `updated_at`, `finished_at`, `coverage`, `status`, and `execution_status`. It also has `response_status`, `tool_count`, `change_count`, `omissions`, `omitted_events`, `first_tool`, `excerpt`, and `prompt_attachments`.
 
-Grouped entries also have `latest_at`. Agent Chat threads add `turns`, oldest first, and `history_missing`.
+Grouped entries also have `latest_at`. {{label:agentchat.title}} threads add `turns`, oldest first, and `history_missing`.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
@@ -327,7 +328,7 @@ Grouped entries also have `latest_at`. Agent Chat threads add `turns`, oldest fi
 | 400 | `invalid_request` | `adminError.conversationClearConfirm` | The body isn't exactly `{"confirm": true}`. |
 | 503 | `service_unavailable` | `adminError.conversationStorageUnavailable` | The log was cleared in memory, but saving failed. Try again. |
 
-## Voice Agent assistant {#voice-pipeline}
+## {{label:settings.voiceCard}} assistant {#voice-pipeline}
 
 ```
 POST   /api/phoenix-mcp/admin/voice_agent/pipeline
@@ -336,7 +337,7 @@ POST   /api/phoenix-mcp/admin/voice_agent/pipeline/preferred
 DELETE /api/phoenix-mcp/admin/voice_agent/pipeline/preferred
 ```
 
-Create and remove a Home Assistant assistant that uses the Phoenix Voice Agent, and choose whether it's the preferred one.
+Create and remove a Home Assistant assistant that uses the Phoenix {{label:settings.voiceCard}}, and choose whether it's the preferred one.
 
 Related: [Home Assistant settings](guide:window.settingsHome#voice-assistant)
 
@@ -348,7 +349,7 @@ Related: [Home Assistant settings](guide:window.settingsHome#voice-assistant)
 |---|---|---|
 | `preferred` | boolean | Optional. Default `true`. Makes the assistant Home Assistant's preferred one. |
 
-Set up the Voice Agent fully first: turned on, with an access key, a provider, and a model. If Phoenix's assistant still exists, Phoenix reuses it.
+First, turn on the {{label:settings.voiceCard}} and set its access key, provider, and model. If Phoenix's assistant still exists, Phoenix reuses it.
 
 The response has `pipeline_id`, `name`, and `preferred`.
 
@@ -357,7 +358,7 @@ The response has `pipeline_id`, `name`, and `preferred`.
 | 400 | `invalid_request` | `adminError.booleanRequired` | `preferred` isn't a boolean. |
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix isn't set up. |
 | 400 | `invalid_request` | `adminError.assistPipelineUnavailable` | Home Assistant has no assistant support. |
-| 400 | `invalid_request` | `adminError.voiceAgentNotConfigured` | The Voice Agent isn't fully set up and turned on. |
+| 400 | `invalid_request` | `adminError.voiceAgentNotConfigured` | The {{label:settings.voiceCard}} isn't fully set up and turned on. |
 | 400 | `invalid_request` | `adminError.assistPipelineFailed` | Creating the assistant failed. |
 
 ### Remove the assistant {#remove-pipeline}
@@ -368,7 +369,7 @@ The response has `pipeline_id`, `name`, and `preferred`.
 
 ### Preferred assistant {#preferred-pipeline}
 
-`POST` makes Phoenix's assistant the preferred one. `DELETE` stops it being preferred but keeps it. Neither takes a body. The response has `pipeline_id` and `preferred`.
+`POST` makes Phoenix's assistant the preferred one, and `DELETE` stops it being preferred but keeps it. Neither takes a body, and both answer with `pipeline_id` and `preferred`.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
@@ -377,7 +378,7 @@ The response has `pipeline_id`, `name`, and `preferred`.
 | 400 | `invalid_request` | `adminError.assistantOnlyOneStaysPreferred` | Phoenix's is the only assistant, so it stays preferred. |
 | 400 | `invalid_request` | `adminError.assistantPreferredFailed` | Saving the preference failed. |
 
-## AI Task default {#ai-task}
+## {{label:settings.aiTaskCard}} default {#ai-task}
 
 ```
 GET    /api/phoenix-mcp/admin/ai_task/preferred
@@ -388,25 +389,25 @@ POST   /api/phoenix-mcp/admin/ai_task/evaluate_preferred
 DELETE /api/phoenix-mcp/admin/ai_task/evaluate_preferred
 ```
 
-Read and set Home Assistant's default data generation entity. `POST` makes Phoenix's AI Task entity the default, replacing any other. `DELETE` clears the default only if it's Phoenix's.
+Read and set Home Assistant's default data generation entity. `POST` makes Phoenix's {{label:settings.aiTaskCard}} entity the default, replacing any other. If the default is Phoenix's, `DELETE` clears it. Otherwise it leaves the default alone.
 
-The `preferred` routes answer with these fields:
+The `preferred` endpoints answer with these fields:
 
 | Field | Notes |
 |---|---|
 | `supported` | Whether Home Assistant supports AI Task. |
-| `entity_id` | Phoenix's AI Task entity, or `null` until AI Task is fully set up. |
+| `entity_id` | Phoenix's {{label:settings.aiTaskCard}} entity, or `null` until {{label:settings.aiTaskCard}} is fully set up. |
 | `gen_data_entity_id` | The current default entity. |
 | `gen_data_name` | The current default's name. |
 | `is_preferred` | Whether Phoenix's entity is the default. |
 
-The `evaluate_preferred` routes do the same for Home Assistant's default Decisions entity. They answer with `entity_id`, `evaluate_entity_id`, `evaluate_name`, and `is_preferred`.
+The `evaluate_preferred` endpoints do the same for Home Assistant's default {{label:settings.aiDecisionsHeading}} entity. They answer with `entity_id`, `evaluate_entity_id`, `evaluate_name`, and `is_preferred`.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix isn't set up. |
-| 400 | `invalid_request` | `adminError.aiTaskNotConfigured` | `POST` to `preferred` only. Phoenix's AI Task isn't fully set up and turned on. |
-| 400 | `invalid_request` | `adminError.aiDecisionsNotConfigured` | `POST` to `evaluate_preferred` only. Phoenix's Decisions entity isn't turned on with an access key. |
+| 400 | `invalid_request` | `adminError.aiTaskNotConfigured` | `POST` to `preferred` only. Phoenix's {{label:settings.aiTaskCard}} isn't fully set up and turned on. |
+| 400 | `invalid_request` | `adminError.aiDecisionsNotConfigured` | `POST` to `evaluate_preferred` only. Phoenix's {{label:settings.aiDecisionsHeading}} entity is off or has no access key. |
 | 400 | `invalid_request` | `adminError.aiTaskPreferencesUnavailable` | `POST` only. Home Assistant has nowhere to save the default. |
 | 400 | `invalid_request` | `adminError.aiTaskPreferredFailed` | `POST` to `preferred` only. Saving the default failed. |
 
@@ -437,7 +438,7 @@ Related: [How a command is routed](guide:topic.commandRouting), [Reading routing
 
 ### Test a sentence {#routing-preview}
 
-`POST /api/phoenix-mcp/admin/command-routing/preview` shows how Phoenix would route one sentence, without running it. It counts no observation.
+`POST /api/phoenix-mcp/admin/command-routing/preview` shows how Phoenix would route one sentence, without running it. It doesn't add to the observation counters.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -451,7 +452,7 @@ Related: [How a command is routed](guide:topic.commandRouting), [Reading routing
 | `messages` | list | Earlier turns, for history review. Needs `decision` and no `targets`. |
 | `references` | boolean | Needs `messages`. |
 
-No other fields are allowed. Any option that needs `decision` sends a request to the decision provider. It counts against `decision_request_budget`.
+Phoenix refuses any other field. With `decision`, a test can send requests to the decision provider, and each one counts against `decision_request_budget`.
 
 The response has `route` (`local_candidate` or `provider`), `reason`, `proposal`, `executed: false`, `elapsed_ms`, `voice_observations`, and `decision_observations`. Depending on the options, it also has `decision_shadow`, `batch_review`, or `context_review`.
 
@@ -481,7 +482,7 @@ For `ai_task`, `decision` is an answer and `refused` is a refusal.
 {"surface": "voice", "confirm": true}
 ```
 
-Set `surface` to `voice`, `chat`, or `ai_task`. The response shows every surface after the reset. The decision request count isn't reset.
+Set `surface` to `voice`, `chat`, or `ai_task`. The response shows every surface after the reset. Resetting doesn't change the decision request count.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|

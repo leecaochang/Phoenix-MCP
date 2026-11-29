@@ -17,17 +17,17 @@ from .const import MESA_SUGGEST_RISKY_DOMAINS
 MESA_SUGGESTION_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "blast_radius.risky.one": (
         "This {noun} touches {count} risky entity ({shown}) and has no MESA profile of "
-        "its own; an agent allowed to trigger it controls those entities indirectly, "
+        "its own. An agent allowed to trigger it controls those entities indirectly, "
         "bypassing their own profiles."
     ),
     "blast_radius.risky.other": (
         "This {noun} touches {count} risky entities ({shown}) and has no MESA profile of "
-        "its own; an agent allowed to trigger it controls those entities indirectly, "
+        "its own. An agent allowed to trigger it controls those entities indirectly, "
         "bypassing their own profiles."
     ),
     "blast_radius.fanout": (
-        "This {noun} has no MESA profile of its own and references many entities ({count}); "
-        "one trigger has a wide blast radius."
+        "This {noun} has no MESA profile of its own and references many entities ({count}), "
+        "so one trigger has a wide blast radius."
     ),
     "naked_risky.domain": (
         "{domain} entities with no MESA profile at any level: {count}. This domain "
@@ -51,7 +51,7 @@ MESA_SUGGESTION_PHRASES: Mapping[str, str] = MappingProxyType({
     "baseline_note": (
         " Prohibited matches the built-in baseline for this domain, so the profile makes "
         "that intent explicit. To allow agent control behind admin approval instead, "
-        "choose Confirm in Profile Editor before saving; approval applies while MESA is enforced."
+        "choose Confirm in Profile Editor before saving. Approval applies while MESA is enforced."
     ),
     **{f"concern.{domain}": concern for domain, (_mode, concern) in MESA_SUGGEST_RISKY_DOMAINS.items()},
 })
@@ -254,11 +254,11 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
     "restore.dashboard_resource": "This will put back the dashboard resource from the selected change. Every browser loads it when it opens a dashboard.",
     "restore.energy": "This will put back the Energy dashboard preferences from the selected change. Compare them with the current preferences below.",
     "send_notification": "This will send the message shown below to {target}.",
-    "zigbee_reconfigure": "This will interview the Zigbee device again. It may be briefly unresponsive. Battery devices must be awake.",
-    "zigbee_reconfigure.device": "This will interview {label} again. It may be briefly unresponsive. Battery devices must be awake.",
+    "zigbee_reconfigure": "This will interview the Zigbee device again. It might be briefly unresponsive. Battery devices must be awake.",
+    "zigbee_reconfigure.device": "This will interview {label} again. It might be briefly unresponsive. Battery devices must be awake.",
     "matter_reinterview": "This will read every attribute of the Matter device again. A battery device answers when it next wakes.",
     "matter_reinterview.device": "This will read every attribute of {label} again. A battery device answers when it next wakes.",
-    "matter_topology": "This will ask every Matter device for its neighbours again. The Thread mesh is busier while it runs.",
+    "matter_topology": "This will ask every Matter device for its neighbors again. The Thread mesh is busier while it runs.",
     "zwave_reinterview": "This will interview the Z-Wave device again from the start. A battery device waits until it next wakes.",
     "zwave_reinterview.device": "This will interview {label} again from the start. A battery device waits until it next wakes.",
     "zwave_routes": "This will rebuild the Z-Wave device's routes. The device and its neighbors are busier while it runs.",
@@ -290,8 +290,8 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
     "security_fix.app_protect": "{name} restarts if it is running, and can no longer use full hardware access, the Docker API or the host's processes.",
     "thread_preferred": "New Thread devices will join the preferred network. Devices already on another Thread network stay there.",
     "thread_preferred.network": "New Thread devices will join {network}. Devices already on another Thread network stay there.",
-    "zigbee_topology": "This actively queries Zigbee routers. The mesh may be less responsive while the scan runs.",
-    "zigbee_topology.backend": "This actively queries Zigbee routers on {backend}. The mesh may be less responsive while the scan runs.",
+    "zigbee_topology": "This actively queries Zigbee routers. The mesh might be less responsive while the scan runs.",
+    "zigbee_topology.backend": "This actively queries Zigbee routers on {backend}. The mesh might be less responsive while the scan runs.",
     "integration.reload": "This will temporarily unload the {label} integration and set it up again.",
     "integration.reconfigure": (
         "Phoenix will submit agent-provided values to {label}'s Home Assistant reconfigure flow. "
@@ -314,13 +314,13 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
         "values below. The integration decides what the fix changes, and Phoenix cannot roll it back."
     ),
     "set_entity.bulk": "This will apply the same registry change to each entity listed below.",
-    "delete_entity.bulk": "This will delete the registry entry of each entity listed below. An entity its integration still provides may come back; an orphan stays gone.",
+    "delete_entity.bulk": "This will delete the registry entry of each entity listed below. An entity its integration still provides might come back, but an orphan stays gone.",
     "set_device.bulk": "This will apply each device's own registry change listed below.",
     "statistic.adjust_sum": "This will change the sum at one hour and every later sum by the same amount.",
     "statistic.clear": "This will delete every stored statistic for this entity. Phoenix keeps a copy of the hourly rows so they can be restored.",
     "statistic.set_unit": "This will give the stored values the entity's new unit without converting them.",
-    "delete_entity": "This will delete the registry entry for {entity_id}. The entity may be recreated later by its integration.",
-    "remove_device": "This will remove {device_id} from its integration. The device may need to be added again.",
+    "delete_entity": "This will delete the registry entry for {entity_id}. The entity might be recreated later by its integration.",
+    "remove_device": "This will remove {device_id} from its integration. The device might need to be added again.",
     "install_esphome_firmware": "This will compile and flash firmware to {label}. Do not disconnect the device during the update.",
     "install_esphome_firmware.jump": "This will change the ESPHome version, compile, and flash firmware to {label}. Do not disconnect the device during the update.",
     "blueprint.delete": "This will permanently delete the {domain} blueprint {rel}.",
@@ -346,17 +346,17 @@ def _approval_summary_body(key: str) -> str:
     if key.startswith(("dashboard", "patch_dashboard", "edit_energy_config")):
         return "This will update the Home Assistant dashboard configuration."
     if key in ("location.delete", "label.delete", "category.delete"):
-        return "This will remove the selected item. The change may not be reversible."
+        return "This will remove the selected item. The change might not be reversible."
     if key.startswith(("create_", "edit_", "set_", "patch_", "blueprint.", "location.", "label.", "category.")):
         return "This will apply the proposed configuration change."
     if key.startswith(("call_service", "mesa_service")):
-        return "This will run the proposed Home Assistant service action."
+        return "This will run the proposed Home Assistant action."
     if key.startswith(("hass_turn", "hass_set_position", "hass_stop_moving")):
         return "This will control the selected physical device or devices."
     if key.startswith("zigbee_permit"):
         return "This will change whether new devices can join the Zigbee network."
     if key.startswith(("delete_", "remove_")):
-        return "This will remove the selected item. The change may not be reversible."
+        return "This will remove the selected item. The change might not be reversible."
     return "This will apply the proposed action."
 
 APPROVAL_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
@@ -377,13 +377,13 @@ APPROVAL_SUMMARY_UI: Mapping[str, str] = MappingProxyType({
     "fallback.service.title": "Run {label}",
     "fallback.unknown.title": "Review proposed action",
     "targets.exact": "This approval covers the entities listed below. Changed targets require a new request.",
-    "targets.futureNative": "Home Assistant resolves future targets when this configuration runs. Membership may change, and later execution is outside Phoenix permission and MESA checks.",
-    "targets.dynamicAccessible": "Accessible devices are resolved again at execution and may have changed.",
+    "targets.futureNative": "Home Assistant resolves future targets when this configuration runs. Membership might change, and later execution is outside Phoenix permission and MESA checks.",
+    "targets.dynamicAccessible": "Accessible devices are resolved again at execution and might have changed.",
     "named.editAutomation.title": "Edit automation '{label}'",
     "named.removeDevice.title": "Remove {device} from {integration}",
-    "named.removeDevice.body": "This will ask the {integration} integration to remove {device}. You may need to add the device again, and this action cannot be undone from Phoenix MCP.",
+    "named.removeDevice.body": "This will ask the {integration} integration to remove {device}. You might need to add the device again, and this action cannot be undone from Phoenix MCP.",
     "named.removeDevice.unnamedTitle": "Remove device from {integration}",
-    "named.removeDevice.unnamedBody": "This will ask the {integration} integration to remove the selected device. You may need to add the device again, and this action cannot be undone from Phoenix MCP.",
+    "named.removeDevice.unnamedBody": "This will ask the {integration} integration to remove the selected device. You might need to add the device again, and this action cannot be undone from Phoenix MCP.",
     "named.removeDevice.integrationFallback": "its current integration",
     "named.kind.automation": "automation",
     "named.kind.script": "script",
@@ -424,7 +424,7 @@ APPROVAL_SUMMARY_UI: Mapping[str, str] = MappingProxyType({
     "history.error.integrationReloadUnsupported": "This integration does not currently support reloading.",
     "history.error.integrationStateNotReloadable": "The integration is currently in state {state} and cannot be reloaded.",
     "history.failed.body": "The request was approved but did not complete. Error: {error}",
-    "history.interrupted.body": "Execution was interrupted and the change may have been applied. Verify the current state before requesting it again.",
+    "history.interrupted.body": "Execution was interrupted and the change might have been applied. Verify the current state before requesting it again.",
     "history.resolvedAt": "Resolved {time}",
 })
 
@@ -442,7 +442,7 @@ VERSION_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "entity.changed": "changed: {fields}",
     "statistic.adjusted": "sum adjusted from {start}",
     "statistic.unit": "unit: {unit} (was {before})",
-    "statistic.cleared": "statistics deleted; hourly rows kept: {rows}",
+    "statistic.cleared": "statistics deleted (hourly rows kept: {rows})",
     "statistic.imported": "saved hourly rows imported: {rows}",
     "device.removed": "device registry entry removed",
     "device.changed": "changed: {fields}",
@@ -502,7 +502,7 @@ NOTIFICATION_TEMPLATES: Mapping[str, str] = MappingProxyType({
 VOICE_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "local_cancelled": "Cancelled.",
     "local_clarification": "Which target do you mean? {choices}. Reply with its number or exact entity ID, or say cancel. This choice expires in two minutes.",
-    "local_clarification_expired": "That choice is no longer current. Please repeat the full command.",
+    "local_clarification_expired": "That choice is no longer current. Repeat the full command.",
     "local_unauthorized": "This access key is no longer authorized.",
     "local_state_matched": "Home Assistant reports the requested state.",
     "local_state_unconfirmed": "Command sent. Home Assistant has not yet confirmed the requested state.",
@@ -539,7 +539,7 @@ VOICE_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "provider_slow": "Sorry, the language model is taking too long to answer. Try again in a moment.",
     "provider_rate_limit": "Sorry, the AI provider's rate limit was reached. Wait a minute, then try again.",
     "model_api_unsupported": "This model is not qualified for OpenCode Chat Completions. Choose a supported model.",
-    "outcome_unknown": "This action may have run. Check Home Assistant and its approval history before trying it again. Open Needs Attention in Phoenix MCP.",
+    "outcome_unknown": "This action might have run. Check Home Assistant and its approval history before trying it again. Open Needs Attention in Phoenix MCP.",
     "prior_action_unresolved": "This request was not executed because a previous action needs checking. Open Needs Attention in Phoenix MCP.",
     # Each style's spoken sentence. Only the wording changes: every one claims acceptance,
     # never that the device changed, and the four character voices exist only in English.
@@ -560,14 +560,14 @@ VOICE_TEMPLATES: Mapping[str, str] = MappingProxyType({
     'companion_accepted_starship_computer': 'Acknowledged. Command accepted by Home Assistant for {names}.',
     'companion_accepted_noir_detective': 'The command for {names} went in. Home Assistant took it without a word.',
     'companion_verified_short': 'It reports the requested settings.',
-    'companion_receipt_limit': 'A command receipt confirms acceptance; the state check shows what Home Assistant reports, not physical proof.',
+    'companion_receipt_limit': 'A command receipt confirms acceptance, while the state check shows what Home Assistant reports, not physical proof.',
     'companion_group_targets': '{kind} in {area} ({count})',
     'companion_action_lights': 'lights',
     'companion_action_fans': 'fans',
     'companion_action_devices': 'devices',
     'companion_verification_progress': 'Targets Home Assistant reports with the requested settings: {count} of {total}.',
-    'companion_unavailable_targets': 'Unavailable ({count}): {names}. Check in Home Assistant; do not resend commands.',
-    'companion_unverified_targets': 'Not verified ({count}): {names}. Check in Home Assistant; do not resend commands.',
+    'companion_unavailable_targets': 'Unavailable ({count}): {names}. Check in Home Assistant, and do not resend commands.',
+    'companion_unverified_targets': 'Not verified ({count}): {names}. Check in Home Assistant, and do not resend commands.',
     'companion_count_direct': 'Matching {kind} in your permitted scope: {count}.',
     'companion_count_warm': "Here's what I found. Matching {kind} I can see: {count}.",
     'companion_count_calm_guide': 'I checked for you. Matching {kind} Phoenix can access: {count}. This only counts what Phoenix is allowed to see.',
@@ -650,24 +650,24 @@ VOICE_TEMPLATES: Mapping[str, str] = MappingProxyType({
     'companion_kind_fan': 'fan entities',
     'companion_kind_sensor': 'sensor entities',
     'companion_kind_other': 'entities',
-    'companion_count_groups': 'This counts Home Assistant entities, which may include groups.',
-    'companion_count_scope': 'Only matching entities this assistant can access are counted; this does not establish the number of physical devices.',
+    'companion_count_groups': 'This counts Home Assistant entities, which might include groups.',
+    'companion_count_scope': 'Only matching entities this assistant can access are counted. This does not establish the number of physical devices.',
     'companion_power_on': 'Turned on {names}.',
     'companion_power_off': 'Turned off {names}.',
     "companion_readings": "Home Assistant reports: {readings}.",
-    "companion_clarify": "Please try again with the complete request: what to do, which device or room, and any restrictions. Do not reply with only a device name.",
+    "companion_clarify": "Try again with the complete request: what to do, which device or room, and any restrictions. Do not reply with only a device name.",
     "companion_candidates": "Matches include: {names}.",
     "companion_accepted": "Home Assistant accepted the device commands.",
     "companion_partial": "Some device commands were accepted, but other commands were refused or could not be confirmed.",
     "companion_targets": "Devices: {names}.",
     "companion_verified": "Home Assistant reports the accepted devices at their commanded settings.",
-    "companion_unverified": "The final device states were not verified. Check them in Home Assistant; do not resend commands just because confirmation is missing.",
+    "companion_unverified": "The final device states were not verified. Check them in Home Assistant, and do not resend commands just because confirmation is missing.",
     "companion_refused": "The requested operation was refused or could not be confirmed. Check the device state and this assistant's permissions before deciding what to do next.",
-    "companion_read_failed": "The lookup did not finish. No device command was attempted. Please try again with the complete request.",
+    "companion_read_failed": "The lookup did not finish. No device command was attempted. Try again with the complete request.",
     "companion_rate_limit": "The AI provider's rate limit was reached, so the lookup did not finish. No device command was attempted. Wait a minute, then try again with the complete request.",
-    "companion_limit": "Phoenix reached an information limit before finishing. No device command was attempted. Keep the same requested scope when trying again; if this repeats, ask the administrator to review the request limits.",
-    "companion_steps": "Phoenix reached its step limit before finishing. No device command was attempted. Please try again with the same complete request.",
-    "companion_busy": "Another request is still running. This request did not start; wait for the earlier result before sending a complete new request.",
+    "companion_limit": "Phoenix reached an information limit before finishing. No device command was attempted. Keep the same requested scope when trying again. If this repeats, ask the administrator to review the request limits.",
+    "companion_steps": "Phoenix reached its step limit before finishing. No device command was attempted. Try again with the same complete request.",
+    "companion_busy": "Another request is still running. This request did not start. Wait for the earlier result before sending a complete new request.",
     "companion_no_match": "No accessible device matched the lookup. This does not establish whether the name, filters or permissions caused it. Check those details and try again with the complete request. No device command was attempted.",
     "output_limit": "Sorry, the model produced too much output, so I stopped.",
     "out_of_steps": "Sorry, I ran out of steps before finishing that.",

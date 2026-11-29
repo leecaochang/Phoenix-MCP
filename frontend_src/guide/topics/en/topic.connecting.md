@@ -8,7 +8,7 @@ An external app, such as a coding assistant or a desktop chat app, connects to P
 The connect instructions start with a choice:
 
 - **{{label:wizard.methodKey}}**: the app sends the access key with every request. Use it for coding assistants and other apps that let you set a header.
-- **{{label:wizard.methodOAuth}}**: the app takes only an address and signs in through Home Assistant. Use it for ChatGPT, Claude, and their phone apps. Nothing secret is copied.
+- **{{label:wizard.methodOAuth}}**: the app takes only an address and signs in through Home Assistant. Use it for ChatGPT, Claude, and their phone apps. You don't copy any secret.
 
 If the key already allows OAuth sign-in, the instructions open on **{{label:wizard.methodOAuth}}**. Each method lists only the apps that support it.
 
@@ -28,17 +28,17 @@ The instructions appear in three places:
 
 The commands contain the key itself, which Phoenix shows only once. To see them again for an existing key, rotate it and update the app.
 
-Each app's tab links to that app's own setup guide. Restart or reload the app afterwards.
+Each app's tab links to that app's own setup guide. After you set up an app, restart or reload it.
 
 ## Keeping the key safe {#credentials}
 
-The access key works like a password for everything its permissions allow. Phoenix stores only a hash of it, so it can't show it again.
+The access key works like a password for everything its permissions allow. Phoenix stores only a hash, so it can't show the key again.
 
 Keep it out of shared files and chat logs. The setup commands for Claude Code, Gemini CLI, and Codex put the key on the command line. If others can read your shell history, clear it. If it leaks, [rotate](guide:window.accessKeys#rotate) the key: the old value stops working straight away.
 
 ## Using several keys {#several-keys}
 
-Give each app or task its own key, with only the permissions it needs. Each key gets its own server name in the app, such as phx-home, so one app can hold several keys side by side.
+Give each app or task its own key, with only the permissions it needs. Each key gets its own server name in the app, such as `phx-home`, so one app can hold several keys side by side.
 
 Renaming a key keeps it working, but new setup commands use the new name.
 
@@ -52,35 +52,37 @@ Phoenix speaks MCP over Streamable HTTP. Older app settings that use the SSE tra
 
 ChatGPT, Claude, and their phone apps can't send an access key. They take only a server address and sign in instead. Phoenix runs its own sign-in for this, separate from Home Assistant's.
 
-1. In the connect instructions, choose **{{label:wizard.methodOAuth}}**, or open the key's [{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in). Turn on **{{label:oauth.switchLabel}}**.
-2. Choose your app's tab and follow its steps. Each uses the address Phoenix shows. Leave any client ID and secret empty.
+1. In the connect instructions, select **{{label:wizard.methodOAuth}}**, or open the key's [{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in). Turn on **{{label:oauth.switchLabel}}**.
+2. Select your app's tab and follow its steps. The steps for every app use the address Phoenix shows. Leave any client ID and secret empty.
 3. The app opens Home Assistant in your browser. Sign in as an administrator, then approve the request in Phoenix.
 
 Claude, ChatGPT, and VS Code can sign in this way, including Claude Code and the Codex CLI 0.148 or later. Antigravity, Cursor, Gemini CLI, and DeepSeek Harness can't. Give them the key instead.
 
-VS Code takes at most 128 tools in one request. A key with many capabilities can offer more, so turn some Phoenix tools off in VS Code's tools picker.
+VS Code takes at most 128 tools in one request. A key with many capabilities can offer more. If yours does, turn off some Phoenix tools in VS Code's tools picker.
 
 The app then uses the key you approved it for, with the key's permissions, capabilities, approvals, and rate limit. Its requests show in the audit log under that key.
 
-The app must reach Home Assistant over HTTPS from the internet, at the address Phoenix shows. A home network or VPN address won't work for hosted apps. Behind a reverse proxy or tunnel, Home Assistant must trust the proxy so it knows the request arrived over HTTPS. Plain HTTP never offers sign-in.
+The app must reach Home Assistant over HTTPS from the internet, at the address Phoenix shows. A home network or VPN address won't work for hosted apps. If you use a reverse proxy or tunnel, set Home Assistant to trust it. Home Assistant then knows that requests arrived over HTTPS. Phoenix never allows sign-in over plain HTTP.
 
 The app must find the sign-in from the server address itself (protected resource metadata, RFC 9728), as current MCP apps do. An app that knows only the older 2025-03-26 sign-in reaches Home Assistant's own sign-in instead. Phoenix refuses what that sign-in gives the app.
 
 ### Approving a sign-in {#oauth-approve}
 
-Phoenix shows the app's name as the app gives it, the full address that identified it, and where it returns to. Check those match the app you just connected.
+First, Phoenix shows the website that identifies the app, with the app's full ID address under it. Phoenix has checked that website. The dialog also shows the name the app gives itself and where it returns to. Check that these details match the app you're connecting.
 
-Choose the key the app gets, then select **{{label:oauth.approve}}**. Only keys with OAuth on and a sign-in period open are offered. Your browser goes back to the app. The app is now connected.
+From the list, select the key for the app. The list shows only keys that have OAuth on and a sign-in period open. Then select **{{label:oauth.approve}}**. Your browser returns to the app, which is now connected.
 
 Select **{{label:oauth.deny}}** for a sign-in you didn't start. Phoenix refuses apps it can't verify. It fetches an app's description only from public internet addresses.
 
-Only a Home Assistant administrator can approve. The app gets the key's rights, never yours. The dialog counts down the key's sign-in period. It closes only through its buttons, because a dismissed request can't be brought back. If the countdown ends, start again from the app.
+Only a Home Assistant administrator can approve a sign-in. The app gets the key's permissions, not the administrator's.
+
+The dialog counts down the key's sign-in period. Only its buttons close it, because you can't bring back a dismissed request. If the countdown ends, start again from the app.
 
 ## Connecting from outside your home {#remote}
 
 Phoenix has no remote service of its own. An app outside your home reaches Phoenix the same way your browser would. It uses your Nabu Casa address, your own domain, or a VPN such as Tailscale. Change the URL in the setup commands to that address, followed by `/api/phoenix-mcp`.
 
-Use an https address outside your home, because the key travels with every request. A reverse proxy must pass the Authorization header through, allow long responses, and pass on the original host and https. Hosted apps connect from their provider's servers, so a home network or VPN address won't work for them.
+Outside your home, use an HTTPS address, because the key travels with every request. A reverse proxy must pass the Authorization header through, allow long responses, and forward the original host and HTTPS scheme. Hosted apps connect from their provider's servers, so a home network or VPN address won't work for them.
 
 ## When the tools change {#reconnect}
 
@@ -98,23 +100,25 @@ Phoenix also has a longer guide, the Phoenix MCP skill, which contains nothing a
 
 Related: [Skill over MCP](guide:topic.agentEndpoints#skill-mcp)
 
-## Through Home Assistant's MCP Server {#ha-mcp-server}
+## Through Home Assistant's Model Context Protocol integration {#ha-mcp-server}
 
-Apps that sign in to Home Assistant itself can also reach Phoenix's tools through Home Assistant's Model Context Protocol integration. For most apps, [OAuth sign-in](guide:#oauth) is simpler and keeps them to one key. Before 2026.11 it was called MCP Server. They use the key bound to [Assist Tool Provider](guide:topic.homeAssistantFeatures#assist-tool-provider).
+Apps that sign in to Home Assistant itself can also reach Phoenix's tools through Home Assistant's Model Context Protocol integration. Those apps use the key bound to [{{label:settings.assistCard}}](guide:topic.homeAssistantFeatures#assist-tool-provider). For most apps, [OAuth sign-in](guide:#oauth) is simpler and limits each app to the key you approve for it. Before 2026.11, the integration was called Model Context Protocol Server.
 
 From 2026.8, use `/api/mcp/phoenix_mcp`, which needs an administrator's sign-in. Home Assistant 2026.7 doesn't have that address, so use `/api/mcp` there.
 
-From 2026.10, the `/api/mcp` address follows that integration's **Require an administrator account** option. New entries turn it on. Older entries keep it off. Before 2026.10 there is no such option, so anyone signed in to Home Assistant can use `/api/mcp`. Someone who isn't an administrator gets only household tools, within their own Home Assistant rights.
+From 2026.10, `/api/mcp` follows the **Require an administrator account** option of the Model Context Protocol integration. It's on for new entries and off for older ones. Before 2026.10 there is no such option, so anyone signed in to Home Assistant can use `/api/mcp`. Someone who isn't an administrator gets only household tools, within their own Home Assistant rights.
 
 On that route, the key's rate limit doesn't apply, and the audit log shows the calls as Assist. The app gets Phoenix's instructions only if it asks for them.
 
 From 2026.10, if you use `/api/mcp`, check that integration's options. A new entry has **Expose all AI tools** turned on, so the app gets every set of AI tools in Home Assistant, including Phoenix's. Turn off **Expose all AI tools** and select **Phoenix MCP (scoped)** under **AI tools**.
 
+In 2026.10, those two options are called **Expose all LLM APIs** and **Control Home Assistant**.
+
 From 2026.11, the **Read-only** option limits an app on `/api/mcp` to tools marked read-only. The key's capabilities still apply. Home Assistant ignores these options on `/api/mcp/phoenix_mcp`, so there only the key's settings limit an app.
 
-An app that used Home Assistant's own Home Assistant API finds Phoenix's tool names instead of Home Assistant's. Phoenix has no tools for setting up integrations or reading the full log.
+If you switch an app from the Home Assistant set of AI tools to Phoenix's, it sees Phoenix's tool names instead of Home Assistant's. Phoenix has no tools for setting up integrations or reading the full log.
 
-Tools from Home Assistant's other APIs don't pass through Phoenix on that route, so the key, approvals, MESA, and the audit log don't cover them. When two APIs offer the same tool name, Home Assistant adds a prefix such as `phoenix-mcp__`.
+On that route, tools from Home Assistant's other sets of AI tools don't pass through Phoenix. The key, approvals, MESA, and the audit log don't cover them. When two sets use the same tool name, Home Assistant adds a prefix such as `phoenix-mcp__`.
 
 The Home Assistant set of AI tools, new in 2026.11 for administrators, reaches everything: any entity or action, templates, logs, and configuration. To keep an app within Phoenix's checks, select only **Phoenix MCP (scoped)**.
 

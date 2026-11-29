@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import axe from "axe-core";
 import { DisplayModeContext } from "../ui/ActionButton";
 import { NumberField } from "../ui/NumberField";
 import { Segmented } from "../ui/Segmented";
@@ -47,8 +48,78 @@ it("chooses a clicked option through the dropdown's own change handler", () => {
   fireEvent.click(choice("Delta"));
   expect(pick).toHaveBeenCalledExactlyOnceWith("d");
   expect(select().value).toBe("d");
-  expect(select().getAttribute("aria-expanded")).toBe("false");
+  expect(select().hasAttribute("aria-expanded")).toBe(false);
+  expect(select().hasAttribute("aria-controls")).toBe(false);
   expect(document.activeElement).toBe(select());
+});
+
+it("names the open list from the dropdown and keeps only list items inside it", async () => {
+  render(<Dropdown />);
+  fireEvent.pointerDown(select(), { button: 0, pointerType: "mouse" });
+  const list = screen.getByRole("listbox");
+  expect(select().getAttribute("aria-controls")).toBe(list.id);
+  expect([...list.children].map((child) => child.tagName)).toEqual(["LI", "LI", "LI", "LI", "LI"]);
+  expect(list.querySelector(".phx-select-highlight")!.getAttribute("aria-hidden")).toBe("true");
+  const result = await axe.run(document.body, { runOnly: ["aria-allowed-attr", "aria-required-children", "aria-required-parent", "aria-valid-attr-value", "listitem"] });
+  expect(result.violations.map((rule) => rule.id)).toEqual([]);
+});
+
+it("leaves a touch's mousedown to the browser, so its own picker opens, and still takes a mouse's", () => {
+  render(<Dropdown />);
+  // Browsers without sourceCapabilities send only these two for a touch.
+  fireEvent.pointerDown(select(), { button: 0, pointerType: "touch" });
+  expect(fireEvent.mouseDown(select(), { button: 0 })).toBe(true);
+  fireEvent.pointerDown(select(), { button: 0, pointerType: "mouse" });
+  expect(fireEvent.mouseDown(select(), { button: 0 })).toBe(false);
+});
+
+it("takes its marks off the dropdown and cancels its close when it goes away", () => {
+  vi.useFakeTimers();
+  try {
+    function Host({ open }: { open: boolean }) {
+      const [root, setRoot] = useState<HTMLDivElement | null>(null);
+      return (
+        <div ref={setRoot}>
+          {open && <SelectPopupHost root={root} />}
+          <select className="input" aria-label="Letter" defaultValue="a"><option value="a">Alpha</option></select>
+        </div>
+      );
+    }
+    const { rerender } = render(<Host open />);
+    fireEvent.pointerDown(select(), { button: 0, pointerType: "mouse" });
+    rerender(<Host open={false} />);
+    for (const name of ["data-phx-open", "aria-expanded", "aria-controls"]) expect(select().hasAttribute(name), name).toBe(false);
+    rerender(<Host open />);
+    fireEvent.pointerDown(select(), { button: 0, pointerType: "mouse" });
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    const cleared = vi.spyOn(window, "clearTimeout");
+    rerender(<Host open={false} />);
+    expect(cleared).toHaveBeenCalled();
+    cleared.mockRestore();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("jumps by typed letters without regard to case or accents", () => {
+  function Accented() {
+    const [root, setRoot] = useState<HTMLDivElement | null>(null);
+    return (
+      <div ref={setRoot}>
+        <SelectPopupHost root={root} />
+        <select className="input" aria-label="View" defaultValue="a">
+          <option value="a">Alle</option>
+          <option value="u">Übersicht</option>
+        </select>
+      </div>
+    );
+  }
+  render(<Accented />);
+  fireEvent.pointerDown(screen.getByRole("combobox", { name: "View" }), { button: 0, pointerType: "mouse" });
+  const list = screen.getByRole("listbox");
+  fireEvent.keyDown(list, { key: "u" });
+  expect(list.getAttribute("aria-activedescendant")).toBe(choice("Übersicht").id);
 });
 
 it("ignores a disabled option", () => {

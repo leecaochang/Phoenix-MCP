@@ -104,7 +104,7 @@ describe("localizedResultErrorText", () => {
     const error = "The integration's state, resource membership, permissions, or effective MESA profile changed after approval. Review it again.";
     expect(localizedResultErrorText({
       tool_result: { content: [{ type: "text", text: error }], isError: true },
-    })).toBe("承認後にインテグレーションの状態または権限が変更されました。現在のリクエストの詳細を確認して、もう一度お試しください。");
+    })).toBe("承認後に統合の状態または権限が変更されました。現在のリクエストの詳細を確認して、もう一度お試しください。");
   });
 
   it("uses a localized fallback instead of leaking an unknown diagnostic", () => {
@@ -118,9 +118,9 @@ describe("localizedResultErrorText", () => {
       tool_result: { content: [{ type: "text", text: "Disabled integrations cannot be reloaded." }], isError: true },
     };
     primeTranslations(ja.panel);
-    expect(localizedResultErrorText(result)).toBe("インテグレーションが無効になっているため、再読み込みできません。");
+    expect(localizedResultErrorText(result)).toBe("統合が無効になっているため、再読み込みできません。");
     expect(friendlyReason(rec({ closure_reason: "execution_failed", result }))).toBe(
-      "実行に失敗しました: インテグレーションが無効になっているため、再読み込みできません。",
+      "実行に失敗しました: 統合が無効になっているため、再読み込みできません。",
     );
     primeTranslations(zh.panel);
     expect(localizedResultErrorText(result)).toBe("该集成已被禁用，无法重新加载。");
@@ -156,6 +156,6 @@ describe("localizedResultErrorText", () => {
       tool_result: { content: [{ type: "text", text: "Integration state setup_in_progress is not reloadable." }], isError: true },
     };
     primeTranslations(ja.panel);
-    expect(localizedResultErrorText(result)).toBe("インテグレーションは現在「setup_in_progress」の状態のため、再読み込みできません。");
+    expect(localizedResultErrorText(result)).toBe("統合は現在「setup_in_progress」の状態のため、再読み込みできません。");
   });
 });

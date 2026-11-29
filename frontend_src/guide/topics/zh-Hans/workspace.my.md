@@ -13,20 +13,22 @@
 
 ## 移除窗口 {#removing}
 
-在这里关闭窗口会将其移除。要把它找回来，请从它自己的工作区再次添加。**{{label:workspace.restoreOriginal}}** 会移除所有窗口。
+在这里关闭窗口会将其移除。要把它找回来，请从它自己的工作区再次添加。要从空工作区重新开始，请选择 **{{label:workspace.restoreOriginal}}**。
 
-这里的“我的默认布局”会保留布局及其中的窗口，因此还原它会带回你此后移除的窗口。
+在这里选择 **{{label:workspace.saveMyDefault}}** 可保存布局及其中的窗口。之后 **{{label:workspace.restoreMyDefault}}** 会带回你在保存后移除的窗口。
 
 ## {{label:workspace.verticalScrolling}} {#scrolling}
 
-默认关闭，因此窗口共用屏幕高度。可在此处任一窗口的菜单中开启，让工作区变高并可滚动。每个窗口随后会恢复之前的高度。
+让工作区变高并可滚动。默认关闭。关闭时，窗口共用屏幕高度。在此处任一窗口的菜单中开启后，每个窗口会恢复上次开启时的高度，或至少达到其默认高度。
 
 开启后，拖动窗口下方的边框可把它调高。
 
 ## {{label:agentchat.title}} {#chat}
 
-要将 {{label:agentchat.title}} 停靠在这里，请在它自己的菜单中选择 **{{label:workspace.addToMy}}**。显示其他工作区时，{{label:agentchat.title}} 会浮在其上。回到这里时它会再次停靠。如果期间你关闭了它，它会保持关闭。要打开它，请在这里它的空窗口中选择 **{{label:shell.agentChat}}**。**{{label:agentchat.floatChat}}** 会取消停靠。在这里关闭它会关闭 {{label:agentchat.title}}。
+要将 {{label:agentchat.title}} 停靠在这里，请在它自己的菜单中选择 **{{label:workspace.addToMy}}**。显示其他工作区时，{{label:agentchat.title}} 会浮在其上。回到这里时它会再次停靠。**{{label:agentchat.floatChat}}** 会取消停靠。如果在这里关闭它，就会彻底关闭 {{label:agentchat.title}}。
+
+如果你在其他地方关闭了 {{label:agentchat.title}}，它会保持关闭。要打开它，请在这里它的空窗口中选择 **{{label:shell.agentChat}}**。
 
 ## 在手机上 {#phones}
 
-在窗口菜单中选择 **{{label:workspace.addToMy}}** 将其添加到这里，在这里关闭即可移除。手机上不能添加 {{label:agentchat.title}}。手机保留自己的“我的工作区”，与电脑上的相互独立。
+在手机上，添加和移除窗口的方法相同。手机保留自己的“我的工作区”，且无法向其中添加 {{label:agentchat.title}}。

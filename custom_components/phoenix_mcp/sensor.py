@@ -90,7 +90,7 @@ class PhoenixAccessKeySensor(SensorEntity):
         # HA refuses a suggested ID with a double or edge underscore.
         self.entity_id = f"sensor.{slugify(f'phoenix_mcp_access_key_{access_key.name}_{sensor_type}')}"
         # HA resolves the display name from translations/<lang>.json's entity
-        # section; the English entries are the title-cased sensor type names.
+        # section; the English entries are the sensor type names in sentence case.
         self._attr_translation_key = sensor_type
         self._device_info = self._build_device_info()
 

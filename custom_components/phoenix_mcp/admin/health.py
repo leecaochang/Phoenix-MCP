@@ -2,6 +2,7 @@
 
 Every view needs an HA administrator. Scanning, re-checking and chart data act as the calling
 administrator's own grant; the report, ignores and settings are shared by all administrators.
+Under the kill switch nothing starts, extends, checks, fixes or looks places up (503).
 """
 
 from __future__ import annotations
@@ -58,7 +59,22 @@ def _grant_body(manager: HealthManager, user_id: str) -> dict[str, Any]:
             "scan": manager.scan_progress if manager.scan_running() else None}
 
 
+def _service_disabled(rid: str) -> web.Response:
+    return _err("service_unavailable", "Phoenix MCP is disabled (kill switch).", 503, rid, key="serviceDisabled")
+
+
+def _kill_switch_refusal(data: PhoenixData, rid: str) -> web.Response | None:
+    """503 while the kill switch is on, for what would start Health work or go outside the home.
+
+    Reading the report, ignores, verdicts, exclusions, settings, clearing results, cancelling a
+    scan and ending access stay open, so an administrator can still look and clean up.
+    """
+    return _service_disabled(rid) if data.store.get_settings().kill_switch else None
+
+
 def _refused(error: HealthGrantError, rid: str) -> web.Response:
+    if error.key == "serviceDisabled":
+        return _service_disabled(rid)
     if error.key == "healthDisabled":
         return _err("conflict", "Health Checkup is turned off in Settings.", 409, rid, key="healthDisabled")
     if error.key == "healthAdminOnly":
@@ -144,6 +160,9 @@ class PhoenixAdminHealthScanView(PhoenixView):
         if isinstance(body, web.Response):
             return body
         data, manager = found
+        # Before the no-model refusal below, which keeps a failure and ends access.
+        if (refusal := _kill_switch_refusal(data, rid)) is not None:
+            return refusal
         user_id = request[KEY_HASS_USER].id
         # Agent Chat's account and model, used when the Health Settings choice is gone.
         chat_instance = str(body.get("instance_id") or "")
@@ -281,6 +300,8 @@ class PhoenixAdminHealthCheckView(PhoenixView):
         found = _manager(self, rid)
         if isinstance(found, web.Response):
             return found
+        if (refusal := _kill_switch_refusal(found[0], rid)) is not None:
+            return refusal
         if found[1].grant_for(request[KEY_HASS_USER].id) is None:
             return _err("conflict", "Start Health access first.", 409, rid, key="healthNoGrant")
         if _finding(found[0], ref) is None:
@@ -533,7 +554,9 @@ class PhoenixAdminHealthExclusionsView(PhoenixView):
 class PhoenixAdminHealthPlacesView(PhoenixView):
     """GET the usual sign-in places remembered per user; POST {user_id?, address?} to forget some.
 
-    Only Phoenix's own record changes, so an administrator forgets without an approval.
+    Only Phoenix's own record changes, so an administrator forgets without an approval. Both
+    answer with each address's location, which can download databases, so the kill switch
+    refuses both.
     """
 
     url = "/api/phoenix-mcp/admin/health/places"
@@ -564,6 +587,8 @@ class PhoenixAdminHealthPlacesView(PhoenixView):
         found = _manager(self, rid)
         if isinstance(found, web.Response):
             return found
+        if (refusal := _kill_switch_refusal(found[0], rid)) is not None:
+            return refusal
         return _ok(await self._body(found[0].health_store), request_id=rid)
 
     @require_admin
@@ -575,6 +600,8 @@ class PhoenixAdminHealthPlacesView(PhoenixView):
         body = await _read_body(request, rid)
         if isinstance(body, web.Response):
             return body
+        if (refusal := _kill_switch_refusal(found[0], rid)) is not None:
+            return refusal
         user_id, address = (body or {}).get("user_id"), (body or {}).get("address")
         if (user_id is not None and not isinstance(user_id, str)) or (address is not None and (
                 not isinstance(address, str) or user_id is None)):

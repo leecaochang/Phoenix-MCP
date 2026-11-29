@@ -5,13 +5,13 @@ Choose what Phoenix records, how long it keeps it, and when Home Assistant notif
 
 ## {{label:shell.tabAudit}} {#audit-log}
 
-The audit log records what agents do through Phoenix and what administrators change, with each outcome.
+Phoenix records what agents do through it and what administrators change, along with each outcome.
 
 Related: [What the logs record](guide:topic.logRecords)
 
 ### {{label:settings.logEnableLabel}} {#log-enable}
 
-Records audit entries and conversations. Turn it off to stop all recording. The other logging settings are then greyed out. On by default.
+The main switch for both logs. Turning it off stops new entries and grays out the other logging settings. On by default.
 
 Phoenix's sensors keep counting, and notifications still arrive.
 
@@ -21,13 +21,7 @@ Records requests that were carried out. On by default.
 
 ### {{label:settings.logDeniedLabel}} {#log-denied}
 
-Records requests that were refused, malformed, not supported, or named something that doesn't exist. MESA blocks count here too. On by default.
-
-While **{{label:settings.logEnableLabel}}** is on, Phoenix always records requests waiting for approval, your approval decisions, and requests cut short while a change might have run.
-
-A key's first 30 malformed, unsupported, or rate-limited requests in a minute each get an entry. The rest of that minute share one entry, which counts them in its payload.
-
-Requests refused by permissions or MESA, or naming something that doesn't exist, always get their own entry. So do writes that might have run.
+Records refused, malformed, and unsupported requests, plus requests naming something that doesn't exist. This includes requests that MESA blocks. On by default.
 
 ### {{label:settings.logRateLimitedLabel}} {#log-rate-limited}
 
@@ -35,9 +29,15 @@ Records requests turned away because a key sent too many. On by default.
 
 These three switches affect new entries only. Existing entries stay.
 
+While **{{label:settings.logEnableLabel}}** is on, Phoenix always records requests waiting for approval, your approval decisions, and interrupted requests that might have changed something.
+
+A key's first 30 malformed, unsupported, or rate-limited requests in a minute each get an entry. Any more in that minute share one entry, which counts them in its payload.
+
+Requests refused by permissions or MESA, and those naming something that doesn't exist, never share an entry. Changes that might have run don't share one either.
+
 ### {{label:settings.flushIntervalLabel}} {#log-flush}
 
-How often the audit log is saved to disk: every 5, 10, 15 (default), 30 or 60 minutes, or never. It's also saved when Home Assistant stops or Phoenix reloads.
+How often Phoenix saves the audit log to disk: every 5, 10, 15 (default), 30, or 60 minutes, or never. Phoenix also saves it when Home Assistant stops or Phoenix reloads.
 
 ### {{label:settings.maxLogEntriesLabel}} {#log-max-entries}
 
@@ -47,9 +47,9 @@ Phoenix keeps approval decisions and results, and administrator entries, in a se
 
 ## {{label:conversations.title}} {#conversation-log}
 
-**{{label:conversations.enable}}** keeps a record of what agents say and do. It covers Agent Chat and voice conversations, AI Task, and the tool calls of MCP clients, Assist, and {{label:personas.home_companion.label}}. Review it in the {{label:workspace.logs}} workspace. Off by default. Turning it off keeps what was already recorded.
+**{{label:conversations.enable}}** keeps a record of what agents say and do. It covers {{label:agentchat.title}} and voice conversations, {{label:settings.aiTaskCard}}, and the tool calls of MCP clients, Assist, and {{label:personas.home_companion.label}}. Review the recordings in the {{label:workspace.logs}} workspace. Off by default. Turning it off keeps what was already recorded.
 
-Three limits control how much is kept. Each one saves a moment after you change it. When the log goes over a limit, the oldest conversations are removed first.
+Three limits control how much is kept. Each one saves automatically after you change it. When the log goes over a limit, Phoenix removes the oldest conversations first.
 
 ### {{label:conversations.limit.entries}} {#conversation-entries}
 
@@ -61,7 +61,7 @@ How many days to keep a conversation: 1 to 365 (default 7).
 
 ### {{label:conversations.limit.mb}} {#conversation-size}
 
-How much space the log can use: 1 to 250 MB (default 25). The space used now is shown below the limits. A large log takes longer to load when Home Assistant starts, and can use about twice this size in memory.
+How much space the log can use: 1 to 250 MB (default 25). Below the three limits, Phoenix shows how much space the log uses now. A large log takes longer to load when Home Assistant starts, and can use about twice its size in memory.
 
 ## {{label:settings.privacySection}} {#privacy}
 
@@ -71,11 +71,11 @@ Choose what the logs show about your home and the people using Phoenix.
 
 When off, the audit log's {{label:audit.rowResource}} column shows [redacted], and {{label:conversations.title}} leaves out what was said and done. On by default.
 
-The audit log's payload then keeps only the names of a tool call's arguments, not their values. Other payload text, such as an approval's reason, can still name an entity. Conversation content already recorded is removed the next time Phoenix starts.
+The audit log's payload then keeps only the names of a tool call's arguments, not their values. Other payload text, such as an approval's reason, can still name an entity. The next time Phoenix starts, it removes conversation content already recorded.
 
 ### {{label:settings.logClientIpLabel}} {#log-client-ip}
 
-When off, both logs hide the caller's IP address. An address written into a tool call's arguments stays in the audit payload. On by default. Agent Chat, voice, Assist, AI Task, and {{label:personas.home_companion.label}} still show by name, since they aren't addresses.
+When it's off, both logs hide the caller's IP address. On by default. An address written into a tool call's arguments stays in the audit payload. {{label:agentchat.title}}, voice, Assist, {{label:settings.aiTaskCard}}, {{label:personas.home_companion.label}}, and the {{label:settings.healthLabel}} still show by name.
 
 ## {{label:settings.haNotifications}} {#notifications}
 

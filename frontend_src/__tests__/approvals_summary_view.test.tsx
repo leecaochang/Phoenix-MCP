@@ -230,7 +230,7 @@ describe("Review and Request Details", () => {
     ["expired", null, null, "The request expired and was not run."],
     ["cancelled", "admin_cancelled", null, "The request was cancelled and was not run. Reason: Cancelled by admin"],
     ["failed", "execution_failed", { tool_result: { content: [{ type: "text", text: "Forbidden." }] } }, "The request was approved but did not complete. Error: The action could not be completed. Request Details shows the full error under Result."],
-    ["failed", "execution_interrupted", null, "Execution was interrupted and the change may have been applied. Verify the current state before requesting it again."],
+    ["failed", "execution_interrupted", null, "Execution was interrupted and the change might have been applied. Verify the current state before requesting it again."],
   ] as const)("shows a friendly %s outcome", async (status, rejectedReason, result, expected) => {
     const resolved = record({ status, closure_reason: rejectedReason, result, resolved_at: "2026-08-13T04:05:00Z" });
     await open(resolved, "history");

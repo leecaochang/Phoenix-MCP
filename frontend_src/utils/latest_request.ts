@@ -27,3 +27,19 @@ export function useLatestRequest(): () => () => boolean {
     return () => mine === generation.current;
   }, []);
 }
+
+/**
+ * For a read repeated on a timer: like useLatestRequest, but an answer is dropped only when a
+ * request started after it has already answered, so a link slower than the timer still gets answers.
+ */
+export function useNewestAnswer(): () => () => boolean {
+  const generation = useRef({ started: 0, answered: 0 });
+  return useCallback(() => {
+    const mine = ++generation.current.started;
+    return () => {
+      if (mine < generation.current.answered) return false;
+      generation.current.answered = mine;
+      return true;
+    };
+  }, []);
+}

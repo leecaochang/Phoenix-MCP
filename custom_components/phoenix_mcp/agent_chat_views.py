@@ -115,8 +115,13 @@ class PhoenixAgentCliChatView(PhoenixView):
         access_key = (data.store.get_access_key_by_id(access_key_id, include_internal=True)
                       if access_key_id.startswith(HEALTH_KEY_PREFIX) else data.store.get_access_key_by_id(access_key_id))
         # A Health grant answers only its own administrator, and to anyone else exactly as
-        # an unknown key does.
-        if access_key is not None and is_health(access_key) and access_key.created_by != request[KEY_HASS_USER].id:
+        # an unknown key does. A request sent in Health mode answers every other key that
+        # way too, so a Health turn never runs on an ordinary key; any health_mode value
+        # but false or null counts as Health mode.
+        health_mode = body.get("health_mode") not in (None, False)
+        if access_key is not None and (
+            access_key.created_by != request[KEY_HASS_USER].id if is_health(access_key) else health_mode
+        ):
             access_key = None
         if access_key is None:
             return _err(

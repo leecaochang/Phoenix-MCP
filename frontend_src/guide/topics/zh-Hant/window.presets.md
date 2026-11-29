@@ -9,7 +9,7 @@
 
 ## {{label:accessKeys.presetSwitchTo}} {#switch-to}
 
-套用你選擇的預設。Phoenix 會先把金鑰的目前設定儲存到目前的預設。如果想捨棄這些設定，請在切換前使用 **{{label:accessKeys.presetRevertToSaved}}**。會先顯示變更內容清單，供你確認。如果預設會開啟直通模式，也要確認這一點。
+先顯示變更內容並請你確認，然後套用你選擇的預設。如果預設會開啟直通模式，也要確認這一點。你確認後，Phoenix 會在切換前把金鑰的目前設定儲存到目前的預設。如果想捨棄這些設定，請在切換前使用 **{{label:accessKeys.presetRevertToSaved}}**。
 
 切換會告知已連線的智慧體其工具已變更，並重新開始金鑰的速率限制計數。
 

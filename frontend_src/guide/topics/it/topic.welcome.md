@@ -5,7 +5,7 @@ La guida spiega Phoenix mentre lavori. Prova una di queste cose, o continua pure
 
 ## Punta un pulsante {#point}
 
-**{{label:help.title}}**, in basso, dice a cosa serve. Mostralo o nascondilo dal menu **{{label:shell.help}}**.
+{{label:help.title}}, in basso, dice a cosa serve. Mostralo o nascondilo dal menu **{{label:shell.help}}**.
 
 ## Seleziona qualcosa in una finestra {#select}
 

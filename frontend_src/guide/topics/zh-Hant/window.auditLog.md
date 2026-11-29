@@ -9,10 +9,10 @@
 
 選擇一筆條目，即可在[{{label:workspace.logDetails}}](guide:window.logDetails)中閱讀它。上下方向鍵可在清單中移動。
 
-- **{{label:audit.rowAccess}}** 說明金鑰是使用了其權限還是[直通模式](guide:topic.passThrough)。
-- **{{label:audit.rowMesa}}** 在 MESA 警告智慧體但允許操作執行時顯示 {{label:mesa.modeAdvisory}}。
-- **{{label:audit.rowIp}}** 是呼叫方的 IP 位址，或發起呼叫的 Phoenix 功能，例如 Agent Chat。
-- **{{label:audit.colAccessKey}}** 顯示金鑰的目前名稱，即使事後已重新命名。
+- {{label:audit.rowAccess}} 說明金鑰是使用了其權限還是[直通模式](guide:topic.passThrough)。
+- {{label:audit.rowMesa}} 在 MESA 警告智慧體但允許操作執行時顯示 {{label:mesa.modeAdvisory}}。
+- {{label:audit.rowIp}} 是呼叫方的 IP 位址，或發起呼叫的 Phoenix 功能，例如 {{label:agentchat.title}}。
+- {{label:audit.colAccessKey}} 顯示金鑰的目前名稱，即使事後已重新命名。
 
 日誌一次載入 100 筆條目；選擇 **{{label:common.loadMore}}** 載入更多。依最新優先之外的任何順序排序，只會對已載入的條目排序。
 

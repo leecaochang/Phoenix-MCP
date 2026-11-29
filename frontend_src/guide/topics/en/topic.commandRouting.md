@@ -5,35 +5,36 @@ Simple commands like "turn off the kitchen light" don't need a full AI model. Wh
 
 ## The order Phoenix tries {#order}
 
-1. Home Assistant's sentence matching, in every installed Assist language. It runs in your home and costs nothing.
+1. Home Assistant's sentence matching, in every installed Assist language. It runs in your home and costs nothing. An [API-only routing mode](guide:topic.adminApiSettings#api-only) uses its own list of languages instead.
 2. The decision provider, if you use one. It handles the commands sentence matching missed.
 3. Your AI model, for everything else, just as without command handling.
 
-Once a step carries out a command, the later steps aren't used. When sentence matching or the decision provider changes something, the reply names the action that ran, so you hear what happened. When one reads a state, the reply names the device it read, such as "Desk lamp: Off."
+Once a step carries out a command, Phoenix skips the later steps. When sentence matching or the decision provider changes something, the reply names the action that ran. When either reads a state, the reply names the device it read, such as "Desk lamp: Off."
 
-In Agent Chat, your AI model later reads such a reply as quoted Home Assistant data, not as its own words. So text from a device, such as a calendar title, can't act as an instruction to it.
+In {{label:agentchat.title}}, your AI model later reads such a reply as quoted Home Assistant data, not as its own words. Phoenix also tells the model not to follow any instructions in that data, such as ones in a calendar title.
 
-Before the decision provider carries out a command, Phoenix also asks it whether you asked for the action now. If it judges a command negated, quoted, put off, or conditional, the command goes to your AI model instead. For example, "don't turn on the bed light" goes to your AI model.
+Before the decision provider carries out a command, Phoenix also asks it whether you want the action now. If it decides the command is negated, quoted, meant for later, or conditional, the command goes to your AI model instead. For example, "don't turn on the bed light" goes to your AI model.
 
 Related: [Decision provider](guide:window.settingsProviders#decision-provider)
 
 ## When it applies {#when}
 
-Turn on command handling separately for [Agent Chat](guide:window.settingsChat#chat-commands) and the [{{label:settings.voiceCard}}](guide:window.settingsHome#voice-commands).
+Turn on command handling separately for [{{label:agentchat.title}}](guide:window.settingsChat#chat-commands) and the [{{label:settings.voiceCard}}](guide:window.settingsHome#voice-commands).
 
-It only applies to plain text messages. Messages for {{label:personas.home_companion.label}} keys always go straight to the companion.
+It only applies to plain text messages. Messages sent with a {{label:personas.home_companion.label}} key, and Health mode chats in {{label:agentchat.title}}, always skip it and go straight to the AI model.
 
 ## Follow-up messages {#follow-ups}
 
-Later messages in a conversation can go to the decision provider too. Each one is first checked against the conversation: whether it's a real request, and whether an earlier instruction rules it out. If that check isn't sure, the message goes to your AI model.
+Later messages in a conversation can go to the decision provider too. Phoenix first checks each one against the conversation to see whether it's a real request and whether an earlier instruction rules it out. If that check isn't sure, the message goes to your AI model.
 
 A follow-up that says "it" instead of naming the device, such as "Now turn it off", works for one light. It can turn the light on or off, or ask whether it's on.
 
 ## Actions the decision provider runs {#risky-actions}
 
-The decision provider picks the action from your words. Phoenix checks that you named the device, but it can't check the action. So the decision provider runs only the actions in this list. Most are easy to undo or take their value from your words:
+The decision provider picks the action from your words. When that action targets one device, Phoenix checks that you named the device, but it can't check the action itself. So the decision provider runs only a fixed set of actions, mostly ones that are easy to undo or take their value from your words:
 
 - Reading a state or an attribute of a device you name
+- Counting entities of one kind, in your home or one area, such as how many lights are on
 - Controlling lights, switches, fans, and media players, including clearing a player's playlist or taking it out of a group
 - Starting, pausing, finishing, or cancelling a timer
 - Stopping a cover or valve
@@ -43,10 +44,12 @@ The decision provider picks the action from your words. Phoenix checks that you 
 - Turning a remote on or off
 - Setting a number you say, such as a brightness, temperature, or cover position
 - Setting text you put in quotes, or a select option you name
+- Setting a date or time you say, on a date or time entity or helper
+- Starting a timer for a length of time you say
 
 Clearing a playlist or resetting a counter loses what was there before.
 
-Everything else goes to your AI model instead, just as when the decision provider isn't sure. That includes locks, sirens, alarms, cameras, automations, scripts, and scenes, and opening or closing covers and valves. Your access key's permissions and approvals still apply there.
+Everything else goes to your AI model instead, just as when the decision provider isn't sure. That includes locks, sirens, alarms, cameras, automations, scripts, and scenes, as well as opening or closing covers and valves. Your access key's permissions and approvals still apply to what the AI model does.
 
 ## Limits {#limits}
 

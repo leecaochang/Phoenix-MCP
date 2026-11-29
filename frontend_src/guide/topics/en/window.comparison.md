@@ -1,7 +1,7 @@
 ---
 { "id": "window.comparison", "title": "{{label:workspace.comparison}}", "parent": "workspace.changes", "order": 2, "keywords": ["diff", "before", "after"], "sectionKeywords": { "restore": ["undo", "rollback", "revert"], "views": ["code editor", "side by side", "stacked", "preview"] }, "covers": ["frontend_src/views/ChangesView.tsx", "frontend_src/shell/changes.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/changes.py", "frontend_src/components/YamlView.tsx", "frontend_src/components/DashboardPreview.tsx"] }
 ---
-The chosen change, as the item looked before and after it. The line under the title says what the change was, its type, who made it, and when, followed by a short summary.
+This window shows how the item looked before and after the change you chose. Under the title, you see what the change was, its type, who made it, when, and a short summary.
 
 ## Stepping through changes {#step}
 
@@ -17,7 +17,7 @@ For a dashboard change, **{{label:common.preview}}** also draws the dashboard, b
 
 Puts the item back as it was before this change (**{{label:changes.restoreBefore}}**) or right after it (**{{label:changes.restoreAfter}}**). A restore runs with your authority as an administrator, so it needs no approval.
 
-A greyed-out choice can't work here, and the reason shows under it. Reasons include a side that doesn't exist, the After of the item's newest change, an entity that was deleted, or a version holding YAML tags such as `!secret`.
+If a choice isn't available, it's grayed out and the reason shows under it. For example, that side doesn't exist, the entity was deleted, or it's {{label:changes.restoreAfter}} on the item's newest change. A side that uses YAML tags such as `!secret` is grayed out too.
 
 If the restore no longer fits the item as it is now, Phoenix can still refuse it after you confirm.
 
@@ -29,7 +29,9 @@ Selecting a side asks you to confirm in place. Select **{{label:changes.confirmR
 
 If a dashboard restore brings back templates, custom cards that run code, or pictures or links from other sites, the confirmation lists them. Your confirmation is the review, so check them first.
 
-If the item has a newer change by the time you confirm, Phoenix restores nothing and tells you. Check the newer change first. Phoenix also catches a change that lands at the last moment.
+When you confirm, Phoenix reads the item again. If it has a newer change or the restore no longer fits, Phoenix restores nothing and tells you. The same happens if a dashboard restore would now bring back templates, custom cards, pictures, or links that the confirmation didn't list.
+
+Before you try again, check the item as it is now.
 
 ### After a restore {#after-restore}
 

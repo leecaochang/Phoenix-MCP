@@ -165,7 +165,8 @@ async def test_the_panel_queues_one_removal_for_its_finding():
     store = HealthStore()
     store.scans = [{"findings": [_found("unused_helper", "guest_mode_id", entity="input_boolean.guest_mode", choices=["input_boolean"]),
                                  _found("unused_script", "old_party", entity="script.old_party")]}]
-    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: object())
+    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: object(),
+                            _refuse_when_stopped=lambda: None)
     dispatch = AsyncMock(return_value=({}, "tools/call", "approval:delete_helper:appr_3", "pending_approval"))
     with patch.object(manager_module, "_dispatch_mcp", dispatch):
         assert await HealthManager.async_queue_fix(owner, "admin", "hf_guest_mode_id") == ("pending_approval", "appr_3")

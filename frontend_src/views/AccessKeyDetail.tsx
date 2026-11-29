@@ -1,5 +1,5 @@
 import { BusyInput, BusySelect } from "../components/BusyButton";
-import { createContext, Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
+import { createContext, Fragment, memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 import type { AccessKeyRecord, EntityTree as EntityTreeData, PatchAccessKeyBody, PermissionTree } from "../types";
 import { api } from "../api";
 import { Loading, ErrorMsg, StatusRegion } from "../components/common";
@@ -1116,8 +1116,6 @@ const KEY_SETTINGS_TABS: readonly KeySettingsTab[] = ["guidance", "behavior", "o
 const KEY_TAB_LABEL: Record<KeySettingsTab, string> = { guidance: "accessKeys.cardGuidance", behavior: "accessKeys.cardAgentBehavior", oauth: "accessKeys.tabOAuth" };
 const KEY_TAB_HELP: Record<KeySettingsTab, string> = { guidance: "accessKeys.tabGuidanceHelp", behavior: "accessKeys.tabBehaviorHelp", oauth: "accessKeys.tabOAuthHelp" };
 const KEY_TAB_GUIDE: Record<KeySettingsTab, string> = { guidance: "window.keySettings#guidance", behavior: "window.keySettings#agent-behavior", oauth: "window.keySettings#oauth-sign-in" };
-const keyTabId = (tab: KeySettingsTab) => `phx-key-tab-${tab}`;
-const keyPanelId = (tab: KeySettingsTab) => `phx-key-panel-${tab}`;
 /** The tab last shown, kept while another key is selected, as the Home Assistant settings keep theirs. */
 let lastKeySettingsTab: KeySettingsTab = "guidance";
 
@@ -1129,6 +1127,11 @@ let lastKeySettingsTab: KeySettingsTab = "guidance";
 export function KeySettingsWindow() {
   const k = useLoadedKey();
   const [current, setCurrent] = useState<KeySettingsTab>(lastKeySettingsTab);
+  // The window can be open in two workspaces at once, so each keeps ids of its own.
+  const uid = useId();
+  const keyTabId = (tab: KeySettingsTab) => `phx-key-tab-${tab}-${uid}`;
+  const keyPanelId = (tab: KeySettingsTab) => `phx-key-panel-${tab}-${uid}`;
+  const rateId = `phx-key-rate-${uid}`;
   if ("placeholder" in k) return <>{k.placeholder}</>;
   const choose = (tab: KeySettingsTab) => { lastKeySettingsTab = tab; setCurrent(tab); };
   const onKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -1140,7 +1143,7 @@ export function KeySettingsWindow() {
     if (!next) return;
     e.preventDefault();
     choose(next);
-    (e.currentTarget.parentElement?.querySelector(`#${keyTabId(next)}`) as HTMLElement | null)?.focus();
+    (e.currentTarget.parentElement?.querySelector(`[id="${keyTabId(next)}"]`) as HTMLElement | null)?.focus();
   };
   return (
     <KeyPad k={k} className="phx-window-pad phx-key-settings">
@@ -1160,8 +1163,8 @@ export function KeySettingsWindow() {
       <div id={keyPanelId("behavior")} role="tabpanel" aria-labelledby={keyTabId("behavior")} hidden={current !== "behavior"}
         className="phx-key-settings-panel" data-guide="window.keySettings#agent-behavior">
         <ToolAnnouncementToggle accessKey={k.accessKey} onUpdate={k.detail.applyUpdate} />
-        <section className="phx-key-settings-section" aria-labelledby="phx-key-rate" data-guide="window.keySettings#rate-limiting">
-          <h3 id="phx-key-rate" className="phx-section-title">{t("accessKeys.cardRateLimiting")}</h3>
+        <section className="phx-key-settings-section" aria-labelledby={rateId} data-guide="window.keySettings#rate-limiting">
+          <h3 id={rateId} className="phx-section-title">{t("accessKeys.cardRateLimiting")}</h3>
           <RateLimitConfig accessKey={k.accessKey} onUpdate={k.detail.setAccessKey} />
         </section>
       </div>

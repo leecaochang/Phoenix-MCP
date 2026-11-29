@@ -5,7 +5,16 @@ These endpoints run the Health Checkup. It scans the whole home without changing
 
 Every endpoint needs a Home Assistant administrator. While {{label:settings.healthEnableLabel}} is off, the grant, scan, `check`, `fix`, `fixes`, and places endpoints answer `conflict` with `adminError.healthDisabled`, and so does `DELETE` on the report. If Phoenix has not set up the Health Checkup, the same endpoints answer `service_unavailable` with `adminError.healthUnavailable`.
 
-The report `GET`, `series`, ignores, verdicts, settings, and exclusions keep answering while the Health Checkup is turned off.
+While the Health Checkup is turned off, the report `GET` and the `series`, `notes`, ignores, verdicts, settings, and exclusions endpoints keep answering.
+
+While the kill switch is on, these calls answer `503` with `service_unavailable` and `adminError.serviceDisabled`:
+
+- `POST` on the grant, and extending it with `PATCH`
+- `POST` on the scan
+- `check`, `fix`, and `fixes`
+- Both places endpoints
+
+Turning the kill switch on also cancels a running scan, with `reason` `access_ended`, and ends all Health access. Everything else keeps working, such as reading the report, changing ignores and settings, clearing results, and ending access.
 
 ## Health access {#grant}
 
@@ -19,9 +28,9 @@ Health access lets the Health agent read the whole home for one hour. It can cha
 
 `POST` records your consent and starts your access, and a second `POST` replaces it. `PATCH` with `{"action": "extend"}` adds an hour, up to eight hours after your consent. `PATCH` with `{"action": "end"}` ends your access now. When your access ends, Phoenix cancels any of its requests still waiting for approval.
 
-Each answers `active`, `id`, `expires_at`, and `scan` (the running scan's progress, or `null`). If Home Assistant no longer lists you as an active administrator, `POST` answers `forbidden` with `adminError.healthAdminOnly`. Extending without access answers `conflict` with `adminError.healthNoGrant`, and an unknown `action` answers `invalid_request` with `adminError.healthActionInvalid`.
+Each answers `active`, `id`, `expires_at`, and `scan` (the running scan's progress, or `null`). If Home Assistant no longer lists you as an active administrator, `POST` answers `forbidden` with `adminError.healthAdminOnly`. Extending without access answers `conflict` with `adminError.healthNoGrant`. An unknown `action` answers `invalid_request` with `adminError.healthActionInvalid`.
 
-Each administrator starts their own access. Yours ends when you stop being an administrator, and it survives a Home Assistant restart until its time is up.
+Each administrator starts their own access, which lasts through a Home Assistant restart until its time is up. If you stop being an administrator, your access ends.
 
 ## Scans {#scan}
 
@@ -37,7 +46,7 @@ When the scan ends, an AI model reviews the findings and writes a short summary.
 
 `GET` answers `running` and `progress`, which lists each section as `waiting`, `running`, `done`, `off`, `timed_out`, `failed`, or `cancelled`.
 
-Only a scan that finishes replaces the last report. If you cancel a scan with `DELETE`, the AI model fails, or Health access ends, the scan stops and `progress` names the `reason`. A cancel or a model failure also ends Health access.
+Only a scan that finishes replaces the last report. If you cancel a scan with `DELETE`, the AI model fails, or Health access ends, the scan stops and `progress` names the `reason`. If you cancel the scan or the model fails, Health access also ends.
 
 ## Report {#report}
 
@@ -46,7 +55,7 @@ GET    /api/phoenix-mcp/admin/health/report
 DELETE /api/phoenix-mcp/admin/health/report
 ```
 
-`GET` answers the last scan, which every administrator shares. It needs no Health access and works while the Health Checkup is turned off. `scan` holds when the scan ran and, in `coverage`, the result of each section. `summary` holds the model's text, and its `sent` field holds exactly what Phoenix sent the model.
+`GET` answers the last scan, which every administrator shares. It needs no Health access and works while the Health Checkup is turned off. `scan` includes the scan time and, in `coverage`, the result of each section. `summary` holds the model's text, and its `sent` field holds the scan data Phoenix sent the model.
 
 Until a scan finishes, `failure` says why the newest scan did not finish, with its `reason` and time. `providers` counts the AI provider accounts that are set up. A scan needs at least one.
 
@@ -89,9 +98,9 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 - `availability`, for drop-outs or an offline device: the offline `spells` between `start` and `end`.
 - `rate`, for an entity that fills the database: `points` with the `count` of states in each hour.
 
-`notes` answers what a pending update's finding shows before the update installs, and Phoenix reads it from Home Assistant when you ask. In the answer, `notes` is the release notes in Markdown, `url` is the release link, and `messages` lists the steps the update's integration asks for.
+For a finding about a pending update, `notes` answers what Home Assistant shows before it installs the update. Phoenix reads these details when you ask. In the answer, `notes` is the release notes in Markdown, `url` is the release link, and `messages` lists the steps the update's integration asks for.
 
-For any other finding, `notes` answers only its `ref`. Phoenix never stores the notes with the finding, so an agent that reads the finding doesn't see them.
+For any other finding, `notes` answers only its `ref`. Phoenix never stores the notes with the finding, so an agent that reads the finding does not see them.
 
 `fix` queues a fix that needs no choices, under your Health access. Examples are mapping the Zigbee mesh, turning on Zigbee2MQTT's offline reporting, removing a left-over entity, and making the only stored Thread network preferred. With several stored Thread networks, the agent makes the choice.
 
@@ -108,7 +117,7 @@ PUT    /api/phoenix-mcp/admin/health/ignores/{ref}
 DELETE /api/phoenix-mcp/admin/health/ignores/{ref}
 ```
 
-`PUT` with `mode` set to `until_changed`, `seven_days`, or `always` hides a finding for every administrator, and `DELETE` brings it back. Any other mode answers `invalid_request` with `adminError.healthIgnoreModeInvalid`.
+`PUT` with `mode` set to `until_changed`, `seven_days`, or `always` hides a finding for every administrator. `DELETE` brings it back. Any other mode answers `invalid_request` with `adminError.healthIgnoreModeInvalid`.
 
 ## Verdicts {#verdicts}
 
@@ -126,9 +135,9 @@ GET /api/phoenix-mcp/admin/health/settings
 PUT /api/phoenix-mcp/admin/health/settings
 ```
 
-These endpoints hold the thresholds the scan ranks by, a switch for each section in `sections`, and the Security Checkup switch in `security_enabled`. They also hold the account and model the panel sends with each scan and gives the Health agent.
+These endpoints read and update the scan's ranking thresholds, the section switches in `sections`, and the Security Checkup switch in `security_enabled`. They also read and update the account and model chosen for scan reviews and the Health agent.
 
-A `PUT` changes only the fields it sends. A value outside its range, or of the wrong type, goes back to the default without an error. In `sections` and `security_enabled`, any value other than `false` turns the switch on.
+A `PUT` changes only the fields you send. A value outside its range, or of the wrong type, goes back to the default without an error. In `sections` and `security_enabled`, any value other than `false` turns the switch on.
 
 | Setting | Default | Range |
 |---|---|---|
@@ -163,7 +172,7 @@ POST /api/phoenix-mcp/admin/health/places
 
 While the `outside` section is on, a place might also have `location`, with its `country` code, `network` owner, and `asn`.
 
-`POST` forgets places. Send `user_id` and `address` to forget one address, or `user_id` alone to forget all of that user's. An empty body forgets every place and starts learning again. It answers the list, with the number of addresses removed in `forgotten`.
+`POST` forgets places. Send `user_id` and `address` to forget one address, or `user_id` alone to forget all of that user's addresses. Send an empty body to forget every place and start learning again. `POST` answers with the updated list and the number of addresses removed in `forgotten`.
 
 An `address` without a `user_id` answers `invalid_request` with `adminError.healthPlacesInvalid`. Forgetting needs no approval, because it changes only Phoenix's own record.
 
@@ -171,4 +180,10 @@ An `address` without a `user_id` answers `invalid_request` with `adminError.heal
 
 If less than 2 minutes of your Health access remain, approving a fix answers `conflict` with `adminError.approvalHealthEnding`, and Phoenix cancels the request without running it.
 
-Approving a fix that maps the Zigbee mesh or the Matter network needs 7 minutes left. Turning on Zigbee2MQTT's offline reporting needs 5 minutes, and a Z-Wave fix, a device re-interview, or a fix from Repairs needs 4. Extend your access before you approve.
+Some fixes need more time left on your access before you can approve them:
+
+- Mapping the Zigbee mesh or the Matter network: 7 minutes
+- Turning on Zigbee2MQTT's offline reporting: 5 minutes
+- A Z-Wave fix, a device re-interview, or a fix from Repairs: 4 minutes
+
+Extend your access before you approve.

@@ -403,6 +403,9 @@ describe("phoenix-mcp-panel full app shell", () => {
       // The Help menu holds Quick Help and the Guide; the Guide is the manual, so the website is gone.
       act(() => { el.shadowRoot!.querySelector<HTMLButtonElement>('.phx-toolbar [aria-label="Help"]')!.click(); });
       expect(items()).toEqual(["Quick Help", "Guide"]);
+      // Each shows or hides on its own, so each is a checkbox rather than one choice of the two.
+      expect([...el.shadowRoot!.querySelectorAll(".phx-menu .phx-menu-item")].map((item) => item.getAttribute("role")))
+        .toEqual(["menuitemcheckbox", "menuitemcheckbox"]);
     });
   });
 });

@@ -104,7 +104,7 @@ describe("the settings read", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
     await act(async () => {});
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(document.querySelector("#phx-kill-switch-card")).toBeTruthy();
+    expect(document.querySelector(".phx-kill-switch")).toBeTruthy();
   });
 
   it("keeps showing the wait while the read runs", async () => {

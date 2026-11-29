@@ -5,4 +5,4 @@
 
 即使 **{{label:routing.enableChat}}** 关闭，每条 Agent Chat 消息也会计数。AI 任务和外部应用不计数。
 
-相关：[阅读统计](guide:topic.routingStatistics)、[直接处理聊天命令](guide:window.settingsChat#chat-commands)
+相关：[阅读统计](guide:topic.routingStatistics)、[{{label:routing.enableChat}}](guide:window.settingsChat#chat-commands)

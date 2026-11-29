@@ -7,7 +7,7 @@
 
 ## 适用于每个 MESA 端点 {#shared}
 
-除 `device-options`、`integration-options` 和 `vocabulary` 外，每个 MESA 端点都需要 MESA 正在运行。未运行时，它们返回：
+除 `device-options`、`integration-options` 和 `vocabulary` 外，每个 MESA 端点都需要 MESA 正在运行。需要它运行的端点可能返回这些错误：
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
@@ -43,7 +43,7 @@ DELETE /api/phoenix-mcp/admin/mesa/profiles/{entity_id}
 | `tag` | query, string | 仅列出有效标签包含此标签的策略。 |
 | `area` | query, string | 仅列出此区域中的实体。 |
 | `origin` | query, string | `developer`、`user`、`hybrid`、`inferred_ai` 或 `unknown`。 |
-| `limit` | query, integer | 默认 50。1 到 200 之外的值按最近的边界计算。 |
+| `limit` | query, integer | 默认 50。小于 1 的值按 1 计算，大于 200 的值按 200 计算。 |
 | `cursor` | query, string | 上一页的 `next_cursor`。第一页省略它。 |
 
 响应为 `{ profiles, total_matched, has_more, next_cursor }`。`profiles` 中的每一项为 `{ entity_id, document }`。当 `has_more` 为 `true` 时，用 `cursor` 请求下一页。
@@ -65,7 +65,7 @@ DELETE /api/phoenix-mcp/admin/mesa/profiles/{entity_id}
 
 ### 保存实体策略 {#save-profile}
 
-保存实体的策略，替换它原有的策略。发送一个策略文档：
+保存实体的策略，替换它原有的策略。发送一个策略文档，形状与读取响应中的 `stored` 字段相同：
 
 ```json
 {
@@ -74,7 +74,7 @@ DELETE /api/phoenix-mcp/admin/mesa/profiles/{entity_id}
 }
 ```
 
-你也可以发送一个裸语义策略。读取响应中的 `stored` 字段具有相同形状。Phoenix 会用当前模式版本给文档打上标记，如果文档未指定来源，则以来源 `user` 保存。
+你也可以发送一个裸语义策略，即只包含 `semantic_profile` 的内容。Phoenix 会用当前模式版本给文档打上标记，如果文档未指定来源，则以来源 `user` 保存。
 
 要在不覆盖现有策略的情况下创建策略，请发送头 `If-None-Match: *`。如果实体已有策略，则不保存任何内容，你会收到 `412`。
 
@@ -145,10 +145,10 @@ DELETE /api/phoenix-mcp/admin/mesa/domains/{domain}
 
 ### 选择器列表 {#picker-lists}
 
-这些列表列出你可以把策略授予什么，供你自己的应用中的选择器使用。它们在 MESA 关闭时也能工作。
+这些列表列出你可以把策略授予什么，供你自己的应用中的选择器使用。它们在 MESA 未运行时也能工作。
 
 - `device-options` 返回 `{ devices: [{ id, name }] }`，按名称排序。名称是用户给设备起的名字，否则是设备名称，否则是其 ID。
-- `integration-options` 返回 `{ integrations: [{ id, name }] }`：每个创建过实体的集成，Phoenix MCP 本身除外。
+- `integration-options` 返回 `{ integrations: [{ id, name }] }`：在 Home Assistant 实体注册表中有实体的每个集成，Phoenix MCP 本身除外。
 
 ## 部署默认设置 {#defaults}
 
@@ -205,7 +205,7 @@ POST   /api/phoenix-mcp/admin/mesa/orphans/clear
 
 ### 词汇表 {#vocabulary}
 
-返回 `{ canonical_tags, canonical_roots }`，两者都已排序。它在 MESA 关闭时也能工作。
+返回 `{ canonical_tags, canonical_roots }`，两者都已排序。它在 MESA 未运行时也能工作。
 
 ### 问题、孤立项和建议 {#read-issues}
 

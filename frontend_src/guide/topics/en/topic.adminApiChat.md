@@ -1,7 +1,7 @@
 ---
 {"id": "topic.adminApiChat", "title": "Agent Chat Endpoints", "parent": "topic.adminApi", "order": 40, "keywords": ["provider", "AI provider", "account", "model", "chat", "agent turn", "SSE", "stream"], "sectionKeywords": {"providers": ["provider account", "instance", "instance_id"], "provider-kinds": ["Anthropic", "OpenAI", "Claude", "ChatGPT", "Gemini", "Ollama", "OpenRouter", "Infron", "Microsoft Azure", "Qwen", "TypeSafe", "JEV", "decision provider", "endpoint_id", "region"], "setup-fields": ["api_key", "base_url", "endpoint_id", "API key"], "list-providers": ["provider_types", "purpose", "capabilities"], "change-provider": ["automatic model", "auto", "model_mode", "tool_loading"], "refresh-models": ["refresh", "capabilities"], "probe-model": ["probe", "options", "effort", "vision"], "check-setup": ["probe", "test connection"], "chat": ["agentcli/chat", "turn", "access_key_id"], "chat-options": ["thinking", "effort", "temperature", "max_tokens", "show_thinking"], "chat-images": ["attachments", "image", "JPEG", "PNG", "GIF", "base64"], "events": ["keepalive", "text/event-stream", "Server-Sent Events", "ready", "status", "thinking_delta", "assistant_delta", "focus_declined", "tool_call", "tool_progress", "approval_required", "approval_resolved", "tool_image", "tool_result", "usage", "notice", "continue_required", "error", "messages", "done", "event stream", "SSE"]}, "covers": ["custom_components/phoenix_mcp/agent_chat_views.py", "custom_components/phoenix_mcp/agent_chat.py", "custom_components/phoenix_mcp/agent_turn.py"]}
 ---
-Use these endpoints to manage the AI provider accounts Phoenix uses and to run Agent Chat turns from your own code. Every endpoint follows the rules in the [Admin API](guide:topic.adminApi) overview.
+Manage Phoenix's AI provider accounts and run Agent Chat turns from your own code. Every endpoint follows the rules in the [Admin API](guide:topic.adminApi) overview.
 
 Related: [{{label:agentchat.title}}](guide:window.agentChat), [AI provider settings](guide:window.settingsProviders), [Errors](guide:topic.adminApi#errors)
 
@@ -22,7 +22,7 @@ Add, check, and remove the accounts Phoenix uses to reach AI providers. Conversa
 
 ### Provider kinds {#provider-kinds}
 
-Every account has a `kind`. Kinds with endpoints take an `endpoint_id`. The first value listed is the default.
+Every account has a `kind`. Kinds with endpoints also take an `endpoint_id`, and the first value listed is the default.
 
 | Kind | Purpose | Setup fields |
 |---|---|---|
@@ -109,7 +109,7 @@ Each account in `instances` has these fields. The API key is never among them.
 
 For a conversation kind, Phoenix runs the provider's credential check. A decision kind's `model` must be in the provider's list. For `typesafe` and `azure_decision`, reading that list also checks the key. For every other decision kind, Phoenix also sends one small decision request, which costs a few tokens.
 
-If that passes, Phoenix stores the account and tries to read its model list and declared capabilities.
+If the check passes, Phoenix stores the account and tries to read its model list and declared capabilities.
 
 The response is `201` with `{"instance": {...}}`, holding the account fields listed under [List accounts](guide:#list-providers).
 
@@ -156,7 +156,7 @@ The response is `200` with only `{"instance": {"id": ..., "model": ..., "model_m
 | 400 | `invalid_request` | `adminError.decisionModelRequired` | `auto: true` went to a decision account, which needs a specific model. |
 | 400 | `invalid_request` | `adminError.providerModelNotListed` and the decision provider errors under [Add an account](guide:#add-provider) | A decision account's model isn't listed and isn't a reviewed fixed version such as `jev-1.13.0`, or the decision provider check failed. |
 | 409 | `conflict` | `adminError.providerAccountChanged` | The decision account changed during the check. Read it again and retry. |
-| 409 | `already_exists` | `adminError.providerAlreadyConfigured` | Another Local / System One account on the same server already uses this model. |
+| 409 | `already_exists` | `adminError.providerAlreadyConfigured` | Another `local_decision` account on the same server already uses this model. |
 | 404 | `not_found` | `adminError.providerAccountNotFound` | No account has this ID. |
 
 ### Remove an account {#remove-provider}
@@ -182,7 +182,9 @@ Related: [Settings and System Endpoints](guide:topic.adminApiSettings#settings)
 
 ### Refresh models and capabilities {#refresh-models}
 
-`POST /api/phoenix-mcp/admin/agentcli/providers/{instance_id}/refresh` takes no body. It rereads the model list and the declared capabilities, and stores them. Effort levels and temperature limits found by an options check stay stored unless the provider now declares them. It sends no completion requests, so it costs no tokens. For `ollama`, it sends one request per model.
+`POST /api/phoenix-mcp/admin/agentcli/providers/{instance_id}/refresh` takes no body. It reads the model list and the declared capabilities again and stores them. Phoenix keeps the effort levels and temperature limits an options check found, unless the provider now declares them.
+
+A refresh sends no completion requests, so a hosted provider charges nothing. For `ollama` and `ollama_cloud`, it sends one request per model. For `local_decision`, it asks the account's model one or two short test questions.
 
 The response has `models`, `capabilities`, `declared` (whether the provider reports capabilities at all), and `checked_at`.
 
@@ -195,7 +197,7 @@ The response has `models`, `capabilities`, `declared` (whether the provider repo
 
 `POST /api/phoenix-mcp/admin/agentcli/providers/{instance_id}/probe` asks the provider which options a model accepts. This spends credit. With no body it checks the account's selected model. A body of `{"model": "..."}` checks another model from the account's list instead, and leaves the account's model as it is.
 
-Phoenix sends up to 10 very short completions, plus one image check when image support is unknown. The result goes over the declared capabilities.
+Phoenix sends up to 10 very short completions, plus one image check when image support is unknown. The result overrides the declared capabilities.
 
 The response has `model`, `probed`, `calls`, `checked_at`, `effort_checkable`, `answered`, `vision_checked`, and `thinking`. `answered` is `false` when the provider declined every question. `thinking` is `switch`, `always`, or `none` when a `local_openai` model's thinking was checked, and `null` otherwise.
 
@@ -207,7 +209,7 @@ The response has `model`, `probed`, `calls`, `checked_at`, `effort_checkable`, `
 
 ### Check a setup {#check-setup}
 
-`POST /api/phoenix-mcp/admin/agentcli/probe` takes the [setup fields](guide:#setup-fields), checks them and lists the models. It stores nothing.
+`POST /api/phoenix-mcp/admin/agentcli/probe` takes the [setup fields](guide:#setup-fields), checks them, and lists the models. It stores nothing.
 
 A setup or connection failure still answers `200`, with the failure in the body:
 
@@ -228,7 +230,7 @@ On success the body is `{"ok": true, "models": [...]}`. When the text came from 
 POST   /api/phoenix-mcp/agentcli/chat
 ```
 
-Runs one Agent Chat turn and streams it back as Server-Sent Events. The path sits outside `/admin`, but still needs an administrator.
+This endpoint runs one Agent Chat turn and streams it back as Server-Sent Events. The path sits outside `/admin`, but still needs an administrator.
 
 The route follows the kill switch. While the kill switch is on, it answers `503`. If the kill switch was on when Phoenix started, Home Assistant answers `404` until you turn the kill switch off.
 
@@ -250,6 +252,7 @@ Related: [Kill switch](guide:topic.killSwitch)
 | Field | Type | Notes |
 |---|---|---|
 | `access_key_id` | string | Required. The access key the agent works under. It must be active. |
+| `health_mode` | boolean | `true` runs the turn under your own Health access. `access_key_id` must then be its ID. |
 | `instance_id` | string | Required. The provider account to use. |
 | `model` | string | Optional. Overrides the account's model for this turn. |
 | `user` | string | The new message. Required unless you send `attachments` or `continue: true`. |
@@ -257,7 +260,7 @@ Related: [Kill switch](guide:topic.killSwitch)
 | `messages` | list | The earlier turns. Phoenix doesn't keep the transcript: store the list from the `messages` event and send it back with the next turn. Each provider stores tool calls in its own format. When you change `instance_id`, start with an empty list, as Agent Chat does. A reply Phoenix wrote for a routed command has `"phoenix_routed": true`. Keep it: the AI model then receives that reply as quoted data. |
 | `options` | object | Model options. See [Options](guide:#chat-options). |
 | `continue` | boolean | `true` resumes a turn paused at the round limit, without adding a message. |
-| `turn_started_at` | string | With `continue: true`, the `turn_started_at` from `continue_required`, so the model sees the same date and time as before the pause. Ignored if it isn't a past ISO 8601 time with a time zone. |
+| `turn_started_at` | string | With `continue: true`, send the `turn_started_at` from `continue_required`, so the model sees the same date and time as before the pause. If it isn't a past ISO 8601 time with a time zone, Phoenix ignores it. |
 | `language` | string | The language for command routing. The panel always sends it. |
 | `log_conversation_id` | string | Groups turns into one thread in the Conversation Log. |
 
@@ -272,7 +275,7 @@ Phoenix uses each option only where the provider supports it.
 | Field | Type | Notes |
 |---|---|---|
 | `thinking` | boolean | Turns the model's reasoning on. Default `true` for Claude and MiniMax. Other kinds use the provider's own default. For Claude, `false` sends the off setting the model declares, with `effort` at most `high`. |
-| `effort` | string | `low`, `medium`, `high`, `xhigh`, or `max`. Default `high` for Claude. Other kinds use the provider's own default. For Claude, an empty string sends none. |
+| `effort` | string | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`, depending on the model. Claude takes `low` to `max` and defaults to `high`. Other kinds use the provider's own default. MiniMax takes `low` to `max` on MiniMax-M3.1-Flash only. For Claude, Phoenix sends no effort for any other value, including an empty string. |
 | `show_thinking` | boolean | Whether to show the model's reasoning. |
 | `temperature` | number | The provider's sampling temperature. |
 | `max_tokens` | integer | The most tokens the model can write. Claude and MiniMax only. Default 32,000. |
@@ -281,10 +284,10 @@ Phoenix uses each option only where the provider supports it.
 
 Each attachment is `{"mime_type": "image/jpeg", "data": "<base64>"}`.
 
-- Send at most 4 images, each JPEG, PNG, or GIF.
-- Each image is at most 2 MiB decoded and 8,000 pixels on a side, and all of them together at most 4 MiB.
+- Send at most four images, each JPEG, PNG, or GIF.
+- Each image is at most 2 MiB decoded and 8,000 pixels on a side. All attached images together are at most 4 MiB.
 - The image's own header must match its `mime_type`.
-- Images inside `messages` share the same 4 MiB budget. Going over it answers `413`.
+- Images already in `messages` have their own 4 MiB limit. If they go over it, Phoenix answers `413`.
 
 This route accepts a body of up to 6,706,518 bytes. Everything except the images must still fit in 1 MiB.
 
@@ -299,7 +302,7 @@ Phoenix runs these checks in order, from the top of the table. It answers with t
 | 503 | `service_unavailable` | `adminError.serviceStopping` | Home Assistant is shutting down. |
 | 503 | `service_unavailable` | `adminError.setupIncomplete` | Phoenix is still starting. |
 | 503 | `service_unavailable` | `adminError.serviceDisabled` | The kill switch is on. |
-| 404 | `not_found` | `adminError.accessKeyNotFound` | No access key has this ID. |
+| 404 | `not_found` | `adminError.accessKeyNotFound` | No access key has this ID, it's another administrator's Health access, or `health_mode` is `true` and the ID isn't a Health access. |
 | 400 | `invalid_request` | `adminError.accessKeyInactive` | The access key isn't active. |
 | 404 | `not_found` | `adminError.providerNotConfigured` | No provider account has this ID. |
 | 400 | `invalid_request` | `adminError.providerModelMissing` | No model is selected for the account. |
@@ -313,7 +316,7 @@ Phoenix runs these checks in order, from the top of the table. It answers with t
 
 ## Event stream {#events}
 
-A turn that starts answers `200` with `text/event-stream` and the `X-Phoenix-Request-ID` header. Each frame is an event name and a JSON object:
+When a turn starts, Phoenix answers `200` with `text/event-stream` and the `X-Phoenix-Request-ID` header. Each frame is an event name and a JSON object:
 
 ```
 event: assistant_delta
@@ -331,7 +334,7 @@ Phoenix sends a `: keepalive` comment every 15 seconds. Once the stream starts, 
 | `focus_declined` | none | The model declined a request outside the home in Home-focused mode. Phoenix removes the model's marker from the reply. |
 | `tool_call` | `id`, `name`, `arguments` | Sent before the tool runs. |
 | `tool_progress` | `id`, `message`; optional `message_key`, `message_params` | Live status of a long tool, at most every 2 seconds. |
-| `approval_required` | `approval_id`, `tool_name`, `review_url`, `expires_at`, `diff`; optional `plan_id` | For a tool call the model makes, the turn waits up to 900 seconds for a decision. After a routed command or a Home Companion request, the turn ends instead. A fix of a Health plan comes with `plan_id`, and the turn goes on without waiting. |
+| `approval_required` | `approval_id`, `tool_name`, `review_url`, `expires_at`, `diff`; optional `plan_id` | For a tool call the model makes, the turn waits up to 900 seconds for a decision. After a routed command or a Home Companion request, the turn ends instead. A Health plan fix comes with `plan_id`, and the turn goes on without waiting. |
 | `approval_resolved` | `approval_id`, `status`, `reason`; optional `reason_kind` | `reason_kind` is `execution` when the approved action failed. |
 | `tool_image` | `id`, `name`, `index`, `mime_type`, `data` | A base64 image from a tool result. |
 | `tool_result` | `id`, `name`, `is_error`, `summary` | `summary` is shortened for display. |

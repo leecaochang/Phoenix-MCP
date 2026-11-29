@@ -21,6 +21,7 @@ from ..redaction import redact_secrets_in_text
 from ..routing.decision_provider import DecisionProvider, _evaluate_guarded
 from ..routing.decision_types import confident_choice
 from .findings import Finding
+from .model import decision_guard
 from .outside import OUTSIDE, is_core_update, review_core
 
 _LOGGER = logging.getLogger(__name__)
@@ -71,8 +72,14 @@ async def review_updates(hass: HomeAssistant, data: Any, findings: list[Finding]
 
     An update whose notes cannot be read is marked not read, never scored: empty notes would read
     as routine, and the riskiest update, Core, has none. That needs no account. Scoring the rest
-    needs the decision account; without one nothing else changes.
+    needs the decision account; without one nothing else changes. Under the kill switch nothing
+    is read or asked, including by a scan already running when it was turned on.
     """
+    def halted() -> bool:
+        return bool(data.store.get_settings().kill_switch)
+
+    if halted():
+        return
     reviews = data.health_store.update_reviews
     # Scores kept before notes were checked may come from empty notes: they are dropped, once.
     for key in [key for key in reviews if not key.startswith(CACHE_PREFIX)]:
@@ -81,6 +88,8 @@ async def review_updates(hass: HomeAssistant, data: Any, findings: list[Finding]
     outside_on = data.health_store.settings.sections.get(OUTSIDE, False) is True
     to_ask: list[tuple[Finding, str, str]] = []
     for finding in pending:
+        if halted():
+            return
         if outside_on and is_core_update(hass, finding.object_id):
             # Core offers no notes; its own release posts say what each monthly release breaks.
             await review_core(hass, data.health_store, finding)
@@ -109,10 +118,13 @@ async def review_updates(hass: HomeAssistant, data: Any, findings: list[Finding]
         return
     provider = DecisionProvider(cfg, PROVIDER_DEFINITIONS[cfg.kind].adapter, metric_scope="health",
                                 request_budget=data.decision_budget,
-                                request_limit=settings.decision_request_budget)
+                                request_limit=settings.decision_request_budget,
+                                request_guard=decision_guard(data))
     session = async_get_clientsession(hass)
     question = {"impact": {"type": "choice", "instructions": REVIEW_INSTRUCTIONS, "criteria": REVIEW_CHOICES}}
     for finding, cache_key, notes in to_ask:
+        if halted():
+            return
         facts = {"title": finding.name, "installed": finding.params.get("installed"),
                  "latest": finding.params.get("latest"), "notes": notes}
 

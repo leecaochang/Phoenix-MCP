@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { api, setHass, ApiError, localizedApiMessage, agentCliChat } from "../api";
 import { primeTranslations, setLanguagePreference } from "../i18n";
+import { __resetConnectionState, __setAwayGrace, homeAssistantReachable } from "../utils/connection";
 import en from "../../custom_components/phoenix_mcp/catalogs/en.json";
 
 function mockFetchResponse(status: number, body: unknown = {}) {
@@ -602,7 +603,26 @@ it("refuses malformed approval rows before the review view consumes them", async
   await expect(api.listApprovals()).rejects.toMatchObject({ status: 502, code: "invalid_response" });
 });
 
-it.each([401, 404, 413, 504])("preserves HTTP %s for a non-JSON error", async status => {
+const proxyPage = (status: number) =>
+  vi.fn().mockResolvedValue({ ok: false, status, statusText: "Gateway failure", json: async () => { throw new SyntaxError(); } });
+
+it.each([502, 503, 504])("reads a proxy's HTTP %s page as Home Assistant being away", async status => {
+  __resetConnectionState();
+  __setAwayGrace(0);
+  globalThis.fetch = proxyPage(status);
+  await expect(api.listAccessKeys()).rejects.toMatchObject({ status: 0, code: "unreachable" });
+  expect(homeAssistantReachable()).toBe(false);
+  // A second proxy page does not bring it back; an answer from Home Assistant does.
+  await expect(agentCliChat({ access_key_id: "a", instance_id: "i", messages: [] }, () => {})).rejects.toMatchObject({ code: "unreachable" });
+  expect(homeAssistantReachable()).toBe(false);
+  globalThis.fetch = mockFetchResponse(503, { error: "service_unavailable", message: "Phoenix MCP is stopped by the kill switch." });
+  await expect(api.listAccessKeys()).rejects.toMatchObject({ status: 503, code: "service_unavailable" });
+  expect(homeAssistantReachable()).toBe(true);
+  __setAwayGrace();
+  __resetConnectionState();
+});
+
+it.each([401, 404, 413, 500])("preserves HTTP %s for a non-JSON error", async status => {
   globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, status, statusText: "Gateway failure", json: async () => { throw new SyntaxError(); } });
   // The status survives; the proxy's English reason phrase does not reach the panel.
   const error = (await api.listAccessKeys().catch((e: unknown) => e)) as { status: number; code: string; message: string };

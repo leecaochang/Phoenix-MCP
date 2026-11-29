@@ -191,6 +191,19 @@ class TestDestinationAndEncryption:
         assert body["destination"] == "local" and body["encrypted"] is True
         assert not any(note.startswith("Not encrypted") for note in body["notes"])
 
+    async def test_the_fallback_never_takes_a_single_backup_location(self, backup_env):
+        """With no local agent, as while the Supervisor's agents reload, the Cloud's one
+        backup is not replaced under the name of local storage."""
+        manager = backup_env["manager"]
+        _configure(manager, ["cloud.cloud"])
+        for agent_id in [agent_id for agent_id in manager.backup_agents if agent_id != "cloud.cloud"]:
+            del manager.backup_agents[agent_id]
+        before = await _backup_ids(manager)
+        result = await _call(backup_env, "create_backup", {})
+        assert result[1] == "invalid_request"
+        assert "No backup agents are available" in result[0]["content"][0]["text"]
+        assert backup_env["cloud"].backups == {} and await _backup_ids(manager) == before
+
     async def test_local_fallback_prefers_the_supervisor_agent(self, backup_env):
         # On HAOS both hassio.local and Core's backup.local can exist; the
         # Supervisor's is the one the operator sees as local storage.

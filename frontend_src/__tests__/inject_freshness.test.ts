@@ -7,12 +7,12 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { BTN_CLASS } from "../inject/dom";
 
-const stored = vi.hoisted(() => ({ entities: [] as string[], integrations: [] as string[], reads: [] as string[] }));
+const stored = vi.hoisted(() => ({ entities: [] as string[], integrations: [] as string[], reads: [] as string[], failures: 0 }));
 
 vi.mock("../api", () => ({
   setHass: vi.fn(),
   api: {
-    listMesaProfiles: async () => { stored.reads.push("entities"); return { profiles: stored.entities.map((entity_id) => ({ entity_id })), has_more: false }; },
+    listMesaProfiles: async () => { stored.reads.push("entities"); if (stored.failures > 0) { stored.failures -= 1; throw new Error("unavailable"); } return { profiles: stored.entities.map((entity_id) => ({ entity_id })), has_more: false }; },
     listMesaDevices: async () => { stored.reads.push("devices"); return { devices: [] }; },
     listMesaAreas: async () => { stored.reads.push("areas"); return { areas: [] }; },
     listMesaIntegrations: async () => { stored.reads.push("integrations"); return { integrations: stored.integrations.map((integration) => ({ integration })) }; },
@@ -35,6 +35,7 @@ afterEach(() => {
   stored.entities = [];
   stored.integrations = [];
   stored.reads = [];
+  stored.failures = 0;
   vi.useRealTimers();
   vi.resetModules();
 });
@@ -167,4 +168,34 @@ it("replaces the button when Home Assistant reuses a detail page for another tar
   const buttons = page.querySelectorAll<HTMLButtonElement>(`.${BTN_CLASS}`);
   expect([...buttons].map((button) => button.dataset.phxKey)).toEqual(["mqtt"]);
   expect((window as unknown as { __phxMesaInjectCompatibility?: { blocked: boolean } }).__phxMesaInjectCompatibility?.blocked).toBe(false);
+});
+
+it("reads a list again after a failed first read, so a profiled target does not keep the Create glyph", async () => {
+  const row = entityRow("light.profiled");
+  stored.entities = ["light.profiled"];
+  stored.failures = 1;
+  await boot();
+  const button = () => row.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!;
+  expect(button().dataset.phxState).toBe("new");
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(stored.reads).toEqual(["entities"]);
+  await vi.advanceTimersByTimeAsync(25_000);
+  expect(stored.reads).toEqual(["entities", "entities"]);
+  expect(button().dataset.phxState).toBe("has");
+});
+
+it("stops watching a table Home Assistant removed, and watches it again when it returns", async () => {
+  const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
+  const row = entityRow("light.a");
+  await boot();
+  const table = (row.getRootNode() as ShadowRoot).host;
+  const parent = table.parentNode!;
+  disconnect.mockClear();
+  table.remove();
+  await vi.advanceTimersByTimeAsync(2500);
+  expect(disconnect).toHaveBeenCalledOnce();
+  const observe = vi.spyOn(MutationObserver.prototype, "observe");
+  parent.appendChild(table);
+  await vi.advanceTimersByTimeAsync(2500);
+  expect(observe).toHaveBeenCalledWith(table.shadowRoot, expect.anything());
 });

@@ -863,6 +863,8 @@ async def _async_recover_approvals(
                 outcome="denied",
                 client_ip="",
                 settings=store.get_settings(),
+                # Links the row to its request when entity names are hidden.
+                payload={"approval_id": approval.id},
                 ha_user_id=approval.ha_user_id,
                 oauth_app=approval.oauth_app,
                 provider_model=approval.provider_model,
@@ -902,6 +904,7 @@ async def _async_recover_approvals(
                 client_ip="",
                 settings=store.get_settings(),
                 payload={
+                    "approval_id": approval.id,
                     "reason": approval.closure_reason,
                     "approved_at": (
                         approval.approved_at.isoformat()
@@ -936,7 +939,8 @@ async def _async_recover_approvals(
                 outcome="denied",
                 client_ip="",
                 settings=store.get_settings(),
-                payload={"reason": approval.closure_reason, "cancelled_at_startup": True},
+                payload={"approval_id": approval.id, "reason": approval.closure_reason,
+                         "cancelled_at_startup": True},
                 ha_user_id=approval.ha_user_id,
                 oauth_app=approval.oauth_app,
                 provider_model=approval.provider_model,

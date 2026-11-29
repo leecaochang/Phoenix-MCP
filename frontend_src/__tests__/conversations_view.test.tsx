@@ -64,7 +64,7 @@ describe("ConversationsView", () => {
     vi.mocked(api.getConversation).mockResolvedValue(stored);
     const keys = [{ id: "key-1", name: "Current_name" }] as AccessKeyRecord[];
     const view = render(<Logs accessKeys={keys} />);
-    fireEvent.click((await view.findByText("Tool exchange; prompt unavailable")).closest("tr")!);
+    fireEvent.click((await view.findByText("Tool exchange (prompt unavailable)")).closest("tr")!);
     await view.findByText("Current_name");
     expect(view.queryByText("Old_name")).toBeNull();
     view.rerender(<Logs accessKeys={[{ ...keys[0], name: "Renamed_again" }]} />);
@@ -77,7 +77,7 @@ describe("ConversationsView", () => {
 
   it("loads details only on expansion and renders untrusted content as inert text", async () => {
     const view = render(<Logs />);
-    const title = await view.findByText("Tool exchange; prompt unavailable");
+    const title = await view.findByText("Tool exchange (prompt unavailable)");
     expect(api.getConversation).not.toHaveBeenCalled();
     fireEvent.click(title.closest("tr")!);
     await view.findByRole("region", { name: "Prompt" });
@@ -111,7 +111,7 @@ describe("ConversationsView", () => {
 
   it("requires explicit clear and removes opened payloads", async () => {
     const view = render(<Logs />);
-    const title = await view.findByText("Tool exchange; prompt unavailable");
+    const title = await view.findByText("Tool exchange (prompt unavailable)");
     fireEvent.click(title.closest("tr")!);
     await view.findByRole("region", { name: "Prompt" });
     fireEvent.click(view.getByText("Clear Conversation History"));
@@ -131,7 +131,7 @@ describe("ConversationsView", () => {
         </WindowPlaceContext.Provider>
       </ToolRegistryContext.Provider>,
     );
-    await view.findByText("Tool exchange; prompt unavailable", undefined, { timeout: 3000 });
+    await view.findByText("Tool exchange (prompt unavailable)", undefined, { timeout: 3000 });
     expect(view.queryByText("Clear Conversation History")).toBeNull();
     const clear = registry.latest("logs", "conversationLog", "clear");
     expect(clear).toMatchObject({ label: "Clear Conversation History", disabled: false });
@@ -160,7 +160,7 @@ describe("ConversationsView", () => {
         </WindowPlaceContext.Provider>
       </ToolRegistryContext.Provider>,
     );
-    await view.findByText("Tool exchange; prompt unavailable", undefined, { timeout: 3000 });
+    await view.findByText("Tool exchange (prompt unavailable)", undefined, { timeout: 3000 });
     expect(view.queryByRole("searchbox")).toBeNull();
     act(() => registry.latest("logs", "conversationLog", "filters")!.onSelect!());
     const search = view.getByRole("searchbox");
@@ -178,7 +178,7 @@ describe("ConversationsView", () => {
 
   it("keeps expanded entries through a refresh and reports recoverable errors", async () => {
     const view = render(<Logs />);
-    const title = await view.findByText("Tool exchange; prompt unavailable");
+    const title = await view.findByText("Tool exchange (prompt unavailable)");
     fireEvent.click(title.closest("tr")!);
     await view.findByRole("region", { name: "Prompt" });
     vi.mocked(api.getConversations).mockRejectedValueOnce(new Error("unavailable"));
@@ -201,7 +201,7 @@ describe("ConversationsView", () => {
       ],
     });
     const view = render(<Logs />);
-    fireEvent.click((await view.findByText("Tool exchange; prompt unavailable")).closest("tr")!);
+    fireEvent.click((await view.findByText("Tool exchange (prompt unavailable)")).closest("tr")!);
     const message = await view.findByText("This access key is no longer authorized.");
     expect(message.closest(".phx-log-details")).toBeTruthy();
     expect(message.closest("li")?.className).toContain("conversation-event-error");
@@ -244,7 +244,7 @@ it("keeps narration, tool activity and reply in order with omissions explained",
     ],
   });
   const view = render(<Logs />);
-  fireEvent.click((await view.findByText("Tool exchange; prompt unavailable")).closest("tr")!);
+  fireEvent.click((await view.findByText("Tool exchange (prompt unavailable)")).closest("tr")!);
   await view.findByText("Let me check.");
   const rows = view.container.querySelectorAll(".conversation-event");
   expect(rows[0].textContent).toContain("Let me check.");
@@ -286,7 +286,7 @@ it("combines a delegated operation with routing and pairs its result without hid
     { ...detail.events[1], tool_id: "outer" },
   ] });
   const view = render(<Logs />);
-  fireEvent.click((await view.findByText("Tool exchange; prompt unavailable")).closest("tr")!);
+  fireEvent.click((await view.findByText("Tool exchange (prompt unavailable)")).closest("tr")!);
   await view.findByText("home_request");
   expect(view.getByText("Sent to LLM provider: example").closest(".conversation-route-inline")).toBeTruthy();
   expect(view.container.querySelectorAll(".conversation-detail > section > .conversation-timeline > li")).toHaveLength(1);
@@ -298,7 +298,7 @@ it("combines a delegated operation with routing and pairs its result without hid
 it("does not label a missing tool receipt as still running after interruption", async () => {
   vi.mocked(api.getConversation).mockResolvedValue({ ...detail, status: "interrupted", response_status: "interrupted", events: [detail.events[0]] });
   const view = render(<Logs />);
-  fireEvent.click((await view.findByText("Tool exchange; prompt unavailable")).closest("tr")!);
+  fireEvent.click((await view.findByText("Tool exchange (prompt unavailable)")).closest("tr")!);
   await view.findByText("get_state");
   expect(view.container.querySelector(".conversation-event-body > .conversation-outcome")?.textContent).toBe("Outcome unknown");
 });
@@ -314,7 +314,7 @@ it("shows copyable tool invocations and explains provider purpose, output and ch
     { kind: "routing", tool_id: null, timestamp: summary.started_at, payload: { route: "decision_result", reason: "context_unavailable", executed: false } },
   ] });
   const view = render(<Logs />);
-  fireEvent.click((await view.findByText("Tool exchange; prompt unavailable")).closest("tr")!);
+  fireEvent.click((await view.findByText("Tool exchange (prompt unavailable)")).closest("tr")!);
   const invocation = await view.findByText(/get_state \{/);
   expect(invocation.closest(".phx-log-details")).toBeTruthy();
   fireEvent.click(invocation.closest(".conversation-evidence")!.querySelector("button")!);
@@ -336,7 +336,7 @@ it.each(["missing", "rejected", "unavailable"])("copies through HTTP fallback an
   const command = vi.fn(() => mode !== "unavailable");
   document.execCommand = command;
   const view = render(<Logs />);
-  fireEvent.click((await view.findByText("Tool exchange; prompt unavailable")).closest("tr")!);
+  fireEvent.click((await view.findByText("Tool exchange (prompt unavailable)")).closest("tr")!);
   const invocation = await view.findByText(/get_state \{/);
   const evidence = invocation.closest(".conversation-evidence")!;
   const button = evidence.querySelector("button")!;

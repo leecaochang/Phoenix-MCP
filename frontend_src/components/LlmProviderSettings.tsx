@@ -483,15 +483,20 @@ export function LlmProviderSettings({ settings, onChange, saving, adding, onAddi
             <p>{t("settings.agentcliModelRouted", { model: modelLabel(inst.kind, inst.model), successor: modelLabel(inst.kind, routedTo(inst, inst.model)!) })}</p>
           )}
           {refreshResult[inst.id] && <p>{cardResultText(refreshResult[inst.id]!)}</p>}
-          {retiredBadge && (
-            <WarningBadge text={t("settings.agentcliModelRetired", { model: modelLabel(inst.kind, inst.model) })}
-                          onShow={() => setDismissedFlag(inst, "retired", false)} />
-          )}
-          {noToolsBadge && (
-            <WarningBadge text={t("settings.agentcliDefaultNoTools", { model: modelLabel(inst.kind, inst.model) })}
-                          onShow={() => setDismissedFlag(inst, "notools", false)} />
-          )}
         </div>
+        {/* The markers of closed warnings are buttons, so they stay out of the live region. */}
+        {(retiredBadge || noToolsBadge) && (
+          <div>
+            {retiredBadge && (
+              <WarningBadge text={t("settings.agentcliModelRetired", { model: modelLabel(inst.kind, inst.model) })}
+                            onShow={() => setDismissedFlag(inst, "retired", false)} />
+            )}
+            {noToolsBadge && (
+              <WarningBadge text={t("settings.agentcliDefaultNoTools", { model: modelLabel(inst.kind, inst.model) })}
+                            onShow={() => setDismissedFlag(inst, "notools", false)} />
+            )}
+          </div>
+        )}
         {editing === inst.id ? (
           <div ref={editBox} className="agentcli-settings-model-edit" data-guide="window.settingsProviders#change-model">
             {/* Refresh Models sits beside the model it refreshes. */}

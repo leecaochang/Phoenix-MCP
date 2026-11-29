@@ -66,7 +66,7 @@ Most endpoints answer with the key's record. It never contains the key itself.
 
 ### Capability fields {#capability-fields}
 
-Each key has these 33 fields. Each takes `deny`, `allow`, or `confirm`, but only the fields marked Yes accept `confirm`.
+Each key has these 33 fields. Each takes `deny` or `allow`, and the fields marked Yes also accept `confirm`. The one exception is `cap_dashboard_resources`, which refuses `allow`.
 
 | Field | Accepts `confirm` | Capability |
 |---|---|---|
@@ -125,7 +125,7 @@ Related: [Deny, Allow, and Confirm](guide:window.capabilities#modes)
 | `rate_limit_burst` | integer | 0 to 100,000 (default 10). Stored as 0 when `rate_limit_requests` is 0. |
 | `oauth_enabled` | boolean | Default `false`. `true` also opens the key's sign-in period. |
 
-Create reads only these fields. A new key starts with persona `custom`, every capability `deny`, an empty permission tree, `confirm_inline_wait_seconds` 0, and `announce_all_tools` off. Set the rest with [a PATCH](guide:#key-change) afterwards.
+`POST /access-keys` reads only these fields. A new key starts with persona `custom`, every capability set to `deny`, an empty permission tree, `confirm_inline_wait_seconds` set to 0, and `announce_all_tools` off. Set the rest with [a PATCH](guide:#key-change) afterwards.
 
 The response is `201` with the new record plus `access_key`, the key itself: `phx_` followed by 64 characters. Phoenix shows it only in this response, so store it now.
 
@@ -163,7 +163,7 @@ The response is `201` with the new record plus `access_key`, the key itself: `ph
 | `rate_limit_requests` | integer | 0 to 100,000. Setting it to 0 also sets `rate_limit_burst` to 0. |
 | `rate_limit_burst` | integer | 0 to 100,000. |
 | `persona` | string | One of `home_companion`, `read_only`, `voice_assistant`, `automation_builder`, `power_user`, `home_admin`, `new_user`, `dashboard_designer`, `maintenance`, `esphome`, `custom`. |
-| `notes` | string or null | At most 2,000 characters, after line endings become LF and surrounding spaces are trimmed. Control, bidirectional override, and tag characters are refused. `null` or `""` clears the notes. |
+| `notes` | string or null | At most 2,000 characters, after Phoenix converts line endings to LF and trims surrounding spaces. Phoenix refuses control, bidirectional override, and tag characters. `null` or `""` clears the notes. |
 | `oauth_enabled` | boolean | Turning it on opens the sign-in period. Turning it off ends every OAuth sign-in of the key and cancels the approvals they queued, with reason `oauth_turned_off`. |
 | `cap_*` | string | Any [capability field](guide:#capability-fields): `deny`, `allow`, or `confirm`. |
 
@@ -192,7 +192,7 @@ Renaming a key changes the display name of its sensors and device in Home Assist
 | 400 | `invalid_request` | `adminError.nonNegativeRequired` | A rate limit is negative. `message_params` names the `field`. |
 | 400 | `invalid_request` | `adminError.maximumRequired` | A rate limit is over 100,000. `message_params` gives `field` and `max`. |
 | 400 | `invalid_request` | `adminError.unknownPersona` | `persona` isn't one of the listed values. |
-| 400 | `invalid_request` | `adminError.companionSettingRefused` | A Home Companion key asks for `pass_through` or `announce_all_tools`. |
+| 400 | `invalid_request` | `adminError.companionSettingRefused` | A request turns on `pass_through` or `announce_all_tools` for a {{label:personas.home_companion.label}} key. |
 | 400 | `invalid_request` | `adminError.notesString` | `notes` isn't a string or `null`. |
 | 400 | `invalid_request` | `adminError.notesTooLong` | `notes` is over `max` characters. |
 | 400 | `invalid_request` | `adminError.notesInvalidCharacters` | `notes` contains a refused character. |
@@ -205,7 +205,7 @@ Renaming a key changes the display name of its sensors and device in Home Assist
 
 `DELETE /access-keys/{id}` revokes the key straight away and moves it to the archive. The response is `204` with no body. Phoenix also:
 
-- Removes the key from the Assist, Voice Agent, AI Task, and Decisions bindings. An Assist pipeline, AI Task entity, or Decisions entity that Phoenix created for the key goes too.
+- Unlinks the key from {{label:settings.assistCard}}, {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and {{label:settings.aiDecisionsHeading}}. An Assist pipeline, AI Task entity, or Decisions entity that Phoenix created for the key goes too.
 - Cancels the key's queued approvals and releases its MESA leases.
 - Drops its rate-limit state and request counters, and removes its sensors.
 - Ends every OAuth sign-in of the key.
@@ -217,7 +217,7 @@ Related: [{{label:accessKeys.revoke}}](guide:window.accessKeys#revoke)
 
 `POST /access-keys/{id}/rotate` gives the key a new value and takes no body. The old value and every OAuth sign-in of the key stop working straight away. The key keeps its rate-limit state and counters.
 
-Rotating also cancels every approval apps queued with the key, with reason `access_key_rotated`, because whoever held the old value might have queued them. Requests from the Voice Agent, Assist, and AI Task stay.
+Rotating also cancels the key's waiting approvals, with reason `access_key_rotated`, because whoever held the old value might have queued them. Requests from the {{label:settings.voiceCard}}, Assist, and {{label:settings.aiTaskCard}} are the exception and stay.
 
 The response is `200` with the record plus `access_key`, the new value. As on create, Phoenix shows it only once. Phoenix fires the `phoenix_mcp_access_key_rotated` event with `access_key_id`, `access_key_name`, `rotated_by`, and `timestamp`.
 
@@ -225,7 +225,7 @@ Related: [{{label:accessKeys.rotate}}](guide:window.accessKeys#rotate)
 
 ### Key statistics {#key-stats}
 
-`GET /access-keys/{id}/stats` answers with the key's request counters. The counters start at zero after each Home Assistant restart.
+`GET /access-keys/{id}/stats` answers with the key's request counters. The counters start at 0 after each Home Assistant restart.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -239,7 +239,7 @@ Related: [{{label:accessKeys.rotate}}](guide:window.accessKeys#rotate)
 
 ### Key tools {#key-tools}
 
-`GET /access-keys/{id}/tools` lists the tools an agent using this key is offered. It's the same list the key's MCP clients get from `tools/list`, built from the key's persona, capabilities, and write scope. Agent Chat leaves out the date tool, since every turn already carries the time.
+`GET /access-keys/{id}/tools` lists the tools Phoenix offers an agent using this key. It's the same list the key's MCP clients get from `tools/list`, built from the key's persona, capabilities, and whether it can control any entity. {{label:agentchat.title}} leaves out the date tool, because it already gives the model the date and time with each message.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -248,7 +248,7 @@ Related: [{{label:accessKeys.rotate}}](guide:window.accessKeys#rotate)
 | `count` | integer | How many tools are offered. |
 | `catalog_bytes` | integer | Size of the tool definitions as compact JSON. |
 | `loads_in_parts` | boolean | Whether {{label:agentchat.title}}, with {{label:settings.toolLoadingLabel}} set to {{label:settings.toolLoadingAuto}}, loads this catalog in parts. |
-| `tools` | array | One object per tool, with `name`, `read_only`, and `group`. `read_only` says whether the tool only reads. `group` is the group {{label:agentchat.title}} loads it with when it loads in parts, or `null` for the tools it always declares. |
+| `tools` | array | One object per tool, with `name`, `read_only`, and `group`. `read_only` says whether the tool only reads. `group` is the tool's group when {{label:agentchat.title}} loads tools in parts. It's `null` for tools that {{label:agentchat.title}} always sends to the model. |
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
@@ -278,33 +278,35 @@ POST   /api/phoenix-mcp/admin/oauth/requests/{request_id}/deny
 | `oauth_enabled` | boolean | |
 | `window_open_until` | string or null | When the sign-in period closes, or `null` when it's closed. |
 | `kill_switch` | boolean | |
-| `public_url` | string or null | The HTTPS address apps should use, or `null` when Home Assistant has none. |
+| `public_url` | string or null | The HTTPS address for apps to use, or `null` when Home Assistant has none. |
 | `max_sign_ins` | integer | The most sign-ins one key can have (10). |
 | `sign_ins` | array | Each with `id`, `client_id`, `client_name`, `redirect_host`, `created_at`, `created_by`, and `last_used_at`. |
 
-`GET /oauth/summary` answers with `keys`, keyed by the ID of each key that allows OAuth sign-in. Each entry has `sign_ins`, the number of signed-in apps, and `window_open_until`. It also has `kill_switch`.
+`GET /oauth/summary` answers with `keys`, an object with one entry for each key that allows OAuth sign-in, under the key's ID. Each entry has `sign_ins`, the number of signed-in apps, and `window_open_until`. The response also includes `kill_switch`.
 
 `POST /access-keys/{id}/oauth/window` opens the sign-in period for 10 minutes and answers with the same status. It takes no body.
 
 `DELETE /access-keys/{id}/oauth/window` closes the sign-in period early and answers with the same status. It works while the kill switch is on.
 
-`DELETE /access-keys/{id}/oauth/sign-ins/{sign_in_id}` ends one sign-in and answers `204`. It also cancels the approvals that sign-in queued, with reason `oauth_sign_in_removed`. It works while the kill switch is on.
+`DELETE /access-keys/{id}/oauth/sign-ins/{sign_in_id}` ends one sign-in and answers `204`, even while the kill switch is on. It also cancels the approvals that sign-in queued, with reason `oauth_sign_in_removed`.
 
-`GET /oauth/requests/{request_id}` answers with a waiting request. Its fields are `client_id`, `client_host`, `client_name`, `verified`, `problem`, and `redirect_host`.
+`GET /oauth/requests/{request_id}` answers with a waiting request. Its fields are `id`, `client_id`, `client_host`, `client_name`, `verified`, `problem`, and `redirect_host`.
 
-It also has `loopback_only`, `created_at`, `expires_at`, and `keys`. Opening it fetches the app's metadata document once. `keys` lists the keys you can approve the request for now.
+It also has `loopback_only`, `created_at`, `expires_at`, and `keys`. Phoenix fetches the app's metadata document once for each request, on the first call.
+
+`keys` lists the active keys that allow OAuth sign-in and have an open sign-in period. A key whose `at_cap` is `true` already has the maximum number of sign-ins.
 
 `POST /oauth/requests/{request_id}/approve` takes `access_key_id` and answers with `redirect_to`, the app's address with `code`, `state`, and `iss`. Send the browser there. `POST .../deny` answers with `redirect_to`, or `null` when the app wasn't verified.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
-| 503 | `service_unavailable` | `adminError.oauthKillSwitch` | The kill switch is on. Removing a sign-in still works. |
+| 503 | `service_unavailable` | `adminError.oauthKillSwitch` | The kill switch is on. Reading sign-in status, denying a request, closing a sign-in period, and removing a sign-in still work. |
 | 404 | `not_found` | `adminError.oauthRequestExpired` | The request ended, was answered, or never existed. |
 | 404 | `oauth_busy` | `adminError.oauthBusy` | `GET` only: the app's address already had too many requests waiting, so Phoenix didn't add this one. Phoenix told the app nothing. |
 | 400 | `invalid_request` | `adminError.oauthClientNotVerified` | Approving a request whose app wasn't verified. |
-| 400 | `invalid_request` | `adminError.oauthKeyNotEligible` | The key is missing, has OAuth off, or has no open sign-in period. |
+| 400 | `invalid_request` | `adminError.oauthKeyNotEligible` | The key is missing or inactive, has OAuth off, or has no open sign-in period. |
 | 409 | `conflict` | `adminError.oauthSignInLimit` | The key already has `max` sign-ins. |
-| 400 | `invalid_request` | `adminError.oauthNotEnabled` | Opening a sign-in period on a key with OAuth off. |
+| 400 | `invalid_request` | `adminError.oauthNotEnabled` | Opening a sign-in period on an inactive key or one with OAuth off. |
 | 400 | `invalid_request` | `adminError.oauthNoHttps` | Opening a sign-in period while Home Assistant has no HTTPS address. |
 | 404 | `not_found` | `adminError.oauthSignInNotFound` | No sign-in of this key has this ID. |
 | 503 | `service_unavailable` | `adminError.oauthSaveFailed` | The sign-in could not be removed. |
@@ -324,9 +326,9 @@ Related: [OAuth sign-in for apps](guide:topic.connecting#oauth), [Agent endpoint
 
 Each row has `request_id`, `timestamp`, `access_key_id`, `access_key_name`, `method`, `resource`, `outcome`, `client_ip`, and `pass_through`. When set, a row also has `payload`, `mesa_advisory`, `preset`, `stale_tools_advisory`, `ha_user_id`, and `originating_access_key_id`.
 
-A row written for a request an OAuth sign-in made also has `oauth_app`, with that sign-in's `name` and `host`.
+A row for a request from an OAuth sign-in also has `oauth_app`, with that sign-in's `name` and `host`.
 
-A row written for a request one of Phoenix's AI models made also has `provider` and `model`: the provider type and the model it used.
+A row for a request from an AI model that Phoenix calls also has `provider` and `model`, the provider type and model used.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
@@ -607,7 +609,7 @@ These show your home as the {{label:accessKeys.permissionsTree}} sees it, and wh
 
 ### Entity tree {#entity-tree}
 
-`GET /entities` answers with every entity, grouped by domain and device. It isn't paged. Phoenix caches the tree. To rebuild it, add `force_reload` with any non-empty value.
+`GET /entities` answers with the home's entities, grouped by domain and device, without paging. Phoenix caches the tree. To rebuild it, add `force_reload` with any non-empty value.
 
 ```json
 {

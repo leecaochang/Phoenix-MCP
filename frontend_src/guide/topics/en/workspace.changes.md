@@ -1,7 +1,7 @@
 ---
 { "id": "workspace.changes", "title": "Changes Workspace", "order": 30, "keywords": ["history", "versions", "rollback", "restore"] }
 ---
-Changes keeps a history of the configuration that agents change through Phoenix. See exactly what changed, and put an earlier version back.
+{{label:shell.tabChanges}} keeps a history of what agents change in your configuration through Phoenix. See exactly what changed. For most changes, you can also put an earlier version back.
 
 - [{{label:shell.tabChanges}}](guide:window.changes): every recorded change, newest first
 - [{{label:workspace.comparison}}](guide:window.comparison): the item before and after the selected change, and **{{label:changes.restore}}**

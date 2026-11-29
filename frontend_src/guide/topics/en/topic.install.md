@@ -5,7 +5,7 @@ Phoenix MCP is a Home Assistant integration. Install it, add it once, and its pa
 
 ## Requirements {#requirements}
 
-Home Assistant 2026.7.0 or newer. Phoenix needs nothing else installed: its safety layer, MESA, comes with it.
+Phoenix requires Home Assistant 2026.7.0 or newer. You don't need to install anything else, because Phoenix includes its safety layer, MESA.
 
 ## Installing from the Marketplace {#marketplace}
 
@@ -33,7 +33,7 @@ Each access key also gets a device in Home Assistant, with sensors for its statu
 
 ## Language {#language}
 
-The panel speaks 16 languages. By default, it follows your Home Assistant profile. To use another language, choose it in [{{label:settings.languageLabel}}](guide:window.settingsGeneral#language). The choice applies to this browser only. If a page is translated, the Guide shows it in your language. Otherwise, it shows the English page.
+The panel supports 16 languages and follows your Home Assistant profile by default. To use another language in this browser, choose it in [{{label:settings.languageLabel}}](guide:window.settingsGeneral#language). The Guide shows each page in your language when a translation exists. If there's none, it shows the page in English.
 
 ## Removing Phoenix MCP {#removing}
 
@@ -41,6 +41,6 @@ Deleting the integration revokes every access key, cancels requests waiting for 
 
 Deleting the integration also removes every OAuth sign-in and the location data the Security Checkup downloaded. The Health Checkup loses its settings, results, exclusions, ignored findings, and {{label:health.placesTitle}}.
 
-Everything else stays in Home Assistant's storage. That includes settings such as the kill switch and MESA mode, the audit log, Conversation Log, MESA profiles, change history, and recovery copies. If you add Phoenix again, it picks them up. The revoked keys appear in {{label:accessKeys.archivedTitle}}.
+Everything else stays in Home Assistant's storage. That includes your settings, such as the kill switch and MESA mode. It also includes the audit log, the {{label:conversations.title}}, MESA profiles, change history, and safety copies. If you add Phoenix again, it picks them up. The revoked keys appear in {{label:accessKeys.archivedTitle}}.
 
 To remove Phoenix's data too, use **{{label:settings.wipeCoreLabel}}** in [{{label:settings.dataCard}}](guide:window.settingsSafety#wipe-core) before deleting the integration. [A few things stay](guide:topic.security#removing), including safety copies.

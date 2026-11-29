@@ -22,6 +22,20 @@ it("closes the tag list and keeps the dialog and the typed text", () => {
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
+it("names the tag list from the field only while the list is on the page", () => {
+  render(<TagInput value={[]} onChange={() => {}} canonicalTags={["lighting.task"]} />);
+  const field = screen.getByRole("combobox");
+  fireEvent.focus(field);
+  fireEvent.change(field, { target: { value: "light" } });
+  expect(field.getAttribute("aria-controls")).toBe(screen.getByRole("listbox").id);
+
+  // Closed with a match still typed: the list is gone, and so is the reference to it.
+  fireEvent.keyDown(field, { key: "Escape" });
+  expect(screen.queryByRole("listbox")).toBeNull();
+  expect(field.getAttribute("aria-expanded")).toBe("false");
+  expect(field.hasAttribute("aria-controls")).toBe(false);
+});
+
 it("closes the MESA picker's list and keeps the dialog", () => {
   const onClose = vi.fn();
   render(

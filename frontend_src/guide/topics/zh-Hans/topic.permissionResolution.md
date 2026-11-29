@@ -7,13 +7,13 @@
 
 1. 不存在的实体为 {{label:perms.stateNotFound}}。
 2. Phoenix 自己的实体永远无法访问。
-3. Home Companion 密钥只能访问其家用设备。
+3. {{label:personas.home_companion.label}} 密钥只能访问其家用设备。
 4. 直通密钥可以访问其他所有内容，或者如果你限制了它，只能访问向 Assist 公开的实体。
 5. 否则 Phoenix 读取权限树：实体、其设备、它所属的主设备（如有），然后是它的域。
 
 ## 拒绝访问优先 {#deny}
 
-该链中任何位置的 D 都会拒绝访问，即使实体本身设为 W。
+这些层级中任何一级的 D 都会拒绝访问，即使实体本身设为 W。
 
 含有 D 成员的组也会被拒绝，因为对组的操作会触及该成员。在范围更大的请求中（例如整个区域），Phoenix 会跳过该组，只对其余实体执行操作。Switch as X 实体算作包含其背后开关的组。场景、脚本和自动化不算作组。
 
@@ -37,7 +37,7 @@
 
 ## Assist 和语音智能体 {#household}
 
-有人对 Assist 或语音智能体说话时，Phoenix 还会把结果限制为该 Home Assistant 用户可以看到和控制的内容。
+有人对 Assist 或{{label:settings.voiceCard}}说话时，Phoenix 还会把结果限制为该 Home Assistant 用户可以看到和控制的内容。
 
 相关：[家用扬声器可用的能力](guide:topic.tools#household)
 
@@ -47,7 +47,7 @@
 
 ## 权限树显示什么 {#tree-label}
 
-权限树在每个名称后显示按这些规则得出的结果。在 Home Companion 密钥上，它还会显示 Home Companion 的限制：它无法访问的设备显示 {{label:perms.stateNoAccess}}，传感器上的 W 显示 {{label:perms.stateRead}}。它不会考虑说话者。
+权限树在每个名称后显示按这些规则得出的结果。在 {{label:personas.home_companion.label}} 密钥上，它还会显示 Home Companion 的限制：它无法访问的设备显示 {{label:perms.stateNoAccess}}，传感器上的 W 显示 {{label:perms.stateRead}}。它不会考虑说话者。
 
 ## 通过自动化、脚本和场景控制 {#indirect}
 
@@ -55,7 +55,9 @@
 
 R 用于触发是安全的：智能体可以看到这些实体，但无法运行它们。权限树会用“!”标记这些域。
 
-要保护触发器，请为自动化、脚本或场景设置一个设为确认的 MESA 策略。当{{label:settings.mesaModeLabel}}或该策略为{{label:settings.mesaModeEnforced}}时，每次运行都会等待你的审批，无论其操作做什么。在{{label:settings.mesaModeAdvisory}}下，运行会直接进行。[{{label:mesa.suggestTitle}}](guide:window.mesaSuggestions)会找出会触及风险设备的那些。
+要保护触发器，请为自动化、脚本或场景设置一个设为{{label:mesa.modeConfirm}}的 MESA 策略。除非{{label:settings.mesaModeLabel}}为{{label:settings.mesaModeOff}}，否则当该模式或该策略为{{label:settings.mesaModeEnforced}}时，智能体发起的每次运行都会等待你的审批，无论其操作做什么。在{{label:settings.mesaModeAdvisory}}下，运行会直接进行。
+
+[{{label:mesa.suggestTitle}}](guide:window.mesaSuggestions)会找出会触及风险设备的自动化、脚本和场景。
 
 审批只覆盖智能体请求的实体及其组成员。如果组发生变化，智能体必须重新询问。Phoenix 不会检查场景或脚本随后做了什么。
 

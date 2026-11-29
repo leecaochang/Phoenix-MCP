@@ -82,3 +82,20 @@ describe("Help text", () => {
     expect(found).toEqual([]);
   });
 });
+
+describe("other panel text", () => {
+  // These are the operator's own messages to an agent, not text addressed to the operator.
+  const TO_THE_AGENT = ["changes.previewErrorCopyLead", "wizard.promptAction", "wizard.promptChat"];
+  const BANNED = [
+    ...VOICE_PATTERNS,
+    { pattern: /\bplease\b/i, rule: "no \"please\"" },
+    { pattern: /\bin order to\b/i, rule: "write \"to\"" },
+    { pattern: /\bHA\b|\badd-ons?\b/, rule: "write \"Home Assistant\" and \"app\"" },
+  ];
+
+  it("avoids the banned phrasings too", () => {
+    const found = Object.entries(catalog).filter(([key]) => !TO_THE_AGENT.includes(key)).flatMap(([key, value]) =>
+      typeof value === "string" ? BANNED.filter(({ pattern }) => pattern.test(plain(value))).map(({ rule }) => `${key}: ${rule}`) : []);
+    expect(found).toEqual([]);
+  });
+});

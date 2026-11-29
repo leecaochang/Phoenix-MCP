@@ -19,4 +19,4 @@
 
 ## 一小时之后 {#pruned}
 
-请求决定一小时后，Phoenix 会清除其参数、更改和结果。操作被中断的请求会把这些内容保留七天。请求会连同结果保留在历史中，但 {{label:workspace.review}} 和这些部分没有内容可显示。
+请求决定一小时后，Phoenix 会清除其参数、更改和结果。操作被中断的请求会把这些内容保留七天。请求会连同结果保留在历史中，但 {{label:workspace.review}} 不再显示更改，{{label:approvals.detailTabArgs}}和{{label:approvals.detailTabResult}}也没有内容可显示。

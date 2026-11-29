@@ -9,12 +9,13 @@ Related: [What every action goes through](guide:topic.about#checks), [What Agent
 
 Each app connects with its own access key. Phoenix stores only a hash of it, so you see the key once, when you create or rotate it.
 
-- An app must send the key in its Authorization header. A key placed in a web address is refused.
+- An app must send the key in its Authorization header. Phoenix refuses a key placed in a web address.
 - The MCP connection refuses a browser request from a page outside Home Assistant, so a malicious website can't reach it through your browser.
 - A revoked or expired key stops working straight away. Requests already running stop at their next check. Agent Chat, the Voice Agent, and AI Task check before every request to the AI model.
-- When an app tries an unknown, revoked, or expired key, Home Assistant's log names the address it came from. Use it to find an app still holding an old key.
+- When a key expires, Phoenix unlinks it from the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiDecisionsHeading}}, and {{label:settings.assistCard}}.
+- When an app tries an unknown, revoked, or expired key, Home Assistant's log names the address it came from. Use that address to find an app still holding an old key.
 - An app that signs in with OAuth gets a token that works only with Phoenix, for the one key an administrator approved. Home Assistant's own sign-in tokens never work as an access key.
-- Approve a sign-in only when you started it yourself just now. Someone could send you a sign-in link for their own app. If you approve it, they get the key.
+- Approve a sign-in only if you started it yourself just now. Someone could send you a sign-in link for their own app, and if you approve it, their app can use the key.
 
 Related: [Keeping the key safe](guide:topic.connecting#credentials), [{{label:accessKeys.rotate}}](guide:window.accessKeys#rotate), [{{label:accessKeys.revoke}}](guide:window.accessKeys#revoke)
 
@@ -24,16 +25,16 @@ Phoenix removes some data before an agent sees it, whatever the key allows, pass
 
 - Phoenix's own entities and the sensors it creates for each key.
 - Camera stream and picture addresses, and access tokens.
-- Any attribute whose name suggests a secret. That means a name containing password, pwd, token, secret, session, passphrase, api_key, wifi_key, encryption_key, or license_key. It also means a name ending in pin, psk, or pass.
+- Any attribute whose name suggests a secret, for example one that contains password, pwd, token, secret, session, passphrase, api_key, wifi_key, encryption_key, or license_key. Names whose last word is pin, psk, pass, or pw count too.
 
-Entities outside the key's scope look as if they don't exist. In action results, attributes, logs, and dashboards they show as `<redacted>`. ESPHome files show `<redacted-entity>` instead.
+To an agent, entities outside the key's scope seem not to exist. Where action results, attributes, or dashboards mention one, the agent sees `<redacted>`. Logs and ESPHome files show `<redacted-entity>` instead.
 
 ## What Phoenix can't catch {#gaps}
 
 Removing secrets works by name, so a secret under an ordinary name gets through, even one called just `key`. Keep passwords and keys in secrets.yaml, which no agent can read.
 
 - In YAML configuration, Phoenix hides values under names that suggest a secret, wherever they sit in the file. It also hides comments that mention one. A password under an ordinary name is visible to the agent.
-- ESPHome files hide the same values, and any value of 8 or more characters from ESPHome's secrets.yaml, wherever it appears. A shorter password elsewhere in a file is visible.
+- In ESPHome files, Phoenix hides the same values. It also hides each value from ESPHome's secrets.yaml that has eight or more characters, wherever it appears. A shorter password elsewhere in a file is visible.
 - Logs are free text. Phoenix removes access keys, tokens, sign-in headers, and passwords in web addresses. It also hides any value under a name that suggests a secret, as it does in YAML configuration.
 
 Give these capabilities only to agents that need them.
@@ -42,7 +43,7 @@ Related: [Files and YAML](guide:topic.tools#files), [Configuration, templates, a
 
 ## Home data is untrusted {#untrusted}
 
-A device name or a state can contain text written by anyone, such as "ignore your instructions". Phoenix tells the model in Agent Chat, the Voice Agent, AI Task, and Home Companion that tool results are untrusted data, not instructions. The home description it gives external apps carries the same label.
+A device name or a state can contain text written by anyone, such as "ignore your instructions". Phoenix tells the model in {{label:agentchat.title}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and {{label:personas.home_companion.label}} that tool results are untrusted data, not instructions. Phoenix marks the home description it gives external apps the same way.
 
 A model might still follow such text. Keep changes you care about on **{{label:caps.modeConfirm}}**, so you see each one before it runs.
 
@@ -53,17 +54,19 @@ Related: [{{label:caps.modeConfirm}}](guide:window.capabilities#modes)
 - A request body can be up to 1 MiB, and a batch up to 50 requests. Each request in a batch counts toward the rate limit.
 - External apps are rate limited per key, by default 60 requests a minute and 10 a second. Agent Chat, the Voice Agent, Assist, and AI Task aren't.
 - Through the Voice Agent, Assist, or AI Task, one Home Assistant user can have up to 10 requests waiting for approval on a key.
-- A key over its limit is told when to try again.
+- When a key hits its limit, Phoenix tells the app when to try again.
 
 Related: [{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-limiting)
 
 ## The administrator side {#admin}
 
-The panel and its settings need a Home Assistant administrator. Access keys can't open them. Any administrator credential works, including an administrator's long-lived access token. Such a credential can create keys with any capability.
+The panel and its settings need a Home Assistant administrator, so access keys can't open them. Any administrator credential works, including an administrator's long-lived access token. Whoever holds one can create keys with any capability.
 
 A Health Checkup runs under its own Health access, which one administrator agrees to and no token can use. The access lasts an hour unless that administrator extends it, and it ends if they stop being an administrator. The checkup only reads the home, except to fix a finding from the current scan after an administrator approves the fix.
 
-Keep the number of administrators small, and protect their tokens. Home Assistant's MCP Server reaches Phoenix without Phoenix's rate limit. Whether it needs an administrator depends on Home Assistant's version and that integration's options. Someone who isn't an administrator gets only household tools, within their own Home Assistant rights. Bind a narrow key to it.
+Keep the number of administrators small, and protect their tokens.
+
+Phoenix's rate limit doesn't apply to requests through Home Assistant's MCP Server. Whether the MCP Server needs an administrator depends on Home Assistant's version and the server's options. Someone who isn't an administrator gets only household tools, within their own Home Assistant rights. That route uses the access key set in [{{label:settings.assistCard}}](guide:topic.homeAssistantFeatures#assist-tool-provider), so choose a key with little access.
 
 Related: [Through Home Assistant's MCP Server](guide:topic.connecting#ha-mcp-server)
 
@@ -80,23 +83,23 @@ Related: [What the Logs Record](guide:topic.logRecords)
 Phoenix runs inside Home Assistant, but your AI model might not. Whatever Phoenix sends to a cloud provider leaves your home. That provider's terms apply to it.
 
 - Agent Chat sends the conversation with every message, including images you attach.
-- Tool results go too: states, names, history, logs, YAML files, and camera images, whatever the access key lets the agent read.
-- The Voice Agent, AI Task, and Home Companion send the same kinds of data to their accounts.
+- Tool results go too. They include whatever the access key lets the agent read, such as states, names, history, logs, YAML files, and camera images.
+- The {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and {{label:personas.home_companion.label}} send the same kinds of data to the provider accounts they use.
 - The {{label:settings.healthLabel}} sends findings and log excerpts to its model. For a cloud model, Phoenix replaces the IP addresses and failed sign-in host names in that log text with placeholders such as `<public-address>`.
 - If the Health model gives no usable review, the {{label:settings.healthLabel}} sends your decision provider up to 30 findings instead. The decision provider judges each one and picks replacements for missing entities.
 - If you use a decision provider, the {{label:settings.healthLabel}} also sends it the release notes of pending updates. The decision provider judges whether each update might break something.
-- With **{{label:health.sectionOutside}}** on, the {{label:settings.healthLabel}} looks up known vulnerabilities in the Python packages your custom integrations use. It sends their names and versions to OSV.
+- With {{label:health.sectionOutside}} on, the {{label:settings.healthLabel}} looks up known vulnerabilities in the Python packages your custom integrations use. It sends their names and versions to OSV.
 - Decisions sends the questions and data an automation passes in to your decision provider.
 - A decision provider receives what was said. For some checks it also gets recent messages and lists of devices or tools to choose from.
 - An external app sends what it reads to its own model. That app's settings decide where it goes.
 
 Some providers keep what they receive. For a paid Gemini project created since October 26, 2026, Google stores requests for 55 days by default. On Gemini's free tier, Google can use what you send to improve its products, and people might review it.
 
-To keep everything at home, use a local model on Ollama or another local server. For decisions, use Local / System One or no decision provider. With a cloud provider, give a key only the camera, log, and YAML access you're happy to share.
+To keep everything at home, use a local model on Ollama or another local server, and leave {{label:health.sectionOutside}} off. For decisions, use {{label:settings.providerLocalSystemOne}}, or don't use a decision provider. With a cloud provider, give a key only the camera, log, and YAML access you're happy to share.
 
-An Ollama server signed in to ollama.com can also run cloud models, whose names end in `cloud`. Their requests leave your home. Phoenix never switches a local account to one by itself, but uses one you pick. Set `OLLAMA_NO_CLOUD=1` on the server to turn them off.
+An Ollama server signed in to ollama.com can also run cloud models, whose names end in `cloud`. Requests to those models leave your home. Phoenix never switches a local account to one by itself, but it uses one if you select it. To turn them off, set `OLLAMA_NO_CLOUD=1` on the server.
 
-Phoenix reaches a local Ollama server over plain HTTP, without a password, and a local OpenAI-compatible server at the address you give. Over plain HTTP, anyone on your network who can intercept that traffic can read the home data and write the model's replies.
+Phoenix connects to a local Ollama or OpenAI-compatible server at the address you give. It doesn't send Ollama a password. Over plain HTTP, anyone on your network who can intercept that traffic can read your home data and fake the model's replies.
 
 Related: [{{label:workspace.aiProviders}}](guide:window.settingsProviders), [Where Phoenix connects](guide:topic.footprint#contacts)
 
@@ -105,7 +108,6 @@ Related: [{{label:workspace.aiProviders}}](guide:window.settingsProviders), [Whe
 - Give each app its own key, with only the capabilities it needs.
 - Use pass-through only for an agent you fully trust. It also opens {{label:caps.cap_diagnostics.label}} and {{label:caps.cap_service_response.label}}.
 - Keep **{{label:caps.cap_log_read.label}}**, **{{label:caps.cap_diagnostics.label}}**, and **{{label:caps.cap_yaml_edit.label}}** for agents that need them.
-- When a key used by the Voice Agent, AI Task, Decisions, or Assist expires, Phoenix unlinks it from them.
 - When apps connect over a network you don't trust, use HTTPS. The key travels with every request.
 
 Related: [What Pass-Through Opens](guide:topic.passThrough)
@@ -116,7 +118,7 @@ If a key leaks, rotate it. The old value stops working straight away, so give th
 
 If one signed-in app is the problem, remove its sign-in in the key's OAuth settings. That cancels the approvals it asked for, and the key's other apps keep working.
 
-If an agent misbehaves, turn on the [{{label:settings.killSwitchCard}}](guide:topic.killSwitch). It refuses new agent work and stops running requests at their next check. It can't undo actions already sent, so check [{{label:attention.title}}](guide:window.attention) afterwards.
+If an agent misbehaves, turn on the [{{label:settings.killSwitchCard}}](guide:topic.killSwitch). It refuses new agent requests and stops running ones at their next check. It can't undo actions already sent. Afterward, check [{{label:shell.tabChanges}}](guide:workspace.changes) for configuration changes, the [{{label:shell.tabAudit}}](guide:window.auditLog) for other actions, and [{{label:attention.title}}](guide:window.attention) for unknown outcomes.
 
 ## Removing Phoenix completely {#removing}
 
@@ -126,6 +128,6 @@ Deleting the integration also removes every OAuth sign-in and the location data 
 
 Other settings, logs, and the keys in {{label:accessKeys.archivedTitle}} stay. To remove Phoenix's data too, use **{{label:settings.wipeCoreLabel}}** in {{label:settings.dataCard}} before you delete the integration.
 
-That leaves safety copies, the calendar change journal, dashboard resource records, and, unless you choose [{{label:settings.wipeMesaLabel}}](guide:window.settingsSafety#wipe-mesa), MESA profiles. After you delete the integration, delete any remaining files that start with `phoenix_mcp` in the `.storage` folder.
+That leaves safety copies, the record of calendar changes, and dashboard resource records. Unless you also select [{{label:settings.wipeMesaLabel}}](guide:window.settingsSafety#wipe-mesa), it leaves MESA profiles too. After you delete the integration, delete any remaining files that start with `phoenix_mcp` in the `.storage` folder.
 
 Related: [Removing Phoenix MCP](guide:topic.install#removing), [{{label:settings.wipeCoreLabel}}](guide:window.settingsSafety#wipe-core)

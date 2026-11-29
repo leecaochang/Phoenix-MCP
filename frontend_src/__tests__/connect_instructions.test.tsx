@@ -16,7 +16,7 @@ describe("external client connection instructions", () => {
     expect(screen.queryByRole("tab", { name: "Claude web/app" })).not.toBeInTheDocument();
     expect(screen.getByRole("tabpanel")).toHaveTextContent("desktop app or CLI");
     expect(screen.getByRole("tabpanel")).toHaveTextContent("~/.dsh/profiles/desktop/cordis.patch.yml");
-    expect(screen.getByRole("tabpanel")).toHaveTextContent("otherwise append");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Otherwise, append");
     expect(screen.getByRole("tabpanel")).toHaveTextContent("CLI Alternative");
     expect(screen.getByRole("tabpanel")).toHaveTextContent('serverName: "voice-assist"');
     expect(screen.getByRole("tabpanel")).toHaveTextContent('Authorization: "Bearer phx_example"');

@@ -5,7 +5,8 @@ import { PermissionSelector } from "./PermissionSelector";
 import { MesaProfileLink, type LinkScope } from "./MesaProfileLink";
 import { api, currentHass } from "../api";
 import { HIGH_RISK_DOMAINS, PERMISSION_LABEL_KEYS } from "../utils";
-import { compareStrings, foldForSearch, t, tn } from "../i18n";
+import { compareStrings, displayedLanguage, foldForSearch, t, tn } from "../i18n";
+import { useLatestRequest } from "../utils/latest_request";
 import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
 import { Icon } from "../ui/Icon";
 import { MenuButton, type MenuEntry } from "../ui/Menu";
@@ -15,6 +16,7 @@ import { useClickAway } from "../ui/useClickAway";
 import { companionCap, companionDomainCap, companionLabel, type CompanionDomains } from "../utils/companion_reach";
 import { isImeKey } from "../utils/ime";
 import { FilterInput } from "./FilterInput";
+import { Loading } from "./common";
 
 const INDIRECT_CONTROL_DOMAINS = new Set([
   "automation", "script", "scene",
@@ -735,9 +737,10 @@ interface GhostDevicePermissionsProps {
 function GhostDevicePermissions({
   deviceIds, permissions, accessKeyId, onPermChange,
 }: GhostDevicePermissionsProps) {
+  const titleId = useId();
   return (
-    <section className="tree-stale-devices" aria-labelledby="tree-stale-devices-title">
-      <h4 id="tree-stale-devices-title" className="tree-stale-title">
+    <section className="tree-stale-devices" aria-labelledby={titleId}>
+      <h4 id={titleId} className="tree-stale-title">
         {t("perms.unmatchedDevicesTitle")}
       </h4>
       <p className="tree-stale-note">{t("perms.unmatchedDevicesNote")}</p>
@@ -1065,6 +1068,8 @@ function SelectByControls({ tree, choice, integrations, integrationsError, onCha
     onChange(next ? { mode: next, value: "" } : null);
   };
 
+  // The counts and their order are in the reader's language, so a change of language rebuilds them.
+  const language = displayedLanguage();
   const groups = useMemo(() => {
     if (mode === "integration") {
       return (integrations ?? []).map((option) => ({
@@ -1090,7 +1095,7 @@ function SelectByControls({ tree, choice, integrations, integrationsError, onCha
     return [...found.values()]
       .map((g) => ({ id: g.id, name: g.name, count: tn("selectBy.entities", g.n) }))
       .sort((a, b) => compareStrings(a.name, b.name));
-  }, [tree, mode, integrations]);
+  }, [tree, mode, integrations, language]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const items: MenuEntry[] = [
     { id: "reset", label: t("selectBy.reset"), help: t("help.selectByReset"), disabled: !mode, onSelect: () => choose(null) },
@@ -1186,7 +1191,10 @@ export function EntityTree({ accessKeyId, permissions, onPermissionsChange, onEn
   const [integrationsError, setIntegrationsError] = useState<string | null>(null);
 
   // `quiet` reads the tree again behind the one shown, keeping what is expanded and the filters.
+  // Reads start from several places, so only the newest one's answer is kept.
+  const beginTree = useLatestRequest();
   const loadTree = useCallback(async (force = false, quiet = false) => {
+    const isLatest = beginTree();
     if (!quiet) setLoading(true);
     setError(null);
     // Integration members change with the registry, so reading the tree again reads them too.
@@ -1194,14 +1202,16 @@ export function EntityTree({ accessKeyId, permissions, onPermissionsChange, onEn
     setIntegrationsError(null);
     try {
       const data = await api.getEntityTree(force);
+      if (!isLatest()) return;
       lastTree = data;
       setTree(data);
     } catch (e: unknown) {
-      if (!quiet) setError(e instanceof Error ? e.message : t("perms.loadTreeFailed"));
+      // A quiet read with no tree to keep must still say it failed.
+      if (isLatest() && (!quiet || !lastTree)) setError(e instanceof Error ? e.message : t("perms.loadTreeFailed"));
     } finally {
-      if (!quiet) setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, []);
+  }, [beginTree]);
 
   useEffect(() => { loadTree(false, !!lastTree); }, [loadTree]);
   // No Reload button: the tree follows the registries, and is built afresh each
@@ -1265,7 +1275,7 @@ export function EntityTree({ accessKeyId, permissions, onPermissionsChange, onEn
     return { deviceIds: new Set<string>(), entityIds };
   }, [tree, choice, integrations]);
 
-  if (loading) return <div className="loading-wrap"><div className="spinner" /></div>;
+  if (loading) return <Loading />;
   if (error) return <div role="alert" className="banner banner-error">{error}</div>;
   if (!tree) return null;
 

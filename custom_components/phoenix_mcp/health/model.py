@@ -19,6 +19,7 @@ from homeassistant.core import HomeAssistant
 from ..agent_turn import TURN_AUTHORITY_LOST, TURN_OUTCOME_UNKNOWN, TURN_PROVIDER_ERROR
 from ..llm.accounts import _get_secret_store, provider_purpose
 from ..provider_constants import AGENT_CHAT_LOCAL_SERVER_KINDS
+from ..routing.decision_types import DecisionError
 
 # Provider error codes grouped under the reason the panel names.
 _REASONS = {
@@ -49,6 +50,15 @@ async def review_turn(call: Callable[[], Awaitable[Any]]) -> Any:
         await asyncio.sleep(REVIEW_RETRY_SECONDS)
         turn = await call()
     return turn
+
+
+def decision_guard(data: Any) -> Callable[[], None]:
+    """A DecisionProvider request guard that refuses a Health request once the kill switch is on."""
+    def guard() -> None:
+        if data.store.get_settings().kill_switch:
+            raise DecisionError("authority_unavailable")
+
+    return guard
 
 
 class HealthModelError(Exception):

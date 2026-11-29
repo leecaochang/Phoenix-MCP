@@ -32,7 +32,9 @@ DECISION_REQUEST_BUDGET_MAX = 100000
 DECISION_BUDGET_WINDOW_SECONDS = 3600
 DECISION_BUDGET_STORAGE_KEY = 'phoenix_mcp_decision_budget'
 COMMAND_CLARIFICATION_CANCEL = frozenset({'cancel', 'never mind', 'nevermind', '取消', '取消吧',
-    'abbrechen', 'cancelar', 'annuler', 'annulla', 'キャンセル', '취소', 'annuleren', 'anuluj', 'отмена'})
+    'abbrechen', 'cancelar', 'annuler', 'annulla', 'キャンセル', '취소', 'annuleren', 'anuluj', 'отмена',
+    # Danish (with the accent speech recognition may drop), Finnish, and Norwegian and Swedish.
+    'annullér', 'annuller', 'peruuta', 'avbryt'})
 CHAT_ROUTING_HISTORY_TTL_SECONDS = 1800
 CHAT_ROUTING_HISTORY_MAX_MESSAGES = 128
 CHAT_ROUTING_HISTORY_MAX_BYTES = 65536
@@ -47,6 +49,8 @@ COMMAND_ROUTING_DEFAULT_LANGUAGES = ("en",)
 COMMAND_ROUTING_LANGUAGE_ALIASES = MappingProxyType({
     "zh-hans": "zh-Hans", "zh-cn": "zh-Hans", "zh-sg": "zh-Hans", "zh-my": "zh-Hans",
     "zh-hant": "zh-Hant", "zh-tw": "zh-Hant", "zh-mo": "zh-Hant", "zh": "zh-Hans",
+    # Norwegian without a written form is Bokmal, as for the catalogs.
+    "no": "nb", "no-no": "nb",
 })
 COMMAND_ROUTING_PLAN_KEY = "_phoenix_command_route"
 COMMAND_ROUTING_NUMERIC_TARGET_LIMIT = 16
@@ -594,8 +598,9 @@ DECISION_PERCENTAGE_LANGUAGE_UNITS = MappingProxyType({
     "it": ("per cento", "percento", "su cento"), "nl": ("procent",),
     "pl": ("procent", "procenty", "procentów"), "ru": ("процент", "процента", "процентов"),
     "ja": ("パーセント",), "ko": ("퍼센트", "프로"),
-    "zh-CN": ("百分之",), "zh-TW": ("百分之",), "zh-HK": ("百分之",),
-    "sv": ("procent",), "da": ("procent",), "nb": ("prosent",),
+    # Taiwanese Mandarin also says the percent sign aloud, after the number.
+    "zh-CN": ("百分之",), "zh-TW": ("百分之", "趴"), "zh-HK": ("百分之",),
+    "sv": ("procent",), "da": ("procent", "procents"), "nb": ("prosent",),
     # Finnish marks the percent noun for case: partitive for a value, illative,
     # translative or allative for the target of a setting verb, and genitive in
     # a compound. Assist's own sentences use each of these forms.
@@ -634,7 +639,7 @@ _DECISION_PERCENTAGE_EVIDENCE_MODIFIERS.update({
 for _language, _source in (("zh-TW", "zh-CN"), ("zh-HK", "zh-CN"), ("de-CH", "de")):
     _DECISION_PERCENTAGE_EVIDENCE_MODIFIERS[_language] = _DECISION_PERCENTAGE_EVIDENCE_MODIFIERS[_source]
 DECISION_PERCENTAGE_EVIDENCE_CONNECTORS = MappingProxyType({
-    "en": frozenset({"and"}), "es": frozenset({"y"}), "zh-CN": frozenset(),
+    "en": frozenset({"and"}), "es": frozenset({"y"}), "fr": frozenset({"et"}), "zh-CN": frozenset(),
     "sv": frozenset({"och"}), "da": frozenset({"og"}),
     "nb": frozenset({"og"}), "fi": frozenset({"ja"}),
 })

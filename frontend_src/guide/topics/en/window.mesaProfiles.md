@@ -1,7 +1,7 @@
 ---
 { "id": "window.mesaProfiles", "title": "{{label:workspace.mesaProfiles}}", "parent": "workspace.mesa", "order": 1, "keywords": ["MESA", "profile list"], "sectionKeywords": { "add": ["new profile", "create"], "filters": ["search", "type", "control mode", "enforcement", "inherited"], "list": ["columns", "vendor", "source", "tags"], "delete": ["remove"], "actions": ["rescan", "restore dismissed"], "import": ["archive", "backup", "replace", "upload"], "export": ["archive", "backup", "download"] }, "covers": ["frontend_src/views/MesaWindows.tsx", "frontend_src/views/MesaView.tsx", "frontend_src/shell/mesa.tsx", "custom_components/phoenix_mcp/admin/mesa.py", "custom_components/phoenix_mcp/mesa_core/portability.py"] }
 ---
-Every MESA profile, whatever it covers, in one list. The list updates every 30 seconds while it's shown.
+This window lists every MESA profile, whatever it covers. The list updates by itself.
 
 ## {{label:mesa.addProfile}} {#add}
 
@@ -23,9 +23,9 @@ Select a profile to open it in [{{label:workspace.profileEditor}}](guide:window.
 
 ## {{label:mesa.delete}} {#delete}
 
-Removes a profile. Select **{{label:mesa.delete}}**, then **{{label:common.confirm}}**, or click anywhere else to back out. What it covered then follows its other profiles. If none is left, it follows the built-in baseline.
+Removes a profile after you select **{{label:mesa.delete}}**, then **{{label:common.confirm}}**. To back out, select **{{label:common.cancel}}** or anywhere else. What it covered then follows its other profiles. If none is left, it follows the built-in baseline.
 
-An integration's own vendor profile comes back the next time Home Assistant starts, unless you've saved your own profile for that integration.
+Unless you've saved your own profile for an integration, its vendor profile comes back the next time Home Assistant starts.
 
 ## {{label:mesa.menu}} {#actions}
 
@@ -41,14 +41,14 @@ The menu holds:
 
 Adds profiles from a MESA archive file, such as one you exported. Select **{{label:mesa.browse}}** and select the file. Phoenix shows what the archive contains before you import.
 
-Profiles that already exist here are left as they are. Turn on **{{label:mesa.replaceExisting}}** to overwrite them instead. The button turns red and reads **{{label:mesa.importAndReplace}}**. There's no further confirmation.
+By default, importing keeps the profiles you already have. Turn on **{{label:mesa.replaceExisting}}** to overwrite them instead. The button then reads **{{label:mesa.importAndReplace}}**, and it imports without asking again.
 
-Imported profiles take effect straight away. Phoenix checks each one and lists any it refused. A profile for a target this home doesn't have shows up in [{{label:workspace.advisory}}](guide:window.mesaAdvisory#orphans).
+Imported profiles take effect straight away, and Phoenix lists any it refuses. If a profile covers something your home doesn't have, it shows up in [{{label:workspace.advisory}}](guide:window.mesaAdvisory#orphans).
 
-An archive can hold fields {{label:workspace.profileEditor}} can't set, such as declared limits and time windows, and deployment defaults.
+An archive can also hold deployment defaults and fields {{label:workspace.profileEditor}} can't set, such as declared limits and time windows.
 
 Related: [What {{label:workspace.profileEditor}} can't set](guide:topic.mesaRules#not-in-editor)
 
 ## {{label:mesa.exportTitle}} {#export}
 
-Downloads every profile as one archive file, with deployment defaults if you have any. Select **{{label:mesa.export}}** to confirm. The file holds your whole agent safety policy, so keep it somewhere safe.
+Downloads every profile, and any deployment defaults, as one archive file to back up or import later. Select **{{label:mesa.export}}** to confirm. Keep the file somewhere safe, because it holds your whole agent safety policy, including profile notes.

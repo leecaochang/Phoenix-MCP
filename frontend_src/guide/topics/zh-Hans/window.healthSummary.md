@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["授权", "同意", "扫描"], "sectionKeywords": { "access": ["一小时", "延长", "结束", "同意"], "scan": ["取消", "进度"], "results": ["摘要", "覆盖范围", "发送的内容", "发送给 AI 模型"], "review": ["可能正常", "判断", "共同原因", "多个发现背后的原因", "决策模型", "审阅模型", "控制路径", "冲突", "重复"] } }
+{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["授权", "同意", "扫描"], "sectionKeywords": { "access": ["一小时", "延长", "结束", "同意"], "scan": ["取消", "进度"], "results": ["摘要", "覆盖范围", "发送的内容", "发送给 AI 模型"], "review": ["可能正常", "判断", "共同原因", "多个发现背后的原因", "决策模型", "审阅模型"] } }
 ---
 你的健康检查访问、扫描，以及上次扫描发现内容的简短说明。
 
@@ -17,9 +17,11 @@
 
 只有你能使用你的健康检查访问，其他管理员各自开始自己的访问权限。如果你不再是管理员，它会提前结束，但 Home Assistant 重启不会结束它。它结束时，Phoenix 会取消它仍在等待批准的修复。
 
+[{{label:settings.killSwitchCard}}](guide:topic.killSwitch)开启时，你无法扫描、重新开启或延长健康检查访问、使用 **{{label:health.toolAsk}}**、重新检查发现或将修复加入审批队列。开启该开关会停止正在运行的扫描，并结束所有健康检查访问。
+
 ## 扫描 {#scan}
 
-第一次扫描前，请选择大的 **{{label:health.scanStart}}** 按钮。如果尚未设置 AI 提供商账户，窗口会改为请你添加一个，因为每次扫描都需要 AI 模型。之后，请选择工具栏上的 **{{label:health.rescan}}**。
+第一次扫描前，请选择 **{{label:health.scanStart}}**。如果尚未设置 AI 提供商账户，窗口会改为请你添加一个，因为每次扫描都需要 AI 模型。之后，请选择工具栏上的 **{{label:health.rescan}}**。
 
 扫描会按类别逐一检查整个家，并在一颗跳动的心下方显示每个类别的进度。选择这颗心即可取消扫描。整个家同一时间只运行一次扫描。
 
@@ -59,10 +61,4 @@
 
 如果 Phoenix 无法读取健康模型的审阅，[决策提供商](guide:window.settingsProviders#decision-provider)会为最多 30 个发现给出不带理由的判断，最严重的优先。如果也没有决策提供商，就只按扫描规则排序，窗口会说明这一点。
 
-审阅还会读取自动化驱动每个设备的方式：直接控制、通过场景或脚本，或者按区域、楼层、标签或设备。
-
-当多个自动化在同一设备上相互抵消，或在同一时间重复同一操作时，它会报告一个“{{label:health.sectionControl}}”发现。例如，一个自动化在日落时开灯、另一个在日落时关同一盏灯，它们就属于冲突。一个时间开、另一个时间关属于正常。
-
-如果 Phoenix 无法读取模型的回答，“{{label:health.coverage}}”会把“{{label:health.sectionControl}}”显示为“{{label:health.coverageSkipped}}”。
-
-你自己从仪表板或用语音运行的场景和脚本也会计入。如果某个自动化在不久后反复撤销它们，例如每隔几分钟或有人移动时，就属于冲突。在固定就寝时间关闭设备的自动化不算。
+审阅还会把相互抵消或相互重复的自动化报告为[“{{label:health.sectionControl}}”发现](guide:topic.healthChecks#control-paths)。如果 Phoenix 无法读取模型的回答，“{{label:health.coverage}}”会把“{{label:health.sectionControl}}”显示为“{{label:health.coverageSkipped}}”。

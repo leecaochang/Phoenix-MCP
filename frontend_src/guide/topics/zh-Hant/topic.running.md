@@ -5,16 +5,16 @@ Phoenix 會向 Home Assistant 新增一些內容，幫助你觀察它並圍繞�
 
 ## 每個金鑰的感測器 {#sensors}
 
-每個有效的存取金鑰都會在 Home Assistant 中顯示為一個名為 "Phoenix MCP Access key" 後接金鑰名稱的裝置。它有六個診斷感測器：
+每個有效的存取金鑰都會在 Home Assistant 中顯示為一個裝置，名稱為 "Phoenix MCP Access key:" 後接金鑰名稱。它有六個診斷感測器：
 
-- **Status**：有效、已過期或已撤銷。
-- **Request Count**：金鑰已執行的操作數，來自任何應用程式或 Phoenix 介面。
-- **Denied Count**：被權限拒絕存取，或鎖定不存在實體的操作數。
-- **Rate Limit Hits**：因速率限制被拒絕的請求數。
-- **Last Access**：來自外部應用程式的最後一個請求，精確到分鐘。Agent Chat、語音、AI 任務和 Assist 不會改變它。
-- **Expires In**：金鑰過期前的天數，永遠不過期時為未知。
+- Status：金鑰可用時顯示為有效。金鑰過期或你撤銷它時，Phoenix 會移除它的感測器，因此請用[事件](guide:#events)作出反應。
+- Request count：用該金鑰發出的請求數，來自任何應用程式或 Phoenix 本身。
+- Denied count：被權限拒絕存取，或鎖定不存在實體的操作數。
+- Rate limit hits：因速率限制被拒絕的請求數。
+- Last access：來自外部應用程式的最後一個請求，精確到分鐘。{{label:agentchat.title}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和 Assist 不會改變它。
+- Expires in：金鑰過期前的天數，永遠不過期時為未知。
 
-每個感測器的實體 ID 是 `sensor.phoenix_mcp_access_key_`，然後是金鑰名稱和感測器名稱。對於名為 `my_access_key` 的金鑰，在英語環境下：
+每個感測器的實體 ID 是 `sensor.phoenix_mcp_access_key_`，然後是金鑰名稱和感測器名稱。無論你使用什麼語言，這些 ID 都保持英文。對於名為 `my_access_key` 的金鑰，它們是：
 
 ```text
 sensor.phoenix_mcp_access_key_my_access_key_status
@@ -49,7 +49,7 @@ Phoenix 會在 Home Assistant 的事件匯流排上觸發這些事件。將它�
 - `phoenix_mcp_approval_claimed`：已核准的請求開始執行（`claimed` 為 true），或在啟動失敗後被釋放（`claimed` 為 false）。資料：`approval_id`、`claimed`、`timestamp`。
 - `phoenix_mcp_config_changed`：{{label:shell.tabChanges}}中記錄了一次變更。資料：`resource_type`、`resource_id`、`action`。
 
-`status` 為 approved 表示你核准了它，而不是操作成功。安全副本審核使用存取金鑰 ID `__configuration_recovery__`。
+`status` 為 approved 表示你核准了它，而不是操作成功。設定復原審核使用存取金鑰 ID `__configuration_recovery__`。
 
 若要取得開啟請求的手機通知，請使用如下自動化，把其中 `notify.mobile_app_your_device` 替換為你手機的 notify 操作。條件會確保連結確實指向此請求的審核頁面。
 
@@ -81,7 +81,7 @@ mode: queued
 
 ### MESA {#mesa-events}
 
-- `phoenix_mcp_mesa_blocked`：MESA 拒絕了某個實體，每個實體一次。資料：`access_key_id`、`access_key_name`、`entity_id`、`rule_applied`、`timestamp`。
+- `phoenix_mcp_mesa_blocked`：MESA 拒絕了對某個實體的操作，一次呼叫中每個被拒絕的實體觸發一次。資料：`access_key_id`、`access_key_name`、`entity_id`、`rule_applied`、`timestamp`。
 - `phoenix_mcp_mesa_lease_expired`：MESA 租約結束。資料：`lease_id`、`entities`、`reason`、`timestamp`。原因為 `natural_expiry`、`early_release` 或 `session_terminated`。
 
 ## 通知 {#notifications}
@@ -95,7 +95,7 @@ Phoenix 可以顯示 Home Assistant 通知，自動化也可以關閉它們：
 
 Phoenix 會把資料儲存在 Home Assistant 的 `.storage` 資料夾中，檔名以 `phoenix_mcp` 開頭。它們儲存存取金鑰、設定、AI 提供者帳戶、OAuth 登入、MESA 策略、稽核日誌、對話記錄、變更歷史、安全副本和路由統計。
 
-健康檢查也在這裡儲存它的結果、設定、排除項目、已忽略的發現、{{label:health.placesTitle}}，以及目前有效的健康檢查存取。安全檢查下載的位置資料則放在設定資料夾中的 `.cache/phoenix_mcp` 裡。
+{{label:settings.healthLabel}}也在這裡儲存它的結果、設定、排除項目、已忽略的發現、{{label:health.placesTitle}}，以及目前有效的健康檢查存取。安全檢查下載的位置資料則放在設定資料夾中的 `.cache/phoenix_mcp` 裡。
 
 Home Assistant 備份會包含這些 `.storage` 檔案，因此請把備份視為機密。
 

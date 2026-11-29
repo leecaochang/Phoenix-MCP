@@ -9,7 +9,7 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import { useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { api, setHass } from "../api";
-import { loadTranslations, registerLanguageRoot, resolveLanguage, syncTranslations } from "../i18n";
+import { loadTranslations, registerLanguageRoot, resolveLanguage, syncTranslations, t } from "../i18n";
 import { AgentCliWindow, focusAgentCliPopup } from "../components/AgentCliWindow";
 import type { AgentCliInstance, AccessKeyRecord } from "../types";
 import { JS_BUILD } from "../version";
@@ -57,6 +57,8 @@ function Boot({
 }) {
   const [data, setData] = useState<BootData | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  // Why the first load failed; a failed later one keeps what the window already shows.
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -67,9 +69,11 @@ function Boot({
           onClose();
           return;
         }
+        setLoadError("");
         setData({ accessKeys, instances: prov.instances, memoryChars: settings.agentcli_memory_chars });
       })
-      .catch(() => { if (!cancelled) onClose(); });  // can't load (e.g. kill switch) -> close
+      // A restart or a dropped connection is often over a moment later, so the window stays.
+      .catch((e) => { if (!cancelled) setLoadError(e instanceof Error && e.message ? e.message : t("agentchat.requestFailed")); });
     return () => { cancelled = true; };
   }, [reloadKey, onClose]);
 
@@ -99,7 +103,19 @@ function Boot({
     };
   }, []);
 
-  if (!data) return null;  // brief; the window appears once its data has loaded
+  if (!data) {
+    // Brief: the window appears once its data has loaded, or says why it could not.
+    if (!loadError) return null;
+    return (
+      <div className="card" style={{ position: "fixed", top: 72, right: 16, maxWidth: 360, pointerEvents: "auto" }}>
+        <p className="banner banner-error" role="alert">{loadError}</p>
+        <button type="button" className="btn btn-outline" onClick={() => { setLoadError(""); setReloadKey((k) => k + 1); }}>
+          {t("conversations.retry")}
+        </button>
+        <button type="button" className="btn btn-text" onClick={onClose}>{t("common.close")}</button>
+      </div>
+    );
+  }
   return (
     <AgentCliWindow
       accessKeys={data.accessKeys}

@@ -1,7 +1,7 @@
 ---
 { "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["diff", "compare", "decide"], "sectionKeywords": { "health-plan": ["plan", "Health Checkup", "several fixes", "tick"], "reject": ["reason", "deny request"], "change": ["before", "after", "preview", "code editor", "side by side", "used by", "relationships", "delete"] }, "covers": ["frontend_src/views/ApprovalsView.tsx", "frontend_src/components/ApprovalChange.tsx", "frontend_src/components/ActionPreview.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/approvals.py", "frontend_src/components/DashboardPreview.tsx", "frontend_src/utils/approval_reason.ts", "frontend_src/utils/approval_reason_draft.ts", "frontend_src/utils/approval_summary.ts", "frontend_src/utils/approval_text.ts", "frontend_src/utils.ts"] }
 ---
-Shows what the selected request would change, so you can decide. A decided request stays in {{label:workspace.review}}, with its outcome.
+See what the selected request would change, so you can decide. A decided request stays in {{label:workspace.review}}, with its outcome.
 
 ## Time left {#context}
 
@@ -9,7 +9,7 @@ The line under the title shows the request's status, its access key, and for a p
 
 ## {{label:approvals.approve}} {#approve}
 
-Runs the request, straight away and without asking again. Phoenix first checks it's still allowed: the key must still be active, its capability not set to Deny, and the kill switch off. Otherwise the request closes without running.
+Runs the request, straight away and without asking again. Phoenix first checks that the key and sign-in behind the request are still valid. It also checks that the capability isn't set to {{label:caps.modeDeny}} and the kill switch is off. Otherwise the request closes without running.
 
 If the action fails, the request ends as failed and isn't offered again. If you still want the change, ask the agent to try again.
 
@@ -17,15 +17,15 @@ Related: [What happens when you approve](guide:topic.approvalLifecycle#approve)
 
 ## {{label:approvals.reject}} {#reject}
 
-Refuses the request. **{{label:approvals.reject}}** opens a box for an optional reason. The agent receives it and can adjust its next proposal. Press Enter or select **{{label:approvals.confirmReject}}** to reject, or **{{label:approvals.cancelReject}}** to back out.
+Refuses the request. A box opens for an optional reason, which the agent receives and can use to adjust its next proposal. Press Enter or select **{{label:approvals.confirmReject}}** to reject, or **{{label:approvals.cancelReject}}** to back out.
 
-The reason you're typing is shared with Agent Chat's {{label:agentchat.reject}} button.
+If you select {{label:agentchat.reject}} in {{label:agentchat.title}} for this request, it sends the reason you've typed here.
 
 ## A Health plan {#health-plan}
 
 When the Health agent proposes several fixes in one answer, {{label:workspace.review}} shows them together as a plan, each with a tick box.
 
-Untick any fix you don't want, then select **{{label:approvals.planApproveName}}**. The ticked fixes run one after another, and one that fails doesn't stop the rest. The unticked ones are rejected with the reason "{{label:approvals.planLeftOut}}"
+Clear the box of any fix you don't want, then select **{{label:approvals.planApproveName}}**. The selected fixes run one after another, and one that fails doesn't stop the rest. Phoenix rejects the fixes you cleared, with the reason "{{label:approvals.planLeftOut}}".
 
 Some fixes never join a plan, such as a firmware update or a restart. Each waits as a request of its own.
 
@@ -33,17 +33,17 @@ Some fixes never join a plan, such as a firmware update or a restart. Each waits
 
 How the change is shown depends on what the request does:
 
-- Configuration and YAML: **{{label:common.before}}** and **{{label:common.after}}** side by side. Switch between **{{label:changes.lineViewShort}}** and **{{label:changes.codeEditorShort}}**, or stack the two sides.
+- Configuration and YAML: {{label:common.before}} and {{label:common.after}} side by side. Switch between **{{label:changes.lineViewShort}}** and **{{label:changes.codeEditorShort}}**, or stack the two sides.
 - Dashboards, cards, and the Energy dashboard: **{{label:common.diff}}** or **{{label:common.preview}}**, which draws the result. Each request opens on **{{label:common.diff}}**. The preview runs the cards with your access, so choose it only for a change you trust.
 - Actions on devices: the action, its targets, and what MESA allows, holds, or blocks.
-- Deletes, renames, helpers, integrations, and other system actions: why the request needs your approval, what happens, what uses the item, and which Phoenix settings name it. Unfold **{{label:approvals.previewAllDetails}}** at the bottom to see everything.
+- Deletes, renames, helpers, integrations, and other system actions: why the request needs your approval, what happens, what uses the item, and which Phoenix settings refer to it. Unfold **{{label:approvals.previewAllDetails}}** to see everything.
 - One registry change on many entities: each entity with its own before and after, and what MESA says about it. When you approve, Phoenix checks each entity again and skips any that no longer pass.
 - Removing to-do items: each item with its status, and a warning that removal is permanent.
 
-Phoenix first tries any new templates in a dashboard change. If one crashes, takes too long, or goes over a limit, the change never reaches you. The preview never runs a template: a card with one shows as its text.
+Before a dashboard change reaches you, Phoenix tests its new templates. If one crashes, takes too long, or goes over a limit, the change never reaches you. The preview never draws a card that contains a Jinja template, and shows its configuration as text instead.
 
-Phoenix keeps your other view choices in this browser. Changes uses them too.
+Phoenix remembers your choice of {{label:changes.codeEditorShort}} or {{label:changes.lineViewShort}}, and of stacked sides, in this browser. {{label:shell.tabChanges}} uses the same choices.
 
 ## Stepping through requests {#step}
 
-**{{label:workspace.previousRecord}}** and **{{label:workspace.nextRecord}}** move through the list without leaving Review.
+Use **{{label:workspace.previousRecord}}** and **{{label:workspace.nextRecord}}** to move through the list without leaving {{label:workspace.review}}.

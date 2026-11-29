@@ -16,16 +16,18 @@ MESA 是一項開放規範。Phoenix 內建了它的參考實作 mesa-core，你
 - **{{label:mesa.scopeLabelIntegration}}**：建立該實體的整合，例如 hue。
 - **{{label:mesa.scopeLabelDomain}}**：同一類型的所有實體，例如所有門鎖。
 
-除主裝置外，你可以在 **{{label:workspace.profileEditor}}** 中為所有這些對象新增策略；主裝置是從其組成部分看的一個裝置策略。
+在{{label:workspace.profileEditor}}中為這些層級新增策略。對於{{label:mesa.scopeLabelParentDevice}}，請改為給較大的裝置新增{{label:mesa.scopeLabelDevice}}策略，它的組成部分會沿用該策略。
 
 ## 策略如何組合 {#combining}
 
 MESA 依欄位組合策略，而不是依策略整體組合。
 
-- **控制模式**：任一層級設定的最嚴格模式勝出。具體策略不能放寬更廣泛的策略，因此{{label:mesa.modeProhibited}}的門鎖域下的{{label:mesa.modeAutonomous}}門鎖實體仍為{{label:mesa.modeProhibited}}。實體覆蓋是唯一的例外。
-- **隱私級別**：最嚴格的層級勝出，方式相同。
-- **觸發自動化**：任一層級為可能則勝出。否則最具體的層級勝出。
-- **其他所有項目**：最具體的層級勝出，但由人寫入或確認的值，或由裝置製造商寫入的值，優先於任何層級推斷出的值。
+- {{label:mesa.fieldControlMode}}：任一層級設定的最嚴格模式勝出。具體策略不能放寬更廣泛的策略，因此{{label:mesa.modeProhibited}}的門鎖域下的{{label:mesa.modeAutonomous}}門鎖實體仍為{{label:mesa.modeProhibited}}。實體覆蓋是唯一的例外。
+- {{label:mesa.fieldPrivacyLevel}}：最嚴格的層級勝出，方式相同。
+- {{label:mesa.fieldTriggersAutomations}}：只要任一層級設為{{label:mesa.trigLikely}}，就以它為準，只有匯入的實體覆蓋可以解除。否則最具體的層級勝出。
+- 其他所有項目：最具體的層級勝出。
+
+對於{{label:mesa.fieldTriggersAutomations}}和其他所有項目，先看值由誰設定。由人或裝置製造商寫入的值，或經人確認的值，優先於未經確認的值，例如 AI 的推測。
 
 放寬控制模式的唯一方式是附書面原因的實體覆蓋，它可以將{{label:mesa.modeConfirm}}改為{{label:mesa.modeAutonomous}}，但絕不會放寬{{label:mesa.modeProhibited}}或{{label:mesa.modeReadOnly}}。{{label:workspace.profileEditor}}無法設定它。它只能透過匯入出現。
 
@@ -49,7 +51,7 @@ MESA 依欄位組合策略，而不是依策略整體組合。
 
 自訂整合可以在其資料夾中附帶自己的策略，即 `mesa_profile.json` 檔案。Phoenix MCP 每次啟動時都會把該檔案新增為這個整合的策略，不會先詢問你。
 
-這樣的策略可以放寬基線，但{{label:mesa.modeProhibited}}或{{label:mesa.modeReadOnly}}基線除外。如果某個整合把它的開關標記為{{label:mesa.modeAutonomous}}，這些開關就會變為{{label:mesa.modeAutonomous}}，但它的門鎖仍為{{label:mesa.modeProhibited}}。在[生效值解析](guide:window.mesaEditor#effective-resolution)中，這些值的 **{{label:mesa.colOrigin}}** 顯示為 developer。
+這樣的策略可以放寬基線，但{{label:mesa.modeProhibited}}或{{label:mesa.modeReadOnly}}基線除外。例如，如果某個整合的檔案設定了{{label:mesa.modeAutonomous}}，它的開關會變為{{label:mesa.modeAutonomous}}，但它的門鎖仍為{{label:mesa.modeProhibited}}。在[{{label:mesa.effectiveResolution}}](guide:window.mesaEditor#effective-resolution)中，這些值的{{label:mesa.colOrigin}}顯示為 `developer`。
 
 若要覆寫它，請為該整合儲存你自己的策略。之後 Phoenix MCP 會保留你的策略，並略過該整合的檔案。
 
@@ -63,7 +65,7 @@ MESA 的行為取決於[設定](guide:window.settingsSafety#mesa-mode)中的 **{
 
 相關：[核准如何運作](guide:topic.approvalLifecycle)
 
-設為 **{{label:mesa.modeEnforced}}** 的策略，在設定為{{label:settings.mesaModeAdvisory}}時仍會強制執行。設定為{{label:settings.mesaModeOff}}時，不會強制執行任何內容。
+設為{{label:mesa.modeEnforced}}的策略，在設定為{{label:settings.mesaModeAdvisory}}時仍會強制執行，但設定為{{label:settings.mesaModeOff}}時不會。
 
 當一個操作針對多個實體時，MESA 會去掉被阻止的實體，操作在其餘實體上執行。警告或阻止會連同原因一起告知智慧體。
 
@@ -71,9 +73,9 @@ MESA 的行為取決於[設定](guide:window.settingsSafety#mesa-mode)中的 **{
 
 ## 隱私 {#privacy}
 
-**{{label:mesa.privRestricted}}** 隱私級別會讓{{label:mesa.modeAutonomous}}實體需要確認。人員始終至少為 **{{label:mesa.privSensitive}}**。
+{{label:mesa.privRestricted}}隱私級別會讓{{label:mesa.modeAutonomous}}實體需要確認。人員始終至少為{{label:mesa.privSensitive}}。
 
-匯入的策略還可以拒絕對某些角色的存取。這種拒絕存取會在除{{label:settings.mesaModeOff}}之外的每種模式下阻止操作，包括攝影機影像。
+匯入的策略還可以拒絕對某些角色的存取。在除{{label:settings.mesaModeOff}}之外的每種模式下，這種拒絕存取都會阻止操作，也會阻止讀取攝影機和影像實體的圖片。
 
 ## MESA 涵蓋什麼 {#coverage}
 
@@ -96,7 +98,7 @@ Phoenix 無法確定名稱來自套件或替換變數的檔案，以及 Device B
 - 備份、重新啟動、YAML 重新載入和日誌層級。
 - ESPHome 建置，以及向新裝置開放 Zigbee 網路。
 
-讀取狀態不會被檢查，攝影機影像除外。自動化和腳本在 Home Assistant 內部執行，因此它們的操作不會被再次檢查。若要控制智慧體何時啟動自動化或腳本，請為它們設定自己的策略。
+MESA 不檢查狀態讀取，但會檢查對攝影機和影像實體圖片的讀取。自動化和腳本在 Home Assistant 內部執行，因此它們的操作不會被再次檢查。若要控制智慧體何時啟動自動化或腳本，請為它們設定自己的策略。
 
 ## 重新命名和移動 {#renames}
 

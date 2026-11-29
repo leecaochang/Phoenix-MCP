@@ -18,6 +18,7 @@ import { api } from "../api";
 import { syncCardCatalog } from "../utils/card_harvest";
 import { registerAgentChatShortcut } from "../utils/agentchat_shortcut";
 import { onConnectionChange } from "../utils/connection";
+import { useNewestAnswer } from "../utils/latest_request";
 import { t } from "../i18n";
 import type { WorkspaceId } from "./storage";
 import { APPROVALS_SCOPES, type ApprovalsScope } from "./approvals";
@@ -321,23 +322,28 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
   }, [approvalsTab]);
 
   // `quiet` reads the list again behind the one shown: a failure keeps what is shown, for the next update to retry.
+  // Reads start from several places; an answer older than one already applied is dropped.
+  const beginKeysRead = useNewestAnswer();
   const loadAccessKeys = useCallback(async (quiet: boolean) => {
+    const isNewest = beginKeysRead();
     if (!quiet) {
       setLoadingAccessKeys(true);
       setAccessKeysError(null);
     }
     try {
       const data = await api.listAccessKeys();
+      if (!isNewest()) return;
       setAccessKeys(data);
       setAccessKeysLoaded(true);
       setAccessKeysError(null);
     } catch (e: unknown) {
+      if (!isNewest()) return;
       setAgentCliListFailed(true);
       if (!quiet) setAccessKeysError(e instanceof Error ? e.message : t("shell.loadAccessKeysFailed"));
     } finally {
       if (!quiet) setLoadingAccessKeys(false);
     }
-  }, []);
+  }, [beginKeysRead]);
   const refreshAccessKeys = useCallback(() => loadAccessKeys(false), [loadAccessKeys]);
   const updateAccessKeys = useCallback(() => loadAccessKeys(true), [loadAccessKeys]);
 
@@ -524,19 +530,29 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
     void loadSettings();
   }, [loadSettings, refreshAccessKeys]);
 
+  // A screen reader hears of a request that arrives while the panel is open; the count read first is not one.
+  const [arrival, setArrival] = useState("");
+  const waitingRef = useRef<number | null>(null);
+  const beginPendingRead = useNewestAnswer();
   const refreshPendingCount = useCallback(async () => {
+    const isNewest = beginPendingRead();
     try {
       const resp = await api.listApprovals({ status: "pending", limit: 1 });
+      if (!isNewest()) return;
       // A request approved and still running (a Zigbee mesh scan takes minutes) waits on no one.
       const waiting = Math.max(0, resp.total - (resp.in_progress ?? 0));
       setPendingCount(waiting);
+      const before = waitingRef.current;
+      waitingRef.current = waiting;
+      if (before !== null && waiting > before) setArrival(t("shell.approvalsTabAria", { count: waiting }));
+      else if (before !== null && waiting < before) setArrival("");
       // Seed the baseline on the very first successful fetch so a reload with
       // History persisted and an already-nonzero count never looks like a rise.
       if (lastSeenPendingCountRef.current === null) lastSeenPendingCountRef.current = waiting;
     } catch {
       // Silent failure: badge just won't update. Don't surface in UI.
     }
-  }, []);
+  }, [beginPendingRead]);
 
   useEffect(() => {
     void refreshPendingCount();
@@ -643,5 +659,11 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
     openAgentCli, keepAgentCliOpen, closeAgentCli, agentCliOpen, agentCliKey, agentCliSummon, agentCliFocus, agentCliInstances,
     agentCliListsLoaded: accessKeysLoaded && agentCliInstancesLoaded, agentCliListFailed, globalChatReady,
   };
-  return <PanelDataContext.Provider value={value}>{children}</PanelDataContext.Provider>;
+  return (
+    <PanelDataContext.Provider value={value}>
+      {children}
+      {/* Mounted before it has anything to say, so what it says later is announced. */}
+      <span className="sr-only" aria-live="polite" aria-atomic="true" data-approval-arrival="">{arrival}</span>
+    </PanelDataContext.Provider>
+  );
 }

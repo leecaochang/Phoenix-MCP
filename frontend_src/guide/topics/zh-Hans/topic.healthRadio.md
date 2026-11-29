@@ -19,7 +19,7 @@ ZHA 通常会保存自己的网状网络地图，但 Zigbee2MQTT 不会。使用
 
 如果消息积压等待 MQTT 代理，Home Assistant 看到的变化就会延迟。请检查 MQTT 代理。
 
-使用 Zigbee2MQTT 时，每次扫描还会询问协调器已失去跟踪哪些路由器。这样的路由器在 Home Assistant 中可能看起来正常，实际上却不转发任何内容。请在 Zigbee2MQTT 中重新配置它，或重新配对。有些适配器无法回答，对于这些适配器，这项检查会在 {{label:health.coverage}} 下计为未检查。
+使用 Zigbee2MQTT 时，每次扫描还会询问协调器已失去跟踪哪些路由器。这样的路由器在 Home Assistant 中可能看起来正常，实际上却不转发任何内容。请在 Zigbee2MQTT 中重新配置它，或重新配对。有些适配器无法回答，对于这些适配器，这项检查会在 {{label:health.coverage}} 下计为{{label:health.coverageNotCheckedLabel}}。
 
 ## Thread 和 Matter {#thread-and-matter}
 
@@ -39,7 +39,7 @@ Phoenix 根据 Z-Wave JS 在日常通信中记录的信息生成 Z-Wave 发现�
 
 断线设备是 Z-Wave JS 无法连接的设备。请检查它的电源，然后在 Home Assistant 的设备页面上 ping 它。
 
-如果设备断线达 14 天，发现会显示 **{{label:health.removeFailed}}**。只有在你准备好重新配对该设备时，才选择它并批准请求。
+如果 Z-Wave JS 已有 14 天没有收到某个断线设备的消息，发现会显示 **{{label:health.removeFailed}}**。只有在你准备好重新配对该设备时，才选择该按钮并批准请求。
 
 如果多个设备通过同一个设备传递消息，发现会列出该设备断线时会失去路由的设备。请在它附近再添加一个市电供电的 Z-Wave 设备。如果多个设备因为它们所经过的设备断线而断线，Phoenix 会在该设备上用一个发现报告它们。
 

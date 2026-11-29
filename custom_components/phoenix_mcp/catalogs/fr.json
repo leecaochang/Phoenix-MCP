@@ -39,8 +39,9 @@
       "approve": "Approuver",
       "approveFailed": "Échec de l'approbation.",
       "approveSelected": "Approuver les {count} éléments sélectionnés",
+      "approveSelectedLabel": "Approuver la sélection",
       "batchApplied": "{count} approuvés.",
-      "batchRemaining": "{count} restent en attente.",
+      "batchRemaining": "{count} en attente.",
       "batchStopped": "Arrêté à {tool} : {reason}",
       "detailTabArgs": "Arguments",
       "detailTabResult": "Résultat",
@@ -195,8 +196,8 @@
         "other": "Plan de santé : {count} correctifs"
       },
       "planIntro": "Ces correctifs viennent d'une seule demande du bilan de santé. Décochez ceux que vous ne voulez pas : les cochés sont exécutés, les autres refusés.",
-      "planApprove": "Approuver les cochés ({count})",
-      "planApproveName": "Approuver les cochés",
+      "planApprove": "Approuver la sélection ({count})",
+      "planApproveName": "Approuver la sélection",
       "planLeftOut": "Exclu du plan de santé.",
       "batchFailedEach": "Non appliqués : {count}. Premier motif : {reason}",
       "previewDevicesHeading": "Appareils ({count})"
@@ -326,7 +327,7 @@
         "label": "Configuration YAML",
         "description": "Lire vos fichiers de configuration YAML et recharger les domaines YAML. Les valeurs dont le nom évoque un secret sont masquées, mais un mot de passe sous un nom ordinaire reste visible ; utilisez secrets.yaml."
       },
-      "noBuilder": "Module complémentaire Device Builder non détecté",
+      "noBuilder": "Application Device Builder non détectée",
       "noEsphome": "ESPHome non détecté",
       "tierRead": "Lectures",
       "tierEveryday": "Actions quotidiennes",
@@ -341,7 +342,7 @@
       "modeDescConfirm": "Chaque modification vous attend dans Approbations avant de s’exécuter. Les lectures s’exécutent sans demander.",
       "updateFailed": "Échec de la mise à jour de la capacité.",
       "passThroughNotice": "<strong>La transmission directe est activée.</strong> Lecture de la configuration, Rendu de modèles, Recherche et découverte, Lecture du registre, Traces d'automatisation, Diagnostic, Diffusion et Données de réponse d'action sont traités comme Autoriser. Toutes les autres capacités utilisent leur réglage ci-dessous.",
-      "esphomeBadgeTitle": "Sans le module complémentaire Device Builder, les outils ESPHome qui valident, compilent, flashent ou inspectent les appareils restent masqués pour cette clé d’accès. Avec l'intégration ESPHome, la lecture et la recherche dans le YAML des appareils fonctionnent toujours. La capacité peut néanmoins être définie dès maintenant.",
+      "esphomeBadgeTitle": "Sans l’application Device Builder, les outils ESPHome qui valident, compilent, flashent ou inspectent les appareils restent masqués pour cette clé d’accès. Avec l'intégration ESPHome, la lecture et la recherche dans le YAML des appareils fonctionnent toujours. La capacité peut néanmoins être définie dès maintenant.",
       "confirmUnavailable": "Cette capacité ne peut pas nécessiter d'approbation.",
       "cap_calendar_write": {
         "label": "Écriture du calendrier",
@@ -372,7 +373,7 @@
       },
       "home_admin": {
         "label": "Administrateur du foyer",
-        "description": "Gère la plus grande partie de la maison. Les redémarrages, la configuration YAML ainsi que serrures, alarmes, volets et vannes nécessitent une approbation."
+        "description": "Gère la plus grande partie de la maison. Les redémarrages, les modifications YAML ainsi que serrures, alarmes, volets et vannes nécessitent une approbation."
       },
       "maintenance": {
         "label": "Maintenance / sauvegardes",
@@ -385,7 +386,7 @@
       "noEsphome": "ESPHome n'a pas été détecté sur ce système",
       "power_user": {
         "label": "Utilisateur avancé",
-        "description": "Gère librement automatisations, scripts, scènes et entrées. Les intégrations, tableaux de bord, serrures, alarmes, volets et vannes nécessitent une approbation."
+        "description": "Gère librement automatisations, scripts, scènes et entrées, et redémarre Home Assistant sans demander. Les intégrations, tableaux de bord, serrures, alarmes, volets et vannes nécessitent une approbation."
       },
       "read_only": {
         "label": "Observateur en lecture seule",
@@ -827,7 +828,7 @@
       "outcomeCancelled": "Annulé",
       "outcomeUnknown": "Résultat inconnu",
       "outcomeAllowedHelp": "Exécuté.",
-      "outcomeDeniedHelp": "Refusé par les autorisations ou MESA, ou une approbation rejetée, expirée ou annulée.",
+      "outcomeDeniedHelp": "Refusé par les autorisations ou MESA, ou une approbation rejetée, expirée, annulée ou échouée.",
       "outcomeInvalidRequestHelp": "Mal formée, ou une modification que Phoenix n’a pas pu confirmer et qui a pu aboutir.",
       "outcomeNotFoundHelp": "Désignait quelque chose qui n’existe pas.",
       "outcomeNotImplementedHelp": "Demandait quelque chose que Phoenix ne fait pas.",
@@ -1434,7 +1435,7 @@
       "flushIntervalLabel": "Intervalle de vidage du journal d'audit",
       "infoGithubLink": "Dépôt GitHub",
       "infoJsBuildLabel": "Build JS :",
-      "infoMinHaLabel": "Version HA minimale :",
+      "infoMinHaLabel": "Version minimale de Home Assistant :",
       "infoStorageNote": "Les données de Phoenix MCP, clés d’API des fournisseurs comprises, figurent dans les sauvegardes de Home Assistant.",
       "infoVersionLabel": "Version de Phoenix MCP :",
       "injectHelp": "Ajoutez des boutons de profil MESA aux pages d’entité, d’appareil, de pièce et d’intégration de Home Assistant. Désactivé par défaut.",
@@ -1516,7 +1517,7 @@
       "styleWarmHelp": "Amical et personnel : s’adresse à vous, prend acte de la demande et termine par un mot gentil.",
       "themeAuto": "Automatique",
       "themeDark": "Sombre",
-      "themeHelp": "Choisissez l’apparence du panneau dans ce navigateur. Automatique suit le mode clair ou sombre de Home Assistant.",
+      "themeHelp": "Choisissez l’apparence de Phoenix dans ce navigateur. Automatique suit le mode clair ou sombre de Home Assistant.",
       "themeLabel": "Thème",
       "themeLight": "Clair",
       "colorThemeLabel": "Thème de couleurs",
@@ -1662,7 +1663,7 @@
       "wipeSubmitHelp": "Supprimez les données activées ci-dessus, après avoir saisi WIPE pour confirmer.",
       "privacySectionHelp": "Affichez ou masquez si les journaux enregistrent les ID d’entité et les adresses IP des appelants.",
       "haNotificationsHelp": "Affichez ou masquez quand Phoenix MCP vous envoie une notification Home Assistant.",
-      "aboutHelp": "Affichez ou masquez les numéros de version et l’endroit où Phoenix MCP conserve ses données.",
+      "aboutHelp": "Affichez ou masquez les numéros de version et le lien GitHub.",
       "githubHelp": "Ouvrez le code source et le suivi des problèmes de Phoenix MCP sur GitHub dans un nouvel onglet.",
       "showSecret": "Afficher la clé",
       "aiDecisionsHeading": "Décisions",
@@ -1700,7 +1701,7 @@
       "styleNoirDetectiveHelp": "Un détective privé des années 1940, revenu de tout, aux répliques sombres. Réponses en anglais uniquement.",
       "mesaModeAdvisoryHelp": "La plupart des règles ne font qu’avertir. Règles de confidentialité, appareils en lecture seule et profils appliqués bloquent toujours.",
       "mesaModeEnforcedHelp": "Les actions interdites sont bloquées, et celles qui exigent une confirmation attendent votre approbation.",
-      "mesaModeOffHelp": "MESA est ignoré, et toute action est autorisée.",
+      "mesaModeOffHelp": "MESA ne vérifie rien. Les autorisations et capacités de la clé s’appliquent toujours.",
       "toolLoadingAutoHelp": "Charge les outils par parties quand la clé d’accès en a environ 75 ou plus, sinon les envoie tous.",
       "toolLoadingAlwaysHelp": "Charge les outils par parties, quel que soit leur nombre.",
       "toolLoadingNeverHelp": "Envoie tous les outils, sauf aux fournisseurs qui n’en acceptent que 128.",
@@ -1905,6 +1906,7 @@
       "healthEnded": "L'accès au bilan de santé a pris fin, donc ce chat a quitté le bilan de santé.",
       "healthCheckup": "Bilan de santé",
       "healthLeaveHelp": "Quittez le bilan de santé et revenez à la clé d'accès, au compte et au modèle propres à ce chat. L'accès santé continue.",
+      "healthCheckFailed": "Impossible de vérifier votre accès santé, donc rien n'a été envoyé. Réessayez.",
       "healthSaveFailed": "Impossible d'enregistrer ce modèle dans les Paramètres de santé.",
       "healthKeyHint": "Le mode santé utilise votre accès santé. Sélectionnez {leave} pour réutiliser l'une de vos clés d'accès."
     },
@@ -2288,8 +2290,8 @@
       "providerNamedHttpStatus": "{provider} a renvoyé le code HTTP {status}.",
       "providerSettingsInvalid": "Paramètres de connexion du fournisseur invalides.",
       "providerUnreachable": "Impossible de joindre le fournisseur : {detail}",
-      "providerOllamaUnreachable": "Impossible de joindre Ollama à {url}.\n({detail})\n\nPhoenix MCP se connecte depuis le serveur Home Assistant, et non depuis votre navigateur. Ollama doit donc être joignable depuis cet hôte :\n- Ollama est en cours d'exécution et lié à une interface joignable (OLLAMA_HOST=0.0.0.0).\n- Le pare-feu autorise le port d'Ollama (11434 par défaut).\n- Ici, « localhost » désigne le serveur HA, et non votre PC.",
-      "providerLocalServerUnreachable": "Impossible de joindre le serveur à {url}.\n({detail})\n\nPhoenix MCP se connecte depuis le serveur Home Assistant, et non depuis votre navigateur. Le serveur doit donc être joignable depuis cet hôte :\n- Le serveur est en cours d'exécution et écoute sur une adresse joignable, pas seulement sur 127.0.0.1.\n- Le pare-feu autorise le port du serveur.\n- Ici, « localhost » désigne le serveur HA, et non votre PC.",
+      "providerOllamaUnreachable": "Impossible de joindre Ollama à {url}.\n({detail})\n\nPhoenix MCP se connecte depuis le serveur Home Assistant, et non depuis votre navigateur. Ollama doit donc être joignable depuis cet hôte :\n- Ollama est en cours d'exécution et lié à une interface joignable (OLLAMA_HOST=0.0.0.0).\n- Le pare-feu autorise le port d'Ollama (11434 par défaut).\n- Ici, « localhost » désigne le serveur Home Assistant, et non votre PC.",
+      "providerLocalServerUnreachable": "Impossible de joindre le serveur à {url}.\n({detail})\n\nPhoenix MCP se connecte depuis le serveur Home Assistant, et non depuis votre navigateur. Le serveur doit donc être joignable depuis cet hôte :\n- Le serveur est en cours d'exécution et écoute sur une adresse joignable, pas seulement sur 127.0.0.1.\n- Le pare-feu autorise le port du serveur.\n- Ici, « localhost » désigne le serveur Home Assistant, et non votre PC.",
       "providerOllamaCloudUnreachable": "Impossible de joindre Ollama Cloud à {url}. ({detail})",
       "providerFireworksInactive": "Fireworks indique que ce compte n'est pas actif pour l'inférence via l'API. Vérifiez l'état du compte et confirmez que la facturation ou les crédits d'essai gratuit sont activés.",
       "providerQwenWrongEndpoint": "Qwen a renvoyé le code HTTP 404. Phoenix utilise le point de terminaison Chat Completions compatible OpenAI ; saisissez cette URL de base, et non l'URL /apps/anthropic compatible Anthropic.",
@@ -2370,8 +2372,8 @@
       "blueprint.edit.consumers.body": "Cela appliquera la modification de configuration proposée.",
       "blueprint.edit.consumers.title": "Remplacer le blueprint {domain} « {rel} » (à recharger : {count})",
       "blueprint.edit.title": "Remplacer le blueprint {domain} « {rel} »",
-      "call_service.body": "Cela exécutera l'action de service Home Assistant proposée.",
-      "call_service.mesa.body": "Cela exécutera l'action de service Home Assistant proposée.",
+      "call_service.body": "Cela exécutera l'action Home Assistant proposée.",
+      "call_service.mesa.body": "Cela exécutera l'action Home Assistant proposée.",
       "call_service.mesa.title": "Appeler {domain}/{service} (inclut la confirmation MESA)",
       "call_service.title": "Appeler {domain}/{service}",
       "config_entry.options.body": "Cela appliquera l'action proposée.",
@@ -2494,7 +2496,7 @@
       "integration.remove.title": "Supprimer l'intégration {label}",
       "integration.update.body": "Cela modifiera l'intégration {label} dans Home Assistant.",
       "integration.update.title": "Mettre à jour l'intégration {label}",
-      "mesa_service.body": "Cela exécutera l'action de service Home Assistant proposée.",
+      "mesa_service.body": "Cela exécutera l'action Home Assistant proposée.",
       "mesa_service.title": "Confirmation MESA pour {domain}.{service}",
       "named.editAutomation.title": "Modifier l'automatisation « {label} »",
       "named.kind.automation": "automatisation",
@@ -3555,6 +3557,7 @@
       "coverageFailed": "Échouée",
       "coverageChecked": "(vérifiés : {count})",
       "coverageNotChecked": "({count} non vérifié(s))",
+      "coverageNotCheckedLabel": "non vérifié",
       "resolvedCount": {
         "one": "{count} problème de la dernière analyse a disparu.",
         "other": "{count} problèmes de la dernière analyse ont disparu."
@@ -3595,7 +3598,7 @@
       "askAll": "Faire le suivi des {count}",
       "openInHa": "Voir dans Home Assistant",
       "viewAccessKey": "Voir la clé d'accès",
-      "toolOpenInHa": "Voir dans HA",
+      "toolOpenInHa": "Voir dans Home Assistant",
       "checkAgain": "Vérifier à nouveau",
       "ignore": "Ignorer",
       "ignoreUntilChanged": "Jusqu'à ce qu'il change",
@@ -4205,7 +4208,6 @@
       "evidenceBehindIt": "Appareils morts derrière lui",
       "evidenceRoutedThroughIt": "Appareils qui passent par lui",
       "evidenceLostShare": "Commandes perdues",
-      "percentValue": "{percent}%",
       "evidenceRouteFailed": "Un saut de sa route a échoué",
       "evidenceStage": "Étape de l'interrogation",
       "evidenceMessagesSent": "Messages envoyés",

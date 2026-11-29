@@ -49,6 +49,12 @@ describe("areaIdFromPath", () => {
     expect(areaIdFromPath("/config/areas/dashboard")).toBeNull();
     expect(areaIdFromPath("/config/entities")).toBeNull();
   });
+
+  it("names no target, rather than throwing, for a stray percent sign", () => {
+    expect(areaIdFromPath("/config/areas/area/%ZZ")).toBeNull();
+    expect(deviceIdFromPath("/config/devices/device/100%")).toBeNull();
+    expect(integrationDomainFromPath("/config/integrations/integration/%")).toBeNull();
+  });
 });
 
 describe("deviceIdFromPath", () => {

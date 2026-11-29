@@ -237,7 +237,7 @@ def _settings_windows() -> int:
 
 
 @pytest.mark.parametrize(("language", "pattern"), [
-    ("en", r"in (\w+) windows\."), ("zh-Hans", r"分布在(\S)个窗口中"), ("zh-Hant", r"分佈在(\S)個視窗中"),
+    ("en", r"has (\w+) windows of settings"), ("zh-Hans", r"分布在(\S)个窗口中"), ("zh-Hant", r"分佈在(\S)個視窗中"),
 ])
 def test_the_settings_page_counts_the_settings_windows(language, pattern):
     text = (GUIDE_TOPICS / language / "workspace.settings.md").read_text(encoding="utf-8")
@@ -260,16 +260,16 @@ def test_the_key_page_counts_every_capability_field(language, pattern):
 # Each statement of how much Health access a fix needs left, and the tools it speaks for.
 _MARGIN_CLAIMS = [
     ("topic.adminApiHealth.md", r"If less than (\d+) minutes of your Health access remain", None),
-    ("topic.adminApiHealth.md", r"maps the Zigbee mesh or the Matter network needs (\d+) minutes", ["scan_radio_network"]),
-    ("topic.adminApiHealth.md", r"offline reporting needs (\d+) minutes", ["enable_zigbee_availability"]),
-    ("topic.adminApiHealth.md", r"a fix from Repairs needs (\d+)\.", ["rebuild_zwave_routes", "remove_zwave_failed_node",
+    ("topic.adminApiHealth.md", r"Mapping the Zigbee mesh or the Matter network: (\d+) minutes", ["scan_radio_network"]),
+    ("topic.adminApiHealth.md", r"offline reporting: (\d+) minutes", ["enable_zigbee_availability"]),
+    ("topic.adminApiHealth.md", r"a fix from Repairs: (\d+) minutes", ["rebuild_zwave_routes", "remove_zwave_failed_node",
                                                                  "reinterview_radio_device", "fix_repair"]),
     ("topic.approvalLifecycle.md", r"less than (\w+) minutes of Health access left", None),
-    ("topic.approvalLifecycle.md", r"Mapping a Zigbee or Matter network needs (\d+) minutes", ["scan_radio_network"]),
-    ("topic.approvalLifecycle.md", r"offline reporting needs (\d+)\.", ["enable_zigbee_availability"]),
-    ("topic.approvalLifecycle.md", r"a fix from Repairs needs (\d+)\.", ["rebuild_zwave_routes", "remove_zwave_failed_node",
+    ("topic.approvalLifecycle.md", r"Mapping a Zigbee or Matter network needs (\w+) minutes", ["scan_radio_network"]),
+    ("topic.approvalLifecycle.md", r"offline reporting needs (\w+)\.", ["enable_zigbee_availability"]),
+    ("topic.approvalLifecycle.md", r"a fix from Repairs needs (\w+)\.", ["rebuild_zwave_routes", "remove_zwave_failed_node",
                                                                    "reinterview_radio_device", "fix_repair"]),
-    ("topic.healthRadio.md", r"Mapping starts only if at least (\w+) minutes", ["scan_radio_network"]),
+    ("topic.healthRadio.md", r"Mapping needs at least (\w+) minutes", ["scan_radio_network"]),
     ("topic.healthRadio.md", r"while at least (\w+) minutes of Health access are left", ["scan_radio_network"]),
     ("topic.healthRadio.md", r"each need at least (\w+) minutes of Health access", ["rebuild_zwave_routes",
                                                                                     "remove_zwave_failed_node",

@@ -19,15 +19,15 @@ If you turn off the agent or clear the access key, account, or model, Phoenix re
 
 Turns the agent on. Off by default. Turning it off also removes the Assist assistant Phoenix created. To keep the agent and remove only the assistant, turn off **{{label:settings.voiceAssistSetup}}** instead.
 
-While the **{{label:settings.killSwitchCard}}** is on, the agent stays, but only replies that it's unavailable.
+While the {{label:settings.killSwitchCard}} is on, Phoenix keeps the agent, but it only replies that it's unavailable.
 
 ### {{label:settings.voiceAssistSetup}} {#voice-assistant}
 
-Creates a Home Assistant assistant named Phoenix MCP that uses this agent, with Home Assistant's default speech-to-text and text-to-speech. Available once the agent is fully set up.
+Creates an Assist assistant named Phoenix MCP that uses this agent and Home Assistant's default speech-to-text and text-to-speech. This switch is available once the agent is fully set up.
 
 Turning it off removes the assistant. Home Assistant always keeps at least one assistant. If Phoenix's assistant is the only one, it stays, but Phoenix stops managing it.
 
-Phoenix also removes its assistant if you clear the access key, account, or model, or revoke the key. Home Assistant keeps it while it is its only assistant, and Phoenix tells you so. After you add another assistant, remove this one in Home Assistant.
+If you clear the access key, account, or model, or revoke the key, Phoenix also removes its assistant. If it's the only assistant, Home Assistant keeps it, and Phoenix tells you. After you add another assistant, remove this one in Home Assistant.
 
 ### {{label:settings.voicePreferredLabel}} {#voice-preferred}
 
@@ -35,11 +35,11 @@ Makes Phoenix's assistant the one Home Assistant uses by default. Turning it off
 
 ### {{label:settings.accessKey}} {#voice-access-key}
 
-The access key that decides what the agent can do. The list shows only active keys. The list updates when you create or revoke a key. If the key is revoked or expires, it's cleared here.
+The access key that decides what the agent can do. The list shows only active keys and updates when you create or revoke a key. If the selected key is revoked or expires, Phoenix clears the selection.
 
 Selecting another key, or turning the agent off, also stops a conversation still running with the old key.
 
-A Home Companion key hands conversations to the companion, and hides **{{label:routing.enableVoice}}**.
+With a {{label:personas.home_companion.label}} key, the companion handles conversations, and Phoenix hides {{label:routing.enableVoice}}.
 
 ### {{label:settings.providerAccount}} {#voice-provider}
 
@@ -67,11 +67,11 @@ With {{label:settings.styleExplanatory}}, every spoken reply ends with an explan
 
 ### {{label:settings.detailLevel}} {#voice-detail}
 
-How much replies say. Default: {{label:settings.detailConcise}}.
+Sets how detailed replies are, with the same choices as [{{label:shell.agentChat}}](guide:window.settingsChat#chat-detail). Default: {{label:settings.detailConcise}}.
 
 ### {{label:settings.homeFocused}} {#voice-home-focused}
 
-Asks the model to stick to your home. Off by default. It's a preference, not a security control.
+Asks the model to stick to your home and decline other subjects, as in [{{label:shell.agentChat}}](guide:window.settingsChat#chat-home-focused). Off by default. Don't rely on it for security, since the model can ignore it.
 
 ### {{label:routingStats.title}} {#voice-statistics}
 
@@ -91,7 +91,7 @@ If you clear any of them, Phoenix removes the entity, and any changes you made t
 
 ### {{label:settings.aiTaskDefaultLabel}} {#ai-task-default}
 
-Makes Phoenix's entity Home Assistant's default AI Task. This replaces any current default straight away, without asking. Quick Help shows which one it replaces.
+Makes Phoenix's entity the default AI Task in Home Assistant. This replaces any current default straight away, without asking. {{label:help.title}} shows which one it replaces.
 
 Turning it off leaves Home Assistant with no default. The previous default isn't restored.
 
@@ -105,7 +105,9 @@ The account whose model runs the tasks. If you delete or edit the account while 
 
 ### {{label:settings.model}} {#ai-task-model}
 
-The model that runs the tasks. A task fails if one reply from the model takes over 10 minutes, or over an hour on a local Ollama or OpenAI-compatible server. It also fails if the model sends nothing new for 3 minutes. The whole task, with all its steps, has the same 10-minute or one-hour limit.
+The model that runs the tasks.
+
+If one reply from the model takes over 10 minutes, the task fails. On a local Ollama or OpenAI-compatible server, that limit is an hour. If the model sends nothing new for 3 minutes, the task also fails. The whole task, with all its steps, has to finish within 10 minutes, or within an hour on a local server.
 
 ### {{label:settings.conversationStyle}} {#ai-task-style}
 
@@ -123,9 +125,9 @@ Gives Home Assistant a second entity, Phoenix MCP Decisions, for the Evaluate ac
 
 After each answer, the entity's `answering_model` attribute names the model that gave it, such as `jev-1.13.0`. An automation that compares probabilities with a threshold can check it, since `jev-latest` moves to each new JEV release.
 
-This section shows only on Home Assistant 2026.11 or later, while a decision provider is in use. To add or choose one, go to [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider).
+You'll find these settings at the end of the {{label:settings.aiTaskCard}} tab. They appear only on Home Assistant 2026.11 or later, and only while a decision provider is in use. To add or choose one, go to [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider).
 
-The questions and the data passed in go to your decision provider, and every request sent counts towards your [request limit](guide:window.settingsProviders#decision-request-limit). An automation that acts on an answer runs as Home Assistant, outside Phoenix's checks.
+Phoenix sends the questions and the data passed in to your decision provider, and each request counts toward your [request limit](guide:window.settingsProviders#decision-request-limit). An automation that acts on an answer runs as Home Assistant, outside Phoenix's checks.
 
 A person who starts an Evaluate action needs control of the Decisions entity, even when the action names no entity. An automation no person started doesn't. Each call and refusal goes in the [audit log](guide:topic.logRecords#audit-entries).
 
@@ -137,17 +139,17 @@ Revoking the access key or removing the decision provider turns this off and rem
 
 ### {{label:settings.aiDecisionsDefaultLabel}} {#ai-decisions-default}
 
-Makes this Home Assistant's default for Evaluate actions that name no entity. It replaces any current default straight away. It's available once {{label:settings.aiDecisionsEnableLabel}} is on and an access key is chosen.
+Makes this entity the default in Home Assistant for Evaluate actions that name no entity. It replaces any current default straight away. Turning it off leaves Home Assistant with no default.
 
 ### {{label:settings.accessKey}} {#ai-decisions-access-key}
 
-The access key that lets Evaluate actions run. It's separate from the AI Task's key. It must be active, with **{{label:caps.cap_service_response.label}}** set to {{label:caps.modeAllow}}, which a pass-through key already counts as.
+The access key that lets Evaluate actions run. It's separate from the AI Task's key. It must be active and have {{label:caps.cap_service_response.label}} set to {{label:caps.modeAllow}}. A pass-through key counts as having that setting, unless the capability is set to {{label:caps.modeConfirm}}.
 
 Entity permissions and MESA don't apply here: the action has no target entity and changes nothing.
 
 ### {{label:routingStats.aiTaskTitle}} {#ai-decisions-statistics}
 
-**{{label:routingStats.aiTaskShow}}** opens a window that counts the Evaluate actions the entity answered, refused, or failed, and the decision tokens they used. See [Evaluate](guide:topic.routingStatistics#evaluate).
+**{{label:routingStats.aiTaskShow}}** opens the Evaluate counts in their own window. [Evaluate](guide:topic.routingStatistics#evaluate) explains what each count means.
 
 ## {{label:settings.assistCard}} {#assist-tool-provider}
 
@@ -155,7 +157,7 @@ Lends Phoenix's tools to a model that runs elsewhere, such as a conversation age
 
 ### {{label:settings.assistBoundAccessKey}} {#assist-access-key}
 
-The access key whose tools the other model gets. With **{{label:settings.assistNotBound}}** (default), no tools are offered. The same happens while the **{{label:settings.killSwitchCard}}** is on.
+The access key whose tools the other model gets. With **{{label:settings.assistNotBound}}** (default), the model gets no tools. The same happens while the {{label:settings.killSwitchCard}} is on.
 
 Changing the key refuses tool calls from earlier turns, so a conversation can't keep the old key's rights. Home Assistant's MCP Server uses the same key, without the key's rate limit.
 

@@ -34,7 +34,7 @@
 
 ## 审阅 {#judgement}
 
-如果[审阅](guide:window.healthSummary#review)判断该发现确有问题，顶部一行的类别后面会显示“{{label:health.verdictReal}}”。发现名称下方显示严重程度；如果审阅改变了严重程度，显示的就是审阅给出的严重程度。
+如果[审阅](guide:window.healthSummary#review)判断该发现确有问题，顶部一行会显示“{{label:health.verdictReal}}”。如果审阅改变了严重程度，你看到的就是审阅给出的严重程度。
 
 判断为“{{label:health.verdictExpected}}”时，它会取代严重程度；判断为“{{label:health.verdictUnsure}}”时，它会显示在严重程度旁边。如果审阅给出了理由，“{{label:health.sectionWhy}}”部分会显示它。
 
@@ -64,8 +64,10 @@
 - 要自己修复，请选择 **{{label:health.toolOpenInHa}}**。对于 Phoenix 自己的访问密钥，**{{label:health.viewAccessKey}}** 会在{{label:shell.tabAccessKeys}}中打开该密钥。
 - 自己修复之后，选择 **{{label:health.checkAgain}}** 再次扫描此发现所在的类别。如果健康检查访问已关闭，它会先请你开启。
 - 修复加入队列后，**{{label:health.reviewApproval}}** 会在{{label:shell.tabApprovals}}中打开它的请求。
-- 你批准后，**{{label:health.removeOne}}** 会删除集成已不再提供的实体，或未使用的辅助元素或脚本。Phoenix 无法恢复已删除的残留实体。对于一组残留实体，**{{label:health.removeAllName}}** 会在一次审批中把它们全部删除。
-- 对于没有区域的设备，**{{label:health.setSuggestedAreasName}}** 会在一次审批中把每个设备移到其名称所指的那个区域。如果名称没有指向区域或指向多个区域，请自己设置该设备的区域，或询问智能体。
+- 你批准后，**{{label:health.removeOne}}** 会删除集成已不再提供的实体，或未使用的辅助元素或脚本。Phoenix 无法恢复已删除的残留实体。**{{label:health.removeAllName}}** 会删除一组残留实体，每 500 个使用一次审批。
+- 对于没有区域的设备，**{{label:health.setSuggestedAreasName}}** 按名称把设备移到对应区域，每 100 个一次审批。名称未指向区域或指向多个区域时，请自己设置区域，或询问智能体。
 - **{{label:health.ignore}}** 会按你选择的时长为所有管理员隐藏该发现。**{{label:health.ignoreUntilChanged}}** 会在问题变化时让它回来，**{{label:health.ignoreAlways}}** 会一直隐藏它，直到你在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中重新显示它。
+
+紧急停止开关开启时，{{label:health.toolAsk}}、{{label:health.checkAgain}}和各项修复都不可用，但你仍然可以忽略发现和更改判断。
 
 已批准的修复运行后，Phoenix 会再次检查该发现，只有问题消失后才显示“{{label:health.statusFixed}}”。固件更新后，Phoenix 最多等待 10 分钟，让设备以新版本重新上线。

@@ -1,6 +1,60 @@
+import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, fireEvent, screen } from "@testing-library/react";
 import { Modal } from "../components/Modal";
+import { SelectPopupHost } from "../ui/SelectPopup";
+
+describe("Modal Tab containment", () => {
+  it("wraps at the last control Tab can reach, not at one that is hidden, inert or out of Tab order", () => {
+    render(
+      <>
+        <button>behind</button>
+        <Modal titleId="t" onClose={() => {}}>
+          <div hidden><button>hidden first</button></div>
+          <input type="hidden" />
+          <button>first</button>
+          <button>last</button>
+          <div inert><button>inert</button></div>
+          <button hidden>hidden itself</button>
+          <button tabIndex={-1}>stepper</button>
+        </Modal>
+      </>,
+    );
+    const [first, last] = [screen.getByText("first"), screen.getByText("last")];
+    expect(document.activeElement).toBe(first);
+    expect(fireEvent.keyDown(first, { key: "Tab", shiftKey: true })).toBe(false);
+    expect(document.activeElement).toBe(last);
+    expect(fireEvent.keyDown(last, { key: "Tab" })).toBe(false);
+    expect(document.activeElement).toBe(first);
+  });
+
+  it.each([false, true])("keeps focus inside when Tab leaves a dropdown's list drawn outside the dialog (Shift %s)", (shiftKey) => {
+    function Dialog() {
+      const [root, setRoot] = useState<HTMLDivElement | null>(null);
+      const select = (
+        <select className="input" aria-label="Mode" defaultValue="a"><option value="a">Alpha</option></select>
+      );
+      return (
+        <div ref={setRoot}>
+          <SelectPopupHost root={root} />
+          <button>behind</button>
+          <Modal titleId="t" onClose={() => {}}>
+            {shiftKey ? select : null}
+            <button>other</button>
+            {shiftKey ? null : select}
+          </Modal>
+        </div>
+      );
+    }
+    render(<Dialog />);
+    const select = screen.getByRole("combobox", { name: "Mode" });
+    fireEvent.pointerDown(select, { button: 0, pointerType: "mouse" });
+    const list = screen.getByRole("listbox");
+    expect(screen.getByRole("dialog").contains(list)).toBe(false);
+    expect(fireEvent.keyDown(list, { key: "Tab", shiftKey })).toBe(false);
+    expect(document.activeElement).toBe(screen.getByText("other"));
+  });
+});
 
 describe("Modal Escape handling", () => {
   it("closes on Escape even when focus is on document.body", () => {

@@ -5,7 +5,7 @@ The Guide explains Phoenix as you work. Try any of these, or carry on.
 
 ## Point at a button {#point}
 
-**{{label:help.title}}**, along the bottom, says what it does. Show or hide it in the **{{label:shell.help}}** menu.
+{{label:help.title}}, along the bottom, says what the button does. Show or hide it in the **{{label:shell.help}}** menu.
 
 ## Select something in a window {#select}
 
@@ -15,4 +15,4 @@ The Guide finds the page about it.
 
 ## Customize appearance {#look}
 
-Also in **{{label:shell.tabSettings}}**, under **{{label:workspace.general}}**.
+These options are also in **{{label:shell.tabSettings}}**, under **{{label:workspace.general}}**.

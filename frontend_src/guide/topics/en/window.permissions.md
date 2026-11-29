@@ -1,7 +1,7 @@
 ---
 { "id": "window.permissions", "title": "{{label:accessKeys.permissionsTree}}", "parent": "workspace.accessKeys", "order": 4, "keywords": ["entities", "devices", "domains", "grant", "scope"], "sectionKeywords": { "states": ["read", "write", "deny", "N R W D"], "select-by": ["area", "label", "integration", "room"], "hints": ["entity hint", "note"], "clear-all": ["reset permissions"], "pass-through": ["scoped mode"] }, "covers": ["frontend_src/components/EntityTree.tsx", "frontend_src/components/PermissionSelector.tsx", "frontend_src/components/PassThroughNotice.tsx", "custom_components/phoenix_mcp/policy_engine.py", "frontend_src/components/MesaProfileLink.tsx", "frontend_src/utils/companion_reach.ts"] }
 ---
-Decides which devices and entities the key can reach, and whether it can only read them or also control them. A new key reaches nothing until you grant something here.
+Decide which devices and entities the key can reach, and whether it can only read them or also control them. Unless you created it as a pass-through key, a new key reaches nothing until you grant something here.
 
 ## Setting access {#states}
 
@@ -18,7 +18,7 @@ With the keyboard, a row's four buttons are one Tab stop. Use the arrow keys to 
 
 The word after each name shows the result: {{label:perms.stateWrite}}, {{label:perms.stateRead}}, {{label:perms.stateDeny}}, {{label:perms.stateNoAccess}}, or {{label:perms.stateNotFound}}.
 
-A Home Companion key reaches only household devices, whatever you set. Other kinds of device show {{label:perms.stateNoAccess}}, and sensors, weather, calendars, and the sun show {{label:perms.stateRead}} even with W. See [{{label:personas.home_companion.label}}](guide:window.persona#home-companion).
+A {{label:personas.home_companion.label}} key reaches only household devices, whatever you set. Binary sensors, weather, calendars, the sun, and temperature, humidity, light, power, energy, and battery sensors show {{label:perms.stateRead}}, even if you set W. Other sensors and other kinds of device show {{label:perms.stateNoAccess}}. See [{{label:personas.home_companion.label}}](guide:window.persona#home-companion).
 
 Related: [How a permission is decided](guide:topic.permissionResolution)
 
@@ -28,7 +28,7 @@ Domains are at the top, with their devices and entities below. Entities without 
 
 A grant on a domain or device also covers entities added to it later. The {{label:perms.dynamicBadge}} badge marks such a grant. A "!" marks domains where W reaches further than it looks, such as homeassistant, backup, automation, script, and scene.
 
-A row marked {{label:perms.missingBadge}} is a grant on an entity that isn't in Home Assistant's list of enabled entities any more. {{label:perms.unmatchedDevicesTitle}}, at the end, lists grants on devices that no longer exist. Set them to N to remove them.
+A row marked {{label:perms.missingBadge}} holds a grant on an entity that Home Assistant no longer lists as enabled. {{label:perms.unmatchedDevicesTitle}}, at the end of the tree, lists grants on devices with no enabled entities, such as removed devices. Set them to N to remove them.
 
 The tree updates itself when entities, devices, areas, or labels change.
 
@@ -56,7 +56,7 @@ Related: [MESA](guide:workspace.mesa)
 
 ## {{label:workspace.clearAllPermissions}} {#clear-all}
 
-Removes every grant from this key, after you confirm. It's on the toolbar. It also deletes this key's own hints. Hints for all keys stay.
+Removes every grant from this key after you confirm, so the key loses all entity access. It also deletes the key's own hints, but hints for all keys stay. You can't undo this.
 
 ## Pass-through keys {#pass-through}
 

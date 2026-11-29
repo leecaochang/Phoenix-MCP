@@ -267,8 +267,8 @@ describe("Health workspace", () => {
     await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
     window.removeEventListener("phx-open-agentcli", opened);
     const prompt = takeHealthPrompt();
-    // The Health model from Settings travels with the prompt, so the chat runs on it.
-    expect(prompt).toMatchObject({ grantId: "health_abc", instanceId: "i-claude", model: "claude-sonnet-5-5" });
+    // The prompt names only the access: the chat reads the Health model from Settings itself.
+    expect(prompt).toEqual({ grantId: "health_abc", text: prompt!.text });
     expect(prompt!.text).toContain("Front door lock (hi1)");
   });
 
@@ -461,7 +461,7 @@ describe("Health workspace", () => {
     expect(await within(summary).findByRole("button", { name: "Analyzing (60%) (Press to cancel)" })).toBeInTheDocument();
     // One sentence on each line.
     const patience = summary.querySelector(".phx-health-scan-patience")!;
-    expect(patience.innerHTML).toBe("This may take several minutes.<br>Please be patient.");
+    expect(patience.innerHTML).toBe("This might take several minutes.<br>Thanks for waiting.");
   });
 
   it("moves the review's percentage with time while one long call runs, and keeps creeping once its time is up", async () => {
@@ -574,7 +574,7 @@ describe("Health workspace", () => {
     expect(within(runs).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Status", "Time"]);
     const cells = within(runs).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[0].textContent);
     expect(cells).toEqual(["Still running", "Ended in a crash", "Ended normally"]);
-    // The toolbar's View in HA says what "Open it in Home Assistant" would.
+    // The toolbar's View in Home Assistant says what "Open it in Home Assistant" would.
     expect(details).not.toHaveTextContent("Open it in Home Assistant");
     expect(part(details, "todo")).toBeNull();
 
@@ -649,9 +649,20 @@ describe("Health workspace", () => {
     const table = await within(details).findByRole("table", { name: "Show the data as a table" });
     const body = details.querySelector(".phx-health-finding")!;
     // A click on the chart spreads it across the window; another puts it back beside the text.
-    const chart = within(details).getByRole("img");
+    // The plot is a button that says whether it is wide.
+    const chart = details.querySelector<SVGSVGElement>(".phx-health-chart-plot svg")!;
+    expect(chart).toHaveAttribute("role", "button");
+    expect(chart).toHaveAttribute("aria-expanded", "false");
+    // The first Left reads the newest day, and the status line that says it was there before.
+    const spoken = chart.closest(".phx-health-chart-plot")!.querySelector('[role="status"]')!;
+    expect(spoken).toHaveTextContent("");
+    fireEvent.keyDown(chart, { key: "ArrowLeft" });
+    expect(spoken).toHaveTextContent("Mean 15%");
+    fireEvent.keyDown(chart, { key: "ArrowLeft" });
+    expect(spoken).toHaveTextContent("Mean 20%");
     fireEvent.click(chart);
     expect(body).toHaveClass("is-chart-wide");
+    expect(chart).toHaveAttribute("aria-expanded", "true");
     fireEvent.keyDown(chart, { key: "Enter" });
     expect(body).not.toHaveClass("is-chart-wide");
     expect(body).toHaveClass("has-evidence");
@@ -670,8 +681,12 @@ describe("Health workspace", () => {
     await waitFor(() => expect(rows()).toHaveLength(1));
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
-    const chart = await within(details).findByRole("img");
-    expect(details.querySelector(".phx-health-finding-evidence .phx-health-finding-chart")).toContainElement(chart);
+    const chart = await waitFor(() => {
+      const plot = details.querySelector<SVGSVGElement>(".phx-health-chart-plot svg");
+      expect(plot).not.toBeNull();
+      return plot!;
+    });
+    expect(details.querySelector(".phx-health-finding-evidence .phx-health-finding-chart")).toContainElement(chart as unknown as HTMLElement);
     return { details, chart };
   }
 
@@ -987,7 +1002,7 @@ describe("Health workspace", () => {
       ["Follow Up", "Check Again", "View in Home Assistant", "Ignore", "Mark Probably Fine"]);
     // Shorter text shows where the full name would not fit; the full name stays its name and tooltip.
     expect(tools[0]).toHaveTextContent("Follow Up");
-    expect(tools[2]).toHaveTextContent("View in HA");
+    expect(tools[2]).toHaveTextContent("View in Home Assistant");
     expect(tools[2]).toHaveAttribute("title", "View in Home Assistant");
     // The body keeps no action buttons of its own.
     expect(area("Details").querySelector(".phx-health-finding .phx-health-actions")).toBeNull();
@@ -1403,7 +1418,7 @@ describe("Health workspace", () => {
     const text = rows().map((row) => row.textContent).join("\n");
     // Under an hour counts minutes, at least one.
     expect(text).toContain("Has reported a problem for one minute");
-    expect(text).toContain("Hasn't started for three days; Home Assistant keeps retrying");
+    expect(text).toContain("Hasn't started for three days, and Home Assistant keeps retrying");
     expect(text).toContain("Offline for five hours");
     expect(text).toMatch(/Crashed two times, last on .+: Segmentation fault/);
     expect(text).not.toMatch(/0 hours|setup_retry/);
@@ -1544,7 +1559,7 @@ describe("Health workspace", () => {
     getHealthReport.mockResolvedValue({ ...report([]), scan: null, providers: 0 });
     renderHealth();
     const summary = area("Summary window");
-    await waitFor(() => expect(summary).toHaveTextContent("Add an API provider in order to run a Health checkup."));
+    await waitFor(() => expect(summary).toHaveTextContent("Add an API provider to run a Health checkup."));
     expect(within(summary).queryByRole("button", { name: "Scan the home" })).toBeNull();
     expect(within(summary).getByRole("button", { name: "Add an API provider" })).toHaveClass("phx-health-scan-button");
   });

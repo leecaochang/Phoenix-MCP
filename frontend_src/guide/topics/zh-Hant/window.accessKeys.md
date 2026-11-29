@@ -27,7 +27,9 @@
 
 ### 速率限制 {#key-rate-limits}
 
-限制外部應用程式使用此金鑰傳送請求的速度。Agent Chat、語音智慧體、Assist 和 AI 任務不受限制。**{{label:accessKeys.rateRequestsShort}}**（預設 60）和 **{{label:accessKeys.rateBurstShort}}**（預設 10）。設為 0 表示不限制。兩者之後都可以變更。
+限制外部應用程式使用此金鑰傳送請求的速度。Agent Chat、語音智慧體、Assist 和 AI 任務不受限制。
+
+可以保留預設值（**{{label:accessKeys.rateRequestsShort}}** 60，**{{label:accessKeys.rateBurstShort}}** 10），也可以自行輸入。把 **{{label:accessKeys.rateBurstShort}}** 設為 0 可關閉突發限制，把 **{{label:accessKeys.rateRequestsShort}}** 設為 0 可同時關閉兩個限制。兩者之後都可以變更。
 
 相關：[{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-limiting)
 
@@ -67,13 +69,13 @@ Phoenix 會詢問你將如何使用新金鑰：
 
 ### {{label:accessKeys.enablePtLabel}} {#enable-pass-through}
 
-讓金鑰略過權限樹。權限樹會被保留：在 {{label:accessKeys.permissionsTree}} 視窗中選擇 **{{label:accessKeys.switchToScoped}}** 可重新啟用它。Home Companion 金鑰不能使用直通模式。
+讓金鑰略過權限樹。權限樹會被保留：在 {{label:accessKeys.permissionsTree}} 視窗中選擇 **{{label:accessKeys.switchToScoped}}** 可重新啟用它。{{label:personas.home_companion.label}} 金鑰不能使用直通模式。
 
 相關：[直通模式會開放什麼](guide:topic.passThrough)
 
 ### {{label:accessKeys.revoke}} {#revoke}
 
-永久結束金鑰。Phoenix 會拒絕它的請求，並取消它等待中的核准。Phoenix 還會將它從語音智慧體、AI 任務和 Assist 工具提供者中移除，並移到 {{label:accessKeys.archivedTitle}}。此操作無法復原。適用於你不再需要的金鑰。如果金鑰外洩，請改為輪換它。
+永久結束金鑰。Phoenix 會拒絕它的請求，並取消它等待中的核准。Phoenix 還會將它從語音智慧體、AI 任務、{{label:settings.aiDecisionsHeading}}和 Assist 工具提供者中移除，並移到 {{label:accessKeys.archivedTitle}}。此操作無法復原。適用於你不再需要的金鑰。如果金鑰外洩，請改為輪換它。
 
 ## 重新連線智慧體 {#reconnect}
 

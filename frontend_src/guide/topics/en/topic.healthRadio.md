@@ -13,13 +13,13 @@ ZHA usually keeps its own map of the mesh, but Zigbee2MQTT doesn't. With Zigbee2
 
 If Phoenix reports that the mesh isn't mapped, select **{{label:health.mapMesh}}** and approve the request. Mapping slows the mesh while it runs, for a few minutes on a large mesh.
 
-Mapping starts only if at least seven minutes of Health access are left when you approve it. If time is short, select **{{label:health.accessExtend}}** first.
+Mapping needs at least seven minutes of Health access left when you approve it. If time is short, select **{{label:health.accessExtend}}** first.
 
-If Zigbee2MQTT doesn't report offline devices, Home Assistant keeps showing a dead plug or light in its last state. To turn on offline reporting, select **{{label:health.turnOnAvailability}}** and approve the request when a minute without Zigbee devices doesn't matter. Approving it restarts Zigbee2MQTT and needs at least five minutes of Health access left.
+If Zigbee2MQTT doesn't report offline devices, Home Assistant keeps showing a dead plug or light in its last state. To turn on offline reporting, select **{{label:health.turnOnAvailability}}** and approve the request. The repair restarts Zigbee2MQTT, so approve it when you can do without Zigbee devices for a minute. It also needs at least five minutes of Health access left.
 
 If messages pile up waiting for the MQTT broker, Home Assistant sees changes late. Check the broker.
 
-With Zigbee2MQTT, each scan also asks the coordinator which routers it has lost track of. Such a router can look fine in Home Assistant while it routes nothing. Reconfigure it in Zigbee2MQTT, or pair it again. Some adapters can't answer, and for those the check counts as not checked under {{label:health.coverage}}.
+With Zigbee2MQTT, each scan also asks the coordinator which routers it has lost track of. Such a router can look fine in Home Assistant while it routes nothing. Reconfigure it in Zigbee2MQTT, or pair it again. If an adapter can't answer, {{label:health.coverage}} counts the check as {{label:health.coverageNotCheckedLabel}}.
 
 ## Thread and Matter {#thread-and-matter}
 
@@ -29,7 +29,7 @@ If there's no preferred network and Home Assistant has credentials for only one,
 
 With more than one network, the agent asks you which one to make preferred. Fix the other Thread findings in Home Assistant or in the border routers' own apps.
 
-Phoenix builds Matter findings from the map the Matter server keeps, without contacting the devices. They name Thread routers other devices depend on, devices with only weak links, and devices the Matter server can't reach while their entities still show values.
+Phoenix builds Matter findings from the map the Matter server keeps, without contacting the devices. These findings name Thread routers that other devices depend on, and devices that have only weak links. They also name devices the Matter server can't reach while their entities still show values.
 
 If there's no map, or it's more than 30 days old, Phoenix reports the Matter network as not mapped. To map it, select **{{label:health.mapMatter}}** and approve the request while at least seven minutes of Health access are left. Mapping asks every Matter device for its neighbors, so the Thread mesh is busier while it runs.
 
@@ -37,7 +37,7 @@ If there's no map, or it's more than 30 days old, Phoenix reports the Matter net
 
 Phoenix builds Z-Wave findings from what Z-Wave JS records about normal traffic, without contacting the devices. That includes each device's status, signal strength, dropped messages, and the route its last messages took.
 
-A dead device is one Z-Wave JS can't reach. Check its power, then ping it from its device page in Home Assistant. If the device stays dead for 14 days, the finding shows **{{label:health.removeFailed}}**. Select it and approve the request only if you're ready to pair the device again to bring it back.
+A dead device is one Z-Wave JS can't reach. Check its power, then ping it from its device page in Home Assistant. If Z-Wave JS hasn't heard from a dead device for 14 days, the finding shows **{{label:health.removeFailed}}**. Select the button and approve the request only if you're ready to pair the device again to bring it back.
 
 If several devices route their messages through one device, the finding lists the devices that lose their route if that device fails. Add another mains-powered Z-Wave device near it. When devices are dead because the device they route through is dead, Phoenix reports them in one finding on that device.
 
@@ -47,4 +47,4 @@ For a device whose interview didn't finish, select **{{label:health.reinterviewZ
 
 **{{label:health.removeFailed}}**, **{{label:health.rebuildRoutes}}**, and **{{label:health.reinterviewZwave}}** each need at least four minutes of Health access left when you approve them. If time is short, select **{{label:health.accessExtend}}** first.
 
-A controller that drops many messages often picks up interference from a USB 3 port, either the one it's plugged into or one next to it. Plug the controller into a short USB extension cable so it sits away from the computer.
+A controller that drops many messages often picks up interference from a USB 3 port. That can be the port it's plugged into or one next to it. Plug the controller into a short USB extension cable so it sits away from the computer.

@@ -1,11 +1,11 @@
 ---
 { "id": "window.changes", "title": "{{label:shell.tabChanges}}", "parent": "workspace.changes", "order": 1, "keywords": ["歷史", "清單", "版本"], "sectionKeywords": { "filters": ["類型", "操作", "搜尋"] } }
 ---
-Phoenix 記錄的每次變更，最新的在前。選擇一個變更，即可在[{{label:workspace.comparison}}](guide:window.comparison)中比較它。智慧體進行變更時，清單會自行更新。
+Phoenix 保留的每次變更，最新的在前。選擇一個變更，即可在[{{label:workspace.comparison}}](guide:window.comparison)中比較它。智慧體進行變更時，清單會自行更新。
 
 ## {{label:logs.filters}} {#filters}
 
-工具列上的 **{{label:logs.filters}}** 會顯示篩選條件：類型、操作（建立、編輯、刪除或回滾）以及搜尋方塊。篩選條件會查看所有已記錄的變更，而不只是畫面上的列；搜尋依項目、類型、操作、發起者和摘要比對。
+工具列上的 **{{label:logs.filters}}** 會顯示篩選條件：類型、操作（{{label:changes.actionCreate}}、{{label:changes.actionEdit}}、{{label:changes.actionDelete}}或{{label:changes.actionRollback}}）以及搜尋方塊。篩選條件會查看所有已記錄的變更，而不只是畫面上的列；搜尋依項目、類型、操作、發起者和摘要比對。
 
 變更篩選條件或搜尋內容會清除所選的變更。關閉篩選會停止套用它們；再次開啟時會恢復原狀。**{{label:logs.clearFilters}}** 會重設這三項。
 

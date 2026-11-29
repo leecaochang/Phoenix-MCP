@@ -1,7 +1,7 @@
 ---
 { "id": "topic.agentEndpoints", "title": "Agent Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["MCP endpoint", "JSON-RPC", "agent API", "phx_", "Streamable HTTP"], "sectionKeywords": { "routes": ["405", "trailing slash", "kill switch"], "oauth": ["OAuth", "PKCE", "well-known", "token endpoint", "refresh token", "phxo_", "phxr_", "Client ID Metadata Document"], "bearer": ["Authorization", "Bearer", "401", "WWW-Authenticate", "unauthorized", "suggestions"], "origin": ["Origin", "browser", "403", "CORS"], "mcp": ["POST", "JSON-RPC", "batch", "-32700", "-32600", "-32601", "SSE", "text/event-stream", "protocol version", "2026-07-28", "2025-03-26"], "sessions": ["Mcp-Session-Id", "legacy", "session limit", "initialize"], "end-session": ["DELETE", "close session"], "context": ["context document", "format=json", "entities"], "skill": ["SKILL.md", "skill guide", "Markdown"], "skill-mcp": ["skills/list", "skills/get", "resources/read", "skill://", "io.modelcontextprotocol/skills", "Skills extension", "digest", "sha256"], "device": ["Home-Assistant-Device-Id", "io.home-assistant/device_id", "device ID", "_meta", "area"], "rate-limit": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After", "429", "rate_limited", "burst"] }, "covers": ["custom_components/phoenix_mcp/mcp_transport.py", "custom_components/phoenix_mcp/skill_view.py", "custom_components/phoenix_mcp/skills.py", "custom_components/phoenix_mcp/rate_limiter.py", "custom_components/phoenix_mcp/oauth_views.py", "custom_components/phoenix_mcp/oauth_flow.py", "custom_components/phoenix_mcp/oauth_client_metadata.py", "custom_components/phoenix_mcp/access_key_auth.py", "custom_components/phoenix_mcp/device_hint.py"] }
 ---
-Agents reach Phoenix through these routes with a Phoenix access key (`phx_...`), not a Home Assistant token. This page is for developers building an MCP client or checking one.
+Agents reach Phoenix through these routes with a Phoenix access key (`phx_...`) or an OAuth sign-in, never a Home Assistant token. The [skill guide](guide:#skill) needs neither.
 
 Related: [Connecting External Apps](guide:topic.connecting), [Access keys](guide:topic.security#keys)
 
@@ -40,7 +40,7 @@ Every route but the skill checks the key, in this order:
 | 401 | `unauthorized` | The key is revoked or has expired. An expired key moves to the archive. |
 | 429 | `rate_limited` | The key is over its rate limit. See [Rate limits](guide:#rate-limit). |
 
-Every `401` carries `WWW-Authenticate: Bearer realm="Phoenix MCP"`. While a key allows OAuth sign-in and the request came over HTTPS, the header also names `resource_metadata`. In that case, it also adds `error="invalid_token"` for an ended OAuth token.
+Every `401` carries `WWW-Authenticate: Bearer realm="Phoenix MCP"`. If any key allows OAuth sign-in and the request arrives over HTTPS, the header also names `resource_metadata`. In that case, an ended OAuth token also adds `error="invalid_token"` to the header.
 
 Phoenix updates the `last_used_at` of a key that passes these checks, even when the rate limit then refuses the request.
 
@@ -69,8 +69,8 @@ POST   /api/phoenix-mcp/oauth/revoke
 ```
 
 - The issuer is your HTTPS address followed by `/api/phoenix-mcp/oauth`. Its document is also served at both OpenID discovery paths.
-- Apps name themselves with a Client ID Metadata Document: `client_id` is an https address. There's no dynamic registration.
-- Only S256 PKCE is accepted. `resource`, when sent, must be your address followed by `/api/phoenix-mcp`.
+- Apps name themselves with a Client ID Metadata Document, where `client_id` is an HTTPS address. There's no dynamic registration.
+- Phoenix accepts only S256 PKCE. If an app sends `resource`, it must be your address followed by `/api/phoenix-mcp`.
 - Authorize sends the browser to the Phoenix panel, where an administrator approves the sign-in for one key. It answers the same way whether or not a sign-in period is open. Authorization responses carry `iss`.
 - A code works once, within 60 seconds. A wrong client, redirect, resource, or PKCE verifier uses it up. Using a code again ends the sign-in it produced.
 - Access tokens (`phxo_`) last one hour. A tool call already running when the hour ends still finishes and answers. Each refresh replaces the refresh token (`phxr_`).
@@ -78,7 +78,7 @@ POST   /api/phoenix-mcp/oauth/revoke
 - A fourth use, any later use, or reuse of an older refresh token ends the sign-in.
 - Revoke takes either token and ends the whole sign-in.
 
-Until a key allows OAuth sign-in, the routes answer `404`. They also answer `404` to any request that didn't arrive over HTTPS. Both apply even while the kill switch is on. Otherwise, while the kill switch is on they answer `503`.
+If no key allows OAuth sign-in, or a request didn't arrive over HTTPS, these routes answer `404`, even while the kill switch is on. Otherwise, while the kill switch is on, they answer `503`.
 
 Each address can make 30 requests a minute to them. IPv6 addresses count by their /64 block.
 
@@ -92,7 +92,7 @@ Desktop and command-line apps send no `Origin`, so this doesn't affect them. The
 
 ## The MCP endpoint {#mcp}
 
-`POST /api/phoenix-mcp` takes one JSON-RPC message, or a batch, of up to 1 MiB. Phoenix supports protocol revisions `2026-07-28` and `2025-03-26`. The rest of this page calls revision `2025-03-26` legacy.
+`POST /api/phoenix-mcp` takes one JSON-RPC message, or a batch, of up to 1 MiB. Phoenix supports protocol revisions `2026-07-28` and `2025-03-26` (legacy).
 
 | Status | Body | When |
 |---|---|---|
@@ -154,7 +154,7 @@ If the device is unknown, the key can't read it, or the ID is malformed, Phoenix
 
 ## Context {#context}
 
-`GET /api/phoenix-mcp/context` describes what the key can reach. It answers in plain text by default. Add `?format=json` for JSON. It runs the key check and the rate limit. Phoenix logs each allowed call in the audit log like any other request.
+`GET /api/phoenix-mcp/context` describes what the key can reach, in plain text by default or as JSON with `?format=json`. It checks the key and applies the rate limit as the MCP endpoint does. Phoenix records each allowed call in the audit log, unless your log settings leave it out.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -195,7 +195,7 @@ Related: [What the agent is told](guide:topic.connecting#primer)
 
 ## Rate limits {#rate-limit}
 
-Each key has two limits. `rate_limit_requests` counts requests over a sliding 60 seconds. `rate_limit_burst` counts requests in any one second. Set it to 0 to turn off the burst limit. A `rate_limit_requests` of 0 turns both off.
+Each key has two limits: `rate_limit_requests` counts requests over a sliding 60 seconds, and `rate_limit_burst` counts requests in any one second. Set `rate_limit_burst` to 0 to turn off the burst limit. Set `rate_limit_requests` to 0 to turn both off.
 
 A lone `notifications/initialized` and a session `DELETE` count toward the minute but never the burst.
 

@@ -27,7 +27,9 @@
 
 ### 速率限制 {#key-rate-limits}
 
-限制外部应用使用此密钥发送请求的速度。Agent Chat、语音智能体、Assist 和 AI 任务不受限制。**{{label:accessKeys.rateRequestsShort}}**（默认 60）和 **{{label:accessKeys.rateBurstShort}}**（默认 10）。设为 0 表示不限制。两者之后都可以更改。
+限制外部应用使用此密钥发送请求的速度。Agent Chat、语音智能体、Assist 和 AI 任务不受限制。
+
+可以保留默认值（**{{label:accessKeys.rateRequestsShort}}** 60，**{{label:accessKeys.rateBurstShort}}** 10），也可以自行输入。把 **{{label:accessKeys.rateBurstShort}}** 设为 0 可关闭突发限制，把 **{{label:accessKeys.rateRequestsShort}}** 设为 0 可同时关闭两个限制。两者之后都可以更改。
 
 相关：[{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-limiting)
 
@@ -67,13 +69,13 @@ Phoenix 会询问你将如何使用新密钥：
 
 ### {{label:accessKeys.enablePtLabel}} {#enable-pass-through}
 
-让密钥跳过权限树。权限树会被保留：在 {{label:accessKeys.permissionsTree}} 窗口中选择 **{{label:accessKeys.switchToScoped}}** 可重新启用它。Home Companion 密钥不能使用直通模式。
+让密钥跳过权限树。权限树会被保留：在 {{label:accessKeys.permissionsTree}} 窗口中选择 **{{label:accessKeys.switchToScoped}}** 可重新启用它。{{label:personas.home_companion.label}} 密钥不能使用直通模式。
 
 相关：[直通模式会开放什么](guide:topic.passThrough)
 
 ### {{label:accessKeys.revoke}} {#revoke}
 
-永久结束密钥。Phoenix 会拒绝它的请求，并取消它等待中的审批。Phoenix 还会将其从语音智能体、AI 任务和 Assist 工具提供商中移除，并移到 {{label:accessKeys.archivedTitle}}。此操作无法撤销。适用于你不再需要的密钥。如果密钥泄露，请改为轮换它。
+永久结束密钥。Phoenix 会拒绝它的请求，并取消它等待中的审批。Phoenix 还会将其从语音智能体、AI 任务、{{label:settings.aiDecisionsHeading}}和 Assist 工具提供商中移除，并移到 {{label:accessKeys.archivedTitle}}。此操作无法撤销。适用于你不再需要的密钥。如果密钥泄露，请改为轮换它。
 
 ## 重新连接智能体 {#reconnect}
 

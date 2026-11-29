@@ -170,6 +170,23 @@ describe("Key Settings", () => {
     expect(screen.queryByRole("checkbox", { name: "Limit to Assist-exposed entities" })).toBeNull();
   });
 
+  it("keeps each copy's tabs pointing at its own panels when the window is open twice", async () => {
+    show(<><section aria-label="first"><KeySettingsWindow /></section><section aria-label="second"><KeySettingsWindow /></section></>);
+    await screen.findAllByRole("tab", { name: "Guidance" });
+    const ids = [...document.querySelectorAll("[id]")].map((el) => el.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const second = screen.getByRole("region", { name: "second" });
+    const tabs = within(second).getAllByRole("tab");
+    for (const tab of tabs) {
+      const panel = document.getElementById(tab.getAttribute("aria-controls")!)!;
+      expect(second.contains(panel)).toBe(true);
+      expect(panel.getAttribute("aria-labelledby")).toBe(tab.id);
+    }
+    fireEvent.click(tabs[0]);
+    fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
+    expect(document.activeElement).toBe(tabs[1]);
+  });
+
   it("offers Assist exposure on a pass-through key", async () => {
     current = accessKey({ pass_through: true });
     show(<KeySettingsWindow />);
@@ -398,7 +415,7 @@ describe("Create Access Key expiry", () => {
     for (const bad of ["", "0", "-2", "1.5"]) {
       fireEvent.change(amount, { target: { value: bad } });
       expect(create()).toBeDisabled();
-      expect(screen.getByText("Enter a whole number of 1 or more.")).toBeInTheDocument();
+      expect(screen.getByText("Enter a whole number of 1 or more.")).toHaveAttribute("role", "alert");
     }
     fireEvent.change(amount, { target: { value: "3" } });
     expect(create()).toBeEnabled();

@@ -13,6 +13,7 @@
   "custom_components/phoenix_mcp/time_text.py": "Input guard in front of the date parser with no operator-visible behavior.",
   "custom_components/phoenix_mcp/tool_input.py": "Input admission shared by every tool; limits are documented per tool group.",
   "custom_components/phoenix_mcp/view_base.py": "Base class for HTTP views.",
+  "custom_components/phoenix_mcp/web_links.py": "Drops malformed links from integrations; the pages that show the links describe them.",
   "custom_components/phoenix_mcp/ws_dispatch.py": "In-process dispatch helper used by tools.",
   "frontend_src/api.ts": "Admin API client; the API itself is documented on the Admin API pages.",
   "frontend_src/api_response.ts": "Response validation.",

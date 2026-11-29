@@ -113,6 +113,19 @@ class ApiError extends Error {
   }
 }
 
+/** A reverse proxy answering for a Home Assistant that is not there: a gateway error, or a 503
+ *  whose body is not an object. Phoenix's own 503 refusals are JSON objects. */
+function proxyAnswered(status: number, body: unknown): boolean {
+  if (status === 502 || status === 504) return true;
+  return status === 503 && (body === null || typeof body !== "object" || Array.isArray(body));
+}
+
+/** Record the server as away and report it the way a request that never arrived is reported. */
+function serverAway(): ApiError {
+  noteConnection(false);
+  return new ApiError(0, "unreachable", t("common.serverUnreachable"));
+}
+
 async function _doReq<T>(method: string, path: string, body?: unknown, extraHeaders?: Record<string, string>): Promise<T> {
   const hass = authHass();
   if (typeof hass?.fetchWithAuth !== "function") {
@@ -124,23 +137,26 @@ async function _doReq<T>(method: string, path: string, body?: unknown, extraHead
 
   // HA owns access-token refresh and request authentication. Calling
   // refreshAccessToken here races its WebSocket/session lifecycle in browsers.
-  // A rejected fetch is the server being away, not an answer: everything that
-  // comes back, including an error status, means it is reachable again.
+  // A rejected fetch is the server being away, not an answer, and so is a proxy's
+  // gateway error: anything else that comes back, including an error status, means
+  // it is reachable again.
   let res: Response;
   try {
     res = await hass.fetchWithAuth(`${BASE}${path}`, opts);
   } catch {
-    noteConnection(false);
     // The rejection's own message is the browser's text ("Failed to fetch",
     // "Load failed"), not the operator's language; every view shows e.message.
-    throw new ApiError(0, "unreachable", t("common.serverUnreachable"));
+    throw serverAway();
   }
-  noteConnection(true);
 
-  if (res.status === 204) return undefined as T;
+  if (res.status === 204) { noteConnection(true); return undefined as T; }
   let json: unknown;
+  let parsed = true;
   try { json = await res.json(); }
-  catch {
+  catch { parsed = false; }
+  if (proxyAnswered(res.status, parsed ? json : null)) throw serverAway();
+  noteConnection(true);
+  if (!parsed) {
     // A proxy's HTML error page: its reason phrase is English, the status is not.
     if (!res.ok) throw new ApiError(res.status, "parse_error", t("common.httpStatus", { status: String(res.status) }));
     throw new ApiError(502, "invalid_response", t("common.invalidResponse"));
@@ -562,6 +578,8 @@ export const api = {
 export interface AgentCliChatBody {
   log_conversation_id?: string;
   access_key_id: string;
+  // Set on every Health mode request: the server then refuses any key but the Health access.
+  health_mode?: boolean;
   instance_id: string;
   model?: string;
   messages: unknown[];
@@ -612,12 +630,16 @@ export async function agentCliChat(
     if (!signal?.aborted) noteConnection(false);
     throw e;
   }
-  noteConnection(true);
   if (!res.ok || !res.body) {
-    const j = await res.json().catch(() => ({ error: "stream_error", message: res.statusText }));
-    throw new ApiError(res.status, j.error ?? "unknown", j.message ?? res.statusText,
-                       j.message_key, j.message_params);
+    const j: unknown = await res.json().catch(() => null);
+    if (proxyAnswered(res.status, j)) throw serverAway();
+    noteConnection(true);
+    const error = (j !== null && typeof j === "object" ? j : { error: "stream_error" }) as
+      { error?: string; message?: string; message_key?: string; message_params?: Record<string, string | number> };
+    throw new ApiError(res.status, error.error ?? "unknown", error.message ?? res.statusText,
+                       error.message_key, error.message_params);
   }
+  noteConnection(true);
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";

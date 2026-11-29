@@ -5,23 +5,25 @@
 
 能力決定智慧體可以做哪類事情。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)決定它可以對哪些裝置和實體做。
 
-## 拒絕存取、允許和確認 {#modes}
+## {{label:caps.modeDeny}}、{{label:caps.modeAllow}}和{{label:caps.modeConfirm}} {#modes}
 
 - **{{label:caps.modeDeny}}**：智慧體不能使用這些工具。它們不會提供給智慧體，除非開啟了{{label:accessKeys.announceAllLabel}}。
 - **{{label:caps.modeAllow}}**：智慧體可以自由使用它們。
-- **{{label:caps.modeConfirm}}**：變更會在[核准](guide:workspace.approvals)中等待你決定。使用同一能力的讀取會直接執行。
+- **{{label:caps.modeConfirm}}**：變更會在[{{label:shell.tabApprovals}}](guide:workspace.approvals)中等待你決定。使用同一能力的讀取會直接執行。
 
-{{label:caps.tierRead}}和{{label:caps.tierEveryday}}只能設為{{label:caps.modeDeny}}或{{label:caps.modeAllow}}。它們的 **{{label:caps.modeConfirm}}** 按鈕會顯示為灰色。
+{{label:caps.tierRead}}和{{label:caps.tierEveryday}}只能設為{{label:caps.modeDeny}}或{{label:caps.modeAllow}}。它們的{{label:caps.modeConfirm}}按鈕會顯示為灰色。
 
 變更會立即生效。放寬能力會讓智慧體繼續。收緊能力會拒絕智慧體已在進行的請求。你核准請求時，Phoenix 會再次檢查能力。如果現在為{{label:caps.modeDeny}}，請求會失敗。
 
-相關：[同步等待核准](guide:window.keySettings#inline-wait)、[直通模式會開放什麼](guide:topic.passThrough)
+相關：[{{label:accessKeys.inlineWaitLabel}}](guide:window.keySettings#inline-wait)、[直通模式會開放什麼](guide:topic.passThrough)
 
 ## {{label:caps.tierRead}} {#reads}
 
 ### {{label:caps.cap_config_read.label}} {#config-read}
 
-讀取 Home Assistant 的設定、能源設定、太陽能預測、藍圖和 MESA 策略。直通模式允許它。
+讀取 Home Assistant 的設定（例如版本和單位制），以及能源設定、太陽能預測、藍圖和 MESA 策略。讀取到的設定不包含精確座標、網址和檔案路徑。
+
+智慧體還可以等待實體發生變化、查看 Assist 如何理解一句話，以及測試觸發器或條件。這些功能只涉及金鑰可以讀取的實體。直通模式允許它。
 
 {{tools:cap_config_read}}
 
@@ -35,7 +37,7 @@
 
 ### {{label:caps.cap_template_render.label}} {#template-render}
 
-渲染 Home Assistant 模板。直通模式允許它。
+渲染 Home Assistant 範本，讓智慧體可以計算數值，或在使用範本前先試一試。範本只能讀取金鑰可以讀取的實體，`area_entities()` 這類函式不傳回任何內容。直通模式允許它。
 
 {{tools:cap_template_render}}
 
@@ -49,19 +51,19 @@
 
 ### {{label:caps.cap_search.label}} {#search}
 
-搜尋實體，並描述分區、實體、關係和可用操作，包括試運作。每個角色和直通模式都允許它。
+在金鑰可存取的範圍內搜尋並描述實體、分區、關係和可用操作，包括試運作。每個角色和直通模式都允許它。
 
 {{tools:cap_search}}
 
 ### {{label:caps.cap_registry_read.label}} {#registry-read}
 
-列出分區、樓層、區域、裝置、自動化、腳本、場景、輔助項目和分類。每個角色和直通模式都允許它。
+列出分區、樓層、區域、裝置、自動化、腳本、場景、輔助項目和分類，智慧體由此查到它們的名稱和 ID。每個角色和直通模式都允許它。
 
 {{tools:cap_registry_read}}
 
 ### {{label:caps.cap_traces.label}} {#traces}
 
-讀取自動化追蹤。直通模式允許它。
+讀取自動化和腳本的執行追蹤，智慧體要靠它查明某次執行為什麼失敗或沒有執行。它只涵蓋金鑰可以讀取的自動化和腳本，並隱藏金鑰無法讀取的任何實體的值。直通模式允許它。
 
 {{tools:cap_traces}}
 
@@ -75,7 +77,7 @@
 
 ### {{label:caps.cap_filesystem.label}} {#filesystem}
 
-讀取 www、themes 和 custom_templates 資料夾中的檔案。直通模式不允許它。
+讀取 www、themes 和 custom_templates 資料夾中的文字檔案，例如自訂卡片的程式碼或主題。對於處理儀表板或範本的智慧體，請設為{{label:caps.modeAllow}}。直通模式不允許它。
 
 {{tools:cap_filesystem}}
 
@@ -83,7 +85,7 @@
 
 ### {{label:caps.cap_broadcast.label}} {#broadcast}
 
-透過 Assist 衛星裝置廣播訊息、在其上發起對話，並在喇叭上播放公告和語音文字。金鑰還需要對喇叭有 W。一般播放只需要 W。直通模式允許它。
+透過 Assist 衛星裝置廣播訊息、在其上發起對話，並在喇叭上播放公告和語音文字。金鑰還需要對喇叭有 {{label:perms.letterGreen}}。一般播放只需要 {{label:perms.letterGreen}}。直通模式允許它。
 
 {{tools:cap_broadcast}}
 
@@ -105,19 +107,23 @@
 
 ### {{label:caps.cap_automation_write.label}} {#automation-write}
 
-讀取、建立、編輯和刪除自動化。新增執行程式碼或觸及主機的呼叫時，一律需要您核准，即使設為{{label:caps.modeAllow}}也一樣。重新啟動、更新、範本化的動作名稱和藍圖也是如此。
+讀取、建立、編輯和刪除自動化。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)不限制它們，因此自動化可以操作金鑰無法存取的實體。
+
+有些新增項目一律需要您核准，即使設為{{label:caps.modeAllow}}也一樣。它們是藍圖、範本化的動作名稱、重新啟動或更新，以及執行程式碼或觸及主機的呼叫。
 
 {{tools:cap_automation_write}}
 
 ### {{label:caps.cap_script_write.label}} {#script-write}
 
-讀取、建立、編輯和刪除腳本。自動化的核准規則同樣適用於此。Phoenix 會拒絕藍圖中除 `!input` 以外的 YAML 標籤，例如 `!include` 或 `!env_var`，因為它們會讀取主機上的檔案和環境變數。
+讀取、建立、編輯和刪除腳本。和自動化一樣，腳本可以操作金鑰無法存取的實體，並適用相同的核准規則。
 
 {{tools:cap_script_write}}
 
 ### {{label:caps.cap_blueprint_write.label}} {#blueprint-write}
 
-建立、編輯和刪除藍圖。寫入藍圖還需要符合的自動化或腳本能力：任一為{{label:caps.modeDeny}}，Phoenix 就會拒絕它。任一為{{label:caps.modeConfirm}}，寫入就會等待你的核准。自動化的核准規則同樣適用於此。
+建立、編輯和刪除藍圖。要寫入藍圖，金鑰還需要依藍圖類型擁有{{label:caps.cap_automation_write.label}}或{{label:caps.cap_script_write.label}}。如果該能力或{{label:caps.cap_blueprint_write.label}}為{{label:caps.modeDeny}}，Phoenix 就會拒絕寫入。任一為{{label:caps.modeConfirm}}，寫入就會等待你的核准。
+
+自動化的核准規則同樣適用於此。Phoenix 會拒絕藍圖中除 `!input` 以外的 YAML 標籤，例如 `!include` 或 `!env_var`，因為它們會讀取主機上的檔案和環境變數。
 
 {{tools:cap_blueprint_write}}
 
@@ -129,13 +135,15 @@
 
 ### {{label:caps.cap_helper_write.label}} {#helper-write}
 
-建立、編輯和刪除輔助項目，並變更其設定。
+建立、編輯和刪除輔助項目（例如輸入類輔助項目、計時器、區域和範本輔助項目），並變更其設定。{{label:accessKeys.permissionsTree}}不限制智慧體編輯或刪除哪些輸入類、計數器、計時器或排程輔助項目。
+
+區域、標籤和人員需要 {{label:perms.letterGreen}}，輔助項目設定中使用的每個實體也一樣。刪除範本輔助項目還需要{{label:caps.cap_integration_write.label}}。
 
 {{tools:cap_helper_write}}
 
 ### {{label:caps.cap_calendar_write.label}} {#calendar-write}
 
-建立、變更和刪除行事曆事件。
+在金鑰擁有 {{label:perms.letterGreen}} 的行事曆上建立、變更和刪除事件，前提是該行事曆所屬的整合支援。已刪除的事件無法復原。
 
 {{tools:cap_calendar_write}}
 
@@ -145,7 +153,7 @@
 
 控制門鎖、警報控制面板、捲簾和閥門，無論透過它們自身的操作，還是其他會作用到它們的操作。`zwave_js.set_value` 這類原始裝置命令始終需要它，裝置上有這些實體時，其 ESPHome 操作也需要。
 
-智慧體還需要在{{label:accessKeys.permissionsTree}}中對它們有 W。原始命令或 ESPHome 操作需要對其裝置能操作的一切擁有 W，包括按鈕。變更 Zigbee 裝置的無線電工具也需要{{label:caps.cap_physical_control.label}}。
+智慧體還需要在{{label:accessKeys.permissionsTree}}中對它們有 {{label:perms.letterGreen}}。原始命令或 ESPHome 操作需要對其裝置能操作的一切擁有 {{label:perms.letterGreen}}，包括按鈕。變更 Zigbee 裝置的無線電工具也需要{{label:caps.cap_physical_control.label}}。
 
 建立或編輯包含這些實體的場景也需要此能力。
 
@@ -163,17 +171,25 @@
 
 核准請求會像 Home Assistant 的安裝對話框一樣，顯示該更新的版本資訊或其連結。在 Home Assistant 2026.12 或更新版本中，核准還會顯示整合要求在安裝前完成的步驟，例如喚醒處於休眠的電池裝置。
 
+版本資訊連結旁會註明它開啟的網站。Phoenix 會省略任何不是一般網頁位址的內容，包括帶有使用者名稱的位址。
+
 {{tools:cap_restart}}
 
 ### {{label:caps.cap_log_control.label}} {#log-control}
 
-變更整合的日誌級別。它還需要 {{label:caps.cap_log_read.label}}。沒有角色允許它。
+變更某個整合寫入日誌的詳細程度，對整個 Home Assistant 生效。詳細日誌會佔用磁碟空間，還可能記錄敏感資料。
+
+變更可以持續到下次重新啟動、保留過一次重新啟動，或一直保留到有人清除它。持續到下次重新啟動的變更還可以設 5 到 120 分鐘的時限，時間到後 Phoenix 會恢復原先的級別。
+
+此能力還需要 {{label:caps.cap_log_read.label}}。沒有角色允許它。
 
 {{tools:cap_log_control}}
 
 ### {{label:caps.cap_integration_write.label}} {#integration-write}
 
-新增、變更、啟用、停用、重新載入和移除整合，並移除裝置。
+變更整合的名稱和選項、啟用和停用整合、重新載入和移除整合，並移除裝置。
+
+變更整合時，金鑰需要對該整合擁有的所有內容有 {{label:perms.letterGreen}}，移除裝置時則需要對該裝置有 {{label:perms.letterGreen}}。請仔細核對每一次移除。{{label:shell.tabChanges}}可以還原已移除的範本輔助項目，但無法還原其他移除。
 
 {{tools:cap_integration_write}}
 
@@ -187,7 +203,9 @@
 
 讀取和變更儀表板。沒有它，智慧體也無法讀取儀表板。
 
-卡片會以開啟儀表板的人的權限執行。因此，新增範本、新增或變更任何自訂卡片，或新增來自其他網站的圖片或連結的變更，即使設為{{label:caps.modeAllow}}也會等待你的核准。智慧體還原先前的佈局並帶回此類卡片時也是如此。
+卡片會以開啟儀表板的人的權限執行。因此，有些變更即使設為{{label:caps.modeAllow}}也會等待你的核准。
+
+這些變更會新增範本，或新增、變更任何自訂卡片。新增來自其他網站的圖片或連結，或新增指令碼連結、data 連結的變更也一樣。智慧體還原先前的佈局並帶回此類卡片時也是如此。
 
 把僅限管理員的儀表板設為所有人可見，也會等待你的核准。
 
@@ -199,7 +217,7 @@ Phoenix 會先試執行儀表板變更中的新範本。如果某個範本當機
 
 ### {{label:caps.cap_registry_write.label}} {#registry-write}
 
-重新命名實體，變更其分區、裝置、分類和類別，並刪除它們。實體的 ID 可以在其域內變更。使用 `recorder.purge_entities` 清除實體的歷史記錄也需要此能力。
+重新命名實體，變更其分區、裝置、分類和類別，並刪除它們。它還可以編輯裝置，並管理分區、樓層、分類和類別。實體的 ID 可以在其域內變更。使用 `recorder.purge_entities` 清除實體的歷史記錄也需要此能力。
 
 {{tools:cap_registry_write}}
 
@@ -211,13 +229,13 @@ Phoenix 會先試執行儀表板變更中的新範本。如果某個範本當機
 
 ### {{label:caps.cap_energy_write.label}} {#energy-write}
 
-變更能源儀表板的設定。
+變更能源儀表板的電網、太陽能、電池、瓦斯和水來源、它們的價格，以及個別裝置。智慧體一次變更一項，它新增的實體必須是金鑰可以讀取的。可在{{label:shell.tabChanges}}中還原先前的設定。
 
 {{tools:cap_energy_write}}
 
 ### {{label:caps.cap_statistics_write.label}} {#statistics-write}
 
-修復 Recorder 統計資料，也就是能源儀表板和歷史圖表讀取的資料。電錶更換或重設後，代理會調整總和。當 Home Assistant 回報某項統計資料有問題時，代理還會刪除它，或讓它改用實體的新單位。實體已不存在的統計資料需要直通存取金鑰。
+修復 Recorder 統計資料，也就是能源儀表板和歷史圖表讀取的資料。電錶更換或重設後，代理可以調整總和。當 Home Assistant 回報某項統計資料有問題時，代理還可以刪除它，或讓它改用實體的新單位。實體已不存在的統計資料需要直通存取金鑰。
 
 任何修復都可以在{{label:shell.tabChanges}}中還原。Phoenix 會把已刪除統計資料的每小時數值作為安全副本保留，最長 30 天。
 
@@ -239,15 +257,15 @@ Phoenix 會先試執行儀表板變更中的新範本。如果某個範本當機
 
 ### {{label:caps.cap_backup.label}} {#backup}
 
-列出和建立備份。
+列出備份並建立新備份，備份內容和加密方式沿用 Home Assistant 的備份設定。智慧體無法還原備份，請在 Home Assistant 中還原。
 
 {{tools:cap_backup}}
 
 ### {{label:caps.cap_dashboard_resources.label}} {#dashboard-resources}
 
-新增和變更儀表板資源，即自訂卡片載入的 JavaScript 檔案。每次變更都需要您核准，因此沒有{{label:caps.modeAllow}}選項。檔案必須來自 `/local/` 或 `/hacsfiles/`。Phoenix 只變更它自己新增的資源。
+新增、變更和移除儀表板資源，即儀表板載入的 JavaScript 和 CSS 檔案，包括自訂卡片。每次變更都需要您核准，因此沒有{{label:caps.modeAllow}}選項。檔案必須來自 `/local/` 或 `/hacsfiles/`，而且 Phoenix 只變更和移除它自己新增的資源。
 
-每個開啟儀表板的瀏覽器都會以該使用者的 Home Assistant 存取權限執行這些檔案。管理員的瀏覽器開啟 Phoenix MCP 面板時也會執行它們，以讀取它們新增的自訂卡片。
+每個開啟儀表板的瀏覽器都會以該使用者的 Home Assistant 存取權限執行這些 JavaScript 檔案。管理員的瀏覽器開啟 Phoenix MCP 面板時也會執行其中的 JavaScript 模組，面板由此讀取它們新增的自訂卡片。
 
 {{tools:cap_dashboard_resources}}
 

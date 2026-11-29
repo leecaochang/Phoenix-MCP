@@ -1,7 +1,7 @@
 ---
 { "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["问题", "列表", "严重程度"], "sectionKeywords": { "list": ["严重程度", "高", "中", "低", "分组", "展开"], "filters": ["搜索", "类别"], "ask": ["智能体", "修复", "选择"] } }
 ---
-上次扫描发现的每个问题，最严重的排在最前。选择一个即可在 [{{label:health.detailsTitle}}](guide:window.healthDetails) 中查看。
+此窗口列出上次扫描发现的问题，最严重的排在最前。选择一个即可在 [{{label:health.detailsTitle}}](guide:window.healthDetails) 中查看。
 
 ## 列表 {#list}
 

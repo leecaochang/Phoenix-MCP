@@ -226,6 +226,7 @@ export function Toolbar({ controller, shellRoot, env, state, onChange, documenta
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
       if (!moved) return;
       // A drag ends with a click on the grip; it moved the toolbar, so it must not also open the menu.
       const swallow = (ev: MouseEvent) => { ev.stopPropagation(); ev.preventDefault(); };
@@ -234,6 +235,8 @@ export function Toolbar({ controller, shellRoot, env, state, onChange, documenta
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    // A touch or pen the system takes away ends the move too, or the next pointer would drag the toolbar.
+    window.addEventListener("pointercancel", up);
   };
   // Arrow keys move a floating toolbar from its grip.
   const moveByKeys = (e: KeyboardEvent<HTMLButtonElement>): boolean => {

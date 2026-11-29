@@ -5,7 +5,7 @@ La guía explica Phoenix mientras trabajas. Prueba cualquiera de estas cosas o s
 
 ## Señala un botón {#point}
 
-**{{label:help.title}}**, en la parte inferior, dice qué hace. Muéstrala u ocúltala en el menú **{{label:shell.help}}**.
+{{label:help.title}}, en la parte inferior, dice qué hace. Muéstrala u ocúltala en el menú **{{label:shell.help}}**.
 
 ## Selecciona algo en una ventana {#select}
 

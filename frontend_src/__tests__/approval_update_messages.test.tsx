@@ -56,4 +56,21 @@ describe("an update's notes in an approval", () => {
     const { container } = render(<ApprovalChange record={record({ domain: "update", service: "install" })} />);
     expect(container.querySelector(".approval-update-notes")).toBeNull();
   });
+
+  it("shows where the release link goes, and does not link an address that hides it", () => {
+    const { container } = render(<ApprovalChange record={record({
+      domain: "update", service: "install",
+      update_notes: [{ entity_id: LOCK, url: "https://example.com/lock/2.0" }],
+    })} />);
+    expect(container.querySelector(".approval-update-notes code")?.textContent).toBe("example.com");
+    for (const url of ["https://github.com@evil.example/notes", "javascript:alert(1)", "/local/notes", "not an address"]) {
+      const { container: unsafe, unmount } = render(<ApprovalChange record={record({
+        domain: "update", service: "install", update_notes: [{ entity_id: LOCK, url }],
+      })} />);
+      expect(unsafe.querySelector(".approval-update-notes a")).toBeNull();
+      expect(unsafe.querySelector(".approval-update-notes code")?.textContent).toBe(url);
+      unmount();
+    }
+  });
+
 });

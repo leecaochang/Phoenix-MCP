@@ -15,7 +15,7 @@
 
 当操作违反策略规则时，Phoenix 的设备安全层 MESA 会做什么。默认：{{label:settings.mesaModeAdvisory}}。
 
-- {{label:settings.mesaModeOff}}：跳过 MESA，所有操作都被允许。
+- {{label:settings.mesaModeOff}}：MESA 不做任何检查。每个访问密钥的权限和能力仍然适用。
 - {{label:settings.mesaModeAdvisory}}：大多数规则只会警告。隐私规则、只读设备和设为强制的策略仍会阻止。
 - {{label:settings.mesaModeEnforced}}：禁止的操作会被阻止，需要确认的操作会等待你的审批。
 
@@ -33,7 +33,7 @@
 
 删除所有访问密钥、待处理审批和实体提示，并把所有设置重置为默认值。这还会关闭紧急停止开关。
 
-它还会删除审计日志、对话日志、变更历史、路由统计和速率限制计数。它还会移除 Phoenix 创建的语音助手，除非它是 Home Assistant 唯一的助手。Agent Chat 对话也会被删除，但仅限此浏览器。
+它还会删除审计日志、{{label:conversations.title}}、变更历史、路由统计和速率限制计数。它还会移除 Phoenix 创建的语音助手，除非它是 Home Assistant 唯一的助手。Agent Chat 对话也会被删除，但仅限此浏览器。
 
 它会让每个通过 OAuth 使用 Phoenix 的应用退出登录，停止正在运行的健康检查扫描，并清空{{label:attention.title}}。健康检查会失去它的设置、结果、排除项、已忽略的发现和{{label:health.placesTitle}}。每小时决策请求上限的计数会重置，智能体限时调高的日志级别会立即恢复。
 
@@ -41,7 +41,7 @@
 
 ### {{label:settings.wipeProvidersLabel}} {#wipe-providers}
 
-删除所有 AI 和决策提供商账户及其密钥。语音智能体、AI 任务和命令路由会失去账户，决策也会关闭。Phoenix 还会移除它创建的语音助手。
+删除所有 AI 和决策提供商账户及其密钥。{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和命令路由会失去账户，{{label:settings.aiDecisionsHeading}}也会关闭。Phoenix 还会移除它创建的语音助手，除非它是 Home Assistant 唯一的助手。
 
 ### {{label:settings.wipeMesaLabel}} {#wipe-mesa}
 

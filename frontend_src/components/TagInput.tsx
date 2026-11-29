@@ -51,6 +51,9 @@ export function TagInput({
       .slice(0, 10);
   }, [query, canonicalTags, value]);
 
+  // The list is shown, expanded and named by the field only while it has something to choose.
+  const listShown = open && matches.length > 0;
+
   function add(tag: string) {
     if (!canonicalTags.includes(tag) || value.includes(tag) || value.length >= max) return;
     onChange([...value, tag]);
@@ -130,15 +133,15 @@ export function TagInput({
             onBlur={() => setTimeout(() => setOpen(false), 120)}
             onKeyDown={onKeyDown}
             role="combobox"
-            aria-expanded={open && matches.length > 0}
+            aria-expanded={listShown}
             aria-autocomplete="list"
             aria-label={t("mesa.semanticTags")}
-            aria-controls={matches.length > 0 ? listboxId : undefined}
-            aria-activedescendant={open && matches.length > 0 ? `${listboxId}-option-${Math.min(active, matches.length - 1)}` : undefined}
+            aria-controls={listShown ? listboxId : undefined}
+            aria-activedescendant={listShown ? `${listboxId}-option-${Math.min(active, matches.length - 1)}` : undefined}
           />
         )}
 
-        {open && matches.length > 0 && (
+        {listShown && (
           <ul className="tag-suggest" role="listbox" id={listboxId}>
             {matches.map((tag, i) => {
               const { ns, qual } = splitTag(tag);

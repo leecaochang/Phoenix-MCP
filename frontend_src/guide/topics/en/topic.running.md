@@ -1,20 +1,20 @@
 ---
 { "id": "topic.running", "title": "Running Phoenix", "parent": "topic.about", "order": 50, "keywords": ["operations", "day to day", "monitor", "automate"], "sectionKeywords": { "sensors": ["sensor", "telemetry", "Request Count", "Denied Count", "Rate Limit Hits", "Last Access", "Expires In", "Status", "entity ID", "device", "statistics"], "events": ["event", "automation trigger", "phoenix_mcp_access_key_revoked", "phoenix_mcp_access_key_rotated", "phoenix_mcp_access_key_expired", "phoenix_mcp_rate_limited", "event data"], "approval-events": ["phoenix_mcp_approval_requested", "phoenix_mcp_approval_resolved", "phoenix_mcp_approval_claimed", "phoenix_mcp_config_changed", "phone notification", "mobile app", "notify approval"], "mesa-events": ["phoenix_mcp_mesa_blocked", "phoenix_mcp_mesa_lease_expired"], "notifications": ["notification_id", "persistent notification", "dismiss"], "storage": [".storage", "files", "backup", "phoenix_mcp_audit", "phoenix_mcp_conversations"] }, "covers": ["custom_components/phoenix_mcp/sensor.py", "custom_components/phoenix_mcp/approvals.py", "custom_components/phoenix_mcp/helpers.py", "custom_components/phoenix_mcp/admin/settings.py", "custom_components/phoenix_mcp/mesa.py", "custom_components/phoenix_mcp/tool_common.py", "custom_components/phoenix_mcp/const.py"] }
 ---
-Phoenix adds a few things to Home Assistant to help you watch it and automate around it. Each access key gets sensors, and Phoenix fires events and shows notifications.
+Phoenix adds sensors for each access key, fires Home Assistant events, and shows notifications, so you can monitor it and build automations around it.
 
 ## Sensors for each key {#sensors}
 
-Each active access key appears in Home Assistant as a device named "Phoenix MCP Access key" followed by the key's name. It has six diagnostic sensors:
+Each active access key appears in Home Assistant as a device, named "Phoenix MCP Access key:" followed by the key's name. It has six diagnostic sensors:
 
-- **Status**: active, expired, or revoked.
-- **Request Count**: actions the key has made, from any app or Phoenix surface.
-- **Denied Count**: actions refused by permissions, or aimed at entities that don't exist.
-- **Rate Limit Hits**: requests refused for the rate limit.
-- **Last Access**: the last request from an external app, to the minute. Agent Chat, the Voice Agent, AI Task, and Assist don't change it.
-- **Expires In**: days until the key expires, or unknown if it never does.
+- Status: reads active while the key works. When it expires or you revoke it, Phoenix removes its sensors, so use an [event](guide:#events) to react.
+- Request count: requests made with the key, from any app or from Phoenix itself.
+- Denied count: actions refused by permissions, or aimed at entities that don't exist.
+- Rate limit hits: requests Phoenix refused because of the rate limit.
+- Last access: when an external app last sent a request, to the minute. {{label:agentchat.title}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and Assist don't change it.
+- Expires in: days until the key expires, or unknown if it never does.
 
-Each sensor's entity ID is `sensor.phoenix_mcp_access_key_`, then the key's name and the sensor's. For a key named `my_access_key`, in English:
+Each sensor's entity ID starts with `sensor.phoenix_mcp_access_key_`, followed by the key name and the sensor name. The IDs stay in English whatever your language. For a key named `my_access_key`, they are:
 
 ```text
 sensor.phoenix_mcp_access_key_my_access_key_status
@@ -27,7 +27,7 @@ sensor.phoenix_mcp_access_key_my_access_key_expires_in
 
 The three counts start again from 0 when Home Assistant restarts or Phoenix reloads. They keep counting when logging is off.
 
-Renaming a key renames its device but keeps the entity IDs. Revoking a key, its expiry, or deleting core data removes the device, its sensors, and their statistics.
+Renaming a key renames its device but keeps the entity IDs. When a key is revoked or expires, or when you delete core data, Phoenix removes the device, its sensors, and their statistics.
 
 Agents can never read these sensors, even with pass-through.
 
@@ -40,7 +40,7 @@ Phoenix fires these events on Home Assistant's event bus. Use them as automation
 - `phoenix_mcp_access_key_expired`: a key passed its expiry and was archived. Data: `access_key_id`, `access_key_name`, `timestamp`.
 - `phoenix_mcp_rate_limited`: a key hit its rate limit, at most once a minute per key. Data: `access_key_id`, `access_key_name`, `timestamp`.
 
-Deleting core data or removing the integration doesn't fire revoked or expired events for the keys it removes.
+Phoenix doesn't fire revoked or expired events for keys removed when you delete core data or remove the integration.
 
 ### Approvals and changes {#approval-events}
 
@@ -49,7 +49,7 @@ Deleting core data or removing the integration doesn't fire revoked or expired e
 - `phoenix_mcp_approval_claimed`: an approved request started running (`claimed` true), or was released after a failed start (`claimed` false). Data: `approval_id`, `claimed`, `timestamp`.
 - `phoenix_mcp_config_changed`: a change was recorded in {{label:shell.tabChanges}}. Data: `resource_type`, `resource_id`, `action`.
 
-A `status` of approved means you approved it, not that the action worked. A safety-copy review uses the access key ID `__configuration_recovery__`.
+A `status` of `approved` means you approved it, not that the action worked. A configuration recovery review uses the access key ID `__configuration_recovery__`.
 
 To get a phone notification that opens the request, use an automation like this one. Replace `notify.mobile_app_your_device` with your phone's notify action. The condition checks that the link leads to this request's review page.
 
@@ -81,7 +81,7 @@ Related: [How an Approval Works](guide:topic.approvalLifecycle), [Safety copies]
 
 ### MESA {#mesa-events}
 
-- `phoenix_mcp_mesa_blocked`: MESA refused an entity, once per entity. Data: `access_key_id`, `access_key_name`, `entity_id`, `rule_applied`, `timestamp`.
+- `phoenix_mcp_mesa_blocked`: MESA refused an action on an entity. Phoenix fires one for each entity MESA refuses in a call. Data: `access_key_id`, `access_key_name`, `entity_id`, `rule_applied`, `timestamp`.
 - `phoenix_mcp_mesa_lease_expired`: a MESA lease ended. Data: `lease_id`, `entities`, `reason`, `timestamp`. The reason is `natural_expiry`, `early_release`, or `session_terminated`.
 
 ## Notifications {#notifications}
@@ -95,7 +95,7 @@ Phoenix can show Home Assistant notifications, which an automation can also dism
 
 Phoenix keeps its data in Home Assistant's `.storage` folder, in files whose names start with `phoenix_mcp`. They hold the access keys, settings, AI provider accounts, OAuth sign-ins, MESA profiles, audit log, Conversation Log, change history, safety copies, and routing statistics.
 
-The Health Checkup keeps its results, settings, exclusions, ignored findings, {{label:health.placesTitle}}, and any Health access in effect there too. The location data that the Security Checkup downloads goes in `.cache/phoenix_mcp` in the configuration folder instead.
+The {{label:settings.healthLabel}} also keeps data there: results, settings, exclusions, ignored findings, {{label:health.placesTitle}}, and any current Health access. The location data that the Security Checkup downloads goes in `.cache/phoenix_mcp` in the configuration folder instead.
 
 Home Assistant backups include the `.storage` files, so treat backups as secret.
 

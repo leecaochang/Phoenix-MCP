@@ -19,7 +19,7 @@
 
 開啟智慧體。預設為關閉。關閉它還會移除 Phoenix 建立的 Assist 助理。若要保留智慧體而只移除助理，請改為關閉 **{{label:settings.voiceAssistSetup}}**。
 
-**{{label:settings.killSwitchCard}}** 開啟時，智慧體仍會保留，但只會回覆它無法使用。
+{{label:settings.killSwitchCard}}開啟時，智慧體仍會保留，但只會回覆它無法使用。
 
 ### {{label:settings.voiceAssistSetup}} {#voice-assistant}
 
@@ -39,7 +39,7 @@
 
 選擇其他金鑰或關閉智慧體，也會停止仍在使用舊金鑰執行的對話。
 
-Home Companion 金鑰會把對話交給 Home Companion 處理，並隱藏 **{{label:routing.enableVoice}}**。
+{{label:personas.home_companion.label}} 金鑰會把對話交給 Home Companion 處理，並隱藏{{label:routing.enableVoice}}。
 
 ### {{label:settings.providerAccount}} {#voice-provider}
 
@@ -67,11 +67,11 @@ Home Companion 金鑰會把對話交給 Home Companion 處理，並隱藏 **{{la
 
 ### {{label:settings.detailLevel}} {#voice-detail}
 
-回覆說多少內容。預設：{{label:settings.detailConcise}}。
+回覆說多少內容，選項與 [Agent Chat](guide:window.settingsChat#chat-detail) 相同。預設：{{label:settings.detailConcise}}。
 
 ### {{label:settings.homeFocused}} {#voice-home-focused}
 
-要求模型只談論你的家。預設為關閉。這是偏好，不是安全控制。
+要求模型只談論你的家，並拒絕其他話題，與在 [Agent Chat](guide:window.settingsChat#chat-home-focused) 中相同。預設為關閉。不要依賴它來保障安全，因為模型可能忽略它。
 
 ### {{label:routingStats.title}} {#voice-statistics}
 
@@ -91,7 +91,7 @@ Home Companion 金鑰會把對話交給 Home Companion 處理，並隱藏 **{{la
 
 ### {{label:settings.aiTaskDefaultLabel}} {#ai-task-default}
 
-讓 Phoenix 的實體成為 Home Assistant 的預設 AI 任務。這會立即替換任何目前預設項目，無需詢問。快速說明會顯示它替換了哪一個。
+讓 Phoenix 的實體成為 Home Assistant 的預設 AI 任務。這會立即替換任何目前預設項目，無需詢問。{{label:help.title}}會顯示它替換了哪一個。
 
 關閉它會讓 Home Assistant 沒有預設項目。先前的預設項目不會恢復。
 
@@ -123,7 +123,7 @@ Home Companion 金鑰會把對話交給 Home Companion 處理，並隱藏 **{{la
 
 每次回答後，該實體的 `answering_model` 屬性會寫明給出回答的模型，例如 `jev-1.13.0`。用閾值比較機率的自動化可以檢查它，因為 `jev-latest` 會隨每個新的 JEV 版本而變化。
 
-此部分僅在 Home Assistant 2026.11 或更新版本上、且正在使用決策提供者時顯示。若要新增或選擇決策提供者，請前往 [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。
+此部分位於{{label:settings.aiTaskCard}}分頁的末尾。它僅在 Home Assistant 2026.11 或更新版本上、且正在使用決策提供者時顯示。若要新增或選擇決策提供者，請前往 [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。
 
 問題和傳入的資料會傳送到你的決策提供者，每次傳送的請求都計入[請求限額](guide:window.settingsProviders#decision-request-limit)。依回答執行動作的自動化以 Home Assistant 的身分執行，不受 Phoenix 檢查。
 
@@ -137,17 +137,17 @@ Home Companion 金鑰會把對話交給 Home Companion 處理，並隱藏 **{{la
 
 ### {{label:settings.aiDecisionsDefaultLabel}} {#ai-decisions-default}
 
-將其設為 Home Assistant 中未指定實體的「評估」動作的預設實體，並立即取代目前的預設實體。開啟{{label:settings.aiDecisionsEnableLabel}}並選擇存取金鑰後可用。
+將其設為 Home Assistant 中未指定實體的「評估」動作的預設實體，並立即取代目前的預設實體。關閉它會讓 Home Assistant 沒有預設項目。
 
 ### {{label:settings.accessKey}} {#ai-decisions-access-key}
 
-允許「評估」動作執行的存取金鑰。它與 AI 任務的金鑰彼此獨立。它必須處於有效狀態，並將 **{{label:caps.cap_service_response.label}}** 設為 {{label:caps.modeAllow}}；直通金鑰已視為此設定。
+允許「評估」動作執行的存取金鑰。它與 AI 任務的金鑰彼此獨立。它必須處於有效狀態，並將{{label:caps.cap_service_response.label}}設為 {{label:caps.modeAllow}}。直通金鑰視為已有此設定，除非該能力設為{{label:caps.modeConfirm}}。
 
 實體權限和 MESA 在此不適用：此動作沒有目標實體，也不會變更任何內容。
 
 ### {{label:routingStats.aiTaskTitle}} {#ai-decisions-statistics}
 
-**{{label:routingStats.aiTaskShow}}** 會開啟一個視窗，統計該實體回答、拒絕或失敗的「評估」動作，以及它們使用的決策 token。請參閱[評估](guide:topic.routingStatistics#evaluate)。
+**{{label:routingStats.aiTaskShow}}** 會在單獨的視窗中開啟「評估」計數。各項計數的含義見[評估](guide:topic.routingStatistics#evaluate)。
 
 ## {{label:settings.assistCard}} {#assist-tool-provider}
 
@@ -155,7 +155,7 @@ Home Companion 金鑰會把對話交給 Home Companion 處理，並隱藏 **{{la
 
 ### {{label:settings.assistBoundAccessKey}} {#assist-access-key}
 
-另一個模型取得其工具的存取金鑰。使用 **{{label:settings.assistNotBound}}**（預設）時，不提供任何工具。**{{label:settings.killSwitchCard}}** 開啟時也是如此。
+另一個模型取得其工具的存取金鑰。使用 **{{label:settings.assistNotBound}}**（預設）時，不提供任何工具。{{label:settings.killSwitchCard}}開啟時也是如此。
 
 變更金鑰會拒絕先前輪次的工具呼叫，因此對話無法保留舊金鑰的權限。Home Assistant 的 MCP Server 使用同一個金鑰，且不受金鑰的速率限制。
 

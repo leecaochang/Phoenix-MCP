@@ -171,7 +171,8 @@ async def test_the_update_review_reads_core_s_posts_only_while_outside_lookups_a
     review = AsyncMock()
     monkeypatch.setattr(update_review, "review_core", review)
     store = HealthStore()
-    data = SimpleNamespace(health_store=store, store=SimpleNamespace(get_settings=lambda: SimpleNamespace(decision_provider_id=None)))
+    data = SimpleNamespace(health_store=store, store=SimpleNamespace(get_settings=lambda: SimpleNamespace(
+        decision_provider_id=None, kill_switch=False)))
     finding = Finding("updates", "update_pending", "low", "entity", entry.entity_id, "Core",
                       params={"installed": "2026.10.0", "latest": "2026.11.0"})
     await update_review.review_updates(hass, data, [finding])

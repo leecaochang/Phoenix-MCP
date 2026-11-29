@@ -3,7 +3,7 @@
 ---
 MESA checks every action an agent takes on a device, after the access key has allowed it. A profile describes how careful to be with what it covers.
 
-MESA is an open specification. Phoenix includes mesa-core, its reference implementation. Its source is on [GitHub](https://github.com/leecaochang/mesa-core).
+MESA is an open specification. Phoenix includes mesa-core, its reference implementation, whose source is on [GitHub](https://github.com/leecaochang/mesa-core).
 
 ## Levels {#levels}
 
@@ -16,16 +16,18 @@ A profile covers one of these levels. When an agent acts on an entity, MESA gath
 - **{{label:mesa.scopeLabelIntegration}}**: the integration that created the entity, such as hue.
 - **{{label:mesa.scopeLabelDomain}}**: every entity of one kind, such as every lock.
 
-Add profiles for all of these in **{{label:workspace.profileEditor}}**, except the main device. A main device profile is a device profile seen from its parts.
+Add profiles for these levels in {{label:workspace.profileEditor}}. For {{label:mesa.scopeLabelParentDevice}}, add a {{label:mesa.scopeLabelDevice}} profile to the larger device instead, and its parts pick it up.
 
 ## How profiles combine {#combining}
 
 MESA combines profiles field by field, not profile by profile.
 
-- **Control mode**: the most restrictive mode any level sets wins. A specific profile can't loosen a broader one, so an {{label:mesa.modeAutonomous}} lock entity under a {{label:mesa.modeProhibited}} lock domain stays {{label:mesa.modeProhibited}}. The entity override is the one exception.
-- **Privacy level**: the most restrictive level wins, in the same way.
-- **Triggers automations**: Likely at any level wins. Otherwise the most specific level wins.
-- **Everything else**: the most specific level wins. A value that a person wrote or confirmed, or that the device's maker wrote, outranks an inferred one at any level.
+- {{label:mesa.fieldControlMode}}: the most restrictive mode any level sets wins. A specific profile can't loosen a broader one. If the lock domain is {{label:mesa.modeProhibited}}, a lock set to {{label:mesa.modeAutonomous}} stays {{label:mesa.modeProhibited}}. The entity override is the one exception.
+- {{label:mesa.fieldPrivacyLevel}}: the most restrictive level wins, in the same way.
+- {{label:mesa.fieldTriggersAutomations}}: if any level sets {{label:mesa.trigLikely}}, that wins, and only an imported entity override can lift it. Otherwise the most specific level wins.
+- Everything else: the most specific level wins.
+
+For {{label:mesa.fieldTriggersAutomations}} and everything else, who set a value counts first. A value that a person or the device's maker wrote, or that a person confirmed, beats an unconfirmed one, such as an AI's guess.
 
 The one way to loosen a control mode is an entity override with a written reason. It can turn {{label:mesa.modeConfirm}} into {{label:mesa.modeAutonomous}}, but never relaxes {{label:mesa.modeProhibited}} or {{label:mesa.modeReadOnly}}. {{label:workspace.profileEditor}} can't set it. It arrives only by import.
 
@@ -43,13 +45,13 @@ A profile changes that:
 
 So an {{label:mesa.modeAutonomous}} domain profile for locks makes every lock {{label:mesa.modeAutonomous}}, unless a stricter profile covers it. Check a profile's effect in [Effective Resolution](guide:window.mesaEditor#effective-resolution) before you rely on it.
 
-Deployment defaults can replace the built-in baseline for unprofiled entities. They come from an imported archive. {{label:workspace.profileEditor}} can't edit them.
+Deployment defaults can replace the built-in baseline for entities that no profile covers. They come from an imported archive, and {{label:workspace.profileEditor}} can't edit them.
 
 ## Profiles that integrations ship {#integration-profiles}
 
 A custom integration can include its own profile, a `mesa_profile.json` file in its folder. Each time Phoenix starts, it adds that file as the integration's profile. It doesn't ask you first.
 
-Such a profile can loosen the baseline, except a {{label:mesa.modeProhibited}} or {{label:mesa.modeReadOnly}} one. An integration that marks its switches {{label:mesa.modeAutonomous}} makes them {{label:mesa.modeAutonomous}}, but its locks stay {{label:mesa.modeProhibited}}. In [Effective Resolution](guide:window.mesaEditor#effective-resolution), **{{label:mesa.colOrigin}}** shows developer for these values.
+Such a profile can loosen the baseline, but not a {{label:mesa.modeProhibited}} or {{label:mesa.modeReadOnly}} one. For example, if an integration's file sets {{label:mesa.modeAutonomous}}, its switches become {{label:mesa.modeAutonomous}}, but its locks stay {{label:mesa.modeProhibited}}. In [{{label:mesa.effectiveResolution}}](guide:window.mesaEditor#effective-resolution), {{label:mesa.colOrigin}} shows `developer` for these values.
 
 To override it, save your own profile for that integration. Phoenix leaves your profile in place and skips the integration's file.
 
@@ -63,7 +65,7 @@ What MESA does depends on **{{label:settings.mesaModeLabel}}** in [Settings](gui
 
 Related: [How an approval works](guide:topic.approvalLifecycle)
 
-A profile set to **{{label:mesa.modeEnforced}}** is enforced while the setting is {{label:settings.mesaModeAdvisory}}. While the setting is {{label:settings.mesaModeOff}}, nothing is enforced.
+A profile set to {{label:mesa.modeEnforced}} keeps its rules in force while the setting is {{label:settings.mesaModeAdvisory}}, but not while it's {{label:settings.mesaModeOff}}.
 
 When an action targets several entities, MESA drops the blocked ones and the action runs on the rest. A warning or a block reaches the agent with the reason.
 
@@ -71,9 +73,9 @@ A group is different. If MESA blocks one member, it blocks the whole group. If a
 
 ## Privacy {#privacy}
 
-A **{{label:mesa.privRestricted}}** privacy level makes an {{label:mesa.modeAutonomous}} entity need confirmation. People are always at least **{{label:mesa.privSensitive}}**.
+If an {{label:mesa.modeAutonomous}} entity's privacy level is {{label:mesa.privRestricted}}, it needs confirmation. People are always at least {{label:mesa.privSensitive}}.
 
-An imported profile can also deny access to certain personas. That denial blocks the action in every mode except {{label:settings.mesaModeOff}}, including camera images.
+An imported profile can also deny access to certain personas. In every mode except {{label:settings.mesaModeOff}}, that denial blocks actions, as well as reading camera and image entity pictures.
 
 ## What MESA covers {#coverage}
 
@@ -96,7 +98,7 @@ It doesn't check:
 - Backups, restarts, YAML reloads, and log levels.
 - ESPHome builds, and opening a Zigbee network to new devices.
 
-Reading a state isn't checked, except camera images. Automations and scripts run inside Home Assistant, so their actions aren't checked again. To control when an agent starts one, give the automation or script its own profile.
+MESA doesn't check state reads, but it does check reads of camera and image entity pictures. Automations and scripts run inside Home Assistant, so MESA doesn't check their actions again. To control when an agent starts one, give the automation or script its own profile.
 
 ## Renaming and moving {#renames}
 
@@ -104,7 +106,7 @@ When you rename an entity in Home Assistant, its profile follows it straight awa
 
 If the new ID already has a profile, Phoenix keeps both. The new ID takes the stricter control mode, enforcement, and privacy of the two and the limits of both. The other profile shows as an orphan for you to review. An agent's rename works the same way, after MESA has checked the rename itself.
 
-Moving something out of an area with a profile counts as a change, because it could lift a rule. Moving something into one counts as a change only when the area's profile would loosen its control mode, such as a switch moved into an {{label:mesa.modeAutonomous}} area.
+Moving something out of an area with a profile counts as a change, because it could lift a rule. Moving something into one counts as a change only when the area's profile would loosen its control mode. For example, moving a switch into an {{label:mesa.modeAutonomous}} area counts.
 
 A move also counts when the area's profile would stop a {{label:mesa.modeEnforced}} rule from being enforced. MESA checks the move against the control mode the entity has before it moves.
 

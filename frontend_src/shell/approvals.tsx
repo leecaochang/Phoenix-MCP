@@ -144,6 +144,8 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   const beginLoad = useLatestRequest();
 
   const pendingWindow = useRef(APPROVALS_PAGE);
+  // How far the other scopes' list has been read, so an update of the first page leaves later pages' paging alone.
+  const othersRead = useRef(0);
   const loadPending = useCallback(async (offset = 0, quiet = false) => {
     if (offset > 0) pendingWindow.current = Math.max(pendingWindow.current, offset + APPROVALS_PAGE);
     const isLatest = beginLoad();
@@ -198,8 +200,13 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
         const kept = prev.map((r) => fresh.get(r.id) ?? r);
         return offset === 0 ? [...page.filter((r) => !seen.has(r.id)), ...kept] : [...prev, ...page.filter((r) => !seen.has(r.id))];
       });
-      if (!(quiet && offset === 0)) setRawOffset(offset + resp.approvals.length);
-      setHasMore(offset + resp.approvals.length < resp.total);
+      const read = offset + resp.approvals.length;
+      // With later pages loaded, the first page says nothing about whether more remain.
+      if (!(quiet && offset === 0 && othersRead.current > read)) {
+        othersRead.current = read;
+        setRawOffset(read);
+        setHasMore(read < resp.total);
+      }
     } catch (e: unknown) {
       if (!isLatest()) return;
       if (!quiet) setError(e instanceof Error ? e.message : t("approvals.loadFailed"));
@@ -220,6 +227,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   useEffect(() => {
     setLoading(true);
     pendingWindow.current = APPROVALS_PAGE;
+    othersRead.current = 0;
     setRecords([]);
     if (scope === "pending") void loadPending();
     else void loadOthers(0);
@@ -230,6 +238,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   useEffect(() => {
     if (!active) return;
     const id = setInterval(() => {
+      if (document.hidden) return;
       if (scope === "pending") void loadPending(0, true);
       else void loadOthers(0, true);
     }, POLL_INTERVAL_MS);
@@ -288,7 +297,8 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   const [linkedId, setLinkedId] = useState<string | null>(null);
   const consumedDeepLink = useRef<string | null>(null);
   const [rejecting, setRejecting] = useState(false);
-  const [deciding, setDeciding] = useState<{ id: string; kind: "approve" | "reject" } | null>(null);
+  // The decisions still running here, by request: several can be, one per request.
+  const [deciding, setDeciding] = useState<ReadonlyMap<string, "approve" | "reject">>(() => new Map());
   const [decisionError, setDecisionError] = useState<{ id: string; message: string } | null>(null);
   const [reason, setReasonState] = useState("");
 
@@ -405,7 +415,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     onConsumedDeepLink?.();
   }, [linkedId, onConsumedDeepLink, openApprovalId, selectedId]);
 
-  const locked = useCallback((r: ApprovalRecord) => deciding?.id === r.id || isClaimed(r), [deciding, isClaimed]);
+  const locked = useCallback((r: ApprovalRecord) => deciding.has(r.id) || isClaimed(r), [deciding, isClaimed]);
 
   const resolved = useCallback((updated: ApprovalRecord) => {
     clearReasonDraft(updated.id);
@@ -422,7 +432,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     const r = current;
     if (!r || r.status !== "pending" || locked(r)) return;
     const text = reason;
-    setDeciding({ id: r.id, kind });
+    setDeciding((prev) => new Map(prev).set(r.id, kind));
     setDecisionError(null);
     try {
       const updated = kind === "approve"
@@ -432,7 +442,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     } catch (e: unknown) {
       setDecisionError({ id: r.id, message: e instanceof Error ? e.message : t(kind === "approve" ? "approvals.approveFailed" : "approvals.rejectFailed") });
     } finally {
-      setDeciding(null);
+      setDeciding((prev) => { const next = new Map(prev); next.delete(r.id); return next; });
     }
   }, [current, locked, reason, resolved]);
 
@@ -509,15 +519,28 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     if (batchBusy || (approveIds.length === 0 && leaveOut.length === 0)) return;
     setBatchBusy(true);
     setBatchResult(null);
+    let failure: unknown = null;
     try {
       if (approveIds.length) setBatchResult(await api.batchApproveApprovals(approveIds, true));
       // Unticked fixes are closed as the operator's choice, with a reason the agent can read.
-      for (const id of leaveOut) await api.rejectApproval(id, { reason: t("approvals.planLeftOut") });
+      // One that fails to close does not leave the ones after it pending.
+      for (const id of leaveOut) {
+        try {
+          await api.rejectApproval(id, { reason: t("approvals.planLeftOut") });
+        } catch (e) {
+          failure ??= e;
+        }
+      }
+    } catch (e) {
+      failure = e;
+    }
+    try {
+      // Read again whatever happened, so the list shows what is still pending.
       if (scope === "pending") await loadPending(0);
       else await loadOthers(0);
       onCountChange?.();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t("approvals.approveFailed"));
+      // After the reload, which clears the error shown.
+      if (failure !== null) setError(failure instanceof Error ? failure.message : t("approvals.approveFailed"));
     } finally {
       setBatchBusy(false);
     }
@@ -526,7 +549,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   const value: ApprovalsState = {
     scope, setScope: chooseScope, search, setSearch, shown, loading, loadingMore, error, hasMore, pendingTotal, refresh, loadMore, isClaimed,
     current, select, neighbour, step, locked,
-    deciding: current && deciding?.id === current.id ? deciding.kind : null,
+    deciding: (current && deciding.get(current.id)) ?? null,
     decisionError: current && decisionError?.id === current.id ? decisionError.message : null,
     rejecting, setRejecting, reason, setReason,
     approve: () => decide("approve"),

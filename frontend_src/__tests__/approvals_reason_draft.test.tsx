@@ -105,4 +105,13 @@ describe("rejection reason draft sharing", () => {
     fireEvent.click(reject);
     expect(view.queryByLabelText("Optional reason")).toBeNull();
   });
+
+  it.each(["Escape", "Cancel Rejection"])("returns focus to Reject when %s closes the reason", async (how) => {
+    const { findByLabelText, getByRole, queryByLabelText } = await openDetail();
+    const input = await findByLabelText("Optional reason");
+    if (how === "Escape") fireEvent.keyDown(input, { key: "Escape" });
+    else fireEvent.click(getByRole("button", { name: how }));
+    expect(queryByLabelText("Optional reason")).toBeNull();
+    expect(document.activeElement).toBe(getByRole("button", { name: "Reject" }));
+  });
 });

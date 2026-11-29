@@ -26,7 +26,7 @@ let numberGrouping = true;
 let hour12: boolean | undefined;
 let dateFormat = "language";
 let timeZone: string | undefined;
-let compactFormatter: Intl.NumberFormat | null = null;
+let compactFormatter: ((value: number) => string) | null = null;
 let collator: Intl.Collator | null = null;
 let pluralRules: Intl.PluralRules | null = null;
 let preferenceSignature: string | null = null;
@@ -214,24 +214,55 @@ export function localeNumber(value: number): string {
   return value.toLocaleString(numberLocale, { useGrouping: numberGrouping, maximumSignificantDigits: 21 });
 }
 
+/**
+ * A formatter for a number that carries words (a unit, a short magnitude). Home Assistant's number
+ * format only chooses separators, through a stand-in locale of another language, so the words come
+ * from the panel's language and the separators are taken from that stand-in.
+ */
+function wordFormatter(options: Intl.NumberFormatOptions): (value: number) => string {
+  const words = new Intl.NumberFormat(pluralLocale ?? dateLocale, { ...options, useGrouping: numberGrouping });
+  const sample = new Intl.NumberFormat(numberLocale, { useGrouping: true }).formatToParts(11111.1);
+  const separator = new Map(sample.filter((p) => p.type === "group" || p.type === "decimal").map((p) => [p.type, p.value]));
+  return (value) => words.formatToParts(value).map((p) => separator.get(p.type) ?? p.value).join("");
+}
+
 /** An amount of minutes, hours or days in the reader's own words and digits ("1.5 hours"). */
 export function localeDuration(value: number, unit: "minute" | "hour" | "day"): string {
   try {
-    return value.toLocaleString(numberLocale, { style: "unit", unit, unitDisplay: "long", useGrouping: numberGrouping });
+    return wordFormatter({ style: "unit", unit, unitDisplay: "long" })(value);
   } catch {
     return `${localeNumber(value)} ${unit}`;
   }
 }
 
-/** A short month and day in the reader's own order, for an axis with one row a day. */
+/** A short month and day in the selected zone and calendar order, for an axis with one row a day. */
 export function localeMonthDay(ts: number): string {
   const date = new Date(ts);
-  if (Number.isNaN(date.getTime())) return "";
-  try {
-    return date.toLocaleDateString(getFormatLocale() ?? numberLocale, { month: "numeric", day: "numeric" });
-  } catch {
-    return localeDate(date);
+  return Number.isNaN(date.getTime()) ? "" : formatDate(date, true);
+}
+
+/** An instant's wall clock in the selected zone, written as if that clock were UTC. */
+function wallClock(formatter: Intl.DateTimeFormat, at: number): number {
+  const parts = new Map(formatter.formatToParts(at).map((p) => [p.type, Number(p.value)]));
+  return Date.UTC(parts.get("year")!, parts.get("month")! - 1, parts.get("day")!, parts.get("hour"), parts.get("minute"), parts.get("second"));
+}
+
+/** Each midnight in the selected zone, from the one that begins `start`'s day to the last before `end`. */
+export function localeDayStarts(start: number, end: number, max: number): number[] {
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return [];
+  const clock = new Intl.DateTimeFormat("en-US", {
+    year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23", timeZone,
+  });
+  const DAY = 86_400_000;
+  const out: number[] = [];
+  for (let day = Math.floor(wallClock(clock, start) / DAY) * DAY; out.length < max; day += DAY) {
+    // The zone's offset at a first guess, then at the corrected instant, settles a day the clock changes on.
+    const guess = day - (wallClock(clock, day) - day);
+    const midnight = day - (wallClock(clock, guess) - guess);
+    if (midnight >= end) break;
+    out.push(midnight);
   }
+  return out;
 }
 
 const ENGLISH_COUNTS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
@@ -249,10 +280,10 @@ export function localeCount(value: number): string {
 /** A file size in the locale's own digits and unit, matching the backend's 1024-byte KB. */
 export function localeFileSize(bytes: number): string {
   const kilo = bytes >= 1024;
-  return new Intl.NumberFormat(numberLocale, {
+  return wordFormatter({
     style: "unit", unit: kilo ? "kilobyte" : "byte", unitDisplay: "short",
-    maximumFractionDigits: kilo ? 1 : 0, useGrouping: numberGrouping,
-  }).format(kilo ? bytes / 1024 : bytes);
+    maximumFractionDigits: kilo ? 1 : 0,
+  })(kilo ? bytes / 1024 : bytes);
 }
 
 /**
@@ -286,14 +317,8 @@ export function localePluralCategory(value: number): Intl.LDMLPluralRule {
  */
 export function localeCompactNumber(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return "0";
-  if (compactFormatter === null) {
-    compactFormatter = new Intl.NumberFormat(numberLocale, {
-      notation: "compact",
-      maximumFractionDigits: 1,
-      useGrouping: numberGrouping,
-    });
-  }
-  return compactFormatter.format(value);
+  compactFormatter ??= wordFormatter({ notation: "compact", maximumFractionDigits: 1 });
+  return compactFormatter(value);
 }
 
 /**

@@ -41,6 +41,6 @@ Home Assistant 2026.7.0 或更新版本。Phoenix 不需要安裝其他東西：
 
 刪除整合也會移除所有 OAuth 登入，以及安全檢查下載的位置資料。健康檢查會失去它的設定、結果、排除項目、已忽略的發現和{{label:health.placesTitle}}。
 
-其他所有內容都會保留在 Home Assistant 的儲存空間中。包括緊急停止開關和 MESA 模式等設定，以及稽核日誌、對話記錄、MESA 策略、變更歷史和安全副本。如果你再次新增 Phoenix，它會讀取這些內容。已撤銷的金鑰會出現在{{label:accessKeys.archivedTitle}}中。
+其他所有內容都會保留在 Home Assistant 的儲存空間中。包括緊急停止開關和 MESA 模式等設定，以及稽核日誌、{{label:conversations.title}}、MESA 策略、變更歷史和安全副本。如果你再次新增 Phoenix，它會讀取這些內容。已撤銷的金鑰會出現在{{label:accessKeys.archivedTitle}}中。
 
 要同時移除 Phoenix 的資料，請在刪除整合前使用[{{label:settings.dataCard}}](guide:window.settingsSafety#wipe-core)中的 **{{label:settings.wipeCoreLabel}}**。[有少量內容會保留](guide:topic.security#removing)，包括安全副本。

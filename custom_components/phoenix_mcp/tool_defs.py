@@ -3948,7 +3948,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "edit_dashboard_card / delete_dashboard_card, which do not resend the whole "
             "layout. Omit url_path for the default dashboard. Storage-mode dashboards "
             "only (YAML-mode is rejected). " + _DASHBOARD_ACTIVE + "Every layout write first takes a safety copy of the current and the new layout, so the "
-            "write is refused, naming the location, when either holds a credential or the current one "
+            "write is refused, naming the location, when either holds a credential or "
             "nests over 100 levels. "
             "A layout whose views, sections, badges or cards are not lists would not display, so it is "
             "refused. May require admin approval. Pass expected_hash (the content_hash from a "

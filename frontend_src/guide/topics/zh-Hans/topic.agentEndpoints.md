@@ -1,7 +1,7 @@
 ---
 { "id": "topic.agentEndpoints", "title": "智能体端点", "parent": "topic.adminApi", "order": 60, "keywords": ["MCP 端点", "JSON-RPC", "智能体 API", "phx_", "Streamable HTTP"], "sectionKeywords": { "routes": ["405", "尾随斜杠", "紧急停止开关"], "oauth": ["OAuth", "PKCE", "well-known", "令牌端点", "刷新令牌", "phxo_", "phxr_", "Client ID Metadata Document"], "bearer": ["Authorization", "Bearer", "401", "WWW-Authenticate", "未授权", "建议"], "origin": ["Origin", "浏览器", "403", "CORS"], "mcp": ["POST", "JSON-RPC", "批处理", "-32700", "-32600", "-32601", "SSE", "text/event-stream", "协议版本", "2026-07-28", "2025-03-26"], "sessions": ["Mcp-Session-Id", "旧版", "会话限制", "initialize"], "end-session": ["DELETE", "关闭会话"], "context": ["上下文文档", "format=json", "实体"], "skill": ["SKILL.md", "技能指南", "Markdown"], "skill-mcp": ["skills/list", "skills/get", "resources/read", "skill://", "io.modelcontextprotocol/skills", "技能扩展", "摘要", "sha256"], "device": ["Home-Assistant-Device-Id", "io.home-assistant/device_id", "设备 ID", "_meta", "区域"], "rate-limit": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After", "429", "rate_limited", "突发"] } }
 ---
-智能体使用 Phoenix 访问密钥（`phx_...`）通过这些路由访问 Phoenix，而不是 Home Assistant 令牌。本页面向构建或检查 MCP 客户端的开发者。
+智能体使用 Phoenix 访问密钥（`phx_...`）或 OAuth 登录通过这些路由访问 Phoenix，绝不使用 Home Assistant 令牌。[技能指南](guide:#skill)两者都不需要。
 
 相关：[连接外部应用](guide:topic.connecting)、[访问密钥](guide:topic.security#keys)
 
@@ -40,7 +40,7 @@ GET    /api/phoenix-mcp/skill
 | 401 | `unauthorized` | 密钥已被吊销或已过期。已过期的密钥会移到归档。 |
 | 429 | `rate_limited` | 密钥超过其速率限制。参见[速率限制](guide:#rate-limit)。 |
 
-每个 `401` 都带有 `WWW-Authenticate: Bearer realm="Phoenix MCP"`。当密钥允许 OAuth 登录且请求通过 HTTPS 到达时，该头还会指明 `resource_metadata`。在这种情况下，对于已结束的 OAuth 令牌，它还会添加 `error="invalid_token"`。Phoenix 会更新通过这些检查的密钥的 `last_used_at`，即使速率限制随后拒绝了该请求。
+每个 `401` 都带有 `WWW-Authenticate: Bearer realm="Phoenix MCP"`。当任一密钥允许 OAuth 登录且请求通过 HTTPS 到达时，该头还会指明 `resource_metadata`。在这种情况下，对于已结束的 OAuth 令牌，它还会添加 `error="invalid_token"`。Phoenix 会更新通过这些检查的密钥的 `last_used_at`，即使速率限制随后拒绝了该请求。
 
 当 `phx_` 密钥未知、已吊销或已过期时，Home Assistant 日志会记录一条警告，包含客户端地址，但绝不包含密钥。第一次之后，每个地址每 10 分钟最多记录一条警告，并附上期间被拒绝的次数。
 
@@ -90,7 +90,7 @@ MCP 端点在 POST 和 DELETE 上都会拒绝来自其他站点网页的请求�
 
 ## MCP 端点 {#mcp}
 
-`POST /api/phoenix-mcp` 接受一条 JSON-RPC 消息，或一个批处理，最大 1 MiB。Phoenix 支持协议修订 `2026-07-28` 和 `2025-03-26`。修订 `2025-03-26` 在下文称为旧版。
+`POST /api/phoenix-mcp` 接受一条 JSON-RPC 消息，或一个批处理，最大 1 MiB。Phoenix 支持协议修订 `2026-07-28` 和 `2025-03-26`（旧版）。
 
 | 状态 | 正文 | 条件 |
 |---|---|---|
@@ -152,7 +152,7 @@ Phoenix 在运行前会按整个批处理计入速率限制。当剩余限制太
 
 ## 上下文 {#context}
 
-`GET /api/phoenix-mcp/context` 描述密钥可以访问什么。默认以纯文本返回。添加 `?format=json` 获取 JSON。它会运行密钥检查和速率限制。Phoenix 会像记录其他请求一样，在审计日志中记录每次被允许的调用。
+`GET /api/phoenix-mcp/context` 描述密钥可以访问什么。默认以纯文本返回。添加 `?format=json` 获取 JSON。它执行与 MCP 端点相同的密钥检查和速率限制，Phoenix 会在审计日志中记录每次被允许的调用，除非你的日志设置将其排除。
 
 | 字段 | 类型 | 说明 |
 |---|---|---|

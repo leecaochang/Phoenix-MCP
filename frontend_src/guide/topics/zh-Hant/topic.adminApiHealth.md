@@ -5,7 +5,16 @@
 
 每個端點都需要 Home Assistant 管理員。{{label:settings.healthEnableLabel}}關閉時，存取、掃描、`check`、`fix`、`fixes` 和地點端點都傳回 `conflict` 和 `adminError.healthDisabled`，對報告發出的 `DELETE` 也是如此。如果 Phoenix 尚未設定好健康檢查，這些端點傳回 `service_unavailable` 和 `adminError.healthUnavailable`。
 
-健康檢查關閉時，報告的 `GET`、`series`、忽略、判斷、設定和排除端點仍會回應。
+健康檢查關閉時，報告的 `GET` 以及 `series`、`notes`、忽略、判斷、設定和排除端點仍會回應。
+
+緊急停止開關開啟時，以下呼叫傳回 `503`、`service_unavailable` 和 `adminError.serviceDisabled`：
+
+- 存取的 `POST`，以及用 `PATCH` 延長存取
+- 掃描的 `POST`
+- `check`、`fix` 和 `fixes`
+- 兩個地點端點
+
+開啟緊急停止開關還會取消正在執行的掃描（`reason` 為 `access_ended`），並結束所有健康檢查存取。其他操作照常運作，例如讀取報告、變更忽略和設定、清除結果以及結束存取。
 
 ## 健康檢查存取 {#grant}
 
@@ -46,7 +55,7 @@ GET    /api/phoenix-mcp/admin/health/report
 DELETE /api/phoenix-mcp/admin/health/report
 ```
 
-`GET` 傳回所有管理員共用的最近一次掃描。它不需要健康檢查存取，健康檢查關閉時也能使用。`scan` 包含掃描執行的時間，並在 `coverage` 中列出每個部分的結果。`summary` 包含模型的文字，其 `sent` 欄位是 Phoenix 傳送給模型的確切內容。
+`GET` 傳回所有管理員共用的最近一次掃描。它不需要健康檢查存取，健康檢查關閉時也能使用。`scan` 包含掃描執行的時間，並在 `coverage` 中列出每個部分的結果。`summary` 包含模型的文字，其 `sent` 欄位是 Phoenix 傳送給模型的掃描資料。
 
 在有掃描完成之前，`failure` 說明最新一次掃描為何沒有完成，包含 `reason` 和時間。`providers` 是已設定的 AI 提供者帳戶數量。掃描至少需要一個。
 
@@ -126,7 +135,7 @@ GET /api/phoenix-mcp/admin/health/settings
 PUT /api/phoenix-mcp/admin/health/settings
 ```
 
-這些端點保存掃描排序所用的閾值、`sections` 中每個部分的開關，以及 `security_enabled` 中的安全檢查開關。它們也保存面板隨每次掃描傳送、並交給健康檢查智慧體使用的帳戶和模型。
+這些端點讀取和更新掃描排序所用的閾值、`sections` 中每個部分的開關，以及 `security_enabled` 中的安全檢查開關。它們也讀取和更新為掃描審閱和健康檢查智慧體選定的帳戶和模型。
 
 `PUT` 只變更它傳送的欄位。超出範圍或類型錯誤的值會恢復為預設值，且不回報錯誤。在 `sections` 和 `security_enabled` 中，除 `false` 以外的任何值都會開啟開關。
 
@@ -163,7 +172,7 @@ POST /api/phoenix-mcp/admin/health/places
 
 `outside` 部分開啟時，地點還可能帶有 `location`，包含其 `country` 代碼、`network` 擁有者和 `asn`。
 
-`POST` 用於忘記地點。傳送 `user_id` 加 `address` 忘記一個位址，只傳送 `user_id` 則忘記該使用者的全部位址。空的請求內容會忘記所有地點並重新學習。它回傳清單，並在 `forgotten` 中給出刪除的位址數。
+`POST` 用於忘記地點。傳送 `user_id` 加 `address` 忘記一個位址，只傳送 `user_id` 則忘記該使用者的全部位址。空的請求內容會忘記所有地點並重新學習。`POST` 回傳更新後的清單，並在 `forgotten` 中給出刪除的位址數。
 
 只有 `address` 而沒有 `user_id` 時回傳 `invalid_request` 和 `adminError.healthPlacesInvalid`。忘記地點不需要核准，因為它只改變 Phoenix 自己的紀錄。
 

@@ -107,9 +107,20 @@ describe("HA frontend 20260826.7 injection templates", () => {
   });
 
   it("disables immediately through the existing outer scan error guard", async () => {
-    start("/config/integrations/integration/%");
+    const sr = start("/config/integrations/integration/hue");
+    const page = document.createElement("hass-subpage");
+    sr.appendChild(page);
+    page.attachShadow({ mode: "open" }).innerHTML = '<div class="main-title"></div>';
+    vi.spyOn(page, "querySelector").mockImplementation(() => { throw new DOMException("Changed HA structure"); });
     await boot();
     expect(injectSessionBlocked()).toBe(true);
+  });
+
+  it("stays active on a detail address with a stray percent sign, which names no target", async () => {
+    start("/config/integrations/integration/%");
+    await boot();
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(injectSessionBlocked()).toBe(false);
   });
 
   it("keeps the existing retry behavior for missing icons and empty tables", async () => {

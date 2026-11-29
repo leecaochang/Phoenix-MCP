@@ -1,32 +1,37 @@
 ---
 { "id": "topic.adminApi", "title": "管理 API", "parent": "topic.about", "order": 60, "keywords": ["API", "REST", "开发者", "端点", "集成", "脚本", "curl"], "sectionKeywords": { "auth": ["身份验证", "长期访问令牌", "401", "403", "管理员", "Bearer"], "responses": ["信封", "X-Phoenix-Request-ID", "Cache-Control", "204"], "errors": ["错误代码", "message_key", "message_params", "message_passthrough", "状态代码"], "bodies": ["413", "请求体", "JSON", "分页", "limit", "offset"], "ids": ["节点 ID", "实体 ID", "域"], "states": ["GREY", "YELLOW", "GREEN", "RED", "权限状态"] } }
 ---
-面板构建在 Phoenix 的管理 API 之上，你也可以使用它：从脚本、自动化工具或你自己的应用。面板能做的一切，API 都能做。这些页面面向开发者。
+面板构建在 Phoenix 的管理 API 之上，你也可以使用它：从脚本、自动化工具或你自己的应用。面板也是通过同样的调用管理 Phoenix 的，因此你的代码同样可以做到。
 
 相关：[访问密钥端点](guide:topic.adminApiKeys)、[审批与变更端点](guide:topic.adminApiApprovals)、[MESA 端点](guide:topic.adminApiMesa)、[Agent Chat 端点](guide:topic.adminApiChat)、[设置与系统端点](guide:topic.adminApiSettings)、[健康检查端点](guide:topic.adminApiHealth)、[智能体端点](guide:topic.agentEndpoints)
 
 ## 登录 {#auth}
 
-每个管理端点都位于 `/api/phoenix-mcp/admin` 下，并且需要 Home Assistant 管理员。发送任何管理员的令牌，例如长期访问令牌，作为 `Authorization: Bearer <token>`。
+每个管理端点都需要 Home Assistant 管理员。除运行 [Agent Chat 轮次](guide:topic.adminApiChat#chat)的 `/api/phoenix-mcp/agentcli/chat` 外，它们都位于 `/api/phoenix-mcp/admin` 下。发送任何管理员的令牌，例如长期访问令牌，作为 `Authorization: Bearer <token>`。
 
 - 没有有效令牌时，Home Assistant 本身会在 Phoenix 运行前返回 `401`，没有 JSON 正文。
 - 已登录但不是管理员的用户会收到 `403`，错误为 `forbidden`。
-- Phoenix 仍在启动时，除目录外的每个端点都会返回 `503`，错误为 `service_unavailable`。
-- Phoenix 访问密钥（`phx_...`）以及应用通过 OAuth 登录获得的令牌都无法打开这些端点。它们仅供智能体使用。
+- Phoenix 仍在启动时，除翻译目录 `/api/phoenix-mcp/admin/catalog/{language}` 外的每个端点都会返回 `503`，错误为 `service_unavailable`。
+- Phoenix 访问密钥（`phx_...`）和 OAuth 登录令牌都无法调用这些端点。这些凭据仅供智能体使用。
 
-紧急停止开关开启时，管理 API 仍会工作。只有以下操作会拒绝：为密钥开启 OAuth 登录、开放登录时段，以及加载或批准应用的登录。批准请求会改为取消它，但配置恢复审核除外。
+紧急停止开关开启时，管理 API 仍会工作。Phoenix 只拒绝以下调用：
+
+- Agent Chat 轮次
+- 为密钥开启 OAuth 登录、开放登录时段，以及读取或批准应用的登录请求
+- 开启或延长健康检查访问、开始扫描、检查或修复发现，以及读取或忘记登录地点的[健康检查调用](guide:topic.adminApiHealth)
+- 批准等待中的请求（同时会取消该请求），配置恢复审核除外
 
 相关：[管理员一侧](guide:topic.security#admin)
 
 ## 响应 {#responses}
 
-成功的调用会返回 `200` 或 `201` 和 JSON 正文，或返回 `204` 且没有正文。每个响应都带有 `X-Phoenix-Request-ID`。Home Assistant 的日志会在 info 级别记录它，更改的审计条目也会记录它。带正文的响应还会添加 `Cache-Control: no-store`。
+成功的调用会返回 `200` 或 `201` 和 JSON 正文，或返回 `204` 且没有正文。来自 Phoenix 的每个响应都带有 `X-Phoenix-Request-ID`。Home Assistant 的日志会在 info 级别记录它，更改的审计条目也会记录它。带正文的响应还会添加 `Cache-Control: no-store`，但 Agent Chat 流除外，它发送 `no-cache`。
 
-{{label:settings.logEnableLabel}}和{{label:settings.logAllowedLabel}}开启时，你通过 API 所做的每项更改都会以发起更改的管理员身份向审计日志添加一条条目。读取不会被记录。
+{{label:settings.logEnableLabel}}和{{label:settings.logAllowedLabel}}开启时，Phoenix 会以发起更改的管理员身份，把你通过 API 所做的更改记录到审计日志中。除 MESA 导出外，读取不会被记录。
 
 ## 错误 {#errors}
 
-错误会返回状态代码和此正文：
+调用失败时，Phoenix 会返回状态代码和此正文：
 
 ```json
 {
@@ -37,7 +42,7 @@
 }
 ```
 
-- `error` 是本节表格中的代码之一。请针对它编写代码，而不是针对消息。
+- `error` 是后面列出的代码之一。请在代码中检查它，而不是 `message`。
 - `message_key` 指定面板对消息的翻译，`message_params` 填充它。`message_params` 仅在消息有值时出现。
 - 来自 Phoenix 外部的文本，例如 AI 提供商自己的错误，会带有 `message_passthrough: true`，而不是键。
 
@@ -68,7 +73,7 @@
 | 不是有效 JSON | 400 | `adminError.badJson` |
 | JSON 不是对象 | 400 | `adminError.bodyNotObject` |
 
-分页列表接受 `limit` 和 `offset`，两者都是大于等于 0 的整数。每个端点都会限制 `limit`。错误的值会返回 `400` 和 `adminError.badPagination` 或 `adminError.paginationNonNegative`。
+大多数分页列表接受 `limit` 和 `offset`，两者都是大于等于 0 的整数。超过端点上限的 `limit` 会被降到该上限。如果值为负数或不是整数，Phoenix 会返回 `400` 和 `adminError.badPagination` 或 `adminError.paginationNonNegative`。[MESA 策略列表](guide:topic.adminApiMesa#list-profiles)改用游标分页。
 
 ## 路径中的 ID {#ids}
 

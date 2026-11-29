@@ -1,7 +1,7 @@
 ---
 { "id": "window.conversationLog", "title": "{{label:conversations.title}}", "parent": "workspace.logs", "order": 2, "keywords": ["對話", "聊天歷史", "記錄"], "sectionKeywords": { "recording": ["記錄對話", "開啟", "關閉"], "list": ["提示", "輪次", "工具呼叫", "變更", "載入更多"], "filters": ["搜尋", "來源", "結果", "日期"], "updates": ["暫停", "重新整理"], "clear": ["刪除歷史", "清除"] } }
 ---
-智慧體說過和做過的事情，最新的在前。同一聊天中的 Agent Chat 輪次會顯示為一個對話。
+智慧體說過和做過的事情，最新的在前。同一 {{label:shell.agentChat}} 聊天中的輪次會顯示為一個對話。
 
 相關：[日誌記錄的內容](guide:topic.logRecords#conversation-sources)
 
@@ -25,7 +25,7 @@
 
 ## 即時更新 {#updates}
 
-清單顯示期間每 5 秒更新一次，日誌詳細資料中開啟的對話也是如此。**{{label:logs.pauseUpdates}}** 會讓它保持不動；暫停期間，**{{label:common.refresh}}** 會載入一次最新內容。
+清單顯示期間每 5 秒更新一次，{{label:workspace.logDetails}}中開啟的對話也是如此。**{{label:logs.pauseUpdates}}** 會讓它保持不動；暫停期間，**{{label:common.refresh}}** 會載入一次最新的對話。
 
 ## {{label:conversations.clear}} {#clear}
 

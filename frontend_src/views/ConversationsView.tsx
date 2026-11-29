@@ -12,7 +12,7 @@ import type { AccessKeyRecord, ConversationSummary } from "../types";
 import { BusyButton } from "../components/BusyButton";
 import { RefreshIcon, ResultCount, StatusRegion } from "../components/common";
 import { SignalIcon, label, outcomeIcon, outcomeSignal, rowStatus } from "../components/ConversationRecord";
-import { localeDateTime, localeDateTimeShort, localeNumber, t } from "../i18n";
+import { displayedLanguage, localeDateTime, localeDateTimeShort, localeNumber, t } from "../i18n";
 import { useWindowVisible } from "../shell/visibility";
 import { useLogSelection } from "../shell/logDetails";
 import { useOnToolbar, useToolbarTools } from "../shell/tools";
@@ -164,6 +164,8 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
     finally { clearingRef.current = false; setClearing(false); setLoading(false); }
   }
 
+  // The headings are translated, so a change of language rebuilds them.
+  const language = displayedLanguage();
   const columns = useMemo((): Column<ConversationSummary>[] => [
     // Time leads, as in the Audit Log; the id stays "latest" so saved sorts still apply.
     { id: "latest", label: t("audit.rowTime"), width: 150, sortValue: (e) => e.latest_at ?? e.started_at, cell: (e) => localeDateTimeShort(e.latest_at ?? e.started_at), title: (e) => localeDateTime(e.latest_at ?? e.started_at) },
@@ -174,7 +176,7 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
     { id: "turns", label: t("logs.turns"), width: 80, sortValue: (e) => e.turns?.length ?? 1, cell: (e) => localeNumber(e.turns?.length ?? 1) },
     { id: "tools", label: t("logs.toolCalls"), width: 100, sortValue: (e) => e.tool_count, cell: (e) => localeNumber(e.tool_count) },
     { id: "changes", label: t("shell.tabChanges"), width: 100, sortValue: (e) => e.change_count, cell: (e) => localeNumber(e.change_count) },
-  ], []); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [language]); // eslint-disable-line react-hooks/exhaustive-deps
   const [tableSettings] = useTableSettings("conversationLog");
   const partialSort = entries.length < total && !!tableSettings.sort && !(tableSettings.sort.column === SERVER_SORT.column && tableSettings.sort.dir === SERVER_SORT.dir);
 

@@ -11,7 +11,7 @@
 
 ## {{label:settings.themeLabel}} {#theme}
 
-{{label:settings.themeLight}}、{{label:settings.themeAuto}}（默认）或 {{label:settings.themeDark}}。{{label:settings.themeAuto}} 跟随 Home Assistant 的深色模式。此选择仅对当前浏览器有效。
+在浅色和深色之间切换面板、指南和 {{label:agentchat.title}}。可选{{label:settings.themeLight}}、{{label:settings.themeDark}}或{{label:settings.themeAuto}}（默认）；{{label:settings.themeAuto}}跟随 Home Assistant 的深色模式。此选择仅对当前浏览器有效。
 
 ## {{label:settings.colorThemeLabel}} {#color-theme}
 
@@ -31,7 +31,7 @@
 
 ## {{label:settings.presetsLabel}} {#presets}
 
-预设会保存访问密钥的整套设置，让你可以在不同设置之间切换密钥。开启预设会给每个密钥一个起始预设，并在访问密钥中显示 **{{label:accessKeys.cardPresets}}** 窗口。默认关闭。
+预设会保存访问密钥的整套设置，让你可以在不同设置之间切换密钥。开启预设会给每个密钥一个起始预设，并在{{label:shell.tabAccessKeys}}中显示{{label:accessKeys.cardPresets}}窗口。默认关闭。
 
 每个密钥最多可以保存 8 个预设。关闭预设会隐藏它们，但不会删除它们。
 

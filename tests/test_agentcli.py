@@ -3217,6 +3217,38 @@ async def test_chat_view_refuses_revoked_or_missing_access_key():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("health_mode", "kind", "status"), [
+    (True, "ordinary", 404), ("true", "ordinary", 404), (1, "ordinary", 404), ({}, "ordinary", 404),
+    (True, "own grant", 400), (True, "another's grant", 404),
+    (False, "ordinary", 400), (None, "ordinary", 400),
+])
+async def test_a_health_mode_request_runs_only_on_the_caller_s_own_health_grant(health_mode, kind, status):
+    """A request sent in Health mode never runs on an ordinary key; it answers as an unknown one.
+
+    400 is the next admission step (a key past its expiry), so the key itself was admitted.
+    """
+    from custom_components.phoenix_mcp.access_key_store import HealthGrantKey
+    from custom_components.phoenix_mcp.agent_chat_views import PhoenixAgentCliChatView
+
+    key = MagicMock() if kind == "ordinary" else MagicMock(spec=HealthGrantKey)
+    key.created_by = "admin" if kind != "another's grant" else "someone-else"
+    key.is_valid.return_value = False
+    data = MagicMock()
+    data.shutting_down = False
+    data.store.get_settings.return_value = MagicMock(kill_switch=False)
+    data.store.get_access_key_by_id.return_value = key
+    view = PhoenixAgentCliChatView()
+    view.hass = MagicMock()
+    view.hass.data = {const.DOMAIN: data}
+    access_key_id = "t1" if kind == "ordinary" else "health_1"
+    resp = await view.post(_make_chat_request(json.dumps(
+        {"access_key_id": access_key_id, "health_mode": health_mode, "instance_id": "i1", "user": "hi"}).encode()))
+    assert resp.status == status
+    if status == 404:
+        assert json.loads(resp.text)["message_key"] == "adminError.accessKeyNotFound"
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["new", "bypass", "continue", "health"])
 async def test_chat_view_streams_ready_and_cleans_up(hass, mode):
     # Happy path through the streaming view: it opens the SSE stream, writes the
@@ -3270,7 +3302,8 @@ async def test_chat_view_streams_ready_and_cleans_up(hass, mode):
             {"role": "assistant", "content": "retained"},
         ],
         "language": "en",
-        **({"home_focus_bypass": True} if mode == "bypass" else {"continue": True} if mode == "continue" else {}),
+        **({"home_focus_bypass": True} if mode == "bypass" else {"continue": True} if mode == "continue"
+           else {"health_mode": True} if mode == "health" else {}),
     }).encode()
     with patch.object(agent_turn.web, "StreamResponse", _FakeStream), \
          patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)), \

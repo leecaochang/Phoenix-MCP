@@ -540,12 +540,12 @@ MESA_SUGGEST_SIGNAL_NAKED_RISKY = "naked_risky"
 # so applying a suggestion is never a relaxation under enforced mode; the
 # rest suggest "confirm".
 MESA_SUGGEST_RISKY_DOMAINS: Mapping[str, tuple[str, str]] = MappingProxyType({
-    "lock": ("prohibited", "controls a physical security boundary; a mistaken unlock cannot be undone remotely"),
-    "alarm_control_panel": ("prohibited", "arms and disarms the home security system; a silent disarm defeats it"),
+    "lock": ("prohibited", "controls a physical security boundary, and a mistaken unlock cannot be undone remotely"),
+    "alarm_control_panel": ("prohibited", "arms and disarms the home security system, and a silent disarm defeats it"),
     "cover": ("confirm", "opens a physical entry point"),
-    "valve": ("confirm", "controls water or gas flow; a wrong state can flood or vent unattended"),
-    "siren": ("confirm", "sounds a loud alarm; false activation disturbs occupants and neighbours"),
-    "water_heater": ("confirm", "reaches scald temperatures and burns energy; slow to recover"),
+    "valve": ("confirm", "controls water or gas flow, and a wrong state can flood or vent unattended"),
+    "siren": ("confirm", "sounds a loud alarm, and false activation disturbs occupants and neighbors"),
+    "water_heater": ("confirm", "reaches scald temperatures, burns energy, and is slow to recover"),
     "update": (
         "confirm",
         "receives firmware updates that are effectively irreversible and can brick the device",
@@ -1607,7 +1607,8 @@ HOME_COMPANION_CONTEXT_PATTERNS = MappingProxyType({
     'nb': r'\b(disse|dette|denne|dem|den|det|de|samme|forrige|tidligere)\b',
     'fi': r'\b(nämä|näitä|nuo|noita|ne|niitä|tämä|tätä|tuo|tuota|se|sitä|sama|samat|edellinen|edelliset|aiemmat)\b',
     'ru': r'\b(эти|те|их|это|тот|та|предыдущие)\b',
-    'zh': r'那些|这些|它们|那个|这个|之前',
+    # Simplified and Traditional. A lone 它 is "it"; 其它 means "other".
+    'zh': r'那些|这些|這些|那个|那個|这个|這個|之前|(?<!其)它',
     'ja': r'それら|あれら|それ|あれ|これ|前の',
     'ko': r'그것|이것|저것|이전',
 })

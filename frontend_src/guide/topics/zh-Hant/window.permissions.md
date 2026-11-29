@@ -1,7 +1,7 @@
 ---
 { "id": "window.permissions", "title": "{{label:accessKeys.permissionsTree}}", "parent": "workspace.accessKeys", "order": 4, "keywords": ["實體", "裝置", "域", "授權", "範圍"], "sectionKeywords": { "states": ["讀取", "寫入", "拒絕存取", "N R W D"], "select-by": ["分區", "分類", "整合", "房間"], "hints": ["實體提示", "備註"], "clear-all": ["重設權限"], "pass-through": ["限定範圍模式"] } }
 ---
-決定金鑰可以存取哪些裝置和實體，以及它只能讀取還是也可以控制。新金鑰在你在權限樹中授予內容之前，無法存取任何東西。
+決定金鑰可以存取哪些裝置和實體，以及它只能讀取還是也可以控制。除非建立時就設為直通金鑰，否則新金鑰在你在權限樹中授予內容之前，無法存取任何東西。
 
 ## 設定存取權限 {#states}
 
@@ -18,7 +18,7 @@
 
 每個名稱後的文字會顯示結果：{{label:perms.stateWrite}}、{{label:perms.stateRead}}、{{label:perms.stateDeny}}、{{label:perms.stateNoAccess}}或{{label:perms.stateNotFound}}。
 
-無論你如何設定，{{label:personas.home_companion.label}} 金鑰都只能存取家用裝置。其他類型的裝置顯示{{label:perms.stateNoAccess}}；感測器、天氣、行事曆和太陽即使設為 W 也顯示{{label:perms.stateRead}}。參見[{{label:personas.home_companion.label}}](guide:window.persona#home-companion)。
+無論你如何設定，{{label:personas.home_companion.label}} 金鑰都只能存取家用裝置。二元感測器、天氣、行事曆、太陽，以及溫度、濕度、光照、功率、能源和電池感測器即使設為 W 也顯示{{label:perms.stateRead}}。其他感測器和其他類型的裝置顯示{{label:perms.stateNoAccess}}。參見[{{label:personas.home_companion.label}}](guide:window.persona#home-companion)。
 
 相關：[權限如何判定](guide:topic.permissionResolution)
 
@@ -28,7 +28,7 @@
 
 對域或裝置的授權也會涵蓋之後新增給它的實體。{{label:perms.dynamicBadge}}徽章標記這類授權。「!」標記的是 W 會延伸得比看起來更遠的域，例如 homeassistant、backup、automation、script 和 scene。
 
-標記為「{{label:perms.missingBadge}}」的列，是對不在 Home Assistant 已啟用實體清單中的實體的授權。末尾的「{{label:perms.unmatchedDevicesTitle}}」列出對已不存在裝置的授權；把它們設為 N 即可移除。
+標記為「{{label:perms.missingBadge}}」的列，是對不在 Home Assistant 已啟用實體清單中的實體的授權。權限樹末尾的「{{label:perms.unmatchedDevicesTitle}}」列出對沒有已啟用實體的裝置（例如已移除的裝置）的授權；把它們設為 N 即可移除。
 
 實體、裝置、分區或分類變更時，權限樹會自行更新。
 
@@ -56,7 +56,7 @@
 
 ## {{label:workspace.clearAllPermissions}} {#clear-all}
 
-在你確認後，工具列上的 **{{label:workspace.clearAllPermissions}}** 會移除此金鑰的所有授權。它還會刪除此金鑰自己的提示；適用於所有金鑰的提示會保留。
+在你確認後，工具列上的 **{{label:workspace.clearAllPermissions}}** 會移除此金鑰的所有授權，使金鑰失去對所有實體的存取權限。它還會刪除此金鑰自己的提示；適用於所有金鑰的提示會保留。此操作無法復原。
 
 ## 直通金鑰 {#pass-through}
 

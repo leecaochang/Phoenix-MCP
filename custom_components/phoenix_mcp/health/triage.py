@@ -37,7 +37,7 @@ from ..recorder_queries import local_iso
 from ..redaction import mask_addresses_in, redact_secrets_in_text
 from ..routing.decision_provider import DecisionProvider, _evaluate_guarded
 from ..routing.decision_types import confident_choice
-from .model import HealthModelError, review_turn, stop_on_failure
+from .model import HealthModelError, decision_guard, review_turn, stop_on_failure
 from .store import SECURITY_SECTIONS
 
 _LOGGER = logging.getLogger(__name__)
@@ -579,22 +579,28 @@ async def triage_with_model(hass: HomeAssistant, data: Any, key: HealthGrantKey,
 
 
 async def triage_with_decision(hass: HomeAssistant, data: Any, scan: dict[str, Any]) -> bool:
-    """Verdicts alone from the decision model account, for a home with no chat model; no reasons."""
+    """Verdicts alone from the decision model account, for a home with no chat model; no reasons.
+
+    Nothing is asked under the kill switch.
+    """
     settings = data.store.get_settings()
     account = getattr(settings, "decision_provider_id", None)
-    if not account:
+    if not account or data.store.get_settings().kill_switch:
         return False
     store = await _get_secret_store(hass)
     cfg = store.resolve(account, purpose="decision")
     if cfg is None:
         return False
     provider = DecisionProvider(cfg, PROVIDER_DEFINITIONS[cfg.kind].adapter, metric_scope="health",
-                                request_budget=data.decision_budget, request_limit=settings.decision_request_budget)
+                                request_budget=data.decision_budget, request_limit=settings.decision_request_budget,
+                                request_guard=decision_guard(data))
     session = async_get_clientsession(hass)
     question = {"verdict": {"type": "choice", "instructions": DECISION_INSTRUCTIONS, "criteria": DECISION_CHOICES}}
     verdicts: dict[str, dict[str, Any]] = {}
     sent: list[dict[str, Any]] = []
     for index, finding in enumerate(_candidates(scan, data.health_store.verdicts)[:MAX_DECISION_FINDINGS]):
+        if data.store.get_settings().kill_switch:
+            return False
         facts = _row(hass, finding, f"f{index + 1}", cfg.kind not in AGENT_CHAT_LOCAL_SERVER_KINDS)
         sent.append(facts)
 

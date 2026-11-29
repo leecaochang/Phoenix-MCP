@@ -36,22 +36,31 @@ const AREA_DETAIL_RE = /^\/config\/areas\/area\/([^/]+)/;
 const DEVICE_DETAIL_RE = /^\/config\/devices\/device\/([^/]+)/;
 const INTEGRATION_DETAIL_RE = /^\/config\/integrations\/integration\/([^/]+)/;
 
+/** The decoded key a detail page path names. A mistyped address with a stray "%"
+ *  names nothing: it must not throw into the injector's error guard. */
+function pathKey(path: string, pattern: RegExp): string | null {
+  const m = path.match(pattern);
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    return null;
+  }
+}
+
 /** The area_id from an area detail page URL, or null when not on one. */
 export function areaIdFromPath(path: string = window.location.pathname): string | null {
-  const m = path.match(AREA_DETAIL_RE);
-  return m ? decodeURIComponent(m[1]) : null;
+  return pathKey(path, AREA_DETAIL_RE);
 }
 
 /** The device_id from a device detail page URL, or null when not on one. */
 export function deviceIdFromPath(path: string = window.location.pathname): string | null {
-  const m = path.match(DEVICE_DETAIL_RE);
-  return m ? decodeURIComponent(m[1]) : null;
+  return pathKey(path, DEVICE_DETAIL_RE);
 }
 
 /** The integration domain from an integration detail page URL, or null. */
 export function integrationDomainFromPath(path: string = window.location.pathname): string | null {
-  const m = path.match(INTEGRATION_DETAIL_RE);
-  return m ? decodeURIComponent(m[1]) : null;
+  return pathKey(path, INTEGRATION_DETAIL_RE);
 }
 
 /**

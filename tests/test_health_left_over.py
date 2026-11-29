@@ -46,7 +46,7 @@ async def test_the_panel_queues_a_group_in_as_few_approvals_as_the_limit_allows(
                     + [{"ref": "hf_room", "fix": {"kind": "device_area", "tool": "set_device", "target": "dev1"}},
                        _left_over("hf_hidden", "sensor.secret", agent_hidden=True)]}]
     grant = object()
-    owner = SimpleNamespace(store=store, hass=object(), data=object(),
+    owner = SimpleNamespace(store=store, hass=object(), data=object(), _refuse_when_stopped=lambda: None,
                             grant_for=lambda user: grant if user == "admin" else None)
     dispatch = AsyncMock(side_effect=[({}, "tools/call", "approval:delete_entity:appr_1", "pending_approval"),
                                       ({}, "tools/call", "approval:delete_entity:appr_2", "pending_approval")])
@@ -71,7 +71,8 @@ async def test_a_batch_is_checked_again_once_per_section():
     store = HealthStore()
     store.scans = [{"findings": [_left_over("hf_a", "sensor.old_a"), _left_over("hf_b", "sensor.old_b"),
                                  {"ref": "hf_room", "section": "tidy"}]}]
-    owner = SimpleNamespace(store=store, hass=object(), data=object(), live_grants=lambda: [object()])
+    owner = SimpleNamespace(store=store, hass=object(), data=object(), live_grants=lambda: [object()],
+                            killed=False, _still_live=lambda _grant: True)
     sections = AsyncMock(side_effect=lambda _hass, _data, _grant, section: {"hf_b"} if section == "devices" else set())
     with patch.object(manager_module, "check_section", sections):
         statuses = await HealthManager.async_check_many(owner, ["hf_a", "hf_b", "hf_room", "hf_a"])
@@ -105,7 +106,8 @@ async def test_suggested_areas_queue_one_approval_for_the_devices_with_one_clear
         {"ref": "hf_g", "fix": {"kind": "device_area", "tool": "set_device", "target": "dev_g", "suggested": "garage"}},
         {"ref": "hf_none", "fix": {"kind": "device_area", "tool": "set_device", "target": "dev_n"}},
     ]}]
-    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: object())
+    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: object(),
+                            _refuse_when_stopped=lambda: None)
     dispatch = AsyncMock(return_value=({}, "tools/call", "approval:set_device:appr_5", "pending_approval"))
     with patch.object(manager_module, "_dispatch_mcp", dispatch):
         queued = await HealthManager.async_queue_group_fix(owner, "admin", ["hf_k", "hf_g"])

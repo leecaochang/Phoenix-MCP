@@ -5,9 +5,9 @@ Each workspace is a set of windows you can arrange as you like. Phoenix remember
 
 ## The toolbar {#toolbar}
 
-The buttons switch workspaces. Approvals shows how many requests are waiting. **{{label:shell.agentChat}}** opens Agent Chat, and **{{label:shell.help}}** turns Quick Help and the Guide on or off.
+The buttons switch workspaces. **{{label:shell.tabApprovals}}** shows how many requests are waiting. **{{label:shell.agentChat}}** opens the chat, and **{{label:shell.help}}** turns {{label:help.title}} and the Guide on or off.
 
-The second row holds the tools of the windows you have open, such as {{label:logs.filters}} or {{label:common.refresh}}. A tool several windows share shows once and acts on all of them.
+The second row holds the tools of the windows you have open, such as {{label:logs.filters}} or {{label:common.refresh}}. A tool that several windows share appears once and acts on all of them.
 
 While a filter or search box holds text, an X shows at its right end. Select it to clear the box.
 
@@ -18,20 +18,20 @@ Open them from the toolbar's last button, or right-click the toolbar.
 - **{{label:workspace.iconsAndText}}** (default) or **{{label:workspace.iconsOnly}}**.
 - **{{label:workspace.singleRow}}** puts the tools on the same row as the workspace buttons while they fit, and goes back to two rows when they don't.
 - **{{label:workspace.singleColumn}}** does the same on a toolbar docked at a side or standing upright: one column instead of two. It's the same choice as {{label:workspace.singleRow}}, so it stays when the toolbar turns.
-- Dock the toolbar along any edge, or **{{label:workspace.floatToolbar}}** to place it anywhere. Or drag its grip to float it.
-- **{{label:workspace.collapseToolbar}}** shrinks a floating toolbar to its grip. A docked toolbar doesn't collapse. While it's collapsed, the menu only offers **{{label:workspace.expandToolbar}}**.
+- Dock the toolbar along any edge. To float it and place it anywhere, select **{{label:workspace.floatToolbar}}** or drag its grip.
+- **{{label:workspace.collapseToolbar}}** shrinks a floating toolbar to its grip, and its menu then shows only **{{label:workspace.expandToolbar}}**. A docked toolbar doesn't collapse.
 
 ## The title bar {#title-bar}
 
 Drag a window by its title bar. The buttons beside the title fold it to its title bar, float it above the workspace, maximize it, and close it.
 
-A floating window stays put while the workspace scrolls. **{{label:workspace.dockWindow}}** puts it back where it was. From its menu, **{{label:workspace.moveLeft}}** and the other moves nudge it across the workspace, and **{{label:workspace.resizeKeyboard}}** sizes it.
+A floating window stays put while the workspace scrolls. **{{label:workspace.dockWindow}}** puts it back where it was. To nudge it across the workspace, use **{{label:workspace.moveLeft}}** and the other move options in its menu. To resize it, select **{{label:workspace.resizeKeyboard}}** there.
 
 ## The window menu {#window-menu}
 
 Open it from the title bar's menu button, or right-click the title bar.
 
-- **{{label:workspace.moveLeft}}** and the other moves put the window past its neighbor on that side, without dragging.
+- **{{label:workspace.moveLeft}}** and the other move options take the window past its neighbor on that side, so you don't have to drag it.
 - **{{label:workspace.resizeKeyboard}}**: Left and Right Arrow change the width, Up and Down the height. Press Escape when you're done.
 - **{{label:workspace.pinTop}}** and **{{label:workspace.pinBottom}}** keep a window in a band that doesn't scroll. **{{label:workspace.unpin}}** returns it.
 - **{{label:workspace.addToMy}}** copies it to [My Workspace](guide:workspace.my).
@@ -39,13 +39,15 @@ Open it from the title bar's menu button, or right-click the title bar.
 
 ## The Guide {#guide}
 
-The Guide is one window over every workspace. It shows the page for the window you're working in. Selecting a control takes it to the section about that control. Use **{{label:guide.back}}**, **{{label:guide.forward}}**, **{{label:guide.contents}}**, and **{{label:guide.search}}** at the top to find your way.
+All workspaces share one Guide window, and it shows the page for the window you're working in. When you select a control, it goes to the section about that control. Use **{{label:guide.back}}**, **{{label:guide.forward}}**, **{{label:guide.contents}}**, and **{{label:guide.search}}** at the top to find your way.
 
-Selecting a control again brings the Guide back to its section, wherever it is. With nothing typed, Search lists the last 10 searches made in this browser. Select one to search for it again.
+Selecting a control again brings the Guide back to its section, even from {{label:guide.search}} or another page.
 
-The first time it opens, the Guide shows [Welcome to the Guide](guide:topic.welcome), a short demo of what it does. After that, it opens on your page. **{{label:guide.back}}** from the first page still reaches Welcome. **{{label:workspace.restorePanelDefaults}}** shows it first again.
+Before you type anything, **{{label:guide.search}}** lists the last 10 searches made in this browser. Select one to search for it again.
 
-Fold, maximize, and close it from its title bar, or move and resize it with the keyboard from its menu. Closing it anywhere closes it everywhere. Beside the setup wizard, it has none of these buttons and stays open. You can still drag and resize it.
+The first time it opens, the Guide shows [Welcome to the Guide](guide:topic.welcome), a short demo of what it does. After that, it opens on the page for where you are, and **{{label:guide.back}}** still leads to Welcome. After you select **{{label:workspace.restorePanelDefaults}}**, the Guide shows Welcome first again.
+
+Fold, maximize, or close it from its title bar. To move or resize it with the keyboard, use its menu. If you close it in one workspace, it closes in all of them. Beside the setup wizard, the Guide stays open without its fold, menu, maximize, and close buttons, but you can still drag and resize it.
 
 **{{label:agentchat.popOut}}** moves the Guide to a browser window of its own, so it can sit beside Home Assistant. It keeps following what you select in the panel. **{{label:agentchat.popIn}}** brings it back, and closing that window closes the Guide.
 
@@ -55,13 +57,13 @@ It stays popped out only while the Phoenix panel is open. After a reload it's ba
 
 Drop a window on another window's edge to put it beside, above, or below it. Up to four windows fit side by side. Drag the border between two windows to resize them.
 
-Access Keys and Settings scroll, and each window is as tall as its content. The other workspaces fit the screen, so their windows share its height.
+The {{label:shell.tabAccessKeys}} and {{label:shell.tabSettings}} workspaces scroll, and each of their windows is as tall as its content. The other workspaces fit the screen, so their windows share its height.
 
 ## Closing and showing windows {#closing}
 
 Closing a window hides it in this workspace. Show it again from **{{label:workspace.options}}**, and it returns to the place it had.
 
-Quick Help comes back from the **{{label:shell.help}}** menu, and Needs Attention from **{{label:workspace.showAttention}}**. In My Workspace, closing a window removes it.
+To bring back {{label:help.title}}, use the **{{label:shell.help}}** menu. For {{label:attention.title}}, select **{{label:workspace.showAttention}}**. In {{label:workspace.myWorkspace}}, closing a window removes it.
 
 ## Your arrangements {#defaults}
 
@@ -69,7 +71,7 @@ Quick Help comes back from the **{{label:shell.help}}** menu, and Needs Attentio
 
 - **{{label:workspace.saveMyDefault}}** keeps this workspace's arrangement, including table columns. **{{label:workspace.restoreMyDefault}}** brings it back.
 - **{{label:workspace.restoreOriginal}}** puts this workspace back as Phoenix first arranged it, and resets its table columns. Your My Default stays.
-- **{{label:workspace.restorePanelDefaults}}** does that for every workspace, and also resets the toolbar, Quick Help, and the Guide, and empties My Workspace. Every My Default stays.
+- **{{label:workspace.restorePanelDefaults}}** does that for every workspace. It also resets the toolbar, {{label:help.title}}, and the Guide, and empties {{label:workspace.myWorkspace}}. Every workspace keeps its My Default.
 
 ## How arrangements are saved {#saved}
 
@@ -105,8 +107,10 @@ If the control you're on goes away, focus moves to its window or to the window i
 
 The panel works with a screen reader. Windows, fields, and buttons have names in your language, including the ones that show only an icon.
 
-Phoenix announces changes that happen away from your focus. It says how many rows a filter or search left once you stop typing. Errors are read straight away and stay until you dismiss them. In **{{label:approvals.selectMultiple}}**, the screen reader reads the number of selected requests as you select them.
+Phoenix announces changes that happen away from your focus, such as a finished batch approval or an import.
 
-Results that appear elsewhere, such as a finished batch approval or an import, are read too. Pressing F6 to reach Quick Help keeps the text of the control you just left.
+Once you stop typing, Phoenix says how many rows match your filter or search. It announces errors straight away, and they stay until you dismiss them. In **{{label:approvals.selectMultiple}}**, your screen reader reads the number of selected requests each time you select one.
 
-A table with selectable rows takes one Tab stop. Then use the arrow keys, Home, and End to move between rows. In Permissions, the arrow keys only move between the levels, so nothing changes on the way past. Press Enter or Space to set one.
+When you press F6 to move to {{label:help.title}}, it keeps showing the text for the control you just left.
+
+Tab stops only once on a table with selectable rows. Then use the arrow keys, Home, and End to move between rows. In the {{label:accessKeys.permissionsTree}}, the arrow keys move between the levels without changing anything. Press Enter or Space to set a level.

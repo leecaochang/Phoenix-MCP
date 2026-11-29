@@ -27,12 +27,13 @@ _LOGGER = logging.getLogger(__name__)
 ISSUE_TITLE_MAX = 200
 ISSUE_DESCRIPTION_MAX = 600
 _LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
-_LANGUAGE = re.compile(r"^[a-z]{2,3}(-[A-Za-z]{2,4})?$")
+# A language, then at most a script and a region, which may be a number (es-419).
+_LANGUAGE = re.compile(r"[a-z]{2,3}(-[A-Za-z0-9]{2,4}){0,2}")
 
 
 def valid_language(value: Any) -> str | None:
     """A language code Home Assistant's translations use, or None."""
-    return value if isinstance(value, str) and _LANGUAGE.match(value) else None
+    return value if isinstance(value, str) and _LANGUAGE.fullmatch(value) else None
 
 
 async def async_issue_strings(hass: HomeAssistant, language: str, domains: Iterable[str]) -> Mapping[str, str]:

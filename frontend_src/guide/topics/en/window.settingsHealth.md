@@ -11,7 +11,9 @@ Turning it off hides the workspace, stops a running scan, and ends every adminis
 
 ## {{label:health.securityEnableLabel}} {#security}
 
-Adds the [Security Checkup](guide:topic.healthSecurity#checks) to every scan. It checks who can sign in to Home Assistant, from where, and how it can be reached. It also checks your apps and custom integrations that replace parts of Home Assistant. For a secret written into a file, the finding shows where it is but never the value. On by default.
+Adds the [Security Checkup](guide:topic.healthSecurity#checks) to every scan. On by default.
+
+It checks who can sign in to Home Assistant, from where, and how Home Assistant can be reached. It also checks your apps, and any custom integrations that replace parts of Home Assistant. For a secret written into a file, the finding shows where it is but never the value.
 
 Turn its categories on or off under {{label:health.securityTitle}} in **{{label:health.setSections}}**. Turning this switch off skips those categories and hides {{label:health.placesTitle}}.
 
@@ -41,18 +43,20 @@ Under {{label:health.setChecksTitle}}:
 
 To skip a category in every scan, turn off its switch in **{{label:health.setSections}}**. {{label:health.coverage}} then shows it as {{label:health.coverageOff}}.
 
-Apart from your AI accounts, **{{label:health.sectionOutside}}** is the only category where Phoenix itself contacts services outside your home. It's off by default. It sends the names and versions of the packages your custom integrations use to OSV, a public database of known vulnerabilities.
+Apart from calls to your AI accounts, Phoenix itself contacts services outside your home only for the {{label:health.sectionOutside}} category. It's off by default. It sends OSV, a public database of known vulnerabilities, the names and versions of the packages your custom integrations use.
 
 It also reads the release notes on the Home Assistant website to see whether an update breaks an integration you use. To check the custom integrations you installed by hand, it downloads the HACS list of removed repositories from GitHub. Neither sends anything about your home.
 
 Two other categories ask Home Assistant for information it might fetch from outside your home. For {{label:health.sectionUpdates}}, Phoenix asks for each pending update's release notes, which Home Assistant might download from GitHub or the update's maker. For {{label:health.sectionSystem}}, Phoenix asks for your list of backups, which Home Assistant builds by reading each backup location, such as Home Assistant Cloud.
 
-If the Security Checkup is on too, Phoenix downloads DB-IP's free location data at most once a month. It downloads only when a scan or the {{label:health.placesTitle}} list has addresses to look up. Phoenix looks up each address in its local copy of that data, so no address leaves your network.
+With both {{label:health.sectionOutside}} and the Security Checkup on, Phoenix downloads DB-IP's free location data at most once a month. It downloads only when a scan or the {{label:health.placesTitle}} list has addresses to look up. Phoenix looks up each address in its local copy of that data, so no address leaves your network.
 
 ## {{label:health.placesTitle}} {#places}
 
-With the Security Checkup on, Phoenix remembers the public addresses each user signs in from, and forgets an address after 90 days without seeing it in use. The Security Checkup reports a sign-in from any other public address as a new place.
+With the Security Checkup on, Phoenix remembers the public addresses each user signs in from. It forgets an address it hasn't seen in use for 90 days. After the first scan learns the addresses in use, the Security Checkup reports a sign-in from any other public address as a new place.
 
-The list is sorted by user, each user's newest address first, until you select a column header to sort by it. With **{{label:health.sectionOutside}}** on, each address shows its country and provider. Select **{{label:health.placesForget}}** to remove one address, and confirm when it asks. If a session still uses a forgotten address, the next scan reports it as a new place.
+To change the order of the list, select a column header. With {{label:health.sectionOutside}} on, each address shows its country and network provider. To remove one address, select **{{label:health.placesForget}}** and confirm. If a session still uses that address, the next scan reports it as a new place.
 
 **{{label:health.placesForgetAll}}** removes every address, and the next scan learns them again without reporting any. Forgetting needs no approval, because it changes only Phoenix's own record.
+
+While the [{{label:settings.killSwitchCard}}](guide:topic.killSwitch) is on, you can't see or forget these addresses.

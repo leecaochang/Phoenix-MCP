@@ -11,17 +11,17 @@
 
 ## 搜索 {#search}
 
-在 **{{label:approvals.show}}** 涵盖的全部请求中，按访问密钥、OAuth 应用、工具、标题或原因搜索。
+在{{label:approvals.show}}涵盖的全部请求中，按访问密钥、OAuth 应用、工具、标题或原因搜索。
 
 ## 列表 {#list}
 
-每行显示请求及其状态。更多列，例如访问密钥、工具和时间，默认隐藏；可从列标题的菜单中显示。最新的请求在最前。
+每行显示请求及其状态。更多列，例如访问密钥、工具和时间，默认隐藏；可从列标题的菜单中显示。最新的请求在最前。正在被某人批准的请求显示为{{label:approvals.processing}}。
 
-使用方向键在列表中移动。{{label:workspace.review}}会显示你移到的请求。正在被某人批准的请求显示为{{label:approvals.processing}}。
+使用上下方向键在列表中移动。{{label:workspace.review}}会显示你移到的请求。
 
 ## {{label:approvals.selectMultiple}} {#select-multiple}
 
-一次批准多个待处理请求。在工具栏上选择 **{{label:approvals.selectMultiple}}**，勾选请求，然后选择显示已选数量的批准按钮。列出至少两个待处理请求时可用。
+一步批准多个待处理请求。在工具栏上用 **{{label:approvals.selectMultiple}}** 显示复选框，选中请求，然后选择 **{{label:approvals.approveSelectedLabel}}**。列出至少两个你可以批准的请求时，**{{label:approvals.selectMultiple}}** 才可用。
 
 Phoenix 会从最新开始逐个批准，并在第一个未成功的请求处停止。其余请求保持待处理并保持勾选。一批最多包含 50 个请求，因此全选只会勾选前 50 个。已过期的请求无法勾选。**{{label:approvals.cancelSelection}}** 会退出而不批准。
 

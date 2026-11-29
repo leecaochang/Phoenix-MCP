@@ -5,9 +5,9 @@
 
 ## 表格 {#summary-table}
 
-显示每条规则的类型、名称、ID 和状态。当设备或域上的 D 覆盖该规则时，状态显示为拒绝访问。使用列标题的菜单来排序、移动或隐藏列，拖动标题边缘可调整列宽。
+显示每条规则的类型、名称、ID 和状态。当设备或域上的 D 覆盖该规则时，状态显示为{{label:perms.levelDeny}}。使用列标题的菜单来排序、移动或隐藏列，拖动标题边缘可调整列宽。
 
-选择一行可在{{label:accessKeys.permissionsTree}}中显示它。实体行上的 MESA 按钮会打开其 MESA 策略。
+选择一行可在{{label:accessKeys.permissionsTree}}中显示它。实体行上的 **MESA** 按钮会打开其 MESA 策略。没有策略的实体则显示 **+**，用于新建策略。
 
 ## 空摘要 {#empty}
 

@@ -245,6 +245,11 @@ const MESA_ROLE_KEYS: Readonly<Record<string, string>> = {
   action: "mesa.roleAction",
 };
 
+/** An automation role in the reader's language; one this build does not know shows as mesa-core names it. */
+export function mesaRoleLabel(role: string): string {
+  return MESA_ROLE_KEYS[role] ? t(MESA_ROLE_KEYS[role]) : role;
+}
+
 function levelText(level: string): string {
   const key = LEVEL_LABEL[level];
   return key ? t(key) : level;
@@ -959,7 +964,7 @@ export function ProfileEditor({
                 <strong>{t("mesa.savedWithWarnings")}</strong>
                 <ul>
                   {warnings.map((w, i) => (
-                    <li key={i}>{t("mesa.warningRow", { recommendation: w.recommendation, automationId: w.automation_id, role: MESA_ROLE_KEYS[w.role] ? t(MESA_ROLE_KEYS[w.role]) : w.role })}</li>
+                    <li key={i}>{t("mesa.warningRow", { recommendation: w.recommendation, automationId: w.automation_id, role: mesaRoleLabel(w.role) })}</li>
                   ))}
                 </ul>
                 <button className="btn btn-sm" data-help="mesa.dismissSaveWarningsHelp" onClick={() => { onSaved(); finish(); }}>{t("mesa.dismiss")}</button>
@@ -1193,12 +1198,13 @@ export function MesaImport({ onImported, onCancel }: { onImported: () => void; o
     <div className="phx-window-pad mesa-import" data-help-text={`${t("mesa.importIntro")}${t("common.sentenceSeparator")}${t("mesa.skipNote")}`} data-help-controls="">
       {error && <ErrorMsg msg={error} />}
       <div className="field mesa-import-file">
-        <input ref={fileInput} type="file" accept="application/json,.json" className="sr-only" aria-label={t("mesa.archiveFileAria")} onChange={onFile} />
+        {/* Browse opens it, so the unseen field itself is no Tab stop. */}
+        <input ref={fileInput} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-label={t("mesa.archiveFileAria")} onChange={onFile} />
         <div className="mesa-import-browse">
           <ActionButton icon="import" label={t("mesa.browse")} onClick={() => fileInput.current?.click()} className="btn btn-outline btn-sm" />
           <span className="mesa-import-filename">{fileName || t("mesa.noFileChosen")}</span>
         </div>
-        {parseError && <span className="field-error">{parseError}</span>}
+        {parseError && <span className="field-error" role="alert">{parseError}</span>}
         {counts && (
           <p className="modal-body-text mesa-import-summary">
             {counts.defaults

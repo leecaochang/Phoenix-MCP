@@ -1,19 +1,19 @@
 ---
 { "id": "topic.logRecords", "title": "日誌記錄的內容", "parent": "workspace.logs", "order": 10, "keywords": ["稽核", "歷史", "保留", "隱私", "遮蔽"], "sectionKeywords": { "audit-entries": ["工具呼叫", "管理", "核准", "MESA"], "not-audited": ["缺少", "401", "未授權"], "outcomes": ["已允許", "已拒絕存取", "速率受限", "待核准", "無效請求", "未找到", "未實現", "已取消", "結果未知"], "audit-keeping": ["保留", "儲存", "磁碟", "清除"], "conversation-sources": ["agent chat", "語音", "AI 任務", "Assist", "MCP 用戶端", "Home Companion"], "conversation-contents": ["工具結果", "提供者", "模型", "機密", "代碼"], "conversation-keeping": ["保留", "儲存", "限制"], "linked": ["請求 ID", "核准 ID"] } }
 ---
-Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。對話記錄在開啟後會完整保留智慧體說過和做過的事情。
+Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。開啟{{label:conversations.title}}後，它會保留智慧體說過和做過的事情。
 
 ## 什麼構成稽核條目 {#audit-entries}
 
-- **智慧體操作**：來自 MCP 用戶端、Agent Chat、語音智慧體、Assist、AI 任務或 Home Companion 的每次工具呼叫。條目包含工具名稱和參數，絕不包含其結果。
-- **Phoenix 的 AI 模型**：來自 Agent Chat、語音智慧體、AI 任務、Home Companion 或決策提供者的操作還會在 [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry) 中寫明發出請求的提供者和模型。
-- **其他 MCP 請求**：列出工具、開始和結束工作階段，以及金鑰無權發出的請求。如果應用程式在變更期間中斷連線，名為 `request/cancelled` 的條目會記錄這一情況。
-- **評估動作**：每次 `ai_task/evaluate` 呼叫和拒絕，記在 Decisions 存取金鑰名下。條目包含拒絕原因，絕不包含問題或資料。
-- **MESA 阻止**：MESA 每拒絕一個實體就多一筆條目。這需要 `mesa_core.audit` 記錄器保持預設層級 INFO。若在 Home Assistant 的記錄器設定中提高其層級，這些條目會停止，但 MESA 仍會阻止。
-- **OAuth 登入**：應用程式每次完成登入，以及每次拒絕屬於某個金鑰的代碼或權杖。已登入應用程式的請求所寫入的任何條目，都會在[{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry)中註明該應用程式。
-- **健康檢查**：每次掃描和你每次選擇 **{{label:health.checkAgain}}** 時，各有一筆 `health/scan` 或 `health/check` 條目。它統計每個部分檢查的項數和發現數，不寫出任何實體。掃描呼叫的工具各有自己的條目。
-- **核准**：每個進入核准佇列的請求，以及它的後續結果：已核准、已執行、已拒絕、已取消或失敗。取消會註明原因，例如金鑰已輪換或登入已移除。
-- **你在面板中的變更**：存取金鑰、權限、設定、MESA 策略、還原、清除、健康掃描等管理員操作，記為管理員而非金鑰。設定變更寫明改了什麼，即使是關閉日誌。
+- 智慧體操作：來自 MCP 用戶端、{{label:shell.agentChat}}、{{label:settings.voiceCard}}、Assist、{{label:settings.aiTaskCard}}或 {{label:personas.home_companion.label}} 的每次工具呼叫。條目包含工具名稱和參數，絕不包含其結果。
+- Phoenix 的 AI 模型：來自 {{label:shell.agentChat}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}} 或決策提供者的操作還會在 [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry) 中寫明發出請求的提供者和模型。
+- 其他 MCP 請求：列出工具、開始和結束工作階段，以及金鑰無權發出的請求。如果應用程式在變更期間中斷連線，名為 `request/cancelled` 的條目會記錄這一情況。
+- 評估動作：每次 `ai_task/evaluate` 呼叫和拒絕，記在{{label:settings.aiDecisionsHeading}}所用的存取金鑰名下。條目包含拒絕原因，絕不包含問題或資料。
+- MESA 阻止：MESA 每拒絕一個實體就多一筆條目。這需要 `mesa_core.audit` 記錄器保持預設層級 INFO。若在 Home Assistant 的記錄器設定中提高其層級，這些條目會停止，但 MESA 仍會阻止。
+- OAuth 登入：應用程式每次完成登入，以及每次拒絕屬於某個金鑰的代碼或權杖。已登入應用程式的請求所寫入的任何條目，都會在[{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry)中註明該應用程式。
+- 健康檢查：每次掃描和你每次選擇 **{{label:health.checkAgain}}** 時，各有一筆 `health/scan` 或 `health/check` 條目。它統計每個部分檢查的項數和發現數，不寫出任何實體。掃描呼叫的工具各有自己的條目。
+- 核准：每個進入核准佇列的請求，以及它的後續結果：已核准、已執行、已拒絕、已取消或失敗。取消會註明原因，例如金鑰已輪換或登入已移除。
+- 你在面板中的變更：存取金鑰、權限、設定、MESA 策略、還原、清除、健康掃描等管理員操作，記為管理員而非金鑰。設定變更寫明改了什麼，即使是關閉日誌。
 
 ## 什麼不被記錄 {#not-audited}
 
@@ -24,7 +24,7 @@ Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。
 ## 結果 {#outcomes}
 
 - {{label:audit.outcomeAllowed}}：已執行。
-- {{label:audit.outcomeDenied}}：被權限或 MESA 拒絕存取，或被拒絕、過期、取消的核准。
+- {{label:audit.outcomeDenied}}：被權限或 MESA 拒絕存取，或被拒絕、過期、取消、失敗的核准。
 - {{label:audit.outcomePendingApproval}}：在[{{label:shell.tabApprovals}}](guide:workspace.approvals)中等待你的核准。
 - {{label:audit.outcomeRateLimited}}：金鑰傳送過多請求。如果這在預期之內，請在[{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-limiting)中提高它的限制。
 - {{label:audit.outcomeInvalidRequest}}、{{label:audit.outcomeNotFound}}和{{label:audit.outcomeNotImplemented}}：請求格式錯誤、指向不存在的對象，或要求 Phoenix 不支援的操作。Phoenix 無法確認的變更也記為{{label:audit.outcomeInvalidRequest}}，儘管它可能已經生效。請在 Home Assistant 中檢查。
@@ -38,22 +38,22 @@ Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。
 
 核准決定和結果，以及你在面板中所做的變更，分開保留，數量上限相同。來自代理程式的請求不會將它們擠出。等待核准的請求及其過期，與該代理程式的其他請求保存在一起。
 
-金鑰格式錯誤、不受支援和超出速率限制的請求也計入上限，但每分鐘只有前 30 個各有一筆條目。該分鐘內其餘的此類請求共用一筆條目，依結果分別計數。被權限拒絕存取的請求、指向不存在內容的請求以及可能已執行的寫入一律各有一筆條目。
+金鑰格式錯誤、不受支援和超出速率限制的請求，每分鐘只有前 30 個各有一筆條目。該分鐘內其餘的此類請求共用一筆條目，依結果分別計數。被權限拒絕存取的請求、指向不存在內容的請求以及可能已執行的變更從不這樣合併。
 
-面板中沒有任何操作會自行清除稽核日誌。Phoenix 核心資料清除會清除它。移除 Phoenix 會保留它。
+面板中沒有只清除稽核日誌的按鈕，移除 Phoenix 也會保留它。要清除它，請在[{{label:workspace.safety}}](guide:window.settingsSafety#wipe-core)中勾選 **{{label:settings.wipeCoreLabel}}** 後清除 Phoenix 的資料。
 
 ## 對話記錄記錄什麼 {#conversation-sources}
 
-- **Agent Chat、語音智慧體和 AI 任務**：每個輪次，包含你的話、回覆以及每次工具呼叫。
-- **MCP 用戶端、Assist 和 Home Companion**：每次工具呼叫及其結果。Phoenix 看不到使用者輸入的內容，因此沒有提示。
+- {{label:shell.agentChat}}、{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}：每個輪次，包含你的話、回覆以及每次工具呼叫。
+- MCP 用戶端、Assist 和 {{label:personas.home_companion.label}}：每次工具呼叫及其結果。Phoenix 看不到使用者輸入的內容，因此沒有提示。
 
 輪次內完成的工作，例如之後執行的已核准操作，會加入該輪次。同一聊天中的 Agent Chat 輪次會歸為一組。
 
 ## 對話包含什麼 {#conversation-contents}
 
-每次工具呼叫及其完整結果、帶變更前後內容的變更、核准、錯誤，以及請求經過的路由。來自 Agent Chat、語音智慧體和 AI 任務的條目還會註明 AI 提供者和模型。
+對話包含每次工具呼叫及其結果、帶變更前後內容的變更、核准、錯誤，以及請求經過的路由。來自 {{label:shell.agentChat}}、{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}的條目還會註明 AI 提供者和模型。
 
-密碼、權杖、金鑰以及警報或門鎖代碼在儲存前會被隱藏。影像和檔案只做記錄，不會儲存。Phoenix 給 AI 的指令不會被記錄，token 用量則進入路由統計。
+儲存任何內容之前，Phoenix 會隱藏它能辨識出的密碼、權杖、金鑰以及警報或門鎖代碼，但無法發現所有秘密。影像和檔案只做記錄，不會儲存。Phoenix 給 AI 的指令不會被記錄，token 用量則進入路由統計。
 
 ## 對話保留多久 {#conversation-keeping}
 
@@ -65,4 +65,4 @@ Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。
 
 工具呼叫的請求 ID 在兩種日誌中相同，核准的 ID 也相同。在稽核日誌中，依 **{{label:audit.rowRequestId}}** 或 **{{label:audit.rowResource}}** 篩選；在對話記錄中，搜尋它。
 
-已執行或已取消的核准會記錄在發出它的請求 ID 下。即使隱藏了實體名稱，核准條目也會包含核准的 ID。Phoenix 啟動時關閉的核准，其條目是例外。
+Phoenix 執行的核准會記錄在發出它的請求 ID 下。它取消的核准同樣如此，但在你嘗試核准時發生的取消除外。即使隱藏了實體名稱，核准條目也會包含核准的 ID。

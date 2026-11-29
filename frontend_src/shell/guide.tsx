@@ -12,8 +12,9 @@
  * phones it heads the stack.
  *
  * While the setup wizard runs, the Guide is always shown:
- * pinned beside the part of the step it explains, with the step's topic, and
- * it cannot be moved, resized or closed until the wizard ends.
+ * placed beside the part of the step it explains, with the step's topic, and
+ * it cannot be closed until the wizard ends. A reader who moves or resizes it
+ * keeps it where they put it.
  */
 
 import { createPortal } from "react-dom";
@@ -879,6 +880,7 @@ export function GuideWindow({ workspace, controller, language, rect, onRect, onC
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
       const final = settle(latest);
       setLive(final);
       // A click on the title bar beside the wizard saves nothing: the place there is the step's, not the reader's.
@@ -886,6 +888,7 @@ export function GuideWindow({ workspace, controller, language, rect, onRect, onC
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   };
 
   // Drag by the title bar; on release an edge near the screen's side snaps to it.
@@ -1087,9 +1090,11 @@ export function GuideWindow({ workspace, controller, language, rect, onRect, onC
         )}
         {/* Moving or sizing by keyboard, the title bar holds the hint in the title's place, beside the
             menu button that takes the keys and Close; the rest returns when it ends. */}
-        {keys
-          ? <span className="phx-window-resize-hint phx-guide-keys-hint" role="status">{t(keys === "move" ? "workspace.moveHint" : "workspace.resizeHint")}</span>
-          : <><HistoryButtons guide={guide} /><h2 className="phx-guide-title">{t("guide.title")}</h2></>}
+        {/* The live region is in the page before the hint arrives in it, so the hint is spoken. */}
+        <span className={keys ? "phx-window-resize-hint phx-guide-keys-hint" : "sr-only"} role="status">
+          {keys ? t(keys === "move" ? "workspace.moveHint" : "workspace.resizeHint") : ""}
+        </span>
+        {!keys && <><HistoryButtons guide={guide} /><h2 className="phx-guide-title">{t("guide.title")}</h2></>}
         {!following && (
           <div className="phx-window-controls">
             <MenuButton label={t("workspace.windowMenu")} help="help.guideMenu" icon={<Icon name="more" size={14} />} items={menu}

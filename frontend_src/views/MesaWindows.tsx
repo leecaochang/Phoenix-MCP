@@ -28,7 +28,7 @@ import { matchesListSearch } from "../utils/list_search";
 import { FilterInput } from "../components/FilterInput";
 import {
   ADD_HELP_KEYS, ADD_TITLE_KEYS, CONTROL_MODE_LABEL_KEYS, EDITOR_SCOPES, MesaImport, ProfileEditor, SCOPE_HELP, SCOPE_LABEL_KEYS, deleteProfile, isEnforced, profileSource, rawControlMode,
-  resetProfileEditorDisclosures, tagsOf,
+  mesaRoleLabel, resetProfileEditorDisclosures, tagsOf,
 } from "./MesaView";
 
 const CONTROL_FILTERS = ["confirm", "prohibited", "read_only", "autonomous", "inherited"] as const;
@@ -458,7 +458,7 @@ function ValidationNotice({ m, label, onDismiss }: { m: MesaState; label: string
             <strong>{i.severity === "error" ? t("mesa.validationError") : t("mesa.validationWarning")}</strong>{" "}
             {i.role === "configuration"
               ? tRich("mesa.validationAutomation", { code: (c) => <MesaIdentity id={c} name={m.automationName(c)} /> }, { automationId: i.automation_id })
-              : tRich("mesa.triggerIssueRow", { code: (c) => c === i.entity_id ? <MesaIdentity id={c} name={m.friendly(c)} /> : <code>{c}</code>, automation: (c) => <MesaIdentity id={c} name={m.automationName(c)} /> }, { entityId: i.entity_id, declared: i.declared_value, automationId: i.automation_id, role: i.role })}
+              : tRich("mesa.triggerIssueRow", { code: (c) => c === i.entity_id ? <MesaIdentity id={c} name={m.friendly(c)} /> : <code>{c}</code>, automation: (c) => <MesaIdentity id={c} name={m.automationName(c)} /> }, { entityId: i.entity_id, declared: i.declared_value, automationId: i.automation_id, role: mesaRoleLabel(i.role) })}
             <div>{i.recommendation}</div>
           </li>
         ))}

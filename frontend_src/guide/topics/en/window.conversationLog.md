@@ -1,7 +1,7 @@
 ---
 { "id": "window.conversationLog", "title": "{{label:conversations.title}}", "parent": "workspace.logs", "order": 2, "keywords": ["conversations", "chat history", "transcript"], "sectionKeywords": { "recording": ["record conversations", "turn on", "off"], "list": ["prompt", "turns", "tool calls", "changes", "load more"], "filters": ["search", "source", "outcome", "date"], "updates": ["pause", "refresh"], "clear": ["delete history", "erase"] }, "covers": ["frontend_src/views/ConversationsView.tsx", "frontend_src/ui/table/ConfigTable.tsx", "custom_components/phoenix_mcp/conversation_log.py", "custom_components/phoenix_mcp/admin/logs.py"] }
 ---
-What agents said and did, newest first. Agent Chat turns from one chat show as one conversation.
+This window shows what agents said and did, newest first. Turns from one chat in {{label:shell.agentChat}} show as one conversation.
 
 Related: [What the Logs Record](guide:topic.logRecords#conversation-sources)
 
@@ -21,11 +21,11 @@ The list shows 25 conversations. Select **{{label:common.loadMore}}** for more. 
 
 Narrow the list by source, outcome, and date. The search finds any recorded text: what was said, tool names and arguments, and results. A match anywhere in a conversation shows the whole conversation.
 
-Hiding the filters stops them applying until you show them again.
+Hiding the filters stops them from applying until you show them again.
 
 ## Live updates {#updates}
 
-The list updates every 5 seconds while it's shown, and so does an open conversation in Log Details. **{{label:logs.pauseUpdates}}** holds it still. While paused, **{{label:common.refresh}}** loads the newest once.
+While the list is shown, it updates every 5 seconds, and so does an open conversation in {{label:workspace.logDetails}}. To stop the updates while you read, select **{{label:logs.pauseUpdates}}**. While updates are paused, select **{{label:common.refresh}}** to load the newest conversations once.
 
 ## {{label:conversations.clear}} {#clear}
 

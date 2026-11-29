@@ -7,7 +7,7 @@ Every agent connects to Phoenix with its own access key. The key decides what th
 - [{{label:accessKeys.cardPersona}}](guide:window.persona) and [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities): which tools the key can use, and which wait for your approval.
 - [{{label:accessKeys.permissionsTree}}](guide:window.permissions): which devices and entities the key can read or control.
 - [{{label:accessKeys.permissionSummary}}](guide:window.permissionSummary): the rules set in the tree, in one table.
-- [{{label:workspace.keySettings}}](guide:window.keySettings): guidance for agents, tool announcement, approval wait, and rate limits.
+- [{{label:workspace.keySettings}}](guide:window.keySettings): guidance for agents, which tools they see, how long requests wait for approval, rate limits, and OAuth sign-in.
 - [{{label:accessKeys.cardPresets}}](guide:window.presets): saved setups to switch between, when presets are on.
 - [{{label:accessKeys.archivedTitle}}](guide:window.archivedAccessKeys): revoked and expired keys.
 

@@ -9,7 +9,7 @@
 
 ## {{label:accessKeys.presetSwitchTo}} {#switch-to}
 
-应用你选择的预设。Phoenix 会先把密钥的当前设置保存到当前预设。如果想丢弃这些设置，请在切换前使用 **{{label:accessKeys.presetRevertToSaved}}**。会先显示更改内容列表，供你确认。如果预设会开启直通模式，也要确认这一点。
+先显示更改内容并请你确认，然后应用你选择的预设。如果预设会开启直通模式，也要确认这一点。你确认后，Phoenix 会在切换前把密钥的当前设置保存到当前预设。如果想丢弃这些设置，请在切换前使用 **{{label:accessKeys.presetRevertToSaved}}**。
 
 切换会告知已连接的智能体其工具已更改，并重新开始密钥的速率限制计数。
 

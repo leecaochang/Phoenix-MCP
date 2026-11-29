@@ -7,7 +7,7 @@ Related: [Errors](guide:topic.adminApi#errors), [Request bodies](guide:topic.adm
 
 ## For every MESA endpoint {#shared}
 
-Every MESA endpoint except `device-options`, `integration-options`, and `vocabulary` needs MESA running. While it isn't, they answer this:
+All MESA endpoints except `device-options`, `integration-options`, and `vocabulary` need MESA to be running. The endpoints that need it can return these errors:
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
@@ -43,10 +43,10 @@ Lists stored entity profiles that match every filter you send, a page at a time.
 | `tag` | query, string | Only profiles whose effective tags include this tag. |
 | `area` | query, string | Only entities in this area. |
 | `origin` | query, string | `developer`, `user`, `hybrid`, `inferred_ai`, or `unknown`. |
-| `limit` | query, integer | Default 50. Values outside 1 to 200 count as the nearest end. |
+| `limit` | query, integer | Default 50. A value below 1 counts as 1, and a value above 200 counts as 200. |
 | `cursor` | query, string | The `next_cursor` of the previous page. Leave it out for the first page. |
 
-The response is `{ profiles, total_matched, has_more, next_cursor }`. Each item in `profiles` is `{ entity_id, document }`. Ask for the next page with `cursor` while `has_more` is `true`.
+The response is `{ profiles, total_matched, has_more, next_cursor }`. Each item in `profiles` is `{ entity_id, document }`. While `has_more` is `true`, ask for the next page with `cursor`.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
@@ -65,7 +65,7 @@ Related: [How profiles combine](guide:topic.mesaRules#combining)
 
 ### Save an entity profile {#save-profile}
 
-Saves the entity's profile, replacing any it had. Send a profile document:
+Saves the entity's profile and replaces any earlier one. Send a profile document, in the same shape as the `stored` field of a read:
 
 ```json
 {
@@ -74,9 +74,9 @@ Saves the entity's profile, replacing any it had. Send a profile document:
 }
 ```
 
-Or send a bare semantic profile. The `stored` field of a read has the same shape. Phoenix stamps the document with the current schema version. If the document names no origin, Phoenix saves it with origin `user`.
+Sending only the contents of `semantic_profile` works too. Phoenix saves the document with the current schema version. If the document names no origin, it gets origin `user`.
 
-To create a profile without overwriting one, send the header `If-None-Match: *`. If the entity already has a profile, nothing is saved and you get `412`.
+To create a profile without overwriting one, send the header `If-None-Match: *`. If the entity already has a profile, Phoenix saves nothing and returns `412`.
 
 The entity ID in the path must be a domain, a dot, then lower-case letters, digits, and underscores. Use the same form for reads and deletes.
 
@@ -90,7 +90,7 @@ The response is `{ entity_id, stored, warnings }`. `warnings` lists the trigger 
 
 ### Delete an entity profile {#delete-profile}
 
-Removes the entity's own profile, so it follows the levels above it again. The response is `{ entity_id, "deleted": true }`, also when there was no profile.
+Removes the entity's own profile, so the entity follows the levels above it again. The response is `{ entity_id, "deleted": true }`, even when there was no profile to delete.
 
 ## Profiles at other levels {#scope-profiles}
 
@@ -128,13 +128,13 @@ Related: [IDs in paths](guide:topic.adminApi#ids)
 
 ### Lists {#scope-lists}
 
-Each list answers with one array named after its level, sorted by key: `{ devices }`, `{ areas }`, `{ integrations }`, or `{ domains }`. Each item is `{ <key>, document }`, such as `{ device_id, document }`. These lists don't page.
+Each list returns one array named after its level, sorted by key: `{ devices }`, `{ areas }`, `{ integrations }`, or `{ domains }`. Each item is `{ <key>, document }`, such as `{ device_id, document }`. Each list returns every item at once.
 
 ### Read, save, and delete {#scope-profile}
 
-- A read answers `{ <key>, stored }`, with `stored` set to `null` when there's no profile. Only entity reads add `effective` and `explanation`.
-- A save takes the same document and `If-None-Match: *` header as [Save an entity profile](guide:#save-profile). It answers `{ <key>, stored }`, without `warnings`.
-- A delete answers `{ <key>, "deleted": true }`, also when there was no profile.
+- A read returns `{ <key>, stored }`, with `stored` set to `null` when there's no profile. Only entity reads add `effective` and `explanation`.
+- A save takes the same document and `If-None-Match: *` header as [Save an entity profile](guide:#save-profile). It returns `{ <key>, stored }`, without `warnings`.
+- A delete returns `{ <key>, "deleted": true }`, even when there was no profile to delete.
 - Only saves check the key format.
 
 | Status | `error` | `message_key` | When |
@@ -145,10 +145,10 @@ Each list answers with one array named after its level, sorted by key: `{ device
 
 ### Picker lists {#picker-lists}
 
-These list what you can give a profile to, for a picker in your own app. They work while MESA is off.
+These list what you can give a profile to, for a picker in your own app. They work while MESA isn't running.
 
-- `device-options` answers `{ devices: [{ id, name }] }`, sorted by name. The name is the user's own name for the device, else its device name, else its ID.
-- `integration-options` answers `{ integrations: [{ id, name }] }`: every integration that created entities, except Phoenix MCP itself.
+- `device-options` returns `{ devices: [{ id, name }] }`, sorted by name. The name is the one you gave the device. Without one, it's the device's own name, or else its ID.
+- `integration-options` returns `{ integrations: [{ id, name }] }`: every integration with an entity in Home Assistant's entity registry, except Phoenix MCP itself.
 
 ## Deployment defaults {#defaults}
 
@@ -205,7 +205,7 @@ Use these to read MESA's tags, find profiles that disagree with your automations
 
 ### Vocabulary {#vocabulary}
 
-Answers `{ canonical_tags, canonical_roots }`, both sorted. It works while MESA is off.
+Returns `{ canonical_tags, canonical_roots }`, both sorted. It works while MESA isn't running.
 
 ### Issues, orphans, and suggestions {#read-issues}
 
@@ -221,7 +221,7 @@ The response is `{ issues, orphans, orphan_devices, orphan_areas, orphan_integra
 
 ### Clear orphans {#clear-orphans}
 
-Deletes every orphaned entity, device, area, and integration profile. Send no body. Phoenix first checks the orphans against Home Assistant. It deletes only the profiles that are still orphaned.
+Deletes every orphaned entity, device, area, and integration profile. Send no body. Phoenix first checks the orphans against Home Assistant and deletes only the profiles that are still orphaned.
 
 The response is `{ deleted: { entities, devices, areas, integrations }, count }`.
 

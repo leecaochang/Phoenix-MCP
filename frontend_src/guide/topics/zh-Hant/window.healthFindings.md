@@ -1,7 +1,7 @@
 ---
 { "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["問題", "清單", "嚴重程度"], "sectionKeywords": { "list": ["嚴重程度", "高", "中", "低", "分組", "展開"], "filters": ["搜尋", "類別"], "ask": ["代理", "修復", "選擇"] } }
 ---
-上次掃描發現的每個問題，最嚴重的排在最前。選擇一個即可在 [{{label:health.detailsTitle}}](guide:window.healthDetails) 中查看。
+此視窗列出上次掃描發現的問題，最嚴重的排在最前。選擇一個即可在 [{{label:health.detailsTitle}}](guide:window.healthDetails) 中查看。
 
 ## 清單 {#list}
 

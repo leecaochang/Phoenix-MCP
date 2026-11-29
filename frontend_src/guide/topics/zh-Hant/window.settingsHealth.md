@@ -11,7 +11,9 @@
 
 ## {{label:health.securityEnableLabel}} {#security}
 
-讓每次掃描都包含[安全檢查](guide:topic.healthSecurity#checks)。它檢查誰能登入 Home Assistant、從哪裡登入，以及能如何連到它。它還會檢查你的應用程式，以及取代 Home Assistant 部分功能的自訂整合。對於寫在檔案中的秘密，該發現會顯示它的位置，但絕不顯示值。預設開啟。
+讓每次掃描都包含[安全檢查](guide:topic.healthSecurity#checks)。預設開啟。
+
+它檢查誰能登入 Home Assistant、從哪裡登入，以及能如何連到它。它還會檢查你的應用程式，以及取代 Home Assistant 部分功能的自訂整合。對於寫在檔案中的秘密，該發現會顯示它的位置，但絕不顯示值。
 
 在 **{{label:health.setSections}}** 的 **{{label:health.securityTitle}}** 下開啟或關閉它的各個類別。關閉此開關會略過這些類別，並隱藏{{label:health.placesTitle}}。
 
@@ -41,20 +43,22 @@ AI 模型可以解釋這些發現，但從不審閱它們，也不會把它們�
 
 要在每次掃描中略過某個類別，請在 **{{label:health.setSections}}** 中關閉它的開關。{{label:health.coverage}} 隨後會將它顯示為「{{label:health.coverageOff}}」。
 
-除了你的 AI 帳戶之外，**{{label:health.sectionOutside}}** 是唯一由 Phoenix 自己聯絡家外服務的類別。它預設關閉。它把自訂整合所用套件的名稱和版本傳送給 OSV（一個公開的已知漏洞資料庫）。
+除了你的 AI 帳戶之外，{{label:health.sectionOutside}} 是健康檢查中唯一由 Phoenix 自己聯絡家外服務的類別。它預設關閉。它把自訂整合所用套件的名稱和版本傳送給 OSV（一個公開的已知漏洞資料庫）。
 
 它還會讀取 Home Assistant 網站上的版本資訊，查看更新是否會破壞你使用的整合。為了檢查你手動安裝的自訂整合，它會從 GitHub 下載 HACS 已移除存放庫清單。兩者都不傳送任何關於你家的資訊。
 
 另有兩個類別會向 Home Assistant 取得它可能從家外取得的資訊。對於「{{label:health.sectionUpdates}}」，Phoenix 會取得每個待處理更新的版本資訊，Home Assistant 可能會從 GitHub 或更新的發布者那裡下載。對於「{{label:health.sectionSystem}}」，Phoenix 會取得你的備份清單，Home Assistant 會讀取每個備份位置（例如 Home Assistant Cloud）來產生該清單。
 
-如果安全檢查也已開啟，Phoenix 最多每月下載一次 DB-IP 的免費位置資料，而且只在掃描或 {{label:health.placesTitle}} 清單有位址需要查詢時才下載。它在家中的這份副本裡查詢這些位址，因此沒有任何位址離開你的網路。
+當 {{label:health.sectionOutside}} 和安全檢查都開啟時，Phoenix 最多每月下載一次 DB-IP 的免費位置資料，而且只在掃描或 {{label:health.placesTitle}} 清單有位址需要查詢時才下載。它在家中的這份副本裡查詢這些位址，因此沒有任何位址離開你的網路。
 
 ## {{label:health.placesTitle}} {#places}
 
-開啟安全檢查後，Phoenix 會記住每位使用者登入時使用的公用位址，並在 90 天未看到某個位址被使用後忘記它。安全檢查會把來自其他任何公用位址的登入回報為新地點。
+開啟安全檢查後，Phoenix 會記住每位使用者登入時使用的公用位址，並在 90 天未看到某個位址被使用後忘記它。首次掃描記下正在使用的位址之後，安全檢查會把來自其他任何公用位址的登入回報為新地點。
 
-清單依使用者排序，每個使用者最新的位址在前，直到你選擇某個欄標題依該欄排序。
+要變更清單順序，請選擇某個欄標題。
 
-開啟 **{{label:health.sectionOutside}}** 後，每個位址都會顯示所在國家和提供者。選擇 **{{label:health.placesForget}}** 刪除一個位址，並在它詢問時確認。如果某個工作階段仍在使用已忘記的位址，下一次掃描會把它回報為新地點。
+開啟 {{label:health.sectionOutside}} 後，每個位址都會顯示所在國家和網路提供者。選擇 **{{label:health.placesForget}}** 刪除一個位址，並在它詢問時確認。如果某個工作階段仍在使用已忘記的位址，下一次掃描會把它回報為新地點。
 
 **{{label:health.placesForgetAll}}** 刪除所有位址，下一次掃描會重新學習它們而不回報任何位址。忘記不需要核准，因為它只改變 Phoenix 自己的紀錄。
+
+[{{label:settings.killSwitchCard}}](guide:topic.killSwitch)開啟時，你無法查看或忘記這些位址。

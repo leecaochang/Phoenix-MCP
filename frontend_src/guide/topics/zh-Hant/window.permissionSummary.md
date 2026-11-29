@@ -5,9 +5,9 @@
 
 ## 表格 {#summary-table}
 
-顯示每條規則的類型、名稱、ID 和狀態。當裝置或域上的 D 覆蓋該規則時，狀態會顯示為拒絕存取。使用欄標題的選單來排序、移動或隱藏欄，拖曳標題邊緣可調整欄寬。
+顯示每條規則的類型、名稱、ID 和狀態。當裝置或域上的 D 覆蓋該規則時，狀態會顯示為{{label:perms.levelDeny}}。使用欄標題的選單來排序、移動或隱藏欄，拖曳標題邊緣可調整欄寬。
 
-選擇一列可在{{label:accessKeys.permissionsTree}}中顯示它。實體列上的 MESA 按鈕會開啟其 MESA 策略。
+選擇一列可在{{label:accessKeys.permissionsTree}}中顯示它。實體列上的 **MESA** 按鈕會開啟其 MESA 策略。沒有策略的實體則顯示 **+**，用於建立新策略。
 
 ## 空摘要 {#empty}
 

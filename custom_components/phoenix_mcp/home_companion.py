@@ -268,7 +268,9 @@ def ambiguous_control(access_key: Any, hass: HomeAssistant, name: str, arguments
         normalized = {word.removesuffix('s') for word in terms}
         scores.append(len(request_words & normalized))
         candidates.append((state.entity_id, normalized))
-    pattern = HOME_COMPANION_CONTEXT_PATTERNS.get(turn.language.split('-')[0])
+    language = turn.language.replace('_', '-').split('-')[0].casefold()
+    # Norwegian "no" is written as Bokmal, as everywhere else in Phoenix.
+    pattern = HOME_COMPANION_CONTEXT_PATTERNS.get('nb' if language == 'no' else language)
     if pattern and re.search(pattern, request) and not grounded:
         return True
     if words & HOME_COMPANION_GROUP_WORDS or any(p in request for p in HOME_COMPANION_GROUP_PHRASES):

@@ -1,7 +1,7 @@
 ---
 { "id": "window.approvals", "title": "{{label:shell.tabApprovals}}", "parent": "workspace.approvals", "order": 1, "keywords": ["requests", "queue", "pending"], "sectionKeywords": { "select-multiple": ["batch", "approve all", "bulk"], "show": ["history", "filter", "approved", "rejected", "expired"] }, "covers": ["frontend_src/views/ApprovalsView.tsx", "frontend_src/shell/approvals.tsx"] }
 ---
-The requests agents made. Select one to see it in [{{label:workspace.review}}](guide:window.review). The list updates itself.
+This window lists the requests agents made and updates itself. Select one to see it in [{{label:workspace.review}}](guide:window.review).
 
 ## {{label:approvals.show}} {#show}
 
@@ -11,19 +11,19 @@ If new requests arrive while you're looking at history, opening the workspace ag
 
 ## Search {#search}
 
-Searches every request that **{{label:approvals.show}}** covers, by access key, OAuth app, tool, title, or reason.
+Searches every request your {{label:approvals.show}} choice includes, by access key, OAuth app, tool, title, or reason.
 
 ## The list {#list}
 
-Each row shows the request and its status. More columns, such as the access key, tool, and times, are hidden. Show them from the column header's menu. Newest requests are first.
+Each row shows the request and its status, with the newest requests first. To show more columns, such as the access key, tool, and times, use the column header's menu. A request someone is approving right now shows as {{label:approvals.processing}}.
 
-Use the arrow keys to move through the list. {{label:workspace.review}} shows the request you move to. A request someone is approving right now shows as {{label:approvals.processing}}.
+To go through the list, use the Up and Down Arrow keys. {{label:workspace.review}} shows each request you move to.
 
 ## {{label:approvals.selectMultiple}} {#select-multiple}
 
-Approves several pending requests at once. Select **{{label:approvals.selectMultiple}}** on the toolbar, tick the requests, then select the Approve button that counts them. It's available while at least two pending requests are listed.
+Approves several pending requests in one step. Show check boxes with **{{label:approvals.selectMultiple}}** on the toolbar, select the requests, then select **{{label:approvals.approveSelectedLabel}}**. While at least two requests you can approve are listed, **{{label:approvals.selectMultiple}}** is available.
 
-Phoenix approves them one at a time, newest first, and stops at the first one that doesn't succeed. The rest stay pending and ticked. A batch holds at most 50 requests, so selecting all ticks the first 50. Expired requests can't be ticked. **{{label:approvals.cancelSelection}}** leaves without approving.
+Phoenix approves them one at a time, newest first. At the first one that doesn't succeed, it stops, and the rest stay pending and selected. A batch holds at most 50 requests, so selecting all picks the first 50. You can't select expired requests. Select **{{label:approvals.cancelSelection}}** to leave without approving.
 
 Use it only for requests you already know well. Each one still runs exactly as {{label:workspace.review}} shows it.
 

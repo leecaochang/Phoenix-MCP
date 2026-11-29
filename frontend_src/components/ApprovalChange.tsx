@@ -215,6 +215,30 @@ type UpdateNotes = {
   url?: string;
 };
 
+/** The host an integration's release address opens, or null for an address not to link:
+ *  anything but http(s), or one carrying a user name that reads like another host. */
+function releaseHost(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    return parsed.username || parsed.password ? null : parsed.host;
+  } catch {
+    return null;
+  }
+}
+
+// The address comes from the update's integration, so the reader sees where it goes before opening it.
+function ReleaseLink({ url }: { url: string }) {
+  const host = releaseHost(url);
+  if (host === null) return <code>{url}</code>;
+  return (
+    <>
+      <a href={url} target="_blank" rel="noopener noreferrer">{t("approvals.releaseNotesLink")}</a>
+      {" "}<code>{host}</code>
+    </>
+  );
+}
+
 /** What a person reads before an update installs, as Home Assistant's install dialog shows it. */
 function UpdateNotesBlock({ rows }: { rows: UpdateNotes[] }) {
   return (
@@ -236,9 +260,7 @@ function UpdateNotesBlock({ rows }: { rows: UpdateNotes[] }) {
               <div className="phx-markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(row.notes) }} />
             </details>
           )}
-          {row.url && (
-            <a href={row.url} target="_blank" rel="noopener noreferrer">{t("approvals.releaseNotesLink")}</a>
-          )}
+          {row.url && <ReleaseLink url={row.url} />}
         </div>
       ))}
     </div>
