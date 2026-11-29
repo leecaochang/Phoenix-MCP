@@ -54,6 +54,9 @@ _NOT_PAGINATION = {
     # budget are counted in the report as unjudged.
     "health/triage.py:_scrub",
     "health/triage.py:_reason",
+    # The same newest log buckets the Health scan's get_logs page holds, unscrubbed for the administrator's
+    # panel copy; the scan reads the page through get_logs, which reports its own completion.
+    "log_read.py:raw_log_messages",
     # Keeps the few areas a device's name suggests, as hints beside a tidy-up; it ranks
     # suggestions, not rows.
     "health/tidy.py:_area_hints",

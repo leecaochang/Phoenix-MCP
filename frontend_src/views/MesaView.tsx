@@ -901,11 +901,11 @@ export function ProfileEditor({
         {seedFailed && (
           <>
             <ErrorMsg msg={t("mesa.loadProfileFailed")} />
-            <button className="btn btn-ghost" data-help="mesa.reloadProfileHelp" onClick={() => setSeedAttempt((n) => n + 1)}>{t("common.refresh")}</button>
+            <ActionButton icon="refresh" label={t("common.refresh")} className="btn btn-ghost" help="mesa.reloadProfileHelp" onClick={() => setSeedAttempt((n) => n + 1)} />
           </>
         )}
         {loading ? <Loading /> : !loaded ? (
-          <button className="btn btn-ghost" data-help="mesa.reloadProfileHelp" onClick={() => setLoadAttempt((n) => n + 1)}>{t("common.refresh")}</button>
+          <ActionButton icon="refresh" label={t("common.refresh")} className="btn btn-ghost" help="mesa.reloadProfileHelp" onClick={() => setLoadAttempt((n) => n + 1)} />
         ) : (
           <>
             {isNew && !lockedKey && (
@@ -979,7 +979,7 @@ export function ProfileEditor({
                     <li key={i}>{t("mesa.warningRow", { recommendation: w.recommendation, automationId: w.automation_id, role: mesaRoleLabel(w.role) })}</li>
                   ))}
                 </ul>
-                <button className="btn btn-sm" data-help="mesa.dismissSaveWarningsHelp" onClick={() => { onSaved(); finish(); }}>{t("mesa.dismiss")}</button>
+                <ActionButton icon="close" label={t("mesa.dismiss")} className="btn btn-sm" help="mesa.dismissSaveWarningsHelp" onClick={() => { onSaved(); finish(); }} />
               </div>
             )}
 
@@ -1228,10 +1228,10 @@ export function MesaImport({ onImported, onCancel }: { onImported: () => void; o
             <span className="toggle-switch-track" />
           </label>
         </div>
+        {onCancel && <ActionButton icon="undo" label={t("mesa.cancel")} help="help.cancelAction" busy={busy} onClick={onCancel} className="btn btn-outline btn-sm" />}
         <ActionButton icon="import" label={replaceExisting ? t("mesa.importAndReplace") : t("mesa.import")} busy={busy} disabled={!archive}
           help={replaceExisting ? "mesa.importReplaceHelp" : "mesa.importHelp"}
           onClick={() => { void doImport(); }} className={`btn btn-sm ${replaceExisting ? "btn-danger" : "btn-outline"}`} />
-        {onCancel && <ActionButton icon="undo" label={t("mesa.cancel")} help="help.cancelAction" busy={busy} onClick={onCancel} className="btn btn-outline btn-sm" />}
       </div>
       <StatusRegion>{result && (
         <div className="mesa-import-result">

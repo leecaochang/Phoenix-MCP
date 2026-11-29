@@ -539,11 +539,11 @@ export function LlmProviderSettings({ settings, onChange, saving, adding, onAddi
             </div>
             {modelError && <div className="banner banner-error" role="alert">{modelError}</div>}
             <div className="agentcli-settings-form-actions">
+              <ActionButton icon="undo" label={t("settings.cancel")} className="btn btn-outline btn-sm" busy={busy} help="settings.cancelModelHelp"
+                onClick={() => { setEditing(null); setModelError(null); }} />
               <ActionButton icon="save" label={t("common.save")} className="btn btn-outline btn-sm"
                 busy={busy || refreshing !== null} disabled={modelDraft === currentDraft(inst)} help="settings.saveModelHelp"
                 onClick={() => void saveModel(inst.id)} />
-              <ActionButton icon="undo" label={t("settings.cancel")} className="btn btn-outline btn-sm" busy={busy} help="settings.cancelModelHelp"
-                onClick={() => { setEditing(null); setModelError(null); }} />
             </div>
           </div>
         ) : (
@@ -557,11 +557,11 @@ export function LlmProviderSettings({ settings, onChange, saving, adding, onAddi
             {confirmProbe === inst.id ? (
               <span className="row-actions" ref={askBox} data-guide="window.settingsProviders#check-options">
                 {/* The confirming step has its own icon, so it reads as a different button from Check Options. */}
+                <ActionButton icon="undo" label={t("settings.cancel")} className="btn btn-outline btn-sm" busy={probing !== null} help="help.cancelAction"
+                  onClick={() => setConfirmProbe(null)} />
                 <ActionButton icon="check" label={probing === inst.id ? t("settings.agentcliProbing") : t("settings.agentcliProbeRun")}
                   className="btn btn-outline btn-sm" helpText={probeHelp} busy={busy || probing !== null}
                   onClick={() => void probeCaps(inst)} />
-                <ActionButton icon="undo" label={t("settings.cancel")} className="btn btn-outline btn-sm" busy={probing !== null} help="help.cancelAction"
-                  onClick={() => setConfirmProbe(null)} />
               </span>
             ) : (
               <ActionButton icon="probe" className="btn btn-outline btn-sm" guide="window.settingsProviders#check-options"
@@ -575,11 +575,11 @@ export function LlmProviderSettings({ settings, onChange, saving, adding, onAddi
             )}
             {confirmRemove === inst.id ? (
               <span className="row-actions" ref={askBox} data-guide="window.settingsProviders#remove-account">
+                <ActionButton icon="undo" label={t("settings.cancel")} className="btn btn-outline btn-sm" busy={busy} help="help.cancelAction"
+                  onClick={() => { setConfirmRemove(null); setRemoveError(null); }} />
                 <ActionButton icon="delete" label={t("settings.agentcliConfirmRemove", { name: inst.name })}
                   className="btn btn-danger btn-sm" helpText={removeHelp} busy={busy}
                   onClick={() => void remove(inst.id)} />
-                <ActionButton icon="undo" label={t("settings.cancel")} className="btn btn-outline btn-sm" busy={busy} help="help.cancelAction"
-                  onClick={() => { setConfirmRemove(null); setRemoveError(null); }} />
               </span>
             ) : (
               <ActionButton icon="delete" className="btn btn-outline btn-sm phx-action-danger" guide="window.settingsProviders#remove-account"

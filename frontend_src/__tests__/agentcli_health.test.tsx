@@ -17,6 +17,9 @@ const getAgentCliModels = vi.fn();
 const getHealthGrant = vi.fn();
 const getHealthSettings = vi.fn();
 const putHealthSettings = vi.fn();
+// A decided request, read back for its title: the friendly title Review shows for a set_entity call.
+const getApproval = vi.fn();
+const cancelApproval = vi.fn();
 
 vi.mock("../api", () => ({
   agentCliChat: (...args: unknown[]) => agentCliChat(...args),
@@ -26,6 +29,8 @@ vi.mock("../api", () => ({
     getHealthGrant: (...args: unknown[]) => getHealthGrant(...args),
     getHealthSettings: (...args: unknown[]) => getHealthSettings(...args),
     putHealthSettings: (...args: unknown[]) => putHealthSettings(...args),
+    getApproval: (...args: unknown[]) => getApproval(...args),
+    cancelApproval: (...args: unknown[]) => cancelApproval(...args),
   },
 }));
 
@@ -86,6 +91,7 @@ beforeEach(() => {
     onEvent("done", { stop_reason: "end_turn" });
   });
   getAgentCliModels.mockReset();
+  cancelApproval.mockReset();
   getAgentCliModels.mockResolvedValue({ models: ["slow-model"] });
   putHealthSettings.mockReset();
   getHealthGrant.mockReset();
@@ -265,7 +271,8 @@ describe("Agent Chat Health mode", () => {
     expect(body(2)).toMatchObject({ instance_id: "i-azure", messages: [] });
   });
 
-  it("tells the agent when a fix it queued for the Health plan is rejected later, so it answers", async () => {
+  it("tells the agent a fix it queued for the Health plan was rejected later, without a message of yours in the chat", async () => {
+    getApproval.mockRejectedValue(new Error("gone"));
     agentCliChat.mockImplementationOnce(async (_body, onEvent: (n: string, p: unknown) => void) => {
       onEvent("assistant_delta", { text: "Queued a fix." });
       onEvent("approval_required", { approval_id: "appr_1", tool_name: "set_entity", plan_id: "plan_1" });
@@ -281,12 +288,71 @@ describe("Agent Chat Health mode", () => {
     act(() => { for (const handlers of approvalHandlers) handlers.onResolved?.("appr_1", "rejected"); });
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2), { timeout: 4000 });
     expect(body(1)).toMatchObject({ access_key_id: "health_abc" });
-    expect(body(1).user).toContain("set_entity rejected");
+    // The request could not be read back, so the tool's name and the bare outcome stand in.
+    expect(body(1).user).toBe("The operator decided the Health plan fixes you queued after your turn ended. Each one's outcome, as its tool result:\n- set_entity: rejected");
+    // The card already says it was rejected: the note to the agent is not shown as a message of yours.
+    expect(screen.getByRole("log")).not.toHaveTextContent("The operator decided");
     expect((agentCliChat.mock.calls[1][0] as { messages: unknown[] }).messages.length).toBeGreaterThan(0);
     // The same decision arriving again is told once.
     act(() => { for (const handlers of approvalHandlers) handlers.onResolved?.("appr_1", "rejected"); });
     await new Promise((resolve) => setTimeout(resolve, 2000));
     expect(agentCliChat).toHaveBeenCalledTimes(2);
+  });
+
+  it("passes each fix's outcome on in the words a turn that waited would have got, with your reason", async () => {
+    getApproval.mockImplementation(async (id: string) => ({ id, diff: { kind: "system_action", summary: id === "appr_1" ? "Rename the porch light" : "Delete the old sensor" },
+      agent_outcome: id === "appr_1" ? "Renamed. Note: the operator reviewed this exact change and approved it."
+        : "This action was not applied (it was rejected). Reason: keep it for now." }));
+    agentCliChat.mockImplementationOnce(async (_body, onEvent: (n: string, p: unknown) => void) => {
+      onEvent("assistant_delta", { text: "Queued two fixes." });
+      onEvent("approval_required", { approval_id: "appr_1", tool_name: "set_entity", plan_id: "plan_1" });
+      onEvent("approval_required", { approval_id: "appr_2", tool_name: "delete_entity", plan_id: "plan_1" });
+      onEvent("messages", { messages: [{ role: "user", content: "q" }, { role: "assistant", content: "Queued two fixes." }] });
+      onEvent("done", { stop_reason: "end_turn" });
+    });
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => followUp("Look at finding f1.", "i-claude"));
+    await waitFor(() => expect(screen.getByRole("log")).toHaveTextContent("Queued two fixes."));
+    act(() => { for (const handlers of approvalHandlers) { handlers.onResolved?.("appr_1", "approved"); handlers.onResolved?.("appr_2", "rejected"); } });
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2), { timeout: 4000 });
+    expect(body(1).user).toBe("The operator decided the Health plan fixes you queued after your turn ended. Each one's outcome, as its tool result:\n"
+      + "- Rename the porch light (set_entity): Renamed. Note: the operator reviewed this exact change and approved it.\n"
+      + "- Delete the old sensor (delete_entity): This action was not applied (it was rejected). Reason: keep it for now.");
+    expect(screen.getByRole("log")).not.toHaveTextContent("The operator decided");
+  });
+
+  it("cancels the fixes the conversation still waits on when you leave, since no agent would hear them", async () => {
+    cancelApproval.mockResolvedValue(undefined);
+    agentCliChat.mockImplementationOnce(async (_body, onEvent: (n: string, p: unknown) => void) => {
+      onEvent("assistant_delta", { text: "Queued three fixes." });
+      onEvent("approval_required", { approval_id: "appr_1", tool_name: "set_entity", plan_id: "plan_1" });
+      onEvent("approval_required", { approval_id: "appr_2", tool_name: "delete_entity", plan_id: "plan_1" });
+      onEvent("approval_required", { approval_id: "appr_3", tool_name: "delete_entity", plan_id: "plan_1" });
+      onEvent("messages", { messages: [{ role: "user", content: "q" }, { role: "assistant", content: "Queued three fixes." }] });
+      onEvent("done", { stop_reason: "end_turn" });
+    });
+    getApproval.mockRejectedValue(new Error("gone"));
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => followUp("Look at finding f1.", "i-claude"));
+    await waitFor(() => expect(screen.getByRole("log")).toHaveTextContent("Queued three fixes."));
+    // One was decided already; it is not cancelled again.
+    act(() => { for (const handlers of approvalHandlers) handlers.onResolved?.("appr_3", "approved"); });
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    await waitFor(() => expect(cancelApproval).toHaveBeenCalledTimes(2));
+    expect(cancelApproval.mock.calls.map((call) => call[0]).sort()).toEqual(["appr_1", "appr_2"]);
+    expect(screen.getByRole("log")).toHaveTextContent("cancelled the 2 fixes it was waiting on");
+  });
+
+  it("cancels nothing when you leave with no fix waiting", async () => {
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => followUp("Look at finding f1.", "i-claude"));
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    await waitFor(() => expect(screen.getByRole("log")).toHaveTextContent("Your Health access keeps running."));
+    expect(cancelApproval).not.toHaveBeenCalled();
   });
 
   it("sends /health to the model as ordinary text: Health starts in its workspace", async () => {

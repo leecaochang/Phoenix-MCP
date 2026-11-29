@@ -848,11 +848,15 @@
 :is(.approval-status-rejected, .approval-status-failed) { color: var(--phx-error); }
 :is(.approval-status-expired, .approval-status-cancelled, .approval-status-processing) { color: var(--phx-text-2); }
 .phx-review { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
-.phx-review-title { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+/* Review reads as Finding Details does: its title as a finding's name, section headings and body text at the panel's size. */
+.phx-review-title { margin: 0; font-size: 1.1em; font-weight: 600; overflow-wrap: anywhere; }
 .phx-review-context { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 4px 0 0; color: var(--phx-text-2); font-size: 13px; }
 .phx-review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.phx-review .approval-reject-row.phx-review-reason { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
-.phx-review-reason .approval-reason-input { flex: 1 1 220px; min-width: 0; }
+/* The reason and its two buttons on one line, in place of Approve and Reject: the field takes what the buttons leave. */
+.phx-review .approval-reject-row.phx-review-reason { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 0; }
+.phx-review-reason > .btn { flex: none; }
+/* About a sentence wide at most, so Cancel and Confirm Rejection stay beside what you type; it shrinks first. */
+.phx-review-reason .approval-reason-input { flex: 0 1 28em; min-width: 0; }
 .phx-review-body { margin: 0; color: var(--phx-text-2); line-height: 1.5; }
 .phx-review-outcome { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--phx-border); border-radius: var(--phx-radius-sm); line-height: 1.5; }
 .phx-review-outcome > span { color: var(--phx-text); }
@@ -2685,7 +2689,7 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
 hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 @media (max-width: 800px) { .dash-preview-grid { grid-template-columns: 1fr; } }
 
-.approval-summary-line { margin: 4px 0 8px 0; font-size: 13px; }
+.approval-summary-line { margin: 4px 0 8px 0; font-size: 14px; }
 .approval-reject-row { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
 .approval-reason-label { font-size: 11px; color: var(--phx-text-2); }
 .approval-reason-input {
@@ -2821,14 +2825,14 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 /* A system action's review: labelled sections, consumers grouped by kind, the full data folded. */
 .action-preview { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .action-preview-section { min-width: 0; }
-.action-preview-heading { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--phx-text-2); }
-.action-preview-subheading { margin: 8px 0 2px; font-size: 12px; font-weight: 600; color: var(--phx-text); }
-.action-preview-text { margin: 0; font-size: 13px; line-height: 1.5; }
+.action-preview-heading { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--phx-text-2); }
+.action-preview-subheading { margin: 8px 0 2px; font-size: 14px; font-weight: 600; color: var(--phx-text); }
+.action-preview-text { margin: 0; font-size: 14px; line-height: 1.5; }
 .action-preview-warning { margin: 0 0 8px; }
 .action-preview-warning ul { margin: 0; padding-left: 18px; }
 .action-preview-section .approval-detail-meta { margin: 0; }
 .action-preview-value { overflow-wrap: anywhere; }
-.action-preview-list { list-style: none; margin: 0; padding: 0; font-size: 12px; }
+.action-preview-list { list-style: none; margin: 0; padding: 0; font-size: 13px; }
 .action-preview-list > li { padding: 2px 0; overflow-wrap: anywhere; }
 .action-preview-consumer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 12px; }
 .action-preview-detail, .action-preview-more { color: var(--phx-text-2); }
@@ -3878,13 +3882,19 @@ section.phx-guide:focus-visible,
 .phx-health-cause > details > summary { cursor: pointer; color: var(--phx-text-2); font-size: 13px; }
 .phx-health-cause-findings { margin: 6px 0 0 18px; }
 .phx-health-sent-part { margin: 0 0 6px; font-size: 12px; font-weight: 600; }
-.phx-health-sent + .phx-health-sent-part { margin-top: 12px; }
+.phx-health-sent-box + .phx-health-sent-part { margin-top: 12px; }
+/* The copy button sits in the box's top corner, clear of its scroll bar, and stays there while the text scrolls. */
+.phx-health-sent-box { position: relative; }
+.phx-health-sent-box .phx-health-sent { margin: 0; }
+.phx-health-sent-copy { position: absolute; top: 6px; inset-inline-end: 18px; background: var(--phx-surface); }
 .phx-health-summary .phx-disclosure-body { padding-bottom: 8px; }
 /* The scan in brief: a shaded panel with a large title, the count of open findings, and the notable
    findings under High, Medium and Noteworthy, each item led by icons of what it is about. */
 .phx-health-summary-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--phx-border); border-radius: var(--phx-radius); background: var(--phx-surface-2); }
 .phx-health-summary-title { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.2; }
 .phx-health-summary-total { margin: 0; color: var(--phx-text-2); font-variant-numeric: tabular-nums; }
+/* The review's language beside the summary: what it was written in, and Translate or Show Original. */
+.phx-health-language { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 2px 0 0; color: var(--phx-text-2); font-size: 13px; }
 .phx-health-notable { margin: 10px 0 0; font-size: 13px; font-weight: 600; }
 .phx-health-notable-group { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 .phx-health-notable-label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
@@ -3968,11 +3978,11 @@ section.phx-guide:focus-visible,
 /* With no evidence the text takes the whole width, whatever share the divider was left at. */
 .phx-health-finding.has-evidence:has(> .phx-health-finding-evidence > .phx-health-evidence-body:empty) > .phx-health-finding-text { flex: 1 1 0; }
 /* The divider: a hairline in a grab area wide enough to hit, darker under the pointer, while dragged and when focused. */
-.phx-health-split { position: relative; flex: none; width: 13px; margin-inline: 4px; cursor: col-resize; touch-action: none; }
-.phx-health-split::after { content: ""; position: absolute; top: 0; bottom: 0; left: 6px; width: 1px; background: var(--phx-divider); transition: background-color 150ms ease, width 150ms ease, left 150ms ease; }
-.phx-health-split:hover::after, .phx-health-split:active::after, .phx-health-split:focus-visible::after { left: 5px; width: 3px; background: var(--phx-text-2); }
-.phx-health-split:focus-visible { outline: 2px solid var(--phx-focus); outline-offset: -2px; }
-@media (prefers-reduced-motion: reduce) { .phx-health-split::after { transition: none; } }
+.phx-split { position: relative; flex: none; width: 13px; margin-inline: 4px; cursor: col-resize; touch-action: none; }
+.phx-split::after { content: ""; position: absolute; top: 0; bottom: 0; left: 6px; width: 1px; background: var(--phx-divider); transition: background-color 150ms ease, width 150ms ease, left 150ms ease; }
+.phx-split:hover::after, .phx-split:active::after, .phx-split:focus-visible::after { left: 5px; width: 3px; background: var(--phx-text-2); }
+.phx-split:focus-visible { outline: 2px solid var(--phx-focus); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .phx-split::after { transition: none; } }
 .phx-health-evidence-body { display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 /* The column scrolls as a whole, so nothing in it shrinks: a chart keeps its height above a long grid. */
 .phx-health-evidence-body > * { flex-shrink: 0; }
@@ -4061,11 +4071,41 @@ section.phx-guide:focus-visible,
 .phx-chart-axis-small { font-size: 9px; }
 .phx-chart-dot { fill: var(--phx-accent); stroke: var(--phx-surface); stroke-width: 2; }
 .phx-chart-tooltip { position: absolute; top: 4px; background: var(--phx-raised, var(--phx-surface)); border: 1px solid var(--phx-border); border-radius: var(--phx-radius-sm); padding: 4px 8px; display: flex; flex-direction: column; font-size: 12px; pointer-events: none; white-space: nowrap; box-shadow: var(--phx-shadow-md); }
-.phx-health-plan { border: 1px solid var(--phx-border); border-radius: var(--phx-radius-sm); padding: 10px 12px; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
-.phx-health-plan h4 { margin: 0; }
-.phx-health-plan ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.phx-health-plan li.is-current span { font-weight: 600; }
-.phx-health-plan label { display: flex; gap: 8px; align-items: center; }
+/* A waiting request of a Health plan: one grid whose rows both columns share, split at --phx-split (the request's
+   share of the width) by a movable divider. Row by row: the title and Previous/Next, the status line and the plan's
+   heading, Approve and Reject and Approve Selected, the request's text and the plan's list. The list adds no height
+   (it fills its cell and scrolls), so Review stays as tall as its request; the cell keeps room for a few fixes.
+   A narrow window stacks it all in one column, the plan last. */
+.phx-review.has-plan { container-type: inline-size; }
+.phx-review-grid {
+  display: grid; align-items: start; row-gap: 12px;
+  grid-template-columns: calc((100% - 21px) * var(--phx-split, 0.5)) 21px minmax(0, 1fr);
+  grid-template-areas: "title title nav" "context split planhead" "acts split planact" "req split plan";
+}
+.phx-review-grid > .phx-review-title { grid-area: title; align-self: center; }
+.phx-review-grid > .phx-log-details-nav { grid-area: nav; justify-self: end; align-self: center; }
+.phx-review-grid > .phx-review-context { grid-area: context; margin: 0; align-self: center; min-height: 22px; }
+.phx-review-grid > .phx-split { grid-area: split; align-self: stretch; }
+.phx-review-grid > .phx-review-acts { grid-area: acts; }
+.phx-review-grid > .phx-review-request { grid-area: req; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.phx-review-grid .phx-health-plan { display: contents; }
+.phx-review-grid .phx-health-plan > h4 { grid-area: planhead; align-self: center; }
+.phx-review-grid .phx-health-plan > .phx-review-actions { grid-area: planact; }
+.phx-health-plan-list { grid-area: plan; position: relative; align-self: stretch; min-width: 0; min-height: 220px; }
+.phx-health-plan-body { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; }
+.phx-health-plan-intro { margin: 0; color: var(--phx-text-2); line-height: 1.5; }
+.phx-health-plan ul { flex: 1 1 auto; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--phx-divider); }
+.phx-health-plan .toggle-row { padding: 8px; gap: 12px; }
+.phx-health-plan li:last-child .toggle-row { border-bottom: 1px solid var(--phx-divider); }
+.phx-health-plan .toggle-label span { font-size: 14px; font-weight: 400; overflow-wrap: anywhere; }
+.phx-health-plan li.is-current { background: var(--phx-selected); }
+.phx-health-plan li.is-current .toggle-label span { font-weight: 600; }
+@container (max-width: 640px) {
+  .phx-review-grid { grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "nav" "context" "acts" "req" "planhead" "planact" "plan"; }
+  .phx-review-grid > .phx-log-details-nav { justify-self: start; }
+  .phx-review-grid > .phx-split { display: none; }
+}
 /* Health Checkup settings: each group under its own title, ruled off from the one before. */
 .phx-health-settings-body > .phx-settings-section { border-top: 1px solid var(--phx-divider); padding-top: 12px; margin-top: 12px; }
 /* Usual sign-in places: the grid, Forget all below it at the right; a Forget asking again holds two buttons. */

@@ -153,8 +153,8 @@ describe("panel stylesheet", () => {
     expect(CSS).toMatch(/\.phx-request-title\s*\{[^}]*overflow-wrap:\s*anywhere;/s);
   });
 
-  it("wraps the rejection reason row in a narrow Review", () => {
-    expect(CSS).toMatch(/\.phx-review\s+\.approval-reject-row\.phx-review-reason\s*\{[^}]*flex-wrap:\s*wrap;/s);
+  it("keeps the rejection reason and its two buttons on one line, the field shrinking first", () => {
+    expect(CSS).toMatch(/\.phx-review\s+\.approval-reject-row\.phx-review-reason\s*\{[^}]*flex-wrap:\s*nowrap;/s);
     expect(CSS).toMatch(/\.phx-review-reason\s+\.approval-reason-input\s*\{[^}]*min-width:\s*0;/s);
   });
 

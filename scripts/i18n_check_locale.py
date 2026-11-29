@@ -187,6 +187,7 @@ ALLOW_IDENTICAL = frozenset({
     "panel.health.askItem",           # "{name} ({ref})": placeholders and brackets only
     "panel.perms.colId",              # "ID"
     "panel.mesa.colId",               # "ID"
+    "panel.health.exportColId",       # "ID"
     "panel.accessKeys.namePlaceholder",   # "my_access_key", a literal example value
     "panel.changes.typeEsphomeYaml",  # "ESPHome YAML": a product name plus a format name
     "panel.accessKeys.tabOAuth",      # "OAuth", a protocol name used as a tab label
@@ -233,6 +234,8 @@ ALLOW_IDENTICAL = frozenset({
 # Chinese value such as "Token" pass silently.
 ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     "da": frozenset({
+        "panel.health.colApp",  # "App", as this language names an app
+        "panel.health.colProcessor",  # "Processor (%)", the same word in this language
         "panel.mesa.originHybrid",  # "Hybrid", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
@@ -308,6 +311,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "de": frozenset({
+        "panel.health.colApp",  # "App", as this language names an app
         "panel.mesa.originHybrid",  # "Hybrid", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
@@ -455,6 +459,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.expiryMinutes",               # "Minutes"
     }),
     "es": frozenset({
+        "panel.health.colApp",  # "App", as this language names an app
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
         "panel.health.evidenceCan",  # "CAN", the Z-Wave statistic name Home Assistant keeps
@@ -498,6 +503,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepPersona",
     }),
     "it": frozenset({
+        "panel.health.colApp",  # "App", as this language names an app
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.excludeKindArea",  # Italian writes Area as English does
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
@@ -573,6 +579,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "nb": frozenset({
+        "panel.health.colApp",  # "App", as this language names an app
         "panel.mesa.originHybrid",  # "Hybrid", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
@@ -625,6 +632,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.conversations.source.agentcli",  # "Agent Chat", a Phoenix product name
     }),
     "nl": frozenset({
+        "panel.health.colApp",  # "App", as this language names an app
+        "panel.health.colProcessor",  # "Processor (%)", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.excludeKindLabel",  # Dutch uses Label, Home Assistant's own Dutch term
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
@@ -764,6 +773,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.agentchat.toolResult",      # "<code>{name}</code>: {summary}"
     }),
     "sv": frozenset({
+        "panel.health.colApp",  # "App", as this language names an app
+        "panel.health.colProcessor",  # "Processor (%)", the same word in this language
         "panel.mesa.originHybrid",  # "Hybrid", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on

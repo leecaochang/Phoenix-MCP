@@ -17,15 +17,15 @@
 
 ## {{label:approvals.reject}} {#reject}
 
-拒絕請求。**{{label:approvals.reject}}** 會開啟一個用於填寫選填原因的方塊，智慧體會收到該原因，以便調整下一次提議。按 Enter 或選擇 **{{label:approvals.confirmReject}}** 拒絕，或選擇 **{{label:approvals.cancelReject}}** 退出。
+拒絕請求。**{{label:approvals.reject}}** 會在核准和拒絕按鈕的位置開啟一個用於填寫選填原因的方塊，智慧體會收到該原因，以便調整下一次提議。按 Enter 或選擇 **{{label:approvals.confirmReject}}** 拒絕，或選擇 **{{label:common.cancel}}** 退出。
 
 如果你在 {{label:agentchat.title}} 中為此請求選擇 {{label:agentchat.reject}}，它會傳送你在這裡輸入的原因。
 
 ## 健康檢查計畫 {#health-plan}
 
-當健康檢查智慧體在一次回答中提出多項修復時，{{label:workspace.review}}會把它們作為一個計畫一起顯示，每項都有核取方塊。
+當健康檢查智慧體在一次回答中提出多項修復時，{{label:workspace.review}}在左側顯示所選的修復，在右側顯示整個計畫。拖曳修復和計畫之間的分隔線，可以給任一側更多空間。視窗較窄時，計畫顯示在修復下方。
 
-取消勾選不需要的修復，然後選擇 **{{label:approvals.planApproveName}}**。已勾選的修復會逐一執行，其中一項失敗不會阻止其餘各項。未勾選的修復會以「{{label:approvals.planLeftOut}}」為理由被拒絕。
+關閉不需要的修復旁邊的開關，然後選擇計畫頂部的 **{{label:approvals.planApproveName}}**。保持開啟的修復會逐一執行，其中一項失敗不會阻止其餘各項。已關閉的修復會以「{{label:approvals.planLeftOut}}」為理由被拒絕。
 
 有些修復從不加入計畫，例如韌體更新或重新啟動。每一項都作為單獨的請求等待。
 

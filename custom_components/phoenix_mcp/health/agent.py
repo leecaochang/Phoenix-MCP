@@ -19,11 +19,12 @@ from ..redaction import mask_addresses_in
 from ..request_authority import acting_model
 from ..tool_common import _tool_error, _tool_success
 from ..tools.discovery import _repair_ref
+from .findings import model_params
 from .fixes import FIX_KINDS, SECURITY_ACTIONS, security_call
 from .security import masked
 from .store import SECURITY_SECTIONS
 
-_HIDDEN_KEYS = ("agent_hidden", "fingerprint")
+_HIDDEN_KEYS = ("agent_hidden", "fingerprint", "panel")
 
 
 def finding_tool() -> dict[str, Any]:
@@ -142,6 +143,9 @@ async def run_get_finding(arguments: dict, access_key: HealthGrantKey, hass: Hom
     if finding is None or finding.get("agent_hidden"):
         return _tool_error("No finding with this ref in the current scan."), "not_found", HEALTH_FINDING_TOOL
     body = {key: value for key, value in finding.items() if key not in _HIDDEN_KEYS}
+    if isinstance(body.get("params"), dict):
+        # How long in words, as the panel says it, so the answer never says "239 hours".
+        body["params"] = model_params(body["params"])
     if finding.get("section") in SECURITY_SECTIONS and not _runs_at_home():
         # People and addresses stay at home: a cloud model reads labels instead.
         body = masked(body)

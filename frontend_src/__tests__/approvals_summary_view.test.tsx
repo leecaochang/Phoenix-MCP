@@ -125,18 +125,20 @@ describe("Review and Request Details", () => {
     fireEvent.click(view.getByRole("button", { name: "Reject" }));
     const input = await view.findByLabelText("Optional reason");
     expect(document.activeElement).toBe(input);
-    expect(view.getByRole("button", { name: "Reject" })).toHaveAttribute("aria-pressed", "true");
-    // Approve stays where it is but cannot be pressed while a rejection is being written.
-    expect(view.getByRole("button", { name: "Approve" })).toHaveAttribute("aria-disabled", "true");
-    expect(view.getByRole("button", { name: "Cancel Rejection" })).toBeTruthy();
+    expect(input).toHaveAttribute("placeholder", "Optional: Explain why this was rejected");
+    // The reason row stands in place of Approve and Reject, with Cancel before Confirm Rejection on one line.
+    expect(view.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(view.queryByRole("button", { name: "Reject" })).toBeNull();
+    expect([...input.parentElement!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Cancel", "Confirm Rejection"]);
+    expect(view.queryByText("Optional reason")).toBeNull();
     fireEvent.click(view.getByRole("button", { name: "Confirm Rejection" }));
     await waitFor(() => expect(api.rejectApproval).toHaveBeenCalledWith("appr_summary", {}));
   });
 
-  it("Cancel Rejection and Escape leave the request pending", async () => {
+  it("Cancel and Escape leave the request pending", async () => {
     const view = await open();
     fireEvent.click(view.getByRole("button", { name: "Reject" }));
-    fireEvent.click(await view.findByRole("button", { name: "Cancel Rejection" }));
+    fireEvent.click(await view.findByRole("button", { name: "Cancel" }));
     expect(view.queryByLabelText("Optional reason")).toBeNull();
     fireEvent.click(view.getByRole("button", { name: "Reject" }));
     fireEvent.keyDown(await view.findByLabelText("Optional reason"), { key: "Escape" });

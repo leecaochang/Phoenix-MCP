@@ -14,10 +14,12 @@ import { readSticky, useStickyState, writeSticky } from "../utils/stickySelectio
 import { ApiError, api } from "../api";
 import { Modal } from "../components/Modal";
 import { displayedLanguage, t } from "../i18n";
-import type { HealthFinding, HealthGrant, HealthReport, HealthScanProgress } from "../types";
+import { localeClock } from "../i18n/format";
+import type { HealthFinding, HealthGrant, HealthReport, HealthScanProgress, HealthTranslation } from "../types";
 import { ActionButton } from "../ui/ActionButton";
 import { getDurable } from "../utils/agentcli_state";
 import { HEALTH_GRANT_EVENT, offerHealthPrompt } from "../utils/health_bridge";
+import { hasWrittenText, translatedReport } from "../utils/health_translation";
 import { useLatestRequest, useNewestAnswer } from "../utils/latest_request";
 import { usePanelDataOrNull } from "./PanelData";
 
@@ -80,6 +82,17 @@ export interface HealthState {
   chooseTile: (severity: string) => void;
   /** Open one approval's Review in the Approvals workspace. */
   reviewApproval: (approvalId: string) => void;
+  /** The panel language the review models wrote this report's reasons, causes and summary in. */
+  writtenIn: string;
+  /** That text in the language the panel shows, when someone had it translated; null otherwise. */
+  translation: HealthTranslation | null;
+  /** The panel shows another language than the review's, and its text has not been translated into it. */
+  canTranslate: boolean;
+  /** Translate the review's text into the language the panel shows; asks for Health access first without it. */
+  translate: () => Promise<void>;
+  /** Show the review's text as written, though a translation exists. */
+  showingOriginal: boolean;
+  setShowingOriginal: (original: boolean) => void;
   busy: string | null;
   actionError: string | null;
 }
@@ -141,7 +154,11 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   const [tileChoices, setTileChoices] = useState(0);
   // What the consent dialog goes on to do once access starts: a scan, the question Follow Up was asked, or the
   // finding Check Again was asked to check.
-  const [consent, setConsent] = useState<null | { then?: "scan"; ask?: HealthFinding[]; check?: string }>(null);
+  // What the consent dialog goes on to do once you agree: a scan or a Follow Up (each asked every time), or, when
+  // access was off, the check, translation or fix that was asked for.
+  const [consent, setConsent] = useState<null | { then?: "scan"; ask?: HealthFinding[]; check?: string; translate?: boolean;
+    fix?: string; groupFix?: string[] }>(null);
+  const [showingOriginal, setShowingOriginal] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [queued, setQueued] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState<string | null>(null);
@@ -263,6 +280,35 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     }
   }, [refresh, refreshGrant]);
 
+  /** Translate the review's text into the panel's language with the Health Settings model, else Agent Chat's. */
+  const sendTranslate = useCallback(async () => {
+    const durable = getDurable();
+    await api.translateHealth(durable.instanceId, durable.model);
+    setShowingOriginal(false);
+    await refresh();
+  }, [refresh]);
+
+  /** Queue one finding's fix for approval, under live access. */
+  const sendFix = useCallback(async (ref: string) => {
+    const { outcome, approval_id: approvalId } = await api.queueHealthFix(ref);
+    if (outcome === "pending_approval") setQueued((now) => ({ ...now, [ref]: approvalId ?? "" }));
+    refresh();
+  }, [refresh]);
+
+  /** Queue a group's shared fix, in as few approvals as it takes, under live access. */
+  const sendGroupFix = useCallback(async (refs: string[]) => {
+    const { queued: calls } = await api.queueHealthGroupFix(refs);
+    const next: Record<string, string> = {};
+    let at = 0;
+    // Each queued call covers the next `count` findings, in the order they were sent.
+    for (const call of calls) {
+      if (call.outcome === "pending_approval") for (const ref of refs.slice(at, at + call.count)) next[ref] = call.approval_id ?? "";
+      at += call.count;
+    }
+    setQueued((now) => ({ ...now, ...next }));
+    refresh();
+  }, [refresh]);
+
   /** Hand Agent Chat a prompt about these findings under this access, and open it. */
   const sendAsk = useCallback((grantId: string, findings: HealthFinding[]) => {
     offerHealthPrompt({ grantId, text: askAgentText(findings) });
@@ -273,21 +319,31 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     const then = consent?.then;
     const ask = consent?.ask;
     const check = consent?.check;
+    const translateNext = consent?.translate;
+    const fix = consent?.fix;
+    const groupFix = consent?.groupFix;
     setBusy("grant");
     setActionError(null);
     try {
-      const granted = await changeGrant(api.startHealthGrant);
+      // A scan and a Follow Up ask every time; under access still running (read again now, since the copy here
+      // can be up to a poll old) they go on at once, so access and the fixes waiting under it carry on.
+      // Otherwise agreeing starts access first.
+      const fresh = then === "scan" || ask ? await api.getHealthGrant().catch(() => null) : null;
+      const granted = fresh?.active ? fresh : await changeGrant(api.startHealthGrant);
       setConsent(null);
       if (then === "scan") await startScan();
       // Agreeing to access was the user's way to ask: the question goes on at once, under the new access.
       if (ask && granted?.active && granted.id) sendAsk(granted.id, ask);
       if (check && granted?.active) { await api.checkHealthFinding(check); refresh(); }
+      if (translateNext && granted?.active) { setBusy("translate"); await sendTranslate(); }
+      if (fix && granted?.active) await sendFix(fix);
+      if (groupFix && granted?.active) await sendGroupFix(groupFix);
     } catch (e) {
       setActionError(message(e, t("health.grantFailed")));
     } finally {
       setBusy(null);
     }
-  }, [consent, changeGrant, startScan, sendAsk, refresh]);
+  }, [consent, changeGrant, startScan, sendAsk, refresh, sendTranslate, sendFix, sendGroupFix]);
 
   const run = useCallback(async (name: string, work: () => Promise<unknown>) => {
     setBusy(name);
@@ -301,22 +357,27 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     }
   }, []);
 
-  const askAgent = useCallback(async (findings: HealthFinding[]) => {
-    const current = grantRef.current;
-    // Without access, the consent dialog asks first and then sends this question itself.
-    if (!current?.active || !current.id) { setConsent({ ask: findings }); return; }
-    sendAsk(current.id, findings);
-  }, [sendAsk]);
+  // Follow Up asks every time, as a scan does; the dialog then sends the question itself.
+  const askAgent = useCallback(async (findings: HealthFinding[]) => { setConsent({ ask: findings }); }, []);
+
+  // The review's text in the panel's language when it was translated, unless the reader asked for it as written.
+  const writtenIn = report?.scan?.language ?? "en";
+  const translation = report?.translation ?? null;
+  const shown = useMemo(
+    () => (report && translation && !showingOriginal ? translatedReport(report, translation.texts) : report),
+    [report, translation, showingOriginal],
+  );
+  const canTranslate = !translation && writtenIn !== language && hasWrittenText(report);
 
   const selected = useMemo(
-    () => report?.findings.find((f) => f.ref === selectedRef) ?? null,
-    [report, selectedRef],
+    () => shown?.findings.find((f) => f.ref === selectedRef) ?? null,
+    [shown, selectedRef],
   );
 
   const value: HealthState = {
     enabled,
     stopped,
-    report,
+    report: shown,
     loading,
     error,
     refresh,
@@ -326,7 +387,8 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     end: () => run("end", () => changeGrant(() => api.changeHealthGrant("end"))),
     scan,
     scanning,
-    startScan: () => (grant?.active ? startScan() : Promise.resolve(setConsent({ then: "scan" }))),
+    // Every scan asks first, with or without access running.
+    startScan: () => Promise.resolve(setConsent({ then: "scan" })),
     // Cancelling also ends Health access; the scanning view says so until the scan is wrapped up.
     cancelScan: async () => {
       setCancelling(true);
@@ -336,6 +398,14 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
       if (!sent) setCancelling(false);
     },
     cancelling,
+    writtenIn,
+    translation,
+    canTranslate,
+    translate: () => (grant?.active
+      ? run("translate", sendTranslate)
+      : Promise.resolve(setConsent({ translate: true }))),
+    showingOriginal,
+    setShowingOriginal,
     askClear: () => setConfirmClear(true),
     selectedRef,
     select: setSelectedRef,
@@ -357,27 +427,11 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     check: (ref) => (grant?.active
       ? run(`check:${ref}`, async () => { await api.checkHealthFinding(ref); refresh(); })
       : Promise.resolve(setConsent({ check: ref }))),
-    queueFix: (ref) => (grant?.active
-      ? run(`fix:${ref}`, async () => {
-        const { outcome, approval_id: approvalId } = await api.queueHealthFix(ref);
-        if (outcome === "pending_approval") setQueued((now) => ({ ...now, [ref]: approvalId ?? "" }));
-        refresh();
-      })
-      : Promise.resolve(setConsent({}))),
+    // Without access, the consent dialog asks first and then queues the fix itself.
+    queueFix: (ref) => (grant?.active ? run(`fix:${ref}`, () => sendFix(ref)) : Promise.resolve(setConsent({ fix: ref }))),
     queueGroupFix: (refs) => (grant?.active
-      ? run(`group:${refs[0] ?? ""}`, async () => {
-        const { queued: calls } = await api.queueHealthGroupFix(refs);
-        const next: Record<string, string> = {};
-        let at = 0;
-        // Each queued call covers the next `count` findings, in the order they were sent.
-        for (const call of calls) {
-          if (call.outcome === "pending_approval") for (const ref of refs.slice(at, at + call.count)) next[ref] = call.approval_id ?? "";
-          at += call.count;
-        }
-        setQueued((now) => ({ ...now, ...next }));
-        refresh();
-      })
-      : Promise.resolve(setConsent({}))),
+      ? run(`group:${refs[0] ?? ""}`, () => sendGroupFix(refs))
+      : Promise.resolve(setConsent({ groupFix: refs }))),
     queued,
     findingsSeverity,
     setFindingsSeverity,
@@ -402,30 +456,36 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
           <h3 className="modal-title" id="health-clear-title">{t("health.clearTitle")}</h3>
           <p className="modal-body-text">{t("health.clearBody")}</p>
           <div className="modal-actions">
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setConfirmClear(false)}>{t("common.cancel")}</button>
+            <ActionButton icon="undo" label={t("common.cancel")} className="btn btn-outline btn-sm" onClick={() => setConfirmClear(false)} />
             <ActionButton icon="clearList" label={t("health.clearResults")} className="btn btn-danger btn-sm"
               onClick={() => { setConfirmClear(false); void run("clear", async () => { await api.clearHealthResults(); setSelectedRef(null); await refresh(); }); }} />
           </div>
         </Modal>
       )}
-      {consent && (
+      {consent && (() => {
+        // A scan or a Follow Up under access still running goes on under it: the dialog says until when.
+        const running = (consent.then === "scan" || !!consent.ask) && !!grant?.active && !!grant.expires_at;
+        return (
         <Modal titleId="health-consent-title" onClose={busy === "grant" ? undefined : () => setConsent(null)} overWorkspace>
-          <h3 className="modal-title" id="health-consent-title">{t("health.consentTitle")}</h3>
-          <p className="modal-body-text">{t("health.consentIntro")}</p>
+          <h3 className="modal-title" id="health-consent-title">{t(consent.then === "scan" ? "health.consentScanTitle" : consent.ask ? "health.consentAskTitle" : "health.consentTitle")}</h3>
+          <p className="modal-body-text">{running ? t("health.consentScanIntroActive", { time: localeClock(grant!.expires_at!) }) : t("health.consentIntro")}</p>
           <ul className="phx-health-consent">
             <li>{t("health.consentRead")}</li>
             <li>{t("health.consentSecurity")}</li>
             <li>{t("health.consentWrite")}</li>
-            <li>{t("health.consentTime")}</li>
+            <li>{running ? t("health.consentTimeActive", { time: localeClock(grant!.expires_at!) }) : t("health.consentTime")}</li>
             <li>{t("health.consentAudit")}</li>
           </ul>
           {actionError && <div className="banner banner-error" role="alert">{actionError}</div>}
           <div className="modal-actions">
             <ActionButton icon="undo" label={t("settings.cancel")} className="btn btn-outline btn-sm" onClick={() => setConsent(null)} busy={busy === "grant"} />
-            <ActionButton icon="check" label={t("health.consentAgree")} className="btn btn-primary btn-sm" onClick={() => void confirmConsent()} busy={busy === "grant"} />
+            <ActionButton icon={consent.then === "scan" ? "scan" : consent.ask ? "followUp" : "check"}
+              label={t(consent.then === "scan" ? "health.scanStart" : consent.ask ? "health.toolAsk" : "health.consentAgree")}
+              className="btn btn-primary btn-sm" onClick={() => void confirmConsent()} busy={busy === "grant"} />
           </div>
         </Modal>
-      )}
+        );
+      })()}
     </HealthContext.Provider>
   );
 }

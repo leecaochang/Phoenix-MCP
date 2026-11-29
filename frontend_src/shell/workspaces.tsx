@@ -40,6 +40,7 @@ import { HELP_WINDOW, HelpWindow } from "./help";
 import { WorkspaceActionsContext } from "./Toolbar";
 import { MIN_WINDOW_HEIGHT, TITLE_BAR_HEIGHT } from "./dock/fold";
 import { DisplayModeContext } from "../ui/ActionButton";
+import { ActionButton } from "../ui/ActionButton";
 
 export const WINDOW_TITLE_KEYS = {
   accessKeys: "shell.tabAccessKeys",
@@ -704,14 +705,12 @@ export function EmptyWorkspace(_props: IWatermarkPanelProps) {
       <p>{t(mine && !closed.some((id) => canAddToMy(id) || id === CHAT_WINDOW) ? "workspace.myEmpty" : "workspace.empty")}</p>
       <div className="phx-workspace-empty-actions">
         {closed.map((id) => (
-          <button key={id} type="button" className="btn btn-outline btn-sm" onClick={() => controller.reopen(id)}>
-            {t("workspace.reopen", { window: windowTitle(id) })}
-          </button>
+          <ActionButton key={id} icon="add" label={t("workspace.reopen", { window: windowTitle(id) })} className="btn btn-outline btn-sm"
+            onClick={() => controller.reopen(id)} />
         ))}
         {!mine && (
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => (actions ? actions.restoreOriginal(controller) : controller.restoreOriginal())}>
-            {t("workspace.restoreOriginal")}
-          </button>
+          <ActionButton icon="restoreVersion" label={t("workspace.restoreOriginal")} className="btn btn-outline btn-sm"
+            onClick={() => (actions ? actions.restoreOriginal(controller) : controller.restoreOriginal())} />
         )}
       </div>
     </div>

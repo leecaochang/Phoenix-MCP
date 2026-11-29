@@ -15,6 +15,7 @@ import { AccessKeyStatus } from "../components/AccessKeyStatus";
 import { useOAuthChanges } from "../components/AccessKeyOAuth";
 import { EditableAccessKeyName } from "./AccessKeyDetail";
 import { FilterInput } from "../components/FilterInput";
+import { ActionButton } from "../ui/ActionButton";
 
 const MAX_ACTIVE_ACCESS_KEYS_WARNING = 50;
 /** How often the list is read again while it is on screen, so Last Used and keys made elsewhere stay current. */
@@ -227,7 +228,7 @@ export function AccessKeyListView({
             {t("accessKeys.heroSub")}
           </p>
           <div className="wizard-hero-actions">
-            <button className="btn btn-primary" data-help="help.setUpAgent" onClick={onLaunchWizard}>{t("accessKeys.setUpFirstAgent")}</button>
+            <ActionButton icon="setupAgent" label={t("accessKeys.setUpFirstAgent")} className="btn btn-primary" help="help.setUpAgent" onClick={onLaunchWizard} />
           </div>
         </div>
       </div>

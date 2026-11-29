@@ -5,7 +5,9 @@
 
 ## 健康檢查存取 {#access}
 
-健康檢查智慧體需要健康檢查存取才能讀取家中資訊並提出修復方案。你的存取關閉時，**{{label:health.scanStart}}** 和 **{{label:health.toolAsk}}** 會先請你用 **{{label:health.consentAgree}}** 開始存取。
+健康檢查智慧體需要健康檢查存取才能讀取家中資訊並提出修復方案。每次掃描前，都會有一個對話方塊顯示健康檢查存取允許做什麼。只有選擇 **{{label:health.scanStart}}** 後掃描才會開始；如果健康檢查存取已關閉，這也會開始存取。
+
+健康檢查存取關閉時，**{{label:health.toolAsk}}** 會先請你用 **{{label:health.consentAgree}}** 開始存取。
 
 代理只能修復目前掃描的發現，使用每個發現自己的修復方式，每項修復都等待你的核准。
 
@@ -62,3 +64,11 @@
 如果 Phoenix 無法讀取健康模型的審閱，[決策提供者](guide:window.settingsProviders#decision-provider)會為最多 30 個發現提供不附理由的判斷，最嚴重的優先。如果也沒有決策提供者，只按掃描規則排序發現，視窗會說明這一點。
 
 審閱還會把相互抵銷或彼此重複的自動化回報為[「{{label:health.sectionControl}}」發現](guide:topic.healthChecks#control-paths)。如果 Phoenix 無法讀取模型的回答，{{label:health.coverage}}會把「{{label:health.sectionControl}}」顯示為「{{label:health.coverageSkipped}}」。
+
+## 語言 {#language}
+
+Health 模型用掃描開始時面板顯示的語言寫審閱的原因、成因和摘要。如果之後把面板切換到另一種語言，此視窗會說明審閱使用的語言。要用面板的語言閱讀審閱，請選擇**翻譯為**。
+
+翻譯需要 Health 存取權限，文字會分幾個請求傳送給 Health 模型。Phoenix 會核對每則譯文是否保留了原文的數字、實體 ID 和項目名稱。未通過核對的說明保持原來的語言，視窗會說明有幾則未通過。
+
+在下次掃描前，所有用譯文語言閱讀審閱的人看到的是同一份譯文。選擇 **{{label:health.showOriginal}}** 顯示原文，再選擇一次顯示譯文。

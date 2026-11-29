@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.adminApiHealth", "title": "Health Checkup Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["health", "checkup", "scan", "findings", "grant", "ignore", "exclusions"], "sectionKeywords": { "grant": ["consent", "extend", "end", "expires_at", "healthNoGrant", "healthAdminOnly"], "scan": ["progress", "cancel", "instance_id", "model", "summary"], "report": ["findings", "coverage", "new", "resolved", "ignored", "fixable"], "finding": ["check", "series", "fixed", "remains", "projection"], "ignores": ["until_changed", "seven_days", "always"], "verdicts": ["expected", "real", "verdict_by", "rule_severity", "triage", "healthVerdictInvalid"], "settings": ["battery_high_days", "sections"], "exclusions": ["areas", "labels", "integrations", "devices", "entities"], "places": ["usual sign-in places", "forget", "healthPlacesInvalid"] }, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/control.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/mesh.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/host.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/tidy.py", "custom_components/phoenix_mcp/health/triage.py", "custom_components/phoenix_mcp/health/update_review.py", "custom_components/phoenix_mcp/health/unused.py", "custom_components/phoenix_mcp/health/security.py", "custom_components/phoenix_mcp/health/security_files.py", "custom_components/phoenix_mcp/health/security_fix.py", "custom_components/phoenix_mcp/health/webhook_fix.py", "custom_components/phoenix_mcp/health/outside.py", "custom_components/phoenix_mcp/health/geo.py", "custom_components/phoenix_mcp/health/apps.py", "custom_components/phoenix_mcp/health/core_changes.py", "custom_components/phoenix_mcp/health/frontend_code.py", "custom_components/phoenix_mcp/health/notices.py", "custom_components/phoenix_mcp/health/series.py", "custom_components/phoenix_mcp/health/model.py"] }
+{ "id": "topic.adminApiHealth", "title": "Health Checkup Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["health", "checkup", "scan", "findings", "grant", "ignore", "exclusions"], "sectionKeywords": { "grant": ["consent", "extend", "end", "expires_at", "healthNoGrant", "healthAdminOnly"], "scan": ["progress", "cancel", "instance_id", "model", "summary"], "report": ["findings", "coverage", "new", "resolved", "ignored", "fixable"], "finding": ["check", "series", "fixed", "remains", "projection"], "ignores": ["until_changed", "seven_days", "always"], "verdicts": ["expected", "real", "verdict_by", "rule_severity", "triage", "healthVerdictInvalid"], "settings": ["battery_high_days", "sections"], "exclusions": ["areas", "labels", "integrations", "devices", "entities"], "places": ["usual sign-in places", "forget", "healthPlacesInvalid"], "translate": ["language", "translation", "healthTranslateFailed"] }, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/control.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/mesh.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/host.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/tidy.py", "custom_components/phoenix_mcp/health/triage.py", "custom_components/phoenix_mcp/health/update_review.py", "custom_components/phoenix_mcp/health/unused.py", "custom_components/phoenix_mcp/health/security.py", "custom_components/phoenix_mcp/health/security_files.py", "custom_components/phoenix_mcp/health/security_fix.py", "custom_components/phoenix_mcp/health/webhook_fix.py", "custom_components/phoenix_mcp/health/outside.py", "custom_components/phoenix_mcp/health/geo.py", "custom_components/phoenix_mcp/health/apps.py", "custom_components/phoenix_mcp/health/core_changes.py", "custom_components/phoenix_mcp/health/frontend_code.py", "custom_components/phoenix_mcp/health/notices.py", "custom_components/phoenix_mcp/health/series.py", "custom_components/phoenix_mcp/health/model.py", "custom_components/phoenix_mcp/health/translate.py", "custom_components/phoenix_mcp/health/language.py"] }
 ---
 These endpoints run the Health Checkup. It scans the whole home without changing anything and ranks what is wrong. You or an agent can then fix what it finds, one approval at a time. Signing in, the error body, and request bodies work as described in [Admin API](guide:topic.adminApi).
 
@@ -44,6 +44,8 @@ DELETE /api/phoenix-mcp/admin/health/scan
 
 When the scan ends, an AI model reviews the findings and writes a short summary. Phoenix uses the model chosen in the [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) settings. If none is chosen or its account is gone, it uses the `instance_id` and `model` you send. Without either, `POST` answers `conflict` with `adminError.healthNoModel`, the scan does not start, and your Health access ends.
 
+Send `language`, a panel language such as `zh-Hans`, to have the model write its reasons, causes, and summary in it. Without it, the model writes in English.
+
 `GET` answers `running` and `progress`, which lists each section as `waiting`, `running`, `done`, `off`, `timed_out`, `failed`, or `cancelled`.
 
 Only a scan that finishes replaces the last report. If you cancel a scan with `DELETE`, the AI model fails, or Health access ends, the scan stops and `progress` names the `reason`. If you cancel the scan or the model fails, Health access also ends.
@@ -65,6 +67,8 @@ Each finding has a `ref`, `section`, `severity` (`high`, `medium`, `low`), `prob
 
 `GET` answers the full text that Home Assistant shows now for a repair's `name` and `evidence.description`, and for a failed integration's `evidence.reason`. If you add `language`, such as `?language=de`, the text is in that language, or in English when Home Assistant has no translation.
 
+After a Home Assistant restart, `GET` answers a repair's full English text kept at scan time until the integration raises the repair again.
+
 Agents and the AI model read the stored finding instead, which leaves out hidden entities, addresses, and paths, and shortens long text. If the stored name differs from `name`, `agent_name` holds the stored name.
 
 Phoenix works out `ignored`, `new`, `fixable`, and `resolved` for you, where `resolved` lists findings that the last scan no longer found. Before the first scan, `GET` answers `"scan": null`.
@@ -78,6 +82,26 @@ A reviewed finding has `verdict` (`expected`, `real`, `unsure`), `verdict_by` (`
 Findings in the `control` section come from the model alone. `scan.control_review` holds that `model`, the number of entities it `judged`, and `sent`, what the model received. When no model could review them, `coverage.control` is `skipped` with `reason` `no_model` or `model_answer`.
 
 When the home has no Zigbee, Thread, Matter, or Z-Wave network to check, `coverage.radio` is `skipped` with `reason` `no_radio`. Reports from earlier scans say `no_zigbee` instead.
+
+`scan.language` is the language the model wrote in.
+
+If the review has been translated into the `language` you add, `translation` holds that translation. It has `model`, and `texts` with each original text and its translation. `total` is the number of texts sent, and `kept` the number whose translation kept every number, entity ID, and item name. The others show as written.
+
+## Translation {#translate}
+
+```
+POST   /api/phoenix-mcp/admin/health/translate
+```
+
+`POST` with `language` translates the last scan's reasons, causes, and summary into that panel language, using the same model as a scan. It needs your Health access and answers `translation`. Phoenix keeps the translation until the next scan. Asking again, or asking for the language the review is already in, sends nothing to the model.
+
+It answers `conflict` with:
+
+- `adminError.healthNoGrant` without Health access
+- `adminError.healthScanRunning` while a scan runs
+- `adminError.healthNoModel` without a model
+
+Before the first scan it answers `not_found` with `adminError.healthNothingToTranslate`. If the model fails, it answers `service_unavailable` with `adminError.healthTranslateFailed` and keeps nothing.
 
 ## One finding {#finding}
 
@@ -108,7 +132,7 @@ For any other finding, `notes` answers only its `ref`. Phoenix never stores the 
 
 `fixes` takes `refs`: findings of one kind that share a fix, such as left-over entities or devices with one suggested area. It queues that fix in as few approvals as the batch limit allows. It answers `queued`, which lists each approval with its `outcome`, `approval_id`, and `count`.
 
-If `refs` is not a list of one or more refs, `fixes` answers `invalid_request` with `adminError.healthRefsInvalid`. If the findings share no fix, it answers `conflict` with `adminError.healthFixNeedsAgent`.
+If `refs` is not a list of one or more refs, `fixes` answers `invalid_request` with `adminError.healthRefsInvalid`. If the findings share no fix, it answers `conflict` with `adminError.healthGroupNoFix`.
 
 ## Ignores {#ignores}
 

@@ -11,7 +11,7 @@
  * row opens in place to show each of its findings as a row of its own.
  */
 
-import { Fragment, useContext, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { Fragment, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useStickyState } from "../utils/stickySelection";
 import { api, currentHass } from "../api";
 import { BusySelect } from "../components/BusyButton";
@@ -21,7 +21,7 @@ import { HealthHistoryChart } from "../components/HealthHistoryChart";
 import { usePanelDataOrNull } from "../shell/PanelData";
 import { EvidenceGrid, sortedBy, type GridCell } from "../components/EvidenceGrid";
 import { ItemIcon, SubjectIcons } from "../components/HealthSubjectIcon";
-import { compareStrings, displayedLanguage, hasMessage, localeNumber, rawMessage, t, tn } from "../i18n";
+import { LANGUAGES, compareStrings, displayedLanguage, hasMessage, localeNumber, rawMessage, t, tn } from "../i18n";
 import { decimalSeparator, localeClock, localeCount, localePercent, regionName } from "../i18n/format";
 import { SEVERITY_ORDER, useHealth, type HealthState } from "../shell/health";
 import { useSettings } from "../shell/settings";
@@ -39,7 +39,7 @@ import { Disclosure } from "../ui/Disclosure";
 import { NumberField } from "../ui/NumberField";
 import { SettingLabel, helpRow } from "../ui/SettingLabel";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
-import { useTableSettings } from "../ui/table/settings";
+import { useSplit } from "../ui/split";
 import { formatDate, formatDateTime, modelLabel } from "../utils";
 import { isImeKey } from "../utils/ime";
 import { matchesListSearch } from "../utils/list_search";
@@ -826,6 +826,43 @@ function HealthScanning({ h }: { h: HealthState }) {
   );
 }
 
+/** A panel language by its own name, as the language picker shows it. */
+function endonym(code: string): string {
+  return LANGUAGES.find((language) => language.code === code)?.endonym ?? code;
+}
+
+/**
+ * The language the review wrote in, when the panel shows another: a Translate button while the text is
+ * as written, else who translated it and a Show Original switch. Text the server could not check stays
+ * as written, and says so.
+ */
+function ReviewLanguage() {
+  const h = useHealth();
+  if (!h || (!h.canTranslate && !h.translation)) return null;
+  const from = endonym(h.writtenIn);
+  if (!h.translation) {
+    return (
+      <p className="phx-health-language" data-guide="window.healthSummary#language">
+        <span>{t("health.writtenIn", { language: from })}</span>
+        <ActionButton icon="translate" label={t("health.translateInto", { language: endonym(displayedLanguage()) })}
+          help="help.healthTranslate" busy={h.busy === "translate"} disabled={h.stopped || h.scanning}
+          onClick={() => void h.translate()} />
+      </p>
+    );
+  }
+  const { kept, total, model } = h.translation;
+  return (
+    <p className="phx-health-language" data-guide="window.healthSummary#language">
+      <span>
+        {h.showingOriginal ? t("health.shownAsWritten", { language: from }) : t("health.translatedBy", { language: from, model })}
+        {!h.showingOriginal && kept < total ? ` ${counted("health.translationUnchecked", total - kept)}` : ""}
+      </span>
+      <ActionButton icon="original" label={t("health.showOriginal")} help="help.healthShowOriginal"
+        pressed={h.showingOriginal} onClick={() => h.setShowingOriginal(!h.showingOriginal)} />
+    </p>
+  );
+}
+
 const SUMMARY_GROUPS = [
   { key: "high", icon: "error", label: "health.severityHigh" },
   { key: "medium", icon: "warning", label: "health.severityMedium" },
@@ -849,6 +886,7 @@ function HealthSummaryCard({ report, total }: { report: HealthReport; total: num
     <section className="phx-health-summary-card" aria-labelledby={headingId} data-guide="window.healthSummary#results">
       <h3 className="phx-health-summary-title" id={headingId}>{t("health.summaryHeading")}</h3>
       <p className="phx-health-summary-total">{counted("health.findingsTotal", total)}</p>
+      <ReviewLanguage />
       {groups.length > 0 && <>
         <h4 className="phx-health-notable">{t("health.notableFindings")}</h4>
         {groups.map((group) => (
@@ -1151,16 +1189,21 @@ function SentToModel({ report }: { report: HealthReport }) {
   if (!review && !summary) return null;
   return (
     <Disclosure title={t("health.sentTitle")} guide="window.healthSummary#results" help="help.healthSent">
-      {summary && <>
-        <h5 className="phx-health-sent-part">{t("health.sentSummary")}</h5>
-        <pre className="phx-health-sent">{JSON.stringify(summary, null, 2)}</pre>
-      </>}
-      {review && <>
-        <h5 className="phx-health-sent-part">{t("health.sentReview")}</h5>
-        <pre className="phx-health-sent">{JSON.stringify(review, null, 2)}</pre>
-      </>}
+      {summary && <SentPart title={t("health.sentSummary")} copy={t("health.copySentSummary")} text={JSON.stringify(summary, null, 2)} />}
+      {review && <SentPart title={t("health.sentReview")} copy={t("health.copySentReview")} text={JSON.stringify(review, null, 2)} />}
     </Disclosure>
   );
+}
+
+/** One request as sent, with a copy button in its corner that stays put while the text scrolls. */
+function SentPart({ title, copy, text }: { title: string; copy: string; text: string }) {
+  return <>
+    <h5 className="phx-health-sent-part">{title}</h5>
+    <div className="phx-health-sent-box">
+      <pre className="phx-health-sent">{text}</pre>
+      <CopyButton text={text} className="phx-health-sent-copy" help="help.copyText" label={copy} />
+    </div>
+  </>;
 }
 
 export function HealthSummaryWindow() {
@@ -2152,15 +2195,34 @@ function hasChart(finding: HealthFinding): boolean {
   return (finding.section === "batteries" && finding.object_id.startsWith("sensor.")) || HISTORY_PROBLEMS.has(finding.problem);
 }
 
+/** Every Health chart's plot, in its own units: the empty frame shown while readings load has the same shape. */
+const CHART_VIEW = "0 0 560 200";
+
+/**
+ * A finding's chart. While its readings load, an empty frame of the chart's own shape holds its place, so
+ * stepping through findings never lifts the text below into an empty place and drops it again.
+ */
 function FindingChart({ finding, wide, onToggleWide }: { finding: HealthFinding; wide: boolean; onToggleWide: () => void }) {
   const [series, setSeries] = useState<HealthSeries | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
     setSeries(null);
-    api.getHealthSeries(finding.ref).then((next) => { if (active) setSeries(next); }).catch(() => undefined);
+    setFailed(false);
+    api.getHealthSeries(finding.ref).then((next) => { if (active) setSeries(next); }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [finding.ref]);
-  if (!series) return null;
+  if (failed) return null;
+  if (!series) {
+    return (
+      <figure className="phx-health-chart is-loading" aria-busy="true" aria-label={t("common.loading")}>
+        <figcaption className="phx-health-chart-title">&nbsp;</figcaption>
+        <p className="phx-health-chart-summary">&nbsp;</p>
+        <div className="phx-health-chart-plot"><svg viewBox={CHART_VIEW} aria-hidden="true" /></div>
+        <div className="phx-health-chart-table"><span className="phx-health-chart-toggle">&nbsp;</span></div>
+      </figure>
+    );
+  }
   return series.kind && series.kind !== "battery"
     ? <HealthHistoryChart series={series} wide={wide} onToggleWide={onToggleWide} />
     : <HealthChart series={series} wide={wide} onToggleWide={onToggleWide} />;
@@ -2434,48 +2496,10 @@ function EvidenceColumn({ children }: { children: ReactNode }) {
 /** Where Finding Details keeps the split between its text and its evidence: with the workspace's table layouts, so it is
  * saved and synced with the workspace, shared by every finding, and set back to half by Reset This Workspace. */
 const SPLIT_ID = "healthDetails.split";
-/** The narrowest share either side keeps, so neither column can be dragged away. */
-const SPLIT_MIN = 0.25;
 
-/**
- * The divider between a finding's text and its evidence: drag it, or focus it and press Left or Right, to give one
- * side more room. The text's share is kept, in thousandths, as the split table setting's one width.
- */
-function useSplit(): { boxRef: RefObject<HTMLDivElement | null>; style: CSSProperties; divider: ReactNode } {
-  const [settings, save] = useTableSettings(SPLIT_ID);
-  const saved = settings.widths?.text;
-  const clamp = (ratio: number) => Math.min(1 - SPLIT_MIN, Math.max(SPLIT_MIN, ratio));
-  const ratio = typeof saved === "number" ? clamp(saved / 1000) : 0.5;
-  const [dragging, setDragging] = useState<number | null>(null);
-  const boxRef = useRef<HTMLDivElement | null>(null);
-  const keep = (next: number) => {
-    const share = Math.round(clamp(next) * 1000);
-    save(share === 500 ? {} : { widths: { text: share } });
-  };
-  const at = (clientX: number) => {
-    const box = boxRef.current?.getBoundingClientRect();
-    if (!box || box.width <= 0) return ratio;
-    const from = document.dir === "rtl" || boxRef.current?.closest("[dir=rtl]") ? box.right - clientX : clientX - box.left;
-    return clamp(from / box.width);
-  };
-  const shown = dragging ?? ratio;
-  const divider = (
-    <div className="phx-health-split" role="separator" aria-orientation="vertical" tabIndex={0} aria-label={t("health.splitLabel")}
-      data-help="help.healthSplit" aria-valuenow={Math.round(shown * 100)} aria-valuemin={SPLIT_MIN * 100} aria-valuemax={(1 - SPLIT_MIN) * 100}
-      onPointerDown={(event) => {
-        event.preventDefault();
-        event.currentTarget.setPointerCapture(event.pointerId);
-        setDragging(at(event.clientX));
-      }}
-      onPointerMove={(event) => { if (dragging !== null) setDragging(at(event.clientX)); }}
-      onPointerUp={(event) => { if (dragging !== null) { keep(at(event.clientX)); setDragging(null); } }}
-      onPointerCancel={() => setDragging(null)}
-      onKeyDown={(event) => {
-        const step = event.key === "ArrowLeft" ? -0.05 : event.key === "ArrowRight" ? 0.05 : 0;
-        if (step) { event.preventDefault(); keep(ratio + step); }
-      }} />
-  );
-  return { boxRef, style: { "--phx-split": String(shown) } as CSSProperties, divider };
+/** The divider between a finding's text and its evidence. */
+function useFindingSplit() {
+  return useSplit({ id: SPLIT_ID, label: t("health.splitLabel"), help: "help.healthSplit", className: "phx-health-split" });
 }
 
 /** A link that opens another finding here, as a cell of a list of findings, in the ink of every finding's name. */
@@ -2572,7 +2596,7 @@ function FindingDetails({ h, finding }: { h: HealthState; finding: HealthFinding
   const chart = hasChart(finding);
   // A click on the chart spreads it across the window below the toolbar; another puts it back.
   const [chartWide, setChartWide] = useState(false);
-  const split = useSplit();
+  const split = useFindingSplit();
   const todo = todoParts(h, finding, forget.status);
   const review = finding.section === "updates" && typeof finding.params.review === "string" && REVIEW_KEYS[finding.params.review]
     ? t(REVIEW_KEYS[finding.params.review]) : "";
@@ -2631,7 +2655,7 @@ function GroupDetails({ h, members }: { h: HealthState; members: HealthFinding[]
   const fix = groupFix(h, fixable);
   const shared = groupVerdict(members);
   const areas = members.some((f) => f.area);
-  const split = useSplit();
+  const split = useFindingSplit();
   const tools: Tool[] = [
     ...(fixable.length ? [{ id: "askAll", label: t("health.askAll", { count: localeNumber(fixable.length) }), short: t("health.toolAsk"), icon: "followUp" as IconName,
       help: h.stopped ? "adminError.serviceDisabled" : "help.healthAskAll", disabled: h.scanning || h.stopped,
@@ -2650,7 +2674,9 @@ function GroupDetails({ h, members }: { h: HealthState; members: HealthFinding[]
           <h3 className="phx-health-finding-name">{counted("health.groupName", members.length)}</h3>
           <VerdictBlock verdict={shared?.verdict} severity={members[0].severity} problem={groupProblemText(members)} />
           <DetailSection kind="todo" icon="actionStep" label="health.sectionTodo">
-            <p>{tools.length ? counted("health.groupBatchHint", members.length, { ask: t("health.toolAsk") }) : t("health.groupExpandHint")}</p>
+            <p>{tools.length ? counted("health.groupBatchHint", members.length, {
+              // The group's own button, as its toolbar names it.
+              ask: fixable.length ? t("health.askAll", { count: localeNumber(fixable.length) }) : t("health.toolAsk") }) : t("health.groupExpandHint")}</p>
             {fix && fix.waiting > 0 && <Queued h={h} approvals={fix.approvals} />}
           </DetailSection>
           <WhySection reason={shared?.reason ?? ""} problem={members[0].problem} fine={shared?.verdict === "expected"} />
@@ -2942,7 +2968,8 @@ function SigninPlaces() {
   }, []);
   useEffect(() => {
     if (asking !== null) {
-      askBox.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+      // The action, which sits after Cancel, keeps the focus the asking button had.
+      askBox.current?.querySelector<HTMLElement>("button:last-child")?.focus({ preventScroll: true });
       return;
     }
     const id = returnTo.current;
@@ -2986,8 +3013,8 @@ function SigninPlaces() {
         event.stopPropagation();
         cancel(id);
       }}>
-        <ActionButton icon={icon} label={label} help={help} className="btn btn-danger btn-sm" busy={busy === id} onClick={() => void forget(id, body)} />
         <ActionButton icon="undo" label={t("settings.cancel")} help="help.cancelAction" className="btn btn-outline btn-sm" busy={busy === id} onClick={() => cancel(id)} />
+        <ActionButton icon={icon} label={label} help={help} className="btn btn-danger btn-sm" busy={busy === id} onClick={() => void forget(id, body)} />
       </span>
     ) : (
       <span data-forget={id}>

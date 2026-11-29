@@ -1,5 +1,5 @@
 ---
-{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["diff", "compare", "decide"], "sectionKeywords": { "health-plan": ["plan", "Health Checkup", "several fixes", "tick"], "reject": ["reason", "deny request"], "change": ["before", "after", "preview", "code editor", "side by side", "used by", "relationships", "delete"] }, "covers": ["frontend_src/views/ApprovalsView.tsx", "frontend_src/components/ApprovalChange.tsx", "frontend_src/components/ActionPreview.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/approvals.py", "frontend_src/components/DashboardPreview.tsx", "frontend_src/utils/approval_reason.ts", "frontend_src/utils/approval_reason_draft.ts", "frontend_src/utils/approval_summary.ts", "frontend_src/utils/approval_text.ts", "frontend_src/utils.ts"] }
+{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["diff", "compare", "decide"], "sectionKeywords": { "health-plan": ["plan", "Health Checkup", "several fixes", "switch", "divider"], "reject": ["reason", "deny request"], "change": ["before", "after", "preview", "code editor", "side by side", "used by", "relationships", "delete"] }, "covers": ["frontend_src/views/ApprovalsView.tsx", "frontend_src/components/ApprovalChange.tsx", "frontend_src/components/ActionPreview.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/approvals.py", "frontend_src/components/DashboardPreview.tsx", "frontend_src/utils/approval_reason.ts", "frontend_src/utils/approval_reason_draft.ts", "frontend_src/utils/approval_summary.ts", "frontend_src/utils/approval_text.ts", "frontend_src/utils.ts", "frontend_src/ui/split.tsx"] }
 ---
 See what the selected request would change, so you can decide. A decided request stays in {{label:workspace.review}}, with its outcome.
 
@@ -17,15 +17,15 @@ Related: [What happens when you approve](guide:topic.approvalLifecycle#approve)
 
 ## {{label:approvals.reject}} {#reject}
 
-Refuses the request. A box opens for an optional reason, which the agent receives and can use to adjust its next proposal. Press Enter or select **{{label:approvals.confirmReject}}** to reject, or **{{label:approvals.cancelReject}}** to back out.
+Refuses the request. A box for an optional reason opens in place of Approve and Reject, and the agent receives the reason and can use it to adjust its next proposal. Press Enter or select **{{label:approvals.confirmReject}}** to reject, or **{{label:common.cancel}}** to back out.
 
 If you select {{label:agentchat.reject}} in {{label:agentchat.title}} for this request, it sends the reason you've typed here.
 
 ## A Health plan {#health-plan}
 
-When the Health agent proposes several fixes in one answer, {{label:workspace.review}} shows them together as a plan, each with a tick box.
+When the Health agent proposes several fixes in one answer, {{label:workspace.review}} shows the selected fix on the left and the whole plan on the right. Drag the divider between the fix and the plan to give either side more room. In a narrow window, the plan sits below the fix.
 
-Clear the box of any fix you don't want, then select **{{label:approvals.planApproveName}}**. The selected fixes run one after another, and one that fails doesn't stop the rest. Phoenix rejects the fixes you cleared, with the reason "{{label:approvals.planLeftOut}}".
+Turn off the switch beside any fix you don't want, then select **{{label:approvals.planApproveName}}** at the top of the plan. The fixes you leave on run one after another, and a fix that fails doesn't stop the rest. Phoenix rejects the fixes you turned off, with the reason "{{label:approvals.planLeftOut}}".
 
 Some fixes never join a plan, such as a firmware update or a restart. Each waits as a request of its own.
 

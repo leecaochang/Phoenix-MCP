@@ -102,15 +102,15 @@ Select **{{label:health.toolAsk}}** in the [Health workspace](guide:workspace.he
 
 In Health mode, the connection line shows {{label:agentchat.healthCheckup}} with the account and model the agent uses. If you change the account or model in the connection fields, the [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) settings change too.
 
-To return to normal chat with your own model and choose an access key again, select **{{label:agentchat.healthLeave}}**. Leaving starts a new conversation, but your Health access keeps running.
+When you're done with the checkup, select **{{label:agentchat.healthLeave}}**. The chat goes back to its own access key, account, and model, and starts a new conversation. Phoenix cancels any fixes still waiting for your decision, because no agent is left to reply to it. Leaving doesn't end your Health access.
 
-While your Health access lasts, the chat stays in Health mode with its conversation, even if you reload the page. When the access ends or is replaced, the chat returns to normal and starts a new conversation.
+Until you leave or your Health access ends, the chat stays in Health mode and keeps its conversation, even if you reload the page. When the access ends or is replaced, the chat returns to normal and starts a new conversation.
 
 After a reload, or a change from another tab, {{label:agentchat.title}} checks your access and the Health account and model before it sends anything. If it can't check them, it keeps the conversation and tells you nothing was sent.
 
 In Health mode the agent explains in plain words. It uses the {{label:settings.styleDirect}} style and {{label:settings.detailBalanced}} detail, whatever you chose in [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style).
 
-In Health mode the agent doesn't wait for most fixes. It queues the fixes from one answer together as [one plan](guide:window.review#health-plan). They keep waiting in {{label:shell.tabApprovals}} after the chat stops. A fix that never joins a plan, such as a firmware update, works like any other [approval in the chat](guide:#approvals).
+In Health mode the agent doesn't wait for most fixes. It queues the fixes from one answer together as [one plan](guide:window.review#health-plan). The fixes keep waiting in {{label:shell.tabApprovals}} until you decide on them or leave Health mode. A fix that never joins a plan, such as a firmware update, works like any other [approval in the chat](guide:#approvals).
 
 When you approve or reject a queued fix, the agent replies to your decision in the chat.
 

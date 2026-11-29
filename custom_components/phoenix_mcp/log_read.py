@@ -313,6 +313,39 @@ def _log_exception(value: Any) -> str | None:
     return None
 
 
+def raw_log_messages(hass: HomeAssistant, limit: int) -> list[tuple[str, str]]:
+    """The newest warnings and errors as Home Assistant holds them, unscrubbed: each bucket's logger and
+    first message, in the order and with the filter ``collect_log_entries`` uses for its default page.
+
+    Only for the administrator's own panel (a Health finding's ``panel`` copy); never for an agent or a model.
+    """
+    syslog = hass.data.get("system_log")
+    values = getattr(getattr(syslog, "records", None), "values", None)
+    if not callable(values):
+        return []
+    try:
+        records = list(values())
+    except Exception:  # an unreadable ring leaves the scrubbed copy alone
+        return []
+    rows: list[tuple[tuple[float, str], str, str]] = []
+    for record in records:
+        level = getattr(record, "level", "")
+        name = getattr(record, "name", "")
+        latest = _log_timestamp(getattr(record, "timestamp", None))
+        first = _log_timestamp(getattr(record, "first_occurred", None))
+        messages = _log_messages(getattr(record, "message", None))
+        count = getattr(record, "count", 1)
+        # The records collect_log_entries skips as malformed are skipped here too, so the two pair line for line.
+        if (not isinstance(level, str) or _LOG_LEVEL_RANK.get(level, -1) < _LOG_LEVEL_RANK["WARNING"]
+                or not isinstance(name, str) or not name or latest is None or first is None or not messages
+                or isinstance(count, bool) or not isinstance(count, int) or count < 1
+                or any(_logger_prefix_matches(name, prefix) for prefix in _PHOENIX_LOGGER_PREFIXES)):
+            continue
+        rows.append(((latest, _log_bucket_id(record)), name, messages[0]))
+    rows.sort(key=lambda row: row[0], reverse=True)
+    return [(name, message) for _key, name, message in rows[:limit]]
+
+
 def collect_log_entries(
     hass: HomeAssistant,
     level: str,

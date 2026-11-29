@@ -22,6 +22,7 @@ from ..approvals import (
     async_update_approval_status, create_approval_notification, dismiss_approval_notification,
     fire_approval_claim_event, fire_approval_resolved_event, get_approval, list_approvals,
 )
+from ..agent_turn import agent_outcome_text
 from ..audit import Outcome
 from ..capability import effective_cap
 from ..config_reconciliation import (
@@ -122,7 +123,12 @@ class PhoenixAdminApprovalView(PhoenixView):
         record = get_approval(data.store, approval_id)
         if record is None:
             return _err("not_found", "Approval not found.", 404, rid, key="approvalNotFound")
-        return _ok(_panel_row(record.to_dict(), data), request_id=rid)
+        body = _panel_row(record.to_dict(), data)
+        if (outcome := agent_outcome_text(record)) is not None:
+            # What the agent that asked hears once it is decided, word for word: Agent Chat passes it on
+            # for a fix its turn did not wait for (a Health plan's).
+            body["agent_outcome"] = outcome
+        return _ok(body, request_id=rid)
 
     @require_admin
     async def delete(self, request: web.Request, approval_id: str) -> web.Response:

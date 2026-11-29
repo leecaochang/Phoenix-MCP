@@ -395,9 +395,9 @@ export function AccessKeyCreateForm({ existingNames, onCreated, onClose, onOpenS
       {error && <div role="alert" className="banner banner-error mt-12">{error}</div>}
 
       <div className="phx-inline-form-actions">
+        <ActionButton icon="undo" label={t("accessKeys.cancel")} help="help.createAccessKeyCancel" busy={saving} onClick={onClose} className="btn btn-outline btn-sm" />
         <ActionButton icon="add" label={t("accessKeys.create")} help="help.createAccessKeySubmit" busy={saving} disabled={!canSubmit}
           onClick={() => { void submit(); }} className="btn btn-primary btn-sm" />
-        <ActionButton icon="undo" label={t("accessKeys.cancel")} help="help.createAccessKeyCancel" busy={saving} onClick={onClose} className="btn btn-outline btn-sm" />
       </div>
     </section>
   );

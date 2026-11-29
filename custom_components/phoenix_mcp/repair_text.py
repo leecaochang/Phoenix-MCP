@@ -133,6 +133,30 @@ def _live_issue(registry: ir.IssueRegistry, row: dict[str, Any]) -> ir.IssueEntr
     return issue if issue is not None and issue.active else None
 
 
+def _kept_panel_text(row: dict[str, Any]) -> dict[str, Any]:
+    """A finding with the text kept at scan time for the panel in place of its scrubbed copy. For a repair
+    the live issue, when there is one, replaces it again: Home Assistant restores an issue from storage
+    without its placeholders and inactive until its integration raises it again, as after every restart."""
+    kept = row.get("panel")
+    if "panel" not in row:
+        return row
+    changed = {key: value for key, value in row.items() if key != "panel"}
+    if not isinstance(kept, dict):
+        return changed
+    if isinstance(kept.get("name"), str) and kept["name"] != row.get("name"):
+        changed["name"] = kept["name"]
+        changed["agent_name"] = row.get("name")
+    # A text field, or a list of lines (log samples, crash frames) kept whole in the same order.
+    evidence = {**(row.get("evidence") or {}), **{key: value for key, value in (kept.get("evidence") or {}).items()
+                                                  if isinstance(key, str) and (isinstance(value, str) or (
+                                                      isinstance(value, list) and all(isinstance(line, str) for line in value)))}}
+    if isinstance(kept.get("description"), str):
+        evidence["description"] = kept["description"]
+    if evidence:
+        changed["evidence"] = evidence
+    return changed
+
+
 async def async_panel_repair_text(hass: HomeAssistant, rows: list[dict[str, Any]],
                                   language: str) -> list[dict[str, Any]]:
     """Repair and failed-integration findings as the administrator's panel shows them, as copies.
@@ -143,7 +167,7 @@ async def async_panel_repair_text(hass: HomeAssistant, rows: list[dict[str, Any]
     stored finding, which agents and the review model read, keeps its scrubbed and bounded copy,
     and ``agent_name`` carries its name for what the panel hands to the agent.
     """
-    rows = await _panel_setup_reasons(hass, rows, language)
+    rows = [_kept_panel_text(row) for row in await _panel_setup_reasons(hass, rows, language)]
     registry = ir.async_get(hass)
     wanted = {id(row): issue for row in rows if row.get("section") == "repairs"
               and (issue := _live_issue(registry, row)) is not None and issue.translation_key}
@@ -165,7 +189,7 @@ async def async_panel_repair_text(hass: HomeAssistant, rows: list[dict[str, Any]
         changed = dict(row)
         if title and title != row.get("name"):
             changed["name"] = title
-            changed["agent_name"] = row.get("name")
+            changed.setdefault("agent_name", row.get("name"))
         if description:
             changed["evidence"] = {**(row.get("evidence") or {}), "description": description}
         out.append(changed)

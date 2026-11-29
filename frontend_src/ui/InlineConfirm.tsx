@@ -74,7 +74,10 @@ export function InlineConfirm({
     // Focus alone does not bring the box into view on an iPhone, and a box opened from a
     // toolbar can start below the screen: show the whole box first.
     root.current?.scrollIntoView?.({ block: "nearest" });
-    root.current?.querySelector<HTMLElement>("input, button:not([disabled])")?.focus({ preventScroll: true });
+    // Focus goes to what the box asks about: its acknowledgement, else the action, which sits after Cancel.
+    const box = root.current;
+    (box?.querySelector<HTMLElement>("input") ?? box?.querySelector<HTMLElement>(".phx-inline-confirm-actions > button:last-child:not([disabled])")
+      ?? box?.querySelector<HTMLElement>("button:not([disabled])"))?.focus({ preventScroll: true });
   }, []);
   return (
     <div ref={root} className={`phx-inline-confirm is-${tone}`} role="group" aria-label={label} aria-describedby={described} data-help-text={help}
@@ -100,9 +103,9 @@ export function InlineConfirm({
       )}
       {error && <div className="banner banner-error" role="alert">{error}</div>}
       <div className="phx-inline-confirm-actions">
+        <ActionButton icon="undo" label={cancelLabel} busy={busy} onClick={onCancel} className="btn btn-outline btn-sm" />
         <ActionButton icon={confirmIcon} label={confirmLabel} busy={busy} disabled={!!acknowledge && !acknowledged} describedBy={described}
           onClick={onConfirm} className={confirmClassName} />
-        <ActionButton icon="undo" label={cancelLabel} busy={busy} onClick={onCancel} className="btn btn-outline btn-sm" />
       </div>
     </div>
   );

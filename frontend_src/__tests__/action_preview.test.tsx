@@ -63,9 +63,9 @@ function renderSystemAction(preview: Record<string, unknown>, summary = "Delete 
 }
 
 describe("system action review", () => {
-  it("keeps the summary line and says why the request needs approval", () => {
+  it("leaves out the summary line Review already shows as its title, and says why the request needs approval", () => {
     renderSystemAction(deleteEntityPreview());
-    expect(screen.getByText("Delete Living Room Light (light.living_room_light)")).toBeTruthy();
+    expect(screen.queryByText("Delete Living Room Light (light.living_room_light)")).toBeNull();
     expect(screen.getByRole("heading", { name: "Why This Needs Your Approval" })).toBeTruthy();
     expect(screen.getByText("This access key's Manage entity registry capability is set to Confirm.")).toBeTruthy();
   });
@@ -246,9 +246,9 @@ describe("system action review", () => {
     expect(screen.getByText("MESA").nextElementSibling?.textContent).toBe("d1: Confirm: Needs a person.");
   });
 
-  it("shows only the summary for an empty preview", () => {
+  it("shows nothing more for an empty preview, whose summary is Review's title", () => {
     const { container } = renderSystemAction({}, "Open the Zigbee network");
-    expect(screen.getByText("Open the Zigbee network")).toBeTruthy();
+    expect(screen.queryByText("Open the Zigbee network")).toBeNull();
     expect(container.querySelector(".action-preview")).toBeNull();
   });
 

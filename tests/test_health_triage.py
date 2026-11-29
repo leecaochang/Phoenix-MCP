@@ -22,6 +22,8 @@ from custom_components.phoenix_mcp.audit import AuditLog
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.health import summary, triage
+from custom_components.phoenix_mcp.health.agent import run_get_finding
+from custom_components.phoenix_mcp.health.findings import duration_words, model_params
 from custom_components.phoenix_mcp.health.manager import HealthManager
 from custom_components.phoenix_mcp.health.report import build_report
 from custom_components.phoenix_mcp.health.store import HealthStore
@@ -172,6 +174,29 @@ def test_entity_findings_carry_their_kind_of_device(hass: HomeAssistant):
     row = triage._row(hass, _finding("a", object_kind="entity", object_id="sensor.oven_probe"), "f1")
     assert row["object"] == {"domain": "sensor", "state": "250", "device_class": "temperature",
                              "unit_of_measurement": "°C"}
+
+
+def test_durations_read_in_minutes_then_hours_up_to_72_then_whole_days():
+    assert [duration_words(hours) for hours in (0.001, 0.75, 1, 1.5, 50, 71.99, 72, 239.4)] == [
+        "1 minute", "45 minutes", "1 hour", "1 hour", "50 hours", "71 hours", "3 days", "9 days"]
+
+
+def test_a_model_reads_how_long_in_words_never_a_raw_hour_count(hass: HomeAssistant):
+    # The review model once wrote "has reported a problem for about 239 hours" from the raw count.
+    row = triage._row(hass, _finding("a", params={"hours": 239.4, "entities": 2}), "f1")
+    assert row["params"] == {"entities": 2, "duration": "9 days"}
+    # A battery's days left say the same as its exact hours, so only the words go.
+    assert model_params({"days": 2, "hours": 50.2, "level": 9}) == {"level": 9, "duration": "50 hours"}
+    # Days alone, from a scan before exact ages, and a flag named hours, stay as they are.
+    assert model_params({"days": 14}) == {"days": 14}
+    assert model_params({"hours": True}) == {"hours": True}
+
+
+async def test_the_agent_reads_how_long_in_words(hass: HomeAssistant):
+    data = SimpleNamespace(health_store=SimpleNamespace(last_scan={"findings": [_finding("hf_a", params={"hours": 100.0})]}))
+    content, outcome, _ = await run_get_finding({"ref": "hf_a"}, object(), hass, data)
+    body = json.loads(content["content"][0]["text"])
+    assert outcome == "allowed" and body["params"] == {"duration": "4 days"}
 
 
 def test_only_the_requested_json_about_sent_findings_counts():

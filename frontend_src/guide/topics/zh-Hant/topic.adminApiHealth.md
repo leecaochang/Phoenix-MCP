@@ -44,6 +44,8 @@ DELETE /api/phoenix-mcp/admin/health/scan
 
 掃描結束時，由 AI 模型審閱發現並撰寫簡短摘要。Phoenix 使用 [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) 設定中選擇的模型。如果沒有選擇，或該帳戶已不存在，則使用你傳送的 `instance_id` 和 `model`。兩者都沒有時，`POST` 傳回 `conflict` 和 `adminError.healthNoModel`，掃描不會開始，你的健康檢查存取也會結束。
 
+傳送 `language`（面板語言，例如 `zh-Hans`）時，模型用該語言撰寫原因、成因和摘要；不傳送時用英文。
+
 `GET` 傳回 `running` 和 `progress`，其中每個部分為 `waiting`、`running`、`done`、`off`、`timed_out`、`failed` 或 `cancelled`。
 
 只有完成的掃描才會取代最近一次報告。如果你以 `DELETE` 取消掃描、AI 模型呼叫失敗或健康檢查存取結束，掃描會停止，`progress` 會提供 `reason`。取消或模型呼叫失敗也會結束健康檢查存取。
@@ -65,6 +67,8 @@ DELETE /api/phoenix-mcp/admin/health/report
 
 `GET` 依 Home Assistant 目前顯示的樣子完整回傳三個欄位：修復的 `name` 和 `evidence.description`，以及失敗整合的 `evidence.reason`。帶上 `language`（例如 `?language=de`）時，如果 Home Assistant 有該語言的翻譯，它們使用該語言，否則使用英文。
 
+Home Assistant 重新啟動後，在整合再次提出該修復之前，`GET` 回傳掃描時保存的修復完整英文文字。
+
 代理和 AI 模型讀取的是儲存的發現，其中隱藏的實體、位址和路徑已移除，長文字已縮短。兩個名稱不同時，`agent_name` 保存的是已儲存的那個名稱。
 
 Phoenix 會為你算好 `ignored`、`new`、`fixable` 和 `resolved`，其中 `resolved` 列出上次掃描不再發現的問題。第一次掃描之前，`GET` 傳回 `"scan": null`。
@@ -78,6 +82,26 @@ Phoenix 會為你算好 `ignored`、`new`、`fixable` 和 `resolved`，其中 `r
 `control` 部分的發現完全來自模型。`scan.control_review` 包含該 `model`、它審閱的實體數 `judged`，以及 `sent`，即模型收到的內容。沒有模型能審閱時，`coverage.control` 為 `skipped`，`reason` 為 `no_model` 或 `model_answer`。
 
 家中沒有需要檢查的 Zigbee、Thread、Matter 或 Z-Wave 網路時，`coverage.radio` 為 `skipped`，`reason` 為 `no_radio`。較早掃描的報告寫的是 `no_zigbee`。
+
+`scan.language` 是模型撰寫使用的語言。
+
+如果審閱已翻譯成你加上的 `language`，`translation` 包含該譯文。它有 `model`，以及 `texts`（每則原文及其譯文）。`total` 是傳送的則數，`kept` 是譯文保留了所有數字、實體 ID 和項目名稱的則數。其餘按原文顯示。
+
+## 翻譯 {#translate}
+
+```
+POST   /api/phoenix-mcp/admin/health/translate
+```
+
+帶 `language` 的 `POST` 把上次掃描的原因、成因和摘要翻譯成該面板語言，使用與掃描相同的模型。它需要你的健康檢查存取，並回傳 `translation`。Phoenix 會保留譯文到下次掃描。再次請求，或請求審閱本身的語言，都不會向模型傳送任何內容。
+
+它回傳 `conflict` 和：
+
+- 沒有健康檢查存取時：`adminError.healthNoGrant`
+- 掃描執行時：`adminError.healthScanRunning`
+- 沒有模型時：`adminError.healthNoModel`
+
+第一次掃描之前回傳 `not_found` 和 `adminError.healthNothingToTranslate`。模型失敗時回傳 `service_unavailable` 和 `adminError.healthTranslateFailed`，且不保留任何內容。
 
 ## 單個發現 {#finding}
 
@@ -108,7 +132,7 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 
 `fixes` 接收 `refs`，即同一類、共享同一修復的發現，例如遺留實體或只有一個建議區域的裝置。它依批次上限以盡量少的核准把該修復加入佇列。它傳回 `queued`，列出每個核准及其 `outcome`、`approval_id` 和 `count`。
 
-如果 `refs` 不是含有一個或多個 ref 的清單，`fixes` 傳回 `invalid_request` 和 `adminError.healthRefsInvalid`。如果這些發現沒有共享的修復，它傳回 `conflict` 和 `adminError.healthFixNeedsAgent`。
+如果 `refs` 不是含有一個或多個 ref 的清單，`fixes` 傳回 `invalid_request` 和 `adminError.healthRefsInvalid`。如果這些發現沒有共享的修復，它傳回 `conflict` 和 `adminError.healthGroupNoFix`。
 
 ## 忽略 {#ignores}
 

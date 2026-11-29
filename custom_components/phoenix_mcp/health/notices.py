@@ -105,18 +105,25 @@ def _text(ctx: ScanContext, value: Any) -> str:
     return str(_safe_repair_text(str(value or ""), ctx.key, ctx.hass))
 
 
+def _whole(evidence: dict[str, Any], raw: dict[str, Any]) -> dict[str, Any]:
+    """The administrator's panel copy of the evidence fields whose stored text was scrubbed."""
+    kept = {key: str(value) for key, value in raw.items() if value and key in evidence and str(value) != evidence[key]}
+    return {"evidence": kept} if kept else {}
+
+
 def _store_finding(ctx: ScanContext, issue: ir.IssueEntry, kind: str, repositories: dict[str, dict[str, Any]],
                    custom: dict[str, Any]) -> Finding | None:
     placeholders = issue.translation_placeholders or {}
     if kind == "critical":
         name = _text(ctx, placeholders.get("repository"))
+        evidence = {key: value for key, value in (
+            ("repository", name), ("reason", _text(ctx, placeholders.get("reason"))),
+            ("removal_record", web_link(issue.learn_more_url))) if value}
         return Finding(
             NOTICES, "store_removed_critical", "high", "repository", name or issue.issue_id, name or issue.issue_id,
-            params={"store": issue.domain},
-            evidence={key: value for key, value in (
-                ("repository", name), ("reason", _text(ctx, placeholders.get("reason"))),
-                ("removal_record", web_link(issue.learn_more_url))) if value},
-            since=issue.created.isoformat() if issue.created else None, manual="confirm_critical_removal")
+            params={"store": issue.domain}, evidence=evidence,
+            since=issue.created.isoformat() if issue.created else None, manual="confirm_critical_removal",
+            panel=_whole(evidence, {"repository": placeholders.get("repository"), "reason": placeholders.get("reason")}))
     # HACS spelled the placeholder "repositry_id"; the issue id carries it either way.
     repository_id = issue.issue_id.removeprefix("removed_")
     known = repositories.get(repository_id, {})
@@ -129,14 +136,15 @@ def _store_finding(ctx: ScanContext, issue: ir.IssueEntry, kind: str, repositori
     # An integration by its own name; a card or theme by the name the store gives it.
     integration = custom.get(domain) if domain else None
     name = str((integration.name if integration is not None else None) or known.get("title") or full_name or repository_id)
+    evidence = {key: value for key, value in (
+        ("version", known.get("version")), ("repository", full_name),
+        ("reason", _text(ctx, placeholders.get("reason"))), ("page", page)) if value}
     return Finding(
         NOTICES, "store_removed", "medium", "integration" if domain else "repository",
         domain or full_name or repository_id, name,
-        params={"store": issue.domain},
-        evidence={key: value for key, value in (
-            ("version", known.get("version")), ("repository", full_name),
-            ("reason", _text(ctx, placeholders.get("reason"))), ("page", page)) if value},
-        since=issue.created.isoformat() if issue.created else None, manual=_STORE_STEP[issue.domain])
+        params={"store": issue.domain}, evidence=evidence,
+        since=issue.created.isoformat() if issue.created else None, manual=_STORE_STEP[issue.domain],
+        panel=_whole(evidence, {"repository": placeholders.get("name"), "reason": placeholders.get("reason")}))
 
 
 async def _alert_finding(ctx: ScanContext, issue: ir.IssueEntry) -> Finding | None:
@@ -147,11 +155,12 @@ async def _alert_finding(ctx: ScanContext, issue: ir.IssueEntry) -> Finding | No
     placeholders = issue.translation_placeholders or {}
     title = _text(ctx, placeholders.get("title"))
     description = _text(ctx, placeholders.get("description"))[:_DESCRIPTION_SHOWN]
+    evidence = {key: value for key, value in (("alert", title), ("description", description)) if value}
     return Finding(
         NOTICES, "integration_alert", "medium", "integration" if domain else "repair", domain or issue.issue_id,
         await _integration_name(ctx.hass, domain) if domain else title or issue.issue_id,
-        evidence={key: value for key, value in (("alert", title), ("description", description)) if value},
-        since=issue.created.isoformat() if issue.created else None, manual="read_alert")
+        evidence=evidence, since=issue.created.isoformat() if issue.created else None, manual="read_alert",
+        panel=_whole(evidence, {"alert": placeholders.get("title"), "description": placeholders.get("description")}))
 
 
 async def notices(ctx: ScanContext) -> list[Finding]:

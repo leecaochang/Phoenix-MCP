@@ -10,7 +10,7 @@ import type { ApprovalRecord } from "../types";
 import { BeforeAfter, RemovedPane } from "./DiffView";
 import { collectPreviewViews, DashboardPreview, SegmentedToggle, singleCardPreviewConfig, useHuiCardReady, wrapCardPreviewConfig } from "./DashboardPreview";
 import { ActionPreview, MesaPreviewBlock } from "./ActionPreview";
-import { diffSummary } from "../utils/approval_text";
+import { approvalListTitle, diffSummary } from "../utils/approval_text";
 import { ENERGY_SOURCE_LABEL_KEYS } from "../utils/approval_summary";
 import { t } from "../i18n";
 import { renderMarkdown } from "../utils/markdown";
@@ -149,7 +149,9 @@ export function ApprovalChange({ record }: {
   if (kind === "service_preview") {
     return <ServicePreview preview={diff.preview || {}} />;
   }
-  return <SystemActionPreview summary={diffSummary(diff)} preview={diff.preview || {}} before={diff.before ?? null} />;
+  // Review titles the request with this same sentence: it is not repeated under the title.
+  const summary = diffSummary(diff);
+  return <SystemActionPreview summary={summary === approvalListTitle(diff) ? undefined : summary} preview={diff.preview || {}} before={diff.before ?? null} />;
 }
 
 // Render a preview value for the review UI. Nested objects (e.g. service_data)

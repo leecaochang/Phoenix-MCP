@@ -97,10 +97,10 @@ function RowAction({ id, label, confirmLabel, icon, busy, confirming, boxRef, gu
   return (
     // Acting on a row never chooses it: the list's own choice stays where it is.
     <span className="row-actions" ref={asked ? boxRef : undefined} data-guide={guide} onClick={(e) => e.stopPropagation()}>
+      {asked && <ActionButton icon="undo" label={t("common.cancel")} className="btn btn-outline btn-sm" busy={busy} help={help} onClick={() => onAsk(null)} />}
       <ActionButton icon={icon} label={asked ? t("common.confirm") : label} name={asked ? confirmLabel : undefined} busy={busy} help={help}
         className={asked ? "btn btn-danger btn-sm" : "btn btn-ghost btn-sm"}
         onClick={() => (asked ? onConfirm() : onAsk(id))} />
-      {asked && <ActionButton icon="undo" label={t("common.cancel")} className="btn btn-outline btn-sm" busy={busy} help={help} onClick={() => onAsk(null)} />}
     </span>
   );
 }

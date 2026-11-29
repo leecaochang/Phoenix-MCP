@@ -687,7 +687,7 @@ async def test_the_log_check_adds_a_slow_integrations_own_log_lines(hass):
 
     slow = Finding("integrations", "integration_slow_start", "low", "integration", "slowpoke", "Slow Poke")
     ctx = SimpleNamespace(shared={"slow_starts": {"slowpoke": slow}}, excluded_integration=lambda _domain: False,
-                          cover=lambda _name: SimpleNamespace(checked=0))
+                          cover=lambda _name: SimpleNamespace(checked=0), hass=hass)
 
     async def call(_tool, args):
         if args.get("source") == "fault_log":
@@ -822,3 +822,50 @@ async def test_a_device_down_before_a_restart_counts_from_when_it_went_down(hass
     assert len(offline) == 1, [item["name"] for item in scan["findings"] if item["problem"] == "device_offline"]
     assert offline[0]["severity"] == "high" and 71 < offline[0]["params"]["hours"] < 73
     assert offline[0]["since"] == went_down.isoformat()
+
+
+async def test_the_panel_keeps_log_lines_and_crash_frames_whole_while_agents_read_them_scrubbed(hass, tmp_path):
+    """The scan reads logs through its access, scrubbed; the administrator's panel copy pairs each line unscrubbed."""
+    from custom_components.phoenix_mcp.fault_log import FaultSnapshot
+    from custom_components.phoenix_mcp.health import sections
+    from custom_components.phoenix_mcp.health.agent import run_get_finding
+    from custom_components.phoenix_mcp.repair_text import async_panel_repair_text
+    from tests.log_fixtures import attach_log_store, make_log_entry, make_log_store
+
+    raw = "Could not open /config/custom_components/slowpoke/cache.json at 192.168.1.20"
+    attach_log_store(hass, make_log_store([make_log_entry(name="custom_components.slowpoke.api", message=raw)]))
+    scrubbed = "Could not open <redacted-path> at <redacted-ip>"
+    dump_raw = ("Fatal Python error: Segmentation fault\n\nCurrent thread 0x1 [python3] (most recent call first):\n"
+                '  File "/usr/src/homeassistant/homeassistant/util/dt.py", line 234 in parse_datetime\n\n')
+    dump_scrubbed = ("Fatal Python error: Segmentation fault\n\nCurrent thread <thread> [python3] (most recent call first):\n"
+                     '  File "<redacted-path>", line 234 in parse_datetime\n\n')
+
+    async def call(_tool, args):
+        if args.get("source") == "fault_log":
+            return {"crash_recorded": True, "total": 1, "entries": [{"text": dump_scrubbed}]}
+        return {"entries": [{"logger": "custom_components.slowpoke.api", "level": "ERROR", "occurrences": 1, "messages": [scrubbed]}]}
+
+    ctx = SimpleNamespace(shared={}, excluded_integration=lambda _domain: False, cover=lambda _name: SimpleNamespace(checked=0),
+                          hass=hass, now=utcnow())
+    with patch.object(sections, "read_fault_snapshot", return_value=FaultSnapshot("ok", text=dump_raw)):
+        log, crash = await sections.logs(ctx, call)
+    assert log.evidence["samples"] == [scrubbed] and log.panel == {"evidence": {"samples": [raw]}}
+    assert crash.evidence["frames"] == ['File "<redacted-path>", line 234 in parse_datetime']
+    assert crash.panel == {"evidence": {"frames": ['File "/usr/src/homeassistant/homeassistant/util/dt.py", line 234 in parse_datetime']}}
+
+    # The panel shows them whole; the agent never reads the panel copy.
+    stored = log.seal().to_dict()
+    [shown] = await async_panel_repair_text(hass, [stored], "en")
+    assert shown["evidence"]["samples"] == [raw]
+    data = SimpleNamespace(health_store=SimpleNamespace(last_scan={"findings": [stored]}))
+    content, _outcome, _ = await run_get_finding({"ref": stored["ref"]}, object(), hass, data)
+    assert "192.168.1.20" not in content["content"][0]["text"] and "/config/custom_components" not in content["content"][0]["text"]
+
+    # Lines that do not pair one for one are not kept, so no line shows in another's place.
+    async def two(_tool, args):
+        if args.get("source") == "fault_log":
+            return {}
+        return {"entries": [{"logger": "custom_components.slowpoke.api", "level": "ERROR", "occurrences": 1, "messages": ["a"]},
+                            {"logger": "custom_components.slowpoke.api", "level": "ERROR", "occurrences": 1, "messages": ["b"]}]}
+    [only] = await sections.logs(ctx, two)
+    assert only.panel == {}

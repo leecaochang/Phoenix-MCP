@@ -67,8 +67,8 @@ describe("Settings > Health Checkup layout", () => {
       expect(field.closest(".toggle-row")).toHaveTextContent(name);
     }
     expect(screen.getByRole("heading", { name: "Batteries" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Other checks" })).toBeInTheDocument();
-    const sections = screen.getByText("Categories to scan");
+    expect(screen.getByRole("heading", { name: "Other Checks" })).toBeInTheDocument();
+    const sections = screen.getByText("Categories to Scan");
     expect(sections.tagName).toBe("SUMMARY");
     expect(sections.closest("details")).not.toHaveAttribute("open");
     fireEvent.click(sections);
@@ -86,8 +86,8 @@ describe("Settings > Health Checkup layout", () => {
 
   it("lists the usual sign-in places in a grid, by user and newest first, and forgets one in place", async () => {
     render(<HealthSettingsBody />);
-    fireEvent.click(await screen.findByText("Usual sign-in places"));
-    const grid = await screen.findByRole("table", { name: "Usual sign-in places" });
+    fireEvent.click(await screen.findByText("Usual Sign-In Places"));
+    const grid = await screen.findByRole("table", { name: "Usual Sign-In Places" });
     expect(within(grid).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(
       expect.arrayContaining(["User", "Last Seen", "IP Address", "Country", "Provider", "Actions"]));
     const headers = within(grid).getAllByRole("columnheader").map((cell) => cell.textContent ?? "");
@@ -101,7 +101,7 @@ describe("Settings > Health Checkup layout", () => {
     expect(rows[1]).toContain("Andrews & Arnold Ltd");
     // DB-IP is credited in the Guide, not beside the list.
     expect(screen.queryByText(/IP geolocation by/)).toBeNull();
-    // No per-user Forget: one per row, and Forget all.
+    // No per-user Forget: one per row, and Forget All.
     expect(screen.queryByRole("button", { name: "Forget this user's places" })).toBeNull();
     // Forget asks once more in place: a red Forget beside Cancel, and a click elsewhere cancels.
     const row = () => within(grid).getAllByRole("row").find((r) => r.textContent?.includes("81.2.69.192"))!;
@@ -117,11 +117,11 @@ describe("Settings > Health Checkup layout", () => {
     await waitFor(() => expect(forgetHealthPlaces).toHaveBeenCalledWith({ user_id: "u1", address: "81.2.69.192" }));
   });
 
-  it("forgets every place with Forget all", async () => {
+  it("forgets every place with Forget All", async () => {
     render(<HealthSettingsBody />);
-    fireEvent.click(await screen.findByText("Usual sign-in places"));
-    fireEvent.click(await screen.findByRole("button", { name: "Forget all" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Forget all" }));
+    fireEvent.click(await screen.findByText("Usual Sign-In Places"));
+    fireEvent.click(await screen.findByRole("button", { name: "Forget All" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Forget All" }));
     await waitFor(() => expect(forgetHealthPlaces).toHaveBeenLastCalledWith({}));
     expect(await screen.findByText(/No places remembered yet/)).toBeInTheDocument();
   });
@@ -147,7 +147,7 @@ describe("Settings > Health Checkup layout", () => {
     getHealthSettings.mockResolvedValue({ ...SETTINGS, security_enabled: false });
     render(<HealthSettingsBody />);
     await screen.findByRole("combobox", { name: "Provider account" });
-    expect(screen.queryByText("Usual sign-in places")).toBeNull();
+    expect(screen.queryByText("Usual Sign-In Places")).toBeNull();
     expect(getHealthPlaces).not.toHaveBeenCalled();
   });
 

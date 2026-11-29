@@ -7,6 +7,7 @@ Under the kill switch nothing starts, extends, checks or fixes, and no update no
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from datetime import timedelta
 import logging
@@ -16,6 +17,7 @@ from aiohttp import web
 from homeassistant.components.http.const import KEY_HASS_USER
 from homeassistant.util.dt import utcnow
 
+from ..locales import canonical_language
 from ..repair_text import async_panel_repair_text, valid_language
 from ..const import DOMAIN
 from ..data import PhoenixData
@@ -24,12 +26,14 @@ from ..health.control import judge_control
 from ..health.geo import locate
 from ..health.manager import HealthGrantError, HealthManager
 from ..health.model import HealthModelError, chat_accounts, first_review_seconds, health_model
+from ..health.language import scan_language
 from ..health.report import build_report
 from ..health.sections import _statistic_points
 from ..health.series import finding_series
 from ..health.store import IGNORE_MODES, HealthSettings
 from ..health.summary import summarize
 from ..tools.service import update_reviews
+from ..health.translate import translate_scan
 from ..health.triage import OVERRIDE_VERDICTS, triage
 from ..view_base import PhoenixView, _err
 from .common import _audit_admin, _ok, _read_body, require_admin
@@ -168,6 +172,8 @@ class PhoenixAdminHealthScanView(PhoenixView):
         # Agent Chat's account and model, used when the Health Settings choice is gone.
         chat_instance = str(body.get("instance_id") or "")
         chat_model = body.get("model") if isinstance(body.get("model"), str) else None
+        # The review models write in the language of the panel that started the scan.
+        language = canonical_language(valid_language(body.get("language")) or "en")
         hass = self.hass
 
         async def chosen() -> tuple[Any, str, str | None]:
@@ -196,21 +202,38 @@ class PhoenixAdminHealthScanView(PhoenixView):
                 review(min(REVIEW_TRIAGE, REVIEW_TRIAGE * ended // max(calls, 1)))
 
             review(0)
+            scan["language"] = language
             key, instance_id, model = await chosen()
             if progress is not None:
                 # How long this account and model took last time, so the panel paces its estimate by it.
                 progress["review_model"] = f"{instance_id}|{model or ''}"
                 kept = data.health_store.review_seconds.get(progress["review_model"])
                 progress["review_expected"] = kept or await first_review_seconds(hass, instance_id)
-            await triage(hass, data, key, instance_id, model, scan, call_ended)
-            review(REVIEW_TRIAGE)
-            key, instance_id, model = await chosen()
+
+            async def control() -> dict[str, Any]:
+                # Alongside the findings review, which it does not need: on its own view of the scan, so
+                # its findings join only once that review has read the scan's findings.
+                view = {**scan, "findings": []}
+                try:
+                    await judge_control(hass, data, key, instance_id, model, view)
+                except HealthModelError:
+                    raise
+                except Exception:  # the rules' report stands without the control review
+                    _LOGGER.warning("Health control review failed", exc_info=True)
+                return view
+
+            controlled = asyncio.ensure_future(control())
             try:
-                await judge_control(hass, data, key, instance_id, model, scan)
-            except HealthModelError:
+                await triage(hass, data, key, instance_id, model, scan, call_ended)
+            except BaseException:
+                controlled.cancel()
                 raise
-            except Exception:  # the rules' report stands without the control review
-                _LOGGER.warning("Health control review failed", exc_info=True)
+            review(REVIEW_TRIAGE)
+            view = await controlled
+            scan.pop("control_candidates", None)
+            scan.setdefault("findings", []).extend(view["findings"])
+            if "control_review" in view:
+                scan["control_review"] = view["control_review"]
             review(REVIEW_CONTROL)
             key, instance_id, model = await chosen()
             scan["summary"] = await summarize(hass, data, key, instance_id, model, scan)
@@ -268,6 +291,9 @@ class PhoenixAdminHealthReportView(PhoenixView):
         for key in ("findings", "resolved"):
             if isinstance(report.get(key), list):
                 report[key] = await async_panel_repair_text(self.hass, report[key], language)
+        # The model text in the reader's language, when someone had it translated.
+        scan = data.health_store.last_scan or {}
+        report["translation"] = (scan.get("translations") or {}).get(canonical_language(language))
         return _ok(report, request_id=rid)
 
     @require_admin
@@ -360,7 +386,7 @@ class PhoenixAdminHealthGroupFixView(PhoenixView):
         except HealthGrantError as error:
             return _refused(error, rid)
         if queued is None:
-            return _err("conflict", "These findings have no shared fix.", 409, rid, key="healthFixNeedsAgent")
+            return _err("conflict", "These findings have no shared fix.", 409, rid, key="healthGroupNoFix")
         return _ok({"queued": queued}, request_id=rid)
 
 
@@ -638,10 +664,67 @@ class PhoenixAdminHealthNotesView(PhoenixView):
         return _ok({"ref": ref, **(rows[0] if rows else {})}, request_id=rid)
 
 
+class PhoenixAdminHealthTranslateView(PhoenixView):
+    """POST {language}: translate the last scan's model-written text into one panel language, once.
+
+    Needs the administrator's Health access, as every model call does. A language already translated,
+    or the one the scan was written in, answers at once without a call.
+    """
+
+    url = "/api/phoenix-mcp/admin/health/translate"
+    name = "api:phoenix-mcp:admin:health:translate"
+    requires_auth = True
+
+    @require_admin
+    async def post(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        found = _manager(self, rid)
+        if isinstance(found, web.Response):
+            return found
+        body = await _read_body(request, rid)
+        if isinstance(body, web.Response):
+            return body
+        data, manager = found
+        if (refusal := _kill_switch_refusal(data, rid)) is not None:
+            return refusal
+        user_id = request[KEY_HASS_USER].id
+        key = manager.grant_for(user_id)
+        if key is None:
+            return _err("conflict", "Start Health access first.", 409, rid, key="healthNoGrant")
+        if manager.scan_running():
+            return _err("conflict", "Wait for the scan to finish first.", 409, rid, key="healthScanRunning")
+        scan = data.health_store.last_scan
+        if scan is None:
+            return _err("not_found", "There is no scan to translate.", 404, rid, key="healthNothingToTranslate")
+        language = canonical_language(valid_language(body.get("language")) or "en")
+        kept = (scan.get("translations") or {}).get(language)
+        if language == scan_language(scan) or kept is not None:
+            return _ok({"language": language, "translation": kept}, request_id=rid)
+        chat_model = body.get("model") if isinstance(body.get("model"), str) else None
+        found_model = await health_model(self.hass, data, str(body.get("instance_id") or ""), chat_model)
+        if found_model is None:
+            return _err("conflict", "No AI model is available for the Health checkup.", 409, rid, key="healthNoModel")
+        try:
+            result = await translate_scan(self.hass, data, key, *found_model, scan, language)
+        except HealthModelError as error:
+            _LOGGER.info("Health translation failed: %s %s", error.reason, error.detail)
+            return _err("service_unavailable", "The AI model did not finish the translation.", 503, rid,
+                        key="healthTranslateFailed")
+        if result is None:
+            return _err("conflict", "No AI model is available for the Health checkup.", 409, rid, key="healthNoModel")
+        async with data.health_store.lock:
+            # A scan that started meanwhile replaced this one; its text is not what was translated.
+            if data.health_store.last_scan is scan:
+                scan.setdefault("translations", {})[language] = result
+                await data.health_store.async_save()
+        _audit_admin(self.hass, request, rid, "health/translate")
+        return _ok({"language": language, "translation": result}, request_id=rid)
+
+
 HEALTH_VIEWS = [
     PhoenixAdminHealthGrantView, PhoenixAdminHealthScanView, PhoenixAdminHealthReportView,
     PhoenixAdminHealthCheckView, PhoenixAdminHealthFixView, PhoenixAdminHealthGroupFixView,
     PhoenixAdminHealthSeriesView, PhoenixAdminHealthIgnoreView, PhoenixAdminHealthVerdictView,
     PhoenixAdminHealthSettingsView, PhoenixAdminHealthExclusionsView, PhoenixAdminHealthPlacesView,
-    PhoenixAdminHealthNotesView,
+    PhoenixAdminHealthNotesView, PhoenixAdminHealthTranslateView,
 ]

@@ -9,6 +9,7 @@ the reader's language and keeps the stored finding English.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -148,3 +149,49 @@ async def test_the_panel_shows_the_live_repair_whole_and_in_the_readers_language
     # A repair that has since closed keeps the stored text.
     ir.async_delete_issue(hass, "spook", "www_ghost")
     assert (await repair_text.async_panel_repair_text(hass, [stored], "en"))[0] is stored
+
+
+async def test_after_a_restart_the_panel_shows_the_whole_text_kept_at_scan_time(hass: HomeAssistant):
+    """Home Assistant restores an issue inactive and without placeholders until its integration raises it again:
+    the panel then shows the whole text the scan kept, never the scrubbed copy agents read."""
+    folder = "/config/www/audio/"
+    ir.async_create_issue(hass, "spook", "www_ghost", is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                          translation_key="www_ghost", translation_placeholders={"folder": folder})
+    long_text = "The folder `{folder}` holds files. " + "Anyone can download them. " * 40
+    english = {"component.spook.issues.www_ghost.title": "Files anyone can download: {folder}",
+               "component.spook.issues.www_ghost.description": long_text}
+
+    async def strings(_hass, _language, _domains):
+        return english
+
+    with pytest.MonkeyPatch.context() as patcher:
+        patcher.setattr(sections, "async_issue_strings", strings)
+        finding = (await sections.repairs(_ctx(hass)))[0]
+    stored = finding.seal().to_dict()
+    # The stored finding is scrubbed and bounded; the panel's copy is whole.
+    assert stored["name"] == "Files anyone can download: <redacted-path>/"
+    assert len(stored["evidence"]["description"]) <= repair_text.ISSUE_DESCRIPTION_MAX
+    assert stored["panel"] == {"name": f"Files anyone can download: {folder}",
+                               "description": long_text.strip().replace("{folder}", folder)}
+
+    # As Home Assistant restores it from storage at startup.
+    registry = ir.async_get(hass)
+    restored = dataclasses.replace(registry.issues[("spook", "www_ghost")], active=False, translation_placeholders=None)
+    registry.issues[("spook", "www_ghost")] = restored
+    shown = (await repair_text.async_panel_repair_text(hass, [stored], "en"))[0]
+    assert shown["name"] == f"Files anyone can download: {folder}"
+    assert shown["agent_name"] == "Files anyone can download: <redacted-path>/"
+    assert shown["evidence"]["description"] == stored["panel"]["description"]
+    assert "panel" not in shown and "panel" in stored
+
+
+async def test_the_agent_never_reads_the_panels_whole_repair_text():
+    from custom_components.phoenix_mcp.health.agent import run_get_finding
+
+    finding = {"ref": "hf_r", "section": "repairs", "problem": "repair_open", "object_kind": "repair",
+               "object_id": "spook.www_ghost", "name": "Files anyone can download: <redacted-path>/",
+               "panel": {"name": "Files anyone can download: /config/www/audio/"}}
+    data = SimpleNamespace(health_store=SimpleNamespace(last_scan={"findings": [finding]}))
+    content, outcome, _ = await run_get_finding({"ref": "hf_r"}, object(), object(), data)
+    text = content["content"][0]["text"]
+    assert outcome == "allowed" and "/config/www" not in text and "panel" not in json.loads(text)

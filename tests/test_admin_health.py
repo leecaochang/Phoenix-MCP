@@ -226,3 +226,47 @@ async def test_removing_an_ignore_or_a_verdict_and_cancelling_a_scan_are_audited
             patch.object(manager, "async_end", AsyncMock()):
         await _view(PhoenixAdminHealthScanView, hass).delete(make_admin_request())
     assert recorded()[-1] == "health/scan/cancel"
+
+
+async def test_the_control_review_runs_alongside_the_findings_review_and_joins_after_it(hass, health):
+    """The control review does not wait for the findings review; its findings join only after that review has
+    read the scan, so it never judges them. The scan keeps the language the panel asked in."""
+    import asyncio
+
+    manager = health.health
+    started = asyncio.Event()
+    seen_by_review: list[list[str]] = []
+
+    async def triage(_hass, _data, _key, _instance, _model, scan, _ended):
+        # Finishes only once the control review has started: run one after the other, this would time out.
+        await asyncio.wait_for(started.wait(), 5)
+        seen_by_review.append([f["ref"] for f in scan["findings"]])
+
+    async def judge_control(_hass, _data, _key, _instance, _model, scan):
+        started.set()
+        scan.pop("control_candidates", None)
+        scan["findings"].append({"ref": "hf_control"})
+        scan["control_review"] = {"model": "m", "judged": 1}
+
+    judges = []
+
+    async def async_scan(_user_id, judge):
+        judges.append(judge)
+        return {"status": "running"}
+
+    with patch.object(manager, "grant_for", return_value=object()), \
+            patch.object(manager, "async_scan", async_scan), \
+            patch.object(admin_health, "health_model", AsyncMock(return_value=("acct", None))), \
+            patch.object(admin_health, "first_review_seconds", AsyncMock(return_value=60)), \
+            patch.object(admin_health, "triage", triage), \
+            patch.object(admin_health, "judge_control", judge_control), \
+            patch.object(admin_health, "summarize", AsyncMock(return_value=None)):
+        response = await _view(PhoenixAdminHealthScanView, hass).post(
+            make_admin_request(body=json.dumps({"language": "zh-Hans"}).encode()))
+        assert response.status == 200
+        scan = {"findings": [{"ref": "hf_a"}], "control_candidates": [{"x": 1}], "coverage": {}}
+        await judges[0](scan)
+    assert seen_by_review == [["hf_a"]]
+    assert [f["ref"] for f in scan["findings"]] == ["hf_a", "hf_control"]
+    assert scan["control_review"] == {"model": "m", "judged": 1} and "control_candidates" not in scan
+    assert scan["language"] == "zh-Hans"

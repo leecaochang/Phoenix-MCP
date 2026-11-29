@@ -85,11 +85,12 @@ describe("rejection reason draft sharing", () => {
     await waitFor(() => expect(getReasonDraft("appr_1")).toBe(""));
   });
 
-  it("a click elsewhere cancels the rejection and keeps the reason; Approve and Reject do not count as elsewhere", async () => {
+  it("a click elsewhere cancels the rejection and keeps the reason; the row stands in place of Approve and Reject", async () => {
     const view = await openDetail();
     const input = await view.findByLabelText("Optional reason");
+    expect(view.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(view.queryByRole("button", { name: "Reject" })).toBeNull();
     fireEvent.change(input, { target: { value: "wrong entity" } });
-    fireEvent.pointerDown(view.getByRole("button", { name: "Approve" }));
     fireEvent.pointerDown(input);
     expect(view.getByLabelText("Optional reason")).toBeInTheDocument();
     fireEvent.pointerDown(document.body);
@@ -97,16 +98,12 @@ describe("rejection reason draft sharing", () => {
     expect(api.rejectApproval).not.toHaveBeenCalled();
     expect(api.approveApproval).not.toHaveBeenCalled();
     expect(getReasonDraft("appr_1")).toBe("wrong entity");
-    // Reject still opens and closes the row itself.
-    const reject = view.getByRole("button", { name: "Reject" });
-    fireEvent.click(reject);
+    // Reject opens it again with the draft kept.
+    fireEvent.click(view.getByRole("button", { name: "Reject" }));
     expect(view.getByLabelText("Optional reason")).toHaveValue("wrong entity");
-    fireEvent.pointerDown(reject);
-    fireEvent.click(reject);
-    expect(view.queryByLabelText("Optional reason")).toBeNull();
   });
 
-  it.each(["Escape", "Cancel Rejection"])("returns focus to Reject when %s closes the reason", async (how) => {
+  it.each(["Escape", "Cancel"])("returns focus to Reject when %s closes the reason", async (how) => {
     const { findByLabelText, getByRole, queryByLabelText } = await openDetail();
     const input = await findByLabelText("Optional reason");
     if (how === "Escape") fireEvent.keyDown(input, { key: "Escape" });

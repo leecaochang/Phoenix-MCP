@@ -102,15 +102,15 @@
 
 健康模式下，连接行会显示 {{label:agentchat.healthCheckup}}，以及智能体使用的账户和模型。如果你在连接字段中更改账户或模型，[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) 设置也会随之更改。
 
-要返回普通聊天、使用你自己的模型并重新选择访问密钥，请选择 **{{label:agentchat.healthLeave}}**。离开会开始新的对话，但你的健康检查访问会继续有效。
+完成健康检查后，请选择 **{{label:agentchat.healthLeave}}**。聊天会回到它自己的访问密钥、账户和模型，并开始新的对话。Phoenix 会取消仍在等待你决定的修复，因为已没有智能体能回应你的决定。离开不会结束你的健康检查访问。
 
-在你的健康检查访问有效期间，重新加载页面后聊天会保持健康模式和原来的对话。访问权限结束或被替换后，聊天会返回普通模式并开始新的对话。
+在你离开或健康检查访问结束之前，重新加载页面后聊天会保持健康模式和原来的对话。访问权限结束或被替换后，聊天会返回普通模式并开始新的对话。
 
 重新加载页面后，或其他标签页做出更改后，{{label:agentchat.title}} 会先核对你的访问权限以及健康检查账户和模型，然后才发送内容。如果无法核对，它会保留对话，并告诉你什么都没有发送。
 
 在健康模式下，智能体会用平实的语言说明。它使用“{{label:settings.styleDirect}}”风格和“{{label:settings.detailBalanced}}”详细程度，不受你在 [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style) 中的选择影响。
 
-在健康模式下，智能体不会等待大多数修复。它把一次回答中的修复一起排队，组成[一个计划](guide:window.review#health-plan)。聊天停止后，这些修复仍在{{label:shell.tabApprovals}}中等待。从不加入计划的修复（例如固件更新）与其他[聊天中的审批](guide:#approvals)一样处理。
+在健康模式下，智能体不会等待大多数修复。它把一次回答中的修复一起排队，组成[一个计划](guide:window.review#health-plan)。这些修复会在{{label:shell.tabApprovals}}中等待，直到你作出决定或离开健康模式。从不加入计划的修复（例如固件更新）与其他[聊天中的审批](guide:#approvals)一样处理。
 
 你批准或拒绝已排队的修复后，智能体会在聊天中回复你的决定。
 

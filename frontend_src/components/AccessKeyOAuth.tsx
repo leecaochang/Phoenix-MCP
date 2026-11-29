@@ -279,14 +279,14 @@ export function AccessKeyOAuth({ accessKeyId, version, onUpdate, compact = false
                       </div>
                       {/* Remove turns red to confirm, in place, with Cancel beside it; a click elsewhere cancels. */}
                       <div className="row-actions" ref={asked ? removeBox : undefined}>
-                        <ActionButton icon="delete" label={asked ? t("common.confirm") : t("oauth.remove")} help="oauth.removeHelp"
-                          className={asked ? "btn btn-danger btn-sm" : "btn btn-ghost btn-sm"}
-                          name={asked ? t("oauth.removeConfirm", { app }) : t("oauth.removeAria", { app })}
-                          busy={saving && asked} onClick={() => (asked ? void remove(s.id) : setConfirmRemove(s.id))} />
                         {asked && (
                           <ActionButton icon="undo" label={t("common.cancel")} className="btn btn-outline btn-sm"
                             busy={saving} onClick={() => setConfirmRemove(null)} />
                         )}
+                        <ActionButton icon="delete" label={asked ? t("common.confirm") : t("oauth.remove")} help="oauth.removeHelp"
+                          className={asked ? "btn btn-danger btn-sm" : "btn btn-ghost btn-sm"}
+                          name={asked ? t("oauth.removeConfirm", { app }) : t("oauth.removeAria", { app })}
+                          busy={saving && asked} onClick={() => (asked ? void remove(s.id) : setConfirmRemove(s.id))} />
                       </div>
                     </li>
                     );

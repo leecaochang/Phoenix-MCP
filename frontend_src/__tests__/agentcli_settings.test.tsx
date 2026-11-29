@@ -567,7 +567,7 @@ describe("AgentCliSettings default model", () => {
     // Refresh Models sits beside the model it refreshes, and Save is not in inverse colours.
     expect(select.closest(".agentcli-add-inline")?.textContent).toContain("Refresh Models");
     expect(editor.querySelector("input[type='checkbox']")?.closest(".toggle-switch")).toBeTruthy();
-    expect(editor.querySelector(".agentcli-settings-form-actions button")?.textContent).toBe("Save");
+    expect([...editor.querySelectorAll(".agentcli-settings-form-actions button")].map((b) => b.textContent)).toEqual(["Cancel", "Save"]);
     expect(editor.querySelector(".btn-primary")).toBeNull();
     fireEvent.change(select, { target: { value: "deepseek-v4-pro" } });
     fireEvent.click(screen.getByText("Save"));

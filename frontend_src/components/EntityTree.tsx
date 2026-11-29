@@ -337,13 +337,13 @@ function HintEditor({ accessKeyId, entityId, currentHint, globalHint, currentSta
       </div>
       {saveError && <p className="tree-hint-error" role="alert">{saveError}</p>}
       <div className="tree-hint-editor-actions">
+        <ActionButton icon="undo" label={t("common.cancel")} busy={saving} onClick={onClose} className="btn btn-text btn-sm" />
         <ActionButton icon="save" label={t("common.save")} help="help.hintSave" busy={saving}
           onClick={() => { void save(value.trim() || null); }} className="btn btn-primary btn-sm" />
         {saved && (
           <ActionButton icon="delete" label={t("perms.removeHint")} help="help.hintRemove" busy={saving}
             onClick={() => { void save(null); }} className="btn btn-outline btn-sm" />
         )}
-        <ActionButton icon="undo" label={t("common.cancel")} busy={saving} onClick={onClose} className="btn btn-text btn-sm" />
       </div>
     </div>
   );

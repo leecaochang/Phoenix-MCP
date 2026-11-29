@@ -5,7 +5,9 @@
 
 ## 健康检查访问 {#access}
 
-健康检查智能体需要健康检查访问才能读取家中信息并提出修复方案。你的访问权限关闭时，**{{label:health.scanStart}}** 和 **{{label:health.toolAsk}}** 会先请你用 **{{label:health.consentAgree}}** 开启它。
+健康检查智能体需要健康检查访问才能读取家中信息并提出修复方案。每次扫描前，都会有一个对话框显示健康检查访问允许做什么。只有选择 **{{label:health.scanStart}}** 后扫描才会开始；如果健康检查访问已关闭，这也会开启它。
+
+健康检查访问关闭时，**{{label:health.toolAsk}}** 会先请你用 **{{label:health.consentAgree}}** 开启它。
 
 智能体只能修复当前扫描的发现，并且只用每个发现自己的修复方式，每项修复都会等待你的批准。
 
@@ -62,3 +64,11 @@
 如果 Phoenix 无法读取健康模型的审阅，[决策提供商](guide:window.settingsProviders#decision-provider)会为最多 30 个发现给出不带理由的判断，最严重的优先。如果也没有决策提供商，就只按扫描规则排序，窗口会说明这一点。
 
 审阅还会把相互抵消或相互重复的自动化报告为[“{{label:health.sectionControl}}”发现](guide:topic.healthChecks#control-paths)。如果 Phoenix 无法读取模型的回答，“{{label:health.coverage}}”会把“{{label:health.sectionControl}}”显示为“{{label:health.coverageSkipped}}”。
+
+## 语言 {#language}
+
+Health 模型用扫描开始时面板显示的语言写审阅的原因、成因和摘要。如果之后把面板切换到另一种语言，此窗口会说明审阅使用的语言。要用面板的语言阅读审阅，请选择**翻译为**。
+
+翻译需要 Health 访问权限，文字会分几个请求发送给 Health 模型。Phoenix 会核对每条译文是否保留了原文的数字、实体 ID 和项目名称。未通过核对的说明保持原来的语言，窗口会说明有几条未通过。
+
+在下次扫描前，所有用译文语言阅读审阅的人看到的是同一份译文。选择 **{{label:health.showOriginal}}** 显示原文，再选择一次显示译文。

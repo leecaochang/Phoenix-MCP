@@ -257,3 +257,28 @@ async def test_the_outside_section_asks_both_osv_and_the_removed_list(hass: Home
     monkeypatch.setattr(outside, "vulnerable_packages", AsyncMock(return_value=["osv"]))
     monkeypatch.setattr(notices, "removed_integrations", AsyncMock(return_value=["removed"]))
     assert await sections.outside(MagicMock()) == ["osv", "removed"]
+
+
+async def test_the_panel_reads_an_alert_whole_while_agents_read_it_scrubbed(hass: HomeAssistant):
+    """The stored evidence, which agents and the review model read, has its path scrubbed; the panel's copy keeps it."""
+    from custom_components.phoenix_mcp.health.report import build_report
+    from custom_components.phoenix_mcp.repair_text import async_panel_repair_text
+
+    ir.async_create_issue(hass, "homeassistant_alerts", "hue.markdown_hue", is_fixable=False, issue_domain="hue",
+                          severity=ir.IssueSeverity.WARNING, translation_key="alert",
+                          translation_placeholders={"title": "Cloud login is broken",
+                                                    "description": "Delete /config/.storage/hue_tokens and sign in again."})
+    [finding] = await notices.notices(_ctx(hass))
+    stored = finding.seal().to_dict()
+    assert "/config/.storage" not in stored["evidence"]["description"]
+    assert stored["panel"] == {"evidence": {"description": "Delete /config/.storage/hue_tokens and sign in again."}}
+    [shown] = await async_panel_repair_text(hass, [stored], "en")
+    assert shown["evidence"]["description"] == "Delete /config/.storage/hue_tokens and sign in again."
+    assert shown["evidence"]["alert"] == "Cloud login is broken" and "panel" not in shown
+
+    # Once gone, the resolved list names it as the panel did.
+    store = SimpleNamespace(last_scan={"findings": [], "coverage": {"notices": {"status": "scanned"}}}, ignores={}, verdicts={},
+                            failure=None, settings=HealthSettings())
+    store.scans = [{"findings": [{**stored, "name": "a <redacted-path>", "panel": {"name": "a /config/x"}}],
+                    "coverage": {"notices": {"status": "scanned"}}}, store.last_scan]
+    assert build_report(store, utcnow())["resolved"][0]["name"] == "a /config/x"

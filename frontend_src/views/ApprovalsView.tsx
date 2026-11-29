@@ -26,6 +26,7 @@ import { localizedApprovalReason } from "../utils/approval_reason";
 import { friendlyApprovalSummary } from "../utils/approval_summary";
 import { isImeKey } from "../utils/ime";
 import { FilterInput } from "../components/FilterInput";
+import { useSplit } from "../ui/split";
 
 /** What each Show choice lists, for the Help window. */
 const SCOPE_HELP_KEYS: Record<ApprovalsScope, string> = {
@@ -136,7 +137,7 @@ function BatchResultMsg({ result, onDismiss }: { result: BatchApproveResult; onD
           <span>{t("approvals.batchRemaining", { count: result.remaining.length })}</span>
         )}
       </div>
-      <button type="button" className="btn btn-ghost" data-help="help.batchResultClose" onClick={onDismiss}>{t("common.close")}</button>
+      <ActionButton icon="close" label={t("common.close")} className="btn btn-ghost" help="help.batchResultClose" onClick={onDismiss} />
     </div>
   );
 }
@@ -259,7 +260,7 @@ export function ApprovalsListWindow() {
   );
 }
 
-function ReasonRow({ a, locked, decisions }: { a: ApprovalsState; locked: boolean; decisions: RefObject<HTMLDivElement | null> }) {
+function ReasonRow({ a, locked, decisions, onCancel }: { a: ApprovalsState; locked: boolean; decisions: RefObject<HTMLDivElement | null>; onCancel: () => void }) {
   const input = useRef<HTMLInputElement | null>(null);
   useEffect(() => { input.current?.focus(); }, []);
   // A click anywhere else cancels, as Cancel does; the reason typed so far stays as the draft.
@@ -268,15 +269,17 @@ function ReasonRow({ a, locked, decisions }: { a: ApprovalsState; locked: boolea
   useClickAway(row, () => a.setRejecting(false), !locked && a.deciding === null, decisions);
   // Review can be open in two workspaces at once, each with a reason field of its own.
   const reasonId = useId();
-  // Escape and Cancel close it from inside, so focus goes back to Reject rather than being lost with the row.
+  // Escape and Cancel close it from inside: Approve and Reject come back in its place, and focus goes to Reject
+  // rather than being lost with the row.
   const cancel = () => {
-    decisions.current?.querySelector<HTMLElement>(".phx-decision-reject")?.focus();
+    onCancel();
     a.setRejecting(false);
   };
   return (
+    // In place of Approve and Reject, on one line: the reason, then Cancel and Confirm Rejection.
     <div ref={row} className="approval-reject-row phx-review-reason" data-guide="window.review#reject">
-      <label htmlFor={reasonId} className="approval-reason-label">{t("approvalSummary.action.optionalReason")}</label>
       <input ref={input} id={reasonId} type="text" className="approval-reason-input" data-help="help.rejectReason" value={a.reason}
+        aria-label={t("approvalSummary.action.optionalReason")}
         placeholder={t("approvalSummary.action.reasonPlaceholder")} readOnly={locked} aria-disabled={locked || undefined}
         onChange={(e) => a.setReason(e.target.value)}
         onKeyDown={(e) => {
@@ -284,8 +287,8 @@ function ReasonRow({ a, locked, decisions }: { a: ApprovalsState; locked: boolea
           if (e.key === "Enter") { e.preventDefault(); if (!locked) void a.reject(); }
           if (e.key === "Escape") { e.preventDefault(); cancel(); }
         }} />
+      <ActionButton icon="undo" label={t("common.cancel")} help="help.cancelReject" busy={a.deciding !== null} onClick={cancel} className="btn btn-outline btn-sm" />
       <ActionButton icon="check" label={t("approvals.confirmReject")} help="help.confirmReject" busy={locked} onClick={() => { void a.reject(); }} className="btn btn-sm phx-decision-reject" />
-      <ActionButton icon="undo" label={t("approvals.cancelReject")} help="help.cancelReject" busy={a.deciding !== null} onClick={cancel} className="btn btn-outline btn-sm" />
     </div>
   );
 }
@@ -295,37 +298,64 @@ function ReasonRow({ a, locked, decisions }: { a: ApprovalsState; locked: boolea
  * Ticked runs the ticked fixes, carrying on past one that fails, and rejects the others as
  * left out of the plan. A firmware install never joins a plan, so none appears here.
  */
-function HealthPlan({ a, record }: { a: ApprovalsState; record: ApprovalRecord }) {
+/** The requests of the chosen request's Health plan left out of Approve Selected, by plan; another plan starts with all picked. */
+function usePlanPicks(planId: string | null | undefined): [ReadonlySet<string>, (id: string) => void] {
+  const [state, setState] = useState<{ plan: string | null; out: ReadonlySet<string> }>({ plan: null, out: new Set() });
+  const out = state.plan === (planId ?? null) ? state.out : new Set<string>();
+  const toggle = (id: string) => setState({ plan: planId ?? null, out: (() => { const next = new Set(out); if (!next.delete(id)) next.add(id); return next; })() });
+  return [out, toggle];
+}
+
+/** The Health plan's requests, each with a box to leave it out of Approve Selected, which sits in Review's top row. */
+function HealthPlan({ a, record, leftOut, toggle }: { a: ApprovalsState; record: ApprovalRecord; leftOut: ReadonlySet<string>; toggle: (id: string) => void }) {
   const members = a.planOf(record);
-  const [leftOut, setLeftOut] = useState<ReadonlySet<string>>(() => new Set());
   const busy = a.batchBusy || members.some((m) => a.locked(m));
-  const ticked = members.filter((m) => !leftOut.has(m.id));
   const titleId = useId();
   return (
+    // Its parts take Review's shared rows: the heading level with the status line, Approve Selected with Approve and
+    // Reject, the list beside the request. The list adds no height of its own, so Review is as tall as its request.
     <section className="phx-health-plan" aria-labelledby={titleId} data-guide="window.review#health-plan">
-      <h4 id={titleId}>{tn("approvals.planTitle", members.length)}</h4>
-      <p className="conversation-secondary">{t("approvals.planIntro")}</p>
+      <h4 id={titleId} className="phx-health-section-label"><Icon name="approveSelected" size={14} />{tn("approvals.planTitle", members.length)}</h4>
+      <div className="phx-review-actions"><PlanApprove a={a} record={record} leftOut={leftOut} /></div>
+      <div className="phx-health-plan-list">
+      <div className="phx-health-plan-body">
+      <p className="phx-health-plan-intro">{t("approvals.planIntro")}</p>
+      <StatusRegion>{a.batchResult && <BatchResultMsg result={a.batchResult} onDismiss={a.dismissBatchResult} />}</StatusRegion>
       <ul>
         {members.map((m) => (
-          <li key={m.id} className={m.id === record.id ? "is-current" : undefined}>
-            <label data-help="help.planPick">
-              <input type="checkbox" checked={!leftOut.has(m.id)} disabled={busy}
-                onChange={() => setLeftOut((prev) => { const next = new Set(prev); if (!next.delete(m.id)) next.add(m.id); return next; })} />
-              <span>{approvalListTitle(m.diff)}</span>
-            </label>
+          <li key={m.id} className={m.id === record.id ? "is-current" : undefined} aria-current={m.id === record.id ? "true" : undefined}>
+            {/* The repair's name, then its switch on the right, as Phoenix's switches sit everywhere. */}
+            <div className="toggle-row" data-help="help.planPick">
+              <div className="toggle-label"><span>{approvalListTitle(m.diff)}</span></div>
+              <label className="toggle-switch">
+                <input type="checkbox" aria-label={approvalListTitle(m.diff)} checked={!leftOut.has(m.id)} disabled={busy} onChange={() => toggle(m.id)} />
+                <span className="toggle-switch-track" />
+              </label>
+            </div>
           </li>
         ))}
       </ul>
-      <div className="phx-review-actions">
-        <ActionButton icon="approveSelected" label={t("approvals.planApprove", { count: localeNumber(ticked.length) })} help="help.planApprove"
-          busy={busy} disabled={members.length === 0}
-          onClick={() => { void a.decidePlan(ticked.map((m) => m.id), members.filter((m) => leftOut.has(m.id)).map((m) => m.id)); }}
-          className="btn btn-sm phx-decision-approve" />
       </div>
-      <StatusRegion>{a.batchResult && <BatchResultMsg result={a.batchResult} onDismiss={a.dismissBatchResult} />}</StatusRegion>
+      </div>
     </section>
   );
 }
+
+/** Approve Selected for a Health plan: runs the ticked requests and rejects the rest. */
+function PlanApprove({ a, record, leftOut }: { a: ApprovalsState; record: ApprovalRecord; leftOut: ReadonlySet<string> }) {
+  const members = a.planOf(record);
+  const busy = a.batchBusy || members.some((m) => a.locked(m));
+  const ticked = members.filter((m) => !leftOut.has(m.id));
+  return (
+    <ActionButton icon="approveSelected" label={t("approvals.planApprove", { count: localeNumber(ticked.length) })} help="help.planApprove"
+      guide="window.review#health-plan" busy={busy} disabled={members.length === 0}
+      onClick={() => { void a.decidePlan(ticked.map((m) => m.id), members.filter((m) => leftOut.has(m.id)).map((m) => m.id)); }}
+      className="btn btn-sm phx-decision-approve" />
+  );
+}
+
+/** Where Review keeps the split between a request and its Health plan, shared by every plan. */
+const REVIEW_SPLIT_ID = "review.planSplit";
 
 export function ReviewWindow() {
   const a = useApprovals();
@@ -333,9 +363,18 @@ export function ReviewWindow() {
   const title = useRef<HTMLHeadingElement | null>(null);
   const r = a?.current;
   const now = useNow(r?.status === "pending");
+  const [leftOut, toggle] = usePlanPicks(r?.plan_id);
+  const split = useSplit({ id: REVIEW_SPLIT_ID, label: t("approvals.planSplitLabel"), help: "help.planSplit" });
   // Deciding removes Approve and Reject, with focus on one of them: focus goes to the request's
   // title, from where the outcome below is the next thing read.
   const decided = r ? `${r.id}:${r.status !== "pending"}` : "";
+  // Cancel or Escape in the reason row brings Approve and Reject back: focus goes to Reject, not to the page.
+  const refocusReject = useRef(false);
+  useLayoutEffect(() => {
+    if (!refocusReject.current || a?.rejecting) return;
+    refocusReject.current = false;
+    decisions.current?.querySelector<HTMLElement>(".phx-decision-reject")?.focus();
+  });
   useLayoutEffect(() => {
     const head = title.current;
     if (!head || !decided.endsWith(":true")) return;
@@ -351,36 +390,16 @@ export function ReviewWindow() {
   const locked = a.locked(r);
   // The summary sentence says what deciding does, which some requests depend on (a recovery, for one).
   const summary = friendlyApprovalSummary(r.diff);
-  return (
-    // Not keyed by the request: stepping updates the head in place, so Previous and Next keep focus.
-    <div className="phx-review">
-      {/* Request Details is closed and reopened from Workspace Options, like any other
-          window; Review has no tools of its own. */}
-      <div className="phx-review-head">
-        {/* Previous and Next step through the list the request was chosen from, as in Log Details. */}
-        <div className="phx-log-details-bar">
-          <h3 ref={title} className="phx-review-title" tabIndex={-1} aria-live="polite">{approvalListTitle(r.diff)}</h3>
-          <div className="phx-log-details-nav" data-guide="window.review#step">
-            <ActionButton icon="previous" label={t("workspace.previousRecord")} help="help.previousRecord" inactive={!a.neighbour(-1)} onClick={() => a.step(-1)} className="btn btn-outline btn-sm" />
-            <ActionButton icon="next" label={t("workspace.nextRecord")} help="help.nextRecord" inactive={!a.neighbour(1)} onClick={() => a.step(1)} className="btn btn-outline btn-sm" />
-          </div>
-        </div>
-        <p className="phx-review-context" data-guide="window.review#context">
-          <ApprovalStatusLabel record={r} claimed={claimed} />
-          <span>{r.access_key_name}</span>
-          {r.oauth_app && <span>{oauthAppLabel(r)}</span>}
-          <span>{pending ? <ExpiresIn record={r} /> : t("approvalSummary.history.resolvedAt", { time: formatDateTime(r.resolved_at || r.created_at) })}</span>
-        </p>
-      </div>
-      <Fragment key={r.id}>
-      {pending && a.planOf(r).length > 1 && <HealthPlan key={r.plan_id} a={a} record={r} />}
-      {pending && (
-        <div ref={decisions} className="phx-review-actions" role="group" aria-label={t("workspace.review")}>
-          {!overdue && <ActionButton icon="check" label={t("approvals.approve")} help="help.approve" guide="window.review#approve" busy={locked || a.rejecting} onClick={() => { void a.approve(); }} className="btn btn-sm phx-decision-approve" />}
-          <ActionButton icon="reject" label={t("approvals.reject")} help="help.reject" guide="window.review#reject" busy={locked} pressed={a.rejecting} onClick={() => a.setRejecting(!a.rejecting)} className="btn btn-sm phx-decision-reject" />
-        </div>
-      )}
-      {pending && a.rejecting && <ReasonRow a={a} locked={locked} decisions={decisions} />}
+  // A waiting request of a Health plan shares Review with the plan.
+  const plan = pending && a.planOf(r).length > 1;
+  // While rejecting, the reason and its Cancel and Confirm Rejection take the place of Approve and Reject.
+  const actions = pending && (a.rejecting ? <ReasonRow a={a} locked={locked} decisions={decisions} onCancel={() => { refocusReject.current = true; }} /> : (
+    <div ref={decisions} className="phx-review-actions" role="group" aria-label={t("workspace.review")}>
+      {!overdue && <ActionButton icon="check" label={t("approvals.approve")} help="help.approve" guide="window.review#approve" busy={locked || a.rejecting} onClick={() => { void a.approve(); }} className="btn btn-sm phx-decision-approve" />}
+      <ActionButton icon="reject" label={t("approvals.reject")} help="help.reject" guide="window.review#reject" busy={locked} pressed={a.rejecting} onClick={() => a.setRejecting(!a.rejecting)} className="btn btn-sm phx-decision-reject" />
+    </div>
+  ));
+  const details = (<>
       {a.decisionError && <ErrorMsg msg={a.decisionError} />}
       {summary.body && <p className="phx-review-body">{summary.body}</p>}
       <div className="phx-review-change" data-guide="window.review#change"><ApprovalChange record={r} /></div>
@@ -393,7 +412,53 @@ export function ReviewWindow() {
           </p>
         )}
       </div>
-      </Fragment>
+  </>);
+  const heading = <h3 ref={title} className="phx-review-title" tabIndex={-1} aria-live="polite">{approvalListTitle(r.diff)}</h3>;
+  // Previous and Next step through the list the request was chosen from, as in Log Details.
+  const nav = (
+    <div className="phx-log-details-nav" data-guide="window.review#step">
+      <ActionButton icon="previous" label={t("workspace.previousRecord")} help="help.previousRecord" inactive={!a.neighbour(-1)} onClick={() => a.step(-1)} className="btn btn-outline btn-sm" />
+      <ActionButton icon="next" label={t("workspace.nextRecord")} help="help.nextRecord" inactive={!a.neighbour(1)} onClick={() => a.step(1)} className="btn btn-outline btn-sm" />
+    </div>
+  );
+  const context = (
+    <p className="phx-review-context" data-guide="window.review#context">
+      <ApprovalStatusLabel record={r} claimed={claimed} />
+      <span>{r.access_key_name}</span>
+      {r.oauth_app && <span>{oauthAppLabel(r)}</span>}
+      <span>{pending ? <ExpiresIn record={r} /> : t("approvalSummary.history.resolvedAt", { time: formatDateTime(r.resolved_at || r.created_at) })}</span>
+    </p>
+  );
+  if (plan) {
+    // A waiting request of a Health plan: the request and its plan side by side on shared rows, so each row of one
+    // column lines up with the other's (title and Previous/Next, status line and plan heading, Approve and Reject
+    // and Approve Selected, the request's text and the plan's), split by a movable divider.
+    return (
+      <div className="phx-review has-plan">
+        <div ref={split.boxRef} style={split.style} className="phx-review-grid">
+          {heading}
+          {nav}
+          {context}
+          {split.divider}
+          <Fragment key={r.id}>
+            <div className="phx-review-acts">{actions}</div>
+            <div className="phx-review-request">{details}</div>
+            <HealthPlan a={a} record={r} leftOut={leftOut} toggle={toggle} />
+          </Fragment>
+        </div>
+      </div>
+    );
+  }
+  return (
+    // Not keyed by the request: stepping updates the head in place, so Previous and Next keep focus.
+    <div className="phx-review">
+      {/* Request Details is closed and reopened from Workspace Options, like any other
+          window; Review has no tools of its own. */}
+      <div className="phx-review-head">
+        <div className="phx-log-details-bar">{heading}{nav}</div>
+        {context}
+      </div>
+      <Fragment key={r.id}>{actions}{details}</Fragment>
     </div>
   );
 }

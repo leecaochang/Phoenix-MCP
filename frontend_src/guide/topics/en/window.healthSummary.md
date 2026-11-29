@@ -1,11 +1,13 @@
 ---
-{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["grant", "consent", "scan"], "sectionKeywords": { "access": ["one hour", "extend", "end", "consent", "re-open"], "scan": ["cancel", "progress", "rescan", "scan failed", "percent", "rate limited"], "results": ["summary", "notable findings", "tiles", "coverage", "what was sent", "sent to the AI model"], "review": ["probably fine", "verdict", "shared cause", "causes behind several findings", "decision model", "reviewing model"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/utils/health_bridge.ts", "frontend_src/components/HealthSubjectIcon.tsx", "frontend_src/utils/brands.ts"] }
+{ "id": "window.healthSummary", "title": "{{label:health.summaryTitle}}", "parent": "workspace.health", "order": 1, "keywords": ["grant", "consent", "scan"], "sectionKeywords": { "access": ["one hour", "extend", "end", "consent", "re-open"], "scan": ["cancel", "progress", "rescan", "scan failed", "percent", "rate limited"], "results": ["summary", "notable findings", "tiles", "coverage", "what was sent", "sent to the AI model"], "language": ["translate", "show original", "written in"], "review": ["probably fine", "verdict", "shared cause", "causes behind several findings", "decision model", "reviewing model"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/utils/health_bridge.ts", "frontend_src/components/HealthSubjectIcon.tsx", "frontend_src/utils/brands.ts", "frontend_src/utils/health_translation.ts", "custom_components/phoenix_mcp/health/translate.py", "custom_components/phoenix_mcp/health/language.py"] }
 ---
 This window shows your Health access, the scan, and a short summary of what the last scan found.
 
 ## Health access {#access}
 
-The Health agent needs Health access to read the home and propose fixes. When your access is off, **{{label:health.scanStart}}** and **{{label:health.toolAsk}}** first ask you to start it with **{{label:health.consentAgree}}**.
+The Health agent needs Health access to read the home and propose fixes. Before every scan, a dialog shows what Health access allows. The scan starts only when you select **{{label:health.scanStart}}**, and that also starts Health access if it is off.
+
+If Health access is off, **{{label:health.toolAsk}}** first asks you to start it with **{{label:health.consentAgree}}**.
 
 The agent can fix only findings of the current scan, using each finding's own fix, and every fix waits for your approval.
 
@@ -62,3 +64,11 @@ When one cause explains several findings, the model names it under {{label:healt
 If Phoenix can't read the Health model's review, the [decision provider](guide:window.settingsProviders#decision-provider) gives verdicts without reasons for up to 30 findings, the most severe first. If there's no decision provider either, the scan's rules alone rank the findings, and the window says so.
 
 The review also reports automations that work against or repeat each other. They appear as [{{label:health.sectionControl}} findings](guide:topic.healthChecks#control-paths). If Phoenix can't read the model's answer, {{label:health.coverage}} shows {{label:health.sectionControl}} as {{label:health.coverageSkipped}}.
+
+## Language {#language}
+
+The Health model writes the review's reasons, causes, and summary in the language the panel shows when the scan starts. If you later show the panel in another language, this window says which language the review is in. To read the review in the panel's language, select **Translate into**.
+
+Translating needs Health access and sends the text to the Health model in a few requests. Phoenix checks that each translated note keeps the original's numbers, entity IDs, and item names. A note that fails the check stays in the language it was written in, and the window says how many notes failed.
+
+Until the next scan, everyone who reads the review in the translated language sees the same translation. Select **{{label:health.showOriginal}}** to show the text as written, and select it again to show the translation.

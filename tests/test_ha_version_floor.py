@@ -79,6 +79,9 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
     },
     "homeassistant.components.frontend": {
         # Present in the 2026.7.0 floor stack (HassKey since 2024.6.0).
+        "DATA_EXTRA_JS_URL_ES5": "0.0.0",
+        "DATA_EXTRA_MODULE_URL": "0.0.0",
+        "DATA_PANELS": "0.0.0",
         "DATA_THEMES": "0.0.0",
         "add_extra_js_url": "0.0.0",
         "async_register_built_in_panel": "0.0.0",

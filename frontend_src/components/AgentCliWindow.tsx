@@ -18,7 +18,7 @@ import { approvalStatusLabel, effortLevelLabel, modelLabel } from "../utils";
 import { clearReasonDraft, getReasonDraft } from "../utils/approval_reason_draft";
 import { localizedApprovalReason } from "../utils/approval_reason";
 import { chatNoticeText, failureDetailText } from "../utils/chat_notice";
-import { localizedExecutorError } from "../utils/approval_text";
+import { approvalListTitle, localizedExecutorError } from "../utils/approval_text";
 import { subscribeApprovalEvents } from "../utils/approval_events";
 import {
   AGENTCHAT_REVIEW_CLOSED_EVENT,
@@ -71,6 +71,10 @@ const COMPOSER_MAX_ROWS = 6;
 
 // How often a streaming reply is drawn: each draw parses all of its text so far.
 const LIVE_FRAME_MS = 50;
+
+// Model-facing, so English as every tool result is: the Health plan fixes the agent queued without waiting,
+// once the operator decided them.
+const PLAN_OUTCOME_INTRO = "The operator decided the Health plan fixes you queued after your turn ended. Each one's outcome, as its tool result:";
 
 // How far above the end of the transcript still counts as being at its end.
 const FOLLOW_SLOP_PX = 8;
@@ -1400,6 +1404,15 @@ export function AgentCliWindow({
     notice(message);
     announce(message);
   }, [announce, clearHistory, notice, setHealth, setHealthUnchecked]);
+  // Leaving drops the conversation that queued the fixes still waiting, so no agent would hear how
+  // they were decided. They are cancelled, as ending Health access cancels them; the access keeps running.
+  const leaveHealthByChoice = useCallback(() => {
+    const waiting = [...new Set([...liveRef.current, ...turnsRef.current.flatMap((turn) => turn.entries)]
+      .flatMap((e) => (e.kind === "approval" && e.status === "pending" && !e.checking ? [e.approvalId] : [])))];
+    leaveHealth(waiting.length ? tn("agentchat.healthLeftCancelled", waiting.length) : t("agentchat.healthLeft"));
+    // Cancelling one already decided elsewhere changes nothing, so every one is tried.
+    for (const id of waiting) void api.cancelApproval(id).catch(() => undefined);
+  }, [leaveHealth]);
   // An answer that arrives after the window closed must not write the stored conversation.
   const mounted = useRef(true);
   useEffect(() => {
@@ -1602,11 +1615,13 @@ export function AgentCliWindow({
   useEffect(() => (sending ? announceRunningTurn(persistenceOwner) : undefined), [sending, persistenceOwner]);
   useEffect(() => watchOtherTabTurn(setOtherTabTurn), [persistenceOwner]);
 
-  // One turn: either a new user message (mode "user") or a resume of a turn
+  // One turn: either a new user message (mode "user"), a resume of a turn
   // that paused at the round-cap checkpoint (mode "continue", no new user
-  // message; the model continues from the existing conversation).
+  // message; the model continues from the existing conversation), or a note the
+  // model reads as the operator's message but the transcript doesn't show (mode
+  // "note": the outcome of Health plan fixes, whose cards already say it).
   const runTurn = useCallback(async (
-    mode: "user" | "continue",
+    mode: "user" | "continue" | "note",
     text: string,
     memoryOverride?: unknown[],
     images: ChatAttachment[] = [],
@@ -1619,7 +1634,7 @@ export function AgentCliWindow({
     setConnectionOpen(false);
     setPendingContinue(null);
     cancelledRef.current = false;
-    lastQueryRef.current = mode === "continue" ? "" : text;
+    lastQueryRef.current = mode === "user" ? text : "";
     lastAttachmentsRef.current = images;
     // Home Companion keeps no conversation. In Health mode the turn runs as the Health access, which
     // keeps one whatever key the chat has selected underneath.
@@ -1635,7 +1650,7 @@ export function AgentCliWindow({
       : { input: usageRef.current.input, output: usageRef.current.output };
     turnSawUsageRef.current = false;
     setLiveStatus(null);
-    updateLive(mode === "continue" ? [] : [{
+    updateLive(mode !== "user" ? [] : [{
       kind: "user", text, ts: Date.now(),
       ...(images.length ? { images: images.map((image) => ({ name: image.name, dataUrl: image.dataUrl })) } : {}),
     }]);
@@ -2196,14 +2211,19 @@ export function AgentCliWindow({
   useEffect(() => {
     if (sending || healthUnchecked || !planOutcomes.current.length) return undefined;
     // A moment's wait gathers the fixes decided together, such as a whole plan rejected at once.
-    const timer = setTimeout(() => {
+    const timer = setTimeout(() => { void (async () => {
       if (healthBusy.current) return;
       const outcomes = planOutcomes.current.splice(0);
       if (!outcomes.length || !healthRef.current) return;
-      const items = outcomes.map((item) => t(item.status === "approved" ? "agentchat.planApproved" : "agentchat.planRejected",
-        { tool: item.toolName })).join(t("common.listSeparator"));
-      void runTurn("user", t("agentchat.planOutcome", { items }));
-    }, PLAN_OUTCOME_GATHER_MS);
+      // The agent hears each fix's outcome in the words a turn that waited would have got as the tool's
+      // result (the server's agent_outcome: an approval's result, or a rejection with its reason), so it
+      // answers as it would after any decision. Its cards already show the outcome: no bubble is added.
+      const lines = await Promise.all(outcomes.map((item) => Promise.resolve().then(() => api.getApproval(item.approvalId))
+        .then((record) => `- ${approvalListTitle(record.diff) || item.toolName} (${item.toolName}): ${record.agent_outcome || item.status}`)
+        .catch(() => `- ${item.toolName}: ${item.status}`)));
+      if (healthBusy.current || !healthRef.current) return;
+      void runTurn("note", `${PLAN_OUTCOME_INTRO}\n${lines.join("\n")}`);
+    })(); }, PLAN_OUTCOME_GATHER_MS);
     return () => clearTimeout(timer);
   }, [sending, healthUnchecked, planOutcomeNonce, runTurn]);
   // Home Assistant restarting cancels the approvals it was still holding, so a
@@ -2695,7 +2715,7 @@ export function AgentCliWindow({
                 )}
               {health && (
                 <ActionButton icon="leave" label={t("agentchat.healthLeave")} help="agentchat.healthLeaveHelp"
-                  className="btn btn-outline btn-sm agentcli-health-leave" onClick={() => leaveHealth(t("agentchat.healthLeft"))} />
+                  className="btn btn-outline btn-sm agentcli-health-leave" onClick={leaveHealthByChoice} />
               )}
             </div>
             {/* Kept mounted while closed, so the selections stay in place for the rest of the window. */}
@@ -2797,8 +2817,8 @@ export function AgentCliWindow({
               <span className="agentcli-continue-text">
                 {tn("agentchat.pausedAfter", pendingContinue)}
               </span>
-              <button className="btn btn-primary btn-sm" onClick={continueTurn}>{t("agentchat.continue")}</button>
-              <button className="btn btn-sm" onClick={() => setPendingContinue(null)}>{t("agentchat.stop")}</button>
+              <button className="btn btn-primary btn-sm" onClick={continueTurn}><Icon name="check" size={14} />{t("agentchat.continue")}</button>
+              <button className="btn btn-sm" onClick={() => setPendingContinue(null)}><Icon name="stop" size={14} />{t("agentchat.stop")}</button>
             </div>
           )}</StatusRegion>
 
@@ -3181,7 +3201,7 @@ const ChatItem = React.memo(function ChatItem({
           <div>{tRich("agentchat.approvalNeeded", { code: (c) => <code>{c}</code> }, { name: entry.toolName })}</div>
           {entry.status === "pending" && !entry.checking ? (
             <div className="agentcli-approval-actions">
-              <button className="btn btn-outline btn-sm" disabled={away} onClick={() => onReview(entry.approvalId)}>{t("agentchat.review")}</button>
+              <button className="btn btn-outline btn-sm" disabled={away} onClick={() => onReview(entry.approvalId)}><Icon name="approvals" size={14} />{t("agentchat.review")}</button>
               <button className="btn btn-sm agentcli-approve" disabled={away} onClick={() => onResolve(entry.approvalId, true)}>
                 <Icon name="check" size={14} />{t("agentchat.approve")}
               </button>

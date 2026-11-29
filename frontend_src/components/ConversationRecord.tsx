@@ -13,6 +13,7 @@ import { localeDateTime, localeNumber } from "../i18n/format";
 import { chatNoticeText } from "../utils/chat_notice";
 import { Icon, type IconName } from "../ui/Icon";
 import { CopyButton } from "../ui/CopyButton";
+import { ActionButton } from "../ui/ActionButton";
 
 const LABEL_KEYS: Record<string, Record<string, string>> = {
   "source": {
@@ -306,7 +307,7 @@ export function EntryDetail({ id, revision, accessKeyNames }: { id: string; revi
       .catch(() => { if (active) setError(t("conversations.detailFailed")); });
     return () => { active = false; };
   }, [id, revision, retry]);
-  if (error) return <div role="alert">{error} <button className="btn btn-text" data-help="help.retryEntry" onClick={() => setRetry(n => n + 1)}>{t("conversations.retry")}</button></div>;
+  if (error) return <div role="alert">{error} <ActionButton icon="refresh" label={t("conversations.retry")} className="btn btn-text" help="help.retryEntry" onClick={() => setRetry(n => n + 1)} /></div>;
   if (!entry) return <p role="status" data-loading="">{t("common.loading")}</p>;
   const finalTextIndex = entry.events.reduce((last, event, index) => event.kind === "assistant_text" && event.payload === entry.response ? index : last, -1);
   const accessKeyName = accessKeyNames[String(entry.metadata.access_key_id ?? "")] ?? entry.metadata.access_key_name;
@@ -354,6 +355,6 @@ export function ConversationDetail({ entry, accessKeyNames }: { entry: Conversat
       <div className="conversation-turn-heading"><time dateTime={turn.started_at}>{localeDateTime(turn.started_at)}</time><span className={`conversation-signal-${outcomeSignal(rowStatus(turn))}`}>{label("outcome", rowStatus(turn))}</span></div>
       <EntryDetail id={turn.id} revision={turn.updated_at} accessKeyNames={accessKeyNames} />
     </section>)}
-    {visible < turns.length && <button className="btn btn-ghost" data-help="help.loadMoreTurns" onClick={() => setVisible(n => n + 25)}>{t("common.loadMore")}</button>}
+    {visible < turns.length && <ActionButton icon="loadMore" label={t("common.loadMore")} className="btn btn-ghost" help="help.loadMoreTurns" onClick={() => setVisible(n => n + 25)} />}
   </div>;
 }

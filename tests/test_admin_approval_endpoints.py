@@ -302,6 +302,21 @@ class TestApprovalReject:
         assert out["closure_reason"] == "not_safe"
 
     @pytest.mark.asyncio
+    async def test_a_decided_request_says_what_its_agent_hears(self):
+        """A rejection reads back with the words a waiting turn's tool result carries, reason included, for
+        Agent Chat to pass on to a Health plan's agent; a pending one has none yet."""
+        _make_store(pending=[_make_pending("appr_a")])
+        pending = json.loads((await _Route(APPROVAL).get(_make_admin_request(), approval_id="appr_a")).text)
+        assert "agent_outcome" not in pending
+        with patch("homeassistant.components.persistent_notification.async_dismiss"):
+            await _Route(REJECT).post(_make_admin_request(body=json.dumps({"reason": "keep it for now"}).encode()),
+                                      approval_id="appr_a")
+        out = json.loads((await _Route(APPROVAL).get(_make_admin_request(), approval_id="appr_a")).text)
+        heard = json.loads(out["agent_outcome"])
+        assert heard["status"] == "rejected"
+        assert heard["message"].startswith("This action was not applied (it was rejected). Reason: keep it for now.")
+
+    @pytest.mark.asyncio
     async def test_reject_without_body(self):
         _make_store(pending=[_make_pending("appr_a")])
         view = _Route(REJECT)

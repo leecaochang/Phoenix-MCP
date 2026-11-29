@@ -53,7 +53,15 @@ describe("Health plan in Review", () => {
     expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([true, true]);
     expect(plan).not.toHaveTextContent("Edit ccc");
     fireEvent.click(boxes[1]);
-    fireEvent.click(within(plan).getByRole("button", { name: "Approve Selected (1)" }));
+    // The plan's heading, then Approve Selected, then its list: each on the shared row of the request's status line,
+    // its Approve and Reject, and its text. The request and the plan sit side by side with a divider between them.
+    const approveSelected = within(plan).getByRole("button", { name: "Approve Selected (1)" });
+    expect(within(plan).getByRole("heading").compareDocumentPosition(approveSelected) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(approveSelected.compareDocumentPosition(boxes[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(reviewWindow().querySelector(".phx-review-grid > .phx-review-acts")).toContainElement(
+      within(reviewWindow()).getByRole("button", { name: "Approve" }));
+    expect(within(reviewWindow()).getByRole("separator", { name: "Request and Health plan divider" })).toHaveAttribute("data-help", "help.planSplit");
+    fireEvent.click(approveSelected);
     await waitFor(() => expect(api.rejectApproval).toHaveBeenCalledWith("bb", { reason: "Left out of the Health plan." }));
     expect(api.batchApproveApprovals).toHaveBeenCalledWith(["a"], true);
   });
@@ -67,7 +75,7 @@ describe("Health plan in Review", () => {
     });
     await open([record("a", { plan_id: "plan_1" }), record("bb", { plan_id: "plan_1" })]);
     const plan = within(reviewWindow()).getByRole("region", { name: "Health plan: 2 fixes" });
-    fireEvent.click(within(plan).getByRole("button", { name: "Approve Selected (2)" }));
+    fireEvent.click(within(reviewWindow()).getByRole("button", { name: "Approve Selected (2)" }));
     await waitFor(() => expect(plan).toHaveTextContent("Didn't apply: 1."));
     expect(api.batchApproveApprovals).toHaveBeenCalledWith(["a", "bb"], true);
     expect(api.rejectApproval).not.toHaveBeenCalled();

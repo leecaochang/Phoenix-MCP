@@ -525,6 +525,23 @@ def _resolved_result(status: str, applied_result: dict | None, approval: Any = N
     })}]}
 
 
+# Most of one decided outcome a later message carries to the agent; the rest is cut.
+AGENT_OUTCOME_MAX_CHARS = 8000
+
+
+def agent_outcome_text(approval: Any) -> str | None:
+    """What an agent hears once this approval is decided, as one text: the same words as the tool
+    result an interactive turn gets (`_resolved_result`), or None while it is still pending."""
+    status = getattr(approval, "status", None)
+    if status not in (STATUS_APPROVED, STATUS_FAILED, STATUS_REJECTED, STATUS_CANCELLED):
+        return None
+    applied = getattr(approval, "result", None) if status == STATUS_APPROVED else None
+    result = _resolved_result(status, applied if isinstance(applied, dict) else None, approval)
+    text = "\n".join(str(item.get("text") or "") for item in result.get("content") or []
+                     if isinstance(item, dict) and item.get("type") == "text")
+    return text[:AGENT_OUTCOME_MAX_CHARS] or None
+
+
 async def _dispatch_with_progress(emit: Any, tool_id: Any, coro: Any) -> Any:
     """Run one tool call, relaying what it reports through the progress bus as it runs.
 

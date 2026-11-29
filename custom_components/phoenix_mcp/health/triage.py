@@ -38,6 +38,8 @@ from ..recorder_queries import local_iso
 from ..redaction import mask_addresses_in, redact_secrets_in_text
 from ..routing.decision_provider import DecisionProvider, _evaluate_guarded
 from ..routing.decision_types import confident_choice
+from .findings import model_params
+from .language import write_in
 from .model import HealthModelError, decision_guard, review_turn, stop_on_failure
 from .store import SECURITY_SECTIONS
 
@@ -215,7 +217,7 @@ def _row(hass: HomeAssistant, finding: dict[str, Any], row_id: str, outside: boo
     for key in ("area", "since"):
         if finding.get(key):
             row[key] = _scrub(finding[key])
-    params = {key: value for key, value in (finding.get("params") or {}).items()
+    params = {key: value for key, value in model_params(finding.get("params") or {}).items()
               if isinstance(value, (int, float, str, bool))}
     if params:
         row["params"] = _scrub(params)
@@ -543,11 +545,12 @@ async def triage_with_model(hass: HomeAssistant, data: Any, key: HealthGrantKey,
         return False
     provider = build_provider(cfg)
     session = async_get_clientsession(hass)
+    system = TRIAGE_SYSTEM + write_in(scan) + UNTRUSTED_TOOL_DATA
 
     async def judge(payload: dict[str, Any], ids: dict[str, list[str]]) -> Any:
         turn = await review_turn(lambda: _run_headless_turn(
             hass, data, key, provider, session, "",
-            system=TRIAGE_SYSTEM + UNTRUSTED_TOOL_DATA, seed=json.dumps(payload, ensure_ascii=False, default=str),
+            system=system, seed=json.dumps(payload, ensure_ascii=False, default=str),
             client_ip=HEALTH_CLIENT_IP, max_iterations=1, routing_surface="chat",
             routing_language=hass.config.language, response_only=True, closing_note=False,
             turn_seconds=_headless_call_seconds(provider),

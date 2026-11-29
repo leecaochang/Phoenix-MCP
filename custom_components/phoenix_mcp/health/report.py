@@ -10,6 +10,7 @@ from datetime import datetime
 from typing import Any
 
 from ..time_text import parse_datetime
+from .language import scan_language
 from .store import HealthStore
 from .triage import effective
 
@@ -64,10 +65,13 @@ def build_report(store: HealthStore, now: datetime) -> dict[str, Any]:
             high += 1
         findings.append(row)
     now_refs = {item.get("ref") for item in scan.get("findings", [])}
-    resolved = [{"ref": ref, "section": item.get("section"), "name": item.get("name"), "problem": item.get("problem")}
+    # A resolved finding by the name the panel showed for it, which a repair or notice keeps whole.
+    resolved = [{"ref": ref, "section": item.get("section"), "name": (item.get("panel") or {}).get("name") or item.get("name"),
+                 "problem": item.get("problem")}
                 for ref, item in before.items() if item.get("section") in both and ref not in now_refs]
     header = {key: scan.get(key) for key in ("id", "started_at", "finished_at", "started_by", "cancelled",
                                               "coverage", "excluded", "triage", "control_review")}
+    header["language"] = scan_language(scan)
     summary = scan.get("summary")
     return {"scan": header, "summary": summary, "findings": findings, "resolved": resolved, "high": high,
             "failure": store.failure, "settings": store.settings.to_dict()}

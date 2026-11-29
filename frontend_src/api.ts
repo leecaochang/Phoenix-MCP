@@ -1,7 +1,7 @@
 import type { CompanionDomains } from "./utils/companion_reach";
 import type {
   AttentionItem,
-  HealthExclusions, HealthGrant, HealthPlaces, HealthReport, HealthScanProgress, HealthSeries, HealthSettings, HealthUpdateNotes,
+  HealthExclusions, HealthGrant, HealthPlaces, HealthReport, HealthScanProgress, HealthSeries, HealthSettings, HealthTranslation, HealthUpdateNotes,
   ConversationEntry, ConversationListResponse,
   CommandRoutePreview,
   RoutingStatisticsResponse,
@@ -464,8 +464,14 @@ export const api = {
   startHealthGrant: () => req<HealthGrant>("POST", "/health/grant", {}),
   changeHealthGrant: (action: "extend" | "end") => req<HealthGrant>("PATCH", "/health/grant", { action }),
   getHealthScan: () => req<{ running: boolean; progress: HealthScanProgress | null }>("GET", "/health/scan"),
+  // The review models write in the language the panel shows now.
   startHealthScan: (instanceId?: string, model?: string) =>
-    req<{ running: boolean; progress: HealthScanProgress }>("POST", "/health/scan", { instance_id: instanceId ?? "", model: model ?? "" }),
+    req<{ running: boolean; progress: HealthScanProgress }>("POST", "/health/scan",
+      { instance_id: instanceId ?? "", model: model ?? "", language: displayedLanguage() }),
+  /** Translate the last scan's model-written text into the language the panel shows, once. */
+  translateHealth: (instanceId?: string, model?: string) =>
+    req<{ language: string; translation: HealthTranslation | null }>("POST", "/health/translate",
+      { instance_id: instanceId ?? "", model: model ?? "", language: displayedLanguage() }),
   cancelHealthScan: () => req<{ cancelled: boolean }>("DELETE", "/health/scan"),
   /** Forget every scan result for all administrators; ignored findings and settings stay. */
   clearHealthResults: () => req<{ cleared: boolean }>("DELETE", "/health/report"),

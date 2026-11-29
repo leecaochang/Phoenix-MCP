@@ -54,7 +54,7 @@ describe("compiling topics", () => {
   });
 
   it("refuses a label whose English text has a placeholder, which the Guide would show as typed", () => {
-    const english: Record<string, string> = { "a.plain": "Remove all", "a.counted": "Remove all {count}" };
+    const english: Record<string, string> = { "a.plain": "Remove All", "a.counted": "Remove All {count}" };
     const { problems } = compileGuide("en", [
       { file: "a.md", source: file("workspace.logs", "Select {{label:a.plain}} or {{label:a.counted}}.") },
     ], (key) => key in english, () => true, (key) => english[key]);

@@ -23,6 +23,7 @@ from ..llm.accounts import _get_secret_store
 from ..llm.factory import build_provider
 from .model import review_turn, stop_on_failure
 from .store import SECURITY_SECTIONS
+from .language import write_in
 from .triage import _json_object, _reason, effective
 
 _EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
@@ -155,7 +156,7 @@ async def summarize(hass: HomeAssistant, data: Any, key: HealthGrantKey, instanc
     provider = build_provider(cfg)
     turn = await review_turn(lambda: _run_headless_turn(
         hass, data, key, provider, async_get_clientsession(hass), "",
-        system=SUMMARY_SYSTEM + UNTRUSTED_TOOL_DATA, seed=seed, client_ip=HEALTH_CLIENT_IP,
+        system=SUMMARY_SYSTEM + write_in(scan) + UNTRUSTED_TOOL_DATA, seed=seed, client_ip=HEALTH_CLIENT_IP,
         max_iterations=1, routing_surface="chat", routing_language=hass.config.language,
         response_only=True, closing_note=False, turn_seconds=_headless_call_seconds(provider),
     ))

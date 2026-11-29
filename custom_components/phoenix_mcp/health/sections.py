@@ -32,6 +32,8 @@ from ..const import (
     HEALTH_HEAVY_ENTITY_MEGABYTES, HEALTH_HEAVY_ENTITY_PERCENT, HEALTH_SLOW_START_MAX,
     HEALTH_SLOW_START_MEDIUM_SECONDS, HEALTH_SLOW_START_SECONDS,
 )
+from ..fault_log import read_fault_snapshot
+from ..log_read import raw_log_messages
 from ..policy_engine import device_config_entry_ids
 from ..recorder_queries import (
     count_state_rows, oldest_stored_state, read_all_statistic_issues, read_statistic_metadata,
@@ -83,6 +85,10 @@ _WEEK = timedelta(days=7)
 # The crashing thread's frames, most recent first, up to the line that closes the thread's block.
 _CRASH_THREAD = re.compile(r"(?m)^Current thread [^\n]*\n((?:[ \t]+[^\n]*\n?)+)")
 _CRASH_FRAMES = 20
+# A crash dump starts with its error line, as the fault log writes it.
+_DUMP_HEADER = re.compile(r"(?m)^(?:Fatal Python error: [^\n]+|Timeout \([^\n]+\)!)$")
+# The log buckets the logs section reads, newest first.
+_LOG_LIMIT = 50
 # Other readings of a device that reports a problem: what the report itself cannot say.
 _PROBLEM_READINGS = 12
 
@@ -767,12 +773,15 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
         placeholders = {key: _safe_repair_text(value, ctx.key, ctx.hass)
                         for key, value in (issue.translation_placeholders or {}).items()}
         title, description = issue_text(strings, issue.domain, issue.translation_key, placeholders)
+        whole_title, whole_description = issue_text(strings, issue.domain, issue.translation_key,
+                                                    issue.translation_placeholders or {}, bounded=False)
         finding = Finding(
             "repairs", "repair_open", severity, "repair", f"{issue.domain}.{issue.issue_id}",
             title or f"{issue.domain}: {issue.translation_key or issue.issue_id}",
             params={"domain": issue.domain, "translation_key": issue.translation_key, "placeholders": placeholders},
             evidence={"description": description} if description else {},
             since=issue.created.isoformat() if issue.created else None,
+            panel={key: value for key, value in (("name", whole_title), ("description", whole_description)) if value},
         )
         if issue.created:
             finding.params["hours"] = _hours(ctx.now - issue.created)
@@ -1249,7 +1258,7 @@ def _integration_of(logger: str) -> str:
 
 async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -> list[Finding]:
     """Log hotspots grouped by integration, plus a recorded crash."""
-    body = await call("get_logs", {"limit": 50})
+    body = await call("get_logs", {"limit": _LOG_LIMIT})
     grouped: dict[str, dict[str, Any]] = {}
     events: list[dict[str, Any]] = []
     for bucket in body.get("entries", body.get("items", [])) or []:
@@ -1285,14 +1294,53 @@ async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -
             evidence={"samples": group["samples"]}, manual="open_in_ha",
         ))
     ctx.shared["log_events"] = events
+    # The same lines unscrubbed, for the administrator's panel only: paired with the scrubbed samples one for one,
+    # and kept only where they pair up, so a line never shows beside another's place.
+    whole = _whole_samples(ctx.hass, _LOG_LIMIT)
+    for finding in findings:
+        _keep_whole(finding, "samples", whole.get(finding.object_id))
     # An integration that started slowly carries its own log lines, for the reviewer to say why.
     for integration, slow in ctx.shared.get("slow_starts", {}).items():
         if (logged := grouped.get(integration)) is not None and logged["samples"]:
             slow.evidence["samples"] = logged["samples"]
+            _keep_whole(slow, "samples", whole.get(integration))
     fault = await call("get_logs", {"source": "fault_log", "limit": 1})
     if fault.get("crash_recorded"):
-        findings.append(_crash(ctx, fault))
+        crash = _crash(ctx, fault)
+        snapshot = await ctx.hass.async_add_executor_job(read_fault_snapshot, ctx.hass.config.config_dir)
+        _keep_whole(crash, "frames", _crash_frames(_newest_dump(snapshot.text)))
+        findings.append(crash)
     return findings
+
+
+def _whole_samples(hass: HomeAssistant, limit: int) -> dict[str, list[str]]:
+    """Each integration's first log lines unscrubbed, grouped as the logs section groups the scrubbed ones."""
+    out: dict[str, list[str]] = {}
+    for logger, message in raw_log_messages(hass, limit):
+        samples = out.setdefault(_integration_of(logger), [])
+        if len(samples) < 3:
+            samples.append(_excerpt(message, 300))
+    return out
+
+
+def _keep_whole(finding: Finding, key: str, whole: list[str] | None) -> None:
+    """Keep an evidence list's unscrubbed lines in the finding's panel copy, when they pair with the stored ones."""
+    stored = finding.evidence.get(key)
+    if not whole or not isinstance(stored, list) or len(whole) != len(stored) or whole == stored:
+        return
+    finding.panel.setdefault("evidence", {})[key] = whole
+
+
+def _newest_dump(text: str) -> str:
+    """The last crash dump in the fault log, where the newest is written."""
+    starts = [match.start() for match in _DUMP_HEADER.finditer(text)]
+    return text[starts[-1]:] if starts else ""
+
+
+def _crash_frames(dump: str) -> list[str]:
+    """The crashing thread's frames, as ``_crash`` takes them from the scrubbed dump."""
+    current = _CRASH_THREAD.search(dump)
+    return [line.strip() for line in (current.group(1).splitlines() if current else []) if line.strip()][:_CRASH_FRAMES]
 
 
 def _crash(ctx: ScanContext, fault: dict[str, Any]) -> Finding:
@@ -1301,8 +1349,7 @@ def _crash(ctx: ScanContext, fault: dict[str, Any]) -> Finding:
     text = str(entries[0].get("text") or "") if entries and isinstance(entries[0], dict) else ""
     header = text.split("\n", 1)[0].strip()
     error = header.removeprefix("Fatal Python error:").strip() if header.startswith("Fatal Python error:") else header
-    current = _CRASH_THREAD.search(text)
-    frames = [line.strip() for line in (current.group(1).splitlines() if current else []) if line.strip()][:_CRASH_FRAMES]
+    frames = _crash_frames(text)
     params: dict[str, Any] = {"error": _excerpt(error, 120) if error else None, "count": int(fault.get("total") or 1)}
     written = parse_datetime(str((fault.get("source") or {}).get("written") or ""))
     if written is not None:

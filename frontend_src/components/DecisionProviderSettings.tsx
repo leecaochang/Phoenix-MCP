@@ -222,21 +222,21 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
         </div>
         {error && <p className="banner banner-error" role="alert">{error}</p>}
         <div className="agentcli-settings-form-actions">
+          <ActionButton icon="undo" label={t("settings.cancel")} className="btn btn-outline btn-sm" busy={saving || busy} help="settings.cancelModelHelp"
+            onClick={() => { setEditing(null); setError(""); }} />
           <ActionButton icon="save" label={t("common.save")} className="btn btn-outline btn-sm"
             busy={saving || busy} disabled={!modelDraft || modelDraft === account.model || !models[account.id]?.includes(modelDraft)} help="routing.saveModelHelp"
             onClick={() => void changeModel(account.id, modelDraft)} />
-          <ActionButton icon="undo" label={t("settings.cancel")} className="btn btn-outline btn-sm" busy={saving || busy} help="settings.cancelModelHelp"
-            onClick={() => { setEditing(null); setError(""); }} />
         </div>
       </div> : <div className="phx-window-actions agentcli-account-actions">
         <ActionButton icon="edit" label={t("settings.accountChangeModel")} className="btn btn-outline btn-sm" busy={saving || busy} help="routing.changeModelHelp"
           onClick={() => { setConfirmRemove(null); void editModel(account); }} />
         {/* Remove asks in place, as elsewhere in Phoenix; what it does reads in Help. */}
         {confirmRemove === account.id ? <span className="row-actions" ref={askBox}>
-          <ActionButton icon="delete" label={t("settings.agentcliConfirmRemove", { name: accountName(account) })} className="btn btn-danger btn-sm"
-            helpText={t("routing.removeAccountHelp", { name: accountName(account) })} busy={saving || busy} onClick={() => void remove(account.id)} />
           <ActionButton icon="undo" label={t("settings.cancel")} className="btn btn-outline btn-sm" busy={saving || busy} help="help.cancelAction"
             onClick={() => setConfirmRemove(null)} />
+          <ActionButton icon="delete" label={t("settings.agentcliConfirmRemove", { name: accountName(account) })} className="btn btn-danger btn-sm"
+            helpText={t("routing.removeAccountHelp", { name: accountName(account) })} busy={saving || busy} onClick={() => void remove(account.id)} />
         </span> : <ActionButton icon="delete" label={t("settings.agentcliRemoveAccount", { name: accountName(account) })} className="btn btn-outline btn-sm phx-action-danger"
           helpText={t("routing.removeAccountHelp", { name: accountName(account) })} busy={saving || busy}
           onClick={() => { setConfirmRemove(account.id); setError(""); }} />}

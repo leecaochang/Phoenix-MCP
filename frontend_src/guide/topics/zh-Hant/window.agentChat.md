@@ -102,15 +102,15 @@
 
 健康模式下，連線列會顯示 {{label:agentchat.healthCheckup}}，以及智慧體使用的帳戶和模型。如果你在連線欄位中變更帳戶或模型，[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) 設定也會隨之變更。
 
-要返回一般聊天、使用你自己的模型並重新選擇存取金鑰，請選擇 **{{label:agentchat.healthLeave}}**。離開會開始新的對話，但你的健康檢查存取仍會繼續有效。
+完成健康檢查後，請選擇 **{{label:agentchat.healthLeave}}**。聊天會回到它自己的存取金鑰、帳戶和模型，並開始新的對話。Phoenix 會取消仍在等待你決定的修復，因為已沒有智慧體能回應你的決定。離開不會結束你的健康檢查存取。
 
-在健康檢查存取有效期間重新載入頁面，聊天會保持健康模式和原來的對話。存取結束或被取代後，聊天會返回一般模式並開始新的對話。
+在你離開或健康檢查存取結束之前重新載入頁面，聊天會保持健康模式和原來的對話。存取結束或被取代後，聊天會返回一般模式並開始新的對話。
 
 重新載入頁面後，或其他分頁做出變更後，{{label:agentchat.title}} 會先核對你的存取以及健康檢查帳戶和模型，然後才傳送內容。如果無法核對，它會保留對話，並告訴你什麼都沒有傳送。
 
 在健康模式下，代理會用平實的語言說明。它使用{{label:settings.styleDirect}}風格和{{label:settings.detailBalanced}}詳細程度，不受你在 [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style) 中的選擇影響。
 
-在健康模式下，代理不會等待大多數修復。它把一次回答中提出的修復一起排隊，組成[一個計畫](guide:window.review#health-plan)。聊天停止後，它們仍在{{label:shell.tabApprovals}}中等待。不會加入計畫的修復（例如韌體更新），與其他[聊天中的核准](guide:#approvals)運作方式相同。
+在健康模式下，代理不會等待大多數修復。它把一次回答中提出的修復一起排隊，組成[一個計畫](guide:window.review#health-plan)。它們會在{{label:shell.tabApprovals}}中等待，直到你作出決定或離開健康模式。不會加入計畫的修復（例如韌體更新），與其他[聊天中的核准](guide:#approvals)運作方式相同。
 
 你核准或拒絕已排隊的修復後，智慧體會在聊天中回覆你的決定。
 

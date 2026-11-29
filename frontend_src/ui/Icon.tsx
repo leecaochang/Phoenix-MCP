@@ -10,7 +10,7 @@ import {
   PanelBottomClose, PanelBottomOpen, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, PanelTopClose, PanelTopOpen, PanelsTopLeft, Paperclip, Pencil, PictureInPicture2, Plus, RotateCw, Rows2, Save, ScrollText, Search, SearchCheck,
   Settings, Shield, Timer, TimerOff, StepBack, StepForward, SquareArrowDownLeft, SquareArrowOutUpRight, Square, Star, Trash2, TriangleAlert, Upload,
   WandSparkles, X, Sun, MonitorCog, MoonStar, HeartPulse, EyeOff, ExternalLink,
-  Workflow, DatabaseBackup, Cpu, Puzzle, CircleDot, Wrench, LogIn,
+  Workflow, DatabaseBackup, Cpu, Puzzle, CircleDot, Wrench, LogIn, Languages, TextQuote,
 } from "lucide-react";
 
 // Named imports only, so each bundle carries just the glyphs it draws. Names
@@ -18,6 +18,8 @@ import {
 // place. Entity and device icons supplied by Home Assistant are not drawn here.
 const ICONS = {
   refresh: RotateCw,
+  translate: Languages,
+  original: TextQuote,
   timer: Timer,
   timerOff: TimerOff,
   export: Upload,

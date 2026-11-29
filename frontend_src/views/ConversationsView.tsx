@@ -230,7 +230,7 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
       {partialSort && <span className="conversation-secondary">{t("table.sortedLoaded")}</span>}
       {(entries.length < total || rowLimit.hidden(entries.length)) && <ActionButton icon="loadMore" label={t("common.loadMore")} helpText={t("help.loadMore", { count: localeNumber(rowLimit.step ?? 25) })} busy={loading}
         onClick={() => { if (!rowLimit.hidden(entries.length)) setLimit(n => n + 25); rowLimit.more(); }} />}
-      {!onToolbar && <button className="btn btn-text" onClick={() => setConfirmClear(true)}>{t("conversations.clear")}</button>}
+      {!onToolbar && <ActionButton icon="clearList" label={t("conversations.clear")} className="btn btn-text" onClick={() => setConfirmClear(true)} />}
     </div>
   </div>;
 }

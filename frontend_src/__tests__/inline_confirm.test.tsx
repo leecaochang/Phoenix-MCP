@@ -26,6 +26,17 @@ describe("InlineConfirm", () => {
     expect(container.querySelector(".phx-inline-confirm-body")?.textContent).toBe("Writes every profile to a file.");
   });
 
+  it("puts Cancel first, then the action, each with an icon and its label, as Home Assistant's dialogs do", () => {
+    render(
+      <InlineConfirm label="Export MESA Profiles" confirmLabel="Export" cancelLabel="Cancel" onConfirm={vi.fn()} onCancel={vi.fn()}>
+        <p>Writes every profile to a file.</p>
+      </InlineConfirm>,
+    );
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Cancel", "Export"]);
+    expect(buttons.every((b) => b.querySelector("svg"))).toBe(true);
+  });
+
   it("uses a given title as the heading, keeping the label as its name", () => {
     const { container } = render(
       <InlineConfirm label="Restore" title="Restore Kitchen to its Before state?" tone="danger" confirmLabel="Restore" cancelLabel="Cancel"

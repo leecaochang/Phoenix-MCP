@@ -15,6 +15,8 @@ Related: [Maintenance Checks](guide:topic.healthChecks), [Radio Network Checks](
 
 Depending on the problem, you see a log excerpt or a pending update's versions and release notes. For a failed integration, you see why it failed and the devices behind it. If Home Assistant has a translation, the reason is in your language. If Home Assistant names the integration behind one of its repairs, you see that too.
 
+Log excerpts, crash details, and repair text show in full, file paths included. Agents and the AI model get a copy in which Phoenix replaces each path with a placeholder such as `<redacted-path>`.
+
 A device that reports a problem, such as a fault or an error, rarely says more than that. Its finding shows the integration and the device's other readings, which often explain the problem.
 
 For a crash, you see when Home Assistant crashed and where in its code. Home Assistant doesn't delete crash reports itself, so an old crash stays a finding until you delete its report.

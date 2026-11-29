@@ -87,7 +87,7 @@ function SettingsPending() {
   return (
     <div className="phx-window-pad phx-settings">
       <ErrorMsg msg={panel.settingsError} />
-      <button type="button" className="btn btn-sm" data-help="shell.retrySettingsHelp" onClick={panel.retrySettings}>{t("conversations.retry")}</button>
+      <ActionButton icon="refresh" label={t("conversations.retry")} className="btn btn-sm" help="shell.retrySettingsHelp" onClick={panel.retrySettings} />
     </div>
   );
 }

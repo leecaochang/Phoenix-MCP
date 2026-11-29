@@ -736,6 +736,8 @@ export interface BatchApproveResult {
 
 export interface ApprovalRecord {
   id: string;
+  /** Once decided, what the agent that asked hears, word for word (single-approval reads only). */
+  agent_outcome?: string;
   access_key_id: string;
   access_key_name: string;
   tool_name: string;
@@ -1065,6 +1067,15 @@ export interface HealthCoverage {
   not_checked?: number;
 }
 
+/** A scan's model-written text in one other language: each source text and its checked translation. */
+export interface HealthTranslation {
+  model: string;
+  texts: Record<string, string>;
+  /** Texts there were, and how many passed the check; the rest show as written. */
+  total: number;
+  kept: number;
+}
+
 export interface HealthReport {
   scan: {
     id: string;
@@ -1077,7 +1088,11 @@ export interface HealthReport {
     triage?: HealthTriage | null;
     /** What the model was sent about devices several automations drive. */
     control_review?: { model: string; judged: number; sent: { items: unknown[] } } | null;
+    /** The panel language the review models wrote in; English for scans from before it was kept. */
+    language?: string;
   } | null;
+  /** The model-written text in the reader's language, when someone had it translated. */
+  translation?: HealthTranslation | null;
   summary?: {
     text: string; sent: Record<string, unknown>; model: string;
     /** The notable findings by group; absent from a summary written as plain text. */

@@ -1,5 +1,5 @@
 ---
-{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["差异", "比较", "决定"], "sectionKeywords": { "health-plan": ["计划", "健康检查", "多项修复", "勾选"], "reject": ["原因", "拒绝请求"], "change": ["更改前", "更改后", "预览", "代码编辑器", "并排", "使用方", "关联", "删除"] } }
+{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["差异", "比较", "决定"], "sectionKeywords": { "health-plan": ["计划", "健康检查", "多项修复", "开关"], "reject": ["原因", "拒绝请求"], "change": ["更改前", "更改后", "预览", "代码编辑器", "并排", "使用方", "关联", "删除"] } }
 ---
 准确显示所选请求会更改什么，并让你做出决定。已决定的请求会保留在{{label:workspace.review}}中，并显示其结果。
 
@@ -17,15 +17,15 @@
 
 ## {{label:approvals.reject}} {#reject}
 
-拒绝请求。**{{label:approvals.reject}}** 会打开一个用于填写可选原因的框，智能体会收到该原因，以便调整下一次提议。按 Enter 或选择 **{{label:approvals.confirmReject}}** 拒绝，或选择 **{{label:approvals.cancelReject}}** 退出。
+拒绝请求。**{{label:approvals.reject}}** 会在批准和拒绝按钮的位置打开一个用于填写可选原因的框，智能体会收到该原因，以便调整下一次提议。按 Enter 或选择 **{{label:approvals.confirmReject}}** 拒绝，或选择 **{{label:common.cancel}}** 退出。
 
 如果你在 {{label:agentchat.title}} 中为此请求选择 {{label:agentchat.reject}}，它会发送你在这里输入的原因。
 
 ## 健康检查计划 {#health-plan}
 
-当健康检查智能体在一次回答中提出多项修复时，{{label:workspace.review}}会把它们作为一个计划一起显示，每项都有复选框。
+当健康检查智能体在一次回答中提出多项修复时，{{label:workspace.review}}在左侧显示所选的修复，在右侧显示整个计划。拖动修复和计划之间的分隔线，可以给任一侧更多空间。窗口较窄时，计划显示在修复下方。
 
-取消勾选不需要的修复，然后选择 **{{label:approvals.planApproveName}}**。已勾选的修复会逐一执行，其中一项失败不会阻止其余各项。未勾选的修复会以“{{label:approvals.planLeftOut}}”为理由被拒绝。
+关闭不需要的修复旁边的开关，然后选择计划顶部的 **{{label:approvals.planApproveName}}**。保持开启的修复会逐一执行，其中一项失败不会阻止其余各项。已关闭的修复会以“{{label:approvals.planLeftOut}}”为理由被拒绝。
 
 有些修复从不加入计划，例如固件更新或重启。它们各自作为单独的请求等待。
 

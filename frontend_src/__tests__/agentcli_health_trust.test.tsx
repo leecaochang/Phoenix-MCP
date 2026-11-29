@@ -301,7 +301,7 @@ describe("a Health chat's finished turns", () => {
     await act(async () => { answer({ status: "approved", closure_reason: null }); });
     expect(status()).toContain("Approved");
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2), { timeout: 4000 });
-    expect(body(1).user).toContain("set_entity approved");
+    expect(body(1).user).toContain("- set_entity: approved");
   });
 
   it("brings the buttons back after a refused approval and says why", async () => {

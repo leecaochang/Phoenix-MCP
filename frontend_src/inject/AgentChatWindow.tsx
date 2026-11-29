@@ -24,6 +24,7 @@ import PANEL_CSS from "../phoenix-mcp-panel.css?inline";
 import THEMES_CSS from "../themes.css?inline";
 import { ensurePhoenixFont } from "../ui/fonts";
 import { applyThemeClass, resolveThemeClass } from "../ui/theme";
+import { ActionButton } from "../ui/ActionButton";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function getHass(): any {
@@ -109,10 +110,9 @@ function Boot({
     return (
       <div className="card" style={{ position: "fixed", top: 72, right: 16, maxWidth: 360, pointerEvents: "auto" }}>
         <p className="banner banner-error" role="alert">{loadError}</p>
-        <button type="button" className="btn btn-outline" onClick={() => { setLoadError(""); setReloadKey((k) => k + 1); }}>
-          {t("conversations.retry")}
-        </button>
-        <button type="button" className="btn btn-text" onClick={onClose}>{t("common.close")}</button>
+        <ActionButton icon="refresh" label={t("conversations.retry")} className="btn btn-outline"
+          onClick={() => { setLoadError(""); setReloadKey((k) => k + 1); }} />
+        <ActionButton icon="close" label={t("common.close")} className="btn btn-text" onClick={onClose} />
       </div>
     );
   }

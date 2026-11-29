@@ -84,13 +84,13 @@ describe("Findings as CSV", () => {
         fix: { kind: "unused_helper", tool: "delete_helper", target: "x" } }),
     ]);
     const rows = await lines(new Blob([csv]));
-    expect(rows[0]).toEqual(["ID", "Subject", "Category", "Severity", "Verdict", "Since", "Finding", "Recommended action", "Area", "Status"]);
+    expect(rows[0]).toEqual(["ID", "Subject", "Category", "Severity", "Verdict", "Since", "Finding", "Recommended Action", "Area", "Status"]);
     expect(rows[1][0]).toBe("dev_a");
     expect(rows[1][1]).toBe(`'=HYPERLINK(""x"")`);
     expect(rows[1][3]).toBe("Medium");
     expect(rows[1][7]).toBe("Free up disk space on the Home Assistant host.");
     expect(rows[1][5]).toMatch(/^2026-11-2\d \d\d:\d\d$/);
-    expect(rows[2][3]).toBe("Probably fine");
+    expect(rows[2][3]).toBe("Probably Fine");
     expect(rows[2][7]).not.toBe("");
     expect(csv).not.toContain("leak");
   });
