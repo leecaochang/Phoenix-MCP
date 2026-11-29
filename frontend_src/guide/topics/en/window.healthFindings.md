@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["problems", "list", "severity"], "sectionKeywords": { "list": ["severity", "high", "medium", "low", "grouped", "expand", "probably fine"], "filters": ["search", "category"], "ask": ["agent", "fix", "group"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx"] }
+{ "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["problems", "list", "severity"], "sectionKeywords": { "list": ["severity", "high", "medium", "low", "grouped", "expand", "probably fine"], "filters": ["search", "category"], "ask": ["agent", "fix", "group"], "export": ["CSV", "spreadsheet", "Excel", "download", "save"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/utils/csv.ts"] }
 ---
 This window lists the problems the last scan found, most serious first. Select one to see it in [{{label:health.detailsTitle}}](guide:window.healthDetails).
 
@@ -18,6 +18,16 @@ Problems that share a cause are one finding. When a hub or an integration is dow
 Show one category or severity, or search by name, problem, or area. Ignored findings leave the list and appear in [{{label:health.ignoredTitle}}](guide:window.healthIgnored).
 
 Open [{{label:health.ignoredTitle}}](guide:window.healthIgnored), [{{label:health.scopeTitle}}](guide:window.healthScope), and the [{{label:settings.healthLabel}}](guide:window.settingsHealth) settings from the toolbar. Once you ignore a finding, the toolbar shows {{label:health.ignoredTitle}}.
+
+## {{label:health.exportFindings}} {#export}
+
+Saves the list as a CSV file with one line for every finding, even those folded into one row. To choose which findings go in, filter the list first.
+
+The file lists the most serious findings first and the {{label:health.verdictExpected}} ones last, in columns for {{label:health.exportColId}}, {{label:health.colItem}}, {{label:health.colSection}}, {{label:health.colSeverity}}, {{label:health.exportColVerdict}}, {{label:health.exportColSince}}, {{label:health.colProblem}}, {{label:health.exportColAction}}, {{label:health.colArea}}, and {{label:health.colStatus}}. The file leaves out the evidence that [{{label:health.detailsTitle}}](guide:window.healthDetails) shows.
+
+If the list shows Security Checkup findings, Phoenix asks whether to put them in the file. If you plan to share the file, select **{{label:health.exportExclude}}**.
+
+Excel opens the file directly. If your Home Assistant number format uses a decimal comma, as in German or French, the file puts semicolons between columns, as Excel expects.
 
 ## Asking the agent {#ask}
 

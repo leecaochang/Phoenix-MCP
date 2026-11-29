@@ -22,7 +22,7 @@ import { usePanelDataOrNull } from "../shell/PanelData";
 import { EvidenceGrid, sortedBy, type GridCell } from "../components/EvidenceGrid";
 import { ItemIcon, SubjectIcons } from "../components/HealthSubjectIcon";
 import { compareStrings, displayedLanguage, hasMessage, localeNumber, rawMessage, t, tn } from "../i18n";
-import { localeClock, localeCount, localePercent, regionName } from "../i18n/format";
+import { decimalSeparator, localeClock, localeCount, localePercent, regionName } from "../i18n/format";
 import { SEVERITY_ORDER, useHealth, type HealthState } from "../shell/health";
 import { useSettings } from "../shell/settings";
 import { HEALTH_SETTINGS_EVENT } from "../utils/health_bridge";
@@ -43,6 +43,9 @@ import { useTableSettings } from "../ui/table/settings";
 import { formatDate, formatDateTime, modelLabel } from "../utils";
 import { isImeKey } from "../utils/ime";
 import { matchesListSearch } from "../utils/list_search";
+import { csvSeparator, csvText } from "../utils/csv";
+import { downloadBlob } from "../utils/download";
+import { Modal } from "../components/Modal";
 import { FilterInput } from "../components/FilterInput";
 
 /** A kind of finding folds into one row once it has more rows than this. */
@@ -1256,6 +1259,52 @@ function accessTools(h: HealthState): ToolGroup[] {
   return tools.length ? [{ id: "healthAccess", label: t("health.accessTools"), tools }] : [];
 }
 
+/** A time as a spreadsheet sorts it: local "YYYY-MM-DD HH:MM". */
+function csvTime(value: string | null | undefined): string {
+  const when = value ? new Date(value) : null;
+  if (!when || Number.isNaN(when.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())} ${pad(when.getHours())}:${pad(when.getMinutes())}`;
+}
+
+/** What to do about a finding, as one sentence: the fix Phoenix makes, or the step the panel shows. */
+function csvAction(finding: HealthFinding): string {
+  if (finding.fix) {
+    const direct = directFix(finding);
+    return direct ? t(direct.explain) : t("health.exportAgentFix");
+  }
+  const manual = finding.manual;
+  if (!manual || manual === "open_in_ha" || manual === "no_fix" || !MANUAL_KEYS[manual]) return "";
+  return t(MANUAL_KEYS[manual], { ask: t("health.toolAsk") });
+}
+
+/**
+ * The findings as CSV in the panel's language, one line each, without raw evidence. Columns go from the
+ * key a spreadsheet looks rows up by, through what it is, how serious and since when, to what is wrong
+ * and what to do, then where and where it stands. Rows go most serious first, probably fine last, then
+ * by category and subject, so two exports line up.
+ */
+export function findingsCsv(findings: HealthFinding[]): string {
+  const header = ["health.exportColId", "health.colItem", "health.colSection", "health.colSeverity", "health.exportColVerdict",
+    "health.exportColSince", "health.colProblem", "health.exportColAction", "health.colArea", "health.colStatus"].map((key) => t(key));
+  const rank = (f: HealthFinding) => (f.verdict === "expected" ? 4 : SEVERITY_ORDER[f.severity] ?? 3);
+  const ordered = [...findings].sort((a, b) => rank(a) - rank(b)
+    || compareStrings(sectionLabel(a.section), sectionLabel(b.section)) || compareStrings(a.name, b.name));
+  const rows = ordered.map((f) => [
+    f.object_id, f.name, sectionLabel(f.section),
+    f.verdict === "expected" ? t("health.verdictExpected") : t(SEVERITY_KEYS[f.severity] ?? f.severity),
+    f.verdict ? t(VERDICT_KEYS[f.verdict] ?? "health.verdictUnsure") : "",
+    csvTime(f.since), problemText(f), csvAction(f), f.area ?? "", statusText(f),
+  ]);
+  return csvText(header, rows, csvSeparator(decimalSeparator()));
+}
+
+/** Download the findings as CSV, named for today. */
+function downloadFindings(findings: HealthFinding[]): void {
+  const day = csvTime(new Date().toISOString()).slice(0, 10);
+  downloadBlob(new Blob([findingsCsv(findings)], { type: "text/csv;charset=utf-8" }), `phoenix-health-findings-${day}.csv`);
+}
+
 export function HealthFindingsWindow() {
   const h = useHealth();
   useWorkspaceReset(() => h?.select(null));
@@ -1290,6 +1339,9 @@ export function HealthFindingsWindow() {
     tools: [
       { id: "filters", label: activeFilters ? t("logs.filtersCount", { count: localeNumber(activeFilters) }) : t("logs.filters"), short: t("logs.filters"),
         icon: "filter", help: "help.filters", pressed: filtersOpen, badge: activeFilters || undefined, onSelect: () => setFiltersOpen((open) => !open) },
+      // The findings shown, so the filters decide what the file holds.
+      { id: "export", label: t("health.exportFindings"), icon: "export", help: "help.healthExport",
+        disabled: h.scanning || !(h.report?.findings ?? []).some((f) => !f.ignored), onSelect: () => exportShown() },
       // Ignored Findings needs one ignored, or its window open.
       ...(h.report?.findings.some((f) => f.ignored) || ignoredWindow?.open ? [{ id: "ignored", label: t("health.ignoredTitle"), icon: "ignore" as IconName,
         help: "help.healthIgnoredOpen", pressed: !!ignoredWindow?.open, onSelect: () => ignoredWindow?.toggle() }] : []),
@@ -1298,14 +1350,20 @@ export function HealthFindingsWindow() {
     ],
   }, ...accessTools(h)] : [];
   const onToolbar = useToolbarTools(groups);
-  const rows = useMemo(() => {
+  const shown = useMemo(() => {
     const visible = (h?.report?.findings ?? []).filter((f) => !f.ignored);
-    const filtered = !filtersApply ? visible : visible.filter((f) => (!section || f.section === section)
+    return !filtersApply ? visible : visible.filter((f) => (!section || f.section === section)
       // Probably fine is its own choice, as on Health Summary's tiles, and the severities leave it out.
       && (!severity || (severity === "fine" ? f.verdict === "expected" : f.severity === severity && f.verdict !== "expected"))
       && matchesListSearch(`${f.name} ${f.object_id} ${sectionLabel(f.section)} ${problemText(f)} ${f.area ?? ""}`, search));
-    return rowsOf(filtered);
   }, [h?.report, filtersApply, section, severity, search]);
+  const rows = useMemo(() => rowsOf(shown), [shown]);
+  // Security Checkup findings name people, addresses and sign-ins: the file holds them only if asked.
+  const [askSecurity, setAskSecurity] = useState(false);
+  const exportShown = () => {
+    if (shown.some((f) => SECURITY_SECTIONS.has(f.section))) setAskSecurity(true);
+    else downloadFindings(shown);
+  };
   if (!h) return null;
   if (!h.enabled) return <p className="audit-empty">{t("health.turnedOff")}</p>;
   // The last results stay out of sight while a scan runs, and come back if it does not finish.
@@ -1325,6 +1383,20 @@ export function HealthFindingsWindow() {
   const children = (r: Row): Row[] | null => (r.members.length > 1 || r.key === FINE_KEY ? r.members.map(findingRow) : null);
   return (
     <div className="phx-list-view phx-health-findings">
+      {askSecurity && (
+        <Modal titleId="health-export-title" onClose={() => setAskSecurity(false)} overWorkspace>
+          <h3 className="modal-title" id="health-export-title">{t("health.exportSecurityTitle")}</h3>
+          <p className="modal-body-text">{t("health.exportSecurityBody")}</p>
+          <div className="modal-actions">
+            <ActionButton icon="undo" label={t("settings.cancel")} className="btn btn-outline btn-sm" onClick={() => setAskSecurity(false)} />
+            <ActionButton icon="check" label={t("health.exportInclude")} className="btn btn-outline btn-sm"
+              onClick={() => { setAskSecurity(false); downloadFindings(shown); }} />
+            {/* Leaving them out is the safer choice for a file that goes to someone else. */}
+            <ActionButton icon="export" label={t("health.exportExclude")} className="btn btn-primary btn-sm"
+              onClick={() => { setAskSecurity(false); downloadFindings(shown.filter((f) => !SECURITY_SECTIONS.has(f.section))); }} />
+          </div>
+        </Modal>
+      )}
       {!onToolbar && <InlineTools groups={groups} />}
       <div className="phx-filters" hidden={!showFilters} data-guide="window.healthFindings#filters">
         <div className="filter-row">

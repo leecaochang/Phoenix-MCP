@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["问题", "列表", "严重程度"], "sectionKeywords": { "list": ["严重程度", "高", "中", "低", "分组", "展开"], "filters": ["搜索", "类别"], "ask": ["智能体", "修复", "选择"] } }
+{ "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["问题", "列表", "严重程度"], "sectionKeywords": {"export": ["CSV", "电子表格", "Excel", "下载", "保存"],  "list": ["严重程度", "高", "中", "低", "分组", "展开"], "filters": ["搜索", "类别"], "ask": ["智能体", "修复", "选择"] } }
 ---
 此窗口列出上次扫描发现的问题，最严重的排在最前。选择一个即可在 [{{label:health.detailsTitle}}](guide:window.healthDetails) 中查看。
 
@@ -18,6 +18,16 @@
 只显示一个类别或一种严重程度，或按名称、问题或区域搜索。被忽略的发现会离开列表，并显示在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中。
 
 从工具栏可以打开 [{{label:health.ignoredTitle}}](guide:window.healthIgnored)、[{{label:health.scopeTitle}}](guide:window.healthScope) 和 [{{label:settings.healthLabel}}](guide:window.settingsHealth) 设置。你忽略某个发现后，工具栏会显示 {{label:health.ignoredTitle}}。
+
+## {{label:health.exportFindings}} {#export}
+
+把列表保存为 CSV 文件，每个发现占一行，包括折叠在同一行中的发现。要选择放入哪些发现，请先筛选列表。
+
+文件把最严重的发现排在最前，“{{label:health.verdictExpected}}”的发现排在最后，各列为{{label:health.exportColId}}、{{label:health.colItem}}、{{label:health.colSection}}、{{label:health.colSeverity}}、{{label:health.exportColVerdict}}、{{label:health.exportColSince}}、{{label:health.colProblem}}、{{label:health.exportColAction}}、{{label:health.colArea}}和{{label:health.colStatus}}。文件不包含[{{label:health.detailsTitle}}](guide:window.healthDetails)中显示的证据。
+
+如果列表中有安全检查的发现，Phoenix 会询问是否把它们放入文件。如果你打算分享文件，请选择“{{label:health.exportExclude}}”。
+
+Excel 可以直接打开该文件。如果你的 Home Assistant 数字格式使用小数逗号（例如德语或法语），文件会按 Excel 的要求用分号分隔各列。
 
 ## 询问智能体 {#ask}
 

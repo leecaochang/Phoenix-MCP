@@ -375,7 +375,7 @@ describe("Health workspace", () => {
     renderHealth();
     await waitFor(() => expect(within(area("Findings")).getByRole("button", { name: "Re-open Access" })).toBeInTheDocument());
     const names = [...area("Findings").querySelectorAll(".phx-window-actions button")].map((b) => b.getAttribute("aria-label") ?? b.textContent);
-    expect(names).toEqual(["Filters", "Checkup Scope", "Health Settings", "Re-open Access", "Clear scan results"]);
+    expect(names).toEqual(["Filters", "Export", "Checkup Scope", "Health Settings", "Re-open Access", "Clear scan results"]);
     // Re-opening asks for consent, then starts access alone: no scan.
     fireEvent.click(within(area("Findings")).getByRole("button", { name: "Re-open Access" }));
     const dialog = await screen.findByRole("dialog", { name: "Start Health access?" });

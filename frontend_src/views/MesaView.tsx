@@ -5,6 +5,7 @@
  * and import of the whole policy.
  */
 
+import { downloadBlob } from "../utils/download";
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type {
   EntityTree as EntityTreeData,
@@ -1115,15 +1116,8 @@ export { tagsOf };
  */
 export async function exportMesaArchive(): Promise<void> {
   const archive = await api.exportMesaProfiles();
-  const blob = new Blob([JSON.stringify(archive, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `phoenix-mcp-mesa-profiles-${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  downloadBlob(new Blob([JSON.stringify(archive, null, 2)], { type: "application/json" }),
+    `phoenix-mcp-mesa-profiles-${new Date().toISOString().slice(0, 10)}.json`);
 }
 
 type ImportCounts = { entities: number; devices: number; domains: number; integrations: number; areas: number; defaults: boolean };

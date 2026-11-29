@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["問題", "清單", "嚴重程度"], "sectionKeywords": { "list": ["嚴重程度", "高", "中", "低", "分組", "展開"], "filters": ["搜尋", "類別"], "ask": ["代理", "修復", "選擇"] } }
+{ "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["問題", "清單", "嚴重程度"], "sectionKeywords": {"export": ["CSV", "試算表", "Excel", "下載", "儲存"],  "list": ["嚴重程度", "高", "中", "低", "分組", "展開"], "filters": ["搜尋", "類別"], "ask": ["代理", "修復", "選擇"] } }
 ---
 此視窗列出上次掃描發現的問題，最嚴重的排在最前。選擇一個即可在 [{{label:health.detailsTitle}}](guide:window.healthDetails) 中查看。
 
@@ -18,6 +18,16 @@
 只顯示一個類別或一種嚴重程度，或依名稱、問題或區域搜尋。被忽略的發現會離開清單，並出現在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中。
 
 從工具列開啟 [{{label:health.ignoredTitle}}](guide:window.healthIgnored)、[{{label:health.scopeTitle}}](guide:window.healthScope) 和 [{{label:settings.healthLabel}}](guide:window.settingsHealth) 設定。你忽略某個發現後，工具列會顯示 {{label:health.ignoredTitle}}。
+
+## {{label:health.exportFindings}} {#export}
+
+把清單儲存為 CSV 檔案，每個發現佔一行，包括摺疊在同一行中的發現。要選擇放入哪些發現，請先篩選清單。
+
+檔案把最嚴重的發現排在最前，「{{label:health.verdictExpected}}」的發現排在最後，各欄為{{label:health.exportColId}}、{{label:health.colItem}}、{{label:health.colSection}}、{{label:health.colSeverity}}、{{label:health.exportColVerdict}}、{{label:health.exportColSince}}、{{label:health.colProblem}}、{{label:health.exportColAction}}、{{label:health.colArea}}和{{label:health.colStatus}}。檔案不包含[{{label:health.detailsTitle}}](guide:window.healthDetails)中顯示的證據。
+
+如果清單中有安全檢查的發現，Phoenix 會詢問是否把它們放入檔案。如果你打算分享檔案，請選擇「{{label:health.exportExclude}}」。
+
+Excel 可以直接開啟該檔案。如果你的 Home Assistant 數字格式使用小數逗號（例如德文或法文），檔案會依照 Excel 的要求用分號分隔各欄。
 
 ## 詢問代理 {#ask}
 

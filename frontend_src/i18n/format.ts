@@ -208,6 +208,11 @@ export function localePercent(percent: number): string {
   return (percent / 100).toLocaleString(numberLocale, { style: "percent", maximumFractionDigits: 0 });
 }
 
+/** The decimal separator the panel writes numbers with, as Home Assistant's number format chooses. */
+export function decimalSeparator(): string {
+  return (1.5).toLocaleString(numberLocale, { useGrouping: false }).replace(/[0-9]/g, "") || ".";
+}
+
 export function localeNumber(value: number): string {
   // Preserve numeric evidence in interpolated summaries; Intl's default of
   // three fractional digits can otherwise turn a small nonzero value into 0.

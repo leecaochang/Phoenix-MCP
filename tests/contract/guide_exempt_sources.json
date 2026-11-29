@@ -43,6 +43,7 @@
   "frontend_src/ui/toggleNames.ts": "Accessible names for switches.",
   "frontend_src/ui/useClickAway.ts": "Shared interaction hook.",
   "frontend_src/utils/approval_events.ts": "Event subscription plumbing.",
+  "frontend_src/utils/download.ts": "Hands the browser a file the panel built; the export that uses it is documented.",
   "frontend_src/utils/ime.ts": "Input-method guard for key handlers; nothing an operator configures.",
   "frontend_src/utils/latest_request.ts": "Discards superseded responses.",
   "frontend_src/utils/markdown.ts": "Guide link rendering.",
