@@ -49,7 +49,7 @@ from .control import control_map
 from .findings import Finding
 from . import outside as outside_lookups
 from ..repair_text import async_exception_strings, async_issue_strings, exception_text, issue_text
-from . import apps as app_checks, core_changes as core_change_checks, frontend_code, notices as notice_checks, security
+from . import apps as app_checks, core_changes as core_change_checks, frontend_code, host as host_checks, notices as notice_checks, security
 from .mesh import mesh as find_mesh_problems
 from .unused import unused as find_unused
 from .plausible import impossible_reading, stuck_reading
@@ -1496,7 +1496,7 @@ _BACKUP_STEPS = {"not_set_up": "backup_set_up", "off": "backup_turn_on", "schedu
 
 
 async def system(ctx: ScanContext) -> list[Finding]:
-    """Disk space, database size, under-voltage and backup age."""
+    """Disk space and wear, database size, under-voltage, backup age, memory, processor and heat."""
     hass = ctx.hass
     findings: list[Finding] = []
     stats = await hass.async_add_executor_job(os.statvfs, hass.config.config_dir)
@@ -1570,6 +1570,7 @@ async def system(ctx: ScanContext) -> list[Finding]:
             findings.append(Finding(
                 "system", "backup_on_server", "low", "system", "backup_storage", "Backup storage",
                 evidence={"backup_locations": sorted(stored)}, manual="backup_store_elsewhere"))
+    findings += await host_checks.host_findings(ctx)
     return findings
 
 

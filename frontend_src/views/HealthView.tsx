@@ -140,6 +140,11 @@ const PROBLEM_KEYS: Record<string, string> = {
   entity_chatty: "health.problemEntityChatty",
   entity_heavy: "health.problemEntityHeavy",
   disk_low: "health.problemDiskLow",
+  memory_low: "health.problemMemoryLow",
+  memory_low_now: "health.problemMemoryLowNow",
+  cpu_busy: "health.problemCpuBusy",
+  host_hot: "health.problemHostHot",
+  disk_worn: "health.problemDiskWorn",
   database_large: "health.problemDatabaseLarge",
   under_voltage: "health.problemUnderVoltage",
   backup_old: "health.problemBackupOld",
@@ -415,6 +420,10 @@ const MANUAL_KEYS: Record<string, string> = {
   sign_in: "health.manualSignIn",
   remove_in_ha: "health.manualRemoveInHa",
   free_space: "health.manualFreeSpace",
+  reduce_memory: "health.manualReduceMemory",
+  reduce_cpu: "health.manualReduceCpu",
+  cool_host: "health.manualCoolHost",
+  replace_disk: "health.manualReplaceDisk",
   battery_too_low_for_firmware: "health.manualBatteryTooLow",
   no_fix: "health.manualNoFix",
   delete_crash_log: "health.manualDeleteCrashLog",
@@ -1387,6 +1396,9 @@ function webLink(value: unknown, schemes: string[] = ["https:"]): string | null 
   }
 }
 
+/** System findings about the machine Home Assistant runs on. */
+const HOST_OBJECTS = new Set(["memory", "processor", "temperature", "disk_wear"]);
+
 /** Where Home Assistant shows this finding's object, by the kind of object it is. */
 function haPath(finding: HealthFinding): string | null {
   const id = encodeURIComponent(finding.object_id);
@@ -1448,7 +1460,10 @@ function haPath(finding: HealthFinding): string | null {
     case "automation": case "script": case "scene": return editorPath(finding.object_kind, finding.object_id);
     case "repair": return "/config/repairs";
     case "statistic": return "/developer-tools/statistics";
-    case "logger": case "system": return finding.object_id === "backup" || finding.object_id === "backup_storage" ? "/config/backup" : "/config/logs";
+    case "logger": case "system":
+      if (finding.object_id === "backup" || finding.object_id === "backup_storage") return "/config/backup";
+      // The machine itself: Home Assistant's hardware page charts its processor and memory.
+      return HOST_OBJECTS.has(finding.object_id) ? "/config/hardware" : "/config/logs";
     case "entity": return `/config/entities?search=${id}`;
     default: return null;
   }
@@ -1459,6 +1474,10 @@ function haPath(finding: HealthFinding): string | null {
  * the item's name already say them. */
 const EVIDENCE_KEYS: Record<string, string> = {
   reason: "health.evidenceReason",
+  peak_percent: "health.evidencePeakPercent",
+  swap_peak_percent: "health.evidenceSwapPeakPercent",
+  cores: "health.evidenceCores",
+  peak_celsius: "health.evidencePeakCelsius",
   entry: "health.evidenceIntegrationEntry",
   screens: "health.evidenceScreens",
   files: "health.evidenceWwwFiles",

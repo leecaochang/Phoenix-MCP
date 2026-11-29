@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["cause", "automations", "conflict", "work against each other", "redundant"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows"], "reported-problems": ["problem sensor", "smoke", "carbon monoxide", "gas", "leak", "water", "tamper", "jammed", "lock", "alarm", "siren", "vacuum", "lawn mower", "stuck", "opening", "closing"]}}
+{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"host": ["memory", "processor", "CPU", "temperature", "System Monitor", "swap", "disk wear", "eMMC", "NVMe"], "backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["cause", "automations", "conflict", "work against each other", "redundant"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows"], "reported-problems": ["problem sensor", "smoke", "carbon monoxide", "gas", "leak", "water", "tamper", "jammed", "lock", "alarm", "siren", "vacuum", "lawn mower", "stuck", "opening", "closing"]}}
 ---
 Most findings say what's wrong and how to fix it. The findings on this page need more context before you act on them.
 
@@ -95,6 +95,18 @@ Phoenix reads Home Assistant's backup settings and its list of backups, includin
 If backups are old or missing, the finding says what to do. It also says whether automatic backups aren't set up, are turned off, or have stopped running. If the newest backup's location can't be reached, such as a network drive that's offline, the finding says so.
 
 If every backup stays on the Home Assistant server, a separate {{label:health.severityLow}} finding suggests storing them elsewhere. Phoenix can't see backups made outside Home Assistant, such as NAS or virtual machine snapshots.
+
+## {{label:health.sectionSystem}} {#host}
+
+Phoenix reads a week of long-term statistics from the System Monitor integration to check memory use, processor use, and processor temperature. System Monitor's memory, processor, load, and temperature sensors start out turned off. Turn them on to get these checks.
+
+- Memory nearly full: 90% or more in use for a total of at least 24 hours. At 95% or more for that long, the finding ranks {{label:health.severityHigh}}.
+- Busy processor: 90% or more in use for a total of at least 24 hours, or a 15-minute load of at least twice the number of cores for that long.
+- Hot processor: 80 °C or more for a total of at least 6 hours.
+
+Without those statistics, Phoenix checks only whether memory is nearly full during the checkup.
+
+On Home Assistant OS with an eMMC or NVMe system disk, Phoenix also checks how much of its rated life the disk has used. At 80% or more, the finding ranks {{label:health.severityMedium}}. At 100%, it ranks {{label:health.severityHigh}}.
 
 ## {{label:health.sectionBatteries}} {#batteries}
 

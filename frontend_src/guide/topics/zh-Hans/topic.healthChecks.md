@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "维护检查", "parent": "workspace.health", "order": 10, "keywords": ["发现类型", "检查"], "sectionKeywords": {"backups": ["备份", "自动备份", "网络共享", "Home Assistant Cloud", "快照"], "updates": ["发行说明", "未读取", "外部查询", "OSV", "漏洞", "不兼容变更", "破坏性更新", "补丁版本", "已移除存储库", "HACS"], "broken-references": ["失效的引用", "不存在的实体", "自定义卡片"], "control-paths": ["原因", "自动化", "冲突", "相互抵消", "控制路径", "重复"], "tidy-ups": ["整理", "没有区域", "设备类别", "未使用的辅助元素", "未使用的脚本"], "automations": ["自动化", "触发器", "条件", "日落", "日程"], "batteries": ["电池", "虚线", "耗电", "耗尽电量"], "slow-start": ["启动时间", "启动缓慢", "设置时间", "重启"], "database": ["数据库", "Recorder", "数据库大小", "存储", "行"], "reported-problems": ["问题传感器", "烟雾", "一氧化碳", "燃气", "漏水", "水", "拆动", "卡住", "锁", "警报", "警报器", "扫地机", "割草机", "打开", "关闭"]}}
+{"id": "topic.healthChecks", "title": "维护检查", "parent": "workspace.health", "order": 10, "keywords": ["发现类型", "检查"], "sectionKeywords": {"host": ["内存", "处理器", "CPU", "温度", "System Monitor", "交换空间", "磁盘寿命", "eMMC", "NVMe"], "backups": ["备份", "自动备份", "网络共享", "Home Assistant Cloud", "快照"], "updates": ["发行说明", "未读取", "外部查询", "OSV", "漏洞", "不兼容变更", "破坏性更新", "补丁版本", "已移除存储库", "HACS"], "broken-references": ["失效的引用", "不存在的实体", "自定义卡片"], "control-paths": ["原因", "自动化", "冲突", "相互抵消", "控制路径", "重复"], "tidy-ups": ["整理", "没有区域", "设备类别", "未使用的辅助元素", "未使用的脚本"], "automations": ["自动化", "触发器", "条件", "日落", "日程"], "batteries": ["电池", "虚线", "耗电", "耗尽电量"], "slow-start": ["启动时间", "启动缓慢", "设置时间", "重启"], "database": ["数据库", "Recorder", "数据库大小", "存储", "行"], "reported-problems": ["问题传感器", "烟雾", "一氧化碳", "燃气", "漏水", "水", "拆动", "卡住", "锁", "警报", "警报器", "扫地机", "割草机", "打开", "关闭"]}}
 ---
 大多数发现都会说明哪里出了问题以及如何修复。本页中的发现需要了解更多背景后再处理。
 
@@ -95,6 +95,18 @@ Phoenix 会读取 Home Assistant 的备份设置和备份列表，包括网络�
 如果备份过旧或没有备份，该发现会说明自动备份是尚未设置、已关闭还是已停止运行，以及该怎么做。当最新备份所在的位置无法访问时（例如网络驱动器离线），它也会告诉你。
 
 如果所有备份都留在 Home Assistant 服务器上，另一个“低”级发现会建议将它们存放在其他位置。Phoenix 看不到在 Home Assistant 之外生成的备份，例如 NAS 或虚拟机快照。
+
+## {{label:health.sectionSystem}} {#host}
+
+Phoenix 会读取 System Monitor 集成一周的长期统计，用来检查内存使用率、处理器使用率和处理器温度。System Monitor 的内存、处理器、负载和温度传感器默认是关闭的。请打开它们以启用这些检查。
+
+- 内存几乎已满：使用率达到 90% 或更高，累计至少 24 小时。如果在这段时间内达到 95% 或更高，该发现的级别为{{label:health.severityHigh}}。
+- 处理器繁忙：使用率达到 90% 或更高，累计至少 24 小时；或 15 分钟负载达到核心数的两倍或更高，累计同样长。
+- 处理器过热：80 °C 或更高，累计至少 6 小时。
+
+没有这些统计时，Phoenix 只检查检查期间内存是否几乎已满。
+
+在 Home Assistant OS 上，如果系统磁盘是 eMMC 或 NVMe，Phoenix 还会检查它已用掉多少额定寿命。达到 80% 或更高时，该发现的级别为{{label:health.severityMedium}}；达到 100% 时为{{label:health.severityHigh}}。
 
 ## {{label:health.sectionBatteries}} {#batteries}
 

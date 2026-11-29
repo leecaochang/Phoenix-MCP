@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "維護檢查", "parent": "workspace.health", "order": 10, "keywords": ["發現類型", "檢查"], "sectionKeywords": {"backups": ["備份", "自動備份", "網路共用資料夾", "Home Assistant Cloud", "快照"], "updates": ["版本資訊", "未讀取", "外部查詢", "OSV", "漏洞", "不相容變更", "破壞性更新", "修補版本", "已移除存放庫", "HACS"], "broken-references": ["失效的參照", "缺少的實體", "自訂卡片"], "control-paths": ["原因", "自動化", "衝突", "相互抵銷", "控制路徑", "重複"], "tidy-ups": ["整理", "沒有區域", "裝置類別", "未使用的輔助項目", "未使用的腳本"], "automations": ["自動化", "觸發條件", "條件", "日落", "排程"], "batteries": ["電池", "虛線", "耗電", "耗盡電量"], "slow-start": ["啟動時間", "啟動緩慢", "設定時間", "重新啟動"], "database": ["資料庫", "Recorder", "資料庫大小", "儲存空間", "列"], "reported-problems": ["問題感測器", "煙霧", "一氧化碳", "瓦斯", "漏水", "水", "拆動", "卡住", "門鎖", "警報", "警報器", "掃地機", "割草機", "開啟", "關閉"]}}
+{"id": "topic.healthChecks", "title": "維護檢查", "parent": "workspace.health", "order": 10, "keywords": ["發現類型", "檢查"], "sectionKeywords": {"host": ["記憶體", "處理器", "CPU", "溫度", "System Monitor", "交換空間", "磁碟壽命", "eMMC", "NVMe"], "backups": ["備份", "自動備份", "網路共用資料夾", "Home Assistant Cloud", "快照"], "updates": ["版本資訊", "未讀取", "外部查詢", "OSV", "漏洞", "不相容變更", "破壞性更新", "修補版本", "已移除存放庫", "HACS"], "broken-references": ["失效的參照", "缺少的實體", "自訂卡片"], "control-paths": ["原因", "自動化", "衝突", "相互抵銷", "控制路徑", "重複"], "tidy-ups": ["整理", "沒有區域", "裝置類別", "未使用的輔助項目", "未使用的腳本"], "automations": ["自動化", "觸發條件", "條件", "日落", "排程"], "batteries": ["電池", "虛線", "耗電", "耗盡電量"], "slow-start": ["啟動時間", "啟動緩慢", "設定時間", "重新啟動"], "database": ["資料庫", "Recorder", "資料庫大小", "儲存空間", "列"], "reported-problems": ["問題感測器", "煙霧", "一氧化碳", "瓦斯", "漏水", "水", "拆動", "卡住", "門鎖", "警報", "警報器", "掃地機", "割草機", "開啟", "關閉"]}}
 ---
 大多數發現會說明哪裡出了問題以及如何修復。本頁中的發現需要更多背景資訊，你才能據以處理。
 
@@ -95,6 +95,18 @@ Phoenix 會讀取 Home Assistant 的備份設定和備份清單，包括網路�
 如果備份過舊或沒有備份，該發現會說明自動備份是尚未設定、已關閉還是已停止執行，以及該怎麼做。當最新備份所在的位置無法存取時（例如網路磁碟離線），它也會告訴你。
 
 如果所有備份都留在 Home Assistant 伺服器上，另一個「低」級發現會建議將它們存放在其他位置。Phoenix 看不到在 Home Assistant 之外產生的備份，例如 NAS 或虛擬機器快照。
+
+## {{label:health.sectionSystem}} {#host}
+
+Phoenix 會讀取 System Monitor 整合一週的長期統計，用來檢查記憶體使用率、處理器使用率和處理器溫度。System Monitor 的記憶體、處理器、負載和溫度感測器預設是關閉的。請開啟它們以啟用這些檢查。
+
+- 記憶體幾乎已滿：使用率達到 90% 或更高，累計至少 24 小時。如果在這段時間內達到 95% 或更高，該發現的等級為{{label:health.severityHigh}}。
+- 處理器繁忙：使用率達到 90% 或更高，累計至少 24 小時；或 15 分鐘負載達到核心數的兩倍或更高，累計同樣長。
+- 處理器過熱：80 °C 或更高，累計至少 6 小時。
+
+沒有這些統計時，Phoenix 只檢查檢查期間記憶體是否幾乎已滿。
+
+在 Home Assistant OS 上，如果系統磁碟是 eMMC 或 NVMe，Phoenix 還會檢查它已用掉多少額定壽命。達到 80% 或更高時，該發現的等級為{{label:health.severityMedium}}；達到 100% 時為{{label:health.severityHigh}}。
 
 ## {{label:health.sectionBatteries}} {#batteries}
 
