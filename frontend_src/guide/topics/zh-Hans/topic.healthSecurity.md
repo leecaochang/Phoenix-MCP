@@ -20,6 +20,8 @@
 
 它还会报告 `www` 文件夹中 Home Assistant 里没有任何内容链接到的文件，例如自动化保存的摄像头快照，每个文件夹一项发现。如果安装了 Spook，Phoenix 会把这些文件留给 Spook，它的修复显示在{{label:health.sectionRepairs}}中。
 
+如果整台机器重新启动过（例如停电后），“{{label:health.sectionAccess}}”中该次重启的条目会显示“{{label:health.runHostRestarted}}”。
+
 Home Assistant 2026.12 及更高版本会记录长期访问令牌的每次使用。在更早的版本中，Phoenix 无法判断令牌是否未使用或曾从家庭网络外使用。它将这些令牌计为{{label:health.coverageNotCheckedLabel}}。
 
 “{{label:health.sectionCoreChanges}}”还会报告从其他网站加载代码的仪表盘资源、在 `configuration.yaml` 中设置的额外前端模块和自定义面板。这些代码能做查看该页面的人能做的任何事。

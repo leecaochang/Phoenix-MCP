@@ -151,3 +151,96 @@ async def test_the_week_is_read_as_hourly_mean_and_max(hass):
     args = read.call_args.args
     assert args[3:] == ({"sensor.m"}, "hour", None, {"mean", "max"})
     assert await host._hourly(_ctx(hass), []) is None
+
+
+async def test_memory_stalls_count_as_memory_nearly_full(hass):
+    found, _ = await _run(hass, {"memory_pressure_full_avg300": _hours((26, 12.0))})
+    memory = found["memory_low"]
+    assert (memory.params, memory.evidence["stalled_hours"], memory.severity) == ({"hours": 26}, 26, "medium")
+
+
+async def test_the_disk_stalling_everything_is_a_slow_disk(hass):
+    found, _ = await _run(hass, {"io_pressure_full_avg300": _hours((24, 15.0))})
+    slow = found["disk_slow"]
+    assert (slow.severity, slow.params, slow.manual, slow.evidence) == ("medium", {"hours": 24}, "check_disk",
+                                                                       {"peak_percent": 17.0})
+    found, _ = await _run(hass, {"io_pressure_full_avg300": _hours((24, 9.0))})
+    assert "disk_slow" not in found
+
+
+async def test_tasks_waiting_for_the_processor_count_as_busy(hass):
+    found, _ = await _run(hass, {"cpu_pressure_some_avg300": _hours((30, 60.0))})
+    assert found["cpu_busy"].params == {"hours": 30}
+
+
+async def test_the_heaviest_apps_stand_beside_a_memory_finding(hass):
+    client = MagicMock()
+    client.host.info = AsyncMock(return_value=SimpleNamespace(disk_life_time=None))
+    client.homeassistant.stats = AsyncMock(return_value=SimpleNamespace(memory_percent=12.34, cpu_percent=3.0))
+    client.addons.list = AsyncMock(return_value=[
+        SimpleNamespace(name="Frigate", slug="frigate", state="started"),
+        SimpleNamespace(name="Stopped", slug="stopped", state="stopped"),
+        SimpleNamespace(name="Mosquitto", slug="mqtt", state="started")])
+    stats = {"frigate": SimpleNamespace(memory_percent=40.0, cpu_percent=55.5),
+             "mqtt": SimpleNamespace(memory_percent=1.0, cpu_percent=0.1)}
+    client.addons.addon_stats = AsyncMock(side_effect=lambda slug: stats[slug])
+    found, _ = await _run(hass, {"memory_use_percent": _hours((30, 92.0))}, supervisor=client)
+    assert found["memory_low"].evidence["heaviest_apps"] == [
+        {"name": "Frigate", "memory_percent": 40.0, "cpu_percent": 55.5},
+        {"name": "Home Assistant", "memory_percent": 12.3, "cpu_percent": 3.0},
+        {"name": "Mosquitto", "memory_percent": 1.0, "cpu_percent": 0.1}]
+    # Nothing to explain, nothing asked of the Supervisor.
+    client.addons.list.reset_mock()
+    await _run(hass, {"memory_use_percent": _hours((5, 92.0))}, supervisor=client)
+    client.addons.list.assert_not_called()
+
+
+async def test_other_disks_nearly_full_and_the_configuration_disk_left_to_its_own_check(hass):
+    for mount, used in (("media", "96.0"), ("share", "91"), ("backup", "40"), ("config", "99"), ("nas", "unknown")):
+        entity_id = _sensor(hass, f"disk_use_percent_{mount}")
+        hass.states.async_set(entity_id, used, {"friendly_name": f"Disk usage /{mount}"})
+    rows = [f for f in (await _all(hass)) if f.problem == "disk_other_full"]
+    assert {f.name: (f.severity, f.params) for f in rows} == {
+        "Disk usage /media": ("high", {"used_percent": 96}), "Disk usage /share": ("medium", {"used_percent": 91})}
+
+
+async def _all(hass):
+    with patch.object(host, "_hourly", AsyncMock(return_value={})), patch.object(host, "read_meminfo", return_value=50.0), \
+            patch.object(host, "supervisor_client", return_value=None):
+        return await host.host_findings(_ctx(hass))
+
+
+@pytest.mark.parametrize(("platform", "key", "state", "expected"), [
+    ("nut", "ups.status", "OB DISCHRG", {("ups_on_battery", "medium")}),
+    ("nut", "ups.status", "OB LB", {("ups_on_battery", "high")}),
+    ("nut", "ups.status", "OL RB", {("ups_battery_replace", "medium")}),
+    ("nut", "ups.status", "OL CHRG", set()),
+    ("apcupsd", "status", "ONBATT", {("ups_on_battery", "medium")}),
+    ("apcupsd", "status", "ONLINE REPLACEBATT", {("ups_battery_replace", "medium")}),
+    ("apcupsd", "status", "ONLINE", set()),
+])
+async def test_a_ups_on_battery_low_or_asking_for_a_battery(hass, platform, key, state, expected):
+    entry = er.async_get(hass).async_get_or_create("sensor", platform, f"serial123_{key}", suggested_object_id="ups_status")
+    hass.states.async_set(entry.entity_id, state, {"friendly_name": "Rack UPS"})
+    found = {(f.problem, f.severity) for f in await _all(hass) if f.problem.startswith("ups_")}
+    assert found == expected
+
+
+async def test_open_files_rising_through_the_week(hass):
+    rows = _hours((24, 400.0), (120, 600.0), (24, 900.0))
+    found, cover = await _run(hass, {"process_num_fds_python3": rows})
+    files = found["files_rising"]
+    assert (files.name, files.params, files.severity) == ("python3", {"first": 400, "last": 900}, "low")
+    found, _ = await _run(hass, {"process_num_fds_python3": _hours((168, 900.0))})
+    assert "files_rising" not in found
+
+
+async def test_the_machine_s_boot_time_comes_from_the_supervisor_else_system_monitor(hass):
+    client = MagicMock()
+    client.host.info = AsyncMock(return_value=SimpleNamespace(boot_timestamp=1_795_000_000_000_000))
+    with patch.object(host, "supervisor_client", return_value=client):
+        assert (await host.host_boot(_ctx(hass))).timestamp() == 1_795_000_000
+    entity_id = _sensor(hass, "last_boot")
+    hass.states.async_set(entity_id, "2026-11-28T06:00:00+00:00")
+    with patch.object(host, "supervisor_client", return_value=None):
+        assert (await host.host_boot(_ctx(hass))).isoformat() == "2026-11-28T06:00:00+00:00"

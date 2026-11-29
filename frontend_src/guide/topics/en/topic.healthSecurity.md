@@ -20,6 +20,8 @@ With the [Security Checkup](guide:window.settingsHealth#security) on, each scan 
 
 Phoenix also reports `www` files that nothing in Home Assistant links to, such as camera snapshots saved by an automation. You get one finding per folder. If Spook is installed, Phoenix leaves these files to Spook, whose repair shows under {{label:health.sectionRepairs}}.
 
+If the whole machine restarted, such as after a power cut, the entry for that restart under {{label:health.sectionAccess}} shows {{label:health.runHostRestarted}}.
+
 Home Assistant 2026.12 and later record each use of a long-lived access token. On earlier versions, Phoenix can't tell whether a token is unused or used from outside your home network. It counts these tokens as {{label:health.coverageNotCheckedLabel}}.
 
 {{label:health.sectionCoreChanges}} also reports dashboard resources, extra frontend modules set in `configuration.yaml`, and custom panels that load code from another site. That code can do anything the person viewing the page can do.

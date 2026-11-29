@@ -20,6 +20,7 @@ from unittest.mock import AsyncMock, patch
 from homeassistant.auth import AuthManager
 from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 import pytest
@@ -59,7 +60,7 @@ async def _long_lived(hass: HomeAssistant, user, name: str, *, idle_days: int = 
 def _ctx(hass: HomeAssistant, store: HealthStore | None = None):
     covers: dict[str, Coverage] = {}
     return SimpleNamespace(hass=hass, now=utcnow(), data=SimpleNamespace(health_store=store or HealthStore()),
-                           excluded_integration=lambda domain: False,
+                           entities=er.async_get(hass), excluded_integration=lambda domain: False,
                            cover=lambda name: covers.setdefault(name, Coverage()), covers=covers, shared={})
 
 
@@ -654,3 +655,35 @@ async def test_an_unreadable_dashboard_stops_the_unused_files_check(hass: HomeAs
                       side_effect=HomeAssistantError("broken")):
         assert await security._www_files(_ctx(hass)) == []
     assert [f.name for f in await security._www_files(_ctx(hass))] == ["/local/"]
+
+
+async def test_a_crash_that_ended_with_the_machine_rebooting_is_marked(hass: HomeAssistant):
+    """The run after a host boot began within minutes of it, so the crash before it was the machine restarting."""
+    start = utcnow().replace(tzinfo=None) - timedelta(days=1)
+    runs = [{"start": start, "end": start + timedelta(hours=1), "crashed": True},
+            {"start": start + timedelta(hours=2), "end": start + timedelta(hours=3), "crashed": True},
+            {"start": start + timedelta(hours=5), "end": None, "crashed": False}]
+    boot = (start + timedelta(hours=5) - timedelta(minutes=3)).replace(tzinfo=timezone.utc)
+    recorder = SimpleNamespace(async_add_executor_job=AsyncMock(return_value=runs))
+    hass.config.components.add("recorder")
+    with patch("homeassistant.components.recorder.get_instance", return_value=recorder), \
+            patch.object(security, "host_boot", AsyncMock(return_value=boot)):
+        found = await security._restarts(_ctx(hass))
+    shown = found.evidence["runs"]
+    assert [run.get("host_restart", False) for run in shown] == [False, True, False]
+    # The earlier crash came before an ordinary start, so it stays Home Assistant's own.
+    assert shown[2]["crashed"] and "host_restart" not in shown[2]
+
+
+async def test_a_clean_stop_before_a_planned_reboot_is_not_marked(hass: HomeAssistant):
+    start = utcnow().replace(tzinfo=None) - timedelta(days=1)
+    runs = [{"start": start, "end": start + timedelta(hours=1), "crashed": True},
+            {"start": start + timedelta(hours=2), "end": start + timedelta(hours=3), "crashed": False},
+            {"start": start + timedelta(hours=5), "end": None, "crashed": False}]
+    boot = (start + timedelta(hours=5) - timedelta(minutes=3)).replace(tzinfo=timezone.utc)
+    recorder = SimpleNamespace(async_add_executor_job=AsyncMock(return_value=runs))
+    hass.config.components.add("recorder")
+    with patch("homeassistant.components.recorder.get_instance", return_value=recorder), \
+            patch.object(security, "host_boot", AsyncMock(return_value=boot)):
+        found = await security._restarts(_ctx(hass))
+    assert not any(run.get("host_restart") for run in found.evidence["runs"])

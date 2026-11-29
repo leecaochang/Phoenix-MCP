@@ -20,6 +20,8 @@
 
 它還會回報 `www` 資料夾中 Home Assistant 裡沒有任何內容連結到的檔案，例如自動化儲存的攝影機快照，每個資料夾一項發現。如果安裝了 Spook，Phoenix 會把這些檔案留給 Spook，它的修復顯示在{{label:health.sectionRepairs}}中。
 
+如果整台機器重新啟動過（例如停電後），{{label:health.sectionAccess}}中該次重新啟動的項目會顯示「{{label:health.runHostRestarted}}」。
+
 Home Assistant 2026.12 及更新版本會記錄長期存取權杖的每次使用。在更早的版本中，Phoenix 無法判斷權杖是否未使用或曾從家庭網路外使用。它將這些權杖計為{{label:health.coverageNotCheckedLabel}}。
 
 {{label:health.sectionCoreChanges}}還會回報從其他網站載入程式碼的儀表板資源、在 `configuration.yaml` 中設定的額外前端模組和自訂面板。這些程式碼能做檢視該頁面的人能做的任何事。

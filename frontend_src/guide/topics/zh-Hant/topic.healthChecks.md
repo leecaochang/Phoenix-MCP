@@ -98,15 +98,26 @@ Phoenix 會讀取 Home Assistant 的備份設定和備份清單，包括網路�
 
 ## {{label:health.sectionSystem}} {#host}
 
-Phoenix 會讀取 System Monitor 整合一週的長期統計，用來檢查記憶體使用率、處理器使用率和處理器溫度。System Monitor 的記憶體、處理器、負載和溫度感測器預設是關閉的。請開啟它們以啟用這些檢查。
+Phoenix 會讀取 System Monitor 整合過去一週的長期統計。它檢查記憶體使用率、處理器使用率、處理器溫度，以及記憶體、處理器或磁碟拖慢工作的時長。
 
-- 記憶體幾乎已滿：使用率達到 90% 或更高，累計至少 24 小時。如果在這段時間內達到 95% 或更高，該發現的等級為{{label:health.severityHigh}}。
-- 處理器繁忙：使用率達到 90% 或更高，累計至少 24 小時；或 15 分鐘負載達到核心數的兩倍或更高，累計同樣長。
-- 處理器過熱：80 °C 或更高，累計至少 6 小時。
+System Monitor 的記憶體、處理器、負載、溫度和壓力感測器預設關閉，請開啟它們以啟用這些檢查。沒有這些統計時，Phoenix 只檢查檢查期間記憶體是否幾乎已滿。
 
-沒有這些統計時，Phoenix 只檢查檢查期間記憶體是否幾乎已滿。
+Phoenix 對每個條件分別統計一週中的小時數，某個條件累計達到至少 24 小時就會回報：
+
+- 記憶體幾乎已滿：使用率達到 90% 或更高，或記憶體讓所有工作停頓至少一小時的 10%。如果 95% 或更高持續 24 小時，該發現的等級為{{label:health.severityHigh}}。
+- 處理器繁忙：使用率達到 90% 或更高、15 分鐘負載達到核心數的兩倍或更高，或處理器有一半時間讓工作等待。
+- 處理器過熱：80 °C 或更高，至少 6 小時。
+- 磁碟緩慢：磁碟讓所有工作停頓至少一小時的 10%。
+
+記憶體或處理器的發現還會列出檢查時使用記憶體最多的應用程式。
 
 在 Home Assistant OS 上，如果系統磁碟是 eMMC 或 NVMe，Phoenix 還會檢查它已用掉多少額定壽命。達到 80% 或更高時，該發現的等級為{{label:health.severityMedium}}；達到 100% 時為{{label:health.severityHigh}}。
+
+System Monitor 監視的其他磁碟（例如 `/media` 或 `/share`）也會檢查。使用率達到 90% 或更高時，該發現的等級為{{label:health.severityMedium}}；達到 95% 時為{{label:health.severityHigh}}。
+
+如果透過 NUT 或 APC UPS Daemon 設定的 UPS 正在使用電池供電，或要求更換電池，Phoenix 會回報。
+
+如果 System Monitor 統計某個行程開啟的檔案數，Phoenix 會回報在一週內持續增加的數量。
 
 ## {{label:health.sectionBatteries}} {#batteries}
 

@@ -37,6 +37,7 @@ from ..yaml_includes import read_all_entries, write_target_refusal
 from .context import ScanContext
 from .findings import Finding
 from .geo import hosting_network, locate
+from .host import host_boot
 from .fixes import security_fix
 from .security_files import WWW_ROOT, ConfigFiles, WwwFiles, local_links, scan_config_files, scan_www
 
@@ -56,6 +57,8 @@ RECENT_DAYS = 30
 RESTART_DAYS = 7
 # More starts than this in RESTART_DAYS, or any crash, is worth a look.
 RESTARTS_MANY = 7
+# A start this soon after the machine booted is the start that boot brought.
+HOST_BOOT_WINDOW = timedelta(minutes=15)
 # A Phoenix access key or OAuth sign-in unused this long is access nobody needs.
 PHOENIX_IDLE_DAYS = 90
 # A trusted proxy range wider than this (IPv4, IPv6 prefix length) trusts much of the network.
@@ -470,13 +473,22 @@ async def _restarts(ctx: ScanContext) -> Finding | None:
     crashes = sum(1 for run in runs if run["crashed"])
     if not crashes and len(runs) <= RESTARTS_MANY:
         return None
+    # A crashed run followed by a start soon after the machine itself booted ended with the machine:
+    # a power cut, a watchdog reset or a kernel crash rather than Home Assistant alone. Only the
+    # latest boot is known.
+    if (boot := await host_boot(ctx)) is not None:
+        for before, after in zip(runs, runs[1:]):
+            started = _utc(after["start"])
+            if before["crashed"] and boot <= started <= boot + HOST_BOOT_WINDOW:
+                before["host_restart"] = True
     # The newest runs, and every crash in the period however far back, newest first, each with how it ended:
     # a crash, a clean stop, or still running (no end yet). A crashed run is the one that crashed, so its
     # start is when that run began, not the start after it. The crashes are why the finding is Medium.
     newest = runs[-_NAMES_SHOWN:]
     kept = [run for run in runs[:-_NAMES_SHOWN] if run["crashed"]][-_NAMES_SHOWN:] + newest
     shown = [{"start": _iso(_utc(run["start"])), "end": _iso(_utc(run["end"])) if run["end"] else None,
-              "crashed": run["crashed"]} for run in reversed(kept)]
+              "crashed": run["crashed"], **({"host_restart": True} if run.get("host_restart") else {})}
+             for run in reversed(kept)]
     return Finding(ACCESS, "restarts", "medium" if crashes else "low", "system", "restarts", "Home Assistant",
                    params={"count": len(runs), "crashes": crashes, "days": RESTART_DAYS},
                    evidence={"runs": shown}, manual="open_in_ha")

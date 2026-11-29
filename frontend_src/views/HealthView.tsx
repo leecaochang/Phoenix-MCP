@@ -145,6 +145,11 @@ const PROBLEM_KEYS: Record<string, string> = {
   cpu_busy: "health.problemCpuBusy",
   host_hot: "health.problemHostHot",
   disk_worn: "health.problemDiskWorn",
+  disk_slow: "health.problemDiskSlow",
+  disk_other_full: "health.problemDiskOtherFull",
+  files_rising: "health.problemFilesRising",
+  ups_on_battery: "health.problemUpsOnBattery",
+  ups_battery_replace: "health.problemUpsBatteryReplace",
   database_large: "health.problemDatabaseLarge",
   under_voltage: "health.problemUnderVoltage",
   backup_old: "health.problemBackupOld",
@@ -424,6 +429,10 @@ const MANUAL_KEYS: Record<string, string> = {
   reduce_cpu: "health.manualReduceCpu",
   cool_host: "health.manualCoolHost",
   replace_disk: "health.manualReplaceDisk",
+  check_disk: "health.manualCheckDisk",
+  restart_and_watch: "health.manualRestartAndWatch",
+  check_power: "health.manualCheckPower",
+  replace_ups_battery: "health.manualReplaceUpsBattery",
   battery_too_low_for_firmware: "health.manualBatteryTooLow",
   no_fix: "health.manualNoFix",
   delete_crash_log: "health.manualDeleteCrashLog",
@@ -611,6 +620,7 @@ function problemKey(finding: Pick<HealthFinding, "problem" | "params">): string 
   // A scan from before these carried no age or crash time; it keeps the plain text.
   if (finding.problem === "repair_open" && typeof params.hours === "number") return "health.problemRepairOpenFor";
   if (finding.problem === "reading_impossible" && typeof params.hours === "number") return "health.problemReadingImpossibleFor";
+  if (finding.problem === "ups_on_battery" && params.low === true) return "health.problemUpsLowBattery";
   if (finding.problem === "crash_recorded" && typeof params.written === "string") {
     const several = typeof params.count === "number" && params.count > 1;
     const error = typeof params.error === "string" && !!params.error;
@@ -1397,7 +1407,7 @@ function webLink(value: unknown, schemes: string[] = ["https:"]): string | null 
 }
 
 /** System findings about the machine Home Assistant runs on. */
-const HOST_OBJECTS = new Set(["memory", "processor", "temperature", "disk_wear"]);
+const HOST_OBJECTS = new Set(["memory", "processor", "temperature", "disk_wear", "disk_io"]);
 
 /** Where Home Assistant shows this finding's object, by the kind of object it is. */
 function haPath(finding: HealthFinding): string | null {
@@ -1463,7 +1473,7 @@ function haPath(finding: HealthFinding): string | null {
     case "logger": case "system":
       if (finding.object_id === "backup" || finding.object_id === "backup_storage") return "/config/backup";
       // The machine itself: Home Assistant's hardware page charts its processor and memory.
-      return HOST_OBJECTS.has(finding.object_id) ? "/config/hardware" : "/config/logs";
+      return HOST_OBJECTS.has(finding.object_id) || finding.object_id.startsWith("files:") ? "/config/hardware" : "/config/logs";
     case "entity": return `/config/entities?search=${id}`;
     default: return null;
   }
@@ -1478,6 +1488,8 @@ const EVIDENCE_KEYS: Record<string, string> = {
   swap_peak_percent: "health.evidenceSwapPeakPercent",
   cores: "health.evidenceCores",
   peak_celsius: "health.evidencePeakCelsius",
+  stalled_hours: "health.evidenceStalledHours",
+  heaviest_apps: "health.evidenceHeaviestApps",
   entry: "health.evidenceIntegrationEntry",
   screens: "health.evidenceScreens",
   files: "health.evidenceWwwFiles",
@@ -1749,14 +1761,26 @@ function runRows(evidence: Record<string, unknown>): GridRow[] | null {
   const ended = (crashed: boolean, running: boolean) => t(crashed ? "health.runCrashed" : running ? "health.runRunning" : "health.runEnded");
   if (Array.isArray(evidence.runs)) {
     return evidence.runs.map((run) => {
-      const item = (run ?? {}) as { start?: unknown; end?: unknown; crashed?: unknown };
-      return [ended(!!item.crashed, !item.end), sortedBy(formatDateTime(String(item.start ?? "")), String(item.start ?? ""))];
+      const item = (run ?? {}) as { start?: unknown; end?: unknown; crashed?: unknown; host_restart?: unknown };
+      // A crash the machine's own restart brought: a power cut or a reset rather than Home Assistant alone.
+      const status = item.crashed && item.host_restart ? t("health.runHostRestarted") : ended(!!item.crashed, !item.end);
+      return [status, sortedBy(formatDateTime(String(item.start ?? "")), String(item.start ?? ""))];
     });
   }
   if (!Array.isArray(evidence.restarts)) return null;
   const crashed = new Set(Array.isArray(evidence.crashed) ? evidence.crashed.map(String) : []);
   return [...evidence.restarts].map(String).reverse()
     .map((start, i): GridRow => [ended(crashed.has(start), i === 0 && !crashed.has(start)), sortedBy(formatDateTime(start), start)]);
+}
+
+/** The apps using the most memory at scan time, with their processor use, as the Supervisor reports them. */
+function heaviestRows(evidence: Record<string, unknown>): GridRow[] | null {
+  if (!Array.isArray(evidence.heaviest_apps)) return null;
+  return evidence.heaviest_apps.map((entry): GridRow => {
+    const item = (entry ?? {}) as { name?: unknown; memory_percent?: unknown; cpu_percent?: unknown };
+    const number = (value: unknown) => (typeof value === "number" ? sortedBy(localeNumber(value), value) : "");
+    return [String(item.name ?? ""), number(item.memory_percent), number(item.cpu_percent)];
+  });
 }
 
 /** Integrations added lately, newest first: the integration (marked when custom) and the day it was added. */
@@ -1837,7 +1861,7 @@ function locationRows(evidence: Record<string, unknown>): GridRow[] | null {
 
 const GRID_EVIDENCE: Record<string, (evidence: Record<string, unknown>) => GridRow[] | null> = {
   runs: runRows, restarts: runRows, integrations: integrationRows, spells: spellRows, card_locations: locationRows,
-  readings: readingRows,
+  readings: readingRows, heaviest_apps: heaviestRows,
 };
 /** Each grid's column headers, which also name its columns in their menus. */
 const GRID_HEADERS: Record<string, string[]> = {
@@ -1845,6 +1869,7 @@ const GRID_HEADERS: Record<string, string[]> = {
   restarts: ["health.colStatus", "health.chartTime"],
   integrations: ["health.evidenceIntegrationEntry", "health.evidenceAdded"],
   readings: ["health.excludeKindEntity", "health.chartReading"],
+  heaviest_apps: ["health.colApp", "health.colMemory", "health.colProcessor"],
   spells: ["health.spellOffline", "health.spellBack"],
   card_locations: ["health.locationView", "health.locationSection", "health.locationCard", "health.locationRow"],
 };

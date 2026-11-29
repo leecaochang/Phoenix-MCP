@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"host": ["memory", "processor", "CPU", "temperature", "System Monitor", "swap", "disk wear", "eMMC", "NVMe"], "backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["cause", "automations", "conflict", "work against each other", "redundant"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows"], "reported-problems": ["problem sensor", "smoke", "carbon monoxide", "gas", "leak", "water", "tamper", "jammed", "lock", "alarm", "siren", "vacuum", "lawn mower", "stuck", "opening", "closing"]}}
+{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"host": ["memory", "processor", "CPU", "temperature", "System Monitor", "swap", "disk wear", "eMMC", "NVMe", "pressure", "PSI", "UPS", "NUT", "open files", "media", "share"], "backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["cause", "automations", "conflict", "work against each other", "redundant"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows"], "reported-problems": ["problem sensor", "smoke", "carbon monoxide", "gas", "leak", "water", "tamper", "jammed", "lock", "alarm", "siren", "vacuum", "lawn mower", "stuck", "opening", "closing"]}}
 ---
 Most findings say what's wrong and how to fix it. The findings on this page need more context before you act on them.
 
@@ -98,15 +98,26 @@ If every backup stays on the Home Assistant server, a separate {{label:health.se
 
 ## {{label:health.sectionSystem}} {#host}
 
-Phoenix reads a week of long-term statistics from the System Monitor integration to check memory use, processor use, and processor temperature. System Monitor's memory, processor, load, and temperature sensors start out turned off. Turn them on to get these checks.
+Phoenix reads the past week of long-term statistics from the System Monitor integration. It checks memory use, processor use, processor temperature, and how long memory, the processor, or the disk held up work.
 
-- Memory nearly full: 90% or more in use for a total of at least 24 hours. At 95% or more for that long, the finding ranks {{label:health.severityHigh}}.
-- Busy processor: 90% or more in use for a total of at least 24 hours, or a 15-minute load of at least twice the number of cores for that long.
-- Hot processor: 80 °C or more for a total of at least 6 hours.
+System Monitor's memory, processor, load, temperature, and pressure sensors are off by default, so turn them on to get these checks. Without those statistics, Phoenix checks only whether memory is nearly full during the checkup.
 
-Without those statistics, Phoenix checks only whether memory is nearly full during the checkup.
+Phoenix counts the hours of the week for each condition on its own, and reports a condition that adds up to at least 24 hours:
 
-On Home Assistant OS with an eMMC or NVMe system disk, Phoenix also checks how much of its rated life the disk has used. At 80% or more, the finding ranks {{label:health.severityMedium}}. At 100%, it ranks {{label:health.severityHigh}}.
+- Memory nearly full: 90% or more in use, or memory holding everything up for at least 10% of an hour. At 95% or more for 24 hours, the finding ranks {{label:health.severityHigh}}.
+- Busy processor: 90% or more in use, a 15-minute load of at least twice the number of cores, or the processor holding up work half the time.
+- Hot processor: 80 °C or more for at least 6 hours.
+- Slow disk: the disk holding everything up for at least 10% of an hour.
+
+A memory or processor finding lists the apps using the most memory at the time of the checkup.
+
+On Home Assistant OS with an eMMC or NVMe system disk, Phoenix also checks how much of its rated life the disk has used. At 80% or more, the finding ranks {{label:health.severityMedium}}, and at 100% it ranks {{label:health.severityHigh}}.
+
+Other disks that System Monitor watches, such as `/media` or `/share`, are checked too. At 90% full or more, the finding ranks {{label:health.severityMedium}}, and at 95% it ranks {{label:health.severityHigh}}.
+
+If a UPS set up through NUT or APC UPS Daemon runs on battery or asks for a new battery, Phoenix reports it.
+
+If System Monitor counts a process's open files, Phoenix reports a count that grows through the week.
 
 ## {{label:health.sectionBatteries}} {#batteries}
 
