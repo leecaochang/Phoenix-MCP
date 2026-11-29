@@ -18,7 +18,7 @@
 
 - Agent Chat 轮次
 - 为密钥开启 OAuth 登录、开放登录时段，以及读取或批准应用的登录请求
-- 开启或延长健康检查访问、开始扫描、检查或修复发现，以及读取或忘记登录地点的[健康检查调用](guide:topic.adminApiHealth)
+- 开启或延长健康检查访问、开始扫描、检查或修复发现，以及读取更新说明的[健康检查调用](guide:topic.adminApiHealth)
 - 批准等待中的请求（同时会取消该请求），配置恢复审核除外
 
 相关：[管理员一侧](guide:topic.security#admin)

@@ -18,7 +18,7 @@
 
 - Agent Chat 輪次
 - 為金鑰開啟 OAuth 登入、開放登入時段，以及讀取或核准應用程式的登入請求
-- 開啟或延長健康檢查存取、開始掃描、檢查或修復發現，以及讀取或忘記登入地點的[健康檢查呼叫](guide:topic.adminApiHealth)
+- 開啟或延長健康檢查存取、開始掃描、檢查或修復發現，以及讀取更新說明的[健康檢查呼叫](guide:topic.adminApiHealth)
 - 核准等待中的請求（同時會取消該請求），設定復原審核除外
 
 相關：[管理員這一側](guide:topic.security#admin)

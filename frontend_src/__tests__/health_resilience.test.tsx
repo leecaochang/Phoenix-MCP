@@ -192,9 +192,18 @@ describe("under the kill switch", () => {
     expect(screen.getByRole("button", { name: "Ignore" })).toBeEnabled();
   });
 
-  it("asks for no sign-in places", () => {
+  it("still lists sign-in places, so they can be forgotten", async () => {
     render(tree(true, <HealthSettingsBody />));
-    expect(calls.getHealthPlaces).not.toHaveBeenCalled();
+    await waitFor(() => expect(calls.getHealthPlaces).toHaveBeenCalled());
+  });
+
+  it("asks for no update notes and says why", async () => {
+    calls.getHealthReport.mockResolvedValue(report([finding("a", { section: "updates", problem: "update_pending" })]));
+    render(tree(true, <HealthDetailsWindow />));
+    await waitFor(() => expect(health().report).not.toBeNull());
+    act(() => health().select("a"));
+    expect(await screen.findByText(/not serving any agent requests/)).toBeInTheDocument();
+    expect(calls.getHealthNotes).not.toHaveBeenCalled();
   });
 });
 

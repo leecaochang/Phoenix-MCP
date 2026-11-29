@@ -19,7 +19,7 @@ Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。
 
 没有有效访问密钥的请求、Phoenix 启动期间或紧急停止开关阻止的请求，以及不调用任何工具的聊天或语音轮次。大多数面板读取也不被记录。应用为已有登录续期令牌，以及你的[日志设置](guide:window.settingsLogs#audit-log)关闭的条目，同样不被记录。
 
-开启[对话日志](guide:window.settingsLogs#conversation-log)以查看对话本身。
+开启[{{label:conversations.title}}](guide:window.settingsLogs#conversation-log)以查看对话本身。
 
 ## 结果 {#outcomes}
 
@@ -59,10 +59,10 @@ Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。
 
 默认保留最新的 100 个对话，最长 7 天、25 MB。在[{{label:workspace.logsNotifications}}](guide:window.settingsLogs#conversation-log)中更改限制。过大的条目会保留其结果，但丢弃部分细节。
 
-使用对话日志窗口中的 **{{label:conversations.clear}}** 清除日志。核心数据清除也会清除它。
+使用{{label:conversations.title}}窗口中的 **{{label:conversations.clear}}** 清除日志。核心数据清除也会清除它。
 
 ## 在两种日志中找到同一个请求 {#linked}
 
-工具调用的请求 ID 在两种日志中相同，审批的 ID 也相同。在审计日志中，按 **{{label:audit.rowRequestId}}** 或 **{{label:audit.rowResource}}** 筛选；在对话日志中，搜索它。
+工具调用的请求 ID 在两种日志中相同，审批的 ID 也相同。在审计日志中，按 **{{label:audit.rowRequestId}}** 或 **{{label:audit.rowResource}}** 筛选；在{{label:conversations.title}}中，搜索它。
 
 Phoenix 执行的审批会记录在发出它的请求 ID 下。它取消的审批同样如此，但在你尝试批准时发生的取消除外。即使隐藏了实体名称，审批条目也会包含审批的 ID。

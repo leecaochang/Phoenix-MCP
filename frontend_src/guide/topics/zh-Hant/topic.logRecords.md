@@ -19,7 +19,7 @@ Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。
 
 沒有有效存取金鑰的請求、Phoenix 啟動期間或緊急停止開關阻止的請求，以及不呼叫任何工具的聊天或語音輪次。大多數面板讀取也不被記錄。應用程式為既有登入續期權杖，以及你的[日誌設定](guide:window.settingsLogs#audit-log)關閉的條目，同樣不被記錄。
 
-開啟[對話記錄](guide:window.settingsLogs#conversation-log)以查看對話本身。
+開啟[{{label:conversations.title}}](guide:window.settingsLogs#conversation-log)以查看對話本身。
 
 ## 結果 {#outcomes}
 
@@ -59,10 +59,10 @@ Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。
 
 預設保留最新的 100 個對話，最長 7 天、25 MB。在[{{label:workspace.logsNotifications}}](guide:window.settingsLogs#conversation-log)中變更限制。過大的條目會保留其結果，但捨棄部分詳細資料。
 
-使用對話記錄視窗中的 **{{label:conversations.clear}}** 清除日誌。核心資料清除也會清除它。
+使用{{label:conversations.title}}視窗中的 **{{label:conversations.clear}}** 清除日誌。核心資料清除也會清除它。
 
 ## 在兩種日誌中找到同一個請求 {#linked}
 
-工具呼叫的請求 ID 在兩種日誌中相同，核准的 ID 也相同。在稽核日誌中，依 **{{label:audit.rowRequestId}}** 或 **{{label:audit.rowResource}}** 篩選；在對話記錄中，搜尋它。
+工具呼叫的請求 ID 在兩種日誌中相同，核准的 ID 也相同。在稽核日誌中，依 **{{label:audit.rowRequestId}}** 或 **{{label:audit.rowResource}}** 篩選；在{{label:conversations.title}}中，搜尋它。
 
 Phoenix 執行的核准會記錄在發出它的請求 ID 下。它取消的核准同樣如此，但在你嘗試核准時發生的取消除外。即使隱藏了實體名稱，核准條目也會包含核准的 ID。

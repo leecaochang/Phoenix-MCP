@@ -3836,7 +3836,7 @@ section.phx-guide:focus-visible,
   .phx-pulsing-heart-trace { animation: none; stroke-dasharray: none; stroke: #fff; filter: none; }
 }
 /* The open findings at each severity as tiles: tinted while there are any, plain at zero. */
-.phx-health-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.phx-health-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .phx-health-tile {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -3863,7 +3863,7 @@ section.phx-guide:focus-visible,
 .phx-health-tile.phx-health-fine { background: var(--phx-success-bg); }
 .phx-health-tile.is-zero { background: var(--phx-surface-2); }
 .phx-health-tile.is-zero svg { color: var(--phx-text-2); }
-.phx-health-tile-count { font-size: 26px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.phx-health-tile-count { font-size: 26px; font-weight: 600; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .phx-health-tile-label { grid-column: 1 / -1; font-size: 12px; color: var(--phx-text-2); }
 .phx-health-progress, .phx-health-affects, .phx-health-members, .phx-health-cause-findings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .phx-health-progress li { display: flex; justify-content: space-between; gap: 12px; }

@@ -31,7 +31,7 @@ For {{label:mesa.fieldTriggersAutomations}} and everything else, who set a value
 
 The one way to loosen a control mode is an entity override with a written reason. It can turn {{label:mesa.modeConfirm}} into {{label:mesa.modeAutonomous}}, but never relaxes {{label:mesa.modeProhibited}} or {{label:mesa.modeReadOnly}}. {{label:workspace.profileEditor}} can't set it. It arrives only by import.
 
-Related: [Effective Resolution](guide:window.mesaEditor#effective-resolution)
+Related: [{{label:mesa.effectiveResolution}}](guide:window.mesaEditor#effective-resolution)
 
 ## The built-in baseline {#baseline}
 
@@ -43,7 +43,7 @@ A profile changes that:
 - Only an entity, device, or domain profile can loosen a {{label:mesa.modeProhibited}} or {{label:mesa.modeReadOnly}} baseline. An area, main device, or integration profile can only make it stricter, so a lock in an {{label:mesa.modeAutonomous}} area stays {{label:mesa.modeProhibited}}.
 - A profile that leaves control mode unset keeps the baseline, but anything {{label:mesa.modeAutonomous}} becomes {{label:mesa.modeConfirm}}. A tags-only profile on a light makes that light need confirmation.
 
-So an {{label:mesa.modeAutonomous}} domain profile for locks makes every lock {{label:mesa.modeAutonomous}}, unless a stricter profile covers it. Check a profile's effect in [Effective Resolution](guide:window.mesaEditor#effective-resolution) before you rely on it.
+So an {{label:mesa.modeAutonomous}} domain profile for locks makes every lock {{label:mesa.modeAutonomous}}, unless a stricter profile covers it. Check a profile's effect in [{{label:mesa.effectiveResolution}}](guide:window.mesaEditor#effective-resolution) before you rely on it.
 
 Deployment defaults can replace the built-in baseline for entities that no profile covers. They come from an imported archive, and {{label:workspace.profileEditor}} can't edit them.
 
@@ -51,7 +51,7 @@ Deployment defaults can replace the built-in baseline for entities that no profi
 
 A custom integration can include its own profile, a `mesa_profile.json` file in its folder. Each time Phoenix starts, it adds that file as the integration's profile. It doesn't ask you first.
 
-Such a profile can loosen the baseline, but not a {{label:mesa.modeProhibited}} or {{label:mesa.modeReadOnly}} one. For example, if an integration's file sets {{label:mesa.modeAutonomous}}, its switches become {{label:mesa.modeAutonomous}}, but its locks stay {{label:mesa.modeProhibited}}. In [{{label:mesa.effectiveResolution}}](guide:window.mesaEditor#effective-resolution), {{label:mesa.colOrigin}} shows `developer` for these values.
+Such a profile can loosen the baseline, but not a {{label:mesa.modeProhibited}} or {{label:mesa.modeReadOnly}} one. For example, if an integration's file sets {{label:mesa.modeAutonomous}}, its switches become {{label:mesa.modeAutonomous}}, but its locks stay {{label:mesa.modeProhibited}}. In [{{label:mesa.effectiveResolution}}](guide:window.mesaEditor#effective-resolution), {{label:mesa.colOrigin}} shows {{label:mesa.originDeveloper}} for these values.
 
 To override it, save your own profile for that integration. Phoenix leaves your profile in place and skips the integration's file.
 

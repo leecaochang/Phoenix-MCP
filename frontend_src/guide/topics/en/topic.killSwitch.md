@@ -15,7 +15,7 @@ The kill switch cuts off every way an AI can reach your home through Phoenix. It
 - Phoenix pauses apps signed in with OAuth and blocks new sign-ins. Once you turn the switch off, approved sign-ins work again.
 - Phoenix drops open sign-in periods and sign-ins waiting for approval. After you turn the switch off, an app that was signing in must start again.
 - Phoenix cancels a running Health scan, ends all Health access, and cancels the Health fixes still waiting for approval.
-- In the {{label:settings.healthLabel}}, you can't start a scan, start or extend Health access, use **{{label:health.toolAsk}}**, check a finding again, or queue a fix. You also can't see or forget {{label:health.placesTitle}}.
+- In the {{label:settings.healthLabel}}, you can't start a scan, start or extend Health access, use **{{label:health.toolAsk}}**, check a finding again, or queue a fix. An update's release notes don't show. You can still see and forget {{label:health.placesTitle}}.
 - The {{label:settings.healthLabel}} doesn't look anything up online, and your decision provider doesn't review pending updates.
 
 ## What keeps working {#keeps}

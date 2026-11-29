@@ -2324,7 +2324,7 @@ async def test_wipe_providers_only_clears_dependent_settings():
         ai_task_model=None,
         decision_provider_id=None, decision_shadow_enabled=False, ai_task_decisions_enabled=False,
         agentcli_tool_routing_mode="off", voice_agent_tool_routing_mode="off", ai_task_tool_routing_mode="off",
-        voice_agent_routing_mode="off", agentcli_routing_mode="off",
+        voice_agent_routing_mode="off", agentcli_routing_mode="off", agentcli_routing_shadow_enabled=False,
     )
     data.async_sync_voice_agent.assert_called_once_with()
     data.async_sync_ai_task.assert_called_once_with()

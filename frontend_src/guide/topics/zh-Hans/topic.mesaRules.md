@@ -31,7 +31,7 @@ MESA 按字段组合策略，而不是按策略整体组合。
 
 放宽控制模式的唯一方式是带书面原因的实体覆盖，它可以把{{label:mesa.modeConfirm}}变为{{label:mesa.modeAutonomous}}，但绝不会放宽{{label:mesa.modeProhibited}}或{{label:mesa.modeReadOnly}}。{{label:workspace.profileEditor}}无法设置它。它只能通过导入出现。
 
-相关：[生效值解析](guide:window.mesaEditor#effective-resolution)
+相关：[{{label:mesa.effectiveResolution}}](guide:window.mesaEditor#effective-resolution)
 
 ## 内置基线 {#baseline}
 
@@ -43,7 +43,7 @@ MESA 按字段组合策略，而不是按策略整体组合。
 - 只有实体、设备或域策略可以放宽{{label:mesa.modeProhibited}}或{{label:mesa.modeReadOnly}}基线。区域、主设备或集成策略只能让它更严格，因此{{label:mesa.modeAutonomous}}区域中的锁仍为{{label:mesa.modeProhibited}}。
 - 不设置控制模式的策略保留基线，但原本{{label:mesa.modeAutonomous}}的都会变为{{label:mesa.modeConfirm}}。灯上的仅标签策略会让该灯需要确认。
 
-因此，针对锁的{{label:mesa.modeAutonomous}}域策略会让每把锁变为{{label:mesa.modeAutonomous}}，除非有更严格的策略覆盖它。在依赖某个策略之前，请在[生效值解析](guide:window.mesaEditor#effective-resolution)中检查它的效果。
+因此，针对锁的{{label:mesa.modeAutonomous}}域策略会让每把锁变为{{label:mesa.modeAutonomous}}，除非有更严格的策略覆盖它。在依赖某个策略之前，请在[{{label:mesa.effectiveResolution}}](guide:window.mesaEditor#effective-resolution)中检查它的效果。
 
 部署默认设置可以为没有策略的实体替换内置基线。它们来自导入的存档。{{label:workspace.profileEditor}}无法编辑它们。
 
@@ -51,7 +51,7 @@ MESA 按字段组合策略，而不是按策略整体组合。
 
 自定义集成可以在其文件夹中附带自己的策略，即 `mesa_profile.json` 文件。Phoenix MCP 每次启动时都会把该文件添加为这个集成的策略，不会先询问你。
 
-这样的策略可以放宽基线，但{{label:mesa.modeProhibited}}或{{label:mesa.modeReadOnly}}基线除外。例如，如果某个集成的文件设置了{{label:mesa.modeAutonomous}}，它的开关会变为{{label:mesa.modeAutonomous}}，但它的锁仍为{{label:mesa.modeProhibited}}。在[{{label:mesa.effectiveResolution}}](guide:window.mesaEditor#effective-resolution)中，这些值的{{label:mesa.colOrigin}}显示为 `developer`。
+这样的策略可以放宽基线，但{{label:mesa.modeProhibited}}或{{label:mesa.modeReadOnly}}基线除外。例如，如果某个集成的文件设置了{{label:mesa.modeAutonomous}}，它的开关会变为{{label:mesa.modeAutonomous}}，但它的锁仍为{{label:mesa.modeProhibited}}。在[{{label:mesa.effectiveResolution}}](guide:window.mesaEditor#effective-resolution)中，这些值的{{label:mesa.colOrigin}}显示为 {{label:mesa.originDeveloper}}。
 
 若要覆盖它，请为该集成保存你自己的策略。之后 Phoenix MCP 会保留你的策略，并跳过该集成的文件。
 

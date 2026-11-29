@@ -26,7 +26,7 @@ Phoenix doesn't record:
 - A token an app renews for a sign-in it already has
 - Entries your [logging settings](guide:window.settingsLogs#audit-log) turn off
 
-Turn on the [Conversation Log](guide:window.settingsLogs#conversation-log) to see the conversations themselves.
+Turn on the [{{label:conversations.title}}](guide:window.settingsLogs#conversation-log) to see the conversations themselves.
 
 ## Outcomes {#outcomes}
 
@@ -45,7 +45,7 @@ The audit log keeps the newest 10,000 entries by default. It saves them to disk 
 
 Phoenix stores approval decisions, approval results, and your changes in the panel separately, and keeps up to the same number of them. Requests from agents never push them out. A request waiting for approval, and its expiry, stay with the agent's other requests.
 
-For each key, only the first 30 malformed, unsupported, or rate-limited requests in a minute get their own entry. The rest of that minute share one entry, which counts them by outcome. Permission refusals, requests that name something missing, and changes that might have run are never grouped this way.
+For each key, only the first 30 malformed, unsupported, or rate-limited requests in a minute get their own entry. The others in that minute share one entry, which counts them by outcome. Permission refusals, requests that name something missing, and changes that might have run are never grouped this way.
 
 The panel has no button that clears only the audit log, and removing Phoenix keeps it. To clear it, wipe Phoenix's data with **{{label:settings.wipeCoreLabel}}** selected in [{{label:workspace.safety}}](guide:window.settingsSafety#wipe-core).
 
@@ -66,10 +66,10 @@ Before it saves anything, Phoenix hides the passwords, tokens, keys, and alarm o
 
 By default, Phoenix keeps the newest 100 conversations, up to 25 MB, for up to 7 days. Change the limits in [{{label:workspace.logsNotifications}}](guide:window.settingsLogs#conversation-log). An entry that's too large keeps its outcome but drops some detail.
 
-Clear the log with **{{label:conversations.clear}}** in the Conversation Log window. A core data wipe clears it too.
+Clear the log with **{{label:conversations.clear}}** in the {{label:conversations.title}} window. A core data wipe clears it too.
 
 ## Finding the same request in both logs {#linked}
 
-A tool call's request ID is the same in both logs, and so is an approval's ID. In the audit log, filter by **{{label:audit.rowRequestId}}** or **{{label:audit.rowResource}}**. In the Conversation Log, search for it.
+A tool call's request ID is the same in both logs, and so is an approval's ID. In the audit log, filter by **{{label:audit.rowRequestId}}** or **{{label:audit.rowResource}}**. In the {{label:conversations.title}}, search for it.
 
 When Phoenix carries out an approval, it logs it under the ID of the request that asked for it. It does the same for one it cancels, unless the cancellation happens as you try to approve it. Approval entries also hold the approval's ID, even when entity names are hidden.

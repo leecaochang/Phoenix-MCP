@@ -842,7 +842,8 @@ class PhoenixAgentCliProviderView(PhoenixView):
                                      agentcli_tool_routing_mode="off", voice_agent_tool_routing_mode="off", ai_task_tool_routing_mode="off")
                     for key in ("voice_agent_routing_mode", "agentcli_routing_mode"):
                         if getattr(settings, key) == "hybrid":
-                            patchable[key] = "off"
+                            # As a settings change does, a routing mode turned off ends Chat shadow.
+                            patchable.update({key: "off", "agentcli_routing_shadow_enabled": False})
                 if voice_removed:
                     patchable.update(
                         voice_agent_provider_id=None,

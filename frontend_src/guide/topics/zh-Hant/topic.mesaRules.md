@@ -31,7 +31,7 @@ MESA 依欄位組合策略，而不是依策略整體組合。
 
 放寬控制模式的唯一方式是附書面原因的實體覆蓋，它可以將{{label:mesa.modeConfirm}}改為{{label:mesa.modeAutonomous}}，但絕不會放寬{{label:mesa.modeProhibited}}或{{label:mesa.modeReadOnly}}。{{label:workspace.profileEditor}}無法設定它。它只能透過匯入出現。
 
-相關：[生效值解析](guide:window.mesaEditor#effective-resolution)
+相關：[{{label:mesa.effectiveResolution}}](guide:window.mesaEditor#effective-resolution)
 
 ## 內建基線 {#baseline}
 
@@ -43,7 +43,7 @@ MESA 依欄位組合策略，而不是依策略整體組合。
 - 只有實體、裝置或域策略可以放寬{{label:mesa.modeProhibited}}或{{label:mesa.modeReadOnly}}基線。分區、主裝置或整合策略只能讓它更嚴格，因此{{label:mesa.modeAutonomous}}分區中的門鎖仍為{{label:mesa.modeProhibited}}。
 - 未設定控制模式的策略會保留基線，但原本{{label:mesa.modeAutonomous}}的都會變為{{label:mesa.modeConfirm}}。燈上的僅標籤策略會讓該燈需要確認。
 
-因此，針對門鎖的{{label:mesa.modeAutonomous}}域策略會讓每把門鎖變為{{label:mesa.modeAutonomous}}，除非有更嚴格的策略涵蓋它。在依賴某個策略之前，請在[生效值解析](guide:window.mesaEditor#effective-resolution)中檢查它的效果。
+因此，針對門鎖的{{label:mesa.modeAutonomous}}域策略會讓每把門鎖變為{{label:mesa.modeAutonomous}}，除非有更嚴格的策略涵蓋它。在依賴某個策略之前，請在[{{label:mesa.effectiveResolution}}](guide:window.mesaEditor#effective-resolution)中檢查它的效果。
 
 部署預設設定可以為沒有策略的實體替換內建基線。它們來自匯入的存檔。{{label:workspace.profileEditor}}無法編輯它們。
 
@@ -51,7 +51,7 @@ MESA 依欄位組合策略，而不是依策略整體組合。
 
 自訂整合可以在其資料夾中附帶自己的策略，即 `mesa_profile.json` 檔案。Phoenix MCP 每次啟動時都會把該檔案新增為這個整合的策略，不會先詢問你。
 
-這樣的策略可以放寬基線，但{{label:mesa.modeProhibited}}或{{label:mesa.modeReadOnly}}基線除外。例如，如果某個整合的檔案設定了{{label:mesa.modeAutonomous}}，它的開關會變為{{label:mesa.modeAutonomous}}，但它的門鎖仍為{{label:mesa.modeProhibited}}。在[{{label:mesa.effectiveResolution}}](guide:window.mesaEditor#effective-resolution)中，這些值的{{label:mesa.colOrigin}}顯示為 `developer`。
+這樣的策略可以放寬基線，但{{label:mesa.modeProhibited}}或{{label:mesa.modeReadOnly}}基線除外。例如，如果某個整合的檔案設定了{{label:mesa.modeAutonomous}}，它的開關會變為{{label:mesa.modeAutonomous}}，但它的門鎖仍為{{label:mesa.modeProhibited}}。在[{{label:mesa.effectiveResolution}}](guide:window.mesaEditor#effective-resolution)中，這些值的{{label:mesa.colOrigin}}顯示為 {{label:mesa.originDeveloper}}。
 
 若要覆寫它，請為該整合儲存你自己的策略。之後 Phoenix MCP 會保留你的策略，並略過該整合的檔案。
 

@@ -1910,6 +1910,11 @@
       "colId": "Id",
       "colName": "Navn",
       "colOrigin": "Opphav",
+      "originDeveloper": "Utvikler",
+      "originUser": "Bruker",
+      "originHybrid": "Hybrid",
+      "originInferred": "Utledet av KI",
+      "originUnknown": "Ukjent",
       "colSignal": "Signal",
       "colSource": "Kilde",
       "colTags": "Tagger",
@@ -2322,7 +2327,7 @@
       },
       "noEsphome": "ESPHome ble ikke funnet på dette systemet",
       "power_user": {
-        "description": "Administrerer automasjoner, skript, scener og hjelpere fritt, og starter Home Assistant på nytt uten å spørre. Integrasjoner, dashbord, låser, alarmer, deksler og ventiler krever godkjenning.",
+        "description": "Administrerer automasjoner, skript, scener og hjelpere fritt. Omstarter, integrasjoner, dashbord, låser, alarmer, deksler og ventiler krever godkjenning.",
         "label": "Erfaren bruker"
       },
       "read_only": {

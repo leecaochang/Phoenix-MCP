@@ -118,11 +118,11 @@ Phoenix 还有一个较长的指南，即 Phoenix MCP 技能，其中不包含�
 
 从 2026.11 起，**Read-only** 选项把 `/api/mcp` 上的应用限制为只能使用标记为只读的工具。密钥的能力设置依然适用。Home Assistant 在 `/api/mcp/phoenix_mcp` 上会忽略这些选项，因此在那里只有密钥的设置会限制应用。
 
+“Home Assistant”这组 AI 工具是 2026.11 为管理员新增的，能触及一切：任何实体或操作、模板、日志和配置。若要让应用保持在 Phoenix 的检查之内，只选择 **Phoenix MCP (scoped)**。
+
 如果你把应用从“Home Assistant”这组 AI 工具切换到 Phoenix 的工具组，它看到的是 Phoenix 的工具名称，而不是 Home Assistant 的。Phoenix 没有设置集成或读取完整日志的工具。
 
 在这条路径上，Home Assistant 其他 AI 工具组中的工具不经过 Phoenix，因此密钥、审批、MESA 和审计日志都不覆盖它们。当两个工具组提供同名工具时，Home Assistant 会添加前缀，例如 `phoenix-mcp__`。
-
-“Home Assistant”这组 AI 工具是 2026.11 为管理员新增的，能触及一切：任何实体或操作、模板、日志和配置。若要让应用保持在 Phoenix 的检查之内，只选择 **Phoenix MCP (scoped)**。
 
 ## 无法连接时 {#problems}
 

@@ -213,7 +213,7 @@ Cards run with the access of whoever opens the dashboard. So even on {{label:cap
 - Adds a template
 - Adds or changes a custom card
 - Adds a picture or link from another site
-- Adds a script or data link
+- Adds a script or data link, except a PNG, JPEG, GIF, or WebP picture stored whole in a card setting
 
 If the agent restores an earlier layout that brings such a card back, that waits too.
 

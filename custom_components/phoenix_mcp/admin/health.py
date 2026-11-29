@@ -2,7 +2,7 @@
 
 Every view needs an HA administrator. Scanning, re-checking and chart data act as the calling
 administrator's own grant; the report, ignores and settings are shared by all administrators.
-Under the kill switch nothing starts, extends, checks, fixes or looks places up (503).
+Under the kill switch nothing starts, extends, checks or fixes, and no update notes are read (503).
 """
 
 from __future__ import annotations
@@ -66,8 +66,9 @@ def _service_disabled(rid: str) -> web.Response:
 def _kill_switch_refusal(data: PhoenixData, rid: str) -> web.Response | None:
     """503 while the kill switch is on, for what would start Health work or go outside the home.
 
-    Reading the report, ignores, verdicts, exclusions, settings, clearing results, cancelling a
-    scan and ending access stay open, so an administrator can still look and clean up.
+    Reading the report, ignores, verdicts, exclusions, settings, clearing results, forgetting
+    sign-in places, cancelling a scan and ending access stay open, so an administrator can still
+    look and clean up.
     """
     return _service_disabled(rid) if data.store.get_settings().kill_switch else None
 
@@ -554,9 +555,8 @@ class PhoenixAdminHealthExclusionsView(PhoenixView):
 class PhoenixAdminHealthPlacesView(PhoenixView):
     """GET the usual sign-in places remembered per user; POST {user_id?, address?} to forget some.
 
-    Only Phoenix's own record changes, so an administrator forgets without an approval. Both
-    answer with each address's location, which can download databases, so the kill switch
-    refuses both.
+    Only Phoenix's own record changes, so an administrator forgets without an approval, under
+    the kill switch too. Locations come from the kept databases; ``geo`` downloads none then.
     """
 
     url = "/api/phoenix-mcp/admin/health/places"
@@ -587,8 +587,6 @@ class PhoenixAdminHealthPlacesView(PhoenixView):
         found = _manager(self, rid)
         if isinstance(found, web.Response):
             return found
-        if (refusal := _kill_switch_refusal(found[0], rid)) is not None:
-            return refusal
         return _ok(await self._body(found[0].health_store), request_id=rid)
 
     @require_admin
@@ -600,8 +598,6 @@ class PhoenixAdminHealthPlacesView(PhoenixView):
         body = await _read_body(request, rid)
         if isinstance(body, web.Response):
             return body
-        if (refusal := _kill_switch_refusal(found[0], rid)) is not None:
-            return refusal
         user_id, address = (body or {}).get("user_id"), (body or {}).get("address")
         if (user_id is not None and not isinstance(user_id, str)) or (address is not None and (
                 not isinstance(address, str) or user_id is None)):
@@ -620,7 +616,8 @@ class PhoenixAdminHealthNotesView(PhoenixView):
     and the integration's own steps, read live as Home Assistant's update dialog reads them.
 
     For the administrator's panel only. The notes are outside text, so they never enter the stored
-    finding that agents read; the update review reads them on its own, scrubbed and capped.
+    finding that agents read; the update review reads them on its own, scrubbed and capped. The
+    kill switch refuses it, because an integration may fetch the notes from the internet.
     """
 
     url = "/api/phoenix-mcp/admin/health/findings/{ref}/notes"
@@ -631,6 +628,8 @@ class PhoenixAdminHealthNotesView(PhoenixView):
     async def get(self, request: web.Request, ref: str) -> web.Response:
         rid = request["phoenix_mcp_rid"]
         data: PhoenixData = self.hass.data[DOMAIN]
+        if (refusal := _kill_switch_refusal(data, rid)) is not None:
+            return refusal
         finding = _finding(data, ref)
         if finding is None:
             return _err("not_found", "No such finding.", 404, rid, key="healthFindingNotFound")

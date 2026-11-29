@@ -1910,6 +1910,11 @@
       "colId": "ID",
       "colName": "Navn",
       "colOrigin": "Oprindelse",
+      "originDeveloper": "Udvikler",
+      "originUser": "Bruger",
+      "originHybrid": "Hybrid",
+      "originInferred": "Udledt af AI",
+      "originUnknown": "Ukendt",
       "colSignal": "Signal",
       "colSource": "Kilde",
       "colTags": "Tags",
@@ -2322,7 +2327,7 @@
       },
       "noEsphome": "ESPHome blev ikke fundet på dette system",
       "power_user": {
-        "description": "Administrerer frit automatiseringer, scripts, scener og hjælpere og genstarter Home Assistant uden at spørge. Integrationer, betjeningspaneler, låse, alarmer, gardiner/porte og ventiler kræver godkendelse.",
+        "description": "Administrerer frit automatiseringer, scripts, scener og hjælpere. Genstarter, integrationer, betjeningspaneler, låse, alarmer, gardiner/porte og ventiler kræver godkendelse.",
         "label": "Avanceret bruger"
       },
       "read_only": {

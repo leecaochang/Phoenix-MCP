@@ -55,23 +55,23 @@
 
 ### {{label:routing.enableVoice}} {#voice-commands}
 
-像在 Agent Chat 中一样，在不使用你的 AI 模型的情况下执行简单命令。默认关闭。
+像在{{label:agentchat.title}}中一样，在不使用你的 AI 模型的情况下执行简单命令。默认关闭。
 
 相关：[命令如何路由](guide:topic.commandRouting)
 
 ### {{label:settings.conversationStyle}} {#voice-style}
 
-回复的语气，选项与 [Agent Chat](guide:window.settingsChat#chat-style) 相同。默认：{{label:settings.styleDirect}}。
+回复的语气，选项与 [{{label:agentchat.title}}](guide:window.settingsChat#chat-style) 相同。默认：{{label:settings.styleDirect}}。
 
 选择 {{label:settings.styleExplanatory}} 时，每条语音回复都以一段说明结尾，因此听完回复需要更长时间。
 
 ### {{label:settings.detailLevel}} {#voice-detail}
 
-回复说多少内容，选项与 [Agent Chat](guide:window.settingsChat#chat-detail) 相同。默认：{{label:settings.detailConcise}}。
+回复说多少内容，选项与 [{{label:agentchat.title}}](guide:window.settingsChat#chat-detail) 相同。默认：{{label:settings.detailConcise}}。
 
 ### {{label:settings.homeFocused}} {#voice-home-focused}
 
-要求模型只谈论你的家，并拒绝其他话题，与在 [Agent Chat](guide:window.settingsChat#chat-home-focused) 中相同。默认关闭。不要依赖它来保障安全，因为模型可能忽略它。
+要求模型只谈论你的家，并拒绝其他话题，与在 [{{label:agentchat.title}}](guide:window.settingsChat#chat-home-focused) 中相同。默认关闭。不要依赖它来保障安全，因为模型可能忽略它。
 
 ### {{label:routingStats.title}} {#voice-statistics}
 
@@ -109,7 +109,7 @@
 
 ### {{label:settings.conversationStyle}} {#ai-task-style}
 
-文本结果的语气，选项与 [Agent Chat](guide:window.settingsChat#chat-style) 相同。默认：{{label:settings.styleDirect}}。
+文本结果的语气，选项与 [{{label:agentchat.title}}](guide:window.settingsChat#chat-style) 相同。默认：{{label:settings.styleDirect}}。
 
 选择 {{label:settings.styleExplanatory}} 时，说明会成为结果的一部分。使用该文本的自动化也会收到这段说明。
 
@@ -141,7 +141,7 @@
 
 ### {{label:settings.accessKey}} {#ai-decisions-access-key}
 
-允许“评估”操作运行的访问密钥。它与 AI 任务的密钥相互独立。它必须处于有效状态，并将{{label:caps.cap_service_response.label}}设为 {{label:caps.modeAllow}}。直通密钥视为已有此设置，除非该能力设为{{label:caps.modeConfirm}}。
+允许“评估”操作运行的访问密钥。它与 AI 任务的密钥相互独立。它必须处于有效状态，并将{{label:caps.cap_service_response.label}}设为 {{label:caps.modeAllow}}。直通密钥视为已有此设置。
 
 实体权限和 MESA 在此不适用：此操作没有目标实体，也不会改变任何内容。
 

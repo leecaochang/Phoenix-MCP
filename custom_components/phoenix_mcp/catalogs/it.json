@@ -1279,7 +1279,7 @@
       },
       "noEsphome": "ESPHome non è stato rilevato su questo sistema",
       "power_user": {
-        "description": "Gestisce liberamente automazioni, script, scene e aiutanti e riavvia Home Assistant senza chiedere. Integrazioni, plance, serrature, allarmi, tapparelle e valvole richiedono approvazione.",
+        "description": "Gestisce liberamente automazioni, script, scene e aiutanti. Riavvii, integrazioni, plance, serrature, allarmi, tapparelle e valvole richiedono approvazione.",
         "label": "Utente esperto"
       },
       "read_only": {
@@ -1334,6 +1334,11 @@
       "colId": "ID",
       "colName": "Nome",
       "colOrigin": "Origine",
+      "originDeveloper": "Sviluppatore",
+      "originUser": "Utente",
+      "originHybrid": "Ibrido",
+      "originInferred": "Dedotto dall'IA",
+      "originUnknown": "Sconosciuto",
       "colSignal": "Segnale",
       "colSource": "Origine",
       "colTags": "Tag",

@@ -54,7 +54,8 @@ _MODEL_SEEN_LIMIT = 1000
 # What a probe finds and a provider's catalogue may not state, and the successor a provider named,
 # which must outlive the model's own row once the catalogue drops it.
 # Probed facts a catalogue read does not retest, so they outlive it. A local model's thinking switch is
-# found only by Check Options, as its server declares nothing about it.
+# found only by Check Options, as its server declares nothing about it. A probed image result is left
+# out on purpose: an answered miss records False, and a refresh is how it gets checked again.
 _PROBED_CAPABILITIES = ("effort_levels", "temperature", "replacement", "thinking", "effort", "thinking_off",
                         "choice_limit")
 

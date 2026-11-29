@@ -1910,6 +1910,11 @@
       "colId": "ID",
       "colName": "Namn",
       "colOrigin": "Ursprung",
+      "originDeveloper": "Utvecklare",
+      "originUser": "Användare",
+      "originHybrid": "Hybrid",
+      "originInferred": "Härlett av AI",
+      "originUnknown": "Okänt",
       "colSignal": "Signal",
       "colSource": "Källa",
       "colTags": "Taggar",
@@ -2322,7 +2327,7 @@
       },
       "noEsphome": "ESPHome hittades inte på det här systemet",
       "power_user": {
-        "description": "Hanterar automatiseringar, skript, scener och hjälpare fritt och startar om Home Assistant utan att fråga. Integrationer, kontrollpaneler, lås, larm, skydd och ventiler kräver godkännande.",
+        "description": "Hanterar automatiseringar, skript, scener och hjälpare fritt. Omstarter, integrationer, kontrollpaneler, lås, larm, skydd och ventiler kräver godkännande.",
         "label": "Avancerad användare"
       },
       "read_only": {

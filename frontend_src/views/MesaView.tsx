@@ -255,6 +255,17 @@ function levelText(level: string): string {
   return key ? t(key) : level;
 }
 
+/** Who wrote a value, by MESA's origin names; an unlisted one shows as stored. */
+const ORIGIN_KEYS: Record<string, string> = {
+  developer: "mesa.originDeveloper", user: "mesa.originUser", hybrid: "mesa.originHybrid",
+  inferred_ai: "mesa.originInferred", unknown: "mesa.originUnknown",
+};
+
+function originText(origin: string): string {
+  const key = ORIGIN_KEYS[origin];
+  return key ? t(key) : origin;
+}
+
 function tagsOf(doc: MesaProfileDocument | null): string[] {
   const tags = doc?.semantic_profile?.semantic_tags;
   return Array.isArray(tags) ? (tags as string[]) : [];
@@ -1000,7 +1011,7 @@ export function ProfileEditor({
                         <td><code>{row.field_path}</code></td>
                         <td>{String(row.effective_value)}</td>
                         <td>{levelText(row.provided_by_level)}</td>
-                        <td>{row.provided_by_origin}</td>
+                        <td>{originText(row.provided_by_origin)}</td>
                       </tr>
                     ))}
                   </tbody>

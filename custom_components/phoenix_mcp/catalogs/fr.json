@@ -386,7 +386,7 @@
       "noEsphome": "ESPHome n'a pas été détecté sur ce système",
       "power_user": {
         "label": "Utilisateur avancé",
-        "description": "Gère librement automatisations, scripts, scènes et entrées, et redémarre Home Assistant sans demander. Les intégrations, tableaux de bord, serrures, alarmes, volets et vannes nécessitent une approbation."
+        "description": "Gère librement automatisations, scripts, scènes et entrées. Les redémarrages, intégrations, tableaux de bord, serrures, alarmes, volets et vannes nécessitent une approbation."
       },
       "read_only": {
         "label": "Observateur en lecture seule",
@@ -1017,6 +1017,11 @@
       "colId": "ID",
       "colName": "Nom",
       "colOrigin": "Origine",
+      "originDeveloper": "Développeur",
+      "originUser": "Utilisateur",
+      "originHybrid": "Hybride",
+      "originInferred": "Déduit par l’IA",
+      "originUnknown": "Inconnu",
       "colSignal": "Signal",
       "colSource": "Source",
       "colTags": "Étiquettes",

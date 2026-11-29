@@ -66,6 +66,6 @@ The toolbar at the top of the window shows the actions that apply to this findin
 - For devices with no area, **{{label:health.setSuggestedAreasName}}** moves each device into the area its name suggests, with one approval per 100 devices. If a name suggests no area or several, set that device's area yourself, or ask the agent.
 - **{{label:health.ignore}}** hides the finding from every administrator for as long as you choose. **{{label:health.ignoreUntilChanged}}** brings it back if the problem changes, and **{{label:health.ignoreAlways}}** keeps it hidden until you show it again in [{{label:health.ignoredTitle}}](guide:window.healthIgnored).
 
-While the kill switch is on, {{label:health.toolAsk}}, {{label:health.checkAgain}}, and the fixes are unavailable, but you can still ignore findings and change verdicts.
+While the kill switch is on, {{label:health.toolAsk}}, {{label:health.checkAgain}}, and the fixes are unavailable, and an update's release notes don't show. You can still ignore findings and change verdicts.
 
 After an approved fix runs, Phoenix checks the finding again and shows {{label:health.statusFixed}} only when the problem is gone. After a firmware update, Phoenix waits up to 10 minutes for the device to come back on the new version.

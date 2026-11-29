@@ -335,7 +335,7 @@ export const PERSONA_CAP_DEFAULTS: Record<Persona, Record<string, string> | null
     cap_helper_write: "allow",
     cap_calendar_write: "allow",
     cap_physical_control: "confirm",
-    cap_restart: "allow",
+    cap_restart: "confirm",
     cap_integration_write: "confirm",
     cap_integration_reconfigure: "confirm",
     cap_lovelace_write: "confirm",

@@ -569,6 +569,10 @@ _URL_SPELLING = {**{code: None for code in range(32)}, ord("\\"): "/"}
 _REFERENCE_ZEROS = re.compile(r"&#(?:0+(?=[0-9])|([xX])0+(?=[0-9a-fA-F]))")
 _REFERENCE_OVERLONG = re.compile(r"&#(?:[xX][0-9a-fA-F]{9,}|[0-9]{9,});?")
 _ACTIVE_CONTENT_SHOWN = 10
+# A value that is one inline raster picture and nothing else: it can run no code. Only the whole
+# value counts, so a data URL inside Markdown, HTML or CSS is still reviewed, as is SVG.
+_RASTER_PICTURE_RE = re.compile(
+    r"(?i)[ \t\r\n]*data:image/(?:png|jpeg|gif|webp);base64,[a-z0-9+/]*={0,2}[ \t\r\n]*")
 
 
 def _url_text(text: str) -> str:
@@ -599,6 +603,8 @@ def _active_items(layout: Any) -> set[tuple[str, str]]:
             for marker, label in _TEMPLATE_MARKERS:
                 if marker in node:
                     found.add((label, node))
+            if _RASTER_PICTURE_RE.fullmatch(node):
+                continue
             for match in _ACTIVE_URL_RE.finditer(_url_text(node)):
                 found.add((match.group(0)[:100], node))
     return found

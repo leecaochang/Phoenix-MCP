@@ -5601,7 +5601,8 @@ async def test_decision_account_admin_catalog_isolated_and_delete_clears_binding
     account = await store.add('typesafe', {'api_key':'decision-private-key','model':'jev-latest'})
     chat = await store.add('deepseek', {'api_key':'chat-private-key','model':'chat'})
     await access_key_store.async_patch_settings(decision_provider_id=account,decision_shadow_enabled=True,
-                                          voice_agent_routing_mode=mode, agentcli_routing_mode=chat_mode)
+                                          voice_agent_routing_mode=mode, agentcli_routing_mode=chat_mode,
+                                          agentcli_routing_shadow_enabled=True)
     view = agent_chat_views.PhoenixAgentCliProvidersView(); view.hass = hass
     with patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)):
         for purpose, expected in [('conversation',[chat]), ('decision',[account])]:
@@ -5615,6 +5616,8 @@ async def test_decision_account_admin_catalog_isolated_and_delete_clears_binding
     assert access_key_store.get_settings().decision_provider_id is None
     assert access_key_store.get_settings().voice_agent_routing_mode == ("off" if mode == "hybrid" else mode)
     assert access_key_store.get_settings().agentcli_routing_mode == ("off" if chat_mode == "hybrid" else chat_mode)
+    # Chat shadow ends with a routing mode the removal turns off, and stays otherwise.
+    assert access_key_store.get_settings().agentcli_routing_shadow_enabled is ("hybrid" not in (mode, chat_mode))
     assert store.resolve(chat).model == 'chat'
 
 

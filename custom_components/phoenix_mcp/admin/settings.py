@@ -1086,7 +1086,8 @@ class PhoenixAdminWipeView(PhoenixView):
                                               **{key: "off" for key in TOOL_ROUTING_SETTINGS.values()})
                         for key in ("voice_agent_routing_mode", "agentcli_routing_mode"):
                             if getattr(settings, key) == "hybrid":
-                                provider_patch[key] = "off"
+                                # As a settings change does, a routing mode turned off ends Chat shadow.
+                                provider_patch.update({key: "off", "agentcli_routing_shadow_enabled": False})
                     if settings.decision_provider_default_id:
                         provider_patch["decision_provider_default_id"] = None
                     if provider_patch:

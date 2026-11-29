@@ -1582,6 +1582,11 @@
       "colId": "ID",
       "colName": "Nombre",
       "colOrigin": "Origen",
+      "originDeveloper": "Desarrollador",
+      "originUser": "Usuario",
+      "originHybrid": "Híbrido",
+      "originInferred": "Inferido por IA",
+      "originUnknown": "Desconocido",
       "colSignal": "Señal",
       "colSource": "Origen",
       "colTags": "Etiquetas",
@@ -2661,7 +2666,7 @@
       "noEsphome": "No se detectó ESPHome en este sistema",
       "power_user": {
         "label": "Usuario avanzado",
-        "description": "Gestiona libremente automatizaciones, scripts, escenas y ayudantes, y reinicia Home Assistant sin preguntar. Las integraciones, paneles de control, cerraduras, alarmas, persianas y válvulas requieren aprobación."
+        "description": "Gestiona libremente automatizaciones, scripts, escenas y ayudantes. Los reinicios, integraciones, paneles de control, cerraduras, alarmas, persianas y válvulas requieren aprobación."
       },
       "read_only": {
         "label": "Observador de solo lectura",

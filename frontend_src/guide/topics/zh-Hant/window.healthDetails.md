@@ -68,6 +68,6 @@
 - 對於沒有區域的裝置，**{{label:health.setSuggestedAreasName}}** 依名稱把裝置移到對應區域，每 100 個一次核准。名稱未指出區域或指出多個區域時，請自行設定區域，或詢問代理。
 - **{{label:health.ignore}}** 會在你選擇的期間內為每位管理員隱藏該發現。**{{label:health.ignoreUntilChanged}}** 會在問題有所變化時讓它回來，**{{label:health.ignoreAlways}}** 則讓它保持隱藏，直到你在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中再次顯示它。
 
-緊急停止開關開啟時，{{label:health.toolAsk}}、{{label:health.checkAgain}}和各項修復都無法使用，但你仍然可以忽略發現和變更判斷。
+緊急停止開關開啟時，{{label:health.toolAsk}}、{{label:health.checkAgain}}和各項修復都無法使用，但你仍然可以忽略發現和變更判斷。更新的版本資訊也不會顯示。
 
 已核准的修復執行後，Phoenix 會再次檢查該發現，只有問題消失後才顯示「{{label:health.statusFixed}}」。韌體更新後，Phoenix 最多等待 10 分鐘，讓裝置以新版本重新上線。

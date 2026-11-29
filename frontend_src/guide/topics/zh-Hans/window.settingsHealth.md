@@ -57,7 +57,7 @@ AI 模型可以解释这些发现，但从不审阅它们，也不会把它们�
 
 要更改列表顺序，请选择某个列标题。
 
-开启 {{label:health.sectionOutside}} 后，每个地址都会显示所在国家和网络提供商。选择 **{{label:health.placesForget}}** 删除一个地址，并在它询问时确认。如果某个会话仍在使用已忘记的地址，下一次扫描会把它报告为新地点。
+开启 {{label:health.sectionOutside}} 后，每个地址都会显示所在国家和网络所有者。选择 **{{label:health.placesForget}}** 删除一个地址，并在它询问时确认。如果某个会话仍在使用已忘记的地址，下一次扫描会把它报告为新地点。
 
 **{{label:health.placesForgetAll}}** 删除所有地址，下一次扫描会重新学习它们而不报告任何一个。忘记地址不需要审批，因为它只改变 Phoenix 自己的记录。
 

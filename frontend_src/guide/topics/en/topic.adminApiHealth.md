@@ -12,9 +12,9 @@ While the kill switch is on, these calls answer `503` with `service_unavailable`
 - `POST` on the grant, and extending it with `PATCH`
 - `POST` on the scan
 - `check`, `fix`, and `fixes`
-- Both places endpoints
+- `notes`, because an integration might fetch the notes from the internet
 
-Turning the kill switch on also cancels a running scan, with `reason` `access_ended`, and ends all Health access. Everything else keeps working, such as reading the report, changing ignores and settings, clearing results, and ending access.
+Turning the kill switch on also cancels a running scan, with `reason` `access_ended`, and ends all Health access. Everything else keeps working, such as reading the report, changing ignores and settings, forgetting sign-in places, clearing results, and ending access.
 
 ## Health access {#grant}
 

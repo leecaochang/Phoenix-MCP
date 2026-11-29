@@ -124,9 +124,10 @@ class TestAutomationBuilder:
 
 
 class TestPowerUser:
-    def test_restart_allowed(self):
+    def test_restart_is_confirm(self):
+        """The higher persona is never the stricter one about restarts."""
         caps = get_persona_caps(PERSONA_POWER_USER)
-        assert caps["cap_restart"] == CAP_ALLOW
+        assert caps["cap_restart"] == CAP_CONFIRM
 
     def test_physical_remains_confirm(self):
         """Power user keeps physical control gated.

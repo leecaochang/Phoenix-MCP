@@ -116,11 +116,11 @@ In 2026.10, those two options are called **Expose all LLM APIs** and **Control H
 
 From 2026.11, the **Read-only** option limits an app on `/api/mcp` to tools marked read-only. The key's capabilities still apply. Home Assistant ignores these options on `/api/mcp/phoenix_mcp`, so there only the key's settings limit an app.
 
+The Home Assistant set of AI tools, new in 2026.11 for administrators, reaches everything: any entity or action, templates, logs, and configuration. To keep an app within Phoenix's checks, select only **Phoenix MCP (scoped)**.
+
 If you switch an app from the Home Assistant set of AI tools to Phoenix's, it sees Phoenix's tool names instead of Home Assistant's. Phoenix has no tools for setting up integrations or reading the full log.
 
 On that route, tools from Home Assistant's other sets of AI tools don't pass through Phoenix. The key, approvals, MESA, and the audit log don't cover them. When two sets use the same tool name, Home Assistant adds a prefix such as `phoenix-mcp__`.
-
-The Home Assistant set of AI tools, new in 2026.11 for administrators, reaches everything: any entity or action, templates, logs, and configuration. To keep an app within Phoenix's checks, select only **Phoenix MCP (scoped)**.
 
 ## When it doesn't connect {#problems}
 

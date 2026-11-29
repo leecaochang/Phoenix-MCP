@@ -31,11 +31,11 @@
 
 ## {{label:personas.power_user.label}} {#power-user}
 
-包含{{label:personas.automation_builder.label}}的所有内容，并可无需询问地重启。对集成、仪表盘、实体注册表、能源仪表盘和仪表盘资源的更改需要你的审批。统计数据修复、无线电管理和备份也是如此。
+包含{{label:personas.automation_builder.label}}的所有内容，并且更多。经你审批后，它还可以更改集成、仪表盘、实体注册表、能源仪表盘和仪表盘资源。重启、统计数据修复、无线电管理和备份也需要审批。
 
 ## {{label:personas.home_admin.label}} {#home-admin}
 
-包含{{label:personas.power_user.label}}的所有内容，但重启前会先询问你。它还会读取主题和卡片文件、ESPHome 设备 YAML 以及你的 YAML 配置，但重新加载 YAML 配置需要你的审批。它不能查看摄像头图像、更改集成日志级别或刷写 ESPHome 固件。
+包含{{label:personas.power_user.label}}的所有内容。它还会读取主题和卡片文件、ESPHome 设备 YAML 以及你的 YAML 配置，但重新加载 YAML 配置需要你的审批。它不能查看摄像头图像、更改集成日志级别或刷写 ESPHome 固件。
 
 ## {{label:personas.new_user.label}} {#new-user}
 

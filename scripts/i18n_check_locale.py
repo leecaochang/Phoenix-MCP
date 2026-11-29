@@ -233,6 +233,7 @@ ALLOW_IDENTICAL = frozenset({
 # Chinese value such as "Token" pass silently.
 ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     "da": frozenset({
+        "panel.mesa.originHybrid",  # "Hybrid", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.evidenceIntegrationEntry",  # "Integration", as Danish writes it
@@ -307,6 +308,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "de": frozenset({
+        "panel.mesa.originHybrid",  # "Hybrid", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.evidenceIntegrationEntry",  # "Integration", as German writes it
@@ -571,6 +573,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "nb": frozenset({
+        "panel.mesa.originHybrid",  # "Hybrid", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.replacementFor",  # the same word in this language
@@ -761,6 +764,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.agentchat.toolResult",      # "<code>{name}</code>: {summary}"
     }),
     "sv": frozenset({
+        "panel.mesa.originHybrid",  # "Hybrid", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.evidenceIntegrationEntry",  # "Integration", as Swedish writes it

@@ -386,7 +386,7 @@
       "noEsphome": "このシステムでは ESPHome が検出されませんでした",
       "power_user": {
         "label": "パワーユーザー",
-        "description": "オートメーション、スクリプト、シーン、ヘルパーを自由に管理し、確認なしで Home Assistant を再起動します。統合、ダッシュボード、ロック、アラーム、カバー、バルブには承認が必要です。"
+        "description": "オートメーション、スクリプト、シーン、ヘルパーを自由に管理します。再起動、統合、ダッシュボード、ロック、アラーム、カバー、バルブには承認が必要です。"
       },
       "read_only": {
         "label": "読み取り専用の閲覧者",
@@ -2065,6 +2065,11 @@
       "colId": "ID",
       "colName": "名前",
       "colOrigin": "作成元",
+      "originDeveloper": "開発者",
+      "originUser": "ユーザー",
+      "originHybrid": "ハイブリッド",
+      "originInferred": "AI による推定",
+      "originUnknown": "不明",
       "colSignal": "シグナル",
       "colSource": "ソース",
       "colTags": "タグ",

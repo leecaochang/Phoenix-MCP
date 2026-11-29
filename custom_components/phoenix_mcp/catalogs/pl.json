@@ -185,7 +185,7 @@
       },
       "noEsphome": "Nie wykryto ESPHome w tym systemie",
       "power_user": {
-        "description": "Swobodnie zarządza automatyzacjami, skryptami, scenami i pomocnikami oraz restartuje Home Assistant bez pytania. Integracje, panele, zamki, alarmy, rolety i zawory wymagają zatwierdzenia.",
+        "description": "Swobodnie zarządza automatyzacjami, skryptami, scenami i pomocnikami. Restarty, integracje, panele, zamki, alarmy, rolety i zawory wymagają zatwierdzenia.",
         "label": "Zaawansowany użytkownik"
       },
       "read_only": {
@@ -1803,6 +1803,11 @@
       "colId": "ID",
       "colName": "Nazwa",
       "colOrigin": "Pochodzenie",
+      "originDeveloper": "Programista",
+      "originUser": "Użytkownik",
+      "originHybrid": "Hybrydowe",
+      "originInferred": "Wywnioskowane przez AI",
+      "originUnknown": "Nieznane",
       "colSignal": "Sygnał",
       "colSource": "Źródło",
       "colTags": "Tagi",

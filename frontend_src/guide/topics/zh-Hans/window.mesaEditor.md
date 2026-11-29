@@ -69,7 +69,7 @@
 
 ## {{label:mesa.effectiveResolution}} {#effective-resolution}
 
-对于已保存的实体策略，这是合并所有层级后 MESA 使用的值。当某项设置的表现与策略不符时，请查看它。{{label:mesa.colFrom}} 注明每个值来自哪个层级。{{label:mesa.colOrigin}} 说明由谁写入：user 表示你，developer 表示集成供应商策略。
+对于已保存的实体策略，这是合并所有层级后 MESA 使用的值。当某项设置的表现与策略不符时，请查看它。{{label:mesa.colFrom}} 注明每个值来自哪个层级。{{label:mesa.colOrigin}} 说明由谁写入：{{label:mesa.originUser}}表示你，{{label:mesa.originDeveloper}}表示集成供应商策略。
 
 当有规则未能按原样生效时（例如 MESA 忽略了某个覆盖），会出现 {{label:mesa.resolutionWarnings}}。这些警告为英文。
 

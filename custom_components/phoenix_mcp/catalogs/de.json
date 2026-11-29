@@ -557,7 +557,7 @@
       "noEsphome": "ESPHome wurde auf diesem System nicht erkannt",
       "power_user": {
         "label": "Power-User",
-        "description": "Verwaltet Automationen, Skripte, Szenen und Helfer frei und startet Home Assistant ohne Rückfrage neu. Integrationen, Dashboards, Schlösser, Alarmanlagen, Abdeckungen und Ventile erfordern eine Genehmigung."
+        "description": "Verwaltet Automationen, Skripte, Szenen und Helfer frei. Neustarts, Integrationen, Dashboards, Schlösser, Alarmanlagen, Abdeckungen und Ventile erfordern eine Genehmigung."
       },
       "read_only": {
         "label": "Nur-Lese-Beobachter",
@@ -942,6 +942,11 @@
       "colId": "ID",
       "colName": "Name",
       "colOrigin": "Ursprung",
+      "originDeveloper": "Entwickler",
+      "originUser": "Benutzer",
+      "originHybrid": "Hybrid",
+      "originInferred": "Von KI abgeleitet",
+      "originUnknown": "Unbekannt",
       "colSignal": "Signal",
       "colSource": "Quelle",
       "colTags": "Tags",

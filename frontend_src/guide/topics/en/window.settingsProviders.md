@@ -45,7 +45,7 @@ Microsoft Azure, Infron, NVIDIA NIM, OpenCode, and Tencent Cloud TokenHub show n
 
 Deletes the account and its stored key after you confirm.
 
-If the Voice Agent or AI Task used the account, they lose it. Phoenix also removes the Assist assistant and AI Task entity it created for them.
+If the Voice Agent or AI Task used the account, they lose it. Phoenix also removes the Assist assistant and AI Task entity it created for them. Home Assistant keeps the assistant if it's the only one.
 
 Related: [Voice Agent](guide:window.settingsHome#voice-agent), [AI Task](guide:window.settingsHome#ai-task)
 

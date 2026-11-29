@@ -172,20 +172,19 @@ async def test_a_check_under_way_when_it_is_turned_on_marks_nothing_fixed(hass, 
     (admin_health.PhoenixAdminHealthCheckView, "post", None, {"ref": "hf_a"}),
     (admin_health.PhoenixAdminHealthFixView, "post", None, {"ref": "hf_a"}),
     (admin_health.PhoenixAdminHealthGroupFixView, "post", {"refs": ["hf_a"]}, {}),
-    (admin_health.PhoenixAdminHealthPlacesView, "get", None, {}),
-    (admin_health.PhoenixAdminHealthPlacesView, "post", None, {}),
+    (admin_health.PhoenixAdminHealthNotesView, "get", None, {"ref": "hf_a"}),
 ])
 async def test_what_starts_work_answers_service_disabled(hass, health, view, method, body, extra):
     health.health_store.add_scan(dict(REPORT))
     health.health_store.settings.sections["outside"] = True
     await _kill(health)
     # With access still held, as in the moment before it is ended.
-    with patch.object(admin_health, "locate", AsyncMock()) as located, \
+    with patch.object(admin_health, "update_reviews", AsyncMock()) as notes, \
             patch.object(health.health, "grant_for", return_value=object()):
         response = await getattr(_view(view, hass), method)(_request(body), **extra)
     assert response.status == 503 and json.loads(response.text)["message_key"] == "adminError.serviceDisabled"
-    # A refused scan keeps no failure and looks up no model; nothing is located.
-    assert health.health_store.failure is None and not located.called
+    # A refused scan keeps no failure and looks up no model; no update notes are read.
+    assert health.health_store.failure is None and not notes.called
 
 
 async def test_an_administrator_can_still_look_and_clean_up(hass, health):
@@ -205,6 +204,8 @@ async def test_an_administrator_can_still_look_and_clean_up(hass, health):
         (admin_health.PhoenixAdminHealthSettingsView, "get", None, {}),
         (admin_health.PhoenixAdminHealthSettingsView, "put", {"battery_high_days": 7}, {}),
         (admin_health.PhoenixAdminHealthExclusionsView, "put", {"areas": ["garage"]}, {}),
+        (admin_health.PhoenixAdminHealthPlacesView, "get", None, {}),
+        (admin_health.PhoenixAdminHealthPlacesView, "post", {}, {}),
         (admin_health.PhoenixAdminHealthReportView, "delete", None, {}),
     ]
     for view, method, body, extra in calls:

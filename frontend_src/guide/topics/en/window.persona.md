@@ -31,11 +31,11 @@ Reads what {{label:personas.read_only.label}} reads, and manages automations, sc
 
 ## {{label:personas.power_user.label}} {#power-user}
 
-Everything {{label:personas.automation_builder.label}} does, and restarts without asking. Changes to integrations, dashboards, the entity registry, the Energy dashboard, and dashboard resources need your approval. So do statistics repairs, radio management, and backups.
+Everything {{label:personas.automation_builder.label}} does, and more. With your approval, it also changes integrations, dashboards, the entity registry, the Energy dashboard, and dashboard resources. Restarts, statistics repairs, radio management, and backups need approval too.
 
 ## {{label:personas.home_admin.label}} {#home-admin}
 
-Everything {{label:personas.power_user.label}} does, except that it asks before a restart. It also reads theme and card files, ESPHome device YAML, and your YAML configuration, but reloading YAML configuration needs your approval. It can't view camera images, change integration log levels, or flash ESPHome firmware.
+Everything {{label:personas.power_user.label}} does. It also reads theme and card files, ESPHome device YAML, and your YAML configuration, but reloading YAML configuration needs your approval. It can't view camera images, change integration log levels, or flash ESPHome firmware.
 
 ## {{label:personas.new_user.label}} {#new-user}
 

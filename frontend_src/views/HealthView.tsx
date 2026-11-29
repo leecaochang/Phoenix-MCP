@@ -2043,14 +2043,17 @@ function FindingChart({ finding, wide, onToggleWide }: { finding: HealthFinding;
  * A pending update's release notes and its integration's steps, read live when the finding opens, as
  * Home Assistant's update dialog shows them. The release link is already among the evidence.
  */
-function UpdateNotes({ finding }: { finding: HealthFinding }) {
+function UpdateNotes({ finding, stopped }: { finding: HealthFinding; stopped: boolean }) {
   const [notes, setNotes] = useState<HealthUpdateNotes | null>(null);
   useEffect(() => {
     let active = true;
     setNotes(null);
+    // The kill switch refuses the notes, which an integration may fetch from the internet.
+    if (stopped) return undefined;
     api.getHealthNotes(finding.ref).then((next) => { if (active) setNotes(next); }).catch(() => undefined);
     return () => { active = false; };
-  }, [finding.ref]);
+  }, [finding.ref, stopped]);
+  if (stopped) return <p className="conversation-secondary">{t("shell.killSwitchTitle")}</p>;
   const messages = (notes?.messages ?? []).filter((item) => item.message);
   if (!notes?.notes && !messages.length) return null;
   return (
@@ -2155,7 +2158,7 @@ type ForgetState = "idle" | "asking" | "busy" | "done" | "failed";
  * Forgetting a new sign-in place keeps it unusual, so the next checkup reports it again. The tool asks
  * once more in place, beside a Cancel tool; nothing for any other finding.
  */
-function useForgetPlace(finding: HealthFinding, stopped: boolean): { tools: Tool[]; status: ReactNode } {
+function useForgetPlace(finding: HealthFinding): { tools: Tool[]; status: ReactNode } {
   const [state, setState] = useState<ForgetState>("idle");
   const address = finding.evidence?.address;
   const userId = finding.object_id.split(":", 1)[0];
@@ -2174,8 +2177,7 @@ function useForgetPlace(finding: HealthFinding, stopped: boolean): { tools: Tool
     { id: "forgetConfirm", label, icon: "delete", tone: "danger", help: "help.healthForgetPlace", busy: state === "busy", onSelect: () => void forget() },
     { id: "forgetCancel", label: t("settings.cancel"), icon: "undo", help: "help.cancelAction", disabled: state === "busy", onSelect: () => setState("idle") },
   ] : [
-    { id: "forget", label, short: t("health.toolForgetPlace"), icon: "delete", help: stopped ? "adminError.serviceDisabled" : "help.healthForgetPlace",
-      disabled: stopped || state === "done", onSelect: () => setState("asking") },
+    { id: "forget", label, short: t("health.toolForgetPlace"), icon: "delete", help: "help.healthForgetPlace", disabled: state === "done", onSelect: () => setState("asking") },
   ];
   const status = state === "done" ? <p className="conversation-secondary" role="status">{t("health.placesForgotten")}</p>
     : state === "failed" ? <ErrorMsg msg={t("health.actionFailed")} /> : null;
@@ -2436,7 +2438,7 @@ function todoParts(h: HealthState, finding: HealthFinding, forgetStatus: ReactNo
  * evidence: the chart, the devices it also affects, an update's notes and the values the scan found.
  */
 function FindingDetails({ h, finding }: { h: HealthState; finding: HealthFinding }) {
-  const forget = useForgetPlace(finding, h.stopped);
+  const forget = useForgetPlace(finding);
   const panel = usePanelDataOrNull();
   const keyId = accessKeyOf(finding);
   const openKey = keyId && panel ? () => panel.openDetail(keyId) : null;
@@ -2485,7 +2487,7 @@ function FindingDetails({ h, finding }: { h: HealthState; finding: HealthFinding
               <AffectedDevices finding={finding} />
             </div>
           )}
-          {finding.section === "updates" && <UpdateNotes finding={finding} />}
+          {finding.section === "updates" && <UpdateNotes finding={finding} stopped={h.stopped} />}
           <Evidence finding={finding} />
         </EvidenceColumn>
       </div>
@@ -2807,14 +2809,10 @@ function SigninPlaces() {
   // The question that just closed from within: focus goes back to its Forget button, or to the list once
   // the place is gone.
   const returnTo = useRef<string | null>(null);
-  // The kill switch refuses the places, whose locations need an outside lookup.
-  const stopped = !!usePanelDataOrNull()?.settings?.kill_switch;
   useClickAway(askBox, () => setAsking(null), asking !== null && busy === null);
   useEffect(() => {
-    if (stopped) return;
-    setError(null);
     api.getHealthPlaces().then(setPlaces).catch((e) => setError(e instanceof Error ? e.message : t("health.loadFailed")));
-  }, [stopped]);
+  }, []);
   useEffect(() => {
     if (asking !== null) {
       askBox.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
@@ -2833,7 +2831,6 @@ function SigninPlaces() {
       key: `${user.user_id}:${place.address}`, userId: user.user_id, user: user.name, address: place.address, seen: place.seen,
       country: countryName(place.location?.country), provider: typeof place.location?.network === "string" ? place.location.network : "",
     }))), [places]);
-  if (stopped) return <p className="conversation-secondary">{t("shell.killSwitchTitle")}</p>;
   if (error && !places) return <ErrorMsg msg={error} />;
   if (!places) return <Loading />;
   const cancel = (id: string) => {

@@ -41,7 +41,7 @@ Assist and the {{label:settings.voiceCard}} tell Phoenix which device, such as a
 
 Related: [Agent Endpoints](guide:topic.agentEndpoints#device)
 
-If the key can read that device, Phoenix uses its area. When two entities share a name, a command that uses it acts on the one in that area. Phoenix also tells the agent the area.
+If the key can read that device, Phoenix uses its area. When two entities share a name, a command that uses that name acts on the entity in the device's area. Phoenix also tells the agent the area.
 
 Controlling locks, alarms, covers, and valves also needs {{label:caps.cap_physical_control.label}}. So does any other action that reaches one, such as an integration's own unlock action. A raw device command such as `zwave_js.set_value` needs it too, whichever entity it names.
 
@@ -138,7 +138,7 @@ A [{{label:personas.home_companion.label}}](guide:window.persona#home-companion)
 - It controls lights, fans, switches, climate, covers, valves, media players, vacuums, humidifiers, and timers.
 - It reads sensors, weather, calendars, and the sun, but can't change them. Sensors are limited to temperature, humidity, light, power, energy, and battery.
 - Locks, alarms, and cameras are out of its reach.
-- Each key handles one request at a time. Tool calls in one request, lookups included, are limited to eight, and the request to 2 minutes.
+- Each key handles one request at a time. Each request can call tools up to eight times, lookups included, and can take up to 2 minutes.
 - Pass-through and {{label:accessKeys.announceAllLabel}} are always off.
 
 In {{label:agentchat.title}}, {{label:personas.home_companion.label}} uses the chat's model. Everywhere else it uses the {{label:settings.voiceCard}}'s provider and model.
@@ -182,7 +182,7 @@ Agents create, edit, and delete helpers: toggles, numbers, text, lists, dates, b
 
 An agent can ask which helper types Phoenix can create on your Home Assistant. The list follows Home Assistant's Create helper dialog, but leaves out types Phoenix can't set up, such as One-Time Password (OTP).
 
-- MESA checks helper changes. While MESA enforces a {{label:mesa.modeConfirm}} on the helper, the change needs approval, even when {{label:caps.cap_helper_write.label}} is {{label:caps.modeAllow}}.
+- MESA checks helper changes. While MESA enforces {{label:mesa.modeConfirm}} on the helper, the change needs approval, even when {{label:caps.cap_helper_write.label}} is {{label:caps.modeAllow}}.
 - Only changes to zones, tags, and people follow the tree. For other helpers, just the capability and MESA limit changes, apart from the settings of helpers set up through an integration.
 - Deleting a Template helper also needs {{label:caps.cap_integration_write.label}}.
 - Helpers defined in YAML can't be changed.

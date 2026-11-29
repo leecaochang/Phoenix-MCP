@@ -183,7 +183,7 @@
       },
       "noEsphome": "ESPHome is niet gedetecteerd op dit systeem",
       "power_user": {
-        "description": "Beheert automatiseringen, scripts, scènes en helpers vrij en herstart Home Assistant zonder te vragen. Integraties, dashboards, sloten, alarmen, rolluiken en kleppen vereisen goedkeuring.",
+        "description": "Beheert automatiseringen, scripts, scènes en helpers vrij. Herstarts, integraties, dashboards, sloten, alarmen, rolluiken en kleppen vereisen goedkeuring.",
         "label": "Ervaren gebruiker"
       },
       "read_only": {
@@ -1775,6 +1775,11 @@
       "colId": "ID",
       "colName": "Naam",
       "colOrigin": "Oorsprong",
+      "originDeveloper": "Ontwikkelaar",
+      "originUser": "Gebruiker",
+      "originHybrid": "Hybride",
+      "originInferred": "Afgeleid door AI",
+      "originUnknown": "Onbekend",
       "colSignal": "Signaal",
       "colSource": "Bron",
       "colTags": "Tags",

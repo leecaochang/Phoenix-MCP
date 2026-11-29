@@ -1483,6 +1483,11 @@
       "colId": "ID",
       "colName": "名稱",
       "colOrigin": "建立者",
+      "originDeveloper": "開發者",
+      "originUser": "使用者",
+      "originHybrid": "混合",
+      "originInferred": "AI 推斷",
+      "originUnknown": "未知",
       "colSignal": "訊號",
       "colSource": "來源",
       "colTags": "標籤",
@@ -1890,7 +1895,7 @@
       },
       "noEsphome": "未在此系統上檢測到 ESPHome",
       "power_user": {
-        "description": "自由管理自動化、腳本、場景和輔助項目，重新啟動 Home Assistant 也無需詢問。整合、儀表板、門鎖、警報、捲簾和閥門需要核准。",
+        "description": "自由管理自動化、腳本、場景和輔助項目。重新啟動、整合、儀表板、門鎖、警報、捲簾和閥門需要核准。",
         "label": "高階使用者"
       },
       "read_only": {
@@ -4753,7 +4758,7 @@
       "test_trigger": "在儲存前試用自動化觸發條件。Phoenix 會在 Home Assistant 中註冊它最多 30 秒，並回報第一次觸發，或回報它沒有觸發。它適用於狀態、數值狀態、時間、時間模式、太陽、Home Assistant、區域和裝置觸發條件，以及 `light.turned_on` 這類實體觸發條件。\n\n金鑰必須能讀取觸發條件透過任何欄位、目標或裝置觸及的每個實體。模板需要{{label:caps.cap_automation_write.label}}設為{{label:caps.modeAllow}}，且必須直接指定實體。如果{{label:caps.cap_automation_write.label}}不是{{label:caps.modeAllow}}，`test_condition` 仍可檢查模板目前的值。事件、MQTT、Webhook 和對話觸發條件會被拒絕。",
       "remove_device": "要求擁有裝置的整合移除它，使用 Home Assistant 為該整合提供的移除功能。有多個擁有者的裝置需要以 `config_entry_id` 指定是哪一個。如果整合不支援移除，或裝置是 Phoenix MCP 自己的裝置，Phoenix 會在核准前拒絕移除。\n\n核准會顯示受影響的實體及使用它們的內容、其他擁有者、會失去上層裝置的子裝置、權限條目和 MESA 設定。MESA 會檢查每個受影響的實體，整合仍可能拒絕。Phoenix 無法從{{label:shell.tabChanges}}復原移除。",
       "install_esphome_firmware": "為一個 ESPHome 裝置檔案編譯韌體，並透過網路刷寫到裝置，取代它正在執行的韌體。它會立即傳回工作 ID，`get_esphome_job` 會追蹤編譯和上傳。編譯完成不代表裝置已刷寫。\n\n如果裝置離線，安裝會等到它下次喚醒。如果因裝置未提供 OTA 加密而拒絕上傳，Phoenix 會告訴智慧體向你回報，而不是設法繞過。\n\n`force_local` 會在此 Device Builder 上編譯，而不是在其配對的遠端編譯器上。`compile_esphome_firmware` 可檢查設定能否編譯，而不刷寫。",
-      "get_script": "讀取腳本的整個設定：其序列、模式、變數和欄位。`edit_script` 會取代整個設定，因此編輯遺漏的任何部分都會遺失。帶上這次讀取的 `content_hash` 時，如果腳本之後有變更，`edit_script` 會拒絕編輯。\n\nYAML 標記顯示為文字，例如 `!secret my_key`，Phoenix 從不讀取機密的值。套件中的腳本傳回時會標示為不可編輯，並附上其檔案。",
+      "get_script": "讀取腳本的整個設定：其序列、模式、變數和欄位。`edit_script` 會取代整個設定，因此編輯遺漏的任何部分都會遺失。把這次讀取的 `content_hash` 作為 `expected_hash` 傳給它時，如果腳本之後有變更，`edit_script` 會拒絕編輯。\n\nYAML 標記顯示為文字，例如 `!secret my_key`，Phoenix 從不讀取機密的值。套件中的腳本傳回時會標示為不可編輯，並附上其檔案。",
       "clean_esphome_build": "清除一個裝置的編譯快取，讓它下一次編譯從頭開始。編譯一再失敗、設定又無法解釋原因時（通常是快取過期），它會有幫助。它不會觸及任何裝置，也不會變更任何 YAML。\n\n它也會清除共用的 PlatformIO 快取，因此每個裝置的下一次編譯也會變慢。它會傳回用於 `get_esphome_job` 的工作 ID。裝置有編譯正在執行時，Phoenix 會拒絕清除，`cancel_esphome_job` 可以停止該編譯。",
       "restore_configuration": "把模板輔助項目、藍圖、能源設定、儀表板或儀表板資源還原為同一個金鑰某次變更中保存的副本。每次這類變更都會傳回一個復原 ID。\n\nPhoenix 會先比較已保存的副本和目前的內容。之後還原需要與原始變更相同的核准。\n\n執行時，Phoenix 會再次檢查金鑰和目標，透過 Home Assistant 還原，並讀回結果。\n\n藍圖會以 Home Assistant 寫出的形式還原，不含其註解或格式，結果會說明這一點。把儀表板還原到它存在之前會刪除它。Phoenix 會先保存其佈局副本。",
       "test_condition": "在儲存前用目前狀態測試自動化條件，並回報 true 或 false 以及任何模板錯誤。它適用於狀態、數值狀態、模板、時間、太陽、區域和裝置條件，以及 `switch.is_on` 這類實體條件。條件可用 `and`、`or` 和 `not` 組合。\n\n金鑰必須能讀取條件觸及的每個實體。模板在 Home Assistant 之外、有時間限制的個別程序中執行，只能看到金鑰可讀取的狀態。它們必須直接指定實體，例如 `states('sensor.x')`。`variables` 傳入模板讀取的值，例如範例觸發資料。",

@@ -1910,6 +1910,11 @@
       "colId": "Tunnus",
       "colName": "Nimi",
       "colOrigin": "Alkuperä",
+      "originDeveloper": "Kehittäjä",
+      "originUser": "Käyttäjä",
+      "originHybrid": "Yhdistetty",
+      "originInferred": "Tekoälyn päättelemä",
+      "originUnknown": "Tuntematon",
       "colSignal": "Signaali",
       "colSource": "Lähde",
       "colTags": "Tagit",
@@ -2322,7 +2327,7 @@
       },
       "noEsphome": "ESPHomea ei havaittu tässä järjestelmässä",
       "power_user": {
-        "description": "Hallitsee vapaasti automaatioita, skriptejä, tilanteita ja apureita ja käynnistää Home Assistantin uudelleen kysymättä. Integraatiot, kojelaudat, lukot, hälytykset, suojukset ja venttiilit vaativat hyväksynnän.",
+        "description": "Hallitsee vapaasti automaatioita, skriptejä, tilanteita ja apureita. Uudelleenkäynnistykset, integraatiot, kojelaudat, lukot, hälytykset, suojukset ja venttiilit vaativat hyväksynnän.",
         "label": "Tehokäyttäjä"
       },
       "read_only": {

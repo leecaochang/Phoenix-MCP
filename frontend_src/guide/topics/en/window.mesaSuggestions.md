@@ -9,7 +9,7 @@ This window lists devices, automations, scripts, and scenes that might need a ME
 
 When five or more of one kind are uncovered, they become one domain suggestion instead. This doesn't apply to garage doors, doors, and gates.
 
-{{label:mesa.signalBlastRadius}}: an automation, script, or scene with no profile that uses a risky device or eight or more entities. Phoenix suggests {{label:mesa.modeConfirm}} for it. With that mode saved and MESA {{label:settings.mesaModeEnforced}}, an agent's request to start it waits for your approval.
+{{label:mesa.signalBlastRadius}}: an automation, script, or scene that has no profile and uses a risky device or eight or more entities. Phoenix suggests {{label:mesa.modeConfirm}} for it. With that mode saved and MESA {{label:settings.mesaModeEnforced}}, an agent's request to start it waits for your approval.
 
 Phoenix can't read targets written as templates, so it never suggests them.
 

@@ -61,6 +61,9 @@ def _admin_only(method: Callable, *, ready_required: bool) -> Callable:
         if not user or not user.is_admin:
             _LOGGER.info("Admin %s %s forbidden rid=%s", request.method, request.path, request_id)
             return _err("forbidden", "Admin access required.", 403, request_id, key="adminRequired")
+        # Logs user.id (UUID) rather than user.name. UUID is stable and non-spoofable;
+        # user.name can be changed by the admin. Intentional.
+        _LOGGER.info("Admin %s %s rid=%s user=%s", request.method, request.path, request_id, user.id)
         if ready_required and self.hass.data.get(RUNTIME_READY_KEY, True) is False:
             return _err(
                 "service_unavailable",
@@ -69,9 +72,6 @@ def _admin_only(method: Callable, *, ready_required: bool) -> Callable:
                 request_id,
                 key="setupIncomplete",
             )
-        # Logs user.id (UUID) rather than user.name. UUID is stable and non-spoofable;
-        # user.name can be changed by the admin. Intentional.
-        _LOGGER.info("Admin %s %s rid=%s user=%s", request.method, request.path, request_id, user.id)
         try:
             return await method(self, request, **kwargs)
         except MesaSaveError:

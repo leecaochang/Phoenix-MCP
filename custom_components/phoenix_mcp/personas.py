@@ -193,7 +193,7 @@ PERSONA_DEFINITIONS: dict[str, dict[str, str]] = {
         "cap_helper_write": CAP_ALLOW,
         "cap_calendar_write": CAP_ALLOW,
         "cap_physical_control": CAP_CONFIRM,
-        "cap_restart": CAP_ALLOW,
+        "cap_restart": CAP_CONFIRM,
         "cap_integration_write": CAP_CONFIRM,
         "cap_integration_reconfigure": CAP_CONFIRM,
         "cap_lovelace_write": CAP_CONFIRM,

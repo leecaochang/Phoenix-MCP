@@ -55,13 +55,13 @@ The agent waits up to 30 seconds for the model to start answering, except on a l
 
 ### {{label:routing.enableVoice}} {#voice-commands}
 
-Carries out simple commands without your AI model, as in Agent Chat. Off by default.
+Carries out simple commands without your AI model, as in {{label:agentchat.title}}. Off by default.
 
 Related: [How a command is routed](guide:topic.commandRouting)
 
 ### {{label:settings.conversationStyle}} {#voice-style}
 
-How replies sound, with the same choices as [Agent Chat](guide:window.settingsChat#chat-style). Default: {{label:settings.styleDirect}}.
+How replies sound, with the same choices as [{{label:agentchat.title}}](guide:window.settingsChat#chat-style). Default: {{label:settings.styleDirect}}.
 
 With {{label:settings.styleExplanatory}}, every spoken reply ends with an explanation, so replies take longer to hear.
 
@@ -111,7 +111,7 @@ If one reply from the model takes over 10 minutes, the task fails. On a local Ol
 
 ### {{label:settings.conversationStyle}} {#ai-task-style}
 
-How text results sound, with the same choices as [Agent Chat](guide:window.settingsChat#chat-style). Default: {{label:settings.styleDirect}}.
+How text results sound, with the same choices as [{{label:agentchat.title}}](guide:window.settingsChat#chat-style). Default: {{label:settings.styleDirect}}.
 
 With {{label:settings.styleExplanatory}}, the explanation becomes part of the result. Automations that use the text get it too.
 
@@ -143,7 +143,7 @@ Makes this entity the default in Home Assistant for Evaluate actions that name n
 
 ### {{label:settings.accessKey}} {#ai-decisions-access-key}
 
-The access key that lets Evaluate actions run. It's separate from the AI Task's key. It must be active and have {{label:caps.cap_service_response.label}} set to {{label:caps.modeAllow}}. A pass-through key counts as having that setting, unless the capability is set to {{label:caps.modeConfirm}}.
+The access key that lets Evaluate actions run. It's separate from the AI Task's key. It must be active and have {{label:caps.cap_service_response.label}} set to {{label:caps.modeAllow}}. A pass-through key counts as having that setting.
 
 Entity permissions and MESA don't apply here: the action has no target entity and changes nothing.
 

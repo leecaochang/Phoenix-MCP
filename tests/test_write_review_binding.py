@@ -380,6 +380,12 @@ class TestDashboardActiveContent:
         {"type": "iframe", "url": "da\tta:te\nxt/html,x"},
         {"type": "iframe", "url": "data:;base64,eA=="},
         {"type": "picture", "image": "data:image/svg+xml,<svg onload=alert(1)>"},
+        # Only a whole value holding a base64 raster picture is exempt.
+        {"type": "picture", "image": "data:image/svg+xml;base64,PHN2Zz4="},
+        {"type": "iframe", "url": "data:image/png,<script>alert(1)</script>"},
+        {"type": "iframe", "url": "data:image/png;base64,iVBOR, data:text/html,x"},
+        {"type": "markdown", "content": "![a](data:image/png;base64,iVBORw0KGgo=) [b](javascript:alert(1))"},
+        {"type": "markdown", "content": "![a](data:image/png;base64,iVBORw0KGgo=)"},
         # HTML references, as Markdown and HTML in a card decode them.
         {"type": "markdown", "content": "[open](data&colon;text/html,x)"},
         {"type": "markdown", "content": "<a href=\"&#x64;&#97;ta:text/html,x\">open</a>"},
@@ -400,6 +406,9 @@ class TestDashboardActiveContent:
         {"type": "tile", "entity": "light.kitchen"},
         # Ordinary text that only resembles a URL scheme.
         {"type": "tile", "entity": "light.kitchen", "name": "Data: 5"},
+        {"type": "picture", "image": "data:image/png;base64,iVBORw0KGgo//AAAA=="},
+        {"type": "picture", "image": " DATA:Image/JPEG;base64,/9j//2Q=\n"},
+        {"type": "picture", "image": "data:image/webp;base64,UklGRg//"},
         {"type": "entities", "title": "Data: 5, 6", "entities": ["light.kitchen"]},
         {"type": "markdown", "content": "Sensor data: on/off, auto. Metadata:text/html, usage data: text/html"},
         {"type": "markdown", "content": "Tom &amp; Ann &#" + "9" * 5000 + "; data : text/html, x"},

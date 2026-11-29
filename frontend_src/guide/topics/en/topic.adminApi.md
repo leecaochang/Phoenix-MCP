@@ -1,7 +1,7 @@
 ---
 { "id": "topic.adminApi", "title": "Admin API", "parent": "topic.about", "order": 60, "keywords": ["API", "REST", "developer", "endpoint", "integration", "script", "curl"], "sectionKeywords": { "auth": ["authentication", "long-lived access token", "401", "403", "administrator", "Bearer"], "responses": ["envelope", "X-Phoenix-Request-ID", "Cache-Control", "204"], "errors": ["error code", "message_key", "message_params", "message_passthrough", "status code"], "bodies": ["413", "request body", "JSON", "pagination", "limit", "offset"], "ids": ["node id", "entity id", "domain"], "states": ["GREY", "YELLOW", "GREEN", "RED", "permission state"] }, "covers": ["custom_components/phoenix_mcp/admin/common.py", "custom_components/phoenix_mcp/admin/registry.py", "custom_components/phoenix_mcp/agent_chat_views.py", "custom_components/phoenix_mcp/provider_constants.py", "custom_components/phoenix_mcp/const.py"] }
 ---
-The panel is built on Phoenix's admin API. Use it from a script, an automation tool, or your own app. The panel manages Phoenix through the same calls, so your code can do that too.
+The panel manages Phoenix through the admin API. Use it from a script, an automation tool, or your own app.
 
 Related: [Access Key Endpoints](guide:topic.adminApiKeys), [Approval and Change Endpoints](guide:topic.adminApiApprovals), [MESA Endpoints](guide:topic.adminApiMesa), [Agent Chat Endpoints](guide:topic.adminApiChat), [Settings and System Endpoints](guide:topic.adminApiSettings), [Health Checkup Endpoints](guide:topic.adminApiHealth), [Agent Endpoints](guide:topic.agentEndpoints)
 
@@ -18,8 +18,8 @@ While the kill switch is on, the admin API keeps working. Phoenix refuses only t
 
 - {{label:agentchat.title}} turns
 - Turning on OAuth sign-in for a key, opening a sign-in period, and reading or approving an app's sign-in request
-- [{{label:settings.healthLabel}} calls](guide:topic.adminApiHealth) that start or extend Health access, start a scan, check or fix findings, or read or forget sign-in places
-- Approving a waiting request, which also cancels it, unless it's a configuration recovery review
+- [{{label:settings.healthLabel}} calls](guide:topic.adminApiHealth) that start or extend Health access, start a scan, check or fix findings, or read update notes
+- Approving a waiting request, which also cancels it. Configuration recovery reviews are the exception.
 
 Related: [The administrator side](guide:topic.security#admin)
 

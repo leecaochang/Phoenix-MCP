@@ -69,7 +69,7 @@ Removes the profile after you confirm. You can't undo this. What it covered then
 
 ## {{label:mesa.effectiveResolution}} {#effective-resolution}
 
-Shows the values MESA uses for a saved entity profile, with every level combined. Check it when a setting doesn't behave as the profile says. The {{label:mesa.colFrom}} column names the level each value comes from. The {{label:mesa.colOrigin}} column says who wrote it: user means you, and developer means an integration's vendor profile.
+Shows the values MESA uses for a saved entity profile, with every level combined. Check it when a setting doesn't behave as the profile says. The {{label:mesa.colFrom}} column names the level each value comes from. The {{label:mesa.colOrigin}} column says who wrote it: {{label:mesa.originUser}} means you, and {{label:mesa.originDeveloper}} means an integration's vendor profile.
 
 When a rule doesn't take effect as written, such as an override that MESA ignored, {{label:mesa.resolutionWarnings}} appear. The warnings are in English.
 

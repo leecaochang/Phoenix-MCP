@@ -120,11 +120,11 @@ Phoenix 也有一份較長的指南，即 Phoenix MCP 技能，其中不包含�
 
 從 2026.11 起，**Read-only** 選項把 `/api/mcp` 上的應用程式限制為只能使用標記為唯讀的工具。金鑰的能力設定依然適用。Home Assistant 在 `/api/mcp/phoenix_mcp` 上會忽略這些選項，因此在那裡只有金鑰的設定會限制應用程式。
 
+「Home Assistant」這組 AI 工具是 2026.11 為管理員新增的，能觸及一切：任何實體或操作、範本、日誌和設定。若要讓應用程式保持在 Phoenix 的檢查之內，只選擇 **Phoenix MCP (scoped)**。
+
 如果你把應用程式從「Home Assistant」這組 AI 工具切換到 Phoenix 的工具組，它看到的是 Phoenix 的工具名稱，而不是 Home Assistant 的。Phoenix 沒有設定整合或讀取完整日誌的工具。
 
 在這條路徑上，Home Assistant 其他 AI 工具組中的工具不經過 Phoenix，因此金鑰、核准、MESA 和稽核日誌都不涵蓋它們。當兩個工具組提供同名工具時，Home Assistant 會加上前綴，例如 `phoenix-mcp__`。
-
-「Home Assistant」這組 AI 工具是 2026.11 為管理員新增的，能觸及一切：任何實體或操作、範本、日誌和設定。若要讓應用程式保持在 Phoenix 的檢查之內，只選擇 **Phoenix MCP (scoped)**。
 
 ## 無法連線時 {#problems}
 

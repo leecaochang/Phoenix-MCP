@@ -20,7 +20,7 @@ Changes made outside Phoenix, in Home Assistant itself, aren't recorded. Neither
 
 A removed to-do item can't be brought back. Before you approve a removal, check the items.
 
-Some records exist only as evidence and can't be restored, such as removing an integration or a device.
+Some records, such as the removal of a device or of an integration other than a Template helper, exist only as evidence and can't be restored.
 
 ## How long it's kept {#retention}
 

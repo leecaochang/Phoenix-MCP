@@ -45,7 +45,7 @@ Microsoft Azure、Infron、NVIDIA NIM、OpenCode 和 Tencent Cloud TokenHub 的�
 
 移除账户会删除其存储的密钥。你需要先就地确认。
 
-如果语音智能体或 AI 任务使用了该账户，它们会失去它，Phoenix 会移除为它们创建的 Assist 助手和 AI 任务实体。
+如果语音智能体或 AI 任务使用了该账户，它们会失去它，Phoenix 会移除为它们创建的 Assist 助手和 AI 任务实体。如果该助手是唯一的一个，Home Assistant 会保留它。
 
 相关：[语音智能体](guide:window.settingsHome#voice-agent)、[AI 任务](guide:window.settingsHome#ai-task)
 

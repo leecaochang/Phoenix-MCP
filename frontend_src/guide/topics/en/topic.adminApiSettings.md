@@ -136,7 +136,7 @@ The panel has no control for these settings and values. Set them only through th
 - `agentcli_routing_shadow_enabled`: while chat routing is off, runs {{label:agentchat.title}} command recognition without acting on it. Any `PATCH` that sets either routing mode to `off` or `auto` turns this off.
 - `command_routing_languages`: the languages for `local_shadow`, `local`, `hybrid`, and background observation, from the installed Assist sentence languages plus `zh-Hans` and `zh-Hant`. `auto` uses every installed Assist language instead.
 - `command_routing_timeout_ms`: how long local recognition can take, in milliseconds.
-- `decision_shadow_enabled`: sends {{label:settings.voiceCard}} commands that recognition missed to the decision provider, for observation only. It applies while `voice_agent_routing_mode` is `local` or `local_shadow`. `off` or `auto` in either routing mode turns it off.
+- `decision_shadow_enabled`: sends {{label:settings.voiceCard}} commands that recognition missed to the decision provider, for observation only. It applies while `voice_agent_routing_mode` is `local` or `local_shadow`. Either routing mode set to `off` or `auto` ends it.
 
 The three tool review modes ask the decision provider to check each tool call the model proposes, before it runs. They are `agentcli_tool_routing_mode`, `voice_agent_tool_routing_mode`, and `ai_task_tool_routing_mode`.
 

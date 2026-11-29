@@ -56,7 +56,7 @@ Press Enter to send, or Shift+Enter for a new line. While the agent works, the s
 
 If the model asks for more than 64 actions in one reply, none of them run and the reply stops.
 
-If the connection drops during a reply, a gray notice tells you. If nothing had arrived yet, your message goes back in the box. Otherwise it stays out, because the agent might already have acted.
+If the connection drops during a reply, a gray notice tells you. If nothing had arrived yet, your message goes back in the box. Otherwise, your message doesn't go back, because the agent might already have acted.
 
 If the provider returns a rate-limit error with a retry time, {{label:agentchat.title}} waits and retries for up to a minute. The status line shows that it's retrying, and **{{label:agentchat.stop}}** still works. The {{label:personas.home_companion.label}} persona and the {{label:settings.voiceCard}} don't wait. They report the rate limit instead, so try again after a minute.
 

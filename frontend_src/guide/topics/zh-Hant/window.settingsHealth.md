@@ -57,7 +57,7 @@ AI 模型可以解釋這些發現，但從不審閱它們，也不會把它們�
 
 要變更清單順序，請選擇某個欄標題。
 
-開啟 {{label:health.sectionOutside}} 後，每個位址都會顯示所在國家和網路提供者。選擇 **{{label:health.placesForget}}** 刪除一個位址，並在它詢問時確認。如果某個工作階段仍在使用已忘記的位址，下一次掃描會把它回報為新地點。
+開啟 {{label:health.sectionOutside}} 後，每個位址都會顯示所在國家和網路擁有者。選擇 **{{label:health.placesForget}}** 刪除一個位址，並在它詢問時確認。如果某個工作階段仍在使用已忘記的位址，下一次掃描會把它回報為新地點。
 
 **{{label:health.placesForgetAll}}** 刪除所有位址，下一次掃描會重新學習它們而不回報任何位址。忘記不需要核准，因為它只改變 Phoenix 自己的紀錄。
 

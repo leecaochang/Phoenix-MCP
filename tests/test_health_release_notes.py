@@ -71,7 +71,9 @@ async def test_the_health_panel_reads_an_update_finding_s_notes_live(hass: HomeA
     await hass.async_block_till_done()
     findings = [{"ref": "u1", "section": "updates", "object_id": entity.entity_id},
                 {"ref": "b1", "section": "batteries", "object_id": "sensor.remote_battery"}]
-    hass.data[DOMAIN] = SimpleNamespace(health_store=SimpleNamespace(last_scan={"findings": findings}))
+    settings = SimpleNamespace(kill_switch=False)
+    hass.data[DOMAIN] = SimpleNamespace(health_store=SimpleNamespace(last_scan={"findings": findings}),
+                                        store=SimpleNamespace(get_settings=lambda: settings))
 
     body = json.loads((await _get(hass, hass_admin_user, "u1")).body)
     assert body["notes"].startswith("### Core Firmware\n\n### v3.4.6 & earlier\n\n- [v3.4.5.dev0]")
