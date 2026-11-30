@@ -53,6 +53,8 @@ Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。
 
 對話包含每次工具呼叫及其結果、帶變更前後內容的變更、核准、錯誤，以及請求經過的路由。來自 {{label:shell.agentChat}}、{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}的條目還會註明 AI 提供者和模型。
 
+工具結果按 AI 收到的樣子記錄。如果發起呼叫的存取金鑰無法讀取某個實體，結果中該實體顯示為 `<redacted-entity>`。核准按{{label:shell.tabApprovals}}中顯示的樣子記錄，會寫出每個實體。關閉[{{label:settings.logEntityIdsLabel}}](guide:window.settingsLogs#log-entity-ids)後，Phoenix 不記錄對話內容。
+
 儲存任何內容之前，Phoenix 會隱藏它能辨識出的密碼、權杖、金鑰以及警報或門鎖代碼，但無法發現所有秘密。影像和檔案只做記錄，不會儲存。Phoenix 給 AI 的指令不會被記錄，token 用量則進入路由統計。
 
 ## 對話保留多久 {#conversation-keeping}

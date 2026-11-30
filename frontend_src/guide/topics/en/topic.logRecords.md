@@ -60,6 +60,8 @@ Work done inside a turn, such as an approved action carried out later, joins tha
 
 A conversation holds each tool call and its result, changes with their state before and after, approvals, errors, and the route a request took. Entries from {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, and {{label:settings.aiTaskCard}} also name the AI provider and model.
 
+A tool result is recorded as the AI received it. If the access key behind the call can't read an entity, the result shows `<redacted-entity>` in its place. An approval is recorded as {{label:shell.tabApprovals}} shows it, with every entity named. With [{{label:settings.logEntityIdsLabel}}](guide:window.settingsLogs#log-entity-ids) off, Phoenix doesn't record conversation content.
+
 Before it saves anything, Phoenix hides the passwords, tokens, keys, and alarm or lock codes it recognizes, but it can't catch every secret. It records that there was an image or file but doesn't store it, and it leaves out the instructions it gives the AI. Token usage appears in the routing statistics, not in this log.
 
 ## How long conversations are kept {#conversation-keeping}

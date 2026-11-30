@@ -53,6 +53,8 @@ Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。
 
 对话包含每次工具调用及其结果、带更改前后内容的更改、审批、错误，以及请求经过的路由。来自 {{label:shell.agentChat}}、{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}的条目还会注明 AI 提供商和模型。
 
+工具结果按 AI 收到的样子记录。如果发起调用的访问密钥无法读取某个实体，结果中该实体显示为 `<redacted-entity>`。审批按{{label:shell.tabApprovals}}中显示的样子记录，会写出每个实体。关闭[{{label:settings.logEntityIdsLabel}}](guide:window.settingsLogs#log-entity-ids)后，Phoenix 不记录对话内容。
+
 保存任何内容之前，Phoenix 会隐藏它能识别出的密码、令牌、密钥以及警报或门锁代码，但无法发现所有秘密。图像和文件只做记录，不会存储。Phoenix 给 AI 的指令不会被记录，token 用量则进入路由统计。
 
 ## 对话保留多久 {#conversation-keeping}

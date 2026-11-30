@@ -366,6 +366,30 @@ async def test_delayed_approval_survives_restart_but_not_clear(conversation_data
     assert not log.query()["entries"]
 
 
+def test_an_approval_keeps_whole_mesa_text_and_a_tool_result_keeps_what_the_model_received(conversation_data):
+    """Approvals are logged as the administrator reviews them; a tool result as the agent read it."""
+    data, _ = conversation_data
+    log = history.recorder(data)
+    handle = log.begin("agent_chat", prompt="clear it")
+    warning = "sensor.meter: this action is marked 'confirm' by MESA; proceeding because MESA is in advisory mode."
+    sent = "<redacted-entity>: this action is marked 'confirm' by MESA"
+    approval = SimpleNamespace(
+        id="approval-one", tool_name="repair_statistic", status="approved", closure_reason=None,
+        diff={"summary": "Delete the statistics of sensor.meter", "preview": {"mesa": {"warnings": [warning]}}},
+        result={"tool_result": {"content": [{"type": "text", "text": sent}]}, "outcome": "allowed"})
+    context = history._current.set(handle)
+    try:
+        log.event(handle, "tool_result", {"content": [{"type": "text", "text": sent}]}, outcome="allowed")
+        log.approval(approval)
+        log.approval(approval, resolved=True)
+    finally:
+        history._current.reset(context)
+    events = {event["kind"]: event["payload"] for event in only(log)["events"]}
+    assert events["approval_requested"]["diff"]["preview"]["mesa"]["warnings"] == [warning]
+    assert events["approval_resolved"]["result"]["tool_result"]["content"][0]["text"] == sent
+    assert events["tool_result"]["content"][0]["text"] == sent
+
+
 @pytest.mark.asyncio
 async def test_storage_failure_is_reported_without_raw_exception(conversation_data, caplog):
     data, _ = conversation_data
