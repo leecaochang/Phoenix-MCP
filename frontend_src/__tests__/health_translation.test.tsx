@@ -1,7 +1,8 @@
 /**
  * The review's text in the panel's language: a report written in another language offers Translate;
  * once translated, its reasons, causes and summary show translated, with who translated them and a
- * Show Original switch; text the server could not check shows as written.
+ * Show Original switch; text the server could not check shows as written. Both buttons are Findings
+ * tools after Clear Scan Results: on the toolbar in the shell, never in the Summary card.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -23,7 +24,8 @@ vi.mock("../api", () => ({
 }));
 
 import { HealthProvider } from "../shell/health";
-import { HealthSummaryWindow } from "../views/HealthView";
+import { ToolRegistry, ToolRegistryContext, WindowPlaceContext } from "../shell/tools";
+import { HealthFindingsWindow, HealthSummaryWindow } from "../views/HealthView";
 import { translatedReport } from "../utils/health_translation";
 import type { HealthFinding, HealthReport, HealthTranslation } from "../types";
 
@@ -71,7 +73,7 @@ describe("Translating the review", () => {
   it("offers Translate when the review is in another language, and sends it", async () => {
     getHealthReport.mockResolvedValue(report("de"));
     translateHealth.mockResolvedValue({ language: "en", translation });
-    render(<HealthProvider enabled active><HealthSummaryWindow /></HealthProvider>);
+    render(<HealthProvider enabled active><HealthSummaryWindow /><HealthFindingsWindow /></HealthProvider>);
     expect(await screen.findByText("The review is written in Deutsch.")).toBeInTheDocument();
     const button = screen.getByRole("button", { name: "Translate into English" });
     expect(button).toHaveAttribute("data-help", "help.healthTranslate");
@@ -85,7 +87,7 @@ describe("Translating the review", () => {
 
   it("shows the text as written on Show Original, and translated again on a second press", async () => {
     getHealthReport.mockResolvedValue(report("de", translation));
-    render(<HealthProvider enabled active><HealthSummaryWindow /></HealthProvider>);
+    render(<HealthProvider enabled active><HealthSummaryWindow /><HealthFindingsWindow /></HealthProvider>);
     const original = await screen.findByRole("button", { name: "Show Original" });
     fireEvent.click(original);
     expect(await screen.findByText("Zwei Geräte sind offline.")).toBeInTheDocument();
@@ -95,9 +97,36 @@ describe("Translating the review", () => {
     expect(await screen.findByText("Two devices are offline.")).toBeInTheDocument();
   });
 
+  it("puts Translate and Show Original after Clear Scan Results on the toolbar, not in the Summary card", async () => {
+    getHealthReport.mockResolvedValue(report("de"));
+    const registry = new ToolRegistry();
+    const tools = () => registry.groupsFor("health", ["healthSummary", "healthFindings"]).flatMap((g) => g.tools.map((tool) => ({ ...tool, group: g.id })));
+    const ids = () => tools().filter((tool) => tool.group === "healthAccess").map((tool) => tool.id);
+    const { container } = render(
+      <ToolRegistryContext.Provider value={registry}>
+        <HealthProvider enabled active>
+          <WindowPlaceContext.Provider value={{ workspace: "health", window: "healthSummary" }}><HealthSummaryWindow /></WindowPlaceContext.Provider>
+          <WindowPlaceContext.Provider value={{ workspace: "health", window: "healthFindings" }}><HealthFindingsWindow /></WindowPlaceContext.Provider>
+        </HealthProvider>
+      </ToolRegistryContext.Provider>,
+    );
+    expect(await screen.findByText("The review is written in Deutsch.")).toBeInTheDocument();
+    await waitFor(() => expect(ids().slice(-2)).toEqual(["clear", "translate"]));
+    expect(tools().filter((tool) => tool.group === "healthScan").map((tool) => tool.id)).toEqual(["rescan"]);
+    const translate = () => tools().find((tool) => tool.id === "translate");
+    expect(translate()!.label).toBe("Translate into English");
+    expect(container.querySelector(".phx-health-summary-card button")).toBeNull();
+    getHealthReport.mockResolvedValue(report("de", translation));
+    translateHealth.mockResolvedValue({ language: "en", translation });
+    translate()!.onSelect!();
+    await waitFor(() => expect(ids().slice(-2)).toEqual(["clear", "showOriginal"]));
+    expect(tools().find((tool) => tool.id === "showOriginal")!.pressed).toBe(false);
+    expect(container.querySelector(".phx-health-summary-card button")).toBeNull();
+  });
+
   it("says nothing when the review is in the panel's language", async () => {
     getHealthReport.mockResolvedValue(report("en"));
-    render(<HealthProvider enabled active><HealthSummaryWindow /></HealthProvider>);
+    render(<HealthProvider enabled active><HealthSummaryWindow /><HealthFindingsWindow /></HealthProvider>);
     expect(await screen.findByText("Zwei Geräte sind offline.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Translate/ })).toBeNull();
   });

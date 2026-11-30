@@ -4484,7 +4484,9 @@
       "placesColAddress": "IP 주소",
       "placesColCountry": "국가",
       "placesColProvider": "제공업체",
-      "placesColActions": "작업"
+      "placesColActions": "작업",
+      "evidenceFailingParts": "실패한 검사",
+      "manualCheckReportedParts": "기기 자체 앱이나 설정을 열고 실패한 검사를 확인하세요."
     }
   },
   "voice": {

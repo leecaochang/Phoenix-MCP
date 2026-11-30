@@ -67,8 +67,10 @@ The review also reports automations that work against or repeat each other. They
 
 ## Language {#language}
 
-The Health model writes the review's reasons, causes, and summary in the language the panel shows when the scan starts. If you later show the panel in another language, this window says which language the review is in. To read the review in the panel's language, select **Translate into**.
+The Health model writes the review's reasons, causes, and summary in the language the panel shows when the scan starts. It keeps the names of devices, automations, and other items as Home Assistant shows them.
 
-Translating needs Health access and sends the text to the Health model in a few requests. Phoenix checks that each translated note keeps the original's numbers, entity IDs, and item names. A note that fails the check stays in the language it was written in, and the window says how many notes failed.
+If you later show the panel in another language, this window says which language the review is in. To read the review in the panel's language, select **Translate into** on the toolbar.
 
-Until the next scan, everyone who reads the review in the translated language sees the same translation. Select **{{label:health.showOriginal}}** to show the text as written, and select it again to show the translation.
+Translating needs Health access and sends the review's text to the Health model. Phoenix checks that each translated note keeps the original's numbers, entity IDs, and item names. A note that fails the check stays as written, and the window says how many did.
+
+Until the next scan, everyone who views the review in that language sees the same translation. Select **{{label:health.showOriginal}}** on the toolbar to show the text as written. Select it again to show the translation.

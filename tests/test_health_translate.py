@@ -48,6 +48,8 @@ def test_the_review_writes_in_the_scans_language_and_older_scans_wrote_english()
     assert scan_language({}) == "en" and scan_language({"language": "xx"}) == "en"
     assert write_in({}) == "" and write_in({"language": "en"}) == ""
     assert "Simplified Chinese" in write_in({"language": "zh-Hans"})
+    # Names are Home Assistant's, not prose: the review keeps them as written.
+    assert "untranslated" in write_in({"language": "zh-Hans"})
 
 
 async def test_each_review_prompt_asks_for_the_scans_language(hass: HomeAssistant):
@@ -84,6 +86,15 @@ def test_a_translation_must_keep_every_number_entity_id_and_name():
     assert translate.faithful(source, "Front Door ZB 自 02:42 起为 20%；sensor.front_door_battery 读数 2,5 V。", names)
     # A month the language writes as a number is an added number, which is allowed.
     assert translate.faithful("Offline since 26 November.", "自 11月26日 起离线。", names)
+    # A month written as a number may become a name; the day and time may not be lost.
+    month = "多个设备在 11 月 22 日 14:51 一起离线。"
+    assert translate.faithful(month, "Several devices went offline together on November 22 at 14:51.", names)
+    assert translate.faithful("기기가 11월 22일에 꺼졌습니다.", "The device went off on November 22.", names)
+    assert not translate.faithful(month, "Several devices went offline together on November 23 at 14:51.", names)
+    assert not translate.faithful(month, "Several devices went offline together on November 22.", names)
+    # A duration in months is not a month: "3 个月" keeps its 3.
+    assert not translate.faithful("已离线 3 个月。", "Offline for months.", names)
+    assert not translate.faithful("12 个设备在 3 月离线。", "Devices went offline in March.", names)
     assert not translate.faithful(source, "Front Door ZB 自 02:42 起为 30%；sensor.front_door_battery 读数 2,5 V。", names)
     assert not translate.faithful(source, "Front Door ZB 自 02:42 起为 20%；传感器读数 2,5 V。", names)
     assert not translate.faithful(source, "前门 ZB 自 02:42 起为 20%；sensor.front_door_battery 读数 2,5 V。", names)

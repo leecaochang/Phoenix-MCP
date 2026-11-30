@@ -322,7 +322,7 @@ const INLINE_STEPS = new Set(["device_visit", "replace_battery", "charge_battery
   "remove_in_ha", "free_space", "check_backups", "backup_see_failure", "backup_location_offline", "zigbee_repair_router",
   "check_mqtt_broker", "thread_settings", "thread_border_router", "thread_add_router", "thread_one_network",
   "thread_credentials", "zwave_ping", "read_alert", "check_for_alarm", "check_for_smoke", "check_for_gas", "check_tamper", "clear_jam", "check_alarm_panel",
-  "turn_off_siren", "clear_device_error"]);
+  "turn_off_siren", "clear_device_error", "check_reported_parts"]);
 
 /** Panel languages without letter case: a step there keeps its first letter, which opens a name such as MQTT. */
 const UNCASED_LANGUAGES = /^(ja|ko|zh)/;
@@ -465,6 +465,7 @@ const MANUAL_KEYS: Record<string, string> = {
   check_alarm_panel: "health.manualCheckAlarmPanel",
   turn_off_siren: "health.manualTurnOffSiren",
   clear_device_error: "health.manualClearDeviceError",
+  check_reported_parts: "health.manualCheckReportedParts",
   review_users: "health.manualReviewUsers",
   review_sessions: "health.manualReviewSessions",
   delete_token: "health.manualDeleteToken",
@@ -832,35 +833,35 @@ function endonym(code: string): string {
 }
 
 /**
- * The language the review wrote in, when the panel shows another: a Translate button while the text is
- * as written, else who translated it and a Show Original switch. Text the server could not check stays
- * as written, and says so.
+ * The language the review wrote in, when the panel shows another, or who translated it. Translate and
+ * Show Original are with the access tools (`languageTools`). Text the server could not check stays as written,
+ * and says so.
  */
 function ReviewLanguage() {
   const h = useHealth();
   if (!h || (!h.canTranslate && !h.translation)) return null;
   const from = endonym(h.writtenIn);
   if (!h.translation) {
-    return (
-      <p className="phx-health-language" data-guide="window.healthSummary#language">
-        <span>{t("health.writtenIn", { language: from })}</span>
-        <ActionButton icon="translate" label={t("health.translateInto", { language: endonym(displayedLanguage()) })}
-          help="help.healthTranslate" busy={h.busy === "translate"} disabled={h.stopped || h.scanning}
-          onClick={() => void h.translate()} />
-      </p>
-    );
+    return <p className="phx-health-language" data-guide="window.healthSummary#language">{t("health.writtenIn", { language: from })}</p>;
   }
   const { kept, total, model } = h.translation;
   return (
     <p className="phx-health-language" data-guide="window.healthSummary#language">
-      <span>
-        {h.showingOriginal ? t("health.shownAsWritten", { language: from }) : t("health.translatedBy", { language: from, model })}
-        {!h.showingOriginal && kept < total ? ` ${counted("health.translationUnchecked", total - kept)}` : ""}
-      </span>
-      <ActionButton icon="original" label={t("health.showOriginal")} help="help.healthShowOriginal"
-        pressed={h.showingOriginal} onClick={() => h.setShowingOriginal(!h.showingOriginal)} />
+      {h.showingOriginal ? t("health.shownAsWritten", { language: from }) : t("health.translatedBy", { language: from, model })}
+      {!h.showingOriginal && kept < total ? ` ${counted("health.translationUnchecked", total - kept)}` : ""}
     </p>
   );
+}
+
+/** Translate while the review is in another language than the panel's, else Show Original once it is translated. */
+function languageTools(h: HealthState): Tool[] {
+  if (h.translation) {
+    return [{ id: "showOriginal", label: t("health.showOriginal"), icon: "original", help: "help.healthShowOriginal",
+      pressed: h.showingOriginal, onSelect: () => h.setShowingOriginal(!h.showingOriginal) }];
+  }
+  if (!h.canTranslate) return [];
+  return [{ id: "translate", label: t("health.translateInto", { language: endonym(displayedLanguage()) }), icon: "translate",
+    help: "help.healthTranslate", busy: h.busy === "translate", disabled: h.stopped || h.scanning, onSelect: () => void h.translate() }];
 }
 
 const SUMMARY_GROUPS = [
@@ -1281,7 +1282,10 @@ export function HealthSummaryWindow() {
 
 // ---- Findings -----------------------------------------------------------------------------
 
-/** Health access (re-opened after it ended, or extended and ended while it runs) and clearing the results: a group of its own, after a divider. */
+/**
+ * Health access (re-opened after it ended, or extended and ended while it runs), clearing the results, and
+ * Translate or Show Original: a group of its own, after a divider.
+ */
 function accessTools(h: HealthState): ToolGroup[] {
   const active = !!h.grant?.active;
   const tools: ToolGroup["tools"] = [
@@ -1298,6 +1302,7 @@ function accessTools(h: HealthState): ToolGroup[] {
     ...(h.report?.scan ? [
       { id: "clear", label: t("health.clearResults"), icon: "clearList" as IconName, help: "help.healthClearResults", disabled: h.scanning || h.busy === "clear", onSelect: h.askClear },
     ] : []),
+    ...languageTools(h),
   ];
   return tools.length ? [{ id: "healthAccess", label: t("health.accessTools"), tools }] : [];
 }
@@ -1617,6 +1622,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   samples: "health.evidenceSamples",
   frames: "health.evidenceCrashFrames",
   readings: "health.evidenceReadings",
+  failing_parts: "health.evidenceFailingParts",
   drivers: "health.evidenceDrivers",
   last_automatic_backup: "health.evidenceLastAutomaticBackup",
   last_attempt: "health.evidenceLastAttempt",

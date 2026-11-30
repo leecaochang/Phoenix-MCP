@@ -4679,7 +4679,9 @@
       "placesColAddress": "Adres IP",
       "placesColCountry": "Kraj",
       "placesColProvider": "Dostawca",
-      "placesColActions": "Akcje"
+      "placesColActions": "Akcje",
+      "evidenceFailingParts": "Nieudane kontrole",
+      "manualCheckReportedParts": "Otwórz aplikację lub ustawienia urządzenia i sprawdź nieudane kontrole."
     }
   }
 }

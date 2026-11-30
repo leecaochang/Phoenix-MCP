@@ -22,12 +22,13 @@ MANUAL_REASONS = frozenset({
     "backup_location_offline", "backup_store_elsewhere", "delete_crash_log",
     "screen_own_user", "mqtt_own_user", "move_www_files", "move_unused_www_files",
     "check_for_alarm", "check_for_smoke", "check_for_gas", "check_tamper", "clear_jam", "check_alarm_panel", "turn_off_siren", "clear_device_error",
+    "check_reported_parts",
 })
 # Counts that grow by themselves are not a change "ignore until it changes" wakes for: how long a
 # problem has lasted, and the files an integration keeps adding to a www folder.
 _AGE_PARAMS = frozenset({"hours", "days", "file_count"})
 # Evidence that is what the problem is about, not a reading of it: a different list is a different problem.
-_IDENTITY_EVIDENCE = ("missing_entities",)
+_IDENTITY_EVIDENCE = ("missing_entities", "failing_parts")
 # Below this many hours a duration reads in hours, from it in whole days, as the panel writes it.
 DAYS_FROM_HOURS = 72
 

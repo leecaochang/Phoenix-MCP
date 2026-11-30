@@ -32,6 +32,7 @@ from .control import PROBLEMS as CONTROL_PROBLEMS, control_map
 from .context import ScanContext
 from .findings import Finding
 from .fixes import FIX_KINDS
+from .language import scan_language
 from .scope import FixBinding, HealthScope
 from .store import SECURITY_SECTIONS
 from .update_review import review_updates
@@ -257,15 +258,28 @@ async def check_section(hass: HomeAssistant, data: Any, key: HealthGrantKey, sec
 
 
 def merge_partial(scan: dict[str, Any], previous: dict[str, Any] | None) -> dict[str, Any]:
-    """Carry the previous scan's results for sections this one did not finish."""
+    """Carry the previous scan's results for sections this one did not finish (`not_scanned`)."""
     if previous is None:
         return scan
     unfinished = {name for name, cover in scan["coverage"].items() if cover.get("status") in ("cancelled", "timed_out")}
     if not unfinished:
         return scan
-    carried = [{**finding, "not_scanned": True} for finding in previous.get("findings", [])
-               if finding.get("section") in unfinished]
+    carried = [{**finding, "not_scanned": True, **_carried_triage(finding, previous)}
+               for finding in previous.get("findings", []) if finding.get("section") in unfinished]
     return {**scan, "findings": scan["findings"] + carried}
+
+
+def _carried_triage(finding: dict[str, Any], previous: dict[str, Any]) -> dict[str, Any]:
+    """A carried finding's verdict and reason, marked with the language the reason was written in.
+
+    Its shared cause is left behind: the number points into the previous scan's causes, not this one's.
+    """
+    triage = finding.get("triage")
+    if not isinstance(triage, dict):
+        return {}
+    kept = {key: value for key, value in triage.items() if key != "cause"}
+    # A finding carried before keeps the language its reason was first written in.
+    return {"triage": {**kept, "language": triage.get("language") or scan_language(previous)}}
 
 
 def new_progress(key: HealthGrantKey) -> dict[str, Any]:

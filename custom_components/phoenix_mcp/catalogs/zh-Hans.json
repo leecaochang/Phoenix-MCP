@@ -4478,7 +4478,9 @@
       "placesColAddress": "IP 地址",
       "placesColCountry": "国家/地区",
       "placesColProvider": "提供商",
-      "placesColActions": "操作"
+      "placesColActions": "操作",
+      "evidenceFailingParts": "未通过的检查项",
+      "manualCheckReportedParts": "打开设备自带的 App 或设置，查看未通过的检查项。"
     }
   },
   "notification": {

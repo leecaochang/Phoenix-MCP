@@ -4478,7 +4478,9 @@
       "placesColAddress": "IP-Adresse",
       "placesColCountry": "Land",
       "placesColProvider": "Anbieter",
-      "placesColActions": "Aktionen"
+      "placesColActions": "Aktionen",
+      "evidenceFailingParts": "Fehlgeschlagene Prüfungen",
+      "manualCheckReportedParts": "Öffne die eigene App oder die Einstellungen des Geräts und sieh dir die fehlgeschlagenen Prüfungen an."
     }
   },
   "notification": {

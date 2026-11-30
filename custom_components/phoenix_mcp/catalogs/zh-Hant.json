@@ -4484,7 +4484,9 @@
       "placesColAddress": "IP 位址",
       "placesColCountry": "國家/地區",
       "placesColProvider": "提供者",
-      "placesColActions": "操作"
+      "placesColActions": "操作",
+      "evidenceFailingParts": "未通過的檢查項目",
+      "manualCheckReportedParts": "開啟裝置本身的 App 或設定，查看未通過的檢查項目。"
     }
   },
   "voice": {

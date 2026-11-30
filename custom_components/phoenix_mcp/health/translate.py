@@ -48,6 +48,8 @@ GLOSSARY_KEYS = (
     "health.sectionDatabase", "health.sectionStatistics",
 )
 _DIGITS = re.compile(r"\d+")
+# A month Chinese, Japanese or Korean writes as a number ("11 月 22 日"): another language names it.
+_MONTH = re.compile(r"(?<!\d)(1[0-2]|0?[1-9])\s*[月월]")
 # A domain of two letters or more and an object ID with a letter: not "e.g", "2.5" or "v6.1".
 _ENTITY_ID = re.compile(r"\b[a-z][a-z0-9_]+\.[a-z0-9_]*[a-z_][a-z0-9_]*\b")
 # Names shorter than this are too likely to be ordinary words to require.
@@ -57,7 +59,8 @@ TRANSLATE_SYSTEM = (
     "You translate short notes from a Home Assistant health review into {language}. The input is a JSON "
     "object; answer with JSON only: the same keys, each value that note translated.\n"
     "- Keep exactly as written: names of devices, entities, areas, automations, scripts and integrations; "
-    "entity IDs such as sensor.kitchen; versions; and every number, percentage and time.\n"
+    "entity IDs such as sensor.kitchen; versions; and every number, percentage and time, in digits "
+    "(\"1 time\", never \"once\").\n"
     "- Use Home Assistant's own {language} terms: {glossary}.\n"
     "- Translate the meaning only. Add nothing, leave nothing out, and keep the same certainty: "
     "\"likely\" stays likely, and a negative stays negative.\n"
@@ -87,10 +90,12 @@ def faithful(source: str, translated: str, names: list[str]) -> bool:
     """Whether a translation keeps every number, entity ID and finding name its source holds.
 
     Digits are compared as runs, so 2.5 written 2,5 and 1,000 written 1 000 still match; a
-    translation may add a number (a month the target language writes as one), never lose one.
+    translation may add a number (a month the target language writes as one), never lose one. The
+    one number it may lose is a month the source writes as a number, as "11 月" becomes "November".
     """
     source_n, translated_n = unicodedata.normalize("NFKC", source), unicodedata.normalize("NFKC", translated)
-    if Counter(_DIGITS.findall(source_n)) - Counter(_DIGITS.findall(translated_n)):
+    lost = Counter(_DIGITS.findall(source_n)) - Counter(_DIGITS.findall(translated_n))
+    if lost - Counter(_MONTH.findall(source_n)):
         return False
     if Counter(_ENTITY_ID.findall(source_n)) - Counter(_ENTITY_ID.findall(translated_n)):
         return False

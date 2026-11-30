@@ -4478,7 +4478,9 @@
       "placesColAddress": "IP アドレス",
       "placesColCountry": "国",
       "placesColProvider": "プロバイダー",
-      "placesColActions": "アクション"
+      "placesColActions": "アクション",
+      "evidenceFailingParts": "失敗しているチェック",
+      "manualCheckReportedParts": "デバイス独自のアプリまたは設定を開き、失敗しているチェックを確認してください。"
     }
   },
   "notification": {

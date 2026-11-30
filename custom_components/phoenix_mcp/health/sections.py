@@ -589,6 +589,22 @@ _PASSING_STATES: MappingProxyType[str, frozenset[str]] = MappingProxyType({
     "lawn_mower": frozenset({"returning"}),
 })
 _STUCK_AFTER = timedelta(hours=1)
+# Attribute values that say a part of what a status sensor watches is failing. A security or system
+# status sensor (a NAS's, a router's) lists its checks as attributes: Synology DSM's reads
+# {"Malware": "safe", "UserInfo": "risk"}. Whole values only, so a name or a sentence never matches.
+_FAILING_VALUES = frozenset({
+    "risk", "at_risk", "unsafe", "danger", "dangerous", "warning", "warn", "fail", "failed", "failure",
+    "error", "critical", "alert", "problem", "bad", "outdated", "vulnerable",
+})
+# Attributes Home Assistant itself sets on a state, never one of the sensor's checks.
+_OWN_ATTRIBUTES = frozenset({
+    "friendly_name", "attribution", "device_class", "icon", "entity_picture", "unit_of_measurement",
+    "restored", "supported_features", "assumed_state",
+})
+_FAILING_PARTS = 12
+# Sensor classes whose step becomes "check the parts it names" when it names any: a status report from
+# a device's own software. Smoke, gas, water and tamper alarms keep their safety steps whatever they list.
+_PARTS_STEP_CLASSES = frozenset({"safety", "problem"})
 _REPORTING_DOMAINS = ("binary_sensor", "lock", "alarm_control_panel", "siren", "vacuum", "lawn_mower", "cover", "valve")
 
 
@@ -649,12 +665,34 @@ async def problems(ctx: ScanContext) -> list[Finding]:
         params: dict[str, Any] = {"hours": _hours(age)}
         if problem == "state_stuck":
             params["state"] = state.state
+        evidence = _problem_context(ctx, state)
+        if state.domain == "binary_sensor" and (parts := failing_parts(state)):
+            evidence["failing_parts"] = parts
+            if state.attributes.get("device_class") in _PARTS_STEP_CLASSES:
+                manual = "check_reported_parts"
         findings.append(Finding(
             "problems", problem, severity, "entity", state.entity_id, state.name, params=params,
-            area=ctx.area_name(state.entity_id), since=first.isoformat(), evidence=_problem_context(ctx, state),
+            area=ctx.area_name(state.entity_id), since=first.isoformat(), evidence=evidence,
             manual=manual, agent_hidden=hidden,
         ))
     return findings
+
+
+def failing_parts(state: State) -> list[str]:
+    """The checks a status sensor lists as failing, as "name: value", in the order it lists them.
+
+    A problem or safety sensor that is on says only that something is wrong; one that lists its checks
+    as attributes says which. Only text values from the failing set count.
+    """
+    parts = []
+    for name, value in state.attributes.items():
+        if name in _OWN_ATTRIBUTES or not isinstance(value, str):
+            continue
+        if value.strip().lower().replace(" ", "_") in _FAILING_VALUES:
+            parts.append(f"{_excerpt(str(name), 60)}: {_excerpt(value.strip(), 40)}")
+            if len(parts) == _FAILING_PARTS:
+                break
+    return parts
 
 
 def _state_since(rows: list[tuple[datetime, str]], value: str, fallback: datetime) -> datetime:

@@ -4484,7 +4484,9 @@
       "placesColAddress": "IP-osoite",
       "placesColCountry": "Maa",
       "placesColProvider": "Palveluntarjoaja",
-      "placesColActions": "Toiminnot"
+      "placesColActions": "Toiminnot",
+      "evidenceFailingParts": "Epäonnistuneet tarkistukset",
+      "manualCheckReportedParts": "Avaa laitteen oma sovellus tai asetukset ja katso epäonnistuneet tarkistukset."
     }
   },
   "voice": {

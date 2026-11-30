@@ -129,6 +129,8 @@ A battery that charges and drains gets no dashed line. A battery that reports in
 
 Phoenix reports a sensor that's detecting smoke, carbon monoxide, gas, water, tampering, something unsafe, or another problem. It also reports a jammed lock, a triggered alarm panel, a siren that's still sounding, and a vacuum or lawn mower with an error.
 
+Some status sensors, such as a network storage device's security status, list their own checks. If a sensor reports a problem and lists failing checks, the finding shows them under **{{label:health.evidenceFailingParts}}**. For a sensor that reports something unsafe or another problem, **{{label:health.sectionTodo}}** points you to the device's own app or settings, not the sensor.
+
 If a lock, cover, valve, alarm panel, vacuum, or lawn mower takes more than an hour to change state, it counts as stuck. For example, it might still be opening, closing, locking, arming, or returning to its dock.
 
 Each finding says how long the state has lasted, based on Home Assistant's history. For an entity the Recorder leaves out, the time counts from its last change, which a Home Assistant restart resets.

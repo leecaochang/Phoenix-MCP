@@ -75,6 +75,39 @@ async def test_a_cancelled_scan_keeps_the_last_report_and_ends_access(hass, heal
     assert manager.grant_for(admin.id) is None
 
 
+async def test_a_restart_during_the_review_leaves_the_last_report_exactly_as_it_was(hass, health, admin):
+    import copy
+    from custom_components.phoenix_mcp.health.language import drop_other_language
+    previous = {**_PREVIOUS, "language": "zh-Hans",
+                "findings": [{"ref": "hf_old", "section": "devices",
+                              "triage": {"verdict": "real", "reason": "离线。", "cause": 0}}],
+                "triage": {"causes": [{"refs": ["hf_old"], "cause": "网关重启。"}]},
+                "translations": {"en": {"model": "m", "texts": {"离线。": "Offline."}, "total": 1, "kept": 1}}}
+    health.health_store.scans = [copy.deepcopy(previous)]
+    reviewing = asyncio.Event()
+
+    async def partial(_hass, _data, _key, progress):
+        # Devices timed out, so the previous finding is carried into the new scan's review.
+        return {**_finished(progress), "findings": [], "coverage": {"devices": {"status": "timed_out"}}}
+
+    async def judge(scan):
+        scan["language"] = "ja"
+        drop_other_language(scan)
+        scan["translations"] = {}
+        reviewing.set()
+        await asyncio.sleep(60)
+
+    manager = health.health
+    await manager.async_start(admin.id)
+    with patch.object(manager_module, "run_scan", partial):
+        await manager.async_scan(admin.id, judge=judge)
+        await reviewing.wait()
+        manager.async_unload()
+        await _wait(manager)
+    assert health.health_store.scans == [previous]
+    assert health.health_store.failure["reason"] == "restarted"
+
+
 async def test_cancelling_and_ending_access_together_keep_the_reason(hass, health, admin):
     started = asyncio.Event()
 

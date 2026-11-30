@@ -4675,7 +4675,9 @@
       "placesColAddress": "IP-адрес",
       "placesColCountry": "Страна",
       "placesColProvider": "Провайдер",
-      "placesColActions": "Действия"
+      "placesColActions": "Действия",
+      "evidenceFailingParts": "Непройденные проверки",
+      "manualCheckReportedParts": "Откройте собственное приложение или настройки устройства и посмотрите непройденные проверки."
     }
   }
 }

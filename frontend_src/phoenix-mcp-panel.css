@@ -3894,7 +3894,7 @@ section.phx-guide:focus-visible,
 .phx-health-summary-title { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.2; }
 .phx-health-summary-total { margin: 0; color: var(--phx-text-2); font-variant-numeric: tabular-nums; }
 /* The review's language beside the summary: what it was written in, and Translate or Show Original. */
-.phx-health-language { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 2px 0 0; color: var(--phx-text-2); font-size: 13px; }
+.phx-health-language { margin: 2px 0 0; color: var(--phx-text-2); font-size: 13px; }
 .phx-health-notable { margin: 10px 0 0; font-size: 13px; font-weight: 600; }
 .phx-health-notable-group { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 .phx-health-notable-label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }

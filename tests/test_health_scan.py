@@ -214,6 +214,25 @@ def test_a_cancelled_scan_carries_what_it_did_not_finish():
     assert merged["findings"][1]["not_scanned"] is True
 
 
+def test_a_carried_finding_keeps_its_verdict_but_not_a_reason_in_another_language_or_a_stale_cause():
+    from custom_components.phoenix_mcp.health.language import drop_other_language
+    previous = {"language": "zh-Hans", "findings": [
+        {"ref": "a", "section": "logs", "triage": {"verdict": "real", "reason": "棚屋灯离线。", "cause": 2}}]}
+    coverage = {"logs": {"status": "timed_out"}}
+    merged = merge_partial({"findings": [], "coverage": coverage}, previous)
+    assert merged["findings"][0]["triage"] == {"verdict": "real", "reason": "棚屋灯离线。", "language": "zh-Hans"}
+    # A Japanese review drops the Chinese reason; a Chinese one keeps it.
+    japanese = {**merged, "language": "ja", "findings": [dict(f) for f in merged["findings"]]}
+    drop_other_language(japanese)
+    assert japanese["findings"][0]["triage"] == {"verdict": "real", "reason": "", "language": "zh-Hans"}
+    chinese = {**merged, "language": "zh-Hans", "findings": [dict(f) for f in merged["findings"]]}
+    drop_other_language(chinese)
+    assert chinese["findings"][0]["triage"]["reason"] == "棚屋灯离线。"
+    # Carried again, it keeps the language its reason was first written in.
+    again = merge_partial({"findings": [], "coverage": coverage}, {**merged, "language": "ja"})
+    assert again["findings"][0]["triage"]["language"] == "zh-Hans"
+
+
 def _backup(name: str, when, agents: dict) -> dict:
     return {"backup_id": name, "name": name, "date": when.isoformat(), "agents": agents}
 
@@ -770,6 +789,46 @@ async def test_devices_that_report_a_fault_or_an_alarm_are_each_one_finding(hass
         assert entity_id not in found, entity_id
     # Every watched entity is counted, quiet ones included; motion, door and heat sensors are not watched.
     assert scan["coverage"]["problems"]["checked"] == len(ids) + len(quiet) - 3
+
+
+async def test_a_status_sensor_names_its_failing_checks_and_points_at_the_device(hass, health, admin):
+    long_ago = utcnow() - timedelta(days=9)
+    entry = MockConfigEntry(domain="nas_os", title="NAS")
+    entry.add_to_hass(hass)
+    nas = _device(hass, entry, "Bingo")
+    # Shaped as Synology DSM's security status: one attribute per Security Advisor category.
+    security = _entity(hass, entry, nas, "binary_sensor", "bingo_security_status", "on", {
+        "device_class": "safety", "friendly_name": "Bingo Security status", "attribution": "Data provided by Synology",
+        "Malware": "safe", "Network": "safe", "SystemCheck": "safe", "Update": "safe", "UserInfo": "risk",
+    }, since=long_ago)
+    # A problem sensor naming two failing parts, one in other case and spacing.
+    health_check = _entity(hass, entry, nas, "binary_sensor", "bingo_disk_health", "on", {
+        "device_class": "problem", "Disk 1": "Failed", "Disk 2": "normal", "Volume": "At risk", "restored": True,
+        "note": "risk of failure", "count": 3,
+    }, since=long_ago)
+    # A smoke alarm keeps its safety step whatever it lists; one listing nothing keeps the alarm step.
+    smoke = _entity(hass, entry, _device(hass, entry, "Hall"), "binary_sensor", "hall_smoke", "on",
+                    {"device_class": "smoke", "Chamber": "alert"}, since=long_ago)
+    plain = _entity(hass, entry, _device(hass, entry, "Press"), "binary_sensor", "press_guard", "on",
+                    {"device_class": "safety"}, since=long_ago)
+    found = {item["object_id"]: item for item in (await _scan(hass, health, admin))["findings"] if item["section"] == "problems"}
+    assert found[security]["problem"] == "unsafe_reported" and found[security]["severity"] == "high"
+    assert found[security]["evidence"]["failing_parts"] == ["UserInfo: risk"]
+    assert found[security]["manual"] == "check_reported_parts"
+    # Whole values only: "risk of failure" is a sentence, not a check; numbers and flags are skipped.
+    assert found[health_check]["evidence"]["failing_parts"] == ["Disk 1: Failed", "Volume: At risk"]
+    assert found[health_check]["manual"] == "check_reported_parts"
+    assert found[smoke]["evidence"]["failing_parts"] == ["Chamber: alert"] and found[smoke]["manual"] == "check_for_smoke"
+    assert "failing_parts" not in found[plain]["evidence"] and found[plain]["manual"] == "check_for_alarm"
+
+
+def test_a_change_in_the_failing_checks_is_a_change_ignore_wakes_for():
+    from custom_components.phoenix_mcp.health.findings import Finding
+    def made(parts):
+        return Finding("problems", "unsafe_reported", "high", "entity", "binary_sensor.nas", "NAS",
+                       params={"hours": 200}, evidence={"failing_parts": parts}).seal()
+    assert made(["UserInfo: risk"]).fingerprint == made(["UserInfo: risk"]).fingerprint
+    assert made(["UserInfo: risk"]).fingerprint != made(["Network: risk"]).fingerprint
 
 
 async def test_a_change_stuck_partway_for_over_an_hour_names_its_state(hass, health, admin, reports):

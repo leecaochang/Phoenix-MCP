@@ -4478,7 +4478,9 @@
       "placesColAddress": "Indirizzo IP",
       "placesColCountry": "Paese",
       "placesColProvider": "Provider",
-      "placesColActions": "Azioni"
+      "placesColActions": "Azioni",
+      "evidenceFailingParts": "Controlli non superati",
+      "manualCheckReportedParts": "Apri l'app o le impostazioni del dispositivo e guarda i controlli non superati."
     }
   },
   "notification": {

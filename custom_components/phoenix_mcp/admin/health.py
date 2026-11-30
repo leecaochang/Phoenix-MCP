@@ -26,7 +26,7 @@ from ..health.control import judge_control
 from ..health.geo import locate
 from ..health.manager import HealthGrantError, HealthManager
 from ..health.model import HealthModelError, chat_accounts, first_review_seconds, health_model, serves_one_at_a_time
-from ..health.language import scan_language
+from ..health.language import drop_other_language, scan_language
 from ..health.report import build_report
 from ..health.sections import _statistic_points
 from ..health.series import finding_series
@@ -203,6 +203,7 @@ class PhoenixAdminHealthScanView(PhoenixView):
 
             review(0)
             scan["language"] = language
+            drop_other_language(scan)
             key, instance_id, model = await chosen()
             if progress is not None:
                 # How long this account and model took last time, so the panel paces its estimate by it.

@@ -4565,7 +4565,9 @@
       "placesColAddress": "IP-adres",
       "placesColCountry": "Land",
       "placesColProvider": "Provider",
-      "placesColActions": "Acties"
+      "placesColActions": "Acties",
+      "evidenceFailingParts": "Mislukte controles",
+      "manualCheckReportedParts": "Open de eigen app of instellingen van het apparaat en bekijk de mislukte controles."
     }
   }
 }

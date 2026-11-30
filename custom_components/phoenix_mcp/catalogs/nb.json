@@ -4484,7 +4484,9 @@
       "placesColAddress": "IP-adresse",
       "placesColCountry": "Land",
       "placesColProvider": "Leverandør",
-      "placesColActions": "Handlinger"
+      "placesColActions": "Handlinger",
+      "evidenceFailingParts": "Mislykkede kontroller",
+      "manualCheckReportedParts": "Åpne enhetens egen app eller innstillinger, og se på de mislykkede kontrollene."
     }
   },
   "voice": {

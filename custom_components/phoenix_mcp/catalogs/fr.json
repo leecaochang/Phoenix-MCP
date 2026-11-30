@@ -4478,7 +4478,9 @@
       "placesColAddress": "Adresse IP",
       "placesColCountry": "Pays",
       "placesColProvider": "Fournisseur",
-      "placesColActions": "Opérations"
+      "placesColActions": "Opérations",
+      "evidenceFailingParts": "Vérifications en échec",
+      "manualCheckReportedParts": "Ouvrez l'application ou les paramètres propres à l'appareil et consultez les vérifications en échec."
     }
   },
   "notification": {
