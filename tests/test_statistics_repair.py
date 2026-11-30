@@ -323,6 +323,23 @@ async def test_mesa_prohibited_blocks_and_confirm_asks(recorder_mock, hass):
     assert await _sums(hass, start) == [0, 10, 1000, 1010]
 
 
+async def test_the_approval_page_names_a_stateless_statistic_mesa_warns_about(recorder_mock, hass):
+    """A statistic with no state is no entity the key can read, so the agent's MESA text hides it;
+    the administrator's approval page names it (reported from the Approvals workspace)."""
+    await _meter(hass, state=False)
+    data = await _data(hass, "advisory")
+    data.mesa.store.set(METER, _profile(METER, "confirm"))
+    gate = AsyncMock(return_value=({"content": [{"type": "text", "text": "{}"}]}, "pending_approval", "a"))
+    with patch(_GATE, gate):
+        _content, outcome, _ = await _call(hass, {"statistic_id": METER, "operation": "clear"},
+                                           _key(cap="confirm", pass_through=True), data)
+    assert outcome == "pending_approval"
+    mesa = gate.await_args.kwargs["diff"]()["preview"]["mesa"]
+    assert mesa["warnings"] == [f"{METER}: this action is marked 'confirm' by MESA; proceeding because MESA is in "
+                                "advisory mode (it would require admin approval under enforced mode)."]
+    assert "<redacted" not in json.dumps(mesa)
+
+
 async def test_without_the_recorder_a_repair_is_refused_not_raised(hass):
     hass.states.async_set(METER, "1", _KWH)
     content, outcome, _ = await _call(hass, {"statistic_id": METER, "operation": "clear"})

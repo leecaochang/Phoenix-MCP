@@ -357,8 +357,8 @@ def _preview(plan: RepairPlan, access_key: AccessKeyRecord) -> dict[str, Any]:
             "this change from Changes imports them again while the statistic is absent. Five-minute statistics "
             "are not kept.")
     if plan.mesa is not None and (plan.mesa.decision == "confirm" or plan.mesa.warnings):
-        preview["mesa"] = {"decision": plan.mesa.decision, "rule": plan.mesa.rule, "reason": plan.mesa.reason,
-                           "effective_rule": plan.mesa.admin_rule, "warnings": plan.mesa.warnings}
+        preview["mesa"] = {"decision": plan.mesa.decision, "rule": plan.mesa.rule, "reason": plan.mesa.admin_reason,
+                           "effective_rule": plan.mesa.admin_rule, "warnings": plan.mesa.admin_warnings}
     return {
         "kind": "system_action",
         **diff_summary_fields(f"statistic.{plan.operation}", statistic_id=plan.statistic_id),

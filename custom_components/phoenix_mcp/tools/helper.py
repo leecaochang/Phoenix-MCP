@@ -248,12 +248,14 @@ def _helper_mesa_preview(context: _HelperMesaContext, *, admin: bool = False) ->
                 "entity_id": entity_id,
                 "decision": decision.decision,
                 "rule": decision.rule,
-                "reason": decision.reason,
+                "reason": decision.admin_reason if admin else decision.reason,
                 "effective_rule": decision.admin_rule if admin else decision.effective_rule,
             }
             for entity_id, decision in context.decisions
         ],
-        "warnings": list(context.warnings),
+        "warnings": [
+            warning for _entity_id, decision in context.decisions for warning in decision.admin_warnings
+        ] if admin else list(context.warnings),
         "fingerprint": context.fingerprint[:16],
     }
 

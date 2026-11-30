@@ -85,6 +85,13 @@ class _ConfigEntryActionDecision:
     warnings: list[str]
     fingerprint: str
     blocked: list[tuple[str, str, str]]
+    # The warnings naming every entity, for an approval diff.
+    admin_warnings: list[str] = dataclasses.field(default_factory=list)
+
+
+# Entity row keys holding a decision's whole text: shown only in an approval diff, and left out
+# of the fingerprint, which the redacted text already pins.
+_ADMIN_TEXT_KEYS = ("admin_reason", "admin_warnings")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -335,10 +342,12 @@ def _config_entry_action_decision(
         entities: list[dict[str, Any]] = []
         decision_name = "deny"
         warnings: list[str] = []
+        admin_warnings: list[str] = []
     else:
         entities = []
         blocked = []
         warnings = [UNRESOLVED_CONTEXT_WARNING] if mesa_active and actions and not entity_ids else []
+        admin_warnings = list(warnings)
         has_confirm = False
         try:
             for action in actions:
@@ -365,10 +374,15 @@ def _config_entry_action_decision(
                         "effective_rule": decision.effective_rule,
                         "admin_rule": decision.admin_rule,
                         "explanation": explanation,
+                        "admin_reason": decision.admin_reason,
+                        "admin_warnings": decision.admin_warnings,
                     })
                     for warning in decision.warnings:
                         if warning not in warnings:
                             warnings.append(warning)
+                    for warning in decision.admin_warnings:
+                        if warning not in admin_warnings:
+                            admin_warnings.append(warning)
                     if decision.decision == "deny":
                         blocked.append((entity_id, decision.rule, decision.reason))
                     elif decision.decision == "confirm":
@@ -393,7 +407,8 @@ def _config_entry_action_decision(
         "entity_ids": entity_ids,
         "device_ids": sorted(context.device_ids),
         "actions": actions,
-        "entities": entities,
+        "entities": [{key: value for key, value in item.items() if key not in _ADMIN_TEXT_KEYS}
+                     for item in entities],
         "blocked": blocked,
     }
     fingerprint = hashlib.sha256(
@@ -411,6 +426,7 @@ def _config_entry_action_decision(
         warnings=warnings,
         fingerprint=fingerprint,
         blocked=blocked,
+        admin_warnings=admin_warnings,
     )
 
 
@@ -426,14 +442,15 @@ def _config_entry_mesa_preview(
         "actions": decision.actions,
         "entities": [
             (
-                {**{key: value for key, value in item.items() if key != "admin_rule"},
-                 "effective_rule": item["admin_rule"]}
+                {**{key: value for key, value in item.items() if key not in ("admin_rule", *_ADMIN_TEXT_KEYS)},
+                 "effective_rule": item["admin_rule"],
+                 **{key.removeprefix("admin_"): item[key] for key in _ADMIN_TEXT_KEYS if key in item}}
                 if admin else
-                {key: value for key, value in item.items() if key not in ("admin_rule", "explanation")}
+                {key: value for key, value in item.items() if key not in ("admin_rule", "explanation", *_ADMIN_TEXT_KEYS)}
             )
             for item in decision.entities
         ],
-        "warnings": decision.warnings,
+        "warnings": (getattr(decision, "admin_warnings", None) or decision.warnings) if admin else decision.warnings,
         "fingerprint": decision.fingerprint[:16],
     }
 

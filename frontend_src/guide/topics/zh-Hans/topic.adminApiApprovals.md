@@ -24,12 +24,12 @@ POST   /api/phoenix-mcp/admin/approvals/{approval_id}/reject
 | `access_key_id`、`access_key_name` | 发起请求的访问密钥。 |
 | `tool_name`、`cap_name` | 被暂缓等待审批的工具，以及它需要的能力。 |
 | `args` | 工具的参数。机密、设备代码和每个以 `_` 开头的键都显示为 `<redacted>`。 |
-| `diff` | 提议的更改。 |
+| `diff` | 提议的更改。其中的 MESA 原因和警告会写出每个实体，包括该访问密钥无法读取的实体。 |
 | `status` | `pending`、`approved`、`rejected`、`failed`、`expired` 或 `cancelled`。 |
 | `created_at`、`expires_at`、`resolved_at` | 请求时间、过期时间和结束时间。 |
 | `approved_by_user_id`、`approved_at` | 谁批准了它，以及何时。 |
 | `closure_reason` | 为什么它未运行就结束，或为什么运行失败。取值见下文。 |
-| `result` | 批准后工具的结果。 |
+| `result` | 批准后工具的结果，形式为 `{ tool_result, outcome }`。`tool_result` 是智能体读取的内容。 |
 | `request_id`、`client_ip` | 发起请求的智能体请求。 |
 | `oauth_app` | 通过 OAuth 登录发出请求的应用的 `name` 和 `host`；直接用密钥发出的请求为 `null`。 |
 | `provider`, `model` | 发出请求的 Phoenix AI 模型的提供商类型和模型；其他请求为 `null`。 |

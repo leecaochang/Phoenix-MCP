@@ -7,6 +7,7 @@ override, and confirm-approved folding.
 
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -122,6 +123,32 @@ async def test_confirm_allows_with_warning_under_advisory(hass: HomeAssistant):
     # The agent must be told the action was confirm-gated but allowed because
     # MESA is advisory (otherwise advisory is indistinguishable from off).
     assert any("light.a" in w and "advisory" in w for w in verdict.warnings)
+
+
+@pytest.mark.asyncio
+async def test_the_agent_reads_a_hidden_entity_redacted_and_the_approval_diff_names_it(hass: HomeAssistant):
+    """The key reads only lights, so MESA's text naming a switch reaches it redacted; the
+    administrator's approval diff names the switch."""
+    runtime = await async_setup_mesa(hass, "advisory")
+    hass.states.async_set("switch.pump", "off")
+    hass.states.async_set("switch.valve", "off")
+    _set_profile(runtime, "switch.pump", "confirm")
+    _set_profile(runtime, "switch.valve", "read_only")
+    verdict = evaluate_service_entities(
+        runtime, "advisory", _access_key(), ["switch.pump", "switch.valve"],
+        domain="switch", service="turn_on", service_data={}, session_id="s",
+    )
+    assert verdict.allowed == ["switch.pump"]
+    agent_text = json.dumps([verdict.warnings, verdict.blocked])
+    assert "switch.pump" not in agent_text and "switch.valve:" not in agent_text
+    assert any(w.startswith("<redacted-entity>: this action is marked 'confirm'") for w in verdict.warnings)
+    assert any(w.startswith("switch.pump: this action is marked 'confirm'") for w in verdict.admin_warnings)
+    assert verdict.admin_blocked[0][2] == "Entity is read-only by nature: switch.valve"
+    assert verdict.blocked[0][2] == "Entity is read-only by nature: <redacted-entity>"
+    mesa = build_mesa_service_diff("switch", "turn_on", {}, verdict)["preview"]["mesa"]
+    assert mesa["warnings"] == verdict.admin_warnings
+    assert mesa["blocked"] == [{"entity_id": "switch.valve", "rule": "control_mode:read_only",
+                                "reason": "Entity is read-only by nature: switch.valve"}]
 
 
 @pytest.mark.asyncio

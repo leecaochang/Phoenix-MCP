@@ -644,9 +644,9 @@ def _mesa_preview(decision: RegistryMesaDecision) -> dict[str, Any]:
     return {
         "decision": decision.decision,
         "rule": decision.rule,
-        "reason": decision.reason,
+        "reason": decision.admin_reason,
         "effective_rule": decision.admin_rule,
-        "warnings": [] if advisory_confirm else decision.warnings,
+        "warnings": [] if advisory_confirm else decision.admin_warnings,
         **({"note": _ADVISORY_CONFIRM_NOTE} if advisory_confirm else {}),
     }
 
@@ -773,6 +773,18 @@ class _DeviceMesaDecision:
     warnings: list[str]
     profile_fingerprint: str
     blocked: list[tuple[str, str, str]]
+    # The warnings naming every entity, for an approval diff.
+    admin_warnings: list[str] = dataclasses.field(default_factory=list)
+
+
+# Entity row keys holding a decision's whole text: shown only in an approval diff, and left out
+# of the fingerprint, which the redacted text already pins.
+_ADMIN_TEXT_KEYS = ("admin_reason", "admin_warnings")
+
+
+def _admin_text(item: dict[str, Any]) -> dict[str, Any]:
+    """An entity row's reason and warnings as the approval diff shows them."""
+    return {key.removeprefix("admin_"): item[key] for key in _ADMIN_TEXT_KEYS if key in item}
 
 
 def _device_meta_snapshot(device: Any) -> dict[str, Any]:
@@ -1090,6 +1102,7 @@ def _device_mesa_decision(
 
     resolved_entities: list[dict[str, Any]] = []
     warnings: list[str] = [UNRESOLVED_CONTEXT_WARNING] if mesa_active and not entity_ids else []
+    admin_warnings = list(warnings)
     blocked: list[tuple[str, str, str]] = []
     has_confirm = False
     try:
@@ -1114,10 +1127,15 @@ def _device_mesa_decision(
                     "effective_rule": decision.effective_rule,
                     "admin_rule": decision.admin_rule,
                     "profile_fingerprint": decision.profile_fingerprint,
+                    "admin_reason": decision.admin_reason,
+                    "admin_warnings": decision.admin_warnings,
                 })
                 for warning in decision.warnings:
                     if warning not in warnings:
                         warnings.append(warning)
+                for warning in decision.admin_warnings:
+                    if warning not in admin_warnings:
+                        admin_warnings.append(warning)
                 if decision.decision == "deny":
                     blocked.append((entity_id, decision.rule, decision.reason))
                 elif decision.decision == "confirm":
@@ -1134,7 +1152,8 @@ def _device_mesa_decision(
             {
                 "device_id": device.id,
                 "actions": actions,
-                "entities": resolved_entities,
+                "entities": [{key: value for key, value in item.items() if key not in _ADMIN_TEXT_KEYS}
+                             for item in resolved_entities],
             },
             sort_keys=True,
             separators=(",", ":"),
@@ -1148,22 +1167,24 @@ def _device_mesa_decision(
         warnings=warnings,
         profile_fingerprint=fingerprint,
         blocked=blocked,
+        admin_warnings=admin_warnings,
     )
 
 
 def _device_mesa_preview(decision: _DeviceMesaDecision, *, admin: bool = False) -> dict[str, Any]:
     """The decision for an agent's refusal, or with ``admin`` for an approval diff."""
+    hidden = ("profile_fingerprint", "admin_rule", *_ADMIN_TEXT_KEYS)
     return {
         "decision": decision.decision,
         "actions": decision.actions,
         "entities": [
             {
-                **{key: value for key, value in item.items() if key not in ("profile_fingerprint", "admin_rule")},
-                **({"effective_rule": item["admin_rule"]} if admin else {}),
+                **{key: value for key, value in item.items() if key not in hidden},
+                **({"effective_rule": item["admin_rule"], **_admin_text(item)} if admin else {}),
             }
             for item in decision.entities
         ],
-        "warnings": decision.warnings,
+        "warnings": (getattr(decision, "admin_warnings", None) or decision.warnings) if admin else decision.warnings,
         "profile_fingerprint": decision.profile_fingerprint[:16],
     }
 
@@ -1696,8 +1717,9 @@ async def _build_diff_set_devices(
                             if not isinstance(add, str) and not isinstance(remove, str) else None)
             row["labels"] = {"before": sorted(device.labels), "after": after_labels}
         rows.append(row)
-    mesa = [{"device_id": device_id, "decision": decision.decision, "warnings": decision.warnings,
-             "reason": "; ".join(dict.fromkeys(str(row.get("reason")) for row in decision.entities if row.get("reason")))}
+    mesa = [{"device_id": device_id, "decision": decision.decision, "warnings": decision.admin_warnings,
+             "reason": "; ".join(dict.fromkeys(str(row.get("admin_reason", row.get("reason")))
+                                               for row in decision.entities if row.get("reason")))}
             for device_id, decision in decisions.items()
             if decision.decision == "confirm" or decision.warnings]
     confirm = next((decision for decision in decisions.values() if decision.decision == "confirm"), None)
@@ -3124,7 +3146,7 @@ async def _build_diff_set_entities(
     # Per entity, without the full rule each would repeat: a batch can carry hundreds.
     mesa = [
         {"entity_id": entity_id, "decision": decision.decision, "rule": decision.rule,
-         "reason": decision.reason, "warnings": decision.warnings}
+         "reason": decision.admin_reason, "warnings": decision.admin_warnings}
         for entity_id, decision in decisions.items()
         if entity_id in listed and (decision.decision == "confirm" or decision.warnings)
     ]
@@ -3344,7 +3366,7 @@ async def _build_diff_delete_entities(
                     if entry is not None else {"entity_id": entity_id})
     mesa = [
         {"entity_id": entity_id, "decision": decision.decision, "rule": decision.rule,
-         "reason": decision.reason, "warnings": decision.warnings}
+         "reason": decision.admin_reason, "warnings": decision.admin_warnings}
         for entity_id, decision in decisions.items()
         if entity_id in set(entity_ids) and (decision.decision == "confirm" or decision.warnings)
     ]

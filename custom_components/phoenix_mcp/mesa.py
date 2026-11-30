@@ -1100,13 +1100,17 @@ class MesaVerdict:
     """Per-entity MESA outcome for one flattened service call.
 
     ``allowed`` may proceed; ``confirm`` needs admin confirmation; ``blocked`` holds (entity,
-    rule, reason) for outright refusals; ``warnings`` are collected advisories.
+    rule, reason) for outright refusals; ``warnings`` are collected advisories. Both name only
+    entities the key can read; ``admin_blocked`` and ``admin_warnings`` keep the same text whole
+    for an approval diff, which only an administrator reads.
     """
 
     allowed: list[str] = field(default_factory=list)
     confirm: list[str] = field(default_factory=list)
     blocked: list[tuple[str, str, str]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    admin_blocked: list[tuple[str, str, str]] = field(default_factory=list)
+    admin_warnings: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -1120,6 +1124,8 @@ class RegistryMesaDecision:
     effective_rule: dict[str, Any] | None = None
     profile_fingerprint: str | None = None
     raw_control_reason: str | None = None
+    raw_reason: str | None = None
+    raw_warnings: list[str] | None = None
 
     @property
     def admin_rule(self) -> dict[str, Any] | None:
@@ -1127,6 +1133,16 @@ class RegistryMesaDecision:
         if self.effective_rule is None:
             return None
         return {**self.effective_rule, "control_reason": self.raw_control_reason}
+
+    @property
+    def admin_reason(self) -> str:
+        """``reason`` for an approval diff, naming every entity."""
+        return self.reason if self.raw_reason is None else self.raw_reason
+
+    @property
+    def admin_warnings(self) -> list[str]:
+        """``warnings`` for an approval diff, naming every entity."""
+        return list(self.warnings if self.raw_warnings is None else self.raw_warnings)
 
 
 def evaluate_registry_action(
@@ -1143,8 +1159,9 @@ def evaluate_registry_action(
     The service name defaults to ``entity_registry.<action>``. The returned fingerprint covers
     the whole resolved explanation, so an approval satisfies only the state it previewed.
     Refusals reach the MESA audit trail, under a fresh request id on an approval resume, and
-    a profile that cannot be resolved is such a refusal. Reasons name only entities the key
-    can read; ``admin_rule`` keeps the operator's text for an approval diff.
+    a profile that cannot be resolved is such a refusal. Reasons and warnings name only
+    entities the key can read; ``admin_rule``, ``admin_reason`` and ``admin_warnings`` keep
+    the whole text for an approval diff.
     """
     runtime = data.mesa
     settings = data.store.get_settings()
@@ -1181,7 +1198,10 @@ def evaluate_registry_action(
             verdict.blocked[0] if verdict.blocked
             else (entity_id, "policy_unavailable", "entity policy could not be evaluated")
         )
-        return RegistryMesaDecision(decision="deny", rule=rule, reason=blocked_reason, warnings=list(verdict.warnings))
+        return RegistryMesaDecision(
+            decision="deny", rule=rule, reason=blocked_reason, warnings=list(verdict.warnings),
+            raw_reason=verdict.admin_blocked[0][2] if verdict.admin_blocked else None,
+            raw_warnings=list(verdict.admin_warnings))
     explanation_doc = explanation.to_dict()
     fingerprint = hashlib.sha256(
         json.dumps(
@@ -1218,6 +1238,7 @@ def evaluate_registry_action(
         "profile_fingerprint": fingerprint[:16],
     }
     reason = control_reason or entity_id
+    admin_reason = raw_control_reason or entity_id
     if verdict.confirm:
         return RegistryMesaDecision(
             decision="confirm",
@@ -1227,6 +1248,8 @@ def evaluate_registry_action(
             effective_rule=effective_rule,
             profile_fingerprint=fingerprint,
             raw_control_reason=raw_control_reason,
+            raw_reason=f"{registry_domain} {action} requires confirmation: {admin_reason}",
+            raw_warnings=list(verdict.admin_warnings),
         )
     if verdict.blocked:
         _blocked_entity, rule, blocked_reason = verdict.blocked[0]
@@ -1238,6 +1261,8 @@ def evaluate_registry_action(
             effective_rule=effective_rule,
             profile_fingerprint=fingerprint,
             raw_control_reason=raw_control_reason,
+            raw_reason=verdict.admin_blocked[0][2] if verdict.admin_blocked else None,
+            raw_warnings=list(verdict.admin_warnings),
         )
     return RegistryMesaDecision(
         decision="allow",
@@ -1247,6 +1272,8 @@ def evaluate_registry_action(
         effective_rule=effective_rule,
         profile_fingerprint=fingerprint,
         raw_control_reason=raw_control_reason,
+        raw_reason=f"{registry_domain} {action} is permitted: {admin_reason}",
+        raw_warnings=list(verdict.admin_warnings),
     )
 
 
@@ -1297,11 +1324,14 @@ def evaluate_service_call(
             verdict.allowed = [entity_id for entity_id in verdict.allowed if entity_id != group]
             verdict.confirm = [entity_id for entity_id in verdict.confirm if entity_id != group]
             verdict.blocked.append((group, rule, reason))
+            verdict.admin_blocked.append((group, rule, reason))
         elif member_verdict.confirm and group in verdict.allowed:
             verdict.allowed.remove(group)
             verdict.confirm.append(group)
         if member_verdict is not None and member_verdict.warnings:
-            verdict.warnings.append(f"{group}: a member of this group has an advisory policy restriction.")
+            warning = f"{group}: a member of this group has an advisory policy restriction."
+            verdict.warnings.append(warning)
+            verdict.admin_warnings.append(warning)
     return verdict
 
 
@@ -1490,7 +1520,7 @@ def evaluate_service_entities(
     """Evaluate every flattened entity through the MesaEnforcer.
     Phoenix vetoes read-only writes. Confirm enters the admin gate, or warns in advisory mode.
     Approval satisfies only confirmation. Text naming an entity the key cannot read is
-    redacted here, for every gate and preview.
+    redacted here, for every gate and agent; the approval diff reads the admin copies.
     """
     verdict = MesaVerdict()
     caller = build_caller_context(access_key, session_id)
@@ -1576,6 +1606,8 @@ def evaluate_service_entities(
             # the levels an operator watches.
             _LOGGER.debug("MESA refused %s on %s: %s", service_str, entity_id, result.reason)
         verdict.blocked.append((entity_id, rule, result.reason))
+    verdict.admin_warnings = list(dict.fromkeys(verdict.warnings))
+    verdict.admin_blocked = list(verdict.blocked)
     if verdict.warnings or verdict.blocked:
         hass = runtime.hass
         verdict.warnings = list(dict.fromkeys(
@@ -1662,9 +1694,9 @@ def build_mesa_service_diff(
             "allowed_entities": list(verdict.allowed),
             "blocked": [
                 {"entity_id": e, "rule": r, "reason": reason}
-                for e, r, reason in verdict.blocked
+                for e, r, reason in verdict.admin_blocked
             ],
-            "warnings": list(verdict.warnings),
+            "warnings": list(verdict.admin_warnings),
         },
     }
     if service_data_by_entity is not None:

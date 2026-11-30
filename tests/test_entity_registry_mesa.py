@@ -23,6 +23,7 @@ from custom_components.phoenix_mcp.tools.integrations import _config_entry_mesa_
 from custom_components.phoenix_mcp.tools.registry import (
     _REGISTRY_MESA_FINGERPRINT,
     _device_mesa_preview,
+    _mesa_preview,
     _entity_identity_references,
 )
 from custom_components.phoenix_mcp.tool_common import RefusedBeforeWrite, _tool_success
@@ -296,17 +297,21 @@ async def test_the_approval_diff_keeps_the_reason_as_the_operator_wrote_it(hass:
 _ENTITY_ROW = {
     "entity_id": "light.a", "effective_rule": {"control_reason": "guards <redacted-entity>"},
     "admin_rule": {"control_reason": "guards person.alice"}, "profile_fingerprint": "f" * 64,
+    "reason": "requires confirmation: <redacted-entity>", "warnings": ["<redacted-entity>: advisory"],
+    "admin_reason": "requires confirmation: person.alice", "admin_warnings": ["person.alice: advisory"],
 }
 
 
 @pytest.mark.parametrize("preview", [
     lambda admin: _device_mesa_preview(
-        SimpleNamespace(decision="deny", actions=[], entities=[_ENTITY_ROW], warnings=[], profile_fingerprint="f" * 64),
+        SimpleNamespace(decision="deny", actions=[], entities=[_ENTITY_ROW], warnings=["<redacted-entity>: advisory"],
+                        admin_warnings=["person.alice: advisory"], profile_fingerprint="f" * 64),
         admin=admin,
     ),
     lambda admin: _config_entry_mesa_preview(
         SimpleNamespace(
-            decision="deny", actions=[], warnings=[], fingerprint="f" * 64,
+            decision="deny", actions=[], warnings=["<redacted-entity>: advisory"],
+            admin_warnings=["person.alice: advisory"], fingerprint="f" * 64,
             entities=[{**_ENTITY_ROW, "explanation": {"reason": "guards person.alice"}}],
         ),
         admin=admin,
@@ -316,7 +321,8 @@ _ENTITY_ROW = {
             action="delete", decision="deny", warnings=(), fingerprint="f" * 64,
             decisions=(("light.a", RegistryMesaDecision(
                 decision="deny", rule="r", reason="redacted", effective_rule={"control_reason": "guards <redacted-entity>"},
-                raw_control_reason="guards person.alice",
+                raw_control_reason="guards person.alice", warnings=["<redacted-entity>: advisory"],
+                raw_reason="requires confirmation: person.alice", raw_warnings=["person.alice: advisory"],
             )),),
         ),
         admin=admin,
@@ -324,7 +330,23 @@ _ENTITY_ROW = {
 ], ids=["device", "config_entry", "helper"])
 def test_only_the_approval_diff_of_a_shared_preview_holds_the_raw_reason(preview):
     assert "person.alice" not in json.dumps(preview(False))
-    assert "person.alice" in json.dumps(preview(True))
+    admin = preview(True)
+    assert admin["warnings"] == ["person.alice: advisory"]
+    assert admin["entities"][0]["reason"] == "requires confirmation: person.alice"
+    assert "<redacted" not in json.dumps(admin)
+
+
+async def test_a_registry_decision_keeps_its_whole_text_for_the_approval_diff(hass: HomeAssistant, registry_entity):
+    """The key reads lights only: an advisory warning about a switch reaches it redacted."""
+    hass.states.async_set("switch.pump", "off")
+    data = await _data(hass, "advisory")
+    data.mesa.store.set("switch.pump", _profile("switch.pump", "confirm", "guards person.alice at home"))
+    decision = evaluate_registry_action(data, _access_key(), "switch.pump", action="delete")
+    assert "switch.pump" not in json.dumps(decision.warnings)
+    assert any(warning.startswith("switch.pump: this action is marked 'confirm'") for warning in decision.admin_warnings)
+    assert "person.alice" not in decision.reason and decision.admin_reason.endswith("guards person.alice at home")
+    preview = _mesa_preview(decision)
+    assert preview["reason"] == decision.admin_reason
 
 
 async def test_capability_confirmation_already_satisfies_mesa_confirmation(

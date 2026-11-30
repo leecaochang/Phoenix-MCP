@@ -24,12 +24,12 @@ Use these to review, approve, reject, or cancel the actions agents are waiting o
 | `access_key_id`, `access_key_name` | The access key that asked. |
 | `tool_name`, `cap_name` | The tool held for approval and the capability it needs. |
 | `args` | The tool's arguments. Secrets, device codes, and every key starting with `_` show as `<redacted>`. |
-| `diff` | The proposed change. |
+| `diff` | The proposed change. Its MESA reasons and warnings name every entity, including ones the key can't read. |
 | `status` | `pending`, `approved`, `rejected`, `failed`, `expired`, or `cancelled`. |
 | `created_at`, `expires_at`, `resolved_at` | When it was asked, when it expires, and when it ended. |
 | `approved_by_user_id`, `approved_at` | Who approved it, and when. |
 | `closure_reason` | Why it ended without running, or why its run failed. See the list after this table. |
-| `result` | The tool's result after approval. |
+| `result` | The tool's result after approval, as `{ tool_result, outcome }`. `tool_result` is what the agent reads. |
 | `request_id`, `client_ip` | The agent request that asked. |
 | `oauth_app` | `name` and `host` of the app whose OAuth sign-in asked, or `null` for a request sent with the key itself. |
 | `provider`, `model` | The provider type and model of the Phoenix AI model that asked, or `null` for any other request. |
