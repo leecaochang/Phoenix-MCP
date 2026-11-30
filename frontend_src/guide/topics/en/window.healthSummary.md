@@ -5,9 +5,9 @@ This window shows your Health access, the scan, and a short summary of what the 
 
 ## Health access {#access}
 
-The Health agent needs Health access to read the home and propose fixes. Before every scan, a dialog shows what Health access allows. The scan starts only when you select **{{label:health.scanStart}}**, and that also starts Health access if it is off.
+The Health agent needs Health access to read the home and propose fixes. If Health access is off, a scan, **{{label:health.toolAsk}}**, or anything else that needs it opens a dialog first. The dialog shows what Health access allows. When you agree, Phoenix starts Health access and does what you asked.
 
-If Health access is off, **{{label:health.toolAsk}}** first asks you to start it with **{{label:health.consentAgree}}**.
+While Health access is on, anything that needs it goes ahead without the dialog. **{{label:health.toolAsk}}** opens {{label:shell.agentChat}} and asks the Health agent about the finding.
 
 The agent can fix only findings of the current scan, using each finding's own fix, and every fix waits for your approval.
 

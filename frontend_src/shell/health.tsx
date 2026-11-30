@@ -14,7 +14,6 @@ import { readSticky, useStickyState, writeSticky } from "../utils/stickySelectio
 import { ApiError, api } from "../api";
 import { Modal } from "../components/Modal";
 import { displayedLanguage, t } from "../i18n";
-import { localeClock } from "../i18n/format";
 import type { HealthFinding, HealthGrant, HealthReport, HealthScanProgress, HealthTranslation } from "../types";
 import { ActionButton } from "../ui/ActionButton";
 import { getDurable } from "../utils/agentcli_state";
@@ -152,10 +151,8 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   const [findingsSeverity, setFindingsSeverity] = useStickyState("health:severity", "");
   const [findingsFiltersOpen, setFindingsFiltersOpen] = useStickyState("health:filtersOpen", false);
   const [tileChoices, setTileChoices] = useState(0);
-  // What the consent dialog goes on to do once access starts: a scan, the question Follow Up was asked, or the
-  // finding Check Again was asked to check.
-  // What the consent dialog goes on to do once you agree: a scan or a Follow Up (each asked every time), or, when
-  // access was off, the check, translation or fix that was asked for.
+  // What the consent dialog goes on to do once you agree, when access was off: a scan, a Follow Up, or the check,
+  // translation or fix that was asked for. Under running access each of them goes on at once.
   const [consent, setConsent] = useState<null | { then?: "scan"; ask?: HealthFinding[]; check?: string; translate?: boolean;
     fix?: string; groupFix?: string[] }>(null);
   const [showingOriginal, setShowingOriginal] = useState(false);
@@ -271,6 +268,12 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
       setScan(state.progress);
       setScanning(true);
     } catch (e) {
+      // Access that ended since the panel last read it asks for consent, as access that was off does.
+      if (e instanceof ApiError && e.messageKey === "adminError.healthNoGrant") {
+        setConsent({ then: "scan" });
+        refreshGrant();
+        return;
+      }
       // A scan refused for want of a model says why under Last scan, and Health access has ended.
       if (!(e instanceof ApiError && e.messageKey === "adminError.healthNoModel")) {
         setActionError(message(e, t("health.scanFailed")));
@@ -309,15 +312,13 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     refresh();
   }, [refresh]);
 
-  /** Hand Agent Chat a prompt about these findings under this access, and open it. */
-  const sendAsk = useCallback((grantId: string, findings: HealthFinding[]) => {
-    offerHealthPrompt({ grantId, text: askAgentText(findings) });
-    window.dispatchEvent(new CustomEvent("phx-open-agentcli", { detail: {} }));
-  }, []);
-
   const confirmConsent = useCallback(async () => {
     const then = consent?.then;
     const ask = consent?.ask;
+    // Agent Chat opens on this click, while it is still the user's gesture: a chat popped out into its own
+    // window can only be brought forward then. The question follows once access has started; the chat takes it
+    // when it arrives, or as it mounts.
+    if (ask) window.dispatchEvent(new CustomEvent("phx-open-agentcli", { detail: {} }));
     const check = consent?.check;
     const translateNext = consent?.translate;
     const fix = consent?.fix;
@@ -325,15 +326,15 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     setBusy("grant");
     setActionError(null);
     try {
-      // A scan and a Follow Up ask every time; under access still running (read again now, since the copy here
-      // can be up to a poll old) they go on at once, so access and the fixes waiting under it carry on.
+      // Access the panel thought was off may have started elsewhere since (the copy here can be up to a poll old):
+      // then the scan or the question goes on under it, so access and the fixes waiting under it carry on.
       // Otherwise agreeing starts access first.
       const fresh = then === "scan" || ask ? await api.getHealthGrant().catch(() => null) : null;
       const granted = fresh?.active ? fresh : await changeGrant(api.startHealthGrant);
       setConsent(null);
       if (then === "scan") await startScan();
       // Agreeing to access was the user's way to ask: the question goes on at once, under the new access.
-      if (ask && granted?.active && granted.id) sendAsk(granted.id, ask);
+      if (ask && granted?.active && granted.id) offerHealthPrompt({ grantId: granted.id, text: askAgentText(ask) });
       if (check && granted?.active) { await api.checkHealthFinding(check); refresh(); }
       if (translateNext && granted?.active) { setBusy("translate"); await sendTranslate(); }
       if (fix && granted?.active) await sendFix(fix);
@@ -343,7 +344,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     } finally {
       setBusy(null);
     }
-  }, [consent, changeGrant, startScan, sendAsk, refresh, sendTranslate, sendFix, sendGroupFix]);
+  }, [consent, changeGrant, startScan, refresh, sendTranslate, sendFix, sendGroupFix]);
 
   const run = useCallback(async (name: string, work: () => Promise<unknown>) => {
     setBusy(name);
@@ -357,8 +358,17 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     }
   }, []);
 
-  // Follow Up asks every time, as a scan does; the dialog then sends the question itself.
-  const askAgent = useCallback(async (findings: HealthFinding[]) => { setConsent({ ask: findings }); }, []);
+  // Follow Up under running access goes straight to Agent Chat, opened on the click itself; the question follows once
+  // the server confirms the access (the copy here can be up to a poll old). Without access, the consent dialog asks
+  // first and then sends the question itself.
+  const askAgent = useCallback(async (findings: HealthFinding[]) => {
+    if (!grant?.active) { setConsent({ ask: findings }); return; }
+    window.dispatchEvent(new CustomEvent("phx-open-agentcli", { detail: {} }));
+    const fresh = await api.getHealthGrant().catch(() => null);
+    if (fresh?.active && fresh.id) { offerHealthPrompt({ grantId: fresh.id, text: askAgentText(findings) }); return; }
+    refreshGrant();
+    setConsent({ ask: findings });
+  }, [grant, refreshGrant]);
 
   // The review's text in the panel's language when it was translated, unless the reader asked for it as written.
   const writtenIn = report?.scan?.language ?? "en";
@@ -387,8 +397,8 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     end: () => run("end", () => changeGrant(() => api.changeHealthGrant("end"))),
     scan,
     scanning,
-    // Every scan asks first, with or without access running.
-    startScan: () => Promise.resolve(setConsent({ then: "scan" })),
+    // Consent is asked only to start access: under running access the scan starts at once.
+    startScan: () => (grant?.active ? run("scan", startScan) : Promise.resolve(setConsent({ then: "scan" }))),
     // Cancelling also ends Health access; the scanning view says so until the scan is wrapped up.
     cancelScan: async () => {
       setCancelling(true);
@@ -462,18 +472,15 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
           </div>
         </Modal>
       )}
-      {consent && (() => {
-        // A scan or a Follow Up under access still running goes on under it: the dialog says until when.
-        const running = (consent.then === "scan" || !!consent.ask) && !!grant?.active && !!grant.expires_at;
-        return (
+      {consent && (
         <Modal titleId="health-consent-title" onClose={busy === "grant" ? undefined : () => setConsent(null)} overWorkspace>
           <h3 className="modal-title" id="health-consent-title">{t(consent.then === "scan" ? "health.consentScanTitle" : consent.ask ? "health.consentAskTitle" : "health.consentTitle")}</h3>
-          <p className="modal-body-text">{running ? t("health.consentScanIntroActive", { time: localeClock(grant!.expires_at!) }) : t("health.consentIntro")}</p>
+          <p className="modal-body-text">{t("health.consentIntro")}</p>
           <ul className="phx-health-consent">
             <li>{t("health.consentRead")}</li>
             <li>{t("health.consentSecurity")}</li>
             <li>{t("health.consentWrite")}</li>
-            <li>{running ? t("health.consentTimeActive", { time: localeClock(grant!.expires_at!) }) : t("health.consentTime")}</li>
+            <li>{t("health.consentTime")}</li>
             <li>{t("health.consentAudit")}</li>
           </ul>
           {actionError && <div className="banner banner-error" role="alert">{actionError}</div>}
@@ -484,8 +491,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
               className="btn btn-primary btn-sm" onClick={() => void confirmConsent()} busy={busy === "grant"} />
           </div>
         </Modal>
-        );
-      })()}
+      )}
     </HealthContext.Provider>
   );
 }

@@ -34,6 +34,10 @@ const checkHealthFinding = vi.fn();
 const hassState: { value: unknown } = { value: null };
 vi.mock("../api", () => ({
   currentHass: () => hassState.value,
+  ApiError: class extends Error {
+    messageKey?: string;
+    constructor(_status: number, _code: string, message: string, messageKey?: string) { super(message); this.messageKey = messageKey; }
+  },
   api: {
     getHealthReport: (...a: unknown[]) => getHealthReport(...a),
     getHealthGrant: (...a: unknown[]) => getHealthGrant(...a),
@@ -1042,8 +1046,8 @@ describe("Health workspace", () => {
     getHealthScan.mockResolvedValue({ running: true, progress: { sections: { devices: "running" } } });
     renderHealth();
     await waitFor(() => expect(screen.getByRole("status", { name: "badge" })).toHaveTextContent("1"));
+    await screen.findByRole("button", { name: "End Health Access" });
     fireEvent.click(within(area("Summary window")).getByRole("button", { name: "Rescan the Home" }));
-    fireEvent.click(within(await screen.findByRole("dialog", { name: "Scan the Home?" })).getByRole("button", { name: "Scan the Home" }));
     await waitFor(() => expect(startHealthScan).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getByRole("status", { name: "badge" })).toHaveTextContent("0"));
     // The scan stops without new results: the last ones stay, and so does their count.
@@ -1229,19 +1233,29 @@ describe("Health workspace", () => {
     expect(startHealthScan.mock.calls[0][0]).not.toBe("i-claude");
   });
 
-  it("asks before every scan, and under running access scans without starting access again", async () => {
+  it("scans at once under running access, and asks only once that access has ended", async () => {
     getHealthReport.mockResolvedValue(report([]));
     getHealthGrant.mockResolvedValue(GRANT);
     renderHealth();
-    await waitFor(() => expect(getHealthReport).toHaveBeenCalled());
+    await screen.findByRole("button", { name: "End Health Access" });
     fireEvent.click(within(area("Summary window")).getByRole("button", { name: "Rescan the Home" }));
-    const dialog = await screen.findByRole("dialog", { name: "Scan the Home?" });
-    expect(dialog).toHaveTextContent(/^Scan the Home\?Your Health access is on until .+\. Until then:/);
-    expect(startHealthScan).not.toHaveBeenCalled();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Scan the Home" }));
     await waitFor(() => expect(startHealthScan).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("dialog")).toBeNull();
     // Starting access again would end this access and cancel the fixes waiting under it.
     expect(startHealthGrant).not.toHaveBeenCalled();
+  });
+
+  it("asks to start access when it ended since the panel last read it", async () => {
+    getHealthReport.mockResolvedValue(report([]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    const { ApiError } = await import("../api");
+    startHealthScan.mockRejectedValueOnce(new ApiError(409, "conflict", "Start Health access first.", "adminError.healthNoGrant"));
+    renderHealth();
+    await screen.findByRole("button", { name: "End Health Access" });
+    fireEvent.click(within(area("Summary window")).getByRole("button", { name: "Rescan the Home" }));
+    const dialog = await screen.findByRole("dialog", { name: "Scan the Home?" });
+    expect(dialog).not.toHaveTextContent(/is on until/);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("keeps a MESA Prohibited finding from the agent", async () => {
@@ -1256,9 +1270,28 @@ describe("Health workspace", () => {
     expect(details).toHaveTextContent("set to Prohibited in MESA");
   });
 
-  it("asks before every Follow Up, and under running access sends it without starting access again", async () => {
+  it("sends a Follow Up under running access at once, opening Agent Chat on the click", async () => {
     getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high", name: "Front door lock", fixable: true, fix: { kind: "reload", tool: "reload_integration", target: "e1" } })]));
     getHealthGrant.mockResolvedValue(GRANT);
+    const opened = vi.fn();
+    window.addEventListener("phx-open-agentcli", opened);
+    renderHealth();
+    await screen.findByRole("button", { name: "End Health Access" });
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    fireEvent.click(within(area("Details")).getByRole("button", { name: "Follow Up" }));
+    // Opened in the click itself, before any answer from the server.
+    expect(opened).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(takeHealthPrompt()).toEqual(expect.objectContaining({ grantId: GRANT.id })));
+    window.removeEventListener("phx-open-agentcli", opened);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(startHealthGrant).not.toHaveBeenCalled();
+  });
+
+  it("opens Agent Chat on the consent click of a Follow Up without access, then sends the question", async () => {
+    getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high", name: "Front door lock", fixable: true, fix: { kind: "reload", tool: "reload_integration", target: "e1" } })]));
+    let started: (value: typeof GRANT) => void = () => {};
+    startHealthGrant.mockReturnValue(new Promise((resolve) => { started = resolve; }));
     const opened = vi.fn();
     window.addEventListener("phx-open-agentcli", opened);
     renderHealth();
@@ -1266,14 +1299,15 @@ describe("Health workspace", () => {
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     fireEvent.click(within(area("Details")).getByRole("button", { name: "Follow Up" }));
     const dialog = await screen.findByRole("dialog", { name: "Follow Up with the Health Agent?" });
-    expect(dialog).toHaveTextContent(/Your Health access is on until .+\. Until then:/);
-    expect(dialog).toHaveTextContent(/At .+, or when you end it, Health access closes/);
-    expect(takeHealthPrompt()).toBeNull();
+    expect(opened).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Follow Up" }));
-    await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
+    // The chat opens while the click is still the user's gesture; access is still starting.
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(takeHealthPrompt()).toBeNull();
+    started(GRANT);
+    await waitFor(() => expect(takeHealthPrompt()).toEqual(expect.objectContaining({ grantId: GRANT.id })));
     window.removeEventListener("phx-open-agentcli", opened);
-    expect(startHealthGrant).not.toHaveBeenCalled();
-    expect(takeHealthPrompt()).toEqual(expect.objectContaining({ grantId: GRANT.id }));
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 
   it("queues a fix asked for without access once you agree to start it, with no second click", async () => {
