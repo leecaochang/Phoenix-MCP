@@ -9,7 +9,7 @@ After an agent's write succeeds, Phoenix records the change, with the item as it
 - Helpers, including zones, tags, and people, and the settings of integration-based helpers
 - Dashboard layouts and the Energy dashboard
 - Blueprints
-- Entity and device registry edits, and integration names and options
+- Entity and device registry edits, integration names and options, and subentry names, such as the name of an AI agent
 - Areas, floors, labels, and categories
 - Statistics repairs
 - Restores from this panel, as rollbacks

@@ -187,7 +187,7 @@
 
 ### {{label:caps.cap_integration_write.label}} {#integration-write}
 
-更改集成的名称和选项、启用和禁用集成、重新加载和移除集成，并移除设备。
+重命名集成及其子条目（例如 AI 代理），并更改其选项。还会启用和禁用集成、重新加载和移除集成，并移除设备。
 
 更改集成时，密钥需要对该集成拥有的所有内容有 {{label:perms.letterGreen}}，移除设备时则需要对该设备有 {{label:perms.letterGreen}}。请仔细核对每一次移除。{{label:shell.tabChanges}}可以还原已移除的模板辅助元素，但无法还原其他移除。
 
@@ -195,7 +195,7 @@
 
 ### {{label:caps.cap_integration_reconfigure.label}} {#integration-reconfigure}
 
-重新配置集成，添加或更改其子条目（例如 AI 代理），并修复其修复项。子条目和修复始终需要你的批准，即使设为{{label:caps.modeAllow}}也是如此。
+重新配置集成并修复其修复项。还会添加子条目（例如 AI 代理）并更改其设置。子条目设置和修复始终需要你的批准，即使设为{{label:caps.modeAllow}}也是如此。
 
 {{tools:cap_integration_reconfigure}}
 

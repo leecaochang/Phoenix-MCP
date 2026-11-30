@@ -39,6 +39,12 @@ def test_yaml_files_under_the_configuration_folder_are_searched_for_mentions(tmp
         assert unused_module.yaml_mentions(str(tmp_path), wanted) is None
 
 
+def test_a_yaml_mention_in_capitals_is_a_use(tmp_path):
+    """Home Assistant lowers an ID before reading it, so a capitalized one keeps its helper in use."""
+    (tmp_path / "configuration.yaml").write_text("template:\n  - sensor:\n      state: \"{{ states('Input_Number.Target') }}\"\n")
+    assert unused_module.yaml_mentions(str(tmp_path), {"input_number.target"}) == {"input_number.target"}
+
+
 def _helper(hass: HomeAssistant, domain: str, object_id: str, *, age_days: int = 60, state: str = "off",
             attributes: dict | None = None, unique_id: str | None = None) -> str:
     row = er.async_get(hass).async_get_or_create(domain, domain, unique_id or object_id, suggested_object_id=object_id)

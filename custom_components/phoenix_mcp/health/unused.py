@@ -72,7 +72,9 @@ def yaml_mentions(config_dir: str, entity_ids: Iterable[str]) -> set[str] | None
             total += len(text)
             if total > _YAML_MAX_BYTES:
                 return None
-            found |= {entity_id for entity_id in wanted - found if entity_id in text}
+            # Home Assistant lowers an ID before reading it, so Sensor.Tax names sensor.tax.
+            lowered = text.lower()
+            found |= {entity_id for entity_id in wanted - found if entity_id in lowered}
             if found == wanted:
                 return found
     return found

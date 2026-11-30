@@ -502,3 +502,141 @@ async def test_capability_approval_pins_membership_and_mesa(
     assert outcome == "denied"
     assert "changed after approval" in content["content"][0]["text"]
     reload_mock.assert_not_awaited()
+
+
+class TestSubentryRename:
+    """set_integration with subentry_id renames one subentry, such as an AI agent, under the entry's checks.
+
+    The key needs the entry rename's complete write coverage and MESA rename action. An unchanged
+    title creates no approval or version, and an approval is bound to the title it reviewed.
+    """
+
+    @pytest.fixture
+    def agent(self, hass: HomeAssistant, integration_env) -> dict:
+        entry = MockConfigEntry(
+            domain="test_integration", entry_id="integration-with-agents", title="AI service",
+            subentries_data=[{"data": {"prompt": "Be brief"}, "subentry_id": "agent-1",
+                              "subentry_type": "conversation", "title": "Old Agent", "unique_id": None}],
+        )
+        entry.add_to_hass(hass)
+        device = dr.async_get(hass).async_get_or_create(
+            config_entry_id=entry.entry_id, config_subentry_id="agent-1",
+            identifiers={("test_integration", "agent-device")}, name="Agent device")
+        row = er.async_get(hass).async_get_or_create(
+            "sensor", "test_integration", "agent-sensor", config_entry=entry, config_subentry_id="agent-1",
+            device_id=device.id, suggested_object_id="agent_sensor")
+        hass.states.async_set(row.entity_id, "on")
+        return {"entry": entry, "entry_id": entry.entry_id, "device_id": device.id, "entity_ids": [row.entity_id]}
+
+    @staticmethod
+    def _rename(agent: dict, title: str, subentry_id: str = "agent-1") -> dict:
+        return {"entry_id": agent["entry_id"], "subentry_id": subentry_id, "changes": {"title": title}}
+
+    async def test_a_rename_changes_only_the_subentry_and_restores(self, hass: HomeAssistant, agent):
+        data = await _data(hass)
+        entry = agent["entry"]
+        content, outcome, _ = await _call_tool("set_integration", self._rename(agent, "Kitchen Agent"),
+                                               _access_key(agent), hass, data)
+        assert outcome == "allowed", content
+        body = _body(content)
+        assert body == {"entry_id": entry.entry_id, "subentry_id": "agent-1", "changed": True,
+                        "updated": {"title": "Kitchen Agent"}}
+        assert entry.subentries["agent-1"].title == "Kitchen Agent" and entry.title == "AI service"
+        assert dict(entry.subentries["agent-1"].data) == {"prompt": "Be brief"}
+        version = data.versions.list_for("config_entry", entry.entry_id)[0]
+        assert version.before == {"snapshot_type": "phoenix.config_subentry.title.v1", "subentry_id": "agent-1",
+                                  "subentry_type": "conversation", "title": "Old Agent"}
+        assert version.after["title"] == "Kitchen Agent"
+        assert version.summary_key == "version.config_subentry.rename"
+
+        restored, outcome, _ = await async_restore_version(version, "admin-integration", hass, data, side="before")
+        assert outcome == "allowed", restored
+        assert entry.subentries["agent-1"].title == "Old Agent"
+
+        hass.config_entries.async_remove_subentry(entry, "agent-1")
+        restored, outcome, _ = await async_restore_version(version, "admin-integration", hass, data, side="after")
+        assert outcome == "not_found" and restored["content"][0]["text"] == "Subentry not found."
+
+    async def test_an_unchanged_title_makes_no_approval_or_version(self, hass: HomeAssistant, agent):
+        data = await _data(hass)
+        gate = AsyncMock()
+        with patch("custom_components.phoenix_mcp.tools.integrations._gate", gate):
+            content, outcome, _ = await _call_tool("set_integration", self._rename(agent, "Old Agent"),
+                                                   _access_key(agent, cap="confirm"), hass, data)
+        assert outcome == "allowed" and _body(content) == {
+            "entry_id": agent["entry_id"], "subentry_id": "agent-1", "changed": False}
+        gate.assert_not_awaited()
+        assert data.versions.list_for("config_entry", agent["entry_id"]) == []
+
+    @pytest.mark.parametrize(("changes", "message"), [
+        ({"title": "   "}, "title must not be empty."),
+        ({"title": "X", "pref_disable_polling": True}, "With subentry_id, changes takes only title."),
+        ({"pref_disable_polling": True}, "With subentry_id, changes takes only title."),
+    ])
+    async def test_a_malformed_rename_is_refused(self, hass: HomeAssistant, agent, changes, message):
+        data = await _data(hass)
+        content, outcome, _ = await _call_tool(
+            "set_integration", {"entry_id": agent["entry_id"], "subentry_id": "agent-1", "changes": changes},
+            _access_key(agent), hass, data)
+        assert outcome == "invalid_request" and content["content"][0]["text"] == message
+        assert agent["entry"].subentries["agent-1"].title == "Old Agent"
+
+    async def test_a_missing_subentry_and_a_partial_key_are_refused(self, hass: HomeAssistant, agent, integration_env):
+        data = await _data(hass)
+        content, outcome, _ = await _call_tool("set_integration", self._rename(agent, "X", "nope"),
+                                               _access_key(agent), hass, data)
+        assert outcome == "not_found" and content["content"][0]["text"] == "Subentry not found."
+        # A key short of the entry's whole write coverage learns nothing about its subentries.
+        partial = _access_key(agent, entity_states={agent["entity_ids"][0]: "YELLOW"})
+        answers = []
+        for subentry_id in ("agent-1", "nope"):
+            content, outcome, _ = await _call_tool("set_integration", self._rename(agent, "X", subentry_id),
+                                                   partial, hass, data)
+            answers.append((content["content"][0]["text"], outcome))
+        assert answers == [("Integration not found.", "not_found")] * 2
+        # Another entry's subentry is not found through this one.
+        content, outcome, _ = await _call_tool(
+            "set_integration", {"entry_id": integration_env["entry_id"], "subentry_id": "agent-1",
+                                "changes": {"title": "X"}}, _access_key(integration_env), hass, data)
+        assert outcome == "not_found" and content["content"][0]["text"] == "Subentry not found."
+        assert agent["entry"].subentries["agent-1"].title == "Old Agent"
+
+    async def test_an_approval_is_bound_to_the_title_it_reviewed(self, hass: HomeAssistant, agent):
+        data = await _data(hass)
+        entry = agent["entry"]
+        gate = AsyncMock(return_value=({}, "pending_approval", "approval"))
+        with patch("custom_components.phoenix_mcp.tools.integrations._gate", gate):
+            _content, outcome, _ = await _call_tool("set_integration", self._rename(agent, "Kitchen Agent"),
+                                                    _access_key(agent, cap="confirm"), hass, data)
+        assert outcome == "pending_approval"
+        saved = gate.await_args.kwargs["args"]
+        assert entry.subentries["agent-1"].title == "Old Agent"
+        diff = await gate.await_args.kwargs["diff"]()
+        assert diff["summary_key"] == "diff.integration.subentry.rename"
+        assert diff["preview"]["title"] == {"before": "Old Agent", "after": "Kitchen Agent"}
+        assert diff["preview"]["subentry"] == {"subentry_id": "agent-1", "subentry_type": "conversation"}
+
+        hass.config_entries.async_update_subentry(entry, entry.subentries["agent-1"], title="Renamed meanwhile")
+        content, outcome, _ = await async_execute_approved_tool("set_integration", saved, _access_key(agent), hass, data)
+        assert outcome == "denied" and "renamed after the request was reviewed" in content["content"][0]["text"]
+        assert entry.subentries["agent-1"].title == "Renamed meanwhile"
+
+        hass.config_entries.async_update_subentry(entry, entry.subentries["agent-1"], title="Old Agent")
+        content, outcome, _ = await async_execute_approved_tool("set_integration", saved, _access_key(agent), hass, data)
+        assert outcome == "allowed", content
+        assert entry.subentries["agent-1"].title == "Kitchen Agent"
+
+        # Removing the subentry removes its device and entity too, so the entry's write check refuses first.
+        hass.config_entries.async_remove_subentry(entry, "agent-1")
+        content, outcome, _ = await async_execute_approved_tool("set_integration", saved, _access_key(agent), hass, data)
+        assert outcome == "not_found" and content["content"][0]["text"] in ("Subentry not found.", "Integration not found.")
+        assert "agent-1" not in entry.subentries
+
+    async def test_mesa_read_only_blocks_a_subentry_rename(self, hass: HomeAssistant, agent):
+        data = await _data(hass, "enforced")
+        data.mesa.store.set_integration_profile(
+            agent["entry"].domain, _profile(agent["entry"].domain, "read_only", "No renames"))
+        content, outcome, _ = await _call_tool("set_integration", self._rename(agent, "Kitchen Agent"),
+                                               _access_key(agent), hass, data)
+        assert outcome == "denied" and "read_only" in content["content"][0]["text"]
+        assert agent["entry"].subentries["agent-1"].title == "Old Agent"

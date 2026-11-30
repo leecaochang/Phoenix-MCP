@@ -33,7 +33,7 @@ from .helper import (
     _HELPER_RESTORE_ID, _read_helper_config, _helper_create_mesa_entity,
     _enforce_helper_mesa_context, _HELPER_RESTORE_REPLACE, _storage_items,
 )
-from .integrations import _CONFIG_ENTRY_METADATA_SNAPSHOT, _execute_set_integration
+from .integrations import _CONFIG_ENTRY_METADATA_SNAPSHOT, _CONFIG_SUBENTRY_TITLE_SNAPSHOT, _execute_set_integration
 from .labels import restore_label_version
 from .locations import restore_location_version
 from .lovelace import _active_content, _execute_set_dashboard_config
@@ -296,6 +296,11 @@ async def async_restore_version(
                     "This integration version is a non-restorable audit record and cannot be restored. Phoenix "
                     "does not store raw integration data or provide automatic rollback."
                 ), "invalid_request", "async_restore_version"
+            if target.get("snapshot_type") == _CONFIG_SUBENTRY_TITLE_SNAPSHOT:
+                return await _execute_set_integration(
+                    {"entry_id": resource_id, "subentry_id": str(target.get("subentry_id") or ""),
+                     "title": target.get("title")}, access_key, hass, data
+                )
             if target.get("snapshot_type") == _CONFIG_ENTRY_METADATA_SNAPSHOT:
                 fields = {
                     key: target[key]

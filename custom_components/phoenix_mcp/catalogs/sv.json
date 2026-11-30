@@ -644,7 +644,7 @@
       "healthLeave": "Lämna",
       "healthLeft": "Den här chatten lämnade hälsokontrollen. Din hälsoåtkomst fortsätter.",
       "healthLeftCancelled": {
-        "one": "Den här chatten lämnade hälsokontrollen och avbröt korrigeringen den väntade på. Din hälsoåtkomst fortsätter.",
+        "one": "Den här chatten lämnade hälsokontrollen och avbröt {count} korrigering den väntade på. Din hälsoåtkomst fortsätter.",
         "other": "Den här chatten lämnade hälsokontrollen och avbröt de {count} korrigeringar den väntade på. Din hälsoåtkomst fortsätter."
       },
       "healthEnded": "Åtkomsten för hälsokontroll upphörde, så den här chatten lämnade hälsokontrollen.",
@@ -993,7 +993,9 @@
       "zwave_routes.body": "Detta bygger om Z-Wave-enhetens rutter. Enheten och dess grannar är mer belastade medan det pågår.",
       "zwave_routes.device.body": "Detta bygger om rutterna för {label}. Den och dess grannar är mer belastade medan det pågår.",
       "zwave_routes.device.title": "Bygg om rutterna för Z-Wave-enheten {label}",
-      "zwave_routes.title": "Bygg om rutterna för en Z-Wave-enhet"
+      "zwave_routes.title": "Bygg om rutterna för en Z-Wave-enhet",
+      "integration.subentry.rename.title": "Byt namn på {subject} i integrationen {label}",
+      "integration.subentry.rename.body": "Detta ändrar integrationen {label} i Home Assistant."
     },
     "approvals": {
       "approve": "Godkänn",
@@ -1874,7 +1876,8 @@
       "zwave_remove_failed": "Ta bort en trasig Z-Wave-enhet",
       "zwave_remove_failed.device": "Ta bort den trasiga Z-Wave-enheten {label} från nätverket",
       "zwave_routes": "Bygg om rutterna för en Z-Wave-enhet",
-      "zwave_routes.device": "Bygg om rutterna för Z-Wave-enheten {label}"
+      "zwave_routes.device": "Bygg om rutterna för Z-Wave-enheten {label}",
+      "integration.subentry.rename": "Byt namn på {subject} i integrationen {label}"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
@@ -2874,7 +2877,8 @@
       "device.zigbee_group.delete": "tog bort Zigbee-grupp: {name}",
       "device.zigbee_group.remove_members": "borttagen från Zigbee-grupp: {name}",
       "config_subentry.create": "lade till {subject}",
-      "config_subentry.reconfigure": "omkonfigurerade {subject}"
+      "config_subentry.reconfigure": "omkonfigurerade {subject}",
+      "config_subentry.rename": "bytte namn på {subject} till {title}"
     },
     "wizard": {
       "accessKeyCreatedBanner": "Åtkomstnyckeln har skapats. Du kan byta namn på den senare från Nyckelåtgärder. Dess utgång kan inte ändras.",

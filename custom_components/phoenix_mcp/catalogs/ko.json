@@ -148,7 +148,8 @@
       "device.zigbee_group.delete": "Zigbee 그룹 제거됨: {name}",
       "device.zigbee_group.remove_members": "Zigbee 그룹에서 제거됨: {name}",
       "config_subentry.create": "{subject} 추가됨",
-      "config_subentry.reconfigure": "{subject} 재구성됨"
+      "config_subentry.reconfigure": "{subject} 재구성됨",
+      "config_subentry.rename": "{subject} 이름을 {title}(으)로 변경함"
     },
     "inject": {
       "profileSet": "{key}에 MESA 프로필이 설정됨 - 클릭하여 편집",
@@ -757,7 +758,7 @@
       "healthLeave": "나가기",
       "healthLeft": "이 채팅이 상태 점검에서 나왔습니다. 상태 점검 접근은 계속 유지됩니다.",
       "healthLeftCancelled": {
-        "one": "이 채팅이 상태 점검에서 나오면서 기다리던 수정을 취소했습니다. 상태 점검 접근은 계속 유지됩니다.",
+        "one": "이 채팅이 상태 점검에서 나오면서 기다리던 수정 {count}개를 취소했습니다. 상태 점검 접근은 계속 유지됩니다.",
         "other": "이 채팅이 상태 점검에서 나오면서 기다리던 수정 {count}개를 취소했습니다. 상태 점검 접근은 계속 유지됩니다."
       },
       "healthEnded": "상태 점검 접근이 끝나서 이 채팅이 상태 점검에서 나왔습니다.",
@@ -908,7 +909,8 @@
       "zwave_remove_failed": "고장 난 Z-Wave 기기 제거",
       "zwave_remove_failed.device": "네트워크에서 고장 난 Z-Wave 기기 {label} 제거",
       "zwave_routes": "Z-Wave 기기의 경로 재구축",
-      "zwave_routes.device": "Z-Wave 기기 {label}의 경로 재구축"
+      "zwave_routes.device": "Z-Wave 기기 {label}의 경로 재구축",
+      "integration.subentry.rename": "통합 구성 요소 {label}의 {subject} 이름 변경"
     },
     "adminError": {
       "activeAccessKeyRequired": "선택한 액세스 키는 철회되었거나 만료되었습니다. 다른 액세스 키를 선택하십시오.",
@@ -2208,7 +2210,9 @@
       "zwave_routes.body": "Z-Wave 기기의 경로를 재구축합니다. 실행 중에는 기기와 이웃 기기가 더 바빠집니다.",
       "zwave_routes.device.body": "{label}의 경로를 재구축합니다. 실행 중에는 이 기기와 이웃 기기가 더 바빠집니다.",
       "zwave_routes.device.title": "Z-Wave 기기 {label}의 경로 재구축",
-      "zwave_routes.title": "Z-Wave 기기의 경로 재구축"
+      "zwave_routes.title": "Z-Wave 기기의 경로 재구축",
+      "integration.subentry.rename.title": "통합 구성 요소 {label}의 {subject} 이름 변경",
+      "integration.subentry.rename.body": "Home Assistant에서 {label} 통합 구성 요소를 변경합니다."
     },
     "approvals": {
       "approve": "승인",

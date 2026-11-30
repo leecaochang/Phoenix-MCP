@@ -1122,7 +1122,8 @@
       "device.zigbee_group.delete": "已移除 Zigbee 群组：{name}",
       "device.zigbee_group.remove_members": "已从 Zigbee 群组移除：{name}",
       "config_subentry.create": "添加了 {subject}",
-      "config_subentry.reconfigure": "重新配置了 {subject}"
+      "config_subentry.reconfigure": "重新配置了 {subject}",
+      "config_subentry.rename": "将 {subject} 重命名为 {title}"
     },
     "diff": {
       "blueprint.create": "创建 {domain} 蓝图“{rel}”",
@@ -1265,7 +1266,8 @@
       "zwave_remove_failed": "移除故障 Z-Wave 设备",
       "zwave_remove_failed.device": "将故障 Z-Wave 设备 {label} 从网络中移除",
       "zwave_routes": "重建 Z-Wave 设备的路由",
-      "zwave_routes.device": "重建 Z-Wave 设备 {label} 的路由"
+      "zwave_routes.device": "重建 Z-Wave 设备 {label} 的路由",
+      "integration.subentry.rename": "重命名集成 {label} 的 {subject}"
     },
     "approvals": {
       "approve": "批准",
@@ -2197,7 +2199,7 @@
       "healthLeave": "退出",
       "healthLeft": "此聊天已退出健康检查。您的健康检查访问仍在继续。",
       "healthLeftCancelled": {
-        "one": "此聊天已退出健康检查，并取消了它在等待的修复。您的健康检查访问仍在继续。",
+        "one": "此聊天已退出健康检查，并取消了它在等待的 {count} 项修复。您的健康检查访问仍在继续。",
         "other": "此聊天已退出健康检查，并取消了它在等待的 {count} 项修复。您的健康检查访问仍在继续。"
       },
       "healthEnded": "健康检查访问已结束，因此此聊天已退出健康检查。",
@@ -2707,7 +2709,9 @@
       "zwave_routes.body": "这将重建该 Z-Wave 设备的路由。运行期间该设备及其相邻设备会更繁忙。",
       "zwave_routes.device.body": "这将重建 {label} 的路由。运行期间它及其相邻设备会更繁忙。",
       "zwave_routes.device.title": "重建 Z-Wave 设备 {label} 的路由",
-      "zwave_routes.title": "重建 Z-Wave 设备的路由"
+      "zwave_routes.title": "重建 Z-Wave 设备的路由",
+      "integration.subentry.rename.title": "重命名集成 {label} 的 {subject}",
+      "integration.subentry.rename.body": "这将更改 Home Assistant 中的 {label} 集成。"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",

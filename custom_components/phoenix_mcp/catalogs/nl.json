@@ -278,7 +278,8 @@
       "device.zigbee_group.delete": "Zigbee-groep verwijderd: {name}",
       "device.zigbee_group.remove_members": "verwijderd uit Zigbee-groep: {name}",
       "config_subentry.create": "{subject} toegevoegd",
-      "config_subentry.reconfigure": "{subject} opnieuw geconfigureerd"
+      "config_subentry.reconfigure": "{subject} opnieuw geconfigureerd",
+      "config_subentry.rename": "{subject} hernoemd naar {title}"
     },
     "changes": {
       "added": "Toegevoegd",
@@ -789,7 +790,8 @@
       "zwave_remove_failed": "Een defect Z-Wave-apparaat verwijderen",
       "zwave_remove_failed.device": "Defect Z-Wave-apparaat {label} uit het netwerk verwijderen",
       "zwave_routes": "Routes van een Z-Wave-apparaat opnieuw opbouwen",
-      "zwave_routes.device": "Routes van Z-Wave-apparaat {label} opnieuw opbouwen"
+      "zwave_routes.device": "Routes van Z-Wave-apparaat {label} opnieuw opbouwen",
+      "integration.subentry.rename": "{subject} van integratie {label} hernoemen"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -1148,7 +1150,7 @@
       "healthLeave": "Verlaten",
       "healthLeft": "Deze chat heeft de gezondheidscheck verlaten. Je gezondheidstoegang loopt door.",
       "healthLeftCancelled": {
-        "one": "Deze chat heeft de gezondheidscheck verlaten en de oplossing geannuleerd waarop hij wachtte. Je gezondheidstoegang loopt door.",
+        "one": "Deze chat heeft de gezondheidscheck verlaten en {count} oplossing geannuleerd waarop hij wachtte. Je gezondheidstoegang loopt door.",
         "other": "Deze chat heeft de gezondheidscheck verlaten en de {count} oplossingen geannuleerd waarop hij wachtte. Je gezondheidstoegang loopt door."
       },
       "healthEnded": "De gezondheidstoegang is beëindigd, dus deze chat heeft de gezondheidscheck verlaten.",
@@ -2794,7 +2796,9 @@
       "zwave_routes.body": "Hiermee worden de routes van het Z-Wave-apparaat opnieuw opgebouwd. Het apparaat en zijn buren zijn ondertussen drukker.",
       "zwave_routes.device.body": "Hiermee worden de routes van {label} opnieuw opgebouwd. Het apparaat en zijn buren zijn ondertussen drukker.",
       "zwave_routes.device.title": "Routes van Z-Wave-apparaat {label} opnieuw opbouwen",
-      "zwave_routes.title": "Routes van een Z-Wave-apparaat opnieuw opbouwen"
+      "zwave_routes.title": "Routes van een Z-Wave-apparaat opnieuw opbouwen",
+      "integration.subentry.rename.title": "{subject} van integratie {label} hernoemen",
+      "integration.subentry.rename.body": "Hiermee wordt de {label}-integratie in Home Assistant gewijzigd."
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",

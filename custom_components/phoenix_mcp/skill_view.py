@@ -623,7 +623,10 @@ mode: single
   WRITE on every owned entity and an explicit WRITE grant on every owned device;
   do not retry a whole-entry refusal by targeting only one child.
 - `set_integration` changes only the title and the two safe polling/new-entity
-  preferences.
+  preferences. With `subentry_id` from `list_integrations`, it renames that
+  subentry, such as an AI agent, and `changes` takes only `title`.
+- `set_integration_subentry` adds a subentry or changes its settings; a rename
+  goes through `set_integration`.
 - `set_integration_enabled` toggles only user-controlled state.
 - `reload_integration` refuses disabled, transitioning, or unsupported entries.
 - `reconfigure_integration` uses the separate `cap_integration_reconfigure` and

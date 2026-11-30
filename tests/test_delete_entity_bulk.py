@@ -233,3 +233,16 @@ async def test_a_denied_key_learns_nothing_about_the_batch(hass: HomeAssistant, 
     content, outcome, _ = await _call_tool("delete_entity", {"entity_ids": orphans}, _key(cap="deny"), hass, data)
     assert outcome == "denied" and content.get("isError")
     assert not any(eid in content["content"][0]["text"] for eid in orphans)
+
+
+@pytest.mark.parametrize("cap", ["confirm", "allow"])
+async def test_an_id_with_no_registry_entry_is_refused_before_any_approval(hass: HomeAssistant, orphans, cap):
+    """The executor would refuse it, so an approval would only show an empty consumer list."""
+    data = await _data(hass)
+    gate = AsyncMock()
+    with patch(_GATE, gate):
+        content, outcome, _ = await _call_tool("delete_entity", {"entity_id": orphans[0].upper()},
+                                               _key(cap=cap), hass, data)
+    assert outcome == "invalid_request" and content["content"][0]["text"] == "Entity has no registry entry to delete."
+    gate.assert_not_awaited()
+    assert er.async_get(hass).async_get(orphans[0]) is not None

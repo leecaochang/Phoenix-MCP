@@ -159,6 +159,7 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "integration.reconfigure": "Reconfigure integration {label}",
     "integration.subentry.create": "Add {subject} to integration {label}",
     "integration.subentry.reconfigure": "Reconfigure {subject} of integration {label}",
+    "integration.subentry.rename": "Rename {subject} of integration {label}",
     "repair.fix": "Fix repair: {label}",
     "integration.log_level": "Change integration log level for {label}",
     "integration.reload": "Reload integration {label}",
@@ -370,7 +371,7 @@ APPROVAL_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
 
 APPROVAL_SUMMARY_UI: Mapping[str, str] = MappingProxyType({
     "action.optionalReason": "Optional reason",
-    "action.reasonPlaceholder": "Explain why this request was rejected",
+    "action.reasonPlaceholder": "Optional: Explain why this was rejected",
     "fallback.file.title": "Update {file}",
     "fallback.integration.title": "Update integration {label}",
     "fallback.item.title": "Update {label}",
@@ -467,6 +468,7 @@ VERSION_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "config_entry.reconfigure": "reconfigured {subject}",
     "config_subentry.create": "added {subject}",
     "config_subentry.reconfigure": "reconfigured {subject}",
+    "config_subentry.rename": "renamed {subject} to {title}",
     "patch.set": "set {subject}",
     "patch.append": "appended to {subject}",
     "patch.remove": "removed {subject}",

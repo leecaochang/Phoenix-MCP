@@ -1433,3 +1433,147 @@ class TestTemplateReferences:
         refs = {(r["kind"], r["id"]): r["roles"] for r in _json(content)["referenced_by"]}
         assert refs[("automation", "auto_t")] == ["reference"]
         assert refs[("script", "report")] == ["reference"]
+
+
+class TestCaseAndKeyReferences:
+    """An entity ID in any case, or used as a dictionary key, is a use of that entity.
+
+    The permission check reads an ID in any case, so the search does too, and a scope spelled with
+    capitals never lists a used entity as unreferenced. Capitals and keys in an untyped holder count
+    toward use, never toward a dangling reference.
+    """
+
+    @pytest.fixture
+    def keyed(self, hass, rel_env, monkeypatch):
+        """A HomeKit-like entry keyed by entity ID, a custom card's per-entity map, and capitals."""
+        import custom_components.phoenix_mcp.tools.discovery as disc
+
+        layout = {"views": [{"cards": [
+            {"type": "custom:fancy-card", "styles": {"light.kitchen": {"color": "red"}, "light.gone": {}}},
+            {"type": "markdown", "content": "{{ states('Light.Bedroom') }}"},
+            {"type": "tile", "entity": "Media.Player"},
+        ]}]}
+
+        async def _list(hass_, cmd, payload):
+            return [{"url_path": "home", "title": "Home"}]
+
+        async def _config(hass_, url_path):
+            return layout if url_path == "home" else None
+
+        monkeypatch.setattr(disc, "async_ws_command", _list)
+        monkeypatch.setattr(disc, "async_get_lovelace_config", _config)
+        bridge = MockConfigEntry(domain="homekit", entry_id="bridge", title="Bridge",
+                                 options={"entity_config": {"light.kitchen": {"name": "Island"},
+                                                            "light.missing": {}},
+                                          "filter": {"include_entities": ["Light.Bedroom"]}})
+        key = _access_key(cap_lovelace_write="allow", cap_integration_write="allow")
+        bridge.add_to_hass(hass)
+        row = er.async_get(hass).async_get_or_create(
+            "switch", "homekit", "bridge", config_entry=bridge, suggested_object_id="bridge")
+        hass.states.async_set(row.entity_id, "on")
+        key.permissions.entities[row.entity_id] = PermissionNode(state="GREEN")
+        return key
+
+    @pytest.mark.parametrize("pass_through", [False, True])
+    async def test_a_scope_in_capitals_finds_the_same_consumers(self, hass, rel_env, pass_through):
+        key = _access_key()
+        if pass_through:
+            from tests.runtime_fixtures import exposure_key
+            key = exposure_key(filtered=False)
+        lower, _, _ = await _call("get_relationships", {"entity_id": "light.kitchen"}, key, hass)
+        upper, outcome, _ = await _call("get_relationships", {"entity_id": "LIGHT.Kitchen"}, key, hass)
+        lower_body, upper_body = _json(lower), _json(upper)
+        assert outcome == "allowed"
+        assert upper_body["consumers"] == lower_body["consumers"] != []
+        assert upper_body["unreferenced"] == []
+        assert upper_body["scope"]["entity_ids"] == ["light.kitchen"]
+        assert upper_body["scope"]["value"] == "light.kitchen"
+
+    async def test_a_list_naming_one_entity_twice_is_one_entity(self, hass, rel_env):
+        content, _, _ = await _call(
+            "get_relationships", {"scope": {"kind": "entity", "id": ["light.kitchen", "LIGHT.KITCHEN"]}},
+            _access_key(), hass)
+        scope = _json(content)["scope"]
+        assert scope["value"] == ["light.kitchen"] and scope["count"] == 1 and scope["not_found"] == []
+
+    @pytest.mark.parametrize("pass_through", [False, True])
+    async def test_a_hidden_entity_in_capitals_reads_as_missing(self, home, rel_env, pass_through):
+        from tests.runtime_fixtures import EXPOSURE_HIDDEN, exposure_key
+
+        hass = home
+        if pass_through:
+            key, hidden = exposure_key(), EXPOSURE_HIDDEN.upper()
+        else:
+            key, hidden = _access_key(), "SENSOR.SECRET"
+        answers = []
+        for entity_id in (hidden, hidden.lower(), "light.nothing_here"):
+            content, outcome, _ = await _call("get_relationships", {"entity_id": entity_id}, key, hass)
+            answers.append((content["content"][0]["text"], outcome))
+        assert answers[0] == answers[1] == answers[2] == ("Entity not found.", "not_found")
+
+    async def test_a_configuration_in_capitals_is_a_use(self, hass, rel_env):
+        _write(os.path.join(hass.config.config_dir, "automations.yaml"), [{
+            "id": "auto_c", "alias": "Capitals",
+            "trigger": [{"platform": "state", "entity_id": "Light.Kitchen"}],
+            "action": [{"service": "notify.notify", "data": {"message": "{{ states('Light.Bedroom') }}"}},
+                       {"service": "light.turn_on", "target": {"entity_id": "Light.Gone"}}],
+        }])
+        _write(hass.config.path("scripts.yaml"), {
+            "caps": {"alias": "Caps", "sequence": [
+                {"service": "light.turn_on", "target": {"entity_id": "LIGHT.KITCHEN"}}]},
+        })
+        _write(hass.config.path("scenes.yaml"), [
+            {"id": "s1", "name": "Evening", "entities": {"Light.Kitchen": "on"}},
+        ])
+        content, _, _ = await _call(
+            "get_relationships", {"scope": {"kind": "entity", "id": ["light.kitchen", "light.bedroom"]}},
+            _access_key(), hass)
+        body = _json(content)
+        by = {(c["kind"], c["id"]): c["entities"] for c in body["consumers"]}
+        assert by[("automation", "auto_c")] == [
+            {"entity_id": "light.bedroom", "roles": ["reference"]},
+            {"entity_id": "light.kitchen", "roles": ["trigger"]}]
+        assert by[("script", "caps")] == [{"entity_id": "light.kitchen", "roles": ["sequence"]}]
+        assert by[("scene", "s1")] == [{"entity_id": "light.kitchen", "roles": ["member"]}]
+        assert body["unreferenced"] == []
+        # A typed holder vouches for the ID it names, in whatever case it is written.
+        assert "light.gone" in _dangling(body)
+
+    async def test_describe_entity_and_the_preview_read_capitals(self, hass, rel_env):
+        import custom_components.phoenix_mcp.tools.discovery as disc
+
+        content, outcome, _ = await _call("describe_entity", {"entity_id": "LIGHT.KITCHEN"}, _access_key(), hass)
+        body = _json(content)
+        assert outcome == "allowed" and body["entity_id"] == "light.kitchen" and body["domain"] == "light"
+        assert {(r["kind"], r["id"]) for r in body["referenced_by"]} >= {("automation", "auto1"), ("scene", "s1")}
+        preview = await disc._registry_relationships_preview(hass, ["LIGHT.KITCHEN"])
+        assert {(c["kind"], c["id"]) for c in preview["consumers"]} >= {("automation", "auto1"), ("scene", "s1")}
+
+    async def test_a_key_naming_an_entity_is_a_use(self, hass, keyed):
+        content, _, _ = await _call("get_relationships", {"entity_id": "light.kitchen"}, keyed, hass)
+        body = _json(content)
+        by = {(c["kind"], c["id"]): c for c in body["consumers"]}
+        assert by[("config_entry", "bridge")]["entities"] == [{"entity_id": "light.kitchen", "roles": ["homekit"]}]
+        dashboard = by[("dashboard", "home")]
+        assert dashboard["entities"] == [{"entity_id": "light.kitchen", "roles": ["card"]}]
+        # No patch_dashboard path replaces a key, so a key hit gives none.
+        assert "paths" not in dashboard
+        assert body["unreferenced"] == []
+
+    async def test_capitals_in_an_untyped_holder_are_a_use(self, hass, keyed):
+        content, _, _ = await _call("get_relationships", {"entity_id": "light.bedroom"}, keyed, hass)
+        body = _json(content)
+        by = {(c["kind"], c["id"]): c for c in body["consumers"]}
+        assert by[("config_entry", "bridge")]["entities"] == [{"entity_id": "light.bedroom", "roles": ["homekit"]}]
+        assert by[("dashboard", "home")]["paths"] == [["views", 0, "cards", 1, "content"]]
+
+    async def test_a_key_or_capitals_never_make_a_dangling_reference(self, hass, keyed):
+        hass.services.async_register("media", "noop", lambda call: None)
+        content, _, _ = await _call("get_relationships", {"scope": {"kind": "home", "id": "all"}}, keyed, hass)
+        dead = _dangling(_json(content))
+        assert "light.missing" not in dead and "light.gone" not in dead and "media.player" not in dead
+
+    async def test_a_scene_member_key_counts_once(self, hass, rel_env):
+        content, _, _ = await _call("describe_entity", {"entity_id": "light.kitchen"}, _access_key(), hass)
+        scenes = [r for r in _json(content)["referenced_by"] if r["kind"] == "scene"]
+        assert scenes == [{"kind": "scene", "id": "s1", "name": "Evening", "roles": ["member"]}]

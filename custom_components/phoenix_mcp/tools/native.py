@@ -32,7 +32,7 @@ from ..const import (
     APPROVAL_TARGETS_KEY,
 )
 from ..data import PhoenixData
-from ..device_semantics import device_registry_snapshot, effective_entity_area_id
+from ..device_semantics import device_registry_snapshot, effective_entity_area_id, readable_entity_aliases
 from ..household_authority import household_service_kwargs
 from ..mesa import async_apply_mesa_to_call, fire_mesa_blocked_event
 from ..request_authority import check_request_authority, dispatch_request_id, write_boundary, mark_dispatch_started
@@ -45,7 +45,7 @@ from ..tool_common import (
     _tool_uncertain,
 )
 from ..request_authority import _approved_exec_ctx
-from ..policy_engine import Permission, group_member_denied, normalize_intent_selectors, resolve, resolve_intent_entities
+from ..policy_engine import Permission, device_read_check, group_member_denied, normalize_intent_selectors, resolve, resolve_intent_entities
 from ..access_key_store import AccessKeyRecord
 
 _LOGGER = logging.getLogger(__name__)
@@ -174,9 +174,25 @@ def _yaml_scalar(value: Any) -> str:
     return s
 
 
+def _live_context_names(
+    hass: HomeAssistant, state: Any, entry: Any, parent_readable: Any,
+) -> str:
+    """The names the Hass* tools match an entity by, comma separated, as Home Assistant lists them.
+
+    An entity with no registry entry is matched by its friendly name, and one whose names were all
+    removed only by its entity ID. A computed name that could start with a hidden main parent's
+    name is replaced with the friendly name.
+    """
+    friendly_name = str_arg(state.attributes.get("friendly_name")) or state.entity_id
+    if entry is None:
+        return friendly_name
+    return ", ".join(readable_entity_aliases(hass, entry, friendly_name, parent_readable)) or state.entity_id
+
+
 def _build_live_context(access_key: AccessKeyRecord, hass: HomeAssistant) -> str:
     """Build a GetLiveContext-format YAML-like summary of accessible entities."""
     registry = er.async_get(hass)
+    parent_readable = device_read_check(access_key, hass)
     device_snapshot = device_registry_snapshot(hass)
     ar_inst = ar.async_get(hass)
     area_names: dict[str, str] = {a.id: a.name for a in ar_inst.async_list_areas()}
@@ -195,13 +211,12 @@ def _build_live_context(access_key: AccessKeyRecord, hass: HomeAssistant) -> str
         "Live Context: An overview of the areas and the devices in this smart home:",
     ]
     for state in accessible:
-        friendly_name = str_arg(state.attributes.get("friendly_name")) or state.entity_id
+        entry = registry.async_get(state.entity_id)
         domain = state.entity_id.split(".")[0]
-        lines.append(f"- names: {_yaml_scalar(friendly_name)}")
+        lines.append(f"- names: {_yaml_scalar(_live_context_names(hass, state, entry, parent_readable))}")
         lines.append(f"  domain: {domain}")
         lines.append(f"  state: {_yaml_scalar(state.state)}")
 
-        entry = registry.async_get(state.entity_id)
         area_id = effective_entity_area_id(entry, device_snapshot)
         if area_id and area_id in area_names:
             lines.append(f"  areas: {_yaml_scalar(area_names[area_id])}")

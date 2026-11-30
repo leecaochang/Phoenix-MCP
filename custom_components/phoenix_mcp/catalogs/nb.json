@@ -644,7 +644,7 @@
       "healthLeave": "Forlat",
       "healthLeft": "Denne chatten forlot helsesjekken. Helsetilgangen din fortsetter.",
       "healthLeftCancelled": {
-        "one": "Denne chatten forlot helsesjekken og avbrøt rettingen den ventet på. Helsetilgangen din fortsetter.",
+        "one": "Denne chatten forlot helsesjekken og avbrøt {count} retting den ventet på. Helsetilgangen din fortsetter.",
         "other": "Denne chatten forlot helsesjekken og avbrøt de {count} rettingene den ventet på. Helsetilgangen din fortsetter."
       },
       "healthEnded": "Helsetilgangen ble avsluttet, så denne chatten forlot helsesjekken.",
@@ -993,7 +993,9 @@
       "zwave_routes.body": "Dette gjenoppbygger rutene til Z-Wave-enheten. Enheten og naboene dens er mer belastet mens det pågår.",
       "zwave_routes.device.body": "Dette gjenoppbygger rutene til {label}. Den og naboene dens er mer belastet mens det pågår.",
       "zwave_routes.device.title": "Gjenoppbygg rutene til Z-Wave-enheten {label}",
-      "zwave_routes.title": "Gjenoppbygg rutene til en Z-Wave-enhet"
+      "zwave_routes.title": "Gjenoppbygg rutene til en Z-Wave-enhet",
+      "integration.subentry.rename.title": "Gi {subject} i integrasjonen {label} nytt navn",
+      "integration.subentry.rename.body": "Dette endrer integrasjonen {label} i Home Assistant."
     },
     "approvals": {
       "approve": "Godkjenn",
@@ -1874,7 +1876,8 @@
       "zwave_remove_failed": "Fjern en Z-Wave-enhet som har sviktet",
       "zwave_remove_failed.device": "Fjern Z-Wave-enheten {label}, som har sviktet, fra nettverket",
       "zwave_routes": "Gjenoppbygg rutene til en Z-Wave-enhet",
-      "zwave_routes.device": "Gjenoppbygg rutene til Z-Wave-enheten {label}"
+      "zwave_routes.device": "Gjenoppbygg rutene til Z-Wave-enheten {label}",
+      "integration.subentry.rename": "Gi {subject} i integrasjonen {label} nytt navn"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
@@ -2874,7 +2877,8 @@
       "device.zigbee_group.delete": "fjernet Zigbee-gruppe: {name}",
       "device.zigbee_group.remove_members": "fjernet fra Zigbee-gruppe: {name}",
       "config_subentry.create": "la til {subject}",
-      "config_subentry.reconfigure": "konfigurerte {subject} på nytt"
+      "config_subentry.reconfigure": "konfigurerte {subject} på nytt",
+      "config_subentry.rename": "ga {subject} det nye navnet {title}"
     },
     "wizard": {
       "accessKeyCreatedBanner": "Tilgangsnøkkelen er opprettet. Du kan gi den nytt navn senere fra Nøkkelhandlinger. Utløpet kan ikke endres.",

@@ -1045,7 +1045,8 @@
       "device.zigbee_group.delete": "Zigbee グループを削除: {name}",
       "device.zigbee_group.remove_members": "Zigbee グループから削除: {name}",
       "config_subentry.create": "{subject} を追加",
-      "config_subentry.reconfigure": "{subject} を再設定"
+      "config_subentry.reconfigure": "{subject} を再設定",
+      "config_subentry.rename": "{subject} の名前を {title} に変更"
     },
     "mesaSuggestion": {
       "baseline_note": " 禁止はこのドメインの組み込みの基準と一致するため、このプロファイルによって意図が明示されます。代わりに管理者の承認を条件にエージェントの制御を許可するには、保存する前にプロファイルエディターで「確認」を選択してください。承認は MESA が強制モードの場合に適用されます。",
@@ -1508,7 +1509,7 @@
       "healthLeave": "退出",
       "healthLeft": "このチャットはヘルスチェックから退出しました。ヘルスチェックのアクセスは引き続き有効です。",
       "healthLeftCancelled": {
-        "one": "このチャットはヘルスチェックから退出し、待っていた修正をキャンセルしました。ヘルスチェックのアクセスは引き続き有効です。",
+        "one": "このチャットはヘルスチェックから退出し、待っていた修正 {count} 件をキャンセルしました。ヘルスチェックのアクセスは引き続き有効です。",
         "other": "このチャットはヘルスチェックから退出し、待っていた修正 {count} 件をキャンセルしました。ヘルスチェックのアクセスは引き続き有効です。"
       },
       "healthEnded": "ヘルスチェックのアクセスが終了したため、このチャットはヘルスチェックから退出しました。",
@@ -1659,7 +1660,8 @@
       "zwave_remove_failed": "故障した Z-Wave デバイスを削除",
       "zwave_remove_failed.device": "故障した Z-Wave デバイス {label} をネットワークから削除",
       "zwave_routes": "Z-Wave デバイスのルートを再構築",
-      "zwave_routes.device": "Z-Wave デバイス {label} のルートを再構築"
+      "zwave_routes.device": "Z-Wave デバイス {label} のルートを再構築",
+      "integration.subentry.rename": "統合 {label} の {subject} の名前を変更"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2707,7 +2709,9 @@
       "zwave_routes.body": "Z-Wave デバイスのルートを再構築します。実行中はデバイスとその隣接デバイスの負荷が高くなります。",
       "zwave_routes.device.body": "{label}のルートを再構築します。実行中はこのデバイスとその隣接デバイスの負荷が高くなります。",
       "zwave_routes.device.title": "Z-Wave デバイス {label} のルートを再構築",
-      "zwave_routes.title": "Z-Wave デバイスのルートを再構築"
+      "zwave_routes.title": "Z-Wave デバイスのルートを再構築",
+      "integration.subentry.rename.title": "統合 {label} の {subject} の名前を変更",
+      "integration.subentry.rename.body": "Home Assistantの{label}統合を変更します。"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",

@@ -286,7 +286,8 @@
       "device.zigbee_group.delete": "usunięto grupę Zigbee: {name}",
       "device.zigbee_group.remove_members": "usunięto z grupy Zigbee: {name}",
       "config_subentry.create": "dodano {subject}",
-      "config_subentry.reconfigure": "przekonfigurowano {subject}"
+      "config_subentry.reconfigure": "przekonfigurowano {subject}",
+      "config_subentry.rename": "zmieniono nazwę {subject} na {title}"
     },
     "changes": {
       "added": "Dodano",
@@ -799,7 +800,8 @@
       "zwave_remove_failed": "Usuń uszkodzone urządzenie Z-Wave",
       "zwave_remove_failed.device": "Usuń uszkodzone urządzenie Z-Wave {label} z sieci",
       "zwave_routes": "Odbuduj trasy urządzenia Z-Wave",
-      "zwave_routes.device": "Odbuduj trasy urządzenia Z-Wave {label}"
+      "zwave_routes.device": "Odbuduj trasy urządzenia Z-Wave {label}",
+      "integration.subentry.rename": "Zmień nazwę {subject} integracji {label}"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -1170,7 +1172,7 @@
       "healthLeave": "Opuść",
       "healthLeft": "Ten czat opuścił przegląd stanu. Twój dostęp do przeglądu stanu nadal działa.",
       "healthLeftCancelled": {
-        "one": "Ten czat opuścił przegląd stanu i anulował poprawkę, na którą czekał. Twój dostęp do przeglądu stanu nadal działa.",
+        "one": "Ten czat opuścił przegląd stanu i anulował {count} poprawkę, na którą czekał. Twój dostęp do przeglądu stanu nadal działa.",
         "few": "Ten czat opuścił przegląd stanu i anulował {count} poprawki, na które czekał. Twój dostęp do przeglądu stanu nadal działa.",
         "many": "Ten czat opuścił przegląd stanu i anulował {count} poprawek, na które czekał. Twój dostęp do przeglądu stanu nadal działa.",
         "other": "Ten czat opuścił przegląd stanu i anulował {count} poprawki, na które czekał. Twój dostęp do przeglądu stanu nadal działa."
@@ -2852,7 +2854,9 @@
       "zwave_routes.body": "Spowoduje to odbudowę tras urządzenia Z-Wave. W tym czasie urządzenie i jego sąsiedzi są bardziej obciążeni.",
       "zwave_routes.device.body": "Spowoduje to odbudowę tras {label}. W tym czasie urządzenie i jego sąsiedzi są bardziej obciążeni.",
       "zwave_routes.device.title": "Odbuduj trasy urządzenia Z-Wave {label}",
-      "zwave_routes.title": "Odbuduj trasy urządzenia Z-Wave"
+      "zwave_routes.title": "Odbuduj trasy urządzenia Z-Wave",
+      "integration.subentry.rename.title": "Zmień nazwę {subject} integracji {label}",
+      "integration.subentry.rename.body": "Spowoduje to zmianę integracji {label} w Home Assistant."
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",

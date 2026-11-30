@@ -195,7 +195,8 @@
       "device.zigbee_group.delete": "grupo Zigbee eliminado: {name}",
       "device.zigbee_group.remove_members": "quitado del grupo Zigbee: {name}",
       "config_subentry.create": "añadido {subject}",
-      "config_subentry.reconfigure": "reconfigurado {subject}"
+      "config_subentry.reconfigure": "reconfigurado {subject}",
+      "config_subentry.rename": "renombrado {subject} a {title}"
     },
     "mesaSuggestion": {
       "baseline_note": " El modo Prohibido coincide con la línea base integrada para este dominio, por lo que el perfil hace explícita esa intención. Para permitir en su lugar el control del agente con aprobación del administrador, elige Confirmar en el Editor de perfiles antes de guardar; la aprobación se aplica mientras MESA está en modo aplicado.",
@@ -954,7 +955,7 @@
       "healthLeave": "Salir",
       "healthLeft": "Este chat salió de la revisión de salud. Tu acceso de salud sigue activo.",
       "healthLeftCancelled": {
-        "one": "Este chat salió de la revisión de salud y canceló la corrección que esperaba. Tu acceso de salud sigue activo.",
+        "one": "Este chat salió de la revisión de salud y canceló {count} corrección que esperaba. Tu acceso de salud sigue activo.",
         "other": "Este chat salió de la revisión de salud y canceló las {count} correcciones que esperaba. Tu acceso de salud sigue activo."
       },
       "healthEnded": "El acceso de salud terminó, así que este chat salió de la revisión de salud.",
@@ -1105,7 +1106,8 @@
       "zwave_remove_failed": "Eliminar un dispositivo Z-Wave fallido",
       "zwave_remove_failed.device": "Eliminar el dispositivo Z-Wave fallido {label} de la red",
       "zwave_routes": "Reconstruir las rutas de un dispositivo Z-Wave",
-      "zwave_routes.device": "Reconstruir las rutas del dispositivo Z-Wave {label}"
+      "zwave_routes.device": "Reconstruir las rutas del dispositivo Z-Wave {label}",
+      "integration.subentry.rename": "Renombrar {subject} de la integración {label}"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2601,7 +2603,9 @@
       "zwave_remove_failed.title": "Eliminar un dispositivo Z-Wave fallido",
       "zwave_remove_failed.device.title": "Eliminar el dispositivo Z-Wave fallido {label} de la red",
       "zwave_routes.title": "Reconstruir las rutas de un dispositivo Z-Wave",
-      "zwave_routes.device.title": "Reconstruir las rutas del dispositivo Z-Wave {label}"
+      "zwave_routes.device.title": "Reconstruir las rutas del dispositivo Z-Wave {label}",
+      "integration.subentry.rename.title": "Renombrar {subject} de la integración {label}",
+      "integration.subentry.rename.body": "Se cambiará la integración {label} en Home Assistant."
     },
     "common": {
       "after": "Después",

@@ -187,7 +187,7 @@
 
 ### {{label:caps.cap_integration_write.label}} {#integration-write}
 
-變更整合的名稱和選項、啟用和停用整合、重新載入和移除整合，並移除裝置。
+重新命名整合及其子項目（例如 AI 代理），並變更其選項。還會啟用和停用整合、重新載入和移除整合，並移除裝置。
 
 變更整合時，金鑰需要對該整合擁有的所有內容有 {{label:perms.letterGreen}}，移除裝置時則需要對該裝置有 {{label:perms.letterGreen}}。請仔細核對每一次移除。{{label:shell.tabChanges}}可以還原已移除的範本輔助項目，但無法還原其他移除。
 
@@ -195,7 +195,7 @@
 
 ### {{label:caps.cap_integration_reconfigure.label}} {#integration-reconfigure}
 
-重新設定整合，新增或變更其子項目（例如 AI 代理），並修復其修復項。子項目和修復始終需要你的核准，即使設為{{label:caps.modeAllow}}也是如此。
+重新設定整合並修復其修復項。還會新增子項目（例如 AI 代理）並變更其設定。子項目設定和修復始終需要你的核准，即使設為{{label:caps.modeAllow}}也是如此。
 
 {{tools:cap_integration_reconfigure}}
 

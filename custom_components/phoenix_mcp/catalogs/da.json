@@ -644,7 +644,7 @@
       "healthLeave": "Forlad",
       "healthLeft": "Denne chat har forladt sundhedstjekket. Din sundhedsadgang kører videre.",
       "healthLeftCancelled": {
-        "one": "Denne chat har forladt sundhedstjekket og annulleret den rettelse, den ventede på. Din sundhedsadgang kører videre.",
+        "one": "Denne chat har forladt sundhedstjekket og annulleret {count} rettelse, den ventede på. Din sundhedsadgang kører videre.",
         "other": "Denne chat har forladt sundhedstjekket og annulleret de {count} rettelser, den ventede på. Din sundhedsadgang kører videre."
       },
       "healthEnded": "Sundhedsadgangen sluttede, så denne chat forlod sundhedstjekket.",
@@ -993,7 +993,9 @@
       "zwave_remove_failed.title": "Fjern en fejlet Z-Wave-enhed",
       "zwave_remove_failed.device.title": "Fjern den fejlede Z-Wave-enhed {label} fra netværket",
       "zwave_routes.title": "Genopbyg en Z-Wave-enheds ruter",
-      "zwave_routes.device.title": "Genopbyg ruterne for Z-Wave-enheden {label}"
+      "zwave_routes.device.title": "Genopbyg ruterne for Z-Wave-enheden {label}",
+      "integration.subentry.rename.title": "Omdøb {subject} i integrationen {label}",
+      "integration.subentry.rename.body": "Dette ændrer integrationen {label} i Home Assistant."
     },
     "approvals": {
       "approve": "Godkend",
@@ -1874,7 +1876,8 @@
       "zwave_remove_failed": "Fjern en fejlet Z-Wave-enhed",
       "zwave_remove_failed.device": "Fjern den fejlede Z-Wave-enhed {label} fra netværket",
       "zwave_routes": "Genopbyg en Z-Wave-enheds ruter",
-      "zwave_routes.device": "Genopbyg ruterne for Z-Wave-enheden {label}"
+      "zwave_routes.device": "Genopbyg ruterne for Z-Wave-enheden {label}",
+      "integration.subentry.rename": "Omdøb {subject} i integrationen {label}"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
@@ -2874,7 +2877,8 @@
       "device.zigbee_group.delete": "fjernede Zigbee-gruppe: {name}",
       "device.zigbee_group.remove_members": "fjernet fra Zigbee-gruppe: {name}",
       "config_subentry.create": "tilføjede {subject}",
-      "config_subentry.reconfigure": "genkonfigurerede {subject}"
+      "config_subentry.reconfigure": "genkonfigurerede {subject}",
+      "config_subentry.rename": "omdøbte {subject} til {title}"
     },
     "wizard": {
       "accessKeyCreatedBanner": "Adgangsnøgle oprettet. Du kan omdøbe den senere fra Nøglehandlinger. Dens udløb kan ikke ændres.",

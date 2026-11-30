@@ -3463,6 +3463,9 @@ async def _tool_delete_entity(
     if pre is not None:
         return pre
     entity_id = str(args.get("entity_id") or "").strip()
+    if er.async_get(hass).async_get(entity_id) is None:
+        # The executor refuses it too, so an approval would only show an empty consumer list.
+        return _tool_error("Entity has no registry entry to delete."), "invalid_request", entity_id
     resolved = _registry_mesa_decision(
         data,
         access_key,

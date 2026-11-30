@@ -80,7 +80,7 @@ from .esphome import _ESPHOME_DOMAIN, _esphome_action_signature, _esphome_action
 from ..tool_common import _project_state, _resolve_area_id, _tool_error, _tool_success, fitted_offset_page, longest_fitting, offset_page
 from ..ws_dispatch import WsDispatchError, async_get_lovelace_config, async_ws_command
 from ..approval_targets import target_binding
-from ..policy_engine import _ENTITY_ID_RE, Permission, assist_expose_check, device_config_entry_ids, device_read_check, device_registry_entity_ids, esphome_entry_refusal, esphome_entry_writable, filter_entities_for_access_key, filter_service_response, group_member_denied, music_assistant_readable_entries, physical_gate_applies, required_service_cap, resolve_config_entry_registry_access, resolve_device_registry_access, resolve_esphome_user_service, resolve_read, resolve_registry_access, resolve_service_targets, service_gate_targets, service_target_binding_valid, scrub_sensitive_attributes, unreadable_group_targets, unregistered_targets
+from ..policy_engine import Permission, assist_expose_check, canonical_entity_id, device_config_entry_ids, device_read_check, device_registry_entity_ids, esphome_entry_refusal, esphome_entry_writable, filter_entities_for_access_key, filter_service_response, group_member_denied, music_assistant_readable_entries, physical_gate_applies, required_service_cap, resolve_config_entry_registry_access, resolve_device_registry_access, resolve_esphome_user_service, resolve_read, resolve_registry_access, resolve_service_targets, service_gate_targets, service_target_binding_valid, scrub_sensitive_attributes, unreadable_group_targets, unregistered_targets
 from ..proxy_diagnostics import device_bluetooth_scanners, rf_capabilities
 from ..radio import device_radio_types
 from ..recorder_queries import iso_utc, state_timestamp
@@ -104,9 +104,9 @@ def _collect_entity_id_values(node: Any, found: set[str]) -> None:
         for key, value in node.items():
             if key == "entity_id":
                 if isinstance(value, str):
-                    found.add(value)
+                    found.add(value.lower())
                 elif isinstance(value, list):
-                    found.update(v for v in value if isinstance(v, str))
+                    found.update(v.lower() for v in value if isinstance(v, str))
             else:
                 _collect_entity_id_values(value, found)
     elif isinstance(node, list):
@@ -125,7 +125,7 @@ def _domain_entries(hass: HomeAssistant, domain: str) -> tuple[Any, list[dict]]:
 
 def _mentions(config: Any, entity_id: str) -> bool:
     """Whether any string in a configuration names entity_id, in a template or alone."""
-    hits: list[tuple[list, str, bool]] = []
+    hits: list[tuple[list | None, str, bool]] = []
     _entity_mentions(config, {entity_id}, [], hits)
     return bool(hits)
 
@@ -171,7 +171,7 @@ def _references_for_entity_details(
         if not isinstance(scene, dict):
             continue
         members = scene.get("entities")
-        member = isinstance(members, dict) and entity_id in members
+        member = isinstance(members, dict) and entity_id in _scene_members(members)
         if member or _mentions(scene, entity_id):
             refs.append({"kind": "scene", "id": str(scene.get("id", "")), "name": scene.get("name"),
                          "roles": ["member" if member else "reference"],
@@ -202,8 +202,9 @@ def _resolve_area(hass: HomeAssistant, query: str) -> Any | None:
     return None
 
 
-def _entity_id_strings(node: Any, path: list, out: list[tuple[list, str]]) -> None:
-    """Collect every entity-id-shaped string value in a structure, with its path.
+def _entity_id_strings(node: Any, path: list, out: list[tuple[list, str, bool]]) -> None:
+    """Collect every entity-id-shaped string value in a structure: its path, the ID in lower case,
+    and whether it was written in lower case.
 
     Matches the value, never the key name. The path uses patch_dashboard's addressing form, so a
     dashboard hit is directly actionable.
@@ -217,15 +218,23 @@ def _entity_id_strings(node: Any, path: list, out: list[tuple[list, str]]) -> No
     elif isinstance(node, list):
         for index, value in enumerate(node):
             _entity_id_strings(value, [*path, index], out)
-    elif isinstance(node, str) and _ENTITY_ID_RE.match(node):
-        out.append((path, node))
+    elif isinstance(node, str) and _ANY_CASE_ENTITY_ID_RE.fullmatch(node):
+        lowered = node.lower()
+        out.append((path, lowered, lowered == node))
+
+
+def _scene_members(members: dict) -> set[str]:
+    """A scene's member entity IDs, in lower case as Home Assistant reads them."""
+    return {member.lower() for member in members if isinstance(member, str)}
 
 
 # An entity ID inside longer text, as a template names it: states('sensor.x'), is_state("light.a",
 # "on") or states.sensor.x.state. Whole tokens only, so input_number.tax is not found inside
-# input_number.tax_rate.
+# input_number.tax_rate. Home Assistant lowers an ID before looking it up, so states('Sensor.Tax')
+# names sensor.tax; the classes stay ASCII so no other letter lowers into one.
 _ENTITY_MENTION_RE = re.compile(
-    r"(?=(?:(?<![\w.])(?:states\.)?|(?<=\.)states\.)([a-z0-9_]+\.[a-z0-9_]+)(?!\w))")
+    r"(?=(?:(?<![\w.])(?:states\.)?|(?<=\.)states\.)([A-Za-z0-9_]+\.[A-Za-z0-9_]+)(?!\w))")
+_ANY_CASE_ENTITY_ID_RE = re.compile(r"[A-Za-z0-9_]+\.[A-Za-z0-9_]+")
 
 TEMPLATE_COVERAGE = {
     "kind": "template",
@@ -234,21 +243,32 @@ TEMPLATE_COVERAGE = {
 }
 
 
-def _entity_mentions(node: Any, scope: set[str], path: list, out: list[tuple[list, str, bool]]) -> None:
-    """Collect each in-scope entity ID named in a string value, with its path and whether the
-    string is that ID alone.
+def _text_mentions(text: str, scope: set[str]) -> list[str]:
+    """The in-scope entity IDs a string names, in lower case, each once."""
+    return [eid for eid in dict.fromkeys(m.lower() for m in _ENTITY_MENTION_RE.findall(text)) if eid in scope]
 
-    Only IDs in `scope` are kept, so text never yields a dangling reference or an unrelated ID.
+
+def _entity_mentions(node: Any, scope: set[str], path: list, out: list[tuple[list | None, str, bool]]) -> None:
+    """Collect each in-scope entity ID named in a string value or dictionary key, with its path and
+    whether the string is that ID alone.
+
+    Only IDs in `scope` are kept, so text never yields a dangling reference or an unrelated ID. A key
+    hit has the path None: no patch_dashboard path replaces a key.
     """
+    # A key names an entity in per-entity maps, such as HomeKit's entity_config or a custom card's
+    # per-entity settings.
     if isinstance(node, dict):
         for key, value in node.items():
+            if isinstance(key, str) and "." in key:
+                whole = bool(_ANY_CASE_ENTITY_ID_RE.fullmatch(key))
+                out.extend((None, eid, whole) for eid in _text_mentions(key, scope))
             _entity_mentions(value, scope, [*path, key], out)
     elif isinstance(node, list):
         for index, value in enumerate(node):
             _entity_mentions(value, scope, [*path, index], out)
     elif isinstance(node, str) and "." in node:
-        whole = bool(_ENTITY_ID_RE.match(node))
-        out.extend((path, eid, whole) for eid in dict.fromkeys(_ENTITY_MENTION_RE.findall(node)) if eid in scope)
+        whole = bool(_ANY_CASE_ENTITY_ID_RE.fullmatch(node))
+        out.extend((path, eid, whole) for eid in _text_mentions(node, scope))
 
 
 _TEMPLATE_MARKERS = ("{{", "}}", "{%", "|")
@@ -286,9 +306,9 @@ def _script_calls(config: Any) -> set[str]:
 
     Running a script is its entity id, so a call uses it though no `entity_id:` names it.
     """
-    hits: list[tuple[list, str]] = []
+    hits: list[tuple[list, str, bool]] = []
     _entity_id_strings(config, [], hits)
-    return {eid for path, eid in hits
+    return {eid for path, eid, _lower in hits
             if _in_service_field(path) and eid.startswith("script.") and eid not in _SCRIPT_SERVICES}
 
 
@@ -382,7 +402,7 @@ def _record(consumer: dict, entity_id: str, role: str) -> None:
 
 def _record_mentions(consumer: dict, config: Any, scope: set[str]) -> None:
     """Record in-scope IDs a configuration names only in text, such as a template, as `reference`."""
-    hits: list[tuple[list, str, bool]] = []
+    hits: list[tuple[list | None, str, bool]] = []
     _entity_mentions(config, scope, [], hits)
     for _path, entity_id, _whole in hits:
         if entity_id not in consumer["entities"]:
@@ -638,11 +658,11 @@ def _scan_relationships(
         entry = _consumer("scene", str(scene.get("id", "")), scene.get("name"))
         evidence = {"_identity_config": scene} if not scene.get("id") else {}
         entry.update(evidence)
-        for member in members:
-            if isinstance(member, str):
-                _note(member, {"kind": "scene", "id": entry["id"], "name": entry["name"],
-                               "typed": True, "service": False, **evidence})
-        for eid in set(members) & scope:
+        member_ids = _scene_members(members)
+        for member in member_ids:
+            _note(member, {"kind": "scene", "id": entry["id"], "name": entry["name"],
+                           "typed": True, "service": False, **evidence})
+        for eid in member_ids & scope:
             _record(entry, eid, "member")
         _record_mentions(entry, scene, scope)
         if entry["entities"]:
@@ -655,9 +675,9 @@ def _scan_relationships(
                 continue
             raw_members = cfg.get("entities", [])
             if isinstance(raw_members, str):
-                members = {raw_members}
+                members = {item.strip().lower() for item in raw_members.split(",") if item.strip()}
             elif isinstance(raw_members, list):
-                members = {item for item in raw_members if isinstance(item, str)}
+                members = {item.lower() for item in raw_members if isinstance(item, str)}
             else:
                 members = set()
             entry = _consumer("group", str(group_id), cfg.get("name"))
@@ -677,25 +697,31 @@ def _scan_relationships(
             if entry["entities"]:
                 consumers.append(entry)
 
+    # An untyped holder's ID spelled with capitals, or used as a key, counts as a use of an entity
+    # in scope but never as a dangling reference: by shape alone it is as likely a title, a file name
+    # or a style selector.
     for url_path, title, config in dashboards:
-        hits: list[tuple[list, str]] = []
+        hits: list[tuple[list, str, bool]] = []
         _entity_id_strings(config, [], hits)
         entry = _consumer("dashboard", url_path, title)
-        for path, eid in hits:
-            _note(eid, {"kind": "dashboard", "id": url_path, "name": title, "path": path,
-                        "typed": False, "service": _in_service_field(path),
-                        "custom": _in_custom_card(config, path)})
+        for path, eid, lower in hits:
+            if lower:
+                _note(eid, {"kind": "dashboard", "id": url_path, "name": title, "path": path,
+                            "typed": False, "service": _in_service_field(path),
+                            "custom": _in_custom_card(config, path)})
         entry["paths"] = []
-        for path, eid in hits:
+        for path, eid, _lower in hits:
             if eid in scope:
                 _record(entry, eid, "card")
                 entry["paths"].append(path)
-        mentions: list[tuple[list, str, bool]] = []
+        mentions: list[tuple[list | None, str, bool]] = []
         _entity_mentions(config, scope, [], mentions)
-        for path, eid, whole in mentions:
-            if not whole:
+        for mention_path, eid, whole in mentions:
+            if mention_path is None:
                 _record(entry, eid, "card")
-                entry["paths"].append(path)
+            elif not whole:
+                _record(entry, eid, "card")
+                entry["paths"].append(mention_path)
         if entry["entities"]:
             consumers.append(entry)
 
@@ -703,16 +729,17 @@ def _scan_relationships(
         hits = []
         _entity_id_strings(record["payload"], [], hits)
         entry = _consumer("config_entry", record["entry_id"], record["title"])
-        for path, eid in hits:
-            _note(eid, {"kind": "config_entry", "id": record["entry_id"],
-                        "name": record["title"], "typed": False,
-                        "service": _in_service_field(path)})
-        for _path, eid in hits:
+        for path, eid, lower in hits:
+            if lower:
+                _note(eid, {"kind": "config_entry", "id": record["entry_id"],
+                            "name": record["title"], "typed": False,
+                            "service": _in_service_field(path)})
+        for _path, eid, _lower in hits:
             if eid in scope:
                 _record(entry, eid, record["domain"])
         mentions = []
         _entity_mentions(record["payload"], scope, [], mentions)
-        for _path, eid, _whole in mentions:
+        for _where, eid, _whole in mentions:
             _record(entry, eid, record["domain"])
         if entry["entities"]:
             consumers.append(entry)
@@ -2506,6 +2533,10 @@ def _relationship_scope(
         return _tool_error(
             f"A scope id list takes 1 to {SEARCH_ENTITIES_MAX_LIMIT} non-empty strings."
         ), "invalid_request", "get_relationships"
+    if selector == "entity_id":
+        # The permission check reads an ID in any case, so the search must too: CAMERA.PORCH
+        # answered with the consumers of camera.porch, never as unused.
+        values = list(dict.fromkeys(canonical_entity_id(name, hass) for name in values))
     value: str | list[str] = values if isinstance(raw, list) else values[0]
 
     # Each value's candidates, so a list scope can name the values that cover
@@ -2612,6 +2643,7 @@ async def _registry_relationships_preview(
     hass: HomeAssistant, entity_ids: list[str]
 ) -> dict[str, Any]:
     """Full known-consumer preview for one or more registry entities."""
+    entity_ids = [canonical_entity_id(entity_id, hass) for entity_id in entity_ids]
     graph_hits, graph_gaps, graph_read = await _relationship_graph_hits(
         hass, set(entity_ids),
     )
@@ -2784,10 +2816,8 @@ async def _tool_describe_entity(
     if not entity_id:
         return _tool_error("Missing required argument: entity_id"), "invalid_request", "describe_entity"
 
+    entity_id = canonical_entity_id(entity_id, hass)
     registry = er.async_get(hass)
-    entry = registry.async_get(entity_id)
-    if entry is not None:
-        entity_id = entry.entity_id
 
     perm = resolve_read(entity_id, access_key, hass, registry=True)
     if perm not in (Permission.READ, Permission.WRITE):

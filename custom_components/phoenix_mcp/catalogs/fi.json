@@ -644,7 +644,7 @@
       "healthLeave": "Poistu",
       "healthLeft": "Tämä keskustelu poistui kuntotarkastuksesta. Kuntotarkastuksen käyttöoikeutesi on edelleen voimassa.",
       "healthLeftCancelled": {
-        "one": "Tämä keskustelu poistui kuntotarkastuksesta ja perui ratkaisun, jota se odotti. Kuntotarkastuksen käyttöoikeutesi on edelleen voimassa.",
+        "one": "Tämä keskustelu poistui kuntotarkastuksesta ja perui {count} ratkaisun, jota se odotti. Kuntotarkastuksen käyttöoikeutesi on edelleen voimassa.",
         "other": "Tämä keskustelu poistui kuntotarkastuksesta ja perui {count} ratkaisua, joita se odotti. Kuntotarkastuksen käyttöoikeutesi on edelleen voimassa."
       },
       "healthEnded": "Kuntotarkastuksen käyttöoikeus päättyi, joten tämä keskustelu poistui kuntotarkastuksesta.",
@@ -993,7 +993,9 @@
       "zwave_remove_failed.title": "Poista vikaantunut Z-Wave-laite",
       "zwave_remove_failed.device.title": "Poista vikaantunut Z-Wave-laite {label} verkosta",
       "zwave_routes.title": "Rakenna Z-Wave-laitteen reitit uudelleen",
-      "zwave_routes.device.title": "Rakenna Z-Wave-laitteen {label} reitit uudelleen"
+      "zwave_routes.device.title": "Rakenna Z-Wave-laitteen {label} reitit uudelleen",
+      "integration.subentry.rename.title": "Nimeä integraation {label} {subject} uudelleen",
+      "integration.subentry.rename.body": "Tämä muuttaa {label}-integraatiota Home Assistantissa."
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -1874,7 +1876,8 @@
       "zwave_remove_failed": "Poista vikaantunut Z-Wave-laite",
       "zwave_remove_failed.device": "Poista vikaantunut Z-Wave-laite {label} verkosta",
       "zwave_routes": "Rakenna Z-Wave-laitteen reitit uudelleen",
-      "zwave_routes.device": "Rakenna Z-Wave-laitteen {label} reitit uudelleen"
+      "zwave_routes.device": "Rakenna Z-Wave-laitteen {label} reitit uudelleen",
+      "integration.subentry.rename": "Nimeä integraation {label} {subject} uudelleen"
     },
     "inject": {
       "mesaProfile": "MESA-profiili",
@@ -2874,7 +2877,8 @@
       "device.zigbee_group.delete": "poisti Zigbee-ryhmän: {name}",
       "device.zigbee_group.remove_members": "poistettu Zigbee-ryhmästä: {name}",
       "config_subentry.create": "lisäsi kohteen {subject}",
-      "config_subentry.reconfigure": "määritti kohteen {subject} uudelleen"
+      "config_subentry.reconfigure": "määritti kohteen {subject} uudelleen",
+      "config_subentry.rename": "nimesi kohteen {subject} uudelleen nimellä {title}"
     },
     "wizard": {
       "accessKeyCreatedBanner": "Käyttöavain luotu. Voit nimetä sen uudelleen myöhemmin kohdasta Avaimen toiminnot. Sen vanhenemista ei voi muuttaa.",

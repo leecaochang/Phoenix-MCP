@@ -1906,7 +1906,7 @@
       "healthLeave": "Quitter",
       "healthLeft": "Ce chat a quitté le bilan de santé. Votre accès au bilan de santé continue.",
       "healthLeftCancelled": {
-        "one": "Ce chat a quitté le bilan de santé et annulé la correction qu'il attendait. Votre accès au bilan de santé continue.",
+        "one": "Ce chat a quitté le bilan de santé et annulé {count} correction qu'il attendait. Votre accès au bilan de santé continue.",
         "other": "Ce chat a quitté le bilan de santé et annulé les {count} corrections qu'il attendait. Votre accès au bilan de santé continue."
       },
       "healthEnded": "L'accès au bilan de santé a pris fin, donc ce chat a quitté le bilan de santé.",
@@ -2057,7 +2057,8 @@
       "zwave_remove_failed": "Supprimer un appareil Z-Wave défaillant",
       "zwave_remove_failed.device": "Supprimer l'appareil Z-Wave défaillant {label} du réseau",
       "zwave_routes": "Reconstruire les routes d'un appareil Z-Wave",
-      "zwave_routes.device": "Reconstruire les routes de l'appareil Z-Wave {label}"
+      "zwave_routes.device": "Reconstruire les routes de l'appareil Z-Wave {label}",
+      "integration.subentry.rename": "Renommer {subject} de l'intégration {label}"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2095,7 +2096,8 @@
       "device.zigbee_group.delete": "groupe Zigbee supprimé : {name}",
       "device.zigbee_group.remove_members": "retiré du groupe Zigbee : {name}",
       "config_subentry.create": "ajout de {subject}",
-      "config_subentry.reconfigure": "reconfiguration de {subject}"
+      "config_subentry.reconfigure": "reconfiguration de {subject}",
+      "config_subentry.rename": "renommage de {subject} en {title}"
     },
     "adminError": {
       "authRequired": "Authentification requise.",
@@ -2707,7 +2709,9 @@
       "zwave_remove_failed.title": "Supprimer un appareil Z-Wave défaillant",
       "zwave_remove_failed.device.title": "Supprimer l'appareil Z-Wave défaillant {label} du réseau",
       "zwave_routes.title": "Reconstruire les routes d'un appareil Z-Wave",
-      "zwave_routes.device.title": "Reconstruire les routes de l'appareil Z-Wave {label}"
+      "zwave_routes.device.title": "Reconstruire les routes de l'appareil Z-Wave {label}",
+      "integration.subentry.rename.title": "Renommer {subject} de l'intégration {label}",
+      "integration.subentry.rename.body": "Cela modifiera l'intégration {label} dans Home Assistant."
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n’est exécutée et la qualité de routage d’un modèle n’est pas testée.",

@@ -316,9 +316,9 @@ Phoenix 無法確定所屬裝置的檔案（例如共用套件或已刪除的檔
 
 ## 整合、裝置和系統 {#system}
 
-- {{label:caps.cap_integration_write.label}}會啟用、停用、重新載入和移除整合，並移除裝置。
-- {{label:caps.cap_integration_reconfigure.label}}會變更整合的設定，也會新增或變更子項目（例如 AI 代理）並執行修復項的修復。
-- 子項目和修復始終等待你的核准。AI 代理子項目的設定決定它獲得哪些工具。修復執行的是整合自身的程式碼。
+- {{label:caps.cap_integration_write.label}}會重新命名整合及其子項目（例如 AI 代理）。它還會啟用和停用整合、重新載入或移除整合，並移除裝置。
+- {{label:caps.cap_integration_reconfigure.label}}會變更整合的設定並執行修復項的修復，也會新增子項目（例如 AI 代理）並變更其設定。
+- 子項目設定和修復始終等待你的核准。AI 代理子項目的設定決定它獲得哪些工具。修復執行的是整合自身的程式碼。
 - 有些修復和子項目包含由 Home Assistant 自行執行的步驟，例如遷移。Phoenix 最多等待該步驟 2 分鐘。屆時仍在執行的步驟會繼續執行，Phoenix 會回報變更尚未完成。
 - Phoenix 無法執行需要開啟登入頁面的步驟，請在 Home Assistant 中完成該步驟。
 - 在請求進行變更之前，代理可以開啟重新設定、子項目或修復的第一個表單，無需你的核准。Phoenix 不會提交該表單。

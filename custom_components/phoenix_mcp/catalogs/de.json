@@ -364,7 +364,7 @@
       "healthLeave": "Verlassen",
       "healthLeft": "Dieser Chat hat den Gesundheitscheck verlassen. Dein Gesundheitszugriff läuft weiter.",
       "healthLeftCancelled": {
-        "one": "Dieser Chat hat den Gesundheitscheck verlassen und die Korrektur abgebrochen, auf die er noch wartete. Dein Gesundheitszugriff läuft weiter.",
+        "one": "Dieser Chat hat den Gesundheitscheck verlassen und {count} Korrektur abgebrochen, auf die er noch wartete. Dein Gesundheitszugriff läuft weiter.",
         "other": "Dieser Chat hat den Gesundheitscheck verlassen und die {count} Korrekturen abgebrochen, auf die er noch wartete. Dein Gesundheitszugriff läuft weiter."
       },
       "healthEnded": "Der Gesundheitszugriff ist beendet, daher hat dieser Chat den Gesundheitscheck verlassen.",
@@ -1760,7 +1760,8 @@
       "zwave_remove_failed": "Ausgefallenes Z-Wave-Gerät entfernen",
       "zwave_remove_failed.device": "Ausgefallenes Z-Wave-Gerät {label} aus dem Netzwerk entfernen",
       "zwave_routes": "Routen eines Z-Wave-Geräts neu aufbauen",
-      "zwave_routes.device": "Routen des Z-Wave-Geräts {label} neu aufbauen"
+      "zwave_routes.device": "Routen des Z-Wave-Geräts {label} neu aufbauen",
+      "integration.subentry.rename": "{subject} der Integration {label} umbenennen"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2353,7 +2354,9 @@
       "zwave_remove_failed.title": "Ausgefallenes Z-Wave-Gerät entfernen",
       "zwave_remove_failed.device.title": "Ausgefallenes Z-Wave-Gerät {label} aus dem Netzwerk entfernen",
       "zwave_routes.title": "Routen eines Z-Wave-Geräts neu aufbauen",
-      "zwave_routes.device.title": "Routen des Z-Wave-Geräts {label} neu aufbauen"
+      "zwave_routes.device.title": "Routen des Z-Wave-Geräts {label} neu aufbauen",
+      "integration.subentry.rename.title": "{subject} der Integration {label} umbenennen",
+      "integration.subentry.rename.body": "Dadurch wird die Integration {label} in Home Assistant geändert."
     },
     "common": {
       "after": "Nachher",
@@ -2688,7 +2691,8 @@
       "device.zigbee_group.delete": "Zigbee-Gruppe entfernt: {name}",
       "device.zigbee_group.remove_members": "aus der Zigbee-Gruppe entfernt: {name}",
       "config_subentry.create": "{subject} hinzugefügt",
-      "config_subentry.reconfigure": "{subject} neu konfiguriert"
+      "config_subentry.reconfigure": "{subject} neu konfiguriert",
+      "config_subentry.rename": "{subject} in {title} umbenannt"
     },
     "mesaSuggestion": {
       "baseline_note": " Verboten entspricht der integrierten Grundlinie für diese Domäne, daher macht das Profil diese Absicht explizit. Um stattdessen die Agentensteuerung hinter einer Genehmigung durch den Administrator zuzulassen, wähle vor dem Speichern im Profileditor Bestätigen; die Genehmigung gilt, wenn MESA erzwungen ist.",

@@ -442,7 +442,7 @@
       "healthLeave": "Esci",
       "healthLeft": "Questa chat ha lasciato il controllo di salute. Il tuo accesso al controllo di salute resta attivo.",
       "healthLeftCancelled": {
-        "one": "Questa chat ha lasciato il controllo di salute e ha annullato la correzione che attendeva. Il tuo accesso al controllo di salute resta attivo.",
+        "one": "Questa chat ha lasciato il controllo di salute e ha annullato {count} correzione che attendeva. Il tuo accesso al controllo di salute resta attivo.",
         "other": "Questa chat ha lasciato il controllo di salute e ha annullato le {count} correzioni che attendeva. Il tuo accesso al controllo di salute resta attivo."
       },
       "healthEnded": "L'accesso al controllo di salute è terminato, quindi questa chat ha lasciato il controllo di salute.",
@@ -849,7 +849,9 @@
       "zwave_routes.body": "Verranno ricostruiti i percorsi del dispositivo Z-Wave. Il dispositivo e i suoi vicini sono più occupati nel frattempo.",
       "zwave_routes.device.body": "Verranno ricostruiti i percorsi di {label}. Il dispositivo e i suoi vicini sono più occupati nel frattempo.",
       "zwave_routes.device.title": "Ricostruisci i percorsi del dispositivo Z-Wave {label}",
-      "zwave_routes.title": "Ricostruisci i percorsi di un dispositivo Z-Wave"
+      "zwave_routes.title": "Ricostruisci i percorsi di un dispositivo Z-Wave",
+      "integration.subentry.rename.title": "Rinomina {subject} dell'integrazione {label}",
+      "integration.subentry.rename.body": "Verrà modificata l'integrazione {label} in Home Assistant."
     },
     "mesaSuggestion": {
       "baseline_note": " Vietato corrisponde alla base integrata per questo dominio, quindi il profilo rende esplicita tale intenzione. Per consentire invece il controllo dell'agente con l'approvazione dell'amministratore, scegli Conferma nell'Editor dei profili prima di salvare; l'approvazione si applica quando MESA è applicato.",
@@ -2073,7 +2075,8 @@
       "device.zigbee_group.delete": "gruppo Zigbee rimosso: {name}",
       "device.zigbee_group.remove_members": "rimosso dal gruppo Zigbee: {name}",
       "config_subentry.create": "aggiunto {subject}",
-      "config_subentry.reconfigure": "riconfigurato {subject}"
+      "config_subentry.reconfigure": "riconfigurato {subject}",
+      "config_subentry.rename": "rinominato {subject} in {title}"
     },
     "changes": {
       "added": "Aggiunto",
@@ -2565,7 +2568,8 @@
       "zwave_remove_failed": "Rimuovi un dispositivo Z-Wave guasto",
       "zwave_remove_failed.device": "Rimuovi il dispositivo Z-Wave guasto {label} dalla rete",
       "zwave_routes": "Ricostruisci i percorsi di un dispositivo Z-Wave",
-      "zwave_routes.device": "Ricostruisci i percorsi del dispositivo Z-Wave {label}"
+      "zwave_routes.device": "Ricostruisci i percorsi del dispositivo Z-Wave {label}",
+      "integration.subentry.rename": "Rinomina {subject} dell'integrazione {label}"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Puoi aggiungere altre autorizzazioni in seguito.",

@@ -448,7 +448,7 @@
       "healthLeave": "退出",
       "healthLeft": "此聊天已退出健康檢查。您的健康檢查存取仍在繼續。",
       "healthLeftCancelled": {
-        "one": "此聊天已退出健康檢查，並取消了它在等待的修復。您的健康檢查存取仍在繼續。",
+        "one": "此聊天已退出健康檢查，並取消了它在等待的 {count} 項修復。您的健康檢查存取仍在繼續。",
         "other": "此聊天已退出健康檢查，並取消了它在等待的 {count} 項修復。您的健康檢查存取仍在繼續。"
       },
       "healthEnded": "健康檢查存取已結束，因此此聊天已退出健康檢查。",
@@ -797,7 +797,9 @@
       "zwave_routes.body": "這將重建該 Z-Wave 裝置的路由。執行期間該裝置及其相鄰裝置會更繁忙。",
       "zwave_routes.device.body": "這將重建 {label} 的路由。執行期間它及其相鄰裝置會更繁忙。",
       "zwave_routes.device.title": "重建 Z-Wave 裝置 {label} 的路由",
-      "zwave_routes.title": "重建 Z-Wave 裝置的路由"
+      "zwave_routes.title": "重建 Z-Wave 裝置的路由",
+      "integration.subentry.rename.title": "重新命名整合 {label} 的 {subject}",
+      "integration.subentry.rename.body": "這將更改 Home Assistant 中的 {label} 整合。"
     },
     "approvals": {
       "approve": "核准",
@@ -1447,7 +1449,8 @@
       "zwave_remove_failed": "移除故障 Z-Wave 裝置",
       "zwave_remove_failed.device": "將故障 Z-Wave 裝置 {label} 從網路中移除",
       "zwave_routes": "重建 Z-Wave 裝置的路由",
-      "zwave_routes.device": "重建 Z-Wave 裝置 {label} 的路由"
+      "zwave_routes.device": "重建 Z-Wave 裝置 {label} 的路由",
+      "integration.subentry.rename": "重新命名整合 {label} 的 {subject}"
     },
     "inject": {
       "mesaProfile": "MESA 策略",
@@ -2571,7 +2574,8 @@
       "device.zigbee_group.delete": "已移除 Zigbee 群組：{name}",
       "device.zigbee_group.remove_members": "已從 Zigbee 群組移除：{name}",
       "config_subentry.create": "新增了 {subject}",
-      "config_subentry.reconfigure": "重新設定了 {subject}"
+      "config_subentry.reconfigure": "重新設定了 {subject}",
+      "config_subentry.rename": "將 {subject} 重新命名為 {title}"
     },
     "wizard": {
       "accessSub": "選擇 <code>light</code> 旁邊的三角形，打開燈光分組。其中列出您的燈光裝置；選擇裝置旁邊的三角形，即可查看它的實體。也可以在篩選框中輸入燈的名稱。然後在一個您可以親自驗證的燈上選擇 <strong>W</strong>，讓智慧體可以讀取並控制它。之後還可以新增更多權限。",

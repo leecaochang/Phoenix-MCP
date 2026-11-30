@@ -24,6 +24,7 @@ from ..const import (
     CAP_DENY, DOMAIN, INTEGRATION_LIST_DEFAULT_LIMIT, INTEGRATION_LIST_MAX_LIMIT, MESA_MODE_OFF,
 )
 from ..data import PhoenixData
+from ..helpers import content_hash
 from ..device_semantics import LiveDeviceSnapshot, device_entry_value, device_registry_snapshot
 from ..catalog_text import (
     diff_summary_fields as _summary, version_summary_fields as _version_summary,
@@ -65,6 +66,9 @@ _LOGGER = logging.getLogger(__name__)
 
 _CONFIG_ENTRY_CONTEXT_FINGERPRINT = "_config_entry_context_fingerprint"
 _CONFIG_ENTRY_METADATA_SNAPSHOT = "phoenix.config_entry.metadata.v1"
+_CONFIG_SUBENTRY_TITLE_SNAPSHOT = "phoenix.config_subentry.title.v1"
+# The reviewed subentry title, so an approved rename of a subentry renamed or removed since is refused.
+_SUBENTRY_TITLE_BINDING = "_subentry_title_binding"
 _CONFIG_ENTRY_DELETE_SNAPSHOT = "phoenix.config_entry.delete.v1"
 _CONFIG_ENTRY_RECONFIGURE_SNAPSHOT = "phoenix.config_entry.reconfigure.v1"
 _CONFIG_ENTRY_PRIVATE_IDENTITY_FINGERPRINT = "_config_entry_private_identity_fingerprint"
@@ -1194,6 +1198,11 @@ async def _execute_set_integration_enabled(
 
 
 def _set_integration_args_error(args: dict[str, Any]) -> str | None:
+    if "subentry_id" in args:
+        if not isinstance(args["subentry_id"], str) or not args["subentry_id"].strip():
+            return "subentry_id must be a non-empty string."
+        if set(args) & {"pref_disable_new_entities", "pref_disable_polling"} or "title" not in args:
+            return "With subentry_id, changes takes only title."
     provided = [
         field
         for field in ("title", "pref_disable_new_entities", "pref_disable_polling")
@@ -1211,7 +1220,33 @@ def _set_integration_args_error(args: dict[str, Any]) -> str | None:
     return None
 
 
-def _set_integration_changes(entry: Any, args: dict[str, Any]) -> dict[str, Any]:
+def _subentry_title_snapshot(subentry: Any) -> dict[str, Any]:
+    """A subentry's title for version restoration, with the subentry it belongs to."""
+    return {"snapshot_type": _CONFIG_SUBENTRY_TITLE_SNAPSHOT, "subentry_id": subentry.subentry_id,
+            "subentry_type": subentry.subentry_type, "title": subentry.title}
+
+
+def _subentry_binding(subentry: Any) -> str:
+    """Keyed, since a title can hold what a read scrubs."""
+    return content_hash([subentry.subentry_id, subentry.title])
+
+
+def _subentry_of(entry: Any, args: dict[str, Any]) -> Any | tuple[dict, str, str] | None:
+    """The subentry a rename names, None for an entry update, or the refusal for a missing one.
+
+    Write coverage of the whole entry reads every subentry, so any of them is one the key sees.
+    """
+    if "subentry_id" not in args:
+        return None
+    subentry = (getattr(entry, "subentries", None) or {}).get(args["subentry_id"].strip())
+    if subentry is None:
+        return _tool_error("Subentry not found."), "not_found", entry.entry_id
+    return subentry
+
+
+def _set_integration_changes(entry: Any, args: dict[str, Any], subentry: Any = None) -> dict[str, Any]:
+    if subentry is not None:
+        return {"title": args["title"]} if args["title"] != subentry.title else {}
     changes: dict[str, Any] = {}
     if "title" in args and args["title"] != entry.title:
         changes["title"] = args["title"]
@@ -1246,10 +1281,14 @@ async def _tool_set_integration(
     perm_error = _config_entry_write_error(entry_id, access_key, hass)
     if perm_error is not None:
         return perm_error
-    changes = _set_integration_changes(entry, args)
+    subentry = _subentry_of(entry, args)
+    if isinstance(subentry, tuple):
+        return subentry
+    changes = _set_integration_changes(entry, args, subentry)
     if not changes:
         return _tool_success(json.dumps({
             "entry_id": entry_id,
+            **({"subentry_id": subentry.subentry_id} if subentry is not None else {}),
             "changed": False,
         })), "allowed", f"integration:{entry_id}"
     actions = ["rename"] if "title" in changes else []
@@ -1265,6 +1304,7 @@ async def _tool_set_integration(
         request_id=request_id,
         client_ip=client_ip,
         diff=lambda decision: _build_diff_set_integration(args, access_key, hass, decision),
+        approval_bindings={_SUBENTRY_TITLE_BINDING: _subentry_binding(subentry)} if subentry is not None else None,
     )
     if blocked is not None:
         return blocked
@@ -1290,6 +1330,8 @@ async def _execute_set_integration(
         value_error = _set_integration_args_error(args)
         if value_error is not None:
             return _tool_error(value_error), "invalid_request", entry_id
+    if "subentry_id" in args:
+        return await _execute_rename_subentry(args, access_key, hass, data, entry, restoring)
     changes = _set_integration_changes(entry, args)
     if restoring and "disabled_by" in args:
         stored_disabled_by = args["disabled_by"]
@@ -1388,6 +1430,72 @@ async def _execute_set_integration(
         "reload_attempted": reload_attempted,
         "reload_succeeded": reload_succeeded,
         "requires_restart": reload_attempted and reload_succeeded is False,
+    }
+    if resolved.warnings:
+        _add_mesa_advisory(body, resolved.warnings)
+    return _tool_success(json.dumps(body, default=str)), "allowed", f"integration:{entry_id}"
+
+
+async def _execute_rename_subentry(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData, entry: Any, restoring: bool,
+) -> tuple[dict, str, str]:
+    """Rename one subentry under the entry rename's checks; refuses one changed since approval."""
+    entry_id = entry.entry_id
+    subentry = _subentry_of(entry, args)
+    if isinstance(subentry, tuple):
+        return subentry
+    if subentry is None:
+        return _tool_error("Subentry not found."), "not_found", entry_id
+    if restoring and (not isinstance(args.get("title"), str) or not args["title"].strip()):
+        return _tool_error("The stored title is not usable."), "invalid_request", entry_id
+    bound = args.get(_SUBENTRY_TITLE_BINDING)
+    if _approved_exec_ctx.get() and isinstance(bound, str) and bound != _subentry_binding(subentry):
+        return _tool_error(
+            "This subentry was renamed after the request was reviewed, so the approval no longer "
+            "applies. Ask again for its current title."
+        ), "denied", entry_id
+    changes = _set_integration_changes(entry, args, subentry)
+    if not changes:
+        return _tool_success(json.dumps({
+            "entry_id": entry_id, "subentry_id": subentry.subentry_id, "changed": False,
+        })), "allowed", f"integration:{entry_id}"
+    resolved = _config_entry_action_decision(
+        data, access_key, hass, entry, actions=["rename"], service_data={"title": changes["title"]},
+        session_id="set_integration_execute",
+    )
+    if isinstance(resolved, tuple):
+        return resolved
+    saved_fingerprint = args.get(_CONFIG_ENTRY_CONTEXT_FINGERPRINT)
+    approved_same = (
+        _approved_exec_ctx.get() and isinstance(saved_fingerprint, str) and saved_fingerprint == resolved.fingerprint
+    )
+    if _approved_exec_ctx.get() and isinstance(saved_fingerprint, str) and not approved_same:
+        return _config_entry_context_changed_error(entry_id, resolved)
+    if resolved.decision == "deny" or (resolved.decision == "confirm" and not (approved_same or restoring)):
+        return _config_entry_mesa_error(entry_id, resolved)
+
+    before = _subentry_title_snapshot(subentry)
+    try:
+        hass.config_entries.async_update_subentry(entry, subentry, title=changes["title"])
+    except Exception as exc:
+        _LOGGER.error("set_integration failed for %s: %s", entry_id, _scrub_log_text(str(exc)))
+        return _tool_error("Failed to update integration."), "denied", entry_id
+    updated = (getattr(hass.config_entries.async_get_entry(entry_id), "subentries", None) or {}).get(
+        subentry.subentry_id)
+    if updated is None:
+        return _tool_error("Subentry not found after update."), "denied", entry_id
+    after = _subentry_title_snapshot(updated)
+    await _record_version(
+        data, access_key, resource_type="config_entry", resource_id=entry_id, action="edit",
+        before=before, after=after, alias=redact_diagnostics(entry.title),
+        summary=_version_summary("config_subentry.rename", subject=redact_diagnostics(before["title"]),
+                                 title=redact_diagnostics(after["title"])),
+    )
+    body: dict[str, Any] = {
+        "entry_id": entry_id,
+        "subentry_id": updated.subentry_id,
+        "changed": before != after,
+        "updated": {"title": redact_diagnostics(updated.title)},
     }
     if resolved.warnings:
         _add_mesa_advisory(body, resolved.warnings)
@@ -2001,6 +2109,18 @@ async def _build_diff_set_integration(
         else entry_id
     )
     preview: dict[str, Any] = {}
+    subentry = _subentry_of(entry, args) if entry is not None else None
+    if subentry is not None and not isinstance(subentry, tuple):
+        preview["subentry"] = {"subentry_id": subentry.subentry_id, "subentry_type": subentry.subentry_type}
+        preview["title"] = {"before": redact_diagnostics(subentry.title), "after": redact_diagnostics(args["title"])}
+        if mesa_decision is not None:
+            preview["mesa"] = _config_entry_mesa_preview(mesa_decision, admin=True)
+        return {
+            "kind": "system_action",
+            **_summary("integration.subentry.rename", label=label, subject=redact_diagnostics(subentry.title)),
+            "target": {"type": "integration", "id": entry_id, "label": label},
+            "preview": preview,
+        }
     if entry is not None:
         for field in ("title", "pref_disable_new_entities", "pref_disable_polling"):
             if field in args:

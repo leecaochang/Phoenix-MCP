@@ -316,9 +316,9 @@ Phoenix 无法确定所属设备的文件（例如共享包或已删除的文件
 
 ## 集成、设备和系统 {#system}
 
-- {{label:caps.cap_integration_write.label}} 会启用、禁用、重新加载和移除集成，并移除设备。
-- {{label:caps.cap_integration_reconfigure.label}} 会更改集成的设置，也会添加或更改子条目（例如 AI 代理）并执行修复项的修复。
-- 子条目和修复始终等待你的批准。AI 代理子条目的设置决定它获得哪些工具。修复运行的是集成自身的代码。
+- {{label:caps.cap_integration_write.label}} 会重命名集成及其子条目（例如 AI 代理）。它还会启用和禁用集成、重新加载或移除集成，并移除设备。
+- {{label:caps.cap_integration_reconfigure.label}} 会更改集成的设置并执行修复项的修复，也会添加子条目（例如 AI 代理）并更改其设置。
+- 子条目设置和修复始终等待你的批准。AI 代理子条目的设置决定它获得哪些工具。修复运行的是集成自身的代码。
 - 有些修复和子条目包含由 Home Assistant 自行运行的步骤，例如迁移。Phoenix 最多等待该步骤 2 分钟。届时仍在运行的步骤会继续运行，Phoenix 会报告更改尚未完成。
 - Phoenix 无法运行需要打开登录页面的步骤，请在 Home Assistant 中完成该步骤。
 - 在请求进行更改之前，智能体可以打开重新配置、子条目或修复的第一个表单，无需你的批准。Phoenix 不会提交该表单。

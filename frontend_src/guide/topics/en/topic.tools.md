@@ -309,9 +309,9 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Integrations, devices, and the system {#system}
 
-- With {{label:caps.cap_integration_write.label}}, an agent can disable and enable integrations, reload or remove them, and remove devices.
-- {{label:caps.cap_integration_reconfigure.label}} changes an integration's settings. It also adds or changes subentries, such as an AI agent, and fixes repair issues.
-- Subentries and repair fixes always wait for your approval. The subentry settings of an AI agent decide which tools the agent gets, and a repair fix runs the integration's own code.
+- With {{label:caps.cap_integration_write.label}}, an agent can rename integrations and their subentries, such as an AI agent. It can also turn integrations on and off, reload or remove them, and remove devices.
+- {{label:caps.cap_integration_reconfigure.label}} changes an integration's settings and fixes its repair issues. It also adds subentries, such as an AI agent, and changes their settings.
+- Subentry settings and repair fixes always wait for your approval. The subentry settings of an AI agent decide which tools the agent gets, and a repair fix runs the integration's own code.
 - Some fixes and subentries include a step Home Assistant runs by itself, such as a migration. Phoenix waits up to 2 minutes for it. A step still running after that carries on, and Phoenix reports the change as unfinished.
 - Phoenix can't run a step that opens a sign-in page. Finish that step in Home Assistant.
 - Before it asks to make a change, an agent can open the first form of a reconfiguration, subentry, or fix without your approval. Phoenix doesn't submit the form.

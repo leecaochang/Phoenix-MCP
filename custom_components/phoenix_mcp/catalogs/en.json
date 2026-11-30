@@ -2373,7 +2373,7 @@
       "healthLeave": "Leave",
       "healthLeft": "This chat left the Health checkup. Your Health access keeps running.",
       "healthLeftCancelled": {
-        "one": "This chat left the Health checkup and cancelled the fix it was waiting on. Your Health access keeps running.",
+        "one": "This chat left the Health checkup and cancelled {count} fix it was waiting on. Your Health access keeps running.",
         "other": "This chat left the Health checkup and cancelled the {count} fixes it was waiting on. Your Health access keeps running."
       },
       "healthEnded": "Health access ended, so this chat left the Health checkup.",
@@ -2453,6 +2453,7 @@
       "integration.remove": "Remove integration {label}",
       "integration.subentry.create": "Add {subject} to integration {label}",
       "integration.subentry.reconfigure": "Reconfigure {subject} of integration {label}",
+      "integration.subentry.rename": "Rename {subject} of integration {label}",
       "integration.update": "Update integration {label}",
       "label.create": "Create label {name}",
       "label.delete": "Delete label {name}",
@@ -2537,6 +2538,7 @@
       "config_entry.removed": "integration removed",
       "config_subentry.create": "added {subject}",
       "config_subentry.reconfigure": "reconfigured {subject}",
+      "config_subentry.rename": "renamed {subject} to {title}",
       "device.changed": "changed: {fields}",
       "device.removed": "device registry entry removed",
       "device.zigbee_binding.bind": "bound Zigbee control to {target}",
@@ -2999,6 +3001,8 @@
       "integration.subentry.create.title": "Add {subject} to integration {label}",
       "integration.subentry.reconfigure.body": "Phoenix will change {subject} of {label} through Home Assistant's own flow, using the agent's values below. For an AI agent, these settings decide which Home Assistant tools and instructions it gets. Phoenix cannot roll this back.",
       "integration.subentry.reconfigure.title": "Reconfigure {subject} of integration {label}",
+      "integration.subentry.rename.body": "This will change the {label} integration in Home Assistant.",
+      "integration.subentry.rename.title": "Rename {subject} of integration {label}",
       "integration.update.body": "This will change the {label} integration in Home Assistant.",
       "integration.update.title": "Update integration {label}",
       "label.create.body": "This will apply the proposed configuration change.",

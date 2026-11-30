@@ -3592,16 +3592,18 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "name": "set_integration",
         "description": (
             "Update reversible config-entry metadata by entry_id: title, whether newly discovered entities "
-            "start disabled, and whether polling is disabled. Requires complete WRITE coverage of every owned "
-            "entity and device and may require one merged capability/MESA approval. No-op updates do not create "
-            "an approval or version."
+            "start disabled, and whether polling is disabled. With subentry_id, renames that subentry, such as "
+            "an AI conversation agent or AI Task entity, and changes takes only title. Requires complete WRITE "
+            "coverage of every owned entity and device and may require one merged capability/MESA approval. "
+            "No-op updates do not create an approval or version."
         ),
         "cap": "cap_integration_write",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "entry_id": {"type": "string", "description": "The config entry id (from list_integrations)."},
-                "changes": {"type": "object", "minProperties": 1, "description": "Reversible integration metadata to update.", "additionalProperties": False, "properties": {"title": {"type": "string", "minLength": 1, "description": "New entry title."}, "pref_disable_new_entities": {"type": "boolean", "description": "Whether newly discovered entities start disabled."}, "pref_disable_polling": {"type": "boolean", "description": "Whether polling is disabled."}}},
+                "subentry_id": {"type": "string", "minLength": 1, "description": "A subentry id from list_integrations' subentries, to rename that subentry instead of the entry."},
+                "changes": {"type": "object", "minProperties": 1, "description": "Reversible integration metadata to update.", "additionalProperties": False, "properties": {"title": {"type": "string", "minLength": 1, "description": "New entry title, or the subentry's title with subentry_id."}, "pref_disable_new_entities": {"type": "boolean", "description": "Whether newly discovered entities start disabled."}, "pref_disable_polling": {"type": "boolean", "description": "Whether polling is disabled."}}},
             },
             "required": ["entry_id", "changes"],
         },

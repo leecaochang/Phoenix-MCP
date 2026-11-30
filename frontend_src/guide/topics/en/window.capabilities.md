@@ -192,7 +192,7 @@ This capability also needs {{label:caps.cap_log_read.label}}. No persona allows 
 
 ### {{label:caps.cap_integration_write.label}} {#integration-write}
 
-Changes an integration's name and options, turns integrations on and off, reloads and removes them, and removes devices.
+Renames integrations and their subentries, such as an AI agent, and changes their options. It also turns integrations on and off, reloads and removes them, and removes devices.
 
 The key needs {{label:perms.letterGreen}} on everything an integration owns to change it, and on a device to remove it. Check each removal carefully. {{label:shell.tabChanges}} can restore a removed Template helper, but no other removal.
 
@@ -200,7 +200,7 @@ The key needs {{label:perms.letterGreen}} on everything an integration owns to c
 
 ### {{label:caps.cap_integration_reconfigure.label}} {#integration-reconfigure}
 
-Reconfigures an integration, adds or changes its subentries, such as an AI agent, and fixes its repair issues. Subentries and repair fixes always need your approval, even on {{label:caps.modeAllow}}.
+Reconfigures an integration and fixes its repair issues. It also adds subentries, such as an AI agent, and changes their settings. Subentry settings and repair fixes always need your approval, even on {{label:caps.modeAllow}}.
 
 {{tools:cap_integration_reconfigure}}
 
