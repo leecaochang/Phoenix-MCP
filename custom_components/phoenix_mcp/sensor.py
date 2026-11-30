@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import logging
 import math
+from collections.abc import Iterable
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
@@ -47,6 +48,60 @@ def _unique_id(access_key_id: str, sensor_type: str) -> str:
 def _device_name(access_key_name: str) -> str:
     """The device's display name. Sensors inherit it via has_entity_name."""
     return f"Phoenix MCP Access key: {access_key_name}"
+
+
+def _deleted_entity_store(entity_reg: er.EntityRegistry) -> Any | None:
+    """Core's mapping of deleted entities, or None before the registry loads or if Core moves it."""
+    store = getattr(entity_reg, "deleted_entities", None)
+    return store if isinstance(store, dict) else None
+
+
+def _deleted_device_store(device_reg: dr.DeviceRegistry) -> Any | None:
+    """Core's store of deleted devices, or None when this release keeps it elsewhere."""
+    # No public API drops a deleted record. Core names the store deleted_devices up to 2026.10
+    # and _deleted_devices from 2026.11; tests/test_core_behavior_copies.py checks both.
+    for name in ("_deleted_devices", "deleted_devices"):
+        store = getattr(device_reg, name, None)
+        if store is not None and callable(getattr(store, "pop", None)) and callable(getattr(store, "values", None)):
+            return store
+    return None
+
+
+@callback
+def _forget_deleted_records(hass: HomeAssistant, unique_ids: Iterable[str], device_ids: Iterable[str]) -> int:
+    """Drop the deleted registry records Core keeps for removed key sensors and devices.
+
+    Core keeps a deleted record for as long as its config entry exists, so every removed key would
+    leave seven records behind for good. A key's sensors never come back. Returns how many went.
+    """
+    entity_reg, device_reg = er.async_get(hass), dr.async_get(hass)
+    deleted = _deleted_entity_store(entity_reg)
+    entities = 0 if deleted is None else sum(deleted.pop(("sensor", DOMAIN, uid), None) is not None for uid in unique_ids)
+    store = _deleted_device_store(device_reg)
+    devices = 0 if store is None else sum(store.pop(device_id, None) is not None for device_id in device_ids)
+    if entities:
+        entity_reg.async_schedule_save()
+    if devices:
+        device_reg.async_schedule_save()
+    return entities + devices
+
+
+@callback
+def _forget_deleted_key_records(hass: HomeAssistant, active_key_ids: set[str]) -> int:
+    """Drop the deleted records of every key sensor and key device whose key no longer exists."""
+    keep = {_unique_id(key_id, sensor_type) for key_id in active_key_ids for sensor_type in _SENSOR_TYPES}
+    deleted = _deleted_entity_store(er.async_get(hass)) or {}
+    unique_ids = [uid for domain, platform, uid in deleted
+                  if domain == "sensor" and platform == DOMAIN and uid not in keep]
+    store = _deleted_device_store(dr.async_get(hass))
+    device_ids = [] if store is None else [
+        device.id for device in store.values()
+        if device.identifiers and all(ident[0] == DOMAIN for ident in device.identifiers)
+        and not any(ident[1] in active_key_ids for ident in device.identifiers)]
+    forgotten = _forget_deleted_records(hass, unique_ids, device_ids)
+    if forgotten:
+        _LOGGER.info("Dropped %d deleted registry records of removed access keys", forgotten)
+    return forgotten
 
 
 def _make_sensors(
@@ -205,6 +260,7 @@ async def async_setup_entry(
 
     access_keys = data.store.list_access_keys()
     _async_migrate_unique_ids(hass, access_keys)
+    _forget_deleted_key_records(hass, {access_key.id for access_key in access_keys})
 
     sensors: list[PhoenixAccessKeySensor] = []
     for access_key in access_keys:
@@ -306,6 +362,8 @@ async def async_remove_access_key_sensors(
                 entity_reg.async_remove(entity_id)
     if device_id:
         device_reg.async_remove_device(device_id)
+    _forget_deleted_records(hass, [sensor.unique_id for sensor in sensors if sensor.unique_id],
+                            [device_id] if device_id else [])
 
     if statistic_ids and DATA_INSTANCE in hass.data:
         # Recorder owns the queued database work after the entities stop writing.

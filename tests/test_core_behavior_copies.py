@@ -340,3 +340,37 @@ def test_dashboard_resource_types_are_cores_less_html() -> None:
     from homeassistant.components.lovelace.const import RESOURCE_TYPES
 
     assert set(RESOURCE_TYPES) - set(DASHBOARD_RESOURCE_TYPES) == {"html"}
+
+
+async def test_core_keeps_deleted_records_where_phoenix_drops_them(hass):
+    """Phoenix drops removed key sensors' deleted records straight from Core's stores (sensor.py).
+
+    No public API drops one, so this holds what that relies on: a removed entity of a live config
+    entry is kept un-orphaned in the entity registry's deleted_entities dict, keyed by domain,
+    platform and unique ID, and a removed device in the store _deleted_device_store finds, keyed by
+    device ID. A release that changes either, or starts purging these itself, fails here.
+    """
+    from homeassistant.helpers import device_registry as dr, entity_registry as er
+    from pytest_homeassistant.common import MockConfigEntry
+
+    from custom_components.phoenix_mcp.const import DOMAIN
+    from custom_components.phoenix_mcp.sensor import _deleted_device_store, _deleted_entity_store
+
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    devices, entities = dr.async_get(hass), er.async_get(hass)
+    device = devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, "tripwire-key")})
+    entity = entities.async_get_or_create("sensor", DOMAIN, "tripwire_uid", config_entry=entry, device_id=device.id)
+    entities.async_remove(entity.entity_id)
+    devices.async_remove_device(device.id)
+
+    deleted = _deleted_entity_store(entities)
+    assert isinstance(deleted, dict)
+    record = deleted[("sensor", DOMAIN, "tripwire_uid")]
+    assert record.orphaned_timestamp is None
+    store = _deleted_device_store(devices)
+    assert store is not None and store[device.id].identifiers == {(DOMAIN, "tripwire-key")}
+    assert store[device.id].orphaned_timestamp is None
+    entities.async_purge_expired_orphaned_entities()
+    devices.async_purge_expired_orphaned_devices()
+    assert ("sensor", DOMAIN, "tripwire_uid") in deleted and device.id in store

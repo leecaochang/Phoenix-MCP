@@ -302,9 +302,9 @@ async def test_setup_entry_registers_callback_and_adds_sensors(hass):
 
 
 @pytest.mark.asyncio
-async def test_setup_entry_no_access_keys_does_not_call_add_entities():
+async def test_setup_entry_no_access_keys_does_not_call_add_entities(hass):
     data = _make_data(access_keys=[])
-    hass = _make_hass(data)
+    hass.data[DOMAIN] = data
     entry = _make_entry()
     add_entities = MagicMock()
 
