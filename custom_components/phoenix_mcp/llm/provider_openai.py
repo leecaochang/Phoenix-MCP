@@ -14,7 +14,7 @@ from ..conversation_log import record_rejected_tool
 from ..catalog_text import LocalizedReason
 from .accounts import PROVIDER_DEFINITIONS, ProviderConfig
 from .base import (
-    _ArgumentText, _bounded_catalog, _CHAT_TIMEOUT, _created_map, _epoch, _error_body, _FINISH_FAILURES,
+    _ArgumentText, _bounded_catalog, _CHAT_TIMEOUT, _LOCAL_CHAT_TIMEOUT, SilentStreamError, _created_map, _epoch, _error_body, _FINISH_FAILURES,
     _GEMINI_BAD_KEY, _gemini_tool_slot, _http_failure, _http_failure_code, _IMAGE_PROBE_TIMEOUT,
     _invalid_tool_calls, _invalid_tools_error, _is_expired, _json_error_hint,
     _MISTRAL_RATE_LIMIT_HEADER_FIELDS, _model_result_text, _norm,
@@ -35,7 +35,7 @@ from ..provider_constants import (
     AGENT_CHAT_LOCAL_NATIVE_SERVER, AGENT_CHAT_LOCAL_REASONING_WIRE, AGENT_CHAT_LOCAL_SERVER_OWNERS,
     AGENT_CHAT_LOCAL_PROPS_PATH, AGENT_CHAT_LOCAL_THINKING_OFF_METHODS,
     AGENT_CHAT_EFFORT_LEVEL_ORDER, AGENT_CHAT_AZURE_API_PATH, AGENT_CHAT_AZURE_DEPLOYMENTS_PATH,
-    GEMINI_ROUTED_MODELS,
+    AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS, AGENT_CHAT_LOCAL_SERVER_KINDS, GEMINI_ROUTED_MODELS,
 )
 
 
@@ -1081,7 +1081,8 @@ class OpenAICompatProvider:
         try:
             for attempt in range(2):
                 async with session.post(self._chat_url(), headers=self._headers(), json=body,
-                                        timeout=_CHAT_TIMEOUT, allow_redirects=False) as resp:
+                                        timeout=_LOCAL_CHAT_TIMEOUT if self._local else _CHAT_TIMEOUT,
+                                        allow_redirects=False) as resp:
                     if resp.status != 200:
                         text = await _error_body(resp)
                         msg = _parse_provider_error(text)[0]
@@ -1114,10 +1115,18 @@ class OpenAICompatProvider:
                                 return
                         yield ev
                     return
+        except SilentStreamError as err:
+            yield _silent_stream_error(err.seconds)
         except SocketTimeoutError:
-            yield _silent_stream_error()
+            # aiohttp's own read bound: the session's, which is the first-data wait for a local server.
+            yield _silent_stream_error(AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS) if self._local else _silent_stream_error()
         except (ClientError, asyncio.TimeoutError):
             yield _norm(EV_ERROR, status=0, code="network", message="Provider connection failed.", retryable=True)
+
+    @property
+    def _local(self) -> bool:
+        """Whether a server the operator runs answers: it may start its reply late."""
+        return self.kind in AGENT_CHAT_LOCAL_SERVER_KINDS
 
     async def _loaded_context(self, session: ClientSession) -> int | None:
         """The context length a local Ollama server loaded this model with, or None.
@@ -1142,7 +1151,7 @@ class OpenAICompatProvider:
     @_total_provider_response
     async def _parse(self, resp: Any, show_thinking: bool) -> AsyncIterator[dict]:
         stream = _ChatStream(self.definition.tool_stream == "gemini", self.kind)
-        async for line in _sse_lines(resp):
+        async for line in _sse_lines(resp, AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS if self._local else None):
             payload = _sse_payload(line)
             if not payload:
                 continue

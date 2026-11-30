@@ -102,6 +102,34 @@ REVIEW_EXPECTED_SECONDS = 240
 REVIEW_EXPECTED_LOCAL_SECONDS = 900
 
 
+async def serves_one_at_a_time(hass: HomeAssistant, instance_id: str) -> bool:
+    """Whether the account is a local server, which answers one request at a time."""
+    store = await _get_secret_store(hass)
+    return str((store.get(instance_id) or {}).get("kind") or "") in AGENT_CHAT_LOCAL_SERVER_KINDS
+
+
+async def review_calls(kind: str, calls: list[Callable[[], Awaitable[Any]]],
+                       stop_on: type[Exception] | None = None) -> list[Any]:
+    """Each call's result or exception, in order, as gather with return_exceptions gives them.
+
+    A local server's calls run one after another, and an exception of type stop_on ends that run.
+    Hosted providers get them together.
+    """
+    # Ollama and llama.cpp answer one request at a time by default: sent together, every call after
+    # the first sends nothing while it waits its turn, and the silence bound ends it.
+    if kind not in AGENT_CHAT_LOCAL_SERVER_KINDS:
+        return list(await asyncio.gather(*(call() for call in calls), return_exceptions=True))
+    results: list[Any] = []
+    for call in calls:
+        try:
+            results.append(await call())
+        except Exception as exc:  # gathered the same way: each caller judges its own failures
+            results.append(exc)
+            if stop_on is not None and isinstance(exc, stop_on):
+                break
+    return results
+
+
 async def first_review_seconds(hass: HomeAssistant, instance_id: str) -> float:
     """The first guess at a review's length for this account, before it has finished one."""
     store = await _get_secret_store(hass)

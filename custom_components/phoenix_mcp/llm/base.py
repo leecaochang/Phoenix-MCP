@@ -27,7 +27,7 @@ from ..provider_constants import (
     AGENT_CHAT_MAX_MODEL_ID_LENGTH, AGENT_CHAT_MAX_SSE_BUFFER_BYTES, AGENT_CHAT_MAX_STREAM_BYTES,
     AGENT_CHAT_MAX_TOOL_ARGUMENT_CHARS,
     AGENT_CHAT_PROVIDER_DETAIL_CHARS, AGENT_CHAT_PROVIDER_ERROR_BYTES,
-    AGENT_CHAT_STREAM_READ_TIMEOUT_SECONDS, AGENT_CHAT_TOOL_LOADING_DEFAULT, AGENT_CHAT_TOOL_LOADING_MODES,
+    AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS, AGENT_CHAT_STREAM_READ_TIMEOUT_SECONDS, AGENT_CHAT_TOOL_LOADING_DEFAULT, AGENT_CHAT_TOOL_LOADING_MODES,
     AGENT_CHAT_TOOL_SEARCH_BLOCKS,
 )
 from ..tool_loading import ToolLoader, ToolSearch
@@ -154,6 +154,12 @@ def _created_map(rows: Any) -> dict[str, float]:
 _CHAT_TIMEOUT = ClientTimeout(
     total=None, connect=8, sock_connect=8,
     sock_read=AGENT_CHAT_STREAM_READ_TIMEOUT_SECONDS,
+)
+# A local server's: its reply may start late (AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS), and _sse_lines
+# applies the usual read bound once the first bytes arrive.
+_LOCAL_CHAT_TIMEOUT = ClientTimeout(
+    total=None, connect=8, sock_connect=8,
+    sock_read=AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS,
 )
 # A transient connection failure (e.g. a DNS blip) before any content is streamed
 # is retried with this backoff until the total window elapses, then surfaced.
@@ -622,12 +628,41 @@ async def _error_body(resp: Any) -> str:
     return bytes(raw[:AGENT_CHAT_PROVIDER_ERROR_BYTES]).decode("utf-8", errors="replace")
 
 
-async def _sse_lines(resp: Any) -> AsyncIterator[str]:
+class SilentStreamError(SocketTimeoutError):
+    """A stream that sent nothing for `seconds`."""
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__("Provider stream sent no data within the read bound.")
+        self.seconds = seconds
+
+
+async def _stream_chunks(resp: Any, first_read_seconds: float | None) -> AsyncIterator[bytes]:
+    """A response's chunks; with first_read_seconds, the wait for the first one is that long."""
+    if first_read_seconds is None:
+        async for chunk in resp.content.iter_chunked(2048):
+            yield chunk
+        return
+    chunks = resp.content.iter_chunked(2048).__aiter__()
+    bound = first_read_seconds
+    while True:
+        try:
+            async with asyncio.timeout(bound):
+                chunk = await anext(chunks)
+        except StopAsyncIteration:
+            return
+        except TimeoutError as err:
+            raise SilentStreamError(bound) from err
+        bound = AGENT_CHAT_STREAM_READ_TIMEOUT_SECONDS
+        yield chunk
+
+
+async def _sse_lines(resp: Any, first_read_seconds: float | None = None) -> AsyncIterator[str]:
     """Yield decoded lines from a streaming HTTP response, buffering split frames.
 
     Exceeding the between-newline or the whole-response byte cap raises ClientError, and a stream
     that has sent data and then only comment lines for the read bound raises SocketTimeoutError, as
     a silent one does; each provider's stream_turn turns either into a clean chat error.
+    first_read_seconds lets the first bytes take longer than the read bound, for a local server.
     """
     # Both caps bound memory only. One stops a stream that never sends a newline; the other stops
     # unlimited small frames. Parsing time stays linear because every parser accumulates fragments
@@ -641,7 +676,7 @@ async def _sse_lines(resp: Any) -> AsyncIterator[str]:
     clock = asyncio.get_running_loop().time
     last_data = clock()
     seen_data = False
-    async for chunk in resp.content.iter_chunked(2048):
+    async for chunk in _stream_chunks(resp, first_read_seconds):
         total += len(chunk)
         if total > AGENT_CHAT_MAX_STREAM_BYTES:
             raise ClientError("Provider stream exceeded the maximum total size.")
@@ -1093,9 +1128,9 @@ def _merged_results(slots: list[dict | None], dispatched: list[dict]) -> list[di
     return [slot if slot is not None else next(remaining) for slot in slots]
 
 
-def _silent_stream_error() -> dict:
+def _silent_stream_error(seconds: float = AGENT_CHAT_STREAM_READ_TIMEOUT_SECONDS) -> dict:
     """The provider connected but sent nothing within the read bound: stalled, not unreachable."""
-    seconds = AGENT_CHAT_STREAM_READ_TIMEOUT_SECONDS
+    seconds = int(seconds)
     return _norm(EV_ERROR, status=0, code="provider_silent", retryable=True,
                  message=f"The provider sent nothing for {seconds}s, so the request was stopped.",
                  message_params={"seconds": seconds})

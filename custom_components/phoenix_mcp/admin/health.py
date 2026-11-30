@@ -25,7 +25,7 @@ from ..health.battery import estimate_battery
 from ..health.control import judge_control
 from ..health.geo import locate
 from ..health.manager import HealthGrantError, HealthManager
-from ..health.model import HealthModelError, chat_accounts, first_review_seconds, health_model
+from ..health.model import HealthModelError, chat_accounts, first_review_seconds, health_model, serves_one_at_a_time
 from ..health.language import scan_language
 from ..health.report import build_report
 from ..health.sections import _statistic_points
@@ -222,14 +222,20 @@ class PhoenixAdminHealthScanView(PhoenixView):
                     _LOGGER.warning("Health control review failed", exc_info=True)
                 return view
 
-            controlled = asyncio.ensure_future(control())
-            try:
+            if await serves_one_at_a_time(hass, instance_id):
+                # A local server answers one request at a time, so the control review waits its turn.
                 await triage(hass, data, key, instance_id, model, scan, call_ended)
-            except BaseException:
-                controlled.cancel()
-                raise
-            review(REVIEW_TRIAGE)
-            view = await controlled
+                review(REVIEW_TRIAGE)
+                view = await control()
+            else:
+                controlled = asyncio.ensure_future(control())
+                try:
+                    await triage(hass, data, key, instance_id, model, scan, call_ended)
+                except BaseException:
+                    controlled.cancel()
+                    raise
+                review(REVIEW_TRIAGE)
+                view = await controlled
             scan.pop("control_candidates", None)
             scan.setdefault("findings", []).extend(view["findings"])
             if "control_review" in view:

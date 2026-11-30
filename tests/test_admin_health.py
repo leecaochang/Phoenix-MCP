@@ -6,6 +6,7 @@ The usual sign-in places are listed per user and forgotten one address, one user
 
 from __future__ import annotations
 
+import asyncio
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -270,3 +271,40 @@ async def test_the_control_review_runs_alongside_the_findings_review_and_joins_a
     assert [f["ref"] for f in scan["findings"]] == ["hf_a", "hf_control"]
     assert scan["control_review"] == {"model": "m", "judged": 1} and "control_candidates" not in scan
     assert scan["language"] == "zh-Hans"
+
+
+async def test_on_a_local_server_the_control_review_waits_for_the_findings_review(hass, health):
+    """A local server answers one request at a time, so the two reviews take turns instead of competing."""
+    manager = health.health
+    order: list[str] = []
+
+    async def triage(_hass, _data, _key, _instance, _model, scan, _ended):
+        order.append("triage start")
+        await asyncio.sleep(0.02)
+        order.append("triage end")
+
+    async def judge_control(_hass, _data, _key, _instance, _model, scan):
+        order.append("control")
+        scan.pop("control_candidates", None)
+        scan["findings"].append({"ref": "hf_control"})
+
+    judges = []
+
+    async def async_scan(_user_id, judge):
+        judges.append(judge)
+        return {"status": "running"}
+
+    with patch.object(manager, "grant_for", return_value=object()), \
+            patch.object(manager, "async_scan", async_scan), \
+            patch.object(admin_health, "health_model", AsyncMock(return_value=("acct", None))), \
+            patch.object(admin_health, "first_review_seconds", AsyncMock(return_value=60)), \
+            patch.object(admin_health, "serves_one_at_a_time", AsyncMock(return_value=True)), \
+            patch.object(admin_health, "triage", triage), \
+            patch.object(admin_health, "judge_control", judge_control), \
+            patch.object(admin_health, "summarize", AsyncMock(return_value=None)):
+        response = await _view(PhoenixAdminHealthScanView, hass).post(make_admin_request(body=b"{}"))
+        assert response.status == 200
+        scan = {"findings": [{"ref": "hf_a"}], "control_candidates": [{"x": 1}], "coverage": {}}
+        await judges[0](scan)
+    assert order == ["triage start", "triage end", "control"]
+    assert [f["ref"] for f in scan["findings"]] == ["hf_a", "hf_control"]

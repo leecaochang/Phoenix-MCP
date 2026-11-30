@@ -11,7 +11,7 @@ per language, until the next scan.
 
 from __future__ import annotations
 
-import asyncio
+from functools import partial
 from collections import Counter
 from collections.abc import Callable
 import json
@@ -31,7 +31,7 @@ from ..llm.accounts import _get_secret_store
 from ..llm.factory import build_provider
 from ..locales import canonical_language
 from .language import LANGUAGE_NAMES
-from .model import review_turn, stop_on_failure
+from .model import review_calls, review_turn, stop_on_failure
 from .triage import _json_object, _reason
 
 _LOGGER = logging.getLogger(__name__)
@@ -164,7 +164,7 @@ async def translate_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey, in
                 kept[source] = translated
         return kept
 
-    answers = await asyncio.gather(*(one(part) for part in parts), return_exceptions=True)
+    answers = await review_calls(cfg.kind, [partial(one, part) for part in parts])
     stopped = next((answer for answer in answers if isinstance(answer, BaseException)
                     and not isinstance(answer, Exception)), None)
     if stopped is not None:

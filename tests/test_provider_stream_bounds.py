@@ -359,3 +359,73 @@ async def test_a_local_ollama_account_stays_local_after_cloud_models_are_pulled(
     model = store.resolve("acct").model
     assert model not in {"gpt-oss:120b-cloud", "house-model"}
     assert model == ("llama3.1:8b" if not stored else "qwen3:14b")
+
+
+class _LateServer:
+    """A local server that sends its first bytes late (reading a prompt, or serving another client)."""
+
+    def __init__(self, first_delay: float, later_gap: float = 0.0) -> None:
+        self.first_delay, self.later_gap = first_delay, later_gap
+
+    async def iter_chunked(self, _size: int):
+        await asyncio.sleep(self.first_delay)
+        yield ("data: " + json.dumps({"choices": [{"delta": {"content": "Hi."}, "finish_reason": None}]}) + "\n\n").encode()
+        await asyncio.sleep(self.later_gap)
+        yield ("data: " + json.dumps({"choices": [{"delta": {}, "finish_reason": "stop"}]}) + "\n\ndata: [DONE]\n\n").encode()
+
+
+class _RecordingSession(_Session):
+    def post(self, *args, **kwargs):
+        self.timeout = kwargs.get("timeout")
+        return super().post(*args, **kwargs)
+
+
+async def test_a_local_server_may_send_its_first_bytes_late():
+    resp = _Resp(b"")
+    resp.content = _LateServer(first_delay=0.3)
+    with patch.object(llm_base, "AGENT_CHAT_STREAM_READ_TIMEOUT_SECONDS", 0.1):
+        async with asyncio.timeout(5):
+            lines = [line async for line in llm_base._sse_lines(resp, first_read_seconds=1.0)]
+    assert any("Hi." in line for line in lines)
+
+
+@pytest.mark.parametrize(("first_delay", "later_gap", "bound"), [(0.15, 0.3, 0.1), (0.4, 0.0, 0.2)])
+async def test_a_local_server_still_goes_silent_on_its_bound(first_delay, later_gap, bound):
+    """A stall after the first bytes ends at the usual read bound; one before them at the longer one."""
+    resp = _Resp(b"")
+    resp.content = _LateServer(first_delay=first_delay, later_gap=later_gap)
+    with patch.object(llm_base, "AGENT_CHAT_STREAM_READ_TIMEOUT_SECONDS", 0.1):
+        with pytest.raises(llm_base.SilentStreamError) as raised:
+            async with asyncio.timeout(5):
+                async for _line in llm_base._sse_lines(resp, first_read_seconds=0.2):
+                    pass
+    assert raised.value.seconds == bound
+
+
+@pytest.mark.parametrize(("kind", "local"), [("local_openai", True), ("ollama_cloud", False), ("openrouter", False)])
+async def test_only_a_local_server_gets_the_longer_wait_for_its_first_bytes(kind, local):
+    provider = OpenAICompatProvider(ProviderConfig(kind=kind, model="m", base_url="https://h/v1", api_key="k"))
+    session = _RecordingSession(_LateServer(first_delay=0.3))
+    with patch.object(llm_base, "AGENT_CHAT_STREAM_READ_TIMEOUT_SECONDS", 0.1), \
+            patch("custom_components.phoenix_mcp.llm.provider_openai.AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS", 1.0):
+        async with asyncio.timeout(5):
+            events = [e async for e in provider.stream_turn(session, system_prompt="s", messages=[], tools=[], options={})]
+    assert session.timeout is (llm_base._LOCAL_CHAT_TIMEOUT if local else llm_base._CHAT_TIMEOUT)
+    if local:
+        assert events[-1]["type"] == llm_base.EV_DONE
+    else:
+        # The fake has no socket bound of its own: a hosted stream here is cut only by aiohttp's,
+        # which _CHAT_TIMEOUT keeps at the usual read bound.
+        assert llm_base._CHAT_TIMEOUT.sock_read == provider_constants.AGENT_CHAT_STREAM_READ_TIMEOUT_SECONDS
+    assert llm_base._LOCAL_CHAT_TIMEOUT.sock_read == provider_constants.AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS
+
+
+async def test_a_local_server_silent_before_its_first_bytes_says_how_long_it_waited():
+    provider = OpenAICompatProvider(ProviderConfig(kind="local_openai", model="m", base_url="https://h/v1", api_key="k"))
+    with patch.object(llm_base, "AGENT_CHAT_STREAM_READ_TIMEOUT_SECONDS", 0.1), \
+            patch("custom_components.phoenix_mcp.llm.provider_openai.AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS", 1):
+        async with asyncio.timeout(5):
+            events = [e async for e in provider.stream_turn(_Session(_LateServer(first_delay=1.5)), system_prompt="s",
+                                                            messages=[], tools=[], options={})]
+    assert events[-1]["code"] == "provider_silent"
+    assert events[-1]["message_params"] == {"seconds": 1}

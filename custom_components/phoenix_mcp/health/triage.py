@@ -14,6 +14,7 @@ must be the requested JSON, and findings about MESA Prohibited objects are never
 
 from __future__ import annotations
 
+from functools import partial
 import asyncio
 from collections.abc import Callable
 import json
@@ -40,7 +41,7 @@ from ..routing.decision_provider import DecisionProvider, _evaluate_guarded
 from ..routing.decision_types import confident_choice
 from .findings import model_params
 from .language import write_in
-from .model import HealthModelError, decision_guard, review_turn, stop_on_failure
+from .model import HealthModelError, decision_guard, review_calls, review_turn, stop_on_failure
 from .store import SECURITY_SECTIONS
 
 _LOGGER = logging.getLogger(__name__)
@@ -560,7 +561,8 @@ async def triage_with_model(hass: HomeAssistant, data: Any, key: HealthGrantKey,
         stop_on_failure(turn)
         return parse_triage(turn.text or "", ids)
 
-    answers = await asyncio.gather(*(judge(payload, ids) for payload, ids in batches), return_exceptions=True)
+    answers = await review_calls(cfg.kind, [partial(judge, payload, ids) for payload, ids in batches],
+                                 stop_on=HealthModelError)
     # A provider failure in any call stops the scan; a judged half would read as a whole review.
     stopped = next((answer for answer in answers if isinstance(answer, HealthModelError)), None)
     if stopped is not None:

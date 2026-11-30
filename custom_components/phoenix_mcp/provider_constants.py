@@ -400,6 +400,10 @@ AGENT_CHAT_MAX_TURN_OUTPUT_BYTES = 48 * 1024 * 1024
 # unbounded (a long agentic turn streams for minutes), but a provider that stops
 # sending must not hang the turn forever.
 AGENT_CHAT_STREAM_READ_TIMEOUT_SECONDS = 180
+# How long a local server may take to send its first bytes. Before them it may be reading a long
+# prompt on modest hardware or serving another client, since Ollama and llama.cpp answer one request
+# at a time. Once data flows, the bound above applies.
+AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS = 900
 # The longest one Voice or AI Task model call may take, however steadily the
 # provider keeps sending. Nobody can cancel those turns, so a provider that
 # trickles data forever must not hold an automation or a speaker indefinitely.
