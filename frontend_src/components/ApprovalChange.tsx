@@ -9,7 +9,8 @@ import React, { useEffect, useState } from "react";
 import type { ApprovalRecord } from "../types";
 import { BeforeAfter, RemovedPane } from "./DiffView";
 import { collectPreviewViews, DashboardPreview, SegmentedToggle, singleCardPreviewConfig, useHuiCardReady, wrapCardPreviewConfig } from "./DashboardPreview";
-import { ActionPreview, MesaPreviewBlock } from "./ActionPreview";
+import { ActionPreview, MesaFold } from "./ActionPreview";
+import { DetailFacts } from "./DetailParts";
 import { approvalListTitle, diffSummary } from "../utils/approval_text";
 import { ENERGY_SOURCE_LABEL_KEYS } from "../utils/approval_summary";
 import { t } from "../i18n";
@@ -276,18 +277,12 @@ function ServicePreview({ preview }: { preview: Record<string, unknown> }) {
   const updateNotes = Array.isArray(preview.update_notes) ? preview.update_notes as UpdateNotes[] : [];
   const hidden = todoRemoval ? ["mesa", "todo_items", "warning", "update_notes"] : ["mesa", "update_notes"];
   return (
-    <div>
-      <div className="approval-detail-meta">
-        {Object.entries(preview).filter(([k]) => !hidden.includes(k)).map(([k, v]) => (
-          <React.Fragment key={k}>
-            <span className="stat-label">{k}</span>
-            <span><code>{renderPreviewValue(v)}</code></span>
-          </React.Fragment>
-        ))}
-      </div>
+    <div className="phx-service-preview">
+      <DetailFacts facts={Object.entries(preview).filter(([k]) => !hidden.includes(k))
+        .map(([k, v]) => ({ key: k, label: k, value: <code>{renderPreviewValue(v)}</code> }))} />
       {todoRemoval && <TodoRemovalBlock items={Array.isArray(preview.todo_items) ? preview.todo_items as TodoReviewItem[] : []} />}
       {updateNotes.length > 0 && <UpdateNotesBlock rows={updateNotes} />}
-      {mesa && <MesaPreviewBlock mesa={mesa} />}
+      {mesa && <MesaFold mesa={mesa} />}
     </div>
   );
 }

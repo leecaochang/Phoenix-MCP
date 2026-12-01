@@ -10,7 +10,8 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 import { readSticky, writeSticky } from "../utils/stickySelection";
 import type { AuditEntry, ConversationSummary } from "../types";
 import { AuditEntryDetail, auditEntryKey } from "../components/AuditEntry";
-import { ConversationDetail, EntryDetail, SignalIcon, label, outcomeIcon, outcomeSignal, rowStatus } from "../components/ConversationRecord";
+import { ConversationDetail, EntryDetail, label, outcomeIcon, outcomeSignal, rowStatus } from "../components/ConversationRecord";
+import { DetailBar, StatusBlock } from "../components/DetailParts";
 import { localeDateTime, localeNumber, t, tn } from "../i18n";
 import { ActionButton } from "../ui/ActionButton";
 
@@ -153,28 +154,25 @@ export function useLogSelection(): LogSelection | null {
   return selection;
 }
 
+/**
+ * A conversation's name and status block, as Finding Details opens a finding: what was asked, then the
+ * outcome and when, with how many turns, tool calls and changes it holds under them.
+ */
 function ConversationHeading({ entry }: { entry: ConversationSummary }) {
   const status = rowStatus(entry);
-  const signal = outcomeSignal(status);
   const title = entry.excerpt || (entry.prompt_attachments ? t("conversations.attachmentPrompt") : entry.first_tool)
     || t(entry.coverage === "tool_exchange" ? "conversations.toolExchange" : "conversations.promptUnavailable");
+  const counts = [entry.turns ? t("conversations.turns", { count: localeNumber(entry.turns.length) }) : "",
+    entry.tool_count > 0 ? tn("conversations.toolCount", entry.tool_count) : "",
+    entry.change_count ? tn("conversations.changeCount", entry.change_count) : "",
+    entry.tool_count > 0 ? t("conversations.execution", { outcome: label("outcome", entry.execution_status) }) : ""].filter(Boolean);
   return (
-    <div className="phx-log-record-head">
-      <div>
-        <h4>{title}</h4>
-        <p className="conversation-secondary">
-          {label("source", entry.source)} · {localeDateTime(entry.latest_at ?? entry.started_at)}
-          {entry.turns ? ` · ${t("conversations.turns", { count: localeNumber(entry.turns.length) })}` : ""}
-        </p>
-        {entry.tool_count > 0 && (
-          <p className="conversation-secondary">
-            {[tn("conversations.toolCount", entry.tool_count), entry.change_count ? tn("conversations.changeCount", entry.change_count) : "",
-              t("conversations.execution", { outcome: label("outcome", entry.execution_status) })].filter(Boolean).join(" · ")}
-          </p>
-        )}
-      </div>
-      <span className={`phx-outcome conversation-signal-${signal}`}><SignalIcon name={outcomeIcon(status)} signal={signal} />{label("outcome", status)}</span>
-    </div>
+    <>
+      <h3 className="phx-detail-name">{title}</h3>
+      <StatusBlock tone={outcomeSignal(status)} icon={outcomeIcon(status)}
+        words={[label("outcome", status), localeDateTime(entry.latest_at ?? entry.started_at)]}
+        notes={counts.length ? [counts.join(" \u00b7 ")] : []} />
+    </>
   );
 }
 
@@ -183,15 +181,19 @@ export function LogDetailsContent() {
   const value = selection?.get() ?? null;
   if (!selection || !value) return <p className="phx-window-empty">{t("workspace.logDetailsEmpty")}</p>;
   const at = value.ordered.findIndex((e) => keyOf(value, e) === keyOf(value));
+  const nav = (
+    <div className="phx-log-details-nav" data-guide="window.logDetails#step">
+      <ActionButton icon="previous" label={t("workspace.previousRecord")} help="help.previousRecord" inactive={at <= 0} onClick={() => selection.step(-1)} className="btn btn-outline btn-sm" />
+      <ActionButton icon="next" label={t("workspace.nextRecord")} help="help.nextRecord" inactive={at < 0 || at >= value.ordered.length - 1} onClick={() => selection.step(1)} className="btn btn-outline btn-sm" />
+    </div>
+  );
+  // The top row names the log the record came from, and a conversation's source, as Finding Details names a category.
+  const head = value.kind === "audit"
+    ? <span role="heading" aria-level={3}>{t("audit.detailTitle")}</span>
+    : <><span role="heading" aria-level={3}>{t("conversations.conversation")}</span><span>{label("source", value.entry.source)}</span></>;
   return (
-    <div className="phx-log-details">
-      <div className="phx-log-details-bar">
-        <h3 className="audit-section-title">{value.kind === "audit" ? t("audit.detailTitle") : t("conversations.conversation")}</h3>
-        <div className="phx-log-details-nav" data-guide="window.logDetails#step">
-          <ActionButton icon="previous" label={t("workspace.previousRecord")} help="help.previousRecord" inactive={at <= 0} onClick={() => selection.step(-1)} className="btn btn-outline btn-sm" />
-          <ActionButton icon="next" label={t("workspace.nextRecord")} help="help.nextRecord" inactive={at < 0 || at >= value.ordered.length - 1} onClick={() => selection.step(1)} className="btn btn-outline btn-sm" />
-        </div>
-      </div>
+    <div className="phx-log-details phx-detail">
+      <DetailBar head={head} nav={nav} />
       {value.kind === "audit"
         ? <div className="log-group" data-guide="window.logDetails#audit-entry"><AuditEntryDetail key={auditEntryKey(value.entry)} entry={value.entry} accessKeyName={value.nameOf(value.entry)} /></div>
         : (

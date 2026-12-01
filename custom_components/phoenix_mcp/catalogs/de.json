@@ -62,9 +62,9 @@
       "filterFailed": "Fehlgeschlagen",
       "filterRejected": "Abgelehnt",
       "loadFailed": "Genehmigungen konnten nicht geladen werden.",
-      "mesaAllowed": "Ebenfalls erlaubt",
-      "mesaBlocked": "Blockiert",
-      "mesaConfirm": "MESA-Bestätigung",
+      "mesaAllowed": "Erlaubt",
+      "mesaBlocked": "Verboten",
+      "mesaConfirm": "Braucht Freigabe",
       "metaCapability": "Fähigkeit",
       "metaCreated": "Erstellt",
       "metaExpires": "Läuft ab",
@@ -165,7 +165,10 @@
       "planLeftOut": "Aus dem Gesundheitsplan ausgelassen.",
       "planSplitLabel": "Trennlinie zwischen Anfrage und Gesundheitsplan",
       "batchFailedEach": "Nicht ausgeführt: {count}. Erster Grund: {reason}",
-      "previewDevicesHeading": "Geräte ({count})"
+      "previewDevicesHeading": "Geräte ({count})",
+      "previewFieldRows": "Stündliche Zeilen",
+      "previewFieldHour": "Stunde",
+      "previewFieldSum": "Summe"
     },
     "inject": {
       "profileSet": "MESA-Profil für {key} festgelegt - zum Bearbeiten klicken",
@@ -3427,7 +3430,8 @@
       "healthAccessReopen": "Starte den Gesundheitszugriff erneut für eine Stunde, ohne neuen Scan.",
       "healthSplit": "Ziehe, um dem Text des Befunds oder seinen Nachweisen mehr Platz zu geben.",
       "healthScopeMore": "Zeigt die nächsten {count} Elemente dieser Liste.",
-      "clearText": "Lösche den Text in diesem Feld."
+      "clearText": "Lösche den Text in diesem Feld.",
+      "mesaVerdict": "Zeige, warum MESA diese Anfrage erlaubt, zurückhält oder blockiert."
     },
     "guide": {
       "title": "Leitfaden",

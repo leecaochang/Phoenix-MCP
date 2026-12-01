@@ -102,10 +102,10 @@
       "filterFailed": "Failed",
       "filterRejected": "Rejected",
       "loadFailed": "Failed to load approvals.",
-      "mesaAllowed": "Also allowed",
-      "mesaBlocked": "Blocked",
+      "mesaAllowed": "Permitted",
+      "mesaBlocked": "Prohibited",
       "reviewedActions": "Needs your review because it adds: {actions}",
-      "mesaConfirm": "MESA confirm",
+      "mesaConfirm": "Needs Approval",
       "metaCapability": "Capability",
       "metaCreated": "Created",
       "metaExpires": "Expires",
@@ -200,7 +200,10 @@
       "planLeftOut": "Left out of the Health plan.",
       "planSplitLabel": "Request and Health plan divider",
       "batchFailedEach": "Didn't apply: {count}. First reason: {reason}",
-      "previewDevicesHeading": "Devices ({count})"
+      "previewDevicesHeading": "Devices ({count})",
+      "previewFieldRows": "Hourly rows",
+      "previewFieldHour": "Hour",
+      "previewFieldSum": "Sum"
     },
     "caps": {
       "cap_config_read": {
@@ -1034,7 +1037,8 @@
       "healthCopyEntityId": "Copy this ID, to paste it elsewhere in Home Assistant.",
       "healthAddProvider": "Open AI Providers in Settings to add an account.",
       "healthAccessReopen": "Start Health access again for an hour, without a new scan.",
-      "clearText": "Erase the text in this box."
+      "clearText": "Erase the text in this box.",
+      "mesaVerdict": "Show why MESA permits, holds, or blocks this request."
     },
     "guide": {
       "title": "Guide",

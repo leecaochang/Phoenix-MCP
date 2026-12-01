@@ -1066,9 +1066,9 @@
       "filterFailed": "Misslyckad",
       "filterRejected": "Avvisade",
       "loadFailed": "Det gick inte att läsa in godkännanden.",
-      "mesaAllowed": "Även tillåtna",
-      "mesaBlocked": "Blockerade",
-      "mesaConfirm": "MESA-bekräftelse",
+      "mesaAllowed": "Tillåtet",
+      "mesaBlocked": "Förbjudet",
+      "mesaConfirm": "Kräver godkännande",
       "metaAccessKey": "Åtkomstnyckel",
       "metaCapability": "Funktion",
       "metaCreated": "Skapad",
@@ -1162,7 +1162,10 @@
       "planLeftOut": "Utelämnad ur hälsokontrollplanen.",
       "planSplitLabel": "Avdelare mellan begäran och hälsokontrollplan",
       "batchFailedEach": "Genomfördes inte: {count}. Första orsak: {reason}",
-      "previewDevicesHeading": "Enheter ({count})"
+      "previewDevicesHeading": "Enheter ({count})",
+      "previewFieldRows": "Timrader",
+      "previewFieldHour": "Timme",
+      "previewFieldSum": "Summa"
     },
     "attention": {
       "actionTitle": "Kontrollera en tidigare åtgärd",
@@ -3433,7 +3436,8 @@
       "healthAccessReopen": "Starta hälsoåtkomsten igen i en timme, utan en ny skanning.",
       "healthSplit": "Dra för att ge fyndets text eller dess underlag mer plats.",
       "healthScopeMore": "Visar nästa {count} objekt i listan.",
-      "clearText": "Radera texten i den här rutan."
+      "clearText": "Radera texten i den här rutan.",
+      "mesaVerdict": "Visa varför MESA tillåter, håller kvar eller blockerar den här begäran."
     },
     "guide": {
       "title": "Guide",

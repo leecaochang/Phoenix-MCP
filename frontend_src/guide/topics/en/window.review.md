@@ -1,11 +1,13 @@
 ---
-{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["diff", "compare", "decide"], "sectionKeywords": { "health-plan": ["plan", "Health Checkup", "several fixes", "switch", "divider"], "reject": ["reason", "deny request"], "change": ["before", "after", "preview", "code editor", "side by side", "used by", "relationships", "delete"] }, "covers": ["frontend_src/views/ApprovalsView.tsx", "frontend_src/components/ApprovalChange.tsx", "frontend_src/components/ActionPreview.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/approvals.py", "frontend_src/components/DashboardPreview.tsx", "frontend_src/utils/approval_reason.ts", "frontend_src/utils/approval_reason_draft.ts", "frontend_src/utils/approval_summary.ts", "frontend_src/utils/approval_text.ts", "frontend_src/utils.ts", "frontend_src/ui/split.tsx"] }
+{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["diff", "compare", "decide"], "sectionKeywords": { "health-plan": ["plan", "Health Checkup", "several fixes", "switch", "divider"], "reject": ["reason", "deny request"], "change": ["before", "after", "preview", "code editor", "side by side", "used by", "relationships", "delete"] }, "covers": ["frontend_src/views/ApprovalsView.tsx", "frontend_src/components/ApprovalChange.tsx", "frontend_src/components/ActionPreview.tsx", "frontend_src/components/DetailParts.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/approvals.py", "frontend_src/components/DashboardPreview.tsx", "frontend_src/utils/approval_reason.ts", "frontend_src/utils/approval_reason_draft.ts", "frontend_src/utils/approval_summary.ts", "frontend_src/utils/approval_text.ts", "frontend_src/utils.ts", "frontend_src/ui/split.tsx"] }
 ---
 See what the selected request would change, so you can decide. A decided request stays in {{label:workspace.review}}, with its outcome.
 
 ## Time left {#context}
 
-The line under the title shows the request's status, its access key, and for a pending request the time left before it expires. You can't approve an expired request. Only **{{label:approvals.reject}}** is available, and it closes the request as expired.
+The access key that asked is named above the title. The box under the title shows the request's status. For a pending request, it also shows the time left before the request expires and what approving does. Once decided, it says how the request ended.
+
+You can't approve an expired request. Only **{{label:approvals.reject}}** is available, and it closes the request as expired.
 
 ## {{label:approvals.approve}} {#approve}
 
@@ -39,6 +41,8 @@ How the change is shown depends on what the request does:
 - Deletes, renames, helpers, integrations, and other system actions: why the request needs your approval, what happens, what uses the item, and which Phoenix settings refer to it. Unfold **{{label:approvals.previewAllDetails}}** to see everything.
 - One registry change on many entities: each entity with its own before and after, and what MESA says about it. When you approve, Phoenix checks each entity again and skips any that no longer pass.
 - Removing to-do items: each item with its status, and a warning that removal is permanent.
+
+If MESA checked the request, its verdict sits under one collapsed line, such as **MESA: {{label:approvals.mesaAllowed}}**. Unfold the line to see why.
 
 Before a dashboard change reaches you, Phoenix tests its new templates. If one crashes, takes too long, or goes over a limit, the change never reaches you. The preview never draws a card that contains a Jinja template, and shows its configuration as text instead.
 

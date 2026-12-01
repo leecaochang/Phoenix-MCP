@@ -1,14 +1,15 @@
 /**
  * The review of a system action (a delete, a rename, a helper, an integration, a Zigbee
  * operation): why it needs approval, what happens, what uses the item and which Phoenix
- * settings name it, with the whole preview kept as YAML in a fold at the bottom.
+ * settings name it, then MESA's verdict and the whole preview as YAML, each in a fold, drawn
+ * with the parts Finding Details uses.
  */
 
-import React from "react";
 import { YamlView, toYaml } from "./YamlView";
 import { friendlyToolName } from "../utils";
-import { localeNumber } from "../i18n/format";
+import { localeDateTime, localeNumber } from "../i18n/format";
 import { t } from "../i18n";
+import { DetailFacts, DetailFold, DetailSection } from "./DetailParts";
 
 type Preview = Record<string, unknown>;
 
@@ -26,6 +27,24 @@ const FIELD_LABEL_KEYS: Record<string, string> = {
   enabled: "approvals.previewFieldEnabled",
   device: "perms.typeDevice",
   note: "approvals.previewFieldNote",
+  issue: "health.readingProblem",
+  rows: "approvals.previewFieldRows",
+  unit: "health.evidenceUnit",
+  unit_of_measurement: "health.evidenceUnit",
+  start_time: "approvals.previewFieldHour",
+  sum: "approvals.previewFieldSum",
+};
+
+/** Field values stored as a slug, said as the reader reads them: a statistic's problem as Health names it. */
+const VALUE_LABEL_KEYS: Record<string, Record<string, string>> = {
+  issue: {
+    entity_not_recorded: "health.problemStatisticNotRecorded",
+    entity_no_longer_recorded: "health.problemStatisticNoLongerRecorded",
+    no_state: "health.problemStatisticNoState",
+    state_class_removed: "health.problemStatisticStateClassRemoved",
+    units_changed: "health.problemStatisticUnitsChanged",
+    mean_type_changed: "health.problemStatisticMeanTypeChanged",
+  },
 };
 
 /** Consumer kinds in the order they are listed, each with its heading and count. */
@@ -50,11 +69,15 @@ const ROLE_LABEL_KEYS: Record<string, string> = {
   card: "approvals.previewRoleCard",
 };
 
+/** MESA's verdict on a request, in the words the MESA fold's heading uses. */
 const DECISION_LABEL_KEYS: Record<string, string> = {
-  allow: "caps.modeAllow",
-  confirm: "mesa.modeConfirm",
-  deny: "caps.modeDeny",
+  allow: "approvals.mesaAllowed",
+  confirm: "approvals.mesaConfirm",
+  deny: "approvals.mesaBlocked",
 };
+
+/** The strictest verdict among several: one entity held or blocked holds or blocks the request. */
+const DECISION_ORDER = ["allow", "confirm", "deny"];
 
 /** Dashboard path segments that name a place a reader can find; other keys are skipped. */
 const PATH_LABEL_KEYS: Record<string, string> = {
@@ -176,10 +199,8 @@ function UsedBy({ relationships }: { relationships: Record<string, unknown> }) {
   const groups: Array<[string, string | undefined]> = [...CONSUMER_KINDS, ...others.map((kind): [string, undefined] => [kind, undefined])];
   const count = typeof relationships.consumer_count === "number" ? relationships.consumer_count : consumers.length;
   return (
-    <section className="action-preview-section">
-      <h4 className="action-preview-heading">
-        {consumers.length ? t("approvals.previewUsedByCount", { count: localeNumber(count) }) : t("approvals.previewUsedByHeading")}
-      </h4>
+    <DetailSection icon="automation" className="action-preview-section"
+      label={consumers.length ? t("approvals.previewUsedByCount", { count: localeNumber(count) }) : t("approvals.previewUsedByHeading")}>
       {consumers.length === 0 && searched.length > 0 && <p className="action-preview-text">{t("approvals.previewNothingUses")}</p>}
       {groups.map(([kind, key]) => {
         const members = consumers.filter((c) => String(c.kind ?? "") === kind);
@@ -190,7 +211,7 @@ function UsedBy({ relationships }: { relationships: Record<string, unknown> }) {
           {[...new Set(notChecked)].map((reason) => <li key={reason}>{t("approvals.previewNotChecked", { reason })}</li>)}
         </ul>
       )}
-    </section>
+    </DetailSection>
   );
 }
 
@@ -212,49 +233,66 @@ function phoenixReferenceText(ref: Record<string, unknown>): string {
   }
 }
 
-/** The registry shapes of a MESA verdict (one decision, or one per entity) as rows. */
-function mesaRows(mesa: unknown): Array<{ key: string; label: string; value: string }> {
+/** One decision of a registry-shaped MESA verdict: its entity or device, if it names one, the decision and its reason. */
+type MesaDecision = { entity: string; decision: string; reason: string };
+
+/** The registry shapes of a MESA verdict (one decision, or one per entity) as decisions. */
+function mesaDecisions(mesa: unknown): MesaDecision[] {
   const items = Array.isArray(mesa) ? mesa.filter(isRecord) : isRecord(mesa) ? [mesa] : [];
-  return items.flatMap((item, index) => {
-    const decision = decisionLabel(item.decision);
-    if (!decision) return [];
+  return items.flatMap((item) => {
+    if (typeof item.decision !== "string" || !DECISION_LABEL_KEYS[item.decision]) return [];
     const reason = typeof item.reason === "string" && item.reason ? item.reason : "";
     const entity = typeof item.entity_id === "string" ? item.entity_id : typeof item.device_id === "string" ? item.device_id : "";
-    const value = reason ? t("common.labelValue", { label: decision, value: reason }) : decision;
-    return [{ key: `mesa-${index}`, label: t("audit.rowMesa"), value: entity ? t("common.labelValue", { label: entity, value }) : value }];
+    return [{ entity, decision: item.decision, reason }];
   });
 }
 
-/** The service-call shape, which MesaPreviewBlock already draws. */
+/** The service-call shape, which lists the entities MESA holds, allows and blocks. */
 function isServiceMesa(mesa: unknown): mesa is Record<string, unknown> {
   return isRecord(mesa) && ("confirm_entities" in mesa || "allowed_entities" in mesa || "blocked" in mesa);
 }
 
-export function MesaPreviewBlock({ mesa }: { mesa: Record<string, unknown> }) {
-  const confirm = (mesa.confirm_entities as string[]) ?? [];
-  const allowed = (mesa.allowed_entities as string[]) ?? [];
-  const blocked = (mesa.blocked as Array<{ entity_id: string; rule: string }>) ?? [];
-  const warnings = (mesa.warnings as string[]) ?? [];
+/**
+ * MESA's verdict folded under one line, "MESA: Permitted", with why inside: the entities it holds, allows or
+ * blocks, each decision's reason and MESA's warnings. A reason that only restates a permit is left out when a
+ * warning says more.
+ */
+export function MesaFold({ mesa }: { mesa: unknown }) {
+  const service = isServiceMesa(mesa) ? mesa : null;
+  const decisions = service ? [] : mesaDecisions(mesa);
+  const record = !service && isRecord(mesa) ? mesa : null;
+  const notes = service ? strings(service.warnings)
+    : record ? [...strings(record.warnings), ...(typeof record.note === "string" && record.note ? [record.note] : [])] : [];
+  const confirm = service ? strings(service.confirm_entities) : [];
+  const allowed = service ? strings(service.allowed_entities) : [];
+  const blocked = service && Array.isArray(service.blocked) ? service.blocked.filter(isRecord) : [];
+  const verdicts = service
+    ? [blocked.length ? "deny" : confirm.length ? "confirm" : "allow"]
+    : decisions.map((d) => d.decision);
+  if (!verdicts.length && !notes.length) return null;
+  const worst = verdicts.reduce((most, d) => (DECISION_ORDER.indexOf(d) > DECISION_ORDER.indexOf(most) ? d : most), "allow");
+  const none = t("common.none");
+  const list = (items: string[]) => (items.length ? items.join(t("common.listSeparator")) : none);
+  // One decision says its reason alone, as the heading already gives the verdict; several each name their entity.
+  const lines = decisions
+    .filter((d) => d.reason && !(d.decision === "allow" && notes.length))
+    .map((d) => {
+      const said = decisions.length > 1 || d.entity ? t("common.labelValue", { label: decisionLabel(d.decision), value: d.reason }) : d.reason;
+      return d.entity ? t("common.labelValue", { label: d.entity, value: said }) : said;
+    });
   return (
-    <div className="mesa-preview-block">
-      <div className="approval-detail-meta">
-        <span className="stat-label">{t("approvals.mesaConfirm")}</span>
-        <span><code>{confirm.length ? confirm.join(t("common.listSeparator")) : t("common.none")}</code></span>
-        <span className="stat-label">{t("approvals.mesaAllowed")}</span>
-        <span><code>{allowed.length ? allowed.join(t("common.listSeparator")) : t("common.none")}</code></span>
-        {blocked.length > 0 && (
-          <>
-            <span className="stat-label">{t("approvals.mesaBlocked")}</span>
-            <span><code>{blocked.map((b) => `${b.entity_id} (${b.rule})`).join(t("common.listSeparator"))}</code></span>
-          </>
-        )}
-      </div>
-      {warnings.length > 0 && (
-        <ul className="mesa-preview-warnings">
-          {warnings.map((w, i) => <li key={i}>{w}</li>)}
-        </ul>
+    <DetailFold icon="mesa" className="action-preview-mesa" help="help.mesaVerdict"
+      label={t("common.labelValue", { label: t("audit.rowMesa"), value: decisionLabel(worst) })}>
+      {service && (
+        <DetailFacts facts={[
+          { key: "confirm", label: decisionLabel("confirm"), value: <code>{list(confirm)}</code> },
+          { key: "allow", label: decisionLabel("allow"), value: <code>{list(allowed)}</code> },
+          ...(blocked.length ? [{ key: "deny", label: decisionLabel("deny"),
+            value: <code>{list(blocked.map((b) => `${String(b.entity_id ?? "")} (${String(b.rule ?? "")})`))}</code> }] : []),
+        ]} />
       )}
-    </div>
+      {[...lines, ...notes].map((line, i) => <p key={i} className="action-preview-text">{line}</p>)}
+    </DetailFold>
   );
 }
 
@@ -280,11 +318,6 @@ export function ActionPreview({ preview }: { preview: Preview }) {
     ...(typeof preview.warning === "string" && preview.warning ? [preview.warning] : []),
     ...strings(preview.warnings),
   ];
-  const mesa = preview.mesa;
-  const serviceMesa = isServiceMesa(mesa) ? mesa : null;
-  const mesaNotes = !serviceMesa && isRecord(mesa)
-    ? [...strings(mesa.warnings), ...(typeof mesa.note === "string" && mesa.note ? [mesa.note] : [])]
-    : [];
   const rows = [
     ...Object.entries(preview)
       .filter(([key, value]) => !STRUCTURED_KEYS.has(key) && (value === null || typeof value !== "object" || isChange(value)))
@@ -293,78 +326,58 @@ export function ActionPreview({ preview }: { preview: Preview }) {
         label: label(FIELD_LABEL_KEYS[key], key),
         value: isChange(value)
           ? t("approvals.previewChange", { before: sideText(value.before), after: sideText(value.after) })
-          : scalarText(value),
+          : typeof value === "string" && VALUE_LABEL_KEYS[key]?.[value] ? t(VALUE_LABEL_KEYS[key][value])
+          : key === "start_time" && typeof value === "string" && !Number.isNaN(Date.parse(value)) ? localeDateTime(value) : scalarText(value),
       })),
-    ...(serviceMesa ? [] : mesaRows(mesa)),
   ];
   const relationships = isRecord(preview.relationships) ? preview.relationships : null;
   const references = (Array.isArray(preview.phoenix_configuration) ? preview.phoenix_configuration : []).filter(isRecord);
   const entities = (Array.isArray(preview.entities) ? preview.entities : []).filter(isRecord);
   const devices = (Array.isArray(preview.devices) ? preview.devices : []).filter(isRecord);
-  const happens = warnings.length > 0 || rows.length > 0 || mesaNotes.length > 0 || serviceMesa !== null;
+  const happens = warnings.length > 0 || rows.length > 0;
   return (
     <div className="action-preview">
       {reason && (
-        <section className="action-preview-section">
-          <h4 className="action-preview-heading">{t("approvals.previewWhyHeading")}</h4>
+        <DetailSection icon="hint" label={t("approvals.previewWhyHeading")} className="action-preview-section">
           <p className="action-preview-text">{reason}</p>
-        </section>
+        </DetailSection>
       )}
       {happens && (
-        <section className="action-preview-section">
-          <h4 className="action-preview-heading">{t("approvals.previewWhatHeading")}</h4>
+        <DetailSection icon="actionStep" label={t("approvals.previewWhatHeading")} className="action-preview-section">
           {warnings.length > 0 && (
-            <div className="banner banner-warn action-preview-warning" role="note">
-              {warnings.length === 1 ? warnings[0] : <ul>{warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>}
+            <div className="action-preview-warning" role="note">
+              {warnings.map((w, i) => <p key={i} className="action-preview-text">{w}</p>)}
             </div>
           )}
-          {rows.length > 0 && (
-            <div className="approval-detail-meta">
-              {rows.map((row) => (
-                <React.Fragment key={row.key}>
-                  <span className="stat-label">{row.label}</span>
-                  <span className="action-preview-value">{row.value}</span>
-                </React.Fragment>
-              ))}
-            </div>
-          )}
-          {mesaNotes.length > 0 && (
-            <ul className="mesa-preview-warnings">
-              {mesaNotes.map((note, i) => <li key={i}>{note}</li>)}
-            </ul>
-          )}
-          {serviceMesa && <MesaPreviewBlock mesa={serviceMesa} />}
-        </section>
+          <DetailFacts className="action-preview-facts" facts={rows.map((row) => ({ key: row.key, label: row.label, value: row.value }))} />
+        </DetailSection>
       )}
       {entities.length > 0 && (
-        <section className="action-preview-section">
-          <h4 className="action-preview-heading">{t("approvals.previewEntitiesHeading", { count: entities.length })}</h4>
+        <DetailSection icon="entity" label={t("approvals.previewEntitiesHeading", { count: entities.length })} className="action-preview-section">
           <ul className="action-preview-list">
             {entities.map((row, i) => <li key={i}>{entityRowText(row)}</li>)}
           </ul>
-        </section>
+        </DetailSection>
       )}
       {devices.length > 0 && (
-        <section className="action-preview-section">
-          <h4 className="action-preview-heading">{t("approvals.previewDevicesHeading", { count: devices.length })}</h4>
+        <DetailSection icon="device" label={t("approvals.previewDevicesHeading", { count: devices.length })} className="action-preview-section">
           <ul className="action-preview-list">
             {devices.map((row, i) => <li key={i}>{entityRowText(row)}</li>)}
           </ul>
-        </section>
+        </DetailSection>
       )}
       {relationships && <UsedBy relationships={relationships} />}
       {references.length > 0 && (
-        <section className="action-preview-section">
-          <h4 className="action-preview-heading">{t("approvals.previewPhoenixHeading")}</h4>
+        <DetailSection icon="settings" label={t("approvals.previewPhoenixHeading")} className="action-preview-section">
           <ul className="action-preview-list">
             {references.map((ref, i) => <li key={i}>{phoenixReferenceText(ref)}</li>)}
           </ul>
-        </section>
+        </DetailSection>
       )}
-      <details className="action-preview-details">
-        <summary data-help="help.previewAllDetails">{t("approvals.previewAllDetails")}</summary>
+      {preview.mesa !== undefined && preview.mesa !== null && <MesaFold mesa={preview.mesa} />}
+      <DetailFold icon="code" className="action-preview-details" help="help.previewAllDetails" label={t("approvals.previewAllDetails")}>
         <YamlView value={toYaml(preview)} />
-      </details>
+      </DetailFold>
     </div>
   );
 }

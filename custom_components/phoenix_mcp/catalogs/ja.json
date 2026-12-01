@@ -97,9 +97,9 @@
       "filterFailed": "失敗",
       "filterRejected": "拒否済み",
       "loadFailed": "承認を読み込めませんでした。",
-      "mesaAllowed": "許可された対象",
-      "mesaBlocked": "ブロック済み",
-      "mesaConfirm": "MESA 確認",
+      "mesaAllowed": "許可",
+      "mesaBlocked": "禁止",
+      "mesaConfirm": "承認が必要",
       "metaCapability": "機能",
       "metaCreated": "作成日時",
       "metaExpires": "有効期限",
@@ -200,7 +200,10 @@
       "planLeftOut": "ヘルスチェックの計画から除外されました。",
       "planSplitLabel": "リクエストとヘルスチェックの計画の区切り",
       "batchFailedEach": "適用されなかったもの: {count}。最初の理由: {reason}",
-      "previewDevicesHeading": "デバイス（{count}）"
+      "previewDevicesHeading": "デバイス（{count}）",
+      "previewFieldRows": "時間単位の行",
+      "previewFieldHour": "時間帯",
+      "previewFieldSum": "合計"
     },
     "caps": {
       "cap_config_read": {
@@ -3427,7 +3430,8 @@
       "healthAccessReopen": "新しいスキャンをせずに、ヘルスアクセスを一時間再開します。",
       "healthSplit": "ドラッグして、検出結果のテキストまたは根拠の表示幅を広げます。",
       "healthScopeMore": "この一覧の次の {count} 件を表示します。",
-      "clearText": "このボックスのテキストを消去します。"
+      "clearText": "このボックスのテキストを消去します。",
+      "mesaVerdict": "MESA がこのリクエストを許可、保留、またはブロックする理由を表示します。"
     },
     "guide": {
       "title": "ガイド",

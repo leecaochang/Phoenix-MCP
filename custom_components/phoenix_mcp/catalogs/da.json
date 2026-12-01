@@ -1066,9 +1066,9 @@
       "filterFailed": "Mislykket",
       "filterRejected": "Afviste",
       "loadFailed": "Kunne ikke indlæse godkendelser.",
-      "mesaAllowed": "Også tilladt",
-      "mesaBlocked": "Blokeret",
-      "mesaConfirm": "MESA-bekræftelse",
+      "mesaAllowed": "Tilladt",
+      "mesaBlocked": "Forbudt",
+      "mesaConfirm": "Kræver godkendelse",
       "metaAccessKey": "Adgangsnøgle",
       "metaCapability": "Funktion",
       "metaCreated": "Oprettet",
@@ -1162,7 +1162,10 @@
       "planLeftOut": "Udeladt af sundhedsplanen.",
       "planSplitLabel": "Skillelinje mellem anmodning og sundhedsplan",
       "batchFailedEach": "Blev ikke udført: {count}. Første årsag: {reason}",
-      "previewDevicesHeading": "Enheder ({count})"
+      "previewDevicesHeading": "Enheder ({count})",
+      "previewFieldRows": "Timerækker",
+      "previewFieldHour": "Time",
+      "previewFieldSum": "Samlet sum"
     },
     "attention": {
       "actionTitle": "Kontrollér en tidligere handling",
@@ -3433,7 +3436,8 @@
       "healthAccessReopen": "Start sundhedsadgang igen i en time uden en ny scanning.",
       "healthSplit": "Træk for at give fundets tekst eller dets belæg mere plads.",
       "healthScopeMore": "Viser de næste {count} elementer på listen.",
-      "clearText": "Slet teksten i dette felt."
+      "clearText": "Slet teksten i dette felt.",
+      "mesaVerdict": "Vis, hvorfor MESA tillader, tilbageholder eller blokerer denne anmodning."
     },
     "guide": {
       "title": "Guide",

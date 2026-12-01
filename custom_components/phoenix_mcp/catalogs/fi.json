@@ -1066,9 +1066,9 @@
       "filterFailed": "Epäonnistunut",
       "filterRejected": "Hylätty",
       "loadFailed": "Hyväksyntöjen lataus epäonnistui.",
-      "mesaAllowed": "Myös sallittu",
+      "mesaAllowed": "Sallittu",
       "mesaBlocked": "Estetty",
-      "mesaConfirm": "MESA-vahvistus",
+      "mesaConfirm": "Vaatii hyväksynnän",
       "metaAccessKey": "Käyttöavain",
       "metaCapability": "Ominaisuus",
       "metaCreated": "Luotu",
@@ -1162,7 +1162,10 @@
       "planLeftOut": "Jätetty pois kuntotarkastuksen suunnitelmasta.",
       "planSplitLabel": "Pyynnön ja kuntotarkastuksen suunnitelman jakaja",
       "batchFailedEach": "Ei toteutunut: {count}. Ensimmäinen syy: {reason}",
-      "previewDevicesHeading": "Laitteet ({count})"
+      "previewDevicesHeading": "Laitteet ({count})",
+      "previewFieldRows": "Tuntirivit",
+      "previewFieldHour": "Tunti",
+      "previewFieldSum": "Summa"
     },
     "attention": {
       "actionTitle": "Tarkista aiempi toiminto",
@@ -3433,7 +3436,8 @@
       "healthAccessReopen": "Aloita käyttöoikeus uudelleen tunniksi ilman uutta skannausta.",
       "healthSplit": "Vedä antaaksesi havainnon tekstille tai sen aineistolle enemmän tilaa.",
       "healthScopeMore": "Näyttää tämän luettelon seuraavat {count} kohdetta.",
-      "clearText": "Poista tämän kentän teksti."
+      "clearText": "Poista tämän kentän teksti.",
+      "mesaVerdict": "Näytä, miksi MESA sallii, pidättää tai estää tämän pyynnön."
     },
     "guide": {
       "title": "Opas",

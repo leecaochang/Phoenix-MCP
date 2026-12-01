@@ -1,7 +1,7 @@
 /**
  * The review of a system action in the Change window: why it needs approval, what happens,
- * what uses the item and which Phoenix settings name it, with the whole preview still
- * available as YAML in a fold. The previews below follow the backend's real shapes.
+ * what uses the item and which Phoenix settings name it, with MESA's verdict and the whole
+ * preview as YAML each in a fold. The previews below follow the backend's real shapes.
  */
 import { describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
@@ -70,16 +70,19 @@ describe("system action review", () => {
     expect(screen.getByText("This access key's Manage entity registry capability is set to Confirm.")).toBeTruthy();
   });
 
-  it("shows the warning, the plain fields and the MESA verdict under What Happens", () => {
+  it("shows the warning and the plain fields under What Happens, and MESA's verdict folded under one line", () => {
     const { container } = renderSystemAction(deleteEntityPreview());
     expect(screen.getByRole("heading", { name: "What Happens" })).toBeTruthy();
     expect(screen.getByRole("note").textContent).toContain("Removes the entity's registry entry.");
     expect(screen.getByText("Name").nextElementSibling?.textContent).toBe("Living Room Light");
     expect(screen.getByText("Area").nextElementSibling?.textContent).toBe("living_room");
-    expect(screen.getByText("MESA").nextElementSibling?.textContent).toBe("Confirm: Lights here need a person to agree.");
-    expect(screen.getByText("The profile is inherited from the area.")).toBeTruthy();
+    const mesa = container.querySelector("details.action-preview-mesa")!;
+    expect(mesa.hasAttribute("open")).toBe(false);
+    expect(mesa.querySelector("summary")?.textContent).toBe("MESA: Needs Approval");
+    expect(mesa.querySelector("summary")?.getAttribute("data-help")).toBe("help.mesaVerdict");
+    expect([...mesa.querySelectorAll("p")].map((p) => p.textContent)).toEqual(["Lights here need a person to agree.", "The profile is inherited from the area."]);
     // Nested values stay in the fold rather than being flattened into rows.
-    expect(container.querySelector(".approval-detail-meta")?.textContent).not.toContain("control_mode");
+    expect(container.querySelector(".action-preview-facts")?.textContent).not.toContain("control_mode");
     expect(container.textContent).not.toContain("[object Object]");
   });
 
@@ -158,14 +161,44 @@ describe("system action review", () => {
     expect(fold).toBe(container.querySelector(".action-preview")?.lastElementChild);
   });
 
-  it("draws a service-shaped MESA verdict with the existing MESA block", () => {
-    renderSystemAction({ mesa: { confirm_entities: ["light.a"], allowed_entities: [], warnings: [] } });
-    expect(screen.getByText("MESA confirm").nextElementSibling?.textContent).toBe("light.a");
+  it("folds a service-shaped MESA verdict, naming the entities it holds and allows", () => {
+    const { container } = renderSystemAction({ mesa: { confirm_entities: ["light.a"], allowed_entities: [], warnings: [] } });
+    expect(container.querySelector("details.action-preview-mesa > summary")?.textContent).toBe("MESA: Needs Approval");
+    expect(screen.getByText("Needs Approval").nextElementSibling?.textContent).toBe("light.a");
+    expect(screen.getByText("Permitted").nextElementSibling?.textContent).toBe("(none)");
+  });
+
+  it("calls a service blocked by MESA prohibited, with the rule beside each entity", () => {
+    const { container } = renderSystemAction({ mesa: { confirm_entities: ["light.a"], allowed_entities: ["light.b"], blocked: [{ entity_id: "lock.door", rule: "locks" }] } });
+    expect(container.querySelector("details.action-preview-mesa > summary")?.textContent).toBe("MESA: Prohibited");
+    expect(screen.getByText("Prohibited").nextElementSibling?.textContent).toBe("lock.door (locks)");
   });
 
   it("shows each entity's verdict for a location's list of MESA decisions", () => {
-    renderSystemAction({ mesa: [{ entity_id: "light.a", decision: "confirm", rule: "r", reason: "Needs a person." }] });
-    expect(screen.getByText("MESA").nextElementSibling?.textContent).toBe("light.a: Confirm: Needs a person.");
+    const { container } = renderSystemAction({ mesa: [{ entity_id: "light.a", decision: "confirm", rule: "r", reason: "Needs a person." }] });
+    expect(container.querySelector("details.action-preview-mesa > summary")?.textContent).toBe("MESA: Needs Approval");
+    expect(screen.getByText("light.a: Needs Approval: Needs a person.")).toBeTruthy();
+  });
+
+  it("says an advisory permit as Permitted, with the warning inside and not the permit's own reason", () => {
+    const { container } = renderSystemAction({
+      warning: "Deletes every stored statistic under this ID.",
+      mesa: { decision: "allow", rule: "r", reason: "Allow: recorder clear_statistics is permitted: sensor.a",
+        warnings: ["sensor.a: this action is marked 'confirm' by MESA; proceeding because MESA is in advisory mode."] },
+    }, "Delete the statistics of sensor.a");
+    const mesa = container.querySelector("details.action-preview-mesa")!;
+    expect(mesa.querySelector("summary")?.textContent).toBe("MESA: Permitted");
+    expect(mesa.textContent).toContain("proceeding because MESA is in advisory mode");
+    expect(mesa.textContent).not.toContain("is permitted: sensor.a");
+    expect(screen.queryByText("MESA")).toBeNull();
+  });
+
+  it("names a statistic's problem and its hourly rows as Health does, never as raw keys", () => {
+    renderSystemAction({ issue: "no_state", rows: 2, warning: "Deletes every stored statistic under this ID." }, "Delete the statistics of sensor.a");
+    expect(screen.getByText("Problem").nextElementSibling?.textContent).toBe("Statistics exist, but the entity has no state");
+    expect(screen.getByText("Hourly rows").nextElementSibling?.textContent).toBe("2");
+    expect(screen.queryByText("issue")).toBeNull();
+    expect(screen.queryByText("no_state")).toBeNull();
   });
 
   it("renders a preview of unknown keys as rows and YAML without crashing", () => {
@@ -178,7 +211,7 @@ describe("system action review", () => {
     expect(screen.getByText("routes").nextElementSibling?.textContent).toBe("No");
     expect(screen.getByText("mystery").nextElementSibling?.textContent).toBe("(none)");
     expect(screen.queryByText("nested")).toBeNull();
-    expect(within(screen.getByRole("note")).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByRole("note").querySelectorAll("p")).toHaveLength(2);
     expect(screen.queryByRole("heading", { name: "Why This Needs Your Approval" })).toBeNull();
     expect(container.querySelector("details.action-preview-details")?.textContent).toContain("deep:");
   });
@@ -195,7 +228,7 @@ describe("system action review", () => {
       },
     } as ApprovalDiff;
     const { container } = render(<ApprovalChange record={record(diff, "set_entity")} />);
-    const meta = container.querySelector(".action-preview .approval-detail-meta") as HTMLElement;
+    const meta = container.querySelector(".action-preview .action-preview-facts") as HTMLElement;
     expect(within(meta).getByText("from Kitchen Light to Lounge Lamp")).toBeTruthy();
     expect(within(meta).getByText("from Yes to No")).toBeTruthy();
     expect(within(meta).getByText("from Kitchen to Kitchen, Lounge")).toBeTruthy();
@@ -221,8 +254,8 @@ describe("system action review", () => {
       "Porch Light (light.porch): hidden: from No to Yes",
       "light.shed: hidden: from Yes to Yes",
     ]);
-    expect(screen.getByText("MESA").nextElementSibling?.textContent).toBe("light.porch: Confirm: Needs a person.");
-    expect(container.querySelector(".approval-detail-meta")?.textContent).not.toContain("light.shed");
+    expect(screen.getByText("light.porch: Needs Approval: Needs a person.")).toBeTruthy();
+    expect(container.querySelector(".action-preview-facts")?.textContent ?? "").not.toContain("light.shed");
   });
 
   it("lists every device of a batch with its own area change, by name", () => {
@@ -243,7 +276,7 @@ describe("system action review", () => {
       "Kitchen Plug (d1): Area: from (none) to Kitchen",
       "Hall Plug (d2): Area: from (none) to Hall",
     ]);
-    expect(screen.getByText("MESA").nextElementSibling?.textContent).toBe("d1: Confirm: Needs a person.");
+    expect(screen.getByText("d1: Needs Approval: Needs a person.")).toBeTruthy();
   });
 
   it("shows nothing more for an empty preview, whose summary is Review's title", () => {

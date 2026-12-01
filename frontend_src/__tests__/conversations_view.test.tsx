@@ -289,7 +289,7 @@ it("combines a delegated operation with routing and pairs its result without hid
   fireEvent.click((await view.findByText("Tool exchange (prompt unavailable)")).closest("tr")!);
   await view.findByText("home_request");
   expect(view.getByText("Sent to LLM provider: example").closest(".conversation-route-inline")).toBeTruthy();
-  expect(view.container.querySelectorAll(".conversation-detail > section > .conversation-timeline > li")).toHaveLength(1);
+  expect(view.container.querySelectorAll(".conversation-detail > section > .phx-detail-body > .conversation-timeline > li")).toHaveLength(1);
   expect(view.getByText("Target ambiguous; not executed.")).toBeVisible();
   expect(view.getAllByText("Tool Result")).toHaveLength(2);
 });

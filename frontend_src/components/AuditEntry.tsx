@@ -1,6 +1,6 @@
 /**
  * One audit entry: its stable key, outcome wording and icon, and the detail
- * Log Details shows (compact metadata, then the recorded payload). The
+ * Log Details shows (what was asked, the outcome block, the fields, then the recorded payload). The
  * current name of a renamed access key is shown, with the name recorded on
  * the entry beside it when they differ.
  */
@@ -11,6 +11,7 @@ import { friendlyResource } from "../utils";
 import { localeDateTime, t } from "../i18n";
 import { auditSourceLabel, isNamedAuditSource } from "../utils/audit_source";
 import { SignalIcon, outcomeIcon, outcomeSignal } from "./ConversationRecord";
+import { DetailFacts, DetailSection, StatusBlock, type DetailFact } from "./DetailParts";
 
 export function auditEntryKey(entry: AuditEntry): string {
   // One approval request intentionally emits approved plus executed/failed
@@ -76,60 +77,39 @@ export function AuditOutcome({ entry }: { entry: AuditEntry }) {
   );
 }
 
-function Field({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="phx-log-field">
-      <dt>{label}</dt>
-      <dd className={mono ? "phx-log-mono" : undefined}>{value}</dd>
-    </div>
-  );
-}
-
-/** One audit entry's recorded fields and payload, as Log Details shows them. */
+/** One audit entry as Log Details shows it: the resource, the outcome and when, the recorded fields and the payload. */
 export function AuditEntryDetail({ entry, accessKeyName }: { entry: AuditEntry; accessKeyName: string }) {
   // Render the recorded payload as YAML in HA's code editor (via YamlView);
   // if it is not valid JSON, show the raw string verbatim.
   const prettyPayload = entry.payload
     ? (() => { try { return toYaml(JSON.parse(entry.payload) as Record<string, unknown>); } catch { return entry.payload; } })()
     : null;
+  const facts: DetailFact[] = [
+    { key: "key", label: t("audit.rowAccessKey"), value: accessKeyName !== entry.access_key_name
+      ? `${formatAccessKeyName(accessKeyName)} (${formatAccessKeyName(entry.access_key_name)})`
+      : formatAccessKeyName(accessKeyName) },
+    ...(entry.provider && entry.model ? [
+      { key: "provider", label: t("conversations.providerLabel"), value: entry.provider },
+      { key: "model", label: t("conversations.modelLabel"), value: entry.model },
+    ] : []),
+    { key: "access", label: t("audit.rowAccess"), value: accessLabel(entry) },
+    ...(entry.oauth_app ? [{ key: "oauth", label: t("audit.rowOAuthApp"), value: `${entry.oauth_app.name || t("oauth.unnamedApp")} \u00b7 ${entry.oauth_app.host}` }] : []),
+    { key: "method", label: t("audit.rowMethod"), value: entry.method, mono: true },
+    { key: "source", label: t("audit.rowIp"), value: auditSourceLabel(entry.client_ip), mono: !isNamedAuditSource(entry.client_ip) },
+    { key: "request", label: t("audit.rowRequestId"), value: entry.request_id, mono: true },
+  ];
   return (
-    <div className="phx-log-record">
-      <div className="phx-log-record-head">
-        <h4 className="phx-log-mono">{entry.method} · {friendlyResource(entry.resource)}</h4>
-        <AuditOutcome entry={entry} />
-      </div>
-      <dl className="phx-log-fields">
-        <Field label={t("audit.rowTime")} value={localeDateTime(entry.timestamp)} />
-        <Field
-          label={t("audit.rowAccessKey")}
-          value={accessKeyName !== entry.access_key_name
-            ? `${formatAccessKeyName(accessKeyName)} (${formatAccessKeyName(entry.access_key_name)})`
-            : formatAccessKeyName(accessKeyName)}
-        />
-        {entry.provider && entry.model && <>
-          <Field label={t("conversations.providerLabel")} value={entry.provider} />
-          <Field label={t("conversations.modelLabel")} value={entry.model} />
-        </>}
-        <Field label={t("audit.rowAccess")} value={accessLabel(entry)} />
-        {entry.oauth_app && (
-          <Field
-            label={t("audit.rowOAuthApp")}
-            value={`${entry.oauth_app.name || t("oauth.unnamedApp")} · ${entry.oauth_app.host}`}
-          />
-        )}
-        <Field label={t("audit.rowMethod")} value={entry.method} mono />
-        <Field label={t("audit.rowResource")} value={friendlyResource(entry.resource)} mono />
-        <Field label={t("audit.rowOutcome")} value={outcomeLabel(entry)} />
-        {entry.mesa_advisory && <Field label={t("audit.rowMesa")} value={t("audit.mesaAdvisory")} />}
-        <Field label={t("audit.rowIp")} value={auditSourceLabel(entry.client_ip)} mono={!isNamedAuditSource(entry.client_ip)} />
-        <Field label={t("audit.rowRequestId")} value={entry.request_id} mono />
-      </dl>
+    <>
+      <h3 className="phx-detail-name">{friendlyResource(entry.resource)}</h3>
+      <StatusBlock tone={outcomeSignal(entry.outcome)} icon={outcomeIcon(entry.outcome)}
+        words={[outcomeLabel(entry), localeDateTime(entry.timestamp)]}
+        notes={entry.mesa_advisory ? [t("common.labelValue", { label: t("audit.rowMesa"), value: t("audit.mesaAdvisory") })] : []} />
+      <DetailFacts facts={facts} label={t("audit.detailTitle")} />
       {prettyPayload && (
-        <section className="audit-payload-section" aria-label={t("audit.rowPayload")}>
-          <h5 className="phx-log-section-title">{t("audit.rowPayload")}</h5>
+        <DetailSection icon="code" label={t("audit.rowPayload")}>
           <YamlView value={prettyPayload} label={t("audit.rowPayload")} />
-        </section>
+        </DetailSection>
       )}
-    </div>
+    </>
   );
 }

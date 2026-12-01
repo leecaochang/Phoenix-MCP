@@ -525,9 +525,9 @@
       "filterFailed": "Fallida",
       "filterRejected": "Rechazadas",
       "loadFailed": "No se pudieron cargar las aprobaciones.",
-      "mesaAllowed": "También permitidas",
-      "mesaBlocked": "Bloqueadas",
-      "mesaConfirm": "Confirmación de MESA",
+      "mesaAllowed": "Permitido",
+      "mesaBlocked": "Prohibido",
+      "mesaConfirm": "Requiere aprobación",
       "metaCapability": "Capacidad",
       "metaCreated": "Creada",
       "metaExpires": "Expiración",
@@ -621,7 +621,10 @@
       "planLeftOut": "Excluida del plan de salud.",
       "planSplitLabel": "Divisor entre la solicitud y el plan de salud",
       "batchFailedEach": "No se aplicaron: {count}. Primer motivo: {reason}",
-      "previewDevicesHeading": "Dispositivos ({count})"
+      "previewDevicesHeading": "Dispositivos ({count})",
+      "previewFieldRows": "Filas por hora",
+      "previewFieldHour": "Hora",
+      "previewFieldSum": "Suma"
     },
     "wizard": {
       "accessSub": "Selecciona el triángulo junto a <code>light</code> para abrir el grupo de luces. Muestra sus dispositivos de luz; selecciona el triángulo junto a un dispositivo para ver sus entidades. O escribe el nombre de tu luz en el cuadro de filtro. Después selecciona <strong>W</strong> en una luz que puedas comprobar, para que el agente pueda leerla y controlarla. Puedes añadir más permisos más adelante.",
@@ -3427,7 +3430,8 @@
       "healthAccessReopen": "Vuelve a iniciar el acceso de salud durante una hora, sin un nuevo análisis.",
       "healthSplit": "Arrastra para dar más espacio al texto del hallazgo o a sus evidencias.",
       "healthScopeMore": "Muestra los siguientes {count} elementos de esta lista.",
-      "clearText": "Borra el texto de este cuadro."
+      "clearText": "Borra el texto de este cuadro.",
+      "mesaVerdict": "Muestra por qué MESA permite, retiene o bloquea esta solicitud."
     },
     "guide": {
       "title": "Guía",

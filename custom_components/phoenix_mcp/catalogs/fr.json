@@ -97,9 +97,9 @@
       "filterFailed": "Échouée",
       "filterRejected": "Rejetées",
       "loadFailed": "Échec du chargement des approbations.",
-      "mesaAllowed": "Également autorisée",
-      "mesaBlocked": "Bloquée",
-      "mesaConfirm": "Confirmation MESA",
+      "mesaAllowed": "Autorisé",
+      "mesaBlocked": "Interdit",
+      "mesaConfirm": "Demande une approbation",
       "metaCapability": "Capacité",
       "metaCreated": "Créée",
       "metaExpires": "Expire",
@@ -200,7 +200,10 @@
       "planLeftOut": "Exclu du plan de santé.",
       "planSplitLabel": "Séparateur entre la demande et le plan de santé",
       "batchFailedEach": "Non appliqués : {count}. Premier motif : {reason}",
-      "previewDevicesHeading": "Appareils ({count})"
+      "previewDevicesHeading": "Appareils ({count})",
+      "previewFieldRows": "Lignes horaires",
+      "previewFieldHour": "Heure",
+      "previewFieldSum": "Somme"
     },
     "caps": {
       "cap_config_read": {
@@ -3427,7 +3430,8 @@
       "healthAccessReopen": "Relancez l'accès santé pour une heure, sans nouvelle analyse.",
       "healthSplit": "Faites glisser pour donner plus de place au texte du constat ou à ses éléments observés.",
       "healthScopeMore": "Affiche les {count} éléments suivants de cette liste.",
-      "clearText": "Efface le texte de ce champ."
+      "clearText": "Efface le texte de ce champ.",
+      "mesaVerdict": "Afficher pourquoi MESA autorise, retient ou bloque cette demande."
     },
     "guide": {
       "title": "Guide",

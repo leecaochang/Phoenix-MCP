@@ -870,9 +870,9 @@
       "filterFailed": "失敗",
       "filterRejected": "已拒絕",
       "loadFailed": "載入核准記錄失敗。",
-      "mesaAllowed": "同時允許",
-      "mesaBlocked": "已阻止",
-      "mesaConfirm": "MESA 確認",
+      "mesaAllowed": "允許",
+      "mesaBlocked": "禁止",
+      "mesaConfirm": "需要核准",
       "metaCapability": "能力",
       "metaCreated": "建立時間",
       "metaExpires": "過期時間",
@@ -966,7 +966,10 @@
       "planLeftOut": "未納入健康檢查計畫。",
       "planSplitLabel": "請求與 Health 計畫分隔線",
       "batchFailedEach": "未生效：{count}。第一個原因：{reason}",
-      "previewDevicesHeading": "裝置（{count}）"
+      "previewDevicesHeading": "裝置（{count}）",
+      "previewFieldRows": "每小時列數",
+      "previewFieldHour": "小時",
+      "previewFieldSum": "總和"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -3433,7 +3436,8 @@
       "healthAccessReopen": "重新開啟一小時的健康存取，不重新掃描。",
       "healthSplit": "拖曳可為發現的文字或其依據留出更多空間。",
       "healthScopeMore": "顯示此清單中接下來的 {count} 項。",
-      "clearText": "清除此方塊中的文字。"
+      "clearText": "清除此方塊中的文字。",
+      "mesaVerdict": "顯示 MESA 允許、暫緩或阻止此請求的原因。"
     },
     "guide": {
       "title": "指南",

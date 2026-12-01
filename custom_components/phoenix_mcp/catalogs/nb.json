@@ -1066,9 +1066,9 @@
       "filterFailed": "Mislyktes",
       "filterRejected": "Avvist",
       "loadFailed": "Kunne ikke laste inn godkjenninger.",
-      "mesaAllowed": "Også tillatt",
-      "mesaBlocked": "Blokkert",
-      "mesaConfirm": "MESA-bekreftelse",
+      "mesaAllowed": "Tillatt",
+      "mesaBlocked": "Forbudt",
+      "mesaConfirm": "Krever godkjenning",
       "metaAccessKey": "Tilgangsnøkkel",
       "metaCapability": "Kapabilitet",
       "metaCreated": "Opprettet",
@@ -1162,7 +1162,10 @@
       "planLeftOut": "Utelatt fra helsesjekkplanen.",
       "planSplitLabel": "Skillelinje mellom forespørsel og helsesjekkplan",
       "batchFailedEach": "Ble ikke utført: {count}. Første årsak: {reason}",
-      "previewDevicesHeading": "Enheter ({count})"
+      "previewDevicesHeading": "Enheter ({count})",
+      "previewFieldRows": "Timerader",
+      "previewFieldHour": "Time",
+      "previewFieldSum": "Samlet sum"
     },
     "attention": {
       "actionTitle": "Sjekk en tidligere handling",
@@ -3433,7 +3436,8 @@
       "healthAccessReopen": "Start helsetilgangen igjen i en time, uten en ny skanning.",
       "healthSplit": "Dra for å gi funnets tekst eller grunnlaget mer plass.",
       "healthScopeMore": "Viser de neste {count} elementene i listen.",
-      "clearText": "Slett teksten i dette feltet."
+      "clearText": "Slett teksten i dette feltet.",
+      "mesaVerdict": "Vis hvorfor MESA tillater, holder tilbake eller blokkerer denne forespørselen."
     },
     "guide": {
       "title": "Veiledning",

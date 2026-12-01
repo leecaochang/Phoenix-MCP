@@ -872,9 +872,9 @@
       "filterFailed": "Nieudane",
       "filterRejected": "Odrzucone",
       "loadFailed": "Nie udało się wczytać zatwierdzeń.",
-      "mesaAllowed": "Również dozwolone",
-      "mesaBlocked": "Zablokowane",
-      "mesaConfirm": "Potwierdzenie MESA",
+      "mesaAllowed": "Dozwolone",
+      "mesaBlocked": "Zabroniony",
+      "mesaConfirm": "Wymaga zatwierdzenia",
       "metaCapability": "Możliwość",
       "metaCreated": "Utworzono",
       "metaExpires": "Wygasa",
@@ -972,7 +972,10 @@
       "planLeftOut": "Pominięto w planie przeglądu stanu.",
       "planSplitLabel": "Separator żądania i planu przeglądu stanu",
       "batchFailedEach": "Nie zastosowano: {count}. Pierwszy powód: {reason}",
-      "previewDevicesHeading": "Urządzenia ({count})"
+      "previewDevicesHeading": "Urządzenia ({count})",
+      "previewFieldRows": "Wiersze godzinowe",
+      "previewFieldHour": "Godzina",
+      "previewFieldSum": "Suma"
     },
     "agentchat": {
       "accessKey": "Klucz dostępu",
@@ -3584,7 +3587,8 @@
       "healthAccessReopen": "Uruchom dostęp do przeglądu stanu ponownie na godzinę, bez nowego skanowania.",
       "healthSplit": "Przeciągnij, aby dać więcej miejsca tekstowi wyniku lub jego dowodom.",
       "healthScopeMore": "Pokazuje następne elementy tej listy: {count}.",
-      "clearText": "Usuń tekst z tego pola."
+      "clearText": "Usuń tekst z tego pola.",
+      "mesaVerdict": "Pokaż, dlaczego MESA zezwala na to żądanie, wstrzymuje je lub blokuje."
     },
     "guide": {
       "title": "Przewodnik",

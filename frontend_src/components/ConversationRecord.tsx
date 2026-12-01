@@ -1,8 +1,9 @@
 /**
  * One recorded conversation as evidence: identity, prompt, the ordered routing,
- * tool, approval, change, notice and error events, the response, omissions and
- * technical data, each with copy controls. Shown in Log Details. Recorded text
- * is rendered as inert text; nothing recorded is executed.
+ * tool, approval, change, notice and error events as steps on a rail, the
+ * response, omissions and technical data, each with copy controls. Shown in Log
+ * Details with the parts Finding Details uses. Recorded text is rendered as
+ * inert text; nothing recorded is executed.
  */
 
 import { useEffect, useState } from "react";
@@ -14,6 +15,7 @@ import { chatNoticeText } from "../utils/chat_notice";
 import { Icon, type IconName } from "../ui/Icon";
 import { CopyButton } from "../ui/CopyButton";
 import { ActionButton } from "../ui/ActionButton";
+import { DetailFacts, DetailFold, DetailSection } from "./DetailParts";
 
 const LABEL_KEYS: Record<string, Record<string, string>> = {
   "source": {
@@ -163,7 +165,7 @@ function PromptEvidence({ value }: { value: unknown }) {
   if (!Array.isArray(value)) return <TextEvidence value={value} />;
   const text = value.filter(block => block && ["text", "input_text"].includes(block.type) && typeof block.text === "string").map(block => block.text).join("\n\n");
   const attachmentOnly = !text && value.some(block => block?.attachment === true);
-  return <>{text && <TextEvidence value={text} />}{attachmentOnly && <p className="conversation-secondary">{t("conversations.attachmentPrompt")}</p>}<details><summary data-help="help.rawData">{t("conversations.details")}</summary><TextEvidence value={value} code /></details></>;
+  return <>{text && <TextEvidence value={text} />}{attachmentOnly && <p className="conversation-secondary">{t("conversations.attachmentPrompt")}</p>}<DetailFold icon="code" help="help.rawData" label={t("conversations.details")}><TextEvidence value={value} code /></DetailFold></>;
 }
 
 function routeHeading(payload: Record<string, unknown> | null): string {
@@ -248,9 +250,10 @@ function EventRow({ event, responseStatus }: { event: ConversationEvent; respons
     {event.kind === "error" && typeof payload?.provider_detail === "string" && payload.provider_detail
       && <div className="conversation-prose conversation-error-message">{t("agentchat.providerDetail", { detail: payload.provider_detail })}</div>}
     {event.payload !== null && event.payload !== undefined
-      ? event.kind === "assistant_text" ? <TextEvidence value={event.payload} /> : event.kind === "tool_call" && payload ? <TextEvidence value={`${name} ${raw(payload.arguments ?? {})}`} code /> : <details><summary data-help={event.kind === "change" ? "help.changeEvidence" : "help.rawData"}>{t(event.kind === "change" ? "conversations.changeEvidence" : "conversations.details")}</summary>
+      ? event.kind === "assistant_text" ? <TextEvidence value={event.payload} /> : event.kind === "tool_call" && payload ? <TextEvidence value={`${name} ${raw(payload.arguments ?? {})}`} code /> : <DetailFold icon={event.kind === "change" ? "change" : "code"} help={event.kind === "change" ? "help.changeEvidence" : "help.rawData"}
+          label={t(event.kind === "change" ? "conversations.changeEvidence" : "conversations.details")}>
           <TextEvidence value={event.payload} code />
-        </details>
+        </DetailFold>
       : <p className="conversation-secondary">{t("conversations.payloadUnavailable")}</p>}
     </div>
   </li>;
@@ -292,7 +295,7 @@ function TimelineRow({ item, finalIndex, running, responseStatus }: { item: Time
       {payload && <div role="group" aria-label={t("conversations.parameters")}><TextEvidence value={`${name} ${raw(payload.arguments ?? {})}`} code /></div>}
       {item.children[0]?.event.kind === "routing" && <ul className="conversation-route-inline"><EventRow event={item.children[0].event} /></ul>}
       {item.children.slice(item.children[0]?.event.kind === "routing" ? 1 : 0).length > 0 && <ol className="conversation-timeline conversation-nested">{item.children.slice(item.children[0]?.event.kind === "routing" ? 1 : 0).map(child => <TimelineRow key={child.index} item={child} finalIndex={finalIndex} running={running} responseStatus={responseStatus} />)}</ol>}
-      {item.result && <details><summary data-help="help.toolResult">{t("conversations.toolResult")}</summary><ol className="conversation-timeline"><EventRow event={item.result} /></ol></details>}
+      {item.result && <DetailFold icon="incoming" help="help.toolResult" label={t("conversations.toolResult")}><ol className="conversation-timeline"><EventRow event={item.result} /></ol></DetailFold>}
     </div>
   </li>;
 }
@@ -317,32 +320,28 @@ export function EntryDetail({ id, revision, accessKeyNames }: { id: string; revi
     { key: "model", title: "conversations.modelLabel", value: entry.metadata.model },
   ];
   return <div className="conversation-detail">
-    <dl className="conversation-identity">
-      <div><dt>{t("conversations.sourceLabel")}</dt><dd>{label("source", entry.source)}</dd></div>
-      {identityFields.map(({ key, title, value }) => <div key={key}><dt>{t(title)}</dt><dd>{typeof value === "string" ? value : t("conversations.identityUnavailable")}</dd></div>)}
-    </dl>
+    <DetailFacts className="conversation-identity"
+      facts={identityFields.map(({ key, title, value }) => ({ key, label: t(title), value: typeof value === "string" ? value : t("conversations.identityUnavailable") }))} />
     {entry.coverage === "tool_exchange" && <p className="conversation-secondary">{t("conversations.groupingUnavailable")}</p>}
     {entry.omissions.map(reason => <p className="banner banner-warning" key={reason}>{label("omission", reason)}</p>)}
-    <section aria-label={t("conversations.prompt")}>
-      <h3><SignalIcon name="incoming" />{t("conversations.prompt")}</h3>
+    <DetailSection icon="incoming" label={t("conversations.prompt")}>
       {entry.prompt !== null ? <PromptEvidence value={entry.prompt} /> : <p className="conversation-secondary">{unavailable(entry, "prompt")}</p>}
-    </section>
-    <section aria-label={t("conversations.activity")}>
-      <h3>{t("conversations.activity")}</h3>
+    </DetailSection>
+    <DetailSection icon="actionStep" label={t("conversations.activity")}>
       {entry.events.length ? <ol className="conversation-timeline">{timeline(entry.events).map(item => <TimelineRow key={item.index} item={item} finalIndex={finalTextIndex} running={entry.status === "running"} responseStatus={entry.response_status} />)}</ol>
         : <p className="conversation-secondary">{t("conversations.noActivity")}</p>}
-    </section>
+    </DetailSection>
     {!!entry.omitted_events && <p className="banner banner-warning">{tn("conversations.omittedEvents", entry.omitted_events, { count: localeNumber(entry.omitted_events) })}</p>}
-    {finalTextIndex < 0 && <section aria-label={t("conversations.response")}>
-      <h3><SignalIcon name="outgoing" signal={outcomeSignal(entry.response_status)} />{t("conversations.response")}</h3>
-      <p className={`conversation-response-status conversation-signal-${outcomeSignal(entry.response_status)}`}><SignalIcon name={outcomeIcon(entry.response_status)} signal={outcomeSignal(entry.response_status)} />{label("responseStatus", entry.response_status)}</p>
+    {finalTextIndex < 0 && <DetailSection icon="outgoing" label={t("conversations.response")}>
+      <p className={`conversation-response-status conversation-signal-${outcomeSignal(entry.response_status)}`}><SignalIcon name={outcomeIcon(entry.response_status)} signal={outcomeSignal(entry.response_status)} /><span>{label("responseStatus", entry.response_status)}</span></p>
       {entry.response !== null ? <TextEvidence value={entry.response} /> : <p className="conversation-secondary">{unavailable(entry, "response")}</p>}
-    </section>}
-    <details className="conversation-technical"><summary data-help="help.technicalDetails">{t("conversations.technical")}</summary><p className="conversation-secondary">{t("conversations.deliveryUnverified")}</p><TextEvidence value={{
+    </DetailSection>}
+    <DetailFold icon="code" className="conversation-technical" help="help.technicalDetails" label={t("conversations.technical")}>
+      <p className="conversation-secondary">{t("conversations.deliveryUnverified")}</p><TextEvidence value={{
       entry_id: entry.id, source: entry.source, ...entry.metadata, access_key_name: accessKeyName, started_at: entry.started_at, updated_at: entry.updated_at,
       coverage: entry.coverage, status: entry.status, execution_outcome: entry.execution_status, response_outcome: entry.response_status,
       tool_count: entry.tool_count, change_count: entry.change_count, omissions: entry.omissions,
-    }} code /></details>
+    }} code /></DetailFold>
   </div>;
 }
 
@@ -352,7 +351,8 @@ export function ConversationDetail({ entry, accessKeyNames }: { entry: Conversat
   return <div className="conversation-turns">
     {entry.history_missing && <p className="banner banner-warning">{t("conversations.historyMissing")}</p>}
     {turns.slice(0, visible).map(turn => <section className="conversation-turn" key={turn.id} aria-label={turn.excerpt || t("conversations.prompt")}>
-      <div className="conversation-turn-heading"><time dateTime={turn.started_at}>{localeDateTime(turn.started_at)}</time><span className={`conversation-signal-${outcomeSignal(rowStatus(turn))}`}>{label("outcome", rowStatus(turn))}</span></div>
+      {/* One turn's time and outcome are the status block's; only several turns need their own. */}
+      {turns.length > 1 && <div className="conversation-turn-heading"><time dateTime={turn.started_at}>{localeDateTime(turn.started_at)}</time><span className={`conversation-signal-${outcomeSignal(rowStatus(turn))}`}>{label("outcome", rowStatus(turn))}</span></div>}
       <EntryDetail id={turn.id} revision={turn.updated_at} accessKeyNames={accessKeyNames} />
     </section>)}
     {visible < turns.length && <ActionButton icon="loadMore" label={t("common.loadMore")} className="btn btn-ghost" help="help.loadMoreTurns" onClick={() => setVisible(n => n + 25)} />}

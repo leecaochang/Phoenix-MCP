@@ -1326,9 +1326,9 @@
       "filterFailed": "失败",
       "filterRejected": "已拒绝",
       "loadFailed": "加载审批记录失败。",
-      "mesaAllowed": "同时允许",
-      "mesaBlocked": "已阻止",
-      "mesaConfirm": "MESA 确认",
+      "mesaAllowed": "允许",
+      "mesaBlocked": "禁止",
+      "mesaConfirm": "需要批准",
       "metaCapability": "能力",
       "metaCreated": "创建时间",
       "metaExpires": "过期时间",
@@ -1434,7 +1434,10 @@
       "planLeftOut": "未纳入健康检查计划。",
       "planSplitLabel": "请求与 Health 计划分隔线",
       "batchFailedEach": "未生效：{count}。第一个原因：{reason}",
-      "previewDevicesHeading": "设备（{count}）"
+      "previewDevicesHeading": "设备（{count}）",
+      "previewFieldRows": "每小时行数",
+      "previewFieldHour": "小时",
+      "previewFieldSum": "总和"
     },
     "accessKeys": {
       "announceAllHelp": "向此密钥的智能体提供所有工具，包括它无法使用的工具。仅用于排查问题；会消耗更多 token。",
@@ -3427,7 +3430,8 @@
       "healthAccessReopen": "重新开启一小时的健康访问，不重新扫描。",
       "healthSplit": "拖动可为发现的文本或其依据留出更多空间。",
       "healthScopeMore": "显示此列表中接下来的 {count} 项。",
-      "clearText": "清除此框中的文本。"
+      "clearText": "清除此框中的文本。",
+      "mesaVerdict": "显示 MESA 允许、暂缓或阻止此请求的原因。"
     },
     "guide": {
       "title": "指南",

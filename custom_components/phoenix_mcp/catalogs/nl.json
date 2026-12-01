@@ -862,9 +862,9 @@
       "filterFailed": "Mislukt",
       "filterRejected": "Afgewezen",
       "loadFailed": "Goedkeuringen laden is mislukt.",
-      "mesaAllowed": "Ook toegestaan",
-      "mesaBlocked": "Geblokkeerd",
-      "mesaConfirm": "MESA-bevestiging",
+      "mesaAllowed": "Toegestaan",
+      "mesaBlocked": "Verboden",
+      "mesaConfirm": "Vraagt goedkeuring",
       "metaCapability": "Mogelijkheid",
       "metaCreated": "Aangemaakt",
       "metaExpires": "Verloopt",
@@ -958,7 +958,10 @@
       "planLeftOut": "Weggelaten uit het gezondheidsplan.",
       "planSplitLabel": "Scheidingslijn tussen verzoek en gezondheidsplan",
       "batchFailedEach": "Niet toegepast: {count}. Eerste reden: {reason}",
-      "previewDevicesHeading": "Apparaten ({count})"
+      "previewDevicesHeading": "Apparaten ({count})",
+      "previewFieldRows": "Rijen per uur",
+      "previewFieldHour": "Uur",
+      "previewFieldSum": "Som"
     },
     "agentchat": {
       "accessKey": "Toegangssleutel",
@@ -3514,7 +3517,8 @@
       "healthAccessReopen": "Start de gezondheidstoegang opnieuw voor een uur, zonder nieuwe scan.",
       "healthSplit": "Sleep om de tekst van de bevinding of het bewijs meer ruimte te geven.",
       "healthScopeMore": "Toont de volgende {count} items in deze lijst.",
-      "clearText": "Wis de tekst in dit vak."
+      "clearText": "Wis de tekst in dit vak.",
+      "mesaVerdict": "Toon waarom MESA dit verzoek toestaat, vasthoudt of blokkeert."
     },
     "guide": {
       "title": "Gids",

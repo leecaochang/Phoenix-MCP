@@ -961,9 +961,9 @@
       "filterFailed": "Не выполнено",
       "filterRejected": "Отклонено",
       "loadFailed": "Не удалось загрузить одобрения.",
-      "mesaAllowed": "Также разрешено",
-      "mesaBlocked": "Заблокировано",
-      "mesaConfirm": "Подтверждение MESA",
+      "mesaAllowed": "Разрешено",
+      "mesaBlocked": "Запрещено",
+      "mesaConfirm": "Требует одобрения",
       "metaCapability": "Возможность",
       "metaCreated": "Создано",
       "metaExpires": "Истекает",
@@ -1061,7 +1061,10 @@
       "planLeftOut": "Исключено из плана проверки состояния.",
       "planSplitLabel": "Разделитель запроса и плана проверки состояния",
       "batchFailedEach": "Не применено: {count}. Первая причина: {reason}",
-      "previewDevicesHeading": "Устройства ({count})"
+      "previewDevicesHeading": "Устройства ({count})",
+      "previewFieldRows": "Почасовые строки",
+      "previewFieldHour": "Час",
+      "previewFieldSum": "Сумма"
     },
     "audit": {
       "accessPassThrough": "Сквозной режим",
@@ -3580,7 +3583,8 @@
       "healthAccessReopen": "Снова открыть доступ проверки на час без нового сканирования.",
       "healthSplit": "Перетащите, чтобы дать больше места тексту находки или её фактам.",
       "healthScopeMore": "Показывает следующие элементы этого списка: {count}.",
-      "clearText": "Удалить текст в этом поле."
+      "clearText": "Удалить текст в этом поле.",
+      "mesaVerdict": "Показать, почему MESA разрешает, задерживает или блокирует этот запрос."
     },
     "guide": {
       "title": "Руководство",

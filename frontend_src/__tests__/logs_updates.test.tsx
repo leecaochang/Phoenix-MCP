@@ -93,13 +93,13 @@ describe("Audit Log updates", () => {
     expect(access).toEqual(["Permissions", "Pass-Through"]);
     expect(container.querySelector(".outcome-badge")).toBeNull();
     const detail = render(<AuditEntryDetail entry={{ ...entry(1), pass_through: true }} accessKeyName="key" />);
-    const field = [...detail.container.querySelectorAll(".phx-log-field")].find((f) => f.querySelector("dt")?.textContent === "Access");
+    const field = [...detail.container.querySelectorAll(".phx-detail-facts > div")].find((f) => f.querySelector("dt")?.textContent === "Access");
     expect(field?.querySelector("dd")?.textContent).toBe("Pass-Through");
   });
 
   it("shows the provider and model in Log Details after the access key, only for a row a model's turn made", () => {
     const fields = (e: AuditEntry) => [...render(<AuditEntryDetail entry={e} accessKeyName="key" />).container
-      .querySelectorAll(".phx-log-field")].map((f) => [f.querySelector("dt")?.textContent, f.querySelector("dd")?.textContent]);
+      .querySelectorAll(".phx-detail-facts > div")].map((f) => [f.querySelector("dt")?.textContent, f.querySelector("dd")?.textContent]);
     const shown = fields({ ...entry(1), provider: "claude", model: "claude-sonnet-5-5" });
     const at = shown.findIndex(([label]) => label === "Access key");
     expect(shown.slice(at + 1, at + 3)).toEqual([["Provider", "claude"], ["Model", "claude-sonnet-5-5"]]);
@@ -108,7 +108,7 @@ describe("Audit Log updates", () => {
 
   it("names the OAuth app in Log Details only for a row a sign-in made", () => {
     const field = (e: AuditEntry) => [...render(<AuditEntryDetail entry={e} accessKeyName="key" />).container
-      .querySelectorAll(".phx-log-field")].find((f) => f.querySelector("dt")?.textContent === "OAuth app");
+      .querySelectorAll(".phx-detail-facts > div")].find((f) => f.querySelector("dt")?.textContent === "OAuth app");
     expect(field({ ...entry(1), oauth_app: { name: "ChatGPT", host: "chatgpt.com" } })?.querySelector("dd")?.textContent)
       .toBe("ChatGPT · chatgpt.com");
     expect(field({ ...entry(2), oauth_app: { name: "", host: "app.example" } })?.querySelector("dd")?.textContent)

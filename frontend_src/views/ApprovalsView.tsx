@@ -27,6 +27,7 @@ import { friendlyApprovalSummary } from "../utils/approval_summary";
 import { isImeKey } from "../utils/ime";
 import { FilterInput } from "../components/FilterInput";
 import { useSplit } from "../ui/split";
+import { DetailBar, StatusBlock, type StatusTone } from "../components/DetailParts";
 
 /** What each Show choice lists, for the Help window. */
 const SCOPE_HELP_KEYS: Record<ApprovalsScope, string> = {
@@ -58,6 +59,16 @@ const STATUS_LABEL_KEYS: Record<ApprovalStatus, string> = {
   rejected: "approvals.statusRejected",
   expired: "approvals.statusExpired",
   cancelled: "approvals.statusCancelled",
+};
+
+/** The status block's colour for each status: amber while waiting, green approved, red refused or failed, grey closed. */
+const STATUS_TONES: Record<ApprovalStatus, StatusTone> = {
+  pending: "warning",
+  approved: "success",
+  failed: "error",
+  rejected: "error",
+  expired: "neutral",
+  cancelled: "neutral",
 };
 
 const STATUS_ICONS: Record<ApprovalStatus, IconName> = {
@@ -401,19 +412,9 @@ export function ReviewWindow() {
   ));
   const details = (<>
       {a.decisionError && <ErrorMsg msg={a.decisionError} />}
-      {summary.body && <p className="phx-review-body">{summary.body}</p>}
       <div className="phx-review-change" data-guide="window.review#change"><ApprovalChange record={r} /></div>
-      {/* Mounted while the request waits, so the outcome is spoken the moment it is decided. */}
-      <div role="status">
-        {!pending && (
-          <p className={`phx-review-outcome approval-status-${r.status}`} data-guide="topic.approvalLifecycle#outcomes">
-            <Icon name={STATUS_ICONS[r.status]} size={16} />
-            <span>{approvalOutcome(r)}</span>
-          </p>
-        )}
-      </div>
   </>);
-  const heading = <h3 ref={title} className="phx-review-title" tabIndex={-1} aria-live="polite">{approvalListTitle(r.diff)}</h3>;
+  const heading = <h3 ref={title} className="phx-review-title phx-detail-name" tabIndex={-1} aria-live="polite">{approvalListTitle(r.diff)}</h3>;
   // Previous and Next step through the list the request was chosen from, as in Log Details.
   const nav = (
     <div className="phx-log-details-nav" data-guide="window.review#step">
@@ -421,28 +422,33 @@ export function ReviewWindow() {
       <ActionButton icon="next" label={t("workspace.nextRecord")} help="help.nextRecord" inactive={!a.neighbour(1)} onClick={() => a.step(1)} className="btn btn-outline btn-sm" />
     </div>
   );
-  const context = (
-    <p className="phx-review-context" data-guide="window.review#context">
-      <ApprovalStatusLabel record={r} claimed={claimed} />
-      <span>{r.access_key_name}</span>
-      {r.oauth_app && <span>{oauthAppLabel(r)}</span>}
-      <span>{pending ? <ExpiresIn record={r} /> : t("approvalSummary.history.resolvedAt", { time: formatDateTime(r.resolved_at || r.created_at) })}</span>
-    </p>
+  // Who asked, in the top row where Finding Details names a finding's category.
+  const head = <><span>{r.access_key_name}</span>{r.oauth_app && <span>{oauthAppLabel(r)}</span>}</>;
+  // The status block, as Finding Details' verdict: the state and its time on one line, then what deciding does
+  // or, once decided, how it ended.
+  const status = (
+    <StatusBlock tone={claimed ? "neutral" : STATUS_TONES[r.status]} icon={claimed ? "processing" : STATUS_ICONS[r.status]}
+      guide={pending ? "window.review#context" : "topic.approvalLifecycle#outcomes"}
+      words={[
+        claimed ? t("approvals.processing") : STATUS_LABEL_KEYS[r.status] ? t(STATUS_LABEL_KEYS[r.status]) : r.status,
+        pending ? <ExpiresIn record={r} /> : formatDateTime(r.resolved_at || r.created_at),
+      ]}
+      headline={pending ? summary.body : approvalOutcome(r)} live />
   );
   if (plan) {
     // A waiting request of a Health plan: the request and its plan side by side on shared rows, so each row of one
-    // column lines up with the other's (title and Previous/Next, status line and plan heading, Approve and Reject
-    // and Approve Selected, the request's text and the plan's), split by a movable divider.
+    // column lines up with the other's (title and plan heading, Approve and Reject and Approve Selected, the
+    // request's text and the plan's), split by a movable divider.
     return (
-      <div className="phx-review has-plan">
+      <div className="phx-review phx-detail has-plan">
         <div ref={split.boxRef} style={split.style} className="phx-review-grid">
-          {heading}
+          <p className="phx-detail-head phx-review-head">{head}</p>
           {nav}
-          {context}
+          {heading}
           {split.divider}
           <Fragment key={r.id}>
             <div className="phx-review-acts">{actions}</div>
-            <div className="phx-review-request">{details}</div>
+            <div className="phx-review-request">{status}{details}</div>
             <HealthPlan a={a} record={r} leftOut={leftOut} toggle={toggle} />
           </Fragment>
         </div>
@@ -451,14 +457,12 @@ export function ReviewWindow() {
   }
   return (
     // Not keyed by the request: stepping updates the head in place, so Previous and Next keep focus.
-    <div className="phx-review">
+    <div className="phx-review phx-detail">
       {/* Request Details is closed and reopened from Workspace Options, like any other
           window; Review has no tools of its own. */}
-      <div className="phx-review-head">
-        <div className="phx-log-details-bar">{heading}{nav}</div>
-        {context}
-      </div>
-      <Fragment key={r.id}>{actions}{details}</Fragment>
+      <DetailBar head={head} nav={nav} />
+      {heading}
+      <Fragment key={r.id}>{actions}{status}{details}</Fragment>
     </div>
   );
 }
