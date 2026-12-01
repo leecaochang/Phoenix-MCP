@@ -12,7 +12,7 @@ import type { AgentCliInstance, AgentCliProviderType, CreateAccessKeyBody, Entit
 import { api, ApiError } from "../api";
 import { PersonaPicker } from "../components/PersonaPicker";
 import { EntityTree } from "../components/EntityTree";
-import { CopyButton } from "../ui/CopyButton";
+import { CopyBox } from "../ui/CopyButton";
 import { ConnectInstructions } from "../components/ConnectInstructions";
 import { useOAuthChanges } from "../components/AccessKeyOAuth";
 import { ProviderAddForm } from "../components/ProviderAddForm";
@@ -428,14 +428,16 @@ export function OnboardingWizard({ onCancel, onFinish }: Props) {
             <p className="wizard-sub">{t("wizard.testSub")}</p>
             <div className="connect-field" data-guide-part>
               <span className="connect-field-label">{t("wizard.tryLabel")}</span>
-              <code className="connect-field-value">{prompts.read}</code>
-              <CopyButton text={prompts.read} label={t("wizard.copyFirstPrompt")} help="help.wizardCopyPrompt" />
+              <CopyBox text={prompts.read} label={t("wizard.copyFirstPrompt")} help="help.wizardCopyPrompt" className="connect-field-box">
+                <code className="connect-field-value">{prompts.read}</code>
+              </CopyBox>
             </div>
             {prompts.action && (
               <div className="connect-field">
                 <span className="connect-field-label">{t("wizard.thenLabel")}</span>
-                <code className="connect-field-value">{prompts.action}</code>
-                <CopyButton text={prompts.action} label={t("wizard.copyNextPrompt")} help="help.wizardCopyPrompt" />
+                <CopyBox text={prompts.action} label={t("wizard.copyNextPrompt")} help="help.wizardCopyPrompt" className="connect-field-box">
+                  <code className="connect-field-value">{prompts.action}</code>
+                </CopyBox>
               </div>
             )}
             {mesaEnforced && (

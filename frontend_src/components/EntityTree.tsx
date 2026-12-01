@@ -7,7 +7,7 @@ import { api, currentHass } from "../api";
 import { HIGH_RISK_DOMAINS, PERMISSION_LABEL_KEYS } from "../utils";
 import { compareStrings, displayedLanguage, foldForSearch, t, tn } from "../i18n";
 import { useLatestRequest } from "../utils/latest_request";
-import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
+import { ActionButton, DisplayModeContext, showsIcon } from "../ui/ActionButton";
 import { Icon } from "../ui/Icon";
 import { MenuButton, type MenuEntry } from "../ui/Menu";
 import { useWindowVisible } from "../shell/visibility";
@@ -217,14 +217,15 @@ const HintButton = forwardRef<HTMLButtonElement, {
   open: boolean;
   onToggle: () => void;
 }>(function HintButton({ currentHint, globalHint, open, onToggle }, ref) {
-  const iconsOnly = useContext(DisplayModeContext) === "icons";
+  const mode = useContext(DisplayModeContext);
+  const iconsOnly = mode === "icons";
   // This key's own hint takes precedence over the global one.
   const shown = currentHint || globalHint;
   const label = shown ? t("perms.editHint") : t("perms.addHint");
   return (
     <button ref={ref} type="button" data-help="help.treeHint" data-guide="window.permissions#hints" className={`tree-hint-btn${shown ? " has-hint" : ""}${iconsOnly ? " is-icon-only" : ""}`}
       aria-label={label} aria-expanded={open} title={shown ? `${label}: ${shown}` : label} onClick={onToggle}>
-      <Icon name={shown ? "hint" : "hintAdd"} size={14} />
+      {showsIcon(mode) && <Icon name={shown ? "hint" : "hintAdd"} size={14} />}
       {!iconsOnly && <span>{label}</span>}
     </button>
   );
@@ -1052,7 +1053,8 @@ function SelectByControls({ tree, choice, integrations, integrationsError, onCha
   integrationsError: string | null;
   onChange: (choice: SelectByChoice | null) => void;
 }) {
-  const iconsOnly = useContext(DisplayModeContext) === "icons";
+  const displayMode = useContext(DisplayModeContext);
+  const iconsOnly = displayMode === "icons";
   const mode = choice?.mode ?? null;
   const valueSelect = useRef<HTMLSelectElement | null>(null);
   // Choosing a grouping moves focus on to its value selector, beside the menu.
@@ -1113,7 +1115,7 @@ function SelectByControls({ tree, choice, integrations, integrationsError, onCha
   // A wrapper without a box of its own, so the controls keep their places in the filter row.
   return (
     <span className="tree-select-by" data-guide="window.permissions#select-by">
-      <MenuButton label={t("selectBy.menu")} help="help.selectBy" icon={<Icon name="filter" size={16} />} items={items}
+      <MenuButton label={t("selectBy.menu")} help="help.selectBy" icon={showsIcon(displayMode) ? <Icon name="filter" size={16} /> : null} items={items}
         pressed={!!choice?.value} className={`btn btn-ghost btn-sm phx-action${iconsOnly ? " is-icon-only" : ""}`}>
         {!iconsOnly && <span>{t("selectBy.menu")}</span>}
       </MenuButton>

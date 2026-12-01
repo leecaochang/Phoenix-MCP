@@ -6,14 +6,14 @@
  * inert text; nothing recorded is executed.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../api";
 import type { ConversationEntry, ConversationEvent, ConversationSummary } from "../types";
 import { hasMessage, t, tn } from "../i18n";
 import { localeDateTime, localeNumber } from "../i18n/format";
 import { chatNoticeText } from "../utils/chat_notice";
 import { Icon, type IconName } from "../ui/Icon";
-import { CopyButton } from "../ui/CopyButton";
+import { CopyButton, CopyBox } from "../ui/CopyButton";
 import { ActionButton } from "../ui/ActionButton";
 import { DetailFacts, DetailFold, DetailNote, DetailSection } from "./DetailParts";
 
@@ -102,11 +102,13 @@ function raw(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value, null, 2);
 }
 
+/** Recorded text with its copy button: inside the box's top corner for code, beside the text for prose. */
 function TextEvidence({ value, code = false }: { value: unknown; code?: boolean }) {
   const text = raw(value);
-  const body = code ? <pre>{text}</pre> : <div className="conversation-prose">{text}</div>;
+  const fold = (body: ReactNode) => (text.length > 1200 ? <details className="phx-fold"><summary data-help="help.fullText">{tn("conversations.fullText", text.length, { count: localeNumber(text.length) })}</summary>{body}</details> : body);
+  if (code) return <div className="conversation-evidence is-code">{fold(<CopyBox text={text} label={t("conversations.copy")} help="help.copyText"><pre>{text}</pre></CopyBox>)}</div>;
   return <div className="conversation-evidence">
-    <div className="conversation-evidence-content">{text.length > 1200 ? <details className="phx-fold"><summary data-help="help.fullText">{tn("conversations.fullText", text.length, { count: localeNumber(text.length) })}</summary>{body}</details> : body}</div>
+    <div className="conversation-evidence-content">{fold(<div className="conversation-prose">{text}</div>)}</div>
     <CopyButton text={text} label={t("conversations.copy")} help="help.copyText" />
   </div>;
 }

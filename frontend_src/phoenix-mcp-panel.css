@@ -399,21 +399,51 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-orient="horizontal"] .phx-toolbar-badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; font-size: 10px; }
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-orient="horizontal"] .phx-toolbar-badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; font-size: 10px; }
+/* Text only along the top or bottom, or floating: the same fixed width and text size as icons and text, with
+   no icon. A label takes up to two lines and is cut off after the second. The buttons of a row share the
+   height of the tallest, one line high when no label needs two and never taller than an icons-and-text
+   button, with every label centred both ways. */
+.phx-toolbar[data-mode="text"] .phx-toolbar-button > svg { display: none; }
+.phx-env-desktop .phx-toolbar[data-mode="text"][data-orient="horizontal"] .phx-toolbar-button {
+  width: 100px;
+  min-width: 100px;
+  height: auto;
+  min-height: 25px;
+  max-height: 40px;
+  padding: 5px 3px;
+  font-size: 10px;
+  line-height: 13px;
+  white-space: normal;
+}
+.phx-env-desktop .phx-toolbar[data-mode="text"][data-orient="horizontal"] .phx-toolbar-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  text-align: center;
+}
+.phx-env-desktop .phx-toolbar[data-mode="text"][data-orient="horizontal"] :is(.phx-toolbar-main, .phx-toolbar-nav, .phx-toolbar-group, .phx-toolbar-tools, .phx-tool-group),
+.phx-env-desktop .phx-toolbar[data-mode="text"][data-orient="horizontal"][data-rows="1"] .phx-toolbar-body { align-items: stretch; }
+/* The grip asks no more height than one line of text, so a single row of one-line labels stays low. */
+.phx-env-desktop .phx-toolbar[data-mode="text"][data-orient="horizontal"]:not([data-collapsed]) .phx-toolbar-handle { min-height: 25px; }
 /* The fit rule (shell/toolbarFit.ts): the main row stays on one line by taking text away in steps,
    phx-fit-1 first. The toolbar's data-fit holds the step. */
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-fit="1"] .phx-toolbar-main .phx-fit-1,
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-fit="2"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2),
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-fit="3"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2, .phx-fit-3),
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-fit="4"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2, .phx-fit-3, .phx-fit-4) {
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-fit="1"] .phx-toolbar-main .phx-fit-1,
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-fit="2"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2),
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-fit="3"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2, .phx-fit-3),
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-fit="4"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2, .phx-fit-3, .phx-fit-4) {
   width: 36px;
   min-width: 36px;
   padding: 0;
 }
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-fit="1"] .phx-toolbar-main .phx-fit-1 .phx-toolbar-label,
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-fit="2"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2) .phx-toolbar-label,
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-fit="3"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2, .phx-fit-3) .phx-toolbar-label,
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-fit="4"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2, .phx-fit-3, .phx-fit-4) .phx-toolbar-label {
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-fit="1"] .phx-toolbar-main .phx-fit-1 .phx-toolbar-label,
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-fit="2"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2) .phx-toolbar-label,
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-fit="3"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2, .phx-fit-3) .phx-toolbar-label,
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-fit="4"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2, .phx-fit-3, .phx-fit-4) .phx-toolbar-label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -421,6 +451,12 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Text only: a button that gives up its text shows its icon instead. */
+.phx-env-desktop .phx-toolbar[data-mode="text"][data-fit="1"] .phx-toolbar-main .phx-fit-1 > svg,
+.phx-env-desktop .phx-toolbar[data-mode="text"][data-fit="2"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2) > svg,
+.phx-env-desktop .phx-toolbar[data-mode="text"][data-fit="3"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2, .phx-fit-3) > svg,
+.phx-env-desktop .phx-toolbar[data-mode="text"][data-fit="4"] .phx-toolbar-main :is(.phx-fit-1, .phx-fit-2, .phx-fit-3, .phx-fit-4) > svg { display: block; flex: none; }
 
 /* One row: the tools follow the workspaces after a separator, and Agent Chat, Documentation,
    Workspace Options and the toolbar's own buttons keep the end of the row. The main row lends its items to the
@@ -432,7 +468,7 @@
 .phx-toolbar[data-rows="1"] .phx-toolbar-options { order: 4; }
 /* Upright, the same setting makes one column: the tools follow the workspaces below a separator. */
 .phx-toolbar[data-rows="1"][data-orient="vertical"] .phx-toolbar-body { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-orient="vertical"][data-rows="1"] .phx-toolbar-body { display: flex; }
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-orient="vertical"][data-rows="1"] .phx-toolbar-body { display: flex; }
 .phx-toolbar[data-rows="1"][data-orient="vertical"] .phx-toolbar-tools { margin: 2px 0 0; padding: 6px 0 0; border: none; border-top: 1px solid var(--phx-toolbar-divider, var(--phx-border)); }
 .phx-toolbar[data-rows="1"][data-orient="vertical"] .phx-toolbar-group { margin-top: 2px; }
 
@@ -451,21 +487,21 @@
 .phx-tool-group + .phx-tool-group { padding-inline-start: 6px; border-inline-start: 1px solid var(--phx-toolbar-divider, var(--phx-border)); }
 .phx-toolbar[data-orient="vertical"] .phx-tool-group { flex-direction: column; align-items: stretch; }
 .phx-toolbar[data-orient="vertical"] .phx-tool-group + .phx-tool-group { padding: 6px 0 0; border-inline-start: none; border-top: 1px solid var(--phx-toolbar-divider, var(--phx-border)); }
-/* Docked at a side with icons and text: every button in both columns shares one width, set by the widest
+/* Docked at a side with text: every button in both columns shares one width, set by the widest
    label, with icon and text from the start edge like Home Assistant's sidebar. The main column matches the
    tools column's separator (6 px padding and a 1 px line) so the buttons come out equal. */
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-orient="vertical"] .phx-toolbar-body {
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-orient="vertical"] .phx-toolbar-body {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   align-items: start;
 }
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-orient="vertical"] .phx-toolbar-main { align-items: stretch; }
-/* Icons and text standing upright: smaller text and a lower, tighter button than icons only. */
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-orient="vertical"] .phx-toolbar-button { justify-content: flex-start; height: 32px; padding: 0 8px; font-size: 11px; }
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-orient="vertical"]:not([data-dock="right"]) .phx-toolbar-main:not(:only-child) { padding-inline-end: 7px; }
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-dock="right"] .phx-toolbar-main { order: 2; }
-.phx-env-desktop .phx-toolbar[data-mode="icon-text"][data-dock="right"] .phx-toolbar-main:not(:only-child) { padding-inline-start: 7px; }
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-orient="vertical"] .phx-toolbar-main { align-items: stretch; }
+/* Icons and text, or text only, standing upright: smaller text and a lower, tighter button than icons only. */
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-orient="vertical"] .phx-toolbar-button { justify-content: flex-start; height: 32px; padding: 0 8px; font-size: 11px; }
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-orient="vertical"]:not([data-dock="right"]) .phx-toolbar-main:not(:only-child) { padding-inline-end: 7px; }
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-dock="right"] .phx-toolbar-main { order: 2; }
+.phx-env-desktop .phx-toolbar:is([data-mode="icon-text"], [data-mode="text"])[data-dock="right"] .phx-toolbar-main:not(:only-child) { padding-inline-start: 7px; }
 
 .phx-env-mobile .phx-toolbar { margin: calc(4px + var(--phx-toolbar-safe-top)) 4px 0; padding: 4px; }
 
@@ -1435,6 +1471,20 @@ select.input.agentcli-select { height: 28px; line-height: 26px; padding: 0 28px 
 .phx-copy:focus-visible { outline: 2px solid var(--phx-focus); outline-offset: 1px; }
 .phx-copy.is-copied { color: var(--phx-text); }
 .phx-copy-failed { flex-basis: 100%; font-size: 12px; color: var(--phx-text-2); }
+/* CopyBox: one look for every box of text with a copy button. The box draws the frame; the text fills the first
+   column and the button sits in its own column at the top corner, so the text never runs under it and the
+   button stays put while the text scrolls. A failure message takes a row of its own. */
+.phx-copy-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  border: 1px solid var(--phx-border);
+  border-radius: var(--phx-radius-sm);
+  background: var(--phx-surface-2, var(--phx-surface));
+}
+.phx-copy-box > :first-child { grid-column: 1; grid-row: 1; margin: 0; padding: 8px 10px; border: 0; border-radius: 0; background: transparent; }
+.phx-copy-box > .phx-copy { grid-column: 2; grid-row: 1; margin-block-start: 4px; margin-inline-end: 4px; }
+.phx-copy-box > .phx-copy-failed { grid-column: 1 / -1; padding: 0 10px 8px; }
 
 /* A number field: minus, the value, plus, in one box. The value is a native number input
    without the browser's spinner. */
@@ -2645,12 +2695,8 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
 }
 /* Config errors extracted from the rendered cards, re-surfaced OUTSIDE the
    inert region so the text is selectable and the Copy button clickable. */
-.dash-preview-error-panel {
-  display: flex; flex-direction: column; gap: 8px; padding: 10px;
-  border: 1px solid var(--phx-error); border-radius: var(--phx-radius-xs);
-  background: var(--phx-error-bg);
-}
-.dash-preview-error-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.phx-copy-box.dash-preview-error-panel { border-color: var(--phx-error); background: var(--phx-error-bg); }
+.dash-preview-error-body { display: flex; flex-direction: column; gap: 8px; }
 .dash-preview-error-head { margin: 0; font-size: 12px; color: var(--phx-text); }
 /* One list the operator can select or copy whole. Explicit colours: the wrapper pins inherited
    color to HA's --primary-text-color for the CARD content; this panel is Phoenix MCP chrome on a
@@ -2744,7 +2790,8 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 
 .connect-field { display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: nowrap; }
 .connect-field-label { font-size: 12px; font-weight: 600; color: var(--phx-text-2); min-width: 90px; }
-.connect-field-value { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; background: var(--phx-surface-2, var(--phx-surface)); padding: 6px 10px; border-radius: var(--phx-radius-xs); border: 1px solid var(--phx-border); font-size: 12px; }
+.connect-field-box { flex: 1 1 auto; min-width: 0; }
+.connect-field-value { overflow-wrap: anywhere; font-size: 12px; }
 
 /* Agent tabs on the Connect step. Pill/segmented style so they read clearly as
    a chooser; the active tab is filled with the accent color. */
@@ -2786,11 +2833,9 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
    box with its Copy button beside the value, never over it. */
 .command-field { margin: 8px 0; }
 .command-field-label { font-size: 12px; font-weight: 600; color: var(--phx-text-2); margin-bottom: 3px; }
-.command-block-codewrap { display: flex; align-items: flex-start; gap: 8px; padding-right: 6px; border: 1px solid var(--phx-border); border-radius: var(--phx-radius-sm); overflow: hidden; background: var(--phx-surface-2, var(--phx-surface)); }
-.command-block-code { flex: 1 1 auto; min-width: 0; margin: 0; padding: 10px; font-size: 12px; line-height: 1.5; overflow-x: auto; white-space: pre; color: var(--phx-text); background: transparent; }
-.command-block-input { flex: 1 1 auto; min-width: 0; box-sizing: border-box; border: none; outline: 2px solid transparent; background: transparent; color: var(--phx-text); font-family: var(--phx-mono); font-size: 12px; padding: 10px; }
+.command-block-code { font-size: 12px; line-height: 1.5; overflow-x: auto; white-space: pre; color: var(--phx-text); }
+.command-block-input { width: 100%; min-width: 0; box-sizing: border-box; border: none; outline: 2px solid transparent; background: transparent; color: var(--phx-text); font-family: var(--phx-mono); font-size: 12px; padding: 10px; }
 .command-block-codewrap:focus-within { border-color: var(--phx-accent); box-shadow: 0 0 0 3px var(--phx-accent-lt); }
-.command-copy { margin-top: 4px; }
 
 .connect-details { margin: 12px 0; }
 .connect-details > summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--phx-text); padding: 6px 0; }
@@ -3649,7 +3694,8 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 /* A conversation in Log Details: facts, then Prompt, Activity and Response under the details windows' headings. */
 .conversation-detail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .conversation-evidence { display: flex; align-items: flex-start; gap: 4px 8px; }
-.conversation-evidence pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--phx-surface-2); border-radius: var(--phx-radius-xs); padding: 10px 12px; font-family: var(--phx-mono); font-size: 13px; }
+.conversation-evidence.is-code { display: block; }
+.conversation-evidence pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--phx-mono); font-size: 13px; }
 /* A long text folded inside a step: a quiet line like a fold's heading, with the browser's own marker. */
 .conversation-detail details:not(.phx-detail-fold) > summary { color: var(--phx-text-2); font-weight: 600; padding: 2px 0; width: fit-content; }
 /* Activity: each step on a rail, its icon on the line, so one step reads apart from the next. */
@@ -3860,9 +3906,6 @@ section.phx-guide:focus-visible,
 .phx-health-sent-part { margin: 0 0 6px; font-size: 12px; font-weight: 600; }
 .phx-health-sent-box + .phx-health-sent-part { margin-top: 12px; }
 /* The copy button sits in the box's top corner, clear of its scroll bar, and stays there while the text scrolls. */
-.phx-health-sent-box { position: relative; }
-.phx-health-sent-box .phx-health-sent { margin: 0; }
-.phx-health-sent-copy { position: absolute; top: 6px; inset-inline-end: 18px; background: var(--phx-surface); }
 .phx-health-summary .phx-disclosure-body { padding-bottom: 8px; }
 /* The scan in brief: a shaded panel with a large title, the count of open findings, and the notable
    findings under High, Medium and Noteworthy, each item led by icons of what it is about. */
@@ -3903,7 +3946,7 @@ section.phx-guide:focus-visible,
 .phx-health-scope-kind { margin-inline-start: 8px; font-size: 12px; }
 .phx-health-triage { display: flex; flex-direction: column; gap: 6px; }
 .phx-health-triage p { margin: 0; }
-.phx-health-sent { max-height: 220px; overflow: auto; font-family: var(--phx-mono); font-size: 12px; background: var(--phx-surface-2); padding: 8px; border-radius: var(--phx-radius-sm); }
+.phx-health-sent { max-height: 220px; overflow: auto; font-family: var(--phx-mono); font-size: 12px; }
 .phx-detail-head { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--phx-text-2); }
 .phx-detail-head .phx-health-tag { margin-inline-start: 0; color: var(--phx-text); }
 /* The status block of every details window (Finding Details' verdict, Review's status, a log record's outcome): the

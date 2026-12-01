@@ -3107,7 +3107,8 @@
       "vertical": "Verticale",
       "verticalScrolling": "Défilement vertical",
       "windowMenu": "Menu de la fenêtre",
-      "singleColumn": "Une seule colonne"
+      "singleColumn": "Une seule colonne",
+      "textOnly": "Texte seul"
     },
     "notifications": {
       "title": "Notifications",
@@ -3173,7 +3174,7 @@
       "menuPinBottom": "Gardez cette fenêtre en bas de l’espace de travail, où elle reste visible pendant que le reste défile.",
       "menuUnpin": "Remettez cette fenêtre dans la partie de l’espace de travail qui défile.",
       "menuAddToMy": "Affichez aussi cette fenêtre dans Mon espace de travail, à côté des autres fenêtres que vous y ajoutez.",
-      "menuAlwaysLabels": "Gardez le nom des boutons d’outils de cette fenêtre affiché, même quand la barre d’outils n’affiche que des icônes.",
+      "menuAlwaysLabels": "Gardez l’icône et le nom des boutons d’outils de cette fenêtre affichés, quel que soit l’affichage de la barre d’outils.",
       "menuVerticalScrolling": "Laissez cet espace de travail défiler, pour que les fenêtres gardent leur hauteur au lieu de rétrécir à la taille de l’écran.",
       "menuFloatChat": "Sortez Agent Chat de Mon espace de travail et rendez-le à nouveau flottant.",
       "closeHelpWindow": "Fermez l’aide rapide dans cet espace de travail. Réaffichez-la depuis le menu Aide.",
@@ -3431,7 +3432,8 @@
       "healthSplit": "Faites glisser pour donner plus de place au texte du constat ou à ses éléments observés.",
       "healthScopeMore": "Affiche les {count} éléments suivants de cette liste.",
       "clearText": "Efface le texte de ce champ.",
-      "mesaVerdict": "Afficher pourquoi MESA autorise, retient ou bloque cette demande."
+      "mesaVerdict": "Afficher pourquoi MESA autorise, retient ou bloque cette demande.",
+      "menuTextOnly": "Affichez les boutons de la barre d’outils avec leur nom seul, sans icône."
     },
     "guide": {
       "title": "Guide",

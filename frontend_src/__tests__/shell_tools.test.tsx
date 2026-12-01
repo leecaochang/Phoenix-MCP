@@ -196,6 +196,7 @@ describe("saved toolbar placement", () => {
     // Icons and text unless the user chose otherwise.
     expect(DEFAULT_TOOLBAR.mode).toBe("icon-text");
     expect(readToolbar({ mode: "icons" }).mode).toBe("icons");
+    expect(readToolbar({ mode: "text" }).mode).toBe("text");
     // A saved choice to hide the tools is dropped with the button that made it.
     expect(readToolbar({ dock: "left", x: 40, y: 50, collapsed: true, toolsShown: false, mode: "icon-text", vertical: true, singleRow: true }))
       .toEqual({ dock: "left", x: 40, y: 50, collapsed: true, mode: "icon-text", vertical: true, singleRow: true });

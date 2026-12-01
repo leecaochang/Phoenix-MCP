@@ -3113,7 +3113,8 @@
       "vertical": "세로",
       "verticalScrolling": "세로 스크롤",
       "windowMenu": "창 메뉴",
-      "singleColumn": "한 열"
+      "singleColumn": "한 열",
+      "textOnly": "텍스트만"
     },
     "notifications": {
       "title": "알림",
@@ -3179,7 +3180,7 @@
       "menuPinBottom": "이 창을 작업 공간 하단에 고정하여 나머지가 스크롤되어도 계속 보이게 합니다.",
       "menuUnpin": "이 창을 작업 공간의 스크롤되는 부분으로 되돌립니다.",
       "menuAddToMy": "이 창을 내 작업 공간에도 표시하여 그곳에 추가한 다른 창과 함께 둡니다.",
-      "menuAlwaysLabels": "도구 모음이 아이콘만 표시할 때도 이 창의 도구 버튼에 이름을 계속 표시합니다.",
+      "menuAlwaysLabels": "도구 모음 표시 방식과 관계없이 이 창의 도구 버튼에 아이콘과 이름을 계속 표시합니다.",
       "menuVerticalScrolling": "이 작업 공간을 스크롤할 수 있게 하여 창이 화면에 맞춰 줄어들지 않고 높이를 유지하게 합니다.",
       "menuFloatChat": "Agent Chat을 내 작업 공간에서 꺼내 다시 띄웁니다.",
       "closeHelpWindow": "이 작업 공간에서 빠른 도움말을 닫습니다. 도움말 메뉴에서 다시 표시할 수 있습니다.",
@@ -3437,7 +3438,8 @@
       "healthSplit": "드래그하여 발견 항목의 텍스트나 근거에 더 많은 공간을 줍니다.",
       "healthScopeMore": "이 목록의 다음 항목 {count}개를 표시합니다.",
       "clearText": "이 상자의 텍스트를 지웁니다.",
-      "mesaVerdict": "MESA가 이 요청을 허용, 보류 또는 차단하는 이유를 표시합니다."
+      "mesaVerdict": "MESA가 이 요청을 허용, 보류 또는 차단하는 이유를 표시합니다.",
+      "menuTextOnly": "도구 모음 버튼을 아이콘 없이 이름만 표시합니다."
     },
     "guide": {
       "title": "가이드",

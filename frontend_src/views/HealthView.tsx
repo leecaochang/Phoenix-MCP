@@ -32,7 +32,7 @@ import { useOnToolbar, useToolbarTools, type Tool, type ToolGroup } from "../she
 import { InlineTools, WindowToolbar, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "../shell/windowTools";
 import type { AgentCliInstance, EntityTree, HealthExclusions, HealthFinding, HealthPlaces, HealthReport, HealthSeries, HealthSettings, HealthUpdateNotes } from "../types";
 import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
-import { CopyButton } from "../ui/CopyButton";
+import { CopyBox, CopyButton } from "../ui/CopyButton";
 import { Icon, type IconName } from "../ui/Icon";
 import { useClickAway } from "../ui/useClickAway";
 import { Disclosure } from "../ui/Disclosure";
@@ -1203,10 +1203,9 @@ function SentToModel({ report }: { report: HealthReport }) {
 function SentPart({ title, copy, text }: { title: string; copy: string; text: string }) {
   return <>
     <h5 className="phx-health-sent-part">{title}</h5>
-    <div className="phx-health-sent-box">
+    <CopyBox text={text} help="help.copyText" label={copy} className="phx-health-sent-box">
       <pre className="phx-health-sent">{text}</pre>
-      <CopyButton text={text} className="phx-health-sent-copy" help="help.copyText" label={copy} />
-    </div>
+    </CopyBox>
   </>;
 }
 

@@ -11,9 +11,10 @@
 
 import type { WorkspaceLayout } from "./dock/controller";
 import { readPhoneLayout, type PhoneLayout } from "./phoneLayout";
+import type { DisplayMode } from "../ui/ActionButton";
 
 export type Env = "desktop" | "mobile";
-export const WORKSPACE_IDS = ["accessKeys", "approvals", "changes", "mesa", "logs", "settings", "health", "my"] as const;
+export const WORKSPACE_IDS = ["accessKeys", "approvals", "changes", "mesa", "logs", "health", "settings", "my"] as const;
 export type WorkspaceId = (typeof WORKSPACE_IDS)[number];
 
 /** Whether a workspace is offered at all: Health only while Health Checkup is on in Settings. */
@@ -32,7 +33,7 @@ export interface ToolbarState {
   x: number;
   y: number;
   collapsed: boolean;
-  mode: "icons" | "icon-text";
+  mode: DisplayMode;
   /** Whether a floating toolbar stands upright; a docked one follows its edge. */
   vertical: boolean;
   /** The tools join the workspaces in one row (one column when upright), back to two while they do not fit. */
@@ -129,7 +130,7 @@ export function readToolbar(raw: unknown): ToolbarState {
     x: num(r.x, d.x),
     y: num(r.y, d.y),
     collapsed: typeof r.collapsed === "boolean" ? r.collapsed : d.collapsed,
-    mode: r.mode === "icon-text" || r.mode === "icons" ? r.mode : d.mode,
+    mode: r.mode === "icon-text" || r.mode === "icons" || r.mode === "text" ? r.mode : d.mode,
     singleRow: typeof r.singleRow === "boolean" ? r.singleRow : d.singleRow,
     vertical: typeof r.vertical === "boolean" ? r.vertical : d.vertical,
   };

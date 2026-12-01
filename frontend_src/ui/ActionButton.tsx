@@ -1,18 +1,21 @@
 /**
  * An action button inside a window that follows the toolbar's display mode:
  * an icon with its label in icons-and-text mode, the icon alone in icons-only
- * mode (the label then names it and shows as its tooltip). Outside the shell
- * the label is shown.
+ * mode (the label then names it and shows as its tooltip), the label alone in
+ * text-only mode. Outside the shell the icon and label are shown.
  */
 
 import { createContext, useContext } from "react";
 import { BusyButton } from "../components/BusyButton";
 import { Icon, type IconName } from "./Icon";
 
-export type DisplayMode = "icons" | "icon-text";
+export type DisplayMode = "icons" | "icon-text" | "text";
 
 /** The toolbar's display mode, provided by the shell. */
 export const DisplayModeContext = createContext<DisplayMode>("icon-text");
+
+/** Whether a button that has a label also shows its icon: not in text-only mode. */
+export const showsIcon = (mode: DisplayMode): boolean => mode !== "text";
 
 export function ActionButton({ icon, label, name, title, help, helpText, guide, onClick, busy = false, inactive, disabled, pressed, describedBy, className = "btn btn-ghost btn-sm" }: {
   icon: IconName;
@@ -39,11 +42,12 @@ export function ActionButton({ icon, label, name, title, help, helpText, guide, 
   describedBy?: string;
   className?: string;
 }) {
-  const iconsOnly = useContext(DisplayModeContext) === "icons";
+  const mode = useContext(DisplayModeContext);
+  const iconsOnly = mode === "icons";
   return (
     <BusyButton type="button" className={`${className} phx-action${iconsOnly ? " is-icon-only" : ""}`} busy={busy} inactive={inactive} disabled={disabled}
       aria-label={name ?? (iconsOnly ? label : undefined)} aria-pressed={pressed} aria-describedby={describedBy} title={title ?? label} data-help={help} data-help-text={helpText} data-guide={guide} onClick={onClick}>
-      <Icon name={icon} size={16} />
+      {showsIcon(mode) && <Icon name={icon} size={16} />}
       {!iconsOnly && <span>{label}</span>}
     </BusyButton>
   );

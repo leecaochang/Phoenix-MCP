@@ -8,7 +8,7 @@ import { buildAgentTabs, buildMcpUrl, buildOAuthTabs, buildSkillInstall, skillUr
 import { Segmented } from "../ui/Segmented";
 import { t } from "../i18n";
 import { tRich } from "../i18n/rich";
-import { CopyButton } from "../ui/CopyButton";
+import { CopyBox } from "../ui/CopyButton";
 import { AccessKeyOAuth } from "./AccessKeyOAuth";
 
 // A full-width value box (read-only or editable) with the Copy button inside it,
@@ -19,14 +19,12 @@ export function CopyCodeBox(
   return (
     <div className="command-field">
       {label && <div className="command-field-label">{label}</div>}
-      <div className="command-block-codewrap">
+      <CopyBox text={value} className="command-block-codewrap" help="help.connectCopy"
+        label={label || title ? t("common.copyNamed", { item: label || title! }) : t("common.copy")}>
         {onChange
           ? <input className="command-block-input" data-help="help.connectMcpUrl" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} />
           : <pre className="command-block-code" tabIndex={0} role="region" aria-label={label || title || t("common.codeBlock")}>{value}</pre>}
-        {/* Beside the value, not over it. */}
-        <CopyButton text={value} className="command-copy" help="help.connectCopy"
-          label={label || title ? t("common.copyNamed", { item: label || title! }) : t("common.copy")} />
-      </div>
+      </CopyBox>
     </div>
   );
 }

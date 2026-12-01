@@ -254,6 +254,18 @@ describe("Window menu", () => {
     expect(menuItem(el, "Show Icons and Text")).toHaveAttribute("aria-checked", "true");
     await waitFor(() => expect((JSON.parse(localStorage.getItem("phx-ui:u1:desktop") ?? "{}") as { workspaces?: Record<string, { labels?: string[] }> }).workspaces?.approvals?.labels).toEqual(["approvals"]), { timeout: 4000 });
   });
+
+  it("brings the icons back in one window set to show icons and text while the toolbar shows text only", async () => {
+    seed({ lastWorkspace: "approvals", toolbar: { dock: "top", x: 0, y: 0, collapsed: false, toolsShown: true, mode: "text", vertical: false } });
+    const el = mountPanel();
+    await waitFor(() => expect(visible(el, "approvals")).toBeTruthy());
+    const actions = () => [...visible(el, "approvals")!.querySelectorAll(".phx-action")];
+    await waitFor(() => expect(actions().length).toBeGreaterThan(0));
+    expect(actions().every((a) => !a.querySelector("svg") && a.textContent!.trim() !== "")).toBe(true);
+    openWindowMenu(el, "Approvals");
+    act(() => { menuItem(el, "Show Icons and Text")!.click(); });
+    await waitFor(() => expect(actions().every((a) => a.querySelector("svg") && a.textContent!.trim() !== "")).toBe(true));
+  });
 });
 
 describe("Agent Chat in My Workspace", () => {

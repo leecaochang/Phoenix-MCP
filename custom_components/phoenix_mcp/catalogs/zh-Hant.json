@@ -3113,7 +3113,8 @@
       "vertical": "縱向",
       "verticalScrolling": "縱向捲動",
       "windowMenu": "視窗選單",
-      "singleColumn": "單欄"
+      "singleColumn": "單欄",
+      "textOnly": "僅文字"
     },
     "notifications": {
       "title": "通知",
@@ -3179,7 +3180,7 @@
       "menuPinBottom": "將此視窗固定在工作區底部，其餘部分捲動時它仍保持可見。",
       "menuUnpin": "將此視窗放回工作區中可捲動的部分。",
       "menuAddToMy": "也在我的工作區中顯示此視窗，與您新增到那裡的其他視窗並列。",
-      "menuAlwaysLabels": "讓此視窗的工具按鈕一律顯示名稱，即使工具列設為僅圖示。",
+      "menuAlwaysLabels": "讓此視窗的工具按鈕始終顯示圖示和名稱，無論工具列如何設定。",
       "menuVerticalScrolling": "讓此工作區可以捲動，使視窗保持原有高度，而不是縮小以符合螢幕。",
       "menuFloatChat": "將 Agent Chat 移出我的工作區，使其重新浮動。",
       "closeHelpWindow": "在此工作區中關閉快速說明。可從說明選單再次顯示。",
@@ -3437,7 +3438,8 @@
       "healthSplit": "拖曳可為發現的文字或其依據留出更多空間。",
       "healthScopeMore": "顯示此清單中接下來的 {count} 項。",
       "clearText": "清除此方塊中的文字。",
-      "mesaVerdict": "顯示 MESA 允許、暫緩或阻止此請求的原因。"
+      "mesaVerdict": "顯示 MESA 允許、暫緩或阻止此請求的原因。",
+      "menuTextOnly": "工具列按鈕僅顯示名稱，不顯示圖示。"
     },
     "guide": {
       "title": "指南",

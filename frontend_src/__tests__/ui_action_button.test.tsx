@@ -1,4 +1,4 @@
-/** Window action buttons follow the toolbar's display mode: icon and label, or icon alone named by its label. */
+/** Window action buttons follow the toolbar's display mode: icon and label, icon alone named by its label, or label alone. */
 
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -20,6 +20,14 @@ describe("action button", () => {
     expect(button).toHaveAttribute("title", "Load More");
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("shows only the label in text-only mode", () => {
+    render(<DisplayModeContext.Provider value="text"><ActionButton icon="loadMore" label="Load More" onClick={() => {}} /></DisplayModeContext.Provider>);
+    const button = screen.getByRole("button", { name: "Load More" });
+    expect(button).toHaveTextContent("Load More");
+    expect(button.querySelector("svg")).toBeNull();
+    expect(button).not.toHaveClass("is-icon-only");
   });
 
   it("does nothing while busy", () => {

@@ -8,7 +8,7 @@
  */
 
 import { useContext, useLayoutEffect, useRef, useState } from "react";
-import { DisplayModeContext } from "./ActionButton";
+import { DisplayModeContext, showsIcon } from "./ActionButton";
 import { Icon, type IconName } from "./Icon";
 
 export interface Segment<V extends string> {
@@ -25,7 +25,8 @@ export function Segmented<V extends string>({ segments, value, onChange, label, 
   label: string;
   className?: string;
 }) {
-  const iconsOnly = useContext(DisplayModeContext) === "icons";
+  const mode = useContext(DisplayModeContext);
+  const iconsOnly = mode === "icons";
   const track = useRef<HTMLDivElement | null>(null);
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
   // The pill moves only after it has been placed once, so it never slides in from the edge.
@@ -45,7 +46,7 @@ export function Segmented<V extends string>({ segments, value, onChange, label, 
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => { view.cancelAnimationFrame(frame); observer.disconnect(); };
-  }, [value, iconsOnly, segments.length]);
+  }, [value, mode, segments.length]);
 
   return (
     <div className={`phx-segmented${className ? ` ${className}` : ""}`} role="group" aria-label={label}>
@@ -58,7 +59,7 @@ export function Segmented<V extends string>({ segments, value, onChange, label, 
             <button key={segment.value} type="button" className="phx-segmented-btn" aria-pressed={segment.value === value}
               aria-label={iconOnly ? segment.label : undefined} title={iconOnly ? segment.label : undefined}
               onClick={() => onChange(segment.value)}>
-              {segment.icon && <Icon name={segment.icon} size={15} />}
+              {segment.icon && showsIcon(mode) && <Icon name={segment.icon} size={15} />}
               {!iconOnly && <span>{segment.label}</span>}
             </button>
           );

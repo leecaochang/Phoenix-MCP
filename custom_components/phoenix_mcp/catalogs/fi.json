@@ -3113,7 +3113,8 @@
       "vertical": "Pystysuora",
       "verticalScrolling": "Pystysuuntainen vieritys",
       "windowMenu": "Ikkunan valikko",
-      "singleColumn": "Yksi sarake"
+      "singleColumn": "Yksi sarake",
+      "textOnly": "Vain teksti"
     },
     "notifications": {
       "title": "Ilmoitukset",
@@ -3179,7 +3180,7 @@
       "menuPinBottom": "Pidä tämä ikkuna työtilan alareunassa, jossa se pysyy näkyvissä muun sisällön vieriessä.",
       "menuUnpin": "Palauta tämä ikkuna työtilan vierivään osaan.",
       "menuAddToMy": "Näytä tämä ikkuna myös Omassa työtilassa muiden sinne lisäämiesi ikkunoiden vieressä.",
-      "menuAlwaysLabels": "Pidä tämän ikkunan työkalupainikkeiden nimet näkyvissä, vaikka työkalurivi näyttäisi vain kuvakkeet.",
+      "menuAlwaysLabels": "Näytä tämän ikkunan työkalupainikkeiden kuvakkeet ja nimet aina, näytti työkalurivi mitä tahansa.",
       "menuVerticalScrolling": "Anna tämän työtilan vieriä, jotta ikkunat säilyttävät korkeutensa eivätkä kutistu näytön kokoon.",
       "menuFloatChat": "Ota Agent Chat pois Omasta työtilasta ja irrota se taas.",
       "closeHelpWindow": "Sulje pikaohje tässä työtilassa. Näytä se uudelleen Ohje-valikosta.",
@@ -3437,7 +3438,8 @@
       "healthSplit": "Vedä antaaksesi havainnon tekstille tai sen aineistolle enemmän tilaa.",
       "healthScopeMore": "Näyttää tämän luettelon seuraavat {count} kohdetta.",
       "clearText": "Poista tämän kentän teksti.",
-      "mesaVerdict": "Näytä, miksi MESA sallii, pidättää tai estää tämän pyynnön."
+      "mesaVerdict": "Näytä, miksi MESA sallii, pidättää tai estää tämän pyynnön.",
+      "menuTextOnly": "Näytä työkalurivin painikkeet pelkkinä niminä ilman kuvakkeita."
     },
     "guide": {
       "title": "Opas",

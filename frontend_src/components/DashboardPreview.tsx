@@ -27,10 +27,10 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 import { currentHass } from "../api";
 import { loadLovelaceResources } from "../utils/card_harvest";
 import { t, tn } from "../i18n";
-import { DisplayModeContext } from "../ui/ActionButton";
+import { DisplayModeContext, showsIcon } from "../ui/ActionButton";
 import { Icon, type IconName } from "../ui/Icon";
 import { helpRow } from "../ui/SettingLabel";
-import { CopyButton } from "../ui/CopyButton";
+import { CopyBox } from "../ui/CopyButton";
 
 export type PreviewCardEntry =
   | { kind: "card"; config: Record<string, unknown> }
@@ -284,7 +284,8 @@ export function SegmentedToggle<T extends string>({ value, options, onChange, ar
   /** Catalog key of the group's help, which its buttons show in the Help window. */
   help?: string;
 }) {
-  const iconsOnly = useContext(DisplayModeContext) === "icons";
+  const mode = useContext(DisplayModeContext);
+  const iconsOnly = mode === "icons";
   return (
     <div className="diff-mode-toggle" role="group" aria-label={ariaLabel} {...helpRow(help ? t(help) : null)}>
       {options.map((opt) => {
@@ -301,7 +302,7 @@ export function SegmentedToggle<T extends string>({ value, options, onChange, ar
             disabled={opt.disabled}
             onClick={() => opt.value !== value && onChange(opt.value)}
           >
-            {icon && <Icon name={icon} size={14} />}
+            {icon && showsIcon(mode) && <Icon name={icon} size={14} />}
             {!bare && <span>{opt.label}</span>}
           </button>
         );
@@ -434,15 +435,14 @@ function layoutOrder(a: string, b: string): number {
 function CardErrorPanel({ errors }: { errors: { label: string; message: string }[] }) {
   const text = [t("changes.previewErrorCopyLead"), ...errors.map((e) => `- ${e.label}: ${e.message}`)].join("\n");
   return (
-    <div className="dash-preview-error-panel">
-      <div className="dash-preview-error-top">
+    <CopyBox text={text} label={t("changes.previewErrorCopy")} help="help.copyCardErrors" className="dash-preview-error-panel">
+      <div className="dash-preview-error-body">
         <p className="dash-preview-error-head">{tn("changes.previewErrorHead", errors.length)}</p>
-        <CopyButton text={text} label={t("changes.previewErrorCopy")} help="help.copyCardErrors" />
+        <ul className="dash-preview-error-list">
+          {errors.map((e, i) => <li key={i}><code>{e.label}</code>: <span className="dash-preview-error-msg">{e.message}</span></li>)}
+        </ul>
       </div>
-      <ul className="dash-preview-error-list">
-        {errors.map((e, i) => <li key={i}><code>{e.label}</code>: <span className="dash-preview-error-msg">{e.message}</span></li>)}
-      </ul>
-    </div>
+    </CopyBox>
   );
 }
 

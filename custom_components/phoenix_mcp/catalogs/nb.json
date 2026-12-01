@@ -3113,7 +3113,8 @@
       "vertical": "Loddrett",
       "verticalScrolling": "Loddrett rulling",
       "windowMenu": "Vindusmeny",
-      "singleColumn": "Én kolonne"
+      "singleColumn": "Én kolonne",
+      "textOnly": "Bare tekst"
     },
     "notifications": {
       "title": "Varsler",
@@ -3179,7 +3180,7 @@
       "menuPinBottom": "Hold dette vinduet nederst i arbeidsområdet, der det blir synlig mens resten ruller.",
       "menuUnpin": "Sett dette vinduet tilbake i den delen av arbeidsområdet som ruller.",
       "menuAddToMy": "Vis også dette vinduet i Mitt arbeidsområde, ved siden av de andre vinduene du legger til der.",
-      "menuAlwaysLabels": "La verktøyknappene i dette vinduet vise navnene sine, også når verktøylinjen bare viser ikoner.",
+      "menuAlwaysLabels": "La verktøyknappene i dette vinduet alltid vise ikoner og navn, uansett hva verktøylinjen viser.",
       "menuVerticalScrolling": "La dette arbeidsområdet rulle, slik at vinduene beholder høyden i stedet for å krympe til skjermen.",
       "menuFloatChat": "Ta Agent Chat ut av Mitt arbeidsområde og gjør det flytende igjen.",
       "closeHelpWindow": "Lukk Hurtighjelp i dette arbeidsområdet. Vis den igjen fra menyen Hjelp.",
@@ -3437,7 +3438,8 @@
       "healthSplit": "Dra for å gi funnets tekst eller grunnlaget mer plass.",
       "healthScopeMore": "Viser de neste {count} elementene i listen.",
       "clearText": "Slett teksten i dette feltet.",
-      "mesaVerdict": "Vis hvorfor MESA tillater, holder tilbake eller blokkerer denne forespørselen."
+      "mesaVerdict": "Vis hvorfor MESA tillater, holder tilbake eller blokkerer denne forespørselen.",
+      "menuTextOnly": "Vis knappene på verktøylinjen bare med navn, uten ikoner."
     },
     "guide": {
       "title": "Veiledning",

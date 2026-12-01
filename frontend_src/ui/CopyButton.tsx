@@ -3,10 +3,11 @@
  * shows a check for a second, then the copy icon again. Its accessible name
  * and tooltip say what it copies; a screen reader hears "Copied to clipboard",
  * and a failure (a browser that allows no clipboard, as on plain HTTP) is said
- * on screen, since nothing else would show it.
+ * on screen, since nothing else would show it. `CopyBox` puts it inside a
+ * box of text, the same way everywhere.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "../i18n";
 import { copyToClipboard } from "../utils";
 import { Icon } from "./Icon";
@@ -56,5 +57,26 @@ export function CopyButton({ text, label = t("common.copy"), help, className }: 
         {copied ? t("common.copiedToClipboard") : state === "failed" ? t("conversations.copyFailed") : ""}
       </span>
     </>
+  );
+}
+
+/**
+ * A box of text with its copy button inside the box's top corner, in its own
+ * column so the text never runs under it and the button stays put while the
+ * text scrolls. `children` is the text element, first in the box.
+ */
+export function CopyBox({ text, label, help, className, children }: {
+  text: string | (() => string);
+  label?: string;
+  help?: string;
+  /** Extra classes for the box, such as a warning look or a focus ring. */
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`phx-copy-box${className ? ` ${className}` : ""}`}>
+      {children}
+      <CopyButton text={text} label={label} help={help} />
+    </div>
   );
 }

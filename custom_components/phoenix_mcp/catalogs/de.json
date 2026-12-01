@@ -3107,7 +3107,8 @@
       "vertical": "Vertikal",
       "verticalScrolling": "Vertikales Scrollen",
       "windowMenu": "Fenstermenü",
-      "singleColumn": "Einspaltig"
+      "singleColumn": "Einspaltig",
+      "textOnly": "Nur Text"
     },
     "notifications": {
       "title": "Benachrichtigungen",
@@ -3173,7 +3174,7 @@
       "menuPinBottom": "Dieses Fenster am unteren Rand des Arbeitsbereichs halten, wo es sichtbar bleibt, während der Rest scrollt.",
       "menuUnpin": "Dieses Fenster wieder in den scrollenden Teil des Arbeitsbereichs setzen.",
       "menuAddToMy": "Dieses Fenster zusätzlich in Mein Arbeitsbereich anzeigen, neben den anderen Fenstern, die du dort hinzufügst.",
-      "menuAlwaysLabels": "Die Werkzeugschaltflächen dieses Fensters immer mit Namen anzeigen, auch wenn die Symbolleiste nur Symbole zeigt.",
+      "menuAlwaysLabels": "Die Werkzeugschaltflächen dieses Fensters immer mit Symbol und Namen anzeigen, egal was die Symbolleiste zeigt.",
       "menuVerticalScrolling": "Diesen Arbeitsbereich scrollen lassen, damit Fenster ihre Höhe behalten, statt auf Bildschirmgröße zu schrumpfen.",
       "menuFloatChat": "Agent Chat aus Mein Arbeitsbereich herausnehmen und wieder schweben lassen.",
       "closeHelpWindow": "Die Schnellhilfe in diesem Arbeitsbereich schließen. Über das Menü „Hilfe“ erscheint sie wieder.",
@@ -3431,7 +3432,8 @@
       "healthSplit": "Ziehe, um dem Text des Befunds oder seinen Nachweisen mehr Platz zu geben.",
       "healthScopeMore": "Zeigt die nächsten {count} Elemente dieser Liste.",
       "clearText": "Lösche den Text in diesem Feld.",
-      "mesaVerdict": "Zeige, warum MESA diese Anfrage erlaubt, zurückhält oder blockiert."
+      "mesaVerdict": "Zeige, warum MESA diese Anfrage erlaubt, zurückhält oder blockiert.",
+      "menuTextOnly": "Die Schaltflächen der Symbolleiste nur mit ihren Namen zeigen, ohne Symbole."
     },
     "guide": {
       "title": "Leitfaden",

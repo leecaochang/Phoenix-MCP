@@ -9,19 +9,20 @@ import { useCallback, useContext, useEffect, useRef, useSyncExternalStore } from
 import { ControllerContext } from "./dock/TitleBar";
 import { WindowPlaceContext, type Tool, type ToolGroup } from "./tools";
 import { ToolButton } from "./ToolButton";
-import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
+import { ActionButton, DisplayModeContext, showsIcon } from "../ui/ActionButton";
 import { Icon } from "../ui/Icon";
 import { MenuButton } from "../ui/Menu";
 
 /** Tools a window offers on the toolbar, or inline when it is not in the shell. */
 export function InlineTools({ groups }: { groups: ToolGroup[] }) {
-  const iconsOnly = useContext(DisplayModeContext) === "icons";
+  const mode = useContext(DisplayModeContext);
+  const iconsOnly = mode === "icons";
   const tools = groups.flatMap((g) => g.tools);
   if (!tools.length) return null;
   return (
     <div className="phx-window-actions">
       {tools.map((tool: Tool) => tool.menu ? (
-        <MenuButton key={tool.id} label={tool.label} help={tool.help} icon={<Icon name={tool.icon} size={16} />} items={tool.menu}
+        <MenuButton key={tool.id} label={tool.label} help={tool.help} icon={showsIcon(mode) ? <Icon name={tool.icon} size={16} /> : null} items={tool.menu}
           className={`btn btn-outline btn-sm phx-action${iconsOnly ? " is-icon-only" : ""}`}>
           {!iconsOnly && <span>{tool.short ?? tool.label}</span>}
         </MenuButton>

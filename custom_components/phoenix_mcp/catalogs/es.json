@@ -3107,7 +3107,8 @@
       "vertical": "Vertical",
       "verticalScrolling": "Desplazamiento vertical",
       "windowMenu": "Menú de la ventana",
-      "singleColumn": "Una sola columna"
+      "singleColumn": "Una sola columna",
+      "textOnly": "Solo texto"
     },
     "notifications": {
       "title": "Notificaciones",
@@ -3173,7 +3174,7 @@
       "menuPinBottom": "Mantén esta ventana en la parte inferior del espacio de trabajo, donde sigue visible mientras el resto se desplaza.",
       "menuUnpin": "Devuelve esta ventana a la parte del espacio de trabajo que se desplaza.",
       "menuAddToMy": "Muestra también esta ventana en Mi espacio de trabajo, junto a las demás ventanas que añadas allí.",
-      "menuAlwaysLabels": "Mantén visibles los nombres de los botones de herramientas de esta ventana, aunque la barra de herramientas muestre solo iconos.",
+      "menuAlwaysLabels": "Mantén los botones de herramientas de esta ventana con sus iconos y nombres, muestre lo que muestre la barra de herramientas.",
       "menuVerticalScrolling": "Permite que este espacio de trabajo se desplace, para que las ventanas conserven su altura en lugar de encogerse para caber en pantalla.",
       "menuFloatChat": "Saca Agent Chat de Mi espacio de trabajo y deja que vuelva a flotar.",
       "closeHelpWindow": "Cierra la ayuda rápida en este espacio de trabajo. Vuelve a mostrarla desde el menú Ayuda.",
@@ -3431,7 +3432,8 @@
       "healthSplit": "Arrastra para dar más espacio al texto del hallazgo o a sus evidencias.",
       "healthScopeMore": "Muestra los siguientes {count} elementos de esta lista.",
       "clearText": "Borra el texto de este cuadro.",
-      "mesaVerdict": "Muestra por qué MESA permite, retiene o bloquea esta solicitud."
+      "mesaVerdict": "Muestra por qué MESA permite, retiene o bloquea esta solicitud.",
+      "menuTextOnly": "Muestra los botones de la barra de herramientas solo con sus nombres, sin iconos."
     },
     "guide": {
       "title": "Guía",

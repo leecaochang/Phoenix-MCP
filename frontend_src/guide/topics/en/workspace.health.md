@@ -1,5 +1,5 @@
 ---
-{ "id": "workspace.health", "title": "Health Workspace", "order": 65, "keywords": ["checkup", "scan", "problems", "findings", "battery", "offline", "updates"] }
+{ "id": "workspace.health", "title": "Health Workspace", "order": 55, "keywords": ["checkup", "scan", "problems", "findings", "battery", "offline", "updates"] }
 ---
 Health scans your whole home for problems and ranks them by how urgent they are. The Health agent can propose a fix for many of them, but nothing changes until you approve it.
 

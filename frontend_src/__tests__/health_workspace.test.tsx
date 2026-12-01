@@ -2005,7 +2005,7 @@ describe("Health workspace", () => {
   });
 
   it("offers the Health workspace only while Health Checkup is on", () => {
-    expect(WORKSPACE_IDS.indexOf("health")).toBe(WORKSPACE_IDS.indexOf("my") - 1);
+    expect(WORKSPACE_IDS.indexOf("health")).toBe(WORKSPACE_IDS.indexOf("settings") - 1);
     expect(workspaceEnabled("health", { health_enabled: false })).toBe(false);
     expect(workspaceEnabled("health", { health_enabled: true })).toBe(true);
     expect(workspaceEnabled("health", null)).toBe(true);

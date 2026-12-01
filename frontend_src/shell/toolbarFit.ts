@@ -1,9 +1,9 @@
 /**
- * The toolbar's fit rule. With icons and text along the top or bottom, or
- * floating, the main row stays on one line: when it does not fit, its
- * controls give up their text in a fixed order (Workspace Options, then
- * Help, Agent Chat, and last the workspaces), keeping their names
- * as tooltips and accessible names. The toolbar options never carry text.
+ * The toolbar's fit rule. With icons and text, or text only, along the top or
+ * bottom, or floating, the main row stays on one line: when it does not fit,
+ * its controls give up their text in a fixed order (Workspace Options, then
+ * Help, Agent Chat, and last the workspaces), keeping their names as tooltips
+ * and accessible names; with text only they show their icons instead.
  *
  * A toolbar set to one row puts the tools after the main
  * row's workspaces, with every label shown; while that does not fit, it goes

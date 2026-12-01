@@ -329,7 +329,13 @@ describe("phoenix-mcp-panel full app shell", () => {
       // No separate collapse button. Docked, no orientation choice and no Collapse: only a floating toolbar collapses.
       expect(el.shadowRoot!.querySelector('[aria-label="Collapse Toolbar"]')).toBeNull();
       options();
-      expect(items()).toEqual(expect.arrayContaining(["Icons Only", "Icons and Text", "Single Row", "Dock at Left", "Float Toolbar"]));
+      expect(items()).toEqual(expect.arrayContaining(["Icons Only", "Icons and Text", "Text Only", "Single Row", "Dock at Left", "Float Toolbar"]));
+      // Text Only keeps every toolbar button's name and the icons in the markup, for the fit rule to show.
+      pick("Text Only");
+      await waitFor(() => expect(bar()).toHaveAttribute("data-mode", "text"));
+      expect(bar().querySelector('[data-toolbar-workspace="logs"] .phx-toolbar-label')).toHaveTextContent("Logs");
+      expect(bar().querySelector('[data-toolbar-workspace="logs"] svg')).not.toBeNull();
+      options();
       expect(items()).not.toContain("Collapse Toolbar");
       expect(items()).not.toContain("Vertical");
       expect(items()).not.toContain("Horizontal");

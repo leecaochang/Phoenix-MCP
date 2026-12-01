@@ -17,7 +17,7 @@ import { hasMessage, localeNumber, t } from "../i18n";
 import { CHANGES_PAGE, changeLabel, RAW_CONTENT_TYPES, rawSide, restoreAvailability, useChanges, type ChangesState, type RestoreSide } from "../shell/changes";
 import { useOnToolbar, useToolbarTools, type ToolGroup } from "../shell/tools";
 import { InlineTools, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "../shell/windowTools";
-import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
+import { ActionButton, DisplayModeContext, showsIcon } from "../ui/ActionButton";
 import { Icon, type IconName } from "../ui/Icon";
 import { InlineConfirm } from "../ui/InlineConfirm";
 import { withCardLocation, withLocaleSizes } from "../utils/dashboard_names";
@@ -226,7 +226,8 @@ export function ChangesListWindow() {
 
 /** The single Restore menu: each side, or why it cannot be restored. */
 function RestoreMenu({ c }: { c: ChangesState }) {
-  const iconsOnly = useContext(DisplayModeContext) === "icons";
+  const mode = useContext(DisplayModeContext);
+  const iconsOnly = mode === "icons";
   const record = c.record!;
   const item = (side: RestoreSide): MenuEntry => {
     const availability = restoreAvailability(record, c.history, side);
@@ -241,7 +242,7 @@ function RestoreMenu({ c }: { c: ChangesState }) {
   };
   return (
     <span className="change-restore" data-guide="window.comparison#restore">
-    <MenuButton label={t("changes.restore")} help="help.restore" icon={<Icon name="restoreVersion" size={16} />} items={() => [item("before"), item("after")]}
+    <MenuButton label={t("changes.restore")} help="help.restore" icon={showsIcon(mode) ? <Icon name="restoreVersion" size={16} /> : null} items={() => [item("before"), item("after")]}
       className={`btn btn-outline btn-sm phx-action${iconsOnly ? " is-icon-only" : ""}`} pressed={!!c.confirm}>
       {!iconsOnly && <span>{t("changes.restore")}</span>}
     </MenuButton>

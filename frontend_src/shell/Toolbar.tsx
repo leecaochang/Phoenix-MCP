@@ -3,10 +3,11 @@
  * documentation and workspace options, plus a second row of tools for the
  * visible workspace. It docks to any edge or floats by its grip, lies
  * horizontal or stands vertical, collapses to its grip and options, and shows
- * icons only or icons with text. Its options menu opens from its own button,
- * from the grip and by right-click. Horizontal with icons and text, labels
- * sit under the icons and the main row keeps to one line (toolbarFit.ts);
- * vertical, every button shares one width.
+ * icons only, icons with text, or text only. Its options menu opens from its
+ * own button, from the grip and by right-click. Horizontal with icons and
+ * text, labels sit under the icons; with text only, labels take up to two
+ * lines. Either way the main row keeps to one line (toolbarFit.ts); vertical,
+ * every button shares one width.
  */
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useSyncExternalStore, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
@@ -116,6 +117,7 @@ function appearanceMenu(state: ToolbarState, onChange: (next: ToolbarState) => v
   const items: MenuEntry[] = [
     { id: "icons", label: t("workspace.iconsOnly"), help: t("help.menuIconsOnly"), checked: state.mode === "icons", onSelect: () => update({ mode: "icons" }) },
     { id: "icon-text", label: t("workspace.iconsAndText"), help: t("help.menuIconsAndText"), checked: state.mode === "icon-text", onSelect: () => update({ mode: "icon-text" }) },
+    { id: "text", label: t("workspace.textOnly"), help: t("help.menuTextOnly"), checked: state.mode === "text", onSelect: () => update({ mode: "text" }) },
   ];
   // Single Row, or Single Column on an upright toolbar: one setting, kept when the toolbar turns.
   // It stays checked while the toolbar shows two rows or columns because one does not fit.
@@ -273,11 +275,11 @@ export function Toolbar({ controller, shellRoot, env, state, onChange, documenta
     return () => observer.disconnect();
   }, [effective.dock, state.x, state.y, state.mode, state.collapsed, state.vertical]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A horizontal toolbar with icons and text keeps the main row on one line (toolbarFit.ts), and one set
+  // A horizontal toolbar with text keeps the main row on one line (toolbarFit.ts), and one set
   // to a single row takes the tools onto it while they fit. Both are set on the toolbar directly, only
   // when the panel's width or the rows' text changes.
   const vertical = env === "desktop" && toolbarVertical(effective);
-  const fitOneLine = env === "desktop" && effective.mode === "icon-text" && !effective.collapsed && !vertical;
+  const fitOneLine = env === "desktop" && effective.mode !== "icons" && !effective.collapsed && !vertical;
   // Phones always put the tools beside Agent Chat, Help and Workspace Options, so the toolbar is at
   // most two rows: the workspaces, then the rest.
   // Upright, the same setting puts everything in a single column.
@@ -406,7 +408,7 @@ export function Toolbar({ controller, shellRoot, env, state, onChange, documenta
             {env === "desktop" && !collapsed && (
               <MenuButton label={t("workspace.toolbarOptions")} help="help.toolbarOptions" icon={<Icon name="more" size={16} />}
                 items={() => appearanceMenu(state, onChange, env)} className={`phx-toolbar-button phx-toolbar-plain phx-toolbar-options ${fitClass(1)}`}>
-                {/* Named like the other buttons in icons-and-text mode; the first to give up its text when the row is short. */}
+                {/* Named like the other buttons when they show text; the first to give up its text when the row is short. */}
                 <span className="phx-toolbar-label">{t("workspace.toolbarOptions")}</span>
               </MenuButton>
             )}

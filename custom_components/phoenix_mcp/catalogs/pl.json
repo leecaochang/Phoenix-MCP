@@ -3264,7 +3264,8 @@
       "vertical": "Pionowo",
       "verticalScrolling": "Przewijanie pionowe",
       "windowMenu": "Menu okna",
-      "singleColumn": "Jedna kolumna"
+      "singleColumn": "Jedna kolumna",
+      "textOnly": "Tylko tekst"
     },
     "notifications": {
       "title": "Powiadomienia",
@@ -3330,7 +3331,7 @@
       "menuPinBottom": "Trzymaj to okno u dołu obszaru roboczego, gdzie pozostaje widoczne, gdy reszta się przewija.",
       "menuUnpin": "Przenieś to okno z powrotem do przewijanej części obszaru roboczego.",
       "menuAddToMy": "Pokaż to okno także w Moim obszarze roboczym, obok innych dodanych tam okien.",
-      "menuAlwaysLabels": "Pokazuj nazwy przycisków narzędzi tego okna, nawet gdy pasek narzędzi pokazuje tylko ikony.",
+      "menuAlwaysLabels": "Pokazuj na przyciskach narzędzi tego okna ikony i nazwy niezależnie od ustawienia paska narzędzi.",
       "menuVerticalScrolling": "Pozwól przewijać ten obszar roboczy, aby okna zachowały wysokość, zamiast kurczyć się do rozmiaru ekranu.",
       "menuFloatChat": "Wyjmij Agent Chat z Mojego obszaru roboczego i znowu go odłącz.",
       "closeHelpWindow": "Zamknij Szybką pomoc w tym obszarze roboczym. Pokażesz ją znowu z menu Pomoc.",
@@ -3588,7 +3589,8 @@
       "healthSplit": "Przeciągnij, aby dać więcej miejsca tekstowi wyniku lub jego dowodom.",
       "healthScopeMore": "Pokazuje następne elementy tej listy: {count}.",
       "clearText": "Usuń tekst z tego pola.",
-      "mesaVerdict": "Pokaż, dlaczego MESA zezwala na to żądanie, wstrzymuje je lub blokuje."
+      "mesaVerdict": "Pokaż, dlaczego MESA zezwala na to żądanie, wstrzymuje je lub blokuje.",
+      "menuTextOnly": "Pokazuj przyciski paska narzędzi tylko jako nazwy, bez ikon."
     },
     "guide": {
       "title": "Przewodnik",

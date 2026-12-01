@@ -1,5 +1,5 @@
 ---
-{"id": "topic.windows", "title": "使用視窗", "parent": "workspace.my", "order": 10, "keywords": ["佈局", "排列", "工作區", "視窗", "工具列"], "sectionKeywords": {"toolbar": ["工作區按鈕", "說明選單", "工具"], "toolbar-options": ["僅圖示", "圖示和文字", "單行", "停駐", "浮動工具列", "收起"], "title-bar": ["摺疊", "最大化", "關閉", "浮動", "停駐視窗"], "window-menu": ["向左移動", "向右移動", "向上移動", "向下移動", "固定", "取消固定", "使用鍵盤調整大小", "一律顯示圖示和文字"], "arranging": ["拖曳", "調整大小", "邊框", "捲動"], "closing": ["顯示視窗", "重新開啟", "隱藏"], "defaults": ["我的預設佈局", "重設", "重設此工作區", "重設所有工作區", "佈局"], "saved": ["同步", "其他電腦", "瀏覽器"], "phones": ["手機", "窄版", "平板", "向上移動", "向下移動", "載入更多", "列"], "keyboard": ["快速鍵", "內容選單", "轉義"], "guide": ["指南", "彈出", "移回", "個別視窗", "目錄", "搜尋", "搜尋記錄", "最近搜尋"], "screen-reader": ["螢幕閱讀器", "無障礙", "VoiceOver", "NVDA"]}}
+{"id": "topic.windows", "title": "使用視窗", "parent": "workspace.my", "order": 10, "keywords": ["佈局", "排列", "工作區", "視窗", "工具列"], "sectionKeywords": {"toolbar": ["工作區按鈕", "說明選單", "工具"], "toolbar-options": ["僅圖示", "圖示和文字", "僅文字", "單行", "停駐", "浮動工具列", "收起"], "title-bar": ["摺疊", "最大化", "關閉", "浮動", "停駐視窗"], "window-menu": ["向左移動", "向右移動", "向上移動", "向下移動", "固定", "取消固定", "使用鍵盤調整大小", "一律顯示圖示和文字"], "arranging": ["拖曳", "調整大小", "邊框", "捲動"], "closing": ["顯示視窗", "重新開啟", "隱藏"], "defaults": ["我的預設佈局", "重設", "重設此工作區", "重設所有工作區", "佈局"], "saved": ["同步", "其他電腦", "瀏覽器"], "phones": ["手機", "窄版", "平板", "向上移動", "向下移動", "載入更多", "列"], "keyboard": ["快速鍵", "內容選單", "轉義"], "guide": ["指南", "彈出", "移回", "個別視窗", "目錄", "搜尋", "搜尋記錄", "最近搜尋"], "screen-reader": ["螢幕閱讀器", "無障礙", "VoiceOver", "NVDA"]}}
 ---
 每個工作區是一組你可以隨意排列的視窗。Phoenix 會在你登入的每台電腦上記住排列方式。
 
@@ -15,7 +15,7 @@
 
 從工具列的最後一個按鈕開啟它們，或在工具列上按右鍵。
 
-- **{{label:workspace.iconsAndText}}**（預設）或 **{{label:workspace.iconsOnly}}**。
+- 選擇工具列按鈕的顯示方式：**{{label:workspace.iconsAndText}}**（預設）、**{{label:workspace.iconsOnly}}** 或 **{{label:workspace.textOnly}}**。視窗中的按鈕也會套用你的選擇。
 - **{{label:workspace.singleRow}}** 在放得下時把工具與工作區按鈕放在同一列，放不下時恢復為兩列。
 - **{{label:workspace.singleColumn}}** 在工具列停駐在側邊或直立浮動時起同樣作用：用一欄代替兩欄。它與 {{label:workspace.singleRow}} 是同一個選項，所以工具列轉向後仍然保留。
 - 把工具列停駐到任意邊緣，或用 **{{label:workspace.floatToolbar}}** 將它放到任意位置。你也可以拖曳它的握把使其浮動。
@@ -35,7 +35,7 @@
 - **{{label:workspace.resizeKeyboard}}**：左右方向鍵變更寬度，上下方向鍵變更高度。完成後按 Escape。
 - **{{label:workspace.pinTop}}** 和 **{{label:workspace.pinBottom}}** 會把視窗固定在不會捲動的區域。**{{label:workspace.unpin}}** 會恢復它。
 - **{{label:workspace.addToMy}}** 將它複製到[我的工作區](guide:workspace.my)。
-- **{{label:workspace.alwaysLabels}}** 會顯示其工具的名稱，即使工具列只顯示圖示。
+- **{{label:workspace.alwaysLabels}}** 會讓此視窗的按鈕顯示圖示和文字，即使你為工具列選擇了 **{{label:workspace.iconsOnly}}** 或 **{{label:workspace.textOnly}}**。
 
 ## 指南 {#guide}
 

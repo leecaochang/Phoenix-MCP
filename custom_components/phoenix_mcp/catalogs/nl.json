@@ -3194,7 +3194,8 @@
       "vertical": "Verticaal",
       "verticalScrolling": "Verticaal schuiven",
       "windowMenu": "Venstermenu",
-      "singleColumn": "Eén kolom"
+      "singleColumn": "Eén kolom",
+      "textOnly": "Alleen tekst"
     },
     "notifications": {
       "title": "Meldingen",
@@ -3260,7 +3261,7 @@
       "menuPinBottom": "Houd dit venster onderaan de werkruimte, waar het in beeld blijft terwijl de rest schuift.",
       "menuUnpin": "Zet dit venster terug in het deel van de werkruimte dat schuift.",
       "menuAddToMy": "Toon dit venster ook in Mijn werkruimte, naast de andere vensters die je daar toevoegt.",
-      "menuAlwaysLabels": "Laat de toolknoppen van dit venster hun namen tonen, ook als de werkbalk alleen pictogrammen toont.",
+      "menuAlwaysLabels": "Laat de gereedschapsknoppen van dit venster altijd pictogram en naam tonen, wat de werkbalk ook toont.",
       "menuVerticalScrolling": "Laat deze werkruimte schuiven, zodat vensters hun hoogte houden in plaats van te krimpen tot ze op het scherm passen.",
       "menuFloatChat": "Haal Agent Chat uit Mijn werkruimte en koppel het weer los.",
       "closeHelpWindow": "Sluit Snelle hulp in deze werkruimte. Je toont het weer via het menu Help.",
@@ -3518,7 +3519,8 @@
       "healthSplit": "Sleep om de tekst van de bevinding of het bewijs meer ruimte te geven.",
       "healthScopeMore": "Toont de volgende {count} items in deze lijst.",
       "clearText": "Wis de tekst in dit vak.",
-      "mesaVerdict": "Toon waarom MESA dit verzoek toestaat, vasthoudt of blokkeert."
+      "mesaVerdict": "Toon waarom MESA dit verzoek toestaat, vasthoudt of blokkeert.",
+      "menuTextOnly": "Toon de knoppen van de werkbalk alleen met hun naam, zonder pictogrammen."
     },
     "guide": {
       "title": "Gids",

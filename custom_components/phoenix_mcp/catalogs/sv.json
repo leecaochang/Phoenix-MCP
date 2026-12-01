@@ -3113,7 +3113,8 @@
       "vertical": "Lodrätt",
       "verticalScrolling": "Lodrät rullning",
       "windowMenu": "Fönstermeny",
-      "singleColumn": "En kolumn"
+      "singleColumn": "En kolumn",
+      "textOnly": "Endast text"
     },
     "notifications": {
       "title": "Aviseringar",
@@ -3179,7 +3180,7 @@
       "menuPinBottom": "Håll fönstret längst ner i arbetsytan, där det syns medan resten rullar.",
       "menuUnpin": "Lägg tillbaka fönstret i den del av arbetsytan som rullar.",
       "menuAddToMy": "Visa fönstret även i Min arbetsyta, bredvid de andra fönster du lägger till där.",
-      "menuAlwaysLabels": "Låt fönstrets verktygsknappar alltid visa sina namn, även när verktygsfältet bara visar ikoner.",
+      "menuAlwaysLabels": "Låt fönstrets verktygsknappar alltid visa ikoner och namn, oavsett vad verktygsfältet visar.",
       "menuVerticalScrolling": "Låt arbetsytan rulla, så att fönstren behåller sin höjd i stället för att krympa för att få plats.",
       "menuFloatChat": "Ta ut Agent Chat ur Min arbetsyta och låt den flyta igen.",
       "closeHelpWindow": "Stäng Snabbhjälp i den här arbetsytan. Visa den igen från menyn Hjälp.",
@@ -3437,7 +3438,8 @@
       "healthSplit": "Dra för att ge fyndets text eller dess underlag mer plats.",
       "healthScopeMore": "Visar nästa {count} objekt i listan.",
       "clearText": "Radera texten i den här rutan.",
-      "mesaVerdict": "Visa varför MESA tillåter, håller kvar eller blockerar den här begäran."
+      "mesaVerdict": "Visa varför MESA tillåter, håller kvar eller blockerar den här begäran.",
+      "menuTextOnly": "Visa verktygsfältets knappar som enbart namn, utan ikoner."
     },
     "guide": {
       "title": "Guide",

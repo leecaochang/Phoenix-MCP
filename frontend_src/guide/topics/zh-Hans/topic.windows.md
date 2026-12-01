@@ -1,5 +1,5 @@
 ---
-{"id": "topic.windows", "title": "使用窗口", "parent": "workspace.my", "order": 10, "keywords": ["布局", "排列", "工作区", "窗口", "工具栏"], "sectionKeywords": {"toolbar": ["工作区按钮", "帮助菜单", "工具"], "toolbar-options": ["仅图标", "图标和文字", "单行", "停靠", "浮动工具栏", "收起"], "title-bar": ["折叠", "最大化", "关闭", "浮动", "停靠窗口"], "window-menu": ["左移", "右移", "上移", "下移", "固定", "取消固定", "使用键盘调整大小", "始终显示图标和文字"], "arranging": ["拖动", "调整大小", "边框", "滚动"], "closing": ["显示窗口", "重新打开", "隐藏"], "defaults": ["我的默认布局", "重置", "重置此工作区", "重置所有工作区", "布局"], "saved": ["同步", "其他电脑", "浏览器"], "phones": ["手机", "窄屏", "平板", "上移", "下移", "加载更多", "行"], "keyboard": ["快捷键", "上下文菜单", "转义"], "guide": ["指南", "弹出", "移回", "单独窗口", "目录", "搜索", "搜索历史", "最近搜索"], "screen-reader": ["屏幕阅读器", "无障碍", "VoiceOver", "NVDA"]}}
+{"id": "topic.windows", "title": "使用窗口", "parent": "workspace.my", "order": 10, "keywords": ["布局", "排列", "工作区", "窗口", "工具栏"], "sectionKeywords": {"toolbar": ["工作区按钮", "帮助菜单", "工具"], "toolbar-options": ["仅图标", "图标和文字", "仅文字", "单行", "停靠", "浮动工具栏", "收起"], "title-bar": ["折叠", "最大化", "关闭", "浮动", "停靠窗口"], "window-menu": ["左移", "右移", "上移", "下移", "固定", "取消固定", "使用键盘调整大小", "始终显示图标和文字"], "arranging": ["拖动", "调整大小", "边框", "滚动"], "closing": ["显示窗口", "重新打开", "隐藏"], "defaults": ["我的默认布局", "重置", "重置此工作区", "重置所有工作区", "布局"], "saved": ["同步", "其他电脑", "浏览器"], "phones": ["手机", "窄屏", "平板", "上移", "下移", "加载更多", "行"], "keyboard": ["快捷键", "上下文菜单", "转义"], "guide": ["指南", "弹出", "移回", "单独窗口", "目录", "搜索", "搜索历史", "最近搜索"], "screen-reader": ["屏幕阅读器", "无障碍", "VoiceOver", "NVDA"]}}
 ---
 每个工作区是一组你可以随意排列的窗口。Phoenix 会为你在你登录的每台电脑上记住排列方式。
 
@@ -15,7 +15,7 @@
 
 从工具栏的最后一个按钮打开它们，或右键点击工具栏。
 
-- **{{label:workspace.iconsAndText}}**（默认）或 **{{label:workspace.iconsOnly}}**。
+- 选择工具栏按钮的显示方式：**{{label:workspace.iconsAndText}}**（默认）、**{{label:workspace.iconsOnly}}** 或 **{{label:workspace.textOnly}}**。窗口中的按钮也会采用你的选择。
 - **{{label:workspace.singleRow}}** 在放得下时把工具与工作区按钮放在同一行，放不下时恢复为两行。
 - **{{label:workspace.singleColumn}}** 在工具栏停靠在侧边或竖直浮动时起同样作用：用一列代替两列。它与 {{label:workspace.singleRow}} 是同一个选项，所以工具栏转向后仍然保留。
 - 把工具栏停靠到任意边缘，或用 **{{label:workspace.floatToolbar}}** 把它放到任意位置。你也可以拖动它的手柄使其浮动。
@@ -35,7 +35,7 @@
 - **{{label:workspace.resizeKeyboard}}**：左右方向键更改宽度，上下方向键更改高度。完成后按 Escape。
 - **{{label:workspace.pinTop}}** 和 **{{label:workspace.pinBottom}}** 会把窗口固定在不滚动的区域。**{{label:workspace.unpin}}** 会恢复它。
 - **{{label:workspace.addToMy}}** 把它复制到[我的工作区](guide:workspace.my)。
-- **{{label:workspace.alwaysLabels}}** 会显示其工具的名称，即使工具栏只显示图标。
+- **{{label:workspace.alwaysLabels}}** 会让此窗口的按钮显示图标和文字，即使你为工具栏选择了 **{{label:workspace.iconsOnly}}** 或 **{{label:workspace.textOnly}}**。
 
 ## 指南 {#guide}
 

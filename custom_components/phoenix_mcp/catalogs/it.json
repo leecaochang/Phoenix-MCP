@@ -3107,7 +3107,8 @@
       "vertical": "Verticale",
       "verticalScrolling": "Scorrimento verticale",
       "windowMenu": "Menu della finestra",
-      "singleColumn": "Colonna singola"
+      "singleColumn": "Colonna singola",
+      "textOnly": "Solo testo"
     },
     "notifications": {
       "title": "Notifiche",
@@ -3173,7 +3174,7 @@
       "menuPinBottom": "Tieni questa finestra in fondo all'area di lavoro, dove resta visibile mentre il resto scorre.",
       "menuUnpin": "Riporta questa finestra nella parte dell'area di lavoro che scorre.",
       "menuAddToMy": "Mostra questa finestra anche in Mia area di lavoro, accanto alle altre finestre che aggiungi lì.",
-      "menuAlwaysLabels": "Mostra sempre i nomi dei pulsanti degli strumenti di questa finestra, anche quando la barra degli strumenti mostra solo icone.",
+      "menuAlwaysLabels": "Mantieni icone e nomi sui pulsanti degli strumenti di questa finestra, qualunque cosa mostri la barra degli strumenti.",
       "menuVerticalScrolling": "Fai scorrere questa area di lavoro, così le finestre mantengono la loro altezza invece di restringersi per stare nello schermo.",
       "menuFloatChat": "Togli Agent Chat da Mia area di lavoro e lascialo di nuovo sganciato.",
       "closeHelpWindow": "Chiudi l'Aiuto rapido in questa area di lavoro. Puoi mostrarlo di nuovo dal menu Aiuto.",
@@ -3431,7 +3432,8 @@
       "healthSplit": "Trascina per dare più spazio al testo del rilevamento o ai suoi elementi rilevati.",
       "healthScopeMore": "Mostra i {count} elementi successivi di questo elenco.",
       "clearText": "Cancella il testo in questa casella.",
-      "mesaVerdict": "Mostra perché MESA consente, trattiene o blocca questa richiesta."
+      "mesaVerdict": "Mostra perché MESA consente, trattiene o blocca questa richiesta.",
+      "menuTextOnly": "Mostra i pulsanti della barra degli strumenti solo con i nomi, senza icone."
     },
     "guide": {
       "title": "Guida",
