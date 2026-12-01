@@ -35,7 +35,7 @@ jobs:
         # translations/: hassfest validates translations/en.json against a closed
         # set of Home Assistant categories and errors on anything else.
         #
-        uses: home-assistant/actions/hassfest@86d4564712fa02543c808e3a693dd04f9d3f8361
+        uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235
 
   compatibility-canary:
     name: Hassfest current-rules canary
