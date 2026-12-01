@@ -22,6 +22,7 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util.dt import utcnow
@@ -330,6 +331,33 @@ async def test_an_older_home_assistant_says_it_cannot_read_neighbours(hass: Home
     with patch.object(zwave_radio, "async_ws_command", AsyncMock(side_effect=WsCommandNotDispatchedError("absent"))):
         body, outcome = await _call(hass, "scan_radio_network", {"network": "zwave"}, _key(**EVERYTHING))
     assert outcome == "invalid_request" and "2026.11" in body["error"]
+
+
+async def test_a_lost_connection_to_the_z_wave_js_server_is_named_on_every_path(hass: HomeAssistant, garden):
+    """While Home Assistant retries the server, no path calls the network empty or the device unknown."""
+    entry = hass.config_entries.async_entries("zwave_js")[0]
+    pump = _device(hass, "Pond Pump")
+    lost = zwave_radio.NOT_CONNECTED_MESSAGE
+    entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    try:
+        network, outcome = await _call(hass, "get_radio_network", {}, _key(**EVERYTHING))
+        (zwave,) = [row for row in network["networks"] if row["protocol"] == "zwave"]
+        assert outcome == "allowed" and zwave == {"protocol": "zwave", "error": lost}
+        device, outcome = await _call(hass, "get_radio_device", {"device_id": pump}, _key(**EVERYTHING))
+        assert outcome == "invalid_request" and lost in device["error"]
+        data = _approval_data()
+        confirm = _key(cap_diagnostics="allow", cap_radio_write="confirm")
+        for tool, args in (("remove_zwave_failed_node", {"device_id": pump}),
+                           ("rebuild_zwave_routes", {"device_id": pump}),
+                           ("scan_radio_network", {"network": "zwave"})):
+            body, outcome = await _call(hass, tool, args, confirm, data)
+            assert (body, outcome) == ({"error": lost}, "invalid_request"), tool
+        assert data.store.get_pending_approvals() == []
+        # Health judges nothing it cannot read: no dead or weak device for a server it cannot reach.
+        assert not mesh.zwave(_ctx(hass))
+    finally:
+        entry.mock_state(hass, ConfigEntryState.LOADED)
+    assert _commands(garden) == []
 
 
 # Health -----------------------------------------------------------------------------------------

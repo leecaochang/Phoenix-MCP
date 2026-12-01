@@ -2273,6 +2273,8 @@ async def _matter_network(access_key: AccessKeyRecord, hass: HomeAssistant) -> d
     """The Matter section of get_radio_network, from the map the Matter server already keeps."""
     try:
         topology = await matter_radio.async_topology(hass)
+    except matter_radio.NotConnected:
+        return {"protocol": "matter", "error": matter_radio.NOT_CONNECTED_MESSAGE}
     except matter_radio.TopologyUnsupported:
         return {"protocol": "matter", "map": "unsupported",
                 "note": "This Matter server cannot give a network map; it needs Matter Server schema 13 or newer."}
@@ -2339,6 +2341,8 @@ async def _resolve_matter_scan(
     try:
         # The kept map answers at once; it shows whether this server can map the network at all.
         await matter_radio.async_topology(hass)
+    except matter_radio.NotConnected:
+        return _tool_error(matter_radio.NOT_CONNECTED_MESSAGE), "invalid_request", tool
     except matter_radio.TopologyUnsupported:
         return (_tool_error("This Matter server cannot map the network; it needs Matter Server schema 13 or newer."),
                 "invalid_request", tool)
@@ -2405,6 +2409,8 @@ async def _execute_scan_matter(
         return (_tool_error(f"The Matter map did not finish within {round(MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS)} "
                             "seconds. Do not retry at once; get_radio_network shows the map once the Matter "
                             "server has it."), "invalid_request", "matter")
+    except matter_radio.NotConnected:
+        return _tool_error(matter_radio.NOT_CONNECTED_MESSAGE), "invalid_request", "matter"
     except matter_radio.MatterReadError as exc:
         _LOGGER.error("Matter map refresh failed: %s", _scrub_log_text(str(exc)))
         return _tool_error("The Matter map could not be refreshed."), "invalid_request", "matter"
@@ -2483,6 +2489,9 @@ async def _reinterview_matter(
     resolved = _resolve_matter_interview(args, access_key, hass)
     if isinstance(resolved, tuple):
         return resolved
+    if not matter_radio.matter_connected(hass):
+        # Refused before any approval: one queued now could only fail when it runs.
+        return _tool_error(matter_radio.NOT_CONNECTED_MESSAGE), "invalid_request", resolved.device.id
     diff = lambda: _build_diff_reinterview_matter_device(args, access_key, hass)
     refused = await _radio_device_mesa_gate(
         hass, data, access_key, (resolved.node,), tool_name=REINTERVIEW_TOOL, service="interview",
@@ -2526,6 +2535,8 @@ async def _execute_reinterview_matter(
         body = {"success": True, "partial": True,
                 "message": "The interview started and is still running; a battery device answers when it next wakes."}
         return _with_mesa_advisory((_tool_success(json.dumps(body)), "allowed", device.id), advisory)
+    except matter_radio.NotConnected:
+        return _tool_error(matter_radio.NOT_CONNECTED_MESSAGE), "invalid_request", device.id
     except matter_radio.MatterReadError as exc:
         _LOGGER.error("Matter interview failed: %s", _scrub_log_text(str(exc)))
         return _tool_error("The Matter server could not interview the device."), "invalid_request", device.id
@@ -3930,6 +3941,9 @@ def _zwave_names(access_key: AccessKeyRecord, hass: HomeAssistant) -> dict[str, 
 
 def _zwave_network(access_key: AccessKeyRecord, hass: HomeAssistant) -> dict[str, Any]:
     """The Z-Wave section of get_radio_network, from what Z-Wave JS already keeps; sends nothing."""
+    if not zwave_radio.zwave_connected(hass):
+        # Said outright: with no connection every node is unknown, which would read as an empty network.
+        return {"protocol": "zwave", "error": zwave_radio.NOT_CONNECTED_MESSAGE}
     try:
         return zwave_radio.project_network(hass, _zwave_device_ids(hass), _zwave_names(access_key, hass))
     except Exception:  # one radio must not fail the others
@@ -4005,6 +4019,8 @@ def _resolve_zwave_write(
         return _tool_error("Not a Z-Wave device."), "invalid_request", resolved.device.id
     try:
         node = zwave_radio.node_for_device(hass, resolved.device.id)
+    except zwave_radio.NotConnected:
+        return _tool_error(zwave_radio.NOT_CONNECTED_MESSAGE), "invalid_request", resolved.device.id
     except zwave_radio.ZwaveReadError:
         return _tool_error("Home Assistant's Z-Wave JS integration does not know this device."), "invalid_request", resolved.device.id
     if getattr(node, "is_controller_node", False):
@@ -4152,10 +4168,11 @@ async def _execute_remove_zwave_failed_node(
 
 
 def _zwave_entry_id(hass: HomeAssistant) -> str | tuple[dict, str, str]:
-    entries = [entry for entry in hass.config_entries.async_entries(zwave_radio.DOMAIN)
-               if entry.state is ConfigEntryState.LOADED]
+    every = hass.config_entries.async_entries(zwave_radio.DOMAIN)
+    entries = [entry for entry in every if entry.state is ConfigEntryState.LOADED]
     if not entries:
-        return _tool_error("No Z-Wave network is available."), "invalid_request", SCAN_TOOL
+        message = zwave_radio.NOT_CONNECTED_MESSAGE if every else "No Z-Wave network is available."
+        return _tool_error(message), "invalid_request", SCAN_TOOL
     if len(entries) > 1:
         return (_tool_error("Several Z-Wave networks are set up; map them from Home Assistant's Z-Wave page."),
                 "invalid_request", SCAN_TOOL)

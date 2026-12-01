@@ -41,6 +41,19 @@ class NeighborsUnsupported(ZwaveReadError):
     """This Home Assistant has no neighbor read (it arrived in 2026.11)."""
 
 
+class NotConnected(ZwaveReadError):
+    """Z-Wave JS is set up, but Home Assistant has no connection to its server now."""
+
+
+NOT_CONNECTED_MESSAGE = ("Home Assistant is not connected to the Z-Wave JS server right now and keeps retrying. "
+                         "Check that the Z-Wave JS server is running.")
+
+
+def zwave_connected(hass: HomeAssistant) -> bool:
+    """Whether a Z-Wave JS entry is loaded, which it is only while connected to its server."""
+    return bool(hass.config_entries.async_loaded_entries(DOMAIN))
+
+
 def zwave_present(hass: HomeAssistant) -> bool:
     """Whether Home Assistant's Z-Wave JS integration is loaded."""
     return DOMAIN in hass.config.components
@@ -56,6 +69,8 @@ def node_for_device(hass: HomeAssistant, device_id: str) -> Any:
     """The Z-Wave JS node behind a device, from the integration's own lookup."""
     if "zwave_js" not in hass.config.components:
         raise ZwaveReadError("Home Assistant's Z-Wave JS integration is not loaded.")
+    if not zwave_connected(hass):
+        raise NotConnected(NOT_CONNECTED_MESSAGE)
     # Local: the integration's helpers import its client library, loaded only with the integration.
     from homeassistant.components.zwave_js.helpers import async_get_node_from_device_id
     try:

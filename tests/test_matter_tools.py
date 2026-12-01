@@ -22,6 +22,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 import uuid
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -323,6 +324,46 @@ async def test_a_failed_read_is_a_clean_error(hass: HomeAssistant, matter_home: 
     network, outcome = await _call(hass, "get_radio_network", {}, _key(*EVERYTHING))
     (matter,) = [row for row in network["networks"] if row["protocol"] == "matter"]
     assert outcome == "allowed" and matter == {"protocol": "matter", "error": "The Matter network map could not be read."}
+
+
+async def test_a_lost_connection_to_the_matter_server_is_named_on_every_path(
+        hass: HomeAssistant, matter_home: MagicMock) -> None:
+    """While Home Assistant retries the server, nothing claims the server is too old to map the network.
+
+    The entry goes back to retrying when the server drops; Home Assistant registers the map command only
+    once an entry connects, so after a restart with the server down the command is missing altogether.
+    """
+    entry = hass.config_entries.async_entries("matter")[0]
+    lost = matter_radio.NOT_CONNECTED_MESSAGE
+    entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    try:
+        network, outcome = await _call(hass, "get_radio_network", {}, _key(*EVERYTHING))
+        (matter,) = [row for row in network["networks"] if row["protocol"] == "matter"]
+        assert outcome == "allowed" and matter == {"protocol": "matter", "error": lost}
+        data, store = _approval_data()
+        body, outcome = await _call(hass, "scan_radio_network", {"network": "matter"},
+                                    _key(*EVERYTHING, cap_radio_write="confirm"), data)
+        assert (body, outcome) == ({"error": lost}, "invalid_request") and store.pending == []
+        device, outcome = await _call(hass, "get_radio_device", {"device_id": _device(hass, PLUG)}, _key(*EVERYTHING))
+        assert outcome == "invalid_request" and lost in device["error"]
+        body, outcome = await _call(hass, "reinterview_radio_device", {"device_id": _device(hass, PLUG)},
+                                    _key(*EVERYTHING, **WRITER))
+        assert (body, outcome) == ({"error": lost}, "invalid_request")
+        # A Confirm key is refused too, before anything is queued; an approved one names the cause when it runs.
+        body, outcome = await _call(hass, "reinterview_radio_device", {"device_id": _device(hass, PLUG)},
+                                    _key(*EVERYTHING, cap_radio_write="confirm"), data)
+        assert (body, outcome) == ({"error": lost}, "invalid_request") and store.pending == []
+        out = await async_execute_approved_tool("reinterview_radio_device", {"device_id": _device(hass, PLUG)},
+                                                _key(*EVERYTHING, **WRITER), hass, data)
+        assert (out[0]["content"][0]["text"], out[1]) == (lost, "invalid_request")
+        # Health judges nothing it cannot read: no "never mapped" finding for a server it cannot reach.
+        assert await mesh.matter(_health_ctx(hass)) == []
+    finally:
+        entry.mock_state(hass, ConfigEntryState.LOADED)
+    matter_home.node_diagnostics.assert_not_awaited()
+    matter_home.interview_node.assert_not_awaited()
+    if HAS_MAP:
+        matter_home.get_network_topology.assert_not_awaited()
 
 
 async def test_diagnostics_deny_and_zigbee_tools_refuse_matter_devices(

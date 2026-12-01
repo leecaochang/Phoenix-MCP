@@ -41,6 +41,14 @@ class TopologyUnsupported(MatterReadError):
     """The Matter server, or this Home Assistant, cannot give a network map (Matter schema below 13)."""
 
 
+class NotConnected(MatterReadError):
+    """Matter is set up, but Home Assistant has no connection to the Matter server now."""
+
+
+NOT_CONNECTED_MESSAGE = ("Home Assistant is not connected to the Matter server right now and keeps retrying. "
+                         "Check that the Matter server is running.")
+
+
 class StillRunning(MatterReadError):
     """The Matter server did not answer in time; the request may still finish."""
 
@@ -50,6 +58,11 @@ def matter_present(hass: HomeAssistant) -> bool:
     return DOMAIN in hass.config.components
 
 
+def matter_connected(hass: HomeAssistant) -> bool:
+    """Whether a Matter entry is loaded, which it is only while connected to the Matter server."""
+    return bool(hass.config_entries.async_loaded_entries(DOMAIN))
+
+
 def is_matter_device(device: Any) -> bool:
     """Whether a device registry entry belongs to Home Assistant's Matter integration."""
     return any(isinstance(ident, (list, tuple)) and len(ident) >= 2 and ident[0] == DOMAIN
@@ -57,6 +70,10 @@ def is_matter_device(device: Any) -> bool:
 
 
 async def _command(hass: HomeAssistant, command: str, payload: dict[str, Any], timeout: float | None = None) -> Any:
+    # Checked first: until its entry connects, Home Assistant has not even registered the commands,
+    # which would otherwise read as a server too old to map the network.
+    if not matter_connected(hass):
+        raise NotConnected(NOT_CONNECTED_MESSAGE)
     try:
         if timeout is None:
             return await async_ws_command(hass, command, payload)
