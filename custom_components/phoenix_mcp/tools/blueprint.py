@@ -39,7 +39,9 @@ from ..authoring_validation import async_template_refusal
 from ..tool_common import (
     _CAP_FORBIDDEN_MESSAGE,
     _bind_reviewed,
+    _cas_conflict,
     _gate,
+    _missing_expected_hash,
     _noting_reviewed_actions,
     _read_text_capped,
     _record_version,
@@ -298,7 +300,8 @@ async def _tool_get_blueprint(
         return _tool_error("Failed to read blueprint file."), "invalid_request", "get_blueprint"
     # Raw file text, not bp.data: the parsed form holds HA Input placeholder
     # objects that do not serialize, and the source is what an author needs to see.
-    body = {**_blueprint_meta(domain, path, bp), "content": content}
+    # Over the same text edit_blueprint compares with, so it can refuse an edit of a changed file.
+    body = {**_blueprint_meta(domain, path, bp), "content": content, "content_hash": content_hash(content)}
     if "input" in args:
         inputs = args.get("input")
         if not isinstance(inputs, dict):
@@ -509,6 +512,8 @@ async def _tool_edit_blueprint(
     denied = _blueprint_denied(access_key, args, "edit_blueprint")
     if denied is not None:
         return denied
+    if missing := _missing_expected_hash(args, "edit_blueprint", "get_blueprint"):
+        return missing
     pre, target, rel = await _blueprint_write_precheck(
         args, hass, "edit_blueprint", needs_content=True)
     if pre is not None:
@@ -516,6 +521,8 @@ async def _tool_edit_blueprint(
     current = await _read_blueprint_source(hass, target)
     if current is None:
         return _tool_error("Blueprint not found."), "not_found", "edit_blueprint"
+    if stale := _cas_conflict(args["expected_hash"], current, "edit_blueprint"):
+        return stale
     pre = await _blueprint_template_refusal(hass, args["content"], data, "edit_blueprint", current)
     if pre is not None:
         return pre
@@ -587,7 +594,9 @@ async def _save_blueprint(
         return _tool_error(
             "A blueprint already exists at that path; use edit_blueprint to replace it."
         ), "invalid_request", tool_name
-    stale = _reviewed_conflict(args, before, tool_name) if allow_override else None
+    # A restore sends no expected_hash; a request's is compared again here, after any approval wait.
+    stale = (_reviewed_conflict(args, before, tool_name)
+             or _cas_conflict(args.get("expected_hash"), before, tool_name)) if allow_override else None
     if stale is not None:
         return stale
     consumers = await hass.async_add_executor_job(_blueprint_consumers, hass, domain, rel)

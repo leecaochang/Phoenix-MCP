@@ -89,6 +89,9 @@ async def test_rejection_never_gates_or_mutates(hass, domain, operation, cap):
     data = PhoenixData(store=MagicMock(), rate_limiter=MagicMock(), audit=MagicMock())
     tool = getattr(authoring, f"_tool_{operation}_{domain}")
     args = {f"{domain}_id": "example", "config": {"enabled": True}}
+    if operation == "edit":
+        # The config is what is wrong here, so the edit carries a read's hash.
+        args["expected_hash"] = "0" * 16
     with patch.object(authoring, "_gate", AsyncMock()) as gate, patch.object(hass, "async_add_executor_job", AsyncMock()) as worker:
         content, outcome, _ = await tool(args, key, hass, data)
     assert outcome == ("denied" if cap == "deny" else "invalid_request")

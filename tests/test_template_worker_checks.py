@@ -34,6 +34,7 @@ from custom_components.phoenix_mcp.template_limits import (
 )
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.ws_dispatch import async_get_lovelace_config, async_save_lovelace_config
+from tests.runtime_fixtures import with_expected_hash
 
 REAL_TEMPLATE_WORKER = True
 
@@ -118,9 +119,10 @@ async def test_a_dashboard_card_template_costs_only_the_worker(hass, template):
     layout = {"views": [{"title": "V", "cards": [{"type": "markdown", "content": "plain"}]}]}
     await async_save_lovelace_config(hass, None, layout)
     data = _data()
+    args = await with_expected_hash(
+        hass, "add_dashboard_card", {"view_index": 0, "card": {"type": "markdown", "content": template}})
     stall, (content, outcome, _) = await _longest_stall(_call_tool(
-        "add_dashboard_card", {"view_index": 0, "card": {"type": "markdown", "content": template}},
-        _key(cap_lovelace_write="confirm"), hass, data))
+        "add_dashboard_card", args, _key(cap_lovelace_write="confirm"), hass, data))
     assert outcome == "invalid_request", content
     assert stall < 0.5, stall
     assert not any("approval" in str(call) for call in data.store.method_calls)
@@ -289,7 +291,7 @@ async def test_renaming_a_large_stored_script_starts_no_worker(hass, tmp_path):
     (tmp_path / "scripts.yaml").write_text(yaml_includes.dump_tagged({"big": big}))
     with patch.object(template_render, "_run_worker", side_effect=AssertionError("spawned")):
         content, outcome, _ = await _call_tool(
-            "edit_script", {"script_id": "big", "config": {**big, "alias": "Renamed"}},
+            "edit_script", await with_expected_hash(hass, "edit_script", {"script_id": "big", "config": {**big, "alias": "Renamed"}}),
             _key(cap_script_write="allow"), hass, _data())
     assert outcome == "allowed", content
     assert "alias: Renamed" in (tmp_path / "scripts.yaml").read_text()
@@ -386,6 +388,8 @@ async def test_every_checking_tool_answers_busy_rather_than_refused(hass, monkey
     data = _data()
     await _hold_slots(data)
     monkeypatch.setattr(template_render, "TEMPLATE_CHECK_SLOT_WAIT_SECONDS", 0.05)
+    if tool == "add_dashboard_card":
+        args = await with_expected_hash(hass, tool, args)
     with patch.object(template_render, "_run_in_slot", side_effect=AssertionError("spawned")):
         content, outcome, _ = await _call_tool(tool, args, _key(**caps), hass, data)
     text = content["content"][0]["text"]
@@ -418,7 +422,8 @@ async def test_editing_a_large_stored_automation_starts_no_worker(hass, tmp_path
     (tmp_path / "automations.yaml").write_text(yaml_includes.dump_tagged([big]))
     with patch.object(template_render, "_run_worker", side_effect=AssertionError("spawned")):
         content, outcome, _ = await _call_tool(
-            "edit_automation", {"automation_id": "big", "config": {**big, "description": "Edited"}},
+            "edit_automation", await with_expected_hash(
+                hass, "edit_automation", {"automation_id": "big", "config": {**big, "description": "Edited"}}),
             _key(cap_automation_write="allow"), hass, _data())
     assert outcome == "allowed", content
     assert "description: Edited" in (tmp_path / "automations.yaml").read_text()

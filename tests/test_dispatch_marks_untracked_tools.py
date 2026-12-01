@@ -34,7 +34,7 @@ from custom_components.phoenix_mcp.tool_common import RefusedBeforeWrite
 from custom_components.phoenix_mcp.tool_defs import _NATIVE_TOOL_NAMES
 from custom_components.phoenix_mcp.tool_dispatch import _dispatch_mcp
 from custom_components.phoenix_mcp.ws_dispatch import async_save_lovelace_config
-from tests.runtime_fixtures import FIRMWARE_FILE, firmware_dash
+from tests.runtime_fixtures import FIRMWARE_FILE, firmware_dash, with_expected_hash
 
 _TOOLS = "custom_components.phoenix_mcp.tools"
 _BROADCAST = _NATIVE_TOOL_NAMES["HassBroadcast"]
@@ -150,7 +150,8 @@ async def dashboard(hass, phoenix):
 
 async def test_a_card_refused_before_saving_returns_to_the_agent(hass, phoenix, dashboard):
     data, key = phoenix
-    result = await _agent_result(hass, data, key, "add_dashboard_card", {"view_index": 5, "card": _CARD})
+    args = await with_expected_hash(hass, "add_dashboard_card", {"view_index": 5, "card": _CARD})
+    result = await _agent_result(hass, data, key, "add_dashboard_card", args)
     _assert_refused_and_free(result, data, key)
 
 
@@ -159,8 +160,9 @@ async def test_an_interrupted_card_is_unknown_only_once_it_saved(hass, phoenix, 
     data, key = phoenix
     hold = _Hold()
     seam = "async_save_lovelace_config" if after_mark else "async_get_lovelace_config"
+    args = await with_expected_hash(hass, "add_dashboard_card", {"view_index": 0, "card": _CARD})
     with patch(f"{_TOOLS}.lovelace.{seam}", hold):
-        rows = await _interrupt(hass, data, key, "add_dashboard_card", {"view_index": 0, "card": _CARD}, hold)
+        rows = await _interrupt(hass, data, key, "add_dashboard_card", args, hold)
     _assert_interrupted(rows, data, key, after_mark=after_mark)
 
 

@@ -13,11 +13,13 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from .. import yaml_includes
+from ..helpers import content_hash
 
 
 async def webhook_local_only_call(hass: HomeAssistant, fix_record: Any) -> dict[str, Any] | None:
     """The edit_automation call that turns on local_only in the automation's webhook triggers and
-    changes nothing else, built from its stored entry; None when it cannot be read or holds none."""
+    changes nothing else, built from its stored entry and bound to its content_hash; None when it
+    cannot be read or holds none."""
     automation_id = str((fix_record or {}).get("target") or "")
     if not automation_id:
         return None
@@ -25,6 +27,8 @@ async def webhook_local_only_call(hass: HomeAssistant, fix_record: Any) -> dict[
         yaml_includes.read_entry, hass.config.config_dir, "automation", automation_id)
     if not isinstance(config, dict):
         return None
+    # The hash of the entry read here, so the approved edit is refused if it changes before then.
+    expected_hash = content_hash(config)
     config = json.loads(json.dumps(config))
     key = "triggers" if "triggers" in config else "trigger"
     raw = config.get(key)
@@ -38,4 +42,4 @@ async def webhook_local_only_call(hass: HomeAssistant, fix_record: Any) -> dict[
     if not changed:
         return None
     config.pop("id", None)
-    return {"automation_id": automation_id, "config": config}
+    return {"automation_id": automation_id, "config": config, "expected_hash": expected_hash}

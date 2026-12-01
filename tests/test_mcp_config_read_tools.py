@@ -203,17 +203,33 @@ class TestAutomationCas:
         items = _read_automations_yaml(str(hass.config.config_dir) + "/automations.yaml")
         assert next(a for a in items if a.get("id") == aid)["alias"] == "Renamed"
 
-    async def test_same_alias_edit_without_hash(self, hass, automation_env):
-        # Same-alias edits retain optional hashes.
+    @pytest.mark.parametrize("sent", [{}, {"expected_hash": ""}, {"expected_hash": None}], ids=["absent", "empty", "null"])
+    async def test_same_alias_edit_without_hash_is_refused(self, hass, automation_env, sent):
+        """Every edit needs the hash of a read, not only a rename, so a stale resend cannot undo a change."""
         data = _data()
         access_key = _access_key(cap_automation_write="allow")
         created = _json((await _call_tool("create_automation", {"config": _cfg()}, access_key, hass, data))[0])
+        aid = created["automation_id"]
+        path = str(hass.config.config_dir) + "/automations.yaml"
+        before = _read_automations_yaml(path)
+        result, outcome, _res = await _call_tool(
+            "edit_automation",
+            {"automation_id": aid, "config": _cfg(description="Updated description"), **sent},
+            access_key, hass, data,
+        )
+        assert outcome == "invalid_request"
+        assert "expected_hash" in _text(result)
+        assert _read_automations_yaml(path) == before
+        assert data.versions.list_for("automation", aid)[0].action == "create"
+
+        read = _json((await _call_tool("get_automation", {"automation_id": aid}, access_key, hass, data))[0])
         _r, outcome, _res = await _call_tool(
             "edit_automation",
-            {"automation_id": created["automation_id"], "config": _cfg(description="Updated description")},
+            {"automation_id": aid, "config": _cfg(description="Updated description"), "expected_hash": read["content_hash"]},
             access_key, hass, data,
         )
         assert outcome == "allowed"
+        assert next(a for a in _read_automations_yaml(path) if a.get("id") == aid)["description"] == "Updated description"
 
 
 class TestApprovalDiffCompleteness:

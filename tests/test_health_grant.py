@@ -36,6 +36,7 @@ from custom_components.phoenix_mcp.policy_engine import (
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from custom_components.phoenix_mcp.tool_catalog import build_mcp_tool_list
 from custom_components.phoenix_mcp.tool_dispatch import _announced_tools, _call_tool
+from tests.runtime_fixtures import with_expected_hash
 
 
 @pytest.fixture
@@ -308,6 +309,9 @@ async def test_reference_fixes_queue_for_their_own_finding_only(hass, health, ad
     automation = {"automation_id": "a1", "config": {
         "alias": "Morning", "triggers": [{"trigger": "state", "entity_id": "light.kitchen"}],
         "actions": [{"action": "light.turn_on", "target": {"entity_id": "light.kitchen"}}]}}
+    scene = await with_expected_hash(hass, "edit_scene", scene)
+    automation = await with_expected_hash(hass, "edit_automation", automation)
+    assert "expected_hash" in scene and "expected_hash" in automation
     token = _turn_id.set("0123456789abcdef0123")  # one agent turn proposes both fixes
     try:
         _result, outcome, _ = await _call_tool("edit_scene", scene, key, hass, health)
@@ -326,7 +330,8 @@ async def test_reference_fixes_queue_for_their_own_finding_only(hass, health, ad
     assert json.loads(result["content"][0]["text"])["write_success"] is True, result  # the reload needs Core's scene
     with open(hass.config.path("scenes.yaml"), encoding="utf-8") as handle:
         assert "light.gone" not in handle.read()
-    other = {"scene_id": "s2", "config": {"name": "Night", "entities": {"light.kitchen": "off"}}}
+    other = await with_expected_hash(
+        hass, "edit_scene", {"scene_id": "s2", "config": {"name": "Night", "entities": {"light.kitchen": "off"}}})
     _result, outcome, _ = await _call_tool("edit_scene", other, key, hass, health)
     assert outcome == "denied"
 

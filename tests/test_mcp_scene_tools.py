@@ -22,6 +22,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.phoenix_mcp.tool_catalog import _EXECUTOR_REGISTRY
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
+from tests.runtime_fixtures import with_expected_hash
 
 pytestmark = pytest.mark.usefixtures("immediate_authoring_observation")
 
@@ -85,6 +86,15 @@ async def _call(name, args, access_key, hass):
     return await _call_tool(name, args, access_key, hass, MagicMock())
 
 
+async def _edit(args, access_key, hass):
+    """edit_scene with the content_hash of the stored scene, as if the caller had read it."""
+    return await _call("edit_scene", await with_expected_hash(hass, "edit_scene", args), access_key, hass)
+
+
+# A hash a caller sends without having read the scene: what anyone can send for a scene it cannot read.
+_UNREAD_HASH = "0" * 16
+
+
 class TestExecutorRegistration:
     def test_scene_executors_registered(self):
         for name in ("create_scene", "edit_scene", "delete_scene"):
@@ -130,8 +140,8 @@ class TestEditScene:
         created = _json((await _call(
             "create_scene", {"config": {"name": "Movie", "entities": {"light.kitchen": "on"}}}, _access_key(), hass))[0])
         sid = created["scene_id"]
-        content, outcome, _ = await _call(
-            "edit_scene", {"scene_id": sid, "config": {"name": "Movie2", "entities": {"light.kitchen": "off"}}}, _access_key(), hass)
+        content, outcome, _ = await _edit(
+            {"scene_id": sid, "config": {"name": "Movie2", "entities": {"light.kitchen": "off"}}}, _access_key(), hass)
         assert outcome == "allowed"
         stored = {s["id"]: s for s in _read_scenes_yaml(hass.config.path("scenes.yaml"))}
         assert stored[sid]["name"] == "Movie2"
@@ -140,14 +150,25 @@ class TestEditScene:
         created = _json((await _call(
             "create_scene", {"config": {"name": "Movie", "entities": {"light.kitchen": "on"}}}, _access_key(), hass))[0])
         sid = created["scene_id"]
-        content, outcome, _ = await _call(
-            "edit_scene", {"scene_id": sid, "config": {"name": "NoEntities"}}, _access_key(cap_scene_write="confirm"), hass)
+        content, outcome, _ = await _edit(
+            {"scene_id": sid, "config": {"name": "NoEntities"}}, _access_key(cap_scene_write="confirm"), hass)
         assert outcome == "invalid_request"
 
     async def test_edit_unknown(self, hass, scene_env):
-        content, outcome, _ = await _call(
-            "edit_scene", {"scene_id": "nope", "config": {"name": "x", "entities": {"light.kitchen": "on"}}}, _access_key(), hass)
-        assert outcome == "denied"
+        """A scene that does not exist has no hash to read: a request without one is told to read, and any
+        hash sent for it no longer matches, so nothing is written either way."""
+        args = {"scene_id": "nope", "config": {"name": "x", "entities": {"light.kitchen": "on"}}}
+        content, outcome, _ = await _call("edit_scene", args, _access_key(), hass)
+        assert outcome == "invalid_request"
+        assert "expected_hash" in content["content"][0]["text"]
+        content, outcome, _ = await _call("edit_scene", {**args, "expected_hash": ""}, _access_key(), hass)
+        assert outcome == "invalid_request"
+        assert "expected_hash is required" in content["content"][0]["text"]
+        content, outcome, _ = await _call("edit_scene", {**args, "expected_hash": _UNREAD_HASH}, _access_key(), hass)
+        assert outcome == "invalid_request"
+        assert "changed since you last read it" in content["content"][0]["text"]
+        assert not os.path.exists(hass.config.path("scenes.yaml")) or all(
+            s.get("id") != "nope" for s in _read_scenes_yaml(hass.config.path("scenes.yaml")))
 
     async def test_missing_and_out_of_scope_same_reason(self, hass, scene_env):
         # No oracle: an out-of-scope scene gives the same generic reason as a
@@ -158,14 +179,24 @@ class TestEditScene:
             "create_scene", {"config": {"name": "Movie", "entities": {"light.kitchen": "on"}}}, _access_key(), hass))[0])
         sid = created["scene_id"]
         attacker = _access_key(PermissionTree(domains={"sensor": PermissionNode(state="GREEN")}))
+        # The attacker cannot read either scene, so it sends a hash it never read; both answers match.
         out_of_scope = (await _call(
-            "edit_scene", {"scene_id": sid, "config": {"name": "x", "entities": {"sensor.secret": "1"}}}, attacker, hass))[0]["content"][0]["text"]
+            "edit_scene", {"scene_id": sid, "config": {"name": "x", "entities": {"sensor.secret": "1"}},
+                           "expected_hash": _UNREAD_HASH}, attacker, hass))[0]["content"][0]["text"]
         missing = (await _call(
-            "edit_scene", {"scene_id": "nope", "config": {"name": "x", "entities": {"sensor.secret": "1"}}}, attacker, hass))[0]["content"][0]["text"]
+            "edit_scene", {"scene_id": "nope", "config": {"name": "x", "entities": {"sensor.secret": "1"}},
+                           "expected_hash": _UNREAD_HASH}, attacker, hass))[0]["content"][0]["text"]
+        assert out_of_scope == missing
+        assert "light.kitchen" not in out_of_scope  # existing member not leaked
+        # Past the hash, as if the attacker held the real one, the reasons still match.
+        out_of_scope = (await _edit(
+            {"scene_id": sid, "config": {"name": "x", "entities": {"sensor.secret": "1"}}}, attacker, hass))[0]["content"][0]["text"]
+        missing = (await _call(
+            "edit_scene", {"scene_id": "nope", "config": {"name": "x", "entities": {"sensor.secret": "1"}}},
+            attacker, hass))[0]["content"][0]["text"]
         suffix = ", or it controls entities outside your write scope."
         assert out_of_scope.endswith(suffix)
-        assert missing.endswith(suffix)
-        assert "light.kitchen" not in out_of_scope  # existing member not leaked
+        assert "light.kitchen" not in out_of_scope
 
     async def test_edit_out_of_scope_existing_members_denied(self, hass, scene_env):
         # Owner creates a scene over light.kitchen; an attacker who can write a new
@@ -175,8 +206,9 @@ class TestEditScene:
             "create_scene", {"config": {"name": "Movie", "entities": {"light.kitchen": "on"}}}, _access_key(), hass))[0])
         sid = created["scene_id"]
         attacker = _access_key(PermissionTree(domains={"sensor": PermissionNode(state="GREEN")}))
-        content, outcome, _ = await _call(
-            "edit_scene", {"scene_id": sid, "config": {"name": "Hijacked", "entities": {"sensor.secret": "1"}}}, attacker, hass)
+        # Even holding the scene's real hash, the existing-member check denies.
+        content, outcome, _ = await _edit(
+            {"scene_id": sid, "config": {"name": "Hijacked", "entities": {"sensor.secret": "1"}}}, attacker, hass)
         assert outcome == "denied"
         # Unchanged on disk.
         stored = {s["id"]: s for s in _read_scenes_yaml(hass.config.path("scenes.yaml"))}
@@ -187,8 +219,8 @@ class TestEditScene:
         """A broken reference is what the edit removes; a ghost is neither actuated nor revealed."""
         with open(hass.config.path("scenes.yaml"), "w", encoding="utf-8") as handle:
             json.dump([{"id": "s1", "name": "Movie", "entities": {"light.kitchen": "on", "light.gone": "on"}}], handle)
-        content, outcome, _ = await _call(
-            "edit_scene", {"scene_id": "s1", "config": {"name": "Movie", "entities": {"light.kitchen": "on"}}}, _access_key(), hass)
+        content, outcome, _ = await _edit(
+            {"scene_id": "s1", "config": {"name": "Movie", "entities": {"light.kitchen": "on"}}}, _access_key(), hass)
         assert outcome == "allowed", content
         assert {s["id"]: s for s in _read_scenes_yaml(hass.config.path("scenes.yaml"))}["s1"]["entities"] == {"light.kitchen": "on"}
 
@@ -196,11 +228,11 @@ class TestEditScene:
         with open(hass.config.path("scenes.yaml"), "w", encoding="utf-8") as handle:
             json.dump([{"id": "s1", "name": "Movie", "entities": {"light.kitchen": "on", "light.gone": "on"}},
                        {"id": "s2", "name": "Spy", "entities": {"light.kitchen": "on", "sensor.secret": "1"}}], handle)
-        _content, outcome, _ = await _call(
-            "edit_scene", {"scene_id": "s1", "config": {"name": "Movie", "entities": {"light.gone": "on"}}}, _access_key(), hass)
+        _content, outcome, _ = await _edit(
+            {"scene_id": "s1", "config": {"name": "Movie", "entities": {"light.gone": "on"}}}, _access_key(), hass)
         assert outcome == "denied"
-        _content, outcome, _ = await _call(
-            "edit_scene", {"scene_id": "s2", "config": {"name": "Spy", "entities": {"light.kitchen": "on"}}}, _access_key(), hass)
+        _content, outcome, _ = await _edit(
+            {"scene_id": "s2", "config": {"name": "Spy", "entities": {"light.kitchen": "on"}}}, _access_key(), hass)
         assert outcome == "denied"
 
 class TestDeleteScene:

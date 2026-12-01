@@ -19,6 +19,7 @@ from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.tools import authoring, blueprint
 from custom_components.phoenix_mcp.version_store import VersionStore
+from tests.runtime_fixtures import with_expected_hash
 
 
 def _action(name: str, key: str = "action") -> dict:
@@ -179,8 +180,9 @@ async def test_deny_stays_deny(allowed):
 async def test_a_small_edit_of_a_saved_call_is_not_held(allowed):
     hass, key, data, held, path = allowed
     path.write_text(yi.dump_tagged([dict(_automation("pyscript.rf"), id="rf")]))
-    result = await _call_tool("edit_automation", {"automation_id": "rf",
-                                                  "config": dict(_automation("pyscript.rf"), mode="restart")}, key, hass, data)
+    args = await with_expected_hash(hass, "edit_automation", {
+        "automation_id": "rf", "config": dict(_automation("pyscript.rf"), mode="restart")})
+    result = await _call_tool("edit_automation", args, key, hass, data)
     assert result[1] == "allowed", result
     assert held == []
 
@@ -188,8 +190,9 @@ async def test_a_small_edit_of_a_saved_call_is_not_held(allowed):
 async def test_an_edit_adding_a_call_is_held(allowed):
     hass, key, data, held, path = allowed
     path.write_text(yi.dump_tagged([dict(_automation("light.turn_on"), id="rf")]))
-    result = await _call_tool("edit_automation", {"automation_id": "rf",
-                                                  "config": _automation("light.turn_on", "hassio.host_shutdown")}, key, hass, data)
+    args = await with_expected_hash(hass, "edit_automation", {
+        "automation_id": "rf", "config": _automation("light.turn_on", "hassio.host_shutdown")})
+    result = await _call_tool("edit_automation", args, key, hass, data)
     assert result[1] == "pending_approval", result
     assert held[0]["diff"]["reviewed_actions"] == ["hassio.host_shutdown"]
     assert "hassio" not in path.read_text()

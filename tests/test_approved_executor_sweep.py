@@ -31,7 +31,7 @@ from custom_components.phoenix_mcp.tool_common import UncertainOutcome
 from custom_components.phoenix_mcp.tools import authoring
 from custom_components.phoenix_mcp.tools.todo import _items, _reviewed
 from custom_components.phoenix_mcp.ws_dispatch import async_save_lovelace_config, async_ws_command
-from tests.runtime_fixtures import schema_baseline
+from tests.runtime_fixtures import schema_baseline, with_expected_hash
 
 
 APPROVE = "/api/phoenix-mcp/admin/approvals/{}/approve"
@@ -276,14 +276,22 @@ def test_every_executor_is_seeded_or_named_with_its_reason():
     assert not set(SEEDS) & set(GATE_EXEMPT)
 
 
+_HASHED = frozenset({"edit_automation", "edit_script", "edit_scene", "edit_blueprint", "set_dashboard_config",
+                     "add_dashboard_card", "edit_dashboard_card", "delete_dashboard_card", "patch_dashboard"})
+
+
 @pytest.mark.parametrize("name", sorted(SEEDS))
 async def test_confirm_builds_a_diff_and_approve_reaches_the_executor(sweep, name):
     if name == "create_calendar_event":
         # The sweep fakes the calendar component; marking it for every tool would make
         # a reloaded demo entry forward a calendar platform that was never set up.
         sweep.hass.config.components.add("calendar")
+    args = sweep.args(name)
+    if name in _HASHED:
+        # The content_hash of the read an agent makes before replacing stored content.
+        args = await with_expected_hash(sweep.hass, name, args)
     result, outcome, _resource = await tool_dispatch._call_tool(
-        _tool_name(name), sweep.args(name), sweep.access_key, sweep.hass, sweep.data)
+        _tool_name(name), args, sweep.access_key, sweep.hass, sweep.data)
     assert outcome == "pending_approval", (name, result)
     approval_id = json.loads(result["content"][0]["text"])["approval_id"]
     record = next(row for row in sweep.data.store.get_pending_approvals() if row["id"] == approval_id)

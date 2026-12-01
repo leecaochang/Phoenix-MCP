@@ -915,6 +915,25 @@ def reviewed_hash(content: Any) -> str:
     return REVIEWED_ABSENT if content is None else content_hash(content)
 
 
+def _missing_expected_hash(args: dict, tool_name: str, source: str) -> tuple[dict, str, str] | None:
+    """Refuse a request that replaces stored content without the hash of the caller's last read.
+
+    Request layer only: admin restores and approvals replay through the executors without it.
+    ``source`` names the read whose content_hash the caller passes.
+    """
+    expected = args.get("expected_hash")
+    if isinstance(expected, str) and expected.strip():
+        return None
+    return (
+        _tool_refused_before_write(
+            f"expected_hash is required: pass the content_hash from {source}, so this write cannot "
+            "overwrite a change made since that read."
+        ),
+        "invalid_request",
+        tool_name,
+    )
+
+
 def _bind_reviewed(args: dict, reviewed: Any) -> dict:
     """Return args carrying the hash of what the review shows, replacing any caller-supplied value."""
     bound = {key: value for key, value in args.items() if key != APPROVAL_REVIEWED_HASH_KEY}

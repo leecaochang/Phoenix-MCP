@@ -3,8 +3,10 @@
 Everything here rides cap_lovelace_write, including reads: a layout names entities and their
 placement, the same information the writes edit. set_dashboard_config replaces a whole layout, while
 card ops and patch_dashboard carry only the change, because resending a whole dashboard in one tool
-call blows weaker providers' output limits. All guard with an optimistic-lock content_hash, checked
-pre-gate and at apply time, and bind what their review showed, refused at apply time once changed.
+call blows weaker providers' output limits. A request changing a stored layout must carry its
+content_hash, checked pre-gate and when it writes without approval, and all bind what their review
+showed, refused at apply time once changed: the whole layout for set_dashboard_config, only the
+addressed card or path for card ops and patch_dashboard, so queued changes to other cards still apply.
 A layout is active content: cards render templates, run custom card code and fetch URLs with each
 viewer's authority, so a write adding any of that needs a person's review even under Allow (_active_content), and Jinja it
 adds must first pass the template worker (_dashboard_template_refusal). This module never imports
@@ -50,7 +52,7 @@ from .dashboard_search import Criteria, parse_criteria, search_layout
 from ..policy_engine import Permission, filter_service_response, is_sensitive_key, resolve_registry_access
 from ..access_key_store import AccessKeyRecord
 from ..config_recovery import ConfigurationRecoveryError, safe_snapshot
-from ..request_authority import AuthorityChangedError, mark_dispatch_started, write_boundary
+from ..request_authority import AuthorityChangedError, _approved_exec_ctx, mark_dispatch_started, write_boundary
 from ..template_render import TemplateRenderError, TemplateWorkerBusyError, async_check_caller_templates
 from ..template_scope import is_template
 from ..tool_common import (
@@ -59,6 +61,7 @@ from ..tool_common import (
     _cas_conflict,
     _check_authority_before_dispatch,
     _gate,
+    _missing_expected_hash,
     _noting_reviewed_actions,
     _record_version,
     _recovery_failure,
@@ -1115,6 +1118,10 @@ def _dashboard_write_precheck(args: dict, tool_name: str) -> tuple[dict, str, st
     return None
 
 
+# Where an agent finds the content_hash a layout write needs.
+_LAYOUT_HASH_SOURCE = "a get_dashboard_config search or read of this dashboard, or from your last write to it"
+
+
 async def _tool_set_dashboard_config(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
     request_id: str = "", client_ip: str | None = None,
@@ -1142,6 +1149,9 @@ async def _tool_set_dashboard_config(
         return _tool_error(
             f"Could not read dashboard: {exc}"
         ), "invalid_request", "set_dashboard_config"
+    # A dashboard's first stored layout has nothing to have read; any hash sent for it conflicts.
+    if current is not None and (missing := _missing_expected_hash(args, "set_dashboard_config", _LAYOUT_HASH_SOURCE)):
+        return missing
     if args.get("expected_hash"):
         conflict = _cas_conflict(args.get("expected_hash"), current, "set_dashboard_config")
         if conflict is not None:
@@ -1186,8 +1196,8 @@ async def _execute_set_dashboard_config(
         ), "invalid_request", "set_dashboard_config"
     # Optimistic-concurrency guard at apply time: catches a change made during the
     # read/approve window (an absent dashboard is None, so any expected_hash conflicts).
-    conflict = (_cas_conflict(args.get("expected_hash"), before, "set_dashboard_config")
-                or _reviewed_conflict(args, before, "set_dashboard_config"))
+    conflict = (_reviewed_conflict(args, before, "set_dashboard_config")
+                or _cas_conflict(args.get("expected_hash"), before, "set_dashboard_config"))
     if conflict is not None:
         return conflict
     recovery_receipt: dict[str, str] = {}
@@ -1202,7 +1212,8 @@ async def _execute_set_dashboard_config(
         before=before, after=config, alias=url_path or "(default)",
     )
     # The saved layout is read back before this point; a mismatch returns status partial instead.
-    body: dict[str, Any] = {"url_path": url_path, "saved": True, "verified": True, **recovery_receipt}
+    body: dict[str, Any] = {"url_path": url_path, "saved": True, "verified": True,
+                            "content_hash": content_hash(config), **recovery_receipt}
     warnings = await _card_warnings(config, data, hass)
     if warnings:
         body["warnings"] = warnings
@@ -1376,7 +1387,9 @@ async def _dashboard_card_current(
     """Read the target dashboard's current stored config for a card-level op.
 
     Returns the config dict, or the tool error tuple. An auto-generated dashboard steers to
-    set_dashboard_config, and a stale expected_hash is refused. Used pre-gate and by executors.
+    set_dashboard_config, and a stale expected_hash is refused, except in an approved run: that op
+    is bound to what its review showed, so other cards changed meanwhile leave it valid. Used pre-gate
+    and by executors.
     """
     refusal = _url_path_refusal(args, tool_name)
     if refusal is not None:
@@ -1393,7 +1406,7 @@ async def _dashboard_card_current(
             _tool_error(_no_stored_config_message(url_path)),
             "invalid_request", tool_name,
         )
-    conflict = _cas_conflict(args.get("expected_hash"), current, tool_name)
+    conflict = None if _approved_exec_ctx.get() else _cas_conflict(args.get("expected_hash"), current, tool_name)
     if conflict is not None:
         return conflict
     return current
@@ -1516,6 +1529,8 @@ async def _tool_dashboard_card(
     args, error = handler_arguments(tool_name, args)
     if error:
         return _tool_refused_before_write(error), "invalid_request", tool_name
+    if missing := _missing_expected_hash(args, tool_name, _LAYOUT_HASH_SOURCE):
+        return missing
     current = await _dashboard_card_current(args, hass, tool_name)
     if isinstance(current, tuple):
         return current
@@ -1815,6 +1830,8 @@ async def _tool_patch_dashboard(
     args, error = normalize_tool_args(tool, args)
     if error:
         return _tool_error(error), "invalid_request", tool
+    if missing := _missing_expected_hash(args, tool, _LAYOUT_HASH_SOURCE):
+        return missing
     current = await _dashboard_card_current(args, hass, tool)
     if isinstance(current, tuple):
         return current

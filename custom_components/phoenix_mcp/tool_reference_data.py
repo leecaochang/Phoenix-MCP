@@ -171,6 +171,7 @@ TOOL_EXAMPLES: dict[str, dict] = {
             "triggers:\n  - trigger: state\n    entity_id: !input door\n    to: \"on\"\n    for: \"00:05:00\"\n"
             "actions:\n  - action: persistent_notification.create\n    data:\n      message: The door is still open.\n"
         ),
+        "expected_hash": "3c8e1f6a0b9d2475",
     },
     "delete_blueprint": {"domain": "automation", "path": "my_author/door_left_open.yaml"},
     # Scenes

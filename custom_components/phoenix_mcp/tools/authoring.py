@@ -2,9 +2,9 @@
 
 Each domain stores configs in a top-level YAML file a human may also edit, written under its own
 asyncio.Lock that is released only once the worker writing the file has finished, even when the
-request is cancelled. An edit may carry an expected_hash, checked before gating and again in the
-worker job that writes; an edit or delete also binds the hash of the entry its review showed, and
-that job refuses it once the entry has changed. `yaml_includes` reads through every !include but
+request is cancelled. An edit request must carry an expected_hash (an admin restore runs without
+one), checked before gating and again in the worker job that writes; an edit or delete also binds
+the hash of the entry its review showed, and that job refuses it once the entry has changed. `yaml_includes` reads through every !include but
 writes only HA's own editor file, refusing hand-written entries before any approval exists. A scene
 naming an entity the key cannot write is refused, or a key could snapshot and restore entities
 outside its scope. This module never imports the dispatcher.
@@ -47,8 +47,8 @@ from ..capability import effective_cap, reviewed_actions, strictest_capability
 from ..log_read import _strict_phoenix_log_text
 from ..redaction import instance_entity_domains, redact_inaccessible_entity_ids_in_text, service_not_entity
 from ..tool_common import (
-    _CAP_FORBIDDEN_MESSAGE, _bind_reviewed, _cas_conflict, _gate, _noting_reviewed_actions, _record_version,
-    _reviewed_conflict, _tool_error, _tool_refused_before_write, _tool_uncertain, _tool_success, _truncate,
+    _CAP_FORBIDDEN_MESSAGE, _bind_reviewed, _cas_conflict, _gate, _missing_expected_hash, _noting_reviewed_actions,
+    _record_version, _reviewed_conflict, _tool_error, _tool_refused_before_write, _tool_uncertain, _tool_success, _truncate,
     fitted_list, longest_fitting,
 )
 from ..policy_engine import (
@@ -328,14 +328,14 @@ def _review_checks(args: dict, tool_name: str) -> tuple[tuple[yaml_includes.Hash
     """The hash checks an edit's write job compares, or the refusal of an approved edit left unbound.
 
     A caller's expected_hash and the hash its review bound are both compared with the entry the
-    write job finds.
+    write job finds, the review first, so a change made while an approval waits is reported as such.
     """
     expected = args.get("expected_hash") or None
     checks: list[yaml_includes.HashCheck] = [(expected, yaml_includes.MSG_EXPECTED_HASH_STALE)]
     if APPROVAL_REVIEWED_HASH_KEY in args:
         reviewed = args[APPROVAL_REVIEWED_HASH_KEY]
         # A wrong-shaped binding can never match a hash, so it refuses.
-        checks.append((reviewed if isinstance(reviewed, str) else "", yaml_includes.MSG_CHANGED_SINCE_REVIEW))
+        checks.insert(0, (reviewed if isinstance(reviewed, str) else "", yaml_includes.MSG_CHANGED_SINCE_REVIEW))
         return tuple(checks), None
     return tuple(checks), _reviewed_conflict(args, None, tool_name)
 
@@ -746,6 +746,8 @@ async def _tool_edit_automation(
     args = _with_stored_id(hass, args, "automation")
     if effective_cap(access_key, "cap_automation_write") == CAP_DENY:
         return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "edit_automation"
+    if missing := _missing_expected_hash(args, "edit_automation", "get_automation"):
+        return missing
     pre = await _automation_write_precheck(args, hass, "edit_automation", require_id=True, data=data)
     if pre is not None:
         return pre
@@ -796,7 +798,8 @@ async def _execute_edit_automation(
         check_request_authority()
         op = await hass.async_add_executor_job(partial(
             yaml_includes.automation_write, hass.config.config_dir, automation_id,
-            config, False, args.get("expected_hash"), reviewed_hash=checks[1][0] if len(checks) > 1 else None,
+            config, False, args.get("expected_hash"), reviewed_hash=next(
+                (value for value, message in checks if message == yaml_includes.MSG_CHANGED_SINCE_REVIEW), None),
             abandoned=abandoned,
         ))
         if not op.ok:
@@ -1126,6 +1129,8 @@ async def _tool_edit_script(
     args = _with_stored_id(hass, args, "script")
     if effective_cap(access_key, "cap_script_write") == CAP_DENY:
         return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "edit_script"
+    if missing := _missing_expected_hash(args, "edit_script", "get_script"):
+        return missing
     pre = await _script_write_precheck(args, hass, "edit_script", data)
     if pre is not None:
         return pre
@@ -1995,6 +2000,8 @@ async def _tool_edit_scene(
     """MCP tool: edit a scene (Confirm-gated)."""
     if effective_cap(access_key, "cap_scene_write") == CAP_DENY:
         return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "edit_scene"
+    if missing := _missing_expected_hash(args, "edit_scene", "get_scene"):
+        return missing
     pre = _scene_write_precheck(args, "edit_scene", require_id=True)
     if pre is not None:
         return pre

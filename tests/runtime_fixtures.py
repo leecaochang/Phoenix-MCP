@@ -45,6 +45,8 @@ from custom_components.phoenix_mcp.esphome_constants import (
 )
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.esphome_builder import BuilderResult
+from custom_components.phoenix_mcp.helpers import content_hash
+from custom_components.phoenix_mcp.tools import authoring as _authoring, blueprint as _blueprint, lovelace as _lovelace
 from custom_components.phoenix_mcp.mcp_transport import PhoenixMcpView
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter, RateLimitResult
@@ -901,3 +903,50 @@ def thread_router(name: str, xpan: str, address: str, *, vendor: str = "Apple", 
         instance_name=name, addresses=["192.0.2.1"], border_agent_id=None, brand=None, extended_address=address,
         extended_pan_id=xpan, model_name="BorderRouter", network_name="MyHome", server=None, thread_version="1.4.0",
         unconfigured=unconfigured, vendor_name=vendor)
+
+
+# Stored-content hashes -------------------------------------------------------------------------
+
+_ENTRY_ID_KEYS = {"edit_automation": ("automation", "automation_id"), "edit_script": ("script", "script_id"),
+                  "edit_scene": ("scene", "scene_id")}
+_LAYOUT_TOOLS = frozenset({"set_dashboard_config", "add_dashboard_card", "edit_dashboard_card",
+                           "delete_dashboard_card", "patch_dashboard"})
+
+
+async def current_content_hash(hass, tool: str, args: dict) -> str | None:
+    """The content_hash an agent's read of the stored target would return now, None when nothing is stored.
+
+    Reads through the module attributes the handlers call, so a test's patch of a reader applies.
+    """
+    if tool in _ENTRY_ID_KEYS:
+        domain, key = _ENTRY_ID_KEYS[tool]
+        entry_id = str(args.get(key) or "").strip()
+        if "." in entry_id:
+            entry_id = str(_authoring._with_stored_id(hass, {key: entry_id}, domain).get(key) or "")
+        current = await _authoring._read_config_entry(hass, domain, entry_id)
+        return None if current is None else content_hash(current)
+    if tool in _LAYOUT_TOOLS:
+        target = args.get("target")
+        url_path = (target.get("url_path") if isinstance(target, dict) else None) or args.get("url_path") or None
+        try:
+            current = await _lovelace.async_get_lovelace_config(hass, url_path, storage_only=True)
+        except Exception:  # noqa: BLE001 - an unreadable or absent dashboard has no hash to send
+            return None
+        return None if current is None else content_hash(current)
+    if tool == "edit_blueprint":
+        resolved = await hass.async_add_executor_job(
+            _blueprint._resolve_blueprint_path, hass, str(args.get("domain") or "").strip().lower(), args.get("path"))
+        source = None if resolved is None else await _blueprint._read_blueprint_source(hass, resolved[0])
+        return None if source is None else content_hash(source)
+    raise ValueError(f"{tool} takes no expected_hash")
+
+
+async def with_expected_hash(hass, tool: str, args: dict) -> dict:
+    """``args`` with the expected_hash of the agent's latest read, for a test that is not about the hash.
+
+    A test that sets expected_hash itself, or a target with nothing stored, keeps its own arguments.
+    """
+    if "expected_hash" in args:
+        return args
+    expected = await current_content_hash(hass, tool, args)
+    return args if expected is None else {**args, "expected_hash": expected}

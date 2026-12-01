@@ -27,6 +27,7 @@ from custom_components.phoenix_mcp.tool_common import reviewed_hash
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.tools import blueprint as blueprint_tools
 from custom_components.phoenix_mcp.version_store import VersionStore
+from tests.runtime_fixtures import with_expected_hash
 
 SOURCE = """\
 blueprint:
@@ -119,7 +120,7 @@ async def _queue(hass, tool: str) -> tuple[dict, AccessKeyRecord, PhoenixData]:
     key = _key()
     args = {"domain": "automation", "path": REL}
     if tool == "edit_blueprint":
-        args["content"] = AGENT
+        args = await with_expected_hash(hass, tool, {**args, "content": AGENT})
     with patch.object(blueprint_tools, "_blueprint_consumers", return_value=[]):
         _, outcome, _ = await _call_tool(tool, args, key, hass, data)
     assert outcome == "pending_approval"
@@ -175,7 +176,8 @@ async def test_an_approval_without_the_binding_asks_again(hass, blueprint_file, 
 async def test_a_caller_supplied_binding_is_replaced(hass, blueprint_file):
     store = ApprovalStore()
     data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore(), mesa=None)
-    args = {"domain": "automation", "path": REL, "content": AGENT, APPROVAL_REVIEWED_HASH_KEY: reviewed_hash(PERSON)}
+    args = await with_expected_hash(hass, "edit_blueprint", {
+        "domain": "automation", "path": REL, "content": AGENT, APPROVAL_REVIEWED_HASH_KEY: reviewed_hash(PERSON)})
     with patch.object(blueprint_tools, "_blueprint_consumers", return_value=[]):
         _, outcome, _ = await blueprint_tools._tool_edit_blueprint(args, _key(), hass, data)
     assert outcome == "pending_approval"

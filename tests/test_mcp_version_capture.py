@@ -26,7 +26,7 @@ from homeassistant.util.dt import utcnow
 from homeassistant.util.yaml import load_yaml
 from pytest_homeassistant.common import MockConfigEntry
 
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import mesa_off_store, with_expected_hash
 
 from custom_components.phoenix_mcp.const import MAX_DIFF_INLINE_BYTES, MAX_REQUEST_BODY_BYTES, VERSION_STORAGE_VERSION
 from custom_components.phoenix_mcp.data import PhoenixData
@@ -139,7 +139,8 @@ class TestScriptCapture:
 
         await _call_tool("create_script", {"script_id": sid, "config": cfg}, access_key, hass, data)
         await _call_tool(
-            "edit_script", {"script_id": sid, "config": dict(cfg, alias="S2")}, access_key, hass, data)
+            "edit_script", await with_expected_hash(hass, "edit_script", {"script_id": sid, "config": dict(cfg, alias="S2")}),
+            access_key, hass, data)
         await _call_tool("delete_script", {"script_id": sid}, access_key, hass, data)
 
         history = versions.list_for("script", sid)
@@ -173,7 +174,8 @@ class TestSceneCapture:
             access_key, hass, data))[0])
         sid = created["scene_id"]
         await _call_tool(
-            "edit_scene", {"scene_id": sid, "config": {"name": "Movie2", "entities": {light_entity: "off"}}},
+            "edit_scene", await with_expected_hash(
+                hass, "edit_scene", {"scene_id": sid, "config": {"name": "Movie2", "entities": {light_entity: "off"}}}),
             access_key, hass, data)
         await _call_tool("delete_scene", {"scene_id": sid}, access_key, hass, data)
 
@@ -446,10 +448,10 @@ class TestBlueprintVersionCapture:
         access_key = self._access_key()
         edited = _BLUEPRINT.replace("Capture probe", "Capture probe v2")
         for tool, content in (("create_blueprint", _BLUEPRINT), ("edit_blueprint", edited)):
-            result, outcome, _res = await _call_tool(
-                tool, {"domain": "automation", "path": "capture/probe.yaml", "content": content},
-                access_key, hass, data,
-            )
+            args = {"domain": "automation", "path": "capture/probe.yaml", "content": content}
+            if tool == "edit_blueprint":
+                args = await with_expected_hash(hass, tool, args)
+            result, outcome, _res = await _call_tool(tool, args, access_key, hass, data)
             assert outcome == "allowed", result
 
         history = versions.list_for("blueprint", _BLUEPRINT_ID)

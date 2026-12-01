@@ -27,6 +27,7 @@ from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.tools import lovelace, recovery
 from custom_components.phoenix_mcp.version_store import VersionStore
 from custom_components.phoenix_mcp.ws_dispatch import async_get_lovelace_config, async_save_lovelace_config
+from tests.runtime_fixtures import with_expected_hash
 
 # A Jinja escape for a lone surrogate: tool arguments refuse the raw character, not this text.
 SURROGATE = "{{ as_timestamp('\\ud800', 0) }}"
@@ -105,6 +106,11 @@ def worker_calls(monkeypatch) -> list[list[str]]:
     return calls
 
 
+async def _write(tool: str, args: dict, key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData):
+    """An agent layout write carrying the hash of the agent's read of the dashboard."""
+    return await _call_tool(tool, await with_expected_hash(hass, tool, args), key, hass, data)
+
+
 def _writes(card: dict) -> list[tuple[str, dict]]:
     """One call per agent layout write, each adding ``card`` to a dashboard holding PLAIN."""
     return [
@@ -122,7 +128,7 @@ async def test_a_surrogate_template_is_refused_before_any_approval(hass, gate_ca
     layout = await _seed(hass, [dict(PLAIN)])
     data, store = _data()
     tool, args = _writes({"type": "markdown", "content": SURROGATE})[index]
-    content, outcome, _ = await _call_tool(tool, args, _key(mode), hass, data)
+    content, outcome, _ = await _write(tool, args, _key(mode), hass, data)
     assert outcome == "invalid_request", content
     assert "lone surrogate" in _text(content) and "Nothing was written" in _text(content)
     assert gate_calls == [] and store.pending == []
@@ -137,7 +143,7 @@ async def test_a_dead_worker_or_slow_compile_refuses_the_card(hass, monkeypatch,
     await _seed(hass, [dict(PLAIN)])
     monkeypatch.setattr(template_render, "_run_worker", AsyncMock(return_value=worker))
     data, store = _data()
-    content, outcome, _ = await _call_tool(
+    content, outcome, _ = await _write(
         "add_dashboard_card", {"view_index": 0, "card": dict(JINJA)}, _key(), hass, data)
     assert outcome == "invalid_request" and expected in _text(content)
     assert gate_calls == [] and store.pending == []
@@ -149,10 +155,10 @@ async def test_only_added_jinja_goes_to_the_worker(hass, worker_calls):
     await _seed(hass, [dict(PLAIN), *existing])
     data, store = _data()
     key = _key("allow")
-    _, outcome, _ = await _call_tool("add_dashboard_card", {"view_index": 0, "card": {"type": "markdown", "content": "new"}},
+    _, outcome, _ = await _write("add_dashboard_card", {"view_index": 0, "card": {"type": "markdown", "content": "new"}},
                                      key, hass, data)
     assert outcome == "allowed" and worker_calls == []
-    _, outcome, _ = await _call_tool("add_dashboard_card", {"view_index": 0, "card": dict(JINJA)}, key, hass, data)
+    _, outcome, _ = await _write("add_dashboard_card", {"view_index": 0, "card": dict(JINJA)}, key, hass, data)
     assert outcome == "pending_approval" and worker_calls == [[JINJA["content"]]]
 
 
@@ -160,7 +166,7 @@ async def test_a_write_adding_more_templates_than_one_check_takes_is_refused(has
     await _seed(hass, [dict(PLAIN)])
     data, store = _data()
     card = {"type": "vertical-stack", "cards": [{"type": "markdown", "content": "{{ %d }}" % n} for n in range(300)]}
-    content, outcome, _ = await _call_tool("add_dashboard_card", {"view_index": 0, "card": card}, _key(), hass, data)
+    content, outcome, _ = await _write("add_dashboard_card", {"view_index": 0, "card": card}, _key(), hass, data)
     assert outcome == "invalid_request" and "Too many templates" in _text(content)
     assert worker_calls == [] and gate_calls == [] and store.pending == []
 
@@ -172,7 +178,7 @@ async def test_a_write_adding_more_templates_than_one_check_takes_is_refused(has
 async def test_plain_cards_and_javascript_templates_skip_the_worker(hass, worker_calls, card, outcome):
     await _seed(hass, [dict(PLAIN)])
     data, _ = _data()
-    _, got, _ = await _call_tool("add_dashboard_card", {"view_index": 0, "card": card}, _key("allow"), hass, data)
+    _, got, _ = await _write("add_dashboard_card", {"view_index": 0, "card": card}, _key("allow"), hass, data)
     assert got == outcome and worker_calls == []
 
 
@@ -184,7 +190,7 @@ async def test_a_template_below_the_argument_depth_limit_is_still_checked(hass, 
     layout = await _seed(hass, [dict(PLAIN, deep=nested)])
     data, store = _data()
     path = ["views", 0, "cards", 0, "deep", *["x"] * 80, "content"]
-    content, outcome, _ = await _call_tool(
+    content, outcome, _ = await _write(
         "patch_dashboard", {"changes": [{"path": path, "kind": "set", "value": SURROGATE}]}, _key(), hass, data)
     assert outcome == "invalid_request" and "lone surrogate" in _text(content), content
     assert gate_calls == [] and store.pending == []
@@ -195,7 +201,7 @@ async def test_an_agent_restore_bringing_back_a_failing_template_is_refused(hass
     await _seed(hass, [dict(PLAIN), dict(JINJA)])
     data, store = _data()
     key = _key("allow")
-    content, outcome, _ = await _call_tool(
+    content, outcome, _ = await _write(
         "set_dashboard_config", {"config": {"views": [{"title": "V", "cards": [dict(PLAIN)]}]}}, key, hass, data)
     assert outcome == "allowed"
     recovery_id = json.loads(_text(content))["recovery_id"]

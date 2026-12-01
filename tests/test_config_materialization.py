@@ -19,7 +19,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import mesa_off_store, with_expected_hash
 
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
@@ -375,7 +375,8 @@ class TestNonEntityWriteVisibility:
 
         added, outcome, _res = await _call_tool(
             "add_dashboard_card",
-            {"view_index": 0, "card": {"type": "markdown", "content": "two"}},
+            {"view_index": 0, "card": {"type": "markdown", "content": "two"},
+             "expected_hash": _json(read)["content_hash"]},
             access_key, hass, data,
         )
         assert outcome == "allowed", _text(added)
@@ -478,9 +479,10 @@ async def test_automation_receipt_names_its_entity_and_flags_unresolvable_refere
     body = _json(result)
     assert body["entity_id"] == "automation.porch_at_dusk" and body["automation_id"]
     assert len(body["warnings"]) == 1 and "light.porhc" in body["warnings"][0] and "light.porch," not in body["warnings"][0]
-    clean, _, _ = await _call_tool("edit_automation", {"automation_id": body["automation_id"], "config": {
-        "alias": "Porch at dusk", "triggers": [{"trigger": "state", "entity_id": "sun.sun"}],
-        "actions": [{"action": "light.turn_on", "target": {"entity_id": "light.porch"}}]}}, key, hass, _data())
+    clean, _, _ = await _call_tool("edit_automation", await with_expected_hash(hass, "edit_automation", {
+        "automation_id": body["automation_id"], "config": {
+            "alias": "Porch at dusk", "triggers": [{"trigger": "state", "entity_id": "sun.sun"}],
+            "actions": [{"action": "light.turn_on", "target": {"entity_id": "light.porch"}}]}}), key, hass, _data())
     assert "warnings" not in _json(clean)
     await hass.async_block_till_done()
 

@@ -48,6 +48,7 @@ from custom_components.phoenix_mcp.tools.authoring import (
     _tool_delete_script,
 )
 from custom_components.phoenix_mcp.version_store import VersionStore
+from tests.runtime_fixtures import with_expected_hash
 
 pytestmark = pytest.mark.usefixtures("immediate_authoring_observation")
 
@@ -371,8 +372,9 @@ class TestAutomationSplitLayout:
         write(env, "automations/a.yaml", "- id: dup\n  alias: A\n")
         write(env, "automations/b.yaml", "- id: dup\n  alias: B\n")
         access_key = _access_key(cap_automation_write="allow")
+        # Duplicates have no single entry to read, so the caller sends a hash it never read.
         content, outcome, _ = await _call_tool(
-            "edit_automation", {"automation_id": "dup", "config": AUTOMATION_CFG},
+            "edit_automation", {"automation_id": "dup", "config": AUTOMATION_CFG, "expected_hash": "0" * 16},
             access_key, hass, MagicMock())
         assert outcome == "denied"
         assert "more than one included file" in _text(content)
@@ -408,7 +410,7 @@ class TestScriptSplitLayout:
         assert not (env / "scripts/hello.yaml").exists()
 
         _, outcome, _ = await _call_tool(
-            "edit_script", {"script_id": "hello", "config": dict(cfg, alias="S2")},
+            "edit_script", await with_expected_hash(hass, "edit_script", {"script_id": "hello", "config": dict(cfg, alias="S2")}),
             access_key, hass, MagicMock())
         assert outcome == "allowed"
         assert "alias: S2" in read(env, "scripts.yaml")
@@ -420,7 +422,7 @@ class TestScriptSplitLayout:
 
         before = snapshot(env)
         for tool, args in (
-            ("edit_script", {"script_id": "hand", "config": dict(cfg, alias="Hand2")}),
+            ("edit_script", await with_expected_hash(hass, "edit_script", {"script_id": "hand", "config": dict(cfg, alias="Hand2")})),
             ("delete_script", {"script_id": "hand"}),
         ):
             content, outcome, _ = await _call_tool(tool, args, access_key, hass, MagicMock())
@@ -483,7 +485,7 @@ class TestSceneSplitLayout:
         access_key = self._scene_access_key()
         cfg = {"name": "Movie v2", "entities": {"light.kitchen": "on"}}
         for tool, args in (
-            ("edit_scene", {"scene_id": "movie", "config": cfg}),
+            ("edit_scene", await with_expected_hash(hass, "edit_scene", {"scene_id": "movie", "config": cfg})),
             ("delete_scene", {"scene_id": "movie"}),
         ):
             content, outcome, _ = await _call_tool(tool, args, access_key, hass, MagicMock())
@@ -492,7 +494,7 @@ class TestSceneSplitLayout:
         assert read(env, "scenes/pack.yaml") == pack_before
 
         _, outcome, _ = await _call_tool(
-            "edit_scene", {"scene_id": "ui", "config": dict(cfg, name="UI v2")},
+            "edit_scene", await with_expected_hash(hass, "edit_scene", {"scene_id": "ui", "config": dict(cfg, name="UI v2")}),
             access_key, hass, MagicMock())
         assert outcome == "allowed"
         assert "UI v2" in read(env, "scenes.yaml")
@@ -743,8 +745,9 @@ class TestLegacyFallbackParity:
         write(env, "configuration.yaml", "automation: !include automations.yaml\n")
         write(env, "automations.yaml", "- id: aaa\n  alias: A\n")
         access_key = _access_key(cap_automation_write="allow")
+        # A missing automation has nothing to read, so the caller sends a hash it never read.
         content, outcome, _ = await _call_tool(
-            "edit_automation", {"automation_id": "ghost", "config": AUTOMATION_CFG},
+            "edit_automation", {"automation_id": "ghost", "config": AUTOMATION_CFG, "expected_hash": "0" * 16},
             access_key, hass, MagicMock())
         assert outcome == "denied"
         assert _text(content) == "No automation found with id 'ghost'."

@@ -32,6 +32,7 @@ from custom_components.phoenix_mcp.tool_common import reviewed_hash
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.version_store import VersionStore
 from custom_components.phoenix_mcp.ws_dispatch import async_get_lovelace_config, async_save_lovelace_config
+from tests.runtime_fixtures import with_expected_hash
 
 pytestmark = pytest.mark.usefixtures("immediate_authoring_observation")
 
@@ -79,6 +80,19 @@ def _args(approval) -> dict:
 
 def _tool(approval) -> str:
     return approval["tool_name"] if isinstance(approval, dict) else approval.tool_name
+
+
+# The writes that replace stored content take the content_hash of the agent's read; a request here
+# carries the one a read made just before it would give.
+_HASHED = frozenset({"edit_automation", "edit_script", "edit_scene", "set_dashboard_config", "add_dashboard_card",
+                     "edit_dashboard_card", "delete_dashboard_card", "patch_dashboard"})
+
+
+async def _request(tool: str, args: dict, key, hass, data):
+    """An agent's request, after the read whose content_hash a hashed write sends."""
+    if tool in _HASHED:
+        args = await with_expected_hash(hass, tool, args)
+    return await _call_tool(tool, args, key, hass, data)
 
 
 @pytest.fixture
@@ -141,7 +155,7 @@ class TestAuthoringEditBinding:
         tool, args = EDITS[domain]
         data, store = _data()
         key = _key(**CONFIRM)
-        _, outcome, _ = await _call_tool(tool, json.loads(json.dumps(args)), key, hass, data)
+        _, outcome, _ = await _request(tool, json.loads(json.dumps(args)), key, hass, data)
         assert outcome == "pending_approval"
         approved_args = _args(store.pending[0])
         assert isinstance(approved_args.get(APPROVAL_REVIEWED_HASH_KEY), str)
@@ -160,7 +174,7 @@ class TestAuthoringEditBinding:
         tool, args = EDITS[domain]
         data, store = _data()
         key = _key(**CONFIRM)
-        await _call_tool(tool, json.loads(json.dumps(args)), key, hass, data)
+        await _request(tool, json.loads(json.dumps(args)), key, hass, data)
         content, outcome, _ = await async_execute_approved_tool(tool, _args(store.pending[0]), key, hass, data)
         assert outcome == "allowed", _text(content)
 
@@ -181,7 +195,7 @@ class TestAuthoringEditBinding:
         tool, args = EDITS["script"]
         data, store = _data()
         forged = dict(json.loads(json.dumps(args)), **{APPROVAL_REVIEWED_HASH_KEY: "0" * 64})
-        content, outcome, _ = await _call_tool(tool, forged, _key(**CONFIRM), hass, data)
+        content, outcome, _ = await _request(tool, forged, _key(**CONFIRM), hass, data)
         if outcome == "pending_approval":
             current = yi.read_entry(str(config_dir), "script", "porch")
             assert _args(store.pending[0])[APPROVAL_REVIEWED_HASH_KEY] == reviewed_hash(current)
@@ -205,9 +219,9 @@ class TestDashboardBinding:
         await _seed_dashboard(hass, [dict(ALARM), dict(WEATHER)])
         data, store = _data()
         key = _key(cap_lovelace_write="confirm")
-        await _call_tool("add_dashboard_card", {"view_index": 0, "position": 0, "card": {"type": "markdown", "content": "new"}},
+        await _request("add_dashboard_card", {"view_index": 0, "position": 0, "card": {"type": "markdown", "content": "new"}},
                          key, hass, data)
-        await _call_tool("delete_dashboard_card", {"view_index": 0, "card_index": 1}, key, hass, data)
+        await _request("delete_dashboard_card", {"view_index": 0, "card_index": 1}, key, hass, data)
         assert [_tool(a) for a in store.pending] == ["add_dashboard_card", "delete_dashboard_card"]
         first, second = store.pending
         _, outcome, _ = await async_execute_approved_tool(_tool(first), _args(first), key, hass, data)
@@ -221,7 +235,7 @@ class TestDashboardBinding:
         await _seed_dashboard(hass, [dict(SAFETY), dict(WEATHER)])
         data, store = _data()
         key = _key(cap_lovelace_write="confirm")
-        await _call_tool("delete_dashboard_card", {"view_index": 0, "card_index": 1}, key, hass, data)
+        await _request("delete_dashboard_card", {"view_index": 0, "card_index": 1}, key, hass, data)
         approval = store.pending[0]
         await async_save_lovelace_config(hass, None, {"views": [{"title": "V", "cards": [dict(WEATHER), dict(SAFETY)]}]})
         _, outcome, _ = await async_execute_approved_tool(_tool(approval), _args(approval), key, hass, data)
@@ -237,7 +251,7 @@ class TestDashboardBinding:
         await _seed_dashboard(hass, [dict(WEATHER)])
         data, store = _data()
         key = _key(cap_lovelace_write="confirm")
-        await _call_tool("edit_dashboard_card", {"view_index": 0, "card_index": 0, "card": {"type": "markdown", "content": "w2"}},
+        await _request("edit_dashboard_card", {"view_index": 0, "card_index": 0, "card": {"type": "markdown", "content": "w2"}},
                          key, hass, data)
         await async_save_lovelace_config(hass, None, {"views": [{"title": "V", "cards": [dict(SAFETY), dict(WEATHER)]}]})
         approval = store.pending[0]
@@ -253,7 +267,7 @@ class TestDashboardBinding:
         await _seed_dashboard(hass, [dict(WEATHER)])
         data, store = _data()
         key = _key(cap_lovelace_write="confirm")
-        _, outcome, _ = await _call_tool(tool, args, key, hass, data)
+        _, outcome, _ = await _request(tool, args, key, hass, data)
         assert outcome == "pending_approval"
         person = {"views": [{"title": "V", "cards": [dict(WEATHER), dict(SAFETY)]}]}
         await async_save_lovelace_config(hass, None, person)
@@ -271,7 +285,7 @@ class TestDashboardBinding:
         new = [{"type": "markdown", "content": "A"}, {"type": "markdown", "content": "B"}]
         for card in new:
             args = {"view_index": 0, "card": dict(card)} | ({} if position is None else {"position": position})
-            _, outcome, _ = await _call_tool("add_dashboard_card", args, key, hass, data)
+            _, outcome, _ = await _request("add_dashboard_card", args, key, hass, data)
             assert outcome == "pending_approval"
         for approval in list(store.pending):
             _, outcome, _ = await async_execute_approved_tool(_tool(approval), _args(approval), key, hass, data)
@@ -289,7 +303,7 @@ class TestDashboardBinding:
         await _seed_dashboard(hass, [dict(WEATHER), dict(ALARM)])
         data, store = _data()
         key = _key(cap_lovelace_write="confirm")
-        await _call_tool("add_dashboard_card", {"view_index": 0, "position": 1, "card": {"type": "markdown", "content": "new"}},
+        await _request("add_dashboard_card", {"view_index": 0, "position": 1, "card": {"type": "markdown", "content": "new"}},
                          key, hass, data)
         person = {"views": [{"title": "V", "cards": person_cards}]}
         await async_save_lovelace_config(hass, None, person)
@@ -302,7 +316,7 @@ class TestDashboardBinding:
         await _seed_dashboard(hass, [dict(WEATHER), dict(ALARM)])
         data, store = _data()
         key = _key(cap_lovelace_write="confirm")
-        content, outcome, _ = await _call_tool("add_dashboard_card", {
+        content, outcome, _ = await _request("add_dashboard_card", {
             "view_index": 0, "card": {"type": "markdown", "content": "new"},
             APPROVAL_REVIEWED_HASH_KEY: "0:" + reviewed_hash({"cards": []})}, key, hass, data)
         assert outcome == "invalid_request"
@@ -315,10 +329,10 @@ class TestDashboardBinding:
         data, store = _data()
         key = _key(cap_lovelace_write="confirm")
         for index in (0, 1):
-            content, outcome, _ = await _call_tool("patch_dashboard", {"changes": [
+            content, outcome, _ = await _request("patch_dashboard", {"changes": [
                 {"path": ["views", index, "title"], "kind": "set", "value": f"Renamed {index}"}]}, key, hass, data)
             assert outcome == "pending_approval", _text(content)
-        _, outcome, _ = await _call_tool("add_dashboard_card", {"view_index": 1, "card": dict(SAFETY)}, key, hass, data)
+        _, outcome, _ = await _request("add_dashboard_card", {"view_index": 1, "card": dict(SAFETY)}, key, hass, data)
         assert outcome == "pending_approval"
         for approval in list(store.pending):
             _, outcome, _ = await async_execute_approved_tool(_tool(approval), _args(approval), key, hass, data)
@@ -338,7 +352,7 @@ class TestDashboardBinding:
             {"title": "V0", "cards": [dict(WEATHER)]}, {"title": "V1", "cards": [dict(ALARM)]}]})
         data, store = _data()
         key = _key(cap_lovelace_write="confirm")
-        await _call_tool("patch_dashboard", {"changes": [
+        await _request("patch_dashboard", {"changes": [
             {"path": ["views", 0, "cards", 0, "title"], "kind": "set", "value": "Shown"}]}, key, hass, data)
         person = {"views": person_views}
         await async_save_lovelace_config(hass, None, person)
@@ -395,7 +409,7 @@ class TestDashboardActiveContent:
         await _seed_dashboard(hass, [dict(WEATHER)])
         data, store = _data()
         key = _key(cap_lovelace_write="allow")
-        _, outcome, _ = await _call_tool("add_dashboard_card", {"view_index": 0, "card": card}, key, hass, data)
+        _, outcome, _ = await _request("add_dashboard_card", {"view_index": 0, "card": card}, key, hass, data)
         assert outcome == "pending_approval"
         assert (await async_get_lovelace_config(hass, None))["views"][0]["cards"] == [WEATHER]
         assert store.pending and _tool(store.pending[0]) == "add_dashboard_card"
@@ -416,7 +430,7 @@ class TestDashboardActiveContent:
     async def test_plain_card_stays_allow(self, hass, card):
         await _seed_dashboard(hass, [dict(WEATHER)])
         data, store = _data()
-        _, outcome, _ = await _call_tool("add_dashboard_card", {"view_index": 0, "card": card},
+        _, outcome, _ = await _request("add_dashboard_card", {"view_index": 0, "card": card},
                                          _key(cap_lovelace_write="allow"), hass, data)
         assert outcome == "allowed" and store.pending == []
 
@@ -426,10 +440,10 @@ class TestDashboardActiveContent:
         data, store = _data()
         key = _key(cap_lovelace_write="allow")
         config = {"views": [{"title": "Renamed", "cards": [dict(TEMPLATE_CARD)]}]}
-        _, outcome, _ = await _call_tool("set_dashboard_config", {"config": config}, key, hass, data)
+        _, outcome, _ = await _request("set_dashboard_config", {"config": config}, key, hass, data)
         assert outcome == "allowed" and store.pending == []
         changed = {"views": [{"title": "Renamed", "cards": [dict(TEMPLATE_CARD, content="{{ 1 }}")]}]}
-        _, outcome, _ = await _call_tool("set_dashboard_config", {"config": changed}, key, hass, data)
+        _, outcome, _ = await _request("set_dashboard_config", {"config": changed}, key, hass, data)
         assert outcome == "pending_approval"
 
     async def test_unchanged_custom_card_stays_allow_and_a_changed_one_waits(self, hass):
@@ -439,12 +453,12 @@ class TestDashboardActiveContent:
         data, store = _data()
         key = _key(cap_lovelace_write="allow")
         moved = {"views": [{"title": "Renamed", "cards": [dict(WEATHER), dict(stored)]}]}
-        _, outcome, _ = await _call_tool("set_dashboard_config", {"config": moved}, key, hass, data)
+        _, outcome, _ = await _request("set_dashboard_config", {"config": moved}, key, hass, data)
         assert outcome == "allowed" and store.pending == []
-        _, outcome, _ = await _call_tool("add_dashboard_card", {"view_index": 0, "card": {"type": "tile", "entity": "light.kitchen"}},
+        _, outcome, _ = await _request("add_dashboard_card", {"view_index": 0, "card": {"type": "tile", "entity": "light.kitchen"}},
                                          key, hass, data)
         assert outcome == "allowed" and store.pending == []
-        _, outcome, _ = await _call_tool("patch_dashboard", {"changes": [
+        _, outcome, _ = await _request("patch_dashboard", {"changes": [
             {"path": ["views", 0, "cards", 1, "name"], "kind": "set", "value": "Lamp 2"}]}, key, hass, data)
         assert outcome == "pending_approval"
         diff = store.pending[0]["diff"] if isinstance(store.pending[0], dict) else store.pending[0].diff
@@ -454,7 +468,7 @@ class TestDashboardActiveContent:
         await _seed_dashboard(hass, [{"type": "picture", "image": "/local/a.png"}])
         data, store = _data()
         key = _key(cap_lovelace_write="allow")
-        _, outcome, _ = await _call_tool("patch_dashboard", {"changes": [
+        _, outcome, _ = await _request("patch_dashboard", {"changes": [
             {"path": ["views", 0, "cards", 0, "image"], "kind": "set", "value": "https://example.invalid/x.png"}]}, key, hass, data)
         assert outcome == "pending_approval"
         diff = store.pending[0]["diff"] if isinstance(store.pending[0], dict) else store.pending[0].diff
@@ -471,14 +485,14 @@ class TestDashboardActiveContent:
         data, store = _data()
         key = _key(cap_lovelace_write="allow")
         plain = {"views": [{"title": "V", "cards": [dict(WEATHER)]}]}
-        content, outcome, _ = await _call_tool("set_dashboard_config", {"config": plain}, key, hass, data)
+        content, outcome, _ = await _request("set_dashboard_config", {"config": plain}, key, hass, data)
         assert outcome == "allowed" and store.pending == []
         args = {"recovery_id": json.loads(_text(content))["recovery_id"], "side": "before"}
-        content, outcome, _ = await _call_tool("restore_configuration", args, key, hass, data)
+        content, outcome, _ = await _request("restore_configuration", args, key, hass, data)
         receipt = json.loads(_text(content))
         assert outcome == "allowed" and receipt["diff"]["reviewed_actions"]
         args.update({field: receipt[field] for field in ("snapshot_digest", "target_fingerprint")})
-        _, outcome, _ = await _call_tool("restore_configuration", args, key, hass, data)
+        _, outcome, _ = await _request("restore_configuration", args, key, hass, data)
         assert outcome == "pending_approval"
         assert await async_get_lovelace_config(hass, None) == plain
         approval = store.pending[0]
@@ -494,14 +508,14 @@ class TestDashboardActiveContent:
         data, store = _data()
         key = _key(cap_lovelace_write="allow")
         # Removing a plain card keeps the template card, so restoring the plain card adds no reach.
-        content, outcome, _ = await _call_tool(
+        content, outcome, _ = await _request(
             "set_dashboard_config", {"config": {"views": [{"title": "V", "cards": [dict(TEMPLATE_CARD)]}]}}, key, hass, data)
         assert outcome == "allowed"
         args = {"recovery_id": json.loads(_text(content))["recovery_id"], "side": "before"}
-        receipt = json.loads(_text((await _call_tool("restore_configuration", args, key, hass, data))[0]))
+        receipt = json.loads(_text((await _request("restore_configuration", args, key, hass, data))[0]))
         assert "reviewed_actions" not in receipt["diff"]
         args.update({field: receipt[field] for field in ("snapshot_digest", "target_fingerprint")})
-        _, outcome, _ = await _call_tool("restore_configuration", args, key, hass, data)
+        _, outcome, _ = await _request("restore_configuration", args, key, hass, data)
         assert outcome == "allowed" and store.pending == []
         assert WEATHER in (await async_get_lovelace_config(hass, None))["views"][0]["cards"]
 
@@ -521,7 +535,7 @@ class TestDashboardAccess:
         await async_ws_command(hass, "lovelace/dashboards/create",
                                {"url_path": "admin-board", "title": "Admin", "require_admin": require_admin})
         data, store = _data()
-        _, result, _ = await _call_tool("edit_dashboard", {"dashboard_id": "admin-board", "config": config},
+        _, result, _ = await _request("edit_dashboard", {"dashboard_id": "admin-board", "config": config},
                                         _key(cap_lovelace_write="allow"), hass, data)
         assert result == outcome
         [row] = await async_ws_command(hass, "lovelace/dashboards/list", {})

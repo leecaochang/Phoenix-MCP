@@ -30,7 +30,7 @@ from custom_components.phoenix_mcp.health.fixes import FIX_KINDS, health_call_re
 from custom_components.phoenix_mcp.health.scope import FixBinding, HealthScope
 from custom_components.phoenix_mcp.health.store import HealthStore
 from custom_components.phoenix_mcp.tool_catalog import build_mcp_tool_list
-from tests.runtime_fixtures import make_active_access_key, make_admin_data
+from tests.runtime_fixtures import current_content_hash, make_active_access_key, make_admin_data
 
 
 def _grant(scope: HealthScope | None = None) -> HealthGrantKey:
@@ -243,8 +243,11 @@ async def test_the_webhook_call_turns_on_local_only_and_keeps_everything_else(ha
         "  actions:\n    - action: light.turn_on\n      target:\n        entity_id: light.hall\n"
         "- id: quiet\n  alias: Local\n  triggers:\n    - trigger: webhook\n      webhook_id: xyz\n  actions: []\n",
         encoding="utf-8")
+    # The call is bound to the entry it was built from, as get_automation would report its hash.
+    read_hash = await current_content_hash(hass, "edit_automation", {"automation_id": "door"})
     call = await webhook_fix.webhook_local_only_call(hass, {"target": "door"})
-    assert call == {"automation_id": "door", "config": {
+    assert read_hash and call["expected_hash"] == read_hash
+    assert call == {"automation_id": "door", "expected_hash": read_hash, "config": {
         "alias": "Doorbell",
         "triggers": [{"trigger": "webhook", "webhook_id": "abc-secret", "local_only": True, "allowed_methods": ["POST"]},
                      {"trigger": "state", "entity_id": "binary_sensor.door"}],

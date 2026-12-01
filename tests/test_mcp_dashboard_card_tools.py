@@ -26,7 +26,9 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.helpers import content_hash
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
+from custom_components.phoenix_mcp.request_authority import _approved_exec_ctx
 from custom_components.phoenix_mcp.tools.lovelace import (
+    _bind_card_op,
     _build_diff_dashboard_card,
     _execute_dashboard_card,
 )
@@ -34,6 +36,7 @@ from custom_components.phoenix_mcp.access_key_store import PermissionNode, Permi
 from custom_components.phoenix_mcp.tool_common import RefusedBeforeWrite
 from custom_components.phoenix_mcp.version_store import VersionStore
 from custom_components.phoenix_mcp.ws_dispatch import async_get_lovelace_config, async_save_lovelace_config
+from tests.runtime_fixtures import with_expected_hash
 
 
 def _access_key(tree: PermissionTree | None = None, **caps) -> AccessKeyRecord:
@@ -56,6 +59,8 @@ def _json(content: dict) -> dict:
 
 
 async def _call(name, args, access_key, hass, data=None):
+    """A card op carrying the hash of the agent's read of the layout, unless the test sets its own."""
+    args = await with_expected_hash(hass, name, args)
     return await _call_tool(name, args, access_key, hass, data if data is not None else MagicMock())
 
 
@@ -233,9 +238,12 @@ class TestCardOpValidationBeforeGate:
         # url_path and is told "this dashboard has no stored config" about the
         # default dashboard reads it as contradicting the named dashboard it had
         # just read.
+        # The agent sends a hash from an earlier read; with none, the required-argument refusal
+        # answers first.
         h, _light = lovelace_env
         content, outcome, _ = await _call(
-            "add_dashboard_card", {"view_index": 0, "card": NEW_CARD}, _access_key(), h, _data()[0])
+            "add_dashboard_card", {"view_index": 0, "card": NEW_CARD, "expected_hash": "0" * 16},
+            _access_key(), h, _data()[0])
         assert outcome == "invalid_request"
         text = content["content"][0]["text"]
         assert "set_dashboard_config" in text
@@ -375,9 +383,28 @@ class TestCardOpCas:
         assert outcome == "invalid_request"
         assert (await async_get_lovelace_config(h, None))["views"][0]["cards"] == [CARD_A, CARD_B]
 
-    async def test_executor_catches_approval_window_drift(self, hass, lovelace_env):
-        # The layout changes between gate time and admin approval: the executor's
-        # own CAS check (and bounds re-validation) must refuse at apply time.
+    @pytest.mark.parametrize("expected", [None, "", "  "])
+    async def test_a_card_op_without_the_layout_hash_is_refused_before_the_gate(self, hass, lovelace_env, expected):
+        h, _light = lovelace_env
+        await _seed(h)
+        for name, args in (
+            ("add_dashboard_card", {"view_index": 0, "card": NEW_CARD}),
+            ("edit_dashboard_card", {"view_index": 0, "card_index": 0, "card": NEW_CARD}),
+            ("delete_dashboard_card", {"view_index": 0, "card_index": 0}),
+        ):
+            if expected is not None:
+                args["expected_hash"] = expected
+            data, versions = _data()
+            content, outcome, _ = await _call_tool(name, args, _access_key(cap_lovelace_write="confirm"), h, data)
+            assert outcome == "invalid_request", name
+            assert "expected_hash" in content["content"][0]["text"], name
+            data.store.set_pending_approvals.assert_not_called()
+            assert versions.list_for("dashboard", "lovelace") == []
+        assert (await async_get_lovelace_config(h, None))["views"][0]["cards"] == [CARD_A, CARD_B]
+
+    async def test_a_write_without_approval_catches_drift_after_the_gate(self, hass, lovelace_env):
+        # The layout changes after the request's read: the executor's own CAS check
+        # (and bounds re-validation) refuses a write made without an approval.
         h, _light = lovelace_env
         await _seed(h)
         access_key = _access_key()
@@ -391,6 +418,29 @@ class TestCardOpCas:
         # Refused before writing, so an approved run reports a known failure.
         assert isinstance(content, RefusedBeforeWrite)
         assert (await async_get_lovelace_config(h, None)) == {"views": [{"cards": []}]}
+
+    async def test_an_approved_op_follows_its_review_not_the_whole_layout_hash(self, hass, lovelace_env):
+        # After an approval only the review binding counts: another view changed while the add
+        # waited leaves it valid, while a change to the cards its review showed refuses it.
+        h, _light = lovelace_env
+        await _seed(h, {"views": [{"title": "V", "cards": [dict(CARD_A)]}, {"title": "W", "cards": []}]})
+        current = await async_get_lovelace_config(h, None)
+        args = _bind_card_op({"view_index": 0, "card": NEW_CARD, "expected_hash": content_hash(current)}, current, "add")
+        await async_save_lovelace_config(h, None, {"views": [{"title": "V", "cards": [dict(CARD_A)]},
+                                                             {"title": "W", "cards": [dict(CARD_B)]}]})
+        token = _approved_exec_ctx.set(True)
+        try:
+            content, outcome, _ = await _execute_dashboard_card(
+                dict(args), "add", "add_dashboard_card", _access_key(), h, _data()[0])
+            assert outcome == "allowed", content
+            assert (await async_get_lovelace_config(h, None))["views"][0]["cards"] == [CARD_A, NEW_CARD]
+            await async_save_lovelace_config(h, None, {"views": [{"title": "V", "cards": [dict(CARD_B)]}]})
+            content, outcome, _ = await _execute_dashboard_card(
+                dict(args), "add", "add_dashboard_card", _access_key(), h, _data()[0])
+        finally:
+            _approved_exec_ctx.reset(token)
+        assert outcome == "invalid_request" and isinstance(content, RefusedBeforeWrite)
+        assert (await async_get_lovelace_config(h, None)) == {"views": [{"title": "V", "cards": [CARD_B]}]}
 
     async def test_executor_revalidates_bounds_without_hash(self, hass, lovelace_env):
         # No expected_hash: the executor still re-resolves the target, so an

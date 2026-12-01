@@ -112,7 +112,7 @@ def test_service_batch_limits(tool, field):
     ("call_service", {"service": {"domain": "light", "name": "turn_on", "data": {"custom": {"nested": [1, None]}}}}),
     ("set_entity", {"entity_id": "sensor.reviewed", "changes": {"name": None, "categories": {"automation": None}}}),
     ("edit_energy_config", {"operation": "set_source", "target": {"kind": "source", "source_type": "grid"}, "changes": {"number_energy_price": None, "stat_energy_to": None}}),
-    ("patch_dashboard", {"changes": [{"path": ["views", 0], "kind": "set", "value": None}]}),
+    ("patch_dashboard", {"changes": [{"path": ["views", 0], "kind": "set", "value": None}], "expected_hash": "0a1b2c3d4e5f6071"}),
 ])
 def test_documented_absence_null_and_open_data_remain_valid(tool, args):
     _, error = normalize_tool_args(tool, args)

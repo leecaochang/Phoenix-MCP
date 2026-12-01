@@ -281,12 +281,24 @@ if not (_HEALTH_ALLOW | _HEALTH_CONFIRM) <= set(CAPABILITY_NAMES):
 HEALTH_TOOLS = HEALTH_READ_TOOLS | HEALTH_FIX_TOOLS
 
 
+# The read whose content_hash each Health fix tool that replaces stored content needs.
+_HASH_SOURCES: Mapping[str, str] = MappingProxyType({
+    "edit_automation": "get_automation", "edit_script": "get_script", "edit_scene": "get_scene",
+    "patch_dashboard": "a get_dashboard_config search of that dashboard",
+})
+
+
 def health_call_refusal(scope: HealthScope, tool: str, arguments: Mapping[str, Any]) -> str | None:
     """Why a Health grant may not make this call, or None when it may."""
     if tool not in HEALTH_TOOLS:
         return "A Health checkup cannot use this tool."
     if any(isinstance(key, str) and key.startswith("_health") for key in arguments):
         return "Health finding bindings are server-owned."
+    expected = arguments.get("expected_hash")
+    if tool in _HASH_SOURCES and not (isinstance(expected, str) and expected.strip()):
+        # Named here: without it the call matches no finding, which would hide the real omission.
+        return (f"expected_hash is required: pass the content_hash from {_HASH_SOURCES[tool]}, so the fix "
+                "cannot overwrite a change made since that read.")
     if tool in HEALTH_FIX_TOOLS and not matching_bindings(scope, tool, arguments):
         return ("A Health checkup can only change something to fix an open finding from the current scan, "
                 "using that finding's own fix.")

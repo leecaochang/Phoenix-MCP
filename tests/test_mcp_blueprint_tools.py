@@ -27,6 +27,7 @@ from custom_components.phoenix_mcp.access_key_store import PermissionTree, Acces
 from custom_components.phoenix_mcp.version_store import VersionStore
 from custom_components.phoenix_mcp.tool_common import RefusedBeforeWrite, UncertainOutcome
 from custom_components.phoenix_mcp.ws_dispatch import WsCommandNotDispatchedError, WsDispatchError
+from tests.runtime_fixtures import with_expected_hash
 
 VALID = """\
 blueprint:
@@ -50,6 +51,8 @@ mode: single
 @pytest.mark.parametrize("suffix", ["variables: &v [*v]\n", "variables:\n  v: &v [1]\n  copy: *v\n", "variables: " + "[" * 2000 + "]" * 2000])
 async def test_unsafe_yaml_never_reaches_blueprint_approval(hass, bp_env, tool, suffix):
     args = {"domain": "automation", "path": "author/unsafe.yaml", "content": VALID + suffix}
+    if tool == "edit_blueprint":
+        _write_existing(bp_env, rel="author/unsafe.yaml")
     with patch.object(blueprint_tools, "_gate", new_callable=AsyncMock) as gate:
         result, outcome, _ = await _call(tool, args, _access_key(cap_blueprint_write="confirm"), hass)
     assert outcome == "invalid_request"
@@ -217,6 +220,9 @@ def _text(content: dict) -> str:
 
 
 async def _call(name, args, access_key, hass, data=None):
+    """A request, an edit carrying the content_hash a get_blueprint read just before it gives."""
+    if name == "edit_blueprint":
+        args = await with_expected_hash(hass, name, args)
     return await _call_tool(name, args, access_key, hass, data if data is not None else MagicMock())
 
 
@@ -518,7 +524,8 @@ class TestEdit:
     async def test_edit_requires_an_existing_blueprint(self, hass, bp_env):
         content, outcome, _ = await _call(
             "edit_blueprint",
-            {"domain": "automation", "path": "author/ghost.yaml", "content": VALID},
+            # No read can give a hash for a file that does not exist; the edit is refused as not found.
+            {"domain": "automation", "path": "author/ghost.yaml", "content": VALID, "expected_hash": "0" * 16},
             _access_key(), hass, _data()[0])
         assert outcome == "not_found"
         assert "not found" in _text(content).lower()

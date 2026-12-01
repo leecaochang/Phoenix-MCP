@@ -19,6 +19,7 @@ from custom_components.phoenix_mcp.mesa import async_setup_mesa
 from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.version_store import VersionStore
+from tests.runtime_fixtures import with_expected_hash
 
 
 def _body(result):
@@ -268,6 +269,8 @@ async def test_authoring_waits_for_reload_before_runtime_use(hass, runtime, tmp_
     args = {"config": config}
     if domain in ("automation", "script") or operation == "edit":
         args[f"{domain}_id"] = "stored"
+    if operation == "edit":
+        args = await with_expected_hash(hass, f"edit_{domain}", args)
     task = asyncio.create_task(_call_tool(f"{operation}_{domain}", args, access_key, hass, data))
     try:
         await asyncio.wait_for(entered.wait(), 2)

@@ -377,6 +377,9 @@ def scalar_arguments(tool: str, arguments: dict, *, read_only: bool = False) -> 
     required = schema.get("required", [])
     for name in required:
         if name not in arguments:
+            if name == "expected_hash":
+                return arguments, ("Missing required argument: expected_hash. Pass the content_hash from your "
+                                   "latest read of what this call replaces.")
             return arguments, f"Missing required argument: {name}."
     result = dict(arguments)
     for name, value in arguments.items():

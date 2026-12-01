@@ -137,9 +137,11 @@ def test_bindings_carry_the_dashboard_paths_and_the_scene_members():
     scope = build_scope(findings, frozenset({"lock.front"}), MagicMock())
     assert scope.write_entities == {"light.kitchen", "light.gone"}
     assert HealthScope.from_dict(scope.to_dict()) == scope
-    dash = {"target": {"url_path": "lovelace"}, "changes": [{"path": CARD, "kind": "set", "value": "light.porch"}]}
+    dash = {"target": {"url_path": "lovelace"}, "changes": [{"path": CARD, "kind": "set", "value": "light.porch"}],
+            "expected_hash": "0" * 16}
     assert [item.ref for item in matching_bindings(scope, "patch_dashboard", dash)] == ["hf_dash"]
-    assert [item.ref for item in matching_bindings(scope, "patch_dashboard", {"changes": dash["changes"]})] == ["hf_dash"]
+    assert [item.ref for item in matching_bindings(
+        scope, "patch_dashboard", {"changes": dash["changes"], "expected_hash": dash["expected_hash"]})] == ["hf_dash"]
     other = {**dash, "changes": [{"path": ["views", 0, "title"], "kind": "set", "value": "x"}]}
     assert matching_bindings(scope, "patch_dashboard", other) == ()
     assert matching_bindings(scope, "patch_dashboard", {**dash, "target": {"url_path": "phone"}}) == ()

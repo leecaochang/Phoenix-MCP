@@ -30,6 +30,7 @@ from custom_components.phoenix_mcp.tool_common import resolve_json_path, redacti
 from custom_components.phoenix_mcp.access_key_store import PermissionTree, AccessKeyRecord
 from custom_components.phoenix_mcp.version_store import VersionStore
 from custom_components.phoenix_mcp.ws_dispatch import async_get_lovelace_config, async_save_lovelace_config
+from tests.runtime_fixtures import with_expected_hash
 
 
 def _access_key(**caps) -> AccessKeyRecord:
@@ -63,6 +64,9 @@ async def _call(args, access_key=None, hass=None, data=None):
     if "url_path" in args:
         args["target"] = {"url_path": args.pop("url_path")}
     args["changes"] = [change]
+    if hass is not None:
+        # The agent's read of the layout, for every call that is not about the hash itself.
+        args = await with_expected_hash(hass, "patch_dashboard", args)
     return await _call_tool(
         "patch_dashboard", args, access_key, hass, data if data is not None else MagicMock())
 
@@ -304,6 +308,20 @@ class TestPatchDashboard:
             _access_key(), h, _data()[0])
         assert outcome == "allowed"
 
+    @pytest.mark.parametrize("expected", [None, "", "   ", 7])
+    async def test_a_patch_without_the_layout_hash_is_refused_before_anything_is_written(
+            self, hass, lovelace_env, expected):
+        """The hash of the agent's read is required, so a patch cannot land on a layout it never saw."""
+        h, _l = lovelace_env
+        await _seed(h)
+        args = {"changes": [{"path": ["views", 0, "title"], "kind": "set", "value": "New"}]}
+        if expected is not None:
+            args["expected_hash"] = expected
+        content, outcome, _ = await _call_tool("patch_dashboard", args, _access_key(), h, _data()[0])
+        assert outcome == "invalid_request"
+        assert "expected_hash" in _text(content)
+        assert await async_get_lovelace_config(h, None) == LAYOUT
+
     async def test_chained_hash_lets_a_second_patch_skip_the_re_read(self, hass, lovelace_env):
         h, _l = lovelace_env
         await _seed(h)
@@ -339,10 +357,10 @@ class TestPatchDashboardSeveralChanges:
         h, _l = lovelace_env
         await _seed(h)
         data, versions = _data()
-        content, outcome, _ = await _call_tool("patch_dashboard", {"changes": [
+        content, outcome, _ = await _call_tool("patch_dashboard", await with_expected_hash(h, "patch_dashboard", {"changes": [
             {"path": ["views", 0, "badges", 0, "entity"], "kind": "set", "value": "sensor.new_remaining"},
             {"path": ["views", 0, "badges", 0, "name"], "kind": "set", "value": "Washer"},
-        ]}, _access_key(), h, data)
+        ]}), _access_key(), h, data)
         assert outcome == "allowed", content
         stored = await async_get_lovelace_config(h, None)
         assert stored["views"][0]["badges"][0]["entity"] == "sensor.new_remaining"
@@ -353,19 +371,19 @@ class TestPatchDashboardSeveralChanges:
     async def test_one_bad_change_writes_nothing_and_names_its_index(self, hass, lovelace_env):
         h, _l = lovelace_env
         await _seed(h)
-        content, outcome, _ = await _call_tool("patch_dashboard", {"changes": [
+        content, outcome, _ = await _call_tool("patch_dashboard", await with_expected_hash(h, "patch_dashboard", {"changes": [
             {"path": ["views", 0, "badges", 0, "name"], "kind": "set", "value": "Washer"},
             {"path": ["views", 9, "title"], "kind": "set", "value": "x"},
-        ]}, _access_key(), h, _data()[0])
+        ]}), _access_key(), h, _data()[0])
         assert outcome == "invalid_request" and "changes[1]" in _text(content)
         assert await async_get_lovelace_config(h, None) == LAYOUT
 
     async def test_a_change_that_would_blank_the_dashboard_is_refused(self, hass, lovelace_env):
         h, _l = lovelace_env
         await _seed(h)
-        content, outcome, _ = await _call_tool("patch_dashboard", {"changes": [
+        content, outcome, _ = await _call_tool("patch_dashboard", await with_expected_hash(h, "patch_dashboard", {"changes": [
             {"path": ["views", 0, "cards"], "kind": "set", "value": {"type": "markdown"}},
-        ]}, _access_key(), h, _data()[0])
+        ]}), _access_key(), h, _data()[0])
         assert outcome == "invalid_request" and "would not render" in _text(content)
         assert await async_get_lovelace_config(h, None) == LAYOUT
 

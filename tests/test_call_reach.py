@@ -50,7 +50,7 @@ from custom_components.phoenix_mcp.service_targets import (
 from custom_components.phoenix_mcp.policy_engine import required_service_cap
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.tools.service import _execute_call_service
-from tests.runtime_fixtures import esphome_device_info, esphome_entry, esphome_runtime
+from tests.runtime_fixtures import esphome_device_info, esphome_entry, esphome_runtime, with_expected_hash
 
 
 def _profile(key: str, mode: str) -> SemanticProfile:
@@ -992,7 +992,10 @@ async def test_an_approved_scene_is_refused_once_physical_control_is_denied(hass
 async def test_scene_edit_meets_the_same_gate(hass):
     data, pending, lock, light = await _scene_home(hass)
     key = _scene_key(lock, light, cap_physical_control="deny")
-    args = {"scene_id": "s1", "config": {"name": "Door", "entities": {lock: "unlocked"}}}
+    Path(hass.config.path("configuration.yaml")).write_text("scene: !include scenes.yaml\n")
+    Path(hass.config.path("scenes.yaml")).write_text(f"- id: s1\n  name: Door\n  entities:\n    {light}: 'on'\n")
+    args = await with_expected_hash(hass, "edit_scene", {"scene_id": "s1", "config": {"name": "Door", "entities": {lock: "unlocked"}}})
+    assert "expected_hash" in args
     assert (await _call_tool("edit_scene", args, key, hass, data))[1] == "denied"
     key.cap_physical_control = "confirm"
     result = await _call_tool("edit_scene", args, key, hass, data)

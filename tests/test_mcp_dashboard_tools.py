@@ -37,6 +37,7 @@ from custom_components.phoenix_mcp.ws_dispatch import (
     WsDispatchError,
     async_get_lovelace_config,
 )
+from tests.runtime_fixtures import with_expected_hash
 
 
 def _access_key(tree: PermissionTree | None = None, **caps) -> AccessKeyRecord:
@@ -205,7 +206,8 @@ class TestSetDashboardConfig:
         access_key = _access_key()
         data, versions = _data()
         await _call("set_dashboard_config", {"config": {"views": [{"title": "A"}]}}, access_key, h, data)
-        await _call("set_dashboard_config", {"config": {"views": [{"title": "B"}]}}, access_key, h, data)
+        await _call("set_dashboard_config", await with_expected_hash(
+            h, "set_dashboard_config", {"config": {"views": [{"title": "B"}]}}), access_key, h, data)
         hist = versions.list_for("dashboard", "lovelace")
         assert [v.action for v in hist] == ["edit", "create"]
         assert hist[0].before == {"views": [{"title": "A"}]} and hist[0].after == {"views": [{"title": "B"}]}
@@ -247,6 +249,23 @@ class TestDashboardContentHash:
             access_key, h, data)
         assert outcome == "invalid_request"
         assert await async_get_lovelace_config(h, None) == {"views": [{"title": "A"}]}  # untouched
+
+    @pytest.mark.parametrize("expected", [None, "", "  "])
+    async def test_a_stored_layout_needs_the_hash_of_a_read(self, hass, lovelace_env, expected):
+        # A dashboard's first stored layout needs none; once one is stored, replacing it does.
+        h, _light = lovelace_env
+        access_key = _access_key()
+        data, versions = _data()
+        _, outcome, _ = await _call("set_dashboard_config", {"config": {"views": [{"title": "A"}]}}, access_key, h, data)
+        assert outcome == "allowed"
+        args = {"config": {"views": [{"title": "B"}]}}
+        if expected is not None:
+            args["expected_hash"] = expected
+        content, outcome, _ = await _call("set_dashboard_config", args, access_key, h, data)
+        assert outcome == "invalid_request"
+        assert "expected_hash is required" in content["content"][0]["text"]
+        assert await async_get_lovelace_config(h, None) == {"views": [{"title": "A"}]}
+        assert [v.action for v in versions.list_for("dashboard", "lovelace")] == ["create"]
 
     async def test_hash_is_key_order_independent(self, hass, lovelace_env):
         # Canonical (sorted-key) hashing: a reordered-key config must produce the

@@ -22,6 +22,7 @@ from custom_components.phoenix_mcp.request_authority import (
 )
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
 from custom_components.phoenix_mcp.version_store import VersionStore
+from tests.runtime_fixtures import with_expected_hash
 
 
 def _access_key():
@@ -220,7 +221,8 @@ async def test_write_timeout_edit_and_restore_receipts(hass, write_env, immediat
     entry = _entry(hass, domain, storage_id)
     hass.states.async_set(entry.entity_id, "off")
     config = dict(config, **({"alias": "After"} if domain == "script" else {"name": "After"}))
-    result, outcome, _ = await _call_tool(f"edit_{domain}", {f"{domain}_id": storage_id, "config": config}, access_key, hass, write_env)
+    edit = await with_expected_hash(hass, f"edit_{domain}", {f"{domain}_id": storage_id, "config": config})
+    result, outcome, _ = await _call_tool(f"edit_{domain}", edit, access_key, hass, write_env)
     assert outcome == "allowed"
     assert _body(result)["registration"]["entity_id"] == entry.entity_id
     assert len(write_env.versions.list_for(domain, storage_id)) == 2

@@ -379,8 +379,10 @@ class TestDepth:
         body = _body((await _call(boards, "get_dashboard_config", {"query": "Door"}))[0])
         card = body["dashboards"][0]["matches"][0]["config"]
         assert "<redacted>" in json.dumps(card)
+        expected_hash = body["dashboards"][0]["content_hash"]
         for tool, args in [("edit_dashboard_card", {"card_index": 0}), ("add_dashboard_card", {})]:
-            content, outcome, _ = await _call(boards, tool, {"view_index": 0, "card": card, **args})
+            content, outcome, _ = await _call(
+                boards, tool, {"view_index": 0, "card": card, "expected_hash": expected_hash, **args})
             assert outcome == "invalid_request" and "placeholder" in content["content"][0]["text"], tool
         assert await async_get_lovelace_config(boards, None) == before
 
