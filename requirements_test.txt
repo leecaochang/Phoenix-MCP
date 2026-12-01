@@ -29,7 +29,7 @@ pytest-homeassistant[bluetooth,radio-frequency]==2026.11.2
 # manifest for the pinned HA version. Re-verify on HA bumps.
 gazetteer-matcher==1.1.0
 hassil==3.12.1
-home-assistant-intents==2026.10.27
+home-assistant-intents==2026.11.25
 
 # Draft 2020-12 validation for legacy Assist and independent modern-engine checks.
 jsonschema==4.26.0
