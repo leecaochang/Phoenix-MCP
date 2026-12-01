@@ -1775,7 +1775,6 @@
       "chooseValidDomain": "Kies een geldig domein.",
       "chooseValidEntity": "Kies een geldige entiteit.",
       "chooseValidIntegration": "Kies een geldige integratie.",
-      "colActions": "Acties",
       "colAppliesTo": "Type",
       "colControl": "Besturingsmodus",
       "colEffective": "Effectief",
@@ -1793,8 +1792,6 @@
       "colSource": "Bron",
       "colTags": "Tags",
       "colTarget": "Doel-ID",
-      "confirmDelete": "Verwijderen bevestigen",
-      "confirmDismiss": "Negeren bevestigen",
       "costHigh": "Hoog",
       "costModerate": "Matig",
       "costNone": "Geen",
@@ -2041,7 +2038,7 @@
       "deleteHelp": "Verwijder dit profiel; wat het dekte, valt terug op bredere profielen. Dit kan niet ongedaan worden gemaakt.",
       "dismissSuggestionHelp": "Verberg deze suggestie voor alle beheerders. Genegeerde suggesties herstellen haalt hem terug.",
       "saveHelp": "Sla dit profiel op. Het geldt meteen.",
-      "discardHelp": "Zet het formulier terug naar het opgeslagen profiel. Bij een nieuw profiel sluit je het zonder op te slaan.",
+      "discardHelp": "Zet het formulier terug naar het opgeslagen profiel of naar de suggestie. Bij een nieuw profiel sluit je het zonder op te slaan.",
       "targetSearchHelp": "Typ een naam of ID en kies er een uit de lijst. Doelen die al een profiel hebben, worden niet aangeboden.",
       "showTagSuggestionsHelp": "Toon of verberg voorgestelde tags voor wat dit profiel dekt. Kies er een om hem toe te voegen.",
       "tagRemoveHelp": "Verwijder deze tag. Er verandert niets tot je opslaat.",
@@ -2081,7 +2078,10 @@
       "trigUnknownHelp": "Je kunt niet zeggen of het wijzigen hiervan automatiseringen start, dus agents zijn voorzichtig.",
       "unsetControlHelp": "Het profiel beslist niet. Andere profielen of de ingebouwde basislijn doen dat.",
       "unsetEffectHelp": "Geeft agents hierover geen hint.",
-      "reversibleYesHelp": "De wijziging kan ongedaan worden gemaakt, zoals een lamp uitzetten."
+      "reversibleYesHelp": "De wijziging kan ongedaan worden gemaakt, zoals een lamp uitzetten.",
+      "groupCovers": "Wat het dekt",
+      "groupControl": "Besturing",
+      "groupEffect": "Effect"
     },
     "settings": {
       "addProviderFirst": "Voeg eerst een provideraccount toe in AI-providers.",

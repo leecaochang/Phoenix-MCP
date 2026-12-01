@@ -60,6 +60,8 @@ export interface ApprovalsState {
   current: ApprovalRecord | null;
   /** Choose a request; `order` is the list it was chosen from, in its shown order, for Previous and Next. */
   select: (record: ApprovalRecord | null, order?: readonly string[]) => void;
+  /** The list's shown order, each time it changes (Load More, a new sort), so Previous and Next reach rows added since the choice. */
+  follow: (order: readonly string[]) => void;
   /** The request before (-1) or after (1) the chosen one in that list; null at either end. */
   neighbour: (delta: -1 | 1) => ApprovalRecord | null;
   step: (delta: -1 | 1) => void;
@@ -311,6 +313,13 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     if (chosenFrom) setOrder(chosenFrom);
     setRejecting(false);
   }, []);
+  const chosen = useRef<string | null>(null);
+  chosen.current = selected?.id ?? null;
+  // Only while the chosen request is still in the list: a filter that hides it keeps the order it was chosen from.
+  const follow = useCallback((next: readonly string[]) => {
+    if (!chosen.current || !next.includes(chosen.current)) return;
+    setOrder((prev) => (prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : next));
+  }, []);
   /**
    * Showing different requests takes the chosen one with it: the list has
    * nothing chosen afterwards, so Review and Request Details must not still
@@ -548,7 +557,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
 
   const value: ApprovalsState = {
     scope, setScope: chooseScope, search, setSearch, shown, loading, loadingMore, error, hasMore, pendingTotal, refresh, loadMore, isClaimed,
-    current, select, neighbour, step, locked,
+    current, select, follow, neighbour, step, locked,
     deciding: (current && deciding.get(current.id)) ?? null,
     decisionError: current && decisionError?.id === current.id ? decisionError.message : null,
     rejecting, setRejecting, reason, setReason,

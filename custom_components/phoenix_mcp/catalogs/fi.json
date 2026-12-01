@@ -1911,7 +1911,6 @@
       "chooseValidDomain": "Valitse kelvollinen verkkotunnus.",
       "chooseValidEntity": "Valitse kelvollinen entiteetti.",
       "chooseValidIntegration": "Valitse kelvollinen integraatio.",
-      "colActions": "Toiminnot",
       "colAppliesTo": "Tyyppi",
       "colControl": "Ohjaustila",
       "colEffective": "Voimassa oleva",
@@ -1929,8 +1928,6 @@
       "colSource": "Lähde",
       "colTags": "Tagit",
       "colTarget": "Kohteen tunnus",
-      "confirmDelete": "Vahvista poisto",
-      "confirmDismiss": "Vahvista sivuutus",
       "costHigh": "Korkea",
       "costModerate": "Kohtalainen",
       "costNone": "Ei mitään",
@@ -2177,7 +2174,7 @@
       "deleteHelp": "Poista tämä profiili; sen kattamat kohteet palaavat laajempien profiilien varaan. Tätä ei voi kumota.",
       "dismissSuggestionHelp": "Piilota tämä ehdotus kaikilta ylläpitäjiltä. Palauta sivuutetut ehdotukset tuo sen takaisin.",
       "saveHelp": "Tallenna tämä profiili. Se on voimassa heti.",
-      "discardHelp": "Palauta lomake tallennettuun profiiliin. Uusi profiili suljetaan tallentamatta.",
+      "discardHelp": "Palauta lomake tallennettuun profiiliin tai ehdotukseen. Uusi profiili suljetaan tallentamatta.",
       "targetSearchHelp": "Kirjoita nimi tai tunnus ja valitse sitten kohde luettelosta. Kohteita, joilla on jo profiili, ei tarjota.",
       "showTagSuggestionsHelp": "Näytä tai piilota tagit, joita ehdotetaan tämän profiilin kattamille kohteille. Lisää tagi valitsemalla se.",
       "tagRemoveHelp": "Poista tämä tagi. Mikään ei muutu, ennen kuin tallennat.",
@@ -2217,7 +2214,10 @@
       "trigUnknownHelp": "Et tiedä, käynnistääkö muutos automaatioita, joten agentit ovat varovaisia.",
       "unsetControlHelp": "Profiili ei päätä. Päätöksen tekevät muut profiilit tai sisäänrakennettu turvataso.",
       "unsetEffectHelp": "Ei anna agenteille vihjettä tästä.",
-      "reversibleYesHelp": "Muutoksen voi perua, kuten valon sammuttamisen."
+      "reversibleYesHelp": "Muutoksen voi perua, kuten valon sammuttamisen.",
+      "groupCovers": "Mitä se kattaa",
+      "groupControl": "Hallinta",
+      "groupEffect": "Vaikutus"
     },
     "mesaSuggestion": {
       "baseline_note": " Estetty vastaa tämän verkkotunnuksen sisäänrakennettua turvatasoa, joten profiili tekee tarkoituksesta eksplisiittisen. Jos haluat sen sijaan sallia agentin ohjauksen ylläpitäjän hyväksynnän takana, valitse Profiilieditorissa Vahvista ennen tallentamista; hyväksyntä on käytössä, kun MESA on pakotettu.",

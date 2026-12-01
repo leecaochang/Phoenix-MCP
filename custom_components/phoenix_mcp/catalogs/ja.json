@@ -2065,7 +2065,6 @@
       "chooseValidDomain": "有効なドメインを選択してください。",
       "chooseValidEntity": "有効なエンティティを選択してください。",
       "chooseValidIntegration": "有効な統合を選択してください。",
-      "colActions": "アクション",
       "colAppliesTo": "タイプ",
       "colControl": "制御モード",
       "colEffective": "有効値",
@@ -2083,8 +2082,6 @@
       "colSource": "ソース",
       "colTags": "タグ",
       "colTarget": "対象ID",
-      "confirmDelete": "削除を確認",
-      "confirmDismiss": "非表示を確認",
       "costHigh": "高い",
       "costModerate": "中程度",
       "costNone": "なし",
@@ -2331,7 +2328,7 @@
       "deleteHelp": "このプロファイルを削除します。対象だったものはより広いプロファイルに従います。元に戻せません。",
       "dismissSuggestionHelp": "この提案をすべての管理者に対して非表示にします。「非表示にした提案を復元」で戻せます。",
       "saveHelp": "このプロファイルを保存します。すぐに適用されます。",
-      "discardHelp": "フォームを保存済みのプロファイルに戻します。新しいプロファイルの場合は保存せずに閉じます。",
+      "discardHelp": "フォームを保存済みのプロファイルまたは提案の内容に戻します。新しいプロファイルの場合は保存せずに閉じます。",
       "targetSearchHelp": "名前または ID を入力し、一覧から一つ選びます。すでにプロファイルがある対象は表示されません。",
       "showTagSuggestionsHelp": "このプロファイルの対象に提案されたタグを表示または非表示にします。選ぶと追加されます。",
       "tagRemoveHelp": "このタグを削除します。保存するまで何も変わりません。",
@@ -2371,7 +2368,10 @@
       "trigUnknownHelp": "変更でオートメーションが開始されるかわからないため、エージェントは慎重に操作します。",
       "unsetControlHelp": "このプロファイルは決定しません。ほかのプロファイルか組み込みの基準が決定します。",
       "unsetEffectHelp": "これについてエージェントにヒントを与えません。",
-      "reversibleYesHelp": "照明を消すなど、元に戻せる変更です。"
+      "reversibleYesHelp": "照明を消すなど、元に戻せる変更です。",
+      "groupCovers": "対象",
+      "groupControl": "制御",
+      "groupEffect": "影響"
     },
     "approvalSummary": {
       "action.optionalReason": "任意の理由",

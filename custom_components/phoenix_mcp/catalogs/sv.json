@@ -1911,7 +1911,6 @@
       "chooseValidDomain": "Välj en giltig domän.",
       "chooseValidEntity": "Välj en giltig entitet.",
       "chooseValidIntegration": "Välj en giltig integration.",
-      "colActions": "Åtgärder",
       "colAppliesTo": "Typ",
       "colControl": "Styrläge",
       "colEffective": "Gällande",
@@ -1929,8 +1928,6 @@
       "colSource": "Källa",
       "colTags": "Taggar",
       "colTarget": "Mål-ID",
-      "confirmDelete": "Bekräfta radering",
-      "confirmDismiss": "Bekräfta avfärdande",
       "costHigh": "Hög",
       "costModerate": "Måttlig",
       "costNone": "Ingen",
@@ -2177,7 +2174,7 @@
       "deleteHelp": "Radera profilen; det den täckte faller tillbaka på bredare profiler. Detta kan inte ångras.",
       "dismissSuggestionHelp": "Dölj förslaget för alla administratörer. Återställ avfärdade förslag tar tillbaka det.",
       "saveHelp": "Spara profilen. Den börjar gälla direkt.",
-      "discardHelp": "Återställ formuläret till den sparade profilen. För en ny profil stängs den utan att sparas.",
+      "discardHelp": "Återställ formuläret till den sparade profilen eller till förslaget. För en ny profil stängs den utan att sparas.",
       "targetSearchHelp": "Skriv ett namn eller ID och välj sedan ett ur listan. Mål som redan har en profil erbjuds inte.",
       "showTagSuggestionsHelp": "Visa eller dölj taggar som föreslås för det profilen täcker. Välj en för att lägga till den.",
       "tagRemoveHelp": "Ta bort taggen. Inget ändras förrän du sparar.",
@@ -2217,7 +2214,10 @@
       "trigUnknownHelp": "Du kan inte avgöra om en ändring startar automatiseringar, så agenter är försiktiga.",
       "unsetControlHelp": "Profilen avgör inte. Andra profiler eller den inbyggda baslinjen gör det.",
       "unsetEffectHelp": "Ger agenter inget tips om detta.",
-      "reversibleYesHelp": "Ändringen kan ångras, som att släcka en lampa."
+      "reversibleYesHelp": "Ändringen kan ångras, som att släcka en lampa.",
+      "groupCovers": "Vad den omfattar",
+      "groupControl": "Styrning",
+      "groupEffect": "Verkan"
     },
     "mesaSuggestion": {
       "baseline_note": " Förbjudet matchar den inbyggda baslinjen för denna domän, så profilen tydliggör den avsikten. Om du i stället vill tillåta agentstyrning bakom administratörsgodkännande väljer du Bekräfta i Profilredigerare innan du sparar; godkännande gäller när MESA är påtvingat.",

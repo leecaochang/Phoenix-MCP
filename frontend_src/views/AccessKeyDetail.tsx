@@ -71,7 +71,7 @@ function RotatedAccessKeyModal({ rawAccessKey, accessKeyName, accessKeyId, oauth
         note={<p>{tRich("accessKeys.rotatedNote", { strong: (c) => <strong>{c}</strong> })}</p>}
       />
       <p className="modal-body-text">{t("accessKeys.rotatedBanner")}</p>
-      <details className="connect-details">
+      <details className="phx-fold connect-details">
         <summary>{t("accessKeys.helpConnect")}</summary>
         <ConnectInstructions accessKey={rawAccessKey} accessKeyName={accessKeyName} accessKeyId={accessKeyId} oauthEnabled={oauthEnabled} />
       </details>

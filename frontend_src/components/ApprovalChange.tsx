@@ -257,7 +257,7 @@ function UpdateNotesBlock({ rows }: { rows: UpdateNotes[] }) {
             </ul>
           )}
           {row.notes && (
-            <details>
+            <details className="phx-fold">
               <summary>{t("approvals.releaseNotes")}</summary>
               {/* renderMarkdown escapes every character of the notes before it adds its own tags. */}
               <div className="phx-markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(row.notes) }} />

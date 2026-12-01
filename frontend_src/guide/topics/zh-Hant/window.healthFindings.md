@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["問題", "清單", "嚴重程度"], "sectionKeywords": {"export": ["CSV", "試算表", "Excel", "下載", "儲存"],  "list": ["嚴重程度", "高", "中", "低", "分組", "展開"], "filters": ["搜尋", "類別"], "ask": ["代理", "修復", "選擇"] } }
+{ "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["問題", "清單", "嚴重程度"], "sectionKeywords": {"export": ["CSV", "試算表", "Excel", "下載", "儲存"],  "list": ["嚴重程度", "高", "中", "低", "分組", "展開"], "load-more": ["更多列", "100"], "filters": ["搜尋", "類別"], "ask": ["代理", "修復", "選擇"] } }
 ---
 此視窗列出上次掃描發現的問題，最嚴重的排在最前。選擇一個即可在 [{{label:health.detailsTitle}}](guide:window.healthDetails) 中查看。
 
@@ -12,6 +12,10 @@
 被[審閱](guide:window.healthSummary#review)判斷為對這個家來說正常的發現（例如過季後拔掉的裝飾燈）會合併為末尾的一列 **{{label:health.verdictExpected}}**。它們仍留在清單中，但嚴重程度計數和工具列徽章不計入它們。展開該列並選擇一個發現，即可查看其理由。
 
 原因相同的問題合併為一個發現。當集線器或整合停止運作時，它的發現會列出其背後的裝置。
+
+## {{label:common.loadMore}} {#load-more}
+
+清單每次顯示 100 列，一列摺疊多個發現時只算一列。選擇 **{{label:common.loadMore}}** 可再顯示 100 列。排序和 **{{label:health.exportFindings}}** 仍涵蓋所有發現，包括尚未顯示的。
 
 ## 篩選 {#filters}
 

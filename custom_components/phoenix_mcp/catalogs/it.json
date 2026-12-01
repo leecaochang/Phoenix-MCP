@@ -1334,7 +1334,6 @@
       "chooseValidDomain": "Seleziona un dominio valido.",
       "chooseValidEntity": "Seleziona un'entità valida.",
       "chooseValidIntegration": "Seleziona un'integrazione valida.",
-      "colActions": "Azioni",
       "colAppliesTo": "Tipo",
       "colControl": "Modalità di controllo",
       "colEffective": "Effettivo",
@@ -1352,8 +1351,6 @@
       "colSource": "Origine",
       "colTags": "Tag",
       "colTarget": "ID destinazione",
-      "confirmDelete": "Conferma eliminazione",
-      "confirmDismiss": "Conferma rimozione",
       "costHigh": "Alto",
       "costModerate": "Moderato",
       "costNone": "Nessuno",
@@ -1600,7 +1597,7 @@
       "deleteHelp": "Elimina questo profilo; ciò che copriva passa ai profili più ampi. Non si può annullare.",
       "dismissSuggestionHelp": "Nascondi questo suggerimento per tutti gli amministratori. Ripristina suggerimenti ignorati lo fa tornare.",
       "saveHelp": "Salva questo profilo. Si applica subito.",
-      "discardHelp": "Riporta il modulo al profilo salvato. Su un nuovo profilo, chiudilo senza salvare.",
+      "discardHelp": "Riporta il modulo al profilo salvato o al suggerimento. Su un nuovo profilo, chiudilo senza salvare.",
       "targetSearchHelp": "Digita un nome o un ID, poi scegline uno dall'elenco. Le destinazioni che hanno già un profilo non vengono proposte.",
       "showTagSuggestionsHelp": "Mostra o nascondi i tag suggeriti per ciò che copre questo profilo. Scegline uno per aggiungerlo.",
       "tagRemoveHelp": "Rimuovi questo tag. Non cambia nulla finché non salvi.",
@@ -1640,7 +1637,10 @@
       "trigUnknownHelp": "Non sai dire se modificarlo avvii automazioni, quindi gli agenti procedono con cautela.",
       "unsetControlHelp": "Il profilo non decide. Decidono altri profili o la base integrata.",
       "unsetEffectHelp": "Non dà indicazioni agli agenti su questo.",
-      "reversibleYesHelp": "La modifica si può annullare, come spegnere una luce."
+      "reversibleYesHelp": "La modifica si può annullare, come spegnere una luce.",
+      "groupCovers": "Cosa copre",
+      "groupControl": "Controllo",
+      "groupEffect": "Effetto"
     },
     "selectBy": {
       "area": "Area",

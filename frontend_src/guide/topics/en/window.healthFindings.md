@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["problems", "list", "severity"], "sectionKeywords": { "list": ["severity", "high", "medium", "low", "grouped", "expand", "probably fine"], "filters": ["search", "category"], "ask": ["agent", "fix", "group"], "export": ["CSV", "spreadsheet", "Excel", "download", "save"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/utils/csv.ts"] }
+{ "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["problems", "list", "severity"], "sectionKeywords": { "list": ["severity", "high", "medium", "low", "grouped", "expand", "probably fine"], "load-more": ["more rows", "100"], "filters": ["search", "category"], "ask": ["agent", "fix", "group"], "export": ["CSV", "spreadsheet", "Excel", "download", "save"] }, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/utils/csv.ts"] }
 ---
 This window lists the problems the last scan found, most serious first. Select one to see it in [{{label:health.detailsTitle}}](guide:window.healthDetails).
 
@@ -12,6 +12,10 @@ When more than eight findings report the same problem, such as statistics whose 
 Findings the [review](guide:window.healthSummary#review) judged normal for this home, such as decorations unplugged out of season, fold into one **{{label:health.verdictExpected}}** row at the end. They stay in the list, but the severity counts and the toolbar badge leave them out. Expand the row and select a finding to see its reason.
 
 Problems that share a cause are one finding. When a hub or an integration is down, its finding lists the devices behind it.
+
+## {{label:common.loadMore}} {#load-more}
+
+The list shows 100 rows at a time, and a row that folds several findings counts as one. Select **{{label:common.loadMore}}** to show the next 100. Sorting and **{{label:health.exportFindings}}** still cover every finding, including those not shown yet.
 
 ## Filters {#filters}
 

@@ -299,7 +299,7 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
         setAdding(false);
         await load();
       }} />}
-    {inUse && <details className="routing-disclosure">
+    {inUse && <details className="phx-fold routing-disclosure">
       <summary data-guide="window.settingsProviders#decision-connection" data-help="routing.connectionSettingsHelp">{t("routing.connectionSettings")}</summary>
       <label className="agentcli-settings-field" htmlFor={`${uid}timeout`} {...helpRow(t("routing.timeoutHint"))}>
         <span>{t("routing.decisionBudget")}</span>

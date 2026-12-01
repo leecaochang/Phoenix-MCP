@@ -459,6 +459,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.expiryMinutes",               # "Minutes"
     }),
     "es": frozenset({
+        "panel.mesa.groupControl",  # "Control", the same word in this language
         "panel.health.colApp",  # "App", as this language names an app
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
@@ -632,6 +633,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.conversations.source.agentcli",  # "Agent Chat", a Phoenix product name
     }),
     "nl": frozenset({
+        "panel.mesa.groupEffect",  # "Effect", the same word in this language
         "panel.health.colApp",  # "App", as this language names an app
         "panel.health.colProcessor",  # "Processor (%)", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here

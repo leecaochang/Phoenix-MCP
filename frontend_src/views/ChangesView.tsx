@@ -27,6 +27,7 @@ import { shownCount, useRowLimit } from "../ui/table/rowLimit";
 import { formatDateTime } from "../utils";
 import { matchesListSearch } from "../utils/list_search";
 import { FilterInput } from "../components/FilterInput";
+import { DetailBar, StatusBlock, type StatusTone } from "../components/DetailParts";
 
 // The backend records resource types and actions as slugs. An unknown slug falls
 // through to the raw value rather than a blank label.
@@ -64,6 +65,9 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
 };
 
 const ACTION_ICONS: Record<string, IconName> = { create: "add", edit: "edit", delete: "delete", rollback: "restoreVersion" };
+
+/** Comparison's status block colour, as the list colours the action: an edit is routine, so it stays grey. */
+const ACTION_TONES: Record<string, StatusTone> = { create: "success", delete: "error", rollback: "warning" };
 
 function actionLabel(action: string): string {
   const key = ACTION_LABEL_KEYS[action];
@@ -199,7 +203,8 @@ export function ChangesListWindow() {
         maxRows={rowLimit.limit}
         rowKey={(v) => v.id}
         selectedKey={c.selectedId}
-        onSelect={(v, ordered) => { c.select(v.id, ordered.map((o) => o.id)); ensureOpen("comparison"); }}
+        onSelect={(v, ordered) => { c.select(v.id, ordered.map((o) => o.id), "changes"); ensureOpen("comparison"); }}
+        onOrder={(ordered) => c.follow("changes", ordered.map((o) => o.id))}
         rowLabel={(v) => [changeLabel(v), actionLabel(v.action), formatDateTime(v.timestamp)].join(t("common.listSeparator"))}
         rowHelp="help.changesRow"
         empty={c.loading || reading ? null : <p className="audit-empty">{c.feed.length ? t("changes.emptySearch") : t("changes.empty")}</p>}
@@ -359,7 +364,7 @@ export function ComparisonWindow() {
   const hasHistory = !!c?.record && c.record.id === c.selectedId && c.history.length > 1;
   useEffect(() => { if (hasHistory) history?.autoOpen(); }, [hasHistory, c?.selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!c || !c.selectedId) return <p className="phx-window-empty">{t("workspace.comparisonEmpty")}</p>;
-  if (c.recordError) return <div className="phx-review"><ErrorMsg msg={c.recordError} /></div>;
+  if (c.recordError) return <div className="phx-detail"><ErrorMsg msg={c.recordError} /></div>;
   // While the next change loads, the one before stays on screen (no flash of a loading state), marked busy.
   if (!c.record) return <Loading />;
   const record = c.record;
@@ -367,24 +372,20 @@ export function ComparisonWindow() {
   const summary = versionSummary(record);
   return (
     // Not keyed by the change: stepping updates the window in place, so the head and its buttons stay put.
-    <div className="phx-review change-comparison" aria-busy={stale}>
-      <div className="phx-review-head">
-        {/* Previous and Next step through the list the change was chosen from, as in Log Details. */}
-        <div className="phx-log-details-bar">
-          <h3 className="phx-review-title" aria-live="polite">{changeLabel(record)}</h3>
+    <div className="phx-detail change-comparison" aria-busy={stale}>
+      {/* Previous and Next step through the list the change was chosen from, as in Log Details. What kind of
+          item it is and who changed it stand in the top row, where Finding Details names a category. */}
+      <DetailBar
+        head={<><span>{resourceTypeLabel(record.resource_type)}</span><span>{t("changes.byWho", { who: whoDetail(record, c.names) })}</span></>}
+        nav={(
           <div className="phx-log-details-nav" data-guide="window.comparison#step">
             <ActionButton icon="previous" label={t("workspace.previousRecord")} help="help.previousRecord" inactive={!c.neighbour(-1)} onClick={() => c.step(-1)} className="btn btn-outline btn-sm" />
             <ActionButton icon="next" label={t("workspace.nextRecord")} help="help.nextRecord" inactive={!c.neighbour(1)} onClick={() => c.step(1)} className="btn btn-outline btn-sm" />
           </div>
-        </div>
-        <p className="phx-review-context">
-          <ChangeAction action={record.action} />
-          <span>{resourceTypeLabel(record.resource_type)}</span>
-          <span>{t("changes.byWho", { who: whoDetail(record, c.names) })}</span>
-          <span>{formatDateTime(record.timestamp)}</span>
-        </p>
-        {summary && <p className="phx-review-body">{summary}</p>}
-      </div>
+        )} />
+      <h3 className="phx-detail-name" aria-live="polite">{changeLabel(record)}</h3>
+      <StatusBlock tone={ACTION_TONES[record.action] ?? "neutral"} icon={ACTION_ICONS[record.action] ?? "change"}
+        words={[actionLabel(record.action), formatDateTime(record.timestamp)]} headline={summary || undefined} />
       {c.confirm && <RestoreConfirmation c={c} />}
       {c.restoreError && <div className="banner banner-error" role="alert">{c.restoreError}</div>}
       <div className="change-detail-body"><VersionComparison c={c} restore={<RestoreMenu c={c} />} /></div>
@@ -413,7 +414,8 @@ export function ItemHistoryWindow() {
         rows={c.history}
         rowKey={(v) => v.id}
         selectedKey={c.selectedId}
-        onSelect={(v, ordered) => { c.select(v.id, ordered.map((o) => o.id)); ensureOpen("comparison"); }}
+        onSelect={(v, ordered) => { c.select(v.id, ordered.map((o) => o.id), "history"); ensureOpen("comparison"); }}
+        onOrder={(ordered) => c.follow("history", ordered.map((o) => o.id))}
         rowLabel={(v) => [actionLabel(v.action), formatDateTime(v.timestamp)].join(t("common.listSeparator"))}
       />
     </div>

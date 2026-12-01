@@ -937,7 +937,6 @@
       "chooseValidDomain": "Wähle eine gültige Domäne.",
       "chooseValidEntity": "Wähle eine gültige Entität.",
       "chooseValidIntegration": "Wähle eine gültige Integration.",
-      "colActions": "Aktionen",
       "colAppliesTo": "Typ",
       "colControl": "Steuermodus",
       "colEffective": "Effektiv",
@@ -955,8 +954,6 @@
       "colSource": "Quelle",
       "colTags": "Tags",
       "colTarget": "Ziel-ID",
-      "confirmDelete": "Löschen bestätigen",
-      "confirmDismiss": "Verwerfen bestätigen",
       "costHigh": "Hoch",
       "costModerate": "Mäßig",
       "costNone": "Keine",
@@ -1203,7 +1200,7 @@
       "deleteHelp": "Dieses Profil löschen; was es abdeckte, fällt auf allgemeinere Profile zurück. Dies lässt sich nicht rückgängig machen.",
       "dismissSuggestionHelp": "Diesen Vorschlag für alle Administratoren ausblenden. Verworfene Vorschläge wiederherstellen holt ihn zurück.",
       "saveHelp": "Dieses Profil speichern. Es gilt sofort.",
-      "discardHelp": "Das Formular auf das gespeicherte Profil zurücksetzen. Ein neues Profil wird ohne Speichern geschlossen.",
+      "discardHelp": "Das Formular auf das gespeicherte Profil oder den Vorschlag zurücksetzen. Ein neues Profil wird ohne Speichern geschlossen.",
       "targetSearchHelp": "Einen Namen oder eine ID eingeben und dann einen Eintrag aus der Liste wählen. Ziele mit vorhandenem Profil werden nicht angeboten.",
       "showTagSuggestionsHelp": "Vorgeschlagene Tags für das, was dieses Profil abdeckt, ein- oder ausblenden. Wähle einen, um ihn hinzuzufügen.",
       "tagRemoveHelp": "Diesen Tag entfernen. Nichts ändert sich, bis du speicherst.",
@@ -1243,7 +1240,10 @@
       "trigUnknownHelp": "Du kannst nicht sagen, ob eine Änderung Automationen startet, daher sind Agenten vorsichtig.",
       "unsetControlHelp": "Das Profil entscheidet nicht. Das tun andere Profile oder die integrierte Grundlinie.",
       "unsetEffectHelp": "Gibt Agenten keinen Hinweis dazu.",
-      "reversibleYesHelp": "Lässt sich rückgängig machen, etwa ein ausgeschaltetes Licht."
+      "reversibleYesHelp": "Lässt sich rückgängig machen, etwa ein ausgeschaltetes Licht.",
+      "groupCovers": "Was es abdeckt",
+      "groupControl": "Steuerung",
+      "groupEffect": "Wirkung"
     },
     "settings": {
       "addProviderFirst": "Füge zuerst unter KI-Anbieter ein Anbieterkonto hinzu.",

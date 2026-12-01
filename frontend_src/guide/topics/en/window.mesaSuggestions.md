@@ -17,8 +17,10 @@ Phoenix can't read targets written as templates, so it never suggests them.
 
 Select a row to open it in [{{label:workspace.profileEditor}}](guide:window.mesaEditor) as a new profile, filled in with the suggested mode. Check it, change it if you like, and select **{{label:mesa.save}}**. Once saved, the suggestion goes away.
 
+The list shows 100 suggestions at a time. Select **{{label:common.loadMore}}** under it to show the next 100.
+
 ## {{label:mesa.dismiss}} {#dismiss}
 
-Hides a suggestion you don't want, for every administrator. Select **{{label:mesa.dismiss}}**, then **{{label:common.confirm}}**.
+Hides a suggestion you don't want, for every administrator. To dismiss one, open it in [{{label:workspace.profileEditor}}](guide:window.mesaEditor) and select **{{label:mesa.dismiss}}**.
 
 To see dismissed suggestions again, select **{{label:mesa.restoreDismissed}}** in the **{{label:mesa.menu}}** menu. **{{label:mesa.rescan}}**, in the same menu, looks for new suggestions straight away. Otherwise, the list updates every 30 seconds.

@@ -7,7 +7,7 @@
  * Profiles.
  */
 
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useStickyState } from "../utils/stickySelection";
 import type { MesaProfileScope, MesaSuggestion, MesaValidationIssue } from "../types";
 import { ErrorMsg, Loading, ResultCount } from "../components/common";
@@ -22,12 +22,13 @@ import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
 import { Icon, type IconName } from "../ui/Icon";
 import { InlineConfirm } from "../ui/InlineConfirm";
 import type { MenuEntry } from "../ui/Menu";
-import { useClickAway } from "../ui/useClickAway";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
+import { useRowLimit } from "../ui/table/rowLimit";
+import { ShownRows } from "../ui/table/ShownRows";
 import { matchesListSearch } from "../utils/list_search";
 import { FilterInput } from "../components/FilterInput";
 import {
-  ADD_HELP_KEYS, ADD_TITLE_KEYS, CONTROL_MODE_LABEL_KEYS, EDITOR_SCOPES, MesaImport, ProfileEditor, SCOPE_HELP, SCOPE_LABEL_KEYS, deleteProfile, isEnforced, profileSource, rawControlMode,
+  ADD_HELP_KEYS, ADD_TITLE_KEYS, CONTROL_MODE_LABEL_KEYS, EDITOR_SCOPES, MesaImport, ProfileEditor, SCOPE_HELP, SCOPE_LABEL_KEYS, isEnforced, profileSource, rawControlMode,
   mesaRoleLabel, resetProfileEditorDisclosures, tagsOf,
 } from "./MesaView";
 
@@ -72,39 +73,6 @@ function ControlMode({ row }: { row: ProfileRow }) {
 const controlText = (row: ProfileRow): string =>
   [controlLabel(rawControlMode(row.document)), isEnforced(row.document) && t("mesa.modeEnforced")].filter(Boolean).join(t("common.listSeparator"));
 
-/**
- * A row's own action, asking in place before it acts: the button turns red and
- * is answered beside it, on the same line, and a click anywhere else cancels,
- * as Delete Permanently does in Archived Access Keys.
- */
-function RowAction({ id, label, confirmLabel, icon, busy, confirming, boxRef, guide, help, onAsk, onConfirm }: {
-  id: string;
-  label: string;
-  /** The Help key for the action, shown over it and over its Cancel. */
-  help?: string;
-  confirmLabel: string;
-  icon: "delete" | "close";
-  busy: boolean;
-  confirming: string | null;
-  /** The window's own click-away box, given to the row that is asking. */
-  boxRef: RefObject<HTMLSpanElement | null>;
-  /** The Guide section about this action. */
-  guide: string;
-  onAsk: (id: string | null) => void;
-  onConfirm: () => void;
-}) {
-  const asked = confirming === id;
-  return (
-    // Acting on a row never chooses it: the list's own choice stays where it is.
-    <span className="row-actions" ref={asked ? boxRef : undefined} data-guide={guide} onClick={(e) => e.stopPropagation()}>
-      {asked && <ActionButton icon="undo" label={t("common.cancel")} className="btn btn-outline btn-sm" busy={busy} help={help} onClick={() => onAsk(null)} />}
-      <ActionButton icon={icon} label={asked ? t("common.confirm") : label} name={asked ? confirmLabel : undefined} busy={busy} help={help}
-        className={asked ? "btn btn-danger btn-sm" : "btn btn-ghost btn-sm"}
-        onClick={() => (asked ? onConfirm() : onAsk(id))} />
-    </span>
-  );
-}
-
 /** What a window says when it holds nothing, with the way out of it. */
 function NothingHere({ window: windowId, text, floating = false }: { window: string; text: string; floating?: boolean }) {
   const toggle = useWindowToggle(windowId, floating);
@@ -122,6 +90,8 @@ function FindingsPending({ error }: { error: string | null }) {
 }
 
 const BY_ID = { column: "id", dir: "asc" } as const;
+/** How many rows each MESA list shows at a time; a phone window shows ten. */
+const MESA_PAGE = 100;
 
 export function MesaProfilesWindow() {
   const m = useMesa();
@@ -132,15 +102,13 @@ export function MesaProfilesWindow() {
   const [scope, setScope] = useStickyState("mesa:scope", "");
   const [control, setControl] = useStickyState("mesa:control", "");
   const [enforcement, setEnforcement] = useStickyState("mesa:enforcement", "");
+  // A page of rows at a time; a new filter or search starts again from the first.
+  const rowLimit = useRowLimit(MESA_PAGE);
+  const resetRows = rowLimit.reset;
+  useEffect(() => { resetRows(); }, [search, scope, control, enforcement, resetRows]);
   const [filtersOpen, setFiltersOpen] = useStickyState("mesa:filtersOpen", false);
   // Importing and exporting both open in place at the top of the list.
   const [importing, setImporting] = useState(false);
-  const [deleting, setDeleting] = useState<string | null>(null);
-  const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  // One click-away for the whole list: at most one row is ever asking.
-  const confirmBox = useRef<HTMLSpanElement | null>(null);
-  useClickAway(confirmBox, () => setConfirmId(null), !!confirmId && !deleting);
   // Hidden filters stop applying and come back as they were; the search is not one of them.
   const filtersApply = !useOnToolbar() || filtersOpen;
   const activeFilters = filtersApply ? (scope ? 1 : 0) + (control ? 1 : 0) + (enforcement ? 1 : 0) : 0;
@@ -187,28 +155,13 @@ export function MesaProfilesWindow() {
   // The control-mode filter keeps the old summary's counts.
   const count = (mode: string) => m.rows.filter((r) => (mode === "enforced" ? isEnforced(r.document) : rawControlMode(r.document) === mode)).length;
 
-  async function remove(row: ProfileRow) {
-    setDeleting(row.id);
-    setDeleteError(null);
-    try {
-      await deleteProfile(row.scope, row.key);
-      if (m && m.editing && !m.editing.isNew && m.editing.scope === row.scope && m.editing.key === row.key) m.open(null);
-      m?.refresh();
-    } catch (e: unknown) {
-      setDeleteError(e instanceof Error ? e.message : t("mesa.deleteProfileFailed"));
-    } finally {
-      setDeleting(null);
-      setConfirmId(null);
-    }
-  }
-
   const shown = m.rows.filter((r) => (!filtersApply || ((!scope || r.scope === scope)
     && (!control || rawControlMode(r.document) === control)
     && (!enforcement || (enforcement === "enforced") === isEnforced(r.document))))
     && matchesListSearch(`${r.name} ${r.key} ${scopeLabel(r.scope)} ${tagsOf(r.document).join(" ")}`, search));
-  // ID, Name, Control Mode, Type, Actions, sorted by ID. Each column is as
-  // wide as what it holds, up to a ceiling, and Actions always fits Confirm beside Cancel: a
-  // narrow window scrolls the list sideways rather than cutting Name and Type short.
+  // ID, Name, Control Mode, Type, sorted by ID. Each column is as wide as what it holds, up to a
+  // ceiling: a narrow window scrolls the list sideways rather than cutting Name and Type short.
+  // Deleting a profile is in Profile Editor, so every row is one line high, as in the other lists.
   const columns: Column<ProfileRow>[] = [
     { id: "id", label: t("mesa.colId"), width: 140, maxWidth: 260, sortValue: (r) => r.key, title: (r) => r.key, cell: (r) => <code>{r.key}</code> },
     { id: "name", label: t("mesa.colName"), width: 120, maxWidth: 240, sortValue: (r) => (r.name || "").toLowerCase(), title: (r) => r.name, cell: (r) => r.name },
@@ -217,11 +170,6 @@ export function MesaProfilesWindow() {
     { id: "tags", label: t("mesa.colTags"), width: 180, maxWidth: 300, hidden: true, sortValue: (r) => tagsOf(r.document).join(" "), cell: (r) => tagsOf(r.document).join(t("common.listSeparator")) },
     { id: "source", label: t("mesa.colSource"), width: 100, hidden: true, sortValue: (r) => profileSource(r.document),
       cell: (r) => (profileSource(r.document) === "developer" ? <span title={t("mesa.vendorTitle")}>{t("mesa.vendorBadge")}</span> : null) },
-    { id: "actions", label: t("mesa.colActions"), width: 205, maxWidth: 205, className: "phx-td-actions",
-      cell: (r) => (
-        <RowAction id={r.id} icon="delete" label={t("mesa.delete")} confirmLabel={t("mesa.confirmDelete")} busy={deleting === r.id}
-          confirming={confirmId} boxRef={confirmBox} guide="window.mesaProfiles#delete" help="mesa.deleteHelp" onAsk={setConfirmId} onConfirm={() => { void remove(r); }} />
-      ) },
   ];
   const editing = m.editing && !m.editing.isNew ? `${m.editing.scope}:${m.editing.key}` : null;
 
@@ -267,7 +215,6 @@ export function MesaProfilesWindow() {
         </div>
       </div>
       {m.error && <ErrorMsg msg={m.error} />}
-      {deleteError && <ErrorMsg msg={deleteError} />}
       {!m.loaded && m.loading && <Loading />}
       <div className="mesa-table" data-guide="window.mesaProfiles#list">
       <ConfigTable
@@ -276,6 +223,7 @@ export function MesaProfilesWindow() {
         defaultSort={BY_ID}
         columns={columns}
         rows={shown}
+        maxRows={rowLimit.limit}
         rowKey={(r) => r.id}
         selectedKey={editing}
         onSelect={(r) => { m.open({ scope: r.scope, key: r.key, isNew: false }); ensureOpen("mesaEditor"); }}
@@ -284,6 +232,7 @@ export function MesaProfilesWindow() {
         empty={!m.loaded ? null : <p className="audit-empty">{m.rows.length ? t("mesa.noMatch") : t("mesa.emptyState")}</p>}
       />
       </div>
+      <ShownRows count={shown.length} rowLimit={rowLimit} guide="window.mesaProfiles#list" />
     </div>
   );
 }
@@ -313,6 +262,9 @@ export function ProfileEditorWindow() {
         onClose={() => m.open(null)}
         onSaved={m.refresh}
         onShowSaved={(key) => m.open({ scope: e.scope, key, isNew: false })}
+        onDismiss={e.suggestion ? () => { void m.dismissSuggestion(e.suggestion!); } : undefined}
+        dismissing={!!e.suggestion && m.suggestionBusy === e.suggestion.key}
+        notice={e.suggestion && m.suggestionError ? <ErrorMsg msg={m.suggestionError} /> : undefined}
       />
     </div>
   );
@@ -321,9 +273,7 @@ export function ProfileEditorWindow() {
 export function SuggestedProfilesWindow() {
   const m = useMesa();
   const ensureOpen = useEnsureOpen();
-  const [confirmId, setConfirmId] = useState<string | null>(null);
-  const confirmBox = useRef<HTMLSpanElement | null>(null);
-  useClickAway(confirmBox, () => setConfirmId(null), !!confirmId);
+  const rowLimit = useRowLimit(MESA_PAGE);
   if (!m) return null;
   const list = m.issues.suggestions;
   // Choosing a suggestion opens it in the editor, already filled in.
@@ -338,6 +288,7 @@ export function SuggestedProfilesWindow() {
       // registry snapshot the editor validates against; it is a fact, so the
       // editor takes it as given, as the injected buttons do.
       lockedKey: true,
+      suggestion: s,
     });
     ensureOpen("mesaEditor");
   };
@@ -349,11 +300,6 @@ export function SuggestedProfilesWindow() {
     { id: "mode", label: t("mesa.colControl"), width: 140, maxWidth: 180, sortValue: (s) => s.suggested_mode,
       cell: (s) => <ControlLabel mode={s.suggested_mode}>{mode(s)}</ControlLabel> },
     { id: "signal", label: t("mesa.colSignal"), width: 100, maxWidth: 140, sortValue: (s) => s.signal, cell: (s) => (SIGNAL_LABEL_KEYS[s.signal] ? t(SIGNAL_LABEL_KEYS[s.signal]) : s.signal) },
-    { id: "actions", label: t("mesa.colActions"), width: 205, maxWidth: 205, className: "phx-td-actions",
-      cell: (s) => (
-        <RowAction id={s.key} icon="close" label={t("mesa.dismiss")} confirmLabel={t("mesa.confirmDismiss")} busy={m.suggestionBusy === s.key}
-          confirming={confirmId} boxRef={confirmBox} guide="window.mesaSuggestions#dismiss" help="mesa.dismissSuggestionHelp" onAsk={setConfirmId} onConfirm={() => { void m.dismissSuggestion(s); setConfirmId(null); }} />
-      ) },
   ];
   return (
     <div className="phx-list-view mesa-suggestions-view" data-help="mesa.suggestSub">
@@ -364,6 +310,7 @@ export function SuggestedProfilesWindow() {
         label={t("mesa.suggestTitle")}
         columns={columns}
         rows={list}
+        maxRows={rowLimit.limit}
         rowKey={(s) => s.key}
         selectedKey={m.selectedSuggestion}
         onSelect={(s) => { m.selectSuggestion(s.key); review(s); }}
@@ -372,6 +319,7 @@ export function SuggestedProfilesWindow() {
         empty={m.findingsLoaded ? <NothingHere window="mesaSuggestions" text={t("mesa.noSuggestionsNow")} /> : <FindingsPending error={m.error} />}
       />
       </div>
+      <ShownRows count={list.length} rowLimit={rowLimit} guide="window.mesaSuggestions#review" />
     </div>
   );
 }
@@ -438,7 +386,7 @@ function InspectionNotice({ m, label, onDismiss }: { m: MesaState; label: string
     <Notice tone="info" label={label} guide="window.mesaAdvisory#inspection" onDismiss={onDismiss}>
       <p>{tn("mesa.partialInspection", m.inspection.length)}</p>
       <p>{t("mesa.advisoryOnly")}</p>
-      <details className="mesa-notice-details">
+      <details className="phx-fold mesa-notice-details">
         <summary data-help="mesa.viewAutomationsHelp">{t("mesa.viewAutomationDetails")}</summary>
         <ul>
           {m.inspection.map((id) => <li key={id}><MesaIdentity id={id} name={m.automationName(id)} /></li>)}

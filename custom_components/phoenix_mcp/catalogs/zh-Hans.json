@@ -287,7 +287,6 @@
       "chooseValidDomain": "请选择一个有效的域。",
       "chooseValidEntity": "请选择一个有效的实体。",
       "chooseValidIntegration": "请选择一个有效的集成。",
-      "colActions": "操作",
       "colAppliesTo": "类型",
       "colControl": "控制模式",
       "colEffective": "生效值",
@@ -305,8 +304,6 @@
       "colSource": "来源",
       "colTags": "标签",
       "colTarget": "目标 ID",
-      "confirmDelete": "确认删除",
-      "confirmDismiss": "确认忽略",
       "costHigh": "高",
       "costModerate": "中等",
       "costNone": "无",
@@ -553,7 +550,7 @@
       "deleteHelp": "删除此策略；它覆盖的对象将回退到范围更广的策略。此操作无法撤销。",
       "dismissSuggestionHelp": "为所有管理员隐藏此建议。“恢复已忽略的建议”可将其恢复。",
       "saveHelp": "保存此策略。它会立即生效。",
-      "discardHelp": "将表单恢复为已保存的策略。如果是新策略，则不保存直接关闭。",
+      "discardHelp": "将表单恢复为已保存的策略或建议的内容。如果是新策略，则不保存直接关闭。",
       "targetSearchHelp": "输入名称或 ID，然后从列表中选择一项。已有策略的目标不会列出。",
       "showTagSuggestionsHelp": "显示或隐藏针对此策略覆盖对象的建议标签。选择一个即可添加。",
       "tagRemoveHelp": "移除此标签。保存之前不会有任何更改。",
@@ -593,7 +590,10 @@
       "trigUnknownHelp": "您无法判断更改它是否会触发自动化，因此智能体会谨慎操作。",
       "unsetControlHelp": "此策略不做决定，由其他策略或内置基线决定。",
       "unsetEffectHelp": "不向智能体提供这方面的提示。",
-      "reversibleYesHelp": "更改可以撤销，例如关灯。"
+      "reversibleYesHelp": "更改可以撤销，例如关灯。",
+      "groupCovers": "涵盖范围",
+      "groupControl": "控制",
+      "groupEffect": "影响"
     },
     "selectBy": {
       "area": "区域",

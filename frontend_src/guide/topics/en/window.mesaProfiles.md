@@ -1,5 +1,5 @@
 ---
-{ "id": "window.mesaProfiles", "title": "{{label:workspace.mesaProfiles}}", "parent": "workspace.mesa", "order": 1, "keywords": ["MESA", "profile list"], "sectionKeywords": { "add": ["new profile", "create"], "filters": ["search", "type", "control mode", "enforcement", "inherited"], "list": ["columns", "vendor", "source", "tags"], "delete": ["remove"], "actions": ["rescan", "restore dismissed"], "import": ["archive", "backup", "replace", "upload"], "export": ["archive", "backup", "download"] }, "covers": ["frontend_src/views/MesaWindows.tsx", "frontend_src/views/MesaView.tsx", "frontend_src/shell/mesa.tsx", "custom_components/phoenix_mcp/admin/mesa.py", "custom_components/phoenix_mcp/mesa_core/portability.py"] }
+{ "id": "window.mesaProfiles", "title": "{{label:workspace.mesaProfiles}}", "parent": "workspace.mesa", "order": 1, "keywords": ["MESA", "profile list"], "sectionKeywords": { "add": ["new profile", "create"], "filters": ["search", "type", "control mode", "enforcement", "inherited"], "list": ["columns", "vendor", "source", "tags"], "actions": ["rescan", "restore dismissed"], "import": ["archive", "backup", "replace", "upload"], "export": ["archive", "backup", "download"] }, "covers": ["frontend_src/views/MesaWindows.tsx", "frontend_src/views/MesaView.tsx", "frontend_src/shell/mesa.tsx", "custom_components/phoenix_mcp/admin/mesa.py", "custom_components/phoenix_mcp/mesa_core/portability.py"] }
 ---
 This window lists every MESA profile, whatever it covers. The list updates by itself.
 
@@ -21,11 +21,9 @@ Select a profile to open it in [{{label:workspace.profileEditor}}](guide:window.
 
 **{{label:mesa.colTags}}** and **{{label:mesa.colSource}}** are hidden at first. Show them from a column's menu. The {{label:mesa.colSource}} column says {{label:mesa.vendorBadge}} for a profile that an integration supplies with its code.
 
-## {{label:mesa.delete}} {#delete}
+The list shows 100 profiles at a time. Select **{{label:common.loadMore}}** under it to show the next 100.
 
-Removes a profile after you select **{{label:mesa.delete}}**, then **{{label:common.confirm}}**. To back out, select **{{label:common.cancel}}** or anywhere else. What it covered then follows its other profiles. If none is left, it follows the built-in baseline.
-
-Unless you've saved your own profile for an integration, its vendor profile comes back the next time Home Assistant starts.
+To delete a profile, open it and select [{{label:mesa.delete}}](guide:window.mesaEditor#delete) in {{label:workspace.profileEditor}}.
 
 ## {{label:mesa.menu}} {#actions}
 

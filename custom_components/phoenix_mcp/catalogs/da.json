@@ -1911,7 +1911,6 @@
       "chooseValidDomain": "Vælg et gyldigt domæne.",
       "chooseValidEntity": "Vælg en gyldig entitet.",
       "chooseValidIntegration": "Vælg en gyldig integration.",
-      "colActions": "Handlinger",
       "colAppliesTo": "Type",
       "colControl": "Styringstilstand",
       "colEffective": "Effektiv",
@@ -1929,8 +1928,6 @@
       "colSource": "Kilde",
       "colTags": "Tags",
       "colTarget": "Mål-ID",
-      "confirmDelete": "Bekræft sletning",
-      "confirmDismiss": "Bekræft afvisning",
       "costHigh": "Høj",
       "costModerate": "Moderat",
       "costNone": "Ingen",
@@ -2177,7 +2174,7 @@
       "deleteHelp": "Slet denne profil; det, den dækkede, falder tilbage til bredere profiler. Det kan ikke fortrydes.",
       "dismissSuggestionHelp": "Skjul dette forslag for alle administratorer. Gendan afviste forslag henter det tilbage.",
       "saveHelp": "Gem denne profil. Den gælder med det samme.",
-      "discardHelp": "Sæt formularen tilbage til den gemte profil. Er profilen ny, lukkes den uden at gemme.",
+      "discardHelp": "Sæt formularen tilbage til den gemte profil eller til forslaget. Er profilen ny, lukkes den uden at gemme.",
       "targetSearchHelp": "Skriv et navn eller id, og vælg derefter et fra listen. Mål, der allerede har en profil, tilbydes ikke.",
       "showTagSuggestionsHelp": "Vis eller skjul foreslåede tags til det, profilen dækker. Vælg et for at tilføje det.",
       "tagRemoveHelp": "Fjern dette tag. Intet ændres, før du gemmer.",
@@ -2217,7 +2214,10 @@
       "trigUnknownHelp": "Du kan ikke afgøre, om en ændring her starter automatiseringer, så agenter er forsigtige.",
       "unsetControlHelp": "Profilen bestemmer ikke. Det gør andre profiler eller den indbyggede basislinje.",
       "unsetEffectHelp": "Giver ikke agenter noget vink om dette.",
-      "reversibleYesHelp": "Ændringen kan fortrydes, fx at slukke et lys."
+      "reversibleYesHelp": "Ændringen kan fortrydes, fx at slukke et lys.",
+      "groupCovers": "Hvad den dækker",
+      "groupControl": "Styring",
+      "groupEffect": "Virkning"
     },
     "mesaSuggestion": {
       "baseline_note": " Forbudt matcher den indbyggede basislinje for dette domæne, så profilen gør denne hensigt eksplicit. Vælg i stedet Bekræft i Profileditor, før du gemmer, for at tillade agentkontrol bag administratorgodkendelse; godkendelse gælder, når MESA håndhæves.",

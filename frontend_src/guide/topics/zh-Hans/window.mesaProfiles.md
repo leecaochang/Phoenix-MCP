@@ -1,5 +1,5 @@
 ---
-{ "id": "window.mesaProfiles", "title": "{{label:workspace.mesaProfiles}}", "parent": "workspace.mesa", "order": 1, "keywords": ["MESA", "策略列表"], "sectionKeywords": { "add": ["新策略", "创建"], "filters": ["搜索", "类型", "控制模式", "执行模式", "继承"], "list": ["列", "供应商", "来源", "标签"], "delete": ["移除"], "actions": ["重新扫描", "恢复已忽略"], "import": ["存档", "备份", "替换", "上传"], "export": ["存档", "备份", "下载"] } }
+{ "id": "window.mesaProfiles", "title": "{{label:workspace.mesaProfiles}}", "parent": "workspace.mesa", "order": 1, "keywords": ["MESA", "策略列表"], "sectionKeywords": { "add": ["新策略", "创建"], "filters": ["搜索", "类型", "控制模式", "执行模式", "继承"], "list": ["列", "供应商", "来源", "标签"], "actions": ["重新扫描", "恢复已忽略"], "import": ["存档", "备份", "替换", "上传"], "export": ["存档", "备份", "下载"] } }
 ---
 每条 MESA 策略，无论覆盖什么，都在一个列表中。列表会自动更新。
 
@@ -21,11 +21,9 @@
 
 **{{label:mesa.colTags}}** 和 **{{label:mesa.colSource}}** 最初隐藏；可从列菜单中显示。{{label:mesa.colSource}} 列对集成随代码提供的策略显示 {{label:mesa.vendorBadge}}。
 
-## {{label:mesa.delete}} {#delete}
+列表每次显示 100 条策略。选择列表下方的 **{{label:common.loadMore}}** 可再显示 100 条。
 
-选择 **{{label:mesa.delete}}**，然后选择 **{{label:common.confirm}}**，即可移除策略。要退出，请选择 **{{label:common.cancel}}** 或点击其他任意位置。它覆盖的内容随后遵循其他策略，或者如果没有剩余策略，则遵循内置基线。
-
-集成自己的供应商策略会在 Home Assistant 下次启动时恢复，除非你已为该集成保存了自己的策略。
+要删除策略，请打开它，并在{{label:workspace.profileEditor}}中选择 [{{label:mesa.delete}}](guide:window.mesaEditor#delete)。
 
 ## {{label:mesa.menu}} {#actions}
 

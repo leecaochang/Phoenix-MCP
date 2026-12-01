@@ -1805,7 +1805,6 @@
       "chooseValidDomain": "Wybierz prawidłową domenę.",
       "chooseValidEntity": "Wybierz prawidłową encję.",
       "chooseValidIntegration": "Wybierz prawidłową integrację.",
-      "colActions": "Akcje",
       "colAppliesTo": "Typ",
       "colControl": "Tryb sterowania",
       "colEffective": "Efektywne",
@@ -1823,8 +1822,6 @@
       "colSource": "Źródło",
       "colTags": "Tagi",
       "colTarget": "Identyfikator celu",
-      "confirmDelete": "Potwierdź usunięcie",
-      "confirmDismiss": "Potwierdź odrzucenie",
       "costHigh": "Wysoki",
       "costModerate": "Umiarkowany",
       "costNone": "Brak",
@@ -2097,7 +2094,7 @@
       "deleteHelp": "Usuń ten profil; to, co obejmował, wraca do szerszych profili. Tego nie można cofnąć.",
       "dismissSuggestionHelp": "Ukryj tę sugestię dla wszystkich administratorów. Przywróć odrzucone sugestie ją przywraca.",
       "saveHelp": "Zapisz ten profil. Zaczyna obowiązywać od razu.",
-      "discardHelp": "Przywróć formularz do zapisanego profilu. Nowy profil zostanie zamknięty bez zapisywania.",
+      "discardHelp": "Przywróć formularz do zapisanego profilu lub do sugestii. Nowy profil zostanie zamknięty bez zapisywania.",
       "targetSearchHelp": "Wpisz nazwę lub ID, a potem wybierz pozycję z listy. Cele, które mają już profil, nie są proponowane.",
       "showTagSuggestionsHelp": "Pokaż lub ukryj tagi sugerowane dla tego, co obejmuje ten profil. Wybierz jeden, aby go dodać.",
       "tagRemoveHelp": "Usuń ten tag. Nic się nie zmieni, dopóki nie zapiszesz.",
@@ -2137,7 +2134,10 @@
       "trigUnknownHelp": "Nie wiesz, czy zmiana uruchamia automatyzacje, więc agenci zachowują ostrożność.",
       "unsetControlHelp": "Profil nie decyduje. Decydują inne profile lub wbudowana baza bezpieczeństwa.",
       "unsetEffectHelp": "Nie daje agentom żadnej podpowiedzi w tej kwestii.",
-      "reversibleYesHelp": "Zmianę można cofnąć, jak wyłączenie światła."
+      "reversibleYesHelp": "Zmianę można cofnąć, jak wyłączenie światła.",
+      "groupCovers": "Czego dotyczy",
+      "groupControl": "Sterowanie",
+      "groupEffect": "Skutek"
     },
     "settings": {
       "addProviderFirst": "Najpierw dodaj konto dostawcy w Dostawcach AI.",

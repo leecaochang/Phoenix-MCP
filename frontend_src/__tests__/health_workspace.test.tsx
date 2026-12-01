@@ -71,12 +71,12 @@ import { TableSettingsContext, TableSettingsStore } from "../ui/table/settings";
 
 /** Finding Details' verdict block: the words of its label (verdict, severity) and its problem line. */
 function verdictLabel(details: HTMLElement): string[] {
-  return [...(details.querySelector(".phx-health-verdict-label")?.children ?? [])].map((span) => span.textContent ?? "");
+  return [...(details.querySelector(".phx-status-block-label")?.children ?? [])].map((span) => span.textContent ?? "");
 }
 
 /** One of Finding Details' labelled parts, by kind: todo (What to Do) or why. */
 function part(details: HTMLElement, kind: "todo" | "why"): HTMLElement | null {
-  return details.querySelector<HTMLElement>(`.phx-health-section.is-${kind} .phx-health-section-body`);
+  return details.querySelector<HTMLElement>(`.phx-detail-section.is-${kind} .phx-detail-body`);
 }
 
 function finding(ref: string, over: Partial<HealthFinding> = {}): HealthFinding {
@@ -177,6 +177,26 @@ describe("Health workspace", () => {
     await waitFor(() => expect(rows()).toHaveLength(3));
   });
 
+  it("shows 100 rows at a time, with how many show and Load More, only when the list is longer", async () => {
+    // A problem of its own each, so no two fold into one row.
+    const many = Array.from({ length: 150 }, (_, i) => finding(`m${i}`, { problem: `problem_${i}`, name: `Device ${String(i).padStart(3, "0")}` }));
+    getHealthReport.mockResolvedValue(report(many));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(100));
+    expect(area("Findings")).toHaveTextContent("Showing 100 of 150");
+    fireEvent.click(within(area("Findings")).getByRole("button", { name: "Load More" }));
+    await waitFor(() => expect(rows()).toHaveLength(150));
+    expect(area("Findings")).toHaveTextContent("Showing 150 of 150");
+    expect(within(area("Findings")).queryByRole("button", { name: "Load More" })).toBeNull();
+  });
+
+  it("leaves out the footer when every row fits on one page", async () => {
+    getHealthReport.mockResolvedValue(report([finding("one"), finding("two", { problem: "battery_low" })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(area("Findings")).not.toHaveTextContent(/Showing/);
+  });
+
   it("says what removing a left-over entity does under What to Do, once", async () => {
     getHealthReport.mockResolvedValue(report([finding("lo", { section: "devices", problem: "entity_left_over", severity: "low",
       object_kind: "entity", object_id: "sensor.gbeacon_distance", name: "GBeacon F5D0 Estimated distance", verdict: "real", verdict_by: "model",
@@ -185,8 +205,8 @@ describe("Health workspace", () => {
     await waitFor(() => expect(rows()).toHaveLength(1));
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
-    await waitFor(() => expect(details.querySelector(".phx-health-verdict-problem")).toHaveTextContent("Its integration no longer provides this entity"));
-    expect(details.querySelector(".phx-health-finding-head .is-attention")).toHaveTextContent("Needs Attention");
+    await waitFor(() => expect(details.querySelector(".phx-status-block-headline")).toHaveTextContent("Its integration no longer provides this entity"));
+    expect(details.querySelector(".phx-detail-head .is-attention")).toHaveTextContent("Needs Attention");
     expect(verdictLabel(details)).toEqual(["Low"]);
     expect(part(details, "todo")).toHaveTextContent("Removing this left-over entity deletes its registry entry, and this can't be undone.");
     expect(details.textContent?.match(/Removing this left-over entity/g)).toHaveLength(1);
@@ -511,7 +531,7 @@ describe("Health workspace", () => {
     const group = rows().find((r) => r.textContent?.includes("10 findings"))!;
     fireEvent.click(within(group).getAllByRole("cell")[1]);
     await waitFor(() => expect(part(details, "why")).toHaveTextContent(reason));
-    expect(details.querySelector(".phx-health-finding-head .is-attention")).toHaveTextContent("Needs Attention");
+    expect(details.querySelector(".phx-detail-head .is-attention")).toHaveTextContent("Needs Attention");
     // Each finding of the row is listed beside it, to open here.
     expect(within(details).getByRole("link", { name: "Old 3" })).toBeInTheDocument();
     fireEvent.click(within(group).getByRole("button", { name: "Expand 10 findings" }));
@@ -534,7 +554,7 @@ describe("Health workspace", () => {
     expect(rows()[0]).toHaveTextContent("Points at entities that are missing");
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
-    await waitFor(() => expect(details.querySelector(".phx-health-verdict-problem")).toHaveTextContent("Points at entities that are missing"));
+    await waitFor(() => expect(details.querySelector(".phx-status-block-headline")).toHaveTextContent("Points at entities that are missing"));
     expect(details.querySelector(".phx-health-finding-text")).not.toHaveTextContent(/References \w+ missing/);
     // Each finding still says its own number once the row opens.
     fireEvent.click(within(rows()[0]).getByRole("button", { name: "Expand 10 findings" }));
@@ -782,7 +802,7 @@ describe("Health workspace", () => {
       object_kind: "entity", object_id: "sensor.bath_humidity", name: "Bath humidity", params: { value: "140", unit: "%", hours: 144 } }), {
       kind: "reading", unit: "%", limits: { low: 0, high: 100 },
       points: [{ t: "2026-11-25T00:00:00+00:00", value: 60 }, { t: "2026-11-26T00:00:00+00:00", value: 140 }] });
-    expect(details.querySelector(".phx-health-verdict-problem")).toHaveTextContent("At 140 % for six days, outside the usual range for this kind of sensor");
+    expect(details.querySelector(".phx-status-block-headline")).toHaveTextContent("At 140 % for six days, outside the usual range for this kind of sensor");
     expect(chart).toHaveTextContent("Top of usual range: 100%");
     expect(chart).toHaveTextContent("Bottom of usual range: 0%");
   });
@@ -894,7 +914,7 @@ describe("Health workspace", () => {
     const details = area("Details");
     await waitFor(() => expect(within(details).getByRole("heading", { name: "Window screen" })).toBeInTheDocument());
     expect(verdictLabel(details)).toEqual(["Probably Fine"]);
-    expect(details.querySelector(".phx-health-verdict")).toHaveClass("is-fine");
+    expect(details.querySelector(".phx-status-block")).toHaveClass("is-success");
     const todo = part(details, "todo")!;
     expect(todo.querySelector("strong")).toHaveTextContent("Nothing to do now.");
     // One sentence, the step lowercased after the lead-in, on one line.
@@ -914,21 +934,21 @@ describe("Health workspace", () => {
     await waitFor(() => expect(rows()).toHaveLength(1));
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
-    await waitFor(() => expect(details.querySelector(".phx-health-verdict")).toBeInTheDocument());
+    await waitFor(() => expect(details.querySelector(".phx-status-block")).toBeInTheDocument());
     // The category and New lead the top row; the severity is said once, in the status block.
-    expect(details.querySelector(".phx-health-finding-head")).toHaveTextContent("New finding");
-    expect(details.querySelector(".phx-health-finding-head")).not.toHaveTextContent("Medium");
+    expect(details.querySelector(".phx-detail-head")).toHaveTextContent("New finding");
+    expect(details.querySelector(".phx-detail-head")).not.toHaveTextContent("Medium");
     // Needs attention leads the top row after the category; the verdict block keeps the severity.
-    expect(details.querySelector(".phx-health-finding-head")).toHaveTextContent(/^Silent devicesNeeds AttentionNew finding$/);
+    expect(details.querySelector(".phx-detail-head")).toHaveTextContent(/^Silent devicesNeeds AttentionNew finding$/);
     expect(verdictLabel(details)).toEqual(["Medium"]);
-    expect(details.querySelector(".phx-health-verdict")).toHaveClass("is-medium");
+    expect(details.querySelector(".phx-status-block")).toHaveClass("is-warning");
     const order = [...details.querySelectorAll(".phx-health-finding-text > *")].map((el) => el.textContent ?? "");
     const at = (text: string) => order.findIndex((line) => line.includes(text));
     expect(at("Area: Outside")).toBeLessThan(at("Dropped out 34 times"));
     expect(at("Dropped out 34 times")).toBeLessThan(at("What to Do"));
     expect(at("What to Do")).toBeLessThan(at("This lock drops out on its own pattern."));
     // The problem is the status block's headline, and said nowhere else in the text.
-    expect(details.querySelector(".phx-health-verdict-problem")).toHaveTextContent("Dropped out 34 times this week");
+    expect(details.querySelector(".phx-status-block-headline")).toHaveTextContent("Dropped out 34 times this week");
     expect(order.filter((line) => line.includes("Dropped out 34 times"))).toHaveLength(1);
     expect(order.some((line) => line.trim() === "New")).toBe(false);
     // One statement: the reason specific to this finding, then the background every drop-out finding shares.
@@ -1600,9 +1620,9 @@ describe("Health workspace", () => {
     // Why gives the finding's own reason, which names this finding; the cause it shares heads its group in the summary.
     await waitFor(() => expect(part(details, "why")).toHaveTextContent(/^A safety device\./));
     expect(part(details, "why")).not.toHaveTextContent("Kitchen power cut.");
-    expect(details.querySelector(".phx-health-finding-head .is-attention")).toHaveTextContent("Needs Attention");
+    expect(details.querySelector(".phx-detail-head .is-attention")).toHaveTextContent("Needs Attention");
     expect(verdictLabel(details)).toEqual(["High"]);
-    expect(details.querySelector(".phx-health-verdict")).toHaveClass("is-high");
+    expect(details.querySelector(".phx-status-block")).toHaveClass("is-error");
     // Which model judged is no help to the reader.
     expect(details).not.toHaveTextContent("claude-sonnet-5-5");
     // The severity at the top is the reviewed one; the rules' own would only contradict it.

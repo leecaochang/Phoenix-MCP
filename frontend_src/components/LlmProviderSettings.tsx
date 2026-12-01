@@ -638,7 +638,7 @@ export function LlmProviderSettings({ settings, onChange, saving, adding, onAddi
         detail={options}
       />
 
-      <details className="phx-disclosure">
+      <details className="phx-fold phx-disclosure">
         <summary data-guide="window.settingsProviders#catalog-checks" data-help="settings.catalogChecksHelp">{t("settings.catalogChecks")}</summary>
         <div className="phx-disclosure-body">
           <div className="toggle-row" {...helpRow(t("settings.providerChecksHelp"))}>

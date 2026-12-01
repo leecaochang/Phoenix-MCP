@@ -333,7 +333,8 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
   const pointerChoice = useRef(false);
   // On a phone the stack is the page: following the chosen row would pull the reader away from
   // the window they are stepping from (Log Details), so the table stays where it is.
-  const onPhone = useContext(RowLimitContext) !== null;
+  const phoneRows = useContext(RowLimitContext);
+  const onPhone = phoneRows !== null;
   /** The row kept in the middle of the table, if any. */
   const centred = useRef<string | null>(null);
   // Where the mouse last was: the browser reports a "move" when rows scroll under a still pointer.
@@ -366,9 +367,21 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
   // A selection whose row is not drawn yet (one remembered from before Home Assistant opened another page,
   // with the rows still loading) is brought into view once its row arrives.
   const unshown = useRef<string | null>(null);
+  // On a phone a list scrolls inside its own box (see the height cap below): the chosen row comes into
+  // view there, and the page itself stays where it is.
+  const intoOwnBox = (tr: HTMLElement) => {
+    const box = wrap.current;
+    if (!box || box.scrollHeight <= box.clientHeight + 1) return;
+    const head = box.querySelector("thead")?.getBoundingClientRect().height ?? 0;
+    const r = tr.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    if (r.top < b.top + head) box.scrollTop -= b.top + head - r.top;
+    else if (r.bottom > b.top + box.clientHeight) box.scrollTop += r.bottom - (b.top + box.clientHeight);
+  };
   useEffect(() => {
-    if (!selectedKey || onPhone) return;
+    if (!selectedKey) return;
     const tr = [...(body.current?.querySelectorAll<HTMLElement>("tr[data-row]") ?? [])].find((r) => r.dataset.row === selectedKey);
+    if (onPhone) { if (tr) intoOwnBox(tr); return; }
     const scroller = rowScroller();
     const byPointer = pointerChoice.current;
     pointerChoice.current = false;
@@ -480,6 +493,20 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
     });
     if (Object.keys(next).length) setFitted((prev) => ({ ...prev, ...next }));
   }, [fitColumns, rows, visibleIds, settings.widths, columns]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // On a phone a list is at most one step of rows tall (ten) and scrolls inside itself, so rows added by
+  // Load More never make its window taller. Measured, since rows holding chips or two lines are taller.
+  useLayoutEffect(() => {
+    const box = wrap.current;
+    if (!box) return;
+    if (!phoneRows) { box.style.removeProperty("--phx-rows-cap"); return; }
+    const head = box.querySelector("thead")?.getBoundingClientRect().height ?? 0;
+    const rowsHeight = [...(body.current?.children ?? [])].slice(0, phoneRows).reduce((sum, tr) => sum + tr.getBoundingClientRect().height, 0);
+    // The box's own border and any sideways scroll bar sit inside its height too, and the last row's collapsed
+    // border adds a pixel that the rows' own heights leave out, so ten rows never scroll by one pixel.
+    const frame = box.offsetHeight - box.clientHeight;
+    box.style.setProperty("--phx-rows-cap", `${Math.ceil(head + rowsHeight + frame) + 1}px`);
+  });
 
   return (
     <div ref={wrap} className={`phx-table-wrap${drag ? " is-dragging" : ""}`}

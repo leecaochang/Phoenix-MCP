@@ -17,8 +17,10 @@
 
 選擇一列，在[{{label:workspace.profileEditor}}](guide:window.mesaEditor)中作為新策略開啟，並填入建議的模式。檢查它，視需要修改，然後選擇 **{{label:mesa.save}}**。儲存後建議會消失。
 
+清單每次顯示 100 條建議。選擇清單下方的 **{{label:common.loadMore}}** 可再顯示 100 條。
+
 ## {{label:mesa.dismiss}} {#dismiss}
 
-對所有管理員隱藏你不想要的建議。選擇 **{{label:mesa.dismiss}}**，然後選擇 **{{label:common.confirm}}**。
+對所有管理員隱藏你不想要的建議。要忽略某條建議，請在[{{label:workspace.profileEditor}}](guide:window.mesaEditor)中開啟它，然後選擇 **{{label:mesa.dismiss}}**。
 
 若要再次看到已忽略的建議，請在 **{{label:mesa.menu}}** 選單中選擇 **{{label:mesa.restoreDismissed}}**。同一選單中的 **{{label:mesa.rescan}}** 會立即尋找新建議；否則清單每 30 秒更新一次。

@@ -261,7 +261,7 @@ describe("a finding's details", () => {
   it.each([["en", "sign in"], ["ja", "Sign in"]])("in %s says a waiting step as '%s'", async (shown, start) => {
     language.shown = shown;
     const view = await details({ manual: "sign_in", verdict: "expected", verdict_by: "admin" });
-    expect(view.querySelector(".phx-health-section.is-todo")!.textContent).toContain(`happening, ${start}`);
+    expect(view.querySelector(".phx-detail-section.is-todo")!.textContent).toContain(`happening, ${start}`);
   });
 });
 

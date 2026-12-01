@@ -1,7 +1,7 @@
 ---
 { "id": "window.mesaEditor", "title": "{{label:workspace.profileEditor}}", "parent": "workspace.mesa", "order": 2, "keywords": ["MESA", "編輯策略"], "sectionKeywords": { "target": ["實體", "裝置", "分區", "整合", "域"], "tags": ["語意標籤", "能力標籤"], "control-mode": ["自主", "確認", "唯讀", "禁止", "未設定", "核准"], "enforcement": ["建議", "強制執行"], "triggers-automations": ["可能", "觸發校驗"], "effect": ["可復原", "復原代價", "副作用範圍"], "privacy-level": ["公開", "一般", "敏感", "受限"], "save": ["放棄", "未儲存"], "effective-resolution": ["繼承", "來源", "來自", "解析告警"], "from-home-assistant": ["對話方塊", "內容相關", "加號按鈕"] } }
 ---
-你在[{{label:workspace.mesaProfiles}}](guide:window.mesaProfiles)中選擇的策略，或一個新策略。標題說明它是什麼類型的策略以及涵蓋什麼。
+你在[{{label:workspace.mesaProfiles}}](guide:window.mesaProfiles)中選擇的策略，或一個新策略。頂部一列說明它是什麼類型的策略並列出其 ID，標題寫明它涵蓋什麼。
 
 ## 涵蓋範圍 {#target}
 
@@ -53,7 +53,7 @@
 
 選擇 **{{label:mesa.save}}** 可立即套用策略。對於已有策略，在你變更內容之前，**{{label:mesa.save}}** 無法使用。
 
-**{{label:mesa.discardChanges}}** 會把表單恢復為已儲存的狀態，或關閉新策略。在清單中選擇另一條策略也會替換表單，因此未儲存的變更會遺失。
+變更內容後，**{{label:mesa.discardChanges}}** 會把表單恢復為已儲存或建議的狀態。對於透過 **{{label:mesa.addProfile}}** 新增的策略，它會關閉表單且不儲存。在清單中選擇另一條策略也會替換表單，因此未儲存的變更會遺失。
 
 儲存會用表單顯示的內容替換整個策略。表單不顯示的欄位，例如匯入的宣告限制或時間範圍，會被移除。供應商策略會變為你自己的策略。
 
@@ -66,6 +66,10 @@
 ### {{label:mesa.delete}} {#delete}
 
 在你確認後移除策略，且無法復原。它涵蓋的內容隨後遵循其他策略，或內建基線。
+
+整合自己的供應商策略會在 Home Assistant 下次啟動時恢復，除非你已為該整合儲存了自己的策略。
+
+建議的策略尚未儲存，因此顯示 **{{label:mesa.dismiss}}** 而不是 **{{label:mesa.delete}}**。它會對所有管理員隱藏該[建議](guide:window.mesaSuggestions#dismiss)，並關閉表單。
 
 ## {{label:mesa.effectiveResolution}} {#effective-resolution}
 

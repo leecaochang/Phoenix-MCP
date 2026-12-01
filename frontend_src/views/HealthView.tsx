@@ -39,6 +39,8 @@ import { Disclosure } from "../ui/Disclosure";
 import { NumberField } from "../ui/NumberField";
 import { SettingLabel, helpRow } from "../ui/SettingLabel";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
+import { useRowLimit } from "../ui/table/rowLimit";
+import { ShownRows } from "../ui/table/ShownRows";
 import { useSplit } from "../ui/split";
 import { formatDate, formatDateTime, modelLabel } from "../utils";
 import { isImeKey } from "../utils/ime";
@@ -47,6 +49,7 @@ import { csvSeparator, csvText } from "../utils/csv";
 import { downloadBlob } from "../utils/download";
 import { Modal } from "../components/Modal";
 import { FilterInput } from "../components/FilterInput";
+import { DetailSection as SharedSection, StatusBlock, type StatusTone } from "../components/DetailParts";
 
 /** A kind of finding folds into one row once it has more rows than this. */
 const GROUP_AT = 8;
@@ -1046,7 +1049,7 @@ function TriageNote({ report }: { report: HealthReport | null }) {
           {triage.causes!.map((cause, i) => (
             <div key={i} className="phx-health-cause">
               <p className="phx-health-cause-text"><SubjectIcons findings={cause.refs.map((ref) => byRef.get(ref)).filter((f): f is HealthFinding => !!f)} /><strong>{cause.cause}</strong></p>
-              <details>
+              <details className="phx-fold">
                 <summary>{counted("health.causeFindings", cause.refs.length)}</summary>
                 <ul className="phx-health-cause-findings">
                   {cause.refs.map((ref) => {
@@ -1353,6 +1356,9 @@ function downloadFindings(findings: HealthFinding[]): void {
   downloadBlob(new Blob([findingsCsv(findings)], { type: "text/csv;charset=utf-8" }), `phoenix-health-findings-${day}.csv`);
 }
 
+/** How many rows Findings shows at a time. */
+const FINDINGS_PAGE = 100;
+
 export function HealthFindingsWindow() {
   const h = useHealth();
   useWorkspaceReset(() => h?.select(null));
@@ -1406,6 +1412,10 @@ export function HealthFindingsWindow() {
       && matchesListSearch(`${f.name} ${f.object_id} ${sectionLabel(f.section)} ${problemText(f)} ${f.area ?? ""}`, search));
   }, [h?.report, filtersApply, section, severity, search]);
   const rows = useMemo(() => rowsOf(shown), [shown]);
+  // A page of rows at a time (folded rows count once), as in the other long lists; a new filter starts again.
+  const rowLimit = useRowLimit(FINDINGS_PAGE);
+  const resetRows = rowLimit.reset;
+  useEffect(() => { resetRows(); }, [section, severity, search, filtersApply, resetRows]);
   // Security Checkup findings name people, addresses and sign-ins: the file holds them only if asked.
   const [askSecurity, setAskSecurity] = useState(false);
   const exportShown = () => {
@@ -1472,6 +1482,7 @@ export function HealthFindingsWindow() {
           thenBy={["severity", "section", "name", "problem"]}
           columns={columns}
           rows={rows}
+          maxRows={rowLimit.limit}
           rowKey={(r) => r.key}
           selectedKey={h.selectedRef}
           onSelect={(r) => { h.select(r.key); ensureOpen("healthDetails"); }}
@@ -1490,6 +1501,7 @@ export function HealthFindingsWindow() {
         />
       </div>
       <ResultCount count={rows.length} query={`${section}|${severity}|${search}`} loading={h.loading} />
+      <ShownRows count={rows.length} rowLimit={rowLimit} guide="window.healthFindings#load-more" />
     </div>
   );
 }
@@ -2259,7 +2271,7 @@ function UpdateNotes({ finding, stopped }: { finding: HealthFinding; stopped: bo
         </ul>
       )}
       {notes?.notes && (
-        <details>
+        <details className="phx-fold">
           <summary>{t("approvals.releaseNotes")}</summary>
           {/* renderMarkdown escapes every character of the notes before it adds its own tags. */}
           <div className="phx-markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(notes.notes) }} />
@@ -2435,24 +2447,18 @@ function groupReason(finding: HealthFinding, findings: HealthFinding[]): boolean
  * its severity alone.
  */
 function VerdictBlock({ verdict, severity, problem, notes = [] }: { verdict?: string | null; severity: string; problem: string; notes?: string[] }) {
-  const tone = verdict === "expected" ? "fine" : verdict === "unsure" ? "unsure" : severity;
+  const tone: StatusTone = verdict === "expected" ? "success" : verdict === "unsure" ? "neutral" : VERDICT_TONES[severity] ?? "neutral";
   const level = t(SEVERITY_KEYS[severity] ?? "health.severityLow");
   // Needs attention is said in the top row, beside the category; Probably fine stands for the severity it overrules.
   const words = verdict === "expected" ? [t("health.verdictExpected")]
     : verdict && verdict !== "real" ? [t(VERDICT_KEYS[verdict] ?? "health.verdictUnsure"), level] : [level];
   // The icons of Health Summary's tiles, so a level looks the same in both windows.
   const icon: IconName = verdict === "expected" ? "success" : verdict === "unsure" ? "unsure" : SEVERITY_ICONS[severity] ?? "info";
-  return (
-    <div className={`phx-health-verdict is-${tone}`} data-guide="window.healthDetails#judgement">
-      <Icon name={icon} size={24} className="phx-health-verdict-icon" />
-      <div className="phx-health-verdict-text">
-        <p className="phx-health-verdict-label">{words.map((word) => <span key={word}>{word}</span>)}</p>
-        {problem && <p className="phx-health-verdict-problem">{problem}</p>}
-        {notes.map((note) => <p key={note} className="phx-health-verdict-note">{note}</p>)}
-      </div>
-    </div>
-  );
+  return <StatusBlock tone={tone} icon={icon} words={words} headline={problem || undefined} notes={notes} guide="window.healthDetails#judgement" />;
 }
+
+/** A severity's status block colour: High red, Medium amber, Low grey. */
+const VERDICT_TONES: Record<string, StatusTone> = { high: "error", medium: "warning" };
 
 /** Needs attention, as the review judged a finding, in the top row after its category, in caution amber. */
 function AttentionTag() {
@@ -2461,12 +2467,7 @@ function AttentionTag() {
 
 /** One labelled part of a finding: What to Do, Why or Evidence, each under a small heading with its icon. */
 function DetailSection({ kind, icon, label, children }: { kind: string; icon: IconName; label: string; children: ReactNode }) {
-  return (
-    <section className={`phx-health-section is-${kind}`}>
-      <h4 className="phx-health-section-label"><Icon name={icon} size={14} />{t(label)}</h4>
-      <div className="phx-health-section-body">{children}</div>
-    </section>
-  );
+  return <SharedSection icon={icon} label={t(label)} className={`is-${kind}`}>{children}</SharedSection>;
 }
 
 /**
@@ -2493,7 +2494,7 @@ function WhySection({ reason, review = "", problem, fine = false }: { reason: st
 function EvidenceColumn({ children }: { children: ReactNode }) {
   return (
     <aside className="phx-health-finding-evidence" aria-label={t("health.sectionEvidence")}>
-      <h4 className="phx-health-section-label"><Icon name="statistics" size={14} />{t("health.sectionEvidence")}</h4>
+      <h4 className="phx-detail-label"><Icon name="statistics" size={14} />{t("health.sectionEvidence")}</h4>
       <div className="phx-health-evidence-body">{children}</div>
     </aside>
   );
@@ -2617,8 +2618,8 @@ function FindingDetails({ h, finding }: { h: HealthState; finding: HealthFinding
   return (
     <div className="phx-health-details">
       <WindowToolbar label={t("health.detailsTools")} groups={[{ id: "finding", label: t("health.detailsTools"), tools: findingTools(h, finding, forget.tools, openKey) }]} />
-      <div className="phx-health-details-bar">
-        <p className="phx-health-finding-head">{sectionLabel(finding.section)}
+      <div className="phx-detail-bar">
+        <p className="phx-detail-head">{sectionLabel(finding.section)}
           {!finding.agent_hidden && finding.verdict === "real" && <AttentionTag />}
           {finding.new && !finding.ignored && !finding.status && <span className="phx-health-tag">{t("health.newFinding")}</span>}</p>
         <RecordNav h={h} />
@@ -2671,8 +2672,8 @@ function GroupDetails({ h, members }: { h: HealthState; members: HealthFinding[]
   return (
     <div className="phx-health-details">
       <WindowToolbar label={t("health.detailsTools")} groups={[{ id: "group", label: t("health.detailsTools"), tools }]} />
-      <div className="phx-health-details-bar">
-        <p className="phx-health-finding-head">{sectionLabel(members[0].section)}{shared?.verdict === "real" && <AttentionTag />}</p>
+      <div className="phx-detail-bar">
+        <p className="phx-detail-head">{sectionLabel(members[0].section)}{shared?.verdict === "real" && <AttentionTag />}</p>
         <RecordNav h={h} />
       </div>
       <div ref={split.boxRef} style={split.style} className="phx-health-finding has-evidence">
@@ -2703,7 +2704,7 @@ function GroupDetails({ h, members }: { h: HealthState; members: HealthFinding[]
 function FineDetails({ h, members }: { h: HealthState; members: HealthFinding[] }) {
   return (
     <div className="phx-health-details">
-      <div className="phx-health-details-bar">
+      <div className="phx-detail-bar">
         {/* The verdict block below says Probably fine; the top row holds only the steps. */}
         <span />
         <RecordNav h={h} />

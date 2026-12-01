@@ -39,6 +39,8 @@ export interface Editing {
   /** The reason the suggestion gave, kept with a profile created from it. */
   seedReason?: string;
   lockedKey?: boolean;
+  /** The suggestion it was opened from, which the editor can dismiss. */
+  suggestion?: MesaSuggestion;
 }
 /** An opened profile; the nonce gives each opening its own editor. */
 export type Opened = Editing & { nonce: number };
@@ -418,6 +420,9 @@ export function MesaProvider({ active = true, onFindings, children }: {
       const resp = await api.dismissMesaSuggestion(s.key);
       findingsChanged.current += 1;
       setIssues((prev) => ({ ...prev, suggestions: resp.suggestions, dismissed_suggestions: resp.dismissed_suggestions }));
+      // The editor showing it has nothing left to show.
+      if (editingRef.current?.suggestion?.key === s.key) setEditing(null);
+      selectSuggestion((key) => (key === s.key ? null : key));
     } catch (e) {
       setSuggestionError(e instanceof Error ? e.message : t("mesa.dismissSuggestionFailed"));
     } finally {

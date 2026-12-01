@@ -1469,7 +1469,6 @@
       "chooseValidDomain": "Choose a valid domain.",
       "chooseValidEntity": "Choose a valid entity.",
       "chooseValidIntegration": "Choose a valid integration.",
-      "colActions": "Actions",
       "colAppliesTo": "Type",
       "colControl": "Control Mode",
       "colEffective": "Effective",
@@ -1487,8 +1486,6 @@
       "colSource": "Source",
       "colTags": "Tags",
       "colTarget": "Target ID",
-      "confirmDelete": "Confirm Delete",
-      "confirmDismiss": "Confirm Dismiss",
       "costHigh": "High",
       "costHighHelp": "Undoing it is possible but has real consequences.",
       "costModerate": "Moderate",
@@ -1763,7 +1760,7 @@
       "deleteHelp": "Delete this profile, so what it covered falls back to broader profiles. This can't be undone.",
       "dismissSuggestionHelp": "Hide this suggestion for every admin. Restore Dismissed Suggestions brings it back.",
       "saveHelp": "Save this profile. It applies straight away.",
-      "discardHelp": "Return the form to the saved profile. On a new profile, close it without saving.",
+      "discardHelp": "Return the form to the saved profile or to the suggestion. On a new profile, close it without saving.",
       "targetSearchHelp": "Type a name or ID, then pick one from the list. Targets that already have a profile are not offered.",
       "showTagSuggestionsHelp": "Show or hide tags suggested for what this profile covers. Choose one to add it.",
       "tagRemoveHelp": "Remove this tag. Nothing changes until you save.",
@@ -1775,7 +1772,10 @@
       "viewAutomationsHelp": "Show or hide the automations MESA could check only in part, because they use templates or blueprints.",
       "openOrphanHelp": "Open this profile in Profile Editor, where you can delete it. What it covered no longer exists.",
       "dismissNoticeHelp": "Hide this notice in this browser. Restore Dismissed Notices brings it back.",
-      "comboMatchCount": "Matches: {count}"
+      "comboMatchCount": "Matches: {count}",
+      "groupCovers": "What It Covers",
+      "groupControl": "Control",
+      "groupEffect": "Effect"
     },
     "selectBy": {
       "area": "Area",

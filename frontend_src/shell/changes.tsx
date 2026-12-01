@@ -48,6 +48,8 @@ export function changeLabel(v: { alias: string | null; resource_id: string; reso
 }
 
 export type RestoreSide = "before" | "after";
+/** The list a change was chosen from: Changes, or the chosen item's Item History. */
+export type ChangesList = "changes" | "history";
 
 /** Why the server refuses a side whatever the item holds now, by the slug it reports. */
 const REFUSAL_KEYS: Record<string, string> = {
@@ -114,7 +116,12 @@ export interface ChangesState {
 
   selectedId: string | null;
   /** Choose a change; `order` is the list it was chosen from, in its shown order, for Previous and Next. */
-  select: (id: string | null, order?: readonly string[]) => void;
+  select: (id: string | null, order?: readonly string[], list?: ChangesList) => void;
+  /**
+   * A list's shown order, each time it changes (Load More, a new sort), so Previous and Next reach rows added
+   * since the choice; only the list the change was chosen from counts.
+   */
+  follow: (list: ChangesList, order: readonly string[]) => void;
   /** The change before (-1) or after (1) the chosen one in the list it was chosen from; null at either end. */
   neighbour: (delta: -1 | 1) => string | null;
   step: (delta: -1 | 1) => void;
@@ -314,11 +321,19 @@ export function ChangesProvider({ hass, active = true, children }: {
   }, [active, loadFeed]);
 
   const [order, setOrder] = useState<readonly string[]>([]);
-  const select = useCallback((id: string | null, chosenFrom?: readonly string[]) => {
+  const orderList = useRef<ChangesList>("changes");
+  const select = useCallback((id: string | null, chosenFrom?: readonly string[], list: ChangesList = "changes") => {
     setSelectedId(id);
-    if (chosenFrom) setOrder(chosenFrom);
+    if (chosenFrom) { setOrder(chosenFrom); orderList.current = list; }
     setConfirm(null);
     setRestoreError(null);
+  }, []);
+  const chosen = useRef<string | null>(null);
+  chosen.current = selectedId;
+  // Only while the chosen change is still in that list: a filter that hides it keeps the order it was chosen from.
+  const follow = useCallback((list: ChangesList, next: readonly string[]) => {
+    if (list !== orderList.current || !chosen.current || !next.includes(chosen.current)) return;
+    setOrder((prev) => (prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : next));
   }, []);
   const neighbour = (delta: -1 | 1): string | null => {
     const at = selectedId ? order.indexOf(selectedId) : -1;
@@ -400,7 +415,7 @@ export function ChangesProvider({ hass, active = true, children }: {
     loadMore: () => { if (!loadingMore) void loadFeed(Math.max(feed.length, readTo.current)); },
     loadRest: () => { if (!loadingMore) void loadFeed(Math.max(feed.length, readTo.current), false, CHANGES_FILTER_READ); },
     names,
-    selectedId, select, neighbour, step, record, recordLoading, recordError, history,
+    selectedId, select, follow, neighbour, step, record, recordLoading, recordError, history,
     confirm, askRestore, cancelRestore: () => setConfirm(null), restore, restoring, restoreError,
   };
   return <ChangesContext.Provider value={value}>{children}</ChangesContext.Provider>;

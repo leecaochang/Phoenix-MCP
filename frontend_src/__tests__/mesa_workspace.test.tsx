@@ -44,7 +44,7 @@ beforeEach(() => {
   vi.mocked(api.getMesaDevice).mockResolvedValue({ stored: doc("confirm") } as never);
 });
 
-/** The Name column of each row: ID, Name, Control Mode, Type, Actions. */
+/** The Name column of each row: ID, Name, Control Mode, Type. */
 const nameCell = (r: HTMLElement) => r.querySelectorAll("td")[1]?.textContent ?? "";
 const names = () => rowsIn("Profiles").map(nameCell);
 const choose = (name: string) => fireEvent.click(rowsIn("Profiles").find((r) => nameCell(r) === name)!.querySelectorAll("td")[1]!);
@@ -54,7 +54,7 @@ describe("Profiles", () => {
     renderMesa();
     await waitFor(() => expect(names().sort()).toEqual(["Desk lamp", "Front door", "Hall hub"]));
     const win = profilesWindow();
-    expect(win.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["ID", "Name", "Control Mode", "Type", "Actions"]);
+    expect(win.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["ID", "Name", "Control Mode", "Type"]);
     expect(win.queryByRole("columnheader", { name: /Tags/ })).toBeNull();
 
     fireEvent.change(win.getByRole("combobox", { name: "Type" }), { target: { value: "device" } });
@@ -78,16 +78,32 @@ describe("Profiles", () => {
     expect(rowsIn("Profiles")[0]).toHaveTextContent("Prohibited · Enforced");
   });
 
+  it("shows 100 profiles at a time, with how many show and Load More, and starts again when the search changes", async () => {
+    vi.mocked(api.listMesaProfiles).mockResolvedValue({ profiles: Array.from({ length: 130 }, (_, i) => (
+      { entity_id: `light.l${String(i).padStart(3, "0")}`, document: doc("autonomous") })), total_matched: 130, has_more: false, next_cursor: null });
+    renderMesa();
+    await waitFor(() => expect(rowsIn("Profiles")).toHaveLength(100));
+    const win = profilesWindow();
+    expect(win.getByText("Showing 100 of 131")).toBeTruthy();
+    fireEvent.click(win.getByRole("button", { name: "Load More" }));
+    await waitFor(() => expect(rowsIn("Profiles")).toHaveLength(131));
+    expect(win.queryByRole("button", { name: "Load More" })).toBeNull();
+    fireEvent.change(win.getByRole("searchbox"), { target: { value: "light" } });
+    await waitFor(() => expect(rowsIn("Profiles")).toHaveLength(100));
+  });
+
   it("opens a chosen profile in Profile Editor, named with its scope and exact ID", async () => {
     renderMesa();
     expect(await editorWindow().findByText("Select a profile to edit it, or add one.")).toBeTruthy();
     await waitFor(() => expect(names()).toContain("Hall hub"));
     choose("Hall hub");
+    // The top row names the scope and the exact id, as the details windows name a record's kind; the
+    // familiar name is the heading under it.
     const heading = await editorWindow().findByRole("heading", { level: 3 });
-    // The line names the scope and the exact id; the familiar name is the field below it.
-    expect(heading).toHaveTextContent("Device");
-    expect(within(heading).getByText("dev-hall").tagName).toBe("CODE");
-    expect(heading).not.toHaveTextContent("Hall hub");
+    expect(heading).toHaveTextContent("Hall hub");
+    const head = heading.parentElement!.querySelector<HTMLElement>(".mesa-editor-target")!;
+    expect(head).toHaveTextContent("Device");
+    expect(within(head).getByText("dev-hall").tagName).toBe("CODE");
     expect(editorWindow().getByDisplayValue("Hall hub")).toBeDisabled();
     expect(api.getMesaDevice).toHaveBeenCalledWith("dev-hall");
     await waitFor(() => expect(editorWindow().getByLabelText(/Control mode/)).toHaveValue("confirm"));
@@ -116,7 +132,7 @@ describe("Profiles", () => {
 
     // Another profile loads at once: nothing asks about the changes, and nothing was saved.
     choose("Desk lamp");
-    await waitFor(() => expect(editorWindow().getByRole("heading", { level: 3 })).toHaveTextContent("light.desk"));
+    await waitFor(() => expect(editorWindow().getByText("light.desk", { selector: ".mesa-editor-target code" })).toBeTruthy());
     expect(editorWindow().queryByRole("group", { name: "Discard changes?" })).toBeNull();
     expect(api.putMesaProfile).not.toHaveBeenCalled();
   });

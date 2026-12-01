@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 
 export function Disclosure({ title, guide, help, children }: { title: string; guide: string; help?: string; children: ReactNode }) {
   return (
-    <details className="phx-disclosure">
+    <details className="phx-fold phx-disclosure">
       <summary data-guide={guide} data-help={help}>{title}</summary>
       <div className="phx-disclosure-body">{children}</div>
     </details>

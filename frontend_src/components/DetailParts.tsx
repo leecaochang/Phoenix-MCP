@@ -58,17 +58,34 @@ export function DetailSection({ icon, label, children, guide, className }: {
   );
 }
 
-/** A part folded under its heading until opened, drawn like a section's heading with a disclosure triangle. */
-export function DetailFold({ icon, label, help, children, className, open }: {
-  icon: IconName; label: ReactNode; help?: string; children: ReactNode; className?: string; open?: boolean;
+/**
+ * A part folded under its heading until opened, drawn like a section's heading with a chevron that turns.
+ * Given onToggle, the caller owns whether it is open (to keep a choice across records); a body that is
+ * costly to build can be passed only while open.
+ */
+export function DetailFold({ icon, label, help, helpText, children, className, open, onToggle, guide, defaultOpen }: {
+  icon: IconName; label: ReactNode; help?: string; helpText?: string; children: ReactNode; className?: string; open?: boolean;
+  onToggle?: (open: boolean) => void; guide?: string; defaultOpen?: boolean;
 }) {
   return (
-    <details className={`phx-detail-fold${className ? ` ${className}` : ""}`} open={open}>
-      <summary data-help={help}>
-        <Icon name="folded" size={14} className="phx-detail-fold-mark" /><Icon name={icon} size={14} />{label}
-      </summary>
+    <details className={`phx-fold phx-detail-fold${className ? ` ${className}` : ""}`} open={open}
+      data-default-open={defaultOpen ? "" : undefined} data-guide={guide}
+      onToggle={onToggle ? (e) => onToggle(e.currentTarget.open) : undefined}>
+      <summary data-help={help} data-help-text={helpText}><Icon name={icon} size={14} />{label}</summary>
       <div className="phx-detail-body">{children}</div>
     </details>
+  );
+}
+
+/**
+ * A caution about the record itself (something left out, something missing), said as a line of text with
+ * the caution icon rather than a coloured box, so the status block stays the only coloured box.
+ */
+export function DetailNote({ children }: { children: ReactNode }) {
+  return (
+    <p className="phx-detail-note" role="note">
+      <Icon name="warning" size={16} className="phx-detail-note-icon" /><span>{children}</span>
+    </p>
   );
 }
 

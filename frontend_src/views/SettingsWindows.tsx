@@ -405,7 +405,7 @@ export function GeneralSettingsWindow() {
           </label>
         </div>
       </div>
-      <details className="phx-disclosure">
+      <details className="phx-fold phx-disclosure">
         <summary data-settings-anchor="about" data-help="settings.aboutHelp">{t("settings.about")}</summary>
         <div className="phx-disclosure-body settings-info-list" data-help-text={tPlain("settings.infoStorageNote")}>
           <div><strong>{t("settings.infoVersionLabel")}</strong> {info?.version ?? "..."}</div>

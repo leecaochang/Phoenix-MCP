@@ -108,6 +108,24 @@ describe("the Changes list", () => {
     expect(vi.mocked(api.listVersions).mock.calls.map(([params]) => params?.offset)).toEqual([0, 2, 4]);
   });
 
+  it("steps from the last loaded change into the changes Load More adds", async () => {
+    stubMatchMedia();
+    const all = Array.from({ length: 150 }, (_, i) => version({ id: `s${i}`, resource_id: `aid${i}`, alias: `Step ${i}`, timestamp: new Date(Date.UTC(2026, 0, 1) - i * 60_000).toISOString() }));
+    pagedHistory(all);
+    vi.mocked(api.getVersion).mockImplementation(async (id: string) => record(all.find((v) => v.id === id)!));
+    const view = renderChanges();
+    fireEvent.click(await view.findByText("Step 99"));
+    const next = () => within(comparisonWindow()).getByRole("button", { name: "Next Record" });
+    const off = () => next().getAttribute("aria-disabled") === "true" || (next() as HTMLButtonElement).disabled;
+    await waitFor(() => expect(off()).toBe(true));
+    fireEvent.click(view.getByText("Load More"));
+    await view.findByText("Step 100");
+    // The order chosen from follows the list, so Next reaches the newly loaded changes.
+    await waitFor(() => expect(off()).toBe(false));
+    fireEvent.click(next());
+    await waitFor(() => expect(api.getVersion).toHaveBeenCalledWith("s100"));
+  });
+
   it("gives a filter a full page at a time, however few changes each page of the history holds", async () => {
     pagedHistory(Array.from({ length: 600 }, (_, i) => version({ id: `v${i}`, resource_type: i % 2 ? "dashboard" : "automation", alias: `Item ${i}` })));
     const view = renderChanges();

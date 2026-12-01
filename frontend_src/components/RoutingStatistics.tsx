@@ -99,7 +99,7 @@ export function RoutingStatisticsContent({ surface }: { surface: RoutingSurface 
 export function RoutingStatistics({ surface }: { surface: RoutingSurface }) {
   const [open, setOpen] = useState(false);
   const evaluate = isEvaluate(surface);
-  return <details className="routing-statistics" data-help-text={scopeHelp(surface)} open={open}
+  return <details className="phx-fold routing-statistics" data-help-text={scopeHelp(surface)} open={open}
     onToggle={event => { if (event.currentTarget.open !== open) setOpen(event.currentTarget.open); }}>
     <summary data-help={evaluate ? "routingStats.aiTaskShowHelp" : "routingStats.showHelp"}>{t(evaluate ? "routingStats.aiTaskTitle" : "routingStats.title")}</summary>
     {open && <RoutingStatisticsContent surface={surface} />}

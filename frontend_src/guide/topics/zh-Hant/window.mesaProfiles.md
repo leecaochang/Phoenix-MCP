@@ -1,5 +1,5 @@
 ---
-{ "id": "window.mesaProfiles", "title": "{{label:workspace.mesaProfiles}}", "parent": "workspace.mesa", "order": 1, "keywords": ["MESA", "策略清單"], "sectionKeywords": { "add": ["新策略", "建立"], "filters": ["搜尋", "類型", "控制模式", "執行模式", "繼承"], "list": ["欄", "供應商", "來源", "標籤"], "delete": ["移除"], "actions": ["重新掃描", "恢復已忽略"], "import": ["存檔", "備份", "替換", "上傳"], "export": ["存檔", "備份", "下載"] } }
+{ "id": "window.mesaProfiles", "title": "{{label:workspace.mesaProfiles}}", "parent": "workspace.mesa", "order": 1, "keywords": ["MESA", "策略清單"], "sectionKeywords": { "add": ["新策略", "建立"], "filters": ["搜尋", "類型", "控制模式", "執行模式", "繼承"], "list": ["欄", "供應商", "來源", "標籤"], "actions": ["重新掃描", "恢復已忽略"], "import": ["存檔", "備份", "替換", "上傳"], "export": ["存檔", "備份", "下載"] } }
 ---
 每條 MESA 策略，無論涵蓋什麼，都在一個清單中。清單會自動更新。
 
@@ -21,11 +21,9 @@
 
 **{{label:mesa.colTags}}** 和 **{{label:mesa.colSource}}** 最初為隱藏；可從欄選單中顯示。{{label:mesa.colSource}} 欄對整合隨程式碼提供的策略顯示 {{label:mesa.vendorBadge}}。
 
-## {{label:mesa.delete}} {#delete}
+清單每次顯示 100 條策略。選擇清單下方的 **{{label:common.loadMore}}** 可再顯示 100 條。
 
-選擇 **{{label:mesa.delete}}**，然後選擇 **{{label:common.confirm}}**，即可移除策略。要退出，請選擇 **{{label:common.cancel}}** 或點選其他任意位置。它涵蓋的內容隨後遵循其他策略，或者如果沒有剩餘策略，則遵循內建基線。
-
-整合自己的供應商策略會在 Home Assistant 下次啟動時恢復，除非你已為該整合儲存了自己的策略。
+要刪除策略，請開啟它，並在{{label:workspace.profileEditor}}中選擇 [{{label:mesa.delete}}](guide:window.mesaEditor#delete)。
 
 ## {{label:mesa.menu}} {#actions}
 

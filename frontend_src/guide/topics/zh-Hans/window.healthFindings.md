@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["问题", "列表", "严重程度"], "sectionKeywords": {"export": ["CSV", "电子表格", "Excel", "下载", "保存"],  "list": ["严重程度", "高", "中", "低", "分组", "展开"], "filters": ["搜索", "类别"], "ask": ["智能体", "修复", "选择"] } }
+{ "id": "window.healthFindings", "title": "{{label:health.findings}}", "parent": "workspace.health", "order": 2, "keywords": ["问题", "列表", "严重程度"], "sectionKeywords": {"export": ["CSV", "电子表格", "Excel", "下载", "保存"],  "list": ["严重程度", "高", "中", "低", "分组", "展开"], "load-more": ["更多行", "100"], "filters": ["搜索", "类别"], "ask": ["智能体", "修复", "选择"] } }
 ---
 此窗口列出上次扫描发现的问题，最严重的排在最前。选择一个即可在 [{{label:health.detailsTitle}}](guide:window.healthDetails) 中查看。
 
@@ -12,6 +12,10 @@
 被[审阅](guide:window.healthSummary#review)判断为对这个家来说正常的发现（例如过季后拔掉的装饰灯）会合并为末尾的一行 **{{label:health.verdictExpected}}**。它们仍留在列表中，但严重程度计数和工具栏徽章不计入它们。展开该行并选择一个发现，即可查看其理由。
 
 原因相同的问题合并为一个发现。当集线器或集成停止工作时，它的发现会列出其背后的设备。
+
+## {{label:common.loadMore}} {#load-more}
+
+列表每次显示 100 行，一行折叠多个发现时只算一行。选择 **{{label:common.loadMore}}** 可再显示 100 行。排序和 **{{label:health.exportFindings}}** 仍涵盖所有发现，包括尚未显示的。
 
 ## 筛选 {#filters}
 

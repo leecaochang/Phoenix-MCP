@@ -1,7 +1,7 @@
 ---
 { "id": "window.comparison", "title": "{{label:workspace.comparison}}", "parent": "workspace.changes", "order": 2, "keywords": ["差异", "更改前", "更改后"], "sectionKeywords": { "restore": ["撤销", "回滚", "还原"], "views": ["代码编辑器", "并排", "堆叠", "预览"] } }
 ---
-所选更改，即该项目在此更改前后的样子。标题下方的行说明更改是什么、类型、发起者和时间，随后是简短摘要。
+所选更改，即该项目在此更改前后的样子。标题上方写明项目的类型和更改者。标题下方的框说明更改是什么、发生的时间，以及简短摘要。
 
 ## 在更改间切换 {#step}
 

@@ -1,7 +1,7 @@
 ---
 { "id": "window.comparison", "title": "{{label:workspace.comparison}}", "parent": "workspace.changes", "order": 2, "keywords": ["diff", "before", "after"], "sectionKeywords": { "restore": ["undo", "rollback", "revert"], "views": ["code editor", "side by side", "stacked", "preview"] }, "covers": ["frontend_src/views/ChangesView.tsx", "frontend_src/shell/changes.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/changes.py", "frontend_src/components/YamlView.tsx", "frontend_src/components/DashboardPreview.tsx"] }
 ---
-This window shows how the item looked before and after the change you chose. Under the title, you see what the change was, its type, who made it, when, and a short summary.
+This window shows how the item looked before and after the change you chose. Above the title, Phoenix names the item's type and who made the change. The box under the title shows what the change was, when it happened, and a short summary.
 
 ## Stepping through changes {#step}
 

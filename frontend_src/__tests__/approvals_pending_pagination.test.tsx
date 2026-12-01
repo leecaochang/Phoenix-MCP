@@ -208,3 +208,23 @@ it("keeps the Show menu mounted and focusable during its initial read", async ()
   expect(getByRole("combobox", { name: "Show" })).toBe(show);
   expect(show).toHaveFocus();
 });
+
+it("steps from the last row of a page into the rows Load More adds", async () => {
+  const at = (i: number) => new Date(Date.UTC(2026, 0, 1) - i * 60_000).toISOString();
+  vi.mocked(api.listApprovals).mockImplementation(async ({ offset = 0 } = {}) => ({
+    approvals: Array.from({ length: 50 }, (_, i) => record({ id: `step-${offset + i}`, created_at: at(offset + i), diff: { summary: `Step ${offset + i}` } })),
+    total: 100, limit: 50, offset,
+  }));
+  vi.mocked(api.getApproval).mockImplementation(async (id: string) => record({ id, diff: { summary: id.replace("step-", "Step ") } }));
+  const view = renderApprovals();
+  fireEvent.click(await view.findByText("Step 49"));
+  const next = () => within(reviewWindow()).getByRole("button", { name: "Next Record" });
+  await waitFor(() => expect(next().getAttribute("aria-disabled") === "true" || (next() as HTMLButtonElement).disabled).toBe(true));
+  fireEvent.click(view.getByText("Load More"));
+  await view.findByText("Step 50");
+  // The order chosen from follows the list, so Next reaches the newly loaded rows.
+  await waitFor(() => expect(next().getAttribute("aria-disabled") === "true" || (next() as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(next());
+  await waitFor(() => expect(within(reviewWindow()).getAllByText("Step 50").length).toBeGreaterThan(0));
+  view.unmount();
+});

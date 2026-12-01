@@ -15,7 +15,7 @@ import { chatNoticeText } from "../utils/chat_notice";
 import { Icon, type IconName } from "../ui/Icon";
 import { CopyButton } from "../ui/CopyButton";
 import { ActionButton } from "../ui/ActionButton";
-import { DetailFacts, DetailFold, DetailSection } from "./DetailParts";
+import { DetailFacts, DetailFold, DetailNote, DetailSection } from "./DetailParts";
 
 const LABEL_KEYS: Record<string, Record<string, string>> = {
   "source": {
@@ -106,7 +106,7 @@ function TextEvidence({ value, code = false }: { value: unknown; code?: boolean 
   const text = raw(value);
   const body = code ? <pre>{text}</pre> : <div className="conversation-prose">{text}</div>;
   return <div className="conversation-evidence">
-    <div className="conversation-evidence-content">{text.length > 1200 ? <details><summary data-help="help.fullText">{tn("conversations.fullText", text.length, { count: localeNumber(text.length) })}</summary>{body}</details> : body}</div>
+    <div className="conversation-evidence-content">{text.length > 1200 ? <details className="phx-fold"><summary data-help="help.fullText">{tn("conversations.fullText", text.length, { count: localeNumber(text.length) })}</summary>{body}</details> : body}</div>
     <CopyButton text={text} label={t("conversations.copy")} help="help.copyText" />
   </div>;
 }
@@ -206,7 +206,7 @@ function RoutingEvidence({ payload }: { payload: Record<string, unknown> }) {
     </>}
     {payload.route === "assist" && payload.matched === true && <p>{t("conversations.routing.assistMatched")}</p>}
     {ROUTING_REASON[reason] && <p>{t(ROUTING_REASON[reason])}</p>}
-    {typeof input?.text === "string" && <details><summary data-help="help.textChecked">{t("conversations.routing.input")}</summary>
+    {typeof input?.text === "string" && <details className="phx-fold"><summary data-help="help.textChecked">{t("conversations.routing.input")}</summary>
       <TextEvidence value={input.text} />
       {payload.route === "decision_provider" && <p className="conversation-secondary">{t("conversations.routing.contextHelp")}</p>}
     </details>}
@@ -323,7 +323,7 @@ export function EntryDetail({ id, revision, accessKeyNames }: { id: string; revi
     <DetailFacts className="conversation-identity"
       facts={identityFields.map(({ key, title, value }) => ({ key, label: t(title), value: typeof value === "string" ? value : t("conversations.identityUnavailable") }))} />
     {entry.coverage === "tool_exchange" && <p className="conversation-secondary">{t("conversations.groupingUnavailable")}</p>}
-    {entry.omissions.map(reason => <p className="banner banner-warning" key={reason}>{label("omission", reason)}</p>)}
+    {entry.omissions.map(reason => <DetailNote key={reason}>{label("omission", reason)}</DetailNote>)}
     <DetailSection icon="incoming" label={t("conversations.prompt")}>
       {entry.prompt !== null ? <PromptEvidence value={entry.prompt} /> : <p className="conversation-secondary">{unavailable(entry, "prompt")}</p>}
     </DetailSection>
@@ -331,7 +331,7 @@ export function EntryDetail({ id, revision, accessKeyNames }: { id: string; revi
       {entry.events.length ? <ol className="conversation-timeline">{timeline(entry.events).map(item => <TimelineRow key={item.index} item={item} finalIndex={finalTextIndex} running={entry.status === "running"} responseStatus={entry.response_status} />)}</ol>
         : <p className="conversation-secondary">{t("conversations.noActivity")}</p>}
     </DetailSection>
-    {!!entry.omitted_events && <p className="banner banner-warning">{tn("conversations.omittedEvents", entry.omitted_events, { count: localeNumber(entry.omitted_events) })}</p>}
+    {!!entry.omitted_events && <DetailNote>{tn("conversations.omittedEvents", entry.omitted_events, { count: localeNumber(entry.omitted_events) })}</DetailNote>}
     {finalTextIndex < 0 && <DetailSection icon="outgoing" label={t("conversations.response")}>
       <p className={`conversation-response-status conversation-signal-${outcomeSignal(entry.response_status)}`}><SignalIcon name={outcomeIcon(entry.response_status)} signal={outcomeSignal(entry.response_status)} /><span>{label("responseStatus", entry.response_status)}</span></p>
       {entry.response !== null ? <TextEvidence value={entry.response} /> : <p className="conversation-secondary">{unavailable(entry, "response")}</p>}
@@ -349,7 +349,7 @@ export function ConversationDetail({ entry, accessKeyNames }: { entry: Conversat
   const [visible, setVisible] = useState(25);
   const turns = entry.turns ?? [entry];
   return <div className="conversation-turns">
-    {entry.history_missing && <p className="banner banner-warning">{t("conversations.historyMissing")}</p>}
+    {entry.history_missing && <DetailNote>{t("conversations.historyMissing")}</DetailNote>}
     {turns.slice(0, visible).map(turn => <section className="conversation-turn" key={turn.id} aria-label={turn.excerpt || t("conversations.prompt")}>
       {/* One turn's time and outcome are the status block's; only several turns need their own. */}
       {turns.length > 1 && <div className="conversation-turn-heading"><time dateTime={turn.started_at}>{localeDateTime(turn.started_at)}</time><span className={`conversation-signal-${outcomeSignal(rowStatus(turn))}`}>{label("outcome", rowStatus(turn))}</span></div>}

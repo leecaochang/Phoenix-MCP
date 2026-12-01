@@ -1582,7 +1582,6 @@
       "chooseValidDomain": "Selecciona un dominio válido.",
       "chooseValidEntity": "Selecciona una entidad válida.",
       "chooseValidIntegration": "Selecciona una integración válida.",
-      "colActions": "Acciones",
       "colAppliesTo": "Tipo",
       "colControl": "Modo de control",
       "colEffective": "Efectivo",
@@ -1600,8 +1599,6 @@
       "colSource": "Origen",
       "colTags": "Etiquetas",
       "colTarget": "ID de objetivo",
-      "confirmDelete": "Confirmar eliminación",
-      "confirmDismiss": "Confirmar descarte",
       "costHigh": "Alto",
       "costModerate": "Moderado",
       "costNone": "Ninguno",
@@ -1848,7 +1845,7 @@
       "deleteHelp": "Elimina este perfil; lo que cubría pasa a depender de perfiles más amplios. No se puede deshacer.",
       "dismissSuggestionHelp": "Oculta esta sugerencia para todos los administradores. Restaurar sugerencias descartadas la recupera.",
       "saveHelp": "Guarda este perfil. Se aplica al instante.",
-      "discardHelp": "Devuelve el formulario al perfil guardado. En un perfil nuevo, ciérralo sin guardar.",
+      "discardHelp": "Devuelve el formulario al perfil guardado o a la sugerencia. En un perfil nuevo, ciérralo sin guardar.",
       "targetSearchHelp": "Escribe un nombre o ID y elige uno de la lista. No se ofrecen los destinos que ya tienen perfil.",
       "showTagSuggestionsHelp": "Muestra u oculta las etiquetas sugeridas para lo que cubre este perfil. Elige una para añadirla.",
       "tagRemoveHelp": "Quita esta etiqueta. Nada cambia hasta que guardes.",
@@ -1888,7 +1885,10 @@
       "trigUnknownHelp": "No sabes si cambiarlo inicia automatizaciones, así que los agentes actúan con cuidado.",
       "unsetControlHelp": "El perfil no decide. Deciden otros perfiles o la línea base integrada.",
       "unsetEffectHelp": "No da indicaciones a los agentes sobre esto.",
-      "reversibleYesHelp": "El cambio se puede deshacer, como apagar una luz."
+      "reversibleYesHelp": "El cambio se puede deshacer, como apagar una luz.",
+      "groupCovers": "Qué abarca",
+      "groupControl": "Control",
+      "groupEffect": "Efecto"
     },
     "settings": {
       "addProviderFirst": "Añade primero una cuenta de proveedor en Proveedores de IA.",

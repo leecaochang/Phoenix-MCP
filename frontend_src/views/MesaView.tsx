@@ -28,6 +28,7 @@ import { helpRow } from "../ui/SettingLabel";
 import { isImeKey } from "../utils/ime";
 // A cycle (shell/mesa reads exportMesaArchive), safe because neither module uses the other at load.
 import { useMesa } from "../shell/mesa";
+import { DetailFold, DetailSection } from "../components/DetailParts";
 
 // Maps an HA domain to the canonical tag namespace roots that describe an ENTITY
 // of that domain, used to surface "Suggested" tags. Intent namespaces
@@ -583,6 +584,8 @@ export function ProfileEditor({
   variant = "modal",
   onShowSaved,
   notice,
+  onDismiss,
+  dismissing = false,
 }: {
   scope: ProfileScope;
   profileKey: string | null;
@@ -623,6 +626,9 @@ export function ProfileEditor({
   /** Window: whether the form holds unsaved changes, so switching profiles can ask first. */
   /** Window: a message shown above the form, such as a question before switching profiles. */
   notice?: React.ReactNode;
+  /** Window, a suggested profile: hide the suggestion, offered in Delete's place since nothing is saved yet. */
+  onDismiss?: () => void;
+  dismissing?: boolean;
 }) {
   // A toast names the profile as the lists do: a device by its name, not its id. Outside the
   // MESA workspace (the in-context editor) there is no name list, and the key is shown.
@@ -828,9 +834,9 @@ export function ProfileEditor({
     else onClose();
   };
 
-  // Window: Discard Changes returns the form to the saved profile, or leaves a new one.
+  // Window: Discard Changes returns the form to the saved profile or the suggestion, or leaves a new one.
   function discard() {
-    if (isNew) { onClose(); return; }
+    if (isNew && !onDismiss) { onClose(); return; }
     touched.current.clear();
     setState(JSON.parse(cleanSnapshot.current) as EditorState);
     setWarnings([]);
@@ -908,6 +914,7 @@ export function ProfileEditor({
           <ActionButton icon="refresh" label={t("common.refresh")} className="btn btn-ghost" help="mesa.reloadProfileHelp" onClick={() => setLoadAttempt((n) => n + 1)} />
         ) : (
           <>
+            <DetailSection icon="entity" label={t("mesa.groupCovers")} className="mesa-editor-group">
             {isNew && !lockedKey && (
               <div className="field" data-guide="window.mesaEditor#target" {...helpRow(t(SCOPE_HELP[scope]))}>
                 <FieldLabel id={fid("mesa-key")} text={t(SCOPE_LABEL[scope])} help={t(SCOPE_HELP[scope])} />
@@ -953,7 +960,9 @@ export function ProfileEditor({
                 )}
               </div>
             </div>
+            </DetailSection>
 
+            <DetailSection icon="mesa" label={t("mesa.groupControl")} className="mesa-editor-group">
             <div className="mesa-grid">
               <SelectField id={fid("mesa-cm")} field="mesa-cm" guide="window.mesaEditor#control-mode" label={t("mesa.fieldControlMode")} helpKey={HELP.control_mode}
                 value={state.control_mode} options={CONTROL_MODES} onChange={(v) => set("control_mode", v)} />
@@ -961,6 +970,11 @@ export function ProfileEditor({
                 value={state.enforcement_mode} options={ENFORCEMENT_MODES} onChange={(v) => set("enforcement_mode", v)} />
               <SelectField id={fid("mesa-ta")} field="mesa-ta" guide="window.mesaEditor#triggers-automations" label={t("mesa.fieldTriggersAutomations")} helpKey={HELP.triggers_automations}
                 value={state.triggers_automations} options={TRIGGERS} onChange={(v) => set("triggers_automations", v)} />
+            </div>
+            </DetailSection>
+
+            <DetailSection icon="change" label={t("mesa.groupEffect")} className="mesa-editor-group">
+            <div className="mesa-grid">
               <SelectField id={fid("mesa-rev")} field="mesa-rev" guide="window.mesaEditor#effect" label={t("mesa.fieldReversible")} helpKey={HELP.reversible}
                 value={state.reversible} options={REVERSIBLE} onChange={(v) => set("reversible", v)} />
               <SelectField id={fid("mesa-rc")} field="mesa-rc" guide="window.mesaEditor#effect" label={t("mesa.fieldReversibilityCost")} helpKey={HELP.reversibility_cost}
@@ -970,6 +984,7 @@ export function ProfileEditor({
               <SelectField id={fid("mesa-pl")} field="mesa-pl" guide="window.mesaEditor#privacy-level" label={t("mesa.fieldPrivacyLevel")} helpKey={HELP.privacy_level}
                 value={state.privacy_level} options={PRIVACY_LEVELS} onChange={(v) => set("privacy_level", v)} />
             </div>
+            </DetailSection>
 
             {warnings.length > 0 && (
               <div role="alert" className="banner banner-warn" data-guide="window.mesaEditor#save-warnings">
@@ -993,17 +1008,16 @@ export function ProfileEditor({
                 text is mesa-core's own and stays English, like the resolution
                 table below it. */}
             {!isNew && scope === "entity" && detail && detail.explanation.warnings.length > 0 && (
-              <div className="banner banner-warn mesa-resolution-warnings" data-guide="window.mesaEditor#effective-resolution">
-                <strong>{t("mesa.resolutionWarnings")}</strong>
+              <DetailSection icon="warning" label={t("mesa.resolutionWarnings")} className="mesa-resolution-warnings" guide="window.mesaEditor#effective-resolution">
                 <ul>
                   {detail.explanation.warnings.map((w) => <li key={w}>{w}</li>)}
                 </ul>
-              </div>
+              </DetailSection>
             )}
 
             {!isNew && scope === "entity" && detail && (
-              <details className="mesa-explain" open={explainOpen} onToggle={(e) => { explainLeftOpen = e.currentTarget.open; setExplainOpen(e.currentTarget.open); }}>
-                <summary data-help-text={t("mesa.helpEffectiveResolution")} data-guide="window.mesaEditor#effective-resolution">{t("mesa.effectiveResolution")}</summary>
+              <DetailFold icon="statistics" className="mesa-explain" label={t("mesa.effectiveResolution")} guide="window.mesaEditor#effective-resolution"
+                helpText={t("mesa.helpEffectiveResolution")} open={explainOpen} onToggle={(open) => { explainLeftOpen = open; setExplainOpen(open); }}>
                 <table className="data-table">
                   <thead><tr><th>{t("mesa.colField")}</th><th>{t("mesa.colEffective")}</th><th>{t("mesa.colFrom")}</th><th>{t("mesa.colOrigin")}</th></tr></thead>
                   <tbody>
@@ -1017,7 +1031,7 @@ export function ProfileEditor({
                     ))}
                   </tbody>
                 </table>
-              </details>
+              </DetailFold>
             )}
           </>
         )}
@@ -1028,21 +1042,27 @@ export function ProfileEditor({
     const name = isNew && !lockedKey ? t(ADD_TITLE[scope]) : keyLabel || state.key || String(profileKey);
     const id = isNew ? state.key : String(profileKey);
     return (
-      <div className="mesa-editor-window">
-        <div className="mesa-editor-head">
-          <h3 className="mesa-editor-target">
-            {isNew && !lockedKey
-              ? <strong>{name}</strong>
-              : <><strong className="mesa-editor-scope">{t(SCOPE_ID_LABEL[scope])}</strong><code>{id || name}</code></>}
-          </h3>
+      <div className="mesa-editor-window phx-detail">
+        {/* The top row says what kind of profile this is and its ID, as Finding Details names a category,
+            with the profile's own actions where the other details windows step through records. */}
+        <div className="phx-detail-bar mesa-editor-head">
+          <div className="phx-detail-head mesa-editor-target">
+            <span>{t(SCOPE_ID_LABEL[scope])}</span>
+            {!(isNew && !lockedKey) && <code>{id || name}</code>}
+          </div>
           <div className="phx-window-actions mesa-editor-actions" data-guide="window.mesaEditor#save">
             {/* A new profile is itself the change; an existing one waits for an edit. */}
             <ActionButton icon="save" label={t("mesa.save")} help="mesa.saveHelp" busy={saving} inactive={!canSave || (!isNew && !dirty)} onClick={() => { void save(); }} className="btn btn-outline btn-sm" />
-            <ActionButton icon="undo" label={t("mesa.discardChanges")} help="mesa.discardHelp" busy={saving} inactive={!isNew && !dirty} onClick={discard} className="btn btn-outline btn-sm" />
-            {/* Always offered, so the row does not change shape; there is nothing to delete until a profile is open. */}
-            <ActionButton icon="delete" label={t("mesa.delete")} help="mesa.deleteHelp" busy={saving} disabled={isNew || confirmDelete || !loaded} onClick={() => setConfirmDelete(true)} className="btn btn-outline btn-sm" />
+            {/* A suggestion, like a saved profile, waits for an edit; a new blank profile can always be left. */}
+            <ActionButton icon="undo" label={t("mesa.discardChanges")} help="mesa.discardHelp" busy={saving} inactive={(!isNew || !!onDismiss) && !dirty} onClick={discard} className="btn btn-outline btn-sm" />
+            {/* A suggestion has nothing saved to delete, so it offers Dismiss in Delete's place. Otherwise Delete is
+                always offered, so the row does not change shape; there is nothing to delete until a profile is open. */}
+            {onDismiss
+              ? <ActionButton icon="close" label={t("mesa.dismiss")} help="mesa.dismissSuggestionHelp" busy={saving || dismissing} onClick={onDismiss} className="btn btn-outline btn-sm" />
+              : <ActionButton icon="delete" label={t("mesa.delete")} help="mesa.deleteHelp" busy={saving} disabled={isNew || confirmDelete || !loaded} onClick={() => setConfirmDelete(true)} className="btn btn-outline btn-sm" />}
           </div>
         </div>
+        <h3 className="phx-detail-name mesa-editor-name">{name}</h3>
         {notice}
         {deleteConfirmation}
         {body}

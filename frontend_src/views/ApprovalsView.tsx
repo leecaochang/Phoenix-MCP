@@ -27,7 +27,7 @@ import { friendlyApprovalSummary } from "../utils/approval_summary";
 import { isImeKey } from "../utils/ime";
 import { FilterInput } from "../components/FilterInput";
 import { useSplit } from "../ui/split";
-import { DetailBar, StatusBlock, type StatusTone } from "../components/DetailParts";
+import { DetailBar, DetailFacts, DetailFold, StatusBlock, type DetailFact, type StatusTone } from "../components/DetailParts";
 
 /** What each Show choice lists, for the Help window. */
 const SCOPE_HELP_KEYS: Record<ApprovalsScope, string> = {
@@ -245,6 +245,7 @@ export function ApprovalsListWindow() {
         rowKey={(r) => r.id}
         selectedKey={a.current?.id ?? null}
         onSelect={(r, ordered) => a.select(r, ordered.map((o) => o.id))}
+        onOrder={(ordered) => a.follow(ordered.map((o) => o.id))}
         rowLabel={(r) => [approvalListTitle(r.diff), a.isClaimed(r) ? t("approvals.processing") : approvalStatusLabel(r.status), a.batchMode && a.picked.has(r.id) && t("approvals.rowPicked")].filter(Boolean).join(t("common.listSeparator"))}
         rowHelp="help.approvalsRow"
         empty={a.loading || reading ? null : empty}
@@ -326,7 +327,7 @@ function HealthPlan({ a, record, leftOut, toggle }: { a: ApprovalsState; record:
     // Its parts take Review's shared rows: the heading level with the status line, Approve Selected with Approve and
     // Reject, the list beside the request. The list adds no height of its own, so Review is as tall as its request.
     <section className="phx-health-plan" aria-labelledby={titleId} data-guide="window.review#health-plan">
-      <h4 id={titleId} className="phx-health-section-label"><Icon name="approveSelected" size={14} />{tn("approvals.planTitle", members.length)}</h4>
+      <h4 id={titleId} className="phx-detail-label"><Icon name="approveSelected" size={14} />{tn("approvals.planTitle", members.length)}</h4>
       <div className="phx-review-actions"><PlanApprove a={a} record={record} leftOut={leftOut} /></div>
       <div className="phx-health-plan-list">
       <div className="phx-health-plan-body">
@@ -474,17 +475,16 @@ export function ReviewWindow() {
  */
 const sectionOpen: Record<string, boolean> = {};
 
-/** A section of Request Details; its body is built only while it is open. */
-function Section({ id, label, defaultOpen, guide, help, children }: { id: string; label: string; defaultOpen: boolean; guide: string; help?: string; children: () => ReactNode }) {
+/** A part of Request Details, folded as every details window folds; its body is built only while it is open. */
+function Section({ id, label, icon, defaultOpen, guide, help, children }: { id: string; label: string; icon: IconName; defaultOpen: boolean; guide: string; help?: string; children: () => ReactNode }) {
   const [open, setOpen] = useState(sectionOpen[id] ?? defaultOpen);
   const toggle = (next: boolean) => { sectionOpen[id] = next; setOpen(next); };
   // Reset This Workspace forgets every section's choice, including those of sections not shown now.
   useWorkspaceReset(() => { for (const key of Object.keys(sectionOpen)) delete sectionOpen[key]; });
   return (
-    <details className="phx-request-section" open={open} data-default-open={defaultOpen ? "" : undefined} data-guide={guide} onToggle={(e) => toggle(e.currentTarget.open)}>
-      <summary data-help={help}>{label}</summary>
-      {open && <div className="phx-request-section-body">{children()}</div>}
-    </details>
+    <DetailFold icon={icon} label={label} help={help} guide={guide} open={open} defaultOpen={defaultOpen} onToggle={toggle} className="phx-request-section">
+      {open && children()}
+    </DetailFold>
   );
 }
 
@@ -498,38 +498,36 @@ export function RequestDetailsWindow() {
   const r = a?.current;
   if (!a || !r) return <p className="phx-window-empty">{t("workspace.requestDetailsEmpty")}</p>;
   const pending = r.status === "pending";
+  // Why a decided request ended, as one more row rather than a box of its own: Review's status block says how.
+  const reasonLabel = r.status === "rejected" ? "approvals.resolvedRejected" : r.status === "cancelled" ? "approvals.resolvedCancelled" : "approvals.resolvedReason";
+  const facts: DetailFact[] = [
+    { key: "key", label: t("approvals.metaAccessKey"), value: r.access_key_name },
+    ...(r.oauth_app ? [{ key: "oauth", label: t("audit.rowOAuthApp"), value: oauthAppLabel(r) }] : []),
+    { key: "tool", label: t("approvals.metaTool"), value: <code>{friendlyToolName(r.tool_name)}</code> },
+    { key: "cap", label: t("approvals.metaCapability"), value: <code>{r.cap_name}</code> },
+    { key: "created", label: t("approvals.metaCreated"), value: formatDateTime(r.created_at) },
+    { key: "expires", label: t("approvals.metaExpires"), value: formatDateTime(r.expires_at) },
+    ...(r.resolved_at ? [{ key: "resolved", label: t("approvals.statusResolved"), value: formatDateTime(r.resolved_at) }] : []),
+    { key: "status", label: t("approvals.metaStatus"), value: <ApprovalStatusLabel record={r} claimed={a.isClaimed(r)} /> },
+    ...(!pending && r.closure_reason ? [{ key: "reason", label: t(reasonLabel), value: friendlyReason(r) }] : []),
+  ];
   return (
-    <div className="phx-request-details" key={r.id}>
-      <Section id="request" label={t("approvals.colRequest")} guide="window.requestDetails#request" help="help.requestSection" defaultOpen>
+    <div className="phx-request-details phx-detail" key={r.id}>
+      <Section id="request" icon="requestDetails" label={t("approvals.colRequest")} guide="window.requestDetails#request" help="help.requestSection" defaultOpen>
         {() => (
           <>
-            <h4 className="phx-request-title">{diffSummary(r.diff) || friendlyToolName(r.tool_name)}</h4>
-            <div className="approval-detail-meta">
-              <span className="stat-label">{t("approvals.metaAccessKey")}</span><span>{r.access_key_name}</span>
-              {r.oauth_app && <><span className="stat-label">{t("audit.rowOAuthApp")}</span><span>{oauthAppLabel(r)}</span></>}
-              <span className="stat-label">{t("approvals.metaTool")}</span><span><code>{friendlyToolName(r.tool_name)}</code></span>
-              <span className="stat-label">{t("approvals.metaCapability")}</span><span><code>{r.cap_name}</code></span>
-              <span className="stat-label">{t("approvals.metaCreated")}</span><span>{formatDateTime(r.created_at)}</span>
-              <span className="stat-label">{t("approvals.metaExpires")}</span><span>{formatDateTime(r.expires_at)}</span>
-              {r.resolved_at && <><span className="stat-label">{t("approvals.statusResolved")}</span><span>{formatDateTime(r.resolved_at)}</span></>}
-              <span className="stat-label">{t("approvals.metaStatus")}</span><span><ApprovalStatusLabel record={r} claimed={a.isClaimed(r)} /></span>
-            </div>
-            {!pending && r.closure_reason && (
-              <div className="banner banner-error">
-                <strong>{t(r.status === "rejected" ? "approvals.resolvedRejected" : r.status === "cancelled" ? "approvals.resolvedCancelled" : "approvals.resolvedReason")}:</strong>{" "}
-                {friendlyReason(r)}
-              </div>
-            )}
+            <p className="phx-request-title">{diffSummary(r.diff) || friendlyToolName(r.tool_name)}</p>
+            <DetailFacts facts={facts} />
           </>
         )}
       </Section>
-      <Section id="args" label={t("approvals.detailTabArgs")} guide="window.requestDetails#raw-args" help="help.argumentsSection" defaultOpen={false}>
+      <Section id="args" icon="code" label={t("approvals.detailTabArgs")} guide="window.requestDetails#raw-args" help="help.argumentsSection" defaultOpen={false}>
         {() => <YamlView value={toYaml(r.args as Record<string, unknown>)} label={t("approvals.detailTabArgs")} />}
       </Section>
       {!pending && (
-        <Section id="result" label={t("approvals.detailTabResult")} guide="window.requestDetails#result" help="help.resultSection" defaultOpen>
+        <Section id="result" icon="incoming" label={t("approvals.detailTabResult")} guide="window.requestDetails#result" help="help.resultSection" defaultOpen>
           {() => (r.result == null
-            ? <p className="approvals-empty">{r.closure_reason
+            ? <p className="conversation-secondary">{r.closure_reason
               ? t("approvals.noResult", { status: approvalStatusLabel(r.status), reason: friendlyReason(r) })
               : t("approvals.noResultRecorded", { status: approvalStatusLabel(r.status) })}</p>
             : <YamlView value={toYaml(r.result as Record<string, unknown>)} label={t("approvals.detailTabResult")} />)}

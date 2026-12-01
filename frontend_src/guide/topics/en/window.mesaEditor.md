@@ -1,7 +1,7 @@
 ---
 { "id": "window.mesaEditor", "title": "{{label:workspace.profileEditor}}", "parent": "workspace.mesa", "order": 2, "keywords": ["MESA", "edit profile"], "sectionKeywords": { "target": ["entity", "device", "area", "integration", "domain"], "tags": ["semantic tags", "capability tags"], "control-mode": ["autonomous", "confirm", "read-only", "prohibited", "unset", "approval"], "enforcement": ["advisory", "enforced"], "triggers-automations": ["likely", "trigger validation"], "effect": ["reversible", "reversibility cost", "side-effect scope"], "privacy-level": ["public", "normal", "sensitive", "restricted"], "save": ["discard", "unsaved"], "effective-resolution": ["inherited", "origin", "from", "resolution warnings"], "from-home-assistant": ["dialog", "in-context", "plus button"] }, "covers": ["frontend_src/views/MesaView.tsx", "frontend_src/views/MesaWindows.tsx", "frontend_src/components/TagInput.tsx", "frontend_src/inject/QuickAdd.tsx", "custom_components/phoenix_mcp/admin/mesa.py"] }
 ---
-In this window, you edit the profile you selected in [{{label:workspace.mesaProfiles}}](guide:window.mesaProfiles), or set up a new one. The title says what kind of profile it is and what it covers.
+In this window, you edit the profile you selected in [{{label:workspace.mesaProfiles}}](guide:window.mesaProfiles), or set up a new one. The top line gives the kind of profile and its ID. The title names what the profile covers.
 
 ## What it covers {#target}
 
@@ -53,7 +53,7 @@ Related: [Privacy](guide:topic.mesaRules#privacy)
 
 Select **{{label:mesa.save}}** to apply the profile straight away. For an existing profile, **{{label:mesa.save}}** stays unavailable until you change something.
 
-**{{label:mesa.discardChanges}}** puts the form back as it was saved, or closes a new profile. Selecting another profile in the list also replaces the form, so you lose unsaved changes.
+If you've changed something, **{{label:mesa.discardChanges}}** puts the form back as it was saved or suggested. On a profile started from **{{label:mesa.addProfile}}**, it closes the form without saving. Selecting another profile in the list also replaces the form, so you lose unsaved changes.
 
 Saving replaces the whole profile with what the form shows. Fields the form doesn't show, such as declared limits or time windows from an import, are removed. A vendor profile becomes your own.
 
@@ -66,6 +66,10 @@ After you save an entity profile, Phoenix checks your automations against it. Ph
 ### {{label:mesa.delete}} {#delete}
 
 Removes the profile after you confirm. You can't undo this. What it covered then follows its other profiles, or the built-in baseline.
+
+Unless you've saved your own profile for an integration, its vendor profile comes back the next time Home Assistant starts.
+
+A suggested profile isn't saved yet, so **{{label:mesa.dismiss}}** appears instead of **{{label:mesa.delete}}**. It hides the [suggestion](guide:window.mesaSuggestions#dismiss) for every administrator and closes the form.
 
 ## {{label:mesa.effectiveResolution}} {#effective-resolution}
 

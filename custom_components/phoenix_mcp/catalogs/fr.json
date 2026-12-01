@@ -1011,7 +1011,6 @@
       "chooseValidDomain": "Choisissez un domaine valide.",
       "chooseValidEntity": "Choisissez une entité valide.",
       "chooseValidIntegration": "Choisissez une intégration valide.",
-      "colActions": "Opérations",
       "colAppliesTo": "Catégorie",
       "colControl": "Mode de contrôle",
       "colEffective": "Effectif",
@@ -1029,8 +1028,6 @@
       "colSource": "Source",
       "colTags": "Étiquettes",
       "colTarget": "ID de cible",
-      "confirmDelete": "Confirmer la suppression",
-      "confirmDismiss": "Confirmer le rejet",
       "costHigh": "Élevé",
       "costModerate": "Modéré",
       "costNone": "Aucun",
@@ -1277,7 +1274,7 @@
       "deleteHelp": "Supprimez ce profil ; ce qu’il couvrait se rabat sur des profils plus larges. Action irréversible.",
       "dismissSuggestionHelp": "Masquez cette suggestion pour tous les administrateurs. Restaurer les suggestions ignorées la ramène.",
       "saveHelp": "Enregistrez ce profil. Il s’applique aussitôt.",
-      "discardHelp": "Remettez le formulaire au profil enregistré. Pour un nouveau profil, fermez-le sans enregistrer.",
+      "discardHelp": "Remettez le formulaire au profil enregistré ou à la suggestion. Pour un nouveau profil, fermez-le sans enregistrer.",
       "targetSearchHelp": "Saisissez un nom ou un ID, puis choisissez-en un dans la liste. Les cibles qui ont déjà un profil ne sont pas proposées.",
       "showTagSuggestionsHelp": "Affichez ou masquez les étiquettes suggérées pour ce que couvre ce profil. Choisissez-en une pour l’ajouter.",
       "tagRemoveHelp": "Retirez cette étiquette. Rien ne change tant que vous n’enregistrez pas.",
@@ -1317,7 +1314,10 @@
       "trigUnknownHelp": "Vous ne savez pas si le modifier déclenche des automatisations, donc les agents restent prudents.",
       "unsetControlHelp": "Le profil ne décide pas. D’autres profils ou la ligne de base intégrée décident.",
       "unsetEffectHelp": "Ne donne aux agents aucune indication à ce sujet.",
-      "reversibleYesHelp": "La modification peut être annulée, comme éteindre une lumière."
+      "reversibleYesHelp": "La modification peut être annulée, comme éteindre une lumière.",
+      "groupCovers": "Ce qu'il couvre",
+      "groupControl": "Contrôle",
+      "groupEffect": "Effet"
     },
     "selectBy": {
       "area": "Pièce",
