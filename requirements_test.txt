@@ -35,7 +35,7 @@ home-assistant-intents==2026.10.27
 jsonschema==4.26.0
 
 # Native camera service-schema checks; matches the pinned HA camera manifest.
-PyTurboJPEG==1.8.3
+PyTurboJPEG==2.6.1
 
 # Home Assistant's service descriptions load the component constants named in their
 # feature filters, which import tts, ffmpeg and assist_pipeline. Without these the
