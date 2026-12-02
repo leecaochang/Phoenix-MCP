@@ -56,8 +56,6 @@ describe("card configuration errors in the approval preview", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    // Open straight into Preview mode so error detection runs immediately.
-    localStorage.setItem("phx-dash-preview-mode", "preview");
   });
 
   it("shows a failing card's error as copyable text and keeps ordinary rejection", async () => {
@@ -65,8 +63,7 @@ describe("card configuration errors in the approval preview", () => {
     vi.mocked(api.rejectApproval).mockResolvedValue(record({ status: "rejected" }));
     const { container, findByText, findByRole, queryByRole } = renderApprovals();
     fireEvent.click(await findByText("Add 'custom:apexcharts-card' to dashboard"));
-    // The review opens on the text diff; Preview draws the cards only when asked.
-    fireEvent.click(await findByRole("button", { name: "Preview" }));
+    // The review opens on the Preview, so the cards draw at once.
     await waitFor(() => expect(container.querySelector(".dash-preview-cards hui-card hui-error-card")).toBeTruthy());
     const message = await findByText("value.series[0] is not a ChartCardSeriesExternalConfig", { selector: ".dash-preview-error-msg" });
     expect(container.querySelector(".dash-preview-cards")).not.toContainElement(message);

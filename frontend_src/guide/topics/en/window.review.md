@@ -36,7 +36,7 @@ Some fixes never join a plan, such as a firmware update or a restart. Each waits
 How the change is shown depends on what the request does:
 
 - Configuration and YAML: {{label:common.before}} and {{label:common.after}} side by side. Switch between **{{label:changes.lineViewShort}}** and **{{label:changes.codeEditorShort}}**, or stack the two sides.
-- Dashboards, cards, and the Energy dashboard: **{{label:common.diff}}** or **{{label:common.preview}}**, which draws the result. Each request opens on **{{label:common.diff}}**. The preview runs the cards with your access, so choose it only for a change you trust.
+- Dashboards, cards, and the Energy dashboard: **{{label:common.diff}}** or **{{label:common.preview}}**. **{{label:common.preview}}** draws the result by running the cards with your access. Requests open on whichever you last chose, and on **{{label:common.preview}}** at first.
 - Actions on devices: the action, its targets, and what MESA allows, holds, or blocks.
 - Deletes, renames, helpers, integrations, and other system actions: why the request needs your approval, what happens, what uses the item, and which Phoenix settings refer to it. Unfold **{{label:approvals.previewAllDetails}}** to see everything.
 - One registry change on many entities: each entity with its own before and after, and what MESA says about it. When you approve, Phoenix checks each entity again and skips any that no longer pass.
@@ -46,7 +46,7 @@ If MESA checked the request, its verdict sits under one collapsed line, such as 
 
 Before a dashboard change reaches you, Phoenix tests its new templates. If one crashes, takes too long, or goes over a limit, the change never reaches you. The preview never draws a card that contains a Jinja template, and shows its configuration as text instead.
 
-Phoenix remembers your choice of {{label:changes.codeEditorShort}} or {{label:changes.lineViewShort}}, and of stacked sides, in this browser. {{label:shell.tabChanges}} uses the same choices.
+Phoenix remembers your choices in this browser: {{label:changes.codeEditorShort}} or {{label:changes.lineViewShort}}, stacked or side by side, and **{{label:common.diff}}** or **{{label:common.preview}}**. {{label:shell.tabChanges}} uses the same choices.
 
 ## Stepping through requests {#step}
 

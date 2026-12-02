@@ -165,14 +165,16 @@ describe("dashboard preview toggle in Review", () => {
     await waitFor(() => expect(container.querySelector(".dash-preview-card-slot")).toBeTruthy());
   });
 
-  it("does not remember the Preview choice: the next approval opens on the text diff", async () => {
+  it("opens on the Preview, and remembers a Diff choice for the next approval", async () => {
     const rec = record({
       tool_name: "set_dashboard_config",
       args: { config: { views: [{ title: "Home", cards: [{ type: "markdown", content: "hi" }] }] } },
     });
     const first = await openDetail(rec);
-    fireEvent.click(await first.findByRole("button", { name: "Preview" }));
+    expect(await first.findByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "true");
     expect(first.container.querySelector(".dash-preview-card-slot")).toBeTruthy();
+    fireEvent.click(first.getByRole("button", { name: "Diff" }));
+    expect(first.container.querySelector(".dash-preview-card-slot")).toBeNull();
     first.unmount();
 
     const second = await openDetail(record({
@@ -180,8 +182,8 @@ describe("dashboard preview toggle in Review", () => {
       id: "appr_2",
       diff: { kind: "yaml_diff", summary: "Another layout" },
     }));
-    // No card is drawn before the reviewer asks for Preview on this request too.
-    await second.findByRole("button", { name: "Preview" });
+    // The Diff choice holds: no card is drawn until Preview is chosen again.
+    expect(await second.findByRole("button", { name: "Diff" })).toHaveAttribute("aria-pressed", "true");
     expect(second.container.querySelector(".dash-preview-card-slot")).toBeNull();
   });
 
@@ -231,6 +233,7 @@ describe("dashboard preview toggle in Review", () => {
       tool_name: "set_dashboard_config",
       args: { config: { views: [{ title: "Home", cards: [{ type: "markdown", content: "hi" }] }] } },
     }));
+    fireEvent.click(getByRole("button", { name: "Diff" }));
     // Diff mode: one toolbar row holds the hint, the mode switch, and the
     // side-by-side/stacked layout toggle (the switch must not sit in its own row).
     const toolbar = container.querySelector(".change-diff-toolbar")!;

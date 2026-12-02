@@ -245,21 +245,21 @@ export function useHuiCardReady(): boolean {
   return ready;
 }
 
-// The Diff|Preview choice is a durable preference, not per-record state: an
-// operator who prefers the visual preview wants it every time, on both diff
-// surfaces (approval card and Changes tab), across reloads. One shared key,
-// same localStorage pattern as the panel theme. The Before/After SIDE is
-// deliberately not remembered (it is contextual: delete only has a Before,
-// add only an After).
+// The Diff|Preview choice is a durable preference, not per-record state, on both
+// diff surfaces (approval card and Changes tab), across reloads. Most reviewers
+// want to see the card first, so Preview is the default and only an explicit
+// Diff choice is remembered against it. One shared key, same localStorage
+// pattern as the panel theme. The Before/After SIDE is deliberately not
+// remembered (it is contextual: delete only has a Before, add only an After).
 const PREVIEW_MODE_KEY = "phx-dash-preview-mode";
 
 export type DiffPreviewMode = "diff" | "preview";
 
 export function storedPreviewMode(): DiffPreviewMode {
   try {
-    return localStorage.getItem(PREVIEW_MODE_KEY) === "preview" ? "preview" : "diff";
+    return localStorage.getItem(PREVIEW_MODE_KEY) === "diff" ? "diff" : "preview";
   } catch {
-    return "diff";
+    return "preview";
   }
 }
 

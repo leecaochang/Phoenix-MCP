@@ -8,7 +8,7 @@
 import React, { useEffect, useState } from "react";
 import type { ApprovalRecord } from "../types";
 import { BeforeAfter, RemovedPane } from "./DiffView";
-import { collectPreviewViews, DashboardPreview, SegmentedToggle, singleCardPreviewConfig, useHuiCardReady, wrapCardPreviewConfig } from "./DashboardPreview";
+import { collectPreviewViews, DashboardPreview, rememberPreviewMode, SegmentedToggle, singleCardPreviewConfig, storedPreviewMode, useHuiCardReady, wrapCardPreviewConfig } from "./DashboardPreview";
 import { ActionPreview, MesaFold } from "./ActionPreview";
 import { DetailFacts } from "./DetailParts";
 import { approvalListTitle, diffSummary } from "../utils/approval_text";
@@ -44,17 +44,18 @@ export function ApprovalChange({ record }: {
   const diff = record.diff || {};
   const kind = diff.kind || "system_action";
   const huiReady = useHuiCardReady();
-  // Every request opens on the text diff. Drawing the Preview runs the card's
-  // own code in this administrator's session, so it happens only when the
-  // approver asks for it on this request, never from a remembered choice.
-  const [mode, setMode] = useState<"diff" | "preview">("diff");
+  // A request opens on the Preview unless the approver last chose the Diff, which
+  // is remembered for later requests. Drawing the
+  // Preview runs the card's own code in this administrator's session.
+  const [mode, setModeState] = useState<"diff" | "preview">(() => storedPreviewMode());
+  const setMode = (m: "diff" | "preview") => { rememberPreviewMode(m); setModeState(m); };
   // A card op previews Before (the card being removed/replaced) or After (the
   // card being added/that replaced it); a whole-layout write only ever has an
   // After to show (see below). Defaults to whichever side a delete has.
   const showsBeforeFirst = record.tool_name === "delete_dashboard_card" || isRemovePatch(record);
   const [side, setSide] = useState<"before" | "after">(showsBeforeFirst ? "before" : "after");
   useEffect(() => {
-    setMode("diff");
+    setModeState(storedPreviewMode());
     setSide(showsBeforeFirst ? "before" : "after");
   }, [record.id, record.tool_name, showsBeforeFirst]);
 

@@ -5,11 +5,10 @@ import { rememberPreviewMode } from "../components/DashboardPreview";
 import type { ApprovalRecord } from "../types";
 
 /**
- * Every approval review opens on the text diff. A dashboard Preview runs the
- * pending card's code in the administrator's session, so it is drawn only when
- * asked for on that request, never from a choice remembered from another one.
- * The Energy preview stands in for the Lovelace one here: it needs no
- * hui-card, and it shares the same Diff and Preview switch.
+ * An approval review opens on the Preview, so the reviewer sees the card first,
+ * until the Diff is chosen; that choice is remembered for later requests. The
+ * Energy preview stands in for the Lovelace one here: it needs no hui-card, and
+ * it shares the same Diff and Preview switch.
  */
 
 const ROWS = { sources: [{ type: "grid", stat_energy_from: "sensor.grid_in" }] };
@@ -26,18 +25,37 @@ function record(id: string): ApprovalRecord {
 const previewShown = () => document.querySelector(".approval-preview-pane") !== null;
 
 describe("approval review mode", () => {
-  beforeEach(() => rememberPreviewMode("preview"));
+  beforeEach(() => localStorage.clear());
 
-  it("opens on the diff even when Preview was chosen before", () => {
+  it("opens on the Preview when no choice was made", () => {
     render(<ApprovalChange record={record("a")} />);
+    expect(previewShown()).toBe(true);
+  });
+
+  it("opens on the Preview when Preview was chosen before", () => {
+    rememberPreviewMode("preview");
+    render(<ApprovalChange record={record("a")} />);
+    expect(previewShown()).toBe(true);
+  });
+
+  it("remembers a Diff choice for the next request and the next visit", () => {
+    const { rerender, unmount } = render(<ApprovalChange record={record("a")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Diff" }));
+    expect(previewShown()).toBe(false);
+    rerender(<ApprovalChange record={record("b")} />);
+    expect(previewShown()).toBe(false);
+    unmount();
+    render(<ApprovalChange record={record("c")} />);
     expect(previewShown()).toBe(false);
   });
 
-  it("draws the Preview when asked, and the next request opens on the diff again", () => {
+  it("returns to the Preview once it is chosen again", () => {
+    rememberPreviewMode("diff");
     const { rerender } = render(<ApprovalChange record={record("a")} />);
+    expect(previewShown()).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
     expect(previewShown()).toBe(true);
     rerender(<ApprovalChange record={record("b")} />);
-    expect(previewShown()).toBe(false);
+    expect(previewShown()).toBe(true);
   });
 });

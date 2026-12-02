@@ -36,7 +36,7 @@
 更改的显示方式取决于请求做什么：
 
 - 配置和 YAML：{{label:common.before}} 和 {{label:common.after}} 并排显示。在 **{{label:changes.lineViewShort}}** 和 **{{label:changes.codeEditorShort}}** 之间切换，或把两侧上下堆叠。
-- 仪表盘、卡片和能源仪表盘：**{{label:common.diff}}** 或 **{{label:common.preview}}**，后者会绘制结果。每个请求都先显示 **{{label:common.diff}}**。预览会以你的权限运行卡片，因此只对你信任的更改选择它。
+- 仪表盘、卡片和能源仪表盘：**{{label:common.diff}}** 或 **{{label:common.preview}}**。**{{label:common.preview}}** 会以你的权限运行卡片来绘制结果。请求会打开你上次选择的那个，首次为 **{{label:common.preview}}**。
 - 对设备的操作：操作、其目标，以及 MESA 允许、暂缓或阻止的内容。
 - 删除、重命名、辅助元素、集成等系统操作：请求为何需要批准、将发生什么、谁在使用它、哪些 Phoenix 设置提及它。展开 **{{label:approvals.previewAllDetails}}** 查看全部。
 - 对多个实体做同一项注册表更改：每个实体的更改前后，以及 MESA 对它的判断。批准时，Phoenix 会再次检查每个实体，跳过不再通过的实体。
@@ -46,7 +46,7 @@ MESA 检查过的请求会把判断折叠成一行，例如 **MESA: {{label:appr
 
 Phoenix 会先试运行仪表盘更改中的所有新模板。如果某个模板崩溃、运行太久或超出限制，该更改就不会送到你这里。预览从不绘制含 Jinja 模板的卡片，而是以文本显示其配置。
 
-Phoenix 会在此浏览器中记住你选择的是 {{label:changes.codeEditorShort}} 还是 {{label:changes.lineViewShort}}，以及两侧是否上下堆叠。{{label:shell.tabChanges}}使用相同的选择。
+Phoenix 会在此浏览器中记住你的选择：{{label:changes.codeEditorShort}} 还是 {{label:changes.lineViewShort}}，两侧是否上下堆叠，以及 **{{label:common.diff}}** 还是 **{{label:common.preview}}**。{{label:shell.tabChanges}}使用相同的选择。
 
 ## 在请求间切换 {#step}
 
