@@ -1,1 +1,1 @@
-export const JS_BUILD = "2.0.639";
+export const JS_BUILD = "2.0.642";

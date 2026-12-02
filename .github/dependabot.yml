@@ -16,6 +16,14 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+    # These three are pinned to the versions Home Assistant's own manifests require.
+    ignore:
+      - dependency-name: PyTurboJPEG
+        update-types: ["version-update:semver-major"]
+      - dependency-name: pymicro-vad
+        update-types: ["version-update:semver-major"]
+      - dependency-name: pyspeex-noise
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
