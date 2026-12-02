@@ -9,11 +9,25 @@
 
 [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Deutsch](README.de.md) | **Nederlands** | [Polski](README.pl.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md) | [Svenska](README.sv.md) | [Dansk](README.da.md) | [Norsk Bokmål](README.nb.md) | [Suomi](README.fi.md)
 
-Phoenix MCP geeft je AI-agents veilige, beperkte toegang tot Home Assistant via MCP (Model Context Protocol), een open standaard om AI-apps te verbinden met tools en gegevens. Veiligheid is cruciaal bij het gebruik van AI, en Phoenix MCP heeft vele maanden ontwikkeling en beveiligingsbeoordelingen doorlopen. Elke agent heeft een eigen toegangssleutel, beperkt tot alleen de entiteiten en mogelijkheden die je toestaat. Een extra veiligheidslaag ([MESA](https://github.com/leecaochang/mesa-core)) kan voor een gekozen entiteit je bevestiging vereisen of deze helemaal verbieden, ongeacht welke machtigingen een toegangssleutel heeft gekregen.
+![Phoenix MCP aan het werk](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/00-phoenix-at-work.gif)
 
-Phoenix MCP draait volledig binnen Home Assistant, zonder aparte dienst om uit te rollen. Gebruik de apps die je al hebt, zoals Claude Code, Cursor, ChatGPT of Gemini CLI, of chat direct vanuit Home Assistant met de AI-aanbieder van je keuze, in de cloud of lokaal via Ollama.
+Phoenix MCP werkt anders dan andere MCP-servers voor Home Assistant. In plaats van met volledige toegang te beginnen, begint het zonder toegang. Je maakt voor elke taak een toegangssleutel, en die sleutel kan alleen bij de tools en entiteiten die je kiest. Voor een agent ziet een entiteit die hij niet kan bereiken er hetzelfde uit als een entiteit die niet bestaat.
 
-Een begeleide configuratie brengt je binnen enkele minuten van installatie naar een werkende agent, ondersteund door een catalogus van 184 tools voor het lezen, bedienen en schrijven van je configuratie. Phoenix MCP gebruikt een vertrouwde en aanpasbare vensterinterface, waardoor je makkelijk begint. Volledige documentatie is ingebouwd en altijd beschikbaar.
+Een extra beveiligingslaag, [MESA](https://github.com/leecaochang/mesa-core), kan een entiteit alleen met bevestiging toegankelijk maken of volledig afschermen, wat een toegangssleutel ook toestaat. Agenten hebben nooit een langlevend toegangstoken (LLAT) nodig, dat hun volledige toegang tot je account zou geven.
+
+- Wijzigingen kun je vooraf bekijken en goedkeuren, en de meeste kunnen ongedaan worden gemaakt.
+- Ontworpen om het aantal toolaanroepen te beperken, zodat complexe vragen sneller klaar zijn.
+- Beheer ESPHome-, Zigbee-, Matter-, Z-Wave- en Music Assistant-apparaten.
+- Elke bewerking wordt standaard vastgelegd, en de logboeken worden getoond in een gemakkelijk te volgen gespreksformaat.
+- Voeg de API-sleutel van je provider toe en chat met je huis binnen Home Assistant. Geen externe app nodig.
+- Koppel je apps met OAuth-aanmelding of een toegangssleutel. Phoenix toont de exacte installatieopdracht voor Claude Code, Codex, Cursor en andere.
+- Een beslissingsprovider laat een cloud- of lokaal model eenvoudige opdrachten uitvoeren, zodat je hoofd-AI-model minder wordt gebruikt.
+- Sluit aan op de eigen functies van Home Assistant (Spraakagent, AI-taak, Assist-toolprovider en beslissingsprovider), zodat ze het volledige beveiligingsraamwerk van Phoenix krijgen met het model van jouw keuze.
+- Voer met hulp van je AI-model een uitgebreide gezondheidscontrole van Home Assistant uit, en Phoenix helpt je de reparaties zelf of via een agent te beheren.
+
+Phoenix MCP draait volledig binnen Home Assistant, zonder aparte service om te implementeren. Het werkt met 26 API-providers, waaronder lokale servers zoals Ollama, llama.cpp en vLLM, en het paneel is beschikbaar in 16 talen.
+
+Een begeleide installatie brengt je binnen enkele minuten van installatie naar een werkende agent. Daarachter zitten 184 tools om je configuratie te lezen, te bedienen en op te stellen. Het paneel heeft een vertrouwde vensterinterface. De volledige documentatie is ingebouwd.
 
 ## Schermafbeeldingen
 
@@ -29,51 +43,62 @@ In **Goedkeuringen** bekijk je een dashboardkaart voordat die wordt toegevoegd. 
 
 **Agent Chat** is overal in Home Assistant beschikbaar. Hier maakt het een kaart en wacht het op je goedkeuring voordat het iets wijzigt.
 
-![Mijn werkruimte met Agent Chat gekoppeld](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/04-my-workspace.png)
+![De Gezondheidscheck doorzoekt je systeem op problemen en helpt je ze te herstellen](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/04-health.png)
 
-**Mijn werkruimte** bevat de vensters die je het meest gebruikt. Hier staat **Agent Chat** naast **Auditlogboek** en **Wijzigingen**.
-
-## Talen
-
-Het paneel ondersteunt momenteel Engels, Spaans, Frans, Italiaans, Duits, Nederlands, Pools, Russisch, vereenvoudigd Chinees, traditioneel Chinees, Koreaans, Japans, Zweeds, Deens, Noors en Fins. Om de paneeltaal handmatig te wijzigen, open je **Phoenix MCP > Instellingen > Taal** en kies je een taal. Kies **Auto** om weer de taal van je Home Assistant-profiel te volgen.
+**Gezondheid** vraagt je AI-model, lokaal of in de cloud, je installatie te beoordelen en verbeteringen voor te stellen.
 
 ## Documentatie
 
-De handleiding is ingebouwd in het paneel: open het **Phoenix MCP**-paneel en kies **Gids** in het menu **Help**. Hij legt elk venster en elke instelling uit, wat agents kunnen doen, machtigingen, mogelijkheden, MESA en beveiliging. Hij volgt wat je selecteert, en je kunt erin zoeken. De gids is geschreven in het Engels, Vereenvoudigd Chinees en Traditioneel Chinees. In de andere talen is alleen de welkomstpagina vertaald, en de overige pagina's verschijnen in het Engels.
+Een interactieve gids is ingebouwd: open het **Phoenix MCP**-paneel en kies **Gids** in het menu **Help**. Hij legt elk venster en elke instelling, machtigingen, mogelijkheden en beveiliging uit. Terwijl je werkt, volgt de Gids wat je hebt geselecteerd en is hij volledig doorzoekbaar.
 
-Voor het eerst hier? Open na de configuratie hieronder het **Phoenix MCP**-paneel en kies **Een agent instellen**. Een wizard leidt je door het maken van een toegangssleutel, het kiezen van wat die mag doen en het verbinden van Agent Chat of je eigen app.
+<!-- ha-marketplace:exclude-start -->
 
 ## Vereisten
 
 - Home Assistant 2026.7.0 of nieuwer.
-- Eén Phoenix MCP-instantie per Home Assistant. Home Assistant installeert de afhankelijkheden `Babel>=2.18.0`, `jsonschema>=4.26.0` en `maxminddb==3.3.0` voor je. Bij een Home Assistant Core-installatie installeert het ook de vereisten van de integraties waarna Phoenix MCP start, zoals ZHA, Bluetooth en ESPHome, ook als je ze niet gebruikt.
 
-## Installeren via de Marktplaats
+## Installatie
 
-Op Home Assistant 2026.11 of nieuwer:
-
-1. Ga naar **Instellingen > Marktplaats**, kies **Bladeren** en zoek naar `Phoenix MCP`.
-2. Open Phoenix MCP en kies **Installeren**. Herstart Home Assistant alleen als daarom wordt gevraagd.
-
-Als je upgradet vanaf HACS, verhuist Phoenix MCP vanzelf naar de Marktplaats.
-
-## Installeren via HACS
-
-Op Home Assistant 2026.10 of ouder:
-
-1. Open HACS en zoek naar `Phoenix MCP`.
-2. Open Phoenix MCP, download het en herstart Home Assistant.
-
-In beide gevallen opent deze knop Phoenix MCP in jouw Home Assistant:
+Selecteer deze knop om Phoenix MCP te openen in je Home Assistant:
 
 [![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
 
-Liever handmatig installeren? Kopieer de map `custom_components/phoenix_mcp` naar de Home Assistant-configuratiemap onder `custom_components/phoenix_mcp` en herstart.
+Of installeer het zelf.
 
-## Instellen
+**Home Assistant 2026.11 of nieuwer**
 
-Ga naar **Instellingen > Apparaten en services > Integratie toevoegen** en zoek naar **Phoenix MCP**. Rond de configuratie in één stap af, open vervolgens het **Phoenix MCP**-paneel in de zijbalk en kies **Een agent instellen**.
+1. Ga naar **Instellingen > Marktplaats**, selecteer **Bladeren** en zoek naar `Phoenix MCP`.
+2. Open Phoenix MCP en selecteer **Installeren**. Herstart Home Assistant alleen als daarom wordt gevraagd.
+
+**Home Assistant 2026.7 tot 2026.10**
+
+1. Open HACS en zoek naar `Phoenix MCP`.
+2. Open Phoenix MCP en selecteer **Downloaden**.
+3. Herstart Home Assistant.
+
+**Handmatig installeren**
+
+1. Kopieer de map `custom_components/phoenix_mcp` naar de map `custom_components` van je Home Assistant-configuratiemap.
+2. Herstart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
+
+## Aan de slag
+
+Selecteer na de installatie deze knop om Phoenix MCP aan Home Assistant toe te voegen:
+
+[![Add Phoenix MCP to your Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=phoenix_mcp)
+
+Of ga naar **Instellingen > Apparaten en services > Integratie toevoegen** en zoek naar **Phoenix MCP**. Rond de configuratie in één stap af, open vervolgens het **Phoenix MCP**-paneel in de zijbalk en kies **Een agent instellen**. Een wizard begeleidt je bij het maken van een toegangssleutel, het kiezen van wat die mag doen en het koppelen van Agent Chat of een externe app.
 
 ## Problemen en feedback
 
 Meld problemen op [github.com/leecaochang/Phoenix-MCP/issues](https://github.com/leecaochang/Phoenix-MCP/issues).
+
+<!-- ha-marketplace:exclude-start -->
+## Mededeling over toekomstige ondersteuning
+
+Phoenix MCP v2.3.0 is de laatste versie die Home Assistant 2026.7 tot 2026.10 ondersteunt. De volgende versie van Phoenix vereist Home Assistant 2026.11.0 of nieuwer.
+
+- **Op Home Assistant 2026.11 of nieuwer:** je hoeft niets te doen.
+- **Op Home Assistant 2026.7 tot 2026.10:** je kunt 2.3.x blijven gebruiken, maar om updates en beveiligingsfixes voor Phoenix MCP te blijven ontvangen, werk je Home Assistant bij naar 2026.11 of nieuwer.
+<!-- ha-marketplace:exclude-end -->

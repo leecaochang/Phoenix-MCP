@@ -9,11 +9,25 @@
 
 [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Deutsch](README.de.md) | [Nederlands](README.nl.md) | **Polski** | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md) | [Svenska](README.sv.md) | [Dansk](README.da.md) | [Norsk Bokmål](README.nb.md) | [Suomi](README.fi.md)
 
-Phoenix MCP daje Twoim agentom AI bezpieczny, ograniczony dostęp do Home Assistant przez MCP (Model Context Protocol), otwarty standard łączenia aplikacji AI z narzędziami i danymi. Bezpieczeństwo jest kluczowe podczas korzystania z AI, a Phoenix MCP ma za sobą wiele miesięcy rozwoju i przeglądy bezpieczeństwa. Każdy agent ma własny klucz dostępu, ograniczony tylko do encji i możliwości, na które zezwolisz. Dodatkowa warstwa bezpieczeństwa ([MESA](https://github.com/leecaochang/mesa-core)) może wymagać Twojego potwierdzenia dla wybranej encji lub całkowicie ją zablokować, niezależnie od uprawnień przyznanych kluczowi dostępu.
+![Phoenix MCP w działaniu](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/00-phoenix-at-work.gif)
 
-Phoenix MCP działa w całości wewnątrz Home Assistant, bez osobnej usługi do wdrażania. Używaj aplikacji, które już masz, takich jak Claude Code, Cursor, ChatGPT lub Gemini CLI, albo rozmawiaj bezpośrednio w Home Assistant z wybranym dostawcą AI, w chmurze lub lokalnie przez Ollama.
+Phoenix MCP działa inaczej niż inne serwery MCP dla Home Assistant. Zamiast zaczynać z pełnym dostępem, zaczyna bez żadnego. Dla każdego zadania tworzysz klucz dostępu, a klucz może sięgać tylko po narzędzia i encje, które wybierzesz. Dla agenta encja, do której nie ma dostępu, wygląda tak samo jak encja, która nie istnieje.
 
-Konfiguracja z przewodnikiem prowadzi od instalacji do działającego agenta w kilka minut, a wspiera ją katalog 184 narzędzi do odczytu, sterowania i tworzenia konfiguracji. Phoenix MCP ma znajomy i konfigurowalny interfejs okienkowy, który ułatwia start. Pełna dokumentacja jest wbudowana i zawsze dostępna.
+Dodatkowa warstwa bezpieczeństwa, [MESA](https://github.com/leecaochang/mesa-core), może sprawić, że encja będzie wymagać potwierdzenia lub będzie całkowicie niedostępna, niezależnie od tego, na co pozwala klucz dostępu. Agenci nigdy nie potrzebują długoterminowego tokena dostępu (LLAT), który dałby im pełny dostęp do Twojego konta.
+
+- Zmiany można najpierw obejrzeć w podglądzie i zatwierdzić, a większość z nich da się cofnąć.
+- Zaprojektowany tak, by ograniczać liczbę wywołań narzędzi, dzięki czemu złożone zapytania kończą się szybciej.
+- Zarządzaj urządzeniami ESPHome, Zigbee, Matter, Z-Wave i Music Assistant.
+- Każda operacja jest domyślnie rejestrowana, a dzienniki są przedstawiane w łatwym do śledzenia formacie rozmowy.
+- Dodaj klucz API swojego dostawcy i rozmawiaj ze swoim domem w Home Assistant. Nie potrzeba zewnętrznej aplikacji.
+- Połącz swoje aplikacje przez logowanie OAuth lub klucz dostępu. Phoenix pokazuje dokładne polecenie konfiguracji dla Claude Code, Codex, Cursor i innych.
+- Dostawca decyzji pozwala modelowi chmurowemu lub lokalnemu wykonywać proste polecenia, więc Twój główny model AI jest używany rzadziej.
+- Zintegruj się z własnymi funkcjami Home Assistant (Agent głosowy, Zadanie AI, Dostawca narzędzi Assist i dostawca decyzji), aby korzystały z pełnych zabezpieczeń Phoenix z wybranym przez Ciebie modelem.
+- Przeprowadź kompleksowy audyt stanu Home Assistant z pomocą swojego modelu AI, a Phoenix poprowadzi Cię przez naprawy, które wykonasz samodzielnie lub za pośrednictwem agenta.
+
+Phoenix MCP działa w całości wewnątrz Home Assistant, bez osobnej usługi do wdrożenia. Współpracuje z 26 dostawcami API, w tym z lokalnymi serwerami, takimi jak Ollama, llama.cpp i vLLM, a panel jest dostępny w 16 językach.
+
+Kreator konfiguracji prowadzi od instalacji do działającego agenta w ciągu kilku minut. Za nim stoją 184 narzędzia do odczytu, sterowania i tworzenia Twojej konfiguracji. Panel ma znajomy interfejs okienkowy. Pełna dokumentacja jest wbudowana.
 
 ## Zrzuty ekranu
 
@@ -29,51 +43,62 @@ W oknie **Zatwierdzenia** oglądasz podgląd karty panelu, zanim zostanie dodana
 
 **Agent Chat** jest dostępny wszędzie w Home Assistant. Tutaj tworzy kartę, a potem czeka na Twoje zatwierdzenie, zanim cokolwiek zmieni.
 
-![Mój obszar roboczy z zadokowanym Agent Chat](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/04-my-workspace.png)
+![Przegląd stanu skanuje Twój system w poszukiwaniu problemów i pomaga je naprawić](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/04-health.png)
 
-**Mój obszar roboczy** zbiera okna, których używasz najczęściej. Tutaj **Agent Chat** znajduje się obok okien **Dziennik audytu** i **Zmiany**.
-
-## Języki
-
-Panel obsługuje obecnie angielski, hiszpański, francuski, włoski, niemiecki, niderlandzki, polski, rosyjski, chiński uproszczony, chiński tradycyjny, koreański, japoński, szwedzki, duński, norweski i fiński. Aby ręcznie zmienić język panelu, otwórz **Phoenix MCP > Ustawienia > Język** i wybierz język. Wybierz **Auto**, aby ponownie podążać za językiem Twojego profilu Home Assistant.
+**Przegląd stanu** prosi Twój model AI, lokalny lub w chmurze, o ocenę Twojej instalacji i zasugerowanie ulepszeń.
 
 ## Dokumentacja
 
-Podręcznik jest wbudowany w panel: otwórz panel **Phoenix MCP** i wybierz **Przewodnik** z menu **Pomoc**. Wyjaśnia każde okno i ustawienie, to, co mogą robić agenci, uprawnienia, możliwości, MESA i bezpieczeństwo. Podąża za tym, co wybierasz, i można go przeszukiwać. Przewodnik jest napisany po angielsku, chińsku uproszczonym i chińsku tradycyjnym. W pozostałych językach przetłumaczona jest tylko jego strona powitalna, a pozostałe strony wyświetlają się po angielsku.
+Wbudowany jest interaktywny przewodnik: otwórz panel **Phoenix MCP** i wybierz **Przewodnik** z menu **Pomoc**. Wyjaśnia każde okno i ustawienie, uprawnienia, możliwości oraz bezpieczeństwo. Podczas pracy Przewodnik podąża za tym, co wybierzesz, i można w nim wyszukiwać w całej treści.
 
-Pierwszy raz tutaj? Po konfiguracji opisanej poniżej otwórz panel **Phoenix MCP** i wybierz **Skonfiguruj agenta**. Kreator przeprowadzi Cię przez utworzenie klucza dostępu, wybór tego, co może robić, i połączenie Agent Chat lub Twojej własnej aplikacji.
+<!-- ha-marketplace:exclude-start -->
 
 ## Wymagania
 
 - Home Assistant 2026.7.0 lub nowszy.
-- Jedna instancja Phoenix MCP na Home Assistant. Home Assistant sam zainstaluje zależności `Babel>=2.18.0`, `jsonschema>=4.26.0` i `maxminddb==3.3.0`. W instalacji Home Assistant Core instaluje też wymagania integracji, po których uruchamia się Phoenix MCP, takich jak ZHA, Bluetooth i ESPHome, nawet jeśli z nich nie korzystasz.
 
-## Instalacja z katalogu społeczności
+## Instalacja
 
-W Home Assistant 2026.11 lub nowszym:
+Wybierz ten przycisk, aby otworzyć Phoenix MCP w Twoim Home Assistant:
+
+[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
+
+Albo zainstaluj go samodzielnie.
+
+**Home Assistant 2026.11 lub nowszy**
 
 1. Przejdź do **Ustawienia > Katalog społeczności**, wybierz **Przeglądaj** i wyszukaj `Phoenix MCP`.
 2. Otwórz Phoenix MCP i wybierz **Zainstaluj**. Uruchom ponownie Home Assistant tylko wtedy, gdy o to poprosi.
 
-Po aktualizacji z HACS Phoenix MCP sam przejdzie do katalogu społeczności.
-
-## Instalacja przez HACS
-
-W Home Assistant 2026.10 lub starszym:
+**Home Assistant od 2026.7 do 2026.10**
 
 1. Otwórz HACS i wyszukaj `Phoenix MCP`.
-2. Otwórz Phoenix MCP, pobierz je i uruchom ponownie Home Assistant.
+2. Otwórz Phoenix MCP i wybierz **Pobierz**.
+3. Uruchom ponownie Home Assistant.
 
-W obu przypadkach ten przycisk otwiera Phoenix MCP w Twoim Home Assistant:
+**Instalacja ręczna**
 
-[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
+1. Skopiuj folder `custom_components/phoenix_mcp` do folderu `custom_components` w katalogu konfiguracji Home Assistant.
+2. Uruchom ponownie Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 
-Wolisz zainstalować ręcznie? Skopiuj folder `custom_components/phoenix_mcp` do katalogu konfiguracji Home Assistant w `custom_components/phoenix_mcp`, a następnie uruchom ponownie.
+## Pierwsze kroki
 
-## Konfiguracja
+Po instalacji wybierz ten przycisk, aby dodać Phoenix MCP do Home Assistant:
 
-Przejdź do **Ustawienia > Urządzenia i usługi > Dodaj integrację** i wyszukaj **Phoenix MCP**. Zakończ jednoetapową konfigurację, a następnie otwórz panel **Phoenix MCP** na pasku bocznym i wybierz **Skonfiguruj agenta**.
+[![Add Phoenix MCP to your Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=phoenix_mcp)
+
+Albo przejdź do **Ustawienia > Urządzenia i usługi > Dodaj integrację** i wyszukaj **Phoenix MCP**. Zakończ jednoetapową konfigurację, a następnie otwórz panel **Phoenix MCP** na pasku bocznym i wybierz **Skonfiguruj agenta**. Kreator przeprowadzi Cię przez utworzenie klucza dostępu, wybór tego, co może robić, i połączenie Agent Chat lub zewnętrznej aplikacji.
 
 ## Problemy i opinie
 
 Zgłaszaj problemy na [github.com/leecaochang/Phoenix-MCP/issues](https://github.com/leecaochang/Phoenix-MCP/issues).
+
+<!-- ha-marketplace:exclude-start -->
+## Informacja o przyszłym wsparciu
+
+Phoenix MCP v2.3.0 to ostatnia wersja obsługująca Home Assistant od 2026.7 do 2026.10. Następna wersja Phoenix będzie wymagać Home Assistant 2026.11.0 lub nowszego.
+
+- **W Home Assistant 2026.11 lub nowszym:** nie musisz nic robić.
+- **W Home Assistant od 2026.7 do 2026.10:** możesz nadal używać wersji 2.3.x, ale aby dalej otrzymywać aktualizacje i poprawki bezpieczeństwa Phoenix MCP, zaktualizuj Home Assistant do wersji 2026.11 lub nowszej.
+<!-- ha-marketplace:exclude-end -->

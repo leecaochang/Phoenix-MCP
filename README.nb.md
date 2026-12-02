@@ -9,11 +9,25 @@
 
 [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Deutsch](README.de.md) | [Nederlands](README.nl.md) | [Polski](README.pl.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md) | [Svenska](README.sv.md) | [Dansk](README.da.md) | **Norsk Bokmål** | [Suomi](README.fi.md)
 
-Phoenix MCP gir AI-agentene dine sikker, begrenset tilgang til Home Assistant gjennom MCP (Model Context Protocol), en åpen standard for å koble AI-apper til verktøy og data. Sikkerhet er avgjørende når du bruker AI, og Phoenix MCP har gjennomgått mange måneder med utvikling og sikkerhetsgjennomganger. Hver agent har sin egen tilgangsnøkkel, begrenset til bare de entitetene og kapabilitetene du tillater. Et ekstra sikkerhetslag ([MESA](https://github.com/leecaochang/mesa-core)) kan kreve bekreftelsen din for en valgt entitet eller gjøre den helt forbudt, uansett hvilke tillatelser en tilgangsnøkkel har fått.
+![Phoenix MCP i arbeid](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/00-phoenix-at-work.gif)
 
-Phoenix MCP kjører helt inne i Home Assistant, uten noen separat tjeneste å distribuere. Bruk appene du allerede har, som Claude Code, Cursor, ChatGPT eller Gemini CLI, eller chat direkte i Home Assistant med AI-leverandøren du velger, i skyen eller lokalt via Ollama.
+Phoenix MCP fungerer annerledes enn andre MCP-servere for Home Assistant. I stedet for å starte med full tilgang starter det helt uten. Du oppretter en tilgangsnøkkel for hver oppgave, og nøkkelen kan bare nå verktøyene og entitetene du velger. For en agent ser en entitet den ikke kommer til, lik ut som en som ikke finnes.
 
-Et veiledet oppsett tar deg fra installasjon til en fungerende agent på få minutter, støttet av en katalog med 184 verktøy for å lese, styre og redigere konfigurasjonen din. Phoenix MCP bruker et kjent og tilpassbart vindusbasert grensesnitt som gjør det enkelt å komme i gang. Full dokumentasjon er innebygd og alltid tilgjengelig.
+Et ekstra sikkerhetslag, [MESA](https://github.com/leecaochang/mesa-core), kan gjøre en entitet bekreftelseskrevende eller helt forbudt, uansett hva en tilgangsnøkkel tillater. Agenter trenger aldri et langtidstoken (LLAT), som ville gitt dem full tilgang til kontoen din.
+
+- Endringer kan forhåndsvises og godkjennes først, og de fleste kan angres.
+- Utformet for å minimere verktøykall, slik at komplekse spørringer blir ferdige raskere.
+- Administrer ESPHome-, Zigbee-, Matter-, Z-Wave- og Music Assistant-enheter.
+- Hver handling logges som standard, og loggene vises i et lettfattelig samtaleformat.
+- Legg til leverandørens API-nøkkel og chat med hjemmet ditt i Home Assistant. Ingen ekstern app nødvendig.
+- Koble til appene dine med OAuth-pålogging eller en tilgangsnøkkel. Phoenix viser den nøyaktige oppsettskommandoen for Claude Code, Codex, Cursor og andre.
+- En beslutningsleverandør lar en sky- eller lokal modell utføre enkle kommandoer, slik at den viktigste AI-modellen din brukes mindre.
+- Koble til de innebygde funksjonene i Home Assistant (Taleagent, AI-oppgave, Assist-verktøyleverandør og beslutningsleverandør), slik at de får Phoenix sitt fulle sikkerhetsrammeverk med modellen du velger.
+- Gjennomfør en omfattende helsesjekk av Home Assistant med hjelp fra AI-modellen din, og Phoenix veileder deg i å håndtere reparasjonene selv eller via en agent.
+
+Phoenix MCP kjører helt inne i Home Assistant, uten en egen tjeneste å distribuere. Det fungerer med 26 API-leverandører, inkludert lokale servere som Ollama, llama.cpp og vLLM, og panelet er tilgjengelig på 16 språk.
+
+Et veiledet oppsett tar deg fra installasjon til en fungerende agent på få minutter. Bak det ligger 184 verktøy for å lese, styre og opprette konfigurasjonen din. Panelet bruker et kjent vindusbasert grensesnitt. Full dokumentasjon er innebygd.
 
 ## Skjermbilder
 
@@ -29,51 +43,62 @@ I **Godkjenninger** forhåndsviser du et dashbordkort før det legges til. Her b
 
 **Agent Chat** er tilgjengelig overalt i Home Assistant. Her lager den et kort og venter deretter på godkjenningen din før noe endres.
 
-![Mitt arbeidsområde med Agent Chat forankret](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/04-my-workspace.png)
+![Helsesjekken søker gjennom systemet ditt etter problemer og hjelper deg med å utbedre dem](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/04-health.png)
 
-**Mitt arbeidsområde** samler vinduene du bruker mest. Her står **Agent Chat** ved siden av **Revisjonslogg** og **Endringer**.
-
-## Språk
-
-Panelet støtter for tiden engelsk, spansk, fransk, italiensk, tysk, nederlandsk, polsk, russisk, forenklet kinesisk, tradisjonell kinesisk, koreansk, japansk, svensk, dansk, norsk og finsk. For å endre panelets språk manuelt, åpne **Phoenix MCP > Innstillinger > Språk** og velg et språk. Velg **Auto** for å følge språket i Home Assistant-profilen din igjen.
+**Helsesjekk** ber AI-modellen din, lokal eller i skyen, om å gjennomgå installasjonen din og foreslå forbedringer.
 
 ## Dokumentasjon
 
-Håndboken er innebygd i panelet: åpne panelet **Phoenix MCP** og velg **Veiledning** fra menyen **Hjelp**. Den forklarer hvert vindu og hver innstilling, hva agenter kan gjøre, tillatelser, kapabiliteter, MESA og sikkerhet. Den følger det du velger, og du kan søke i den. Veiledningen er skrevet på engelsk, forenklet kinesisk og tradisjonell kinesisk. På de andre språkene er bare velkomstsiden oversatt, og de andre sidene vises på engelsk.
+En interaktiv veiledning er innebygd: åpne panelet **Phoenix MCP** og velg **Veiledning** i menyen **Hjelp**. Den forklarer hvert vindu og hver innstilling, tillatelser, funksjoner og sikkerhet. Mens du jobber, følger veiledningen det du har valgt, og den kan søkes i.
 
-Første gang her? Etter oppsettet nedenfor åpner du panelet **Phoenix MCP** og velger **Sett opp en agent**. En veiviser tar deg gjennom å opprette en tilgangsnøkkel, velge hva den kan gjøre, og koble til Agent Chat eller din egen app.
+<!-- ha-marketplace:exclude-start -->
 
 ## Krav
 
 - Home Assistant 2026.7.0 eller nyere.
-- Én Phoenix MCP-forekomst per Home Assistant. Home Assistant installerer avhengighetene `Babel>=2.18.0`, `jsonschema>=4.26.0` og `maxminddb==3.3.0` for deg. På en Home Assistant Core-installasjon installerer den også kravene til integrasjonene som Phoenix MCP starter etter, for eksempel ZHA, Bluetooth og ESPHome, selv om du ikke bruker dem.
 
-## Installer fra Markedsplassen
+## Installasjon
 
-På Home Assistant 2026.11 eller nyere:
+Velg denne knappen for å åpne Phoenix MCP i din Home Assistant:
+
+[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
+
+Eller installer det selv.
+
+**Home Assistant 2026.11 eller nyere**
 
 1. Gå til **Innstillinger > Markedsplassen**, velg **Bla gjennom**, og søk etter `Phoenix MCP`.
 2. Åpne Phoenix MCP og velg **Installer**. Start Home Assistant på nytt bare hvis det ber deg om det.
 
-Hvis du oppgraderer fra HACS, flytter Phoenix MCP seg selv til Markedsplassen.
-
-## Installer via HACS
-
-På Home Assistant 2026.10 eller eldre:
+**Home Assistant 2026.7 til 2026.10**
 
 1. Åpne HACS og søk etter `Phoenix MCP`.
-2. Åpne Phoenix MCP, last det ned og start Home Assistant på nytt.
+2. Åpne Phoenix MCP og velg **Last ned**.
+3. Start Home Assistant på nytt.
 
-Uansett hvilken du bruker, åpner denne knappen Phoenix MCP i din Home Assistant:
+**Manuell installasjon**
 
-[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
+1. Kopier mappen `custom_components/phoenix_mcp` til mappen `custom_components` i konfigurasjonsmappen til Home Assistant.
+2. Start Home Assistant på nytt.
+<!-- ha-marketplace:exclude-end -->
 
-Vil du heller installere manuelt? Kopier mappen `custom_components/phoenix_mcp` til Home Assistant-konfigurasjonsmappen din under `custom_components/phoenix_mcp`, og start deretter på nytt.
+## Kom i gang
 
-## Sett opp
+Etter installasjonen velger du denne knappen for å legge til Phoenix MCP i Home Assistant:
 
-Gå til **Innstillinger > Enheter og tjenester > Legg til integrasjon** og søk etter **Phoenix MCP**. Fullfør oppsettet med ett trinn, åpne deretter panelet **Phoenix MCP** i sidepanelet og velg **Sett opp en agent**.
+[![Add Phoenix MCP to your Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=phoenix_mcp)
+
+Eller gå til **Innstillinger > Enheter og tjenester > Legg til integrasjon** og søk etter **Phoenix MCP**. Fullfør oppsettet med ett trinn, åpne deretter panelet **Phoenix MCP** i sidepanelet og velg **Sett opp en agent**. En veiviser leder deg gjennom å opprette en tilgangsnøkkel, velge hva den kan gjøre og koble til Agent Chat eller en ekstern app.
 
 ## Problemer og tilbakemelding
 
 Rapporter problemer på [github.com/leecaochang/Phoenix-MCP/issues](https://github.com/leecaochang/Phoenix-MCP/issues).
+
+<!-- ha-marketplace:exclude-start -->
+## Varsel om fremtidig støtte
+
+Phoenix MCP v2.3.0 er den siste versjonen som støtter Home Assistant 2026.7 til 2026.10. Neste versjon av Phoenix krever Home Assistant 2026.11.0 eller nyere.
+
+- **På Home Assistant 2026.11 eller nyere:** du trenger ikke å gjøre noe.
+- **På Home Assistant 2026.7 til 2026.10:** du kan fortsette å kjøre 2.3.x, men for å fortsette å få oppdateringer og sikkerhetsrettinger for Phoenix MCP bør du oppdatere Home Assistant til 2026.11 eller nyere.
+<!-- ha-marketplace:exclude-end -->

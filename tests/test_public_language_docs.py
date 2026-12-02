@@ -77,10 +77,10 @@ def test_readme_editions_and_switchers_match_shipped_catalogs() -> None:
         assert stamper.language_link_problems(path, text) == []
 
 
-def test_english_public_docs_list_every_shipped_language() -> None:
-    names = _documented_names()
+def test_english_public_docs_state_the_shipped_language_count() -> None:
+    count = len(_shipped_codes())
     readme = (REPO / "README.md").read_text(encoding="utf-8")
     install = (REPO / "frontend_src" / "guide" / "topics" / "en" / "topic.install.md").read_text(encoding="utf-8")
 
-    assert f"The panel currently supports {names}." in readme
-    assert f"The panel supports {len(_shipped_codes())} languages" in install
+    assert f"the panel is available in {count} languages" in readme
+    assert f"The panel supports {count} languages" in install

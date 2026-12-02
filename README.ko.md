@@ -9,11 +9,25 @@
 
 [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Deutsch](README.de.md) | [Nederlands](README.nl.md) | [Polski](README.pl.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | **한국어** | [Русский](README.ru.md) | [Svenska](README.sv.md) | [Dansk](README.da.md) | [Norsk Bokmål](README.nb.md) | [Suomi](README.fi.md)
 
-Phoenix MCP는 AI 앱을 도구 및 데이터에 연결하는 개방형 표준인 MCP(Model Context Protocol)를 통해 AI 에이전트에 안전하고 제한된 Home Assistant 접근을 제공합니다. AI를 사용할 때 보안과 안전은 매우 중요하며, Phoenix MCP는 수개월에 걸친 개발과 보안 검토를 거쳤습니다. 각 에이전트는 고유한 액세스 키를 가지며, 허용한 엔티티와 기능으로만 제한됩니다. 추가 안전 계층([MESA](https://github.com/leecaochang/mesa-core))은 액세스 키에 부여된 권한과 관계없이 선택한 엔티티를 확인 전용 또는 접근 금지로 만들 수 있습니다.
+![작동 중인 Phoenix MCP](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/00-phoenix-at-work.gif)
 
-Phoenix MCP는 Home Assistant 내부에서만 실행되므로 별도의 서비스를 배포할 필요가 없습니다. Claude Code, Cursor, ChatGPT, Gemini CLI 등 이미 사용 중인 앱을 쓰거나, 원하는 AI 제공자를 선택해 Home Assistant 안에서 바로 채팅할 수 있습니다. 제공자는 클라우드든 Ollama를 통한 로컬이든 상관없습니다.
+Phoenix MCP는 Home Assistant용 다른 MCP 서버와 다르게 작동합니다. 전체 액세스로 시작하는 대신 액세스 권한 없이 시작합니다. 작업마다 액세스 키를 만들면 그 키는 선택한 도구와 엔티티에만 접근할 수 있습니다. 에이전트에게는 접근할 수 없는 엔티티가 존재하지 않는 엔티티와 똑같이 보입니다.
 
-안내에 따른 설정으로 설치부터 작동하는 에이전트까지 몇 분 만에 끝낼 수 있으며, 구성을 읽고 제어하고 작성할 수 있는 184개 도구 카탈로그가 뒷받침합니다. Phoenix MCP는 익숙하고 사용자 지정이 가능한 창 기반 인터페이스를 사용하므로 쉽게 시작할 수 있습니다. 전체 문서가 내장되어 있어 언제든지 볼 수 있습니다.
+추가 안전 계층인 [MESA](https://github.com/leecaochang/mesa-core)는 액세스 키가 무엇을 허용하든 상관없이 엔티티를 확인 필수로 만들거나 접근 불가로 만들 수 있습니다. 에이전트는 장기 액세스 토큰(LLAT)이 필요하지 않습니다. LLAT을 주면 계정에 대한 전체 액세스 권한을 주게 되기 때문입니다.
+
+- 변경 사항을 먼저 미리 보고 승인할 수 있으며, 대부분 되돌릴 수 있습니다.
+- 도구 호출을 최소화하도록 설계되어 복잡한 쿼리도 더 빠르게 끝납니다.
+- ESPHome, Zigbee, Matter, Z-Wave, Music Assistant 기기를 관리합니다.
+- 모든 작업이 기본적으로 기록되며, 로그는 따라가기 쉬운 대화 형식으로 표시됩니다.
+- 제공업체의 API 키를 추가하고 Home Assistant 안에서 집과 대화하세요. 외부 앱은 필요하지 않습니다.
+- OAuth 로그인 또는 액세스 키로 앱을 연결하세요. Phoenix가 Claude Code, Codex, Cursor 등에 맞는 정확한 설정 명령을 보여 줍니다.
+- 결정 제공업체를 사용하면 클라우드 또는 로컬 모델이 간단한 명령을 실행하므로 주 AI 모델을 덜 사용합니다.
+- Home Assistant 자체의 음성 에이전트, AI 작업, Assist 도구 제공업체, 결정 제공업체 기능과 연동하여 원하는 모델로 Phoenix의 전체 보안 프레임워크를 활용하세요.
+- AI 모델의 도움으로 Home Assistant 상태를 종합적으로 점검하면, Phoenix가 직접 또는 에이전트를 통해 수리를 관리하도록 안내합니다.
+
+Phoenix MCP는 Home Assistant 안에서 완전히 실행되며 배포할 별도 서비스가 없습니다. 26개의 API 제공업체를 지원하며, Ollama, llama.cpp, vLLM 같은 로컬 서버도 포함됩니다. 패널은 16개 언어로 제공됩니다.
+
+안내형 설정으로 설치부터 작동하는 에이전트까지 몇 분 안에 갈 수 있습니다. 그 뒤에는 구성을 읽고, 제어하고, 작성하는 184개의 도구가 있습니다. 패널은 익숙한 창 방식 인터페이스를 사용합니다. 전체 문서가 내장되어 있습니다.
 
 ## 스크린샷
 
@@ -29,51 +43,62 @@ Phoenix MCP는 Home Assistant 내부에서만 실행되므로 별도의 서비�
 
 **Agent Chat**은 Home Assistant 어디에서나 사용할 수 있습니다. 여기서는 카드를 만든 다음 변경하기 전에 승인을 기다립니다.
 
-![Agent Chat이 도킹된 내 작업 공간](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/04-my-workspace.png)
+![상태 점검은 시스템의 문제를 검사하고 수리를 도와줍니다](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/04-health.png)
 
-**내 작업 공간**에는 가장 자주 쓰는 창을 모아 둡니다. 여기서는 **Agent Chat**이 **감사 로그** 및 **변경 내역** 옆에 있습니다.
-
-## 언어
-
-패널은 현재 영어, 스페인어, 프랑스어, 이탈리아어, 독일어, 네덜란드어, 폴란드어, 러시아어, 중국어 간체, 중국어 번체, 한국어, 일본어, 스웨덴어, 덴마크어, 노르웨이어, 핀란드어를 지원합니다. 패널 언어를 수동으로 변경하려면 **Phoenix MCP > 설정 > 언어**를 열고 언어를 선택하세요. **자동**을 선택하면 다시 Home Assistant 프로필 언어를 따릅니다.
+**상태 점검**은 로컬 또는 클라우드 AI 모델에 설치 내용을 검토하고 개선 사항을 제안하도록 요청합니다.
 
 ## 문서
 
-매뉴얼은 패널에 내장되어 있습니다. **Phoenix MCP** 패널을 열고 **도움말** 메뉴에서 **가이드**를 선택하세요. 모든 창과 설정, 에이전트가 할 수 있는 일, 권한, 기능, MESA, 보안을 설명합니다. 선택한 항목을 따라가며, 검색할 수도 있습니다. 가이드는 영어, 중국어 간체, 중국어 번체로 작성되어 있습니다. 다른 언어에서는 환영 페이지만 번역되어 있으며, 나머지 페이지는 영어로 표시됩니다.
+대화형 가이드가 내장되어 있습니다. **Phoenix MCP** 패널을 열고 **도움말** 메뉴에서 **가이드**를 선택하세요. 모든 창과 설정, 권한, 기능, 보안을 설명합니다. 작업하는 동안 가이드가 선택한 항목을 따라가며 전체 검색도 가능합니다.
 
-처음이신가요? 아래 설정을 마친 후 **Phoenix MCP** 패널을 열고 **에이전트 설정**을 선택하세요. 마법사가 액세스 키 만들기, 키가 할 수 있는 일 선택, Agent Chat 또는 자신의 앱 연결을 안내합니다.
+<!-- ha-marketplace:exclude-start -->
 
 ## 요구 사항
 
 - Home Assistant 2026.7.0 이상.
-- Home Assistant마다 Phoenix MCP 인스턴스 하나만 설정할 수 있습니다. Home Assistant가 의존성 `Babel>=2.18.0`, `jsonschema>=4.26.0` 및 `maxminddb==3.3.0`을 자동으로 설치합니다. Home Assistant Core 설치에서는 Phoenix MCP보다 먼저 시작하는 통합(ZHA, Bluetooth, ESPHome 등)의 요구 사항도 사용하지 않더라도 설치합니다.
 
-## 마켓플레이스에서 설치
+## 설치
 
-Home Assistant 2026.11 이상:
+이 버튼을 선택하면 내 Home Assistant에서 Phoenix MCP가 열립니다:
+
+[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
+
+또는 직접 설치하세요.
+
+**Home Assistant 2026.11 이상**
 
 1. **설정 > 마켓플레이스**로 이동하여 **둘러보기**를 선택하고 `Phoenix MCP`를 검색합니다.
 2. Phoenix MCP를 열고 **설치**를 선택합니다. Home Assistant를 다시 시작하라는 요청이 있을 때만 다시 시작하세요.
 
-HACS에서 업그레이드하면 Phoenix MCP는 자동으로 마켓플레이스로 옮겨집니다.
-
-## HACS를 통한 설치
-
-Home Assistant 2026.10 이하:
+**Home Assistant 2026.7부터 2026.10까지**
 
 1. HACS를 열고 `Phoenix MCP`를 검색합니다.
-2. Phoenix MCP를 열어 다운로드한 후 Home Assistant를 재시작하세요.
+2. Phoenix MCP를 열고 **다운로드**를 선택합니다.
+3. Home Assistant를 다시 시작합니다.
 
-어느 쪽이든 이 버튼을 누르면 내 Home Assistant에서 Phoenix MCP가 열립니다:
+**수동 설치**
 
-[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
+1. `custom_components/phoenix_mcp` 폴더를 Home Assistant 설정 디렉터리의 `custom_components` 폴더에 복사합니다.
+2. Home Assistant를 다시 시작합니다.
+<!-- ha-marketplace:exclude-end -->
 
-수동으로 설치하고 싶으신가요? `custom_components/phoenix_mcp` 폴더를 Home Assistant 설정 디렉터리의 `custom_components/phoenix_mcp` 아래에 복사한 후 재시작하세요.
+## 시작하기
 
-## 설정
+설치 후 이 버튼을 선택하여 Phoenix MCP를 Home Assistant에 추가하세요:
 
-**설정 > 기기 및 서비스 > 통합 구성 요소 추가**로 이동하여 **Phoenix MCP**를 검색하세요. 단일 단계 설정을 완료한 다음 사이드바에서 **Phoenix MCP** 패널을 열고 **에이전트 설정**을 선택하세요.
+[![Add Phoenix MCP to your Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=phoenix_mcp)
+
+또는 **설정 > 기기 및 서비스 > 통합 구성 요소 추가**로 이동하여 **Phoenix MCP**를 검색하세요. 단일 단계 설정을 완료한 다음 사이드바에서 **Phoenix MCP** 패널을 열고 **에이전트 설정**을 선택하세요. 마법사가 액세스 키 생성, 키가 할 수 있는 일 선택, Agent Chat 또는 외부 앱 연결을 안내합니다.
 
 ## 문제 및 피드백
 
 문제는 [github.com/leecaochang/Phoenix-MCP/issues](https://github.com/leecaochang/Phoenix-MCP/issues)에서 보고해 주세요.
+
+<!-- ha-marketplace:exclude-start -->
+## 향후 지원 안내
+
+Phoenix MCP v2.3.0은 Home Assistant 2026.7부터 2026.10까지 지원하는 마지막 버전입니다. 다음 Phoenix 버전에는 Home Assistant 2026.11.0 이상이 필요합니다.
+
+- **Home Assistant 2026.11 이상인 경우:** 별도로 할 일은 없습니다.
+- **Home Assistant 2026.7부터 2026.10까지인 경우:** 2.3.x를 계속 사용할 수 있지만, Phoenix MCP 업데이트와 보안 수정을 계속 받으려면 Home Assistant를 2026.11 이상으로 업데이트하세요.
+<!-- ha-marketplace:exclude-end -->

@@ -57,8 +57,10 @@ COMMENT = (
 LINK_TARGET = re.compile(r"\[[^]]*\]\(([^)]+)\)")
 INLINE_CODE = re.compile(r"`[^`]+`")
 # Keep locale counters such as Korean "159개" attached to the number while
-# still avoiding numbers embedded in identifiers, versions, or URLs.
-NUMBER = re.compile(r"(?<![A-Za-z0-9_.-])\d+(?:\.\d+)*(?![A-Za-z0-9_.-])")
+# still avoiding numbers embedded in identifiers, versions, or URLs. A number
+# that ends a sentence still counts, so "2026.10." in English and "2026.10。" in
+# a CJK edition are the same number.
+NUMBER = re.compile(r"(?<![A-Za-z0-9_.-])\d+(?:\.\d+)*(?![A-Za-z0-9_-])(?!\.[A-Za-z0-9])")
 ORDERED_ITEM = re.compile(r"^\d+\. ")
 PROTECTED = (
     "Phoenix MCP",
