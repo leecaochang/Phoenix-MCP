@@ -15,6 +15,9 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+import voluptuous as vol
+from homeassistant.core import SupportsResponse
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 
@@ -59,14 +62,27 @@ def _ai_task(hass, object_id: str, features: int | None, *, platform: str = "ant
 def generate_data(hass):
     """Core's own ai_task services, with the task itself replaced; yields the calls it received."""
     _camera_module()
-    services = importlib.import_module("homeassistant.components.ai_task.services")
+    try:
+        services = importlib.import_module("homeassistant.components.ai_task.services")
+        register = services.async_setup_services
+    except ModuleNotFoundError:
+        # Before 2026.12 the services live in the component package itself.
+        services = importlib.import_module("homeassistant.components.ai_task")
+
+        def register(hass):
+            hass.services.async_register(
+                "ai_task", "generate_data", services.async_service_generate_data,
+                schema=vol.Schema({
+                    vol.Required("task_name"): str, vol.Optional("entity_id"): cv.entity_id,
+                    vol.Required("instructions"): str, vol.Optional("attachments"): object}),
+                supports_response=SupportsResponse.ONLY)
     received: list[dict] = []
 
     async def generate(**kwargs):
         received.append(kwargs)
         return SimpleNamespace(as_dict=lambda: {"conversation_id": "c", "data": "A person holding a parcel."})
 
-    services.async_setup_services(hass)
+    register(hass)
     with patch.object(services, "async_generate_data", generate):
         yield received
 
