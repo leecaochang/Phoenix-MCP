@@ -48,7 +48,7 @@ function renderCard(s: GlobalSettings, onChange = vi.fn()) {
   return { onChange, center };
 }
 
-const DEFAULT = "Default AI Task";
+const DEFAULT = "Default for data generation tasks";
 const defaultSwitch = () => screen.findByRole("checkbox", { name: DEFAULT }) as Promise<HTMLInputElement>;
 
 describe("AiTaskSettings", () => {
@@ -64,7 +64,7 @@ describe("AiTaskSettings", () => {
 
   it("renders and toggles enable", async () => {
     const { onChange } = renderCard(settings());
-    fireEvent.click(screen.getByLabelText("Enable Phoenix MCP AI Task"));
+    fireEvent.click(screen.getByLabelText("Enable Phoenix MCP Data Generation"));
     expect(onChange).toHaveBeenCalledWith("ai_task_enabled", true);
     await waitFor(() => expect(listAccessKeys).toHaveBeenCalled());
   });
@@ -80,47 +80,47 @@ describe("AiTaskSettings", () => {
   it("writes the access key and provider selections", async () => {
     const { onChange } = renderCard(settings());
     await waitFor(() => expect(screen.getByRole("option", { name: "ai-access-key" })).toBeTruthy());
-    fireEvent.change(screen.getByLabelText("AI Task access key"), { target: { value: "tok-1" } });
+    fireEvent.change(screen.getByLabelText("Data Generation access key"), { target: { value: "tok-1" } });
     expect(onChange).toHaveBeenCalledWith("ai_task_access_key_id", "tok-1");
-    fireEvent.change(screen.getByLabelText("AI Task provider account"), { target: { value: "i1" } });
+    fireEvent.change(screen.getByLabelText("Data Generation provider account"), { target: { value: "i1" } });
     expect(onChange).toHaveBeenCalledWith("ai_task_provider_id", "i1");
   });
 
   it("places select help above all three dropdowns without stacking the switch", () => {
     renderCard(settings());
-    for (const label of ["AI Task access key", "AI Task provider account", "AI Task model"]) {
+    for (const label of ["Data Generation access key", "Data Generation provider account", "Data Generation model"]) {
       expect(screen.getByLabelText(label).closest(".toggle-row")).toHaveClass("toggle-row-stacked-control");
     }
-    expect(screen.getByLabelText("Enable Phoenix MCP AI Task").closest(".toggle-row"))
+    expect(screen.getByLabelText("Enable Phoenix MCP Data Generation").closest(".toggle-row"))
       .not.toHaveClass("toggle-row-stacked-control");
   });
 
   it("renders style and detail without a Home-focused control", () => {
     const { onChange } = renderCard(settings());
-    fireEvent.change(screen.getByLabelText("AI Task conversation style"), {
+    fireEvent.change(screen.getByLabelText("Data Generation conversation style"), {
       target: { value: "technical" },
     });
-    fireEvent.change(screen.getByLabelText("AI Task detail level"), {
+    fireEvent.change(screen.getByLabelText("Data Generation detail level"), {
       target: { value: "detailed" },
     });
     expect(onChange).toHaveBeenCalledWith("ai_task_conversation_style", "technical");
     expect(onChange).toHaveBeenCalledWith("ai_task_detail_level", "detailed");
-    expect(screen.queryByLabelText("AI Task Home-focused mode")).toBeNull();
+    expect(screen.queryByLabelText("Data Generation Home-focused mode")).toBeNull();
     expect(screen.getByText(t("settings.aiTaskBehaviorFreeTextOnly"), { exact: false })).toBeInTheDocument();
   });
 
   it("model select is gated on a provider", async () => {
     const { rerender } = render(<AiTaskSettings settings={settings()} onChange={vi.fn()} saving={false} />);
-    expect((screen.getByLabelText("AI Task model") as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Data Generation model") as HTMLSelectElement).disabled).toBe(true);
     rerender(<AiTaskSettings settings={settings({ ai_task_provider_id: "i1" })} onChange={vi.fn()} saving={false} />);
     await waitFor(() => expect(getAgentCliModels).toHaveBeenCalledWith("i1"));
-    expect((screen.getByLabelText("AI Task model") as HTMLSelectElement).disabled).toBe(false);
+    expect((screen.getByLabelText("Data Generation model") as HTMLSelectElement).disabled).toBe(false);
   });
 
   it("disables everything when the HA seam is unsupported", () => {
     renderCard(settings({ ai_task_supported: false }));
-    expect((screen.getByLabelText("Enable Phoenix MCP AI Task") as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByLabelText("AI Task access key") as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Enable Phoenix MCP Data Generation") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Data Generation access key") as HTMLSelectElement).disabled).toBe(true);
   });
 
   it("offers Use as Default once the entity exists and it is not yet the default", async () => {
@@ -134,7 +134,7 @@ describe("AiTaskSettings", () => {
     getAiTaskPreferred.mockResolvedValue(prefStatus({ entity_id: null }));
     renderCard(settings());
     expect(await defaultSwitch()).toBeDisabled();
-    expect(screen.getByText("Turn on and fully configure the AI Task first.")).toBeTruthy();
+    expect(screen.getByText("Turn on and fully set up Data Generation first.")).toBeTruthy();
   });
 
   it("sets the default directly and names the default it replaced", async () => {
@@ -148,7 +148,7 @@ describe("AiTaskSettings", () => {
     await waitFor(() => expect(setAiTaskPreferred).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(box).toBeChecked());
-    expect(center.toast?.text).toBe("Phoenix MCP AI Task is now the default, replacing Claude AI Task");
+    expect(center.toast?.text).toBe("Phoenix MCP Data Generation is now the default, replacing Claude AI Task");
   });
 
   it("clears the default directly when Phoenix MCP is the default", async () => {
@@ -161,7 +161,7 @@ describe("AiTaskSettings", () => {
     fireEvent.click(box);
     await waitFor(() => expect(clearAiTaskPreferred).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(box).not.toBeChecked());
-    expect(center.toast?.text).toBe("Phoenix MCP AI Task is no longer the default");
+    expect(center.toast?.text).toBe("Phoenix MCP Data Generation is no longer the default");
   });
 
   it("reports a failed default change and reads the status again", async () => {
@@ -185,7 +185,7 @@ describe("AiTaskSettings", () => {
   it("enables directly, without offering a default dialog", async () => {
     const { onChange } = renderCard(settings());
     await defaultSwitch();  // pref loaded
-    fireEvent.click(screen.getByLabelText("Enable Phoenix MCP AI Task"));
+    fireEvent.click(screen.getByLabelText("Enable Phoenix MCP Data Generation"));
     expect(onChange).toHaveBeenCalledExactlyOnceWith("ai_task_enabled", true);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(setAiTaskPreferred).not.toHaveBeenCalled();
@@ -196,10 +196,10 @@ describe("AiTaskSettings", () => {
     const onChange = vi.fn().mockResolvedValue(true);
     const { center } = renderCard(settings({ ai_task_enabled: true }), onChange);
     await waitFor(async () => expect(await defaultSwitch()).toBeChecked());
-    fireEvent.click(screen.getByLabelText("Enable Phoenix MCP AI Task"));  // toggle off
+    fireEvent.click(screen.getByLabelText("Enable Phoenix MCP Data Generation"));  // toggle off
     expect(onChange).toHaveBeenCalledExactlyOnceWith("ai_task_enabled", false);
     expect(screen.queryByRole("dialog")).toBeNull();
-    await waitFor(() => expect(center.toast?.text).toBe("AI Task turned off, and it is no longer the default"));
+    await waitFor(() => expect(center.toast?.text).toBe("Data Generation turned off, and it is no longer the default"));
   });
 
   it("does not expose internal decision review for any access key", async () => {

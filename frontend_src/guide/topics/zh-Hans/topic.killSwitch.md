@@ -7,9 +7,9 @@
 
 - 通过 MCP 连接的外部应用会被拒绝。已在运行的请求会在下一次检查时停止。
 - Agent Chat 会关闭，开关开启期间你无法再次打开它。
-- 正在运行的 Agent Chat、语音智能体或 AI 任务对话不会再向其 AI 模型发送任何内容。仍在接收中的语音智能体或 AI 任务回复会在一秒内停止。
+- 正在运行的 Agent Chat、语音智能体或{{label:settings.aiTaskCard}}对话不会再向其 AI 模型发送任何内容。仍在接收中的语音智能体或{{label:settings.aiTaskCard}}回复会在一秒内停止。
 - 语音智能体只会回复它不可用。
-- AI 任务实体会变为不可用。
+- Phoenix MCP Data Generation 和 Phoenix MCP Image Generation 实体会变为不可用。
 - Assist 工具提供商不再提供任何工具。
 - 批准等待中的请求会改为取消它。配置恢复审核是例外：它仍会运行。
 - 通过 OAuth 登录的应用会暂停，且任何应用都无法发起新的登录。开关关闭后，已批准的登录会恢复工作。

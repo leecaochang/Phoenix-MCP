@@ -206,7 +206,7 @@ describe("Find Setting index", () => {
     const add = await waitFor(() => toolsFor(registry).flatMap((g) => g.tools).find((tool) => tool.id === "addAccount")!);
     act(() => add.onSelect!());
     await settingsWindow("AI Providers").findAllByLabelText("Provider type");
-    await screen.findByRole("checkbox", { name: "Default AI Task", hidden: true });
+    await screen.findByRole("checkbox", { name: "Default for data generation tasks", hidden: true });
     await screen.findByRole("checkbox", { name: t("settings.aiDecisionsDefaultLabel"), hidden: true });
     const missing = SETTING_INDEX.filter((entry) => {
       const windowEl = container.querySelector(`[data-phx-window="${entry.window}"]`);
@@ -247,9 +247,9 @@ describe("revealing a setting", () => {
     const home = settingsWindow("Home Assistant");
     expect(home.getByRole("tab", { name: "Voice Agent" })).toHaveAttribute("aria-selected", "true");
     act(() => state.current!.reveal("aiTaskAccessKey"));
-    await waitFor(() => expect(home.getByLabelText("AI Task access key")).toHaveFocus());
-    expect(home.getByRole("tab", { name: "AI Task" })).toHaveAttribute("aria-selected", "true");
-    expect(home.getByRole("tabpanel", { name: "AI Task" })).toBeVisible();
+    await waitFor(() => expect(home.getByLabelText("Data Generation access key")).toHaveFocus());
+    expect(home.getByRole("tab", { name: "Data Generation" })).toHaveAttribute("aria-selected", "true");
+    expect(home.getByRole("tabpanel", { name: "Data Generation" })).toBeVisible();
     expect(screen.getByLabelText("Voice agent model").closest('[role="tabpanel"]')).not.toBeVisible();
   });
 
@@ -259,8 +259,8 @@ describe("revealing a setting", () => {
     const voice = home.getByRole("tab", { name: "Voice Agent" });
     voice.focus();
     fireEvent.keyDown(voice, { key: "ArrowRight" });
-    expect(home.getByRole("tab", { name: "AI Task" })).toHaveFocus();
-    fireEvent.keyDown(home.getByRole("tab", { name: "AI Task" }), { key: "End" });
+    expect(home.getByRole("tab", { name: "Data Generation" })).toHaveFocus();
+    fireEvent.keyDown(home.getByRole("tab", { name: "Data Generation" }), { key: "End" });
     expect(home.getByRole("tab", { name: "Assist Tool Provider" })).toHaveAttribute("aria-selected", "true");
     fireEvent.keyDown(home.getByRole("tab", { name: "Assist Tool Provider" }), { key: "ArrowRight" });
     expect(voice).toHaveAttribute("aria-selected", "true");
@@ -466,7 +466,8 @@ describe("help in the Help window", () => {
     await screen.findByRole("checkbox", { name: t("settings.aiTaskEnableLabel"), hidden: true });
     expect(document.querySelector(".phx-settings-intro")).toBeNull();
     // With nothing configured, the only words beside a setting's name say why it cannot be used yet.
-    const status = new Set(["settings.addProviderFirst", "settings.voiceConfigureFirst", "settings.aiTaskConfigureFirst"].map((k) => t(k)));
+    const status = new Set(["settings.addProviderFirst", "settings.voiceConfigureFirst", "settings.aiTaskConfigureFirst",
+      "settings.aiImageConfigureFirst", "settings.aiImageAddProviderFirst", "settings.aiDecisionsUnsupported"].map((k) => t(k)));
     const shown = [...document.querySelectorAll(".toggle-label small")].map((el) => el.textContent);
     expect(shown.length).toBeGreaterThan(0);
     for (const text of shown) expect(status).toContain(text);

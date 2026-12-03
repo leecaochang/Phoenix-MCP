@@ -5,7 +5,7 @@
 
 - [{{label:workspace.aiProviders}}](guide:window.settingsProviders)：Phoenix 使用的 AI 帳戶，以及選用的{{label:routing.providerSection}}
 - [{{label:settings.agentcliCard}}](guide:window.settingsChat)：Agent Chat 的行為方式
-- [{{label:workspace.homeAssistant}}](guide:window.settingsHome)：Phoenix 在 Home Assistant 的語音、AI 任務和 Assist 功能中的用法
+- [{{label:workspace.homeAssistant}}](guide:window.settingsHome)：Phoenix 在 Home Assistant 的語音、資料生成、影像生成和 Assist 功能中的用法
 - [{{label:workspace.safety}}](guide:window.settingsSafety)：{{label:settings.killSwitchCard}}、MESA 執行和{{label:settings.dataCard}}
 - [{{label:workspace.logsNotifications}}](guide:window.settingsLogs)：要記錄什麼，以及 Home Assistant 何時通知你
 - [{{label:settings.healthLabel}}](guide:window.settingsHealth)：健康檢查的開關、模型和門檻值

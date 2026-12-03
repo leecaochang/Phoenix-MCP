@@ -768,8 +768,8 @@ class GlobalSettings:
     # up Assist manually or has not run the helper. Tracked so Phoenix MCP can remove that
     # pipeline again on teardown (disable / revoke / provider delete / wipe).
     voice_agent_pipeline_id: str | None = None
-    # Phoenix MCP AI Task entity (ai_task.py): Phoenix MCP registered as an HA AITaskEntity running
-    # its own model loop for ai_task.generate_data. Independent of the voice agent
+    # Phoenix MCP Data Generation entity (ai_task.py): Phoenix MCP registered as an HA AITaskEntity
+    # running its own model loop for ai_task.generate_data. Independent of the voice agent
     # and the bridge; when enabled it needs an access key (scope), an Agent Chat provider
     # account, and a model.
     ai_task_enabled: bool = False
@@ -778,6 +778,12 @@ class GlobalSettings:
     ai_task_model: str | None = None
     ai_task_conversation_style: str = CONVERSATION_STYLE_DIRECT
     ai_task_detail_level: str = DETAIL_LEVEL_BALANCED
+    # Phoenix MCP Image Generation entity (ai_task.py) for ai_task.generate_image: an access key
+    # whose revocation, expiry and picture scope bind it, an account with an image API, a model.
+    ai_image_enabled: bool = False
+    ai_image_access_key_id: str | None = None
+    ai_image_provider_id: str | None = None
+    ai_image_model: str | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -838,6 +844,10 @@ class GlobalSettings:
             "ai_task_model": self.ai_task_model,
             "ai_task_conversation_style": self.ai_task_conversation_style,
             "ai_task_detail_level": self.ai_task_detail_level,
+            "ai_image_enabled": self.ai_image_enabled,
+            "ai_image_access_key_id": self.ai_image_access_key_id,
+            "ai_image_provider_id": self.ai_image_provider_id,
+            "ai_image_model": self.ai_image_model,
         }
 
     @classmethod
@@ -939,6 +949,10 @@ class GlobalSettings:
             ai_task_detail_level=_closed_choice(
                 data.get("ai_task_detail_level"), DETAIL_LEVELS, DETAIL_LEVEL_BALANCED,
             ),
+            ai_image_enabled=data.get("ai_image_enabled") is True,
+            ai_image_access_key_id=_coerce_opt_str(data.get("ai_image_access_key_id")),
+            ai_image_provider_id=_coerce_opt_str(data.get("ai_image_provider_id")),
+            ai_image_model=_coerce_opt_str(data.get("ai_image_model")),
         )
 
 

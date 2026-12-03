@@ -856,7 +856,8 @@ def _surface_keys(data: Any) -> set[str]:
     """The keys Assist, the voice agent and AI Task use: revoking one turns that surface off."""
     settings = data.store.get_settings()
     return {settings.assist_bound_access_key_id, settings.voice_agent_access_key_id,
-            settings.ai_task_access_key_id, settings.ai_task_decisions_access_key_id} - {None}
+            settings.ai_task_access_key_id, settings.ai_task_decisions_access_key_id,
+            settings.ai_image_access_key_id} - {None}
 
 
 def _idle_days(ctx: ScanContext, last: datetime | None, created: datetime) -> int:

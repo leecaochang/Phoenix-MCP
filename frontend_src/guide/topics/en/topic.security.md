@@ -11,7 +11,7 @@ Each app connects with its own access key. Phoenix stores only a hash of it, so 
 
 - An app must send the key in its Authorization header. Phoenix refuses a key placed in a web address.
 - The MCP connection refuses a browser request from a page outside Home Assistant, so a malicious website can't reach it through your browser.
-- A revoked or expired key stops working straight away. Requests already running stop at their next check. Agent Chat, the Voice Agent, and AI Task check before every request to the AI model.
+- A revoked or expired key stops working straight away. Requests already running stop at their next check. Agent Chat, the Voice Agent, {{label:settings.aiTaskCard}}, and {{label:settings.aiImageCard}} check before every request to the AI model.
 - When a key expires, Phoenix unlinks it from the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiDecisionsHeading}}, and {{label:settings.assistCard}}.
 - When an app tries an unknown, revoked, or expired key, Home Assistant's log names the address it came from. Use that address to find an app still holding an old key.
 - An app that signs in with OAuth gets a token that works only with Phoenix, for the one key an administrator approved. Home Assistant's own sign-in tokens never work as an access key.
@@ -52,8 +52,8 @@ Related: [{{label:caps.modeConfirm}}](guide:window.capabilities#modes)
 ## Request limits {#request-limits}
 
 - A request body can be up to 1 MiB, and a batch up to 50 requests. Each request in a batch counts toward the rate limit.
-- External apps are rate limited per key, by default 60 requests a minute and 10 a second. Agent Chat, the Voice Agent, Assist, and AI Task aren't.
-- Through the Voice Agent, Assist, or AI Task, one Home Assistant user can have up to 10 requests waiting for approval on a key.
+- External apps are rate limited per key, by default 60 requests a minute and 10 a second. Agent Chat, the Voice Agent, Assist, {{label:settings.aiTaskCard}}, and {{label:settings.aiImageCard}} aren't.
+- Through the Voice Agent, Assist, or {{label:settings.aiTaskCard}}, one Home Assistant user can have up to 10 requests waiting for approval on a key.
 - When a key hits its limit, Phoenix tells the app when to try again.
 
 Related: [{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-limiting)
@@ -84,7 +84,8 @@ Phoenix runs inside Home Assistant, but your AI model might not. Whatever Phoeni
 
 - Agent Chat sends the conversation with every message, including images you attach.
 - Tool results go too. They include whatever the access key lets the agent read, such as states, names, history, logs, YAML files, and camera images.
-- The {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and {{label:personas.home_companion.label}} send the same kinds of data to the provider accounts they use.
+- The {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and {{label:personas.home_companion.label}} send the conversation and tool results to the provider accounts they use. {{label:settings.aiTaskCard}} also sends the pictures attached to a task.
+- {{label:settings.aiImageCard}} sends the task's instructions and any source pictures to the account's image model.
 - The {{label:settings.healthLabel}} sends findings and log excerpts to its model. For a cloud model, Phoenix replaces the IP addresses and failed sign-in host names in that log text with placeholders such as `<public-address>`.
 - If the Health model gives no usable review, the {{label:settings.healthLabel}} sends your decision provider up to 30 findings instead. The decision provider judges each one and picks replacements for missing entities.
 - If you use a decision provider, the {{label:settings.healthLabel}} also sends it the release notes of pending updates. The decision provider judges whether each update might break something.
@@ -124,7 +125,7 @@ If an agent misbehaves, turn on the [{{label:settings.killSwitchCard}}](guide:to
 
 ## Removing Phoenix completely {#removing}
 
-Deleting the integration revokes the keys and erases every AI provider account. Assist, the Voice Agent, AI Task, and the decision provider lose their link to Phoenix. Any log level that an agent raised for a set time goes back straight away.
+Deleting the integration revokes the keys and erases every AI provider account. Assist, the Voice Agent, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and the decision provider lose their link to Phoenix. Any log level that an agent raised for a set time goes back straight away.
 
 Deleting the integration also removes every OAuth sign-in and the location data the Security Checkup downloaded. The Health Checkup loses its settings, results, exclusions, ignored findings, and {{label:health.placesTitle}}.
 

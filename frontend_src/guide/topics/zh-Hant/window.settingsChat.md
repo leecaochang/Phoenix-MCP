@@ -37,7 +37,7 @@ Phoenix 隨每則新訊息傳送的較早對話量，以字元計：0 到 960,00
 
 模型針對一則訊息可以執行的最大工具步驟數：3 到 100（預設 20）。修正格式錯誤工具呼叫所用的步驟也計入。
 
-達到限制時，Agent Chat 會詢問是否繼續。語音智慧體和 AI 任務使用相同的限制，但會停止。
+達到限制時，Agent Chat 會詢問是否繼續。語音智慧體和{{label:settings.aiTaskCard}}使用相同的限制，但會停止。
 
 ## {{label:settings.conversationStyle}} {#chat-style}
 

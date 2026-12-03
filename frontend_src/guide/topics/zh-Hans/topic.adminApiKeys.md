@@ -206,7 +206,8 @@ PATCH 拒绝不在此表中的任何字段，且 `expires_at` 根本无法更改
 
 `DELETE /access-keys/{id}` 立即吊销密钥并将其移到归档。响应为 `204`，没有正文。Phoenix 还会：
 
-- 解除密钥与{{label:settings.assistCard}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和{{label:settings.aiDecisionsHeading}}的关联。Phoenix 为该密钥创建的 Assist 管道、AI 任务实体或决策实体也会被移除。
+- 解除密钥与{{label:settings.assistCard}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和{{label:settings.aiDecisionsHeading}}的关联。
+- 移除 Phoenix 为该密钥创建的 Assist 管道，以及{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或{{label:settings.aiDecisionsHeading}}实体。
 - 取消该密钥排队的审批，并释放其 MESA 租约。
 - 丢弃其速率限制状态和请求计数，并移除其传感器。
 - 结束该密钥的每个 OAuth 登录。

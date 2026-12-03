@@ -7,11 +7,11 @@ Phoenix MCP 讓 AI 智慧體安全地在你的 Home Assistant 中工作。每個
 
 - {{label:agentchat.title}}：直接在 Home Assistant 內與 AI 模型聊天。你新增 AI 提供者的帳戶，Phoenix 會替你執行智慧體。
 - 外部應用程式：用存取金鑰連接 MCP 用戶端，例如桌面助理或程式開發工具。應用程式自己的模型負責思考。
-- Home Assistant 自帶的助理：Phoenix 可以作為語音智慧體回答、執行 AI 任務操作，或把自己的工具借給其他助理。
+- Home Assistant 自帶的助理：Phoenix 可以作為語音智慧體回答、執行資料生成和影像生成任務，或把自己的工具借給其他助理。
 
 無論使用哪種方式，檢查都相同。稽核日誌會記錄每個智慧體所做的事，但你的[日誌設定](guide:window.settingsLogs#audit-log)排除的內容除外。
 
-相關：[{{label:agentchat.title}}](guide:window.agentChat)、[連線外部應用程式](guide:topic.connecting)、[語音智慧體、AI 任務或 Assist 工具提供者](guide:topic.homeAssistantFeatures)
+相關：[{{label:agentchat.title}}](guide:window.agentChat)、[連線外部應用程式](guide:topic.connecting)、[語音智慧體、資料生成或 Assist 工具提供者](guide:topic.homeAssistantFeatures)
 
 ## 這些檢查 {#checks}
 

@@ -10,6 +10,7 @@ from datetime import timedelta
 import hashlib
 import json
 import logging
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlparse, urlunparse
 import uuid
@@ -763,6 +764,20 @@ class AgentCliStore:
         self._store = store
         self._data: dict[str, dict] = {}
         self._lock = asyncio.Lock()
+        self._listeners: list[Callable[[], None]] = []
+
+    def async_add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Call ``listener`` on the event loop after every saved change; returns its remover."""
+        self._listeners.append(listener)
+
+        def remove() -> None:
+            if listener in self._listeners:
+                self._listeners.remove(listener)
+        return remove
+
+    def _changed(self) -> None:
+        for listener in list(self._listeners):
+            listener()
 
     @classmethod
     async def async_create(cls, hass: HomeAssistant) -> AgentCliStore:
@@ -787,6 +802,7 @@ class AgentCliStore:
         except DurableStorageError:
             self._data = before
             raise
+        self._changed()
 
     async def _save_learned(self) -> None:
         """Write what a provider reported; a failed write keeps it in memory for the next one."""
@@ -794,6 +810,7 @@ class AgentCliStore:
             await self._store.async_save({"instances": self._data})
         except DurableStorageError:
             _LOGGER.warning("Provider account details could not be saved; they are kept until the next save")
+        self._changed()
 
     def get(self, instance_id: str) -> dict | None:
         cfg = self._data.get(instance_id)
@@ -1081,6 +1098,12 @@ async def _get_secret_store(hass: HomeAssistant) -> AgentCliStore:
             inst = await AgentCliStore.async_create(hass)
             hass.data[key] = inst
         return inst
+
+
+def loaded_account(hass: HomeAssistant, instance_id: str, model: str | None = None) -> ProviderConfig | None:
+    """Resolve a loaded conversation account and model without loading storage or awaiting."""
+    store = hass.data.get("_phoenix_agentcli_store")
+    return store.resolve(instance_id, model) if isinstance(store, AgentCliStore) else None
 
 
 def loaded_decision_account(hass: HomeAssistant, instance_id: str) -> ProviderConfig | None:

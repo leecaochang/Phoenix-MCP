@@ -121,7 +121,7 @@ describe("selecting a setting", () => {
       ...BASE_SETTINGS, decision_provider_id: "d1", decision_provider_default_id: "d1", voice_agent_pipeline_id: "pl1", ai_task_decisions_supported: true,
     } as GlobalSettings });
     await screen.findByRole("radio", { name: "JEV jev-latest" });
-    await screen.findByRole("checkbox", { name: "Default AI Task", hidden: true });
+    await screen.findByRole("checkbox", { name: "Default for data generation tasks", hidden: true });
     await screen.findByRole("checkbox", { name: t("settings.aiDecisionsDefaultLabel"), hidden: true });
     // Adding an account shows on request, from the toolbar.
     const add = await waitFor(() => toolsFor(registry).flatMap((g) => g.tools).find((tool) => tool.id === "addAccount")!);

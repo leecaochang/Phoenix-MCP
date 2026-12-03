@@ -15,7 +15,7 @@
 
 应用通过 OAuth 登录发出的请求会显示{{label:audit.rowOAuthApp}}：先是应用自称的名称，然后是它登录时使用的地址。只有地址经过核实，请以地址为准。
 
-由 Phoenix 的 AI 模型发出的请求会显示其{{label:conversations.providerLabel}}和{{label:conversations.modelLabel}}。这类请求来自 Agent Chat、语音智能体、AI 任务、{{label:personas.home_companion.label}} 和决策提供商。如果请求曾等待审批，记录审批结果的条目也会显示同一个模型。
+由 Phoenix 的 AI 模型发出的请求会显示其{{label:conversations.providerLabel}}和{{label:conversations.modelLabel}}。这类请求来自 Agent Chat、语音智能体、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}、{{label:personas.home_companion.label}} 和决策提供商。如果请求曾等待审批，记录审批结果的条目也会显示同一个模型。
 
 ## 对话 {#conversation}
 

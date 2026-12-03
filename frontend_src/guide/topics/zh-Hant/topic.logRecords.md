@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.logRecords", "title": "日誌記錄的內容", "parent": "workspace.logs", "order": 10, "keywords": ["稽核", "歷史", "保留", "隱私", "遮蔽"], "sectionKeywords": { "audit-entries": ["工具呼叫", "管理", "核准", "MESA"], "not-audited": ["缺少", "401", "未授權"], "outcomes": ["已允許", "已拒絕存取", "速率受限", "待核准", "無效請求", "未找到", "未實現", "已取消", "結果未知"], "audit-keeping": ["保留", "儲存", "磁碟", "清除"], "conversation-sources": ["agent chat", "語音", "AI 任務", "Assist", "MCP 用戶端", "Home Companion"], "conversation-contents": ["工具結果", "提供者", "模型", "機密", "代碼"], "conversation-keeping": ["保留", "儲存", "限制"], "linked": ["請求 ID", "核准 ID"] } }
+{ "id": "topic.logRecords", "title": "日誌記錄的內容", "parent": "workspace.logs", "order": 10, "keywords": ["稽核", "歷史", "保留", "隱私", "遮蔽"], "sectionKeywords": { "audit-entries": ["工具呼叫", "管理", "核准", "MESA"], "not-audited": ["缺少", "401", "未授權"], "outcomes": ["已允許", "已拒絕存取", "速率受限", "待核准", "無效請求", "未找到", "未實現", "已取消", "結果未知"], "audit-keeping": ["保留", "儲存", "磁碟", "清除"], "conversation-sources": ["agent chat", "語音", "AI 任務", "資料生成", "影像生成", "Assist", "MCP 用戶端", "Home Companion"], "conversation-contents": ["工具結果", "提供者", "模型", "機密", "代碼"], "conversation-keeping": ["保留", "儲存", "限制"], "linked": ["請求 ID", "核准 ID"] } }
 ---
 Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。開啟{{label:conversations.title}}後，它會保留智慧體說過和做過的事情。
 
@@ -9,6 +9,7 @@ Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。
 - Phoenix 的 AI 模型：來自 {{label:shell.agentChat}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}} 或決策提供者的操作還會在 [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry) 中寫明發出請求的提供者和模型。
 - 其他 MCP 請求：列出工具、開始和結束工作階段，以及金鑰無權發出的請求。如果應用程式在變更期間中斷連線，名為 `request/cancelled` 的條目會記錄這一情況。
 - 評估動作：每次 `ai_task/evaluate` 呼叫和拒絕，記在{{label:settings.aiDecisionsHeading}}所用的存取金鑰名下。條目包含拒絕原因，絕不包含問題或資料。
+- 影像生成：每次 `ai_task/generate_image` 任務和拒絕，記在{{label:settings.aiImageCard}}所用的存取金鑰名下。條目絕不包含指示或圖片。
 - MESA 阻止：MESA 每拒絕一個實體就多一筆條目。這需要 `mesa_core.audit` 記錄器保持預設層級 INFO。若在 Home Assistant 的記錄器設定中提高其層級，這些條目會停止，但 MESA 仍會阻止。
 - OAuth 登入：應用程式每次完成登入，以及每次拒絕屬於某個金鑰的代碼或權杖。已登入應用程式的請求所寫入的任何條目，都會在[{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry)中註明該應用程式。
 - 健康檢查：每次掃描一筆 `health/scan` 條目，**{{label:health.checkAgain}}** 每檢查一個已開啟的部分一筆 `health/check` 條目。兩者統計發現數和檢查項數，不寫出實體。掃描呼叫的工具各有條目。
@@ -45,13 +46,14 @@ Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。
 ## 對話記錄記錄什麼 {#conversation-sources}
 
 - {{label:shell.agentChat}}、{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}：每個輪次，包含你的話、回覆以及每次工具呼叫。
+- {{label:settings.aiImageCard}}：每個任務的指示，以及圖片的類型和大小，但不包含圖片本身。
 - MCP 用戶端、Assist 和 {{label:personas.home_companion.label}}：每次工具呼叫及其結果。Phoenix 看不到使用者輸入的內容，因此沒有提示。
 
 輪次內完成的工作，例如之後執行的已核准操作，會加入該輪次。同一聊天中的 Agent Chat 輪次會歸為一組。
 
 ## 對話包含什麼 {#conversation-contents}
 
-對話包含每次工具呼叫及其結果、帶變更前後內容的變更、核准、錯誤，以及請求經過的路由。來自 {{label:shell.agentChat}}、{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}的條目還會註明 AI 提供者和模型。
+對話包含每次工具呼叫及其結果、帶變更前後內容的變更、核准、錯誤，以及請求經過的路由。來自 {{label:shell.agentChat}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}的條目還會註明 AI 提供者和模型。
 
 工具結果按 AI 收到的樣子記錄。如果發起呼叫的存取金鑰無法讀取某個實體，結果中該實體顯示為 `<redacted-entity>`。核准按{{label:shell.tabApprovals}}中顯示的樣子記錄，會寫出每個實體。關閉[{{label:settings.logEntityIdsLabel}}](guide:window.settingsLogs#log-entity-ids)後，Phoenix 不記錄對話內容。
 

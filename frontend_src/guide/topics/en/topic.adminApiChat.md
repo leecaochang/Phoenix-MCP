@@ -18,7 +18,7 @@ POST   /api/phoenix-mcp/admin/agentcli/providers/{instance_id}/probe
 POST   /api/phoenix-mcp/admin/agentcli/probe
 ```
 
-Add, check, and remove the accounts Phoenix uses to reach AI providers. Conversation accounts serve Agent Chat, the Voice Agent, and AI Task. Decision accounts serve the decision provider.
+Add, check, and remove the accounts Phoenix uses to reach AI providers. Conversation accounts serve Agent Chat, the Voice Agent, {{label:settings.aiTaskCard}}, and {{label:settings.aiImageCard}}. Decision accounts serve the decision provider.
 
 ### Provider kinds {#provider-kinds}
 
@@ -164,7 +164,8 @@ The response is `200` with only `{"instance": {"id": ..., "model": ..., "model_m
 `DELETE /api/phoenix-mcp/admin/agentcli/providers/{instance_id}` takes no body. It removes the account and clears every setting that points at it:
 
 - The Voice Agent's provider and model, with the Phoenix Assist pipeline
-- AI Task's provider and model, with its entity
+- {{label:settings.aiTaskCard}}'s provider and model, with its entity
+- {{label:settings.aiImageCard}}'s provider and model, with its entity
 - For the active decision account: `decision_provider_id`, `decision_shadow_enabled`, `ai_task_decisions_enabled`, the three tool review modes, and `hybrid` routing (set to `off`)
 
 If you remove the default decision account, another decision account becomes the default. The response is `200` with `{"deleted": "<instance_id>"}`, even for an ID that doesn't exist.
@@ -174,6 +175,8 @@ Related: [Settings and System Endpoints](guide:topic.adminApiSettings#settings)
 ### List models {#list-models}
 
 `GET /api/phoenix-mcp/admin/agentcli/providers/{instance_id}/models` asks the provider for its models once. The response is `{"models": [...]}`.
+
+With `?purpose=image`, it lists the account's image generation models instead, as the provider reports them. For `chatgpt`, that's the GPT Image models plus the chat models OpenAI documents for its Responses image tool. Only `chatgpt`, `gemini`, `grok`, and `openrouter` accounts have one. Other kinds return an empty list, and so does a failed request.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|

@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.adminApiSettings", "title": "设置与系统端点", "parent": "topic.adminApi", "order": 50, "keywords": ["设置", "配置", "系统", "清除", "重置", "信息", "版本", "目录", "翻译"], "sectionKeywords": { "settings": ["PATCH", "设置对象"], "settings-read": ["计算字段", "tool_routing_qualified_languages", "esphome_builder"], "settings-change": ["校验", "副作用"], "writable-settings": ["默认", "范围", "钳制", "kill_switch", "mesa_mode"], "api-only": ["shadow", "工具审核", "observe", "advise", "local_shadow", "hybrid", "command_routing_languages", "command_routing_timeout_ms", "decision_shadow_enabled"], "wipe": ["删除全部", "恢复出厂设置", "WIPE", "wipe_core", "wipe_providers", "wipe_mesa"], "confirmations": ["确认", "确认字段"], "info": ["版本", "工具数量", "home_companion_reach"], "catalog": ["语言", "区域设置", "字符串", "翻译"], "audit": ["请求日志", "审计日志", "筛选"], "conversations": ["对话日志", "转录", "历史"], "voice-pipeline": ["Assist 管道", "语音助手", "首选助手"], "ai-task": ["AI 任务", "数据生成", "默认实体"], "routing": ["命令路由", "识别", "预览", "统计", "请求预算", "决策提供商"] } }
+{ "id": "topic.adminApiSettings", "title": "设置与系统端点", "parent": "topic.adminApi", "order": 50, "keywords": ["设置", "配置", "系统", "清除", "重置", "信息", "版本", "目录", "翻译"], "sectionKeywords": { "settings": ["PATCH", "设置对象"], "settings-read": ["计算字段", "tool_routing_qualified_languages", "esphome_builder"], "settings-change": ["校验", "副作用"], "writable-settings": ["默认", "范围", "钳制", "kill_switch", "mesa_mode"], "api-only": ["shadow", "工具审核", "observe", "advise", "local_shadow", "hybrid", "command_routing_languages", "command_routing_timeout_ms", "decision_shadow_enabled"], "wipe": ["删除全部", "恢复出厂设置", "WIPE", "wipe_core", "wipe_providers", "wipe_mesa"], "confirmations": ["确认", "确认字段"], "info": ["版本", "工具数量", "home_companion_reach"], "catalog": ["语言", "区域设置", "字符串", "翻译"], "audit": ["请求日志", "审计日志", "筛选"], "conversations": ["对话日志", "转录", "历史"], "voice-pipeline": ["Assist 管道", "语音助手", "首选助手"], "ai-task": ["AI 任务", "数据生成", "图像生成", "默认实体", "image_preferred"], "routing": ["命令路由", "识别", "预览", "统计", "请求预算", "决策提供商"] } }
 ---
 使用这些端点读取和更改 Phoenix 的全局设置、清除其数据，以及读取其日志、版本和路由计数。每个端点都遵循[管理 API](guide:topic.adminApi)概述中的规则。
 
@@ -42,7 +42,7 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 - 关闭 `kill_switch` 会重新打开智能体路由。
 - Phoenix 会立即应用 `mesa_mode`。
 - `kill_switch` 开启时，{{label:settings.voiceCard}}只回复自己不可用，{{label:settings.aiTaskCard}}实体不可用，{{label:settings.assistCard}}不提供任何工具。
-- 更改 `voice_agent_` 或 `ai_task_` 设置会立即应用到该功能。更改 `decision_provider_id` 还会应用到 {{label:settings.aiTaskCard}}。
+- 更改 `voice_agent_`、`ai_task_` 或 `ai_image_` 设置会立即应用到该功能。更改 `decision_provider_id` 还会应用到 {{label:settings.aiTaskCard}}。
 - `mesa_inject_enabled` 和 `agentcli_global` 会在页面下次完整加载时生效。
 
 审计日志会记录更改，包含已更改设置的名称，而不是其值。响应与读取相同。如果{{label:settings.voiceCard}}不再完全设置好，但 Home Assistant 保留了 Phoenix 的助手，响应会添加 `voice_agent_pipeline_kept: true`。它是唯一助手或删除失败时，Home Assistant 会保留它。
@@ -59,6 +59,7 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 | 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | 某个访问密钥设置指定的不是活动密钥。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.stringOrNull` | 其他访问密钥设置，或某个提供商、决策账户或模型设置，不是字符串或 `null`。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.configuredProviderRequired` | 某个提供商设置指定的账户不存在。`message_params` 包含 `field`。 |
+| 400 | `invalid_request` | `adminError.imageProviderRequired` | `ai_image_provider_id` 指定的账户类型不是 `chatgpt`、`gemini`、`grok` 或 `openrouter`。 |
 | 400 | `invalid_request` | `adminError.decisionProviderRequired` | 在没有决策账户的情况下开启了某个决策功能。 |
 | 400 | `invalid_request` | `adminError.toolRoutingUnqualified` | 为没有合格语言的模型把工具审核模式设为 `advise`。 |
 
@@ -124,6 +125,10 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 | `ai_task_model` | string 或 `null` | `null` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-model)。 |
 | `ai_task_conversation_style` | 同 `agentcli_conversation_style` | `direct` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-style)。 |
 | `ai_task_detail_level` | 同 `agentcli_detail_level` | `balanced` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-detail)。 |
+| `ai_image_enabled` | boolean | `false` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-enable)。 |
+| `ai_image_access_key_id` | 活动访问密钥 ID 或 `null` | `null` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-access-key)。 |
+| `ai_image_provider_id` | `chatgpt`、`gemini`、`grok` 或 `openrouter` 账户 ID，或 `null` | `null` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-provider)。 |
+| `ai_image_model` | string 或 `null` | `null` | 参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-model)。 |
 
 ## 没有面板控件的设置 {#api-only}
 
@@ -291,7 +296,7 @@ GET    /api/phoenix-mcp/admin/conversations/{entry_id}
 | `limit` | integer | 默认 25，最多 100。 |
 | `offset` | integer | 参见[请求体](guide:topic.adminApi#bodies)。 |
 | `search` | string | 匹配已记录内容，不区分大小写。Phoenix 只使用前 512 个字符。 |
-| `source` | string | `mcp`、`agentcli`、`assist`、`voice`、`ai_task` 或 `home_companion`。Phoenix 只使用前 64 个字符。 |
+| `source` | string | `mcp`、`agentcli`、`assist`、`voice`、`ai_task`、`ai_image` 或 `home_companion`。Phoenix 只使用前 64 个字符。 |
 | `outcome` | string | 一个状态值，例如 `completed`、`failed`、`denied`、`pending_approval`、`cancelled`、`interrupted`、`unknown` 或 `running`。`failed` 和 `denied` 也匹配结果混合的轮次。Phoenix 只使用前 64 个字符。 |
 | `since` | string | ISO 时间。没有时区的时间按本地时间计算。 |
 | `grouped` | string | 为分组行设为 `true`。 |
@@ -374,7 +379,7 @@ DELETE /api/phoenix-mcp/admin/voice_agent/pipeline/preferred
 | 400 | `invalid_request` | `adminError.assistantOnlyOneStaysPreferred` | Phoenix 的是唯一助手，因此它保持首选。 |
 | 400 | `invalid_request` | `adminError.assistantPreferredFailed` | 保存首选设置失败。 |
 
-## {{label:settings.aiTaskCard}}默认值 {#ai-task}
+## 默认实体 {#ai-task}
 
 ```
 GET    /api/phoenix-mcp/admin/ai_task/preferred
@@ -383,6 +388,9 @@ DELETE /api/phoenix-mcp/admin/ai_task/preferred
 GET    /api/phoenix-mcp/admin/ai_task/evaluate_preferred
 POST   /api/phoenix-mcp/admin/ai_task/evaluate_preferred
 DELETE /api/phoenix-mcp/admin/ai_task/evaluate_preferred
+GET    /api/phoenix-mcp/admin/ai_task/image_preferred
+POST   /api/phoenix-mcp/admin/ai_task/image_preferred
+DELETE /api/phoenix-mcp/admin/ai_task/image_preferred
 ```
 
 读取和设置 Home Assistant 的默认数据生成实体。`POST` 让 Phoenix 的 {{label:settings.aiTaskCard}}实体成为默认，替换其他任何实体。`DELETE` 仅在默认实体是 Phoenix 的时候清除它。
@@ -391,7 +399,7 @@ DELETE /api/phoenix-mcp/admin/ai_task/evaluate_preferred
 
 | 字段 | 说明 |
 |---|---|
-| `supported` | Home Assistant 是否支持 AI 任务。 |
+| `supported` | Home Assistant 的 AI 任务集成是否可用。 |
 | `entity_id` | Phoenix 的 {{label:settings.aiTaskCard}}实体，或在 {{label:settings.aiTaskCard}}完全设置好之前为 `null`。 |
 | `gen_data_entity_id` | 当前默认实体。 |
 | `gen_data_name` | 当前默认实体的名称。 |
@@ -399,15 +407,18 @@ DELETE /api/phoenix-mcp/admin/ai_task/evaluate_preferred
 
 `evaluate_preferred` 端点对 Home Assistant 的默认{{label:settings.aiDecisionsHeading}}实体执行相同操作。它们返回 `entity_id`、`evaluate_entity_id`、`evaluate_name` 和 `is_preferred`。
 
+`image_preferred` 端点对 Home Assistant 的默认图像生成实体执行相同操作。它们返回 `entity_id`、`gen_image_entity_id`、`gen_image_name` 和 `is_preferred`。
+
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix 尚未设置。 |
 | 400 | `invalid_request` | `adminError.aiTaskNotConfigured` | 仅限对 `preferred` 的 `POST`。Phoenix 的 {{label:settings.aiTaskCard}}尚未完全设置并开启。 |
 | 400 | `invalid_request` | `adminError.aiDecisionsNotConfigured` | 仅限对 `evaluate_preferred` 的 `POST`。Phoenix 的{{label:settings.aiDecisionsHeading}}实体尚未用访问密钥开启。 |
+| 400 | `invalid_request` | `adminError.aiImageNotConfigured` | 仅限对 `image_preferred` 的 `POST`。Phoenix 的 {{label:settings.aiImageCard}}尚未完全设置并开启。 |
 | 400 | `invalid_request` | `adminError.aiTaskPreferencesUnavailable` | 仅限 `POST`。Home Assistant 没有保存默认值的位置。 |
 | 400 | `invalid_request` | `adminError.aiTaskPreferredFailed` | 仅限对 `preferred` 的 `POST`。保存默认值失败。 |
 
-相关：[Home Assistant 设置](guide:window.settingsHome#ai-task-default)
+相关：[{{label:settings.aiTaskCard}}](guide:window.settingsHome#ai-task-default)、[{{label:settings.aiImageCard}}](guide:window.settingsHome#ai-image-default)
 
 ## 命令路由 {#routing}
 

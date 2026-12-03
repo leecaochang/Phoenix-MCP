@@ -22,7 +22,7 @@ Eine zusätzliche Sicherheitsebene, [MESA](https://github.com/leecaochang/mesa-c
 - Füge den API-Schlüssel deines Anbieters hinzu und chatte mit deinem Zuhause direkt in Home Assistant. Keine externe App nötig.
 - Verbinde deine Apps per OAuth-Anmeldung oder mit einem Zugriffsschlüssel. Phoenix zeigt den genauen Einrichtungsbefehl für Claude Code, Codex, Cursor und andere an.
 - Ein Entscheidungsanbieter lässt ein Cloud- oder lokales Modell einfache Befehle ausführen, sodass dein Haupt-KI-Modell weniger genutzt wird.
-- Binde dich in die eigenen Funktionen von Home Assistant ein (Sprachagent, KI-Task, Assist-Tool-Anbieter und Entscheidungsanbieter), damit sie das komplette Sicherheitsframework von Phoenix mit dem Modell deiner Wahl erhalten.
+- Binde dich in die eigenen Funktionen von Home Assistant ein (Sprachagent, Datengenerierung, Bildgenerierung, Assist-Tool-Anbieter und Entscheidungsanbieter), damit sie das komplette Sicherheitsframework von Phoenix mit dem Modell deiner Wahl erhalten.
 - Führe mit Unterstützung deines KI-Modells einen umfassenden Gesundheitscheck von Home Assistant durch, und Phoenix führt dich dabei, Reparaturen selbst oder über einen Agenten zu erledigen.
 
 Phoenix MCP läuft vollständig in Home Assistant, ganz ohne separaten Dienst, den du bereitstellen müsstest. Es funktioniert mit 26 API-Anbietern, darunter lokale Server wie Ollama, llama.cpp und vLLM, und das Bedienfeld ist in 16 Sprachen verfügbar.

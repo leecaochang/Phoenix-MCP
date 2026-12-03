@@ -1,0 +1,258 @@
+"""Image generation through a provider account's own image API, for ai_task.generate_image.
+
+One request per task, never retried, since each generation is billed. OpenAI's GPT Image models and
+xAI take the OpenAI-shaped ``/images`` endpoints, OpenAI's chat models the Responses API's hosted
+image tool, OpenRouter its ``/images`` API, and Gemini its native ``generateContent``. Source pictures go as base64 data. The reply is read under a byte cap, and
+the picture's type and size come from its own header, never from what the provider declares.
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+import binascii
+from dataclasses import dataclass
+import json
+import re
+from typing import Any
+
+from aiohttp import ClientError, ClientSession, ClientTimeout
+
+from ..picture_header import image_kind_and_size
+from ..provider_constants import (
+    AGENT_CHAT_MAX_CATALOG_MODELS, AGENT_CHAT_MAX_MODEL_ID_LENGTH, AGENT_CHAT_PROVIDER_DETAIL_CHARS,
+    IMAGE_GENERATION_ATTACHMENT_KINDS, IMAGE_GENERATION_KINDS, IMAGE_GENERATION_MAX_REPLY_BYTES,
+    IMAGE_GENERATION_TIMEOUT_SECONDS,
+)
+from ..redaction import _scrub_log_text
+from .accounts import ProviderConfig
+from .base import _MODEL_LIST_MAX_PAGES, _error_body, _parse_provider_error, _read_json
+
+# OpenAI chat models documented to run the Responses API image tool
+# (https://developers.openai.com/api/docs/guides/tools-image-generation, "Supported models"):
+# chat-latest and the GPT-5.2-and-later and GPT-6 families with their named variants.
+_OPENAI_IMAGE_TOOL_MODEL_RE = re.compile(
+    r"^(?:chat-latest|gpt-5\.(?:[2-9]|\d{2,})|gpt-6(?:\.\d+)?)(?:-(?:pro|mini|cyber|luna|sol|terra|astra))?$")
+
+_TIMEOUT = ClientTimeout(total=IMAGE_GENERATION_TIMEOUT_SECONDS, connect=10, sock_connect=10)
+_LIST_TIMEOUT = ClientTimeout(total=30, connect=10, sock_connect=10)
+
+
+class ImageGenerationError(Exception):
+    """The provider made no usable picture; the message is safe to show."""
+
+
+@dataclass(frozen=True)
+class GeneratedImage:
+    """One picture a provider returned, typed and sized from its own bytes."""
+
+    data: bytes
+    mime_type: str
+    width: int | None
+    height: int | None
+    revised_prompt: str | None = None
+
+
+def image_generation_supported(kind: str) -> bool:
+    return kind in IMAGE_GENERATION_KINDS
+
+
+def image_attachments_supported(kind: str) -> bool:
+    return kind in IMAGE_GENERATION_ATTACHMENT_KINDS
+
+
+def _headers(cfg: ProviderConfig) -> dict[str, str]:
+    if cfg.kind == "gemini":
+        return {"content-type": "application/json", "x-goog-api-key": cfg.api_key or ""}
+    return {"content-type": "application/json", "Authorization": f"Bearer {cfg.api_key or ''}"}
+
+
+def _gemini_root(cfg: ProviderConfig) -> str:
+    """Gemini's native API root; the account stores its OpenAI-compatible address."""
+    base = cfg.base_url.rstrip("/")
+    return base[: -len("/openai")] if base.endswith("/openai") else base
+
+
+def openai_image_tool_model(model: str) -> bool:
+    """Whether an OpenAI model draws through the Responses image tool rather than the Images API."""
+    return "image" not in model.lower() and bool(_OPENAI_IMAGE_TOOL_MODEL_RE.match(model))
+
+
+def _data_uri(image: dict[str, str]) -> str:
+    return f"data:{image['mime_type']};base64,{image['data']}"
+
+
+def _picture(raw: Any, revised_prompt: Any = None) -> GeneratedImage:
+    """Decode one base64 picture and read its type and size from its header."""
+    if not isinstance(raw, str) or not raw:
+        raise ImageGenerationError("The provider returned no picture.")
+    try:
+        data = base64.b64decode(raw, validate=True)
+    except (ValueError, binascii.Error):
+        raise ImageGenerationError("The provider returned a picture that could not be read.") from None
+    header = image_kind_and_size(data)
+    if header is not None:
+        mime_type, width, height = header
+    elif len(data) >= 30 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        mime_type, width, height = "image/webp", None, None
+    else:
+        raise ImageGenerationError("The provider returned a picture in a format Phoenix can't read.")
+    prompt = revised_prompt if isinstance(revised_prompt, str) and revised_prompt.strip() else None
+    return GeneratedImage(data, mime_type, width or None, height or None, prompt)
+
+
+async def _post(session: ClientSession, url: str, cfg: ProviderConfig, body: dict) -> Any:
+    """POST once and return the parsed reply; any failure raises ImageGenerationError."""
+    try:
+        async with session.post(url, headers=_headers(cfg), data=json.dumps(body), timeout=_TIMEOUT,
+                                allow_redirects=False) as resp:
+            if resp.status != 200:
+                detail = _parse_provider_error(await _error_body(resp))[0]
+                detail = _scrub_log_text(detail)[:AGENT_CHAT_PROVIDER_DETAIL_CHARS]
+                raise ImageGenerationError(
+                    f"The provider refused the picture (HTTP {resp.status})" + (f": {detail}" if detail else "."))
+            return await _read_reply(resp)
+    except asyncio.TimeoutError:
+        raise ImageGenerationError(
+            f"The provider sent no picture within {IMAGE_GENERATION_TIMEOUT_SECONDS // 60} minutes.") from None
+    except ClientError:
+        raise ImageGenerationError("Could not reach the provider.") from None
+
+
+async def _read_reply(resp: Any) -> Any:
+    raw = bytearray()
+    async for chunk in resp.content.iter_chunked(65536):
+        raw.extend(chunk)
+        if len(raw) > IMAGE_GENERATION_MAX_REPLY_BYTES:
+            raise ImageGenerationError("The provider's reply is larger than Phoenix accepts.")
+    try:
+        return json.loads(raw) if raw.strip() else None
+    except (ValueError, RecursionError):
+        raise ImageGenerationError("The provider's reply could not be read.") from None
+
+
+def _first(rows: Any) -> dict:
+    if isinstance(rows, list) and rows and isinstance(rows[0], dict):
+        return rows[0]
+    raise ImageGenerationError("The provider returned no picture.")
+
+
+async def async_generate_image(
+    session: ClientSession, cfg: ProviderConfig, prompt: str, images: list[dict[str, str]],
+) -> GeneratedImage:
+    """Make one picture from ``prompt`` and any source ``images`` (base64 data and MIME type).
+
+    Raises ImageGenerationError when the account kind has no image API Phoenix uses, when it
+    takes no source pictures and some are given, or when the provider makes no usable picture.
+    """
+    if not image_generation_supported(cfg.kind):
+        raise ImageGenerationError("This provider account can't make pictures in Phoenix.")
+    if images and not image_attachments_supported(cfg.kind):
+        raise ImageGenerationError("This provider account can't take source pictures.")
+    base = cfg.base_url.rstrip("/")
+    if cfg.kind == "gemini":
+        parts: list[dict] = [{"text": prompt}]
+        parts += [{"inline_data": {"mime_type": image["mime_type"], "data": image["data"]}} for image in images]
+        reply = await _post(session, f"{_gemini_root(cfg)}/models/{cfg.model}:generateContent", cfg, {
+            "contents": [{"parts": parts}], "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
+        })
+        candidate = _first(reply.get("candidates") if isinstance(reply, dict) else None)
+        content = candidate.get("content")
+        for part in (content.get("parts") if isinstance(content, dict) else None) or []:
+            inline = (part.get("inlineData") or part.get("inline_data")) if isinstance(part, dict) else None
+            if isinstance(inline, dict) and inline.get("data"):
+                return _picture(inline["data"])
+        raise ImageGenerationError("The provider returned no picture.")
+    if cfg.kind == "openrouter":
+        body: dict[str, Any] = {"model": cfg.model, "prompt": prompt, "n": 1, "response_format": "b64_json"}
+        if images:
+            body["input_references"] = [{"type": "image_url", "image_url": {"url": _data_uri(image)}}
+                                        for image in images]
+        row = _first((await _post(session, f"{base}/images", cfg, body) or {}).get("data"))
+        return _picture(row.get("b64_json"), row.get("revised_prompt"))
+    if cfg.kind == "chatgpt" and openai_image_tool_model(cfg.model):
+        return await _openai_image_tool(session, cfg, prompt, images)
+    body = {"model": cfg.model, "prompt": prompt, "n": 1}
+    if cfg.kind == "grok":
+        # xAI takes one source picture as "image" and several as "images", never both.
+        body["response_format"] = "b64_json"
+        if len(images) == 1:
+            body["image"] = {"url": _data_uri(images[0])}
+        elif images:
+            body["images"] = [{"url": _data_uri(image)} for image in images]
+    elif images:
+        # GPT image models always answer in base64 and refuse response_format.
+        body["images"] = [{"image_url": _data_uri(image)} for image in images]
+    path = "images/edits" if images else "images/generations"
+    reply = await _post(session, f"{base}/{path}", cfg, body)
+    row = _first(reply.get("data") if isinstance(reply, dict) else None)
+    return _picture(row.get("b64_json"), row.get("revised_prompt"))
+
+
+async def _openai_image_tool(
+    session: ClientSession, cfg: ProviderConfig, prompt: str, images: list[dict[str, str]],
+) -> GeneratedImage:
+    """One Responses request with the hosted image tool forced: the chat model plans, a GPT Image model draws."""
+    content: list[dict] = [{"type": "input_image", "image_url": _data_uri(image), "detail": "auto"} for image in images]
+    content.append({"type": "input_text", "text": prompt})
+    reply = await _post(session, f"{cfg.base_url.rstrip('/')}/responses", cfg, {
+        "model": cfg.model, "store": False, "input": [{"role": "user", "content": content}],
+        "tools": [{"type": "image_generation"}], "tool_choice": {"type": "image_generation"},
+    })
+    output = reply.get("output") if isinstance(reply, dict) else None
+    items = [item for item in output if isinstance(item, dict)] if isinstance(output, list) else []
+    for item in items:
+        if item.get("type") == "image_generation_call" and item.get("result"):
+            return _picture(item["result"], item.get("revised_prompt"))
+    said = "".join(part.get("text", "") for item in items if item.get("type") == "message"
+                   for part in (item.get("content") or []) if isinstance(part, dict) and isinstance(part.get("text"), str))
+    said = _scrub_log_text(said.strip())[:AGENT_CHAT_PROVIDER_DETAIL_CHARS]
+    raise ImageGenerationError("The model made no picture" + (f": {said}" if said else "."))
+
+
+async def async_list_image_models(session: ClientSession, cfg: ProviderConfig) -> list[str]:
+    """The models this account offers for image generation; empty when it lists none.
+
+    OpenAI lists every model, so only its GPT Image models and the chat models documented to run
+    the image tool stay. Gemini's list carries no output type, so its image models are the
+    generateContent models named ``image``.
+    """
+    if not image_generation_supported(cfg.kind):
+        return []
+    base = cfg.base_url.rstrip("/")
+    try:
+        if cfg.kind == "gemini":
+            models: list[str] = []
+            token = ""
+            for _ in range(_MODEL_LIST_MAX_PAGES):
+                url = f"{_gemini_root(cfg)}/models?pageSize=1000" + (f"&pageToken={token}" if token else "")
+                reply = await _get(session, url, cfg)
+                for row in (reply.get("models") if isinstance(reply, dict) else None) or []:
+                    name = row.get("name") if isinstance(row, dict) else None
+                    methods = row.get("supportedGenerationMethods") if isinstance(row, dict) else None
+                    if (isinstance(name, str) and "image" in name.lower()
+                            and isinstance(methods, list) and "generateContent" in methods):
+                        models.append(name.removeprefix("models/"))
+                following = reply.get("nextPageToken") if isinstance(reply, dict) else None
+                if not isinstance(following, str) or not following:
+                    break
+                token = following
+        else:
+            path, key = {"grok": ("image-generation-models", "models"), "openrouter": ("images/models", "data"),
+                         "chatgpt": ("models", "data")}[cfg.kind]
+            reply = await _get(session, f"{base}/{path}", cfg)
+            models = [row["id"] for row in (reply.get(key) if isinstance(reply, dict) else None) or []
+                      if isinstance(row, dict) and isinstance(row.get("id"), str)]
+            if cfg.kind == "chatgpt":
+                models = [model for model in models
+                          if "image" in model.lower() or openai_image_tool_model(model)]
+    except (ClientError, asyncio.TimeoutError, ValueError):
+        return []
+    usable = (m for m in models if len(m) <= AGENT_CHAT_MAX_MODEL_ID_LENGTH and m.isprintable())
+    return sorted(dict.fromkeys(usable))[:AGENT_CHAT_MAX_CATALOG_MODELS]
+
+
+async def _get(session: ClientSession, url: str, cfg: ProviderConfig) -> Any:
+    async with session.get(url, headers=_headers(cfg), timeout=_LIST_TIMEOUT, allow_redirects=False) as resp:
+        if resp.status != 200:
+            raise ValueError(f"HTTP {resp.status}")
+        return await _read_json(resp)

@@ -3,7 +3,7 @@
 ---
 添加 Phoenix 使用的 AI 账户。每个账户需要 API 密钥，或者对于本地模型，需要服务器地址。
 
-Agent Chat、语音智能体和 AI 任务各使用其中一个账户，并搭配你选择的模型。它们会把对话和工具结果发送给该提供商。
+{{label:shell.agentChat}}、{{label:settings.voiceCard}}和{{label:settings.aiTaskCard}}各使用其中一个账户，并搭配你选择的模型。它们会把对话和工具结果发送给该提供商。{{label:settings.aiImageCard}}也使用一个账户，搭配该账户的图像模型。它只把任务的指令和所有源图片发送给提供商。
 
 相关：[哪些数据会离开你的家](guide:topic.security#leaves-home)
 
@@ -45,13 +45,13 @@ Microsoft Azure、Infron、NVIDIA NIM、OpenCode 和 Tencent Cloud TokenHub 的�
 
 移除账户会删除其存储的密钥。你需要先就地确认。
 
-如果语音智能体或 AI 任务使用了该账户，它们会失去它，Phoenix 会移除为它们创建的 Assist 助手和 AI 任务实体。如果该助手是唯一的一个，Home Assistant 会保留它。
+如果语音智能体、{{label:settings.aiTaskCard}}或{{label:settings.aiImageCard}}使用了该账户，它们会失去它，Phoenix 会移除为它们创建的 Assist 助手和实体。如果该助手是唯一的一个，Home Assistant 会保留它。
 
-相关：[语音智能体](guide:window.settingsHome#voice-agent)、[AI 任务](guide:window.settingsHome#ai-task)
+相关：[语音智能体](guide:window.settingsHome#voice-agent)、[{{label:settings.aiTaskCard}}](guide:window.settingsHome#ai-task)、[{{label:settings.aiImageCard}}](guide:window.settingsHome#ai-image)
 
 ### {{label:settings.toolLoadingLabel}} {#tool-loading}
 
-决定 Agent Chat、语音智能体和 AI 任务如何把访问密钥的工具交给此账户的模型。
+决定 Agent Chat、语音智能体和{{label:settings.aiTaskCard}}如何把访问密钥的工具交给此账户的模型。
 
 **{{label:settings.toolLoadingAuto}}**（默认）只发送一小组常用工具，其余工具按组列出。请求需要时，模型会加载更多工具。访问密钥的工具很多（约 75 个或以上）时，Phoenix 才这样做；工具较少时，会全部发送。
 

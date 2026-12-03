@@ -50,6 +50,7 @@ from .llm.accounts import (
 )
 from .llm.base import AGENT_CHAT_HEARTBEAT_SECONDS, ProbeConfigError
 from .llm.factory import build_provider
+from .llm.image_generation import async_list_image_models
 from .llm.probes import _effort_probe_body, async_probe_capabilities, async_probe_vision
 from .provider_constants import (
     AGENT_CHAT_AZURE_API_PATH, AGENT_CHAT_AZURE_HOST_SUFFIXES, AGENT_CHAT_CLIENT_IP, AGENT_CHAT_LOCAL_SERVER_KINDS, AGENT_CHAT_PROBE_SENTINEL, AGENT_CHAT_REQUEST_BODY_BYTES,
@@ -830,6 +831,7 @@ class PhoenixAgentCliProviderView(PhoenixView):
                 settings = data.store.get_settings()
                 voice_removed = settings.voice_agent_provider_id == instance_id
                 ai_task_removed = settings.ai_task_provider_id == instance_id
+                ai_image_removed = settings.ai_image_provider_id == instance_id
                 decision_removed = False
                 patchable: dict[str, Any] = {}
                 if settings.decision_provider_default_id == instance_id:
@@ -861,6 +863,8 @@ class PhoenixAgentCliProviderView(PhoenixView):
                         ai_task_provider_id=None,
                         ai_task_model=None,
                     )
+                if ai_image_removed:
+                    patchable.update(ai_image_provider_id=None, ai_image_model=None)
                 if patchable:
                     await data.store.async_patch_settings(**patchable)
 
@@ -870,9 +874,9 @@ class PhoenixAgentCliProviderView(PhoenixView):
                 # The voice agent lost its provider and is unregistered;
                 # remove any Phoenix-created Assist pipeline as well.
                 await async_remove_assist_pipeline(self.hass, data)
-            if (ai_task_removed or decision_removed) and data.async_sync_ai_task is not None:
+            if (ai_task_removed or ai_image_removed or decision_removed) and data.async_sync_ai_task is not None:
                 # A surface is not fully configured; remove its entity
-                # from Home Assistant and the AI Task picker.
+                # from Home Assistant and its picker.
                 data.async_sync_ai_task()
         _audit_admin(self.hass, request, rid, f"provider:{instance_id}")
         return _ok({"deleted": instance_id}, request_id=rid)
@@ -896,6 +900,9 @@ class PhoenixAgentCliModelsView(PhoenixView):
                 key="providerNotConfigured",
             )
         session = async_get_clientsession(self.hass)
+        if request.query.get("purpose") == "image":
+            # Image models are listed apart: a chat catalogue holds none, and image models chat with no one.
+            return _ok({"models": await async_list_image_models(session, cfg)}, request_id=rid)
         try:
             provider = _build_setup_provider(cfg)
             models = await provider.list_models(session)

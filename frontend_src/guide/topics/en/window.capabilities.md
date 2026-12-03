@@ -31,7 +31,7 @@ The agent can also wait for an entity to change, check how Assist understands a 
 
 Takes still images from cameras and image entities the key can reach, such as a vacuum map or a doorbell snapshot. No persona allows it, and pass-through doesn't either.
 
-Actions that use a camera, an image entity, or a camera recording as a media source need it too, as in an AI Task attachment. So do actions that use a private photo, file, or capture library.
+Actions that use a camera, an image entity, or a camera recording as a media source need it too. One example is a picture attached to a {{label:settings.aiTaskCard}} or {{label:settings.aiImageCard}} task. Actions that use a private photo, file, or capture library need it as well.
 
 {{tools:cap_camera_read}}
 

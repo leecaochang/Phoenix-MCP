@@ -22,7 +22,7 @@ Un ulteriore livello di sicurezza, [MESA](https://github.com/leecaochang/mesa-co
 - Aggiungi la chiave API del tuo provider e chatta con la tua casa all'interno di Home Assistant. Non serve nessuna app esterna.
 - Collega le tue app con l'accesso OAuth o con una chiave di accesso. Phoenix mostra il comando di configurazione esatto per Claude Code, Codex, Cursor e altri.
 - Un provider di decisioni permette a un modello cloud o locale di eseguire comandi semplici, così il tuo modello di IA principale viene usato meno.
-- Integrati con le funzioni proprie di Home Assistant (Agente vocale, Attività di IA, Provider di strumenti Assist e provider di decisioni), così ottengono l'intero framework di sicurezza di Phoenix con il modello che preferisci.
+- Integrati con le funzioni proprie di Home Assistant (Agente vocale, Generazione dei dati, Generazione immagine, Provider di strumenti Assist e provider di decisioni), così ottengono l'intero framework di sicurezza di Phoenix con il modello che preferisci.
 - Esegui un controllo di salute completo di Home Assistant con l'aiuto del tuo modello di IA, e Phoenix ti guiderà a gestire le riparazioni da solo o tramite un agente.
 
 Phoenix MCP funziona interamente all'interno di Home Assistant, senza servizi separati da distribuire. Funziona con 26 provider API, inclusi server locali come Ollama, llama.cpp e vLLM, e il pannello è disponibile in 16 lingue.

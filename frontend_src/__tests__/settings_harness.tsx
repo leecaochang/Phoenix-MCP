@@ -39,6 +39,8 @@ export function mockSettingsApi(): void {
   vi.mocked(api.getAgentCliProviders).mockResolvedValue({ instances: [], provider_types: [] } as never);
   vi.mocked(api.getAgentCliModels).mockResolvedValue({ models: [] } as never);
   vi.mocked(api.getAiEvaluatePreferred).mockResolvedValue({ entity_id: null, evaluate_entity_id: null, evaluate_name: null, is_preferred: false });
+  vi.mocked(api.getAiImagePreferred).mockResolvedValue({ entity_id: null, gen_image_entity_id: null, gen_image_name: null, is_preferred: false });
+  vi.mocked(api.getAgentCliImageModels).mockResolvedValue({ models: [] });
   vi.mocked(api.getAiTaskPreferred).mockResolvedValue({ supported: false, entity_id: null, gen_data_entity_id: null, gen_data_name: null, is_preferred: false });
   vi.mocked(api.getDecisionProviders).mockResolvedValue({ instances: [], provider_types: [] } as never);
   vi.mocked(api.getHealthSettings).mockResolvedValue({

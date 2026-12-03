@@ -79,7 +79,7 @@ MESA 的行為取決於[設定](guide:window.settingsSafety#mesa-mode)中的 **{
 
 ## MESA 涵蓋什麼 {#coverage}
 
-MESA 對每個來源的處理都相同：MCP 用戶端、Agent Chat、語音智慧體、Assist 和 AI 任務。它也適用於直通存取金鑰。
+MESA 對每個來源的處理都相同：MCP 用戶端、Agent Chat、語音智慧體、Assist、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}。它也適用於直通存取金鑰。
 
 它會檢查：
 

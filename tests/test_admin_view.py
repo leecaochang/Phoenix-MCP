@@ -1927,7 +1927,7 @@ async def test_entity_tree_force_reload_bypasses_cache():
 
 
 def test_all_admin_views_exported():
-    assert len(ALL_ADMIN_VIEWS) == 90
+    assert len(ALL_ADMIN_VIEWS) == 91
 
 
 def test_archived_views_before_access_key_view():
@@ -3255,6 +3255,22 @@ async def test_settings_patch_rejects_unknown_provider_account():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("kind", "status"), [("claude", 400), ("deepseek", 400), ("chatgpt", 200), ("gemini", 200),
+                                              ("grok", 200), ("openrouter", 200)])
+async def test_image_generation_takes_only_an_account_with_an_image_api(kind, status):
+    hass, data, _ = _patchable_hass()
+    with patch_readers(
+        "custom_components.phoenix_mcp.llm.accounts._get_secret_store",
+        new=AsyncMock(return_value=MagicMock(get=MagicMock(return_value={"kind": kind}))),
+    ):
+        resp = await _settings_patch(hass, {"ai_image_provider_id": "acct"})
+    assert resp.status == status
+    if status == 400:
+        assert json.loads(resp.text)["message_key"] == "adminError.imageProviderRequired"
+        data.store.async_patch_settings.assert_not_called()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("field", ["command_routing_timeout_ms", "decision_timeout_ms", "decision_request_budget"])
 @pytest.mark.parametrize("side", ["below", "above"])
 async def test_settings_patch_out_of_range_limit_names_field_and_bounds(field, side):
@@ -3956,7 +3972,7 @@ async def test_ai_task_preferred_post_not_configured_key(hass):
     body = json.loads(resp.text)
     assert resp.status == 400
     assert body["message_key"] == "adminError.aiTaskNotConfigured"
-    assert body["message"].startswith("Configure and enable the Phoenix MCP AI Task")
+    assert body["message"].startswith("Set up and turn on Phoenix MCP Data Generation")
 
 
 @pytest.mark.asyncio

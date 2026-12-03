@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.adminApiSettings", "title": "Settings and System Endpoints", "parent": "topic.adminApi", "order": 50, "keywords": ["settings", "configuration", "system", "wipe", "reset", "info", "version", "catalog", "translation"], "sectionKeywords": { "settings": ["PATCH", "settings object"], "settings-read": ["computed fields", "tool_routing_qualified_languages", "esphome_builder"], "settings-change": ["validation", "side effects"], "writable-settings": ["default", "range", "clamped", "kill_switch", "mesa_mode"], "api-only": ["shadow", "tool review", "observe", "advise", "local_shadow", "hybrid", "command_routing_languages", "command_routing_timeout_ms", "decision_shadow_enabled"], "wipe": ["delete everything", "factory reset", "WIPE", "wipe_core", "wipe_providers", "wipe_mesa"], "confirmations": ["confirm", "confirmation"], "info": ["version", "tool count", "home_companion_reach"], "catalog": ["language", "locale", "strings", "translation"], "audit": ["request log", "audit log", "filter"], "conversations": ["Conversation Log", "transcript", "history"], "voice-pipeline": ["Assist pipeline", "voice assistant", "preferred assistant"], "ai-task": ["AI Task", "data generation", "default entity"], "routing": ["command routing", "recognition", "preview", "statistics", "request budget", "decision provider"] }, "covers": ["custom_components/phoenix_mcp/admin/settings.py", "custom_components/phoenix_mcp/access_key_store.py", "custom_components/phoenix_mcp/const.py"] }
+{ "id": "topic.adminApiSettings", "title": "Settings and System Endpoints", "parent": "topic.adminApi", "order": 50, "keywords": ["settings", "configuration", "system", "wipe", "reset", "info", "version", "catalog", "translation"], "sectionKeywords": { "settings": ["PATCH", "settings object"], "settings-read": ["computed fields", "tool_routing_qualified_languages", "esphome_builder"], "settings-change": ["validation", "side effects"], "writable-settings": ["default", "range", "clamped", "kill_switch", "mesa_mode"], "api-only": ["shadow", "tool review", "observe", "advise", "local_shadow", "hybrid", "command_routing_languages", "command_routing_timeout_ms", "decision_shadow_enabled"], "wipe": ["delete everything", "factory reset", "WIPE", "wipe_core", "wipe_providers", "wipe_mesa"], "confirmations": ["confirm", "confirmation"], "info": ["version", "tool count", "home_companion_reach"], "catalog": ["language", "locale", "strings", "translation"], "audit": ["request log", "audit log", "filter"], "conversations": ["Conversation Log", "transcript", "history"], "voice-pipeline": ["Assist pipeline", "voice assistant", "preferred assistant"], "ai-task": ["AI Task", "data generation", "image generation", "default entity", "image_preferred"], "routing": ["command routing", "recognition", "preview", "statistics", "request budget", "decision provider"] }, "covers": ["custom_components/phoenix_mcp/admin/settings.py", "custom_components/phoenix_mcp/access_key_store.py", "custom_components/phoenix_mcp/const.py"] }
 ---
 Use these endpoints to read and change Phoenix's global settings, clear its data, and read its logs, version, and routing counters. Every endpoint follows the rules in the [Admin API](guide:topic.adminApi) overview.
 
@@ -42,7 +42,7 @@ An accepted change has these effects:
 - Turning `kill_switch` off opens the agent routes again.
 - Phoenix applies `mesa_mode` straight away.
 - While `kill_switch` is on, the {{label:settings.voiceCard}} only replies that it's unavailable, the {{label:settings.aiTaskCard}} entities are unavailable, and {{label:settings.assistCard}} offers no tools.
-- A change to a `voice_agent_` or `ai_task_` setting applies to that feature straight away. A change to `decision_provider_id` also applies to {{label:settings.aiTaskCard}}.
+- A change to a `voice_agent_`, `ai_task_`, or `ai_image_` setting applies to that feature straight away. A change to `decision_provider_id` also applies to {{label:settings.aiTaskCard}}.
 - `mesa_inject_enabled` and `agentcli_global` take effect on the next full page load.
 
 The audit log records the change with the names of the changed settings, not their values. The response is the same as for a read.
@@ -61,6 +61,7 @@ If the {{label:settings.voiceCard}} is no longer fully set up but Home Assistant
 | 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | An access key setting doesn't name an active key. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.stringOrNull` | Another access key setting, or a provider, decision account, or model setting, isn't a string or `null`. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.configuredProviderRequired` | A provider setting names no existing account. `message_params` has `field`. |
+| 400 | `invalid_request` | `adminError.imageProviderRequired` | `ai_image_provider_id` names an account whose kind isn't `chatgpt`, `gemini`, `grok`, or `openrouter`. |
 | 400 | `invalid_request` | `adminError.decisionProviderRequired` | A decision feature was turned on with no decision account. |
 | 400 | `invalid_request` | `adminError.toolRoutingUnqualified` | A tool review mode was set to `advise` for a model with no qualified language. |
 
@@ -126,6 +127,10 @@ If the {{label:settings.voiceCard}} is no longer fully set up but Home Assistant
 | `ai_task_model` | string or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-model). |
 | `ai_task_conversation_style` | as `agentcli_conversation_style` | `direct` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-style). |
 | `ai_task_detail_level` | as `agentcli_detail_level` | `balanced` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-detail). |
+| `ai_image_enabled` | boolean | `false` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-enable). |
+| `ai_image_access_key_id` | active access key ID or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-access-key). |
+| `ai_image_provider_id` | `chatgpt`, `gemini`, `grok`, or `openrouter` account ID, or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-provider). |
+| `ai_image_model` | string or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-model). |
 
 ## Settings without a panel control {#api-only}
 
@@ -295,7 +300,7 @@ Related: [Conversation Log](guide:window.conversationLog)
 | `limit` | integer | Default 25, at most 100. |
 | `offset` | integer | See [Request bodies](guide:topic.adminApi#bodies). |
 | `search` | string | Matches recorded content, ignoring case. Phoenix uses only the first 512 characters. |
-| `source` | string | `mcp`, `agentcli`, `assist`, `voice`, `ai_task`, or `home_companion`. Phoenix uses only the first 64 characters. |
+| `source` | string | `mcp`, `agentcli`, `assist`, `voice`, `ai_task`, `ai_image`, or `home_companion`. Phoenix uses only the first 64 characters. |
 | `outcome` | string | A status value, such as `completed`, `failed`, `denied`, `pending_approval`, `cancelled`, `interrupted`, `unknown`, or `running`. `failed` and `denied` also match turns with mixed results. Phoenix uses only the first 64 characters. |
 | `since` | string | An ISO time. A time without a zone counts as local time. |
 | `grouped` | string | Set to `true` for grouped rows. |
@@ -378,7 +383,7 @@ The response has `pipeline_id`, `name`, and `preferred`.
 | 400 | `invalid_request` | `adminError.assistantOnlyOneStaysPreferred` | Phoenix's is the only assistant, so it stays preferred. |
 | 400 | `invalid_request` | `adminError.assistantPreferredFailed` | Saving the preference failed. |
 
-## {{label:settings.aiTaskCard}} default {#ai-task}
+## Default entities {#ai-task}
 
 ```
 GET    /api/phoenix-mcp/admin/ai_task/preferred
@@ -387,6 +392,9 @@ DELETE /api/phoenix-mcp/admin/ai_task/preferred
 GET    /api/phoenix-mcp/admin/ai_task/evaluate_preferred
 POST   /api/phoenix-mcp/admin/ai_task/evaluate_preferred
 DELETE /api/phoenix-mcp/admin/ai_task/evaluate_preferred
+GET    /api/phoenix-mcp/admin/ai_task/image_preferred
+POST   /api/phoenix-mcp/admin/ai_task/image_preferred
+DELETE /api/phoenix-mcp/admin/ai_task/image_preferred
 ```
 
 Read and set Home Assistant's default data generation entity. `POST` makes Phoenix's {{label:settings.aiTaskCard}} entity the default, replacing any other. If the default is Phoenix's, `DELETE` clears it. Otherwise it leaves the default alone.
@@ -395,7 +403,7 @@ The `preferred` endpoints answer with these fields:
 
 | Field | Notes |
 |---|---|
-| `supported` | Whether Home Assistant supports AI Task. |
+| `supported` | Whether Home Assistant's AI Task integration is available. |
 | `entity_id` | Phoenix's {{label:settings.aiTaskCard}} entity, or `null` until {{label:settings.aiTaskCard}} is fully set up. |
 | `gen_data_entity_id` | The current default entity. |
 | `gen_data_name` | The current default's name. |
@@ -403,15 +411,18 @@ The `preferred` endpoints answer with these fields:
 
 The `evaluate_preferred` endpoints do the same for Home Assistant's default {{label:settings.aiDecisionsHeading}} entity. They answer with `entity_id`, `evaluate_entity_id`, `evaluate_name`, and `is_preferred`.
 
+The `image_preferred` endpoints do the same for Home Assistant's default image generation entity. They answer with `entity_id`, `gen_image_entity_id`, `gen_image_name`, and `is_preferred`.
+
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix isn't set up. |
 | 400 | `invalid_request` | `adminError.aiTaskNotConfigured` | `POST` to `preferred` only. Phoenix's {{label:settings.aiTaskCard}} isn't fully set up and turned on. |
 | 400 | `invalid_request` | `adminError.aiDecisionsNotConfigured` | `POST` to `evaluate_preferred` only. Phoenix's {{label:settings.aiDecisionsHeading}} entity is off or has no access key. |
+| 400 | `invalid_request` | `adminError.aiImageNotConfigured` | `POST` to `image_preferred` only. Phoenix's {{label:settings.aiImageCard}} isn't fully set up and turned on. |
 | 400 | `invalid_request` | `adminError.aiTaskPreferencesUnavailable` | `POST` only. Home Assistant has nowhere to save the default. |
 | 400 | `invalid_request` | `adminError.aiTaskPreferredFailed` | `POST` to `preferred` only. Saving the default failed. |
 
-Related: [Home Assistant settings](guide:window.settingsHome#ai-task-default)
+Related: [{{label:settings.aiTaskCard}}](guide:window.settingsHome#ai-task-default), [{{label:settings.aiImageCard}}](guide:window.settingsHome#ai-image-default)
 
 ## Command routing {#routing}
 

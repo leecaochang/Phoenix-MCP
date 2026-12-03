@@ -82,6 +82,6 @@ Phoenix 只在你的整合和設定檔中尋找運作時間監控。如果你使
 
 修復執行前，Phoenix 會再次確認其發現仍然成立，如果不再成立，就略過這次修復。
 
-Phoenix 從不為 Assist、{{label:settings.voiceCard}}、AI 任務或 Decisions 實體使用的金鑰提供修復。
+Phoenix 從不為 Assist、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或 Decisions 實體使用的金鑰提供修復。
 
 沒有到期日期的直通模式金鑰沒有修復，因為金鑰建立後就無法變更到期日期。請改為建立一個帶到期日期的新金鑰，並把它交給使用舊金鑰的用戶端。然後撤銷舊金鑰。

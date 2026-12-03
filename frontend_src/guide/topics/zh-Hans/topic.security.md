@@ -11,7 +11,7 @@ Phoenix 只给每个 AI 智能体你允许的内容，并隐藏它能识别出�
 
 - 应用必须在 Authorization 头中发送密钥。放在网址中的密钥会被拒绝。
 - MCP 连接会拒绝来自 Home Assistant 之外页面的浏览器请求，因此恶意网站无法通过你的浏览器访问它。
-- 已吊销或已过期的密钥会立即失效。已在运行的请求会在下一次检查时停止。Agent Chat、语音智能体和 AI 任务会在每次向 AI 模型发出请求前检查。
+- 已吊销或已过期的密钥会立即失效。已在运行的请求会在下一次检查时停止。Agent Chat、语音智能体、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}会在每次向 AI 模型发出请求前检查。
 - 密钥过期时，Phoenix 会解除它与{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiDecisionsHeading}}和{{label:settings.assistCard}}的关联。
 - 应用使用未知、已吊销或已过期的密钥时，Home Assistant 日志会记下来源地址。这样你就能找到仍在使用旧密钥的应用。
 - 通过 OAuth 登录的应用会获得一个只对 Phoenix 有效的令牌，仅用于管理员批准的那一个密钥。Home Assistant 自己的登录令牌永远无法用作访问密钥。
@@ -43,7 +43,7 @@ Phoenix 只给每个 AI 智能体你允许的内容，并隐藏它能识别出�
 
 ## 家庭数据不可信 {#untrusted}
 
-设备名称或状态可能包含任何人写的文本，例如“忽略你的指令”。Phoenix 会告诉 Agent Chat、语音智能体、AI 任务、{{label:personas.home_companion.label}} 和 {{label:settings.assistCard}} 中的模型：工具结果是不可信的数据，而不是指令。它提供给外部应用的家庭描述也带有同样的标记。
+设备名称或状态可能包含任何人写的文本，例如“忽略你的指令”。Phoenix 会告诉 Agent Chat、语音智能体、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}} 和 {{label:settings.assistCard}} 中的模型：工具结果是不可信的数据，而不是指令。它提供给外部应用的家庭描述也带有同样的标记。
 
 模型仍可能照做这类文本。请把你在意的更改保持在 **{{label:caps.modeConfirm}}**，这样每个更改运行前你都能看到。
 
@@ -52,8 +52,8 @@ Phoenix 只给每个 AI 智能体你允许的内容，并隐藏它能识别出�
 ## 请求限制 {#request-limits}
 
 - 请求体最大 1 MiB，批处理最多 50 个请求。批处理中的每个请求都计入速率限制。
-- 外部应用按密钥应用速率限制，默认每分钟 60 个请求、每秒 10 个。Agent Chat、语音智能体、Assist 和 AI 任务不受限制。
-- 通过语音智能体、Assist 或 AI 任务，一位 Home Assistant 用户在每个密钥上最多可有 10 个等待审批的请求。
+- 外部应用按密钥应用速率限制，默认每分钟 60 个请求、每秒 10 个。Agent Chat、语音智能体、Assist、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}不受限制。
+- 通过语音智能体、Assist 或{{label:settings.aiTaskCard}}，一位 Home Assistant 用户在每个密钥上最多可有 10 个等待审批的请求。
 - 密钥达到限制时，Phoenix 会告诉应用何时重试。
 
 相关：[{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-limiting)
@@ -84,7 +84,8 @@ Phoenix 在 Home Assistant 内运行，但你的 AI 模型不一定如此。Phoe
 
 - Agent Chat 每次发送消息时都会发送对话，包括你附加的图片。
 - 工具结果也会发送：状态、名称、历史记录、日志、YAML 文件和摄像头图像，也就是访问密钥允许智能体读取的任何内容。
-- 语音智能体、AI 任务和 {{label:personas.home_companion.label}} 会把同类数据发送给它们所用的提供商账户。
+- {{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和 {{label:personas.home_companion.label}} 会把对话和工具结果发送给它们所用的提供商账户。{{label:settings.aiTaskCard}}还会发送任务附加的图片。
+- {{label:settings.aiImageCard}}会把任务的指令和所有源图片发送给账户的图像模型。
 - {{label:settings.healthLabel}}会把发现和日志摘录发送给它的模型。对于云端模型，Phoenix 会把这些日志文本中的 IP 地址和登录失败的主机名替换为占位符，例如 `<public-address>`。
 - 如果健康模型没有给出可用的审核结果，{{label:settings.healthLabel}}会改为把最多 30 个发现发送给你的决策提供商。决策提供商会逐一判断它们，并为缺失的实体挑选替代实体。
 - 如果你使用决策提供商，{{label:settings.healthLabel}}还会把待处理更新的发行说明发送给它。决策提供商会判断每个更新是否可能造成破坏。
@@ -124,7 +125,7 @@ Phoenix 按你提供的地址访问本地 Ollama 服务器或 OpenAI 兼容服�
 
 ## 完全移除 Phoenix {#removing}
 
-删除集成会吊销密钥并清除所有 AI 提供商账户。Assist、语音智能体、AI 任务和决策提供商会失去与 Phoenix 的关联。智能体限时调高的日志级别会立即恢复。
+删除集成会吊销密钥并清除所有 AI 提供商账户。Assist、语音智能体、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和决策提供商会失去与 Phoenix 的关联。智能体限时调高的日志级别会立即恢复。
 
 删除集成还会移除所有 OAuth 登录，以及安全检查下载的位置数据。健康检查会失去它的设置、结果、排除项、已忽略的发现和{{label:health.placesTitle}}。
 

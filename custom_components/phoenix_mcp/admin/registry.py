@@ -48,7 +48,7 @@ from .permissions import (
     PhoenixAdminResolveView, PhoenixAdminScopeView,
 )
 from .settings import (
-    PhoenixAdminAiEvaluatePreferredView, PhoenixAdminAiTaskPreferredView, PhoenixAdminCardCatalogView,
+    PhoenixAdminAiEvaluatePreferredView, PhoenixAdminAiImagePreferredView, PhoenixAdminAiTaskPreferredView, PhoenixAdminCardCatalogView,
     PhoenixAdminCatalogView,
     PhoenixAdminCommandPreviewView, PhoenixAdminInfoView, PhoenixAdminRoutingStatisticsView,
     PhoenixAdminSettingsView, PhoenixAdminVoiceAgentPipelineView,
@@ -99,6 +99,7 @@ ALL_ADMIN_VIEWS: list[type[PhoenixView]] = [
     PhoenixAdminVoiceAgentPreferredView,
     PhoenixAdminAiTaskPreferredView,
     PhoenixAdminAiEvaluatePreferredView,
+    PhoenixAdminAiImagePreferredView,
     PhoenixAdminWipeView,
     PhoenixAdminApprovalsView,
     PhoenixAdminApprovalView,

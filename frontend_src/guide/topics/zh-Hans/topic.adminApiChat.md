@@ -18,7 +18,7 @@ POST   /api/phoenix-mcp/admin/agentcli/providers/{instance_id}/probe
 POST   /api/phoenix-mcp/admin/agentcli/probe
 ```
 
-添加、检查和移除 Phoenix 用来访问 AI 提供商的账户。对话账户服务 Agent Chat、语音智能体和 AI 任务。决策账户服务决策提供商。
+添加、检查和移除 Phoenix 用来访问 AI 提供商的账户。对话账户服务 Agent Chat、语音智能体、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}。决策账户服务决策提供商。
 
 ### 提供商类型 {#provider-kinds}
 
@@ -164,7 +164,8 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 `DELETE /api/phoenix-mcp/admin/agentcli/providers/{instance_id}` 不接受正文。它会移除账户并清除所有指向它的设置：
 
 - 语音智能体的提供商和模型，以及 Phoenix Assist 管道
-- AI 任务的提供商和模型，以及其实体
+- {{label:settings.aiTaskCard}}的提供商和模型，以及其实体
+- {{label:settings.aiImageCard}}的提供商和模型，以及其实体
 - 当前决策账户的 `decision_provider_id`、`decision_shadow_enabled`、`ai_task_decisions_enabled`、三种工具审核模式，以及 `hybrid` 路由（设为 `off`）
 
 如果你移除默认决策账户，另一个决策账户会成为默认。响应为 `200`，包含 `{"deleted": "<instance_id>"}`，即使 ID 不存在也是如此。
@@ -174,6 +175,10 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 ### 列出模型 {#list-models}
 
 `GET /api/phoenix-mcp/admin/agentcli/providers/{instance_id}/models` 向提供商请求一次其模型。响应为 `{"models": [...]}`。
+
+使用 `?purpose=image` 时，它改为列出账户的图像生成模型，以提供商报告的为准。对于 `chatgpt`，列表包括 GPT Image 模型，以及 OpenAI 文档注明支持其 Responses 图像工具的聊天模型。
+
+只有 `chatgpt`、`gemini`、`grok` 和 `openrouter` 账户有这个列表。其他类型的账户返回空列表，请求失败时也是如此。
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|

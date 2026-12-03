@@ -1,5 +1,5 @@
 import { BusyInput, BusySelect } from "./BusyButton";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import type { GlobalSettings, AgentCliInstance, AiTaskPreferredStatus } from "../types";
 import { api } from "../api";
 import { modelLabel } from "../utils";
@@ -7,7 +7,6 @@ import { useAccessKeyList } from "../utils/access_key_list";
 import { t } from "../i18n";
 import { SettingLabel, helpRow } from "../ui/SettingLabel";
 import { useNotify } from "../ui/notify";
-import { AiTaskDecisionsSection } from "./AiTaskDecisionsSection";
 import { ConversationBehaviorControls } from "./ConversationBehaviorControls";
 
 // AI Task settings. Registers Phoenix MCP as a Home Assistant AI Task entity ("Phoenix MCP AI
@@ -22,14 +21,11 @@ export function AiTaskSettings({
   settings,
   onChange,
   saving,
-  statistics,
 }: {
   settings: GlobalSettings;
   /** Save a setting; false when it failed (the window reports why). */
   onChange: (key: keyof GlobalSettings, value: boolean | string) => Promise<boolean> | void;
   saving: boolean;
-  /** The Evaluate counts, or the control that opens them; they unfold in place when omitted. */
-  statistics?: ReactNode;
 }) {
   const notify = useNotify();
   const accessKeys = useAccessKeyList();
@@ -204,10 +200,6 @@ export function AiTaskSettings({
         aiTaskFreeTextOnly
       />
 
-      {settings.ai_task_decisions_supported === true && !!settings.decision_provider_id && (
-        <AiTaskDecisionsSection settings={settings} onChange={onChange} saving={saving} accessKeys={accessKeys}
-          statistics={statistics} />
-      )}
     </div>
   );
 }

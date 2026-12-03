@@ -3,7 +3,7 @@
 ---
 Add the AI accounts Phoenix uses. Each account needs an API key or, for a local model, a server address.
 
-Agent Chat, the Voice Agent, and AI Task each use one of these accounts, with a model you choose. They send the conversation and tool results to that provider.
+{{label:shell.agentChat}}, the {{label:settings.voiceCard}}, and {{label:settings.aiTaskCard}} each use one of these accounts, with a model you choose. They send the conversation and tool results to that provider. {{label:settings.aiImageCard}} also uses an account, with its image model. It sends the provider only the task's instructions and any source pictures.
 
 Related: [What leaves your home](guide:topic.security#leaves-home)
 
@@ -45,13 +45,13 @@ Microsoft Azure, Infron, NVIDIA NIM, OpenCode, and Tencent Cloud TokenHub show n
 
 Deletes the account and its stored key after you confirm.
 
-If the Voice Agent or AI Task used the account, they lose it. Phoenix also removes the Assist assistant and AI Task entity it created for them. Home Assistant keeps the assistant if it's the only one.
+If the Voice Agent, {{label:settings.aiTaskCard}}, or {{label:settings.aiImageCard}} used the account, they lose it. Phoenix also removes the Assist assistant and the entities it created for them. Home Assistant keeps the assistant if it's the only one.
 
-Related: [Voice Agent](guide:window.settingsHome#voice-agent), [AI Task](guide:window.settingsHome#ai-task)
+Related: [Voice Agent](guide:window.settingsHome#voice-agent), [{{label:settings.aiTaskCard}}](guide:window.settingsHome#ai-task), [{{label:settings.aiImageCard}}](guide:window.settingsHome#ai-image)
 
 ### {{label:settings.toolLoadingLabel}} {#tool-loading}
 
-Decides how Agent Chat, the Voice Agent, and AI Task give this account's model the access key's tools.
+Decides how Agent Chat, the Voice Agent, and {{label:settings.aiTaskCard}} give this account's model the access key's tools.
 
 **{{label:settings.toolLoadingAuto}}** (default) sends a small set of everyday tools and lists the rest by group. The model loads more when a request needs them. Phoenix does this when the access key has a large set of tools, about 75 or more. With fewer, it sends them all.
 

@@ -79,7 +79,7 @@ An imported profile can also deny access to certain personas. In every mode exce
 
 ## What MESA covers {#coverage}
 
-MESA applies the same way to every source: MCP clients, Agent Chat, the Voice Agent, Assist, and AI Task. It applies to pass-through access keys too.
+MESA applies the same way to every source: MCP clients, Agent Chat, the Voice Agent, Assist, {{label:settings.aiTaskCard}}, and {{label:settings.aiImageCard}}. It applies to pass-through access keys too.
 
 It checks:
 

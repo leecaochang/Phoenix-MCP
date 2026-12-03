@@ -48,7 +48,7 @@ Turn it on for an app that can't send an access key, such as ChatGPT or Claude. 
 Phoenix asks how you'll use the new key:
 
 - **{{label:accessKeys.postCreateConnectTitle}}**: setup steps for your app, with the key filled in.
-- **{{label:accessKeys.postCreateChatTitle}}**: opens Settings, to use the key with Agent Chat, the Voice Agent, or AI Task. The key's value isn't shown.
+- **{{label:accessKeys.postCreateChatTitle}}**: opens Settings, to use the key with Agent Chat, the Voice Agent, {{label:settings.aiTaskCard}}, or {{label:settings.aiImageCard}}. The key's value isn't shown.
 - **{{label:accessKeys.postCreateShowTitle}}**: the key's value, to copy.
 
 Copy the key before you close this dialog. Phoenix stores only a hash of it and can't show it again. If you lose it, rotate the key.
@@ -65,7 +65,7 @@ Turns the key's name into a text box, as double-clicking the name does. Press En
 
 Gives the key a new secret value and shows it. The key keeps its permissions and history. The old value stops working straight away, so update every app that uses it. **{{label:accessKeys.helpConnect}}** in the same dialog shows each app's setup with the new value.
 
-After a rotation, every app that uses OAuth with the key must sign in again. Rotating also cancels the approvals that apps and Agent Chat queued with the key, because whoever held the old value might have asked for them. Approvals from the Voice Agent, Assist, and AI Task stay.
+After a rotation, every app that uses OAuth with the key must sign in again. Rotating also cancels the approvals that apps and Agent Chat queued with the key, because whoever held the old value might have asked for them. Approvals from the Voice Agent, Assist, and {{label:settings.aiTaskCard}} stay.
 
 ### {{label:accessKeys.enablePtLabel}} {#enable-pass-through}
 

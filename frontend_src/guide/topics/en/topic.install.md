@@ -37,7 +37,7 @@ The panel supports 16 languages and follows your Home Assistant profile by defau
 
 ## Removing Phoenix MCP {#removing}
 
-Deleting the integration revokes every access key, cancels requests waiting for approval, and erases every AI provider account and its API key. It also unlinks Phoenix from Assist, the Voice Agent, AI Task, and the decision provider. Any log level an agent raised for a set time goes back straight away.
+Deleting the integration revokes every access key, cancels requests waiting for approval, and erases every AI provider account and its API key. It also unlinks Phoenix from Assist, the Voice Agent, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and the decision provider. Any log level an agent raised for a set time goes back straight away.
 
 Deleting the integration also removes every OAuth sign-in and the location data the Security Checkup downloaded. The Health Checkup loses its settings, results, exclusions, ignored findings, and {{label:health.placesTitle}}.
 

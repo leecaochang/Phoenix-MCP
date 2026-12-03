@@ -209,8 +209,8 @@ export interface GlobalSettings {
   voice_agent_pipeline_preferred?: boolean;
   /** Only on the save that tore the assistant down: Home Assistant kept it as its only assistant. */
   voice_agent_pipeline_kept?: boolean;
-  // Phoenix MCP AI Task entity: Phoenix MCP registered as an HA AITaskEntity running its own model
-  // on the chosen access key's scope. Independent of the voice agent and the bridge.
+  // Phoenix MCP Data Generation entity: Phoenix MCP registered as an HA AITaskEntity running its
+  // own model on the chosen access key's scope. Independent of the voice agent and the bridge.
   ai_task_enabled?: boolean;
   /** The opt-in Decisions entity, answered by the decision provider. */
   ai_task_decisions_enabled?: boolean;
@@ -224,6 +224,11 @@ export interface GlobalSettings {
   ai_task_detail_level?: DetailLevel;
   // Read-only: whether the running HA exposes the AI Task entity platform.
   ai_task_supported?: boolean;
+  // Phoenix MCP Image Generation entity: the account's image API under its own bound access key.
+  ai_image_enabled?: boolean;
+  ai_image_access_key_id?: string | null;
+  ai_image_provider_id?: string | null;
+  ai_image_model?: string | null;
   // Read-only: which ESPHome surfaces exist on this system (server-computed).
   // The panel marks the ESPHome capability and persona as inapplicable when they
   // are absent; the tools themselves are hidden from tools/list server-side.
@@ -232,7 +237,15 @@ export interface GlobalSettings {
   esphome_builder_live?: boolean;
 }
 
-// Status of HA's "Data generation tasks" default entity vs Phoenix MCP's AI Task entity.
+// Status of HA's "Image generation tasks" default entity vs Phoenix MCP Image Generation.
+export interface AiImagePreferredStatus {
+  entity_id: string | null;          // Phoenix MCP's Image Generation entity (null until configured)
+  gen_image_entity_id: string | null; // the current default image generation entity
+  gen_image_name: string | null;     // its friendly name (for the overwrite warning)
+  is_preferred: boolean;             // Phoenix MCP is the current default
+}
+
+// Status of HA's "Decisions" default entity vs Phoenix MCP Decisions.
 export interface AiEvaluatePreferredStatus {
   entity_id: string | null;          // Phoenix MCP's Decisions entity (null until configured)
   evaluate_entity_id: string | null; // the current default Decisions entity
@@ -242,7 +255,7 @@ export interface AiEvaluatePreferredStatus {
 
 export interface AiTaskPreferredStatus {
   supported: boolean;
-  entity_id: string | null;          // Phoenix MCP's AI Task entity (null until configured)
+  entity_id: string | null;          // Phoenix MCP Data Generation (null until configured)
   gen_data_entity_id: string | null; // the current default data-gen entity
   gen_data_name: string | null;      // its friendly name (for the overwrite warning)
   is_preferred: boolean;             // Phoenix MCP is the current default

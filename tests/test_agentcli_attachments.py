@@ -27,7 +27,8 @@ from custom_components.phoenix_mcp.llm.accounts import AgentCliStore, ProviderCo
 from custom_components.phoenix_mcp.llm.provider_claude import ClaudeProvider
 from custom_components.phoenix_mcp.llm.provider_openai import OpenAICompatProvider
 from custom_components.phoenix_mcp.agent_chat_views import PhoenixAgentCliChatView
-from custom_components.phoenix_mcp.agent_turn import _chat_attachments, _image_kind_and_size
+from custom_components.phoenix_mcp.agent_turn import _chat_attachments
+from custom_components.phoenix_mcp.picture_header import image_kind_and_size
 from custom_components.phoenix_mcp.llm.base import _refused_option
 from custom_components.phoenix_mcp.const import MAX_REQUEST_BODY_BYTES
 from custom_components.phoenix_mcp.provider_constants import (
@@ -60,11 +61,11 @@ def _png_header(width: int, height: int, padding: int = 0) -> bytes:
 def test_header_type_and_size_come_from_real_encoders():
     exif = Image.Exif()
     exif[0x010F] = "camera maker"
-    assert _image_kind_and_size(_encoded("PNG", (40, 20))) == ("image/png", 40, 20)
-    assert _image_kind_and_size(_encoded("GIF", (33, 7))) == ("image/gif", 33, 7)
+    assert image_kind_and_size(_encoded("PNG", (40, 20))) == ("image/png", 40, 20)
+    assert image_kind_and_size(_encoded("GIF", (33, 7))) == ("image/gif", 33, 7)
     # An APP1 EXIF segment comes before the frame header the size is read from.
-    assert _image_kind_and_size(_encoded("JPEG", (1568, 882), exif=exif)) == ("image/jpeg", 1568, 882)
-    assert _image_kind_and_size(_encoded("JPEG", (64, 48), progressive=True)) == ("image/jpeg", 64, 48)
+    assert image_kind_and_size(_encoded("JPEG", (1568, 882), exif=exif)) == ("image/jpeg", 1568, 882)
+    assert image_kind_and_size(_encoded("JPEG", (64, 48), progressive=True)) == ("image/jpeg", 64, 48)
 
 
 @pytest.mark.parametrize("data", [
@@ -76,7 +77,7 @@ def test_header_type_and_size_come_from_real_encoders():
     b"",
 ])
 def test_unknown_or_truncated_images_have_no_header(data):
-    assert _image_kind_and_size(data) is None
+    assert image_kind_and_size(data) is None
 
 
 def test_valid_images_are_normalized_from_their_headers():

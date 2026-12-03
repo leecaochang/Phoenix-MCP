@@ -37,7 +37,7 @@ Home Assistant 2026.7.0 或更新版本。Phoenix 不需要安裝其他東西：
 
 ## 移除 Phoenix MCP {#removing}
 
-刪除整合會撤銷所有存取金鑰、取消等待核准的請求，並清除所有 AI 提供者帳戶及其 API 金鑰。它也會解除 Phoenix 與 Assist、語音智慧體、AI 任務和決策提供者的關聯。智慧體限時調高的日誌層級會立即恢復。
+刪除整合會撤銷所有存取金鑰、取消等待核准的請求，並清除所有 AI 提供者帳戶及其 API 金鑰。它也會解除 Phoenix 與 Assist、語音智慧體、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和決策提供者的關聯。智慧體限時調高的日誌層級會立即恢復。
 
 刪除整合也會移除所有 OAuth 登入，以及安全檢查下載的位置資料。健康檢查會失去它的設定、結果、排除項目、已忽略的發現和{{label:health.placesTitle}}。
 

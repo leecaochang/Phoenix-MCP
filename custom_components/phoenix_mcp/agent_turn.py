@@ -54,6 +54,7 @@ from .llm.base import (
 )
 from .llm.provider_claude import ClaudeProvider
 from .llm.provider_openai import OpenAICompatProvider
+from .picture_header import image_kind_and_size
 from .provider_constants import (
     AGENT_CHAT_APPROVAL_WAIT_SECONDS, AGENT_CHAT_ATTACHMENT_MAX_BYTES,
     AGENT_CHAT_ATTACHMENT_MAX_COUNT, AGENT_CHAT_ATTACHMENT_MAX_EDGE_PX,
@@ -107,47 +108,6 @@ def _extract_image_blocks(content: Any) -> list[dict[str, str]]:
             continue
         images.append({"data": data, "mime_type": mime_type})
     return images
-
-
-# JPEG start-of-frame markers carry the dimensions; C4, C8 and CC share the
-# range but are table and extension markers.
-_JPEG_SOF = frozenset(range(0xC0, 0xD0)) - {0xC4, 0xC8, 0xCC}
-
-
-def _image_kind_and_size(data: bytes) -> tuple[str, int, int] | None:
-    """The MIME type and pixel size an image's own header declares, or None.
-
-    Read from the bytes rather than trusted from the request, so a renamed or
-    truncated file is refused before it reaches a provider.
-    """
-    if data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) >= 24 and data[12:16] == b"IHDR":
-        return "image/png", int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
-    if data[:6] in (b"GIF87a", b"GIF89a") and len(data) >= 10:
-        return "image/gif", int.from_bytes(data[6:8], "little"), int.from_bytes(data[8:10], "little")
-    if not data.startswith(b"\xff\xd8\xff"):
-        return None
-    index = 2
-    while index + 4 <= len(data):
-        if data[index] != 0xFF:
-            return None
-        marker = data[index + 1]
-        if marker == 0xFF:
-            index += 1
-            continue
-        if marker == 0x01 or 0xD0 <= marker <= 0xD9:
-            index += 2
-            continue
-        length = int.from_bytes(data[index + 2:index + 4], "big")
-        if length < 2:
-            return None
-        if marker in _JPEG_SOF:
-            if index + 9 > len(data):
-                return None
-            height = int.from_bytes(data[index + 5:index + 7], "big")
-            width = int.from_bytes(data[index + 7:index + 9], "big")
-            return "image/jpeg", width, height
-        index += 2 + length
-    return None
 
 
 _MIB = 1024 * 1024
@@ -239,7 +199,7 @@ def _chat_attachments(value: Any, rid: str) -> list[dict[str, str]] | web.Respon
             return _attachments_unreadable(rid)
         if len(decoded) > AGENT_CHAT_ATTACHMENT_MAX_BYTES:
             return _attachment_too_large(rid)
-        header = _image_kind_and_size(decoded)
+        header = image_kind_and_size(decoded)
         if header is None or header[0] != declared.lower().strip():
             return _err("invalid_request", "Attach a JPEG, PNG or GIF image.", 400, rid, key="attachmentUnsupported")
         kind, width, height = header
@@ -2487,6 +2447,7 @@ async def _run_headless_turn(
     account_current: Callable[[], bool] | None = None,
     turn_seconds: float | None = None,
     closing_note: bool = True,
+    seed_images: list[dict[str, str]] | None = None,
 ) -> _HeadlessTurnResult:
     """Run one headless model and tool turn to completion, for Voice and AI Task.
     Emits no events and never waits on a confirm gate: a pending approval comes back as a
@@ -2495,7 +2456,8 @@ async def _run_headless_turn(
     the turn as authority lost, as does a change to the provider account ``account_current``
     watches. ``turn_seconds`` bounds the whole turn; past it the turn ends as provider_slow.
     ``closing_note`` False leaves out the final round's note about device commands, for a
-    tool-free text call such as the Health summary. Surface policy stays in the wrappers.
+    tool-free text call such as the Health summary. ``seed_images`` (base64 data and MIME type)
+    go with the seed in its first message. Surface policy stays in the wrappers.
     """
 
     await data.agent_recovery.reconcile(data.store, access_key.id)
@@ -2524,7 +2486,8 @@ async def _run_headless_turn(
         hass=hass, data=data, access_key=access_key, provider=provider, session=session, base_url=base_url,
         client_ip=client_ip, system=system, max_iterations=max_iterations, routing_surface=routing_surface,
         routing_language=routing_language, first_reply_seconds=first_reply_seconds, loader=loader,
-        review_state=review_state, agent_tools=agent_tools, messages=[{"role": "user", "content": seed}],
+        review_state=review_state, agent_tools=agent_tools,
+        messages=[provider.user_message(seed, seed_images) if seed_images else {"role": "user", "content": seed}],
         access_key_id=access_key.id, cancel=asyncio.Event(), still_bound=still_bound,
         account_current=account_current,
         deadline=None if turn_seconds is None else asyncio.get_running_loop().time() + turn_seconds,

@@ -22,7 +22,7 @@ Ett extra säkerhetslager, [MESA](https://github.com/leecaochang/mesa-core), kan
 - Lägg till din leverantörs API-nyckel och chatta med ditt hem i Home Assistant. Ingen extern app behövs.
 - Anslut dina appar med OAuth-inloggning eller en åtkomstnyckel. Phoenix visar det exakta konfigurationskommandot för Claude Code, Codex, Cursor och andra.
 - En beslutsleverantör låter en moln- eller lokal modell utföra enkla kommandon, så att din huvudsakliga AI-modell används mindre.
-- Koppla in dig i de inbyggda funktionerna i Home Assistant (Röstagent, AI-uppgift, Assist-verktygsleverantör och beslutsleverantör) så att de får Phoenix fullständiga säkerhetsramverk med den modell du väljer.
+- Koppla in dig i de inbyggda funktionerna i Home Assistant (Röstagent, Datagenerering, Bildgenerering, Assist-verktygsleverantör och beslutsleverantör) så att de får Phoenix fullständiga säkerhetsramverk med den modell du väljer.
 - Gör en omfattande hälsokontroll av Home Assistant med hjälp av din AI-modell, så guidar Phoenix dig att hantera reparationerna själv eller via en agent.
 
 Phoenix MCP körs helt inne i Home Assistant, utan någon separat tjänst att driftsätta. Det fungerar med 26 API-leverantörer, inklusive lokala servrar som Ollama, llama.cpp och vLLM, och panelen finns på 16 språk.

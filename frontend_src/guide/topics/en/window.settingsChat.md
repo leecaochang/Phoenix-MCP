@@ -37,7 +37,7 @@ Related: [Long messages](guide:window.agentChat#memory-warning)
 
 The maximum tool steps the model can take for one message: 3 to 100 (default 20). Steps spent fixing a malformed tool call count too.
 
-At the limit, Agent Chat asks whether to continue. The Voice Agent and AI Task use the same limit, but stop instead.
+At the limit, Agent Chat asks whether to continue. The Voice Agent and {{label:settings.aiTaskCard}} use the same limit, but stop instead.
 
 ## {{label:settings.conversationStyle}} {#chat-style}
 

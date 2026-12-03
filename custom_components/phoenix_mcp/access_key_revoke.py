@@ -60,6 +60,8 @@ async def async_revoke_access_key(
                 _patch["voice_agent_access_key_id"] = None
             if _s.ai_task_access_key_id == access_key_id:
                 _patch["ai_task_access_key_id"] = None
+            if _s.ai_image_access_key_id == access_key_id:
+                _patch["ai_image_access_key_id"] = None
             if _s.ai_task_decisions_access_key_id == access_key_id:
                 _patch["ai_task_decisions_access_key_id"] = None
                 _patch["ai_task_decisions_enabled"] = False
@@ -90,7 +92,8 @@ async def async_revoke_access_key(
         await async_remove_assist_pipeline(hass, data)
 
     if data.async_sync_ai_task is not None and any(
-            key in _patch for key in ("ai_task_access_key_id", "ai_task_decisions_access_key_id")):
+            key in _patch for key in ("ai_task_access_key_id", "ai_task_decisions_access_key_id",
+                                      "ai_image_access_key_id")):
         # A surface lost its access key and is not fully configured; remove its
         # entity from HA (and the picker).
         data.async_sync_ai_task()

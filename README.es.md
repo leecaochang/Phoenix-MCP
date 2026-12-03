@@ -22,7 +22,7 @@ Una capa de seguridad adicional, [MESA](https://github.com/leecaochang/mesa-core
 - Añade la clave de API de tu proveedor y chatea con tu hogar dentro de Home Assistant. No hace falta ninguna aplicación externa.
 - Conecta tus aplicaciones con inicio de sesión OAuth o con una clave de acceso. Phoenix muestra el comando de configuración exacto para Claude Code, Codex, Cursor y otras.
 - Un proveedor de decisiones permite que un modelo en la nube o local ejecute comandos sencillos, así que se usa menos tu modelo de IA principal.
-- Intégralo con las funciones propias de Home Assistant (Agente de voz, Tarea IA, Proveedor de herramientas de Assist y proveedor de decisiones) para que obtengan todo el marco de seguridad de Phoenix con el modelo que elijas.
+- Intégralo con las funciones propias de Home Assistant (Agente de voz, Generación de datos, Generación de imágenes, Proveedor de herramientas de Assist y proveedor de decisiones) para que obtengan todo el marco de seguridad de Phoenix con el modelo que elijas.
 - Realiza una auditoría de salud completa de Home Assistant con la ayuda de tu modelo de IA, y Phoenix te guiará para gestionar las reparaciones tú mismo o mediante un agente.
 
 Phoenix MCP se ejecuta por completo dentro de Home Assistant, sin ningún servicio aparte que desplegar. Funciona con 26 proveedores de API, incluidos servidores locales como Ollama, llama.cpp y vLLM, y el panel está disponible en 16 idiomas.

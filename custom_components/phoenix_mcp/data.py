@@ -180,10 +180,12 @@ class PhoenixData:
     # (captures hass+entry+async_add_entities); called by the admin settings PATCH,
     # revoke/expiry, provider delete, and wipe when ai_task_* or a bound target changes.
     async_sync_ai_task: Callable | None = None
-    # The live Phoenix MCP AI Task entity while it exists (None otherwise). Tracked so the
-    # sync can remove it; the source of truth for "does the entity currently exist".
+    # The live Phoenix MCP Data Generation, Decisions and Image Generation entities while each
+    # exists (None otherwise). Tracked so the sync can remove them; the source of truth for
+    # "does the entity currently exist".
     ai_task_entity: object | None = None
     ai_evaluate_entity: object | None = None
+    ai_image_entity: object | None = None
     # The model that answered the last successful ai_task.evaluate call, shown on the Decisions
     # entity so an automation can tell when a followed alias moved to a new revision.
     decision_evaluation_model: str | None = None

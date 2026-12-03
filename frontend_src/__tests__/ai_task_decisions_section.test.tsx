@@ -23,6 +23,7 @@ vi.mock("../api", () => ({
 
 import { Notifications, NotificationsContext } from "../ui/notify";
 import { AiTaskSettings } from "../components/AiTaskSettings";
+import { AiTaskDecisionsSection } from "../components/AiTaskDecisionsSection";
 import type { GlobalSettings } from "../types";
 import { t } from "../i18n";
 
@@ -38,7 +39,7 @@ function settings(over: Partial<GlobalSettings> = {}): GlobalSettings {
 
 function renderCard(s: GlobalSettings, onChange = vi.fn()) {
   const center = new Notifications();
-  render(<NotificationsContext.Provider value={center}><AiTaskSettings settings={s} onChange={onChange} saving={false} /></NotificationsContext.Provider>);
+  render(<NotificationsContext.Provider value={center}><AiTaskDecisionsSection settings={s} onChange={onChange} saving={false} statistics={null} /></NotificationsContext.Provider>);
   return { onChange, center };
 }
 
@@ -59,13 +60,24 @@ describe("AiTaskDecisionsSection", () => {
   });
 
   it.each([
-    ["an older Home Assistant", { ai_task_decisions_supported: false }],
-    ["an unreported version", { ai_task_decisions_supported: undefined }],
-    ["no decision provider in use", { decision_provider_id: null }],
-  ])("is absent with %s", async (_name, over) => {
-    renderCard(settings(over));
+    ["an older Home Assistant", { ai_task_decisions_supported: false }, () => t("settings.aiDecisionsUnsupported")],
+    ["an unreported version", { ai_task_decisions_supported: undefined }, () => t("settings.aiDecisionsUnsupported")],
+    ["no decision provider in use", { decision_provider_id: null },
+      () => t("settings.aiDecisionsNeedsProvider", { window: t("workspace.aiProviders") })],
+  ])("says why it is unavailable with %s", async (_name, over, reason) => {
+    renderCard(settings({ ...over, ai_task_decisions_enabled: false }));
     await waitFor(() => expect(listAccessKeys).toHaveBeenCalled());
-    expect(screen.queryByText(t("settings.aiDecisionsHeading"))).toBeNull();
+    expect(screen.getByText(reason(), { selector: "small" })).toBeTruthy();
+    expect((screen.getByRole("checkbox", { name: enableName() }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("checkbox", { name: defaultName() }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("combobox", { name: t("settings.aiDecisionsAccessKeyAria") }) as HTMLSelectElement).disabled).toBe(true);
+    expect(getAiEvaluatePreferred).not.toHaveBeenCalled();
+  });
+
+  it("is no longer part of the Data Generation tab", async () => {
+    const center = new Notifications();
+    render(<NotificationsContext.Provider value={center}><AiTaskSettings settings={settings()} onChange={vi.fn()} saving={false} /></NotificationsContext.Provider>);
+    await waitFor(() => expect(listAccessKeys).toHaveBeenCalled());
     expect(screen.queryByRole("checkbox", { name: enableName() })).toBeNull();
     expect(getAiEvaluatePreferred).not.toHaveBeenCalled();
   });

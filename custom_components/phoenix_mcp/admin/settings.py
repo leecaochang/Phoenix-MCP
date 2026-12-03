@@ -12,9 +12,9 @@ from homeassistant.core import HomeAssistant
 
 from ..access_key_store import access_key_name_slug, valid_command_routing_languages
 from ..ai_task import (
-    AiTaskSetupError, ai_evaluate_preferred_status, ai_task_decisions_supported, ai_task_preferred_status,
-    ai_task_supported, clear_ai_evaluate_preferred, clear_ai_task_preferred, set_ai_evaluate_preferred,
-    set_ai_task_preferred,
+    AiTaskSetupError, ai_evaluate_preferred_status, ai_image_preferred_status, ai_task_decisions_supported,
+    ai_task_preferred_status, ai_task_supported, clear_ai_evaluate_preferred, clear_ai_image_preferred,
+    clear_ai_task_preferred, set_ai_evaluate_preferred, set_ai_image_preferred, set_ai_task_preferred,
 )
 from ..approvals import (
     REASON_KILL_SWITCH, REASON_WIPED, collect_pending_approvals_for_wipe, dismiss_approval_notification,
@@ -32,6 +32,7 @@ from ..conversation_log import recorder
 from ..data import PhoenixData
 from ..durable_storage import DurableStorageError, DurableStore, MesaSaveError
 from ..helpers import cancel_expiry_timer
+from ..llm.image_generation import image_generation_supported
 from ..llm.accounts import (
     _get_secret_store, async_wipe_agentcli_secrets, loaded_decision_account, provider_purpose,
 )
@@ -157,6 +158,7 @@ _BOOL_SETTINGS = frozenset({
     "notify_on_approval", "mesa_inject_enabled", "access_key_presets_enabled",
     "agentcli_global", "agentcli_home_focused", "voice_agent_enabled",
     "voice_agent_home_focused", "ai_task_enabled", "ai_task_decisions_enabled", "decision_shadow_enabled",
+    "ai_image_enabled",
     "agentcli_routing_shadow_enabled", "conversation_log_enabled",
     "provider_catalog_refresh_enabled", "health_enabled",
 })
@@ -176,6 +178,7 @@ _DETAIL_LEVEL_SETTINGS = frozenset({
 _NULLABLE_STRING_SETTINGS = (
     "voice_agent_access_key_id", "voice_agent_provider_id", "voice_agent_model",
     "ai_task_access_key_id", "ai_task_provider_id", "ai_task_model", "ai_task_decisions_access_key_id",
+    "ai_image_access_key_id", "ai_image_provider_id", "ai_image_model",
     "decision_provider_id", "decision_provider_default_id",
 )
 
@@ -183,6 +186,7 @@ _NULLABLE_STRING_SETTINGS = (
 _SURFACE_ACCESS_KEY_PROVIDER_PAIRS = (
     ("voice_agent_access_key_id", "voice_agent_provider_id"),
     ("ai_task_access_key_id", "ai_task_provider_id"),
+    ("ai_image_access_key_id", "ai_image_provider_id"),
 )
 
 _PATCHABLE_SETTINGS = _BOOL_SETTINGS | set(CONVERSATION_LOG_LIMITS) | {
@@ -384,6 +388,11 @@ async def _validated_settings_patch(
                     "invalid_request", f"{pkey} must reference a configured provider account.",
                     400, rid, key="configuredProviderRequired", params={"field": pkey},
                 )
+            if pkey == "ai_image_provider_id" and not image_generation_supported(record.get("kind", "")):
+                return {}, _err(
+                    "invalid_request", "Choose an OpenAI, Google Gemini, xAI Grok or OpenRouter account.",
+                    400, rid, key="imageProviderRequired",
+                )
 
     for decision_key in ("decision_provider_id", "decision_provider_default_id"):
         if patchable.get(decision_key):
@@ -504,11 +513,11 @@ async def _apply_settings_side_effects(
         if not fully and now.voice_agent_pipeline_id is not None:
             voice_assistant_kept = await async_remove_assist_pipeline(hass, data)
 
-    # Add/remove the Phoenix MCP AI Task entity to match its config (it exists only while
-    # fully configured), so it appears in HA's AI Task picker only when usable.
+    # Add/remove Phoenix's AI Task entities to match their config (each exists only while
+    # fully configured), so each appears in Home Assistant's pickers only when usable.
     if data.async_sync_ai_task is not None and hass.data.get(DOMAIN) is data and (
         "kill_switch" in patchable or "decision_provider_id" in patchable
-        or any(k.startswith("ai_task_") for k in patchable)
+        or any(k.startswith(("ai_task_", "ai_image_")) for k in patchable)
     ):
         data.async_sync_ai_task()
 
@@ -793,7 +802,7 @@ class PhoenixAdminVoiceAgentPreferredView(PhoenixView):
 
 
 class PhoenixAdminAiTaskPreferredView(PhoenixView):
-    """GET/POST/DELETE /api/phoenix-mcp/admin/ai_task/preferred - the default AI Task entity.
+    """GET/POST/DELETE /api/phoenix-mcp/admin/ai_task/preferred - the default data generation entity.
 
     POST makes Phoenix's entity HA's default, overwriting any prior one; DELETE clears it if
     it is Phoenix's; GET reports the state, so the panel can warn first. Admin session auth
@@ -833,10 +842,10 @@ class PhoenixAdminAiTaskPreferredView(PhoenixView):
             _audit_admin(self.hass, request, rid, "ai_task_preferred")
             return _ok(result, request_id=rid)
         except AiTaskSetupError as err:
-            _LOGGER.warning("AI Task preferred setup failed", exc_info=True)
+            _LOGGER.warning("Data Generation default setup failed", exc_info=True)
             # Each cause carries its own message key; an unexpected one keeps the general message.
             reason = err.args[0] if err.args and isinstance(err.args[0], LocalizedReason) else LocalizedReason(
-                str(err) or "Could not configure the preferred AI Task entity.", "aiTaskPreferredFailed")
+                str(err) or "Could not make Phoenix MCP Data Generation the default.", "aiTaskPreferredFailed")
             return _err("invalid_request", str(reason), 400, rid, key=reason.key)
 
     @require_admin
@@ -901,6 +910,57 @@ class PhoenixAdminAiEvaluatePreferredView(PhoenixView):
             return self._missing(rid)
         result = clear_ai_evaluate_preferred(self.hass, entry)
         _audit_admin(self.hass, request, rid, "ai_evaluate_preferred")
+        return _ok(result, request_id=rid)
+
+
+class PhoenixAdminAiImagePreferredView(PhoenixView):
+    """GET/POST/DELETE /api/phoenix-mcp/admin/ai_task/image_preferred - the default image generation entity.
+
+    POST makes Phoenix's entity HA's default, overwriting any prior one; DELETE clears it if
+    it is Phoenix's; GET reports the state. Admin session auth only.
+    """
+
+    url = "/api/phoenix-mcp/admin/ai_task/image_preferred"
+    name = "api:phoenix-mcp:admin:ai_task:image_preferred"
+    requires_auth = True
+
+    def _entry(self) -> Any:
+        entries = self.hass.config_entries.async_entries(DOMAIN)
+        return entries[0] if entries else None
+
+    def _missing(self, rid: str) -> web.Response:
+        return _err("not_found", "Phoenix MCP is not set up.", 404, rid, key="setupMissing")
+
+    @require_admin
+    async def get(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        entry = self._entry()
+        if entry is None:
+            return self._missing(rid)
+        return _ok(ai_image_preferred_status(self.hass, entry), request_id=rid)
+
+    @require_admin
+    async def post(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        entry = self._entry()
+        if entry is None:
+            return self._missing(rid)
+        try:
+            result = set_ai_image_preferred(self.hass, entry)
+        except AiTaskSetupError as err:
+            reason = err.args[0]
+            return _err("invalid_request", str(reason), 400, rid, key=reason.key)
+        _audit_admin(self.hass, request, rid, "ai_image_preferred")
+        return _ok(result, request_id=rid)
+
+    @require_admin
+    async def delete(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        entry = self._entry()
+        if entry is None:
+            return self._missing(rid)
+        result = clear_ai_image_preferred(self.hass, entry)
+        _audit_admin(self.hass, request, rid, "ai_image_preferred")
         return _ok(result, request_id=rid)
 
 

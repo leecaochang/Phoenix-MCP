@@ -10,7 +10,7 @@ import type {
   AgentCliInstance,
   ToolLoadingMode,
   AgentCliProvidersResponse,
-  AiEvaluatePreferredStatus, AiTaskPreferredStatus,
+  AiEvaluatePreferredStatus, AiImagePreferredStatus, AiTaskPreferredStatus,
   ApprovalListParams,
   ApprovalListResponse,
   ApprovalRecord,
@@ -318,6 +318,13 @@ export const api = {
     req<AiTaskPreferredStatus>("POST", "/ai_task/preferred"),
   clearAiTaskPreferred: () =>
     req<AiTaskPreferredStatus>("DELETE", "/ai_task/preferred"),
+  // The "Image generation tasks" default entity.
+  getAiImagePreferred: () =>
+    req<AiImagePreferredStatus>("GET", "/ai_task/image_preferred"),
+  setAiImagePreferred: () =>
+    req<AiImagePreferredStatus>("POST", "/ai_task/image_preferred"),
+  clearAiImagePreferred: () =>
+    req<AiImagePreferredStatus>("DELETE", "/ai_task/image_preferred"),
   // The "Decisions" default entity, for the Evaluate action.
   getAiEvaluatePreferred: () =>
     req<AiEvaluatePreferredStatus>("GET", "/ai_task/evaluate_preferred"),
@@ -563,6 +570,9 @@ export const api = {
     req<{ deleted: string }>("DELETE", `/agentcli/providers/${encodeURIComponent(id)}`),
   getAgentCliModels: (id: string) =>
     req<{ models: string[] }>("GET", `/agentcli/providers/${encodeURIComponent(id)}/models`),
+  /** The account's image generation models, from its own image API listing. */
+  getAgentCliImageModels: (id: string) =>
+    req<{ models: string[] }>("GET", `/agentcli/providers/${encodeURIComponent(id)}/models?purpose=image`),
   probeAgentCliProvider: (
     kind: AgentCliProviderKind,
     body: { api_key?: string; base_url?: string; endpoint_id?: string; account_id?: string },

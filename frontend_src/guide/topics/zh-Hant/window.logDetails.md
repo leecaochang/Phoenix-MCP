@@ -15,7 +15,7 @@
 
 應用程式透過 OAuth 登入發出的請求會顯示{{label:audit.rowOAuthApp}}：先是應用程式自稱的名稱，然後是它登入時使用的位址。只有位址經過核實，請以位址為準。
 
-由 Phoenix 的 AI 模型發出的請求會顯示其{{label:conversations.providerLabel}}和{{label:conversations.modelLabel}}。這類請求來自 Agent Chat、語音智慧體、AI 任務、{{label:personas.home_companion.label}} 和決策提供者。如果請求曾等待核准，記錄核准結果的條目也會顯示同一個模型。
+由 Phoenix 的 AI 模型發出的請求會顯示其{{label:conversations.providerLabel}}和{{label:conversations.modelLabel}}。這類請求來自 Agent Chat、語音智慧體、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}、{{label:personas.home_companion.label}} 和決策提供者。如果請求曾等待核准，記錄核准結果的條目也會顯示同一個模型。
 
 ## 對話 {#conversation}
 

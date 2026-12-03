@@ -339,6 +339,19 @@ async def test_probe_uses_max_completion_tokens_for_openai():
     assert "max_tokens" in session.calls[0]["json"]
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("status", "message", "answer"), [
+    (400, "Could not finish the message because max_tokens or model output limit was reached. "
+          "Please try again with higher max_tokens.", 200),
+    (400, "Unsupported value: 'reasoning_effort' does not support 'bogus' with this model.", 400),
+    (401, "Could not finish the message because max_tokens or model output limit was reached.", 401),
+])
+async def test_a_probe_that_only_ran_out_of_output_counts_as_accepted(status, message, answer):
+    """OpenAI's GPT-6 models refuse the one-token control instead of cutting it short; its options passed."""
+    session = _Session(_Resp(status=status, json_data={"error": {"message": message, "type": "invalid_request_error"}}))
+    assert await _openai("chatgpt", "gpt-6.1-terra").probe_option(session, {}) == answer
+
+
 def test_groq_tool_results_carry_no_name_but_others_keep_it():
     result = [{"tool_use_id": "c1", "tool_name": "t", "content": "x"}]
     for kind, expect in (("groq", False), ("deepseek", True)):

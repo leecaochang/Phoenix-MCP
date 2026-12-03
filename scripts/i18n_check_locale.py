@@ -167,12 +167,15 @@ LITERALS: dict[str, tuple[str, ...]] = {
     "panel.adminError.badExpiresAt": ("expires_at",),
     "panel.adminError.nameRequired": ("name",),
     "panel.accessKeys.namePlaceholder": ("my_access_key",),
-    # ai_task.py hardcodes _attr_name = "Phoenix MCP AI Task"; the entity is not
+    # ai_task.py hardcodes each entity's _attr_name; the entities are not
     # localized, so a translated mention would name something the operator
     # cannot find in Home Assistant.
-    "panel.settings.aiTaskDefaultSetToast": ("Phoenix MCP AI Task",),
-    "panel.settings.aiTaskDefaultReplacedToast": ("Phoenix MCP AI Task",),
-    "panel.settings.aiTaskDefaultClearedToast": ("Phoenix MCP AI Task",),
+    "panel.settings.aiTaskDefaultSetToast": ("Phoenix MCP Data Generation",),
+    "panel.settings.aiTaskDefaultReplacedToast": ("Phoenix MCP Data Generation",),
+    "panel.settings.aiTaskDefaultClearedToast": ("Phoenix MCP Data Generation",),
+    "panel.settings.aiImageDefaultSetToast": ("Phoenix MCP Image Generation",),
+    "panel.settings.aiImageDefaultReplacedToast": ("Phoenix MCP Image Generation",),
+    "panel.settings.aiImageDefaultClearedToast": ("Phoenix MCP Image Generation",),
 }
 
 # Values a locale may legitimately leave byte-identical to English. Anything

@@ -14,11 +14,12 @@ import pytest
 
 from tests.runtime_fixtures import patch_readers
 
-from custom_components.phoenix_mcp import agent_turn, agent_chat_views
+from custom_components.phoenix_mcp import agent_chat_views
 from custom_components.phoenix_mcp.llm import probes as llm_probes
 from custom_components.phoenix_mcp.llm.provider_claude import ClaudeProvider
 from custom_components.phoenix_mcp.llm.provider_openai import OpenAICompatProvider
 from custom_components.phoenix_mcp.llm.accounts import ProviderConfig
+from custom_components.phoenix_mcp.picture_header import image_kind_and_size
 from custom_components.phoenix_mcp.provider_constants import AGENT_CHAT_PROBE_IMAGE_MAX_TOKENS
 
 STRIPES = ["blue", "white", "red"]
@@ -91,7 +92,7 @@ async def test_naming_the_stripes_in_order_establishes_vision(text):
     vision, provider = await _vision(200, text)
     assert vision is True
     image, question = provider.asked[0]
-    assert agent_turn._image_kind_and_size(base64.b64decode(image)) == ("image/png", 240, 80)
+    assert image_kind_and_size(base64.b64decode(image)) == ("image/png", 240, 80)
     assert "three vertical stripes" in question
 
 
@@ -272,3 +273,55 @@ async def test_long_thinking_models_get_a_low_effort_in_the_image_check(kind, mo
     provider = OpenAICompatProvider(ProviderConfig(kind=kind, model=model, base_url="https://x", api_key="k"))
     assert await provider.probe_image(session, "QUJD", "question?") == (200, "blue, white, red")
     assert session.sent[0][1].get("reasoning_effort") == effort
+
+
+class _ResponsesSession:
+    """Answers one POST with a Responses API reply and records the request."""
+
+    def __init__(self, status: int, body: dict) -> None:
+        self.status, self.body, self.calls = status, body, []
+
+    def post(self, url, *, headers, json, timeout, allow_redirects):
+        from contextlib import asynccontextmanager
+        from types import SimpleNamespace
+
+        self.calls.append({"url": url, "json": json})
+        raw = __import__("json").dumps(self.body).encode()
+
+        async def chunks(_size):
+            yield raw
+
+        @asynccontextmanager
+        async def response():
+            yield SimpleNamespace(status=self.status, content=SimpleNamespace(iter_chunked=chunks))
+        return response()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("model", "reasoning"), [("gpt-6.1-terra", True), ("gpt-4.1", False)])
+async def test_openai_checks_images_through_the_responses_api(model, reasoning):
+    from custom_components.phoenix_mcp.llm.provider_responses import OpenAIResponsesProvider
+
+    reply = {"output": [{"type": "reasoning", "summary": []},
+                        {"type": "message", "content": [{"type": "output_text", "text": "red, green, blue"}]}]}
+    session = _ResponsesSession(200, reply)
+    provider = OpenAIResponsesProvider(ProviderConfig(kind="chatgpt", model=model, base_url="https://api.openai.com/v1",
+                                                      api_key="k"))
+    status, text = await provider.probe_image(session, "QUJD", "Which colours?")
+    assert (status, text) == (200, "red, green, blue")
+    call = session.calls[0]
+    assert call["url"] == "https://api.openai.com/v1/responses"
+    assert call["json"]["input"] == [{"role": "user", "content": [
+        {"type": "input_image", "image_url": "data:image/png;base64,QUJD", "detail": "auto"},
+        {"type": "input_text", "text": "Which colours?"}]}]
+    assert ("reasoning" in call["json"]) is reasoning
+
+
+@pytest.mark.asyncio
+async def test_a_refused_responses_image_check_returns_the_status():
+    from custom_components.phoenix_mcp.llm.provider_responses import OpenAIResponsesProvider
+
+    session = _ResponsesSession(400, {"error": {"message": "Image input is not supported for this model."}})
+    provider = OpenAIResponsesProvider(ProviderConfig(kind="chatgpt", model="m", base_url="https://x", api_key="k"))
+    status, text = await provider.probe_image(session, "QUJD", "Which colours?")
+    assert status == 400 and "not supported" in text

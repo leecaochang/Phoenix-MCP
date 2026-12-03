@@ -11,6 +11,8 @@
 import { useContext, useEffect, useId, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { AgentCliSettings } from "../components/AgentCliSettings";
 import { AiTaskSettings } from "../components/AiTaskSettings";
+import { AiImageSettings } from "../components/AiImageSettings";
+import { AiTaskDecisionsSection } from "../components/AiTaskDecisionsSection";
 import { AssistBridgeSettings } from "../components/AssistBridgeSettings";
 import { BusyInput, BusySelect } from "../components/BusyButton";
 import { ErrorMsg, Loading } from "../components/common";
@@ -176,11 +178,17 @@ export function AiTaskRoutingStatisticsWindow() {
 }
 
 /** What each tab is for, shown in Help over the tab and its empty space. */
-const HOME_TAB_HELP_KEYS: Record<HomeTab, string> = { voice: "settings.voiceIntro", aiTask: "settings.aiTaskIntro", assist: "settings.assistIntro" };
+const HOME_TAB_HELP_KEYS: Record<HomeTab, string> = {
+  voice: "settings.voiceIntro", aiTask: "settings.aiTaskIntro", aiImage: "settings.aiImageIntro",
+  aiDecisions: "settings.aiDecisionsIntro", assist: "settings.assistIntro",
+};
 /** Each tab's section on the Home Assistant page of the Guide. */
-const HOME_TAB_GUIDE: Record<HomeTab, string> = { voice: "window.settingsHome#voice-agent", aiTask: "window.settingsHome#ai-task", assist: "window.settingsHome#assist-tool-provider" };
+const HOME_TAB_GUIDE: Record<HomeTab, string> = {
+  voice: "window.settingsHome#voice-agent", aiTask: "window.settingsHome#ai-task", aiImage: "window.settingsHome#ai-image",
+  aiDecisions: "window.settingsHome#ai-decisions", assist: "window.settingsHome#assist-tool-provider",
+};
 
-/** Voice Agent, AI Task and Assist Tool Provider on local tabs; each tab keeps its state while another is shown. */
+/** Voice Agent, Data Generation, Image Generation, Decisions and Assist Tool Provider on local tabs; each keeps its state while another is shown. */
 export function HomeAssistantWindow() {
   const s = useSettings();
   const { settings, saving, change, saveForResult, error } = useSettingsChange();
@@ -217,7 +225,13 @@ export function HomeAssistantWindow() {
           statistics={<RoutingStatisticsButton surface="voice" />} />
       </div>
       <div id={panelId("aiTask")} role="tabpanel" aria-labelledby={tabId("aiTask")} hidden={current !== "aiTask"}>
-        <AiTaskSettings settings={settings} onChange={change} saving={saving}
+        <AiTaskSettings settings={settings} onChange={change} saving={saving} />
+      </div>
+      <div id={panelId("aiImage")} role="tabpanel" aria-labelledby={tabId("aiImage")} hidden={current !== "aiImage"}>
+        <AiImageSettings settings={settings} onChange={change} saving={saving} />
+      </div>
+      <div id={panelId("aiDecisions")} role="tabpanel" aria-labelledby={tabId("aiDecisions")} hidden={current !== "aiDecisions"}>
+        <AiTaskDecisionsSection settings={settings} onChange={change} saving={saving}
           statistics={<RoutingStatisticsButton surface="ai_task" />} />
       </div>
       <div id={panelId("assist")} role="tabpanel" aria-labelledby={tabId("assist")} hidden={current !== "assist"}>

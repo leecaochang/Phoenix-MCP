@@ -31,8 +31,11 @@ describe("TagInput", () => {
 describe("audit source search", () => {
   it("maps a friendly name typed without accents to its stored marker", () => {
     primeTranslations(fr.panel, "fr");
-    expect(auditSourceFilterValue("tache d'ia")).toBe("ai_task");
-    expect(auditSourceFilterValue("TÂCHE")).toBe("ai_task");
+    expect(auditSourceFilterValue("generation de donnees")).toBe("ai_task");
+    expect(auditSourceFilterValue("DONNÉES")).toBe("ai_task");
+    expect(auditSourceFilterValue("images")).toBe("ai_image");
+    // "génération" names both Data Generation and Image Generation, so it stays as typed.
+    expect(auditSourceFilterValue("generation")).toBe("generation");
     // An address or ambiguous text passes through unchanged.
     expect(auditSourceFilterValue("192.0.2.1")).toBe("192.0.2.1");
   });

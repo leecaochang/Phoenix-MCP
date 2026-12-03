@@ -374,6 +374,12 @@ def test_validation_diagnostics_preserve_strict_checks_without_response_data(cha
     assert 'private' not in str(error.value) + repr(vars(error.value))
 
 
+class _Request(dict):
+    """An admin request as the views read it: its stored values and an empty query string."""
+
+    query: dict = {}
+
+
 @pytest.mark.parametrize('view_class,method', [
     (agent_chat_views.PhoenixAgentCliModelsView, 'get'), (agent_chat_views.PhoenixAgentCliRefreshView, 'post'),
 ])
@@ -383,7 +389,7 @@ async def test_offline_decision_catalog_is_a_handled_error_without_account_chang
     before = copy.deepcopy(store.get(account))
     view = MagicMock(hass=hass)
     with patch.object(DecisionProvider, 'list_models', side_effect=DecisionError(reason)):
-        response = await getattr(view_class, method).__wrapped__(view, {'phoenix_mcp_rid': 'test'}, account)
+        response = await getattr(view_class, method).__wrapped__(view, _Request(phoenix_mcp_rid='test'), account)
     assert response.status == 400
     body = json.loads(response.text)
     assert body['message_key'].endswith('providerConnectionFailedNoDetail')

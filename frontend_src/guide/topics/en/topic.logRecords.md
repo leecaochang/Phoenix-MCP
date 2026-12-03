@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.logRecords", "title": "What the Logs Record", "parent": "workspace.logs", "order": 10, "keywords": ["audit", "history", "retention", "privacy", "redaction"], "sectionKeywords": { "audit-entries": ["tool call", "admin", "approval", "MESA"], "not-audited": ["missing", "401", "unauthorized"], "outcomes": ["allowed", "denied", "rate limited", "pending approval", "invalid request", "not found", "not implemented", "cancelled", "outcome unknown"], "audit-keeping": ["retention", "storage", "disk", "wipe"], "conversation-sources": ["agent chat", "voice", "AI Task", "Assist", "MCP client", "Home Companion"], "conversation-contents": ["tool result", "provider", "model", "secrets", "codes"], "conversation-keeping": ["retention", "storage", "limits"], "linked": ["request ID", "approval ID"] }, "covers": ["custom_components/phoenix_mcp/audit.py", "custom_components/phoenix_mcp/conversation_log.py", "custom_components/phoenix_mcp/mesa_audit.py", "custom_components/phoenix_mcp/const.py"] }
+{ "id": "topic.logRecords", "title": "What the Logs Record", "parent": "workspace.logs", "order": 10, "keywords": ["audit", "history", "retention", "privacy", "redaction"], "sectionKeywords": { "audit-entries": ["tool call", "admin", "approval", "MESA"], "not-audited": ["missing", "401", "unauthorized"], "outcomes": ["allowed", "denied", "rate limited", "pending approval", "invalid request", "not found", "not implemented", "cancelled", "outcome unknown"], "audit-keeping": ["retention", "storage", "disk", "wipe"], "conversation-sources": ["agent chat", "voice", "AI Task", "data generation", "image generation", "Assist", "MCP client", "Home Companion"], "conversation-contents": ["tool result", "provider", "model", "secrets", "codes"], "conversation-keeping": ["retention", "storage", "limits"], "linked": ["request ID", "approval ID"] }, "covers": ["custom_components/phoenix_mcp/audit.py", "custom_components/phoenix_mcp/conversation_log.py", "custom_components/phoenix_mcp/mesa_audit.py", "custom_components/phoenix_mcp/const.py"] }
 ---
 Phoenix keeps two logs. The audit log is a short record of actions and their outcomes. When the {{label:conversations.title}} is on, it keeps what agents said and did.
 
@@ -9,6 +9,7 @@ Phoenix keeps two logs. The audit log is a short record of actions and their out
 - Phoenix's AI models: entries for actions from {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:personas.home_companion.label}}, or the decision provider also name the provider and model that asked. See both names in [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry).
 - Other MCP requests: listing tools, starting and ending a session, and requests a key wasn't allowed to make. If an app disconnects during a change, an entry named `request/cancelled` records it.
 - Evaluate actions: each `ai_task/evaluate` call and refusal, under the access key that {{label:settings.aiDecisionsHeading}} uses. A refusal's entry gives the reason, but no entry holds the questions or data.
+- Image generation: each `ai_task/generate_image` task and refusal, under the access key that {{label:settings.aiImageCard}} uses. No entry holds the instructions or the picture.
 - MESA blocks: an extra entry for each entity MESA refused. These need the `mesa_core.audit` logger at its default level, INFO. If you raise its level in Home Assistant's logger settings, these entries stop, but MESA still blocks.
 - OAuth sign-ins: each sign-in an app completes, and each refused code or token that belongs to a key. In [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry), entries for a signed-in app's requests also name the app.
 - Health Checkup: a `health/scan` entry for each scan, and a `health/check` entry each time **{{label:health.checkAgain}}** runs a section that is on. Both count findings and items checked, but name no entity. Tool calls the scan makes get their own entries.
@@ -52,13 +53,14 @@ The panel has no button that clears only the audit log, and removing Phoenix kee
 ## What the Conversation Log records {#conversation-sources}
 
 - {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, and {{label:settings.aiTaskCard}}: each turn, with your words, the reply, and every tool call.
+- {{label:settings.aiImageCard}}: each task's instructions, with the picture's type and size but not the picture.
 - MCP clients, Assist, and {{label:personas.home_companion.label}}: each tool call and its result. Phoenix doesn't see what anyone typed there, so the log has no prompt.
 
 Work done inside a turn, such as an approved action carried out later, joins that turn. Agent Chat turns in one chat are grouped together.
 
 ## What a conversation holds {#conversation-contents}
 
-A conversation holds each tool call and its result, changes with their state before and after, approvals, errors, and the route a request took. Entries from {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, and {{label:settings.aiTaskCard}} also name the AI provider and model.
+A conversation holds each tool call and its result, changes with their state before and after, approvals, errors, and the route a request took. Entries from {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and {{label:settings.aiImageCard}} also name the AI provider and model.
 
 A tool result is recorded as the AI received it. If the access key behind the call can't read an entity, the result shows `<redacted-entity>` in its place. An approval is recorded as {{label:shell.tabApprovals}} shows it, with every entity named. With [{{label:settings.logEntityIdsLabel}}](guide:window.settingsLogs#log-entity-ids) off, Phoenix doesn't record conversation content.
 

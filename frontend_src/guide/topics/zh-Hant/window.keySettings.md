@@ -21,7 +21,7 @@ Phoenix 會把這些備註新增到使用此金鑰的每個智慧體的指令中
 
 需要核准的請求在應用程式收到「待處理」回覆之前，等待你決定的時間：關閉（預設），或 30 到 180 秒。關閉時，應用程式會立即得知請求正在{{label:shell.tabApprovals}}中等待。
 
-這僅適用於外部應用程式。{{label:shell.agentChat}} 最多等待你的決定 15 分鐘。語音智慧體、Assist 和 AI 任務會回報變更正在等待核准，然後繼續。如果金鑰已有請求在等待，來自外部應用程式的新請求不會等待。
+這僅適用於外部應用程式。{{label:shell.agentChat}} 最多等待你的決定 15 分鐘。語音智慧體、Assist 和{{label:settings.aiTaskCard}}會回報變更正在等待核准，然後繼續。如果金鑰已有請求在等待，來自外部應用程式的新請求不會等待。
 
 ### {{label:accessKeys.assistExposureLabel}} {#assist-exposure}
 
@@ -29,7 +29,7 @@ Phoenix 會把這些備註新增到使用此金鑰的每個智慧體的指令中
 
 ## {{label:accessKeys.cardRateLimiting}} {#rate-limiting}
 
-速率限制僅適用於外部應用程式，因此 {{label:shell.agentChat}}、語音智慧體、Assist 和 AI 任務從不受限制。每個欄位在你離開時儲存。
+速率限制僅適用於外部應用程式，因此 {{label:shell.agentChat}}、語音智慧體、Assist、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}從不受限制。每個欄位在你離開時儲存。
 
 ### {{label:accessKeys.rateRequestsLabel}} {#rate-requests}
 

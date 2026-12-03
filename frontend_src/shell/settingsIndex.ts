@@ -6,10 +6,13 @@
  */
 
 export type SettingsWindowId = "settingsProviders" | "settingsChat" | "settingsHome" | "settingsSafety" | "settingsLogs" | "settingsHealth" | "settingsGeneral";
-export type HomeTab = "voice" | "aiTask" | "assist";
+export type HomeTab = "voice" | "aiTask" | "aiImage" | "aiDecisions" | "assist";
 
-export const HOME_TABS: readonly HomeTab[] = ["voice", "aiTask", "assist"];
-export const HOME_TAB_LABEL_KEYS: Record<HomeTab, string> = { voice: "settings.voiceCard", aiTask: "settings.aiTaskCard", assist: "settings.assistCard" };
+export const HOME_TABS: readonly HomeTab[] = ["voice", "aiTask", "aiImage", "aiDecisions", "assist"];
+export const HOME_TAB_LABEL_KEYS: Record<HomeTab, string> = {
+  voice: "settings.voiceCard", aiTask: "settings.aiTaskCard", aiImage: "settings.aiImageCard",
+  aiDecisions: "settings.aiDecisionsHeading", assist: "settings.assistCard",
+};
 
 export const SETTINGS_WINDOW_TITLE_KEYS: Record<SettingsWindowId, string> = {
   settingsProviders: "workspace.aiProviders",
@@ -78,10 +81,15 @@ export const SETTING_INDEX: readonly SettingEntry[] = [
   { id: "aiTaskModel", labelKey: "settings.aiTaskModelAria", window: "settingsHome", tab: "aiTask", aria: ["settings.aiTaskModelAria"] },
   { id: "aiTaskStyle", labelKey: "settings.conversationStyleAria", window: "settingsHome", tab: "aiTask", aria: ["settings.conversationStyleAria", aiTask] },
   { id: "aiTaskDetail", labelKey: "settings.detailLevelAria", window: "settingsHome", tab: "aiTask", aria: ["settings.detailLevelAria", aiTask] },
-  { id: "aiDecisionsEnable", labelKey: "settings.aiDecisionsEnableLabel", window: "settingsHome", tab: "aiTask", aria: ["settings.aiDecisionsEnableLabel"], optional: true },
-  { id: "aiDecisionsDefault", labelKey: "settings.aiDecisionsDefaultLabel", window: "settingsHome", tab: "aiTask", aria: ["settings.aiDecisionsDefaultLabel"], optional: true },
-  { id: "aiDecisionsAccessKey", labelKey: "settings.aiDecisionsAccessKeyAria", window: "settingsHome", tab: "aiTask", aria: ["settings.aiDecisionsAccessKeyAria"], optional: true },
-  { id: "aiDecisionsStatistics", labelKey: "routingStats.aiTaskTitle", window: "settingsHome", tab: "aiTask", selector: ".phx-ai-decisions .routing-statistics-open button, .phx-ai-decisions .routing-statistics > summary", optional: true },
+  { id: "aiDecisionsEnable", labelKey: "settings.aiDecisionsEnableLabel", window: "settingsHome", tab: "aiDecisions", aria: ["settings.aiDecisionsEnableLabel"] },
+  { id: "aiDecisionsDefault", labelKey: "settings.aiDecisionsDefaultLabel", window: "settingsHome", tab: "aiDecisions", aria: ["settings.aiDecisionsDefaultLabel"] },
+  { id: "aiDecisionsAccessKey", labelKey: "settings.aiDecisionsAccessKeyAria", window: "settingsHome", tab: "aiDecisions", aria: ["settings.aiDecisionsAccessKeyAria"] },
+  { id: "aiImageEnable", labelKey: "settings.aiImageEnableLabel", window: "settingsHome", tab: "aiImage", aria: ["settings.aiImageEnableLabel"] },
+  { id: "aiImageDefault", labelKey: "settings.aiImageDefaultLabel", window: "settingsHome", tab: "aiImage", aria: ["settings.aiImageDefaultLabel"], optional: true },
+  { id: "aiImageAccessKey", labelKey: "settings.aiImageAccessKeyAria", window: "settingsHome", tab: "aiImage", aria: ["settings.aiImageAccessKeyAria"] },
+  { id: "aiImageProvider", labelKey: "settings.aiImageProviderAria", window: "settingsHome", tab: "aiImage", aria: ["settings.aiImageProviderAria"] },
+  { id: "aiImageModel", labelKey: "settings.aiImageModelAria", window: "settingsHome", tab: "aiImage", aria: ["settings.aiImageModelAria"] },
+  { id: "aiDecisionsStatistics", labelKey: "routingStats.aiTaskTitle", window: "settingsHome", tab: "aiDecisions", selector: ".phx-ai-decisions .routing-statistics-open button, .phx-ai-decisions .routing-statistics > summary", optional: true },
 
   { id: "assistAccessKey", labelKey: "settings.assistBoundAccessKeyAria", window: "settingsHome", tab: "assist", aria: ["settings.assistBoundAccessKeyAria"] },
 

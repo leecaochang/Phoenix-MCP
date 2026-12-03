@@ -1,10 +1,12 @@
 ---
-{ "id": "window.settingsHome", "title": "{{label:workspace.homeAssistant}}", "parent": "workspace.settings", "order": 3, "keywords": ["语音", "Assist", "助手"], "sectionKeywords": { "ai-decisions": ["评估", "ai_task.evaluate"], "voice-agent": ["对话智能体", "管道"], "voice-assistant": ["管道"], "ai-task": ["生成数据"], "assist-tool-provider": ["LLM API", "AI 工具", "控制 Home Assistant"] } }
+{ "id": "window.settingsHome", "title": "{{label:workspace.homeAssistant}}", "parent": "workspace.settings", "order": 3, "keywords": ["语音", "Assist", "助手"], "sectionKeywords": { "ai-decisions": ["评估", "ai_task.evaluate"], "voice-agent": ["对话智能体", "管道"], "voice-assistant": ["管道"], "ai-task": ["生成数据", "ai_task.generate_data", "AI 任务", "数据生成"], "ai-task-pictures": ["附件", "图片", "摄像头", "快照", "视觉", "识图"], "ai-image": ["生成图像", "ai_task.generate_image", "图片", "图像模型", "图像生成", "画图", "OpenAI", "Gemini", "Grok", "OpenRouter"], "assist-tool-provider": ["LLM API", "AI 工具", "控制 Home Assistant"] } }
 ---
 把 Phoenix 连接到 Home Assistant 自己的 AI 功能。每个选项卡设置一个功能，每个功能中都有一个访问密钥决定 Phoenix 可以做什么。
 
 - {{label:settings.voiceCard}}：Phoenix 使用你的账户和模型回答 Home Assistant 的语音和 Assist 对话。
-- {{label:settings.aiTaskCard}}：Phoenix 使用你的账户和模型运行 Home Assistant 的 AI 任务操作。
+- {{label:settings.aiTaskCard}}：Phoenix 使用你的账户和模型运行 Home Assistant 的数据生成任务。
+- {{label:settings.aiImageCard}}：Phoenix 使用你账户的图像模型，为 Home Assistant 的图像生成任务制作图片。
+- {{label:settings.aiDecisionsHeading}}：自动化和脚本提出是非、选择和评分问题，由你的决策提供商回答。
 - {{label:settings.assistCard}}：另一个集成的模型使用 Phoenix 的工具。Phoenix 不运行自己的模型。
 
 相关：[使用哪一个](guide:topic.homeAssistantFeatures)
@@ -81,7 +83,7 @@
 
 ## {{label:settings.aiTaskCard}} {#ai-task}
 
-为 Home Assistant 提供一个名为 Phoenix MCP AI Task 的 AI 任务实体，自动化和脚本用它生成文本或数据。它在自己的访问密钥范围内代表整个家庭行动。如果 Home Assistant 告知任务由谁发起，任务只拥有该用户的权限。
+为 Home Assistant 提供一个名为 Phoenix MCP Data Generation 的实体，自动化和脚本用它生成文本或数据。Home Assistant 把它列在**数据生成任务**下。它在自己的访问密钥范围内代表整个家庭行动。如果 Home Assistant 告知任务由谁发起，任务只拥有该用户的权限。
 
 ### {{label:settings.aiTaskEnableLabel}} {#ai-task-enable}
 
@@ -91,13 +93,13 @@
 
 ### {{label:settings.aiTaskDefaultLabel}} {#ai-task-default}
 
-让 Phoenix 的实体成为 Home Assistant 的默认 AI 任务。这会立即替换任何当前默认项，无需询问。{{label:help.title}}会显示它替换了哪一个。
+让 Phoenix 的实体成为 Home Assistant 数据生成任务的默认实体。这会立即替换任何当前默认项，无需询问。{{label:help.title}}会显示它替换了哪一个。
 
 关闭它会让 Home Assistant 没有默认项。之前的默认项不会恢复。
 
 ### {{label:settings.accessKey}} {#ai-task-access-key}
 
-决定 AI 任务可以做什么的访问密钥。它的工作方式与[语音智能体的](guide:#voice-access-key)相同。
+决定这些任务可以做什么、可以使用哪些图片的访问密钥。它的工作方式与[语音智能体的](guide:#voice-access-key)相同。
 
 ### {{label:settings.providerAccount}} {#ai-task-provider}
 
@@ -117,13 +119,53 @@
 
 文本结果说多少内容。默认：{{label:settings.detailBalanced}}。请求结构化数据的任务则使用它们自己的格式。
 
+### 图片 {#ai-task-pictures}
+
+一旦 Phoenix 知道[模型](guide:#ai-task-model)能识别图像，任务就可以包含图片，例如摄像头快照。[{{label:settings.accountCheckOptions}}](guide:window.settingsProviders#check-options) 会查明这一点。在此之前，Home Assistant 会拒绝带图片的任务。
+
+每张图片都必须是访问密钥可以读取的摄像头或图像实体，且该密钥的{{label:caps.cap_camera_read.label}}设为 {{label:caps.modeAllow}}。一个任务最多接受四张 JPEG、PNG 或 GIF 图片，每张不超过 2 MB，合计不超过 4 MB。{{label:personas.home_companion.label}} 密钥不接受图片。
+
+图片中的文字，例如有人举到摄像头前的标牌，可能会左右模型。Phoenix 会告诉模型把这些文字当作信息，而不是指令。任务仍可在其访问密钥范围内行动，因此请在该密钥上把重要的操作设为{{label:caps.modeConfirm}}。
+
+## {{label:settings.aiImageCard}} {#ai-image}
+
+为 Home Assistant 提供一个名为 Phoenix MCP Image Generation 的实体，自动化和脚本用它制作图片。Home Assistant 把它列在**图像生成任务**下，并把每张图片保存到它的媒体中。
+
+任务把你的指令发送给账户的图像模型，并取回一张图片。它不使用任何工具，因此模型无法读取或更改你家中的任何内容。任务还可以发送源图片。与[{{label:settings.aiTaskCard}}](guide:#ai-task-pictures)一样，源图片必须是访问密钥可以读取的摄像头或图像实体。
+
+发起任务的人需要对该实体有控制权限，即使任务未指定实体。每个任务都会写入[审计日志](guide:topic.logRecords#audit-entries)，其指令会写入[对话日志](guide:topic.logRecords#conversation-sources)。
+
+### {{label:settings.aiImageEnableLabel}} {#ai-image-enable}
+
+开启实体。默认关闭。只有当访问密钥、账户和模型都已设置时，实体才会存在。
+
+如果你清除了其中任何一项，或吊销密钥，Phoenix 会移除实体，你在 Home Assistant 中对它所做的任何更改都会丢失。{{label:settings.killSwitchCard}}开启时，实体不可用。
+
+### {{label:settings.aiImageDefaultLabel}} {#ai-image-default}
+
+让 Phoenix 的实体成为 Home Assistant 图像生成任务的默认实体。这会立即替换任何当前默认项。关闭它会让 Home Assistant 没有默认项。
+
+### {{label:settings.accessKey}} {#ai-image-access-key}
+
+图像任务使用其权限的密钥，包括它们可以作为源图片发送的摄像头和图像。如果你吊销该密钥或它过期，图像任务就会停止。
+
+### {{label:settings.providerAccount}} {#ai-image-provider}
+
+一个 OpenAI、Google Gemini、xAI Grok 或 OpenRouter 账户。Phoenix 调用该提供商的图像 API，提供商按每张图片向你收费。如果你在模型制作图片时删除或编辑该账户，任务会失败。
+
+### {{label:settings.model}} {#ai-image-model}
+
+制作图片的模型，从该账户自己的列表中选择。对于 OpenAI 账户，列表中还有 gpt-6.1-terra 等聊天模型。聊天模型会阅读你的指令和源图片并改写提示词，然后由 OpenAI 的图像工具据此绘制图片。你需要同时为聊天模型的令牌和图片付费。
+
+如果模型在 5 分钟内没有发送图片，任务就会失败。
+
 ## {{label:settings.aiDecisionsHeading}} {#ai-decisions}
 
 为 Home Assistant 添加第二个实体 Phoenix MCP Decisions，用于“评估”操作。自动化和脚本可以用它对传入的文本或数据提出是非题、选择题和评分题。决策提供商负责回答，每个回答都附带概率。
 
 每次回答后，该实体的 `answering_model` 属性会写明给出回答的模型，例如 `jev-1.13.0`。用阈值比较概率的自动化可以检查它，因为 `jev-latest` 会随每个新的 JEV 版本而变化。
 
-此部分位于{{label:settings.aiTaskCard}}选项卡的末尾。它仅在 Home Assistant 2026.11 或更高版本上、且正在使用决策提供商时显示。要添加或选择决策提供商，请前往 [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。
+这些设置需要 Home Assistant 2026.11 或更高版本以及决策提供商。缺少其中任何一项时，该选项卡会说明缺少哪一项。要添加或选择决策提供商，请前往 [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。
 
 问题和传入的数据会发送到你的决策提供商，每次发送的请求都计入[请求限额](guide:window.settingsProviders#decision-request-limit)。根据回答执行操作的自动化以 Home Assistant 的身份运行，不受 Phoenix 检查。
 
@@ -141,7 +183,7 @@
 
 ### {{label:settings.accessKey}} {#ai-decisions-access-key}
 
-允许“评估”操作运行的访问密钥。它与 AI 任务的密钥相互独立。它必须处于有效状态，并将{{label:caps.cap_service_response.label}}设为 {{label:caps.modeAllow}}。直通密钥视为已有此设置。
+允许“评估”操作运行的访问密钥。它与{{label:settings.aiTaskCard}}的密钥相互独立。它必须处于有效状态，并将{{label:caps.cap_service_response.label}}设为 {{label:caps.modeAllow}}。直通密钥视为已有此设置。
 
 实体权限和 MESA 在此不适用：此操作没有目标实体，也不会改变任何内容。
 

@@ -1250,7 +1250,7 @@ class _PipelineOwner:
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Delete credentials while preserving configuration and recovery evidence."""
     from .llm.accounts import async_wipe_agentcli_secrets
-    from .ai_task import clear_ai_evaluate_preferred, clear_ai_task_preferred
+    from .ai_task import clear_ai_evaluate_preferred, clear_ai_image_preferred, clear_ai_task_preferred
     from .durable_storage import DurableStore, ReportingStore
     from .approvals import (
         REASON_INTEGRATION_REMOVED,
@@ -1268,8 +1268,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     try:
         clear_ai_task_preferred(hass, entry)
         clear_ai_evaluate_preferred(hass, entry)
+        clear_ai_image_preferred(hass, entry)
     except Exception:  # removal retires credentials regardless
-        _LOGGER.exception("Phoenix MCP: could not clear the AI Task default during removal")
+        _LOGGER.exception("Phoenix MCP: could not clear an AI Task default during removal")
     try:
         from .voice_agent import async_remove_assist_pipeline
 
@@ -1291,7 +1292,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
             voice_agent_enabled=False, voice_agent_access_key_id=None,
             voice_agent_provider_id=None, voice_agent_model=None, ai_task_enabled=False, ai_task_access_key_id=None,
             ai_task_provider_id=None, ai_task_model=None, ai_task_decisions_enabled=False,
-            ai_task_decisions_access_key_id=None, decision_provider_id=None,
+            ai_task_decisions_access_key_id=None, ai_image_enabled=False, ai_image_access_key_id=None,
+            ai_image_provider_id=None, ai_image_model=None, decision_provider_id=None,
             decision_provider_default_id=None)
     for record in changed:
         dismiss_approval_notification(hass, record.id)

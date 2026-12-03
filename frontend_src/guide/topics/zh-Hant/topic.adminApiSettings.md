@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.adminApiSettings", "title": "設定與系統端點", "parent": "topic.adminApi", "order": 50, "keywords": ["設定", "配置", "系統", "清除", "重設", "資訊", "版本", "目錄", "翻譯"], "sectionKeywords": { "settings": ["PATCH", "設定物件"], "settings-read": ["計算欄位", "tool_routing_qualified_languages", "esphome_builder"], "settings-change": ["驗證", "副作用"], "writable-settings": ["預設", "範圍", "鉗制", "kill_switch", "mesa_mode"], "api-only": ["shadow", "工具審核", "observe", "advise", "local_shadow", "hybrid", "command_routing_languages", "command_routing_timeout_ms", "decision_shadow_enabled"], "wipe": ["刪除全部", "恢復出廠設定", "WIPE", "wipe_core", "wipe_providers", "wipe_mesa"], "confirmations": ["確認", "確認欄位"], "info": ["版本", "工具數量", "home_companion_reach"], "catalog": ["語言", "地區設定", "字串", "翻譯"], "audit": ["請求日誌", "稽核日誌", "篩選"], "conversations": ["對話記錄", "逐字稿", "歷史"], "voice-pipeline": ["Assist 管線", "語音助理", "慣用助理"], "ai-task": ["AI 任務", "資料產生", "預設實體"], "routing": ["命令路由", "辨識", "預覽", "統計", "請求預算", "決策提供者"] } }
+{ "id": "topic.adminApiSettings", "title": "設定與系統端點", "parent": "topic.adminApi", "order": 50, "keywords": ["設定", "配置", "系統", "清除", "重設", "資訊", "版本", "目錄", "翻譯"], "sectionKeywords": { "settings": ["PATCH", "設定物件"], "settings-read": ["計算欄位", "tool_routing_qualified_languages", "esphome_builder"], "settings-change": ["驗證", "副作用"], "writable-settings": ["預設", "範圍", "鉗制", "kill_switch", "mesa_mode"], "api-only": ["shadow", "工具審核", "observe", "advise", "local_shadow", "hybrid", "command_routing_languages", "command_routing_timeout_ms", "decision_shadow_enabled"], "wipe": ["刪除全部", "恢復出廠設定", "WIPE", "wipe_core", "wipe_providers", "wipe_mesa"], "confirmations": ["確認", "確認欄位"], "info": ["版本", "工具數量", "home_companion_reach"], "catalog": ["語言", "地區設定", "字串", "翻譯"], "audit": ["請求日誌", "稽核日誌", "篩選"], "conversations": ["對話記錄", "逐字稿", "歷史"], "voice-pipeline": ["Assist 管線", "語音助理", "慣用助理"], "ai-task": ["AI 任務", "資料生成", "影像生成", "預設實體", "image_preferred"], "routing": ["命令路由", "辨識", "預覽", "統計", "請求預算", "決策提供者"] } }
 ---
 使用這些端點讀取和變更 Phoenix 的全域設定、清除其資料，以及讀取其日誌、版本和路由計數。每個端點都遵循[管理 API](guide:topic.adminApi)概述中的規則。
 
@@ -42,7 +42,7 @@ Phoenix 在寫入任何內容之前檢查每個值。第一個問題會拒絕整
 - 關閉 `kill_switch` 會重新開啟智慧體路由。
 - Phoenix 會立即套用 `mesa_mode`。
 - `kill_switch` 開啟時，{{label:settings.voiceCard}}只回覆自己無法使用，{{label:settings.aiTaskCard}}實體無法使用，{{label:settings.assistCard}}不提供任何工具。
-- 變更 `voice_agent_` 或 `ai_task_` 設定會立即套用到該功能。變更 `decision_provider_id` 也會套用到 {{label:settings.aiTaskCard}}。
+- 變更 `voice_agent_`、`ai_task_` 或 `ai_image_` 設定會立即套用到該功能。變更 `decision_provider_id` 也會套用到 {{label:settings.aiTaskCard}}。
 - `mesa_inject_enabled` 和 `agentcli_global` 會在頁面下次完整載入時生效。
 
 稽核日誌會記錄變更，包含已變更設定的名稱，而不是其值。回應與讀取相同。如果{{label:settings.voiceCard}}不再完全設定好，但 Home Assistant 保留了 Phoenix 的助理，回應會新增 `voice_agent_pipeline_kept: true`。它是唯一助理或刪除失敗時，Home Assistant 會保留它。
@@ -59,6 +59,7 @@ Phoenix 在寫入任何內容之前檢查每個值。第一個問題會拒絕整
 | 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | 某個存取金鑰設定指定的不是有效金鑰。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.stringOrNull` | 其他存取金鑰設定，或某個提供者、決策帳戶或模型設定，不是字串或 `null`。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.configuredProviderRequired` | 某個提供者設定指定的帳戶不存在。`message_params` 包含 `field`。 |
+| 400 | `invalid_request` | `adminError.imageProviderRequired` | `ai_image_provider_id` 指定的帳戶類型不是 `chatgpt`、`gemini`、`grok` 或 `openrouter`。 |
 | 400 | `invalid_request` | `adminError.decisionProviderRequired` | 在沒有決策帳戶的情況下開啟了某個決策功能。 |
 | 400 | `invalid_request` | `adminError.toolRoutingUnqualified` | 為沒有合格語言的模型把工具審核模式設為 `advise`。 |
 
@@ -124,6 +125,10 @@ Phoenix 在寫入任何內容之前檢查每個值。第一個問題會拒絕整
 | `ai_task_model` | string 或 `null` | `null` | 參見[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-model)。 |
 | `ai_task_conversation_style` | 同 `agentcli_conversation_style` | `direct` | 參見[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-style)。 |
 | `ai_task_detail_level` | 同 `agentcli_detail_level` | `balanced` | 參見[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-detail)。 |
+| `ai_image_enabled` | boolean | `false` | 參見[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-enable)。 |
+| `ai_image_access_key_id` | 有效存取金鑰 ID 或 `null` | `null` | 參見[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-access-key)。 |
+| `ai_image_provider_id` | `chatgpt`、`gemini`、`grok` 或 `openrouter` 帳戶 ID，或 `null` | `null` | 參見[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-provider)。 |
+| `ai_image_model` | string 或 `null` | `null` | 參見[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-model)。 |
 
 ## 沒有面板控制項的設定 {#api-only}
 
@@ -291,7 +296,7 @@ GET    /api/phoenix-mcp/admin/conversations/{entry_id}
 | `limit` | integer | 預設 25，最多 100。 |
 | `offset` | integer | 參見[請求體](guide:topic.adminApi#bodies)。 |
 | `search` | string | 符合已記錄內容，不區分大小寫。Phoenix 只使用前 512 個字元。 |
-| `source` | string | `mcp`、`agentcli`、`assist`、`voice`、`ai_task` 或 `home_companion`。Phoenix 只使用前 64 個字元。 |
+| `source` | string | `mcp`、`agentcli`、`assist`、`voice`、`ai_task`、`ai_image` 或 `home_companion`。Phoenix 只使用前 64 個字元。 |
 | `outcome` | string | 一個狀態值，例如 `completed`、`failed`、`denied`、`pending_approval`、`cancelled`、`interrupted`、`unknown` 或 `running`。`failed` 和 `denied` 也符合結果混合的輪次。Phoenix 只使用前 64 個字元。 |
 | `since` | string | ISO 時間。沒有時區的時間按本地時間計算。 |
 | `grouped` | string | 為分組列設為 `true`。 |
@@ -374,7 +379,7 @@ DELETE /api/phoenix-mcp/admin/voice_agent/pipeline/preferred
 | 400 | `invalid_request` | `adminError.assistantOnlyOneStaysPreferred` | Phoenix 的是唯一助理，因此它保持慣用。 |
 | 400 | `invalid_request` | `adminError.assistantPreferredFailed` | 儲存慣用設定失敗。 |
 
-## {{label:settings.aiTaskCard}}預設 {#ai-task}
+## 預設實體 {#ai-task}
 
 ```
 GET    /api/phoenix-mcp/admin/ai_task/preferred
@@ -383,15 +388,18 @@ DELETE /api/phoenix-mcp/admin/ai_task/preferred
 GET    /api/phoenix-mcp/admin/ai_task/evaluate_preferred
 POST   /api/phoenix-mcp/admin/ai_task/evaluate_preferred
 DELETE /api/phoenix-mcp/admin/ai_task/evaluate_preferred
+GET    /api/phoenix-mcp/admin/ai_task/image_preferred
+POST   /api/phoenix-mcp/admin/ai_task/image_preferred
+DELETE /api/phoenix-mcp/admin/ai_task/image_preferred
 ```
 
-讀取和設定 Home Assistant 的預設資料產生實體。`POST` 讓 Phoenix 的 {{label:settings.aiTaskCard}}實體成為預設，替換其他任何實體。`DELETE` 僅在預設實體是 Phoenix 的時候清除它。
+讀取和設定 Home Assistant 的預設資料生成實體。`POST` 讓 Phoenix 的 {{label:settings.aiTaskCard}}實體成為預設，替換其他任何實體。`DELETE` 僅在預設實體是 Phoenix 的時候清除它。
 
 `preferred` 端點傳回以下欄位：
 
 | 欄位 | 說明 |
 |---|---|
-| `supported` | Home Assistant 是否支援 AI 任務。 |
+| `supported` | Home Assistant 的 AI 任務整合是否可用。 |
 | `entity_id` | Phoenix 的 {{label:settings.aiTaskCard}}實體，或在 {{label:settings.aiTaskCard}}完全設定好之前為 `null`。 |
 | `gen_data_entity_id` | 目前預設實體。 |
 | `gen_data_name` | 目前預設實體的名稱。 |
@@ -399,15 +407,18 @@ DELETE /api/phoenix-mcp/admin/ai_task/evaluate_preferred
 
 `evaluate_preferred` 端點對 Home Assistant 的預設{{label:settings.aiDecisionsHeading}}實體執行相同操作。它們傳回 `entity_id`、`evaluate_entity_id`、`evaluate_name` 和 `is_preferred`。
 
+`image_preferred` 端點對 Home Assistant 的預設影像生成實體執行相同操作。它們傳回 `entity_id`、`gen_image_entity_id`、`gen_image_name` 和 `is_preferred`。
+
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix 尚未設定。 |
 | 400 | `invalid_request` | `adminError.aiTaskNotConfigured` | 僅限對 `preferred` 的 `POST`。Phoenix 的 {{label:settings.aiTaskCard}}尚未完全設定並開啟。 |
 | 400 | `invalid_request` | `adminError.aiDecisionsNotConfigured` | 僅限對 `evaluate_preferred` 的 `POST`。Phoenix 的{{label:settings.aiDecisionsHeading}}實體尚未用存取金鑰開啟。 |
+| 400 | `invalid_request` | `adminError.aiImageNotConfigured` | 僅限對 `image_preferred` 的 `POST`。Phoenix 的{{label:settings.aiImageCard}}尚未完全設定並開啟。 |
 | 400 | `invalid_request` | `adminError.aiTaskPreferencesUnavailable` | 僅限 `POST`。Home Assistant 沒有儲存預設值的位置。 |
 | 400 | `invalid_request` | `adminError.aiTaskPreferredFailed` | 僅限對 `preferred` 的 `POST`。儲存預設值失敗。 |
 
-相關：[Home Assistant 設定](guide:window.settingsHome#ai-task-default)
+相關：[{{label:settings.aiTaskCard}}](guide:window.settingsHome#ai-task-default)、[{{label:settings.aiImageCard}}](guide:window.settingsHome#ai-image-default)
 
 ## 命令路由 {#routing}
 

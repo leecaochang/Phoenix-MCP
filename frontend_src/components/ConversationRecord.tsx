@@ -22,6 +22,7 @@ const LABEL_KEYS: Record<string, Record<string, string>> = {
     "agentcli": "conversations.source.agentcli",
     "voice": "conversations.source.voice",
     "ai_task": "conversations.source.ai_task",
+    "ai_image": "conversations.source.ai_image",
     "assist": "conversations.source.assist",
     "mcp": "conversations.source.mcp",
     "home_companion": "conversations.source.home_companion"

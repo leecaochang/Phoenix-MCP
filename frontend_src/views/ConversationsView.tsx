@@ -33,6 +33,7 @@ const SOURCE_HELP: Record<string, string> = {
   agentcli: "conversations.sourceHelp.agentcli",
   voice: "conversations.sourceHelp.voice",
   ai_task: "conversations.sourceHelp.ai_task",
+  ai_image: "conversations.sourceHelp.ai_image",
   assist: "conversations.sourceHelp.assist",
   mcp: "conversations.sourceHelp.mcp",
   home_companion: "conversations.sourceHelp.home_companion",
@@ -189,7 +190,7 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
       <div className="filter-row">
         <select className="input input-auto" data-filter="source" data-help="help.conversationSource" aria-label={t("conversations.sourceFilter")} value={source} onChange={e => { setSource(e.target.value); resetPage(); }}>
           <option value="">{t("conversations.allSources")}</option>
-          {["agentcli", "voice", "ai_task", "assist", "mcp", "home_companion"].map(value => <option key={value} value={value} data-help={SOURCE_HELP[value]}>{label("source", value)}</option>)}
+          {["agentcli", "voice", "ai_task", "ai_image", "assist", "mcp", "home_companion"].map(value => <option key={value} value={value} data-help={SOURCE_HELP[value]}>{label("source", value)}</option>)}
         </select>
         <select className="input input-auto" data-filter="outcome" data-help="help.conversationOutcome" aria-label={t("conversations.outcomeFilter")} value={outcome} onChange={e => { setOutcome(e.target.value); resetPage(); }}>
           <option value="">{t("conversations.allOutcomes")}</option>

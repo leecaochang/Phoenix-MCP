@@ -11,7 +11,7 @@ Phoenix 只給每個 AI 智慧體你允許的內容，並隱藏它能辨識出�
 
 - 應用程式必須在 Authorization 標頭中傳送金鑰。放在網址中的金鑰會被拒絕。
 - MCP 連線會拒絕來自 Home Assistant 之外頁面的瀏覽器請求，因此惡意網站無法透過你的瀏覽器存取它。
-- 已撤銷或已過期的金鑰會立即失效。已在執行的請求會在下一次檢查時停止。Agent Chat、語音智慧體和 AI 任務會在每次向 AI 模型發出請求前檢查。
+- 已撤銷或已過期的金鑰會立即失效。已在執行的請求會在下一次檢查時停止。Agent Chat、語音智慧體、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}會在每次向 AI 模型發出請求前檢查。
 - 金鑰過期時，Phoenix 會解除它與{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiDecisionsHeading}}和{{label:settings.assistCard}}的關聯。
 - 應用程式使用未知、已撤銷或已過期的金鑰時，Home Assistant 日誌會記下來源位址。這樣你就能找到仍在使用舊金鑰的應用程式。
 - 透過 OAuth 登入的應用程式會取得只對 Phoenix 有效的權杖，僅用於管理員核准的那一個金鑰。Home Assistant 自己的登入權杖永遠無法用作存取金鑰。
@@ -52,8 +52,8 @@ Phoenix 只給每個 AI 智慧體你允許的內容，並隱藏它能辨識出�
 ## 請求限制 {#request-limits}
 
 - 請求體最大 1 MiB，批次最多 50 個請求。批次中的每個請求都計入速率限制。
-- 外部應用程式依金鑰套用速率限制，預設每分鐘 60 個請求、每秒 10 個。Agent Chat、語音智慧體、Assist 和 AI 任務不受限制。
-- 透過語音智慧體、Assist 或 AI 任務，一位 Home Assistant 使用者在每個金鑰上最多可有 10 個等待核准的請求。
+- 外部應用程式依金鑰套用速率限制，預設每分鐘 60 個請求、每秒 10 個。Agent Chat、語音智慧體、Assist、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}不受限制。
+- 透過語音智慧體、Assist 或{{label:settings.aiTaskCard}}，一位 Home Assistant 使用者在每個金鑰上最多可有 10 個等待核准的請求。
 - 金鑰達到限制時，Phoenix 會告訴應用程式何時重試。
 
 相關：[{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-limiting)
@@ -84,7 +84,8 @@ Phoenix 在 Home Assistant 內執行，但你的 AI 模型不一定如此。Phoe
 
 - Agent Chat 每次傳送訊息時都會傳送對話，包括你附加的圖片。
 - 工具結果也會傳送：狀態、名稱、歷史記錄、日誌、YAML 檔案和攝影機影像，也就是存取金鑰允許智慧體讀取的任何內容。
-- 語音智慧體、AI 任務和 {{label:personas.home_companion.label}} 會把同類資料傳送給它們所用的提供者帳戶。
+- {{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和 {{label:personas.home_companion.label}} 會把對話和工具結果傳送給它們所用的提供者帳戶。{{label:settings.aiTaskCard}}還會傳送附加到任務的圖片。
+- {{label:settings.aiImageCard}}會把任務的指示和任何來源圖片傳送給帳戶的影像模型。
 - {{label:settings.healthLabel}}會把發現和日誌摘錄傳送給它的模型。對於雲端模型，Phoenix 會把這些日誌文字中的 IP 位址和登入失敗的主機名稱替換為預留位置，例如 `<public-address>`。
 - 如果健康模型沒有提供可用的審查結果，{{label:settings.healthLabel}}會改為把最多 30 個發現傳送給你的決策提供者。決策提供者會逐一判斷它們，並為缺少的實體挑選替代實體。
 - 如果你使用決策提供者，{{label:settings.healthLabel}}還會把待處理更新的版本資訊傳送給它。決策提供者會判斷每個更新是否可能造成破壞。
@@ -124,7 +125,7 @@ Phoenix 依你提供的位址存取本機 Ollama 伺服器或 OpenAI 相容伺�
 
 ## 完全移除 Phoenix {#removing}
 
-刪除整合會撤銷金鑰並清除所有 AI 提供者帳戶。Assist、語音智慧體、AI 任務和決策提供者會失去與 Phoenix 的關聯。智慧體限時調高的日誌層級會立即恢復。
+刪除整合會撤銷金鑰並清除所有 AI 提供者帳戶。Assist、語音智慧體、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和決策提供者會失去與 Phoenix 的關聯。智慧體限時調高的日誌層級會立即恢復。
 
 刪除整合也會移除所有 OAuth 登入，以及安全檢查下載的位置資料。健康檢查會失去它的設定、結果、排除項目、已忽略的發現和{{label:health.placesTitle}}。
 

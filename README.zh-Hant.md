@@ -22,7 +22,7 @@ Phoenix MCP 與其他適用於 Home Assistant 的 MCP 伺服器不同。它不�
 - 新增您的提供者的 API 金鑰，即可在 Home Assistant 內與您的家聊天，無需外部應用程式。
 - 透過 OAuth 登入或存取金鑰連接您的應用程式。Phoenix 會顯示適用於 Claude Code、Codex、Cursor 等的確切設定指令。
 - 決策提供者讓雲端或本機模型執行簡單的指令，從而減少對主 AI 模型的使用。
-- 接入 Home Assistant 內建的語音智慧體、AI 任務、Assist 工具提供者和決策提供者功能，讓它們藉由您所選的模型獲得 Phoenix 完整的安全框架。
+- 接入 Home Assistant 內建的語音智慧體、資料生成、影像生成、Assist 工具提供者和決策提供者功能，讓它們藉由您所選的模型獲得 Phoenix 完整的安全框架。
 - 藉助您的 AI 模型對 Home Assistant 進行全面的健康檢查，Phoenix 會引導您自行或透過智慧體完成修復。
 
 Phoenix MCP 完全在 Home Assistant 內執行，無需部署單獨的服務。它支援 26 個 API 提供者，包括 Ollama、llama.cpp 和 vLLM 等本機伺服器，面板提供 16 種語言。

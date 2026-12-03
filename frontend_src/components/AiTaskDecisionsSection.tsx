@@ -1,32 +1,35 @@
 import { BusyInput, BusySelect } from "./BusyButton";
 import { useEffect, useState, type ReactNode } from "react";
-import type { GlobalSettings, AccessKeyRecord, AiEvaluatePreferredStatus } from "../types";
+import type { GlobalSettings, AiEvaluatePreferredStatus } from "../types";
 import { api } from "../api";
+import { useAccessKeyList } from "../utils/access_key_list";
 import { t } from "../i18n";
 import { SettingLabel, helpRow } from "../ui/SettingLabel";
 import { useNotify } from "../ui/notify";
 import { RoutingStatistics } from "./RoutingStatistics";
 
-// The opt-in Decisions entity: Home Assistant's Evaluate action, answered by the decision
-// provider. It has its own access key, so turning it on never widens the AI Task's key.
-// AiTaskSettings renders this only on a Home Assistant with the action and while a decision
-// provider is in use, so it needs no disabled state of its own.
+// The opt-in Decisions entity on its own tab: Home Assistant's Evaluate action, answered by the
+// decision provider. It has its own access key, so turning it on never widens another surface's
+// key. Without the action (before 2026.11) or a decision provider in use, the controls stay
+// disabled and the reason shows beside the switch.
 export function AiTaskDecisionsSection({
   settings,
   onChange,
   saving,
-  accessKeys,
   statistics = <RoutingStatistics surface="ai_task" />,
 }: {
   settings: GlobalSettings;
   /** Save a setting; false when it failed (the window reports why). */
   onChange: (key: keyof GlobalSettings, value: boolean | string) => Promise<boolean> | void;
   saving: boolean;
-  accessKeys: AccessKeyRecord[];
   /** The Evaluate counts, or the control that opens them. */
   statistics?: ReactNode;
 }) {
   const notify = useNotify();
+  const accessKeys = useAccessKeyList();
+  // Why the tab cannot be used yet, or null when it can.
+  const unavailable = settings.ai_task_decisions_supported !== true ? t("settings.aiDecisionsUnsupported")
+    : !settings.decision_provider_id ? t("settings.aiDecisionsNeedsProvider", { window: t("workspace.aiProviders") }) : null;
   const [pref, setPref] = useState<AiEvaluatePreferredStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,9 +47,10 @@ export function AiTaskDecisionsSection({
     api.getAiEvaluatePreferred().then(setPref).catch(() => setPref(null));
   };
   useEffect(() => {
+    if (unavailable) { setPref(null); return; }
     loadPref();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, accessKeyId, settings.decision_provider_id]);
+  }, [enabled, accessKeyId, settings.decision_provider_id, unavailable]);
 
   async function setEnabled(on: boolean) {
     if ((await onChange("ai_task_decisions_enabled", on)) === false) return;
@@ -72,7 +76,7 @@ export function AiTaskDecisionsSection({
   }
 
   const defaultReady = !!pref?.entity_id;
-  const defaultLocked = !defaultReady && !pref?.is_preferred;
+  const defaultLocked = !!unavailable || (!defaultReady && !pref?.is_preferred);
   // Why a control is unavailable belongs in Help beside what it does, not under its name.
   const defaultHelp = [
     t(pref?.is_preferred ? "settings.aiDecisionsDefaultOn" : "settings.aiDecisionsDefaultOff"),
@@ -83,19 +87,19 @@ export function AiTaskDecisionsSection({
     needsCapability ? t("settings.aiDecisionsCapabilityNote", { capability: t("caps.cap_service_response.label"), mode: t("caps.modeAllow") }) : null,
   ].filter(Boolean).join(" ");
   return (
-    <section className="phx-settings-section phx-ai-decisions" data-help-text={t("settings.aiDecisionsIntro")}>
-      <h3 className="phx-section-title">{t("settings.aiDecisionsHeading")}</h3>
+    <div className="phx-settings-form phx-ai-decisions" data-help-text={t("settings.aiDecisionsIntro")}>
       <div className="phx-setting-checks">
         <div className="toggle-row" {...helpRow(t("settings.aiDecisionsEnableHelp"))}>
           <SettingLabel help={t("settings.aiDecisionsEnableHelp")}>
             <span>{t("settings.aiDecisionsEnableLabel")}</span>
+            {unavailable && <small>{unavailable}</small>}
           </SettingLabel>
-          <label className={`toggle-switch${saving ? " disabled" : ""}`}>
+          <label className={`toggle-switch${saving || unavailable ? " disabled" : ""}`}>
             <BusyInput
               type="checkbox"
               aria-label={t("settings.aiDecisionsEnableLabel")}
               checked={enabled}
-              busy={saving || busy}
+              busy={saving || busy} disabled={!!unavailable && !enabled}
               onChange={(e) => void setEnabled(e.target.checked)}
             />
             <span className="toggle-switch-track" />
@@ -128,7 +132,7 @@ export function AiTaskDecisionsSection({
           aria-label={t("settings.aiDecisionsAccessKeyAria")}
           className="input input-auto"
           value={accessKeyId}
-          busy={saving}
+          busy={saving} disabled={!!unavailable}
           onChange={(e) => onChange("ai_task_decisions_access_key_id", e.target.value)}
         >
           <option value="">{t("settings.noneChoice")}</option>
@@ -138,6 +142,6 @@ export function AiTaskDecisionsSection({
         </BusySelect>
       </div>
       {statistics}
-    </section>
+    </div>
   );
 }

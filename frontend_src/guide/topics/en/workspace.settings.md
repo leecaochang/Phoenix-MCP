@@ -5,7 +5,7 @@ This workspace has seven windows of settings that apply to all of Phoenix. Selec
 
 - [{{label:workspace.aiProviders}}](guide:window.settingsProviders): the AI accounts Phoenix uses, and the optional {{label:routing.providerSection}}
 - [{{label:settings.agentcliCard}}](guide:window.settingsChat): how Agent Chat behaves
-- [{{label:workspace.homeAssistant}}](guide:window.settingsHome): Phoenix in Home Assistant's voice, AI Task, and Assist features
+- [{{label:workspace.homeAssistant}}](guide:window.settingsHome): Phoenix in Home Assistant's voice, data generation, image generation, and Assist features
 - [{{label:workspace.safety}}](guide:window.settingsSafety): the {{label:settings.killSwitchCard}}, MESA enforcement, and {{label:settings.dataCard}}
 - [{{label:workspace.logsNotifications}}](guide:window.settingsLogs): what's recorded, and when Home Assistant notifies you
 - [{{label:settings.healthLabel}}](guide:window.settingsHealth): the Health Checkup's switch, model, and thresholds

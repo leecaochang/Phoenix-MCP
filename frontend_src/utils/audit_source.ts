@@ -5,6 +5,7 @@ const SOURCE_LABEL_KEYS: Record<string, string> = {
   assist: "settings.assistCard",
   voice: "settings.voiceCard",
   ai_task: "settings.aiTaskCard",
+  ai_image: "settings.aiImageCard",
   home_companion: "personas.home_companion.label",
 };
 

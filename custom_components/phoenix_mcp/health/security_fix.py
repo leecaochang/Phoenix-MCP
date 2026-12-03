@@ -50,7 +50,8 @@ def _bound_surface(data: PhoenixData, access_key_id: str) -> bool:
     """Whether Assist, the voice agent or AI Task uses this key: revoking it would turn them off."""
     settings = data.store.get_settings()
     return access_key_id in {settings.assist_bound_access_key_id, settings.voice_agent_access_key_id,
-                             settings.ai_task_access_key_id, settings.ai_task_decisions_access_key_id}
+                             settings.ai_task_access_key_id, settings.ai_task_decisions_access_key_id,
+                             settings.ai_image_access_key_id}
 
 
 def revocable_key(data: PhoenixData, key: AccessKeyRecord, now: Any) -> bool:

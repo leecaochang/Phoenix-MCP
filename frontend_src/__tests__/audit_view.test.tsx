@@ -138,7 +138,7 @@ describe("AuditView", () => {
     expect(getByText("Agent Chat")).toBeTruthy();
     expect(getByText("Assist Tool Provider")).toBeTruthy();
     expect(getByText("Voice Agent")).toBeTruthy();
-    expect(getByText("AI Task")).toBeTruthy();
+    expect(getByText("Data Generation")).toBeTruthy();
     // Choosing the entry shows it in Log Details, with the source by its friendly name.
     fireEvent.click(getByText("Agent Chat"));
     const details = document.querySelector<HTMLElement>(".phx-log-details")!;

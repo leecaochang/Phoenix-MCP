@@ -206,7 +206,8 @@ PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更
 
 `DELETE /access-keys/{id}` 立即撤銷金鑰並將它移到歸檔。回應為 `204`，沒有本文。Phoenix 還會：
 
-- 解除金鑰與{{label:settings.assistCard}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和{{label:settings.aiDecisionsHeading}}的關聯。Phoenix 為該金鑰建立的 Assist 管線、AI 任務實體或決策實體也會被移除。
+- 解除金鑰與{{label:settings.assistCard}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和{{label:settings.aiDecisionsHeading}}的關聯。
+- 移除 Phoenix 為該金鑰建立的任何 Assist 管線，以及任何{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或{{label:settings.aiDecisionsHeading}}實體。
 - 取消該金鑰排隊的核准，並釋放其 MESA 租約。
 - 捨棄其速率限制狀態和請求計數，並移除其感測器。
 - 結束該金鑰的每個 OAuth 登入。

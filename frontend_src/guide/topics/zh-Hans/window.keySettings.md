@@ -21,7 +21,7 @@ Phoenix 会把这些备注添加到使用此密钥的每个智能体的指令中
 
 需要审批的请求在应用收到“待处理”答复之前，等待你决定的时间：关闭（默认），或 30 到 180 秒。关闭时，应用会立即得知请求正在{{label:shell.tabApprovals}}中等待。
 
-这仅适用于外部应用。{{label:shell.agentChat}} 最多等待你的决定 15 分钟。语音智能体、Assist 和 AI 任务会报告更改正在等待审批，然后继续。如果密钥已有请求在等待，来自外部应用的新请求不会等待。
+这仅适用于外部应用。{{label:shell.agentChat}} 最多等待你的决定 15 分钟。语音智能体、Assist 和{{label:settings.aiTaskCard}}会报告更改正在等待审批，然后继续。如果密钥已有请求在等待，来自外部应用的新请求不会等待。
 
 ### {{label:accessKeys.assistExposureLabel}} {#assist-exposure}
 
@@ -29,7 +29,7 @@ Phoenix 会把这些备注添加到使用此密钥的每个智能体的指令中
 
 ## {{label:accessKeys.cardRateLimiting}} {#rate-limiting}
 
-速率限制仅适用于外部应用，因此 {{label:shell.agentChat}}、语音智能体、Assist 和 AI 任务从不受限制。每个字段在你离开时保存。
+速率限制仅适用于外部应用，因此 {{label:shell.agentChat}}、语音智能体、Assist、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}从不受限制。每个字段在你离开时保存。
 
 ### {{label:accessKeys.rateRequestsLabel}} {#rate-requests}
 

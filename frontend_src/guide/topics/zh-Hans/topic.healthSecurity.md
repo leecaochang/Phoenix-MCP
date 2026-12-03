@@ -82,6 +82,6 @@ Phoenix 只在你的集成和配置文件中查找在线监控。如果你使用
 
 修复运行前，Phoenix 会再次确认其发现仍然成立，如果不再成立，就跳过这次修复。
 
-Phoenix 从不为 Assist、{{label:settings.voiceCard}}、AI Task 或 Decisions 实体使用的密钥提供修复。
+Phoenix 从不为 Assist、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或 Decisions 实体使用的密钥提供修复。
 
 没有到期日期的直通模式密钥没有修复，因为密钥的到期日期在创建后无法更改。请改为创建一个带到期日期的新密钥，并把它交给使用旧密钥的客户端。然后撤销旧密钥。

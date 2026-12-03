@@ -15,7 +15,7 @@ If you renamed the access key after the entry was recorded, its earlier name sho
 
 A request an app made through OAuth sign-in shows {{label:audit.rowOAuthApp}}: the name the app gave itself, then the address it signed in through. Only the address is checked, so trust that part.
 
-A request made by one of Phoenix's AI models shows its {{label:conversations.providerLabel}} and {{label:conversations.modelLabel}}. These requests come from {{label:agentchat.title}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:personas.home_companion.label}}, and the decision provider. If the request waited for approval, the entries that record the outcome name the same model.
+A request made by one of Phoenix's AI models shows its {{label:conversations.providerLabel}} and {{label:conversations.modelLabel}}. These requests come from {{label:agentchat.title}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, {{label:personas.home_companion.label}}, and the decision provider. If the request waited for approval, the entries that record the outcome name the same model.
 
 ## A conversation {#conversation}
 

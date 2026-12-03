@@ -1,9 +1,12 @@
-"""Phoenix MCP as a Home Assistant AI Task entity.
+"""Phoenix MCP as Home Assistant AI Task entities.
 
-``ai_task.generate_data`` runs through Phoenix's model loop on a chosen access key's scope, so
-permissions, MESA, approvals and audit apply. A confirm-gated action degrades to queued and
-the task never blocks. A ``structure`` is converted to JSON, requested from the model, and
-validated.
+``ai_task.generate_data`` (Phoenix MCP Data Generation) runs through Phoenix's model loop on a
+chosen access key's scope, so permissions, MESA, approvals and audit apply. A confirm-gated
+action degrades to queued and the task never blocks. A ``structure`` is converted to JSON,
+requested from the model, and validated. Pictures are taken while the model sees images.
+
+``ai_task.generate_image`` (Phoenix MCP Image Generation) calls the chosen account's image API
+under its own bound key, with no tools (llm/image_generation.py).
 
 ``ai_task.evaluate`` is a second, opt-in entity answered by the decision provider
 (routing/decision_evaluation.py). It exists only on a Home Assistant that has the feature.
@@ -26,16 +29,30 @@ from homeassistant.helpers import chat_session, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util.json import json_loads
 
+import asyncio
+import base64
+
 from .agent_chat import AiTaskError, async_run_ai_task
 from .agent_turn import _current_dispatch_access_key
-from .const import DOMAIN
+from .audit import Outcome, generate_request_id
+from .const import AI_TASK_CLIENT_IP, DOMAIN
 from .catalog_text import LocalizedReason
+from .picture_header import image_kind_and_size
 from .component_guard import require_component
 from .redaction import _scrub_log_text
-from .helpers import instance_base_url as _base_url
+from .helpers import instance_base_url as _base_url, log_request
 from .household_authority import household_scope
-from .llm.accounts import _get_secret_store, loaded_decision_account
+from .llm.accounts import _get_secret_store, loaded_account, loaded_decision_account
 from .llm.factory import build_provider
+from .llm.image_generation import (
+    GeneratedImage, ImageGenerationError, async_generate_image, image_attachments_supported,
+    image_generation_supported,
+)
+from .provider_constants import (
+    AGENT_CHAT_ATTACHMENT_MAX_BYTES, AGENT_CHAT_ATTACHMENT_MAX_COUNT, AGENT_CHAT_ATTACHMENT_MAX_EDGE_PX,
+    AGENT_CHAT_ATTACHMENT_MAX_TOTAL_BYTES,
+)
+from .tools.camera import media_read_refusal
 from .request_authority import AuthorityChangedError, acting_model_scope, note_acting_model
 from .routing.decision_evaluation import async_evaluate, decisions_configured
 from .schema_compat import schema_engine
@@ -56,7 +73,7 @@ except ImportError:  # pragma: no cover - camera requirement not installed
 # HA 2026.11 added evaluation; generate_data keeps working on an older one.
 _EVALUATE_FEATURE = getattr(getattr(_ai_task, "AITaskEntityFeature", None), "EVALUATE", None)
 
-# Concurrent AI Tasks are independent; do not serialize them behind one another.
+# Concurrent tasks are independent; do not serialize them behind one another.
 PARALLEL_UPDATES = 0
 
 
@@ -68,16 +85,23 @@ def ai_task_decisions_supported() -> bool:
     return _EVALUATE_FEATURE is not None
 
 
+_PREFERENCES_UNAVAILABLE = LocalizedReason(
+    "Home Assistant's AI suggestions settings aren't available on this installation.", "aiTaskPreferencesUnavailable")
+
+
 class AiTaskSetupError(Exception):
-    """A one-click AI Task preference operation could not complete."""
+    """A one-click default-entity operation could not complete."""
 
 
 _GENERATE_SUFFIX = "ai_task"
 _EVALUATE_SUFFIX = "ai_evaluate"
+_IMAGE_SUFFIX = "ai_image"
+_IMAGE_AUDIT_METHOD = "ai_task/generate_image"
+_MIB = 1024 * 1024
 
 
 def _ai_task_entity_id(hass: HomeAssistant, entry_id: str, suffix: str = _GENERATE_SUFFIX) -> str | None:
-    """The registered entity_id of one Phoenix MCP AI Task entity, or None if absent."""
+    """The registered entity_id of one of Phoenix's AI Task entities, or None if absent."""
     return er.async_get(hass).async_get_entity_id("ai_task", DOMAIN, f"{entry_id}_{suffix}")
 
 
@@ -129,7 +153,7 @@ def ai_task_preferred_status(hass: HomeAssistant, entry) -> dict:
 
 
 def set_ai_task_preferred(hass: HomeAssistant, entry) -> dict:
-    """Make Phoenix MCP's AI Task entity HA's default 'Data generation tasks' entity.
+    """Make Phoenix MCP Data Generation HA's default 'Data generation tasks' entity.
 
     Requires the entity to be loaded (fully configured). Overwrites the prior default,
     which the panel confirms first. Raises AiTaskSetupError otherwise; returns the new status.
@@ -137,12 +161,12 @@ def set_ai_task_preferred(hass: HomeAssistant, entry) -> dict:
     entity_id = _loaded_ai_task_entity_id(hass, entry.entry_id)
     if entity_id is None:
         raise AiTaskSetupError(LocalizedReason(
-            "Configure and enable the Phoenix MCP AI Task (access key, provider, and model) first.",
+            "Set up and turn on Phoenix MCP Data Generation first, with an access key, provider and model.",
             "aiTaskNotConfigured",
         ))
     prefs = _ai_task_preferences(hass)
     if prefs is None:
-        raise AiTaskSetupError(LocalizedReason("AI Task preferences are not available on this Home Assistant.", "aiTaskPreferencesUnavailable"))
+        raise AiTaskSetupError(_PREFERENCES_UNAVAILABLE)
     prefs.async_set_preferences(gen_data_entity_id=entity_id)
     return ai_task_preferred_status(hass, entry)
 
@@ -185,7 +209,7 @@ def set_ai_evaluate_preferred(hass: HomeAssistant, entry) -> dict:
         ))
     prefs = _ai_task_preferences(hass)
     if prefs is None:
-        raise AiTaskSetupError(LocalizedReason("AI Task preferences are not available on this Home Assistant.", "aiTaskPreferencesUnavailable"))
+        raise AiTaskSetupError(_PREFERENCES_UNAVAILABLE)
     prefs.async_set_preferences(evaluate_entity_id=entity_id)
     return ai_evaluate_preferred_status(hass, entry)
 
@@ -199,11 +223,143 @@ def clear_ai_evaluate_preferred(hass: HomeAssistant, entry) -> dict:
     return ai_evaluate_preferred_status(hass, entry)
 
 
+def ai_image_preferred_status(hass: HomeAssistant, entry) -> dict:
+    """Return the 'Image generation tasks' default versus Phoenix's entity, for the panel.
+
+    Keys: entity_id (null until configured), gen_image_entity_id, gen_image_name and is_preferred.
+    """
+    entity_id = _loaded_ai_task_entity_id(hass, entry.entry_id, _IMAGE_SUFFIX)
+    prefs = _ai_task_preferences(hass)
+    current = getattr(prefs, "gen_image_entity_id", None) if prefs is not None else None
+    state = hass.states.get(current) if current else None
+    return {
+        "entity_id": entity_id,
+        "gen_image_entity_id": current,
+        "gen_image_name": (state.name if state else current) if current else None,
+        "is_preferred": entity_id is not None and current == entity_id,
+    }
+
+
+def set_ai_image_preferred(hass: HomeAssistant, entry) -> dict:
+    """Make Phoenix's Image Generation entity HA's default, overwriting any prior one.
+
+    Raises AiTaskSetupError unless the entity is loaded; returns the new status.
+    """
+    entity_id = _loaded_ai_task_entity_id(hass, entry.entry_id, _IMAGE_SUFFIX)
+    if entity_id is None:
+        raise AiTaskSetupError(LocalizedReason(
+            "Set up and turn on Phoenix MCP Image Generation first, with an access key, provider and model.",
+            "aiImageNotConfigured",
+        ))
+    prefs = _ai_task_preferences(hass)
+    if prefs is None:
+        raise AiTaskSetupError(_PREFERENCES_UNAVAILABLE)
+    prefs.async_set_preferences(gen_image_entity_id=entity_id)
+    return ai_image_preferred_status(hass, entry)
+
+
+def clear_ai_image_preferred(hass: HomeAssistant, entry) -> dict:
+    """Clear the default 'Image generation tasks' entity if it is Phoenix MCP's. Best-effort."""
+    entity_id = _ai_task_entity_id(hass, entry.entry_id, _IMAGE_SUFFIX)
+    prefs = _ai_task_preferences(hass)
+    if entity_id is not None and getattr(prefs, "gen_image_entity_id", None) == entity_id:
+        prefs.async_set_preferences(gen_image_entity_id=None)
+    return ai_image_preferred_status(hass, entry)
+
+
 def _is_fully_configured(settings: Any) -> bool:
     return bool(
         settings.ai_task_enabled and settings.ai_task_access_key_id
         and settings.ai_task_provider_id and settings.ai_task_model
     )
+
+
+def _image_configured(settings: Any) -> bool:
+    return bool(
+        settings.ai_image_enabled and settings.ai_image_access_key_id
+        and settings.ai_image_provider_id and settings.ai_image_model
+    )
+
+
+def _data_sees_pictures(hass: HomeAssistant) -> bool:
+    """Whether the Data Generation model is confirmed to see images, from loaded settings only."""
+    data = hass.data.get(DOMAIN)
+    if data is None:
+        return False
+    settings = data.store.get_settings()
+    if not _is_fully_configured(settings):
+        return False
+    cfg = loaded_account(hass, settings.ai_task_provider_id, settings.ai_task_model)
+    return cfg is not None and cfg.vision is True
+
+
+def _image_takes_pictures(hass: HomeAssistant) -> bool:
+    """Whether the Image Generation account's image API takes source pictures."""
+    data = hass.data.get(DOMAIN)
+    if data is None:
+        return False
+    settings = data.store.get_settings()
+    cfg = loaded_account(hass, settings.ai_image_provider_id, settings.ai_image_model) \
+        if _image_configured(settings) else None
+    return cfg is not None and image_attachments_supported(cfg.kind)
+
+
+def _read_pictures(attachments: list[Any]) -> list[dict[str, str]]:
+    """Read and check a task's pictures in the executor; return them as base64 with their type.
+
+    Raises HomeAssistantError for anything but a JPEG, PNG or GIF picture, or past the count,
+    size or dimension limits Agent Chat applies.
+    """
+    if len(attachments) > AGENT_CHAT_ATTACHMENT_MAX_COUNT:
+        raise HomeAssistantError(f"Attach at most {AGENT_CHAT_ATTACHMENT_MAX_COUNT} pictures to one task.")
+    images: list[dict[str, str]] = []
+    total = 0
+    for attachment in attachments:
+        path = getattr(attachment, "path", None)
+        if path is None or not str(getattr(attachment, "mime_type", "") or "").startswith("image/"):
+            raise HomeAssistantError("Attach pictures only: a JPEG, PNG or GIF image.")
+        if path.stat().st_size > AGENT_CHAT_ATTACHMENT_MAX_BYTES:
+            raise HomeAssistantError(
+                f"An attached picture is larger than {AGENT_CHAT_ATTACHMENT_MAX_BYTES // _MIB} MB.")
+        with path.open("rb") as file:
+            raw = file.read(AGENT_CHAT_ATTACHMENT_MAX_BYTES + 1)
+        if len(raw) > AGENT_CHAT_ATTACHMENT_MAX_BYTES:
+            raise HomeAssistantError(
+                f"An attached picture is larger than {AGENT_CHAT_ATTACHMENT_MAX_BYTES // _MIB} MB.")
+        header = image_kind_and_size(raw)
+        if header is None:
+            raise HomeAssistantError("Attach pictures only: a JPEG, PNG or GIF image.")
+        kind, width, height = header
+        if not (0 < width <= AGENT_CHAT_ATTACHMENT_MAX_EDGE_PX and 0 < height <= AGENT_CHAT_ATTACHMENT_MAX_EDGE_PX):
+            raise HomeAssistantError(
+                f"An attached picture is larger than {AGENT_CHAT_ATTACHMENT_MAX_EDGE_PX} pixels on a side.")
+        total += len(raw)
+        if total > AGENT_CHAT_ATTACHMENT_MAX_TOTAL_BYTES:
+            raise HomeAssistantError(
+                f"The attached pictures are larger than {AGENT_CHAT_ATTACHMENT_MAX_TOTAL_BYTES // _MIB} MB together.")
+        images.append({"data": base64.b64encode(raw).decode("ascii"), "mime_type": kind})
+    return images
+
+
+async def _task_pictures(hass: HomeAssistant, data: Any, access_key: Any, attachments: list[Any] | None) -> list[dict[str, str]]:
+    """The task's pictures, once the bound key may read each one; refusals raise HomeAssistantError.
+
+    Home Assistant has already checked a known user's read access. The key decides what its model
+    may see as it does for an agent's attachment: a camera or image entity it may read, or a
+    picture it generated.
+    """
+    if not attachments:
+        return []
+    service_data = {"attachments": [{"media_content_id": getattr(item, "media_content_id", None)}
+                                    for item in attachments]}
+    if (refusal := media_read_refusal("ai_task", service_data, access_key, hass, data,
+                                      client_ip=AI_TASK_CLIENT_IP)) is not None:
+        raise HomeAssistantError(
+            "The access key can't read one of the attached pictures. Attach a camera or image it may "
+            "read, with Camera image read allowed.") if refusal[1] == "denied" else HomeAssistantError(
+            "Attach a camera or image entity, given as media-source://camera/<entity_id> or "
+            "media-source://image/<entity_id>.")
+    return await hass.async_add_executor_job(_read_pictures, list(attachments))
 
 
 def _selector_json_schema(value: Any) -> dict[str, Any]:
@@ -384,7 +540,7 @@ def _structure_to_json(structure: Any) -> dict | None:
         return convert(structure)
     except Exception as err:  # unavailable/unconvertible schema
         raise HomeAssistantError(
-            "This AI Task's structured output is not supported by the Phoenix MCP AI Task entity."
+            "This task's structured output is not supported by Phoenix MCP Data Generation."
         ) from err
 
 
@@ -404,19 +560,19 @@ def _parse_structured(text: str, structure: Any) -> Any:
         # HA's parser, unlike json.loads, refuses NaN and Infinity.
         parsed = json_loads(body.strip())
     except ValueError as err:
-        _LOGGER.error("Phoenix MCP AI Task: could not parse structured output: %s", _scrub_log_text(str(err)))
+        _LOGGER.error("Phoenix MCP Data Generation: could not parse structured output: %s", _scrub_log_text(str(err)))
         raise HomeAssistantError(
-            "The Phoenix MCP AI Task did not return valid JSON for the requested structure."
+            "Phoenix MCP Data Generation did not return valid JSON for the requested structure."
         ) from err
     if not callable(structure):
         return parsed
     try:
         structure(parsed)
     except schema_engine(structure).Invalid as err:
-        _LOGGER.error("Phoenix MCP AI Task: structured output does not match the structure: %s",
+        _LOGGER.error("Phoenix MCP Data Generation: structured output does not match the structure: %s",
                       _scrub_log_text(str(err)))
         raise HomeAssistantError(
-            f"The Phoenix MCP AI Task's output did not match the requested structure: {err}"
+            f"Phoenix MCP Data Generation's output did not match the requested structure: {err}"
         ) from err
     return parsed
 
@@ -434,7 +590,7 @@ def _task_user_id() -> str | None:
 @recorded_turn("ai_task", "instructions")
 async def async_generate_ai_task_data(
     hass: HomeAssistant, data: Any, instructions: str, structure: Any,
-    *, user_id: str | None = None, entity_id: str | None = None,
+    *, user_id: str | None = None, entity_id: str | None = None, attachments: list[Any] | None = None,
 ) -> Any:
     """Intersect the bound key with the requesting user; a task with none keeps household scope.
 
@@ -446,36 +602,40 @@ async def async_generate_ai_task_data(
         async with household_scope(hass, user_id=user_id) as authority:
             if entity_id and not authority.entity_access(entity_id)[1]:
                 raise Unauthorized(user_id=user_id, entity_id=entity_id, permission=POLICY_CONTROL)
-            return await _async_generate_ai_task_data(hass, data, instructions, structure)
+            return await _async_generate_ai_task_data(hass, data, instructions, structure, attachments)
     except AuthorityChangedError as err:
-        raise HomeAssistantError("The AI Task's authority changed; check any earlier actions.") from err
+        raise HomeAssistantError("The task's authority changed; check any earlier actions.") from err
 
 
 async def _async_generate_ai_task_data(
-    hass: HomeAssistant, data: Any, instructions: str, structure: Any
+    hass: HomeAssistant, data: Any, instructions: str, structure: Any, attachments: list[Any] | None = None,
 ) -> Any:
-    """Run the gated AI Task loop and return a string or parsed JSON value.
+    """Run the gated data generation loop and return a string or parsed JSON value.
 
-    Raises HomeAssistantError for any not-ready or generation failure.
+    Raises HomeAssistantError for any not-ready or generation failure, and for pictures the model
+    is not confirmed to see or the key may not read.
     """
 
     settings = data.store.get_settings()
     if not data.ready or data.shutting_down or settings.kill_switch:
-        raise HomeAssistantError("The Phoenix MCP AI Task entity is currently unavailable.")
+        raise HomeAssistantError("Phoenix MCP Data Generation is currently unavailable.")
     if not _is_fully_configured(settings):
-        raise HomeAssistantError("The Phoenix MCP AI Task entity is not fully configured.")
+        raise HomeAssistantError("Phoenix MCP Data Generation is not fully configured.")
 
     access_key = _current_dispatch_access_key(data, settings.ai_task_access_key_id)
     if access_key is None:
-        raise HomeAssistantError("The Phoenix MCP AI Task entity's access key is no longer available.")
+        raise HomeAssistantError("Phoenix MCP Data Generation's access key is no longer available.")
 
     store = await _get_secret_store(hass)
     cfg = store.resolve(settings.ai_task_provider_id, settings.ai_task_model or None)
     if cfg is None or not cfg.model:
-        raise HomeAssistantError("The Phoenix MCP AI Task entity is not fully configured.")
+        raise HomeAssistantError("Phoenix MCP Data Generation is not fully configured.")
 
     record_identity(access_key=access_key, config=cfg)
     note_acting_model(cfg)
+    if attachments and cfg.vision is not True:
+        raise HomeAssistantError("Phoenix MCP Data Generation's model isn't known to see pictures.")
+    images = await _task_pictures(hass, data, access_key, attachments)
 
     structure_json = _structure_to_json(structure)
     provider = build_provider(cfg)
@@ -489,7 +649,7 @@ async def _async_generate_ai_task_data(
         return store.get(account) == account_snapshot
 
     def still_bound() -> bool:
-        # The binding is the grant: switching the AI Task entity off or rebinding it stops this key.
+        # The binding is the grant: switching the entity off or rebinding it stops this key.
         current = data.store.get_settings()
         return bool(current.ai_task_enabled and current.ai_task_access_key_id == key_id)
 
@@ -498,23 +658,117 @@ async def _async_generate_ai_task_data(
             hass, data, access_key, provider, session, _base_url(hass), instructions,
             structure_json=structure_json,
             max_iterations=data.store.get_settings().agentcli_max_iterations,
-            still_bound=still_bound, account_current=account_current,
+            still_bound=still_bound, account_current=account_current, images=images,
         )
     except AiTaskError as err:
-        raise HomeAssistantError(f"The Phoenix MCP AI Task could not be completed: {err}") from err
+        raise HomeAssistantError(f"Phoenix MCP Data Generation could not complete the task: {err}") from err
 
     if structure_json is None:
         return text
     return _parse_structured(text, structure)
 
 
+def _image_record(image: Any, _arguments: Any) -> str:
+    """What the Conversation Log keeps of a picture: its type and size, never its bytes."""
+    return f"[picture: {image.mime_type}, {len(image.data)} bytes]"
+
+
+@acting_model_scope
+@recorded_turn("ai_image", "instructions", transform=_image_record)
+async def async_generate_ai_image(
+    hass: HomeAssistant, data: Any, instructions: str, attachments: list[Any] | None,
+    *, entity_id: str, user_id: str | None = None,
+) -> GeneratedImage:
+    """Make one picture under the bound key, or raise HomeAssistantError with the reason.
+
+    A known user without Control on ``entity_id`` gets Unauthorized, as Core gives a call naming
+    the entity. Every return or refusal leaves one audit row naming the key, never the prompt.
+    """
+    bound_key_id = data.store.get_settings().ai_image_access_key_id
+    bound_key = data.store.get_access_key_by_id(bound_key_id) if bound_key_id else None
+    request_id = generate_request_id()
+
+    def audit(outcome: Outcome, code: str | None = None) -> None:
+        payload = {"reason": code} if code else None
+        if bound_key is not None:
+            log_request(data, bound_key, request_id=request_id, method=_IMAGE_AUDIT_METHOD, resource=entity_id,
+                        outcome=outcome, client_ip=AI_TASK_CLIENT_IP, payload=payload)
+            return
+        data.audit.record(request_id=request_id, access_key_id=bound_key_id or "", access_key_name="",
+                          method=_IMAGE_AUDIT_METHOD, resource=entity_id, outcome=outcome,
+                          client_ip=AI_TASK_CLIENT_IP, settings=data.store.get_settings(), payload=payload)
+
+    try:
+        async with household_scope(hass, user_id=user_id) as authority:
+            if not authority.entity_access(entity_id)[1]:
+                raise Unauthorized(user_id=user_id, entity_id=entity_id, permission=POLICY_CONTROL)
+            image = await _async_generate_ai_image(hass, data, instructions, attachments)
+    except asyncio.CancelledError:
+        audit("cancelled")
+        raise
+    except Unauthorized:
+        audit("denied", "not_authorized")
+        raise
+    except AuthorityChangedError as err:
+        audit("denied", "authority_unavailable")
+        raise HomeAssistantError("The task's authority changed while the picture was made.") from err
+    except HomeAssistantError:
+        audit("invalid_request", "failed")
+        raise
+    audit("allowed")
+    return image
+
+
+async def _async_generate_ai_image(
+    hass: HomeAssistant, data: Any, instructions: str, attachments: list[Any] | None,
+) -> GeneratedImage:
+    settings = data.store.get_settings()
+    if not data.ready or data.shutting_down or settings.kill_switch:
+        raise HomeAssistantError("Phoenix MCP Image Generation is currently unavailable.")
+    if not _image_configured(settings):
+        raise HomeAssistantError("Phoenix MCP Image Generation is not fully configured.")
+    access_key = _current_dispatch_access_key(data, settings.ai_image_access_key_id)
+    if access_key is None:
+        raise HomeAssistantError("Phoenix MCP Image Generation's access key is no longer available.")
+    store = await _get_secret_store(hass)
+    account = settings.ai_image_provider_id
+    cfg = store.resolve(account, settings.ai_image_model or None)
+    if cfg is None or not cfg.model or not image_generation_supported(cfg.kind):
+        raise HomeAssistantError("Phoenix MCP Image Generation is not fully configured.")
+    record_identity(access_key=access_key, config=cfg)
+    note_acting_model(cfg)
+    if attachments and not image_attachments_supported(cfg.kind):
+        raise HomeAssistantError("Phoenix MCP Image Generation's provider can't take source pictures.")
+    images = await _task_pictures(hass, data, access_key, attachments)
+    try:
+        image = await async_generate_image(async_get_clientsession(hass), cfg, instructions, images)
+    except ImageGenerationError as err:
+        raise HomeAssistantError(f"Phoenix MCP Image Generation could not make the picture: {err}") from err
+    # The binding is the grant: a key revoked, an entity turned off or an account edited while the
+    # provider worked returns nothing it made.
+    current = data.store.get_settings()
+    if (current.kill_switch or not _image_configured(current)
+            or current.ai_image_access_key_id != access_key.id
+            or _current_dispatch_access_key(data, access_key.id) is None
+            or store.resolve(account, current.ai_image_model or None) != cfg):
+        raise AuthorityChangedError()
+    return image
+
+
 if _AI_TASK_AVAILABLE:
 
     class PhoenixAITaskEntity(_ai_task.AITaskEntity):
-        """An AI Task entity that runs Phoenix MCP's scoped model loop for one bound access key."""
+        """A data generation entity that runs Phoenix MCP's scoped model loop for one bound access key."""
 
-        _attr_supported_features = _ai_task.AITaskEntityFeature.GENERATE_DATA
-        _attr_name = "Phoenix MCP AI Task"
+        _attr_name = "Phoenix MCP Data Generation"
+
+        @property
+        def supported_features(self) -> Any:
+            """Data generation, and pictures while the chosen model is confirmed to see them."""
+            features = _ai_task.AITaskEntityFeature.GENERATE_DATA
+            if self.hass is not None and _data_sees_pictures(self.hass):
+                features |= _ai_task.AITaskEntityFeature.SUPPORT_ATTACHMENTS
+            return features
 
         def __init__(self, hass: HomeAssistant, entry: Any) -> None:
             self.hass = hass
@@ -540,15 +794,60 @@ if _AI_TASK_AVAILABLE:
                 raise HomeAssistantError("Phoenix MCP is not set up.")
             result = await async_generate_ai_task_data(
                 self.hass, data, task.instructions, task.structure, user_id=_task_user_id(),
-                entity_id=self.entity_id,
+                entity_id=self.entity_id, attachments=task.attachments,
             )
             return _ai_task.GenDataTaskResult(
                 conversation_id=chat_log.conversation_id,
                 data=result,
             )
 
+    class PhoenixImageEntity(_ai_task.AITaskEntity):
+        """Answers ``ai_task.generate_image`` through the bound account's image API."""
+
+        _attr_name = "Phoenix MCP Image Generation"
+
+        def __init__(self, hass: HomeAssistant, entry: Any) -> None:
+            self.hass = hass
+            self._attr_unique_id = f"{entry.entry_id}_{_IMAGE_SUFFIX}"
+
+        @property
+        def supported_features(self) -> Any:
+            """Image generation, and source pictures where the account's image API takes them."""
+            features = _ai_task.AITaskEntityFeature.GENERATE_IMAGE
+            if self.hass is not None and _image_takes_pictures(self.hass):
+                features |= _ai_task.AITaskEntityFeature.SUPPORT_ATTACHMENTS
+            return features
+
+        @property
+        def available(self) -> bool:
+            """Return True once ready, fully configured, not kill-switched and its key current."""
+            data = self.hass.data.get(DOMAIN)
+            if data is None or not data.ready or data.shutting_down:
+                return False
+            settings = data.store.get_settings()
+            return (_image_configured(settings) and not settings.kill_switch
+                    and _current_dispatch_access_key(data, settings.ai_image_access_key_id) is not None)
+
+        async def _async_generate_image(self, task: Any, chat_log: Any) -> Any:
+            """Make one picture for one ai_task.generate_image call."""
+            data = self.hass.data.get(DOMAIN)
+            if data is None:
+                raise HomeAssistantError("Phoenix MCP is not set up.")
+            image = await async_generate_ai_image(self.hass, data, task.instructions, task.attachments,
+                                                  entity_id=self.entity_id, user_id=_task_user_id())
+            return _ai_task.GenImageTaskResult(
+                image_data=image.data, conversation_id=chat_log.conversation_id, mime_type=image.mime_type,
+                width=image.width, height=image.height, model=_image_model(data),
+                revised_prompt=image.revised_prompt,
+            )
+
 else:  # pragma: no cover - camera requirement not installed
     PhoenixAITaskEntity = None  # type: ignore[assignment,misc]
+    PhoenixImageEntity = None  # type: ignore[assignment,misc]
+
+
+def _image_model(data: Any) -> str | None:
+    return data.store.get_settings().ai_image_model
 
 
 def _evaluation_answer(answer: dict) -> Any:
@@ -608,7 +907,7 @@ else:
 
 
 async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entities) -> None:
-    """Set up the Phoenix MCP AI Task platform.
+    """Set up Phoenix MCP's AI Task platform.
 
     The entity exists only while the config is complete; a sync closure on PhoenixData adds or
     removes it live.
@@ -625,6 +924,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
 
     data.async_sync_ai_task = _sync
     _sync()  # add the entity now if already fully configured
+    # A model's vision result or an account edit changes which features an entity offers.
+    config_entry.async_on_unload((await _get_secret_store(hass)).async_add_listener(_sync))
 
 
 class _EntitySpec(NamedTuple):
@@ -643,6 +944,8 @@ _ENTITY_SPECS = (
     _EntitySpec(_EVALUATE_SUFFIX, "ai_evaluate_entity", "evaluate_entity_id",
                 lambda settings: _EVALUATE_FEATURE is not None and decisions_configured(settings),
                 lambda hass, entry: PhoenixEvaluationEntity(hass, entry)),
+    _EntitySpec(_IMAGE_SUFFIX, "ai_image_entity", "gen_image_entity_id", _image_configured,
+                lambda hass, entry: PhoenixImageEntity(hass, entry)),
 )
 
 

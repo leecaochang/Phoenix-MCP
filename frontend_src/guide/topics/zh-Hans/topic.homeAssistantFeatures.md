@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.homeAssistantFeatures", "title": "语音智能体、AI 任务或 Assist 工具提供商", "parent": "window.settingsHome", "order": 2, "keywords": ["对话智能体", "LLM API", "AI 工具", "控制 Home Assistant", "设备控制", "哪个模型"] }
+{ "id": "topic.homeAssistantFeatures", "title": "语音智能体、数据生成或 Assist 工具提供商", "parent": "window.settingsHome", "order": 2, "keywords": ["对话智能体", "LLM API", "AI 工具", "控制 Home Assistant", "设备控制", "哪个模型"] }
 ---
 Phoenix 可以通过三种方式与 Home Assistant 的 AI 功能协作。区别在于由谁的模型来回答，以及访问密钥控制什么。
 
@@ -11,13 +11,13 @@ Phoenix 使用你的账户和模型，自己回答 Home Assistant 对话。它�
 
 回复在 8,000 个字符处停止，并说明已被截断。Assist 显示相同的文本。
 
-在语音智能体和 AI 任务中，如果模型的一次回复要求超过 64 个操作，这些操作都不会运行。
+在语音智能体和{{label:settings.aiTaskCard}}中，如果模型的一次回复要求超过 64 个操作，这些操作都不会运行。
 
-## AI 任务 {#ai-task}
+## {{label:settings.aiTaskCard}} {#ai-task}
 
-Phoenix 使用你的账户和模型，为自动化和脚本运行 Home Assistant 的 AI 任务操作。它在自己的访问密钥范围内代表整个家庭行动。如果 Home Assistant 告知任务由谁发起，任务只拥有该用户的权限。
+Phoenix 使用你的账户和模型，为自动化和脚本运行 Home Assistant 的数据生成任务。它在自己的访问密钥范围内代表整个家庭行动。如果 Home Assistant 告知任务由谁发起，任务只拥有该用户的权限。
 
-该用户需要对 AI 任务实体有控制权限，即使任务未指定实体。不是由人发起的自动化不需要。
+该用户需要对 Phoenix MCP Data Generation 实体有控制权限，即使任务未指定实体。不是由人发起的自动化不需要。
 
 Phoenix 还可以使用你的决策提供商，为自动化和脚本回答 Home Assistant 的“评估”操作。
 

@@ -82,6 +82,6 @@ If the app is running, **{{label:health.protectApp}}** restarts it, because the 
 
 Before a repair runs, Phoenix checks again that its finding still applies and skips the repair if it no longer does.
 
-Phoenix never offers a repair for a key that Assist, the {{label:settings.voiceCard}}, AI Task, or the Decisions entity uses.
+Phoenix never offers a repair for a key that Assist, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, or the Decisions entity uses.
 
 A pass-through key with no expiry date has no repair, because you can't change a key's expiry date after you create it. Instead, create a new key with an expiry date and give it to the client that used the old one. Then revoke the old key.

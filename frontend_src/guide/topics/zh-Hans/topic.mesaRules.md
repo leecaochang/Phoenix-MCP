@@ -79,7 +79,7 @@ MESA 的行为取决于[设置](guide:window.settingsSafety#mesa-mode)中的 **{
 
 ## MESA 覆盖什么 {#coverage}
 
-MESA 对每个来源的处理都相同：MCP 客户端、Agent Chat、语音智能体、Assist 和 AI 任务。它也适用于直通访问密钥。
+MESA 对每个来源的处理都相同：MCP 客户端、Agent Chat、语音智能体、Assist、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}。它也适用于直通访问密钥。
 
 它会检查：
 

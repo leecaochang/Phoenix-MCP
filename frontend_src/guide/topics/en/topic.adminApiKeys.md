@@ -206,7 +206,8 @@ Renaming a key changes the display name of its sensors and device in Home Assist
 
 `DELETE /access-keys/{id}` revokes the key straight away and moves it to the archive. The response is `204` with no body. Phoenix also:
 
-- Unlinks the key from {{label:settings.assistCard}}, {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and {{label:settings.aiDecisionsHeading}}. An Assist pipeline, AI Task entity, or Decisions entity that Phoenix created for the key goes too.
+- Unlinks the key from {{label:settings.assistCard}}, {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and {{label:settings.aiDecisionsHeading}}.
+- Removes any Assist pipeline and any {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, or {{label:settings.aiDecisionsHeading}} entity that Phoenix created for the key.
 - Cancels the key's queued approvals and releases its MESA leases.
 - Drops its rate-limit state and request counters, and removes its sensors.
 - Ends every OAuth sign-in of the key.

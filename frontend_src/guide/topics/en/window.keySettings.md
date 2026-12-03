@@ -21,7 +21,7 @@ Turn this on only to troubleshoot why an agent can't find a tool. The agent then
 
 How long a request that needs approval waits for your decision before the app gets a "pending" answer: Off (default), or 30 to 180 seconds. With Off, the app hears straight away that the request is waiting in {{label:shell.tabApprovals}}.
 
-This applies to external apps only. {{label:shell.agentChat}} waits up to 15 minutes for your decision. The {{label:settings.voiceCard}}, Assist, and AI Task report that the change is waiting and carry on. If the key already has a request waiting, a new one from an external app doesn't wait.
+This applies to external apps only. {{label:shell.agentChat}} waits up to 15 minutes for your decision. The {{label:settings.voiceCard}}, Assist, and {{label:settings.aiTaskCard}} report that the change is waiting and carry on. If the key already has a request waiting, a new one from an external app doesn't wait.
 
 ### {{label:accessKeys.assistExposureLabel}} {#assist-exposure}
 
@@ -29,7 +29,7 @@ Limits a pass-through key to the entities exposed to Assist in Home Assistant. O
 
 ## {{label:accessKeys.cardRateLimiting}} {#rate-limiting}
 
-Rate limits apply to external apps only, so {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, Assist, and AI Task are never limited. Each field saves when you leave it.
+Rate limits apply to external apps only, so {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, Assist, {{label:settings.aiTaskCard}}, and {{label:settings.aiImageCard}} are never limited. Each field saves when you leave it.
 
 ### {{label:accessKeys.rateRequestsLabel}} {#rate-requests}
 

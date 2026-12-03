@@ -275,6 +275,8 @@ async def async_archive_expired_access_key(
                 _patch["voice_agent_access_key_id"] = None
             if _s.ai_task_access_key_id == current.id:
                 _patch["ai_task_access_key_id"] = None
+            if _s.ai_image_access_key_id == current.id:
+                _patch["ai_image_access_key_id"] = None
             if _s.ai_task_decisions_access_key_id == current.id:
                 _patch["ai_task_decisions_access_key_id"] = None
                 _patch["ai_task_decisions_enabled"] = False
@@ -297,7 +299,8 @@ async def async_archive_expired_access_key(
         # Phoenix-created Assist pipeline so a broken assistant is not left behind.
         await async_remove_assist_pipeline(hass, data)
     if data.async_sync_ai_task is not None and any(
-            key in _patch for key in ("ai_task_access_key_id", "ai_task_decisions_access_key_id")):
+            key in _patch for key in ("ai_task_access_key_id", "ai_task_decisions_access_key_id",
+                                      "ai_image_access_key_id")):
         # A surface lost its access key; remove its entity from HA (and picker).
         data.async_sync_ai_task()
     data.rate_limiter.destroy(current.id)

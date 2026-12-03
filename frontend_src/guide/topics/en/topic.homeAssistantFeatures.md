@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.homeAssistantFeatures", "title": "Voice Agent, AI Task, or Assist Tool Provider", "parent": "window.settingsHome", "order": 2, "keywords": ["conversation agent", "LLM API", "AI tools", "Control Home Assistant", "Device control", "which model"], "covers": ["custom_components/phoenix_mcp/voice_agent.py", "custom_components/phoenix_mcp/conversation.py", "custom_components/phoenix_mcp/ai_task.py", "custom_components/phoenix_mcp/assist_api.py", "custom_components/phoenix_mcp/assist_gemini.py", "custom_components/phoenix_mcp/assist_schema.py"] }
+{ "id": "topic.homeAssistantFeatures", "title": "Voice Agent, Data Generation, or Assist Tool Provider", "parent": "window.settingsHome", "order": 2, "keywords": ["conversation agent", "LLM API", "AI tools", "Control Home Assistant", "Device control", "which model"], "covers": ["custom_components/phoenix_mcp/voice_agent.py", "custom_components/phoenix_mcp/conversation.py", "custom_components/phoenix_mcp/ai_task.py", "custom_components/phoenix_mcp/assist_api.py", "custom_components/phoenix_mcp/assist_gemini.py", "custom_components/phoenix_mcp/assist_schema.py"] }
 ---
 Phoenix can work with Home Assistant's AI features in three ways. The difference is whose model answers, and what the access key controls.
 
@@ -11,13 +11,13 @@ If you want Phoenix's own model and tools behind voice and Assist, use the Voice
 
 A reply stops at 8,000 characters and says it was cut. Assist shows the same text.
 
-In the Voice Agent and AI Task, a model reply that asks for more than 64 actions runs none of them.
+In the Voice Agent and {{label:settings.aiTaskCard}}, a model reply that asks for more than 64 actions runs none of them.
 
-## AI Task {#ai-task}
+## {{label:settings.aiTaskCard}} {#ai-task}
 
-Phoenix runs Home Assistant's AI Task actions for automations and scripts, with your account and model. It acts for the household, within its access key. If Home Assistant says who started a task, the task has only that person's rights.
+Phoenix runs Home Assistant's data generation tasks for automations and scripts, with your account and model. It acts for the household, within its access key. If Home Assistant says who started a task, the task has only that person's rights.
 
-That person needs control of the AI Task entity, even when the task names no entity. An automation that no person started doesn't need that control.
+That person needs control of the Phoenix MCP Data Generation entity, even when the task names no entity. An automation that no person started doesn't need that control.
 
 Phoenix can also use your decision provider to answer Home Assistant's Evaluate action for automations and scripts.
 

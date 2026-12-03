@@ -27,7 +27,7 @@
 
 ### 速率限制 {#key-rate-limits}
 
-限制外部应用使用此密钥发送请求的速度。Agent Chat、语音智能体、Assist 和 AI 任务不受限制。
+限制外部应用使用此密钥发送请求的速度。Agent Chat、语音智能体、Assist 和{{label:settings.aiTaskCard}}不受限制。
 
 可以保留默认值（**{{label:accessKeys.rateRequestsShort}}** 60，**{{label:accessKeys.rateBurstShort}}** 10），也可以自行输入。把 **{{label:accessKeys.rateBurstShort}}** 设为 0 可关闭突发限制，把 **{{label:accessKeys.rateRequestsShort}}** 设为 0 可同时关闭两个限制。两者之后都可以更改。
 
@@ -48,7 +48,7 @@
 Phoenix 会询问你将如何使用新密钥：
 
 - **{{label:accessKeys.postCreateConnectTitle}}**：你的应用的设置步骤，已填入密钥。
-- **{{label:accessKeys.postCreateChatTitle}}**：打开设置，以便在 Agent Chat、语音智能体或 AI 任务中使用该密钥。不会显示密钥的值。
+- **{{label:accessKeys.postCreateChatTitle}}**：打开设置，以便在 Agent Chat、语音智能体、{{label:settings.aiTaskCard}}或{{label:settings.aiImageCard}}中使用该密钥。不会显示密钥的值。
 - **{{label:accessKeys.postCreateShowTitle}}**：密钥的值，供复制。
 
 在关闭此对话框前复制密钥。Phoenix 只存储它的哈希，无法再次显示。如果丢失，请轮换密钥。
@@ -65,7 +65,7 @@ Phoenix 会询问你将如何使用新密钥：
 
 为密钥提供新的机密值并显示它。密钥会保留其权限和历史。旧值会立即失效，因此请更新使用它的每个应用。同一对话框中的 **{{label:accessKeys.helpConnect}}** 会显示每个应用使用新值的设置。
 
-轮换后，通过 OAuth 使用该密钥的每个应用都必须重新登录。轮换还会取消应用和 Agent Chat 用该密钥排队的审批，因为持有旧值的人可能发出了这些请求。来自语音智能体、Assist 和 AI 任务的审批会保留。
+轮换后，通过 OAuth 使用该密钥的每个应用都必须重新登录。轮换还会取消应用和 Agent Chat 用该密钥排队的审批，因为持有旧值的人可能发出了这些请求。来自语音智能体、Assist 和{{label:settings.aiTaskCard}}的审批会保留。
 
 ### {{label:accessKeys.enablePtLabel}} {#enable-pass-through}
 
@@ -75,7 +75,7 @@ Phoenix 会询问你将如何使用新密钥：
 
 ### {{label:accessKeys.revoke}} {#revoke}
 
-永久结束密钥。Phoenix 会拒绝它的请求，并取消它等待中的审批。Phoenix 还会将其从语音智能体、AI 任务、{{label:settings.aiDecisionsHeading}}和 Assist 工具提供商中移除，并移到 {{label:accessKeys.archivedTitle}}。此操作无法撤销。适用于你不再需要的密钥。如果密钥泄露，请改为轮换它。
+永久结束密钥。Phoenix 会拒绝它的请求，并取消它等待中的审批。Phoenix 还会将其从语音智能体、{{label:settings.aiTaskCard}}、{{label:settings.aiDecisionsHeading}}和 Assist 工具提供商中移除，并移到 {{label:accessKeys.archivedTitle}}。此操作无法撤销。适用于你不再需要的密钥。如果密钥泄露，请改为轮换它。
 
 ## 重新连接智能体 {#reconnect}
 

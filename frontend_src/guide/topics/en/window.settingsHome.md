@@ -1,10 +1,12 @@
 ---
-{ "id": "window.settingsHome", "title": "{{label:workspace.homeAssistant}}", "parent": "workspace.settings", "order": 3, "keywords": ["voice", "Assist", "assistant"], "sectionKeywords": { "ai-decisions": ["evaluate", "ai_task.evaluate"], "voice-agent": ["conversation agent", "pipeline"], "voice-assistant": ["pipeline"], "ai-task": ["generate data"], "assist-tool-provider": ["LLM API", "AI tools", "Control Home Assistant"] }, "covers": ["frontend_src/components/VoiceAgentSettings.tsx", "frontend_src/components/AiTaskSettings.tsx", "frontend_src/utils/access_key_list.ts", "frontend_src/components/AiTaskDecisionsSection.tsx", "custom_components/phoenix_mcp/routing/decision_evaluation.py", "frontend_src/components/AssistBridgeSettings.tsx"] }
+{ "id": "window.settingsHome", "title": "{{label:workspace.homeAssistant}}", "parent": "workspace.settings", "order": 3, "keywords": ["voice", "Assist", "assistant"], "sectionKeywords": { "ai-decisions": ["evaluate", "ai_task.evaluate"], "voice-agent": ["conversation agent", "pipeline"], "voice-assistant": ["pipeline"], "ai-task": ["generate data", "ai_task.generate_data", "AI Task"], "ai-task-pictures": ["attachments", "picture", "camera", "snapshot", "vision"], "ai-image": ["generate image", "ai_task.generate_image", "picture", "image model", "OpenAI", "Gemini", "Grok", "OpenRouter"], "assist-tool-provider": ["LLM API", "AI tools", "Control Home Assistant"] }, "covers": ["frontend_src/components/VoiceAgentSettings.tsx", "frontend_src/components/AiTaskSettings.tsx", "frontend_src/components/AiImageSettings.tsx", "custom_components/phoenix_mcp/picture_header.py", "frontend_src/utils/access_key_list.ts", "frontend_src/components/AiTaskDecisionsSection.tsx", "custom_components/phoenix_mcp/routing/decision_evaluation.py", "frontend_src/components/AssistBridgeSettings.tsx"] }
 ---
 Connect Phoenix to Home Assistant's own AI features. Each tab sets up one feature. In each one, an access key decides what Phoenix can do.
 
 - {{label:settings.voiceCard}}: Phoenix answers Home Assistant's voice and Assist conversations, using your account and model.
-- {{label:settings.aiTaskCard}}: Phoenix runs Home Assistant's AI Task actions, using your account and model.
+- {{label:settings.aiTaskCard}}: Phoenix runs Home Assistant's data generation tasks, using your account and model.
+- {{label:settings.aiImageCard}}: Phoenix makes pictures for Home Assistant's image generation tasks, using your account's image model.
+- {{label:settings.aiDecisionsHeading}}: automations and scripts ask yes-or-no, choice, and rating questions, and your decision provider answers.
 - {{label:settings.assistCard}}: another integration's model uses Phoenix's tools. Phoenix runs no model of its own.
 
 Related: [Which one to use](guide:topic.homeAssistantFeatures)
@@ -81,7 +83,7 @@ Related: [Reading the statistics](guide:topic.routingStatistics)
 
 ## {{label:settings.aiTaskCard}} {#ai-task}
 
-Gives Home Assistant an AI Task entity named Phoenix MCP AI Task, which automations and scripts use to generate text or data. It acts for the household, within its access key. If Home Assistant says who started a task, the task has only that person's rights.
+Gives Home Assistant an entity named Phoenix MCP Data Generation, which automations and scripts use to generate text or data. Home Assistant lists it under **Data generation tasks**. It acts for the household, within its access key. If Home Assistant says who started a task, the task has only that person's rights.
 
 ### {{label:settings.aiTaskEnableLabel}} {#ai-task-enable}
 
@@ -91,13 +93,13 @@ If you clear any of them, Phoenix removes the entity, and any changes you made t
 
 ### {{label:settings.aiTaskDefaultLabel}} {#ai-task-default}
 
-Makes Phoenix's entity the default AI Task in Home Assistant. This replaces any current default straight away, without asking. {{label:help.title}} shows which one it replaces.
+Makes Phoenix's entity Home Assistant's default for data generation tasks. This replaces any current default straight away, without asking. {{label:help.title}} shows which one it replaces.
 
 Turning it off leaves Home Assistant with no default. The previous default isn't restored.
 
 ### {{label:settings.accessKey}} {#ai-task-access-key}
 
-The access key that decides what AI Task can do. It works the same as the [Voice Agent's](guide:#voice-access-key).
+The access key that decides what these tasks can do and which pictures they can use. It works the same as the [Voice Agent's](guide:#voice-access-key).
 
 ### {{label:settings.providerAccount}} {#ai-task-provider}
 
@@ -119,13 +121,53 @@ With {{label:settings.styleExplanatory}}, the explanation becomes part of the re
 
 How much text results say. Default: {{label:settings.detailBalanced}}. Tasks that ask for structured data use their own format instead.
 
+### Pictures {#ai-task-pictures}
+
+A task can include pictures, such as a camera snapshot, once Phoenix knows the [model](guide:#ai-task-model) can see images. [{{label:settings.accountCheckOptions}}](guide:window.settingsProviders#check-options) finds that out. Until then, Home Assistant refuses a task with pictures.
+
+Each picture must be a camera or image entity the access key can read, with {{label:caps.cap_camera_read.label}} set to {{label:caps.modeAllow}}. A task takes up to four JPEG, PNG, or GIF pictures, each up to 2 MB and 4 MB in all. A {{label:personas.home_companion.label}} key takes no pictures.
+
+Text in a picture, such as a sign held up to a camera, might steer the model. Phoenix tells the model to treat that text as information, not as instructions. The task can still act within its access key, so set the actions that matter to {{label:caps.modeConfirm}} on that key.
+
+## {{label:settings.aiImageCard}} {#ai-image}
+
+Gives Home Assistant an entity named Phoenix MCP Image Generation, which automations and scripts use to make pictures. Home Assistant lists it under **Image generation tasks** and saves each picture in its media.
+
+The task sends your instructions to the account's image model and gets one picture back. It uses no tools, so the model can't read or change anything in your home. A task can also send source pictures. As with [{{label:settings.aiTaskCard}}](guide:#ai-task-pictures), they must be camera or image entities the access key can read.
+
+A person who starts the task needs control of the entity, even when the task names no entity. Each task goes in the [audit log](guide:topic.logRecords#audit-entries), and its instructions in the [Conversation Log](guide:topic.logRecords#conversation-sources).
+
+### {{label:settings.aiImageEnableLabel}} {#ai-image-enable}
+
+Turns the entity on. Off by default. The entity exists only while the access key, account, and model are all set.
+
+If you clear any of them, or revoke the key, Phoenix removes the entity, and any changes you made to it in Home Assistant are lost. While the {{label:settings.killSwitchCard}} is on, the entity is unavailable.
+
+### {{label:settings.aiImageDefaultLabel}} {#ai-image-default}
+
+Makes Phoenix's entity Home Assistant's default for image generation tasks. This replaces any current default straight away. Turning it off leaves Home Assistant with no default.
+
+### {{label:settings.accessKey}} {#ai-image-access-key}
+
+The key whose permissions image tasks use, including the cameras and images they can send as source pictures. If you revoke the key or it expires, image tasks stop.
+
+### {{label:settings.providerAccount}} {#ai-image-provider}
+
+An OpenAI, Google Gemini, xAI Grok, or OpenRouter account. Phoenix calls that provider's image API, and the provider bills you for each picture. If you delete or edit the account while the model is making a picture, the task fails.
+
+### {{label:settings.model}} {#ai-image-model}
+
+The model that makes the pictures, from the account's own list. For an OpenAI account, the list also has chat models such as gpt-6.1-terra. A chat model reads your instructions and source pictures and rewrites the prompt. OpenAI's image tool then draws the picture from it. You pay for the chat model's tokens as well as the picture.
+
+If the model sends no picture within 5 minutes, the task fails.
+
 ## {{label:settings.aiDecisionsHeading}} {#ai-decisions}
 
 Gives Home Assistant a second entity, Phoenix MCP Decisions, for the Evaluate action. Automations and scripts use it to ask yes-or-no, choice, and rating questions about text or data they pass in. Your decision provider answers, and each answer comes with probabilities.
 
 After each answer, the entity's `answering_model` attribute names the model that gave it, such as `jev-1.13.0`. An automation that compares probabilities with a threshold can check it, since `jev-latest` moves to each new JEV release.
 
-You'll find these settings at the end of the {{label:settings.aiTaskCard}} tab. They appear only on Home Assistant 2026.11 or later, and only while a decision provider is in use. To add or choose one, go to [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider).
+These settings need Home Assistant 2026.11 or later and a decision provider. If either is missing, the tab says which. To add or choose a decision provider, go to [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider).
 
 Phoenix sends the questions and the data passed in to your decision provider, and each request counts toward your [request limit](guide:window.settingsProviders#decision-request-limit). An automation that acts on an answer runs as Home Assistant, outside Phoenix's checks.
 
@@ -143,7 +185,7 @@ Makes this entity the default in Home Assistant for Evaluate actions that name n
 
 ### {{label:settings.accessKey}} {#ai-decisions-access-key}
 
-The access key that lets Evaluate actions run. It's separate from the AI Task's key. It must be active and have {{label:caps.cap_service_response.label}} set to {{label:caps.modeAllow}}. A pass-through key counts as having that setting.
+The access key that lets Evaluate actions run. It's separate from the {{label:settings.aiTaskCard}} key. It must be active and have {{label:caps.cap_service_response.label}} set to {{label:caps.modeAllow}}. A pass-through key counts as having that setting.
 
 Entity permissions and MESA don't apply here: the action has no target entity and changes nothing.
 

@@ -366,6 +366,14 @@ AGENT_CHAT_ATTACHMENT_MAX_COUNT = 4
 AGENT_CHAT_ATTACHMENT_MAX_BYTES = 2 * 1024 * 1024
 AGENT_CHAT_ATTACHMENT_MAX_TOTAL_BYTES = 4 * 1024 * 1024
 AGENT_CHAT_ATTACHMENT_MAX_EDGE_PX = 8000
+# Image generation (ai_task.generate_image): the account kinds whose image API Phoenix calls,
+# those that also take source pictures, the reply cap (a 4K PNG is over 20 MB once encoded) and
+# the wait for one picture, which some models spend minutes on. A generation is never retried,
+# since each one is billed.
+IMAGE_GENERATION_KINDS = frozenset({"chatgpt", "gemini", "grok", "openrouter"})
+IMAGE_GENERATION_ATTACHMENT_KINDS = frozenset({"chatgpt", "gemini", "grok", "openrouter"})
+IMAGE_GENERATION_MAX_REPLY_BYTES = 48 * 1024 * 1024
+IMAGE_GENERATION_TIMEOUT_SECONDS = 300
 # The chat request carries its history plus base64 attachments, so it gets the
 # ordinary body cap plus room for the encoded attachment total.
 AGENT_CHAT_REQUEST_BODY_BYTES = MAX_REQUEST_BODY_BYTES + -(-AGENT_CHAT_ATTACHMENT_MAX_TOTAL_BYTES * 4 // 3) + 65_536

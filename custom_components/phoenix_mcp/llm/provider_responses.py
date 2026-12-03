@@ -10,8 +10,9 @@ from typing import Any, AsyncIterator
 from aiohttp import ClientError, ClientSession, SocketTimeoutError
 
 from ..conversation_log import record_rejected_tool
+from ..provider_constants import AGENT_CHAT_PROBE_IMAGE_MAX_TOKENS
 from .base import (
-    _CHAT_TIMEOUT, _error_body, _http_failure, _http_failure_code, _norm, _parse_provider_error,
+    _CHAT_TIMEOUT, _IMAGE_PROBE_TIMEOUT, _read_json, _error_body, _http_failure, _http_failure_code, _norm, _parse_provider_error,
     _provider_object, _ProviderResponseError, _rate_limit_headers, _refused_option,
     _RETRY_AFTER_HEADER_FIELDS, _RETRYABLE_STATUSES, _silent_stream_error, _sse_lines,
     _raise_stream_error, _transient_stream_error, EV_DONE, EV_ERROR, EV_INVALID_TOOLS,
@@ -116,9 +117,34 @@ class OpenAIResponsesProvider(OpenAICompatProvider):
     take tools only here. This adapter converts Chat Completions history per request and translates
     events back for the shared parser. Requests are stateless (`store: false`), so a tool loop's
     reasoning returns as encrypted `response_items` on the assistant message, which
-    decision_history.without_thinking removes after the turn. Probes, validation and the model list
-    keep the inherited calls.
+    decision_history.without_thinking removes after the turn. The image check asks here too, as a
+    model served only by this API refuses Chat Completions; other probes, validation and the model
+    list keep the inherited calls.
     """
+
+    async def probe_image(self, session: ClientSession, image: str, question: str) -> tuple[int | None, str]:
+        """Status and reply text for one question about an attached PNG (see async_probe_vision)."""
+        content = self.user_message(question, [{"mime_type": "image/png", "data": image}])["content"]
+        body: dict = {"model": self.cfg.model, "store": False, "max_output_tokens": AGENT_CHAT_PROBE_IMAGE_MAX_TOKENS,
+                      "input": [{"role": "user", "content": _responses_content(content)}]}
+        if _OPENAI_REASONING_MODEL_RE.match(self.cfg.model):
+            # The lowest effort every reasoning model accepts leaves room in the allowance for the answer.
+            body["reasoning"] = {"effort": "low"}
+        try:
+            async with session.post(f"{self.cfg.base_url}/responses", headers=self._headers(), json=body,
+                                    timeout=_IMAGE_PROBE_TIMEOUT, allow_redirects=False) as resp:
+                if resp.status != 200:
+                    return resp.status, _parse_provider_error(await _error_body(resp))[0]
+                data = await _read_json(resp)
+        except (ClientError, asyncio.TimeoutError, ValueError):
+            return None, ""
+        output = data.get("output") if isinstance(data, dict) else None
+        return 200, "".join(
+            part["text"] for item in (output if isinstance(output, list) else [])
+            if isinstance(item, dict) and item.get("type") == "message" and isinstance(item.get("content"), list)
+            for part in item["content"]
+            if isinstance(part, dict) and part.get("type") == "output_text" and isinstance(part.get("text"), str)
+        )
 
     async def stream_turn(
         self, session: ClientSession, *, system_prompt: str, messages: list[dict],

@@ -365,6 +365,9 @@ _OPENCODE_OTHER_ENDPOINT_RE = re.compile(
 )
 # Mistral AI's model families, whose replies OpenCode forwards in Mistral's content shape.
 _MISTRAL_FAMILY_RE = re.compile(r"^(?:mistral|magistral|ministral|devstral|codestral)-", re.I)
+# OpenAI's newer models refuse a request whose output allowance runs out, where older ones cut the
+# reply short. The options were accepted by then, so a probe reads it as an answer.
+_OUTPUT_LIMIT_REFUSAL = re.compile(r"max_tokens or model output limit was reached")
 
 
 # OpenCode's free models answer only OpenCode's own app; any other client gets
@@ -834,6 +837,8 @@ class OpenAICompatProvider:
         try:
             async with session.post(self._chat_url(), headers=self._headers(), json=body,
                                     timeout=_PROBE_TIMEOUT, allow_redirects=False) as resp:
+                if resp.status in _REFUSAL_STATUSES and _OUTPUT_LIMIT_REFUSAL.search(await _error_body(resp)):
+                    return 200
                 return resp.status
         except (ClientError, asyncio.TimeoutError):
             return None

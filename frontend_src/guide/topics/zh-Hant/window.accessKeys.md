@@ -48,7 +48,7 @@
 Phoenix 會詢問你將如何使用新金鑰：
 
 - **{{label:accessKeys.postCreateConnectTitle}}**：你的應用程式的設定步驟，已填入金鑰。
-- **{{label:accessKeys.postCreateChatTitle}}**：開啟設定，以便在 Agent Chat、語音智慧體或 AI 任務中使用該金鑰。不會顯示金鑰的值。
+- **{{label:accessKeys.postCreateChatTitle}}**：開啟設定，以便在 Agent Chat、語音智慧體、{{label:settings.aiTaskCard}}或{{label:settings.aiImageCard}}中使用該金鑰。不會顯示金鑰的值。
 - **{{label:accessKeys.postCreateShowTitle}}**：金鑰的值，供複製。
 
 在關閉此對話方塊前複製金鑰。Phoenix 只儲存它的雜湊，無法再次顯示。如果遺失，請輪換金鑰。
@@ -65,7 +65,7 @@ Phoenix 會詢問你將如何使用新金鑰：
 
 為金鑰提供新的機密值並顯示它。金鑰會保留其權限和歷史。舊值會立即失效，因此請更新使用它的每個應用程式。同一對話方塊中的 **{{label:accessKeys.helpConnect}}** 會顯示每個應用程式使用新值的設定。
 
-輪換後，透過 OAuth 使用該金鑰的每個應用程式都必須重新登入。輪換也會取消應用程式和 Agent Chat 用該金鑰排隊的核准，因為持有舊值的人可能發出了這些請求。來自語音智慧體、Assist 和 AI 任務的核准會保留。
+輪換後，透過 OAuth 使用該金鑰的每個應用程式都必須重新登入。輪換也會取消應用程式和 Agent Chat 用該金鑰排隊的核准，因為持有舊值的人可能發出了這些請求。來自語音智慧體、Assist 和{{label:settings.aiTaskCard}}的核准會保留。
 
 ### {{label:accessKeys.enablePtLabel}} {#enable-pass-through}
 
