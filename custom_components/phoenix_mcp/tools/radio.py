@@ -24,7 +24,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 
 from ..const import (
-    CAP_CONFIRM, CAP_DENY, MATTER_INTERVIEW_TIMEOUT_SECONDS, MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS, MESA_MODE_OFF,
+    CAP_CONFIRM, CAP_DENY, DEVICE_ACTUATOR_DOMAINS, MATTER_INTERVIEW_TIMEOUT_SECONDS, MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS, MESA_MODE_OFF,
     PROXY_TIMEOUT_SECONDS, Z2M_BASE_TOPIC, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS, ZWAVE_INTERVIEW_TIMEOUT_SECONDS,
     ZWAVE_NEIGHBORS_TIMEOUT_SECONDS, ZWAVE_ROUTES_TIMEOUT_SECONDS,
 )
@@ -379,14 +379,29 @@ def _resolve_radio_device(
         detected = (zwave_radio.DOMAIN, "")
     if detected is None:
         return _tool_error(_NOT_RADIO), "invalid_request", device_id
-    may_write = (
+    some_write = (
         any(resolve(eid, access_key, hass) == Permission.WRITE for eid in accessible)
         if accessible
         else resolve_device_registry_write(device_id, access_key, hass, snapshot=snapshot) == Permission.WRITE
     )
-    if require_write and not may_write:
+    # A radio write acts on the whole device, as an ESPHome device action does: it needs write on
+    # everything the device can operate, entities disabled in Home Assistant included.
+    actuators_writable = all(
+        resolve(entry.entity_id, access_key, hass) == Permission.WRITE
+        for entry in er.async_entries_for_device(ent_reg, device_id, include_disabled_entities=True)
+        if entry.domain in DEVICE_ACTUATOR_DOMAINS
+    )
+    if require_write and not some_write:
         return (
             _tool_error("Read-only access to this device; radio writes need write access."),
+            "denied",
+            device_id,
+        )
+    if require_write and not actuators_writable:
+        return (
+            _tool_error("A radio write acts on the whole device, so it needs write access to everything the "
+                        "device can operate, including entities disabled in Home Assistant. Grant the device "
+                        "itself to cover those. Nothing was sent."),
             "denied",
             device_id,
         )

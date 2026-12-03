@@ -368,7 +368,8 @@ async def test_a_profile_on_the_group_entity_protects_the_group(hass, zigbee_dev
 
 
 async def test_the_whole_binding_is_judged_through_the_real_resolver(hass, zigbee_device):
-    """A key scoped to sensors reaches the device, and must meet the light it cannot write."""
+    """A key scoped to sensors reaches the device, but a binding acts on the whole device: the light it cannot
+    write refuses the binding before MESA is asked, and nothing is sent."""
     device, light, entry = zigbee_device
     registry, entities = dr.async_get(hass), er.async_get(hass)
     source = registry.async_get_or_create(
@@ -393,7 +394,7 @@ async def test_the_whole_binding_is_judged_through_the_real_resolver(hass, zigbe
     with patch(f"{_RADIO}.radio_backend.async_set_zha_binding", bind):
         result = await _call_tool("set_zigbee_binding", args, key, hass, data, request_id="rid")
     assert result[1] == "denied"
-    assert result[0]["content"][0]["text"] == MESA_DENIED_MESSAGE
+    assert "everything the device can operate" in result[0]["content"][0]["text"]
     bind.assert_not_awaited()
 
 
@@ -436,8 +437,9 @@ async def test_advisory_warns_in_the_result_and_runs(hass, zigbee_device):
 async def test_an_advisory_on_a_hidden_entity_of_the_device_does_not_name_it(hass, zigbee_device):
     """A device holds entities the key may not see, so its advisories turn generic, as call_service's do."""
     device, light, entry = zigbee_device
+    # A reading, not an actuator: a key may act on the device without seeing it, and MESA still judges it.
     hidden = er.async_get(hass).async_get_or_create(
-        "lock", "zha", "node-lock", config_entry=entry, device_id=device.id, suggested_object_id="node_lock",
+        "sensor", "zha", "node-power", config_entry=entry, device_id=device.id, suggested_object_id="node_power",
     )
     data = await _data(hass, "advisory")
     data.mesa.store.set(hidden.entity_id, _profile(hidden.entity_id, "prohibited"))

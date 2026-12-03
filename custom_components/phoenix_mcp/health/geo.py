@@ -36,7 +36,6 @@ GEO_RETRY = timedelta(days=1)
 GEO_DOWNLOAD_SECONDS = 60
 # One public address looked up in a new database before it replaces the kept one.
 _PROBE_ADDRESS = "8.8.8.8"
-GEO_CREDIT_URL = "https://db-ip.com"
 # Network owners that run data centres, clouds or VPNs, by a fragment of the name DB-IP gives. A home
 # or mobile connection never matches; a sign-in through one, new for the home, ranks higher.
 HOSTING_NETWORKS = (

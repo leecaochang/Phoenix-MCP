@@ -206,7 +206,7 @@ If less than 2 minutes of your Health access remain, approving a fix answers `co
 
 Some fixes need more time left on your access before you can approve them:
 
-- Mapping the Zigbee mesh or the Matter network: 7 minutes
+- Mapping a Zigbee or Matter network, or reloading an integration: 7 minutes
 - Turning on Zigbee2MQTT's offline reporting: 5 minutes
 - A Z-Wave fix, a device re-interview, or a fix from Repairs: 4 minutes
 

@@ -333,6 +333,30 @@ def test_a_health_fix_keeps_grant_time_for_its_progress_wait():
     assert HEALTH_EXECUTION_MARGINS["fix_repair"] >= FLOW_PROGRESS_WAIT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS
 
 
+async def test_a_reload_fix_never_starts_without_time_for_a_whole_setup():
+    """A reload runs the integration's setup again, which Core lets take its full slow-setup wait; with less Health
+    access left than that wait plus the usual margin, the approved fix is cancelled instead of run."""
+    from datetime import timedelta
+    from types import SimpleNamespace
+
+    from homeassistant.setup import SLOW_SETUP_MAX_WAIT
+
+    from custom_components.phoenix_mcp.access_key_store import HealthGrantKey
+    from custom_components.phoenix_mcp.admin import approvals as admin_approvals
+    from custom_components.phoenix_mcp.approvals import REASON_HEALTH_GRANT_ENDING
+
+    assert HEALTH_EXECUTION_MARGINS["reload_integration"] >= SLOW_SETUP_MAX_WAIT + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS
+    key = HealthGrantKey(id="health_x", name="Health checkup", access_key_hash="h", created_at=utcnow(),
+                         created_by="admin", expires_at=utcnow() + timedelta(minutes=5))
+    record = SimpleNamespace(tool_name="reload_integration")
+    attempt = SimpleNamespace(data=SimpleNamespace(store=object()), approval_id="ap_1", user=SimpleNamespace(id="admin"),
+                              record=record, recovery_request=False, rid="r1")
+    closed = AsyncMock(return_value=record)
+    with patch.object(admin_approvals, "async_update_approval_status", closed):
+        result = await admin_approvals._close_without_authority(attempt, key)
+    assert result is not None and closed.await_args.kwargs["closure_reason"] == REASON_HEALTH_GRANT_ENDING
+
+
 @pytest.mark.parametrize("ref", ["repair_0000", "not-a-ref"])
 async def test_an_unknown_reference_is_refused(hass, repair_home, ref):
     _entry, entity_id = repair_home

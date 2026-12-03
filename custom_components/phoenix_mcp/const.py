@@ -1803,6 +1803,9 @@ HEALTH_GRANT_MAX_SECONDS = 8 * 3600
 # An approved Health fix does not start with less grant time left than this, so no fix
 # is still running when the grant ends, with an unknown outcome.
 HEALTH_GRANT_EXECUTION_MARGIN_SECONDS = 120
+# How long Core waits for an integration's setup before giving up (homeassistant.setup.SLOW_SETUP_MAX_WAIT);
+# a reload runs that setup again and is never cut short, so a reload fix is given that long.
+RELOAD_INTEGRATION_WAIT_SECONDS = 300
 # Fixes that run longer need their own run time on top: a mesh scan may wait its whole timeout.
 HEALTH_EXECUTION_MARGINS = MappingProxyType({
     # One tool maps either network, so it gets the longer of their timeouts.
@@ -1813,6 +1816,7 @@ HEALTH_EXECUTION_MARGINS = MappingProxyType({
     "remove_zwave_failed_node": ZWAVE_ROUTES_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
     "reinterview_radio_device": ZWAVE_INTERVIEW_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
     "fix_repair": FLOW_PROGRESS_WAIT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
+    "reload_integration": RELOAD_INTEGRATION_WAIT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
 })
 HEALTH_KEY_PREFIX = "health_"
 HEALTH_KEY_NAME = "Health checkup"

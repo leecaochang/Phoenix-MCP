@@ -260,12 +260,14 @@ def test_the_key_page_counts_every_capability_field(language, pattern):
 # Each statement of how much Health access a fix needs left, and the tools it speaks for.
 _MARGIN_CLAIMS = [
     ("topic.adminApiHealth.md", r"If less than (\d+) minutes of your Health access remain", None),
-    ("topic.adminApiHealth.md", r"Mapping the Zigbee mesh or the Matter network: (\d+) minutes", ["scan_radio_network"]),
+    ("topic.adminApiHealth.md", r"Mapping a Zigbee or Matter network, or reloading an integration: (\d+) minutes",
+     ["scan_radio_network", "reload_integration"]),
     ("topic.adminApiHealth.md", r"offline reporting: (\d+) minutes", ["enable_zigbee_availability"]),
     ("topic.adminApiHealth.md", r"a fix from Repairs: (\d+) minutes", ["rebuild_zwave_routes", "remove_zwave_failed_node",
                                                                  "reinterview_radio_device", "fix_repair"]),
     ("topic.approvalLifecycle.md", r"less than (\w+) minutes of Health access left", None),
-    ("topic.approvalLifecycle.md", r"Mapping a Zigbee or Matter network needs (\w+) minutes", ["scan_radio_network"]),
+    ("topic.approvalLifecycle.md", r"Mapping a Zigbee or Matter network, or reloading an integration, needs (\w+) minutes",
+     ["scan_radio_network", "reload_integration"]),
     ("topic.approvalLifecycle.md", r"offline reporting needs (\w+)\.", ["enable_zigbee_availability"]),
     ("topic.approvalLifecycle.md", r"a fix from Repairs needs (\w+)\.", ["rebuild_zwave_routes", "remove_zwave_failed_node",
                                                                    "reinterview_radio_device", "fix_repair"]),

@@ -67,7 +67,7 @@ Phoenix 会在运行前再次检查请求：
 
 如果你在健康检查访问剩余不足两分钟时批准健康检查请求，Phoenix 会取消它，不运行任何内容。
 
-绘制 Zigbee 或 Matter 网络图需要剩余 7 分钟，开启 Zigbee2MQTT 的离线报告需要剩余 5 分钟。Z-Wave 修复、重新问询设备或来自“修复”的修复需要剩余 4 分钟。
+绘制 Zigbee 或 Matter 网络图或重新加载集成需要剩余 7 分钟，开启 Zigbee2MQTT 的离线报告需要剩余 5 分钟。Z-Wave 修复、重新问询设备或来自“修复”的修复需要剩余 4 分钟。
 ## 通知 {#notify}
 
 开启 **{{label:settings.notifyApprovalLabel}}** 后，每个请求都会产生一条链接到它的 Home Assistant 通知，请求决定后通知会消失。

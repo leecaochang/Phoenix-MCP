@@ -323,6 +323,7 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 - {{label:caps.cap_radio_write.label}} changes Zigbee networks, turns on Zigbee2MQTT's offline reporting, and changes which Thread network is preferred. Changes to groups, bindings, and device properties also need {{label:caps.cap_physical_control.label}}. MESA checks changes to a Zigbee device.
 - Scanning a Zigbee, Matter, or Z-Wave network to update its map needs both {{label:caps.cap_radio_write.label}} and {{label:caps.cap_diagnostics.label}}.
 - {{label:caps.cap_radio_write.label}} also re-interviews a Matter or Z-Wave device, rebuilds a Z-Wave device's routes, and removes a dead Z-Wave device. MESA checks these changes too, as it does for a Zigbee device.
+- Changing a radio device's options, bindings, or groups, re-interviewing it, or removing it needs Write on everything the device can operate. That includes its configuration entities and any entities disabled in Home Assistant.
 - A Zigbee device with no entities gives MESA nothing to check. In {{label:settings.mesaModeAdvisory}} mode, MESA warns but allows the change, unless the device has its own profile. MESA refuses it in {{label:settings.mesaModeEnforced}} mode or after a failed start.
 - {{label:caps.cap_backup.label}} creates and lists backups, but can't restore one.
 - With {{label:caps.cap_restart.label}}, an agent can restart or stop Home Assistant, and install updates except ESPHome ones. Every update waits for your approval. Phoenix tells the agent not to retry a restart on its own.

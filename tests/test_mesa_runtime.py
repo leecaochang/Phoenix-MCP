@@ -548,8 +548,9 @@ async def test_solar_elevation_uses_no_core_function_marked_for_removal(
 
 
 @pytest.mark.asyncio
-async def test_solar_elevation_callback_fails_closed(hass: HomeAssistant, monkeypatch):
-    """Any astral failure returns None (mesa-core treats it as unevaluable)."""
+async def test_solar_elevation_callback_fails_closed(hass: HomeAssistant, monkeypatch, caplog):
+    """Any astral failure returns None (mesa-core treats it as unevaluable) and is logged once, at debug."""
+    import logging
     from datetime import datetime, timezone
 
     from custom_components.phoenix_mcp.mesa import _build_get_solar_elevation
@@ -559,7 +560,11 @@ async def test_solar_elevation_callback_fails_closed(hass: HomeAssistant, monkey
 
     monkeypatch.setattr("custom_components.phoenix_mcp.mesa.sun_mod.get_astral_observer", _boom)
     callback = _build_get_solar_elevation(hass)
-    assert callback(datetime(2026, 6, 21, 12, 0, tzinfo=timezone.utc)) is None
+    with caplog.at_level(logging.DEBUG, logger="custom_components.phoenix_mcp.mesa"):
+        assert callback(datetime(2026, 6, 21, 12, 0, tzinfo=timezone.utc)) is None
+        assert callback(datetime(2026, 6, 21, 13, 0, tzinfo=timezone.utc)) is None
+    records = [r for r in caplog.records if "sun's elevation" in r.getMessage()]
+    assert len(records) == 1 and records[0].levelno == logging.DEBUG
 
 
 # --- device inheritance level -----------------------------------------------

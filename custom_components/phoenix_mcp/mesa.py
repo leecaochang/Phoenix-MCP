@@ -516,12 +516,20 @@ def _build_get_solar_elevation(hass: HomeAssistant) -> Callable[[datetime], floa
     mesa-core treats as unevaluable and fails closed.
     """
 
+    logged = False
+
     def _get_solar_elevation(at: datetime) -> float | None:
+        nonlocal logged
         try:
             if at.tzinfo is None:  # a naive time is Home Assistant's local time
                 at = at.replace(tzinfo=dt_util.get_default_time_zone())
             return float(astral_sun.elevation(sun_mod.get_astral_observer(hass), at))
         except Exception:  # fail-closed per the mesa-core contract
+            # Once per runtime: a lasting cause (no location, a Core change) would repeat every evaluation.
+            if not logged:
+                logged = True
+                _LOGGER.debug("MESA could not compute the sun's elevation; solar_angle conditions fail closed",
+                              exc_info=True)
             return None
 
     return _get_solar_elevation

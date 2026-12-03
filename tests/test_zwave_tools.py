@@ -52,7 +52,8 @@ NODES = {
     "basic_cc_sensor_state.json": (PATH, "Path Sensor"),
 }
 EVERYTHING = {"cap_diagnostics": "allow", "cap_radio_write": "allow"}
-DOMAINS = ("switch", "light", "binary_sensor", "sensor")
+# Every domain the garden's devices carry: a radio write needs write on all a device can operate.
+DOMAINS = ("switch", "light", "binary_sensor", "sensor", "select", "number", "button")
 
 
 def _ago(**delta: float) -> str:
@@ -162,8 +163,8 @@ def _device(hass: HomeAssistant, name: str) -> str:
     raise AssertionError(name)
 
 
-def _key(**caps: str) -> AccessKeyRecord:
-    tree = PermissionTree(domains={domain: PermissionNode(state="GREEN") for domain in DOMAINS})
+def _key(domains: tuple[str, ...] = DOMAINS, **caps: str) -> AccessKeyRecord:
+    tree = PermissionTree(domains={domain: PermissionNode(state="GREEN") for domain in domains})
     return AccessKeyRecord(id=str(uuid.uuid4()), name="t", access_key_hash="x", created_at=utcnow(),
                            created_by="u", permissions=tree, **caps)
 
@@ -290,6 +291,14 @@ async def test_an_approved_write_runs_through_its_executor(hass: HomeAssistant, 
                                             key, hass, data)
     assert out[1] == "allowed"
     assert _commands(garden) == ["controller.rebuild_node_routes"]
+
+
+async def test_a_radio_write_needs_write_on_everything_the_device_can_operate(hass: HomeAssistant, garden):
+    """Write on the plug's switch alone leaves its configuration selects and numbers ungranted: nothing is sent."""
+    key = _key(("switch", "light", "binary_sensor", "sensor"), **EVERYTHING)
+    body, outcome = await _call(hass, "rebuild_zwave_routes", {"device_id": _device(hass, "Shed Plug")}, key)
+    assert outcome == "denied" and "everything the device can operate" in body["error"], body
+    assert _commands(garden) == []
 
 
 @pytest.mark.parametrize("name", ["Shed Plug", "Gate Door", "Path Sensor"])

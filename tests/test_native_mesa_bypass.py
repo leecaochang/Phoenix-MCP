@@ -125,6 +125,29 @@ class TestCancelAllTimers:
         assert body["speech_slots"] == {"canceled": 0}
         assert outcome == "allowed"
 
+    async def test_a_key_that_cannot_write_any_timer_cancels_none_and_learns_nothing(self, hass: HomeAssistant):
+        """Running timers the key cannot write answer like no timers at all: Home Assistant's own empty answer.
+
+        A refusal would tell the caller that timers it cannot see exist, so the answer stays `canceled: 0`.
+        """
+        import json
+
+        from custom_components.phoenix_mcp.tools.native import _tool_hass_cancel_all_timers
+
+        hass.states.async_set("timer.kitchen", "active")
+        cancelled: list = []
+        hass.services.async_register("timer", "cancel", lambda call: cancelled.append(call))
+        content, outcome, _ = await _tool_hass_cancel_all_timers({}, _access_key(), hass)
+        await hass.async_block_till_done()
+
+        hass.states.async_remove("timer.kitchen")
+        empty, empty_outcome, _ = await _tool_hass_cancel_all_timers({}, _access_key(), hass)
+
+        assert cancelled == []
+        assert (outcome, json.loads(content["content"][0]["text"])) == (
+            empty_outcome, json.loads(empty["content"][0]["text"]))
+        assert json.loads(content["content"][0]["text"])["speech_slots"] == {"canceled": 0}
+
 
 class TestBroadcast:
     def _satellite(self, hass, entity_id="assist_satellite.kitchen"):

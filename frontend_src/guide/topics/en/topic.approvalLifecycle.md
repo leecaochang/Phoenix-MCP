@@ -65,7 +65,7 @@ Removing an app's sign-in, or turning off OAuth sign-in for the key, cancels tha
 
 Phoenix cancels {{label:settings.healthLabel}} requests when the Health access behind them ends, or when you turn off {{label:settings.healthLabel}}. It also cancels a request when a later scan no longer finds the problem that request would fix.
 
-If you approve a {{label:settings.healthLabel}} request with less than two minutes of Health access left, Phoenix cancels it and runs nothing. Mapping a Zigbee or Matter network needs seven minutes left, and turning on Zigbee2MQTT's offline reporting needs five. A Z-Wave fix, a device re-interview, or a fix from Repairs needs four.
+If you approve a {{label:settings.healthLabel}} request with less than two minutes of Health access left, Phoenix cancels it and runs nothing. Mapping a Zigbee or Matter network, or reloading an integration, needs seven minutes left, and turning on Zigbee2MQTT's offline reporting needs five. A Z-Wave fix, a device re-interview, or a fix from Repairs needs four.
 
 ## Notifications {#notify}
 

@@ -172,7 +172,8 @@ def _key(*domains: str, **caps) -> AccessKeyRecord:
                            created_by="u", permissions=tree, **{"cap_diagnostics": "allow", **caps})
 
 
-EVERYTHING = ("switch", "light", "binary_sensor", "sensor")
+# Every domain the garden's Matter devices carry: a radio write needs write on all a device can operate.
+EVERYTHING = ("switch", "light", "binary_sensor", "sensor", "select", "button", "number")
 
 
 def _data() -> PhoenixData:

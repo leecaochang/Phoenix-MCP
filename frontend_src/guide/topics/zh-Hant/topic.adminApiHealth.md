@@ -204,4 +204,4 @@ POST /api/phoenix-mcp/admin/health/places
 
 如果你的健康檢查存取剩餘不足 2 分鐘，核准修復會傳回 `conflict` 和 `adminError.approvalHealthEnding`，Phoenix 會取消該請求而不執行。
 
-核准繪製 Zigbee 網狀網路或 Matter 網路地圖的修復需要剩餘 7 分鐘。開啟 Zigbee2MQTT 離線回報需要剩餘 5 分鐘，Z-Wave 修復、重新問詢裝置或來自「修復」的修復需要剩餘 4 分鐘。請在核准之前延長存取。
+核准繪製 Zigbee 網狀網路或 Matter 網路地圖的修復，或重新載入整合的修復，需要剩餘 7 分鐘。開啟 Zigbee2MQTT 離線回報需要剩餘 5 分鐘，Z-Wave 修復、重新問詢裝置或來自「修復」的修復需要剩餘 4 分鐘。請在核准之前延長存取。

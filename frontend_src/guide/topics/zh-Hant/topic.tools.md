@@ -330,6 +330,7 @@ Phoenix 無法確定所屬裝置的檔案（例如共用套件或已刪除的檔
 - {{label:caps.cap_radio_write.label}}會變更 Zigbee 網路，開啟 Zigbee2MQTT 的離線回報，以及變更哪個 Thread 網路是偏好網路。變更群組、綁定和裝置屬性還需要{{label:caps.cap_physical_control.label}}。MESA 會檢查對 Zigbee 裝置的變更。
 - 掃描 Zigbee、Matter 或 Z-Wave 網路以更新網路圖，需要同時具備{{label:caps.cap_radio_write.label}}和{{label:caps.cap_diagnostics.label}}。
 - {{label:caps.cap_radio_write.label}}還會重新訪談 Matter 或 Z-Wave 裝置，重建 Z-Wave 裝置的路由，以及移除失效的 Z-Wave 裝置。MESA 也會檢查這些變更，就像檢查 Zigbee 裝置一樣。
+- 變更無線電裝置的選項、綁定或群組，重新訪談或移除該裝置，都需要對裝置能操作的一切擁有 W。這包括它的設定實體，以及在 Home Assistant 中被停用的任何實體。
 - 沒有實體的 Zigbee 裝置無從檢查，因此{{label:settings.mesaModeAdvisory}}模式會發出警告並繼續。MESA 處於{{label:settings.mesaModeEnforced}}模式、啟動失敗，或你為該裝置儲存了策略時，則會拒絕。
 - {{label:caps.cap_backup.label}}會建立和列出備份，但無法還原備份。
 - {{label:caps.cap_restart.label}}會重新啟動或停止 Home Assistant，並安裝 ESPHome 以外的更新。每次更新都會等待你的核准。Phoenix 會告知智慧體不要自行重試重新啟動。
