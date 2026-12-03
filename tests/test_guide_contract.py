@@ -139,11 +139,13 @@ def test_route_reference_matches_methods_and_paths(pages, module_names) -> None:
     assert documented - refused <= expected, sorted(documented - refused - expected)
 
 
-def test_readmes_name_every_manifest_requirement() -> None:
+def test_guide_footprint_names_every_manifest_requirement() -> None:
+    """The Guide's footprint page is where users read what Phoenix installs; the READMEs do not list packages."""
     manifest = json.loads((PKG / "manifest.json").read_text())
+    footprint = _page("topic.footprint")
     for requirement in manifest["requirements"]:
-        for readme in ROOT.glob("README*.md"):
-            assert f"`{requirement}`" in readme.read_text(), readme.name
+        package = re.split(r"[<>=!~ ]", requirement, maxsplit=1)[0]
+        assert package in footprint, package
 
 
 def test_documented_mesa_baseline_and_default_match_runtime() -> None:
