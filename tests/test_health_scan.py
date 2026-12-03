@@ -491,6 +491,32 @@ async def test_a_reading_outside_the_usual_range_says_how_long_it_has_held(hass:
     assert found[0].params["hours"] == 144 and found[0].since == held.isoformat()
 
 
+async def test_a_ph_reading_off_its_scale_is_reported_and_a_normal_one_is_not(hass: HomeAssistant, monkeypatch):
+    """A pH sensor is a silence candidate, so a value outside 0 to 14 is an impossible reading."""
+    from custom_components.phoenix_mcp.health import sections
+    from custom_components.phoenix_mcp.health.context import ScanContext
+    from custom_components.phoenix_mcp.health.store import HealthSettings
+
+    entry = MockConfigEntry(domain="zha")
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    for name, value in (("pond", "15.2"), ("pool", "7.4")):
+        device = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("zha", name)})
+        registry.async_get_or_create("sensor", "zha", name, suggested_object_id=f"{name}_ph", device_id=device.id,
+                                     original_device_class="ph")
+        hass.states.async_set(f"sensor.{name}_ph", value, {"device_class": "ph"})
+
+    async def no_history(*_args, **_kwargs):
+        return {}
+
+    monkeypatch.setattr(sections, "_significant_history", no_history)
+    ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), {}, frozenset(), utcnow())
+    ctx.states = lambda domain=None: [hass.states.get("sensor.pond_ph"), hass.states.get("sensor.pool_ph")]
+    found = [f for f in await sections.silent(ctx) if f.problem == "reading_impossible"]
+    assert [f.object_id for f in found] == ["sensor.pond_ph"]
+    assert found[0].params["value"] == "15.2"
+
+
 @pytest.mark.parametrize(("platform", "restart"), [("marketplace", True), ("hacs", True), ("zwave_js", False)])
 async def test_an_update_installed_through_the_marketplace_waits_for_a_restart(hass: HomeAssistant, platform, restart):
     """Home Assistant's Marketplace, like HACS before it, applies a custom integration's update at the next start."""

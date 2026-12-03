@@ -324,7 +324,7 @@ def _left_over(ctx: ScanContext, state: State, entry: Any) -> Finding:
 # Silent and unreliable devices -------------------------------------------------------------
 
 _SILENCE_CLASSES = ("battery", "signal_strength", "temperature", "humidity", "voltage", "power",
-                    "illuminance", "pressure", "carbon_dioxide", "pm25", "energy")
+                    "illuminance", "pressure", "carbon_dioxide", "pm25", "energy", "ph")
 
 
 def _silence_candidates(ctx: ScanContext) -> dict[str, State]:
