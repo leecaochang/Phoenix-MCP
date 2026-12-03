@@ -28,6 +28,13 @@ from ..provider_constants import (
     AGENT_CHAT_PROBE_IMAGE_MAX_TOKENS, AGENT_CHAT_TOOL_SEARCH_BLOCKS,
 )
 
+# Stop reasons that end a response as a failure: the error code and whether a retry may help.
+_STOP_FAILURES: dict[str, tuple[str, bool]] = {
+    "refusal": ("provider_blocked", False),
+    "content_filter": ("provider_blocked", False),
+    "model_context_window_exceeded": ("provider_context_limit", False),
+}
+
 
 def _tool_text(tool_json: dict[int, _ArgumentText], idx: int) -> str:
     """The argument text one tool_use block streamed, joined once."""
@@ -427,7 +434,8 @@ class ClaudeProvider:
                                 cache_read_tokens=cache_read, cache_write_tokens=cache_write)
             elif etype == "message_delta":
                 sr = ev.get("delta", {}).get("stop_reason")
-                if sr:
+                # A failure, once reported, stays: a later delta cannot turn it into a clean end.
+                if sr and stop_reason not in _STOP_FAILURES:
                     stop_reason = sr
                     saw_reason = True
                 usage = ev.get("usage") or {}
@@ -453,10 +461,9 @@ class ClaudeProvider:
                                          reason="The provider response ended before the tool call was complete.",
                                          finish_reason=stop_reason if saw_reason else None)
             raise _ProviderResponseError("provider_incomplete", retryable=stop_reason != "max_tokens")
-        if stop_reason in ("refusal", "content_filter"):
-            raise _ProviderResponseError("provider_blocked", retryable=False)
-        if stop_reason == "model_context_window_exceeded":
-            raise _ProviderResponseError("provider_context_limit", retryable=False)
+        if stop_reason in _STOP_FAILURES:
+            code, retryable = _STOP_FAILURES[stop_reason]
+            raise _ProviderResponseError(code, retryable=retryable)
         if stop_reason not in ("end_turn", "tool_use", "max_tokens", "stop_sequence", "pause_turn"):
             raise _ProviderResponseError()
         if stop_reason == "tool_use" and not parsed_tools:

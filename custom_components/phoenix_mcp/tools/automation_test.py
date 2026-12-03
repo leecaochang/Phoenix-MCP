@@ -95,6 +95,8 @@ class _Scope:
         self.devices: set[str] = set()
         # Whether each kind's class expands targets to primary entities only, read from Core.
         self.primary_only: dict[str, bool] = {}
+        # New-style kinds written without a target, which an entity class then picks itself.
+        self.untargeted: set[str] = set()
 
 
 def _ids(value: Any) -> list[str] | None:
@@ -136,6 +138,9 @@ def _collect(value: Any, hass: HomeAssistant, scope: _Scope, data_names: frozens
     if not isinstance(value, dict):
         return
     device_kind = any(value.get(kind) == "device" for kind in _KIND_KEYS)
+    if "target" not in value:
+        scope.untargeted.update(
+            kind for key in _KIND_KEYS if isinstance(kind := value.get(key), str) and "." in kind)
     for key, item in value.items():
         if key == "target" and isinstance(item, dict):
             # Expanded the way Core expands it; an exclude block only narrows, so it is ignored.
@@ -314,11 +319,20 @@ async def _entity_class(hass: HomeAssistant, platform: str, key: str) -> type | 
 
 
 async def _require_entity_based(hass: HomeAssistant, platform: str, kinds: list[str], scope: _Scope) -> None:
-    """Refuse a new-style kind that is not entity-based; record how each expands its targets."""
+    """Refuse a new-style kind that is not entity-based; record how each expands its targets.
+
+    An entity class used without a target reads entities Core supplies after the scope check,
+    as sun.elevation reads sun.sun, so it is refused too.
+    """
     for kind in kinds:
         if "." not in kind:
             continue
         found = await _entity_class(hass, platform, kind)
+        if found is not None and kind in scope.untargeted:
+            raise _Refused(
+                f"The {kind} {platform} cannot be tested here: it reads entities Home Assistant "
+                "chooses itself rather than its target, so they cannot be checked against this access key."
+            )
         if found is not None:
             # Core's class decides whether configuration and diagnostic entities are tracked;
             # without the flag, the widest expansion is assumed.

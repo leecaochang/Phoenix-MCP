@@ -2,7 +2,10 @@
 
 The databases are fetched once a month into Home Assistant's cache folder (last month's when this
 month's is not out yet), checked with the real maxminddb reader before they replace the kept ones,
-and a failed download waits a day while the kept files stay in use. Sign-in and access findings gain
+and a failed download waits a day while the kept files stay in use; last month's files serve while
+this month's is tried daily, a database whose lookups fail is refused without leaving a staged file,
+and a slow download ends at one limit for both files. Locations that cannot be had count as not
+checked. Sign-in and access findings gain
 the country and network owner of each public address only while the outside lookups are on; a cloud
 model sees the country and network with the address masked.
 """
@@ -15,15 +18,30 @@ import os
 import sys
 from types import SimpleNamespace
 
-from homeassistant.core import HomeAssistant
-import pytest
+import asyncio
 
+from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
+import pytest
+from pytest_homeassistant.common import MockConfigEntry
+
+from custom_components.phoenix_mcp.const import DOMAIN, HEALTH_STORAGE_KEY
+from custom_components.phoenix_mcp.durable_storage import DurableStore
 from custom_components.phoenix_mcp.health import geo, outside, security
+from custom_components.phoenix_mcp.health.context import Coverage
 from custom_components.phoenix_mcp.health.findings import Finding
 from custom_components.phoenix_mcp.health.store import HealthStore
 
 NOW = datetime(2026, 11, 23, 9, 0, tzinfo=timezone.utc)
 OUTSIDE = "81.2.69.160"
+
+
+@pytest.fixture(autouse=True)
+def phoenix_entry(hass: HomeAssistant) -> MockConfigEntry:
+    """Phoenix is installed: a download completing after its removal installs nothing."""
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, title="Phoenix MCP")
+    entry.add_to_hass(hass)
+    return entry
 
 
 class _Reader:
@@ -58,7 +76,7 @@ def _fake_reader(monkeypatch, by_file: dict[str, dict[str, dict]]):
 def _site(served: dict[str, bytes]):
     asked: list[str] = []
 
-    async def fetch(_hass, url, *, max_bytes, body=None):
+    async def fetch(_hass, url, *, max_bytes, body=None, seconds=None):
         asked.append(url)
         if url not in served:
             raise outside.OutsideError("404")
@@ -119,6 +137,55 @@ async def test_a_failed_download_waits_a_day_and_kept_files_stay_in_use(hass: Ho
     assert await geo.ensure_databases(hass, store, NOW) is True
 
 
+async def test_the_download_record_is_saved_under_the_health_lock(hass: HomeAssistant, tmp_path, monkeypatch):
+    """The month kept and the last attempt survive a restart, and wait for other Health changes."""
+    hass.config.config_dir = str(tmp_path)
+    _fake_reader(monkeypatch, {})
+    fetch, _asked = _site(_files("2026-11"))
+    monkeypatch.setattr(geo, "fetch", fetch)
+    store = HealthStore(DurableStore(hass, 1, HEALTH_STORAGE_KEY))
+    async with store.lock:
+        download = asyncio.create_task(geo.ensure_databases(hass, store, NOW))
+        await asyncio.sleep(0.05)
+        assert store.geo == {} and not download.done()
+    assert await download is True
+    reloaded = HealthStore(DurableStore(hass, 1, HEALTH_STORAGE_KEY))
+    await reloaded.async_load()
+    assert reloaded.geo == {"tried": NOW.isoformat(), "month": "2026-11"}
+
+
+async def test_removal_during_a_download_leaves_no_cache(hass: HomeAssistant, enable_custom_integrations,
+                                                         phoenix_entry, monkeypatch, tmp_path):
+    """A download that finishes after Phoenix is removed does not bring the cache folder back."""
+    hass.config.config_dir = str(tmp_path)
+    assert await async_setup_component(hass, "homeassistant", {})
+    assert await hass.config_entries.async_setup(phoenix_entry.entry_id)
+    await hass.async_block_till_done()
+    data = hass.data[DOMAIN]
+    release = asyncio.Event()
+
+    async def slow_fetch(_hass, url, *, max_bytes, body=None, seconds=None):
+        await release.wait()
+        return gzip.compress(b"not a database")
+
+    def install_unchecked(directory, files):
+        # What _install does once the databases check out: create the folder and put the files in place.
+        os.makedirs(directory, exist_ok=True)
+        for kind, raw in files.items():
+            with open(os.path.join(directory, f"{kind}.mmdb"), "wb") as handle:
+                handle.write(raw)
+
+    monkeypatch.setattr(geo, "fetch", slow_fetch)
+    monkeypatch.setattr(geo, "_install", install_unchecked)
+    download = hass.async_create_task(geo.ensure_databases(hass, data.health_store, NOW))
+    await asyncio.sleep(0.05)
+    await hass.config_entries.async_remove(phoenix_entry.entry_id)
+    release.set()
+    assert await download is False
+    await hass.async_block_till_done()
+    assert not os.path.exists(hass.config.cache_path(DOMAIN))
+
+
 def test_a_download_that_is_not_a_location_database_never_replaces_the_kept_one(tmp_path):
     # The real maxminddb reader refuses it before anything is written.
     with pytest.raises(outside.OutsideError):
@@ -145,7 +212,7 @@ def test_each_public_address_gets_its_country_and_network(monkeypatch, tmp_path)
 
 
 def _ctx(hass: HomeAssistant, store: HealthStore):
-    return SimpleNamespace(hass=hass, now=NOW, data=SimpleNamespace(health_store=store))
+    return SimpleNamespace(hass=hass, now=NOW, data=SimpleNamespace(health_store=store), shared={})
 
 
 async def test_findings_gain_locations_only_while_outside_lookups_are_on(hass: HomeAssistant, monkeypatch):
@@ -160,10 +227,10 @@ async def test_findings_gain_locations_only_while_outside_lookups_are_on(hass: H
     failed = Finding("signin", "signin_failed", "medium", "system", "failed_signins", "Home Assistant",
                      evidence={"addresses": [OUTSIDE, "192.168.1.20"]})
     place = Finding("signin", "signin_new_place", "medium", "user", f"u1:{OUTSIDE}", "Ann", evidence={"address": OUTSIDE})
-    await security._locate(_ctx(hass, store), [failed, place])
+    await security._locate(_ctx(hass, store), [failed, place], "signin")
     assert asked == [] and "locations" not in failed.evidence
     store.settings.sections["outside"] = True
-    await security._locate(_ctx(hass, store), [failed, place])
+    await security._locate(_ctx(hass, store), [failed, place], "signin")
     assert asked == [[OUTSIDE]]  # private addresses are never looked up
     assert failed.evidence["locations"] == [{"address": OUTSIDE, "country": "GB", "network": "Andrews & Arnold Ltd",
                                              "asn": 20712}]
@@ -200,7 +267,7 @@ async def _ranked(hass: HomeAssistant, monkeypatch, places: dict[str, dict], fin
     store = HealthStore()
     store.settings.sections["outside"] = True
     store.signin_places = {"u1": {address: NOW.isoformat() for address in [*usual, finding.evidence["address"]]}}
-    await security._locate(_ctx(hass, store), [finding])
+    await security._locate(_ctx(hass, store), [finding], "signin")
     return finding
 
 
@@ -248,3 +315,67 @@ async def test_failed_sign_ins_are_located_but_never_ranked_by_place(hass: HomeA
                                                 ("Comcast Cable Communications", False), ("", False), (None, False)])
 def test_hosting_networks_are_told_by_name(name, hosting):
     assert geo.hosting_network(name) is hosting
+
+
+def test_a_database_whose_lookups_fail_is_refused_and_leaves_no_staged_file(tmp_path, monkeypatch):
+    class Broken(_Reader):
+        def get(self, address):
+            raise RuntimeError("bad search tree")
+
+    def open_database(source, _mode=None):
+        return Broken({}) if source.getvalue() == b"asn" else _Reader({})
+
+    monkeypatch.setitem(sys.modules, "maxminddb", SimpleNamespace(open_database=open_database, MODE_FD=0,
+                                                                  InvalidDatabaseError=RuntimeError))
+    with pytest.raises(outside.OutsideError):
+        geo._install(str(tmp_path), {"country": gzip.compress(b"country"), "asn": gzip.compress(b"asn")})
+    assert os.listdir(tmp_path) == []
+
+
+async def test_last_month_s_files_serve_while_this_month_s_is_tried_daily(hass: HomeAssistant, tmp_path, monkeypatch):
+    hass.config.config_dir = str(tmp_path)
+    _fake_reader(monkeypatch, {})
+    old, _ = _site(_files("2026-10"))
+    monkeypatch.setattr(geo, "fetch", old)
+    store = HealthStore()
+    assert await geo.ensure_databases(hass, store, NOW) is True and store.geo["month"] == "2026-10"
+    fetch, asked = _site(_files("2026-10"))
+    monkeypatch.setattr(geo, "fetch", fetch)
+    assert await geo.ensure_databases(hass, store, NOW + timedelta(days=1)) is True
+    # Only this month's files are asked for; last month's are kept, not fetched again.
+    assert asked == ["https://download.db-ip.com/free/dbip-country-lite-2026-11.mmdb.gz"]
+    assert store.geo["month"] == "2026-10"
+    fetch, _ = _site(_files("2026-11"))
+    monkeypatch.setattr(geo, "fetch", fetch)
+    assert await geo.ensure_databases(hass, store, NOW + timedelta(days=2)) is True and store.geo["month"] == "2026-11"
+
+
+async def test_a_slow_download_ends_at_its_limit_and_tries_no_older_month(hass: HomeAssistant, tmp_path, monkeypatch):
+    hass.config.config_dir = str(tmp_path)
+    _fake_reader(monkeypatch, {})
+    asked: list[tuple[str, object]] = []
+
+    async def slow(_hass, url, *, max_bytes, body=None, seconds=None):
+        asked.append((url, seconds))
+        await asyncio.sleep(5)
+        return b""
+
+    monkeypatch.setattr(geo, "fetch", slow)
+    monkeypatch.setattr(geo, "GEO_DOWNLOAD_SECONDS", 0.05)
+    assert await geo.ensure_databases(hass, HealthStore(), NOW) is False
+    # The limit covers both files together; each request only stops when its answer stalls.
+    assert asked == [("https://download.db-ip.com/free/dbip-country-lite-2026-11.mmdb.gz", None)]
+
+
+async def test_locations_that_cannot_be_had_count_as_not_checked(hass: HomeAssistant, monkeypatch):
+    async def unavailable(_hass, _store, _now, _addresses):
+        return None
+
+    monkeypatch.setattr(security, "locate", unavailable)
+    store = HealthStore()
+    store.settings.sections["outside"] = True
+    covers: dict = {}
+    ctx = SimpleNamespace(hass=hass, now=NOW, data=SimpleNamespace(health_store=store), shared={},
+                          cover=lambda name: covers.setdefault(name, Coverage()))
+    await security._locate(ctx, [_place(OUTSIDE)], "signin")
+    assert covers["signin"].not_checked == 1

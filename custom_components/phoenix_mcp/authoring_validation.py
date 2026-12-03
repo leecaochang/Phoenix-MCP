@@ -35,8 +35,8 @@ try:
     # Core 2026.12 collects every error of an automation or script config in one exception.
     from homeassistant.helpers.validation_errors import ValidationErrors, iter_validation_errors
 except ImportError:
-    ValidationErrors = None
-    iter_validation_errors = None
+    ValidationErrors = None  # type: ignore[assignment,misc]
+    iter_validation_errors = None  # type: ignore[assignment]
 try:
     from probatio import VirtualPathComponent
 except ImportError:
@@ -47,7 +47,7 @@ if TYPE_CHECKING:
 
 # What a Core config validator raises for the caller's config: the exception classes an
 # authoring tool projects with validation_message.
-CONFIG_ERRORS: tuple[type[Exception], ...] = (vol.Invalid,) + ((ValidationErrors,) if ValidationErrors else ())
+CONFIG_ERRORS: tuple[type[Exception], ...] = (vol.Invalid,) + ((ValidationErrors,) if ValidationErrors is not None else ())
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -90,7 +90,7 @@ def _located_errors(error: Exception | None) -> list[tuple[Exception | None, lis
     A ValidationErrors record carries its own whole path; the path of its exception is not used.
     """
     if ValidationErrors is not None and isinstance(error, ValidationErrors):
-        located = []
+        located: list[tuple[Exception | None, list]] = []
         for info in iter_validation_errors(error):
             path = list(info.path)
             # A trailing group is not a key of the config: the error is about its parent.

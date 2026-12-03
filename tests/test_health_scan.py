@@ -24,7 +24,7 @@ from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.health.manager import HealthManager
 from custom_components.phoenix_mcp.health.report import build_report
 from custom_components.phoenix_mcp.health.scan import build_scope, merge_partial, new_progress, run_scan
-from custom_components.phoenix_mcp.health.store import HealthStore
+from custom_components.phoenix_mcp.health.store import HealthSettings, HealthStore
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 
 
@@ -954,3 +954,77 @@ async def test_the_panel_keeps_log_lines_and_crash_frames_whole_while_agents_rea
                             {"logger": "custom_components.slowpoke.api", "level": "ERROR", "occurrences": 1, "messages": ["b"]}]}
     [only] = await sections.logs(ctx, two)
     assert only.panel == {}
+
+
+@pytest.mark.parametrize("value", [None, 0, "false", "", "yes", 1])
+def test_only_a_stored_true_turns_on_a_section_that_starts_off(value):
+    assert HealthSettings.from_dict({"sections": {"outside": value}}).sections["outside"] is False
+    assert HealthSettings.from_dict({"sections": {"outside": True}}).sections["outside"] is True
+    assert HealthSettings.from_dict({"sections": {"devices": value}}).sections["devices"] is True
+
+
+@pytest.mark.parametrize(("section", "switch"), [("outside", "outside lookups"), ("signin", "security checkup"),
+                                                 ("devices", "section")])
+async def test_checking_again_reads_nothing_in_a_section_switched_off(hass, section, switch):
+    """A re-check obeys the switches a scan obeys: it reads nothing, asks no outside host, and
+    cannot tell whether anything is gone."""
+    from custom_components.phoenix_mcp.health import scan as scan_module, sections
+
+    store = HealthStore()
+    assert store.settings.sections["outside"] is False  # off until an administrator turns it on
+    if switch == "security checkup":
+        store.settings.security_enabled = False
+    elif switch == "section":
+        store.settings.sections[section] = False
+    data = SimpleNamespace(health_store=store)
+    read = AsyncMock(return_value=[])
+    with patch.object(scan_module, "prohibited_entities", AsyncMock(side_effect=AssertionError("read"))), \
+            patch.object(sections, section, read):
+        check = await scan_module.check_section(hass, data, MagicMock(), section)
+    assert check == scan_module.SectionCheck(frozenset(), False) and read.await_count == 0
+
+
+async def test_a_section_that_always_leaves_items_unchecked_can_still_mark_a_gone_finding_fixed(hass, health, admin):
+    """Items a section never covers (a budget cap, a lookup it cannot make) do not hold a gone finding
+    open; a refused tool read or a failing section does."""
+    from custom_components.phoenix_mcp.health import manager as manager_module, scan as scan_module, sections
+
+    health.health_store.add_scan({"id": "s1", "coverage": {}, "findings": [
+        {"ref": "hf_quiet", "section": "silent", "status": "open"}]})
+    await health.health.async_start(admin.id)
+
+    async def capped(ctx):
+        ctx.cover("silent").not_checked = 7  # past the budget, as every scan of a large home
+        return []
+
+    with patch.object(sections, "silent", capped):
+        check = await scan_module.check_section(hass, health, health.health.grant_for(admin.id), "silent")
+        assert check == scan_module.SectionCheck(frozenset(), True)
+        assert await health.health.async_check("hf_quiet", admin.id) == "fixed"
+    with patch.object(sections, "silent", AsyncMock(side_effect=RuntimeError("broken"))):
+        assert (await scan_module.check_section(hass, health, health.health.grant_for(admin.id), "silent")).complete is False
+    assert manager_module.check_section is scan_module.check_section
+
+
+async def test_a_section_that_does_not_finish_keeps_none_of_the_places_or_users_it_saw(hass, health, admin, monkeypatch):
+    """A new sign-in place seen by a section that then times out is not stored, so the next scan reports it."""
+    from custom_components.phoenix_mcp.health import scan as scan_module, sections
+    from custom_components.phoenix_mcp.health.security import SEEN_KEY
+
+    async def signin(ctx):
+        ctx.shared.setdefault(SEEN_KEY, {})["places"] = {"u1": {"203.0.113.9": ctx.now.isoformat()}}
+        raise TimeoutError
+
+    async def access(ctx):
+        ctx.shared.setdefault(SEEN_KEY, {})["users"] = {"u1": {"name": "Ann", "admin": False}}
+        return []
+
+    monkeypatch.setattr(scan_module, "section_on", lambda _settings, name: name in ("signin", "access"))
+    monkeypatch.setattr(sections, "signin", signin)
+    monkeypatch.setattr(sections, "access", access)
+
+    scan = await _scan(hass, health, admin)
+
+    assert scan["coverage"]["signin"]["status"] == "timed_out"
+    assert "places" not in scan[SEEN_KEY]
+    assert scan[SEEN_KEY]["users"] == {"u1": {"name": "Ann", "admin": False}}

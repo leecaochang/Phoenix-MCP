@@ -148,6 +148,10 @@ class WsCommandNotDispatchedError(WsDispatchError):
     """The command was refused before its handler could execute."""
 
 
+class WsCommandTimedOutError(WsDispatchError):
+    """The handler did not answer within the wait; Home Assistant may still complete it."""
+
+
 class WsCommandRefusedError(WsDispatchError):
     """The handler ran and answered with an error result carrying Home Assistant's `code`.
 
@@ -322,7 +326,7 @@ async def async_ws_command(
             raise
         if not future.done():
             _track_unsettled(future)
-            raise WsDispatchError(
+            raise WsCommandTimedOutError(
                 f"WebSocket command {command} did not finish within {timeout:g} seconds. "
                 "Home Assistant may still complete it, so check the result before retrying."
             )

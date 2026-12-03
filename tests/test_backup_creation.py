@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -392,6 +393,20 @@ class TestBackupKeyNeverLeaves:
         text = json.dumps(result)
         assert result[1] == "invalid_request" and "Failed to create backup" in text
         assert BACKUP_KEY not in text
+
+    async def test_key_absent_from_a_failure_reason(self, backup_env):
+        _configure(backup_env["manager"], ["backup.local"])
+        manager = backup_env["manager"]
+
+        async def fail(**kwargs):
+            manager.async_on_backup_event(CreateBackupEvent(
+                reason=f"bad password {kwargs['password']}", stage=None, state=CreateBackupState.FAILED))
+            return SimpleNamespace(backup_job_id="job-1")
+
+        with patch.object(manager, "async_initiate_backup", side_effect=fail):
+            result = await _call(backup_env, "create_backup", {})
+        assert result[1] == "allowed" and _body(result)["status"] == "failed"
+        assert BACKUP_KEY not in json.dumps(result)
 
     async def test_key_absent_from_unexpected_failure(self, backup_env, caplog):
         caplog.set_level(logging.DEBUG)

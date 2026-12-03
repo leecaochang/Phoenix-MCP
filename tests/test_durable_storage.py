@@ -1,6 +1,7 @@
 """Real HA writer faults cannot acknowledge an unwritten execution barrier."""
 
 from pathlib import Path
+import stat
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -14,7 +15,14 @@ from custom_components.phoenix_mcp.config_recovery import ConfigurationRecovery
 from custom_components.phoenix_mcp.audit import AuditLog
 from custom_components.phoenix_mcp.routing.decision_budget import DecisionBudgetError, DecisionRequestBudget
 from custom_components.phoenix_mcp.durable_storage import DurableStorageError, DurableStore, ReportingStore
+from custom_components.phoenix_mcp import _async_durable_state
 from custom_components.phoenix_mcp.access_key_store import AccessKeyStore
+from custom_components.phoenix_mcp.const import MESA_STORAGE_KEY, STORAGE_KEY
+from custom_components.phoenix_mcp.llm.accounts import AgentCliStore
+from custom_components.phoenix_mcp.logger_control import LOGGER_CONTROL_STORAGE_KEY, LoggerOverrideManager
+from custom_components.phoenix_mcp.provider_constants import AGENT_CHAT_SECRETS_STORAGE_KEY
+from custom_components.phoenix_mcp.mesa import _async_load_mesa_storage
+from custom_components.phoenix_mcp.recovery_storage import RecoveryStorage
 from custom_components.phoenix_mcp.tools.calendar import CalendarWriteJournal
 from tests.ha_storage import WRITE, WRITER, real_storage as real_ha_storage, real_writer
 
@@ -73,6 +81,63 @@ async def test_critical_store_writes_reloadable_record_and_rejects_deferred_writ
     with pytest.raises(DurableStorageError):
         await store.async_save({"claim": "deferred"})
     assert await fresh.async_load() == {"claim": "before-dispatch"}
+
+
+async def test_phoenix_store_files_are_readable_by_their_owner_only(hass):
+    """HA writes a store 0644 unless it is private; Phoenix's hold key hashes and policy."""
+    access_keys = await AccessKeyStore.async_create(hass)
+    await access_keys.async_create_access_key(name="secret", created_by="admin")
+    store = DurableStore(hass, 1, "phoenix_mcp_mesa", atomic_writes=True)
+    await store.async_save({"profiles": {"light.bed": {"notes": "private"}}})
+    for path in (Path(store.path), Path(store.path).with_name(STORAGE_KEY)):
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600, path.name
+
+
+async def test_every_phoenix_store_is_created_private(hass):
+    """Every store setup and the provider accounts open is private, whatever class builds it."""
+    created: dict[str, bool] = {}
+    build = Store.__init__
+
+    def recording(self, hass, version, key, private=False, **kwargs):
+        created[key] = private
+        build(self, hass, version, key, private, **kwargs)
+
+    with patch.object(Store, "__init__", recording):
+        await _async_durable_state(hass)
+        await _async_load_mesa_storage(hass)
+        await AgentCliStore.async_create(hass)
+        LoggerOverrideManager(hass)
+        await RecoveryStorage(hass).async_save({"records": {}})
+    assert {STORAGE_KEY, MESA_STORAGE_KEY, AGENT_CHAT_SECRETS_STORAGE_KEY, LOGGER_CONTROL_STORAGE_KEY} <= set(created)
+    assert len(created) > 15
+    assert {key: private for key, private in created.items() if not private} == {}
+
+
+async def test_a_provider_account_change_that_was_not_saved_is_withdrawn(hass):
+    """A refused write raises and leaves the accounts as they were on disk; what a provider
+    reported stays in memory for the next save."""
+    accounts = await AgentCliStore.async_create(hass)
+    kept = await accounts.add("chatgpt", {"api_key": "sk-test-kept", "model": "gpt-4o"})
+    with patch.object(WRITER, WRITE, side_effect=WriteError("disk full")):
+        with pytest.raises(DurableStorageError):
+            await accounts.add("claude", {"api_key": "sk-test-lost", "model": "claude"})
+        with pytest.raises(DurableStorageError):
+            await accounts.set_model(kept, "gpt-5")
+        with pytest.raises(DurableStorageError):
+            await accounts.delete(kept)
+        with pytest.raises(DurableStorageError):
+            await accounts.async_wipe()
+        assert await accounts.set_capabilities(kept, {"gpt-4o": {"tools": True}}, "2026-12-03T00:00:00+00:00")
+    assert [row["id"] for row in accounts.list_instances()] == [kept]
+    assert accounts.get(kept)["model"] == "gpt-4o"
+    assert accounts.get(kept)["capabilities_checked_at"] == "2026-12-03T00:00:00+00:00"
+    hass.set_state(CoreState.stopping)
+    with pytest.raises(DurableStorageError):
+        await accounts.set_tool_loading(kept, "all")
+    assert "tool_loading" not in accounts.get(kept)
+    reloaded = await AgentCliStore.async_create(hass)
+    assert reloaded.get(kept)["api_key"] == "sk-test-kept"
+    assert [row["id"] for row in reloaded.list_instances()] == [kept]
 
 
 async def test_a_failed_access_key_save_leaves_the_durable_policy_in_force(hass):

@@ -41,7 +41,7 @@ from .routing.routing_tables import (
 from .data import DurableState, PhoenixData
 from .log_scrub import install_traceback_scrub
 from .time_text import guard_parser, release_parser
-from .helpers import RepeatedFailureLog, cancel_expiry_timer
+from .helpers import RepeatedFailureLog, cancel_expiry_timer, dismiss_rate_limit_notification
 from .catalog_text import async_load_catalogs
 from .policy_engine import template_blocklist_vars
 from .rate_limiter import RateLimiter
@@ -64,7 +64,7 @@ _SAFE_TEMPLATE_NAMES = frozenset({
     "symmetric_difference", "set", "tuple", "as_datetime",
     "as_local", "as_timedelta", "as_timestamp", "strptime",
     "timedelta", "now", "utcnow", "relative_time", "time_since",
-    "time_until", "today_at",
+    "time_until", "today_at", "timedelta_string",
     "range", "lipsum", "dict", "cycler", "joiner", "namespace", "undefined",
     # Filter-only names.
     "add", "base64_decode", "base64_encode", "contains", "from_hex",
@@ -72,7 +72,7 @@ _SAFE_TEMPLATE_NAMES = frozenset({
     "regex_findall", "regex_findall_index", "regex_match", "regex_replace",
     "regex_search", "timestamp_custom", "timestamp_local", "timestamp_utc",
     "to_json", "random", "round",
-    # Test-only names.
+    # Names only Jinja tests use, as in "value is match(...)".
     "datetime", "list", "match", "search", "string_like",
 })
 
@@ -395,7 +395,7 @@ async def _async_durable_state(hass: HomeAssistant) -> DurableState:
     await versions.async_load()
 
     card_catalog = CardCatalogStore(
-        store=Store(hass, CARD_CATALOG_STORAGE_VERSION, CARD_CATALOG_STORAGE_KEY)
+        store=Store(hass, CARD_CATALOG_STORAGE_VERSION, CARD_CATALOG_STORAGE_KEY, private=True)
     )
     await card_catalog.async_load()
 
@@ -757,6 +757,8 @@ def _start_periodic_work(hass: HomeAssistant, entry: ConfigEntry, data: PhoenixD
     audit_failures = RepeatedFailureLog(_LOGGER, "Audit flush failed; will retry next interval")
 
     async def _flush_audit(_now=None) -> None:
+        if hass.is_stopping:
+            return  # the final-write listener saves the audit log once
         try:
             await audit.async_save()
         except Exception as error:
@@ -984,7 +986,7 @@ async def _async_recover_approvals(
 
 def _listen_for_stop(hass: HomeAssistant, entry: ConfigEntry, data: PhoenixData) -> None:
     """Persist state and stop background work when Home Assistant stops."""
-    store, audit = data.store, data.audit
+    store = data.store
 
     async def _on_stop(event: Event) -> None:
         data.ready = False
@@ -997,18 +999,15 @@ def _listen_for_stop(hass: HomeAssistant, entry: ConfigEntry, data: PhoenixData)
             await data.routing_statistics.async_save()
         except Exception:
             _LOGGER.exception("Could not persist routing statistics at shutdown")
-        # Both writes are best-effort, for the reason spelled out on
-        # async_unload_entry: this runs inside Home Assistant's own stop
-        # sequence, so an unwritable store must not raise into it. The first
-        # failure must also not skip the second, hence two separate guards.
+        # Best-effort, for the reason spelled out on async_unload_entry: this runs inside
+        # Home Assistant's own stop sequence, so an unwritable store must not raise into it.
         try:
             await store.async_flush_last_used()
         except Exception:  # shutdown must not depend on a writable disk
             _LOGGER.exception("Phoenix MCP: could not flush access key usage at shutdown")
-        try:
-            await audit.async_save()
-        except Exception:  # shutdown must not depend on a writable disk
-            _LOGGER.exception("Phoenix MCP: could not persist the audit log at shutdown")
+        # The audit log is saved once, by the state's final-write listener: a save here would
+        # defer to the store's own final-write listener, which that direct save then removes
+        # while the event is dispatched, and Home Assistant logs an error.
 
     _listen_once_until_unload(hass, entry, EVENT_HOMEASSISTANT_STOP, _on_stop)
 
@@ -1191,8 +1190,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if data is not None:
         data.ready = False
         data.shutting_down = True
-        if data.health is not None:
-            data.health.async_unload()
         await data.conversations.async_save()
         await data.decision_shadow.async_cancel()
         try:
@@ -1215,6 +1212,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     unload_ok = await hass.config_entries.async_unload_platforms(entry, platforms)
 
     if unload_ok:
+        # Only now: an entry whose unload failed stays loaded and keeps its Health timers and scan.
+        if data is not None and data.health is not None:
+            data.health.async_unload()
         if data is not None and data.mesa is not None:
             from .mesa import async_end_leases
             await async_end_leases(hass, data.mesa)
@@ -1251,6 +1251,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Delete credentials while preserving configuration and recovery evidence."""
     from .llm.accounts import async_wipe_agentcli_secrets
     from .ai_task import clear_ai_evaluate_preferred, clear_ai_task_preferred
+    from .durable_storage import DurableStore, ReportingStore
     from .approvals import (
         REASON_INTEGRATION_REMOVED,
         async_cancel_approvals_for_access_key,
@@ -1276,9 +1277,15 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     except Exception:  # removal retires credentials regardless
         _LOGGER.exception("Phoenix MCP: could not remove the Assist pipeline during removal")
     changed = []
+    # Each step below covers an entry that never set up in this process too.
+    retired = [key.id for key in (*store.list_access_keys(), *store.list_internal_keys())]
     async with store.async_lock:
+        # Every unclaimed approval goes, whoever queued it: a key, a Health grant or recovery.
+        for queued_by in dict.fromkeys(row.get("access_key_id") for row in store.get_pending_approvals()):
+            if isinstance(queued_by, str):
+                changed.extend(await async_cancel_approvals_for_access_key(
+                    store, queued_by, reason=REASON_INTEGRATION_REMOVED))
         for access_key in store.list_access_keys():
-            changed.extend(await async_cancel_approvals_for_access_key(store, access_key.id, reason=REASON_INTEGRATION_REMOVED))
             await store.async_archive_access_key(access_key.id, revoked=True)
         await store.async_patch_settings(assist_bound_access_key_id=None,
             voice_agent_enabled=False, voice_agent_access_key_id=None,
@@ -1289,18 +1296,28 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     for record in changed:
         dismiss_approval_notification(hass, record.id)
         fire_approval_resolved_event(hass, record)
-    if state is not None and changed:
+    for access_key_id in retired:
+        dismiss_rate_limit_notification(hass, access_key_id)
+    if changed:
         # Removal keeps the audit log, so the closures are written to it and saved now.
-        audit_closed_approvals(state.audit, store.get_settings(), changed)
         try:
-            await state.audit.async_save()
+            audit = state.audit if state is not None else AuditLog(
+                store=ReportingStore(hass, AUDIT_STORAGE_VERSION, AUDIT_STORAGE_KEY, private=True),
+                maxlen=store.get_settings().audit_log_maxlen)
+            if state is None:
+                await audit.async_load()
+            audit_closed_approvals(audit, store.get_settings(), changed)
+            await audit.async_save()
         except Exception:  # removal retires credentials regardless
             _LOGGER.exception("Phoenix MCP: could not save the audit log during removal")
     try:
+        for grant in store.list_internal_keys():
+            store.pop_internal_key(grant.id)
         if state is not None:
-            for grant in store.list_internal_keys():
-                store.pop_internal_key(grant.id)
             await state.health.async_wipe()
+        else:
+            # Grants, findings and learned sign-in places an earlier process saved.
+            await DurableStore(hass, 1, HEALTH_STORAGE_KEY).async_remove()
     except Exception:  # removal retires credentials regardless
         _LOGGER.exception("Phoenix MCP: could not clear Health grants during removal")
     # Every key is archived above, so no sign-in can be used; the file goes with them.
@@ -1308,7 +1325,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
         if state is not None:
             await state.oauth_grants.async_clear()
         else:
-            from .durable_storage import DurableStore
             await DurableStore(hass, OAUTH_GRANTS_STORAGE_VERSION, OAUTH_GRANTS_STORAGE_KEY,
                                private=True).async_remove()
     except Exception:  # removal retires credentials regardless

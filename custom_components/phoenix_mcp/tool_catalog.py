@@ -92,10 +92,6 @@ def _tool_any_caps(tool_def: dict) -> tuple[str, ...]:
     return ()
 
 
-def _tool_caps(tool_def: dict) -> tuple[str, ...]:
-    return _tool_required_caps(tool_def) + _tool_any_caps(tool_def)
-
-
 def _write_gate_open(internal_name: str, access_key: AccessKeyRecord, has_write: bool) -> bool:
     """Whether a write-gated tool can do anything for this access key."""
     return has_write or (internal_name == "call_service" and any(
@@ -248,7 +244,7 @@ _TOOL_PRIORITY = (
 
 
 def build_mcp_tool_list(access_key: AccessKeyRecord, data: PhoenixData) -> list[dict]:
-    """The tool defs this access key would announce, cap key stripped (mirrors tools/list)."""
+    """Tool defs this key would announce, cap key stripped: tools/list's set, in priority order."""
 
     if is_companion(access_key) and not internal_turn(access_key):
         return [wrapper_tool()]

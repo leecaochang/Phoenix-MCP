@@ -279,6 +279,39 @@ async def test_a_refusal_or_a_call_that_ran_out_of_time_is_not_tried_again():
     assert raised.value.reason == "network"
 
 
+async def test_stopping_home_assistant_mid_scan_keeps_the_grant_and_says_restarted(
+        hass, hass_storage, enable_custom_integrations, admin, monkeypatch):
+    """The scan ends cancelled, not raising; its reason reaches the final write and the grant stays recorded."""
+    from homeassistant.setup import async_setup_component
+    from pytest_homeassistant.common import MockConfigEntry
+
+    from custom_components.phoenix_mcp.const import DOMAIN, HEALTH_STORAGE_KEY
+
+    started = asyncio.Event()
+
+    async def run_scan(_hass, _data, _key, _progress):
+        started.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(manager_module, "run_scan", run_scan)
+    assert await async_setup_component(hass, "homeassistant", {})
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, title="Phoenix MCP")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    manager = hass.data[DOMAIN].health
+    await manager.async_start(admin.id)
+    await manager.async_scan(admin.id)
+    await started.wait()
+    task = manager.scan_task
+    await hass.async_stop()
+    assert task.done()
+    assert task.cancelled() or task.exception() is None, repr(task.exception())
+    stored = hass_storage[HEALTH_STORAGE_KEY]["data"]
+    assert stored["failure"]["reason"] == "restarted"
+    assert [grant["created_by"] for grant in stored["grants"]] == [admin.id]
+
+
 async def test_a_local_model_server_is_expected_to_take_longer_at_first(hass):
     accounts = {"home": {"kind": "ollama"}, "cloud": {"kind": "claude"}}
     secrets = MagicMock()

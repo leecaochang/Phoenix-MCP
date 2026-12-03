@@ -4,6 +4,7 @@ Home Assistant Core's update entity offers no release notes, only a link, and th
 only its reboot notice; empty notes would read as routine to the decision model. Such an update is
 marked not read without any model call or account, and is not cached, while readable notes are
 scored and kept under the current cache prefix. Scores kept before notes were checked are dropped.
+Long notes reach the model with their start and any breaking section listed past the cut.
 """
 
 from __future__ import annotations
@@ -115,3 +116,13 @@ async def test_readable_notes_are_scored_and_kept_while_unread_ones_are_not(hass
     again = [_update("update.addon")]
     await update_review.review_updates(hass, data, again)
     assert again[0].params["review"] == "breaking" and len(asked) == 1
+
+
+def test_long_notes_keep_their_start_and_a_breaking_section_listed_late():
+    notes = "## Fixes\n" + "- Fixed a thing.\n" * 300 + "## Breaking changes\n- The light option is removed.\n"
+    excerpt = update_review.notes_excerpt(notes)
+    assert len(excerpt) <= update_review.NOTES_LIMIT
+    assert excerpt.startswith("## Fixes\n") and "## Breaking changes\n- The light option is removed." in excerpt
+    plain = "x" * (update_review.NOTES_LIMIT + 10)
+    assert update_review.notes_excerpt(plain) == plain[:update_review.NOTES_LIMIT]
+    assert update_review.notes_excerpt("short") == "short"

@@ -177,6 +177,19 @@ async def test_an_approved_adjustment_applies(recorder_mock, hass):
     assert await _sums(hass, start) == [0, 10, 10, 20]
 
 
+async def test_an_unexpected_failure_after_dispatch_is_uncertain_and_logged(recorder_mock, hass, caplog):
+    """The agent reads an unknown outcome; the log names the failure's type but never its text."""
+    start = await _meter(hass)
+    data = await _data(hass)
+    caplog.set_level(logging.DEBUG, logger="custom_components.phoenix_mcp")
+    with patch.object(statistics_repair, "_dispatch", AsyncMock(side_effect=RuntimeError("recorder exploded"))):
+        content, _outcome, _ = await _call(hass, _adjust(start), data=data)
+    assert _body(content)["status"] == "unknown"
+    ours = [record.getMessage() for record in caplog.records if record.name.startswith("custom_components.phoenix_mcp")]
+    assert any("RuntimeError" in line for line in ours), ours
+    assert not any("recorder exploded" in line for line in ours)
+
+
 async def test_clear_needs_an_issue_core_reports(recorder_mock, hass):
     start = await _meter(hass)
     content, outcome, _ = await _call(hass, {"statistic_id": METER, "operation": "clear"})

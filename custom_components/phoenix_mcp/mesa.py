@@ -26,8 +26,9 @@ from datetime import datetime
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Callable, TypeVar
 
+from astral import sun as astral_sun
 from homeassistant.components.light.const import DATA_PROFILES as LIGHT_DATA_PROFILES
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import area_registry as ar_mod
 from homeassistant.helpers import device_registry as dr_mod
 from homeassistant.helpers import entity_registry as er_mod
@@ -410,11 +411,13 @@ def _build_get_entity_integration(hass: HomeAssistant) -> Callable[[str], str | 
     return _on_event_loop(hass, _get_entity_integration)
 
 
-def build_expand_target(hass: HomeAssistant) -> Callable[[str, str], list[str]]:
+def build_expand_target(hass: HomeAssistant, *, strict: bool = False) -> Callable[[str, str], list[str]]:
     """Return the host callback resolving indirect automation targets to entity ids.
     Expands device, area, floor and label selectors for mesa-core's trigger walk. Inclusive,
-    unlike service-target expansion: only disabled entries are left out. Any failure returns
-    [].
+    unlike service-target expansion: only disabled entries are left out, and the result is
+    unscoped, so a caller showing it to an access key filters it first. A failure returns []
+    for the informational callers; ``strict`` raises instead, so MESA's trigger validator
+    reports the automation as uninspectable rather than as touching nothing.
     """
 
     def _device_entities(ent_reg: Any, device_id: str) -> list[str]:
@@ -464,6 +467,8 @@ def build_expand_target(hass: HomeAssistant) -> Callable[[str, str], list[str]]:
                     out.extend(_device_entities(ent_reg, device.id))
                 return out
         except Exception:  # fail-quiet per the docstring
+            if strict:
+                raise
             return []
         return []
 
@@ -473,6 +478,8 @@ def build_expand_target(hass: HomeAssistant) -> Callable[[str, str], list[str]]:
         try:
             return on_loop(kind, ref)
         except Exception:  # fail-quiet per the docstring, including a loop that is stopping
+            if strict:
+                raise
             return []
 
     return _expand_target_from_any_thread
@@ -511,8 +518,9 @@ def _build_get_solar_elevation(hass: HomeAssistant) -> Callable[[datetime], floa
 
     def _get_solar_elevation(at: datetime) -> float | None:
         try:
-            location, elevation = sun_mod.get_astral_location(hass)
-            return float(location.solar_elevation(at, elevation))
+            if at.tzinfo is None:  # a naive time is Home Assistant's local time
+                at = at.replace(tzinfo=dt_util.get_default_time_zone())
+            return float(astral_sun.elevation(sun_mod.get_astral_observer(hass), at))
         except Exception:  # fail-closed per the mesa-core contract
             return None
 
@@ -796,7 +804,7 @@ async def async_setup_mesa(
         get_solar_elevation=_build_get_solar_elevation(hass),
         get_calendar_events=_build_get_calendar_events(hass),
     )
-    validator = TriggerValidator(store=store, expand_target=build_expand_target(hass))
+    validator = TriggerValidator(store=store, expand_target=build_expand_target(hass, strict=True))
     lease_manager = LeaseManager(
         store=store,
         get_state=_build_get_state(hass),
@@ -1369,6 +1377,21 @@ def _light_white_brightness(hass: HomeAssistant, entity_id: str, white: Any) -> 
     return _finite_number(state.attributes.get("brightness")) if state and state.state == "on" else None
 
 
+def _current_level(state: State | None, attribute: str) -> float | None:
+    """The level a step starts from: the reported level while on, 0 while off, else None.
+
+    A missing entity, an unavailable or unknown state, or an on state without the level leaves
+    where the step lands unknown, so a limit on it refuses the call.
+    """
+    if state is None:
+        return None
+    if state.state == "off":
+        return _finite_number(state.attributes.get(attribute)) or 0.0
+    if state.state == "on":
+        return _finite_number(state.attributes.get(attribute))
+    return None
+
+
 def _light_limit_params(hass: HomeAssistant, entity_id: str, params: dict[str, Any]) -> dict[str, Any]:
     """Add the absolute brightness a light.turn_on call amounts to.
     Adds both brightness and brightness_pct, leaving the caller's parameters as sent. An
@@ -1379,13 +1402,14 @@ def _light_limit_params(hass: HomeAssistant, entity_id: str, params: dict[str, A
     """
     scale = _LIGHT_FULL_BRIGHTNESS / 100
     if "brightness_step" in params or "brightness_step_pct" in params:
-        state = hass.states.get(entity_id)
-        current = _finite_number(state.attributes.get("brightness")) if state and state.state == "on" else None
+        current = _current_level(hass.states.get(entity_id), "brightness")
         step = (
             _finite_number(params["brightness_step"]) if "brightness_step" in params
             else (pct * scale if (pct := _finite_number(params["brightness_step_pct"])) is not None else None)
         )
-        brightness = None if step is None else min(max((current or 0) + step, 0), _LIGHT_FULL_BRIGHTNESS)
+        brightness = (
+            None if step is None or current is None else min(max(current + step, 0), _LIGHT_FULL_BRIGHTNESS)
+        )
     elif "brightness_pct" in params:
         pct = _finite_number(params["brightness_pct"])
         brightness = None if pct is None else pct * scale
@@ -1412,7 +1436,9 @@ def _fan_stepped_percentage(hass: HomeAssistant, entity_id: str, service: str, p
     """
     state = hass.states.get(entity_id)
     attributes = state.attributes if state is not None else {}
-    current = _finite_number(attributes.get("percentage")) or 0
+    current = _current_level(state, "percentage")
+    if current is None:
+        return None
     modifier = 1 if service == "increase_speed" else -1
     if "percentage_step" in params:
         step = _finite_number(params["percentage_step"])

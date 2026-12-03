@@ -19,6 +19,7 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 import os
 import re
+import stat
 from urllib.parse import unquote
 
 from ..yaml_includes import is_secrets_file
@@ -58,9 +59,12 @@ WWW_ROOT = "."
 # Files named per folder: enough to tell what they are.
 MAX_UNUSED_SHOWN = 10
 
-_KEY_LINE = re.compile(r"""^\s*(?:-\s+)?["']?([A-Za-z_][\w-]*)["']?\s*:\s*(.*?)\s*$""")
-_URL_CREDENTIALS = re.compile(r"""[A-Za-z][A-Za-z0-9+.-]*://[^\s/@:'"{}]+:[^\s/@'"{}]+@""")
-_COMMENT = re.compile(r"\s+#.*$")
+# Each pattern reads a line in time proportional to its length, so no line, however long, holds
+# the scan: a scheme starts only where a word does, and a value is trimmed outside the pattern.
+_KEY_LINE = re.compile(r"""^\s*(?:-\s+)?["']?([A-Za-z_][\w-]*)["']?\s*:(.*)$""")
+_URL_CREDENTIALS = re.compile(r"""(?<![A-Za-z0-9+.-])[A-Za-z][A-Za-z0-9+.-]*://[^\s/@:'"{}]+:[^\s/@'"{}]+@""")
+# Where a comment starts: whitespace, then #.
+_COMMENT = re.compile(r"\s#")
 
 
 @dataclass
@@ -113,7 +117,9 @@ class UnusedFiles:
 
 def _literal(value: str) -> bool:
     """Whether a YAML value written after a key is a literal, not a reference, template or block."""
-    value = _COMMENT.sub("", value).strip() if not value.startswith(("'", '"')) else value.strip()
+    value = value.strip()
+    if not value.startswith(("'", '"')) and (comment := _COMMENT.search(value)) is not None:
+        value = value[:comment.start()].strip()
     # A JSON value ends in the comma before the next key.
     value = value.removesuffix(",").strip()
     if value in ("", "''", '""', "~", "null", "|", ">", "|-", ">-"):
@@ -132,16 +138,32 @@ def _scan_text(text: str, spots: FileSecrets) -> bool:
         if not monitor and any(hint in lowered for hint in MONITOR_HINTS):
             monitor = True
         match = _KEY_LINE.match(line)
-        if match and match.group(1).lower() in SECRET_KEYS and _literal(match.group(2)):
+        if match and match.group(1).lower() in SECRET_KEYS and _literal(match.group(2).strip()):
             spots.keys.append(f"{number} {match.group(1)}")
         if "!secret" not in line and _URL_CREDENTIALS.search(line):
             spots.urls.append(str(number))
     return monitor
 
 
+def _read_text(path: str) -> str | None:
+    """A regular file's text, up to MAX_FILE_BYTES; None for a link, a device, a pipe or a larger file.
+
+    The file is opened without following a link and without waiting on a pipe, then checked through
+    the open handle, so nothing outside the folder and nothing endless is read.
+    """
+    handle = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    with os.fdopen(handle, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_FILE_BYTES:
+            return None
+        raw = stream.read(MAX_FILE_BYTES + 1)
+    return None if len(raw) > MAX_FILE_BYTES else raw.decode("utf-8", "replace")
+
+
 def scan_config_files(config_dir: str) -> ConfigFiles:
     """Every YAML file under the configuration folder, outside storage, secrets.yaml and other
-    programs' folders, read for written-in secrets and monitor mentions."""
+    programs' folders, read for written-in secrets and monitor mentions. A link, a special file or
+    a file over MAX_FILE_BYTES counts as not checked."""
     found = ConfigFiles()
     for root, dirs, files in os.walk(config_dir, topdown=True):
         dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d.lower() not in SKIPPED_FOLDERS)
@@ -153,11 +175,12 @@ def scan_config_files(config_dir: str) -> ConfigFiles:
                 found.not_checked += 1
                 continue
             try:
-                if is_secrets_file(path) or os.path.getsize(path) > MAX_FILE_BYTES:
+                if is_secrets_file(path):
                     continue
-                with open(path, encoding="utf-8", errors="replace") as handle:
-                    text = handle.read()
+                text = _read_text(path)
             except OSError:
+                text = None
+            if text is None:
                 found.not_checked += 1
                 continue
             found.checked += 1
@@ -169,15 +192,17 @@ def scan_config_files(config_dir: str) -> ConfigFiles:
     return found
 
 
-def _www_sensitive(path: str, name: str) -> bool:
-    """Whether a www file should not be downloadable: by its kind, or by a credential written in it."""
+def _www_sensitive(path: str, name: str) -> bool | None:
+    """Whether a www file should not be downloadable: by its kind, or by a credential written in it.
+    None when a text file could not be read (``_read_text``)."""
     lowered = name.lower()
     if lowered.endswith(WWW_SENSITIVE_SUFFIXES) or lowered.startswith(WWW_SENSITIVE_PREFIXES):
         return True
-    if not lowered.endswith(WWW_TEXT_SUFFIXES) or os.path.getsize(path) > MAX_FILE_BYTES:
+    if not lowered.endswith(WWW_TEXT_SUFFIXES):
         return False
-    with open(path, encoding="utf-8", errors="replace") as handle:
-        text = handle.read()
+    text = _read_text(path)
+    if text is None:
+        return None
     spots = FileSecrets(path)
     _scan_text(text, spots)
     return bool(spots.keys or spots.urls)
@@ -210,10 +235,13 @@ def scan_www(config_dir: str, links: str | None = None, folders_in_use: Collecti
                 found.not_checked += 1
             else:
                 try:
-                    sensitive = _www_sensitive(path, name)
+                    read = _www_sensitive(path, name)
                 except OSError:
+                    read = None
+                if read is None:
                     found.not_checked += 1
                 else:
+                    sensitive = read
                     found.checked += 1
             if sensitive:
                 found.total += 1

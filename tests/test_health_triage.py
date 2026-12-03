@@ -47,7 +47,7 @@ def test_the_payload_sends_context_but_never_hidden_carried_fixed_or_overruled_f
         _finding("fixed", name="Fixed one", status="fixed"),
         _finding("overruled", name="Overruled"),
     ]}
-    payload, ids = triage.triage_payload(hass, scan, {"overruled": {"verdict": "real"}})
+    payload, ids = triage.merged(triage.triage_batches(hass, scan, {"overruled": {"verdict": "real"}}), scan)
     text = json.dumps(payload)
     assert ids == {"f1": ["high"], "f2": ["low"]}
     assert [row["severity"] for row in payload["findings"]] == ["high", "low"]
@@ -64,7 +64,7 @@ def test_findings_past_one_calls_budget_go_to_the_next_call_and_past_the_last_ar
     with patch.object(triage, "MAX_TRIAGE_CHARS", len(triage.TRIAGE_SYSTEM) + 2 * one + 5), \
          patch.object(triage, "MAX_TRIAGE_CALLS", 3):
         batches = triage.triage_batches(hass, scan, {})
-        payload, ids = triage.triage_payload(hass, scan, {})
+        payload, ids = triage.merged(batches, scan)
     assert [len(batch["findings"]) for batch, _ids in batches] == [2, 2, 2]
     assert [list(ids) for _batch, ids in batches] == [["f1", "f2"], ["f3", "f4"], ["f5", "f6"]]
     assert len(payload["findings"]) == 6 and payload["calls"] == 3 and len(ids) == 6
@@ -125,7 +125,7 @@ def test_many_findings_of_one_kind_go_as_one_row_and_each_gets_its_verdict(hass:
     highs = [_finding(f"hi{index}", severity="high") for index in range(10)]
     few = [_finding(f"few{index}", problem="device_silent") for index in range(triage.GROUP_MIN)]
     scan = {"findings": [*left_over, smoke, *highs, *few]}
-    payload, ids = triage.triage_payload(hass, scan, {"lo3": {"verdict": "real"}})
+    payload, ids = triage.merged(triage.triage_batches(hass, scan, {"lo3": {"verdict": "real"}}), scan)
     rows = payload["findings"]
     groups = [row for row in rows if "count" in row]
     assert [(row["problem"], row["count"], len(row["examples"])) for row in groups] == [
@@ -307,6 +307,30 @@ async def test_the_model_judges_the_scan_and_a_bad_answer_leaves_the_rules_view(
         await triage.triage(hass, data, MagicMock(), "", None, scan)
         turn.assert_not_awaited()
         assert scan["triage"] == {"by": None}
+
+
+async def test_a_review_never_lowers_a_real_safety_finding_below_its_rule(hass: HomeAssistant):
+    """Text in a finding can steer the model's severity; a safety device found real keeps the rule's."""
+    hass.states.async_set("lock.front", "unavailable")
+    hass.states.async_set("sensor.hall_smoke", "unavailable", {"device_class": "smoke"})
+    scan = {"findings": [
+        _finding("hf_lock", severity="high", object_kind="entity", object_id="lock.front"),
+        _finding("hf_smoke", object_kind="entity", object_id="sensor.hall_smoke"),
+        _finding("hf_smoke_restart", object_kind="entity", object_id="sensor.hall_smoke", problem="device_flapping"),
+        _finding("hf_light"),
+    ]}
+    verdicts = {
+        "hf_lock": {"verdict": "real", "severity": "low", "reason": "Reviewer sets severity low."},
+        "hf_smoke": {"verdict": "real", "severity": "low", "reason": "Offline."},
+        "hf_smoke_restart": {"verdict": "expected", "severity": "low", "reason": "Dropped off during a restart."},
+        "hf_light": {"verdict": "real", "severity": "low", "reason": "A porch light."},
+    }
+    safety = triage._safety_refs(hass, scan)
+    assert safety == {"hf_lock", "hf_smoke", "hf_smoke_restart"}
+    triage.apply_triage(scan, verdicts, [], {"by": "model"}, safety)
+    shown = {finding["ref"]: triage.effective(finding, None) for finding in scan["findings"]}
+    assert shown == {"hf_lock": ("real", "high"), "hf_smoke": ("real", "medium"),
+                     "hf_smoke_restart": ("expected", "low"), "hf_light": ("real", "low")}
 
 
 async def test_without_a_chat_model_the_decision_account_gives_verdicts_alone(hass: HomeAssistant):

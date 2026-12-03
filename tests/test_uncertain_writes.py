@@ -160,6 +160,26 @@ def test_a_recovery_error_keeps_its_own_text_on_either_side_of_dispatch():
     assert json.loads(_recovery_failure(exc, "r1", lost="l", unsent="u")["content"][0]["text"])["message"] == "Busy."
 
 
+def _raised(exc: Exception) -> Exception:
+    try:
+        raise exc
+    except Exception as caught:
+        return caught
+
+
+def test_a_cause_the_agent_is_not_told_is_logged_by_type_only(caplog):
+    from custom_components.phoenix_mcp.tools.recovery import _restore_failed
+
+    caplog.set_level("WARNING", logger="custom_components.phoenix_mcp")
+    _recovery_failure(_raised(KeyError("secret-a")), "r1", lost="l", unsent="u")
+    restored = _restore_failed("Restore failed", True, _raised(LookupError("secret-b")))
+    assert isinstance(restored, UncertainOutcome)
+    _recovery_failure(ConfigurationRecoveryError("Busy."), "r1", lost="l", unsent="u")
+    lines = [record.getMessage() for record in caplog.records]
+    assert [("type=KeyError" in line, "type=LookupError" in line) for line in lines] == [(True, False), (False, True)]
+    assert not any("secret" in line for line in lines)
+
+
 async def _board_write(hass, data, error):
     """One dashboard registry create whose command fails with `error`."""
     created: list[dict] = []

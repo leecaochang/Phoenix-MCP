@@ -24,7 +24,7 @@ from ..const import (
     CAP_DENY, DOMAIN, INTEGRATION_LIST_DEFAULT_LIMIT, INTEGRATION_LIST_MAX_LIMIT, MESA_MODE_OFF,
 )
 from ..data import PhoenixData
-from ..helpers import content_hash
+from ..helpers import content_hash, log_internal_failure
 from ..device_semantics import LiveDeviceSnapshot, device_entry_value, device_registry_snapshot
 from ..catalog_text import (
     diff_summary_fields as _summary, version_summary_fields as _version_summary,
@@ -36,11 +36,11 @@ from ..mesa import (
     UNRESOLVED_CONTEXT_WARNING,
 )
 from ..policy_engine import (
-    assist_expose_check, config_entry_registry_context, device_config_entry_ids, Permission,
+    assist_expose_check, config_entry_registry_context, device_config_entry_ids, full_pass_through, Permission,
     resolve_config_entry_registry_access, resolve_config_entry_registry_write,
     resolve_device_registry_access, resolve_registry_access,
 )
-from ..proxy_diagnostics import discovered_flows, full_pass_through, integration_serial_ports
+from ..proxy_diagnostics import discovered_flows, integration_serial_ports
 from ..template_snapshots import template_snapshot, protect_template
 from ..tool_common import (
     _add_mesa_advisory, _CAP_FORBIDDEN_MESSAGE, _create_registry_mesa_approval, _gate, _record_version, _restore_ctx, _tool_error, _tool_success, _tool_uncertain, fitted_offset_page, offset_page,
@@ -571,8 +571,23 @@ def _readable_subentries(
             seen.add(item.config_subentry_id)
     for device_id in readable_devices:
         if (device := devices.async_get(device_id)) is not None:
-            seen.update(sub for sub in device.config_entries_subentries.get(entry_id, ()) if sub)
+            seen.update(_device_subentry_ids(device, entry_id))
     return [sub for sub in subentries.values() if sub.subentry_id in seen]
+
+
+def _device_subentry_ids(device: Any, entry_id: str) -> set[str]:
+    """The subentries of one config entry a device is bound to, across supported HA versions.
+
+    From 2026.9 a device names one entry and subentry; the older mapping, the only form before
+    2026.9, is read for a restored composite device alone, so Core logs no deprecation.
+    """
+    if getattr(device, "is_composite_device", False) is not True and hasattr(device, "config_subentry_id"):
+        subentry_id = device.config_subentry_id
+        if getattr(device, "config_entry_id", None) == entry_id and isinstance(subentry_id, str) and subentry_id:
+            return {subentry_id}
+        return set()
+    mapping = getattr(device, "config_entries_subentries", None) or {}
+    return {sub for sub in mapping.get(entry_id, ()) if isinstance(sub, str) and sub}
 
 
 async def _tool_list_integrations(
@@ -1977,6 +1992,8 @@ async def _execute_remove_integration(
                 result = (_tool_success(json.dumps(body, default=str)), result[1], result[2])
             return result
     except Exception as exc:
+        if not isinstance(exc, ConfigurationRecoveryError):
+            log_internal_failure(_LOGGER, "remove_integration", exc)
         message = str(exc) if isinstance(exc, ConfigurationRecoveryError) else "Configuration recovery failed; inspect Home Assistant before retrying."
         body = {"error": message, "recovery_id": rid, "status": "unknown" if rid else "not_applied", "retry_safe": False}
         return _tool_uncertain(body) if rid else _tool_error(json.dumps(body)), "invalid_request", "remove_integration"

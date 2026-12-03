@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Iterator
-from datetime import datetime
+from datetime import datetime, timedelta
+import re
 from types import SimpleNamespace
 from typing import Any, TYPE_CHECKING
 
@@ -15,10 +16,14 @@ from .policy_engine import (
     Permission, assist_expose_check, is_sensitive_key, resolve, scrub_attributes,
     template_blocklist_vars,
 )
-from .template_diagnostics import TemplateOutputLimitError
+from .template_diagnostics import TemplateOutputLimitError, TemplateOutputSurrogateError
 
 if TYPE_CHECKING:
     from .access_key_store import AccessKeyRecord
+
+# Any surrogate code point in rendered text: UTF-8 cannot encode it, and Home Assistant's
+# timestamp parser ends the process on one, so it never leaves the worker as output.
+_SURROGATE = re.compile("[\ud800-\udfff]")
 
 
 def iter_permitted_states(
@@ -205,6 +210,55 @@ class FilteredStates:
         return _DomainFilteredStates(entities)
 
 
+# Time helpers absent from the hass-less environment. These mirror HA's DateTimeExtension,
+# which offers each as a global and a filter; they touch only dt_util, never entities.
+def _today_at(time_str: str = "") -> datetime:
+    today = dt_util.start_of_local_day()
+    if not time_str:
+        return today
+    parsed = dt_util.parse_time(time_str)
+    if parsed is None:
+        raise ValueError(f"could not convert {type(time_str).__name__} to datetime: '{time_str}'")
+    return datetime.combine(today, parsed, today.tzinfo)
+
+
+def _localize(value: datetime) -> datetime:
+    return value if value.tzinfo else dt_util.as_local(value)
+
+
+def _relative_time(value: Any) -> Any:
+    if not isinstance(value, datetime):
+        return value
+    value = _localize(value)
+    return value if dt_util.now() < value else dt_util.get_age(value)
+
+
+def _time_since(value: Any, precision: int = 1) -> Any:
+    if not isinstance(value, datetime):
+        return value
+    value = _localize(value)
+    return value if dt_util.now() < value else dt_util.get_age(value, precision)
+
+
+def _time_until(value: Any, precision: int = 1) -> Any:
+    if not isinstance(value, datetime):
+        return value
+    value = _localize(value)
+    return value if dt_util.now() > value else dt_util.get_time_remaining(value, precision)
+
+
+def _timedelta_string(value: Any, precision: int = 1) -> Any:
+    return dt_util.timedelta_string(value, precision) if isinstance(value, timedelta) else value
+
+
+_TIME_HELPERS: dict[str, Any] = {
+    "today_at": _today_at, "relative_time": _relative_time, "time_since": _time_since,
+    "time_until": _time_until,
+}
+# Home Assistant offers timedelta_string only where its date utilities have it.
+if hasattr(dt_util, "timedelta_string"):
+    _TIME_HELPERS["timedelta_string"] = _timedelta_string
+
 _SAFE_TEMPLATE_ENV = None
 
 
@@ -217,7 +271,9 @@ def safe_template_env() -> Any:
     from homeassistant.helpers.template import TemplateEnvironment
     global _SAFE_TEMPLATE_ENV
     if _SAFE_TEMPLATE_ENV is None:
-        _SAFE_TEMPLATE_ENV = TemplateEnvironment(None)
+        env = TemplateEnvironment(None)
+        env.filters.update(_TIME_HELPERS)
+        _SAFE_TEMPLATE_ENV = env
     return _SAFE_TEMPLATE_ENV
 
 
@@ -238,9 +294,9 @@ def render_template_snapshot(template_str: str, permitted: dict, data: dict | No
         s = permitted.get(entity_id)
         return s.attributes.get(attr) if s is not None else None
 
-    def _is_state(entity_id: str, value: str) -> bool:
+    def _is_state(entity_id: str, value: str | list[str]) -> bool:
         s = permitted.get(entity_id)
-        return s is not None and s.state == value
+        return s is not None and (s.state == value or (isinstance(value, list) and s.state in value))
 
     def _is_state_attr(entity_id: str, attr: str, value) -> bool:
         s = permitted.get(entity_id)
@@ -249,38 +305,6 @@ def render_template_snapshot(template_str: str, permitted: dict, data: dict | No
     def _has_value(entity_id: str) -> bool:
         s = permitted.get(entity_id)
         return s is not None and s.state not in ("unknown", "unavailable")
-
-    # Time helpers absent from the hass-less environment. These mirror HA's
-    # DateTimeExtension implementations; they touch only dt_util, never entities.
-    def _today_at(time_str: str = "") -> datetime:
-        today = dt_util.start_of_local_day()
-        if not time_str:
-            return today
-        parsed = dt_util.parse_time(time_str)
-        if parsed is None:
-            raise ValueError(f"could not convert str to datetime: '{time_str}'")
-        return datetime.combine(today, parsed, today.tzinfo)
-
-    def _localize(value: datetime) -> datetime:
-        return value if value.tzinfo else dt_util.as_local(value)
-
-    def _relative_time(value: Any) -> Any:
-        if not isinstance(value, datetime):
-            return value
-        value = _localize(value)
-        return value if dt_util.now() < value else dt_util.get_age(value)
-
-    def _time_since(value: Any, precision: int = 1) -> Any:
-        if not isinstance(value, datetime):
-            return value
-        value = _localize(value)
-        return value if dt_util.now() < value else dt_util.get_age(value, precision)
-
-    def _time_until(value: Any, precision: int = 1) -> Any:
-        if not isinstance(value, datetime):
-            return value
-        value = _localize(value)
-        return value if dt_util.now() > value else dt_util.get_time_remaining(value, precision)
 
     variables = {
         **(data or {}),
@@ -291,10 +315,7 @@ def render_template_snapshot(template_str: str, permitted: dict, data: dict | No
         "has_value": _has_value,
         "now": dt_util.now,
         "utcnow": dt_util.utcnow,
-        "today_at": _today_at,
-        "relative_time": _relative_time,
-        "time_since": _time_since,
-        "time_until": _time_until,
+        **_TIME_HELPERS,
         # Defense in depth: these names do not exist in the hass-less environment,
         # but the enumeration helpers must return empty values rather than raise,
         # so keep the stubs as render variables.
@@ -309,4 +330,7 @@ def render_template_snapshot(template_str: str, permitted: dict, data: dict | No
         if size > MAX_TEMPLATE_OUTPUT:
             raise TemplateOutputLimitError("Template output exceeded maximum size.")
         chunks.append(chunk)
-    return "".join(chunks).strip()
+    text = "".join(chunks).strip()
+    if _SURROGATE.search(text):
+        raise TemplateOutputSurrogateError("Template output contains a surrogate code point.")
+    return text

@@ -17,7 +17,7 @@ from custom_components.phoenix_mcp.const import DELETE_ENTITY_MAX_BATCH
 from custom_components.phoenix_mcp.health import manager as manager_module
 from custom_components.phoenix_mcp.health.fixes import HEALTH_TOOLS, health_call_refusal, matching_bindings
 from custom_components.phoenix_mcp.health.manager import HealthGrantError, HealthManager
-from custom_components.phoenix_mcp.health.scan import build_scope
+from custom_components.phoenix_mcp.health.scan import SectionCheck, build_scope
 from custom_components.phoenix_mcp.health.store import HealthStore
 
 
@@ -71,11 +71,12 @@ async def test_a_batch_is_checked_again_once_per_section():
     store = HealthStore()
     store.scans = [{"findings": [_left_over("hf_a", "sensor.old_a"), _left_over("hf_b", "sensor.old_b"),
                                  {"ref": "hf_room", "section": "tidy"}]}]
-    owner = SimpleNamespace(store=store, hass=object(), data=object(), live_grants=lambda: [object()],
-                            killed=False, _still_live=lambda _grant: True)
-    sections = AsyncMock(side_effect=lambda _hass, _data, _grant, section: {"hf_b"} if section == "devices" else set())
+    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda _user: object(),
+                            killed=False, _still_live=lambda _grant: True, _rescope=AsyncMock())
+    sections = AsyncMock(side_effect=lambda _hass, _data, _grant, section: SectionCheck(
+        frozenset({"hf_b"} if section == "devices" else ()), True))
     with patch.object(manager_module, "check_section", sections):
-        statuses = await HealthManager.async_check_many(owner, ["hf_a", "hf_b", "hf_room", "hf_a"])
+        statuses = await HealthManager.async_check_many(owner, ["hf_a", "hf_b", "hf_room", "hf_a"], "admin")
     assert statuses == {"hf_a": "fixed", "hf_b": "remains", "hf_room": "fixed"}
     assert sorted(call.args[3] for call in sections.await_args_list) == ["devices", "tidy"]
     assert [f.get("status") for f in store.scans[0]["findings"]] == ["fixed", "remains", "fixed"]

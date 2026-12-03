@@ -21,13 +21,13 @@ from ..agent_turn import UNTRUSTED_TOOL_DATA, _headless_call_seconds, _run_headl
 from ..const import HEALTH_CLIENT_IP
 from ..llm.accounts import _get_secret_store
 from ..llm.factory import build_provider
+from .findings import SEVERITY_ORDER
 from .model import review_turn, stop_on_failure
 from .store import SECURITY_SECTIONS
 from .language import write_in
 from .triage import _json_object, _reason, effective
 
 _EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
-_SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 MAX_SUMMARY_FINDINGS = 40
 # Characters of the request beyond which the summary is skipped whole, never cut off.
 MAX_SUMMARY_CHARS = 16000
@@ -79,7 +79,7 @@ def _ranked(scan: dict[str, Any], verdicts: dict[str, Any] | None) -> tuple[list
             probably_fine += 1
             continue
         judged.append({**item, "severity": severity, "verdict": verdict})
-    return sorted(judged, key=lambda item: _SEVERITY_ORDER.get(str(item.get("severity")), 3)), probably_fine
+    return sorted(judged, key=lambda item: SEVERITY_ORDER.get(str(item.get("severity")), 3)), probably_fine
 
 
 def summary_payload(scan: dict[str, Any], verdicts: dict[str, Any] | None = None) -> dict[str, Any]:

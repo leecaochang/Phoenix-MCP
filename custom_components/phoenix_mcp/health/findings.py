@@ -9,21 +9,14 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 import json
+from types import MappingProxyType
 from typing import Any
 
 from ..helpers import keyed_hash
 
 SEVERITIES = ("high", "medium", "low")
-# Why a finding has no fix in Phoenix. Codes, so a later fix kind can claim exactly its rows.
-MANUAL_REASONS = frozenset({
-    "device_visit", "replace_battery", "charge_battery", "charge_or_replace_battery", "yaml_edit", "sign_in", "remove_in_ha", "free_space",
-    "open_in_ha", "battery_too_low_for_firmware", "no_fix", "check_backups", "zigbee2mqtt_setting",
-    "check_zigbee2mqtt", "backup_set_up", "backup_turn_on", "backup_check_schedule", "backup_see_failure",
-    "backup_location_offline", "backup_store_elsewhere", "delete_crash_log",
-    "screen_own_user", "mqtt_own_user", "move_www_files", "move_unused_www_files",
-    "check_for_alarm", "check_for_smoke", "check_for_gas", "check_tamper", "clear_jam", "check_alarm_panel", "turn_off_siren", "clear_device_error",
-    "check_reported_parts",
-})
+# Most severe first: sorting by this puts high before medium before low.
+SEVERITY_ORDER = MappingProxyType({severity: rank for rank, severity in enumerate(SEVERITIES)})
 # Counts that grow by themselves are not a change "ignore until it changes" wakes for: how long a
 # problem has lasted, and the files an integration keeps adding to a www folder.
 _AGE_PARAMS = frozenset({"hours", "days", "file_count"})

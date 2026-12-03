@@ -268,8 +268,11 @@ async def test_unload_flushes_usage_and_audit_added_during_platform_unload(hass,
 
 
 async def test_failed_platform_unload_persists_audit_and_keeps_runtime_available(hass, hass_storage, enable_custom_integrations, monkeypatch):
-    """A refused platform unload still persists the audit log and leaves the runtime available."""
+    """A refused platform unload still persists the audit log and leaves the runtime available,
+    Health included: a live grant keeps the timer that ends it."""
     entry, data = await _setup_runtime(hass)
+    admin = await hass.auth.async_create_user("Admin", group_ids=["system-admin"])
+    grant = await data.health.async_start(admin.id)
     data.audit.record(request_id='failed-unload-row', access_key_id='fixture', access_key_name='fixture',
                       method='get_state', resource='fixture', outcome='allowed', client_ip='',
                       settings=data.store.get_settings())
@@ -284,6 +287,7 @@ async def test_failed_platform_unload_persists_audit_and_keeps_runtime_available
         assert hass.data[DOMAIN] is data and data.ready and not data.shutting_down
         assert any(row['request_id'] == 'failed-unload-row'
                    for row in hass_storage['phoenix_mcp_audit']['data']['entries'])
+        assert data.health.live_grants() == [grant] and grant.id in data.health._timers
     finally:
         monkeypatch.setattr(hass.config_entries, 'async_unload_platforms', original)
         # Reset the synthetic failure after restoring the real platform owner.
@@ -401,6 +405,101 @@ async def test_removal_records_each_cancelled_approval_in_the_audit_log(hass, en
     (row,) = [e for e in state.audit.query(limit=50) if e.method == "approval/cancelled"]
     assert (row.request_id, row.access_key_id) == ("rid-removal", access_key.id)
     assert '"integration_removed"' in row.payload
+
+
+async def test_removal_cancels_requests_a_health_grant_or_recovery_queued(
+        hass, enable_custom_integrations, hass_admin_user):
+    """Every unclaimed approval goes with the entry, not only those an access key queued."""
+    from custom_components.phoenix_mcp import _DURABLE_STATE_KEY
+    from custom_components.phoenix_mcp.approvals import STATUS_CANCELLED, async_create_pending_approval, get_approval
+    from custom_components.phoenix_mcp.const import CONFIG_RECOVERY_APPROVAL_ACCESS_KEY
+    from custom_components.phoenix_mcp.health.fixes import FixBinding, HealthScope
+
+    entry, data = await _setup_runtime(hass)
+    await data.store.async_patch_settings(health_enabled=True)
+    grant = await data.health.async_start(hass_admin_user.id)
+    await data.health.async_set_scope(grant, HealthScope(
+        prohibited=frozenset(), write_entities=frozenset(), write_devices=frozenset(), write_entries=frozenset(),
+        orphan_statistics=frozenset(), restart_pending=True,
+        bindings=(FixBinding("restart", "restart", "restart_ha", "homeassistant"),),
+    ))
+    async with data.store.async_lock:
+        queued = [await async_create_pending_approval(
+            data.store, access_key_id=key_id, access_key_name=name, tool_name="restart_ha",
+            cap_name="cap_restart", args={}, diff={}, request_id=f"rid-{name}",
+        ) for key_id, name in ((grant.id, grant.name), (CONFIG_RECOVERY_APPROVAL_ACCESS_KEY, "recovery"))]
+    state = hass.data[_DURABLE_STATE_KEY]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    for approval in queued:
+        stored = get_approval(state.store, approval.id)
+        assert (stored.status, stored.closure_reason) == (STATUS_CANCELLED, "integration_removed")
+    rows = {e.access_key_id for e in state.audit.query(limit=50) if e.method == "approval/cancelled"}
+    assert rows == {grant.id, CONFIG_RECOVERY_APPROVAL_ACCESS_KEY}
+    assert state.store.list_internal_keys() == []
+
+
+async def test_removal_of_an_entry_never_set_up_here_clears_health_and_queued_requests(
+        hass, hass_storage, enable_custom_integrations):
+    """A restart leaves no state in memory; removal still deletes the Health record and closes
+    the requests on disk, writing each closure to the audit log."""
+    from custom_components.phoenix_mcp import _DURABLE_STATE_KEY
+    from custom_components.phoenix_mcp.approvals import async_create_pending_approval
+    from custom_components.phoenix_mcp.const import AUDIT_STORAGE_KEY, HEALTH_STORAGE_KEY, STORAGE_KEY
+
+    entry, data = await _setup_runtime(hass)
+    async with data.health_store.lock:
+        data.health_store.signin_places = {"user-1": {"203.0.113.9": "2026-12-03T00:00:00+00:00"}}
+        data.health_store.grants = [{"id": "health_x", "access_key_hash": "h", "created_by": "user-1",
+                                     "created_at": "2026-12-03T00:00:00+00:00",
+                                     "consented_at": "2026-12-03T00:00:00+00:00",
+                                     "expires_at": "2026-12-03T01:00:00+00:00"}]
+        await data.health_store.async_save()
+    async with data.store.async_lock:
+        await async_create_pending_approval(
+            data.store, access_key_id="health_x", access_key_name="Health checkup", tool_name="restart_ha",
+            cap_name="cap_restart", args={}, diff={}, request_id="rid-earlier-process",
+        )
+    assert "203.0.113.9" in str(hass_storage[HEALTH_STORAGE_KEY]["data"])
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    hass.data.pop(_DURABLE_STATE_KEY)
+    assert entry.state is ConfigEntryState.NOT_LOADED
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert HEALTH_STORAGE_KEY not in hass_storage
+    (row,) = [row for row in hass_storage[STORAGE_KEY]["data"]["pending_approvals"]
+              if row["request_id"] == "rid-earlier-process"]
+    assert (row["status"], row["closure_reason"]) == ("cancelled", "integration_removed")
+    assert "rid-earlier-process" in str(hass_storage[AUDIT_STORAGE_KEY]["data"])
+
+
+async def test_rate_limit_notices_go_with_their_key_and_the_entry(hass, enable_custom_integrations):
+    from homeassistant.components import persistent_notification
+
+    from custom_components.phoenix_mcp.access_key_revoke import async_revoke_access_key
+    from custom_components.phoenix_mcp.helpers import fire_rate_limit_events
+
+    assert await async_setup_component(hass, "persistent_notification", {})
+    entry, data = await _setup_runtime(hass)
+    revoked, _ = await data.store.async_create_access_key("revoked", "admin")
+    kept, _ = await data.store.async_create_access_key("kept", "admin")
+    async with data.settings_update_lock, data.store.async_lock:
+        await data.store.async_patch_settings(notify_on_rate_limit=True)
+    for key in (revoked, kept):
+        fire_rate_limit_events(hass, data, key)
+    await hass.async_block_till_done()
+
+    def shown() -> set[str]:
+        return {n for n in persistent_notification._async_get_or_create_notifications(hass)
+                if n.startswith("phoenix_mcp_rate_limit_")}
+
+    assert shown() == {f"phoenix_mcp_rate_limit_{revoked.id}", f"phoenix_mcp_rate_limit_{kept.id}"}
+    await async_revoke_access_key(hass, data, revoked.id, revoked_by="admin")
+    assert shown() == {f"phoenix_mcp_rate_limit_{kept.id}"}
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert shown() == set()
 
 
 async def test_sweep_records_an_expired_approval_in_the_audit_log(hass, enable_custom_integrations):
@@ -869,3 +968,110 @@ async def test_an_inject_sync_finishing_after_unload_registers_nothing(
     gate.set()
     await task
     assert [url for url in hass.data[DATA_EXTRA_MODULE_URL].urls if marker in url] == []
+
+
+async def test_a_health_fix_approved_right_after_health_is_turned_off_never_runs(
+        hass, enable_custom_integrations, hass_client, hass_admin_user):
+    """Turning Health off ends its grants in the background; an approval or a Health chat turn that
+    arrives first is refused at once, and the approval is closed."""
+    from unittest.mock import AsyncMock, patch
+
+    from custom_components.phoenix_mcp.agent_turn import _current_dispatch_access_key
+    from custom_components.phoenix_mcp.approvals import (
+        REASON_HEALTH_DISABLED, STATUS_CANCELLED, async_create_pending_approval, get_approval,
+    )
+    from custom_components.phoenix_mcp.health.scope import FixBinding, HealthScope
+
+    entry, data = await _setup_runtime(hass)
+    client = await hass_client()
+    try:
+        grant = await data.health.async_start(hass_admin_user.id)
+        await data.health.async_set_scope(grant, HealthScope(
+            bindings=(FixBinding("restart", "restart", "restart_ha", "homeassistant"),), restart_pending=True))
+        async with data.store.async_lock:
+            approval = await async_create_pending_approval(
+                data.store, access_key_id=grant.id, access_key_name=grant.name, tool_name="restart_ha",
+                cap_name="cap_restart", args={}, diff={}, request_id="req-health-1")
+        executor = AsyncMock(return_value=({"content": [{"type": "text", "text": "{}"}]}, "allowed", "x"))
+        # Holds the window open: the background end of the grants has not run yet.
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor), \
+                patch("homeassistant.components.persistent_notification.async_dismiss"), \
+                patch.object(data.health, "async_disable", AsyncMock()):
+            assert (await client.patch("/api/phoenix-mcp/admin/settings", json={"health_enabled": False})).status == 200
+            approved = await client.post(f"/api/phoenix-mcp/admin/approvals/{approval.id}/approve", json={})
+            chat = await client.post("/api/phoenix-mcp/agentcli/chat", json={"access_key_id": grant.id, "messages": []})
+            # The grant is still in memory until the background task runs; no tool dispatch may use it.
+            in_window = _current_dispatch_access_key(data, grant.id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert approved.status == 409 and (await approved.json())["message_key"] == "adminError.healthDisabled"
+        assert chat.status == 409 and in_window is None
+        executor.assert_not_awaited()
+        stored = get_approval(data.store, approval.id)
+        assert stored.status == STATUS_CANCELLED and stored.closure_reason == REASON_HEALTH_DISABLED
+    finally:
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_core_wipe_during_a_health_scan_leaves_the_health_record_clean(
+        hass, enable_custom_integrations, hass_client, hass_admin_user):
+    """The stopped scan finishes after the wipe and writes no failure back into the wiped record."""
+    from unittest.mock import patch
+
+    entry, data = await _setup_runtime(hass)
+    client = await hass_client()
+    try:
+        started, release = asyncio.Event(), asyncio.Event()
+
+        async def slow_scan(*_args, **_kwargs):
+            started.set()
+            await release.wait()
+            return {"cancelled": False, "findings": []}
+
+        with patch("custom_components.phoenix_mcp.health.manager.run_scan", side_effect=slow_scan):
+            await data.health.async_start(hass_admin_user.id)
+            await data.health.async_scan(hass_admin_user.id)
+            await started.wait()
+            response = await client.delete("/api/phoenix-mcp/admin/wipe", json={"confirm": "WIPE"})
+            assert response.status in (200, 204)
+            await hass.async_block_till_done(wait_background_tasks=True)
+        assert data.health_store.failure is None and data.health_store.scans == []
+    finally:
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_an_admin_request_that_spans_an_unload_answers_503(
+        hass, enable_custom_integrations, hass_client, hass_admin_user, monkeypatch):
+    """The handler reads the runtime after awaiting the body; by then it is gone."""
+    from custom_components.phoenix_mcp.admin import health as admin_health
+
+    entry, _ = await _setup_runtime(hass)
+    client = await hass_client()
+
+    async def body_after_unload(_request, _rid):
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        return {}
+
+    monkeypatch.setattr(admin_health, "_read_body", body_after_unload)
+    response = await client.put("/api/phoenix-mcp/admin/health/settings", json={})
+    assert response.status == 503
+    assert (await response.json())["message_key"] == "adminError.setupIncomplete"
+
+
+async def test_a_home_assistant_stop_logs_no_error_and_keeps_the_last_audit_row(
+        hass, hass_storage, enable_custom_integrations, caplog):
+    """The audit log is saved once at the final write, with a row added while Home Assistant stops."""
+    from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+
+    _, data = await _setup_runtime(hass)
+
+    async def late_row(_event):
+        data.audit.record(request_id="row-at-stop", access_key_id="fixture", access_key_name="fixture",
+                          method="get_state", resource="fixture", outcome="allowed", client_ip="",
+                          settings=data.store.get_settings())
+
+    hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, late_row)
+    caplog.clear()
+    await hass.async_stop()
+    errors = [record.getMessage()[:160] for record in caplog.records if record.levelno >= logging.ERROR]
+    assert not errors, errors
+    assert any(row["request_id"] == "row-at-stop" for row in hass_storage["phoenix_mcp_audit"]["data"]["entries"])

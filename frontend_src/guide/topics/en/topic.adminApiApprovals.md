@@ -113,13 +113,14 @@ The response is `200` with the updated record:
 | 404 | `not_found` | `adminError.approvalCredentialEnded` | The key was rotated after the request arrived, or the OAuth sign-in that asked has ended. Phoenix closes the approval as `cancelled`, reason `access_key_rotated` or `oauth_sign_in_ended`. |
 | 403 | `forbidden` | `adminError.approvalCapabilityDenied` | The capability is now set to {{label:caps.modeDeny}} for this key. Phoenix closes the approval as `failed`, reason `capability_denied`. |
 | 503 | `service_unavailable` | `adminError.killSwitchEngaged` | The kill switch is on. Phoenix closes the approval as `cancelled`, reason `kill_switch`. |
+| 409 | `conflict` | `adminError.healthDisabled` | The request is a Health fix and {{label:settings.healthEnableLabel}} is off. Phoenix closes the approval as `cancelled`, reason `health_disabled`. Nothing ran. |
 | 503 | `service_unavailable` | `adminError.approvalRecordFailed` | Phoenix couldn't save the execution marker. Nothing ran and the approval is still pending. |
 | 400 | `invalid_request` | `adminError.approvalExecutorMissing` | Phoenix has no way to run this tool. Nothing ran. |
 | 500 | `internal_error` | `adminError.approvalExecutionUncertain` | The run raised an error. Phoenix closes the approval as `failed`, reason `execution_interrupted`, and you can't approve it again. |
 | 500 | `internal_error` | `adminError.approvalOutcomeNotSaved` | The action finished, but Phoenix couldn't save its result. You can't approve it again, and Phoenix later closes it as `failed`, reason `execution_interrupted`. Its `approval/executed` or `approval/failed` entry in the audit log, with `finalization: "not_saved"`, says what happened. |
 | 409 | `conflict` | `adminError.approvalAlreadyResolved` | The run finished, but the approval had already ended with another status. |
 
-Five of those errors sound temporary but close the approval for good: `approvalAccessKeyInactive`, `approvalHealthEnding`, `approvalCredentialEnded`, `approvalCapabilityDenied`, and `killSwitchEngaged`. Fixing the condition afterward doesn't bring it back.
+These six errors close the approval for good, even if the cause looks temporary: `approvalAccessKeyInactive`, `approvalHealthEnding`, `approvalCredentialEnded`, `approvalCapabilityDenied`, `killSwitchEngaged`, and `healthDisabled`. Fixing the cause afterward doesn't reopen the approval.
 
 ### Approve several {#batch-approve}
 

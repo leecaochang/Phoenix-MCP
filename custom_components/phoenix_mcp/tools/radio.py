@@ -26,7 +26,7 @@ from homeassistant.core import HomeAssistant
 from ..const import (
     CAP_CONFIRM, CAP_DENY, MATTER_INTERVIEW_TIMEOUT_SECONDS, MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS, MESA_MODE_OFF,
     PROXY_TIMEOUT_SECONDS, Z2M_BASE_TOPIC, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS, ZWAVE_INTERVIEW_TIMEOUT_SECONDS,
-    ZWAVE_ROUTES_TIMEOUT_SECONDS,
+    ZWAVE_NEIGHBORS_TIMEOUT_SECONDS, ZWAVE_ROUTES_TIMEOUT_SECONDS,
 )
 from ..data import PhoenixData
 from ..device_semantics import device_entry_value, device_registry_snapshot
@@ -53,12 +53,13 @@ from ..policy_engine import (
     Permission,
     device_cascade_entity_ids,
     device_config_entry_ids,
+    full_pass_through,
     device_registry_entries,
     resolve,
     resolve_device_registry_access,
     resolve_device_registry_write,
 )
-from ..proxy_diagnostics import bluetooth_network, full_pass_through, serial_inventory
+from ..proxy_diagnostics import bluetooth_network, serial_inventory
 from ..access_key_store import AccessKeyRecord
 from ..service_targets import CallReach, visible_reach_warnings
 from .. import matter_radio, zwave_radio
@@ -2113,6 +2114,16 @@ async def _tool_enable_zigbee_availability(
     return await _execute_enable_zigbee_availability(args, access_key, hass, data)
 
 
+def _z2m_unanswered(resource: str, change: str) -> tuple[dict, str, str]:
+    """A Zigbee2MQTT change request that got no answer in time: it may still apply, so never a plain failure."""
+    return _tool_uncertain({
+        "status": "unknown", "retry_safe": False,
+        "message": (f"Zigbee2MQTT did not answer the {change} request in time; it may still apply it, "
+                    "for example when a sleeping device wakes. Read the device with get_radio_device "
+                    "before retrying."),
+    }), "invalid_request", resource
+
+
 @write_boundary
 async def _execute_enable_zigbee_availability(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData
@@ -2128,6 +2139,17 @@ async def _execute_enable_zigbee_availability(
     except RadioError as exc:
         _LOGGER.error("enable_zigbee_availability failed: %s", _scrub_log_text(str(exc)))
         return _tool_error(str(exc)), "invalid_request", "zigbee:z2m"
+    except TimeoutError as exc:
+        answered = isinstance(exc, radio_backend.Z2MRequestUnanswered) and exc.path == "restart"
+        return _tool_uncertain({
+            "status": "unknown", "retry_safe": False, "setting_answered": answered,
+            "message": (
+                "Zigbee2MQTT took the setting but did not answer the restart request in time, so it "
+                "may be restarting now. Check that it is back online and has offline reporting on "
+                "before retrying, so it does not restart twice." if answered else
+                "Zigbee2MQTT did not answer the request to turn on offline reporting in time, so it "
+                "may still apply it and restart. Check its availability setting before retrying."),
+        }), "invalid_request", "zigbee:z2m"
     body = {"success": result["enabled"] is True, **result}
     if result["enabled"] is not True:
         body["message"] = ("Zigbee2MQTT took the setting, but it did not report offline reporting on "
@@ -2648,7 +2670,7 @@ async def _tool_get_radio_device(
                 raw,
                 accessible_entity_ids=accessible,
                 visible_ieee_map=radio_backend.visible_zigbee_device_map(hass, accessible),
-                pass_through=access_key.pass_through,
+                pass_through=full_pass_through(access_key, hass),
             )
             projected["radio_configuration"] = {
                 "status": "managed_by_zha",
@@ -3264,6 +3286,8 @@ async def _execute_set_zigbee_binding(
             )
     except (RadioError, radio_backend.Z2MRadioConfigurationError) as exc:
         return _tool_error(str(exc)), "invalid_request", change.source.device.id
+    except TimeoutError:
+        return _z2m_unanswered(change.source.device.id, "binding")
 
     source_label = (
         change.source.device.name_by_user
@@ -3418,6 +3442,8 @@ async def _apply_zigbee_reporting(
         )
     except (RadioError, radio_backend.Z2MRadioConfigurationError) as exc:
         return _tool_error(str(exc)), "invalid_request", change.device.id
+    except TimeoutError:
+        return _z2m_unanswered(change.device.id, "reporting")
     label = change.device.name_by_user or change.device.name or change.device.id
     snapshot_base = {
         "snapshot_type": "zigbee_reporting",
@@ -4232,8 +4258,13 @@ async def _execute_scan_zwave(
     try:
         neighbors = await zwave_radio.async_neighbors(hass, entry_id)
     except zwave_radio.NeighborsUnsupported:
-        return (_tool_error("This Home Assistant cannot read Z-Wave neighbours; it needs Home Assistant 2026.11 "
+        return (_tool_error("This Home Assistant cannot read Z-Wave neighbours; it needs Home Assistant 2026.10 "
                             "or newer."), "invalid_request", "zwave")
+    except zwave_radio.StillRunning:
+        return (_tool_error(f"The Z-Wave neighbour read did not finish within {round(ZWAVE_NEIGHBORS_TIMEOUT_SECONDS)} "
+                            "seconds; Home Assistant goes on reading with the radio off until it does. Do not retry "
+                            "at once: a second read waits for this one and turns the radio off again."),
+                "invalid_request", "zwave")
     except zwave_radio.ZwaveReadError as exc:
         _LOGGER.error("Z-Wave neighbour read failed: %s", _scrub_log_text(str(exc)))
         return _tool_error("The Z-Wave neighbours could not be read."), "invalid_request", "zwave"

@@ -49,6 +49,21 @@ async def test_an_update_review_offers_only_a_plain_release_link(hass: HomeAssis
     assert row.get("url") == (release_url if shown else None)
 
 
+@pytest.mark.parametrize(("href", "notes"), [
+    ("https://example.com/2.0", "[Release Notes](https://example.com/2.0)"),
+    ("https://github.com@evil.example/phish", "Release Notes"),
+    ("https://evil.example\\@github.com/", "Release Notes"),
+    ("https://%65vil.example/", "Release Notes"),
+    ("https://github.com&#64;evil.example/", "Release Notes"),
+])
+async def test_a_link_in_html_release_notes_becomes_a_link_only_when_plain(hass: HomeAssistant, href, notes):
+    """A link Phoenix makes from an HTML anchor in the notes passes the same check as the release link;
+    a refused one keeps its words and loses its address."""
+    hass.states.async_set("update.addon", "on", {"release_summary": f'<a href="{href}">Release Notes</a>'})
+    [row] = await update_reviews(hass, ["update.addon"])
+    assert row["notes"] == notes
+
+
 @pytest.mark.parametrize("configured", ["homeassistant://\\evil.example", "homeassistant:////evil.example"])
 async def test_home_assistant_refuses_an_app_page_that_would_name_another_site(hass: HomeAssistant, configured):
     """The app page link is built from a device's configuration URL, so Core's refusal is what

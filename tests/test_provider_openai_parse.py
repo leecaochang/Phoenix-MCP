@@ -673,6 +673,24 @@ async def test_a_failing_finish_reason_outranks_a_complete_tool_call(rejected, f
     rejected.assert_not_called()
 
 
+@pytest.mark.parametrize("finish, code", [
+    ("sensitive", "provider_blocked"),
+    ("model_context_window_exceeded", "provider_context_limit"),
+    ("error", "provider_transient"),
+])
+@pytest.mark.parametrize("later", ["tool_calls", "stop"])
+@pytest.mark.asyncio
+async def test_a_later_chunk_cannot_clear_an_earlier_failing_finish_reason(rejected, finish, code, later):
+    events = await _events(
+        _provider(),
+        _frame({"tool_calls": [_tool(arguments="{}")]}, finish=finish),
+        _frame({}, finish=later),
+        "data: [DONE]",
+    )
+    assert _failure(events)[0] == code
+    assert EV_TOOL not in _types(events) and EV_DONE not in _types(events)
+
+
 @pytest.mark.asyncio
 async def test_a_failing_finish_reason_drops_the_held_back_tail():
     events = await _events(_provider(), _frame({"content": "hi"}, finish="error"))
@@ -751,6 +769,13 @@ async def test_duplicate_call_ids_run_nothing_and_are_recorded(rejected):
     assert [call.args for call in rejected.call_args_list] == [("dup", "t", {"n": 1}), ("dup", "u", {"n": 2})]
     for call in rejected.call_args_list:
         assert call.kwargs == {"reason": "The response contains duplicate tool call IDs.", "finish_reason": "tool_calls"}
+
+
+@pytest.mark.asyncio
+async def test_duplicate_call_ids_with_unparseable_arguments_end_the_turn_not_handed_back(rejected):
+    fragments = [_tool(0, "dup", "t", '{"n": 1}'), _tool(1, "dup", "u", '{"n": ')]
+    events = await _events(_provider(), _frame({"tool_calls": fragments}, finish="tool_calls"))
+    assert _types(events) == [EV_ERROR] and _failure(events) == ("bad_tool_call", True)
 
 
 @pytest.mark.asyncio

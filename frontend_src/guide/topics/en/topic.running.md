@@ -88,7 +88,7 @@ Related: [How an Approval Works](guide:topic.approvalLifecycle), [Safety copies]
 
 Phoenix can show Home Assistant notifications, which an automation can also dismiss:
 
-- [{{label:settings.notifyRateLimitLabel}}](guide:window.settingsLogs#notify-rate-limit) uses the ID `phoenix_mcp_rate_limit_` followed by the key's ID.
+- [{{label:settings.notifyRateLimitLabel}}](guide:window.settingsLogs#notify-rate-limit) uses the ID `phoenix_mcp_rate_limit_` followed by the key's ID. Phoenix dismisses it when the key is revoked or expires.
 - [{{label:settings.notifyApprovalLabel}}](guide:window.settingsLogs#notify-approval) uses the ID `phoenix_mcp_approval_` followed by the approval's ID. Phoenix dismisses it when the request is resolved.
 
 ## Where Phoenix keeps its data {#storage}

@@ -3,14 +3,23 @@
 from __future__ import annotations
 
 import dataclasses
+import logging
 from typing import Any
 
 from homeassistant.core import Context, HomeAssistant
 from .voice_context import voice_origin_current
 
+_LOGGER = logging.getLogger(__name__)
+
 
 class RecognitionUnavailable(Exception):
     """The installed HA agent does not expose the required recognition API."""
+
+
+def _unavailable(reason: str) -> RecognitionUnavailable:
+    """The exception for one failed check, named in the debug log so a fallback can be traced."""
+    _LOGGER.debug("Sentence recognition unavailable: %s", reason)
+    return RecognitionUnavailable(reason)
 
 
 class SentenceTriggerMatch(Exception):
@@ -27,7 +36,7 @@ async def async_recognize(
     fuzzy recognition for a routing caller that requested strict recognition.
     """
     if "conversation" not in hass.config.components:
-        raise RecognitionUnavailable
+        raise _unavailable("conversation is not loaded")
     # Local: optional component, imported only when this path runs.
     from homeassistant.components.conversation.agent_manager import async_get_agent
     from homeassistant.components.conversation.const import HOME_ASSISTANT_AGENT
@@ -43,13 +52,13 @@ async def async_recognize(
     if not readings:
         recognize = getattr(agent, "async_recognize_intent", None)
     if not callable(recognize):
-        raise RecognitionUnavailable
+        raise _unavailable("the default agent is missing or has no recognition method")
     if strict:
         code = getattr(recognize, "__code__", None)
         if code is None or "strict_intents_only" not in code.co_varnames[
             :code.co_argcount + code.co_kwonlyargcount
         ]:
-            raise RecognitionUnavailable
+            raise _unavailable("strict recognition is not supported")
 
     wanted = {
         "text": sentence, "context": Context(), "conversation_id": None,
@@ -58,7 +67,7 @@ async def async_recognize(
     }
     if voice_origin is not None:
         if not voice_origin_current(hass, voice_origin):
-            raise RecognitionUnavailable
+            raise _unavailable("the voice device is no longer current")
         wanted.update(device_id=voice_origin['device_id'], satellite_id=voice_origin['satellite_id'])
     declared = {field.name for field in dataclasses.fields(ConversationInput)}
     input_type: Any = ConversationInput
@@ -66,7 +75,7 @@ async def async_recognize(
     if strict:
         trigger = getattr(agent, "async_recognize_sentence_trigger", None)
         if not callable(trigger):
-            raise RecognitionUnavailable
+            raise _unavailable("sentence trigger matching is not supported")
         # This HA API only matches. Never call async_handle_sentence_triggers.
         if await trigger(user_input) is not None:
             raise SentenceTriggerMatch

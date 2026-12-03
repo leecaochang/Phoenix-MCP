@@ -44,12 +44,16 @@ jobs:
       fail-fast: false
       matrix:
         # The releases between the floor and the pinned stack where Phoenix's
-        # compatibility branches change behaviour.
+        # compatibility branches change behaviour. pytest-homeassistant-custom-component
+        # ends at 0.13.375 (2026.10.4); later releases use pytest-homeassistant, whose
+        # bluetooth extra brings aiohasupervisor for the Matter, Z-Wave and Supervisor tests.
         include:
           - home-assistant: "2026.9.4"
-            test-package: "0.13.367"
+            test-stack: "pytest-homeassistant-custom-component==0.13.367"
           - home-assistant: "2026.10.4"
-            test-package: "0.13.375"
+            test-stack: "pytest-homeassistant-custom-component==0.13.375"
+          - home-assistant: "2026.11.3"
+            test-stack: "pytest-homeassistant[bluetooth,radio-frequency]==2026.11.3"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,7 +65,7 @@ jobs:
       - name: Install the compiler required by HA audio dependencies
         run: sudo apt-get update && sudo apt-get install -y build-essential
       - name: Install the matched test stack
-        run: python -m pip install "pytest-homeassistant-custom-component==${{ matrix.test-package }}" pytest-timeout
+        run: python -m pip install "${{ matrix.test-stack }}" pytest-timeout
       - name: Install integration and component requirements with HA constraints
         run: python tests/ha_floor_dependencies.py
       - name: Run pytest

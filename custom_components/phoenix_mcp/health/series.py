@@ -115,8 +115,9 @@ def plausible_limits(device_class: Any, unit: Any) -> dict[str, float] | None:
     return out or None
 
 
-def offline_spells(states: list[State], now: datetime, start: datetime) -> list[dict[str, Any]]:
-    """Each spell the entity was unavailable, from going unavailable to its next real state, or now."""
+def offline_spells(states: list[State], start: datetime) -> list[dict[str, Any]]:
+    """Each spell the entity was unavailable, from going unavailable to its next real state; a spell
+    still open has ``end`` None."""
     spells: list[dict[str, Any]] = []
     began: datetime | None = None
     for state in states:
@@ -171,7 +172,7 @@ async def finding_series(hass: HomeAssistant, finding: dict[str, Any], now: date
     start = now - timedelta(days=days)
     states = await instance.async_add_executor_job(_history, hass, entity_id, start, now)
     if kind == "availability":
-        spells = offline_spells(states, now, start)
+        spells = offline_spells(states, start)
         counted = counted_spells(states, finding)
         for spell in spells:
             if spell["end"] is not None and (datetime.fromisoformat(spell["start"]), datetime.fromisoformat(spell["end"])) in counted:

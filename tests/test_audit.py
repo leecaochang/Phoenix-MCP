@@ -831,6 +831,17 @@ async def test_saved_payloads_with_device_codes_are_scrubbed_at_load_and_saved(h
     assert "4321" not in str(on_disk) and "8765" not in str(on_disk)
 
 
+@pytest.mark.parametrize("saved", [["corrupt-list-root"], "corrupt", {"version": 1, "entries": None},
+                                   {"version": 1, "entries": {"a": 1}}, {"version": 1, "entries": ["ab", 7]}])
+async def test_a_file_of_the_wrong_shape_loads_empty_instead_of_stopping_setup(hass, saved):
+    from homeassistant.helpers.storage import Store
+
+    await Store(hass, 1, "phoenix_test_shape_audit").async_save(saved)
+    loaded = AuditLog(store=Store(hass, 1, "phoenix_test_shape_audit"), maxlen=100)
+    await loaded.async_load()
+    assert loaded.query(limit=10) == []
+
+
 async def test_restore_origin_survives_persistence_without_relaxing_payload_scrubbing(hass):
     from homeassistant.helpers.storage import Store
 

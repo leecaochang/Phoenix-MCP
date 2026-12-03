@@ -23,7 +23,7 @@ from ..const import (
     CALENDAR_RESULT_MAX_BYTES, SEARCH_ENTITIES_MAX_LIMIT,
 )
 from ..data import PhoenixData
-from ..durable_storage import DurableStore
+from ..durable_storage import DurableStore, save_through_cancellation
 from ..helpers import content_hash, parse_time_param as _parse_time_param
 from ..catalog_text import diff_summary_fields
 from ..capability import effective_cap
@@ -103,10 +103,11 @@ class CalendarWriteJournal:
         return self.records
 
     async def save(self) -> None:
-        """Persist snapshots before acknowledging a transition."""
+        """Persist snapshots before acknowledging a transition. A cancelled caller still
+        finishes the write, so CancelledError means it was saved."""
         if self.unavailable or self.records is None:
             raise ValueError("Calendar recovery storage is unavailable; no write was dispatched.")
-        await self.store.async_save({"records": self.records})
+        await save_through_cancellation(self.store.async_save({"records": self.records}))
 
 
     async def reviewed(self, rid: str) -> bool:
@@ -122,7 +123,7 @@ class CalendarWriteJournal:
             row.update(status="reviewed", reviewed_at=dt_util.utcnow().isoformat())
             try:
                 await self.save()
-            except BaseException:
+            except Exception:
                 row.clear()
                 row.update(original)
                 raise
@@ -462,9 +463,6 @@ async def _execute_calendar_write(args: dict, access_key: AccessKeyRecord, hass:
                 receipt["status"] = "not_applied"
                 try:
                     await journal.save()
-                except asyncio.CancelledError:
-                    receipt["status"] = "outcome_unknown"
-                    raise
                 except Exception:
                     receipt["status"] = "outcome_unknown"
                     _LOGGER.error("Could not persist the undispatched calendar receipt")

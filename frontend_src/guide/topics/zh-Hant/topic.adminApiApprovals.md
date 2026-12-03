@@ -113,13 +113,14 @@ MESA 為確認而暫緩的核准，以及復原審核，會跳過能力檢查。
 | 404 | `not_found` | `adminError.approvalCredentialEnded` | 請求到達之後金鑰已輪換，或發出請求的 OAuth 登入已結束。Phoenix 以 `cancelled` 關閉核准，原因為 `access_key_rotated` 或 `oauth_sign_in_ended`。 |
 | 403 | `forbidden` | `adminError.approvalCapabilityDenied` | 此金鑰的能力現在設為{{label:caps.modeDeny}}。Phoenix 以 `failed` 關閉核准，原因為 `capability_denied`。 |
 | 503 | `service_unavailable` | `adminError.killSwitchEngaged` | 緊急停止開關已開啟。Phoenix 以 `cancelled` 關閉核准，原因為 `kill_switch`。 |
+| 409 | `conflict` | `adminError.healthDisabled` | 該請求是健康檢查修復，且{{label:settings.healthEnableLabel}}已關閉。Phoenix 以 `cancelled` 關閉核准，原因為 `health_disabled`。沒有執行任何操作。 |
 | 503 | `service_unavailable` | `adminError.approvalRecordFailed` | Phoenix 無法儲存執行標記。沒有執行任何內容，核准仍為待處理。 |
 | 400 | `invalid_request` | `adminError.approvalExecutorMissing` | Phoenix 沒有執行此工具的方式。沒有執行任何內容。 |
 | 500 | `internal_error` | `adminError.approvalExecutionUncertain` | 執行引發錯誤。Phoenix 以 `failed` 關閉核准，原因為 `execution_interrupted`，你無法再核准它。 |
 | 500 | `internal_error` | `adminError.approvalOutcomeNotSaved` | 操作已完成，但 Phoenix 無法儲存其結果。你無法再核准它，之後 Phoenix 以 `failed` 關閉它，原因為 `execution_interrupted`。它的 `approval/executed` 或 `approval/failed` 稽核條目帶有 `finalization: "not_saved"`，記錄了實際發生的情況。 |
 | 409 | `conflict` | `adminError.approvalAlreadyResolved` | 執行已完成，但核准此前已以另一種狀態結束。 |
 
-其中五個錯誤聽起來是暫時的，但會永久關閉核准：`approvalAccessKeyInactive`、`approvalHealthEnding`、`approvalCredentialEnded`、`approvalCapabilityDenied` 和 `killSwitchEngaged`。之後修復條件也不會讓它恢復。
+這六個錯誤會永久關閉核准，即使原因看起來是暫時的：`approvalAccessKeyInactive`、`approvalHealthEnding`、`approvalCredentialEnded`、`approvalCapabilityDenied`、`killSwitchEngaged` 和 `healthDisabled`。之後修復原因也不會重新開啟核准。
 
 ### 核准多個 {#batch-approve}
 

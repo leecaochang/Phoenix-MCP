@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 import hashlib
 import json
+import logging
 from typing import Any
 from urllib.parse import urlparse, urlunparse
 import uuid
@@ -17,6 +18,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.util.dt import utcnow
 
+from ..durable_storage import DurableStorageError, DurableStore
 from ..model_selection import effective_model
 from ..provider_constants import (
     AGENT_CHAT_CEREBRAS_BASE_URL, AGENT_CHAT_CLAUDE_BASE_URL, AGENT_CHAT_CLOUDFLARE_BASE_URL, AGENT_CHAT_DEEPSEEK_BASE_URL,
@@ -42,10 +44,12 @@ from ..provider_constants import (
 from ..routing.routing_tables import (
     DECISION_CLOUDFLARE_BASE_URL, DECISION_GEMINI_BASE_URL, DECISION_OPENAI_BASE_URL, DECISION_OPENCODE_BASE_URL,
     DECISION_TYPESAFE_BASE_URL, DECISION_TYPESAFE_MODEL,
-    DECISION_LOCAL_PROBE_CHOICES, DECISION_MIN_CHOICE_PROBABILITY, DECISION_THRESHOLD_MAX, DECISION_THRESHOLD_MIN,
+    DECISION_LOCAL_PROBE_CHOICES, DECISION_MIN_CHOICE_PROBABILITY,
 )
+from ..routing.decision_types import bounded_threshold
 from ..time_text import parse_datetime
 
+_LOGGER = logging.getLogger(__name__)
 
 # How many distinct model ids an account remembers having seen listed.
 _MODEL_SEEN_LIMIT = 1000
@@ -157,6 +161,9 @@ class ProviderConfig:
     # The most choices one question may carry, as a local decision server was found to accept;
     # None when not learned, and then the server's model list or the fallback format decides.
     decision_choice_limit: int | None = None
+    # True when the server reported this model as running elsewhere (an Ollama cloud model
+    # listed under a plain name), so it never counts as running in the home.
+    remote: bool = False
 
 
 @dataclass(frozen=True)
@@ -748,7 +755,8 @@ class AgentCliStore:
     Shape: {"instances": {"<id>": {"kind": str, "api_key"?: str, "base_url"?: str,
     "model": str}}}. Multiple instances of the same kind are allowed when their
     credentials or Ollama endpoints differ. Keys are write-only; list_instances()
-    never returns a secret.
+    never returns a secret. A change the store could not write is withdrawn and raises
+    DurableStorageError; what a provider reported is kept in memory for the next write.
     """
 
     def __init__(self, store: Store) -> None:
@@ -758,7 +766,8 @@ class AgentCliStore:
 
     @classmethod
     async def async_create(cls, hass: HomeAssistant) -> AgentCliStore:
-        store: Store[dict] = Store(hass, AGENT_CHAT_SECRETS_STORAGE_VERSION, AGENT_CHAT_SECRETS_STORAGE_KEY, private=True)
+        store: DurableStore[dict] = DurableStore(
+            hass, AGENT_CHAT_SECRETS_STORAGE_VERSION, AGENT_CHAT_SECRETS_STORAGE_KEY, private=True, atomic_writes=True)
         inst = cls(store)
         raw = await store.async_load() or {}
         if isinstance(raw, dict) and isinstance(raw.get("instances"), dict):
@@ -767,8 +776,24 @@ class AgentCliStore:
             inst._data = {}
         return inst
 
-    async def _save(self) -> None:
-        await self._store.async_save({"instances": self._data})
+    def _snapshot(self) -> dict[str, dict]:
+        # Every change replaces fields of one account, so a copy two levels deep restores it.
+        return {iid: dict(cfg) if isinstance(cfg, dict) else cfg for iid, cfg in self._data.items()}
+
+    async def _save(self, before: dict[str, dict]) -> None:
+        """Write every account; a failed write puts ``before`` back and raises DurableStorageError."""
+        try:
+            await self._store.async_save({"instances": self._data})
+        except DurableStorageError:
+            self._data = before
+            raise
+
+    async def _save_learned(self) -> None:
+        """Write what a provider reported; a failed write keeps it in memory for the next one."""
+        try:
+            await self._store.async_save({"instances": self._data})
+        except DurableStorageError:
+            _LOGGER.warning("Provider account details could not be saved; they are kept until the next save")
 
     def get(self, instance_id: str) -> dict | None:
         cfg = self._data.get(instance_id)
@@ -788,8 +813,9 @@ class AgentCliStore:
             if self.has_duplicate(kind, cfg):
                 raise DuplicateProviderError
             instance_id = uuid.uuid4().hex
+            before = self._snapshot()
             self._data[instance_id] = {"kind": kind, **cfg}
-            await self._save()
+            await self._save(before)
             return instance_id
 
     async def set_model(self, instance_id: str, model: str) -> bool:
@@ -805,10 +831,11 @@ class AgentCliStore:
             cfg = self._data.get(instance_id)
             if not isinstance(cfg, dict):
                 return False
+            before = self._snapshot()
             if cfg.get("model") != model and provider_purpose(cfg.get("kind", "")) == "decision":
                 cfg["decision_routing_revision"] = uuid.uuid4().hex
             cfg["model"] = model
-            await self._save()
+            await self._save(before)
             return True
 
     async def set_decision_threshold(self, instance_id: str, value: float) -> bool:
@@ -817,8 +844,9 @@ class AgentCliStore:
             cfg = self._data.get(instance_id)
             if not isinstance(cfg, dict) or provider_purpose(cfg.get("kind", "")) != "decision":
                 return False
+            before = self._snapshot()
             cfg["decision_threshold"] = value
-            await self._save()
+            await self._save(before)
             return True
 
     async def set_tool_loading(self, instance_id: str, mode: str) -> bool:
@@ -827,8 +855,9 @@ class AgentCliStore:
             cfg = self._data.get(instance_id)
             if not isinstance(cfg, dict):
                 return False
+            before = self._snapshot()
             cfg["tool_loading"] = mode
-            await self._save()
+            await self._save(before)
             return True
 
     async def set_capabilities(
@@ -846,7 +875,7 @@ class AgentCliStore:
                 return False
             cfg["capabilities"] = _with_probed(_stored_capabilities(capabilities), cfg.get("capabilities"))
             cfg["capabilities_checked_at"] = checked_at
-            await self._save()
+            await self._save_learned()
             return True
 
     async def set_catalog(
@@ -881,7 +910,7 @@ class AgentCliStore:
                 "server": server if server in AGENT_CHAT_LOCAL_SERVER_NAMES else None,
                 "checked_at": checked_at,
             }
-            await self._save()
+            await self._save_learned()
             return True
 
     def _effective(self, cfg: dict) -> tuple[str, str]:
@@ -918,20 +947,22 @@ class AgentCliStore:
             per_model[option] = at
             learned[model] = per_model
             cfg["learned"] = learned
-            await self._save()
+            await self._save_learned()
             return True
 
     async def delete(self, instance_id: str) -> None:
         async with self._lock:
             if instance_id in self._data:
+                before = self._snapshot()
                 del self._data[instance_id]
-                await self._save()
+                await self._save(before)
 
     async def async_wipe(self) -> None:
         """Delete every provider account, including the recoverable API keys."""
         async with self._lock:
+            before = self._snapshot()
             self._data = {}
-            await self._save()
+            await self._save(before)
 
     def list_instances(self) -> list[dict]:
         """Configured accounts for the panel; never includes a key."""
@@ -1016,6 +1047,7 @@ class AgentCliStore:
             decision_routing_revision=str(cfg.get("decision_routing_revision") or "") if purpose == "decision" else "",
             decision_threshold=decision_threshold(cfg) if purpose == "decision" else DECISION_MIN_CHOICE_PROBABILITY,
             decision_choice_limit=_choice_limit(model_caps) if purpose == "decision" else None,
+            remote=model in (_catalog_of(cfg).get("remote") or []),
         )
 
 
@@ -1027,11 +1059,7 @@ def _choice_limit(model_caps: dict) -> int | None:
 
 def decision_threshold(cfg: dict) -> float:
     """A decision account's stored bar, or the default for anything unset or out of bounds."""
-    value = cfg.get("decision_threshold")
-    if (isinstance(value, (int, float)) and not isinstance(value, bool)
-            and DECISION_THRESHOLD_MIN <= value <= DECISION_THRESHOLD_MAX):
-        return float(value)
-    return DECISION_MIN_CHOICE_PROBABILITY
+    return bounded_threshold(cfg.get("decision_threshold"))
 
 
 def _tool_loading(cfg: dict) -> str:

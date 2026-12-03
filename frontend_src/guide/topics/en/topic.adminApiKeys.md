@@ -125,7 +125,7 @@ Related: [Deny, Allow, and Confirm](guide:window.capabilities#modes)
 | `rate_limit_burst` | integer | 0 to 100,000 (default 10). Stored as 0 when `rate_limit_requests` is 0. |
 | `oauth_enabled` | boolean | Default `false`. `true` also opens the key's sign-in period. |
 
-`POST /access-keys` reads only these fields. A new key starts with persona `custom`, every capability set to `deny`, an empty permission tree, `confirm_inline_wait_seconds` set to 0, and `announce_all_tools` off. Set the rest with [a PATCH](guide:#key-change) afterwards.
+`POST /access-keys` refuses any other field. A new key starts with persona `custom`, every capability set to `deny`, and an empty permission tree. Its `confirm_inline_wait_seconds` is 0, and `announce_all_tools` is off. Set the rest with [a PATCH](guide:#key-change) afterwards.
 
 The response is `201` with the new record plus `access_key`, the key itself: `phx_` followed by 64 characters. Phoenix shows it only in this response, so store it now.
 
@@ -142,6 +142,7 @@ The response is `201` with the new record plus `access_key`, the key itself: `ph
 | 400 | `invalid_request` | `adminError.rateLimitsInteger` | A rate limit isn't a whole number. |
 | 400 | `invalid_request` | `adminError.rateLimitsNonNegative` | A rate limit is negative. |
 | 400 | `invalid_request` | `adminError.rateLimitsMaximum` | A rate limit is over `max` (100,000). |
+| 400 | `invalid_request` | `adminError.unknownFields` | The body has fields the endpoint doesn't accept. `message_params` lists them as `fields`. |
 | 409 | `conflict` | `adminError.accessKeyNameTaken` | An active key already has this name. |
 
 ### Read a key {#key-read}
@@ -178,7 +179,7 @@ Renaming a key changes the display name of its sensors and device in Home Assist
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.expiresImmutable` | The body contains `expires_at`. Phoenix checks this before it looks up the key. |
-| 400 | `invalid_request` | `adminError.unknownFields` | The body has fields not in the table. `message_params` lists them as `fields`. |
+| 400 | `invalid_request` | `adminError.unknownFields` | The body has fields the endpoint doesn't accept. `message_params` lists them as `fields`. |
 | 400 | `invalid_request` | `adminError.nameRequired` | `name` is empty. |
 | 400 | `invalid_request` | `adminError.accessKeyNameLengthPattern` | `name` breaks the naming rule. `message_params` gives `min` and `max`. |
 | 400 | `invalid_request` | `adminError.accessKeyNameTaken` | Another active key already has this name. |
@@ -389,6 +390,7 @@ Every preset endpoint can also answer:
 | 400 | `invalid_request` | `adminError.presetNameTaken` | The key already has a preset with this name. |
 | 400 | `invalid_request` | `adminError.presetLimitReached` | The key already has 8 presets. `message_params` has `max`. |
 | 400 | `invalid_request` | `adminError.presetSaveRejected` | Phoenix refused the preset as sent. |
+| 400 | `invalid_request` | `adminError.unknownFields` | The body has fields the endpoint doesn't accept. `message_params` lists them as `fields`. |
 
 ### Rename a preset {#preset-rename}
 
@@ -423,6 +425,7 @@ Applying sets the persona, pass-through, Assist exposure, tool announcement, inl
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.presetPassThroughConfirmationRequired` | The preset turns pass-through on and the body lacks `confirm_pass_through: true`. |
+| 400 | `invalid_request` | `adminError.unknownFields` | The body has fields the endpoint doesn't accept. `message_params` lists them as `fields`. |
 | 404 | `not_found` | `adminError.presetNotFound` | The key has no preset with this ID. |
 
 ## Permissions {#permissions}

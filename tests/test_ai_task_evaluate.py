@@ -196,6 +196,15 @@ async def test_answers_rounded_by_the_endpoint_are_accepted(home):
     assert (await home.ask({"urgency": SCORE}))["urgency"]["score"] == 1.0
 
 
+@pytest.mark.parametrize("model", ["wire-secret", "jev/wire-secret"])
+async def test_a_reply_naming_the_api_key_as_its_model_is_refused_and_never_shown(home, model):
+    """The answering model becomes an entity attribute any user can read, so the key never gets there."""
+    home.wire.reply = {"model": model, "answers": {"arrived": {"type": "noul", "noul": 0.75}}}
+    with pytest.raises(HomeAssistantError):
+        await home.ask()
+    assert "wire-secret" not in str(home.data.decision_evaluation_model)
+
+
 @pytest.mark.parametrize("name", ["tool_x", "target", "route", "summary"])
 async def test_a_question_name_is_not_read_as_routing(home, name):
     await home.ask({name: NOUL})

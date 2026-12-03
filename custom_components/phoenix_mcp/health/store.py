@@ -75,8 +75,9 @@ class HealthSettings:
             offline_grace_minutes=_clamp(data.get("offline_grace_minutes"), 5, 10080, default.offline_grace_minutes),
             automation_idle_days=_clamp(data.get("automation_idle_days"), 0, 3650, default.automation_idle_days),
             database_window_days=7 if data.get("database_window_days") == 7 else default.database_window_days,
-            sections={name: (sections[name] is not False if isinstance(sections, Mapping) and name in sections
-                             else name not in _SECTIONS_OFF_BY_DEFAULT)
+            # Only a stored true turns on a section that starts off, and only a stored false turns one off.
+            sections={name: ((sections[name] is True) if name in _SECTIONS_OFF_BY_DEFAULT else sections[name] is not False)
+                      if isinstance(sections, Mapping) and name in sections else name not in _SECTIONS_OFF_BY_DEFAULT
                       for name in SECTIONS},
             security_enabled=data.get("security_enabled", True) is not False,
             instance_id=_text(data.get("instance_id")),
@@ -85,6 +86,11 @@ class HealthSettings:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def section_on(settings: HealthSettings, name: str) -> bool:
+    """Whether a section runs: its own switch, and the Security Checkup's switch for its sections."""
+    return bool(settings.sections.get(name, True)) and (name not in SECURITY_SECTIONS or settings.security_enabled)
 
 
 def _text(value: object) -> str:
@@ -165,6 +171,8 @@ class HealthStore:
     def __init__(self, store: DurableStore | None = None) -> None:
         self._store = store
         self.lock = asyncio.Lock()
+        # How many times the record was wiped in this process, so work started before a wipe writes nothing back.
+        self.wipes = 0
         self.settings = HealthSettings()
         self.exclusions: dict[str, list[str]] = _exclusions(None)
         self.ignores: dict[str, dict[str, Any]] = {}
@@ -249,6 +257,16 @@ class HealthStore:
         if self._store is not None:
             await self._store.async_save(self._payload())
 
+    def save_at_final_write(self) -> None:
+        """Persist everything at Home Assistant's final write, for a note no durable claim rests on.
+
+        A Health record is a write barrier, so ``async_save`` is refused while Home Assistant
+        stops. Caller holds ``lock``.
+        """
+        if self._store is not None:
+            payload = self._payload()
+            self._store.async_delay_save(lambda: payload)
+
     def add_scan(self, scan: dict[str, Any]) -> None:
         self.scans = [*self.scans, scan][-_KEPT_SCANS:]
         self.failure = None
@@ -290,6 +308,7 @@ class HealthStore:
 
     async def async_wipe(self) -> None:
         async with self.lock:
+            self.wipes += 1
             fresh = HealthStore()
             for item in fields(HealthSettings):
                 setattr(self.settings, item.name, getattr(fresh.settings, item.name))

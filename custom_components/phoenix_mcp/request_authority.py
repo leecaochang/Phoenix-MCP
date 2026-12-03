@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, Awaitable, Callable, TypeVar
 from homeassistant.util.dt import utcnow
 
 from .const import DOMAIN, HEALTH_KEY_PREFIX
-from .provider_constants import AGENT_CHAT_LOCAL_SERVER_KINDS
+from .model_selection import model_runs_at_home
 
 if TYPE_CHECKING:
     from .household_authority import HouseholdAuthority
@@ -156,6 +156,9 @@ household_authority: ContextVar[HouseholdAuthority | None] = ContextVar(
 
 # The provider kind and model of the Phoenix AI turn making requests, for its audit rows.
 acting_model: ContextVar[tuple[str, str] | None] = ContextVar("phoenix_acting_model", default=None)
+# The acting model's server address and whether the server reported the model as running
+# elsewhere, which decide with its kind and name whether it runs at home.
+_acting_server: ContextVar[tuple[str | None, bool]] = ContextVar("phoenix_acting_server", default=(None, False))
 
 _Turn = TypeVar("_Turn", bound=Callable[..., Awaitable[Any]])
 
@@ -163,13 +166,21 @@ _Turn = TypeVar("_Turn", bound=Callable[..., Awaitable[Any]])
 def note_acting_model(config: Any) -> None:
     """Name the provider account's kind and model as the acting model, or none when either is missing."""
     kind, model = getattr(config, "kind", None), getattr(config, "model", None)
+    base_url = getattr(config, "base_url", None)
     acting_model.set((kind, model) if isinstance(kind, str) and kind and isinstance(model, str) and model else None)
+    _acting_server.set((base_url if isinstance(base_url, str) else None, getattr(config, "remote", False) is True))
+
+
+def acting_model_at_home() -> bool:
+    """Whether a model is acting and runs on a server in the home (`model_runs_at_home`)."""
+    model = acting_model.get()
+    base_url, remote = _acting_server.get()
+    return model is not None and model_runs_at_home(model[0], model[1], base_url, remote)
 
 
 def acting_model_outside_home() -> bool:
-    """Whether a model is acting and runs outside the home, not on Ollama or a local server."""
-    model = acting_model.get()
-    return model is not None and model[0] not in AGENT_CHAT_LOCAL_SERVER_KINDS
+    """Whether a model is acting and does not run on a server in the home."""
+    return acting_model.get() is not None and not acting_model_at_home()
 
 
 def acting_model_scope(run: _Turn) -> _Turn:
@@ -177,9 +188,11 @@ def acting_model_scope(run: _Turn) -> _Turn:
     @functools.wraps(run)
     async def scoped(*args: Any, **kwargs: Any) -> Any:
         token = acting_model.set(acting_model.get())
+        server = _acting_server.set(_acting_server.get())
         try:
             return await run(*args, **kwargs)
         finally:
+            _acting_server.reset(server)
             acting_model.reset(token)
 
     return scoped  # type: ignore[return-value]

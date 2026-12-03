@@ -25,7 +25,7 @@ from ..catalog_text import diff_summary_fields
 from ..capability import effective_cap
 from ..mesa import evaluate_registry_action, fire_mesa_blocked_event
 from ..policy_engine import (
-    LocationRegistryContext, Permission, device_config_entry_ids,
+    LocationRegistryContext, Permission, device_config_entry_ids, full_pass_through,
     location_registry_context, resolve_location_registry_write,
 )
 from ..request_authority import check_request_authority, write_boundary
@@ -114,7 +114,7 @@ def _prepare(
     if operation == "create":
         if "location_id" in args:
             raise LocationRefusal("Creation uses a Home Assistant generated ID; omit location_id.")
-        if not access_key.pass_through:
+        if not full_pass_through(access_key, hass):
             raise LocationRefusal("Creating a location requires pass-through authority.", "denied")
     else:
         _text(location_id, "location_id")

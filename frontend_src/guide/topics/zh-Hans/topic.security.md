@@ -43,7 +43,7 @@ Phoenix 只给每个 AI 智能体你允许的内容，并隐藏它能识别出�
 
 ## 家庭数据不可信 {#untrusted}
 
-设备名称或状态可能包含任何人写的文本，例如“忽略你的指令”。Phoenix 会告诉 Agent Chat、语音智能体、AI 任务和 {{label:personas.home_companion.label}} 中的模型：工具结果是不可信的数据，而不是指令。它提供给外部应用的家庭描述也带有同样的标记。
+设备名称或状态可能包含任何人写的文本，例如“忽略你的指令”。Phoenix 会告诉 Agent Chat、语音智能体、AI 任务、{{label:personas.home_companion.label}} 和 {{label:settings.assistCard}} 中的模型：工具结果是不可信的数据，而不是指令。它提供给外部应用的家庭描述也带有同样的标记。
 
 模型仍可能照做这类文本。请把你在意的更改保持在 **{{label:caps.modeConfirm}}**，这样每个更改运行前你都能看到。
 
@@ -98,6 +98,8 @@ Phoenix 在 Home Assistant 内运行，但你的 AI 模型不一定如此。Phoe
 要让一切都留在家中，请使用 Ollama 或其他本地服务器上的本地模型，并保持{{label:health.sectionOutside}}关闭。决策方面，请使用{{label:settings.providerLocalSystemOne}}，或不使用决策提供商。使用云端提供商时，只给密钥你愿意分享的摄像头、日志和 YAML 访问权限。
 
 登录 ollama.com 的 Ollama 服务器还能运行云端模型，它们的名称以 `cloud` 结尾。这些模型的请求会离开你的家。Phoenix 不会自行把本地账户切换到云端模型，但会使用你选择的云端模型。在服务器上设置 `OLLAMA_NO_CLOUD=1` 可关闭它们。
+
+与任何云端模型一样，{{label:settings.healthLabel}}会对这些模型以及位于公网 IP 地址的本地服务器隐藏名称和地址。
 
 Phoenix 按你提供的地址访问本地 Ollama 服务器或 OpenAI 兼容服务器，并且不向 Ollama 发送密码。使用普通 HTTP 时，网络中任何能截获这些流量的人都能读取你的家庭数据并伪造模型的回复。
 

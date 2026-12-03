@@ -221,13 +221,16 @@ class VersionStore:
     async def async_load(self) -> None:
         """Populate the history from storage. No-op when no store is configured.
 
-        A storage-version mismatch discards the on-disk history; individual
-        corrupt records are skipped with a warning.
+        A storage-version mismatch or a file of the wrong shape discards the on-disk
+        history; individual corrupt records are skipped with a warning.
         """
         if self._store is None:
             return
         raw = await self._store.async_load()
         if not raw:
+            return
+        if not isinstance(raw, dict) or not isinstance(raw.get("versions", []), list):
+            _LOGGER.warning("Version storage has the wrong shape; discarding on-disk history")
             return
         raw_version = raw.get("version")
         if raw_version != VERSION_STORAGE_VERSION:
@@ -239,7 +242,7 @@ class VersionStore:
         for r in raw.get("versions", []):
             try:
                 self._versions.append(VersionRecord.from_dict(r))
-            except (KeyError, TypeError) as exc:
+            except (KeyError, TypeError, ValueError) as exc:
                 _LOGGER.warning("Skipping corrupt version record: %s", exc)
 
     async def async_wipe(self) -> None:

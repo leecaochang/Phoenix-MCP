@@ -16,7 +16,7 @@ from .command_routing import RoutingAuthority, routing_language
 from .command_plan import _capture_plan
 from .command_summary import summary_proposal, summary_catalog
 from .command_target import _digest
-from .command_operations import numeric_operation
+from .command_operations import numeric_operation, supports_command, valid_target_value
 from ..const import MAX_SEARCH_QUERY_LEN
 from .routing_tables import (
     DECISION_ENTITY_VALUE_QUESTIONS, DECISION_BATCH_EXECUTION_LANGUAGES,
@@ -36,7 +36,10 @@ from .decision_targets import catalog_state, capture_targets, CatalogLimitError,
 from ..device_semantics import device_registry_snapshot
 from ..entity_commands import chosen_entity_value, literal_text
 from ..redaction import redact_secrets_in_text, redact_inaccessible_entity_ids_in_text
-from .numeric_evidence import read_explicit_percentage, compare_percentage, has_percentage_unit, read_explicit_scalar, explicit_unit_matches
+from .numeric_evidence import (
+    read_explicit_percentage, compare_percentage, has_percentage_unit, has_spelled_number, read_explicit_scalar,
+    explicit_unit_matches,
+)
 from .temporal_values import (
     valid_temporal_value, explicit_timer_duration, async_read_temporal_value,
 )
@@ -140,13 +143,16 @@ async def async_prepare_batch(hass: HomeAssistant, authority: RoutingAuthority, 
             source_value = await hass.async_add_executor_job(read_explicit_scalar, sentence, language)
             scalar = source_value is not None
         numeric = source_value is not None
+        # A level the readers could not take must not be dropped by a plain on/off answer.
+        dropped_level = not numeric and (has_percentage_unit(sentence)
+                                         or await hass.async_add_executor_job(has_spelled_number, sentence, language))
         current = authority.current(hass)
         account = authority.settings.decision_provider_id
         if (current is None or not account or loaded_decision_account(hass, account) != provider.cfg):
             raise DecisionError("authority_changed")
         if redact_inaccessible_entity_ids_in_text(redact_secrets_in_text(sentence) or "", current, hass) != sentence:
             raise DecisionError("context_unavailable")
-        if not numeric and has_percentage_unit(sentence):
+        if dropped_level:
             return None, {"reason": "numeric_unverified", "decision": None, "executed": False}
     try:
         snapshot = capture_batch_targets(hass, current, numeric_preview=numeric, extended=True)
@@ -232,6 +238,11 @@ async def async_prepare_batch(hass: HomeAssistant, authority: RoutingAuthority, 
         if (not scalar and unit != "%") or not explicit_unit_matches(sentence, unit):
             return category, {**selection, "reason": "numeric_unverified"}
         proposal[operation.proposal_field] = source_value
+        state = hass.states.get(descriptor["entity_id"])
+        if (state is not None and supports_command(state, proposal["intent"])
+                and not valid_target_value(state, proposal["intent"], source_value)):
+            # The value, not the catalog, is what the target cannot take.
+            return category, {**selection, "reason": "numeric_unverified"}
     if numeric and not selected_numeric and (answer["percentage"]["choice"] != "none"
             or answer["percentage"]["model"] != category["model"] or not confident_choice(answer["percentage"])):
         return category, {**selection, "reason": "numeric_unverified"}

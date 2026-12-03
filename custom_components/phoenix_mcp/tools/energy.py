@@ -32,7 +32,7 @@ from ..catalog_text import (
 )
 from ..capability import effective_cap
 from ..redaction import redact_inaccessible_entity_ids_in_text
-from ..policy_engine import Permission, filter_service_response, resolve, resolve_read
+from ..policy_engine import Permission, filter_service_response, resolve, resolve_statistic_read
 from ..access_key_store import AccessKeyRecord
 from ..tool_common import (
     _CAP_FORBIDDEN_MESSAGE,
@@ -194,8 +194,8 @@ async def _energy_usage(
     not_read: list[str] = []
 
     async def change(statistic: Any) -> tuple[float | None, str | None]:
-        if (not isinstance(statistic, str) or not valid_entity_id(statistic)
-                or resolve_read(statistic, access_key, hass) not in (Permission.READ, Permission.WRITE)):
+        if (not isinstance(statistic, str) or statistic == REDACTION_SENTINEL
+                or resolve_statistic_read(statistic, access_key, hass) not in (Permission.READ, Permission.WRITE)):
             if isinstance(statistic, str) and REDACTION_SENTINEL not in statistic:
                 not_read.append(statistic)
             return None, None
@@ -278,9 +278,30 @@ async def _tool_get_solar_forecast(
     return _tool_success(json.dumps(body, default=str)), "allowed", "get_solar_forecast"
 
 
+def _scope_statistics_and_names(value: Any, access_key: AccessKeyRecord, hass: HomeAssistant, _depth: int = 0) -> Any:
+    """Filtered preferences with each external statistic (a ``stat_`` field's ``domain:name``) the key
+    cannot read as the sentinel, and entity ids it cannot read inside a name replaced."""
+    if _depth > 10:
+        return value
+    if isinstance(value, list):
+        return [_scope_statistics_and_names(item, access_key, hass, _depth + 1) for item in value]
+    if not isinstance(value, dict):
+        return value
+    out: dict[str, Any] = {}
+    for key, item in value.items():
+        if (isinstance(key, str) and key.startswith("stat_") and isinstance(item, str) and ":" in item
+                and resolve_statistic_read(item, access_key, hass) not in (Permission.READ, Permission.WRITE)):
+            out[key] = REDACTION_SENTINEL
+        elif key == "name" and isinstance(item, str):
+            out[key] = redact_inaccessible_entity_ids_in_text(item, access_key, hass)
+        else:
+            out[key] = _scope_statistics_and_names(item, access_key, hass, _depth + 1)
+    return out
+
+
 def _scoped_body(prefs: dict, configured: bool, access_key: AccessKeyRecord, hass: HomeAssistant) -> dict:
     """The access-key-scoped response body. Shared by the read and the write's result."""
-    scoped = filter_service_response(prefs, access_key, hass)
+    scoped = _scope_statistics_and_names(filter_service_response(prefs, access_key, hass), access_key, hass)
     return {
         "configured": configured,
         **{key: scoped.get(key) or [] for key in _PREFS_KEYS},
@@ -333,6 +354,8 @@ async def _energy_issues(
         return None
     if not isinstance(report, dict):
         return None
+    # Labelled from the scoped preferences, so a label names nothing the key cannot read.
+    prefs = _scoped_body(prefs, True, access_key, hass)
     issues: list[dict] = []
     for key in _PREFS_KEYS:
         for index, per_entry in enumerate(report.get(key) or []):

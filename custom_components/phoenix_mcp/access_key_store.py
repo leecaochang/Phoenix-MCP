@@ -11,6 +11,7 @@ import hmac
 import logging
 import secrets
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, TypeGuard, cast
@@ -545,6 +546,11 @@ class HealthGrantKey(AccessKeyRecord):
     health_scope: HealthScope = EMPTY_SCOPE
     # Security Checkup repairs wait for an administrator; every other key lacks it, so it is Deny there.
     cap_security_repair: str = CAP_CONFIRM
+    # Whether MESA prohibits an entity for this grant at the moment of a read, set with the grant's
+    # capabilities (health/prohibited.py, which this module cannot import); the scan's own
+    # snapshot in ``health_scope`` applies as well.
+    mesa_prohibits: Callable[[HomeAssistant, AccessKeyRecord, str], bool] | None = field(
+        default=None, compare=False, repr=False)
 
 
 def is_health(access_key: object) -> TypeGuard[HealthGrantKey]:

@@ -289,6 +289,101 @@ async def test_saved_config_warnings_name_an_unexposed_reference(home):
     assert unfiltered.endswith(f": {GHOST}.")
 
 
+def _selector_home(hass) -> tuple[dict[str, str], dict[str, str]]:
+    """A floor, area, label and device reaching an exposed lamp, an unexposed safe and a Phoenix sensor."""
+    from homeassistant.helpers import area_registry as ar
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import floor_registry as fr
+    from homeassistant.helpers import label_registry as lr
+    from pytest_homeassistant.common import MockConfigEntry
+
+    from custom_components.phoenix_mcp.const import DOMAIN
+
+    floor = fr.async_get(hass).async_create("Basement")
+    area = ar.async_get(hass).async_create("Den", floor_id=floor.floor_id)
+    label = lr.async_get(hass).async_create("Night")
+    source = MockConfigEntry(domain="demo", entry_id="den_source")
+    source.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=source.entry_id, identifiers={("demo", "den")})
+    dr.async_get(hass).async_update_device(device.id, area_id=area.id, labels={label.label_id})
+    phoenix = MockConfigEntry(domain=DOMAIN, entry_id="den_phoenix")
+    phoenix.add_to_hass(hass)
+    registry = er.async_get(hass)
+    ids = {}
+    for role, domain, platform, entry in (
+        ("lamp", "light", "demo", source), ("safe", "lock", "demo", source), ("internal", "sensor", DOMAIN, phoenix),
+    ):
+        created = registry.async_get_or_create(
+            domain, platform, f"den_{role}", config_entry=entry, device_id=device.id, suggested_object_id=f"den_{role}")
+        registry.async_update_entity(created.entity_id, labels={label.label_id})
+        hass.states.async_set(created.entity_id, "on")
+        ids[role] = created.entity_id
+    _expose(hass, ids["lamp"], ids["safe"])
+    selectors = {"area_id": area.id, "device_id": device.id, "floor_id": floor.floor_id, "label_id": label.label_id}
+    return ids, selectors
+
+
+def _automation_through(selector: str, value: str) -> dict:
+    return {
+        "alias": "Probe",
+        "triggers": [{"trigger": "state", "entity_id": SHOWN}],
+        "actions": [{"action": "light.turn_off", "target": {selector: value}}],
+    }
+
+
+@pytest.mark.parametrize("selector", ["area_id", "device_id", "floor_id", "label_id"])
+async def test_validate_expands_an_indirect_target_only_to_readable_entities(home, selector):
+    """A device, area, floor or label target never names an entity the key cannot read.
+
+    The unfiltered key sees the unexposed safe through the same selector, so the filter is what
+    hides it; the Phoenix sensor stays out for both.
+    """
+    ids, selectors = _selector_home(home)
+    config = _automation_through(selector, selectors[selector])
+
+    async def refs(key):
+        result = await _call_tool(
+            "validate_automation_or_script", {"type": "automation", "config": config}, key, home, _data())
+        assert result[1] == "allowed", result
+        return {row["entity_id"] for row in _body(result)["referenced_entities"]}
+
+    filtered, unfiltered = await refs(_key()), await refs(_key(filtered=False))
+    assert filtered == {SHOWN, ids["lamp"]}
+    assert unfiltered == {SHOWN, ids["lamp"], ids["safe"]}
+
+
+async def test_validate_expands_an_indirect_target_without_red_entities(home):
+    """A scoped key's RED entity behind an area target stays out of the referenced entities."""
+    from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
+    from custom_components.phoenix_mcp.const import PERSONA_READ_ONLY
+    from custom_components.phoenix_mcp.personas import PERSONA_DEFINITIONS
+
+    ids, selectors = _selector_home(home)
+    scoped = AccessKeyRecord(
+        id="scoped", name="scoped", access_key_hash="x", created_at=utcnow(), created_by="u",
+        permissions=PermissionTree(entities={
+            SHOWN: PermissionNode(state="GREEN"), ids["lamp"]: PermissionNode(state="GREEN"),
+            ids["safe"]: PermissionNode(state="RED"),
+        }),
+        **PERSONA_DEFINITIONS[PERSONA_READ_ONLY],
+    )
+    result = await _call_tool(
+        "validate_automation_or_script",
+        {"type": "automation", "config": _automation_through("area_id", selectors["area_id"])}, scoped, home, _data())
+    assert {row["entity_id"] for row in _body(result)["referenced_entities"]} == {SHOWN, ids["lamp"]}
+
+
+async def test_saved_config_warnings_never_name_an_entity_reached_only_by_a_selector(home):
+    """The saved-config warning names only references the config spelled out itself."""
+    from custom_components.phoenix_mcp.tools.discovery import async_config_warnings
+
+    ids, selectors = _selector_home(home)
+    through_area = _automation_through("area_id", selectors["area_id"])
+    assert not " ".join(await async_config_warnings(home, _key(), "automation", through_area)).count(ids["safe"])
+    named = {**through_area, "actions": [{"action": "light.turn_off", "target": {"entity_id": ids["safe"]}}]}
+    assert ids["safe"] in " ".join(await async_config_warnings(home, _key(), "automation", named))
+
+
 @pytest.mark.parametrize("tool", ["mesa_get_profile", "mesa_explain_profile"])
 async def test_mesa_entity_tools(home, tool):
     from custom_components.phoenix_mcp.mesa import async_setup_mesa

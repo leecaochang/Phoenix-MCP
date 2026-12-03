@@ -25,10 +25,13 @@ async def test_strict_mode_is_never_downgraded(hass):
         assert len(calls) == 1
 
 
-async def test_missing_agent_is_unavailable(hass):
+async def test_missing_agent_is_unavailable(hass, caplog):
+    caplog.set_level("DEBUG", logger="custom_components.phoenix_mcp.routing.intent_recognition")
     with patch("homeassistant.components.conversation.agent_manager.async_get_agent", side_effect=KeyError):
         with pytest.raises(RecognitionUnavailable):
             await async_recognize(hass, "hello", "en", strict=True)
+    # The log names which check failed, never the sentence.
+    assert "no recognition method" in caplog.text and "hello" not in caplog.text
 
 
 def _reading(unmatched: bool = False, **slots):

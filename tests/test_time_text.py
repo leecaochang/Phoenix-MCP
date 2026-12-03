@@ -33,9 +33,18 @@ def _survives(body: str) -> subprocess.CompletedProcess:
                           cwd=Path(__file__).parents[1], check=False)
 
 
+def _ciso8601_version() -> tuple[int, ...]:
+    """The installed ciso8601 release as numbers, for the stacks whose parser still crashes."""
+    from importlib.metadata import version
+
+    return tuple(int(part) for part in version("ciso8601").split(".")[:3] if part.isdigit())
+
+
 @pytest.mark.crashes_interpreter
+@pytest.mark.skipif(_ciso8601_version() >= (2, 4, 1),
+                    reason="ciso8601 2.4.1 answers a lone surrogate without crashing; older floors still crash")
 def test_the_parser_itself_crashes_on_a_lone_surrogate():
-    """The hazard the helper exists for; a parser that stops crashing retires it."""
+    """The hazard the helper exists for; once every supported stack stops crashing, the helper retires."""
     result = _survives("""
         from homeassistant.util.dt import parse_datetime
         parse_datetime("\\ud800")

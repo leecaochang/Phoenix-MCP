@@ -75,3 +75,14 @@ async def test_an_oversized_snapshot_stops_at_the_limit(hass: HomeAssistant):
         await template_render.async_render_template_for_access_key("{{ 1 }}", _key(), hass, data)
     assert 0 < seen["count"] < 400
     assert data.template_slots._value == TEMPLATE_WORKER_CONCURRENCY
+
+
+async def test_an_oversized_request_with_no_readable_state_is_refused(hass: HomeAssistant):
+    """The input cap holds when the key can read no state at all, so only the request head counts."""
+    key = AccessKeyRecord(id="k", name="t", access_key_hash="x", created_at=utcnow(), created_by="u",
+                          permissions=PermissionTree())
+    payload = {"mode": "evaluate", "renders": [],
+               "variables": {"big": "x" * (template_render.TEMPLATE_WORKER_INPUT_BYTES + 100)},
+               **template_render._snapshot(key, hass)}
+    with pytest.raises(template_render.TemplateRenderError, match="too large"):
+        template_render.encoded_payload(payload)

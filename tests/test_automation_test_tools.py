@@ -393,6 +393,28 @@ async def test_an_entity_trigger_with_an_entity_target_runs(home):
     assert _body(content)["fired"] is True
 
 
+@pytest.mark.parametrize("expected_lingering_timers", [True])  # the sun integration's own update timers
+@pytest.mark.parametrize(("tool", "args"), [
+    ("test_condition", {"condition": {
+        "condition": "sun.elevation", "options": {"threshold": {"type": "above", "value": {"number": 40}}}}}),
+    ("test_trigger", {"timeout": 1, "trigger": {
+        "trigger": "sun.elevation_changed", "options": {"threshold": {"type": "above", "value": {"number": 40}}}}}),
+])
+async def test_an_entity_kind_that_picks_its_own_entities_is_refused(home, tool, args, expected_lingering_timers):
+    """sun.elevation reads sun.sun with no target to check, so it is refused alike whatever the key holds."""
+    platform = tool.removeprefix("test_")
+    if not await _core_entity_class(home, platform, args[platform][platform]):
+        pytest.skip("this release has no entity-based sun elevation kind")
+    assert await async_setup_component(home, "sun", {})
+    await home.async_block_till_done()
+    answers = set()
+    for grant in ("RED", "YELLOW"):
+        content, outcome = await _call(tool, args, _key({"sun.sun": grant}), home)
+        assert outcome == "invalid_request" and "chooses itself" in _text(content), content
+        answers.add(json.dumps(content))
+    assert len(answers) == 1
+
+
 @pytest.mark.parametrize("trigger", [
     {"trigger": "template", "value_template": "{{ is_state('light.lamp', 'on') }}"},
     {"trigger": "numeric_state", "entity_id": SENSOR, "above": 1, "value_template": "{{ 5 }}"},

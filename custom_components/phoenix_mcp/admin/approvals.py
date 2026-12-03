@@ -16,9 +16,10 @@ from homeassistant.util.dt import utcnow
 
 from ..approvals import (
     REASON_ACCESS_KEY_INACTIVE, REASON_ACCESS_KEY_ROTATED, REASON_ADMIN_CANCELLED,
-    REASON_CAPABILITY_DENIED, REASON_EXECUTION_INTERRUPTED, REASON_HEALTH_GRANT_ENDING, REASON_KILL_SWITCH,
+    REASON_CAPABILITY_DENIED, REASON_EXECUTION_INTERRUPTED, REASON_HEALTH_DISABLED, REASON_HEALTH_GRANT_ENDING,
+    REASON_KILL_SWITCH,
     REASON_OAUTH_SIGN_IN_ENDED, STATUS_APPROVED, STATUS_CANCELLED, STATUS_EXPIRED, STATUS_FAILED, STATUS_PENDING,
-    async_clear_execution_marker, async_mark_execution_started, credential_generation,
+    async_clear_execution_marker, async_mark_execution_started, audit_closed_approvals, credential_generation,
     async_update_approval_status, create_approval_notification, dismiss_approval_notification,
     fire_approval_claim_event, fire_approval_resolved_event, get_approval, list_approvals,
 )
@@ -200,6 +201,8 @@ class PhoenixAdminApprovalBatchApproveView(PhoenixView):
                 key="approvalBatchMaximum", params={"max": MAX_BATCH_APPROVALS},
             )
 
+        # Read before the approvals run: an unload meanwhile must not cost the batch's audit row.
+        data: PhoenixData = self.hass.data[DOMAIN]
         applied: list[dict] = []
         failures: list[dict] = []
         remaining: list[str] = []
@@ -234,7 +237,6 @@ class PhoenixAdminApprovalBatchApproveView(PhoenixView):
             break
         first = failures[0] if failures else None
 
-        data: PhoenixData = self.hass.data[DOMAIN]
         user = request[KEY_HASS_USER]
         data.audit.record(
             request_id=rid,
@@ -339,6 +341,10 @@ async def _resolve_approval(
         return _err("not_found", "Approval not found.", 404, rid, key="approvalNotFound")
     dismiss_approval_notification(hass, approval_id)
     fire_approval_resolved_event(hass, updated)
+    if terminal_status == STATUS_EXPIRED:
+        # Timed out, not decided: the row joins the request that queued it.
+        audit_closed_approvals(data.audit, data.store.get_settings(), [updated])
+        return _ok(updated.to_dict(), request_id=rid)
     data.audit.record(
         request_id=rid,
         access_key_id="admin",
@@ -357,8 +363,6 @@ class _ClosedApproval(NamedTuple):
     """A request closed under the lock, announced once the lock is released."""
 
     record: PendingApproval | None
-    method: str
-    reason: str | None
     response: web.Response
 
 
@@ -398,6 +402,28 @@ class _ApprovalAttempt:
             settings=self.settings,
             payload={"approval_id": self.approval_id, **({"reason": reason} if reason else {})},
             ha_user_id=self.user.id,
+        )
+
+    def record_for_request(self, method: str, *, outcome: Outcome, payload: dict[str, Any]) -> None:
+        """Audit what became of the approved action under the request that queued it.
+
+        The approving administrator's request is named in the payload; its own row is
+        ``approval/approved``.
+        """
+        record = self.record
+        self.data.audit.record(
+            request_id=record.request_id or self.rid,
+            access_key_id=record.access_key_id,
+            access_key_name=record.access_key_name,
+            method=method,
+            resource=f"approval:{record.tool_name}:{self.approval_id}",
+            outcome=outcome,
+            client_ip="",
+            settings=self.settings,
+            payload={"approval_id": self.approval_id, "admin_request_id": self.rid, **payload},
+            ha_user_id=record.ha_user_id,
+            oauth_app=record.oauth_app,
+            provider_model=record.provider_model,
         )
 
 
@@ -446,7 +472,8 @@ def _ended_credential(record: PendingApproval, access_key: AccessKeyRecord, data
 async def _close_without_authority(
     attempt: _ApprovalAttempt, access_key: AccessKeyRecord | None,
 ) -> _ClosedApproval | None:
-    """Close a request its key, credential, sign-in, capability or the kill switch no longer allows, else None.
+    """Close a request its key, credential, sign-in, capability, the kill switch or Health turned off no
+    longer allows, else None.
 
     Caller holds ``store.async_lock``.
     """
@@ -459,7 +486,7 @@ async def _close_without_authority(
             approved_by_user_id=user.id,
             closure_reason=REASON_ACCESS_KEY_INACTIVE,
         )
-        return _ClosedApproval(closed_record, "approval/cancelled", REASON_ACCESS_KEY_INACTIVE, _err(
+        return _ClosedApproval(closed_record, _err(
             "not_found", "Access key no longer active.", 404, rid,
             key="approvalAccessKeyInactive",
         ))
@@ -472,7 +499,7 @@ async def _close_without_authority(
             approved_by_user_id=user.id,
             closure_reason=REASON_HEALTH_GRANT_ENDING,
         )
-        return _ClosedApproval(closed_record, "approval/cancelled", REASON_HEALTH_GRANT_ENDING, _err(
+        return _ClosedApproval(closed_record, _err(
             "conflict", "Health access ends too soon to start this safely, so nothing was run.", 409, rid,
             key="approvalHealthEnding",
         ))
@@ -484,7 +511,7 @@ async def _close_without_authority(
             approved_by_user_id=user.id,
             closure_reason=ended,
         )
-        return _ClosedApproval(closed_record, "approval/cancelled", ended, _err(
+        return _ClosedApproval(closed_record, _err(
             "not_found", "The credential that asked for this has ended, so nothing was run.", 404, rid,
             key="approvalCredentialEnded",
         ))
@@ -496,7 +523,7 @@ async def _close_without_authority(
             approved_by_user_id=user.id,
             closure_reason=REASON_CAPABILITY_DENIED,
         )
-        return _ClosedApproval(closed_record, "approval/failed", REASON_CAPABILITY_DENIED, _err(
+        return _ClosedApproval(closed_record, _err(
             "forbidden", "Capability is now denied for this access key.", 403, rid,
             key="approvalCapabilityDenied",
         ))
@@ -507,25 +534,36 @@ async def _close_without_authority(
             approved_by_user_id=user.id,
             closure_reason=REASON_KILL_SWITCH,
         )
-        return _ClosedApproval(closed_record, "approval/cancelled", REASON_KILL_SWITCH, _err(
+        return _ClosedApproval(closed_record, _err(
             "service_unavailable", "Kill switch engaged.", 503, rid,
             key="killSwitchEngaged",
+        ))
+    if is_health(access_key) and not attempt.settings.health_enabled and not recovery_request:
+        # Turning Health off ends its grants in the background; a fix approved meanwhile never runs.
+        closed_record = await async_update_approval_status(
+            data.store, approval_id,
+            status=STATUS_CANCELLED,
+            approved_by_user_id=user.id,
+            closure_reason=REASON_HEALTH_DISABLED,
+        )
+        return _ClosedApproval(closed_record, _err(
+            "conflict", "Health Checkup is turned off in Settings.", 409, rid,
+            key="healthDisabled",
         ))
     return None
 
 
 def _announce_closed_approval(attempt: _ApprovalAttempt, closed: _ClosedApproval) -> web.Response:
-    """Tell the surfaces and the audit a request closed. Runs after the lock is released."""
+    """Tell the surfaces and the audit a request closed. Runs after the lock is released.
+
+    Expiry or lost authority closed it, not the administrator, so its row joins the request that queued it.
+    """
     hass, approval_id = attempt.hass, attempt.approval_id
     if closed.record is None:
         return _err("not_found", "Approval not found.", 404, attempt.rid, key="approvalNotFound")
     dismiss_approval_notification(hass, approval_id)
     fire_approval_resolved_event(hass, closed.record)
-    attempt.record_admin_lifecycle(
-        closed.method,
-        outcome="denied",
-        reason=closed.reason,
-    )
+    audit_closed_approvals(attempt.data.audit, attempt.settings, [closed.record])
     return closed.response
 
 
@@ -608,8 +646,7 @@ async def _finalize_execution(attempt: _ApprovalAttempt, tool_result: dict, outc
     Runs inside the try of ``_run_claimed_approval``, whose ``finally`` reads
     ``attempt.resolved``.
     """
-    hass, data, approval_id = attempt.hass, attempt.data, attempt.approval_id
-    record, rid, settings = attempt.record, attempt.rid, attempt.settings
+    hass, data, approval_id, rid = attempt.hass, attempt.data, attempt.approval_id, attempt.rid
     is_error = bool(tool_result.get("isError"))
     saved_result: dict[str, Any] = {"tool_result": tool_result, "outcome": outcome}
     if isinstance(tool_result, RefusedBeforeWrite):
@@ -629,21 +666,8 @@ async def _finalize_execution(attempt: _ApprovalAttempt, tool_result: dict, outc
         _record_execution_audit()
 
     def _record_execution_audit(payload: dict | None = None) -> None:
-        # The queuing request's ID and app, so this row joins the request it carries out;
-        # the approving administrator's request is on the approval/approved row.
-        data.audit.record(
-            request_id=record.request_id or rid,
-            access_key_id=record.access_key_id,
-            access_key_name=record.access_key_name,
-            method="approval/failed" if is_error else "approval/executed",
-            resource=f"approval:{record.tool_name}:{approval_id}",
-            outcome=audit_outcome,
-            client_ip="",
-            settings=settings,
-            payload={"approval_id": approval_id, "admin_request_id": rid, **(payload or {})},
-            ha_user_id=record.ha_user_id,
-            oauth_app=record.oauth_app,
-            provider_model=record.provider_model,
+        attempt.record_for_request(
+            "approval/failed" if is_error else "approval/executed", outcome=audit_outcome, payload=payload or {},
         )
 
     try:
@@ -777,10 +801,8 @@ async def _run_claimed_approval(attempt: _ApprovalAttempt, access_key: AccessKey
                 attempt.resolved = True
                 if interrupted is not None:
                     fire_approval_resolved_event(hass, interrupted)
-                attempt.record_admin_lifecycle(
-                    "approval/failed",
-                    outcome="denied",
-                    reason=REASON_EXECUTION_INTERRUPTED,
+                attempt.record_for_request(
+                    "approval/failed", outcome="denied", payload={"reason": REASON_EXECUTION_INTERRUPTED},
                 )
             except BaseException:  # the marker is the backstop
                 _LOGGER.exception(
@@ -842,7 +864,7 @@ async def _approve_approval(hass: HomeAssistant, request: web.Request, approval_
                 approval_id,
                 status=STATUS_EXPIRED,
             )
-            closed = _ClosedApproval(closed_record, "approval/expired", None, _err(
+            closed = _ClosedApproval(closed_record, _err(
                 "conflict", "This request expired before it was approved, so nothing was run.", 409, rid,
                 key="approvalExpired",
             ))

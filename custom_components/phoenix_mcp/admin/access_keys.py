@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Set
 import logging
 from typing import Any
 
@@ -108,6 +109,8 @@ class PhoenixAdminAccessKeysView(PhoenixView):
         body = await _read_body(request, rid)
         if isinstance(body, web.Response):
             return body
+        if (refused := _unknown_fields(body, _CREATE_ACCESS_KEY_FIELDS, rid)) is not None:
+            return refused
 
         name = body.get("name")
         if not name or not isinstance(name, str):
@@ -242,6 +245,28 @@ _PATCHABLE_ACCESS_KEY_FIELDS = ACCESS_KEY_MUTABLE_FIELDS | set(CAPABILITY_NAMES)
 
 _RATE_LIMIT_MAX = 100_000
 
+# What POST /access-keys reads; a create sets nothing else.
+_CREATE_ACCESS_KEY_FIELDS = frozenset({
+    "name", "pass_through", "confirm_pass_through", "use_assist_exposure", "oauth_enabled",
+    "expires_at", "rate_limit_requests", "rate_limit_burst",
+})
+
+
+def _unknown_fields(body: dict, allowed: Set[str], rid: str) -> web.Response | None:
+    """The 400 refusing fields a mutation does not read, so a misspelt setting is never dropped."""
+    unknown = sorted(set(body) - allowed)
+    if not unknown:
+        return None
+    fields = ", ".join(unknown)
+    return _err(
+        "invalid_request",
+        f"The request contains fields Phoenix does not recognize: {fields}.",
+        400,
+        rid,
+        key="unknownFields",
+        params={"fields": fields},
+    )
+
 
 def _validated_access_key_patch(
     body: dict, access_key: Any, access_key_id: str, data: PhoenixData, rid: str,
@@ -252,17 +277,8 @@ def _validated_access_key_patch(
     Returns (patchable, None) or ({}, error_response) on the first rejection. Call with
     data.store.async_lock held, as the uniqueness and pass-through checks read what it writes.
     """
-    unknown = sorted(set(body) - _PATCHABLE_ACCESS_KEY_FIELDS - {"confirm_pass_through"})
-    if unknown:
-        fields = ", ".join(unknown)
-        return {}, _err(
-            "invalid_request",
-            f"The request contains fields Phoenix does not recognize: {fields}.",
-            400,
-            rid,
-            key="unknownFields",
-            params={"fields": fields},
-        )
+    if (refused := _unknown_fields(body, _PATCHABLE_ACCESS_KEY_FIELDS | {"confirm_pass_through"}, rid)) is not None:
+        return {}, refused
 
     if "name" in body:
         new_name = body["name"]
@@ -567,6 +583,8 @@ class PhoenixAdminAccessKeyPresetsView(PhoenixView):
         body = await _read_body(request, rid)
         if isinstance(body, web.Response):
             return body
+        if (refused := _unknown_fields(body, {"name"}, rid)) is not None:
+            return refused
         name = _validate_preset_name(body.get("name"), rid)
         if isinstance(name, web.Response):
             return name
@@ -607,6 +625,8 @@ class PhoenixAdminAccessKeyPresetView(PhoenixView):
         body = await _read_body(request, rid)
         if isinstance(body, web.Response):
             return body
+        if (refused := _unknown_fields(body, {"name"}, rid)) is not None:
+            return refused
         name = _validate_preset_name(body.get("name"), rid)
         if isinstance(name, web.Response):
             return name
@@ -672,6 +692,8 @@ class PhoenixAdminAccessKeyPresetApplyView(PhoenixView):
         body = await _read_body(request, rid)
         if isinstance(body, web.Response):
             return body
+        if (refused := _unknown_fields(body, {"confirm_pass_through"}, rid)) is not None:
+            return refused
 
         async with data.store.async_lock:
             access_key = data.store.get_access_key_by_id(access_key_id)
@@ -849,6 +871,9 @@ class PhoenixAdminAccessKeyRotateView(PhoenixView):
             fire_approval_resolved_event(hass, approval)
         audit_closed_approvals(data.audit, data.store.get_settings(), changed_approvals)
         await async_end_sign_ins(data, access_key.id)
+        # Legacy MCP sessions opened with the old secret end with it.
+        for session_id in [sid for sid, state in data.mcp_sessions.items() if state.get("access_key_id") == access_key.id]:
+            data.mcp_sessions.pop(session_id, None)
 
         hass.bus.async_fire("phoenix_mcp_access_key_rotated", {
             "access_key_id": access_key.id,

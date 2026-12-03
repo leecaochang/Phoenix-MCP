@@ -188,7 +188,7 @@ class LoggerOverrideManager:
         self.hass = hass
         self.adapter = LoggerCompatibilityAdapter(hass)
         self._store: Store[dict[str, Any]] = Store(
-            hass, LOGGER_CONTROL_STORAGE_VERSION, LOGGER_CONTROL_STORAGE_KEY
+            hass, LOGGER_CONTROL_STORAGE_VERSION, LOGGER_CONTROL_STORAGE_KEY, private=True
         )
         self.records: dict[str, TimedOverride] = {}
         self._timers: dict[str, Any] = {}

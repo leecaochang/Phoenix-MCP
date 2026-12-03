@@ -20,6 +20,7 @@ from ..const import (
 from ..tool_contracts import normalize_tool_args
 from .scope import FixBinding, HealthScope
 from .tidy import device_area_confined, device_class_confined
+from .webhook_fix import webhook_fix_confined
 
 # Private arguments the server adds to a Health approval; a caller may never send them.
 HEALTH_FINDING_ARG = "_health_findings"
@@ -39,7 +40,7 @@ def _update_install_target(args: Mapping[str, Any]) -> str | None:
     if any(args.get(key) for key in _OTHER_SELECTORS):
         return None
     data = args.get("service_data") or {}
-    if not isinstance(data, Mapping) or "version" in data:
+    if not isinstance(data, Mapping) or any(key in data for key in ("version", "entity_id", *_OTHER_SELECTORS)):
         return None
     ids = args.get("entity_id")
     if isinstance(ids, str):
@@ -71,11 +72,28 @@ def _dashboard_target(args: Mapping[str, Any]) -> str | None:
 _STRUCTURAL_LISTS = frozenset({"cards", "views", "sections"})
 
 
+def _in_original_layout(path: list[Any], removed: Mapping[tuple[Any, ...], list[int]]) -> list[Any]:
+    """A change's path in the layout before the patch, given the items earlier changes removed.
+
+    Each change addresses the layout the ones before it left, so an index past a removed item
+    names the item after it in the original list.
+    """
+    out: list[Any] = []
+    for step in path:
+        if isinstance(step, int) and not isinstance(step, bool):
+            for gone in sorted(removed.get(tuple(out), ())):
+                if gone <= step:
+                    step += 1
+        out.append(step)
+    return out
+
+
 def dashboard_changes_confined(paths: tuple[str, ...], args: Mapping[str, Any]) -> bool:
     """Whether every change of a normalized patch sets a listed path, or removes one reference list item.
 
     A fix may repoint a broken reference or drop it from a list of entities; it never adds new
-    content, never removes a card, view or section, and never touches anything else.
+    content, never removes a card, view or section, and never touches anything else. Changes are
+    judged in order, each where it lands once the removals before it have shifted its list.
     """
     allowed = []
     for raw in paths:
@@ -88,15 +106,17 @@ def dashboard_changes_confined(paths: tuple[str, ...], args: Mapping[str, Any]) 
     changes = args.get("changes")
     if not allowed or not isinstance(changes, list) or not changes:
         return False
+    removed: dict[tuple[Any, ...], list[int]] = {}
     for change in changes:
         if not isinstance(change, Mapping) or not isinstance(change.get("path"), list):
             return False
-        path, kind = change["path"], change.get("op")
+        path, kind = _in_original_layout(change["path"], removed), change.get("op")
         if kind == "set" and path in allowed:
             continue
         if kind == "remove" and path and isinstance(path[-1], int) and len(path) >= 2 \
                 and path[-2] not in _STRUCTURAL_LISTS \
                 and any(path == item or (item[:-1] == path and item[-1] == "entity") for item in allowed):
+            removed.setdefault(tuple(path[:-1]), []).append(path[-1])
             continue
         return False
     return True
@@ -205,7 +225,9 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     FixKind("firmware_install", "call_service", _update_install_target, plan=False),
     FixKind("reload_integration", "reload_integration", lambda args: _string(args, "entry_id")),
     FixKind("fix_repair", "fix_repair", lambda args: _string(args, "repair_ref")),
-    FixKind("repair_statistic", "repair_statistic", lambda args: _string(args, "statistic_id")),
+    # Only the operation the finding names: clearing an issue or relabelling a unit, never a sum change.
+    FixKind("repair_statistic", "repair_statistic", lambda args: _string(args, "statistic_id"),
+            confine=lambda operations, args: args.get("operation") in operations),
     FixKind("edit_automation", "edit_automation", lambda args: _string(args, "automation_id")),
     FixKind("edit_script", "edit_script", lambda args: _string(args, "script_id")),
     FixKind("edit_scene", "edit_scene", lambda args: _string(args, "scene_id")),
@@ -251,7 +273,7 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
             direct=lambda fix: {"entity_id": fix["target"]}, batch=_entity_batch, group=_remove_group),
     # A webhook trigger open to the internet: local_only turned on in the stored automation, nothing else.
     FixKind("webhook_local_only", "edit_automation", lambda args: _string(args, "automation_id"), plan=False,
-            built=True),
+            built=True, confine=webhook_fix_confined),
     # Security repairs through the Health-only tool, one object each, after an administrator approves.
     *(FixKind(f"security_{action}", HEALTH_SECURITY_FIX_TOOL, _security_target(action), plan=False,
               direct=security_call) for action in SECURITY_ACTIONS),
@@ -368,7 +390,8 @@ def matching_bindings(scope: HealthScope, tool: str, arguments: Mapping[str, Any
         normalized, error = normalize_tool_args(tool, dict(arguments))
         if error:
             return ()
+        # A kind with no confine keeps its target only (edit_automation beside the webhook fix).
         found = tuple(item for item in found
-                      if (kind := FIX_KINDS.get(item.kind)) is not None and kind.confine is not None
-                      and kind.confine(item.paths, normalized))
+                      if (kind := FIX_KINDS.get(item.kind)) is not None
+                      and (kind.confine is None or kind.confine(item.paths, normalized)))
     return found

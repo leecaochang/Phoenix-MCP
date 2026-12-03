@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
 import logging
@@ -13,7 +12,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from .const import CONFIG_RECOVERY_MAX_RECORDS, CONFIG_RECOVERY_STORAGE_KEY, CONFIG_RECOVERY_SNAPSHOT_PREFIX
-from .durable_storage import DurableStorageError, DurableStore
+from .durable_storage import DurableStorageError, DurableStore, save_through_cancellation
 
 _LOGGER = logging.getLogger(__name__)
 _FIELDS = ("before", "source", "expected")
@@ -146,13 +145,4 @@ class RecoveryStorage:
                 self._known.discard(reference)
 
     async def async_save(self, data: dict[str, Any]) -> None:
-        transaction = asyncio.create_task(self._save(data["records"]))
-        cancelled = False
-        while not transaction.done():
-            try:
-                await asyncio.shield(transaction)
-            except asyncio.CancelledError:
-                cancelled = True
-        transaction.result()
-        if cancelled:
-            raise asyncio.CancelledError
+        await save_through_cancellation(self._save(data["records"]))

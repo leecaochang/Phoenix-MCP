@@ -14,8 +14,16 @@ from .template_limits import (
 )
 
 
+# Failures of the whole render, which no single template line explains.
+_WHOLE_RENDER_KINDS = frozenset({"worker", "output", "surrogate", "memory", "recursion"})
+
+
 class TemplateOutputLimitError(ValueError):
     """The snapshot renderer exceeded its output budget."""
+
+
+class TemplateOutputSurrogateError(ValueError):
+    """The snapshot renderer produced a surrogate code point, which no UTF-8 output can carry."""
 
 
 def _bounded_text(text: str, limit: int) -> str:
@@ -44,6 +52,8 @@ def describe_template_failure(exc: Exception) -> dict:
 
     if isinstance(exc, TemplateOutputLimitError):
         kind = "output"
+    elif isinstance(exc, TemplateOutputSurrogateError):
+        kind = "surrogate"
     elif isinstance(exc, MemoryError):
         kind = "memory"
     elif isinstance(exc, RecursionError):
@@ -70,7 +80,7 @@ def describe_template_failure(exc: Exception) -> dict:
     else:
         kind = "worker"
     # Never stringify a runtime exception: it can contain values or object reprs.
-    return {"kind": kind, "line": line if kind not in {"worker", "output", "memory", "recursion"} else None}
+    return {"kind": kind, "line": line if kind not in _WHOLE_RENDER_KINDS else None}
 
 
 def format_template_failure(payload: bytes, template: str) -> str:
@@ -102,7 +112,7 @@ def format_template_failure(payload: bytes, template: str) -> str:
     line = result.get("line")
     # Jinja normalizes CRLF and CR, but not other Unicode line separators.
     lines = template.replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    if type(line) is int and 0 < line <= len(lines) and kind not in {"worker", "output", "memory", "recursion"}:
+    if type(line) is int and 0 < line <= len(lines) and kind not in _WHOLE_RENDER_KINDS:
         source = _bounded_text(lines[line - 1], TEMPLATE_DIAGNOSTIC_SOURCE_CHARS)
         message += f"\nLine {line}: {source}"
     return message

@@ -47,7 +47,6 @@ from ..authoring_validation import (
 )
 from ..const import UPDATE_INSTALL_SERVICE, CAPABILITY_DENIED_REASONS, CAP_ALLOW, CAP_CONFIRM, CAP_DENY, DEVICE_LIST_DEFAULT_LIMIT, DEVICE_LIST_MAX_LIMIT, DUAL_GATE_SERVICES, MAX_COMPARE_LIST_VALUES, MAX_COMPARE_VALUE_CHARS, MAX_DANGLING_PATHS, MAX_CONFIG_CHECK_MESSAGES, MAX_SEARCH_QUERY_LEN, MAX_SEARCH_MEMBERS, MAX_SEARCH_MEMBER_CHECKS, MAX_SEARCH_MEMBER_ID_LEN, MESA_MODE_OFF, MUSIC_ASSISTANT_LIBRARY_SERVICES, STORAGE_HELPER_TYPES, NO_TARGET_SERVICES, RUNTIME_SERVICE_GUIDANCE, SCRIPT_ENTITY_SERVICES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_FUZZY_MATCH_CUTOFF, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_FIELDS_MAX, SYSTEM_HEALTH_MAX_APPS, SERVICE_FIELD_MAX_DESCRIPTION, SERVICE_FIELD_MAX_OPTIONS, SERVICE_FIELD_VALUE_MAX_DEPTH, REDACTION_SENTINEL, REFERENCE_WARNING_MAX
 from ..consumer_identity import ConsumerIdentityIndex, IDENTITY_COVERAGE
-from ..household_authority import household_admin_access
 from ..audit import MAX_QUERY_LIMIT
 from ..data import PhoenixData
 from ..device_semantics import (
@@ -80,7 +79,7 @@ from .esphome import _ESPHOME_DOMAIN, _esphome_action_signature, _esphome_action
 from ..tool_common import _project_state, _resolve_area_id, _tool_error, _tool_success, fitted_offset_page, longest_fitting, offset_page
 from ..ws_dispatch import WsDispatchError, async_get_lovelace_config, async_ws_command
 from ..approval_targets import target_binding
-from ..policy_engine import Permission, assist_expose_check, canonical_entity_id, device_config_entry_ids, device_read_check, device_registry_entity_ids, esphome_entry_refusal, esphome_entry_writable, filter_entities_for_access_key, filter_service_response, group_member_denied, music_assistant_readable_entries, physical_gate_applies, required_service_cap, resolve_config_entry_registry_access, resolve_device_registry_access, resolve_esphome_user_service, resolve_read, resolve_registry_access, resolve_service_targets, service_gate_targets, service_target_binding_valid, scrub_sensitive_attributes, unreadable_group_targets, unregistered_targets
+from ..policy_engine import Permission, assist_expose_check, canonical_entity_id, device_config_entry_ids, device_read_check, device_registry_entity_ids, esphome_entry_refusal, esphome_entry_writable, filter_entities_for_access_key, full_pass_through, filter_service_response, group_member_denied, music_assistant_readable_entries, physical_gate_applies, required_service_cap, resolve_config_entry_registry_access, resolve_device_registry_access, resolve_esphome_user_service, resolve_read, resolve_registry_access, resolve_service_targets, service_gate_targets, service_target_binding_valid, scrub_sensitive_attributes, unreadable_group_targets, unregistered_targets
 from ..proxy_diagnostics import device_bluetooth_scanners, rf_capabilities
 from ..radio import device_radio_types
 from ..recorder_queries import iso_utc, state_timestamp
@@ -968,7 +967,7 @@ async def _tool_list_areas(
         if area_id:
             counts[area_id] = counts.get(area_id, 0) + 1
 
-    if access_key.pass_through and household_admin_access() and assist_expose_check(access_key, hass) is None:
+    if full_pass_through(access_key, hass):
         for listed_area in area_reg.areas.values():
             counts.setdefault(listed_area.id, 0)
     areas: list[dict] = []
@@ -1012,7 +1011,7 @@ async def _tool_list_floors(
         floor_entity_counts[area.floor_id] = floor_entity_counts.get(area.floor_id, 0) + 1
         floor_area_ids.setdefault(area.floor_id, set()).add(area_id)
 
-    if access_key.pass_through and household_admin_access() and assist_expose_check(access_key, hass) is None:
+    if full_pass_through(access_key, hass):
         for listed_floor in floor_reg.floors.values():
             floor_entity_counts.setdefault(listed_floor.floor_id, 0)
             floor_area_ids.setdefault(listed_floor.floor_id, set()).update(
@@ -2105,7 +2104,7 @@ async def _tool_find_available_actions(
     state = hass.states.get(entity_id)
 
     text_of = _service_text_reader(translations, domain, descriptions, access_key, hass)
-    writable = access_key.pass_through or perm == Permission.WRITE
+    writable = perm == Permission.WRITE
     yaml_edit_ok = effective_cap(access_key, "cap_yaml_edit") != CAP_DENY
     group_refused = writable and group_member_denied(entity_id, access_key, hass)
     unregistered = writable and bool(unregistered_targets(entity_id, access_key, hass))
@@ -2841,8 +2840,7 @@ async def _tool_describe_entity(
         "state": scrubbed.get("state"),
         "attributes": scrubbed.get("attributes"),
         "area": _area_name_for_entity(entity_id, registry, device_registry_snapshot(hass), ar.async_get(hass)),
-        "writable": (access_key.pass_through or perm == Permission.WRITE)
-        and not unregistered_targets(entity_id, access_key, hass),
+        "writable": perm == Permission.WRITE and not unregistered_targets(entity_id, access_key, hass),
         "domain_services": sorted(hass.services.async_services().get(domain, {}).keys()),
         "referenced_by": referenced_by,
         # This field covers automations, scripts and scenes only; get_relationships
@@ -3706,16 +3704,35 @@ async def _tool_dry_run_service(
     return _tool_success(json.dumps(body, default=str)), "allowed", "dry_run_service"
 
 
-def config_entity_references(hass: HomeAssistant, cfg_type: str, config: dict) -> set[str]:
+def _config_words(node: Any, found: set[str]) -> None:
+    """Collect every string a config holds, lower-cased, comma lists split, as the IDs it names."""
+    pending = [node]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str):
+            found.update(part.strip().lower() for part in item.split(","))
+        elif isinstance(item, dict):
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
+
+
+def config_entity_references(
+    hass: HomeAssistant, cfg_type: str, config: dict, readable: Callable[[str], bool],
+) -> set[str]:
     """Entity IDs an automation or script config refers to.
 
-    Automation indirect targets (device/area/floor/label selectors) expand to
-    their entities; callers collapse missing and out-of-scope IDs together.
+    Automation indirect targets (device/area/floor/label selectors) expand to their entities
+    against the unscoped registries, so an expanded ID the config does not name itself is kept
+    only when ``readable`` accepts it: the expansion never names an entity this key cannot
+    read. Callers collapse missing and out-of-scope named IDs together.
     """
     referenced: set[str] = set()
     if cfg_type == "automation":
+        named: set[str] = set()
+        _config_words(config, named)
         for ents in entities_by_role(config, build_expand_target(hass)).values():
-            referenced.update(ents)
+            referenced.update(eid for eid in ents if eid in named or readable(eid))
     else:
         _collect_entity_id_values(config, referenced)
     return referenced
@@ -3723,11 +3740,12 @@ def config_entity_references(hass: HomeAssistant, cfg_type: str, config: dict) -
 
 def reference_warnings(hass: HomeAssistant, access_key: AccessKeyRecord, cfg_type: str, config: dict) -> list[str]:
     """A saved config's references that are missing or outside this access key's scope."""
+    readable = _readable_by(access_key, hass)
     try:
-        refs = config_entity_references(hass, cfg_type, config)
+        refs = config_entity_references(hass, cfg_type, config, readable)
     except Exception:  # a warning must never fail a saved write
         return []
-    missing = sorted(eid for eid in refs if resolve_read(eid, access_key, hass) not in (Permission.READ, Permission.WRITE))
+    missing = sorted(eid for eid in refs if not readable(eid))
     if not missing:
         return []
     listed = ", ".join(missing[:REFERENCE_WARNING_MAX])
@@ -3784,7 +3802,7 @@ async def _tool_validate_automation_or_script(
         else:
             script_result = await _validate_script_config(hass, "phoenix_mcp_validate", config)
             result = script_result  # type: ignore[assignment]  # one local, two validator result types
-        referenced = config_entity_references(hass, cfg_type, config)
+        referenced = config_entity_references(hass, cfg_type, config, _readable_by(access_key, hass))
         if result is None:
             valid = False
             errors.append("Config failed schema validation.")

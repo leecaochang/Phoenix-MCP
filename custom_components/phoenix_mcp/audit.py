@@ -524,6 +524,9 @@ class AuditLog:
         raw = await self._store.async_load()
         if not raw:
             return
+        if not isinstance(raw, dict) or not isinstance(raw.get("entries", []), list):
+            _LOGGER.warning("Audit storage has the wrong shape; discarding on-disk log")
+            return
         raw_version = raw.get("version")
         if raw_version != AUDIT_STORAGE_VERSION:
             _LOGGER.warning(

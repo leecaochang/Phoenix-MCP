@@ -11,7 +11,7 @@ Every admin endpoint needs a Home Assistant administrator. All of them are under
 
 - Without a valid token, Home Assistant itself answers `401` before Phoenix runs, with no JSON body.
 - A signed-in user who isn't an administrator gets `403` with error `forbidden`.
-- While Phoenix is still starting, every endpoint except the translation catalog, `/api/phoenix-mcp/admin/catalog/{language}`, answers `503` with error `service_unavailable`.
+- While Phoenix is starting or reloading, every endpoint answers `503` with error `service_unavailable`, except the translation catalog at `/api/phoenix-mcp/admin/catalog/{language}`.
 - Phoenix access keys (`phx_...`) and OAuth sign-in tokens can't call these endpoints. Those credentials are for agents only.
 
 While the kill switch is on, the admin API keeps working. Phoenix refuses only these calls:

@@ -539,6 +539,36 @@ async def test_a_legacy_disconnect_still_finishes_and_audits_the_write(env, hass
     assert not any(row.method == "request/cancelled" for row in data.audit.query())
 
 
+@pytest.mark.parametrize("accept", ["application/json", "text/event-stream"])
+@pytest.mark.parametrize("batched", [False, True])
+async def test_a_legacy_session_stays_busy_while_its_detached_call_runs(env, hass, accept, batched):
+    """New sessions never close one whose call still runs after its client went away."""
+    client, data = env
+    _, raw, headers = await _session(client, data, allow_all=True)
+    session_id = headers["Mcp-Session-Id"]
+    started, finish = asyncio.Event(), asyncio.Event()
+
+    async def held(_call):
+        started.set()
+        await finish.wait()
+
+    entity_id = await _light(hass, held)
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "call_service", "arguments": _service_call(entity_id)}}
+    try:
+        await _disconnect_mid_call(client, {**headers, "Accept": accept}, [body] if batched else body, started)
+        await asyncio.sleep(0.05)
+        for _ in range(mcp_transport._MCP_LEGACY_SESSION_ACCESS_KEY_LIMIT):
+            response = await client.post(ROUTE, headers=_headers(raw), json=INITIALIZE)
+            assert response.status in (200, 429)
+        assert data.mcp_sessions[session_id]["in_use"] == 1
+    finally:
+        finish.set()
+        await hass.async_block_till_done()
+    async with asyncio.timeout(3):
+        while data.mcp_sessions[session_id]["in_use"]:
+            await asyncio.sleep(0.01)
+
+
 async def test_a_disconnect_while_an_approval_waits_leaves_the_key_free(env, hass):
     """The queue owns that outcome, so a client timeout must not stop the key's other writes."""
     client, data = env
@@ -1483,6 +1513,38 @@ async def test_a_batched_notification_gets_no_entry_whatever_dispatch_returns(en
     assert await response.read() == b""
 
 
+@pytest.mark.parametrize("method", ["notifications/initialized", "notifications/cancelled"])
+async def test_a_notification_whose_authority_ends_before_dispatch_is_not_accepted(env, method):
+    """A key revoked between admission and dispatch answers 401, never 202."""
+    client, data = env
+    key, _, headers = await _session(client, data)
+    dispatch = mcp_transport._dispatch_mcp
+
+    async def revoked_first(*args, **kwargs):
+        key.revoked = True
+        return await dispatch(*args, **kwargs)
+
+    with patch.object(mcp_transport, "_dispatch_mcp", revoked_first):
+        response = await client.post(ROUTE, headers=headers, json={"jsonrpc": "2.0", "method": method, "params": {}})
+    assert response.status == 401
+    assert response.headers["WWW-Authenticate"].startswith("Bearer")
+
+
+async def test_a_batched_notification_that_fails_gets_no_entry(env):
+    """Only the request beside it is told of the internal error."""
+    client, data = env
+    _, _, headers = await _session(client, data)
+
+    async def dispatch(*_args, **_kwargs):
+        raise RuntimeError("dispatch failed")
+
+    with patch.object(mcp_transport, "_dispatch_mcp", dispatch):
+        response = await client.post(ROUTE, headers=headers, json=[
+            {"jsonrpc": "2.0", "method": "notifications/initialized"}, {**PING, "id": 9}])
+    assert response.status == 200
+    assert [(entry["id"], entry["error"]["code"]) for entry in await response.json()] == [(9, -32603)]
+
+
 async def test_a_reply_holding_a_value_json_cannot_write_is_stringified(env):
     client, data = env
     _, _, headers = await _session(client, data)
@@ -1631,6 +1693,27 @@ async def test_a_repeated_session_header_is_refused_on_a_legacy_request(env):
     assert (await response.json())["error"]["code"] == -32600
     single = await client.post(ROUTE, headers=headers, json=PING)
     assert single.status == 200
+
+
+async def test_a_session_delete_refuses_a_repeated_header_and_the_modern_era(env):
+    """Only one named legacy session ends, and a 2026-07-28 client has none to end."""
+    client, data = env
+    _, _, headers = await _session(client, data)
+    session_id = headers["Mcp-Session-Id"]
+    repeated = await client.delete(ROUTE, headers=list(headers.items()) + [("Mcp-Session-Id", session_id)])
+    assert repeated.status == 400
+    modern = await client.delete(ROUTE, headers={**headers, "MCP-Protocol-Version": MODERN})
+    assert modern.status == 405 and modern.headers["Allow"] == "POST"
+    assert session_id in data.mcp_sessions
+    assert (await client.delete(ROUTE, headers=headers)).status == 204
+
+
+async def test_the_context_document_refuses_a_foreign_origin(env):
+    client, data = env
+    _, raw = await _key(data)
+    foreign = await client.get(f"{ROUTE}/context", headers={**_headers(raw), "Origin": "https://evil.example"})
+    assert foreign.status == 403
+    assert (await client.get(f"{ROUTE}/context", headers=_headers(raw))).status == 200
 
 
 @pytest.mark.parametrize("body", [

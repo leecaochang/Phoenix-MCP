@@ -128,6 +128,18 @@ _BLUEPRINT_PATH_REFUSED = (
     "path must be a relative .yaml or .yml path inside the blueprint domain "
     "folder, e.g. 'my_author/my_blueprint.yaml'."
 )
+# Home Assistant's blueprint/save appends .yaml to any path not ending in exactly ".yaml",
+# and lists only *.yaml files, so a .yml or .YAML target would land as a second file.
+_BLUEPRINT_SAVE_NAME_REFUSED = (
+    "Home Assistant saves a blueprint only under a path ending in .yaml (lower case) and adds "
+    ".yaml to any other name, so this path would leave a second file. Use a .yaml path; to "
+    "change a .yml blueprint, rename its file to .yaml first."
+)
+
+
+def _blueprint_save_name_error(rel: str) -> str | None:
+    """The refusal for a path Home Assistant's blueprint/save would write under another name."""
+    return None if rel.endswith(".yaml") else _BLUEPRINT_SAVE_NAME_REFUSED
 
 
 def _resolve_blueprint_path(hass: HomeAssistant, domain: str, path: Any) -> tuple[str, str] | None:
@@ -336,6 +348,8 @@ async def _blueprint_write_precheck(
         return _refuse(_BLUEPRINT_PATH_REFUSED)
     target, rel = resolved
     if needs_content:
+        if (name_error := _blueprint_save_name_error(rel)) is not None:
+            return _refuse(name_error)
         content = args.get("content")
         if not isinstance(content, str) or not content.strip():
             return _refuse("content must be a non-empty string.")

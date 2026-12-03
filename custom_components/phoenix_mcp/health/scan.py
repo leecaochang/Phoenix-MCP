@@ -12,7 +12,7 @@ from collections.abc import Awaitable, Callable
 from datetime import timedelta
 import json
 import logging
-from typing import Any
+from typing import Any, NamedTuple
 import uuid
 
 from homeassistant.core import HomeAssistant
@@ -34,13 +34,16 @@ from .findings import Finding
 from .fixes import FIX_KINDS
 from .language import scan_language
 from .scope import FixBinding, HealthScope
-from .store import SECURITY_SECTIONS
+from .security import SEEN_KEY
+from .store import section_on
 from .update_review import review_updates
 
 _LOGGER = logging.getLogger(__name__)
 
 # Sections that read through tools as the grant, not only through registries and states.
 _CALLING_SECTIONS = frozenset({"logs", "references"})
+# Sections with a tool read that was refused or unreadable, kept in ScanContext.shared.
+_UNREAD = "unread_sections"
 SECTION_ORDER = (
     "integrations", "devices", "silent", "system", "problems", "batteries", "updates",
     "repairs", "statistics", "automations", "references", "control", "tidy", "radio", "logs", "database",
@@ -105,6 +108,9 @@ def build_scope(findings: list[dict[str, Any]], prohibited: frozenset[str], key:
             entities.add(fix["entity"])
         # zigbee_map and matter_map write nothing: the scan reads only what the grant reads, after an approval.
         paths = tuple(item for item in fix.get("paths") or fix.get("choices") or [] if isinstance(item, str))
+        if fix["kind"] == "repair_statistic":
+            # The one operation the finding names: a unit fix never adjusts a sum.
+            paths = (fix["operation"],) if isinstance(fix.get("operation"), str) else ()
         if target:
             bindings.append(FixBinding(str(finding.get("ref")), kind.name, kind.tool, target,
                                        title=str(finding.get("name") or ""), paths=paths))
@@ -112,21 +118,28 @@ def build_scope(findings: list[dict[str, Any]], prohibited: frozenset[str], key:
                        frozenset(orphans), tuple(bindings))
 
 
-def _caller(ctx: ScanContext) -> Callable[[str, dict], Awaitable[dict]]:
-    """Read one tool in-process as the grant, audited as the scanner; a refusal reads as empty."""
+def _caller(ctx: ScanContext, section: str) -> Callable[[str, dict], Awaitable[dict]]:
+    """Read one tool in-process as the grant, audited as the scanner.
+
+    A refused or unreadable answer reads as empty and counts as not checked in ``section``.
+    """
     async def call(name: str, arguments: dict) -> dict:
         request_id = generate_request_id()
         response, _method, _resource, _outcome = await _dispatch_mcp(
             "tools/call", request_id, {"name": name, "arguments": arguments}, ctx.key, ctx.hass, ctx.data,
             HEALTH_CLIENT_IP, "", request_id=request_id)
         result = dispatch_tool_result(response)
-        if result.get("isError"):
+        body: Any = None
+        if not result.get("isError"):
+            try:
+                body = json.loads(result["content"][0]["text"])
+            except (KeyError, IndexError, TypeError, ValueError):
+                body = None
+        if not isinstance(body, dict):
+            ctx.cover(section).not_checked += 1
+            ctx.shared.setdefault(_UNREAD, set()).add(section)
             return {}
-        try:
-            body = json.loads(result["content"][0]["text"])
-        except (KeyError, IndexError, TypeError, ValueError):
-            return {}
-        return body if isinstance(body, dict) else {}
+        return body
 
     return call
 
@@ -155,15 +168,14 @@ async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
     store = data.health_store
     ctx = ScanContext(hass, data, key, store.settings, store.exclusions,
                       await prohibited_entities(hass, data, key), utcnow())
-    call = _caller(ctx)
     def runner(name: str) -> Awaitable[list[Finding]]:
-        return getattr(sections, name)(ctx, call) if name in _CALLING_SECTIONS else getattr(sections, name)(ctx)
+        return (getattr(sections, name)(ctx, _caller(ctx, name)) if name in _CALLING_SECTIONS
+                else getattr(sections, name)(ctx))
 
     findings: list[Finding] = []
     cancelled = False
     for name in SECTION_ORDER:
-        if not store.settings.sections.get(name, True) or (
-                name in SECURITY_SECTIONS and not store.settings.security_enabled):
+        if not section_on(store.settings, name):
             ctx.cover(name).status = "off"
             progress["sections"][name] = "off"
             continue
@@ -172,11 +184,15 @@ async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
             progress["sections"][name] = "cancelled"
             continue
         progress["sections"][name] = "running"
+        # What a section saw is kept only with its findings: one that does not finish leaves
+        # the sign-in places and users as they were, so its new ones are reported next time.
+        seen_before: dict[str, Any] | None = dict(ctx.shared.get(SEEN_KEY, {}))
         try:
             async with asyncio.timeout(SECTION_SECONDS):
                 found = await runner(name)
             findings.extend(found)
             progress["sections"][name] = "done"
+            seen_before = None
         except TimeoutError:
             ctx.cover(name).status = "timed_out"
             progress["sections"][name] = "timed_out"
@@ -188,6 +204,8 @@ async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
             _LOGGER.exception("Health scan section %s failed", name)
             ctx.cover(name).status, ctx.cover(name).reason = "failed", "internal_error"
             progress["sections"][name] = "failed"
+        if seen_before is not None:
+            ctx.shared[SEEN_KEY] = seen_before
     if not cancelled:
         findings.extend(await sections.prohibited(ctx))
         if progress["sections"].get("updates") == "done":
@@ -213,6 +231,8 @@ async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
         "control_candidates": ctx.shared.get("control", []),
         # What happened in the home, for the model to tie outages to; dropped once it has judged.
         "home_events": await _home_events(ctx),
+        # Sign-in places and users the Security Checkup saw, recorded only when this scan is stored.
+        SEEN_KEY: ctx.shared.get(SEEN_KEY, {}),
     }
 
 
@@ -238,23 +258,39 @@ async def _home_events(ctx: ScanContext) -> dict[str, Any]:
     return events
 
 
-async def check_section(hass: HomeAssistant, data: Any, key: HealthGrantKey, section: str) -> set[str]:
-    """Re-run one section as the grant and return the refs it still finds."""
+class SectionCheck(NamedTuple):
+    """A re-check of one section: the refs it still finds, and whether it read everything it covers.
+
+    A ref it no longer finds is gone only when ``complete``; otherwise the section could not tell.
+    """
+
+    found: frozenset[str]
+    complete: bool
+
+
+async def check_section(hass: HomeAssistant, data: Any, key: HealthGrantKey, section: str) -> SectionCheck:
+    """Re-run one section as the grant. A section switched off, unknown or failing reads as incomplete."""
     store = data.health_store
+    if section not in SECTION_ORDER or not section_on(store.settings, section):
+        return SectionCheck(frozenset(), False)
     ctx = ScanContext(hass, data, key, store.settings, store.exclusions,
                       await prohibited_entities(hass, data, key), utcnow())
-    if section == "control":
-        # The model found these; checking again asks only whether the automations still share the device.
-        return {Finding("control", problem, "medium", "entity", candidate["entity_id"], "").seal().ref
-                for candidate in await control_map(ctx) for problem in CONTROL_PROBLEMS.values()}
-    if section in _CALLING_SECTIONS:
-        found = await getattr(sections, section)(ctx, _caller(ctx))
-    elif section in SECTION_ORDER:
-        found = await getattr(sections, section)(ctx)
-    else:
-        return set()
-    _audit_reads(ctx, "health/check", generate_request_id(), {section: ctx.cover(section).to_dict()}, len(found))
-    return {finding.seal().ref for finding in found}
+    try:
+        if section == "control":
+            # The model found these; checking again asks only whether the automations still share the device.
+            found_refs = frozenset(Finding("control", problem, "medium", "entity", candidate["entity_id"], "").seal().ref
+                                   for candidate in await control_map(ctx) for problem in CONTROL_PROBLEMS.values())
+        else:
+            found = await (getattr(sections, section)(ctx, _caller(ctx, section)) if section in _CALLING_SECTIONS
+                           else getattr(sections, section)(ctx))
+            _audit_reads(ctx, "health/check", generate_request_id(), {section: ctx.cover(section).to_dict()}, len(found))
+            found_refs = frozenset(finding.seal().ref for finding in found)
+    except Exception:  # a broken section cannot tell what is gone
+        _LOGGER.exception("Health re-check of section %s failed", section)
+        return SectionCheck(frozenset(), False)
+    # Items a section never covers (budget caps, lookups it cannot make) do not count: only a section
+    # that ran and a tool read this re-check could not make leave the answer open.
+    return SectionCheck(found_refs, ctx.cover(section).status == "scanned" and section not in ctx.shared.get(_UNREAD, ()))
 
 
 def merge_partial(scan: dict[str, Any], previous: dict[str, Any] | None) -> dict[str, Any]:

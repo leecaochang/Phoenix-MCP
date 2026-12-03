@@ -396,6 +396,8 @@ def read_events(hass: HomeAssistant, event_types: list[str], since: datetime, li
     rows: list[dict[str, Any]] = []
     with session_scope(hass=hass, read_only=True) as session:
         for event_type, fired, shared in session.execute(query):
+            if fired is None:
+                continue
             try:
                 payload = json.loads(shared) if shared else {}
             except ValueError:

@@ -49,6 +49,7 @@ _NOT_PAGINATION = {
     # Caps one update's release notes before they are sent to a decision model; the
     # length of one value, not a page of rows.
     "health/update_review.py:_release_notes",
+    "health/update_review.py:notes_excerpt",
     # Shortens evidence values and a model's reason before triage sends or stores them;
     # the length of one value, not a page of rows. Whole findings left out by the
     # budget are counted in the report as unjudged.

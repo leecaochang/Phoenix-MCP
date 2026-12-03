@@ -11,7 +11,7 @@ Phoenix keeps two logs. The audit log is a short record of actions and their out
 - Evaluate actions: each `ai_task/evaluate` call and refusal, under the access key that {{label:settings.aiDecisionsHeading}} uses. A refusal's entry gives the reason, but no entry holds the questions or data.
 - MESA blocks: an extra entry for each entity MESA refused. These need the `mesa_core.audit` logger at its default level, INFO. If you raise its level in Home Assistant's logger settings, these entries stop, but MESA still blocks.
 - OAuth sign-ins: each sign-in an app completes, and each refused code or token that belongs to a key. In [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry), entries for a signed-in app's requests also name the app.
-- Health Checkup: a `health/scan` entry for each scan, and a `health/check` entry each time you select **{{label:health.checkAgain}}**. Both count findings and the items each section checked, but name no entity. Tool calls the scan makes get their own entries.
+- Health Checkup: a `health/scan` entry for each scan, and a `health/check` entry each time **{{label:health.checkAgain}}** runs a section that is on. Both count findings and items checked, but name no entity. Tool calls the scan makes get their own entries.
 - Approvals: each request queued for approval, and what happened to it: approved, carried out, rejected, cancelled, or failed. The entry for a cancellation gives the reason, such as a rotated key or a removed sign-in.
 - Your changes in the panel: access keys, permissions, settings, MESA profiles, restores, wipes, Health scans, and other administrator actions. Each names the administrator, not an access key. A settings change's entry says what changed, even if it turns logging off.
 

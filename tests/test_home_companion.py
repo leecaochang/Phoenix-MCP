@@ -941,6 +941,20 @@ async def test_household_device_nouns_cannot_supply_missing_context(hass, compan
     assert not data.store.get_pending_approvals() and not data.agent_recovery.records(access_key.id)
 
 
+@pytest.mark.parametrize('language', ['en', 'xx', 'cs', 'pt'])
+async def test_context_only_request_is_vetoed_whatever_language_the_caller_declares(hass, companion, monkeypatch, language):
+    _, access_key, _, _ = companion
+    eid = 'switch.household'
+    hass.states.async_set(eid, 'off', {'friendly_name': 'Household switch'})
+    access_key.permissions.entities[eid] = PermissionNode('GREEN')
+    access_key.cap_physical_control = 'allow'
+    scripted(monkeypatch, [[('intent__HassTurnOff', {'name': eid})], 'Done.', 'Done.'])
+    with patch.object(ServiceRegistry, 'async_call', AsyncMock()) as service:
+        report = payload(await rpc(hass, companion, args={'request': 'Turn that switch off.', 'language': language}))
+    service.assert_not_awaited()
+    assert report['status'] == 'clarification_needed' and report['execution'] == 'not_attempted'
+
+
 @pytest.mark.parametrize('utterance,expected', [
     ('Open the office cover.', True), ('Open the office covers.', False),
     ('Open those covers.', True),

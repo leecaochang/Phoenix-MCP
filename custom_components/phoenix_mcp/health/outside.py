@@ -40,10 +40,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.loader import async_get_custom_components
+from packaging.version import InvalidVersion, Version
 
 from ..const import DOMAIN
 from .context import ScanContext
-from .findings import Finding
+from .findings import SEVERITY_ORDER, Finding
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -65,21 +66,35 @@ CHANGELOG_PAGES_PER_SCAN = 3
 OSV_MAX_BYTES = 2_000_000
 # Release posts kept once read: their backward-incompatible changes do not change.
 RELEASES_KEPT = 12
+# Packages asked about per scan; the rest count as not checked.
 MAX_PACKAGES = 60
 OSV_PARALLEL = 4
+# An answer is outside text: what is read of it is bounded, so a hostile or broken one costs little
+# time and storage. A real release post lists a few dozen changes, a package a few dozen advisories.
+MAX_CHANGES = 300
+MAX_ADVISORY_RECORDS = 1000
+_TITLE_CHARS = 160
+_ID_CHARS = 64
+_VERSION_CHARS = 40
+_ALIASES_READ = 50
+_DOMAINS_READ = 30
+# Raw text read for one title or summary before its tags are taken out; a title sits at the start
+# of its block.
+_RAW_TEXT_CHARS = 2000
 _SHOWN = 10
 _ADVISORIES_SHOWN = 5
 
 _SERIES = re.compile(r"^(\d{4})\.(\d{1,2})(?:\.(\d+))?$")
 _POST_LINK = re.compile(r'href="(?:https://www\.home-assistant\.io)?(/blog/\d{4}/\d{2}/\d{2}/release-(\d{4})(\d{1,2})/)"')
-_SECTION = re.compile(r'name="backward-incompatible-changes".*?(?=name="all-changes"|\Z)', re.DOTALL)
-_BLOCK = re.compile(r'<details class="details-block-item">(.*?)</details>', re.DOTALL)
+_SECTION_START = 'name="backward-incompatible-changes"'
+_SECTION_END = 'name="all-changes"'
+_BLOCK_START = '<details class="details-block-item">'
+_BLOCK_END = "</details>"
 _TITLE = re.compile(r'<summary[^>]*>\s*<span>(.*?)</span>', re.DOTALL)
-_DOMAIN = re.compile(r'href="/integrations/([a-z0-9_]+)/"')
+_DOMAIN = re.compile(r'href="/integrations/([a-z0-9_]{1,64})/"')
 _TAG = re.compile(r"<[^>]+>")
 _REQUIREMENT = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 _GHSA_SEVERITY = {"CRITICAL": "high", "HIGH": "high", "MODERATE": "medium", "MEDIUM": "medium", "LOW": "low"}
-_RANK = {"high": 0, "medium": 1, "low": 2}
 # OSV's malicious-packages records: code written to do harm, not a mistake to update past.
 _MALWARE_PREFIX = "MAL-"
 # CVSS 3.x base metric weights (FIRST's specification, section 7.4); PR changes with the scope.
@@ -101,10 +116,12 @@ def kill_switch_on(hass: HomeAssistant) -> bool:
     return data is not None and bool(data.store.get_settings().kill_switch)
 
 
-async def fetch(hass: HomeAssistant, url: str, *, max_bytes: int, body: Any = None) -> bytes:
+async def fetch(hass: HomeAssistant, url: str, *, max_bytes: int, body: Any = None,
+                seconds: float | None = FETCH_SECONDS) -> bytes:
     """One request to an allow-listed host over HTTPS, without redirects, within the time and size caps.
 
-    Refused while the kill switch is on.
+    ``seconds`` bounds the whole request (None: the caller bounds it); an answer that stops arriving
+    for FETCH_SECONDS ends it sooner. Refused while the kill switch is on.
     """
     parts = urlsplit(url)
     if parts.scheme != "https" or parts.hostname not in OUTSIDE_HOSTS:
@@ -114,7 +131,7 @@ async def fetch(hass: HomeAssistant, url: str, *, max_bytes: int, body: Any = No
     session = async_get_clientsession(hass)
     try:
         async with session.request("POST" if body is not None else "GET", url, json=body, allow_redirects=False,
-                                   timeout=ClientTimeout(total=FETCH_SECONDS)) as response:
+                                   timeout=ClientTimeout(total=seconds, sock_read=FETCH_SECONDS)) as response:
             if response.status != 200:
                 raise OutsideError(f"{parts.hostname} answered {response.status}")
             raw = bytearray()
@@ -127,8 +144,9 @@ async def fetch(hass: HomeAssistant, url: str, *, max_bytes: int, body: Any = No
         raise OutsideError(f"{parts.hostname} could not be reached") from err
 
 
-def _text(fragment: str) -> str:
-    return " ".join(html.unescape(_TAG.sub(" ", fragment)).split())
+def _plain_text(fragment: str) -> str:
+    """Plain text of an HTML fragment, read from its first _RAW_TEXT_CHARS characters only."""
+    return " ".join(html.unescape(_TAG.sub(" ", fragment[:_RAW_TEXT_CHARS])).split())
 
 
 # Core releases ----------------------------------------------------------------------------------
@@ -160,15 +178,29 @@ def release_posts(feed: str) -> dict[tuple[int, int], str]:
 
 
 def breaking_changes(post: str) -> list[dict[str, Any]]:
-    """Each backward-incompatible change of a release post: its title and the integrations it links."""
-    section = _SECTION.search(post)
-    if section is None:
+    """Each backward-incompatible change of a release post: its title and the integrations it links.
+
+    Read in one pass, at most MAX_CHANGES changes; runs in the executor.
+    """
+    start = post.find(_SECTION_START)
+    if start < 0:
         raise OutsideError("the release post has no backward-incompatible changes section")
-    changes = []
-    for block in _BLOCK.findall(section.group(0)):
-        title = _TITLE.search(block)
-        changes.append({"title": _text(title.group(1)) if title else "?",
-                        "domains": sorted(set(_DOMAIN.findall(block)))})
+    end = post.find(_SECTION_END, start + len(_SECTION_START))
+    section = post[start:end] if end >= 0 else post[start:]
+    changes: list[dict[str, Any]] = []
+    position = 0
+    while len(changes) < MAX_CHANGES:
+        opened = section.find(_BLOCK_START, position)
+        if opened < 0:
+            break
+        closed = section.find(_BLOCK_END, opened)
+        if closed < 0:
+            break
+        block = section[opened + len(_BLOCK_START):closed]
+        position = closed + len(_BLOCK_END)
+        title = _TITLE.search(block, 0, _RAW_TEXT_CHARS)
+        changes.append({"title": _plain_text(title.group(1))[:_TITLE_CHARS] if title else "?",
+                        "domains": sorted(set(_DOMAIN.findall(block)))[:_DOMAINS_READ]})
     return changes
 
 
@@ -207,7 +239,7 @@ async def _series_changes(hass: HomeAssistant, store: Any, wanted: list[tuple[in
         if key not in kept and (year, month) in posts:
             try:
                 post = (await fetch(hass, posts[(year, month)], max_bytes=POST_MAX_BYTES)).decode("utf-8", "replace")
-                kept[key] = breaking_changes(post)
+                kept[key] = await hass.async_add_executor_job(breaking_changes, post)
             except OutsideError:
                 _LOGGER.debug("Release post %s could not be read", key, exc_info=True)
         if key in kept:
@@ -291,7 +323,7 @@ def _installed_packages(requirements: dict[str, list[str]]) -> list[Package]:
             except metadata.PackageNotFoundError:
                 continue
             packages.setdefault(name, Package(name, version)).integrations.append(integration)
-    return list(packages.values())[:MAX_PACKAGES]
+    return list(packages.values())
 
 
 def _roundup(value: float) -> float:
@@ -346,13 +378,24 @@ def _severity(vuln: dict[str, Any]) -> str:
 
 
 def _fixed(vuln: dict[str, Any]) -> list[str]:
-    return [str(event["fixed"]) for affected in vuln.get("affected") or [] if isinstance(affected, dict)
+    return [str(event["fixed"])[:_VERSION_CHARS] for affected in vuln.get("affected") or [] if isinstance(affected, dict)
             for item in affected.get("ranges") or [] if isinstance(item, dict)
             for event in item.get("events") or [] if isinstance(event, dict) and event.get("fixed")]
 
 
-def _version_key(version: str) -> tuple[Any, ...]:
-    return tuple(int(part) if part.isdigit() else part for part in re.split(r"[.+-]", version))
+def _version_key(version: str) -> tuple[int, Any]:
+    """Order of fixed versions: Python's own version order (1.0rc1 before 1.0), any other text first."""
+    try:
+        return (1, Version(version))
+    except InvalidVersion:
+        return (0, version)
+
+
+def _record_names(vuln: dict[str, Any]) -> set[str]:
+    """A record's id and its first aliases, clipped."""
+    aliases = vuln.get("aliases")
+    return {str(vuln.get("id"))[:_ID_CHARS]} | {
+        str(alias)[:_ID_CHARS] for alias in (aliases if isinstance(aliases, list) else [])[:_ALIASES_READ]}
 
 
 def advisories(vulns: list[Any]) -> list[dict[str, Any]]:
@@ -360,48 +403,61 @@ def advisories(vulns: list[Any]) -> list[dict[str, Any]]:
 
     OSV lists one vulnerability under several records (a GitHub advisory, its PyPI copy, a malware
     record): they merge into the first one's id and summary, keeping the strongest severity, the
-    malware mark and every fixed version.
+    malware mark and every fixed version. At most MAX_ADVISORY_RECORDS records are read.
     """
     merged: list[dict[str, Any]] = []
     owner: dict[str, dict[str, Any]] = {}
-    for vuln in vulns:
+    for vuln in vulns[:MAX_ADVISORY_RECORDS]:
         if not isinstance(vuln, dict) or vuln.get("withdrawn"):
             continue
-        names = {str(vuln.get("id"))} | {str(alias) for alias in vuln.get("aliases") or []}
-        touched = {id(owner[name]) for name in names if name in owner}
+        names = _record_names(vuln)
         # The earliest record's group keeps its id and summary.
-        groups = [item for item in merged if id(item) in touched]
+        groups = sorted({id(owner[name]): owner[name] for name in names if name in owner}.values(),
+                        key=lambda group: group["_order"])
         item = groups[0] if groups else None
         if item is None:
-            item = {"id": str(vuln.get("id")), "summary": _text(str(vuln.get("summary") or ""))[:160],
-                    "severity": "low", "fixed": [], "malicious": False, "_names": set()}
+            item = {"id": str(vuln.get("id"))[:_ID_CHARS], "summary": _plain_text(str(vuln.get("summary") or ""))[:160],
+                    "severity": "low", "fixed": {}, "malicious": False, "_names": set(), "_order": len(merged),
+                    "_joined": False}
             merged.append(item)
         for other in groups[1:]:
             # A record aliasing two groups joins them.
             item["_names"] |= other["_names"]
-            item["fixed"] += other["fixed"]
+            item["fixed"].update(other["fixed"])
             item["malicious"] |= other["malicious"]
-            item["severity"] = min(item["severity"], other["severity"], key=_RANK.__getitem__)
-            merged[:] = [kept for kept in merged if kept is not other]
+            item["severity"] = min(item["severity"], other["severity"], key=SEVERITY_ORDER.__getitem__)
+            other["_joined"] = True
+            for name in other["_names"]:
+                owner[name] = item
         item["_names"] |= names
-        item["fixed"] += [version for version in _fixed(vuln) if version not in item["fixed"]]
+        item["fixed"].update(dict.fromkeys(_fixed(vuln)))
         item["malicious"] |= malicious(vuln)
-        item["severity"] = min(item["severity"], _severity(vuln), key=_RANK.__getitem__)
-        for name in item["_names"]:
+        item["severity"] = min(item["severity"], _severity(vuln), key=SEVERITY_ORDER.__getitem__)
+        for name in names:
             owner[name] = item
-    out = [{key: value for key, value in item.items() if key != "_names"} for item in merged]
-    out.sort(key=lambda item: (not item["malicious"], _RANK[str(item["severity"])], str(item["id"])))
+    out = [{**{key: value for key, value in item.items() if not key.startswith("_")}, "fixed": list(item["fixed"])}
+           for item in merged if not item["_joined"]]
+    out.sort(key=lambda item: (not item["malicious"], SEVERITY_ORDER[str(item["severity"])], str(item["id"])))
     return out
+
+
+def _osv_answer(raw: bytes) -> list[dict[str, Any]]:
+    """The advisories in one OSV answer; runs in the executor."""
+    try:
+        answer = json.loads(raw) if raw.strip() else {}
+    except ValueError as err:
+        raise OutsideError("OSV answered something that is not JSON") from err
+    vulns = answer.get("vulns") if isinstance(answer, dict) else None
+    try:
+        return advisories(vulns if isinstance(vulns, list) else [])
+    except (TypeError, ValueError, AttributeError) as err:
+        raise OutsideError("OSV answered records of an unknown shape") from err
 
 
 async def _osv(hass: HomeAssistant, package: Package) -> list[dict[str, Any]]:
     raw = await fetch(hass, f"https://{OSV_HOST}/v1/query", max_bytes=OSV_MAX_BYTES,
                       body={"package": {"name": package.name, "ecosystem": "PyPI"}, "version": package.version})
-    try:
-        answer = json.loads(raw) if raw.strip() else {}
-    except ValueError as err:
-        raise OutsideError("OSV answered something that is not JSON") from err
-    return advisories(answer.get("vulns") or [] if isinstance(answer, dict) else [])
+    return await hass.async_add_executor_job(_osv_answer, raw)
 
 
 async def vulnerable_packages(ctx: ScanContext) -> list[Finding]:
@@ -412,6 +468,9 @@ async def vulnerable_packages(ctx: ScanContext) -> list[Finding]:
                     for domain, integration in custom.items() if not ctx.excluded_integration(domain)}
     packages = await hass.async_add_executor_job(_installed_packages, requirements)
     cover = ctx.cover(OUTSIDE)
+    # Packages past the cap are not asked about, and say so.
+    cover.not_checked += max(len(packages) - MAX_PACKAGES, 0)
+    packages = packages[:MAX_PACKAGES]
     limit = asyncio.Semaphore(OSV_PARALLEL)
 
     async def check(package: Package) -> tuple[Package, list[dict[str, Any]] | None]:

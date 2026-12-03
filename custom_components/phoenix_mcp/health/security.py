@@ -39,6 +39,7 @@ from .findings import Finding
 from .geo import hosting_network, locate
 from .host import host_boot
 from .fixes import security_fix
+from .frontend_code import OBJECT_KIND as FRONTEND_CODE_KIND
 from .security_files import WWW_ROOT, ConfigFiles, WwwFiles, local_links, scan_config_files, scan_www
 
 _LOGGER = logging.getLogger(__name__)
@@ -52,6 +53,11 @@ MANY_ADMINS = 3
 TOKEN_IDLE_DAYS = 90
 # How long a user's sign-in place is remembered.
 PLACE_KEEP_DAYS = 90
+# Where a scan keeps the sign-in places and users it saw until the scan is stored (`record_seen`).
+SEEN_KEY = "security_seen"
+# Findings about something that happened, reported by the scan that first sees it: a re-check cannot
+# tell them gone, since what it compares with already holds them.
+EVENT_PROBLEMS = frozenset({"signin_new_place", "user_added", "user_new_admin"})
 # How far back added integrations, users and restarts are listed.
 RECENT_DAYS = 30
 RESTART_DAYS = 7
@@ -149,9 +155,11 @@ def _failed_signins(ctx: ScanContext) -> Finding | None:
         count += int(entry.get("occurrences") or 1)
         latest = max(filter(None, (latest, entry.get("latest_occurred"))), default=None)
         for message in entry.get("messages") or []:
-            for _host, address in _FAILED_RE.findall(str(message)):
-                if address not in addresses:
-                    addresses.append(address)
+            # Only Home Assistant's own words at the start count: the line goes on with the
+            # visitor's URL and browser name, which anyone can write.
+            found = _FAILED_RE.search(str(message))
+            if found and found.group(2) not in addresses:
+                addresses.append(found.group(2))
     if not count:
         return None
     outside = any(public_address(address) for address in addresses)
@@ -180,7 +188,8 @@ async def _http_settings(ctx: ScanContext) -> dict[str, Any] | None:
 async def _bans_off(ctx: ScanContext) -> Finding | None:
     """Home Assistant bans no address for failed sign-ins unless its web server settings say so."""
     active = await _http_settings(ctx)
-    if active is None:
+    if active is None:  # unreadable, or Home Assistant before 2026.9 has no command for it
+        ctx.cover(SIGNIN).not_checked += 1
         return None
     threshold = active.get("login_attempts_threshold", -1)
     enabled = active.get("ip_ban_enabled", True) is not False
@@ -194,30 +203,53 @@ async def _bans_off(ctx: ScanContext) -> Finding | None:
 
 def _new_places(ctx: ScanContext, users: list[Any]) -> list[Finding]:
     """Sessions used from a public address this user never used before; the first checkup only learns,
-    so a user who has only ever signed in at home is reported the first time they sign in from outside."""
+    so a user who has only ever signed in at home is reported the first time they sign in from outside.
+
+    The places seen are recorded only when the scan is stored (`record_seen`), never here.
+    """
     store = ctx.data.health_store
     places = store.signin_places
     learning = not store.signin_learned
     now = ctx.now
     findings: list[Finding] = []
+    seen: dict[str, dict[str, str]] = {}
     for user in users:
-        known = places.setdefault(user.id, {})
+        known = places.get(user.id, {})
+        observed = seen.setdefault(user.id, {})
         for token in list(user.refresh_tokens.values()):
             address = getattr(token, "last_used_ip", None)
             if getattr(token, "token_type", None) != _TOKEN_NORMAL or not public_address(address):
                 continue
-            if address not in known and not learning:
+            if address not in known and address not in observed and not learning:
                 findings.append(Finding(
                     SIGNIN, "signin_new_place", "medium", "user", f"{user.id}:{address}", user.name or "?",
                     evidence={"address": address, "client": token.client_name or token.client_id or "",
                               "last_used": _iso(token.last_used_at), "signed_in": _iso(token.created_at)},
                     manual="review_sessions"))
-            known[str(address)] = now.isoformat()
-        cutoff = now - timedelta(days=PLACE_KEEP_DAYS)
-        places[user.id] = {address: seen for address, seen in known.items()
-                           if (parsed := _parse(seen)) is not None and parsed >= cutoff}
-    store.signin_learned = True
+            observed[str(address)] = now.isoformat()
+    ctx.shared.setdefault(SEEN_KEY, {})["places"] = seen
     return findings
+
+
+def record_seen(store: Any, seen: Any, now: datetime) -> None:
+    """Record the sign-in places and users a stored scan saw, so later checkups report only what is
+    new since. Places unseen for PLACE_KEEP_DAYS are forgotten. Caller holds the store's lock."""
+    if not isinstance(seen, dict):
+        return
+    places = seen.get("places")
+    if isinstance(places, dict):
+        cutoff = now - timedelta(days=PLACE_KEEP_DAYS)
+        # The scan saw every active person's account: places of one removed or deactivated since go.
+        for user_id in [user_id for user_id in store.signin_places if user_id not in places]:
+            del store.signin_places[user_id]
+        for user_id, observed in places.items():
+            known = {**store.signin_places.get(user_id, {}), **observed}
+            store.signin_places[user_id] = {address: when for address, when in known.items()
+                                            if (parsed := _parse(when)) is not None and parsed >= cutoff}
+        store.signin_learned = True
+    users = seen.get("users")
+    if isinstance(users, dict):
+        store.security_users = users
 
 
 def _parse(value: str) -> datetime | None:
@@ -352,7 +384,7 @@ async def signin(ctx: ScanContext) -> list[Finding]:
     findings += _screens(ctx, users) + _mqtt_logins(ctx, users)
     if (hidden := _hidden_addresses(ctx, users)) is not None:
         findings.append(hidden)
-    await _locate(ctx, findings)
+    await _locate(ctx, findings, SIGNIN)
     return findings
 
 
@@ -430,7 +462,8 @@ async def _user_changes(ctx: ScanContext, users: list[Any]) -> list[Finding]:
         if before and user["admin"] and user_id in before and not before[user_id].get("admin"):
             findings.append(Finding(ACCESS, "user_new_admin", "high", "user", user_id, str(user["name"]),
                                     manual="review_users"))
-    store.security_users = current
+    # Recorded only when the scan is stored (`record_seen`).
+    ctx.shared.setdefault(SEEN_KEY, {})["users"] = current
     return findings
 
 
@@ -499,13 +532,14 @@ async def access(ctx: ScanContext) -> list[Finding]:
     users = await _users(ctx.hass)
     findings = _tokens(ctx, users) + await _user_changes(ctx, users)
     findings += [finding for finding in (await _integrations_added(ctx), await _restarts(ctx)) if finding is not None]
-    await _locate(ctx, findings)
+    await _locate(ctx, findings, ACCESS)
     return findings
 
 
-async def _locate(ctx: ScanContext, findings: list[Finding]) -> None:
+async def _locate(ctx: ScanContext, findings: list[Finding], section: str) -> None:
     """With the outside lookups on, the country and network owner of each public address a finding
-    names, looked up at home in DB-IP's databases."""
+    names, looked up at home in DB-IP's databases. Databases that could not be had or read count
+    once as not checked in the section's coverage, since a new country then cannot rank High."""
     store = ctx.data.health_store
     if store.settings.sections.get("outside") is not True:
         return
@@ -514,8 +548,12 @@ async def _locate(ctx: ScanContext, findings: list[Finding]) -> None:
              if address and public_address(address)}
     # The remembered sign-in places, without the ones this scan reports as new: where people usually are.
     new = {str(finding.evidence.get("address")) for finding in findings if finding.problem == "signin_new_place"}
-    usual = {address for places in store.signin_places.values() for address in places} - new
+    seen = ctx.shared.get(SEEN_KEY, {}).get("places", {})
+    usual = {address for places in (*store.signin_places.values(), *seen.values()) for address in places} - new
     places = await locate(ctx.hass, store, ctx.now, sorted(named | usual))
+    if places is None:
+        ctx.cover(section).not_checked += 1
+        return
     if not places:
         return
     countries = {places[address].get("country") for address in usual if address in places}
@@ -588,7 +626,10 @@ async def _wide_proxies(ctx: ScanContext) -> Finding | None:
     """A trusted proxy range that takes in the internet, or much of the network, lets any address in
     it claim to be any other."""
     active = await _http_settings(ctx)
-    if active is None or not active.get("use_x_forwarded_for"):
+    if active is None:  # unreadable, or Home Assistant before 2026.9 has no command for it
+        ctx.cover(EXPOSURE).not_checked += 1
+        return None
+    if not active.get("use_x_forwarded_for"):
         return None
     proxies = [net for net in (_network(item) for item in active.get("trusted_proxies") or []) if net]
     public = [net for net in proxies if _has_public(net)]
@@ -872,11 +913,24 @@ _LABELLED_KINDS = {"token": "token", "access_key": "key"}
 _LOCAL_SUFFIXES = (".local", ".lan", ".home", ".internal", ".home.arpa")
 _PERSON_KEYS = ("user", "users")
 _RANGE_KEYS = ("networks", "proxies")
+# Evidence a cloud model reads as it is: times, counts, switches, fixed words, the country and network
+# of a public address, files and lines in the configuration folder, and what an app, an integration's
+# code or a store says about itself. Every other key is left out of the model's copy unless masked
+# below, so evidence added later stays at home until it is listed here.
+_PLAIN_EVIDENCE = frozenset({
+    "last_attempt", "login_attempts_threshold", "ip_ban_enabled", "created", "last_used", "signed_in", "added",
+    "runs", "location", "unusual", "allow_bypass_login", "files", "lines",
+    "repository", "app_state", "rating", "page", "powers", "ports",
+    "documentation", "version", "update_available", "codeowners", "built_in", "shares_code_owner",
+    "config_entries", "commands", "middlewares", "providers", "patched",
+    "reason", "removal_record", "alert", "description",
+})
 
 
 def masked(finding: dict[str, Any]) -> dict[str, Any]:
-    """A security finding with its people, addresses and ranges replaced by labels, the same label for
-    the same value: "user A", "public address 1", "local address", "public range 1", "local range"."""
+    """A security finding with its people, addresses, ranges and the names people chose replaced by
+    labels, the same label for the same value ("user A", "public address 1", "local range",
+    "screen 1"), and any evidence key neither listed as plain nor masked here left out."""
     people: dict[str, str] = {}
     places: dict[str, str] = {}
 
@@ -918,8 +972,8 @@ def masked(finding: dict[str, Any]) -> dict[str, Any]:
         out["object_id"] = "user"
     elif kind in _LABELLED_KINDS:
         out["name"] = label(_LABELLED_KINDS[kind], out.get("name"))
-    evidence = dict(out.get("evidence") or {})
-    for key, value in evidence.items():
+    evidence: dict[str, Any] = {}
+    for key, value in (out.get("evidence") or {}).items():
         if key in _ADDRESS_KEYS:
             evidence[key] = [place(item) for item in value] if isinstance(value, list) else place(value)
         elif key in _PERSON_KEYS:
@@ -931,12 +985,23 @@ def masked(finding: dict[str, Any]) -> dict[str, Any]:
             evidence[key] = [{**item, "address": place(item.get("address"))} if isinstance(item, dict) else item
                              for item in value]
         elif key == "url":
-            # The outside address names the home.
-            evidence[key] = "outside address"
+            # The outside address names the home; remote frontend code is on someone else's server.
+            evidence[key] = value if kind == FRONTEND_CODE_KIND else "outside address"
         elif key == "key":
             # The Phoenix key an OAuth sign-in uses, named by whoever created it.
             evidence[key] = label("key", value)
         elif key == "host":
             evidence[key] = host(value)
+        elif key == "screens" and isinstance(value, list):
+            # A wall panel or phone is named for its room or its owner.
+            evidence[key] = [label("screen", item) for item in value]
+        elif key == "entry":
+            evidence[key] = label("entry", value)
+        elif key == "integrations" and isinstance(value, list):
+            # An entry's title can be a person's or a device's; its integration says what it is.
+            evidence[key] = [{**item, "name": label("entry", item.get("name"))} if isinstance(item, dict)
+                             else label("entry", item) for item in value]
+        elif key in _PLAIN_EVIDENCE:
+            evidence[key] = value
     out["evidence"] = evidence
     return out

@@ -36,7 +36,7 @@ from ..const import (
 from ..data import PhoenixData
 from ..helpers import content_hash
 from ..mesa import RegistryMesaDecision, evaluate_registry_action, fire_mesa_blocked_event
-from ..policy_engine import Permission, resolve_registry_access
+from ..policy_engine import Permission, full_pass_through, resolve_registry_access
 from ..request_authority import AuthorityChangedError, _approved_exec_ctx, check_request_authority, write_boundary
 from ..time_text import parse_datetime
 from ..tool_contracts import handler_arguments
@@ -170,14 +170,14 @@ async def _read(hass: HomeAssistant, statistic_id: str, **kwargs: Any) -> Statis
 
 
 def _scope(statistic_id: str, access_key: AccessKeyRecord, hass: HomeAssistant) -> None:
-    """WRITE on the entity, or pass-through for a statistic whose entity no longer exists."""
+    """WRITE on the entity, or full pass-through for a statistic whose entity no longer exists."""
     permission = resolve_registry_access(statistic_id, access_key, hass)
     if permission == Permission.WRITE:
         return
     if permission == Permission.READ:
         raise RepairRefusal("Read-only access to this entity; repairing its statistics needs write access.", "denied")
     orphan = hass.states.get(statistic_id) is None and er.async_get(hass).async_get(statistic_id) is None
-    if orphan and (access_key.pass_through or statistic_id in getattr(
+    if orphan and (full_pass_through(access_key, hass) or statistic_id in getattr(
             getattr(access_key, "health_scope", None), "orphan_statistics", ())):
         return
     raise RepairRefusal("Statistic not found.", "not_found")

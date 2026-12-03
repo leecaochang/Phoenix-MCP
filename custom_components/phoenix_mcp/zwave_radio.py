@@ -24,7 +24,7 @@ from .const import (
     ZWAVE_NEIGHBORS_TIMEOUT_SECONDS, ZWAVE_WEAK_RSSI_DBM,
 )
 from .policy_engine import devices_by_identifier
-from .ws_dispatch import WsCommandNotDispatchedError, WsDispatchError, async_ws_command
+from .ws_dispatch import WsCommandNotDispatchedError, WsCommandTimedOutError, WsDispatchError, async_ws_command
 
 DOMAIN = "zwave_js"
 STATUS = {0: "unknown", 1: "asleep", 2: "awake", 3: "dead", 4: "alive"}
@@ -38,7 +38,11 @@ class ZwaveReadError(Exception):
 
 
 class NeighborsUnsupported(ZwaveReadError):
-    """This Home Assistant has no neighbor read (it arrived in 2026.11)."""
+    """This Home Assistant has no neighbor read (it arrived in 2026.10)."""
+
+
+class StillRunning(ZwaveReadError):
+    """The neighbour read outlasted its wait; Home Assistant goes on reading with the radio off."""
 
 
 class NotConnected(ZwaveReadError):
@@ -270,6 +274,8 @@ async def async_neighbors(hass: HomeAssistant, entry_id: str) -> dict[int, list[
                                     timeout=ZWAVE_NEIGHBORS_TIMEOUT_SECONDS)
     except WsCommandNotDispatchedError as exc:
         raise NeighborsUnsupported(str(exc)) from exc
+    except WsCommandTimedOutError as exc:
+        raise StillRunning(str(exc)) from exc
     except WsDispatchError as exc:
         raise ZwaveReadError(str(exc)) from exc
     return {int(key): list(value) for key, value in (raw or {}).items()} if isinstance(raw, dict) else {}

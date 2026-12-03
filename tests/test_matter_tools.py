@@ -97,21 +97,30 @@ def _link(source: str, target: str, network: str, strength: str, lqi: int | None
                                      source_to_target=side, target_to_source=side, via_route_table=network == "thread")
 
 
+def _map_node(**values):
+    """A network-map node built from only the fields this Matter client defines.
+
+    Clients before 1.5 (Home Assistant 2026.9 and 2026.10) have the map but no host name, SSID or BSSID.
+    """
+    known = {field.name for field in dataclasses.fields(NetworkTopologyNode)}
+    return NetworkTopologyNode(**{key: value for key, value in values.items() if key in known})
+
+
 def _topology():
     mesh = {"network_type": "thread", "ext_pan_id": "9a7e5c3d2b1f0e03", "network_name": "Garden Mesh",
             "ext_address": "aa:bb:cc:dd:ee:ff:00:11", "rloc16": 0x6C00}
     return NetworkTopology(collected_at=COLLECTED, nodes=[
-        NetworkTopologyNode(id="br:1", kind="border_router", role="leader", available=True,
-                            vendor_name="Nabu Casa", model_name="Home Assistant Connect ZBT-2",
-                            host_name="core-openthread-border-router", **mesh),
-        NetworkTopologyNode(id=f"node:{PLUG}", kind="matter", node_id=PLUG, role="router", available=True, **mesh),
-        NetworkTopologyNode(id=f"node:{LIGHT}", kind="matter", node_id=LIGHT, role="router", available=True, **mesh),
-        NetworkTopologyNode(id=f"node:{CONTACT}", kind="matter", node_id=CONTACT, role="sleepy_end_device",
-                            available=True, last_seen=COLLECTED - 600, **mesh),
-        NetworkTopologyNode(id="ap:1", kind="wifi_ap", network_type="wifi", ssid="GardenWiFi",
-                            bssid="12:34:56:78:9a:bc", available=True),
-        NetworkTopologyNode(id=f"node:{BRIDGE}", kind="matter", node_id=BRIDGE, network_type="wifi", is_bridge=True,
-                            available=True, ssid="GardenWiFi", bssid="12:34:56:78:9a:bc", last_seen=COLLECTED - 30),
+        _map_node(id="br:1", kind="border_router", role="leader", available=True,
+                  vendor_name="Nabu Casa", model_name="Home Assistant Connect ZBT-2",
+                  host_name="core-openthread-border-router", **mesh),
+        _map_node(id=f"node:{PLUG}", kind="matter", node_id=PLUG, role="router", available=True, **mesh),
+        _map_node(id=f"node:{LIGHT}", kind="matter", node_id=LIGHT, role="router", available=True, **mesh),
+        _map_node(id=f"node:{CONTACT}", kind="matter", node_id=CONTACT, role="sleepy_end_device",
+                  available=True, last_seen=COLLECTED - 600, **mesh),
+        _map_node(id="ap:1", kind="wifi_ap", network_type="wifi", ssid="GardenWiFi",
+                  bssid="12:34:56:78:9a:bc", available=True),
+        _map_node(id=f"node:{BRIDGE}", kind="matter", node_id=BRIDGE, network_type="wifi", is_bridge=True,
+                  available=True, ssid="GardenWiFi", bssid="12:34:56:78:9a:bc", last_seen=COLLECTED - 30),
     ], connections=[
         _link("br:1", f"node:{PLUG}", "thread", "strong", 200, -55),
         _link(f"node:{PLUG}", f"node:{LIGHT}", "thread", "weak", 20, -88),
@@ -251,8 +260,11 @@ async def test_a_bridged_device_is_shown_through_its_bridge(hass: HomeAssistant,
     body, outcome = await _call(hass, "get_radio_device", {"device_id": bridged}, _key(*EVERYTHING))
     assert outcome == "allowed"
     assert body["through_bridge"] == {"device_id": _device(hass, BRIDGE), "name": "FRITZ!Smart Gateway"}
-    assert (body["network_type"], body["network_name"]) == ("wifi", "GardenWiFi")
-    assert body["links"] == [{"wifi_access_point": "GardenWiFi", "network": "wifi", "strength": "strong", "rssi": -50}]
+    # The Wi-Fi network's name is the household's own, kept home like a host name.
+    assert body["network_type"] == "wifi" and "network_name" not in body
+    assert body["links"] == [{"wifi_access_point": "Wi-Fi access point", "network": "wifi", "strength": "strong",
+                              "rssi": -50}]
+    assert "GardenWiFi" not in json.dumps(body)
     matter_home.node_diagnostics.assert_awaited_with(node_id=BRIDGE)
     _no_secrets(body)
 
@@ -279,6 +291,32 @@ async def test_the_network_shows_weak_links_and_the_routers_others_depend_on(
     assert matter["thread_networks"] == ["Garden Mesh"]
     assert matter["partial"] is False
     _no_secrets(body)
+
+
+_LAN_TOPOLOGY = {
+    "nodes": [
+        {"id": "1", "kind": "matter", "ha_device_id": "dev1", "network_type": "wifi", "network_name": "SmithFamily-5G",
+         "role": None, "available": True},
+        {"id": "2", "kind": "border_router", "host_name": "livingroom-hub-7f3a.local", "vendor_name": None,
+         "model_name": None},
+        {"id": "3", "kind": "wifi_ap", "ssid": "SmithFamily-5G", "bssid": "aa:bb:cc:dd:ee:ff"},
+    ],
+    "connections": [
+        {"source": "1", "target": "3", "strength": "weak", "network": "wifi"},
+        {"source": "1", "target": "2", "strength": "weak", "network": "thread"},
+    ],
+}
+
+
+def test_the_matter_map_names_no_host_and_no_wi_fi_network():
+    """A border router's host name and the household's Wi-Fi name are LAN identity, kept home."""
+    network = matter_radio.project_network(_LAN_TOPOLOGY, {"dev1": "Hall Plug"})
+    device = matter_radio.project_device({"network_type": "wifi", "network_name": "SmithFamily-5G"},
+                                         _LAN_TOPOLOGY, ["dev1"], {"dev1": "Hall Plug"})
+    for text in (json.dumps(network), json.dumps(device)):
+        assert "livingroom-hub" not in text and "SmithFamily" not in text, text
+    assert network["border_routers"] == ["Thread border router"]
+    assert {"wifi_access_point": "Wi-Fi access point"}.items() <= device["links"][0].items()
 
 
 @needs_map

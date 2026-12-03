@@ -232,6 +232,21 @@ async def test_a_hand_installed_integration_on_the_list_is_found_and_a_critical_
     assert (ctx.covers["outside"].checked, ctx.covers["outside"].not_checked) == (3, 1)
 
 
+@pytest.mark.parametrize(("link", "shown"), [
+    ("https://github.com/hacs/default/pull/1", True), ("https://github.com@evil.example/pull/1", False),
+    ("https://evil.example\\@github.com/", False), ("https://github.com/\n", False), ("http://github.com/", False),
+])
+async def test_a_removal_record_is_offered_only_as_a_plain_link(hass: HomeAssistant, custom, monkeypatch, link, shown):
+    """The removed list's link passes the same check as every other outside link, and its
+    repository name is bounded like its reason."""
+    repository = "someone/" + "r" * 400
+    custom["old_thing"] = _manifest("old_thing", documentation=f"https://github.com/{repository}")
+    _list(monkeypatch, [{"repository": repository, "reason": "x" * 400, "link": link}])
+    [found] = await notices.removed_integrations(_ctx(hass))
+    assert found.evidence.get("removal_record") == (link if shown else None)
+    assert len(found.evidence["reason"]) == len(found.evidence["repository"]) == 300
+
+
 async def test_an_integration_a_store_installed_is_left_to_the_store(hass: HomeAssistant, custom, monkeypatch):
     custom["managed"] = _manifest("managed", documentation="https://github.com/store/managed")
     _store_update(hass, "marketplace", "5", "/api/brands/integration/managed/icon.png", "Managed")

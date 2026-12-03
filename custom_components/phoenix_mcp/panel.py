@@ -143,7 +143,7 @@ async def async_sync_mesa_inject(hass: HomeAssistant) -> None:
 
     if not enabled:
         if prior:
-            _remove_all_inject_urls(hass)
+            _remove_all_module_urls(hass, _INJECT_JS_URL)
             _safe_remove_inject_url(hass, prior)
             hass.data.pop(_INJECT_REGISTERED_URL_KEY, None)
         return
@@ -156,7 +156,7 @@ async def async_sync_mesa_inject(hass: HomeAssistant) -> None:
         return  # already current
     # Remove every prior inject URL (tracked or orphaned) before adding, so HA only
     # ever holds one phoenix-mcp-inject module and a full reload cannot start two instances.
-    _remove_all_inject_urls(hass)
+    _remove_all_module_urls(hass, _INJECT_JS_URL)
     if prior:
         _safe_remove_inject_url(hass, prior)
     add_extra_js_url(hass, url)  # es5=False: loaded as an ES module
@@ -177,11 +177,11 @@ def _safe_remove_inject_url(hass: HomeAssistant, url: str) -> None:
         _LOGGER.debug("Phoenix MCP: failed to remove inject module URL %s", url, exc_info=True)
 
 
-def _remove_all_inject_urls(hass: HomeAssistant) -> None:
-    """Remove every registered injector URL, whatever its cache-bust value; never raises.
+def _remove_all_module_urls(hass: HomeAssistant, base_url: str) -> None:
+    """Remove every registered module URL for ``base_url``, whatever its cache-bust value; never raises.
 
-    Two modules would run as competing instances. If the set cannot be read, callers still
-    remove their tracked URL.
+    Two copies of one module would run as competing instances. If the set cannot be read,
+    callers still remove their tracked URL.
     """
     try:
         # Local: optional component, imported only when this path runs.
@@ -192,36 +192,17 @@ def _remove_all_inject_urls(hass: HomeAssistant) -> None:
             return
         stale = [
             u for u in registered.urls
-            if u == _INJECT_JS_URL or u.startswith(f"{_INJECT_JS_URL}?")
+            if u == base_url or u.startswith(f"{base_url}?")
         ]
         for u in stale:
             _safe_remove_inject_url(hass, u)
     except Exception:  # introspection is best-effort
-        _LOGGER.debug("Phoenix MCP: inject module URL sweep failed", exc_info=True)
+        _LOGGER.debug("Phoenix MCP: module URL sweep for %s failed", base_url, exc_info=True)
 
 
 def _agentchat_url_with_cache_bust() -> str:
     """Return the Agent Chat entry URL shared with its lazy module imports."""
     return _module_url_with_cache_bust(_AGENTCHAT_JS_FILE, _AGENTCHAT_JS_URL)
-
-
-def _remove_all_agentchat_urls(hass: HomeAssistant) -> None:
-    """Remove every registered Agent Chat module URL, whatever its cache-bust value."""
-    try:
-        # Local: optional component, imported only when this path runs.
-        from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
-
-        registered = hass.data.get(DATA_EXTRA_MODULE_URL)
-        if not registered:
-            return
-        stale = [
-            u for u in registered.urls
-            if u == _AGENTCHAT_JS_URL or u.startswith(f"{_AGENTCHAT_JS_URL}?")
-        ]
-        for u in stale:
-            _safe_remove_inject_url(hass, u)
-    except Exception:  # introspection is best-effort
-        _LOGGER.debug("Phoenix MCP: Agent Chat module URL sweep failed", exc_info=True)
 
 
 async def async_sync_agentchat_inject(hass: HomeAssistant) -> None:
@@ -237,7 +218,7 @@ async def async_sync_agentchat_inject(hass: HomeAssistant) -> None:
 
     if not enabled:
         if prior:
-            _remove_all_agentchat_urls(hass)
+            _remove_all_module_urls(hass, _AGENTCHAT_JS_URL)
             _safe_remove_inject_url(hass, prior)
             hass.data.pop(_AGENTCHAT_REGISTERED_URL_KEY, None)
         return
@@ -248,7 +229,7 @@ async def async_sync_agentchat_inject(hass: HomeAssistant) -> None:
     prior = hass.data.get(_AGENTCHAT_REGISTERED_URL_KEY)
     if prior == url:
         return
-    _remove_all_agentchat_urls(hass)
+    _remove_all_module_urls(hass, _AGENTCHAT_JS_URL)
     if prior:
         _safe_remove_inject_url(hass, prior)
     add_extra_js_url(hass, url)  # es5=False: loaded as an ES module

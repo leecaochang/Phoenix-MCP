@@ -154,6 +154,75 @@ def test_a_gpio_pin_elsewhere_stays_readable():
     assert masked == text
 
 
+ESPHOME_PANEL = """esphome:
+  name: panel
+alarm_control_panel:
+  - platform: template
+    name: Home Alarm
+    codes:
+      - "482915"
+      - "770431"
+    requires_code_to_arm: true
+text:
+  - platform: template
+    name: Door Code
+    mode: password
+    initial_value: "9981"
+"""
+
+
+def test_an_esphome_alarm_panels_codes_and_a_password_texts_value_are_masked():
+    masked, paths = redact_esphome_text(ESPHOME_PANEL)
+    for code in ("482915", "770431", "9981"):
+        assert code not in masked, masked
+    assert {"alarm_control_panel[0].codes[0]", "alarm_control_panel[0].codes[1]", "text[0].initial_value"} <= set(paths)
+    # The panel's options and the entity's mode stay readable.
+    assert "requires_code_to_arm: true" in masked and "mode: password" in masked
+
+
+HA_MANUAL_PANEL = """alarm_control_panel:
+  - platform: manual
+    name: House
+    code: 482915
+    code_arm_required: false
+    arming_time: 30
+"""
+HA_TEMPLATE_PANEL = """alarm_control_panel ui:
+  - platform: template
+    panels:
+      house:
+        code_format: number
+        codes:
+          - 482915
+"""
+HA_MQTT_PANEL = """mqtt:
+  - alarm_control_panel:
+      name: Garage
+      disarm_code: "482915"
+"""
+HA_PASSWORD_TEXT = """input_text:
+  door:
+    name: Door code
+    mode: password
+    initial: "482915"
+"""
+
+
+@pytest.mark.parametrize("text", [HA_MANUAL_PANEL, HA_TEMPLATE_PANEL, HA_MQTT_PANEL, HA_PASSWORD_TEXT],
+                         ids=["manual_code", "template_codes", "mqtt_code", "password_text"])
+def test_an_arming_code_or_password_text_in_a_configuration_file_is_masked(text):
+    assert "482915" not in mask_yaml_text(text)
+    assert "482915" not in json.dumps(masked_yaml_data(text))
+
+
+def test_alarm_panel_options_and_codes_elsewhere_stay_readable():
+    for kept in ("code_arm_required: false", "arming_time: 30"):
+        assert kept in mask_yaml_text(HA_MANUAL_PANEL)
+    assert "code_format: number" in mask_yaml_text(HA_TEMPLATE_PANEL)
+    text = "sensor:\n  - platform: template\n    code: 12345\nhomeassistant:\n  country_code: 49\n"
+    assert mask_yaml_text(text) == text
+
+
 class TestLayer2KeyNameHeuristic:
     def test_credential_key_at_an_uncurated_path(self):
         text = "ble_client:\n  - mac_address: AA\n    bindkey: abcdef0123456789\n"

@@ -1834,7 +1834,7 @@ async def test_secret_store_wipe_clears_all_accounts(hass):
         async def async_save(self, d):
             self.saved = d
 
-    with patch("custom_components.phoenix_mcp.llm.accounts.Store", _FakeHAStore):
+    with patch("custom_components.phoenix_mcp.llm.accounts.DurableStore", _FakeHAStore):
         store = await llm_accounts.AgentCliStore.async_create(hass)
     await store.add("claude", {"api_key": "sk-secretwipe", "model": "claude-opus-4-8"})
     await store.add("ollama", {"base_url": "http://192.168.1.44:11434"})
@@ -2946,6 +2946,19 @@ async def test_validate_base_url_blocks_ssrf_shapes():
         assert await _validate_base_url("http://user:pass@host:11434") is not None
         assert await _validate_base_url("http://host:11434/#frag") is not None
         assert await _validate_base_url("http://169.254.169.254/latest/meta-data") is not None
+
+
+@pytest.mark.parametrize("url", [
+    "http://93.184.216.34:11434/?x=1", "http://93.184.216.34:11434/v1?api-version=1",
+    "http://93.184.216.34:99999", "http://93.184.216.34:0", "http://93.184.216.34:port",
+])
+@pytest.mark.parametrize("kind", ["ollama", "local_openai", "qwen", "local_decision"])
+async def test_a_server_url_with_a_query_or_an_impossible_port_is_refused(kind, url):
+    body = {"kind": kind, "base_url": url if kind != "qwen" else url.replace("http:", "https:"), "api_key": "k"}
+    with patch("asyncio.get_running_loop") as grl:
+        grl.return_value.getaddrinfo = AsyncMock(return_value=[(2, 1, 6, "", ("93.184.216.34", 0))])
+        probe = await agent_chat_views._probe_config(kind, body)
+    assert isinstance(probe, llm_base.ProbeConfigError) and probe.key == "providerUrlInvalid"
 
 
 @pytest.mark.asyncio
@@ -5664,6 +5677,25 @@ async def test_decision_discovery_requires_key_but_not_model(hass, kind):
                for call in transport.await_args_list)
 
 
+async def test_a_decision_catalog_failure_after_validation_answers_connection_failed(hass):
+    from custom_components.phoenix_mcp.routing.decision_types import DecisionError
+
+    store = llm_accounts.AgentCliStore(AsyncMock())
+    view = agent_chat_views.PhoenixAgentCliProbeView()
+    view.hass = hass
+    provider = MagicMock()
+    provider.validate = AsyncMock(return_value=(True, ""))
+    provider.list_models = AsyncMock(side_effect=DecisionError('unavailable'))
+    with (patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)),
+          patch.object(agent_chat_views, '_build_setup_provider', return_value=provider)):
+        response = await view.post(_admin_request({'kind': 'typesafe', 'api_key': 'private-key'}))
+    body = json.loads(response.body)
+    assert response.status == 200
+    assert body == {'ok': False, 'error': 'Connection failed.',
+                    'message_key': 'adminError.providerConnectionFailedNoDetail', 'models': []}
+    assert not store.list_instances()
+
+
 @pytest.mark.parametrize('case', ['valid', 'unlisted', 'offline', 'deleted', 'changed'])
 async def test_decision_model_edits_validate_before_save_and_recheck_account(hass, access_key_store, case):
     from custom_components.phoenix_mcp.const import DOMAIN
@@ -5701,7 +5733,7 @@ async def test_legacy_numeric_flags_are_inert_and_model_changes_invalidate_plans
         'decision_numeric_enabled': True, 'decision_numeric_categories': ['light_brightness'],
         'decision_routing_revision': 'old-revision',
     }}}
-    with patch.object(llm_accounts, 'Store', return_value=backing):
+    with patch.object(llm_accounts, 'DurableStore', return_value=backing):
         store = await llm_accounts.AgentCliStore.async_create(hass)
     hass.data['_phoenix_agentcli_store'] = store
     assert not hasattr(store.resolve('legacy', purpose='decision'), 'decision_numeric_enabled')

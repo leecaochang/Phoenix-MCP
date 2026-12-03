@@ -549,6 +549,7 @@ async def test_timeout_reports_an_unknown_outcome_because_the_handler_keeps_runn
     with pytest.raises(WsDispatchError, match="may still complete it") as exc_info:
         await wd.async_ws_command(hass, "phx_test/slow_write", {}, timeout=0.01)
     assert not isinstance(exc_info.value, WsCommandNotDispatchedError)
+    assert isinstance(exc_info.value, wd.WsCommandTimedOutError)
     assert wd.ws_commands_unsettled()
 
     # A recovery record cannot be reviewed while the handler may still write:

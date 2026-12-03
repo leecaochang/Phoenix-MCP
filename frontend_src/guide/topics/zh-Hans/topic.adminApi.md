@@ -11,7 +11,7 @@
 
 - 没有有效令牌时，Home Assistant 本身会在 Phoenix 运行前返回 `401`，没有 JSON 正文。
 - 已登录但不是管理员的用户会收到 `403`，错误为 `forbidden`。
-- Phoenix 仍在启动时，除翻译目录 `/api/phoenix-mcp/admin/catalog/{language}` 外的每个端点都会返回 `503`，错误为 `service_unavailable`。
+- Phoenix 正在启动或重新加载时，每个端点都会返回 `503`，错误为 `service_unavailable`，但位于 `/api/phoenix-mcp/admin/catalog/{language}` 的翻译目录除外。
 - Phoenix 访问密钥（`phx_...`）和 OAuth 登录令牌都无法调用这些端点。这些凭据仅供智能体使用。
 
 紧急停止开关开启时，管理 API 仍会工作。Phoenix 只拒绝以下调用：

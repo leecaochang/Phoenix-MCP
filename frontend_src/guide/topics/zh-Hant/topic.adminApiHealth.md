@@ -3,7 +3,7 @@
 ---
 這些端點執行健康檢查。它掃描整個家庭而不做任何變更，並為存在的問題排序。之後你或代理可以修復它發現的問題，每次修復各需一次核准。登入、錯誤正文和請求正文的運作方式見[管理 API](guide:topic.adminApi)。
 
-每個端點都需要 Home Assistant 管理員。{{label:settings.healthEnableLabel}}關閉時，存取、掃描、`check`、`fix`、`fixes` 和地點端點都傳回 `conflict` 和 `adminError.healthDisabled`，對報告發出的 `DELETE` 也是如此。如果 Phoenix 尚未設定好健康檢查，這些端點傳回 `service_unavailable` 和 `adminError.healthUnavailable`。
+每個端點都需要 Home Assistant 管理員。{{label:settings.healthEnableLabel}}關閉時，存取、掃描、`check`、`fix`、`fixes`、地點和翻譯端點都傳回 `conflict` 和 `adminError.healthDisabled`。對報告發出的 `DELETE` 也是如此。如果 Phoenix 尚未設定好健康檢查，以上所有端點都傳回 `service_unavailable` 和 `adminError.healthUnavailable`。
 
 健康檢查關閉時，報告的 `GET` 以及 `series`、`notes`、忽略、判斷、設定和排除端點仍會回應。
 
@@ -113,7 +113,7 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 ```
 
-`check` 重新掃描該發現所在的部分並傳回 `status`：`fixed` 或 `remains`。它需要你的健康檢查存取。未知的 `ref` 傳回 `not_found` 和 `adminError.healthFindingNotFound`。
+`check` 重新掃描該發現所在的部分並傳回 `status`：`fixed` 或 `remains`。該部分已關閉，或 Phoenix 無法讀取其全部內容時，它傳回 `null` 並保留原狀態。它需要你的健康檢查存取。未知的 `ref` 傳回 `not_found` 和 `adminError.healthFindingNotFound`。
 
 `series` 傳回發現圖表背後的歷史記錄。它的 `kind` 說明是哪種歷史記錄：
 
@@ -132,7 +132,7 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 
 `fixes` 接收 `refs`，即同一類、共享同一修復的發現，例如遺留實體或只有一個建議區域的裝置。它依批次上限以盡量少的核准把該修復加入佇列。它傳回 `queued`，列出每個核准及其 `outcome`、`approval_id` 和 `count`。
 
-如果 `refs` 不是含有一個或多個 ref 的清單，`fixes` 傳回 `invalid_request` 和 `adminError.healthRefsInvalid`。如果這些發現沒有共享的修復，它傳回 `conflict` 和 `adminError.healthGroupNoFix`。
+如果 `refs` 不是含有一個或多個 ref 的清單，`fixes` 傳回 `invalid_request` 和 `adminError.healthRefsInvalid`。如果這些發現沒有共享的修復，它傳回 `conflict` 和 `adminError.healthGroupNoFix`。如果任一 ref 不在目前的報告中，它不會排入任何修復，並傳回 `not_found` 和 `adminError.healthFindingNotFound`。
 
 ## 忽略 {#ignores}
 

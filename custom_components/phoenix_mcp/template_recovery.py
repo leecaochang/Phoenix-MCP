@@ -13,6 +13,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.config_entries import SOURCE_USER
 
 from .config_recovery import ConfigurationRecoveryError
+from .helpers import log_internal_failure
 from .policy_engine import Permission, resolve_registry_access
 from .request_authority import check_request_authority
 from .template_snapshots import async_import_template_flow, protect_template, template_snapshot, validate_snapshot
@@ -36,7 +37,7 @@ def validate_restore_scope(snapshot: dict, access_key, hass: HomeAssistant) -> N
         allowed = resolve_registry_access(entity_id, access_key, hass) == Permission.WRITE
     else:
         # A replacement is first materialized under HA's generated identity.
-        allowed = _scoped_helper_create_scope_error(entity_id.split(".")[0], access_key) is None
+        allowed = _scoped_helper_create_scope_error(entity_id.split(".")[0], access_key, hass) is None
         node = access_key.permissions.entities.get(entity_id)
         if not access_key.pass_through and node is not None and node.state in ("RED", "YELLOW"):
             allowed = False
@@ -171,6 +172,8 @@ async def restore_template(
     except PermissionError:
         return _tool_error("Forbidden."), "denied", tool
     except Exception as exc:
+        if not isinstance(exc, ConfigurationRecoveryError):
+            log_internal_failure(_LOGGER, "template_recovery", exc)
         message = str(exc) if isinstance(exc, ConfigurationRecoveryError) else "Template recovery failed; inspect the recovery record before retrying."
         body = {"error": message, "recovery_id": rid,
                 "replacement_entry_id": entry.entry_id if entry is not None else None,

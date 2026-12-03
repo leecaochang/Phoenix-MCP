@@ -284,21 +284,20 @@ async def async_rename_access_key_sensors(
     Only the device's display name and each sensor's record change, so entity_ids survive.
     """
 
-    data: PhoenixData = hass.data[DOMAIN]
-    old_slug = access_key_name_slug(old_name)
-    new_slug = access_key_name_slug(access_key.name)
-
-    # platform_entities stays keyed by name slug because that is the key the
-    # revoke/archive path is given. Re-key it so a later removal still finds the
-    # list; nothing about the entities themselves moves.
-    sensors = data.platform_entities.pop(old_slug, None)
-    if sensors is None:
-        sensors = data.access_key_id_sensors.get(access_key.id, [])
-    if sensors:
-        data.platform_entities[new_slug] = sensors
-        data.access_key_id_sensors[access_key.id] = sensors
-        for sensor in sensors:
-            sensor.async_follow_access_key_update(access_key)
+    # Unloaded, the sensors went with the platform, and only the device's name changes.
+    data: PhoenixData | None = hass.data.get(DOMAIN)
+    if data is not None:
+        # platform_entities stays keyed by name slug because that is the key the
+        # revoke/archive path is given. Re-key it so a later removal still finds the
+        # list; nothing about the entities themselves moves.
+        sensors = data.platform_entities.pop(access_key_name_slug(old_name), None)
+        if sensors is None:
+            sensors = data.access_key_id_sensors.get(access_key.id, [])
+        if sensors:
+            data.platform_entities[access_key_name_slug(access_key.name)] = sensors
+            data.access_key_id_sensors[access_key.id] = sensors
+            for sensor in sensors:
+                sensor.async_follow_access_key_update(access_key)
 
     device_registry = dr.async_get(hass)
     devices = devices_by_identifier(device_registry, (DOMAIN, access_key.id))
@@ -312,8 +311,8 @@ async def async_create_access_key_sensors(
     access_key: AccessKeyRecord,
 ) -> None:
     """Create and register sensor entities for a newly created access key."""
-    data: PhoenixData = hass.data[DOMAIN]
-    if data.async_add_entities_cb is None:
+    data: PhoenixData | None = hass.data.get(DOMAIN)
+    if data is None or data.async_add_entities_cb is None:
         return
     slug = access_key_name_slug(access_key.name)
     access_key_sensors = _make_sensors(access_key, data)
@@ -334,7 +333,9 @@ async def async_remove_access_key_sensors(
     # Local: not part of the recorded Home Assistant import floor.
     from homeassistant.helpers.recorder import DATA_INSTANCE
     from homeassistant.helpers.recorder import get_instance
-    data: PhoenixData = hass.data[DOMAIN]
+    data: PhoenixData | None = hass.data.get(DOMAIN)
+    if data is None:  # unloaded: the sensors went with the platform
+        return
     sensors = data.platform_entities.pop(access_key_slug, [])
     if sensors:
         data.access_key_id_sensors.pop(sensors[0].access_key_id, None)

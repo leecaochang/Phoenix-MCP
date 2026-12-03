@@ -255,6 +255,17 @@ async def test_corrupt_record_is_skipped(hass: HomeAssistant):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("saved", [["corrupt-list-root"], "corrupt",
+                                   {"version": VERSION_STORAGE_VERSION, "versions": None},
+                                   {"version": VERSION_STORAGE_VERSION, "versions": ["ab", 7]}])
+async def test_a_file_of_the_wrong_shape_loads_empty_instead_of_stopping_setup(hass: HomeAssistant, saved):
+    await Store(hass, VERSION_STORAGE_VERSION, VERSION_STORAGE_KEY).async_save(saved)
+    store = VersionStore(Store(hass, VERSION_STORAGE_VERSION, VERSION_STORAGE_KEY))
+    await store.async_load()
+    assert len(store) == 0
+
+
+@pytest.mark.asyncio
 async def test_wipe_clears_memory_and_disk(hass: HomeAssistant):
     store = VersionStore(Store(hass, VERSION_STORAGE_VERSION, VERSION_STORAGE_KEY))
     await _rec(store, rid="a")

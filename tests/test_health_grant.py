@@ -6,14 +6,17 @@ the ones every ingress meets.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 import json
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.components.http.const import KEY_HASS_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -23,10 +26,13 @@ from custom_components.phoenix_mcp.approvals import (
 )
 from custom_components.phoenix_mcp.audit import AuditLog
 from custom_components.phoenix_mcp.capability import access_key_has_write_scope
-from custom_components.phoenix_mcp.const import HEALTH_FINDING_TOOL
+from custom_components.phoenix_mcp.admin.health import PhoenixAdminHealthCheckView
+from custom_components.phoenix_mcp.const import DOMAIN, HEALTH_FINDING_TOOL
 from custom_components.phoenix_mcp.data import PhoenixData
+from custom_components.phoenix_mcp.health import manager as manager_module, scan as scan_module
 from custom_components.phoenix_mcp.health.fixes import HEALTH_FINDING_ARG, HEALTH_TOOLS, health_call_refusal
 from custom_components.phoenix_mcp.health.manager import HealthGrantError, HealthManager, grant_id
+from custom_components.phoenix_mcp.health.scan import SectionCheck
 from custom_components.phoenix_mcp.health.scope import FixBinding, HealthScope
 from custom_components.phoenix_mcp.health.store import HealthStore
 from custom_components.phoenix_mcp.policy_engine import (
@@ -36,7 +42,7 @@ from custom_components.phoenix_mcp.policy_engine import (
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from custom_components.phoenix_mcp.tool_catalog import build_mcp_tool_list
 from custom_components.phoenix_mcp.tool_dispatch import _announced_tools, _call_tool
-from tests.runtime_fixtures import with_expected_hash
+from tests.runtime_fixtures import make_admin_request, with_expected_hash
 
 
 @pytest.fixture
@@ -355,3 +361,164 @@ async def test_firmware_and_calls_outside_a_turn_never_join_a_plan(hass, health,
     _result, outcome, _ = await _call_tool("call_service", call, key, hass, health)
     assert outcome == "pending_approval", _result
     assert [item["plan_id"] for item in health.store.get_pending_approvals()] == [None, None]
+
+
+# Re-checks and the grant's life across reloads ---------------------------------------------------
+
+_LOG_FINDING = {"ref": "hf_logs_1", "section": "logs", "object_id": "x", "status": "open", "name": "Errors"}
+
+
+async def _loaded(hass: HomeAssistant) -> tuple[MockConfigEntry, PhoenixData]:
+    assert await async_setup_component(hass, "homeassistant", {})
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, title="Phoenix MCP")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry, hass.data[DOMAIN]
+
+
+async def test_a_failed_read_during_a_recheck_does_not_mark_the_finding_fixed(
+        hass, enable_custom_integrations, admin, monkeypatch):
+    """A refused or failed tool read is "could not check", never "found nothing"."""
+    _entry, data = await _loaded(hass)
+    await data.health.async_start(admin.id)
+    async with data.health_store.lock:
+        data.health_store.add_scan({"findings": [dict(_LOG_FINDING)], "coverage": {}, "id": "s1"})
+
+    async def failing_read(*_args, **_kwargs):
+        return {"isError": True, "content": [{"type": "text", "text": "Internal error."}]}, "tools/call", "", "error"
+
+    monkeypatch.setattr(scan_module, "_dispatch_mcp", failing_read)
+    monkeypatch.setattr(scan_module, "dispatch_tool_result", lambda response: response)
+    assert await data.health.async_check_many(["hf_logs_1"], admin.id) == {}
+    assert await data.health.async_check("hf_logs_1", admin.id) is None
+    assert data.health_store.last_scan["findings"][0]["status"] == "open"
+
+
+@pytest.mark.parametrize("how", ["reload", "unload"])
+async def test_a_recheck_after_the_runtime_retired_marks_nothing_fixed(hass, enable_custom_integrations, admin, how):
+    """A re-check still pending when the entry reloads or unloads is cancelled, and a retired
+    manager's reads, refused, change no status."""
+    entry, data = await _loaded(hass)
+    manager = data.health
+    await manager.async_start(admin.id)
+    async with data.health_store.lock:
+        data.health_store.add_scan({"findings": [dict(_LOG_FINDING)], "coverage": {}, "id": "s1"})
+    pending = asyncio.Event()
+
+    async def settle(_seconds):
+        pending.set()
+        await asyncio.Event().wait()
+
+    record = MagicMock(tool_name="get_logs", access_key_id=grant_id(admin.id), args={HEALTH_FINDING_ARG: ["hf_logs_1"]})
+    with patch.object(manager_module.asyncio, "sleep", settle):
+        manager.after_fix(record)
+        await pending.wait()
+    task = next(iter(manager._tasks))
+    if how == "reload":
+        assert await hass.config_entries.async_reload(entry.entry_id)
+    else:
+        assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert task.cancelled()
+    await manager.async_check_many(["hf_logs_1"], admin.id)
+    assert data.health_store.last_scan["findings"][0]["status"] == "open"
+
+
+async def test_a_reload_ends_the_live_grant_of_an_administrator_demoted_meanwhile(hass, enable_custom_integrations):
+    await hass.auth.async_create_user("Owner", group_ids=["system-admin"])
+    demoted = await hass.auth.async_create_user("Admin", group_ids=["system-admin"])
+    entry, data = await _loaded(hass)
+    await data.health.async_start(demoted.id)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.auth.async_update_user(demoted, group_ids=["system-users"])
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    health = hass.data[DOMAIN].health
+    assert health.grant_for(demoted.id) is None and not health.live_grants()
+    assert hass.data[DOMAIN].store.list_internal_keys() == []
+
+
+def _request_as(user) -> MagicMock:
+    request = make_admin_request()
+    request.__getitem__ = MagicMock(side_effect=lambda k: user if k == KEY_HASS_USER else "rid")
+    return request
+
+
+async def test_a_recheck_reads_as_the_asking_administrators_own_grant(hass, health):
+    """Two administrators hold grants; each re-check, from the panel or after a fix, reads as the
+    one who asked."""
+    await hass.auth.async_create_user("Owner", group_ids=["system-admin"])
+    first = await hass.auth.async_create_user("First", group_ids=["system-admin"])
+    second = await hass.auth.async_create_user("Second", group_ids=["system-admin"])
+    hass.data[DOMAIN] = health
+    await health.health.async_start(first.id)
+    await health.health.async_start(second.id)
+    health.health_store.add_scan({"id": "s1", "findings": [{"ref": "hf_probe", "section": "integrations"}],
+                                  "coverage": {}})
+    seen = []
+
+    async def fake_check(_hass, _data, grant, _section):
+        seen.append(grant.created_by)
+        return SectionCheck(frozenset({"hf_probe"}), True)
+
+    view = PhoenixAdminHealthCheckView()
+    view.hass = hass
+    with patch.object(manager_module, "check_section", side_effect=fake_check):
+        response = await view.post(_request_as(second), ref="hf_probe")
+        record = MagicMock(tool_name="edit_automation", access_key_id=grant_id(first.id),
+                           args={HEALTH_FINDING_ARG: ["hf_probe"]})
+        with patch.object(manager_module.asyncio, "sleep", AsyncMock()):
+            await health.health._after_fix(record)
+    assert response.status == 200
+    assert seen == [second.id, first.id]
+
+
+async def test_a_finding_marked_fixed_stops_authorizing_its_fix(hass, health, admin):
+    """The grant's reach follows the report: once a re-check marks a finding fixed, its fix binds no call."""
+    finding = {"ref": "hf_auto", "section": "references", "problem": "references_broken", "severity": "high",
+               "object_kind": "automation", "object_id": "a1", "name": "Broken", "status": "open",
+               "fix": {"kind": "edit_automation", "tool": "edit_automation", "target": "a1"}}
+    health.health_store.add_scan({"id": "s1", "findings": [finding], "coverage": {}, "prohibited": []})
+    key = await health.health.async_start(admin.id)
+    call = {"automation_id": "a1", "config": {"alias": "x"}, "expected_hash": "h"}
+    assert health_call_refusal(key.health_scope, "edit_automation", call) is None
+    with patch.object(manager_module, "check_section", AsyncMock(return_value=SectionCheck(frozenset(), True))):
+        assert await health.health.async_check_many(["hf_auto"], admin.id) == {"hf_auto": "fixed"}
+    assert health_call_refusal(key.health_scope, "edit_automation", call) is not None
+
+
+async def test_a_section_that_could_not_tell_or_an_event_never_becomes_fixed(hass, health, admin):
+    findings = [{"ref": "hf_gone", "section": "integrations"}, {"ref": "hf_place", "section": "signin",
+                                                               "problem": "signin_new_place"}]
+    health.health_store.add_scan({"id": "s1", "findings": findings, "coverage": {}})
+    await health.health.async_start(admin.id)
+    with patch.object(manager_module, "check_section", AsyncMock(return_value=SectionCheck(frozenset(), False))):
+        assert await health.health.async_check_many(["hf_gone", "hf_place"], admin.id) == {}
+    with patch.object(manager_module, "check_section", AsyncMock(return_value=SectionCheck(frozenset(), True))):
+        assert await health.health.async_check_many(["hf_gone", "hf_place"], admin.id) == {"hf_gone": "fixed"}
+
+
+async def test_an_extend_racing_a_restart_of_the_grant_leaves_the_new_grant_alone(hass, health, admin):
+    """Extend waits on the store lock; by then End and Start made a new grant under the same id,
+    whose saved expiry and timer the old key must not overwrite."""
+    manager = health.health
+    await manager.async_start(admin.id)
+    gate = asyncio.Event()
+    real_save = manager._save_grant
+
+    async def slow_save(key):
+        await gate.wait()
+        await real_save(key)
+
+    manager._save_grant = slow_save
+    extend = asyncio.create_task(manager.async_extend(admin.id))
+    await asyncio.sleep(0)
+    manager._save_grant = real_save
+    await manager.async_end(admin.id)
+    new = await manager.async_start(admin.id)
+    timer = manager._timers[new.id]
+    gate.set()
+    await extend
+    record = next(item for item in health.health_store.grants if item["id"] == new.id)
+    assert record["expires_at"] == new.expires_at.isoformat() and manager._timers[new.id] is timer

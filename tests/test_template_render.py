@@ -497,3 +497,59 @@ async def test_renders_gathered_by_a_batch_share_one_real_worker_process(hass):
     assert len(spawned) == 1
     assert outcomes[0] == "42" and outcomes[2] == "xxx"
     assert isinstance(outcomes[1], template_render.TemplateRenderError)
+
+
+async def test_a_cancelled_batch_returns_only_after_its_worker_is_reaped(hass):
+    """When every caller of a batch run is cancelled, the worker is killed, reaped and its slot freed first."""
+    access_key, data = _env()
+    started = asyncio.Event()
+    process = MagicMock(returncode=None)
+
+    async def communicate(payload):
+        started.set()
+        await asyncio.Future()
+
+    async def wait():
+        await asyncio.sleep(0.05)
+        process.returncode = -9
+
+    process.communicate = communicate
+    process.wait = AsyncMock(side_effect=wait)
+    batch = template_render.TemplateBatch(2)
+
+    async def render(template: str):
+        template_render.template_batch.set(batch)
+        return await template_render.async_render_template_for_access_key(template, access_key, hass, data)
+
+    with patch.object(template_render.asyncio, "create_subprocess_exec", AsyncMock(return_value=process)):
+        tasks = [asyncio.create_task(render("{{ 1 }}")), asyncio.create_task(render("{{ 2 }}"))]
+        await started.wait()
+        for task in tasks:
+            task.cancel()
+        for task in tasks:
+            with pytest.raises(asyncio.CancelledError):
+                await task
+    process.kill.assert_called_once()
+    process.wait.assert_awaited_once()
+    assert data.template_slots._value == TEMPLATE_WORKER_CONCURRENCY
+
+
+async def test_renders_cancelled_before_their_batch_runs_leave_no_timer(hass):
+    access_key, data = _env()
+    batch = template_render.TemplateBatch(3)
+
+    async def render(template: str):
+        template_render.template_batch.set(batch)
+        return await template_render.async_render_template_for_access_key(template, access_key, hass, data)
+
+    with patch.object(template_render.asyncio, "create_subprocess_exec", AsyncMock()) as spawn:
+        tasks = [asyncio.create_task(render("{{ 1 }}")), asyncio.create_task(render("{{ 2 }}"))]
+        await asyncio.sleep(0)
+        assert batch._timer is not None
+        for task in tasks:
+            task.cancel()
+        for task in tasks:
+            with pytest.raises(asyncio.CancelledError):
+                await task
+    assert batch._timer is None and not batch._waiting
+    spawn.assert_not_called()

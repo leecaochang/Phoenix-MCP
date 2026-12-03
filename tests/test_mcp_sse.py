@@ -17,6 +17,7 @@ import pytest
 
 from custom_components.phoenix_mcp import mcp_transport, tool_common, tool_dispatch
 from custom_components.phoenix_mcp.mcp_transport import _progress_token
+from custom_components.phoenix_mcp.request_authority import AuthorityChangedError, request_authority
 
 from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_hass as _make_hass, make_mcp_access_key as _make_access_key
 from tests.runtime_fixtures import FakeStream as _FakeStream, make_sse_request as _make_request, sse_view as _view, stream_patch as _stream_patch
@@ -360,3 +361,34 @@ class TestKeepaliveAndProgress:
             await asyncio.wait_for(finished.wait(), timeout=1)
 
         assert finished.is_set()
+
+    async def test_authority_loss_still_writes_the_withheld_reply_when_dispatch_fails_unwinding(self, monkeypatch):
+        """A dispatch that raises while it is cancelled cannot cost the client its withheld-result reply."""
+        monkeypatch.setattr(mcp_transport, "MCP_SSE_KEEPALIVE_SECONDS", 0.01)
+        _access_key, _raw, _data, hass = _env()
+        authority = MagicMock()
+        authority.current_access_key.side_effect = AuthorityChangedError("revoked")
+
+        async def dispatch():
+            try:
+                await asyncio.sleep(60)
+            except asyncio.CancelledError:
+                raise RuntimeError("cleanup failed while cancelled") from None
+
+        stream = _FakeStream()
+        token = request_authority.set(authority)
+        try:
+            with _stream_patch(stream):
+                resp = await mcp_transport._mcp_sse_response(
+                    MagicMock(), hass, "rid", {}, tool_common._ProgressBus(), dispatch(),
+                    cancel_on_disconnect=True, msg_id=1,
+                )
+        finally:
+            request_authority.reset(token)
+
+        assert resp is stream
+        payload = b"".join(stream.frames).decode()
+        reply = json.loads(payload.split("data: ", 1)[1])
+        assert reply["id"] == 1
+        assert reply["error"]["message"].startswith("Request authority changed.")
+        assert stream.eof

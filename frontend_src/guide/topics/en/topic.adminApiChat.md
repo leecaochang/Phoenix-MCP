@@ -120,7 +120,7 @@ The response is `201` with `{"instance": {...}}`, holding the account fields lis
 | 400 | `invalid_request` | `adminError.providerEndpointInvalid` | `endpoint_id` isn't one of the kind's values. |
 | 400 | `invalid_request` | `adminError.providerAccountIdInvalid` | `account_id` isn't 32 hexadecimal characters. |
 | 400 | `invalid_request` | `adminError.ollamaUrlRequired`, `adminError.providerServerUrlRequired`, `adminError.providerBaseUrlRequired` | A required `base_url` is missing. |
-| 400 | `invalid_request` | `adminError.providerUrlInvalid`, `adminError.providerUrlScheme`, `adminError.providerRemoteUrlScheme`, `adminError.providerUrlHostRequired`, `adminError.providerUrlCredentialsForbidden`, `adminError.providerUrlFragmentForbidden`, `adminError.providerUrlAddressForbidden`, `adminError.providerUrlResolutionForbidden`, `adminError.providerRemoteUrlAddressForbidden`, `adminError.providerRemoteUrlResolutionForbidden`, `adminError.providerRemoteUrlResolutionFailed`, `adminError.providerAzureEndpointInvalid` | `base_url` isn't an acceptable URL. For a decision kind, this error also covers a `base_url` with a query or a `model` over 200 characters. |
+| 400 | `invalid_request` | `adminError.providerUrlInvalid`, `adminError.providerUrlScheme`, `adminError.providerRemoteUrlScheme`, `adminError.providerUrlHostRequired`, `adminError.providerUrlCredentialsForbidden`, `adminError.providerUrlFragmentForbidden`, `adminError.providerUrlAddressForbidden`, `adminError.providerUrlResolutionForbidden`, `adminError.providerRemoteUrlAddressForbidden`, `adminError.providerRemoteUrlResolutionForbidden`, `adminError.providerRemoteUrlResolutionFailed`, `adminError.providerAzureEndpointInvalid` | `base_url` isn't an acceptable URL, has a query, or uses an invalid port. For a decision kind, a `model` over 200 characters also causes this error. |
 | 400 | `invalid_request` | `adminError.providerConnectionFailed`, or a key for the provider's own failure | The credential check failed. `adminError.providerConnectionFailed` comes with a `detail`. |
 | 400 | `invalid_request` | `adminError.providerModelRequired` | A decision kind has no `model`. |
 | 400 | `invalid_request` | `adminError.providerModelNotListed` | The model isn't in the provider's list. |
@@ -303,6 +303,7 @@ Phoenix runs these checks in order, from the top of the table. It answers with t
 | 503 | `service_unavailable` | `adminError.setupIncomplete` | Phoenix is still starting. |
 | 503 | `service_unavailable` | `adminError.serviceDisabled` | The kill switch is on. |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | No access key has this ID, it's another administrator's Health access, or `health_mode` is `true` and the ID isn't a Health access. |
+| 409 | `conflict` | `adminError.healthDisabled` | The key is your Health access and {{label:settings.healthEnableLabel}} is off. |
 | 400 | `invalid_request` | `adminError.accessKeyInactive` | The access key isn't active. |
 | 404 | `not_found` | `adminError.providerNotConfigured` | No provider account has this ID. |
 | 400 | `invalid_request` | `adminError.providerModelMissing` | No model is selected for the account. |

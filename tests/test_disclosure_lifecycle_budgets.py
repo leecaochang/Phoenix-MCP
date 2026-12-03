@@ -106,8 +106,8 @@ async def test_url_sweeps_use_real_ha_url_manager(hass):
     urls = [panel._INJECT_JS_URL + "?v=old", panel._AGENTCHAT_JS_URL + "?v=old", "/other.js"]
     manager = UrlManager(lambda *args: None, urls)
     hass.data[DATA_EXTRA_MODULE_URL] = manager
-    panel._remove_all_inject_urls(hass)
-    panel._remove_all_agentchat_urls(hass)
+    panel._remove_all_module_urls(hass, panel._INJECT_JS_URL)
+    panel._remove_all_module_urls(hass, panel._AGENTCHAT_JS_URL)
     assert manager.urls == frozenset({"/other.js"})
 
 

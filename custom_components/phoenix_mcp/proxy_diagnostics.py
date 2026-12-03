@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -27,8 +28,7 @@ from .const import (
     PROXY_TEXT_MAX_CHARS,
 )
 from .redaction import redact_diagnostics
-from .household_authority import household_admin_access
-from .policy_engine import Permission, assist_expose_check, device_config_entry_ids, resolve_device_registry_access
+from .policy_engine import Permission, device_config_entry_ids, resolve_device_registry_access
 from .component_guard import require_component
 
 _LOGGER = logging.getLogger(__name__)
@@ -38,12 +38,10 @@ _PROXY_PORT_SCHEMES = ("esphome-hass://", "esphome://")
 # Discovery title placeholders naming LAN identity are dropped, not scrubbed: the
 # scrub catches IP literals but not hostnames.
 _LAN_PLACEHOLDER_KEYS = frozenset({"host", "hostname", "ip", "ip_address", "address", "mac", "mac_address", "url", "port"})
-
-
-def full_pass_through(access_key: AccessKeyRecord, hass: HomeAssistant) -> bool:
-    """Whether a key sees what HA sees: pass-through, no Assist-exposure filter, no non-admin household caller."""
-
-    return bool(access_key.pass_through) and household_admin_access() and assist_expose_check(access_key, hass) is None
+# A host name (dotted, its last label a word) or a network MAC inside any other placeholder's value.
+# A match starts only after a character that cannot be part of one, so each run is tried once.
+_PLACEHOLDER_HOST_RE = re.compile(r"(?<![\w.-])(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]*\.?(?![\w.-])", re.IGNORECASE)
+_PLACEHOLDER_MAC_RE = re.compile(r"(?<![0-9a-f])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![0-9a-f])", re.IGNORECASE)
 
 
 def _text(value: Any) -> str | None:
@@ -51,6 +49,12 @@ def _text(value: Any) -> str | None:
     if not isinstance(value, str) or not value:
         return None
     return str(redact_diagnostics(value[:PROXY_TEXT_MAX_CHARS]))
+
+
+def _placeholder_text(value: str) -> str | None:
+    """A placeholder's value without host names or network MACs, scrubbed whole and then bounded."""
+    text = _PLACEHOLDER_HOST_RE.sub("<redacted-host>", value[:4 * PROXY_TEXT_MAX_CHARS])
+    return _text(_PLACEHOLDER_MAC_RE.sub("<redacted-mac>", text))
 
 
 # ---------------------------------------------------------------------------
@@ -433,7 +437,7 @@ def discovered_flows(hass: HomeAssistant, *, detail: bool = True) -> tuple[list[
             "domain": flow.get("handler"),
             "source": context.get("source"),
             "title_placeholders": {
-                str(key)[:40]: _text(str(value))
+                str(key)[:40]: _placeholder_text(str(value))
                 for key, value in list(placeholders.items())[:8]
                 if value is not None and str(key).lower() not in _LAN_PLACEHOLDER_KEYS
             } if isinstance(placeholders, dict) else {},

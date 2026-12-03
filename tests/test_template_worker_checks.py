@@ -13,6 +13,7 @@ import io
 import json
 import math
 import resource
+import subprocess
 import sys
 import time
 import uuid
@@ -30,7 +31,8 @@ from custom_components.phoenix_mcp.authoring_validation import async_template_re
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from custom_components.phoenix_mcp.template_limits import (
-    TEMPLATE_WORKER_CPU_SECONDS, TEMPLATE_WORKER_MEMORY_BYTES, TEMPLATE_WORKER_STARTUP_CPU_SECONDS,
+    TEMPLATE_WORKER_CPU_SECONDS, TEMPLATE_WORKER_DIAGNOSTIC_EXIT, TEMPLATE_WORKER_MEMORY_BYTES,
+    TEMPLATE_WORKER_STARTUP_CPU_SECONDS,
 )
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.ws_dispatch import async_get_lovelace_config, async_save_lovelace_config
@@ -89,15 +91,10 @@ async def _longest_stall(call) -> tuple[float, object]:
 
 @pytest.mark.parametrize("tool,caps,args", [
     ("test_condition", {"cap_config_read": "allow"}, {"condition": POWER}),
-    pytest.param("test_condition", {"cap_config_read": "allow"}, {"condition": COMPUTED_SURROGATE}, marks=CRASHES),
     ("validate_automation_or_script", {"cap_diagnostics": "allow"}, {"type": "automation", "config": _automation(POWER)}),
-    pytest.param("validate_automation_or_script", {"cap_diagnostics": "allow"},
-                 {"type": "automation", "config": _automation("{{ ('%c' % 55296) | as_timestamp(0) > 0 }}")}, marks=CRASHES),
     ("create_automation", {"cap_automation_write": "confirm"}, {"config": _automation(POWER)}),
     ("test_trigger", {"cap_config_read": "allow", "cap_automation_write": "allow"},
      {"trigger": {"trigger": "template", "value_template": POWER}, "timeout": 1}),
-    pytest.param("test_trigger", {"cap_config_read": "allow", "cap_automation_write": "allow"},
-                 {"trigger": {"trigger": "template", "value_template": COMPUTED_SURROGATE}, "timeout": 1}, marks=CRASHES),
     ("create_script", {"cap_script_write": "confirm"},
      {"script_id": "probe", "config": {"sequence": [{"condition": "template", "value_template": POWER}]}}),
 ])
@@ -112,7 +109,28 @@ async def test_a_costly_or_crashing_template_costs_only_the_worker(hass, tool, c
     assert "CPU budget" in text or "exited unexpectedly" in text or "too long to compile" in text, text
 
 
-@pytest.mark.parametrize("template", [POWER, pytest.param(COMPUTED_SURROGATE, marks=CRASHES)])
+@CRASHES
+@pytest.mark.parametrize("tool,caps,args,answer", [
+    ("test_condition", {"cap_config_read": "allow"}, {"condition": COMPUTED_SURROGATE}, {"result": False}),
+    ("validate_automation_or_script", {"cap_diagnostics": "allow"},
+     {"type": "automation", "config": _automation("{{ ('%c' % 55296) | as_timestamp(0) > 0 }}")}, {"valid": True}),
+    ("test_trigger", {"cap_config_read": "allow", "cap_automation_write": "allow"},
+     {"trigger": {"trigger": "template", "value_template": COMPUTED_SURROGATE}, "timeout": 1}, {"fired": False}),
+])
+async def test_a_surrogate_computed_inside_a_template_is_answered_without_ending_the_worker(hass, tool, caps, args, answer):
+    """The worker's guarded parser takes a computed surrogate as an unreadable time, so the template answers.
+
+    Marked as crashing: were the guard to regress, the worker would end in C on stacks whose parser crashes.
+    """
+    assert await async_setup_component(hass, "homeassistant", {})
+    stall, (content, outcome, _) = await _longest_stall(_call_tool(tool, args, _key(**caps), hass, _data()))
+    assert outcome == "allowed", content
+    assert stall < 0.5, stall
+    result = json.loads(content["content"][0]["text"])
+    assert {key: result[key] for key in answer} == answer
+
+
+@pytest.mark.parametrize("template", [POWER])
 async def test_a_dashboard_card_template_costs_only_the_worker(hass, template):
     """A card's Jinja is checked before any approval, whose Preview would hand it to Core."""
     assert await async_setup_component(hass, "lovelace", {"lovelace": {}})
@@ -137,6 +155,35 @@ async def test_a_condition_template_is_evaluated_through_the_real_worker(hass):
     content, outcome, _ = await _call_tool(
         "test_condition", {"condition": "{{ is_state('light.desk', 'on') and level > 2 }}", "variables": {"level": 3}},
         _key(cap_config_read="allow"), hass, _data())
+    assert outcome == "allowed", content
+    assert json.loads(content["content"][0]["text"])["result"] is True
+
+
+RENDERED_SURROGATE = "{{ '%c' % 55296 }}"
+
+
+@pytest.mark.parametrize("mode", ["render", "renders", "evaluate"])
+def test_a_rendered_surrogate_is_a_template_failure_not_a_dead_worker(mode):
+    """Every worker mode answers a surrogate in rendered text with its own failure, never a crash."""
+    payload: dict = {"mode": mode, "time_zone": "UTC", "states": [], "variables": {},
+                     "template": RENDERED_SURROGATE, "templates": [RENDERED_SURROGATE],
+                     "renders": [{"template": RENDERED_SURROGATE, "state": None}]}
+    proc = subprocess.run([sys.executable, template_worker.__file__], input=json.dumps(payload).encode(),
+                          capture_output=True, timeout=30, check=False)
+    if mode == "render":
+        assert proc.returncode == TEMPLATE_WORKER_DIAGNOSTIC_EXIT, proc.stderr.decode(errors="replace")
+        assert json.loads(proc.stdout) == {"kind": "surrogate", "line": None}
+    else:
+        assert proc.returncode == 0, proc.stderr.decode(errors="replace")
+        assert json.loads(proc.stdout)["results"][0]["failure"]["kind"] == "surrogate"
+
+
+async def test_a_condition_branch_rendering_a_surrogate_fails_only_itself(hass):
+    assert await async_setup_component(hass, "homeassistant", {})
+    hass.states.async_set("light.desk", "on")
+    definition = {"or": [RENDERED_SURROGATE, {"condition": "state", "entity_id": "light.desk", "state": "on"}]}
+    content, outcome, _ = await _call_tool(
+        "test_condition", {"condition": definition}, _key(cap_config_read="allow"), hass, _data())
     assert outcome == "allowed", content
     assert json.loads(content["content"][0]["text"])["result"] is True
 

@@ -827,7 +827,9 @@ def _device_write_perm_error(
         return (
             _tool_error(
                 "Whole-device registry edits require an explicit WRITE grant on "
-                "this device; attached entities and domain grants authorize reads only."
+                "this device; attached entities and domain grants authorize reads only. "
+                "A pass-through key limited by Assist exposure or a household user needs "
+                "write access to every entity of the device."
             ),
             "denied",
             device_id,

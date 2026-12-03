@@ -182,6 +182,15 @@ async def test_usual_sign_in_places_name_where_they_are_only_while_outside_looku
         on = _body(await view.get(make_admin_request()))
     assert on["users"][0]["places"][0]["location"] == {"country": "GB", "network": "Andrews & Arnold Ltd", "asn": 20712}
     assert found.call_args.args[3] == ["81.2.69.160"]
+    # With the Security Checkup off nothing is looked up or downloaded; locations that cannot be had show none.
+    found.reset_mock()
+    store.settings.security_enabled = False
+    with patch.object(admin_health, "locate", found):
+        assert "location" not in _body(await view.get(make_admin_request()))["users"][0]["places"][0]
+    assert not found.called
+    store.settings.security_enabled = True
+    with patch.object(admin_health, "locate", AsyncMock(return_value=None)):
+        assert "location" not in _body(await view.get(make_admin_request()))["users"][0]["places"][0]
 
 
 async def test_forgetting_places_needs_a_user_for_an_address_and_health_on(hass, health):
@@ -308,3 +317,21 @@ async def test_on_a_local_server_the_control_review_waits_for_the_findings_revie
         await judges[0](scan)
     assert order == ["triage start", "triage end", "control"]
     assert [f["ref"] for f in scan["findings"]] == ["hf_a", "hf_control"]
+
+
+async def test_a_group_fix_naming_an_unknown_finding_queues_nothing(hass, health):
+    """A stale or unknown ref refuses the whole group rather than shrinking it out of sight."""
+    left = {"section": "tidy", "problem": "entity_left_over", "severity": "low", "status": "open",
+            "fix": {"kind": "entity_remove", "tool": "delete_entity"}}
+    health.health_store.add_scan({"id": "s1", "coverage": {}, "findings": [
+        {**left, "ref": "hf_a", "fix": {**left["fix"], "target": "sensor.a"}},
+        {**left, "ref": "hf_b", "fix": {**left["fix"], "target": "sensor.b"}}]})
+    queue = AsyncMock(return_value=[{"outcome": "pending_approval", "approval_id": "ap", "count": 1}])
+    view = _view(admin_health.PhoenixAdminHealthGroupFixView, hass)
+    with patch.object(health.health, "async_queue_group_fix", queue):
+        stale = await view.post(make_admin_request(body=json.dumps({"refs": ["hf_a", "hf_gone"]}).encode()))
+        assert stale.status == 404 and _body(stale)["message_key"] == "adminError.healthFindingNotFound"
+        queue.assert_not_called()
+        known = await view.post(make_admin_request(body=json.dumps({"refs": ["hf_a", "hf_b"]}).encode()))
+    assert known.status == 200
+    queue.assert_awaited_once_with("admin-user-id", ["hf_a", "hf_b"])

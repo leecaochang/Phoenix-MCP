@@ -95,6 +95,31 @@ async def test_all_preset_endpoints_403_when_disabled(access_key_store):
 
 
 @pytest.mark.asyncio
+async def test_preset_changes_refuse_fields_they_do_not_read(access_key_store):
+    """Create, rename and apply answer 400 for an extra field and change nothing."""
+    data = _make_data(access_key_store)
+    hass = _make_hass(data)
+    await _enable_presets(access_key_store)
+    record, _ = await access_key_store.async_create_access_key("t1", "u")
+    preset_id = record.presets[0].id
+    before = access_key_store.get_access_key_by_id(record.id).to_dict()
+
+    calls = (
+        _view(PhoenixAdminAccessKeyPresetsView, hass).post(
+            _make_admin_request({"name": "A", "caps": {}}), access_key_id=record.id),
+        _view(PhoenixAdminAccessKeyPresetView, hass).patch(
+            _make_admin_request({"name": "B", "persona": "custom"}), access_key_id=record.id, preset_id=preset_id),
+        _view(PhoenixAdminAccessKeyPresetApplyView, hass).post(
+            _make_admin_request({"confirm_passthrough": True}), access_key_id=record.id, preset_id=preset_id),
+    )
+    for call in calls:
+        resp = await call
+        assert resp.status == 400
+        assert json.loads(resp.text)["message_key"] == "adminError.unknownFields"
+    assert access_key_store.get_access_key_by_id(record.id).to_dict() == before
+
+
+@pytest.mark.asyncio
 async def test_create_preset_snapshots_current_settings(access_key_store):
     data = _make_data(access_key_store)
     hass = _make_hass(data)

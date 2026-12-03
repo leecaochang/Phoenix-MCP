@@ -382,7 +382,7 @@ async def test_denied_access_key_survives_hostile_input(tool_def: dict, hass: Ho
 # "'x' is not of type 'integer'" is a statement about the caller's own input,
 # not about the instance; the same reasoning lets ServiceValidationError text
 # through so an agent can self-correct.
-CAP_GATED_DEFS = [d for d in ALL_DEFS if tool_catalog._tool_caps(d)]
+CAP_GATED_DEFS = [d for d in ALL_DEFS if tool_catalog._tool_required_caps(d) + tool_catalog._tool_any_caps(d)]
 
 
 @pytest.mark.parametrize("tool_def", CAP_GATED_DEFS, ids=lambda d: d["name"])
@@ -399,7 +399,7 @@ async def test_cap_denied_tool_never_echoes_the_payload(tool_def: dict, hass: Ho
         result, _outcome, _resource = await _call_tool(name, args, access_key, hass, data, "req", "1.2.3.4")
         text = "\n".join(i["text"] for i in result["content"])
         assert MARKER not in text, (
-            f"{name}/{label}: an access key denied {tool_catalog._tool_caps(tool_def)} got its own payload "
+            f"{name}/{label}: an access key denied {tool_catalog._tool_required_caps(tool_def) + tool_catalog._tool_any_caps(tool_def)} got its own payload "
             f"echoed back, so the error text is a validity oracle: {text[:300]}"
         )
 

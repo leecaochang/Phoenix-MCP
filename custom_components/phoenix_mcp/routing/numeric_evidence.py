@@ -150,6 +150,28 @@ def read_explicit_percentage(sentence: str, language: str) -> int | None:
     return value
 
 
+@lru_cache(maxsize=64)
+def _spelled_cardinals(language: str) -> frozenset[str]:
+    """One-word spellings of 0 to 100 except one, which is also an article or particle ("a", "ein")."""
+    values, _ = _number_words(language)
+    return frozenset(spelling for spelling, value in values.items()
+                     if value != 1 and " " not in spelling and not spelling.isdigit())
+
+
+def has_spelled_number(sentence: str, language: str) -> bool:
+    """Whether the sentence spells a number other than one as a whole word, in any position.
+
+    Run in the recognition executor: loading number spelling rules can perform I/O.
+    """
+    if not isinstance(sentence, str) or not sentence or len(sentence) > MAX_SEARCH_QUERY_LEN:
+        return False
+    try:
+        spelled = _spelled_cardinals(language)
+    except (ImportError, LookupError, ValueError):
+        return False
+    return any(token in spelled for token in _tokens(sentence))
+
+
 def read_choice_number(sentence: str, language: str, maximum: int) -> int | None:
     """Read a whole cardinal response, never extract a number from other words."""
     if not isinstance(sentence, str) or not 0 < len(sentence) <= 64:

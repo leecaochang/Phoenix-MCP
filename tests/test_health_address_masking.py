@@ -9,9 +9,10 @@ and the scan itself (no acting model) read the text unchanged.
 from __future__ import annotations
 
 from datetime import timedelta
+import json
 import logging
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from aiohttp import web
 from aiohttp.test_utils import make_mocked_request
@@ -23,12 +24,13 @@ import pytest
 
 from custom_components.phoenix_mcp.access_key_store import HealthGrantKey
 from custom_components.phoenix_mcp.fault_log import _scrub_block
+from custom_components.phoenix_mcp.health import triage
 from custom_components.phoenix_mcp.health.agent import run_get_finding
 from custom_components.phoenix_mcp.health.sections import _excerpt
 from custom_components.phoenix_mcp.health.triage import triage_batches
-from custom_components.phoenix_mcp.log_read import collect_log_entries
+from custom_components.phoenix_mcp.log_read import collect_log_entries, masks_addresses
 from custom_components.phoenix_mcp.redaction import mask_addresses
-from custom_components.phoenix_mcp.request_authority import acting_model
+from custom_components.phoenix_mcp.request_authority import acting_model, acting_model_outside_home, note_acting_model
 from tests.log_fixtures import attach_log_store, make_log_entry, make_log_store
 from tests.runtime_fixtures import make_active_access_key
 
@@ -172,3 +174,59 @@ def test_an_excerpt_never_cuts_an_address_in_half():
     assert cut == "x" * 190 + " from"
     assert _excerpt("short", 200) == "short"
     assert _excerpt("y" * 250, 200) == "y" * 200
+
+
+@pytest.mark.parametrize("model", ["gpt-oss:120b-cloud", "glm-4.6:cloud"])
+async def test_an_ollama_cloud_model_reads_findings_and_logs_as_labels(hass: HomeAssistant, model):
+    """A local Ollama server runs a model with the cloud tag on ollama.com, so it reads what a hosted one does."""
+    signin = {"ref": "hf_n", "section": "signin", "problem": "signin_new_place", "object_kind": "user",
+              "object_id": "u1", "name": "Ann", "evidence": {"address": OUTSIDE}}
+    log = {"ref": "hf_l", "section": "logs", "problem": "failed_login", "object_kind": "system", "object_id": "auth",
+           "name": "Failed sign-in", "evidence": {"samples": [
+               f"Login attempt or request with invalid authentication from host.example.net ({OUTSIDE})."]}}
+    data = SimpleNamespace(health_store=SimpleNamespace(last_scan={"findings": [signin, log]}))
+    marker = acting_model.set(("ollama", model))
+    try:
+        assert acting_model_outside_home() and masks_addresses(_grant())
+        texts = [(await run_get_finding({"ref": ref}, object(), object(), data))[0]["content"][0]["text"]
+                 for ref in ("hf_n", "hf_l")]
+    finally:
+        acting_model.reset(marker)
+    assert all(OUTSIDE not in text for text in texts), texts
+    assert "Ann" not in texts[0] and "host.example.net" not in texts[1], texts
+
+
+@pytest.mark.parametrize(("base_url", "outside"), [
+    ("http://81.2.69.160:11434", True), ("http://192.168.1.20:11434", False), ("http://ollama.local:11434", False),
+])
+def test_a_local_server_at_a_public_address_is_outside_the_home(base_url, outside):
+    """The account's address decides as much as its kind: a public address is not a server at home."""
+    marker = acting_model.set(None)
+    try:
+        note_acting_model(SimpleNamespace(kind="ollama", model="llama3", base_url=base_url))
+        assert acting_model_outside_home() is outside and masks_addresses(_grant()) is outside
+    finally:
+        acting_model.reset(marker)
+
+
+async def test_the_review_of_an_ollama_cloud_model_sends_log_lines_as_labels(hass: HomeAssistant):
+    scan = {"finished_at": "2026-12-03T00:00:00+00:00", "home_events": [], "findings": [{
+        "ref": "hf_l", "section": "logs", "problem": "failed_login", "severity": "medium", "object_kind": "system",
+        "object_id": "auth", "name": "Failed sign-in", "evidence": {"samples": [
+            f"Login attempt or request with invalid authentication from host.example.net ({OUTSIDE})."]}}]}
+    data = SimpleNamespace(health_store=SimpleNamespace(verdicts={}))
+    store = SimpleNamespace(resolve=lambda *_a, **_kw: SimpleNamespace(
+        kind="ollama", model="gpt-oss:120b-cloud", base_url="http://127.0.0.1:11434"))
+    seeds: list[str] = []
+
+    async def turn(*_args, **kwargs):
+        seeds.append(kwargs["seed"])
+        return SimpleNamespace(outcome="ok", review_urls=[], text=json.dumps(
+            {"verdicts": [{"id": "f1", "verdict": "real", "severity": "medium", "reason": "Check it."}], "causes": []}))
+
+    with patch.object(triage, "_get_secret_store", AsyncMock(return_value=store)), \
+            patch.object(triage, "build_provider", return_value=SimpleNamespace(kind="ollama")), \
+            patch.object(triage, "_headless_call_seconds", return_value=30), \
+            patch.object(triage, "_run_headless_turn", turn):
+        assert await triage.triage_with_model(hass, data, object(), "acct", "gpt-oss:120b-cloud", scan)
+    assert seeds and OUTSIDE not in seeds[0] and "host.example.net" not in seeds[0], seeds

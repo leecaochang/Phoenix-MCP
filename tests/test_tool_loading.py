@@ -196,6 +196,30 @@ def test_restoring_under_a_cap_keeps_the_newest_that_fit():
     assert [t["name"] for t in loader.round_tools()][-3:] == ["esphome_tool_1", "esphome_tool_2", "esphome_tool_3"]
 
 
+def test_restoring_under_a_cap_keeps_a_tool_called_again_late_in_the_conversation():
+    loader = ToolLoader.plan(_catalog(), 13)
+    assert loader.capacity == 2
+    loader.restore([{"role": "assistant", "content": [
+        {"type": "tool_use", "id": str(i), "name": name, "input": {}}
+        for i, name in enumerate(["esphome_tool_0", "esphome_tool_1", "esphome_tool_2", "esphome_tool_0"])]}])
+    assert [t["name"] for t in loader.round_tools()][-2:] == ["esphome_tool_2", "esphome_tool_0"]
+
+
+def test_groups_in_one_load_share_the_room_left():
+    loader = ToolLoader.plan(_catalog(), 15)
+    assert loader.capacity == 4
+    loader.round_tools()
+    body, is_error = _load(loader, groups=["dashboards", "esphome"])
+    assert not is_error
+    assert body["loaded"] == [f"dashboard_tool_{i}" for i in range(3)]
+    assert body["groups_not_loaded"] == ["esphome"] and "not_loaded" not in body
+
+    loader = ToolLoader.plan(_catalog(), 15)
+    loader.round_tools()
+    body, _ = _load(loader, names=["esphome_tool_0", "esphome_tool_1"], groups=["dashboards"])
+    assert body["loaded"] == ["esphome_tool_0", "esphome_tool_1"] and body["groups_not_loaded"] == ["dashboards"]
+
+
 class _Scripted:
     """A provider replaying scripted rounds and recording what each request declared."""
 

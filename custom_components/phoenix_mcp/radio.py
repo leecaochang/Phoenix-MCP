@@ -100,6 +100,14 @@ class RadioError(Exception):
     """A radio backend operation failed or the backend is unavailable."""
 
 
+class Z2MRequestUnanswered(TimeoutError):
+    """A Zigbee2MQTT bridge request was sent and got no answer in time; it may still apply."""
+
+    def __init__(self, path: str) -> None:
+        super().__init__(f"Zigbee2MQTT did not answer the {path} request in time.")
+        self.path = path
+
+
 class Z2MOptionValidationError(ValueError):
     """A requested Zigbee2MQTT converter option does not match its definition."""
 
@@ -241,6 +249,10 @@ async def _mqtt_subscribe(hass: HomeAssistant, topic: str, msg_callback: Callabl
         except TimeoutError:
             # Not confirmed in time: carry on, as before; a reply may still arrive.
             _LOGGER.debug("MQTT subscription to %s not confirmed in time", topic)
+        except BaseException:
+            # Cancelled while waiting: the caller never gets the handle, so remove it here.
+            unsubscribe()
+            raise
     finally:
         stop_watching()
     return unsubscribe
@@ -270,13 +282,15 @@ async def async_z2m_request(
     payload: dict[str, Any],
     *,
     timeout: float = Z2M_REQUEST_TIMEOUT_SECONDS,
+    transaction: str | None = None,
 ) -> dict[str, Any]:
     """Run one Z2M bridge request and await its matched response.
 
-    Subscribes before publishing and matches on a transaction id. Raises RadioError on a Z2M
-    error or unavailable broker, and TimeoutError for "no answer yet".
+    Subscribes before publishing and matches on a transaction id (``transaction``, or a fresh
+    one). Raises RadioError on a Z2M error or unavailable broker, and TimeoutError for "no
+    answer yet".
     """
-    transaction = uuid.uuid4().hex[:12]
+    transaction = transaction or uuid.uuid4().hex[:12]
     future: asyncio.Future = hass.loop.create_future()
 
     @callback
@@ -299,7 +313,10 @@ async def async_z2m_request(
             await _mqtt_publish(hass, f"{Z2M_BASE_TOPIC}/bridge/request/{path}", request)
         except Exception as exc:  # broker/integration unavailable
             raise RadioError(f"MQTT publish failed: {exc}") from exc
-        response = await asyncio.wait_for(future, timeout)
+        try:
+            response = await asyncio.wait_for(future, timeout)
+        except TimeoutError:
+            raise Z2MRequestUnanswered(path) from None
     finally:
         unsubscribe()
     if response.get("status") != "ok":
@@ -1857,11 +1874,18 @@ async def async_scan_z2m_topology(hass: HomeAssistant) -> dict[str, Any]:
     moment in which it could pass unheard.
     """
     late = _late_map(hass)
+    transaction = uuid.uuid4().hex[:12]
 
     @callback
     def _catch(msg: Any) -> None:
+        # Zigbee2MQTT never retains a response, so a retained one was put there by someone else;
+        # an answer to another request names that request's transaction.
+        if getattr(msg, "retain", False):
+            return
         answer = _parse_json(getattr(msg, "payload", None))
-        if isinstance(answer, dict) and answer.get("status") == "ok":
+        if not isinstance(answer, dict) or answer.get("transaction", transaction) != transaction:
+            return
+        if answer.get("status") == "ok":
             if (raw := _raw_networkmap(answer.get("data"))) is not None:
                 late.value, late.at = raw, utcnow()
                 late.event.set()
@@ -1876,6 +1900,7 @@ async def async_scan_z2m_topology(hass: HomeAssistant) -> dict[str, Any]:
             "networkmap",
             {"type": "raw", "routes": False},
             timeout=ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
+            transaction=transaction,
         )
     except TimeoutError:
         hass.loop.call_later(ZIGBEE_TOPOLOGY_LATE_SECONDS, unsubscribe)

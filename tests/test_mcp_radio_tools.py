@@ -119,7 +119,8 @@ class FakeBroker:
     async def subscribe(self, hass, topic, cb):
         self.subs.setdefault(topic, []).append(cb)
         if topic in self.retained:
-            cb(SimpleNamespace(topic=topic, payload=self.retained[topic]))
+            # A broker marks a retained message it delivers on subscribe.
+            cb(SimpleNamespace(topic=topic, payload=self.retained[topic], retain=True))
 
         def _unsub() -> None:
             self.subs[topic].remove(cb)
@@ -1181,6 +1182,29 @@ class TestGetRadioDevice:
         )
         body = _body(res)
         assert body["neighbors"][1]["ieee"] == "00:99:99:99:99:99:99:99"
+
+    async def test_zha_device_filtered_pass_through_keeps_hidden_neighbors_redacted(
+        self, hass, radio_env, broker, monkeypatch,
+    ):
+        """A pass-through key under the Assist filter sees a hidden neighbour's address no more than a scoped key."""
+        from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
+        from homeassistant.setup import async_setup_component
+
+        assert await async_setup_component(hass, "homeassistant", {})
+        monkeypatch.setattr(
+            radio, "async_ws_command", AsyncMock(return_value=self._zha_device_payload(radio_env))
+        )
+        async_expose_entity(hass, "conversation", radio_env["zha_bulb_eid"], True)
+        access_key = _access_key(cap_diagnostics="allow")
+        access_key.pass_through = True
+        access_key.use_assist_exposure = True
+        res = await _call_tool(
+            "get_radio_device", {"device_id": radio_env["zha_bulb"]}, access_key, hass, _data(),
+        )
+        assert res[1] == "allowed", res
+        hidden = _body(res)["neighbors"][1]
+        assert hidden["lqi"] == 90
+        assert hidden["ieee"] == "<redacted>" and hidden["nwk"] == "<redacted>"
 
 
 class TestPermitZigbeeJoin:
@@ -3403,3 +3427,110 @@ class TestSharedRadioTools:
         ghost = await _call_tool("reinterview_radio_device", {"device_id": "ghost"},
                                  _light_access_key(cap_radio_write="allow"), hass, _data())
         assert ghost[1] == "not_found" and _text(ghost) == "Device not found."
+
+
+async def test_a_call_cancelled_while_the_broker_confirms_leaves_no_subscription(hass):
+    """A client disconnect, a timeout or a stop during the subscribe confirmation removes the subscription."""
+    hass.config.components.add("mqtt")
+    live: list[str] = []
+
+    async def subscribe(_hass, topic, _callback):
+        live.append(topic)
+        return lambda: live.remove(topic)
+
+    # The broker never confirms, so the call is still waiting when it is cancelled.
+    with patch("homeassistant.components.mqtt.async_subscribe", subscribe), \
+            patch("homeassistant.components.mqtt.async_on_subscribe_done", lambda *_args: (lambda: None)):
+        task = asyncio.create_task(radio.async_z2m_retained(hass, "bridge/info", timeout=5))
+        await asyncio.sleep(0.05)
+        assert live == ["zigbee2mqtt/bridge/info"]
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    assert live == []
+
+
+_FOREIGN_MAP = {"status": "ok", "data": {"type": "raw", "routes": False, "value": {
+    "nodes": [{"ieeeAddr": "0x00124b00ffffffff", "type": "Coordinator"},
+              {"ieeeAddr": Z2M_BULB_IEEE, "type": "Router"}],
+    "links": [{"source": {"ieeeAddr": Z2M_BULB_IEEE}, "target": {"ieeeAddr": "0x00124b00ffffffff"}, "lqi": 1}]}}}
+
+
+@pytest.fixture
+def unanswered_networkmap(hass, broker, monkeypatch):
+    hass.config.components.add("mqtt")
+    monkeypatch.setattr(radio, "ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS", 0.05)
+    # Short, so the catcher's delayed unsubscribe does not outlive the test.
+    monkeypatch.setattr(radio, "ZIGBEE_TOPOLOGY_LATE_SECONDS", 0.2)
+    return broker
+
+
+async def test_a_retained_networkmap_message_is_not_taken_as_a_late_map(hass, unanswered_networkmap):
+    unanswered_networkmap.retained["zigbee2mqtt/bridge/response/networkmap"] = json.dumps(_FOREIGN_MAP)
+    since = utcnow()
+    with pytest.raises(TimeoutError):
+        await radio.async_scan_z2m_topology(hass)
+    assert await radio.async_z2m_late_networkmap(hass, 0.05, since) is None
+    await asyncio.sleep(0.25)
+
+
+async def test_a_late_map_is_kept_only_when_it_answers_this_scan(hass, unanswered_networkmap):
+    since = utcnow()
+    with pytest.raises(TimeoutError):
+        await radio.async_scan_z2m_topology(hass)
+    ours = next(request["transaction"] for topic, request in unanswered_networkmap.published
+                if topic.endswith("/networkmap"))
+
+    def deliver(transaction: str) -> None:
+        for cb in list(unanswered_networkmap.subs["zigbee2mqtt/bridge/response/networkmap"]):
+            cb(SimpleNamespace(payload=json.dumps({**_FOREIGN_MAP, "transaction": transaction})))
+
+    deliver("someone-else")
+    assert await radio.async_z2m_late_networkmap(hass, 0.05, since) is None
+    deliver(ours)
+    assert await radio.async_z2m_late_networkmap(hass, 0.05, since) == _FOREIGN_MAP["data"]["value"]
+    await asyncio.sleep(0.25)
+
+
+@pytest.fixture
+def unanswered_z2m(hass, monkeypatch):
+    """Zigbee2MQTT requests time out quickly, as a busy bridge or a sleeping device leaves them."""
+    hass.config.components.add("mqtt")
+    defaults = dict(radio.async_z2m_request.__kwdefaults__)
+    defaults["timeout"] = 0.05
+    monkeypatch.setattr(radio.async_z2m_request, "__kwdefaults__", defaults)
+
+
+def _assert_may_have_applied(result: tuple) -> dict:
+    assert result[1] == "invalid_request" and isinstance(result[0], UncertainOutcome), result
+    body = _body(result)
+    assert body["status"] == "unknown" and body["retry_safe"] is False, body
+    return body
+
+
+async def test_an_unanswered_binding_request_may_have_applied(hass, radio_env, broker, unanswered_z2m):
+    key = _z2m_pair_access_key(cap_diagnostics="allow", cap_radio_write="allow", cap_physical_control="allow")
+    args = await TestSetZigbeeBinding()._args(hass, radio_env, key)
+    broker.responders["device/bind"] = lambda _request: None
+    body = _assert_may_have_applied(await _call_tool("set_zigbee_binding", args, key, hass, _data()))
+    assert "binding request" in body["message"]
+
+
+async def test_an_unanswered_reporting_request_may_have_applied(hass, radio_env, broker, unanswered_z2m):
+    key = _light_access_key(cap_diagnostics="allow", cap_radio_write="allow")
+    args = await TestConfigureZigbeeReporting()._args(hass, radio_env, key)
+    broker.responders["device/reporting/configure"] = lambda _request: None
+    body = _assert_may_have_applied(await _call_tool("configure_zigbee_reporting", args, key, hass, _data()))
+    assert "reporting request" in body["message"]
+
+
+@pytest.mark.parametrize("unanswered", ["options", "restart"])
+async def test_an_unanswered_availability_request_says_which_one_went_unanswered(
+    hass, radio_env, broker, unanswered_z2m, unanswered,
+):
+    _restarting(broker)
+    broker.responders[unanswered] = lambda _request: None
+    body = _assert_may_have_applied(await _call_tool(
+        "enable_zigbee_availability", {}, _light_access_key(cap_radio_write="allow"), hass, _data()))
+    assert body["setting_answered"] is (unanswered == "restart")
+    assert ("does not restart twice" in body["message"]) is (unanswered == "restart")

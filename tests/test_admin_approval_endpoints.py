@@ -1230,6 +1230,74 @@ class TestApprovalAuditLogging:
         assert any("appr_a" in e.resource for e in allowed)
 
 
+QUEUED_BY = {"request_id": "rid-queue", "ha_user_id": "household-user",
+             "oauth_app": {"name": "Client", "host": "example.com"}, "provider": "openai", "model": "gpt-5"}
+
+
+def _rows(method: str) -> tuple[list, list]:
+    """The rows of ``method`` in the general ring and in the trail."""
+    audit = RUNTIME.data.audit
+    return ([e for e in audit._log if e.method == method], [e for e in audit._trail if e.method == method])
+
+
+def _names_the_queuing_request(row, approval_id: str = "appr_a") -> bool:
+    return ((row.request_id, row.access_key_id, row.ha_user_id, row.oauth_app, row.provider, row.model)
+            == ("rid-queue", "tok-1", "household-user", QUEUED_BY["oauth_app"], "openai", "gpt-5")
+            and json.loads(row.payload)["approval_id"] == approval_id)
+
+
+class TestClosuresKeepTheQueuingRequest:
+    """A request that closes without the administrator's decision is audited as the request it closes."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("route", [APPROVE, REJECT, APPROVAL])
+    async def test_an_overdue_request_expires_in_the_general_ring_under_its_queuing_request(self, route):
+        overdue = (utcnow() - timedelta(seconds=1)).isoformat()
+        _make_store(pending=[_make_pending("appr_a", expires_at=overdue, **QUEUED_BY)],
+                    access_keys=[_make_access_key("tok-1", cap_restart="confirm")])
+        method = "DELETE" if route == APPROVAL else "POST"
+        with patch("homeassistant.components.persistent_notification.async_dismiss"):
+            response = await RUNTIME.client.request(method, route.format(approval_id="appr_a"), json={})
+        assert response.status in (200, 409)
+        general, trail = _rows("approval/expired")
+        assert trail == []
+        assert len(general) == 1 and _names_the_queuing_request(general[0])
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("setup", "method"), [
+        ({"kill_switch": True}, "approval/cancelled"),
+        ({"access_keys": []}, "approval/cancelled"),
+        ({"access_keys": [_make_access_key("tok-1", cap_restart="deny")]}, "approval/failed"),
+    ])
+    async def test_a_request_closed_on_approve_for_lost_authority_names_its_queuing_request(self, setup, method):
+        _make_store(pending=[_make_pending("appr_a", **QUEUED_BY)],
+                    **{"access_keys": [_make_access_key("tok-1", cap_restart="confirm")], **setup})
+        executor = AsyncMock()
+        with (patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor),
+              patch("homeassistant.components.persistent_notification.async_dismiss")):
+            response = await _Route(APPROVE).post(_make_admin_request(body=b"{}"), approval_id="appr_a")
+        assert response.status >= 400
+        executor.assert_not_awaited()
+        general, trail = _rows(method)
+        assert general == []
+        assert len(trail) == 1 and _names_the_queuing_request(trail[0])
+
+    @pytest.mark.asyncio
+    async def test_an_interrupted_execution_names_its_queuing_request_and_the_approving_request(self):
+        _make_store(pending=[_make_pending("appr_a", **QUEUED_BY)],
+                    access_keys=[_make_access_key("tok-1", cap_restart="confirm")])
+        with (patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool",
+                    side_effect=RuntimeError("boom")),
+              patch("homeassistant.components.persistent_notification.async_dismiss")):
+            response = await RUNTIME.client.post(APPROVE.format(approval_id="appr_a"), json={})
+        assert response.status == 500
+        _, trail = _rows("approval/failed")
+        assert len(trail) == 1 and _names_the_queuing_request(trail[0])
+        payload = json.loads(trail[0].payload)
+        assert payload["reason"] == "execution_interrupted"
+        assert payload["admin_request_id"] == response.headers["X-Phoenix-Request-ID"]
+
+
 # ---- batch approve -----------------------------------------------------------
 
 

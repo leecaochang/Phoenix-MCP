@@ -117,7 +117,7 @@ class PhoenixAgentCliChatView(PhoenixView):
         # A Health grant answers only its own administrator, and to anyone else exactly as
         # an unknown key does. A request sent in Health mode answers every other key that
         # way too, so a Health turn never runs on an ordinary key; any health_mode value
-        # but false or null counts as Health mode.
+        # but false, null or a zero (which equals False) counts as Health mode.
         health_mode = body.get("health_mode") not in (None, False)
         if access_key is not None and (
             access_key.created_by != request[KEY_HASS_USER].id if is_health(access_key) else health_mode
@@ -128,6 +128,9 @@ class PhoenixAgentCliChatView(PhoenixView):
                 "not_found", "Access key not found.", 404, rid,
                 key="accessKeyNotFound",
             )
+        if is_health(access_key) and not settings.health_enabled:
+            # Turning Health off ends its grants in the background; no Health turn starts meanwhile.
+            return _err("conflict", "Health Checkup is turned off in Settings.", 409, rid, key="healthDisabled")
         if not access_key.is_valid():
             return _err(
                 "invalid_request", "This access key is revoked or expired.", 400, rid,
@@ -370,6 +373,13 @@ async def _validate_base_url(
             "providerUrlFragmentForbidden",
         )
     try:
+        port = parts.port
+    except ValueError:
+        port = 0
+    if port == 0 or parts.query:
+        # Request paths are appended to the address, so a query would end up in the middle of them.
+        return ProbeConfigError("Enter a valid server URL.", "providerUrlInvalid")
+    try:
         literal = ipaddress.ip_address(parts.hostname)
     except ValueError:
         literal = None
@@ -511,11 +521,8 @@ async def _probe_config(kind: str, body: dict) -> ProviderConfig | ProbeConfigEr
     else:
         base_url = _default_base_url(kind, endpoint_id)
     model = str(body.get("model") or "").strip()
-    if definition.purpose == "decision":
-        if urlparse(base_url).query:
-            return ProbeConfigError("The base URL must not contain a query.", "providerUrlInvalid")
-        if len(model) > 200:
-            return ProbeConfigError("Invalid provider configuration.", "providerUrlInvalid")
+    if definition.purpose == "decision" and len(model) > 200:
+        return ProbeConfigError("Invalid provider configuration.", "providerUrlInvalid")
     return ProviderConfig(kind=kind, model=model or _default_model(kind),
                           base_url=base_url.rstrip("/"), api_key=api_key,
                           endpoint_id=endpoint_id)
@@ -1173,7 +1180,13 @@ class PhoenixAgentCliProbeView(PhoenixView):
                 ).payload(),
                 request_id=rid,
             )
-        models = await provider.list_models(session)
+        try:
+            models = await provider.list_models(session)
+        except DecisionError:
+            return _ok(
+                ProbeConfigError("Connection failed.", "providerConnectionFailedNoDetail").payload(),
+                request_id=rid,
+            )
         return _ok({"ok": True, "models": models}, request_id=rid)
 
 

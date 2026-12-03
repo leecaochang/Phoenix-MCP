@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 
 from homeassistant.helpers import entity_registry as er
 from homeassistant.core import HomeAssistant
 
 from ..config_recovery import ConfigurationRecoveryError, recovery_resolution
-from ..helpers import content_hash
+from ..helpers import content_hash, log_internal_failure
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
 from ..policy_engine import filter_service_response
@@ -22,7 +23,7 @@ from ..tool_common import (
 )
 from .blueprint import (
     _blueprint_denied, _blueprint_recovery_snapshot, _canonical_blueprint_source,
-    _read_blueprint_source, _resolve_blueprint_path, _blueprint_gate_cap,
+    _read_blueprint_source, _resolve_blueprint_path, _blueprint_gate_cap, _blueprint_save_name_error,
 )
 from .dashboard_resources import (
     execute_restore, _valid_snapshot, restore_receipt_diff, restore_refusal, restore_target,
@@ -164,6 +165,7 @@ def _dashboard_registry_lookup_key(record: dict[str, Any], side: str, snapshot: 
     return str(snapshot["resource_id"])
 
 
+_LOGGER = logging.getLogger(__name__)
 _RECEIPT_FIELDS = ("snapshot_digest", "target_fingerprint")
 _FILE_RECORD_REFUSED = (
     "This recovery record holds configuration file text, which Phoenix does not write "
@@ -353,6 +355,8 @@ async def _tool_restore_blueprint_configuration(
     target_path, canonical = resolved
     if canonical != path:
         return _tool_error("The blueprint path is no longer canonical."), "invalid_request", tool
+    if snapshot["exists"] and (name_error := _blueprint_save_name_error(path)) is not None:
+        return _tool_error(name_error), "invalid_request", tool
     try:
         current = await _read_blueprint_source(hass, target_path)
         target_snapshot = _blueprint_target_snapshot(domain, path, current)
@@ -727,8 +731,8 @@ async def _execute_restore_configuration(
             return await restore_energy_configuration(selected, access_key, hass, data)
         except ConfigurationRecoveryError as exc:
             return _tool_error(str(exc)), "invalid_request", tool
-        except Exception:  # family adapter owns the recovery outcome
-            return _restore_failed("Energy restoration failed", started), "invalid_request", tool
+        except Exception as exc:  # family adapter owns the recovery outcome
+            return _restore_failed("Energy restoration failed", started, exc), "invalid_request", tool
     if isinstance(selected, dict) and selected.get("snapshot_type") in ("authored_file", "yaml_file"):
         return _tool_error(_FILE_RECORD_REFUSED), "invalid_request", tool
     if isinstance(selected, dict) and selected.get("snapshot_type") in ("statistic_rows", "statistic_state"):
@@ -778,12 +782,16 @@ async def _execute_restore_configuration(
         return _tool_error("Forbidden."), "denied", tool
     except ConfigurationRecoveryError as exc:
         return _tool_error(str(exc)), "invalid_request", tool
-    except Exception:  # restoration adapter owns the detailed recovery receipt
-        return _restore_failed("Template restoration failed", started), "invalid_request", tool
+    except Exception as exc:  # restoration adapter owns the detailed recovery receipt
+        return _restore_failed("Template restoration failed", started, exc), "invalid_request", tool
 
 
-def _restore_failed(summary: str, started: bool) -> dict:
-    """A restore that raised: uncertain once its adapter was entered, as it may have written."""
+def _restore_failed(summary: str, started: bool, exc: Exception) -> dict:
+    """A restore that raised: uncertain once its adapter was entered, as it may have written.
+
+    The cause is logged without its text, as the agent is told only ``summary``.
+    """
+    log_internal_failure(_LOGGER, "restore_configuration", exc)
     message = f"{summary}; inspect Home Assistant and configuration recovery before retrying."
     return _tool_uncertain({"status": "unknown", "retry_safe": False, "message": message}) if started else _tool_error(message)
 
@@ -803,6 +811,8 @@ async def _execute_restore_blueprint_configuration(args, record, side, snapshot,
     resolved = await hass.async_add_executor_job(_resolve_blueprint_path, hass, domain, path)
     if resolved is None or resolved[1] != path:
         return _tool_error("The blueprint target is outside its current write jail."), "invalid_request", tool
+    if snapshot["exists"] and (name_error := _blueprint_save_name_error(path)) is not None:
+        return _tool_error(name_error), "invalid_request", tool
     target_path = resolved[0]
     recovery = data.config_recovery
     resource = f"blueprint:{domain}/{path}"
@@ -905,5 +915,5 @@ async def _execute_restore_dashboard_layout(args, record, side, snapshot, access
         return result
     except ConfigurationRecoveryError as exc:
         return _tool_error(str(exc)), "invalid_request", tool
-    except Exception:  # owning adapter keeps uncertain status in recovery
-        return _restore_failed("Dashboard layout restore failed", started), "invalid_request", tool
+    except Exception as exc:  # owning adapter keeps uncertain status in recovery
+        return _restore_failed("Dashboard layout restore failed", started, exc), "invalid_request", tool

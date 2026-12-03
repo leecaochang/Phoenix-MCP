@@ -2,8 +2,8 @@
 
 Neither is a node in the permission tree; what a key may do follows from what carries it, as for
 areas and floors. A label is listed when something readable carries it and changed only when the key
-can write everything carrying it. One nothing carries, and creating one, need pass-through
-authority. Categories work the same within their scope, carried by entities. Every change is
+can write everything carrying it. One nothing carries, and creating one, need full pass-through:
+no Assist-exposure filter and no non-administrator household caller. Categories work the same within their scope, carried by entities. Every change is
 reviewed against a binding of the item and its holders, applied with no await after the final check,
 read back, and versioned so an update can be restored.
 """
@@ -29,7 +29,8 @@ from ..device_semantics import device_registry_snapshot
 from ..catalog_text import diff_summary_fields
 from ..capability import effective_cap
 from ..policy_engine import (
-    Permission, resolve_device_registry_access, resolve_location_registry_write, resolve_registry_access,
+    Permission, full_pass_through, resolve_device_registry_access, resolve_location_registry_write,
+    resolve_registry_access,
 )
 from ..request_authority import check_request_authority, write_boundary
 from ..tool_common import _gate, _record_version, _restore_ctx, _tool_error, _tool_success, _tool_uncertain
@@ -84,17 +85,17 @@ def category_holders(hass: HomeAssistant, scope: str, category_id: str) -> Holde
 
 
 def _readable(holders: Holders, access_key: AccessKeyRecord, hass: HomeAssistant) -> bool:
-    """Whether the key can see something that carries the item; areas count for pass-through only."""
-    return (access_key.pass_through
+    """Whether the key can see something that carries the item; areas count for full pass-through only."""
+    return (full_pass_through(access_key, hass)
             or any(resolve_registry_access(entity_id, access_key, hass) in _READABLE for entity_id in holders.entities)
             or any(resolve_device_registry_access(device_id, access_key, hass) in _READABLE
                    for device_id in holders.devices))
 
 
 def _writable(holders: Holders, access_key: AccessKeyRecord, hass: HomeAssistant) -> bool:
-    """Whole-membership authority: every holder writable, and an unheld item needs pass-through."""
+    """Whole-membership authority: every holder writable, and an unheld item needs full pass-through."""
     if holders.empty:
-        return access_key.pass_through
+        return full_pass_through(access_key, hass)
     return (all(resolve_registry_access(entity_id, access_key, hass) is Permission.WRITE for entity_id in holders.entities)
             and all(resolve_device_registry_access(device_id, access_key, hass) is Permission.WRITE
                     for device_id in holders.devices)
@@ -122,22 +123,23 @@ async def _tool_list_labels(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant
 ) -> tuple[dict, str, str]:
     """MCP tool: the labels and categories carried by something this access key can read."""
+    sees_all = full_pass_through(access_key, hass)
     labels = []
     for label in sorted(lr.async_get(hass).async_list_labels(), key=lambda item: item.name.casefold()):
         holders = label_holders(hass, label.label_id)
-        if not _readable(holders, access_key, hass) or (holders.empty and not access_key.pass_through):
+        if not _readable(holders, access_key, hass) or (holders.empty and not sees_all):
             continue
         labels.append({"label_id": label.label_id, **{k: v for k, v in _snapshot("label", label).items()
                                                       if k != "created_at" and v is not None},
                        "entities": sum(resolve_registry_access(e, access_key, hass) in _READABLE for e in holders.entities),
                        "devices": sum(resolve_device_registry_access(d, access_key, hass) in _READABLE
                                       for d in holders.devices),
-                       "areas": len(holders.areas) if access_key.pass_through else None})
+                       "areas": len(holders.areas) if sees_all else None})
     categories: dict[str, list[dict]] = {}
     for scope in CATEGORY_SCOPES:
         for category in sorted(cr.async_get(hass).async_list_categories(scope=scope), key=lambda item: item.name.casefold()):
             holders = category_holders(hass, scope, category.category_id)
-            if not _readable(holders, access_key, hass) or (holders.empty and not access_key.pass_through):
+            if not _readable(holders, access_key, hass) or (holders.empty and not sees_all):
                 continue
             categories.setdefault(scope, []).append({
                 "category_id": category.category_id, "name": category.name,
@@ -189,7 +191,7 @@ def _prepare(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, *, in
             raise LabelRefusal("Creation uses a Home Assistant generated ID; omit id.")
         if not changes.get("name"):
             raise LabelRefusal("Creation needs changes.name.")
-        if not access_key.pass_through:
+        if not full_pass_through(access_key, hass):
             raise LabelRefusal(f"Creating a {kind} requires pass-through authority.", "denied")
         holders = Holders()
     else:

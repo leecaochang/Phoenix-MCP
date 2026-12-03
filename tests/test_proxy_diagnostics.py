@@ -323,7 +323,9 @@ async def discoveries(hass: HomeAssistant, proxy: dict) -> None:
             return await self._wait({"name": "Zigbee stick"})
 
         async def async_step_zeroconf(self, discovery_info: Any) -> Any:
-            return await self._wait({"name": "Printer at 192.168.1.20", "host": "printer.local"})
+            return await self._wait({"name": "Printer at 192.168.1.20", "host": "printer.local",
+                                     "device": "porch-sensor-a1b2c3.local", "id": "AA:BB:CC:DD:EE:F0",
+                                     "model": "Plug 2.1 (aa-bb-cc-dd-ee-f1)"})
 
     mock_integration(hass, MockModule("discoverable"))
     mock_platform(hass, "discoverable.config_flow", None)
@@ -345,6 +347,9 @@ async def test_pass_through_lists_discovered_devices_without_lan_identity(hass: 
     assert "host" not in rows["zeroconf"]["title_placeholders"]
     text = json.dumps(body["discovered"])
     assert "192.168.1.20" not in text and "printer.local" not in text
+    # A host name or network MAC in a placeholder's value goes too; the rest of the value stays.
+    assert "porch-sensor" not in text and "AA:BB:CC:DD:EE:F0" not in text and "aa-bb-cc-dd-ee-f1" not in text
+    assert rows["zeroconf"]["title_placeholders"]["model"].startswith("Plug 2.1 (")
     assert body["discovered_omitted"] == 0
 
 

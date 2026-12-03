@@ -500,10 +500,16 @@ async def test_a_brightness_limit_meets_every_form_of_a_brightness(hass, domain,
     ("off", {}, {"brightness_step": 100}, False),
     ("off", {}, {"brightness_step": 200}, True),
     ("on", {}, {"brightness_step": "lots"}, True),
+    ("on", {}, {"brightness_step": 10}, True),
+    ("unavailable", {}, {"brightness_step": 10}, True),
+    ("unknown", {}, {"brightness_step": 10}, True),
+    (None, {}, {"brightness_step_pct": 1}, True),
 ])
 async def test_a_step_is_measured_from_the_current_brightness(hass, state, attributes, data, blocked):
+    """A step from a brightness the light does not report cannot be measured, so a limit refuses it."""
     runtime = await async_setup_mesa(hass, "advisory")
-    hass.states.async_set("light.dim", state, attributes)
+    if state is not None:
+        hass.states.async_set("light.dim", state, attributes)
     _limited(runtime, "light.dim", max_value=128)
     assert bool(_call(runtime, "light.dim", "light", "turn_on", data).blocked) is blocked
 
@@ -665,6 +671,26 @@ async def test_a_default_fan_step_that_cannot_be_worked_out_is_refused(hass):
     _limited(runtime, "fan.attic", service="fan.set_percentage", parameter="percentage", max_value=60)
     hass.states.async_set("fan.attic", "on", {"percentage": 30})
     assert _call(runtime, "fan.attic", "fan", "increase_speed", {}).blocked
+
+
+@pytest.mark.parametrize("state", ["on", "unavailable", "unknown", None])
+@pytest.mark.parametrize("data", [{}, {"percentage_step": 10}])
+@pytest.mark.asyncio
+async def test_a_fan_step_from_an_unreported_percentage_is_refused(hass, state, data):
+    """Without a reported percentage the step's landing point is unknown, so a limit refuses it."""
+    runtime = await async_setup_mesa(hass, "enforced")
+    _limited(runtime, "fan.attic", service="fan.set_percentage", parameter="percentage", max_value=50)
+    if state is not None:
+        hass.states.async_set("fan.attic", state, {"percentage_step": 25})
+    assert _call(runtime, "fan.attic", "fan", "increase_speed", data).blocked
+
+
+@pytest.mark.asyncio
+async def test_a_fan_step_from_off_starts_at_zero(hass):
+    runtime = await async_setup_mesa(hass, "enforced")
+    _limited(runtime, "fan.attic", service="fan.set_percentage", parameter="percentage", max_value=50)
+    hass.states.async_set("fan.attic", "off", {"percentage_step": 25})
+    assert not _call(runtime, "fan.attic", "fan", "increase_speed", {}).blocked
 
 
 @pytest.mark.asyncio

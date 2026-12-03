@@ -215,10 +215,11 @@ def run_payload(raw: bytes, limits: dict) -> tuple[int, str]:
         for row in payload["states"]:
             state = ScrubbedState.from_dict(row)
             permitted[state.entity_id] = state
+        # ASCII JSON: a warning text can hold a computed character that UTF-8 stdout refuses.
         if mode == "evaluate":
-            return 0, json.dumps(_evaluate(payload, permitted, limits), ensure_ascii=False)
+            return 0, json.dumps(_evaluate(payload, permitted, limits))
         if mode == "renders":
-            return 0, json.dumps(_renders(payload["templates"], permitted), ensure_ascii=False)
+            return 0, json.dumps(_renders(payload["templates"], permitted))
         return 0, render_template_snapshot(payload["template"], permitted)
     except Exception as exc:
         diagnostic = json.dumps(describe_template_failure(exc), ensure_ascii=False)

@@ -120,7 +120,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 | 400 | `invalid_request` | `adminError.providerEndpointInvalid` | `endpoint_id` 不是該類型的值之一。 |
 | 400 | `invalid_request` | `adminError.providerAccountIdInvalid` | `account_id` 不是 32 個十六進位字元。 |
 | 400 | `invalid_request` | `adminError.ollamaUrlRequired`、`adminError.providerServerUrlRequired`、`adminError.providerBaseUrlRequired` | 缺少必要的 `base_url`。 |
-| 400 | `invalid_request` | `adminError.providerUrlInvalid`、`adminError.providerUrlScheme`、`adminError.providerRemoteUrlScheme`、`adminError.providerUrlHostRequired`、`adminError.providerUrlCredentialsForbidden`、`adminError.providerUrlFragmentForbidden`、`adminError.providerUrlAddressForbidden`、`adminError.providerUrlResolutionForbidden`、`adminError.providerRemoteUrlAddressForbidden`、`adminError.providerRemoteUrlResolutionForbidden`、`adminError.providerRemoteUrlResolutionFailed`、`adminError.providerAzureEndpointInvalid` | `base_url` 不是可接受的 URL。對於決策類型，帶查詢的 `base_url` 或超過 200 個字元的 `model` 也會得到此錯誤。 |
+| 400 | `invalid_request` | `adminError.providerUrlInvalid`、`adminError.providerUrlScheme`、`adminError.providerRemoteUrlScheme`、`adminError.providerUrlHostRequired`、`adminError.providerUrlCredentialsForbidden`、`adminError.providerUrlFragmentForbidden`、`adminError.providerUrlAddressForbidden`、`adminError.providerUrlResolutionForbidden`、`adminError.providerRemoteUrlAddressForbidden`、`adminError.providerRemoteUrlResolutionForbidden`、`adminError.providerRemoteUrlResolutionFailed`、`adminError.providerAzureEndpointInvalid` | `base_url` 不是可接受的 URL、帶有查詢或使用了無效的連接埠。對於決策類型，超過 200 個字元的 `model` 也會導致此錯誤。 |
 | 400 | `invalid_request` | `adminError.providerConnectionFailed`，或提供者自身失敗的鍵 | 憑據檢查失敗。`adminError.providerConnectionFailed` 會帶有 `detail`。 |
 | 400 | `invalid_request` | `adminError.providerModelRequired` | 決策類型沒有 `model`。 |
 | 400 | `invalid_request` | `adminError.providerModelNotListed` | 模型不在提供者的清單中。 |
@@ -303,6 +303,7 @@ Phoenix 從表格頂端開始依序執行這些檢查，並以第一個未通過
 | 503 | `service_unavailable` | `adminError.setupIncomplete` | Phoenix 仍在啟動。 |
 | 503 | `service_unavailable` | `adminError.serviceDisabled` | 緊急停止開關已開啟。 |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | 沒有存取金鑰具有此 ID、它是另一位管理員的健康檢查存取權限，或 `health_mode` 為 `true` 而此 ID 不是健康檢查存取權限。 |
+| 409 | `conflict` | `adminError.healthDisabled` | 該金鑰是你的健康檢查存取權限，且{{label:settings.healthEnableLabel}}已關閉。 |
 | 400 | `invalid_request` | `adminError.accessKeyInactive` | 存取金鑰無效。 |
 | 404 | `not_found` | `adminError.providerNotConfigured` | 沒有提供者帳戶具有此 ID。 |
 | 400 | `invalid_request` | `adminError.providerModelMissing` | 帳戶沒有選擇模型。 |

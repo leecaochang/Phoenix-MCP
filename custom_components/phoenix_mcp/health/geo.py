@@ -9,6 +9,7 @@ tried again after a day, and the files already kept stay in use meanwhile.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta
 import gzip
 import io
@@ -19,6 +20,8 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
+from ..const import DOMAIN
+from ..durable_storage import DurableStorageError
 from .outside import GEO_HOST, OutsideError, fetch, kill_switch_on
 
 _LOGGER = logging.getLogger(__name__)
@@ -28,6 +31,11 @@ GEO_FILES = {"country": "dbip-country-lite-{month}.mmdb.gz", "asn": "dbip-asn-li
 GEO_MAX_BYTES = 20_000_000
 GEO_MAX_UNPACKED_BYTES = 80_000_000
 GEO_RETRY = timedelta(days=1)
+# Both files of a month together, about 10 MB: enough for a slow link, within the Health section's
+# own time limit. An answer that stops arriving ends sooner (outside.FETCH_SECONDS).
+GEO_DOWNLOAD_SECONDS = 60
+# One public address looked up in a new database before it replaces the kept one.
+_PROBE_ADDRESS = "8.8.8.8"
 GEO_CREDIT_URL = "https://db-ip.com"
 # Network owners that run data centres, clouds or VPNs, by a fragment of the name DB-IP gives. A home
 # or mobile connection never matches; a sign-in through one, new for the home, ranks higher.
@@ -70,49 +78,87 @@ def _unpack(raw: bytes) -> bytes:
 
 
 def _install(directory: str, files: dict[str, bytes]) -> None:
-    """Check each database opens, then put them in place together; runs in the executor."""
+    """Check each database opens and answers a lookup, then put them in place together; runs in the
+    executor. A refused or failed install leaves no staged file behind."""
     # Local: a requirement from the manifest, read only when locations are looked up.
     import maxminddb
 
     os.makedirs(directory, exist_ok=True)
-    staged = {}
-    for kind, raw in files.items():
-        data = _unpack(raw)
+    staged: dict[str, str] = {}
+    try:
+        for kind, raw in files.items():
+            data = _unpack(raw)
+            try:
+                reader = maxminddb.open_database(io.BytesIO(data), maxminddb.MODE_FD)
+                try:
+                    reader.get(_PROBE_ADDRESS)
+                finally:
+                    reader.close()
+            except (maxminddb.InvalidDatabaseError, ValueError) as err:
+                raise OutsideError(f"the {kind} download is not a location database") from err
+            path = os.path.join(directory, f"{kind}.mmdb.new")
+            staged[kind] = path
+            with open(path, "wb") as handle:
+                handle.write(data)
+        for kind, path in list(staged.items()):
+            os.replace(path, os.path.join(directory, f"{kind}.mmdb"))
+            staged.pop(kind)
+    finally:
+        for path in staged.values():
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
+
+async def _remember(store: Any, key: str, value: str) -> None:
+    """Record one download fact in the Health store and save it; a failed save keeps it in memory."""
+    async with store.lock:
+        store.geo[key] = value
         try:
-            maxminddb.open_database(io.BytesIO(data), maxminddb.MODE_FD).close()
-        except maxminddb.InvalidDatabaseError as err:
-            raise OutsideError(f"the {kind} download is not a location database") from err
-        path = os.path.join(directory, f"{kind}.mmdb.new")
-        with open(path, "wb") as handle:
-            handle.write(data)
-        staged[kind] = path
-    for kind, path in staged.items():
-        os.replace(path, os.path.join(directory, f"{kind}.mmdb"))
+            await store.async_save()
+        except DurableStorageError:
+            _LOGGER.debug("The location download record could not be saved")
 
 
 async def ensure_databases(hass: HomeAssistant, store: Any, now: datetime) -> bool:
-    """Whether location databases are ready, fetching this month's when the kept ones are older."""
-    state = store.geo
+    """Whether location databases are ready, fetching this month's when the kept ones are older.
+
+    Last month's files serve until this month's are out, which is tried again daily meanwhile.
+    Nothing is installed once Phoenix is removed, whose removal deletes the cache folder.
+    """
     paths = _paths(hass)
     have = await hass.async_add_executor_job(lambda: all(os.path.isfile(path) for path in paths.values()))
     months = _months(now)
-    if have and state.get("month") in months:
+    kept = store.geo.get("month") if have else None
+    if kept == months[0]:
         return True
-    tried = state.get("tried")
+    tried = store.geo.get("tried")
     # Under the kill switch nothing is downloaded and no attempt is counted, so the first
     # lookup after it is turned off fetches straight away.
     if kill_switch_on(hass) or (tried and now - datetime.fromisoformat(tried) < GEO_RETRY):
         return have
-    state["tried"] = now.isoformat()
+    await _remember(store, "tried", now.isoformat())
     for month in months:
+        if month == kept:
+            return True
         try:
-            files = {kind: await fetch(hass, f"https://{GEO_HOST}/free/{name.format(month=month)}",
-                                       max_bytes=GEO_MAX_BYTES) for kind, name in GEO_FILES.items()}
+            async with asyncio.timeout(GEO_DOWNLOAD_SECONDS):
+                files = {kind: await fetch(hass, f"https://{GEO_HOST}/free/{name.format(month=month)}",
+                                           max_bytes=GEO_MAX_BYTES, seconds=None)
+                         for kind, name in GEO_FILES.items()}
+            if not hass.config_entries.async_entries(DOMAIN):
+                return False
             await hass.async_add_executor_job(_install, geo_dir(hass), files)
+        except TimeoutError:
+            # Too slow a link: an older month's files would come no faster.
+            _LOGGER.info("Location databases for %s took longer than %s seconds to download", month,
+                         GEO_DOWNLOAD_SECONDS)
+            return have
         except (OutsideError, OSError, ValueError, EOFError) as err:
             _LOGGER.debug("Location databases for %s could not be fetched: %s", month, err)
             continue
-        state["month"] = month
+        await _remember(store, "month", month)
         return True
     return have
 
@@ -145,12 +191,16 @@ def _lookup(paths: dict[str, str], addresses: list[str]) -> dict[str, dict[str, 
     return found
 
 
-async def locate(hass: HomeAssistant, store: Any, now: datetime, addresses: list[str]) -> dict[str, dict[str, Any]]:
-    """Where each address is, or nothing when the databases are not ready."""
-    if not addresses or not await ensure_databases(hass, store, now):
+async def locate(hass: HomeAssistant, store: Any, now: datetime,
+                 addresses: list[str]) -> dict[str, dict[str, Any]] | None:
+    """Where each address is; None when the databases are not ready or cannot be read, so the caller
+    can say the locations are missing rather than show none."""
+    if not addresses:
         return {}
+    if not await ensure_databases(hass, store, now):
+        return None
     try:
         return await hass.async_add_executor_job(_lookup, _paths(hass), addresses)
     except (OSError, ValueError, RuntimeError):  # RuntimeError: maxminddb's InvalidDatabaseError
-        _LOGGER.debug("Location databases could not be read", exc_info=True)
-        return {}
+        _LOGGER.info("Location databases could not be read", exc_info=True)
+        return None

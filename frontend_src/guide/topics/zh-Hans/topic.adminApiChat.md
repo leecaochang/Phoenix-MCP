@@ -120,7 +120,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 | 400 | `invalid_request` | `adminError.providerEndpointInvalid` | `endpoint_id` 不是该类型的值之一。 |
 | 400 | `invalid_request` | `adminError.providerAccountIdInvalid` | `account_id` 不是 32 个十六进制字符。 |
 | 400 | `invalid_request` | `adminError.ollamaUrlRequired`、`adminError.providerServerUrlRequired`、`adminError.providerBaseUrlRequired` | 缺少必需的 `base_url`。 |
-| 400 | `invalid_request` | `adminError.providerUrlInvalid`、`adminError.providerUrlScheme`、`adminError.providerRemoteUrlScheme`、`adminError.providerUrlHostRequired`、`adminError.providerUrlCredentialsForbidden`、`adminError.providerUrlFragmentForbidden`、`adminError.providerUrlAddressForbidden`、`adminError.providerUrlResolutionForbidden`、`adminError.providerRemoteUrlAddressForbidden`、`adminError.providerRemoteUrlResolutionForbidden`、`adminError.providerRemoteUrlResolutionFailed`、`adminError.providerAzureEndpointInvalid` | `base_url` 不是可接受的 URL。对于决策类型，带查询的 `base_url` 或超过 200 个字符的 `model` 也会得到此错误。 |
+| 400 | `invalid_request` | `adminError.providerUrlInvalid`、`adminError.providerUrlScheme`、`adminError.providerRemoteUrlScheme`、`adminError.providerUrlHostRequired`、`adminError.providerUrlCredentialsForbidden`、`adminError.providerUrlFragmentForbidden`、`adminError.providerUrlAddressForbidden`、`adminError.providerUrlResolutionForbidden`、`adminError.providerRemoteUrlAddressForbidden`、`adminError.providerRemoteUrlResolutionForbidden`、`adminError.providerRemoteUrlResolutionFailed`、`adminError.providerAzureEndpointInvalid` | `base_url` 不是可接受的 URL、带有查询或使用了无效端口。对于决策类型，超过 200 个字符的 `model` 也会导致此错误。 |
 | 400 | `invalid_request` | `adminError.providerConnectionFailed`，或提供商自身失败的键 | 凭据检查失败。`adminError.providerConnectionFailed` 会带有 `detail`。 |
 | 400 | `invalid_request` | `adminError.providerModelRequired` | 决策类型没有 `model`。 |
 | 400 | `invalid_request` | `adminError.providerModelNotListed` | 模型不在提供商的列表中。 |
@@ -303,6 +303,7 @@ Phoenix 从表格顶部开始依次运行这些检查，并以第一个未通过
 | 503 | `service_unavailable` | `adminError.setupIncomplete` | Phoenix 仍在启动。 |
 | 503 | `service_unavailable` | `adminError.serviceDisabled` | 紧急停止开关已开启。 |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | 没有访问密钥具有此 ID、它是另一位管理员的健康检查访问权限，或 `health_mode` 为 `true` 而此 ID 不是健康检查访问权限。 |
+| 409 | `conflict` | `adminError.healthDisabled` | 该密钥是你的健康检查访问权限，且“{{label:settings.healthEnableLabel}}”已关闭。 |
 | 400 | `invalid_request` | `adminError.accessKeyInactive` | 访问密钥不活动。 |
 | 404 | `not_found` | `adminError.providerNotConfigured` | 没有提供商账户具有此 ID。 |
 | 400 | `invalid_request` | `adminError.providerModelMissing` | 账户没有选择模型。 |

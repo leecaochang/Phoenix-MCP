@@ -468,12 +468,14 @@ async def test_after_a_timed_out_approval_health_keeps_the_map_that_arrives_late
     store.scans = [{"findings": [{"ref": "hf_map", "section": "radio",
                                   "fix": {"kind": "zigbee_map", "tool": "scan_radio_network", "target": "z2m"}}]}]
     grant = HealthGrantKey.__new__(HealthGrantKey)
+    grant.created_by = "admin"
     checked = []
     owner = SimpleNamespace(
         store=store, hass=object(), restart_pending=False,
         data=SimpleNamespace(store=SimpleNamespace(get_access_key_by_id=lambda *_a, **_kw: grant)),
         async_apply_deferred=AsyncMock(), _keep_mesh_map=AsyncMock(return_value=False),
-        async_check_many=AsyncMock(side_effect=lambda refs: checked.extend(refs)), _needs_restart=lambda finding: False,
+        async_check_many=AsyncMock(side_effect=lambda refs, _user: checked.extend(refs)),
+        _needs_restart=lambda finding: False,
     )
     record = SimpleNamespace(id="ap_1", tool_name="scan_radio_network", access_key_id="health_x",
                              args={manager_module.HEALTH_FINDING_ARG: ["hf_map"]})

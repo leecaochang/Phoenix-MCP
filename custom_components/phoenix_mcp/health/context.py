@@ -59,6 +59,7 @@ class ScanContext:
         self.devices = dr.async_get(self.hass)
         self._excluded = {kind: frozenset(ids) for kind, ids in self.exclusions.items()}
         self._skipped: set[str] = set()
+        self._readable: dict[str, bool] = {}
 
     def skip_excluded(self, ident: str) -> None:
         """Count an item an exclusion skipped, once per scan however many sections meet it."""
@@ -73,7 +74,10 @@ class ScanContext:
         return self.devices.async_get(entry.device_id) if entry is not None and entry.device_id else None
 
     def readable(self, entity_id: str) -> bool:
-        return resolve(entity_id, self.key, self.hass) in _READABLE
+        """The grant's answer, asked once per scan: each ask includes MESA's current policy."""
+        if (known := self._readable.get(entity_id)) is None:
+            known = self._readable[entity_id] = resolve(entity_id, self.key, self.hass) in _READABLE
+        return known
 
     def excluded_entity(self, entity_id: str) -> bool:
         """Whether an exclusion rule covers this entity, its device, area, labels or integration."""

@@ -284,7 +284,7 @@ class PhoenixOAuthTokenView(PhoenixView):
             if grant_type == "authorization_code":
                 return await self._exchange_code(request, data, origin, form, rid)
             if grant_type == "refresh_token":
-                return await self._refresh(request, data, form, rid)
+                return await self._refresh(request, data, origin, form, rid)
         except DurableStorageError:
             # Nothing was issued: the refresh token, or the code put back, still stands.
             return _oauth_error("temporarily_unavailable", 503, rid)
@@ -330,7 +330,7 @@ class PhoenixOAuthTokenView(PhoenixView):
             tokens = await data.oauth_grants.async_create(
                 access_key=access_key, generation=code.generation, client_id=code.client_id,
                 client_name=code.client_name, redirect_host=redirect_host(code.redirect_uri),
-                created_by=code.created_by,
+                created_by=code.created_by, access_key_of=data.store.get_access_key_by_id,
             )
         except GrantStaleError:
             return refuse()
@@ -357,10 +357,19 @@ class PhoenixOAuthTokenView(PhoenixView):
         if removed is not None:
             await _cancel_ended_sign_in_approvals(self.hass, data, removed.access_key_id, removed.id)
 
-    async def _refresh(self, request: web.Request, data: PhoenixData, form: dict[str, str], rid: str) -> web.Response:
+    async def _refresh(
+        self, request: web.Request, data: PhoenixData, origin: str, form: dict[str, str], rid: str,
+    ) -> web.Response:
+        """Redeem a refresh token; one naming another resource is refused and spends nothing."""
         raw = form.get("refresh_token", "")
         if (not raw.startswith(OAUTH_REFRESH_TOKEN_PREFIX) or len(raw) != OAUTH_REFRESH_TOKEN_LENGTH
                 or not raw.isascii()):
+            return _oauth_error("invalid_grant", rid=rid)
+        if not resource_matches(form.get("resource"), origin):
+            named = data.oauth_grants.grant_for_refresh(raw)
+            access_key = data.store.get_access_key_by_id(named.access_key_id) if named is not None else None
+            if named is not None and access_key is not None:
+                _audit(data, request, rid, access_key, "denied", named.audit_label())
             return _oauth_error("invalid_grant", rid=rid)
         outcome, tokens, grant = await data.oauth_grants.async_refresh(
             raw, form.get("client_id"),
@@ -421,7 +430,7 @@ class PhoenixOAuthRevokeView(PhoenixView):
         if raw.isascii() and raw.startswith(OAUTH_ACCESS_TOKEN_PREFIX) and len(raw) == OAUTH_ACCESS_TOKEN_LENGTH:
             grant = data.oauth_grants.find_by_access_hash(secret_hash(raw))
         elif raw.isascii() and raw.startswith(OAUTH_REFRESH_TOKEN_PREFIX) and len(raw) == OAUTH_REFRESH_TOKEN_LENGTH:
-            grant = data.oauth_grants.grant_for_refresh(secret_hash(raw))
+            grant = data.oauth_grants.grant_for_refresh(raw)
         client_id = form.get("client_id")
         if grant is not None and (client_id is None or client_id == grant.client_id):
             try:

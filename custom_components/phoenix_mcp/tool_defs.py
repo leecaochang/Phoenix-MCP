@@ -1651,7 +1651,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "kept map without asking the devices. zwave reads every Z-Wave device's neighbours (Long Range devices are not part of the mesh) and returns "
             "each visible device's neighbours and the routing devices others are cut off without; Home "
             "Assistant turns the Z-Wave radio off while it reads (no Z-Wave device can be reached meanwhile, so "
-            "a command sent then is lost), and Home Assistant releases before 2026.11 cannot do it. "
+            "a command sent then is lost), and Home Assistant releases before 2026.10 cannot do it. "
             "get_radio_network already shows the routes Z-Wave JS keeps without turning anything off. Requires "
             "both Diagnostics and Radio Management and may require approval."
         ),

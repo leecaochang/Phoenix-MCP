@@ -53,7 +53,7 @@ from ..request_authority import AuthorityChangedError, check_request_authority, 
 from ..template_snapshots import template_snapshot, protect_template
 from ..ws_dispatch import WsCommandNotDispatchedError, WsDispatchError, async_ws_command, ws_commands_unsettled
 from ..mesa_audit import note_mesa_advisory
-from ..helpers import content_hash
+from ..helpers import content_hash, log_internal_failure
 from ..tool_input import dict_arg
 from ..catalog_text import (
     diff_summary_fields as _summary, version_summary_fields as _version_summary,
@@ -64,13 +64,14 @@ from ..redaction import (
     redact_structure,
 )
 from ..tool_common import (
-    _CAP_FORBIDDEN_MESSAGE, _cas_conflict, _gate, _pending_or_inline, _record_version, _restore_ctx, fitted_list, redaction_sentinel_path, _tool_error, _tool_success, _tool_uncertain, _truncate, serialize_ha_schema,
+    _CAP_FORBIDDEN_MESSAGE, _cas_conflict, _gate, _pending_or_inline, _record_version, _restore_ctx, fitted_list, redaction_sentinel_path, _tool_error, _tool_success, _tool_uncertain, _truncate, is_form_section, serialize_ha_schema,
 )
 from ..request_authority import _approved_exec_ctx
 from ..policy_engine import (
     _ENTITY_ID_RE,
     Permission,
     filter_entities_for_access_key,
+    full_pass_through,
     is_sensitive_key,
     resolve,
     resolve_read,
@@ -1164,16 +1165,16 @@ def _helper_write_precheck(args: dict, tool_name: str, *, require_id: bool) -> t
 
 
 def _scoped_helper_create_scope_error(
-    helper_type: str, access_key: AccessKeyRecord
+    helper_type: str, access_key: AccessKeyRecord, hass: HomeAssistant
 ) -> str | None:
     """Require inherited write scope before creating a scoped helper entity.
 
-    A new entity has no entity-specific grant, so a green domain grant or pass-through scope keeps
+    A new entity has no entity-specific grant, so a green domain grant or full pass-through keeps
     it manageable once it exists.
     """
     # The executor still verifies the concrete entity, because an entity-specific red rule may
     # override the inherited grant once the final entity_id is known.
-    if access_key.pass_through:
+    if full_pass_through(access_key, hass):
         return None
     domain = access_key.permissions.domains.get(helper_type)
     if domain is not None and domain.state == "GREEN":
@@ -1415,7 +1416,7 @@ async def _tool_create_helper(
             return _tool_error(duplicate), "invalid_request", "create_helper"
         if helper_type in _SCOPED_STORAGE_HELPER_TYPES:
             if scope_error := _scoped_helper_create_scope_error(
-                str(helper_type), access_key
+                str(helper_type), access_key, hass
             ):
                 return _tool_error(scope_error), "denied", "create_helper"
             if absence_error := await _tag_create_absence_error(
@@ -1541,7 +1542,7 @@ async def _execute_create_helper(
     if helper_type == "tag":
         # A tag_id taken since review changes the predicted entity, which would
         # otherwise surface as a MESA change. Scope first, so absence is no oracle.
-        if scope_error := _scoped_helper_create_scope_error("tag", access_key):
+        if scope_error := _scoped_helper_create_scope_error("tag", access_key, hass):
             return _tool_error(scope_error), "denied", "create_helper"
         if absence_error := await _tag_create_absence_error(args, hass, "create_helper"):
             return absence_error
@@ -1599,7 +1600,7 @@ async def _execute_create_helper(
     if pre is not None:
         return pre
     if helper_type in _SCOPED_STORAGE_HELPER_TYPES:
-        if scope_error := _scoped_helper_create_scope_error(str(helper_type), access_key):
+        if scope_error := _scoped_helper_create_scope_error(str(helper_type), access_key, hass):
             return _tool_error(scope_error), "denied", "create_helper"
         if absence_error := await _tag_create_absence_error(
             args, hass, "create_helper"
@@ -2321,7 +2322,8 @@ async def _execute_edit_helper(
         return _uncertain_helper_result(exc, "edit_helper")
     except ConfigurationRecoveryError as exc:
         return _tool_error(str(exc)), "invalid_request", "edit_helper"
-    except Exception:
+    except Exception as exc:
+        log_internal_failure(_LOGGER, "edit_helper", exc)
         return _tool_uncertain({"status": "unknown", "retry_safe": False, "error": "Helper edit was not verified. Inspect configuration recovery and current Home Assistant state before retrying."}), "invalid_request", "edit_helper"
     public_before = (
         _public_helper_config(str(helper_type), before_cfg)
@@ -2392,7 +2394,8 @@ async def _execute_delete_helper(
         return _uncertain_helper_result(exc, "delete_helper")
     except ConfigurationRecoveryError as exc:
         return _tool_error(str(exc)), "invalid_request", "delete_helper"
-    except Exception:
+    except Exception as exc:
+        log_internal_failure(_LOGGER, "delete_helper", exc)
         return _tool_uncertain({"status": "unknown", "retry_safe": False, "error": "Helper deletion was not verified. Inspect configuration recovery and current Home Assistant state before retrying."}), "invalid_request", "delete_helper"
     public_before = (
         _public_helper_config(str(helper_type), before_cfg)
@@ -2497,14 +2500,15 @@ def _config_entry_helper_entity_ids(hass: HomeAssistant, entry_id: str) -> list[
 async def _scoped_helper_entry(hass: HomeAssistant, entry_id: Any, access_key: AccessKeyRecord) -> Any | None:
     """_helper_config_entry for one key: None unless it may read every entity the entry owns.
 
-    A scoped key cannot be checked against an entry that owns no entity, so such an entry reads
-    as absent, the rule resolve_config_entry_registry_write applies.
+    A scoped key, or a pass-through key under the Assist filter or a household caller's limits,
+    cannot be checked against an entry that owns no entity, so such an entry reads as absent, the
+    rule resolve_config_entry_registry_write applies.
     """
     entry = await _helper_config_entry(hass, entry_id)
     if entry is None:
         return None
     owned = _config_entry_helper_entity_ids(hass, entry.entry_id)
-    if not owned and not access_key.pass_through:
+    if not owned and not full_pass_through(access_key, hass):
         return None
     readable = (Permission.READ, Permission.WRITE)
     return entry if all(resolve_read(eid, access_key, hass, registry=True) in readable for eid in owned) else None
@@ -2580,16 +2584,6 @@ def _settings_marker_description(marker: Any) -> dict[str, Any]:
     return description if isinstance(description, dict) else {}
 
 
-def _settings_is_section(value: Any) -> bool:
-    """Recognize Home Assistant form sections without importing private APIs."""
-    value_type = type(value)
-    return (
-        value_type.__module__ == "homeassistant.data_entry_flow"
-        and value_type.__name__ == "section"
-        and isinstance(getattr(value, "schema", None), vol.Schema)
-    )
-
-
 def _settings_suggested_value(
     marker: Any, inherited: dict[str, Any] | None
 ) -> tuple[bool, Any]:
@@ -2631,7 +2625,7 @@ def _settings_form_payload(result: Any, settings: dict[str, Any]) -> dict[str, A
             name = _settings_marker_name(marker)
             if name is None:
                 continue
-            if _settings_is_section(validator):
+            if is_form_section(validator):
                 section_value = settings.get(name)
                 section_named = isinstance(section_value, dict)
                 found, suggested = _settings_suggested_value(marker, inherited)

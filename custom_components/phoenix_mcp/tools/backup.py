@@ -412,7 +412,9 @@ async def _execute_create_backup(
         "status": status, "backup_job_id": job_id, "verified": backup is not None,
     }
     if status == "failed":
-        body["reason"] = ended.get("reason")
+        reason = ended.get("reason")
+        key = manager.config.data.create_backup.password
+        body["reason"] = "Home Assistant refused the backup." if key and key in str(reason) else reason
     if status == "started":
         body["message"] = (
             f"The backup was still running after {BACKUP_COMPLETION_WAIT_SECONDS} seconds. "

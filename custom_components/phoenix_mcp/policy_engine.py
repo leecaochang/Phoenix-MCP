@@ -191,6 +191,14 @@ def _resolve_access_key_access(entity_id: str, access_key: AccessKeyRecord, hass
     return Permission.NO_ACCESS
 
 
+def _health_prohibited(entity_id: str, access_key: HealthGrantKey, hass: HomeAssistant) -> bool:
+    """Whether MESA prohibits the entity for a Health grant: in its scan's snapshot or by policy now."""
+    if entity_id in access_key.health_scope.prohibited:
+        return True
+    check = access_key.mesa_prohibits
+    return check is not None and check(hass, access_key, entity_id)
+
+
 def _health_entity_access(entity_id: str, entry: Any, access_key: HealthGrantKey, hass: HomeAssistant) -> Permission:
     """A Health grant reads every well-placed entity, writes only what an open fix names.
 
@@ -200,7 +208,7 @@ def _health_entity_access(entity_id: str, entry: Any, access_key: HealthGrantKey
     if device_authority_chain(hass, device_id) is None:
         return Permission.NO_ACCESS
     scope = access_key.health_scope
-    if entity_id in scope.prohibited:
+    if _health_prohibited(entity_id, access_key, hass):
         return Permission.DENY
     if entity_id in scope.write_entities or (device_id is not None and device_id in scope.write_devices):
         return Permission.WRITE
@@ -434,8 +442,9 @@ def resolve_device_registry_write(
 ) -> Permission:
     """Resolve the explicit device permission required for whole-device writes.
     Attached entities never authorize this. Scoped callers need GREEN on the device node, or
-    on the main parent when the child node is Grey; a RED parent blocks. Pass-through is
-    unrestricted.
+    on the main parent when the child node is Grey; a RED parent blocks. Full pass-through is
+    unrestricted; a pass-through key under the Assist filter or a household caller's limits
+    needs WRITE on every entity of the device, as each resolves under those limits.
     """
     if not isinstance(device_id, str):
         return Permission.NOT_FOUND
@@ -446,7 +455,16 @@ def resolve_device_registry_write(
     if _phoenix_owned_device(device, hass):
         return Permission.NO_ACCESS
     if access_key.pass_through:
-        return Permission.WRITE
+        if full_pass_through(access_key, hass):
+            return Permission.WRITE
+        entity_ids = device_registry_entity_ids(hass, device_id)
+        forced = device.disabled_by is not None
+        if entity_ids and all(
+            resolve_registry_access(entity_id, access_key, hass, force_registry_only=forced) == Permission.WRITE
+            for entity_id in entity_ids
+        ):
+            return Permission.WRITE
+        return Permission.NO_ACCESS
     device_chain = device_authority_chain(hass, device_id)
     if device_chain is None:
         return Permission.NO_ACCESS
@@ -568,11 +586,11 @@ def resolve_config_entry_registry_write(
     context = config_entry_registry_context(entry_id, hass)
     if context is None:
         return Permission.NOT_FOUND
-    if access_key.pass_through:
+    if full_pass_through(access_key, hass):
         return Permission.WRITE
     if isinstance(access_key, HealthGrantKey):
         scope = access_key.health_scope
-        if any(entity_id in scope.prohibited for entity_id in context.entity_ids):
+        if any(_health_prohibited(entity_id, access_key, hass) for entity_id in context.entity_ids):
             return Permission.DENY
         return Permission.WRITE if entry_id in scope.write_entries else Permission.READ
     if not context.entity_ids and not context.device_ids:
@@ -699,6 +717,16 @@ def assist_expose_check(access_key: AccessKeyRecord, hass: HomeAssistant) -> Cal
     return lambda entity_id: _assist_exposed(hass, entity_id)
 
 
+def full_pass_through(access_key: AccessKeyRecord, hass: HomeAssistant) -> bool:
+    """Whether a key reaches what Home Assistant holds, objects no entity carries included.
+
+    Pass-through with no Assist-exposure filter and no non-administrator household caller. A
+    filtered pass-through key reaches an object only through the entities it can read, so a scope
+    check that pass-through may skip asks this, never the raw flag.
+    """
+    return bool(access_key.pass_through) and household_admin_access() and assist_expose_check(access_key, hass) is None
+
+
 def resolve_read(
     entity_id: Any, access_key: AccessKeyRecord, hass: HomeAssistant, *, registry: bool = False
 ) -> Permission:
@@ -718,8 +746,7 @@ def resolve_statistic_read(statistic_id: Any, access_key: AccessKeyRecord, hass:
     domain = statistic_id.split(":", 1)[0]
     if domain == DOMAIN:
         return Permission.NOT_FOUND
-    if isinstance(access_key, HealthGrantKey) or (
-            access_key.pass_through and household_admin_access() and assist_expose_check(access_key, hass) is None):
+    if isinstance(access_key, HealthGrantKey) or full_pass_through(access_key, hass):
         return Permission.READ
     entries = hass.config_entries.async_entries(domain)
     snapshot = device_registry_snapshot(hass) if entries else None
@@ -1706,7 +1733,7 @@ def resolve_location_registry_write(
     kind: str, location_id: str, access_key: AccessKeyRecord, hass: HomeAssistant,
     *, context: LocationRegistryContext | None = None,
 ) -> Permission:
-    """Require whole-membership authority; empty locations require pass-through.
+    """Require whole-membership authority; empty locations require full pass-through.
 
     Location nodes do not exist in the permission tree. Entity grants alone
     cannot authorize changes to an independently scoped device or empty area.
@@ -1714,7 +1741,7 @@ def resolve_location_registry_write(
     context = context or location_registry_context(kind, location_id, hass)
     if context is None:
         return Permission.NO_ACCESS
-    if not access_key.pass_through:
+    if not full_pass_through(access_key, hass):
         if not context.entity_ids and not context.device_ids:
             return Permission.NO_ACCESS
         for area_id in context.area_ids:

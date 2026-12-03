@@ -39,8 +39,10 @@ from ..tool_dispatch import _dispatch_mcp
 from .fixes import FIX_KINDS, HEALTH_CAPS, HEALTH_FINDING_ARG
 from .mesh import late_mesh_map
 from .model import REVIEW_EXPECTED_SECONDS, HealthModelError
+from .prohibited import mesa_prohibits
 from .scan import build_scope, check_section, merge_partial, new_progress, run_scan
 from .scope import EMPTY_SCOPE, FixBinding, HealthScope
+from .security import EVENT_PROBLEMS, SEEN_KEY, record_seen
 from .webhook_fix import webhook_local_only_call
 from .store import HealthStore
 
@@ -69,6 +71,7 @@ class HealthGrantError(Exception):
 def _apply_caps(key: HealthGrantKey) -> None:
     for name, mode in HEALTH_CAPS.items():
         setattr(key, name, mode)
+    key.mesa_prohibits = mesa_prohibits
 
 
 def grant_id(user_id: str) -> str:
@@ -90,6 +93,8 @@ class HealthManager:
         self.store = store
         self._timers: dict[str, CALLBACK_TYPE] = {}
         self._unsubscribe: list[Callable[[], None]] = []
+        # Re-checks after approved fixes (and firmware watches), cancelled when the manager unloads.
+        self._tasks: set[asyncio.Task] = set()
         # Scope swaps waiting for an approval of the grant to finish executing.
         self._deferred_scopes: dict[str, HealthScope] = {}
         # A fix that needs Home Assistant restarted has run; the grant may then propose one restart.
@@ -98,6 +103,8 @@ class HealthManager:
         self.scan_progress: dict[str, Any] | None = None
         # Why the running scan is being stopped, set by whoever stops it.
         self._stop_reason: str | None = None
+        # The Health record's wipe count when the running scan started.
+        self._scan_wipes = 0
 
     @property
     def enabled(self) -> bool:
@@ -176,14 +183,22 @@ class HealthManager:
             await self.store.async_save()
         self._schedule(key)
 
+    def _is_live_key(self, key: HealthGrantKey) -> bool:
+        """Whether ``key`` is still the grant stored under its id, not one ended or started again since."""
+        return self.data.store.get_access_key_by_id(key.id, include_internal=True) is key
+
     async def _save_grant(self, key: HealthGrantKey) -> None:
         async with self.store.lock:
+            if not self._is_live_key(key):
+                return
             for item in self.store.grants:
                 if item["id"] == key.id:
                     item["expires_at"] = (key.expires_at or utcnow()).isoformat()
             await self.store.async_save()
 
     def _schedule(self, key: HealthGrantKey) -> None:
+        if not self._is_live_key(key):
+            return
         if (cancel := self._timers.pop(key.id, None)) is not None:
             cancel()
         delay = max(0.0, ((key.expires_at or utcnow()) - utcnow()).total_seconds())
@@ -261,8 +276,10 @@ class HealthManager:
     # Checks after a fix -----------------------------------------------------------------
 
     def after_fix(self, record: Any) -> None:
-        """An approved Health fix finished: re-check its findings in the background."""
-        self.hass.async_create_background_task(self._after_fix(record), "phoenix_mcp_health_after_fix")
+        """An approved Health fix finished: re-check its findings in the background, until this manager unloads."""
+        task = self.hass.async_create_background_task(self._after_fix(record), "phoenix_mcp_health_after_fix")
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
 
     async def _after_fix(self, record: Any) -> None:
         await self.async_apply_deferred()
@@ -271,6 +288,8 @@ class HealthManager:
             return
         refs = list((getattr(record, "args", None) or {}).get(HEALTH_FINDING_ARG) or [])
         findings = {item.get("ref"): item for item in (self.store.last_scan or {}).get("findings", [])}
+        # The re-check reads as the grant that asked for the fix, never another administrator's.
+        asked = self.data.store.get_access_key_by_id(getattr(record, "access_key_id", ""), include_internal=True)
         # Re-checked together after one settle: a batch removal can name hundreds of findings.
         plain: list[str] = []
         for ref in refs:
@@ -298,9 +317,9 @@ class HealthManager:
                 self.restart_pending = True
                 if isinstance(entry, HealthGrantKey):
                     await self.async_set_scope(entry, self._scope_from_last_scan(entry))
-        if plain:
+        if plain and isinstance(asked, HealthGrantKey):
             await asyncio.sleep(_SETTLE_SECONDS)
-            await self.async_check_many(plain)
+            await self.async_check_many(plain, asked.created_by)
 
     async def _keep_mesh_map(self, record: Any, backend: str) -> bool:
         """Keep the map an approved Zigbee topology scan returned, for this and later scans."""
@@ -342,33 +361,28 @@ class HealthManager:
                 return
         await self._set_status(finding["ref"], "firmware_not_back")
 
-    async def async_check(self, ref: str) -> str | None:
-        """Re-check one finding with its section; its status becomes fixed or remains.
+    async def async_check(self, ref: str, user_id: str) -> str | None:
+        """Re-check one finding with its section, as the administrator's own grant: fixed or remains.
 
-        None, with the status unchanged, without live access or under the kill switch.
+        None, with the status unchanged, when the section could not tell, without that grant, or under
+        the kill switch.
         """
-        finding = next((item for item in (self.store.last_scan or {}).get("findings", [])
-                        if item.get("ref") == ref), None)
-        grant = next(iter(self.live_grants()), None)
-        if finding is None or grant is None or self.killed:
-            return None
-        still = ref in await check_section(self.hass, self.data, grant, str(finding.get("section")))
-        if not self._still_live(grant):
-            return None
-        status = "remains" if still else "fixed"
-        await self._set_status(ref, status)
-        return status
+        return (await self.async_check_many([ref], user_id)).get(ref)
 
     def _still_live(self, grant: HealthGrantKey) -> bool:
-        """Whether a grant read as before a wait. A section whose reads were refused finds
-        nothing, which must not read as fixed."""
-        return (not self.killed
-                and self.data.store.get_access_key_by_id(grant.id, include_internal=True) is grant)
+        """Whether a grant, and this manager's runtime, read as before a wait. A section whose reads
+        were refused finds nothing, which must not read as fixed."""
+        return not self.killed and not self.data.shutting_down and self._is_live_key(grant)
 
-    async def async_check_many(self, refs: list[str]) -> dict[str, str]:
-        """Re-check several findings, running each section once; each becomes fixed or remains."""
+    async def async_check_many(self, refs: list[str], user_id: str) -> dict[str, str]:
+        """Re-check findings as the administrator's own grant, running each section once.
+
+        A finding still found remains; one gone is fixed. One its section could not check (switched
+        off, a read refused or unfinished, or an event a re-check cannot judge) keeps its status and
+        is left out, as is every finding without that grant or under the kill switch.
+        """
         findings = {item.get("ref"): item for item in (self.store.last_scan or {}).get("findings", [])}
-        grant = next(iter(self.live_grants()), None)
+        grant = self.grant_for(user_id)
         if grant is None or self.killed:
             return {}
         sections: dict[str, list[str]] = {}
@@ -377,15 +391,23 @@ class HealthManager:
                 sections.setdefault(str(findings[ref].get("section")), []).append(ref)
         statuses: dict[str, str] = {}
         for section, members in sections.items():
-            still = await check_section(self.hass, self.data, grant, section)
+            check = await check_section(self.hass, self.data, grant, section)
             if not self._still_live(grant):
                 break
-            statuses.update({ref: "remains" if ref in still else "fixed" for ref in members})
+            for ref in members:
+                if ref in check.found:
+                    statuses[ref] = "remains"
+                elif check.complete and findings[ref].get("problem") not in EVENT_PROBLEMS:
+                    statuses[ref] = "fixed"
+        if not statuses:
+            return statuses
         async with self.store.lock:
             for item in (self.store.last_scan or {}).get("findings", []):
                 if item.get("ref") in statuses:
                     item["status"] = statuses[item["ref"]]
             await self.store.async_save()
+        if "fixed" in statuses.values():
+            await self._rescope()
         return statuses
 
     async def async_queue_group_fix(self, user_id: str, refs: list[str]) -> list[dict[str, Any]] | None:
@@ -454,6 +476,13 @@ class HealthManager:
                 if item.get("ref") == ref:
                     item["status"] = status
             await self.store.async_save()
+        if status == "fixed":
+            await self._rescope()
+
+    async def _rescope(self) -> None:
+        """Rebuild every live grant's reach from the stored report; a finding marked fixed binds no fix."""
+        for grant in self.live_grants():
+            await self.async_set_scope(grant, self._scope_from_last_scan(grant))
 
     # Scans ------------------------------------------------------------------------------
 
@@ -482,8 +511,7 @@ class HealthManager:
         async with self.store.lock:
             self.store.scans, self.store.verdicts, self.store.failure = [], {}, None
             await self.store.async_save()
-        for grant in self.live_grants():
-            await self.async_set_scope(grant, self._scope_from_last_scan(grant))
+        await self._rescope()
         return True
 
     async def async_refuse_scan(self, user_id: str, reason: str) -> None:
@@ -512,9 +540,17 @@ class HealthManager:
         """A scan that did not finish: the last report stays, the reason is kept, and Health access ends."""
         progress["status"], progress["reason"] = ("cancelled" if reason == "cancelled" else "failed"), reason
         async with self.store.lock:
-            self.store.failure = {"reason": reason, "at": utcnow().isoformat(), **({"detail": detail[:300]} if detail else {})}
-            await self.store.async_save()
-        if reason != "restarted":
+            # A record wiped since the scan started stays wiped.
+            if self.store.wipes == self._scan_wipes:
+                self.store.failure = {"reason": reason, "at": utcnow().isoformat(),
+                                      **({"detail": detail[:300]} if detail else {})}
+                if self.hass.is_stopping:
+                    self.store.save_at_final_write()
+                else:
+                    await self.store.async_save()
+        # Ending a grant writes barriers Home Assistant refuses while it stops; the grant then
+        # ends at its stored expiry, and restore checks its creator again.
+        if reason != "restarted" and not self.hass.is_stopping:
             await self.async_end(key.created_by, REASON_HEALTH_GRANT_ENDED)
 
     async def _run(self, key: HealthGrantKey, progress: dict[str, Any],
@@ -522,9 +558,12 @@ class HealthManager:
         progress["status"] = "running"
         task = asyncio.current_task()
         reviewed: float | None = None
+        self._scan_wipes = self.store.wipes
         try:
             try:
                 scan = await run_scan(self.hass, self.data, key, progress)
+                # What the Security Checkup saw is recorded with the scan, and never reaches the model.
+                seen = scan.pop(SEEN_KEY, None)
                 if scan["cancelled"]:
                     raise asyncio.CancelledError
                 scan = merge_partial(scan, self.store.last_scan)
@@ -550,7 +589,10 @@ class HealthManager:
                 if task is not None:
                     while task.cancelling():
                         task.uncancel()
-                await self._failed(key, progress, self._stop_reason or "cancelled")
+                # Home Assistant cancels background tasks as it stops: the grant stays recorded and
+                # comes back at the next start, as after a reload.
+                reason = "restarted" if self.hass.is_stopping else self._stop_reason or "cancelled"
+                await self._failed(key, progress, reason)
                 return
             except HealthModelError as error:
                 _LOGGER.warning("Health scan stopped: the review model failed (%s): %s", error.reason, error.detail or "no detail")
@@ -565,7 +607,11 @@ class HealthManager:
         scan.pop("control_candidates", None)
         scan.pop("home_events", None)
         async with self.store.lock:
+            if self.store.wipes != self._scan_wipes:
+                progress["status"], progress["reason"] = "cancelled", "cancelled"
+                return
             self.store.add_scan(scan)
+            record_seen(self.store, seen, utcnow())
             model_key = progress.get("review_model")
             if reviewed is not None and isinstance(model_key, str) and model_key:
                 # Kept per account and model: a slower model would otherwise read as stuck near the end.
@@ -574,8 +620,7 @@ class HealthManager:
                 while len(self.store.review_seconds) > REVIEW_MODELS_KEPT:
                     self.store.review_seconds.pop(next(iter(self.store.review_seconds)))
             await self.store.async_save()
-        for grant in self.live_grants():
-            await self.async_set_scope(grant, self._scope_from_last_scan(grant))
+        await self._rescope()
         progress["status"] = "done"
 
     async def async_set_scope(self, key: HealthGrantKey, scope: HealthScope) -> None:
@@ -629,12 +674,17 @@ class HealthManager:
 
     async def async_restore(self) -> None:
         """Bring back unexpired grants after a restart, dropping any whose creator lost admin,
-        and all of them while Health is turned off or the kill switch is on."""
+        and all of them while Health is turned off or the kill switch is on.
+
+        A grant a previous load left in memory (a reload) and not brought back is ended.
+        """
         # Listening either way: a grant started once the switches allow it is watched too.
         self._unsubscribe.append(self.hass.bus.async_listen("user_updated", self._user_changed))
         self._unsubscribe.append(self.hass.bus.async_listen("user_removed", self._user_changed))
+        left = {key.id: key.created_by for key in self.data.store.list_internal_keys()}
         if not self.enabled or self.killed:
             await self._forget_all_records()
+            await self._end_left(left, set())
             return
         now = utcnow()
         kept: list[dict[str, Any]] = []
@@ -658,6 +708,13 @@ class HealthManager:
             async with self.store.lock:
                 self.store.grants = kept
                 await self.store.async_save()
+        await self._end_left(left, {record["id"] for record in kept})
+
+    async def _end_left(self, left: Mapping[str, str], kept: set[str]) -> None:
+        """End each grant still in memory from before this load whose record was not brought back."""
+        for key_id, user_id in left.items():
+            if key_id not in kept:
+                await self.async_end(user_id, REASON_HEALTH_GRANT_ENDED)
 
     async def _forget_all_records(self) -> None:
         if self.store.grants:
@@ -676,12 +733,14 @@ class HealthManager:
             await self.async_end(user_id, REASON_HEALTH_GRANT_ENDED)
 
     def async_unload(self) -> None:
-        """Stop timers, listeners and the scan; grants stay recorded for the next load."""
+        """Stop timers, listeners, re-checks and the scan; grants stay recorded for the next load."""
         for cancel in self._timers.values():
             cancel()
         self._timers.clear()
         for unsubscribe in self._unsubscribe:
             unsubscribe()
         self._unsubscribe.clear()
+        for task in list(self._tasks):
+            task.cancel()
         if self.scan_running():
             self._stop("restarted")

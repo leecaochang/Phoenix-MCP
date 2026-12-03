@@ -340,7 +340,7 @@ class PhoenixAdminHealthCheckView(PhoenixView):
             return _err("conflict", "Start Health access first.", 409, rid, key="healthNoGrant")
         if _finding(found[0], ref) is None:
             return _err("not_found", "No such finding.", 404, rid, key="healthFindingNotFound")
-        status = await found[1].async_check(ref)
+        status = await found[1].async_check(ref, request[KEY_HASS_USER].id)
         return _ok({"ref": ref, "status": status}, request_id=rid)
 
 
@@ -388,6 +388,9 @@ class PhoenixAdminHealthGroupFixView(PhoenixView):
         refs = body.get("refs") if isinstance(body, dict) else None
         if not isinstance(refs, list) or not refs or not all(isinstance(ref, str) for ref in refs):
             return _err("invalid_request", "refs must be a list of finding refs.", 400, rid, key="healthRefsInvalid")
+        # A ref the current report no longer holds would silently shrink the group the panel showed.
+        if any(_finding(found[0], ref) is None for ref in refs):
+            return _err("not_found", "No such finding.", 404, rid, key="healthFindingNotFound")
         try:
             queued = await found[1].async_queue_group_fix(request[KEY_HASS_USER].id, refs)
         except HealthGrantError as error:
@@ -598,11 +601,12 @@ class PhoenixAdminHealthPlacesView(PhoenixView):
 
     async def _body(self, store: Any) -> dict[str, Any]:
         # Where each address is, read at home from DB-IP's databases, only while the outside lookups
-        # are on (they keep the databases current); an address never leaves the home.
+        # and the Security Checkup are on (they keep the databases current); an address never leaves
+        # the home.
         found: dict[str, dict[str, Any]] = {}
-        if store.settings.sections.get("outside") is True:
+        if store.settings.sections.get("outside") is True and store.settings.security_enabled:
             addresses = sorted({address for places in store.signin_places.values() for address in places})
-            found = await locate(self.hass, store, utcnow(), addresses)
+            found = await locate(self.hass, store, utcnow(), addresses) or {}
         users = []
         for user_id, places in sorted(store.signin_places.items()):
             if not places:

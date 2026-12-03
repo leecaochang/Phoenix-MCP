@@ -192,6 +192,17 @@ async def test_assist_serializer_preserves_extensions_and_isolates_mutation(hass
 
 
 @pytest.mark.asyncio
+async def test_a_bound_assist_prompt_marks_tool_results_as_untrusted(hass):
+    from custom_components.phoenix_mcp.agent_turn import UNTRUSTED_TOOL_DATA
+
+    access_key = _make_access_key()
+    data = _make_data(access_key, bound_id=access_key.id)
+    instance = await PhoenixAssistAPI(hass, data).async_get_api_instance(_ctx())
+    assert instance.tools
+    assert instance.api_prompt.endswith(UNTRUSTED_TOOL_DATA)
+
+
+@pytest.mark.asyncio
 async def test_assist_serializer_survives_ha_merged_api_and_native_selectors(hass, to_openapi):
     from homeassistant.helpers import llm, selector
 
@@ -332,6 +343,24 @@ async def test_unbound_instance_has_no_tools_and_never_raises(hass):
     instance = await api.async_get_api_instance(_ctx())
     assert instance.tools == []
     assert "bind an access key" in instance.api_prompt.lower()
+
+
+async def test_a_tool_called_after_phoenix_unloaded_answers_no_longer_available(hass, enable_custom_integrations):
+    """A conversation keeps its tools across turns, so a call can arrive after an unload."""
+    from homeassistant.helpers import llm
+    from homeassistant.setup import async_setup_component
+    from pytest_homeassistant.common import MockConfigEntry
+
+    assert await async_setup_component(hass, "homeassistant", {})
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, title="Phoenix MCP")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    tool = PhoenixAssistTool("get_state", "d", {}, "some-key-id")
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    result = await tool.async_call(hass, llm.ToolInput("get_state", {}, id="call-1"), _ctx())
+    body, error = assist_result_parts(result)
+    assert error is not False and "no longer available" in body["error"]
 
 
 @pytest.mark.asyncio

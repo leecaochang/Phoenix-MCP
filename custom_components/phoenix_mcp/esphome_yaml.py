@@ -76,6 +76,12 @@ _SECRET_KEY_RE = re.compile(
     re.IGNORECASE,
 )
 _PUBLIC_KEY_NAMES = frozenset({"public_key", "peer_public_key", "on_key"})
+# An alarm panel's arming codes, in either kind of file: `code` means many harmless things elsewhere
+# (country_code, an HTTP status), so it is a credential only below the component.
+_ALARM_COMPONENT = "alarm_control_panel"
+_ALARM_CODE_KEY_RE = re.compile(r"(?:^|_)codes?$", re.IGNORECASE)
+# A field in password mode (an ESPHome text entity, a Home Assistant input_text) starts with a credential.
+_PASSWORD_MODE_VALUE_KEYS = frozenset({"initial_value", "initial"})
 # A substitution reference, ${name} or $name, and the blocks that define one: a file's own and
 # the vars an include passes to a package.
 _SUBSTITUTION_RE = re.compile(r"\$\{(\w+)\}|\$(\w+)")
@@ -339,14 +345,47 @@ def _device_secret_key(name: str) -> bool:
         is_credential_key(name) and not _GPIO_PIN_KEY_RE.search(name))
 
 
+def _alarm_code_path(path: tuple[str, ...]) -> bool:
+    """Return whether a path runs through an arming code below an alarm panel (`alarm_control_panel`
+    or Home Assistant's labelled `alarm_control_panel name:`). A key's own name stays readable."""
+    if path[-1:] == (_KEY_SEGMENT,):
+        return False
+    for index, segment in enumerate(path):
+        if segment.split(" ", 1)[0] == _ALARM_COMPONENT:
+            return any(_ALARM_CODE_KEY_RE.search(later) for later in path[index + 1:])
+    return False
+
+
 def _device_secret_path(path: tuple[str, ...]) -> bool:
     """Return whether a scalar at this path of a device file is a credential."""
-    return _path_matches_curated(_normalized_path(path)) or _under_secret_key(path, _device_secret_key)
+    return (_path_matches_curated(_normalized_path(path)) or _under_secret_key(path, _device_secret_key)
+            or _alarm_code_path(path))
 
 
 def _config_secret_path(path: tuple[str, ...]) -> bool:
     """Return whether a scalar at this path of a configuration file is a credential."""
-    return _under_secret_key(path, config_credential_key)
+    return _under_secret_key(path, config_credential_key) or _alarm_code_path(path)
+
+
+def _password_mode_values(root: Any) -> set[int]:
+    """The ids of the starting-value nodes of every mapping that sets `mode: password`."""
+    found: set[int] = set()
+    seen: set[int] = set()
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        if id(node) in seen:
+            continue
+        seen.add(id(node))
+        if isinstance(node, yaml.MappingNode):
+            scalars = {key.value: value for key, value in node.value if isinstance(key, yaml.ScalarNode)}
+            mode = scalars.get("mode")
+            if isinstance(mode, yaml.ScalarNode) and mode.value.lower() == "password":
+                found |= {id(scalars[key]) for key in _PASSWORD_MODE_VALUE_KEYS if key in scalars}
+            stack.extend(child for pair in node.value for child in pair)
+        elif isinstance(node, yaml.SequenceNode):
+            stack.extend(node.value)
+    return found
 
 
 def _scrubbed(text: str, secret_key: Callable[[str], bool]) -> str:
@@ -699,13 +738,14 @@ def _partition(
     names: set[str] = set()
     items = list(_walk(root, (), secret_key))
     hidden = _masked_substitutions(items, root, packages) if secret_path is _device_secret_path else set()
+    passwords = _password_mode_values(root)
     for item in items:
         _dotted, path, node = item
         if path[-1:] == (_KEY_SEGMENT,):
             names.add(node.value)
         if _holds_no_value(node):
             continue
-        if (secret_path(path) or _substitution_name(path) in hidden
+        if (secret_path(path) or _substitution_name(path) in hidden or id(node) in passwords
                 or (len(node.value) >= MIN_CROSS_CHECK_LENGTH and node.value in secret_values)):
             credentials.append(item)
             values |= _credential_forms(node.value, _node_text(text, node))

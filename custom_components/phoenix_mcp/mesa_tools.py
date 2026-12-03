@@ -15,7 +15,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er_mod
 from homeassistant.loader import async_get_loaded_integration
 
-import hashlib
 import json
 import copy
 from collections.abc import Callable
@@ -184,15 +183,12 @@ class ScopedProfileStore:
     def get_entity_domain(self) -> Any:
         return self._inner.get_entity_domain
 
-    def _fingerprint(self) -> str:
-        digest = hashlib.sha256("|".join(self.entity_keys()).encode())
-        return digest.hexdigest()[:16]
-
     def query(self, **kwargs: Any) -> ProfileQueryResult:
         """Run mesa-core's profile query over this view, keeping results scope-relative."""
         return ProfileStore.query(self, **kwargs)  # type: ignore[arg-type]  # ScopedProfileStore duck-types ProfileStore's read surface by design; mesa_core is read-only so it cannot declare a Protocol
 
     def _default_resolver(self) -> InheritanceResolver:
+        """The resolver ``ProfileStore.query`` builds when given none; it calls this on ``self``."""
         return InheritanceResolver(
             store=self,  # type: ignore[arg-type]  # ScopedProfileStore duck-types ProfileStore's read surface by design; mesa_core is read-only so it cannot declare a Protocol
         )

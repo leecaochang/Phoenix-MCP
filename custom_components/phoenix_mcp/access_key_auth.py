@@ -23,7 +23,8 @@ from .const import (
     REFUSED_KEY_TRACKED_ADDRESSES_MAX,
 )
 from .helpers import (
-    build_error_response, cancel_expiry_timer, fire_rate_limit_events, get_client_ip, log_request,
+    build_error_response, cancel_expiry_timer, dismiss_rate_limit_notification, fire_rate_limit_events,
+    get_client_ip, log_request,
 )
 from .mesa import release_access_key_leases
 from .oauth_flow import async_end_sign_ins, bearer_challenge
@@ -301,6 +302,7 @@ async def async_archive_expired_access_key(
         data.async_sync_ai_task()
     data.rate_limiter.destroy(current.id)
     data.rate_limit_notified.pop(current.id, None)
+    dismiss_rate_limit_notification(hass, current.id)
     data.access_key_counters.pop(current.id, None)
     data.stale_tools_advised.pop(current.id, None)
     await async_end_sign_ins(data, current.id)

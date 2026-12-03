@@ -14,9 +14,8 @@ from homeassistant.core import HomeAssistant
 from ..access_key_store import HealthGrantKey
 from ..audit import Outcome
 from ..const import HEALTH_FINDING_TOOL, HEALTH_SECURITY_FIX_TOOL
-from ..provider_constants import AGENT_CHAT_LOCAL_SERVER_KINDS
 from ..redaction import mask_addresses_in
-from ..request_authority import acting_model
+from ..request_authority import acting_model_at_home
 from ..tool_common import _tool_error, _tool_success
 from ..tools.discovery import _repair_ref
 from .findings import model_params
@@ -129,9 +128,8 @@ def health_instructions() -> str:
 
 
 def _runs_at_home() -> bool:
-    """Whether the model asking runs on a server in the home (Ollama or a local OpenAI-compatible one)."""
-    model = acting_model.get()
-    return model is not None and model[0] in AGENT_CHAT_LOCAL_SERVER_KINDS
+    """Whether the model asking runs on a server in the home, never a cloud-tagged Ollama model."""
+    return acting_model_at_home()
 
 
 async def run_get_finding(arguments: dict, access_key: HealthGrantKey, hass: HomeAssistant,

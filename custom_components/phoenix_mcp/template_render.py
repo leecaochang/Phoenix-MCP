@@ -103,8 +103,18 @@ class TemplateBatch:
         try:
             outcome = await pending.future
         except asyncio.CancelledError:
-            if pending.run is not None and all(other.future.done() for other in pending.group):
-                pending.run.cancel()
+            run = pending.run
+            if run is None and all(other.future.done() for other in self._waiting):
+                # Every render gathered so far was cancelled before its run started.
+                if self._timer is not None:
+                    self._timer.cancel()
+                    self._timer = None
+                self._waiting = []
+            elif run is not None and all(other.future.done() for other in pending.group):
+                # Nobody waits for the run any more: stop it, and return only once its worker
+                # is reaped and its slot is free.
+                run.cancel()
+                await asyncio.wait([run])
             raise
         except AuthorityChangedError:
             # The run checked another caller's authority; this caller answers to its own.
@@ -263,6 +273,8 @@ def encoded_payload(payload: dict) -> bytes:
     opening = head[:-1] + (", " if len(head) > 2 else "") + '"states": ['
     # ASCII output (json.dumps escapes the rest), so characters are bytes.
     size = len(opening) + len("]}")
+    if size > TEMPLATE_WORKER_INPUT_BYTES:
+        raise TemplateRenderError(_SNAPSHOT_TOO_LARGE)
     parts: list[str] = []
     for state in iter_permitted_states(states.access_key, states.hass, states.only):
         text = json.dumps(state.as_dict(), default=str)

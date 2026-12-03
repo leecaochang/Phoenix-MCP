@@ -23,7 +23,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import config_validation as cv
 
 from ..policy_engine import is_sensitive_key
-from ..tool_common import serialize_ha_schema
+from ..tool_common import is_form_section, serialize_ha_schema
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -82,16 +82,6 @@ def _marker_name(marker: Any) -> str | None:
 def _marker_description(marker: Any) -> Mapping[str, Any]:
     description = getattr(marker, "description", None)
     return description if isinstance(description, Mapping) else {}
-
-
-def _is_form_section(value: Any) -> bool:
-    """Recognize HA form sections without raising Phoenix's HA import floor."""
-    value_type = type(value)
-    return (
-        value_type.__module__ == "homeassistant.data_entry_flow"
-        and value_type.__name__ == "section"
-        and isinstance(getattr(value, "schema", None), vol.Schema)
-    )
 
 
 def _step_owned_fallback(
@@ -182,7 +172,7 @@ def _form_payload(
             name = _marker_name(marker)
             if name is None:
                 return None, ["The integration returned a non-string form field."]
-            if _is_form_section(validator):
+            if is_form_section(validator):
                 found, section_values = _step_owned_fallback(
                     marker, inherited_suggestions
                 )

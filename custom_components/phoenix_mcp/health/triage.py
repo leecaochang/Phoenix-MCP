@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from functools import partial
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 import json
 import logging
 import re
@@ -34,12 +34,12 @@ from ..const import HEALTH_CLIENT_IP
 from ..llm.accounts import PROVIDER_DEFINITIONS, _get_secret_store
 from ..llm.factory import build_provider
 from ..policy_engine import device_config_entry_ids
-from ..provider_constants import AGENT_CHAT_LOCAL_SERVER_KINDS
+from ..model_selection import model_runs_at_home
 from ..recorder_queries import local_iso
 from ..redaction import mask_addresses_in, redact_secrets_in_text
 from ..routing.decision_provider import DecisionProvider, _evaluate_guarded
 from ..routing.decision_types import confident_choice
-from .findings import model_params
+from .findings import SEVERITIES, SEVERITY_ORDER, model_params
 from .language import write_in
 from .model import HealthModelError, decision_guard, review_calls, review_turn, stop_on_failure
 from .store import SECURITY_SECTIONS
@@ -55,8 +55,6 @@ BATTERY_ANSWERS = ("replace_battery", "charge_battery")
 # Candidates described to the review for one broken reference, and picks read back.
 _CANDIDATES_SHOWN = 12
 OVERRIDE_VERDICTS = ("expected", "real")
-SEVERITIES = ("high", "medium", "low")
-_SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 # Rows, single findings or folded groups, across every call of one review.
 MAX_TRIAGE_ROWS = 600
 # More findings of one kind than this go to the review as one row with a few examples, the way the
@@ -273,7 +271,7 @@ def _candidates(scan: dict[str, Any], overrides: dict[str, Any]) -> list[dict[st
                 if not item.get("agent_hidden") and not item.get("not_scanned") and item.get("status") != "fixed"
                 and item.get("ref") not in overrides and item.get("section") not in SECURITY_SECTIONS]
     # Tidy-ups are routine registry gaps; they go last so the budget goes to findings that need judgement.
-    return sorted(findings, key=lambda item: (_SEVERITY_ORDER.get(str(item.get("severity")), 3), item.get("section") == "tidy"))
+    return sorted(findings, key=lambda item: (SEVERITY_ORDER.get(str(item.get("severity")), 3), item.get("section") == "tidy"))
 
 
 def _safety(hass: HomeAssistant, finding: dict[str, Any]) -> bool:
@@ -293,6 +291,11 @@ def _safety(hass: HomeAssistant, finding: dict[str, Any]) -> bool:
     return False
 
 
+def _safety_refs(hass: HomeAssistant, scan: dict[str, Any]) -> set[str]:
+    """Refs of the scan's findings about safety devices, whose severity a review never lowers."""
+    return {str(finding.get("ref")) for finding in scan.get("findings", []) if _safety(hass, finding)}
+
+
 def _units(hass: HomeAssistant, candidates: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
     """The findings as the review takes them: one at a time, or many of one kind together."""
     kinds: dict[tuple[Any, Any, Any], list[dict[str, Any]]] = {}
@@ -304,7 +307,7 @@ def _units(hass: HomeAssistant, candidates: list[dict[str, Any]]) -> list[list[d
             kinds.setdefault((finding.get("section"), finding.get("problem"), finding.get("severity")), []).append(finding)
     for members in kinds.values():
         units.extend([members] if len(members) > GROUP_MIN else [[finding] for finding in members])
-    ordered = sorted(units, key=lambda unit: (_SEVERITY_ORDER.get(str(unit[0].get("severity")), 3),
+    ordered = sorted(units, key=lambda unit: (SEVERITY_ORDER.get(str(unit[0].get("severity")), 3),
                                               unit[0].get("section") == "tidy", -len(unit)))
     # Findings of one kind sit together, where the first of them falls, so a call boundary splits a kind only
     # when it is larger than a call.
@@ -395,11 +398,6 @@ def merged(batches: list[Batch], scan: dict[str, Any]) -> Batch:
     if len(batches) > 1:
         payload["calls"] = len(batches)
     return payload, {row_id: refs for _payload, ids in batches for row_id, refs in ids.items()}
-
-
-def triage_payload(hass: HomeAssistant, scan: dict[str, Any], overrides: dict[str, Any]) -> Batch:
-    """What a review of this scan sends, as one payload."""
-    return merged(triage_batches(hass, scan, overrides), scan)
 
 
 def _scrub_events(events: Any, outside: bool = True) -> dict[str, Any]:
@@ -500,8 +498,12 @@ def parse_triage(text: str, ids: dict[str, list[str]]) -> tuple[dict[str, dict[s
 
 
 def apply_triage(scan: dict[str, Any], verdicts: dict[str, dict[str, Any]], causes: list[dict[str, Any]],
-                 record: dict[str, Any]) -> None:
-    """Write the verdicts onto the scan's findings; the rule's severity is kept as it was."""
+                 record: dict[str, Any], safety_refs: Collection[str] = ()) -> None:
+    """Write the verdicts onto the scan's findings; the rule's severity is kept as it was.
+
+    A safety device's finding the review calls real keeps at least the rule's severity, as the
+    prompt asks, whatever text in the finding told the model.
+    """
     for index, cause in enumerate(causes):
         for ref in cause["refs"]:
             verdicts.setdefault(ref, {"verdict": "unsure", "severity": None, "reason": ""})["cause"] = index
@@ -509,6 +511,10 @@ def apply_triage(scan: dict[str, Any], verdicts: dict[str, dict[str, Any]], caus
         verdict = verdicts.get(str(finding.get("ref")))
         if verdict is None:
             continue
+        if (str(finding.get("ref")) in safety_refs and verdict.get("verdict") == "real"
+                and SEVERITY_ORDER.get(str(verdict.get("severity")), 0)
+                > SEVERITY_ORDER.get(str(finding.get("severity")), 0)):
+            verdict = {**verdict, "severity": None}
         if "replacements" in verdict:
             # The review picks among the offered candidates or says none fits; it never names an entity of its own.
             offered = replacement_candidates(finding)
@@ -530,6 +536,12 @@ def effective(finding: dict[str, Any], override: dict[str, Any] | None) -> tuple
     return verdict, severity
 
 
+def _outside_home(cfg: Any) -> bool:
+    """Whether the account's model reads the review outside the home, so its log lines go as labels."""
+    return not model_runs_at_home(cfg.kind, cfg.model or "", getattr(cfg, "base_url", None),
+                                  getattr(cfg, "remote", False) is True)
+
+
 async def triage_with_model(hass: HomeAssistant, data: Any, key: HealthGrantKey, instance_id: str,
                             model: str | None, scan: dict[str, Any],
                             on_call: Callable[[int], None] | None = None) -> bool:
@@ -541,7 +553,7 @@ async def triage_with_model(hass: HomeAssistant, data: Any, key: HealthGrantKey,
     cfg = store.resolve(instance_id, model or None) if instance_id else None
     if cfg is None or not cfg.model:
         return False
-    batches = triage_batches(hass, scan, data.health_store.verdicts, cfg.kind not in AGENT_CHAT_LOCAL_SERVER_KINDS)
+    batches = triage_batches(hass, scan, data.health_store.verdicts, _outside_home(cfg))
     if not batches:
         return False
     provider = build_provider(cfg)
@@ -582,7 +594,8 @@ async def triage_with_model(hass: HomeAssistant, data: Any, key: HealthGrantKey,
     sent, _all = merged(batches, scan)
     covered = sum(len(refs) for refs in judged_ids.values())
     apply_triage(scan, verdicts, causes, {"by": "model", "model": cfg.model, "sent": sent,
-                                          "unjudged": max(0, len(_candidates(scan, data.health_store.verdicts)) - covered)})
+                                          "unjudged": max(0, len(_candidates(scan, data.health_store.verdicts)) - covered)},
+                 _safety_refs(hass, scan))
     return True
 
 
@@ -609,7 +622,7 @@ async def triage_with_decision(hass: HomeAssistant, data: Any, scan: dict[str, A
     for index, finding in enumerate(_candidates(scan, data.health_store.verdicts)[:MAX_DECISION_FINDINGS]):
         if data.store.get_settings().kill_switch:
             return False
-        facts = _row(hass, finding, f"f{index + 1}", cfg.kind not in AGENT_CHAT_LOCAL_SERVER_KINDS)
+        facts = _row(hass, finding, f"f{index + 1}", _outside_home(cfg))
         sent.append(facts)
 
         async def ask(facts: dict[str, Any] = facts) -> str:
@@ -626,7 +639,8 @@ async def triage_with_decision(hass: HomeAssistant, data: Any, scan: dict[str, A
                 verdicts[str(finding.get("ref"))]["replacements"] = picks
     if not verdicts:
         return False
-    apply_triage(scan, verdicts, [], {"by": "decision", "model": cfg.model, "sent": {"findings": sent}})
+    apply_triage(scan, verdicts, [], {"by": "decision", "model": cfg.model, "sent": {"findings": sent}},
+                 _safety_refs(hass, scan))
     return True
 
 

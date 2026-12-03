@@ -330,7 +330,17 @@ async def test_an_older_home_assistant_says_it_cannot_read_neighbours(hass: Home
     from custom_components.phoenix_mcp.ws_dispatch import WsCommandNotDispatchedError
     with patch.object(zwave_radio, "async_ws_command", AsyncMock(side_effect=WsCommandNotDispatchedError("absent"))):
         body, outcome = await _call(hass, "scan_radio_network", {"network": "zwave"}, _key(**EVERYTHING))
-    assert outcome == "invalid_request" and "2026.11" in body["error"]
+    assert outcome == "invalid_request" and "2026.10" in body["error"]
+
+
+async def test_a_neighbour_read_that_outlasts_its_wait_says_it_is_still_running(hass: HomeAssistant, garden):
+    """Core goes on reading with the radio off, so the answer warns against a retry that queues another read."""
+    from custom_components.phoenix_mcp.ws_dispatch import WsCommandTimedOutError
+    timed_out = WsCommandTimedOutError("WebSocket command zwave_js/network_neighbors did not finish within 120 seconds.")
+    with patch.object(zwave_radio, "async_ws_command", AsyncMock(side_effect=timed_out)):
+        body, outcome = await _call(hass, "scan_radio_network", {"network": "zwave"}, _key(**EVERYTHING))
+    assert outcome == "invalid_request"
+    assert "goes on reading with the radio off" in body["error"] and "Do not retry at once" in body["error"]
 
 
 async def test_a_lost_connection_to_the_z_wave_js_server_is_named_on_every_path(hass: HomeAssistant, garden):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import logging
 import os
 import sys
 from unittest.mock import AsyncMock, patch
@@ -104,6 +105,38 @@ def forget_unsettled_ws_commands():
 
     yield
     ws_dispatch._UNSETTLED.clear()
+
+
+class _CoreDeprecationReports(logging.Handler):
+    """Keeps the warnings in which Home Assistant reports Phoenix calling something it will remove."""
+
+    def __init__(self) -> None:
+        super().__init__(level=logging.WARNING)
+        self.reports: list[str] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        text = record.getMessage()
+        lowered = text.lower()
+        if "phoenix_mcp" in lowered and ("deprecat" in lowered or "will stop working" in lowered):
+            self.reports.append(text)
+
+
+@pytest.fixture(autouse=True)
+def no_core_deprecation_names_phoenix():
+    """Fail a test during which Home Assistant reports Phoenix using a Core API marked for removal.
+
+    Core names the calling integration when it reports a deprecated function, property or constant;
+    such a call breaks in a later release, so it must be replaced while both forms exist.
+    """
+    reports = _CoreDeprecationReports()
+    root = logging.getLogger()
+    root.addHandler(reports)
+    try:
+        yield
+    finally:
+        root.removeHandler(reports)
+    if reports.reports:
+        pytest.fail("Home Assistant reported a deprecated call from Phoenix: " + reports.reports[0][:600])
 
 
 @pytest.fixture

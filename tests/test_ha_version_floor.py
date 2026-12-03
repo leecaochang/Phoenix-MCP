@@ -209,6 +209,8 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "EVENT_DATA_ENTRY_FLOW_PROGRESSED": "0.0.0",
         "FlowResultType": "0.0.0",
         "UnknownFlow": "0.0.0",
+        # Form sections; verified present in the 2026.7.0 reference stack.
+        "section": "2026.7.0",
     },
     "homeassistant.exceptions": {
         "HomeAssistantError": "0.0.0",

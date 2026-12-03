@@ -32,6 +32,9 @@ NOT_READ = "not_read"
 CACHE_PREFIX = "notes2|"
 _ALERT = re.compile(r"<ha-alert\b[^>]*>.*?</ha-alert>", re.IGNORECASE | re.DOTALL)
 _TAG = re.compile(r"<[^>]+>")
+# Words release notes head a section of changes that break something with.
+_BREAKING = re.compile(r"breaking|incompatible", re.IGNORECASE)
+_GAP = "\n[...]\n"
 MAX_REVIEWS = 20
 REVIEW_CHOICES = {
     "routine": "Bug fixes, maintenance or small improvements; nothing existing changes.",
@@ -55,7 +58,23 @@ async def _release_notes(hass: HomeAssistant, entity_id: str, attributes: dict[s
         except Exception:  # notes are optional; the summary attribute still answers
             _LOGGER.debug("Release notes of %s could not be read", entity_id, exc_info=True)
     text = text or attributes.get("release_summary") or ""
-    return str(redact_secrets_in_text(str(text)) or "")[:NOTES_LIMIT]
+    return notes_excerpt(str(redact_secrets_in_text(str(text)) or ""))
+
+
+def notes_excerpt(notes: str) -> str:
+    """At most NOTES_LIMIT characters of release notes for the model.
+
+    Long notes keep their start and, when a line past it speaks of breaking or incompatible
+    changes, the notes from that line on, so a breaking change listed late is still read.
+    """
+    if len(notes) <= NOTES_LIMIT:
+        return notes
+    head = NOTES_LIMIT // 2
+    found = _BREAKING.search(notes, head)
+    if found is None:
+        return notes[:NOTES_LIMIT]
+    start = max(notes.rfind("\n", 0, found.start()) + 1, head)
+    return notes[:head] + _GAP + notes[start:start + NOTES_LIMIT - head - len(_GAP)]
 
 
 def notes_readable(notes: str) -> bool:

@@ -19,7 +19,10 @@ import logging
 import os
 from typing import TYPE_CHECKING, Any
 
+import voluptuous as vol
+
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import section as form_section
 from homeassistant.helpers import category_registry as cr
 from homeassistant.helpers import label_registry as lr
 
@@ -47,7 +50,7 @@ from .device_semantics import (
     effective_entity_area_id,
 )
 from .mesa import mesa_confirm_preview
-from .helpers import content_hash
+from .helpers import content_hash, log_internal_failure
 from .catalog_text import version_summary_fields as _version_summary
 from .approvals import DiffSource, _resolve_diff, async_evaluate_capability
 from .access_key_store import AccessKeyRecord
@@ -81,6 +84,11 @@ def serialize_ha_schema(schema: Any, custom_serializer: Any) -> Any:
     import voluptuous_serialize
 
     return voluptuous_serialize.convert(schema, custom_serializer=custom_serializer)
+
+
+def is_form_section(value: Any) -> bool:
+    """Whether a form field's validator is a Home Assistant section around a nested schema."""
+    return isinstance(value, form_section) and isinstance(value.schema, vol.Schema)
 
 
 def unknown_label_message(hass: HomeAssistant, label_id: str) -> str:
@@ -217,10 +225,13 @@ def _tool_reported_failure(message: str) -> dict:
 def _recovery_failure(exc: Exception, sent: str | None, *, lost: str, unsent: str) -> dict:
     """The error of a recovery transaction that raised; `sent` is its record id once dispatched.
 
-    A ConfigurationRecoveryError speaks for itself. After dispatch the write may have landed, so
-    the error is uncertain and keeps the record's id.
+    A ConfigurationRecoveryError speaks for itself; any other is logged without its text, as the
+    agent is told nothing about it. After dispatch the write may have landed, so the error is
+    uncertain and keeps the record's id.
     """
     message = str(exc) if isinstance(exc, ConfigurationRecoveryError) else None
+    if message is None:
+        log_internal_failure(_LOGGER, "recovery_transaction", exc)
     if sent is None:
         return _tool_error(message or unsent)
     return _tool_uncertain({"status": "unknown", "recovery_id": sent, "retry_safe": False, "message": message or lost})

@@ -533,6 +533,53 @@ async def jev_response(session, method, path, timeout, payload):
     return wire_answer(payload, model="jev-1.13.0")
 
 
+@pytest.mark.parametrize("sentence,language", [
+    ("Please put the desk lamp at forty percent", "en"),
+    ("Please put the desk lamp at forty", "en"),
+    ("Coloque a Desk lamp em cinquenta por cento", "pt"),
+    ("Desk lamp yuzde elli yap", "tr"),
+])
+async def test_a_spelled_level_the_reader_cannot_take_never_becomes_a_plain_turn_on(hass, jev_hybrid_home, sentence, language):
+    data, *_ = jev_hybrid_home
+    await data.store.async_patch_settings(voice_agent_routing_mode="auto")
+    with patch.object(type(hass.services), "async_call", new_callable=AsyncMock) as call:
+        _, _, provider = await run_voice(hass, jev_hybrid_home, request=jev_response, sentence=sentence, language=language)
+    assert ("light", "turn_on") not in [c.args[:2] for c in call.await_args_list]
+    provider.assert_awaited_once()
+    assert data.decision_shadow.summary()["hybrid"]["reasons"] == {"numeric_unverified": 1}
+
+
+@pytest.mark.parametrize("sentence,language", [
+    ("Please illuminate one desk lamp", "en"),
+    ("Schalte die Desk lamp ein", "de"),
+])
+async def test_the_number_one_is_not_a_dropped_level(hass, jev_hybrid_home, sentence, language):
+    # One is also the article or a verb particle ("ein"), so it alone never sends a request away.
+    data, *_ = jev_hybrid_home
+    await data.store.async_patch_settings(voice_agent_routing_mode="auto")
+    with (patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])),
+          patch.object(type(hass.services), "async_call", new_callable=AsyncMock) as call):
+        _, _, provider = await run_voice(hass, jev_hybrid_home, request=jev_response, sentence=sentence, language=language)
+    assert ("light", "turn_on") in [c.args[:2] for c in call.await_args_list]
+    provider.assert_not_called()
+
+
+async def test_a_typed_value_outside_the_range_is_numeric_unverified_not_targets_changed(hass, jev_hybrid_home):
+    data, *_ = jev_hybrid_home
+
+    async def respond(session, method, path, timeout, payload):
+        answer = wire_answer(payload, "light_brightness", model="jev-1.13.0")
+        spec = payload["questions"]["percentage"]
+        answer["answers"]["percentage"] = {"type": "choice", "choice": "value", "confidence": 1,
+                                           "probabilities": {key: float(key == "value") for key in spec["criteria"]}}
+        return answer
+
+    with patch.object(type(hass.services), "async_call", new_callable=AsyncMock) as call:
+        await run_voice(hass, jev_hybrid_home, request=respond, sentence="Set the desk lamp to 3000")
+    call.assert_not_called()
+    assert data.decision_shadow.summary()["hybrid"]["reasons"] == {"numeric_unverified": 1}
+
+
 @pytest.fixture(params=[
     ('light_brightness', 'light', 'brightness_pct', 'turn_on', 'brightness_pct', 1),
     ('media_volume', 'media_player', 'volume_pct', 'volume_set', 'volume_level', 100),

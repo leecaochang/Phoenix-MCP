@@ -106,6 +106,14 @@ async def test_each_meter_reports_the_change_get_statistics_reports(hass: HomeAs
     assert "sensor.secret" not in json.dumps(body) and "not_read" not in usage
 
 
+async def test_an_external_statistic_the_key_cannot_read_is_neither_read_nor_named(
+        hass: HomeAssistant, meters: datetime) -> None:
+    prefs = {**PREFS, "energy_sources": [*PREFS["energy_sources"],
+                                         {"type": "gas", "stat_energy_from": "utility:gas_total"}]}
+    body = await _usage(hass, meters, prefs)
+    assert "utility:" not in json.dumps(body) and "not_read" not in body["usage"]
+
+
 async def test_no_total_without_every_meter_and_no_usage_without_a_range(hass: HomeAssistant, meters: datetime) -> None:
     prefs = {**PREFS, "energy_sources": [*PREFS["energy_sources"],
                                          {"type": "solar", "stat_energy_from": "sensor.no_statistics"}]}

@@ -24,6 +24,8 @@
 
 Home Assistant 2026.12 及更新版本會記錄長期存取權杖的每次使用。在更早的版本中，Phoenix 無法判斷權杖是否未使用或曾從家庭網路外使用。它將這些權杖計為{{label:health.coverageNotCheckedLabel}}。
 
+Phoenix 只在 Home Assistant 2026.9 及更新版本上檢查 IP 封鎖設定和信任代理伺服器。在更早的版本中，它將這兩項檢查計為{{label:health.coverageNotCheckedLabel}}。
+
 {{label:health.sectionCoreChanges}}還會回報從其他網站載入程式碼的儀表板資源、在 `configuration.yaml` 中設定的額外前端模組和自訂面板。這些程式碼能做檢視該頁面的人能做的任何事。
 
 如果位址沒有指定固定版本，或使用一般 HTTP，即使家裡沒有人更動，程式碼也可能改變。這樣的發現等級為{{label:health.severityMedium}}；位址透過 HTTPS 指定了固定版本的，等級為{{label:health.severityLow}}。發現中顯示的位址不含任何使用者名稱、密碼或查詢字串。

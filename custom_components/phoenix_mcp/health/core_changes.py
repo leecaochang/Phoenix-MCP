@@ -58,8 +58,20 @@ _AUTH_PREFIX = "auth"
 _SHOWN = 20
 
 
-def _code_file(obj: Any) -> str | None:
-    """The file a callable was written in, through bound methods, partials and descriptors."""
+# How far a callable is followed into the functions it wraps.
+_LAYERS = 8
+
+
+def _attribute(obj: Any, name: str) -> Any:
+    """An attribute of a running object, or None; an object whose attribute reads raise is no callable."""
+    try:
+        return getattr(obj, name, None)
+    except Exception:  # any object can sit in a module; its own __getattr__ decides what a read raises
+        return None
+
+
+def _unwrapped(obj: Any) -> Any:
+    """The function behind bound methods, partials and descriptors."""
     for _ in range(5):
         if isinstance(obj, functools.partial):
             obj = obj.func
@@ -67,13 +79,52 @@ def _code_file(obj: Any) -> str | None:
             obj = obj.__func__
         elif isinstance(obj, property):
             obj = obj.fget
-        elif hasattr(obj, "__func__"):
-            obj = obj.__func__
+        elif (inner := _attribute(obj, "__func__")) is not None:
+            obj = inner
         else:
             break
-    code = getattr(obj, "__code__", None)
-    filename = getattr(code, "co_filename", None)
-    return filename if isinstance(filename, str) else None
+    return obj
+
+
+def _code_files(obj: Any) -> list[str]:
+    """The files a callable and the functions it wraps were written in, outermost first.
+
+    A decorator such as Home Assistant's ``async_response`` or ``require_admin`` returns its own
+    function around the handler: the handler is found through ``__wrapped__`` and through the
+    functions the wrapper's closure holds.
+    """
+    files: list[str] = []
+    seen: set[int] = set()
+    layer = [obj]
+    for _ in range(_LAYERS):
+        following: list[Any] = []
+        for item in layer:
+            item = _unwrapped(item)
+            if item is None or id(item) in seen:
+                continue
+            seen.add(id(item))
+            filename = _attribute(_attribute(item, "__code__"), "co_filename")
+            if isinstance(filename, str):
+                files.append(filename)
+            if (wrapped := _attribute(item, "__wrapped__")) is not None:
+                following.append(wrapped)
+            for cell in _attribute(item, "__closure__") or ():
+                try:
+                    content = cell.cell_contents
+                except ValueError:  # an empty cell
+                    continue
+                if _attribute(content, "__code__") is not None or isinstance(content, functools.partial):
+                    following.append(content)
+        if not following:
+            break
+        layer = following
+    return files
+
+
+def _code_file(obj: Any) -> str | None:
+    """The file a callable itself was written in, through bound methods, partials and descriptors."""
+    files = _code_files(obj)
+    return files[0] if files else None
 
 
 class _CustomRoot:
@@ -91,7 +142,11 @@ class _CustomRoot:
         return None
 
     def of(self, obj: Any) -> str | None:
-        return self.domain(_code_file(obj))
+        """The custom integration whose code a callable is, or wraps at any layer."""
+        for filename in _code_files(obj):
+            if (domain := self.domain(filename)) is not None:
+                return domain
+        return None
 
     def of_class(self, cls: type) -> str | None:
         module = sys.modules.get(getattr(cls, "__module__", ""))
@@ -261,16 +316,18 @@ async def core_changes(ctx: ScanContext) -> list[Finding]:
     # Local: read through the loader module, so its own custom integration cache answers.
     from homeassistant.loader import async_get_custom_components
     custom: dict[str, Any] = {}
+    excluded: set[str] = set()
     for domain, integration in (await async_get_custom_components(hass)).items():
         if ctx.excluded_integration(domain):
             ctx.skip_excluded(f"integration:{domain}")
+            excluded.add(domain)
         else:
             custom[domain] = integration
     cover.checked += len(custom)
     if not custom:
         return []
     folder, builtins = await hass.async_add_executor_job(_builtin_components)
-    root = _CustomRoot(hass.config.config_dir)
+    root = await hass.async_add_executor_job(_CustomRoot, hass.config.config_dir)  # resolve() reads the disk
     findings = _overrides(ctx, custom, await hass.async_add_executor_job(_builtin_manifests, folder, list(custom)))
     for domain, commands in sorted((_read(cover, lambda: _commands(hass, root, builtins)) or {}).items()):
         auth = any(command.partition("/")[0] == _AUTH_PREFIX for command in commands)
@@ -278,11 +335,12 @@ async def core_changes(ctx: ScanContext) -> list[Finding]:
                                  {"commands": sorted(commands)[:_SHOWN]}))
     for domain, count in sorted((_read(cover, lambda: _middlewares(hass, root)) or {}).items()):
         findings.append(_changed(ctx, "integration_http_middleware", domain, custom, "high", {"middlewares": count}))
-    for domain, kinds in sorted(_sign_in(hass, root).items()):
+    for domain, kinds in sorted((_read(cover, lambda: _sign_in(hass, root)) or {}).items()):
         findings.append(_changed(ctx, "integration_auth_provider", domain, custom, "high",
                                  {"providers": sorted(kinds)[:_SHOWN]}))
-    for domain, patched in sorted(_patches(root).items()):
+    for domain, patched in sorted((_read(cover, lambda: _patches(root)) or {}).items()):
         findings.append(_changed(ctx, "integration_patches_core", domain, custom, "high",
                                  {"patched": sorted(patched)[:_SHOWN]}))
-    # An excluded integration's changes are skipped like the integration itself.
-    return [finding for finding in findings if finding.object_id in custom]
+    # An excluded integration's changes are skipped like the integration itself. Code in a folder
+    # without a manifest (a library an integration keeps beside it) is reported by its folder.
+    return [finding for finding in findings if finding.object_id not in excluded]

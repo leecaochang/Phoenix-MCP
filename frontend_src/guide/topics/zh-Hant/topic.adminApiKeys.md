@@ -125,7 +125,7 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 | `rate_limit_burst` | integer | 0 到 100000（預設 10）。當 `rate_limit_requests` 為 0 時存為 0。 |
 | `oauth_enabled` | boolean | 預設 `false`。`true` 還會開啟金鑰的登入時段。 |
 
-建立只讀取這些欄位。新金鑰從角色 `custom`、每項能力 `deny`、空權限樹、`confirm_inline_wait_seconds` 為 0、`announce_all_tools` 關閉開始。之後用 [PATCH](guide:#key-change) 設定其餘內容。
+建立會拒絕其他任何欄位。新金鑰從角色 `custom`、每項能力 `deny`、空權限樹、`confirm_inline_wait_seconds` 為 0、`announce_all_tools` 關閉開始。之後用 [PATCH](guide:#key-change) 設定其餘內容。
 
 回應為 `201`，包含新記錄以及 `access_key`，即金鑰本身：`phx_` 後接 64 個字元。Phoenix 僅在此回應中顯示它，請立即儲存。
 
@@ -142,6 +142,7 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 | 400 | `invalid_request` | `adminError.rateLimitsInteger` | 速率限制不是整數。 |
 | 400 | `invalid_request` | `adminError.rateLimitsNonNegative` | 速率限制為負數。 |
 | 400 | `invalid_request` | `adminError.rateLimitsMaximum` | 速率限制超過 `max`（100000）。 |
+| 400 | `invalid_request` | `adminError.unknownFields` | 本文包含該端點不接受的欄位。`message_params` 以 `fields` 列出它們。 |
 | 409 | `conflict` | `adminError.accessKeyNameTaken` | 已有有效金鑰使用此名稱。 |
 
 ### 讀取金鑰 {#key-read}
@@ -178,7 +179,7 @@ PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.expiresImmutable` | 本文包含 `expires_at`。Phoenix 會在尋找金鑰之前檢查這一點。 |
-| 400 | `invalid_request` | `adminError.unknownFields` | 本文包含表中沒有的欄位。`message_params` 以 `fields` 列出它們。 |
+| 400 | `invalid_request` | `adminError.unknownFields` | 本文包含該端點不接受的欄位。`message_params` 以 `fields` 列出它們。 |
 | 400 | `invalid_request` | `adminError.nameRequired` | `name` 為空。 |
 | 400 | `invalid_request` | `adminError.accessKeyNameLengthPattern` | `name` 違反命名規則。`message_params` 給出 `min` 和 `max`。 |
 | 400 | `invalid_request` | `adminError.accessKeyNameTaken` | 另一個有效金鑰已使用此名稱。 |
@@ -387,6 +388,7 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}/apply
 | 400 | `invalid_request` | `adminError.presetNameTaken` | 金鑰已有使用此名稱的預設。 |
 | 400 | `invalid_request` | `adminError.presetLimitReached` | 金鑰已有 8 個預設。`message_params` 包含 `max`。 |
 | 400 | `invalid_request` | `adminError.presetSaveRejected` | Phoenix 拒絕了傳送的預設。 |
+| 400 | `invalid_request` | `adminError.unknownFields` | 本文包含該端點不接受的欄位。`message_params` 以 `fields` 列出它們。 |
 
 ### 重新命名預設 {#preset-rename}
 
@@ -421,6 +423,7 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}/apply
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.presetPassThroughConfirmationRequired` | 預設開啟直通模式，但本文缺少 `confirm_pass_through: true`。 |
+| 400 | `invalid_request` | `adminError.unknownFields` | 本文包含該端點不接受的欄位。`message_params` 以 `fields` 列出它們。 |
 | 404 | `not_found` | `adminError.presetNotFound` | 金鑰沒有此 ID 的預設。 |
 
 ## 權限 {#permissions}

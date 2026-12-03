@@ -18,6 +18,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from .access_key_schema import normalize_access_key_fields
 from .const import DOMAIN, TURN_DELIVERED_EVENT
+from .durable_storage import save_through_cancellation
 from .tool_defs import _MESA_TOOL_ANNOTATIONS, MESA_TOOL_NAMES
 from .tool_defs import _TOOL_ANNOTATIONS, _NATIVE_TOOL_NAMES
 
@@ -129,7 +130,7 @@ class AgentRecovery:
                 del self._records[rid]
             try:
                 await self._save()
-            except BaseException:
+            except Exception:
                 self._records.update(removed)
                 raise
 
@@ -146,7 +147,7 @@ class AgentRecovery:
                 del self._records[rid]
             try:
                 await self._save()
-            except BaseException:
+            except Exception:
                 self._records.update(removed)
                 raise
             for rid in removed:
@@ -174,7 +175,7 @@ class AgentRecovery:
                 del self._records[rid]
             try:
                 await self._save()
-            except BaseException:
+            except Exception:
                 self._records.update(removed)
                 raise
         if hass is not None:
@@ -182,8 +183,9 @@ class AgentRecovery:
                 ir.async_delete_issue(hass, DOMAIN, f"agent_recovery_{rid}")
 
     async def _save(self) -> None:
+        # A cancelled caller still finishes the write, so rollbacks catch Exception only.
         if self._store is not None:
-            await self._store.async_save({"records": self._records})
+            await save_through_cancellation(self._store.async_save({"records": self._records}))
 
     async def begin(self, access_key_id: str, tool: str, rid: str) -> None:
         async with self._lock:
@@ -230,7 +232,7 @@ class AgentRecovery:
                 return
             try:
                 await self._save()
-            except BaseException:
+            except Exception:
                 self._records[rid] = record
                 raise
             finally:
@@ -282,7 +284,7 @@ class AgentRecovery:
             removed = {rid: self._records.pop(rid) for rid in settled}
             try:
                 await self._save()
-            except BaseException:
+            except Exception:
                 self._records.update(removed)
                 raise
         return len(settled)
@@ -296,7 +298,7 @@ class AgentRecovery:
             del self._records[rid]
             try:
                 await self._save()
-            except BaseException:
+            except Exception:
                 self._records[rid] = record
                 raise
             return True
@@ -307,7 +309,7 @@ class AgentRecovery:
             self._records = {}
             try:
                 await self._save()
-            except BaseException:
+            except Exception:
                 self._records = old
                 raise
             if hass is not None:

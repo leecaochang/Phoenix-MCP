@@ -192,6 +192,26 @@ async def test_create_access_key_non_string_expires_at_rejected():
 
 
 @pytest.mark.asyncio
+async def test_create_access_key_refuses_a_field_it_does_not_read():
+    """A misspelt setting answers 400 instead of creating a key without it."""
+    data = _make_data()
+    hass = _make_hass(data)
+    data.store.name_slug_exists.return_value = False
+    data.store.async_create_access_key = AsyncMock(return_value=(_make_active_access_key(), "phx_raw"))
+    view = PhoenixAdminAccessKeysView()
+    view.hass = hass
+
+    body = json.dumps({"name": "my-access-key", "rate_limit": 100, "persona": "home_admin"}).encode()
+    resp = await view.post(_make_admin_request(body=body))
+
+    assert resp.status == 400
+    parsed = json.loads(resp.text)
+    assert parsed["message_key"] == "adminError.unknownFields"
+    assert parsed["message_params"] == {"fields": "persona, rate_limit"}
+    data.store.async_create_access_key.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_create_access_key_invalid_name_rejected():
     data = _make_data()
     hass = _make_hass(data)
@@ -2177,6 +2197,9 @@ async def test_wipe_core_leaves_unchanged_settings_alone():
 async def test_wipe_core_tears_down_pending_approvals():
     data = _make_wipe_data()
     data.command_routing.clarifications.remember('conversation', 'binding', {'sentence': 'private'})
+    chat = [{'role': 'user', 'content': 'turn on the desk lamp'}, {'role': 'assistant', 'content': 'Command sent.'}]
+    data.command_routing.chat_history.remember(chat, ['binding'])
+    data.command_routing.chat_history.remember_subject(chat, ['binding'], {'intent': 'HassTurnOn', 'entity_ids': ['light.desk']})
     await data.decision_budget.reserve(1)
     # One pending approval (must be dismissed) + one already-terminal (must be
     # ignored). Only "pending" gets a notification dismiss + resolved event.
@@ -2204,6 +2227,8 @@ async def test_wipe_core_tears_down_pending_approvals():
     assert fire.call_args[0][1].status == "cancelled"
     assert data.approvals_in_progress == set()
     assert data.command_routing.clarifications.consume('conversation', 'binding') is None
+    assert data.command_routing.chat_history.subject(chat, ['binding']) is None
+    assert not data.command_routing.chat_history.consume(chat, ['binding'])
     assert data.decision_budget.summary(1)['used'] == 0
 
 

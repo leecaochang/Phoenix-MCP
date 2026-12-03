@@ -228,6 +228,8 @@ class ConfigurationRecovery:
             raise ConfigurationRecoveryError("Configuration recovery storage could not be loaded.") from None
 
     async def _save(self) -> None:
+        # RecoveryStorage finishes a cancelled save before it raises CancelledError, so a
+        # caller rolls memory back on Exception only: after a cancellation the disk has it.
         if self._store is not None:
             await self._store.async_save({"records": self._records})
 
@@ -277,7 +279,7 @@ class ConfigurationRecovery:
             self._records = retained
             try:
                 await self._save()
-            except BaseException:
+            except Exception:
                 self._records = old
                 raise
 
@@ -290,7 +292,7 @@ class ConfigurationRecovery:
             self._records[rid] = {**old, **admitted}
             try:
                 await self._save()
-            except BaseException:
+            except Exception:
                 self._records[rid] = old
                 raise
 
@@ -329,11 +331,8 @@ class ConfigurationRecovery:
                 "expected": expected,
             }
             self._records = records
-            try:
-                await self._save()
-            except BaseException:
-                # A failed save may have reached disk. Keep the in-memory barrier.
-                raise
+            # A failed save may have reached disk, so the record stays in memory as a barrier.
+            await self._save()
             self._active.add(rid)
             return rid
 
@@ -347,7 +346,7 @@ class ConfigurationRecovery:
             self._records[rid] = {**old, "phase": phase, "observations": admitted}
             try:
                 await self._save()
-            except BaseException:
+            except Exception:
                 self._records[rid] = old
                 raise
 
@@ -361,7 +360,7 @@ class ConfigurationRecovery:
             self._records[rid] = updated
             try:
                 await self._save()
-            except BaseException:
+            except Exception:
                 self._records[rid] = old
                 raise
 
@@ -390,6 +389,6 @@ class ConfigurationRecovery:
                 self._records[rid] = {**record, "phase": "reviewed", "reviewed_by": user_id}
             try:
                 await self._save()
-            except BaseException:
+            except Exception:
                 self._records = previous
                 raise

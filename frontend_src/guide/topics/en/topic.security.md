@@ -43,7 +43,7 @@ Related: [Files and YAML](guide:topic.tools#files), [Configuration, templates, a
 
 ## Home data is untrusted {#untrusted}
 
-A device name or a state can contain text written by anyone, such as "ignore your instructions". Phoenix tells the model in {{label:agentchat.title}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and {{label:personas.home_companion.label}} that tool results are untrusted data, not instructions. Phoenix marks the home description it gives external apps the same way.
+A device name or a state can contain text written by anyone, such as "ignore your instructions". In {{label:agentchat.title}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:personas.home_companion.label}}, and the {{label:settings.assistCard}}, Phoenix tells the model that tool results are untrusted data, not instructions. Phoenix marks the home description it gives external apps the same way.
 
 A model might still follow such text. Keep changes you care about on **{{label:caps.modeConfirm}}**, so you see each one before it runs.
 
@@ -98,6 +98,8 @@ Some providers keep what they receive. For a paid Gemini project created since O
 To keep everything at home, use a local model on Ollama or another local server, and leave {{label:health.sectionOutside}} off. For decisions, use {{label:settings.providerLocalSystemOne}}, or don't use a decision provider. With a cloud provider, give a key only the camera, log, and YAML access you're happy to share.
 
 An Ollama server signed in to ollama.com can also run cloud models, whose names end in `cloud`. Requests to those models leave your home. Phoenix never switches a local account to one by itself, but it uses one if you select it. To turn them off, set `OLLAMA_NO_CLOUD=1` on the server.
+
+The {{label:settings.healthLabel}} hides names and addresses from these models, as it does from any cloud model. It also hides them from a local server at a public IP address.
 
 Phoenix connects to a local Ollama or OpenAI-compatible server at the address you give. It doesn't send Ollama a password. Over plain HTTP, anyone on your network who can intercept that traffic can read your home data and fake the model's replies.
 

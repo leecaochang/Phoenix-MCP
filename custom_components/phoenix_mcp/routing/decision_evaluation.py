@@ -249,6 +249,9 @@ async def _evaluate_within_deadline(hass: HomeAssistant, data: Any, questions: d
                                              settings.decision_timeout_ms)
     guard()
     answers = parse_evaluation(body, questions, provider.rounding_error)
+    if cfg.api_key and cfg.api_key in body["model"]:
+        # The answering model is an entity attribute every user can read.
+        raise DecisionError("malformed")
     data.decision_evaluation_model = body["model"]
     return answers
 

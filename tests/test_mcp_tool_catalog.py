@@ -311,7 +311,7 @@ def test_every_tool_capability_name_is_known():
     used = {
         cap
         for definition in _all_defs()
-        for cap in tool_catalog._tool_caps(definition)
+        for cap in tool_catalog._tool_required_caps(definition) + tool_catalog._tool_any_caps(definition)
     }
     assert used <= set(const.CAPABILITY_NAMES)
 
@@ -687,7 +687,7 @@ def test_executor_registry_is_an_exact_proxy_for_gating():
     capped = {
         _internal_name(d["name"])
         for d in _all_defs()
-        if tool_catalog._tool_caps(d)
+        if tool_catalog._tool_required_caps(d) + tool_catalog._tool_any_caps(d)
     }
     executors = set(tool_catalog._EXECUTOR_REGISTRY)
     gating = {

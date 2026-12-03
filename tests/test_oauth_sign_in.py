@@ -374,6 +374,23 @@ async def test_ending_the_key_or_sign_in_ends_its_tokens(oauth, event):
     assert (await refresh.json())["error"] == "invalid_grant"
 
 
+async def test_rotating_a_key_ends_the_legacy_sessions_its_old_secret_opened(oauth):
+    """The new secret cannot carry on a session the old one opened."""
+    app, admin, data, _fetch = oauth
+    access_key, raw = await _key(data, oauth=False)
+    other, other_raw = await _key(data, "other-key", oauth=False)
+    session_id = (await _mcp(app, raw)).headers["Mcp-Session-Id"]
+    other_session = (await _mcp(app, other_raw)).headers["Mcp-Session-Id"]
+    rotated = await admin.post(f"/api/phoenix-mcp/admin/access-keys/{access_key.id}/rotate", json={})
+    new_raw = (await rotated.json())["access_key"]
+    response = await app.post("/api/phoenix-mcp", headers={
+        **HOST, "Authorization": f"Bearer {new_raw}", "Accept": "application/json", "Mcp-Session-Id": session_id,
+    }, json={"jsonrpc": "2.0", "method": "notifications/initialized"})
+    assert response.status == 404
+    assert session_id not in data.mcp_sessions and other_session in data.mcp_sessions
+    assert data.mcp_sessions[other_session]["access_key_id"] == other.id
+
+
 async def test_last_key_switching_off_takes_every_route_dark(oauth):
     app, admin, data, _fetch = oauth
     access_key, _raw = await _key(data)
@@ -1306,8 +1323,11 @@ def test_client_id_dot_segments_are_refused():
     from custom_components.phoenix_mcp.oauth_flow import valid_client_id
 
     assert valid_client_id("https://app.example/a/c.json")
-    for value in ("https://app.example/a/../c.json", "https://app.example/./c.json", "https://app.example/.."):
+    for value in ("https://app.example/a/../c.json", "https://app.example/./c.json", "https://app.example/..",
+                  "https://app.example/a/%2e%2e/c.json", "https://app.example/a/%2E%2E/c.json",
+                  "https://app.example/%2e/c.json", "https://app.example/a/.%2e/c.json"):
         assert not valid_client_id(value), value
+    assert valid_client_id("https://app.example/a/%2e%2ex/c.json")
 
 
 def test_loopback_redirect_keeps_its_host():
@@ -1419,7 +1439,7 @@ async def test_the_token_endpoint_rechecks_the_key_a_code_was_approved_for(oauth
     assert not data.oauth_grants.list_for_key(access_key.id)
 
 
-@pytest.mark.parametrize("event", ["rotate", "switch_off"])
+@pytest.mark.parametrize("event", ["rotate", "switch_off", "revoke"])
 async def test_a_key_change_while_the_exchange_waits_for_the_grant_lock_issues_nothing(oauth, event):
     """The code passed its check before the wait, so the check is made again once the lock is held."""
     app, admin, data, _fetch = oauth
@@ -1435,11 +1455,14 @@ async def test_a_key_change_while_the_exchange_waits_for_the_grant_lock_issues_n
         assert not exchange.done()
         if event == "rotate":
             await data.store.async_rotate_access_key(access_key.id)
+        elif event == "revoke":
+            await data.store.async_archive_access_key(access_key.id, revoked=True)
         else:
             await data.store.async_patch_access_key(access_key.id, oauth_enabled=False)
     response = await exchange
     assert (await response.json())["error"] == "invalid_grant"
     assert not data.oauth_grants.list_for_key(access_key.id)
+    assert [row.outcome for row in _token_rows(data, access_key.id)] == ["denied"]
 
 
 async def test_a_code_stays_bound_to_the_resource_it_was_approved_for(hass, oauth):
@@ -1566,6 +1589,18 @@ async def test_a_refresh_for_another_client_is_refused_and_audited(oauth):
     newest = _token_rows(data, access_key.id)[0]
     assert (newest.outcome, newest.oauth_app) == ("denied", APP_LABEL)
     assert (await _refresh(app, tokens["refresh_token"], client_id=CLIENT_ID))[0] == 200
+
+
+async def test_a_refresh_for_another_resource_is_refused_audited_and_spends_nothing(oauth):
+    app, admin, data, _fetch = oauth
+    access_key, _raw = await _key(data)
+    tokens = await _sign_in(app, admin, access_key.id)
+    status, body = await _refresh(app, tokens["refresh_token"], resource="https://attacker.example/api/phoenix-mcp")
+    assert status == 400 and body["error"] == "invalid_grant"
+    newest = _token_rows(data, access_key.id)[0]
+    assert (newest.outcome, newest.oauth_app) == ("denied", APP_LABEL)
+    status, _body = await _refresh(app, tokens["refresh_token"], resource=ORIGIN + "/api/phoenix-mcp/")
+    assert status == 200
 
 
 async def test_a_sign_in_stored_before_family_tags_gets_one(oauth):
@@ -1779,6 +1814,21 @@ async def test_revoking_either_token_ends_the_sign_in(oauth):
         assert revoked.status == 200 and await revoked.json() == {}
         assert (await _mcp(app, tokens["access_token"])).status == 401
         assert data.oauth_grants.list_for_key(access_key.id) == []
+
+
+async def test_revoking_a_refresh_token_the_sign_in_no_longer_lists_still_ends_it(oauth, freezer: FrozenDateTimeFactory):
+    """The family tag names the sign-in after its retired list forgets the token, as at /token."""
+    app, admin, data, _fetch = oauth
+    access_key, _raw = await _key(data)
+    oldest = current = (await _sign_in(app, admin, access_key.id))["refresh_token"]
+    for _ in range(OAUTH_RETIRED_TOKENS_MAX + 2):
+        freezer.tick(timedelta(seconds=OAUTH_REFRESH_GRACE_SECONDS + 1))
+        status, body = await _refresh(app, current, client_id=CLIENT_ID)
+        assert status == 200
+        current = body["refresh_token"]
+    revoked = await app.post("/api/phoenix-mcp/oauth/revoke", data={"token": oldest, "client_id": CLIENT_ID}, headers=HOST)
+    assert revoked.status == 200 and await revoked.json() == {}
+    assert data.oauth_grants.list_for_key(access_key.id) == []
 
 
 async def test_revoke_answers_alike_for_unknown_tokens_and_other_clients(oauth):

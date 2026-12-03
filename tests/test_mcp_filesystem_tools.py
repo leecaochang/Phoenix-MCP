@@ -176,6 +176,36 @@ async def test_symlink_below_allowed_root_cannot_escape_config_jail(hass, fs_env
         outside.rmdir()
 
 
+@pytest.mark.parametrize(("target", "path"), [(".storage", "www/phoenix_mcp"), (".", "www/secrets.yaml")])
+async def test_a_linked_allowed_dir_cannot_lead_back_into_the_config_dir(hass, target, path):
+    """www itself may be a link, but not to .storage or the config dir around it."""
+    storage = hass.config.path(".storage")
+    os.makedirs(storage, exist_ok=True)
+    with open(os.path.join(storage, "phoenix_mcp"), "w", encoding="utf-8") as f:
+        f.write("key hashes")
+    with open(hass.config.path("secrets.yaml"), "w", encoding="utf-8") as f:
+        f.write("token: supersecret")
+    os.symlink(os.path.realpath(hass.config.path(target)), hass.config.path("www"), target_is_directory=True)
+    for name, args in (("read_file", {"path": path}), ("list_files", {"path": "www"})):
+        result, outcome, _ = await _call(name, args, _access_key(), hass)
+        assert outcome == "not_found", name
+        assert "key hashes" not in str(result) and "supersecret" not in str(result)
+
+
+async def test_a_linked_allowed_dir_outside_the_config_dir_stays_readable(hass, tmp_path):
+    shared = tmp_path.parent / f"shared-www-{uuid.uuid4().hex}"
+    shared.mkdir()
+    (shared / "page.html").write_text("shared page")
+    os.symlink(shared, hass.config.path("www"), target_is_directory=True)
+    try:
+        result, outcome, _ = await _call("read_file", {"path": "www/page.html"}, _access_key(), hass)
+        assert outcome == "allowed"
+        assert "shared page" in str(result)
+    finally:
+        (shared / "page.html").unlink()
+        shared.rmdir()
+
+
 @pytest.mark.parametrize("path", ["www2/private.txt", "www/../www2/private.txt"])
 async def test_config_sibling_with_allowed_prefix_is_outside_jail(hass, fs_env, path):
     from pathlib import Path

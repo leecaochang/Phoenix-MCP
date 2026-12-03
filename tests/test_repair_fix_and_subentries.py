@@ -502,6 +502,42 @@ async def test_list_integrations_names_only_subentries_the_key_sees_something_of
     assert "subentries_withheld" not in row
 
 
+async def test_a_readable_device_names_its_subentry_without_a_core_deprecation(hass, agent_home, caplog, monkeypatch):
+    """A device bound to a subentry names it; Core logs no deprecation, and removing the old field changes nothing.
+
+    Core deprecated DeviceEntry.config_entries_subentries for removal in 2027.10; deleting it is that release.
+    Releases before 2026.9 have that field alone, so there only the first half applies.
+    """
+    import logging
+
+    from custom_components.phoenix_mcp.tools.integrations import _readable_subentries
+
+    entry, _ = agent_home
+    lobby = config_entries.ConfigSubentry(data={}, subentry_type="agent", title="Lobby Thermometer", unique_id=None)
+    safe = config_entries.ConfigSubentry(data={}, subentry_type="agent", title="Master Bedroom Safe", unique_id=None)
+    hass.config_entries.async_add_subentry(entry, lobby)
+    hass.config_entries.async_add_subentry(entry, safe)
+    devices = dr.async_get(hass)
+    device = devices.async_get_or_create(
+        config_entry_id=entry.entry_id, config_subentry_id=lobby.subentry_id, identifiers={(SUB, "lobby")})
+    devices.async_get_or_create(
+        config_entry_id=entry.entry_id, config_subentry_id=safe.subentry_id, identifiers={(SUB, "safe")})
+
+    def titles() -> list[str]:
+        found = _readable_subentries(hass, entry.entry_id, dict(entry.subentries), set(), {device.id}, False)
+        return [item.title for item in found]
+
+    caplog.set_level(logging.WARNING)
+    assert titles() == ["Lobby Thermometer"]
+    assert "deprecated" not in caplog.text.lower()
+    if hasattr(device, "config_subentry_id"):
+        for owner in type(device).__mro__:
+            if "config_entries_subentries" in vars(owner):
+                monkeypatch.delattr(owner, "config_entries_subentries")
+        assert not hasattr(device, "config_entries_subentries")
+        assert titles() == ["Lobby Thermometer"]
+
+
 async def test_a_subentry_change_without_approval_never_runs(hass, agent_home):
     entry, entity_id = agent_home
     data, pending = await _data(hass)

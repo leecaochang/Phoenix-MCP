@@ -1,7 +1,7 @@
 """Model selection: automatic mode, successor mapping and the retired-versus-custom rule."""
 
 from custom_components.phoenix_mcp.model_selection import (
-    best_model, effective_model, family_key, rank_models, successor,
+    best_model, effective_model, family_key, model_runs_at_home, rank_models, successor,
 )
 
 
@@ -80,6 +80,52 @@ def test_a_local_ollama_account_never_chooses_a_cloud_model():
     assert effective_model("ollama", "glm-4.6:cloud", catalogue, ["glm-4.6:cloud"]) == ("glm-4.6:cloud", "")
     # The cloud kind is not the local one: its models are all cloud models.
     assert effective_model("ollama_cloud", "", ["gpt-oss:120b-cloud"], []) == ("gpt-oss:120b-cloud", "")
+
+
+def test_a_model_runs_at_home_only_on_a_local_server_without_the_cloud_tag():
+    assert model_runs_at_home("ollama", "qwen3:14b", "http://192.168.1.20:11434")
+    assert model_runs_at_home("local_openai", "llama", "http://ollama.local:8080/v1")
+    assert model_runs_at_home("local_decision", "llama", None)
+    # A cloud-tagged model on a local Ollama server runs on ollama.com.
+    assert not model_runs_at_home("ollama", "gpt-oss:120b-cloud", "http://127.0.0.1:11434")
+    assert not model_runs_at_home("local_decision", "glm-4.6:cloud", "http://127.0.0.1:11434/v1")
+    # A local kind at a public address is not a server in the home.
+    assert not model_runs_at_home("ollama", "qwen3:14b", "http://81.2.69.160:11434")
+    assert not model_runs_at_home("local_openai", "llama", "http://[2a00:1450::1]:8080/v1")
+    assert not model_runs_at_home("ollama", "qwen3:14b", "http://[bad")
+    assert not model_runs_at_home("anthropic", "claude-opus-5-5", "https://api.anthropic.com")
+    # A plain-named model the local server reported as running elsewhere is not at home.
+    assert not model_runs_at_home("ollama", "mine", "http://127.0.0.1:11434", remote=True)
+
+
+def test_an_acting_model_the_server_reported_as_remote_does_not_run_at_home():
+    """A plain-named Ollama model listed as remote by its server never reads Health unmasked."""
+    from unittest.mock import MagicMock
+
+    from custom_components.phoenix_mcp.llm.accounts import AgentCliStore
+    from custom_components.phoenix_mcp.request_authority import (
+        acting_model, acting_model_at_home, note_acting_model,
+    )
+
+    store = AgentCliStore(MagicMock())
+    store._data = {
+        "away": {"kind": "ollama", "base_url": "http://127.0.0.1:11434", "model": "mine",
+                 "catalog": {"models": ["mine", "qwen3:14b"], "remote": ["mine"]}},
+        "home": {"kind": "ollama", "base_url": "http://127.0.0.1:11434", "model": "qwen3:14b",
+                 "catalog": {"models": ["mine", "qwen3:14b"], "remote": ["mine"]}},
+    }
+    token = acting_model.set(None)
+    try:
+        away = store.resolve("away")
+        assert away is not None and away.remote is True
+        note_acting_model(away)
+        assert acting_model_at_home() is False
+        home = store.resolve("home")
+        assert home is not None and home.remote is False
+        note_acting_model(home)
+        assert acting_model_at_home() is True
+    finally:
+        acting_model.reset(token)
 
 
 def test_automatic_mode_follows_the_catalogue():

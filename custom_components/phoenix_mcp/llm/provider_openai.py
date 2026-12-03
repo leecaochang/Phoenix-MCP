@@ -589,7 +589,7 @@ class OpenAICompatProvider:
                         "are activated.",
                         "providerFireworksInactive",
                     )
-                if self.kind == "gemini" and resp.status == 400 and _GEMINI_BAD_KEY.search((await resp.text()).lower()):
+                if self.kind == "gemini" and resp.status == 400 and _GEMINI_BAD_KEY.search((await _error_body(resp)).lower()):
                     return False, LocalizedReason("API key rejected.", "providerKeyRejected")
                 if self.definition.validation_error == "qwen_openai" and resp.status == 404:
                     return False, LocalizedReason(
@@ -1190,7 +1190,8 @@ class OpenAICompatProvider:
             yield thinking
         yield from self._content_events(delta, stream, show_thinking)
         _merge_tool_fragments(delta, stream)
-        if choice.get("finish_reason"):
+        # A failure, once reported, stays: a later chunk cannot turn it into a clean end.
+        if choice.get("finish_reason") and stream.finish not in _FINISH_FAILURES:
             stream.finish = choice["finish_reason"]
             stream.saw_finish = True
 

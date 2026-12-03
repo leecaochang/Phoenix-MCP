@@ -11,7 +11,7 @@
 
 - 沒有有效權杖時，Home Assistant 本身會在 Phoenix 執行前傳回 `401`，沒有 JSON 本文。
 - 已登入但不是管理員的使用者會收到 `403`，錯誤為 `forbidden`。
-- Phoenix 仍在啟動時，除翻譯目錄 `/api/phoenix-mcp/admin/catalog/{language}` 外的每個端點都會傳回 `503`，錯誤為 `service_unavailable`。
+- Phoenix 正在啟動或重新載入時，每個端點都會傳回 `503`，錯誤為 `service_unavailable`，但位於 `/api/phoenix-mcp/admin/catalog/{language}` 的翻譯目錄除外。
 - Phoenix 存取金鑰（`phx_...`）和 OAuth 登入權杖都無法呼叫這些端點。這些憑證僅供智慧體使用。
 
 緊急停止開關開啟時，管理 API 仍會運作。Phoenix 只拒絕以下呼叫：

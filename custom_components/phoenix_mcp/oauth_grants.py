@@ -288,9 +288,9 @@ class OAuthGrantStore:
                 found = (grant, "family")
         return found
 
-    def grant_for_refresh(self, token_hash: str) -> OAuthGrant | None:
-        """The sign-in that issued this refresh token, current or retired."""
-        return self._find_by_refresh_hash(token_hash)[0]
+    def grant_for_refresh(self, raw_token: str) -> OAuthGrant | None:
+        """The sign-in that issued this refresh token: current, retired, or an older one of its family."""
+        return self._find_by_refresh_hash(secret_hash(raw_token), secret_hash(_family_of(raw_token)))[0]
 
     def touch(self, grant_id: str, when: datetime) -> None:
         """Record use in memory; the next write carries it to storage."""
@@ -300,16 +300,18 @@ class OAuthGrantStore:
 
     async def async_create(
         self, *, access_key: AccessKeyRecord, generation: int, client_id: str, client_name: str,
-        redirect_host: str, created_by: str,
+        redirect_host: str, created_by: str, access_key_of: Any = None,
     ) -> IssuedTokens:
         """Store a new sign-in for ``access_key`` at the ``generation`` its code was approved under.
 
-        Raises GrantStaleError when the key no longer has that generation or sign-in once the
-        lock is held, GrantLimitError at a cap and DurableStorageError when it could not be
-        saved; in each case nothing was issued.
+        ``access_key_of(id)`` returns the stored key, so a key removed while this waited for the
+        lock issues nothing. Raises GrantStaleError when the key no longer has that generation or
+        sign-in once the lock is held, GrantLimitError at a cap and DurableStorageError when it
+        could not be saved; in each case nothing was issued.
         """
         async with self.lock:
-            if (access_key.oauth_generation != generation or not access_key.is_valid()
+            if ((access_key_of is not None and access_key_of(access_key.id) is not access_key)
+                    or access_key.oauth_generation != generation or not access_key.is_valid()
                     or not access_key.oauth_enabled):
                 raise GrantStaleError
             if self.count_for_key(access_key.id, generation) >= OAUTH_MAX_GRANTS_PER_ACCESS_KEY:

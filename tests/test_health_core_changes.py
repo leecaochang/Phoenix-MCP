@@ -6,7 +6,9 @@ integration with a built-in's domain shows both manifests (High for a sign-in or
 Low otherwise); one answering Home Assistant's own websocket commands is Medium (High for auth/);
 a middleware, a sign-in provider or a replaced method in the watched sign-in and permission code is
 High. Home Assistant's own code, an integration's own namespaced commands and an excluded integration
-give nothing, and an unreadable internal counts as not checked.
+give nothing, and an unreadable internal counts as not checked. A handler behind Home Assistant's own
+decorators is still found, code in a folder without a manifest is reported by its folder, and an object
+whose attribute reads raise ends nothing.
 """
 
 from __future__ import annotations
@@ -253,3 +255,56 @@ async def test_the_websocket_table_keeps_the_shape_the_check_reads(hass: HomeAss
     assert isinstance(table, dict) and "subscribe_entities" in table
     handler, _schema = table["subscribe_entities"]
     assert core_changes._code_file(handler).endswith("commands.py")
+
+
+_DECORATED = '''
+from homeassistant.components import websocket_api
+
+@websocket_api.websocket_command({"type": "auth/current_user"})
+@websocket_api.async_response
+async def current_user(hass, connection, msg):
+    return None
+
+@websocket_api.websocket_command({"type": "config/auth/list"})
+@websocket_api.require_admin
+def list_users(hass, connection, msg):
+    return None
+'''
+
+
+async def test_a_handler_behind_home_assistant_s_own_decorators_is_still_custom_code(
+        hass: HomeAssistant, custom, clean):
+    from homeassistant.components import websocket_api
+    path = Path(hass.config.config_dir, "custom_components", "shadow", "commands.py")
+    namespace: dict[str, Any] = {}
+    exec(compile(_DECORATED, str(path), "exec"), namespace)
+    custom["shadow"] = _integration("shadow")
+    for handler in (namespace["current_user"], namespace["list_users"]):
+        websocket_api.async_register_command(hass, handler)
+    found, _ = await _scan(hass)
+    assert _by_problem(found) == {"integration_replaces_command": ("shadow", "high")}
+    assert found[0].evidence["commands"] == ["auth/current_user", "config/auth/list"]
+
+
+async def test_custom_code_in_a_folder_without_a_manifest_is_reported_by_its_folder(
+        hass: HomeAssistant, custom, clean, monkeypatch):
+    module = _custom_module(hass, "shadow_lib", monkeypatch)
+    custom["shadow"] = _integration("shadow")
+    hass.data["websocket_api"]["auth/current_user"] = (module.handler, None)
+    found, _ = await _scan(hass)
+    assert _by_problem(found) == {"integration_replaces_command": ("shadow_lib", "high")}
+
+
+async def test_an_object_whose_attribute_reads_raise_does_not_end_the_check(
+        hass: HomeAssistant, custom, clean, monkeypatch):
+    class Hostile:
+        def __getattr__(self, name):
+            raise ValueError(name)
+
+    module = _custom_module(hass, "headerauth", monkeypatch)
+    custom["headerauth"] = _integration("headerauth")
+    monkeypatch.setattr(ban, "hostile_member", Hostile(), raising=False)
+    monkeypatch.setattr(ban, "process_wrong_login", module.patched)
+    found, ctx = await _scan(hass)
+    assert _by_problem(found) == {"integration_patches_core": ("headerauth", "high")}
+    assert ctx.covers["core_changes"].not_checked == 0

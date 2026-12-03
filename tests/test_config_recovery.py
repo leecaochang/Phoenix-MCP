@@ -15,6 +15,7 @@ from tests.runtime_fixtures import mesa_off_store
 
 from custom_components.phoenix_mcp.config_recovery import ConfigurationRecovery, ConfigurationRecoveryError
 from custom_components.phoenix_mcp.data import PhoenixData
+from custom_components.phoenix_mcp.recovery_storage import RecoveryStorage
 from custom_components.phoenix_mcp.tools.restore import _restore_access_key
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
@@ -87,15 +88,36 @@ async def test_scrubber_failure_and_retryable_initialization():
     assert store.async_load.await_count == 2
 
 
-async def test_cancelled_phase_does_not_claim_verified():
-    store = MagicMock(async_save=AsyncMock())
-    recovery = ConfigurationRecovery(store)
-    rid = await recovery.begin("r", "edit", "t", {})
-    await recovery.mark(rid, "dispatching")
-    store.async_save.side_effect = asyncio.CancelledError
-    with pytest.raises(asyncio.CancelledError):
+@pytest.mark.parametrize("change", ["mark", "delete"])
+async def test_a_cancelled_save_leaves_memory_matching_what_was_written(hass, change):
+    """The recovery store finishes a cancelled save, so memory keeps the change it wrote."""
+    storage = RecoveryStorage(hass)
+    recovery = ConfigurationRecovery(storage, hass=hass)
+    await recovery.async_load()
+    rid = await recovery.begin("automation:automation.test", "edit_automation", "key1", before={"alias": "a"})
+    if change == "delete":
         await recovery.mark(rid, "verified")
-    assert recovery.get(rid)["phase"] == "dispatching"
+        recovery.leave(rid)
+    write = storage._save
+    entered = asyncio.Event()
+
+    async def slow_write(rows):
+        entered.set()
+        await asyncio.sleep(0.05)
+        return await write(rows)
+
+    storage._save = slow_write
+    task = asyncio.create_task(recovery.mark(rid, "verified") if change == "mark"
+                               else recovery.reviewed(rid, "admin", delete=True))
+    await entered.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert recovery.get(rid) == storage._rows.get(rid)
+    if change == "mark":
+        assert recovery.get(rid)["phase"] == "verified"
+    else:
+        assert recovery.get(rid) is None
 
 
 async def create_template(hass, kind="sensor"):

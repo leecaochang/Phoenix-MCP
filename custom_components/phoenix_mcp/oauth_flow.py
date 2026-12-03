@@ -21,7 +21,7 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from aiohttp import web
 from homeassistant.core import HomeAssistant
@@ -438,7 +438,8 @@ def valid_client_id(value: str | None) -> bool:
     except ValueError:
         return False
     # The Client ID Metadata Document draft forbids dot segments: they hide the real path.
-    if any(segment in (".", "..") for segment in parts.path.split("/")):
+    # An encoded one (%2e) counts too, as the fetch would decode and remove it.
+    if any(unquote(segment) in (".", "..") for segment in parts.path.split("/")):
         return False
     return (parts.scheme == "https" and bool(parts.hostname) and parts.path not in ("", "/")
             and not parts.fragment and not parts.username and not parts.password

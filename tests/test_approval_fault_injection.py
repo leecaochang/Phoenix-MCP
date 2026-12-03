@@ -640,7 +640,10 @@ CLOSURES = {
     ("revoked", "denied"), ("revoked", "kill"), ("denied", "kill"),
 ], ids="+".join)
 async def test_the_first_failed_check_closes_the_request(hass, home, hass_admin_user, conditions):
-    """Each listed condition holds, and the leftmost decides status, answer, stamp and audit."""
+    """Each listed condition holds, and the leftmost decides status, answer, stamp and audit.
+
+    No administrator decided the closure, so its row names the request that queued it.
+    """
     data, runner, client, _ = home
     record = await _approval(data, runner)
     for name in conditions:
@@ -658,10 +661,11 @@ async def test_the_first_failed_check_closes_the_request(hass, home, hass_admin_
     row = audit.call_args.kwargs
     assert audit.call_count == 1
     assert (row["method"], row["outcome"]) == (method, "denied")
-    assert row["payload"] == {"approval_id": record.id, **({"reason": reason} if reason else {})}
+    assert row["payload"] == {"approval_id": record.id, "reason": reason}
     assert row["resource"] == f"approval:restart_ha:{record.id}"
-    assert (row["access_key_id"], row["access_key_name"], row["ha_user_id"]) == (
-        "admin", f"admin:{hass_admin_user.id}", hass_admin_user.id)
+    assert (row["request_id"], row["access_key_id"], row["access_key_name"], row["ha_user_id"]) == (
+        record.request_id, record.access_key_id, record.access_key_name, record.ha_user_id)
+    assert record.request_id and record.access_key_id != "admin"
 
 
 @pytest.mark.parametrize(("claimed", "marked", "expected"), [

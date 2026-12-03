@@ -15,6 +15,19 @@ def test_clarification_cardinals_reuse_ha_number_spellings(language, text):
     assert read_choice_number(text, language, 5) == 2
 
 
+@pytest.mark.parametrize('language,text,spelled', [
+    ('en', 'set it to forty', True), ('fr', 'Mets la lampe à quarante', True), ('zh-CN', '把灯调到五十', True),
+    ('pt', 'Coloque a lâmpada em cinquenta', True), ('tr', 'Lambayı elli yap', True),
+    ('en', 'turn on a lamp', False), ('en', 'turn on one lamp', False), ('de', 'Schalte eine Lampe ein', False),
+    ('fr', 'Allume une lampe', False), ('es', 'Enciende una luz', False), ('sv', 'Tänd en lampa', False),
+    ('nl', 'Zet een lamp aan', False), ('zh-CN', '打开一下灯', False), ('en', 'set it to 40', False),
+    ('xx', 'set it to forty', False),
+])
+def test_a_spelled_number_other_than_one_is_found_in_its_language(language, text, spelled):
+    from custom_components.phoenix_mcp.routing.numeric_evidence import has_spelled_number
+    assert has_spelled_number(text, language) is spelled
+
+
 @pytest.mark.parametrize('text', ['two and three', '-2', '0', '6', 'second', '2.5', 'pick 2', '٢'])
 def test_clarification_requires_a_whole_bounded_cardinal(text):
     from custom_components.phoenix_mcp.routing.numeric_evidence import read_choice_number

@@ -779,6 +779,9 @@ _NOTES_BLOCK_END = re.compile(r"</(?:p|div|ul|ol|table)\s*>", re.IGNORECASE)
 
 def _notes_link(match: re.Match[str]) -> str:
     label = " ".join(_NOTES_TAG.sub("", match[2]).split()).replace("[", "(").replace("]", ")")
+    # The address is checked as the panel will read it, after the entities are decoded below.
+    if web_link(html.unescape(match[1]), schemes=("https", "http")) is None:
+        return label
     return f"[{label}]({match[1]})" if label else match[1]
 
 

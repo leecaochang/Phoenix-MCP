@@ -6,10 +6,14 @@ leaves it checked, a release that could not be read leaves it unverified (never 
 within the installed month is bug fixes. Older months are found through their changelog page. OSV
 advisories for custom integrations' packages are merged with their aliases and ranked, and Home
 Assistant's own requirements are left out. The section is off until an administrator turns it on.
+A hostile or broken answer is read in bounded time and kept in bounded size, a version that does
+not compare with another ends nothing, and packages past the cap count as not checked.
 """
 
 from __future__ import annotations
 
+import json
+import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -321,3 +325,72 @@ async def test_a_malicious_package_is_its_own_finding_with_removal_advice(hass: 
     # Shown first though six critical advisories would fill the list; no version fixes malware that ran.
     assert bad.evidence["advisories"][0] == "MAL-2025-6794: Malicious code" and "fixed_in" not in bad.evidence
     assert (found["requests"].problem, found["requests"].manual) == ("package_vulnerable", "update_custom_integration")
+
+
+def test_a_release_post_of_unclosed_blocks_is_read_quickly():
+    post = '<a name="backward-incompatible-changes"></a>' + '<details class="details-block-item">' * 6_000 + '<a name="all-changes"></a>'
+    started = time.perf_counter()
+    assert outside.breaking_changes(post) == []
+    assert time.perf_counter() - started < 1.0
+
+
+def test_what_is_kept_of_a_release_post_is_bounded():
+    long_title = "<b>" + "x" * 5_000 + "</b>"
+    changes = outside.breaking_changes(_post(*[_block(long_title, "hue")] * (outside.MAX_CHANGES + 5)))
+    assert len(changes) == outside.MAX_CHANGES
+    assert len(changes[0]["title"]) <= 160 and changes[0]["domains"] == ["hue"]
+
+
+def test_many_advisories_merge_quickly_and_are_bounded():
+    started = time.perf_counter()
+    found = outside.advisories([{"id": f"X-{index}" + "y" * 500} for index in range(12_000)])
+    assert time.perf_counter() - started < 1.0
+    assert len(found) == outside.MAX_ADVISORY_RECORDS and max(len(item["id"]) for item in found) <= 64
+
+
+def test_an_osv_answer_of_an_unknown_shape_is_unanswered():
+    with pytest.raises(outside.OutsideError):
+        outside._osv_answer(json.dumps({"vulns": [{"id": "X", "aliases": 5}]}).encode())
+
+
+async def test_a_prerelease_fixed_version_does_not_hide_a_malicious_package(hass: HomeAssistant, monkeypatch):
+    answers = {
+        "badpkg": {"vulns": [{"id": "MAL-2026-1", "summary": "malware"}]},
+        "oddpkg": {"vulns": [{"id": "GHSA-a", "affected": [{"ranges": [{"events": [{"fixed": "1.0"}]}]}]},
+                             {"id": "GHSA-b", "affected": [{"ranges": [{"events": [{"fixed": "1.0rc1"}]}]}]},
+                             {"id": "GHSA-c", "affected": [{"ranges": [{"events": [{"fixed": "not a version"}]}]}]}]},
+    }
+
+    async def fetch(_hass, _url, *, max_bytes, body=None):
+        return json.dumps(answers[body["package"]["name"]]).encode()
+
+    monkeypatch.setattr(outside, "async_get_custom_components", AsyncMock(return_value={
+        "evil": SimpleNamespace(name="Evil", requirements=["badpkg"]),
+        "odd": SimpleNamespace(name="Odd", requirements=["oddpkg"])}))
+    monkeypatch.setattr(outside, "_installed_packages", lambda _requirements: [
+        outside.Package("badpkg", "1.0", ["Evil"]), outside.Package("oddpkg", "0.9", ["Odd"])])
+    monkeypatch.setattr(outside, "fetch", fetch)
+    ctx = SimpleNamespace(hass=hass, cover=lambda name: Coverage(), excluded_integration=lambda domain: False)
+    found = {f.object_id: f for f in await outside.vulnerable_packages(ctx)}
+    assert found["badpkg"].problem == "package_malicious"
+    assert found["oddpkg"].evidence["fixed_in"] == "1.0"
+
+
+async def test_packages_past_the_cap_count_as_not_checked(hass: HomeAssistant, monkeypatch):
+    asked: list[str] = []
+
+    async def osv(_hass, package):
+        asked.append(package.name)
+        return []
+
+    extra = 7
+    monkeypatch.setattr(outside, "async_get_custom_components", AsyncMock(return_value={}))
+    monkeypatch.setattr(outside, "_installed_packages", lambda _requirements: [
+        outside.Package(f"pkg{index:03}", "1.0", ["Many"]) for index in range(outside.MAX_PACKAGES + extra)])
+    monkeypatch.setattr(outside, "_osv", osv)
+    covers: dict[str, Coverage] = {}
+    ctx = SimpleNamespace(hass=hass, cover=lambda name: covers.setdefault(name, Coverage()),
+                          excluded_integration=lambda domain: False)
+    assert await outside.vulnerable_packages(ctx) == []
+    assert len(asked) == outside.MAX_PACKAGES
+    assert (covers["outside"].checked, covers["outside"].not_checked) == (outside.MAX_PACKAGES, extra)

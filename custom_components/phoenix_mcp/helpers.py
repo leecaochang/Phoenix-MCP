@@ -180,10 +180,25 @@ def fire_rate_limit_events(hass: HomeAssistant, data: PhoenixData, access_key: A
                     "message": notification_text(
                         hass, "rate_limit.message", access_key=access_key.name),
                     "title": notification_text(hass, "rate_limit.title"),
-                    "notification_id": f"phoenix_mcp_rate_limit_{access_key.id}",
+                    "notification_id": _rate_limit_notification_id(access_key.id),
                 },
             )
         )
+
+
+def _rate_limit_notification_id(access_key_id: str) -> str:
+    return f"phoenix_mcp_rate_limit_{access_key_id}"
+
+
+def dismiss_rate_limit_notification(hass: HomeAssistant, access_key_id: str) -> None:
+    """Take down a key's rate-limit notice once the key or the entry is gone; a failure is logged."""
+    # Local: set up during bootstrap, before any integration.
+    from homeassistant.components import persistent_notification
+
+    try:
+        persistent_notification.async_dismiss(hass, _rate_limit_notification_id(access_key_id))
+    except Exception:
+        _LOGGER.warning("Could not dismiss the rate-limit notice of access key %s", access_key_id, exc_info=True)
 
 
 # Until setup loads the saved key (content_hash_key.py), a key of this process only.

@@ -4,7 +4,8 @@ Everything goes through Home Assistant's own Matter WebSocket commands; refreshi
 node and re-interviewing it are the only calls that make devices answer again, and their tools gate them. The projections keep what an
 agent needs to judge a device and the mesh: network type, Thread role, availability, link strength,
 which routers others depend on, and which ecosystems share a device. Fabric and node ids, IP and MAC
-addresses, Thread addresses and anything a pairing needs never leave this module. Devices outside a
+addresses, Thread addresses, host names, the Wi-Fi network's name and anything a pairing needs never
+leave this module. Devices outside a
 key's scope are left out of the map without saying how many there are, as for Zigbee.
 """
 
@@ -88,7 +89,7 @@ async def _command(hass: HomeAssistant, command: str, payload: dict[str, Any], t
         raise MatterReadError(str(exc)) from exc
     except WsCommandNotDispatchedError as exc:
         if command == "matter/network_topology":
-            # Absent before Home Assistant 2026.11.
+            # Absent before Home Assistant 2026.9.
             raise TopologyUnsupported(str(exc)) from exc
         raise MatterReadError(str(exc)) from exc
     except WsDispatchError as exc:
@@ -182,6 +183,11 @@ def _device_id(node: Mapping[str, Any]) -> str:
     return value if isinstance(value, str) else ""
 
 
+def _value(value: Any) -> Any:
+    """A client enum as its value; anything else as it is."""
+    return value.value if isinstance(value, Enum) else value
+
+
 def _when(value: Any) -> str | None:
     if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
         return datetime.fromtimestamp(value, UTC).isoformat()
@@ -194,11 +200,12 @@ def _label(node: Mapping[str, Any], names: Mapping[str, str]) -> dict[str, Any] 
     if kind == "matter":
         device_id = _device_id(node)
         return {"device_id": device_id, "name": names[device_id]} if device_id in names else None
+    # A border router's host name and the Wi-Fi network's name are LAN identity, never shown.
     if kind == "border_router":
         name = " ".join(str(part) for part in (node.get("vendor_name"), node.get("model_name")) if part)
-        return {"border_router": name or node.get("host_name") or "Thread border router"}
+        return {"border_router": name or "Thread border router"}
     if kind == "wifi_ap":
-        return {"wifi_access_point": node.get("ssid") or "Wi-Fi access point"}
+        return {"wifi_access_point": "Wi-Fi access point"}
     return None
 
 
@@ -262,7 +269,8 @@ def project_network(topology: Mapping[str, Any], names: Mapping[str, str]) -> di
         devices, partial = devices[:MAX_NODES], True
     if len(weak) > MAX_LINKS:
         weak, partial = weak[:MAX_LINKS], True
-    networks = sorted({str(name) for node in nodes.values() if (name := node.get("network_name"))})
+    networks = sorted({str(name) for node in nodes.values()
+                       if _value(node.get("network_type")) == "thread" and (name := node.get("network_name"))})
     return {"protocol": "matter", "thread_networks": networks, "border_routers": borders, "devices": devices,
             "weak_links": weak, "routers_others_depend_on": depended, "map_taken": _when(topology.get("collected_at")),
             "partial": partial}
@@ -293,7 +301,10 @@ def project_device(diagnostics: Mapping[str, Any], topology: Mapping[str, Any] |
     for key in ("network_type", "node_type", "network_name", "available"):
         if (value := diagnostics.get(key)) is not None:
             # In process the result still holds the client's enums; over the wire they are their values.
-            result[key] = value.value if isinstance(value, Enum) else value
+            result[key] = _value(value)
+    if result.get("network_type") != "thread":
+        # A Wi-Fi device's network name is the household's Wi-Fi name.
+        result.pop("network_name", None)
     result["ecosystems"] = _ecosystems(diagnostics)
     if topology is None:
         return result

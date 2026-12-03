@@ -30,6 +30,7 @@ from custom_components.phoenix_mcp.health import geo, manager as manager_module,
 from custom_components.phoenix_mcp.health.findings import Finding
 from custom_components.phoenix_mcp.health.fixes import HEALTH_FINDING_ARG
 from custom_components.phoenix_mcp.health.manager import HealthGrantError, HealthManager
+from custom_components.phoenix_mcp.health.scan import SectionCheck
 from custom_components.phoenix_mcp.health.scope import FixBinding, HealthScope
 from custom_components.phoenix_mcp.health.store import HealthStore
 from custom_components.phoenix_mcp.llm import accounts as llm_accounts
@@ -131,7 +132,8 @@ async def test_the_manager_starts_nothing_while_it_is_on(hass, health, admin):
         with pytest.raises(HealthGrantError) as refused:
             await call
         assert refused.value.key == "serviceDisabled"
-    assert await manager.async_check("hf_a") is None and await manager.async_check_many(["hf_a"]) == {}
+    assert (await manager.async_check("hf_a", admin.id) is None
+            and await manager.async_check_many(["hf_a"], admin.id) == {})
     assert manager.scan_task is None and "status" not in health.health_store.last_scan["findings"][0]
 
 
@@ -155,13 +157,13 @@ async def test_a_check_under_way_when_it_is_turned_on_marks_nothing_fixed(hass, 
 
     async def check(*_args):
         await _kill(health)
-        return set()
+        return SectionCheck(frozenset(), True)
 
     with patch.object(manager_module, "check_section", check):
         if batch:
-            assert await health.health.async_check_many(["hf_a"]) == {}
+            assert await health.health.async_check_many(["hf_a"], admin.id) == {}
         else:
-            assert await health.health.async_check("hf_a") is None
+            assert await health.health.async_check("hf_a", admin.id) is None
     assert "status" not in health.health_store.last_scan["findings"][0]
 
 

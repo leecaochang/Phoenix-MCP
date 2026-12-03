@@ -8,12 +8,14 @@ the last checkup, and integrations added lately. Exposure covers trusted network
 ranges, webhooks open to the internet, plain HTTP outside and no uptime monitor; Secrets finds
 credentials written into YAML by key name without ever showing them; Phoenix covers idle keys and
 OAuth sign-ins, pass-through keys that never expire, and MESA switched off. Security findings are never judged by the
-reviewing model and reach a cloud model only with people and addresses masked.
+reviewing model and reach a cloud model only with people, addresses and the names people chose
+masked, and only with evidence known to carry none of them.
 """
 
 from __future__ import annotations
 
 from datetime import timedelta, timezone
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -25,7 +27,7 @@ from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 import pytest
 
-from custom_components.phoenix_mcp.health import security
+from custom_components.phoenix_mcp.health import security, security_fix
 from custom_components.phoenix_mcp.health.agent import run_get_finding
 from custom_components.phoenix_mcp.health.context import Coverage
 from custom_components.phoenix_mcp.health.store import SECURITY_SECTIONS, HealthSettings, HealthStore
@@ -64,6 +66,14 @@ def _ctx(hass: HomeAssistant, store: HealthStore | None = None):
                            cover=lambda name: covers.setdefault(name, Coverage()), covers=covers, shared={})
 
 
+async def _stored(check, hass: HomeAssistant, store: HealthStore) -> list:
+    """Run one section as a scan whose record is stored: what it saw is recorded, as the manager does."""
+    ctx = _ctx(hass, store)
+    found = await check(ctx)
+    security.record_seen(store, ctx.shared.get(security.SEEN_KEY), ctx.now)
+    return found
+
+
 def _page(*messages: str, count: int = 1):
     return SimpleNamespace(entries=[{"occurrences": count, "latest_occurred": "2026-11-23T08:00:00+00:00",
                                      "messages": list(messages)}])
@@ -94,9 +104,28 @@ async def test_failed_sign_ins_and_bans_switched_off(hass: HomeAssistant, monkey
 
 
 async def test_bans_on_or_an_unreadable_setting_report_nothing(hass: HomeAssistant, quiet, monkeypatch):
-    assert not [f for f in await security.signin(_ctx(hass)) if f.problem == "signin_bans_off"]
+    """Bans on report nothing; settings Home Assistant cannot give (before 2026.9) count as not checked."""
+    ctx = _ctx(hass)
+    assert not [f for f in await security.signin(ctx) if f.problem == "signin_bans_off"]
+    assert ctx.covers.get("signin", Coverage()).not_checked == 0
+    from custom_components.phoenix_mcp.ws_dispatch import WsCommandNotDispatchedError
+
+    monkeypatch.setattr(security, "async_ws_command", AsyncMock(side_effect=WsCommandNotDispatchedError("http/config")))
+    ctx = _ctx(hass)
+    assert not [f for f in await security.signin(ctx) if f.problem == "signin_bans_off"]
+    assert ctx.covers["signin"].not_checked == 1
+
+
+async def test_proxies_count_as_not_checked_when_the_settings_cannot_be_read(hass: HomeAssistant, tmp_path, monkeypatch):
+    hass.config.config_dir = str(tmp_path)
     monkeypatch.setattr(security, "async_ws_command", AsyncMock(side_effect=security.WsDispatchError("gone")))
-    assert not [f for f in await security.signin(_ctx(hass)) if f.problem == "signin_bans_off"]
+    ctx = _scan_ctx(hass)
+    assert not [f for f in await security.exposure(ctx) if f.problem == "exposure_wide_proxies"]
+    assert ctx.covers["exposure"].not_checked >= 1
+    monkeypatch.setattr(security, "async_ws_command", _http(use_x_forwarded_for=False))
+    ctx = _scan_ctx(hass)
+    await security.exposure(ctx)
+    assert ctx.covers.get("exposure", Coverage()).not_checked == 0
 
 
 async def test_administrators_without_a_second_factor_and_many_administrators(hass: HomeAssistant, quiet):
@@ -116,20 +145,67 @@ async def test_a_new_public_sign_in_place_is_reported_after_the_first_checkup_le
     user = await _user(hass, "Ann")
     await _session(hass, user, OUTSIDE)
     await _session(hass, user, HOME)
-    first = await security.signin(_ctx(hass, store))
+    first = await _stored(security.signin, hass, store)
     assert not [f for f in first if f.problem == "signin_new_place"]
     assert set(store.signin_places[user.id]) == {OUTSIDE}
     await _session(hass, user, "81.2.69.192")
-    second = [f for f in await security.signin(_ctx(hass, store)) if f.problem == "signin_new_place"]
+    second = [f for f in await _stored(security.signin, hass, store) if f.problem == "signin_new_place"]
     assert [(f.name, f.evidence["address"]) for f in second] == [("Ann", "81.2.69.192")]
-    assert not [f for f in await security.signin(_ctx(hass, store)) if f.problem == "signin_new_place"]
+    assert not [f for f in await _stored(security.signin, hass, store) if f.problem == "signin_new_place"]
     # Someone who only ever signed in at home is reported the first time they sign in from outside.
     homebody = await _user(hass, "Bob")
     await _session(hass, homebody, HOME)
-    assert not [f for f in await security.signin(_ctx(hass, store)) if f.problem == "signin_new_place"]
+    assert not [f for f in await _stored(security.signin, hass, store) if f.problem == "signin_new_place"]
     await _session(hass, homebody, OUTSIDE)
-    away = [f for f in await security.signin(_ctx(hass, store)) if f.problem == "signin_new_place"]
+    away = [f for f in await _stored(security.signin, hass, store) if f.problem == "signin_new_place"]
     assert [(f.name, f.evidence["address"]) for f in away] == [("Bob", OUTSIDE)]
+
+
+async def test_a_new_place_or_administrator_stays_new_until_a_scan_reporting_it_is_stored(hass: HomeAssistant, quiet):
+    """Detection records nothing itself: a scan that fails before it is stored, or a re-check, leaves
+    the remembered places and users as they were, so the next scan still reports the change."""
+    store = HealthStore()
+    user = await _user(hass, "Ann")
+    await _session(hass, user, OUTSIDE)
+    await _stored(security.signin, hass, store)
+    await _session(hass, user, "81.2.69.192")
+    for _ in range(2):  # a scan that is never stored, then another pass
+        again = [f for f in await security.signin(_ctx(hass, store)) if f.problem == "signin_new_place"]
+        assert [f.evidence["address"] for f in again] == ["81.2.69.192"]
+    assert set(store.signin_places[user.id]) == {OUTSIDE}
+
+    await _user(hass, "Owner", admin=True)
+    bob = await _user(hass, "Bob")
+    await _stored(security.access, hass, store)
+    admin_group = await hass.auth.async_get_group(GROUP_ID_ADMIN)
+    await hass.auth.async_update_user(bob, group_ids=[admin_group.id])
+    for _ in range(2):
+        found = [f.problem for f in await security.access(_ctx(hass, store)) if f.name == "Bob"]
+        assert found == ["user_new_admin"]
+    assert store.security_users[bob.id]["admin"] is False
+
+
+async def test_a_failed_sign_in_counts_only_the_address_home_assistant_wrote(hass: HomeAssistant, quiet, monkeypatch):
+    """The ban log line goes on with the visitor's URL and browser name, which can repeat the words."""
+    monkeypatch.setattr(security, "collect_log_entries", lambda *_a, **_k: _page(
+        f"Login attempt or request with invalid authentication from {HOME} ({HOME}). Requested URL: '/auth/token'. "
+        "(Mozilla invalid authentication from decoy (8.8.8.8) invalid authentication from x (1.1.1.1))"))
+    failed = next(f for f in await security.signin(_ctx(hass)) if f.problem == "signin_failed")
+    assert failed.evidence["addresses"] == [HOME] and failed.severity == "low"
+
+
+async def test_the_places_of_a_removed_or_deactivated_user_are_forgotten(hass: HomeAssistant, quiet):
+    store = HealthStore()
+    await _user(hass, "Owner", admin=True)
+    ann, bob = await _user(hass, "Ann"), await _user(hass, "Bob")
+    await _session(hass, ann, OUTSIDE)
+    await _session(hass, bob, "81.2.69.192")
+    await _stored(security.signin, hass, store)
+    assert {user_id for user_id, places in store.signin_places.items() if places} == {ann.id, bob.id}
+    await hass.auth.async_update_user(ann, is_active=False)
+    await hass.auth.async_remove_user(bob)
+    await _stored(security.signin, hass, store)
+    assert ann.id not in store.signin_places and bob.id not in store.signin_places
 
 
 # Core records each use of a long-lived token from 2026.12; before, only when it is made.
@@ -173,11 +249,11 @@ async def test_users_and_administrators_added_since_the_last_checkup(hass: HomeA
     store = HealthStore()
     await _user(hass, "Owner", admin=True)  # the first user Home Assistant makes is its owner
     ann = await _user(hass, "Ann")
-    assert not [f for f in await security.access(_ctx(hass, store)) if f.problem.startswith("user_")]
+    assert not [f for f in await _stored(security.access, hass, store) if f.problem.startswith("user_")]
     await _user(hass, "Guest", admin=True)
     admin_group = await hass.auth.async_get_group(GROUP_ID_ADMIN)
     await hass.auth.async_update_user(ann, group_ids=[admin_group.id])
-    by = {(f.problem, f.name): f for f in await security.access(_ctx(hass, store)) if f.problem.startswith("user_")}
+    by = {(f.problem, f.name): f for f in await _stored(security.access, hass, store) if f.problem.startswith("user_")}
     assert set(by) == {("user_added", "Guest"), ("user_new_admin", "Ann")}
     assert by[("user_added", "Guest")].severity == "high" and by[("user_added", "Guest")].params == {"admin": True}
 
@@ -232,8 +308,54 @@ def test_people_and_addresses_are_masked_with_one_label_per_value():
                "evidence": {"addresses": [OUTSIDE, HOME, OUTSIDE], "users": ["Ann", "Bob"], "client": "app"}}
     out = security.masked(finding)
     assert out["name"] == "user A" and out["object_id"] == "user"
+    # The client a session signed in with is the page's origin, the outside address: it stays home.
     assert out["evidence"] == {"addresses": ["public address 1", "local address", "public address 1"],
-                               "users": ["user A", "user B"], "client": "app"}
+                               "users": ["user A", "user B"]}
+
+
+def test_a_session_signed_in_from_the_outside_address_never_shows_it():
+    """Home Assistant names a browser session's client by the origin of the page that signed in."""
+    finding = {"object_kind": "user", "name": "Ann", "object_id": f"uid:{OUTSIDE}", "problem": "signin_new_place",
+               "evidence": {"address": OUTSIDE, "client": "https://home.example.org/", "last_used": "2026-12-01"}}
+    out = security.masked(finding)
+    assert out["evidence"] == {"address": "public address 1", "last_used": "2026-12-01"}
+    assert "home.example.org" not in str(out) and "Ann" not in str(out)
+
+
+def test_names_of_screens_mqtt_entries_and_new_integrations_read_as_labels():
+    screens = {"object_kind": "user", "name": "Ann Wall Tablet", "object_id": "uid", "problem": "signin_screen_admin",
+               "evidence": {"screens": ["Ann Wall Tablet", "Ann's iPad Kiosk", "Ann Wall Tablet"]}}
+    assert security.masked(screens)["evidence"] == {"screens": ["screen 1", "screen 2", "screen 1"]}
+    mqtt = {"object_kind": "user", "name": "Ann", "object_id": "uid", "evidence": {"entry": "Ann's broker"}}
+    assert security.masked(mqtt)["evidence"] == {"entry": "entry 1"}
+    added = {"object_kind": "system", "name": "Home Assistant", "object_id": "integrations_added",
+             "evidence": {"integrations": [{"name": "Ann's iPhone", "domain": "mobile_app", "custom": False,
+                                            "added": "2026-12-01"}]}}
+    assert security.masked(added)["evidence"] == {"integrations": [
+        {"name": "entry 1", "domain": "mobile_app", "custom": False, "added": "2026-12-01"}]}
+
+
+def test_evidence_not_known_to_be_plain_stays_out_of_a_cloud_models_copy():
+    finding = {"object_kind": "system", "name": "Home Assistant",
+               "evidence": {"new_field": "Ann's laptop", "created": "2026-12-01", "version": "1.2"}}
+    assert security.masked(finding)["evidence"] == {"created": "2026-12-01", "version": "1.2"}
+
+
+def test_remote_frontend_code_keeps_its_address():
+    """The outside address of the home is masked; the server frontend code loads from is someone else's."""
+    finding = {"object_kind": "frontend_code", "name": "cdn.example.com/card.js",
+               "evidence": {"url": "https://cdn.example.com/card.js", "host": "cdn.example.com"}}
+    assert security.masked(finding)["evidence"] == finding["evidence"]
+
+
+async def test_an_approved_repair_names_the_target_not_the_name_a_person_chose(hass: HomeAssistant):
+    admin = await _user(hass, "Admin", admin=True)
+    token = await _long_lived(hass, admin, "Ann's laptop", idle_days=200)
+    result, outcome, _ = await security_fix.execute_security_fix(
+        {"action": "delete_token", "target": token.id}, SimpleNamespace(created_by="a"), hass, SimpleNamespace())
+    assert outcome == "allowed"
+    # get_approval_status returns this text to the agent, which read the token as "token 1".
+    assert json.loads(result["content"][0]["text"]) == {"deleted_token": token.id}
 
 
 async def test_the_agent_reads_a_security_finding_masked_unless_its_model_runs_at_home():

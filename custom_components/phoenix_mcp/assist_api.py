@@ -22,7 +22,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import llm as _llm
 
 from .agent_turn import (
-    _current_dispatch_access_key, _parse_pending, dispatch_tool_result, _flatten_text,
+    _current_dispatch_access_key, _parse_pending, dispatch_tool_result, _flatten_text, UNTRUSTED_TOOL_DATA,
 )
 from .assist_gemini import gemini_schema, unwrap_json_fields
 from .assist_schema import legacy_schema
@@ -272,14 +272,15 @@ class PhoenixAssistTool(_llm.Tool):
         """Run one tool call end-to-end through Phoenix MCP's scoped dispatch path."""
 
         async with household_scope(hass, getattr(llm_context, "context", None)):
-            data = hass.data[DOMAIN]
+            # Home Assistant keeps a conversation's tools across turns, so Phoenix may have unloaded since.
+            data = hass.data.get(DOMAIN)
             # Re-resolve the bound access key per call: it may have been revoked,
             # expired, narrowed, or the kill switch flipped since the conversation
             # started. _current_dispatch_access_key also zeroes confirm_inline_wait so a
             # voice turn never blocks on an approval; the gate returns pending and
             # the result is reported as queued below.
-            access_key = _current_dispatch_access_key(data, self._access_key_id)
-            if access_key is None:
+            access_key = None if data is None else _current_dispatch_access_key(data, self._access_key_id)
+            if data is None or access_key is None:
                 return _tool_result(
                     {"error": "This Phoenix MCP access key is no longer available."}, error=True
                 )
@@ -421,7 +422,7 @@ class PhoenixAssistAPI(_llm.API):
 
             with speaking_for(getattr(llm_context, "device_id", None)):
                 instructions = _build_instructions(access_key, data, _base_url(self.hass), self.hass)
-            api_prompt = instructions + "\n\n" + _ASSIST_ADDENDUM
+            api_prompt = instructions + "\n\n" + _ASSIST_ADDENDUM + UNTRUSTED_TOOL_DATA
             return _llm.APIInstance(
                 api=self,
                 api_prompt=api_prompt,

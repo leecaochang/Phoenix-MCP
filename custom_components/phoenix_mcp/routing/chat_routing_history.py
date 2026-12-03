@@ -82,6 +82,12 @@ class ChatRoutingHistory:
         while len(self._subjects) > CHAT_ROUTING_HISTORY_LIMIT:
             self._subjects.popitem(last=False)
 
+    def clear(self) -> None:
+        """Forget every digest and subject, and the key they were made with."""
+        self._key = secrets.token_bytes(32)
+        self._entries.clear()
+        self._subjects.clear()
+
     def subject(self, messages: list[dict], binding: Any) -> dict | None:
         """Exact completed transcript and authority only; current eligibility is rechecked by the caller."""
         digest = self._digest(messages, binding)

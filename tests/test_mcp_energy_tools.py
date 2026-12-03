@@ -206,21 +206,52 @@ async def test_out_of_scope_entities_are_redacted_and_not_rolled_up(hass: HomeAs
 
 
 async def test_external_statistic_is_not_reported_as_an_entity(hass: HomeAssistant) -> None:
-    """An external statistic id ("domain:name") is not an entity and never resolves.
-
-    It must pass through untouched rather than being redacted as an unreachable
-    entity, which would make every externally-fed Energy dashboard look denied.
-    """
+    """An external statistic id ("domain:name") is not an entity: a key that reads its
+    integration sees it as written, and it is never listed as a referenced entity."""
     prefs = {
         "energy_sources": [{"type": "gas", "stat_energy_from": "my_integration:gas_total"}],
         "device_consumption": [],
     }
     with patch(_WS, AsyncMock(return_value=prefs)):
-        content, _, _ = await _call(hass, _access_key())
+        content, _, _ = await _call(hass, _access_key(pass_through=True))
 
     body = _json(content)
     assert body["energy_sources"][0]["stat_energy_from"] == "my_integration:gas_total"
     assert body["referenced_entities"] == []
+
+
+async def test_an_external_statistic_the_key_cannot_read_is_never_named(hass: HomeAssistant) -> None:
+    """It reads as get_statistics reads it: by the integration that feeds it."""
+    prefs = {
+        "energy_sources": [{"type": "grid", "stat_energy_from": "utility:grid_import", "stat_cost": "utility:cost"}],
+        "device_consumption": [],
+    }
+    report = {"energy_sources": [[{"type": "statistics_not_defined", "affected_entities": []}]],
+              "device_consumption": [], "device_consumption_water": []}
+    ws, _ = _bus(prefs, validate=report)
+    with patch(_WS, ws):
+        content, outcome, _ = await _call(hass, _access_key())
+    assert outcome == "allowed"
+    body = _json(content)
+    assert "utility:" not in json.dumps(body), body
+    assert body["energy_sources"][0]["stat_energy_from"] == REDACTION_SENTINEL
+
+
+async def test_an_issue_label_never_names_an_entity_the_key_cannot_read(hass: HomeAssistant) -> None:
+    hass.states.async_set("sensor.washer_energy", "1.0")
+    hass.states.async_set("switch.secret_plug", "on")
+    prefs = {"energy_sources": [],
+             "device_consumption": [{"stat_consumption": "sensor.washer_energy", "name": "Washer on switch.secret_plug"}],
+             "device_consumption_water": []}
+    report = {"energy_sources": [], "device_consumption": [[{"type": "entity_unexpected_unit_energy",
+                                                             "affected_entities": []}]],
+              "device_consumption_water": []}
+    ws, _ = _bus(prefs, validate=report)
+    with patch(_WS, ws):
+        content, outcome, _ = await _call(hass, _access_key())
+    assert outcome == "allowed"
+    assert "switch.secret_plug" not in _text(content)
+    assert _json(content)["issues"][0]["label"] == "Washer on <redacted-entity>"
 
 
 async def test_dispatch_failure_is_invalid_request_not_denied(hass: HomeAssistant) -> None:

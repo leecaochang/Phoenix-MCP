@@ -178,6 +178,7 @@ TEMPLATE_FAILURE_MESSAGES = MappingProxyType({
     "security": "Template runtime error: access blocked by the template sandbox.",
     "runtime": "Template runtime error. Check the expression and its inputs.",
     "output": "Template output exceeded its size limit. Reduce the rendered output.",
+    "surrogate": "Template output contains a lone surrogate character, which cannot be returned. Remove it from the rendered text.",
     "memory": "Template rendering exhausted its memory budget. Reduce the template workload.",
     "recursion": "Template rendering exceeded its recursion limit. Reduce nested or recursive calls.",
     "worker": "Template worker failed. Check Phoenix diagnostics.",

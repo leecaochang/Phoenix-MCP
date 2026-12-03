@@ -277,7 +277,7 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 {{label:caps.cap_yaml_edit.label}} lets an agent read your YAML files, apart from any file with secret in its name, the esphome folder, and hidden files. File names can be in any language, but Phoenix refuses one with control characters or hidden marks that change the text direction.
 
-Values under names that suggest a secret show as `<redacted>`, and so do comments that mention one. So does a password in a command, such as curl's `-u` or an `Authorization` header. A password under an ordinary name is visible.
+Values under names that suggest a secret, and comments that mention one, show as `<redacted>`. Phoenix also masks alarm panel codes and the starting value of a text field in password mode. In a command, it masks a password, for example after curl's `-u` or in an `Authorization` header. A password under an ordinary name is visible.
 
 The tree doesn't apply to YAML files, so the agent sees every entity a file names, even ones the key can't read.
 
@@ -289,7 +289,7 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## ESPHome {#esphome}
 
-Agents read and search ESPHome device configuration. Phoenix masks passwords, keys, every request header value, credentials in web addresses, and comments that mention them. With the ESPHome Device Builder app, agents can also validate, compile, read device logs, analyze memory, and check connections. Without the app, agents can only read and search.
+Agents read and search ESPHome device configuration. Phoenix masks passwords, keys, alarm panel codes, every request header value, credentials in web addresses, and comments that mention them. With the ESPHome Device Builder app, agents can also validate, compile, read device logs, analyze memory, and check connections.
 
 If a value in secrets.yaml has eight or more characters, Phoenix masks it wherever it appears, even in a web address or comment. It masks a shorter one only when it's the value of a password or key.
 

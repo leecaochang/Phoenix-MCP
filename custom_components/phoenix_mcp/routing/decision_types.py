@@ -8,13 +8,17 @@ from .routing_tables import (
 )
 
 
+def bounded_threshold(value: object) -> float:
+    """A stored decision bar as a float, or the default for anything unset, non-numeric or out of bounds."""
+    if (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and DECISION_THRESHOLD_MIN <= value <= DECISION_THRESHOLD_MAX):
+        return float(value)
+    return DECISION_MIN_CHOICE_PROBABILITY
+
+
 def choice_threshold(answer: dict) -> float:
     """The bar an answer must reach: its account's, within bounds, else the default."""
-    bar = answer.get("min_probability")
-    if (isinstance(bar, (int, float)) and not isinstance(bar, bool)
-            and DECISION_THRESHOLD_MIN <= bar <= DECISION_THRESHOLD_MAX):
-        return float(bar)
-    return DECISION_MIN_CHOICE_PROBABILITY
+    return bounded_threshold(answer.get("min_probability"))
 
 
 class DecisionError(ValueError):

@@ -175,19 +175,21 @@ async def execute_security_fix(arguments: dict, access_key: AccessKeyRecord, has
     subject, refusal = await _current(action, target, hass, data)
     if refusal is not None:
         return _tool_error(refusal), "denied", HEALTH_SECURITY_FIX_TOOL
+    # The agent gets the result back and may run on a cloud model, which read these names as labels:
+    # a key, sign-in or token is named here by the target the finding gave it.
     if action == "revoke_key":
         name = await async_revoke_access_key(hass, data, target, revoked_by=access_key.created_by)
         if name is None:
             return _tool_error("This access key is gone."), "denied", HEALTH_SECURITY_FIX_TOOL
-        done: dict[str, Any] = {"revoked_access_key": name}
+        done: dict[str, Any] = {"revoked_access_key": target}
     elif action == "revoke_oauth":
         grant, key = subject
         await data.oauth_grants.async_remove(grant.id)
         await async_cancel_sign_in_approvals(hass, data, key.id, REASON_OAUTH_SIGN_IN_REMOVED, sign_in_id=grant.id)
-        done = {"removed_sign_in": grant.client_name or "?"}
+        done = {"removed_sign_in": target}
     elif action == "delete_token":
         hass.auth.async_remove_refresh_token(subject)
-        done = {"deleted_token": subject.client_name or "?"}
+        done = {"deleted_token": target}
     elif action == "app_protect":
         # Local: the Supervisor client library matters only where the Supervisor runs.
         from aiohasupervisor.models import AddonsSecurityOptions

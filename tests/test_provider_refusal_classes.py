@@ -14,15 +14,18 @@ import pytest
 from custom_components.phoenix_mcp.llm import base as llm_base
 from custom_components.phoenix_mcp.llm import provider_openai
 from custom_components.phoenix_mcp.llm.accounts import ProviderConfig
+from custom_components.phoenix_mcp.llm.provider_claude import ClaudeProvider
 from custom_components.phoenix_mcp.model_selection import best_model, rank_models
 
 
 class _Content:
     def __init__(self, data: bytes) -> None:
         self._data = data
+        self.chunks_read = 0
 
     async def iter_chunked(self, _n: int):
         for i in range(0, len(self._data), 8):
+            self.chunks_read += 1
             yield self._data[i:i + 8]
 
 
@@ -97,6 +100,18 @@ def test_a_gemini_403_names_the_project_not_the_key():
     assert _failure("chatgpt", 403, {"message": "x"})["code"] == "auth"
 
 
+@pytest.mark.asyncio
+async def test_gemini_setup_reads_only_the_start_of_a_400_body():
+    error = '{"error": {"code": 400, "message": "API key not valid.", "status": "INVALID_ARGUMENT"}}'
+    huge = _FakeResp(400, body=(error + " " * (8 * 1024 * 1024)).encode())
+    huge.text = None  # an unbounded read of the whole body fails the test
+    provider = provider_openai.OpenAICompatProvider(ProviderConfig(
+        kind="gemini", model="m", base_url="https://g", api_key="k"))
+    ok, reason = await provider.validate(_FakeSession(huge))
+    assert ok is False and reason.key == "providerKeyRejected"
+    assert huge.content.chunks_read * 8 <= 2 * llm_base.AGENT_CHAT_PROVIDER_ERROR_BYTES
+
+
 def test_a_groq_413_over_the_minute_limit_names_the_plan():
     # Groq's answer when one request is larger than the account's tokens-per-minute limit.
     error = {"message": "Request too large for model `openai/gpt-oss-120b` on tokens per minute (TPM): "
@@ -122,6 +137,27 @@ def test_an_error_inside_a_stream_is_classified_by_its_code(error, expected):
     with pytest.raises(llm_base._ProviderResponseError) as raised:
         llm_base._provider_object(json.dumps({"error": error}))
     assert (raised.value.code, raised.value.retryable) == expected
+
+
+@pytest.mark.parametrize(("stop_reason", "code"), [
+    ("refusal", "provider_blocked"),
+    ("content_filter", "provider_blocked"),
+    ("model_context_window_exceeded", "provider_context_limit"),
+])
+@pytest.mark.asyncio
+async def test_a_later_claude_stop_reason_cannot_clear_an_earlier_failure(stop_reason, code):
+    frames = [
+        {"type": "message_start", "message": {"usage": {}}},
+        {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
+        {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "blocked text"}},
+        {"type": "content_block_stop", "index": 0},
+        {"type": "message_delta", "delta": {"stop_reason": stop_reason}},
+        {"type": "message_delta", "delta": {"stop_reason": "end_turn"}},
+        {"type": "message_stop"},
+    ]
+    provider = ClaudeProvider(ProviderConfig(kind="claude", model="m", base_url="https://h", api_key="k"))
+    events = await _collect(provider._parse(_FakeResp(200, _sse(*("data: " + json.dumps(f) for f in frames)))))
+    assert events[-1]["type"] == llm_base.EV_ERROR and events[-1]["code"] == code
 
 
 @pytest.mark.asyncio

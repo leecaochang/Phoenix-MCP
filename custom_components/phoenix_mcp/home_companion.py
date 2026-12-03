@@ -31,6 +31,10 @@ from .tools.native import validate_native_control_args
 
 _LOGGER = logging.getLogger(__name__)
 
+# Context words of every language at once: the request's language is the caller's claim, so the
+# veto never depends on it.
+_CONTEXT_REFERENCE = re.compile("|".join(f"(?:{pattern})" for pattern in HOME_COMPANION_CONTEXT_PATTERNS.values()))
+
 
 @dataclass
 class CompanionTurn:
@@ -268,10 +272,7 @@ def ambiguous_control(access_key: Any, hass: HomeAssistant, name: str, arguments
         normalized = {word.removesuffix('s') for word in terms}
         scores.append(len(request_words & normalized))
         candidates.append((state.entity_id, normalized))
-    language = turn.language.replace('_', '-').split('-')[0].casefold()
-    # Norwegian "no" is written as Bokmal, as everywhere else in Phoenix.
-    pattern = HOME_COMPANION_CONTEXT_PATTERNS.get('nb' if language == 'no' else language)
-    if pattern and re.search(pattern, request) and not grounded:
+    if not grounded and _CONTEXT_REFERENCE.search(request):
         return True
     if words & HOME_COMPANION_GROUP_WORDS or any(p in request for p in HOME_COMPANION_GROUP_PHRASES):
         return False

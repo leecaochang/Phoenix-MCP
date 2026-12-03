@@ -1087,10 +1087,12 @@ def _added_words(words: list[str], wanted: list[str]) -> list[str] | None:
 
 
 def _replacement_pool(ctx: ScanContext) -> list[tuple[str, str, list[str]]]:
-    """Every readable live entity as (entity ID, domain, the words of its object id), read once a scan."""
+    """Every readable live entity no exclusion covers, as (entity ID, domain, the words of its object
+    id), read once a scan: a candidate travels to the review model."""
     return [(state.entity_id, state.domain, [word for word in state.object_id.split("_") if word])
             for state in ctx.hass.states.async_all()
-            if state.entity_id not in ctx.prohibited and ctx.readable(state.entity_id)]
+            if state.entity_id not in ctx.prohibited and not ctx.excluded_entity(state.entity_id)
+            and ctx.readable(state.entity_id)]
 
 
 def _replacements(pool: list[tuple[str, str, list[str]]], missing: str) -> dict[str, list[str]]:
@@ -1302,14 +1304,15 @@ async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -
     for bucket in body.get("entries", body.get("items", [])) or []:
         if not isinstance(bucket, dict):
             continue
+        integration = _integration_of(str(bucket.get("logger") or ""))
+        # An excluded integration's lines reach neither a finding nor the reviewer's home events.
+        if ctx.excluded_integration(integration):
+            continue
         if len(events) < _LOG_EVENTS:
             # When each problem happened, so a reviewer can line an outage up with it.
             messages = bucket.get("messages") or bucket.get("message") or []
             events.append({key: bucket.get(key) for key in ("logger", "level", "first_occurred", "latest_occurred", "occurrences")}
                           | {"message": _excerpt(str(messages[0] if isinstance(messages, list) and messages else messages), 200)})
-        integration = _integration_of(str(bucket.get("logger") or ""))
-        if ctx.excluded_integration(integration):
-            continue
         group = grouped.setdefault(integration, {"errors": 0, "warnings": 0, "samples": []})
         count = int(bucket.get("occurrences") or 1)
         group["errors" if str(bucket.get("level")).upper() in ("ERROR", "CRITICAL") else "warnings"] += count

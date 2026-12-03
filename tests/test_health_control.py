@@ -210,8 +210,8 @@ async def test_checking_again_keeps_a_finding_while_the_automations_still_share_
             patch.object(scan_module, "ScanContext", MagicMock()), \
             patch.object(scan_module, "control_map", AsyncMock(return_value=[_candidate()])):
         data = MagicMock()
-        assert ref in await scan_module.check_section(hass, data, MagicMock(), "control")
+        assert ref in (await scan_module.check_section(hass, data, MagicMock(), "control")).found
     with patch.object(scan_module, "prohibited_entities", AsyncMock(return_value=frozenset())), \
             patch.object(scan_module, "ScanContext", MagicMock()), \
             patch.object(scan_module, "control_map", AsyncMock(return_value=[])):
-        assert ref not in await scan_module.check_section(hass, data, MagicMock(), "control")
+        assert ref not in (await scan_module.check_section(hass, data, MagicMock(), "control")).found

@@ -452,6 +452,8 @@ async def _dispatch_streamable_batch(
         try:
             r = await _dispatch_one(item)
         except Exception:  # isolate one item's failure from the batch
+            if isinstance(item, dict) and item.get("jsonrpc") == "2.0" and "id" not in item:
+                continue  # a notification gets no reply, even when it fails
             msg_id = _sanitize_jsonrpc_id(item.get("id")) if isinstance(item, dict) else None
             responses.append(_jsonrpc_error(msg_id, -32603, "Internal error."))
             continue
@@ -623,6 +625,7 @@ async def _mcp_sse_response(
 
     task = hass.loop.create_task(dispatch)
     task.add_done_callback(_log_dispatch_task_error)
+    _hold_legacy_session(task)
     started = time.monotonic()
     writable = True
     authority_lost = False
@@ -642,10 +645,7 @@ async def _mcp_sse_response(
                     authority_lost = True
                     if cancel_on_disconnect:
                         task.cancel()
-                        try:
-                            await task
-                        except asyncio.CancelledError:
-                            pass
+                        await _await_cancelled(task)
                     # Legacy dispatch stays detached, as on a disconnect; it ends at its
                     # own next authority check and its result is never written here.
                     break
@@ -666,10 +666,7 @@ async def _mcp_sse_response(
                     # continue after the response channel disappears. The legacy
                     # 2025-03-26 transport explicitly requires the opposite behavior.
                     task.cancel()
-                    try:
-                        await task
-                    except asyncio.CancelledError:
-                        pass
+                    await _await_cancelled(task)
                     break
 
         response_msg: dict | list | None
@@ -705,11 +702,37 @@ async def _mcp_sse_response(
         # legacy dispatch detached as required by the 2025-03-26 revision.
         if cancel_on_disconnect and not task.done():
             task.cancel()
-            try:
-                await task
-            except asyncio.CancelledError:
-                pass
+            await _await_cancelled(task)
         raise
+
+
+async def _await_cancelled(task: asyncio.Task) -> None:
+    """Wait for a cancelled dispatch task to unwind, whatever it raises while doing so.
+
+    The task's own done callback logs a failure; the caller still owes its client a reply.
+    """
+    try:
+        await task
+    except (asyncio.CancelledError, Exception):
+        pass
+
+
+def _hold_legacy_session(task: asyncio.Task) -> None:
+    """Keep this request's legacy session busy until ``task`` ends.
+
+    Legacy dispatch outlives its handler on a disconnect, and a busy session is never closed
+    to make room for a new one.
+    """
+    state = _legacy_session_in_use.get()
+    if state is None:
+        return
+    state["in_use"] = state.get("in_use", 0) + 1
+
+    def release(_task: asyncio.Task) -> None:
+        state["in_use"] -= 1
+        state["last_seen"] = time.monotonic()
+
+    task.add_done_callback(release)
 
 
 def _log_dispatch_task_error(task: asyncio.Task) -> None:
@@ -961,6 +984,13 @@ def _authority_lost_response(
 ) -> web.Response:
     """Audit and answer a request whose authority ended after it was admitted."""
     _log(data, access_key, request_id=request_id, method=method, resource=resource, outcome="denied", client_ip=client_ip)
+    return _authority_lost_status(hass, data, request_id, request)
+
+
+def _authority_lost_status(
+    hass: HomeAssistant, data: PhoenixData, request_id: str, request: web.Request | None,
+) -> web.Response:
+    """The response for a request whose authority ended: 503 when Phoenix stopped, else 401."""
     if not data.ready or data.shutting_down or data.store.get_settings().kill_switch or hass.data.get(DOMAIN) is not data:
         return _error("service_unavailable", "Service unavailable.", 503, request_id)
     return unauthorized_response(request_id, bearer_challenge(hass, data, request))
@@ -1092,6 +1122,7 @@ async def _post_batch(
     batch_dispatch = _handle_streamable_batch(parsed, access_key, batch_rl, hass, data, request_id, client_ip, base_url=base_url)
     batch_task = asyncio.create_task(batch_dispatch)
     batch_task.add_done_callback(_log_dispatch_task_error)
+    _hold_legacy_session(batch_task)
     return await asyncio.shield(batch_task)
 
 
@@ -1217,6 +1248,21 @@ def _legacy_message_refusal(post: _McpPost, message: _McpMessage) -> web.Respons
     return None
 
 
+def _lost_notification_response(post: _McpPost, outcome: str) -> web.Response | None:
+    """The error status for a refused notification whose authority has ended, else None.
+
+    A notification has no reply to carry the refusal, and 202 would say it was accepted.
+    """
+    authority = request_authority.get()
+    if outcome != "denied" or authority is None:
+        return None
+    try:
+        authority.current_access_key()
+    except AuthorityChangedError:
+        return _authority_lost_status(post.hass, post.data, post.request_id, post.request)
+    return None
+
+
 async def _answer_unknown_method(post: _McpPost, message: _McpMessage, base_url: str) -> web.Response:
     """Answer a method this era does not serve; only the HTTP status is decided here."""
     hass, data, access_key = post.hass, post.data, post.access_key
@@ -1245,11 +1291,13 @@ async def _answer_unknown_method(post: _McpPost, message: _McpMessage, base_url:
         )
         response_msg = _jsonrpc_error(msg_id, -32601, "Method not found.")
     else:
-        response_msg, _m, _r, _o = await _dispatch_mcp(
+        response_msg, _m, _r, outcome = await _dispatch_mcp(
             method, msg_id, params, access_key, hass, data, client_ip,
             base_url=base_url,
             request_id=request_id,
         )
+        if is_notification and (lost := _lost_notification_response(post, outcome)) is not None:
+            return lost
     if modern:
         response_msg = _modernize_response(response_msg, method)
     if is_notification or response_msg is None:
@@ -1299,12 +1347,15 @@ async def _dispatch_post_message(
     if not modern:
         task = asyncio.create_task(inline_dispatch)
         task.add_done_callback(_log_dispatch_task_error)
-        response_msg, _log_method, _log_resource, _outcome = await asyncio.shield(task)
+        _hold_legacy_session(task)
+        response_msg, _log_method, _log_resource, outcome = await asyncio.shield(task)
     else:
-        response_msg, _log_method, _log_resource, _outcome = await inline_dispatch
+        response_msg, _log_method, _log_resource, outcome = await inline_dispatch
     if modern:
         response_msg = _modernize_response(response_msg, method)
 
+    if is_notification and (lost := _lost_notification_response(post, outcome)) is not None:
+        return lost
     if is_notification or response_msg is None:
         return web.Response(status=202, headers={"X-Phoenix-Request-ID": request_id})
 
@@ -1452,6 +1503,9 @@ class PhoenixMcpView(PhoenixView):
         rejected = _origin_rejected(hass, request, request_id)
         if rejected is not None:
             return rejected
+        if request.headers.get("MCP-Protocol-Version") == _MCP_MODERN_VERSION:
+            # The 2026-07-28 era has no sessions to end, so it serves POST alone.
+            return web.Response(status=405, headers={"Allow": "POST", "X-Phoenix-Request-ID": request_id})
 
         # Closing a session is handshake traffic: a client that opens several sessions at once
         # closes some straight away, so it counts toward the minute's limit and not the burst.
@@ -1475,7 +1529,8 @@ class PhoenixMcpView(PhoenixView):
             )
 
         session_id = request.headers.get("Mcp-Session-Id")
-        if not session_id:
+        repeated = len(request.headers.getall("Mcp-Session-Id", ())) > 1
+        if not session_id or repeated:
             _log(
                 data,
                 access_key,
@@ -1487,7 +1542,7 @@ class PhoenixMcpView(PhoenixView):
             )
             return _error(
                 "invalid_request",
-                "Mcp-Session-Id header is required.",
+                "Mcp-Session-Id header is repeated." if repeated else "Mcp-Session-Id header is required.",
                 400,
                 request_id,
             )
@@ -1634,6 +1689,10 @@ class PhoenixMcpContextView(PhoenixView):
                 "service_unavailable", "Service unavailable.", 503, request_id
             )
         client_ip = _get_client_ip(request)
+
+        rejected = _origin_rejected(hass, request, request_id)
+        if rejected is not None:
+            return rejected
 
         result = await _async_get_authenticated_access_key(
             hass, request, data, request_id, "/api/phoenix-mcp/context"

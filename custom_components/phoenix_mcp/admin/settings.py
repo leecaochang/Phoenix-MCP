@@ -987,6 +987,7 @@ class PhoenixAdminWipeView(PhoenixView):
                         data.access_key_counters.clear()
                         data.stale_tools_advised.clear()
                         data.command_routing.clarifications.clear()
+                        data.command_routing.chat_history.clear()
                         await data.decision_budget.async_wipe()
                         await data.routing_statistics.async_wipe()
                         await data.audit.async_wipe()

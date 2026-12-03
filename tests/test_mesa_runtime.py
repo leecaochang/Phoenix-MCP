@@ -390,6 +390,34 @@ async def test_trigger_validator_flags_none_entity_behind_device_trigger(
 
 
 @pytest.mark.asyncio
+async def test_trigger_validator_reports_a_target_it_could_not_expand(hass: HomeAssistant):
+    """A registry failure while expanding a device target marks the automation uninspectable.
+
+    An empty expansion would read as an automation touching nothing and hide the protected
+    entities its target covers; the informational callers keep their empty answer.
+    """
+    device, _on_device, _second, _area, _floor, _label = _registry_env(hass)
+    runtime = await async_setup_mesa(hass, "advisory")
+    with open(hass.config.path("automations.yaml"), "w", encoding="utf-8") as fh:
+        fh.write(
+            "- id: a_dev\n"
+            "  trigger: []\n"
+            "  action:\n"
+            "    - action: light.turn_on\n"
+            f"      target: {{device_id: {device.id}}}\n"
+        )
+
+    with patch(
+        "homeassistant.helpers.entity_registry.async_entries_for_device",
+        side_effect=RuntimeError("registry unavailable"),
+    ):
+        await async_refresh_trigger_issues(hass, runtime)
+        assert build_expand_target(hass)("device_id", device.id) == []
+
+    assert [(issue.automation_id, issue.severity) for issue in runtime.trigger_issues] == [("a_dev", "error")]
+
+
+@pytest.mark.asyncio
 async def test_refresh_orphans_covers_entity_area_integration(hass: HomeAssistant):
     """refresh_orphans flags entity, area, and integration profiles whose target is
     gone.
@@ -475,21 +503,48 @@ def test_build_caller_context_maps_access_key():
 async def test_solar_elevation_callback_wired_and_matches_astral(hass: HomeAssistant):
     """The enforcer's temporal evaluator gets a working get_solar_elevation.
 
-    The value is oracle-checked against HA's own astral Location so the test
-    holds for any test-harness lat/long, not a hardcoded expectation.
+    The value is oracle-checked against an astral Location built from Home Assistant's
+    configuration, so the test holds for any test-harness lat/long, not a hardcoded expectation.
     """
     from datetime import datetime, timezone
 
-    from homeassistant.helpers import sun as sun_mod
+    from astral import LocationInfo
+    from astral.location import Location
 
     runtime = await async_setup_mesa(hass, "advisory")
     callback = runtime.enforcer.temporal.get_solar_elevation
     assert callback is not None
 
+    config = hass.config
+    location = Location(LocationInfo("", "", str(config.time_zone), config.latitude, config.longitude))
     at = datetime(2026, 6, 21, 12, 0, tzinfo=timezone.utc)
-    got = callback(at)
-    location, elevation = sun_mod.get_astral_location(hass)
-    assert got == pytest.approx(float(location.solar_elevation(at, elevation)))
+    assert callback(at) == pytest.approx(float(location.solar_elevation(at, config.elevation)))
+    naive = datetime(2026, 6, 21, 9, 30)
+    assert callback(naive) == pytest.approx(float(location.solar_elevation(naive, config.elevation)))
+
+
+@pytest.mark.asyncio
+async def test_solar_elevation_uses_no_core_function_marked_for_removal(
+    hass: HomeAssistant, caplog, monkeypatch,
+):
+    """The elevation needs no deprecated Core helper: nothing is logged, and it survives the helper's removal.
+
+    Core deprecated helpers.sun.get_astral_location for removal in 2027.7; deleting it here is that release.
+    """
+    import logging
+    from datetime import datetime, timezone
+
+    from homeassistant.helpers import sun as sun_mod
+
+    from custom_components.phoenix_mcp.mesa import _build_get_solar_elevation
+
+    at = datetime(2026, 6, 21, 12, 0, tzinfo=timezone.utc)
+    caplog.set_level(logging.WARNING)
+    assert _build_get_solar_elevation(hass)(at) is not None
+    assert "deprecated" not in caplog.text.lower()
+
+    monkeypatch.delattr(sun_mod, "get_astral_location", raising=False)
+    assert _build_get_solar_elevation(hass)(at) is not None
 
 
 @pytest.mark.asyncio
@@ -502,7 +557,7 @@ async def test_solar_elevation_callback_fails_closed(hass: HomeAssistant, monkey
     def _boom(_hass):
         raise RuntimeError("no location")
 
-    monkeypatch.setattr("custom_components.phoenix_mcp.mesa.sun_mod.get_astral_location", _boom)
+    monkeypatch.setattr("custom_components.phoenix_mcp.mesa.sun_mod.get_astral_observer", _boom)
     callback = _build_get_solar_elevation(hass)
     assert callback(datetime(2026, 6, 21, 12, 0, tzinfo=timezone.utc)) is None
 

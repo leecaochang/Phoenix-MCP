@@ -88,7 +88,7 @@ mode: queued
 
 Phoenix 可以显示 Home Assistant 通知，自动化也可以消除它们：
 
-- [{{label:settings.notifyRateLimitLabel}}](guide:window.settingsLogs#notify-rate-limit)使用 ID `phoenix_mcp_rate_limit_` 后跟密钥的 ID。
+- [{{label:settings.notifyRateLimitLabel}}](guide:window.settingsLogs#notify-rate-limit)使用 ID `phoenix_mcp_rate_limit_` 后跟密钥的 ID。密钥被吊销或过期时 Phoenix 会消除它。
 - [{{label:settings.notifyApprovalLabel}}](guide:window.settingsLogs#notify-approval)使用 ID `phoenix_mcp_approval_` 后跟审批的 ID。请求解决后 Phoenix 会消除它。
 
 ## Phoenix 把数据保存在哪里 {#storage}

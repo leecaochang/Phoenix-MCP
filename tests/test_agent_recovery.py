@@ -59,6 +59,31 @@ async def test_failed_finish_keeps_barrier_in_memory_and_on_disk():
 
 
 @pytest.mark.asyncio
+async def test_a_review_cancelled_mid_save_leaves_memory_matching_disk():
+    """A cancelled caller still finishes the write, so memory keeps the review it saved."""
+    disk = Disk()
+    recovery = AgentRecovery(disk)
+    await recovery.begin("access_key", "call_service", "request")
+    recovery.interrupted("request")
+    write = disk.async_save
+    entered = asyncio.Event()
+
+    async def slow_write(value):
+        entered.set()
+        await asyncio.sleep(0.05)
+        await write(value)
+
+    disk.async_save = slow_write
+    task = asyncio.create_task(recovery.reviewed("request"))
+    await entered.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert "request" not in disk.saved["records"]
+    assert recovery.records("access_key") == []
+
+
+@pytest.mark.asyncio
 async def test_concurrent_claims_admit_one_dispatch():
     recovery = AgentRecovery()
     claims = await asyncio.gather(

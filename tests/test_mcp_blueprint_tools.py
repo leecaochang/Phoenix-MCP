@@ -812,3 +812,67 @@ action:
                                       _access_key(), hass)
     assert outcome == "invalid_request" and "could not be rendered" in _text(missing)
     assert "Missing input" in _text(missing) and "unknown_error" not in _text(missing)
+
+
+async def _real_blueprint_env(hass: HomeAssistant, tmp_path) -> tuple[AccessKeyRecord, PhoenixData]:
+    """Home Assistant's own blueprint component, a real recovery journal and a key that may write."""
+    from homeassistant.auth.const import GROUP_ID_ADMIN
+    from homeassistant.setup import async_setup_component
+    from custom_components.phoenix_mcp.access_key_store import AccessKeyStore
+    from custom_components.phoenix_mcp.audit import AuditLog
+    from custom_components.phoenix_mcp.config_recovery import ConfigurationRecovery
+    from custom_components.phoenix_mcp.rate_limiter import RateLimiter
+    from custom_components.phoenix_mcp.recovery_storage import RecoveryStorage
+
+    hass.config.config_dir = str(tmp_path)
+    await hass.auth.async_create_user("Admin", group_ids=[GROUP_ID_ADMIN])
+    assert await async_setup_component(hass, "blueprint", {})
+    assert await async_setup_component(hass, "automation", {})
+    store = await AccessKeyStore.async_create(hass)
+    record, _ = await store.async_create_access_key(name="bp", created_by="admin")
+    record = await store.async_patch_access_key(
+        record.id, cap_blueprint_write="allow", cap_automation_write="allow")
+    recovery = ConfigurationRecovery(RecoveryStorage(hass), hass=hass)
+    await recovery.async_load()
+    return record, PhoenixData(store=store, rate_limiter=RateLimiter(), audit=AuditLog(maxlen=100),
+                               config_recovery=recovery, versions=VersionStore(), hass=hass)
+
+
+@pytest.mark.parametrize("path", ["author/new.yml", "author/new.YAML"])
+async def test_a_blueprint_path_home_assistant_would_rename_is_refused_before_saving(hass, tmp_path, path):
+    """Home Assistant's save adds .yaml to any other name, so the write would land as a second file."""
+    record, data = await _real_blueprint_env(hass, tmp_path)
+    content, outcome, _ = await blueprint_tools._execute_create_blueprint(
+        {"domain": "automation", "path": path, "content": VALID}, record, hass, data)
+    assert outcome == "invalid_request" and "only under a path ending in .yaml" in _text(content), content
+    assert not (tmp_path / "blueprints" / "automation" / "author").exists()
+    saved, outcome, _ = await blueprint_tools._execute_create_blueprint(
+        {"domain": "automation", "path": "author/new", "content": VALID}, record, hass, data)
+    assert outcome == "allowed", saved
+    assert [p.name for p in (tmp_path / "blueprints" / "automation" / "author").iterdir()] == ["new.yaml"]
+
+
+async def test_editing_a_yml_blueprint_leaves_no_second_file(hass, tmp_path):
+    record, data = await _real_blueprint_env(hass, tmp_path)
+    existing = _write_existing(tmp_path, rel="author/existing.yml")
+    content, outcome, _ = await blueprint_tools._execute_edit_blueprint(
+        {"domain": "automation", "path": "author/existing.yml", "content": VALID.replace("Test Blueprint", "Edited")},
+        record, hass, data)
+    assert outcome == "invalid_request" and "rename its file to .yaml" in _text(content), content
+    assert sorted(os.listdir(os.path.dirname(existing))) == ["existing.yml"]
+    assert "Test Blueprint" in open(existing, encoding="utf-8").read()
+
+
+async def test_a_yml_blueprint_snapshot_is_not_restored_under_a_second_name(hass, bp_env):
+    from custom_components.phoenix_mcp.tools import recovery
+    _write_existing(bp_env, rel="author/existing.yml")
+    record = {"id": "r1", "before": {"schema": 1, "domain": "automation", "path": "author/existing.yml",
+                                     "exists": True, "content": VALID.replace("Test Blueprint", "Old")}}
+    with _patch_ws() as dispatch:
+        preview, outcome, _ = await recovery._tool_restore_blueprint_configuration(
+            {}, record, "before", _access_key(), hass, MagicMock(), "", None)
+        assert outcome == "invalid_request" and "only under a path ending in .yaml" in _text(preview)
+        applied, outcome, _ = await recovery._execute_restore_blueprint_configuration(
+            {}, record, "before", record["before"], _access_key(), hass, _data()[0])
+        assert outcome == "invalid_request" and "only under a path ending in .yaml" in _text(applied)
+    dispatch.assert_not_awaited()

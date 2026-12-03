@@ -51,6 +51,7 @@ REMOVED_LIST_URL = f"https://{REMOVED_LIST_HOST}/hacs/default/master/removed"
 REMOVED_LIST_MAX_BYTES = 1_000_000
 _GITHUB_REPOSITORY = re.compile(r"^https://(?:www\.)?github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)", re.IGNORECASE)
 _DESCRIPTION_SHOWN = 1500
+_REMOVED_TEXT_SHOWN = 300
 
 
 def notice_kind(issue: ir.IssueEntry) -> str | None:
@@ -243,13 +244,13 @@ async def removed_integrations(ctx: ScanContext) -> list[Finding]:
         entry = next((removed[name] for name in sorted(repositories) if name in removed), None)
         if entry is None:
             continue
-        link = entry.get("link")
         findings.append(Finding(
             OUTSIDE, "integration_on_removed_list", "high" if entry.get("removal_type") == "critical" else "medium",
             "integration", domain, str(integration.manifest.get("name") or domain),
             evidence={key: value for key, value in (
-                ("version", integration.manifest.get("version")), ("repository", str(entry["repository"])),
-                ("reason", str(entry.get("reason") or "")[:300]),
-                ("removal_record", link if isinstance(link, str) and link.startswith("https://") else None)) if value},
+                ("version", integration.manifest.get("version")),
+                ("repository", str(entry["repository"])[:_REMOVED_TEXT_SHOWN]),
+                ("reason", str(entry.get("reason") or "")[:_REMOVED_TEXT_SHOWN]),
+                ("removal_record", web_link(entry.get("link")))) if value},
             manual="remove_custom_integration"))
     return findings

@@ -121,9 +121,10 @@ class ToolLoader:
         return loader if loader.deferred and (loader.capacity is None or loader.capacity >= 1) else None
 
     def restore(self, messages: list[dict]) -> None:
-        """Load again what earlier turns of this conversation loaded or called, oldest first.
+        """Load again what earlier turns of this conversation loaded or called.
 
         A loaded tool stays available for the conversation, so a follow-up needs no second load.
+        Under a cap the most recently loaded or called tools are the ones kept.
         """
         names: list[str] = []
         for name, arguments in history_tool_calls(messages):
@@ -134,7 +135,9 @@ class ToolLoader:
                     names += self.groups.get(group, [])
             elif name in self.deferred:
                 names.append(name)
-        for name in dict.fromkeys(n for n in names if n in self.deferred):
+        # Each name takes the place of its last mention, so the oldest are the first to go.
+        for name in reversed(list(dict.fromkeys(n for n in reversed(names) if n in self.deferred))):
+            self._loaded.pop(name, None)
             if self.capacity is not None and len(self._loaded) >= self.capacity:
                 self._loaded.popitem(last=False)
             self._loaded[name] = None
@@ -214,12 +217,16 @@ class ToolLoader:
         body: dict[str, Any] = {}
         requested = list(dict.fromkeys(names or []))
         refused_groups = []
+        # Room is shared by everything this call loads, so a group is judged after the names
+        # and groups before it.
+        room = self._room() - sum(1 for n in requested if n in self.deferred and n not in self._loaded)
         for group in groups:
             members = [name for name in self.groups[group] if name not in self._loaded and name not in requested]
-            if self.capacity is not None and len(members) > self._room():
+            if self.capacity is not None and len(members) > room:
                 refused_groups.append(group)
             else:
                 requested += members
+                room -= len(members)
         if refused_groups:
             body["groups_not_loaded"] = refused_groups
             body["note"] = ("These groups have more tools than fit now. Load only the names you need.")

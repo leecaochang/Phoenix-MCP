@@ -46,15 +46,22 @@ def _resolve_fs_path(hass: HomeAssistant, path: Any) -> str | None:
     """Resolve a path to a realpath strictly inside an allowed config dir, or None.
 
     realpath collapses '..' before the containment check, so traversal out of the
-    allowlist is refused (returns None).
+    allowlist is refused (returns None). An allowed dir that is itself a link may lead
+    outside the config dir, but never back into it beyond the allowed dirs.
     """
     if _usable_path_arg(path) is None:
         return None
     config_dir = os.path.realpath(hass.config.config_dir)
     candidate = os.path.realpath(os.path.join(config_dir, path))
+
+    def within(base: str) -> bool:
+        return candidate == base or candidate.startswith(base + os.sep)
+
+    # A top-level link such as www -> .storage would otherwise open the whole store.
+    if within(config_dir) and not any(within(os.path.join(config_dir, allowed)) for allowed in FILESYSTEM_ALLOWED_DIRS):
+        return None
     for allowed in FILESYSTEM_ALLOWED_DIRS:
-        base = os.path.realpath(os.path.join(config_dir, allowed))
-        if candidate == base or candidate.startswith(base + os.sep):
+        if within(os.path.realpath(os.path.join(config_dir, allowed))):
             return candidate
     return None
 

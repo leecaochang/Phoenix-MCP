@@ -19,7 +19,7 @@ from .approvals import (
     fire_approval_resolved_event,
 )
 from .data import PhoenixData
-from .helpers import cancel_expiry_timer
+from .helpers import cancel_expiry_timer, dismiss_rate_limit_notification
 from .mesa import release_access_key_leases
 from .oauth_flow import async_end_sign_ins
 from .voice_agent import async_remove_assist_pipeline
@@ -97,6 +97,7 @@ async def async_revoke_access_key(
 
     data.rate_limiter.destroy(access_key_id)
     data.rate_limit_notified.pop(access_key_id, None)
+    dismiss_rate_limit_notification(hass, access_key_id)
     data.access_key_counters.pop(access_key_id, None)
     data.stale_tools_advised.pop(access_key_id, None)
     await async_end_sign_ins(data, access_key_id)

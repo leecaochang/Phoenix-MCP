@@ -79,6 +79,12 @@ def _admin_only(method: Callable, *, ready_required: bool) -> Callable:
             # to the stored policy, so the operator is told the change did not land.
             _LOGGER.error("Admin %s %s could not save MESA profiles rid=%s", request.method, request.path, request_id)
             return _err("service_unavailable", "The MESA change could not be saved.", 503, request_id, key="mesaSaveFailed")
+        except KeyError:
+            # The entry unloaded while the handler awaited: answer as a request arriving after it.
+            if DOMAIN in self.hass.data:
+                raise
+            return _err("service_unavailable", "Phoenix MCP setup is not complete.", 503, request_id,
+                        key="setupIncomplete")
     return wrapper
 
 

@@ -10,8 +10,12 @@ automatic mode and vanished ids; an explicit choice the provider lists is never 
 
 from __future__ import annotations
 
+import ipaddress
 import re
 from collections.abc import Mapping, Sequence
+from urllib.parse import urlsplit
+
+from .provider_constants import AGENT_CHAT_LOCAL_SERVER_KINDS
 
 # Preference order of model tiers per provider kind, best first. Each entry is a
 # regular expression searched in the lower-cased id. A model that matches no entry
@@ -78,6 +82,22 @@ _SIZE_TOKEN_RE = re.compile(r"^\d+(?:\.\d+)?[bkmt]$")
 def ollama_cloud_model(model_id: str) -> bool:
     """Whether an Ollama model name carries the cloud tag (``gpt-oss:120b-cloud``, ``glm-4.6:cloud``)."""
     return _OLLAMA_CLOUD_TAG_RE.search(model_id.lower()) is not None
+
+
+def model_runs_at_home(kind: str, model: str, base_url: str | None = None, remote: bool = False) -> bool:
+    """Whether a model runs on a server in the home: a local server kind, no cloud tag on the
+    model, not one the server reported as running elsewhere (``remote``), and no public IP
+    address as the server's host. A host name is taken at its word."""
+    if kind not in AGENT_CHAT_LOCAL_SERVER_KINDS or remote or ollama_cloud_model(model):
+        return False
+    try:
+        host = urlsplit(base_url).hostname if base_url else None
+    except ValueError:
+        return False
+    try:
+        return host is None or not ipaddress.ip_address(host).is_global
+    except ValueError:
+        return True
 
 
 def family_key(model_id: str) -> str:

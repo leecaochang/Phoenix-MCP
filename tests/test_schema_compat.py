@@ -69,3 +69,16 @@ def test_template_selectors_refuse_future_authority_on_both_engines(monkeypatch,
     options = {"options": {field: value}} if nested else {field: value}
     with pytest.raises(HelperScopeError, match="future authority"):
         validate_template_selectors(options, "button")
+
+
+def test_form_section_is_recognised_by_its_home_assistant_class_only(engine):
+    """A Core section around a schema is a section; a nested schema alone or a lookalike class is not."""
+    from homeassistant.data_entry_flow import section
+
+    from custom_components.phoenix_mcp.tool_common import is_form_section
+
+    lookalike = type("section", (), {"schema": engine.Schema({})})
+    lookalike.__module__ = "homeassistant.data_entry_flow"
+    assert is_form_section(section(engine.Schema({engine.Optional("timeout"): int})))
+    assert not is_form_section(engine.Schema({}))
+    assert not is_form_section(lookalike())
