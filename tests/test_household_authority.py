@@ -475,7 +475,7 @@ async def test_ai_task_intersects_the_key_with_the_requesting_user(hass, hass_re
 
     seen = []
 
-    async def generate(*_args):
+    async def generate(*_args, **_kwargs):
         seen.append(household_authority.get().user)
         return "ok"
 

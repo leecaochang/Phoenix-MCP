@@ -1029,7 +1029,8 @@
       "outcomePendingApprovalHelp": "等待您的核准。",
       "outcomeRateLimitedHelp": "存取金鑰傳送的請求過多。",
       "outcomeCancelledHelp": "應用程式在請求完成前已中斷連線。未對您的家庭執行任何操作。",
-      "outcomeUnknownHelp": "應用程式在完成前已中斷連線或失去權限。變更可能已執行。"
+      "outcomeUnknownHelp": "應用程式在完成前已中斷連線或失去權限。變更可能已執行。",
+      "viewConversation": "檢視對話"
     },
     "caps": {
       "cap_automation_write": {
@@ -2894,7 +2895,11 @@
         "error": "已回報問題",
         "notice": "提示",
         "continue_required": "已暫停，等待繼續",
-        "assistant_text": "助理說明"
+        "assistant_text": "助理說明",
+        "pictures_sent": "已向提供者傳送圖片",
+        "revised_prompt": "已改寫提示詞",
+        "picture_saved": "Home Assistant 已儲存圖片",
+        "pictures_refused": "已拒絕傳送圖片"
       },
       "outcome": {
         "completed": "已完成",
@@ -3028,7 +3033,12 @@
         "interrupted": "記錄在結束前停止，例如因重新啟動。",
         "unknown": "某個操作可能已執行，但 Phoenix 無法確認。請檢查 Home Assistant。",
         "running": "仍在進行中。"
-      }
+      },
+      "pictureOpen": "開啟 {name}",
+      "pictureAlt": "生成的圖片 {name}",
+      "pictureRemoved": "{name} 已不在 Home Assistant 的媒體中。",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "媒體"
     },
     "attention": {
       "actionTitle": "核對先前的操作",
@@ -3470,7 +3480,10 @@
       "mesaVerdict": "顯示 MESA 允許、暫緩或阻止此請求的原因。",
       "menuTextOnly": "工具列按鈕僅顯示名稱，不顯示圖示。",
       "settingsAiImageDisable": "關閉影像生成後，它也將不再是 Home Assistant 影像生成任務的預設實體。",
-      "settingsAiImageReplaceDefault": "Home Assistant 的影像生成任務只有一個預設實體，因此此設定會取代目前的預設實體。"
+      "settingsAiImageReplaceDefault": "Home Assistant 的影像生成任務只有一個預設實體，因此此設定會取代目前的預設實體。",
+      "viewConversation": "在日誌詳細資料中顯示此請求所屬的對話。",
+      "pictureLink": "此連結會在新分頁中開啟圖片 {name}。",
+      "pictureFolderLink": "此連結會在 Home Assistant 的媒體面板中開啟資料夾 {folder}。"
     },
     "guide": {
       "title": "指南",

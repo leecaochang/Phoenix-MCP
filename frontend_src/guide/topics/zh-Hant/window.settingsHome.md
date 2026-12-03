@@ -127,13 +127,17 @@ Phoenix 得知[模型](guide:#ai-task-model)能辨識影像後，任務就可以
 
 圖片中的文字，例如對著攝影機舉起的標牌，可能會左右模型。Phoenix 會告訴模型把這些文字當作資訊，而不是指令。任務仍可在其存取金鑰範圍內行動，因此請在該金鑰上把重要的操作設為 {{label:caps.modeConfirm}}。
 
+[稽核日誌](guide:topic.logRecords#audit-entries)會記下任務傳送給提供者的每個攝影機或影像，但不保存圖片本身。
+
 ## {{label:settings.aiImageCard}} {#ai-image}
 
 為 Home Assistant 提供一個名為 Phoenix MCP Image Generation 的實體，自動化和腳本用它製作圖片。Home Assistant 把它列在**影像生成任務**下，並把每張圖片儲存在它的媒體中。
 
 任務會把你的指示傳送給帳戶的影像模型，並取回一張圖片。它不使用任何工具，因此模型無法讀取或變更你家中的任何內容。任務也可以傳送來源圖片。與[{{label:settings.aiTaskCard}}](guide:#ai-task-pictures)相同，它們必須是存取金鑰可以讀取的攝影機或影像實體。
 
-發起任務的人需要對該實體有控制權限，即使任務未指定實體。每個任務都會寫入[稽核日誌](guide:topic.logRecords#audit-entries)，其指示會寫入[對話記錄](guide:topic.logRecords#conversation-sources)。
+發起任務的人需要對 Image Generation 實體有控制權限，即使任務未指定實體。Phoenix 會把每個任務記入[稽核日誌](guide:topic.logRecords#audit-entries)，並把其指示連同已儲存圖片的連結記入[{{label:conversations.title}}](guide:topic.logRecords#conversation-sources)。
+
+Home Assistant 會把每張圖片儲存在其媒體的 **AI generated images** 下，直到你刪除它。若要刪除圖片，請執行 Home Assistant 的 `ai_task.clear_images` 動作。設定 `days` 後，它會保留最近這麼多天的圖片。
 
 ### {{label:settings.aiImageEnableLabel}} {#ai-image-enable}
 

@@ -642,7 +642,8 @@
       "outcomePendingApprovalHelp": "承認を待っています。",
       "outcomeRateLimitedHelp": "アクセスキーが送信したリクエストが多すぎます。",
       "outcomeCancelledHelp": "リクエストの完了前にアプリが切断しました。家には何も届いていません。",
-      "outcomeUnknownHelp": "完了前にアプリが切断したか、権限を失いました。変更は実行された可能性があります。"
+      "outcomeUnknownHelp": "完了前にアプリが切断したか、権限を失いました。変更は実行された可能性があります。",
+      "viewConversation": "会話を表示"
     },
     "inject": {
       "profileSet": "{key} に MESA プロファイルが設定されています。クリックして編集",
@@ -2888,7 +2889,11 @@
         "error": "問題が報告されました",
         "notice": "お知らせ",
         "continue_required": "続行を待機中",
-        "assistant_text": "アシスタントの説明"
+        "assistant_text": "アシスタントの説明",
+        "pictures_sent": "プロバイダーに画像を送信しました",
+        "revised_prompt": "プロンプトを書き換えました",
+        "picture_saved": "Home Assistant が画像を保存しました",
+        "pictures_refused": "画像の送信を拒否しました"
       },
       "outcome": {
         "completed": "完了",
@@ -3022,7 +3027,12 @@
         "interrupted": "再起動時などに、会話の終了前に記録が止まりました。",
         "unknown": "アクションが実行された可能性がありますが、Phoenix は確認できませんでした。Home Assistant を確認してください。",
         "running": "まだ実行中です。"
-      }
+      },
+      "pictureOpen": "{name} を開く",
+      "pictureAlt": "生成された画像 {name}",
+      "pictureRemoved": "{name} は Home Assistant のメディアにもうありません。",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "メディア"
     },
     "attention": {
       "actionTitle": "以前の操作を確認",
@@ -3464,7 +3474,10 @@
       "mesaVerdict": "MESA がこのリクエストを許可、保留、またはブロックする理由を表示します。",
       "menuTextOnly": "ツールバーのボタンをアイコンなしで名前のみ表示します。",
       "settingsAiImageDisable": "画像生成をオフにすると、Home Assistant の画像生成タスクの既定としての設定も解除されます。",
-      "settingsAiImageReplaceDefault": "Home Assistant の画像生成タスクの既定は一つだけのため、現在の既定が置き換えられます。"
+      "settingsAiImageReplaceDefault": "Home Assistant の画像生成タスクの既定は一つだけのため、現在の既定が置き換えられます。",
+      "viewConversation": "このリクエストが属する会話をログの詳細に表示します。",
+      "pictureLink": "画像 {name} を新しいタブで開くリンクです。",
+      "pictureFolderLink": "Home Assistant のメディアパネルでフォルダー {folder} を開くリンクです。"
     },
     "guide": {
       "title": "ガイド",

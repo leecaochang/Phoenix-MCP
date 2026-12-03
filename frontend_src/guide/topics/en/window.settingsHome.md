@@ -129,13 +129,17 @@ Each picture must be a camera or image entity the access key can read, with {{la
 
 Text in a picture, such as a sign held up to a camera, might steer the model. Phoenix tells the model to treat that text as information, not as instructions. The task can still act within its access key, so set the actions that matter to {{label:caps.modeConfirm}} on that key.
 
+The [audit log](guide:topic.logRecords#audit-entries) names each camera or image a task sends to the provider. It doesn't hold the picture.
+
 ## {{label:settings.aiImageCard}} {#ai-image}
 
 Gives Home Assistant an entity named Phoenix MCP Image Generation, which automations and scripts use to make pictures. Home Assistant lists it under **Image generation tasks** and saves each picture in its media.
 
 The task sends your instructions to the account's image model and gets one picture back. It uses no tools, so the model can't read or change anything in your home. A task can also send source pictures. As with [{{label:settings.aiTaskCard}}](guide:#ai-task-pictures), they must be camera or image entities the access key can read.
 
-A person who starts the task needs control of the entity, even when the task names no entity. Each task goes in the [audit log](guide:topic.logRecords#audit-entries), and its instructions in the [Conversation Log](guide:topic.logRecords#conversation-sources).
+Whoever starts a task needs control of the Image Generation entity, even if the task doesn't name one. Phoenix records each task in the [audit log](guide:topic.logRecords#audit-entries), and its instructions in the [{{label:conversations.title}}](guide:topic.logRecords#conversation-sources) with a link to the saved picture.
+
+Home Assistant keeps every picture in its media, under **AI generated images**, until you delete it. To delete pictures, run Home Assistant's `ai_task.clear_images` action. With `days`, it keeps the pictures from that many recent days.
 
 ### {{label:settings.aiImageEnableLabel}} {#ai-image-enable}
 

@@ -1,11 +1,13 @@
 ---
-{ "id": "window.logDetails", "title": "{{label:workspace.logDetails}}", "parent": "workspace.logs", "order": 3, "keywords": ["條目", "記錄", "負載", "逐字稿"], "sectionKeywords": { "step": ["上一個", "下一個"], "audit-entry": ["負載", "請求 ID", "參數"], "conversation": ["輪次", "複製", "原始資料", "技術詳細資料", "工具結果"] } }
+{ "id": "window.logDetails", "title": "{{label:workspace.logDetails}}", "parent": "workspace.logs", "order": 3, "keywords": ["條目", "記錄", "負載", "逐字稿"], "sectionKeywords": { "step": ["上一個", "下一個", "檢視對話", "請求 ID"], "audit-entry": ["負載", "請求 ID", "參數"], "conversation": ["輪次", "複製", "原始資料", "技術詳細資料", "工具結果"] } }
 ---
 你在[{{label:shell.tabAudit}}](guide:window.auditLog)或[{{label:conversations.title}}](guide:window.conversationLog)中選擇的記錄，完整顯示。
 
 ## 在記錄間切換 {#step}
 
 **{{label:workspace.previousRecord}}** 和 **{{label:workspace.nextRecord}}** 會依日誌目前顯示的順序移動。它們也會到達之後才出現的條目，並在你重新排序日誌時跟隨新的順序。
+
+當稽核條目的請求屬於某個對話時，這兩個按鈕旁邊會出現 **{{label:audit.viewConversation}}**。選擇它即可在此視窗中開啟該對話。如果[{{label:conversations.title}}](guide:window.conversationLog)已經載入該對話的列，Phoenix 也會在那裡將該列醒目標示。
 
 ## 稽核條目 {#audit-entry}
 

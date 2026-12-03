@@ -300,6 +300,7 @@ GET    /api/phoenix-mcp/admin/conversations/{entry_id}
 | `outcome` | string | 一個狀態值，例如 `completed`、`failed`、`denied`、`pending_approval`、`cancelled`、`interrupted`、`unknown` 或 `running`。`failed` 和 `denied` 也符合結果混合的輪次。Phoenix 只使用前 64 個字元。 |
 | `since` | string | ISO 時間。沒有時區的時間按本地時間計算。 |
 | `grouped` | string | 為分組列設為 `true`。 |
+| `request_id` | string | 只傳回包含此稽核請求 ID 的對話。Phoenix 只使用前 128 個字元。 |
 
 回應包含 `entries`、`total`、`enabled`、`available`、`bytes` 和 `max_bytes`。條目最新的在前。
 

@@ -280,7 +280,7 @@ export const api = {
   getAudit: (params?: AuditQueryParams) =>
     req<AuditListResponse>("GET", `/audit${buildQuery(params)}`),
 
-  getConversations: (params: { grouped?: boolean; limit?: number; offset?: number; search?: string; source?: string; outcome?: string; since?: string } = {}) => {
+  getConversations: (params: { grouped?: boolean; limit?: number; offset?: number; search?: string; source?: string; outcome?: string; since?: string; request_id?: string } = {}) => {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== "") query.set(key, String(value));
     return req<ConversationListResponse>("GET", `/conversations?${query}`);

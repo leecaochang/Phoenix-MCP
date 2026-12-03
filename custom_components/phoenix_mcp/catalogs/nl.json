@@ -432,7 +432,8 @@
       "outcomePendingApprovalHelp": "Wacht op je goedkeuring.",
       "outcomeRateLimitedHelp": "De toegangssleutel stuurde te veel verzoeken.",
       "outcomeCancelledHelp": "De app verbrak de verbinding voordat het verzoek klaar was. Niets heeft je huis bereikt.",
-      "outcomeUnknownHelp": "De app verbrak de verbinding of verloor zijn machtiging vóór het einde. De wijziging is mogelijk uitgevoerd."
+      "outcomeUnknownHelp": "De app verbrak de verbinding of verloor zijn machtiging vóór het einde. De wijziging is mogelijk uitgevoerd.",
+      "viewConversation": "Gesprek bekijken"
     },
     "caps": {
       "cap_automation_write": {
@@ -2975,7 +2976,11 @@
         "error": "Probleem gemeld",
         "notice": "Melding",
         "continue_required": "Gepauzeerd tot voortzetting",
-        "assistant_text": "Toelichting van de assistent"
+        "assistant_text": "Toelichting van de assistent",
+        "pictures_sent": "Afbeeldingen naar de provider gestuurd",
+        "revised_prompt": "Prompt herschreven",
+        "picture_saved": "Afbeelding opgeslagen door Home Assistant",
+        "pictures_refused": "Verzenden van afbeeldingen geweigerd"
       },
       "outcome": {
         "completed": "Voltooid",
@@ -3109,7 +3114,12 @@
         "interrupted": "Het vastleggen stopte voordat het gesprek eindigde, bijvoorbeeld bij een herstart.",
         "unknown": "Een actie is mogelijk uitgevoerd, maar Phoenix kon dit niet bevestigen. Controleer Home Assistant.",
         "running": "Nog bezig."
-      }
+      },
+      "pictureOpen": "{name} openen",
+      "pictureAlt": "Gegenereerde afbeelding {name}",
+      "pictureRemoved": "{name} staat niet meer in de media van Home Assistant.",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "Media"
     },
     "attention": {
       "actionTitle": "Een eerdere actie controleren",
@@ -3551,7 +3561,10 @@
       "mesaVerdict": "Toon waarom MESA dit verzoek toestaat, vasthoudt of blokkeert.",
       "menuTextOnly": "Toon de knoppen van de werkbalk alleen met hun naam, zonder pictogrammen.",
       "settingsAiImageDisable": "Als je afbeeldingsgeneratie uitschakelt, is deze ook niet langer de standaard van Home Assistant voor taken voor afbeeldingsgeneratie.",
-      "settingsAiImageReplaceDefault": "Home Assistant heeft één standaard voor taken voor afbeeldingsgeneratie, dus deze vervangt de huidige."
+      "settingsAiImageReplaceDefault": "Home Assistant heeft één standaard voor taken voor afbeeldingsgeneratie, dus deze vervangt de huidige.",
+      "viewConversation": "Toon in Logboekdetails het gesprek waar dit verzoek bij hoort.",
+      "pictureLink": "Een link die de afbeelding {name} in een nieuw tabblad opent.",
+      "pictureFolderLink": "Een link die de map {folder} opent in het Media-paneel van Home Assistant."
     },
     "guide": {
       "title": "Gids",

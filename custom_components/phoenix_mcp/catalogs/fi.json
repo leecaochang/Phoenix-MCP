@@ -1249,7 +1249,8 @@
       "outcomePendingApprovalHelp": "Odottaa hyväksyntääsi.",
       "outcomeRateLimitedHelp": "Käyttöavain lähetti liian monta pyyntöä.",
       "outcomeCancelledHelp": "Sovellus katkaisi yhteyden ennen kuin pyyntö valmistui. Mikään ei päätynyt kotiisi.",
-      "outcomeUnknownHelp": "Sovellus katkaisi yhteyden tai menetti käyttöoikeuden ennen valmistumista. Muutos on voinut suorittua."
+      "outcomeUnknownHelp": "Sovellus katkaisi yhteyden tai menetti käyttöoikeuden ennen valmistumista. Muutos on voinut suorittua.",
+      "viewConversation": "Näytä keskustelu"
     },
     "caps": {
       "cap_automation_write": {
@@ -1577,7 +1578,11 @@
         "routing": "Valitsi käsittelyreitin",
         "tool_call": "Kutsui työkalua",
         "tool_result": "Vastaanotti työkalun tuloksen",
-        "turn_outcome": "Vuoron tulos"
+        "turn_outcome": "Vuoron tulos",
+        "pictures_sent": "Lähetti kuvat palveluntarjoajalle",
+        "revised_prompt": "Kirjoitti kehotteen uudelleen",
+        "picture_saved": "Home Assistant tallensi kuvan",
+        "pictures_refused": "Kieltäytyi lähettämästä kuvia"
       },
       "execution": "Työkalut: {outcome}",
       "executionUnknown": "Tulosta ei vahvistettu: toiminto on saatettu suorittaa. Tarkista Home Assistant ennen uudelleenyritystä.",
@@ -1740,7 +1745,12 @@
         "interrupted": "Tallennus pysähtyi ennen keskustelun loppua, esimerkiksi uudelleenkäynnistyksessä.",
         "unknown": "Toiminto on voinut suorittua, mutta Phoenix ei voinut vahvistaa sitä. Tarkista Home Assistant.",
         "running": "Yhä käynnissä."
-      }
+      },
+      "pictureOpen": "Avaa {name}",
+      "pictureAlt": "Luotu kuva {name}",
+      "pictureRemoved": "{name} ei ole enää Home Assistantin mediassa.",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "Mediaselain"
     },
     "diff": {
       "blueprint.create": "Luo {domain}-mallipohja '{rel}'",
@@ -3470,7 +3480,10 @@
       "mesaVerdict": "Näytä, miksi MESA sallii, pidättää tai estää tämän pyynnön.",
       "menuTextOnly": "Näytä työkalurivin painikkeet pelkkinä niminä ilman kuvakkeita.",
       "settingsAiImageDisable": "Kun poistat Kuvanluonnin käytöstä, se lakkaa myös olemasta Home Assistantin oletus kuvanluontitehtäville.",
-      "settingsAiImageReplaceDefault": "Home Assistantissa on yksi oletus kuvanluontitehtäville, joten tämä korvaa nykyisen."
+      "settingsAiImageReplaceDefault": "Home Assistantissa on yksi oletus kuvanluontitehtäville, joten tämä korvaa nykyisen.",
+      "viewConversation": "Näytä keskustelu, johon tämä pyyntö kuuluu, Lokin tiedoissa.",
+      "pictureLink": "Linkki, joka avaa kuvan {name} uudessa välilehdessä.",
+      "pictureFolderLink": "Linkki, joka avaa kansion {folder} Home Assistantin Mediaselain-paneelissa."
     },
     "guide": {
       "title": "Opas",

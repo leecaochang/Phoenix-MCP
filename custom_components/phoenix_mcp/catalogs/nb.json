@@ -1249,7 +1249,8 @@
       "outcomePendingApprovalHelp": "Venter på godkjenningen din.",
       "outcomeRateLimitedHelp": "Tilgangsnøkkelen sendte for mange forespørsler.",
       "outcomeCancelledHelp": "Appen koblet fra før forespørselen var ferdig. Ingenting nådde hjemmet ditt.",
-      "outcomeUnknownHelp": "Appen koblet fra eller mistet tillatelsen før den var ferdig. Endringen kan ha blitt utført."
+      "outcomeUnknownHelp": "Appen koblet fra eller mistet tillatelsen før den var ferdig. Endringen kan ha blitt utført.",
+      "viewConversation": "Vis samtale"
     },
     "caps": {
       "cap_automation_write": {
@@ -1577,7 +1578,11 @@
         "routing": "Valgte en behandlingsrute",
         "tool_call": "Kalte et verktøy",
         "tool_result": "Mottok verktøyresultatet",
-        "turn_outcome": "Utfall for runden"
+        "turn_outcome": "Utfall for runden",
+        "pictures_sent": "Sendte bilder til leverandøren",
+        "revised_prompt": "Skrev om ledeteksten",
+        "picture_saved": "Home Assistant lagret bildet",
+        "pictures_refused": "Avviste å sende bilder"
       },
       "execution": "Verktøy: {outcome}",
       "executionUnknown": "Resultatet er ikke bekreftet: handlingen kan ha blitt utført. Sjekk Home Assistant før du prøver igjen.",
@@ -1740,7 +1745,12 @@
         "interrupted": "Registreringen stoppet før samtalen var over, for eksempel ved en omstart.",
         "unknown": "En handling kan ha blitt utført, men Phoenix kunne ikke bekrefte det. Sjekk Home Assistant.",
         "running": "Pågår fortsatt."
-      }
+      },
+      "pictureOpen": "Åpne {name}",
+      "pictureAlt": "Generert bilde {name}",
+      "pictureRemoved": "{name} finnes ikke lenger i Home Assistants medier.",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "Media"
     },
     "diff": {
       "blueprint.create": "Opprett {domain}-blåkopi «{rel}»",
@@ -3470,7 +3480,10 @@
       "mesaVerdict": "Vis hvorfor MESA tillater, holder tilbake eller blokkerer denne forespørselen.",
       "menuTextOnly": "Vis knappene på verktøylinjen bare med navn, uten ikoner.",
       "settingsAiImageDisable": "Når du slår av bildegenerering, fjernes den også som standard for oppgaver for bildegenerering i Home Assistant.",
-      "settingsAiImageReplaceDefault": "Home Assistant har én standard for oppgaver for bildegenerering, så dette erstatter den nåværende."
+      "settingsAiImageReplaceDefault": "Home Assistant har én standard for oppgaver for bildegenerering, så dette erstatter den nåværende.",
+      "viewConversation": "Vis samtalen denne forespørselen hører til, i Loggdetaljer.",
+      "pictureLink": "En lenke som åpner bildet {name} i en ny fane.",
+      "pictureFolderLink": "En lenke som åpner mappen {folder} i Media-panelet i Home Assistant."
     },
     "guide": {
       "title": "Veiledning",

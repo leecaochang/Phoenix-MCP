@@ -928,7 +928,8 @@
       "outcomePendingApprovalHelp": "等待您的审批。",
       "outcomeRateLimitedHelp": "访问密钥发送的请求过多。",
       "outcomeCancelledHelp": "应用在请求完成前已断开。未对您的家庭执行任何操作。",
-      "outcomeUnknownHelp": "应用在完成前已断开或失去权限。更改可能已执行。"
+      "outcomeUnknownHelp": "应用在完成前已断开或失去权限。更改可能已执行。",
+      "viewConversation": "查看对话"
     },
     "changes": {
       "added": "已添加",
@@ -2888,7 +2889,11 @@
         "error": "已报告问题",
         "notice": "提示",
         "continue_required": "已暂停，等待继续",
-        "assistant_text": "助手说明"
+        "assistant_text": "助手说明",
+        "pictures_sent": "已向提供商发送图片",
+        "revised_prompt": "已改写提示词",
+        "picture_saved": "Home Assistant 已保存图片",
+        "pictures_refused": "已拒绝发送图片"
       },
       "outcome": {
         "completed": "已完成",
@@ -3022,7 +3027,12 @@
         "interrupted": "记录在结束前停止，例如因重启。",
         "unknown": "某个操作可能已执行，但 Phoenix 无法确认。请检查 Home Assistant。",
         "running": "仍在进行中。"
-      }
+      },
+      "pictureOpen": "打开 {name}",
+      "pictureAlt": "生成的图片 {name}",
+      "pictureRemoved": "{name} 已不在 Home Assistant 的媒体中。",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "媒体"
     },
     "attention": {
       "actionTitle": "核对之前的操作",
@@ -3464,7 +3474,10 @@
       "mesaVerdict": "显示 MESA 允许、暂缓或阻止此请求的原因。",
       "menuTextOnly": "工具栏按钮仅显示名称，不显示图标。",
       "settingsAiImageDisable": "关闭图像生成后，它也将不再是 Home Assistant 图像生成任务的默认实体。",
-      "settingsAiImageReplaceDefault": "Home Assistant 的图像生成任务只有一个默认实体，因此此设置会替换当前的默认实体。"
+      "settingsAiImageReplaceDefault": "Home Assistant 的图像生成任务只有一个默认实体，因此此设置会替换当前的默认实体。",
+      "viewConversation": "在日志详情中显示此请求所属的对话。",
+      "pictureLink": "此链接会在新标签页中打开图片 {name}。",
+      "pictureFolderLink": "此链接会在 Home Assistant 的媒体面板中打开文件夹 {folder}。"
     },
     "guide": {
       "title": "指南",

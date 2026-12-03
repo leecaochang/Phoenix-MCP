@@ -6,7 +6,7 @@ import { api } from "../api";
 import type { AuditEntry } from "../types";
 
 vi.mock("../api", () => ({
-  api: { getAudit: vi.fn() },
+  api: { getAudit: vi.fn(), getConversations: vi.fn(() => Promise.resolve({ entries: [], total: 0 })), listAccessKeys: vi.fn(() => Promise.resolve([])) },
 }));
 
 function entry(over: Partial<AuditEntry> = {}): AuditEntry {

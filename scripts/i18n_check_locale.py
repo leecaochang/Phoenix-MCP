@@ -185,6 +185,10 @@ ALLOW_IDENTICAL = frozenset({
     "panel.common.labelValue",        # placeholders only: "{label}: {value}"
     "voice.local_state",              # placeholders only: "{name}: {state}."
     "panel.settings.selectedOptionHelp",  # placeholders only: "{option}: {description}"
+    # "AI generated images" is the title Home Assistant gives its AI Task media folder, in English only.
+    "panel.conversations.pictureMediaPath",
+    # Home Assistant's own name for its Media panel, which several languages also call "Media".
+    "panel.conversations.mediaPanel",
     "panel.settings.modelWithMode",   # "{model} ({mode})": placeholders and brackets only
     "panel.approvals.previewEntityNamed",  # "{name} ({id})": placeholders and brackets only
     "panel.health.askItem",           # "{name} ({ref})": placeholders and brackets only

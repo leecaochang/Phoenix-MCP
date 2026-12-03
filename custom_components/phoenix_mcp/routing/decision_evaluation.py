@@ -272,6 +272,8 @@ async def async_evaluate(hass: HomeAssistant, data: Any, task_name: str, questio
     bound_key_id = data.store.get_settings().ai_task_decisions_access_key_id
     bound_key = data.store.get_access_key_by_id(bound_key_id) if bound_key_id else None
     request_id = generate_request_id()
+    # The audit row and the conversation share the ID, so the audit log can open the conversation.
+    record_identity(request_id=request_id)
 
     def audit(outcome: Outcome, code: str | None = None) -> None:
         """Write the one row: the key the call began under and a fixed reason, never its content."""

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import deepcopy
@@ -340,6 +340,12 @@ def text_values(value: Any):
         yield str(value)
 
 
+def _event_request_id(event: dict) -> Any:
+    """The audit request ID an event belongs to; tool calls recorded before it was kept apart hold it in their payload."""
+    payload = event.get("payload")
+    return event.get("request_id") or (payload.get("request_id") if isinstance(payload, dict) else None)
+
+
 def prompt_attachments(prompt: Any) -> int:
     """Media blocks in a sanitized list prompt, so an image-only prompt is not "missing"."""
     return sum(1 for block in prompt if isinstance(block, dict) and block.get("attachment") is True) if isinstance(prompt, list) else 0
@@ -596,6 +602,9 @@ class ConversationLog:
         event = {"kind": kind, "timestamp": utcnow().isoformat(), "tool_id": _tool.get(), "payload": clean}
         if kind == "tool_call":
             event["parent_tool_id"] = facts.get("parent_tool_id")
+        if isinstance(facts.get("request_id"), str):
+            # The audit log's ID for this event's request: a server-owned link, kept with content hidden.
+            event["request_id"] = facts["request_id"][:128]
         if reason:
             event["omission"] = reason
         if facts.get("outcome") in CONVERSATION_LOG_OUTCOMES:
@@ -688,10 +697,14 @@ class ConversationLog:
                      history_missing=bool(has_history and previous is None))
         self._changed(entry, "chat_key", "thread_id", "history_missing")
 
-    def query(self, *, limit: int = 25, offset: int = 0, search: str = "", source: str = "", outcome: str = "", since: str = "", grouped: bool = False) -> dict:
+    def query(self, *, limit: int = 25, offset: int = 0, search: str = "", source: str = "", outcome: str = "", since: str = "", grouped: bool = False,
+              request_id: str = "") -> dict:
         self.prune()
         entries = []
         for entry in reversed(list(self._entries.values())):
+            if request_id and entry["metadata"].get("request_id") != request_id and not any(
+                    _event_request_id(event) == request_id for event in entry["events"]):
+                continue
             outcomes = {entry["status"], entry["execution_status"], entry["response_status"], *(o for o in entry.get("observed_outcomes", []) if o != "pending_approval")}
             if outcomes & {"invalid_request", "not_found", "not_implemented"}:
                 outcomes.add("failed")
@@ -929,7 +942,8 @@ def recorded_exchange(run: Callable) -> Callable:
         parent_tool_id = _tool.get()
         call_ctx = _tool.set(uuid4().hex)
         params = values["params"]
-        record_event(data, "tool_call", {"name": params.get("name"), "arguments": params.get("arguments", {}), "request_id": values["request_id"]}, parent_tool_id=parent_tool_id)
+        record_event(data, "tool_call", {"name": params.get("name"), "arguments": params.get("arguments", {}), "request_id": values["request_id"]},
+                     parent_tool_id=parent_tool_id, request_id=values["request_id"])
         try:
             result = await run(*args, **kwargs)
             record_event(data, "tool_result", result[0], outcome=result[3])
@@ -1091,7 +1105,7 @@ def recorded_chat(run: Callable) -> Callable:
     return wrapped
 
 
-def record_identity(*, access_key: Any = None, config: Any = None) -> None:
+def record_identity(*, access_key: Any = None, config: Any = None, request_id: str | None = None) -> None:
     """Copy only safe selected identities, never credentials or provider envelopes."""
     try:
         handle = _current.get()
@@ -1103,7 +1117,8 @@ def record_identity(*, access_key: Any = None, config: Any = None) -> None:
             return
         metadata = dict(entry["metadata"])
         values = {"access_key_id": getattr(access_key, "id", None), "access_key_name": getattr(access_key, "name", None),
-                  "provider": getattr(config, "kind", None), "model": getattr(config, "model", None)}
+                  "provider": getattr(config, "kind", None), "model": getattr(config, "model", None),
+                  "request_id": request_id}
         # Delegated work cannot replace the originating turn's selected identity.
         for key, value in values.items():
             if key not in metadata and isinstance(value, str):
@@ -1113,11 +1128,27 @@ def record_identity(*, access_key: Any = None, config: Any = None) -> None:
         log_internal_failure(_LOGGER, "conversation_identity", error)
 
 
-def record_current(kind: str, payload: Any = None) -> None:
+def record_current(kind: str, payload: Any = None, **facts: Any) -> None:
     """Record server-owned routing facts without exposing another module's context."""
     handle = _current.get()
     if handle is not None:
-        handle[0].event(handle, kind, payload)
+        handle[0].event(handle, kind, payload, **facts)
+
+
+def record_later() -> Callable[[str, Any], Awaitable[None]] | None:
+    """A recorder bound to the current turn that still works after it ends, for a fact known later.
+
+    None outside a recorded turn. Each call adds one event and saves.
+    """
+    handle = _current.get()
+    if handle is None:
+        return None
+    log = handle[0]
+
+    async def record(kind: str, payload: Any = None) -> None:
+        log.event(handle, kind, payload)
+        await log.async_save(coalesced=True)
+    return record
 
 
 @contextmanager

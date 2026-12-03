@@ -95,7 +95,7 @@ export function AuditEntryDetail({ entry, accessKeyName }: { entry: AuditEntry; 
     { key: "access", label: t("audit.rowAccess"), value: accessLabel(entry) },
     ...(entry.oauth_app ? [{ key: "oauth", label: t("audit.rowOAuthApp"), value: `${entry.oauth_app.name || t("oauth.unnamedApp")} \u00b7 ${entry.oauth_app.host}` }] : []),
     { key: "method", label: t("audit.rowMethod"), value: entry.method, mono: true },
-    { key: "source", label: t("audit.rowIp"), value: auditSourceLabel(entry.client_ip), mono: !isNamedAuditSource(entry.client_ip) },
+    { key: "source", label: t("audit.rowIp"), value: auditSourceLabel(entry.client_ip, entry.method), mono: !isNamedAuditSource(entry.client_ip) },
     { key: "request", label: t("audit.rowRequestId"), value: entry.request_id, mono: true },
   ];
   return (

@@ -442,7 +442,8 @@
       "outcomePendingApprovalHelp": "Czeka na Twoje zatwierdzenie.",
       "outcomeRateLimitedHelp": "Klucz dostępu wysłał zbyt wiele żądań.",
       "outcomeCancelledHelp": "Aplikacja rozłączyła się przed zakończeniem żądania. Nic nie dotarło do Twojego domu.",
-      "outcomeUnknownHelp": "Aplikacja rozłączyła się lub straciła uprawnienie przed zakończeniem. Zmiana mogła zostać wykonana."
+      "outcomeUnknownHelp": "Aplikacja rozłączyła się lub straciła uprawnienie przed zakończeniem. Zmiana mogła zostać wykonana.",
+      "viewConversation": "Wyświetl rozmowę"
     },
     "caps": {
       "cap_automation_write": {
@@ -3037,7 +3038,11 @@
         "error": "Zgłoszono problem",
         "notice": "Powiadomienie",
         "continue_required": "Wstrzymano do kontynuacji",
-        "assistant_text": "Wyjaśnienie asystenta"
+        "assistant_text": "Wyjaśnienie asystenta",
+        "pictures_sent": "Wysłano obrazy do dostawcy",
+        "revised_prompt": "Przepisano prompt",
+        "picture_saved": "Home Assistant zapisał obraz",
+        "pictures_refused": "Odmówiono wysłania obrazów"
       },
       "outcome": {
         "completed": "Zakończono",
@@ -3179,7 +3184,12 @@
         "interrupted": "Zapisywanie przerwano przed końcem, na przykład przy ponownym uruchomieniu.",
         "unknown": "Akcja mogła zostać wykonana, ale Phoenix nie ma jej potwierdzenia. Sprawdź Home Assistant.",
         "running": "Nadal trwa."
-      }
+      },
+      "pictureOpen": "Otwórz {name}",
+      "pictureAlt": "Wygenerowany obraz {name}",
+      "pictureRemoved": "{name} nie ma już w multimediach Home Assistant.",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "Media"
     },
     "attention": {
       "actionTitle": "Sprawdź wcześniejsze działanie",
@@ -3621,7 +3631,10 @@
       "mesaVerdict": "Pokaż, dlaczego MESA zezwala na to żądanie, wstrzymuje je lub blokuje.",
       "menuTextOnly": "Pokazuj przyciski paska narzędzi tylko jako nazwy, bez ikon.",
       "settingsAiImageDisable": "Wyłączenie Generowania obrazu sprawia też, że przestaje ono być domyślne dla zadań generowania obrazu w Home Assistant.",
-      "settingsAiImageReplaceDefault": "Home Assistant ma jedno ustawienie domyślne dla zadań generowania obrazu, więc to zastąpi obecne."
+      "settingsAiImageReplaceDefault": "Home Assistant ma jedno ustawienie domyślne dla zadań generowania obrazu, więc to zastąpi obecne.",
+      "viewConversation": "Pokaż w Szczegółach dziennika rozmowę, do której należy to żądanie.",
+      "pictureLink": "Link otwierający obraz {name} w nowej karcie.",
+      "pictureFolderLink": "Link otwierający folder {folder} w panelu Media w Home Assistant."
     },
     "guide": {
       "title": "Przewodnik",

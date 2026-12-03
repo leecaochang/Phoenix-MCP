@@ -6,8 +6,8 @@
  * inert text; nothing recorded is executed.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
-import { api } from "../api";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { api, currentHass } from "../api";
 import type { ConversationEntry, ConversationEvent, ConversationSummary } from "../types";
 import { hasMessage, t, tn } from "../i18n";
 import { localeDateTime, localeNumber } from "../i18n/format";
@@ -43,7 +43,11 @@ const LABEL_KEYS: Record<string, Record<string, string>> = {
     "turn_outcome": "conversations.event.turn_outcome",
     "error": "conversations.event.error",
     "notice": "conversations.event.notice",
-    "continue_required": "conversations.event.continue_required"
+    "continue_required": "conversations.event.continue_required",
+    "pictures_sent": "conversations.event.pictures_sent",
+    "revised_prompt": "conversations.event.revised_prompt",
+    "picture_saved": "conversations.event.picture_saved",
+    "pictures_refused": "conversations.event.pictures_refused"
   },
   "outcome": {
     "completed": "conversations.outcome.completed",
@@ -216,6 +220,53 @@ function RoutingEvidence({ payload }: { payload: Record<string, unknown> }) {
   </>;
 }
 
+/** The cameras and images a task sent to its provider, by entity ID. */
+function PictureSources({ ids }: { ids: unknown[] }) {
+  return <p className="conversation-picture-sources">{ids.filter((id): id is string => typeof id === "string")
+    .map((id) => <code key={id}>{id}</code>)}</p>;
+}
+
+/** Home Assistant's Media panel, opened at the folder its AI Task integration saves pictures in. */
+const MEDIA_FOLDER = "/media-browser/browser/app%2Cmedia-source%3A%2F%2Fai_task";
+/** The folder's title in Home Assistant, which Home Assistant does not translate. */
+const MEDIA_FOLDER_NAME = "AI generated images";
+
+/** Open the Media panel inside Home Assistant, as its own links do, instead of reloading the page. */
+function openMediaFolder(event: MouseEvent<HTMLAnchorElement>): void {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  window.history.pushState(null, "", MEDIA_FOLDER);
+  window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+}
+
+/** Home Assistant's file for a generated picture: a preview and a link, signed when shown, never stored. */
+export function SavedPicture({ mediaId }: { mediaId: string }) {
+  const name = /^media-source:\/\/ai_task\/image\/([^/\\]+)$/.exec(mediaId)?.[1] ?? null;
+  const [url, setUrl] = useState<string | null>(null);
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (!name) return;
+    let cancelled = false;
+    const hass = currentHass() as { callWS?: (msg: object) => Promise<{ path?: unknown }> } | null;
+    hass?.callWS?.({ type: "auth/sign_path", path: `/ai_task/image/${encodeURIComponent(name)}`, expires: 600 })
+      .then((result) => { if (!cancelled && typeof result?.path === "string") setUrl(result.path); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [name]);
+  if (!name) return <p className="conversation-secondary"><code>{mediaId}</code></p>;
+  if (gone) return <p className="conversation-secondary">{t("conversations.pictureRemoved", { name })}</p>;
+  return <div className="conversation-saved-picture">
+    {url && <a href={url} target="_blank" rel="noopener noreferrer" aria-label={t("conversations.pictureOpen", { name })}
+      data-help-text={t("help.pictureLink", { name })}>
+      <img src={url} alt={t("conversations.pictureAlt", { name })} loading="lazy" onError={() => setGone(true)} />
+    </a>}
+    <p className="conversation-secondary">
+      <a href={MEDIA_FOLDER} onClick={openMediaFolder} data-help-text={t("help.pictureFolderLink", { folder: MEDIA_FOLDER_NAME })}>{t("conversations.pictureMediaPath", { media: t("conversations.mediaPanel") })}</a>
+      {" > "}{url ? <a href={url} target="_blank" rel="noopener noreferrer" data-help-text={t("help.pictureLink", { name })}><code>{name}</code></a> : <code>{name}</code>}
+    </p>
+  </div>;
+}
+
 function EventRow({ event, responseStatus }: { event: ConversationEvent; responseStatus?: ConversationEntry["response_status"] }) {
   const payload = event.payload && typeof event.payload === "object" && !Array.isArray(event.payload)
     ? event.payload as Record<string, unknown> : null;
@@ -253,7 +304,10 @@ function EventRow({ event, responseStatus }: { event: ConversationEvent; respons
     {event.kind === "error" && typeof payload?.provider_detail === "string" && payload.provider_detail
       && <div className="conversation-prose conversation-error-message">{t("agentchat.providerDetail", { detail: payload.provider_detail })}</div>}
     {event.payload !== null && event.payload !== undefined
-      ? event.kind === "assistant_text" ? <TextEvidence value={event.payload} /> : event.kind === "tool_call" && payload ? <TextEvidence value={`${name} ${raw(payload.arguments ?? {})}`} code /> : <DetailFold icon={event.kind === "change" ? "change" : "code"} help={event.kind === "change" ? "help.changeEvidence" : "help.rawData"}
+      ? event.kind === "assistant_text" ? <TextEvidence value={event.payload} />
+      : (event.kind === "pictures_sent" || event.kind === "pictures_refused") && Array.isArray(payload?.entity_ids) ? <PictureSources ids={payload.entity_ids} />
+      : event.kind === "revised_prompt" && typeof payload?.text === "string" ? <TextEvidence value={payload.text} />
+      : event.kind === "picture_saved" && typeof payload?.media_content_id === "string" ? <SavedPicture mediaId={payload.media_content_id} /> : event.kind === "tool_call" && payload ? <TextEvidence value={`${name} ${raw(payload.arguments ?? {})}`} code /> : <DetailFold icon={event.kind === "change" ? "change" : "code"} help={event.kind === "change" ? "help.changeEvidence" : "help.rawData"}
           label={t(event.kind === "change" ? "conversations.changeEvidence" : "conversations.details")}>
           <TextEvidence value={event.payload} code />
         </DetailFold>

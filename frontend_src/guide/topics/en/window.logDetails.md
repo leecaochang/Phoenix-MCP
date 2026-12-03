@@ -1,11 +1,13 @@
 ---
-{ "id": "window.logDetails", "title": "{{label:workspace.logDetails}}", "parent": "workspace.logs", "order": 3, "keywords": ["entry", "record", "payload", "transcript"], "sectionKeywords": { "step": ["previous", "next"], "audit-entry": ["payload", "request ID", "arguments"], "conversation": ["turns", "copy", "raw data", "technical details", "tool result"] }, "covers": ["frontend_src/shell/logDetails.tsx", "frontend_src/components/AuditEntry.tsx", "frontend_src/components/ConversationRecord.tsx", "frontend_src/components/DetailParts.tsx"] }
+{ "id": "window.logDetails", "title": "{{label:workspace.logDetails}}", "parent": "workspace.logs", "order": 3, "keywords": ["entry", "record", "payload", "transcript"], "sectionKeywords": { "step": ["previous", "next", "view conversation", "request ID"], "audit-entry": ["payload", "request ID", "arguments"], "conversation": ["turns", "copy", "raw data", "technical details", "tool result"] }, "covers": ["frontend_src/shell/logDetails.tsx", "frontend_src/components/AuditEntry.tsx", "frontend_src/components/ConversationRecord.tsx", "frontend_src/components/DetailParts.tsx"] }
 ---
 This window shows the whole record you selected in the [{{label:shell.tabAudit}}](guide:window.auditLog) or the [{{label:conversations.title}}](guide:window.conversationLog).
 
 ## Stepping through records {#step}
 
 **{{label:workspace.previousRecord}}** and **{{label:workspace.nextRecord}}** move through the log in the order it shows now. They also reach entries that arrive later, and follow the log when you sort it again.
+
+When an audit entry's request is part of a conversation, **{{label:audit.viewConversation}}** appears next to these buttons. Select it to open the conversation in this window. If the [{{label:conversations.title}}](guide:window.conversationLog) has already loaded that conversation's row, Phoenix also highlights the row there.
 
 ## An audit entry {#audit-entry}
 

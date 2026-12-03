@@ -454,7 +454,8 @@
       "outcomePendingApprovalHelp": "Esperando tu aprobación.",
       "outcomeRateLimitedHelp": "La clave de acceso envió demasiadas solicitudes.",
       "outcomeCancelledHelp": "La aplicación se desconectó antes de que terminara la solicitud. Nada llegó a tu casa.",
-      "outcomeUnknownHelp": "La aplicación se desconectó o perdió el permiso antes de terminar. Puede que el cambio se haya ejecutado."
+      "outcomeUnknownHelp": "La aplicación se desconectó o perdió el permiso antes de terminar. Puede que el cambio se haya ejecutado.",
+      "viewConversation": "Ver conversación"
     },
     "approvals": {
       "approve": "Aprobar",
@@ -2888,7 +2889,11 @@
         "error": "Se informó de un problema",
         "notice": "Aviso",
         "continue_required": "En pausa hasta continuar",
-        "assistant_text": "Explicación del asistente"
+        "assistant_text": "Explicación del asistente",
+        "pictures_sent": "Envió imágenes al proveedor",
+        "revised_prompt": "Reescribió el prompt",
+        "picture_saved": "Home Assistant guardó la imagen",
+        "pictures_refused": "Se negó a enviar imágenes"
       },
       "outcome": {
         "completed": "Completado",
@@ -3022,7 +3027,12 @@
         "interrupted": "La grabación se detuvo antes del final, por ejemplo al reiniciar.",
         "unknown": "Puede que una acción se haya ejecutado, pero Phoenix no pudo confirmarlo. Comprueba Home Assistant.",
         "running": "Todavía en curso."
-      }
+      },
+      "pictureOpen": "Abrir {name}",
+      "pictureAlt": "Imagen generada {name}",
+      "pictureRemoved": "{name} ya no está en los medios de Home Assistant.",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "Medios"
     },
     "attention": {
       "actionTitle": "Comprobar una acción anterior",
@@ -3464,7 +3474,10 @@
       "mesaVerdict": "Muestra por qué MESA permite, retiene o bloquea esta solicitud.",
       "menuTextOnly": "Muestra los botones de la barra de herramientas solo con sus nombres, sin iconos.",
       "settingsAiImageDisable": "Al desactivar Generación de imágenes, también deja de ser la predeterminada de Home Assistant para las tareas de generación de imágenes.",
-      "settingsAiImageReplaceDefault": "Home Assistant tiene una sola predeterminada para las tareas de generación de imágenes, así que esta reemplaza a la actual."
+      "settingsAiImageReplaceDefault": "Home Assistant tiene una sola predeterminada para las tareas de generación de imágenes, así que esta reemplaza a la actual.",
+      "viewConversation": "Muestra en Detalles del registro la conversación a la que pertenece esta solicitud.",
+      "pictureLink": "Un enlace que abre la imagen {name} en una pestaña nueva.",
+      "pictureFolderLink": "Un enlace que abre la carpeta {folder} en el panel Medios de Home Assistant."
     },
     "guide": {
       "title": "Guía",

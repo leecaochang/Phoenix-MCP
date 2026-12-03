@@ -2660,7 +2660,8 @@
       "outcomePendingApprovalHelp": "Wartet auf deine Genehmigung.",
       "outcomeRateLimitedHelp": "Der Zugriffsschlüssel hat zu viele Anfragen gesendet.",
       "outcomeCancelledHelp": "Die App trennte sich vor dem Ende der Anfrage. Nichts hat dein Zuhause erreicht.",
-      "outcomeUnknownHelp": "Die App trennte sich oder verlor die Berechtigung vor dem Ende. Die Änderung ist eventuell erfolgt."
+      "outcomeUnknownHelp": "Die App trennte sich oder verlor die Berechtigung vor dem Ende. Die Änderung ist eventuell erfolgt.",
+      "viewConversation": "Unterhaltung anzeigen"
     },
     "selectBy": {
       "area": "Bereich",
@@ -2888,7 +2889,11 @@
         "error": "Problem gemeldet",
         "notice": "Hinweis",
         "continue_required": "Für Fortsetzung pausiert",
-        "assistant_text": "Erläuterung des Assistenten"
+        "assistant_text": "Erläuterung des Assistenten",
+        "pictures_sent": "Bilder an den Anbieter gesendet",
+        "revised_prompt": "Prompt umgeschrieben",
+        "picture_saved": "Bild von Home Assistant gespeichert",
+        "pictures_refused": "Senden der Bilder abgelehnt"
       },
       "outcome": {
         "completed": "Abgeschlossen",
@@ -3022,7 +3027,12 @@
         "interrupted": "Die Aufzeichnung stoppte vor dem Ende des Gesprächs, etwa bei einem Neustart.",
         "unknown": "Eine Aktion wurde eventuell ausgeführt, aber Phoenix konnte es nicht bestätigen. Prüfe Home Assistant.",
         "running": "Läuft noch."
-      }
+      },
+      "pictureOpen": "{name} öffnen",
+      "pictureAlt": "Generiertes Bild {name}",
+      "pictureRemoved": "{name} ist nicht mehr in den Medien von Home Assistant.",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "Medien"
     },
     "attention": {
       "actionTitle": "Eine frühere Aktion prüfen",
@@ -3464,7 +3474,10 @@
       "mesaVerdict": "Zeige, warum MESA diese Anfrage erlaubt, zurückhält oder blockiert.",
       "menuTextOnly": "Die Schaltflächen der Symbolleiste nur mit ihren Namen zeigen, ohne Symbole.",
       "settingsAiImageDisable": "Wenn du die Bildgenerierung ausschaltest, ist sie auch nicht mehr der Standard von Home Assistant für Aufgaben zur Bildgenerierung.",
-      "settingsAiImageReplaceDefault": "Home Assistant hat nur einen Standard für Aufgaben zur Bildgenerierung, daher wird der aktuelle ersetzt."
+      "settingsAiImageReplaceDefault": "Home Assistant hat nur einen Standard für Aufgaben zur Bildgenerierung, daher wird der aktuelle ersetzt.",
+      "viewConversation": "Die Unterhaltung, zu der diese Anfrage gehört, in den Protokolldetails zeigen.",
+      "pictureLink": "Ein Link, der das Bild {name} in einem neuen Tab öffnet.",
+      "pictureFolderLink": "Ein Link, der den Ordner {folder} im Medien-Panel von Home Assistant öffnet."
     },
     "guide": {
       "title": "Leitfaden",

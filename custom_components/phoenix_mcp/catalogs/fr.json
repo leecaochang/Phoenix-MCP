@@ -838,7 +838,8 @@
       "outcomePendingApprovalHelp": "En attente de votre approbation.",
       "outcomeRateLimitedHelp": "La clé d’accès a envoyé trop de requêtes.",
       "outcomeCancelledHelp": "L’application s’est déconnectée avant la fin de la requête. Rien n’a atteint votre maison.",
-      "outcomeUnknownHelp": "L’application s’est déconnectée ou a perdu l’autorisation avant la fin. La modification a pu s’exécuter."
+      "outcomeUnknownHelp": "L’application s’est déconnectée ou a perdu l’autorisation avant la fin. La modification a pu s’exécuter.",
+      "viewConversation": "Voir la conversation"
     },
     "wizard": {
       "accessSub": "Sélectionnez le triangle à côté de <code>light</code> pour ouvrir le groupe des lumières. Il liste vos appareils d'éclairage ; sélectionnez le triangle à côté d'un appareil pour voir ses entités. Ou saisissez le nom de votre lumière dans le champ de filtre. Sélectionnez ensuite <strong>W</strong> sur une lumière que vous pouvez vérifier, pour que l'agent puisse la lire et la commander. Vous pourrez ajouter d'autres autorisations plus tard.",
@@ -2888,7 +2889,11 @@
         "error": "Problème signalé",
         "notice": "Avis",
         "continue_required": "En pause, en attente de continuation",
-        "assistant_text": "Explication de l'assistant"
+        "assistant_text": "Explication de l'assistant",
+        "pictures_sent": "A envoyé des images au fournisseur",
+        "revised_prompt": "A réécrit le prompt",
+        "picture_saved": "Home Assistant a enregistré l’image",
+        "pictures_refused": "A refusé d’envoyer des images"
       },
       "outcome": {
         "completed": "Terminé",
@@ -3022,7 +3027,12 @@
         "interrupted": "L’enregistrement s’est arrêté avant la fin, par exemple lors d’un redémarrage.",
         "unknown": "Une action a pu s’exécuter, mais Phoenix n’a pas pu le confirmer. Vérifiez Home Assistant.",
         "running": "Toujours en cours."
-      }
+      },
+      "pictureOpen": "Ouvrir {name}",
+      "pictureAlt": "Image générée {name}",
+      "pictureRemoved": "{name} n’est plus dans les médias de Home Assistant.",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "Médias"
     },
     "attention": {
       "actionTitle": "Vérifier une action précédente",
@@ -3464,7 +3474,10 @@
       "mesaVerdict": "Afficher pourquoi MESA autorise, retient ou bloque cette demande.",
       "menuTextOnly": "Affichez les boutons de la barre d’outils avec leur nom seul, sans icône.",
       "settingsAiImageDisable": "Désactiver Génération d’images la retire aussi comme entité par défaut de Home Assistant pour les tâches de génération d’images.",
-      "settingsAiImageReplaceDefault": "Home Assistant n’a qu’une seule entité par défaut pour les tâches de génération d’images, celle-ci remplace donc l’actuelle."
+      "settingsAiImageReplaceDefault": "Home Assistant n’a qu’une seule entité par défaut pour les tâches de génération d’images, celle-ci remplace donc l’actuelle.",
+      "viewConversation": "Affichez dans Détails du journal la conversation à laquelle appartient cette requête.",
+      "pictureLink": "Un lien qui ouvre l'image {name} dans un nouvel onglet.",
+      "pictureFolderLink": "Un lien qui ouvre le dossier {folder} dans le panneau Médias de Home Assistant."
     },
     "guide": {
       "title": "Guide",

@@ -6,7 +6,9 @@
  * order. A refresh of the log keeps the chosen record and its open sections.
  */
 
-import { createContext, useContext, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { api } from "../api";
+import { useAccessKeyList } from "../utils/access_key_list";
 import { readSticky, writeSticky } from "../utils/stickySelection";
 import type { AuditEntry, ConversationSummary } from "../types";
 import { AuditEntryDetail, auditEntryKey } from "../components/AuditEntry";
@@ -73,6 +75,8 @@ export const AuditFocusContext = createContext<AuditFocus | null>(null);
 
 export class LogSelection {
   private value: LogRecord | null = null;
+  /** Each log's rows in their last shown order, so a record chosen from elsewhere lands on its row. */
+  private shown = new Map<LogKind, LogRecord["entry"][]>();
   private listeners = new Set<() => void>();
   private version = 0;
   /** Called after a selection, so the shell can bring Log Details into view. */
@@ -119,6 +123,7 @@ export class LogSelection {
    * `make` builds the record as the log's own choice would.
    */
   reorder(kind: LogRecord["kind"], ordered: LogRecord["entry"][], make?: (entry: LogRecord["entry"]) => LogRecord): void {
+    this.shown.set(kind, ordered);
     const v = this.value;
     if (!v && make) {
       const remembered = readSticky("log");
@@ -131,6 +136,16 @@ export class LogSelection {
     if (v?.kind !== kind) return;
     if (ordered.length === v.ordered.length && ordered.every((e, i) => keyOf(v, e) === keyOf(v, v.ordered[i]))) return;
     this.set({ ...v, ordered } as LogRecord, false);
+  }
+
+  /**
+   * Choose a conversation found from another log. When the Conversation Log has its row loaded, the
+   * row is chosen, so the log highlights it and Previous and Next follow its order.
+   */
+  openConversation(entry: ConversationSummary, accessKeyNames: Record<string, string>): void {
+    const shown = (this.shown.get("conversation") ?? []) as ConversationSummary[];
+    const row = shown.find((e) => e.id === entry.id);
+    this.set({ kind: "conversation", entry: row ?? entry, ordered: row ? shown : [entry], accessKeyNames });
   }
 
   /** Step to the previous or next record in the log's shown order. */
@@ -176,6 +191,27 @@ function ConversationHeading({ entry }: { entry: ConversationSummary }) {
   );
 }
 
+/**
+ * View Conversation, for an audit entry whose request a conversation holds: it opens that conversation here,
+ * on its Conversation Log row when that row is loaded. Nothing shows until the lookup finds one.
+ */
+function ViewConversationButton({ requestId, selection }: { requestId: string; selection: LogSelection }) {
+  const accessKeys = useAccessKeyList();
+  const [linked, setLinked] = useState<{ requestId: string; entry: ConversationSummary | null } | null>(null);
+  useEffect(() => {
+    if (!requestId) return;
+    let cancelled = false;
+    api.getConversations({ request_id: requestId, limit: 1 })
+      .then((r) => { if (!cancelled) setLinked({ requestId, entry: r.entries[0] ?? null }); })
+      .catch(() => { if (!cancelled) setLinked({ requestId, entry: null }); });
+    return () => { cancelled = true; };
+  }, [requestId]);
+  const conversation = requestId && linked?.requestId === requestId ? linked.entry : null;
+  if (!conversation) return null;
+  return <ActionButton icon="viewConversation" label={t("audit.viewConversation")} help="help.viewConversation" className="btn btn-outline btn-sm"
+    onClick={() => selection.openConversation(conversation, Object.fromEntries(accessKeys.map((k) => [k.id, k.name])))} />;
+}
+
 export function LogDetailsContent() {
   const selection = useLogSelection();
   const value = selection?.get() ?? null;
@@ -183,6 +219,7 @@ export function LogDetailsContent() {
   const at = value.ordered.findIndex((e) => keyOf(value, e) === keyOf(value));
   const nav = (
     <div className="phx-log-details-nav" data-guide="window.logDetails#step">
+      {value.kind === "audit" && <ViewConversationButton requestId={value.entry.request_id} selection={selection} />}
       <ActionButton icon="previous" label={t("workspace.previousRecord")} help="help.previousRecord" inactive={at <= 0} onClick={() => selection.step(-1)} className="btn btn-outline btn-sm" />
       <ActionButton icon="next" label={t("workspace.nextRecord")} help="help.nextRecord" inactive={at < 0 || at >= value.ordered.length - 1} onClick={() => selection.step(1)} className="btn btn-outline btn-sm" />
     </div>

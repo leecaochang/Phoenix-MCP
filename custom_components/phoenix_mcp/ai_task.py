@@ -31,6 +31,9 @@ from homeassistant.util.json import json_loads
 
 import asyncio
 import base64
+import hashlib
+from pathlib import Path
+import time
 
 from .agent_chat import AiTaskError, async_run_ai_task
 from .agent_turn import _current_dispatch_access_key
@@ -97,6 +100,10 @@ _GENERATE_SUFFIX = "ai_task"
 _EVALUATE_SUFFIX = "ai_evaluate"
 _IMAGE_SUFFIX = "ai_image"
 _IMAGE_AUDIT_METHOD = "ai_task/generate_image"
+_DATA_PICTURES_AUDIT_METHOD = "ai_task/generate_data"
+# How long, and how often, Phoenix looks for the file Home Assistant saves a picture as.
+_SAVED_PICTURE_POLLS = 20
+_SAVED_PICTURE_POLL_SECONDS = 0.5
 _MIB = 1024 * 1024
 
 
@@ -341,25 +348,75 @@ def _read_pictures(attachments: list[Any]) -> list[dict[str, str]]:
     return images
 
 
-async def _task_pictures(hass: HomeAssistant, data: Any, access_key: Any, attachments: list[Any] | None) -> list[dict[str, str]]:
-    """The task's pictures, once the bound key may read each one; refusals raise HomeAssistantError.
+class _PictureRefusal(HomeAssistantError):
+    """A task's pictures were refused; ``outcome`` is the audit outcome."""
+
+    def __init__(self, message: str, outcome: Outcome) -> None:
+        super().__init__(message)
+        self.outcome = outcome
+
+
+def _picture_sources(attachments: list[Any] | None) -> list[str]:
+    """What each attached picture names: its camera or image entity ID, else its media ID."""
+    sources: list[str] = []
+    for item in attachments or []:
+        content_id = getattr(item, "media_content_id", None)
+        if isinstance(content_id, str):
+            domain, _, identifier = content_id.removeprefix("media-source://").partition("/")
+            sources.append(identifier if domain in ("camera", "image") and identifier else content_id)
+    return sources
+
+
+async def _task_pictures(hass: HomeAssistant, data: Any, access_key: Any, attachments: list[Any] | None,
+                         *, entity_id: str | None, method: str) -> list[dict[str, str]]:
+    """The task's pictures, once the bound key may read each one; refusals raise _PictureRefusal.
 
     Home Assistant has already checked a known user's read access. The key decides what its model
     may see as it does for an agent's attachment: a camera or image entity it may read, or a
-    picture it generated.
+    picture it generated. The pictures named, never their bytes, go in the Conversation Log and in
+    one ``method`` audit row under the key, sent or refused.
     """
     if not attachments:
         return []
+    sources = _picture_sources(attachments)
+
+    request_id = generate_request_id()
+
+    def audit(outcome: Outcome, code: str | None = None) -> None:
+        payload: dict[str, Any] = {"entity_ids": sources}
+        if code:
+            payload["reason"] = code
+        if method == _DATA_PICTURES_AUDIT_METHOD:
+            # The row and the conversation share the ID, so the audit log can open the conversation.
+            record_current("pictures_refused" if outcome != "allowed" else "pictures_sent",
+                           {"entity_ids": sources}, request_id=request_id, outcome=outcome)
+        elif outcome != "allowed":
+            record_current("pictures_refused", {"entity_ids": sources}, outcome=outcome)
+        log_request(data, access_key, request_id=request_id, method=method, resource=entity_id or "",
+                    outcome=outcome, client_ip=AI_TASK_CLIENT_IP, payload=payload)
+
     service_data = {"attachments": [{"media_content_id": getattr(item, "media_content_id", None)}
                                     for item in attachments]}
     if (refusal := media_read_refusal("ai_task", service_data, access_key, hass, data,
                                       client_ip=AI_TASK_CLIENT_IP)) is not None:
-        raise HomeAssistantError(
-            "The access key can't read one of the attached pictures. Attach a camera or image it may "
-            "read, with Camera image read allowed.") if refusal[1] == "denied" else HomeAssistantError(
-            "Attach a camera or image entity, given as media-source://camera/<entity_id> or "
-            "media-source://image/<entity_id>.")
-    return await hass.async_add_executor_job(_read_pictures, list(attachments))
+        if refusal[1] == "denied":
+            audit("denied", "picture_not_readable")
+            raise _PictureRefusal("The access key can't read one of the attached pictures. Attach a camera or "
+                                  "image it may read, with Camera image read allowed.", "denied")
+        audit("invalid_request", "picture_source")
+        raise _PictureRefusal("Attach a camera or image entity, given as media-source://camera/<entity_id> or "
+                              "media-source://image/<entity_id>.", "invalid_request")
+    try:
+        images = await hass.async_add_executor_job(_read_pictures, list(attachments))
+    except HomeAssistantError as err:
+        audit("invalid_request", "picture_unreadable")
+        raise _PictureRefusal(str(err), "invalid_request") from err
+    if method == _DATA_PICTURES_AUDIT_METHOD:
+        # A data task has no row of its own; an image task's row names its pictures.
+        audit("allowed")
+    else:
+        record_current("pictures_sent", {"entity_ids": sources})
+    return images
 
 
 def _selector_json_schema(value: Any) -> dict[str, Any]:
@@ -577,7 +634,7 @@ def _parse_structured(text: str, structure: Any) -> Any:
     return parsed
 
 
-from .conversation_log import recorded_turn, record_identity
+from .conversation_log import record_current, record_later, recorded_turn, record_identity
 
 
 def _task_user_id() -> str | None:
@@ -602,13 +659,15 @@ async def async_generate_ai_task_data(
         async with household_scope(hass, user_id=user_id) as authority:
             if entity_id and not authority.entity_access(entity_id)[1]:
                 raise Unauthorized(user_id=user_id, entity_id=entity_id, permission=POLICY_CONTROL)
-            return await _async_generate_ai_task_data(hass, data, instructions, structure, attachments)
+            return await _async_generate_ai_task_data(hass, data, instructions, structure, attachments,
+                                                      entity_id=entity_id)
     except AuthorityChangedError as err:
         raise HomeAssistantError("The task's authority changed; check any earlier actions.") from err
 
 
 async def _async_generate_ai_task_data(
     hass: HomeAssistant, data: Any, instructions: str, structure: Any, attachments: list[Any] | None = None,
+    *, entity_id: str | None = None,
 ) -> Any:
     """Run the gated data generation loop and return a string or parsed JSON value.
 
@@ -635,7 +694,8 @@ async def _async_generate_ai_task_data(
     note_acting_model(cfg)
     if attachments and cfg.vision is not True:
         raise HomeAssistantError("Phoenix MCP Data Generation's model isn't known to see pictures.")
-    images = await _task_pictures(hass, data, access_key, attachments)
+    images = await _task_pictures(hass, data, access_key, attachments, entity_id=entity_id,
+                                  method=_DATA_PICTURES_AUDIT_METHOD)
 
     structure_json = _structure_to_json(structure)
     provider = build_provider(cfg)
@@ -670,7 +730,48 @@ async def _async_generate_ai_task_data(
 
 def _image_record(image: Any, _arguments: Any) -> str:
     """What the Conversation Log keeps of a picture: its type and size, never its bytes."""
-    return f"[picture: {image.mime_type}, {len(image.data)} bytes]"
+    size = f"{image.width}x{image.height}, " if image.width and image.height else ""
+    return f"[picture: {image.mime_type}, {size}{len(image.data)} bytes]"
+
+
+def _saved_picture_name(folder: Path, size: int, digest: bytes, since: float) -> str | None:
+    """The file in ``folder`` written since ``since`` with exactly these bytes, or None. Executor only."""
+    try:
+        entries = list(folder.iterdir())
+    except OSError:
+        return None
+    for path in entries:
+        try:
+            info = path.stat()
+            if (path.is_file() and info.st_size == size and info.st_mtime >= since
+                    and hashlib.sha256(path.read_bytes()).digest() == digest):
+                return path.name
+        except OSError:
+            continue
+    return None
+
+
+async def _link_saved_picture(hass: HomeAssistant, record: Any, picture: bytes, since: float) -> None:
+    """Record the media ID of the file Home Assistant saves this picture as, once it appears.
+
+    Home Assistant names and writes the file after the entity returns, so Phoenix matches its
+    bytes for a few seconds. Finding none records nothing; the picture itself is never stored.
+    """
+    try:
+        require_component(hass, "ai_task")
+        # Local: optional component, confirmed loaded above.
+        from homeassistant.components.ai_task.const import IMAGE_DIR
+        from homeassistant.components.ai_task.media_source import async_get_media_source
+        folder = Path((await async_get_media_source(hass)).media_dirs[IMAGE_DIR])
+    except Exception:  # an install without a media folder, or a changed Home Assistant
+        return
+    digest = hashlib.sha256(picture).digest()
+    for _ in range(_SAVED_PICTURE_POLLS):
+        await asyncio.sleep(_SAVED_PICTURE_POLL_SECONDS)
+        name = await hass.async_add_executor_job(_saved_picture_name, folder, len(picture), digest, since)
+        if name is not None:
+            await record("picture_saved", {"media_content_id": f"media-source://ai_task/{IMAGE_DIR}/{name}"})
+            return
 
 
 @acting_model_scope
@@ -687,9 +788,15 @@ async def async_generate_ai_image(
     bound_key_id = data.store.get_settings().ai_image_access_key_id
     bound_key = data.store.get_access_key_by_id(bound_key_id) if bound_key_id else None
     request_id = generate_request_id()
+    # The audit row and the conversation share the ID, so the audit log can open the conversation.
+    record_identity(request_id=request_id)
+
+    sources = _picture_sources(attachments)
 
     def audit(outcome: Outcome, code: str | None = None) -> None:
-        payload = {"reason": code} if code else None
+        payload: dict[str, Any] | None = {"reason": code} if code else None
+        if sources:
+            payload = {**(payload or {}), "entity_ids": sources}
         if bound_key is not None:
             log_request(data, bound_key, request_id=request_id, method=_IMAGE_AUDIT_METHOD, resource=entity_id,
                         outcome=outcome, client_ip=AI_TASK_CLIENT_IP, payload=payload)
@@ -702,7 +809,7 @@ async def async_generate_ai_image(
         async with household_scope(hass, user_id=user_id) as authority:
             if not authority.entity_access(entity_id)[1]:
                 raise Unauthorized(user_id=user_id, entity_id=entity_id, permission=POLICY_CONTROL)
-            image = await _async_generate_ai_image(hass, data, instructions, attachments)
+            image = await _async_generate_ai_image(hass, data, instructions, attachments, entity_id=entity_id)
     except asyncio.CancelledError:
         audit("cancelled")
         raise
@@ -712,15 +819,20 @@ async def async_generate_ai_image(
     except AuthorityChangedError as err:
         audit("denied", "authority_unavailable")
         raise HomeAssistantError("The task's authority changed while the picture was made.") from err
+    except _PictureRefusal:
+        raise  # its own row already names the refused pictures
     except HomeAssistantError:
         audit("invalid_request", "failed")
         raise
     audit("allowed")
+    if (record := record_later()) is not None:
+        hass.async_create_background_task(
+            _link_saved_picture(hass, record, image.data, time.time() - 5), "phoenix_mcp saved picture link")
     return image
 
 
 async def _async_generate_ai_image(
-    hass: HomeAssistant, data: Any, instructions: str, attachments: list[Any] | None,
+    hass: HomeAssistant, data: Any, instructions: str, attachments: list[Any] | None, *, entity_id: str,
 ) -> GeneratedImage:
     settings = data.store.get_settings()
     if not data.ready or data.shutting_down or settings.kill_switch:
@@ -739,7 +851,8 @@ async def _async_generate_ai_image(
     note_acting_model(cfg)
     if attachments and not image_attachments_supported(cfg.kind):
         raise HomeAssistantError("Phoenix MCP Image Generation's provider can't take source pictures.")
-    images = await _task_pictures(hass, data, access_key, attachments)
+    images = await _task_pictures(hass, data, access_key, attachments, entity_id=entity_id,
+                                  method=_IMAGE_AUDIT_METHOD)
     try:
         image = await async_generate_image(async_get_clientsession(hass), cfg, instructions, images)
     except ImageGenerationError as err:
@@ -752,6 +865,8 @@ async def _async_generate_ai_image(
             or _current_dispatch_access_key(data, access_key.id) is None
             or store.resolve(account, current.ai_image_model or None) != cfg):
         raise AuthorityChangedError()
+    if image.revised_prompt:
+        record_current("revised_prompt", {"text": image.revised_prompt})
     return image
 
 

@@ -68,7 +68,8 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
   const [source, setSource] = useStickyState("conversations:source", "");
   const [outcome, setOutcome] = useStickyState("conversations:outcome", "");
   const [days, setDays] = useStickyState("conversations:days", "");
-  const [enabled, setEnabled] = useState(false);
+  // Unknown until the first read, so the "recording is off" banner never flashes while the log loads.
+  const [enabled, setEnabled] = useState<boolean | null>(null);
   const [available, setAvailable] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -182,7 +183,7 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
   const partialSort = entries.length < total && !!tableSettings.sort && !(tableSettings.sort.column === SERVER_SORT.column && tableSettings.sort.dir === SERVER_SORT.dir);
 
   return <div className="view-root conversations-view phx-log-view">
-    {!enabled && <p className="banner" data-guide="window.conversationLog#recording">{t("conversations.disabledHelp")}</p>}
+    {enabled === false && <p className="banner" data-guide="window.conversationLog#recording">{t("conversations.disabledHelp")}</p>}
     <StatusRegion>{!available && <p className="banner banner-warning">{t("conversations.storageUnavailable")}</p>}</StatusRegion>
     {error && <p className="banner banner-error" role="alert">{error}</p>}
     {confirmBanner && <div className="log-group" data-guide="window.conversationLog#clear">{confirmBanner}</div>}

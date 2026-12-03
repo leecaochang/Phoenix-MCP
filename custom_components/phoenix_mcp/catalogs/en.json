@@ -1042,7 +1042,10 @@
       "healthAddProvider": "Open AI Providers in Settings to add an account.",
       "healthAccessReopen": "Start Health access again for an hour, without a new scan.",
       "clearText": "Erase the text in this box.",
-      "mesaVerdict": "Show why MESA permits, holds, or blocks this request."
+      "mesaVerdict": "Show why MESA permits, holds, or blocks this request.",
+      "viewConversation": "Show the conversation this request belongs to in Log Details.",
+      "pictureLink": "A link that opens the picture {name} in a new tab.",
+      "pictureFolderLink": "A link that opens the folder {folder} in Home Assistant's Media panel."
     },
     "guide": {
       "title": "Guide",
@@ -1300,7 +1303,8 @@
       "outcomeCancelled": "Cancelled",
       "outcomeCancelledHelp": "The app left before the request finished. Nothing reached your home.",
       "outcomeUnknown": "Outcome Unknown",
-      "outcomeUnknownHelp": "The app left or lost permission before it finished. The change might have run."
+      "outcomeUnknownHelp": "The app left or lost permission before it finished. The change might have run.",
+      "viewConversation": "View Conversation"
     },
     "wizard": {
       "accessSub": "Select the triangle beside <code>light</code> to open the light group. It lists your light devices. Select the triangle beside a device to see its entities. Or type your light's name in the filter box. Then select <strong>W</strong> on a light you can check, so the agent can read and control it. You can add more permissions later.",
@@ -3301,6 +3305,11 @@
       "changeEvidence": "Before and After",
       "details": "Raw Data",
       "payloadUnavailable": "Details were not recorded.",
+      "pictureOpen": "Open {name}",
+      "pictureAlt": "Generated picture {name}",
+      "pictureRemoved": "{name} is no longer in Home Assistant's media.",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "Media",
       "detailFailed": "This entry could not be loaded. It might have expired or been cleared.",
       "retry": "Try Again",
       "prompt": "Prompt",
@@ -3376,7 +3385,11 @@
         "error": "Reported a problem",
         "notice": "Notice",
         "continue_required": "Paused for continuation",
-        "assistant_text": "Assistant narration"
+        "assistant_text": "Assistant narration",
+        "pictures_sent": "Sent pictures to the provider",
+        "revised_prompt": "Rewrote the prompt",
+        "picture_saved": "Home Assistant saved the picture",
+        "pictures_refused": "Refused to send pictures"
       },
       "outcome": {
         "completed": "Completed",

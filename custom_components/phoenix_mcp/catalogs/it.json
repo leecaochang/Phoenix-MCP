@@ -510,7 +510,8 @@
       "outcomePendingApprovalHelp": "In attesa della tua approvazione.",
       "outcomeRateLimitedHelp": "La chiave di accesso ha inviato troppe richieste.",
       "outcomeCancelledHelp": "L'app si è disconnessa prima della fine della richiesta. Nulla è arrivato alla tua casa.",
-      "outcomeUnknownHelp": "L'app si è disconnessa o ha perso l'autorizzazione prima di finire. La modifica potrebbe essere stata eseguita."
+      "outcomeUnknownHelp": "L'app si è disconnessa o ha perso l'autorizzazione prima di finire. La modifica potrebbe essere stata eseguita.",
+      "viewConversation": "Visualizza conversazione"
     },
     "approvalSummary": {
       "action.optionalReason": "Motivo facoltativo",
@@ -2888,7 +2889,11 @@
         "error": "Problema segnalato",
         "notice": "Avviso",
         "continue_required": "In pausa in attesa di continuare",
-        "assistant_text": "Spiegazione dell'assistente"
+        "assistant_text": "Spiegazione dell'assistente",
+        "pictures_sent": "Ha inviato immagini al provider",
+        "revised_prompt": "Ha riscritto il prompt",
+        "picture_saved": "Home Assistant ha salvato l'immagine",
+        "pictures_refused": "Ha rifiutato di inviare immagini"
       },
       "outcome": {
         "completed": "Completato",
@@ -3022,7 +3027,12 @@
         "interrupted": "La registrazione si è fermata prima della fine, ad esempio durante un riavvio.",
         "unknown": "Un'azione potrebbe essere stata eseguita, ma Phoenix non ha potuto confermarlo. Controlla Home Assistant.",
         "running": "Ancora in corso."
-      }
+      },
+      "pictureOpen": "Apri {name}",
+      "pictureAlt": "Immagine generata {name}",
+      "pictureRemoved": "{name} non è più nei media di Home Assistant.",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "Media"
     },
     "attention": {
       "actionTitle": "Verifica un’azione precedente",
@@ -3464,7 +3474,10 @@
       "mesaVerdict": "Mostra perché MESA consente, trattiene o blocca questa richiesta.",
       "menuTextOnly": "Mostra i pulsanti della barra degli strumenti solo con i nomi, senza icone.",
       "settingsAiImageDisable": "Disattivando la Generazione immagine, questa smette anche di essere la predefinita di Home Assistant per le attività di generazione immagine.",
-      "settingsAiImageReplaceDefault": "Home Assistant ha una sola predefinita per le attività di generazione immagine, quindi questa sostituisce quella attuale."
+      "settingsAiImageReplaceDefault": "Home Assistant ha una sola predefinita per le attività di generazione immagine, quindi questa sostituisce quella attuale.",
+      "viewConversation": "Mostra nei Dettagli del registro la conversazione a cui appartiene questa richiesta.",
+      "pictureLink": "Un link che apre l'immagine {name} in una nuova scheda.",
+      "pictureFolderLink": "Un link che apre la cartella {folder} nel pannello Media di Home Assistant."
     },
     "guide": {
       "title": "Guida",

@@ -385,7 +385,8 @@
       "outcomePendingApprovalHelp": "승인을 기다리고 있습니다.",
       "outcomeRateLimitedHelp": "액세스 키가 너무 많은 요청을 보냈습니다.",
       "outcomeCancelledHelp": "요청이 끝나기 전에 앱이 연결을 끊었습니다. 집에는 아무것도 전달되지 않았습니다.",
-      "outcomeUnknownHelp": "완료되기 전에 앱이 연결을 끊었거나 권한을 잃었습니다. 변경이 실행되었을 수 있습니다."
+      "outcomeUnknownHelp": "완료되기 전에 앱이 연결을 끊었거나 권한을 잃었습니다. 변경이 실행되었을 수 있습니다.",
+      "viewConversation": "대화 보기"
     },
     "changes": {
       "added": "추가됨",
@@ -2894,7 +2895,11 @@
         "error": "문제 보고됨",
         "notice": "알림",
         "continue_required": "계속 진행 대기 중",
-        "assistant_text": "어시스턴트 설명"
+        "assistant_text": "어시스턴트 설명",
+        "pictures_sent": "제공업체에 이미지를 보냈습니다",
+        "revised_prompt": "프롬프트를 다시 썼습니다",
+        "picture_saved": "Home Assistant가 이미지를 저장했습니다",
+        "pictures_refused": "이미지 전송을 거부했습니다"
       },
       "outcome": {
         "completed": "완료됨",
@@ -3028,7 +3033,12 @@
         "interrupted": "재시작 등으로 대화가 끝나기 전에 기록이 중지되었습니다.",
         "unknown": "작업이 실행되었을 수 있지만 Phoenix가 확인하지 못했습니다. Home Assistant를 확인하세요.",
         "running": "아직 진행 중입니다."
-      }
+      },
+      "pictureOpen": "{name} 열기",
+      "pictureAlt": "생성된 이미지 {name}",
+      "pictureRemoved": "{name}은(는) 더 이상 Home Assistant 미디어에 없습니다.",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "미디어"
     },
     "attention": {
       "actionTitle": "이전 작업 확인",
@@ -3470,7 +3480,10 @@
       "mesaVerdict": "MESA가 이 요청을 허용, 보류 또는 차단하는 이유를 표시합니다.",
       "menuTextOnly": "도구 모음 버튼을 아이콘 없이 이름만 표시합니다.",
       "settingsAiImageDisable": "이미지 생성을 끄면 Home Assistant의 이미지 생성 작업 기본값 설정도 해제됩니다.",
-      "settingsAiImageReplaceDefault": "Home Assistant에는 이미지 생성 작업의 기본값이 하나만 있으므로 현재 기본값이 대체됩니다."
+      "settingsAiImageReplaceDefault": "Home Assistant에는 이미지 생성 작업의 기본값이 하나만 있으므로 현재 기본값이 대체됩니다.",
+      "viewConversation": "이 요청이 속한 대화를 로그 세부 정보에 표시합니다.",
+      "pictureLink": "새 탭에서 이미지 {name}을(를) 여는 링크입니다.",
+      "pictureFolderLink": "Home Assistant 미디어 패널에서 폴더 {folder}을(를) 여는 링크입니다."
     },
     "guide": {
       "title": "가이드",

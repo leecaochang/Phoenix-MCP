@@ -1249,7 +1249,8 @@
       "outcomePendingApprovalHelp": "Venter på din godkendelse.",
       "outcomeRateLimitedHelp": "Adgangsnøglen sendte for mange anmodninger.",
       "outcomeCancelledHelp": "Appen koblede fra, før anmodningen var færdig. Intet nåede dit hjem.",
-      "outcomeUnknownHelp": "Appen koblede fra eller mistede tilladelsen, før den var færdig. Ændringen kan være kørt."
+      "outcomeUnknownHelp": "Appen koblede fra eller mistede tilladelsen, før den var færdig. Ændringen kan være kørt.",
+      "viewConversation": "Vis samtale"
     },
     "caps": {
       "cap_automation_write": {
@@ -1577,7 +1578,11 @@
         "routing": "Valgte en behandlingsrute",
         "tool_call": "Kaldte et værktøj",
         "tool_result": "Modtog værktøjsresultatet",
-        "turn_outcome": "Turens udfald"
+        "turn_outcome": "Turens udfald",
+        "pictures_sent": "Sendte billeder til udbyderen",
+        "revised_prompt": "Omskrev prompten",
+        "picture_saved": "Home Assistant gemte billedet",
+        "pictures_refused": "Afviste at sende billeder"
       },
       "execution": "Værktøjer: {outcome}",
       "executionUnknown": "Resultatet er ikke bekræftet: handlingen kan være udført. Kontrollér Home Assistant, før du prøver igen.",
@@ -1740,7 +1745,12 @@
         "interrupted": "Registreringen stoppede, før samtalen sluttede, fx ved en genstart.",
         "unknown": "En handling kan være kørt, men Phoenix kunne ikke bekræfte det. Kontrollér Home Assistant.",
         "running": "Stadig i gang."
-      }
+      },
+      "pictureOpen": "Åbn {name}",
+      "pictureAlt": "Genereret billede {name}",
+      "pictureRemoved": "{name} er ikke længere i Home Assistants medier.",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "Medier"
     },
     "diff": {
       "blueprint.create": "Opret {domain}-blueprint '{rel}'",
@@ -3470,7 +3480,10 @@
       "mesaVerdict": "Vis, hvorfor MESA tillader, tilbageholder eller blokerer denne anmodning.",
       "menuTextOnly": "Vis værktøjslinjens knapper kun som navne, uden ikoner.",
       "settingsAiImageDisable": "Når du slår Billedgenerering fra, fjernes den også som Home Assistants standard for billedgenereringsopgaver.",
-      "settingsAiImageReplaceDefault": "Home Assistant har én standard for billedgenereringsopgaver, så denne erstatter den nuværende."
+      "settingsAiImageReplaceDefault": "Home Assistant har én standard for billedgenereringsopgaver, så denne erstatter den nuværende.",
+      "viewConversation": "Vis den samtale, som denne anmodning hører til, i Logdetaljer.",
+      "pictureLink": "Et link, der åbner billedet {name} i en ny fane.",
+      "pictureFolderLink": "Et link, der åbner mappen {folder} i Home Assistants Medier-panel."
     },
     "guide": {
       "title": "Guide",

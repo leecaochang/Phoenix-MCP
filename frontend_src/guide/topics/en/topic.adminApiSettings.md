@@ -304,6 +304,7 @@ Related: [Conversation Log](guide:window.conversationLog)
 | `outcome` | string | A status value, such as `completed`, `failed`, `denied`, `pending_approval`, `cancelled`, `interrupted`, `unknown`, or `running`. `failed` and `denied` also match turns with mixed results. Phoenix uses only the first 64 characters. |
 | `since` | string | An ISO time. A time without a zone counts as local time. |
 | `grouped` | string | Set to `true` for grouped rows. |
+| `request_id` | string | Only the conversation that holds this audit request ID. Phoenix uses only the first 128 characters. |
 
 The response has `entries`, `total`, `enabled`, `available`, `bytes`, and `max_bytes`. Entries are newest first.
 

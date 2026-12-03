@@ -9,7 +9,8 @@ Phoenix keeps two logs. The audit log is a short record of actions and their out
 - Phoenix's AI models: entries for actions from {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:personas.home_companion.label}}, or the decision provider also name the provider and model that asked. See both names in [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry).
 - Other MCP requests: listing tools, starting and ending a session, and requests a key wasn't allowed to make. If an app disconnects during a change, an entry named `request/cancelled` records it.
 - Evaluate actions: each `ai_task/evaluate` call and refusal, under the access key that {{label:settings.aiDecisionsHeading}} uses. A refusal's entry gives the reason, but no entry holds the questions or data.
-- Image generation: each `ai_task/generate_image` task and refusal, under the access key that {{label:settings.aiImageCard}} uses. No entry holds the instructions or the picture.
+- Image generation: each `ai_task/generate_image` task and refusal, under the access key that {{label:settings.aiImageCard}} uses. Each entry names the cameras and images the task sent, but holds neither the instructions nor the picture.
+- Pictures for {{label:settings.aiTaskCard}}: an `ai_task/generate_data` entry names the cameras and images a task sends to its provider, or that Phoenix refuses to send. The entry doesn't hold them.
 - MESA blocks: an extra entry for each entity MESA refused. These need the `mesa_core.audit` logger at its default level, INFO. If you raise its level in Home Assistant's logger settings, these entries stop, but MESA still blocks.
 - OAuth sign-ins: each sign-in an app completes, and each refused code or token that belongs to a key. In [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry), entries for a signed-in app's requests also name the app.
 - Health Checkup: a `health/scan` entry for each scan, and a `health/check` entry each time **{{label:health.checkAgain}}** runs a section that is on. Both count findings and items checked, but name no entity. Tool calls the scan makes get their own entries.
@@ -53,8 +54,10 @@ The panel has no button that clears only the audit log, and removing Phoenix kee
 ## What the Conversation Log records {#conversation-sources}
 
 - {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, and {{label:settings.aiTaskCard}}: each turn, with your words, the reply, and every tool call.
-- {{label:settings.aiImageCard}}: each task's instructions, with the picture's type and size but not the picture.
+- {{label:settings.aiImageCard}}: each task's instructions, the cameras and images it sent, the prompt the model rewrote, and the picture's type and size.
 - MCP clients, Assist, and {{label:personas.home_companion.label}}: each tool call and its result. Phoenix doesn't see what anyone typed there, so the log has no prompt.
+
+Soon after an image task finishes, its entry links to the saved picture, with a small preview and the picture's location in the Home Assistant Media panel. If you delete the picture, the preview shows it as removed.
 
 Work done inside a turn, such as an approved action carried out later, joins that turn. Agent Chat turns in one chat are grouped together.
 
@@ -74,6 +77,6 @@ Clear the log with **{{label:conversations.clear}}** in the {{label:conversation
 
 ## Finding the same request in both logs {#linked}
 
-A tool call's request ID is the same in both logs, and so is an approval's ID. In the audit log, filter by **{{label:audit.rowRequestId}}** or **{{label:audit.rowResource}}**. In the {{label:conversations.title}}, search for it.
+Both logs use the same request ID for a tool call and the same ID for an approval. The same goes for {{label:settings.aiImageCard}} tasks, Evaluate actions, and the pictures a {{label:settings.aiTaskCard}} task sends. Filter the audit log by **{{label:audit.rowRequestId}}** or **{{label:audit.rowResource}}**, or search the {{label:conversations.title}} for the ID.
 
 When Phoenix carries out an approval, it logs it under the ID of the request that asked for it. It does the same for one it cancels, unless the cancellation happens as you try to approve it. Approval entries also hold the approval's ID, even when entity names are hidden.

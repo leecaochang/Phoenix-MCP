@@ -9,7 +9,8 @@ Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。
 - Phoenix 的 AI 模型：來自 {{label:shell.agentChat}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}} 或決策提供者的操作還會在 [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry) 中寫明發出請求的提供者和模型。
 - 其他 MCP 請求：列出工具、開始和結束工作階段，以及金鑰無權發出的請求。如果應用程式在變更期間中斷連線，名為 `request/cancelled` 的條目會記錄這一情況。
 - 評估動作：每次 `ai_task/evaluate` 呼叫和拒絕，記在{{label:settings.aiDecisionsHeading}}所用的存取金鑰名下。條目包含拒絕原因，絕不包含問題或資料。
-- 影像生成：每次 `ai_task/generate_image` 任務和拒絕，記在{{label:settings.aiImageCard}}所用的存取金鑰名下。條目絕不包含指示或圖片。
+- 影像生成：每次 `ai_task/generate_image` 任務和拒絕，記在{{label:settings.aiImageCard}}所用的存取金鑰名下。每筆條目都會記下任務傳送的攝影機和影像，但既不包含指示，也不包含圖片。
+- {{label:settings.aiTaskCard}}的圖片：`ai_task/generate_data` 條目記下任務傳送給提供者的攝影機和影像，或被 Phoenix 拒絕傳送的攝影機和影像。條目不包含它們本身。
 - MESA 阻止：MESA 每拒絕一個實體就多一筆條目。這需要 `mesa_core.audit` 記錄器保持預設層級 INFO。若在 Home Assistant 的記錄器設定中提高其層級，這些條目會停止，但 MESA 仍會阻止。
 - OAuth 登入：應用程式每次完成登入，以及每次拒絕屬於某個金鑰的代碼或權杖。已登入應用程式的請求所寫入的任何條目，都會在[{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry)中註明該應用程式。
 - 健康檢查：每次掃描一筆 `health/scan` 條目，**{{label:health.checkAgain}}** 每檢查一個已開啟的部分一筆 `health/check` 條目。兩者統計發現數和檢查項數，不寫出實體。掃描呼叫的工具各有條目。
@@ -46,8 +47,10 @@ Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。
 ## 對話記錄記錄什麼 {#conversation-sources}
 
 - {{label:shell.agentChat}}、{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}：每個輪次，包含你的話、回覆以及每次工具呼叫。
-- {{label:settings.aiImageCard}}：每個任務的指示，以及圖片的類型和大小，但不包含圖片本身。
+- {{label:settings.aiImageCard}}：每個任務的指示、它傳送的攝影機和影像、模型改寫後的提示詞，以及圖片的類型和大小。
 - MCP 用戶端、Assist 和 {{label:personas.home_companion.label}}：每次工具呼叫及其結果。Phoenix 看不到使用者輸入的內容，因此沒有提示。
+
+影像任務完成後不久，它的條目會連結到已儲存的圖片，並附上小預覽和該圖片在 Home Assistant 媒體面板中的位置。如果你刪除了該圖片，預覽會顯示它已被移除。
 
 輪次內完成的工作，例如之後執行的已核准操作，會加入該輪次。同一聊天中的 Agent Chat 輪次會歸為一組。
 
@@ -67,6 +70,6 @@ Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。
 
 ## 在兩種日誌中找到同一個請求 {#linked}
 
-工具呼叫的請求 ID 在兩種日誌中相同，核准的 ID 也相同。在稽核日誌中，依 **{{label:audit.rowRequestId}}** 或 **{{label:audit.rowResource}}** 篩選；在{{label:conversations.title}}中，搜尋它。
+兩種日誌對工具呼叫使用相同的請求 ID，對核准也使用相同的 ID。{{label:settings.aiImageCard}}任務、「評估」動作以及{{label:settings.aiTaskCard}}任務傳送的圖片也是如此。在稽核日誌中依 **{{label:audit.rowRequestId}}** 或 **{{label:audit.rowResource}}** 篩選，或在{{label:conversations.title}}中搜尋該 ID。
 
 Phoenix 執行的核准會記錄在發出它的請求 ID 下。它取消的核准同樣如此，但在你嘗試核准時發生的取消除外。即使隱藏了實體名稱，核准條目也會包含核准的 ID。

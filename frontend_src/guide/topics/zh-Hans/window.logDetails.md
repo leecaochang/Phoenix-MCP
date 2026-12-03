@@ -1,11 +1,13 @@
 ---
-{ "id": "window.logDetails", "title": "{{label:workspace.logDetails}}", "parent": "workspace.logs", "order": 3, "keywords": ["条目", "记录", "负载", "转录"], "sectionKeywords": { "step": ["上一个", "下一个"], "audit-entry": ["负载", "请求 ID", "参数"], "conversation": ["轮次", "复制", "原始数据", "技术细节", "工具结果"] } }
+{ "id": "window.logDetails", "title": "{{label:workspace.logDetails}}", "parent": "workspace.logs", "order": 3, "keywords": ["条目", "记录", "负载", "转录"], "sectionKeywords": { "step": ["上一个", "下一个", "查看对话", "请求 ID"], "audit-entry": ["负载", "请求 ID", "参数"], "conversation": ["轮次", "复制", "原始数据", "技术细节", "工具结果"] } }
 ---
 你在[{{label:shell.tabAudit}}](guide:window.auditLog)或[{{label:conversations.title}}](guide:window.conversationLog)中选择的记录，完整显示。
 
 ## 在记录间切换 {#step}
 
 **{{label:workspace.previousRecord}}** 和 **{{label:workspace.nextRecord}}** 会按日志当前显示的顺序移动。它们也会到达之后才出现的条目，并在你重新排序日志时跟随新的顺序。
+
+当审计条目的请求属于某个对话时，这两个按钮旁边会出现 **{{label:audit.viewConversation}}**。选择它即可在此窗口中打开该对话。如果[{{label:conversations.title}}](guide:window.conversationLog)已经加载了该对话的行，Phoenix 也会在那里高亮显示该行。
 
 ## 审计条目 {#audit-entry}
 

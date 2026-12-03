@@ -3724,6 +3724,10 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 .conversation-route-inline .conversation-event-heading strong { font-weight: 400; }
 .conversation-nested { margin-top: 6px; }
 .conversation-prose { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
+.conversation-picture-sources { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 4px 0 0; }
+.conversation-saved-picture { margin-top: 6px; }
+.conversation-saved-picture img { display: block; max-width: min(240px, 100%); max-height: 240px; border-radius: 6px; border: 1px solid var(--phx-divider); }
+.conversation-saved-picture p { margin: 4px 0 0; }
 .conversation-evidence-content { flex: 1; min-width: 0; }
 .conversation-evidence > span { font-size: 12px; color: var(--phx-text-2); }
 .conversation-icon { width: 20px; height: 20px; flex: 0 0 20px; }

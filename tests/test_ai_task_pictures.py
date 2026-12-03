@@ -182,10 +182,19 @@ async def test_a_picture_the_bound_key_may_not_read_never_reaches_the_model(hass
     path.write_bytes(_encoded("PNG"))
     data = _data(**_DATA_FULL)
     with patch.object(ai_task, "media_read_refusal", return_value=refusal) as judged, \
-            patch.object(ai_task, "_read_pictures") as read, pytest.raises(HomeAssistantError, match=message):
-        await ai_task._task_pictures(hass, data, _key(), [_attachment(path)])
+            patch.object(ai_task, "_read_pictures") as read, patch.object(ai_task, "log_request") as logged, \
+            patch.object(ai_task, "record_current") as recorded, pytest.raises(HomeAssistantError, match=message):
+        await ai_task._task_pictures(hass, data, _key(), [_attachment(path)], entity_id="ai_task.data",
+                                     method="ai_task/generate_data")
     assert judged.call_args.args[1] == {"attachments": [{"media_content_id": "media-source://camera/camera.door"}]}
     read.assert_not_called()
+    # The refusal is audited under the key, naming the picture but never holding it, and the
+    # conversation records it under the same request ID.
+    row = logged.call_args.kwargs
+    assert (row["method"], row["resource"], row["outcome"]) == ("ai_task/generate_data", "ai_task.data", refusal[1])
+    assert row["payload"]["entity_ids"] == ["camera.door"]
+    assert recorded.call_args.args == ("pictures_refused", {"entity_ids": ["camera.door"]})
+    assert recorded.call_args.kwargs == {"request_id": row["request_id"], "outcome": refusal[1]}
 
 
 # --------------------------------------------------------------------------- #
@@ -224,10 +233,16 @@ async def test_a_readable_picture_goes_to_the_task(hass, tmp_path):
     with patch_readers("custom_components.phoenix_mcp.agent_turn._current_dispatch_access_key", return_value=_key()), \
             patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=_store(cfg))), \
             patch.object(ai_task, "media_read_refusal", return_value=None), \
+            patch.object(ai_task, "log_request") as logged, patch.object(ai_task, "record_current") as recorded, \
             patch.object(ai_task, "async_run_ai_task", run):
         result = await ai_task.async_generate_ai_task_data(hass, _data(**_DATA_FULL), "describe", None,
-                                                           attachments=[_attachment(path)])
+                                                           attachments=[_attachment(path)], entity_id="ai_task.data")
     assert result == "A parcel by the door."
+    row = logged.call_args.kwargs
+    assert (row["method"], row["outcome"], row["payload"]) == (
+        "ai_task/generate_data", "allowed", {"entity_ids": ["camera.door"]})
+    recorded.assert_called_once_with("pictures_sent", {"entity_ids": ["camera.door"]},
+                                     request_id=row["request_id"], outcome="allowed")
     assert run.call_args.kwargs["images"] == [{"data": base64.b64encode(path.read_bytes()).decode(),
                                                "mime_type": "image/png"}]
 
@@ -595,7 +610,144 @@ async def test_the_kill_switch_stops_an_image_task():
 
 def test_the_log_keeps_the_pictures_type_and_size_not_its_bytes():
     picture = image_generation.GeneratedImage(_PNG, "image/png", 64, 32)
-    assert ai_task._image_record(picture, {}) == f"[picture: image/png, {len(_PNG)} bytes]"
+    assert ai_task._image_record(picture, {}) == f"[picture: image/png, 64x32, {len(_PNG)} bytes]"
+    webp = image_generation.GeneratedImage(b"x" * 40, "image/webp", None, None)
+    assert ai_task._image_record(webp, {}) == "[picture: image/webp, 40 bytes]"
+
+
+@pytest.mark.asyncio
+async def test_an_image_task_audits_its_source_pictures_and_records_the_revised_prompt(hass, tmp_path):
+    data = _data(**_IMAGE_FULL)
+    path = tmp_path / "door.png"
+    path.write_bytes(_encoded("PNG"))
+    picture = image_generation.GeneratedImage(_PNG, "image/png", 64, 32, "A red door, flat style.")
+    with patch_readers("custom_components.phoenix_mcp.agent_turn._current_dispatch_access_key", return_value=_key()), \
+            _image_reader(_cfg("chatgpt")), patch.object(ai_task, "media_read_refusal", return_value=None), \
+            patch.object(ai_task, "async_generate_image", AsyncMock(return_value=picture)), \
+            patch.object(ai_task, "log_request") as logged, patch.object(ai_task, "record_current") as recorded:
+        data.store.get_access_key_by_id.return_value = _key()
+        await ai_task.async_generate_ai_image(hass, data, "redraw", [_attachment(path)], entity_id="ai_task.img")
+    rows = [call.kwargs for call in logged.call_args_list]
+    # One row for the task, naming its source picture; no separate pictures row.
+    assert [(row["method"], row["outcome"]) for row in rows] == [("ai_task/generate_image", "allowed")]
+    assert rows[0]["payload"] == {"entity_ids": ["camera.door"]}
+    assert recorded.call_args_list[-1].args == ("revised_prompt", {"text": "A red door, flat style."})
+
+
+def test_the_saved_file_is_found_by_its_bytes_not_its_name(tmp_path):
+    import hashlib
+    import os
+    import time
+
+    digest = hashlib.sha256(_PNG).digest()
+    since = time.time() - 5
+    (tmp_path / "same_size_other_bytes.png").write_bytes(b"\0" * len(_PNG))
+    older = tmp_path / "older_copy.png"
+    older.write_bytes(_PNG)
+    os.utime(older, (since - 60, since - 60))
+    assert ai_task._saved_picture_name(tmp_path, len(_PNG), digest, since) is None
+    (tmp_path / "2026-12-03_223238_door.png").write_bytes(_PNG)
+    assert ai_task._saved_picture_name(tmp_path, len(_PNG), digest, since) == "2026-12-03_223238_door.png"
+    assert ai_task._saved_picture_name(tmp_path / "missing", len(_PNG), digest, since) is None
+
+
+@pytest.mark.asyncio
+async def test_the_log_links_the_file_home_assistant_saves(hass, tmp_path):
+    from homeassistant.components.ai_task.const import DOMAIN as AI_TASK, IMAGE_DIR
+
+    hass.config.media_dirs = {"local": str(tmp_path)}
+    hass.config.components.add("ai_task")
+    folder = tmp_path / AI_TASK / IMAGE_DIR
+    record = AsyncMock()
+
+    async def save_later():
+        folder.mkdir(parents=True)
+        (folder / "2026-12-03_223238_door.png").write_bytes(_PNG)
+
+    with patch.object(ai_task, "_SAVED_PICTURE_POLL_SECONDS", 0):
+        await save_later()
+        await ai_task._link_saved_picture(hass, record, _PNG, 0)
+    record.assert_awaited_once_with("picture_saved", {"media_content_id": "media-source://ai_task/image/2026-12-03_223238_door.png"})
+
+
+@pytest.mark.asyncio
+async def test_no_saved_file_records_nothing(hass, tmp_path):
+    hass.config.media_dirs = {"local": str(tmp_path)}
+    hass.config.components.add("ai_task")
+    record = AsyncMock()
+    with patch.object(ai_task, "_SAVED_PICTURE_POLL_SECONDS", 0):
+        await ai_task._link_saved_picture(hass, record, _PNG, 0)
+    record.assert_not_awaited()
+
+
+def _log():
+    from custom_components.phoenix_mcp.conversation_log import ConversationLog
+
+    log = ConversationLog()
+    log.configure(GlobalSettings(conversation_log_enabled=True, log_entity_names=True))
+    return log
+
+
+@pytest.mark.parametrize("names", [True, False])
+def test_a_conversation_is_found_by_its_audit_request_id_even_with_content_hidden(names):
+    from custom_components.phoenix_mcp.conversation_log import ConversationLog
+
+    log = ConversationLog()
+    log.configure(GlobalSettings(conversation_log_enabled=True, log_entity_names=names))
+    image_task = log.begin("ai_image", prompt="draw", metadata={"request_id": "req-image"})
+    chat = log.begin("agentcli", prompt="turn on the lamp")
+    log.event(chat, "tool_call", {"name": "call_service", "request_id": "req-tool"}, request_id="req-tool")
+    log.begin("voice", prompt="unrelated")
+    assert [e["id"] for e in log.query(request_id="req-image")["entries"]] == [image_task[1]]
+    assert [e["id"] for e in log.query(request_id="req-tool")["entries"]] == [chat[1]]
+    assert log.query(request_id="req-unknown")["entries"] == []
+    # A tool call recorded before the ID was kept apart still has it in its payload.
+    older = log.begin("agentcli", prompt="older turn")
+    log.event(older, "tool_call", {"name": "get_state", "request_id": "req-older"})
+    if names:
+        assert [e["id"] for e in log.query(request_id="req-older")["entries"]] == [older[1]]
+    # The ID is a server-owned link, kept even when Log entity IDs hides the content.
+    event = log.entry(chat)["events"][-1]
+    assert event["request_id"] == "req-tool" and (event["payload"] is None) is (not names)
+
+
+@pytest.mark.asyncio
+async def test_an_image_task_shares_its_request_id_with_its_audit_row():
+    from custom_components.phoenix_mcp import conversation_log
+
+    data = _data(**_IMAGE_FULL)
+    log = _log()
+    log.async_save = AsyncMock()
+    data.conversations = log
+    picture = image_generation.GeneratedImage(_PNG, "image/png", 64, 32)
+    with patch_readers("custom_components.phoenix_mcp.agent_turn._current_dispatch_access_key", return_value=_key()), \
+            _image_reader(_cfg("chatgpt")), patch.object(ai_task, "async_generate_image", AsyncMock(return_value=picture)), \
+            patch.object(ai_task, "log_request") as logged, patch.object(conversation_log, "recorder", return_value=log):
+        data.store.get_access_key_by_id.return_value = _key()
+        await ai_task.async_generate_ai_image(MagicMock(), data, "a door", None, entity_id="ai_task.img")
+    request_id = logged.call_args.kwargs["request_id"]
+    assert len(log.query(request_id=request_id)["entries"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_recorder_from_a_finished_turn_still_adds_to_it():
+    from custom_components.phoenix_mcp.conversation_log import ConversationLog, _current, record_later
+
+    log = ConversationLog()
+    log.configure(GlobalSettings(conversation_log_enabled=True, log_entity_names=True))
+    log.async_save = AsyncMock()
+    handle = log.begin("ai_image", prompt="draw a door")
+    token = _current.set(handle)
+    try:
+        record = record_later()
+    finally:
+        _current.reset(token)
+    log.finish(handle, response="[picture]")
+    await record("picture_saved", {"media_content_id": "media-source://ai_task/image/x.png"})
+    events = log.entry(handle)["events"]
+    assert events[-1]["kind"] == "picture_saved"
+    assert events[-1]["payload"] == {"media_content_id": "media-source://ai_task/image/x.png"}
+    assert record_later() is None
 
 
 # --------------------------------------------------------------------------- #

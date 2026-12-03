@@ -1249,7 +1249,8 @@
       "outcomePendingApprovalHelp": "Väntar på ditt godkännande.",
       "outcomeRateLimitedHelp": "Åtkomstnyckeln skickade för många begäranden.",
       "outcomeCancelledHelp": "Appen kopplade från innan begäran var klar. Inget nådde ditt hem.",
-      "outcomeUnknownHelp": "Appen kopplade från eller förlorade behörigheten innan den var klar. Ändringen kan ha körts."
+      "outcomeUnknownHelp": "Appen kopplade från eller förlorade behörigheten innan den var klar. Ändringen kan ha körts.",
+      "viewConversation": "Visa konversation"
     },
     "caps": {
       "cap_automation_write": {
@@ -1577,7 +1578,11 @@
         "routing": "Valde en bearbetningsväg",
         "tool_call": "Anropade ett verktyg",
         "tool_result": "Tog emot verktygets resultat",
-        "turn_outcome": "Turens utfall"
+        "turn_outcome": "Turens utfall",
+        "pictures_sent": "Skickade bilder till leverantören",
+        "revised_prompt": "Skrev om prompten",
+        "picture_saved": "Home Assistant sparade bilden",
+        "pictures_refused": "Vägrade skicka bilder"
       },
       "execution": "Verktyg: {outcome}",
       "executionUnknown": "Resultatet är obekräftat: åtgärden kan ha körts. Kontrollera Home Assistant innan du försöker igen.",
@@ -1740,7 +1745,12 @@
         "interrupted": "Inspelningen stoppades innan den var slut, till exempel vid en omstart.",
         "unknown": "En åtgärd kan ha körts, men Phoenix kunde inte bekräfta det. Kontrollera Home Assistant.",
         "running": "Pågår fortfarande."
-      }
+      },
+      "pictureOpen": "Öppna {name}",
+      "pictureAlt": "Genererad bild {name}",
+      "pictureRemoved": "{name} finns inte längre i Home Assistants media.",
+      "pictureMediaPath": "{media} > AI generated images",
+      "mediaPanel": "Media"
     },
     "diff": {
       "blueprint.create": "Skapa {domain}-blueprint '{rel}'",
@@ -3470,7 +3480,10 @@
       "mesaVerdict": "Visa varför MESA tillåter, håller kvar eller blockerar den här begäran.",
       "menuTextOnly": "Visa verktygsfältets knappar som enbart namn, utan ikoner.",
       "settingsAiImageDisable": "När du stänger av Bildgenerering tas den också bort som Home Assistants standard för uppgifter för bildgenerering.",
-      "settingsAiImageReplaceDefault": "Home Assistant har en standard för uppgifter för bildgenerering, så den här ersätter den nuvarande."
+      "settingsAiImageReplaceDefault": "Home Assistant har en standard för uppgifter för bildgenerering, så den här ersätter den nuvarande.",
+      "viewConversation": "Visa konversationen som den här begäran hör till i Loggdetaljer.",
+      "pictureLink": "En länk som öppnar bilden {name} i en ny flik.",
+      "pictureFolderLink": "En länk som öppnar mappen {folder} i Home Assistants Media-panel."
     },
     "guide": {
       "title": "Guide",

@@ -72,6 +72,7 @@ class PhoenixAdminConversationsView(PhoenixView):
         log = recorder(self.hass.data[DOMAIN])
         return _ok(log.query(limit=paged[0], offset=paged[1], grouped=request.query.get("grouped") == "true",
                              search=request.query.get("search", "")[:512],
+                             request_id=request.query.get("request_id", "")[:128],
                              source=request.query.get("source", "")[:64],
                              outcome=request.query.get("outcome", "")[:64],
                              since=since.isoformat() if since else ""), request_id=rid)

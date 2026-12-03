@@ -49,6 +49,15 @@ describe("ConversationsView", () => {
     expect(view.container.querySelector(".phx-status-region")).toBe(region);
   });
 
+  it("says recording is off only once the log has read so, never while it loads", async () => {
+    const first = deferred<ConversationListResponse>();
+    vi.mocked(api.getConversations).mockImplementation(() => first.promise);
+    const view = render(<Logs />);
+    expect(view.container.querySelector(".banner")).toBeNull();
+    await act(async () => first.resolve({ ...list(), enabled: false }));
+    expect(view.container.querySelector(".banner")?.textContent).toContain("Recording is off");
+  });
+
   it("keeps the log shown when a background update fails, as the Audit Log does", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const view = render(<Logs />);
