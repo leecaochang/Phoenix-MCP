@@ -321,6 +321,12 @@ def _finding(data: PhoenixData, ref: str) -> dict[str, Any] | None:
                  if item.get("ref") == ref), None)
 
 
+async def _rescope_grants(data: PhoenixData) -> None:
+    """Make every live grant's reach follow the report after an ignore changed; none without Health."""
+    if data.health is not None:
+        await data.health.async_rescope()
+
+
 class PhoenixAdminHealthCheckView(PhoenixView):
     """POST a re-check of one finding, as the caller's grant."""
 
@@ -474,18 +480,22 @@ class PhoenixAdminHealthIgnoreView(PhoenixView):
                 "until": (now + timedelta(days=7)).isoformat() if mode == "seven_days" else None,
             }
             await store.async_save()
+        # The finding binds no fix while ignored; every live grant's reach follows at once.
+        await _rescope_grants(data)
         _audit_admin(self.hass, request, rid, "health/ignore")
         return _ok({"ref": ref, "mode": mode}, request_id=rid)
 
     @require_admin
     async def delete(self, request: web.Request, ref: str) -> web.Response:
         rid = request["phoenix_mcp_rid"]
-        store = self.hass.data[DOMAIN].health_store
+        data: PhoenixData = self.hass.data[DOMAIN]
+        store = data.health_store
         async with store.lock:
             removed = store.ignores.pop(ref, None) is not None
             if removed:
                 await store.async_save()
         if removed:
+            await _rescope_grants(data)
             _audit_admin(self.hass, request, rid, "health/ignore/remove")
         return _ok({"ref": ref, "removed": removed}, request_id=rid)
 

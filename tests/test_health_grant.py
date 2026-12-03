@@ -26,7 +26,7 @@ from custom_components.phoenix_mcp.approvals import (
 )
 from custom_components.phoenix_mcp.audit import AuditLog
 from custom_components.phoenix_mcp.capability import access_key_has_write_scope
-from custom_components.phoenix_mcp.admin.health import PhoenixAdminHealthCheckView
+from custom_components.phoenix_mcp.admin.health import PhoenixAdminHealthCheckView, PhoenixAdminHealthIgnoreView
 from custom_components.phoenix_mcp.const import DOMAIN, HEALTH_FINDING_TOOL
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.health import manager as manager_module, scan as scan_module
@@ -522,3 +522,48 @@ async def test_an_extend_racing_a_restart_of_the_grant_leaves_the_new_grant_alon
     await extend
     record = next(item for item in health.health_store.grants if item["id"] == new.id)
     assert record["expires_at"] == new.expires_at.isoformat() and manager._timers[new.id] is timer
+
+
+_WEB_FINDING = {"ref": "hf_web", "fingerprint": "fp1", "section": "references", "problem": "references_broken",
+                "severity": "high", "object_kind": "automation", "object_id": "a1", "name": "Broken", "status": "open",
+                "fix": {"kind": "edit_automation", "tool": "edit_automation", "target": "a1"}}
+_WEB_CALL = {"automation_id": "a1", "config": {"alias": "x"}, "expected_hash": "h"}
+
+
+@pytest.mark.parametrize(("ignore", "binds"), [
+    (None, True),
+    ({"mode": "always"}, False),
+    ({"mode": "seven_days", "until": (utcnow() + timedelta(days=3)).isoformat()}, False),
+    ({"mode": "seven_days", "until": (utcnow() - timedelta(days=1)).isoformat()}, True),
+    ({"mode": "until_changed", "fingerprint": "fp1"}, False),
+    ({"mode": "until_changed", "fingerprint": "other"}, True),
+], ids=["no ignore", "always", "seven days running", "seven days ended", "until changed, same", "until changed, changed"])
+async def test_an_ignored_finding_binds_no_fix(hass, health, admin, ignore, binds):
+    """Ignoring says the finding is not a problem, so it authorizes no fix while the ignore holds."""
+    health.health_store.add_scan({"id": "s1", "findings": [dict(_WEB_FINDING)], "coverage": {}, "prohibited": []})
+    if ignore is not None:
+        health.health_store.ignores["hf_web"] = {"ref": "hf_web", **ignore}
+    key = await health.health.async_start(admin.id)
+    refusal = health_call_refusal(key.health_scope, "edit_automation", _WEB_CALL)
+    assert (refusal is None) is binds
+
+
+async def test_setting_and_removing_an_ignore_moves_every_live_grants_reach(hass, health, admin):
+    """The panel's ignore and its removal change what a grant already running may fix, at once."""
+    hass.data[DOMAIN] = health
+    health.health_store.add_scan({"id": "s1", "findings": [dict(_WEB_FINDING)], "coverage": {}, "prohibited": []})
+    key = await health.health.async_start(admin.id)
+    view = PhoenixAdminHealthIgnoreView()
+    view.hass = hass
+
+    def request(body: bytes | None = None) -> MagicMock:
+        asked = make_admin_request(body=body) if body is not None else make_admin_request()
+        asked.__getitem__ = MagicMock(side_effect=lambda k: admin if k == KEY_HASS_USER else "rid")
+        return asked
+
+    assert health_call_refusal(key.health_scope, "edit_automation", _WEB_CALL) is None
+    assert (await view.put(request(b'{"mode": "always"}'), ref="hf_web")).status == 200
+    assert health_call_refusal(key.health_scope, "edit_automation", _WEB_CALL) is not None
+    assert (await view.delete(request(), ref="hf_web")).status == 200
+    assert health_call_refusal(key.health_scope, "edit_automation", _WEB_CALL) is None
+

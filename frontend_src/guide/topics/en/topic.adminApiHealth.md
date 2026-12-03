@@ -143,6 +143,8 @@ DELETE /api/phoenix-mcp/admin/health/ignores/{ref}
 
 `PUT` with `mode` set to `until_changed`, `seven_days`, or `always` hides a finding for every administrator. `DELETE` brings it back. Any other mode answers `invalid_request` with `adminError.healthIgnoreModeInvalid`.
 
+While an ignore is active, Phoenix refuses any fix queued for the finding, and both `fix` and `fixes` report `denied` as the `outcome`. After `DELETE`, Phoenix allows the fix again straight away. If the ignore ends on its own, Phoenix allows it again at the next scan or re-check.
+
 ## Verdicts {#verdicts}
 
 ```

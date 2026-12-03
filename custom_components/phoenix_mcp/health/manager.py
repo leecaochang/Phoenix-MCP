@@ -40,6 +40,7 @@ from .fixes import FIX_KINDS, HEALTH_CAPS, HEALTH_FINDING_ARG
 from .mesh import late_mesh_map
 from .model import REVIEW_EXPECTED_SECONDS, HealthModelError
 from .prohibited import mesa_prohibits
+from .report import is_ignored
 from .scan import build_scope, check_section, merge_partial, new_progress, run_scan
 from .scope import EMPTY_SCOPE, FixBinding, HealthScope
 from .security import EVENT_PROBLEMS, SEEN_KEY, record_seen
@@ -260,12 +261,18 @@ class HealthManager:
     # Scope ------------------------------------------------------------------------------
 
     def _scope_from_last_scan(self, key: HealthGrantKey) -> HealthScope:
-        """The reach the stored report gives this grant; repair refs are computed under its key."""
+        """The reach the stored report gives this grant; repair refs are computed under its key.
+
+        A finding marked fixed or ignored binds no fix. An ignore that ends by date narrows nothing at that
+        moment: the finding binds again at the next re-scope (a scan, a re-check or an ignore changing).
+        """
         scan = self.store.last_scan
         if not scan:
             return EMPTY_SCOPE
+        now = utcnow()
         open_findings = [item for item in scan.get("findings", [])
-                         if not item.get("not_scanned") and item.get("status") != "fixed"]
+                         if not item.get("not_scanned") and item.get("status") != "fixed"
+                         and not is_ignored(item, self.store.ignores.get(str(item.get("ref"))), now)]
         scope = build_scope(open_findings, frozenset(scan.get("prohibited") or ()), key)
         if self.restart_pending:
             restart = FixBinding("restart", "restart", "restart_ha", "homeassistant", title="Restart Home Assistant")
@@ -480,9 +487,13 @@ class HealthManager:
             await self._rescope()
 
     async def _rescope(self) -> None:
-        """Rebuild every live grant's reach from the stored report; a finding marked fixed binds no fix."""
+        """Rebuild every live grant's reach from the stored report; a finding marked fixed or ignored binds no fix."""
         for grant in self.live_grants():
             await self.async_set_scope(grant, self._scope_from_last_scan(grant))
+
+    async def async_rescope(self) -> None:
+        """Rebuild every live grant's reach after an ignore was set or removed."""
+        await self._rescope()
 
     # Scans ------------------------------------------------------------------------------
 

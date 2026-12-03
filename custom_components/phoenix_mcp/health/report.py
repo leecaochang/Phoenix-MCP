@@ -17,7 +17,8 @@ from .triage import effective
 _CHECKED = "scanned"
 
 
-def _ignored(finding: dict[str, Any], ignore: dict[str, Any] | None, now: datetime) -> bool:
+def is_ignored(finding: dict[str, Any], ignore: dict[str, Any] | None, now: datetime) -> bool:
+    """Whether an administrator's ignore still hides the finding: always, until its end date, or until it changes."""
     if ignore is None:
         return False
     mode = ignore.get("mode")
@@ -47,7 +48,7 @@ def build_report(store: HealthStore, now: datetime) -> dict[str, Any]:
     for item in scan.get("findings", []):
         ignore = store.ignores.get(str(item.get("ref")))
         row = {key: value for key, value in item.items() if key != "fingerprint"}
-        row["ignored"] = _ignored(item, ignore, now)
+        row["ignored"] = is_ignored(item, ignore, now)
         if ignore is not None:
             row["ignore"] = {key: ignore.get(key) for key in ("mode", "by", "at", "until")}
         row["new"] = previous is not None and item.get("section") in both and item.get("ref") not in before

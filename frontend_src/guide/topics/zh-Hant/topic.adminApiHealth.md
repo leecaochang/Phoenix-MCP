@@ -143,6 +143,8 @@ DELETE /api/phoenix-mcp/admin/health/ignores/{ref}
 
 `PUT` 將 `mode` 設為 `until_changed`、`seven_days` 或 `always`，為所有管理員隱藏一個發現，`DELETE` 恢復它。其他模式傳回 `invalid_request` 和 `adminError.healthIgnoreModeInvalid`。
 
+忽略生效期間，Phoenix 會拒絕為該發現排隊的任何修復。`fix` 和 `fixes` 都把 `outcome` 報告為 `denied`。`DELETE` 會立即重新允許該修復。自行結束的忽略則在下一次掃描或重新檢查時重新允許。
+
 ## 判斷 {#verdicts}
 
 ```
