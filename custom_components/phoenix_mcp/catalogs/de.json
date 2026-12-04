@@ -531,6 +531,10 @@
       "cap_file_write": {
         "label": "Dateien schreiben",
         "description": "Dateien unter www/, themes/ und custom_templates/ erstellen und ersetzen. Dateien unter www/ öffnen sich ohne Anmeldung."
+      },
+      "cap_yaml_write": {
+        "label": "YAML schreiben",
+        "description": "configuration.yaml und die YAML-Dateien ändern, die sie einbindet."
       }
     },
     "personas": {
@@ -1798,7 +1802,15 @@
       "integration.subentry.rename": "{subject} der Integration {label} umbenennen",
       "file.create": "Datei '{path}' erstellen",
       "file.write": "Datei '{path}' ersetzen",
-      "restore.file": "Datei '{label}' wiederherstellen"
+      "restore.file": "Datei '{label}' wiederherstellen",
+      "yaml.set": "YAML-Datei '{file}' ersetzen",
+      "yaml.set.removing": "YAML-Datei '{file}' ersetzen und {keys} entfernen",
+      "yaml.set.removing_entry": "YAML-Datei '{file}' ersetzen und einen Eintrag entfernen",
+      "yaml.set.removing_entries": "YAML-Datei '{file}' ersetzen und Einträge entfernen: {count}",
+      "yaml.patch.set": "{path} in '{file}' setzen",
+      "yaml.patch.append": "Zu {path} in '{file}' hinzufügen",
+      "yaml.patch.remove": "{path} aus '{file}' entfernen",
+      "restore.yaml_file": "YAML-Datei '{label}' wiederherstellen"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2401,7 +2413,23 @@
       "file.write.title": "Datei '{path}' ersetzen",
       "file.write.body": "Dadurch wird die unten gezeigte Datei ersetzt. Eine Datei unter www/ kann jeder öffnen, der Home Assistant erreicht.",
       "restore.file.title": "Datei '{label}' wiederherstellen",
-      "restore.file.body": "Dadurch wird die Datei aus der ausgewählten Änderung wiederhergestellt. Vergleiche sie unten mit der aktuellen Datei."
+      "restore.file.body": "Dadurch wird die Datei aus der ausgewählten Änderung wiederhergestellt. Vergleiche sie unten mit der aktuellen Datei.",
+      "yaml.set.title": "YAML-Datei '{file}' ersetzen",
+      "yaml.set.body": "Dadurch wird die YAML-Konfiguration von Home Assistant geändert. Führe vor einem Neustart oder Neuladen eine Konfigurationsprüfung durch.",
+      "yaml.set.removing.title": "YAML-Datei '{file}' ersetzen und {keys} entfernen",
+      "yaml.set.removing.body": "Dadurch wird die YAML-Konfiguration von Home Assistant geändert. Führe vor einem Neustart oder Neuladen eine Konfigurationsprüfung durch.",
+      "yaml.set.removing_entry.title": "YAML-Datei '{file}' ersetzen und einen Eintrag entfernen",
+      "yaml.set.removing_entry.body": "Dadurch wird die YAML-Konfiguration von Home Assistant geändert. Führe vor einem Neustart oder Neuladen eine Konfigurationsprüfung durch.",
+      "yaml.set.removing_entries.title": "YAML-Datei '{file}' ersetzen und Einträge entfernen: {count}",
+      "yaml.set.removing_entries.body": "Dadurch wird die YAML-Konfiguration von Home Assistant geändert. Führe vor einem Neustart oder Neuladen eine Konfigurationsprüfung durch.",
+      "yaml.patch.set.title": "{path} in '{file}' setzen",
+      "yaml.patch.set.body": "Dadurch wird die YAML-Konfiguration von Home Assistant geändert. Führe vor einem Neustart oder Neuladen eine Konfigurationsprüfung durch.",
+      "yaml.patch.append.title": "Zu {path} in '{file}' hinzufügen",
+      "yaml.patch.append.body": "Dadurch wird die YAML-Konfiguration von Home Assistant geändert. Führe vor einem Neustart oder Neuladen eine Konfigurationsprüfung durch.",
+      "yaml.patch.remove.title": "{path} aus '{file}' entfernen",
+      "yaml.patch.remove.body": "Dadurch wird die YAML-Konfiguration von Home Assistant geändert. Führe vor einem Neustart oder Neuladen eine Konfigurationsprüfung durch.",
+      "restore.yaml_file.title": "YAML-Datei '{label}' wiederherstellen",
+      "restore.yaml_file.body": "Dadurch wird die YAML-Datei aus der ausgewählten Änderung wiederhergestellt. Vergleiche sie unten mit der aktuellen Datei."
     },
     "common": {
       "after": "Nachher",

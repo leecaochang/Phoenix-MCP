@@ -860,7 +860,23 @@
       "file.write.title": "Sostituisci il file '{path}'",
       "file.write.body": "Verrà sostituito il file mostrato sotto. Chiunque possa raggiungere Home Assistant può aprire un file in www/.",
       "restore.file.title": "Ripristina il file '{label}'",
-      "restore.file.body": "Verrà ripristinato il file della modifica selezionata. Confrontalo con il file attuale qui sotto."
+      "restore.file.body": "Verrà ripristinato il file della modifica selezionata. Confrontalo con il file attuale qui sotto.",
+      "yaml.set.title": "Sostituisci il file YAML '{file}'",
+      "yaml.set.body": "Verrà modificata la configurazione YAML di Home Assistant. Esegui un controllo della configurazione prima di riavviare o ricaricare.",
+      "yaml.set.removing.title": "Sostituisci il file YAML '{file}' e rimuovi {keys}",
+      "yaml.set.removing.body": "Verrà modificata la configurazione YAML di Home Assistant. Esegui un controllo della configurazione prima di riavviare o ricaricare.",
+      "yaml.set.removing_entry.title": "Sostituisci il file YAML '{file}' e rimuovi una voce",
+      "yaml.set.removing_entry.body": "Verrà modificata la configurazione YAML di Home Assistant. Esegui un controllo della configurazione prima di riavviare o ricaricare.",
+      "yaml.set.removing_entries.title": "Sostituisci il file YAML '{file}' e rimuovi voci: {count}",
+      "yaml.set.removing_entries.body": "Verrà modificata la configurazione YAML di Home Assistant. Esegui un controllo della configurazione prima di riavviare o ricaricare.",
+      "yaml.patch.set.title": "Imposta {path} in '{file}'",
+      "yaml.patch.set.body": "Verrà modificata la configurazione YAML di Home Assistant. Esegui un controllo della configurazione prima di riavviare o ricaricare.",
+      "yaml.patch.append.title": "Aggiungi a {path} in '{file}'",
+      "yaml.patch.append.body": "Verrà modificata la configurazione YAML di Home Assistant. Esegui un controllo della configurazione prima di riavviare o ricaricare.",
+      "yaml.patch.remove.title": "Rimuovi {path} da '{file}'",
+      "yaml.patch.remove.body": "Verrà modificata la configurazione YAML di Home Assistant. Esegui un controllo della configurazione prima di riavviare o ricaricare.",
+      "restore.yaml_file.title": "Ripristina il file YAML '{label}'",
+      "restore.yaml_file.body": "Verrà ripristinato il file YAML della modifica selezionata. Confrontalo con il file attuale qui sotto."
     },
     "mesaSuggestion": {
       "baseline_note": " Vietato corrisponde alla base integrata per questo dominio, quindi il profilo rende esplicita tale intenzione. Per consentire invece il controllo dell'agente con l'approvazione dell'amministratore, scegli Conferma nell'Editor dei profili prima di salvare; l'approvazione si applica quando MESA è applicato.",
@@ -1205,6 +1221,10 @@
       "cap_file_write": {
         "label": "Scrivere file",
         "description": "Crea e sostituisce file in www/, themes/ e custom_templates/. I file in www/ si aprono senza accedere."
+      },
+      "cap_yaml_write": {
+        "label": "Scrivere YAML",
+        "description": "Modifica configuration.yaml e i file YAML che include."
       }
     },
     "perms": {
@@ -2615,7 +2635,15 @@
       "integration.subentry.rename": "Rinomina {subject} dell'integrazione {label}",
       "file.create": "Crea il file '{path}'",
       "file.write": "Sostituisci il file '{path}'",
-      "restore.file": "Ripristina il file '{label}'"
+      "restore.file": "Ripristina il file '{label}'",
+      "yaml.set": "Sostituisci il file YAML '{file}'",
+      "yaml.set.removing": "Sostituisci il file YAML '{file}' e rimuovi {keys}",
+      "yaml.set.removing_entry": "Sostituisci il file YAML '{file}' e rimuovi una voce",
+      "yaml.set.removing_entries": "Sostituisci il file YAML '{file}' e rimuovi voci: {count}",
+      "yaml.patch.set": "Imposta {path} in '{file}'",
+      "yaml.patch.append": "Aggiungi a {path} in '{file}'",
+      "yaml.patch.remove": "Rimuovi {path} da '{file}'",
+      "restore.yaml_file": "Ripristina il file YAML '{label}'"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Puoi aggiungere altre autorizzazioni in seguito.",

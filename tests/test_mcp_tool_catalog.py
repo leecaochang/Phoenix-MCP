@@ -226,9 +226,9 @@ def test_catalog_payload_metrics_cover_representative_profiles_and_provider_wire
         },
         **({} if edition_tools else {"announce_all": {
             "tool_count": 178,
-            "canonical_bytes": 229694,
-            "claude_bytes": 210965,
-            "openai_bytes": 216127,
+            "canonical_bytes": 229650,
+            "claude_bytes": 210921,
+            "openai_bytes": 216083,
         }}),
     }
     if not edition_tools:

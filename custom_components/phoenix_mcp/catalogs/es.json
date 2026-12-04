@@ -154,6 +154,10 @@
       "cap_file_write": {
         "label": "Escribir archivos",
         "description": "Crea y reemplaza archivos en www/, themes/ y custom_templates/. Los archivos de www/ se abren sin iniciar sesión."
+      },
+      "cap_yaml_write": {
+        "label": "Escribir YAML",
+        "description": "Cambia configuration.yaml y los archivos YAML que incluye."
       }
     },
     "inject": {
@@ -1118,7 +1122,15 @@
       "integration.subentry.rename": "Renombrar {subject} de la integración {label}",
       "file.create": "Crear el archivo '{path}'",
       "file.write": "Reemplazar el archivo '{path}'",
-      "restore.file": "Restaurar el archivo '{label}'"
+      "restore.file": "Restaurar el archivo '{label}'",
+      "yaml.set": "Reemplazar el archivo YAML '{file}'",
+      "yaml.set.removing": "Reemplazar el archivo YAML '{file}' y quitar {keys}",
+      "yaml.set.removing_entry": "Reemplazar el archivo YAML '{file}' y quitar una entrada",
+      "yaml.set.removing_entries": "Reemplazar el archivo YAML '{file}' y quitar entradas: {count}",
+      "yaml.patch.set": "Establecer {path} en '{file}'",
+      "yaml.patch.append": "Añadir a {path} en '{file}'",
+      "yaml.patch.remove": "Quitar {path} de '{file}'",
+      "restore.yaml_file": "Restaurar el archivo YAML '{label}'"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2651,7 +2663,23 @@
       "file.write.title": "Reemplazar el archivo '{path}'",
       "file.write.body": "Esto reemplazará el archivo que se muestra abajo. Cualquiera que pueda acceder a Home Assistant puede abrir un archivo de www/.",
       "restore.file.title": "Restaurar el archivo '{label}'",
-      "restore.file.body": "Esto restaurará el archivo del cambio seleccionado. Compáralo con el archivo actual abajo."
+      "restore.file.body": "Esto restaurará el archivo del cambio seleccionado. Compáralo con el archivo actual abajo.",
+      "yaml.set.title": "Reemplazar el archivo YAML '{file}'",
+      "yaml.set.body": "Esto cambiará la configuración YAML de Home Assistant. Ejecuta una comprobación de la configuración antes de reiniciar o recargar.",
+      "yaml.set.removing.title": "Reemplazar el archivo YAML '{file}' y quitar {keys}",
+      "yaml.set.removing.body": "Esto cambiará la configuración YAML de Home Assistant. Ejecuta una comprobación de la configuración antes de reiniciar o recargar.",
+      "yaml.set.removing_entry.title": "Reemplazar el archivo YAML '{file}' y quitar una entrada",
+      "yaml.set.removing_entry.body": "Esto cambiará la configuración YAML de Home Assistant. Ejecuta una comprobación de la configuración antes de reiniciar o recargar.",
+      "yaml.set.removing_entries.title": "Reemplazar el archivo YAML '{file}' y quitar entradas: {count}",
+      "yaml.set.removing_entries.body": "Esto cambiará la configuración YAML de Home Assistant. Ejecuta una comprobación de la configuración antes de reiniciar o recargar.",
+      "yaml.patch.set.title": "Establecer {path} en '{file}'",
+      "yaml.patch.set.body": "Esto cambiará la configuración YAML de Home Assistant. Ejecuta una comprobación de la configuración antes de reiniciar o recargar.",
+      "yaml.patch.append.title": "Añadir a {path} en '{file}'",
+      "yaml.patch.append.body": "Esto cambiará la configuración YAML de Home Assistant. Ejecuta una comprobación de la configuración antes de reiniciar o recargar.",
+      "yaml.patch.remove.title": "Quitar {path} de '{file}'",
+      "yaml.patch.remove.body": "Esto cambiará la configuración YAML de Home Assistant. Ejecuta una comprobación de la configuración antes de reiniciar o recargar.",
+      "restore.yaml_file.title": "Restaurar el archivo YAML '{label}'",
+      "restore.yaml_file.body": "Esto restaurará el archivo YAML del cambio seleccionado. Compáralo con el archivo actual abajo."
     },
     "common": {
       "after": "Después",

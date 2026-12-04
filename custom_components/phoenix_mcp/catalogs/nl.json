@@ -589,6 +589,10 @@
       "cap_file_write": {
         "label": "Bestanden schrijven",
         "description": "Bestanden onder www/, themes/ en custom_templates/ maken en vervangen. Bestanden onder www/ openen zonder aanmelden."
+      },
+      "cap_yaml_write": {
+        "label": "YAML schrijven",
+        "description": "configuration.yaml en de YAML-bestanden die het opneemt wijzigen."
       }
     },
     "perms": {
@@ -799,7 +803,15 @@
       "integration.subentry.rename": "{subject} van integratie {label} hernoemen",
       "file.create": "Bestand '{path}' maken",
       "file.write": "Bestand '{path}' vervangen",
-      "restore.file": "Bestand '{label}' herstellen"
+      "restore.file": "Bestand '{label}' herstellen",
+      "yaml.set": "YAML-bestand '{file}' vervangen",
+      "yaml.set.removing": "YAML-bestand '{file}' vervangen en {keys} verwijderen",
+      "yaml.set.removing_entry": "YAML-bestand '{file}' vervangen en één item verwijderen",
+      "yaml.set.removing_entries": "YAML-bestand '{file}' vervangen en items verwijderen: {count}",
+      "yaml.patch.set": "{path} instellen in '{file}'",
+      "yaml.patch.append": "Toevoegen aan {path} in '{file}'",
+      "yaml.patch.remove": "{path} verwijderen uit '{file}'",
+      "restore.yaml_file": "YAML-bestand '{label}' herstellen"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -2844,7 +2856,23 @@
       "file.write.title": "Bestand '{path}' vervangen",
       "file.write.body": "Hiermee wordt het onderstaande bestand vervangen. Iedereen die Home Assistant kan bereiken, kan een bestand onder www/ openen.",
       "restore.file.title": "Bestand '{label}' herstellen",
-      "restore.file.body": "Hiermee wordt het bestand uit de geselecteerde wijziging teruggezet. Vergelijk het met het huidige bestand hieronder."
+      "restore.file.body": "Hiermee wordt het bestand uit de geselecteerde wijziging teruggezet. Vergelijk het met het huidige bestand hieronder.",
+      "yaml.set.title": "YAML-bestand '{file}' vervangen",
+      "yaml.set.body": "Hiermee wordt de YAML-configuratie van Home Assistant gewijzigd. Voer een configuratiecontrole uit voordat je opnieuw start of herlaadt.",
+      "yaml.set.removing.title": "YAML-bestand '{file}' vervangen en {keys} verwijderen",
+      "yaml.set.removing.body": "Hiermee wordt de YAML-configuratie van Home Assistant gewijzigd. Voer een configuratiecontrole uit voordat je opnieuw start of herlaadt.",
+      "yaml.set.removing_entry.title": "YAML-bestand '{file}' vervangen en één item verwijderen",
+      "yaml.set.removing_entry.body": "Hiermee wordt de YAML-configuratie van Home Assistant gewijzigd. Voer een configuratiecontrole uit voordat je opnieuw start of herlaadt.",
+      "yaml.set.removing_entries.title": "YAML-bestand '{file}' vervangen en items verwijderen: {count}",
+      "yaml.set.removing_entries.body": "Hiermee wordt de YAML-configuratie van Home Assistant gewijzigd. Voer een configuratiecontrole uit voordat je opnieuw start of herlaadt.",
+      "yaml.patch.set.title": "{path} instellen in '{file}'",
+      "yaml.patch.set.body": "Hiermee wordt de YAML-configuratie van Home Assistant gewijzigd. Voer een configuratiecontrole uit voordat je opnieuw start of herlaadt.",
+      "yaml.patch.append.title": "Toevoegen aan {path} in '{file}'",
+      "yaml.patch.append.body": "Hiermee wordt de YAML-configuratie van Home Assistant gewijzigd. Voer een configuratiecontrole uit voordat je opnieuw start of herlaadt.",
+      "yaml.patch.remove.title": "{path} verwijderen uit '{file}'",
+      "yaml.patch.remove.body": "Hiermee wordt de YAML-configuratie van Home Assistant gewijzigd. Voer een configuratiecontrole uit voordat je opnieuw start of herlaadt.",
+      "restore.yaml_file.title": "YAML-bestand '{label}' herstellen",
+      "restore.yaml_file.body": "Hiermee wordt het YAML-bestand uit de geselecteerde wijziging teruggezet. Vergelijk het met het huidige bestand hieronder."
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",

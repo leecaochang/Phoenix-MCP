@@ -359,6 +359,10 @@
       "cap_file_write": {
         "label": "ファイルの書き込み",
         "description": "www/、themes/、custom_templates/ 内のファイルを作成・置換します。www/ 内のファイルはサインインなしで開けます。"
+      },
+      "cap_yaml_write": {
+        "label": "YAML の書き込み",
+        "description": "configuration.yaml と、それが読み込む YAML ファイルを変更します。"
       }
     },
     "personas": {
@@ -1673,7 +1677,15 @@
       "integration.subentry.rename": "統合 {label} の {subject} の名前を変更",
       "file.create": "ファイル「{path}」を作成",
       "file.write": "ファイル「{path}」を置き換え",
-      "restore.file": "ファイル「{label}」を復元"
+      "restore.file": "ファイル「{label}」を復元",
+      "yaml.set": "YAML ファイル「{file}」を置き換え",
+      "yaml.set.removing": "YAML ファイル「{file}」を置き換えて {keys} を削除",
+      "yaml.set.removing_entry": "YAML ファイル「{file}」を置き換えてエントリーを一つ削除",
+      "yaml.set.removing_entries": "YAML ファイル「{file}」を置き換えてエントリーを削除: {count}",
+      "yaml.patch.set": "「{file}」の {path} を設定",
+      "yaml.patch.append": "「{file}」の {path} に追加",
+      "yaml.patch.remove": "「{file}」から {path} を削除",
+      "restore.yaml_file": "YAML ファイル「{label}」を復元"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2757,7 +2769,23 @@
       "file.write.title": "ファイル「{path}」を置き換え",
       "file.write.body": "下に示すファイルを置き換えます。www/ 内のファイルは、Home Assistant にアクセスできる誰でも開けます。",
       "restore.file.title": "ファイル「{label}」を復元",
-      "restore.file.body": "選択した変更のファイルに戻します。下の現在のファイルと比較してください。"
+      "restore.file.body": "選択した変更のファイルに戻します。下の現在のファイルと比較してください。",
+      "yaml.set.title": "YAML ファイル「{file}」を置き換え",
+      "yaml.set.body": "Home Assistant の YAML 設定を変更します。再起動または再読み込みの前に設定チェックを実行してください。",
+      "yaml.set.removing.title": "YAML ファイル「{file}」を置き換えて {keys} を削除",
+      "yaml.set.removing.body": "Home Assistant の YAML 設定を変更します。再起動または再読み込みの前に設定チェックを実行してください。",
+      "yaml.set.removing_entry.title": "YAML ファイル「{file}」を置き換えてエントリーを一つ削除",
+      "yaml.set.removing_entry.body": "Home Assistant の YAML 設定を変更します。再起動または再読み込みの前に設定チェックを実行してください。",
+      "yaml.set.removing_entries.title": "YAML ファイル「{file}」を置き換えてエントリーを削除: {count}",
+      "yaml.set.removing_entries.body": "Home Assistant の YAML 設定を変更します。再起動または再読み込みの前に設定チェックを実行してください。",
+      "yaml.patch.set.title": "「{file}」の {path} を設定",
+      "yaml.patch.set.body": "Home Assistant の YAML 設定を変更します。再起動または再読み込みの前に設定チェックを実行してください。",
+      "yaml.patch.append.title": "「{file}」の {path} に追加",
+      "yaml.patch.append.body": "Home Assistant の YAML 設定を変更します。再起動または再読み込みの前に設定チェックを実行してください。",
+      "yaml.patch.remove.title": "「{file}」から {path} を削除",
+      "yaml.patch.remove.body": "Home Assistant の YAML 設定を変更します。再起動または再読み込みの前に設定チェックを実行してください。",
+      "restore.yaml_file.title": "YAML ファイル「{label}」を復元",
+      "restore.yaml_file.body": "選択した変更の YAML ファイルに戻します。下の現在のファイルと比較してください。"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",

@@ -807,7 +807,23 @@
       "file.write.title": "取代檔案「{path}」",
       "file.write.body": "這將取代下方顯示的檔案。任何能存取 Home Assistant 的人都可以開啟 www/ 下的檔案。",
       "restore.file.title": "還原檔案「{label}」",
-      "restore.file.body": "這將還原所選變更中的檔案。請與下方目前的檔案比較。"
+      "restore.file.body": "這將還原所選變更中的檔案。請與下方目前的檔案比較。",
+      "yaml.set.title": "取代 YAML 檔案「{file}」",
+      "yaml.set.body": "這將變更 Home Assistant 的 YAML 設定。重新啟動或重新載入前，請先執行設定檢查。",
+      "yaml.set.removing.title": "取代 YAML 檔案「{file}」並移除 {keys}",
+      "yaml.set.removing.body": "這將變更 Home Assistant 的 YAML 設定。重新啟動或重新載入前，請先執行設定檢查。",
+      "yaml.set.removing_entry.title": "取代 YAML 檔案「{file}」並移除一個項目",
+      "yaml.set.removing_entry.body": "這將變更 Home Assistant 的 YAML 設定。重新啟動或重新載入前，請先執行設定檢查。",
+      "yaml.set.removing_entries.title": "取代 YAML 檔案「{file}」並移除項目：{count}",
+      "yaml.set.removing_entries.body": "這將變更 Home Assistant 的 YAML 設定。重新啟動或重新載入前，請先執行設定檢查。",
+      "yaml.patch.set.title": "在「{file}」中設定 {path}",
+      "yaml.patch.set.body": "這將變更 Home Assistant 的 YAML 設定。重新啟動或重新載入前，請先執行設定檢查。",
+      "yaml.patch.append.title": "在「{file}」中向 {path} 新增",
+      "yaml.patch.append.body": "這將變更 Home Assistant 的 YAML 設定。重新啟動或重新載入前，請先執行設定檢查。",
+      "yaml.patch.remove.title": "從「{file}」中移除 {path}",
+      "yaml.patch.remove.body": "這將變更 Home Assistant 的 YAML 設定。重新啟動或重新載入前，請先執行設定檢查。",
+      "restore.yaml_file.title": "還原 YAML 檔案「{label}」",
+      "restore.yaml_file.body": "這將還原所選變更中的 YAML 檔案。請與下方目前的檔案比較。"
     },
     "approvals": {
       "approve": "核准",
@@ -1192,6 +1208,10 @@
       "cap_file_write": {
         "label": "寫入檔案",
         "description": "建立和取代 www/、themes/ 和 custom_templates/ 下的檔案。www/ 下的檔案無需登入即可開啟。"
+      },
+      "cap_yaml_write": {
+        "label": "寫入 YAML",
+        "description": "變更 configuration.yaml 及其包含的 YAML 檔案。"
       }
     },
     "changes": {
@@ -1469,7 +1489,15 @@
       "integration.subentry.rename": "重新命名整合 {label} 的 {subject}",
       "file.create": "建立檔案「{path}」",
       "file.write": "取代檔案「{path}」",
-      "restore.file": "還原檔案「{label}」"
+      "restore.file": "還原檔案「{label}」",
+      "yaml.set": "取代 YAML 檔案「{file}」",
+      "yaml.set.removing": "取代 YAML 檔案「{file}」並移除 {keys}",
+      "yaml.set.removing_entry": "取代 YAML 檔案「{file}」並移除一個項目",
+      "yaml.set.removing_entries": "取代 YAML 檔案「{file}」並移除項目：{count}",
+      "yaml.patch.set": "在「{file}」中設定 {path}",
+      "yaml.patch.append": "在「{file}」中向 {path} 新增",
+      "yaml.patch.remove": "從「{file}」中移除 {path}",
+      "restore.yaml_file": "還原 YAML 檔案「{label}」"
     },
     "inject": {
       "mesaProfile": "MESA 策略",
@@ -4847,7 +4875,9 @@
       "enable_zigbee_availability": "開啟 Zigbee2MQTT 的離線回報並重新啟動它。",
       "rebuild_zwave_routes": "重建單一 Z-Wave 裝置的路由，用於連結較弱或出現故障的裝置。",
       "remove_zwave_failed_node": "從網路中移除已徹底失效的 Z-Wave 裝置。",
-      "write_file": "在 `www/`、`themes/` 或 `custom_templates/` 中建立或取代文字檔案。"
+      "write_file": "在 `www/`、`themes/` 或 `custom_templates/` 中建立或取代文字檔案。",
+      "set_yaml_config": "取代 `configuration.yaml` 或它包含的 YAML 檔案。",
+      "patch_yaml_config": "變更 `configuration.yaml` 或它包含的 YAML 檔案中的一個鍵或清單項目。"
     },
     "description": {
       "get_history": "按頁讀取實體記錄的歷史，從最舊的開始。把 `order` 設為 `newest_first` 時，會從最新的變化開始，例如想知道某件事最後一次發生在何時。結果會說明後面是否還有更多頁。\n\n`mode` 決定傳回的內容：\n\n- `state_changes`（預設）：每次狀態變化，以表格呈現，時間使用你家的時區。指定實體清單時，每個實體各傳回一頁。\n- `significant_states`：Home Assistant 視為重要的完整狀態記錄，已移除敏感屬性。最多涵蓋 7 天。\n- `summary`：每個狀態持續多久、開始了幾次，而不是逐列資料。指定 `attribute` 時改為統計該屬性的值，例如溫控器加熱了多久。\n\n一個摘要可以涵蓋多個實體，在 `select` 中指定，篩選條件與 `search_entities` 相同。使用 `in_state` 時，只列出曾處於該狀態的實體，例如今天變為無法使用的感測器。使用 `not_in_state` 時，列出從未處於該狀態的實體，例如本週從未開啟的動作感測器。\n\n只有結果表示已完整時，摘要的總計才是最終數字。區域的狀態是人數，所以人數大於 0 時該區域就算有人。即使狀態沒有變化，`state_changes` 也會列出 Home Assistant 每次重新啟動時記錄的列。摘要能顯示是否真的進入了某個狀態。",

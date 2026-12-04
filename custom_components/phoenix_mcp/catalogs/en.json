@@ -359,6 +359,10 @@
       "cap_file_write": {
         "label": "Write files",
         "description": "Create and replace files under www/, themes/, and custom_templates/. Files under www/ open without signing in."
+      },
+      "cap_yaml_write": {
+        "label": "Write YAML",
+        "description": "Change configuration.yaml and the YAML files it includes."
       }
     },
     "personas": {
@@ -2528,6 +2532,7 @@
       "restore.energy": "Restore Energy dashboard preferences",
       "restore.file": "Restore file '{label}'",
       "restore.template_helper": "Restore Template helper configuration",
+      "restore.yaml_file": "Restore YAML file '{label}'",
       "security_fix.app_protect": "Turn on protection mode for {name}",
       "security_fix.delete_token": "Delete the long-lived access token {name}",
       "security_fix.mesa_on": "Turn MESA on in Advisory mode",
@@ -2545,6 +2550,13 @@
       "thread_preferred": "Change the preferred Thread network",
       "thread_preferred.network": "Make {network} the preferred Thread network",
       "update_calendar_event": "Update calendar event",
+      "yaml.patch.append": "Add to {path} in '{file}'",
+      "yaml.patch.remove": "Remove {path} from '{file}'",
+      "yaml.patch.set": "Set {path} in '{file}'",
+      "yaml.set": "Replace YAML file '{file}'",
+      "yaml.set.removing": "Replace YAML file '{file}' and remove {keys}",
+      "yaml.set.removing_entries": "Replace YAML file '{file}' and remove entries: {count}",
+      "yaml.set.removing_entry": "Replace YAML file '{file}' and remove one entry",
       "zigbee_availability.enable": "Turn on Zigbee2MQTT offline reporting and restart it",
       "zigbee_binding": "Change a Zigbee device binding",
       "zigbee_binding.devices.bind": "Bind Zigbee device {source} to {target}",
@@ -3139,6 +3151,8 @@
       "restore.file.title": "Restore file '{label}'",
       "restore.template_helper.body": "This will put back the Template helper configuration from the selected change. Compare it with the current configuration below.",
       "restore.template_helper.title": "Restore Template helper configuration",
+      "restore.yaml_file.body": "This will put back the YAML file from the selected change. Compare it with the current file below.",
+      "restore.yaml_file.title": "Restore YAML file '{label}'",
       "security_fix.app_protect.body": "{name} restarts if it is running, and can no longer use full hardware access, the Docker API or the host's processes.",
       "security_fix.app_protect.title": "Turn on protection mode for {name}",
       "security_fix.delete_token.body": "Anything still using {name} can no longer reach Home Assistant.",
@@ -3176,6 +3190,20 @@
       "thread_preferred.title": "Change the preferred Thread network",
       "update_calendar_event.body": "This will apply the proposed action.",
       "update_calendar_event.title": "Update calendar event",
+      "yaml.patch.append.body": "This will change Home Assistant's YAML configuration. Run a configuration check before you restart or reload.",
+      "yaml.patch.append.title": "Add to {path} in '{file}'",
+      "yaml.patch.remove.body": "This will change Home Assistant's YAML configuration. Run a configuration check before you restart or reload.",
+      "yaml.patch.remove.title": "Remove {path} from '{file}'",
+      "yaml.patch.set.body": "This will change Home Assistant's YAML configuration. Run a configuration check before you restart or reload.",
+      "yaml.patch.set.title": "Set {path} in '{file}'",
+      "yaml.set.body": "This will change Home Assistant's YAML configuration. Run a configuration check before you restart or reload.",
+      "yaml.set.removing.body": "This will change Home Assistant's YAML configuration. Run a configuration check before you restart or reload.",
+      "yaml.set.removing.title": "Replace YAML file '{file}' and remove {keys}",
+      "yaml.set.removing_entries.body": "This will change Home Assistant's YAML configuration. Run a configuration check before you restart or reload.",
+      "yaml.set.removing_entries.title": "Replace YAML file '{file}' and remove entries: {count}",
+      "yaml.set.removing_entry.body": "This will change Home Assistant's YAML configuration. Run a configuration check before you restart or reload.",
+      "yaml.set.removing_entry.title": "Replace YAML file '{file}' and remove one entry",
+      "yaml.set.title": "Replace YAML file '{file}'",
       "zigbee_availability.enable.body": "Zigbee2MQTT restarts to apply the setting. Zigbee devices cannot be reached for about a minute.",
       "zigbee_availability.enable.title": "Turn on Zigbee2MQTT offline reporting and restart it",
       "zigbee_binding.body": "This will change direct control between two Zigbee devices. Review both devices and the selected clusters below.",
@@ -4949,7 +4977,9 @@
       "repair_statistic": "Adjusts a statistic's sum, or deletes or relabels a statistic Home Assistant reports an issue for.",
       "set_thread_preferred_network": "Chooses which stored Thread network new Matter devices join.",
       "enable_zigbee_availability": "Turns on Zigbee2MQTT's offline reporting and restarts it.",
-      "write_file": "Creates or replaces a text file in `www/`, `themes/`, or `custom_templates/`."
+      "write_file": "Creates or replaces a text file in `www/`, `themes/`, or `custom_templates/`.",
+      "set_yaml_config": "Replaces `configuration.yaml` or a YAML file it includes.",
+      "patch_yaml_config": "Changes one key or list entry in `configuration.yaml` or a YAML file it includes."
     },
     "description": {
       "get_history": "Reads the recorded history of an entity a page at a time, oldest first. With `order` set to `newest_first`, it starts with the latest changes, for example to learn when something last happened. The result says when more pages follow.\n\n`mode` sets what comes back:\n\n- `state_changes`, the default: each change of state, as a table with times in your home's time zone. A list of entities returns a page for each.\n- `significant_states`: the full state records Home Assistant considers significant, with sensitive attributes removed. It covers at most 7 days.\n- `summary`: how long each state lasted and how often it began, instead of rows. With `attribute`, it totals that attribute's values instead, such as how long a thermostat was heating.\n\nOne summary can cover many entities, which `select` picks with the same filters as `search_entities`. With `in_state`, it lists only those in that state, such as sensors that went unavailable today. With `not_in_state`, it lists those never in that state, such as motion sensors that never turned on.\n\nA summary's totals are final only when the result says it's complete. Zone states count people, so a zone was occupied whenever its count was above 0. `state_changes` also lists the row Home Assistant records at every restart, even when the state didn't change. A summary shows whether something really entered a state.",

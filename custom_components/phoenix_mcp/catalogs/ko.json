@@ -331,6 +331,10 @@
       "cap_file_write": {
         "label": "파일 쓰기",
         "description": "www/, themes/, custom_templates/ 아래의 파일을 만들고 바꿉니다. www/ 아래의 파일은 로그인 없이 열립니다."
+      },
+      "cap_yaml_write": {
+        "label": "YAML 쓰기",
+        "description": "configuration.yaml과 그 파일이 포함하는 YAML 파일을 변경합니다."
       }
     },
     "audit": {
@@ -918,7 +922,15 @@
       "integration.subentry.rename": "통합 구성 요소 {label}의 {subject} 이름 변경",
       "file.create": "'{path}' 파일 만들기",
       "file.write": "'{path}' 파일 바꾸기",
-      "restore.file": "'{label}' 파일 복원"
+      "restore.file": "'{label}' 파일 복원",
+      "yaml.set": "YAML 파일 '{file}' 바꾸기",
+      "yaml.set.removing": "YAML 파일 '{file}'을(를) 바꾸고 {keys} 제거",
+      "yaml.set.removing_entry": "YAML 파일 '{file}'을(를) 바꾸고 항목 하나 제거",
+      "yaml.set.removing_entries": "YAML 파일 '{file}'을(를) 바꾸고 항목 제거: {count}",
+      "yaml.patch.set": "'{file}'에서 {path} 설정",
+      "yaml.patch.append": "'{file}'의 {path}에 추가",
+      "yaml.patch.remove": "'{file}'에서 {path} 제거",
+      "restore.yaml_file": "YAML 파일 '{label}' 복원"
     },
     "adminError": {
       "activeAccessKeyRequired": "선택한 액세스 키는 철회되었거나 만료되었습니다. 다른 액세스 키를 선택하십시오.",
@@ -2256,7 +2268,23 @@
       "file.write.title": "'{path}' 파일 바꾸기",
       "file.write.body": "아래에 표시된 파일을 바꿉니다. Home Assistant에 접근할 수 있는 누구나 www/ 아래의 파일을 열 수 있습니다.",
       "restore.file.title": "'{label}' 파일 복원",
-      "restore.file.body": "선택한 변경 사항의 파일로 되돌립니다. 아래의 현재 파일과 비교하세요."
+      "restore.file.body": "선택한 변경 사항의 파일로 되돌립니다. 아래의 현재 파일과 비교하세요.",
+      "yaml.set.title": "YAML 파일 '{file}' 바꾸기",
+      "yaml.set.body": "Home Assistant의 YAML 구성을 변경합니다. 다시 시작하거나 다시 불러오기 전에 구성 검사를 실행하세요.",
+      "yaml.set.removing.title": "YAML 파일 '{file}'을(를) 바꾸고 {keys} 제거",
+      "yaml.set.removing.body": "Home Assistant의 YAML 구성을 변경합니다. 다시 시작하거나 다시 불러오기 전에 구성 검사를 실행하세요.",
+      "yaml.set.removing_entry.title": "YAML 파일 '{file}'을(를) 바꾸고 항목 하나 제거",
+      "yaml.set.removing_entry.body": "Home Assistant의 YAML 구성을 변경합니다. 다시 시작하거나 다시 불러오기 전에 구성 검사를 실행하세요.",
+      "yaml.set.removing_entries.title": "YAML 파일 '{file}'을(를) 바꾸고 항목 제거: {count}",
+      "yaml.set.removing_entries.body": "Home Assistant의 YAML 구성을 변경합니다. 다시 시작하거나 다시 불러오기 전에 구성 검사를 실행하세요.",
+      "yaml.patch.set.title": "'{file}'에서 {path} 설정",
+      "yaml.patch.set.body": "Home Assistant의 YAML 구성을 변경합니다. 다시 시작하거나 다시 불러오기 전에 구성 검사를 실행하세요.",
+      "yaml.patch.append.title": "'{file}'의 {path}에 추가",
+      "yaml.patch.append.body": "Home Assistant의 YAML 구성을 변경합니다. 다시 시작하거나 다시 불러오기 전에 구성 검사를 실행하세요.",
+      "yaml.patch.remove.title": "'{file}'에서 {path} 제거",
+      "yaml.patch.remove.body": "Home Assistant의 YAML 구성을 변경합니다. 다시 시작하거나 다시 불러오기 전에 구성 검사를 실행하세요.",
+      "restore.yaml_file.title": "YAML 파일 '{label}' 복원",
+      "restore.yaml_file.body": "선택한 변경 사항의 YAML 파일로 되돌립니다. 아래의 현재 파일과 비교하세요."
     },
     "approvals": {
       "approve": "승인",

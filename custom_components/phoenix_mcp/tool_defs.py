@@ -3501,9 +3501,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "Files with secret in their name, hidden directories, the esphome directory and paths with "
             "control, unassigned, surrogate, line or paragraph separator, or bidirectional control "
             "characters cannot be read; other non-ASCII names work. Use get_esphome_yaml for ESPHome device files, where entity scope is enforced. "
-            "content_hash covers the WHOLE file, even when key is given, and is "
-            "only comparable between reads. This tool only reads: YAML configuration is edited by the operator, and "
-            "automations, scripts and scenes are changed with their own tools."
+            "content_hash covers the WHOLE file, even when key is given, and "
+            "changes after a Home Assistant restart. This tool only reads; automations, scripts and scenes are "
+            "changed with their own tools."
         ),
         "cap": "cap_yaml_edit",
         "inputSchema": {

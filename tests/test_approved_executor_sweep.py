@@ -94,6 +94,7 @@ GATE_EXEMPT: dict[str, str] = {
     "set_zigbee_group_members": ZIGBEE,
     "update_calendar_event": CALENDAR_HASH,
 }
+GATE_EXEMPT = {**GATE_EXEMPT, **EDITION.approval_sweep_exempt}
 
 # Arguments that pass each tool's own refusals against the world `sweep` builds.
 SEEDS: dict[str, dict] = {

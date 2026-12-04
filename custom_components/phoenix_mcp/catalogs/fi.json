@@ -1002,7 +1002,23 @@
       "file.write.title": "Korvaa tiedosto '{path}'",
       "file.write.body": "Tämä korvaa alla näkyvän tiedoston. Kuka tahansa, joka tavoittaa Home Assistantin, voi avata www/-kansion tiedoston.",
       "restore.file.title": "Palauta tiedosto '{label}'",
-      "restore.file.body": "Tämä palauttaa tiedoston valitusta muutoksesta. Vertaa sitä alla olevaan nykyiseen tiedostoon."
+      "restore.file.body": "Tämä palauttaa tiedoston valitusta muutoksesta. Vertaa sitä alla olevaan nykyiseen tiedostoon.",
+      "yaml.set.title": "Korvaa YAML-tiedosto '{file}'",
+      "yaml.set.body": "Tämä muuttaa Home Assistantin YAML-määrityksiä. Suorita määritysten tarkistus ennen uudelleenkäynnistystä tai uudelleenlatausta.",
+      "yaml.set.removing.title": "Korvaa YAML-tiedosto '{file}' ja poista {keys}",
+      "yaml.set.removing.body": "Tämä muuttaa Home Assistantin YAML-määrityksiä. Suorita määritysten tarkistus ennen uudelleenkäynnistystä tai uudelleenlatausta.",
+      "yaml.set.removing_entry.title": "Korvaa YAML-tiedosto '{file}' ja poista yksi merkintä",
+      "yaml.set.removing_entry.body": "Tämä muuttaa Home Assistantin YAML-määrityksiä. Suorita määritysten tarkistus ennen uudelleenkäynnistystä tai uudelleenlatausta.",
+      "yaml.set.removing_entries.title": "Korvaa YAML-tiedosto '{file}' ja poista merkintöjä: {count}",
+      "yaml.set.removing_entries.body": "Tämä muuttaa Home Assistantin YAML-määrityksiä. Suorita määritysten tarkistus ennen uudelleenkäynnistystä tai uudelleenlatausta.",
+      "yaml.patch.set.title": "Aseta {path} tiedostossa '{file}'",
+      "yaml.patch.set.body": "Tämä muuttaa Home Assistantin YAML-määrityksiä. Suorita määritysten tarkistus ennen uudelleenkäynnistystä tai uudelleenlatausta.",
+      "yaml.patch.append.title": "Lisää kohtaan {path} tiedostossa '{file}'",
+      "yaml.patch.append.body": "Tämä muuttaa Home Assistantin YAML-määrityksiä. Suorita määritysten tarkistus ennen uudelleenkäynnistystä tai uudelleenlatausta.",
+      "yaml.patch.remove.title": "Poista {path} tiedostosta '{file}'",
+      "yaml.patch.remove.body": "Tämä muuttaa Home Assistantin YAML-määrityksiä. Suorita määritysten tarkistus ennen uudelleenkäynnistystä tai uudelleenlatausta.",
+      "restore.yaml_file.title": "Palauta YAML-tiedosto '{label}'",
+      "restore.yaml_file.body": "Tämä palauttaa YAML-tiedoston valitusta muutoksesta. Vertaa sitä alla olevaan nykyiseen tiedostoon."
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -1411,6 +1427,10 @@
       "cap_file_write": {
         "label": "Kirjoita tiedostoja",
         "description": "Luo ja korvaa tiedostoja kansioissa www/, themes/ ja custom_templates/. www/-kansion tiedostot avautuvat ilman kirjautumista."
+      },
+      "cap_yaml_write": {
+        "label": "Kirjoita YAML",
+        "description": "Muuta tiedostoa configuration.yaml ja sen sisällyttämiä YAML-tiedostoja."
       }
     },
     "changes": {
@@ -1906,7 +1926,15 @@
       "integration.subentry.rename": "Nimeä integraation {label} {subject} uudelleen",
       "file.create": "Luo tiedosto '{path}'",
       "file.write": "Korvaa tiedosto '{path}'",
-      "restore.file": "Palauta tiedosto '{label}'"
+      "restore.file": "Palauta tiedosto '{label}'",
+      "yaml.set": "Korvaa YAML-tiedosto '{file}'",
+      "yaml.set.removing": "Korvaa YAML-tiedosto '{file}' ja poista {keys}",
+      "yaml.set.removing_entry": "Korvaa YAML-tiedosto '{file}' ja poista yksi merkintä",
+      "yaml.set.removing_entries": "Korvaa YAML-tiedosto '{file}' ja poista merkintöjä: {count}",
+      "yaml.patch.set": "Aseta {path} tiedostossa '{file}'",
+      "yaml.patch.append": "Lisää kohtaan {path} tiedostossa '{file}'",
+      "yaml.patch.remove": "Poista {path} tiedostosta '{file}'",
+      "restore.yaml_file": "Palauta YAML-tiedosto '{label}'"
     },
     "inject": {
       "mesaProfile": "MESA-profiili",

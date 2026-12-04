@@ -1002,7 +1002,23 @@
       "file.write.title": "Erstat filen '{path}'",
       "file.write.body": "Dette erstatter filen vist nedenfor. En fil under www/ kan åbnes af alle, der kan nå Home Assistant.",
       "restore.file.title": "Gendan filen '{label}'",
-      "restore.file.body": "Dette sætter filen fra den valgte ændring tilbage. Sammenlign den med den nuværende fil nedenfor."
+      "restore.file.body": "Dette sætter filen fra den valgte ændring tilbage. Sammenlign den med den nuværende fil nedenfor.",
+      "yaml.set.title": "Erstat YAML-filen '{file}'",
+      "yaml.set.body": "Dette ændrer Home Assistants YAML-konfiguration. Kør en konfigurationskontrol, før du genstarter eller genindlæser.",
+      "yaml.set.removing.title": "Erstat YAML-filen '{file}' og fjern {keys}",
+      "yaml.set.removing.body": "Dette ændrer Home Assistants YAML-konfiguration. Kør en konfigurationskontrol, før du genstarter eller genindlæser.",
+      "yaml.set.removing_entry.title": "Erstat YAML-filen '{file}' og fjern én post",
+      "yaml.set.removing_entry.body": "Dette ændrer Home Assistants YAML-konfiguration. Kør en konfigurationskontrol, før du genstarter eller genindlæser.",
+      "yaml.set.removing_entries.title": "Erstat YAML-filen '{file}' og fjern poster: {count}",
+      "yaml.set.removing_entries.body": "Dette ændrer Home Assistants YAML-konfiguration. Kør en konfigurationskontrol, før du genstarter eller genindlæser.",
+      "yaml.patch.set.title": "Sæt {path} i '{file}'",
+      "yaml.patch.set.body": "Dette ændrer Home Assistants YAML-konfiguration. Kør en konfigurationskontrol, før du genstarter eller genindlæser.",
+      "yaml.patch.append.title": "Tilføj til {path} i '{file}'",
+      "yaml.patch.append.body": "Dette ændrer Home Assistants YAML-konfiguration. Kør en konfigurationskontrol, før du genstarter eller genindlæser.",
+      "yaml.patch.remove.title": "Fjern {path} fra '{file}'",
+      "yaml.patch.remove.body": "Dette ændrer Home Assistants YAML-konfiguration. Kør en konfigurationskontrol, før du genstarter eller genindlæser.",
+      "restore.yaml_file.title": "Gendan YAML-filen '{label}'",
+      "restore.yaml_file.body": "Dette sætter YAML-filen fra den valgte ændring tilbage. Sammenlign den med den nuværende fil nedenfor."
     },
     "approvals": {
       "approve": "Godkend",
@@ -1411,6 +1427,10 @@
       "cap_file_write": {
         "label": "Skriv filer",
         "description": "Opret og erstat filer under www/, themes/ og custom_templates/. Filer under www/ kan åbnes uden at logge ind."
+      },
+      "cap_yaml_write": {
+        "label": "Skriv YAML",
+        "description": "Ændr configuration.yaml og de YAML-filer, den inkluderer."
       }
     },
     "changes": {
@@ -1906,7 +1926,15 @@
       "integration.subentry.rename": "Omdøb {subject} i integrationen {label}",
       "file.create": "Opret filen '{path}'",
       "file.write": "Erstat filen '{path}'",
-      "restore.file": "Gendan filen '{label}'"
+      "restore.file": "Gendan filen '{label}'",
+      "yaml.set": "Erstat YAML-filen '{file}'",
+      "yaml.set.removing": "Erstat YAML-filen '{file}' og fjern {keys}",
+      "yaml.set.removing_entry": "Erstat YAML-filen '{file}' og fjern én post",
+      "yaml.set.removing_entries": "Erstat YAML-filen '{file}' og fjern poster: {count}",
+      "yaml.patch.set": "Sæt {path} i '{file}'",
+      "yaml.patch.append": "Tilføj til {path} i '{file}'",
+      "yaml.patch.remove": "Fjern {path} fra '{file}'",
+      "restore.yaml_file": "Gendan YAML-filen '{label}'"
     },
     "inject": {
       "mesaProfile": "MESA-profil",

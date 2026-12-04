@@ -898,7 +898,23 @@
       "file.write.title": "Заменить файл «{path}»",
       "file.write.body": "Будет заменён файл, показанный ниже. Любой, у кого есть доступ к Home Assistant, может открыть файл из www/.",
       "restore.file.title": "Восстановить файл «{label}»",
-      "restore.file.body": "Будет восстановлен файл из выбранного изменения. Сравните его с текущим файлом ниже."
+      "restore.file.body": "Будет восстановлен файл из выбранного изменения. Сравните его с текущим файлом ниже.",
+      "yaml.set.title": "Заменить YAML-файл «{file}»",
+      "yaml.set.body": "Будет изменена YAML-конфигурация Home Assistant. Перед перезапуском или перезагрузкой запустите проверку конфигурации.",
+      "yaml.set.removing.title": "Заменить YAML-файл «{file}» и удалить {keys}",
+      "yaml.set.removing.body": "Будет изменена YAML-конфигурация Home Assistant. Перед перезапуском или перезагрузкой запустите проверку конфигурации.",
+      "yaml.set.removing_entry.title": "Заменить YAML-файл «{file}» и удалить одну запись",
+      "yaml.set.removing_entry.body": "Будет изменена YAML-конфигурация Home Assistant. Перед перезапуском или перезагрузкой запустите проверку конфигурации.",
+      "yaml.set.removing_entries.title": "Заменить YAML-файл «{file}» и удалить записи: {count}",
+      "yaml.set.removing_entries.body": "Будет изменена YAML-конфигурация Home Assistant. Перед перезапуском или перезагрузкой запустите проверку конфигурации.",
+      "yaml.patch.set.title": "Задать {path} в «{file}»",
+      "yaml.patch.set.body": "Будет изменена YAML-конфигурация Home Assistant. Перед перезапуском или перезагрузкой запустите проверку конфигурации.",
+      "yaml.patch.append.title": "Добавить в {path} в «{file}»",
+      "yaml.patch.append.body": "Будет изменена YAML-конфигурация Home Assistant. Перед перезапуском или перезагрузкой запустите проверку конфигурации.",
+      "yaml.patch.remove.title": "Удалить {path} из «{file}»",
+      "yaml.patch.remove.body": "Будет изменена YAML-конфигурация Home Assistant. Перед перезапуском или перезагрузкой запустите проверку конфигурации.",
+      "restore.yaml_file.title": "Восстановить YAML-файл «{label}»",
+      "restore.yaml_file.body": "Будет восстановлен YAML-файл из выбранного изменения. Сравните его с текущим файлом ниже."
     },
     "approvals": {
       "approve": "Одобрить",
@@ -1287,6 +1303,10 @@
       "cap_file_write": {
         "label": "Запись файлов",
         "description": "Создание и замена файлов в www/, themes/ и custom_templates/. Файлы из www/ открываются без входа в систему."
+      },
+      "cap_yaml_write": {
+        "label": "Запись YAML",
+        "description": "Изменение configuration.yaml и включаемых им YAML-файлов."
       }
     },
     "changes": {
@@ -1575,7 +1595,15 @@
       "integration.subentry.rename": "Переименовать {subject} интеграции {label}",
       "file.create": "Создать файл «{path}»",
       "file.write": "Заменить файл «{path}»",
-      "restore.file": "Восстановить файл «{label}»"
+      "restore.file": "Восстановить файл «{label}»",
+      "yaml.set": "Заменить YAML-файл «{file}»",
+      "yaml.set.removing": "Заменить YAML-файл «{file}» и удалить {keys}",
+      "yaml.set.removing_entry": "Заменить YAML-файл «{file}» и удалить одну запись",
+      "yaml.set.removing_entries": "Заменить YAML-файл «{file}» и удалить записи: {count}",
+      "yaml.patch.set": "Задать {path} в «{file}»",
+      "yaml.patch.append": "Добавить в {path} в «{file}»",
+      "yaml.patch.remove": "Удалить {path} из «{file}»",
+      "restore.yaml_file": "Восстановить YAML-файл «{label}»"
     },
     "mesa": {
       "addAreaProfile": "Добавить профиль пространства",

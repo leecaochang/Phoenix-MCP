@@ -599,6 +599,10 @@
       "cap_file_write": {
         "label": "Zapisywanie plików",
         "description": "Tworzenie i zastępowanie plików w www/, themes/ i custom_templates/. Pliki w www/ otwierają się bez logowania."
+      },
+      "cap_yaml_write": {
+        "label": "Zapisywanie YAML",
+        "description": "Zmiana pliku configuration.yaml i dołączanych przez niego plików YAML."
       }
     },
     "perms": {
@@ -809,7 +813,15 @@
       "integration.subentry.rename": "Zmień nazwę {subject} integracji {label}",
       "file.create": "Utwórz plik „{path}”",
       "file.write": "Zastąp plik „{path}”",
-      "restore.file": "Przywróć plik „{label}”"
+      "restore.file": "Przywróć plik „{label}”",
+      "yaml.set": "Zastąp plik YAML „{file}”",
+      "yaml.set.removing": "Zastąp plik YAML „{file}” i usuń {keys}",
+      "yaml.set.removing_entry": "Zastąp plik YAML „{file}” i usuń jeden wpis",
+      "yaml.set.removing_entries": "Zastąp plik YAML „{file}” i usuń wpisy: {count}",
+      "yaml.patch.set": "Ustaw {path} w „{file}”",
+      "yaml.patch.append": "Dodaj do {path} w „{file}”",
+      "yaml.patch.remove": "Usuń {path} z „{file}”",
+      "restore.yaml_file": "Przywróć plik YAML „{label}”"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -2902,7 +2914,23 @@
       "file.write.title": "Zastąp plik „{path}”",
       "file.write.body": "Zostanie zastąpiony plik pokazany poniżej. Każdy, kto ma dostęp do Home Assistant, może otworzyć plik w www/.",
       "restore.file.title": "Przywróć plik „{label}”",
-      "restore.file.body": "Zostanie przywrócony plik z wybranej zmiany. Porównaj go z bieżącym plikiem poniżej."
+      "restore.file.body": "Zostanie przywrócony plik z wybranej zmiany. Porównaj go z bieżącym plikiem poniżej.",
+      "yaml.set.title": "Zastąp plik YAML „{file}”",
+      "yaml.set.body": "Zostanie zmieniona konfiguracja YAML Home Assistant. Przed ponownym uruchomieniem lub przeładowaniem uruchom sprawdzanie konfiguracji.",
+      "yaml.set.removing.title": "Zastąp plik YAML „{file}” i usuń {keys}",
+      "yaml.set.removing.body": "Zostanie zmieniona konfiguracja YAML Home Assistant. Przed ponownym uruchomieniem lub przeładowaniem uruchom sprawdzanie konfiguracji.",
+      "yaml.set.removing_entry.title": "Zastąp plik YAML „{file}” i usuń jeden wpis",
+      "yaml.set.removing_entry.body": "Zostanie zmieniona konfiguracja YAML Home Assistant. Przed ponownym uruchomieniem lub przeładowaniem uruchom sprawdzanie konfiguracji.",
+      "yaml.set.removing_entries.title": "Zastąp plik YAML „{file}” i usuń wpisy: {count}",
+      "yaml.set.removing_entries.body": "Zostanie zmieniona konfiguracja YAML Home Assistant. Przed ponownym uruchomieniem lub przeładowaniem uruchom sprawdzanie konfiguracji.",
+      "yaml.patch.set.title": "Ustaw {path} w „{file}”",
+      "yaml.patch.set.body": "Zostanie zmieniona konfiguracja YAML Home Assistant. Przed ponownym uruchomieniem lub przeładowaniem uruchom sprawdzanie konfiguracji.",
+      "yaml.patch.append.title": "Dodaj do {path} w „{file}”",
+      "yaml.patch.append.body": "Zostanie zmieniona konfiguracja YAML Home Assistant. Przed ponownym uruchomieniem lub przeładowaniem uruchom sprawdzanie konfiguracji.",
+      "yaml.patch.remove.title": "Usuń {path} z „{file}”",
+      "yaml.patch.remove.body": "Zostanie zmieniona konfiguracja YAML Home Assistant. Przed ponownym uruchomieniem lub przeładowaniem uruchom sprawdzanie konfiguracji.",
+      "restore.yaml_file.title": "Przywróć plik YAML „{label}”",
+      "restore.yaml_file.body": "Zostanie przywrócony plik YAML z wybranej zmiany. Porównaj go z bieżącym plikiem poniżej."
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",

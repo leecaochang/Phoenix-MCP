@@ -1,5 +1,5 @@
 ---
-{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["tools", "permission", "approval", "deny", "allow", "confirm"], "sectionKeywords": { "file-write": ["write files", "www", "Pro"], "modes": ["approval", "queue"], "physical-control": ["lock", "alarm", "cover", "valve", "garage door"], "restart": ["reboot"], "backup": ["snapshot"], "camera-read": ["image", "snapshot"], "filesystem": ["www", "themes", "files"], "lovelace-write": ["Lovelace", "dashboard"], "statistics-write": ["statistics", "meter", "Energy spike"], "dashboard-resources": ["custom cards", "JavaScript"], "yaml-edit": ["configuration.yaml", "reload"], "esphome-flash": ["firmware", "OTA"], "registry-write": ["rename entity", "entity ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["debug logging"] }, "covers": ["frontend_src/components/CapabilityMatrix.tsx", "custom_components/phoenix_mcp/const.py", "custom_components/phoenix_mcp/tool_defs.py"] }
+{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["tools", "permission", "approval", "deny", "allow", "confirm"], "sectionKeywords": { "yaml-write": ["edit YAML", "configuration.yaml", "Pro"], "file-write": ["write files", "www", "Pro"], "modes": ["approval", "queue"], "physical-control": ["lock", "alarm", "cover", "valve", "garage door"], "restart": ["reboot"], "backup": ["snapshot"], "camera-read": ["image", "snapshot"], "filesystem": ["www", "themes", "files"], "lovelace-write": ["Lovelace", "dashboard"], "statistics-write": ["statistics", "meter", "Energy spike"], "dashboard-resources": ["custom cards", "JavaScript"], "yaml-edit": ["configuration.yaml", "reload"], "esphome-flash": ["firmware", "OTA"], "registry-write": ["rename entity", "entity ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["debug logging"] }, "covers": ["frontend_src/components/CapabilityMatrix.tsx", "custom_components/phoenix_mcp/const.py", "custom_components/phoenix_mcp/tool_defs.py"] }
 ---
 Capabilities decide which tools the key can use. Each one is {{label:caps.modeDeny}}, {{label:caps.modeAllow}}, or {{label:caps.modeConfirm}}. A new key starts with every capability set to {{label:caps.modeDeny}}.
 
@@ -267,9 +267,15 @@ Reads Home Assistant's YAML configuration files and runs its reload actions. It 
 
 ### {{label:caps.cap_file_write.label}} {#file-write}
 
-Creates and replaces text files in the www, themes, and custom_templates folders. Only in Phoenix MCP Pro. Files in www open without signing in, so a script written there runs in any browser that loads it. No persona allows it, and pass-through doesn't either.
+Creates and replaces text files in the www, themes, and custom_templates folders. It's available only in Phoenix MCP Pro. Files in www open without signing in. A script written there runs in any browser that loads it. No persona allows it, and pass-through doesn't either.
 
 {{tools:cap_file_write}}
+
+### {{label:caps.cap_yaml_write.label}} {#yaml-write}
+
+Rewrites a YAML file, or changes one key in it. It's available only in Phoenix MCP Pro. The agent also needs {{label:caps.cap_yaml_edit.label}}, because it reads a file before changing it. Phoenix refuses changes to the sign-in, HTTP, packages, frontend module, and dashboard resource settings. No persona allows it, and pass-through doesn't either.
+
+{{tools:cap_yaml_write}}
 
 ## {{label:caps.tierIrreversible}} {#high-risk}
 

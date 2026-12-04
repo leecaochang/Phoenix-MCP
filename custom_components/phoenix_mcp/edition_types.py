@@ -18,10 +18,14 @@ EDITION_NAMES = frozenset({EDITION_MARKETPLACE, EDITION_PRO})
 # Names that exist only in Phoenix MCP Pro. Its text lives in the core for both builds (the Guide,
 # the catalogs), so the Marketplace build must know which names it is allowed to lack.
 # frontend_src/edition/pro_names.ts mirrors these.
-PRO_CAPABILITIES: tuple[str, ...] = ("cap_file_write",)
-PRO_TOOLS: frozenset[str] = frozenset({"write_file"})
+PRO_CAPABILITIES: tuple[str, ...] = ("cap_file_write", "cap_yaml_write")
+PRO_TOOLS: frozenset[str] = frozenset({"write_file", "set_yaml_config", "patch_yaml_config"})
 # Approval and history summary templates only Pro's tools use (catalog_templates.py).
-PRO_SUMMARY_KEYS: frozenset[str] = frozenset({"file.create", "file.write", "restore.file"})
+PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
+    "file.create", "file.write", "restore.file",
+    "yaml.set", "yaml.set.removing", "yaml.set.removing_entry", "yaml.set.removing_entries",
+    "yaml.patch.set", "yaml.patch.append", "yaml.patch.remove", "restore.yaml_file",
+})
 
 
 @dataclass(frozen=True)
@@ -80,6 +84,8 @@ class EditionSpec:
     # site that actuates no entity, with why ("pro/files.py::_execute_write_file").
     # For the approved-executor sweep: arguments that queue one approval for each edition executor.
     approval_seeds: Mapping[str, Mapping[str, Any]] = field(default_factory=lambda: MappingProxyType({}))
+    # ... or why an executor cannot be seeded there, as the sweep's GATE_EXEMPT records it.
+    approval_sweep_exempt: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
     # The Tool Reference's example call for each of the edition's tools.
     tool_examples: Mapping[str, Mapping[str, Any]] = field(default_factory=lambda: MappingProxyType({}))
     mesa_exempt_tools: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))

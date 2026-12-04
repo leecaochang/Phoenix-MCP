@@ -359,6 +359,10 @@
       "cap_file_write": {
         "label": "Écrire des fichiers",
         "description": "Créer et remplacer des fichiers sous www/, themes/ et custom_templates/. Les fichiers sous www/ s’ouvrent sans connexion."
+      },
+      "cap_yaml_write": {
+        "label": "Écrire du YAML",
+        "description": "Modifier configuration.yaml et les fichiers YAML qu’il inclut."
       }
     },
     "personas": {
@@ -2096,7 +2100,15 @@
       "integration.subentry.rename": "Renommer {subject} de l'intégration {label}",
       "file.create": "Créer le fichier « {path} »",
       "file.write": "Remplacer le fichier « {path} »",
-      "restore.file": "Restaurer le fichier « {label} »"
+      "restore.file": "Restaurer le fichier « {label} »",
+      "yaml.set": "Remplacer le fichier YAML « {file} »",
+      "yaml.set.removing": "Remplacer le fichier YAML « {file} » et supprimer {keys}",
+      "yaml.set.removing_entry": "Remplacer le fichier YAML « {file} » et supprimer une entrée",
+      "yaml.set.removing_entries": "Remplacer le fichier YAML « {file} » et supprimer des entrées : {count}",
+      "yaml.patch.set": "Définir {path} dans « {file} »",
+      "yaml.patch.append": "Ajouter à {path} dans « {file} »",
+      "yaml.patch.remove": "Supprimer {path} de « {file} »",
+      "restore.yaml_file": "Restaurer le fichier YAML « {label} »"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2757,7 +2769,23 @@
       "file.write.title": "Remplacer le fichier « {path} »",
       "file.write.body": "Le fichier ci-dessous sera remplacé. Toute personne qui peut joindre Home Assistant peut ouvrir un fichier sous www/.",
       "restore.file.title": "Restaurer le fichier « {label} »",
-      "restore.file.body": "Le fichier de la modification sélectionnée sera rétabli. Comparez-le au fichier actuel ci-dessous."
+      "restore.file.body": "Le fichier de la modification sélectionnée sera rétabli. Comparez-le au fichier actuel ci-dessous.",
+      "yaml.set.title": "Remplacer le fichier YAML « {file} »",
+      "yaml.set.body": "La configuration YAML de Home Assistant sera modifiée. Lancez une vérification de la configuration avant de redémarrer ou de recharger.",
+      "yaml.set.removing.title": "Remplacer le fichier YAML « {file} » et supprimer {keys}",
+      "yaml.set.removing.body": "La configuration YAML de Home Assistant sera modifiée. Lancez une vérification de la configuration avant de redémarrer ou de recharger.",
+      "yaml.set.removing_entry.title": "Remplacer le fichier YAML « {file} » et supprimer une entrée",
+      "yaml.set.removing_entry.body": "La configuration YAML de Home Assistant sera modifiée. Lancez une vérification de la configuration avant de redémarrer ou de recharger.",
+      "yaml.set.removing_entries.title": "Remplacer le fichier YAML « {file} » et supprimer des entrées : {count}",
+      "yaml.set.removing_entries.body": "La configuration YAML de Home Assistant sera modifiée. Lancez une vérification de la configuration avant de redémarrer ou de recharger.",
+      "yaml.patch.set.title": "Définir {path} dans « {file} »",
+      "yaml.patch.set.body": "La configuration YAML de Home Assistant sera modifiée. Lancez une vérification de la configuration avant de redémarrer ou de recharger.",
+      "yaml.patch.append.title": "Ajouter à {path} dans « {file} »",
+      "yaml.patch.append.body": "La configuration YAML de Home Assistant sera modifiée. Lancez une vérification de la configuration avant de redémarrer ou de recharger.",
+      "yaml.patch.remove.title": "Supprimer {path} de « {file} »",
+      "yaml.patch.remove.body": "La configuration YAML de Home Assistant sera modifiée. Lancez une vérification de la configuration avant de redémarrer ou de recharger.",
+      "restore.yaml_file.title": "Restaurer le fichier YAML « {label} »",
+      "restore.yaml_file.body": "Le fichier YAML de la modification sélectionnée sera rétabli. Comparez-le au fichier actuel ci-dessous."
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n’est exécutée et la qualité de routage d’un modèle n’est pas testée.",

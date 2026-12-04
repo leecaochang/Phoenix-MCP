@@ -1002,7 +1002,23 @@
       "file.write.title": "Erstatt filen '{path}'",
       "file.write.body": "Dette erstatter filen som vises nedenfor. En fil under www/ kan åpnes av alle som kan nå Home Assistant.",
       "restore.file.title": "Gjenopprett filen '{label}'",
-      "restore.file.body": "Dette setter tilbake filen fra den valgte endringen. Sammenlign den med den nåværende filen nedenfor."
+      "restore.file.body": "Dette setter tilbake filen fra den valgte endringen. Sammenlign den med den nåværende filen nedenfor.",
+      "yaml.set.title": "Erstatt YAML-filen '{file}'",
+      "yaml.set.body": "Dette endrer YAML-konfigurasjonen til Home Assistant. Kjør en konfigurasjonssjekk før du starter på nytt eller laster inn på nytt.",
+      "yaml.set.removing.title": "Erstatt YAML-filen '{file}' og fjern {keys}",
+      "yaml.set.removing.body": "Dette endrer YAML-konfigurasjonen til Home Assistant. Kjør en konfigurasjonssjekk før du starter på nytt eller laster inn på nytt.",
+      "yaml.set.removing_entry.title": "Erstatt YAML-filen '{file}' og fjern én oppføring",
+      "yaml.set.removing_entry.body": "Dette endrer YAML-konfigurasjonen til Home Assistant. Kjør en konfigurasjonssjekk før du starter på nytt eller laster inn på nytt.",
+      "yaml.set.removing_entries.title": "Erstatt YAML-filen '{file}' og fjern oppføringer: {count}",
+      "yaml.set.removing_entries.body": "Dette endrer YAML-konfigurasjonen til Home Assistant. Kjør en konfigurasjonssjekk før du starter på nytt eller laster inn på nytt.",
+      "yaml.patch.set.title": "Sett {path} i '{file}'",
+      "yaml.patch.set.body": "Dette endrer YAML-konfigurasjonen til Home Assistant. Kjør en konfigurasjonssjekk før du starter på nytt eller laster inn på nytt.",
+      "yaml.patch.append.title": "Legg til i {path} i '{file}'",
+      "yaml.patch.append.body": "Dette endrer YAML-konfigurasjonen til Home Assistant. Kjør en konfigurasjonssjekk før du starter på nytt eller laster inn på nytt.",
+      "yaml.patch.remove.title": "Fjern {path} fra '{file}'",
+      "yaml.patch.remove.body": "Dette endrer YAML-konfigurasjonen til Home Assistant. Kjør en konfigurasjonssjekk før du starter på nytt eller laster inn på nytt.",
+      "restore.yaml_file.title": "Gjenopprett YAML-filen '{label}'",
+      "restore.yaml_file.body": "Dette setter tilbake YAML-filen fra den valgte endringen. Sammenlign den med den nåværende filen nedenfor."
     },
     "approvals": {
       "approve": "Godkjenn",
@@ -1411,6 +1427,10 @@
       "cap_file_write": {
         "label": "Skriv filer",
         "description": "Opprett og erstatt filer under www/, themes/ og custom_templates/. Filer under www/ åpnes uten pålogging."
+      },
+      "cap_yaml_write": {
+        "label": "Skriv YAML",
+        "description": "Endre configuration.yaml og YAML-filene den inkluderer."
       }
     },
     "changes": {
@@ -1906,7 +1926,15 @@
       "integration.subentry.rename": "Gi {subject} i integrasjonen {label} nytt navn",
       "file.create": "Opprett filen '{path}'",
       "file.write": "Erstatt filen '{path}'",
-      "restore.file": "Gjenopprett filen '{label}'"
+      "restore.file": "Gjenopprett filen '{label}'",
+      "yaml.set": "Erstatt YAML-filen '{file}'",
+      "yaml.set.removing": "Erstatt YAML-filen '{file}' og fjern {keys}",
+      "yaml.set.removing_entry": "Erstatt YAML-filen '{file}' og fjern én oppføring",
+      "yaml.set.removing_entries": "Erstatt YAML-filen '{file}' og fjern oppføringer: {count}",
+      "yaml.patch.set": "Sett {path} i '{file}'",
+      "yaml.patch.append": "Legg til i {path} i '{file}'",
+      "yaml.patch.remove": "Fjern {path} fra '{file}'",
+      "restore.yaml_file": "Gjenopprett YAML-filen '{label}'"
     },
     "inject": {
       "mesaProfile": "MESA-profil",

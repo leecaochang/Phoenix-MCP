@@ -212,6 +212,10 @@
       "cap_file_write": {
         "label": "写入文件",
         "description": "创建和替换 www/、themes/ 和 custom_templates/ 下的文件。www/ 下的文件无需登录即可打开。"
+      },
+      "cap_yaml_write": {
+        "label": "写入 YAML",
+        "description": "更改 configuration.yaml 及其包含的 YAML 文件。"
       }
     },
     "personas": {
@@ -1277,7 +1281,15 @@
       "integration.subentry.rename": "重命名集成 {label} 的 {subject}",
       "file.create": "创建文件“{path}”",
       "file.write": "替换文件“{path}”",
-      "restore.file": "恢复文件“{label}”"
+      "restore.file": "恢复文件“{label}”",
+      "yaml.set": "替换 YAML 文件“{file}”",
+      "yaml.set.removing": "替换 YAML 文件“{file}”并移除 {keys}",
+      "yaml.set.removing_entry": "替换 YAML 文件“{file}”并移除一个条目",
+      "yaml.set.removing_entries": "替换 YAML 文件“{file}”并移除条目：{count}",
+      "yaml.patch.set": "在“{file}”中设置 {path}",
+      "yaml.patch.append": "在“{file}”中向 {path} 添加",
+      "yaml.patch.remove": "从“{file}”中移除 {path}",
+      "restore.yaml_file": "恢复 YAML 文件“{label}”"
     },
     "approvals": {
       "approve": "批准",
@@ -2757,7 +2769,23 @@
       "file.write.title": "替换文件“{path}”",
       "file.write.body": "这将替换下面显示的文件。任何能访问 Home Assistant 的人都可以打开 www/ 下的文件。",
       "restore.file.title": "恢复文件“{label}”",
-      "restore.file.body": "这将恢复所选更改中的文件。请与下面的当前文件进行比较。"
+      "restore.file.body": "这将恢复所选更改中的文件。请与下面的当前文件进行比较。",
+      "yaml.set.title": "替换 YAML 文件“{file}”",
+      "yaml.set.body": "这将更改 Home Assistant 的 YAML 配置。重启或重新加载前，请先运行配置检查。",
+      "yaml.set.removing.title": "替换 YAML 文件“{file}”并移除 {keys}",
+      "yaml.set.removing.body": "这将更改 Home Assistant 的 YAML 配置。重启或重新加载前，请先运行配置检查。",
+      "yaml.set.removing_entry.title": "替换 YAML 文件“{file}”并移除一个条目",
+      "yaml.set.removing_entry.body": "这将更改 Home Assistant 的 YAML 配置。重启或重新加载前，请先运行配置检查。",
+      "yaml.set.removing_entries.title": "替换 YAML 文件“{file}”并移除条目：{count}",
+      "yaml.set.removing_entries.body": "这将更改 Home Assistant 的 YAML 配置。重启或重新加载前，请先运行配置检查。",
+      "yaml.patch.set.title": "在“{file}”中设置 {path}",
+      "yaml.patch.set.body": "这将更改 Home Assistant 的 YAML 配置。重启或重新加载前，请先运行配置检查。",
+      "yaml.patch.append.title": "在“{file}”中向 {path} 添加",
+      "yaml.patch.append.body": "这将更改 Home Assistant 的 YAML 配置。重启或重新加载前，请先运行配置检查。",
+      "yaml.patch.remove.title": "从“{file}”中移除 {path}",
+      "yaml.patch.remove.body": "这将更改 Home Assistant 的 YAML 配置。重启或重新加载前，请先运行配置检查。",
+      "restore.yaml_file.title": "恢复 YAML 文件“{label}”",
+      "restore.yaml_file.body": "这将恢复所选更改中的 YAML 文件。请与下面的当前文件进行比较。"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -4847,7 +4875,9 @@
       "enable_zigbee_availability": "开启 Zigbee2MQTT 的离线报告并重启它。",
       "rebuild_zwave_routes": "重建单个 Z-Wave 设备的路由，用于链路较弱或出现故障的设备。",
       "remove_zwave_failed_node": "从网络中移除已彻底断线的 Z-Wave 设备。",
-      "write_file": "在 `www/`、`themes/` 或 `custom_templates/` 中创建或替换文本文件。"
+      "write_file": "在 `www/`、`themes/` 或 `custom_templates/` 中创建或替换文本文件。",
+      "set_yaml_config": "替换 `configuration.yaml` 或它包含的 YAML 文件。",
+      "patch_yaml_config": "更改 `configuration.yaml` 或它包含的 YAML 文件中的一个键或列表条目。"
     },
     "description": {
       "get_history": "按页读取实体记录的历史，最早的在前。把 `order` 设为 `newest_first` 时，从最近的变化开始，例如用来了解某件事最后一次发生在什么时候。结果会说明后面是否还有更多页。\n\n`mode` 决定返回什么：\n\n- `state_changes`（默认）：每次状态变化，以表格给出，时间使用你家的时区。指定实体列表时，每个实体各返回一页。\n- `significant_states`：Home Assistant 认为重要的完整状态记录，已移除敏感属性。最多覆盖 7 天。\n- `summary`：每个状态持续了多久、开始了多少次，而不是逐行记录。指定 `attribute` 时，它改为统计该属性的值，例如温控器加热了多长时间。\n\n一个摘要可以涵盖许多实体，在 `select` 中指定，过滤条件与 `search_entities` 相同。使用 `in_state` 时，只列出曾处于该状态的实体，例如今天变为不可用的传感器。使用 `not_in_state` 时，只列出从未处于该状态的实体，例如本周从未开启的运动传感器。\n\n只有结果表明摘要已完整时，其总计才是最终值。地点的状态是人数，因此人数大于 0 时地点就算有人。`state_changes` 还会列出 Home Assistant 每次重启时记录的行，即使状态没有变化。摘要可以显示某个实体是否真的进入了某个状态。",

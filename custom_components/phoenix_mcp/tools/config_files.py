@@ -182,7 +182,7 @@ def _resolve_yaml_read_path(hass: HomeAssistant, file_arg: Any) -> tuple[str, st
 
 
 def _file_change_hash(text: str) -> str:
-    """A per-process keyed change detector over a file's raw text, never an expected_hash."""
+    """A per-process keyed change detector over a file's raw text; Pro's YAML writes take it as expected_hash."""
     # The file may hold what the read redacts, and a plain hash would confirm a guessed secret. The
     # value is comparable between two reads and differs after a restart.
     return hmac.new(_FILE_HASH_KEY, text.encode("utf-8"), hashlib.sha256).hexdigest()

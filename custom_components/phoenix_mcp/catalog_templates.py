@@ -77,6 +77,14 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "restore.file": "Restore file '{label}'",
     "file.create": "Create file '{path}'",
     "file.write": "Replace file '{path}'",
+    "restore.yaml_file": "Restore YAML file '{label}'",
+    "yaml.set": "Replace YAML file '{file}'",
+    "yaml.set.removing": "Replace YAML file '{file}' and remove {keys}",
+    "yaml.set.removing_entry": "Replace YAML file '{file}' and remove one entry",
+    "yaml.set.removing_entries": "Replace YAML file '{file}' and remove entries: {count}",
+    "yaml.patch.set": "Set {path} in '{file}'",
+    "yaml.patch.append": "Add to {path} in '{file}'",
+    "yaml.patch.remove": "Remove {path} from '{file}'",
     "restore.dashboard_layout": "Restore the layout of dashboard '{label}'",
     "restore.dashboard_registry": "Restore the registry entry of dashboard '{label}'",
     "restore.dashboard_resource": "Restore dashboard resource {url}",
@@ -255,6 +263,7 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
     "restore.template_helper": "This will put back the Template helper configuration from the selected change. Compare it with the current configuration below.",
     "restore.blueprint": "This will put back the blueprint source from the selected change. Compare it with the current source below.",
     "restore.file": "This will put back the file from the selected change. Compare it with the current file below.",
+    "restore.yaml_file": "This will put back the YAML file from the selected change. Compare it with the current file below.",
     "file.create": "This will create the file shown below. Anyone who can reach Home Assistant can open a file under www/.",
     "file.write": "This will replace the file shown below. Anyone who can reach Home Assistant can open a file under www/.",
     "restore.dashboard_layout": "This will put back the dashboard layout from the selected change. Compare it with the current layout below.",
@@ -349,6 +358,8 @@ def _approval_summary_body(key: str) -> str:
     """Return concise consequence copy for one stable diff-summary key."""
     if key in _APPROVAL_SUMMARY_BODIES:
         return _APPROVAL_SUMMARY_BODIES[key]
+    if key.startswith("yaml."):
+        return "This will change Home Assistant's YAML configuration. Run a configuration check before you restart or reload."
     if key.startswith("integration."):
         return "This will change the {label} integration in Home Assistant."
     if key.startswith(("dashboard", "patch_dashboard", "edit_energy_config")):
