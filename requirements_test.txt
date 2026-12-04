@@ -43,7 +43,7 @@ PyTurboJPEG==1.8.3
 # tts, ffmpeg and assist_pipeline manifests.
 ha-ffmpeg==3.2.2
 mutagen==1.48.1
-pymicro-vad==1.0.1
+pymicro-vad==1.0.2
 pyspeex-noise==1.0.2
 
 # Real integration setup/reload tests; matches the pinned HA frontend manifest.
