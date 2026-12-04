@@ -736,3 +736,26 @@ def test_routed_and_console_sets_follow_the_vendors_current_tables():
 def test_tencents_translation_and_3d_models_are_not_chat_models():
     from custom_components.phoenix_mcp.llm.provider_openai import _filter_generic_chat_models
     assert _filter_generic_chat_models(["hy4-flash", "hy3", "hy-mt3-pro", "hy-3d-3.6"]) == ["hy3", "hy4-flash"]
+
+
+def test_openai_models_with_an_announced_shutdown_are_deprecated():
+    from custom_components.phoenix_mcp.llm.provider_openai import _openai_announced_shutdowns
+    rows = [{"id": "gpt-5", "shutdown_date": "2026-12-11"}, {"id": "gpt-6.1-terra", "shutdown_date": None},
+            {"id": "o3", "shutdown_date": "2026-12-11"}, {"id": "gpt-4o"}]
+    assert _openai_announced_shutdowns(rows, ["gpt-5", "gpt-6.1-terra", "gpt-4o"]) == {"gpt-5": {"deprecated": True}}
+
+
+@pytest.mark.asyncio
+async def test_claude_models_announced_for_retirement_are_deprecated():
+    from custom_components.phoenix_mcp.llm.provider_claude import ClaudeProvider
+    provider = ClaudeProvider(ProviderConfig(kind="claude", model="m", base_url="https://a", api_key="k"))
+    provider._model_rows = {
+        "claude-opus-4-5": {"id": "claude-opus-4-5", "lifecycle": "deprecated", "deprecated_at": "2026-11-23",
+                            "capabilities": {"image_input": {"supported": True}}},
+        "claude-new": {"id": "claude-new", "lifecycle": "active", "capabilities": {"image_input": {"supported": True}}},
+        "claude-bare": {"id": "claude-bare", "deprecated_at": "2026-12-01"},
+    }
+    caps = await provider.list_model_capabilities(None, ["claude-opus-4-5", "claude-new", "claude-bare"])
+    assert caps["claude-opus-4-5"] == {"vision": True, "deprecated": True}
+    assert caps["claude-new"] == {"vision": True}
+    assert caps["claude-bare"] == {"deprecated": True}

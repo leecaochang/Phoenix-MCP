@@ -220,10 +220,16 @@ class ClaudeProvider:
         """
         out: dict[str, dict] = {}
         for model in models:
-            declared = (self._model_rows.get(model) or {}).get("capabilities")
-            if not isinstance(declared, dict):
-                continue
+            row = self._model_rows.get(model) or {}
+            declared = row.get("capabilities")
             caps: dict[str, Any] = {}
+            if row.get("lifecycle") == "deprecated" or row.get("deprecated_at"):
+                # Announced for retirement: automatic mode moves off it now.
+                caps["deprecated"] = True
+            if not isinstance(declared, dict):
+                if caps:
+                    out[model] = caps
+                continue
             vision = (declared.get("image_input") or {}).get("supported")
             if isinstance(vision, bool):
                 caps["vision"] = vision

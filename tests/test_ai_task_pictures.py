@@ -919,3 +919,41 @@ async def test_image_models_of_the_added_kinds():
     assert await async_list_image_models(listed, _acct("qwen", base)) == ["qwen-image-3.0-pro"]
     unlisted = _Session((200, {"data": [{"id": "qwen3.8-max"}]}))
     assert await async_list_image_models(unlisted, _acct("qwen", base)) == ["qwen-image-3.0", "qwen-image-3.0-pro"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("reply", "said"), [
+    ({"promptFeedback": {"blockReason": "SAFETY"}}, "the prompt was blocked (SAFETY)"),
+    ({"candidates": [{"finishReason": "IMAGE_SAFETY"}]}, "finish reason IMAGE_SAFETY"),
+    ({"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "I can't create that."}]}}]},
+     "the model said \"I can't create that.\""),
+])
+async def test_a_gemini_refusal_says_why(reply, said):
+    cfg = _acct("gemini", "https://generativelanguage.googleapis.com/v1beta/openai")
+    with pytest.raises(ImageGenerationError, match="returned no picture") as raised:
+        await async_generate_image(_Session((200, reply)), cfg, "x", [])
+    assert said in str(raised.value)
+
+
+@pytest.mark.asyncio
+async def test_an_empty_gemini_reply_still_says_no_picture():
+    cfg = _acct("gemini", "https://generativelanguage.googleapis.com/v1beta/openai")
+    with pytest.raises(ImageGenerationError) as raised:
+        await async_generate_image(_Session((200, {})), cfg, "x", [])
+    assert str(raised.value) == "The provider returned no picture."
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("reply", "said"), [
+    ({"output": [{"type": "image_generation_call", "status": "failed",
+                  "error": {"code": "moderation_blocked", "message": "Request blocked."}}]},
+     "moderation_blocked Request blocked."),
+    ({"status": "incomplete", "incomplete_details": {"reason": "max_output_tokens"}, "output": []},
+     "stopped: max_output_tokens"),
+    ({"error": {"message": "The server had an error."}, "output": []}, "The server had an error."),
+])
+async def test_an_openai_image_tool_failure_gives_openais_reason(reply, said):
+    cfg = ProviderConfig(kind="chatgpt", model="gpt-6.1-terra", base_url="https://x", api_key="k")
+    with pytest.raises(ImageGenerationError, match="made no picture") as raised:
+        await async_generate_image(_Session((200, reply)), cfg, "x", [])
+    assert said in str(raised.value)

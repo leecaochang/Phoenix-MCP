@@ -163,13 +163,14 @@ async def async_generate_image(
         reply = await _post(session, f"{_gemini_root(cfg)}/models/{cfg.model}:generateContent", cfg, {
             "contents": [{"parts": parts}], "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
         })
-        candidate = _first(reply.get("candidates") if isinstance(reply, dict) else None)
-        content = candidate.get("content")
+        candidates = reply.get("candidates") if isinstance(reply, dict) else None
+        candidate = candidates[0] if isinstance(candidates, list) and candidates and isinstance(candidates[0], dict) else None
+        content = candidate.get("content") if candidate else None
         for part in (content.get("parts") if isinstance(content, dict) else None) or []:
             inline = (part.get("inlineData") or part.get("inline_data")) if isinstance(part, dict) else None
             if isinstance(inline, dict) and inline.get("data"):
                 return _picture(inline["data"])
-        raise ImageGenerationError("The provider returned no picture.")
+        raise _gemini_no_picture(reply, candidate)
     if cfg.kind == "openrouter":
         body: dict[str, Any] = {"model": cfg.model, "prompt": prompt, "n": 1, "response_format": "b64_json"}
         if images:
@@ -219,6 +220,41 @@ async def async_generate_image(
     return _picture(row.get("b64_json"), row.get("revised_prompt"))
 
 
+def _gemini_no_picture(reply: Any, candidate: dict | None) -> ImageGenerationError:
+    """Why Gemini made no picture: its block reason, finish reason and the model's own words."""
+    feedback = reply.get("promptFeedback") if isinstance(reply, dict) else None
+    reasons = []
+    block = feedback.get("blockReason") if isinstance(feedback, dict) else None
+    if isinstance(block, str) and block:
+        reasons.append(f"the prompt was blocked ({block})")
+    finish = candidate.get("finishReason") if candidate else None
+    if isinstance(finish, str) and finish not in ("", "STOP"):
+        reasons.append(f"finish reason {finish}")
+    content = candidate.get("content") if candidate else None
+    said = " ".join(part["text"].strip() for part in (content.get("parts") if isinstance(content, dict) else None) or []
+                    if isinstance(part, dict) and isinstance(part.get("text"), str) and part["text"].strip())
+    if said:
+        reasons.append(f"the model said \"{said}\"")
+    detail = _scrub_log_text("; ".join(reasons))[:AGENT_CHAT_PROVIDER_DETAIL_CHARS]
+    return ImageGenerationError("The provider returned no picture" + (f": {detail}" if detail else "."))
+
+
+def _openai_failure(items: list[dict], reply: Any) -> str:
+    """OpenAI's own reason for a missing picture: the tool call's error, the response's, or why it stopped."""
+    reasons = []
+    for item in items:
+        error = item.get("error") if item.get("type") == "image_generation_call" else None
+        if isinstance(error, dict):
+            reasons.append(" ".join(str(error[key]) for key in ("code", "message") if error.get(key)))
+    error = reply.get("error") if isinstance(reply, dict) else None
+    if isinstance(error, dict) and error.get("message"):
+        reasons.append(str(error["message"]))
+    stopped = reply.get("incomplete_details") if isinstance(reply, dict) else None
+    if isinstance(stopped, dict) and stopped.get("reason"):
+        reasons.append(f"stopped: {stopped['reason']}")
+    return _scrub_log_text("; ".join(reason for reason in reasons if reason).strip())[:AGENT_CHAT_PROVIDER_DETAIL_CHARS]
+
+
 async def _openai_image_tool(
     session: ClientSession, cfg: ProviderConfig, prompt: str, images: list[dict[str, str]],
 ) -> GeneratedImage:
@@ -236,7 +272,7 @@ async def _openai_image_tool(
             return _picture(item["result"], item.get("revised_prompt"))
     said = "".join(part.get("text", "") for item in items if item.get("type") == "message"
                    for part in (item.get("content") or []) if isinstance(part, dict) and isinstance(part.get("text"), str))
-    said = _scrub_log_text(said.strip())[:AGENT_CHAT_PROVIDER_DETAIL_CHARS]
+    said = _scrub_log_text(said.strip())[:AGENT_CHAT_PROVIDER_DETAIL_CHARS] or _openai_failure(items, reply)
     raise ImageGenerationError("The model made no picture" + (f": {said}" if said else "."))
 
 

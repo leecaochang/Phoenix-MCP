@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 import time
 from typing import Any, AsyncIterator, Iterator
@@ -323,6 +324,16 @@ def _gemini_routed_capabilities(models: list[str], today: str) -> dict[str, dict
     return out
 
 
+def _openai_announced_shutdowns(data: list, models: list[str]) -> dict[str, dict]:
+    """OpenAI models with a shutdown date announced, which automatic mode moves off now.
+
+    A date already passed is dropped from the list itself; the model stays selectable until then.
+    """
+    wanted = set(models)
+    return {row["id"]: {"deprecated": True} for row in data
+            if isinstance(row, dict) and row.get("id") in wanted and row.get("shutdown_date")}
+
+
 def _mistral_capabilities(data: list[dict], models: list[str]) -> dict[str, dict]:
     """Translate Mistral's declared model capabilities into Phoenix fields."""
     wanted = set(models)
@@ -365,11 +376,13 @@ _OPENCODE_OTHER_ENDPOINT_RE = re.compile(
 )
 # Mistral AI's model families, whose replies OpenCode forwards in Mistral's content shape.
 _MISTRAL_FAMILY_RE = re.compile(r"^(?:mistral|magistral|ministral|devstral|codestral)-", re.I)
-# OpenAI's newer models refuse a request whose output allowance runs out, where older ones cut the
-# reply short. The options were accepted by then, so a probe reads it as an answer.
+_LOGGER = logging.getLogger(__name__)
 # Kinds whose reasoning models reject max_tokens (Azure documents the same for its deployments).
 _COMPLETION_TOKEN_KINDS = frozenset({"mimo", "chatgpt", "meta", "azure"})
+# Kinds whose headless closing round keeps its tools and sends tool_choice "none".
 _KEEP_TOOLS_ON_FINAL_ROUND_KINDS = frozenset({"openrouter", "infron", "azure"})
+# OpenAI's newer models refuse a request whose output allowance runs out, where older ones cut the
+# reply short. The options were accepted by then, so a probe reads it as an answer.
 _OUTPUT_LIMIT_REFUSAL = re.compile(r"max_tokens or model output limit was reached")
 
 
@@ -850,6 +863,9 @@ class OpenAICompatProvider:
                 if resp.status in _REFUSAL_STATUSES:
                     detail = await _error_body(resp)
                     if _OUTPUT_LIMIT_REFUSAL.search(detail):
+                        # OpenAI documents neither this refusal nor a code for it, so a log line makes a
+                        # rewording visible: the check would otherwise read the model as answering nothing.
+                        _LOGGER.debug("Read an output-limit refusal from %s as an answer", self.kind)
                         return 200
                     self.probe_error = _parse_provider_error(detail)[0][:200]
                 return resp.status
@@ -903,6 +919,15 @@ class OpenAICompatProvider:
                 return {model: {"thinking": True} for model in models}
             if self.definition.model_filter == "gemini":
                 return _gemini_routed_capabilities(models, time.strftime("%Y-%m-%d", time.gmtime()))
+            if self.kind == "chatgpt":
+                async with session.get(
+                    f"{self.cfg.base_url}/models", headers=self._headers(),
+                    timeout=_PROBE_TIMEOUT, allow_redirects=False,
+                ) as resp:
+                    if resp.status != 200:
+                        return {}
+                    body = await _read_json(resp)
+                return _openai_announced_shutdowns(body.get("data", []), models)
         except (ClientError, asyncio.TimeoutError, ValueError, AttributeError, KeyError, TypeError):
             return {}
         return {}
