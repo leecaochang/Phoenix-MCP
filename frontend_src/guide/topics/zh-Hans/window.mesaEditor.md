@@ -15,7 +15,7 @@
 
 智能体可以如何更改策略覆盖的内容：
 
-- **{{label:mesa.modeAutonomous}}**：智能体无需询问你即可操作，除非 {{label:mesa.privRestricted}} 隐私级别使其需要确认。
+- **{{label:mesa.modeAutonomous}}**：智能体无需询问你即可操作。如果隐私级别为 {{label:mesa.privRestricted}}，MESA 会把这些操作视为 {{label:mesa.modeConfirm}}。
 - **{{label:mesa.modeConfirm}}**：用它亲自审批每个操作。只有在 MESA 强制执行时，操作才会等待你的审批。
 - **{{label:mesa.modeReadOnly}}**：即使 MESA 处于 {{label:settings.mesaModeAdvisory}} 模式，也会阻止更改。只有 {{label:settings.mesaModeOff}} 会解除阻止。
 - **{{label:mesa.modeProhibited}}**：用于智能体绝不能碰的内容。MESA 强制执行时会阻止对它的操作，在 {{label:settings.mesaModeAdvisory}} 模式下只会警告智能体。
@@ -45,7 +45,7 @@
 
 ## {{label:mesa.fieldPrivacyLevel}} {#privacy-level}
 
-此策略向智能体公开的数据有多敏感。默认为 {{label:mesa.privNormal}}。对高度私密或涉及安全的设备，请选择 **{{label:mesa.privRestricted}}**，这样即使是 {{label:mesa.modeAutonomous}} 策略也需要确认。
+此策略向智能体公开的数据有多敏感。默认为 {{label:mesa.privNormal}}。对高度私密或涉及安全的设备，请选择 **{{label:mesa.privRestricted}}**。MESA 会把这些操作视为 {{label:mesa.modeConfirm}}，即使是 {{label:mesa.modeAutonomous}} 策略也一样。
 
 相关：[隐私](guide:topic.mesaRules#privacy)
 

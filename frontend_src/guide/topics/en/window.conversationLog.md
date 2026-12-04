@@ -29,4 +29,4 @@ While the list is shown, it updates every 5 seconds, and so does an open convers
 
 ## {{label:conversations.clear}} {#clear}
 
-Deletes every recorded conversation, whatever the filters show. Confirm in place to go ahead. This can't be undone, and the audit log records that you did it.
+Deletes every recorded conversation, including any the filters hide. Phoenix asks you to confirm first, and you can't undo the deletion. The audit log records it. A conversation in progress stops being recorded, and existing backups keep their copies.

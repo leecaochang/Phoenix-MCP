@@ -59,6 +59,10 @@
 
 {{label:shell.tabAccessKeys}}和{{label:shell.tabSettings}}會捲動，每個視窗的高度與其內容一樣高。其他工作區會配合螢幕，因此其視窗共用螢幕高度。
 
+## 表格欄 {#columns}
+
+開啟欄標題的選單，可排序、移動或隱藏該欄。你不能隱藏最後一個可見的欄。可從任何欄的選單再次顯示已隱藏的欄。**{{label:table.resetColumns}}** 會恢復預設的欄順序、欄寬和排序，並顯示所有已隱藏的欄。
+
 ## 關閉和顯示視窗 {#closing}
 
 關閉視窗會在目前工作區隱藏它。可從 **{{label:workspace.options}}** 再次顯示它，它會回到原來的位置。

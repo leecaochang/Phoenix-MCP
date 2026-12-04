@@ -23,4 +23,4 @@ Saves the key's current settings as a new preset and makes it the active one. Fi
 
 ## Renaming and deleting {#rename-delete}
 
-Edit a preset's name in place, then press Enter to save or Esc to cancel. **{{label:accessKeys.delete}}** removes a preset after you confirm. You can't delete the active preset.
+Edit a preset's name in place, up to 40 characters. Press Enter to save or Esc to cancel. **{{label:accessKeys.delete}}** removes a preset after you confirm. You can't delete the active preset.

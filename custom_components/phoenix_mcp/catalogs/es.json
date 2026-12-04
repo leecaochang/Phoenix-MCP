@@ -1368,9 +1368,8 @@
       "imageProviderRequired": "Elige una cuenta de proveedor que pueda generar imágenes."
     },
     "accessKeys": {
-      "announceAllHelp": "Ofrece a los agentes de esta clave también las herramientas que no puede usar, para solucionar problemas. Consume más tokens.",
+      "announceAllHelp": "Anuncia todas las herramientas, incluso las inutilizables, para solucionar problemas. Consume más tokens y las claves Home Companion no pueden usarlo.",
       "announceAllLabel": "Anunciar siempre todas las herramientas",
-      "companionUnavailable": "Una clave Home Companion no puede usar esto.",
       "archivedDeleteFailed": "Error al eliminar.",
       "archivedEmpty": "No hay claves de acceso archivadas.",
       "archivedTitle": "Claves de acceso archivadas",
@@ -2762,7 +2761,7 @@
       "requestLimitHint": "Limita cuántas solicitudes de decisión puede enviar Phoenix.",
       "noProvider": "Sin proveedor de decisiones",
       "noProviderHelp": "Envía los comandos que Home Assistant no reconoce directamente a tu modelo de IA habitual.",
-      "removeAccountHelp": "Elimina {name}. El enrutamiento que dependía de ella se desactiva.",
+      "removeAccountHelp": "Elimina {name}, para que ya no pueda usarse como proveedor de decisiones.",
       "providerSectionHelp": "Muestra u oculta el proveedor de decisiones: una cuenta opcional para los comandos que Home Assistant no reconoce.",
       "accountChoiceHelp": "Usa esta cuenta como proveedor de decisiones.",
       "changeModelHelp": "Elige qué modelo de esta cuenta toma las decisiones de enrutamiento.",
@@ -3242,7 +3241,7 @@
       "keyActions": "Abre las acciones de esta clave de acceso.",
       "keyRename": "Edita el nombre de esta clave. Los agentes conectados con ella siguen funcionando.",
       "keyRotate": "Sustituye el secreto de esta clave, así que el anterior deja de funcionar.",
-      "keyEnablePassThrough": "Permite que esta clave llegue a entidades sin el árbol de permisos. Primero se te pide confirmación.",
+      "keyEnablePassThrough": "Permite que esta clave llegue a entidades sin el árbol de permisos. Una clave Home Companion no puede usarlo, y primero se te pide confirmación.",
       "keyRevoke": "Desactiva esta clave para siempre. Sus aplicaciones se rechazan y sus aprobaciones pendientes se cancelan.",
       "clearAllPermissions": "Elimina todos los permisos y las sugerencias de entidad de esta clave, que se queda sin acceso a entidades. No se puede deshacer.",
       "reconnectDismiss": "Oculta este recordatorio de reconexión.",
@@ -3477,7 +3476,8 @@
       "settingsAiImageReplaceDefault": "Home Assistant tiene una sola predeterminada para las tareas de generación de imágenes, así que esta reemplaza a la actual.",
       "viewConversation": "Muestra en Detalles del registro la conversación a la que pertenece esta solicitud.",
       "pictureLink": "Abre la imagen {name} en una pestaña nueva.",
-      "pictureFolderLink": "Abre la carpeta {folder} en el panel Medios de Home Assistant."
+      "pictureFolderLink": "Abre la carpeta {folder} en el panel Medios de Home Assistant.",
+      "guideResize": "Arrastra para cambiar el tamaño de la guía."
     },
     "guide": {
       "title": "Guía",

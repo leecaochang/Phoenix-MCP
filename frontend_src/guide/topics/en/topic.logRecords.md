@@ -73,6 +73,8 @@ Before it saves anything, Phoenix hides the passwords, tokens, keys, and alarm o
 
 By default, Phoenix keeps the newest 100 conversations, up to 25 MB, for up to 7 days. Change the limits in [{{label:workspace.logsNotifications}}](guide:window.settingsLogs#conversation-log). An entry that's too large keeps its outcome but drops some detail.
 
+Phoenix saves new conversations about every 30 seconds. A crash or power loss might lose the last 30 seconds.
+
 Clear the log with **{{label:conversations.clear}}** in the {{label:conversations.title}} window. A core data wipe clears it too.
 
 ## Finding the same request in both logs {#linked}

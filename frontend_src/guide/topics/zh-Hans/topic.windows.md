@@ -59,6 +59,10 @@
 
 {{label:shell.tabAccessKeys}}和{{label:shell.tabSettings}}会滚动，每个窗口的高度与其内容一样高。其他工作区适应屏幕，因此其窗口共享屏幕高度。
 
+## 表格列 {#columns}
+
+打开列标题的菜单，可排序、移动或隐藏该列。不能隐藏最后一个可见列。可从任一列的菜单再次显示已隐藏的列。**{{label:table.resetColumns}}** 会恢复默认的列顺序、宽度和排序，并显示所有隐藏的列。
+
 ## 关闭和显示窗口 {#closing}
 
 关闭窗口会在当前工作区隐藏它。可从 **{{label:workspace.options}}** 再次显示它，它会回到原来的位置。

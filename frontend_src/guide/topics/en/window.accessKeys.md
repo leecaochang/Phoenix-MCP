@@ -11,6 +11,8 @@ To find a key, enter its name or status in the filter box above the list. Sort, 
 
 The {{label:accessKeys.colMode}} column shows {{label:accessKeys.scoped}}, or {{label:accessKeys.passThrough}} for a key that skips the permissions tree.
 
+The {{label:accessKeys.colConnection}} column shows {{label:accessKeys.connKey}} when apps send the key, and {{label:accessKeys.connOAuth}} when apps can also sign in with OAuth. For {{label:accessKeys.connOAuth}}, the column also shows how many apps are signed in.
+
 Related: [What pass-through opens](guide:topic.passThrough)
 
 ## {{label:accessKeys.createAccessKey}} {#create-key}
@@ -80,5 +82,7 @@ Ends the key for good. Phoenix refuses its requests and cancels its waiting appr
 ## Reconnecting an agent {#reconnect}
 
 When you change which tools a key can use, a banner above the list asks you to reconnect its agent. Some apps only read their list of tools when they connect. The banner appears only for keys that have been used.
+
+Dismissing the banner only hides it. Reconnect the agent to give it the new tool list.
 
 Giving a key its first Write in the permissions tree, or removing its last one, changes its tools too, and shows the banner as well.

@@ -11,9 +11,8 @@
       "accessKeyNameAria": "Navn på tilgangsnøkkel (redigerbart)",
       "accessKeyRenameTitle": "Gi tilgangsnøkkelen nytt navn; lagres når du klikker utenfor",
       "accessKeyRotatedTitle": "Tilgangsnøkkel rotert: {name}",
-      "announceAllHelp": "Tilby agentene til denne nøkkelen også verktøy den ikke kan bruke, for feilsøking. Det koster flere tokens.",
+      "announceAllHelp": "Kunngjør alle verktøy, også ubrukelige, for feilsøking. Det koster flere tokens, og Home Companion-nøkler kan ikke bruke det.",
       "announceAllLabel": "Kunngjør alltid alle verktøy",
-      "companionUnavailable": "En Home Companion-nøkkel kan ikke bruke dette.",
       "archivedDeleteFailed": "Sletting mislyktes.",
       "archivedEmpty": "Ingen arkiverte tilgangsnøkler.",
       "archivedTitle": "Arkiverte tilgangsnøkler",
@@ -2381,7 +2380,7 @@
       "timeoutHint": "Angi hvor lenge Phoenix venter på en beslutning.",
       "noProvider": "Ingen beslutningsleverandør",
       "noProviderHelp": "Send kommandoer Home Assistant ikke gjenkjenner, rett til din vanlige AI-modell.",
-      "removeAccountHelp": "Fjern {name}. Rutingen som var avhengig av den, slås av.",
+      "removeAccountHelp": "Fjern {name}, så den ikke lenger kan brukes som beslutningsleverandør.",
       "providerSectionHelp": "Vis eller skjul beslutningsleverandøren: en valgfri konto for kommandoer Home Assistant ikke gjenkjenner.",
       "accountChoiceHelp": "Bruk denne kontoen som beslutningsleverandør.",
       "changeModelHelp": "Velg hvilken av modellene til denne kontoen som tar rutingbeslutninger.",
@@ -3248,7 +3247,7 @@
       "keyActions": "Åpne handlingene for denne tilgangsnøkkelen.",
       "keyRename": "Rediger navnet på denne nøkkelen. Agenter som er koblet til med den, fortsetter å virke.",
       "keyRotate": "Erstatt hemmeligheten til nøkkelen, slik at den gamle slutter å virke.",
-      "keyEnablePassThrough": "La denne nøkkelen nå entiteter uten tillatelsestreet. Du bekrefter først.",
+      "keyEnablePassThrough": "La denne nøkkelen nå entiteter uten tillatelsestreet. En Home Companion-nøkkel kan ikke bruke det, og du bekrefter først.",
       "keyRevoke": "Slå av denne nøkkelen for godt. Appene avvises, og de ventende godkjenningene avbrytes.",
       "clearAllPermissions": "Fjern alle tillatelser og entitetstips som er angitt for denne nøkkelen, slik at den ikke har tilgang til noen entiteter. Dette kan ikke angres.",
       "reconnectDismiss": "Skjul denne påminnelsen om å koble til på nytt.",
@@ -3483,7 +3482,8 @@
       "settingsAiImageReplaceDefault": "Home Assistant har én standard for oppgaver for bildegenerering, så dette erstatter den nåværende.",
       "viewConversation": "Vis samtalen denne forespørselen hører til, i Loggdetaljer.",
       "pictureLink": "Åpne bildet {name} i en ny fane.",
-      "pictureFolderLink": "Åpne mappen {folder} i Media-panelet i Home Assistant."
+      "pictureFolderLink": "Åpne mappen {folder} i Media-panelet i Home Assistant.",
+      "guideResize": "Dra for å endre størrelsen på veiledningen."
     },
     "guide": {
       "title": "Veiledning",

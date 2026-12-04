@@ -53,7 +53,7 @@ Microsoft Azure、Infron、NVIDIA NIM、OpenCode 和 Tencent Cloud TokenHub 的�
 
 决定 Agent Chat、语音智能体和{{label:settings.aiTaskCard}}如何把访问密钥的工具交给此账户的模型。
 
-**{{label:settings.toolLoadingAuto}}**（默认）只发送一小组常用工具，其余工具按组列出。请求需要时，模型会加载更多工具。访问密钥的工具很多（约 75 个或以上）时，Phoenix 才这样做；工具较少时，会全部发送。
+**{{label:settings.toolLoadingAuto}}**（默认）只发送一小组常用工具，其余工具按组列出。请求需要时，模型会加载更多工具。访问密钥的工具很多或体量很大，或者工具数量超过提供商接受的上限时，Phoenix 才这样做；否则会一次发送所有工具。
 
 分批加载让每个请求发送的 token 少得多，结果相同。请求需要尚未加载的工具时，会多一步。语音智能体一开始就带有设备控制工具，因此语音命令不用等这一步。
 
@@ -111,6 +111,10 @@ Phoenix 会按计划重新读取每个 AI 账户的模型列表。这能让列�
 除 Microsoft / Decision 外，所有决策提供商也会处理依赖对话内容的后续消息。使用 {{label:settings.providerLocalSystemOne}} 时，只有 clef 模型会处理。参见[后续消息](guide:topic.commandRouting#follow-ups)。{{label:settings.providerLocalSystemOne}} 和 Microsoft / Decision 还会把带数值的命令（例如亮度）交给你的 AI 模型。
 
 要使用它，请选择其账户。选择 **{{label:routing.noProvider}}** 可停止使用它；命令随后只依赖句子匹配。
+
+选择一个账户会显示更改其模型、设置其阈值或移除它的选项。再次选择则隐藏。
+
+移除正在使用的账户后，Phoenix 将没有决策提供商。命令会回退到句子匹配，{{label:settings.aiDecisionsHeading}}会关闭。
 
 决策提供商还可以为自动化和脚本回答 Home Assistant 的“评估”操作，请参阅[{{label:settings.aiDecisionsHeading}}](guide:window.settingsHome#ai-decisions)。
 

@@ -15,7 +15,7 @@ Standard MESA tags that tell agents what the device is and does, such as a door 
 
 How agents can change what the profile covers:
 
-- **{{label:mesa.modeAutonomous}}**: agents act without asking you. If the privacy level is {{label:mesa.privRestricted}}, their actions need confirmation.
+- **{{label:mesa.modeAutonomous}}**: agents act without asking you. If the privacy level is {{label:mesa.privRestricted}}, MESA treats the actions as {{label:mesa.modeConfirm}}.
 - **{{label:mesa.modeConfirm}}**: use it to approve each action yourself. Actions wait for your approval only while MESA is enforced.
 - **{{label:mesa.modeReadOnly}}**: blocks changes even while MESA is in {{label:settings.mesaModeAdvisory}} mode. Only {{label:settings.mesaModeOff}} lifts the block.
 - **{{label:mesa.modeProhibited}}**: use it for anything agents must leave alone. MESA blocks actions on it while enforced, and in {{label:settings.mesaModeAdvisory}} mode it only warns agents.
@@ -45,7 +45,7 @@ Whether changing this is likely to start automations. MESA checks your automatio
 
 ## {{label:mesa.fieldPrivacyLevel}} {#privacy-level}
 
-How sensitive the data is that agents get from what the profile covers. {{label:mesa.privNormal}} by default. For highly personal or safety-critical devices, choose **{{label:mesa.privRestricted}}**. Actions then need confirmation even under an {{label:mesa.modeAutonomous}} profile.
+How sensitive the data is that agents get from what the profile covers. {{label:mesa.privNormal}} by default. For highly personal or safety-critical devices, choose **{{label:mesa.privRestricted}}**. MESA treats the actions as {{label:mesa.modeConfirm}}, even under an {{label:mesa.modeAutonomous}} profile.
 
 Related: [Privacy](guide:topic.mesaRules#privacy)
 

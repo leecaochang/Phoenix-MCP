@@ -11,6 +11,8 @@
 
 {{label:accessKeys.colMode}} 欄會顯示 {{label:accessKeys.scoped}}，略過權限樹的金鑰則顯示 {{label:accessKeys.passThrough}}。
 
+{{label:accessKeys.colConnection}} 欄在應用程式傳送金鑰時顯示 {{label:accessKeys.connKey}}，在應用程式也能以 OAuth 登入時顯示 {{label:accessKeys.connOAuth}}。對 {{label:accessKeys.connOAuth}}，該欄還會顯示有多少應用程式已登入。
+
 相關：[直通模式會開放什麼](guide:topic.passThrough)
 
 ## {{label:accessKeys.createAccessKey}} {#create-key}
@@ -80,5 +82,7 @@ Phoenix 會詢問你將如何使用新金鑰：
 ## 重新連線智慧體 {#reconnect}
 
 當你變更金鑰可以使用的工具時，清單上方的橫幅會要求你重新連線其智慧體。有些應用程式只在連線時讀取工具清單。橫幅只對使用過的金鑰顯示。
+
+關閉橫幅只會把它隱藏。請重新連線智慧體，讓它取得新的工具清單。
 
 在權限樹中首次給金鑰寫入權限，或移除其最後一個寫入權限，也會變更其工具，並同樣顯示橫幅。

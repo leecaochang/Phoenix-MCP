@@ -43,6 +43,8 @@
 
 展開 **{{label:health.coverage}}** 可查看每個類別檢查了多少項目。「{{label:health.coverageOff}}」或「{{label:health.coverageSkipped}}」的類別這次沒有檢查，也沒有發現。「{{label:health.coverageTimedOut}}」的類別會保留先前的發現，並標示為「{{label:health.statusNotScanned}}」。
 
+「{{label:health.coverageFailed}}」的類別發生了錯誤，這次沒有發現。
+
 展開 **{{label:health.sentTitle}}** 可查看 Phoenix 傳送給 AI 模型的確切內容。**{{label:health.sentSummary}}** 下的部分包含問題類型、計數、名稱和審閱給出的一句話理由，但不包含證據或日誌摘錄。名稱或理由中可能含有實體 ID。
 
 **{{label:health.sentReview}}** 下的部分包含名稱、區域、證據和日誌摘錄，電子郵件地址都替換為「[email]」。Phoenix 從不傳送 MESA 禁止之裝置的發現。

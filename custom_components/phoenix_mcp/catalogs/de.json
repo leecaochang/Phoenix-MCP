@@ -720,9 +720,8 @@
       "oauthClaudeStep4": "Wähle „Connect“. Wenn Claude „Finish connecting a connector?“ fragt, wähle „Continue connecting“."
     },
     "accessKeys": {
-      "announceAllHelp": "Den Agenten dieses Schlüssels auch Tools anbieten, die er nicht nutzen kann, zur Fehlersuche. Das kostet mehr Tokens.",
+      "announceAllHelp": "Alle Tools ankündigen, auch unbrauchbare, zur Fehlersuche. Das kostet mehr Tokens, und Home Companion-Schlüssel können es nicht nutzen.",
       "announceAllLabel": "Immer alle Tools ankündigen",
-      "companionUnavailable": "Ein Home Companion-Schlüssel kann dies nicht nutzen.",
       "archivedDeleteFailed": "Löschen fehlgeschlagen.",
       "archivedEmpty": "Keine archivierten Zugriffsschlüssel.",
       "archivedTitle": "Archivierte Zugriffsschlüssel",
@@ -2762,7 +2761,7 @@
       "requestLimitHint": "Begrenzen, wie viele Entscheidungsanfragen Phoenix senden darf.",
       "noProvider": "Kein Entscheidungsanbieter",
       "noProviderHelp": "Befehle, die Home Assistant nicht erkennt, direkt an dein übliches KI-Modell senden.",
-      "removeAccountHelp": "{name} entfernen. Das Routing, das darauf angewiesen war, wird ausgeschaltet.",
+      "removeAccountHelp": "{name} entfernen, damit es nicht mehr als Entscheidungsanbieter genutzt werden kann.",
       "providerSectionHelp": "Den Entscheidungsanbieter ein- oder ausblenden: ein optionales Konto für Befehle, die Home Assistant nicht erkennt.",
       "accountChoiceHelp": "Dieses Konto als Entscheidungsanbieter verwenden.",
       "changeModelHelp": "Wählen, welches Modell dieses Kontos die Routing-Entscheidungen trifft.",
@@ -3242,7 +3241,7 @@
       "keyActions": "Die Aktionen für diesen Zugriffsschlüssel öffnen.",
       "keyRename": "Den Namen dieses Schlüssels bearbeiten. Damit verbundene Agenten arbeiten weiter.",
       "keyRotate": "Das Geheimnis dieses Schlüssels ersetzen, sodass das alte nicht mehr funktioniert.",
-      "keyEnablePassThrough": "Diesem Schlüssel Zugriff auf Entitäten ohne Berechtigungsbaum geben. Du bestätigst vorher.",
+      "keyEnablePassThrough": "Diesem Schlüssel Zugriff auf Entitäten ohne Berechtigungsbaum geben. Ein Home Companion-Schlüssel kann das nicht nutzen, und du bestätigst vorher.",
       "keyRevoke": "Diesen Schlüssel endgültig abschalten. Seine Apps werden abgewiesen, seine ausstehenden Genehmigungen abgebrochen.",
       "clearAllPermissions": "Alle Berechtigungen und Entitätshinweise dieses Schlüssels entfernen, sodass er keinen Zugriff auf Entitäten mehr hat. Dies lässt sich nicht rückgängig machen.",
       "reconnectDismiss": "Diese Erinnerung zum Neuverbinden ausblenden.",
@@ -3477,7 +3476,8 @@
       "settingsAiImageReplaceDefault": "Home Assistant hat nur einen Standard für Aufgaben zur Bildgenerierung, daher wird der aktuelle ersetzt.",
       "viewConversation": "Die Unterhaltung, zu der diese Anfrage gehört, in den Protokolldetails zeigen.",
       "pictureLink": "Das Bild {name} in einem neuen Tab öffnen.",
-      "pictureFolderLink": "Den Ordner {folder} im Medien-Panel von Home Assistant öffnen."
+      "pictureFolderLink": "Den Ordner {folder} im Medien-Panel von Home Assistant öffnen.",
+      "guideResize": "Ziehen, um die Größe des Leitfadens zu ändern."
     },
     "guide": {
       "title": "Leitfaden",

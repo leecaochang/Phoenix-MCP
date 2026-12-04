@@ -97,7 +97,7 @@
 
 ### {{label:caps.cap_esphome_yaml.label}} {#esphome-yaml}
 
-讀取和搜尋 ESPHome 裝置設定。搭配 ESPHome Device Builder，它還可以校驗、編譯和檢查裝置。直通模式不允許它。
+讀取和搜尋 ESPHome 裝置設定。搭配 ESPHome Device Builder，它還可以校驗、編譯和檢查裝置。安裝韌體還需要[{{label:caps.cap_esphome_flash.label}}](guide:#esphome-flash)。直通模式不允許它。
 
 {{tools:cap_esphome_yaml}}
 
@@ -223,7 +223,7 @@ Phoenix 會先試執行儀表板變更中的新範本。如果某個範本當機
 
 ### {{label:caps.cap_radio_write.label}} {#radio-write}
 
-管理 Zigbee 網路。掃描網路還需要 {{label:caps.cap_diagnostics.label}}；變更裝置、綁定和群組還需要 {{label:caps.cap_physical_control.label}}。
+管理 Zigbee、Thread、Matter 和 Z-Wave 網路及其裝置。掃描網路還需要 {{label:caps.cap_diagnostics.label}}；變更裝置、綁定和群組還需要 {{label:caps.cap_physical_control.label}}。
 
 {{tools:cap_radio_write}}
 

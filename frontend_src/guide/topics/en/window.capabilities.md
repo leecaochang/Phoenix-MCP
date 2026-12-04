@@ -97,7 +97,7 @@ Returns the data an action responds with. Without it, most actions still run but
 
 ### {{label:caps.cap_esphome_yaml.label}} {#esphome-yaml}
 
-Reads and searches ESPHome device configuration. With the ESPHome Device Builder, it also validates, compiles, and inspects devices. Pass-through doesn't allow it.
+Reads and searches ESPHome device configuration. With the ESPHome Device Builder, it also validates, compiles, and inspects devices. Installing firmware needs [{{label:caps.cap_esphome_flash.label}}](guide:#esphome-flash) as well. Pass-through doesn't allow it.
 
 {{tools:cap_esphome_yaml}}
 
@@ -233,7 +233,7 @@ Renames entities, changes their area, device, labels, and categories, and delete
 
 ### {{label:caps.cap_radio_write.label}} {#radio-write}
 
-Manages Zigbee networks. Scanning the network also needs {{label:caps.cap_diagnostics.label}}. Changing devices, bindings, and groups also needs {{label:caps.cap_physical_control.label}}.
+Manages Zigbee, Thread, Matter, and Z-Wave networks and their devices. Scanning the network also needs {{label:caps.cap_diagnostics.label}}. Changing devices, bindings, and groups also needs {{label:caps.cap_physical_control.label}}.
 
 {{tools:cap_radio_write}}
 

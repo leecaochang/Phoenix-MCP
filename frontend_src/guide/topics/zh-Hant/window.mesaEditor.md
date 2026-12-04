@@ -15,7 +15,7 @@
 
 智慧體可以如何變更策略涵蓋的內容：
 
-- **{{label:mesa.modeAutonomous}}**：智慧體不必詢問你即可操作，除非 {{label:mesa.privRestricted}} 隱私層級使其需要確認。
+- **{{label:mesa.modeAutonomous}}**：智慧體不必詢問你即可操作。如果隱私層級是 {{label:mesa.privRestricted}}，MESA 會把這些操作視為{{label:mesa.modeConfirm}}。
 - **{{label:mesa.modeConfirm}}**：用它親自核准每個操作。只有在 MESA 強制執行時，操作才會等待你的核准。
 - **{{label:mesa.modeReadOnly}}**：即使 MESA 處於 {{label:settings.mesaModeAdvisory}} 模式，也會阻止變更。只有 {{label:settings.mesaModeOff}} 會解除阻止。
 - **{{label:mesa.modeProhibited}}**：用於智慧體絕不能碰的內容。MESA 強制執行時會阻止對它的操作，在 {{label:settings.mesaModeAdvisory}} 模式下只會警告智慧體。
@@ -45,7 +45,7 @@
 
 ## {{label:mesa.fieldPrivacyLevel}} {#privacy-level}
 
-此策略向智慧體公開的資料有多敏感。預設為 {{label:mesa.privNormal}}。對高度私密或攸關安全的裝置，請選擇 **{{label:mesa.privRestricted}}**，這樣即使是 {{label:mesa.modeAutonomous}} 策略也需要確認。
+此策略向智慧體公開的資料有多敏感。預設為 {{label:mesa.privNormal}}。對高度私密或攸關安全的裝置，請選擇 **{{label:mesa.privRestricted}}**，MESA 會把這些操作視為{{label:mesa.modeConfirm}}，即使是 {{label:mesa.modeAutonomous}} 策略也一樣。
 
 相關：[隱私](guide:topic.mesaRules#privacy)
 

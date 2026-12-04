@@ -53,7 +53,7 @@ Related: [Voice Agent](guide:window.settingsHome#voice-agent), [{{label:settings
 
 Decides how Agent Chat, the Voice Agent, and {{label:settings.aiTaskCard}} give this account's model the access key's tools.
 
-**{{label:settings.toolLoadingAuto}}** (default) sends a small set of everyday tools and lists the rest by group. The model loads more when a request needs them. Phoenix does this when the access key has a large set of tools, about 75 or more. With fewer, it sends them all.
+**{{label:settings.toolLoadingAuto}}** (default) sends a small set of everyday tools and lists the rest by group. The model loads more when a request needs them. Phoenix does this when the access key has many or large tools, or more tools than the provider accepts. Otherwise, Phoenix sends every tool at once.
 
 Loading in parts sends far fewer tokens with each request, with the same results. A request that needs a tool not loaded yet takes one extra step. The Voice Agent starts with the device control tools, so spoken commands don't wait for that step.
 
@@ -111,6 +111,10 @@ A decision account is separate from any AI provider account from the same compan
 Every decision provider except Microsoft / Decision also handles follow-up messages that depend on the conversation. With {{label:settings.providerLocalSystemOne}}, only the clef model handles them. See [Follow-up messages](guide:topic.commandRouting#follow-ups). {{label:settings.providerLocalSystemOne}} and Microsoft / Decision also pass commands with a number, such as a brightness level, to your main AI model.
 
 To use a decision provider, select its account. To rely on sentence matching alone, select **{{label:routing.noProvider}}**.
+
+Select an account to show its options for changing its model, setting its threshold, or removing it. Select it again to hide them.
+
+Removing the account in use leaves Phoenix without a decision provider. Commands fall back to sentence matching, and {{label:settings.aiDecisionsHeading}} turns off.
 
 A decision provider can also answer the Evaluate action that your automations and scripts run. See [{{label:settings.aiDecisionsHeading}}](guide:window.settingsHome#ai-decisions).
 

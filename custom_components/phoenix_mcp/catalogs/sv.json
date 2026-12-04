@@ -11,9 +11,8 @@
       "accessKeyNameAria": "Åtkomstnyckelns namn (redigerbart)",
       "accessKeyRenameTitle": "Byt namn på denna åtkomstnyckel; sparas när du klickar utanför",
       "accessKeyRotatedTitle": "Åtkomstnyckel roterad: {name}",
-      "announceAllHelp": "Erbjud nyckelns agenter även verktyg den inte kan använda, för felsökning. Det kostar fler tokens.",
+      "announceAllHelp": "Annonsera alla verktyg, även oanvändbara, för felsökning. Det kostar fler tokens, och Home Companion-nycklar kan inte använda detta.",
       "announceAllLabel": "Annonsera alltid alla verktyg",
-      "companionUnavailable": "En Home Companion-nyckel kan inte använda detta.",
       "archivedDeleteFailed": "Raderingen misslyckades.",
       "archivedEmpty": "Inga arkiverade åtkomstnycklar.",
       "archivedTitle": "Arkiverade åtkomstnycklar",
@@ -2381,7 +2380,7 @@
       "timeoutHint": "Ange hur länge Phoenix väntar på ett beslut.",
       "noProvider": "Ingen beslutsleverantör",
       "noProviderHelp": "Skicka kommandon som Home Assistant inte känner igen direkt till din vanliga AI-modell.",
-      "removeAccountHelp": "Ta bort {name}. Routning som var beroende av det stängs av.",
+      "removeAccountHelp": "Ta bort {name}, så att det inte längre kan användas som beslutsleverantör.",
       "providerSectionHelp": "Visa eller dölj beslutsleverantören: ett valfritt konto för kommandon som Home Assistant inte känner igen.",
       "accountChoiceHelp": "Använd kontot som beslutsleverantör.",
       "changeModelHelp": "Välj vilken av kontots modeller som fattar routningsbeslut.",
@@ -3248,7 +3247,7 @@
       "keyActions": "Öppna åtgärderna för den här åtkomstnyckeln.",
       "keyRename": "Redigera nyckelns namn. Agenter som är anslutna med den fortsätter att fungera.",
       "keyRotate": "Byt ut nyckelns hemlighet, så att den gamla slutar fungera.",
-      "keyEnablePassThrough": "Låt nyckeln nå entiteter utan behörighetsträdet. Du bekräftar först.",
+      "keyEnablePassThrough": "Låt nyckeln nå entiteter utan behörighetsträdet. En Home Companion-nyckel kan inte använda detta, och du bekräftar först.",
       "keyRevoke": "Stäng av nyckeln för gott. Dess appar nekas och dess väntande godkännanden avbryts.",
       "clearAllPermissions": "Ta bort alla behörigheter och entitetstips som angetts för nyckeln, så att den inte har någon entitetsåtkomst. Detta kan inte ångras.",
       "reconnectDismiss": "Dölj påminnelsen om återanslutning.",
@@ -3483,7 +3482,8 @@
       "settingsAiImageReplaceDefault": "Home Assistant har en standard för uppgifter för bildgenerering, så den här ersätter den nuvarande.",
       "viewConversation": "Visa konversationen som den här begäran hör till i Loggdetaljer.",
       "pictureLink": "Öppna bilden {name} i en ny flik.",
-      "pictureFolderLink": "Öppna mappen {folder} i Home Assistants Media-panel."
+      "pictureFolderLink": "Öppna mappen {folder} i Home Assistants Media-panel.",
+      "guideResize": "Dra för att ändra storlek på guiden."
     },
     "guide": {
       "title": "Guide",

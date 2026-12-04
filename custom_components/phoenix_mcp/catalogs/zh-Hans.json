@@ -1443,9 +1443,8 @@
       "previewFieldSum": "总和"
     },
     "accessKeys": {
-      "announceAllHelp": "也向此密钥的智能体提供它无法使用的工具，用于排查问题。这会消耗更多 token。",
+      "announceAllHelp": "声明全部工具，包括无法使用的，用于排查问题。这会消耗更多 token，Home Companion 密钥也无法使用此项。",
       "announceAllLabel": "始终声明全部工具",
-      "companionUnavailable": "Home Companion 密钥无法使用此项。",
       "archivedDeleteFailed": "删除失败。",
       "archivedEmpty": "没有已归档的访问密钥。",
       "archivedTitle": "已归档的访问密钥",
@@ -2762,7 +2761,7 @@
       "requestLimitHint": "限制 Phoenix 可发送的决策请求数。",
       "noProvider": "不使用决策提供商",
       "noProviderHelp": "将 Home Assistant 无法识别的命令直接发送给您常用的 AI 模型。",
-      "removeAccountHelp": "移除 {name}。依赖它的路由会关闭。",
+      "removeAccountHelp": "移除 {name}，之后它不能再用作决策提供商。",
       "providerSectionHelp": "显示或隐藏决策提供商：一个可选账户，用于处理 Home Assistant 无法识别的命令。",
       "accountChoiceHelp": "使用此账户作为决策提供商。",
       "changeModelHelp": "选择此账户的哪个模型负责路由决策。",
@@ -3242,7 +3241,7 @@
       "keyActions": "打开此访问密钥的操作。",
       "keyRename": "编辑此密钥的名称。用它连接的智能体会继续正常工作。",
       "keyRotate": "替换此密钥的密钥值，使旧值失效。",
-      "keyEnablePassThrough": "让此密钥无需权限树即可访问实体。需要您先确认。",
+      "keyEnablePassThrough": "让此密钥无需权限树即可访问实体。Home Companion 密钥无法使用此项，且需要您先确认。",
       "keyRevoke": "永久停用此密钥。其应用会被拒绝，待处理的审批会被取消。",
       "clearAllPermissions": "移除为此密钥设置的所有权限和实体提示，使其无法访问任何实体。此操作无法撤销。",
       "reconnectDismiss": "隐藏此重新连接提醒。",
@@ -3477,7 +3476,8 @@
       "settingsAiImageReplaceDefault": "Home Assistant 的图像生成任务只有一个默认实体，因此此设置会替换当前的默认实体。",
       "viewConversation": "在日志详情中显示此请求所属的对话。",
       "pictureLink": "在新标签页中打开图片 {name}。",
-      "pictureFolderLink": "在 Home Assistant 的媒体面板中打开 {folder} 文件夹。"
+      "pictureFolderLink": "在 Home Assistant 的媒体面板中打开 {folder} 文件夹。",
+      "guideResize": "拖动可调整指南的大小。"
     },
     "guide": {
       "title": "指南",

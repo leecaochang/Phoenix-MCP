@@ -5462,7 +5462,7 @@
      },
      "timeout": {
       "type": "integer",
-      "description": "Seconds to wait before returning (default and max 270)."
+      "description": "Seconds to wait before returning (default and max 230)."
      }
     },
     "required": [
@@ -5694,7 +5694,7 @@
   },
   {
    "name": "analyze_esphome_memory",
-   "description": "Build one ESPHome device and report how much flash and RAM each component uses, to find what is filling a device up. Touches no device. Unlike compile_esphome_firmware this waits for the result, up to 4.5 minutes, because the Device Builder keeps no report afterwards; compile first so the analysis can reuse the build. Refused while another build for the same file runs, since starting it would cancel that build. Refused on voice, Assist and AI Task.",
+   "description": "Build one ESPHome device and report how much flash and RAM each component uses, to find what is filling a device up. Touches no device. Unlike compile_esphome_firmware this waits for the result, up to about 4 minutes, because the Device Builder keeps no report afterwards; compile first so the analysis can reuse the build. Refused while another build for the same file runs, since starting it would cancel that build. Refused on voice, Assist and AI Task.",
    "inputSchema": {
     "type": "object",
     "properties": {

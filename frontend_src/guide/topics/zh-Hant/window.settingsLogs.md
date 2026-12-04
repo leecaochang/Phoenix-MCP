@@ -49,6 +49,8 @@ Phoenix 把核准決定和結果以及管理員條目保存在一個大小相同
 
 **{{label:conversations.enable}}** 會保留智慧體說了什麼、做了什麼：{{label:agentchat.title}} 和語音對話、{{label:settings.aiTaskCard}}，以及 MCP 用戶端、Assist 和{{label:personas.home_companion.label}}的工具呼叫。在{{label:workspace.logs}}工作區中檢視。預設為關閉。關閉它會保留已記錄的內容。
 
+只有在[{{label:settings.logEnableLabel}}](guide:#log-enable)開啟時才會記錄。
+
 三個限制控制保留多少內容。每個限制在你變更後片刻儲存。日誌超過限制時，最舊的對話會先被移除。
 
 ### {{label:conversations.limit.entries}} {#conversation-entries}

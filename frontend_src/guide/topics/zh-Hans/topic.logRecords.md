@@ -66,6 +66,8 @@ Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。
 
 默认保留最新的 100 个对话，最长 7 天、25 MB。在[{{label:workspace.logsNotifications}}](guide:window.settingsLogs#conversation-log)中更改限制。过大的条目会保留其结果，但丢弃部分细节。
 
+Phoenix 大约每 30 秒保存一次新对话。崩溃或断电可能会丢失最后 30 秒的内容。
+
 使用{{label:conversations.title}}窗口中的 **{{label:conversations.clear}}** 清除日志。核心数据清除也会清除它。
 
 ## 在两种日志中找到同一个请求 {#linked}

@@ -43,6 +43,8 @@
 
 展开 **{{label:health.coverage}}** 可查看每个类别检查了多少项。显示为“{{label:health.coverageOff}}”或“{{label:health.coverageSkipped}}”的类别这次没有检查，也没有发现。显示为“{{label:health.coverageTimedOut}}”的类别保留之前的发现，并标为“{{label:health.statusNotScanned}}”。
 
+显示为“{{label:health.coverageFailed}}”的类别遇到了错误，这次没有发现。
+
 展开 **{{label:health.sentTitle}}** 可查看 Phoenix 发送给 AI 模型的确切内容。“{{label:health.sentSummary}}”下包含问题类型、计数、名称和审阅给出的一句话理由，但不包含证据或日志摘录。名称或理由中可能含有实体 ID。
 
 “{{label:health.sentReview}}”下包含名称、区域、证据和日志摘录，其中每个电子邮件地址都替换为“[email]”。Phoenix 从不发送有关 MESA 禁止的设备的发现。

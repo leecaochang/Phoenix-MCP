@@ -1561,9 +1561,8 @@
       "oauthClaudeStep4": "Selecteer ‘Connect’. Als Claude vraagt ‘Finish connecting a connector?’, selecteer dan ‘Continue connecting’."
     },
     "accessKeys": {
-      "announceAllHelp": "Bied de agents van deze sleutel ook tools aan die hij niet kan gebruiken, voor probleemoplossing. Dit kost meer tokens.",
+      "announceAllHelp": "Kondig alle tools aan, ook onbruikbare, voor probleemoplossing. Dit kost meer tokens, en Home Companion-sleutels kunnen dit niet gebruiken.",
       "announceAllLabel": "Altijd alle tools aankondigen",
-      "companionUnavailable": "Een Home Companion-sleutel kan dit niet gebruiken.",
       "archivedDeleteFailed": "Verwijderen mislukt.",
       "archivedEmpty": "Geen gearchiveerde toegangssleutels.",
       "archivedTitle": "Gearchiveerde toegangssleutels",
@@ -2849,7 +2848,7 @@
       "requestLimitHint": "Beperk hoeveel beslissingsverzoeken Phoenix kan sturen.",
       "noProvider": "Geen beslissingsprovider",
       "noProviderHelp": "Stuur opdrachten die Home Assistant niet herkent direct naar je gebruikelijke AI-model.",
-      "removeAccountHelp": "Verwijdert {name}. De routering die ervan afhing, wordt uitgeschakeld.",
+      "removeAccountHelp": "Verwijdert {name}, zodat het niet meer als beslissingsprovider gebruikt kan worden.",
       "providerSectionHelp": "Toon of verberg de beslissingsprovider: een optioneel account voor opdrachten die Home Assistant niet herkent.",
       "accountChoiceHelp": "Gebruik dit account als beslissingsprovider.",
       "changeModelHelp": "Kies welk model van dit account de routeringsbeslissingen neemt.",
@@ -3329,7 +3328,7 @@
       "keyActions": "Open de acties voor deze toegangssleutel.",
       "keyRename": "Bewerk de naam van deze sleutel. Agents die ermee verbonden zijn, blijven werken.",
       "keyRotate": "Vervang het geheim van deze sleutel, zodat het oude niet meer werkt.",
-      "keyEnablePassThrough": "Laat deze sleutel entiteiten bereiken zonder de Machtigingsboom. Je bevestigt eerst.",
+      "keyEnablePassThrough": "Laat deze sleutel entiteiten bereiken zonder de Machtigingsboom. Een Home Companion-sleutel kan dit niet gebruiken, en je bevestigt eerst.",
       "keyRevoke": "Schakel deze sleutel definitief uit. Zijn apps worden geweigerd en zijn openstaande goedkeuringen geannuleerd.",
       "clearAllPermissions": "Verwijder elke machtiging en entiteitshint die voor deze sleutel is ingesteld, zodat hij geen toegang tot entiteiten meer heeft. Dit kan niet ongedaan worden gemaakt.",
       "reconnectDismiss": "Verberg deze herinnering om opnieuw te verbinden.",
@@ -3564,7 +3563,8 @@
       "settingsAiImageReplaceDefault": "Home Assistant heeft één standaard voor taken voor afbeeldingsgeneratie, dus deze vervangt de huidige.",
       "viewConversation": "Toon in Logboekdetails het gesprek waar dit verzoek bij hoort.",
       "pictureLink": "Open de afbeelding {name} in een nieuw tabblad.",
-      "pictureFolderLink": "Open de map {folder} in het Media-paneel van Home Assistant."
+      "pictureFolderLink": "Open de map {folder} in het Media-paneel van Home Assistant.",
+      "guideResize": "Sleep om het formaat van de Gids te wijzigen."
     },
     "guide": {
       "title": "Gids",

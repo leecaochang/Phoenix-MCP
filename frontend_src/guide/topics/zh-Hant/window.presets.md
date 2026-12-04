@@ -23,4 +23,4 @@
 
 ## 重新命名和刪除 {#rename-delete}
 
-就地編輯預設名稱；按 Enter 儲存或按 Esc 取消。**{{label:accessKeys.delete}}** 會在你確認後刪除預設。你不能刪除目前預設。
+就地編輯預設名稱，最多 40 個字元。按 Enter 儲存或按 Esc 取消。**{{label:accessKeys.delete}}** 會在你確認後刪除預設。你不能刪除目前預設。

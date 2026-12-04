@@ -406,9 +406,8 @@
       }
     },
     "accessKeys": {
-      "announceAllHelp": "Proposez aux agents de cette clé aussi les outils qu’elle ne peut pas utiliser, pour le dépannage. Cela coûte plus de jetons.",
+      "announceAllHelp": "Annoncez tous les outils, même inutilisables, pour le dépannage. Cela coûte plus de jetons, et une clé Home Companion ne peut pas l’utiliser.",
       "announceAllLabel": "Toujours annoncer tous les outils",
-      "companionUnavailable": "Une clé Home Companion ne peut pas l’utiliser.",
       "archivedDeleteFailed": "Échec de la suppression.",
       "archivedEmpty": "Aucune clé d’accès archivée.",
       "archivedTitle": "Clés d’accès archivées",
@@ -2762,7 +2761,7 @@
       "requestLimitHint": "Limitez le nombre de requêtes de décision que Phoenix peut envoyer.",
       "noProvider": "Aucun fournisseur de décisions",
       "noProviderHelp": "Envoyez les commandes que Home Assistant ne reconnaît pas directement à votre modèle d’IA habituel.",
-      "removeAccountHelp": "Supprime {name}. Le routage qui en dépendait est désactivé.",
+      "removeAccountHelp": "Supprime {name} pour qu’il ne serve plus de fournisseur de décisions.",
       "providerSectionHelp": "Affichez ou masquez le fournisseur de décisions : un compte facultatif pour les commandes que Home Assistant ne reconnaît pas.",
       "accountChoiceHelp": "Utilisez ce compte comme fournisseur de décisions.",
       "changeModelHelp": "Choisissez lequel des modèles de ce compte prend les décisions de routage.",
@@ -3242,7 +3241,7 @@
       "keyActions": "Ouvrez les actions de cette clé d’accès.",
       "keyRename": "Modifiez le nom de cette clé. Les agents connectés avec elle continuent de fonctionner.",
       "keyRotate": "Remplacez le secret de cette clé, afin que l’ancien cesse de fonctionner.",
-      "keyEnablePassThrough": "Laissez cette clé atteindre les entités sans l’arbre des autorisations. Vous confirmez d’abord.",
+      "keyEnablePassThrough": "Laissez cette clé atteindre les entités sans l’arbre des autorisations. Une clé Home Companion ne peut pas l’utiliser, et vous confirmez d’abord.",
       "keyRevoke": "Désactivez cette clé définitivement. Ses applications sont refusées et ses approbations en attente annulées.",
       "clearAllPermissions": "Supprimez toutes les autorisations et indications d’entité de cette clé, qui n’a alors plus accès à aucune entité. Action irréversible.",
       "reconnectDismiss": "Masquez ce rappel de reconnexion.",
@@ -3477,7 +3476,8 @@
       "settingsAiImageReplaceDefault": "Home Assistant n’a qu’une seule entité par défaut pour les tâches de génération d’images, celle-ci remplace donc l’actuelle.",
       "viewConversation": "Affichez dans Détails du journal la conversation à laquelle appartient cette requête.",
       "pictureLink": "Ouvrez l’image {name} dans un nouvel onglet.",
-      "pictureFolderLink": "Ouvrez le dossier {folder} dans le panneau Médias de Home Assistant."
+      "pictureFolderLink": "Ouvrez le dossier {folder} dans le panneau Médias de Home Assistant.",
+      "guideResize": "Faites glisser pour redimensionner le guide."
     },
     "guide": {
       "title": "Guide",

@@ -11,9 +11,8 @@
       "accessKeyNameAria": "Navn på adgangsnøgle (kan redigeres)",
       "accessKeyRenameTitle": "Omdøb denne adgangsnøgle; gemmes, når du klikker væk",
       "accessKeyRotatedTitle": "Adgangsnøgle roteret: {name}",
-      "announceAllHelp": "Tilbyd nøglens agenter også værktøjer, den ikke kan bruge, til fejlfinding. Det koster flere tokens.",
+      "announceAllHelp": "Annoncér alle værktøjer, også ubrugelige, til fejlfinding. Det koster flere tokens, og Home Companion-nøgler kan ikke bruge det.",
       "announceAllLabel": "Annoncér altid alle værktøjer",
-      "companionUnavailable": "En Home Companion-nøgle kan ikke bruge dette.",
       "archivedDeleteFailed": "Sletning mislykkedes.",
       "archivedEmpty": "Ingen arkiverede adgangsnøgler.",
       "archivedTitle": "Arkiverede adgangsnøgler",
@@ -2381,7 +2380,7 @@
       "timeoutHint": "Angiv, hvor længe Phoenix venter på en beslutning.",
       "noProvider": "Ingen beslutningsudbyder",
       "noProviderHelp": "Send kommandoer, som Home Assistant ikke genkender, direkte til din sædvanlige AI-model.",
-      "removeAccountHelp": "Fjern {name}. Routing, der afhang af den, slås fra.",
+      "removeAccountHelp": "Fjern {name}, så den ikke længere kan bruges som beslutningsudbyder.",
       "providerSectionHelp": "Vis eller skjul beslutningsudbyderen: en valgfri konto til kommandoer, som Home Assistant ikke genkender.",
       "accountChoiceHelp": "Brug denne konto som beslutningsudbyder.",
       "changeModelHelp": "Vælg, hvilken af kontoens modeller der træffer routingbeslutninger.",
@@ -3248,7 +3247,7 @@
       "keyActions": "Åbn handlingerne for denne adgangsnøgle.",
       "keyRename": "Redigér denne nøgles navn. Agenter, der er forbundet med den, fortsætter med at virke.",
       "keyRotate": "Udskift nøglens hemmelighed, så den gamle holder op med at virke.",
-      "keyEnablePassThrough": "Lad denne nøgle nå entiteter uden tilladelsestræet. Du bekræfter først.",
+      "keyEnablePassThrough": "Lad denne nøgle nå entiteter uden tilladelsestræet. En Home Companion-nøgle kan ikke bruge det, og du bekræfter først.",
       "keyRevoke": "Slå denne nøgle permanent fra. Dens apps afvises, og dens afventende godkendelser annulleres.",
       "clearAllPermissions": "Fjern alle tilladelser og entitetsvink, der er sat for denne nøgle, så den ikke har adgang til nogen entiteter. Det kan ikke fortrydes.",
       "reconnectDismiss": "Skjul denne påmindelse om at forbinde igen.",
@@ -3483,7 +3482,8 @@
       "settingsAiImageReplaceDefault": "Home Assistant har én standard for billedgenereringsopgaver, så denne erstatter den nuværende.",
       "viewConversation": "Vis den samtale, som denne anmodning hører til, i Logdetaljer.",
       "pictureLink": "Åbn billedet {name} i en ny fane.",
-      "pictureFolderLink": "Åbn mappen {folder} i Home Assistants Medier-panel."
+      "pictureFolderLink": "Åbn mappen {folder} i Home Assistants Medier-panel.",
+      "guideResize": "Træk for at ændre guidens størrelse."
     },
     "guide": {
       "title": "Guide",

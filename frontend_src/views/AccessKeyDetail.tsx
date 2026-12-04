@@ -105,7 +105,7 @@ export function ToolAnnouncementToggle({ accessKey, onUpdate }: { accessKey: Acc
   return (
     <>
       {error && <div role="alert" className="banner banner-error mb-8">{error}</div>}
-      <div className="toggle-row" data-help={companion ? "accessKeys.companionUnavailable" : "accessKeys.announceAllHelp"} data-guide="window.keySettings#announce-all">
+      <div className="toggle-row" data-help="accessKeys.announceAllHelp" data-guide="window.keySettings#announce-all">
         <div className="toggle-label">
           <span>{t("accessKeys.announceAllLabel")}</span>
         </div>
@@ -113,8 +113,8 @@ export function ToolAnnouncementToggle({ accessKey, onUpdate }: { accessKey: Acc
           <BusyInput
             type="checkbox"
             aria-label={t("accessKeys.announceAllLabel")}
-            aria-description={companion ? t("accessKeys.companionUnavailable") : t("accessKeys.announceAllHelp")}
-            data-help={companion ? "accessKeys.companionUnavailable" : "accessKeys.announceAllHelp"}
+            aria-description={t("accessKeys.announceAllHelp")}
+            data-help="accessKeys.announceAllHelp"
             checked={!!accessKey.announce_all_tools}
             busy={saving}
             disabled={companion}
@@ -1084,7 +1084,7 @@ export function useKeyActionsTool(): ToolGroup | null {
     { id: "rename", label: t("workspace.rename"), help: t("help.keyRename"), onSelect: () => detail.setRenaming(true) },
     { id: "rotate", label: t("accessKeys.rotate"), help: t("help.keyRotate"), onSelect: () => detail.openAction("rotate") },
     { id: "passThrough", label: t("accessKeys.enablePtLabel"), help: t("help.keyEnablePassThrough"), disabled: accessKey.pass_through || accessKey.persona === "home_companion",
-      hint: accessKey.persona === "home_companion" ? t("accessKeys.companionUnavailable") : undefined, onSelect: () => detail.openAction("passThrough") },
+      onSelect: () => detail.openAction("passThrough") },
     "separator",
     { id: "revoke", label: t("accessKeys.revoke"), help: t("help.keyRevoke"), onSelect: () => detail.openAction("revoke") },
   ];

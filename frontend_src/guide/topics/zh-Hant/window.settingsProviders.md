@@ -53,7 +53,7 @@ Microsoft Azure、Infron、NVIDIA NIM、OpenCode 和 Tencent Cloud TokenHub 的�
 
 決定 Agent Chat、語音智慧體和{{label:settings.aiTaskCard}}如何把存取金鑰的工具交給此帳戶的模型。
 
-**{{label:settings.toolLoadingAuto}}**（預設）只傳送一小組常用工具，其餘工具依群組列出。請求需要時，模型會載入更多工具。存取金鑰的工具很多（約 75 個或以上）時，Phoenix 才這樣做；工具較少時，會全部傳送。
+**{{label:settings.toolLoadingAuto}}**（預設）只傳送一小組常用工具，其餘工具依群組列出。請求需要時，模型會載入更多工具。存取金鑰的工具數量多或體積大，或工具數超過提供者能接受的數量時，Phoenix 才這樣做；否則會一次傳送所有工具。
 
 分批載入讓每個請求傳送的 token 少得多，結果相同。請求需要尚未載入的工具時，會多一步。語音智慧體一開始就帶有裝置控制工具，因此語音命令不用等這一步。
 
@@ -111,6 +111,10 @@ Phoenix 會按排程重新讀取每個 AI 帳戶的模型清單。這能讓清�
 除 Microsoft / Decision 外，所有決策提供者也會處理依賴對話內容的後續訊息。使用 {{label:settings.providerLocalSystemOne}} 時，只有 clef 模型會處理。參見[後續訊息](guide:topic.commandRouting#follow-ups)。{{label:settings.providerLocalSystemOne}} 和 Microsoft / Decision 還會把帶數值的命令（例如亮度）交給你的 AI 模型。
 
 若要使用它，請選擇其帳戶。選擇 **{{label:routing.noProvider}}** 可停止使用它；命令隨後只依賴句子比對。
+
+選擇帳戶會顯示其選項，可變更模型、設定閾值或移除它。再次選擇則隱藏這些選項。
+
+移除正在使用的帳戶後，Phoenix 就沒有決策提供者。命令會退回句子比對，{{label:settings.aiDecisionsHeading}}會關閉。
 
 決策提供者也可以為自動化和腳本回答 Home Assistant 的「評估」動作，請參閱[{{label:settings.aiDecisionsHeading}}](guide:window.settingsHome#ai-decisions)。
 

@@ -19,7 +19,7 @@
 
 ## 篩選 {#filters}
 
-只顯示一個類別或一種嚴重程度，或依名稱、問題或區域搜尋。被忽略的發現會離開清單，並出現在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中。
+可依類別或嚴重程度篩選清單，或只顯示「{{label:health.verdictExpected}}」的發現。依名稱、問題或區域搜尋。被忽略的發現會離開清單，並出現在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中。
 
 從工具列開啟 [{{label:health.ignoredTitle}}](guide:window.healthIgnored)、[{{label:health.scopeTitle}}](guide:window.healthScope) 和 [{{label:settings.healthLabel}}](guide:window.settingsHealth) 設定。你忽略某個發現後，工具列會顯示 {{label:health.ignoredTitle}}。
 

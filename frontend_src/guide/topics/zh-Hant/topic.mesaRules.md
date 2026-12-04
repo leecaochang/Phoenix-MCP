@@ -73,7 +73,7 @@ MESA 的行為取決於[設定](guide:window.settingsSafety#mesa-mode)中的 **{
 
 ## 隱私 {#privacy}
 
-{{label:mesa.privRestricted}}隱私級別會讓{{label:mesa.modeAutonomous}}實體需要確認。人員始終至少為{{label:mesa.privSensitive}}。
+如果{{label:mesa.modeAutonomous}}實體的隱私級別是{{label:mesa.privRestricted}}，MESA 會把它視為{{label:mesa.modeConfirm}}。人員始終至少為{{label:mesa.privSensitive}}。
 
 匯入的策略還可以拒絕對某些角色的存取。在除{{label:settings.mesaModeOff}}之外的每種模式下，這種拒絕存取都會阻止操作，也會阻止讀取攝影機和影像實體的圖片。
 

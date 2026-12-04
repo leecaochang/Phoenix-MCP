@@ -41,6 +41,8 @@ Under {{label:health.summaryHeading}}, the Health model lists the {{label:health
 
 Open **{{label:health.coverage}}** to see how many items the scan checked in each category. A category shown as {{label:health.coverageOff}} or {{label:health.coverageSkipped}} wasn't checked this time and has no findings. A category shown as {{label:health.coverageTimedOut}} keeps its previous findings, each marked {{label:health.statusNotScanned}}.
 
+A category shown as {{label:health.coverageFailed}} hit an error and has no findings this time.
+
 Open **{{label:health.sentTitle}}** to see exactly what Phoenix sent to the AI model. The part under {{label:health.sentSummary}} has problem types, counts, names, and the review's one-line reasons, but no evidence or log excerpts. A name or a reason might include an entity ID.
 
 The part under {{label:health.sentReview}} has names, areas, evidence, and log excerpts, with each email address replaced by "[email]". Phoenix never sends findings about devices MESA prohibits.

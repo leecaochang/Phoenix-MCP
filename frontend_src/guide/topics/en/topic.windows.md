@@ -59,6 +59,10 @@ Drop a window on another window's edge to put it beside, above, or below it. Up 
 
 The {{label:shell.tabAccessKeys}} and {{label:shell.tabSettings}} workspaces scroll, and each of their windows is as tall as its content. The other workspaces fit the screen, so their windows share its height.
 
+## Table columns {#columns}
+
+Open a column header's menu to sort, move, or hide that column. You can't hide the last visible column. Show a hidden column again from any column's menu. **{{label:table.resetColumns}}** restores the default column order, widths, and sorting, and shows every hidden column.
+
 ## Closing and showing windows {#closing}
 
 Closing a window hides it in this workspace. Show it again from **{{label:workspace.options}}**, and it returns to the place it had.

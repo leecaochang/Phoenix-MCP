@@ -24,4 +24,4 @@
 
 ## 關閉它 {#off}
 
-在[{{label:accessKeys.permissionsTree}}](guide:window.permissions#pass-through)視窗中選擇 **{{label:accessKeys.switchToScoped}}**。金鑰會再次使用其儲存的權限樹。
+在[{{label:accessKeys.permissionsTree}}](guide:window.permissions#pass-through)視窗中選擇 **{{label:accessKeys.switchToScoped}}**。金鑰會再次使用其儲存的權限樹。如果權限樹沒有任何授權，金鑰就無法存取任何實體。如果智慧體仍需要存取，請先授權。

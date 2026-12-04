@@ -15,6 +15,8 @@
 
 如果操作失敗，請求會以失敗結束，並且不會再提供。如果你仍然想要該變更，請讓智慧體重試。
 
+對裝置的操作無法復原。若要復原大多數設定變更，請從[{{label:shell.tabChanges}}](guide:topic.configurationHistory#restore)還原較早的版本。
+
 相關：[你核准後會發生什麼](guide:topic.approvalLifecycle#approve)
 
 ## {{label:approvals.reject}} {#reject}
@@ -36,7 +38,7 @@
 變更的顯示方式取決於請求做什麼：
 
 - 設定和 YAML：{{label:common.before}} 和 {{label:common.after}} 並排顯示。在 **{{label:changes.lineViewShort}}** 和 **{{label:changes.codeEditorShort}}** 之間切換，或把兩側上下堆疊。
-- 儀表板、卡片和能源儀表板：**{{label:common.diff}}** 或 **{{label:common.preview}}**。**{{label:common.preview}}** 會以你的權限執行卡片來繪製結果。請求會開啟你上次選擇的那個，首次為 **{{label:common.preview}}**。
+- 儀表板、卡片和能源儀表板：**{{label:common.diff}}** 或 **{{label:common.preview}}**。**{{label:common.preview}}** 會以你的權限執行卡片。卡片無法點選，不會操作你的家。請求會開啟你上次選擇的那個，首次為 **{{label:common.preview}}**。
 - 對裝置的操作：操作、其目標，以及 MESA 允許、暫緩或阻止的內容。
 - 刪除、重新命名、輔助項目、整合等系統操作：請求為何需要核准、將發生什麼、誰在使用它、哪些 Phoenix 設定提及它。展開 **{{label:approvals.previewAllDetails}}** 查看全部。
 - 對多個實體做同一項登錄檔變更：每個實體的變更前後，以及 MESA 對它的判斷。核准時，Phoenix 會再次檢查每個實體，跳過不再通過的實體。

@@ -229,7 +229,7 @@ it("opens an account's options when it is chosen, and asks in place before remov
   expect(mocks.remove).not.toHaveBeenCalled();
   const confirm = screen.getByRole("button", { name: "Confirm Remove My decision account" });
   expect(confirm).toHaveClass("btn-danger");
-  expect(confirm.getAttribute("data-help-text")).toMatch(/Routing that relied on it turns off/);
+  expect(confirm.getAttribute("data-help-text")).toMatch(/no longer be used/);
   expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
   fireEvent.click(confirm);
   await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith("decision"));

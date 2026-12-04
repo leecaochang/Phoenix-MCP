@@ -2228,9 +2228,8 @@
       "chatListsFailed": "Agent Chat non è riuscito a caricare le chiavi di accesso o i provider di IA. Riprova quando lo apri o quando Home Assistant si riconnette."
     },
     "accessKeys": {
-      "announceAllHelp": "Offri agli agenti di questa chiave anche gli strumenti che non può usare, per la risoluzione dei problemi. Consuma più token.",
+      "announceAllHelp": "Annuncia tutti gli strumenti, anche quelli inutilizzabili, per la risoluzione dei problemi. Consuma più token e una chiave Home Companion non può usarlo.",
       "announceAllLabel": "Annuncia sempre tutti gli strumenti",
-      "companionUnavailable": "Una chiave Home Companion non può usarlo.",
       "archivedDeleteFailed": "Eliminazione non riuscita.",
       "archivedEmpty": "Nessuna chiave di accesso archiviata.",
       "archivedTitle": "Chiavi di accesso archiviate",
@@ -2762,7 +2761,7 @@
       "requestLimitHint": "Limita quante richieste di decisione Phoenix può inviare.",
       "noProvider": "Nessun provider di decisioni",
       "noProviderHelp": "Invia i comandi che Home Assistant non riconosce direttamente al tuo solito modello di IA.",
-      "removeAccountHelp": "Rimuovi {name}. L'instradamento che dipendeva da esso viene disattivato.",
+      "removeAccountHelp": "Rimuovi {name}, così non potrà più essere usato come provider di decisioni.",
       "providerSectionHelp": "Mostra o nascondi il provider di decisioni: un account facoltativo per i comandi che Home Assistant non riconosce.",
       "accountChoiceHelp": "Usa questo account come provider di decisioni.",
       "changeModelHelp": "Scegli quale modello di questo account prende le decisioni di instradamento.",
@@ -3242,7 +3241,7 @@
       "keyActions": "Apri le azioni per questa chiave di accesso.",
       "keyRename": "Modifica il nome di questa chiave. Gli agenti collegati con essa continuano a funzionare.",
       "keyRotate": "Sostituisci il segreto di questa chiave, così quello vecchio smette di funzionare.",
-      "keyEnablePassThrough": "Consenti a questa chiave di raggiungere le entità senza l'Albero delle autorizzazioni. Prima devi confermare.",
+      "keyEnablePassThrough": "Consenti a questa chiave di raggiungere le entità senza l'Albero delle autorizzazioni. Una chiave Home Companion non può usarlo, e prima devi confermare.",
       "keyRevoke": "Disattiva questa chiave per sempre. Le sue app vengono rifiutate e le sue approvazioni in attesa annullate.",
       "clearAllPermissions": "Rimuovi ogni autorizzazione e ogni suggerimento sulle entità impostati per questa chiave, lasciandola senza accesso alle entità. Non si può annullare.",
       "reconnectDismiss": "Nascondi questo promemoria di riconnessione.",
@@ -3477,7 +3476,8 @@
       "settingsAiImageReplaceDefault": "Home Assistant ha una sola predefinita per le attività di generazione immagine, quindi questa sostituisce quella attuale.",
       "viewConversation": "Mostra nei Dettagli del registro la conversazione a cui appartiene questa richiesta.",
       "pictureLink": "Apri l'immagine {name} in una nuova scheda.",
-      "pictureFolderLink": "Apri la cartella {folder} nel pannello Media di Home Assistant."
+      "pictureFolderLink": "Apri la cartella {folder} nel pannello Media di Home Assistant.",
+      "guideResize": "Trascina per ridimensionare la Guida."
     },
     "guide": {
       "title": "Guida",

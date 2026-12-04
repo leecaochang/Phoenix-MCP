@@ -73,7 +73,7 @@ A group is different. If MESA blocks one member, it blocks the whole group. If a
 
 ## Privacy {#privacy}
 
-If an {{label:mesa.modeAutonomous}} entity's privacy level is {{label:mesa.privRestricted}}, it needs confirmation. People are always at least {{label:mesa.privSensitive}}.
+If an {{label:mesa.modeAutonomous}} entity's privacy level is {{label:mesa.privRestricted}}, MESA treats it as {{label:mesa.modeConfirm}}. People are always at least {{label:mesa.privSensitive}}.
 
 An imported profile can also deny access to certain personas. In every mode except {{label:settings.mesaModeOff}}, that denial blocks actions, as well as reading camera and image entity pictures.
 

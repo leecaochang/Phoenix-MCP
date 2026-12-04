@@ -49,6 +49,8 @@ Phoenix keeps approval decisions and results, and administrator entries, in a se
 
 **{{label:conversations.enable}}** keeps a record of what agents say and do. It covers {{label:agentchat.title}} and voice conversations, {{label:settings.aiTaskCard}}, and the tool calls of MCP clients, Assist, and {{label:personas.home_companion.label}}. Review the recordings in the {{label:workspace.logs}} workspace. Off by default. Turning it off keeps what was already recorded.
 
+Recording works only while [{{label:settings.logEnableLabel}}](guide:#log-enable) is on.
+
 Three limits control how much is kept. Each one saves automatically after you change it. When the log goes over a limit, Phoenix removes the oldest conversations first.
 
 ### {{label:conversations.limit.entries}} {#conversation-entries}

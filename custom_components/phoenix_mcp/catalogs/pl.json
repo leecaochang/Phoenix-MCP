@@ -1585,9 +1585,8 @@
       "oauthClaudeStep4": "Wybierz „Connect”. Jeśli Claude zapyta „Finish connecting a connector?”, wybierz „Continue connecting”."
     },
     "accessKeys": {
-      "announceAllHelp": "Oferuj agentom tego klucza także narzędzia, których nie może używać, do rozwiązywania problemów. Zużywa to więcej tokenów.",
+      "announceAllHelp": "Ogłaszaj wszystkie narzędzia, także bezużyteczne, do rozwiązywania problemów. Zużywa to więcej tokenów, a klucze Home Companion nie mogą tego używać.",
       "announceAllLabel": "Zawsze ogłaszaj wszystkie narzędzia",
-      "companionUnavailable": "Klucz Home Companion nie może tego używać.",
       "archivedDeleteFailed": "Usunięcie nie powiodło się.",
       "archivedEmpty": "Brak zarchiwizowanych kluczy dostępu.",
       "archivedTitle": "Zarchiwizowane klucze dostępu",
@@ -2907,7 +2906,7 @@
       "requestLimitHint": "Ogranicz, ile żądań decyzji może wysłać Phoenix.",
       "noProvider": "Brak dostawcy decyzji",
       "noProviderHelp": "Wysyłaj polecenia, których Home Assistant nie rozpoznaje, bezpośrednio do Twojego zwykłego modelu AI.",
-      "removeAccountHelp": "Usuń {name}. Routing, który na nim polegał, zostaje wyłączony.",
+      "removeAccountHelp": "Usuń {name}, aby nie można go było już używać jako dostawcy decyzji.",
       "providerSectionHelp": "Pokaż lub ukryj dostawcę decyzji: opcjonalne konto dla poleceń, których Home Assistant nie rozpoznaje.",
       "accountChoiceHelp": "Użyj tego konta jako dostawcy decyzji.",
       "changeModelHelp": "Wybierz, który model tego konta podejmuje decyzje routingu.",
@@ -3399,7 +3398,7 @@
       "keyActions": "Otwórz akcje dla tego klucza dostępu.",
       "keyRename": "Edytuj nazwę tego klucza. Agenci połączeni za jego pomocą nadal działają.",
       "keyRotate": "Zastąp sekret tego klucza, aby stary przestał działać.",
-      "keyEnablePassThrough": "Pozwól temu kluczowi sięgać do encji bez Drzewa uprawnień. Najpierw to potwierdzasz.",
+      "keyEnablePassThrough": "Pozwól temu kluczowi sięgać do encji bez Drzewa uprawnień. Klucz Home Companion nie może tego używać, a najpierw to potwierdzasz.",
       "keyRevoke": "Wyłącz ten klucz na stałe. Jego aplikacje są odrzucane, a oczekujące zatwierdzenia anulowane.",
       "clearAllPermissions": "Usuń wszystkie uprawnienia i podpowiedzi encji ustawione dla tego klucza, odbierając mu dostęp do encji. Tego nie można cofnąć.",
       "reconnectDismiss": "Ukryj to przypomnienie o ponownym połączeniu.",
@@ -3634,7 +3633,8 @@
       "settingsAiImageReplaceDefault": "Home Assistant ma jedno ustawienie domyślne dla zadań generowania obrazu, więc to zastąpi obecne.",
       "viewConversation": "Pokaż w Szczegółach dziennika rozmowę, do której należy to żądanie.",
       "pictureLink": "Otwórz obraz {name} w nowej karcie.",
-      "pictureFolderLink": "Otwórz folder {folder} w panelu Media w Home Assistant."
+      "pictureFolderLink": "Otwórz folder {folder} w panelu Media w Home Assistant.",
+      "guideResize": "Przeciągnij, aby zmienić rozmiar Przewodnika."
     },
     "guide": {
       "title": "Przewodnik",

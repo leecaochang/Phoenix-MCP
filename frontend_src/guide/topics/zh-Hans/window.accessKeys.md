@@ -11,6 +11,8 @@
 
 {{label:accessKeys.colMode}} 列显示 {{label:accessKeys.scoped}}，跳过权限树的密钥则显示 {{label:accessKeys.passThrough}}。
 
+{{label:accessKeys.colConnection}} 列在应用发送密钥时显示 {{label:accessKeys.connKey}}，在应用还可以用 OAuth 登录时显示 {{label:accessKeys.connOAuth}}。对于 {{label:accessKeys.connOAuth}}，该列还会显示有多少个应用已登录。
+
 相关：[直通模式会开放什么](guide:topic.passThrough)
 
 ## {{label:accessKeys.createAccessKey}} {#create-key}
@@ -80,5 +82,7 @@ Phoenix 会询问你将如何使用新密钥：
 ## 重新连接智能体 {#reconnect}
 
 当你更改密钥可以使用的工具时，列表上方的横幅会要求你重新连接其智能体。有些应用只在连接时读取工具列表。横幅只对使用过的密钥显示。
+
+关闭横幅只会隐藏它。请重新连接智能体，让它获得新的工具列表。
 
 在权限树中首次给密钥写入权限，或移除其最后一个写入权限，也会更改其工具，并同样显示横幅。

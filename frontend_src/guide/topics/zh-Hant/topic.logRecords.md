@@ -66,6 +66,8 @@ Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。
 
 預設保留最新的 100 個對話，最長 7 天、25 MB。在[{{label:workspace.logsNotifications}}](guide:window.settingsLogs#conversation-log)中變更限制。過大的條目會保留其結果，但捨棄部分詳細資料。
 
+Phoenix 大約每 30 秒儲存一次新的對話。當機或斷電可能會遺失最後 30 秒的內容。
+
 使用{{label:conversations.title}}視窗中的 **{{label:conversations.clear}}** 清除日誌。核心資料清除也會清除它。
 
 ## 在兩種日誌中找到同一個請求 {#linked}

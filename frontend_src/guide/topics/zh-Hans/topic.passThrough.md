@@ -24,4 +24,4 @@
 
 ## 关闭它 {#off}
 
-在[{{label:accessKeys.permissionsTree}}](guide:window.permissions#pass-through)窗口中选择 **{{label:accessKeys.switchToScoped}}**。密钥会再次使用其保存的权限树。
+在[{{label:accessKeys.permissionsTree}}](guide:window.permissions#pass-through)窗口中选择 **{{label:accessKeys.switchToScoped}}**。密钥会再次使用其保存的权限树。如果权限树没有任何授权，密钥将无法访问任何实体。如果智能体仍需要访问，请先授予权限。

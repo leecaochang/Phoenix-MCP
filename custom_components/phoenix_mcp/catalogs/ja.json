@@ -653,9 +653,8 @@
       "openFailed": "MESA プロファイルエディターを開けませんでした。ページを再読み込みして、もう一度お試しください。"
     },
     "accessKeys": {
-      "announceAllHelp": "このキーが使えないツールもエージェントに提示します。トラブルシューティング用です。トークンを多く消費します。",
+      "announceAllHelp": "使えないものも含め、すべてのツールを提示します。トラブルシューティング用で、トークンを多く消費し、Home Companion キーでは使えません。",
       "announceAllLabel": "常にすべてのツールを通知",
-      "companionUnavailable": "Home Companion キーでは使用できません。",
       "archivedDeleteFailed": "削除できませんでした。",
       "archivedEmpty": "アーカイブ済みのアクセスキーはありません。",
       "archivedTitle": "アーカイブ済みアクセスキー",
@@ -2762,7 +2761,7 @@
       "requestLimitHint": "Phoenix が送信できる判断リクエストの数を制限します。",
       "noProvider": "判断プロバイダーなし",
       "noProviderHelp": "Home Assistant が認識できないコマンドを、いつもの AI モデルに直接送ります。",
-      "removeAccountHelp": "{name} を削除します。それに依存するルーティングはオフになります。",
+      "removeAccountHelp": "{name} を削除します。判断プロバイダーとして使えなくなります。",
       "providerSectionHelp": "判断プロバイダーを表示または非表示にします。Home Assistant が認識できないコマンド用の任意のアカウントです。",
       "accountChoiceHelp": "このアカウントを判断プロバイダーとして使います。",
       "changeModelHelp": "このアカウントのどのモデルでルーティングを判断するかを選びます。",
@@ -3242,7 +3241,7 @@
       "keyActions": "このアクセスキーの操作を開きます。",
       "keyRename": "このキーの名前を編集します。このキーで接続しているエージェントはそのまま動作します。",
       "keyRotate": "このキーのシークレットを置き換え、古いものを使えなくします。",
-      "keyEnablePassThrough": "このキーが権限ツリーなしでエンティティにアクセスできるようにします。先に確認があります。",
+      "keyEnablePassThrough": "このキーが権限ツリーなしでエンティティにアクセスできるようにします。Home Companion キーでは使用できず、先に確認があります。",
       "keyRevoke": "このキーを完全に無効にします。そのアプリは拒否され、承認待ちのリクエストはキャンセルされます。",
       "clearAllPermissions": "このキーに設定されたすべての権限とエンティティのヒントを削除し、エンティティへのアクセスをなくします。元に戻せません。",
       "reconnectDismiss": "この再接続のリマインダーを非表示にします。",
@@ -3477,7 +3476,8 @@
       "settingsAiImageReplaceDefault": "Home Assistant の画像生成タスクの既定は一つだけのため、現在の既定が置き換えられます。",
       "viewConversation": "このリクエストが属する会話をログの詳細に表示します。",
       "pictureLink": "画像 {name} を新しいタブで開きます。",
-      "pictureFolderLink": "Home Assistant のメディアパネルでフォルダー {folder} を開きます。"
+      "pictureFolderLink": "Home Assistant のメディアパネルでフォルダー {folder} を開きます。",
+      "guideResize": "ドラッグしてガイドのサイズを変更します。"
     },
     "guide": {
       "title": "ガイド",

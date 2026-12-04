@@ -24,4 +24,4 @@ To narrow a pass-through key to what you expose to Assist, turn on **{{label:acc
 
 ## Turning it off {#off}
 
-Select **{{label:accessKeys.switchToScoped}}** in the [{{label:accessKeys.permissionsTree}}](guide:window.permissions#pass-through) window. The key uses its saved tree again.
+Select **{{label:accessKeys.switchToScoped}}** in the [{{label:accessKeys.permissionsTree}}](guide:window.permissions#pass-through) window. The key uses its saved tree again. If the tree has no grants, the key can't reach any entities. If the agent still needs access, grant it first.

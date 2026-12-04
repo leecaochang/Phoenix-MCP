@@ -15,6 +15,8 @@ Runs the request, straight away and without asking again. Phoenix first checks t
 
 If the action fails, the request ends as failed and isn't offered again. If you still want the change, ask the agent to try again.
 
+Actions on devices can't be undone. To undo most configuration changes, restore the earlier version from [{{label:shell.tabChanges}}](guide:topic.configurationHistory#restore).
+
 Related: [What happens when you approve](guide:topic.approvalLifecycle#approve)
 
 ## {{label:approvals.reject}} {#reject}
@@ -36,7 +38,7 @@ Some fixes never join a plan, such as a firmware update or a restart. Each waits
 How the change is shown depends on what the request does:
 
 - Configuration and YAML: {{label:common.before}} and {{label:common.after}} side by side. Switch between **{{label:changes.lineViewShort}}** and **{{label:changes.codeEditorShort}}**, or stack the two sides.
-- Dashboards, cards, and the Energy dashboard: **{{label:common.diff}}** or **{{label:common.preview}}**. **{{label:common.preview}}** draws the result by running the cards with your access. Requests open on whichever you last chose, and on **{{label:common.preview}}** at first.
+- Dashboards, cards, and the Energy dashboard: **{{label:common.diff}}** or **{{label:common.preview}}**. **{{label:common.preview}}** runs your cards with your access. They can't be clicked, so they never act on your home. Requests open on whichever you last chose, and on **{{label:common.preview}}** at first.
 - Actions on devices: the action, its targets, and what MESA allows, holds, or blocks.
 - Deletes, renames, helpers, integrations, and other system actions: why the request needs your approval, what happens, what uses the item, and which Phoenix settings refer to it. Unfold **{{label:approvals.previewAllDetails}}** to see everything.
 - One registry change on many entities: each entity with its own before and after, and what MESA says about it. When you approve, Phoenix checks each entity again and skips any that no longer pass.

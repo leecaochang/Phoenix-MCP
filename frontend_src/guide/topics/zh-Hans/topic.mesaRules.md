@@ -73,7 +73,7 @@ MESA 的行为取决于[设置](guide:window.settingsSafety#mesa-mode)中的 **{
 
 ## 隐私 {#privacy}
 
-{{label:mesa.privRestricted}}隐私级别会让{{label:mesa.modeAutonomous}}实体需要确认。人员始终至少为{{label:mesa.privSensitive}}。
+{{label:mesa.privRestricted}}隐私级别会让 MESA 把{{label:mesa.modeAutonomous}}实体视为{{label:mesa.modeConfirm}}。人员始终至少为{{label:mesa.privSensitive}}。
 
 导入的策略还可以对某些角色拒绝访问。在除{{label:settings.mesaModeOff}}之外的每种模式下，这种拒绝访问都会阻止操作，也会阻止读取摄像头和图像实体的图片。
 

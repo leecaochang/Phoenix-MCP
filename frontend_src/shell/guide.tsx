@@ -1121,7 +1121,7 @@ export function GuideWindow({ workspace, controller, language, rect, onRect, onC
         {popupBlocked && <p className="banner banner-error" role="alert">{t("agentchat.popOutBlocked")}</p>}
         <GuideBody guide={guide} />
       </div>
-      {!isFolded && !maximized && RESIZE_EDGES.map((d) => <div key={d} className={`agentcli-resize agentcli-resize-${d}`} onPointerDown={startResize(d)} />)}
+      {!isFolded && !maximized && RESIZE_EDGES.map((d) => <div key={d} className={`agentcli-resize agentcli-resize-${d}`} data-help="help.guideResize" onPointerDown={startResize(d)} />)}
     </section>
   );
 }

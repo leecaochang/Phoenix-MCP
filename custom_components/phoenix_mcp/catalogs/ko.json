@@ -2555,9 +2555,8 @@
       "oauthClaudeStep4": "\"Connect\"를 선택하세요. Claude가 \"Finish connecting a connector?\"라고 물으면 \"Continue connecting\"을 선택하세요."
     },
     "accessKeys": {
-      "announceAllHelp": "이 키의 에이전트에게 사용할 수 없는 도구도 제공합니다. 문제 해결용이며 토큰이 더 듭니다.",
+      "announceAllHelp": "사용할 수 없는 도구까지 모두 알립니다. 문제 해결용이며 토큰이 더 들고 Home Companion 키에는 쓸 수 없습니다.",
       "announceAllLabel": "항상 모든 도구 알리기",
-      "companionUnavailable": "Home Companion 키에서는 사용할 수 없습니다.",
       "archivedDeleteFailed": "삭제에 실패했습니다.",
       "archivedEmpty": "보관된 액세스 키가 없습니다.",
       "archivedTitle": "보관된 액세스 키",
@@ -2768,7 +2767,7 @@
       "requestLimitHint": "Phoenix가 보낼 수 있는 결정 요청 수를 제한합니다.",
       "noProvider": "결정 제공업체 없음",
       "noProviderHelp": "Home Assistant가 인식하지 못하는 명령을 평소 사용하는 AI 모델로 바로 보냅니다.",
-      "removeAccountHelp": "{name}을(를) 제거합니다. 이에 의존하던 라우팅이 꺼집니다.",
+      "removeAccountHelp": "{name}을(를) 제거합니다. 더 이상 결정 제공업체로 사용할 수 없습니다.",
       "providerSectionHelp": "결정 제공업체를 표시하거나 숨깁니다. Home Assistant가 인식하지 못하는 명령을 위한 선택 사항 계정입니다.",
       "accountChoiceHelp": "이 계정을 결정 제공업체로 사용합니다.",
       "changeModelHelp": "이 계정의 어느 모델이 라우팅을 결정할지 선택합니다.",
@@ -3248,7 +3247,7 @@
       "keyActions": "이 액세스 키의 작업을 엽니다.",
       "keyRename": "이 키의 이름을 편집합니다. 이 키로 연결된 에이전트는 계속 작동합니다.",
       "keyRotate": "이 키의 비밀 값을 교체하므로 이전 값은 작동을 멈춥니다.",
-      "keyEnablePassThrough": "이 키가 권한 트리 없이 엔티티에 접근하게 합니다. 먼저 확인을 거칩니다.",
+      "keyEnablePassThrough": "이 키가 권한 트리 없이 엔티티에 접근하게 합니다. Home Companion 키는 사용할 수 없으며 먼저 확인을 거칩니다.",
       "keyRevoke": "이 키를 영구적으로 끕니다. 해당 앱은 거부되고 대기 중인 승인은 취소됩니다.",
       "clearAllPermissions": "이 키에 설정된 모든 권한과 엔티티 힌트를 제거하여 엔티티 접근 권한을 모두 없앱니다. 되돌릴 수 없습니다.",
       "reconnectDismiss": "이 재연결 알림을 숨깁니다.",
@@ -3483,7 +3482,8 @@
       "settingsAiImageReplaceDefault": "Home Assistant에는 이미지 생성 작업의 기본값이 하나만 있으므로 현재 기본값이 대체됩니다.",
       "viewConversation": "이 요청이 속한 대화를 로그 세부 정보에 표시합니다.",
       "pictureLink": "새 탭에서 이미지 {name}을(를) 엽니다.",
-      "pictureFolderLink": "Home Assistant 미디어 패널에서 {folder} 폴더를 엽니다."
+      "pictureFolderLink": "Home Assistant 미디어 패널에서 {folder} 폴더를 엽니다.",
+      "guideResize": "끌어서 가이드 크기를 조절합니다."
     },
     "guide": {
       "title": "가이드",

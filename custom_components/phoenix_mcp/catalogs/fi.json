@@ -11,9 +11,8 @@
       "accessKeyNameAria": "Käyttöavaimen nimi (muokattavissa)",
       "accessKeyRenameTitle": "Nimeä tämä käyttöavain uudelleen; tallennetaan, kun napsautat muualle",
       "accessKeyRotatedTitle": "Käyttöavain kierrätetty: {name}",
-      "announceAllHelp": "Tarjoa tämän avaimen agenteille myös työkalut, joita se ei voi käyttää, vianmääritystä varten. Tämä kuluttaa enemmän tokeneita.",
+      "announceAllHelp": "Ilmoita kaikki työkalut, myös käyttökelvottomat, vianmääritystä varten. Tämä kuluttaa enemmän tokeneita, eikä Home Companion -avain voi käyttää tätä.",
       "announceAllLabel": "Ilmoita aina kaikki työkalut",
-      "companionUnavailable": "Home Companion -avain ei voi käyttää tätä.",
       "archivedDeleteFailed": "Poisto epäonnistui.",
       "archivedEmpty": "Ei arkistoituja käyttöavaimia.",
       "archivedTitle": "Arkistoidut käyttöavaimet",
@@ -2381,7 +2380,7 @@
       "timeoutHint": "Aseta, kuinka kauan Phoenix odottaa päätöstä.",
       "noProvider": "Ei päätöstarjoajaa",
       "noProviderHelp": "Lähetä komennot, joita Home Assistant ei tunnista, suoraan tavalliselle tekoälymallillesi.",
-      "removeAccountHelp": "Poista {name}. Reititys, joka tarvitsi sitä, kytkeytyy pois päältä.",
+      "removeAccountHelp": "Poista {name}, jotta sitä ei voi enää käyttää päätöstarjoajana.",
       "providerSectionHelp": "Näytä tai piilota päätöstarjoaja: valinnainen tili komennoille, joita Home Assistant ei tunnista.",
       "accountChoiceHelp": "Käytä tätä tiliä päätöstarjoajana.",
       "changeModelHelp": "Valitse, mikä tämän tilin malleista tekee reitityspäätökset.",
@@ -3248,7 +3247,7 @@
       "keyActions": "Avaa tämän käyttöavaimen toiminnot.",
       "keyRename": "Muokkaa tämän avaimen nimeä. Sillä yhdistetyt agentit toimivat edelleen.",
       "keyRotate": "Vaihda tämän avaimen salaisuus, jolloin vanha lakkaa toimimasta.",
-      "keyEnablePassThrough": "Anna tämän avaimen tavoittaa entiteettejä ilman käyttöoikeuspuuta. Vahvistat ensin.",
+      "keyEnablePassThrough": "Anna tämän avaimen tavoittaa entiteettejä ilman käyttöoikeuspuuta. Home Companion -avain ei voi käyttää tätä, ja vahvistat ensin.",
       "keyRevoke": "Poista tämä avain käytöstä pysyvästi. Sen sovellukset torjutaan ja sen odottavat hyväksynnät perutaan.",
       "clearAllPermissions": "Poista kaikki tälle avaimelle asetetut käyttöoikeudet ja entiteettivihjeet, jolloin sillä ei ole pääsyä entiteetteihin. Tätä ei voi kumota.",
       "reconnectDismiss": "Piilota tämä uudelleenyhdistämismuistutus.",
@@ -3483,7 +3482,8 @@
       "settingsAiImageReplaceDefault": "Home Assistantissa on yksi oletus kuvanluontitehtäville, joten tämä korvaa nykyisen.",
       "viewConversation": "Näytä keskustelu, johon tämä pyyntö kuuluu, Lokin tiedoissa.",
       "pictureLink": "Avaa kuva {name} uudessa välilehdessä.",
-      "pictureFolderLink": "Avaa kansio {folder} Home Assistantin Mediaselain-paneelissa."
+      "pictureFolderLink": "Avaa kansio {folder} Home Assistantin Mediaselain-paneelissa.",
+      "guideResize": "Muuta oppaan kokoa vetämällä."
     },
     "guide": {
       "title": "Opas",
