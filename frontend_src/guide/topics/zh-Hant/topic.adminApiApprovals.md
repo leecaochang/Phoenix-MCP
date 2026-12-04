@@ -83,7 +83,7 @@ Phoenix 執行已核准的操作時，該標誌為 `true`。如果操作一直�
 
 ### 核准 {#approve}
 
-核准一個待處理的請求，並依智慧體的請求執行暫緩的操作。該端點不接受本文，並忽略你傳送的任何本文。
+核准一個待處理的請求，並依智慧體的請求執行暫緩的操作。本文是選用的。只有當請求的 `diff` 含有 `approver_input` 時才傳送 `{ "secret_value": "..." }`：Phoenix 只把這個值交給這一次執行，從不儲存或傳回它。批次操作不能核准這類請求。
 
 Phoenix 依錯誤表列出的順序檢查核准，然後在執行任何內容之前向磁碟儲存一個執行標記。`approvalRecordFailed` 之後的各列說明標記儲存後可能出現的問題。
 
@@ -107,6 +107,10 @@ MESA 為確認而暫緩的核准，以及復原審核，會跳過能力檢查。
 | 404 | `not_found` | `adminError.approvalNotFound` | 沒有核准具有此 ID，或它在執行時消失了。 |
 | 409 | `conflict` | `adminError.approvalProcessing` | 另一個核准呼叫正在執行它。 |
 | 409 | `conflict` | `adminError.approvalExecutionInterrupted` | 較早的核准呼叫已到達操作，但從未回報。在做其他任何事情之前，請檢查結果。 |
+| 400 | `invalid_request` | `adminError.approvalSecretValueMissing` | 請求需要一個值，但本文沒有 `secret_value`，或它為空。請求保持待處理。 |
+| 400 | `invalid_request` | `adminError.approvalSecretValueTooLong` | `secret_value` 超過 4,096 個字元。請求保持待處理。 |
+| 400 | `invalid_request` | `adminError.approvalSecretValueControl` | `secret_value` 含有換行字元或其他控制字元。請求保持待處理。 |
+| 400 | `invalid_request` | `adminError.approvalTakesNoSecretValue` | 本文含有 `secret_value`，但請求不需要值。請求保持待處理。 |
 | 409 | `conflict` | `adminError.approvalExpired` | 它已超過 `expires_at`，因此本次呼叫以 `expired` 關閉它。沒有執行任何內容。 |
 | 404 | `not_found` | `adminError.approvalAccessKeyInactive` | 存取金鑰不再有效。Phoenix 以 `cancelled` 關閉核准，原因為 `access_key_inactive`。 |
 | 409 | `conflict` | `adminError.approvalHealthEnding` | 你的健康檢查存取結束得太早，此修復無法完成。Phoenix 以 `cancelled` 關閉核准，原因為 `health_grant_ending`。沒有執行任何操作。 |

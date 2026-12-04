@@ -88,6 +88,8 @@
 
 操作需要你的核准時，對話中會出現一張卡片。選擇 **{{label:agentchat.approve}}** 或 **{{label:agentchat.reject}}**，或選擇 **{{label:agentchat.review}}** 先在{{label:shell.tabApprovals}}中查看完整變更。
 
+如果操作需要你輸入一個值，例如密碼，卡片上沒有 **{{label:agentchat.approve}}**。選擇 **{{label:agentchat.review}}**，在那裡核准。
+
 智慧體最多等待 15 分鐘。在{{label:shell.tabApprovals}}中或從通知核准也會更新卡片。停止、關閉 {{label:agentchat.title}} 或重新載入會取消仍在等待的操作。
 
 相關：[核准如何運作](guide:topic.approvalLifecycle)

@@ -33,6 +33,11 @@ export const APPROVALS_PAGE = 50;
 export const MAX_BATCH_APPROVALS = 50;
 
 /** A pending request past its expiry, which the server closes as Expired instead of running. */
+/** Approving this request needs a value the administrator types in Review. */
+export function needsSecretValue(record: ApprovalRecord): boolean {
+  return typeof record.diff?.approver_input?.name === "string";
+}
+
 export function isOverdue(r: ApprovalRecord, now: number = Date.now()): boolean {
   const expires = Date.parse(r.expires_at);
   return r.status === "pending" && !Number.isNaN(expires) && expires <= now;
@@ -74,7 +79,8 @@ export interface ApprovalsState {
   /** The rejection reason for the request in Review, shared with Agent Chat's Reject. */
   reason: string;
   setReason: (reason: string) => void;
-  approve: () => Promise<void>;
+  /** `secretValue` is what the administrator typed for a request that asks for a value. */
+  approve: (secretValue?: string) => Promise<void>;
   reject: () => Promise<void>;
 
   batchMode: boolean;
@@ -437,7 +443,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     setLinkedId((cur) => (cur === updated.id ? null : cur));
   }, [scope, loadPending, onCountChange]);
 
-  const decide = useCallback(async (kind: "approve" | "reject") => {
+  const decide = useCallback(async (kind: "approve" | "reject", secretValue?: string) => {
     const r = current;
     if (!r || r.status !== "pending" || locked(r)) return;
     const text = reason;
@@ -445,7 +451,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     setDecisionError(null);
     try {
       const updated = kind === "approve"
-        ? await api.approveApproval(r.id)
+        ? await (secretValue === undefined ? api.approveApproval(r.id) : api.approveApproval(r.id, secretValue))
         : await api.rejectApproval(r.id, text ? { reason: text } : {});
       resolved(updated);
     } catch (e: unknown) {
@@ -467,7 +473,9 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   // A request already being executed cannot be batched: the server would answer
   // 409 on its claim and halt the run on something the operator never chose.
   // An overdue one would halt it the same way, as Expired.
-  const selectableIds = useMemo(() => shown.filter((r) => r.status === "pending" && !isClaimed(r) && !isOverdue(r)).map((r) => r.id), [shown, isClaimed]);
+  // One that asks for a value is approved on its own, in Review, where the value is typed.
+  const selectableIds = useMemo(() => shown.filter((r) => r.status === "pending" && !isClaimed(r) && !isOverdue(r) && !needsSecretValue(r))
+    .map((r) => r.id), [shown, isClaimed]);
   const pickedCount = selectableIds.filter((id) => picked.has(id)).length;
   // Select All stops at the batch limit, so a list grown by Load More still sends a batch the server accepts.
   const allPicked = selectableIds.length > 0 && pickedCount === Math.min(selectableIds.length, MAX_BATCH_APPROVALS);
@@ -561,7 +569,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     deciding: (current && deciding.get(current.id)) ?? null,
     decisionError: current && decisionError?.id === current.id ? decisionError.message : null,
     rejecting, setRejecting, reason, setReason,
-    approve: () => decide("approve"),
+    approve: (secretValue?: string) => decide("approve", secretValue),
     reject: () => decide("reject"),
     batchMode, canBatch,
     startBatch: () => { if (canBatch) { setPicked(new Set()); setBatchMode(true); } },

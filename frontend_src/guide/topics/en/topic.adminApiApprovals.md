@@ -83,7 +83,7 @@ Returns the approval record plus `in_progress`, as in [List approvals](guide:#li
 
 ### Approve {#approve}
 
-Approves a pending request and runs the held action as the agent asked. The endpoint takes no body and ignores any you send.
+Approves a pending request and runs the held action as the agent asked. The body is optional. Send `{ "secret_value": "..." }` only for a request whose `diff` has `approver_input`. Phoenix passes the value to that one run and never stores or returns it. A batch can't approve such a request.
 
 Phoenix checks the approval in the order of the error table. Before it runs anything, it saves an execution marker to disk. The rows after `approvalRecordFailed` cover what can go wrong once the marker is saved.
 
@@ -107,6 +107,10 @@ The response is `200` with the updated record:
 | 404 | `not_found` | `adminError.approvalNotFound` | No approval has this ID, or it disappeared while running. |
 | 409 | `conflict` | `adminError.approvalProcessing` | Another approve call is running it now. |
 | 409 | `conflict` | `adminError.approvalExecutionInterrupted` | An earlier approve call reached the action and never reported back. Check the result before doing anything else. |
+| 400 | `invalid_request` | `adminError.approvalSecretValueMissing` | The request asks for a value and the body has no `secret_value`, or an empty one. It stays pending. |
+| 400 | `invalid_request` | `adminError.approvalSecretValueTooLong` | `secret_value` is longer than 4,096 characters. It stays pending. |
+| 400 | `invalid_request` | `adminError.approvalSecretValueControl` | `secret_value` holds a line break or another control character. It stays pending. |
+| 400 | `invalid_request` | `adminError.approvalTakesNoSecretValue` | The body has a `secret_value` and the request asks for none. It stays pending. |
 | 409 | `conflict` | `adminError.approvalExpired` | It was past `expires_at`, so this call closed it as `expired`. Nothing ran. |
 | 404 | `not_found` | `adminError.approvalAccessKeyInactive` | The access key is no longer active. Phoenix closes the approval as `cancelled`, reason `access_key_inactive`. |
 | 409 | `conflict` | `adminError.approvalHealthEnding` | Your Health access ends too soon for this fix to finish. Phoenix closes the approval as `cancelled`, reason `health_grant_ending`. Nothing ran. |

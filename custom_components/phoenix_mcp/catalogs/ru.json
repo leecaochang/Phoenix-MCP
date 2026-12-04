@@ -339,7 +339,11 @@
       "healthGroupNoFix": "У этих находок нет общего решения. Вместо этого спросите агента проверки состояния через «Разобраться».",
       "healthTranslateFailed": "Модель ИИ не завершила перевод. Попробуйте ещё раз.",
       "aiImageNotConfigured": "Сначала настройте и включите Phoenix MCP Image Generation, указав ключ доступа, провайдера и модель.",
-      "imageProviderRequired": "Выберите учётную запись провайдера, которая умеет создавать изображения."
+      "imageProviderRequired": "Выберите учётную запись провайдера, которая умеет создавать изображения.",
+      "approvalSecretValueMissing": "Введите значение, которое запрашивает этот запрос, затем одобрите его.",
+      "approvalSecretValueTooLong": "Значение слишком длинное.",
+      "approvalSecretValueControl": "Значение не может содержать переводы строк или другие управляющие символы.",
+      "approvalTakesNoSecretValue": "Этот запрос не принимает значение."
     },
     "agentchat": {
       "accessKey": "Ключ доступа",
@@ -924,9 +928,31 @@
       "esphome_yaml.archive.device.title": "Архивировать файл устройства ESPHome «{file}» для {device} (объекты: {count})",
       "esphome_yaml.archive.device.body": "Файл устройства будет архивирован в Device Builder, где его можно вернуть из архива. Устройство и его объекты останутся без изменений.",
       "esphome.rename.title": "Переименовать устройство ESPHome {device} в {new_name}",
+      "esphome_automation.delete.body": "Автоматизация будет удалена из файла устройства. Устройство работает на текущей прошивке, пока вы не установите новую.",
+      "esphome_automation.delete.device.body": "Автоматизация будет удалена из файла устройства. Устройство работает на текущей прошивке, пока вы не установите новую.",
+      "esphome_automation.delete.device.title": "Удалить автоматизацию {automation} из файла устройства ESPHome «{file}» для {device} (объекты: {count})",
+      "esphome_automation.delete.title": "Удалить автоматизацию {automation} из файла устройства ESPHome «{file}»",
+      "esphome_automation.set.body": "Автоматизация будет добавлена или заменена в файле устройства. Устройство работает на текущей прошивке, пока вы не установите новую.",
+      "esphome_automation.set.device.body": "Автоматизация будет добавлена или заменена в файле устройства. Устройство работает на текущей прошивке, пока вы не установите новую.",
+      "esphome_automation.set.device.title": "Задать автоматизацию {automation} в файле устройства ESPHome «{file}» для {device} (объекты: {count})",
+      "esphome_automation.set.title": "Задать автоматизацию {automation} в файле устройства ESPHome «{file}»",
+      "esphome_component.add.body": "Компонент будет добавлен в файл устройства. Устройство работает на текущей прошивке, пока вы не установите новую.",
+      "esphome_component.add.device.body": "Компонент будет добавлен в файл устройства. Устройство работает на текущей прошивке, пока вы не установите новую.",
+      "esphome_component.add.device.title": "Добавить {component} в файл устройства ESPHome «{file}» для {device} (объекты: {count})",
+      "esphome_component.add.title": "Добавить {component} в файл устройства ESPHome «{file}»",
+      "esphome_device.create.body": "В Device Builder будет создан новый файл устройства. Ни на одно устройство ничего не устанавливается.",
+      "esphome_device.create.title": "Создать файл устройства ESPHome «{file}» для нового устройства {name}",
       "esphome.rename.body": "Устройство будет переименовано, и будет установлена прошивка с новым именем. Во время перезапуска устройство ненадолго недоступно.",
       "esphome.rename.services.title": "Переименовать устройство ESPHome {device} в {new_name} (действия: {count})",
-      "esphome.rename.services.body": "Устройство будет переименовано, и будет установлена прошивка с новым именем. Всё, что вызывает его действия по старому имени, перестанет работать, пока вы это не обновите."
+      "esphome.rename.services.body": "Устройство будет переименовано, и будет установлена прошивка с новым именем. Всё, что вызывает его действия по старому имени, перестанет работать, пока вы это не обновите.",
+      "esphome_secret.add.title": "Добавить секрет ESPHome «{name}»",
+      "esphome_secret.add.body": "Введите значение ниже. «Одобрить» отправляет его в Device Builder, который добавляет его в secrets.yaml ESPHome. Phoenix MCP не сохраняет и не показывает его.",
+      "esphome_secret.replace.title": "Заменить значение секрета ESPHome «{name}»",
+      "esphome_version.restore.body": "Файл устройства будет восстановлен из выбранной версии. Device Builder сохраняет текущий файл в своей истории. Устройство работает на текущей прошивке, пока вы не установите новую.",
+      "esphome_version.restore.device.body": "Файл устройства будет восстановлен из выбранной версии. Device Builder сохраняет текущий файл в своей истории. Устройство работает на текущей прошивке, пока вы не установите новую.",
+      "esphome_version.restore.device.title": "Восстановить файл устройства ESPHome «{file}» для {device} до версии {version} (объекты: {count})",
+      "esphome_version.restore.title": "Восстановить файл устройства ESPHome «{file}» до версии {version}",
+      "esphome_secret.replace.body": "Введите новое значение ниже. «Одобрить» отправляет его в Device Builder, который заменяет текущее значение в secrets.yaml ESPHome. Текущее значение нельзя восстановить."
     },
     "approvals": {
       "approve": "Одобрить",
@@ -1100,7 +1126,8 @@
       "previewDevicesHeading": "Устройства ({count})",
       "previewFieldRows": "Почасовые строки",
       "previewFieldHour": "Час",
-      "previewFieldSum": "Сумма"
+      "previewFieldSum": "Сумма",
+      "secretValueLabel": "Значение для {name}"
     },
     "audit": {
       "accessPassThrough": "Сквозной режим",
@@ -1625,7 +1652,18 @@
       "esphome_yaml.archive": "Архивировать файл устройства ESPHome «{file}»",
       "esphome_yaml.archive.device": "Архивировать файл устройства ESPHome «{file}» для {device} (объекты: {count})",
       "esphome.rename": "Переименовать устройство ESPHome {device} в {new_name}",
-      "esphome.rename.services": "Переименовать устройство ESPHome {device} в {new_name} (действия: {count})"
+      "esphome.rename.services": "Переименовать устройство ESPHome {device} в {new_name} (действия: {count})",
+      "esphome_automation.delete": "Удалить автоматизацию {automation} из файла устройства ESPHome «{file}»",
+      "esphome_automation.delete.device": "Удалить автоматизацию {automation} из файла устройства ESPHome «{file}» для {device} (объекты: {count})",
+      "esphome_automation.set": "Задать автоматизацию {automation} в файле устройства ESPHome «{file}»",
+      "esphome_automation.set.device": "Задать автоматизацию {automation} в файле устройства ESPHome «{file}» для {device} (объекты: {count})",
+      "esphome_component.add": "Добавить {component} в файл устройства ESPHome «{file}»",
+      "esphome_component.add.device": "Добавить {component} в файл устройства ESPHome «{file}» для {device} (объекты: {count})",
+      "esphome_device.create": "Создать файл устройства ESPHome «{file}» для нового устройства {name}",
+      "esphome_secret.add": "Добавить секрет ESPHome «{name}»",
+      "esphome_secret.replace": "Заменить значение секрета ESPHome «{name}»",
+      "esphome_version.restore": "Восстановить файл устройства ESPHome «{file}» до версии {version}",
+      "esphome_version.restore.device": "Восстановить файл устройства ESPHome «{file}» для {device} до версии {version} (объекты: {count})"
     },
     "mesa": {
       "addAreaProfile": "Добавить профиль пространства",
@@ -3696,7 +3734,8 @@
       "viewConversation": "Показать в сведениях журнала разговор, к которому относится этот запрос.",
       "pictureLink": "Открыть изображение {name} в новой вкладке.",
       "pictureFolderLink": "Открыть папку {folder} на панели «Мультимедиа» Home Assistant.",
-      "guideResize": "Перетащите край, чтобы изменить размер руководства."
+      "guideResize": "Перетащите край, чтобы изменить размер руководства.",
+      "approvalSecretValue": "Ввести значение, нужное этому запросу. «Одобрить» отправляет его один раз, и Phoenix MCP не сохраняет и не показывает его."
     },
     "guide": {
       "title": "Руководство",

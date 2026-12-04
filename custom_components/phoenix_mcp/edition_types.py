@@ -21,7 +21,9 @@ EDITION_NAMES = frozenset({EDITION_MARKETPLACE, EDITION_PRO})
 PRO_CAPABILITIES: tuple[str, ...] = ("cap_file_write", "cap_yaml_write", "cap_esphome_write")
 PRO_TOOLS: frozenset[str] = frozenset({
     "write_file", "set_yaml_config", "patch_yaml_config",
-    "set_esphome_yaml", "delete_esphome_yaml", "rename_esphome_device",
+    "set_esphome_yaml", "delete_esphome_yaml", "rename_esphome_device", "set_esphome_secret",
+    "add_esphome_component", "set_esphome_automation", "delete_esphome_automation", "create_esphome_device",
+    "restore_esphome_version",
 })
 # Approval and history summary templates only Pro's tools use (catalog_templates.py).
 PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
@@ -29,7 +31,10 @@ PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
     "yaml.set", "yaml.set.removing", "yaml.set.removing_entry", "yaml.set.removing_entries",
     "yaml.patch.set", "yaml.patch.append", "yaml.patch.remove", "restore.yaml_file",
     "esphome_yaml.set", "esphome_yaml.set.device", "esphome_yaml.archive", "esphome_yaml.archive.device",
-    "esphome.rename", "esphome.rename.services",
+    "esphome.rename", "esphome.rename.services", "esphome_secret.add", "esphome_secret.replace",
+    "esphome_component.add", "esphome_component.add.device", "esphome_automation.set", "esphome_automation.set.device",
+    "esphome_automation.delete", "esphome_automation.delete.device", "esphome_device.create",
+    "esphome_version.restore", "esphome_version.restore.device",
 })
 
 

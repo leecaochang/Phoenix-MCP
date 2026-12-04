@@ -88,6 +88,8 @@
 
 操作需要你的审批时，对话中会出现一张卡片。选择 **{{label:agentchat.approve}}** 或 **{{label:agentchat.reject}}**，或选择 **{{label:agentchat.review}}** 先在{{label:shell.tabApprovals}}中查看完整更改。
 
+如果操作需要你输入一个值，例如密码，卡片上没有 **{{label:agentchat.approve}}**。选择 **{{label:agentchat.review}}**，在那里批准。
+
 智能体最多等待 15 分钟。在{{label:shell.tabApprovals}}中或从通知中批准也会更新卡片。停止、关闭 {{label:agentchat.title}} 或重新加载会取消仍在等待的操作。
 
 相关：[审批如何运作](guide:topic.approvalLifecycle)

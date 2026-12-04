@@ -319,6 +319,12 @@ Phoenix 无法确定所属设备的文件（例如共享包或已删除的文件
 
 `rename_esphome_device` 重命名设备并安装使用新名称的固件，因此它还需要{{label:caps.cap_esphome_flash.label}}。
 
+{{label:caps.cap_esphome_write.label}} 也涵盖 Device Builder 自身编辑器能做的事。`add_esphome_component` 添加组件，`set_esphome_automation` 和 `delete_esphome_automation` 更改自动化。`restore_esphome_version` 从 Device Builder 的历史中放回较早的版本。这些工具都不会安装固件：在你安装新的构建之前，设备会继续运行当前固件。
+
+`create_esphome_device` 创建新的设备文件。如果已有采用的设备使用这个名称，密钥需要对该设备有写入权限。
+
+`set_esphome_secret` 在 ESPHome 的 `secrets.yaml` 中添加一个值，或替换一个值。智能体只提供名称，值由你在批准时输入。因此即使该能力设为{{label:caps.modeAllow}}，请求也总是等待你处理。
+
 编译、清理和内存分析需要设备上的 W。安装固件需要 {{label:caps.cap_esphome_flash.label}}、{{label:caps.cap_esphome_yaml.label}} 和设备上的 W，并且 MESA 会检查它。
 
 允许它的能力：[{{label:caps.cap_esphome_yaml.label}}](guide:window.capabilities#esphome-yaml)、[{{label:caps.cap_esphome_flash.label}}](guide:window.capabilities#esphome-flash)

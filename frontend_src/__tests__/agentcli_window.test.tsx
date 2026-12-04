@@ -1416,6 +1416,29 @@ describe("AgentCliWindow streaming", () => {
     expect(image.closest("figure")).toHaveClass("agentcli-tool-image");
   });
 
+  it("offers Review but no Approve for a request that asks for a typed value", async () => {
+    // The value can be typed only in Review, so the chat card cannot approve it.
+    agentCliChat.mockImplementation(async (_body, onEvent: (n: string, p: unknown) => void) => {
+      onEvent("ready", { provider: "claude", model: "claude-opus-4-8" });
+      onEvent("approval_required", { approval_id: "ap1", tool_name: "set_esphome_secret", review_url: "/x",
+        diff: { kind: "system_action", summary: "Add ESPHome secret 'api_key'", approver_input: { name: "api_key" } } });
+      onEvent("approval_required", { approval_id: "ap2", tool_name: "call_service", review_url: "/x",
+        diff: { kind: "service_preview", summary: "Turn on" } });
+    });
+    render(
+      <AgentCliWindow accessKeys={ACCESS_KEYS} instances={INSTANCES} memoryChars={960000}
+                      initialAccessKeyId="t1" onClose={() => {}} />,
+    );
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    const textarea = screen.getByPlaceholderText(/Message Agent Chat/i);
+    fireEvent.change(textarea, { target: { value: "store the key" } });
+    fireEvent.keyDown(textarea, { key: "Enter" });
+
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Review…" })).toHaveLength(2));
+    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Reject" })).toHaveLength(2);
+  });
+
   it("pauses at the round-cap checkpoint and resumes with continue:true on Continue", async () => {
     // First turn ends with continue_required; second turn (Continue) must send
     // continue:true and no new user message, re-sending the held conversation.

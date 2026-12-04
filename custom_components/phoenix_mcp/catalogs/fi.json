@@ -453,7 +453,11 @@
       "healthGroupNoFix": "Näillä havainnoilla ei ole yhteistä ratkaisua. Kysy sen sijaan kuntotarkastusagentilta toiminnolla Selvitä.",
       "healthTranslateFailed": "Tekoälymalli ei saanut käännöstä valmiiksi. Yritä uudelleen.",
       "aiImageNotConfigured": "Määritä ensin Phoenix MCP Image Generation käyttöavaimella, palveluntarjoajalla ja mallilla ja ota se käyttöön.",
-      "imageProviderRequired": "Valitse palveluntarjoajan tili, joka voi luoda kuvia."
+      "imageProviderRequired": "Valitse palveluntarjoajan tili, joka voi luoda kuvia.",
+      "approvalSecretValueMissing": "Anna arvo, jota tämä pyyntö pyytää, ja hyväksy se sitten.",
+      "approvalSecretValueTooLong": "Arvo on liian pitkä.",
+      "approvalSecretValueControl": "Arvo ei voi sisältää rivinvaihtoja tai muita ohjausmerkkejä.",
+      "approvalTakesNoSecretValue": "Tämä pyyntö ei ota arvoa."
     },
     "agentchat": {
       "accessKey": "Käyttöavain",
@@ -1028,9 +1032,31 @@
       "esphome_yaml.archive.device.title": "Arkistoi laitteen {device} ESPHome-laitetiedosto '{file}' (entiteetit: {count})",
       "esphome_yaml.archive.device.body": "Tämä arkistoi laitetiedoston Device Builderissa, jossa voit palauttaa sen arkistosta. Laite ja sen entiteetit pysyvät ennallaan.",
       "esphome.rename.title": "Nimeä ESPHome-laite {device} uudelleen nimellä {new_name}",
+      "esphome_automation.delete.body": "Tämä poistaa automaation laitetiedostosta. Laite käyttää nykyistä laiteohjelmistoaan, kunnes asennat uuden.",
+      "esphome_automation.delete.device.body": "Tämä poistaa automaation laitetiedostosta. Laite käyttää nykyistä laiteohjelmistoaan, kunnes asennat uuden.",
+      "esphome_automation.delete.device.title": "Poista automaatio {automation} laitteen {device} ESPHome-laitetiedostosta '{file}' (entiteetit: {count})",
+      "esphome_automation.delete.title": "Poista automaatio {automation} ESPHome-laitetiedostosta '{file}'",
+      "esphome_automation.set.body": "Tämä lisää tai korvaa automaation laitetiedostossa. Laite käyttää nykyistä laiteohjelmistoaan, kunnes asennat uuden.",
+      "esphome_automation.set.device.body": "Tämä lisää tai korvaa automaation laitetiedostossa. Laite käyttää nykyistä laiteohjelmistoaan, kunnes asennat uuden.",
+      "esphome_automation.set.device.title": "Aseta automaatio {automation} laitteen {device} ESPHome-laitetiedostoon '{file}' (entiteetit: {count})",
+      "esphome_automation.set.title": "Aseta automaatio {automation} ESPHome-laitetiedostoon '{file}'",
+      "esphome_component.add.body": "Tämä lisää komponentin laitetiedostoon. Laite käyttää nykyistä laiteohjelmistoaan, kunnes asennat uuden.",
+      "esphome_component.add.device.body": "Tämä lisää komponentin laitetiedostoon. Laite käyttää nykyistä laiteohjelmistoaan, kunnes asennat uuden.",
+      "esphome_component.add.device.title": "Lisää {component} laitteen {device} ESPHome-laitetiedostoon '{file}' (entiteetit: {count})",
+      "esphome_component.add.title": "Lisää {component} ESPHome-laitetiedostoon '{file}'",
+      "esphome_device.create.body": "Tämä luo uuden laitetiedoston Device Builderiin. Mihinkään laitteeseen ei asenneta mitään.",
+      "esphome_device.create.title": "Luo ESPHome-laitetiedosto '{file}' uudelle laitteelle {name}",
       "esphome.rename.body": "Tämä nimeää laitteen uudelleen ja asentaa laiteohjelmiston uudella nimellä. Laite ei ole hetkeen käytettävissä uudelleenkäynnistyksen aikana.",
       "esphome.rename.services.title": "Nimeä ESPHome-laite {device} uudelleen nimellä {new_name} (toiminnot: {count})",
-      "esphome.rename.services.body": "Tämä nimeää laitteen uudelleen ja asentaa laiteohjelmiston uudella nimellä. Kaikki, mikä kutsuu sen toimintoja vanhalla nimellä, lakkaa toimimasta, kunnes päivität sen."
+      "esphome.rename.services.body": "Tämä nimeää laitteen uudelleen ja asentaa laiteohjelmiston uudella nimellä. Kaikki, mikä kutsuu sen toimintoja vanhalla nimellä, lakkaa toimimasta, kunnes päivität sen.",
+      "esphome_secret.add.title": "Lisää ESPHome-salaisuus '{name}'",
+      "esphome_secret.add.body": "Kirjoita arvo alle. Hyväksy lähettää sen Device Builderille, joka lisää sen ESPHomen secrets.yaml-tiedostoon. Phoenix MCP ei tallenna tai näytä sitä.",
+      "esphome_secret.replace.title": "Korvaa ESPHome-salaisuuden '{name}' arvo",
+      "esphome_version.restore.body": "Tämä palauttaa laitetiedoston valitusta versiosta. Device Builder säilyttää nykyisen tiedoston historiassaan. Laite käyttää nykyistä laiteohjelmistoaan, kunnes asennat uuden.",
+      "esphome_version.restore.device.body": "Tämä palauttaa laitetiedoston valitusta versiosta. Device Builder säilyttää nykyisen tiedoston historiassaan. Laite käyttää nykyistä laiteohjelmistoaan, kunnes asennat uuden.",
+      "esphome_version.restore.device.title": "Palauta laitteen {device} ESPHome-laitetiedosto '{file}' versioon {version} (entiteetit: {count})",
+      "esphome_version.restore.title": "Palauta ESPHome-laitetiedosto '{file}' versioon {version}",
+      "esphome_secret.replace.body": "Kirjoita uusi arvo alle. Hyväksy lähettää sen Device Builderille, joka korvaa nykyisen arvon ESPHomen secrets.yaml-tiedostossa. Nykyistä arvoa ei voi palauttaa."
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -1200,7 +1226,8 @@
       "previewDevicesHeading": "Laitteet ({count})",
       "previewFieldRows": "Tuntirivit",
       "previewFieldHour": "Tunti",
-      "previewFieldSum": "Summa"
+      "previewFieldSum": "Summa",
+      "secretValueLabel": "Arvo kohteelle {name}"
     },
     "attention": {
       "actionTitle": "Tarkista aiempi toiminto",
@@ -1956,7 +1983,18 @@
       "esphome_yaml.archive": "Arkistoi ESPHome-laitetiedosto '{file}'",
       "esphome_yaml.archive.device": "Arkistoi laitteen {device} ESPHome-laitetiedosto '{file}' (entiteetit: {count})",
       "esphome.rename": "Nimeä ESPHome-laite {device} uudelleen nimellä {new_name}",
-      "esphome.rename.services": "Nimeä ESPHome-laite {device} uudelleen nimellä {new_name} (toiminnot: {count})"
+      "esphome.rename.services": "Nimeä ESPHome-laite {device} uudelleen nimellä {new_name} (toiminnot: {count})",
+      "esphome_automation.delete": "Poista automaatio {automation} ESPHome-laitetiedostosta '{file}'",
+      "esphome_automation.delete.device": "Poista automaatio {automation} laitteen {device} ESPHome-laitetiedostosta '{file}' (entiteetit: {count})",
+      "esphome_automation.set": "Aseta automaatio {automation} ESPHome-laitetiedostoon '{file}'",
+      "esphome_automation.set.device": "Aseta automaatio {automation} laitteen {device} ESPHome-laitetiedostoon '{file}' (entiteetit: {count})",
+      "esphome_component.add": "Lisää {component} ESPHome-laitetiedostoon '{file}'",
+      "esphome_component.add.device": "Lisää {component} laitteen {device} ESPHome-laitetiedostoon '{file}' (entiteetit: {count})",
+      "esphome_device.create": "Luo ESPHome-laitetiedosto '{file}' uudelle laitteelle {name}",
+      "esphome_secret.add": "Lisää ESPHome-salaisuus '{name}'",
+      "esphome_secret.replace": "Korvaa ESPHome-salaisuuden '{name}' arvo",
+      "esphome_version.restore": "Palauta ESPHome-laitetiedosto '{file}' versioon {version}",
+      "esphome_version.restore.device": "Palauta laitteen {device} ESPHome-laitetiedosto '{file}' versioon {version} (entiteetit: {count})"
     },
     "inject": {
       "mesaProfile": "MESA-profiili",
@@ -3549,7 +3587,8 @@
       "viewConversation": "Näytä keskustelu, johon tämä pyyntö kuuluu, Lokin tiedoissa.",
       "pictureLink": "Avaa kuva {name} uudessa välilehdessä.",
       "pictureFolderLink": "Avaa kansio {folder} Home Assistantin Mediaselain-paneelissa.",
-      "guideResize": "Muuta oppaan kokoa vetämällä."
+      "guideResize": "Muuta oppaan kokoa vetämällä.",
+      "approvalSecretValue": "Kirjoita arvo, jonka tämä pyyntö tarvitsee. Hyväksy lähettää sen kerran, eikä Phoenix MCP tallenna tai näytä sitä."
     },
     "guide": {
       "title": "Opas",

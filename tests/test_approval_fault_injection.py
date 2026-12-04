@@ -178,9 +178,9 @@ class _Disconnect:
     def watching(self):
         real = admin_approvals._approve_approval
 
-        async def watched(*args):
+        async def watched(*args, **kwargs):
             try:
-                return await real(*args)
+                return await real(*args, **kwargs)
             except asyncio.CancelledError:
                 self.handler_gone.set()
                 raise

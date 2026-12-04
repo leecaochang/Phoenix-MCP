@@ -62,7 +62,9 @@ type ChatEntry =
   | { kind: "progress"; id: string; message: string; activity?: boolean }
   | { kind: "approval"; approvalId: string; toolName: string; status: string; reason?: string; executionReason?: boolean; checking?: boolean;
       /** One fix of a Health plan: the turn went on without waiting, so its outcome is told to the agent afterwards. */
-      plan?: boolean }
+      plan?: boolean;
+      /** Approving needs a value typed in Review, so the card offers no Approve of its own. */
+      needsValue?: boolean }
   | { kind: "notice"; code?: string; message: string; messageParams?: Record<string, string | number> }
   | { kind: "error"; code: string; message: string; messageParams?: Record<string, string | number>;
       rateLimit?: ProviderRateLimit; providerDetail?: string };
@@ -875,6 +877,12 @@ async function readHealth(grantId: string): Promise<SessionHealth | null> {
 
 /** How checking a Health conversation ended: it may send ("same", or "changed" to a new one), or may not. */
 type HealthCheck = "same" | "changed" | "ended" | "failed" | "superseded";
+
+/** Whether an approval_required event's diff asks the approver for a typed value. */
+function asksForValue(diff: unknown): boolean {
+  const input = typeof diff === "object" && diff !== null ? (diff as { approver_input?: unknown }).approver_input : undefined;
+  return typeof input === "object" && input !== null;
+}
 
 export function AgentCliWindow({
   accessKeys, instances, memoryChars, initialAccessKeyId, onClose, hass = null, getHass: getLiveHass,
@@ -1810,7 +1818,9 @@ export function AgentCliWindow({
             case "approval_required":
               push({ kind: "approval", approvalId: String(p.approval_id ?? ""),
                      toolName: String(p.tool_name ?? ""),
-                     status: "pending", ...(typeof p.plan_id === "string" && p.plan_id ? { plan: true } : {}) });
+                     status: "pending", ...(typeof p.plan_id === "string" && p.plan_id ? { plan: true } : {}),
+                     // A request that asks for a typed value is approved in Review, never from the chat.
+                     ...(asksForValue(p.diff) ? { needsValue: true } : {}) });
               announce(t("agentchat.announceApproval", { name: String(p.tool_name ?? "") }));
               break;
             case "approval_resolved":
@@ -3221,9 +3231,11 @@ const ChatItem = React.memo(function ChatItem({
           {entry.status === "pending" && !entry.checking ? (
             <div className="agentcli-approval-actions">
               <button className="btn btn-outline btn-sm" disabled={away} onClick={() => onReview(entry.approvalId)}><Icon name="approvals" size={14} />{t("agentchat.review")}</button>
-              <button className="btn btn-sm agentcli-approve" disabled={away} onClick={() => onResolve(entry.approvalId, true)}>
-                <Icon name="check" size={14} />{t("agentchat.approve")}
-              </button>
+              {!entry.needsValue && (
+                <button className="btn btn-sm agentcli-approve" disabled={away} onClick={() => onResolve(entry.approvalId, true)}>
+                  <Icon name="check" size={14} />{t("agentchat.approve")}
+                </button>
+              )}
               <button className="btn btn-sm agentcli-reject" disabled={away} onClick={() => onResolve(entry.approvalId, false)}>
                 <Icon name="close" size={14} />{t("agentchat.reject")}
               </button>

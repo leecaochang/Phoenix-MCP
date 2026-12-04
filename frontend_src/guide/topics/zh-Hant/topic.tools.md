@@ -319,6 +319,12 @@ Phoenix 無法確定所屬裝置的檔案（例如共用套件或已刪除的檔
 
 `rename_esphome_device` 重新命名裝置並安裝使用新名稱的韌體，因此它還需要{{label:caps.cap_esphome_flash.label}}。
 
+{{label:caps.cap_esphome_write.label}} 也涵蓋 Device Builder 本身編輯器能做的事。`add_esphome_component` 新增元件，`set_esphome_automation` 和 `delete_esphome_automation` 變更自動化。`restore_esphome_version` 從 Device Builder 的歷史中放回較早的版本。這些工具都不會安裝韌體：在你安裝新的建置之前，裝置會繼續執行目前的韌體。
+
+`create_esphome_device` 建立新的裝置檔案。如果已有採用的裝置使用這個名稱，金鑰需要對該裝置有寫入權限。
+
+`set_esphome_secret` 在 ESPHome 的 `secrets.yaml` 中新增一個值，或取代一個值。智慧體只提供名稱，值由你在核准時輸入。因此即使該能力設為{{label:caps.modeAllow}}，請求也總是等待你處理。
+
 編譯、清理和記憶體分析需要裝置上的 W。安裝韌體需要{{label:caps.cap_esphome_flash.label}}、{{label:caps.cap_esphome_yaml.label}}和裝置上的 W，並且 MESA 會檢查它。
 
 允許它的能力：[{{label:caps.cap_esphome_yaml.label}}](guide:window.capabilities#esphome-yaml)、[{{label:caps.cap_esphome_flash.label}}](guide:window.capabilities#esphome-flash)

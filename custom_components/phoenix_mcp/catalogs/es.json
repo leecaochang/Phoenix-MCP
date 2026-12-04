@@ -637,7 +637,8 @@
       "previewDevicesHeading": "Dispositivos ({count})",
       "previewFieldRows": "Filas por hora",
       "previewFieldHour": "Hora",
-      "previewFieldSum": "Suma"
+      "previewFieldSum": "Suma",
+      "secretValueLabel": "Valor para {name}"
     },
     "wizard": {
       "accessSub": "Selecciona el triángulo junto a <code>light</code> para abrir el grupo de luces. Muestra sus dispositivos de luz; selecciona el triángulo junto a un dispositivo para ver sus entidades. O escribe el nombre de tu luz en el cuadro de filtro. Después selecciona <strong>W</strong> en una luz que puedas comprobar, para que el agente pueda leerla y controlarla. Puedes añadir más permisos más adelante.",
@@ -1140,7 +1141,18 @@
       "esphome_yaml.archive": "Archivar el archivo del dispositivo ESPHome '{file}'",
       "esphome_yaml.archive.device": "Archivar el archivo del dispositivo ESPHome '{file}' de {device} (entidades: {count})",
       "esphome.rename": "Renombrar el dispositivo ESPHome {device} a {new_name}",
-      "esphome.rename.services": "Renombrar el dispositivo ESPHome {device} a {new_name} (acciones: {count})"
+      "esphome.rename.services": "Renombrar el dispositivo ESPHome {device} a {new_name} (acciones: {count})",
+      "esphome_automation.delete": "Eliminar la automatización {automation} del archivo del dispositivo ESPHome '{file}'",
+      "esphome_automation.delete.device": "Eliminar la automatización {automation} del archivo del dispositivo ESPHome '{file}' de {device} (entidades: {count})",
+      "esphome_automation.set": "Establecer la automatización {automation} en el archivo del dispositivo ESPHome '{file}'",
+      "esphome_automation.set.device": "Establecer la automatización {automation} en el archivo del dispositivo ESPHome '{file}' de {device} (entidades: {count})",
+      "esphome_component.add": "Añadir {component} al archivo del dispositivo ESPHome '{file}'",
+      "esphome_component.add.device": "Añadir {component} al archivo del dispositivo ESPHome '{file}' de {device} (entidades: {count})",
+      "esphome_device.create": "Crear el archivo del dispositivo ESPHome '{file}' para el nuevo dispositivo {name}",
+      "esphome_secret.add": "Añadir el secreto de ESPHome '{name}'",
+      "esphome_secret.replace": "Reemplazar el valor del secreto de ESPHome '{name}'",
+      "esphome_version.restore": "Restaurar el archivo del dispositivo ESPHome '{file}' a la versión {version}",
+      "esphome_version.restore.device": "Restaurar el archivo del dispositivo ESPHome '{file}' de {device} a la versión {version} (entidades: {count})"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -1394,7 +1406,11 @@
       "healthGroupNoFix": "Estos hallazgos no tienen una corrección común. Pregunta mejor al agente de salud con Hacer seguimiento.",
       "healthTranslateFailed": "El modelo de IA no terminó la traducción. Inténtalo de nuevo.",
       "aiImageNotConfigured": "Configura y habilita primero Phoenix MCP Image Generation, con una clave de acceso, un proveedor y un modelo.",
-      "imageProviderRequired": "Elige una cuenta de proveedor que pueda generar imágenes."
+      "imageProviderRequired": "Elige una cuenta de proveedor que pueda generar imágenes.",
+      "approvalSecretValueMissing": "Introduce el valor que pide esta solicitud y luego apruébala.",
+      "approvalSecretValueTooLong": "El valor es demasiado largo.",
+      "approvalSecretValueControl": "El valor no puede contener saltos de línea ni otros caracteres de control.",
+      "approvalTakesNoSecretValue": "Esta solicitud no admite un valor."
     },
     "accessKeys": {
       "announceAllHelp": "Anuncia todas las herramientas, incluso las inutilizables, para solucionar problemas. Consume más tokens y las claves Home Companion no pueden usarlo.",
@@ -2699,9 +2715,31 @@
       "esphome_yaml.archive.device.title": "Archivar el archivo del dispositivo ESPHome '{file}' de {device} (entidades: {count})",
       "esphome_yaml.archive.device.body": "Esto archivará el archivo del dispositivo en el Device Builder, donde puedes desarchivarlo. El dispositivo y sus entidades no cambian.",
       "esphome.rename.title": "Renombrar el dispositivo ESPHome {device} a {new_name}",
+      "esphome_automation.delete.body": "Esto eliminará la automatización del archivo del dispositivo. El dispositivo sigue con su firmware actual hasta que instales el nuevo.",
+      "esphome_automation.delete.device.body": "Esto eliminará la automatización del archivo del dispositivo. El dispositivo sigue con su firmware actual hasta que instales el nuevo.",
+      "esphome_automation.delete.device.title": "Eliminar la automatización {automation} del archivo del dispositivo ESPHome '{file}' de {device} (entidades: {count})",
+      "esphome_automation.delete.title": "Eliminar la automatización {automation} del archivo del dispositivo ESPHome '{file}'",
+      "esphome_automation.set.body": "Esto añadirá o reemplazará la automatización en el archivo del dispositivo. El dispositivo sigue con su firmware actual hasta que instales el nuevo.",
+      "esphome_automation.set.device.body": "Esto añadirá o reemplazará la automatización en el archivo del dispositivo. El dispositivo sigue con su firmware actual hasta que instales el nuevo.",
+      "esphome_automation.set.device.title": "Establecer la automatización {automation} en el archivo del dispositivo ESPHome '{file}' de {device} (entidades: {count})",
+      "esphome_automation.set.title": "Establecer la automatización {automation} en el archivo del dispositivo ESPHome '{file}'",
+      "esphome_component.add.body": "Esto añadirá el componente al archivo del dispositivo. El dispositivo sigue con su firmware actual hasta que instales el nuevo.",
+      "esphome_component.add.device.body": "Esto añadirá el componente al archivo del dispositivo. El dispositivo sigue con su firmware actual hasta que instales el nuevo.",
+      "esphome_component.add.device.title": "Añadir {component} al archivo del dispositivo ESPHome '{file}' de {device} (entidades: {count})",
+      "esphome_component.add.title": "Añadir {component} al archivo del dispositivo ESPHome '{file}'",
+      "esphome_device.create.body": "Esto creará un nuevo archivo del dispositivo en el Device Builder. No se instala nada en ningún dispositivo.",
+      "esphome_device.create.title": "Crear el archivo del dispositivo ESPHome '{file}' para el nuevo dispositivo {name}",
       "esphome.rename.body": "Esto renombrará el dispositivo e instalará firmware con el nuevo nombre. El dispositivo no estará disponible un momento mientras se reinicia.",
       "esphome.rename.services.title": "Renombrar el dispositivo ESPHome {device} a {new_name} (acciones: {count})",
-      "esphome.rename.services.body": "Esto renombrará el dispositivo e instalará firmware con el nuevo nombre. Todo lo que llame a sus acciones con el nombre antiguo dejará de funcionar hasta que lo actualices."
+      "esphome.rename.services.body": "Esto renombrará el dispositivo e instalará firmware con el nuevo nombre. Todo lo que llame a sus acciones con el nombre antiguo dejará de funcionar hasta que lo actualices.",
+      "esphome_secret.add.title": "Añadir el secreto de ESPHome '{name}'",
+      "esphome_secret.add.body": "Escribe el valor abajo. Aprobar lo envía al Device Builder, que lo añade al secrets.yaml de ESPHome. Phoenix MCP no lo guarda ni lo muestra.",
+      "esphome_secret.replace.title": "Reemplazar el valor del secreto de ESPHome '{name}'",
+      "esphome_version.restore.body": "Esto restaurará el archivo del dispositivo desde la versión seleccionada. El Device Builder conserva el archivo actual en su historial. El dispositivo sigue con su firmware actual hasta que instales el nuevo.",
+      "esphome_version.restore.device.body": "Esto restaurará el archivo del dispositivo desde la versión seleccionada. El Device Builder conserva el archivo actual en su historial. El dispositivo sigue con su firmware actual hasta que instales el nuevo.",
+      "esphome_version.restore.device.title": "Restaurar el archivo del dispositivo ESPHome '{file}' de {device} a la versión {version} (entidades: {count})",
+      "esphome_version.restore.title": "Restaurar el archivo del dispositivo ESPHome '{file}' a la versión {version}",
+      "esphome_secret.replace.body": "Escribe el nuevo valor abajo. Aprobar lo envía al Device Builder, que reemplaza el valor actual en el secrets.yaml de ESPHome. El valor actual no se puede restaurar."
     },
     "common": {
       "after": "Después",
@@ -3543,7 +3581,8 @@
       "viewConversation": "Muestra en Detalles del registro la conversación a la que pertenece esta solicitud.",
       "pictureLink": "Abre la imagen {name} en una pestaña nueva.",
       "pictureFolderLink": "Abre la carpeta {folder} en el panel Medios de Home Assistant.",
-      "guideResize": "Arrastra para cambiar el tamaño de la guía."
+      "guideResize": "Arrastra para cambiar el tamaño de la guía.",
+      "approvalSecretValue": "Escribe el valor que necesita esta solicitud. Aprobar lo envía una vez y Phoenix MCP no lo guarda ni lo muestra."
     },
     "guide": {
       "title": "Guía",

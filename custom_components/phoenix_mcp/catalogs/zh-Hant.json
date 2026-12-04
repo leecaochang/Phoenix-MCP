@@ -258,7 +258,11 @@
       "healthGroupNoFix": "這些發現沒有共同的修復。請改用「跟進」詢問健康檢查智慧體。",
       "healthTranslateFailed": "AI 模型沒有完成翻譯。請再試一次。",
       "aiImageNotConfigured": "請先設定並啟用 Phoenix MCP Image Generation，並為其指定存取金鑰、提供者和模型。",
-      "imageProviderRequired": "請選擇可生成影像的提供者帳戶。"
+      "imageProviderRequired": "請選擇可生成影像的提供者帳戶。",
+      "approvalSecretValueMissing": "請輸入此請求要求的值，然後再核准。",
+      "approvalSecretValueTooLong": "值太長。",
+      "approvalSecretValueControl": "值不能包含換行字元或其他控制字元。",
+      "approvalTakesNoSecretValue": "此請求不接受值。"
     },
     "agentchat": {
       "accessKey": "存取金鑰",
@@ -833,9 +837,31 @@
       "esphome_yaml.archive.device.title": "封存 {device} 的 ESPHome 裝置檔案「{file}」（實體：{count}）",
       "esphome_yaml.archive.device.body": "這將在 Device Builder 中封存裝置檔案，你可以在那裡取消封存。裝置及其實體保持不變。",
       "esphome.rename.title": "將 ESPHome 裝置 {device} 重新命名為 {new_name}",
+      "esphome_automation.delete.body": "這將從裝置檔案中移除該自動化。在你安裝新韌體之前，裝置會繼續執行目前的韌體。",
+      "esphome_automation.delete.device.body": "這將從裝置檔案中移除該自動化。在你安裝新韌體之前，裝置會繼續執行目前的韌體。",
+      "esphome_automation.delete.device.title": "從 {device} 的 ESPHome 裝置檔案「{file}」中移除自動化 {automation}（實體：{count}）",
+      "esphome_automation.delete.title": "從 ESPHome 裝置檔案「{file}」中移除自動化 {automation}",
+      "esphome_automation.set.body": "這將在裝置檔案中新增或取代該自動化。在你安裝新韌體之前，裝置會繼續執行目前的韌體。",
+      "esphome_automation.set.device.body": "這將在裝置檔案中新增或取代該自動化。在你安裝新韌體之前，裝置會繼續執行目前的韌體。",
+      "esphome_automation.set.device.title": "在 {device} 的 ESPHome 裝置檔案「{file}」中設定自動化 {automation}（實體：{count}）",
+      "esphome_automation.set.title": "在 ESPHome 裝置檔案「{file}」中設定自動化 {automation}",
+      "esphome_component.add.body": "這將向裝置檔案新增該元件。在你安裝新韌體之前，裝置會繼續執行目前的韌體。",
+      "esphome_component.add.device.body": "這將向裝置檔案新增該元件。在你安裝新韌體之前，裝置會繼續執行目前的韌體。",
+      "esphome_component.add.device.title": "向 {device} 的 ESPHome 裝置檔案「{file}」新增 {component}（實體：{count}）",
+      "esphome_component.add.title": "向 ESPHome 裝置檔案「{file}」新增 {component}",
+      "esphome_device.create.body": "這將在 Device Builder 中建立新的裝置檔案。不會在任何裝置上安裝任何內容。",
+      "esphome_device.create.title": "為新裝置 {name} 建立 ESPHome 裝置檔案「{file}」",
       "esphome.rename.body": "這將重新命名裝置並安裝使用新名稱的韌體。裝置重新啟動期間會短暫無法使用。",
       "esphome.rename.services.title": "將 ESPHome 裝置 {device} 重新命名為 {new_name}（動作：{count}）",
-      "esphome.rename.services.body": "這將重新命名裝置並安裝使用新名稱的韌體。任何依舊名稱呼叫其動作的內容都會停止運作，直到你更新它。"
+      "esphome.rename.services.body": "這將重新命名裝置並安裝使用新名稱的韌體。任何依舊名稱呼叫其動作的內容都會停止運作，直到你更新它。",
+      "esphome_secret.add.title": "新增 ESPHome 密鑰「{name}」",
+      "esphome_secret.add.body": "在下方輸入值。核准會將它傳送給 Device Builder，由其新增到 ESPHome 的 secrets.yaml。Phoenix MCP 不會儲存或顯示它。",
+      "esphome_secret.replace.title": "取代 ESPHome 密鑰「{name}」的值",
+      "esphome_version.restore.body": "這將從所選版本還原裝置檔案。Device Builder 會在其歷史記錄中保留目前的檔案。在你安裝新韌體之前，裝置會繼續執行目前的韌體。",
+      "esphome_version.restore.device.body": "這將從所選版本還原裝置檔案。Device Builder 會在其歷史記錄中保留目前的檔案。在你安裝新韌體之前，裝置會繼續執行目前的韌體。",
+      "esphome_version.restore.device.title": "將 {device} 的 ESPHome 裝置檔案「{file}」還原到版本 {version}（實體：{count}）",
+      "esphome_version.restore.title": "將 ESPHome 裝置檔案「{file}」還原到版本 {version}",
+      "esphome_secret.replace.body": "在下方輸入新值。核准會將它傳送給 Device Builder，由其取代 ESPHome 的 secrets.yaml 中的目前值。目前值無法還原。"
     },
     "approvals": {
       "approve": "核准",
@@ -1005,7 +1031,8 @@
       "previewDevicesHeading": "裝置（{count}）",
       "previewFieldRows": "每小時列數",
       "previewFieldHour": "小時",
-      "previewFieldSum": "總和"
+      "previewFieldSum": "總和",
+      "secretValueLabel": "{name} 的值"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -1519,7 +1546,18 @@
       "esphome_yaml.archive": "封存 ESPHome 裝置檔案「{file}」",
       "esphome_yaml.archive.device": "封存 {device} 的 ESPHome 裝置檔案「{file}」（實體：{count}）",
       "esphome.rename": "將 ESPHome 裝置 {device} 重新命名為 {new_name}",
-      "esphome.rename.services": "將 ESPHome 裝置 {device} 重新命名為 {new_name}（動作：{count}）"
+      "esphome.rename.services": "將 ESPHome 裝置 {device} 重新命名為 {new_name}（動作：{count}）",
+      "esphome_automation.delete": "從 ESPHome 裝置檔案「{file}」中移除自動化 {automation}",
+      "esphome_automation.delete.device": "從 {device} 的 ESPHome 裝置檔案「{file}」中移除自動化 {automation}（實體：{count}）",
+      "esphome_automation.set": "在 ESPHome 裝置檔案「{file}」中設定自動化 {automation}",
+      "esphome_automation.set.device": "在 {device} 的 ESPHome 裝置檔案「{file}」中設定自動化 {automation}（實體：{count}）",
+      "esphome_component.add": "向 ESPHome 裝置檔案「{file}」新增 {component}",
+      "esphome_component.add.device": "向 {device} 的 ESPHome 裝置檔案「{file}」新增 {component}（實體：{count}）",
+      "esphome_device.create": "為新裝置 {name} 建立 ESPHome 裝置檔案「{file}」",
+      "esphome_secret.add": "新增 ESPHome 密鑰「{name}」",
+      "esphome_secret.replace": "取代 ESPHome 密鑰「{name}」的值",
+      "esphome_version.restore": "將 ESPHome 裝置檔案「{file}」還原到版本 {version}",
+      "esphome_version.restore.device": "將 {device} 的 ESPHome 裝置檔案「{file}」還原到版本 {version}（實體：{count}）"
     },
     "inject": {
       "mesaProfile": "MESA 策略",
@@ -3549,7 +3587,8 @@
       "viewConversation": "在日誌詳細資料中顯示此請求所屬的對話。",
       "pictureLink": "在新分頁中開啟圖片 {name}。",
       "pictureFolderLink": "在 Home Assistant 的媒體面板中開啟 {folder} 資料夾。",
-      "guideResize": "拖曳可調整指南的大小。"
+      "guideResize": "拖曳可調整指南的大小。",
+      "approvalSecretValue": "輸入此請求所需的值。核准時只傳送一次，Phoenix MCP 不會儲存或顯示它。"
     },
     "guide": {
       "title": "指南",
@@ -4902,7 +4941,13 @@
       "patch_yaml_config": "變更 `configuration.yaml` 或它包含的 YAML 檔案中的一個鍵或清單項目。",
       "set_esphome_yaml": "透過 Device Builder 取代 ESPHome 裝置檔案，並放回讀取時被遮蔽的值。",
       "delete_esphome_yaml": "在 Device Builder 中封存 ESPHome 裝置檔案。",
-      "rename_esphome_device": "重新命名 ESPHome 裝置並安裝使用新名稱的韌體。"
+      "rename_esphome_device": "重新命名 ESPHome 裝置並安裝使用新名稱的韌體。",
+      "add_esphome_component": "透過 Device Builder 向 ESPHome 裝置檔案新增元件。",
+      "set_esphome_automation": "透過 Device Builder 在 ESPHome 裝置檔案中新增或取代自動化。",
+      "delete_esphome_automation": "透過 Device Builder 從 ESPHome 裝置檔案中移除自動化。",
+      "create_esphome_device": "使用 Device Builder 建立新的 ESPHome 裝置檔案。",
+      "restore_esphome_version": "從 Device Builder 的歷史中放回 ESPHome 裝置檔案的較早版本。",
+      "set_esphome_secret": "在 ESPHome 的 secrets.yaml 中儲存一個值，由你在核准時輸入。"
     },
     "description": {
       "get_history": "按頁讀取實體記錄的歷史，從最舊的開始。把 `order` 設為 `newest_first` 時，會從最新的變化開始，例如想知道某件事最後一次發生在何時。結果會說明後面是否還有更多頁。\n\n`mode` 決定傳回的內容：\n\n- `state_changes`（預設）：每次狀態變化，以表格呈現，時間使用你家的時區。指定實體清單時，每個實體各傳回一頁。\n- `significant_states`：Home Assistant 視為重要的完整狀態記錄，已移除敏感屬性。最多涵蓋 7 天。\n- `summary`：每個狀態持續多久、開始了幾次，而不是逐列資料。指定 `attribute` 時改為統計該屬性的值，例如溫控器加熱了多久。\n\n一個摘要可以涵蓋多個實體，在 `select` 中指定，篩選條件與 `search_entities` 相同。使用 `in_state` 時，只列出曾處於該狀態的實體，例如今天變為無法使用的感測器。使用 `not_in_state` 時，列出從未處於該狀態的實體，例如本週從未開啟的動作感測器。\n\n只有結果表示已完整時，摘要的總計才是最終數字。區域的狀態是人數，所以人數大於 0 時該區域就算有人。即使狀態沒有變化，`state_changes` 也會列出 Home Assistant 每次重新啟動時記錄的列。摘要能顯示是否真的進入了某個狀態。",

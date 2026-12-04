@@ -203,7 +203,8 @@
       "previewDevicesHeading": "デバイス（{count}）",
       "previewFieldRows": "時間単位の行",
       "previewFieldHour": "時間帯",
-      "previewFieldSum": "合計"
+      "previewFieldSum": "合計",
+      "secretValueLabel": "{name} の値"
     },
     "caps": {
       "cap_config_read": {
@@ -1334,7 +1335,11 @@
       "healthGroupNoFix": "これらの検出結果に共通の修正はありません。代わりに［フォローアップ］でヘルスチェックのエージェントに尋ねてください。",
       "healthTranslateFailed": "AI モデルが翻訳を完了しませんでした。もう一度お試しください。",
       "aiImageNotConfigured": "先に Phoenix MCP Image Generation をアクセスキー、プロバイダー、モデルとともに設定し、有効にしてください。",
-      "imageProviderRequired": "画像を生成できるプロバイダーアカウントを選んでください。"
+      "imageProviderRequired": "画像を生成できるプロバイダーアカウントを選んでください。",
+      "approvalSecretValueMissing": "このリクエストが求める値を入力してから承認してください。",
+      "approvalSecretValueTooLong": "値が長すぎます。",
+      "approvalSecretValueControl": "値に改行やその他の制御文字を含めることはできません。",
+      "approvalTakesNoSecretValue": "このリクエストは値を受け付けません。"
     },
     "agentchat": {
       "accessKey": "アクセスキー",
@@ -1695,7 +1700,18 @@
       "esphome_yaml.archive": "ESPHome デバイスファイル「{file}」をアーカイブ",
       "esphome_yaml.archive.device": "{device} の ESPHome デバイスファイル「{file}」をアーカイブ (エンティティ: {count})",
       "esphome.rename": "ESPHome デバイス {device} の名前を {new_name} に変更",
-      "esphome.rename.services": "ESPHome デバイス {device} の名前を {new_name} に変更 (アクション: {count})"
+      "esphome.rename.services": "ESPHome デバイス {device} の名前を {new_name} に変更 (アクション: {count})",
+      "esphome_automation.delete": "ESPHome デバイスファイル「{file}」からオートメーション {automation} を削除",
+      "esphome_automation.delete.device": "{device} の ESPHome デバイスファイル「{file}」からオートメーション {automation} を削除 (エンティティ: {count})",
+      "esphome_automation.set": "ESPHome デバイスファイル「{file}」にオートメーション {automation} を設定",
+      "esphome_automation.set.device": "{device} の ESPHome デバイスファイル「{file}」にオートメーション {automation} を設定 (エンティティ: {count})",
+      "esphome_component.add": "ESPHome デバイスファイル「{file}」に {component} を追加",
+      "esphome_component.add.device": "{device} の ESPHome デバイスファイル「{file}」に {component} を追加 (エンティティ: {count})",
+      "esphome_device.create": "新しいデバイス {name} の ESPHome デバイスファイル「{file}」を作成",
+      "esphome_secret.add": "ESPHome シークレット「{name}」を追加",
+      "esphome_secret.replace": "ESPHome シークレット「{name}」の値を置き換え",
+      "esphome_version.restore": "ESPHome デバイスファイル「{file}」をバージョン {version} に復元",
+      "esphome_version.restore.device": "{device} の ESPHome デバイスファイル「{file}」をバージョン {version} に復元 (エンティティ: {count})"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2805,9 +2821,31 @@
       "esphome_yaml.archive.device.title": "{device} の ESPHome デバイスファイル「{file}」をアーカイブ (エンティティ: {count})",
       "esphome_yaml.archive.device.body": "Device Builder でデバイスファイルをアーカイブします。アーカイブはそこで解除できます。デバイスとそのエンティティはそのままです。",
       "esphome.rename.title": "ESPHome デバイス {device} の名前を {new_name} に変更",
+      "esphome_automation.delete.body": "デバイスファイルからオートメーションを削除します。新しいファームウェアをインストールするまで、デバイスは現在のファームウェアで動作し続けます。",
+      "esphome_automation.delete.device.body": "デバイスファイルからオートメーションを削除します。新しいファームウェアをインストールするまで、デバイスは現在のファームウェアで動作し続けます。",
+      "esphome_automation.delete.device.title": "{device} の ESPHome デバイスファイル「{file}」からオートメーション {automation} を削除 (エンティティ: {count})",
+      "esphome_automation.delete.title": "ESPHome デバイスファイル「{file}」からオートメーション {automation} を削除",
+      "esphome_automation.set.body": "デバイスファイルのオートメーションを追加または置き換えます。新しいファームウェアをインストールするまで、デバイスは現在のファームウェアで動作し続けます。",
+      "esphome_automation.set.device.body": "デバイスファイルのオートメーションを追加または置き換えます。新しいファームウェアをインストールするまで、デバイスは現在のファームウェアで動作し続けます。",
+      "esphome_automation.set.device.title": "{device} の ESPHome デバイスファイル「{file}」にオートメーション {automation} を設定 (エンティティ: {count})",
+      "esphome_automation.set.title": "ESPHome デバイスファイル「{file}」にオートメーション {automation} を設定",
+      "esphome_component.add.body": "デバイスファイルにコンポーネントを追加します。新しいファームウェアをインストールするまで、デバイスは現在のファームウェアで動作し続けます。",
+      "esphome_component.add.device.body": "デバイスファイルにコンポーネントを追加します。新しいファームウェアをインストールするまで、デバイスは現在のファームウェアで動作し続けます。",
+      "esphome_component.add.device.title": "{device} の ESPHome デバイスファイル「{file}」に {component} を追加 (エンティティ: {count})",
+      "esphome_component.add.title": "ESPHome デバイスファイル「{file}」に {component} を追加",
+      "esphome_device.create.body": "Device Builder に新しいデバイスファイルを作成します。どのデバイスにも何もインストールされません。",
+      "esphome_device.create.title": "新しいデバイス {name} の ESPHome デバイスファイル「{file}」を作成",
       "esphome.rename.body": "デバイスの名前を変更し、新しい名前のファームウェアをインストールします。再起動中、デバイスは一時的に利用できなくなります。",
       "esphome.rename.services.title": "ESPHome デバイス {device} の名前を {new_name} に変更 (アクション: {count})",
-      "esphome.rename.services.body": "デバイスの名前を変更し、新しい名前のファームウェアをインストールします。古い名前でそのアクションを呼び出しているものは、更新するまで動作しなくなります。"
+      "esphome.rename.services.body": "デバイスの名前を変更し、新しい名前のファームウェアをインストールします。古い名前でそのアクションを呼び出しているものは、更新するまで動作しなくなります。",
+      "esphome_secret.add.title": "ESPHome シークレット「{name}」を追加",
+      "esphome_secret.add.body": "下に値を入力します。承認すると Device Builder に送信され、ESPHome の secrets.yaml に追加されます。Phoenix MCP は保存も表示もしません。",
+      "esphome_secret.replace.title": "ESPHome シークレット「{name}」の値を置き換え",
+      "esphome_version.restore.body": "選択したバージョンからデバイスファイルを復元します。Device Builder は現在のファイルを履歴に残します。新しいファームウェアをインストールするまで、デバイスは現在のファームウェアで動作し続けます。",
+      "esphome_version.restore.device.body": "選択したバージョンからデバイスファイルを復元します。Device Builder は現在のファイルを履歴に残します。新しいファームウェアをインストールするまで、デバイスは現在のファームウェアで動作し続けます。",
+      "esphome_version.restore.device.title": "{device} の ESPHome デバイスファイル「{file}」をバージョン {version} に復元 (エンティティ: {count})",
+      "esphome_version.restore.title": "ESPHome デバイスファイル「{file}」をバージョン {version} に復元",
+      "esphome_secret.replace.body": "下に新しい値を入力します。承認すると Device Builder に送信され、ESPHome の secrets.yaml の現在の値が置き換えられます。現在の値は復元できません。"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",
@@ -3543,7 +3581,8 @@
       "viewConversation": "このリクエストが属する会話をログの詳細に表示します。",
       "pictureLink": "画像 {name} を新しいタブで開きます。",
       "pictureFolderLink": "Home Assistant のメディアパネルでフォルダー {folder} を開きます。",
-      "guideResize": "ドラッグしてガイドのサイズを変更します。"
+      "guideResize": "ドラッグしてガイドのサイズを変更します。",
+      "approvalSecretValue": "このリクエストに必要な値を入力します。承認すると一度だけ送信され、Phoenix MCP は保存も表示もしません。"
     },
     "guide": {
       "title": "ガイド",

@@ -203,7 +203,8 @@
       "previewDevicesHeading": "Devices ({count})",
       "previewFieldRows": "Hourly rows",
       "previewFieldHour": "Hour",
-      "previewFieldSum": "Sum"
+      "previewFieldSum": "Sum",
+      "secretValueLabel": "Value for {name}"
     },
     "caps": {
       "cap_config_read": {
@@ -1057,7 +1058,8 @@
       "mesaVerdict": "Show why MESA reached its decision on this request.",
       "viewConversation": "Show the conversation this request belongs to in Log Details.",
       "pictureLink": "Open the picture {name} in a new tab.",
-      "pictureFolderLink": "Open the {folder} folder in Home Assistant's Media panel."
+      "pictureFolderLink": "Open the {folder} folder in Home Assistant's Media panel.",
+      "approvalSecretValue": "Enter the value this request needs. Approve sends it once, and Phoenix MCP doesn't save or show it."
     },
     "guide": {
       "title": "Guide",
@@ -2492,6 +2494,17 @@
       "edit_script": "Edit script '{script_id}'",
       "esphome.rename": "Rename ESPHome device {device} to {new_name}",
       "esphome.rename.services": "Rename ESPHome device {device} to {new_name} (actions: {count})",
+      "esphome_automation.delete": "Remove automation {automation} from ESPHome device file '{file}'",
+      "esphome_automation.delete.device": "Remove automation {automation} from ESPHome device file '{file}' for {device} (entities: {count})",
+      "esphome_automation.set": "Set automation {automation} in ESPHome device file '{file}'",
+      "esphome_automation.set.device": "Set automation {automation} in ESPHome device file '{file}' for {device} (entities: {count})",
+      "esphome_component.add": "Add {component} to ESPHome device file '{file}'",
+      "esphome_component.add.device": "Add {component} to ESPHome device file '{file}' for {device} (entities: {count})",
+      "esphome_device.create": "Create ESPHome device file '{file}' for new device {name}",
+      "esphome_secret.add": "Add ESPHome secret '{name}'",
+      "esphome_secret.replace": "Replace the value of ESPHome secret '{name}'",
+      "esphome_version.restore": "Restore ESPHome device file '{file}' to version {version}",
+      "esphome_version.restore.device": "Restore ESPHome device file '{file}' for {device} to version {version} (entities: {count})",
       "esphome_yaml.archive": "Archive ESPHome device file '{file}'",
       "esphome_yaml.archive.device": "Archive ESPHome device file '{file}' for {device} (entities: {count})",
       "esphome_yaml.set": "Replace ESPHome device file '{file}'",
@@ -2891,7 +2904,11 @@
       "healthNoModel": "No AI model is available for Health Checkup.",
       "healthNothingToTranslate": "There's no scan to translate yet.",
       "healthGroupNoFix": "These findings have no shared fix. Ask the Health agent with Follow Up instead.",
-      "healthTranslateFailed": "The AI model didn't finish the translation. Try again."
+      "healthTranslateFailed": "The AI model didn't finish the translation. Try again.",
+      "approvalSecretValueMissing": "Enter the value this request asks for, then approve it.",
+      "approvalSecretValueTooLong": "The value is too long.",
+      "approvalSecretValueControl": "The value cannot contain line breaks or other control characters.",
+      "approvalTakesNoSecretValue": "This request does not take a value."
     },
     "mesaSuggestion": {
       "baseline_note": " Prohibited matches the built-in baseline for this domain, so the profile makes that intent explicit. To allow agent control behind admin approval instead, choose Confirm in Profile Editor before saving. Approval applies while MESA is enforced.",
@@ -3021,6 +3038,28 @@
       "esphome.rename.services.body": "This will rename the device and install firmware with the new name. Anything that calls its actions by the old name stops working until you update it.",
       "esphome.rename.services.title": "Rename ESPHome device {device} to {new_name} (actions: {count})",
       "esphome.rename.title": "Rename ESPHome device {device} to {new_name}",
+      "esphome_automation.delete.body": "This will remove the automation from the device file. The device keeps running its current firmware until you install the new one.",
+      "esphome_automation.delete.device.body": "This will remove the automation from the device file. The device keeps running its current firmware until you install the new one.",
+      "esphome_automation.delete.device.title": "Remove automation {automation} from ESPHome device file '{file}' for {device} (entities: {count})",
+      "esphome_automation.delete.title": "Remove automation {automation} from ESPHome device file '{file}'",
+      "esphome_automation.set.body": "This will add or replace the automation in the device file. The device keeps running its current firmware until you install the new one.",
+      "esphome_automation.set.device.body": "This will add or replace the automation in the device file. The device keeps running its current firmware until you install the new one.",
+      "esphome_automation.set.device.title": "Set automation {automation} in ESPHome device file '{file}' for {device} (entities: {count})",
+      "esphome_automation.set.title": "Set automation {automation} in ESPHome device file '{file}'",
+      "esphome_component.add.body": "This will add the component to the device file. The device keeps running its current firmware until you install the new one.",
+      "esphome_component.add.device.body": "This will add the component to the device file. The device keeps running its current firmware until you install the new one.",
+      "esphome_component.add.device.title": "Add {component} to ESPHome device file '{file}' for {device} (entities: {count})",
+      "esphome_component.add.title": "Add {component} to ESPHome device file '{file}'",
+      "esphome_device.create.body": "This will create a new device file in the Device Builder. Nothing is installed on any device.",
+      "esphome_device.create.title": "Create ESPHome device file '{file}' for new device {name}",
+      "esphome_secret.add.body": "Type the value below. Approve sends it to the Device Builder, which adds it to the ESPHome secrets.yaml. Phoenix MCP does not save or show it.",
+      "esphome_secret.add.title": "Add ESPHome secret '{name}'",
+      "esphome_secret.replace.body": "Type the new value below. Approve sends it to the Device Builder, which replaces the current value in the ESPHome secrets.yaml. The current value cannot be restored.",
+      "esphome_secret.replace.title": "Replace the value of ESPHome secret '{name}'",
+      "esphome_version.restore.body": "This will put back the device file from the selected version. The Device Builder keeps the current file in its history. The device keeps running its current firmware until you install the new one.",
+      "esphome_version.restore.device.body": "This will put back the device file from the selected version. The Device Builder keeps the current file in its history. The device keeps running its current firmware until you install the new one.",
+      "esphome_version.restore.device.title": "Restore ESPHome device file '{file}' for {device} to version {version} (entities: {count})",
+      "esphome_version.restore.title": "Restore ESPHome device file '{file}' to version {version}",
       "esphome_yaml.archive.body": "This will archive the device file in the Device Builder, where you can unarchive it. The device and its entities stay as they are.",
       "esphome_yaml.archive.device.body": "This will archive the device file in the Device Builder, where you can unarchive it. The device and its entities stay as they are.",
       "esphome_yaml.archive.device.title": "Archive ESPHome device file '{file}' for {device} (entities: {count})",
@@ -5004,7 +5043,13 @@
       "patch_yaml_config": "Changes one key or list entry in `configuration.yaml` or a YAML file it includes.",
       "set_esphome_yaml": "Replaces an ESPHome device file through the Device Builder, putting back the values a read masked.",
       "delete_esphome_yaml": "Archives an ESPHome device file in the Device Builder.",
-      "rename_esphome_device": "Renames an ESPHome device and installs firmware with the new name."
+      "rename_esphome_device": "Renames an ESPHome device and installs firmware with the new name.",
+      "add_esphome_component": "Adds a component to an ESPHome device file through the Device Builder.",
+      "set_esphome_automation": "Adds or replaces an automation in an ESPHome device file through the Device Builder.",
+      "delete_esphome_automation": "Removes an automation from an ESPHome device file through the Device Builder.",
+      "create_esphome_device": "Creates a new ESPHome device file with the Device Builder.",
+      "restore_esphome_version": "Puts back an earlier version of an ESPHome device file from the Device Builder's history.",
+      "set_esphome_secret": "Stores a value in the ESPHome secrets.yaml, which you enter when you approve."
     },
     "description": {
       "get_history": "Reads the recorded history of an entity a page at a time, oldest first. With `order` set to `newest_first`, it starts with the latest changes, for example to learn when something last happened. The result says when more pages follow.\n\n`mode` sets what comes back:\n\n- `state_changes`, the default: each change of state, as a table with times in your home's time zone. A list of entities returns a page for each.\n- `significant_states`: the full state records Home Assistant considers significant, with sensitive attributes removed. It covers at most 7 days.\n- `summary`: how long each state lasted and how often it began, instead of rows. With `attribute`, it totals that attribute's values instead, such as how long a thermostat was heating.\n\nOne summary can cover many entities, which `select` picks with the same filters as `search_entities`. With `in_state`, it lists only those in that state, such as sensors that went unavailable today. With `not_in_state`, it lists those never in that state, such as motion sensors that never turned on.\n\nA summary's totals are final only when the result says it's complete. Zone states count people, so a zone was occupied whenever its count was above 0. `state_changes` also lists the row Home Assistant records at every restart, even when the state didn't change. A summary shows whether something really entered a state.",

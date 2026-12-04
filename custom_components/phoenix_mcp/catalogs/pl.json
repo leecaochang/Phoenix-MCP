@@ -831,7 +831,18 @@
       "esphome_yaml.archive": "Zarchiwizuj plik urządzenia ESPHome „{file}”",
       "esphome_yaml.archive.device": "Zarchiwizuj plik urządzenia ESPHome „{file}” dla {device} (encje: {count})",
       "esphome.rename": "Zmień nazwę urządzenia ESPHome {device} na {new_name}",
-      "esphome.rename.services": "Zmień nazwę urządzenia ESPHome {device} na {new_name} (akcje: {count})"
+      "esphome.rename.services": "Zmień nazwę urządzenia ESPHome {device} na {new_name} (akcje: {count})",
+      "esphome_automation.delete": "Usuń automatyzację {automation} z pliku urządzenia ESPHome „{file}”",
+      "esphome_automation.delete.device": "Usuń automatyzację {automation} z pliku urządzenia ESPHome „{file}” dla {device} (encje: {count})",
+      "esphome_automation.set": "Ustaw automatyzację {automation} w pliku urządzenia ESPHome „{file}”",
+      "esphome_automation.set.device": "Ustaw automatyzację {automation} w pliku urządzenia ESPHome „{file}” dla {device} (encje: {count})",
+      "esphome_component.add": "Dodaj {component} do pliku urządzenia ESPHome „{file}”",
+      "esphome_component.add.device": "Dodaj {component} do pliku urządzenia ESPHome „{file}” dla {device} (encje: {count})",
+      "esphome_device.create": "Utwórz plik urządzenia ESPHome „{file}” dla nowego urządzenia {name}",
+      "esphome_secret.add": "Dodaj sekret ESPHome '{name}'",
+      "esphome_secret.replace": "Zastąp wartość sekretu ESPHome '{name}'",
+      "esphome_version.restore": "Przywróć plik urządzenia ESPHome „{file}” do wersji {version}",
+      "esphome_version.restore.device": "Przywróć plik urządzenia ESPHome „{file}” dla {device} do wersji {version} (encje: {count})"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -1005,7 +1016,8 @@
       "previewDevicesHeading": "Urządzenia ({count})",
       "previewFieldRows": "Wiersze godzinowe",
       "previewFieldHour": "Godzina",
-      "previewFieldSum": "Suma"
+      "previewFieldSum": "Suma",
+      "secretValueLabel": "Wartość dla {name}"
     },
     "agentchat": {
       "accessKey": "Klucz dostępu",
@@ -1469,7 +1481,11 @@
       "healthGroupNoFix": "Te wyniki nie mają wspólnej poprawki. Zamiast tego zapytaj agenta przeglądu stanu za pomocą Zbadaj dokładniej.",
       "healthTranslateFailed": "Model AI nie dokończył tłumaczenia. Spróbuj ponownie.",
       "aiImageNotConfigured": "Najpierw skonfiguruj i włącz Phoenix MCP Image Generation, podając klucz dostępu, dostawcę i model.",
-      "imageProviderRequired": "Wybierz konto dostawcy, które potrafi generować obrazy."
+      "imageProviderRequired": "Wybierz konto dostawcy, które potrafi generować obrazy.",
+      "approvalSecretValueMissing": "Wpisz wartość, o którą prosi to żądanie, a potem je zatwierdź.",
+      "approvalSecretValueTooLong": "Wartość jest za długa.",
+      "approvalSecretValueControl": "Wartość nie może zawierać podziałów wiersza ani innych znaków sterujących.",
+      "approvalTakesNoSecretValue": "To żądanie nie przyjmuje wartości."
     },
     "wizard": {
       "accessSub": "Wybierz trójkąt obok <code>light</code>, aby otworzyć grupę świateł. Zawiera ona Twoje urządzenia oświetleniowe; wybierz trójkąt obok urządzenia, aby zobaczyć jego encje. Możesz też wpisać nazwę światła w polu filtra. Następnie wybierz <strong>W</strong> przy świetle, które możesz sprawdzić, aby agent mógł je odczytywać i nim sterować. Więcej uprawnień możesz dodać później.",
@@ -2950,9 +2966,31 @@
       "esphome_yaml.archive.device.title": "Zarchiwizuj plik urządzenia ESPHome „{file}” dla {device} (encje: {count})",
       "esphome_yaml.archive.device.body": "Plik urządzenia zostanie zarchiwizowany w Device Builder, gdzie możesz go przywrócić z archiwum. Urządzenie i jego encje pozostaną bez zmian.",
       "esphome.rename.title": "Zmień nazwę urządzenia ESPHome {device} na {new_name}",
+      "esphome_automation.delete.body": "Automatyzacja zostanie usunięta z pliku urządzenia. Urządzenie działa na obecnym firmware, dopóki nie zainstalujesz nowego.",
+      "esphome_automation.delete.device.body": "Automatyzacja zostanie usunięta z pliku urządzenia. Urządzenie działa na obecnym firmware, dopóki nie zainstalujesz nowego.",
+      "esphome_automation.delete.device.title": "Usuń automatyzację {automation} z pliku urządzenia ESPHome „{file}” dla {device} (encje: {count})",
+      "esphome_automation.delete.title": "Usuń automatyzację {automation} z pliku urządzenia ESPHome „{file}”",
+      "esphome_automation.set.body": "Automatyzacja zostanie dodana lub zastąpiona w pliku urządzenia. Urządzenie działa na obecnym firmware, dopóki nie zainstalujesz nowego.",
+      "esphome_automation.set.device.body": "Automatyzacja zostanie dodana lub zastąpiona w pliku urządzenia. Urządzenie działa na obecnym firmware, dopóki nie zainstalujesz nowego.",
+      "esphome_automation.set.device.title": "Ustaw automatyzację {automation} w pliku urządzenia ESPHome „{file}” dla {device} (encje: {count})",
+      "esphome_automation.set.title": "Ustaw automatyzację {automation} w pliku urządzenia ESPHome „{file}”",
+      "esphome_component.add.body": "Komponent zostanie dodany do pliku urządzenia. Urządzenie działa na obecnym firmware, dopóki nie zainstalujesz nowego.",
+      "esphome_component.add.device.body": "Komponent zostanie dodany do pliku urządzenia. Urządzenie działa na obecnym firmware, dopóki nie zainstalujesz nowego.",
+      "esphome_component.add.device.title": "Dodaj {component} do pliku urządzenia ESPHome „{file}” dla {device} (encje: {count})",
+      "esphome_component.add.title": "Dodaj {component} do pliku urządzenia ESPHome „{file}”",
+      "esphome_device.create.body": "W Device Builder zostanie utworzony nowy plik urządzenia. Na żadnym urządzeniu nic nie zostanie zainstalowane.",
+      "esphome_device.create.title": "Utwórz plik urządzenia ESPHome „{file}” dla nowego urządzenia {name}",
       "esphome.rename.body": "Nazwa urządzenia zostanie zmieniona i zostanie zainstalowany firmware z nową nazwą. Podczas ponownego uruchamiania urządzenie będzie przez chwilę niedostępne.",
       "esphome.rename.services.title": "Zmień nazwę urządzenia ESPHome {device} na {new_name} (akcje: {count})",
-      "esphome.rename.services.body": "Nazwa urządzenia zostanie zmieniona i zostanie zainstalowany firmware z nową nazwą. Wszystko, co wywołuje jego akcje pod starą nazwą, przestanie działać, dopóki tego nie zaktualizujesz."
+      "esphome.rename.services.body": "Nazwa urządzenia zostanie zmieniona i zostanie zainstalowany firmware z nową nazwą. Wszystko, co wywołuje jego akcje pod starą nazwą, przestanie działać, dopóki tego nie zaktualizujesz.",
+      "esphome_secret.add.title": "Dodaj sekret ESPHome '{name}'",
+      "esphome_secret.add.body": "Wpisz wartość poniżej. Zatwierdź wysyła ją do Device Buildera, który dodaje ją do pliku secrets.yaml ESPHome. Phoenix MCP jej nie zapisuje ani nie pokazuje.",
+      "esphome_secret.replace.title": "Zastąp wartość sekretu ESPHome '{name}'",
+      "esphome_version.restore.body": "Plik urządzenia zostanie przywrócony z wybranej wersji. Device Builder zachowuje bieżący plik w swojej historii. Urządzenie działa na obecnym firmware, dopóki nie zainstalujesz nowego.",
+      "esphome_version.restore.device.body": "Plik urządzenia zostanie przywrócony z wybranej wersji. Device Builder zachowuje bieżący plik w swojej historii. Urządzenie działa na obecnym firmware, dopóki nie zainstalujesz nowego.",
+      "esphome_version.restore.device.title": "Przywróć plik urządzenia ESPHome „{file}” dla {device} do wersji {version} (encje: {count})",
+      "esphome_version.restore.title": "Przywróć plik urządzenia ESPHome „{file}” do wersji {version}",
+      "esphome_secret.replace.body": "Wpisz nową wartość poniżej. Zatwierdź wysyła ją do Device Buildera, który zastępuje bieżącą wartość w pliku secrets.yaml ESPHome. Bieżącej wartości nie można przywrócić."
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",
@@ -3700,7 +3738,8 @@
       "viewConversation": "Pokaż w Szczegółach dziennika rozmowę, do której należy to żądanie.",
       "pictureLink": "Otwórz obraz {name} w nowej karcie.",
       "pictureFolderLink": "Otwórz folder {folder} w panelu Media w Home Assistant.",
-      "guideResize": "Przeciągnij, aby zmienić rozmiar Przewodnika."
+      "guideResize": "Przeciągnij, aby zmienić rozmiar Przewodnika.",
+      "approvalSecretValue": "Wpisz wartość potrzebną temu żądaniu. Zatwierdź wysyła ją jeden raz, a Phoenix MCP jej nie zapisuje ani nie pokazuje."
     },
     "guide": {
       "title": "Przewodnik",

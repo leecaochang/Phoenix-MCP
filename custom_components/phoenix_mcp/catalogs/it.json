@@ -252,7 +252,11 @@
       "healthGroupNoFix": "Questi rilevamenti non hanno una correzione comune. Chiedi invece all'agente del controllo di salute con Approfondisci.",
       "healthTranslateFailed": "Il modello di IA non ha completato la traduzione. Riprova.",
       "aiImageNotConfigured": "Configura e abilita prima Phoenix MCP Image Generation, con una chiave di accesso, un provider e un modello.",
-      "imageProviderRequired": "Scegli un account del provider in grado di generare immagini."
+      "imageProviderRequired": "Scegli un account del provider in grado di generare immagini.",
+      "approvalSecretValueMissing": "Inserisci il valore richiesto da questa richiesta, poi approvala.",
+      "approvalSecretValueTooLong": "Il valore è troppo lungo.",
+      "approvalSecretValueControl": "Il valore non può contenere interruzioni di riga o altri caratteri di controllo.",
+      "approvalTakesNoSecretValue": "Questa richiesta non accetta un valore."
     },
     "agentchat": {
       "accessKey": "Chiave di accesso",
@@ -886,9 +890,31 @@
       "esphome_yaml.archive.device.title": "Archivia il file del dispositivo ESPHome '{file}' di {device} (entità: {count})",
       "esphome_yaml.archive.device.body": "Il file del dispositivo verrà archiviato nel Device Builder, dove puoi ripristinarlo dall'archivio. Il dispositivo e le sue entità restano invariati.",
       "esphome.rename.title": "Rinomina il dispositivo ESPHome {device} in {new_name}",
+      "esphome_automation.delete.body": "L'automazione verrà rimossa dal file del dispositivo. Il dispositivo continua con il firmware attuale finché non installi quello nuovo.",
+      "esphome_automation.delete.device.body": "L'automazione verrà rimossa dal file del dispositivo. Il dispositivo continua con il firmware attuale finché non installi quello nuovo.",
+      "esphome_automation.delete.device.title": "Rimuovi l'automazione {automation} dal file del dispositivo ESPHome '{file}' di {device} (entità: {count})",
+      "esphome_automation.delete.title": "Rimuovi l'automazione {automation} dal file del dispositivo ESPHome '{file}'",
+      "esphome_automation.set.body": "L'automazione verrà aggiunta o sostituita nel file del dispositivo. Il dispositivo continua con il firmware attuale finché non installi quello nuovo.",
+      "esphome_automation.set.device.body": "L'automazione verrà aggiunta o sostituita nel file del dispositivo. Il dispositivo continua con il firmware attuale finché non installi quello nuovo.",
+      "esphome_automation.set.device.title": "Imposta l'automazione {automation} nel file del dispositivo ESPHome '{file}' di {device} (entità: {count})",
+      "esphome_automation.set.title": "Imposta l'automazione {automation} nel file del dispositivo ESPHome '{file}'",
+      "esphome_component.add.body": "Il componente verrà aggiunto al file del dispositivo. Il dispositivo continua con il firmware attuale finché non installi quello nuovo.",
+      "esphome_component.add.device.body": "Il componente verrà aggiunto al file del dispositivo. Il dispositivo continua con il firmware attuale finché non installi quello nuovo.",
+      "esphome_component.add.device.title": "Aggiungi {component} al file del dispositivo ESPHome '{file}' di {device} (entità: {count})",
+      "esphome_component.add.title": "Aggiungi {component} al file del dispositivo ESPHome '{file}'",
+      "esphome_device.create.body": "Verrà creato un nuovo file del dispositivo nel Device Builder. Non viene installato nulla su alcun dispositivo.",
+      "esphome_device.create.title": "Crea il file del dispositivo ESPHome '{file}' per il nuovo dispositivo {name}",
       "esphome.rename.body": "Il dispositivo verrà rinominato e verrà installato un firmware con il nuovo nome. Il dispositivo non è disponibile per qualche istante mentre si riavvia.",
       "esphome.rename.services.title": "Rinomina il dispositivo ESPHome {device} in {new_name} (azioni: {count})",
-      "esphome.rename.services.body": "Il dispositivo verrà rinominato e verrà installato un firmware con il nuovo nome. Tutto ciò che chiama le sue azioni con il vecchio nome smette di funzionare finché non lo aggiorni."
+      "esphome.rename.services.body": "Il dispositivo verrà rinominato e verrà installato un firmware con il nuovo nome. Tutto ciò che chiama le sue azioni con il vecchio nome smette di funzionare finché non lo aggiorni.",
+      "esphome_secret.add.title": "Aggiungi il segreto ESPHome '{name}'",
+      "esphome_secret.add.body": "Digita il valore qui sotto. Approva lo invia al Device Builder, che lo aggiunge al secrets.yaml di ESPHome. Phoenix MCP non lo salva né lo mostra.",
+      "esphome_secret.replace.title": "Sostituisci il valore del segreto ESPHome '{name}'",
+      "esphome_version.restore.body": "Il file del dispositivo verrà ripristinato dalla versione selezionata. Il Device Builder conserva il file attuale nella sua cronologia. Il dispositivo continua con il firmware attuale finché non installi quello nuovo.",
+      "esphome_version.restore.device.body": "Il file del dispositivo verrà ripristinato dalla versione selezionata. Il Device Builder conserva il file attuale nella sua cronologia. Il dispositivo continua con il firmware attuale finché non installi quello nuovo.",
+      "esphome_version.restore.device.title": "Ripristina il file del dispositivo ESPHome '{file}' di {device} alla versione {version} (entità: {count})",
+      "esphome_version.restore.title": "Ripristina il file del dispositivo ESPHome '{file}' alla versione {version}",
+      "esphome_secret.replace.body": "Digita il nuovo valore qui sotto. Approva lo invia al Device Builder, che sostituisce il valore attuale nel secrets.yaml di ESPHome. Il valore attuale non può essere ripristinato."
     },
     "mesaSuggestion": {
       "baseline_note": " Vietato corrisponde alla base integrata per questo dominio, quindi il profilo rende esplicita tale intenzione. Per consentire invece il controllo dell'agente con l'approvazione dell'amministratore, scegli Conferma nell'Editor dei profili prima di salvare; l'approvazione si applica quando MESA è applicato.",
@@ -1077,7 +1103,8 @@
       "previewDevicesHeading": "Dispositivi ({count})",
       "previewFieldRows": "Righe orarie",
       "previewFieldHour": "Ora",
-      "previewFieldSum": "Somma"
+      "previewFieldSum": "Somma",
+      "secretValueLabel": "Valore per {name}"
     },
     "caps": {
       "cap_automation_write": {
@@ -2665,7 +2692,18 @@
       "esphome_yaml.archive": "Archivia il file del dispositivo ESPHome '{file}'",
       "esphome_yaml.archive.device": "Archivia il file del dispositivo ESPHome '{file}' di {device} (entità: {count})",
       "esphome.rename": "Rinomina il dispositivo ESPHome {device} in {new_name}",
-      "esphome.rename.services": "Rinomina il dispositivo ESPHome {device} in {new_name} (azioni: {count})"
+      "esphome.rename.services": "Rinomina il dispositivo ESPHome {device} in {new_name} (azioni: {count})",
+      "esphome_automation.delete": "Rimuovi l'automazione {automation} dal file del dispositivo ESPHome '{file}'",
+      "esphome_automation.delete.device": "Rimuovi l'automazione {automation} dal file del dispositivo ESPHome '{file}' di {device} (entità: {count})",
+      "esphome_automation.set": "Imposta l'automazione {automation} nel file del dispositivo ESPHome '{file}'",
+      "esphome_automation.set.device": "Imposta l'automazione {automation} nel file del dispositivo ESPHome '{file}' di {device} (entità: {count})",
+      "esphome_component.add": "Aggiungi {component} al file del dispositivo ESPHome '{file}'",
+      "esphome_component.add.device": "Aggiungi {component} al file del dispositivo ESPHome '{file}' di {device} (entità: {count})",
+      "esphome_device.create": "Crea il file del dispositivo ESPHome '{file}' per il nuovo dispositivo {name}",
+      "esphome_secret.add": "Aggiungi il segreto ESPHome '{name}'",
+      "esphome_secret.replace": "Sostituisci il valore del segreto ESPHome '{name}'",
+      "esphome_version.restore": "Ripristina il file del dispositivo ESPHome '{file}' alla versione {version}",
+      "esphome_version.restore.device": "Ripristina il file del dispositivo ESPHome '{file}' di {device} alla versione {version} (entità: {count})"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Puoi aggiungere altre autorizzazioni in seguito.",
@@ -3543,7 +3581,8 @@
       "viewConversation": "Mostra nei Dettagli del registro la conversazione a cui appartiene questa richiesta.",
       "pictureLink": "Apri l'immagine {name} in una nuova scheda.",
       "pictureFolderLink": "Apri la cartella {folder} nel pannello Media di Home Assistant.",
-      "guideResize": "Trascina per ridimensionare la Guida."
+      "guideResize": "Trascina per ridimensionare la Guida.",
+      "approvalSecretValue": "Digita il valore richiesto da questa richiesta. Approva lo invia una sola volta e Phoenix MCP non lo salva né lo mostra."
     },
     "guide": {
       "title": "Guida",

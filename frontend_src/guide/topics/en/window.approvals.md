@@ -23,7 +23,9 @@ To go through the list, use the Up and Down Arrow keys. {{label:workspace.review
 
 Approves several pending requests in one step. Show check boxes with **{{label:approvals.selectMultiple}}** on the toolbar, select the requests, then select **{{label:approvals.approveSelectedLabel}}**. While at least two requests you can approve are listed, **{{label:approvals.selectMultiple}}** is available.
 
-Phoenix approves them one at a time, newest first. At the first one that doesn't succeed, it stops, and the rest stay pending and selected. A batch holds at most 50 requests, so selecting all picks the first 50. You can't select expired requests. Select **{{label:approvals.cancelSelection}}** to leave without approving.
+Phoenix approves them one at a time, newest first. At the first one that doesn't succeed, it stops, and the rest stay pending and selected. A batch holds at most 50 requests, so selecting all picks the first 50. Select **{{label:approvals.cancelSelection}}** to leave without approving.
+
+You can't select expired requests or requests that need a value you enter. Approve those in [{{label:workspace.review}}](guide:window.review#approve).
 
 Use it only for requests you already know well. Each one still runs exactly as {{label:workspace.review}} shows it.
 

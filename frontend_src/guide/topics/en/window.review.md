@@ -1,5 +1,5 @@
 ---
-{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["diff", "compare", "decide"], "sectionKeywords": { "health-plan": ["plan", "Health Checkup", "several fixes", "switch", "divider"], "reject": ["reason", "deny request"], "change": ["before", "after", "preview", "code editor", "side by side", "used by", "relationships", "delete"] }, "covers": ["frontend_src/views/ApprovalsView.tsx", "frontend_src/components/ApprovalChange.tsx", "frontend_src/components/ActionPreview.tsx", "frontend_src/components/DetailParts.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/approvals.py", "frontend_src/components/DashboardPreview.tsx", "frontend_src/utils/approval_reason.ts", "frontend_src/utils/approval_reason_draft.ts", "frontend_src/utils/approval_summary.ts", "frontend_src/utils/approval_text.ts", "frontend_src/utils.ts", "frontend_src/ui/split.tsx"] }
+{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["diff", "compare", "decide"], "sectionKeywords": { "health-plan": ["plan", "Health Checkup", "several fixes", "switch", "divider"], "reject": ["reason", "deny request"], "change": ["before", "after", "preview", "code editor", "side by side", "used by", "relationships", "delete"] }, "covers": ["frontend_src/views/ApprovalsView.tsx", "frontend_src/components/ApprovalChange.tsx", "frontend_src/components/ActionPreview.tsx", "frontend_src/components/DetailParts.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/approvals.py", "frontend_src/components/DashboardPreview.tsx", "frontend_src/utils/approval_reason.ts", "frontend_src/utils/approval_reason_draft.ts", "frontend_src/utils/approval_summary.ts", "frontend_src/utils/approval_text.ts", "frontend_src/utils.ts", "frontend_src/ui/split.tsx", "custom_components/phoenix_mcp/approval_secret.py"] }
 ---
 See what the selected request would change, so you can decide. A decided request stays in {{label:workspace.review}}, with its outcome.
 
@@ -12,6 +12,10 @@ You can't approve an expired request. Only **{{label:approvals.reject}}** is ava
 ## {{label:approvals.approve}} {#approve}
 
 Runs the request, straight away and without asking again. Phoenix first checks that the key and sign-in behind the request are still valid. It also checks that the capability isn't set to {{label:caps.modeDeny}} and the kill switch is off. Otherwise the request closes without running.
+
+Some requests need a value the agent never sees, such as a password. Enter it in the box, then select **{{label:approvals.approve}}**. Phoenix doesn't keep the value, so a new request asks for it again.
+
+Approve these requests one at a time in this window. You can't add them to a batch or approve them from [{{label:agentchat.title}}](guide:window.agentChat#approvals).
 
 If the action fails, the request ends as failed and isn't offered again. If you still want the change, ask the agent to try again.
 

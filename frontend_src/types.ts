@@ -717,6 +717,8 @@ export interface ApprovalDiff {
    *  they cross a version boundary. */
   summary_key?: string;
   summary_params?: Record<string, string | number>;
+  /** Set when approving needs a value the administrator types (what it is for, never the value). */
+  approver_input?: { name: string };
   target?: { type?: string; id?: string | null; label?: string | null };
   before?: string | null;
   after?: string | null;

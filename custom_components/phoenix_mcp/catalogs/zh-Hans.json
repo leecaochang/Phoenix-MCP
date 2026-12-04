@@ -882,7 +882,11 @@
       "healthGroupNoFix": "这些发现没有共同的修复。请改用“跟进”询问健康检查智能体。",
       "healthTranslateFailed": "AI 模型没有完成翻译。请重试。",
       "aiImageNotConfigured": "请先设置并启用 Phoenix MCP Image Generation，并为其指定访问密钥、提供商和模型。",
-      "imageProviderRequired": "请选择可以生成图像的提供商账户。"
+      "imageProviderRequired": "请选择可以生成图像的提供商账户。",
+      "approvalSecretValueMissing": "请输入此请求要求的值，然后再批准。",
+      "approvalSecretValueTooLong": "值太长。",
+      "approvalSecretValueControl": "值不能包含换行符或其他控制字符。",
+      "approvalTakesNoSecretValue": "此请求不接受值。"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -1299,7 +1303,18 @@
       "esphome_yaml.archive": "归档 ESPHome 设备文件“{file}”",
       "esphome_yaml.archive.device": "归档 {device} 的 ESPHome 设备文件“{file}”（实体：{count}）",
       "esphome.rename": "将 ESPHome 设备 {device} 重命名为 {new_name}",
-      "esphome.rename.services": "将 ESPHome 设备 {device} 重命名为 {new_name}（动作：{count}）"
+      "esphome.rename.services": "将 ESPHome 设备 {device} 重命名为 {new_name}（动作：{count}）",
+      "esphome_automation.delete": "从 ESPHome 设备文件“{file}”中移除自动化 {automation}",
+      "esphome_automation.delete.device": "从 {device} 的 ESPHome 设备文件“{file}”中移除自动化 {automation}（实体：{count}）",
+      "esphome_automation.set": "在 ESPHome 设备文件“{file}”中设置自动化 {automation}",
+      "esphome_automation.set.device": "在 {device} 的 ESPHome 设备文件“{file}”中设置自动化 {automation}（实体：{count}）",
+      "esphome_component.add": "向 ESPHome 设备文件“{file}”添加 {component}",
+      "esphome_component.add.device": "向 {device} 的 ESPHome 设备文件“{file}”添加 {component}（实体：{count}）",
+      "esphome_device.create": "为新设备 {name} 创建 ESPHome 设备文件“{file}”",
+      "esphome_secret.add": "添加 ESPHome 密钥“{name}”",
+      "esphome_secret.replace": "替换 ESPHome 密钥“{name}”的值",
+      "esphome_version.restore": "将 ESPHome 设备文件“{file}”恢复到版本 {version}",
+      "esphome_version.restore.device": "将 {device} 的 ESPHome 设备文件“{file}”恢复到版本 {version}（实体：{count}）"
     },
     "approvals": {
       "approve": "批准",
@@ -1469,7 +1484,8 @@
       "previewDevicesHeading": "设备（{count}）",
       "previewFieldRows": "每小时行数",
       "previewFieldHour": "小时",
-      "previewFieldSum": "总和"
+      "previewFieldSum": "总和",
+      "secretValueLabel": "{name} 的值"
     },
     "accessKeys": {
       "announceAllHelp": "声明全部工具，包括无法使用的，用于排查问题。这会消耗更多 token，Home Companion 密钥也无法使用此项。",
@@ -2805,9 +2821,31 @@
       "esphome_yaml.archive.device.title": "归档 {device} 的 ESPHome 设备文件“{file}”（实体：{count}）",
       "esphome_yaml.archive.device.body": "这将在 Device Builder 中归档设备文件，你可以在那里取消归档。设备及其实体保持不变。",
       "esphome.rename.title": "将 ESPHome 设备 {device} 重命名为 {new_name}",
+      "esphome_automation.delete.body": "这将从设备文件中移除该自动化。在你安装新固件之前，设备会继续运行当前固件。",
+      "esphome_automation.delete.device.body": "这将从设备文件中移除该自动化。在你安装新固件之前，设备会继续运行当前固件。",
+      "esphome_automation.delete.device.title": "从 {device} 的 ESPHome 设备文件“{file}”中移除自动化 {automation}（实体：{count}）",
+      "esphome_automation.delete.title": "从 ESPHome 设备文件“{file}”中移除自动化 {automation}",
+      "esphome_automation.set.body": "这将在设备文件中添加或替换该自动化。在你安装新固件之前，设备会继续运行当前固件。",
+      "esphome_automation.set.device.body": "这将在设备文件中添加或替换该自动化。在你安装新固件之前，设备会继续运行当前固件。",
+      "esphome_automation.set.device.title": "在 {device} 的 ESPHome 设备文件“{file}”中设置自动化 {automation}（实体：{count}）",
+      "esphome_automation.set.title": "在 ESPHome 设备文件“{file}”中设置自动化 {automation}",
+      "esphome_component.add.body": "这将向设备文件添加该组件。在你安装新固件之前，设备会继续运行当前固件。",
+      "esphome_component.add.device.body": "这将向设备文件添加该组件。在你安装新固件之前，设备会继续运行当前固件。",
+      "esphome_component.add.device.title": "向 {device} 的 ESPHome 设备文件“{file}”添加 {component}（实体：{count}）",
+      "esphome_component.add.title": "向 ESPHome 设备文件“{file}”添加 {component}",
+      "esphome_device.create.body": "这将在 Device Builder 中创建新的设备文件。不会在任何设备上安装任何内容。",
+      "esphome_device.create.title": "为新设备 {name} 创建 ESPHome 设备文件“{file}”",
       "esphome.rename.body": "这将重命名设备并安装使用新名称的固件。设备重启期间会短暂不可用。",
       "esphome.rename.services.title": "将 ESPHome 设备 {device} 重命名为 {new_name}（动作：{count}）",
-      "esphome.rename.services.body": "这将重命名设备并安装使用新名称的固件。任何按旧名称调用其动作的内容都会停止工作，直到你更新它。"
+      "esphome.rename.services.body": "这将重命名设备并安装使用新名称的固件。任何按旧名称调用其动作的内容都会停止工作，直到你更新它。",
+      "esphome_secret.add.title": "添加 ESPHome 密钥“{name}”",
+      "esphome_secret.add.body": "在下方输入值。批准会把它发送给 Device Builder，由其添加到 ESPHome 的 secrets.yaml。Phoenix MCP 不会保存或显示它。",
+      "esphome_secret.replace.title": "替换 ESPHome 密钥“{name}”的值",
+      "esphome_version.restore.body": "这将从所选版本恢复设备文件。Device Builder 会在其历史记录中保留当前文件。在你安装新固件之前，设备会继续运行当前固件。",
+      "esphome_version.restore.device.body": "这将从所选版本恢复设备文件。Device Builder 会在其历史记录中保留当前文件。在你安装新固件之前，设备会继续运行当前固件。",
+      "esphome_version.restore.device.title": "将 {device} 的 ESPHome 设备文件“{file}”恢复到版本 {version}（实体：{count}）",
+      "esphome_version.restore.title": "将 ESPHome 设备文件“{file}”恢复到版本 {version}",
+      "esphome_secret.replace.body": "在下方输入新值。批准会把它发送给 Device Builder，由其替换 ESPHome 的 secrets.yaml 中的当前值。当前值无法恢复。"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -3543,7 +3581,8 @@
       "viewConversation": "在日志详情中显示此请求所属的对话。",
       "pictureLink": "在新标签页中打开图片 {name}。",
       "pictureFolderLink": "在 Home Assistant 的媒体面板中打开 {folder} 文件夹。",
-      "guideResize": "拖动可调整指南的大小。"
+      "guideResize": "拖动可调整指南的大小。",
+      "approvalSecretValue": "输入此请求所需的值。批准时只发送一次，Phoenix MCP 不会保存或显示它。"
     },
     "guide": {
       "title": "指南",
@@ -4902,7 +4941,13 @@
       "patch_yaml_config": "更改 `configuration.yaml` 或它包含的 YAML 文件中的一个键或列表条目。",
       "set_esphome_yaml": "通过 Device Builder 替换 ESPHome 设备文件，并放回读取时被遮盖的值。",
       "delete_esphome_yaml": "在 Device Builder 中归档 ESPHome 设备文件。",
-      "rename_esphome_device": "重命名 ESPHome 设备并安装使用新名称的固件。"
+      "rename_esphome_device": "重命名 ESPHome 设备并安装使用新名称的固件。",
+      "add_esphome_component": "通过 Device Builder 向 ESPHome 设备文件添加组件。",
+      "set_esphome_automation": "通过 Device Builder 在 ESPHome 设备文件中添加或替换自动化。",
+      "delete_esphome_automation": "通过 Device Builder 从 ESPHome 设备文件中删除自动化。",
+      "create_esphome_device": "用 Device Builder 创建新的 ESPHome 设备文件。",
+      "restore_esphome_version": "从 Device Builder 的历史中放回 ESPHome 设备文件的较早版本。",
+      "set_esphome_secret": "在 ESPHome 的 secrets.yaml 中存储一个值，由你在批准时输入。"
     },
     "description": {
       "get_history": "按页读取实体记录的历史，最早的在前。把 `order` 设为 `newest_first` 时，从最近的变化开始，例如用来了解某件事最后一次发生在什么时候。结果会说明后面是否还有更多页。\n\n`mode` 决定返回什么：\n\n- `state_changes`（默认）：每次状态变化，以表格给出，时间使用你家的时区。指定实体列表时，每个实体各返回一页。\n- `significant_states`：Home Assistant 认为重要的完整状态记录，已移除敏感属性。最多覆盖 7 天。\n- `summary`：每个状态持续了多久、开始了多少次，而不是逐行记录。指定 `attribute` 时，它改为统计该属性的值，例如温控器加热了多长时间。\n\n一个摘要可以涵盖许多实体，在 `select` 中指定，过滤条件与 `search_entities` 相同。使用 `in_state` 时，只列出曾处于该状态的实体，例如今天变为不可用的传感器。使用 `not_in_state` 时，只列出从未处于该状态的实体，例如本周从未开启的运动传感器。\n\n只有结果表明摘要已完整时，其总计才是最终值。地点的状态是人数，因此人数大于 0 时地点就算有人。`state_changes` 还会列出 Home Assistant 每次重启时记录的行，即使状态没有变化。摘要可以显示某个实体是否真的进入了某个状态。",

@@ -1545,3 +1545,107 @@ async def test_approved_executor_carries_current_authority_across_wait(change):
     assert store.get_pending_approvals()[0]["closure_reason"] == "execution_interrupted"
     assert not data.approvals_in_progress
     assert request_authority.get() is None
+
+
+# ---- a value typed at approval -----------------------------------------------
+
+
+class TestApprovalSecretValue:
+    """A request whose diff asks for a value runs only with one, which is kept nowhere.
+
+    The value reaches the executor through approval_secret_value() for that call alone; it is
+    never in the stored record, the response, the audit log or the store on disk.
+    """
+
+    VALUE = "s3cret-Value-81726354"
+
+    def test_the_marker_survives_the_stores_credential_scrub(self):
+        """A marker named like a credential would be stored as <redacted>, and no value would be asked for."""
+        from custom_components.phoenix_mcp.approval_secret import SECRET_INPUT_KEY
+        from custom_components.phoenix_mcp.policy_engine import is_sensitive_key
+
+        assert not is_sensitive_key(SECRET_INPUT_KEY)
+
+    @staticmethod
+    def _asking(approval_id: str = "appr_a") -> dict:
+        return _make_pending(approval_id, diff={"kind": "system_action", "summary": "Store a value",
+                                                "approver_input": {"name": "wifi_password"}})
+
+    @pytest.mark.asyncio
+    async def test_the_executor_sees_the_value_and_nothing_keeps_it(self, hass_storage):
+        from custom_components.phoenix_mcp.approval_secret import approval_secret_value
+
+        access_key = _make_access_key("tok-1", cap_restart="confirm")
+        store = _make_store(pending=[self._asking()], access_keys=[access_key])
+        seen: list[str | None] = []
+
+        async def _executor(name, args, tok, hass, data):
+            seen.append(approval_secret_value())
+            return ({"content": [{"type": "text", "text": "{}"}]}, "allowed", "restart_ha")
+
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_executor), \
+             patch("homeassistant.components.persistent_notification.async_dismiss"):
+            resp = await _Route(APPROVE).post(
+                _make_admin_request(body=json.dumps({"secret_value": self.VALUE}).encode()), approval_id="appr_a")
+            await RUNTIME.hass.async_block_till_done()
+            await store.async_save()
+
+        assert resp.status == 200, resp.text
+        assert seen == [self.VALUE]
+        assert approval_secret_value() is None
+        assert self.VALUE not in resp.text
+        assert self.VALUE not in json.dumps(store.get_pending_approvals(), default=str)
+        assert self.VALUE not in json.dumps(hass_storage, default=str)
+        assert self.VALUE not in repr(RUNTIME.data.audit.record.call_args_list)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("body", "key"), [
+        (b"", "approvalSecretValueMissing"),
+        (json.dumps({"secret_value": ""}).encode(), "approvalSecretValueMissing"),
+        (json.dumps({"secret_value": 42}).encode(), "approvalSecretValueMissing"),
+        (json.dumps({"secret_value": "x" * 4097}).encode(), "approvalSecretValueTooLong"),
+        (json.dumps({"secret_value": "line\nbreak"}).encode(), "approvalSecretValueControl"),
+    ])
+    async def test_a_missing_or_unusable_value_leaves_it_pending(self, body, key):
+        access_key = _make_access_key("tok-1", cap_restart="confirm")
+        store = _make_store(pending=[self._asking()], access_keys=[access_key])
+        executor = AsyncMock()
+
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor):
+            resp = await _Route(APPROVE).post(_make_admin_request(body=body), approval_id="appr_a")
+
+        assert resp.status == 400
+        out = json.loads(resp.text)
+        assert out["message_key"] == f"adminError.{key}"
+        assert "line\nbreak" not in resp.text and "x" * 100 not in resp.text
+        executor.assert_not_awaited()
+        stored = next(r for r in store.get_pending_approvals() if r["id"] == "appr_a")
+        assert stored["status"] == STATUS_PENDING and not stored.get("execution_started_at")
+
+    @pytest.mark.asyncio
+    async def test_a_value_for_a_request_that_asks_none_is_refused(self):
+        access_key = _make_access_key("tok-1", cap_restart="confirm")
+        store = _make_store(pending=[_make_pending("appr_a")], access_keys=[access_key])
+        executor = AsyncMock()
+
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor):
+            resp = await _Route(APPROVE).post(
+                _make_admin_request(body=json.dumps({"secret_value": self.VALUE}).encode()), approval_id="appr_a")
+
+        assert resp.status == 400
+        assert json.loads(resp.text)["message_key"] == "adminError.approvalTakesNoSecretValue"
+        executor.assert_not_awaited()
+        assert next(r for r in store.get_pending_approvals() if r["id"] == "appr_a")["status"] == STATUS_PENDING
+
+    @pytest.mark.asyncio
+    async def test_a_batch_cannot_approve_it(self):
+        access_key = _make_access_key("tok-1", cap_restart="confirm")
+        store = _make_store(pending=[self._asking("appr_a"), _make_pending("appr_b")], access_keys=[access_key])
+        executor = AsyncMock()
+
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor):
+            await _Route(BATCH_APPROVE).post(_make_admin_request(
+                body=json.dumps({"approval_ids": ["appr_a"], "secret_value": self.VALUE}).encode()))
+
+        executor.assert_not_awaited()
+        assert next(r for r in store.get_pending_approvals() if r["id"] == "appr_a")["status"] == STATUS_PENDING

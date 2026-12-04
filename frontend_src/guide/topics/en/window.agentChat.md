@@ -88,6 +88,8 @@ You can't send images with a {{label:personas.home_companion.label}} key, or to 
 
 When an action needs your approval, a card appears in the conversation. Select **{{label:agentchat.approve}}** or **{{label:agentchat.reject}}**, or **{{label:agentchat.review}}** to see the full change first in {{label:shell.tabApprovals}}.
 
+If the action needs a value you enter, such as a password, the card has no **{{label:agentchat.approve}}**. Select **{{label:agentchat.review}}** and approve it there.
+
 The agent waits up to 15 minutes for your decision. Approving in {{label:shell.tabApprovals}} or from a notification updates the card too. If you stop the reply, close {{label:agentchat.title}}, or reload the page, Phoenix cancels actions that are still waiting.
 
 Related: [How an approval works](guide:topic.approvalLifecycle)

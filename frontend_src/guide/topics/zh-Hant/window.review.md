@@ -13,6 +13,10 @@
 
 立即執行請求，不再詢問。Phoenix 會先檢查它是否仍被允許：金鑰以及請求背後的登入必須仍然有效，其能力不能設為{{label:caps.modeDeny}}，緊急停止開關必須關閉。否則請求會在未執行的情況下關閉。
 
+有些請求需要一個智慧體永遠看不到的值，例如密碼。在框中輸入它，然後選擇 **{{label:approvals.approve}}**。Phoenix 不會保留這個值，因此新的請求會再次要求輸入。
+
+這類請求只能在此視窗中逐一核准。它們不能加入批次操作，也不能從 [{{label:agentchat.title}}](guide:window.agentChat#approvals) 核准。
+
 如果操作失敗，請求會以失敗結束，並且不會再提供。如果你仍然想要該變更，請讓智慧體重試。
 
 對裝置的操作無法復原。若要復原大多數設定變更，請從[{{label:shell.tabChanges}}](guide:topic.configurationHistory#restore)還原較早的版本。

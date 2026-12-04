@@ -453,7 +453,11 @@
       "healthGroupNoFix": "Disse funnene har ingen felles retting. Spør heller helsesjekkagenten med Følg opp.",
       "healthTranslateFailed": "AI-modellen fullførte ikke oversettelsen. Prøv igjen.",
       "aiImageNotConfigured": "Sett først opp Phoenix MCP Image Generation med en tilgangsnøkkel, en leverandør og en modell, og aktiver den.",
-      "imageProviderRequired": "Velg en leverandørkonto som kan generere bilder."
+      "imageProviderRequired": "Velg en leverandørkonto som kan generere bilder.",
+      "approvalSecretValueMissing": "Skriv inn verdien forespørselen ber om, og godkjenn den deretter.",
+      "approvalSecretValueTooLong": "Verdien er for lang.",
+      "approvalSecretValueControl": "Verdien kan ikke inneholde linjeskift eller andre kontrolltegn.",
+      "approvalTakesNoSecretValue": "Denne forespørselen tar ikke en verdi."
     },
     "agentchat": {
       "accessKey": "Tilgangsnøkkel",
@@ -1028,9 +1032,31 @@
       "esphome_yaml.archive.device.title": "Arkiver ESPHome-enhetsfilen '{file}' for {device} (entiteter: {count})",
       "esphome_yaml.archive.device.body": "Dette arkiverer enhetsfilen i Device Builder, der du kan hente den fram igjen. Enheten og entitetene dens forblir som de er.",
       "esphome.rename.title": "Gi ESPHome-enheten {device} nytt navn: {new_name}",
+      "esphome_automation.delete.body": "Dette fjerner automasjonen fra enhetsfilen. Enheten kjører sin nåværende fastvare til du installerer den nye.",
+      "esphome_automation.delete.device.body": "Dette fjerner automasjonen fra enhetsfilen. Enheten kjører sin nåværende fastvare til du installerer den nye.",
+      "esphome_automation.delete.device.title": "Fjern automasjonen {automation} fra ESPHome-enhetsfilen '{file}' for {device} (entiteter: {count})",
+      "esphome_automation.delete.title": "Fjern automasjonen {automation} fra ESPHome-enhetsfilen '{file}'",
+      "esphome_automation.set.body": "Dette legger til eller erstatter automasjonen i enhetsfilen. Enheten kjører sin nåværende fastvare til du installerer den nye.",
+      "esphome_automation.set.device.body": "Dette legger til eller erstatter automasjonen i enhetsfilen. Enheten kjører sin nåværende fastvare til du installerer den nye.",
+      "esphome_automation.set.device.title": "Angi automasjonen {automation} i ESPHome-enhetsfilen '{file}' for {device} (entiteter: {count})",
+      "esphome_automation.set.title": "Angi automasjonen {automation} i ESPHome-enhetsfilen '{file}'",
+      "esphome_component.add.body": "Dette legger komponenten til i enhetsfilen. Enheten kjører sin nåværende fastvare til du installerer den nye.",
+      "esphome_component.add.device.body": "Dette legger komponenten til i enhetsfilen. Enheten kjører sin nåværende fastvare til du installerer den nye.",
+      "esphome_component.add.device.title": "Legg til {component} i ESPHome-enhetsfilen '{file}' for {device} (entiteter: {count})",
+      "esphome_component.add.title": "Legg til {component} i ESPHome-enhetsfilen '{file}'",
+      "esphome_device.create.body": "Dette oppretter en ny enhetsfil i Device Builder. Ingenting installeres på noen enhet.",
+      "esphome_device.create.title": "Opprett ESPHome-enhetsfilen '{file}' for den nye enheten {name}",
       "esphome.rename.body": "Dette gir enheten nytt navn og installerer fastvare med det nye navnet. Enheten er utilgjengelig en kort stund mens den starter på nytt.",
       "esphome.rename.services.title": "Gi ESPHome-enheten {device} nytt navn: {new_name} (handlinger: {count})",
-      "esphome.rename.services.body": "Dette gir enheten nytt navn og installerer fastvare med det nye navnet. Alt som kaller handlingene dens med det gamle navnet, slutter å virke til du oppdaterer det."
+      "esphome.rename.services.body": "Dette gir enheten nytt navn og installerer fastvare med det nye navnet. Alt som kaller handlingene dens med det gamle navnet, slutter å virke til du oppdaterer det.",
+      "esphome_secret.add.title": "Legg til ESPHome-hemmelighet '{name}'",
+      "esphome_secret.add.body": "Skriv inn verdien nedenfor. Godkjenn sender den til Device Builder, som legger den til i ESPHomes secrets.yaml. Phoenix MCP lagrer eller viser den ikke.",
+      "esphome_secret.replace.title": "Erstatt verdien til ESPHome-hemmelighet '{name}'",
+      "esphome_version.restore.body": "Dette gjenoppretter enhetsfilen fra den valgte versjonen. Device Builder beholder den nåværende filen i historikken sin. Enheten kjører sin nåværende fastvare til du installerer den nye.",
+      "esphome_version.restore.device.body": "Dette gjenoppretter enhetsfilen fra den valgte versjonen. Device Builder beholder den nåværende filen i historikken sin. Enheten kjører sin nåværende fastvare til du installerer den nye.",
+      "esphome_version.restore.device.title": "Gjenopprett ESPHome-enhetsfilen '{file}' for {device} til versjon {version} (entiteter: {count})",
+      "esphome_version.restore.title": "Gjenopprett ESPHome-enhetsfilen '{file}' til versjon {version}",
+      "esphome_secret.replace.body": "Skriv inn den nye verdien nedenfor. Godkjenn sender den til Device Builder, som erstatter gjeldende verdi i ESPHomes secrets.yaml. Gjeldende verdi kan ikke gjenopprettes."
     },
     "approvals": {
       "approve": "Godkjenn",
@@ -1200,7 +1226,8 @@
       "previewDevicesHeading": "Enheter ({count})",
       "previewFieldRows": "Timerader",
       "previewFieldHour": "Time",
-      "previewFieldSum": "Samlet sum"
+      "previewFieldSum": "Samlet sum",
+      "secretValueLabel": "Verdi for {name}"
     },
     "attention": {
       "actionTitle": "Sjekk en tidligere handling",
@@ -1956,7 +1983,18 @@
       "esphome_yaml.archive": "Arkiver ESPHome-enhetsfilen '{file}'",
       "esphome_yaml.archive.device": "Arkiver ESPHome-enhetsfilen '{file}' for {device} (entiteter: {count})",
       "esphome.rename": "Gi ESPHome-enheten {device} nytt navn: {new_name}",
-      "esphome.rename.services": "Gi ESPHome-enheten {device} nytt navn: {new_name} (handlinger: {count})"
+      "esphome.rename.services": "Gi ESPHome-enheten {device} nytt navn: {new_name} (handlinger: {count})",
+      "esphome_automation.delete": "Fjern automasjonen {automation} fra ESPHome-enhetsfilen '{file}'",
+      "esphome_automation.delete.device": "Fjern automasjonen {automation} fra ESPHome-enhetsfilen '{file}' for {device} (entiteter: {count})",
+      "esphome_automation.set": "Angi automasjonen {automation} i ESPHome-enhetsfilen '{file}'",
+      "esphome_automation.set.device": "Angi automasjonen {automation} i ESPHome-enhetsfilen '{file}' for {device} (entiteter: {count})",
+      "esphome_component.add": "Legg til {component} i ESPHome-enhetsfilen '{file}'",
+      "esphome_component.add.device": "Legg til {component} i ESPHome-enhetsfilen '{file}' for {device} (entiteter: {count})",
+      "esphome_device.create": "Opprett ESPHome-enhetsfilen '{file}' for den nye enheten {name}",
+      "esphome_secret.add": "Legg til ESPHome-hemmelighet '{name}'",
+      "esphome_secret.replace": "Erstatt verdien til ESPHome-hemmelighet '{name}'",
+      "esphome_version.restore": "Gjenopprett ESPHome-enhetsfilen '{file}' til versjon {version}",
+      "esphome_version.restore.device": "Gjenopprett ESPHome-enhetsfilen '{file}' for {device} til versjon {version} (entiteter: {count})"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
@@ -3549,7 +3587,8 @@
       "viewConversation": "Vis samtalen denne forespørselen hører til, i Loggdetaljer.",
       "pictureLink": "Åpne bildet {name} i en ny fane.",
       "pictureFolderLink": "Åpne mappen {folder} i Media-panelet i Home Assistant.",
-      "guideResize": "Dra for å endre størrelsen på veiledningen."
+      "guideResize": "Dra for å endre størrelsen på veiledningen.",
+      "approvalSecretValue": "Skriv inn verdien denne forespørselen trenger. Godkjenn sender den én gang, og Phoenix MCP lagrer eller viser den ikke."
     },
     "guide": {
       "title": "Veiledning",

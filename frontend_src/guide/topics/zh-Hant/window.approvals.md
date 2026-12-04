@@ -23,7 +23,9 @@
 
 一步核准多個待處理請求。在工具列上用 **{{label:approvals.selectMultiple}}** 顯示核取方塊，選取請求，然後選擇 **{{label:approvals.approveSelectedLabel}}**。列出至少兩個你可以核准的請求時，**{{label:approvals.selectMultiple}}** 才可用。
 
-Phoenix 會從最新開始逐個核准，並在第一個未成功的請求處停止。其餘請求保持待處理並保持勾選。一批最多包含 50 個請求，因此全選只會勾選前 50 個。已過期的請求無法勾選。**{{label:approvals.cancelSelection}}** 會退出而不核准。
+Phoenix 會從最新開始逐個核准，並在第一個未成功的請求處停止。其餘請求保持待處理並保持勾選。一批最多包含 50 個請求，因此全選只會勾選前 50 個。**{{label:approvals.cancelSelection}}** 會退出而不核准。
+
+已過期的請求和需要你輸入值的請求無法勾選。請在 [{{label:workspace.review}}](guide:window.review#approve) 中核准後者。
 
 僅對你已經非常了解的請求使用它。每個請求仍會完全依照{{label:workspace.review}}顯示的內容執行。
 

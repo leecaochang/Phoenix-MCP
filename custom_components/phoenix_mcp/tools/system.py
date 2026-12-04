@@ -53,7 +53,7 @@ def _tool_gate_map(
     # registered executor is the right proxy because the Confirm flow applies an approved call
     # through it. Unavailable covers a denied cap, a write tool without write scope, a
     # household-restricted tool, or a missing system surface; the last also gets an
-    # unavailable_reasons entry, since an operator can grant a capability but not a missing add-on.
+    # unavailable_reasons group, since an operator can grant a capability but not a missing add-on.
     # call_service and Hass* tools show usable with write scope though a target may still hit a
     # physical or dual gate or MESA confirm.
     if is_companion(access_key):
@@ -99,7 +99,12 @@ def _tool_gate_map(
         "unavailable": sorted(unavailable),
     }
     if reasons:
-        result["unavailable_reasons"] = dict(sorted(reasons.items()))
+        # Grouped by reason with tool names as values: a tool name used as a key would be masked or
+        # refused wherever a key that reads like a credential (set_esphome_secret) is.
+        grouped: dict[str, list[str]] = {}
+        for tool_name, reason in sorted(reasons.items()):
+            grouped.setdefault(reason, []).append(tool_name)
+        result["unavailable_reasons"] = [{"reason": reason, "tools": tools} for reason, tools in grouped.items()]
     return result
 
 

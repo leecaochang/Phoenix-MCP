@@ -821,7 +821,18 @@
       "esphome_yaml.archive": "ESPHome-apparaatbestand '{file}' archiveren",
       "esphome_yaml.archive.device": "ESPHome-apparaatbestand '{file}' van {device} archiveren (entiteiten: {count})",
       "esphome.rename": "ESPHome-apparaat {device} hernoemen naar {new_name}",
-      "esphome.rename.services": "ESPHome-apparaat {device} hernoemen naar {new_name} (acties: {count})"
+      "esphome.rename.services": "ESPHome-apparaat {device} hernoemen naar {new_name} (acties: {count})",
+      "esphome_automation.delete": "Automatisering {automation} verwijderen uit ESPHome-apparaatbestand '{file}'",
+      "esphome_automation.delete.device": "Automatisering {automation} verwijderen uit ESPHome-apparaatbestand '{file}' van {device} (entiteiten: {count})",
+      "esphome_automation.set": "Automatisering {automation} instellen in ESPHome-apparaatbestand '{file}'",
+      "esphome_automation.set.device": "Automatisering {automation} instellen in ESPHome-apparaatbestand '{file}' van {device} (entiteiten: {count})",
+      "esphome_component.add": "{component} toevoegen aan ESPHome-apparaatbestand '{file}'",
+      "esphome_component.add.device": "{component} toevoegen aan ESPHome-apparaatbestand '{file}' van {device} (entiteiten: {count})",
+      "esphome_device.create": "ESPHome-apparaatbestand '{file}' maken voor nieuw apparaat {name}",
+      "esphome_secret.add": "ESPHome-geheim '{name}' toevoegen",
+      "esphome_secret.replace": "Waarde van ESPHome-geheim '{name}' vervangen",
+      "esphome_version.restore": "ESPHome-apparaatbestand '{file}' herstellen naar versie {version}",
+      "esphome_version.restore.device": "ESPHome-apparaatbestand '{file}' van {device} herstellen naar versie {version} (entiteiten: {count})"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -991,7 +1002,8 @@
       "previewDevicesHeading": "Apparaten ({count})",
       "previewFieldRows": "Rijen per uur",
       "previewFieldHour": "Uur",
-      "previewFieldSum": "Som"
+      "previewFieldSum": "Som",
+      "secretValueLabel": "Waarde voor {name}"
     },
     "agentchat": {
       "accessKey": "Toegangssleutel",
@@ -1445,7 +1457,11 @@
       "healthGroupNoFix": "Deze bevindingen hebben geen gezamenlijke oplossing. Vraag het in plaats daarvan aan de gezondheidsagent met Opvolgen.",
       "healthTranslateFailed": "Het AI-model heeft de vertaling niet afgemaakt. Probeer het opnieuw.",
       "aiImageNotConfigured": "Stel eerst Phoenix MCP Image Generation in met een toegangssleutel, provider en model, en schakel deze in.",
-      "imageProviderRequired": "Kies een provideraccount dat afbeeldingen kan genereren."
+      "imageProviderRequired": "Kies een provideraccount dat afbeeldingen kan genereren.",
+      "approvalSecretValueMissing": "Voer de waarde in waar dit verzoek om vraagt en keur het daarna goed.",
+      "approvalSecretValueTooLong": "De waarde is te lang.",
+      "approvalSecretValueControl": "De waarde mag geen regeleinden of andere stuurtekens bevatten.",
+      "approvalTakesNoSecretValue": "Dit verzoek neemt geen waarde aan."
     },
     "wizard": {
       "accessSub": "Selecteer het driehoekje naast <code>light</code> om de lichtgroep te openen. Daarin staan je lichtapparaten; selecteer het driehoekje naast een apparaat om de entiteiten te zien. Of typ de naam van je licht in het filterveld. Selecteer daarna <strong>W</strong> bij een licht dat je kunt controleren, zodat de agent het kan lezen en bedienen. Je kunt later meer machtigingen toevoegen.",
@@ -2892,9 +2908,31 @@
       "esphome_yaml.archive.device.title": "ESPHome-apparaatbestand '{file}' van {device} archiveren (entiteiten: {count})",
       "esphome_yaml.archive.device.body": "Hiermee wordt het apparaatbestand gearchiveerd in de Device Builder, waar je het uit het archief kunt halen. Het apparaat en zijn entiteiten blijven zoals ze zijn.",
       "esphome.rename.title": "ESPHome-apparaat {device} hernoemen naar {new_name}",
+      "esphome_automation.delete.body": "Hiermee wordt de automatisering uit het apparaatbestand verwijderd. Het apparaat draait op zijn huidige firmware tot je de nieuwe installeert.",
+      "esphome_automation.delete.device.body": "Hiermee wordt de automatisering uit het apparaatbestand verwijderd. Het apparaat draait op zijn huidige firmware tot je de nieuwe installeert.",
+      "esphome_automation.delete.device.title": "Automatisering {automation} verwijderen uit ESPHome-apparaatbestand '{file}' van {device} (entiteiten: {count})",
+      "esphome_automation.delete.title": "Automatisering {automation} verwijderen uit ESPHome-apparaatbestand '{file}'",
+      "esphome_automation.set.body": "Hiermee wordt de automatisering in het apparaatbestand toegevoegd of vervangen. Het apparaat draait op zijn huidige firmware tot je de nieuwe installeert.",
+      "esphome_automation.set.device.body": "Hiermee wordt de automatisering in het apparaatbestand toegevoegd of vervangen. Het apparaat draait op zijn huidige firmware tot je de nieuwe installeert.",
+      "esphome_automation.set.device.title": "Automatisering {automation} instellen in ESPHome-apparaatbestand '{file}' van {device} (entiteiten: {count})",
+      "esphome_automation.set.title": "Automatisering {automation} instellen in ESPHome-apparaatbestand '{file}'",
+      "esphome_component.add.body": "Hiermee wordt de component aan het apparaatbestand toegevoegd. Het apparaat draait op zijn huidige firmware tot je de nieuwe installeert.",
+      "esphome_component.add.device.body": "Hiermee wordt de component aan het apparaatbestand toegevoegd. Het apparaat draait op zijn huidige firmware tot je de nieuwe installeert.",
+      "esphome_component.add.device.title": "{component} toevoegen aan ESPHome-apparaatbestand '{file}' van {device} (entiteiten: {count})",
+      "esphome_component.add.title": "{component} toevoegen aan ESPHome-apparaatbestand '{file}'",
+      "esphome_device.create.body": "Hiermee wordt een nieuw apparaatbestand gemaakt in de Device Builder. Er wordt niets op een apparaat geïnstalleerd.",
+      "esphome_device.create.title": "ESPHome-apparaatbestand '{file}' maken voor nieuw apparaat {name}",
       "esphome.rename.body": "Hiermee wordt het apparaat hernoemd en firmware met de nieuwe naam geïnstalleerd. Het apparaat is even niet bereikbaar terwijl het herstart.",
       "esphome.rename.services.title": "ESPHome-apparaat {device} hernoemen naar {new_name} (acties: {count})",
-      "esphome.rename.services.body": "Hiermee wordt het apparaat hernoemd en firmware met de nieuwe naam geïnstalleerd. Alles wat zijn acties met de oude naam aanroept, werkt niet meer tot je het bijwerkt."
+      "esphome.rename.services.body": "Hiermee wordt het apparaat hernoemd en firmware met de nieuwe naam geïnstalleerd. Alles wat zijn acties met de oude naam aanroept, werkt niet meer tot je het bijwerkt.",
+      "esphome_secret.add.title": "ESPHome-geheim '{name}' toevoegen",
+      "esphome_secret.add.body": "Typ de waarde hieronder. Goedkeuren stuurt die naar de Device Builder, die hem toevoegt aan de secrets.yaml van ESPHome. Phoenix MCP slaat hem niet op en toont hem niet.",
+      "esphome_secret.replace.title": "Waarde van ESPHome-geheim '{name}' vervangen",
+      "esphome_version.restore.body": "Hiermee wordt het apparaatbestand hersteld vanuit de gekozen versie. De Device Builder bewaart het huidige bestand in zijn geschiedenis. Het apparaat draait op zijn huidige firmware tot je de nieuwe installeert.",
+      "esphome_version.restore.device.body": "Hiermee wordt het apparaatbestand hersteld vanuit de gekozen versie. De Device Builder bewaart het huidige bestand in zijn geschiedenis. Het apparaat draait op zijn huidige firmware tot je de nieuwe installeert.",
+      "esphome_version.restore.device.title": "ESPHome-apparaatbestand '{file}' van {device} herstellen naar versie {version} (entiteiten: {count})",
+      "esphome_version.restore.title": "ESPHome-apparaatbestand '{file}' herstellen naar versie {version}",
+      "esphome_secret.replace.body": "Typ de nieuwe waarde hieronder. Goedkeuren stuurt die naar de Device Builder, die de huidige waarde in de secrets.yaml van ESPHome vervangt. De huidige waarde kan niet worden hersteld."
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",
@@ -3630,7 +3668,8 @@
       "viewConversation": "Toon in Logboekdetails het gesprek waar dit verzoek bij hoort.",
       "pictureLink": "Open de afbeelding {name} in een nieuw tabblad.",
       "pictureFolderLink": "Open de map {folder} in het Media-paneel van Home Assistant.",
-      "guideResize": "Sleep om het formaat van de Gids te wijzigen."
+      "guideResize": "Sleep om het formaat van de Gids te wijzigen.",
+      "approvalSecretValue": "Typ de waarde die dit verzoek nodig heeft. Goedkeuren verstuurt die één keer, en Phoenix MCP slaat die niet op en toont die niet."
     },
     "guide": {
       "title": "Gids",

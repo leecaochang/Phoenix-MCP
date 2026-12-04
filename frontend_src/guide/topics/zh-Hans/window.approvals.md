@@ -23,7 +23,9 @@
 
 一步批准多个待处理请求。在工具栏上用 **{{label:approvals.selectMultiple}}** 显示复选框，选中请求，然后选择 **{{label:approvals.approveSelectedLabel}}**。列出至少两个你可以批准的请求时，**{{label:approvals.selectMultiple}}** 才可用。
 
-Phoenix 会从最新开始逐个批准，并在第一个未成功的请求处停止。其余请求保持待处理并保持勾选。一批最多包含 50 个请求，因此全选只会勾选前 50 个。已过期的请求无法勾选。**{{label:approvals.cancelSelection}}** 会退出而不批准。
+Phoenix 会从最新开始逐个批准，并在第一个未成功的请求处停止。其余请求保持待处理并保持勾选。一批最多包含 50 个请求，因此全选只会勾选前 50 个。**{{label:approvals.cancelSelection}}** 会退出而不批准。
+
+已过期的请求和需要你输入值的请求无法勾选。请在 [{{label:workspace.review}}](guide:window.review#approve) 中批准后者。
 
 仅对你已经非常了解的请求使用它。每个请求仍会完全按照{{label:workspace.review}}显示的内容运行。
 

@@ -382,8 +382,11 @@ async def test_announcement_mirrors_agree_across_esphome_availability(integratio
     else:
         assert not (builder_tools & announced)
         assert builder_tools <= set(gate_map["unavailable"])
+        reason_of = {tool: group["reason"] for group in gate_map["unavailable_reasons"] for tool in group["tools"]}
         for name in builder_tools:
-            assert "Device Builder" in gate_map["unavailable_reasons"][name]
+            assert "Device Builder" in reason_of[name]
+        # Tool names are values only, so no key can read like a credential and be masked.
+        assert all(set(group) == {"reason", "tools"} for group in gate_map["unavailable_reasons"])
 
     if integration or builder:
         assert esphome_tools <= announced

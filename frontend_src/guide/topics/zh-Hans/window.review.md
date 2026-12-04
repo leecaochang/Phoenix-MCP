@@ -13,6 +13,10 @@
 
 立即运行请求，不再询问。Phoenix 会先检查它是否仍被允许：密钥以及请求背后的登录必须仍然有效，其能力不能设为{{label:caps.modeDeny}}，紧急停止开关必须关闭。否则请求会在不运行的情况下关闭。
 
+有些请求需要一个智能体永远看不到的值，例如密码。在框中输入它，然后选择 **{{label:approvals.approve}}**。Phoenix 不会保留这个值，因此新的请求会再次要求输入。
+
+这类请求只能在此窗口中逐个批准。它们不能加入批量操作，也不能从 [{{label:agentchat.title}}](guide:window.agentChat#approvals) 批准。
+
 如果操作失败，请求会以失败结束，并且不会再提供。如果你仍然想要该更改，请让智能体重试。
 
 对设备的操作无法撤销。要撤销大多数配置更改，请从[{{label:shell.tabChanges}}](guide:topic.configurationHistory#restore)还原早期版本。

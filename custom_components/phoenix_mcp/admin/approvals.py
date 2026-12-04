@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hmac
 import json
 import logging
@@ -14,6 +14,10 @@ from homeassistant.components.http.const import KEY_HASS_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
 
+from ..approval_secret import (
+    SECRET_VALUE_CONTROL, SECRET_VALUE_FIELD, SECRET_VALUE_MISSING, SECRET_VALUE_TOO_LONG, needs_secret_value,
+    secret_value_error, supplied_secret_value,
+)
 from ..approvals import (
     REASON_ACCESS_KEY_INACTIVE, REASON_ACCESS_KEY_ROTATED, REASON_ADMIN_CANCELLED,
     REASON_CAPABILITY_DENIED, REASON_EXECUTION_INTERRUPTED, REASON_HEALTH_DISABLED, REASON_HEALTH_GRANT_ENDING,
@@ -150,7 +154,13 @@ class PhoenixAdminApprovalApproveView(PhoenixView):
 
     @require_admin
     async def post(self, request: web.Request, approval_id: str) -> web.Response:
-        return await _approve_approval(self.hass, request, approval_id)
+        rid = request["phoenix_mcp_rid"]
+        body = await _read_body(request, rid)
+        if isinstance(body, web.Response):
+            return body
+        # Only a request that asks for a value takes one; it reaches the executor and nothing else.
+        secret_value = body.get(SECRET_VALUE_FIELD) if isinstance(body, dict) else None
+        return await _approve_approval(self.hass, request, approval_id, secret_value=secret_value)
 
 
 class PhoenixAdminApprovalBatchApproveView(PhoenixView):
@@ -383,6 +393,8 @@ class _ApprovalAttempt:
     settings: GlobalSettings
     recovery_request: bool
     resolved: bool = False
+    # The value the approver typed for a request that asks for one; never stored or shown.
+    secret_value: str | None = field(default=None, repr=False)
 
     def record_admin_lifecycle(
         self,
@@ -631,9 +643,10 @@ async def _dispatch_approved_action(
             elif record.household_request:
                 tool_result, outcome, _resource = await _execute_for_household(record, access_key, hass, data)
             else:
-                tool_result, outcome, _resource = await async_execute_approved_tool(
-                    record.tool_name, record.args, access_key, hass, data,
-                )
+                with supplied_secret_value(attempt.secret_value):
+                    tool_result, outcome, _resource = await async_execute_approved_tool(
+                        record.tool_name, record.args, access_key, hass, data,
+                    )
     finally:
         policy_version.reset(policy_ctx)
         request_authority.reset(authority_ctx)
@@ -829,7 +842,23 @@ async def _run_claimed_approval(attempt: _ApprovalAttempt, access_key: AccessKey
             data.health.after_fix(attempt.record)
 
 
-async def _approve_approval(hass: HomeAssistant, request: web.Request, approval_id: str) -> web.Response:
+def _secret_value_refusal(value: object, rid: str) -> web.Response | None:
+    """The 400 for a value the approver supplied that cannot be used; it never echoes the value."""
+    problem = secret_value_error(value)
+    if problem == SECRET_VALUE_MISSING:
+        return _err("invalid_request", "Enter the value this request asks for, then approve it.", 400, rid,
+                    key="approvalSecretValueMissing")
+    if problem == SECRET_VALUE_TOO_LONG:
+        return _err("invalid_request", "The value is too long.", 400, rid, key="approvalSecretValueTooLong")
+    if problem == SECRET_VALUE_CONTROL:
+        return _err("invalid_request", "The value cannot contain line breaks or other control characters.", 400, rid,
+                    key="approvalSecretValueControl")
+    return None
+
+
+async def _approve_approval(
+    hass: HomeAssistant, request: web.Request, approval_id: str, *, secret_value: str | None = None,
+) -> web.Response:
     """Claim, execute and finalize one pending approval.
 
     Validation and the durable execution marker run under ``store.async_lock``; the executor
@@ -857,6 +886,13 @@ async def _approve_approval(hass: HomeAssistant, request: web.Request, approval_
         refusal = _refuse_unclaimable_record(attempt)
         if refusal is not None:
             return refusal
+        # Checked before the claim, so a missing or unusable value leaves the request pending.
+        if needs_secret_value(record.diff):
+            if (refusal := _secret_value_refusal(secret_value, rid)) is not None:
+                return refusal
+            attempt.secret_value = secret_value
+        elif secret_value is not None:
+            return _err("invalid_request", "This request takes no value.", 400, rid, key="approvalTakesNoSecretValue")
 
         if record.expires_at <= utcnow():
             closed_record = await async_update_approval_status(

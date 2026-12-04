@@ -12,7 +12,7 @@ import { ApprovalChange } from "../components/ApprovalChange";
 import { ErrorMsg, Loading, ResultCount, StatusRegion } from "../components/common";
 import { YamlView, toYaml } from "../components/YamlView";
 import { hasMessage, localeNumber, t, tn, type Params } from "../i18n";
-import { APPROVALS_PAGE, APPROVALS_SCOPES, MAX_BATCH_APPROVALS, isOverdue, useApprovals, type ApprovalsScope, type ApprovalsState } from "../shell/approvals";
+import { APPROVALS_PAGE, APPROVALS_SCOPES, MAX_BATCH_APPROVALS, isOverdue, needsSecretValue, useApprovals, type ApprovalsScope, type ApprovalsState } from "../shell/approvals";
 import { useToolbarTools, type Tool, type ToolGroup } from "../shell/tools";
 import { useWorkspaceReset } from "../shell/windowTools";
 import { ActionButton } from "../ui/ActionButton";
@@ -376,6 +376,11 @@ export function ReviewWindow() {
   const r = a?.current;
   const now = useNow(r?.status === "pending");
   const [leftOut, toggle] = usePlanPicks(r?.plan_id);
+  // The value a request asks for lives only in this field until Approve sends it, and is
+  // cleared when another request is shown or this one is decided.
+  const [secretValue, setSecretValue] = useState("");
+  const secretId = useId();
+  useEffect(() => { setSecretValue(""); }, [r?.id, r?.status]);
   const split = useSplit({ id: REVIEW_SPLIT_ID, label: t("approvals.planSplitLabel"), help: "help.planSplit" });
   // Deciding removes Approve and Reject, with focus on one of them: focus goes to the request's
   // title, from where the outcome below is the next thing read.
@@ -405,9 +410,24 @@ export function ReviewWindow() {
   // A waiting request of a Health plan shares Review with the plan.
   const plan = pending && a.planOf(r).length > 1;
   // While rejecting, the reason and its Cancel and Confirm Rejection take the place of Approve and Reject.
+  const asksValue = needsSecretValue(r);
+  const approve = () => { if (!asksValue || secretValue) void a.approve(asksValue ? secretValue : undefined); };
   const actions = pending && (a.rejecting ? <ReasonRow a={a} locked={locked} decisions={decisions} onCancel={() => { refocusReject.current = true; }} /> : (
     <div ref={decisions} className="phx-review-actions" role="group" aria-label={t("workspace.review")}>
-      {!overdue && <ActionButton icon="check" label={t("approvals.approve")} help="help.approve" guide="window.review#approve" busy={locked || a.rejecting} onClick={() => { void a.approve(); }} className="btn btn-sm phx-decision-approve" />}
+      {!overdue && asksValue && (
+        <input id={secretId} type="password" className="approval-reason-input phx-review-secret" autoComplete="off" spellCheck={false}
+          data-help="help.approvalSecretValue" data-guide="window.review#approve" value={secretValue}
+          aria-label={t("approvals.secretValueLabel", { name: r.diff.approver_input?.name ?? "" })}
+          placeholder={t("approvals.secretValueLabel", { name: r.diff.approver_input?.name ?? "" })}
+          readOnly={locked} aria-disabled={locked || undefined}
+          onChange={(e) => setSecretValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (isImeKey(e)) return;
+            if (e.key === "Enter") { e.preventDefault(); if (!locked) approve(); }
+          }} />
+      )}
+      {!overdue && <ActionButton icon="check" label={t("approvals.approve")} help="help.approve" guide="window.review#approve" busy={locked || a.rejecting}
+        disabled={asksValue && !secretValue} onClick={approve} className="btn btn-sm phx-decision-approve" />}
       <ActionButton icon="reject" label={t("approvals.reject")} help="help.reject" guide="window.review#reject" busy={locked} pressed={a.rejecting} onClick={() => a.setRejecting(!a.rejecting)} className="btn btn-sm phx-decision-reject" />
     </div>
   ));

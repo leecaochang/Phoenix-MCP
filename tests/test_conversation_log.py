@@ -1241,8 +1241,9 @@ async def test_access_key_name_survives_dispatch_recording_and_reload(hass, conv
     entry = only(data.conversations)
     assert entry["metadata"]["access_key_name"] == access_key.name
     assert entry["metadata"]["access_key_id"] == access_key.id
-    recorded = json.loads(entry["events"][1]["payload"]["result"]["content"][0]["text"])
-    assert recorded["access_key_name"] == access_key.name
+    # The log may shorten a long summary; the name leads the body, so it survives the shortening.
+    recorded = entry["events"][1]["payload"]["result"]["content"][0]["text"]
+    assert recorded.startswith(json.dumps({"access_key_name": access_key.name})[:-1])
     # Re-sanitization on startup must retain the canonical identity too.
     saved = SimpleNamespace(async_load=AsyncMock(return_value={"entries": [entry]}))
     log = history.ConversationLog(saved)

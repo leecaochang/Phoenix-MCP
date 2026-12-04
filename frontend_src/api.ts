@@ -505,8 +505,10 @@ export const api = {
   putHealthExclusions: (body: HealthExclusions) => req<HealthExclusions>("PUT", "/health/exclusions", body),
 
   getApproval: (id: string) => req<ApprovalRecord>("GET", `/approvals/${encodeURIComponent(id)}`),
-  approveApproval: (id: string) =>
-    req<ApprovalRecord>("POST", `/approvals/${encodeURIComponent(id)}/approve`, {}),
+  // The typed value is sent only with the one approval that asks for it, and kept nowhere here.
+  approveApproval: (id: string, secretValue?: string) =>
+    req<ApprovalRecord>("POST", `/approvals/${encodeURIComponent(id)}/approve`,
+      secretValue === undefined ? {} : { secret_value: secretValue }),
   rejectApproval: (id: string, body: { reason?: string } = {}) =>
     req<ApprovalRecord>("POST", `/approvals/${encodeURIComponent(id)}/reject`, body),
   // Approves several pending approvals in one admin action. The server walks them
