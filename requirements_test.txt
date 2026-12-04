@@ -82,7 +82,7 @@ Babel==2.18.0
 maxminddb==3.3.0
 
 # Subprocess instrumentation uses coverage.py's supported patch mechanism.
-coverage==7.17.5
+coverage==7.18.0
 # Coverage in pytest; the test package does not pull it in.
 pytest-cov==7.1.0
 # The per-test timeout in pyproject.toml; the test package does not pull it in.
