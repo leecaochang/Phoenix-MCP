@@ -472,10 +472,12 @@ async def test_image_models_are_listed_from_each_providers_own_list():
     pages = ({"models": [{"name": "models/gemini-3-flash", "supportedGenerationMethods": ["generateContent"]},
                          {"name": "models/gemini-3.1-flash-image", "supportedGenerationMethods": ["generateContent"]}],
               "nextPageToken": "p2"},
-             {"models": [{"name": "models/imagen-4", "supportedGenerationMethods": ["predict"]}]})
+             {"models": [{"name": "models/imagen-4", "supportedGenerationMethods": ["predict"]},
+                         {"name": "models/gemini-nano-banana-2.1", "supportedGenerationMethods": ["generateContent"]}]})
     session = _Session((200, pages[0]), (200, pages[1]))
     cfg = _cfg("gemini", "https://generativelanguage.googleapis.com/v1beta/openai")
-    assert await async_list_image_models(session, cfg) == ["gemini-3.1-flash-image"]
+    # Google's family name "nano-banana" has no "image" in it, and the name filter would drop it.
+    assert await async_list_image_models(session, cfg) == ["gemini-3.1-flash-image", "gemini-nano-banana-2.1"]
     assert session.calls[1]["url"].endswith("pageToken=p2")
 
 

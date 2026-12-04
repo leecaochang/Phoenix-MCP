@@ -229,7 +229,8 @@ async def async_list_image_models(session: ClientSession, cfg: ProviderConfig) -
                 for row in (reply.get("models") if isinstance(reply, dict) else None) or []:
                     name = row.get("name") if isinstance(row, dict) else None
                     methods = row.get("supportedGenerationMethods") if isinstance(row, dict) else None
-                    if (isinstance(name, str) and "image" in name.lower()
+                    # Google's newest image models carry the family name, not "image", in the id.
+                    if (isinstance(name, str) and re.search(r"image|nano-banana", name, re.I)
                             and isinstance(methods, list) and "generateContent" in methods):
                         models.append(name.removeprefix("models/"))
                 following = reply.get("nextPageToken") if isinstance(reply, dict) else None
