@@ -16,14 +16,13 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
-    # These three are pinned to the versions Home Assistant's own manifests require.
+    # These four are pinned to the versions Home Assistant's own manifests require,
+    # so no update is proposed until Home Assistant itself moves.
     ignore:
+      - dependency-name: Babel
       - dependency-name: PyTurboJPEG
-        update-types: ["version-update:semver-major"]
       - dependency-name: pymicro-vad
-        update-types: ["version-update:semver-major"]
       - dependency-name: pyspeex-noise
-        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
