@@ -150,7 +150,11 @@
         "label": "Recursos del panel de control",
         "description": "Gestiona los archivos JavaScript y CSS que carga cada panel de control, solo desde rutas locales. Cada cambio necesita aprobación."
       },
-      "allowUnavailable": "Esta capacidad siempre necesita aprobación."
+      "allowUnavailable": "Esta capacidad siempre necesita aprobación.",
+      "cap_file_write": {
+        "label": "Escribir archivos",
+        "description": "Crea y reemplaza archivos en www/, themes/ y custom_templates/. Los archivos de www/ se abren sin iniciar sesión."
+      }
     },
     "inject": {
       "profileSet": "Perfil MESA establecido para {key} - clic para editar",
@@ -1111,7 +1115,10 @@
       "zwave_remove_failed.device": "Eliminar el dispositivo Z-Wave fallido {label} de la red",
       "zwave_routes": "Reconstruir las rutas de un dispositivo Z-Wave",
       "zwave_routes.device": "Reconstruir las rutas del dispositivo Z-Wave {label}",
-      "integration.subentry.rename": "Renombrar {subject} de la integración {label}"
+      "integration.subentry.rename": "Renombrar {subject} de la integración {label}",
+      "file.create": "Crear el archivo '{path}'",
+      "file.write": "Reemplazar el archivo '{path}'",
+      "restore.file": "Restaurar el archivo '{label}'"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2638,7 +2645,13 @@
       "zwave_routes.title": "Reconstruir las rutas de un dispositivo Z-Wave",
       "zwave_routes.device.title": "Reconstruir las rutas del dispositivo Z-Wave {label}",
       "integration.subentry.rename.title": "Renombrar {subject} de la integración {label}",
-      "integration.subentry.rename.body": "Se cambiará la integración {label} en Home Assistant."
+      "integration.subentry.rename.body": "Se cambiará la integración {label} en Home Assistant.",
+      "file.create.title": "Crear el archivo '{path}'",
+      "file.create.body": "Esto creará el archivo que se muestra abajo. Cualquiera que pueda acceder a Home Assistant puede abrir un archivo de www/.",
+      "file.write.title": "Reemplazar el archivo '{path}'",
+      "file.write.body": "Esto reemplazará el archivo que se muestra abajo. Cualquiera que pueda acceder a Home Assistant puede abrir un archivo de www/.",
+      "restore.file.title": "Restaurar el archivo '{label}'",
+      "restore.file.body": "Esto restaurará el archivo del cambio seleccionado. Compáralo con el archivo actual abajo."
     },
     "common": {
       "after": "Después",

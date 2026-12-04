@@ -327,7 +327,11 @@
         "label": "대시보드 리소스",
         "description": "모든 대시보드가 불러오는 JavaScript 및 CSS 파일을 로컬 경로에 한해 관리합니다. 변경할 때마다 승인이 필요합니다."
       },
-      "allowUnavailable": "이 기능은 항상 승인이 필요합니다."
+      "allowUnavailable": "이 기능은 항상 승인이 필요합니다.",
+      "cap_file_write": {
+        "label": "파일 쓰기",
+        "description": "www/, themes/, custom_templates/ 아래의 파일을 만들고 바꿉니다. www/ 아래의 파일은 로그인 없이 열립니다."
+      }
     },
     "audit": {
       "accessPassThrough": "패스스루",
@@ -911,7 +915,10 @@
       "zwave_remove_failed.device": "네트워크에서 고장 난 Z-Wave 기기 {label} 제거",
       "zwave_routes": "Z-Wave 기기의 경로 재구축",
       "zwave_routes.device": "Z-Wave 기기 {label}의 경로 재구축",
-      "integration.subentry.rename": "통합 구성 요소 {label}의 {subject} 이름 변경"
+      "integration.subentry.rename": "통합 구성 요소 {label}의 {subject} 이름 변경",
+      "file.create": "'{path}' 파일 만들기",
+      "file.write": "'{path}' 파일 바꾸기",
+      "restore.file": "'{label}' 파일 복원"
     },
     "adminError": {
       "activeAccessKeyRequired": "선택한 액세스 키는 철회되었거나 만료되었습니다. 다른 액세스 키를 선택하십시오.",
@@ -2243,7 +2250,13 @@
       "zwave_routes.device.title": "Z-Wave 기기 {label}의 경로 재구축",
       "zwave_routes.title": "Z-Wave 기기의 경로 재구축",
       "integration.subentry.rename.title": "통합 구성 요소 {label}의 {subject} 이름 변경",
-      "integration.subentry.rename.body": "Home Assistant에서 {label} 통합 구성 요소를 변경합니다."
+      "integration.subentry.rename.body": "Home Assistant에서 {label} 통합 구성 요소를 변경합니다.",
+      "file.create.title": "'{path}' 파일 만들기",
+      "file.create.body": "아래에 표시된 파일을 만듭니다. Home Assistant에 접근할 수 있는 누구나 www/ 아래의 파일을 열 수 있습니다.",
+      "file.write.title": "'{path}' 파일 바꾸기",
+      "file.write.body": "아래에 표시된 파일을 바꿉니다. Home Assistant에 접근할 수 있는 누구나 www/ 아래의 파일을 열 수 있습니다.",
+      "restore.file.title": "'{label}' 파일 복원",
+      "restore.file.body": "선택한 변경 사항의 파일로 되돌립니다. 아래의 현재 파일과 비교하세요."
     },
     "approvals": {
       "approve": "승인",

@@ -595,7 +595,11 @@
         "label": "Zasoby paneli",
         "description": "Zarządzaj plikami JavaScript i CSS ładowanymi przez każdy panel, tylko ze ścieżek lokalnych. Każda zmiana wymaga zatwierdzenia."
       },
-      "allowUnavailable": "Ta możliwość zawsze wymaga zatwierdzenia."
+      "allowUnavailable": "Ta możliwość zawsze wymaga zatwierdzenia.",
+      "cap_file_write": {
+        "label": "Zapisywanie plików",
+        "description": "Tworzenie i zastępowanie plików w www/, themes/ i custom_templates/. Pliki w www/ otwierają się bez logowania."
+      }
     },
     "perms": {
       "addHint": "Dodaj podpowiedź",
@@ -802,7 +806,10 @@
       "zwave_remove_failed.device": "Usuń uszkodzone urządzenie Z-Wave {label} z sieci",
       "zwave_routes": "Odbuduj trasy urządzenia Z-Wave",
       "zwave_routes.device": "Odbuduj trasy urządzenia Z-Wave {label}",
-      "integration.subentry.rename": "Zmień nazwę {subject} integracji {label}"
+      "integration.subentry.rename": "Zmień nazwę {subject} integracji {label}",
+      "file.create": "Utwórz plik „{path}”",
+      "file.write": "Zastąp plik „{path}”",
+      "restore.file": "Przywróć plik „{label}”"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -2889,7 +2896,13 @@
       "zwave_routes.device.title": "Odbuduj trasy urządzenia Z-Wave {label}",
       "zwave_routes.title": "Odbuduj trasy urządzenia Z-Wave",
       "integration.subentry.rename.title": "Zmień nazwę {subject} integracji {label}",
-      "integration.subentry.rename.body": "Spowoduje to zmianę integracji {label} w Home Assistant."
+      "integration.subentry.rename.body": "Spowoduje to zmianę integracji {label} w Home Assistant.",
+      "file.create.title": "Utwórz plik „{path}”",
+      "file.create.body": "Zostanie utworzony plik pokazany poniżej. Każdy, kto ma dostęp do Home Assistant, może otworzyć plik w www/.",
+      "file.write.title": "Zastąp plik „{path}”",
+      "file.write.body": "Zostanie zastąpiony plik pokazany poniżej. Każdy, kto ma dostęp do Home Assistant, może otworzyć plik w www/.",
+      "restore.file.title": "Przywróć plik „{label}”",
+      "restore.file.body": "Zostanie przywrócony plik z wybranej zmiany. Porównaj go z bieżącym plikiem poniżej."
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",

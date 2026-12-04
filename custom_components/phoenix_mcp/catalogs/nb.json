@@ -996,7 +996,13 @@
       "zwave_routes.device.title": "Gjenoppbygg rutene til Z-Wave-enheten {label}",
       "zwave_routes.title": "Gjenoppbygg rutene til en Z-Wave-enhet",
       "integration.subentry.rename.title": "Gi {subject} i integrasjonen {label} nytt navn",
-      "integration.subentry.rename.body": "Dette endrer integrasjonen {label} i Home Assistant."
+      "integration.subentry.rename.body": "Dette endrer integrasjonen {label} i Home Assistant.",
+      "file.create.title": "Opprett filen '{path}'",
+      "file.create.body": "Dette oppretter filen som vises nedenfor. En fil under www/ kan åpnes av alle som kan nå Home Assistant.",
+      "file.write.title": "Erstatt filen '{path}'",
+      "file.write.body": "Dette erstatter filen som vises nedenfor. En fil under www/ kan åpnes av alle som kan nå Home Assistant.",
+      "restore.file.title": "Gjenopprett filen '{label}'",
+      "restore.file.body": "Dette setter tilbake filen fra den valgte endringen. Sammenlign den med den nåværende filen nedenfor."
     },
     "approvals": {
       "approve": "Godkjenn",
@@ -1401,7 +1407,11 @@
         "label": "Dashbordressurser",
         "description": "Administrer JavaScript- og CSS-filene hvert dashbord laster inn, bare fra lokale stier. Hver endring krever godkjenning."
       },
-      "allowUnavailable": "Denne kapabiliteten krever alltid godkjenning."
+      "allowUnavailable": "Denne kapabiliteten krever alltid godkjenning.",
+      "cap_file_write": {
+        "label": "Skriv filer",
+        "description": "Opprett og erstatt filer under www/, themes/ og custom_templates/. Filer under www/ åpnes uten pålogging."
+      }
     },
     "changes": {
       "actionCreate": "Opprett",
@@ -1893,7 +1903,10 @@
       "zwave_remove_failed.device": "Fjern Z-Wave-enheten {label}, som har sviktet, fra nettverket",
       "zwave_routes": "Gjenoppbygg rutene til en Z-Wave-enhet",
       "zwave_routes.device": "Gjenoppbygg rutene til Z-Wave-enheten {label}",
-      "integration.subentry.rename": "Gi {subject} i integrasjonen {label} nytt navn"
+      "integration.subentry.rename": "Gi {subject} i integrasjonen {label} nytt navn",
+      "file.create": "Opprett filen '{path}'",
+      "file.write": "Erstatt filen '{path}'",
+      "restore.file": "Gjenopprett filen '{label}'"
     },
     "inject": {
       "mesaProfile": "MESA-profil",

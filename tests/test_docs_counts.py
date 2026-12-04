@@ -21,6 +21,7 @@ import re
 
 import pytest
 
+from custom_components.phoenix_mcp.edition import EDITION
 from custom_components.phoenix_mcp.const import CAPABILITY_NAMES
 from custom_components.phoenix_mcp.provider_constants import (
     AGENT_CHAT_MAX_TOOLS_PER_REQUEST, AGENT_CHAT_PROVIDERS,
@@ -119,7 +120,8 @@ def _stale_counts(text: str, name: str = "fixture") -> list[str]:
     counts = tool_catalog_counts()
     allowed = {
         # The catalog total, or the per-request limit some providers impose.
-        "tool": {counts["total"], AGENT_CHAT_MAX_TOOLS_PER_REQUEST},
+        # The Guide and READMEs count the core catalog; an edition's tools are counted where it is described.
+        "tool": {counts["total"] - len(EDITION.tool_defs), AGENT_CHAT_MAX_TOOLS_PER_REQUEST},
         "capabilit": {len(CAPABILITY_NAMES)},
         "persona": {len(PERSONA_DEFINITIONS)},
         "switches": {len(CAPABILITY_NAMES)},
@@ -156,7 +158,7 @@ def _stale_counts(text: str, name: str = "fixture") -> list[str]:
                     if "native" in claim or re.search(r"native\s+$", prefix):
                         expected = {counts["native"]}
                     elif re.search(r"\b(additional|more|phoenix)\b", claim) or re.search(r"(?:additional|phoenix)\s+$", prefix):
-                        expected = {counts["additional"]}
+                        expected = {counts["additional"] - len(EDITION.tool_defs)}
                 if value not in expected:
                     stale.append(
                         f"{name}:{lineno} says {match.group(0)!r};"
@@ -169,7 +171,7 @@ def _stale_counts(text: str, name: str = "fixture") -> list[str]:
                 value = int(raw)
             # No noun to key on; the only count prose elides is the additional
             # tools total, so any other value is stale.
-            every = {counts["additional"]}
+            every = {counts["additional"] - len(EDITION.tool_defs)}
             if value not in every:
                 stale.append(
                     f"{name}:{lineno} says {match.group(0)!r} with the noun left"
@@ -212,9 +214,11 @@ def test_count_guard_rejects_role_confusion_and_markup(claim: str) -> None:
 
 def test_count_guard_accepts_current_roles_and_ignores_attributes() -> None:
     counts = tool_catalog_counts()
+    # Prose counts the core catalog, so an edition's tools come off the total and the additional count.
+    core_total, core_additional = counts["total"] - len(EDITION.tool_defs), counts["additional"] - len(EDITION.tool_defs)
     assert _stale_counts(
-        f'<p>Catalog of <strong>{counts["total"]}</strong> tools.</p>'
-        f'<p>{counts["native"]} native tools plus {counts["additional"]} more.</p>'
+        f'<p>Catalog of <strong>{core_total}</strong> tools.</p>'
+        f'<p>{counts["native"]} native tools plus {core_additional} more.</p>'
         '<div title="900 tools"><script>const caption = "800 tools";</script></div>'
     ) == []
 

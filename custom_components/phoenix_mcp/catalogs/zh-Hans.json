@@ -208,7 +208,11 @@
         "label": "仪表盘资源",
         "description": "管理每个仪表盘都会加载的 JavaScript 和 CSS 文件，仅限本地路径。每次更改都需要审批。"
       },
-      "allowUnavailable": "此能力始终需要审批。"
+      "allowUnavailable": "此能力始终需要审批。",
+      "cap_file_write": {
+        "label": "写入文件",
+        "description": "创建和替换 www/、themes/ 和 custom_templates/ 下的文件。www/ 下的文件无需登录即可打开。"
+      }
     },
     "personas": {
       "automation_builder": {
@@ -1270,7 +1274,10 @@
       "zwave_remove_failed.device": "将故障 Z-Wave 设备 {label} 从网络中移除",
       "zwave_routes": "重建 Z-Wave 设备的路由",
       "zwave_routes.device": "重建 Z-Wave 设备 {label} 的路由",
-      "integration.subentry.rename": "重命名集成 {label} 的 {subject}"
+      "integration.subentry.rename": "重命名集成 {label} 的 {subject}",
+      "file.create": "创建文件“{path}”",
+      "file.write": "替换文件“{path}”",
+      "restore.file": "恢复文件“{label}”"
     },
     "approvals": {
       "approve": "批准",
@@ -2744,7 +2751,13 @@
       "zwave_routes.device.title": "重建 Z-Wave 设备 {label} 的路由",
       "zwave_routes.title": "重建 Z-Wave 设备的路由",
       "integration.subentry.rename.title": "重命名集成 {label} 的 {subject}",
-      "integration.subentry.rename.body": "这将更改 Home Assistant 中的 {label} 集成。"
+      "integration.subentry.rename.body": "这将更改 Home Assistant 中的 {label} 集成。",
+      "file.create.title": "创建文件“{path}”",
+      "file.create.body": "这将创建下面显示的文件。任何能访问 Home Assistant 的人都可以打开 www/ 下的文件。",
+      "file.write.title": "替换文件“{path}”",
+      "file.write.body": "这将替换下面显示的文件。任何能访问 Home Assistant 的人都可以打开 www/ 下的文件。",
+      "restore.file.title": "恢复文件“{label}”",
+      "restore.file.body": "这将恢复所选更改中的文件。请与下面的当前文件进行比较。"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -4833,7 +4846,8 @@
       "set_thread_preferred_network": "选择新的 Matter 设备加入哪个已保存的 Thread 网络。",
       "enable_zigbee_availability": "开启 Zigbee2MQTT 的离线报告并重启它。",
       "rebuild_zwave_routes": "重建单个 Z-Wave 设备的路由，用于链路较弱或出现故障的设备。",
-      "remove_zwave_failed_node": "从网络中移除已彻底断线的 Z-Wave 设备。"
+      "remove_zwave_failed_node": "从网络中移除已彻底断线的 Z-Wave 设备。",
+      "write_file": "在 `www/`、`themes/` 或 `custom_templates/` 中创建或替换文本文件。"
     },
     "description": {
       "get_history": "按页读取实体记录的历史，最早的在前。把 `order` 设为 `newest_first` 时，从最近的变化开始，例如用来了解某件事最后一次发生在什么时候。结果会说明后面是否还有更多页。\n\n`mode` 决定返回什么：\n\n- `state_changes`（默认）：每次状态变化，以表格给出，时间使用你家的时区。指定实体列表时，每个实体各返回一页。\n- `significant_states`：Home Assistant 认为重要的完整状态记录，已移除敏感属性。最多覆盖 7 天。\n- `summary`：每个状态持续了多久、开始了多少次，而不是逐行记录。指定 `attribute` 时，它改为统计该属性的值，例如温控器加热了多长时间。\n\n一个摘要可以涵盖许多实体，在 `select` 中指定，过滤条件与 `search_entities` 相同。使用 `in_state` 时，只列出曾处于该状态的实体，例如今天变为不可用的传感器。使用 `not_in_state` 时，只列出从未处于该状态的实体，例如本周从未开启的运动传感器。\n\n只有结果表明摘要已完整时，其总计才是最终值。地点的状态是人数，因此人数大于 0 时地点就算有人。`state_changes` 还会列出 Home Assistant 每次重启时记录的行，即使状态没有变化。摘要可以显示某个实体是否真的进入了某个状态。",
@@ -4959,6 +4973,7 @@
       "atLeastOne": "至少需要以下之一：",
       "exactlyOne": "恰好需要以下之一：",
       "exactText": "智能体收到的原文"
-    }
+    },
+    "needsPro": "仅限 Phoenix MCP Pro"
   }
 }

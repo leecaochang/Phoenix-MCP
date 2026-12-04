@@ -28,6 +28,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from tests.runtime_fixtures import mesa_off_store, with_expected_hash
 
+from custom_components.phoenix_mcp.edition import EDITION
 from custom_components.phoenix_mcp.const import MAX_DIFF_INLINE_BYTES, MAX_REQUEST_BODY_BYTES, VERSION_STORAGE_VERSION
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool as _mcp_call_tool
@@ -513,11 +514,12 @@ class TestConfigurationFileVersionsAreHistoryOnly:
         await versions.async_load()
         return versions, versions.get(stored.id)
 
-    @pytest.mark.parametrize(("resource_type", "resource_id", "rel"), [
+    # A type the active edition restores is tested with that edition.
+    @pytest.mark.parametrize(("resource_type", "resource_id", "rel"), [row for row in [
         ("yaml_config", "configuration.yaml", "configuration.yaml"),
         ("file", "www/history.js", "www/history.js"),
         ("esphome_yaml", "kitchen.yaml", "esphome/kitchen.yaml"),
-    ])
+    ] if row[0] not in EDITION.versioned_resource_types])
     @pytest.mark.parametrize("side", ["before", "after"])
     async def test_restore_is_refused_and_the_file_is_untouched(self, hass, resource_type, resource_id, rel, side):
         path = Path(hass.config.config_dir) / rel

@@ -1,5 +1,5 @@
 ---
-{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["tools", "permission", "approval", "deny", "allow", "confirm"], "sectionKeywords": { "modes": ["approval", "queue"], "physical-control": ["lock", "alarm", "cover", "valve", "garage door"], "restart": ["reboot"], "backup": ["snapshot"], "camera-read": ["image", "snapshot"], "filesystem": ["www", "themes", "files"], "lovelace-write": ["Lovelace", "dashboard"], "statistics-write": ["statistics", "meter", "Energy spike"], "dashboard-resources": ["custom cards", "JavaScript"], "yaml-edit": ["configuration.yaml", "reload"], "esphome-flash": ["firmware", "OTA"], "registry-write": ["rename entity", "entity ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["debug logging"] }, "covers": ["frontend_src/components/CapabilityMatrix.tsx", "custom_components/phoenix_mcp/const.py", "custom_components/phoenix_mcp/tool_defs.py"] }
+{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["tools", "permission", "approval", "deny", "allow", "confirm"], "sectionKeywords": { "file-write": ["write files", "www", "Pro"], "modes": ["approval", "queue"], "physical-control": ["lock", "alarm", "cover", "valve", "garage door"], "restart": ["reboot"], "backup": ["snapshot"], "camera-read": ["image", "snapshot"], "filesystem": ["www", "themes", "files"], "lovelace-write": ["Lovelace", "dashboard"], "statistics-write": ["statistics", "meter", "Energy spike"], "dashboard-resources": ["custom cards", "JavaScript"], "yaml-edit": ["configuration.yaml", "reload"], "esphome-flash": ["firmware", "OTA"], "registry-write": ["rename entity", "entity ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["debug logging"] }, "covers": ["frontend_src/components/CapabilityMatrix.tsx", "custom_components/phoenix_mcp/const.py", "custom_components/phoenix_mcp/tool_defs.py"] }
 ---
 Capabilities decide which tools the key can use. Each one is {{label:caps.modeDeny}}, {{label:caps.modeAllow}}, or {{label:caps.modeConfirm}}. A new key starts with every capability set to {{label:caps.modeDeny}}.
 
@@ -264,6 +264,12 @@ Installs firmware on ESPHome devices, through the ESPHome Device Builder. It als
 Reads Home Assistant's YAML configuration files and runs its reload actions. It also adds file and line numbers to configuration checks.
 
 {{tools:cap_yaml_edit}}
+
+### {{label:caps.cap_file_write.label}} {#file-write}
+
+Creates and replaces text files in the www, themes, and custom_templates folders. Only in Phoenix MCP Pro. Files in www open without signing in, so a script written there runs in any browser that loads it. No persona allows it, and pass-through doesn't either.
+
+{{tools:cap_file_write}}
 
 ## {{label:caps.tierIrreversible}} {#high-risk}
 

@@ -8,11 +8,14 @@ capabilities may not reuse a core name.
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from types import MappingProxyType
 
-from .const import CAPABILITY_NAMES, CAPABILITY_TIERS, CONFIRM_AVAILABLE_CAPS, CONFIRM_ONLY_CAPS
+from .const import (
+    CAPABILITY_NAMES, CAPABILITY_TIERS, CONFIRM_AVAILABLE_CAPS, CONFIRM_ONLY_CAPS, VERSIONED_RESOURCE_TYPES,
+)
 from .edition_active import EDITION_SPEC
-from .edition_types import EDITION_NAMES, EditionSpec
+from .edition_types import EDITION_NAMES, EditionSpec, RecoveryAdapter
 
 # Tiers where Confirm is meaningful; an edition capability always offers it.
 _EDITION_TIERS = frozenset({"config_write", "system", "irreversible"})
@@ -34,6 +37,10 @@ def _validated(spec: EditionSpec) -> EditionSpec:
         raise ValueError("edition tools may not use a reserved prefix")
     if len(set(names)) != len(names) or set(names) != set(spec.tool_annotations):
         raise ValueError("edition tool definitions and annotations disagree")
+    if spec.versioned_resource_types & VERSIONED_RESOURCE_TYPES:
+        raise ValueError("edition resource types reuse core ones")
+    if not set(spec.recovery_caps) <= seen:
+        raise ValueError("edition recovery capabilities must be the edition's own")
     return spec
 
 
@@ -48,3 +55,29 @@ ALL_CAPABILITY_TIERS = MappingProxyType(
 ALL_CONFIRM_AVAILABLE_CAPS: frozenset[str] = CONFIRM_AVAILABLE_CAPS | frozenset(EDITION_CAPABILITY_NAMES)
 ALL_CONFIRM_ONLY_CAPS: frozenset[str] = CONFIRM_ONLY_CAPS | frozenset(
     c.name for c in EDITION.capabilities if c.confirm_only)
+ALL_VERSIONED_RESOURCE_TYPES: frozenset[str] = VERSIONED_RESOURCE_TYPES | EDITION.versioned_resource_types
+
+# Filled by the edition's registration module, which imports the core and so cannot be read at import.
+# A recovery snapshot type maps to its adapter; a version resource type to its restorer, called as
+# (resource_id, target, access_key, hass, data) under the admin restore context.
+RECOVERY_ADAPTERS: dict[str, RecoveryAdapter] = {}
+VERSION_RESTORERS: dict[str, Callable[..., Awaitable[tuple]]] = {}
+
+# Recovery snapshot types the core refuses to write back; an edition may claim them, nothing else.
+_CLAIMABLE_SNAPSHOT_TYPES = frozenset({"authored_file", "yaml_file", "esphome_yaml_file"})
+
+
+def register_recovery_adapter(snapshot_type: str, adapter: RecoveryAdapter) -> None:
+    """Claim one recovery snapshot type the core leaves to an edition; each is claimed once."""
+    if snapshot_type not in _CLAIMABLE_SNAPSHOT_TYPES or snapshot_type in RECOVERY_ADAPTERS:
+        raise ValueError(f"recovery snapshot type {snapshot_type!r} cannot be claimed")
+    if not set(adapter.caps) <= set(EDITION.recovery_caps):
+        raise ValueError("a recovery adapter's capabilities must be declared in recovery_caps")
+    RECOVERY_ADAPTERS[snapshot_type] = adapter
+
+
+def register_version_restorer(resource_type: str, restorer: Callable[..., Awaitable[tuple]]) -> None:
+    """Restore one resource type the edition versions; each is registered once."""
+    if resource_type not in EDITION.versioned_resource_types or resource_type in VERSION_RESTORERS:
+        raise ValueError(f"version resource type {resource_type!r} cannot be restored by this edition")
+    VERSION_RESTORERS[resource_type] = restorer

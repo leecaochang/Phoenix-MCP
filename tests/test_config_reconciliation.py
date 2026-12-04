@@ -10,6 +10,7 @@ from homeassistant.components.http.const import KEY_HASS_USER
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
+from custom_components.phoenix_mcp.edition import RECOVERY_ADAPTERS
 from custom_components.phoenix_mcp.admin.approvals import _approve_approval, _resolve_approval
 from custom_components.phoenix_mcp.approvals import get_approval, async_update_approval_status
 from custom_components.phoenix_mcp.config_recovery import ConfigurationRecoveryError, runtime_identity
@@ -179,7 +180,9 @@ def stored_file_snapshot(snapshot_type: str, rel: str, content: str) -> dict:
     return {"snapshot_type": snapshot_type, "schema": 1, "resource_id": rel, "exists": True, "content": content}
 
 
-@pytest.mark.parametrize("family", ["blueprint_source", "authored_file", "yaml_file"])
+# A record type the active edition restores is tested with that edition.
+@pytest.mark.parametrize("family", [family for family in ("blueprint_source", "authored_file", "yaml_file")
+                                    if family not in RECOVERY_ADAPTERS])
 async def test_file_record_is_only_acknowledged_while_a_blueprint_is_restored(hass, runtime, family):
     """Configuration file text is never written back, even through administrator review.
 

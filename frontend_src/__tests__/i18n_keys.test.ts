@@ -2,6 +2,7 @@
 // This test is what replaces that: it reads every t()/tn()/tRich() call in the
 // source and checks the key against en.json.
 
+import { PRO_CAPABILITIES } from "../edition/pro_names";
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -130,6 +131,8 @@ describe("i18n keys", () => {
     const pluralBase = (k: string) => k.replace(/\.(zero|one|two|few|many|other)$/, "");
     const orphans = Object.keys(catalog)
       .filter((k) => !BACKEND_NAMED.some((p) => k.startsWith(p)))
+      // A Pro capability's text is in both builds; the Marketplace panel shows no row for it.
+      .filter((k) => !PRO_CAPABILITIES.some((cap) => k.startsWith(`caps.${cap}.`)))
       .filter((k) => !used.has(k) && !used.has(pluralBase(k)));
     expect(orphans).toEqual([]);
   });

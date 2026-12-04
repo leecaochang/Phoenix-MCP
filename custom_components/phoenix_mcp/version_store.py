@@ -1,6 +1,6 @@
 """Configuration version history store.
 
-Immutable before and after snapshots of agent-driven changes to ``VERSIONED_RESOURCE_TYPES``,
+Immutable before and after snapshots of agent-driven changes to ``ALL_VERSIONED_RESOURCE_TYPES``,
 with admin-only rollback, captured once at the executor. Stored in ``phoenix_mcp_versions``,
 keeping the newest ``MAX_VERSIONS_PER_RESOURCE`` per resource. Records stay raw, as a rollback
 must round-trip the exact config.
@@ -17,12 +17,12 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.dt import utcnow
 
 from .durable_storage import DurableStorageError
+from .edition import ALL_VERSIONED_RESOURCE_TYPES
 
 from .access_key_schema import normalize_access_key_fields
 from .const import (
     MAX_VERSIONS_PER_RESOURCE,
     VERSION_STORAGE_VERSION,
-    VERSIONED_RESOURCE_TYPES,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -121,7 +121,7 @@ class VersionStore:
         or action so a miswired call site fails loudly rather than storing junk.
         ``persist=False`` leaves the save to a caller recording several at once.
         """
-        if resource_type not in VERSIONED_RESOURCE_TYPES:
+        if resource_type not in ALL_VERSIONED_RESOURCE_TYPES:
             raise ValueError(f"unknown resource_type: {resource_type!r}")
         if action not in VALID_ACTIONS:
             raise ValueError(f"unknown action: {action!r}")

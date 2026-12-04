@@ -10,6 +10,7 @@ import logging
 from homeassistant.helpers import entity_registry as er
 from homeassistant.core import HomeAssistant
 
+from .edition import RECOVERY_ADAPTERS
 from .approvals import (
     get_approval, async_update_approval_status, audit_closed_approvals, dismiss_approval_notification,
     fire_approval_resolved_event, async_create_pending_approval, create_approval_notification,
@@ -99,6 +100,8 @@ async def observe_configuration(hass: HomeAssistant, record: dict) -> dict:
         return await _dashboard_registry_snapshot(hass, snapshot["resource_id"])
     if kind == "dashboard_resource":
         return await read_resource_snapshot(hass, snapshot["lookup"], snapshot["resource_id"])
+    if (adapter := RECOVERY_ADAPTERS.get(str(kind))) is not None:
+        return await adapter.observe(hass, record, snapshot)
     raise ConfigurationRecoveryError("This configuration has no observation adapter.")
 
 

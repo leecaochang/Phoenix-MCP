@@ -17,6 +17,7 @@ import pathlib
 import re
 import string
 
+from custom_components.phoenix_mcp.edition_types import PRO_SUMMARY_KEYS
 from custom_components.phoenix_mcp.catalog_templates import (
     APPROVAL_SUMMARY_TEMPLATES, DIFF_SUMMARY_TEMPLATES, VERSION_SUMMARY_TEMPLATES,
 )
@@ -151,7 +152,8 @@ def test_every_template_is_reachable() -> None:
         "entity.", "device.", "label.", "category.", "statistic.",
         "zigbee_binding.devices.", "zigbee_group.named.",
     )
-    named = _keys_named_in_source() | set(_CARD_OP_VERSION_KEYS.values())
+    # Pro's templates live here too, so the Marketplace build carries them without a caller.
+    named = _keys_named_in_source() | set(_CARD_OP_VERSION_KEYS.values()) | PRO_SUMMARY_KEYS
     orphans = [
         key for key in ALL_TEMPLATES
         if key not in named and not key.startswith(computed_prefixes)

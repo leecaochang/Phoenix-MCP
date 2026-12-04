@@ -996,7 +996,13 @@
       "zwave_routes.device.title": "Bygg om rutterna för Z-Wave-enheten {label}",
       "zwave_routes.title": "Bygg om rutterna för en Z-Wave-enhet",
       "integration.subentry.rename.title": "Byt namn på {subject} i integrationen {label}",
-      "integration.subentry.rename.body": "Detta ändrar integrationen {label} i Home Assistant."
+      "integration.subentry.rename.body": "Detta ändrar integrationen {label} i Home Assistant.",
+      "file.create.title": "Skapa filen '{path}'",
+      "file.create.body": "Detta skapar filen som visas nedan. En fil under www/ kan öppnas av alla som når Home Assistant.",
+      "file.write.title": "Ersätt filen '{path}'",
+      "file.write.body": "Detta ersätter filen som visas nedan. En fil under www/ kan öppnas av alla som når Home Assistant.",
+      "restore.file.title": "Återställ filen '{label}'",
+      "restore.file.body": "Detta återställer filen från den valda ändringen. Jämför den med den aktuella filen nedan."
     },
     "approvals": {
       "approve": "Godkänn",
@@ -1401,7 +1407,11 @@
         "label": "Kontrollpanelsresurser",
         "description": "Hantera JavaScript- och CSS-filerna som varje kontrollpanel läser in, endast från lokala sökvägar. Varje ändring kräver godkännande."
       },
-      "allowUnavailable": "Den här funktionen kräver alltid godkännande."
+      "allowUnavailable": "Den här funktionen kräver alltid godkännande.",
+      "cap_file_write": {
+        "label": "Skriv filer",
+        "description": "Skapa och ersätt filer under www/, themes/ och custom_templates/. Filer under www/ öppnas utan inloggning."
+      }
     },
     "changes": {
       "actionCreate": "Skapa",
@@ -1893,7 +1903,10 @@
       "zwave_remove_failed.device": "Ta bort den trasiga Z-Wave-enheten {label} från nätverket",
       "zwave_routes": "Bygg om rutterna för en Z-Wave-enhet",
       "zwave_routes.device": "Bygg om rutterna för Z-Wave-enheten {label}",
-      "integration.subentry.rename": "Byt namn på {subject} i integrationen {label}"
+      "integration.subentry.rename": "Byt namn på {subject} i integrationen {label}",
+      "file.create": "Skapa filen '{path}'",
+      "file.write": "Ersätt filen '{path}'",
+      "restore.file": "Återställ filen '{label}'"
     },
     "inject": {
       "mesaProfile": "MESA-profil",

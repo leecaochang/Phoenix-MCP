@@ -14,7 +14,7 @@ from ..access_key_store import AccessKeyRecord
 from ..config_recovery import recovery_source, ConfigurationRecoveryError
 from ..const import CAP_ALLOW, CAPABILITY_NAMES
 from ..data import PhoenixData
-from ..edition import EDITION_CAPABILITY_NAMES
+from ..edition import EDITION_CAPABILITY_NAMES, VERSION_RESTORERS
 from ..helpers import content_hash
 from ..template_recovery import restore_template
 from ..template_snapshots import validate_snapshot
@@ -175,6 +175,14 @@ async def async_restore_version(
             "cannot be restored automatically. Re-create it manually."
         ), "invalid_request", "async_restore_version"
     access_key = _restore_access_key(admin_user_id)
+    if (restorer := VERSION_RESTORERS.get(resource_type)) is not None:
+        source_ctx = recovery_source.set(target)
+        ctx = _restore_ctx.set({"user_id": admin_user_id})
+        try:
+            return await restorer(resource_id, target, access_key, hass, data)
+        finally:
+            _restore_ctx.reset(ctx)
+            recovery_source.reset(source_ctx)
     try:
         exists = await _resource_exists(hass, resource_type, resource_id)
     except ConfigurationRecoveryError as exc:

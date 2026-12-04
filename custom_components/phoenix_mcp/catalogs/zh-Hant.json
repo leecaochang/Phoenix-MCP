@@ -801,7 +801,13 @@
       "zwave_routes.device.title": "重建 Z-Wave 裝置 {label} 的路由",
       "zwave_routes.title": "重建 Z-Wave 裝置的路由",
       "integration.subentry.rename.title": "重新命名整合 {label} 的 {subject}",
-      "integration.subentry.rename.body": "這將更改 Home Assistant 中的 {label} 整合。"
+      "integration.subentry.rename.body": "這將更改 Home Assistant 中的 {label} 整合。",
+      "file.create.title": "建立檔案「{path}」",
+      "file.create.body": "這將建立下方顯示的檔案。任何能存取 Home Assistant 的人都可以開啟 www/ 下的檔案。",
+      "file.write.title": "取代檔案「{path}」",
+      "file.write.body": "這將取代下方顯示的檔案。任何能存取 Home Assistant 的人都可以開啟 www/ 下的檔案。",
+      "restore.file.title": "還原檔案「{label}」",
+      "restore.file.body": "這將還原所選變更中的檔案。請與下方目前的檔案比較。"
     },
     "approvals": {
       "approve": "核准",
@@ -1182,7 +1188,11 @@
         "label": "儀表板資源",
         "description": "管理每個儀表板都會載入的 JavaScript 和 CSS 檔案，僅限本機路徑。每次變更都需要核准。"
       },
-      "allowUnavailable": "此能力一律需要核准。"
+      "allowUnavailable": "此能力一律需要核准。",
+      "cap_file_write": {
+        "label": "寫入檔案",
+        "description": "建立和取代 www/、themes/ 和 custom_templates/ 下的檔案。www/ 下的檔案無需登入即可開啟。"
+      }
     },
     "changes": {
       "added": "已新增",
@@ -1456,7 +1466,10 @@
       "zwave_remove_failed.device": "將故障 Z-Wave 裝置 {label} 從網路中移除",
       "zwave_routes": "重建 Z-Wave 裝置的路由",
       "zwave_routes.device": "重建 Z-Wave 裝置 {label} 的路由",
-      "integration.subentry.rename": "重新命名整合 {label} 的 {subject}"
+      "integration.subentry.rename": "重新命名整合 {label} 的 {subject}",
+      "file.create": "建立檔案「{path}」",
+      "file.write": "取代檔案「{path}」",
+      "restore.file": "還原檔案「{label}」"
     },
     "inject": {
       "mesaProfile": "MESA 策略",
@@ -4833,7 +4846,8 @@
       "set_thread_preferred_network": "選擇新的 Matter 裝置加入哪個已保存的 Thread 網路。",
       "enable_zigbee_availability": "開啟 Zigbee2MQTT 的離線回報並重新啟動它。",
       "rebuild_zwave_routes": "重建單一 Z-Wave 裝置的路由，用於連結較弱或出現故障的裝置。",
-      "remove_zwave_failed_node": "從網路中移除已徹底失效的 Z-Wave 裝置。"
+      "remove_zwave_failed_node": "從網路中移除已徹底失效的 Z-Wave 裝置。",
+      "write_file": "在 `www/`、`themes/` 或 `custom_templates/` 中建立或取代文字檔案。"
     },
     "description": {
       "get_history": "按頁讀取實體記錄的歷史，從最舊的開始。把 `order` 設為 `newest_first` 時，會從最新的變化開始，例如想知道某件事最後一次發生在何時。結果會說明後面是否還有更多頁。\n\n`mode` 決定傳回的內容：\n\n- `state_changes`（預設）：每次狀態變化，以表格呈現，時間使用你家的時區。指定實體清單時，每個實體各傳回一頁。\n- `significant_states`：Home Assistant 視為重要的完整狀態記錄，已移除敏感屬性。最多涵蓋 7 天。\n- `summary`：每個狀態持續多久、開始了幾次，而不是逐列資料。指定 `attribute` 時改為統計該屬性的值，例如溫控器加熱了多久。\n\n一個摘要可以涵蓋多個實體，在 `select` 中指定，篩選條件與 `search_entities` 相同。使用 `in_state` 時，只列出曾處於該狀態的實體，例如今天變為無法使用的感測器。使用 `not_in_state` 時，列出從未處於該狀態的實體，例如本週從未開啟的動作感測器。\n\n只有結果表示已完整時，摘要的總計才是最終數字。區域的狀態是人數，所以人數大於 0 時該區域就算有人。即使狀態沒有變化，`state_changes` 也會列出 Home Assistant 每次重新啟動時記錄的列。摘要能顯示是否真的進入了某個狀態。",
@@ -4959,6 +4973,7 @@
       "atLeastOne": "至少需要以下之一：",
       "exactlyOne": "恰好需要以下之一：",
       "exactText": "智慧體收到的原文"
-    }
+    },
+    "needsPro": "僅限 Phoenix MCP Pro"
   }
 }

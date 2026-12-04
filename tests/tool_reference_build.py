@@ -47,14 +47,21 @@ def build() -> dict:
     """The reference data, from the registry as it is now."""
     # Imported for its side effect: registering every handler fills the executor registry.
     importlib.import_module("custom_components.phoenix_mcp.tool_registration")
-    from custom_components.phoenix_mcp.const import CAPABILITY_NAMES, CONFIRM_AVAILABLE_CAPS, HOUSEHOLD_ADMIN_TOOLS
+    from custom_components.phoenix_mcp.const import HOUSEHOLD_ADMIN_TOOLS
+    from custom_components.phoenix_mcp.edition import (
+        ALL_CAPABILITY_NAMES as CAPABILITY_NAMES, ALL_CONFIRM_AVAILABLE_CAPS as CONFIRM_AVAILABLE_CAPS, EDITION,
+    )
     from custom_components.phoenix_mcp.home_companion import wrapper_tool
     from custom_components.phoenix_mcp.mesa_tools import mesa_tool_defs
     from custom_components.phoenix_mcp.tool_catalog import _EXECUTOR_REGISTRY, _tool_any_caps, _tool_required_caps
     from custom_components.phoenix_mcp.tool_defs import (
         _ENTITY_TOOL_DEFS, _NATIVE_TOOL_DEFS, _NATIVE_TOOL_NAMES, _NATIVE_TOOL_PUBLIC_TO_INTERNAL, _SYSTEM_TOOL_DEFS,
     )
-    from custom_components.phoenix_mcp.tool_reference_data import TOOL_CALL_CAPS, TOOL_EXAMPLES
+    from custom_components.phoenix_mcp.tool_reference_data import TOOL_CALL_CAPS
+    from custom_components.phoenix_mcp.tool_reference_data import TOOL_EXAMPLES as CORE_EXAMPLES
+
+    # The active edition supplies its own tools' examples; each edition's reference lists its tools.
+    TOOL_EXAMPLES = {**CORE_EXAMPLES, **{name: dict(example) for name, example in EDITION.tool_examples.items()}}
 
     short_names = {public: short for short, public in _NATIVE_TOOL_NAMES.items()}
     executors = set(_EXECUTOR_REGISTRY)

@@ -24,6 +24,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
 
+from custom_components.phoenix_mcp.edition import EDITION
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.mesa import async_setup_mesa
 from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
@@ -241,6 +242,8 @@ MESA_EXEMPT_ACTUATORS = {
     "tools/authoring.py::_finish_entity_delete": "automation.reload, script.reload or scene.reload after a config write",
     "tools/todo.py::_items": "todo.get_items only reads a list the key can READ; item changes run through call_service and its MESA gate",
 }
+# The active edition declares its own, each with the reason.
+MESA_EXEMPT_ACTUATORS = {**MESA_EXEMPT_ACTUATORS, **EDITION.mesa_exempt_actuators}
 
 MESA_MARKERS = ("async_apply_mesa_to_call", "_mesa_gate_native", "_mesa_gate")
 

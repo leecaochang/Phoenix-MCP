@@ -996,7 +996,13 @@
       "zwave_routes.title": "Genopbyg en Z-Wave-enheds ruter",
       "zwave_routes.device.title": "Genopbyg ruterne for Z-Wave-enheden {label}",
       "integration.subentry.rename.title": "Omdøb {subject} i integrationen {label}",
-      "integration.subentry.rename.body": "Dette ændrer integrationen {label} i Home Assistant."
+      "integration.subentry.rename.body": "Dette ændrer integrationen {label} i Home Assistant.",
+      "file.create.title": "Opret filen '{path}'",
+      "file.create.body": "Dette opretter filen vist nedenfor. En fil under www/ kan åbnes af alle, der kan nå Home Assistant.",
+      "file.write.title": "Erstat filen '{path}'",
+      "file.write.body": "Dette erstatter filen vist nedenfor. En fil under www/ kan åbnes af alle, der kan nå Home Assistant.",
+      "restore.file.title": "Gendan filen '{label}'",
+      "restore.file.body": "Dette sætter filen fra den valgte ændring tilbage. Sammenlign den med den nuværende fil nedenfor."
     },
     "approvals": {
       "approve": "Godkend",
@@ -1401,7 +1407,11 @@
         "label": "Betjeningspanelressourcer",
         "description": "Administrér de JavaScript- og CSS-filer, som alle betjeningspaneler indlæser, kun fra lokale stier. Hver ændring kræver godkendelse."
       },
-      "allowUnavailable": "Denne funktion kræver altid godkendelse."
+      "allowUnavailable": "Denne funktion kræver altid godkendelse.",
+      "cap_file_write": {
+        "label": "Skriv filer",
+        "description": "Opret og erstat filer under www/, themes/ og custom_templates/. Filer under www/ kan åbnes uden at logge ind."
+      }
     },
     "changes": {
       "actionCreate": "Opret",
@@ -1893,7 +1903,10 @@
       "zwave_remove_failed.device": "Fjern den fejlede Z-Wave-enhed {label} fra netværket",
       "zwave_routes": "Genopbyg en Z-Wave-enheds ruter",
       "zwave_routes.device": "Genopbyg ruterne for Z-Wave-enheden {label}",
-      "integration.subentry.rename": "Omdøb {subject} i integrationen {label}"
+      "integration.subentry.rename": "Omdøb {subject} i integrationen {label}",
+      "file.create": "Opret filen '{path}'",
+      "file.write": "Erstat filen '{path}'",
+      "restore.file": "Gendan filen '{label}'"
     },
     "inject": {
       "mesaProfile": "MESA-profil",

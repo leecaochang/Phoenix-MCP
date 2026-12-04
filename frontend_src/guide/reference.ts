@@ -20,6 +20,7 @@
  * the reader copy each language puts in them ships in that language's Guide file.
  */
 
+import { PRO_CAPABILITIES } from "../edition/pro_names";
 import { HEADING, lengthProblems, parseTopic, voiceProblems, type GuideBundle } from "./compile";
 
 export interface ToolData {
@@ -216,6 +217,8 @@ export function expandToolLists(body: string, data: ReferenceData, groups: ToolG
     const m = TOOL_LIST.exec(line.trim());
     if (!m) return [line];
     const rows = by.get(m[1]);
+    // A Pro capability is unknown to the Marketplace build's reference: point the reader to Pro.
+    if (!rows && PRO_CAPABILITIES.includes(m[1])) return [`- [${text("needsPro")}](guide:topic.pro)`];
     if (!rows) { problems.push(`${file}: {{tools:${m[1]}}} names no capability`); return [line]; }
     return [
       `+++ ${text("allowed").replace("{count}", String(rows.length))}`,

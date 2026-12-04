@@ -20,6 +20,8 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
+from custom_components.phoenix_mcp.edition_types import PRO_TOOLS
+from custom_components.phoenix_mcp.edition import EDITION
 from custom_components.phoenix_mcp.const import CAPABILITY_NAMES
 from custom_components.phoenix_mcp.tool_catalog import _TOOL_HANDLERS
 from custom_components.phoenix_mcp.tool_defs import _NATIVE_TOOL_PUBLIC_TO_INTERNAL
@@ -54,7 +56,7 @@ def test_reference_data_is_current() -> None:
 def test_every_tool_has_an_example_its_schema_accepts(reference: dict) -> None:
     names = {tool["name"] for tool in reference["tools"]}
     assert len(names) >= 170, f"tool extraction broke: {len(names)}"
-    assert set(TOOL_EXAMPLES) == names
+    assert set(TOOL_EXAMPLES) | set(EDITION.tool_examples) == names
     problems = [
         f"{tool['name']}: {error.message}"
         for tool in reference["tools"]
@@ -73,7 +75,8 @@ def test_every_guide_language_summarizes_exactly_the_tools(reference: dict, lang
         return
     summaries = (section or {}).get("summary", {})
     assert sorted(names - set(summaries)) == [], f"{language}: tools without a summary"
-    assert sorted(set(summaries) - names) == [], f"{language}: summaries of tools that no longer exist"
+    # The Guide is written once for both editions, so a Pro tool's summary is there in either build.
+    assert sorted(set(summaries) - names - PRO_TOOLS) == [], f"{language}: summaries of tools that no longer exist"
     assert [name for name, text in summaries.items() if not isinstance(text, str) or not text.strip()] == []
     if language != "en":
         english = reader_copy(_catalogs()["en"])

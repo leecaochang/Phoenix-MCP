@@ -8,3 +8,6 @@ export const EDITION: EditionName = "marketplace";
 export type EditionCapName = never;
 
 export const EDITION_CAPS: readonly EditionCapDef<EditionCapName>[] = [];
+
+/** Configuration file history types this edition can restore; core shows them as history only. */
+export const EDITION_RESTORABLE_TYPES: readonly string[] = [];

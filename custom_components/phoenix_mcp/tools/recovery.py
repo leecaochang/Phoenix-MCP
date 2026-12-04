@@ -9,6 +9,7 @@ from typing import Any
 from homeassistant.helpers import entity_registry as er
 from homeassistant.core import HomeAssistant
 
+from ..edition import EDITION, RECOVERY_ADAPTERS
 from ..config_recovery import ConfigurationRecoveryError, recovery_resolution
 from ..helpers import content_hash, log_internal_failure
 from ..catalog_text import diff_summary_fields as _summary
@@ -190,6 +191,7 @@ async def _tool_restore_configuration(
     if all(effective_cap(access_key, cap) == "deny" for cap in (
         "cap_helper_write", "cap_energy_write",
         "cap_blueprint_write", "cap_lovelace_write", "cap_dashboard_resources",
+        *EDITION.recovery_caps,
     )):
         return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", tool
     rid = args.get("recovery_id")
@@ -216,6 +218,8 @@ async def _tool_restore_configuration(
         return await _tool_restore_energy_configuration(
             args, record, side, access_key, hass, data, request_id, client_ip,
         )
+    if isinstance(selected, dict) and (adapter := RECOVERY_ADAPTERS.get(str(selected.get("snapshot_type")))):
+        return await adapter.request(args, record, side, access_key, hass, data, request_id, client_ip)
     if isinstance(selected, dict) and selected.get("snapshot_type") in ("authored_file", "yaml_file"):
         return _tool_error(_FILE_RECORD_REFUSED), "invalid_request", tool
     if isinstance(selected, dict) and selected.get("snapshot_type") in ("statistic_rows", "statistic_state"):
@@ -733,6 +737,8 @@ async def _execute_restore_configuration(
             return _tool_error(str(exc)), "invalid_request", tool
         except Exception as exc:  # family adapter owns the recovery outcome
             return _restore_failed("Energy restoration failed", started, exc), "invalid_request", tool
+    if isinstance(selected, dict) and (adapter := RECOVERY_ADAPTERS.get(str(selected.get("snapshot_type")))):
+        return await adapter.execute(args, record, side, selected, access_key, hass, data)
     if isinstance(selected, dict) and selected.get("snapshot_type") in ("authored_file", "yaml_file"):
         return _tool_error(_FILE_RECORD_REFUSED), "invalid_request", tool
     if isinstance(selected, dict) and selected.get("snapshot_type") in ("statistic_rows", "statistic_state"):

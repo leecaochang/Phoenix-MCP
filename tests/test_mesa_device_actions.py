@@ -25,6 +25,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.phoenix_mcp.edition import EDITION
 from custom_components.phoenix_mcp import radio as radio_backend
 from custom_components.phoenix_mcp import tool_catalog, tool_defs, tool_dispatch
 from custom_components.phoenix_mcp.access_key_store import (
@@ -92,6 +93,8 @@ _NO_ENTITY_TO_JUDGE = {
     "set_integration_log_level": "log verbosity, with no entity target",
     "set_label_or_category": "registry metadata; no profile resolves through a label or a category",
 }
+# The active edition declares its own, each with the reason.
+_NO_ENTITY_TO_JUDGE = {**_NO_ENTITY_TO_JUDGE, **EDITION.mesa_exempt_tools}
 
 
 

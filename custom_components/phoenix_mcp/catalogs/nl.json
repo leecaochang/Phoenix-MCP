@@ -585,7 +585,11 @@
         "label": "Dashboardbronnen",
         "description": "De JavaScript- en CSS-bestanden beheren die elk dashboard laadt, alleen vanaf lokale paden. Elke wijziging heeft goedkeuring nodig."
       },
-      "allowUnavailable": "Deze mogelijkheid heeft altijd goedkeuring nodig."
+      "allowUnavailable": "Deze mogelijkheid heeft altijd goedkeuring nodig.",
+      "cap_file_write": {
+        "label": "Bestanden schrijven",
+        "description": "Bestanden onder www/, themes/ en custom_templates/ maken en vervangen. Bestanden onder www/ openen zonder aanmelden."
+      }
     },
     "perms": {
       "addHint": "Hint toevoegen",
@@ -792,7 +796,10 @@
       "zwave_remove_failed.device": "Defect Z-Wave-apparaat {label} uit het netwerk verwijderen",
       "zwave_routes": "Routes van een Z-Wave-apparaat opnieuw opbouwen",
       "zwave_routes.device": "Routes van Z-Wave-apparaat {label} opnieuw opbouwen",
-      "integration.subentry.rename": "{subject} van integratie {label} hernoemen"
+      "integration.subentry.rename": "{subject} van integratie {label} hernoemen",
+      "file.create": "Bestand '{path}' maken",
+      "file.write": "Bestand '{path}' vervangen",
+      "restore.file": "Bestand '{label}' herstellen"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -2831,7 +2838,13 @@
       "zwave_routes.device.title": "Routes van Z-Wave-apparaat {label} opnieuw opbouwen",
       "zwave_routes.title": "Routes van een Z-Wave-apparaat opnieuw opbouwen",
       "integration.subentry.rename.title": "{subject} van integratie {label} hernoemen",
-      "integration.subentry.rename.body": "Hiermee wordt de {label}-integratie in Home Assistant gewijzigd."
+      "integration.subentry.rename.body": "Hiermee wordt de {label}-integratie in Home Assistant gewijzigd.",
+      "file.create.title": "Bestand '{path}' maken",
+      "file.create.body": "Hiermee wordt het onderstaande bestand gemaakt. Iedereen die Home Assistant kan bereiken, kan een bestand onder www/ openen.",
+      "file.write.title": "Bestand '{path}' vervangen",
+      "file.write.body": "Hiermee wordt het onderstaande bestand vervangen. Iedereen die Home Assistant kan bereiken, kan een bestand onder www/ openen.",
+      "restore.file.title": "Bestand '{label}' herstellen",
+      "restore.file.body": "Hiermee wordt het bestand uit de geselecteerde wijziging teruggezet. Vergelijk het met het huidige bestand hieronder."
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",

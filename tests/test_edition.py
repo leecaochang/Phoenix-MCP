@@ -115,3 +115,72 @@ async def test_the_about_payload_names_the_edition_and_both_repositories():
     assert payload["marketplace_url"] == GITHUB_URL
     assert payload["pro_url"] == PRO_GITHUB_URL
     assert payload["github_url"] == (PRO_GITHUB_URL if edition.EDITION_NAME == EDITION_PRO else GITHUB_URL)
+
+
+def _adapter(*caps: str):
+    from custom_components.phoenix_mcp.edition_types import RecoveryAdapter
+
+    async def call(*_args):
+        return {}
+    return RecoveryAdapter(caps=caps, request=call, execute=call, observe=call)
+
+
+@pytest.mark.parametrize("snapshot_type", ["blueprint_source", "dashboard_layout", "energy_preferences", "anything"])
+def test_an_edition_can_claim_only_the_file_records_core_refuses(monkeypatch, snapshot_type):
+    monkeypatch.setattr(edition, "RECOVERY_ADAPTERS", {})
+    with pytest.raises(ValueError):
+        edition.register_recovery_adapter(snapshot_type, _adapter())
+
+
+def test_a_recovery_record_type_is_claimed_once_with_declared_capabilities(monkeypatch):
+    monkeypatch.setattr(edition, "RECOVERY_ADAPTERS", {})
+    monkeypatch.setattr(edition, "EDITION", EditionSpec(name=EDITION_PRO, recovery_caps=("cap_x",),
+                                                        capabilities=(EditionCapability("cap_x", "system"),)))
+    with pytest.raises(ValueError):
+        edition.register_recovery_adapter("authored_file", _adapter("cap_undeclared"))
+    edition.register_recovery_adapter("authored_file", _adapter("cap_x"))
+    with pytest.raises(ValueError):
+        edition.register_recovery_adapter("authored_file", _adapter("cap_x"))
+
+
+def test_a_version_restorer_needs_a_type_the_edition_versions(monkeypatch):
+    monkeypatch.setattr(edition, "VERSION_RESTORERS", {})
+    monkeypatch.setattr(edition, "EDITION", EditionSpec(name=EDITION_PRO, versioned_resource_types=frozenset({"file"})))
+
+    async def restore(*_args):
+        return {}
+    with pytest.raises(ValueError):
+        edition.register_version_restorer("automation", restore)
+    edition.register_version_restorer("file", restore)
+    with pytest.raises(ValueError):
+        edition.register_version_restorer("file", restore)
+
+
+@pytest.mark.parametrize("spec", [
+    EditionSpec(versioned_resource_types=frozenset({"automation"})),
+    EditionSpec(recovery_caps=("cap_helper_write",)),
+])
+def test_an_edition_cannot_reuse_core_types_or_recover_under_core_capabilities(spec):
+    with pytest.raises(ValueError):
+        edition._validated(spec)
+
+
+@pytest.mark.skipif(edition.EDITION_NAME != EDITION_MARKETPLACE, reason="Marketplace edition only")
+def test_the_marketplace_edition_registers_no_restore_adapters():
+    assert edition.RECOVERY_ADAPTERS == {} and edition.VERSION_RESTORERS == {}
+
+
+def test_the_panel_lists_the_same_pro_names():
+    from custom_components.phoenix_mcp.edition_types import PRO_CAPABILITIES
+
+    source = (ROOT / "frontend_src" / "edition" / "pro_names.ts").read_text(encoding="utf-8")
+    listed = re.search(r"PRO_CAPABILITIES: readonly string\[\] = \[([^\]]*)\]", source)
+    assert listed is not None and re.findall(r'"(\w+)"', listed[1]) == list(PRO_CAPABILITIES)
+
+
+@pytest.mark.skipif(edition.EDITION_NAME != EDITION_PRO, reason="Pro edition only")
+def test_the_pro_names_are_what_pro_adds():
+    from custom_components.phoenix_mcp.edition_types import PRO_CAPABILITIES, PRO_TOOLS
+
+    assert set(PRO_CAPABILITIES) == set(edition.EDITION_CAPABILITY_NAMES)
+    assert PRO_TOOLS == {definition["name"] for definition in edition.EDITION.tool_defs}

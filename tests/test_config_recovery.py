@@ -13,6 +13,7 @@ from homeassistant.util.file import WriteError
 
 from tests.runtime_fixtures import mesa_off_store
 
+from custom_components.phoenix_mcp.edition import RECOVERY_ADAPTERS
 from custom_components.phoenix_mcp.config_recovery import ConfigurationRecovery, ConfigurationRecoveryError
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.recovery_storage import RecoveryStorage
@@ -242,7 +243,8 @@ def _blueprint_agent(**caps) -> AccessKeyRecord:
     )
 
 
-@pytest.mark.parametrize("family", ["authored_file", "yaml_file"])
+# A record type the active edition restores is tested with that edition.
+@pytest.mark.parametrize("family", [family for family in ("authored_file", "yaml_file") if family not in RECOVERY_ADAPTERS])
 @pytest.mark.parametrize("entry", ["tool", "execute"])
 async def test_stored_file_record_restore_is_refused_on_both_paths(hass, family, entry):
     """Configuration file text in a recovery record is history; no restore path writes it.

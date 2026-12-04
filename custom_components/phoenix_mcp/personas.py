@@ -28,7 +28,7 @@ from .const import (
     PERSONA_READ_ONLY,
     PERSONA_VOICE_ASSISTANT,
 )
-from .edition import ALL_CAPABILITY_NAMES, EDITION_CAPABILITY_NAMES
+from .edition import EDITION_CAPABILITY_NAMES
 
 PERSONA_DEFINITIONS: dict[str, dict[str, str]] = {
     PERSONA_HOME_COMPANION: {name: CAP_ALLOW if name in {"cap_search", "cap_registry_read"}
@@ -355,18 +355,12 @@ PERSONA_DEFINITIONS: dict[str, dict[str, str]] = {
 }
 
 
-# The active edition's capabilities are Deny in every persona.
-for _mapping in PERSONA_DEFINITIONS.values():
-    _mapping.update(dict.fromkeys(EDITION_CAPABILITY_NAMES, CAP_DENY))
-del _mapping
-
-
 def _validate_definitions() -> None:
     """Ensure every persona defines a value for every capability.
 
     Called at import time so missing entries fail fast in development.
     """
-    expected = set(ALL_CAPABILITY_NAMES)
+    expected = set(CAPABILITY_NAMES)
     for name, mapping in PERSONA_DEFINITIONS.items():
         missing = expected - mapping.keys()
         extra = mapping.keys() - expected
@@ -391,11 +385,16 @@ def get_persona_caps(persona: str) -> dict[str, str] | None:
 
 
 def matches_persona(access_key_caps: dict[str, str], persona: str) -> bool:
-    """Check whether an access key's current cap values exactly match a persona's defaults."""
+    """Check whether an access key's current cap values exactly match a persona's defaults.
+
+    Personas list the core capabilities; every edition capability is Deny in all of them, so a
+    key granted one matches none.
+    """
     expected = get_persona_caps(persona)
     if expected is None:
         return False
-    return all(access_key_caps.get(cap) == mode for cap, mode in expected.items())
+    return all(access_key_caps.get(cap) == mode for cap, mode in expected.items()) and all(
+        access_key_caps.get(cap, CAP_DENY) == CAP_DENY for cap in EDITION_CAPABILITY_NAMES)
 
 
 def detect_persona(access_key_caps: dict[str, str]) -> str:

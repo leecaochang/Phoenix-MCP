@@ -15,6 +15,14 @@ EDITION_MARKETPLACE = "marketplace"
 EDITION_PRO = "pro"
 EDITION_NAMES = frozenset({EDITION_MARKETPLACE, EDITION_PRO})
 
+# Names that exist only in Phoenix MCP Pro. Its text lives in the core for both builds (the Guide,
+# the catalogs), so the Marketplace build must know which names it is allowed to lack.
+# frontend_src/edition/pro_names.ts mirrors these.
+PRO_CAPABILITIES: tuple[str, ...] = ("cap_file_write",)
+PRO_TOOLS: frozenset[str] = frozenset({"write_file"})
+# Approval and history summary templates only Pro's tools use (catalog_templates.py).
+PRO_SUMMARY_KEYS: frozenset[str] = frozenset({"file.create", "file.write", "restore.file"})
+
 
 @dataclass(frozen=True)
 class EditionCapability:
@@ -30,12 +38,31 @@ class EditionCapability:
 
 
 @dataclass(frozen=True)
+class RecoveryAdapter:
+    """How an edition restores and observes one kind of configuration recovery record.
+
+    ``request(args, record, side, access_key, hass, data, request_id, client_ip)`` answers
+    restore_configuration, ``execute(args, record, side, selected, access_key, hass, data)`` runs
+    the approved restore, and ``observe(hass, record, snapshot)`` reads the live state without
+    effects. ``caps`` are the capabilities any of which lets a key ask for the restore.
+    """
+
+    caps: tuple[str, ...]
+    request: Callable[..., Awaitable[tuple]]
+    execute: Callable[..., Awaitable[tuple]]
+    observe: Callable[..., Awaitable[dict]]
+
+
+@dataclass(frozen=True)
 class EditionSpec:
     """What an edition adds to the core catalog. The default adds nothing.
 
-    ``register`` binds the edition's handlers and executors; tool_registration calls it once,
-    before executor tracking is frozen. ``async_setup(hass, entry)`` runs once the runtime is built,
-    and registers its own cleanup with ``entry.async_on_unload``.
+    Everything here is data the core tables read at import. ``registration_module`` names the
+    package module tool_registration imports once the core is loaded, before executor tracking is
+    frozen; it binds handlers and executors and registers restore adapters through edition.py.
+    ``async_setup(hass, entry)`` runs once the runtime is built and registers its own cleanup with
+    ``entry.async_on_unload``. ``file_writers`` names each (module, function) that writes a file,
+    with why, for the write-scope guard.
     """
 
     name: str = EDITION_MARKETPLACE
@@ -43,5 +70,17 @@ class EditionSpec:
     tool_annotations: Mapping[str, Mapping[str, bool]] = field(
         default_factory=lambda: MappingProxyType({}))
     capabilities: tuple[EditionCapability, ...] = ()
-    register: Callable[[], None] | None = None
+    registration_module: str | None = None
     async_setup: Callable[[Any, Any], Awaitable[None]] | None = None
+    versioned_resource_types: frozenset[str] = frozenset()
+    # Capabilities that let a key restore the edition's recovery records with restore_configuration.
+    recovery_caps: tuple[str, ...] = ()
+    file_writers: Mapping[tuple[str, str], str] = field(default_factory=lambda: MappingProxyType({}))
+    # For the MESA guards: each mutating tool with no entity for MESA to judge, and each service call
+    # site that actuates no entity, with why ("pro/files.py::_execute_write_file").
+    # For the approved-executor sweep: arguments that queue one approval for each edition executor.
+    approval_seeds: Mapping[str, Mapping[str, Any]] = field(default_factory=lambda: MappingProxyType({}))
+    # The Tool Reference's example call for each of the edition's tools.
+    tool_examples: Mapping[str, Mapping[str, Any]] = field(default_factory=lambda: MappingProxyType({}))
+    mesa_exempt_tools: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+    mesa_exempt_actuators: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))

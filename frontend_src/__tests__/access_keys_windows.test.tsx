@@ -15,6 +15,7 @@
  * reads itself again quietly while shown.
  */
 
+import { EDITION_CAPS } from "../edition/active";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -138,9 +139,11 @@ describe("Capabilities", () => {
     await screen.findByRole("group", { name: "Manage automations" });
     expect(icons.container.querySelector(".cap-row-desc")).toBeNull();
     const warned = [...icons.container.querySelectorAll(".cap-row-warning")].map((icon) => icon.closest(".cap-row-label")!.getAttribute("data-help"));
+    // Every capability an edition adds warns too.
     expect(warned.sort()).toEqual([
       "caps.cap_automation_write.description", "caps.cap_esphome_flash.description", "caps.cap_script_write.description", "caps.cap_yaml_edit.description",
-    ]);
+      ...EDITION_CAPS.map((cap) => `caps.${cap.key}.description`),
+    ].sort());
   });
 });
 

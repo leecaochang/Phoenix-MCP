@@ -854,7 +854,13 @@
       "zwave_routes.device.title": "Ricostruisci i percorsi del dispositivo Z-Wave {label}",
       "zwave_routes.title": "Ricostruisci i percorsi di un dispositivo Z-Wave",
       "integration.subentry.rename.title": "Rinomina {subject} dell'integrazione {label}",
-      "integration.subentry.rename.body": "Verrà modificata l'integrazione {label} in Home Assistant."
+      "integration.subentry.rename.body": "Verrà modificata l'integrazione {label} in Home Assistant.",
+      "file.create.title": "Crea il file '{path}'",
+      "file.create.body": "Verrà creato il file mostrato sotto. Chiunque possa raggiungere Home Assistant può aprire un file in www/.",
+      "file.write.title": "Sostituisci il file '{path}'",
+      "file.write.body": "Verrà sostituito il file mostrato sotto. Chiunque possa raggiungere Home Assistant può aprire un file in www/.",
+      "restore.file.title": "Ripristina il file '{label}'",
+      "restore.file.body": "Verrà ripristinato il file della modifica selezionata. Confrontalo con il file attuale qui sotto."
     },
     "mesaSuggestion": {
       "baseline_note": " Vietato corrisponde alla base integrata per questo dominio, quindi il profilo rende esplicita tale intenzione. Per consentire invece il controllo dell'agente con l'approvazione dell'amministratore, scegli Conferma nell'Editor dei profili prima di salvare; l'approvazione si applica quando MESA è applicato.",
@@ -1195,7 +1201,11 @@
         "label": "Risorse della plancia",
         "description": "Gestisce i file JavaScript e CSS che ogni plancia carica, solo da percorsi locali. Ogni modifica richiede l'approvazione."
       },
-      "allowUnavailable": "Questa capacità richiede sempre l'approvazione."
+      "allowUnavailable": "Questa capacità richiede sempre l'approvazione.",
+      "cap_file_write": {
+        "label": "Scrivere file",
+        "description": "Crea e sostituisce file in www/, themes/ e custom_templates/. I file in www/ si aprono senza accedere."
+      }
     },
     "perms": {
       "addHint": "Aggiungi suggerimento",
@@ -2602,7 +2612,10 @@
       "zwave_remove_failed.device": "Rimuovi il dispositivo Z-Wave guasto {label} dalla rete",
       "zwave_routes": "Ricostruisci i percorsi di un dispositivo Z-Wave",
       "zwave_routes.device": "Ricostruisci i percorsi del dispositivo Z-Wave {label}",
-      "integration.subentry.rename": "Rinomina {subject} dell'integrazione {label}"
+      "integration.subentry.rename": "Rinomina {subject} dell'integrazione {label}",
+      "file.create": "Crea il file '{path}'",
+      "file.write": "Sostituisci il file '{path}'",
+      "restore.file": "Ripristina il file '{label}'"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Puoi aggiungere altre autorizzazioni in seguito.",

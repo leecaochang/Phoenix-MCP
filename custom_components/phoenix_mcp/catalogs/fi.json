@@ -996,7 +996,13 @@
       "zwave_routes.title": "Rakenna Z-Wave-laitteen reitit uudelleen",
       "zwave_routes.device.title": "Rakenna Z-Wave-laitteen {label} reitit uudelleen",
       "integration.subentry.rename.title": "Nimeä integraation {label} {subject} uudelleen",
-      "integration.subentry.rename.body": "Tämä muuttaa {label}-integraatiota Home Assistantissa."
+      "integration.subentry.rename.body": "Tämä muuttaa {label}-integraatiota Home Assistantissa.",
+      "file.create.title": "Luo tiedosto '{path}'",
+      "file.create.body": "Tämä luo alla näkyvän tiedoston. Kuka tahansa, joka tavoittaa Home Assistantin, voi avata www/-kansion tiedoston.",
+      "file.write.title": "Korvaa tiedosto '{path}'",
+      "file.write.body": "Tämä korvaa alla näkyvän tiedoston. Kuka tahansa, joka tavoittaa Home Assistantin, voi avata www/-kansion tiedoston.",
+      "restore.file.title": "Palauta tiedosto '{label}'",
+      "restore.file.body": "Tämä palauttaa tiedoston valitusta muutoksesta. Vertaa sitä alla olevaan nykyiseen tiedostoon."
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -1401,7 +1407,11 @@
         "label": "Kojelaudan resurssit",
         "description": "Hallitse JavaScript- ja CSS-tiedostoja, jotka jokainen kojelauta lataa, vain paikallisista poluista. Jokainen muutos vaatii hyväksynnän."
       },
-      "allowUnavailable": "Tämä ominaisuus vaatii aina hyväksynnän."
+      "allowUnavailable": "Tämä ominaisuus vaatii aina hyväksynnän.",
+      "cap_file_write": {
+        "label": "Kirjoita tiedostoja",
+        "description": "Luo ja korvaa tiedostoja kansioissa www/, themes/ ja custom_templates/. www/-kansion tiedostot avautuvat ilman kirjautumista."
+      }
     },
     "changes": {
       "actionCreate": "Luo",
@@ -1893,7 +1903,10 @@
       "zwave_remove_failed.device": "Poista vikaantunut Z-Wave-laite {label} verkosta",
       "zwave_routes": "Rakenna Z-Wave-laitteen reitit uudelleen",
       "zwave_routes.device": "Rakenna Z-Wave-laitteen {label} reitit uudelleen",
-      "integration.subentry.rename": "Nimeä integraation {label} {subject} uudelleen"
+      "integration.subentry.rename": "Nimeä integraation {label} {subject} uudelleen",
+      "file.create": "Luo tiedosto '{path}'",
+      "file.write": "Korvaa tiedosto '{path}'",
+      "restore.file": "Palauta tiedosto '{label}'"
     },
     "inject": {
       "mesaProfile": "MESA-profiili",

@@ -20,7 +20,7 @@ from custom_components.phoenix_mcp.const import (
     PERSONA_VOICE_ASSISTANT,
 )
 from custom_components.phoenix_mcp.edition import (
-    ALL_CAPABILITY_NAMES, ALL_CONFIRM_AVAILABLE_CAPS, EDITION_CAPABILITY_NAMES,
+    ALL_CONFIRM_AVAILABLE_CAPS, EDITION_CAPABILITY_NAMES,
 )
 from custom_components.phoenix_mcp.personas import (
     PERSONA_DEFINITIONS,
@@ -37,8 +37,8 @@ def test_all_personas_in_persona_names():
 
 
 def test_every_persona_covers_every_cap():
-    """Every persona defines every capability, the edition's included, and nothing else."""
-    expected = set(ALL_CAPABILITY_NAMES)
+    """Every persona defines every core capability and nothing else."""
+    expected = set(CAPABILITY_NAMES)
     for name, mapping in PERSONA_DEFINITIONS.items():
         assert set(mapping.keys()) == expected, f"persona {name} cap set mismatch"
 
@@ -57,10 +57,13 @@ def test_frontend_presets_match_every_backend_capability_value():
         assert actual == {cap: expected[cap] for cap in CAPABILITY_NAMES}, persona
 
 
-def test_every_persona_denies_every_edition_capability():
-    """An edition capability opens only by an explicit grant, never by choosing a persona."""
+def test_a_key_granted_an_edition_capability_matches_no_persona():
+    """An edition capability is Deny in every persona, so granting one makes the key custom."""
     for name, mapping in PERSONA_DEFINITIONS.items():
-        assert all(mapping[cap] == CAP_DENY for cap in EDITION_CAPABILITY_NAMES), name
+        assert matches_persona(dict(mapping), name)
+        for capability in EDITION_CAPABILITY_NAMES:
+            assert not matches_persona({**mapping, capability: CAP_CONFIRM}, name)
+            assert detect_persona({**mapping, capability: CAP_CONFIRM}) == PERSONA_CUSTOM
 
 
 def test_persona_values_are_valid_modes():

@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import pytest
 from homeassistant.util.dt import utcnow
 
+from custom_components.phoenix_mcp.edition import EDITION
 from custom_components.phoenix_mcp import const, provider_constants, tool_catalog, tool_defs, tool_dispatch
 from custom_components.phoenix_mcp.llm import accounts as llm_accounts
 from custom_components.phoenix_mcp.llm import provider_claude as llm_provider_claude
@@ -205,6 +206,11 @@ def test_catalog_payload_metrics_cover_representative_profiles_and_provider_wire
         name: _catalog_payload_metrics(access_key, _make_data(access_key))
         for name, access_key in profiles.items()
     }
+    # The pins measure the core catalog; an edition's tools show only to a key announcing all tools.
+    edition_tools = len(EDITION.tool_defs)
+    if edition_tools:
+        announced = metrics.pop("announce_all")
+        assert announced["tool_count"] == len(_static_defs()) == 178 + edition_tools
     assert metrics == {
         "read_only": {
             "tool_count": 57,
@@ -218,15 +224,16 @@ def test_catalog_payload_metrics_cover_representative_profiles_and_provider_wire
             "claude_bytes": 129820,
             "openai_bytes": 132807,
         },
-        "announce_all": {
+        **({} if edition_tools else {"announce_all": {
             "tool_count": 178,
             "canonical_bytes": 229694,
             "claude_bytes": 210965,
             "openai_bytes": 216127,
-        },
+        }}),
     }
-    assert metrics["announce_all"]["tool_count"] == len(_static_defs()) == 178
-    assert tool_catalog.tool_catalog_counts()["total"] == 184
+    if not edition_tools:
+        assert metrics["announce_all"]["tool_count"] == len(_static_defs()) == 178
+    assert tool_catalog.tool_catalog_counts()["total"] == 184 + edition_tools
 
 
 def test_descriptions_name_only_tools_that_exist():
@@ -313,7 +320,9 @@ def test_every_tool_capability_name_is_known():
         for definition in _all_defs()
         for cap in tool_catalog._tool_required_caps(definition) + tool_catalog._tool_any_caps(definition)
     }
-    assert used <= set(const.CAPABILITY_NAMES)
+    from custom_components.phoenix_mcp.edition import ALL_CAPABILITY_NAMES
+
+    assert used <= set(ALL_CAPABILITY_NAMES)
 
 
 def test_requires_key_values_are_known():

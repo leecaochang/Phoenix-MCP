@@ -527,7 +527,11 @@
         "label": "Dashboard-Ressourcen",
         "description": "Die JavaScript- und CSS-Dateien verwalten, die jedes Dashboard lädt, nur aus lokalen Pfaden. Jede Änderung braucht eine Genehmigung."
       },
-      "allowUnavailable": "Diese Fähigkeit braucht immer eine Genehmigung."
+      "allowUnavailable": "Diese Fähigkeit braucht immer eine Genehmigung.",
+      "cap_file_write": {
+        "label": "Dateien schreiben",
+        "description": "Dateien unter www/, themes/ und custom_templates/ erstellen und ersetzen. Dateien unter www/ öffnen sich ohne Anmeldung."
+      }
     },
     "personas": {
       "automation_builder": {
@@ -1791,7 +1795,10 @@
       "zwave_remove_failed.device": "Ausgefallenes Z-Wave-Gerät {label} aus dem Netzwerk entfernen",
       "zwave_routes": "Routen eines Z-Wave-Geräts neu aufbauen",
       "zwave_routes.device": "Routen des Z-Wave-Geräts {label} neu aufbauen",
-      "integration.subentry.rename": "{subject} der Integration {label} umbenennen"
+      "integration.subentry.rename": "{subject} der Integration {label} umbenennen",
+      "file.create": "Datei '{path}' erstellen",
+      "file.write": "Datei '{path}' ersetzen",
+      "restore.file": "Datei '{label}' wiederherstellen"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2388,7 +2395,13 @@
       "zwave_routes.title": "Routen eines Z-Wave-Geräts neu aufbauen",
       "zwave_routes.device.title": "Routen des Z-Wave-Geräts {label} neu aufbauen",
       "integration.subentry.rename.title": "{subject} der Integration {label} umbenennen",
-      "integration.subentry.rename.body": "Dadurch wird die Integration {label} in Home Assistant geändert."
+      "integration.subentry.rename.body": "Dadurch wird die Integration {label} in Home Assistant geändert.",
+      "file.create.title": "Datei '{path}' erstellen",
+      "file.create.body": "Dadurch wird die unten gezeigte Datei erstellt. Eine Datei unter www/ kann jeder öffnen, der Home Assistant erreicht.",
+      "file.write.title": "Datei '{path}' ersetzen",
+      "file.write.body": "Dadurch wird die unten gezeigte Datei ersetzt. Eine Datei unter www/ kann jeder öffnen, der Home Assistant erreicht.",
+      "restore.file.title": "Datei '{label}' wiederherstellen",
+      "restore.file.body": "Dadurch wird die Datei aus der ausgewählten Änderung wiederhergestellt. Vergleiche sie unten mit der aktuellen Datei."
     },
     "common": {
       "after": "Nachher",

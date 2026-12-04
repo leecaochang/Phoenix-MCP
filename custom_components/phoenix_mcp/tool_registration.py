@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import importlib
+
 from .const import HEALTH_SECURITY_FIX_TOOL, MESA_APPROVED_EXECUTOR
 from .edition import EDITION
 from .health.security_fix import execute_security_fix, run_security_fix
@@ -417,7 +419,8 @@ _register_executor("delete_calendar_event", _execute_delete_calendar_event)
 _register_tool("get_calendar_write", _tool_get_calendar_write)
 
 _register_companion_turn(run_request)
-# The active edition binds its own handlers and executors before tracking is frozen.
-if EDITION.register is not None:
-    EDITION.register()
+# The active edition binds its own handlers and executors before tracking is frozen. Its module
+# imports the core, so it is named rather than imported by edition_active.
+if EDITION.registration_module is not None:
+    importlib.import_module(f"{__package__}.{EDITION.registration_module}")
 _freeze_executor_tracking()

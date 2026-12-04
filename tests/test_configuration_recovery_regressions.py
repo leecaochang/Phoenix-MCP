@@ -8,6 +8,7 @@ import pytest
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
+from custom_components.phoenix_mcp.edition import RECOVERY_ADAPTERS
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionTree
 from custom_components.phoenix_mcp.tools.recovery import _tool_restore_configuration
@@ -340,7 +341,8 @@ async def test_energy_partial_readback_returns_observed_state(hass):
     assert not d.versions.list_recent()
 
 
-@pytest.mark.parametrize("family", ["authored_file", "yaml_file"])
+# A record type the active edition restores is tested with that edition.
+@pytest.mark.parametrize("family", [family for family in ("authored_file", "yaml_file") if family not in RECOVERY_ADAPTERS])
 async def test_admin_restore_button_refuses_a_stored_file_record(hass, hass_admin_user, family):
     """An administrator restore of configuration file text is refused and writes nothing.
 

@@ -892,7 +892,13 @@
       "zwave_routes.device.title": "Перестроить маршруты устройства Z-Wave {label}",
       "zwave_routes.title": "Перестроить маршруты устройства Z-Wave",
       "integration.subentry.rename.title": "Переименовать {subject} интеграции {label}",
-      "integration.subentry.rename.body": "Будет изменена интеграция {label} в Home Assistant."
+      "integration.subentry.rename.body": "Будет изменена интеграция {label} в Home Assistant.",
+      "file.create.title": "Создать файл «{path}»",
+      "file.create.body": "Будет создан файл, показанный ниже. Любой, у кого есть доступ к Home Assistant, может открыть файл из www/.",
+      "file.write.title": "Заменить файл «{path}»",
+      "file.write.body": "Будет заменён файл, показанный ниже. Любой, у кого есть доступ к Home Assistant, может открыть файл из www/.",
+      "restore.file.title": "Восстановить файл «{label}»",
+      "restore.file.body": "Будет восстановлен файл из выбранного изменения. Сравните его с текущим файлом ниже."
     },
     "approvals": {
       "approve": "Одобрить",
@@ -1277,7 +1283,11 @@
         "label": "Ресурсы панелей управления",
         "description": "Управление файлами JavaScript и CSS, которые загружает каждая панель управления, только из локальных путей. Каждое изменение требует одобрения."
       },
-      "allowUnavailable": "Эта возможность всегда требует одобрения."
+      "allowUnavailable": "Эта возможность всегда требует одобрения.",
+      "cap_file_write": {
+        "label": "Запись файлов",
+        "description": "Создание и замена файлов в www/, themes/ и custom_templates/. Файлы из www/ открываются без входа в систему."
+      }
     },
     "changes": {
       "added": "Добавлено",
@@ -1562,7 +1572,10 @@
       "zwave_remove_failed.device": "Удалить неисправное устройство Z-Wave {label} из сети",
       "zwave_routes": "Перестроить маршруты устройства Z-Wave",
       "zwave_routes.device": "Перестроить маршруты устройства Z-Wave {label}",
-      "integration.subentry.rename": "Переименовать {subject} интеграции {label}"
+      "integration.subentry.rename": "Переименовать {subject} интеграции {label}",
+      "file.create": "Создать файл «{path}»",
+      "file.write": "Заменить файл «{path}»",
+      "restore.file": "Восстановить файл «{label}»"
     },
     "mesa": {
       "addAreaProfile": "Добавить профиль пространства",

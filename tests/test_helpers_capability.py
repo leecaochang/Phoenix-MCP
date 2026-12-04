@@ -130,11 +130,11 @@ class TestPassThroughExemptCapsContents:
 
 class TestEffectiveCaps:
     def test_returns_all_caps(self):
-        from custom_components.phoenix_mcp.const import CAPABILITY_NAMES
+        from custom_components.phoenix_mcp.edition import ALL_CAPABILITY_NAMES
 
         tok = _access_key()
         caps = effective_caps(tok)
-        assert set(caps.keys()) == set(CAPABILITY_NAMES)
+        assert set(caps.keys()) == set(ALL_CAPABILITY_NAMES)
 
     def test_default_access_key_all_deny(self):
         tok = _access_key()
@@ -144,8 +144,10 @@ class TestEffectiveCaps:
     def test_pass_through_flips_non_exempt_to_allow(self):
         tok = _access_key(pass_through=True)
         caps = effective_caps(tok)
+        from custom_components.phoenix_mcp.edition import EDITION_CAPABILITY_NAMES
+
         for cap_name, value in caps.items():
-            if cap_name in PASS_THROUGH_EXEMPT_CAPS:
+            if cap_name in PASS_THROUGH_EXEMPT_CAPS or cap_name in EDITION_CAPABILITY_NAMES:
                 assert value == CAP_DENY
             else:
                 assert value == CAP_ALLOW

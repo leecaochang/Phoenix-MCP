@@ -355,7 +355,11 @@
         "label": "Ressources du tableau de bord",
         "description": "Gérer les fichiers JavaScript et CSS que charge chaque tableau de bord, depuis des chemins locaux uniquement. Chaque modification nécessite une approbation."
       },
-      "allowUnavailable": "Cette capacité nécessite toujours une approbation."
+      "allowUnavailable": "Cette capacité nécessite toujours une approbation.",
+      "cap_file_write": {
+        "label": "Écrire des fichiers",
+        "description": "Créer et remplacer des fichiers sous www/, themes/ et custom_templates/. Les fichiers sous www/ s’ouvrent sans connexion."
+      }
     },
     "personas": {
       "automation_builder": {
@@ -2089,7 +2093,10 @@
       "zwave_remove_failed.device": "Supprimer l'appareil Z-Wave défaillant {label} du réseau",
       "zwave_routes": "Reconstruire les routes d'un appareil Z-Wave",
       "zwave_routes.device": "Reconstruire les routes de l'appareil Z-Wave {label}",
-      "integration.subentry.rename": "Renommer {subject} de l'intégration {label}"
+      "integration.subentry.rename": "Renommer {subject} de l'intégration {label}",
+      "file.create": "Créer le fichier « {path} »",
+      "file.write": "Remplacer le fichier « {path} »",
+      "restore.file": "Restaurer le fichier « {label} »"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2744,7 +2751,13 @@
       "zwave_routes.title": "Reconstruire les routes d'un appareil Z-Wave",
       "zwave_routes.device.title": "Reconstruire les routes de l'appareil Z-Wave {label}",
       "integration.subentry.rename.title": "Renommer {subject} de l'intégration {label}",
-      "integration.subentry.rename.body": "Cela modifiera l'intégration {label} dans Home Assistant."
+      "integration.subentry.rename.body": "Cela modifiera l'intégration {label} dans Home Assistant.",
+      "file.create.title": "Créer le fichier « {path} »",
+      "file.create.body": "Le fichier ci-dessous sera créé. Toute personne qui peut joindre Home Assistant peut ouvrir un fichier sous www/.",
+      "file.write.title": "Remplacer le fichier « {path} »",
+      "file.write.body": "Le fichier ci-dessous sera remplacé. Toute personne qui peut joindre Home Assistant peut ouvrir un fichier sous www/.",
+      "restore.file.title": "Restaurer le fichier « {label} »",
+      "restore.file.body": "Le fichier de la modification sélectionnée sera rétabli. Comparez-le au fichier actuel ci-dessous."
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n’est exécutée et la qualité de routage d’un modèle n’est pas testée.",

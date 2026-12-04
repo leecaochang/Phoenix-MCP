@@ -4697,6 +4697,10 @@ _CORE_TOOL_NAMES = frozenset(
 if _reused := {d["name"] for d in EDITION.tool_defs} & _CORE_TOOL_NAMES:
     raise ValueError(f"edition tools reuse core names: {sorted(_reused)}")
 _SYSTEM_TOOL_DEFS.extend(deepcopy(list(EDITION.tool_defs)))
+# A key holding only an edition capability may restore that edition's recovery records.
+for _definition in _SYSTEM_TOOL_DEFS:
+    if _definition["name"] == "restore_configuration":
+        _definition["caps_any"] = [*_definition["caps_any"], *EDITION.recovery_caps]
 _TOOL_ANNOTATIONS.update({name: dict(hints) for name, hints in EDITION.tool_annotations.items()})
 
 

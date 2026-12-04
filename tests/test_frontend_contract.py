@@ -33,7 +33,10 @@ def _sample_access_key() -> AccessKeyRecord:
 
 
 def test_access_key_record_serializer_matches_contract_fixture():
-    live_keys = sorted(_sample_access_key().to_dict().keys())
+    from custom_components.phoenix_mcp.edition import EDITION_CAPABILITY_NAMES
+
+    # An edition's capabilities serialize beside the core ones; the fixture pins the core shape.
+    live_keys = sorted(set(_sample_access_key().to_dict()) - set(EDITION_CAPABILITY_NAMES))
     with open(_CONTRACT, encoding="utf-8") as f:
         expected = sorted(json.load(f)["access_key_record_keys"])
     assert live_keys == expected, (

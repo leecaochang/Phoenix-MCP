@@ -355,6 +355,10 @@
       "cap_calendar_write": {
         "label": "Calendar write",
         "description": "Create, update, and delete events on writable calendars."
+      },
+      "cap_file_write": {
+        "label": "Write files",
+        "description": "Create and replace files under www/, themes/, and custom_templates/. Files under www/ open without signing in."
       }
     },
     "personas": {
@@ -2478,6 +2482,8 @@
       "edit_helper": "Edit {helper_type} helper '{helper_id}'",
       "edit_scene": "Edit scene '{scene_id}'",
       "edit_script": "Edit script '{script_id}'",
+      "file.create": "Create file '{path}'",
+      "file.write": "Replace file '{path}'",
       "hass_set_position": "Set cover/valve position",
       "hass_set_position.mesa": "Set cover/valve position (includes MESA confirmation)",
       "hass_stop_moving": "Stop moving cover",
@@ -2520,6 +2526,7 @@
       "restore.dashboard_registry": "Restore the registry entry of dashboard '{label}'",
       "restore.dashboard_resource": "Restore dashboard resource {url}",
       "restore.energy": "Restore Energy dashboard preferences",
+      "restore.file": "Restore file '{label}'",
       "restore.template_helper": "Restore Template helper configuration",
       "security_fix.app_protect": "Turn on protection mode for {name}",
       "security_fix.delete_token": "Delete the long-lived access token {name}",
@@ -2993,6 +3000,10 @@
       "fallback.item.title": "Update {label}",
       "fallback.service.title": "Run {label}",
       "fallback.unknown.title": "Review proposed action",
+      "file.create.body": "This will create the file shown below. Anyone who can reach Home Assistant can open a file under www/.",
+      "file.create.title": "Create file '{path}'",
+      "file.write.body": "This will replace the file shown below. Anyone who can reach Home Assistant can open a file under www/.",
+      "file.write.title": "Replace file '{path}'",
       "hass_set_position.body": "This will control the selected physical device or devices.",
       "hass_set_position.mesa.body": "This will control the selected physical device or devices.",
       "hass_set_position.mesa.title": "Set cover/valve position (includes MESA confirmation)",
@@ -3124,6 +3135,8 @@
       "restore.dashboard_resource.title": "Restore dashboard resource {url}",
       "restore.energy.body": "This will put back the Energy dashboard preferences from the selected change. Compare them with the current preferences below.",
       "restore.energy.title": "Restore Energy dashboard preferences",
+      "restore.file.body": "This will put back the file from the selected change. Compare it with the current file below.",
+      "restore.file.title": "Restore file '{label}'",
       "restore.template_helper.body": "This will put back the Template helper configuration from the selected change. Compare it with the current configuration below.",
       "restore.template_helper.title": "Restore Template helper configuration",
       "security_fix.app_protect.body": "{name} restarts if it is running, and can no longer use full hardware access, the Docker API or the host's processes.",
@@ -4935,7 +4948,8 @@
       "home_request": "Hands a household request to Phoenix, which answers it with its own AI model and the key's permissions.",
       "repair_statistic": "Adjusts a statistic's sum, or deletes or relabels a statistic Home Assistant reports an issue for.",
       "set_thread_preferred_network": "Chooses which stored Thread network new Matter devices join.",
-      "enable_zigbee_availability": "Turns on Zigbee2MQTT's offline reporting and restarts it."
+      "enable_zigbee_availability": "Turns on Zigbee2MQTT's offline reporting and restarts it.",
+      "write_file": "Creates or replaces a text file in `www/`, `themes/`, or `custom_templates/`."
     },
     "description": {
       "get_history": "Reads the recorded history of an entity a page at a time, oldest first. With `order` set to `newest_first`, it starts with the latest changes, for example to learn when something last happened. The result says when more pages follow.\n\n`mode` sets what comes back:\n\n- `state_changes`, the default: each change of state, as a table with times in your home's time zone. A list of entities returns a page for each.\n- `significant_states`: the full state records Home Assistant considers significant, with sensitive attributes removed. It covers at most 7 days.\n- `summary`: how long each state lasted and how often it began, instead of rows. With `attribute`, it totals that attribute's values instead, such as how long a thermostat was heating.\n\nOne summary can cover many entities, which `select` picks with the same filters as `search_entities`. With `in_state`, it lists only those in that state, such as sensors that went unavailable today. With `not_in_state`, it lists those never in that state, such as motion sensors that never turned on.\n\nA summary's totals are final only when the result says it's complete. Zone states count people, so a zone was occupied whenever its count was above 0. `state_changes` also lists the row Home Assistant records at every restart, even when the state didn't change. A summary shows whether something really entered a state.",
@@ -5061,6 +5075,7 @@
       "atLeastOne": "At least one of:",
       "exactlyOne": "Exactly one of:",
       "exactText": "Exact text the agent receives"
-    }
+    },
+    "needsPro": "Only in Phoenix MCP Pro"
   }
 }

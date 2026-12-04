@@ -23,6 +23,7 @@ from pytest_homeassistant.common import MockConfigEntry
 import pytest
 import yaml
 
+from custom_components.phoenix_mcp.edition import EDITION, EDITION_CAPABILITY_NAMES
 from custom_components.phoenix_mcp import mesa_tools, tool_catalog, tool_defs, tool_dispatch
 from custom_components.phoenix_mcp.approval_targets import bind_targets
 from custom_components.phoenix_mcp.approvals import async_create_pending_approval
@@ -137,6 +138,8 @@ SEEDS: dict[str, dict] = {
     "set_integration_log_level": {"integration": "demo", "level": "DEBUG", "persistence": "none"},
     "set_label_or_category": {"kind": "label", "operation": "create", "changes": {"name": "Sweep"}},
 }
+# The active edition seeds its own executors.
+SEEDS = {**SEEDS, **{name: dict(args) for name, args in EDITION.approval_seeds.items()}}
 
 
 class _Calendar(CalendarEntity):
@@ -250,6 +253,8 @@ async def sweep(hass, hass_storage, enable_custom_integrations, hass_client, has
     live.pass_through = True
     for cap in CAPABILITY_NAMES:
         setattr(live, cap, "confirm")
+    for cap in EDITION_CAPABILITY_NAMES:
+        live.set_cap_mode(cap, "confirm")
     await data.store.async_save()
     yield Sweep(hass, data, live, await hass_client(), device.id)
 

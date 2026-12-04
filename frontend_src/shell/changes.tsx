@@ -11,6 +11,7 @@
  * newer edit unseen.
  */
 
+import { EDITION_RESTORABLE_TYPES } from "../edition/active";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { readSticky, writeSticky } from "../utils/stickySelection";
 import { api } from "../api";
@@ -29,8 +30,8 @@ import { useNotify } from "../ui/notify";
 // snapshot the backend would refuse.
 export const RAW_CONTENT_TYPES = new Set(["yaml_config", "file", "esphome_yaml", "blueprint"]);
 // Configuration file versions are history only: their text is shown, but
-// Phoenix never writes it back, so they offer no Restore.
-const HISTORY_ONLY_TYPES = new Set(["yaml_config", "file", "esphome_yaml"]);
+// Phoenix never writes it back, so they offer no Restore, unless the edition restores them.
+const HISTORY_ONLY_TYPES = new Set(["yaml_config", "file", "esphome_yaml"].filter((type) => !EDITION_RESTORABLE_TYPES.includes(type)));
 
 /** Extract the raw-text snapshot from a version side, or null. content is null
  * when the snapshot was too large to store (a non-restorable marker). */

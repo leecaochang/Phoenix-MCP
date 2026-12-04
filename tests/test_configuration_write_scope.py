@@ -19,6 +19,8 @@ import ast
 import pathlib
 import sys
 
+from custom_components.phoenix_mcp.edition import EDITION
+
 PACKAGE = pathlib.Path(__file__).resolve().parent.parent / "custom_components" / "phoenix_mcp"
 EXCLUDED_DIRS = {"mesa_core", "__pycache__"}
 
@@ -33,6 +35,9 @@ WRITERS = {
     ("health.geo", "_install"): "puts the monthly sign-in location databases in Home Assistant's cache folder",
     ("__init__", "async_remove_entry"): "deletes Phoenix's own cache folder, those databases, when Phoenix is removed",
 }
+
+# The active edition declares its own writers, each with why; the Marketplace edition has none.
+WRITERS = {**WRITERS, **EDITION.file_writers}
 
 FILE_WRITERS = {"write_utf8_file_atomic", "write_utf8_file"}
 OS_WRITERS = {"remove", "unlink", "rename", "replace", "makedirs", "mkdir", "rmdir", "removedirs", "truncate"}
