@@ -34,6 +34,7 @@ from custom_components.phoenix_mcp.template_limits import (
     TEMPLATE_WORKER_CPU_SECONDS, TEMPLATE_WORKER_DIAGNOSTIC_EXIT, TEMPLATE_WORKER_MEMORY_BYTES,
     TEMPLATE_WORKER_STARTUP_CPU_SECONDS,
 )
+from custom_components.phoenix_mcp.time_text import guard_parser, release_parser
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.ws_dispatch import async_get_lovelace_config, async_save_lovelace_config
 from tests.runtime_fixtures import with_expected_hash
@@ -121,9 +122,14 @@ async def test_a_surrogate_computed_inside_a_template_is_answered_without_ending
     """The worker's guarded parser takes a computed surrogate as an unreadable time, so the template answers.
 
     Marked as crashing: were the guard to regress, the worker would end in C on stacks whose parser crashes.
+    Core's own check of the config then runs in this process, guarded as Phoenix's setup guards it.
     """
     assert await async_setup_component(hass, "homeassistant", {})
-    stall, (content, outcome, _) = await _longest_stall(_call_tool(tool, args, _key(**caps), hass, _data()))
+    guard_parser()
+    try:
+        stall, (content, outcome, _) = await _longest_stall(_call_tool(tool, args, _key(**caps), hass, _data()))
+    finally:
+        release_parser()
     assert outcome == "allowed", content
     assert stall < 0.5, stall
     result = json.loads(content["content"][0]["text"])

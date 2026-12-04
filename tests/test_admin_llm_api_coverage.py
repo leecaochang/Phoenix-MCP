@@ -92,7 +92,8 @@ ABSENT: dict[str, str] = {
     ),
     "config__update_core_config": (
         "changes the home's name, location, units, time zone and currency, which every entity, "
-        "statistic and automation reads; Phoenix reads them (get_config) but never writes them"
+        "statistic and automation reads; Phoenix reads them (get_config), and a write tool is "
+        "reserved for the Extended add-on, behind approval"
     ),
     "config__start_flow": (
         "starts any config flow, mainly setting up a new integration from a form that takes hosts "

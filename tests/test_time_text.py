@@ -41,8 +41,8 @@ def _ciso8601_version() -> tuple[int, ...]:
 
 
 @pytest.mark.crashes_interpreter
-@pytest.mark.skipif(_ciso8601_version() >= (2, 4, 1),
-                    reason="ciso8601 2.4.1 answers a lone surrogate without crashing; older floors still crash")
+@pytest.mark.skipif(_ciso8601_version() >= (2, 4, 0),
+                    reason="ciso8601 2.4.0 answers a lone surrogate without crashing; older floors still crash")
 def test_the_parser_itself_crashes_on_a_lone_surrogate():
     """The hazard the helper exists for; once every supported stack stops crashing, the helper retires."""
     result = _survives("""
