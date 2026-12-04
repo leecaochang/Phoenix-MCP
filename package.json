@@ -11,9 +11,9 @@
     "lint": "eslint frontend_src"
   },
   "dependencies": {
-    "dockview-react": "8.10.0",
+    "dockview-react": "8.11.0",
     "js-yaml": "^4.3.2",
-    "lucide-react": "1.83.0",
+    "lucide-react": "1.84.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
