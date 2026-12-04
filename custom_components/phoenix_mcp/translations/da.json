@@ -39,5 +39,11 @@
         "name": "Udløber om"
       }
     }
+  },
+  "issues": {
+    "marketplace_owns_folder": {
+      "title": "Marketplace følger stadig Marketplace-udgaven",
+      "description": "Marketplace registrerer Marketplace-udgaven af Phoenix MCP som ejer af dens mappe, så dens næste opdatering erstatter Phoenix MCP Pro. Afinstaller Phoenix MCP i Marketplace, tilføj Phoenix MCP Pro-repositoriet, installer det, og genstart Home Assistant. Dine adgangsnøgler og indstillinger bevares."
+    }
   }
 }

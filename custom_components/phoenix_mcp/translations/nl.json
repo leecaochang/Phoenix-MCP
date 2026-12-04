@@ -39,5 +39,11 @@
         "name": "Verloopt over"
       }
     }
+  },
+  "issues": {
+    "marketplace_owns_folder": {
+      "title": "De Marketplace volgt nog de Marketplace-editie",
+      "description": "De Marketplace registreert de Marketplace-editie van Phoenix MCP als eigenaar van de map, dus de volgende update vervangt Phoenix MCP Pro. Verwijder Phoenix MCP in de Marketplace, voeg de Phoenix MCP Pro-repository toe, installeer die en start Home Assistant opnieuw. Je toegangssleutels en instellingen blijven behouden."
+    }
   }
 }

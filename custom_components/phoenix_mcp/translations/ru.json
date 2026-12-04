@@ -39,5 +39,11 @@
         "name": "Истекает через"
       }
     }
+  },
+  "issues": {
+    "marketplace_owns_folder": {
+      "title": "Marketplace всё ещё отслеживает редакцию для Marketplace",
+      "description": "Marketplace записывает редакцию Phoenix MCP для Marketplace как владельца её папки, поэтому следующее обновление заменит Phoenix MCP Pro. В Marketplace удалите Phoenix MCP, добавьте репозиторий Phoenix MCP Pro, установите его и перезапустите Home Assistant. Ключи доступа и настройки сохранятся."
+    }
   }
 }

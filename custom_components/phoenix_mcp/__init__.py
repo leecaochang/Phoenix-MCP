@@ -90,7 +90,7 @@ PLATFORMS = ["sensor"]
 _SETUP_MODULES = (
     "access_key_auth", "admin.registry", "agent_chat", "agent_chat_views", "ai_task", "approvals",
     "assist_api", "config_reconciliation", "config_recovery", "content_hash_key", "conversation_log",
-    "dashboard_resource_ownership", "debug_capture", "durable_storage", "health.manager", "health.store",
+    "dashboard_resource_ownership", "debug_capture", "durable_storage", "edition", "health.manager", "health.store",
     "llm.accounts",
     "log_read", "logger_control", "mcp_transport", "mesa", "mesa_audit", "mesa_core", "oauth_views",
     "mesa_suggestions", "oauth_grants", "panel", "recovery_storage", "redaction", "routing.decision_budget",
@@ -1162,6 +1162,9 @@ async def _async_setup_entry_impl(hass: HomeAssistant, entry: ConfigEntry) -> bo
     _audit_template_sandbox()
     _listen_for_registry_changes(hass, entry, data)
     _start_mesa_background_work(hass, entry, data)
+    from .edition import EDITION
+    if EDITION.async_setup is not None:
+        await EDITION.async_setup(hass, entry)
     from .redaction import request_integration_modules
     request_integration_modules(hass)
 

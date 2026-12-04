@@ -6,7 +6,7 @@ pulling the integration in behind it.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
@@ -34,7 +34,8 @@ class EditionSpec:
     """What an edition adds to the core catalog. The default adds nothing.
 
     ``register`` binds the edition's handlers and executors; tool_registration calls it once,
-    before executor tracking is frozen.
+    before executor tracking is frozen. ``async_setup(hass, entry)`` runs once the runtime is built,
+    and registers its own cleanup with ``entry.async_on_unload``.
     """
 
     name: str = EDITION_MARKETPLACE
@@ -43,3 +44,4 @@ class EditionSpec:
         default_factory=lambda: MappingProxyType({}))
     capabilities: tuple[EditionCapability, ...] = ()
     register: Callable[[], None] | None = None
+    async_setup: Callable[[Any, Any], Awaitable[None]] | None = None

@@ -39,5 +39,11 @@
         "name": "Scade tra"
       }
     }
+  },
+  "issues": {
+    "marketplace_owns_folder": {
+      "title": "Il Marketplace segue ancora l'edizione Marketplace",
+      "description": "Il Marketplace registra l'edizione Marketplace di Phoenix MCP come proprietaria della sua cartella, quindi il suo prossimo aggiornamento sostituisce Phoenix MCP Pro. Nel Marketplace, disinstalla Phoenix MCP, aggiungi il repository di Phoenix MCP Pro, installalo e riavvia Home Assistant. Le chiavi di accesso e le impostazioni restano."
+    }
   }
 }

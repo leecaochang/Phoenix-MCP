@@ -39,5 +39,11 @@
         "name": "距过期"
       }
     }
+  },
+  "issues": {
+    "marketplace_owns_folder": {
+      "title": "Marketplace 仍在跟踪 Marketplace 发行版",
+      "description": "Marketplace 将 Phoenix MCP 的 Marketplace 发行版记录为其文件夹的所有者，因此它的下一次更新会替换 Phoenix MCP Pro。请在 Marketplace 中卸载 Phoenix MCP，添加 Phoenix MCP Pro 仓库并安装，然后重启 Home Assistant。你的访问密钥和设置都会保留。"
+    }
   }
 }

@@ -39,5 +39,11 @@
         "name": "有効期限まで"
       }
     }
+  },
+  "issues": {
+    "marketplace_owns_folder": {
+      "title": "Marketplace がまだ Marketplace エディションを管理しています",
+      "description": "Marketplace は Phoenix MCP の Marketplace エディションをフォルダーの所有者として記録しているため、次の更新で Phoenix MCP Pro が置き換えられます。Marketplace で Phoenix MCP をアンインストールし、Phoenix MCP Pro のリポジトリを追加してインストールし、Home Assistant を再起動してください。アクセスキーと設定はそのまま残ります。"
+    }
   }
 }
