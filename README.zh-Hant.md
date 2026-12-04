@@ -1,10 +1,8 @@
 # Phoenix MCP
 
-[![HACS](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml)
 [![Hassfest](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml)
 [![Tests](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml)
-[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.7%2B-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io)
 
 
 [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Deutsch](README.de.md) | [Nederlands](README.nl.md) | [Polski](README.pl.md) | [简体中文](README.zh-CN.md) | **繁體中文** | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md) | [Svenska](README.sv.md) | [Dansk](README.da.md) | [Norsk Bokmål](README.nb.md) | [Suomi](README.fi.md)
@@ -55,26 +53,18 @@ Phoenix MCP 完全在 Home Assistant 內執行，無需部署單獨的服務。�
 
 ## 需求
 
-- Home Assistant 2026.7.0 或更高版本。
+- Home Assistant 2026.11.0 或更高版本。
 
 ## 安裝
 
 選擇此按鈕，在您的 Home Assistant 中開啟 Phoenix MCP：
 
-[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
+[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
 
 或者自行安裝。
 
-**Home Assistant 2026.11 或更新版本**
-
 1. 前往 **設定 > Marketplace**，選擇 **瀏覽**，然後搜尋 `Phoenix MCP`。
 2. 開啟 Phoenix MCP，選擇 **安裝**。僅在 Home Assistant 要求時才需要重新啟動。
-
-**Home Assistant 2026.7 至 2026.10**
-
-1. 開啟 HACS，搜尋 `Phoenix MCP`。
-2. 開啟 Phoenix MCP，選擇 **下載**。
-3. 重新啟動 Home Assistant。
 
 **手動安裝**
 
@@ -93,12 +83,3 @@ Phoenix MCP 完全在 Home Assistant 內執行，無需部署單獨的服務。�
 ## 問題與回饋
 
 請在 [github.com/leecaochang/Phoenix-MCP/issues](https://github.com/leecaochang/Phoenix-MCP/issues) 回報問題。
-
-<!-- ha-marketplace:exclude-start -->
-## 未來支援說明
-
-Phoenix MCP v2.3.0 是最後一個支援 Home Assistant 2026.7 至 2026.10 的版本。下一個 Phoenix 版本將要求 Home Assistant 2026.11.0 或更新版本。
-
-- **在 Home Assistant 2026.11 或更新版本上：** 您無需執行任何操作。
-- **在 Home Assistant 2026.7 至 2026.10 上：** 您可以繼續使用 2.3.x，但要繼續取得 Phoenix MCP 的更新和安全性修正，請將 Home Assistant 更新到 2026.11 或更新版本。
-<!-- ha-marketplace:exclude-end -->

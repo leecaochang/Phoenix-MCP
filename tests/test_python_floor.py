@@ -1,6 +1,6 @@
 """Check first-party Python syntax against the supported HA interpreter floor.
 
-Home Assistant 2026.7.0 requires Python 3.14.2, so Phoenix source must parse
+Home Assistant 2026.11.0 requires Python 3.14.2, so Phoenix source must parse
 with the Python 3.14 grammar. Dependency and vendored source are outside this
 scan. An older-grammar negative control proves that feature_version is enforced.
 """

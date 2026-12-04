@@ -2067,7 +2067,6 @@
       "aiImageDefaultSetToast": "Phoenix MCP Image Generation が既定になりました",
       "aiImageDefaultReplacedToast": "Phoenix MCP Image Generation が {name} に代わって既定になりました",
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation は既定ではなくなりました",
-      "aiDecisionsUnsupported": "Home Assistant 2026.11 以降が必要です。",
       "aiDecisionsNeedsProvider": "先に「{window}」で判断プロバイダーを選択してください。"
     },
     "mesa": {

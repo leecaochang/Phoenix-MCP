@@ -52,7 +52,6 @@ def _access_key(persona: str = "voice_assistant") -> AccessKeyRecord:
     )
 
 
-@pytest.mark.usefixtures("requires_child_devices")
 def test_mesa_area_callback_uses_child_device_effective_area(
     hass: HomeAssistant,
 ) -> None:

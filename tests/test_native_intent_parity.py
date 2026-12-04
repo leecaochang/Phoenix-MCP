@@ -26,7 +26,6 @@ from pathlib import Path
 
 import homeassistant
 import pytest
-from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.helpers import intent
 from homeassistant.helpers import llm as ha_llm
 from homeassistant.setup import async_setup_component
@@ -119,9 +118,6 @@ def test_native_public_names_are_domain_prefixed_and_legacy_names_are_hidden():
 
 async def test_native_public_names_match_installed_ha_llm_platforms(hass, ha_intents):
     """Pin each native public name to the installed platform that owns it."""
-    version = tuple(int(part) for part in HA_VERSION.split(".")[:2])
-    if version < (2026, 9):
-        pytest.skip("domain-prefixed HA LLM tools start in Home Assistant 2026.9")
 
     llm_context = ha_llm.LLMContext(
         platform="phoenix_mcp",

@@ -10,7 +10,6 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
 
-import attr
 import pytest
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, State
@@ -230,7 +229,6 @@ def part_env(hass, device_env, config_entry, entity_reg, device_reg):
     }
 
 
-@pytest.mark.usefixtures("requires_child_devices")
 class TestChildDeviceAuthority:
     """A main device's node governs its child devices; via_device does not."""
 
@@ -1148,7 +1146,6 @@ class TestResolveServiceTargetsAreaId:
         assert env["light_accent"].entity_id in entity_ids
         assert env["sensor"].entity_id not in entity_ids
 
-    @pytest.mark.usefixtures("requires_child_devices")
     async def test_area_id_expands_child_device_inherited_placement(
         self, hass, device_env, config_entry, entity_reg, device_reg
     ):
@@ -1826,11 +1823,10 @@ class TestCallNeedsPhysicalGate:
 # ---------------------------------------------------------------------------
 
 async def test_single_owner_device_never_reads_deprecated_owner_fields(hass: HomeAssistant, monkeypatch):
-    """HA 2026.10 reports config_entries reads; a plain device answers from config_entry_id."""
+    """Core reports config_entries reads; a plain device answers from config_entry_id."""
     reports: list[str] = []
-    if hasattr(dr, "_report_deprecated_config_entries_property"):
-        monkeypatch.setattr(dr, "_report_deprecated_config_entries_property",
-                            lambda _device, name, *_replacements: reports.append(name))
+    monkeypatch.setattr(dr, "_report_deprecated_config_entries_property",
+                        lambda _device, name, *_replacements: reports.append(name))
     owner = MockConfigEntry(domain="test_integration", entry_id="device-owner")
     owner.add_to_hass(hass)
     device = dr.async_get(hass).async_get_or_create(
@@ -1841,21 +1837,17 @@ async def test_single_owner_device_never_reads_deprecated_owner_fields(hass: Hom
 
 async def test_restored_composite_device_keeps_every_owner(hass: HomeAssistant):
     """A pre-migration composite id still answers with all owners, Phoenix's included."""
-    if "config_entry_id" not in attr.fields_dict(dr.DeviceEntry):
-        pytest.skip("registries before HA 2026.9 have no restored composite devices")
     MockConfigEntry(domain=DOMAIN, entry_id="phoenix-owner").add_to_hass(hass)
     device = dr.DeviceEntry(
         config_entry_id="b-owner",
         composite_subentries={"b-owner": {None}, "a-owner": {None}, "phoenix-owner": {None}},
     )
-    # 2026.9 has composite devices but no is_composite_device yet.
-    assert getattr(device, "is_composite_device", True) is True
+    assert device.is_composite_device is True
     assert device_config_entry_ids(device) == ["a-owner", "b-owner", "phoenix-owner"]
     assert _phoenix_owned_device(device, hass) is True
 
 
-def test_registry_shape_without_single_owner_uses_owner_set():
-    assert device_config_entry_ids(SimpleNamespace(config_entries={"b", "a", None})) == ["a", "b"]
+def test_a_device_without_an_owner_has_none():
     assert device_config_entry_ids(SimpleNamespace()) == []
 
 

@@ -787,7 +787,7 @@ async def updates(ctx: ScanContext) -> list[Finding]:
 async def repairs(ctx: ScanContext) -> list[Finding]:
     """Active Home Assistant repair issues; statistics ones are left to the statistics section."""
     registry = ir.async_get(ctx.hass)
-    hidden = getattr(registry, "async_is_hidden", lambda _issue: False)
+    hidden = registry.async_is_hidden
     findings = []
     # Home Assistant's own English title and description; the report shows them in the reader's language.
     strings = await async_issue_strings(ctx.hass, "en", (issue.domain for issue in registry.issues.values()))
@@ -800,8 +800,8 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
             continue
         if issue.domain == "sensor" and issue.translation_key in _STATISTICS_REPAIR_ISSUES:
             continue
-        # Issues name their config entry from issue registry 1.3; many integrations set it from 2026.12.
-        entry_id = getattr(issue, "config_entry_id", None)
+        # Many integrations name the issue's config entry from 2026.12; others leave it None.
+        entry_id = issue.config_entry_id
         owner = ctx.hass.config_entries.async_get_entry(entry_id) if isinstance(entry_id, str) else None
         if ctx.excluded_integration(issue.domain) or (owner is not None and ctx.excluded_integration(owner.domain)):
             ctx.cover("repairs").excluded += 1

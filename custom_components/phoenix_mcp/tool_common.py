@@ -54,6 +54,7 @@ from .helpers import content_hash, log_internal_failure
 from .catalog_text import version_summary_fields as _version_summary
 from .approvals import DiffSource, _resolve_diff, async_evaluate_capability
 from .access_key_store import AccessKeyRecord
+from .schema_compat import schema_engine
 from .request_authority import AuthorityChangedError, _approved_exec_ctx, check_request_authority, mark_dispatch_started
 from .yaml_includes import MSG_CHANGED_SINCE_REVIEW, MSG_UNBOUND_REVIEW, REVIEWED_ABSENT
 
@@ -64,26 +65,17 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def serialize_ha_schema(schema: Any, custom_serializer: Any) -> Any:
-    """Serialize an HA form schema with the engine that built it.
-    The schema's type picks probatio or voluptuous_serialize, not what is importable. A
-    field's ``visible`` condition is left out, as HA's own frontend gets it from a second
-    step.
+    """Serialize an HA form schema with probatio, adding each field's ``visible`` condition.
+
+    Refuses a schema built by any other engine.
     """
     # Local: not part of the recorded Home Assistant import floor.
     from homeassistant import data_entry_flow
-    if type(schema).__module__.startswith("probatio"):
-        # Local: ships with an optional component, not with this integration.
-        import probatio
 
-        converted = probatio.to_field_list(schema, custom_serializer=custom_serializer)
-        add_conditions = getattr(data_entry_flow, "add_visible_conditions_to_serialized_schema", None)
-        if add_conditions is not None and isinstance(converted, list):
-            add_conditions(schema, converted)
-        return converted
-    # Local: ships with an optional component, not with this integration.
-    import voluptuous_serialize
-
-    return voluptuous_serialize.convert(schema, custom_serializer=custom_serializer)
+    converted = schema_engine(schema).to_field_list(schema, custom_serializer=custom_serializer)
+    if isinstance(converted, list):
+        data_entry_flow.add_visible_conditions_to_serialized_schema(schema, converted)
+    return converted
 
 
 def is_form_section(value: Any) -> bool:

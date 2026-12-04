@@ -2484,7 +2484,6 @@
       "aiImageDefaultSetToast": "Phoenix MCP Image Generation is nu de standaard",
       "aiImageDefaultReplacedToast": "Phoenix MCP Image Generation is nu de standaard en vervangt {name}",
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation is niet langer de standaard",
-      "aiDecisionsUnsupported": "Vereist Home Assistant 2026.11 of nieuwer.",
       "aiDecisionsNeedsProvider": "Kies eerst een beslissingsprovider in {window}."
     },
     "approvalSummary": {

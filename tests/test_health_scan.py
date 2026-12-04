@@ -45,15 +45,11 @@ async def health(hass: HomeAssistant, access_key_store):
 
 
 def _device(hass, entry, name, *, via=None):
-    # Newer Home Assistant takes the parent's id and refuses `via_device`; the 2026.7 floor knows only `via_device`.
     registry = dr.async_get(hass)
     base = {"config_entry_id": entry.entry_id, "identifiers": {(entry.domain, name)}, "name": name}
     if via is None:
         return registry.async_get_or_create(**base)
-    try:
-        return registry.async_get_or_create(**base, via_device_id=via.id)
-    except TypeError:
-        return registry.async_get_or_create(**base, via_device=next(iter(via.identifiers)))
+    return registry.async_get_or_create(**base, via_device_id=via.id)
 
 
 def _entity(hass, entry, device, domain, object_id, state, attributes=None, *, since=None):
@@ -653,10 +649,6 @@ async def test_core_names_its_coordinator_retry_reasons():
 
 async def test_a_repair_names_the_integration_entry_it_is_about(hass, health, admin):
     """An issue that names its config entry carries that entry, and the entry's exclusion hides it."""
-    import inspect
-
-    if "config_entry_id" not in inspect.getfullargspec(ir.async_create_issue).kwonlyargs:
-        pytest.skip("this Home Assistant's issues name no config entry")
     entry = MockConfigEntry(domain="porchcam", title="Porch camera")
     entry.add_to_hass(hass)
     ir.async_create_issue(hass, "porchcam", "firmware_old", is_fixable=False, severity=ir.IssueSeverity.WARNING,

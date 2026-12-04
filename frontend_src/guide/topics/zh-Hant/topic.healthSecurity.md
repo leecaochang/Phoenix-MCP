@@ -12,7 +12,7 @@
 - {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 金鑰和 OAuth 登入、沒有到期日期的直通模式金鑰，以及關閉的 MESA。
 - {{label:health.sectionApps}}：關閉了保護模式或 AppArmor 的應用程式，以及能管理 Supervisor 和其他應用程式的應用程式。它還回報在家庭網路上開放、但不使用 Home Assistant 登入的應用程式連接埠。
 - {{label:health.sectionCoreChanges}}：取代內建整合或回應 Home Assistant 本身 WebSocket 指令的自訂整合。它還回報新增登入方式、取代登入程式碼，或能看到 Home Assistant 網頁伺服器每個請求的自訂整合。
-- {{label:health.sectionNotices}}：Marketplace 或 HACS 已從其商店移除的整合、儀表板卡片和佈景主題，以及 Home Assistant 關於你所用整合的警報。
+- {{label:health.sectionNotices}}：Marketplace 已從其商店移除的整合、儀表板卡片和佈景主題，以及 Home Assistant 關於你所用整合的警報。
 
 {{label:health.sectionSignin}}還會檢查壁掛面板、平板電腦，以及 MQTT 整合登入 Mosquitto 應用程式所用的帳戶。凡是以管理員，或可從家庭網路外登入的使用者身分登入的，都會回報。
 
@@ -23,8 +23,6 @@
 如果整台機器重新啟動過（例如停電後），{{label:health.sectionAccess}}中該次重新啟動的項目會顯示「{{label:health.runHostRestarted}}」。
 
 Home Assistant 2026.12 及更新版本會記錄長期存取權杖的每次使用。在更早的版本中，Phoenix 無法判斷權杖是否未使用或曾從家庭網路外使用。它將這些權杖計為{{label:health.coverageNotCheckedLabel}}。
-
-Phoenix 只在 Home Assistant 2026.9 及更新版本上檢查 IP 封鎖設定和信任代理伺服器。在更早的版本中，它將這兩項檢查計為{{label:health.coverageNotCheckedLabel}}。
 
 {{label:health.sectionCoreChanges}}還會回報從其他網站載入程式碼的儀表板資源、在 `configuration.yaml` 中設定的額外前端模組和自訂面板。這些程式碼能做檢視該頁面的人能做的任何事。
 

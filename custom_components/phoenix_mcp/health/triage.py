@@ -200,7 +200,7 @@ def _device_context(hass: HomeAssistant, device_id: str) -> dict[str, Any]:
         return {}
     pairs = (("manufacturer", getattr(device, "manufacturer", None)), ("model", getattr(device, "model", None)))
     out = {key: _scrub(value) for key, value in pairs if value}
-    # A sole owner needs no primary entry, which HA 2026.7 may leave unset and later releases deprecate.
+    # A sole owner needs no primary entry, which Core deprecates.
     owners = device_config_entry_ids(device)
     primary = owners[0] if len(owners) == 1 else getattr(device, "primary_config_entry", None)
     if primary and "integration_entry" not in out and (title := _entry_title(hass, primary)):

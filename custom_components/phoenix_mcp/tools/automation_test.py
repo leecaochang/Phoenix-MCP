@@ -287,27 +287,17 @@ def _condition_kinds(condition: Any, depth: int = 0) -> list[str]:
 
 async def _entity_class(hass: HomeAssistant, platform: str, key: str) -> type | None:
     """The class of a new-style trigger or condition key when it is one of Core's entity classes."""
-    base: Any
-    # Both bases exist at the 2026.7 floor in the flat helper modules; the trigger base moved to
-    # a package in 2026.10 and the condition base in 2026.11.
+    base: type
     if platform == "trigger":
-        try:
-            # Local: the package path exists only from 2026.10.
-            from homeassistant.helpers.trigger.entity_trigger import EntityTriggerBase
-            base = EntityTriggerBase
-        except ImportError:
-            base = getattr(ha_trigger, "EntityTriggerBase", None)
+        # Local: not part of the recorded Home Assistant import floor.
+        from homeassistant.helpers.trigger.entity_trigger import EntityTriggerBase
+        base = EntityTriggerBase
         relative = ha_trigger.get_relative_description_key
     else:
-        try:
-            # Local: the package path exists only from 2026.11.
-            from homeassistant.helpers.condition.entity_condition import EntityConditionBase
-            base = EntityConditionBase
-        except ImportError:
-            base = getattr(ha_condition, "EntityConditionBase", None)
+        # Local: not part of the recorded Home Assistant import floor.
+        from homeassistant.helpers.condition.entity_condition import EntityConditionBase
+        base = EntityConditionBase
         relative = ha_condition.get_relative_description_key
-    if not isinstance(base, type):
-        return None
     domain = key.split(".", 1)[0]
     try:
         module = await (await async_get_integration(hass, domain)).async_get_platform(platform)

@@ -31,7 +31,7 @@ const ENTITY = "ai_task.phoenix_mcp_decisions";
 
 function settings(over: Partial<GlobalSettings> = {}): GlobalSettings {
   return {
-    ai_task_supported: true, ai_task_decisions_supported: true, decision_provider_id: "jev",
+    ai_task_supported: true, decision_provider_id: "jev",
     ai_task_decisions_enabled: true, ai_task_decisions_access_key_id: "tok-1",
     ...(over as object),
   } as unknown as GlobalSettings;
@@ -60,8 +60,7 @@ describe("AiTaskDecisionsSection", () => {
   });
 
   it.each([
-    ["an older Home Assistant", { ai_task_decisions_supported: false }, () => t("settings.aiDecisionsUnsupported")],
-    ["an unreported version", { ai_task_decisions_supported: undefined }, () => t("settings.aiDecisionsUnsupported")],
+    ["no AI Task integration", { ai_task_supported: false }, () => t("settings.aiTaskUnsupported")],
     ["no decision provider in use", { decision_provider_id: null },
       () => t("settings.aiDecisionsNeedsProvider", { window: t("workspace.aiProviders") })],
   ])("says why it is unavailable with %s", async (_name, over, reason) => {

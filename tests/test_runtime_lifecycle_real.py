@@ -14,7 +14,7 @@ from homeassistant.config_entries import ConfigEntryState
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.phoenix_mcp.llm.accounts import _get_secret_store
-from custom_components.phoenix_mcp.const import DOMAIN
+from custom_components.phoenix_mcp.const import DOMAIN, MIN_HA_VERSION
 from custom_components.phoenix_mcp.access_key_store import AccessKeyStore
 
 
@@ -736,16 +736,16 @@ async def test_reload_leaves_logger_handlers_where_it_found_them(hass, enable_cu
 
 
 async def test_setup_refuses_a_home_assistant_older_than_the_minimum(hass, enable_custom_integrations, caplog, monkeypatch):
-    """A manual install skips HACS's version check; setup says why it stops."""
+    """A manual install skips the Marketplace's version check; setup says why it stops."""
     from homeassistant import const as ha_const
 
-    monkeypatch.setattr(ha_const, "__version__", "2025.1.0")
+    monkeypatch.setattr(ha_const, "__version__", "2026.10.4")
     assert await async_setup_component(hass, "homeassistant", {})
     entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, title="Phoenix MCP")
     entry.add_to_hass(hass)
     assert not await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.SETUP_ERROR
-    assert "needs Home Assistant 2026.7.0 or newer, and this is 2025.1.0" in caplog.text
+    assert f"needs Home Assistant {MIN_HA_VERSION} or newer, and this is 2026.10.4" in caplog.text
     assert DOMAIN not in hass.data
 
 

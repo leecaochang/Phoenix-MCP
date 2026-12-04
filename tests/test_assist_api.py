@@ -24,19 +24,14 @@ from custom_components.phoenix_mcp.schema_compat import schema_engine
 vol = schema_engine()
 
 Invalid = vol.Invalid
-if vol.Schema.__module__.startswith("probatio."):
-    from probatio import to_openapi as _DEFAULT_RENDERING
+from probatio import to_openapi as _DEFAULT_RENDERING
 
-    # HA 2026.9 providers rendered OpenAPI 3.0; 2026.10 providers pass
-    # openapi_version="3.1.0". Phoenix's serializer hook must win in both.
-    _PROVIDER_RENDERINGS = {
-        "openapi-3.0": _DEFAULT_RENDERING,
-        "openapi-3.1": partial(_DEFAULT_RENDERING, openapi_version="3.1.0"),
-    }
-else:
-    from voluptuous_openapi import convert as _DEFAULT_RENDERING
-
-    _PROVIDER_RENDERINGS = {"voluptuous-openapi": _DEFAULT_RENDERING}
+# Providers render OpenAPI 3.0 by default or pass openapi_version="3.1.0".
+# Phoenix's serializer hook must win in both.
+_PROVIDER_RENDERINGS = {
+    "openapi-3.0": _DEFAULT_RENDERING,
+    "openapi-3.1": partial(_DEFAULT_RENDERING, openapi_version="3.1.0"),
+}
 
 from custom_components.phoenix_mcp import assist_api
 from custom_components.phoenix_mcp.assist_gemini import gemini_schema
@@ -82,22 +77,13 @@ async def test_schema_converter_probe_runs_off_the_event_loop(hass):
 
 
 def test_schema_converter_matches_installed_probatio_engine(monkeypatch):
-    probatio = pytest.importorskip("probatio")
+    import probatio
+
     assist_api._schema_converter.cache_clear()
     engine = MagicMock(return_value=probatio)
     monkeypatch.setattr(assist_api, "schema_engine", engine)
     assert assist_api._schema_converter() is probatio.from_openapi
     engine.assert_called_once_with()
-    assist_api._schema_converter.cache_clear()
-
-
-def test_schema_converter_uses_lossless_wrapper_on_original_engine(monkeypatch):
-    from custom_components.phoenix_mcp.assist_schema import legacy_schema
-
-    assist_api._schema_converter.cache_clear()
-    import voluptuous as legacy_vol
-    monkeypatch.setattr(assist_api, "schema_engine", lambda: legacy_vol)
-    assert assist_api._schema_converter() is legacy_schema
     assist_api._schema_converter.cache_clear()
 
 
@@ -639,12 +625,10 @@ async def test_error_result_is_surfaced_not_raised(hass):
 
 @pytest.mark.asyncio
 async def test_assist_tools_carry_phoenix_hints_as_ha_annotations(hass, hass_admin_user):
-    """HA 2026.10 forwards annotations through its own MCP server; an omitted one reads as destructive."""
+    """HA forwards annotations through its own MCP server; an omitted one reads as destructive."""
     from homeassistant.helpers import llm
     from custom_components.phoenix_mcp.tool_catalog import build_mcp_tool_list
 
-    if not hasattr(llm, "ToolAnnotations"):
-        pytest.skip("Home Assistant before 2026.10 has no tool annotations")
     access_key = _make_access_key(announce_all=True)
     data = _make_data(access_key, bound_id=access_key.id)
     data.mesa = MagicMock()
@@ -669,34 +653,10 @@ async def test_assist_tools_carry_phoenix_hints_as_ha_annotations(hass, hass_adm
 def test_missing_or_malformed_hints_keep_ha_least_safe_defaults():
     from homeassistant.helpers import llm
 
-    if not hasattr(llm, "ToolAnnotations"):
-        pytest.skip("Home Assistant before 2026.10 has no tool annotations")
     assert assist_api._tool_annotations({"readOnlyHint": True, "destructiveHint": "no"}) == llm.ToolAnnotations(
         read_only=True,
     )
     assert assist_api._tool_annotations(None) == llm.ToolAnnotations()
-
-
-@pytest.mark.asyncio
-async def test_older_home_assistant_keeps_plain_results_and_no_annotations(hass, monkeypatch):
-    from homeassistant.helpers import llm
-
-    monkeypatch.delattr(llm, "ToolAnnotations", raising=False)
-    monkeypatch.delattr(llm, "ToolResult", raising=False)
-    access_key = _make_access_key()
-    data = _make_data(access_key, bound_id=access_key.id)
-    hass.data[DOMAIN] = data
-    tool = PhoenixAssistTool("get_state", "d", MagicMock(), access_key.id,
-                             annotations={"readOnlyHint": True, "destructiveHint": False,
-                                          "idempotentHint": True, "openWorldHint": False})
-    assert "annotations" not in vars(tool)
-
-    async def fake_dispatch(*a, **k):
-        return ({"result": {"content": [{"type": "text", "text": "Forbidden."}], "isError": True}}, "x", "x", "denied")
-
-    with patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", side_effect=fake_dispatch):
-        result = await tool.async_call(hass, _tool_input({}), _ctx())
-    assert result == {"error": "Forbidden."}
 
 
 # --------------------------------------------------------------------------- #

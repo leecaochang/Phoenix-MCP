@@ -9,8 +9,6 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from awesomeversion import AwesomeVersion
-from homeassistant.const import __version__ as HA_VERSION
 
 import pytest
 
@@ -1023,7 +1021,6 @@ async def test_integration_bulk_selection_is_one_atomic_write_and_preserves_chil
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("requires_child_devices")
 async def test_area_bulk_selection_includes_child_device_inherited_area(hass):
     from homeassistant.helpers import area_registry as ar
     from homeassistant.helpers import device_registry as dr
@@ -1060,7 +1057,6 @@ async def test_area_bulk_selection_includes_child_device_inherited_area(hass):
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("requires_child_devices")
 async def test_tree_and_resolution_path_show_child_device_parent(hass):
     from types import SimpleNamespace
 
@@ -2966,28 +2962,6 @@ async def test_a_wipe_of_only_the_decision_provider_syncs_the_decisions_entity()
         resp = await view.delete(_make_admin_request(body=_wipe_body(wipe_core=False, wipe_providers=True)))
     assert resp.status == 204
     data.async_sync_ai_task.assert_called_once_with()
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("supported", [True, False])
-async def test_settings_get_reports_decisions_support(supported):
-    data, _ = _settings_data([])
-    view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
-    with patch("custom_components.phoenix_mcp.admin.settings.ai_task_decisions_supported", return_value=supported):
-        resp = await view.get(_make_admin_request())
-    assert json.loads(resp.text)["ai_task_decisions_supported"] is supported
-
-
-@pytest.mark.asyncio
-async def test_settings_get_reports_decisions_support_of_the_running_home_assistant():
-    """Evaluate arrived in 2026.11, so the supported floor reports False from the real detection."""
-    data, _ = _settings_data([])
-    view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
-    resp = await view.get(_make_admin_request())
-    expected = AwesomeVersion(HA_VERSION) >= AwesomeVersion("2026.11.0b0")
-    assert json.loads(resp.text)["ai_task_decisions_supported"] is expected
 
 
 @pytest.mark.asyncio

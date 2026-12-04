@@ -215,8 +215,6 @@ export interface GlobalSettings {
   /** The opt-in Decisions entity, answered by the decision provider. */
   ai_task_decisions_enabled?: boolean;
   ai_task_decisions_access_key_id?: string | null;
-  /** Read-only: this Home Assistant has the Evaluate action (2026.11 and later). */
-  ai_task_decisions_supported?: boolean;
   ai_task_access_key_id?: string | null;
   ai_task_provider_id?: string | null;
   ai_task_model?: string | null;

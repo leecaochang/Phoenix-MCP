@@ -22,17 +22,6 @@ from custom_components.phoenix_mcp.device_semantics import (
 )
 
 
-def test_legacy_mapping_snapshot_preserves_main_devices() -> None:
-    device = {"id": "legacy", "area_id": "kitchen", "via_device_id": None}
-    snapshot = device_registry_snapshot_from_registry(
-        SimpleNamespace(devices={"legacy": device})
-    )
-
-    assert snapshot.entries == (device,)
-    assert snapshot.get("legacy") is device
-    assert snapshot.effective_area_id("legacy") == "kitchen"
-
-
 def test_conflicting_identity_and_invalid_ancestry_fail_closed() -> None:
     first = {"id": "conflict", "area_id": "one"}
     second = {"id": "conflict", "area_id": "two", "parent_device_id": "missing"}
@@ -51,7 +40,6 @@ def test_conflicting_identity_and_invalid_ancestry_fail_closed() -> None:
     assert snapshot.invalid_ancestry_ids == frozenset({"invalid-child"})
 
 
-@pytest.mark.usefixtures("requires_child_devices")
 async def test_real_child_collection_inherits_one_parent_area(
     hass: HomeAssistant,
 ) -> None:
@@ -87,7 +75,7 @@ async def test_real_child_collection_inherits_one_parent_area(
 def test_entity_direct_area_presence_prevents_device_fallback() -> None:
     device = {"id": "child", "area_id": "device-area"}
     snapshot = device_registry_snapshot_from_registry(
-        SimpleNamespace(devices={"child": device})
+        SimpleNamespace(devices=[device])
     )
 
     assert effective_entity_area_id(
@@ -129,7 +117,6 @@ def test_authority_chain_follows_one_valid_parent(devices, expected) -> None:
         assert device_authority_chain(object(), None) == ()
 
 
-@pytest.mark.usefixtures("requires_child_devices")
 async def test_part_ids_exclude_via_dependents_and_children(
     hass: HomeAssistant,
 ) -> None:

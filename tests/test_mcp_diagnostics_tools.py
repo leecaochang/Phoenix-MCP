@@ -553,8 +553,6 @@ class TestDiagnostics:
 
     async def test_repairs_of_a_disabled_entry_are_hidden_as_in_ha(self, hass):
         issues = ir.async_get(hass)
-        if not hasattr(issues, "async_is_hidden"):
-            pytest.skip("this Home Assistant has no hidden issues")
         entry = MockConfigEntry(domain="demo")
         entry.add_to_hass(hass)
         ir.async_create_issue(

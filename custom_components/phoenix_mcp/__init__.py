@@ -339,7 +339,7 @@ def _ha_version_supported() -> tuple[bool, str]:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Phoenix MCP atomically from a config entry."""
-    # HACS checks the version before installing; a manual install does not, so
+    # The Marketplace checks the version before installing; a manual install does not, so
     # setup refuses clearly here rather than failing somewhere later.
     supported, ha_version = _ha_version_supported()
     if not supported:

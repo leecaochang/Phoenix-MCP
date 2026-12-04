@@ -27,13 +27,6 @@ from custom_components.phoenix_mcp.tool_defs import _NATIVE_TOOL_NAMES
 
 _COMPONENTS = Path(homeassistant.__file__).parent / "components"
 
-# Integration LLM platforms arrive with Core's llm component; an older Core has no Device control
-# platforms to triage, and its intents are covered by the intent triage alone.
-pytestmark = pytest.mark.skipif(
-    not (_COMPONENTS / "llm" / "__init__.py").is_file()
-    or "def async_get_tools" not in (_COMPONENTS / "llm" / "__init__.py").read_text(encoding="utf-8"),
-    reason="this Home Assistant has no integration LLM tool platforms")
-
 # Every installed platform that serves the Device control API, and how this test reaches it. A
 # platform that cannot be set up here carries its reason instead.
 PLATFORMS: dict[str, str] = {
@@ -61,10 +54,7 @@ NOT_FORWARDED: dict[str, str] = {
 }
 
 # Device control tools of NOT_FORWARDED that a supported release before the listed one lacks.
-ADDED_IN: dict[str, tuple[int, int]] = {
-    "media_player__search_media": (2026, 10),
-    "media_player__play_media": (2026, 10),
-}
+ADDED_IN: dict[str, tuple[int, int]] = {}
 
 # Families whose names come from the home's own configuration, one tool per item.
 NOT_FORWARDED_FAMILIES: dict[str, str] = {

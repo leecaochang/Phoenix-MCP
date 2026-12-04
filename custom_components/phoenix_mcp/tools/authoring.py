@@ -1255,12 +1255,11 @@ async def _execute_delete_script(
     )
 
 
-# HA-COUPLING POINT. From HA 2026.7 hass.data[DATA_TRACE][key] is a TraceBuckets
-# holding two separately size-limited dicts: `runs` (the automation actually
-# fired) and `not_triggered` (a trigger evaluated a relevant change and did NOT
-# fire), so the latter can never evict the former. Before that it was a plain
-# LimitedSizeDict of run_id to trace. Both accessors below read either shape.
-# Re-verify on HA upgrades.
+# HA-COUPLING POINT. hass.data[DATA_TRACE][key] is a TraceBuckets holding two
+# separately size-limited dicts: `runs` (the automation actually fired) and
+# `not_triggered` (a trigger evaluated a relevant change and did NOT fire), so
+# the latter can never evict the former. Both accessors below also read the
+# empty-dict default. Re-verify on HA upgrades.
 #
 # Not-triggered traces are deliberately INCLUDED: "why did it not run" is the
 # usual reason to read traces at all, and each trace self-reports via a
@@ -1271,7 +1270,7 @@ _TRACE_ENTITY_ID_RE = re.compile(r"[a-z0-9_]+\.[a-z0-9_]+")
 
 
 def _traces_for_automation(bucket: Any) -> list[Any]:
-    """Every trace object stored for one automation, newest-shape or legacy."""
+    """Every trace object stored for one automation; none for the empty-dict default."""
     all_traces = getattr(bucket, "all_traces", None)
     if callable(all_traces):
         return list(all_traces())
@@ -1279,9 +1278,9 @@ def _traces_for_automation(bucket: Any) -> list[Any]:
 
 
 def _trace_by_run_id(bucket: Any, run_id: str) -> Any | None:
-    """One trace by run id, newest-shape or legacy. None when absent."""
+    """One trace by run id. None when absent."""
     getter = getattr(bucket, "get", None)
-    if callable(getter):  # legacy LimitedSizeDict, or the empty-dict default
+    if callable(getter):  # the empty-dict default
         return getter(run_id)
     return bucket.runs.get(run_id) or bucket.not_triggered.get(run_id)
 

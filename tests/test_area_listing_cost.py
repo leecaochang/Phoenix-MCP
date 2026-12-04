@@ -211,7 +211,6 @@ async def test_live_snapshot_matches_a_fresh_one_after_every_change(hass: HomeAs
     assert live.current().effective_area_id(hub.id) == attic.id, "a closed snapshot no longer follows"
 
 
-@pytest.mark.usefixtures("requires_child_devices")
 async def test_live_snapshot_follows_child_device_changes(hass: HomeAssistant) -> None:
     _home(hass, extra_lights=0)
     devices, areas = dr.async_get(hass), ar.async_get(hass)

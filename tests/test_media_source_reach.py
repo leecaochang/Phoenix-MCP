@@ -144,8 +144,7 @@ async def test_core_reads_an_attachment_without_checking_a_userless_caller(hass,
         "task_name": "t", "instructions": "i", "entity_id": TASK, "attachments": [attachment]},
         blocking=True, return_response=True)
     assert resolved == [[attachment]] and len(entity.tasks) == 1
-    # HA 2026.7 hands the entity no context at all; later releases hand it the userless one.
-    assert entity.contexts[0] is None or entity.contexts[0].user_id is None
+    assert entity.contexts[0].user_id is None
 
 
 async def test_a_readable_camera_attachment_reaches_the_task(hass, other_vendor):
@@ -485,14 +484,9 @@ def test_core_still_names_the_attachment_field_and_its_scheme():
 
 
 def _image_handler_module():
-    """Return the Core module whose generate_image handler calls async_generate_image.
+    """Return the Core module whose generate_image handler calls async_generate_image."""
+    from homeassistant.components.ai_task import services
 
-    Core moved the service handlers from the package into ``ai_task.services`` in 2026.10.
-    """
-    try:
-        from homeassistant.components.ai_task import services  # Local: absent before 2026.10
-    except ImportError:
-        return core_ai_task
     return services
 
 

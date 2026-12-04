@@ -115,16 +115,9 @@ def _allocations(source: str) -> Any:
 def _bluetooth_devices(hass: HomeAssistant, address: str) -> list[Any]:
     """Every HA device registered with this Bluetooth address as a connection.
 
-    From HA 2026.10 a connection is unique only within one config entry, so
-    async_get_devices lists every holder; earlier releases have one at most.
+    A connection is unique only within one config entry, so several devices can hold it.
     """
-    registry = dr.async_get(hass)
-    connection = (dr.CONNECTION_BLUETOOTH, address)
-    finder = getattr(registry, "async_get_devices", None)
-    if finder is not None:
-        return list(finder(connections={connection}))
-    device = registry.async_get_device(connections={connection})
-    return [device] if device is not None else []
+    return list(dr.async_get(hass).async_get_devices(connections={(dr.CONNECTION_BLUETOOTH, address)}))
 
 
 def _scanner_device(hass: HomeAssistant, source: str) -> Any:
@@ -247,19 +240,17 @@ def bluetooth_network(hass: HomeAssistant) -> dict[str, Any] | None:
 # ---------------------------------------------------------------------------
 
 
-async def _serial_state(hass: HomeAssistant) -> tuple[list[Any], dict[str, list[Any]] | None] | None:
-    """Scanned ports and Core's consumers by port (None before HA 2026.9), or None without usb."""
+async def _serial_state(hass: HomeAssistant) -> tuple[list[Any], dict[str, list[Any]]] | None:
+    """Scanned ports and Core's consumers by port, or None without usb."""
     if "usb" not in hass.config.components:
         return None
     # Local: optional component, imported only when this path runs.
     from homeassistant.components import usb
 
+    # Local: optional component, imported only when this path runs.
+    from homeassistant.components.usb.consumers import async_get_serial_port_consumers
+
     ports = list(await usb.async_scan_serial_ports(hass))
-    try:
-        # Local: optional component, imported only when this path runs.
-        from homeassistant.components.usb.consumers import async_get_serial_port_consumers
-    except ImportError:
-        return ports, None
     return ports, await async_get_serial_port_consumers(hass, ports)
 
 
@@ -292,9 +283,9 @@ async def integration_serial_ports(hass: HomeAssistant) -> dict[str, list[dict[s
     except Exception:  # port usage is optional detail on a listing
         _LOGGER.debug("Serial port usage unavailable", exc_info=True)
         return None
-    if state is None or state[1] is None:
+    if state is None:
         return None
-    ports, consumers = state[0], state[1]
+    ports, consumers = state
     scanned = {port.device: port for port in ports}
     unscannable = _unscannable_schemes(hass)
     usage: dict[str, list[dict[str, Any]]] = {}
@@ -329,7 +320,7 @@ async def serial_inventory(hass: HomeAssistant) -> dict[str, Any] | None:
 
     unscannable = _unscannable_schemes(hass)
     scanned = {port.device: port for port in ports}
-    devices = list(scanned) + [device for device in (consumers or {}) if device not in scanned]
+    devices = list(scanned) + [device for device in consumers if device not in scanned]
     rows = []
     for device in devices[:PROXY_SERIAL_MAX_PORTS]:
         port = scanned.get(device)
@@ -342,18 +333,17 @@ async def serial_inventory(hass: HomeAssistant) -> dict[str, Any] | None:
         if isinstance(port, USBDevice):
             row["vid"], row["pid"] = port.vid, port.pid
             row["matching_integrations"] = sorted({m["domain"] for m in usb.async_get_usb_matchers_for_device(hass, port)})
-        if consumers is not None:
-            row["consumers"] = [
-                {
-                    "kind": consumer.kind,
-                    "domain": consumer.domain,
-                    "title": _text(consumer.title),
-                    "active": bool(consumer.active),
-                    "config_entry_id": consumer.config_entry_id,
-                }
-                for consumer in consumers.get(device, [])
-                if consumer.domain != DOMAIN
-            ]
+        row["consumers"] = [
+            {
+                "kind": consumer.kind,
+                "domain": consumer.domain,
+                "title": _text(consumer.title),
+                "active": bool(consumer.active),
+                "config_entry_id": consumer.config_entry_id,
+            }
+            for consumer in consumers.get(device, [])
+            if consumer.domain != DOMAIN
+        ]
         row["discovery_flows"] = len(hass.config_entries.flow.async_progress_by_init_data_type(
             UsbServiceInfo, _usb_device_matcher(device)))
         rows.append(row)

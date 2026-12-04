@@ -1406,8 +1406,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
                 "entity_id": {"type": "string", "description": "Entity registry ID to update. Send this or entity_ids."},
                 "entity_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": SET_ENTITY_MAX_BATCH, "description": "Entity registry IDs that all get the same change. changes may then hold only enabled, hidden, add_labels, remove_labels, categories, unit_of_measurement and display_precision."},
                 "changes": {"type": "object", "minProperties": 1, "description": "User-controlled metadata changes.", "additionalProperties": False, "properties": {
-                "name": {"type": ["string", "null"], "description": "The entity's own name, not its whole shown name: from Home Assistant 2026.11 an entity on a device shows as the device name followed by this, so send 'Temperature', not 'Kitchen Sensor Temperature'. Earlier releases show this alone. The approval preview and the result give composed_name, the name it produces. null or an empty string restores the integration-provided name. Non-empty names cannot contain only quotes and whitespace."},
-                "use_device_name": {"type": "boolean", "description": "true names the entity after its device, following renames (Home Assistant 2026.10+, named device); false restores the integration name. Not with name."},
+                "name": {"type": ["string", "null"], "description": "The entity's own name, not its whole shown name: an entity on a device shows as the device name followed by this, so send 'Temperature', not 'Kitchen Sensor Temperature'. The approval preview and the result give composed_name, the name it produces. null or an empty string restores the integration-provided name. Non-empty names cannot contain only quotes and whitespace."},
+                "use_device_name": {"type": "boolean", "description": "true names the entity after its device, following renames (named device only); false restores the integration name. Not with name."},
                 "icon": {"type": ["string", "null"], "description": "New icon, or null to clear it."},
                 "area_id": {"type": ["string", "null"], "description": "Area assignment, or null to clear it."},
                 "device_class": {"type": ["string", "null"], "description": "User device-class override, or null to clear it."},
@@ -1651,7 +1651,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "kept map without asking the devices. zwave reads every Z-Wave device's neighbours (Long Range devices are not part of the mesh) and returns "
             "each visible device's neighbours and the routing devices others are cut off without; Home "
             "Assistant turns the Z-Wave radio off while it reads (no Z-Wave device can be reached meanwhile, so "
-            "a command sent then is lost), and Home Assistant releases before 2026.10 cannot do it. "
+            "a command sent then is lost). "
             "get_radio_network already shows the routes Z-Wave JS keeps without turning anything off. Requires "
             "both Diagnostics and Radio Management and may require approval."
         ),

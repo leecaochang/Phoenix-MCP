@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 
 from ..access_key_store import access_key_name_slug, valid_command_routing_languages
 from ..ai_task import (
-    AiTaskSetupError, ai_evaluate_preferred_status, ai_image_preferred_status, ai_task_decisions_supported,
+    AiTaskSetupError, ai_evaluate_preferred_status, ai_image_preferred_status,
     ai_task_preferred_status, ai_task_supported, clear_ai_evaluate_preferred, clear_ai_image_preferred,
     clear_ai_task_preferred, set_ai_evaluate_preferred, set_ai_image_preferred, set_ai_task_preferred,
 )
@@ -136,7 +136,6 @@ def _settings_response(settings, hass: HomeAssistant) -> dict:
         assist_pipeline_preferred(hass, settings.voice_agent_pipeline_id) if hass else False
     )
     body["ai_task_supported"] = ai_task_supported()
-    body["ai_task_decisions_supported"] = ai_task_decisions_supported()
     esphome = esphome_availability(hass)
     body["esphome_integration"] = esphome.integration
     body["esphome_builder"] = esphome.builder

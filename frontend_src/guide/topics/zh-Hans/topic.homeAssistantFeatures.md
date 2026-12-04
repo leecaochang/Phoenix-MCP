@@ -29,7 +29,7 @@ Phoenix 还可以使用你的决策提供商，为自动化和脚本回答 Home 
 
 如果想让你正在使用的对话智能体通过 Phoenix 的控制访问你的家，请使用 {{label:settings.assistCard}}。
 
-在该智能体的 **AI 工具**设置（2026.11 之前叫**控制 Home Assistant**）中，只选择 **Phoenix MCP (scoped)**，不要选其他。
+在该智能体的 **AI 工具**设置中，只选择 **Phoenix MCP (scoped)**，不要选其他。
 
 Home Assistant 自带的**设备控制**和 **Home Assistant** 选项不经过 Phoenix。如果同时选择它们，模型会得到绕过密钥、审批、MESA 和审计日志的工具。**Home Assistant** 选项能触及的最多：所有实体和操作、模板、日志和配置。
 
@@ -39,6 +39,6 @@ Home Assistant 无法把摄像头或图像实体的图像传给该智能体的�
 
 AI 任务实体的模型描述图像，因此图像会发送给该模型的提供商。Phoenix 会请该智能体的模型告诉用户，这段描述出自另一个模型。
 
-从 Home Assistant 2026.11 起，一次对话会保留开始时的工具。对密钥指引或权限的修改会随下一次工具调用送达模型。如果模型调用已失去的工具，Phoenix 会立即拒绝。新增的工具需要开始新的对话。
+一次对话会保留开始时的工具。对密钥指引或权限的修改会随下一次工具调用送达模型。如果模型调用已失去的工具，Phoenix 会立即拒绝。新增的工具需要开始新的对话。
 
 相关：[{{label:workspace.homeAssistant}}](guide:window.settingsHome)

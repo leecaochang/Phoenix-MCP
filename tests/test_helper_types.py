@@ -45,9 +45,8 @@ async def test_every_type_create_helper_takes_is_listed_with_its_kind(hass: Home
     # A generated one-time password needs a code typed in a later step, so create_helper refuses it.
     assert "otp" not in rows
     assert rows["derivative"]["name"] == "Derivative sensor"  # Core's own title for it
-    if rows["derivative"]["categories"]:  # Core names categories from 2026.11
-        assert rows["derivative"]["categories"] == ["helpers.calculate_value"]
-        assert rows["input_number"]["categories"] == ["helpers.store_value"]
+    assert rows["derivative"]["categories"] == ["helpers.calculate_value"]
+    assert rows["input_number"]["categories"] == ["helpers.store_value"]
 
 
 async def test_every_config_flow_type_listed_is_one_create_helper_takes(hass: HomeAssistant):
@@ -59,12 +58,7 @@ async def test_every_config_flow_type_listed_is_one_create_helper_takes(hass: Ho
 
 async def test_categories_are_named_where_core_ships_their_names(hass: HomeAssistant):
     body, _ = await _types(hass)
-    if not body["categories"]:
-        pytest.skip("this Home Assistant gives helpers no categories")
-    names = helper._category_names()
-    if not names:  # Core before 2026.11 ships no category names; the ids stand in
-        assert body["categories"]["helpers.calculate_value"] == "helpers.calculate_value"
-        return
+    assert helper._category_names()
     assert body["categories"]["helpers.calculate_value"] == "Calculate a value"
     assert body["categories"]["helpers.store_value"] == "Store a value"
 

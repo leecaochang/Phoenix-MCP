@@ -253,11 +253,8 @@ def _timedelta_string(value: Any, precision: int = 1) -> Any:
 
 _TIME_HELPERS: dict[str, Any] = {
     "today_at": _today_at, "relative_time": _relative_time, "time_since": _time_since,
-    "time_until": _time_until,
+    "time_until": _time_until, "timedelta_string": _timedelta_string,
 }
-# Home Assistant offers timedelta_string only where its date utilities have it.
-if hasattr(dt_util, "timedelta_string"):
-    _TIME_HELPERS["timedelta_string"] = _timedelta_string
 
 _SAFE_TEMPLATE_ENV = None
 

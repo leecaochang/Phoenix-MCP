@@ -102,21 +102,19 @@ Related: [Skill over MCP](guide:topic.agentEndpoints#skill-mcp)
 
 ## Through Home Assistant's Model Context Protocol integration {#ha-mcp-server}
 
-Apps that sign in to Home Assistant itself can also reach Phoenix's tools through Home Assistant's Model Context Protocol integration. Those apps use the key bound to [{{label:settings.assistCard}}](guide:topic.homeAssistantFeatures#assist-tool-provider). For most apps, [OAuth sign-in](guide:#oauth) is simpler and limits each app to the key you approve for it. Before 2026.11, the integration was called Model Context Protocol Server.
+Apps that sign in to Home Assistant itself can also reach Phoenix's tools through Home Assistant's Model Context Protocol integration. Those apps use the key bound to [{{label:settings.assistCard}}](guide:topic.homeAssistantFeatures#assist-tool-provider). For most apps, [OAuth sign-in](guide:#oauth) is simpler and limits each app to the key you approve for it.
 
-From 2026.8, use `/api/mcp/phoenix_mcp`, which needs an administrator's sign-in. Home Assistant 2026.7 doesn't have that address, so use `/api/mcp` there.
+Use `/api/mcp/phoenix_mcp`, which needs an administrator's sign-in.
 
-From 2026.10, `/api/mcp` follows the **Require an administrator account** option of the Model Context Protocol integration. It's on for new entries and off for older ones. Before 2026.10 there is no such option, so anyone signed in to Home Assistant can use `/api/mcp`. Someone who isn't an administrator gets only household tools, within their own Home Assistant rights.
+`/api/mcp` follows the **Require an administrator account** option of the Model Context Protocol integration. It's on for new entries and off for older ones. While it's off, anyone signed in to Home Assistant can use `/api/mcp`. Someone who isn't an administrator gets only household tools, within their own Home Assistant rights.
 
 On that route, the key's rate limit doesn't apply, and the audit log shows the calls as Assist. The app gets Phoenix's instructions only if it asks for them.
 
-From 2026.10, if you use `/api/mcp`, check that integration's options. A new entry has **Expose all AI tools** turned on, so the app gets every set of AI tools in Home Assistant, including Phoenix's. Turn off **Expose all AI tools** and select **Phoenix MCP (scoped)** under **AI tools**.
+If you use `/api/mcp`, check that integration's options. A new entry has **Expose all AI tools** turned on, so the app gets every set of AI tools in Home Assistant, including Phoenix's. Turn off **Expose all AI tools** and select **Phoenix MCP (scoped)** under **AI tools**.
 
-In 2026.10, those two options are called **Expose all LLM APIs** and **Control Home Assistant**.
+The **Read-only** option limits an app on `/api/mcp` to tools marked read-only. The key's capabilities still apply. Home Assistant ignores these options on `/api/mcp/phoenix_mcp`, so there only the key's settings limit an app.
 
-From 2026.11, the **Read-only** option limits an app on `/api/mcp` to tools marked read-only. The key's capabilities still apply. Home Assistant ignores these options on `/api/mcp/phoenix_mcp`, so there only the key's settings limit an app.
-
-The Home Assistant set of AI tools, new in 2026.11 for administrators, reaches everything: any entity or action, templates, logs, and configuration. To keep an app within Phoenix's checks, select only **Phoenix MCP (scoped)**.
+Only administrators can use the Home Assistant set of AI tools. It reaches any entity or action, templates, logs, and configuration. To keep an app within Phoenix's checks, select only **Phoenix MCP (scoped)**.
 
 If you switch an app from the Home Assistant set of AI tools to Phoenix's, it sees Phoenix's tool names instead of Home Assistant's. Phoenix has no tools for setting up integrations or reading the full log.
 

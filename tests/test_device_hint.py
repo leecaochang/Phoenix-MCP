@@ -104,8 +104,6 @@ def _data(hass) -> PhoenixData:
 def test_the_hint_names_match_core_mcp_server():
     # Read from source: the server module imports MCP packages the test stack does not install.
     source = (Path(homeassistant.__file__).parent / "components" / "mcp_server" / "server.py").read_text()
-    if "META_DEVICE_ID" not in source:
-        pytest.skip("this Core's MCP server reads no device ID")
     assert f'META_DEVICE_ID = "{MCP_DEVICE_ID_META}"' in source
     assert MCP_DEVICE_ID_HEADER == "Home-Assistant-Device-Id"
 

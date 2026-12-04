@@ -24,7 +24,6 @@ PATCH  /api/phoenix-mcp/admin/settings
 - `voice_agent_pipeline_preferred`
 - `voice_agent_pipeline_id`，僅由[{{label:settings.voiceCard}}助理](guide:#voice-pipeline)端點設定
 - `ai_task_supported`
-- `ai_task_decisions_supported`
 - `esphome_integration`、`esphome_builder` 和 `esphome_builder_live`
 
 ### 變更設定 {#settings-change}

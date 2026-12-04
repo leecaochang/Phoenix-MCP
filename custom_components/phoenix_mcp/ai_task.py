@@ -73,19 +73,12 @@ except ImportError:  # pragma: no cover - camera requirement not installed
     _ai_task = None  # type: ignore[assignment]
     _AI_TASK_AVAILABLE = False
 
-# HA 2026.11 added evaluation; generate_data keeps working on an older one.
-_EVALUATE_FEATURE = getattr(getattr(_ai_task, "AITaskEntityFeature", None), "EVALUATE", None)
-
 # Concurrent tasks are independent; do not serialize them behind one another.
 PARALLEL_UPDATES = 0
 
 
 def ai_task_supported() -> bool:
     return _AI_TASK_AVAILABLE
-
-
-def ai_task_decisions_supported() -> bool:
-    return _EVALUATE_FEATURE is not None
 
 
 _PREFERENCES_UNAVAILABLE = LocalizedReason(
@@ -589,12 +582,7 @@ def _structure_to_json(structure: Any) -> dict | None:
     try:
         if selector_schema := _selector_structure_to_json(structure):
             return selector_schema
-        engine = schema_engine(structure)
-        if engine.__name__ == "probatio":
-            return engine.to_openapi(structure)
-        # Local: ships with an optional component, not with this integration.
-        from voluptuous_openapi import convert
-        return convert(structure)
+        return schema_engine(structure).to_openapi(structure)
     except Exception as err:  # unavailable/unconvertible schema
         raise HomeAssistantError(
             "This task's structured output is not supported by Phoenix MCP Data Generation."
@@ -974,7 +962,7 @@ def _evaluation_answer(answer: dict) -> Any:
     return _ai_task.ChoiceAnswer(choice=answer["choice"], probabilities=answer["probabilities"])
 
 
-if _EVALUATE_FEATURE is not None:
+if _AI_TASK_AVAILABLE:
 
     class PhoenixEvaluationEntity(_ai_task.AITaskEntity):
         """Answers ``ai_task.evaluate`` through the decision provider, for one bound access key."""
@@ -1057,7 +1045,7 @@ _ENTITY_SPECS = (
     _EntitySpec(_GENERATE_SUFFIX, "ai_task_entity", "gen_data_entity_id", _is_fully_configured,
                 lambda hass, entry: PhoenixAITaskEntity(hass, entry)),
     _EntitySpec(_EVALUATE_SUFFIX, "ai_evaluate_entity", "evaluate_entity_id",
-                lambda settings: _EVALUATE_FEATURE is not None and decisions_configured(settings),
+                lambda settings: _AI_TASK_AVAILABLE and decisions_configured(settings),
                 lambda hass, entry: PhoenixEvaluationEntity(hass, entry)),
     _EntitySpec(_IMAGE_SUFFIX, "ai_image_entity", "gen_image_entity_id", _image_configured,
                 lambda hass, entry: PhoenixImageEntity(hass, entry)),

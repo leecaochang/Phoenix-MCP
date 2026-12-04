@@ -1741,7 +1741,6 @@
       "aiImageDefaultSetToast": "Phoenix MCP Image Generation est désormais l’entité par défaut",
       "aiImageDefaultReplacedToast": "Phoenix MCP Image Generation est désormais l’entité par défaut et remplace {name}",
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation n’est plus l’entité par défaut",
-      "aiDecisionsUnsupported": "Nécessite Home Assistant 2026.11 ou une version ultérieure.",
       "aiDecisionsNeedsProvider": "Choisissez d’abord un fournisseur de décisions dans {window}."
     },
     "agentchat": {

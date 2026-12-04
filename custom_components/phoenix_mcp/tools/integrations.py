@@ -576,13 +576,13 @@ def _readable_subentries(
 
 
 def _device_subentry_ids(device: Any, entry_id: str) -> set[str]:
-    """The subentries of one config entry a device is bound to, across supported HA versions.
+    """The subentries of one config entry a device is bound to.
 
-    From 2026.9 a device names one entry and subentry; the older mapping, the only form before
-    2026.9, is read for a restored composite device alone, so Core logs no deprecation.
+    A device names one entry and subentry; the older mapping is read for a restored composite
+    device alone, so Core logs no deprecation.
     """
-    if getattr(device, "is_composite_device", False) is not True and hasattr(device, "config_subentry_id"):
-        subentry_id = device.config_subentry_id
+    if getattr(device, "is_composite_device", False) is not True:
+        subentry_id = getattr(device, "config_subentry_id", None)
         if getattr(device, "config_entry_id", None) == entry_id and isinstance(subentry_id, str) and subentry_id:
             return {subentry_id}
         return set()

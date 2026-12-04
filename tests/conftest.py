@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import importlib
-import importlib.util
 import logging
 import os
-import sys
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -14,13 +12,6 @@ import pytest
 importlib.import_module("custom_components.phoenix_mcp")
 # Entry setup registers the tool handlers; a test that calls dispatch directly has no setup.
 importlib.import_module("custom_components.phoenix_mcp.tool_registration")
-
-# Home Assistant's own test package loads itself and starts at 2026.11. The 2026.7
-# floor job keeps the third-party package it replaced, under the same import names.
-if importlib.util.find_spec("pytest_homeassistant") is None:
-    pytest_plugins = "pytest_homeassistant_custom_component"
-    for module in ("", ".common", ".components.recorder.common", ".test_util", ".test_util.aiohttp"):
-        sys.modules[f"pytest_homeassistant{module}"] = importlib.import_module(f"pytest_homeassistant_custom_component{module}")
 
 
 def pytest_addoption(parser):
@@ -379,9 +370,3 @@ def phoenix_ai_task_platform(hass, enable_custom_integrations):
     return platform, entry
 
 
-@pytest.fixture
-def requires_child_devices():
-    """Run child-device cases only on HA releases that expose that API."""
-    from homeassistant.helpers import device_registry as dr
-    if not hasattr(dr.DeviceRegistry, "async_get_or_create_child"):
-        pytest.skip("Installed Home Assistant has no child-device registry API")

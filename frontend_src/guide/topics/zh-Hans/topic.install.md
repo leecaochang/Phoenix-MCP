@@ -1,21 +1,15 @@
 ---
-{ "id": "topic.install", "title": "安装 Phoenix MCP", "parent": "topic.about", "order": 10, "keywords": ["安装", "设置", "HACS", "市场", "Marketplace", "要求"], "sectionKeywords": { "requirements": ["版本", "最低"], "marketplace": ["浏览", "搜索", "默认商店"], "hacs": ["下载", "搜索", "默认商店"], "manual": ["custom_components", "复制"], "setup": ["添加集成", "设备与服务"], "panel": ["侧边栏", "管理员"], "language": ["翻译", "16 种语言"], "removing": ["卸载", "删除", "移除集成"] } }
+{ "id": "topic.install", "title": "安装 Phoenix MCP", "parent": "topic.about", "order": 10, "keywords": ["安装", "设置", "HACS", "市场", "Marketplace", "要求"], "sectionKeywords": { "requirements": ["版本", "最低"], "marketplace": ["浏览", "搜索", "默认商店", "HACS"], "manual": ["custom_components", "复制"], "setup": ["添加集成", "设备与服务"], "panel": ["侧边栏", "管理员"], "language": ["翻译", "16 种语言"], "removing": ["卸载", "删除", "移除集成"] } }
 ---
 Phoenix MCP 是一个 Home Assistant 集成。安装它，添加一次，它的面板就会出现在侧边栏中。
 
 ## 要求 {#requirements}
 
-Home Assistant 2026.7.0 或更高版本。Phoenix 不需要安装其他东西：它的安全层 MESA 随附其中。
+Home Assistant 2026.11.0 或更高版本。Phoenix 不需要安装其他东西：它的安全层 MESA 随附其中。
 
 ## 通过市场安装 {#marketplace}
 
-在 Home Assistant 2026.11 或更新版本上，前往设置中的市场，选择“浏览”，然后搜索 `Phoenix MCP`。选择 Phoenix MCP，然后选择“安装”。如果 Home Assistant 需要重启，市场会告诉你。
-
-如果你用 HACS 安装了 Phoenix，把 Home Assistant 更新到 2026.11 或更新版本后，它会自动转到市场。
-
-## 使用 HACS 安装 {#hacs}
-
-在 Home Assistant 2026.10 或更早版本上，打开 HACS，搜索 `Phoenix MCP`。选择 Phoenix MCP，选择“下载”，然后重启 Home Assistant。如果你的 Home Assistant 早于 2026.7.0，HACS 不会下载 Phoenix。
+前往设置中的市场，选择“浏览”，然后搜索 `Phoenix MCP`。选择 Phoenix MCP，然后选择“安装”。如果 Home Assistant 需要重启，市场会告诉你。
 
 ## 手动安装 {#manual}
 

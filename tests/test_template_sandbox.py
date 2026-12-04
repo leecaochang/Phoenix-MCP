@@ -21,18 +21,6 @@ from custom_components.phoenix_mcp.access_key_store import (
 )
 
 
-def _core_has_timedelta_string() -> bool:
-    """Whether this Home Assistant's templates know timedelta_string (absent on the oldest supported releases)."""
-    from importlib.util import find_spec
-
-    spec = find_spec("homeassistant.helpers.template.extensions.datetime")
-    return spec is not None and spec.origin is not None and "timedelta_string" in open(spec.origin, encoding="utf-8").read()
-
-
-_NEEDS_TIMEDELTA_STRING = pytest.mark.skipif(
-    not _core_has_timedelta_string(), reason="this Home Assistant has no timedelta_string")
-
-
 def _scoped_access_key() -> AccessKeyRecord:
     """An access key that can READ sensor.allowed but has no grant for sensor.secret."""
     return AccessKeyRecord(
@@ -190,9 +178,9 @@ def test_time_helpers_available(two_states):
         "{{ as_datetime('2020-01-01T00:00:00+00:00') | time_since(2) }}",
         "{{ as_datetime('2020-01-01T00:00:00+00:00') | time_until }}",
         "{{ as_datetime('2999-01-01T00:00:00+00:00') | time_until }}",
-        pytest.param("{{ timedelta(hours=26, minutes=5) | timedelta_string(2) }}", marks=_NEEDS_TIMEDELTA_STRING),
-        pytest.param("{{ timedelta_string(timedelta(minutes=90)) }}", marks=_NEEDS_TIMEDELTA_STRING),
-        pytest.param("{{ 'text' | timedelta_string }}", marks=_NEEDS_TIMEDELTA_STRING),
+        "{{ timedelta(hours=26, minutes=5) | timedelta_string(2) }}",
+        "{{ timedelta_string(timedelta(minutes=90)) }}",
+        "{{ 'text' | timedelta_string }}",
     ],
 )
 def test_state_and_time_helpers_answer_as_core_does(two_states, template):

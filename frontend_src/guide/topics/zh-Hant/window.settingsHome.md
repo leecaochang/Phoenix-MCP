@@ -171,7 +171,7 @@ OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或
 
 每次回答後，該實體的 `answering_model` 屬性會寫明給出回答的模型，例如 `jev-1.13.0`。用閾值比較機率的自動化可以檢查它，因為 `jev-latest` 會隨每個新的 JEV 版本而變化。
 
-這些設定需要 Home Assistant 2026.11 或更新版本以及決策提供者。缺少其中任何一項時，該分頁會說明缺少哪一項。若要新增或選擇決策提供者，請前往 [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。
+這些設定需要決策提供者。若要新增或選擇決策提供者，請前往 [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。
 
 問題和傳入的資料會傳送到你的決策提供者，每次傳送的請求都計入[請求限額](guide:window.settingsProviders#decision-request-limit)。依回答執行動作的自動化以 Home Assistant 的身分執行，不受 Phoenix 檢查。
 

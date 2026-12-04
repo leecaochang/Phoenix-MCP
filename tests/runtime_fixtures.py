@@ -88,18 +88,10 @@ def mesa_off_store() -> MagicMock:
 
 
 def assist_result_parts(result):
-    """Split a Phoenix Assist tool result into its JSON object and error flag.
-
-    HA 2026.10 takes llm.ToolResult, whose error flag providers forward to the model.
-    Earlier releases take the plain object, which carries no flag, reported as None.
-    """
+    """Split a Phoenix Assist tool result (llm.ToolResult) into its JSON object and error flag."""
     from homeassistant.helpers import llm
 
-    result_type = getattr(llm, "ToolResult", None)
-    if result_type is None:
-        assert isinstance(result, dict)
-        return result, None
-    assert isinstance(result, result_type)
+    assert isinstance(result, llm.ToolResult)
     return result.data, result.error
 
 

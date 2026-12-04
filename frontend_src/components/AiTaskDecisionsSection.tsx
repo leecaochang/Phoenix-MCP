@@ -10,8 +10,8 @@ import { RoutingStatistics } from "./RoutingStatistics";
 
 // The opt-in Decisions entity on its own tab: Home Assistant's Evaluate action, answered by the
 // decision provider. It has its own access key, so turning it on never widens another surface's
-// key. Without the action (before 2026.11) or a decision provider in use, the controls stay
-// disabled and the reason shows beside the switch.
+// key. Without Home Assistant's AI Task integration or a decision provider in use, the controls
+// stay disabled and the reason shows beside the switch.
 export function AiTaskDecisionsSection({
   settings,
   onChange,
@@ -28,7 +28,7 @@ export function AiTaskDecisionsSection({
   const notify = useNotify();
   const accessKeys = useAccessKeyList();
   // Why the tab cannot be used yet, or null when it can.
-  const unavailable = settings.ai_task_decisions_supported !== true ? t("settings.aiDecisionsUnsupported")
+  const unavailable = settings.ai_task_supported === false ? t("settings.aiTaskUnsupported")
     : !settings.decision_provider_id ? t("settings.aiDecisionsNeedsProvider", { window: t("workspace.aiProviders") }) : null;
   const [pref, setPref] = useState<AiEvaluatePreferredStatus | null>(null);
   const [busy, setBusy] = useState(false);

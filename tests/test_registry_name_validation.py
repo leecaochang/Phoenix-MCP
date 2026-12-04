@@ -2,7 +2,6 @@
 
 import json
 import uuid
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import attr
@@ -145,10 +144,6 @@ async def test_capability_denial_precedes_name_diagnostic(hass, registry_name_en
     assert "changes.name" not in content["content"][0]["text"]
 
 
-# Home Assistant 2026.10 reads an empty entity name override as "Use device name".
-DEVICE_NAMING = hasattr(er, "async_get_legacy_friendly_name")
-
-
 @pytest.fixture
 def device_name_env(hass):
     owner = MockConfigEntry(domain="test_integration")
@@ -178,8 +173,7 @@ def _friendly_name(hass, entity_id):
 
 @pytest.mark.parametrize("approved", [False, True])
 async def test_use_device_name_follows_the_device_and_reverts(hass, device_name_env, approved):
-    if not DEVICE_NAMING:
-        pytest.skip("Home Assistant before 2026.10 has no device-name mode")
+    """Home Assistant reads an empty entity name override as "Use device name"."""
     entity_id, device_id, access_key, data = device_name_env
 
     async def set_mode(value):
@@ -214,7 +208,6 @@ async def test_use_device_name_follows_the_device_and_reverts(hass, device_name_
         ("with_name", "either name or use_device_name"),
         ("no_device", "named device"),
         ("unnamed_device", "named device"),
-        ("older_home_assistant", "2026.10"),
     ],
 )
 async def test_use_device_name_refusals_leave_the_entity_unchanged(
@@ -230,10 +223,6 @@ async def test_use_device_name_refusals_leave_the_entity_unchanged(
         er.async_get(hass).async_update_entity(entity_id, device_id=None)
     elif case == "unnamed_device":
         dr.async_get(hass).async_update_device(device_id, name=None)
-    elif case == "older_home_assistant":
-        monkeypatch.delattr(er, "async_get_legacy_friendly_name", raising=False)
-    elif not DEVICE_NAMING:
-        pytest.skip("Home Assistant before 2026.10 has no device-name mode")
     before = er.async_get(hass).async_get(entity_id)
     gate = AsyncMock()
     with patch("custom_components.phoenix_mcp.tools.registry._gate", gate):
@@ -276,7 +265,7 @@ async def test_restore_replays_an_empty_name_override_exactly(hass, device_name_
 async def test_name_source_reports_each_naming_state(hass, device_name_env):
     entity_id, _, access_key, data = device_name_env
     registry = er.async_get(hass)
-    expected = {None: "integration", "Porch battery": "custom", "": "device" if DEVICE_NAMING else "none"}
+    expected = {None: "integration", "Porch battery": "custom", "": "device"}
     for name, source in expected.items():
         registry.async_update_entity(entity_id, name=name)
         assert entity_name_source(hass, registry.async_get(entity_id)) == source
@@ -339,10 +328,6 @@ def _with_compat_name(registry, entity_id, compat_name):
     return registry.entities[entity_id]
 
 
-COMPAT_NAME = "compat_name" in attr.fields_dict(er.RegistryEntry)
-
-
-@pytest.mark.skipif(not COMPAT_NAME, reason="this release has no compat_name")
 async def test_a_migrated_entity_can_still_follow_its_device(hass, naming_env, naming_key):
     registry, named, _, data = naming_env
     entry = _with_compat_name(registry, named.entity_id, "Battery")
@@ -353,24 +338,6 @@ async def test_a_migrated_entity_can_still_follow_its_device(hass, naming_env, n
     )
     assert outcome == "allowed", content
     assert json.loads(content["content"][0]["text"])["updated"]["name_source"] == "device"
-
-
-def test_following_the_device_needs_no_compat_name_field(hass, naming_env, monkeypatch):
-    """A release without the field gets no compat_name passed to evolve, which would raise."""
-    _, named, _, _ = naming_env
-    seen: dict = {}
-
-    def legacy_helper(_hass, entry):
-        seen["entry"] = entry
-        return "Porch sensor"
-
-    monkeypatch.setattr(er, "async_get_legacy_friendly_name", legacy_helper, raising=False)
-    no_field = SimpleNamespace(device_id=named.device_id)
-    with patch("custom_components.phoenix_mcp.device_semantics.attr.evolve",
-               side_effect=lambda entry, **changes: changes) as evolve:
-        assert entity_follows_device_name(hass, no_field)
-    evolve.assert_called_once_with(no_field, name="")
-    assert seen["entry"] == {"name": ""}
 
 
 async def test_the_composed_name_is_shown_before_and_after_a_rename(hass, naming_env, naming_key):
@@ -426,7 +393,6 @@ def _search_row(body, entity_id):
     return next(row for row in body["entities"] if row["entity_id"] == entity_id)
 
 
-@pytest.mark.skipif(not COMPAT_NAME, reason="this release has no compat_name")
 async def test_reads_show_the_composed_name_of_a_migrated_entity(hass, naming_env, naming_key):
     registry, named, _, data = naming_env
     _with_compat_name(registry, named.entity_id, "Old name")

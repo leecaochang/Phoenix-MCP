@@ -24,7 +24,6 @@ Read and change the settings behind the {{label:shell.tabSettings}} workspace. T
 - `voice_agent_pipeline_preferred`
 - `voice_agent_pipeline_id`, which only the [{{label:settings.voiceCard}} assistant](guide:#voice-pipeline) endpoints set
 - `ai_task_supported`
-- `ai_task_decisions_supported`
 - `esphome_integration`, `esphome_builder`, and `esphome_builder_live`
 
 ### Change settings {#settings-change}

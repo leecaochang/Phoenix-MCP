@@ -6,8 +6,7 @@ compared with the stored form that schema produces: Core fills a new grid source
 price and meter defaults, so a hand-built expectation reported every successful
 first grid as partial. Statistics carry the unit Core converted their values to,
 read from Recorder metadata so an empty page is labelled too, and their reset
-timestamps are re-read in the stored unit because Core 2026.7 to 2026.10 passes
-last_reset through the value converter. Each test runs the real recorder and the
+timestamps are Core's own, which it leaves out of the unit conversion. Each test runs the real recorder and the
 real Energy integration; nothing here mirrors Core's rules.
 """
 
@@ -32,7 +31,6 @@ from pytest_homeassistant.components.recorder.common import async_wait_recording
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.recorder_queries import _core_converts_last_reset
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.tool_defs import _ENTITY_TOOL_DEFS
 from custom_components.phoenix_mcp.version_store import VersionStore
@@ -256,22 +254,8 @@ async def test_unitless_is_known_and_no_metadata_is_unknown(recorder_mock, hass:
     assert (await _statistics(hass, "sensor.untracked", start))["units"] is None
 
 
-async def test_a_metadata_failure_keeps_values_and_omits_resets(recorder_mock, hass: HomeAssistant) -> None:
-    """Without metadata Phoenix cannot know whether a reset was converted, so it says so."""
-    hass.states.async_set("sensor.meter", "5", {"unit_of_measurement": "kWh", "state_class": "total"})
-    start = _hour_ago(6)
-    _import(hass, "sensor.meter", "MWh", "energy", start, reset=_hour_ago(30))
-    await async_wait_recording_done(hass)
-    with (patch("custom_components.phoenix_mcp.recorder_queries.HA_VERSION", "2026.10.4"),
-          patch("homeassistant.components.recorder.statistics.get_metadata", side_effect=RuntimeError("db"))):
-        body = await _statistics(hass, "sensor.meter", start)
-    assert body["units"] is None
-    assert float(_first(body)["state"]) == 1000.0 and "last_reset" not in _first(body)
-    assert any("unlabelled" in warning and "last_reset was omitted" in warning for warning in body["warnings"])
-
-
-async def _statistics_reads(hass: HomeAssistant, version: str) -> tuple[dict, list[Any]]:
-    """Read a converted meter as `version` of Core, recording each query's units argument."""
+async def test_a_converted_meter_is_read_once_and_keeps_its_reset(recorder_mock, hass: HomeAssistant) -> None:
+    """Core leaves last_reset out of the unit conversion, so one read gives both."""
     from homeassistant.components.recorder import statistics as recorder_stats
 
     hass.states.async_set("sensor.meter", "5", {"unit_of_measurement": "kWh", "state_class": "total"})
@@ -285,40 +269,23 @@ async def _statistics_reads(hass: HomeAssistant, version: str) -> tuple[dict, li
         units.append(args[5])
         return real(*args, **kwargs)
 
-    with (patch("custom_components.phoenix_mcp.recorder_queries.HA_VERSION", version),
-          patch.object(recorder_stats, "statistics_during_period", counted)):
-        return await _statistics(hass, "sensor.meter", start), units
-
-
-@pytest.mark.parametrize(("version", "queries"), [("2026.10.4", 2), ("2026.11.0b6", 2), ("2026.11.0", 1), ("2026.11.1", 1), ("2027.1.0", 1)])
-async def test_only_a_release_that_converts_resets_pays_the_second_read(
-    recorder_mock, hass: HomeAssistant, version: str, queries: int,
-) -> None:
-    if queries == 1 and _core_converts_last_reset():
-        pytest.skip("this Core converts resets, so skipping the second read returns a wrong timestamp")
-    body, units = await _statistics_reads(hass, version)
-    assert len(units) == queries
-    assert units[0] is None
+    with patch.object(recorder_stats, "statistics_during_period", counted):
+        body = await _statistics(hass, "sensor.meter", start)
+    assert units == [None]
+    assert float(_first(body)["state"]) == 1000.0
     assert instant(_first(body)["last_reset"]) == _hour_ago(30)
 
 
-async def test_a_release_with_the_fix_keeps_resets_when_metadata_fails(recorder_mock, hass: HomeAssistant) -> None:
-    if _core_converts_last_reset():
-        pytest.skip("this Core converts resets")
+async def test_a_metadata_failure_keeps_values_and_resets(recorder_mock, hass: HomeAssistant) -> None:
     hass.states.async_set("sensor.meter", "5", {"unit_of_measurement": "kWh", "state_class": "total"})
     start = _hour_ago(6)
     _import(hass, "sensor.meter", "MWh", "energy", start, reset=_hour_ago(30))
     await async_wait_recording_done(hass)
-    with (patch("custom_components.phoenix_mcp.recorder_queries.HA_VERSION", "2026.11.0"),
-          patch("homeassistant.components.recorder.statistics.get_metadata", side_effect=RuntimeError("db"))):
+    with patch("homeassistant.components.recorder.statistics.get_metadata", side_effect=RuntimeError("db")):
         body = await _statistics(hass, "sensor.meter", start)
+    assert body["units"] is None
     assert instant(_first(body)["last_reset"]) == _hour_ago(30)
     assert body["warnings"] == ["The unit could not be read from Recorder metadata, so these values are unlabelled."]
-
-
-def test_an_unreadable_core_version_keeps_the_second_read() -> None:
-    with patch("custom_components.phoenix_mcp.recorder_queries.AwesomeVersion", side_effect=ValueError):
-        assert _core_converts_last_reset() is True
 
 
 def test_the_advertised_statistic_types_are_cores() -> None:

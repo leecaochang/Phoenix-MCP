@@ -200,7 +200,6 @@ async def test_integration_may_remove_device_itself(
     assert dr.async_get(hass).async_get(device_id) is None
 
 
-@pytest.mark.usefixtures("requires_child_devices")
 async def test_child_device_removal_uses_child_ownership(
     hass: HomeAssistant, removal_env
 ):
@@ -243,7 +242,6 @@ def part_env(hass: HomeAssistant, removal_env) -> dict:
     return {**removal_env, "part": part, "part_entity": part_entity}
 
 
-@pytest.mark.usefixtures("requires_child_devices")
 async def test_parent_removal_covers_child_devices(hass: HomeAssistant, part_env):
     device_id = part_env["device"].id
     data = await _data(hass)
@@ -271,7 +269,6 @@ async def test_parent_removal_covers_child_devices(hass: HomeAssistant, part_env
     assert version.before["child_devices_removed_with_device"] == [part_env["part"].id]
 
 
-@pytest.mark.usefixtures("requires_child_devices")
 async def test_parent_removal_refuses_unwritable_child_device(
     hass: HomeAssistant, part_env
 ):
@@ -294,7 +291,6 @@ async def test_parent_removal_refuses_unwritable_child_device(
     assert dr.async_get(hass).async_get(part_env["part"].id) is not None
 
 
-@pytest.mark.usefixtures("requires_child_devices")
 async def test_parent_removal_honours_child_entity_mesa(hass: HomeAssistant, part_env):
     device_id = part_env["device"].id
     data = await _data(hass, "enforced")

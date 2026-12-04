@@ -29,7 +29,7 @@ Phoenix 也可以使用你的決策提供者，為自動化和腳本回答 Home 
 
 如果想讓你正在使用的對話智慧體透過 Phoenix 的控制存取你的家，請使用 {{label:settings.assistCard}}。
 
-在該智慧體的 **AI 工具**設定（2026.11 之前叫**控制 Home Assistant**）中，只選擇 **Phoenix MCP (scoped)**，不要選其他。
+在該智慧體的 **AI 工具**設定中，只選擇 **Phoenix MCP (scoped)**，不要選其他。
 
 Home Assistant 自帶的**裝置控制**和 **Home Assistant** 選項不經過 Phoenix。如果同時選擇它們，模型會得到繞過金鑰、核准、MESA 和稽核日誌的工具。**Home Assistant** 選項能觸及的最多：所有實體和操作、範本、日誌和設定。
 
@@ -39,6 +39,6 @@ Home Assistant 無法把攝影機或影像實體的影像傳給該智慧體的�
 
 AI 任務實體的模型描述影像，因此影像會傳送給該模型的提供者。Phoenix 會請該智慧體的模型告訴使用者，這段描述出自另一個模型。
 
-從 Home Assistant 2026.11 起，一次對話會保留開始時的工具。對金鑰指引或權限的修改會隨下一次工具呼叫送達模型。如果模型呼叫已失去的工具，Phoenix 會立即拒絕。新增的工具需要開始新的對話。
+一次對話會保留開始時的工具。對金鑰指引或權限的修改會隨下一次工具呼叫送達模型。如果模型呼叫已失去的工具，Phoenix 會立即拒絕。新增的工具需要開始新的對話。
 
 相關：[{{label:workspace.homeAssistant}}](guide:window.settingsHome)

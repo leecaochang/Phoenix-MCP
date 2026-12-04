@@ -335,11 +335,11 @@ async def test_the_neighbour_map_turns_the_radio_off_only_after_approval(hass: H
     assert plug["cut_off_without_it"] == ["Gate Door", "Pergola Light", "Pond Pump"]
 
 
-async def test_an_older_home_assistant_says_it_cannot_read_neighbours(hass: HomeAssistant, garden):
+async def test_an_undispatched_neighbour_read_says_it_could_not_be_read(hass: HomeAssistant, garden):
     from custom_components.phoenix_mcp.ws_dispatch import WsCommandNotDispatchedError
     with patch.object(zwave_radio, "async_ws_command", AsyncMock(side_effect=WsCommandNotDispatchedError("absent"))):
         body, outcome = await _call(hass, "scan_radio_network", {"network": "zwave"}, _key(**EVERYTHING))
-    assert outcome == "invalid_request" and "2026.10" in body["error"]
+    assert outcome == "invalid_request" and body["error"] == "The Z-Wave neighbours could not be read."
 
 
 async def test_a_neighbour_read_that_outlasts_its_wait_says_it_is_still_running(hass: HomeAssistant, garden):

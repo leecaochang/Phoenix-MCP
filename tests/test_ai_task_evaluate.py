@@ -43,7 +43,6 @@ CHOICE = {"type": "choice", "instructions": "Which door?", "criteria": {"front":
 SCORE = {"type": "score", "instructions": "How urgent?", "criteria": ["Can wait", "Soon", "Now"]}
 QUESTIONS = {"arrived": NOUL, "door": CHOICE, "urgency": SCORE}
 ENTITY_ID = "ai_task.phoenix_mcp_decisions"
-requires_evaluate = pytest.mark.skipif(not ai_task.ai_task_decisions_supported(), reason="Added in HA 2026.11")
 
 
 class Home:
@@ -121,7 +120,6 @@ async def test_every_question_type_returns_home_assistants_fields(home):
     assert sent["model"] == "jev-latest" and sent["questions"] == QUESTIONS
 
 
-@requires_evaluate
 async def test_an_entity_answers_through_home_assistants_own_action(hass, home, phoenix_ai_task_platform):
     from homeassistant.components import ai_task as core_ai_task
 
@@ -157,7 +155,6 @@ async def test_state_reaches_the_provider_as_a_shape_it_reads(home, state, sent)
     assert home.wire.posts[0]["state"] == sent
 
 
-@requires_evaluate
 @pytest.mark.parametrize(("template", "sent"), [
     ("{{ state_attr('light.x', 'brightness') }}", "200"),
     ("{{ state_attr('light.x', 'rgb_color') }}", [255, 0, 0]),
@@ -405,7 +402,6 @@ async def test_no_user_keeps_the_keys_allowance(home):
     assert len(home.wire.posts) == 1
 
 
-@requires_evaluate
 @pytest.mark.parametrize("named", [True, False])
 async def test_a_read_only_user_is_refused_however_the_entity_is_chosen(hass, home, phoenix_ai_task_platform, named):
     """Home Assistant checks Control only on a named entity, so the default route is Phoenix's."""
@@ -772,7 +768,6 @@ async def _added(hass, home, platform, entry):
     return home.data.ai_evaluate_entity
 
 
-@requires_evaluate
 async def test_the_entity_leaves_and_clears_only_its_own_default(hass, home, phoenix_ai_task_platform):
     platform, entry = phoenix_ai_task_platform
     hass.config.components.add("ai_task")  # the platform fixture stands in for a loaded ai_task
@@ -791,7 +786,6 @@ async def test_the_entity_leaves_and_clears_only_its_own_default(hass, home, pho
     assert er.async_get(hass).async_get(entity_id) is None
 
 
-@requires_evaluate
 async def test_generate_default_is_not_cleared_with_the_decisions_default(hass, home, phoenix_ai_task_platform):
     platform, entry = phoenix_ai_task_platform
     hass.config.components.add("ai_task")  # the platform fixture stands in for a loaded ai_task
@@ -805,7 +799,6 @@ async def test_generate_default_is_not_cleared_with_the_decisions_default(hass, 
     assert prefs.gen_data_entity_id == "ai_task.other"
 
 
-@requires_evaluate
 async def test_another_default_is_named_and_left_on_clear(hass, home, phoenix_ai_task_platform):
     platform, entry = phoenix_ai_task_platform
     await _added(hass, home, platform, entry)
@@ -833,7 +826,6 @@ async def test_a_leftover_after_a_downgrade_is_removed_without_an_unknown_prefer
     assert er.async_get(hass).async_get(registered.entity_id) is None
 
 
-@requires_evaluate
 async def test_a_disabled_entity_is_not_added(hass, home, phoenix_ai_task_platform):
     platform, entry = phoenix_ai_task_platform
     er.async_get(hass).async_get_or_create(
@@ -844,7 +836,6 @@ async def test_a_disabled_entity_is_not_added(hass, home, phoenix_ai_task_platfo
     assert all(not isinstance(call.args[0][0], ai_task.PhoenixEvaluationEntity) for call in add.call_args_list)
 
 
-@requires_evaluate
 async def test_availability_follows_each_gate(hass, home, phoenix_ai_task_platform):
     platform, entry = phoenix_ai_task_platform
     entity = await _added(hass, home, platform, entry)
@@ -867,14 +858,6 @@ async def test_startup_loads_the_account_only_when_decisions_are_on(hass, home, 
         await ai_task.async_refresh_ai_task(hass, home.data)
     assert load.await_count == int(enabled)
     home.data.async_sync_ai_task.assert_called_once_with()
-
-
-async def test_an_older_home_assistant_never_creates_the_entity(hass, home):
-    add = MagicMock()
-    with patch.object(ai_task, "_EVALUATE_FEATURE", None):
-        assert ai_task.ai_task_decisions_supported() is False
-        ai_task.async_sync_ai_task(hass, SimpleNamespace(entry_id="e"), home.data, add)
-    assert home.data.ai_evaluate_entity is None
 
 
 # --------------------------------------------------------------------------- #

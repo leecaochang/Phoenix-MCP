@@ -12,7 +12,7 @@
 - {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 自身密钥和 OAuth 登录、没有到期日期的直通模式密钥，以及关闭的 MESA。
 - {{label:health.sectionApps}}：关闭了保护模式或 AppArmor 的应用，以及能管理 Supervisor 和其他应用的应用。它还报告在家庭网络上开放、但不使用 Home Assistant 登录的应用端口。
 - {{label:health.sectionCoreChanges}}：取代内置集成或应答 Home Assistant 自身 WebSocket 命令的自定义集成。它还报告添加登录方式、取代登录代码，或能看到 Home Assistant 网页服务器每个请求的自定义集成。
-- {{label:health.sectionNotices}}：Marketplace 或 HACS 已从其商店移除的集成、仪表板卡片和主题，以及 Home Assistant 关于你所用集成的警报。
+- {{label:health.sectionNotices}}：Marketplace 已从其商店移除的集成、仪表板卡片和主题，以及 Home Assistant 关于你所用集成的警报。
 
 {{label:health.sectionSignin}}还会检查壁挂面板、平板电脑，以及 MQTT 集成登录 Mosquitto 应用所用的账户。凡是以管理员身份，或以可从家庭网络外登录的用户身份登录的，都会报告。
 
@@ -23,8 +23,6 @@
 如果整台机器重新启动过（例如停电后），“{{label:health.sectionAccess}}”中该次重启的条目会显示“{{label:health.runHostRestarted}}”。
 
 Home Assistant 2026.12 及更高版本会记录长期访问令牌的每次使用。在更早的版本中，Phoenix 无法判断令牌是否未使用或曾从家庭网络外使用。它将这些令牌计为{{label:health.coverageNotCheckedLabel}}。
-
-Phoenix 仅在 Home Assistant 2026.9 及更高版本上检查 IP 封禁设置和受信任代理。在更早的版本中，它将这两项检查计为{{label:health.coverageNotCheckedLabel}}。
 
 “{{label:health.sectionCoreChanges}}”还会报告从其他网站加载代码的仪表盘资源、在 `configuration.yaml` 中设置的额外前端模块和自定义面板。这些代码能做查看该页面的人能做的任何事。
 

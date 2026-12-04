@@ -420,10 +420,7 @@ def test_parse_structured_plain_and_fenced_and_bad():
 
 def _ha_structure():
     """The schema HA's ai_task.generate_data service builds from a structure field map."""
-    try:
-        from homeassistant.components.ai_task.services import _validate_structure_fields
-    except ImportError:
-        from homeassistant.components.ai_task import _validate_structure_fields
+    from homeassistant.components.ai_task.services import _validate_structure_fields
 
     return _validate_structure_fields({
         "summary": {"required": True, "selector": {"text": {}}},
@@ -787,8 +784,6 @@ def test_probatio_structure_serialization_does_not_import_legacy_converter(monke
 
     from custom_components.phoenix_mcp.schema_compat import schema_engine
     engine = schema_engine()
-    if engine.__name__ != "probatio":
-        pytest.skip("The installed HA uses the original Voluptuous engine")
     monkeypatch.setitem(sys.modules, "voluptuous_openapi", None)
     schema = engine.Schema({engine.Required("count"): int})
     result = ai_task._structure_to_json(schema)
@@ -796,14 +791,6 @@ def test_probatio_structure_serialization_does_not_import_legacy_converter(monke
     assert result["required"] == ["count"]
 
 
-def _session_carries_user() -> bool:
-    import dataclasses
-
-    from homeassistant.helpers.chat_session import ChatSession
-    return "user_id" in {field.name for field in dataclasses.fields(ChatSession)}
-
-
-@pytest.mark.skipif(not _session_carries_user(), reason="Core gives AI Task no user before its chat session carries one")
 @pytest.mark.parametrize("named", [True, False])
 async def test_generate_data_refuses_a_read_only_user_however_the_entity_is_chosen(hass, phoenix_ai_task_platform, named):
     """Core checks Control only on a named entity, so the default route is Phoenix's to gate."""

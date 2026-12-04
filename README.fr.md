@@ -1,10 +1,8 @@
 # Phoenix MCP
 
-[![HACS](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml)
 [![Hassfest](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml)
 [![Tests](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml)
-[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.7%2B-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io)
 
 
 [English](README.md) | [Español](README.es.md) | **Français** | [Italiano](README.it.md) | [Deutsch](README.de.md) | [Nederlands](README.nl.md) | [Polski](README.pl.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md) | [Svenska](README.sv.md) | [Dansk](README.da.md) | [Norsk Bokmål](README.nb.md) | [Suomi](README.fi.md)
@@ -55,26 +53,18 @@ Un guide interactif est intégré : ouvrez le panneau **Phoenix MCP** et choisis
 
 ## Prérequis
 
-- Home Assistant 2026.7.0 ou version ultérieure.
+- Home Assistant 2026.11.0 ou version ultérieure.
 
 ## Installation
 
 Sélectionnez ce bouton pour ouvrir Phoenix MCP dans votre Home Assistant :
 
-[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
+[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
 
 Ou installez-le vous-même.
 
-**Home Assistant 2026.11 ou version ultérieure**
-
 1. Accédez à **Paramètres > Marketplace**, sélectionnez **Parcourir** et recherchez `Phoenix MCP`.
 2. Ouvrez Phoenix MCP et sélectionnez **Installer**. Redémarrez Home Assistant uniquement s’il vous le demande.
-
-**Home Assistant 2026.7 à 2026.10**
-
-1. Ouvrez HACS et recherchez `Phoenix MCP`.
-2. Ouvrez Phoenix MCP et sélectionnez **Télécharger**.
-3. Redémarrez Home Assistant.
 
 **Installation manuelle**
 
@@ -93,12 +83,3 @@ Ou accédez à **Paramètres > Appareils et services > Ajouter une intégration*
 ## Problèmes et retours
 
 Signalez les problèmes sur [github.com/leecaochang/Phoenix-MCP/issues](https://github.com/leecaochang/Phoenix-MCP/issues).
-
-<!-- ha-marketplace:exclude-start -->
-## Avis sur la prise en charge future
-
-Phoenix MCP v2.3.0 est la dernière version compatible avec Home Assistant 2026.7 à 2026.10. La prochaine version de Phoenix exigera Home Assistant 2026.11.0 ou version ultérieure.
-
-- **Sur Home Assistant 2026.11 ou version ultérieure :** vous n’avez rien à faire.
-- **Sur Home Assistant 2026.7 à 2026.10 :** vous pouvez continuer à utiliser la version 2.3.x, mais pour continuer à recevoir les mises à jour et les correctifs de sécurité de Phoenix MCP, mettez Home Assistant à jour vers la version 2026.11 ou ultérieure.
-<!-- ha-marketplace:exclude-end -->

@@ -199,7 +199,7 @@ describe("Find Setting index", () => {
     vi.mocked(api.getDecisionProviders).mockResolvedValue({ instances: [{ id: "d1", kind: "jev", name: "JEV", model: "jev-latest" }], provider_types: [] } as never);
     vi.mocked(api.getAiTaskPreferred).mockResolvedValue({ supported: true, entity_id: "ai_task.phoenix_mcp_ai_task", gen_data_entity_id: null, gen_data_name: null, is_preferred: false });
     const { container, registry } = renderSettings({ settings: {
-      ...BASE_SETTINGS, decision_provider_id: "d1", decision_provider_default_id: "d1", voice_agent_pipeline_id: "pl1", ai_task_decisions_supported: true,
+      ...BASE_SETTINGS, decision_provider_id: "d1", decision_provider_default_id: "d1", voice_agent_pipeline_id: "pl1",
     } as GlobalSettings });
     await screen.findByRole("radio", { name: "JEV jev-latest" });
     // Adding an account shows on request.
@@ -467,7 +467,8 @@ describe("help in the Help window", () => {
     expect(document.querySelector(".phx-settings-intro")).toBeNull();
     // With nothing configured, the only words beside a setting's name say why it cannot be used yet.
     const status = new Set(["settings.addProviderFirst", "settings.voiceConfigureFirst", "settings.aiTaskConfigureFirst",
-      "settings.aiImageConfigureFirst", "settings.aiImageAddProviderFirst", "settings.aiDecisionsUnsupported"].map((k) => t(k)));
+      "settings.aiImageConfigureFirst", "settings.aiImageAddProviderFirst"].map((k) => t(k)));
+    status.add(t("settings.aiDecisionsNeedsProvider", { window: t("workspace.aiProviders") }));
     const shown = [...document.querySelectorAll(".toggle-label small")].map((el) => el.textContent);
     expect(shown.length).toBeGreaterThan(0);
     for (const text of shown) expect(status).toContain(text);

@@ -371,8 +371,8 @@ def _set_entity_value_error(
             return "Send either name or use_device_name, not both."
         if args["use_device_name"] and not entity_follows_device_name(hass, entry):
             return (
-                "use_device_name needs an entity on a named device and Home Assistant "
-                "2026.10 or later, which shows such an entity under its device's name."
+                "use_device_name needs an entity on a named device, which Home Assistant "
+                "shows under its device's name."
             )
     for field in ("icon", "device_class"):
         if field in args and args[field] is not None and not isinstance(args[field], str):
@@ -2400,14 +2400,14 @@ async def _execute_remove_device(
         try:
             owners = device_config_entry_ids(current)
             if len(owners) > 1:
-                # HA releases with composite/multi-owner devices still need
-                # the legacy selective removal path.
+                # A restored composite device has several owners and needs the
+                # selective removal path.
                 registry.async_update_device(
                     device_id, remove_config_entry_id=selected_owner
                 )
             else:
-                # HA 2026.9 models a device as belonging to one config entry;
-                # removing that owner removes the device itself.
+                # A device belongs to one config entry; removing that owner
+                # removes the device itself.
                 registry.async_remove_device(device_id)
         except Exception as exc:  # HA registry boundary
             _LOGGER.error(

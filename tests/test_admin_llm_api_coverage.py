@@ -24,9 +24,6 @@ from custom_components.phoenix_mcp.tool_defs import (
     _ENTITY_TOOL_DEFS, _NATIVE_TOOL_DEFS, _SYSTEM_TOOL_DEFS, MESA_TOOL_NAMES,
 )
 
-if not hasattr(ha_llm, "LLM_API_HOME_ASSISTANT"):
-    pytest.skip("this Home Assistant has no admin LLM API", allow_module_level=True)
-
 # The Phoenix tools that reach what each admin tool reaches, within an access key's scope.
 COVERED: dict[str, tuple[str, ...]] = {
     "config__get_config_entries": ("list_integrations",),

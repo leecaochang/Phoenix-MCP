@@ -952,7 +952,7 @@ async def _tool_list_helpers(
 def _category_names() -> dict[str, str]:
     """Home Assistant's English names of integration categories, as ``slug`` and ``slug.subslug``.
 
-    Read from the file Core ships from 2026.11; an older Core has none, and categories stay ids.
+    Read from the file Core ships; when it cannot be read, categories stay ids.
     """
     path = Path(generated.__path__[0]) / "integration_categories.json"
     try:

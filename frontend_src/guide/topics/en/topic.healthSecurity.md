@@ -12,7 +12,7 @@ With the [Security Checkup](guide:window.settingsHealth#security) on, each scan 
 - {{label:health.sectionPhoenix}}: Phoenix's own keys and OAuth sign-ins unused for 90 days, pass-through keys with no expiry date, and MESA turned off.
 - {{label:health.sectionApps}}: apps with protection mode or AppArmor off, and apps that can manage the Supervisor and other apps. The scan also reports app ports that are open on your home network and don't use Home Assistant's sign-in.
 - {{label:health.sectionCoreChanges}}: custom integrations that replace a built-in integration or answer Home Assistant's own WebSocket commands. It also reports those that add a way to sign in, replace sign-in code, or see every request to Home Assistant's web server.
-- {{label:health.sectionNotices}}: integrations, dashboard cards, and themes that the Marketplace or HACS removed from its store, and Home Assistant's alerts about integrations you use.
+- {{label:health.sectionNotices}}: integrations, dashboard cards, and themes that the Marketplace removed from its store, and Home Assistant's alerts about integrations you use.
 
 {{label:health.sectionSignin}} also checks wall panels, tablets, and the MQTT integration's sign-in to the Mosquitto app. It reports any that sign in as an administrator, or as a user who can sign in from outside your home network.
 
@@ -23,8 +23,6 @@ Phoenix also reports `www` files that nothing in Home Assistant links to, such a
 If the whole machine restarted, such as after a power cut, the entry for that restart under {{label:health.sectionAccess}} shows {{label:health.runHostRestarted}}.
 
 Home Assistant 2026.12 and later record each use of a long-lived access token. On earlier versions, Phoenix can't tell whether a token is unused or used from outside your home network. It counts these tokens as {{label:health.coverageNotCheckedLabel}}.
-
-Phoenix checks the IP ban setting and the trusted proxies only on Home Assistant 2026.9 and later. On earlier versions, it counts both checks as {{label:health.coverageNotCheckedLabel}}.
 
 {{label:health.sectionCoreChanges}} also reports dashboard resources, extra frontend modules set in `configuration.yaml`, and custom panels that load code from another site. That code can do anything the person viewing the page can do.
 

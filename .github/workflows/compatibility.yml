@@ -1,7 +1,7 @@
 name: Compatibility
 
-# Weekly, and by hand from the Actions tab. Not on push: these stacks are not
-# merge gates, they show drift on the releases around the pinned one.
+# Weekly, and by hand from the Actions tab. Not on push: these jobs are not
+# merge gates, they show drift ahead of the pinned stack.
 on:
   schedule:
     - cron: "41 4 * * 1"
@@ -31,41 +31,6 @@ jobs:
         # so the weekly run shows a Core change before the pinned stack moves. The test package
         # does not pull in pytest-timeout, which pyproject.toml configures.
         run: python -m pip install --pre "pytest-homeassistant[bluetooth,radio-frequency]" pytest-timeout
-      - name: Install integration and component requirements with HA constraints
-        run: python tests/ha_floor_dependencies.py
-      - name: Run pytest
-        run: python -m pytest -q tests/
-
-  mid-range-home-assistant:
-    name: Home Assistant ${{ matrix.home-assistant }} runtime compatibility
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        # The releases between the floor and the pinned stack where Phoenix's
-        # compatibility branches change behaviour. pytest-homeassistant-custom-component
-        # ends at 0.13.375 (2026.10.4); later releases use pytest-homeassistant, whose
-        # bluetooth extra brings aiohasupervisor for the Matter, Z-Wave and Supervisor tests.
-        include:
-          - home-assistant: "2026.9.4"
-            test-stack: "pytest-homeassistant-custom-component==0.13.367"
-          - home-assistant: "2026.10.4"
-            test-stack: "pytest-homeassistant-custom-component==0.13.375"
-          - home-assistant: "2026.11.3"
-            test-stack: "pytest-homeassistant[bluetooth,radio-frequency]==2026.11.3"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # The jobs only read the checkout; keep the job token out of .git/config.
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
-      - name: Install the compiler required by HA audio dependencies
-        run: sudo apt-get update && sudo apt-get install -y build-essential
-      - name: Install the matched test stack
-        run: python -m pip install "${{ matrix.test-stack }}" pytest-timeout
       - name: Install integration and component requirements with HA constraints
         run: python tests/ha_floor_dependencies.py
       - name: Run pytest

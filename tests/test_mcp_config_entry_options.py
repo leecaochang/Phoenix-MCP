@@ -826,25 +826,15 @@ class TestScope:
         assert "another-secret" not in diff["after"]
 
 
-def test_schema_serializer_follows_the_schema_engine_not_package_presence(monkeypatch):
-    """HA 2026.7/2026.8 build genuine voluptuous schemas even when another package
-    has installed probatio, and ship voluptuous_serialize for them; HA 2026.9+
-    builds probatio schemas. Importability of probatio must not pick the engine."""
-    import sys
-    import types
-
+def test_schema_serializer_refuses_a_schema_from_another_engine():
+    """Only Home Assistant's own engine, probatio, serializes a form."""
     from custom_components.phoenix_mcp.tool_common import serialize_ha_schema
-
-    monkeypatch.setitem(sys.modules, "probatio", types.ModuleType("probatio"))
-    legacy = types.ModuleType("voluptuous_serialize")
-    legacy.convert = lambda schema, custom_serializer=None: ["legacy", schema]
-    monkeypatch.setitem(sys.modules, "voluptuous_serialize", legacy)
 
     class GenuineVoluptuousSchema:  # its module is not probatio
         pass
 
-    genuine = GenuineVoluptuousSchema()
-    assert serialize_ha_schema(genuine, None) == ["legacy", genuine]
+    with pytest.raises(TypeError):
+        serialize_ha_schema(GenuineVoluptuousSchema(), None)
 
 
 def test_schema_serializer_uses_probatio_without_the_legacy_converter(monkeypatch):

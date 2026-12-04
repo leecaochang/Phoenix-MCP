@@ -50,13 +50,12 @@ def test_the_manifest_floors_shared_packages_and_pins_its_own():
     manifest = json.loads(
         (REPO / "custom_components" / "phoenix_mcp" / "manifest.json").read_text()
     )
-    # No voluptuous-serialize: HA 2026.7 and 2026.8 ship it themselves, and from
-    # 2026.9 HA serializes with probatio, which Phoenix then uses instead.
-    # Babel and jsonschema come with Home Assistant's own integrations, so a floor keeps the
-    # version Home Assistant chose. maxminddb, which reads the sign-in location databases, is
-    # installed for Phoenix alone, so an exact pin keeps a new upstream release from arriving
-    # unreviewed with a Home Assistant update.
-    assert manifest["requirements"] == ["Babel>=2.18.0", "jsonschema>=4.26.0", "maxminddb==3.3.0"]
+    # Home Assistant serializes and validates with probatio, which Phoenix uses too.
+    # Babel comes with Home Assistant's own integrations, so a floor keeps the version Home
+    # Assistant chose. maxminddb, which reads the sign-in location databases, is installed for
+    # Phoenix alone, so an exact pin keeps a new upstream release from arriving unreviewed with
+    # a Home Assistant update.
+    assert manifest["requirements"] == ["Babel>=2.18.0", "maxminddb==3.3.0"]
 
 
 def test_the_panel_package_states_the_same_version():

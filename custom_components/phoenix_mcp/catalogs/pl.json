@@ -2542,7 +2542,6 @@
       "aiImageDefaultSetToast": "Phoenix MCP Image Generation jest teraz domyślną encją",
       "aiImageDefaultReplacedToast": "Phoenix MCP Image Generation jest teraz domyślną encją i zastępuje {name}",
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation nie jest już domyślną encją",
-      "aiDecisionsUnsupported": "Wymaga Home Assistant 2026.11 lub nowszego.",
       "aiDecisionsNeedsProvider": "Najpierw wybierz dostawcę decyzji w {window}."
     },
     "approvalSummary": {

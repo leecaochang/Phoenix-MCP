@@ -1080,7 +1080,6 @@ def _mode_profile(key: str, mode: str) -> SemanticProfile:
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("requires_child_devices")
 async def test_main_device_profile_governs_its_parts_not_hub_dependents(hass, strip_env):
     runtime = await async_setup_mesa(hass, "enforced")
     runtime.store.set_device_profile(strip_env["strip"], _mode_profile(strip_env["strip"], "prohibited"))
@@ -1100,7 +1099,6 @@ async def test_main_device_profile_governs_its_parts_not_hub_dependents(hass, st
 
 
 @pytest.mark.asyncio
-@pytest.mark.usefixtures("requires_child_devices")
 async def test_scoped_tools_explain_and_query_the_parent_device_level(hass, strip_env):
     from custom_components.phoenix_mcp.mesa_tools import ScopedProfileStore
 

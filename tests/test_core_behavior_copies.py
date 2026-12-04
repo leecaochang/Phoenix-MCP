@@ -295,10 +295,7 @@ def _core_states(domain: str) -> set[str]:
     from homeassistant.components.cover import CoverState
     from homeassistant.components.lock import LockState
     from homeassistant.components.media_player import MediaPlayerState
-    try:
-        from homeassistant.components.timer.const import STATUS_ACTIVE, STATUS_IDLE, STATUS_PAUSED
-    except ImportError:  # releases that define them in the package itself
-        from homeassistant.components.timer import STATUS_ACTIVE, STATUS_IDLE, STATUS_PAUSED
+    from homeassistant.components.timer.const import STATUS_ACTIVE, STATUS_IDLE, STATUS_PAUSED
     from homeassistant.components.vacuum import VacuumActivity
     from homeassistant.components.valve import ValveState
 

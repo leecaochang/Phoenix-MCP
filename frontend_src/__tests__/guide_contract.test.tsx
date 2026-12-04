@@ -118,7 +118,7 @@ describe("selecting a setting", () => {
     vi.mocked(api.getDecisionProviders).mockResolvedValue({ instances: [{ id: "d1", kind: "jev", name: "JEV", model: "jev-latest" }], provider_types: [] } as never);
     vi.mocked(api.getAiTaskPreferred).mockResolvedValue({ supported: true, entity_id: "ai_task.phoenix_mcp_ai_task", gen_data_entity_id: null, gen_data_name: null, is_preferred: false });
     const { container, registry } = renderSettings({ settings: {
-      ...BASE_SETTINGS, decision_provider_id: "d1", decision_provider_default_id: "d1", voice_agent_pipeline_id: "pl1", ai_task_decisions_supported: true,
+      ...BASE_SETTINGS, decision_provider_id: "d1", decision_provider_default_id: "d1", voice_agent_pipeline_id: "pl1",
     } as GlobalSettings });
     await screen.findByRole("radio", { name: "JEV jev-latest" });
     await screen.findByRole("checkbox", { name: "Default for data generation tasks", hidden: true });

@@ -275,12 +275,12 @@ def _single_owner(device: Any) -> list[str]:
 
 
 def device_config_entry_ids(device: Any) -> list[str]:
-    """Return a device's owning config-entry ids across supported HA versions.
+    """Return a device's owning config-entry ids.
 
     Reads config_entry_id unless the device is a restored composite, avoiding the deprecation
-    warning on config_entries; releases before 2026.9 have config_entries alone.
+    warning on config_entries.
     """
-    if hasattr(device, "config_entry_id") and getattr(device, "is_composite_device", None) is False:
+    if not getattr(device, "is_composite_device", False):
         return _single_owner(device)
     config_entries = getattr(device, "config_entries", None)
     if not isinstance(config_entries, (set, frozenset, list, tuple)):
@@ -289,16 +289,11 @@ def device_config_entry_ids(device: Any) -> list[str]:
 
 
 def devices_by_identifier(registry: Any, identifier: tuple[str, str]) -> list[Any]:
-    """Every main device holding this identifier, across supported HA versions.
+    """Every main device holding this identifier.
 
-    From HA 2026.10 an identifier is unique only within one config entry, so async_get_devices
-    lists every holder and async_get_device is deprecated; earlier releases have one at most.
+    An identifier is unique only within one config entry, so several devices can hold it.
     """
-    finder = getattr(registry, "async_get_devices", None)
-    if finder is not None:
-        return list(finder(identifiers={identifier}))
-    device = registry.async_get_device(identifiers={identifier})
-    return [device] if device is not None else []
+    return list(registry.async_get_devices(identifiers={identifier}))
 
 
 def _entity_ids_on_devices(hass: HomeAssistant, device_ids: Collection[str]) -> list[str]:

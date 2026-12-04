@@ -1,10 +1,8 @@
 # Phoenix MCP
 
-[![HACS](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hacs.yml)
 [![Hassfest](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/hassfest.yml)
 [![Tests](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml/badge.svg)](https://github.com/leecaochang/Phoenix-MCP/actions/workflows/tests.yml)
-[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.7%2B-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io)
 
 
 [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Deutsch](README.de.md) | [Nederlands](README.nl.md) | [Polski](README.pl.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Русский](README.ru.md) | [Svenska](README.sv.md) | [Dansk](README.da.md) | [Norsk Bokmål](README.nb.md) | **Suomi**
@@ -55,26 +53,18 @@ Interaktiivinen opas on sisäänrakennettu: avaa **Phoenix MCP** -paneeli ja val
 
 ## Vaatimukset
 
-- Home Assistant 2026.7.0 tai uudempi.
+- Home Assistant 2026.11.0 tai uudempi.
 
 ## Asennus
 
 Valitse tämä painike avataksesi Phoenix MCP:n Home Assistant -järjestelmässäsi:
 
-[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
+[![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
 
 Tai asenna se itse.
 
-**Home Assistant 2026.11 tai uudempi**
-
 1. Avaa **Asetukset > Markkinapaikka**, valitse **Selaa** ja hae `Phoenix MCP`.
 2. Avaa Phoenix MCP ja valitse **Asenna**. Käynnistä Home Assistant uudelleen vain, jos sitä pyydetään.
-
-**Home Assistant 2026.7:stä 2026.10:een**
-
-1. Avaa HACS ja hae `Phoenix MCP`.
-2. Avaa Phoenix MCP ja valitse **Lataa**.
-3. Käynnistä Home Assistant uudelleen.
 
 **Manuaalinen asennus**
 
@@ -93,12 +83,3 @@ Tai siirry kohtaan **Asetukset > Laitteet ja palvelut > Lisää integraatio** ja
 ## Ongelmat ja palaute
 
 Ilmoita ongelmista osoitteessa [github.com/leecaochang/Phoenix-MCP/issues](https://github.com/leecaochang/Phoenix-MCP/issues).
-
-<!-- ha-marketplace:exclude-start -->
-## Ilmoitus tulevasta tuesta
-
-Phoenix MCP v2.3.0 on viimeinen versio, joka tukee Home Assistant -versioita 2026.7:stä 2026.10:een. Phoenixin seuraava versio edellyttää Home Assistant -versiota 2026.11.0 tai uudempaa.
-
-- **Home Assistant 2026.11:ssä tai uudemmassa:** sinun ei tarvitse tehdä mitään.
-- **Home Assistant 2026.7:stä 2026.10:een:** voit jatkaa version 2.3.x käyttöä, mutta jotta saat jatkossakin Phoenix MCP:n päivitykset ja tietoturvakorjaukset, päivitä Home Assistant versioon 2026.11 tai uudempaan.
-<!-- ha-marketplace:exclude-end -->

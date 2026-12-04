@@ -14,8 +14,6 @@ from datetime import datetime, timedelta
 from collections.abc import Mapping
 from typing import Any, Literal, cast
 
-from awesomeversion import AwesomeVersion
-from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.util import dt as dt_util
 from homeassistant.core import HomeAssistant
 
@@ -662,43 +660,23 @@ def read_statistic_window(
     return None if meta is None else read_statistic_values(hass, start, end, statistic_id, meta, types)
 
 
-# The first Core release whose statistics reader leaves last_reset out of the unit conversion.
-LAST_RESET_UNCONVERTED_SINCE = "2026.11.0"
-
-
-def _core_converts_last_reset() -> bool:
-    """Whether the running Core passes last_reset through the unit converter; an unreadable version counts as yes."""
-    try:
-        return AwesomeVersion(HA_VERSION) < AwesomeVersion(LAST_RESET_UNCONVERTED_SINCE)
-    except Exception:  # the second read is only a cost, a converted timestamp is wrong data
-        return True
-
-
 def read_statistics_page(
     hass: HomeAssistant, start: datetime, end: datetime, statistic_id: str,
     period: Literal["5minute", "day", "hour", "week", "month", "year"], types: set[Any],
 ) -> tuple[list[dict[str, Any]], dict[str, Any] | None, list[str]]:
     """Read one statistics page with Core's unit label. Recorder executor only.
     Returns (rows, units, warnings); the label comes from metadata, None meaning none exists.
-    Before LAST_RESET_UNCONVERTED_SINCE, converted last_reset values are re-read unconverted,
-    or omitted when that fails.
     """
     # Local: optional component, imported only when this path runs.
     from homeassistant.components.recorder import statistics as recorder_stats
 
     result = recorder_stats.statistics_during_period(hass, start, end, {statistic_id}, period, None, types)
     rows = [dict(row) for row in result.get(statistic_id, [])]
-    converts_resets = _core_converts_last_reset()
     try:
         metadata = recorder_stats.get_metadata(hass, statistic_ids={statistic_id}).get(statistic_id)
     except Exception:  # the values stay usable without their label
         _LOGGER.warning("Recorder metadata for %s could not be read", statistic_id, exc_info=True)
-        dropped = [row.pop("last_reset", None) for row in rows] if converts_resets else []
-        dropped_any = any(value is not None for value in dropped)
-        return rows, None, [
-            "The unit could not be read from Recorder metadata, so these values are unlabelled."
-            + (" last_reset was omitted because it may carry a unit conversion." if dropped_any else "")
-        ]
+        return rows, None, ["The unit could not be read from Recorder metadata, so these values are unlabelled."]
     if metadata is None:
         return rows, None, []
     stored = metadata[1].get("unit_of_measurement")
@@ -709,25 +687,4 @@ def read_statistics_page(
         "statistics_unit_of_measurement": stored,
         "unit_class": unit_class,
     }
-    if not converts_resets or display == stored or not any(row.get("last_reset") is not None for row in rows):
-        return rows, units, []
-    # A unitless stored unit is None, which Core's converters accept as a unit.
-    same_unit = cast(dict[str, str], {
-        converter.UNIT_CLASS: stored for converter in recorder_stats.UNIT_CLASS_TO_UNIT_CONVERTER.values()})
-    try:
-        reset_rows = recorder_stats.statistics_during_period(
-            hass, start, end, {statistic_id}, period, same_unit, {"last_reset"}).get(statistic_id, [])
-        resets: dict[Any, Any] = {row["start"]: row.get("last_reset") for row in reset_rows}
-    except Exception:  # omit rather than return converted timestamps
-        _LOGGER.warning("Unconverted last_reset values for %s could not be read", statistic_id, exc_info=True)
-        resets = {}
-    omitted = False
-    for row in rows:
-        if "last_reset" not in row:
-            continue
-        if row.get("start") in resets:
-            row["last_reset"] = resets[row["start"]]
-        else:
-            omitted |= row.pop("last_reset") is not None
-    warnings = ["last_reset was omitted from some rows because its unconverted value could not be read."] if omitted else []
-    return rows, units, warnings
+    return rows, units, []

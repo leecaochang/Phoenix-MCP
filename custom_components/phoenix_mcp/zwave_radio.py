@@ -24,7 +24,7 @@ from .const import (
     ZWAVE_NEIGHBORS_TIMEOUT_SECONDS, ZWAVE_WEAK_RSSI_DBM,
 )
 from .policy_engine import devices_by_identifier
-from .ws_dispatch import WsCommandNotDispatchedError, WsCommandTimedOutError, WsDispatchError, async_ws_command
+from .ws_dispatch import WsCommandTimedOutError, WsDispatchError, async_ws_command
 
 DOMAIN = "zwave_js"
 STATUS = {0: "unknown", 1: "asleep", 2: "awake", 3: "dead", 4: "alive"}
@@ -35,10 +35,6 @@ MAX_NODES = 256
 
 class ZwaveReadError(Exception):
     """Home Assistant's Z-Wave JS integration could not answer for this device."""
-
-
-class NeighborsUnsupported(ZwaveReadError):
-    """This Home Assistant has no neighbor read (it arrived in 2026.10)."""
 
 
 class StillRunning(ZwaveReadError):
@@ -272,8 +268,6 @@ async def async_neighbors(hass: HomeAssistant, entry_id: str) -> dict[int, list[
     try:
         raw = await async_ws_command(hass, "zwave_js/network_neighbors", {"entry_id": entry_id},
                                     timeout=ZWAVE_NEIGHBORS_TIMEOUT_SECONDS)
-    except WsCommandNotDispatchedError as exc:
-        raise NeighborsUnsupported(str(exc)) from exc
     except WsCommandTimedOutError as exc:
         raise StillRunning(str(exc)) from exc
     except WsDispatchError as exc:

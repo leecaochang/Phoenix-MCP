@@ -19,7 +19,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
-from .ws_dispatch import WsCommandNotDispatchedError, WsCommandRefusedError, WsDispatchError, async_ws_command
+from .ws_dispatch import WsCommandRefusedError, WsDispatchError, async_ws_command
 
 DOMAIN = "matter"
 # Thread roles that relay for other devices.
@@ -39,7 +39,7 @@ class MatterReadError(Exception):
 
 
 class TopologyUnsupported(MatterReadError):
-    """The Matter server, or this Home Assistant, cannot give a network map (Matter schema below 13)."""
+    """The Matter server cannot give a network map (Matter schema below 13)."""
 
 
 class NotConnected(MatterReadError):
@@ -85,11 +85,6 @@ async def _command(hass: HomeAssistant, command: str, payload: dict[str, Any], t
         raise StillRunning(f"{command} did not finish within {timeout:g} seconds") from exc
     except WsCommandRefusedError as exc:
         if exc.code == "not_supported":
-            raise TopologyUnsupported(str(exc)) from exc
-        raise MatterReadError(str(exc)) from exc
-    except WsCommandNotDispatchedError as exc:
-        if command == "matter/network_topology":
-            # Absent before Home Assistant 2026.9.
             raise TopologyUnsupported(str(exc)) from exc
         raise MatterReadError(str(exc)) from exc
     except WsDispatchError as exc:

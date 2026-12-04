@@ -50,13 +50,13 @@ class DeviceRegistrySnapshot:
         return self.children_by_parent.get(device_id, ())
 
     def child_parent_id(self, device_id: str | None) -> str | None:
-        """Return a 2026.9 child device's direct main parent id."""
+        """Return a child device's direct main parent id."""
         if not isinstance(device_id, str):
             return None
         return self.child_parent_by_id.get(device_id)
 
     def part_ids(self, device_id: str | None) -> tuple[str, ...]:
-        """Return the 2026.9 child devices that are parts of one main device.
+        """Return the child devices that are parts of one main device.
 
         Via-device dependents are separate products and excluded; a child has no parts.
         """
@@ -111,9 +111,7 @@ def device_effective_area_id(hass: HomeAssistant, device_id: str | None) -> str 
 
 
 def _collection_entries(collection: object) -> Collection[Any]:
-    """Normalize legacy mappings and HA 2026.9 collection views."""
-    if isinstance(collection, Mapping):
-        return tuple(collection.values())
+    """Return a registry collection view's entries, or nothing for any other shape."""
     if isinstance(collection, Collection):
         return collection
     return ()
@@ -168,10 +166,8 @@ def _effective_area(
 
 
 def device_registry_snapshot_from_registry(registry: Any) -> DeviceRegistrySnapshot:
-    """Build one snapshot across legacy, main, and child collections."""
-    collections = [getattr(registry, "devices", ())]
-    if hasattr(registry, "child_devices"):
-        collections.append(getattr(registry, "child_devices"))
+    """Build one snapshot across the main and child device collections."""
+    collections = [getattr(registry, "devices", ()), getattr(registry, "child_devices", ())]
 
     order: list[str] = []
     by_id: dict[str, Any] = {}
@@ -274,16 +270,13 @@ class LiveDeviceSnapshot:
 def update_device_registry_entry(
     registry: Any, device_id: str, updates: dict[str, Any]
 ) -> Any | None:
-    """Update a main or child device across Home Assistant registry eras."""
+    """Update a main or child device through the registry method for its kind."""
     snapshot = device_registry_snapshot_from_registry(registry)
     device = snapshot.get(device_id)
     if device is None:
         return None
     document = _entry_document(device)
-    if (
-        document.get("parent_device_id") is not None
-        and hasattr(registry, "async_update_child_device")
-    ):
+    if document.get("parent_device_id") is not None:
         return registry.async_update_child_device(device_id, **updates)
     return registry.async_update_device(device_id, **updates)
 
@@ -300,17 +293,14 @@ def entity_device_name(hass: HomeAssistant, entry: Any) -> str | None:
 def entity_follows_device_name(hass: HomeAssistant, entry: Any) -> bool:
     """Return whether HA shows this entity under its device name when its override is empty.
 
-    Asks HA's friendly-name helper rather than comparing versions, about an entry without
-    ``compat_name``, which that helper reads first.
+    Asks HA's friendly-name helper about the entry without ``compat_name``, which that
+    helper reads first.
     """
-    friendly_name = getattr(er, "async_get_legacy_friendly_name", None)
     device_name = entity_device_name(hass, entry)
-    if friendly_name is None or device_name is None:
+    if device_name is None:
         return False
-    cleared: dict[str, Any] = {"name": ""}
-    if hasattr(entry, "compat_name"):
-        cleared["compat_name"] = None
-    return bool(friendly_name(hass, attr.evolve(entry, **cleared)) == device_name)
+    cleared = attr.evolve(entry, name="", compat_name=None)
+    return bool(er.async_get_legacy_friendly_name(hass, cleared) == device_name)
 
 
 def entity_full_name(hass: HomeAssistant, entry: Any, friendly_name: str | None = None) -> str | None:

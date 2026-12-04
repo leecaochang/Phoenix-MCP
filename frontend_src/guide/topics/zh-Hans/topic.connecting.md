@@ -104,21 +104,19 @@ Phoenix 还有一个较长的指南，即 Phoenix MCP 技能，其中不包含�
 
 ## 通过 Home Assistant 的 Model Context Protocol 集成 {#ha-mcp-server}
 
-登录 Home Assistant 本身的应用也可以通过 Home Assistant 的 Model Context Protocol 集成访问 Phoenix 的工具。这些应用使用绑定到 [Assist 工具提供商](guide:topic.homeAssistantFeatures#assist-tool-provider)的密钥。对大多数应用来说，[OAuth 登录](guide:#oauth)更简单，并把每个应用限定在你为它批准的密钥上。在 2026.11 之前，该集成叫 Model Context Protocol Server。
+登录 Home Assistant 本身的应用也可以通过 Home Assistant 的 Model Context Protocol 集成访问 Phoenix 的工具。这些应用使用绑定到 [Assist 工具提供商](guide:topic.homeAssistantFeatures#assist-tool-provider)的密钥。对大多数应用来说，[OAuth 登录](guide:#oauth)更简单，并把每个应用限定在你为它批准的密钥上。
 
-从 2026.8 起，请使用 `/api/mcp/phoenix_mcp`，它需要管理员登录。Home Assistant 2026.7 没有这个地址，因此请在该版本上使用 `/api/mcp`。
+请使用 `/api/mcp/phoenix_mcp`，它需要管理员登录。
 
-从 2026.10 起，`/api/mcp` 地址遵循该集成的 **Require an administrator account** 选项。新条目会开启它，较早的条目会保持关闭。2026.10 之前没有这个选项，因此任何登录 Home Assistant 的人都可以使用 `/api/mcp`。非管理员只能使用家庭工具，并受他们自己的 Home Assistant 权限限制。
+`/api/mcp` 地址遵循该集成的 **Require an administrator account** 选项。新条目会开启它，较早的条目会保持关闭。它关闭时，任何登录 Home Assistant 的人都可以使用 `/api/mcp`。非管理员只能使用家庭工具，并受他们自己的 Home Assistant 权限限制。
 
 在这条路径上，密钥的速率限制不适用，审计日志会把调用显示为 Assist，应用只有主动请求时才会收到 Phoenix 的说明。
 
-从 2026.10 起，如果你使用 `/api/mcp`，请检查该集成的选项。新条目默认开启 **Expose all AI tools**，因此应用会获得 Home Assistant 中的每一组 AI 工具，包括 Phoenix 的工具。请关闭 **Expose all AI tools**，并在 **AI tools** 下选择 **Phoenix MCP (scoped)**。
+如果你使用 `/api/mcp`，请检查该集成的选项。新条目默认开启 **Expose all AI tools**，因此应用会获得 Home Assistant 中的每一组 AI 工具，包括 Phoenix 的工具。请关闭 **Expose all AI tools**，并在 **AI tools** 下选择 **Phoenix MCP (scoped)**。
 
-在 2026.10 中，这两个选项分别叫 **Expose all LLM APIs** 和 **Control Home Assistant**。
+**Read-only** 选项把 `/api/mcp` 上的应用限制为只能使用标记为只读的工具。密钥的能力设置依然适用。Home Assistant 在 `/api/mcp/phoenix_mcp` 上会忽略这些选项，因此在那里只有密钥的设置会限制应用。
 
-从 2026.11 起，**Read-only** 选项把 `/api/mcp` 上的应用限制为只能使用标记为只读的工具。密钥的能力设置依然适用。Home Assistant 在 `/api/mcp/phoenix_mcp` 上会忽略这些选项，因此在那里只有密钥的设置会限制应用。
-
-“Home Assistant”这组 AI 工具是 2026.11 为管理员新增的，能触及一切：任何实体或操作、模板、日志和配置。若要让应用保持在 Phoenix 的检查之内，只选择 **Phoenix MCP (scoped)**。
+只有管理员可以使用“Home Assistant”这组 AI 工具。它能触及任何实体或操作、模板、日志和配置。若要让应用保持在 Phoenix 的检查之内，只选择 **Phoenix MCP (scoped)**。
 
 如果你把应用从“Home Assistant”这组 AI 工具切换到 Phoenix 的工具组，它看到的是 Phoenix 的工具名称，而不是 Home Assistant 的。Phoenix 没有设置集成或读取完整日志的工具。
 

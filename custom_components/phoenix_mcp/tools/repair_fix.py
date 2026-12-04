@@ -69,7 +69,7 @@ def _args_error(args: dict[str, Any]) -> str | None:
 def _issue_for(hass: HomeAssistant, access_key: AccessKeyRecord, ref: str) -> ir.IssueEntry | None:
     """The active, shown issue this key's reference names."""
     registry = ir.async_get(hass)
-    hidden = getattr(registry, "async_is_hidden", lambda _issue: False)
+    hidden = registry.async_is_hidden
     return next((
         issue for issue in registry.issues.values()
         if issue.active and not hidden(issue) and _repair_ref(access_key, issue.domain, issue.issue_id) == ref

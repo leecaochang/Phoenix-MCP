@@ -167,7 +167,7 @@ async def _alert_finding(ctx: ScanContext, issue: ir.IssueEntry) -> Finding | No
 async def notices(ctx: ScanContext) -> list[Finding]:
     """Store removals and Home Assistant alerts, from the repairs their own integrations raised."""
     registry = ir.async_get(ctx.hass)
-    hidden = getattr(registry, "async_is_hidden", lambda _issue: False)
+    hidden = registry.async_is_hidden
     cover = ctx.cover(NOTICES)
     repositories = store_repositories(ctx.hass)
     # Local: read through the loader module, so its own custom integration cache answers.

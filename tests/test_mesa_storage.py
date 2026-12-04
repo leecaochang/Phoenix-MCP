@@ -41,9 +41,7 @@ _WRITE = "homeassistant.helpers.storage.Store._async_write_data"
 @pytest.fixture
 def real_store_files(hass: HomeAssistant):
     """Put back the file layer the test harness swaps for a dictionary."""
-    harness_layer = getattr(storage, "_FileStoreIO", None)
-    if harness_layer is None:
-        pytest.skip("this Home Assistant keeps no separate Store file layer")
+    harness_layer = storage._FileStoreIO
     with patch.object(storage, "_FileStoreIO", harness_layer.__mro__[1]):
         yield
 

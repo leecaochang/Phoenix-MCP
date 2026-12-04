@@ -74,13 +74,6 @@ def test_error_projection_names_an_undeclared_key_from_the_installed_validator()
     assert "has an invalid value" not in text and "secret" not in text
 
 
-def test_error_projection_recognises_the_voluptuous_extra_key_text_exactly():
-    plain = vol.Invalid("extra keys not allowed", path=["description"])
-    assert "config.description is not supported" in validation_message("scene", plain)
-    near = vol.Invalid("extra keys not allowed here", path=["description"])
-    assert "config.description has an invalid value" in validation_message("scene", near)
-
-
 @pytest.mark.parametrize("domain", ["automation", "script"])
 @pytest.mark.parametrize("operation", ["create", "edit"])
 @pytest.mark.parametrize("cap", ["confirm", "deny"])

@@ -39,7 +39,7 @@ async def save_through_cancellation(save: Coroutine[Any, Any, None]) -> None:
 class DurableStore[T: Mapping[str, Any] | Sequence[Any]](Store[T]):
     """Use HA's writer while preventing its log-only error handling for barriers.
 
-    HA 2026.7+ catches WriteError and SerializationError above _async_write_data.
+    HA catches WriteError and SerializationError above _async_write_data.
     Translate those failures at that seam so callers retain their recovery state.
     A deferred shutdown save or read-only store cannot acknowledge a durable claim.
     The file is private (owner-only) unless the caller passes ``private=False``.

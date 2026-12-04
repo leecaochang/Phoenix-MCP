@@ -81,11 +81,9 @@ async def _behind_trusted_proxy(hass: HomeAssistant) -> None:
     """Set up Home Assistant's HTTP server behind a trusted local proxy."""
     assert await async_setup_component(
         hass, "http", {"http": {"use_x_forwarded_for": True, "trusted_proxies": ["127.0.0.1", "::1"]}})
-    try:
-        from homeassistant.components.http.config import async_get_and_load_store
-    except ImportError:  # before 2026.11 the YAML settings apply directly
-        return
-    # Since 2026.11 they are a trial that reverts by restarting unless confirmed.
+    from homeassistant.components.http.config import async_get_and_load_store
+
+    # The settings are a trial that reverts by restarting unless confirmed.
     await (await async_get_and_load_store(hass)).async_promote_pending()
 
 

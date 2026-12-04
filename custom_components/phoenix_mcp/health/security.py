@@ -188,7 +188,7 @@ async def _http_settings(ctx: ScanContext) -> dict[str, Any] | None:
 async def _bans_off(ctx: ScanContext) -> Finding | None:
     """Home Assistant bans no address for failed sign-ins unless its web server settings say so."""
     active = await _http_settings(ctx)
-    if active is None:  # unreadable, or Home Assistant before 2026.9 has no command for it
+    if active is None:  # unreadable
         ctx.cover(SIGNIN).not_checked += 1
         return None
     threshold = active.get("login_attempts_threshold", -1)
@@ -626,7 +626,7 @@ async def _wide_proxies(ctx: ScanContext) -> Finding | None:
     """A trusted proxy range that takes in the internet, or much of the network, lets any address in
     it claim to be any other."""
     active = await _http_settings(ctx)
-    if active is None:  # unreadable, or Home Assistant before 2026.9 has no command for it
+    if active is None:  # unreadable
         ctx.cover(EXPOSURE).not_checked += 1
         return None
     if not active.get("use_x_forwarded_for"):

@@ -37,10 +37,7 @@ try:
 except ImportError:
     ValidationErrors = None  # type: ignore[assignment,misc]
     iter_validation_errors = None  # type: ignore[assignment]
-try:
-    from probatio import VirtualPathComponent
-except ImportError:
-    VirtualPathComponent = None  # type: ignore[assignment,misc]
+from probatio import VirtualPathComponent
 
 if TYPE_CHECKING:
     from .data import PhoenixData
@@ -61,11 +58,8 @@ _ROOT_FIELDS = frozenset("alias description trigger triggers condition condition
 _LEGACY_TRIGGER_KEYS = frozenset({"device", "event", "numeric_state", "state", "time", "time_pattern"})
 _BUILTIN_CONDITION_KEYS = frozenset({"and", "device", "not", "numeric_state", "or", "state", "template", "time", "trigger"})
 
-# Older HA validates with voluptuous, which reports an undeclared key as a plain
-# Invalid carrying this fixed text; newer HA validates with probatio, which has
-# a class for it. The text is only compared, never shown.
-_EXTRA_KEY_CLASSES = frozenset({"ExtraInvalid", "ExtraKeysInvalid"})
-_VOLUPTUOUS_EXTRA_KEY_TEXT = "extra keys not allowed"
+# Probatio's class for an undeclared key.
+_EXTRA_KEY_CLASSES = frozenset({"ExtraKeysInvalid"})
 # Only a key in Core's own key syntax is echoed back to the caller.
 _ECHOABLE_KEY = re.compile(r"[a-z0-9_]{1,64}(\.[a-z0-9_]{1,64})?")
 _MATCH_LIMIT = 3
@@ -94,7 +88,7 @@ def _located_errors(error: Exception | None) -> list[tuple[Exception | None, lis
         for info in iter_validation_errors(error):
             path = list(info.path)
             # A trailing group is not a key of the config: the error is about its parent.
-            if path and VirtualPathComponent is not None and isinstance(path[-1], VirtualPathComponent):
+            if path and isinstance(path[-1], VirtualPathComponent):
                 path.pop()
             located.append((info.exception, path))
         return located
@@ -130,7 +124,7 @@ def validation_message(
         reason = "has an invalid value or structure"
         if isinstance(item, vol.RequiredFieldInvalid):
             reason = "is required"
-        elif type(item).__name__ in _EXTRA_KEY_CLASSES or getattr(item, "msg", None) == _VOLUPTUOUS_EXTRA_KEY_TEXT:
+        elif type(item).__name__ in _EXTRA_KEY_CLASSES:
             reason = "is not supported at this location"
         elif isinstance(item, vol.TypeInvalid):
             reason = "has the wrong type"

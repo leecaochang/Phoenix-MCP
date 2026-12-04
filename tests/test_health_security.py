@@ -104,7 +104,7 @@ async def test_failed_sign_ins_and_bans_switched_off(hass: HomeAssistant, monkey
 
 
 async def test_bans_on_or_an_unreadable_setting_report_nothing(hass: HomeAssistant, quiet, monkeypatch):
-    """Bans on report nothing; settings Home Assistant cannot give (before 2026.9) count as not checked."""
+    """Bans on report nothing; settings Home Assistant cannot give count as not checked."""
     ctx = _ctx(hass)
     assert not [f for f in await security.signin(ctx) if f.problem == "signin_bans_off"]
     assert ctx.covers.get("signin", Coverage()).not_checked == 0

@@ -173,7 +173,7 @@ Gives Home Assistant a second entity, Phoenix MCP Decisions, for the Evaluate ac
 
 After each answer, the entity's `answering_model` attribute names the model that gave it, such as `jev-1.13.0`. An automation that compares probabilities with a threshold can check it, since `jev-latest` moves to each new JEV release.
 
-These settings need Home Assistant 2026.11 or later and a decision provider. If either is missing, the tab says which. To add or choose a decision provider, go to [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider).
+These settings need a decision provider. To add or choose one, go to [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider).
 
 Phoenix sends the questions and the data passed in to your decision provider, and each request counts toward your [request limit](guide:window.settingsProviders#decision-request-limit). An automation that acts on an answer runs as Home Assistant, outside Phoenix's checks.
 

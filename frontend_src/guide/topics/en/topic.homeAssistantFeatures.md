@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.homeAssistantFeatures", "title": "Voice Agent, Data Generation, or Assist Tool Provider", "parent": "window.settingsHome", "order": 2, "keywords": ["conversation agent", "LLM API", "AI tools", "Control Home Assistant", "Device control", "which model"], "covers": ["custom_components/phoenix_mcp/voice_agent.py", "custom_components/phoenix_mcp/conversation.py", "custom_components/phoenix_mcp/ai_task.py", "custom_components/phoenix_mcp/assist_api.py", "custom_components/phoenix_mcp/assist_gemini.py", "custom_components/phoenix_mcp/assist_schema.py"] }
+{ "id": "topic.homeAssistantFeatures", "title": "Voice Agent, Data Generation, or Assist Tool Provider", "parent": "window.settingsHome", "order": 2, "keywords": ["conversation agent", "LLM API", "AI tools", "Control Home Assistant", "Device control", "which model"], "covers": ["custom_components/phoenix_mcp/voice_agent.py", "custom_components/phoenix_mcp/conversation.py", "custom_components/phoenix_mcp/ai_task.py", "custom_components/phoenix_mcp/assist_api.py", "custom_components/phoenix_mcp/assist_gemini.py"] }
 ---
 Phoenix can work with Home Assistant's AI features in three ways. The difference is whose model answers, and what the access key controls.
 
@@ -29,7 +29,7 @@ Another integration's model answers, and Phoenix only lends it tools. The bound 
 
 To let a conversation agent you already use reach your home through Phoenix's controls, use the {{label:settings.assistCard}}.
 
-In that agent's **AI tools** setting (**Control Home Assistant** before 2026.11), select **Phoenix MCP (scoped)** and nothing else.
+In that agent's **AI tools** setting, select **Phoenix MCP (scoped)** and nothing else.
 
 Home Assistant's own **Device control** and **Home Assistant** options don't pass through Phoenix. If you select them as well, they give the model tools that bypass the key, approvals, MESA, and the audit log. The **Home Assistant** option reaches the most: every entity and action, templates, logs, and configuration.
 
@@ -39,6 +39,6 @@ If the key can run `ai_task.generate_data` on an AI Task entity that takes attac
 
 The AI Task entity's model describes the picture, so the picture goes to that model's provider. Phoenix asks the agent's model to tell the person that another model wrote the description.
 
-From Home Assistant 2026.11, a conversation keeps the tools it started with. A change to the key's guidance or permissions reaches the model with its next tool call. If the model calls a tool it has lost, Phoenix refuses it straight away. A tool you add needs a new conversation.
+A conversation keeps the tools it started with. A change to the key's guidance or permissions reaches the model with its next tool call. If the model calls a tool it has lost, Phoenix refuses it straight away. A tool you add needs a new conversation.
 
 Related: [{{label:workspace.homeAssistant}}](guide:window.settingsHome)

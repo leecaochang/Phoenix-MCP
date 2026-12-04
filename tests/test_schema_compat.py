@@ -1,7 +1,6 @@
-"""Native and legacy schema engines retain validation and authority checks."""
+"""Home Assistant's schema engine, probatio, retains validation and authority checks."""
 
 import pytest
-import voluptuous as legacy
 
 from homeassistant.helpers import config_validation as cv
 from homeassistant.exceptions import HomeAssistantError
@@ -11,13 +10,11 @@ from custom_components.phoenix_mcp.schema_compat import schema_engine
 from custom_components.phoenix_mcp.template_scope import HelperScopeError, validate_template_selectors
 
 
-@pytest.fixture(params=["legacy", "probatio"])
-def engine(request):
-    if request.param == "legacy":
-        if legacy.Schema.__module__.startswith("probatio."):
-            pytest.skip("Original Voluptuous is exercised in the HA floor environment")
-        return legacy
-    return pytest.importorskip("probatio")
+@pytest.fixture
+def engine():
+    import probatio
+
+    return probatio
 
 
 def test_native_engine_comes_from_home_assistant_not_installed_packages(monkeypatch, engine):

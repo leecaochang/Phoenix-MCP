@@ -36,15 +36,6 @@ PEER_HIDDEN = "11:22:33:44:55:02"
 STRANGER = "11:22:33:44:55:03"
 
 
-@pytest.fixture
-def expected_lingering_timers() -> bool:
-    """HA 2026.7's local Bluetooth scanner keeps its expiry timer after unload; 2026.10 does not."""
-    from awesomeversion import AwesomeVersion
-    from homeassistant.const import __version__
-
-    return AwesomeVersion(__version__) < AwesomeVersion("2026.10.0")
-
-
 def _data() -> PhoenixData:
     return PhoenixData(store=MagicMock(), rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
 
@@ -236,13 +227,6 @@ STICK_SERIAL = "STICK-SERIAL-42"
 NETWORK_PORT = "socket://192.168.1.50:6638"
 
 
-def _consumers_supported() -> bool:
-    """Core detects serial port consumers from HA 2026.9."""
-    import importlib.util
-
-    return importlib.util.find_spec("homeassistant.components.usb.consumers") is not None
-
-
 @pytest.fixture
 async def serial(hass: HomeAssistant) -> dict[str, Any]:
     """Core's usb component with one scanned stick and two ZHA entries, one on a network port."""
@@ -264,8 +248,6 @@ async def serial(hass: HomeAssistant) -> dict[str, Any]:
 
 
 async def test_list_integrations_reports_port_usage_without_identity(hass: HomeAssistant, serial: dict) -> None:
-    if not _consumers_supported():
-        pytest.skip("Core reports serial port consumers from HA 2026.9")
     body, outcome = await _tool(hass, "list_integrations", {"domain": "zha"}, _key(cap_integration_write="confirm"))
     assert outcome == "allowed"
     rows = {row["entry_id"]: row for row in body["integrations"]}
@@ -285,11 +267,8 @@ async def test_pass_through_radio_network_inventories_every_port(hass: HomeAssis
     stick = ports[STICK_PATH]
     assert stick["serial_number"] == STICK_SERIAL and (stick["vid"], stick["pid"]) == ("10C4", "EA60")
     assert "zha" in stick["matching_integrations"] and stick["discovery_flows"] == 0
-    if _consumers_supported():
-        assert [c["domain"] for c in stick["consumers"]] == ["zha"]
-        assert ports["socket://<redacted>"]["present"] is True
-    else:
-        assert "consumers" not in stick and len(ports) == 1
+    assert [c["domain"] for c in stick["consumers"]] == ["zha"]
+    assert ports["socket://<redacted>"]["present"] is True
     assert "192.168.1.50" not in json.dumps(body)
 
 

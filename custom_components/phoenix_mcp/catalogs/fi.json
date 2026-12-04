@@ -2856,7 +2856,6 @@
       "aiImageDefaultSetToast": "Phoenix MCP Image Generation on nyt oletus",
       "aiImageDefaultReplacedToast": "Phoenix MCP Image Generation on nyt oletus ja korvaa entiteetin {name}",
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation ei ole enää oletus",
-      "aiDecisionsUnsupported": "Vaatii Home Assistant 2026.11:n tai uudemman.",
       "aiDecisionsNeedsProvider": "Valitse ensin päätöstarjoaja kohdassa {window}."
     },
     "shell": {

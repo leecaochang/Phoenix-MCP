@@ -319,14 +319,12 @@ def _exact_identifier_patterns(hosts: tuple[str, ...], addresses: tuple[str, ...
 
 
 def _cloud_urls(hass: HomeAssistant) -> list[str]:
-    """Every Home Assistant Cloud URL of this instance; only HA 2026.11 and later have several."""
+    """Every Home Assistant Cloud URL of this instance."""
     if "cloud" not in hass.config.components:
         return []
     # Local: optional component, imported only when this path runs.
     from homeassistant.components import cloud
-    if remote_ui_urls := getattr(cloud, "async_remote_ui_urls", None):
-        return list(remote_ui_urls(hass))
-    return [cloud.async_remote_ui_url(hass)]
+    return list(cloud.async_remote_ui_urls(hass))
 
 
 def _instance_identifier_patterns(hass: HomeAssistant | None) -> _IdentifierPatterns:

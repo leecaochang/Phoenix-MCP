@@ -4272,9 +4272,6 @@ async def _execute_scan_zwave(
     mark_dispatch_started()
     try:
         neighbors = await zwave_radio.async_neighbors(hass, entry_id)
-    except zwave_radio.NeighborsUnsupported:
-        return (_tool_error("This Home Assistant cannot read Z-Wave neighbours; it needs Home Assistant 2026.10 "
-                            "or newer."), "invalid_request", "zwave")
     except zwave_radio.StillRunning:
         return (_tool_error(f"The Z-Wave neighbour read did not finish within {round(ZWAVE_NEIGHBORS_TIMEOUT_SECONDS)} "
                             "seconds; Home Assistant goes on reading with the radio off until it does. Do not retry "

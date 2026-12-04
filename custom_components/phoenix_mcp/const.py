@@ -24,8 +24,7 @@ CATALOGS_DIR = pathlib.Path(__file__).parent / "catalogs"
 
 PHOENIX_VERSION = "2.3.0"
 # Minimum supported HA release; runtime imports and boundaries are exercised at this floor.
-MIN_HA_VERSION = "2026.7.0"
-ASSIST_SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
+MIN_HA_VERSION = "2026.11.0"
 GITHUB_URL = "https://github.com/leecaochang/Phoenix-MCP"
 DOMAIN = "phoenix_mcp"
 RUNTIME_READY_KEY = "phoenix_mcp_runtime_ready"

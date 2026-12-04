@@ -171,7 +171,7 @@ Home Assistant 会把每张图片保存在其媒体的 **AI generated images** �
 
 每次回答后，该实体的 `answering_model` 属性会写明给出回答的模型，例如 `jev-1.13.0`。用阈值比较概率的自动化可以检查它，因为 `jev-latest` 会随每个新的 JEV 版本而变化。
 
-这些设置需要 Home Assistant 2026.11 或更高版本以及决策提供商。缺少其中任何一项时，该选项卡会说明缺少哪一项。要添加或选择决策提供商，请前往 [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。
+这些设置需要决策提供商。要添加或选择决策提供商，请前往 [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。
 
 问题和传入的数据会发送到你的决策提供商，每次发送的请求都计入[请求限额](guide:window.settingsProviders#decision-request-limit)。根据回答执行操作的自动化以 Home Assistant 的身份运行，不受 Phoenix 检查。
 

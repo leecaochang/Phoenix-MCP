@@ -292,8 +292,6 @@ async def test_an_entity_the_key_cannot_write_still_protects_the_device(hass, zi
 async def test_a_child_device_profile_protects_its_parent_action(hass, zigbee_device, tool):
     device, _light, entry = zigbee_device
     registry = dr.async_get(hass)
-    if not hasattr(registry, "async_get_or_create_child"):
-        pytest.skip("this Home Assistant has no child devices")
     child = registry.async_get_or_create_child(
         config_entry_id=entry.entry_id, identifiers={("zha", "part")}, name="Part", parent_device_id=device.id,
     )

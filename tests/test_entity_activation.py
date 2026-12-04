@@ -60,9 +60,8 @@ def _body(content: dict) -> dict:
     return json.loads(content["content"][0]["text"])
 
 
-# Home Assistant 2026.11 wants None from entry setup and unload, and refuses a boolean from a
-# core integration; the 2026.7 floor reads None as a failed setup and wants True.
-_SETUP_RESULT = None if hasattr(config_entries, "_async_process_entry_method_result") else True
+# Home Assistant wants None from entry setup and unload, and refuses a boolean from a core integration.
+_SETUP_RESULT = None
 
 
 @pytest.fixture

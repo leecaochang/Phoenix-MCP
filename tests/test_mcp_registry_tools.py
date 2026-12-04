@@ -8,7 +8,6 @@ not_found for a missing device and an inaccessible one.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 import json
 import uuid
 from types import SimpleNamespace
@@ -233,7 +232,6 @@ class TestListDevices:
         assert ids == {reg_env["hub"].id}  # Sensor Hub has no accessible entity
         assert body["devices"][0]["manufacturer"] == "Acme"
 
-    @pytest.mark.usefixtures("requires_child_devices")
     async def test_child_device_is_listed_with_inherited_area_and_parent(
         self, hass, reg_env
     ):
@@ -918,7 +916,7 @@ def radio_env(hass: HomeAssistant):
         entity = ent_reg.async_get_or_create("binary_sensor", domain, name, config_entry=entries[domain],
                                              device_id=device.id, suggested_object_id=name)
         hass.states.async_set(entity.entity_id, "off", {"device_class": "door" if "door" in name else "moisture"})
-        if name == "z2m_door" and _CHILD_DEVICES:
+        if name == "z2m_door":
             # A child device takes its parent's radio.
             child = dev_reg.async_get_or_create_child(config_entry_id=entries["mqtt"].entry_id,
                                                       identifiers={("mqtt", "z2m_door_l2")}, parent_device_id=device.id)
@@ -928,9 +926,8 @@ def radio_env(hass: HomeAssistant):
     return hass
 
 
-# Child devices arrived in Home Assistant 2026.9; on earlier releases radio_env has no z2m_door_l2.
-_CHILD_DEVICES = hasattr(dr.DeviceRegistry, "async_get_or_create_child")
-_PART = ["z2m_door_l2"] if _CHILD_DEVICES else []
+# radio_env's child device of z2m_door.
+_PART = ["z2m_door_l2"]
 
 
 def _radio_key() -> AccessKeyRecord:
@@ -951,7 +948,6 @@ class TestSearchByRadioAndIntegration:
         assert outcome == "allowed"
         assert {row["entity_id"].split(".")[1] for row in _result_json(content)["entities"]} == expected
 
-    @pytest.mark.usefixtures("requires_child_devices")
     async def test_a_child_device_is_read_without_core_compatibility_reports(self, hass, radio_env):
         # connections is a deprecated shim on a child device; reading it reports
         # usage and stops working in a later Home Assistant release.
@@ -985,9 +981,7 @@ class TestSearchByRadioAndIntegration:
 def _add_battery(hass, device_name: str, domain: str = "sensor", diagnostic: bool = True) -> str:
     """A battery entity on one radio_env device, as integrations register them."""
     dev_reg, ent_reg = dr.async_get(hass), er.async_get(hass)
-    # Before 2026.9 the registry's devices are a mapping of id to entry.
-    entries = dev_reg.devices.values() if isinstance(dev_reg.devices, Mapping) else dev_reg.devices
-    device = next(d for d in entries if d.name == device_name)
+    device = next(d for d in dev_reg.devices if d.name == device_name)
     entry = ent_reg.async_get_or_create(domain, "test", f"{device_name}_battery", device_id=device.id,
                                         suggested_object_id=f"{device_name}_battery",
                                         original_device_class="battery",

@@ -5,8 +5,8 @@ re-resolved on every instance build and call. Calls flow through ``_dispatch_mcp
 MESA, approvals and audit apply. A per-call key copy sets ``confirm_inline_wait_seconds`` to
 0, so a turn never blocks.
 
-Probatio-based HA uses ``probatio.from_openapi``; Voluptuous HA wraps a JSON Schema validator.
-Both keep the original schema, and unsupportable schemas are omitted individually.
+Parameters are built with ``probatio.from_openapi``, which keeps the original schema;
+unsupportable schemas are omitted individually.
 """
 from __future__ import annotations
 
@@ -25,7 +25,6 @@ from .agent_turn import (
     _current_dispatch_access_key, _parse_pending, dispatch_tool_result, _flatten_text, UNTRUSTED_TOOL_DATA,
 )
 from .assist_gemini import gemini_schema, unwrap_json_fields
-from .assist_schema import legacy_schema
 from .audit import generate_request_id
 from .const import ASSIST_CLIENT_IP, DOMAIN
 from .helpers import instance_base_url as _base_url
@@ -49,12 +48,8 @@ _ASSIST_API_SUPPORTED = True
 
 @cache
 def _schema_converter() -> Callable[[Any], Any]:
-    """Select a schema validator compatible with Home Assistant's engine."""
-    engine = schema_engine()
-    if engine.__name__ == "probatio":
-        return cast(Callable[[Any], Any], engine.from_openapi)
-
-    return legacy_schema
+    """Return Home Assistant's probatio converter from JSON Schema to validators."""
+    return cast(Callable[[Any], Any], schema_engine().from_openapi)
 
 
 def _convert_to_voluptuous(schema: Any) -> Any:
@@ -81,7 +76,7 @@ async def async_probe_assist_api(hass: HomeAssistant) -> bool:
     global _ASSIST_API_SUPPORTED
     try:
         await hass.async_add_executor_job(_schema_converter)
-    except ImportError as err:
+    except (ImportError, TypeError) as err:
         _LOGGER.warning(
             "Phoenix MCP Assist bridge is unavailable because its Home Assistant "
             "schema converter could not be imported: %s",
@@ -139,23 +134,19 @@ _MCP_HINTS = (
 
 
 def _tool_annotations(hints: Any) -> Any:
-    """Map a tool's MCP hints onto HA's tool annotations, or None before HA has them.
+    """Map a tool's MCP hints onto HA's tool annotations.
 
     A missing or malformed hint keeps HA's least-safe default, as HA's own MCP client does.
     """
-    annotations_type = getattr(_llm, "ToolAnnotations", None)
-    if annotations_type is None:
-        return None
     hints = hints if isinstance(hints, dict) else {}
-    return annotations_type(**{
+    return _llm.ToolAnnotations(**{
         field: hints[hint] for field, hint in _MCP_HINTS if isinstance(hints.get(hint), bool)
     })
 
 
 def _tool_result(data: dict, *, error: bool) -> Any:
-    """Return HA's ToolResult where it exists (HA 2026.10), the plain object before."""
-    result_type = getattr(_llm, "ToolResult", None)
-    return data if result_type is None else result_type(data=data, error=error)
+    """Wrap a tool's JSON object in HA's ToolResult."""
+    return _llm.ToolResult(data=data, error=error)
 
 
 def _unwrap_result(result: dict) -> dict:
@@ -261,8 +252,7 @@ class PhoenixAssistTool(_llm.Tool):
         self.name = name
         self.description = description
         self.parameters = parameters
-        if (mapped := _tool_annotations(annotations)) is not None:
-            self.annotations = mapped
+        self.annotations = _tool_annotations(annotations)
         self._access_key_id = access_key_id
         # Open objects Gemini was shown as JSON text, decoded before dispatch.
         self._json_paths = json_paths

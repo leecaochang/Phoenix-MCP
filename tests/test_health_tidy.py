@@ -12,7 +12,6 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
@@ -150,7 +149,6 @@ def test_an_approved_fix_still_matches_with_the_keys_its_approval_added():
     assert health_call_refusal(scope, "set_device", {"device_id": "dev1", "area_id": "kitchen", "_health_findings": ["hf_room"]})
 
 
-@pytest.mark.usefixtures("requires_child_devices")
 async def test_a_child_device_takes_its_parent_s_room_and_kind(hass: HomeAssistant, caplog):
     """A child sits in its parent's area and is a service when its parent is, read without a deprecation."""
     entry = MockConfigEntry(domain="garden_hub")

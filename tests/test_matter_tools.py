@@ -47,14 +47,9 @@ from custom_components.phoenix_mcp.policy_engine import device_registry_entries
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from tests.runtime_fixtures import mesa_off_store
 
-try:
-    from matter_server.common.models import (
-        NetworkTopology, NetworkTopologyConnection, NetworkTopologyNode, TopologyDirectionInfo,
-    )
-except ImportError:  # Home Assistant 2026.7's Matter client has no network map
-    NetworkTopology = None
-HAS_MAP = NetworkTopology is not None
-needs_map = pytest.mark.skipif(not HAS_MAP, reason="This Home Assistant's Matter client has no network map.")
+from matter_server.common.models import (
+    NetworkTopology, NetworkTopologyConnection, NetworkTopologyNode, TopologyDirectionInfo,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures" / "matter"
 PLUG, CONTACT, LIGHT, BRIDGE = 61, 9, 30, 1
@@ -150,8 +145,7 @@ async def matter_home(hass: HomeAssistant, hass_admin_user) -> AsyncGenerator[Ma
         client.node_diagnostics = AsyncMock(side_effect=_diagnostics)
         client.ping_node = AsyncMock(return_value={"fd7a:1:2:3::61": True, "192.168.7.77": False})
         client.interview_node = AsyncMock(return_value=None)
-        if HAS_MAP:
-            client.get_network_topology = AsyncMock(return_value=_topology())
+        client.get_network_topology = AsyncMock(return_value=_topology())
         entry = MockConfigEntry(domain="matter", data={"url": "ws://localhost:5580/ws"})
         entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(entry.entry_id)
@@ -218,7 +212,6 @@ def _no_secrets(body: dict) -> None:
         assert leak not in text, leak
 
 
-@needs_map
 async def test_a_thread_router_shows_its_links_what_depends_on_it_and_who_shares_it(
         hass: HomeAssistant, matter_home: MagicMock) -> None:
     body, outcome = await _call(hass, "get_radio_device", {"device_id": _device(hass, PLUG)}, _key(*EVERYTHING))
@@ -255,7 +248,6 @@ async def test_ping_reports_how_many_addresses_answered_never_which(
         assert (refused, outcome) == ({"error": message}, "invalid_request")
 
 
-@needs_map
 async def test_a_bridged_device_is_shown_through_its_bridge(hass: HomeAssistant, matter_home: MagicMock) -> None:
     bridged = _device(hass, BRIDGE, "42")
     body, outcome = await _call(hass, "get_radio_device", {"device_id": bridged}, _key(*EVERYTHING))
@@ -270,7 +262,6 @@ async def test_a_bridged_device_is_shown_through_its_bridge(hass: HomeAssistant,
     _no_secrets(body)
 
 
-@needs_map
 async def test_the_network_shows_weak_links_and_the_routers_others_depend_on(
         hass: HomeAssistant, matter_home: MagicMock) -> None:
     body, outcome = await _call(hass, "get_radio_network", {}, _key(*EVERYTHING))
@@ -320,7 +311,6 @@ def test_the_matter_map_names_no_host_and_no_wi_fi_network():
     assert {"wifi_access_point": "Wi-Fi access point"}.items() <= device["links"][0].items()
 
 
-@needs_map
 async def test_devices_a_key_cannot_read_are_left_out_without_a_count(
         hass: HomeAssistant, matter_home: MagicMock) -> None:
     key = _key("light")
@@ -349,16 +339,13 @@ async def test_a_server_without_a_map_says_so(hass: HomeAssistant, matter_home: 
     device, outcome = await _call(hass, "get_radio_device", {"device_id": _device(hass, PLUG)}, _key(*EVERYTHING))
     assert outcome == "allowed" and device["map"] == "unavailable" and device["network_type"] == "thread"
     assert "links" not in device
-    if HAS_MAP:
-        matter_home.get_network_topology.assert_not_awaited()
+    matter_home.get_network_topology.assert_not_awaited()
 
 
 async def test_a_failed_read_is_a_clean_error(hass: HomeAssistant, matter_home: MagicMock) -> None:
     matter_home.node_diagnostics.side_effect = RuntimeError("boom at fd7a:1:2:3::61")
     body, outcome = await _call(hass, "get_radio_device", {"device_id": _device(hass, PLUG)}, _key(*EVERYTHING))
     assert outcome == "invalid_request" and body["error"].startswith("Failed to read Matter device")
-    if not HAS_MAP:
-        return
     matter_home.get_network_topology.side_effect = RuntimeError("down")
     network, outcome = await _call(hass, "get_radio_network", {}, _key(*EVERYTHING))
     (matter,) = [row for row in network["networks"] if row["protocol"] == "matter"]
@@ -401,8 +388,7 @@ async def test_a_lost_connection_to_the_matter_server_is_named_on_every_path(
         entry.mock_state(hass, ConfigEntryState.LOADED)
     matter_home.node_diagnostics.assert_not_awaited()
     matter_home.interview_node.assert_not_awaited()
-    if HAS_MAP:
-        matter_home.get_network_topology.assert_not_awaited()
+    matter_home.get_network_topology.assert_not_awaited()
 
 
 async def test_diagnostics_deny_and_zigbee_tools_refuse_matter_devices(
@@ -442,7 +428,6 @@ def test_a_router_is_depended_on_only_when_nothing_else_reaches_the_border_route
 WRITER = {"cap_radio_write": "allow"}
 
 
-@needs_map
 async def test_a_scan_refreshes_the_map_and_shows_only_what_the_key_sees(
         hass: HomeAssistant, matter_home: MagicMock) -> None:
     body, outcome = await _call(hass, "scan_radio_network", {"network": "matter"}, _key(*EVERYTHING, **WRITER))
@@ -455,7 +440,6 @@ async def test_a_scan_refreshes_the_map_and_shows_only_what_the_key_sees(
     assert "Eve" not in json.dumps(lights)
 
 
-@needs_map
 async def test_a_confirm_key_queues_one_scan_that_runs_from_its_approval(
         hass: HomeAssistant, matter_home: MagicMock) -> None:
     data, store = _approval_data()
@@ -486,7 +470,6 @@ async def test_a_scan_is_refused_before_any_approval_when_there_is_nothing_to_ma
     assert store.pending == []
 
 
-@needs_map
 async def test_a_slow_scan_says_it_is_still_running(hass: HomeAssistant, matter_home: MagicMock) -> None:
     topology = _topology()
 
@@ -594,7 +577,6 @@ def _reshaped(**changes):
     return topology
 
 
-@needs_map
 async def test_health_names_routers_others_depend_on_and_weak_links(
         hass: HomeAssistant, matter_home: MagicMock) -> None:
     found = await mesh.matter(_health_ctx(hass))
@@ -610,7 +592,6 @@ async def test_health_names_routers_others_depend_on_and_weak_links(
     assert "strength" not in weak["Eve Door"].evidence
 
 
-@needs_map
 async def test_health_reports_a_device_the_server_cannot_reach_while_it_shows_values(
         hass: HomeAssistant, matter_home: MagicMock) -> None:
     matter_home.get_network_topology.return_value = _reshaped(unavailable=(f"node:{CONTACT}",))
@@ -624,7 +605,6 @@ async def test_health_reports_a_device_the_server_cannot_reach_while_it_shows_va
     assert "matter_unreachable" not in {f.problem for f in await mesh.matter(_health_ctx(hass))}
 
 
-@needs_map
 async def test_no_map_or_a_month_old_one_offers_one_map_refresh(hass: HomeAssistant, matter_home: MagicMock) -> None:
     matter_home.get_network_topology.return_value = NetworkTopology(collected_at=0, nodes=[], connections=[])
     (finding,) = await mesh.matter(_health_ctx(hass))
