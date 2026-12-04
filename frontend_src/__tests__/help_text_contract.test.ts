@@ -4,7 +4,9 @@
  * or what is lost; none of the phrasings the Guide's Writing rules ban; and every Help
  * key present in the catalog. The keys are found where the source hands them to Help:
  * `data-help`, `helpRow`, a `help` prop or field, a menu item's `hint`, and the description
- * keys of the capability and persona lists.
+ * keys of the capability and persona lists. Help must also hold in every state of its control:
+ * no numbers, no condition words, and no provider names, which change with
+ * settings, versions and the accounts a reader has added.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "fs";
@@ -79,6 +81,17 @@ describe("Help text", () => {
   it("avoids the phrasings the Writing rules ban", () => {
     const found = [...keys].filter((key) => typeof catalog[key] === "string").flatMap((key) =>
       VOICE_PATTERNS.filter(({ pattern }) => pattern.test(plain(catalog[key]))).map(({ rule }) => `${key}: ${rule}`));
+    expect(found).toEqual([]);
+  });
+
+  it("holds in every state: no numbers, conditions, or provider names", () => {
+    const STATE_RULES = [
+      { pattern: /(?<![A-Za-z{])\d/, rule: "no numbers: they drift, and the control shows its own value" },
+      { pattern: /\b(?:if|unless|except|whichever|otherwise|provided that|as long as)\b/i, rule: "no conditions: say what the control is for, not when it applies" },
+      { pattern: /\b(?:OpenAI|Gemini|Grok|OpenRouter|Anthropic|ChatGPT|Claude|Ollama|Qwen|MiniMax|Bedrock|Azure|Groq|Cloudflare)\b/, rule: "no provider names: the accounts a reader has added decide the list" },
+    ];
+    const found = [...keys].filter((key) => typeof catalog[key] === "string").flatMap((key) =>
+      STATE_RULES.filter(({ pattern }) => pattern.test(plain(catalog[key]))).map(({ rule }) => `${key}: ${rule}`));
     expect(found).toEqual([]);
   });
 });

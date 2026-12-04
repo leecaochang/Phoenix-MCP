@@ -158,7 +158,7 @@ describe("My Workspace", () => {
     const el = mountPanel();
     await waitFor(() => expect(visible(el, "approvals")).toBeTruthy());
     act(() => { sr(el).querySelector<HTMLButtonElement>('[aria-label="Workspace Options"]')!.click(); });
-    expect(menuItem(el, "Reset This Workspace")).toHaveAttribute("title", expect.stringContaining("Removes every window from My Workspace"));
+    expect(menuItem(el, "Reset This Workspace")).toHaveAttribute("title", expect.stringContaining("Remove every window from My Workspace"));
     act(() => { menuItem(el, "Reset This Workspace")!.click(); });
     await waitFor(() => expect(visible(el, "accessKeys")).toBeNull());
     expect(visible(el, "approvals")).toBeNull();

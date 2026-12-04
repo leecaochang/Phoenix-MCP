@@ -392,7 +392,7 @@ async def _validated_settings_patch(
                     record.get("kind", ""), record.get("endpoint_id")):
                 return {}, _err(
                     "invalid_request",
-                    "Choose an OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console or OpenRouter account.",
+                    "Choose a provider account that can generate images.",
                     400, rid, key="imageProviderRequired",
                 )
 

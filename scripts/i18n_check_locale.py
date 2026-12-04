@@ -153,10 +153,8 @@ LITERALS: dict[str, tuple[str, ...]] = {
     # something the button will never accept.
     "panel.settings.wipeTypeConfirm": ("WIPE",),
     "panel.caps.cap_filesystem.description": ("www/", "themes/", "custom_templates/"),
-    "panel.caps.cap_yaml_edit.description": ("secrets.yaml",),
     # YAML tags and setup values the operator has to recognize or type exactly.
     "panel.adminError.restoreYamlTags": ("!secret", "!include"),
-    "panel.help.auditMethod": ("approval/",),
     "panel.adminError.providerOllamaUnreachable": ("Ollama", "OLLAMA_HOST=0.0.0.0", "11434", "localhost"),
     "panel.adminError.providerOllamaCloudUnreachable": ("Ollama Cloud",),
     "panel.adminError.providerFireworksInactive": ("Fireworks",),

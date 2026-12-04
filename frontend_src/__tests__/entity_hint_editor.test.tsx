@@ -72,9 +72,9 @@ describe("entity hint editor", () => {
     const input = within(editor).getByRole("textbox", { name: `Hint for ${DESK}` });
     expect(input).toHaveFocus();
     // The caution moved to Help.
-    expect(within(editor).queryByText("Sent to agents and their model providers. Never include passwords or codes.")).toBeNull();
+    expect(within(editor).queryByText("Agents and their model providers receive this hint, so never include passwords or codes.")).toBeNull();
     expect(input).toHaveAttribute("data-help", "perms.hintCaution");
-    expect(input).toHaveAttribute("aria-description", "Sent to agents and their model providers. Never include passwords or codes.");
+    expect(input).toHaveAttribute("aria-description", "Agents and their model providers receive this hint, so never include passwords or codes.");
     // The rest of the tree stays usable while it is open.
     expect(screen.getByRole("button", { name: "Edit Hint" })).not.toHaveAttribute("aria-hidden");
   });
