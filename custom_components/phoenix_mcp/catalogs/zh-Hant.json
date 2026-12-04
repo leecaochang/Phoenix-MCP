@@ -2048,6 +2048,8 @@
       "flushIntervalHelp": "設定 Phoenix MCP 多久儲存一次稽核日誌。",
       "flushIntervalLabel": "稽核日誌寫入間隔",
       "infoGithubLink": "GitHub 倉庫",
+      "infoEditionLabel": "發行版：",
+      "infoMarketplaceEditionLink": "Phoenix MCP Marketplace 發行版",
       "infoJsBuildLabel": "JS 構建：",
       "infoMinHaLabel": "最低 Home Assistant 版本：",
       "infoStorageNote": "Home Assistant 備份包含 Phoenix MCP 的資料，包括提供者 API 金鑰。",
@@ -2268,6 +2270,8 @@
       "haNotificationsHelp": "顯示或隱藏 Phoenix MCP 何時向您傳送 Home Assistant 通知的設定。",
       "aboutHelp": "顯示或隱藏關於 Phoenix MCP 的詳細資訊。",
       "githubHelp": "在新分頁中開啟 GitHub 上的 Phoenix MCP 原始碼和問題追蹤器。",
+      "proEditionHelp": "在新分頁中開啟 GitHub 上的 Phoenix MCP Pro。",
+      "marketplaceEditionHelp": "在新分頁中開啟 GitHub 上的 Phoenix MCP Marketplace 發行版。",
       "colorThemeLabel": "配色主題",
       "colorThemeHelp": "設定此瀏覽器中 Phoenix MCP 的顏色。",
       "colorTheme": {

@@ -22,9 +22,11 @@ from ..approvals import (
 )
 from ..assist_api import assist_api_supported, async_register_assist_api
 from ..catalog_text import LocalizedReason, panel_catalog
+from ..edition import EDITION_NAME
+from ..edition_types import EDITION_PRO
 from ..const import (
     AUDIT_FLUSH_INTERVALS, AUDIT_LOG_MAXLENS, CONVERSATION_LOG_LIMITS, CONVERSATION_STYLES,
-    DETAIL_LEVELS, DOMAIN, GITHUB_URL, HOME_COMPANION_CONTROL_DOMAINS, HOME_COMPANION_READ_DOMAINS,
+    DETAIL_LEVELS, DOMAIN, GITHUB_URL, PRO_GITHUB_URL, HOME_COMPANION_CONTROL_DOMAINS, HOME_COMPANION_READ_DOMAINS,
     HOME_COMPANION_SENSOR_CLASSES, MAX_SEARCH_QUERY_LEN, MESA_MODES, MESA_STORAGE_KEY,
     MESA_STORAGE_VERSION, MIN_HA_VERSION, PHOENIX_VERSION,
 )
@@ -81,7 +83,11 @@ class PhoenixAdminInfoView(PhoenixView):
         return _ok({
             "version": PHOENIX_VERSION,
             "min_ha_version": MIN_HA_VERSION,
-            "github_url": GITHUB_URL,
+            "edition": EDITION_NAME,
+            # This build's repository, then both editions' for the About links.
+            "github_url": PRO_GITHUB_URL if EDITION_NAME == EDITION_PRO else GITHUB_URL,
+            "marketplace_url": GITHUB_URL,
+            "pro_url": PRO_GITHUB_URL,
             "tool_count": tool_catalog_counts(),
             # What a Home Companion key can reach whatever the permission tree says,
             # so the tree and Permissions Summary can show what the resolver allows.

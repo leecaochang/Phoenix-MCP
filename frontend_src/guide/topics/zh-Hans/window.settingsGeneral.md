@@ -47,4 +47,6 @@
 
 ## {{label:settings.about}} {#about}
 
-显示 Phoenix 版本、面板构建版本、Phoenix 支持的最旧 Home Assistant 版本，以及项目仓库的链接。
+显示你的发行版、Phoenix 版本、面板构建版本，以及 Phoenix 支持的最旧 Home Assistant 版本，并附有本发行版仓库和另一发行版的链接。
+
+Phoenix MCP 有两个发行版：Home Assistant 的 Marketplace 列出的 Marketplace 发行版，以及 Phoenix MCP Pro。Pro 增加了 Marketplace 不允许的工具，例如编辑 YAML 和文件。请从 Pro 自己的仓库安装它，而不是从 Marketplace 安装。

@@ -224,7 +224,9 @@ Returns Phoenix's version and what it offers agents.
 |---|---|
 | `version` | Phoenix's version. |
 | `min_ha_version` | The oldest Home Assistant version Phoenix supports. |
-| `github_url` | The project's repository. |
+| `edition` | `marketplace` or `pro`: which edition is running. |
+| `github_url` | The repository URL of the running edition. |
+| `marketplace_url`, `pro_url` | The repository URLs of the `marketplace` and `pro` editions. |
 | `tool_count` | `total`, `native`, and `additional`, counted from the full tool catalog, whatever is turned on. |
 | `home_companion_reach` | `control_domains`, `read_domains`, and `sensor_classes` for {{label:personas.home_companion.label}} keys. |
 

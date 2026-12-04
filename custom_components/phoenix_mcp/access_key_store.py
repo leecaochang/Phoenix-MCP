@@ -29,12 +29,15 @@ from .const import (
     AUDIT_FLUSH_INTERVALS, AUDIT_LOG_MAXLENS, CONVERSATION_LOG_DEFAULTS, CONVERSATION_LOG_LIMITS,
     CONVERSATION_STYLES, CONVERSATION_STYLE_DIRECT, DETAIL_LEVELS, DETAIL_LEVEL_BALANCED,
     DETAIL_LEVEL_CONCISE, CAP_ALLOW, CAP_CONFIRM, CAP_DENY, CAP_MODES, CAPABILITY_NAMES,
-    CAP_GRANT_TRANSITIONS, CONFIRM_AVAILABLE_CAPS, CONFIRM_ONLY_CAPS, DEFAULT_PRESET_NAME,
+    CAP_GRANT_TRANSITIONS, DEFAULT_PRESET_NAME,
     DEFAULT_CONFIRM_INLINE_WAIT_SECONDS, ACCESS_KEY_MUTABLE_FIELDS, DEFAULT_RATE_LIMIT_BURST,
     DEFAULT_RATE_LIMIT_REQUESTS, ACCESS_KEY_NOTES_MAX_LENGTH, MAX_CONFIRM_INLINE_WAIT_SECONDS,
     MIN_CONFIRM_INLINE_WAIT_SECONDS, MAX_PRESETS_PER_ACCESS_KEY, MESA_MODE_ADVISORY, MESA_MODES,
     PERSONA_CUSTOM, PERSONA_HOME_COMPANION, PERSONA_NAMES, STORAGE_KEY, STORAGE_VERSION,
     ACCESS_KEY_HEX_LENGTH, ACCESS_KEY_PREFIX,
+)
+from .edition import (
+    ALL_CAPABILITY_NAMES, ALL_CONFIRM_AVAILABLE_CAPS, ALL_CONFIRM_ONLY_CAPS, EDITION_CAPABILITY_NAMES,
 )
 from .health.scope import EMPTY_SCOPE, HealthScope
 from .personas import detect_persona
@@ -198,9 +201,9 @@ def _stored_cap_mode(cap_name: str, value: Any) -> str:
     """
     if value not in CAP_MODES:
         return CAP_DENY
-    if value == CAP_ALLOW and cap_name in CONFIRM_ONLY_CAPS:
+    if value == CAP_ALLOW and cap_name in ALL_CONFIRM_ONLY_CAPS:
         return CAP_CONFIRM
-    if value == CAP_CONFIRM and cap_name not in CONFIRM_AVAILABLE_CAPS:
+    if value == CAP_CONFIRM and cap_name not in ALL_CONFIRM_AVAILABLE_CAPS:
         return CAP_ALLOW
     return value
 
@@ -247,7 +250,8 @@ class AccessKeyPreset:
     def from_dict(cls, data: dict) -> AccessKeyPreset:
         caps: dict[str, str] = {}
         raw_caps = data.get("caps") or {}
-        for cap_name in CAPABILITY_NAMES:
+        # A capability of another edition is dropped, so it starts at Deny if that edition returns.
+        for cap_name in ALL_CAPABILITY_NAMES:
             caps[cap_name] = _stored_cap_mode(cap_name, raw_caps.get(cap_name))
         persona = data.get("persona", PERSONA_CUSTOM)
         if persona not in PERSONA_NAMES:
@@ -292,7 +296,7 @@ class AccessKeyRecord:
 
     Capability flags are tri-state strings ("deny" / "allow" / "confirm").
     "confirm" routes the request through the admin-approval gate; only caps
-    in CONFIRM_AVAILABLE_CAPS may be set to "confirm".
+    in edition.ALL_CONFIRM_AVAILABLE_CAPS may be set to "confirm".
     """
 
     id: str
@@ -363,6 +367,9 @@ class AccessKeyRecord:
     # credentials, so it must not become reachable by widening a filesystem grant.
     cap_esphome_yaml: str = CAP_DENY
     cap_esphome_flash: str = CAP_DENY
+    # The active edition's capabilities (edition.EDITION_CAPABILITY_NAMES), stored flat beside the
+    # core ones; read and written only through cap_mode and set_cap_mode.
+    edition_caps: dict[str, str] = field(default_factory=dict)
     persona: str = PERSONA_CUSTOM
     # Administrator notes: advisory prose for the agents using this access key.
     # Key-level like the name, so presets never carry or replace them.
@@ -402,9 +409,24 @@ class AccessKeyRecord:
     notes_version: int = 0
     notes_delivered_version: int = 0
 
+    def cap_mode(self, cap_name: str) -> str:
+        """Return the stored mode of a core or edition capability; Deny for one this build lacks."""
+        if cap_name in EDITION_CAPABILITY_NAMES:
+            return self.edition_caps.get(cap_name, CAP_DENY)
+        return cast(str, getattr(self, cap_name, CAP_DENY)) if cap_name in CAPABILITY_NAMES else CAP_DENY
+
+    def set_cap_mode(self, cap_name: str, mode: str) -> None:
+        """Store the mode of a core or edition capability; refuses a name this build lacks."""
+        if cap_name in EDITION_CAPABILITY_NAMES:
+            self.edition_caps[cap_name] = mode
+        elif cap_name in CAPABILITY_NAMES:
+            setattr(self, cap_name, mode)
+        else:
+            raise ValueError(f"Unknown capability: {cap_name!r}")
+
     def caps_dict(self) -> dict[str, str]:
-        """Return the mapping of each capability name to its mode."""
-        return {name: getattr(self, name) for name in CAPABILITY_NAMES}
+        """Return the mapping of each capability name, core then edition, to its mode."""
+        return {name: self.cap_mode(name) for name in ALL_CAPABILITY_NAMES}
 
     def accepts_policy_version(self, version: int) -> bool:
         """Return whether work admitted under policy ``version`` may still proceed.
@@ -523,6 +545,8 @@ class AccessKeyRecord:
             notes_version=notes_version,
             # Like tools_list_version: a record without it is not stale.
             notes_delivered_version=int(data.get("notes_delivered_version", notes_version)),
+            # Another edition's capabilities are not read, so they start at Deny if it returns.
+            edition_caps={name: _stored_cap_mode(name, data.get(name)) for name in EDITION_CAPABILITY_NAMES},
             **cap_kwargs,
         )
 
@@ -1289,12 +1313,12 @@ class AccessKeyStore:
         access_key = self._access_keys.get(access_key_id)
         if access_key is None:
             return None
-        cap_fields = set(CAPABILITY_NAMES)
+        cap_fields = set(ALL_CAPABILITY_NAMES)
         grant_only = bool(kwargs) and access_key.persona != PERSONA_HOME_COMPANION and all(
             key in cap_fields and (
-                value == getattr(access_key, key)
-                or (getattr(access_key, key), value) in CAP_GRANT_TRANSITIONS
-            ) and not (access_key.pass_through and getattr(access_key, key) == "deny" and value == "confirm")
+                value == access_key.cap_mode(key)
+                or (access_key.cap_mode(key), value) in CAP_GRANT_TRANSITIONS
+            ) and not (access_key.pass_through and access_key.cap_mode(key) == "deny" and value == "confirm")
             for key, value in kwargs.items()
         )
         cap_changed = False
@@ -1304,15 +1328,15 @@ class AccessKeyStore:
                     raise ValueError(
                         f"Invalid capability mode for {key!r}: {value!r}"
                     )
-                if value == "confirm" and key not in CONFIRM_AVAILABLE_CAPS:
+                if value == "confirm" and key not in ALL_CONFIRM_AVAILABLE_CAPS:
                     raise ValueError(
                         f"Capability {key!r} does not support 'confirm' mode"
                     )
-                if value == CAP_ALLOW and key in CONFIRM_ONLY_CAPS:
+                if value == CAP_ALLOW and key in ALL_CONFIRM_ONLY_CAPS:
                     raise ValueError(
                         f"Capability {key!r} does not support 'allow' mode"
                     )
-                setattr(access_key, key, value)
+                access_key.set_cap_mode(key, value)
                 cap_changed = True
             elif key in ACCESS_KEY_MUTABLE_FIELDS:
                 if key == "persona" and value not in PERSONA_NAMES:

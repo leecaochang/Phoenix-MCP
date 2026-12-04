@@ -1,3 +1,4 @@
+import type { EditionName } from "./edition/types";
 import type { CompanionDomains } from "./utils/companion_reach";
 import type {
   AttentionItem,
@@ -288,7 +289,7 @@ export const api = {
   getConversation: (id: string) => req<ConversationEntry>("GET", `/conversations/${encodeURIComponent(id)}`),
   clearConversations: () => req<{ cleared: boolean }>("DELETE", "/conversations", { confirm: true }),
 
-  getInfo: () => req<{ version: string; min_ha_version: string; github_url: string; home_companion_reach?: CompanionDomains }>("GET", "/info"),
+  getInfo: () => req<{ version: string; min_ha_version: string; github_url: string; edition: EditionName; marketplace_url: string; pro_url: string; home_companion_reach?: CompanionDomains }>("GET", "/info"),
 
   getRoutingStatistics: () => req<RoutingStatisticsResponse>("GET", "/command-routing/statistics"),
   resetRoutingStatistics: (surface: RoutingSurface) => req<RoutingStatisticsResponse>("DELETE", "/command-routing/statistics", { surface, confirm: true }),

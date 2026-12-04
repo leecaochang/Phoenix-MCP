@@ -2175,6 +2175,8 @@
       "flushIntervalHelp": "Задаёт, как часто Phoenix MCP сохраняет журнал аудита.",
       "flushIntervalLabel": "Интервал сброса журнала аудита",
       "infoGithubLink": "Репозиторий GitHub",
+      "infoEditionLabel": "Редакция:",
+      "infoMarketplaceEditionLink": "Редакция Phoenix MCP для Marketplace",
       "infoJsBuildLabel": "Сборка JS:",
       "infoMinHaLabel": "Минимальная версия Home Assistant:",
       "infoStorageNote": "Резервные копии Home Assistant включают данные Phoenix MCP, в том числе ключи API провайдеров.",
@@ -2397,6 +2399,8 @@
       "haNotificationsHelp": "Показать или скрыть настройки того, когда Phoenix MCP отправляет вам уведомление Home Assistant.",
       "aboutHelp": "Показать или скрыть сведения о Phoenix MCP.",
       "githubHelp": "Открыть исходный код и трекер задач Phoenix MCP на GitHub в новой вкладке.",
+      "proEditionHelp": "Открыть Phoenix MCP Pro на GitHub в новой вкладке.",
+      "marketplaceEditionHelp": "Открыть редакцию Phoenix MCP для Marketplace на GitHub в новой вкладке.",
       "colorThemeLabel": "Цветовая тема",
       "colorThemeHelp": "Задаёт цвета Phoenix MCP в этом браузере.",
       "colorTheme": {

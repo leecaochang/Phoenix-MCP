@@ -6,6 +6,7 @@ import { tRich } from "../i18n/rich";
 import { DisplayModeContext } from "../ui/ActionButton";
 import { Icon } from "../ui/Icon";
 import { capabilityGuide } from "../guide/targets";
+import { EDITION_CAPS } from "../edition/active";
 
 export interface EsphomeAvailability {
   integration: boolean;
@@ -40,7 +41,7 @@ interface CapDef {
   warns?: boolean;
 }
 
-const CAPS: CapDef[] = [
+const CORE_CAPS: CapDef[] = [
   {
     key: "cap_config_read",
     labelKey: "caps.cap_config_read.label",
@@ -277,6 +278,20 @@ const CAPS: CapDef[] = [
     confirmAvailable: true,
     warns: true,
   },
+];
+
+// The active edition's capabilities follow the core ones; each warns and always offers Confirm.
+const CAPS: CapDef[] = [
+  ...CORE_CAPS,
+  ...EDITION_CAPS.map((c): CapDef => ({
+    key: c.key,
+    labelKey: `caps.${c.key}.label`,
+    descriptionKey: `caps.${c.key}.description`,
+    tier: c.tier,
+    confirmAvailable: true,
+    allowAvailable: !c.confirmOnly,
+    warns: true,
+  })),
 ];
 
 // All capability keys, in matrix order. Exported so other views (e.g. the

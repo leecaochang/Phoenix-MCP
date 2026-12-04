@@ -10,6 +10,9 @@ tool_registration.
 
 from __future__ import annotations
 
+from copy import deepcopy
+
+from .edition import EDITION
 from .const import BACKUP_COMPLETION_WAIT_SECONDS, FLOW_PROGRESS_WAIT_SECONDS, GET_STATE_MAX_IDS, LIST_FILES_DEFAULT_LIMIT, LIST_FILES_MAX_LIMIT, ORIENTATION_GUIDANCE, PATCH_DASHBOARD_MAX_CHANGES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_TARGET_MAX_GROUPS, STATISTIC_SEARCH_DEFAULT_LIMIT, STATISTIC_SEARCH_MAX_LIMIT, SERVICE_TARGET_MAX_IDS, SENSOR_DISPLAY_PRECISION_MAX, SET_ENTITY_MAX_BATCH, DELETE_ENTITY_MAX_BATCH, SET_DEVICE_MAX_BATCH
 
 _SYSTEM_LOG_DETAIL_PROPERTIES = {
@@ -4685,6 +4688,16 @@ _NO_HOME_EFFECT_TOOLS: frozenset[str] = frozenset({
     "compile_esphome_firmware",
     "scan_radio_network",
 })
+
+
+# The active edition's tools join the system list, so every catalog reader sees them.
+_CORE_TOOL_NAMES = frozenset(
+    d["name"] for d in (*_ENTITY_TOOL_DEFS, *_SYSTEM_TOOL_DEFS, *_NATIVE_TOOL_DEFS)
+) | frozenset(_NATIVE_TOOL_NAMES) | frozenset(_NATIVE_TOOL_NAMES.values())
+if _reused := {d["name"] for d in EDITION.tool_defs} & _CORE_TOOL_NAMES:
+    raise ValueError(f"edition tools reuse core names: {sorted(_reused)}")
+_SYSTEM_TOOL_DEFS.extend(deepcopy(list(EDITION.tool_defs)))
+_TOOL_ANNOTATIONS.update({name: dict(hints) for name, hints in EDITION.tool_annotations.items()})
 
 
 # One argument contract on every route: an undeclared top-level argument is

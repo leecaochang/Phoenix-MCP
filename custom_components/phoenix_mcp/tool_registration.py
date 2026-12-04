@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .const import HEALTH_SECURITY_FIX_TOOL, MESA_APPROVED_EXECUTOR
+from .edition import EDITION
 from .health.security_fix import execute_security_fix, run_security_fix
 from .tool_defs import MESA_TOOL_NAMES
 from .home_companion_turn import run_request
@@ -416,4 +417,7 @@ _register_executor("delete_calendar_event", _execute_delete_calendar_event)
 _register_tool("get_calendar_write", _tool_get_calendar_write)
 
 _register_companion_turn(run_request)
+# The active edition binds its own handlers and executors before tracking is frozen.
+if EDITION.register is not None:
+    EDITION.register()
 _freeze_executor_tracking()

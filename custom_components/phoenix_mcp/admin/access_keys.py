@@ -20,13 +20,14 @@ from ..approvals import (
     fire_approval_resolved_event,
 )
 from ..const import (
-    ACCESS_KEY_MUTABLE_FIELDS, ACCESS_KEY_NAME_REGEX, ACCESS_KEY_NOTES_MAX_LENGTH, CAPABILITY_NAMES,
-    CAP_ALLOW, CAP_CONFIRM, CAP_MODES, CONFIRM_AVAILABLE_CAPS, CONFIRM_ONLY_CAPS,
+    ACCESS_KEY_MUTABLE_FIELDS, ACCESS_KEY_NAME_REGEX, ACCESS_KEY_NOTES_MAX_LENGTH,
+    CAP_ALLOW, CAP_CONFIRM, CAP_MODES,
     DEFAULT_RATE_LIMIT_BURST, DEFAULT_RATE_LIMIT_REQUESTS, DOMAIN, MAX_CONFIRM_INLINE_WAIT_SECONDS,
     MAX_PRESETS_PER_ACCESS_KEY, MIN_CONFIRM_INLINE_WAIT_SECONDS, PERSONA_HOME_COMPANION,
     PERSONA_NAMES, PRESET_NAME_MAX_LENGTH,
 )
 from ..data import PhoenixData
+from ..edition import ALL_CAPABILITY_NAMES, ALL_CONFIRM_AVAILABLE_CAPS, ALL_CONFIRM_ONLY_CAPS
 from ..oauth_flow import async_end_sign_ins, configured_public_url
 from ..provider_constants import AGENT_CHAT_TOOL_LOADING_MIN_BYTES
 from ..sensor import async_rename_access_key_sensors
@@ -241,7 +242,7 @@ class PhoenixAdminAccessKeysView(PhoenixView):
 
 # The per-access-key settings a PATCH may write. Capabilities are folded in from
 # const, so adding one needs no change here.
-_PATCHABLE_ACCESS_KEY_FIELDS = ACCESS_KEY_MUTABLE_FIELDS | set(CAPABILITY_NAMES)
+_PATCHABLE_ACCESS_KEY_FIELDS = ACCESS_KEY_MUTABLE_FIELDS | set(ALL_CAPABILITY_NAMES)
 
 _RATE_LIMIT_MAX = 100_000
 
@@ -341,19 +342,19 @@ def _validated_access_key_patch(
                 },
             )
 
-    for cap_name in set(CAPABILITY_NAMES) & patchable.keys():
+    for cap_name in set(ALL_CAPABILITY_NAMES) & patchable.keys():
         value = patchable[cap_name]
         if not _in_menu(value, CAP_MODES):
             return {}, _err(
                 "invalid_request", f"{cap_name} must be one of: deny, allow, confirm.",
                 400, rid, key="capabilityModeInvalid", params={"capability": cap_name},
             )
-        if value == CAP_CONFIRM and cap_name not in CONFIRM_AVAILABLE_CAPS:
+        if value == CAP_CONFIRM and cap_name not in ALL_CONFIRM_AVAILABLE_CAPS:
             return {}, _err(
                 "invalid_request", f"{cap_name} does not support 'confirm' mode.",
                 400, rid, key="capabilityConfirmUnsupported", params={"capability": cap_name},
             )
-        if value == CAP_ALLOW and cap_name in CONFIRM_ONLY_CAPS:
+        if value == CAP_ALLOW and cap_name in ALL_CONFIRM_ONLY_CAPS:
             return {}, _err(
                 "invalid_request", f"{cap_name} does not support 'allow' mode.",
                 400, rid, key="capabilityAllowUnsupported", params={"capability": cap_name},

@@ -26,6 +26,8 @@ PHOENIX_VERSION = "2.3.0"
 # Minimum supported HA release; runtime imports and boundaries are exercised at this floor.
 MIN_HA_VERSION = "2026.11.0"
 GITHUB_URL = "https://github.com/leecaochang/Phoenix-MCP"
+# Phoenix MCP Pro, the edition built from this source without the Marketplace's limits.
+PRO_GITHUB_URL = "https://github.com/leecaochang/Phoenix-MCP-Pro"
 DOMAIN = "phoenix_mcp"
 RUNTIME_READY_KEY = "phoenix_mcp_runtime_ready"
 STORAGE_KEY = "phoenix_mcp"

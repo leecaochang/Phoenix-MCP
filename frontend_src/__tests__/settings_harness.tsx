@@ -32,7 +32,7 @@ export const BASE_SETTINGS = {
 
 /** Nothing configured: no keys, no provider accounts, nothing recorded. */
 export function mockSettingsApi(): void {
-  vi.mocked(api.getInfo).mockResolvedValue({ version: "9.9.9", min_ha_version: "2026.7.0", github_url: "https://example.invalid/repo" });
+  vi.mocked(api.getInfo).mockResolvedValue({ version: "9.9.9", min_ha_version: "2026.7.0", github_url: "https://example.invalid/repo", edition: "marketplace", marketplace_url: "https://example.invalid/repo", pro_url: "https://example.invalid/pro" });
   vi.mocked(api.getSettings).mockResolvedValue(BASE_SETTINGS);
   vi.mocked(api.getConversations).mockResolvedValue({ entries: [], total: 0, enabled: true, available: true, bytes: 0, max_bytes: 25000000 } as never);
   vi.mocked(api.listAccessKeys).mockResolvedValue([]);

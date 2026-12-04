@@ -15,7 +15,7 @@ from homeassistant.helpers import (
 )
 
 from ..access_key_store import KEEP_HINT, PermissionNode, PermissionTree, VALID_NODE_STATES
-from ..const import BLOCKED_DOMAINS, CAPABILITY_NAMES, DOMAIN
+from ..const import BLOCKED_DOMAINS, DOMAIN
 from ..data import PhoenixData
 from ..device_semantics import (
     device_authority_chain, device_registry_snapshot, effective_entity_area_id,
@@ -725,7 +725,7 @@ class PhoenixAdminScopeView(PhoenixView):
             "readable": sorted(readable),
             "writable": sorted(writable),
             "persona": access_key.persona,
-            "capability_flags": {name: getattr(access_key, name) for name in CAPABILITY_NAMES},
+            "capability_flags": access_key.caps_dict(),
         }, request_id=rid)
 
 

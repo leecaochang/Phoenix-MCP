@@ -1768,6 +1768,8 @@
       "flushIntervalHelp": "Phoenix MCP が監査ログを保存する間隔を設定します。",
       "flushIntervalLabel": "監査ログの保存間隔",
       "infoGithubLink": "GitHub リポジトリ",
+      "infoEditionLabel": "エディション:",
+      "infoMarketplaceEditionLink": "Phoenix MCP Marketplace エディション",
       "infoJsBuildLabel": "JS ビルド:",
       "infoMinHaLabel": "最小 Home Assistant バージョン:",
       "infoStorageNote": "Home Assistant のバックアップには、プロバイダーの API キーを含む Phoenix MCP のデータが含まれます。",
@@ -1988,6 +1990,8 @@
       "haNotificationsHelp": "Phoenix MCP が Home Assistant 通知を送る条件の設定を表示または非表示にします。",
       "aboutHelp": "Phoenix MCP の詳細を表示または非表示にします。",
       "githubHelp": "GitHub 上の Phoenix MCP のソースコードと課題トラッカーを新しいタブで開きます。",
+      "proEditionHelp": "GitHub 上の Phoenix MCP Pro を新しいタブで開きます。",
+      "marketplaceEditionHelp": "GitHub 上の Phoenix MCP の Marketplace エディションを新しいタブで開きます。",
       "colorThemeLabel": "カラーテーマ",
       "colorThemeHelp": "このブラウザーでの Phoenix MCP の色を設定します。",
       "colorTheme": {

@@ -6,10 +6,11 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 from .const import (
-    ANNOUNCEMENT_SERVICES, CAPABILITY_NAMES, CAP_ALLOW, CAP_CONFIRM, CAP_DENY, CONFIRM_ONLY_CAPS,
+    ANNOUNCEMENT_SERVICES, CAP_ALLOW, CAP_CONFIRM, CAP_DENY, CONFIRM_ONLY_CAPS,
     DUAL_GATE_SERVICES, HOUSEHOLD_CAPABILITIES, NON_ACTUATING_SERVICES, NO_TARGET_SERVICES,
     PASS_THROUGH_EXEMPT_CAPS, REVIEWED_ACTION_DOMAINS, REVIEWED_ACTION_SERVICES,
 )
+from .edition import ALL_CAPABILITY_NAMES, ALL_CONFIRM_ONLY_CAPS, EDITION_CAPABILITY_NAMES
 from .request_authority import household_authority
 
 if TYPE_CHECKING:
@@ -91,14 +92,21 @@ def reviewed_actions(config: object) -> frozenset[str]:
 def effective_cap(access_key: AccessKeyRecord, cap_name: str) -> str:
     """Return the cap mode after applying pass_through interaction rules.
     Under pass_through a non-exempt "deny" becomes "allow" and "confirm" stays. A confirm-only
-    cap never reads "allow". A household non-administrator gets "deny" outside
-    HOUSEHOLD_CAPABILITIES.
+    cap never reads "allow"; an unknown name reads "deny". A household non-administrator gets
+    "deny" outside HOUSEHOLD_CAPABILITIES.
     """
 
     household = household_authority.get()
     if household is not None and not household.is_admin() and cap_name not in HOUSEHOLD_CAPABILITIES:
         return CAP_DENY
-    raw = getattr(access_key, cap_name, CAP_DENY)
+    if cap_name in EDITION_CAPABILITY_NAMES:
+        # An edition capability is pass-through exempt: only an explicit grant opens it.
+        raw = getattr(access_key, "edition_caps", {}).get(cap_name, CAP_DENY)
+        return CAP_CONFIRM if raw == CAP_ALLOW and cap_name in ALL_CONFIRM_ONLY_CAPS else raw
+    raw = getattr(access_key, cap_name, None)
+    if raw is None:
+        # A name this build does not know, another edition's included, never opens.
+        return CAP_DENY
     if raw == CAP_ALLOW and cap_name in CONFIRM_ONLY_CAPS:
         return CAP_CONFIRM
     if cap_name in PASS_THROUGH_EXEMPT_CAPS:
@@ -146,4 +154,4 @@ def access_key_has_write_scope(access_key: AccessKeyRecord) -> bool:
 
 def effective_caps(access_key: AccessKeyRecord) -> dict[str, str]:
     """Return {cap name: effective mode} for every capability of an access key."""
-    return {name: effective_cap(access_key, name) for name in CAPABILITY_NAMES}
+    return {name: effective_cap(access_key, name) for name in ALL_CAPABILITY_NAMES}

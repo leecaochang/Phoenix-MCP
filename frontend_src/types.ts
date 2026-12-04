@@ -1,3 +1,5 @@
+import type { EditionCapName } from "./edition/active";
+
 export type NodeState = "GREY" | "YELLOW" | "GREEN" | "RED";
 export type Permission = "WRITE" | "READ" | "DENY" | "NO_ACCESS" | "NOT_FOUND";
 export type Outcome =
@@ -63,7 +65,8 @@ export interface CapabilityFlagsMap {
   cap_esphome_flash: CapMode;
 }
 
-export type CapName = keyof CapabilityFlagsMap;
+// Core capabilities plus the active edition's (edition/active.ts).
+export type CapName = keyof CapabilityFlagsMap | EditionCapName;
 
 export interface PermissionNode {
   state: NodeState;
@@ -93,7 +96,7 @@ export interface AccessKeyPreset {
   rate_limit_burst: number;
 }
 
-export interface AccessKeyRecord extends CapabilityFlagsMap {
+export interface AccessKeyRecord extends CapabilityFlagsMap, Partial<Record<EditionCapName, CapMode>> {
   id: string;
   name: string;
   created_at: string;

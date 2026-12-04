@@ -422,12 +422,20 @@ export function GeneralSettingsWindow() {
       <details className="phx-fold phx-disclosure">
         <summary data-settings-anchor="about" data-help="settings.aboutHelp">{t("settings.about")}</summary>
         <div className="phx-disclosure-body settings-info-list" data-help-text={tPlain("settings.infoStorageNote")}>
+          <div><strong>{t("settings.infoEditionLabel")}</strong> {info ? t(info.edition === "pro" ? "settings.editionPro" : "settings.editionMarketplace") : "..."}</div>
           <div><strong>{t("settings.infoVersionLabel")}</strong> {info?.version ?? "..."}</div>
           <div><strong>{t("settings.infoJsBuildLabel")}</strong> {JS_BUILD}</div>
           <div><strong>{t("settings.infoMinHaLabel")}</strong> {info?.minHaVersion ?? "..."}</div>
           <div>
             <a href={info?.githubUrl ?? "#"} target="_blank" rel="noopener noreferrer" className="settings-info-link" data-help="settings.githubHelp">{t("settings.infoGithubLink")}</a>
           </div>
+          {info && (
+            <div>
+              {info.edition === "pro"
+                ? <a href={info.otherEditionUrl} target="_blank" rel="noopener noreferrer" className="settings-info-link" data-help="settings.marketplaceEditionHelp">{t("settings.infoMarketplaceEditionLink")}</a>
+                : <a href={info.otherEditionUrl} target="_blank" rel="noopener noreferrer" className="settings-info-link" data-help="settings.proEditionHelp">{t("settings.infoProEditionLink")}</a>}
+            </div>
+          )}
         </div>
       </details>
     </SettingsBody>

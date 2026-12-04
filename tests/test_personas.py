@@ -7,7 +7,6 @@ from custom_components.phoenix_mcp.const import (
     CAP_CONFIRM,
     CAP_DENY,
     CAPABILITY_NAMES,
-    CONFIRM_AVAILABLE_CAPS,
     PERSONA_AUTOMATION_BUILDER,
     PERSONA_CUSTOM,
     PERSONA_DASHBOARD_DESIGNER,
@@ -19,6 +18,9 @@ from custom_components.phoenix_mcp.const import (
     PERSONA_POWER_USER,
     PERSONA_READ_ONLY,
     PERSONA_VOICE_ASSISTANT,
+)
+from custom_components.phoenix_mcp.edition import (
+    ALL_CAPABILITY_NAMES, ALL_CONFIRM_AVAILABLE_CAPS, EDITION_CAPABILITY_NAMES,
 )
 from custom_components.phoenix_mcp.personas import (
     PERSONA_DEFINITIONS,
@@ -35,8 +37,8 @@ def test_all_personas_in_persona_names():
 
 
 def test_every_persona_covers_every_cap():
-    """Every persona defines every capability and nothing else."""
-    expected = set(CAPABILITY_NAMES)
+    """Every persona defines every capability, the edition's included, and nothing else."""
+    expected = set(ALL_CAPABILITY_NAMES)
     for name, mapping in PERSONA_DEFINITIONS.items():
         assert set(mapping.keys()) == expected, f"persona {name} cap set mismatch"
 
@@ -51,7 +53,14 @@ def test_frontend_presets_match_every_backend_capability_value():
         block = re.search(rf"\b{re.escape(persona)}:\s*\{{([^}}]+)\}}", source)
         assert block is not None, persona
         actual = dict(re.findall(r'"?(cap_\w+)"?\s*:\s*"(deny|allow|confirm)"', block[1]))
-        assert actual == expected, persona
+        # The literal lists core capabilities; personas.ts adds the edition's as Deny.
+        assert actual == {cap: expected[cap] for cap in CAPABILITY_NAMES}, persona
+
+
+def test_every_persona_denies_every_edition_capability():
+    """An edition capability opens only by an explicit grant, never by choosing a persona."""
+    for name, mapping in PERSONA_DEFINITIONS.items():
+        assert all(mapping[cap] == CAP_DENY for cap in EDITION_CAPABILITY_NAMES), name
 
 
 def test_persona_values_are_valid_modes():
@@ -67,7 +76,7 @@ def test_confirm_only_used_on_confirm_eligible_caps():
     for name, mapping in PERSONA_DEFINITIONS.items():
         for cap, mode in mapping.items():
             if mode == CAP_CONFIRM:
-                assert cap in CONFIRM_AVAILABLE_CAPS, (
+                assert cap in ALL_CONFIRM_AVAILABLE_CAPS, (
                     f"persona {name} sets {cap} to confirm but cap does not support it"
                 )
 

@@ -222,7 +222,9 @@ GET    /api/phoenix-mcp/admin/info
 |---|---|
 | `version` | Phoenix 的版本。 |
 | `min_ha_version` | Phoenix 支持的最旧 Home Assistant 版本。 |
-| `github_url` | 项目仓库。 |
+| `edition` | `marketplace` 或 `pro`：正在运行的发行版。 |
+| `github_url` | 正在运行的发行版的仓库 URL。 |
+| `marketplace_url`、`pro_url` | `marketplace` 和 `pro` 发行版的仓库 URL。 |
 | `tool_count` | `total`、`native` 和 `additional`，按完整工具目录计数，与开启了哪些功能无关。 |
 | `home_companion_reach` | {{label:personas.home_companion.label}} 密钥的 `control_domains`、`read_domains` 和 `sensor_classes`。 |
 

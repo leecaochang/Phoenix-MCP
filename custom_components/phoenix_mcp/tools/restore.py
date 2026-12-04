@@ -14,6 +14,7 @@ from ..access_key_store import AccessKeyRecord
 from ..config_recovery import recovery_source, ConfigurationRecoveryError
 from ..const import CAP_ALLOW, CAPABILITY_NAMES
 from ..data import PhoenixData
+from ..edition import EDITION_CAPABILITY_NAMES
 from ..helpers import content_hash
 from ..template_recovery import restore_template
 from ..template_snapshots import validate_snapshot
@@ -59,6 +60,7 @@ def _restore_access_key(user_id: str) -> AccessKeyRecord:
         created_by=user_id,
         pass_through=True,
         **{cap: CAP_ALLOW for cap in CAPABILITY_NAMES},  # type: ignore[arg-type]  # every CAPABILITY_NAMES entry is a cap_* str field
+        edition_caps=dict.fromkeys(EDITION_CAPABILITY_NAMES, CAP_ALLOW),
     )
 
 

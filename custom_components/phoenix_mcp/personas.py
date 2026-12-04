@@ -28,6 +28,7 @@ from .const import (
     PERSONA_READ_ONLY,
     PERSONA_VOICE_ASSISTANT,
 )
+from .edition import ALL_CAPABILITY_NAMES, EDITION_CAPABILITY_NAMES
 
 PERSONA_DEFINITIONS: dict[str, dict[str, str]] = {
     PERSONA_HOME_COMPANION: {name: CAP_ALLOW if name in {"cap_search", "cap_registry_read"}
@@ -354,12 +355,18 @@ PERSONA_DEFINITIONS: dict[str, dict[str, str]] = {
 }
 
 
+# The active edition's capabilities are Deny in every persona.
+for _mapping in PERSONA_DEFINITIONS.values():
+    _mapping.update(dict.fromkeys(EDITION_CAPABILITY_NAMES, CAP_DENY))
+del _mapping
+
+
 def _validate_definitions() -> None:
     """Ensure every persona defines a value for every capability.
 
     Called at import time so missing entries fail fast in development.
     """
-    expected = set(CAPABILITY_NAMES)
+    expected = set(ALL_CAPABILITY_NAMES)
     for name, mapping in PERSONA_DEFINITIONS.items():
         missing = expected - mapping.keys()
         extra = mapping.keys() - expected

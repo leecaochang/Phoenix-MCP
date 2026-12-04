@@ -2241,6 +2241,8 @@
       "flushIntervalHelp": "Określa, jak często Phoenix MCP zapisuje dziennik audytu.",
       "flushIntervalLabel": "Interwał zapisu dziennika audytu",
       "infoGithubLink": "Repozytorium GitHub",
+      "infoEditionLabel": "Wydanie:",
+      "infoMarketplaceEditionLink": "Wydanie Marketplace Phoenix MCP",
       "infoJsBuildLabel": "Kompilacja JS:",
       "infoMinHaLabel": "Minimalna wersja Home Assistant:",
       "infoStorageNote": "Kopie zapasowe Home Assistant zawierają dane Phoenix MCP, w tym klucze API dostawców.",
@@ -2463,6 +2465,8 @@
       "haNotificationsHelp": "Pokaż lub ukryj ustawienia tego, kiedy Phoenix MCP wysyła Ci powiadomienie Home Assistant.",
       "aboutHelp": "Pokaż lub ukryj szczegóły o Phoenix MCP.",
       "githubHelp": "Otwórz kod źródłowy i system zgłoszeń Phoenix MCP na GitHub w nowej karcie.",
+      "proEditionHelp": "Otwórz Phoenix MCP Pro na GitHub w nowej karcie.",
+      "marketplaceEditionHelp": "Otwórz wydanie Marketplace Phoenix MCP na GitHub w nowej karcie.",
       "colorThemeLabel": "Motyw kolorów",
       "colorThemeHelp": "Ustala kolory Phoenix MCP w tej przeglądarce.",
       "colorTheme": {

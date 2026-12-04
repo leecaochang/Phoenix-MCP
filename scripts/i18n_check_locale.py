@@ -104,6 +104,10 @@ KEEP_ENGLISH: dict[str, tuple[str, ...]] = {
         "panel.workspace.homeAssistant",
         "notification.approval.title",
         "config.step.user.title",
+        # Edition names: the Marketplace keeps its English name in every Phoenix catalog.
+        "panel.settings.editionMarketplace",
+        "panel.settings.editionPro",
+        "panel.settings.infoProEditionLink",
     ),
     # A bare placeholder. Nothing to translate, and a byte-identical copy would
     # just be one more entry to keep in step for no benefit.

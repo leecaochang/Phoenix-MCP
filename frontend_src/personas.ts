@@ -5,6 +5,7 @@
 // every value against the backend because a drifted override silently changes
 // a preset.
 import type { Persona } from "./types";
+import { EDITION_CAPS } from "./edition/active";
 
 export interface PersonaDef {
   key: Persona;
@@ -69,7 +70,7 @@ export const PERSONAS: PersonaDef[] = [
   },
 ];
 
-export const PERSONA_CAP_DEFAULTS: Record<Persona, Record<string, string> | null> = {
+const CORE_PERSONA_CAP_DEFAULTS: Record<Persona, Record<string, string> | null> = {
   home_companion: {
     "cap_config_read": "deny",
     "cap_camera_read": "deny",
@@ -422,3 +423,10 @@ export const PERSONA_CAP_DEFAULTS: Record<Persona, Record<string, string> | null
   },
   custom: null,
 };
+
+// Every persona denies the active edition's capabilities, as personas.py does.
+const EDITION_DENY: Record<string, string> = Object.fromEntries(EDITION_CAPS.map((c) => [c.key, "deny"]));
+
+export const PERSONA_CAP_DEFAULTS: Record<Persona, Record<string, string> | null> = Object.fromEntries(
+  Object.entries(CORE_PERSONA_CAP_DEFAULTS).map(([persona, caps]) => [persona, caps && { ...caps, ...EDITION_DENY }]),
+) as Record<Persona, Record<string, string> | null>;

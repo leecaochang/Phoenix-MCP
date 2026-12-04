@@ -30,6 +30,7 @@ import { visibleWindowEl } from "./visibility";
 import { HOME_TAB_LABEL_KEYS, SETTING_INDEX, SETTINGS_WINDOW_TITLE_KEYS, type AriaName, type HomeTab, type SettingEntry, type SettingsWindowId } from "./settingsIndex";
 import { isImeKey } from "../utils/ime";
 import { FilterInput } from "../components/FilterInput";
+import type { EditionName } from "../edition/types";
 
 export type Theme = "light" | "dark" | "auto";
 
@@ -37,6 +38,9 @@ export interface SettingsInfo {
   version: string;
   minHaVersion: string;
   githubUrl: string;
+  edition: EditionName;
+  /** The other edition's repository, for the About link. */
+  otherEditionUrl: string;
 }
 
 export interface SettingsState {
@@ -218,7 +222,10 @@ export function SettingsProvider({ settings, onSettingsChange, theme, onThemeCha
       if (infoAsked.current) return;
       infoAsked.current = true;
       api.getInfo()
-        .then((r) => setInfo({ version: r.version, minHaVersion: r.min_ha_version, githubUrl: r.github_url }))
+        .then((r) => setInfo({
+          version: r.version, minHaVersion: r.min_ha_version, githubUrl: r.github_url, edition: r.edition,
+          otherEditionUrl: r.edition === "pro" ? r.marketplace_url : r.pro_url,
+        }))
         .catch(() => { infoAsked.current = false; });
     };
     ask();

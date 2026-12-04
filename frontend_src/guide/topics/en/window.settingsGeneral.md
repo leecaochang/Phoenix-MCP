@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "language": ["translation", "locale"], "theme": ["dark mode", "light mode"], "color-theme": ["colors", "palette", "appearance", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["presets"], "inject": ["profile buttons", "MESA"], "about": ["version"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/i18n/index.ts", "frontend_src/inject/index.ts", "frontend_src/ui/theme.ts", "frontend_src/themes.css"] }
+{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "language": ["translation", "locale"], "theme": ["dark mode", "light mode"], "color-theme": ["colors", "palette", "appearance", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["presets"], "inject": ["profile buttons", "MESA"], "about": ["version", "edition", "Pro"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/i18n/index.ts", "frontend_src/inject/index.ts", "frontend_src/ui/theme.ts", "frontend_src/themes.css", "custom_components/phoenix_mcp/edition.py", "custom_components/phoenix_mcp/edition_active.py", "frontend_src/edition/active.ts"] }
 ---
 Choose the panel's language and theme, turn optional features on or off, and see which version you have.
 
@@ -47,4 +47,6 @@ Related: [MESA](guide:workspace.mesa)
 
 ## {{label:settings.about}} {#about}
 
-Shows the Phoenix version, the panel's build, the oldest Home Assistant version Phoenix supports, and a link to the project's repository.
+Shows your edition, the Phoenix version, the panel's build, and the oldest Home Assistant version Phoenix supports, with links to this edition's repository and the other edition.
+
+Phoenix MCP comes in two editions: the Marketplace edition, which Home Assistant's Marketplace lists, and Phoenix MCP Pro. Pro adds tools the Marketplace doesn't allow, such as editing YAML and files. Install Pro from its own repository, not the Marketplace.
