@@ -5,6 +5,7 @@
   "categories": ["ai_voice", "other_ecosystems", "diy_makers"],
   "codeowners": ["@leecaochang"],
   "config_flow": true,
+  "connectivity": ["cloud", "network"],
   "dependencies": ["frontend"],
   "documentation": "https://github.com/leecaochang/Phoenix-MCP",
   "integration_type": "service",
