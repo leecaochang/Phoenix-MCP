@@ -15,6 +15,7 @@ from .const import (
     CAPABILITY_NAMES, CAPABILITY_TIERS, CONFIRM_AVAILABLE_CAPS, CONFIRM_ONLY_CAPS, VERSIONED_RESOURCE_TYPES,
 )
 from .edition_active import EDITION_SPEC
+from .esphome_constants import builder_command_never_allowed
 from .edition_types import EDITION_NAMES, EditionSpec, RecoveryAdapter
 
 # Tiers where Confirm is meaningful; an edition capability always offers it.
@@ -39,6 +40,8 @@ def _validated(spec: EditionSpec) -> EditionSpec:
         raise ValueError("edition tool definitions and annotations disagree")
     if spec.versioned_resource_types & VERSIONED_RESOURCE_TYPES:
         raise ValueError("edition resource types reuse core ones")
+    if any(builder_command_never_allowed(command) for command in spec.builder_commands):
+        raise ValueError("an edition may not enable a Device Builder command the core forbids")
     if not set(spec.recovery_caps) <= seen:
         raise ValueError("edition recovery capabilities must be the edition's own")
     return spec

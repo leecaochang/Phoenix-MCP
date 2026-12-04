@@ -1,5 +1,5 @@
 ---
-{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["工具", "權限", "核准", "拒絕存取", "允許", "確認"], "sectionKeywords": { "yaml-write": ["YAML", "Pro"], "file-write": ["www", "Pro"], "modes": ["核准", "佇列"], "physical-control": ["門鎖", "警報", "捲簾", "閥門", "車庫門"], "restart": ["重新啟動"], "backup": ["快照"], "camera-read": ["影像", "快照"], "filesystem": ["www", "themes", "檔案"], "lovelace-write": ["Lovelace", "儀表板"], "statistics-write": ["統計資料", "電錶", "能源尖峰"], "dashboard-resources": ["自訂卡片", "JavaScript"], "yaml-edit": ["configuration.yaml", "重新載入"], "esphome-flash": ["韌體", "OTA"], "registry-write": ["重新命名實體", "實體 ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["偵錯日誌"] } }
+{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["工具", "權限", "核准", "拒絕存取", "允許", "確認"], "sectionKeywords": { "esphome-write": ["ESPHome", "Pro"], "yaml-write": ["YAML", "Pro"], "file-write": ["www", "Pro"], "modes": ["核准", "佇列"], "physical-control": ["門鎖", "警報", "捲簾", "閥門", "車庫門"], "restart": ["重新啟動"], "backup": ["快照"], "camera-read": ["影像", "快照"], "filesystem": ["www", "themes", "檔案"], "lovelace-write": ["Lovelace", "儀表板"], "statistics-write": ["統計資料", "電錶", "能源尖峰"], "dashboard-resources": ["自訂卡片", "JavaScript"], "yaml-edit": ["configuration.yaml", "重新載入"], "esphome-flash": ["韌體", "OTA"], "registry-write": ["重新命名實體", "實體 ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["偵錯日誌"] } }
 ---
 能力決定金鑰可以使用哪些工具。每項能力可設為{{label:caps.modeDeny}}、{{label:caps.modeAllow}}或{{label:caps.modeConfirm}}。新金鑰的每項能力都從{{label:caps.modeDeny}}開始。
 
@@ -255,15 +255,21 @@ Phoenix 會先試執行儀表板變更中的新範本。如果某個範本當機
 
 ### {{label:caps.cap_file_write.label}} {#file-write}
 
-在 www、themes 和 custom_templates 資料夾中建立和取代文字檔案。它僅在 Phoenix MCP Pro 中提供。www 中的檔案無需登入即可開啟，因此寫在那裡的指令碼會在任何載入它的瀏覽器中執行。沒有任何角色允許它，直通模式也不允許。
+在 www、themes 和 custom_templates 資料夾中建立和取代文字檔案。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。www 中的檔案無需登入即可開啟，因此寫在那裡的指令碼會在任何載入它的瀏覽器中執行。沒有任何角色允許它，直通模式也不允許。
 
 {{tools:cap_file_write}}
 
 ### {{label:caps.cap_yaml_write.label}} {#yaml-write}
 
-重寫 YAML 檔案，或變更其中的一個鍵。它僅在 Phoenix MCP Pro 中提供，智慧體還需要{{label:caps.cap_yaml_edit.label}}，因為它會先讀取檔案再變更。Phoenix 拒絕變更登入、HTTP、packages、前端模組和儀表板資源設定。沒有任何角色允許它，直通模式也不允許。
+重寫 YAML 檔案，或變更其中的一個鍵。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。智慧體還需要{{label:caps.cap_yaml_edit.label}}，因為它會先讀取檔案再變更。Phoenix 拒絕變更登入、HTTP、packages、前端模組和儀表板資源設定。沒有任何角色允許它，直通模式也不允許。
 
 {{tools:cap_yaml_write}}
+
+### {{label:caps.cap_esphome_write.label}} {#esphome-write}
+
+透過 Device Builder 變更、封存和重新命名 ESPHome 裝置檔案。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。變更或封存檔案還需要{{label:caps.cap_esphome_yaml.label}}。重新命名裝置還需要{{label:caps.cap_esphome_flash.label}}，因為它會安裝韌體。沒有任何角色允許它，直通模式也不允許。
+
+{{tools:cap_esphome_write}}
 
 ## {{label:caps.tierIrreversible}} {#high-risk}
 

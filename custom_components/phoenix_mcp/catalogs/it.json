@@ -876,7 +876,19 @@
       "yaml.patch.remove.title": "Rimuovi {path} da '{file}'",
       "yaml.patch.remove.body": "Verrà modificata la configurazione YAML di Home Assistant. Esegui un controllo della configurazione prima di riavviare o ricaricare.",
       "restore.yaml_file.title": "Ripristina il file YAML '{label}'",
-      "restore.yaml_file.body": "Verrà ripristinato il file YAML della modifica selezionata. Confrontalo con il file attuale qui sotto."
+      "restore.yaml_file.body": "Verrà ripristinato il file YAML della modifica selezionata. Confrontalo con il file attuale qui sotto.",
+      "esphome_yaml.set.title": "Sostituisci il file del dispositivo ESPHome '{file}'",
+      "esphome_yaml.set.body": "Verrà sostituito il file del dispositivo. Il dispositivo continua con il firmware attuale finché non installi quello nuovo.",
+      "esphome_yaml.set.device.title": "Sostituisci il file del dispositivo ESPHome '{file}' di {device} (entità: {count})",
+      "esphome_yaml.set.device.body": "Verrà sostituito il file del dispositivo. Il dispositivo continua con il firmware attuale finché non installi quello nuovo.",
+      "esphome_yaml.archive.title": "Archivia il file del dispositivo ESPHome '{file}'",
+      "esphome_yaml.archive.body": "Il file del dispositivo verrà archiviato nel Device Builder, dove puoi ripristinarlo dall'archivio. Il dispositivo e le sue entità restano invariati.",
+      "esphome_yaml.archive.device.title": "Archivia il file del dispositivo ESPHome '{file}' di {device} (entità: {count})",
+      "esphome_yaml.archive.device.body": "Il file del dispositivo verrà archiviato nel Device Builder, dove puoi ripristinarlo dall'archivio. Il dispositivo e le sue entità restano invariati.",
+      "esphome.rename.title": "Rinomina il dispositivo ESPHome {device} in {new_name}",
+      "esphome.rename.body": "Il dispositivo verrà rinominato e verrà installato un firmware con il nuovo nome. Il dispositivo non è disponibile per qualche istante mentre si riavvia.",
+      "esphome.rename.services.title": "Rinomina il dispositivo ESPHome {device} in {new_name} (azioni: {count})",
+      "esphome.rename.services.body": "Il dispositivo verrà rinominato e verrà installato un firmware con il nuovo nome. Tutto ciò che chiama le sue azioni con il vecchio nome smette di funzionare finché non lo aggiorni."
     },
     "mesaSuggestion": {
       "baseline_note": " Vietato corrisponde alla base integrata per questo dominio, quindi il profilo rende esplicita tale intenzione. Per consentire invece il controllo dell'agente con l'approvazione dell'amministratore, scegli Conferma nell'Editor dei profili prima di salvare; l'approvazione si applica quando MESA è applicato.",
@@ -1225,6 +1237,10 @@
       "cap_yaml_write": {
         "label": "Scrivere YAML",
         "description": "Modifica configuration.yaml e i file YAML che include."
+      },
+      "cap_esphome_write": {
+        "label": "Scrivere YAML ESPHome",
+        "description": "Modifica, archivia e rinomina i file dei dispositivi ESPHome tramite il Device Builder."
       }
     },
     "perms": {
@@ -2643,7 +2659,13 @@
       "yaml.patch.set": "Imposta {path} in '{file}'",
       "yaml.patch.append": "Aggiungi a {path} in '{file}'",
       "yaml.patch.remove": "Rimuovi {path} da '{file}'",
-      "restore.yaml_file": "Ripristina il file YAML '{label}'"
+      "restore.yaml_file": "Ripristina il file YAML '{label}'",
+      "esphome_yaml.set": "Sostituisci il file del dispositivo ESPHome '{file}'",
+      "esphome_yaml.set.device": "Sostituisci il file del dispositivo ESPHome '{file}' di {device} (entità: {count})",
+      "esphome_yaml.archive": "Archivia il file del dispositivo ESPHome '{file}'",
+      "esphome_yaml.archive.device": "Archivia il file del dispositivo ESPHome '{file}' di {device} (entità: {count})",
+      "esphome.rename": "Rinomina il dispositivo ESPHome {device} in {new_name}",
+      "esphome.rename.services": "Rinomina il dispositivo ESPHome {device} in {new_name} (azioni: {count})"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Puoi aggiungere altre autorizzazioni in seguito.",

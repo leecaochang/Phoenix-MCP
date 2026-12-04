@@ -823,7 +823,19 @@
       "yaml.patch.remove.title": "從「{file}」中移除 {path}",
       "yaml.patch.remove.body": "這將變更 Home Assistant 的 YAML 設定。重新啟動或重新載入前，請先執行設定檢查。",
       "restore.yaml_file.title": "還原 YAML 檔案「{label}」",
-      "restore.yaml_file.body": "這將還原所選變更中的 YAML 檔案。請與下方目前的檔案比較。"
+      "restore.yaml_file.body": "這將還原所選變更中的 YAML 檔案。請與下方目前的檔案比較。",
+      "esphome_yaml.set.title": "取代 ESPHome 裝置檔案「{file}」",
+      "esphome_yaml.set.body": "這將取代裝置檔案。在你安裝新韌體之前，裝置會繼續執行目前的韌體。",
+      "esphome_yaml.set.device.title": "取代 {device} 的 ESPHome 裝置檔案「{file}」（實體：{count}）",
+      "esphome_yaml.set.device.body": "這將取代裝置檔案。在你安裝新韌體之前，裝置會繼續執行目前的韌體。",
+      "esphome_yaml.archive.title": "封存 ESPHome 裝置檔案「{file}」",
+      "esphome_yaml.archive.body": "這將在 Device Builder 中封存裝置檔案，你可以在那裡取消封存。裝置及其實體保持不變。",
+      "esphome_yaml.archive.device.title": "封存 {device} 的 ESPHome 裝置檔案「{file}」（實體：{count}）",
+      "esphome_yaml.archive.device.body": "這將在 Device Builder 中封存裝置檔案，你可以在那裡取消封存。裝置及其實體保持不變。",
+      "esphome.rename.title": "將 ESPHome 裝置 {device} 重新命名為 {new_name}",
+      "esphome.rename.body": "這將重新命名裝置並安裝使用新名稱的韌體。裝置重新啟動期間會短暫無法使用。",
+      "esphome.rename.services.title": "將 ESPHome 裝置 {device} 重新命名為 {new_name}（動作：{count}）",
+      "esphome.rename.services.body": "這將重新命名裝置並安裝使用新名稱的韌體。任何依舊名稱呼叫其動作的內容都會停止運作，直到你更新它。"
     },
     "approvals": {
       "approve": "核准",
@@ -1212,6 +1224,10 @@
       "cap_yaml_write": {
         "label": "寫入 YAML",
         "description": "變更 configuration.yaml 及其包含的 YAML 檔案。"
+      },
+      "cap_esphome_write": {
+        "label": "寫入 ESPHome YAML",
+        "description": "透過 Device Builder 變更、封存和重新命名 ESPHome 裝置檔案。"
       }
     },
     "changes": {
@@ -1497,7 +1513,13 @@
       "yaml.patch.set": "在「{file}」中設定 {path}",
       "yaml.patch.append": "在「{file}」中向 {path} 新增",
       "yaml.patch.remove": "從「{file}」中移除 {path}",
-      "restore.yaml_file": "還原 YAML 檔案「{label}」"
+      "restore.yaml_file": "還原 YAML 檔案「{label}」",
+      "esphome_yaml.set": "取代 ESPHome 裝置檔案「{file}」",
+      "esphome_yaml.set.device": "取代 {device} 的 ESPHome 裝置檔案「{file}」（實體：{count}）",
+      "esphome_yaml.archive": "封存 ESPHome 裝置檔案「{file}」",
+      "esphome_yaml.archive.device": "封存 {device} 的 ESPHome 裝置檔案「{file}」（實體：{count}）",
+      "esphome.rename": "將 ESPHome 裝置 {device} 重新命名為 {new_name}",
+      "esphome.rename.services": "將 ESPHome 裝置 {device} 重新命名為 {new_name}（動作：{count}）"
     },
     "inject": {
       "mesaProfile": "MESA 策略",
@@ -4877,7 +4899,10 @@
       "remove_zwave_failed_node": "從網路中移除已徹底失效的 Z-Wave 裝置。",
       "write_file": "在 `www/`、`themes/` 或 `custom_templates/` 中建立或取代文字檔案。",
       "set_yaml_config": "取代 `configuration.yaml` 或它包含的 YAML 檔案。",
-      "patch_yaml_config": "變更 `configuration.yaml` 或它包含的 YAML 檔案中的一個鍵或清單項目。"
+      "patch_yaml_config": "變更 `configuration.yaml` 或它包含的 YAML 檔案中的一個鍵或清單項目。",
+      "set_esphome_yaml": "透過 Device Builder 取代 ESPHome 裝置檔案，並放回讀取時被遮蔽的值。",
+      "delete_esphome_yaml": "在 Device Builder 中封存 ESPHome 裝置檔案。",
+      "rename_esphome_device": "重新命名 ESPHome 裝置並安裝使用新名稱的韌體。"
     },
     "description": {
       "get_history": "按頁讀取實體記錄的歷史，從最舊的開始。把 `order` 設為 `newest_first` 時，會從最新的變化開始，例如想知道某件事最後一次發生在何時。結果會說明後面是否還有更多頁。\n\n`mode` 決定傳回的內容：\n\n- `state_changes`（預設）：每次狀態變化，以表格呈現，時間使用你家的時區。指定實體清單時，每個實體各傳回一頁。\n- `significant_states`：Home Assistant 視為重要的完整狀態記錄，已移除敏感屬性。最多涵蓋 7 天。\n- `summary`：每個狀態持續多久、開始了幾次，而不是逐列資料。指定 `attribute` 時改為統計該屬性的值，例如溫控器加熱了多久。\n\n一個摘要可以涵蓋多個實體，在 `select` 中指定，篩選條件與 `search_entities` 相同。使用 `in_state` 時，只列出曾處於該狀態的實體，例如今天變為無法使用的感測器。使用 `not_in_state` 時，列出從未處於該狀態的實體，例如本週從未開啟的動作感測器。\n\n只有結果表示已完整時，摘要的總計才是最終數字。區域的狀態是人數，所以人數大於 0 時該區域就算有人。即使狀態沒有變化，`state_changes` 也會列出 Home Assistant 每次重新啟動時記錄的列。摘要能顯示是否真的進入了某個狀態。",

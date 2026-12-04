@@ -23,6 +23,7 @@ import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 
+from .edition import EDITION
 from .esphome_constants import (
     ESPHOME_BUILDER_OUTPUT_MAX_CHARS, ESPHOME_BUILDER_REQUEST_TIMEOUT_SECONDS,
     ESPHOME_BUILDER_VERIFIED_VERSION, ESPHOME_COMPILER_VERIFIED_VERSION,
@@ -135,6 +136,8 @@ ESPHOME_BUILDER_ALLOWED_COMMANDS = frozenset({
     # that is already attached.
     "firmware/analyze_memory",
 })
+# The core list plus the active edition's, which edition.py has already checked against the never-set.
+_ALLOWED_COMMANDS = ESPHOME_BUILDER_ALLOWED_COMMANDS | EDITION.builder_commands
 
 # The Device Builder colorizes its process output and sends the escape as the
 # LITERAL five characters \033[ rather than a real 0x1b byte, so matching only
@@ -378,7 +381,7 @@ async def async_builder_command(
     output kept from its start; ``scrub_output`` runs on each output line before that bound.
     Raises BuilderUnavailable, BuilderAuthRequired or BuilderCommandError.
     """
-    if command not in ESPHOME_BUILDER_ALLOWED_COMMANDS:
+    if command not in _ALLOWED_COMMANDS:
         # Before any network work: this is the allowlist boundary, not a hint.
         raise ValueError(f"Command not allowed for the Device Builder client: {command}")
 
@@ -488,7 +491,7 @@ async def async_builder_capture(
     devices/logs never sends a ``result`` frame, so the window is the request; it ends with
     devices/stop_stream. Returns what arrived before the deadline; empty is a normal outcome.
     """
-    if command not in ESPHOME_BUILDER_ALLOWED_COMMANDS:
+    if command not in _ALLOWED_COMMANDS:
         # Before any network work, exactly as in async_builder_command.
         raise ValueError(f"Command not allowed for the Device Builder client: {command}")
 

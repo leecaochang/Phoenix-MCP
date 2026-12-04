@@ -158,6 +158,10 @@
       "cap_yaml_write": {
         "label": "Escribir YAML",
         "description": "Cambia configuration.yaml y los archivos YAML que incluye."
+      },
+      "cap_esphome_write": {
+        "label": "Escribir YAML de ESPHome",
+        "description": "Cambia, archiva y renombra archivos de dispositivos ESPHome a través del Device Builder."
       }
     },
     "inject": {
@@ -1130,7 +1134,13 @@
       "yaml.patch.set": "Establecer {path} en '{file}'",
       "yaml.patch.append": "Añadir a {path} en '{file}'",
       "yaml.patch.remove": "Quitar {path} de '{file}'",
-      "restore.yaml_file": "Restaurar el archivo YAML '{label}'"
+      "restore.yaml_file": "Restaurar el archivo YAML '{label}'",
+      "esphome_yaml.set": "Reemplazar el archivo del dispositivo ESPHome '{file}'",
+      "esphome_yaml.set.device": "Reemplazar el archivo del dispositivo ESPHome '{file}' de {device} (entidades: {count})",
+      "esphome_yaml.archive": "Archivar el archivo del dispositivo ESPHome '{file}'",
+      "esphome_yaml.archive.device": "Archivar el archivo del dispositivo ESPHome '{file}' de {device} (entidades: {count})",
+      "esphome.rename": "Renombrar el dispositivo ESPHome {device} a {new_name}",
+      "esphome.rename.services": "Renombrar el dispositivo ESPHome {device} a {new_name} (acciones: {count})"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2679,7 +2689,19 @@
       "yaml.patch.remove.title": "Quitar {path} de '{file}'",
       "yaml.patch.remove.body": "Esto cambiará la configuración YAML de Home Assistant. Ejecuta una comprobación de la configuración antes de reiniciar o recargar.",
       "restore.yaml_file.title": "Restaurar el archivo YAML '{label}'",
-      "restore.yaml_file.body": "Esto restaurará el archivo YAML del cambio seleccionado. Compáralo con el archivo actual abajo."
+      "restore.yaml_file.body": "Esto restaurará el archivo YAML del cambio seleccionado. Compáralo con el archivo actual abajo.",
+      "esphome_yaml.set.title": "Reemplazar el archivo del dispositivo ESPHome '{file}'",
+      "esphome_yaml.set.body": "Esto reemplazará el archivo del dispositivo. El dispositivo sigue con su firmware actual hasta que instales el nuevo.",
+      "esphome_yaml.set.device.title": "Reemplazar el archivo del dispositivo ESPHome '{file}' de {device} (entidades: {count})",
+      "esphome_yaml.set.device.body": "Esto reemplazará el archivo del dispositivo. El dispositivo sigue con su firmware actual hasta que instales el nuevo.",
+      "esphome_yaml.archive.title": "Archivar el archivo del dispositivo ESPHome '{file}'",
+      "esphome_yaml.archive.body": "Esto archivará el archivo del dispositivo en el Device Builder, donde puedes desarchivarlo. El dispositivo y sus entidades no cambian.",
+      "esphome_yaml.archive.device.title": "Archivar el archivo del dispositivo ESPHome '{file}' de {device} (entidades: {count})",
+      "esphome_yaml.archive.device.body": "Esto archivará el archivo del dispositivo en el Device Builder, donde puedes desarchivarlo. El dispositivo y sus entidades no cambian.",
+      "esphome.rename.title": "Renombrar el dispositivo ESPHome {device} a {new_name}",
+      "esphome.rename.body": "Esto renombrará el dispositivo e instalará firmware con el nuevo nombre. El dispositivo no estará disponible un momento mientras se reinicia.",
+      "esphome.rename.services.title": "Renombrar el dispositivo ESPHome {device} a {new_name} (acciones: {count})",
+      "esphome.rename.services.body": "Esto renombrará el dispositivo e instalará firmware con el nuevo nombre. Todo lo que llame a sus acciones con el nombre antiguo dejará de funcionar hasta que lo actualices."
     },
     "common": {
       "after": "Después",

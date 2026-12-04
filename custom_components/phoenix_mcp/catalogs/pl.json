@@ -603,6 +603,10 @@
       "cap_yaml_write": {
         "label": "Zapisywanie YAML",
         "description": "Zmiana pliku configuration.yaml i dołączanych przez niego plików YAML."
+      },
+      "cap_esphome_write": {
+        "label": "Zapisywanie YAML ESPHome",
+        "description": "Zmiana, archiwizowanie i zmiana nazw plików urządzeń ESPHome przez Device Builder."
       }
     },
     "perms": {
@@ -821,7 +825,13 @@
       "yaml.patch.set": "Ustaw {path} w „{file}”",
       "yaml.patch.append": "Dodaj do {path} w „{file}”",
       "yaml.patch.remove": "Usuń {path} z „{file}”",
-      "restore.yaml_file": "Przywróć plik YAML „{label}”"
+      "restore.yaml_file": "Przywróć plik YAML „{label}”",
+      "esphome_yaml.set": "Zastąp plik urządzenia ESPHome „{file}”",
+      "esphome_yaml.set.device": "Zastąp plik urządzenia ESPHome „{file}” dla {device} (encje: {count})",
+      "esphome_yaml.archive": "Zarchiwizuj plik urządzenia ESPHome „{file}”",
+      "esphome_yaml.archive.device": "Zarchiwizuj plik urządzenia ESPHome „{file}” dla {device} (encje: {count})",
+      "esphome.rename": "Zmień nazwę urządzenia ESPHome {device} na {new_name}",
+      "esphome.rename.services": "Zmień nazwę urządzenia ESPHome {device} na {new_name} (akcje: {count})"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -2930,7 +2940,19 @@
       "yaml.patch.remove.title": "Usuń {path} z „{file}”",
       "yaml.patch.remove.body": "Zostanie zmieniona konfiguracja YAML Home Assistant. Przed ponownym uruchomieniem lub przeładowaniem uruchom sprawdzanie konfiguracji.",
       "restore.yaml_file.title": "Przywróć plik YAML „{label}”",
-      "restore.yaml_file.body": "Zostanie przywrócony plik YAML z wybranej zmiany. Porównaj go z bieżącym plikiem poniżej."
+      "restore.yaml_file.body": "Zostanie przywrócony plik YAML z wybranej zmiany. Porównaj go z bieżącym plikiem poniżej.",
+      "esphome_yaml.set.title": "Zastąp plik urządzenia ESPHome „{file}”",
+      "esphome_yaml.set.body": "Zostanie zastąpiony plik urządzenia. Urządzenie działa na obecnym firmware, dopóki nie zainstalujesz nowego.",
+      "esphome_yaml.set.device.title": "Zastąp plik urządzenia ESPHome „{file}” dla {device} (encje: {count})",
+      "esphome_yaml.set.device.body": "Zostanie zastąpiony plik urządzenia. Urządzenie działa na obecnym firmware, dopóki nie zainstalujesz nowego.",
+      "esphome_yaml.archive.title": "Zarchiwizuj plik urządzenia ESPHome „{file}”",
+      "esphome_yaml.archive.body": "Plik urządzenia zostanie zarchiwizowany w Device Builder, gdzie możesz go przywrócić z archiwum. Urządzenie i jego encje pozostaną bez zmian.",
+      "esphome_yaml.archive.device.title": "Zarchiwizuj plik urządzenia ESPHome „{file}” dla {device} (encje: {count})",
+      "esphome_yaml.archive.device.body": "Plik urządzenia zostanie zarchiwizowany w Device Builder, gdzie możesz go przywrócić z archiwum. Urządzenie i jego encje pozostaną bez zmian.",
+      "esphome.rename.title": "Zmień nazwę urządzenia ESPHome {device} na {new_name}",
+      "esphome.rename.body": "Nazwa urządzenia zostanie zmieniona i zostanie zainstalowany firmware z nową nazwą. Podczas ponownego uruchamiania urządzenie będzie przez chwilę niedostępne.",
+      "esphome.rename.services.title": "Zmień nazwę urządzenia ESPHome {device} na {new_name} (akcje: {count})",
+      "esphome.rename.services.body": "Nazwa urządzenia zostanie zmieniona i zostanie zainstalowany firmware z nową nazwą. Wszystko, co wywołuje jego akcje pod starą nazwą, przestanie działać, dopóki tego nie zaktualizujesz."
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",

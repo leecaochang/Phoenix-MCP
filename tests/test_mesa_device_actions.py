@@ -979,7 +979,7 @@ _READ_SERVICES = frozenset({"get_items", "search_media", "search"})
 _BUILDER_WRITES = frozenset({
     "firmware/compile", "firmware/install", "firmware/clean", "firmware/cancel", "firmware/analyze_memory",
     "devices/troubleshoot",
-})
+}) | EDITION.builder_commands
 _BUILDER_READS = frozenset({
     "devices/list", "devices/validate", "boards/get_board", "boards/get_boards", "components/get_component_bodies",
     "components/get_components", "components/get_categories", "automations/get_available", "automations/parse",
@@ -1098,7 +1098,7 @@ def test_the_direct_writers_are_exactly_the_handlers_that_skip_their_executor():
 def test_every_device_builder_command_is_a_read_or_a_write_to_the_scan():
     """A newly allowed command must be classified, or the scan cannot tell whether it needs a mark."""
     assert not _BUILDER_WRITES & _BUILDER_READS
-    assert _BUILDER_WRITES | _BUILDER_READS == ESPHOME_BUILDER_ALLOWED_COMMANDS
+    assert _BUILDER_WRITES | _BUILDER_READS == ESPHOME_BUILDER_ALLOWED_COMMANDS | EDITION.builder_commands
 
 
 def test_the_marking_scan_catches_an_unmarked_dispatch():

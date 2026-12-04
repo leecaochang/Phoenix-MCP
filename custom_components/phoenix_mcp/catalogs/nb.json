@@ -1018,7 +1018,19 @@
       "yaml.patch.remove.title": "Fjern {path} fra '{file}'",
       "yaml.patch.remove.body": "Dette endrer YAML-konfigurasjonen til Home Assistant. Kjør en konfigurasjonssjekk før du starter på nytt eller laster inn på nytt.",
       "restore.yaml_file.title": "Gjenopprett YAML-filen '{label}'",
-      "restore.yaml_file.body": "Dette setter tilbake YAML-filen fra den valgte endringen. Sammenlign den med den nåværende filen nedenfor."
+      "restore.yaml_file.body": "Dette setter tilbake YAML-filen fra den valgte endringen. Sammenlign den med den nåværende filen nedenfor.",
+      "esphome_yaml.set.title": "Erstatt ESPHome-enhetsfilen '{file}'",
+      "esphome_yaml.set.body": "Dette erstatter enhetsfilen. Enheten kjører sin nåværende fastvare til du installerer den nye.",
+      "esphome_yaml.set.device.title": "Erstatt ESPHome-enhetsfilen '{file}' for {device} (entiteter: {count})",
+      "esphome_yaml.set.device.body": "Dette erstatter enhetsfilen. Enheten kjører sin nåværende fastvare til du installerer den nye.",
+      "esphome_yaml.archive.title": "Arkiver ESPHome-enhetsfilen '{file}'",
+      "esphome_yaml.archive.body": "Dette arkiverer enhetsfilen i Device Builder, der du kan hente den fram igjen. Enheten og entitetene dens forblir som de er.",
+      "esphome_yaml.archive.device.title": "Arkiver ESPHome-enhetsfilen '{file}' for {device} (entiteter: {count})",
+      "esphome_yaml.archive.device.body": "Dette arkiverer enhetsfilen i Device Builder, der du kan hente den fram igjen. Enheten og entitetene dens forblir som de er.",
+      "esphome.rename.title": "Gi ESPHome-enheten {device} nytt navn: {new_name}",
+      "esphome.rename.body": "Dette gir enheten nytt navn og installerer fastvare med det nye navnet. Enheten er utilgjengelig en kort stund mens den starter på nytt.",
+      "esphome.rename.services.title": "Gi ESPHome-enheten {device} nytt navn: {new_name} (handlinger: {count})",
+      "esphome.rename.services.body": "Dette gir enheten nytt navn og installerer fastvare med det nye navnet. Alt som kaller handlingene dens med det gamle navnet, slutter å virke til du oppdaterer det."
     },
     "approvals": {
       "approve": "Godkjenn",
@@ -1431,6 +1443,10 @@
       "cap_yaml_write": {
         "label": "Skriv YAML",
         "description": "Endre configuration.yaml og YAML-filene den inkluderer."
+      },
+      "cap_esphome_write": {
+        "label": "Skriv ESPHome-YAML",
+        "description": "Endre, arkiver og gi nytt navn til ESPHome-enhetsfiler via Device Builder."
       }
     },
     "changes": {
@@ -1934,7 +1950,13 @@
       "yaml.patch.set": "Sett {path} i '{file}'",
       "yaml.patch.append": "Legg til i {path} i '{file}'",
       "yaml.patch.remove": "Fjern {path} fra '{file}'",
-      "restore.yaml_file": "Gjenopprett YAML-filen '{label}'"
+      "restore.yaml_file": "Gjenopprett YAML-filen '{label}'",
+      "esphome_yaml.set": "Erstatt ESPHome-enhetsfilen '{file}'",
+      "esphome_yaml.set.device": "Erstatt ESPHome-enhetsfilen '{file}' for {device} (entiteter: {count})",
+      "esphome_yaml.archive": "Arkiver ESPHome-enhetsfilen '{file}'",
+      "esphome_yaml.archive.device": "Arkiver ESPHome-enhetsfilen '{file}' for {device} (entiteter: {count})",
+      "esphome.rename": "Gi ESPHome-enheten {device} nytt navn: {new_name}",
+      "esphome.rename.services": "Gi ESPHome-enheten {device} nytt navn: {new_name} (handlinger: {count})"
     },
     "inject": {
       "mesaProfile": "MESA-profil",

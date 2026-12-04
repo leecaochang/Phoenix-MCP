@@ -771,6 +771,18 @@ def _version_change_summary(
     return None
 
 
+# Version types whose sides hold a file's whole raw text, credentials included. The conversation log
+# records that such a change happened and withholds the text; Changes keeps it and masks it for display.
+_RAW_TEXT_VERSION_TYPES = frozenset({"file", "yaml_config", "esphome_yaml"})
+
+
+def _logged_side(resource_type: str, side: dict | None) -> dict | None:
+    """One side of a version as the conversation log records it."""
+    if resource_type in _RAW_TEXT_VERSION_TYPES and isinstance(side, dict) and "content" in side:
+        return {**side, "content": None, "content_withheld": True}
+    return side
+
+
 async def _record_version(
     data: PhoenixData,
     access_key: AccessKeyRecord,
@@ -790,8 +802,9 @@ async def _record_version(
     computed one-line description. ``persist=False`` leaves the save to `_record_versions`.
     Returns whether the change is in the saved history; when not, the call's reply says so.
     """
-    record_event(data, "change", {"resource_type": resource_type, "resource_id": resource_id,
-                                  "action": action, "before": before, "after": after})
+    record_event(data, "change", {"resource_type": resource_type, "resource_id": resource_id, "action": action,
+                                  "before": _logged_side(resource_type, before),
+                                  "after": _logged_side(resource_type, after)})
     ctx = _restore_ctx.get()
     approved_by_user_id = None
     if ctx is not None:

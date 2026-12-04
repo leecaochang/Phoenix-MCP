@@ -314,6 +314,10 @@ Phoenix 根据文件名、文件声明的设备名称以及任何 `use_address` 
 
 Phoenix 无法确定所属设备的文件（例如共享包或已删除的文件）需要能访问每个 ESPHome 设备的密钥。
 
+更改设备文件需要 Phoenix MCP Pro 和{{label:caps.cap_esphome_write.label}}，并通过 Device Builder 进行。`set_esphome_yaml` 替换设备文件，并放回 `get_esphome_yaml` 显示为 `<redacted>` 的值。`delete_esphome_yaml` 归档文件。要撤销归档，请在 Device Builder 中取消归档该文件。
+
+`rename_esphome_device` 重命名设备并安装使用新名称的固件，因此它还需要{{label:caps.cap_esphome_flash.label}}。
+
 编译、清理和内存分析需要设备上的 W。安装固件需要 {{label:caps.cap_esphome_flash.label}}、{{label:caps.cap_esphome_yaml.label}} 和设备上的 W，并且 MESA 会检查它。
 
 允许它的能力：[{{label:caps.cap_esphome_yaml.label}}](guide:window.capabilities#esphome-yaml)、[{{label:caps.cap_esphome_flash.label}}](guide:window.capabilities#esphome-flash)

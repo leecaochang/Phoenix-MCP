@@ -593,6 +593,10 @@
       "cap_yaml_write": {
         "label": "YAML schrijven",
         "description": "configuration.yaml en de YAML-bestanden die het opneemt wijzigen."
+      },
+      "cap_esphome_write": {
+        "label": "ESPHome-YAML schrijven",
+        "description": "ESPHome-apparaatbestanden via de Device Builder wijzigen, archiveren en hernoemen."
       }
     },
     "perms": {
@@ -811,7 +815,13 @@
       "yaml.patch.set": "{path} instellen in '{file}'",
       "yaml.patch.append": "Toevoegen aan {path} in '{file}'",
       "yaml.patch.remove": "{path} verwijderen uit '{file}'",
-      "restore.yaml_file": "YAML-bestand '{label}' herstellen"
+      "restore.yaml_file": "YAML-bestand '{label}' herstellen",
+      "esphome_yaml.set": "ESPHome-apparaatbestand '{file}' vervangen",
+      "esphome_yaml.set.device": "ESPHome-apparaatbestand '{file}' van {device} vervangen (entiteiten: {count})",
+      "esphome_yaml.archive": "ESPHome-apparaatbestand '{file}' archiveren",
+      "esphome_yaml.archive.device": "ESPHome-apparaatbestand '{file}' van {device} archiveren (entiteiten: {count})",
+      "esphome.rename": "ESPHome-apparaat {device} hernoemen naar {new_name}",
+      "esphome.rename.services": "ESPHome-apparaat {device} hernoemen naar {new_name} (acties: {count})"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -2872,7 +2882,19 @@
       "yaml.patch.remove.title": "{path} verwijderen uit '{file}'",
       "yaml.patch.remove.body": "Hiermee wordt de YAML-configuratie van Home Assistant gewijzigd. Voer een configuratiecontrole uit voordat je opnieuw start of herlaadt.",
       "restore.yaml_file.title": "YAML-bestand '{label}' herstellen",
-      "restore.yaml_file.body": "Hiermee wordt het YAML-bestand uit de geselecteerde wijziging teruggezet. Vergelijk het met het huidige bestand hieronder."
+      "restore.yaml_file.body": "Hiermee wordt het YAML-bestand uit de geselecteerde wijziging teruggezet. Vergelijk het met het huidige bestand hieronder.",
+      "esphome_yaml.set.title": "ESPHome-apparaatbestand '{file}' vervangen",
+      "esphome_yaml.set.body": "Hiermee wordt het apparaatbestand vervangen. Het apparaat draait op zijn huidige firmware tot je de nieuwe installeert.",
+      "esphome_yaml.set.device.title": "ESPHome-apparaatbestand '{file}' van {device} vervangen (entiteiten: {count})",
+      "esphome_yaml.set.device.body": "Hiermee wordt het apparaatbestand vervangen. Het apparaat draait op zijn huidige firmware tot je de nieuwe installeert.",
+      "esphome_yaml.archive.title": "ESPHome-apparaatbestand '{file}' archiveren",
+      "esphome_yaml.archive.body": "Hiermee wordt het apparaatbestand gearchiveerd in de Device Builder, waar je het uit het archief kunt halen. Het apparaat en zijn entiteiten blijven zoals ze zijn.",
+      "esphome_yaml.archive.device.title": "ESPHome-apparaatbestand '{file}' van {device} archiveren (entiteiten: {count})",
+      "esphome_yaml.archive.device.body": "Hiermee wordt het apparaatbestand gearchiveerd in de Device Builder, waar je het uit het archief kunt halen. Het apparaat en zijn entiteiten blijven zoals ze zijn.",
+      "esphome.rename.title": "ESPHome-apparaat {device} hernoemen naar {new_name}",
+      "esphome.rename.body": "Hiermee wordt het apparaat hernoemd en firmware met de nieuwe naam geïnstalleerd. Het apparaat is even niet bereikbaar terwijl het herstart.",
+      "esphome.rename.services.title": "ESPHome-apparaat {device} hernoemen naar {new_name} (acties: {count})",
+      "esphome.rename.services.body": "Hiermee wordt het apparaat hernoemd en firmware met de nieuwe naam geïnstalleerd. Alles wat zijn acties met de oude naam aanroept, werkt niet meer tot je het bijwerkt."
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",

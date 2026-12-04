@@ -110,3 +110,21 @@ ESPHOME_BUILDER_ANALYZE_OUTPUT_MAX_CHARS = 24_576
 # target, so they need their own no-target dispatch path and are authorized by
 # the owning device's write scope rather than a capability.
 ESPHOME_DOMAIN = "esphome"
+
+
+# Device Builder commands no edition may enable: they wipe every job, hand out device keys, return
+# raw unmasked YAML or diffs, pair with external builders, act on many devices at once, or delete
+# outright. An edition's extra commands (edition.EDITION.builder_commands) are checked against this.
+ESPHOME_BUILDER_NEVER_COMMANDS = frozenset({
+    "firmware/reset_build_env", "devices/get_api_key", "devices/get_encryption_key", "devices/get_config",
+    "version_history/get_diff", "yaml/search", "devices/delete", "config/set_wifi_credentials",
+})
+ESPHOME_BUILDER_NEVER_PREFIXES = ("remote_build/",)
+ESPHOME_BUILDER_NEVER_SUFFIXES = ("_bulk",)
+
+
+def builder_command_never_allowed(command: str) -> bool:
+    """Whether no edition may enable this Device Builder command."""
+    return (command in ESPHOME_BUILDER_NEVER_COMMANDS or command.startswith(ESPHOME_BUILDER_NEVER_PREFIXES)
+            or command.endswith(ESPHOME_BUILDER_NEVER_SUFFIXES))
+

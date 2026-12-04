@@ -363,6 +363,10 @@
       "cap_yaml_write": {
         "label": "Écrire du YAML",
         "description": "Modifier configuration.yaml et les fichiers YAML qu’il inclut."
+      },
+      "cap_esphome_write": {
+        "label": "Écrire le YAML ESPHome",
+        "description": "Modifier, archiver et renommer les fichiers d’appareils ESPHome via le Device Builder."
       }
     },
     "personas": {
@@ -2108,7 +2112,13 @@
       "yaml.patch.set": "Définir {path} dans « {file} »",
       "yaml.patch.append": "Ajouter à {path} dans « {file} »",
       "yaml.patch.remove": "Supprimer {path} de « {file} »",
-      "restore.yaml_file": "Restaurer le fichier YAML « {label} »"
+      "restore.yaml_file": "Restaurer le fichier YAML « {label} »",
+      "esphome_yaml.set": "Remplacer le fichier d’appareil ESPHome « {file} »",
+      "esphome_yaml.set.device": "Remplacer le fichier d’appareil ESPHome « {file} » de {device} (entités : {count})",
+      "esphome_yaml.archive": "Archiver le fichier d’appareil ESPHome « {file} »",
+      "esphome_yaml.archive.device": "Archiver le fichier d’appareil ESPHome « {file} » de {device} (entités : {count})",
+      "esphome.rename": "Renommer l’appareil ESPHome {device} en {new_name}",
+      "esphome.rename.services": "Renommer l’appareil ESPHome {device} en {new_name} (actions : {count})"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2785,7 +2795,19 @@
       "yaml.patch.remove.title": "Supprimer {path} de « {file} »",
       "yaml.patch.remove.body": "La configuration YAML de Home Assistant sera modifiée. Lancez une vérification de la configuration avant de redémarrer ou de recharger.",
       "restore.yaml_file.title": "Restaurer le fichier YAML « {label} »",
-      "restore.yaml_file.body": "Le fichier YAML de la modification sélectionnée sera rétabli. Comparez-le au fichier actuel ci-dessous."
+      "restore.yaml_file.body": "Le fichier YAML de la modification sélectionnée sera rétabli. Comparez-le au fichier actuel ci-dessous.",
+      "esphome_yaml.set.title": "Remplacer le fichier d’appareil ESPHome « {file} »",
+      "esphome_yaml.set.body": "Le fichier d’appareil sera remplacé. L’appareil garde son firmware actuel jusqu’à ce que vous installiez le nouveau.",
+      "esphome_yaml.set.device.title": "Remplacer le fichier d’appareil ESPHome « {file} » de {device} (entités : {count})",
+      "esphome_yaml.set.device.body": "Le fichier d’appareil sera remplacé. L’appareil garde son firmware actuel jusqu’à ce que vous installiez le nouveau.",
+      "esphome_yaml.archive.title": "Archiver le fichier d’appareil ESPHome « {file} »",
+      "esphome_yaml.archive.body": "Le fichier d’appareil sera archivé dans le Device Builder, où vous pouvez le désarchiver. L’appareil et ses entités restent inchangés.",
+      "esphome_yaml.archive.device.title": "Archiver le fichier d’appareil ESPHome « {file} » de {device} (entités : {count})",
+      "esphome_yaml.archive.device.body": "Le fichier d’appareil sera archivé dans le Device Builder, où vous pouvez le désarchiver. L’appareil et ses entités restent inchangés.",
+      "esphome.rename.title": "Renommer l’appareil ESPHome {device} en {new_name}",
+      "esphome.rename.body": "L’appareil sera renommé et un firmware portant le nouveau nom sera installé. L’appareil est brièvement indisponible pendant son redémarrage.",
+      "esphome.rename.services.title": "Renommer l’appareil ESPHome {device} en {new_name} (actions : {count})",
+      "esphome.rename.services.body": "L’appareil sera renommé et un firmware portant le nouveau nom sera installé. Tout ce qui appelle ses actions sous l’ancien nom cesse de fonctionner jusqu’à ce que vous le mettiez à jour."
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n’est exécutée et la qualité de routage d’un modèle n’est pas testée.",

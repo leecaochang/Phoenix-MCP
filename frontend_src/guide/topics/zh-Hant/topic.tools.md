@@ -314,6 +314,10 @@ Phoenix 依檔名、檔案宣告的裝置名稱以及任何 `use_address` 或靜
 
 Phoenix 無法確定所屬裝置的檔案（例如共用套件或已刪除的檔案）需要能存取每個 ESPHome 裝置的金鑰。
 
+變更裝置檔案需要 Phoenix MCP Pro 和{{label:caps.cap_esphome_write.label}}，並透過 Device Builder 進行。`set_esphome_yaml` 取代裝置檔案，並放回 `get_esphome_yaml` 顯示為 `<redacted>` 的值。`delete_esphome_yaml` 封存檔案。要復原封存，請在 Device Builder 中取消封存該檔案。
+
+`rename_esphome_device` 重新命名裝置並安裝使用新名稱的韌體，因此它還需要{{label:caps.cap_esphome_flash.label}}。
+
 編譯、清理和記憶體分析需要裝置上的 W。安裝韌體需要{{label:caps.cap_esphome_flash.label}}、{{label:caps.cap_esphome_yaml.label}}和裝置上的 W，並且 MESA 會檢查它。
 
 允許它的能力：[{{label:caps.cap_esphome_yaml.label}}](guide:window.capabilities#esphome-yaml)、[{{label:caps.cap_esphome_flash.label}}](guide:window.capabilities#esphome-flash)

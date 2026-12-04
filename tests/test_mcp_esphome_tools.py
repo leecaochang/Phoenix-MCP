@@ -13,6 +13,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.util.dt import utcnow
 
+from custom_components.phoenix_mcp.edition import EDITION
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.esphome_builder import BuilderResult
 from custom_components.phoenix_mcp.helpers import content_hash
@@ -619,6 +620,8 @@ class TestFilePrecheck:
         assert (path, rel) == ("", "")
 
 
+# Device YAML versions are restorable in an edition that registers a restorer for them.
+@pytest.mark.skipif("esphome_yaml" in EDITION.versioned_resource_types, reason="the edition restores device YAML")
 class TestDeviceYamlHistory:
     """A stored device-file version is history only.
 

@@ -372,7 +372,9 @@ async def test_announcement_mirrors_agree_across_esphome_availability(integratio
 
     assert announced == agent_names, "tools/list and the Agent Chat list diverged"
 
-    builder_tools = {d["name"] for d in _all_defs() if d.get("requires") == "esphome_builder"}
+    # An edition's Builder tools need the edition's own capability, which this key does not hold.
+    edition_tools = {d["name"] for d in EDITION.tool_defs}
+    builder_tools = {d["name"] for d in _all_defs() if d.get("requires") == "esphome_builder"} - edition_tools
     esphome_tools = {d["name"] for d in _all_defs() if d.get("requires") == "esphome"}
 
     if builder:

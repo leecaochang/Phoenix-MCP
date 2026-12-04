@@ -1018,7 +1018,19 @@
       "yaml.patch.remove.title": "Poista {path} tiedostosta '{file}'",
       "yaml.patch.remove.body": "Tämä muuttaa Home Assistantin YAML-määrityksiä. Suorita määritysten tarkistus ennen uudelleenkäynnistystä tai uudelleenlatausta.",
       "restore.yaml_file.title": "Palauta YAML-tiedosto '{label}'",
-      "restore.yaml_file.body": "Tämä palauttaa YAML-tiedoston valitusta muutoksesta. Vertaa sitä alla olevaan nykyiseen tiedostoon."
+      "restore.yaml_file.body": "Tämä palauttaa YAML-tiedoston valitusta muutoksesta. Vertaa sitä alla olevaan nykyiseen tiedostoon.",
+      "esphome_yaml.set.title": "Korvaa ESPHome-laitetiedosto '{file}'",
+      "esphome_yaml.set.body": "Tämä korvaa laitetiedoston. Laite käyttää nykyistä laiteohjelmistoaan, kunnes asennat uuden.",
+      "esphome_yaml.set.device.title": "Korvaa laitteen {device} ESPHome-laitetiedosto '{file}' (entiteetit: {count})",
+      "esphome_yaml.set.device.body": "Tämä korvaa laitetiedoston. Laite käyttää nykyistä laiteohjelmistoaan, kunnes asennat uuden.",
+      "esphome_yaml.archive.title": "Arkistoi ESPHome-laitetiedosto '{file}'",
+      "esphome_yaml.archive.body": "Tämä arkistoi laitetiedoston Device Builderissa, jossa voit palauttaa sen arkistosta. Laite ja sen entiteetit pysyvät ennallaan.",
+      "esphome_yaml.archive.device.title": "Arkistoi laitteen {device} ESPHome-laitetiedosto '{file}' (entiteetit: {count})",
+      "esphome_yaml.archive.device.body": "Tämä arkistoi laitetiedoston Device Builderissa, jossa voit palauttaa sen arkistosta. Laite ja sen entiteetit pysyvät ennallaan.",
+      "esphome.rename.title": "Nimeä ESPHome-laite {device} uudelleen nimellä {new_name}",
+      "esphome.rename.body": "Tämä nimeää laitteen uudelleen ja asentaa laiteohjelmiston uudella nimellä. Laite ei ole hetkeen käytettävissä uudelleenkäynnistyksen aikana.",
+      "esphome.rename.services.title": "Nimeä ESPHome-laite {device} uudelleen nimellä {new_name} (toiminnot: {count})",
+      "esphome.rename.services.body": "Tämä nimeää laitteen uudelleen ja asentaa laiteohjelmiston uudella nimellä. Kaikki, mikä kutsuu sen toimintoja vanhalla nimellä, lakkaa toimimasta, kunnes päivität sen."
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -1431,6 +1443,10 @@
       "cap_yaml_write": {
         "label": "Kirjoita YAML",
         "description": "Muuta tiedostoa configuration.yaml ja sen sisällyttämiä YAML-tiedostoja."
+      },
+      "cap_esphome_write": {
+        "label": "Kirjoita ESPHome-YAML",
+        "description": "Muuta, arkistoi ja nimeä uudelleen ESPHome-laitetiedostoja Device Builderin kautta."
       }
     },
     "changes": {
@@ -1934,7 +1950,13 @@
       "yaml.patch.set": "Aseta {path} tiedostossa '{file}'",
       "yaml.patch.append": "Lisää kohtaan {path} tiedostossa '{file}'",
       "yaml.patch.remove": "Poista {path} tiedostosta '{file}'",
-      "restore.yaml_file": "Palauta YAML-tiedosto '{label}'"
+      "restore.yaml_file": "Palauta YAML-tiedosto '{label}'",
+      "esphome_yaml.set": "Korvaa ESPHome-laitetiedosto '{file}'",
+      "esphome_yaml.set.device": "Korvaa laitteen {device} ESPHome-laitetiedosto '{file}' (entiteetit: {count})",
+      "esphome_yaml.archive": "Arkistoi ESPHome-laitetiedosto '{file}'",
+      "esphome_yaml.archive.device": "Arkistoi laitteen {device} ESPHome-laitetiedosto '{file}' (entiteetit: {count})",
+      "esphome.rename": "Nimeä ESPHome-laite {device} uudelleen nimellä {new_name}",
+      "esphome.rename.services": "Nimeä ESPHome-laite {device} uudelleen nimellä {new_name} (toiminnot: {count})"
     },
     "inject": {
       "mesaProfile": "MESA-profiili",

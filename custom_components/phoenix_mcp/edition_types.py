@@ -18,13 +18,18 @@ EDITION_NAMES = frozenset({EDITION_MARKETPLACE, EDITION_PRO})
 # Names that exist only in Phoenix MCP Pro. Its text lives in the core for both builds (the Guide,
 # the catalogs), so the Marketplace build must know which names it is allowed to lack.
 # frontend_src/edition/pro_names.ts mirrors these.
-PRO_CAPABILITIES: tuple[str, ...] = ("cap_file_write", "cap_yaml_write")
-PRO_TOOLS: frozenset[str] = frozenset({"write_file", "set_yaml_config", "patch_yaml_config"})
+PRO_CAPABILITIES: tuple[str, ...] = ("cap_file_write", "cap_yaml_write", "cap_esphome_write")
+PRO_TOOLS: frozenset[str] = frozenset({
+    "write_file", "set_yaml_config", "patch_yaml_config",
+    "set_esphome_yaml", "delete_esphome_yaml", "rename_esphome_device",
+})
 # Approval and history summary templates only Pro's tools use (catalog_templates.py).
 PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
     "file.create", "file.write", "restore.file",
     "yaml.set", "yaml.set.removing", "yaml.set.removing_entry", "yaml.set.removing_entries",
     "yaml.patch.set", "yaml.patch.append", "yaml.patch.remove", "restore.yaml_file",
+    "esphome_yaml.set", "esphome_yaml.set.device", "esphome_yaml.archive", "esphome_yaml.archive.device",
+    "esphome.rename", "esphome.rename.services",
 })
 
 
@@ -77,6 +82,8 @@ class EditionSpec:
     registration_module: str | None = None
     async_setup: Callable[[Any, Any], Awaitable[None]] | None = None
     versioned_resource_types: frozenset[str] = frozenset()
+    # Device Builder commands the edition sends besides the core's; never one the core forbids.
+    builder_commands: frozenset[str] = frozenset()
     # Capabilities that let a key restore the edition's recovery records with restore_configuration.
     recovery_caps: tuple[str, ...] = ()
     file_writers: Mapping[tuple[str, str], str] = field(default_factory=lambda: MappingProxyType({}))

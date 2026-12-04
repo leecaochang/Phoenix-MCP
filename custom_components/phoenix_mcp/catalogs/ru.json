@@ -914,7 +914,19 @@
       "yaml.patch.remove.title": "Удалить {path} из «{file}»",
       "yaml.patch.remove.body": "Будет изменена YAML-конфигурация Home Assistant. Перед перезапуском или перезагрузкой запустите проверку конфигурации.",
       "restore.yaml_file.title": "Восстановить YAML-файл «{label}»",
-      "restore.yaml_file.body": "Будет восстановлен YAML-файл из выбранного изменения. Сравните его с текущим файлом ниже."
+      "restore.yaml_file.body": "Будет восстановлен YAML-файл из выбранного изменения. Сравните его с текущим файлом ниже.",
+      "esphome_yaml.set.title": "Заменить файл устройства ESPHome «{file}»",
+      "esphome_yaml.set.body": "Будет заменён файл устройства. Устройство работает на текущей прошивке, пока вы не установите новую.",
+      "esphome_yaml.set.device.title": "Заменить файл устройства ESPHome «{file}» для {device} (объекты: {count})",
+      "esphome_yaml.set.device.body": "Будет заменён файл устройства. Устройство работает на текущей прошивке, пока вы не установите новую.",
+      "esphome_yaml.archive.title": "Архивировать файл устройства ESPHome «{file}»",
+      "esphome_yaml.archive.body": "Файл устройства будет архивирован в Device Builder, где его можно вернуть из архива. Устройство и его объекты останутся без изменений.",
+      "esphome_yaml.archive.device.title": "Архивировать файл устройства ESPHome «{file}» для {device} (объекты: {count})",
+      "esphome_yaml.archive.device.body": "Файл устройства будет архивирован в Device Builder, где его можно вернуть из архива. Устройство и его объекты останутся без изменений.",
+      "esphome.rename.title": "Переименовать устройство ESPHome {device} в {new_name}",
+      "esphome.rename.body": "Устройство будет переименовано, и будет установлена прошивка с новым именем. Во время перезапуска устройство ненадолго недоступно.",
+      "esphome.rename.services.title": "Переименовать устройство ESPHome {device} в {new_name} (действия: {count})",
+      "esphome.rename.services.body": "Устройство будет переименовано, и будет установлена прошивка с новым именем. Всё, что вызывает его действия по старому имени, перестанет работать, пока вы это не обновите."
     },
     "approvals": {
       "approve": "Одобрить",
@@ -1307,6 +1319,10 @@
       "cap_yaml_write": {
         "label": "Запись YAML",
         "description": "Изменение configuration.yaml и включаемых им YAML-файлов."
+      },
+      "cap_esphome_write": {
+        "label": "Запись YAML ESPHome",
+        "description": "Изменение, архивирование и переименование файлов устройств ESPHome через Device Builder."
       }
     },
     "changes": {
@@ -1603,7 +1619,13 @@
       "yaml.patch.set": "Задать {path} в «{file}»",
       "yaml.patch.append": "Добавить в {path} в «{file}»",
       "yaml.patch.remove": "Удалить {path} из «{file}»",
-      "restore.yaml_file": "Восстановить YAML-файл «{label}»"
+      "restore.yaml_file": "Восстановить YAML-файл «{label}»",
+      "esphome_yaml.set": "Заменить файл устройства ESPHome «{file}»",
+      "esphome_yaml.set.device": "Заменить файл устройства ESPHome «{file}» для {device} (объекты: {count})",
+      "esphome_yaml.archive": "Архивировать файл устройства ESPHome «{file}»",
+      "esphome_yaml.archive.device": "Архивировать файл устройства ESPHome «{file}» для {device} (объекты: {count})",
+      "esphome.rename": "Переименовать устройство ESPHome {device} в {new_name}",
+      "esphome.rename.services": "Переименовать устройство ESPHome {device} в {new_name} (действия: {count})"
     },
     "mesa": {
       "addAreaProfile": "Добавить профиль пространства",

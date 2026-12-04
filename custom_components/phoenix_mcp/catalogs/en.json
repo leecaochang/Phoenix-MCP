@@ -363,6 +363,10 @@
       "cap_yaml_write": {
         "label": "Write YAML",
         "description": "Change configuration.yaml and the YAML files it includes."
+      },
+      "cap_esphome_write": {
+        "label": "Write ESPHome YAML",
+        "description": "Change, archive, and rename ESPHome device files through the Device Builder."
       }
     },
     "personas": {
@@ -2486,6 +2490,12 @@
       "edit_helper": "Edit {helper_type} helper '{helper_id}'",
       "edit_scene": "Edit scene '{scene_id}'",
       "edit_script": "Edit script '{script_id}'",
+      "esphome.rename": "Rename ESPHome device {device} to {new_name}",
+      "esphome.rename.services": "Rename ESPHome device {device} to {new_name} (actions: {count})",
+      "esphome_yaml.archive": "Archive ESPHome device file '{file}'",
+      "esphome_yaml.archive.device": "Archive ESPHome device file '{file}' for {device} (entities: {count})",
+      "esphome_yaml.set": "Replace ESPHome device file '{file}'",
+      "esphome_yaml.set.device": "Replace ESPHome device file '{file}' for {device} (entities: {count})",
       "file.create": "Create file '{path}'",
       "file.write": "Replace file '{path}'",
       "hass_set_position": "Set cover/valve position",
@@ -3007,6 +3017,18 @@
       "edit_scene.title": "Edit scene '{scene_id}'",
       "edit_script.body": "This will apply the proposed configuration change.",
       "edit_script.title": "Edit script '{script_id}'",
+      "esphome.rename.body": "This will rename the device and install firmware with the new name. The device is briefly unavailable while it restarts.",
+      "esphome.rename.services.body": "This will rename the device and install firmware with the new name. Anything that calls its actions by the old name stops working until you update it.",
+      "esphome.rename.services.title": "Rename ESPHome device {device} to {new_name} (actions: {count})",
+      "esphome.rename.title": "Rename ESPHome device {device} to {new_name}",
+      "esphome_yaml.archive.body": "This will archive the device file in the Device Builder, where you can unarchive it. The device and its entities stay as they are.",
+      "esphome_yaml.archive.device.body": "This will archive the device file in the Device Builder, where you can unarchive it. The device and its entities stay as they are.",
+      "esphome_yaml.archive.device.title": "Archive ESPHome device file '{file}' for {device} (entities: {count})",
+      "esphome_yaml.archive.title": "Archive ESPHome device file '{file}'",
+      "esphome_yaml.set.body": "This will replace the device file. The device keeps running its current firmware until you install the new one.",
+      "esphome_yaml.set.device.body": "This will replace the device file. The device keeps running its current firmware until you install the new one.",
+      "esphome_yaml.set.device.title": "Replace ESPHome device file '{file}' for {device} (entities: {count})",
+      "esphome_yaml.set.title": "Replace ESPHome device file '{file}'",
       "fallback.file.title": "Update {file}",
       "fallback.integration.title": "Update integration {label}",
       "fallback.item.title": "Update {label}",
@@ -4979,7 +5001,10 @@
       "enable_zigbee_availability": "Turns on Zigbee2MQTT's offline reporting and restarts it.",
       "write_file": "Creates or replaces a text file in `www/`, `themes/`, or `custom_templates/`.",
       "set_yaml_config": "Replaces `configuration.yaml` or a YAML file it includes.",
-      "patch_yaml_config": "Changes one key or list entry in `configuration.yaml` or a YAML file it includes."
+      "patch_yaml_config": "Changes one key or list entry in `configuration.yaml` or a YAML file it includes.",
+      "set_esphome_yaml": "Replaces an ESPHome device file through the Device Builder, putting back the values a read masked.",
+      "delete_esphome_yaml": "Archives an ESPHome device file in the Device Builder.",
+      "rename_esphome_device": "Renames an ESPHome device and installs firmware with the new name."
     },
     "description": {
       "get_history": "Reads the recorded history of an entity a page at a time, oldest first. With `order` set to `newest_first`, it starts with the latest changes, for example to learn when something last happened. The result says when more pages follow.\n\n`mode` sets what comes back:\n\n- `state_changes`, the default: each change of state, as a table with times in your home's time zone. A list of entities returns a page for each.\n- `significant_states`: the full state records Home Assistant considers significant, with sensitive attributes removed. It covers at most 7 days.\n- `summary`: how long each state lasted and how often it began, instead of rows. With `attribute`, it totals that attribute's values instead, such as how long a thermostat was heating.\n\nOne summary can cover many entities, which `select` picks with the same filters as `search_entities`. With `in_state`, it lists only those in that state, such as sensors that went unavailable today. With `not_in_state`, it lists those never in that state, such as motion sensors that never turned on.\n\nA summary's totals are final only when the result says it's complete. Zone states count people, so a zone was occupied whenever its count was above 0. `state_changes` also lists the row Home Assistant records at every restart, even when the state didn't change. A summary shows whether something really entered a state.",

@@ -535,6 +535,10 @@
       "cap_yaml_write": {
         "label": "YAML schreiben",
         "description": "configuration.yaml und die YAML-Dateien ändern, die sie einbindet."
+      },
+      "cap_esphome_write": {
+        "label": "ESPHome-YAML schreiben",
+        "description": "ESPHome-Gerätedateien über den Device Builder ändern, archivieren und umbenennen."
       }
     },
     "personas": {
@@ -1810,7 +1814,13 @@
       "yaml.patch.set": "{path} in '{file}' setzen",
       "yaml.patch.append": "Zu {path} in '{file}' hinzufügen",
       "yaml.patch.remove": "{path} aus '{file}' entfernen",
-      "restore.yaml_file": "YAML-Datei '{label}' wiederherstellen"
+      "restore.yaml_file": "YAML-Datei '{label}' wiederherstellen",
+      "esphome_yaml.set": "ESPHome-Gerätedatei '{file}' ersetzen",
+      "esphome_yaml.set.device": "ESPHome-Gerätedatei '{file}' für {device} ersetzen (Entitäten: {count})",
+      "esphome_yaml.archive": "ESPHome-Gerätedatei '{file}' archivieren",
+      "esphome_yaml.archive.device": "ESPHome-Gerätedatei '{file}' für {device} archivieren (Entitäten: {count})",
+      "esphome.rename": "ESPHome-Gerät {device} in {new_name} umbenennen",
+      "esphome.rename.services": "ESPHome-Gerät {device} in {new_name} umbenennen (Aktionen: {count})"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2429,7 +2439,19 @@
       "yaml.patch.remove.title": "{path} aus '{file}' entfernen",
       "yaml.patch.remove.body": "Dadurch wird die YAML-Konfiguration von Home Assistant geändert. Führe vor einem Neustart oder Neuladen eine Konfigurationsprüfung durch.",
       "restore.yaml_file.title": "YAML-Datei '{label}' wiederherstellen",
-      "restore.yaml_file.body": "Dadurch wird die YAML-Datei aus der ausgewählten Änderung wiederhergestellt. Vergleiche sie unten mit der aktuellen Datei."
+      "restore.yaml_file.body": "Dadurch wird die YAML-Datei aus der ausgewählten Änderung wiederhergestellt. Vergleiche sie unten mit der aktuellen Datei.",
+      "esphome_yaml.set.title": "ESPHome-Gerätedatei '{file}' ersetzen",
+      "esphome_yaml.set.body": "Dadurch wird die Gerätedatei ersetzt. Das Gerät läuft mit seiner aktuellen Firmware weiter, bis du die neue installierst.",
+      "esphome_yaml.set.device.title": "ESPHome-Gerätedatei '{file}' für {device} ersetzen (Entitäten: {count})",
+      "esphome_yaml.set.device.body": "Dadurch wird die Gerätedatei ersetzt. Das Gerät läuft mit seiner aktuellen Firmware weiter, bis du die neue installierst.",
+      "esphome_yaml.archive.title": "ESPHome-Gerätedatei '{file}' archivieren",
+      "esphome_yaml.archive.body": "Dadurch wird die Gerätedatei im Device Builder archiviert, wo du die Archivierung aufheben kannst. Das Gerät und seine Entitäten bleiben unverändert.",
+      "esphome_yaml.archive.device.title": "ESPHome-Gerätedatei '{file}' für {device} archivieren (Entitäten: {count})",
+      "esphome_yaml.archive.device.body": "Dadurch wird die Gerätedatei im Device Builder archiviert, wo du die Archivierung aufheben kannst. Das Gerät und seine Entitäten bleiben unverändert.",
+      "esphome.rename.title": "ESPHome-Gerät {device} in {new_name} umbenennen",
+      "esphome.rename.body": "Dadurch wird das Gerät umbenannt und Firmware mit dem neuen Namen installiert. Das Gerät ist während des Neustarts kurz nicht erreichbar.",
+      "esphome.rename.services.title": "ESPHome-Gerät {device} in {new_name} umbenennen (Aktionen: {count})",
+      "esphome.rename.services.body": "Dadurch wird das Gerät umbenannt und Firmware mit dem neuen Namen installiert. Alles, was seine Aktionen unter dem alten Namen aufruft, funktioniert nicht mehr, bis du es anpasst."
     },
     "common": {
       "after": "Nachher",

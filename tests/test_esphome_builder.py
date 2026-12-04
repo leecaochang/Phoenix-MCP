@@ -12,6 +12,7 @@ import asyncio
 import pytest
 from aiohttp import web
 
+from custom_components.phoenix_mcp.edition import EDITION
 from custom_components.phoenix_mcp import esphome_builder
 from custom_components.phoenix_mcp.esphome_constants import (
     ESPHOME_BUILDER_VERIFIED_VERSION, ESPHOME_COMPILER_VERIFIED_VERSION,
@@ -457,7 +458,8 @@ async def test_capture_bounds_its_output(hass, aiohttp_client, monkeypatch, sock
     assert len(res.output) < 1000
 
 
-@pytest.mark.parametrize("command", [
+# A command the active edition enables is tested with that edition.
+@pytest.mark.parametrize("command", [command for command in [
     "config/set_secret",
     "config/set_wifi_credentials",
     "devices/delete",
@@ -487,7 +489,7 @@ async def test_capture_bounds_its_output(hass, aiohttp_client, monkeypatch, sock
     "firmware/install_bulk",
     "remote_build/start",
     "auth/login",
-])
+] if command not in EDITION.builder_commands])
 async def test_disallowed_commands_raise_before_any_network_io(hass, monkeypatch, command):
     def explode(_hass):
         raise AssertionError("the allowlist must be checked before any session work")

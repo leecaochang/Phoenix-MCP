@@ -1,3 +1,4 @@
+import { EDITION_RESTORABLE_TYPES } from "../edition/active";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../api";
@@ -496,7 +497,8 @@ describe("Comparison of device YAML", () => {
     return view;
   }
 
-  it("shows a configuration file version as history only, with no Restore", async () => {
+  // An edition that restores device YAML offers Restore instead.
+  it.skipIf(EDITION_RESTORABLE_TYPES.includes("esphome_yaml"))("shows a configuration file version as history only, with no Restore", async () => {
     const view = await openDetail(DEVICE.replace("WARN", "DEBUG"));
     expect(view.container.textContent).toContain("name: rf-blaster2");
     const reason = "Phoenix does not write configuration files back, so this version is history only. Copy its content and apply it by hand.";

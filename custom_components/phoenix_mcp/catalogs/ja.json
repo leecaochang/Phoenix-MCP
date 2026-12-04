@@ -363,6 +363,10 @@
       "cap_yaml_write": {
         "label": "YAML の書き込み",
         "description": "configuration.yaml と、それが読み込む YAML ファイルを変更します。"
+      },
+      "cap_esphome_write": {
+        "label": "ESPHome YAML の書き込み",
+        "description": "Device Builder を通じて ESPHome デバイスファイルを変更、アーカイブ、名前変更します。"
       }
     },
     "personas": {
@@ -1685,7 +1689,13 @@
       "yaml.patch.set": "「{file}」の {path} を設定",
       "yaml.patch.append": "「{file}」の {path} に追加",
       "yaml.patch.remove": "「{file}」から {path} を削除",
-      "restore.yaml_file": "YAML ファイル「{label}」を復元"
+      "restore.yaml_file": "YAML ファイル「{label}」を復元",
+      "esphome_yaml.set": "ESPHome デバイスファイル「{file}」を置き換え",
+      "esphome_yaml.set.device": "{device} の ESPHome デバイスファイル「{file}」を置き換え (エンティティ: {count})",
+      "esphome_yaml.archive": "ESPHome デバイスファイル「{file}」をアーカイブ",
+      "esphome_yaml.archive.device": "{device} の ESPHome デバイスファイル「{file}」をアーカイブ (エンティティ: {count})",
+      "esphome.rename": "ESPHome デバイス {device} の名前を {new_name} に変更",
+      "esphome.rename.services": "ESPHome デバイス {device} の名前を {new_name} に変更 (アクション: {count})"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2785,7 +2795,19 @@
       "yaml.patch.remove.title": "「{file}」から {path} を削除",
       "yaml.patch.remove.body": "Home Assistant の YAML 設定を変更します。再起動または再読み込みの前に設定チェックを実行してください。",
       "restore.yaml_file.title": "YAML ファイル「{label}」を復元",
-      "restore.yaml_file.body": "選択した変更の YAML ファイルに戻します。下の現在のファイルと比較してください。"
+      "restore.yaml_file.body": "選択した変更の YAML ファイルに戻します。下の現在のファイルと比較してください。",
+      "esphome_yaml.set.title": "ESPHome デバイスファイル「{file}」を置き換え",
+      "esphome_yaml.set.body": "デバイスファイルを置き換えます。新しいファームウェアをインストールするまで、デバイスは現在のファームウェアで動作し続けます。",
+      "esphome_yaml.set.device.title": "{device} の ESPHome デバイスファイル「{file}」を置き換え (エンティティ: {count})",
+      "esphome_yaml.set.device.body": "デバイスファイルを置き換えます。新しいファームウェアをインストールするまで、デバイスは現在のファームウェアで動作し続けます。",
+      "esphome_yaml.archive.title": "ESPHome デバイスファイル「{file}」をアーカイブ",
+      "esphome_yaml.archive.body": "Device Builder でデバイスファイルをアーカイブします。アーカイブはそこで解除できます。デバイスとそのエンティティはそのままです。",
+      "esphome_yaml.archive.device.title": "{device} の ESPHome デバイスファイル「{file}」をアーカイブ (エンティティ: {count})",
+      "esphome_yaml.archive.device.body": "Device Builder でデバイスファイルをアーカイブします。アーカイブはそこで解除できます。デバイスとそのエンティティはそのままです。",
+      "esphome.rename.title": "ESPHome デバイス {device} の名前を {new_name} に変更",
+      "esphome.rename.body": "デバイスの名前を変更し、新しい名前のファームウェアをインストールします。再起動中、デバイスは一時的に利用できなくなります。",
+      "esphome.rename.services.title": "ESPHome デバイス {device} の名前を {new_name} に変更 (アクション: {count})",
+      "esphome.rename.services.body": "デバイスの名前を変更し、新しい名前のファームウェアをインストールします。古い名前でそのアクションを呼び出しているものは、更新するまで動作しなくなります。"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",

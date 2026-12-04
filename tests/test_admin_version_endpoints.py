@@ -10,6 +10,7 @@ import pytest
 from homeassistant.components.http.const import KEY_AUTHENTICATED, KEY_HASS_USER
 from homeassistant.util.dt import utcnow
 
+from custom_components.phoenix_mcp.edition import EDITION
 from custom_components.phoenix_mcp.admin.changes import (
     PhoenixAdminVersionRestoreView, PhoenixAdminVersionsView, PhoenixAdminVersionView,
 )
@@ -192,6 +193,7 @@ class TestVersionRestoreErrorDetail:
         assert "packages/lights.yaml" in _body(resp)["message"]
 
     @pytest.mark.asyncio
+    @pytest.mark.skipif("esphome_yaml" in EDITION.versioned_resource_types, reason="the edition restores device YAML")
     async def test_a_device_yaml_version_is_refused_with_its_reason(self):
         # Device YAML history is readable for copying by hand; the real restore path
         # refuses it, and the endpoint shows that reason instead of a generic failure.

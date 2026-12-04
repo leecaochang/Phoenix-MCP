@@ -1018,7 +1018,19 @@
       "yaml.patch.remove.title": "Ta bort {path} från '{file}'",
       "yaml.patch.remove.body": "Detta ändrar Home Assistants YAML-konfiguration. Kör en konfigurationskontroll innan du startar om eller läser in igen.",
       "restore.yaml_file.title": "Återställ YAML-filen '{label}'",
-      "restore.yaml_file.body": "Detta återställer YAML-filen från den valda ändringen. Jämför den med den aktuella filen nedan."
+      "restore.yaml_file.body": "Detta återställer YAML-filen från den valda ändringen. Jämför den med den aktuella filen nedan.",
+      "esphome_yaml.set.title": "Ersätt ESPHome-enhetsfilen '{file}'",
+      "esphome_yaml.set.body": "Detta ersätter enhetsfilen. Enheten kör sin nuvarande firmware tills du installerar den nya.",
+      "esphome_yaml.set.device.title": "Ersätt ESPHome-enhetsfilen '{file}' för {device} (entiteter: {count})",
+      "esphome_yaml.set.device.body": "Detta ersätter enhetsfilen. Enheten kör sin nuvarande firmware tills du installerar den nya.",
+      "esphome_yaml.archive.title": "Arkivera ESPHome-enhetsfilen '{file}'",
+      "esphome_yaml.archive.body": "Detta arkiverar enhetsfilen i Device Builder, där du kan ta fram den igen. Enheten och dess entiteter förblir som de är.",
+      "esphome_yaml.archive.device.title": "Arkivera ESPHome-enhetsfilen '{file}' för {device} (entiteter: {count})",
+      "esphome_yaml.archive.device.body": "Detta arkiverar enhetsfilen i Device Builder, där du kan ta fram den igen. Enheten och dess entiteter förblir som de är.",
+      "esphome.rename.title": "Byt namn på ESPHome-enheten {device} till {new_name}",
+      "esphome.rename.body": "Detta byter namn på enheten och installerar firmware med det nya namnet. Enheten är otillgänglig en kort stund medan den startar om.",
+      "esphome.rename.services.title": "Byt namn på ESPHome-enheten {device} till {new_name} (åtgärder: {count})",
+      "esphome.rename.services.body": "Detta byter namn på enheten och installerar firmware med det nya namnet. Allt som anropar dess åtgärder med det gamla namnet slutar fungera tills du uppdaterar det."
     },
     "approvals": {
       "approve": "Godkänn",
@@ -1431,6 +1443,10 @@
       "cap_yaml_write": {
         "label": "Skriv YAML",
         "description": "Ändra configuration.yaml och YAML-filerna den inkluderar."
+      },
+      "cap_esphome_write": {
+        "label": "Skriv ESPHome-YAML",
+        "description": "Ändra, arkivera och byt namn på ESPHome-enhetsfiler via Device Builder."
       }
     },
     "changes": {
@@ -1934,7 +1950,13 @@
       "yaml.patch.set": "Ange {path} i '{file}'",
       "yaml.patch.append": "Lägg till i {path} i '{file}'",
       "yaml.patch.remove": "Ta bort {path} från '{file}'",
-      "restore.yaml_file": "Återställ YAML-filen '{label}'"
+      "restore.yaml_file": "Återställ YAML-filen '{label}'",
+      "esphome_yaml.set": "Ersätt ESPHome-enhetsfilen '{file}'",
+      "esphome_yaml.set.device": "Ersätt ESPHome-enhetsfilen '{file}' för {device} (entiteter: {count})",
+      "esphome_yaml.archive": "Arkivera ESPHome-enhetsfilen '{file}'",
+      "esphome_yaml.archive.device": "Arkivera ESPHome-enhetsfilen '{file}' för {device} (entiteter: {count})",
+      "esphome.rename": "Byt namn på ESPHome-enheten {device} till {new_name}",
+      "esphome.rename.services": "Byt namn på ESPHome-enheten {device} till {new_name} (åtgärder: {count})"
     },
     "inject": {
       "mesaProfile": "MESA-profil",
