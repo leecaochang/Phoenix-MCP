@@ -159,6 +159,7 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 自動化以 Home Assistant 身分執行，而不是智慧體。其操作不受金鑰權限樹或 MESA 的限制。因此，能編寫自動化或腳本的智慧體可以間接控制裝置。請使用{{label:caps.modeConfirm}}來逐項審核。
 
 - Phoenix 只變更 Home Assistant 編輯器管理的自動化和腳本，在 YAML 中其他地方手動撰寫的會被拒絕。
+- 在 [Phoenix MCP Pro](guide:topic.pro) 中，擁有{{label:caps.cap_yaml_write.label}}的金鑰還可以變更 `configuration.yaml` 所包含檔案中的自動化、腳本和場景。套件中或直接寫在 `configuration.yaml` 中的自動化、腳本和場景仍然唯讀。
 - 套件（package）中的自動化、腳本和場景可以讀取和搜尋，但不會被變更。讀取時會列出它所在的套件和檔案，方便您在那裡編輯。
 - 新建的自動化或腳本不能使用套件中已有的 id。
 - 列出它們需要{{label:caps.cap_registry_read.label}}，並且只顯示金鑰可以讀取其實體的那些。

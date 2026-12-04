@@ -5,8 +5,9 @@ flatten includes and can leak secrets. Phoenix's own loader and dumper keep such
 a resolver follows configuration.yaml with realpath containment, and edits splice only the
 located lines after verifying the result entry by entry.
 
-Writes reach only HA's own editor files and entries that editor would change. The perform_*
-and read_entry wrappers run in an executor under the per-domain lock.
+Writes reach only HA's own editor files and entries that editor would change, unless the
+edition's authoring hook (EDITION.authoring) admits a hand-written one. The perform_* and
+read_entry wrappers run in an executor under the per-domain lock.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from homeassistant.util.file import write_utf8_file_atomic
 
 from .helpers import content_hash
 from .const import MAX_FILE_BYTES, YAML_MAX_DEPTH, YAML_MAX_EXPANDED_NODES
+from .edition import EDITION
 
 CONFIGURATION_YAML = "configuration.yaml"
 SECRETS_YAML = "secrets.yaml"
@@ -1397,7 +1399,8 @@ def _editor_file(config_dir: str, domain: str) -> str:
 def _hand_written_refusal(located: LocatedEntry, domain: str, config_dir: str) -> OpResult | None:
     """Refuse an entry HA's own editor would not change; None when it would.
 
-    Only an entry written inline in the editor's own file is changeable.
+    Only an entry written inline in the editor's own file is changeable, unless the edition's
+    authoring hook admits it (None) or returns its own refusal.
     """
     if (
         located.content_file is None
@@ -1405,21 +1408,33 @@ def _hand_written_refusal(located: LocatedEntry, domain: str, config_dir: str) -
         and os.path.realpath(located.ref_file) == _editor_file(config_dir, domain)
     ):
         return None
-    return OpResult(ok=False, error_kind="refused", message=MSG_HAND_WRITTEN.format(
+    refusal = OpResult(ok=False, error_kind="refused", message=MSG_HAND_WRITTEN.format(
         domain=domain, name=os.path.basename(located.content_file or located.ref_file),
         editor=DEFAULT_FILES[domain],
     ))
+    if EDITION.authoring is None:
+        return refusal
+    verdict: OpResult | None = EDITION.authoring.admit_hand_written(located, domain, config_dir, refusal)
+    return verdict
 
 
-def _create_route(layout: DomainLayout, domain: str) -> str | OpResult:
-    """The editor file a new entry is appended to, or the refusal when nothing loads it."""
+def _create_route(layout: DomainLayout, domain: str) -> DomainTarget | OpResult:
+    """The include target a new entry goes to, or the refusal when there is none.
+
+    That is the editor file, or else whatever the edition's authoring hook chooses: a plain
+    !include file to append to, or an include directory for a new file.
+    """
     editor = _editor_file(layout.config_dir, domain)
     for target in layout.targets:
         if target.flavor == "!include" and target.path == editor:
-            return target.path
-    return OpResult(ok=False, error_kind="refused", message=MSG_CREATE_NO_ROUTE.format(
+            return target
+    refusal = OpResult(ok=False, error_kind="refused", message=MSG_CREATE_NO_ROUTE.format(
         domain=domain, editor=DEFAULT_FILES[domain],
     ))
+    if EDITION.authoring is None:
+        return refusal
+    route: DomainTarget | OpResult = EDITION.authoring.hand_written_create_target(layout, domain, refusal)
+    return route
 
 
 def write_target_refusal(config_dir: str, domain: str, entry_id: str, *, create: bool) -> OpResult | None:
@@ -1455,10 +1470,17 @@ def write_target_refusal(config_dir: str, domain: str, entry_id: str, *, create:
 
 
 def _write_entry_files(located: LocatedEntry, domain: str, config: dict, config_dir: str) -> OpResult:
-    """Splice an edit into a located entry of the domain's editor file."""
+    """Splice an edit into a located entry of the domain's editor file, or of a file the hook admitted.
+
+    A body in a file of its own (a whole-file entry or a plain-included body) is the hook's to rewrite.
+    """
     refusal = _hand_written_refusal(located, domain, config_dir)
     if refusal is not None:
         return refusal
+    if located.content_file is not None or located.ref_kind == "whole_file":
+        # Only the authoring hook admits these; the core refuses them above.
+        written: OpResult = EDITION.authoring.rewrite_hand_written_file(located, domain, config, config_dir)
+        return written
     encoded_before = encode_tags(located.config)
 
     # (key, config) the post-splice self-check expects to find at that index.
@@ -1621,7 +1643,7 @@ def _hash_conflict(current: Any, checks: tuple[HashCheck, ...]) -> OpResult | No
 def perform_edit(
     config_dir: str, domain: str, entry_id: str, config: dict, *, checks: tuple[HashCheck, ...] = (),
 ) -> OpResult:
-    """Replace an entry's config in place in the domain's editor file.
+    """Replace an entry's config in place in the domain's editor file, or a file the hook admitted.
 
     Every check is compared with the entry located in this same call, so a change made since
     the caller's read is refused before anything is written.
@@ -1653,7 +1675,11 @@ def perform_delete(
     entry_id: str,
     expected_hash: str | None = None,
 ) -> OpResult:
-    """Remove an entry from the domain's editor file if it still matches the reviewed content."""
+    """Remove an entry from the domain's editor file if it still matches the reviewed content.
+
+    A whole-file entry the authoring hook admitted is the hook's to remove; a plain-included body
+    stays on disk once its reference is spliced out.
+    """
     layout = _layout_or_result(config_dir, domain)
     if isinstance(layout, OpResult):
         return layout
@@ -1667,6 +1693,10 @@ def perform_delete(
     encoded_before = encode_tags(located.config)
     if expected_hash is not None and content_hash(encoded_before) != expected_hash:
         return OpResult(ok=False, error_kind="conflict", message=MSG_EXPECTED_HASH_STALE)
+    if located.ref_kind == "whole_file":
+        # Only the authoring hook admits this; the core refuses it above.
+        removed: OpResult = EDITION.authoring.unlink_hand_written_file(located, domain, config_dir)
+        return removed
 
     new_text = _splice(located.ref_text, located.start_line, located.end_line, None)
     index = _entry_index(located.ref_text, located.start_line)
@@ -1681,7 +1711,7 @@ def perform_delete(
 
 
 def perform_create(config_dir: str, domain: str, entry_id: str, config: dict, *, generated_id: bool = False) -> OpResult:
-    """Create an entry by appending it to the domain's editor file."""
+    """Create an entry in the domain's editor file, or where the authoring hook routes it."""
     layout = _layout_or_result(config_dir, domain)
     if isinstance(layout, OpResult):
         return layout
@@ -1716,11 +1746,15 @@ def perform_create(config_dir: str, domain: str, entry_id: str, config: dict, *,
     route = _create_route(layout, domain)
     if isinstance(route, OpResult):
         return route
-    return _create_append(route, _DOMAIN_SHAPES[domain], entry_id, config)
+    if route.flavor != "!include":
+        # Only the authoring hook routes to a directory; the editor route is a plain !include.
+        created: OpResult = EDITION.authoring.create_hand_written_file(route, domain, entry_id, config, config_dir)
+        return created
+    return _create_append(route.path, _DOMAIN_SHAPES[domain], entry_id, config)
 
 
 def _create_append(path: str, shape: str, entry_id: str, config: dict) -> OpResult:
-    """Append an entry to the editor file, creating the file if missing."""
+    """Append an entry to a plain !include file (normally the editor file), creating it if missing."""
     text = ""
     doc = None
     if os.path.isfile(path):

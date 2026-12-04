@@ -263,6 +263,8 @@ Phoenix 會先試執行儀表板變更中的新範本。如果某個範本當機
 
 重寫 YAML 檔案，或變更其中的一個鍵。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。智慧體還需要{{label:caps.cap_yaml_edit.label}}，因為它會先讀取檔案再變更。Phoenix 拒絕變更登入、HTTP、packages、前端模組和儀表板資源設定。沒有任何角色允許它，直通模式也不允許。
 
+這樣，自動化、腳本和場景工具還可以變更 `configuration.yaml` 所包含檔案中的自動化、腳本和場景。套件中或直接寫在 `configuration.yaml` 中的項目仍然唯讀。
+
 {{tools:cap_yaml_write}}
 
 ### {{label:caps.cap_esphome_write.label}} {#esphome-write}

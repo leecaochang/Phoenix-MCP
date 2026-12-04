@@ -154,6 +154,7 @@ Agents read, create, edit, and delete the automations and scripts that Home Assi
 An automation runs as Home Assistant, not as the agent. Neither the key's tree nor MESA limits its actions. An agent that can write automations or scripts can therefore control devices indirectly. To review each change, use {{label:caps.modeConfirm}}.
 
 - Phoenix changes only the automations and scripts that Home Assistant's editor manages, and refuses ones written by hand elsewhere in YAML.
+- In [Phoenix MCP Pro](guide:topic.pro), a key with {{label:caps.cap_yaml_write.label}} can also change automations, scripts, and scenes in files that `configuration.yaml` includes. Automations, scripts, and scenes in a package, or written directly in `configuration.yaml`, stay read-only.
 - Agents can read and search automations, scripts, and scenes in a package, but never change them. When an agent reads one, the result names its package and file, so you can edit it there.
 - A new automation or script can't take an ID a package already uses.
 - Listing them needs {{label:caps.cap_registry_read.label}}, and shows only those whose entity the key can read.

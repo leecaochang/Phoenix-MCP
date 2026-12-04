@@ -97,3 +97,8 @@ class EditionSpec:
     tool_examples: Mapping[str, Mapping[str, Any]] = field(default_factory=lambda: MappingProxyType({}))
     mesa_exempt_tools: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
     mesa_exempt_actuators: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+    # What yaml_includes asks before refusing an automation, script or scene outside Home Assistant's
+    # editor files; None writes only those files. Its methods (named where yaml_includes calls them)
+    # admit or refuse a located entry, choose where a new one goes, and rewrite, remove or create a
+    # hand-written file, inside the write's own executor job. Import-light, like the rest of the spec.
+    authoring: Any = None

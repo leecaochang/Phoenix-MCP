@@ -13,6 +13,7 @@ outside its scope. This module never imports the dispatcher.
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import json
 import logging
 import re
@@ -192,6 +193,14 @@ async def _locked_write(lock: asyncio.Lock, work: Callable[[threading.Event], Aw
         elif not task.cancelled() and task.exception() is not None:
             _LOGGER.debug("A write finished with an error after its request was cancelled", exc_info=task.exception())
         raise asyncio.CancelledError
+
+
+def _in_request_context(job: Callable[[], _T]) -> Callable[[], _T]:
+    """Bind a yaml_includes job to a copy of this request's context, which the executor does not carry.
+
+    The edition's authoring hook reads the caller there (request_authority, approval, admin restore).
+    """
+    return partial(contextvars.copy_context().run, job)
 
 
 def _raise_if_abandoned(abandoned: threading.Event) -> None:
@@ -605,9 +614,9 @@ async def _editor_file_refusal(
     Only entries in the domain's editor file are written; anything defined in
     hand-written YAML stays the operator's. The write itself checks again.
     """
-    op = await hass.async_add_executor_job(
+    op = await hass.async_add_executor_job(_in_request_context(
         partial(yaml_includes.write_target_refusal, hass.config.config_dir, domain, entry_id, create=create)
-    )
+    ))
     if op is None:
         return None
     outcome = "invalid_request" if op.error_kind == "io_error" else "denied"
@@ -639,10 +648,10 @@ async def _automation_write_precheck(
     if invalid is not None:
         return invalid
     if automation_id:
-        op = await hass.async_add_executor_job(
+        op = await hass.async_add_executor_job(_in_request_context(partial(
             yaml_includes.automation_write, hass.config.config_dir, automation_id,
             config, not require_id, args.get("expected_hash"), True,
-        )
+        )))
         if not op.ok:
             return _automation_op_error(op, tool_name)
         return None
@@ -706,11 +715,11 @@ async def _execute_create_automation(
 
     async def write(abandoned: threading.Event) -> tuple[dict, str, str] | None:
         check_request_authority()
-        op = await hass.async_add_executor_job(partial(
+        op = await hass.async_add_executor_job(_in_request_context(partial(
             yaml_includes.automation_write, hass.config.config_dir, automation_id,
             config, True, args.get("expected_hash"), False, not bool(args.get("automation_id")),
             abandoned=abandoned,
-        ))
+        )))
         if not op.ok:
             return _automation_op_error(op, "create_automation")
         _raise_if_abandoned(abandoned)
@@ -796,12 +805,12 @@ async def _execute_edit_automation(
 
     async def write(abandoned: threading.Event) -> tuple[dict, str, str] | None:
         check_request_authority()
-        op = await hass.async_add_executor_job(partial(
+        op = await hass.async_add_executor_job(_in_request_context(partial(
             yaml_includes.automation_write, hass.config.config_dir, automation_id,
             config, False, args.get("expected_hash"), reviewed_hash=next(
                 (value for value, message in checks if message == yaml_includes.MSG_CHANGED_SINCE_REVIEW), None),
             abandoned=abandoned,
-        ))
+        )))
         if not op.ok:
             return _automation_op_error(op, "edit_automation")
         _raise_if_abandoned(abandoned)
@@ -928,10 +937,10 @@ async def _locked_delete(
             return stale
         if in_scope is not None and not in_scope(current):
             return _tool_error(missing), "denied", tool_name
-        op = await hass.async_add_executor_job(partial(
+        op = await hass.async_add_executor_job(_in_request_context(partial(
             yaml_includes.write_entry, hass.config.config_dir, domain, item_id, mode="delete",
             checks=((args[_DELETE_EXPECTED_HASH], yaml_includes.MSG_EXPECTED_HASH_STALE),), abandoned=abandoned,
-        ))
+        )))
         if not op.ok:
             return _entry_op_error(op, tool_name)
         _raise_if_abandoned(abandoned)
@@ -1090,10 +1099,10 @@ async def _execute_create_script(
 
     async def write(abandoned: threading.Event) -> tuple[dict, str, str] | None:
         check_request_authority()
-        op = await hass.async_add_executor_job(partial(
+        op = await hass.async_add_executor_job(_in_request_context(partial(
             yaml_includes.write_entry, hass.config.config_dir, "script", script_id, mode="create", config=config,
             abandoned=abandoned,
-        ))
+        )))
         if not op.ok:
             return _entry_op_error(op, "create_script")
         _raise_if_abandoned(abandoned)
@@ -1175,10 +1184,10 @@ async def _execute_edit_script(
 
     async def write(abandoned: threading.Event) -> tuple[dict, str, str] | None:
         check_request_authority()
-        op = await hass.async_add_executor_job(partial(
+        op = await hass.async_add_executor_job(_in_request_context(partial(
             yaml_includes.write_entry, hass.config.config_dir, "script", script_id,
             mode="edit", config=config, checks=checks, abandoned=abandoned,
-        ))
+        )))
         if not op.ok:
             return _entry_op_error(op, "edit_script")
         _raise_if_abandoned(abandoned)
@@ -1902,10 +1911,10 @@ async def _scene_write(
             if current is None or _unowned_scene_members(current, access_key, hass):
                 return _tool_error(f"No scene found with id '{scene_id}', or it controls entities outside your write scope."), "denied", tool_name
             write_checks = (*checks, (content_hash(current), yaml_includes.MSG_CHANGED_WHILE_WRITING))
-        op = await hass.async_add_executor_job(partial(
+        op = await hass.async_add_executor_job(_in_request_context(partial(
             yaml_includes.write_entry, hass.config.config_dir, "scene", scene_id,
             mode="edit" if replace else "create", config=config, checks=write_checks, abandoned=abandoned,
-        ))
+        )))
         if not op.ok:
             return _entry_op_error(op, tool_name)
         _raise_if_abandoned(abandoned)
