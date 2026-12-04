@@ -9,11 +9,11 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import homeassistant
 import pytest
+from aioesphomeapi import UserService
 import yaml
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -334,7 +334,7 @@ async def test_a_call_needing_two_capabilities_passes_only_with_both(hass, physi
 
 def _device_with_action(hass, entries, *entity_ids: str) -> None:
     esphome_entry(hass, entries, entity_ids=entity_ids, runtime=esphome_runtime(
-        esphome_device_info(name="gate"), services={1: SimpleNamespace(name="open", args=[])},
+        esphome_device_info(name="gate"), services={1: UserService(name="open", key=1, args=[])},
     ))
     for entity_id in entity_ids:
         hass.states.async_set(entity_id, "off")

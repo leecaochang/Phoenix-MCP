@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+from homeassistant.core import State
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
@@ -50,12 +51,9 @@ async def test_newest_page_returns_exactly_the_newest_rows():
         assert all(probe == limit + 1 for probe in probes) and len(probes) <= 42
 
 
-class _State:
-    def __init__(self, stamp):
-        self.stamp = stamp
-
-    def as_dict(self):
-        return {"entity_id": "light.kitchen", "state": "on", "last_changed": self.stamp.isoformat()}
+def _State(stamp):
+    """A recorded state as the recorder returns it: Core's own State."""
+    return State("light.kitchen", "on", last_changed=stamp, last_updated=stamp)
 
 
 async def test_tool_pages_backward_through_every_change_once(hass):

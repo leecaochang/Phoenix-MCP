@@ -540,12 +540,11 @@ class TestValidateConfig:
 
 # --- compare_state / recent_activity (recorder-backed) ---
 
-class _FakeState:
-    def __init__(self, eid, state, when):
-        self._eid, self._s, self._w = eid, state, when
+def _FakeState(eid, state, when):
+    """A recorded state as the recorder returns it: Core's own State."""
+    from homeassistant.core import State
 
-    def as_dict(self):
-        return {"entity_id": self._eid, "state": self._s, "last_changed": self._w, "last_updated": self._w}
+    return State(eid, state, last_changed=when, last_updated=when)
 
 
 def _patch_history(mapping, second_mapping=None):

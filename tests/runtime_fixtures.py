@@ -344,11 +344,9 @@ async def esphome_call(name, args, access_key, hass):
 
 
 def esphome_device_info(**overrides):
-    """A stand-in for aioesphomeapi DeviceInfo, read by the tool via getattr.
+    """aioesphomeapi's own DeviceInfo, as the ESPHome integration holds it."""
+    from aioesphomeapi import DeviceInfo
 
-    Duck-typed because aioesphomeapi is an ESPHome integration requirement, not
-    a Phoenix one, and is not installed in the test environment.
-    """
     base = {
         "name": "rf-blaster1",
         "friendly_name": "RF Blaster 1",
@@ -356,9 +354,6 @@ def esphome_device_info(**overrides):
         "compilation_time": "Jul 1 2026, 10:00:00",
         "manufacturer": "espressif",
         "model": "esp32dev",
-        "project_name": None,
-        "project_version": None,
-        "suggested_area": None,
         "has_deep_sleep": False,
         "webserver_port": 0,
         "uses_password": False,
@@ -367,7 +362,7 @@ def esphome_device_info(**overrides):
         "bluetooth_mac_address": "AA:BB:CC:DD:EE:00",
     }
     base.update(overrides)
-    return SimpleNamespace(**base)
+    return DeviceInfo(**base)
 
 
 def esphome_runtime(device_info=None, **overrides):
@@ -384,9 +379,9 @@ def esphome_runtime(device_info=None, **overrides):
 
 def esphome_entry(
     hass, entries, *, entity_ids=("sensor.rf_blaster1_rssi",), runtime=None,
-    state=ConfigEntryState.LOADED, title="RF Blaster1",
+    state=ConfigEntryState.LOADED, title="RF Blaster1", data=None,
 ):
-    """Register real registry entities and append a fake entry the tool will see."""
+    """Register real registry entities and append the esphome entry the tool will see."""
     backing = MockConfigEntry(domain="esphome", title=title)
     backing.add_to_hass(hass)
     registry = er.async_get(hass)
@@ -397,8 +392,8 @@ def esphome_entry(
             config_entry=backing, suggested_object_id=object_id,
         )
 
-    fake = SimpleNamespace(
-        entry_id=backing.entry_id, domain="esphome", title=title, state=state, data={})
+    # A real entry object, never added to hass, so teardown does not unload a LOADED esphome entry.
+    fake = MockConfigEntry(domain="esphome", title=title, entry_id=backing.entry_id, state=state, data=data or {})
     if runtime is not None:
         fake.runtime_data = runtime
     entries.append(fake)

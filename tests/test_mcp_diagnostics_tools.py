@@ -41,15 +41,11 @@ async def _call(name, args, access_key, hass):
 
 # --- get_history ---
 
-class _FakeState:
-    def __init__(self, state, when):
-        self._s, self._w = state, when
+def _FakeState(state, when):
+    """A recorded state as the recorder returns it: Core's own State."""
+    from homeassistant.core import State
 
-    def as_dict(self):
-        return {
-            "entity_id": "light.kitchen", "state": self._s,
-            "last_changed": self._w, "last_updated": self._w, "attributes": {"x": 1},
-        }
+    return State("light.kitchen", state, {"x": 1}, last_changed=when, last_updated=when)
 
 
 class TestGetHistoryTransitions:

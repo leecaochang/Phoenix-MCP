@@ -174,13 +174,12 @@ def isolated_config_dir(hass, tmp_path):
 
 @pytest.fixture
 def esphome_entries(hass):
-    """Fake esphome config entries at the point the tool enumerates them.
+    """Esphome config entries at the point the tool enumerates them.
 
-    The tool duck-types entry.state and entry.runtime_data, and the real esphome
-    integration cannot load here (aioesphomeapi is an esphome requirement, not a
-    Phoenix one, so a LOADED MockConfigEntry explodes on teardown unload). Only
-    the enumeration is faked: the entity registry rows stay real, because
-    registry-based scoping is the security-critical half and must not be mocked.
+    The entries are real entry objects kept out of hass: a LOADED esphome entry added to hass
+    would be unloaded at teardown, and the real integration cannot load without a device. Only
+    the enumeration is faked: the entity registry rows stay real, because registry-based
+    scoping is the security-critical half and must not be mocked.
     """
     entries: list = []
     real_async_entries = hass.config_entries.async_entries

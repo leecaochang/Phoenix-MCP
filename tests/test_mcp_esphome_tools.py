@@ -131,10 +131,10 @@ class TestOverviewSecurityPins:
         assert "mac_address" not in raw
 
     async def test_entry_data_never_read(self, hass, esphome_entries):
-        entry = _esphome_entry(hass, esphome_entries, runtime=_runtime())
         # The real entry.data carries the noise PSK and host; the tool must never
         # read it, so a leak here would show up verbatim in the response.
-        entry.data = {"noise_psk": "SUPERSECRETPSK=", "host": "192.168.1.55"}
+        _esphome_entry(hass, esphome_entries, runtime=_runtime(),
+                       data={"noise_psk": "SUPERSECRETPSK=", "host": "192.168.1.55"})
         with patch(_DASHBOARD_PATCH, return_value=None):
             content, _, _ = await _call("get_esphome_overview", {}, _access_key(), hass)
         raw = content["content"][0]["text"]
@@ -548,9 +548,8 @@ class TestDeviceYamlRead:
 async def test_unloaded_yaml_owner_preserves_entity_scope(hass, esphome_entries, state, write):
     from custom_components.phoenix_mcp.tools.esphome import _esphome_file_in_scope
 
-    entry = _esphome_entry(hass, esphome_entries, entity_ids=("light.private_device",),
-                           state=state, runtime=None)
-    entry.data = {"device_name": "private-device"}
+    _esphome_entry(hass, esphome_entries, entity_ids=("light.private_device",),
+                   state=state, runtime=None, data={"device_name": "private-device"})
     dash = _dashboard({"private-device": {"configuration": "other-filename.yaml"}})
     with patch(_DASHBOARD_PATCH, return_value=dash):
         assert not _esphome_file_in_scope(hass, _yaml_access_key(), "other-filename.yaml", write=write)
@@ -565,9 +564,8 @@ async def test_ambiguous_yaml_owners_require_all_scopes(hass, esphome_entries):
     from custom_components.phoenix_mcp.tools.esphome import _esphome_file_in_scope
 
     _esphome_entry(hass, esphome_entries, runtime=_runtime(_device_info(name="same")))
-    entry = _esphome_entry(hass, esphome_entries, entity_ids=("light.private_device",),
-                           state=ConfigEntryState.NOT_LOADED, runtime=None)
-    entry.data = {"device_name": "same"}
+    _esphome_entry(hass, esphome_entries, entity_ids=("light.private_device",),
+                   state=ConfigEntryState.NOT_LOADED, runtime=None, data={"device_name": "same"})
     assert not _esphome_file_in_scope(hass, _yaml_access_key(), "same.yaml", write=False)
     assert not _esphome_file_in_scope(hass, _yaml_access_key(), "same.yaml", write=True)
 
@@ -722,9 +720,8 @@ class TestScopedEsphomeInventory:
         assert "example-secret" not in action["args"][0]["example"]
 
     async def test_registry_only_file_owner_needs_inherited_scope(self, hass, esphome_entries):
-        entry = _esphome_entry(hass, esphome_entries, entity_ids=("light.private",),
-                               state=ConfigEntryState.NOT_LOADED, runtime=None)
-        entry.data = {"device_name": "private"}
+        _esphome_entry(hass, esphome_entries, entity_ids=("light.private",),
+                       state=ConfigEntryState.NOT_LOADED, runtime=None, data={"device_name": "private"})
         access_key = _yaml_access_key(permissions=PermissionTree(
             entities={"light.private": PermissionNode(state="GREEN")}))
         assert not esphome._esphome_file_in_scope(hass, access_key, "private.yaml", write=True)
@@ -757,9 +754,8 @@ class TestScopedEsphomeInventory:
     async def test_search_case_paging_and_hidden_unloaded_owner(self, hass, esphome_dir, esphome_entries):
         (esphome_dir / "private.yaml").write_text("esphome:\n  name: private\n# needle\n")
         (esphome_dir / "a.yaml").write_text("esphome:\n  name: a\n# Needle\n# needle\n")
-        entry = _esphome_entry(hass, esphome_entries, entity_ids=("light.private",),
-                               state=ConfigEntryState.NOT_LOADED, runtime=None)
-        entry.data = {"device_name": "private"}
+        _esphome_entry(hass, esphome_entries, entity_ids=("light.private",),
+                       state=ConfigEntryState.NOT_LOADED, runtime=None, data={"device_name": "private"})
         content, _, _ = await _call("search_esphome_yaml", {"query": "needle", "limit": 1}, _yaml_access_key(), hass)
         body = _json(content)
         # count is this page and total every scoped match, as on every paged read.
@@ -797,9 +793,8 @@ class TestScopedEsphomeInventory:
 
     async def test_jobs_scope_before_count_filter_and_page(self, hass, esphome_dir, esphome_entries):
         (esphome_dir / "private.yaml").write_text("esphome:\n  name: private\n")
-        entry = _esphome_entry(hass, esphome_entries, entity_ids=("light.private",),
-                               state=ConfigEntryState.SETUP_ERROR, runtime=None)
-        entry.data = {"device_name": "private"}
+        _esphome_entry(hass, esphome_entries, entity_ids=("light.private",),
+                       state=ConfigEntryState.SETUP_ERROR, runtime=None, data={"device_name": "private"})
         jobs = [
             {"job_id": "hidden", "configuration": "private.yaml", "status": "failed"},
             {"job_id": "old", "configuration": "rf-blaster1.yaml", "status": "completed", "created_at": "2026-09-01"},
@@ -827,9 +822,8 @@ class TestScopedEsphomeInventory:
         assert last["count"] == 1 and last["has_more"] is False and "next_offset" not in last
 
     async def test_device_projection_importable_scope_and_network_confidentiality(self, hass, esphome_dir, esphome_entries):
-        entry = _esphome_entry(hass, esphome_entries, entity_ids=("light.private",),
-                               state=ConfigEntryState.NOT_LOADED, runtime=None)
-        entry.data = {"device_name": "private"}
+        _esphome_entry(hass, esphome_entries, entity_ids=("light.private",),
+                       state=ConfigEntryState.NOT_LOADED, runtime=None, data={"device_name": "private"})
         result = {"configured": [{"name": "rf-blaster1", "configuration": "rf-blaster1.yaml",
                                    "runtime_state": {"state": "Online", "ip_addresses": ["192.168.1.10"]},
                                    "api_key": "PRIVATE", "mac_address": "PRIVATE"}],
@@ -965,11 +959,9 @@ class TestOverviewDeclaredActions:
 PRIVATE_FILE = "esphome:\n  name: private-device\napi:\n  encryption:\n    key: abcdefgh\n"
 
 
-def _private_entry(hass, esphome_entries):
-    entry = _esphome_entry(hass, esphome_entries, entity_ids=("light.private_device",),
-                           state=ConfigEntryState.NOT_LOADED, runtime=None)
-    entry.data = {"device_name": "private-device"}
-    return entry
+def _private_entry(hass, esphome_entries, device_name="private-device"):
+    return _esphome_entry(hass, esphome_entries, entity_ids=("light.private_device",),
+                          state=ConfigEntryState.NOT_LOADED, runtime=None, data={"device_name": device_name})
 
 
 def _all_lights_key():
@@ -989,9 +981,7 @@ class TestReadScopeFollowsTheDeclaredDevice:
         self, hass, esphome_dir, esphome_entries, source
     ):
         (esphome_dir / "private_device.yaml").write_text(source)
-        entry = _private_entry(hass, esphome_entries)
-        if "mac" in source:
-            entry.data = {"device_name": "private-a1b2c3"}
+        _private_entry(hass, esphome_entries, "private-a1b2c3" if "mac" in source else "private-device")
         with patch(_DASHBOARD_PATCH, return_value=None):
             content, outcome, _ = await _call("get_esphome_yaml", {"file": "private_device.yaml"}, _yaml_access_key(), hass)
             assert outcome == "denied" and "private" not in content["content"][0]["text"].replace("private_device", "")

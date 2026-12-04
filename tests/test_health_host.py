@@ -7,16 +7,39 @@ Disabled and excluded sensors count as absent, and a Supervisor that cannot answ
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from aiohasupervisor.models import AddonsStats, HomeAssistantStats, HostInfo, InstalledAddon
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.health import host
 from custom_components.phoenix_mcp.health.context import Coverage
+
+
+# The Supervisor's own answers, recorded from a real Home Assistant OS host.
+_SUPERVISOR = Path(__file__).parent / "fixtures" / "supervisor"
+_HOST = json.loads((_SUPERVISOR / "host.json").read_text())
+_APP = json.loads((_SUPERVISOR / "apps.json").read_text())["addons"][0]
+
+
+def _host_info(**changes) -> HostInfo:
+    return HostInfo.from_dict({**_HOST["host_info"], **changes})
+
+
+def _usage(model, memory_percent: float, cpu_percent: float):
+    """Core's or an app's resource answer with these two readings."""
+    recorded = _HOST["core_stats"] if model is HomeAssistantStats else _HOST["addon_stats"]
+    return model.from_dict({**recorded, "memory_percent": memory_percent, "cpu_percent": cpu_percent})
+
+
+def _app(name: str, slug: str, state: str) -> InstalledAddon:
+    return InstalledAddon.from_dict({**_APP, "name": name, "slug": slug, "state": state})
 
 
 def _ctx(hass: HomeAssistant, excluded: tuple[str, ...] = ()) -> SimpleNamespace:
@@ -108,7 +131,7 @@ async def test_a_disabled_excluded_or_empty_sensor_counts_as_absent(hass, how):
 
 def _supervisor(life):
     client = MagicMock()
-    client.host.info = AsyncMock(return_value=SimpleNamespace(disk_life_time=life)) if not isinstance(life, Exception) \
+    client.host.info = AsyncMock(return_value=_host_info(disk_life_time=life)) if not isinstance(life, Exception) \
         else AsyncMock(side_effect=life)
     return client
 
@@ -175,14 +198,11 @@ async def test_tasks_waiting_for_the_processor_count_as_busy(hass):
 
 async def test_the_heaviest_apps_stand_beside_a_memory_finding(hass):
     client = MagicMock()
-    client.host.info = AsyncMock(return_value=SimpleNamespace(disk_life_time=None))
-    client.homeassistant.stats = AsyncMock(return_value=SimpleNamespace(memory_percent=12.34, cpu_percent=3.0))
+    client.host.info = AsyncMock(return_value=_host_info(disk_life_time=None))
+    client.homeassistant.stats = AsyncMock(return_value=_usage(HomeAssistantStats, 12.34, 3.0))
     client.addons.list = AsyncMock(return_value=[
-        SimpleNamespace(name="Frigate", slug="frigate", state="started"),
-        SimpleNamespace(name="Stopped", slug="stopped", state="stopped"),
-        SimpleNamespace(name="Mosquitto", slug="mqtt", state="started")])
-    stats = {"frigate": SimpleNamespace(memory_percent=40.0, cpu_percent=55.5),
-             "mqtt": SimpleNamespace(memory_percent=1.0, cpu_percent=0.1)}
+        _app("Frigate", "frigate", "started"), _app("Stopped", "stopped", "stopped"), _app("Mosquitto", "mqtt", "started")])
+    stats = {"frigate": _usage(AddonsStats, 40.0, 55.5), "mqtt": _usage(AddonsStats, 1.0, 0.1)}
     client.addons.addon_stats = AsyncMock(side_effect=lambda slug: stats[slug])
     found, _ = await _run(hass, {"memory_use_percent": _hours((30, 92.0))}, supervisor=client)
     assert found["memory_low"].evidence["heaviest_apps"] == [
@@ -237,7 +257,7 @@ async def test_open_files_rising_through_the_week(hass):
 
 async def test_the_machine_s_boot_time_comes_from_the_supervisor_else_system_monitor(hass):
     client = MagicMock()
-    client.host.info = AsyncMock(return_value=SimpleNamespace(boot_timestamp=1_795_000_000_000_000))
+    client.host.info = AsyncMock(return_value=_host_info(boot_timestamp=1_795_000_000_000_000))
     with patch.object(host, "supervisor_client", return_value=client):
         assert (await host.host_boot(_ctx(hass))).timestamp() == 1_795_000_000
     entity_id = _sensor(hass, "last_boot")

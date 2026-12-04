@@ -11,10 +11,10 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from aioesphomeapi import UserService
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.service import async_set_service_schema
@@ -1146,7 +1146,7 @@ async def _gate_device(hass, entries, mode: str = "off") -> tuple[PhoenixData, l
     ran = _record(hass, ("esphome", "gate_open"))
     data, pending = await _data(hass, mode)
     esphome_entry(hass, entries, entity_ids=(_SENSOR, _RELAY, _PULSE), runtime=esphome_runtime(
-        esphome_device_info(name="gate"), services={1: SimpleNamespace(name="open", args=[])},
+        esphome_device_info(name="gate"), services={1: UserService(name="open", key=1, args=[])},
     ))
     for entity_id in (_SENSOR, _RELAY, _PULSE):
         hass.states.async_set(entity_id, "off")

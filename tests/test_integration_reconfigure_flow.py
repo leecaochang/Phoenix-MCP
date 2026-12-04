@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from types import SimpleNamespace
 
 import pytest
 import voluptuous as vol
@@ -11,35 +9,41 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant import data_entry_flow
 from homeassistant.data_entry_flow import FlowResultType, section
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.phoenix_mcp.tools import integration_reconfigure as subject
 
 
-class _Entry:
-    def __init__(self) -> None:
-        self.entry_id = "entry-1"
-        self.domain = "demo"
-        self.modified_at = datetime(2026, 8, 17, tzinfo=timezone.utc)
-        self.state = ConfigEntryState.LOADED
-        self._listeners = []
+@pytest.fixture
+def entry(hass):
+    """A real config entry, loaded, as Home Assistant holds it during a reconfigure."""
+    entry = MockConfigEntry(domain="demo", entry_id="entry-1", state=ConfigEntryState.LOADED)
+    entry.add_to_hass(hass)
+    yield entry
+    # Leave nothing for teardown to unload: the demo integration never set up.
+    entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
-    def async_on_state_change(self, callback):
-        self._listeners.append(callback)
 
-        def remove():
-            self._listeners.remove(callback)
+@pytest.fixture
+def drive(hass, monkeypatch):
+    """Script the flow Home Assistant runs for the entry; the entry and registry stay real."""
 
-        return remove
+    def start(results, *, configure_hook=None):
+        manager = _FlowManager(results, configure_hook=configure_hook)
+        monkeypatch.setattr(hass.config_entries, "flow", manager)
+        return hass, manager
 
-    def transition(self, state: ConfigEntryState) -> None:
-        self.state = state
-        for callback in list(self._listeners):
-            callback()
+    return start
+
+
+def _commit(hass, entry) -> None:
+    """Accept a change the way Home Assistant does, which moves the entry's modified_at."""
+    revision = entry.data.get("revision", 0) + 1
+    hass.config_entries.async_update_entry(entry, data={**entry.data, "revision": revision})
 
 
 class _FlowManager:
-    def __init__(self, entry: _Entry, results, *, configure_hook=None) -> None:
-        self.entry = entry
+    def __init__(self, results, *, configure_hook=None) -> None:
         self.results = list(results)
         self.configure_hook = configure_hook
         self.inputs = []
@@ -65,20 +69,6 @@ class _FlowManager:
 
     def async_abort(self, flow_id):
         self.aborted.append(flow_id)
-
-
-class _ConfigEntries:
-    def __init__(self, entry: _Entry, manager: _FlowManager) -> None:
-        self.entry = entry
-        self.flow = manager
-
-    def async_get_entry(self, entry_id):
-        return self.entry if entry_id == self.entry.entry_id else None
-
-
-def _hass(entry, results, *, configure_hook=None):
-    manager = _FlowManager(entry, results, configure_hook=configure_hook)
-    return SimpleNamespace(config_entries=_ConfigEntries(entry, manager)), manager
 
 
 def _form(schema, *, errors=None, step_id="user"):
@@ -127,18 +117,15 @@ def test_a_conditional_required_field_is_left_for_ha_to_judge():
 
 
 @pytest.mark.asyncio
-async def test_forms_reuse_repeated_fields_and_leave_static_defaults_to_ha():
-    entry = _Entry()
+async def test_forms_reuse_repeated_fields_and_leave_static_defaults_to_ha(hass, entry, drive):
 
     def commit(call, _payload):
         if call == 2:
-            entry.modified_at += timedelta(seconds=1)
-            entry.transition(ConfigEntryState.UNLOAD_IN_PROGRESS)
-            entry.transition(ConfigEntryState.LOADED)
+            _commit(hass, entry)
+            entry.mock_state(hass, ConfigEntryState.UNLOAD_IN_PROGRESS)
+            entry.mock_state(hass, ConfigEntryState.LOADED)
 
-    hass, manager = _hass(
-        entry,
-        [
+    hass, manager = drive([
             _form({
                 vol.Required("host"): str,
                 vol.Required("port", default=8123): int,
@@ -162,17 +149,16 @@ async def test_forms_reuse_repeated_fields_and_leave_static_defaults_to_ha():
 
 
 @pytest.mark.asyncio
-async def test_optional_null_is_omitted_only_without_a_schema_default():
-    entry = _Entry()
+async def test_optional_null_is_omitted_only_without_a_schema_default(hass, entry, drive):
     form = _form({
         vol.Optional("clearable"): str,
         vol.Optional("defaulted", default="keep"): str,
     })
     def commit(_call, _payload):
-        entry.modified_at += timedelta(seconds=1)
-        entry.transition(ConfigEntryState.LOADED)
+        _commit(hass, entry)
+        entry.mock_state(hass, ConfigEntryState.LOADED)
 
-    hass, manager = _hass(entry, [form, _success()], configure_hook=commit)
+    hass, manager = drive([form, _success()], configure_hook=commit)
     result = await subject.async_run_reconfigure_flow(
         hass, entry, {"clearable": None, "defaulted": None}, []
     )
@@ -184,12 +170,11 @@ async def test_optional_null_is_omitted_only_without_a_schema_default():
 
 
 @pytest.mark.asyncio
-async def test_expandable_sections_use_flat_fields_and_hide_nested_fallbacks():
-    entry = _Entry()
+async def test_expandable_sections_use_flat_fields_and_hide_nested_fallbacks(hass, entry, drive):
 
     def commit(_call, _payload):
-        entry.modified_at += timedelta(seconds=1)
-        entry.transition(ConfigEntryState.LOADED)
+        _commit(hass, entry)
+        entry.mock_state(hass, ConfigEntryState.LOADED)
 
     form = _form({
         vol.Required(
@@ -208,7 +193,7 @@ async def test_expandable_sections_use_flat_fields_and_hide_nested_fallbacks():
             {"collapsed": True},
         ),
     })
-    hass, manager = _hass(entry, [form, _success()], configure_hook=commit)
+    hass, manager = drive([form, _success()], configure_hook=commit)
     result = await subject.async_run_reconfigure_flow(hass, entry, {}, [])
 
     assert result.status == subject.STATUS_VERIFIED
@@ -232,18 +217,15 @@ async def test_expandable_sections_use_flat_fields_and_hide_nested_fallbacks():
 
 
 @pytest.mark.asyncio
-async def test_menu_choices_are_consumed_in_order():
-    entry = _Entry()
+async def test_menu_choices_are_consumed_in_order(hass, entry, drive):
 
     def commit(call, _payload):
         if call == 3:
-            entry.modified_at += timedelta(seconds=1)
-            entry.transition(ConfigEntryState.LOADED)
+            _commit(hass, entry)
+            entry.mock_state(hass, ConfigEntryState.LOADED)
 
     menu = {"type": FlowResultType.MENU, "menu_options": ["local", "cloud"]}
-    hass, manager = _hass(
-        entry,
-        [menu, menu, _form({}), _success()],
+    hass, manager = drive([menu, menu, _form({}), _success()],
         configure_hook=commit,
     )
     result = await subject.async_run_reconfigure_flow(
@@ -258,8 +240,7 @@ async def test_menu_choices_are_consumed_in_order():
 
 
 @pytest.mark.asyncio
-async def test_validation_errors_return_redacted_schema_and_abort():
-    entry = _Entry()
+async def test_validation_errors_return_redacted_schema_and_abort(hass, entry, drive):
     first = _form(
         {
             vol.Required(
@@ -271,7 +252,7 @@ async def test_validation_errors_return_redacted_schema_and_abort():
     rejected = _form(
         {vol.Required("password"): str}, errors={"password": "invalid_auth"}
     )
-    hass, manager = _hass(entry, [first, rejected])
+    hass, manager = drive([first, rejected])
     result = await subject.async_run_reconfigure_flow(
         hass, entry, {"password": "new-secret"}, []
     )
@@ -291,9 +272,8 @@ async def test_validation_errors_return_redacted_schema_and_abort():
     [FlowResultType.EXTERNAL_STEP, FlowResultType.EXTERNAL_STEP_DONE,
      FlowResultType.SHOW_PROGRESS, FlowResultType.SHOW_PROGRESS_DONE],
 )
-async def test_unsupported_steps_are_exact_and_cleaned_up(unsupported):
-    entry = _Entry()
-    hass, manager = _hass(entry, [{"type": unsupported}])
+async def test_unsupported_steps_are_exact_and_cleaned_up(hass, entry, drive, unsupported):
+    hass, manager = drive([{"type": unsupported}])
     result = await subject.async_run_reconfigure_flow(hass, entry, {}, [])
     assert result.status == subject.STATUS_ABORTED
     assert "Browser/OAuth" in result.reason
@@ -302,16 +282,15 @@ async def test_unsupported_steps_are_exact_and_cleaned_up(unsupported):
 
 
 @pytest.mark.asyncio
-async def test_missing_and_invalid_menu_choices_abort_without_apply():
-    entry = _Entry()
+async def test_missing_and_invalid_menu_choices_abort_without_apply(hass, entry, drive):
     menu = {"type": FlowResultType.MENU, "menu_options": ["local", "cloud"]}
-    hass, manager = _hass(entry, [menu])
+    hass, manager = drive([menu])
     missing = await subject.async_run_reconfigure_flow(hass, entry, {}, [])
     assert missing.status == subject.STATUS_ABORTED
     assert missing.details["menu_choice_index"] == 0
     assert manager.aborted == ["flow-1"]
 
-    hass, manager = _hass(entry, [menu])
+    hass, manager = drive([menu])
     invalid = await subject.async_run_reconfigure_flow(hass, entry, {}, ["other"])
     assert invalid.status == subject.STATUS_ABORTED
     assert invalid.details["menu_options"] == ["local", "cloud"]
@@ -319,15 +298,13 @@ async def test_missing_and_invalid_menu_choices_abort_without_apply():
 
 
 @pytest.mark.asyncio
-async def test_success_with_unused_values_is_applied_but_incomplete(monkeypatch):
+async def test_success_with_unused_values_is_applied_but_incomplete(hass, entry, drive, monkeypatch):
     monkeypatch.setattr(subject, "RELOAD_VERIFY_TIMEOUT", 0.001)
-    entry = _Entry()
 
     def commit(_call, _payload):
-        entry.modified_at += timedelta(seconds=1)
+        _commit(hass, entry)
 
-    hass, _manager = _hass(
-        entry, [_form({vol.Required("host"): str}), _success()], configure_hook=commit
+    hass, _manager = drive([_form({vol.Required("host"): str}), _success()], configure_hook=commit
     )
     result = await subject.async_run_reconfigure_flow(
         hass, entry, {"host": "ha.local", "unused": 1}, ["unused-menu"]
@@ -339,26 +316,23 @@ async def test_success_with_unused_values_is_applied_but_incomplete(monkeypatch)
 
 
 @pytest.mark.asyncio
-async def test_success_without_attributable_reload_is_unverified(monkeypatch):
+async def test_success_without_attributable_reload_is_unverified(hass, entry, drive, monkeypatch):
     monkeypatch.setattr(subject, "RELOAD_VERIFY_TIMEOUT", 0.001)
-    entry = _Entry()
-    hass, _manager = _hass(entry, [_form({}), _success()])
+    hass, _manager = drive([_form({}), _success()])
     result = await subject.async_run_reconfigure_flow(hass, entry, {}, [])
     assert result.status == subject.STATUS_UNVERIFIED
     assert result.applied is True
 
 
 @pytest.mark.asyncio
-async def test_foreign_precommit_transition_is_not_attributed(monkeypatch):
+async def test_foreign_precommit_transition_is_not_attributed(hass, entry, drive, monkeypatch):
     monkeypatch.setattr(subject, "RELOAD_VERIFY_TIMEOUT", 0.001)
-    entry = _Entry()
 
     def foreign_then_commit(_call, _payload):
-        entry.transition(ConfigEntryState.LOADED)  # still on the old boundary
-        entry.modified_at += timedelta(seconds=1)
+        entry.mock_state(hass, ConfigEntryState.LOADED)  # still on the old boundary
+        _commit(hass, entry)
 
-    hass, _manager = _hass(
-        entry, [_form({}), _success()], configure_hook=foreign_then_commit
+    hass, _manager = drive([_form({}), _success()], configure_hook=foreign_then_commit
     )
     result = await subject.async_run_reconfigure_flow(hass, entry, {}, [])
     assert result.status == subject.STATUS_UNVERIFIED
@@ -366,15 +340,13 @@ async def test_foreign_precommit_transition_is_not_attributed(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_setup_failure_is_an_applied_but_unverified_result():
-    entry = _Entry()
+async def test_setup_failure_is_an_applied_but_unverified_result(hass, entry, drive):
 
     def fail_setup(_call, _payload):
-        entry.modified_at += timedelta(seconds=1)
-        entry.transition(ConfigEntryState.SETUP_ERROR)
+        _commit(hass, entry)
+        entry.mock_state(hass, ConfigEntryState.SETUP_ERROR)
 
-    hass, _manager = _hass(
-        entry, [_form({}), _success()], configure_hook=fail_setup
+    hass, _manager = drive([_form({}), _success()], configure_hook=fail_setup
     )
     result = await subject.async_run_reconfigure_flow(hass, entry, {}, [])
     assert result.status == subject.STATUS_UNVERIFIED
@@ -383,18 +355,15 @@ async def test_setup_failure_is_an_applied_but_unverified_result():
 
 
 @pytest.mark.asyncio
-async def test_abort_and_apply_failures_remain_non_applied():
-    entry = _Entry()
-    hass, manager = _hass(
-        entry,
-        [_form({}), {"type": FlowResultType.ABORT, "reason": "already_configured"}],
+async def test_abort_and_apply_failures_remain_non_applied(hass, entry, drive):
+    hass, manager = drive([_form({}), {"type": FlowResultType.ABORT, "reason": "already_configured"}],
     )
     aborted = await subject.async_run_reconfigure_flow(hass, entry, {}, [])
     assert aborted.status == subject.STATUS_ABORTED
     assert aborted.applied is False
     assert manager.aborted == ["flow-1"]
 
-    hass, manager = _hass(entry, [_form({}), RuntimeError("boom")])
+    hass, manager = drive([_form({}), RuntimeError("boom")])
     failed = await subject.async_run_reconfigure_flow(hass, entry, {}, [])
     assert failed.status == subject.STATUS_APPLY_FAILED
     assert failed.applied is False
@@ -402,14 +371,12 @@ async def test_abort_and_apply_failures_remain_non_applied():
 
 
 @pytest.mark.asyncio
-async def test_exception_after_modified_at_is_applied_and_never_safe_to_retry():
-    entry = _Entry()
+async def test_exception_after_modified_at_is_applied_and_never_safe_to_retry(hass, entry, drive):
 
     def mutate(_call, _payload):
-        entry.modified_at += timedelta(seconds=1)
+        _commit(hass, entry)
 
-    hass, _manager = _hass(
-        entry, [_form({}), RuntimeError("ambiguous")], configure_hook=mutate
+    hass, _manager = drive([_form({}), RuntimeError("ambiguous")], configure_hook=mutate
     )
     result = await subject.async_run_reconfigure_flow(hass, entry, {}, [])
     assert result.status == subject.STATUS_UNVERIFIED
@@ -417,11 +384,10 @@ async def test_exception_after_modified_at_is_applied_and_never_safe_to_retry():
 
 
 @pytest.mark.asyncio
-async def test_step_budget_aborts_the_correct_manager(monkeypatch):
+async def test_step_budget_aborts_the_correct_manager(hass, entry, drive, monkeypatch):
     monkeypatch.setattr(subject, "FLOW_STEP_BUDGET", 3)
-    entry = _Entry()
     forms = [_form({}, step_id=str(index)) for index in range(4)]
-    hass, manager = _hass(entry, forms)
+    hass, manager = drive(forms)
     result = await subject.async_run_reconfigure_flow(hass, entry, {}, [])
     assert result.status == subject.STATUS_ABORTED
     assert result.details["step_budget"] == 3

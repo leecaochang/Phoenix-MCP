@@ -497,8 +497,8 @@ async def test_a_device_with_no_entity_warns_in_advisory_and_refuses_where_polic
     assert ("could not check" in json.dumps(result[0])) is (mode == "advisory" and outcome == "allowed")
 
 
-def _adopted_entity(hass, esphome_entries):
-    entry = _esphome_entry(hass, esphome_entries, runtime=_runtime())
+def _adopted_entity(hass, esphome_entries, data=None):
+    entry = _esphome_entry(hass, esphome_entries, runtime=_runtime(), data=data)
     return er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)[0].entity_id
 
 
@@ -757,9 +757,7 @@ async def test_a_file_the_builder_reports_with_no_adopted_device_is_a_true_orpha
 async def _install_with_row(hass, esphome_dir, esphome_entries, source, mode="enforced", protect=True, host=None):
     """Install new.yaml, which the Builder reports under a name no adopted device has."""
     (esphome_dir / "new.yaml").write_text(source)
-    entity_id = _adopted_entity(hass, esphome_entries)
-    if host is not None:
-        esphome_entries[-1].data = {"host": host}
+    entity_id = _adopted_entity(hass, esphome_entries, data={"host": host} if host is not None else None)
     data = await _data(hass, mode)
     if protect:
         data.mesa.store.set(entity_id, _profile(entity_id, "prohibited"))

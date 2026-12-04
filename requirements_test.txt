@@ -30,8 +30,12 @@ gazetteer-matcher==1.1.0
 hassil==3.13.1
 home-assistant-intents==2026.12.1
 
-# Draft 2020-12 validation for legacy Assist and independent modern-engine checks.
+# Draft 2020-12 checks of the tool schemas Phoenix advertises.
 jsonschema==4.26.0
+
+# ESPHome device info and user services in the ESPHome tool tests, built from the library's
+# own classes; matches the pinned HA esphome manifest.
+aioesphomeapi==46.30.0
 
 # Native camera service-schema checks; matches the pinned HA camera manifest.
 PyTurboJPEG==1.8.3
