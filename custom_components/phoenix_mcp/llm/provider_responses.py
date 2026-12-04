@@ -12,8 +12,8 @@ from aiohttp import ClientError, ClientSession, SocketTimeoutError
 from ..conversation_log import record_rejected_tool
 from ..provider_constants import AGENT_CHAT_PROBE_IMAGE_MAX_TOKENS
 from .base import (
-    _CHAT_TIMEOUT, _IMAGE_PROBE_TIMEOUT, _read_json, _error_body, _http_failure, _http_failure_code, _norm, _parse_provider_error,
-    _provider_object, _ProviderResponseError, _rate_limit_headers, _refused_option,
+    _CHAT_TIMEOUT, _IMAGE_PROBE_TIMEOUT, _PROBE_TIMEOUT, _read_json, _error_body, _http_failure, _http_failure_code, _norm, _parse_provider_error,
+    _provider_object, _ProviderResponseError, _rate_limit_headers, _refused_option, _REFUSAL_STATUSES,
     _RETRY_AFTER_HEADER_FIELDS, _RETRYABLE_STATUSES, _silent_stream_error, _sse_lines,
     _raise_stream_error, _transient_stream_error, EV_DONE, EV_ERROR, EV_INVALID_TOOLS,
 )
@@ -23,6 +23,13 @@ from .provider_openai import OpenAICompatProvider
 # OpenAI model families that reason by default and refuse a sampling temperature
 # unless their effort is "none".
 _OPENAI_REASONING_MODEL_RE = re.compile(r"^(?:o\d|gpt-5|gpt-6)", re.I)
+
+# An Azure deployment named for an OpenAI model that takes function tools on Chat Completions only
+# with reasoning effort "none" or not at all (GPT-5.6 and GPT-6 deployments). Azure documents the
+# Responses API as the way to combine them. A deployment given another name keeps Chat Completions.
+# The Responses API takes no fewer than 16 output tokens.
+_RESPONSES_PROBE_MAX_TOKENS = 16
+AZURE_RESPONSES_DEPLOYMENT_RE = re.compile(r"^(?:gpt-5\.[6-9]|gpt-6)", re.I)
 
 
 class _TranslatedStream:
@@ -119,8 +126,32 @@ class OpenAIResponsesProvider(OpenAICompatProvider):
     reasoning returns as encrypted `response_items` on the assistant message, which
     decision_history.without_thinking removes after the turn. The image check asks here too, as a
     model served only by this API refuses Chat Completions; other probes, validation and the model
-    list keep the inherited calls.
+    list keep the inherited calls. An Azure deployment named for GPT-5.6 or GPT-6 uses it for the same reason.
     """
+
+    async def probe_option(self, session: ClientSession, extra: dict) -> int | None:
+        """HTTP status for the smallest Responses request carrying `extra`; None when unreachable.
+
+        Asked here because the levels a model takes differ by API: Chat Completions refuses `max`
+        on GPT-6.1 Terra, which the Responses API serves. A request that runs out of allowance ends
+        incomplete with 200, so no refusal needs reading as an answer.
+        """
+        body: dict[str, Any] = {"model": self.cfg.model, "store": False, "input": "hi",
+                                "max_output_tokens": _RESPONSES_PROBE_MAX_TOKENS}
+        for key, value in extra.items():
+            if key == "reasoning_effort":
+                body["reasoning"] = {"effort": value}
+            else:
+                body[key] = value
+        try:
+            async with session.post(f"{self.cfg.base_url}/responses", headers=self._headers(), json=body,
+                                    timeout=_PROBE_TIMEOUT, allow_redirects=False) as resp:
+                self.probe_error = ""
+                if resp.status in _REFUSAL_STATUSES:
+                    self.probe_error = _parse_provider_error(await _error_body(resp))[0][:200]
+                return resp.status
+        except (ClientError, asyncio.TimeoutError):
+            return None
 
     async def probe_image(self, session: ClientSession, image: str, question: str) -> tuple[int | None, str]:
         """Status and reply text for one question about an attached PNG (see async_probe_vision)."""
@@ -158,8 +189,11 @@ class OpenAIResponsesProvider(OpenAICompatProvider):
             "stream": True,
             "store": False,
             "include": ["reasoning.encrypted_content"],
-            "stream_options": {"include_obfuscation": False},
         }
+        if self.kind != "azure":
+            body["stream_options"] = {"include_obfuscation": False}
+        if body["tools"] and options.get("tool_choice") == "none":
+            body["tool_choice"] = "none"
         effort = options.get("effort")
         show_thinking = bool(options.get("show_thinking"))
         if effort:

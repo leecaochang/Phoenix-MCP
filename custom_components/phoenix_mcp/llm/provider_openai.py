@@ -367,6 +367,9 @@ _OPENCODE_OTHER_ENDPOINT_RE = re.compile(
 _MISTRAL_FAMILY_RE = re.compile(r"^(?:mistral|magistral|ministral|devstral|codestral)-", re.I)
 # OpenAI's newer models refuse a request whose output allowance runs out, where older ones cut the
 # reply short. The options were accepted by then, so a probe reads it as an answer.
+# Kinds whose reasoning models reject max_tokens (Azure documents the same for its deployments).
+_COMPLETION_TOKEN_KINDS = frozenset({"mimo", "chatgpt", "meta", "azure"})
+_KEEP_TOOLS_ON_FINAL_ROUND_KINDS = frozenset({"openrouter", "infron", "azure"})
 _OUTPUT_LIMIT_REFUSAL = re.compile(r"max_tokens or model output limit was reached")
 
 
@@ -427,9 +430,15 @@ class OpenAICompatProvider:
     Cloud is the same shape at a fixed URL with a Bearer API key.
     """
 
+    # The provider's own sentence for the last refused probe, for the capability check's log.
+    probe_error = ""
+
     def __init__(self, cfg: ProviderConfig) -> None:
         self.cfg = cfg
         self.kind = cfg.kind
+        # A closing round keeps the tools and sends tool_choice "none", where the provider or the
+        # models behind it require the tools on every request (OpenRouter documents that).
+        self.keeps_prefix_on_final_round = cfg.kind in _KEEP_TOOLS_ON_FINAL_ROUND_KINDS
         self.definition = PROVIDER_DEFINITIONS[cfg.kind]
         # Filled by list_models: creation time per listed id, for model selection.
         self.model_created: dict[str, float] = {}
@@ -771,8 +780,7 @@ class OpenAICompatProvider:
         """Status and reply text for one question about an attached PNG (see async_probe_vision)."""
         if self._unsupported_model_api:
             return 400, ""
-        token_limit = ("max_completion_tokens" if self.kind in ("mimo", "chatgpt", "meta")
-                       else "max_tokens")
+        token_limit = "max_completion_tokens" if self.kind in _COMPLETION_TOKEN_KINDS else "max_tokens"
         body: dict = {"model": self.cfg.model, token_limit: AGENT_CHAT_PROBE_IMAGE_MAX_TOKENS, "stream": False,
                       "messages": [self.user_message(question, [{"mime_type": "image/png", "data": image}])]}
         if self.definition.reasoning == "deepseek":
@@ -828,8 +836,7 @@ class OpenAICompatProvider:
         if self._unsupported_model_api:
             return 400
         # OpenAI's reasoning models reject max_tokens, and Meta deprecates it.
-        token_limit = ("max_completion_tokens" if self.kind in ("mimo", "chatgpt", "meta")
-                       else "max_tokens")
+        token_limit = "max_completion_tokens" if self.kind in _COMPLETION_TOKEN_KINDS else "max_tokens"
         # DashScope's stream-only models refuse a non-streamed call outright,
         # which would read as a refused control; only the status matters here.
         body = {"model": self.cfg.model, token_limit: 1, "stream": self.kind == "qwen",
@@ -837,8 +844,12 @@ class OpenAICompatProvider:
         try:
             async with session.post(self._chat_url(), headers=self._headers(), json=body,
                                     timeout=_PROBE_TIMEOUT, allow_redirects=False) as resp:
-                if resp.status in _REFUSAL_STATUSES and _OUTPUT_LIMIT_REFUSAL.search(await _error_body(resp)):
-                    return 200
+                self.probe_error = ""
+                if resp.status in _REFUSAL_STATUSES:
+                    detail = await _error_body(resp)
+                    if _OUTPUT_LIMIT_REFUSAL.search(detail):
+                        return 200
+                    self.probe_error = _parse_provider_error(detail)[0][:200]
                 return resp.status
         except (ClientError, asyncio.TimeoutError):
             return None
@@ -913,6 +924,8 @@ class OpenAICompatProvider:
             # An empty array is not a valid tools value on every compatible API; a round with none
             # (a headless closing round) leaves the field out.
             body["tools"] = tools
+            if options.get("tool_choice") == "none":
+                body["tool_choice"] = "none"
         if self.definition.include_usage:
             body["stream_options"] = {"include_usage": True}
         thinking = options.get("thinking")

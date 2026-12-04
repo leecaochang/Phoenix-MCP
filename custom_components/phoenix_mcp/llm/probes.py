@@ -35,7 +35,7 @@ def _effort_probe_body(kind: str, level: str) -> dict | None:
     if kind == "claude":
         return {"output_config": {"effort": level}}
     if kind == "minimax":
-        # Only MiniMax-M3.1-Flash reads the effort; it documents a 400 for an
+        # Only MiniMax-M3.1-Flash and M4 read the effort; it documents a 400 for an
         # unknown level, so the two-stage probe is meaningful there.
         return {"thinking": {"type": "adaptive"}, "output_config": {"effort": level}}
     if kind in ("deepseek", "zai"):
@@ -147,6 +147,28 @@ def _distinct_levels(cfg: Any, levels: list[str]) -> list[str]:
     return levels
 
 
+async def _probe_effort_level(
+    provider: Any, session: ClientSession, cfg: ProviderConfig, level: str, body: dict,
+) -> tuple[bool | None, int]:
+    """Whether the model takes this level, None when no answer settles it, and the calls made.
+
+    A refusal is the answer "no", and OpenAI's must name the effort, as its one-token requests can
+    also be refused for the allowance. Anything else (rate limit, outage, timeout) is asked once more.
+    """
+    calls = 0
+    for _attempt in range(2):
+        status = await provider.probe_option(session, body)
+        calls += 1
+        detail = str(getattr(provider, "probe_error", "") or "")
+        _LOGGER.debug("Effort check for %s %s at %s answered %s %s", cfg.kind, cfg.model, level, status, detail)
+        if status == 200:
+            return True, calls
+        if status in _REFUSAL_STATUSES:
+            named = re.search(rf"effort|reasoning|[\"'`]{level}[\"'`]", detail, re.I)
+            return (False if cfg.kind != "chatgpt" or named else None), calls
+    return None, calls
+
+
 async def async_probe_capabilities(
     session: ClientSession, cfg: ProviderConfig, declared: dict | None = None,
 ) -> tuple[dict, int, bool]:
@@ -186,20 +208,24 @@ async def async_probe_capabilities(
         # which are indistinguishable and equally useless.
         if status in _REFUSAL_STATUSES:
             levels = []
+            complete = True
             for level in AGENT_CHAT_EFFORT_LEVEL_ORDER:
-                if calls >= AGENT_CHAT_PROBE_MAX_CALLS:
-                    break
                 body = _effort_probe_body(cfg.kind, level)
                 if body is None:
                     continue
-                level_status = await provider.probe_option(session, body)
-                if level_status == 200:
+                if calls >= AGENT_CHAT_PROBE_MAX_CALLS:
+                    complete = False
+                    break
+                accepted, used = await _probe_effort_level(provider, session, cfg, level, body)
+                calls += used
+                if accepted:
                     levels.append(level)
-                calls += 1
-            # An empty result means every level was refused, which cannot be
-            # true of a working model and means something else answered the
-            # calls. Recording it would strip the control entirely.
-            if levels:
+                elif accepted is None:
+                    complete = False
+            # An empty result means every level was refused, which cannot be true of a working
+            # model and means something else answered the calls. A level nothing settled leaves
+            # the list unknown, and recording the rest would delete a documented control.
+            if levels and complete:
                 caps["effort_levels"] = _distinct_levels(cfg, levels)
 
     if calls < AGENT_CHAT_PROBE_MAX_CALLS:

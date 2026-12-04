@@ -640,8 +640,8 @@ def test_catalogue_filters_keep_ember_and_drop_domain_fine_tunes():
     assert _filter_nvidia_models(["writer/palmyra-creative-122b", "writer/palmyra-med-70b-32k",
                                   "writer/palmyra-fin-70b-32k", "meta/codellama-70b",
                                   "nvidia/nemotron-3-super-120b-a12b"]) == ["nvidia/nemotron-3-super-120b-a12b"]
-    # MiniMax's Anthropic-compatible API lists only these two; the fallback no longer keeps retired M2 ids alive.
-    assert provider_constants.AGENT_CHAT_MINIMAX_MODELS == ("MiniMax-M3.1-Flash", "MiniMax-M3")
+    # MiniMax's Anthropic-compatible API lists only these; the fallback no longer keeps retired M2 ids alive.
+    assert provider_constants.AGENT_CHAT_MINIMAX_MODELS == ("MiniMax-M4", "MiniMax-M3.1-Flash", "MiniMax-M3")
 
 
 def test_nvidia_cap_leaves_its_reasoning_models_their_default_output():

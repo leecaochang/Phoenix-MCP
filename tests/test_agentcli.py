@@ -4947,6 +4947,52 @@ class TestCapabilityProbe:
         assert "output_config" in prov.sent[1]
 
     @pytest.mark.asyncio
+    async def test_a_level_nothing_settled_leaves_the_list_unknown(self, hass):
+        """A rate limit on one level must not delete the documented control for the rest."""
+        def answer(extra):
+            level = _effort_of(extra)
+            if level == "phoenix-probe-invalid":
+                return 400
+            return 429 if level == "max" else 200
+        caps, calls, prov, _a = await self._probe(hass, "deepseek", answer)
+        assert "effort_levels" not in caps
+        assert sum(1 for sent in prov.sent if _effort_of(sent) == "max") == 2  # asked once more
+        from custom_components.phoenix_mcp.provider_constants import AGENT_CHAT_PROBE_MAX_CALLS
+        assert calls <= AGENT_CHAT_PROBE_MAX_CALLS
+
+    @pytest.mark.asyncio
+    async def test_a_level_that_answers_on_the_second_ask_counts(self, hass):
+        seen: list = []
+
+        def answer(extra):
+            level = _effort_of(extra)
+            if level == "phoenix-probe-invalid":
+                return 400
+            seen.append(level)
+            return 503 if level == "max" and seen.count("max") == 1 else 200
+        caps, _c, _p, _a = await self._probe(hass, "deepseek", answer)
+        assert "max" in caps["effort_levels"]
+
+    @pytest.mark.asyncio
+    async def test_an_openai_refusal_must_name_the_effort_to_remove_a_level(self, hass):
+        from custom_components.phoenix_mcp.provider_constants import AGENT_CHAT_PROBE_SENTINEL
+
+        def answer(extra):
+            level = _effort_of(extra)
+            return 400 if level in (AGENT_CHAT_PROBE_SENTINEL, "max") else 200
+
+        # A 400 that says nothing about the effort proves nothing about it.
+        caps, _c, prov, _a = await self._probe(hass, "chatgpt", answer)
+        assert "effort_levels" not in caps
+
+        prov.probe_error = "Unsupported value: 'max' is not supported with this model."
+        from unittest.mock import MagicMock
+        cfg = llm_accounts.ProviderConfig(kind="chatgpt", model="m", base_url="https://x", api_key="k")
+        with patch_readers("custom_components.phoenix_mcp.llm.factory.build_provider", return_value=prov):
+            caps, _calls, _answered = await llm_probes.async_probe_capabilities(MagicMock(), cfg)
+        assert "max" not in caps["effort_levels"] and "xhigh" in caps["effort_levels"]
+
+    @pytest.mark.asyncio
     async def test_the_run_is_bounded(self, hass):
         from custom_components.phoenix_mcp.provider_constants import AGENT_CHAT_PROBE_MAX_CALLS
         _caps, calls, _p, _a = await self._probe(
@@ -7224,8 +7270,9 @@ async def test_deepseek_honours_a_level_sent_without_the_switch(options, thinkin
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("model", "sent_effort"), [("MiniMax-M3.1-Flash", "low"), ("MiniMax-M3", None)])
-async def test_minimax_effort_only_on_m31_flash(model, sent_effort):
+@pytest.mark.parametrize(("model", "sent_effort"),
+                         [("MiniMax-M3.1-Flash", "low"), ("MiniMax-M4", "low"), ("MiniMax-M3", None)])
+async def test_minimax_effort_only_on_m31_flash_and_m4(model, sent_effort):
     done = _claude_sse({"type": "message_start", "message": {"usage": {"input_tokens": 1}}},
                        {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 1}},
                        {"type": "message_stop"})
@@ -7668,3 +7715,84 @@ async def test_a_command_the_local_route_runs_names_no_acting_model(hass, routed
     assert ("model" in seen) is (not routed_locally)
     if not routed_locally:
         assert seen["model"] == ("claude", "conversation-model")
+
+
+# --- Azure GPT-6 tool turns, probe token field, and closing rounds that keep their tools ---
+
+
+def test_azure_gpt_deployments_use_the_responses_adapter():
+    """Azure refuses function tools on Chat Completions for GPT-5.6 and GPT-6 deployments."""
+    for model in ("gpt-6.2-sol", "gpt-6-luna", "GPT-5.6-terra"):
+        provider = llm_factory.build_provider(ProviderConfig(
+            kind="azure", model=model, base_url="https://r.openai.azure.com/openai/v1", api_key="k"))
+        assert isinstance(provider, llm_provider_responses.OpenAIResponsesProvider), model
+    for model in ("kimi-k3", "deepseek-v4", "gpt-5.5", "my-deployment"):
+        provider = llm_factory.build_provider(ProviderConfig(
+            kind="azure", model=model, base_url="https://r.openai.azure.com/openai/v1", api_key="k"))
+        assert type(provider) is OpenAICompatProvider, model
+
+
+@pytest.mark.asyncio
+async def test_azure_responses_request_uses_its_own_key_header_and_no_obfuscation_option():
+    done = _responses_sse({"type": "response.completed", "response": {"status": "completed", "usage": None}})
+    session = _SeqSession(_FakeResp(200, done))
+    provider = llm_provider_responses.OpenAIResponsesProvider(ProviderConfig(
+        kind="azure", model="gpt-6.2-sol", base_url="https://r.openai.azure.com/openai/v1", api_key="k"))
+    assert provider._headers()["api-key"] == "k" and "Authorization" not in provider._headers()
+    await _collect(provider.stream_turn(session, system_prompt="s", messages=[], tools=_OPENAI_TOOLS, options={}))
+    assert "stream_options" not in session.bodies[0] and session.bodies[0]["store"] is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["azure", "chatgpt"])
+async def test_one_token_probes_use_the_completion_token_field(kind):
+    session = _SeqSession(_FakeResp(200, json_data={}))
+    provider = OpenAICompatProvider(ProviderConfig(kind=kind, model="gpt-6.2-sol", base_url="https://x/openai/v1", api_key="k"))
+    assert await provider.probe_option(session, {}) == 200
+    assert session.bodies[0].get("max_completion_tokens") == 1 and "max_tokens" not in session.bodies[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["openrouter", "infron", "azure"])
+async def test_a_closing_round_keeps_its_tools_and_forbids_calling_them(kind):
+    """OpenRouter wants tools on every request, so the round keeps them and sends tool_choice none."""
+    provider = OpenAICompatProvider(ProviderConfig(kind=kind, model="a/b", base_url="https://x/v1", api_key="k"))
+    assert provider.keeps_prefix_on_final_round is True
+    done = _sse('data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}', "data: [DONE]")
+    session = _SeqSession(_FakeResp(200, done), _FakeResp(200, done))
+    await _collect(provider.stream_turn(session, system_prompt="s", messages=[], tools=_OPENAI_TOOLS,
+                                        options={"tool_choice": "none"}))
+    await _collect(provider.stream_turn(session, system_prompt="s", messages=[], tools=_OPENAI_TOOLS, options={}))
+    assert session.bodies[0]["tool_choice"] == "none" and session.bodies[0]["tools"]
+    assert "tool_choice" not in session.bodies[1]
+
+
+def test_other_openai_compatible_kinds_keep_their_own_closing_round():
+    for kind in ("grok", "deepseek", "chatgpt"):
+        provider = OpenAICompatProvider(ProviderConfig(kind=kind, model="m", base_url="https://x", api_key="k"))
+        assert provider.keeps_prefix_on_final_round is False
+
+
+@pytest.mark.asyncio
+async def test_responses_closing_round_sends_tool_choice_none():
+    done = _responses_sse({"type": "response.completed", "response": {"status": "completed", "usage": None}})
+    session = _SeqSession(_FakeResp(200, done))
+    await _collect(_responses_provider().stream_turn(
+        session, system_prompt="s", messages=[], tools=_OPENAI_TOOLS, options={"tool_choice": "none"}))
+    assert session.bodies[0]["tool_choice"] == "none" and session.bodies[0]["tools"]
+
+
+@pytest.mark.asyncio
+async def test_responses_probe_asks_through_the_responses_api():
+    """Chat Completions refuses `max` on GPT-6.1 Terra while Responses serves it, so levels are asked here."""
+    refusal = json.dumps({"error": {"message": "Invalid value: 'reasoning.effort' is not supported."}})
+    session = _SeqSession(_FakeResp(200, json_data={}), _FakeResp(400, body=refusal.encode()),
+                          _FakeResp(200, json_data={}))
+    provider = _responses_provider("gpt-6.1-terra")
+    assert await provider.probe_option(session, {"reasoning_effort": "max"}) == 200
+    assert await provider.probe_option(session, {"reasoning_effort": "phoenix-probe-invalid"}) == 400
+    assert "effort" in provider.probe_error
+    assert await provider.probe_option(session, {"temperature": 0.7}) == 200
+    assert session.bodies[0] == {"model": "gpt-6.1-terra", "store": False, "input": "hi",
+                                 "max_output_tokens": 16, "reasoning": {"effort": "max"}}
+    assert session.bodies[2]["temperature"] == 0.7 and "reasoning" not in session.bodies[2]

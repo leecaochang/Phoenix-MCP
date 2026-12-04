@@ -1205,7 +1205,7 @@ def _apply_claude_options(
     off it takes the model's declared off type (`between_tools` or `disabled`, at effort high or
     below and with no other field), or no thinking object where none was declared. A model declared
     without effort gets none. MiniMax takes `{type: adaptive}`, and `output_config.effort` only on
-    MiniMax-M3.1-Flash.
+    MiniMax-M3.1-Flash and M4.
     """
     body["max_tokens"] = int(options.get("max_tokens") or AGENT_CHAT_DEFAULT_MAX_TOKENS)
     thinking = options.get("thinking", True)
@@ -1230,9 +1230,9 @@ def _apply_claude_options(
                 effort = "high"
             body["output_config"] = {"effort": effort}
     elif (kind == "minimax" and thinking and options.get("effort") in AGENT_CHAT_EFFORT_LEVELS
-          and re.match(r"minimax-m3\.1", str(body.get("model") or ""), re.I)):
-        # Only MiniMax-M3.1-Flash takes an effort (default max); the panel offers
-        # the control for that model alone, and Voice sends none.
+          and re.match(r"minimax-m(?:3\.1|4)", str(body.get("model") or ""), re.I)):
+        # Only MiniMax-M3.1-Flash and M4 take an effort (default max); the panel offers
+        # the control for those models alone, and Voice sends none.
         body["output_config"] = {"effort": options["effort"]}
 
 

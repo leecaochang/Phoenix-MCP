@@ -74,7 +74,7 @@ AGENT_CHAT_MINIMAX_BASE_URL = "https://api.minimax.io/anthropic"
 # case. Automatic mode ranks it like any catalogue, so a new MiniMax model reaches
 # an account through the live listing without touching this tuple.
 AGENT_CHAT_MINIMAX_MODELS = (
-    "MiniMax-M3.1-Flash", "MiniMax-M3",
+    "MiniMax-M4", "MiniMax-M3.1-Flash", "MiniMax-M3",
 )
 # Mistral's hosted API is OpenAI-compatible for chat and publishes live model
 # capabilities. Base includes /v1 so chat/models append cleanly. There is no
@@ -216,10 +216,10 @@ AGENT_CHAT_EFFORT_LEVEL_ORDER = ("none", "minimal", "low", "medium", "high", "xh
 AGENT_CHAT_PROBE_SENTINEL = "phoenix-probe-invalid"
 
 # Hard cap on completion requests one probe run may make. The matrix is bounded by
-# construction (one control request, one validation check, seven levels and
-# temperature), so this is a backstop that keeps a new knob from turning a button
-# into unbounded spend.
-AGENT_CHAT_PROBE_MAX_CALLS = 10
+# construction (one control request, one validation check, seven levels with one
+# retry each, and temperature), so this is a backstop that keeps a new knob from
+# turning a button into unbounded spend.
+AGENT_CHAT_PROBE_MAX_CALLS = 17
 # Infron maps one documented set of efforts onto every vendor and refuses no value, so a refusal
 # proves nothing there: a small reasoning question shows whether the effort does anything.
 AGENT_CHAT_INFRON_EFFORT_LEVELS = ("none", "minimal", "low", "medium", "high", "xhigh")

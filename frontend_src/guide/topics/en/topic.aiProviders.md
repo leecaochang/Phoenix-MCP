@@ -18,6 +18,8 @@ Many providers need only an API key. Others need different or extra details, suc
 - {{label:settings.providerOllamaLocal}}: your Ollama server's address. Home Assistant connects to it, so use an address the Home Assistant host can reach. Plain `http://` traffic isn't encrypted. See [What leaves your home](guide:topic.security#leaves-home).
 - {{label:settings.providerLocalOpenAI}}: the address of your llama.cpp, vLLM, Bionic, or LocalAI server, such as `http://host:8080/v1`. Phoenix adds `/v1` to an address without a path. Add an API key only if your server needs one.
 
+For Microsoft Azure, start the name of a GPT-5.6 or GPT-6 deployment with its model name, for example `gpt-6.2-sol`. Phoenix uses the name to send these models through the Responses API, because Azure restricts their tool calls on Chat Completions.
+
 ## Coding plans {#coding-plans}
 
 Some plans are for coding tools only: Z.ai's Coding Plan, Xiaomi MiMo's Token Plan, and Alibaba Cloud's Coding Plan and Token Plan. Their terms don't allow you to use them in an app such as Home Assistant. If you do, the provider might slow down or block your key.

@@ -18,6 +18,8 @@
 - Ollama（本機）：你的 Ollama 伺服器位址。Home Assistant 會連線它，因此請使用 Home Assistant 主機可以存取的位址。一般 `http://` 流量不加密；請參閱[哪些資料會離開你的家](guide:topic.security#leaves-home)。
 - {{label:settings.providerLocalOpenAI}}：你的 llama.cpp、vLLM、Bionic 或 LocalAI 伺服器位址，例如 `http://host:8080/v1`。位址沒有路徑時，Phoenix 會加上 `/v1`。只有伺服器需要時才填寫 API 金鑰。
 
+對於 Microsoft Azure，GPT-5.6 或 GPT-6 部署的名稱請以模型名稱開頭，例如 `gpt-6.2-sol`。Phoenix 依名稱讓這些模型改走 Responses API，因為 Azure 在 Chat Completions 上限制它們的工具呼叫。
+
 ## 程式設計方案 {#coding-plans}
 
 有些方案只供程式設計工具使用：Z.ai 的 Coding Plan、Xiaomi MiMo 的 Token Plan，以及阿里雲的 Coding Plan 和 Token Plan。它們的條款不允許在 Home Assistant 這類應用程式中使用。如果這樣做，提供者可能會限流或封鎖你的金鑰。

@@ -492,7 +492,7 @@ describe("agentCLI model capabilities (real per-provider levels)", () => {
       expect(modelCaps("chatgpt", model, false).defaultLevel).toBe("medium");
       expect(modelCaps("chatgpt", model, false).temperature).toBe(false);
     }
-    for (const model of ["gpt-6-astra", "gpt-6.1-sol"])
+    for (const model of ["gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-astra", "gpt-6.2-sol"])
       expect(vals(modelCaps("chatgpt", model, false))).toEqual(["low", "medium", "high", "xhigh", "max"]);
     expect(vals(modelCaps("chatgpt", "o3-mini", false))).toEqual(["low", "medium", "high"]);
     expect(modelCaps("chatgpt", "o3-mini", false).temperature).toBe(false);
@@ -614,6 +614,8 @@ describe("agentCLI model capabilities (real per-provider levels)", () => {
     const flash = modelCaps("minimax", "MiniMax-M3.1-Flash", true);
     expect(vals(flash)).toEqual(["low", "medium", "high", "xhigh", "max"]);
     expect(flash.defaultLevel).toBe("max");
+    // M4 always thinks and refuses thinking off, so it gets the same effort control and no Off.
+    expect(vals(modelCaps("minimax", "MiniMax-M4", true))).toEqual(["low", "medium", "high", "xhigh", "max"]);
     const m3 = modelCaps("minimax", "MiniMax-M3", true);
     expect(m3.style).toBe("boolean");
     expect(vals(m3)).toEqual(["off", "on"]);

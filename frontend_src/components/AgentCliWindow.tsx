@@ -406,12 +406,12 @@ function grokAtLeast(m: string, version: number): boolean {
 /** OpenAI's documented reasoning levels and default for one model id, or null.
  *
  *  From OpenAI's per-model pages. "none" turns reasoning off and is
- *  absent where a model cannot stop reasoning (GPT-6 Astra, GPT-6.1 Sol, GPT-5
+ *  absent where a model cannot stop reasoning (GPT-6 Astra of any version, GPT-6.1 Sol and later, GPT-5
  *  and the o-series); GPT-6 has no "minimal". The default is the model's own, so
  *  an untouched control keeps OpenAI's behaviour.
  */
 function openaiReasoning(m: string): { levels: string[]; defaultLevel: string } | null {
-  if (/^gpt-6-astra|^gpt-6\.1-sol/.test(m))
+  if (/^gpt-6(?:\.\d+)?-astra|^gpt-6\.[1-9]\d*-sol/.test(m))
     return { levels: ["low", "medium", "high", "xhigh", "max"], defaultLevel: "medium" };
   if (/^gpt-6|^gpt-5\.[6-9]/.test(m))
     return { levels: ["none", "low", "medium", "high", "xhigh", "max"], defaultLevel: "medium" };
@@ -512,9 +512,10 @@ function shippedCaps(kind: AgentCliProviderKind, model: string, thinkingOn: bool
     }
     case "minimax":
       // MiniMax via its Anthropic-compatible API (no custom temperature). M3.1
-      // Flash takes an effort (default max, no "none"); M3 has an on/off adaptive
-      // toggle; M2 models always reason, so they get no control.
-      if (/^minimax-m3\.1/.test(m))
+      // Flash and M4 take an effort (default max, no "none"; M4 always thinks);
+      // M3 has an on/off adaptive toggle; M2 models always reason, so they get
+      // no control.
+      if (/^minimax-m(?:3\.1|4)/.test(m))
         return { thinking: thinkOpts(["low", "medium", "high", "xhigh", "max"]), style: "effort",
                  defaultLevel: "max", temperature: false };
       if (/^minimax-m2/.test(m)) return { thinking: [], style: "effort", defaultLevel: "high", temperature: false };
