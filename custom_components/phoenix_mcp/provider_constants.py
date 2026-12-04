@@ -370,8 +370,18 @@ AGENT_CHAT_ATTACHMENT_MAX_EDGE_PX = 8000
 # those that also take source pictures, the reply cap (a 4K PNG is over 20 MB once encoded) and
 # the wait for one picture, which some models spend minutes on. A generation is never retried,
 # since each one is billed.
-IMAGE_GENERATION_KINDS = frozenset({"chatgpt", "gemini", "grok", "openrouter"})
-IMAGE_GENERATION_ATTACHMENT_KINDS = frozenset({"chatgpt", "gemini", "grok", "openrouter"})
+IMAGE_GENERATION_KINDS = frozenset({"chatgpt", "gemini", "grok", "openrouter", "meta", "opencode", "minimax", "qwen"})
+IMAGE_GENERATION_ATTACHMENT_KINDS = IMAGE_GENERATION_KINDS
+# Endpoint choices that have the image API: (endpoint ids, the id an account stored without one
+# counts as). A kind absent here has it everywhere. xAI's United States host and OpenAI's other
+# regional hosts serve no Images API, OpenCode's Zen route no longer documents one, and MiniMax
+# documents it on its global host only.
+IMAGE_GENERATION_ENDPOINTS: Mapping[str, tuple[frozenset[str], str]] = MappingProxyType({
+    "chatgpt": (frozenset({"global", "us", "eu"}), "global"),
+    "grok": (frozenset({"global"}), "global"),
+    "opencode": (frozenset({"console"}), "zen"),
+    "minimax": (frozenset({"global"}), "global"),
+})
 IMAGE_GENERATION_MAX_REPLY_BYTES = 48 * 1024 * 1024
 IMAGE_GENERATION_TIMEOUT_SECONDS = 300
 # The chat request carries its history plus base64 attachments, so it gets the

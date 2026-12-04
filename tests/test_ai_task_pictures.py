@@ -804,3 +804,118 @@ def test_setting_the_image_default_needs_a_loaded_entity(hass):
     with pytest.raises(ai_task.AiTaskSetupError) as raised:
         ai_task.set_ai_image_preferred(hass, SimpleNamespace(entry_id="nope"))
     assert raised.value.args[0].key == "aiImageNotConfigured"
+
+
+# --------------------------------------------------------------------------- #
+# Meta, OpenCode Console, MiniMax and Qwen, and the endpoints with no image API
+# --------------------------------------------------------------------------- #
+
+def _acct(kind, base_url, model="img-1", endpoint_id=None):
+    return ProviderConfig(kind=kind, model=model, base_url=base_url, api_key="sk-secret-0123456789",
+                          endpoint_id=endpoint_id)
+
+
+@pytest.mark.asyncio
+async def test_meta_uses_the_openai_shaped_images_api():
+    session = _Session((200, {"data": [{"b64_json": _PNG_B64}]}), (200, {"data": [{"b64_json": _PNG_B64}]}))
+    cfg = _acct("meta", "https://api.meta.ai/v1", "muse-image-1.0")
+    await async_generate_image(session, cfg, "a lake", [])
+    await async_generate_image(session, cfg, "make it dusk", [_SOURCE])
+    assert session.calls[0]["url"] == "https://api.meta.ai/v1/images/generations"
+    assert session.calls[0]["body"] == {"model": "muse-image-1.0", "prompt": "a lake", "n": 1}
+    assert session.calls[1]["url"] == "https://api.meta.ai/v1/images/edits"
+    assert session.calls[1]["body"]["images"] == [{"image_url": f"data:image/jpeg;base64,{_SOURCE['data']}"}]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("model", "url"), [
+    ("gpt-image-2.5-sunburst", "https://opencode.ai/inference/openai/v1/images/generations"),
+    ("grok-imagine-image-2.0", "https://opencode.ai/inference/xai/v1/images/generations"),
+])
+async def test_opencode_console_routes_each_vendors_image_model(model, url):
+    session = _Session((200, {"data": [{"b64_json": _PNG_B64}]}))
+    cfg = _acct("opencode", "https://opencode.ai/inference/openai/v1", model, "console")
+    await async_generate_image(session, cfg, "a fox", [])
+    assert session.calls[0]["url"] == url
+    assert ("response_format" in session.calls[0]["body"]) is model.startswith("grok")
+
+
+@pytest.mark.asyncio
+async def test_opencode_refuses_the_zen_route_and_models_it_cannot_route():
+    session = _Session()
+    zen = _acct("opencode", "https://opencode.ai/zen/v1", "gpt-image-2.5-sunburst", "zen")
+    with pytest.raises(ImageGenerationError, match="can't make pictures"):
+        await async_generate_image(session, zen, "x", [])
+    legacy = _acct("opencode", "https://opencode.ai/inference/openai/v1", "gpt-image-2.5-sunburst", None)
+    with pytest.raises(ImageGenerationError, match="can't make pictures"):
+        await async_generate_image(session, legacy, "x", [])
+    google = _acct("opencode", "https://opencode.ai/inference/openai/v1", "gemini-nano-banana-2.1", "console")
+    with pytest.raises(ImageGenerationError, match="OpenCode model"):
+        await async_generate_image(session, google, "x", [])
+    assert session.calls == []
+
+
+@pytest.mark.asyncio
+async def test_minimax_asks_for_base64_on_its_v1_host_with_a_small_area():
+    session = _Session((200, {"data": [{"b64_json": _PNG_B64}]}))
+    cfg = _acct("minimax", "https://api.minimax.io/anthropic", "MiniMax-H3-Image", "global")
+    await async_generate_image(session, cfg, "a bridge", [_SOURCE])
+    call = session.calls[0]
+    assert call["url"] == "https://api.minimax.io/v1/images/generations"
+    assert call["body"]["response_format"] == "b64_json" and call["body"]["area"] == "1K"
+    assert call["body"]["images"] == [{"image_url": f"data:image/jpeg;base64,{_SOURCE['data']}"}]
+
+
+@pytest.mark.asyncio
+async def test_a_refusal_inside_a_200_reply_is_named():
+    reply = {"data": [{"error": {"code": 1027, "message": "Sensitive content. key sk-secret-0123456789"}}]}
+    cfg = _acct("minimax", "https://api.minimax.io/anthropic", "MiniMax-H3-Image")
+    with pytest.raises(ImageGenerationError, match="refused the picture: Sensitive content") as raised:
+        await async_generate_image(_Session((200, reply)), cfg, "x", [])
+    assert "sk-secret-0123456789" not in str(raised.value)
+
+
+@pytest.mark.asyncio
+async def test_qwen_names_source_pictures_in_image_on_the_generation_path():
+    session = _Session((200, {"data": [{"b64_json": _PNG_B64}]}))
+    cfg = _acct("qwen", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", "qwen-image-3.0")
+    await async_generate_image(session, cfg, "a map", [_SOURCE, _SOURCE])
+    call = session.calls[0]
+    assert call["url"].endswith("/compatible-mode/v1/images/generations")
+    assert call["body"]["response_format"] == "b64_json"
+    assert call["body"]["image"] == [f"data:image/jpeg;base64,{_SOURCE['data']}"] * 2
+
+
+@pytest.mark.parametrize(("kind", "endpoint", "usable"), [
+    ("grok", None, True), ("grok", "global", True), ("grok", "us", False),
+    ("chatgpt", None, True), ("chatgpt", "eu", True), ("chatgpt", "au", False), ("chatgpt", "gb", False),
+    ("opencode", "console", True), ("opencode", "zen", False), ("opencode", None, False),
+    ("minimax", None, True), ("minimax", "china", False),
+    ("meta", None, True), ("qwen", "anything", True), ("claude", None, False),
+])
+def test_an_endpoint_without_an_image_api_is_not_offered(kind, endpoint, usable):
+    from custom_components.phoenix_mcp.llm.image_generation import image_generation_supported
+    assert image_generation_supported(kind, endpoint) is usable
+
+
+@pytest.mark.asyncio
+async def test_image_models_of_the_added_kinds():
+    meta = _Session((200, {"data": [{"id": "muse-spark-1.3"}, {"id": "muse-image-1.0"},
+                                    {"id": "muse-image-1.0-contributor"}]}))
+    assert await async_list_image_models(meta, _acct("meta", "https://api.meta.ai/v1")) == ["muse-image-1.0"]
+
+    console = _Session((200, {"data": [{"id": "glm-5.3", "type": "chat"}, {"id": "gpt-image-2.5-sunburst", "type": "image"},
+                                       {"id": "gemini-nano-banana-2.1", "type": "image"},
+                                       {"id": "grok-imagine-image-2.0", "type": "image"}]}))
+    cfg = _acct("opencode", "https://opencode.ai/inference/openai/v1", "m", "console")
+    assert await async_list_image_models(console, cfg) == ["gpt-image-2.5-sunburst", "grok-imagine-image-2.0"]
+    assert console.calls[0]["url"] == "https://opencode.ai/inference/v1/models"
+    assert await async_list_image_models(_Session(), _acct("opencode", "https://opencode.ai/zen/v1", "m", "zen")) == []
+
+    assert await async_list_image_models(_Session(), _acct("minimax", "https://api.minimax.io/anthropic")) == ["MiniMax-H3-Image"]
+
+    base = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+    listed = _Session((200, {"data": [{"id": "qwen3.8-max"}, {"id": "qwen-image-3.0-pro"}, {"id": "qwen-image-2.1"}]}))
+    assert await async_list_image_models(listed, _acct("qwen", base)) == ["qwen-image-3.0-pro"]
+    unlisted = _Session((200, {"data": [{"id": "qwen3.8-max"}]}))
+    assert await async_list_image_models(unlisted, _acct("qwen", base)) == ["qwen-image-3.0", "qwen-image-3.0-pro"]

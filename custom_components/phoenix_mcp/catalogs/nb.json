@@ -454,7 +454,7 @@
       "healthGroupNoFix": "Disse funnene har ingen felles retting. Spør heller helsesjekkagenten med Følg opp.",
       "healthTranslateFailed": "AI-modellen fullførte ikke oversettelsen. Prøv igjen.",
       "aiImageNotConfigured": "Sett først opp Phoenix MCP Image Generation med en tilgangsnøkkel, en leverandør og en modell, og aktiver den.",
-      "imageProviderRequired": "Velg en OpenAI-, Google Gemini-, xAI Grok- eller OpenRouter-konto."
+      "imageProviderRequired": "Velg en OpenAI-, Google Gemini-, xAI Grok-, Meta-, MiniMax-, Qwen-, OpenCode Console- eller OpenRouter-konto."
     },
     "agentchat": {
       "accessKey": "Tilgangsnøkkel",
@@ -2845,8 +2845,8 @@
       "aiImageAccessKeyAria": "Tilgangsnøkkel for bildegenerering",
       "aiImageAccessKeyHelp": "Bildeoppgaver kjører mens denne nøkkelen er aktiv, og bruker bare kameraene og bildene den kan lese.",
       "aiImageProviderAria": "Leverandørkonto for bildegenerering",
-      "aiImageProviderHelp": "En OpenAI-, Google Gemini-, xAI Grok- eller OpenRouter-konto der bildemodellen lager bildene.",
-      "aiImageAddProviderFirst": "Legg til en OpenAI-, Google Gemini-, xAI Grok- eller OpenRouter-konto først.",
+      "aiImageProviderHelp": "En OpenAI-, Google Gemini-, xAI Grok-, Meta-, MiniMax-, Qwen-, OpenCode Console- eller OpenRouter-konto der bildemodellen lager bildene.",
+      "aiImageAddProviderFirst": "Legg til en OpenAI-, Google Gemini-, xAI Grok-, Meta-, MiniMax-, Qwen-, OpenCode Console- eller OpenRouter-konto først.",
       "aiImageModelAria": "Modell for bildegenerering",
       "aiImageModelHelp": "Modellen som lager bildene, fra kontoens egen liste.",
       "aiImageNoModels": "Denne kontoen viser ingen bildemodeller.",

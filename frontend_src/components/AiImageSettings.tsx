@@ -8,7 +8,23 @@ import { SettingLabel, helpRow } from "../ui/SettingLabel";
 import { useNotify } from "../ui/notify";
 
 /** Account kinds whose image API Phoenix calls; the server refuses any other. */
-export const IMAGE_PROVIDER_KINDS: ReadonlySet<AgentCliProviderKind> = new Set(["chatgpt", "gemini", "grok", "openrouter"]);
+export const IMAGE_PROVIDER_KINDS: ReadonlySet<AgentCliProviderKind> = new Set([
+  "chatgpt", "gemini", "grok", "openrouter", "meta", "opencode", "minimax", "qwen",
+])
+
+/** Endpoint choices that have the image API, by kind; a stored account without one counts as the second value. */
+const IMAGE_ENDPOINTS: Readonly<Record<string, readonly [ReadonlySet<string>, string]>> = {
+  chatgpt: [new Set(["global", "us", "eu"]), "global"],
+  grok: [new Set(["global"]), "global"],
+  opencode: [new Set(["console"]), "zen"],
+  minimax: [new Set(["global"]), "global"],
+}
+
+export function imageProviderUsable(kind: AgentCliProviderKind, endpointId?: string | null): boolean {
+  if (!IMAGE_PROVIDER_KINDS.has(kind)) return false
+  const rule = IMAGE_ENDPOINTS[kind]
+  return !rule || rule[0].has(endpointId || rule[1])
+};
 
 // Image Generation settings. Registers "Phoenix MCP Image Generation" so ai_task.generate_image
 // can use the chosen account's image API. The bound access key's revocation, expiry and picture
@@ -37,7 +53,7 @@ export function AiImageSettings({
   const providerId = settings.ai_image_provider_id ?? "";
   const accessKeyId = settings.ai_image_access_key_id ?? "";
   const model = settings.ai_image_model ?? "";
-  const accounts = instances.filter((i) => IMAGE_PROVIDER_KINDS.has(i.kind));
+  const accounts = instances.filter((i) => imageProviderUsable(i.kind, i.endpoint_id));
   const noProviders = accounts.length === 0;
 
   useEffect(() => {

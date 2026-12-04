@@ -59,7 +59,7 @@ Phoenix 在寫入任何內容之前檢查每個值。第一個問題會拒絕整
 | 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | 某個存取金鑰設定指定的不是有效金鑰。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.stringOrNull` | 其他存取金鑰設定，或某個提供者、決策帳戶或模型設定，不是字串或 `null`。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.configuredProviderRequired` | 某個提供者設定指定的帳戶不存在。`message_params` 包含 `field`。 |
-| 400 | `invalid_request` | `adminError.imageProviderRequired` | `ai_image_provider_id` 指定的帳戶類型不是 `chatgpt`、`gemini`、`grok` 或 `openrouter`。 |
+| 400 | `invalid_request` | `adminError.imageProviderRequired` | `ai_image_provider_id` 指定的帳戶類型不是 `chatgpt`、`gemini`、`grok`、`meta`、`minimax`、`opencode`、`openrouter` 或 `qwen`，或其端點沒有影像 API。 |
 | 400 | `invalid_request` | `adminError.decisionProviderRequired` | 在沒有決策帳戶的情況下開啟了某個決策功能。 |
 | 400 | `invalid_request` | `adminError.toolRoutingUnqualified` | 為沒有合格語言的模型把工具審核模式設為 `advise`。 |
 
@@ -127,7 +127,7 @@ Phoenix 在寫入任何內容之前檢查每個值。第一個問題會拒絕整
 | `ai_task_detail_level` | 同 `agentcli_detail_level` | `balanced` | 參見[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-detail)。 |
 | `ai_image_enabled` | boolean | `false` | 參見[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-enable)。 |
 | `ai_image_access_key_id` | 有效存取金鑰 ID 或 `null` | `null` | 參見[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-access-key)。 |
-| `ai_image_provider_id` | `chatgpt`、`gemini`、`grok` 或 `openrouter` 帳戶 ID，或 `null` | `null` | 參見[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-provider)。 |
+| `ai_image_provider_id` | `chatgpt`、`gemini`、`grok`、`meta`、`minimax`、`opencode`、`openrouter` 或 `qwen` 帳戶 ID，或 `null` | `null` | 參見[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-provider)。 |
 | `ai_image_model` | string 或 `null` | `null` | 參見[{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-model)。 |
 
 ## 沒有面板控制項的設定 {#api-only}

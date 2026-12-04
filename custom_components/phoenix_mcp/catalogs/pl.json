@@ -1440,7 +1440,7 @@
       "healthGroupNoFix": "Te wyniki nie mają wspólnej poprawki. Zamiast tego zapytaj agenta przeglądu stanu za pomocą Zbadaj dokładniej.",
       "healthTranslateFailed": "Model AI nie dokończył tłumaczenia. Spróbuj ponownie.",
       "aiImageNotConfigured": "Najpierw skonfiguruj i włącz Phoenix MCP Image Generation, podając klucz dostępu, dostawcę i model.",
-      "imageProviderRequired": "Wybierz konto OpenAI, Google Gemini, xAI Grok lub OpenRouter."
+      "imageProviderRequired": "Wybierz konto OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console lub OpenRouter."
     },
     "wizard": {
       "accessSub": "Wybierz trójkąt obok <code>light</code>, aby otworzyć grupę świateł. Zawiera ona Twoje urządzenia oświetleniowe; wybierz trójkąt obok urządzenia, aby zobaczyć jego encje. Możesz też wpisać nazwę światła w polu filtra. Następnie wybierz <strong>W</strong> przy świetle, które możesz sprawdzić, aby agent mógł je odczytywać i nim sterować. Więcej uprawnień możesz dodać później.",
@@ -2531,8 +2531,8 @@
       "aiImageAccessKeyAria": "Klucz dostępu generowania obrazu",
       "aiImageAccessKeyHelp": "Zadania generowania obrazu działają, gdy ten klucz jest aktywny, i używają tylko kamer i obrazów, które może on odczytać.",
       "aiImageProviderAria": "Konto dostawcy generowania obrazu",
-      "aiImageProviderHelp": "Konto OpenAI, Google Gemini, xAI Grok lub OpenRouter, którego model obrazów tworzy obrazy.",
-      "aiImageAddProviderFirst": "Najpierw dodaj konto OpenAI, Google Gemini, xAI Grok lub OpenRouter.",
+      "aiImageProviderHelp": "Konto OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console lub OpenRouter, którego model obrazów tworzy obrazy.",
+      "aiImageAddProviderFirst": "Najpierw dodaj konto OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console lub OpenRouter.",
       "aiImageModelAria": "Model generowania obrazu",
       "aiImageModelHelp": "Model, który tworzy obrazy, z własnej listy konta.",
       "aiImageNoModels": "To konto nie udostępnia żadnych modeli obrazów.",

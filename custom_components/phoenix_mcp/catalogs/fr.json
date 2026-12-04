@@ -1730,8 +1730,8 @@
       "aiImageAccessKeyAria": "Clé d’accès de Génération d’images",
       "aiImageAccessKeyHelp": "Les tâches de génération d’images s’exécutent tant que cette clé est active, avec seulement les caméras et images qu’elle peut lire.",
       "aiImageProviderAria": "Compte de fournisseur de Génération d’images",
-      "aiImageProviderHelp": "Un compte OpenAI, Google Gemini, xAI Grok ou OpenRouter dont le modèle d’image crée les images.",
-      "aiImageAddProviderFirst": "Ajoutez d’abord un compte OpenAI, Google Gemini, xAI Grok ou OpenRouter.",
+      "aiImageProviderHelp": "Un compte OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console ou OpenRouter dont le modèle d’image crée les images.",
+      "aiImageAddProviderFirst": "Ajoutez d’abord un compte OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console ou OpenRouter.",
       "aiImageModelAria": "Modèle de Génération d’images",
       "aiImageModelHelp": "Le modèle qui crée les images, choisi dans la liste du compte.",
       "aiImageNoModels": "Ce compte ne propose aucun modèle d’image.",
@@ -2380,7 +2380,7 @@
       "healthGroupNoFix": "Ces constats n'ont pas de correction commune. Interrogez plutôt l'agent du bilan de santé avec Faire le suivi.",
       "healthTranslateFailed": "Le modèle d'IA n'a pas terminé la traduction. Réessayez.",
       "aiImageNotConfigured": "Configurez et activez d’abord Phoenix MCP Image Generation, avec une clé d’accès, un fournisseur et un modèle.",
-      "imageProviderRequired": "Choisissez un compte OpenAI, Google Gemini, xAI Grok ou OpenRouter."
+      "imageProviderRequired": "Choisissez un compte OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console ou OpenRouter."
     },
     "mesaSuggestion": {
       "baseline_note": " Interdit correspond à la ligne de base intégrée pour ce domaine, le profil rend donc cette intention explicite. Pour autoriser plutôt le contrôle de l'agent soumis à l'approbation de l'administrateur, choisissez Confirmer dans l'Éditeur de profil avant d'enregistrer ; l'approbation s'applique lorsque MESA est appliqué.",

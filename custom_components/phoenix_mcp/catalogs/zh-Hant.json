@@ -258,7 +258,7 @@
       "healthGroupNoFix": "這些發現沒有共同的修復。請改用「跟進」詢問健康檢查智慧體。",
       "healthTranslateFailed": "AI 模型沒有完成翻譯。請再試一次。",
       "aiImageNotConfigured": "請先設定並啟用 Phoenix MCP Image Generation，並為其指定存取金鑰、提供者和模型。",
-      "imageProviderRequired": "請選擇 OpenAI、Google Gemini、xAI Grok 或 OpenRouter 帳戶。"
+      "imageProviderRequired": "請選擇 OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或 OpenRouter 帳戶。"
     },
     "agentchat": {
       "accessKey": "存取金鑰",
@@ -2335,8 +2335,8 @@
       "aiImageAccessKeyAria": "影像生成存取金鑰",
       "aiImageAccessKeyHelp": "影像任務在此金鑰有效時執行，並且只使用它可以讀取的攝影機和影像。",
       "aiImageProviderAria": "影像生成提供者帳戶",
-      "aiImageProviderHelp": "由其影像模型製作圖片的 OpenAI、Google Gemini、xAI Grok 或 OpenRouter 帳戶。",
-      "aiImageAddProviderFirst": "請先新增 OpenAI、Google Gemini、xAI Grok 或 OpenRouter 帳戶。",
+      "aiImageProviderHelp": "由其影像模型製作圖片的 OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或 OpenRouter 帳戶。",
+      "aiImageAddProviderFirst": "請先新增 OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或 OpenRouter 帳戶。",
       "aiImageModelAria": "影像生成模型",
       "aiImageModelHelp": "製作圖片的模型，從該帳戶自己的清單中選擇。",
       "aiImageNoModels": "此帳戶未列出任何影像模型。",

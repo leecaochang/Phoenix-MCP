@@ -870,7 +870,7 @@
       "healthGroupNoFix": "这些发现没有共同的修复。请改用“跟进”询问健康检查智能体。",
       "healthTranslateFailed": "AI 模型没有完成翻译。请重试。",
       "aiImageNotConfigured": "请先设置并启用 Phoenix MCP Image Generation，并为其指定访问密钥、提供商和模型。",
-      "imageProviderRequired": "请选择 OpenAI、Google Gemini、xAI Grok 或 OpenRouter 账户。"
+      "imageProviderRequired": "请选择 OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或 OpenRouter 账户。"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -2025,8 +2025,8 @@
       "aiImageAccessKeyAria": "图像生成访问密钥",
       "aiImageAccessKeyHelp": "图像任务在此密钥有效时运行，并且只使用它可以读取的摄像头和图像。",
       "aiImageProviderAria": "图像生成提供商账户",
-      "aiImageProviderHelp": "由其图像模型制作图片的 OpenAI、Google Gemini、xAI Grok 或 OpenRouter 账户。",
-      "aiImageAddProviderFirst": "请先添加 OpenAI、Google Gemini、xAI Grok 或 OpenRouter 账户。",
+      "aiImageProviderHelp": "由其图像模型制作图片的 OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或 OpenRouter 账户。",
+      "aiImageAddProviderFirst": "请先添加 OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或 OpenRouter 账户。",
       "aiImageModelAria": "图像生成模型",
       "aiImageModelHelp": "制作图片的模型，从该账户自己的列表中选择。",
       "aiImageNoModels": "此账户未列出任何图像模型。",

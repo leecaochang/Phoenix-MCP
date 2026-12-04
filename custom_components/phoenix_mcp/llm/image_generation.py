@@ -20,7 +20,8 @@ from aiohttp import ClientError, ClientSession, ClientTimeout
 from ..picture_header import image_kind_and_size
 from ..provider_constants import (
     AGENT_CHAT_MAX_CATALOG_MODELS, AGENT_CHAT_MAX_MODEL_ID_LENGTH, AGENT_CHAT_PROVIDER_DETAIL_CHARS,
-    IMAGE_GENERATION_ATTACHMENT_KINDS, IMAGE_GENERATION_KINDS, IMAGE_GENERATION_MAX_REPLY_BYTES,
+    IMAGE_GENERATION_ATTACHMENT_KINDS, IMAGE_GENERATION_ENDPOINTS, IMAGE_GENERATION_KINDS,
+    IMAGE_GENERATION_MAX_REPLY_BYTES,
     IMAGE_GENERATION_TIMEOUT_SECONDS,
 )
 from ..redaction import _scrub_log_text
@@ -32,6 +33,11 @@ from .base import _MODEL_LIST_MAX_PAGES, _error_body, _parse_provider_error, _re
 # chat-latest and the GPT-5.2-and-later and GPT-6 families with their named variants.
 _OPENAI_IMAGE_TOOL_MODEL_RE = re.compile(
     r"^(?:chat-latest|gpt-5\.(?:[2-9]|\d{2,})|gpt-6(?:\.\d+)?)(?:-(?:pro|mini|cyber|luna|sol|terra|astra))?$")
+
+# MiniMax's image model, and Qwen's two that answer in base64 (its 2.1 models answer with URLs).
+_MINIMAX_IMAGE_MODEL = "MiniMax-H3-Image"
+_QWEN_IMAGE_MODELS = ("qwen-image-3.0", "qwen-image-3.0-pro")
+_QWEN_IMAGE_MODEL_RE = re.compile(r"^qwen-image-3\.0(?:-pro)?$")
 
 _TIMEOUT = ClientTimeout(total=IMAGE_GENERATION_TIMEOUT_SECONDS, connect=10, sock_connect=10)
 _LIST_TIMEOUT = ClientTimeout(total=30, connect=10, sock_connect=10)
@@ -52,8 +58,10 @@ class GeneratedImage:
     revised_prompt: str | None = None
 
 
-def image_generation_supported(kind: str) -> bool:
-    return kind in IMAGE_GENERATION_KINDS
+def image_generation_supported(kind: str, endpoint_id: str | None = None) -> bool:
+    """Whether Phoenix can make pictures through this kind, on this endpoint choice when one is given."""
+    rule = IMAGE_GENERATION_ENDPOINTS.get(kind)
+    return kind in IMAGE_GENERATION_KINDS and (rule is None or (endpoint_id or rule[1]) in rule[0])
 
 
 def image_attachments_supported(kind: str) -> bool:
@@ -144,7 +152,7 @@ async def async_generate_image(
     Raises ImageGenerationError when the account kind has no image API Phoenix uses, when it
     takes no source pictures and some are given, or when the provider makes no usable picture.
     """
-    if not image_generation_supported(cfg.kind):
+    if not image_generation_supported(cfg.kind, cfg.endpoint_id):
         raise ImageGenerationError("This provider account can't make pictures in Phoenix.")
     if images and not image_attachments_supported(cfg.kind):
         raise ImageGenerationError("This provider account can't take source pictures.")
@@ -172,19 +180,42 @@ async def async_generate_image(
     if cfg.kind == "chatgpt" and openai_image_tool_model(cfg.model):
         return await _openai_image_tool(session, cfg, prompt, images)
     body = {"model": cfg.model, "prompt": prompt, "n": 1}
-    if cfg.kind == "grok":
-        # xAI takes one source picture as "image" and several as "images", never both.
+    wire = cfg.kind
+    if cfg.kind == "opencode":
+        # Console serves each vendor's image models on that vendor's route under one key.
+        if cfg.model.startswith("grok-imagine"):
+            wire, base = "grok", base.replace("/openai/", "/xai/")
+        elif not cfg.model.startswith("gpt-image"):
+            raise ImageGenerationError("Phoenix can't make pictures with this OpenCode model.")
+    elif cfg.kind == "minimax":
+        # The account stores the Anthropic-format address; the images API lives under /v1 on the same host.
+        base = base.removesuffix("/anthropic") + "/v1"
+    if wire in ("grok", "minimax", "qwen"):
         body["response_format"] = "b64_json"
+    if wire == "grok":
+        # xAI takes one source picture as "image" and several as "images", never both.
         if len(images) == 1:
             body["image"] = {"url": _data_uri(images[0])}
         elif images:
             body["images"] = [{"url": _data_uri(image)} for image in images]
+    elif wire == "qwen":
+        # Qwen edits on the generation path, with the pictures in "image".
+        if images:
+            body["image"] = [_data_uri(image) for image in images]
     elif images:
         # GPT image models always answer in base64 and refuse response_format.
         body["images"] = [{"image_url": _data_uri(image)} for image in images]
-    path = "images/edits" if images else "images/generations"
+    if wire == "minimax":
+        # base64 replies have an area limit that the default (4K) can exceed.
+        body["area"] = "1K"
+    path = "images/edits" if images and wire not in ("qwen", "minimax") else "images/generations"
     reply = await _post(session, f"{base}/{path}", cfg, body)
     row = _first(reply.get("data") if isinstance(reply, dict) else None)
+    refusal = row.get("error")
+    if refusal:
+        said = refusal.get("message") if isinstance(refusal, dict) else refusal
+        said = _scrub_log_text(str(said or "").strip())[:AGENT_CHAT_PROVIDER_DETAIL_CHARS]
+        raise ImageGenerationError("The provider refused the picture" + (f": {said}" if said else "."))
     return _picture(row.get("b64_json"), row.get("revised_prompt"))
 
 
@@ -216,7 +247,7 @@ async def async_list_image_models(session: ClientSession, cfg: ProviderConfig) -
     the image tool stay. Gemini's list carries no output type, so its image models are the
     generateContent models named ``image``.
     """
-    if not image_generation_supported(cfg.kind):
+    if not image_generation_supported(cfg.kind, cfg.endpoint_id):
         return []
     base = cfg.base_url.rstrip("/")
     try:
@@ -237,15 +268,31 @@ async def async_list_image_models(session: ClientSession, cfg: ProviderConfig) -
                 if not isinstance(following, str) or not following:
                     break
                 token = following
+        elif cfg.kind == "minimax":
+            # MiniMax documents no model list for images; this is its documented model.
+            models = [_MINIMAX_IMAGE_MODEL]
         else:
-            path, key = {"grok": ("image-generation-models", "models"), "openrouter": ("images/models", "data"),
-                         "chatgpt": ("models", "data")}[cfg.kind]
-            reply = await _get(session, f"{base}/{path}", cfg)
-            models = [row["id"] for row in (reply.get(key) if isinstance(reply, dict) else None) or []
-                      if isinstance(row, dict) and isinstance(row.get("id"), str)]
+            path, key = {"grok": ("image-generation-models", "models"),
+                         "openrouter": ("images/models", "data")}.get(cfg.kind, ("models", "data"))
+            # Console's model catalogue sits beside the per-vendor routes, not under the OpenAI one.
+            root = base.removesuffix("/openai/v1") + "/v1" if cfg.kind == "opencode" else base
+            reply = await _get(session, f"{root}/{path}", cfg)
+            rows = [row for row in (reply.get(key) if isinstance(reply, dict) else None) or []
+                    if isinstance(row, dict) and isinstance(row.get("id"), str)]
+            models = [row["id"] for row in rows]
             if cfg.kind == "chatgpt":
                 models = [model for model in models
                           if "image" in model.lower() or openai_image_tool_model(model)]
+            elif cfg.kind == "meta":
+                # Meta's contributor models are not the production ones.
+                models = [model for model in models if "image" in model.lower() and "contributor" not in model.lower()]
+            elif cfg.kind == "opencode":
+                # Console lists every model; its image rows carry the type, and these two vendors'
+                # routes are the ones Phoenix speaks.
+                models = [row["id"] for row in rows if row.get("type") == "image"
+                          and row["id"].startswith(("gpt-image", "grok-imagine"))]
+            elif cfg.kind == "qwen":
+                models = [model for model in models if _QWEN_IMAGE_MODEL_RE.match(model)] or list(_QWEN_IMAGE_MODELS)
     except (ClientError, asyncio.TimeoutError, ValueError):
         return []
     usable = (m for m in models if len(m) <= AGENT_CHAT_MAX_MODEL_ID_LENGTH and m.isprintable())

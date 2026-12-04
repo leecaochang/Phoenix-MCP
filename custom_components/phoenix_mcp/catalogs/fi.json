@@ -454,7 +454,7 @@
       "healthGroupNoFix": "Näillä havainnoilla ei ole yhteistä ratkaisua. Kysy sen sijaan kuntotarkastusagentilta toiminnolla Selvitä.",
       "healthTranslateFailed": "Tekoälymalli ei saanut käännöstä valmiiksi. Yritä uudelleen.",
       "aiImageNotConfigured": "Määritä ensin Phoenix MCP Image Generation käyttöavaimella, palveluntarjoajalla ja mallilla ja ota se käyttöön.",
-      "imageProviderRequired": "Valitse tili palvelussa OpenAI, Google Gemini, xAI Grok tai OpenRouter."
+      "imageProviderRequired": "Valitse tili palvelussa OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console tai OpenRouter."
     },
     "agentchat": {
       "accessKey": "Käyttöavain",
@@ -2845,8 +2845,8 @@
       "aiImageAccessKeyAria": "Kuvanluonnin käyttöavain",
       "aiImageAccessKeyHelp": "Kuvanluontitehtävät toimivat, kun tämä avain on aktiivinen, ja käyttävät vain kameroita ja kuvia, joita se voi lukea.",
       "aiImageProviderAria": "Kuvanluonnin palveluntarjoajan tili",
-      "aiImageProviderHelp": "Tili palvelussa OpenAI, Google Gemini, xAI Grok tai OpenRouter. Tilin kuvamalli luo kuvat.",
-      "aiImageAddProviderFirst": "Lisää ensin tili palvelussa OpenAI, Google Gemini, xAI Grok tai OpenRouter.",
+      "aiImageProviderHelp": "Tili palvelussa OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console tai OpenRouter. Tilin kuvamalli luo kuvat.",
+      "aiImageAddProviderFirst": "Lisää ensin tili palvelussa OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console tai OpenRouter.",
       "aiImageModelAria": "Kuvanluonnin malli",
       "aiImageModelHelp": "Malli, joka luo kuvat, tilin omasta luettelosta.",
       "aiImageNoModels": "Tämä tili ei luettele kuvamalleja.",

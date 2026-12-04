@@ -157,7 +157,9 @@ The key whose permissions image tasks use, including the cameras and images they
 
 ### {{label:settings.providerAccount}} {#ai-image-provider}
 
-An OpenAI, Google Gemini, xAI Grok, or OpenRouter account. Phoenix calls that provider's image API, and the provider bills you for each picture. If you delete or edit the account while the model is making a picture, the task fails.
+An OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console, or OpenRouter account. Phoenix calls that provider's image API, and the provider bills you for the pictures it makes. If you delete or edit the account while the model is making a picture, the task fails.
+
+The list leaves out accounts on endpoints with no image API, such as xAI's United States endpoint and OpenCode's Zen route. That includes OpenAI's regional endpoints other than United States and Europe, and MiniMax's China endpoint.
 
 ### {{label:settings.model}} {#ai-image-model}
 

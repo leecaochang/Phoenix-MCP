@@ -1416,7 +1416,7 @@
       "healthGroupNoFix": "Deze bevindingen hebben geen gezamenlijke oplossing. Vraag het in plaats daarvan aan de gezondheidsagent met Opvolgen.",
       "healthTranslateFailed": "Het AI-model heeft de vertaling niet afgemaakt. Probeer het opnieuw.",
       "aiImageNotConfigured": "Stel eerst Phoenix MCP Image Generation in met een toegangssleutel, provider en model, en schakel deze in.",
-      "imageProviderRequired": "Kies een OpenAI-, Google Gemini-, xAI Grok- of OpenRouter-account."
+      "imageProviderRequired": "Kies een OpenAI-, Google Gemini-, xAI Grok-, Meta-, MiniMax-, Qwen-, OpenCode Console- of OpenRouter-account."
     },
     "wizard": {
       "accessSub": "Selecteer het driehoekje naast <code>light</code> om de lichtgroep te openen. Daarin staan je lichtapparaten; selecteer het driehoekje naast een apparaat om de entiteiten te zien. Of typ de naam van je licht in het filterveld. Selecteer daarna <strong>W</strong> bij een licht dat je kunt controleren, zodat de agent het kan lezen en bedienen. Je kunt later meer machtigingen toevoegen.",
@@ -2473,8 +2473,8 @@
       "aiImageAccessKeyAria": "Toegangssleutel voor afbeeldingsgeneratie",
       "aiImageAccessKeyHelp": "Afbeeldingstaken worden uitgevoerd zolang deze sleutel actief is en gebruiken alleen de camera's en afbeeldingen die hij kan lezen.",
       "aiImageProviderAria": "Provideraccount voor afbeeldingsgeneratie",
-      "aiImageProviderHelp": "Een OpenAI-, Google Gemini-, xAI Grok- of OpenRouter-account waarvan het afbeeldingsmodel de afbeeldingen maakt.",
-      "aiImageAddProviderFirst": "Voeg eerst een OpenAI-, Google Gemini-, xAI Grok- of OpenRouter-account toe.",
+      "aiImageProviderHelp": "Een OpenAI-, Google Gemini-, xAI Grok-, Meta-, MiniMax-, Qwen-, OpenCode Console- of OpenRouter-account waarvan het afbeeldingsmodel de afbeeldingen maakt.",
+      "aiImageAddProviderFirst": "Voeg eerst een OpenAI-, Google Gemini-, xAI Grok-, Meta-, MiniMax-, Qwen-, OpenCode Console- of OpenRouter-account toe.",
       "aiImageModelAria": "Model voor afbeeldingsgeneratie",
       "aiImageModelHelp": "Het model dat de afbeeldingen maakt, uit de eigen lijst van het account.",
       "aiImageNoModels": "Dit account vermeldt geen afbeeldingsmodellen.",

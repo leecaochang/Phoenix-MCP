@@ -176,7 +176,9 @@ Related: [Settings and System Endpoints](guide:topic.adminApiSettings#settings)
 
 `GET /api/phoenix-mcp/admin/agentcli/providers/{instance_id}/models` asks the provider for its models once. The response is `{"models": [...]}`.
 
-With `?purpose=image`, it lists the account's image generation models instead, as the provider reports them. For `chatgpt`, that's the GPT Image models plus the chat models OpenAI documents for its Responses image tool. Only `chatgpt`, `gemini`, `grok`, and `openrouter` accounts have one. Other kinds return an empty list, and so does a failed request.
+With `?purpose=image`, it lists the account's image generation models instead, as the provider reports them. For `chatgpt`, that's the GPT Image models plus the chat models OpenAI documents for its Responses image tool.
+
+Only `chatgpt`, `gemini`, `grok`, `meta`, `minimax`, `opencode`, `openrouter`, and `qwen` accounts can list image models. Any other kind returns an empty list, as does an account on an endpoint with no image API or a request that fails.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|

@@ -3255,13 +3255,16 @@ async def test_settings_patch_rejects_unknown_provider_account():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("kind", "status"), [("claude", 400), ("deepseek", 400), ("chatgpt", 200), ("gemini", 200),
-                                              ("grok", 200), ("openrouter", 200)])
-async def test_image_generation_takes_only_an_account_with_an_image_api(kind, status):
+@pytest.mark.parametrize(("kind", "endpoint", "status"), [
+    ("claude", None, 400), ("deepseek", None, 400), ("chatgpt", None, 200), ("gemini", None, 200),
+    ("grok", None, 200), ("openrouter", None, 200), ("meta", None, 200), ("qwen", None, 200),
+    ("minimax", "global", 200), ("minimax", "china", 400), ("opencode", "console", 200), ("opencode", "zen", 400),
+    ("grok", "us", 400), ("chatgpt", "eu", 200), ("chatgpt", "jp", 400)])
+async def test_image_generation_takes_only_an_account_with_an_image_api(kind, endpoint, status):
     hass, data, _ = _patchable_hass()
     with patch_readers(
         "custom_components.phoenix_mcp.llm.accounts._get_secret_store",
-        new=AsyncMock(return_value=MagicMock(get=MagicMock(return_value={"kind": kind}))),
+        new=AsyncMock(return_value=MagicMock(get=MagicMock(return_value={"kind": kind, "endpoint_id": endpoint}))),
     ):
         resp = await _settings_patch(hass, {"ai_image_provider_id": "acct"})
     assert resp.status == status

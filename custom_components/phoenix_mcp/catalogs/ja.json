@@ -1323,7 +1323,7 @@
       "healthGroupNoFix": "これらの検出結果に共通の修正はありません。代わりに［フォローアップ］でヘルスチェックのエージェントに尋ねてください。",
       "healthTranslateFailed": "AI モデルが翻訳を完了しませんでした。もう一度お試しください。",
       "aiImageNotConfigured": "先に Phoenix MCP Image Generation をアクセスキー、プロバイダー、モデルとともに設定し、有効にしてください。",
-      "imageProviderRequired": "OpenAI、Google Gemini、xAI Grok、OpenRouter のいずれかのアカウントを選んでください。"
+      "imageProviderRequired": "OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console、OpenRouter のいずれかのアカウントを選んでください。"
     },
     "agentchat": {
       "accessKey": "アクセスキー",
@@ -2056,8 +2056,8 @@
       "aiImageAccessKeyAria": "画像生成のアクセスキー",
       "aiImageAccessKeyHelp": "画像タスクはこのキーが有効な間に実行され、キーが読み取れるカメラと画像だけを使います。",
       "aiImageProviderAria": "画像生成のプロバイダーアカウント",
-      "aiImageProviderHelp": "画像モデルで画像を作成する OpenAI、Google Gemini、xAI Grok、OpenRouter のアカウントです。",
-      "aiImageAddProviderFirst": "先に OpenAI、Google Gemini、xAI Grok、OpenRouter のいずれかのアカウントを追加してください。",
+      "aiImageProviderHelp": "画像モデルで画像を作成する OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console、OpenRouter のアカウントです。",
+      "aiImageAddProviderFirst": "先に OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console、OpenRouter のいずれかのアカウントを追加してください。",
       "aiImageModelAria": "画像生成のモデル",
       "aiImageModelHelp": "画像を作成するモデルです。アカウント自身の一覧から選びます。",
       "aiImageNoModels": "このアカウントには画像モデルがありません。",

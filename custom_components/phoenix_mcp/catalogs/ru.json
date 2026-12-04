@@ -339,7 +339,7 @@
       "healthGroupNoFix": "У этих находок нет общего решения. Вместо этого спросите агента проверки состояния через «Разобраться».",
       "healthTranslateFailed": "Модель ИИ не завершила перевод. Попробуйте ещё раз.",
       "aiImageNotConfigured": "Сначала настройте и включите Phoenix MCP Image Generation, указав ключ доступа, провайдера и модель.",
-      "imageProviderRequired": "Выберите учётную запись OpenAI, Google Gemini, xAI Grok или OpenRouter."
+      "imageProviderRequired": "Выберите учётную запись OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console или OpenRouter."
     },
     "agentchat": {
       "accessKey": "Ключ доступа",
@@ -2464,8 +2464,8 @@
       "aiImageAccessKeyAria": "Ключ доступа генерации изображений",
       "aiImageAccessKeyHelp": "Задачи генерации изображений выполняются, пока этот ключ активен, и используют только камеры и изображения, которые он может читать.",
       "aiImageProviderAria": "Учётная запись провайдера генерации изображений",
-      "aiImageProviderHelp": "Учётная запись OpenAI, Google Gemini, xAI Grok или OpenRouter, модель изображений которой создаёт изображения.",
-      "aiImageAddProviderFirst": "Сначала добавьте учётную запись OpenAI, Google Gemini, xAI Grok или OpenRouter.",
+      "aiImageProviderHelp": "Учётная запись OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console или OpenRouter, модель изображений которой создаёт изображения.",
+      "aiImageAddProviderFirst": "Сначала добавьте учётную запись OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console или OpenRouter.",
       "aiImageModelAria": "Модель генерации изображений",
       "aiImageModelHelp": "Модель, которая создаёт изображения, из собственного списка учётной записи.",
       "aiImageNoModels": "В этой учётной записи нет моделей изображений.",

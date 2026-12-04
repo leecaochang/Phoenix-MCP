@@ -155,7 +155,9 @@ Home Assistant 会把每张图片保存在其媒体的 **AI generated images** �
 
 ### {{label:settings.providerAccount}} {#ai-image-provider}
 
-一个 OpenAI、Google Gemini、xAI Grok 或 OpenRouter 账户。Phoenix 调用该提供商的图像 API，提供商按每张图片向你收费。如果你在模型制作图片时删除或编辑该账户，任务会失败。
+一个 OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或 OpenRouter 账户。Phoenix 调用该提供商的图像 API，提供商按它制作的图片向你收费。如果你在模型制作图片时删除或编辑该账户，任务会失败。
+
+列表不包含位于没有图像 API 的端点上的账户，例如 xAI 的美国端点和 OpenCode 的 Zen 路线。这也包括 OpenAI 除美国和欧洲以外的区域端点，以及 MiniMax 的中国端点。
 
 ### {{label:settings.model}} {#ai-image-model}
 

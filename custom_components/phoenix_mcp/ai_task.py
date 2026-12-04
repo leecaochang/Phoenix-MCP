@@ -845,7 +845,7 @@ async def _async_generate_ai_image(
     store = await _get_secret_store(hass)
     account = settings.ai_image_provider_id
     cfg = store.resolve(account, settings.ai_image_model or None)
-    if cfg is None or not cfg.model or not image_generation_supported(cfg.kind):
+    if cfg is None or not cfg.model or not image_generation_supported(cfg.kind, cfg.endpoint_id):
         raise HomeAssistantError("Phoenix MCP Image Generation is not fully configured.")
     record_identity(access_key=access_key, config=cfg)
     note_acting_model(cfg)

@@ -1632,8 +1632,8 @@
       "aiImageAccessKeyAria": "Zugriffsschlüssel für Bildgenerierung",
       "aiImageAccessKeyHelp": "Aufgaben zur Bildgenerierung laufen, solange dieser Schlüssel aktiv ist, und nutzen nur Kameras und Bilder, die er lesen kann.",
       "aiImageProviderAria": "Anbieterkonto für Bildgenerierung",
-      "aiImageProviderHelp": "Ein Konto bei OpenAI, Google Gemini, xAI Grok oder OpenRouter, dessen Bildmodell die Bilder erstellt.",
-      "aiImageAddProviderFirst": "Füge zuerst ein Konto bei OpenAI, Google Gemini, xAI Grok oder OpenRouter hinzu.",
+      "aiImageProviderHelp": "Ein Konto bei OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console oder OpenRouter, dessen Bildmodell die Bilder erstellt.",
+      "aiImageAddProviderFirst": "Füge zuerst ein Konto bei OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console oder OpenRouter hinzu.",
       "aiImageModelAria": "Modell für Bildgenerierung",
       "aiImageModelHelp": "Das Modell, das die Bilder erstellt, aus der eigenen Liste des Kontos.",
       "aiImageNoModels": "Dieses Konto führt keine Bildmodelle auf.",
@@ -2043,7 +2043,7 @@
       "healthGroupNoFix": "Diese Befunde haben keine gemeinsame Korrektur. Frage stattdessen den Gesundheitsagenten mit Nachverfolgen.",
       "healthTranslateFailed": "Das KI-Modell hat die Übersetzung nicht abgeschlossen. Versuche es erneut.",
       "aiImageNotConfigured": "Richte zuerst Phoenix MCP Image Generation mit Zugriffsschlüssel, Anbieter und Modell ein und aktiviere sie.",
-      "imageProviderRequired": "Wähle ein Konto bei OpenAI, Google Gemini, xAI Grok oder OpenRouter."
+      "imageProviderRequired": "Wähle ein Konto bei OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console oder OpenRouter."
     },
     "approvalSummary": {
       "action.optionalReason": "Optionaler Grund",

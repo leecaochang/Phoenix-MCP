@@ -178,7 +178,8 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 
 使用 `?purpose=image` 时，它改为列出账户的图像生成模型，以提供商报告的为准。对于 `chatgpt`，列表包括 GPT Image 模型，以及 OpenAI 文档注明支持其 Responses 图像工具的聊天模型。
 
-只有 `chatgpt`、`gemini`、`grok` 和 `openrouter` 账户有这个列表。其他类型的账户返回空列表，请求失败时也是如此。
+
+只有 `chatgpt`、`gemini`、`grok`、`meta`、`minimax`、`opencode`、`openrouter` 和 `qwen` 账户有这个列表。其他类型的账户、位于没有图像 API 的端点上的账户返回空列表，请求失败时也是如此。
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|

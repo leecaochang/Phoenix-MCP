@@ -388,9 +388,11 @@ async def _validated_settings_patch(
                     "invalid_request", f"{pkey} must reference a configured provider account.",
                     400, rid, key="configuredProviderRequired", params={"field": pkey},
                 )
-            if pkey == "ai_image_provider_id" and not image_generation_supported(record.get("kind", "")):
+            if pkey == "ai_image_provider_id" and not image_generation_supported(
+                    record.get("kind", ""), record.get("endpoint_id")):
                 return {}, _err(
-                    "invalid_request", "Choose an OpenAI, Google Gemini, xAI Grok or OpenRouter account.",
+                    "invalid_request",
+                    "Choose an OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console or OpenRouter account.",
                     400, rid, key="imageProviderRequired",
                 )
 

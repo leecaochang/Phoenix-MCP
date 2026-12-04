@@ -61,7 +61,7 @@ If the {{label:settings.voiceCard}} is no longer fully set up but Home Assistant
 | 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | An access key setting doesn't name an active key. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.stringOrNull` | Another access key setting, or a provider, decision account, or model setting, isn't a string or `null`. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.configuredProviderRequired` | A provider setting names no existing account. `message_params` has `field`. |
-| 400 | `invalid_request` | `adminError.imageProviderRequired` | `ai_image_provider_id` names an account whose kind isn't `chatgpt`, `gemini`, `grok`, or `openrouter`. |
+| 400 | `invalid_request` | `adminError.imageProviderRequired` | `ai_image_provider_id` names an account on an endpoint with no image API, or one whose kind isn't `chatgpt`, `gemini`, `grok`, `meta`, `minimax`, `opencode`, `openrouter`, or `qwen`. |
 | 400 | `invalid_request` | `adminError.decisionProviderRequired` | A decision feature was turned on with no decision account. |
 | 400 | `invalid_request` | `adminError.toolRoutingUnqualified` | A tool review mode was set to `advise` for a model with no qualified language. |
 
@@ -129,7 +129,7 @@ If the {{label:settings.voiceCard}} is no longer fully set up but Home Assistant
 | `ai_task_detail_level` | as `agentcli_detail_level` | `balanced` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-task-detail). |
 | `ai_image_enabled` | boolean | `false` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-enable). |
 | `ai_image_access_key_id` | active access key ID or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-access-key). |
-| `ai_image_provider_id` | `chatgpt`, `gemini`, `grok`, or `openrouter` account ID, or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-provider). |
+| `ai_image_provider_id` | ID of a `chatgpt`, `gemini`, `grok`, `meta`, `minimax`, `opencode`, `openrouter`, or `qwen` account, or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-provider). |
 | `ai_image_model` | string or `null` | `null` | See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#ai-image-model). |
 
 ## Settings without a panel control {#api-only}

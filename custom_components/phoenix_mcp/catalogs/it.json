@@ -252,7 +252,7 @@
       "healthGroupNoFix": "Questi rilevamenti non hanno una correzione comune. Chiedi invece all'agente del controllo di salute con Approfondisci.",
       "healthTranslateFailed": "Il modello di IA non ha completato la traduzione. Riprova.",
       "aiImageNotConfigured": "Configura e abilita prima Phoenix MCP Image Generation, con una chiave di accesso, un provider e un modello.",
-      "imageProviderRequired": "Scegli un account OpenAI, Google Gemini, xAI Grok o OpenRouter."
+      "imageProviderRequired": "Scegli un account OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console o OpenRouter."
     },
     "agentchat": {
       "accessKey": "Chiave di accesso",
@@ -2055,8 +2055,8 @@
       "aiImageAccessKeyAria": "Chiave di accesso per la generazione immagine",
       "aiImageAccessKeyHelp": "Le attività di immagine vengono eseguite mentre questa chiave è attiva, usando solo le telecamere e le immagini che può leggere.",
       "aiImageProviderAria": "Account del provider per la generazione immagine",
-      "aiImageProviderHelp": "Un account OpenAI, Google Gemini, xAI Grok o OpenRouter il cui modello di immagini crea le immagini.",
-      "aiImageAddProviderFirst": "Aggiungi prima un account OpenAI, Google Gemini, xAI Grok o OpenRouter.",
+      "aiImageProviderHelp": "Un account OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console o OpenRouter il cui modello di immagini crea le immagini.",
+      "aiImageAddProviderFirst": "Aggiungi prima un account OpenAI, Google Gemini, xAI Grok, Meta, MiniMax, Qwen, OpenCode Console o OpenRouter.",
       "aiImageModelAria": "Modello per la generazione immagine",
       "aiImageModelHelp": "Il modello che crea le immagini, dall'elenco dell'account stesso.",
       "aiImageNoModels": "Questo account non elenca modelli di immagini.",
