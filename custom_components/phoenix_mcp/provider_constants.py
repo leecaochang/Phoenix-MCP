@@ -147,9 +147,8 @@ AGENT_CHAT_OPENCODE_CONSOLE_MODELS_URL = "https://opencode.ai/inference/v1/model
 # Source: https://opencode.ai/docs/console/models/
 AGENT_CHAT_OPENCODE_CHAT_MODELS = frozenset({
     "qwen3.8-max", "deepseek-v4.1-flash", "deepseek-v4-pro",
-    "minimax-m3", "minimax-m2.7", "minimax-m2.5", "glm-5.3-flash",
-    "glm-5.3", "glm-5.2", "glm-5.1", "glm-5", "kimi-k2.5", "kimi-k2.6",
-    "kimi-k2.7-code", "kimi-k3", "mistral-large-4",
+    "minimax-m3", "minimax-m2.7", "glm-5.3-flash",
+    "glm-5.3", "kimi-k2.6", "kimi-k3", "kimi-k3.1-pro", "mistral-large-4",
     # The table lists Messages, but live Chat Completions tool rounds also pass.
     "qwen3.5-plus",
 })
@@ -279,6 +278,7 @@ GEMINI_ROUTED_MODELS: Mapping[str, tuple[str, str | None]] = MappingProxyType({
     "gemini-3.7-flash": ("gemini-3.8-flash", None),
     "gemini-2.5-flash": ("gemini-3.5-flash-lite", "2026-12-01"),
     "gemini-2.5-pro": ("gemini-3.8-flash", "2026-12-01"),
+    "gemini-4-argon": ("gemini-4-carbon", "2026-12-15"),
 })
 # Phoenix's own client-local function that declares deferred tools; never an MCP tool.
 AGENT_CHAT_LOAD_TOOLS_NAME = "load_tools"

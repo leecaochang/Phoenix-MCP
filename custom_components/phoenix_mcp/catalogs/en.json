@@ -2075,7 +2075,7 @@
       "agentcliMiMoHint": "For a pay-as-you-go API key, choose Pay as you go. For a Token Plan subscription key, choose the region its subscription page names, because the key works only there.",
       "agentcliMimoTokenPlanTerms": "MiMo's Token Plan terms forbid use from application backends such as Home Assistant, and MiMo might block the key. Pay as you go has no such limit.",
       "agentcliQwenPlanTerms": "This is a Coding Plan or Token Plan address. Alibaba Cloud allows these plans only in interactive coding tools, not application backends such as Home Assistant, and might revoke the key. Use a pay-as-you-go Model Studio address instead.",
-      "agentcliZaiCodingTerms": "Z.ai allows the Coding Plan only in its supported coding tools, and only for GLM-5.3 and GLM-5.3-Flash. Voice, Data Generation and other automated use from Home Assistant can get the key throttled or banned. Use the Standard API for those.",
+      "agentcliZaiCodingTerms": "Z.ai allows the Coding Plan only in its supported coding tools. Voice, Data Generation and other automated use from Home Assistant can get the key throttled or banned. Use the Standard API for those.",
       "providerMiMo": "Xiaomi MiMo",
       "providerTencent": "Tencent Cloud TokenHub",
       "agentcliModelAuto": "Automatic (Newest Available)",

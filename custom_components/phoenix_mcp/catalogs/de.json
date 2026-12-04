@@ -1480,7 +1480,7 @@
       "agentcliMiMoHint": "Wähle für einen nutzungsabhängig abgerechneten API-Schlüssel Nutzungsbasiert. Wähle für einen Token-Plan-Abonnementschlüssel die Region, die auf der Abonnementseite genannt ist, denn der Schlüssel funktioniert nur dort.",
       "agentcliMimoTokenPlanTerms": "Die Bedingungen des MiMo Token Plan verbieten die Nutzung aus Anwendungs-Backends wie Home Assistant, und MiMo kann den Schlüssel sperren. Pay as you go hat keine solche Einschränkung.",
       "agentcliQwenPlanTerms": "Dies ist eine Coding-Plan- oder Token-Plan-Adresse. Alibaba Cloud erlaubt diese Pläne nur in interaktiven Programmierwerkzeugen, nicht in Anwendungs-Backends wie Home Assistant, und kann den Schlüssel widerrufen. Verwende stattdessen eine Model-Studio-Adresse mit nutzungsbasierter Abrechnung.",
-      "agentcliZaiCodingTerms": "Z.ai erlaubt den Coding Plan nur in seinen unterstützten Programmierwerkzeugen und nur für GLM-5.3 und GLM-5.3-Flash. Sprachsteuerung, Datengenerierung und andere automatisierte Nutzung aus Home Assistant können dazu führen, dass der Schlüssel gedrosselt oder gesperrt wird. Verwende dafür die Standard-API.",
+      "agentcliZaiCodingTerms": "Z.ai erlaubt den Coding Plan nur in seinen unterstützten Programmierwerkzeugen. Sprachsteuerung, Datengenerierung und andere automatisierte Nutzung aus Home Assistant können dazu führen, dass der Schlüssel gedrosselt oder gesperrt wird. Verwende dafür die Standard-API.",
       "providerMiMo": "Xiaomi MiMo",
       "providerTencent": "Tencent Cloud TokenHub",
       "agentcliModelAuto": "Automatisch (neuestes verfügbares)",

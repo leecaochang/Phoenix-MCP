@@ -610,6 +610,19 @@ describe("agentCLI model capabilities (real per-provider levels)", () => {
     expect(vals(caps)).toEqual(["minimal", "low", "medium", "high", "xhigh"]);
     expect(caps.temperature).toBe(false);
   });
+  it("probe-only providers start at the model's documented default, not always high", () => {
+    const levels = ["low", "medium", "high", "xhigh"];
+    const start = (kind: string, model: string) =>
+      modelCaps(kind as never, model, false, { effort_levels: levels }).defaultLevel;
+    expect(start("groq", "openai/gpt-oss-120b")).toBe("medium");
+    expect(start("cerebras", "gpt-oss-120b")).toBe("medium");
+    expect(start("together", "openai/gpt-oss-20b")).toBe("medium");
+    expect(start("fireworks", "accounts/fireworks/models/qwen3p8")).toBe("high");
+    expect(start("fireworks", "qwen3.8-max")).toBe("xhigh");
+    expect(modelCaps("cerebras" as never, "zai-glm-5.3-flash", false, { effort_levels: [...levels, "max"] }).defaultLevel)
+      .toBe("max");
+    expect(start("groq", "unknown-model")).toBe("high");
+  });
   it("minimax: M3.1 Flash effort, M3 toggle, M2 always reasons; never temperature", () => {
     const flash = modelCaps("minimax", "MiniMax-M3.1-Flash", true);
     expect(vals(flash)).toEqual(["low", "medium", "high", "xhigh", "max"]);

@@ -1862,7 +1862,7 @@
       "agentcliMiMoHint": "按量付费 API 密钥请选择“按量付费”。Token Plan 订阅密钥请选择其订阅页面上标明的区域，因为该密钥只能在那里使用。",
       "agentcliMimoTokenPlanTerms": "MiMo Token Plan 的条款禁止在 Home Assistant 这类应用后端中使用，MiMo 可能会封禁密钥。按量付费没有这项限制。",
       "agentcliQwenPlanTerms": "这是 Coding Plan 或 Token Plan 地址。阿里云只允许在交互式编程工具中使用这些套餐，不允许在 Home Assistant 这类应用后端中使用，并可能吊销密钥。请改用按量付费的百炼地址。",
-      "agentcliZaiCodingTerms": "Z.ai 只允许在其支持的编程工具中使用 Coding Plan，且仅限 GLM-5.3 和 GLM-5.3-Flash。语音、数据生成以及 Home Assistant 的其他自动化使用可能导致密钥被限流或封禁。这些用途请使用标准 API。",
+      "agentcliZaiCodingTerms": "Z.ai 只允许在其支持的编程工具中使用 Coding Plan。语音、数据生成以及 Home Assistant 的其他自动化使用可能导致密钥被限流或封禁。这些用途请使用标准 API。",
       "providerMiMo": "Xiaomi MiMo",
       "providerTencent": "Tencent Cloud TokenHub",
       "agentcliModelAuto": "自动（最新可用模型）",

@@ -184,3 +184,8 @@ async def test_the_key_is_checked_against_the_deployment_list(status, valid):
 
 def test_effort_is_probed_on_the_standard_field():
     assert llm_probes._effort_probe_body("azure", "high") == {"reasoning_effort": "high"}
+
+
+def test_together_returns_its_reasoning_across_tool_rounds():
+    """Together documents passing reasoning back for multi-turn tool calling, and still accepts reasoning_content."""
+    assert "together" in _REPLAY_REASONING_KINDS

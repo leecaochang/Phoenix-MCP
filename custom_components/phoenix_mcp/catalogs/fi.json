@@ -2478,7 +2478,7 @@
       "agentcliMiMoHint": "Valitse käytön mukaan veloitettavalle API-avaimelle Käytön mukaan veloitettava. Valitse Token Plan -tilausavaimelle alue, jonka tilaussivu ilmoittaa, koska avain toimii vain siellä.",
       "agentcliMimoTokenPlanTerms": "MiMon Token Planin ehdot kieltävät käytön sovellusten taustajärjestelmistä, kuten Home Assistantista, ja MiMo voi estää avaimen. Käytön mukaan maksettavassa ei ole tätä rajoitusta.",
       "agentcliQwenPlanTerms": "Tämä on Coding Planin tai Token Planin osoite. Alibaba Cloud sallii nämä paketit vain vuorovaikutteisissa ohjelmointityökaluissa, ei sovellusten taustajärjestelmissä kuten Home Assistantissa, ja voi peruuttaa avaimen. Käytä sen sijaan käytön mukaan laskutettavaa Model Studion osoitetta.",
-      "agentcliZaiCodingTerms": "Z.ai sallii Coding Planin vain tuetuissa ohjelmointityökaluissaan ja vain malleille GLM-5.3 ja GLM-5.3-Flash. Puhe, Tiedonluonti ja muu automaattinen käyttö Home Assistantista voi johtaa avaimen rajoittamiseen tai estämiseen. Käytä niihin Standard API:a.",
+      "agentcliZaiCodingTerms": "Z.ai sallii Coding Planin vain tuetuissa ohjelmointityökaluissaan. Puhe, Tiedonluonti ja muu automaattinen käyttö Home Assistantista voi johtaa avaimen rajoittamiseen tai estämiseen. Käytä niihin Standard API:a.",
       "agentcliMimoPayg": "Käytön mukaan veloitettava",
       "agentcliMimoTokenPlan": "Token Plan (Kiina)",
       "agentcliModelAuto": "Automaattinen (uusin saatavilla oleva)",

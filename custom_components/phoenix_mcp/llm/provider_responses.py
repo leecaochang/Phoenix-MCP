@@ -24,6 +24,9 @@ from .provider_openai import OpenAICompatProvider
 # unless their effort is "none".
 _OPENAI_REASONING_MODEL_RE = re.compile(r"^(?:o\d|gpt-5|gpt-6)", re.I)
 
+# OpenAI models that append top-level `instructions` after `input` (GPT-6.2 and later).
+_INSTRUCTIONS_AFTER_INPUT_RE = re.compile(r"^gpt-(?:6\.(?:[2-9]|\d{2,})|[7-9])", re.I)
+
 # An Azure deployment named for an OpenAI model that takes function tools on Chat Completions only
 # with reasoning effort "none" or not at all (GPT-5.6 and GPT-6 deployments). Azure documents the
 # Responses API as the way to combine them. A deployment given another name keeps Chat Completions.
@@ -181,10 +184,15 @@ class OpenAIResponsesProvider(OpenAICompatProvider):
         self, session: ClientSession, *, system_prompt: str, messages: list[dict],
         tools: list[dict], options: dict,
     ) -> AsyncIterator[dict]:
-        body: dict[str, Any] = {
-            "model": self.cfg.model,
-            "instructions": system_prompt,
-            "input": _responses_input(messages),
+        history = _responses_input(messages)
+        body: dict[str, Any] = {"model": self.cfg.model, "input": history}
+        if _INSTRUCTIONS_AFTER_INPUT_RE.match(self.cfg.model):
+            # From GPT-6.2 top-level instructions follow the input, outside the cacheable prefix; as
+            # the first developer item the same prompt stays in it from one round to the next.
+            body["input"] = [{"role": "developer", "content": system_prompt}, *history]
+        else:
+            body["instructions"] = system_prompt
+        body |= {
             "tools": _responses_tools(tools),
             "stream": True,
             "store": False,

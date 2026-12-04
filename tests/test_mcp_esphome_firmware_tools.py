@@ -946,7 +946,7 @@ class TestHeadlessWaitClamp:
     def test_the_full_wait_ends_before_the_clients_300_second_limit(self):
         # Codex, Claude Code and Cursor end a tool call at 300 s; the hold must
         # return its "still running" answer before that, with room for the reply.
-        assert esphome.ESPHOME_BUILDER_JOB_WAIT_SECONDS <= 280
+        assert esphome.ESPHOME_BUILDER_JOB_WAIT_SECONDS <= 235
         assert esphome._clamp_job_wait(None) == esphome.ESPHOME_BUILDER_JOB_WAIT_SECONDS
         assert esphome._clamp_job_wait(10_000) == esphome.ESPHOME_BUILDER_JOB_WAIT_SECONDS
 
@@ -1206,9 +1206,9 @@ class TestWaiting:
         assert body["status"] == "running"
 
     async def test_timeout_is_clamped_to_the_ceiling(self, hass, esphome_dir):
-        assert esphome._clamp_job_wait(99999) == 270
-        assert esphome._clamp_job_wait(0) == 270
-        assert esphome._clamp_job_wait("nonsense") == 270
+        assert esphome._clamp_job_wait(99999) == 230
+        assert esphome._clamp_job_wait(0) == 230
+        assert esphome._clamp_job_wait("nonsense") == 230
         assert esphome._clamp_job_wait(30) == 30
 
     async def test_the_percentage_never_rides_in_the_protocol_progress_field(self):

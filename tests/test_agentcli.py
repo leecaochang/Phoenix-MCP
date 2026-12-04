@@ -7796,3 +7796,38 @@ async def test_responses_probe_asks_through_the_responses_api():
     assert session.bodies[0] == {"model": "gpt-6.1-terra", "store": False, "input": "hi",
                                  "max_output_tokens": 16, "reasoning": {"effort": "max"}}
     assert session.bodies[2]["temperature"] == 0.7 and "reasoning" not in session.bodies[2]
+
+
+@pytest.mark.asyncio
+async def test_ollama_cloud_validation_asks_the_endpoint_that_needs_the_key():
+    """Its model list is public, so only /api/balance can tell a bad key from a good one."""
+    cloud = OpenAICompatProvider(ProviderConfig(kind="ollama_cloud", model="m", base_url="https://ollama.com", api_key="k"))
+    session = _FakeSession(_FakeResp(401, b"", text_data="Unauthorized"))
+    ok, msg = await cloud.validate(session)
+    assert ok is False and "rejected" in msg.lower()
+    assert session.calls[-1][1]["url"] == "https://ollama.com/api/balance"
+    local = OpenAICompatProvider(ProviderConfig(kind="ollama", model="m", base_url="http://h:11434", api_key=None))
+    session = _FakeSession(_FakeResp(200, b"", json_data={"models": []}))
+    assert (await local.validate(session))[0] is True
+    assert session.calls[-1][1]["url"] == "http://h:11434/api/tags"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("model", "as_developer"), [("gpt-6.2-sol", True), ("gpt-6.3-astra", True),
+                                                      ("gpt-6.1-terra", False), ("gpt-6-astra", False)])
+async def test_gpt_6_2_keeps_the_system_prompt_in_the_cacheable_prefix(model, as_developer):
+    done = _responses_sse({"type": "response.completed", "response": {"status": "completed", "usage": None}})
+    session = _SeqSession(_FakeResp(200, done))
+    await _collect(_responses_provider(model).stream_turn(
+        session, system_prompt="SYS", messages=[{"role": "user", "content": "hi"}], tools=[], options={}))
+    body = session.bodies[0]
+    if as_developer:
+        assert "instructions" not in body
+        assert body["input"][0] == {"role": "developer", "content": "SYS"}
+        assert body["input"][1] == {"role": "user", "content": "hi"}
+    else:
+        assert body["instructions"] == "SYS" and body["input"][0]["role"] == "user"
+
+
+def test_a_key_spend_limit_is_a_billing_problem_not_a_rate_limit():
+    assert "api_key_spend_limit_exceeded" in llm_base._DEFAULT_BILLING_CODES

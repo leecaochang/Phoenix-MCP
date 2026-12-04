@@ -1721,7 +1721,7 @@
       "agentcliMiMoHint": "종량제 API 키는 종량제를 선택하세요. Token Plan 구독 키는 구독 페이지에 표시된 지역을 선택하세요. 키는 해당 지역에서만 작동합니다.",
       "agentcliMimoTokenPlanTerms": "MiMo Token Plan 약관은 Home Assistant 같은 애플리케이션 백엔드에서의 사용을 금지하며 MiMo가 키를 차단할 수 있습니다. 종량제에는 이런 제한이 없습니다.",
       "agentcliQwenPlanTerms": "Coding Plan 또는 Token Plan 주소입니다. Alibaba Cloud는 이 요금제를 대화형 코딩 도구에서만 허용하며 Home Assistant 같은 애플리케이션 백엔드에서는 허용하지 않고 키를 취소할 수 있습니다. 대신 종량제 Model Studio 주소를 사용하세요.",
-      "agentcliZaiCodingTerms": "Z.ai는 Coding Plan을 지원되는 코딩 도구에서 GLM-5.3과 GLM-5.3-Flash에만 허용합니다. 음성, 데이터 생성 등 Home Assistant에서의 자동화된 사용은 키가 제한되거나 차단될 수 있습니다. 이런 용도에는 Standard API를 사용하세요.",
+      "agentcliZaiCodingTerms": "Z.ai는 Coding Plan을 지원되는 코딩 도구에서만 허용합니다. 음성, 데이터 생성 등 Home Assistant에서의 자동화된 사용은 키가 제한되거나 차단될 수 있습니다. 이런 용도에는 Standard API를 사용하세요.",
       "providerMiMo": "Xiaomi MiMo",
       "providerTencent": "Tencent Cloud TokenHub",
       "agentcliModelAuto": "자동(사용 가능한 최신 모델)",

@@ -428,6 +428,22 @@ function openaiReasoning(m: string): { levels: string[]; defaultLevel: string } 
   return null;
 }
 
+/** The effort a probed model starts at when the vendor documents it; "high" where it does not. */
+function probedEffortDefault(kind: AgentCliProviderKind, m: string): string {
+  if (/gpt-oss/.test(m)) return "medium";
+  if (kind === "cerebras") {
+    if (/^qwen/.test(m)) return "high";
+    if (/kimi-k3|glm/.test(m)) return "max";
+  }
+  if (kind === "fireworks") {
+    if (/deepseek-v4/.test(m)) return "low";
+    if (/glm-5\.2/.test(m)) return "max";
+    if (/qwen3\.8/.test(m)) return "xhigh";
+  }
+  if (kind === "groq" && /muse-spark/.test(m)) return "xhigh";
+  return "high";
+}
+
 function shippedCaps(kind: AgentCliProviderKind, model: string, thinkingOn: boolean): ModelCaps {
   const m = (model || "").toLowerCase();
   switch (kind) {
@@ -578,8 +594,10 @@ function shippedCaps(kind: AgentCliProviderKind, model: string, thinkingOn: bool
     case "fireworks":
     case "local_openai":
       // The protocol accepts ordinary sampling controls. Reasoning remains
-      // unknown until the account probe proves model-specific effort levels.
-      return { thinking: [], style: "effort", defaultLevel: "high", temperature: true };
+      // unknown until the account probe proves model-specific effort levels, and a
+      // probe records the levels, not the model's own default, so the default comes
+      // from the vendor's documentation where it names one.
+      return { thinking: [], style: "effort", defaultLevel: probedEffortDefault(kind, m), temperature: true };
     default:
       return { thinking: [], style: "effort", defaultLevel: "high", temperature: false };
   }

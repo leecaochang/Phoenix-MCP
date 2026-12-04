@@ -48,7 +48,7 @@ _IMAGE_PROBE_TIMEOUT = ClientTimeout(total=90, connect=5, sock_connect=5)
 # Qwen's preserve_thinking models take it the same way, as do those models on Azure;
 # others use the field for display only.
 _REPLAY_REASONING_KINDS = frozenset({"deepseek", "zai", "mimo", "tencent", "kimi", "qwen", "fireworks", "opencode", "infron",
-                                     "azure"})
+                                     "azure", "together"})
 # Upper bound on catalogue pages followed, so a misbehaving provider cannot loop forever.
 _MODEL_LIST_MAX_PAGES = 10
 # Stream lines read between turns given to the event loop (see _sse_lines).
@@ -354,6 +354,7 @@ _DEFAULT_BILLING_CODES = frozenset({
     # OpenAI
     "insufficient_quota", "billing_hard_limit_reached", "billing_not_active", "credit_balance_exhausted",
     "organization_spend_limit_exceeded", "project_spend_limit_exceeded", "organization_usage_limit_exceeded",
+    "api_key_spend_limit_exceeded",
     # Anthropic, Meta, Cerebras, MiniMax, Together, Moonshot
     "billing_error", "billing_not_configured", "payment_required", "insufficient_balance_error",
     "credit_limit", "exceeded_current_quota_error",

@@ -65,7 +65,7 @@ def _filter_chatgpt_models(models: list[str]) -> list[str]:
 _NON_CHAT_MODEL_RE = re.compile(
     r"embed|rerank|re-rank|image|imagen|imagine|audio|realtime|transcrib|tts|"
     r"whisper|moderation|dall-e|speech|voice|video|veo-|lyria|kinfra|"
-    r"guard|safeguard|orpheus|computer-use|"
+    r"guard|safeguard|orpheus|computer-use|(?:^|/)hy-(?:mt|3d)|"
     r"(?:^|[-_/.:])(?:live|stt|asr|translate)(?:$|[-_/.:])",
     re.I,
 )
@@ -575,7 +575,9 @@ class OpenAICompatProvider:
     async def validate(self, session: ClientSession) -> tuple[bool, str]:
         async def _probe() -> tuple[bool, str]:
             if self._is_ollama:
-                async with session.get(f"{self.cfg.base_url}/api/tags",
+                # Ollama Cloud's model list is public, so only its balance answers for the key.
+                path = "/api/balance" if self._is_ollama_cloud else "/api/tags"
+                async with session.get(f"{self.cfg.base_url}{path}",
                                        headers=self._headers(), timeout=_PROBE_TIMEOUT, allow_redirects=False) as resp:
                     if resp.status == 200:
                         return True, ""

@@ -2478,7 +2478,7 @@
       "agentcliMiMoHint": "Velg Betal etter bruk for en API-nøkkel med betaling etter bruk. For en abonnementsnøkkel for Token Plan velger du regionen som abonnementssiden oppgir, fordi nøkkelen bare virker der.",
       "agentcliMimoTokenPlanTerms": "Vilkårene for MiMo Token Plan forbyr bruk fra applikasjons-backends som Home Assistant, og MiMo kan sperre nøkkelen. Betal etter bruk har ingen slik begrensning.",
       "agentcliQwenPlanTerms": "Dette er en Coding Plan- eller Token Plan-adresse. Alibaba Cloud tillater disse planene bare i interaktive kodeverktøy, ikke i applikasjons-backends som Home Assistant, og kan tilbakekalle nøkkelen. Bruk heller en Model Studio-adresse med betaling etter bruk.",
-      "agentcliZaiCodingTerms": "Z.ai tillater Coding Plan bare i sine støttede kodeverktøy, og bare for GLM-5.3 og GLM-5.3-Flash. Tale, datagenerering og annen automatisert bruk fra Home Assistant kan føre til at nøkkelen strupes eller sperres. Bruk Standard API til det.",
+      "agentcliZaiCodingTerms": "Z.ai tillater Coding Plan bare i sine støttede kodeverktøy. Tale, datagenerering og annen automatisert bruk fra Home Assistant kan føre til at nøkkelen strupes eller sperres. Bruk Standard API til det.",
       "agentcliMimoPayg": "Betal etter bruk",
       "agentcliMimoTokenPlan": "Token Plan (Kina)",
       "agentcliModelAuto": "Automatisk (nyeste tilgjengelige)",

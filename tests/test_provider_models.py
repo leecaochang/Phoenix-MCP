@@ -724,3 +724,15 @@ async def test_one_hosts_adaptive_refusal_does_not_reshape_another_hosts_request
     provider = ClaudeProvider(ProviderConfig(kind="claude", model="claude-haiku-x", base_url="https://a", api_key="k"))
     assert (provider.cfg.base_url, provider.cfg.model) not in llm_base._CLAUDE_NO_ADAPTIVE
     llm_base._CLAUDE_NO_ADAPTIVE.clear()
+
+
+def test_routed_and_console_sets_follow_the_vendors_current_tables():
+    assert provider_constants.GEMINI_ROUTED_MODELS["gemini-4-argon"] == ("gemini-4-carbon", "2026-12-15")
+    console = provider_constants.AGENT_CHAT_OPENCODE_CHAT_MODELS
+    assert "kimi-k3.1-pro" in console
+    assert not {"glm-5.2", "glm-5.1", "glm-5", "kimi-k2.5", "kimi-k2.7-code", "minimax-m2.5"} & console
+
+
+def test_tencents_translation_and_3d_models_are_not_chat_models():
+    from custom_components.phoenix_mcp.llm.provider_openai import _filter_generic_chat_models
+    assert _filter_generic_chat_models(["hy4-flash", "hy3", "hy-mt3-pro", "hy-3d-3.6"]) == ["hy3", "hy4-flash"]

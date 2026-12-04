@@ -1893,7 +1893,7 @@
       "agentcliMiMoHint": "従量課金 API キーの場合は「従量課金」を選択してください。Token Plan のサブスクリプションキーの場合は、サブスクリプションページに記載されたリージョンを選択してください。キーはそのリージョンでのみ使用できます。",
       "agentcliMimoTokenPlanTerms": "MiMo Token Plan の規約は、Home Assistant のようなアプリケーションのバックエンドからの利用を禁止しており、MiMo はキーをブロックすることがあります。従量課金にはこの制限はありません。",
       "agentcliQwenPlanTerms": "これは Coding Plan または Token Plan のアドレスです。Alibaba Cloud はこれらのプランを対話型のコーディングツールでのみ許可しており、Home Assistant のようなアプリケーションのバックエンドでは許可していません。キーが取り消されることがあります。代わりに従量課金の Model Studio のアドレスを使ってください。",
-      "agentcliZaiCodingTerms": "Z.ai は Coding Plan を、サポートされているコーディングツールで GLM-5.3 と GLM-5.3-Flash に対してのみ許可しています。音声、データ生成など Home Assistant からの自動利用では、キーが制限または停止されることがあります。これらには Standard API を使ってください。",
+      "agentcliZaiCodingTerms": "Z.ai は Coding Plan を、サポートされているコーディングツールでのみ許可しています。音声、データ生成など Home Assistant からの自動利用では、キーが制限または停止されることがあります。これらには Standard API を使ってください。",
       "providerMiMo": "Xiaomi MiMo",
       "providerTencent": "Tencent Cloud TokenHub",
       "agentcliModelAuto": "自動（利用可能な最新モデル）",
