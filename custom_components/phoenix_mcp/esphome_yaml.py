@@ -1112,6 +1112,34 @@ def declared_device(text: str) -> DeclaredDevice | None:
     return DeclaredDevice(name, suffix is None or suffix.lower() in _YAML_TRUE, tuple(addresses), contained)
 
 
+def _node_shape(node: Any) -> Any:
+    """A composed node as plain nested tuples, tags included, for comparing two texts."""
+    if isinstance(node, yaml.MappingNode):
+        return ("map", node.tag, tuple((_node_shape(key), _node_shape(value)) for key, value in node.value))
+    if isinstance(node, yaml.SequenceNode):
+        return ("seq", node.tag, tuple(_node_shape(item) for item in node.value))
+    return ("scalar", getattr(node, "tag", None), getattr(node, "value", None))
+
+
+def device_provenance(text: str) -> tuple | None:
+    """Everything in a device file that decides which device it builds, or None when it cannot be read.
+
+    What the file declares (name, MAC suffix flag, addresses), what it merges in (packages,
+    dashboard_import, merge keys, includes anywhere), the substitutions a package can read, and the
+    network blocks. Two texts with equal provenance build the same device, whatever else differs.
+    """
+    try:
+        root = _compose(text)
+        declared = declared_device(text)
+    except YamlParseError:
+        return None
+    if not isinstance(root, yaml.MappingNode) or declared is None:
+        return None
+    top = _keys(root)
+    decisive = ("substitutions", "esphome", *sorted(_IMPORTING_KEYS), *_NETWORK_KEYS)
+    return (declared, _uses_include(root), tuple((key, _node_shape(top[key])) for key in decisive if key in top))
+
+
 # A log line of `esphome config` output: the level, a space, the message.
 _LOG_LINE_RE = re.compile(r"^(?:VERBOSE|DEBUG|INFO|WARNING|ERROR|CRITICAL) ")
 _CONFIG_VALID_LINE = "INFO Configuration is valid!"

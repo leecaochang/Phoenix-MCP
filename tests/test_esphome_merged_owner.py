@@ -238,16 +238,35 @@ class TestReuse:
             await _read(hass)
         assert len(builder.calls) == 2
 
-    async def test_a_file_changed_during_validation_settles_nothing(self, hass, proxy, esphome_entries):
+    async def test_a_file_that_keeps_changing_during_validation_settles_nothing(self, hass, proxy, esphome_entries):
         _private(hass, esphome_entries)
+        times = iter(range(2, 100))
 
         def change(_args):
             proxy.write_text(TEMPLATE + "logger:\n")
-            os.utime(proxy, ns=(2, 2))
+            stamp = next(times)
+            os.utime(proxy, ns=(stamp, stamp))
             return BuilderResult(output=_validated(), success=True, exit_code=0)
-        with patch(_DASHBOARD_PATCH, return_value=_dash()), \
-                patch(_COMMAND_PATCH, FakeBuilder(**{"devices/validate": change})):
+        builder = FakeBuilder(**{"devices/validate": change})
+        with patch(_DASHBOARD_PATCH, return_value=_dash()), patch(_COMMAND_PATCH, builder):
             assert await _read(hass) == "denied"
+        assert len(builder.calls) == 2
+
+    async def test_a_file_that_settles_after_one_change_is_validated_again(self, hass, proxy, esphome_entries):
+        """A save writes twice; a validation caught between the writes runs once more on the settled file."""
+        _private(hass, esphome_entries)
+        changed = []
+
+        def change(_args):
+            if not changed:
+                proxy.write_text(TEMPLATE + "logger:\n")
+                os.utime(proxy, ns=(2, 2))
+                changed.append(True)
+            return BuilderResult(output=_validated(), success=True, exit_code=0)
+        builder = FakeBuilder(**{"devices/validate": change})
+        with patch(_DASHBOARD_PATCH, return_value=_dash()), patch(_COMMAND_PATCH, builder):
+            assert await _read(hass) == "allowed"
+        assert len(builder.calls) == 2
 
     async def test_a_build_reuses_only_a_recent_validation(self, hass, proxy, esphome_entries):
         _private(hass, esphome_entries)
@@ -295,3 +314,47 @@ class TestActionsThatReachTheDevice:
             refusal, _path, _rel = await esphome._esphome_file_precheck(
                 hass, _key(), {"file": "own-device.yaml"}, "tool", reaches_device=True)
         assert refusal is None and len(builder.calls) == 1
+
+
+class TestChangesThatKeepTheDevice:
+    """A change to a template-built file is judged by the Builder's answer when it keeps what decides the device."""
+
+    @pytest.mark.parametrize("after, same", [
+        (TEMPLATE + "sensor:\n  - platform: uptime\n    name: Uptime\n", True),
+        (TEMPLATE + "# a comment\n", True),
+        (TEMPLATE.replace("friendly_name: Test Proxy", "friendly_name: Renamed"), False),
+        (TEMPLATE.replace("@main", "@dev"), False),
+        (TEMPLATE + "packages:\n  more: !include more.yaml\n", False),
+        (TEMPLATE.replace("wifi:\n", "wifi:\n  use_address: 10.0.0.9\n"), False),
+        ("a: [unclosed\n", False),
+    ], ids=["new_component", "comment", "substitution", "package_ref", "new_package", "address", "unparseable"])
+    def test_provenance(self, after, same):
+        assert esphome._esphome_same_provenance(TEMPLATE, after) is same
+
+    async def test_a_change_that_keeps_it_takes_the_builder_answer(self, hass, proxy, esphome_entries):
+        _private(hass, esphome_entries)
+        after = TEMPLATE + "sensor:\n  - platform: uptime\n    name: Uptime\n"
+        own = esphome.declared_device(after)
+        with patch(_DASHBOARD_PATCH, return_value=_dash()), patch(_COMMAND_PATCH, _builder()):
+            declared = await esphome._esphome_draft_declared(hass, _key(), "proxy.yaml", TEMPLATE, after, own)
+        assert declared.self_contained and esphome._esphome_file_in_scope(
+            hass, _key(), "proxy.yaml", write=True, declared=declared)
+
+    async def test_a_change_to_what_decides_it_keeps_the_strict_rule(self, hass, proxy, esphome_entries):
+        _private(hass, esphome_entries)
+        after = TEMPLATE.replace("@main", "@dev")
+        own = esphome.declared_device(after)
+        builder = _builder()
+        with patch(_DASHBOARD_PATCH, return_value=_dash()), patch(_COMMAND_PATCH, builder):
+            declared = await esphome._esphome_draft_declared(hass, _key(), "proxy.yaml", TEMPLATE, after, own)
+        assert declared == own and builder.calls == []
+        assert not esphome._esphome_file_in_scope(hass, _key(), "proxy.yaml", write=True, declared=declared)
+
+    async def test_a_package_pointing_elsewhere_still_needs_that_device(self, hass, proxy, esphome_entries):
+        _private(hass, esphome_entries)
+        after = TEMPLATE + "logger:\n"
+        own = esphome.declared_device(after)
+        with patch(_DASHBOARD_PATCH, return_value=_dash()), \
+                patch(_COMMAND_PATCH, _builder(_validated(address="private-device.local"))):
+            declared = await esphome._esphome_draft_declared(hass, _key(), "proxy.yaml", TEMPLATE, after, own)
+        assert not esphome._esphome_file_in_scope(hass, _key(), "proxy.yaml", write=True, declared=declared)

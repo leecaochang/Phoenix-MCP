@@ -92,6 +92,7 @@ from ..esphome_yaml import (
     apply_line_splice,
     declared_components,
     declared_device,
+    device_provenance,
     merged_declared_device,
     esphome_rel_path_ok,
     links_to_secrets_yaml,
@@ -615,16 +616,25 @@ async def _esphome_merged_declared(hass: HomeAssistant, rel: str, *, fresh: bool
     max_age = ESPHOME_MERGED_CONFIG_FRESH_SECONDS if fresh else ESPHOME_MERGED_CONFIG_TTL_SECONDS
     if cached is not None and cached[0] == stamp and time.monotonic() - cached[1] < max_age:
         return cached[2]
-    try:
-        res = await async_builder_command(
-            hass, url, "devices/validate", {"configuration": rel, "show_secrets": False},
-            timeout_seconds=ESPHOME_BUILDER_VALIDATE_TIMEOUT_SECONDS,
-            collect_output=True, max_chars=ESPHOME_MERGED_CONFIG_MAX_CHARS,
-        )
-    except BuilderError:
-        _LOGGER.debug("ESPHome merged configuration for %s could not be read", rel, exc_info=True)
-        return None
-    if stamp != await hass.async_add_executor_job(_esphome_file_stamp, hass, rel):
+    # A save lands in two writes, so a file can change once while it is validated; one more try
+    # validates the settled file. A file still changing settles nothing.
+    for _attempt in range(2):
+        try:
+            res = await async_builder_command(
+                hass, url, "devices/validate", {"configuration": rel, "show_secrets": False},
+                timeout_seconds=ESPHOME_BUILDER_VALIDATE_TIMEOUT_SECONDS,
+                collect_output=True, max_chars=ESPHOME_MERGED_CONFIG_MAX_CHARS,
+            )
+        except BuilderError:
+            _LOGGER.debug("ESPHome merged configuration for %s could not be read", rel, exc_info=True)
+            return None
+        settled = await hass.async_add_executor_job(_esphome_file_stamp, hass, rel)
+        if settled == stamp:
+            break
+        if settled is None:
+            return None
+        stamp = settled
+    else:
         return None
     device = merged_declared_device(res.output) if res.success and not res.output_truncated else None
     _MERGED_DECLARED[key] = (stamp, time.monotonic(), device)
@@ -663,6 +673,31 @@ async def _esphome_scope_declared(
         if device is not None:
             declared[rel] = device
     return declared
+
+
+def _esphome_same_provenance(before: str, after: str) -> bool:
+    """Whether a change leaves everything that decides the file's device as it was. Executor only."""
+    kept = device_provenance(before)
+    return kept is not None and kept == device_provenance(after)
+
+
+async def _esphome_draft_declared(
+    hass: HomeAssistant, access_key: AccessKeyRecord, rel: str, before: str, after: str,
+    declared: DeclaredDevice | None,
+) -> DeclaredDevice | None:
+    """What a change to the file on disk (``before``) leaves it declaring, for the check of its new text.
+
+    ``declared`` is what the new text states by itself. A change that keeps the file's provenance
+    (packages, substitutions, name, addresses) builds the device the file on disk builds, so the
+    Device Builder's answer for that file stands for the new text too. Any other change, or no
+    answer, leaves the new text's own declaration.
+    """
+    if declared is None or declared.self_contained:
+        return declared
+    if not await hass.async_add_executor_job(_esphome_same_provenance, before, after):
+        return declared
+    resolved = (await _esphome_scope_declared(hass, access_key, [rel], write=True, reaches_device=True)).get(rel)
+    return resolved if resolved is not None and resolved.self_contained else declared
 
 
 def _names_declared_device(name: str, declared: DeclaredDevice | None) -> bool:
