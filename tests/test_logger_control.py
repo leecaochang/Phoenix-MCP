@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import json
 import inspect
+import logging
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.components.logger.helpers import DATA_LOGGER, LoggerDomainConfig
+from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
 from custom_components.phoenix_mcp.logger_control import (
@@ -37,6 +40,24 @@ async def _call(args, *, tool="set_integration_log_level", access_key=None, data
         body = text
     return body, response["result"], outcome
 
+
+
+@pytest.fixture
+async def logger(hass: HomeAssistant, hass_storage, hass_admin_user) -> LoggerDomainConfig:
+    """Home Assistant's logger, set up for real, with an admin to run its commands."""
+    assert await async_setup_component(hass, "logger", {})
+    return hass.data[DATA_LOGGER]
+
+
+async def _timed(hass: HomeAssistant, desired: IntegrationOverride) -> LoggerOverrideManager:
+    """Set a 10-minute override on `demo` through the process's one manager."""
+    manager = await async_get_logger_override_manager(hass)
+    await manager.async_set(
+        domain="demo", desired=desired, prior=manager.adapter.get_override("demo"),
+        loggers=await manager.adapter.declared_loggers("demo"), owner_access_key_id="k",
+        duration_minutes=10,
+    )
+    return manager
 
 @pytest.mark.asyncio
 async def test_capabilities_are_checked_before_arguments():
@@ -194,52 +215,29 @@ async def test_list_reports_source_and_only_scoped_domains():
     }
 
 
-def test_private_logger_state_shape_fails_closed():
-    hass = MagicMock()
-    hass.data = {"logger": MagicMock(settings=MagicMock(_stored_config={"unexpected": {}}))}
+async def test_private_logger_state_shape_fails_closed(hass: HomeAssistant, logger: LoggerDomainConfig):
+    """A changed private shape is planted on the real logger: Core never produces one."""
+    logger.settings._stored_config = {"unexpected": {}}
     adapter = LoggerCompatibilityAdapter(hass)
     assert adapter.source_status()["status"] == "degraded"
     with pytest.raises(LoggerControlUnavailable):
         adapter.get_override("mqtt")
 
 
-@pytest.mark.asyncio
-async def test_adapter_writes_only_through_integration_aware_command():
-    hass = MagicMock()
-    hass.data = {"logger": MagicMock(settings=MagicMock(_stored_config={"logs": {}}))}
+async def test_adapter_writes_only_through_integration_aware_command(hass: HomeAssistant, logger: LoggerDomainConfig):
     adapter = LoggerCompatibilityAdapter(hass)
-    with patch(
-        "custom_components.phoenix_mcp.logger_control.async_ws_command",
-        new=AsyncMock(),
-    ) as command:
-        await adapter.apply("mqtt", IntegrationOverride("WARNING", "none"))
-    command.assert_awaited_once_with(
-        hass,
-        "logger/integration_log_level",
-        {"integration": "mqtt", "level": "WARNING", "persistence": "none"},
-    )
+    await adapter.apply("demo", IntegrationOverride("WARNING", "none"))
+    assert adapter.get_override("demo") == IntegrationOverride("WARNING", "none")
+    assert str(logger.settings._stored_config["logs"]["demo"].type) == "integration"
+    assert logging.getLogger("homeassistant.components.demo").level == logging.WARNING
 
 
-@pytest.mark.asyncio
-async def test_timed_expiry_never_overwrites_a_superseding_change():
-    hass = MagicMock()
-    manager = LoggerOverrideManager(hass)
-    manager._store = AsyncMock()
-    manager._store.async_save = AsyncMock()
-    manager.adapter = MagicMock()
-    manager.adapter.get_override.return_value = IntegrationOverride("ERROR", "permanent")
-    manager.adapter.declared_loggers = AsyncMock(return_value={"homeassistant.components.demo"})
-    manager.adapter.apply = AsyncMock()
-    from custom_components.phoenix_mcp.logger_control import TimedOverride
-    from homeassistant.util.dt import utcnow
-    now = utcnow()
-    manager.records["demo"] = TimedOverride(
-        "demo", IntegrationOverride("WARNING", "none"), None,
-        ["homeassistant.components.demo"], "access_key", now, now,
-    )
-    manager._timers["demo"] = MagicMock()
+async def test_timed_expiry_never_overwrites_a_superseding_change(hass: HomeAssistant, logger: LoggerDomainConfig):
+    manager = await _timed(hass, IntegrationOverride("WARNING", "none"))
+    superseding = IntegrationOverride("ERROR", "permanent")
+    await manager.adapter.apply("demo", superseding)
     await manager.async_expire("demo")
-    manager.adapter.apply.assert_not_awaited()
+    assert manager.adapter.get_override("demo") == superseding
     assert "demo" not in manager.records
 
 
@@ -262,93 +260,52 @@ def test_installed_logger_compatibility_surface_still_has_required_state():
     assert "LogSettingsType.INTEGRATION" in command_source
 
 
-@pytest.mark.asyncio
-async def test_timed_expiry_restores_exact_baseline_when_still_current():
-    hass = MagicMock()
-    manager = LoggerOverrideManager(hass)
-    manager._store = AsyncMock()
-    manager._store.async_save = AsyncMock()
-    manager.adapter = MagicMock()
-    applied = IntegrationOverride("WARNING", "none")
+async def test_timed_expiry_restores_exact_baseline_when_still_current(hass: HomeAssistant, logger: LoggerDomainConfig):
     prior = IntegrationOverride("ERROR", "permanent")
-    manager.adapter.get_override.return_value = applied
-    manager.adapter.declared_loggers = AsyncMock(return_value={"homeassistant.components.demo"})
-    manager.adapter.apply = AsyncMock()
-    from custom_components.phoenix_mcp.logger_control import TimedOverride
-    from homeassistant.util.dt import utcnow
-    now = utcnow()
-    manager.records["demo"] = TimedOverride(
-        "demo", applied, prior, ["homeassistant.components.demo"], "access_key", now, now,
-    )
-    manager._timers["demo"] = MagicMock()
+    await LoggerCompatibilityAdapter(hass).apply("demo", prior)
+    manager = await _timed(hass, IntegrationOverride("WARNING", "none"))
     await manager.async_expire("demo")
-    manager.adapter.apply.assert_awaited_once_with("demo", prior)
+    assert manager.adapter.get_override("demo") == prior
     assert "demo" not in manager.records
 
 
-@pytest.mark.asyncio
-async def test_replacing_timed_override_preserves_original_baseline():
-    hass = MagicMock()
-    manager = LoggerOverrideManager(hass)
-    manager._store = AsyncMock()
-    manager._store.async_save = AsyncMock()
-    manager.adapter = MagicMock()
-    manager.adapter.apply = AsyncMock()
-    manager._schedule = MagicMock()
-    from custom_components.phoenix_mcp.logger_control import TimedOverride
-    from homeassistant.util.dt import utcnow
-    now = utcnow()
+async def test_replacing_timed_override_preserves_original_baseline(hass: HomeAssistant, logger: LoggerDomainConfig):
     original = IntegrationOverride("ERROR", "permanent")
-    manager.records["demo"] = TimedOverride(
-        "demo", IntegrationOverride("WARNING", "none"), original,
-        ["homeassistant.components.demo"], "first", now, now,
-    )
-    await manager.async_set(
-        domain="demo", desired=IntegrationOverride("INFO", "none"),
-        prior=IntegrationOverride("WARNING", "none"),
-        loggers={"homeassistant.components.demo"}, owner_access_key_id="second",
-        duration_minutes=10,
-    )
+    await LoggerCompatibilityAdapter(hass).apply("demo", original)
+    manager = await _timed(hass, IntegrationOverride("WARNING", "none"))
+    manager = await _timed(hass, IntegrationOverride("INFO", "none"))
     assert manager.records["demo"].prior == original
+    await manager.async_remove()
 
 
-@pytest.mark.asyncio
-async def test_storage_failure_disables_timers_without_blocking_initialization():
-    hass = MagicMock()
+async def test_storage_failure_disables_timers_without_blocking_initialization(hass: HomeAssistant, logger: LoggerDomainConfig):
     manager = LoggerOverrideManager(hass)
-    manager._store = AsyncMock()
-    manager._store.async_load.side_effect = OSError("disk unavailable")
-    await manager.async_initialize()
+    with patch.object(manager._store, "async_load", side_effect=OSError("disk unavailable")):
+        await manager.async_initialize()
     assert manager.storage_available is False
-    manager.adapter = MagicMock()
-    manager.adapter.apply = AsyncMock()
     with pytest.raises(LoggerControlUnavailable):
         await manager.async_set(
             domain="demo", desired=IntegrationOverride("WARNING", "none"),
             prior=None, loggers={"homeassistant.components.demo"},
             owner_access_key_id="access_key", duration_minutes=5,
         )
-    manager.adapter.apply.assert_not_awaited()
+    assert manager.adapter.get_override("demo") is None
 
 
-@pytest.mark.asyncio
-async def test_empty_timed_override_store_is_silent(caplog):
-    manager = LoggerOverrideManager(MagicMock())
-    manager._store = AsyncMock()
-    manager._store.async_load.return_value = {"overrides": {}}
-    await manager.async_initialize()
+async def test_empty_timed_override_store_is_silent(hass: HomeAssistant, hass_storage, caplog):
+    hass_storage[LOGGER_CONTROL_STORAGE_KEY] = {"version": 1, "key": LOGGER_CONTROL_STORAGE_KEY,
+                                                "data": {"overrides": {}}}
+    await LoggerOverrideManager(hass).async_initialize()
     assert "Discarding stale Phoenix" not in caplog.text
-    manager._store.async_save.assert_awaited_once_with({"overrides": {}})
+    assert hass_storage[LOGGER_CONTROL_STORAGE_KEY]["data"] == {"overrides": {}}
 
 
-@pytest.mark.asyncio
-async def test_active_timed_override_store_warns_before_discarding(caplog):
-    manager = LoggerOverrideManager(MagicMock())
-    manager._store = AsyncMock()
-    manager._store.async_load.return_value = {"overrides": {"demo": {"level": "DEBUG"}}}
-    await manager.async_initialize()
+async def test_active_timed_override_store_warns_before_discarding(hass: HomeAssistant, hass_storage, caplog):
+    hass_storage[LOGGER_CONTROL_STORAGE_KEY] = {"version": 1, "key": LOGGER_CONTROL_STORAGE_KEY,
+                                                "data": {"overrides": {"demo": {"level": "DEBUG"}}}}
+    await LoggerOverrideManager(hass).async_initialize()
     assert "Discarding stale Phoenix" in caplog.text
-    manager._store.async_save.assert_awaited_once_with({"overrides": {}})
+    assert hass_storage[LOGGER_CONTROL_STORAGE_KEY]["data"] == {"overrides": {}}
 
 
 @pytest.mark.asyncio

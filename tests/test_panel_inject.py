@@ -3,189 +3,116 @@
 async_sync_mesa_inject and async_sync_agentchat_inject add their extra ES-module URL
 only when the matching setting is on AND the HA version meets the soft baseline, and
 remove it when the setting is toggled off. The DOM injection itself is frontend code;
-this file covers the registration gate.
+this file covers the registration gate, on Home Assistant's real frontend and its own
+extra-module list.
 """
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 import pytest
+from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager, add_extra_js_url
+from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
 
 from custom_components.phoenix_mcp import panel as panel_mod
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.access_key_store import GlobalSettings
 
+# Per injector: its sync and remove functions, its base URL, the hass.data key holding
+# the URL it registered, and the setting that turns it on.
+_KINDS = {
+    "mesa": (panel_mod.async_sync_mesa_inject, panel_mod.remove_mesa_inject,
+             panel_mod._INJECT_JS_URL, panel_mod._INJECT_REGISTERED_URL_KEY, "mesa_inject_enabled"),
+    "agentchat": (panel_mod.async_sync_agentchat_inject, panel_mod.remove_agentchat_inject,
+                  panel_mod._AGENTCHAT_JS_URL, panel_mod._AGENTCHAT_REGISTERED_URL_KEY, "agentcli_global"),
+}
 
-def _make_hass(inject_enabled: bool) -> MagicMock:
-    hass = MagicMock()
+
+@pytest.fixture
+async def modules(hass: HomeAssistant) -> UrlManager:
+    """Home Assistant's frontend, set up for real; its list of extra ES modules."""
+    assert await async_setup_component(hass, "frontend", {})
+    return hass.data[DATA_EXTRA_MODULE_URL]
+
+
+def _settings(hass: HomeAssistant, kind: str, enabled: bool) -> MagicMock:
+    """Phoenix's runtime data with the injector's setting on or off; returns its store."""
     store = MagicMock()
-    store.get_settings.return_value = GlobalSettings(mesa_inject_enabled=inject_enabled)
-    data = MagicMock()
-    data.store = store
-    hass.data = {DOMAIN: data}
-    hass.async_add_executor_job = AsyncMock(side_effect=lambda fn, *a, **k: fn(*a, **k))
-    return hass
+    store.get_settings.return_value = GlobalSettings(**{_KINDS[kind][4]: enabled})
+    hass.data[DOMAIN] = SimpleNamespace(store=store)
+    return store
 
 
-@pytest.mark.parametrize("kind", ["mesa", "agentchat"])
-async def test_sync_sweeps_orphaned_urls_using_real_ha_url_manager(hass, kind):
-    from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
+def _ours(modules: UrlManager, base: str) -> set[str]:
+    return {url for url in modules.urls if url == base or url.startswith(f"{base}?")}
 
-    is_mesa = kind == "mesa"
-    base = panel_mod._INJECT_JS_URL if is_mesa else panel_mod._AGENTCHAT_JS_URL
-    sync = panel_mod.async_sync_mesa_inject if is_mesa else panel_mod.async_sync_agentchat_inject
-    key = panel_mod._INJECT_REGISTERED_URL_KEY if is_mesa else panel_mod._AGENTCHAT_REGISTERED_URL_KEY
+
+@pytest.mark.parametrize("kind", _KINDS)
+async def test_sync_sweeps_orphaned_urls(hass: HomeAssistant, modules: UrlManager, kind: str):
+    sync, _remove, base, key, _setting = _KINDS[kind]
     unrelated = "/local/unrelated.js"
-    manager = UrlManager(lambda *args: None, [base, base + "?v=old", unrelated])
-    hass.data[DATA_EXTRA_MODULE_URL] = manager
-    settings = GlobalSettings(mesa_inject_enabled=True, agentcli_global=True)
-    store = MagicMock()
-    store.get_settings.return_value = settings
-    hass.data[DOMAIN] = MagicMock(store=store)
+    for url in (base, base + "?v=old", unrelated):
+        add_extra_js_url(hass, url)
+    _settings(hass, kind, True)
     await sync(hass)
-    assert manager.urls == {unrelated, hass.data[key]}
+    assert modules.urls == {unrelated, hass.data[key]}
 
 
-@pytest.mark.asyncio
-async def test_sync_adds_module_when_enabled():
-    hass = _make_hass(True)
-    with patch.object(panel_mod, "add_extra_js_url") as add, \
-         patch.object(panel_mod, "remove_extra_js_url") as rem:
-        await panel_mod.async_sync_mesa_inject(hass)
-
-    assert add.call_count == 1
-    url = add.call_args.args[1]
-    assert url.startswith("/local/phoenix-mcp/phoenix-mcp-inject.js")
-    rem.assert_not_called()
-    assert hass.data[panel_mod._INJECT_REGISTERED_URL_KEY] == url
+@pytest.mark.parametrize("kind", _KINDS)
+async def test_sync_adds_module_when_enabled(hass: HomeAssistant, modules: UrlManager, kind: str):
+    sync, _remove, base, key, _setting = _KINDS[kind]
+    _settings(hass, kind, True)
+    await sync(hass)
+    url = hass.data[key]
+    assert url.startswith(f"{base}?v=")
+    assert _ours(modules, base) == {url}
+    await sync(hass)
+    assert _ours(modules, base) == {url}, "a second sync must not add a second copy"
 
 
-@pytest.mark.asyncio
-async def test_sync_does_nothing_when_disabled():
-    hass = _make_hass(False)
-    with patch.object(panel_mod, "add_extra_js_url") as add:
-        await panel_mod.async_sync_mesa_inject(hass)
-    add.assert_not_called()
-    assert panel_mod._INJECT_REGISTERED_URL_KEY not in hass.data
+@pytest.mark.parametrize("kind", _KINDS)
+async def test_sync_does_nothing_when_disabled(hass: HomeAssistant, modules: UrlManager, kind: str):
+    sync, _remove, base, key, _setting = _KINDS[kind]
+    _settings(hass, kind, False)
+    await sync(hass)
+    assert _ours(modules, base) == set()
+    assert key not in hass.data
 
 
-@pytest.mark.asyncio
-async def test_sync_skips_below_version_baseline():
-    """A floor above the running HA withholds the injector.
-
-    The declared floor is raised rather than a hass attribute invented: a MagicMock
-    accepts any attribute, so it would manufacture the value the gate reads.
-    """
-    hass = _make_hass(True)
-    with patch.object(panel_mod, "MESA_INJECT_MIN_HA", "9999.1.0"), \
-         patch.object(panel_mod, "add_extra_js_url") as add:
-        await panel_mod.async_sync_mesa_inject(hass)
-    add.assert_not_called()
+@pytest.mark.parametrize("kind", _KINDS)
+async def test_sync_skips_below_version_baseline(hass: HomeAssistant, modules: UrlManager, kind: str):
+    """A floor above the running Home Assistant withholds the injector."""
+    sync, _remove, base, key, _setting = _KINDS[kind]
+    _settings(hass, kind, True)
+    with patch.object(panel_mod, "MESA_INJECT_MIN_HA", "9999.1.0"):
+        await sync(hass)
+    assert _ours(modules, base) == set()
+    assert key not in hass.data
 
 
-@pytest.mark.asyncio
-async def test_sync_removes_when_toggled_off():
-    hass = _make_hass(True)
-    with patch.object(panel_mod, "add_extra_js_url"), \
-         patch.object(panel_mod, "remove_extra_js_url") as rem:
-        await panel_mod.async_sync_mesa_inject(hass)  # add
-        url = hass.data[panel_mod._INJECT_REGISTERED_URL_KEY]
-        hass.data[DOMAIN].store.get_settings.return_value = GlobalSettings(
-            mesa_inject_enabled=False
-        )
-        await panel_mod.async_sync_mesa_inject(hass)  # remove
-
-    rem.assert_called_once_with(hass, url)
-    assert panel_mod._INJECT_REGISTERED_URL_KEY not in hass.data
+@pytest.mark.parametrize("kind", _KINDS)
+async def test_sync_removes_when_toggled_off(hass: HomeAssistant, modules: UrlManager, kind: str):
+    sync, _remove, base, key, setting = _KINDS[kind]
+    store = _settings(hass, kind, True)
+    await sync(hass)
+    assert _ours(modules, base)
+    store.get_settings.return_value = GlobalSettings(**{setting: False})
+    await sync(hass)
+    assert _ours(modules, base) == set()
+    assert key not in hass.data
 
 
-@pytest.mark.asyncio
-async def test_remove_mesa_inject_clears_registration():
-    hass = _make_hass(True)
-    with patch.object(panel_mod, "add_extra_js_url"), \
-         patch.object(panel_mod, "remove_extra_js_url") as rem:
-        await panel_mod.async_sync_mesa_inject(hass)
-        url = hass.data[panel_mod._INJECT_REGISTERED_URL_KEY]
-        panel_mod.remove_mesa_inject(hass)
-
-    rem.assert_called_once_with(hass, url)
-    assert panel_mod._INJECT_REGISTERED_URL_KEY not in hass.data
-
-
-# --------------------------------------------------------------------------- #
-# Global Agent Chat window injection (async_sync_agentchat_inject)
-# --------------------------------------------------------------------------- #
-
-def _make_hass_agentchat(global_on: bool) -> MagicMock:
-    hass = MagicMock()
-    store = MagicMock()
-    store.get_settings.return_value = GlobalSettings(agentcli_global=global_on)
-    data = MagicMock()
-    data.store = store
-    hass.data = {DOMAIN: data}
-    hass.async_add_executor_job = AsyncMock(side_effect=lambda fn, *a, **k: fn(*a, **k))
-    return hass
-
-
-@pytest.mark.asyncio
-async def test_agentchat_sync_adds_module_when_enabled():
-    hass = _make_hass_agentchat(True)
-    with patch.object(panel_mod, "add_extra_js_url") as add, \
-         patch.object(panel_mod, "remove_extra_js_url") as rem:
-        await panel_mod.async_sync_agentchat_inject(hass)
-
-    assert add.call_count == 1
-    url = add.call_args.args[1]
-    assert url.startswith("/local/phoenix-mcp/phoenix-mcp-agentchat.js")
-    rem.assert_not_called()
-    assert hass.data[panel_mod._AGENTCHAT_REGISTERED_URL_KEY] == url
-
-
-@pytest.mark.asyncio
-async def test_agentchat_sync_does_nothing_when_disabled():
-    hass = _make_hass_agentchat(False)
-    with patch.object(panel_mod, "add_extra_js_url") as add:
-        await panel_mod.async_sync_agentchat_inject(hass)
-    add.assert_not_called()
-    assert panel_mod._AGENTCHAT_REGISTERED_URL_KEY not in hass.data
-
-
-@pytest.mark.asyncio
-async def test_agentchat_sync_skips_below_version_baseline():
-    """The Agent Chat injector honors the same version baseline."""
-    hass = _make_hass_agentchat(True)
-    with patch.object(panel_mod, "MESA_INJECT_MIN_HA", "9999.1.0"), \
-         patch.object(panel_mod, "add_extra_js_url") as add:
-        await panel_mod.async_sync_agentchat_inject(hass)
-    add.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_agentchat_sync_removes_when_toggled_off():
-    hass = _make_hass_agentchat(True)
-    with patch.object(panel_mod, "add_extra_js_url"), \
-         patch.object(panel_mod, "remove_extra_js_url") as rem:
-        await panel_mod.async_sync_agentchat_inject(hass)
-        url = hass.data[panel_mod._AGENTCHAT_REGISTERED_URL_KEY]
-        hass.data[DOMAIN].store.get_settings.return_value = GlobalSettings(agentcli_global=False)
-        await panel_mod.async_sync_agentchat_inject(hass)
-
-    rem.assert_called_once_with(hass, url)
-    assert panel_mod._AGENTCHAT_REGISTERED_URL_KEY not in hass.data
-
-
-@pytest.mark.asyncio
-async def test_remove_agentchat_inject_clears_registration():
-    hass = _make_hass_agentchat(True)
-    with patch.object(panel_mod, "add_extra_js_url"), \
-         patch.object(panel_mod, "remove_extra_js_url") as rem:
-        await panel_mod.async_sync_agentchat_inject(hass)
-        url = hass.data[panel_mod._AGENTCHAT_REGISTERED_URL_KEY]
-        panel_mod.remove_agentchat_inject(hass)
-
-    rem.assert_called_once_with(hass, url)
-    assert panel_mod._AGENTCHAT_REGISTERED_URL_KEY not in hass.data
+@pytest.mark.parametrize("kind", _KINDS)
+async def test_remove_clears_registration(hass: HomeAssistant, modules: UrlManager, kind: str):
+    sync, remove, base, key, _setting = _KINDS[kind]
+    _settings(hass, kind, True)
+    await sync(hass)
+    remove(hass)
+    assert _ours(modules, base) == set()
+    assert key not in hass.data
 
 
 # --- the HA version baseline ------------------------------------------------
