@@ -1,4 +1,4 @@
-import { EDITION_CAPS } from "../edition/active";
+import { EDITION_CAPS, EDITION_PERSONA_CAPS } from "../edition/active";
 import { describe, it, expect } from "vitest";
 import { load } from "js-yaml";
 import { buildAgentTabs, buildBearerValue, buildOAuthTabs, buildClaudeCommand, buildCodexCommand, buildCodexConfig, buildCursorJson, buildGeminiCommand, buildHarnessConfig, buildMcpJson, buildMcpUrl, buildSkillInstall, buildTestPrompt, codexAccessKeyEnv, firstGreenEntity, firstGreenTarget, freeAccessKeyName, harnessServerName, mcpServerName, skillUrlFromMcp } from "../wizard_helpers";
@@ -355,9 +355,9 @@ describe("PERSONA_CAP_DEFAULTS drift guard", () => {
   it("every non-custom persona defines exactly the full cap set", () => {
     for (const [key, caps] of Object.entries(PERSONA_CAP_DEFAULTS)) {
       if (key === "custom") continue;
-      // The active edition's capabilities are sent as Deny with every persona.
+      // The active edition's capabilities go with every persona: what the edition grants it, else Deny.
       expect(Object.keys(caps!).sort()).toEqual([...CAP_KEYS, ...EDITION_CAPS.map((c) => c.key)].sort());
-      for (const cap of EDITION_CAPS) expect(caps![cap.key]).toBe("deny");
+      for (const cap of EDITION_CAPS) expect(caps![cap.key]).toBe(EDITION_PERSONA_CAPS[key]?.[cap.key] ?? "deny");
     }
   });
 });

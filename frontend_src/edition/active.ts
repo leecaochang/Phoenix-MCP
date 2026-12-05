@@ -12,6 +12,9 @@ export const EDITION_CAPS: readonly EditionCapDef<EditionCapName>[] = [];
 /** Configuration file history types this edition can restore; core shows them as history only. */
 export const EDITION_RESTORABLE_TYPES: readonly string[] = [];
 
+/** The edition capabilities each persona grants, all at Confirm; edition.py's persona_caps must agree. */
+export const EDITION_PERSONA_CAPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {};
+
 /** Whether Settings > Logs offers capturing every integration's debug logs; edition.py's debug_wide_read_cap must agree. */
 export const DEBUG_CAPTURE_ALL_SETTING: boolean = false;
 

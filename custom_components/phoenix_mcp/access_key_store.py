@@ -11,7 +11,7 @@ import hmac
 import logging
 import secrets
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, TypeGuard, cast
@@ -40,7 +40,7 @@ from .edition import (
     ALL_CAPABILITY_NAMES, ALL_CONFIRM_AVAILABLE_CAPS, ALL_CONFIRM_ONLY_CAPS, EDITION, EDITION_CAPABILITY_NAMES,
 )
 from .health.scope import EMPTY_SCOPE, HealthScope
-from .personas import detect_persona
+from .personas import PERSONA_DEFINITIONS, detect_persona, persona_edition_caps
 from .provider_constants import (
     AGENT_CHAT_MAX_ITERATIONS, AGENT_CHAT_MAX_ITERATIONS_MAX, AGENT_CHAT_MAX_ITERATIONS_MIN,
     AGENT_CHAT_MEMORY_CHARS_DEFAULT, PROVIDER_CATALOG_REFRESH_HOURS_DEFAULT,
@@ -96,6 +96,32 @@ def _clamp_inline_wait(value: Any) -> int:
     if seconds <= 0:
         return 0
     return max(MIN_CONFIRM_INLINE_WAIT_SECONDS, min(seconds, MAX_CONFIRM_INLINE_WAIT_SECONDS))
+
+
+def _adopt_edition_persona_caps(records: Iterable[AccessKeyRecord]) -> bool:
+    """Give each key still on a named persona the edition capabilities that persona grants; True if any changed.
+
+    Only a key whose core capabilities still match its persona and whose edition capabilities are
+    all Deny: one coming from the Marketplace edition, or on a persona the edition has extended
+    since. Custom, Home Companion and a key whose edition capabilities were set by hand stay as
+    they are. A changed key's tool list changes, so its connected clients are told.
+    """
+    changed = False
+    for record in records:
+        persona = record.persona
+        core = PERSONA_DEFINITIONS.get(persona) if persona != PERSONA_HOME_COMPANION else None
+        if core is None or not EDITION.persona_caps.get(persona):
+            continue
+        caps = record.caps_dict()
+        if any(caps.get(cap) != mode for cap, mode in core.items()):
+            continue
+        if any(mode != CAP_DENY for mode in record.edition_caps.values()):
+            continue
+        for cap, mode in persona_edition_caps(persona).items():
+            record.set_cap_mode(cap, mode)
+        record.settings_version += 1
+        changed = True
+    return changed
 
 
 def _load_rate(value: Any, default: int) -> int:
@@ -1071,6 +1097,7 @@ class AccessKeyStore:
                     r.get("id", "?") if isinstance(r, dict) else "?", exc,
                 )
         self._access_keys = access_keys
+        adopted = _adopt_edition_persona_caps(access_keys.values())
 
         archived: dict[str, ArchivedAccessKeyRecord] = {}
         for r in raw.get("archived_access_keys", []):
@@ -1097,9 +1124,9 @@ class AccessKeyStore:
 
         self._durable = json_bytes(self._payload())
         self._durable_records = dict(self._access_keys)
-        if normalized or approvals_cleaned:
+        if normalized or approvals_cleaned or adopted:
             # Persist the cleaned form so a one-time corruption does not have to
-            # be re-normalized on every load.
+            # be re-normalized on every load, and a persona adoption happens once.
             await self.async_save()
 
     def _payload(self) -> dict:

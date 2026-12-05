@@ -46,7 +46,7 @@ PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
 class EditionCapability:
     """A capability an edition adds.
 
-    Deny in every persona and for Health grants (unless health_caps names it, at Confirm), never granted by pass-through, never a household
+    Deny in every persona and for Health grants unless persona_caps or health_caps names it, at Confirm; never granted by pass-through, never a household
     capability. Confirm is always offered; ``confirm_only`` also withholds Allow.
     """
 
@@ -151,6 +151,10 @@ class EditionSpec:
     # hand-written automation file needs cap_yaml_write, say). The grant's tool allowlist and
     # finding bindings still decide what it may call; every other edition capability stays Deny.
     health_caps: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+    # Edition capabilities a persona grants, by persona name, each at Confirm. A key on that persona
+    # takes them when the persona is chosen and, on an upgrade, when the store loads it; every other
+    # edition capability stays Deny in every persona. Home Companion and Custom take none.
+    persona_caps: Mapping[str, Mapping[str, str]] = field(default_factory=lambda: MappingProxyType({}))
     # For the Guide's tool reference (tool_reference_data.TOOL_CALL_CAPS): the edition's own
     # capabilities a tool checks for some calls, such as one that widens what a read returns.
     tool_call_caps: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))

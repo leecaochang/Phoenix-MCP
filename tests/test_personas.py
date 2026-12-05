@@ -13,6 +13,7 @@ from custom_components.phoenix_mcp.const import (
     PERSONA_ESPHOME,
     PERSONA_MAINTENANCE,
     PERSONA_HOME_ADMIN,
+    PERSONA_HOME_COMPANION,
     PERSONA_NAMES,
     PERSONA_NEW_USER,
     PERSONA_POWER_USER,
@@ -20,13 +21,14 @@ from custom_components.phoenix_mcp.const import (
     PERSONA_VOICE_ASSISTANT,
 )
 from custom_components.phoenix_mcp.edition import (
-    ALL_CONFIRM_AVAILABLE_CAPS, EDITION_CAPABILITY_NAMES,
+    ALL_CONFIRM_AVAILABLE_CAPS, EDITION, EDITION_CAPABILITY_NAMES,
 )
 from custom_components.phoenix_mcp.personas import (
     PERSONA_DEFINITIONS,
     detect_persona,
     get_persona_caps,
     matches_persona,
+    persona_edition_caps,
 )
 
 
@@ -57,13 +59,23 @@ def test_frontend_presets_match_every_backend_capability_value():
         assert actual == {cap: expected[cap] for cap in CAPABILITY_NAMES}, persona
 
 
-def test_a_key_granted_an_edition_capability_matches_no_persona():
-    """An edition capability is Deny in every persona, so granting one makes the key custom."""
+def test_an_edition_capability_away_from_its_persona_value_leaves_the_persona():
+    """A persona holds what its edition grants it and Deny for every other edition capability."""
     for name, mapping in PERSONA_DEFINITIONS.items():
-        assert matches_persona(dict(mapping), name)
+        full = {**mapping, **persona_edition_caps(name)}
+        assert matches_persona(full, name)
         for capability in EDITION_CAPABILITY_NAMES:
-            assert not matches_persona({**mapping, capability: CAP_CONFIRM}, name)
-            assert detect_persona({**mapping, capability: CAP_CONFIRM}) == PERSONA_CUSTOM
+            other = CAP_DENY if full[capability] != CAP_DENY else CAP_CONFIRM
+            assert not matches_persona({**full, capability: other}, name)
+            assert detect_persona({**full, capability: other}) != name
+
+
+def test_the_edition_grants_personas_only_its_own_capabilities_at_confirm():
+    """Never Home Companion, and never Allow: every Pro change a persona can make waits for a person."""
+    assert PERSONA_HOME_COMPANION not in EDITION.persona_caps
+    for name, caps in EDITION.persona_caps.items():
+        assert name in PERSONA_DEFINITIONS
+        assert set(caps) <= set(EDITION_CAPABILITY_NAMES) and set(caps.values()) == {CAP_CONFIRM}
 
 
 def test_persona_values_are_valid_modes():
@@ -192,7 +204,7 @@ class TestGetPersonaCaps:
     def test_returns_dict_for_named(self):
         caps = get_persona_caps(PERSONA_VOICE_ASSISTANT)
         assert isinstance(caps, dict)
-        assert len(caps) == len(CAPABILITY_NAMES)
+        assert set(caps) == set(CAPABILITY_NAMES) | set(EDITION_CAPABILITY_NAMES)
 
 
 class TestMatchesPersona:
@@ -239,7 +251,8 @@ class TestEsphome:
     def test_reads_and_builds_and_flashes_only_with_approval(self):
         caps = get_persona_caps(PERSONA_ESPHOME)
         writable = {c for c, m in caps.items() if m != CAP_DENY and c.endswith("_write")}
-        assert writable == set()
+        # An edition may add writing device files, at Confirm; no other write.
+        assert writable <= {"cap_esphome_write"} and all(caps[c] == CAP_CONFIRM for c in writable)
         assert caps["cap_esphome_yaml"] == CAP_ALLOW
         assert caps["cap_esphome_flash"] == CAP_CONFIRM
         # No device control and no HA config authoring: this access key reads and

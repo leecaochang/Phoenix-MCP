@@ -1,5 +1,5 @@
 ---
-{ "id": "window.persona", "title": "{{label:accessKeys.cardPersona}}", "parent": "workspace.accessKeys", "order": 2, "keywords": ["角色", "預設能力", "範本"], "sectionKeywords": { "home-companion": ["家庭", "家人"], "esphome": ["韌體"], "maintenance": ["備份"] } }
+{ "id": "window.persona", "title": "{{label:accessKeys.cardPersona}}", "parent": "workspace.accessKeys", "order": 2, "keywords": ["角色", "預設能力", "範本"], "sectionKeywords": { "pro": ["Pro", "升級"], "home-companion": ["家庭", "家人"], "esphome": ["韌體"], "maintenance": ["備份"] } }
 ---
 角色會一次設定金鑰的所有能力，以配合某類智慧體。選擇一個角色，然後如有需要，在[{{label:accessKeys.cardCapabilities}}](guide:window.capabilities)中調整個別能力。你的選擇會立即生效。
 
@@ -54,6 +54,19 @@
 它可以讀取二元感測器、天氣、行事曆和太陽，以及溫度、濕度、照度、功率、電能和電池感測器。即使設為 W，它也不能變更這些。其他內容它都無法存取，因此權限樹在那裡顯示{{label:perms.stateNoAccess}}。
 
 在 {{label:agentchat.title}} 中，此角色使用那裡選擇的帳戶。在其他所有場合，它使用{{label:settings.voiceCard}}的帳戶和模型。它不能使用{{label:accessKeys.passThroughMode}}或{{label:accessKeys.announceAllLabel}}，因此選擇它時，Phoenix 會關閉兩者並告知你。如果你變更某項能力，角色仍是{{label:personas.home_companion.label}}。
+
+## Phoenix MCP Pro 中的角色 {{pro}} {#pro}
+
+在 [Phoenix MCP Pro](guide:topic.pro) 中，有五個角色還包含 Pro 能力。這些能力都設為{{label:caps.modeConfirm}}，因此變更會等待你的核准：
+
+- {{label:personas.home_admin.label}}：{{label:caps.cap_yaml_write.label}}、{{label:caps.cap_file_write.label}}、{{label:caps.cap_esphome_write.label}}和{{label:caps.cap_core_config.label}}
+- {{label:personas.automation_builder.label}}和{{label:personas.power_user.label}}：{{label:caps.cap_yaml_write.label}}
+- {{label:personas.dashboard_designer.label}}：{{label:caps.cap_file_write.label}}
+- {{label:personas.esphome.label}}：{{label:caps.cap_esphome_write.label}}
+
+切換到 Pro 並重新啟動 Home Assistant 後，使用這些角色之一的金鑰會獲得該角色的 Pro 能力。{{label:personas.custom.label}}金鑰保持原有設定。
+
+沒有角色包含{{label:caps.cap_debug_read.label}}。
 
 ## {{label:personas.custom.label}} {#custom}
 

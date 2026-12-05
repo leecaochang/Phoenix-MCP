@@ -1546,11 +1546,12 @@ class TestSettingsVersion:
 
 async def test_choosing_custom_stays_custom_when_a_preset_matches(access_key_store):
     """Restoring Custom capabilities that match a preset keeps Custom."""
-    from custom_components.phoenix_mcp.personas import PERSONA_DEFINITIONS
+    from custom_components.phoenix_mcp.personas import get_persona_caps
 
     store = access_key_store
     access_key, _ = await store.async_create_access_key("chooser", "admin")
-    caps = dict(PERSONA_DEFINITIONS["power_user"])
+    # Every capability the persona sets, the edition's included.
+    caps = dict(get_persona_caps("power_user") or {})
     updated = await store.async_patch_access_key(access_key.id, persona="custom", **caps)
     assert updated.persona == "custom"
     # Capabilities alone are still labelled by the preset they match.

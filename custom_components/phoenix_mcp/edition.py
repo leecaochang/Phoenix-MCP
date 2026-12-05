@@ -14,7 +14,8 @@ from collections.abc import Awaitable, Callable
 from types import MappingProxyType
 
 from .const import (
-    CAP_CONFIRM, CAPABILITY_NAMES, CAPABILITY_TIERS, CONFIRM_AVAILABLE_CAPS, CONFIRM_ONLY_CAPS, VERSIONED_RESOURCE_TYPES,
+    CAP_CONFIRM, CAPABILITY_NAMES, CAPABILITY_TIERS, CONFIRM_AVAILABLE_CAPS, CONFIRM_ONLY_CAPS, PERSONA_CUSTOM,
+    PERSONA_HOME_COMPANION, PERSONA_NAMES, VERSIONED_RESOURCE_TYPES,
 )
 from .edition_active import EDITION_SPEC
 from .esphome_constants import builder_command_never_allowed
@@ -55,6 +56,10 @@ def _validated(spec: EditionSpec) -> EditionSpec:
         raise ValueError("an edition's tool reference entries may name only its own capabilities")
     if not set(spec.health_caps) <= seen or any(mode != CAP_CONFIRM for mode in spec.health_caps.values()):
         raise ValueError("a Health grant may hold only the edition's own capabilities, at Confirm")
+    if (not set(spec.persona_caps) <= PERSONA_NAMES - {PERSONA_CUSTOM, PERSONA_HOME_COMPANION}
+            or any(not set(caps) <= seen or any(mode != CAP_CONFIRM for mode in caps.values())
+                   for caps in spec.persona_caps.values())):
+        raise ValueError("a persona may hold only the edition's own capabilities, at Confirm, and never Home Companion")
     if spec.debug_wide_read_cap is not None and spec.debug_wide_read_cap not in seen:
         raise ValueError("the capability that reads every integration's debug records must be the edition's own")
     return spec

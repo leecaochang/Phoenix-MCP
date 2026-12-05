@@ -27,7 +27,7 @@ from custom_components.phoenix_mcp.const import ACCESS_KEY_NOTES_MAX_LENGTH, DOM
 from custom_components.phoenix_mcp.provider_constants import AGENT_CHAT_CLIENT_IP
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.redaction import ACCESS_KEY_NOTES_FRAMING
-from custom_components.phoenix_mcp.personas import get_persona_caps
+from custom_components.phoenix_mcp.personas import PERSONA_DEFINITIONS, get_persona_caps
 from tests.runtime_fixtures import patch_readers
 
 BASE = "http://homeassistant.local"
@@ -270,7 +270,8 @@ def test_the_context_documents_carry_the_notes(home):
 
 def test_a_companion_wrapper_never_carries_notes(home):
     """Its notes reach the inner turn instead, the same for every ingress."""
-    key = _scoped(persona="home_companion", **get_persona_caps("home_companion"))
+    # The record takes core capabilities; Home Companion holds no edition capability.
+    key = _scoped(persona="home_companion", **PERSONA_DEFINITIONS["home_companion"])
     assert "administrator_notes" not in tool_dispatch._build_instructions(key, _settings_data(), BASE, home)
     assert "administrator_notes" not in tool_dispatch._build_context_plain(key, home)
     assert "notes" not in tool_dispatch._build_context_json(key, home)

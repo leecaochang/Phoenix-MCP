@@ -1,5 +1,5 @@
 ---
-{ "id": "window.persona", "title": "{{label:accessKeys.cardPersona}}", "parent": "workspace.accessKeys", "order": 2, "keywords": ["role", "preset capabilities", "template"], "sectionKeywords": { "home-companion": ["household", "family"], "esphome": ["firmware"], "maintenance": ["backups"] }, "covers": ["frontend_src/components/PersonaPicker.tsx", "frontend_src/personas.ts", "custom_components/phoenix_mcp/personas.py"] }
+{ "id": "window.persona", "title": "{{label:accessKeys.cardPersona}}", "parent": "workspace.accessKeys", "order": 2, "keywords": ["role", "preset capabilities", "template"], "sectionKeywords": { "home-companion": ["household", "family"], "esphome": ["firmware"], "maintenance": ["backups"], "pro": ["Pro", "upgrade"] }, "covers": ["frontend_src/components/PersonaPicker.tsx", "frontend_src/personas.ts", "custom_components/phoenix_mcp/personas.py"] }
 ---
 A persona sets all of the key's capabilities at once, to suit a kind of agent. Select one. If you need to, adjust single capabilities in [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities). Your choice applies straight away.
 
@@ -54,6 +54,19 @@ It can control lights, fans, switches, toggle helpers, climate, covers, valves, 
 It can read binary sensors, weather, calendars, and the sun, plus temperature, humidity, light, power, energy, and battery sensors. It can't change those, even with W. It can't reach anything else, so the tree shows {{label:perms.stateNoAccess}} there.
 
 In {{label:agentchat.title}}, this persona uses the account chosen there. Everywhere else, it uses the account and model of the {{label:settings.voiceCard}}. It can't use {{label:accessKeys.passThroughMode}} or {{label:accessKeys.announceAllLabel}}, so when you select it, Phoenix turns both off and tells you. If you change a capability, the persona stays {{label:personas.home_companion.label}}.
+
+## Personas in Phoenix MCP Pro {{pro}} {#pro}
+
+In [Phoenix MCP Pro](guide:topic.pro), five personas also include Pro capabilities. Each of these capabilities is set to {{label:caps.modeConfirm}}, so changes wait for your approval:
+
+- {{label:personas.home_admin.label}}: {{label:caps.cap_yaml_write.label}}, {{label:caps.cap_file_write.label}}, {{label:caps.cap_esphome_write.label}}, and {{label:caps.cap_core_config.label}}
+- {{label:personas.automation_builder.label}} and {{label:personas.power_user.label}}: {{label:caps.cap_yaml_write.label}}
+- {{label:personas.dashboard_designer.label}}: {{label:caps.cap_file_write.label}}
+- {{label:personas.esphome.label}}: {{label:caps.cap_esphome_write.label}}
+
+After you switch to Pro and Home Assistant restarts, keys that use one of these personas get the persona's Pro capabilities. A {{label:personas.custom.label}} key keeps its settings.
+
+No persona includes {{label:caps.cap_debug_read.label}}.
 
 ## {{label:personas.custom.label}} {#custom}
 

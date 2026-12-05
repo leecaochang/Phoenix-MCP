@@ -266,12 +266,12 @@ Reads Home Assistant's YAML configuration files and runs its reload actions. It 
 {{tools:cap_yaml_edit}}
 
 ### {{label:caps.cap_file_write.label}} {{pro}} {#file-write}
-Creates and replaces text files in the www, themes, and custom_templates folders. It's available only in [Phoenix MCP Pro](guide:topic.pro). Files in www open without signing in. A script written there runs in any browser that loads it. No persona allows it, and pass-through doesn't either.
+Creates and replaces text files in the www, themes, and custom_templates folders. It's available only in [Phoenix MCP Pro](guide:topic.pro). Files in www open without signing in. A script written there runs in any browser that loads it. [Some personas](guide:window.persona#pro) set it to {{label:caps.modeConfirm}}. Pass-through never allows it.
 
 {{tools:cap_file_write}}
 
 ### {{label:caps.cap_yaml_write.label}} {{pro}} {#yaml-write}
-Rewrites a YAML file, or changes one key in it. It's available only in [Phoenix MCP Pro](guide:topic.pro). The agent also needs {{label:caps.cap_yaml_edit.label}}, because it reads a file before changing it. Phoenix refuses changes to the sign-in, HTTP, packages, frontend module, and dashboard resource settings. No persona allows it, and pass-through doesn't either.
+Rewrites a YAML file, or changes one key in it. It's available only in [Phoenix MCP Pro](guide:topic.pro). The agent also needs {{label:caps.cap_yaml_edit.label}}, because it reads a file before changing it. Phoenix refuses changes to the sign-in, HTTP, packages, frontend module, and dashboard resource settings. [Some personas](guide:window.persona#pro) set it to {{label:caps.modeConfirm}}. Pass-through never allows it.
 
 With this capability, the automation, script, and scene tools can also change automations, scripts, and scenes in files that `configuration.yaml` includes. If {{label:caps.cap_yaml_write.label}} is {{label:caps.modeConfirm}}, each of those changes waits for your approval, even when {{label:caps.cap_automation_write.label}}, {{label:caps.cap_script_write.label}}, or {{label:caps.cap_scene_write.label}} is {{label:caps.modeAllow}}.
 
@@ -280,12 +280,12 @@ Entries in a package, or written directly in `configuration.yaml`, stay read-onl
 {{tools:cap_yaml_write}}
 
 ### {{label:caps.cap_esphome_write.label}} {{pro}} {#esphome-write}
-Edits, creates, restores, archives, and renames ESPHome device files through the Device Builder. It also stores values in the ESPHome `secrets.yaml`. It's available only in [Phoenix MCP Pro](guide:topic.pro). Every tool also needs {{label:caps.cap_esphome_yaml.label}}. Renaming a device needs {{label:caps.cap_esphome_flash.label}} as well, because it installs firmware. No persona allows it, and pass-through doesn't either.
+Edits, creates, restores, archives, and renames ESPHome device files through the Device Builder. It also stores values in the ESPHome `secrets.yaml`. It's available only in [Phoenix MCP Pro](guide:topic.pro). Every tool also needs {{label:caps.cap_esphome_yaml.label}}. Renaming a device needs {{label:caps.cap_esphome_flash.label}} as well, because it installs firmware. [Some personas](guide:window.persona#pro) set it to {{label:caps.modeConfirm}}. Pass-through never allows it.
 
 {{tools:cap_esphome_write}}
 
 ### {{label:caps.cap_core_config.label}} {{pro}} {#core-config}
-Changes Home Assistant's home location, time zone, country, currency, language, and unit system. It's available only in [Phoenix MCP Pro](guide:topic.pro). Every change needs your approval, so {{label:caps.modeAllow}} isn't available. No persona allows it, and pass-through doesn't either.
+Changes Home Assistant's home location, time zone, country, currency, language, and unit system. It's available only in [Phoenix MCP Pro](guide:topic.pro). Every change needs your approval, so {{label:caps.modeAllow}} isn't available. [Some personas](guide:window.persona#pro) set it to {{label:caps.modeConfirm}}. Pass-through never allows it.
 
 Review shows you the old and new values. The agent never sees the stored location, but it can still set a new one.
 

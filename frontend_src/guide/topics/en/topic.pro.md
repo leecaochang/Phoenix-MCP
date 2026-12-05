@@ -1,11 +1,11 @@
 ---
-{ "id": "topic.pro", "title": "Phoenix MCP Pro", "parent": "topic.about", "order": 15, "keywords": ["Pro", "edition", "Marketplace", "YAML", "files", "upgrade"], "sectionKeywords": { "adds": ["write files", "capability", "core configuration", "Health repair", "badge", "debug logs"], "switch": ["install", "custom repository", "uninstall", "repair"], "back": ["downgrade", "Marketplace edition"] }, "covers": ["frontend_src/edition/pro_names.ts"] }
+{ "id": "topic.pro", "title": "Phoenix MCP Pro", "parent": "topic.about", "order": 15, "keywords": ["Pro", "edition", "Marketplace", "YAML", "files", "upgrade"], "sectionKeywords": { "after": ["upgrade", "persona", "right away"], "adds": ["write files", "capability", "core configuration", "Health repair", "badge", "debug logs"], "switch": ["install", "custom repository", "uninstall", "repair"], "back": ["downgrade", "Marketplace edition"] }, "covers": ["frontend_src/edition/pro_names.ts"] }
 ---
 Phoenix MCP Pro is the edition of Phoenix MCP you install from its own repository instead of the Marketplace. It adds tools the Marketplace doesn't allow, such as writing files, and changing YAML configuration and ESPHome device files. Access keys, permissions, MESA, and approvals work the same way in both editions.
 
 ## What Pro adds {#adds}
 
-Each Pro tool needs its own capability, and every Pro capability starts at {{label:caps.modeDeny}} on every key. No persona allows one, and pass-through doesn't either.
+Each Pro tool needs its own capability, which starts at {{label:caps.modeDeny}} unless the key's persona includes it. Pass-through never allows one.
 
 Use [{{label:caps.cap_file_write.label}}](guide:window.capabilities#file-write) for text files such as custom cards, themes, and templates. Use [{{label:caps.cap_yaml_write.label}}](guide:window.capabilities#yaml-write) for your YAML configuration and [{{label:caps.cap_esphome_write.label}}](guide:window.capabilities#esphome-write) for ESPHome device files, including renaming a device. [{{label:caps.cap_core_config.label}}](guide:window.capabilities#core-config) is for the home location, time zone, and units.
 
@@ -14,6 +14,18 @@ In Pro, Health can repair findings that need a YAML edit, such as [excluding a n
 Pro also keeps an [Agent Chat reply running](guide:window.agentChat#privacy) while its page is hidden. Pro can also [capture debug logs from every integration](guide:window.settingsLogs#debug-capture-all) for the access keys you allow to read them.
 
 A {{label:guide.proBadge}} badge in the Guide marks the sections that only Pro has.
+
+## After you switch {#after}
+
+After Home Assistant restarts, these parts of Pro work straight away:
+
+- Health can repair findings that need a YAML edit, including automations, scripts, and scenes in files that `configuration.yaml` includes.
+- {{label:agentchat.title}} keeps a reply running while its page is hidden.
+- Keys that use [a persona with Pro capabilities](guide:window.persona#pro) get them, each set to {{label:caps.modeConfirm}}.
+
+Every other Pro capability stays at {{label:caps.modeDeny}} until you change it in [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities).
+
+For debug logs from every integration, turn on [{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all) and give a key {{label:caps.cap_debug_read.label}}.
 
 ## Switching to Pro {#switch}
 

@@ -70,6 +70,31 @@ def test_the_panel_offers_the_wide_debug_capture_exactly_when_the_edition_does()
     assert flag is not None and (flag[1] == "true") == (edition.EDITION.debug_wide_read_cap is not None)
 
 
+@pytest.mark.parametrize("persona_caps", [
+    {"home_companion": {"cap_x": "confirm"}},
+    {"custom": {"cap_x": "confirm"}},
+    {"nobody": {"cap_x": "confirm"}},
+    {"home_admin": {"cap_log_read": "confirm"}},
+    {"home_admin": {"cap_x": "allow"}},
+], ids=["home_companion", "custom", "unknown_persona", "core_capability", "allow"])
+def test_a_persona_holds_only_the_editions_own_capabilities_at_confirm(persona_caps):
+    spec = EditionSpec(name=EDITION_PRO, capabilities=(EditionCapability("cap_x", "system"),), persona_caps=persona_caps)
+    with pytest.raises(ValueError):
+        edition._validated(spec)
+    own = EditionSpec(name=EDITION_PRO, capabilities=(EditionCapability("cap_x", "system"),),
+                      persona_caps={"home_admin": {"cap_x": "confirm"}})
+    assert edition._validated(own) is own
+
+
+def test_the_panel_grants_personas_what_the_edition_does():
+    source = PANEL_EDITION.read_text(encoding="utf-8")
+    block = re.search(r"EDITION_PERSONA_CAPS[^=]*=\s*\{(.*?)\};", source, re.S)
+    assert block is not None
+    panel = {persona: dict(re.findall(r'(cap_\w+):\s*"(\w+)"', caps))
+             for persona, caps in re.findall(r"(\w+):\s*\{([^}]*)\}", block[1])}
+    assert panel == {persona: dict(caps) for persona, caps in edition.EDITION.persona_caps.items()}
+
+
 @pytest.mark.parametrize("cap", ["cap_log_read", "cap_other"])
 def test_the_wide_debug_reader_must_be_the_editions_own_capability(cap):
     spec = EditionSpec(name=EDITION_PRO, capabilities=(EditionCapability("cap_x", "system"),), debug_wide_read_cap=cap)
