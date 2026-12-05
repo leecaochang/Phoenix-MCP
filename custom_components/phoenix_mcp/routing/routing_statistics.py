@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from homeassistant.util.dt import utcnow
 
-from ..const import TURN_DELIVERED_EVENT
+from ..const import TIME_CONTEXT_LEAD, TURN_DELIVERED_EVENT
 from .routing_tables import ROUTING_STATISTICS_OUTCOMES, ROUTING_STATISTICS_SURFACES
 from ..conversation_log import routing_span, record_current
 from ..time_text import parse_datetime
@@ -192,6 +192,7 @@ def _user_text(last: Any) -> str | None:
     """The words the user sent in a request's last message; None for a tool-result round.
 
     Images and files are left out, and a message holding anything but text and images is not the user's.
+    The time note Phoenix adds to the message is left out too: it is Phoenix's, not the user's.
     """
     if not isinstance(last, dict) or last.get("role") != "user":
         return None
@@ -202,7 +203,13 @@ def _user_text(last: Any) -> str | None:
             return None
         content = "\n\n".join(block["text"] for block in blocks
                               if block.get("type") in _TEXT_BLOCKS and isinstance(block.get("text"), str))
-    return content if isinstance(content, str) and content else None
+    if not isinstance(content, str):
+        return None
+    # The note is the message's last part, whether it was joined on as text or added as its own block.
+    content = content.split(TIME_CONTEXT_LEAD, 1)[0]
+    if content.startswith(TIME_CONTEXT_LEAD.lstrip("\n")):
+        content = ""
+    return content or None
 
 
 async def provider_events(events, *, config=None, messages=None):

@@ -1725,6 +1725,9 @@ CONVERSATION_LOG_STORAGE_KEY = "phoenix_mcp_conversations"
 # cancels the handler) does not make its effects uncertain. A failed or
 # cancelled delivery of this event still does.
 TURN_DELIVERED_EVENT = "done"
+# A chat turn's time note opens with this. It rides on the operator's latest message, and
+# the conversation log leaves it out of the text it shows as sent.
+TIME_CONTEXT_LEAD = "\n\n[Phoenix note: Home Assistant's local time zone is "
 CONVERSATION_LOG_DEFAULTS = MappingProxyType({
     "conversation_log_max_entries": 100,
     "conversation_log_max_days": 7,

@@ -32,7 +32,7 @@ from .approvals import (
 from .audit import generate_request_id
 from .locales import canonical_language
 from .const import (
-    HEALTH_KEY_PREFIX,
+    HEALTH_KEY_PREFIX, TIME_CONTEXT_LEAD,
     ENGLISH_ONLY_CONVERSATION_STYLES,
     DOMAIN, HOME_COMPANION_FORMAT_ERROR_CODES, HOME_COMPANION_MAX_FORMAT_CORRECTIONS,
     MAX_TOOL_NAME_LENGTH, MESA_APPROVED_EXECUTOR,
@@ -919,10 +919,10 @@ _AGENT_CHAT_ADDENDUM = (
 )
 
 
-# The per-turn time note opens with this. It rides on the operator's latest
+# The per-turn time note opens with TIME_CONTEXT_LEAD. It rides on the operator's latest
 # message rather than the system prompt: the prompt cache is a prefix, so a
 # changing line ahead of the history would re-bill the whole history every turn.
-_TIME_CONTEXT_LEAD = "\n\n[Phoenix note: Home Assistant's local time zone is "
+_TIME_CONTEXT_LEAD = TIME_CONTEXT_LEAD
 
 
 def _agentcli_time_context(hass: HomeAssistant, started: datetime | None = None) -> str:
