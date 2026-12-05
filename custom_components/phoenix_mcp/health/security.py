@@ -29,6 +29,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
+from ..helpers import log_fail_open
 from ..const import MESA_MODE_OFF
 from ..log_read import SystemLogUnavailableError, collect_log_entries
 from ..recorder_queries import read_events, read_recorder_runs
@@ -448,8 +449,8 @@ async def _user_changes(ctx: ScanContext, users: list[Any]) -> list[Finding]:
                 user_id = event["data"].get("user_id")
                 if isinstance(user_id, str):
                     added_at.setdefault(user_id, event["at"])
-        except Exception:  # the comparison with the last checkup still stands
-            _LOGGER.debug("Recorded user events could not be read", exc_info=True)
+        except Exception as exc:  # the comparison with the last checkup still stands
+            log_fail_open(_LOGGER, "the Security Checkup has no recorded user additions", exc)
     new = (set(current) - set(before)) if before else set()
     findings: list[Finding] = []
     for user_id in sorted((new | set(added_at)) & set(current)):
@@ -500,8 +501,8 @@ async def _restarts(ctx: ScanContext) -> Finding | None:
     try:
         runs = await get_instance(hass).async_add_executor_job(
             read_recorder_runs, hass, ctx.now - timedelta(days=RESTART_DAYS))
-    except Exception:  # without the Recorder's runs there is nothing to say
-        _LOGGER.debug("Recorder runs could not be read", exc_info=True)
+    except Exception as exc:  # without the Recorder's runs there is nothing to say
+        log_fail_open(_LOGGER, "the Security Checkup restart check did not run because Recorder runs could not be read", exc)
         return None
     crashes = sum(1 for run in runs if run["crashed"])
     if not crashes and len(runs) <= RESTARTS_MANY:
@@ -648,8 +649,8 @@ async def _open_webhooks(ctx: ScanContext) -> list[Finding]:
              if state.attributes.get("id") is not None}
     try:
         found = await hass.async_add_executor_job(read_all_entries, hass.config.config_dir, "automation")
-    except Exception:  # unreadable automation files leave nothing to say
-        _LOGGER.debug("Automation files could not be read", exc_info=True)
+    except Exception as exc:  # unreadable automation files leave nothing to say
+        log_fail_open(_LOGGER, "the Security Checkup open webhook check did not run because automation files could not be read", exc)
         return []
     outside = reachable_from_outside(hass)
     findings: list[Finding] = []

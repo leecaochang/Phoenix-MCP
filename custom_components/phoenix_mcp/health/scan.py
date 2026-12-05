@@ -23,6 +23,7 @@ from ..access_key_store import HealthGrantKey
 from ..agent_turn import dispatch_tool_result
 from ..audit import generate_request_id
 from ..const import HEALTH_CLIENT_IP, MESA_MODE_OFF
+from ..helpers import log_fail_open
 from ..helpers import log_request
 from ..mesa import entity_control_mode
 from ..recorder_queries import read_recorder_runs
@@ -261,8 +262,8 @@ async def _home_events(ctx: ScanContext) -> dict[str, Any]:
         try:
             runs = await get_instance(hass).async_add_executor_job(
                 read_recorder_runs, hass, ctx.now - timedelta(days=HOME_EVENT_DAYS))
-        except Exception:  # the review stands without them
-            _LOGGER.debug("Recorder runs could not be read", exc_info=True)
+        except Exception as exc:  # the review stands without them
+            log_fail_open(_LOGGER, "the Health review has no Home Assistant starts because Recorder runs could not be read", exc)
             runs = []
         events["home_assistant_starts"] = [
             {"started": run["start"].isoformat(), **({"previous_run_crashed": True} if index and runs[index - 1]["crashed"] else {})}

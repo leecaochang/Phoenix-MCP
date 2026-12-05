@@ -3133,7 +3133,7 @@ def _resolved_approval(status, *, tool_result=None):
     )
 
 
-async def _poll_approval(record):
+async def _poll_approval(hass, record):
     """get_approval_status for one of the polling key's own approvals."""
     from types import SimpleNamespace
     from custom_components.phoenix_mcp.tools.approvals import _tool_get_approval_status
@@ -3142,12 +3142,12 @@ async def _poll_approval(record):
     data.agent_recovery.reconcile = AsyncMock()
     with patch_readers("custom_components.phoenix_mcp.approvals.get_approval", return_value=record):
         out, outcome, _ = await _tool_get_approval_status(
-            {"approval_id": record.id}, SimpleNamespace(id="key-7"), MagicMock(), data)
+            {"approval_id": record.id}, SimpleNamespace(id="key-7"), hass, data)
     assert outcome == "allowed"
     return [c.get("text") for c in out["content"]]
 
 
-async def test_polling_an_approved_action_carries_the_operator_accepted_note():
+async def test_polling_an_approved_action_carries_the_operator_accepted_note(hass):
     """The operator-accepted note must reach agents that POLL.
 
     Not just those that wait inline: every approval outliving the inline window
@@ -3157,7 +3157,7 @@ async def test_polling_an_approved_action_carries_the_operator_accepted_note():
     from custom_components.phoenix_mcp.tool_common import _OPERATOR_ACCEPTED_NOTE
     from custom_components.phoenix_mcp.approvals import STATUS_APPROVED
 
-    texts = await _poll_approval(
+    texts = await _poll_approval(hass,
         _resolved_approval(STATUS_APPROVED, tool_result={"content": [{"type": "text", "text": "{}"}]}))
 
     assert _OPERATOR_ACCEPTED_NOTE in texts
@@ -3166,26 +3166,26 @@ async def test_polling_an_approved_action_carries_the_operator_accepted_note():
     assert body["status"] == STATUS_APPROVED and body["resolved"] is True
 
 
-async def test_polling_a_rejection_carries_no_acceptance_note():
+async def test_polling_a_rejection_carries_no_acceptance_note(hass):
     """Nothing was accepted, so saying otherwise would be a lie the agent acts on."""
     from custom_components.phoenix_mcp.tool_common import _OPERATOR_ACCEPTED_NOTE
     from custom_components.phoenix_mcp.approvals import STATUS_REJECTED
 
-    assert _OPERATOR_ACCEPTED_NOTE not in await _poll_approval(_resolved_approval(STATUS_REJECTED))
+    assert _OPERATOR_ACCEPTED_NOTE not in await _poll_approval(hass, _resolved_approval(STATUS_REJECTED))
 
 
-async def test_polling_an_approval_that_never_ran_carries_no_note():
+async def test_polling_an_approval_that_never_ran_carries_no_note(hass):
     """Approved but with no stored result: there is no landed change to accept."""
     from custom_components.phoenix_mcp.tool_common import _OPERATOR_ACCEPTED_NOTE
     from custom_components.phoenix_mcp.approvals import STATUS_APPROVED
 
-    assert _OPERATOR_ACCEPTED_NOTE not in await _poll_approval(_resolved_approval(STATUS_APPROVED))
+    assert _OPERATOR_ACCEPTED_NOTE not in await _poll_approval(hass, _resolved_approval(STATUS_APPROVED))
 
 
-async def test_polling_a_pending_approval_is_unresolved():
+async def test_polling_a_pending_approval_is_unresolved(hass):
     from custom_components.phoenix_mcp.approvals import STATUS_PENDING
 
-    assert json.loads((await _poll_approval(_resolved_approval(STATUS_PENDING)))[0])["resolved"] is False
+    assert json.loads((await _poll_approval(hass, _resolved_approval(STATUS_PENDING)))[0])["resolved"] is False
 
 
 # --- stale-tool-list advisory (soft tools/list_changed) ---
@@ -3932,7 +3932,7 @@ def _pending_for(approval_id: str, access_key_id: str = "tid") -> dict:
 
 
 @pytest.mark.asyncio
-async def test_inline_wait_is_skipped_when_the_access_key_already_has_one_pending():
+async def test_inline_wait_is_skipped_when_the_access_key_already_has_one_pending(hass):
     """The inline wait steps aside once the access key already has a backlog.
 
     The hold blocks a whole request and tool calls arrive one at a time, so approval
@@ -3952,14 +3952,14 @@ async def test_inline_wait_is_skipped_when_the_access_key_already_has_one_pendin
 
     with patch("custom_components.phoenix_mcp.tool_common._await_inline_confirm",
                new=AsyncMock()) as inline:
-        _content, outcome, _resource = await _pending_or_inline(MagicMock(), data, access_key, approval)
+        _content, outcome, _resource = await _pending_or_inline(hass, data, access_key, approval)
 
     assert inline.await_count == 0
     assert outcome == "pending_approval"
 
 
 @pytest.mark.asyncio
-async def test_the_first_confirm_still_waits():
+async def test_the_first_confirm_still_waits(hass):
     """A lone confirm keeps the interactive feel; only a backlog suppresses it.
 
     Also covers the instant-approve workflow: there each approval resolves in
@@ -3977,14 +3977,14 @@ async def test_the_first_confirm_still_waits():
     sentinel = ({"content": []}, "pending_approval", "approval:create_scene:appr-1")
     with patch("custom_components.phoenix_mcp.tool_common._await_inline_confirm",
                new=AsyncMock(return_value=sentinel)) as inline:
-        out = await _pending_or_inline(MagicMock(), data, access_key, approval)
+        out = await _pending_or_inline(hass, data, access_key, approval)
 
     assert inline.await_count == 1
     assert out is sentinel
 
 
 @pytest.mark.asyncio
-async def test_the_calls_own_approval_does_not_count_as_a_backlog():
+async def test_the_calls_own_approval_does_not_count_as_a_backlog(hass):
     """async_evaluate_capability stores this approval BEFORE the backlog check runs.
 
     Counting it would make the queue never look empty, so no call would ever wait
@@ -4002,13 +4002,13 @@ async def test_the_calls_own_approval_does_not_count_as_a_backlog():
 
     with patch("custom_components.phoenix_mcp.tool_common._await_inline_confirm",
                new=AsyncMock(return_value=("x", "pending_approval", "r"))) as inline:
-        await _pending_or_inline(MagicMock(), data, access_key, approval)
+        await _pending_or_inline(hass, data, access_key, approval)
 
     assert inline.await_count == 1
 
 
 @pytest.mark.asyncio
-async def test_another_access_keys_backlog_does_not_suppress_this_access_keys_wait():
+async def test_another_access_keys_backlog_does_not_suppress_this_access_keys_wait(hass):
     """The queue is per access key: one agent's backlog must not change another's."""
     from types import SimpleNamespace
     from custom_components.phoenix_mcp.tool_common import _pending_or_inline
@@ -4021,7 +4021,7 @@ async def test_another_access_keys_backlog_does_not_suppress_this_access_keys_wa
 
     with patch("custom_components.phoenix_mcp.tool_common._await_inline_confirm",
                new=AsyncMock(return_value=("x", "pending_approval", "r"))) as inline:
-        await _pending_or_inline(MagicMock(), data, access_key, approval)
+        await _pending_or_inline(hass, data, access_key, approval)
 
     assert inline.await_count == 1
 

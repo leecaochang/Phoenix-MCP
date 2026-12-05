@@ -346,7 +346,7 @@ async def test_multi_owner_requires_selection_and_removes_only_selected_owner(
             "custom_components.phoenix_mcp.tools.registry.device_config_entry_ids",
             side_effect=legacy_owners,
         ),
-        patch.object(registry, "async_update_device", side_effect=legacy_update),
+        patch.object(registry, "async_update_device", side_effect=legacy_update),  # Core cannot: pre-2026.9 shared-owner removal; current Core keeps one owner and rejects remove_config_entry_id
     ):
         content, outcome, _ = await _call_tool(
             "remove_device", {"device_id": device_id}, _access_key(device_id), hass, data
@@ -453,9 +453,7 @@ async def test_mesa_evaluates_exact_selected_owner_membership(
     with patch(
         "custom_components.phoenix_mcp.tools.registry._async_device_removal_hook",
         AsyncMock(return_value=hook),
-    ), patch.object(
-        registry, "async_update_device", side_effect=remove_legacy_owner
-    ):
+    ), patch.object(registry, "async_update_device", side_effect=remove_legacy_owner):  # Core cannot: pre-2026.9 shared-owner removal; current Core keeps one owner and rejects remove_config_entry_id
         content, outcome, _ = await _call_tool(
             "remove_device",
             {

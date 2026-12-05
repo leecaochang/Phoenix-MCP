@@ -53,7 +53,7 @@ async def test_config_read_alone_can_recognize_without_executing(hass, conversat
     agent = async_get_agent(hass, HOME_ASSISTANT_AGENT)
     # Core 2026.12 recognizes every reading; earlier releases one. Either is watched, never replaced.
     method = "async_recognize_intents" if hasattr(agent, "async_recognize_intents") else "async_recognize_intent"
-    with patch.object(agent, method, wraps=getattr(agent, method)) as recognize:
+    with patch.object(agent, method, wraps=getattr(agent, method)) as recognize:  # Core cannot: pass-through spy; Core keeps no record of the input it recognized
         result, outcome, _ = await _tool_recognize_intent(
             {"sentence": "turn on the kitchen light", "language": "en"}, access_key, hass
         )

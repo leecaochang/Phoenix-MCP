@@ -43,6 +43,7 @@ from homeassistant.util.yaml import load_yaml as _load_yaml
 
 from homeassistant.util import dt as dt_util
 
+from .helpers import log_fail_open
 from . import mesa_audit
 from .approval_targets import bind_targets, bound_preview, targets_bound
 from .approvals import (
@@ -466,9 +467,10 @@ def build_expand_target(hass: HomeAssistant, *, strict: bool = False) -> Callabl
                 for device in dr_mod.async_entries_for_label(dev_reg, ref):
                     out.extend(_device_entities(ent_reg, device.id))
                 return out
-        except Exception:  # fail-quiet per the docstring
+        except Exception as exc:  # fail-quiet per the docstring
             if strict:
                 raise
+            log_fail_open(_LOGGER, "an automation target could not be expanded to its entities", exc)
             return []
         return []
 
@@ -477,9 +479,10 @@ def build_expand_target(hass: HomeAssistant, *, strict: bool = False) -> Callabl
     def _expand_target_from_any_thread(kind: str, ref: str) -> list[str]:
         try:
             return on_loop(kind, ref)
-        except Exception:  # fail-quiet per the docstring, including a loop that is stopping
+        except Exception as exc:  # fail-quiet per the docstring, including a loop that is stopping
             if strict:
                 raise
+            log_fail_open(_LOGGER, "an automation target could not be expanded to its entities", exc)
             return []
 
     return _expand_target_from_any_thread
@@ -643,21 +646,21 @@ async def async_semantic_moments(hass: HomeAssistant, entity_id: str) -> list[di
         target = {"entity_id": entity_id}
         triggers = await async_get_triggers_for_target(hass, target, False)
         conditions = await async_get_conditions_for_target(hass, target, False)
-    except Exception:  # degrade to field-omitted, never break the tool
-        _LOGGER.debug("semantic moments lookup failed for %s", entity_id, exc_info=True)
+    except Exception as exc:  # degrade to field-omitted, never break the tool
+        log_fail_open(_LOGGER, "an entity's semantic moments could not be read", exc)
         return None
 
     trigger_schemas: dict[str, Any] = {}
     try:
         trigger_schemas = await async_get_all_trigger_descriptions(hass)
-    except Exception:  # schema is best-effort; ids above still stand
-        _LOGGER.debug("semantic moments trigger schema lookup failed for %s", entity_id, exc_info=True)
+    except Exception as exc:  # schema is best-effort; ids above still stand
+        log_fail_open(_LOGGER, "semantic moments have no trigger schemas", exc)
 
     condition_schemas: dict[str, Any] = {}
     try:
         condition_schemas = await async_get_all_condition_descriptions(hass)
-    except Exception:  # schema is best-effort; ids above still stand
-        _LOGGER.debug("semantic moments condition schema lookup failed for %s", entity_id, exc_info=True)
+    except Exception as exc:  # schema is best-effort; ids above still stand
+        log_fail_open(_LOGGER, "semantic moments have no condition schemas", exc)
 
     moments: list[dict[str, Any]] = []
     for key in sorted(triggers):
@@ -1676,7 +1679,8 @@ def entity_control_mode(
         if cm is None:
             cm = result.effective_profile.operational_boundaries.control_mode
         return getattr(cm, "value", cm) if cm is not None else None
-    except Exception:  # advisory display must never break the caller
+    except Exception as exc:  # advisory display must never break the caller
+        log_fail_open(_LOGGER, "an entity's MESA control mode could not be evaluated for display", exc)
         return None
 
 
@@ -1705,7 +1709,8 @@ def mesa_confirm_preview(
             session_id="approval_diff",
         )
         return list(verdict.confirm)
-    except Exception:  # advisory annotation only
+    except Exception as exc:  # advisory annotation only
+        log_fail_open(_LOGGER, "the approval diff does not name the entities MESA would confirm", exc)
         return []
 
 

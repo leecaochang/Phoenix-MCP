@@ -41,6 +41,7 @@ from ..const import APPROVAL_REVIEWED_HASH_KEY, CAP_DENY, DOMAIN, TRACE_SCOPE_MA
 from ..template_scope import HelperScopeError, caller_template_strings, is_template, template_entities
 from ..data import PhoenixData
 from ..entity_registration import async_observe_registration
+from ..helpers import log_fail_open
 from ..helpers import content_hash
 from ..tool_input import dict_arg, str_arg, str_list_arg
 from ..catalog_text import diff_summary_fields as _summary
@@ -2269,7 +2270,8 @@ def _yaml_entry(hass: HomeAssistant, domain: str, entry_id: str) -> dict | None:
     # time.
     try:
         return yaml_includes.read_entry(hass.config.config_dir, domain, entry_id)
-    except Exception:  # diagnostic only
+    except Exception as exc:  # diagnostic only
+        log_fail_open(_LOGGER, f"the current {domain} configuration could not be read for the approval diff", exc)
         return None
 
 
@@ -2295,7 +2297,8 @@ async def _entry_before_json(
             return None
         payload: Any = {wrap_key: current} if wrap_key is not None else current
         return _truncate(json.dumps(payload, indent=2, default=str))
-    except Exception:  # diagnostic only
+    except Exception as exc:  # diagnostic only
+        log_fail_open(_LOGGER, f"the approval diff of a {domain} has no before side", exc)
         return None
 
 

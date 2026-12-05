@@ -22,6 +22,7 @@ from homeassistant.helpers import label_registry as lr_mod
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
+from .helpers import log_fail_open
 from .audit import AuditLog
 from .version_store import VersionStore
 from .agent_recovery import AgentRecovery, STORAGE_KEY as AGENT_RECOVERY_STORAGE_KEY
@@ -191,8 +192,8 @@ def _audit_template_sandbox() -> None:
                         kind,
                         name,
                     )
-    except Exception:
-        _LOGGER.debug("Phoenix MCP: could not audit template environment", exc_info=True)
+    except Exception as exc:
+        log_fail_open(_LOGGER, "the template sandbox audit for unrecognized Home Assistant names did not run", exc)
 
 
 # The single DurableState of this Home Assistant process, under its own key
@@ -333,7 +334,8 @@ def _ha_version_supported() -> tuple[bool, str]:
 
     try:
         return AwesomeVersion(ha_version) >= AwesomeVersion(MIN_HA_VERSION), ha_version
-    except Exception:  # an unreadable version must not block setup
+    except Exception as exc:  # an unreadable version must not block setup
+        log_fail_open(_LOGGER, "the Home Assistant version could not be compared with the minimum", exc)
         return True, ha_version
 
 

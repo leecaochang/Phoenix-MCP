@@ -921,6 +921,7 @@ class TestAvailability:
         # unknown host must announce everything rather than lose a tool surface.
         assert esphome_availability(None) == (True, True, True)
 
+    @pytest.mark.fail_open
     def test_probe_failure_fails_open(self, hass):
         assert "esphome" not in hass.config.components
         with patch(_DASHBOARD_PATCH, return_value=None), \

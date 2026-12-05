@@ -16,6 +16,7 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.helpers.template import is_template_string
 
+from .helpers import log_fail_open
 from .access_key_store import AccessKeyRecord
 from .const import (
     AI_TASK_ATTACHMENT_FIELD,
@@ -62,10 +63,11 @@ async def _service_descriptions(hass: HomeAssistant) -> Mapping[str, Any] | None
     except Exception as err:  # each caller has a safe degradation
         if not hass.data.get(_DESCRIPTIONS_FAILED):
             hass.data[_DESCRIPTIONS_FAILED] = True
-            _LOGGER.warning(
-                "Home Assistant's service descriptions could not be read (%s); call_service falls "
-                "back to own-domain targets and the built-in list of target fields.",
-                type(err).__name__,
+            log_fail_open(
+                _LOGGER,
+                "Home Assistant's service descriptions could not be read, so call_service uses "
+                "own-domain targets and the built-in list of target fields",
+                err,
             )
         return None
     return descriptions if isinstance(descriptions, Mapping) else None

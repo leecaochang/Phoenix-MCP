@@ -282,7 +282,7 @@ async def test_dispatch_readback_failure_is_uncertain_without_retry(hass, locati
         original(*args, **kwargs)
         raise RuntimeError("readback unavailable")
 
-    with patch.object(registry, "async_update", side_effect=failing):
+    with patch.object(registry, "async_update", side_effect=failing):  # Core cannot: fail the readback after a committed area write
         result = await _call(hass, location_env, changes={"icon": "mdi:home"})
     assert result[1] == "invalid_request"
     assert json.loads(result[0]["content"][0]["text"])["status"] == "unknown"

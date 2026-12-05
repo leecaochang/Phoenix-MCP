@@ -17,6 +17,7 @@ from homeassistant.helpers.network import get_url
 import homeassistant.components as core_components
 import yarl
 
+from .helpers import log_fail_open
 from .const import DOMAIN
 from .policy_engine import Permission, get_effective_hint, is_credential_key, is_sensitive_key, resolve
 
@@ -351,7 +352,11 @@ def _cloud_urls(hass: HomeAssistant) -> list[str]:
         return []
     # Local: optional component, imported only when this path runs.
     from homeassistant.components import cloud
-    return list(cloud.async_remote_ui_urls(hass))
+    from homeassistant.components.cloud import CloudNotAvailable
+    try:
+        return list(cloud.async_remote_ui_urls(hass))
+    except CloudNotAvailable:  # signed out, or remote access off: no Cloud URL to scrub
+        return []
 
 
 def _instance_identifier_patterns(hass: HomeAssistant | None) -> _IdentifierPatterns:
@@ -362,28 +367,35 @@ def _instance_identifier_patterns(hass: HomeAssistant | None) -> _IdentifierPatt
     """
     if hass is None:
         return None, None
+    # Local: not part of the recorded Home Assistant import floor.
+    from homeassistant.helpers.network import NoURLAvailableError
+
     values: set[str] = set()
     for options in ({"allow_external": False, "allow_cloud": False},
                     {"allow_internal": False, "allow_cloud": False},
                     {"require_cloud": True}):
         try:
             values.add(str(yarl.URL(get_url(hass, allow_ip=True, **options)).host or ""))
+        except NoURLAvailableError:  # no such address is configured
+            continue
         except Exception as exc:
-            _LOGGER.debug("An instance URL is unavailable to the diagnostics scrub: %s", type(exc).__name__)
+            log_fail_open(_LOGGER, "an instance address is missing from the diagnostics scrub", exc)
             continue
     # get_url names only the first Cloud URL; a custom domain hides the instance's own host.
     try:
         values.update(str(yarl.URL(url).host or "") for url in _cloud_urls(hass))
     except Exception as exc:
-        _LOGGER.debug("Cloud URLs are unavailable to the diagnostics scrub: %s", type(exc).__name__)
+        log_fail_open(_LOGGER, "the Cloud addresses are missing from the diagnostics scrub", exc)
     try:
         # Local: optional component, imported only when this path runs.
         from homeassistant.components.network import async_get_loaded_adapters
         for adapter in async_get_loaded_adapters(hass):
             for entry in (*(adapter.get("ipv4") or ()), *(adapter.get("ipv6") or ())):
                 values.add(str(entry.get("address") or ""))
+    except KeyError:  # the network integration is not loaded, so it holds no adapters
+        pass
     except Exception as exc:
-        _LOGGER.debug("Network adapters are unavailable to the diagnostics scrub: %s", type(exc).__name__)
+        log_fail_open(_LOGGER, "the network adapter addresses are missing from the diagnostics scrub", exc)
     hosts: set[str] = set()
     addresses: set[str] = set()
     for value in values:

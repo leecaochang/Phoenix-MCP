@@ -16,6 +16,7 @@ from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN, FRONTEND_URL_PATH, MESA_INJECT_MIN_HA
+from .helpers import log_fail_open
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -125,7 +126,8 @@ def _inject_version_ok() -> bool:
         from awesomeversion import AwesomeVersion
 
         return AwesomeVersion(HA_VERSION) >= AwesomeVersion(MESA_INJECT_MIN_HA)
-    except Exception:  # version parsing must never disable the feature outright
+    except Exception as exc:  # version parsing must never disable the feature outright
+        log_fail_open(_LOGGER, "the injector version baseline could not be compared", exc)
         return True
 
 

@@ -33,6 +33,7 @@ from .const import (
     OAUTH_RESOURCE_PATH, OAUTH_TRACKED_ADDRESSES_MAX, OAUTH_URL_MAX_LENGTH, OAUTH_WINDOW_SECONDS,
 )
 from .approvals import REASON_OAUTH_SIGN_IN_ENDED, async_cancel_sign_in_approvals
+from .helpers import log_fail_open
 from .oauth_grants import mint_secret, secret_hash
 
 if TYPE_CHECKING:
@@ -356,11 +357,15 @@ def configured_public_url(hass: HomeAssistant) -> str | None:
         return get_url(hass, require_ssl=True, allow_internal=False).rstrip("/")
     except NoURLAvailableError:
         pass
-    except Exception:
+    except Exception as exc:
+        log_fail_open(_LOGGER, "the configured public address could not be read for the panel", exc)
         return None
     try:
         return get_url(hass, require_ssl=True).rstrip("/")
-    except Exception:
+    except NoURLAvailableError:
+        return None
+    except Exception as exc:
+        log_fail_open(_LOGGER, "the configured public address could not be read for the panel", exc)
         return None
 
 

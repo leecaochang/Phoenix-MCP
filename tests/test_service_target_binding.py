@@ -520,6 +520,7 @@ async def test_a_purge_cannot_widen_past_its_resolved_targets(hass, selector):
     assert calls == []
 
 
+@pytest.mark.fail_open
 async def test_unreadable_descriptions_fall_back_to_the_own_domain_and_the_generic_services(hass, caplog):
     async_mock_service(hass, "music_assistant", "play_media")
     player = _entity(hass, "media_player", "music_assistant")

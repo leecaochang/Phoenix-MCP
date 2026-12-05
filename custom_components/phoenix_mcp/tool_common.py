@@ -50,6 +50,7 @@ from .device_semantics import (
     effective_entity_area_id,
 )
 from .mesa import mesa_confirm_preview
+from .helpers import log_fail_open
 from .helpers import content_hash, log_internal_failure
 from .catalog_text import version_summary_fields as _version_summary
 from .approvals import DiffSource, _resolve_diff, async_evaluate_capability
@@ -1093,7 +1094,8 @@ def _mesa_confirm_annotation(
                 "listed under MESA confirm; no separate MESA approval will be queued."
             ],
         }
-    except Exception:  # annotation only; never block the gate diff
+    except Exception as exc:  # annotation only; never block the gate diff
+        log_fail_open(_LOGGER, "the approval diff does not name the entities MESA would confirm", exc)
         return None
 
 

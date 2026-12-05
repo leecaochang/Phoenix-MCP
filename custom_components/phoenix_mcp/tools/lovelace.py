@@ -41,6 +41,7 @@ from ..const import (
 from ..data import PhoenixData
 from ..tool_contracts import handler_arguments, normalize_tool_args
 from ..tool_input import nested_argument_error
+from ..helpers import log_fail_open
 from ..helpers import content_hash
 from ..tool_input import dict_arg, str_arg
 from ..catalog_text import (
@@ -1067,8 +1068,10 @@ async def _build_diff_set_dashboard_config(
             before = _truncate(json.dumps(filter_service_response(current, access_key, hass), indent=2, default=str))
     except WsDashboardNotFoundError:
         pass  # a new dashboard has no before
-    except Exception:  # diagnostic only; the tool refused an unreadable one before gating
-        _LOGGER.warning("Could not read dashboard %s for its approval preview", label, exc_info=True)
+    except WsYamlDashboardError:
+        pass  # a YAML-mode layout carries resolved secrets; the tool refuses it before gating
+    except Exception as exc:  # diagnostic only; the tool refused an unreadable one before gating
+        log_fail_open(_LOGGER, "the approval diff of a dashboard has no before side", exc)
     return {
         "kind": "yaml_diff",
         **_summary("set_dashboard_config", label=label),
@@ -1475,8 +1478,10 @@ async def _build_diff_dashboard_card(
             hass, url_path, storage_only=True)
         if isinstance(current, dict):
             _, prior, _ = _apply_dashboard_card_op(current, op, args)
-    except Exception:  # diagnostic only; the precheck already validated
-        pass
+    except WsYamlDashboardError:
+        pass  # a YAML-mode layout carries resolved secrets; the precheck refuses it
+    except Exception as exc:  # diagnostic only; the precheck already validated
+        log_fail_open(_LOGGER, "the approval diff of a dashboard card has no before side", exc)
     if prior is not None:
         # Redact out-of-scope entity ids the same way get_dashboard_config does.
         # Card diffs truncate at the version-snapshot bound, not the 4000-char
@@ -1784,8 +1789,10 @@ async def _build_diff_patch_dashboard(
             hass, url_path, storage_only=True)
         if isinstance(current, dict):
             _, priors, _ = _apply_dashboard_patch(current, args)
-    except Exception:  # diagnostic only; the precheck already validated
-        pass
+    except WsYamlDashboardError:
+        pass  # a YAML-mode layout carries resolved secrets; the precheck refuses it
+    except Exception as exc:  # diagnostic only; the precheck already validated
+        log_fail_open(_LOGGER, "the approval diff of a dashboard patch has no before side", exc)
 
     def render(value: Any) -> str:
         return _truncate(json.dumps(value, indent=2, default=str), max_chars=MAX_DIFF_INLINE_BYTES)

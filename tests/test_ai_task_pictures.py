@@ -270,14 +270,14 @@ _PROVIDERS = [
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("make_provider", _PROVIDERS)
-async def test_pictures_reach_the_model_with_the_instructions_for_each_provider_kind(make_provider):
+async def test_pictures_reach_the_model_with_the_instructions_for_each_provider_kind(hass, make_provider):
     provider = make_provider()
     images = [{"data": base64.b64encode(_encoded("JPEG")).decode(), "mime_type": "image/jpeg"}]
     capture: dict = {}
     with patch.object(agent_turn, "_stream_turn_resilient", _staged_stream(capture)), \
             patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
             patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
-        text = await async_run_ai_task(MagicMock(), _data(), _key(), provider, MagicMock(), "http://h",
+        text = await async_run_ai_task(hass, _data(), _key(), provider, MagicMock(), "http://h",
                                        "What is at the door?", images=images)
     assert text == "A parcel."
     assert capture["messages"][0] == provider.user_message("What is at the door?", images)
@@ -285,23 +285,23 @@ async def test_pictures_reach_the_model_with_the_instructions_for_each_provider_
 
 
 @pytest.mark.asyncio
-async def test_a_text_task_carries_no_picture_note():
+async def test_a_text_task_carries_no_picture_note(hass):
     capture: dict = {}
     provider = ClaudeProvider(ProviderConfig(kind="claude", model="m", base_url="https://x", api_key="k"))
     with patch.object(agent_turn, "_stream_turn_resilient", _staged_stream(capture)), \
             patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
             patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
-        await async_run_ai_task(MagicMock(), _data(), _key(), provider, MagicMock(), "http://h", "Summarize")
+        await async_run_ai_task(hass, _data(), _key(), provider, MagicMock(), "http://h", "Summarize")
     assert capture["messages"][0] == {"role": "user", "content": "Summarize"}
     assert "untrusted data about the scene" not in capture["system_prompt"]
 
 
 @pytest.mark.asyncio
-async def test_a_home_companion_key_refuses_pictures_before_it_delegates():
+async def test_a_home_companion_key_refuses_pictures_before_it_delegates(hass):
     delegate = AsyncMock()
     with patch("custom_components.phoenix_mcp.agent_chat.async_delegate", delegate), \
             pytest.raises(AiTaskError, match="Home Companion"):
-        await async_run_ai_task(MagicMock(), _data(), _key(persona="home_companion"), MagicMock(), MagicMock(),
+        await async_run_ai_task(hass, _data(), _key(persona="home_companion"), MagicMock(), MagicMock(),
                                 "http://h", "describe", images=[{"data": "QUJD", "mime_type": "image/png"}])
     delegate.assert_not_called()
 
@@ -542,7 +542,7 @@ def _image_reader(cfg):
 
 
 @pytest.mark.asyncio
-async def test_an_image_task_returns_the_picture_and_audits_the_key():
+async def test_an_image_task_returns_the_picture_and_audits_the_key(hass):
     data = _data(**_IMAGE_FULL)
     cfg = _cfg("chatgpt")
     picture = image_generation.GeneratedImage(_PNG, "image/png", 64, 32)
@@ -550,14 +550,14 @@ async def test_an_image_task_returns_the_picture_and_audits_the_key():
             _image_reader(cfg), patch.object(ai_task, "async_generate_image", AsyncMock(return_value=picture)), \
             patch.object(ai_task, "log_request") as logged:
         data.store.get_access_key_by_id.return_value = _key()
-        image = await ai_task.async_generate_ai_image(MagicMock(), data, "a door", None, entity_id="ai_task.img")
+        image = await ai_task.async_generate_ai_image(hass, data, "a door", None, entity_id="ai_task.img")
     assert image is picture
     assert logged.call_args.kwargs["outcome"] == "allowed"
     assert logged.call_args.kwargs["method"] == "ai_task/generate_image"
 
 
 @pytest.mark.asyncio
-async def test_a_key_revoked_while_the_provider_works_returns_nothing_it_made():
+async def test_a_key_revoked_while_the_provider_works_returns_nothing_it_made(hass):
     data = _data(**_IMAGE_FULL)
     picture = image_generation.GeneratedImage(_PNG, "image/png", 64, 32)
     current = iter([_key(), None])
@@ -567,12 +567,12 @@ async def test_a_key_revoked_while_the_provider_works_returns_nothing_it_made():
             patch.object(ai_task, "log_request") as logged, \
             pytest.raises(HomeAssistantError, match="authority changed"):
         data.store.get_access_key_by_id.return_value = _key()
-        await ai_task.async_generate_ai_image(MagicMock(), data, "a door", None, entity_id="ai_task.img")
+        await ai_task.async_generate_ai_image(hass, data, "a door", None, entity_id="ai_task.img")
     assert logged.call_args.kwargs["outcome"] == "denied"
 
 
 @pytest.mark.asyncio
-async def test_an_image_task_on_an_account_without_source_pictures_is_refused(tmp_path):
+async def test_an_image_task_on_an_account_without_source_pictures_is_refused(hass, tmp_path):
     data = _data(**_IMAGE_FULL)
     path = tmp_path / "door.png"
     path.write_bytes(_encoded("PNG"))
@@ -582,7 +582,7 @@ async def test_an_image_task_on_an_account_without_source_pictures_is_refused(tm
             patch.object(ai_task, "async_generate_image", generate), patch.object(ai_task, "log_request"), \
             pytest.raises(HomeAssistantError, match="can't take source pictures"):
         data.store.get_access_key_by_id.return_value = _key()
-        await ai_task.async_generate_ai_image(MagicMock(), data, "a door", [_attachment(path)], entity_id="ai_task.img")
+        await ai_task.async_generate_ai_image(hass, data, "a door", [_attachment(path)], entity_id="ai_task.img")
     generate.assert_not_called()
 
 
@@ -600,13 +600,13 @@ async def test_a_person_without_control_of_the_image_entity_is_refused(hass):
 
 
 @pytest.mark.asyncio
-async def test_the_kill_switch_stops_an_image_task():
+async def test_the_kill_switch_stops_an_image_task(hass):
     data = _data(**_IMAGE_FULL, kill_switch=True)
     generate = AsyncMock()
     with patch.object(ai_task, "async_generate_image", generate), patch.object(ai_task, "log_request"), \
             pytest.raises(HomeAssistantError, match="currently unavailable"):
         data.store.get_access_key_by_id.return_value = _key()
-        await ai_task.async_generate_ai_image(MagicMock(), data, "a door", None, entity_id="ai_task.img")
+        await ai_task.async_generate_ai_image(hass, data, "a door", None, entity_id="ai_task.img")
     generate.assert_not_called()
 
 
@@ -714,7 +714,7 @@ def test_a_conversation_is_found_by_its_audit_request_id_even_with_content_hidde
 
 
 @pytest.mark.asyncio
-async def test_an_image_task_shares_its_request_id_with_its_audit_row():
+async def test_an_image_task_shares_its_request_id_with_its_audit_row(hass):
     from custom_components.phoenix_mcp import conversation_log
 
     data = _data(**_IMAGE_FULL)
@@ -726,7 +726,7 @@ async def test_an_image_task_shares_its_request_id_with_its_audit_row():
             _image_reader(_cfg("chatgpt")), patch.object(ai_task, "async_generate_image", AsyncMock(return_value=picture)), \
             patch.object(ai_task, "log_request") as logged, patch.object(conversation_log, "recorder", return_value=log):
         data.store.get_access_key_by_id.return_value = _key()
-        await ai_task.async_generate_ai_image(MagicMock(), data, "a door", None, entity_id="ai_task.img")
+        await ai_task.async_generate_ai_image(hass, data, "a door", None, entity_id="ai_task.img")
     request_id = logged.call_args.kwargs["request_id"]
     assert len(log.query(request_id=request_id)["entries"]) == 1
 

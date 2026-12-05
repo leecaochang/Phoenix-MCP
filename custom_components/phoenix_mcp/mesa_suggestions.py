@@ -12,6 +12,7 @@ callbacks and are a lower bound, since templated targets are invisible.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
@@ -24,10 +25,13 @@ from .const import (
 )
 from .catalog_templates import MESA_SUGGESTION_PHRASES, MESA_SUGGESTION_TEMPLATES
 from .mesa_core import ControlMode, DeploymentDefaults
-from .component_guard import require_component
+from .component_guard import ComponentNotLoaded, require_component
+from .helpers import log_fail_open
 
 if TYPE_CHECKING:
     from .mesa import MesaRuntime
+
+_LOGGER = logging.getLogger(__name__)
 
 _ORCHESTRATOR_DOMAINS = ("automation", "script", "scene")
 
@@ -77,7 +81,10 @@ def _automation_refs(hass: HomeAssistant, entity_id: str) -> list[str] | None:
         # Local: optional component, imported only when this path runs.
         from homeassistant.components.automation import entities_in_automation
         return entities_in_automation(hass, entity_id)
-    except Exception:  # degrade to signal-skipped
+    except ComponentNotLoaded:  # degrade to signal-skipped
+        return None
+    except Exception as exc:
+        log_fail_open(_LOGGER, "an automation's entities could not be read for MESA suggestions", exc)
         return None
 
 
@@ -88,7 +95,10 @@ def _script_refs(hass: HomeAssistant, entity_id: str) -> list[str] | None:
         # Local: optional component, imported only when this path runs.
         from homeassistant.components.script import entities_in_script
         return entities_in_script(hass, entity_id)
-    except Exception:  # degrade to signal-skipped
+    except ComponentNotLoaded:  # degrade to signal-skipped
+        return None
+    except Exception as exc:
+        log_fail_open(_LOGGER, "a script's entities could not be read for MESA suggestions", exc)
         return None
 
 

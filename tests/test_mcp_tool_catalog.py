@@ -677,7 +677,14 @@ def test_every_published_parameter_declares_a_type():
 
 def _handler_calls_gate(fn) -> bool:
     """True when a handler calls a capability gate or its centralized wrapper."""
-    for node in ast.walk(ast.parse(inspect.getsource(fn))):
+    source = inspect.getsource(fn)
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as err:  # a nested or replaced handler: name it, so the leak can be traced
+        raise AssertionError(
+            f"handler {fn.__module__}.{fn.__qualname__} from {fn.__code__.co_filename}:"
+            f"{fn.__code__.co_firstlineno} does not parse as a top-level function: {err}") from err
+    for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             func = node.func
             name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")

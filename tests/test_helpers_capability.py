@@ -163,7 +163,7 @@ class TestDeferredDiff:
     ESPHome add-on; an allowed or denied write must not pay for a discarded diff.
     """
 
-    async def test_builder_not_called_on_allow(self):
+    async def test_builder_not_called_on_allow(self, hass):
         from unittest.mock import MagicMock
 
         from custom_components.phoenix_mcp.approvals import async_evaluate_capability
@@ -175,13 +175,13 @@ class TestDeferredDiff:
             return {"kind": "yaml_diff"}
 
         result = await async_evaluate_capability(
-            "cap_config_read", _access_key(cap_config_read=CAP_ALLOW), MagicMock(), MagicMock(),
+            "cap_config_read", _access_key(cap_config_read=CAP_ALLOW), hass, MagicMock(),
             tool_name="t", args={}, request_id="r", diff=_builder,
         )
         assert result.mode == CAP_ALLOW
         assert calls == []
 
-    async def test_builder_not_called_on_deny(self):
+    async def test_builder_not_called_on_deny(self, hass):
         from unittest.mock import MagicMock
 
         from custom_components.phoenix_mcp.approvals import async_evaluate_capability
@@ -193,7 +193,7 @@ class TestDeferredDiff:
             return {"kind": "yaml_diff"}
 
         result = await async_evaluate_capability(
-            "cap_config_read", _access_key(cap_config_read=CAP_DENY), MagicMock(), MagicMock(),
+            "cap_config_read", _access_key(cap_config_read=CAP_DENY), hass, MagicMock(),
             tool_name="t", args={}, request_id="r", diff=_builder,
         )
         assert result.is_deny

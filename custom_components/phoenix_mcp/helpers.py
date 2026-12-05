@@ -335,9 +335,15 @@ def validation_error_message(err: ServiceValidationError | vol.Invalid) -> str:
 
 def instance_base_url(hass: HomeAssistant) -> str:
     """Home Assistant's best available URL for links in prompts, or "" if it has none."""
+    # Local: not part of the recorded Home Assistant import floor.
+    from homeassistant.helpers.network import NoURLAvailableError
+
     try:
         return get_url(hass)
-    except Exception:  # NoURLAvailableError and anything else
+    except NoURLAvailableError:
+        return ""
+    except Exception as exc:
+        log_fail_open(_LOGGER, "the instance address could not be read, so links are relative", exc)
         return ""
 
 
@@ -362,6 +368,17 @@ class RepeatedFailureLog:
 
     def recovered(self) -> None:
         self._failing = False
+
+
+# The fixed start of every fail-open warning; the test suite fails a test that logs it unexpectedly.
+FAIL_OPEN_MARKER = "Phoenix fell back"
+
+
+def log_fail_open(logger: logging.Logger, what: str, exc: BaseException) -> None:
+    """Log that a Home Assistant read failed and Phoenix went on with a less strict or less
+    complete default. Warning level with the exception type only, never its text, so a
+    changed Home Assistant shape is seen in the log instead of hiding behind the default."""
+    logger.warning("%s: %s (%s)", FAIL_OPEN_MARKER, what, type(exc).__name__)
 
 
 def log_internal_failure(logger: logging.Logger, phase: str, exc: BaseException) -> None:

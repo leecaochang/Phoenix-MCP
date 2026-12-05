@@ -31,8 +31,9 @@ from homeassistant.helpers import target as ha_target
 from homeassistant.helpers import trace as ha_trace
 from homeassistant.helpers import trigger as ha_trigger
 from homeassistant.helpers.template import Template
-from homeassistant.loader import async_get_integration
+from homeassistant.loader import IntegrationNotFound, async_get_integration
 
+from ..helpers import log_fail_open
 from ..access_key_store import AccessKeyRecord
 from ..authoring_validation import async_template_refusal
 from ..capability import effective_cap
@@ -303,7 +304,10 @@ async def _entity_class(hass: HomeAssistant, platform: str, key: str) -> type | 
         module = await (await async_get_integration(hass, domain)).async_get_platform(platform)
         getter = module.async_get_triggers if platform == "trigger" else module.async_get_conditions
         found = (await getter(hass)).get(relative(domain, key))
-    except Exception:  # an integration without that platform is simply not entity-based
+    except (ImportError, IntegrationNotFound):  # an integration without that platform is simply not entity-based
+        return None
+    except Exception as exc:
+        log_fail_open(_LOGGER, f"an integration's {platform} classes could not be read, so it counts as not entity-based", exc)
         return None
     return found if isinstance(found, type) and issubclass(found, base) else None
 

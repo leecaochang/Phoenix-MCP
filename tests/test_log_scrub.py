@@ -266,6 +266,7 @@ async def test_the_cloud_remote_host_is_scrubbed(hass, monkeypatch):
     assert redact_diagnostics("remote abcdefgh.ui.nabu.casa") == "remote <redacted-host>"
 
 
+@pytest.mark.fail_open
 async def test_a_failed_identifier_read_never_fails_the_scrub(instance, monkeypatch):
     def broken(*_args, **_kwargs):
         raise RuntimeError("read failed")

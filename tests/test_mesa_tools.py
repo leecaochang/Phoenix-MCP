@@ -352,6 +352,7 @@ async def test_get_profile_includes_semantic_moments(real_light, monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.fail_open
 async def test_get_profile_semantic_moments_schema_lookup_failure_keeps_ids(real_light, monkeypatch):
     """A failure fetching schemas is independent of the id fetch succeeding:
     the moments still come back, just without a "schema" key on any of them."""
@@ -481,6 +482,7 @@ def test_moment_example_config_omitted_when_no_serializable_field():
 
 
 @pytest.mark.asyncio
+@pytest.mark.fail_open
 async def test_get_profile_semantic_moments_degrades_on_ha_failure(env, monkeypatch):
     """An HA-side failure omits the field; the profile response still succeeds."""
 

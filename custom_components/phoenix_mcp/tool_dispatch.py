@@ -34,6 +34,7 @@ from .device_hint import (
     with_intent_preference,
 )
 from .device_semantics import device_registry_snapshot_from_registry
+from .helpers import log_fail_open
 from .helpers import log_internal_failure, log_request as _log
 from .capability import access_key_has_write_scope, effective_cap, effective_caps
 from .template_sandbox import build_permitted_states as _build_permitted_states
@@ -1260,13 +1261,13 @@ async def _dispatch_mcp_authorized(
                 api_inst = await _get_ha_assist_api(hass)
                 prompt_name = f"Default prompt for Home Assistant {api_inst.api.name}"
                 prompts = [{"name": prompt_name, "description": f"Default prompt for Home Assistant {api_inst.api.name} API"}]
-            except Exception:
+            except Exception as exc:
                 # Never silent: an empty prompt list is a valid answer, so nothing
                 # would otherwise distinguish "no prompts" from "the Assist lookup
                 # is broken" (as when HA removed LLMContext.user_prompt). Degrading
                 # is still right (a missing prompt must not fail the request), but
-                # the operator gets a traceback for it.
-                _LOGGER.exception("prompts/list: the HA Assist API lookup failed")
+                # the operator gets a warning for it.
+                log_fail_open(_LOGGER, "prompts/list is empty because the Home Assistant Assist API lookup failed", exc)
                 prompts = []
         else:
             prompts = [{

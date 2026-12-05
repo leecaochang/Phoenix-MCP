@@ -30,6 +30,7 @@ from ..const import (
 from ..data import PhoenixData
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap, reviewed_actions
+from ..helpers import log_fail_open
 from ..helpers import content_hash
 from ..redaction import redact_secrets_in_text
 from ..config_recovery import ConfigurationRecoveryError, safe_snapshot
@@ -58,7 +59,7 @@ from ..tool_common import (
 )
 from ..ws_dispatch import WsCommandNotDispatchedError, WsDispatchError, async_ws_command
 from ..yaml_includes import refuse_tags, YamlParseError
-from ..component_guard import require_component
+from ..component_guard import ComponentNotLoaded, require_component
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -191,8 +192,10 @@ def _blueprint_consumers(hass: HomeAssistant, domain: str, path: str) -> list[st
                 scripts_with_blueprint as _with_bp,
             )
         return list(_with_bp(hass, path))
-    except Exception:  # annotation only; never block the gate
-        _LOGGER.debug("blueprint consumer lookup failed for %s/%s", domain, path, exc_info=True)
+    except ComponentNotLoaded:  # annotation only; never block the gate
+        return []
+    except Exception as exc:
+        log_fail_open(_LOGGER, "the approval diff does not name a blueprint's consumers", exc)
         return []
 
 

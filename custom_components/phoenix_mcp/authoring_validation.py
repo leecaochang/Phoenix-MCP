@@ -28,6 +28,7 @@ from .const import (
     REFERENCE_WARNING_MAX,
 )
 from .template_render import TemplateRenderError, TemplateWorkerBusyError, async_check_caller_templates
+from .helpers import log_fail_open
 from .template_scope import caller_template_strings
 from .yaml_includes import TAG_STRING_REFUSAL, contains_tag_strings
 
@@ -158,9 +159,9 @@ async def async_unknown_key_findings(hass: HomeAssistant, config: Any) -> list[s
             "trigger": set(await async_get_all_trigger_descriptions(hass)) | _LEGACY_TRIGGER_KEYS,
             "condition": set(await async_get_all_condition_descriptions(hass)) | _BUILTIN_CONDITION_KEYS,
         }
-    except Exception:
+    except Exception as exc:
         # Degrade to the plain projection; never break the tool.
-        _LOGGER.debug("registered trigger and condition keys unavailable", exc_info=True)
+        log_fail_open(_LOGGER, "unknown trigger and condition keys were not checked", exc)
         return []
     findings: list[str] = []
     for path, kind, key in sites:
@@ -276,8 +277,8 @@ def native_form_findings(config: Any, readable: Callable[[str], bool]) -> list[s
             if kind == "trigger" and "for" in item:
                 finding += " Keep its for."
             findings.append(finding)
-    except Exception:
-        _LOGGER.debug("native form findings walk failed", exc_info=True)
+    except Exception as exc:
+        log_fail_open(_LOGGER, "templates were not all checked for a native trigger or condition form", exc)
     return _capped(findings)
 
 
@@ -414,9 +415,9 @@ async def _is_unknown_key(hass: HomeAssistant, kind: str, key: str, registered: 
         await async_get_integration(hass, domain)
     except IntegrationNotFound:
         return True
-    except Exception:
+    except Exception as exc:
         # An unreadable integration is not proof of a typo.
-        _LOGGER.debug("integration lookup failed while checking a %s key", kind, exc_info=True)
+        log_fail_open(_LOGGER, f"a {kind} key was not checked because its integration could not be read", exc)
     return False
 
 

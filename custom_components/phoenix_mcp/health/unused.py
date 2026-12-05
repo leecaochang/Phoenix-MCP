@@ -22,6 +22,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
+from ..helpers import log_fail_open
 from ..policy_engine import entity_exposed_to_assist
 from ..recorder_queries import count_distinct_states, oldest_stored_state
 from ..time_text import parse_datetime
@@ -157,8 +158,8 @@ async def unused(ctx: ScanContext) -> list[Finding]:
         try:
             changed = await recorder.async_add_executor_job(
                 count_distinct_states, ctx.hass, helpers, start)
-        except Exception:  # without history, quiet cannot be told
-            _LOGGER.debug("Helper history could not be read", exc_info=True)
+        except Exception as exc:  # without history, quiet cannot be told
+            log_fail_open(_LOGGER, "the unused helper check did not run because helper history could not be read", exc)
             return []
         candidates = {entity_id: item for entity_id, item in candidates.items()
                       if entity_id.startswith("script.") or changed.get(entity_id, 0) <= 1}

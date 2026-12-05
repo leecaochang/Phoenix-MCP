@@ -20,6 +20,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 
+from .helpers import log_fail_open
 from .tools.flow_driver import fill_placeholders
 
 _LOGGER = logging.getLogger(__name__)
@@ -43,8 +44,8 @@ async def async_issue_strings(hass: HomeAssistant, language: str, domains: Itera
         return {}
     try:
         return dict(await async_get_translations(hass, language, "issues", wanted))
-    except Exception:  # translations are a courtesy; the issue's own fields still describe it
-        _LOGGER.debug("No issue translations for %s in %s", wanted, language, exc_info=True)
+    except Exception as exc:  # translations are a courtesy; the issue's own fields still describe it
+        log_fail_open(_LOGGER, "Home Assistant's repair issue text could not be read", exc)
         return {}
 
 
@@ -81,8 +82,8 @@ async def async_exception_strings(hass: HomeAssistant, language: str, domains: I
         return {}
     try:
         return dict(await async_get_translations(hass, language, "exceptions", wanted))
-    except Exception:  # translations are a courtesy; the entry's own reason still describes it
-        _LOGGER.debug("No exception translations for %s in %s", wanted, language, exc_info=True)
+    except Exception as exc:  # translations are a courtesy; the entry's own reason still describes it
+        log_fail_open(_LOGGER, "Home Assistant's exception text could not be read", exc)
         return {}
 
 

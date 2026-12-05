@@ -36,6 +36,7 @@ from ..device_semantics import device_registry_snapshot, effective_entity_area_i
 from ..household_authority import household_service_kwargs
 from ..mesa import async_apply_mesa_to_call, fire_mesa_blocked_event
 from ..request_authority import check_request_authority, dispatch_request_id, write_boundary, mark_dispatch_started
+from ..helpers import log_fail_open
 from ..helpers import validation_error_message as _validation_error_message
 from ..tool_input import str_arg
 from ..catalog_text import diff_summary_fields as _summary
@@ -2002,7 +2003,8 @@ def _intent_diff_groups(args: dict, access_key: AccessKeyRecord, hass: HomeAssis
             if svc:
                 grouped.setdefault(eid.split(".")[0], []).append(eid)
         return [(dom, domain_services[dom], ents) for dom, ents in grouped.items()]
-    except Exception:  # annotation only; never block the gate diff
+    except Exception as exc:  # annotation only; never block the gate diff
+        log_fail_open(_LOGGER, "the approval diff of an intent does not name its entities", exc)
         return []
 
 

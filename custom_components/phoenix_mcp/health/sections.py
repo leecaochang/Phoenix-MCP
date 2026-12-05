@@ -12,6 +12,7 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 import json
+import logging
 import math
 import os
 import re
@@ -33,6 +34,7 @@ from ..const import (
     HEALTH_SLOW_START_MEDIUM_SECONDS, HEALTH_SLOW_START_SECONDS,
 )
 from ..fault_log import read_fault_snapshot
+from ..helpers import log_fail_open
 from ..log_read import raw_log_messages
 from ..device_semantics import device_entry_value
 from ..policy_engine import device_config_entry_ids
@@ -59,6 +61,8 @@ from .unused import unused as find_unused
 from .plausible import impossible_reading, stuck_reading
 from .tidy import tidy as find_tidy_ups
 from .silence import drop_outs, reporting_rhythm, silence
+
+_LOGGER = logging.getLogger(__name__)
 
 # Entities whose being unavailable says nothing about a device: never-pressed buttons, events,
 # scenes, presence trackers and the like.
@@ -1807,7 +1811,8 @@ def _automatic_backup_record(
         agent_ids = getattr(getattr(data, "create_backup", None), "agent_ids", None)
         configured = getattr(data, "automatic_backups_configured", None)
         recurrence = getattr(getattr(data, "schedule", None), "recurrence", None)
-    except Exception:  # an older or newer backup integration: fall back to the listed backups
+    except Exception as exc:  # an older or newer backup integration: fall back to the listed backups
+        log_fail_open(_LOGGER, "the backup manager's automatic backup record could not be read", exc)
         return None, None, [], None
     destinations = sorted(str(agent) for agent in agent_ids) if isinstance(agent_ids, (list, tuple)) else []
     recurrence = getattr(recurrence, "value", recurrence)

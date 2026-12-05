@@ -27,6 +27,7 @@ from .agent_chat import async_run_voice_turn
 from .agent_turn import _current_dispatch_access_key
 from .catalog_text import LocalizedReason, spoken_sentences, voice_text
 from .const import DOMAIN, VOICE_MAX_SPOKEN_CHARS
+from .helpers import log_fail_open
 from .helpers import instance_base_url as _base_url
 from .home_companion import is_companion
 from .device_hint import speaking_for
@@ -498,15 +499,16 @@ def _resolve_pipeline_settings(hass: HomeAssistant, agent_id: str) -> dict:
         settings = _async_resolve_default_pipeline_settings(
             hass, conversation_engine_id=agent_id, pipeline_name="Phoenix MCP"
         )
-    except Exception:  # private helper drift: fall back to text-only
-        # WARNING, not debug: the fallback yields a pipeline with no STT or TTS, and
+    except Exception as exc:  # private helper drift: fall back to text-only
+        # A warning, not debug: the fallback yields a pipeline with no STT or TTS, and
         # the operator would otherwise get no signal that anything degraded. The
         # catch is broad because the resolver is private and may raise for reasons
         # beyond an import failure.
-        _LOGGER.warning(
-            "Assist pipeline settings resolver unavailable; creating a text-only "
-            "pipeline with no STT/TTS. Set these in Settings > Voice assistants.",
-            exc_info=True,
+        log_fail_open(
+            _LOGGER,
+            "the Assist pipeline settings resolver is unavailable, so the pipeline is text-only "
+            "with no STT or TTS; set these in Settings > Voice assistants",
+            exc,
         )
         lang = hass.config.language or "en"
         settings = {

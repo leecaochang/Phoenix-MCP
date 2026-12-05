@@ -65,6 +65,7 @@ from ..mesa import (
     unresolved_context_refused,
 )
 from ..mesa_audit import note_mesa_advisory
+from ..helpers import log_fail_open
 from ..helpers import content_hash
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
@@ -190,7 +191,8 @@ def esphome_availability(hass: HomeAssistant) -> EsphomeAvailability:
         integration = _ESPHOME_DOMAIN in hass.config.components or bool(
             hass.config_entries.async_entries(_ESPHOME_DOMAIN)
         )
-    except Exception:  # never let a probe hide the tool surface
+    except Exception as exc:  # never let a probe hide the tool surface
+        log_fail_open(_LOGGER, "the ESPHome integration could not be detected, so its tools are announced", exc)
         integration = True
     dashboard = _esphome_dashboard(hass)
     builder = dashboard is not None

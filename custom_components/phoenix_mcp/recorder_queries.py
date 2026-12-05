@@ -17,6 +17,7 @@ from typing import Any, Literal, cast
 from homeassistant.util import dt as dt_util
 from homeassistant.core import HomeAssistant
 
+from .helpers import log_fail_open
 from .helpers import parse_time_param
 from .time_text import parse_datetime
 
@@ -280,8 +281,8 @@ async def oldest_stored_state(instance: Any, hass: HomeAssistant) -> datetime | 
         return cast(datetime | None, cached[1])
     try:
         oldest = await instance.async_add_executor_job(read_oldest_state, hass)
-    except Exception:  # the configured retention still answers
-        _LOGGER.debug("The Recorder's oldest stored state could not be read", exc_info=True)
+    except Exception as exc:  # the configured retention still answers
+        log_fail_open(_LOGGER, "the Recorder's oldest stored state could not be read", exc)
         oldest = None
     value = oldest if isinstance(oldest, datetime) else None
     hass.data[_OLDEST_STATE_KEY] = (time.monotonic(), value)
@@ -426,8 +427,8 @@ async def statistic_issue_warnings(instance: Any, hass: HomeAssistant, statistic
     """One warning naming what Core's statistics check reports for a statistic, or none."""
     try:
         issues = await instance.async_add_executor_job(read_statistic_issues, hass, statistic_id)
-    except Exception:  # the warning is advisory
-        _LOGGER.debug("Statistics validation failed for %s", statistic_id, exc_info=True)
+    except Exception as exc:  # the warning is advisory
+        log_fail_open(_LOGGER, "a statistic was not checked for Core's statistics issues", exc)
         return []
     if not isinstance(issues, list):
         return []

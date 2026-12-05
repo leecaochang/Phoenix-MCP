@@ -268,6 +268,7 @@ async def test_unknown_key_message_carries_no_validator_text_or_config_values(co
     assert "config.triggers[1].trigger is not a trigger key" in text
 
 
+@pytest.mark.fail_open
 async def test_unreadable_key_registry_degrades_to_plain_projection(core_keys):
     config = {"triggers": [{"trigger": "battery.low"}], "actions": []}
     with patch("custom_components.phoenix_mcp.authoring_validation.async_get_all_trigger_descriptions", AsyncMock(side_effect=RuntimeError("boom"))):

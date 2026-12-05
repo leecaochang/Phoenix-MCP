@@ -585,15 +585,25 @@ class TestAccessKeyRenameKeepsSensorIdentity:
         assert "alpha" not in data.platform_entities
         assert data.platform_entities["beta"] is sensors
 
-    @pytest.mark.parametrize("recorder_enabled", [True, False])
-    async def test_removal_clears_actual_registered_sensor_statistics(self, hass, recorder_enabled):
-        """Delete only this access key's statistics, using IDs captured before removal."""
-        from homeassistant.components.recorder.core import Recorder
-        from homeassistant.components.recorder.tasks import ClearStatisticsTask
+    @pytest.fixture
+    def mock_recorder_before_hass(self, async_test_recorder) -> None:
+        """Start the recorder database before the hass fixture, as HA's own recorder tests do."""
+
+    async def _statistic_ids(self, hass) -> set[str]:
+        """Statistic IDs the real recorder currently holds metadata for."""
+        from homeassistant.components.recorder.statistics import get_metadata
+        from homeassistant.helpers.recorder import get_instance
+
+        return set(await get_instance(hass).async_add_executor_job(get_metadata, hass))
+
+    async def _remove_after_rename(self, hass, *, record: bool):
+        """Register two access keys' sensors, rename one key, then remove it and an unknown key."""
+        from homeassistant.components.recorder.models import StatisticMeanType
+        from homeassistant.components.recorder.statistics import async_import_statistics
         from homeassistant.helpers import device_registry as dr
         from homeassistant.helpers import entity_registry as er
-        from homeassistant.helpers.recorder import DATA_INSTANCE, DATA_RECORDER, RecorderData
         from homeassistant.util.dt import utcnow
+        from pytest_homeassistant.components.recorder.common import async_wait_recording_done
         from custom_components.phoenix_mcp.sensor import async_rename_access_key_sensors
 
         access_key = _make_access_key(name="alpha", expires_at=utcnow() + timedelta(days=1))
@@ -612,31 +622,46 @@ class TestAccessKeyRenameKeepsSensorIdentity:
         data.platform_entities["alpha"] = sensors
         data.access_key_id_sensors[access_key.id] = sensors
 
-        hass.data[DATA_RECORDER] = RecorderData()
-        recorder = Recorder(hass, False, False, 10, 5, "sqlite://", 1, 1, None, set())
-        if recorder_enabled:
-            hass.data[DATA_INSTANCE] = recorder
-        with patch.object(recorder, "queue_task") as queue_task:
-            await async_rename_access_key_sensors(hass, "alpha", replace(access_key, name="beta"))
-            queue_task.assert_not_called()
-            await async_remove_access_key_sensors(hass, "beta")
-            if recorder_enabled:
-                queue_task.assert_called_once()
-                task = queue_task.call_args.args[0]
-                assert isinstance(task, ClearStatisticsTask)
-                assert set(task.statistic_ids) == set(ids.values())
-                assert ids["expires_in"] in task.statistic_ids
-            else:
-                queue_task.assert_not_called()
+        if record:
+            start = utcnow().replace(minute=0, second=0, microsecond=0) - timedelta(hours=2)
+            for statistic_id in (*ids.values(), *other_ids.values()):
+                async_import_statistics(hass, {
+                    "mean_type": StatisticMeanType.NONE, "has_sum": True, "name": None, "source": "recorder",
+                    "statistic_id": statistic_id, "unit_class": None, "unit_of_measurement": None,
+                }, [{"start": start, "state": 1.0, "sum": 1.0}])
+            await async_wait_recording_done(hass)
+            assert await self._statistic_ids(hass) == {*ids.values(), *other_ids.values()}
 
-            await async_remove_access_key_sensors(hass, "missing_access_key")
-            assert queue_task.call_count == int(recorder_enabled)
+        await async_rename_access_key_sensors(hass, "alpha", replace(access_key, name="beta"))
+        if record:
+            await async_wait_recording_done(hass)
+            # A rename clears nothing.
+            assert await self._statistic_ids(hass) == {*ids.values(), *other_ids.values()}
+        await async_remove_access_key_sensors(hass, "beta")
+        await async_remove_access_key_sensors(hass, "missing_access_key")
+        if record:
+            await async_wait_recording_done(hass)
 
         assert all(registry.async_get(entity_id) is None for entity_id in ids.values())
         assert dr.async_get(hass).async_get(device_id) is None
         assert all(registry.async_get(entity_id) is not None for entity_id in other_ids.values())
         assert dr.async_get(hass).async_get(other_device_id) is not None
         assert access_key.id not in data.access_key_id_sensors
+        return ids, other_ids
+
+    async def test_removal_clears_actual_registered_sensor_statistics(self, recorder_mock, hass):
+        """Delete only this access key's statistics, using IDs captured before removal."""
+        ids, other_ids = await self._remove_after_rename(hass, record=True)
+        # expires_in and the operator-renamed sensor are cleared too; the other key's stay.
+        assert ids["expires_in"] in ids.values()
+        assert await self._statistic_ids(hass) == set(other_ids.values())
+
+    async def test_removal_without_the_recorder_still_removes_the_sensors(self, hass):
+        """No recorder is loaded: removal skips statistics and still clears the registries."""
+        from homeassistant.helpers.recorder import DATA_INSTANCE
+
+        await self._remove_after_rename(hass, record=False)
+        assert DATA_INSTANCE not in hass.data
 
 # --- the entity IDs Home Assistant actually generates -------------------------
 
@@ -795,7 +820,7 @@ async def test_sensor_setup_continues_after_one_identity_migration_failure(hass,
         return original(*args, **kwargs)
 
     add_entities = MagicMock()
-    with patch.object(registry, method, side_effect=failing_row):
+    with patch.object(registry, method, side_effect=failing_row):  # Core cannot: raise from one registry row on demand
         await async_setup_entry(hass, _make_entry(), add_entities)
 
     assert "sensor identity migration failed for status" in caplog.text

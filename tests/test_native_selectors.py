@@ -149,9 +149,9 @@ def test_a_refused_value_names_its_field(validate, args, expected):
     assert validate(*args) == f"Input validation error: {expected}"
 
 
-async def test_a_tool_refusal_names_the_field_the_caller_got_wrong():
+async def test_a_tool_refusal_names_the_field_the_caller_got_wrong(hass):
     response, outcome, _resource = await _tool_hass_light_set(
-        {"name": "Lamp", "brightness": 500}, _access_key(), MagicMock(),
+        {"name": "Lamp", "brightness": 500}, _access_key(), hass,
     )
     assert outcome == "invalid_request"
     assert _text(response) == "Input validation error: brightness: 500 is greater than the maximum of 100"
@@ -254,7 +254,7 @@ async def test_every_targeted_native_action_refuses_an_unusable_selector(
     ],
 )
 async def test_public_dispatcher_rejects_wrong_fixed_domain_before_resolution(
-    tool_name, operation,
+    hass, tool_name, operation,
 ):
     resolver = MagicMock(return_value=["fan.one", "fan.two"])
     action = AsyncMock(return_value=({}, "allowed", tool_name))
@@ -264,7 +264,7 @@ async def test_public_dispatcher_rejects_wrong_fixed_domain_before_resolution(
             tool_name,
             {"domain": ["light"], **operation},
             _access_key(),
-            MagicMock(),
+            hass,
             MagicMock(),
         )
     assert outcome == "invalid_request"
@@ -303,14 +303,14 @@ async def test_required_operation_arguments_are_checked_before_dispatch(
 
 
 @pytest.mark.parametrize("position", [None, -1, 101, True, "50"])
-async def test_invalid_position_is_refused_before_the_confirmation_gate(position):
+async def test_invalid_position_is_refused_before_the_confirmation_gate(hass, position):
     args = {"name": "Blind"}
     if position is not None:
         args["position"] = position
     gate = AsyncMock(return_value=None)
     with patch(f"{NATIVE}._gate", gate):
         response, outcome, _resource = await _tool_hass_set_position(
-            args, _access_key(), MagicMock(), MagicMock(),
+            args, _access_key(), hass, MagicMock(),
         )
     assert outcome == "invalid_request"
     assert _text(response)
@@ -412,7 +412,7 @@ async def test_the_declined_list_never_rides_on_a_refusal(hass):
     assert "lock.front_door" not in _text(response)
 
 
-def test_declined_targets_are_never_added_to_a_non_allowed_result():
+def test_declined_targets_are_never_added_to_a_non_allowed_result(hass):
     """Pins the outcome check itself, not the JSON guard standing behind it.
 
     A refusal body is plain text, so a mistakenly annotated refusal would fail to
@@ -425,17 +425,17 @@ def test_declined_targets_are_never_added_to_a_non_allowed_result():
         "denied",
         "HassTurnOff",
     )
-    assert _with_declined_targets(parseable, ["lock.front_door"], MagicMock()) is parseable
+    assert _with_declined_targets(parseable, ["lock.front_door"], hass) is parseable
 
 
 @pytest.mark.parametrize("domain", [None, [], ["light"]])
-async def test_light_set_empty_domain_preserves_explicit_name_selection(domain):
+async def test_light_set_empty_domain_preserves_explicit_name_selection(hass, domain):
     resolver = MagicMock(return_value=["light.fixture"])
     action = AsyncMock(return_value=({}, "allowed", "HassLightSet"))
     with patch(f"{NATIVE}.resolve_intent_entities", resolver), patch(f"{NATIVE}._tool_intent_action", action):
         _, outcome, _ = await _call_tool(
             "light__HassLightSet", {"domain": domain, "name": "Fixture", "brightness": 50},
-            _access_key(), MagicMock(), MagicMock(),
+            _access_key(), hass, MagicMock(),
         )
     assert outcome == "allowed"
     assert resolver.call_args.kwargs["name"] == "Fixture"
@@ -444,11 +444,11 @@ async def test_light_set_empty_domain_preserves_explicit_name_selection(domain):
 
 
 @pytest.mark.parametrize("domain", [[], "", ["fan"], "fan"])
-async def test_light_set_empty_or_wrong_domain_cannot_expand_implicit_selection(domain):
+async def test_light_set_empty_or_wrong_domain_cannot_expand_implicit_selection(hass, domain):
     with patch(f"{NATIVE}.resolve_intent_entities") as resolver:
         response, outcome, _ = await _call_tool(
             "light__HassLightSet", {"domain": domain, "brightness": 50},
-            _access_key(), MagicMock(), MagicMock(),
+            _access_key(), hass, MagicMock(),
         )
     assert outcome == "invalid_request"
     assert response["isError"]
@@ -499,7 +499,7 @@ def _tools_with_top_level_combinators() -> list[str]:
 
 
 @pytest.mark.parametrize("tool_name", _tools_with_top_level_combinators())
-async def test_a_selector_rule_lowered_to_prose_is_still_refused_at_dispatch(tool_name):
+async def test_a_selector_rule_lowered_to_prose_is_still_refused_at_dispatch(hass, tool_name):
     """Several providers refuse top-level combinators, so every provider adapter
     receives these rules as description text instead
     (llm.base._lowered_input_schema). That is only safe while the handler itself
@@ -515,7 +515,7 @@ async def test_a_selector_rule_lowered_to_prose_is_still_refused_at_dispatch(too
     with patch(f"{NATIVE}.resolve_intent_entities", resolver), \
             patch(f"{NATIVE}._tool_intent_action", action):
         response, outcome, _resource = await _call_tool(
-            tool_name, operation, _access_key(cap_physical_control="allow"), MagicMock(), MagicMock())
+            tool_name, operation, _access_key(cap_physical_control="allow"), hass, MagicMock())
     assert outcome == "invalid_request"
     assert "No usable targeting parameter" in _text(response)
     resolver.assert_not_called()
@@ -527,11 +527,11 @@ async def test_a_selector_rule_lowered_to_prose_is_still_refused_at_dispatch(too
     ("intent__HassTurnOff", {"device_class": "outlet"}, "device_classes", ["outlet"]),
     ("light__HassLightSet", {"domain": "light", "brightness": "40"}, "domains", ["light"]),
 ])
-async def test_one_string_is_a_one_item_list_as_in_home_assistant(tool, args, selector, expected):
+async def test_one_string_is_a_one_item_list_as_in_home_assistant(hass, tool, args, selector, expected):
     """HA's intent slots use cv.ensure_list: a string never means "not provided"."""
     resolver = MagicMock(return_value=[])
     with patch(f"{NATIVE}.resolve_intent_entities", resolver):
-        await _call_tool(tool, args, _access_key(), MagicMock(), MagicMock())
+        await _call_tool(tool, args, _access_key(), hass, MagicMock())
     assert resolver.call_args.kwargs[selector] == expected
 
 
@@ -587,10 +587,10 @@ def test_numeric_text_is_read_on_reads_and_natives_but_refused_on_writes():
     assert error == "force_local must be true or false."
 
 
-async def test_an_empty_string_selector_beside_a_name_stays_a_placeholder():
+async def test_an_empty_string_selector_beside_a_name_stays_a_placeholder(hass):
     resolver = MagicMock(return_value=[])
     with patch(f"{NATIVE}.resolve_intent_entities", resolver):
         _, outcome, _ = await _call_tool(
-            "intent__HassTurnOn", {"name": "Fixture", "domain": ""}, _access_key(), MagicMock(), MagicMock())
+            "intent__HassTurnOn", {"name": "Fixture", "domain": ""}, _access_key(), hass, MagicMock())
     assert resolver.call_args.kwargs["name"] == "Fixture"
     assert resolver.call_args.kwargs["domains"] == ""

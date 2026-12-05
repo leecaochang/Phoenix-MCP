@@ -139,6 +139,7 @@ async def test_service_text_is_bounded_and_placeholders_fill_known_keys_only(has
     assert entry["description"] == "y" * SERVICE_FIELD_MAX_DESCRIPTION
 
 
+@pytest.mark.fail_open
 async def test_a_failed_translation_read_drops_the_text_and_keeps_the_fields(hass):
     with patch(_TRANSLATIONS, AsyncMock(side_effect=RuntimeError("no text"))):
         body = await _actions(hass)

@@ -105,7 +105,7 @@ async def test_prior_action_warning_says_new_request_was_not_executed(hass):
     assert data.agent_recovery.blocks(access_key.id)
 
 @pytest.mark.asyncio
-async def test_voice_turn_tool_then_answer_uses_voice_sentinel():
+async def test_voice_turn_tool_then_answer_uses_voice_sentinel(hass):
     access_key = _make_access_key()
     data = _make_data()
     provider = _MockProvider()
@@ -119,14 +119,14 @@ async def test_voice_turn_tool_then_answer_uses_voice_sentinel():
          patch_readers("custom_components.phoenix_mcp.agent_turn._current_dispatch_access_key", return_value=access_key), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", side_effect=dispatch), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
-        text = await async_run_voice_turn(MagicMock(), data, access_key, provider, MagicMock(), "http://h", "is the light on?")
+        text = await async_run_voice_turn(hass, data, access_key, provider, MagicMock(), "http://h", "is the light on?")
 
     assert text == "The light is on."
     assert dispatch.calls == [{"client_ip": VOICE_AGENT_CLIENT_IP, "name": "get_state"}]
 
 
 @pytest.mark.asyncio
-async def test_voice_focus_refusal_strips_marker_and_gives_localized_recovery():
+async def test_voice_focus_refusal_strips_marker_and_gives_localized_recovery(hass):
     access_key = _make_access_key()
     data = _make_data(
         voice_agent_conversation_style="calm_guide",
@@ -149,7 +149,7 @@ async def test_voice_focus_refusal_strips_marker_and_gives_localized_recovery():
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         text = await async_run_voice_turn(
-            MagicMock(), data, access_key, _MockProvider(), MagicMock(), "http://h",
+            hass, data, access_key, _MockProvider(), MagicMock(), "http://h",
             "write a sort algorithm", language="zh-Hans",
         )
     assert marker not in text
@@ -164,7 +164,7 @@ async def test_voice_focus_refusal_strips_marker_and_gives_localized_recovery():
 
 
 @pytest.mark.asyncio
-async def test_voice_answer_anyway_phrase_does_not_lift_home_focus():
+async def test_voice_answer_anyway_phrase_does_not_lift_home_focus(hass):
     access_key = _make_access_key()
     data = _make_data(voice_agent_home_focused=True)
     capture: dict = {}
@@ -179,7 +179,7 @@ async def test_voice_answer_anyway_phrase_does_not_lift_home_focus():
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         await async_run_voice_turn(
-            MagicMock(), data, access_key, _MockProvider(), MagicMock(), "http://h",
+            hass, data, access_key, _MockProvider(), MagicMock(), "http://h",
             "Who wrote Emma? ANSWER   ANYWAY.",
         )
 
@@ -198,7 +198,7 @@ def test_home_focus_has_no_override():
 
 
 @pytest.mark.asyncio
-async def test_voice_turn_pending_becomes_queued_without_blocking():
+async def test_voice_turn_pending_becomes_queued_without_blocking(hass):
     access_key = _make_access_key()
     data = _make_data()
     provider = _MockProvider()
@@ -221,7 +221,7 @@ async def test_voice_turn_pending_becomes_queued_without_blocking():
          patch_readers("custom_components.phoenix_mcp.approvals.get_approval", return_value=record), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", side_effect=dispatch_pending), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
-        text = await async_run_voice_turn(MagicMock(), data, access_key, provider, MagicMock(), "http://h", "unlock the door")
+        text = await async_run_voice_turn(hass, data, access_key, provider, MagicMock(), "http://h", "unlock the door")
 
     assert text == "It is queued for approval."
     fed_back = provider.tool_result_batches[0][0]["result_text"]
@@ -229,7 +229,7 @@ async def test_voice_turn_pending_becomes_queued_without_blocking():
 
 
 @pytest.mark.asyncio
-async def test_voice_turn_appends_review_hint_only_when_requested():
+async def test_voice_turn_appends_review_hint_only_when_requested(hass):
     access_key = _make_access_key()
     data = _make_data()
     record = SimpleNamespace(
@@ -255,7 +255,7 @@ async def test_voice_turn_appends_review_hint_only_when_requested():
              patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", side_effect=dispatch_pending), \
              patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
             text = await async_run_voice_turn(
-                MagicMock(), data, access_key, _MockProvider(), MagicMock(), "http://h", "unlock",
+                hass, data, access_key, _MockProvider(), MagicMock(), "http://h", "unlock",
                 include_review_hint=include,
             )
         assert ("Approve in the Phoenix MCP panel" in text) is expect_hint
@@ -271,7 +271,7 @@ async def test_voice_turn_appends_review_hint_only_when_requested():
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", side_effect=dispatch_pending), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         text = await async_run_voice_turn(
-            MagicMock(), data, access_key, _MockProvider(), MagicMock(), "http://h", "unlock",
+            hass, data, access_key, _MockProvider(), MagicMock(), "http://h", "unlock",
             include_review_hint=True, language="de",
         )
     assert text.endswith("\n\nde:approval_link")
@@ -288,7 +288,7 @@ def _key_until_first_dispatch(access_key):
     return resolve
 
 
-async def test_voice_turn_authority_loss_skips_side_effect():
+async def test_voice_turn_authority_loss_skips_side_effect(hass):
     access_key = _make_access_key()
     data = _make_data()
     provider = _MockProvider()
@@ -303,7 +303,7 @@ async def test_voice_turn_authority_loss_skips_side_effect():
                        side_effect=_key_until_first_dispatch(access_key)), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", side_effect=dispatch), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
-        text = await async_run_voice_turn(MagicMock(), data, access_key, provider, MagicMock(), "http://h", "unlock")
+        text = await async_run_voice_turn(hass, data, access_key, provider, MagicMock(), "http://h", "unlock")
 
     assert dispatch.calls == []  # no side effect ran
     # A dead key gets no closing model call: the speaker hears Phoenix's own sentence.
@@ -313,21 +313,21 @@ async def test_voice_turn_authority_loss_skips_side_effect():
 
 
 @pytest.mark.asyncio
-async def test_voice_turn_under_the_kill_switch_says_voice_is_unavailable():
+async def test_voice_turn_under_the_kill_switch_says_voice_is_unavailable(hass):
     access_key = _make_access_key()
     data = _make_data(kill_switch=True)
     stream = _staged_stream([{"type": EV_TEXT, "text": "never sent"}, _done("end_turn")])
     with patch.object(agent_turn, "_stream_turn_resilient", side_effect=stream) as streamed, \
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
-        text = await async_run_voice_turn(MagicMock(), data, access_key, _MockProvider(), MagicMock(),
+        text = await async_run_voice_turn(hass, data, access_key, _MockProvider(), MagicMock(),
                                           "http://h", "hi")
     assert streamed.call_count == 0
     assert text == voice_text(None, "unavailable")
 
 
 @pytest.mark.asyncio
-async def test_voice_turn_stops_when_the_provider_blows_the_output_budget():
+async def test_voice_turn_stops_when_the_provider_blows_the_output_budget(hass):
     """The headless surfaces enforce the interactive loop's total-output ceiling.
 
     Voice and AI Task re-send the growing transcript on every round, so a faulty or
@@ -346,7 +346,7 @@ async def test_voice_turn_stops_when_the_provider_blows_the_output_budget():
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         text = await async_run_voice_turn(
-            MagicMock(), data, access_key, provider, MagicMock(), "http://h", "hi")
+            hass, data, access_key, provider, MagicMock(), "http://h", "hi")
 
     # The partial text the model had already produced is preferred over an apology.
     assert text == "partial"
@@ -356,7 +356,7 @@ async def test_voice_turn_stops_when_the_provider_blows_the_output_budget():
 
 
 @pytest.mark.asyncio
-async def test_voice_turn_output_budget_speaks_when_there_is_no_partial_text():
+async def test_voice_turn_output_budget_speaks_when_there_is_no_partial_text(hass):
     """With nothing said yet, the ceiling still produces a sayable sentence."""
     access_key = _make_access_key()
     data = _make_data()
@@ -367,13 +367,13 @@ async def test_voice_turn_output_budget_speaks_when_there_is_no_partial_text():
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         text = await async_run_voice_turn(
-            MagicMock(), data, access_key, provider, MagicMock(), "http://h", "hi")
+            hass, data, access_key, provider, MagicMock(), "http://h", "hi")
 
     assert text == VOICE_TEMPLATES["output_limit"]
 
 
 @pytest.mark.asyncio
-async def test_voice_turn_stops_after_one_round_when_authority_is_lost():
+async def test_voice_turn_stops_after_one_round_when_authority_is_lost(hass):
     """A dead access key stops the turn before its next model call, not after max_iterations.
 
     The round that discovers the loss feeds the refusals back; asking for tools again would be
@@ -392,7 +392,7 @@ async def test_voice_turn_stops_after_one_round_when_authority_is_lost():
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", side_effect=dispatch), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         await async_run_voice_turn(
-            MagicMock(), data, access_key, provider, MagicMock(), "http://h", "unlock",
+            hass, data, access_key, provider, MagicMock(), "http://h", "unlock",
             max_iterations=20)
 
     assert dispatch.calls == []
@@ -402,7 +402,7 @@ async def test_voice_turn_stops_after_one_round_when_authority_is_lost():
 
 
 @pytest.mark.asyncio
-async def test_voice_turn_running_out_of_steps_says_so():
+async def test_voice_turn_running_out_of_steps_says_so(hass):
     """Exhaustion is spoken as its own cause, not the generic apology."""
     access_key = _make_access_key()
     data = _make_data()
@@ -414,14 +414,14 @@ async def test_voice_turn_running_out_of_steps_says_so():
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", side_effect=_dispatch_ok("on")), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         text = await async_run_voice_turn(
-            MagicMock(), data, access_key, provider, MagicMock(), "http://h", "hi",
+            hass, data, access_key, provider, MagicMock(), "http://h", "hi",
             max_iterations=3)
 
     assert text == VOICE_TEMPLATES["out_of_steps"]
 
 
 @pytest.mark.asyncio
-async def test_voice_turn_marks_an_answer_the_model_truncated():
+async def test_voice_turn_marks_an_answer_the_model_truncated(hass):
     """A cut-off answer is acted on as a whole one unless it says otherwise."""
     access_key = _make_access_key()
     data = _make_data()
@@ -435,14 +435,14 @@ async def test_voice_turn_marks_an_answer_the_model_truncated():
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         text = await async_run_voice_turn(
-            MagicMock(), data, access_key, provider, MagicMock(), "http://h", "hi")
+            hass, data, access_key, provider, MagicMock(), "http://h", "hi")
 
     assert text == f"The kitchen light is {VOICE_TEMPLATES['answer_truncated']}"
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("language", ["zh-Hans", "ko"])
-async def test_voice_failure_sentences_follow_the_conversation_language(language: str):
+async def test_voice_failure_sentences_follow_the_conversation_language(hass, language: str):
     """Every spoken non-answer is localized, not just the pre-loop declines."""
     access_key = _make_access_key()
     data = _make_data()
@@ -454,7 +454,7 @@ async def test_voice_failure_sentences_follow_the_conversation_language(language
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", side_effect=_dispatch_ok("on")), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         text = await async_run_voice_turn(
-            MagicMock(), data, access_key, provider, MagicMock(), "http://h", "hi",
+            hass, data, access_key, provider, MagicMock(), "http://h", "hi",
             max_iterations=3, language=language)
 
     assert text != VOICE_TEMPLATES["out_of_steps"], "still English under a zh-Hans conversation"
@@ -463,7 +463,7 @@ async def test_voice_failure_sentences_follow_the_conversation_language(language
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("language", ["en", "de", "zh-Hans"])
-async def test_voice_turn_rate_limit_says_so_in_the_conversation_language(language):
+async def test_voice_turn_rate_limit_says_so_in_the_conversation_language(hass, language):
     access_key = _make_access_key()
     data = _make_data()
     provider = _MockProvider()
@@ -472,14 +472,14 @@ async def test_voice_turn_rate_limit_says_so_in_the_conversation_language(langua
     with patch.object(agent_turn, "_stream_turn_resilient", stream), \
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
-        text = await async_run_voice_turn(MagicMock(), data, access_key, provider, MagicMock(), "http://h", "hi",
+        text = await async_run_voice_turn(hass, data, access_key, provider, MagicMock(), "http://h", "hi",
                                           language=language)
     assert text == voice_text(language, "provider_rate_limit") != voice_text(language, "provider_unavailable")
     assert "exceeded token rate limit" not in text
 
 
 @pytest.mark.asyncio
-async def test_voice_turn_provider_error_yields_spoken_fallback():
+async def test_voice_turn_provider_error_yields_spoken_fallback(hass):
     access_key = _make_access_key()
     data = _make_data()
     provider = _MockProvider()
@@ -487,7 +487,7 @@ async def test_voice_turn_provider_error_yields_spoken_fallback():
     with patch.object(agent_turn, "_stream_turn_resilient", stream), \
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
-        text = await async_run_voice_turn(MagicMock(), data, access_key, provider, MagicMock(), "http://h", "hi")
+        text = await async_run_voice_turn(hass, data, access_key, provider, MagicMock(), "http://h", "hi")
     # The provider's detail is English for the log; the speaker hears a sentence
     # of the conversation's language instead of it.
     assert "the model is down" not in text
@@ -496,7 +496,7 @@ async def test_voice_turn_provider_error_yields_spoken_fallback():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("language", ["en", "de", "ja"])
-async def test_voice_turn_gives_up_on_a_silent_provider_and_says_so(language):
+async def test_voice_turn_gives_up_on_a_silent_provider_and_says_so(hass, language):
     class _Silent(_MockProvider):
         async def stream_turn(self, session, **kwargs):
             await asyncio.sleep(3600)
@@ -506,7 +506,7 @@ async def test_voice_turn_gives_up_on_a_silent_provider_and_says_so(language):
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         text = await asyncio.wait_for(async_run_voice_turn(
-            MagicMock(), _make_data(), _make_access_key(), _Silent(), MagicMock(),
+            hass, _make_data(), _make_access_key(), _Silent(), MagicMock(),
             "http://h", "hi", language=language,
         ), 5)
     assert text == voice_text(language, "provider_slow")
@@ -515,7 +515,7 @@ async def test_voice_turn_gives_up_on_a_silent_provider_and_says_so(language):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("kind", "slow"), [("ollama", False), ("ollama_cloud", True), ("claude", True)])
-async def test_voice_waits_for_a_local_ollama_to_load_and_read_the_prompt(kind, slow):
+async def test_voice_waits_for_a_local_ollama_to_load_and_read_the_prompt(hass, kind, slow):
     class _SlowStart(_MockProvider):
         def __init__(self):
             super().__init__()
@@ -530,18 +530,18 @@ async def test_voice_waits_for_a_local_ollama_to_load_and_read_the_prompt(kind, 
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         text = await asyncio.wait_for(async_run_voice_turn(
-            MagicMock(), _make_data(), _make_access_key(), _SlowStart(), MagicMock(), "http://h", "hi"), 5)
+            hass, _make_data(), _make_access_key(), _SlowStart(), MagicMock(), "http://h", "hi"), 5)
     assert text == (voice_text("en", "provider_slow") if slow else "ready")
 
 
 @pytest.mark.asyncio
-async def test_voice_turn_provider_error_speaks_the_conversation_language():
+async def test_voice_turn_provider_error_speaks_the_conversation_language(hass):
     stream = _staged_stream([{"type": EV_ERROR, "message": "the model is down"}])
     with patch.object(agent_turn, "_stream_turn_resilient", stream), \
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         text = await async_run_voice_turn(
-            MagicMock(), _make_data(), _make_access_key(), _MockProvider(), MagicMock(),
+            hass, _make_data(), _make_access_key(), _MockProvider(), MagicMock(),
             "http://h", "hi", language="de",
         )
     assert text == voice_text("de", "provider_unavailable")
@@ -549,7 +549,7 @@ async def test_voice_turn_provider_error_speaks_the_conversation_language():
 
 
 @pytest.mark.asyncio
-async def test_voice_turn_local_model_api_refusal_uses_the_conversation_language():
+async def test_voice_turn_local_model_api_refusal_uses_the_conversation_language(hass):
     stream = _staged_stream([{
         "type": EV_ERROR, "code": "model_api_unsupported", "message": "English diagnostic",
     }])
@@ -557,7 +557,7 @@ async def test_voice_turn_local_model_api_refusal_uses_the_conversation_language
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         text = await async_run_voice_turn(
-            MagicMock(), _make_data(), _make_access_key(), _MockProvider(), MagicMock(),
+            hass, _make_data(), _make_access_key(), _MockProvider(), MagicMock(),
             "http://h", "hi", language="zh-Hans",
         )
     assert "English diagnostic" not in text
@@ -569,21 +569,21 @@ async def test_voice_turn_local_model_api_refusal_uses_the_conversation_language
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.asyncio
-async def test_voice_answer_disabled_is_unavailable():
+async def test_voice_answer_disabled_is_unavailable(hass):
     data = _make_data(voice_agent_enabled=False)
-    text = await voice_agent.async_voice_answer(MagicMock(), data, "hi")
+    text = await voice_agent.async_voice_answer(hass, data, "hi")
     assert "unavailable" in text.lower()
 
 
 @pytest.mark.asyncio
-async def test_voice_answer_incomplete_config():
+async def test_voice_answer_incomplete_config(hass):
     data = _make_data(voice_agent_enabled=True, voice_agent_access_key_id=None)
-    text = await voice_agent.async_voice_answer(MagicMock(), data, "hi")
+    text = await voice_agent.async_voice_answer(hass, data, "hi")
     assert "not fully configured" in text.lower()
 
 
 @pytest.mark.asyncio
-async def test_voice_answer_happy_path_runs_the_loop():
+async def test_voice_answer_happy_path_runs_the_loop(hass):
     data = _make_data(
         voice_agent_enabled=True, voice_agent_access_key_id="tok-1",
         voice_agent_provider_id="i1", voice_agent_model="m",
@@ -594,12 +594,12 @@ async def test_voice_answer_happy_path_runs_the_loop():
          patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)), \
          patch_readers("custom_components.phoenix_mcp.llm.factory.build_provider", return_value=_MockProvider()), \
          patch("custom_components.phoenix_mcp.voice_agent.async_run_voice_turn", AsyncMock(return_value="The garage is closed.")):
-        text = await voice_agent.async_voice_answer(MagicMock(), data, "is the garage open?")
+        text = await voice_agent.async_voice_answer(hass, data, "is the garage open?")
     assert text == "The garage is closed."
 
 
 @pytest.mark.asyncio
-async def test_voice_answer_unknown_provider_is_misconfigured():
+async def test_voice_answer_unknown_provider_is_misconfigured(hass):
     data = _make_data(
         voice_agent_enabled=True, voice_agent_access_key_id="tok-1",
         voice_agent_provider_id="gone", voice_agent_model="m",
@@ -608,7 +608,7 @@ async def test_voice_answer_unknown_provider_is_misconfigured():
     store.resolve.return_value = None
     with patch_readers("custom_components.phoenix_mcp.agent_turn._current_dispatch_access_key", return_value=_make_access_key()), \
          patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)):
-        text = await voice_agent.async_voice_answer(MagicMock(), data, "hi")
+        text = await voice_agent.async_voice_answer(hass, data, "hi")
     assert "not fully configured" in text.lower()
 
 
@@ -809,14 +809,18 @@ async def test_unload_keeps_the_registry_entry(hass, voice_entry):
 
 async def test_pipelines_naming_the_entry_move_to_the_entity(hass, voice_entry):
     """The pipeline Phoenix made and one a person pointed at it move; any other stays."""
-    from homeassistant.components.assist_pipeline.pipeline import async_get_pipelines
+    from homeassistant.components.assist_pipeline.pipeline import (
+        _async_resolve_default_pipeline_settings, async_get_pipelines,
+    )
     from homeassistant.setup import async_setup_component
 
     assert await async_setup_component(hass, "homeassistant", {})
     assert await async_setup_component(hass, "assist_pipeline", {})
     store = voice_agent._pipeline_store(hass)
+    # Older releases named the config entry as the engine; Core no longer resolves an agent by it.
     for name in ("Phoenix MCP", "Kitchen speaker"):
-        await store.async_create_item({**voice_agent._resolve_pipeline_settings(hass, voice_entry.entry_id), "name": name})
+        settings = _async_resolve_default_pipeline_settings(hass, pipeline_name=name)
+        await store.async_create_item({**settings, "conversation_engine": voice_entry.entry_id})
     others = {p.id: p.conversation_engine for p in async_get_pipelines(hass) if p.conversation_engine != voice_entry.entry_id}
     assert others, "Home Assistant's own default pipeline stays as a control"
     moved = await voice_agent.async_migrate_voice_pipelines(hass, voice_entry, "conversation.phoenix_mcp")
@@ -828,10 +832,10 @@ async def test_pipelines_naming_the_entry_move_to_the_entity(hass, voice_entry):
 
 
 @pytest.mark.asyncio
-async def test_voice_answer_kill_switch_is_unavailable():
+async def test_voice_answer_kill_switch_is_unavailable(hass):
     # Registered under kill switch, but every turn declines before any dispatch.
     data = _make_data(kill_switch=True, **_FULL_CFG)
-    text = await voice_agent.async_voice_answer(MagicMock(), data, "unlock the door")
+    text = await voice_agent.async_voice_answer(hass, data, "unlock the door")
     assert "unavailable" in text.lower()
 
 
@@ -847,21 +851,21 @@ async def test_agent_process_includes_the_review_hint_for_text_not_voice():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("language", ["zh-Hans", "ko"])
-async def test_decline_sentences_follow_the_conversation_language(language: str):
+async def test_decline_sentences_follow_the_conversation_language(hass, language: str):
     """A spoken decline is rendered in the CALLER's language, not the server's.
 
     The language HA hands async_process is the one routed through the catalog, so a
     Chinese Assist pipeline does not get an English reply.
     """
     data = _make_data(kill_switch=True, **_FULL_CFG)
-    english = await voice_agent.async_voice_answer(MagicMock(), data, "hi", language="en")
-    localized = await voice_agent.async_voice_answer(MagicMock(), data, "hi", language=language)
+    english = await voice_agent.async_voice_answer(hass, data, "hi", language="en")
+    localized = await voice_agent.async_voice_answer(hass, data, "hi", language=language)
     assert "unavailable" in english.lower()
     assert localized != english
     assert "Phoenix MCP" in localized  # product name stays Latin in every locale
     # An unknown locale and a regional English variant both fall back cleanly.
-    assert await voice_agent.async_voice_answer(MagicMock(), data, "hi", language="id") == english
-    assert await voice_agent.async_voice_answer(MagicMock(), data, "hi", language="en-GB") == english
+    assert await voice_agent.async_voice_answer(hass, data, "hi", language="id") == english
+    assert await voice_agent.async_voice_answer(hass, data, "hi", language="en-GB") == english
 
 
 @pytest.mark.asyncio
@@ -974,7 +978,7 @@ def _make_pipeline_data(**settings_over):
 
 
 @pytest.mark.asyncio
-async def test_create_pipeline_sets_preferred_and_tracks_id():
+async def test_create_pipeline_sets_preferred_and_tracks_id(hass):
     store = _FakePipelineStore()
     data = _make_pipeline_data(**_FULL_CFG)
     with patch.object(voice_agent, "_pipeline_store", return_value=store), \
@@ -983,7 +987,7 @@ async def test_create_pipeline_sets_preferred_and_tracks_id():
          patch.object(voice_agent, "_resolve_pipeline_settings",
                       return_value={"name": "Phoenix MCP", "conversation_engine": "conversation.phoenix_mcp"}) as resolve:
         res = await voice_agent.async_create_assist_pipeline(
-            MagicMock(), MagicMock(entry_id="e"), data, preferred=True,
+            hass, MagicMock(entry_id="e"), data, preferred=True,
         )
     # The pipeline names the entity, never the config entry.
     assert resolve.call_args.args[1] == "conversation.phoenix_mcp"
@@ -994,24 +998,24 @@ async def test_create_pipeline_sets_preferred_and_tracks_id():
 
 
 @pytest.mark.asyncio
-async def test_create_pipeline_requires_full_config():
+async def test_create_pipeline_requires_full_config(hass):
     data = _make_pipeline_data(voice_agent_enabled=True, voice_agent_access_key_id="t")  # no provider/model
     with patch.object(voice_agent, "_pipeline_store", return_value=_FakePipelineStore()):
         with pytest.raises(voice_agent.VoicePipelineError):
             await voice_agent.async_create_assist_pipeline(
-                MagicMock(), MagicMock(entry_id="e"), data, preferred=True,
+                hass, MagicMock(entry_id="e"), data, preferred=True,
             )
 
 
 @pytest.mark.asyncio
-async def test_remove_pipeline_reassigns_preferred_then_deletes():
+async def test_remove_pipeline_reassigns_preferred_then_deletes(hass):
     store = _FakePipelineStore()
     phoenix = await store.async_create_item({"name": "Phoenix MCP"})  # first item is preferred
     other = await store.async_create_item({"name": "Home Assistant"})
     store.async_set_preferred_item(phoenix.id)
     data = _make_pipeline_data(voice_agent_pipeline_id=phoenix.id, **_FULL_CFG)
     with patch.object(voice_agent, "_pipeline_store", return_value=store):
-        kept = await voice_agent.async_remove_assist_pipeline(MagicMock(), data)
+        kept = await voice_agent.async_remove_assist_pipeline(hass, data)
     assert kept is False
     assert phoenix.id not in store.data
     assert store.async_get_preferred_item() == other.id
@@ -1019,24 +1023,24 @@ async def test_remove_pipeline_reassigns_preferred_then_deletes():
 
 
 @pytest.mark.asyncio
-async def test_remove_pipeline_reports_only_pipeline_kept():
+async def test_remove_pipeline_reports_only_pipeline_kept(hass):
     """Home Assistant's only pipeline stays; removal says so and stops tracking it."""
     store = _FakePipelineStore()
     phoenix = await store.async_create_item({"name": "Phoenix MCP"})  # first item is preferred
     data = _make_pipeline_data(voice_agent_pipeline_id=phoenix.id, **_FULL_CFG)
     with patch.object(voice_agent, "_pipeline_store", return_value=store):
-        kept = await voice_agent.async_remove_assist_pipeline(MagicMock(), data)
+        kept = await voice_agent.async_remove_assist_pipeline(hass, data)
     assert kept is True
     assert phoenix.id in store.data
     assert data.store.get_settings().voice_agent_pipeline_id is None
 
 
 @pytest.mark.asyncio
-async def test_remove_pipeline_noop_when_untracked():
+async def test_remove_pipeline_noop_when_untracked(hass):
     store = _FakePipelineStore()
     data = _make_pipeline_data(**_FULL_CFG)  # voice_agent_pipeline_id is None
     with patch.object(voice_agent, "_pipeline_store", return_value=store):
-        await voice_agent.async_remove_assist_pipeline(MagicMock(), data)  # must not raise
+        await voice_agent.async_remove_assist_pipeline(hass, data)  # must not raise
     assert data.store.get_settings().voice_agent_pipeline_id is None
 
 
@@ -1052,21 +1056,21 @@ async def _two_pipelines(*, phoenix_preferred: bool):
 
 
 @pytest.mark.asyncio
-async def test_set_preferred_makes_the_tracked_pipeline_preferred():
+async def test_set_preferred_makes_the_tracked_pipeline_preferred(hass):
     store, other, phoenix, data = await _two_pipelines(phoenix_preferred=False)
     with patch.object(voice_agent, "_pipeline_store", return_value=store):
-        assert voice_agent.assist_pipeline_preferred(MagicMock(), phoenix.id) is False
-        res = await voice_agent.async_set_assist_pipeline_preferred(MagicMock(), data, preferred=True)
-        assert voice_agent.assist_pipeline_preferred(MagicMock(), phoenix.id) is True
+        assert voice_agent.assist_pipeline_preferred(hass, phoenix.id) is False
+        res = await voice_agent.async_set_assist_pipeline_preferred(hass, data, preferred=True)
+        assert voice_agent.assist_pipeline_preferred(hass, phoenix.id) is True
     assert res == {"pipeline_id": phoenix.id, "preferred": True}
     assert store.async_get_preferred_item() == phoenix.id
 
 
 @pytest.mark.asyncio
-async def test_clear_preferred_keeps_the_pipeline_and_hands_preference_on():
+async def test_clear_preferred_keeps_the_pipeline_and_hands_preference_on(hass):
     store, other, phoenix, data = await _two_pipelines(phoenix_preferred=True)
     with patch.object(voice_agent, "_pipeline_store", return_value=store):
-        res = await voice_agent.async_set_assist_pipeline_preferred(MagicMock(), data, preferred=False)
+        res = await voice_agent.async_set_assist_pipeline_preferred(hass, data, preferred=False)
     assert res["preferred"] is False
     assert store.async_get_preferred_item() == other.id
     # Clearing the preference is not removal.
@@ -1075,36 +1079,36 @@ async def test_clear_preferred_keeps_the_pipeline_and_hands_preference_on():
 
 
 @pytest.mark.asyncio
-async def test_clear_preferred_leaves_another_preferred_pipeline_alone():
+async def test_clear_preferred_leaves_another_preferred_pipeline_alone(hass):
     store, other, phoenix, data = await _two_pipelines(phoenix_preferred=False)
     third = await store.async_create_item({"name": "Kitchen"})
     store.async_set_preferred_item(third.id)
     with patch.object(voice_agent, "_pipeline_store", return_value=store):
-        await voice_agent.async_set_assist_pipeline_preferred(MagicMock(), data, preferred=False)
+        await voice_agent.async_set_assist_pipeline_preferred(hass, data, preferred=False)
     assert store.async_get_preferred_item() == third.id
 
 
 @pytest.mark.asyncio
-async def test_clear_preferred_is_refused_when_phoenix_is_the_only_pipeline():
+async def test_clear_preferred_is_refused_when_phoenix_is_the_only_pipeline(hass):
     store = _FakePipelineStore()
     phoenix = await store.async_create_item({"name": "Phoenix MCP"})
     data = _make_pipeline_data(voice_agent_pipeline_id=phoenix.id, **_FULL_CFG)
     with patch.object(voice_agent, "_pipeline_store", return_value=store):
         with pytest.raises(voice_agent.VoicePipelineError, match="only one"):
-            await voice_agent.async_set_assist_pipeline_preferred(MagicMock(), data, preferred=False)
+            await voice_agent.async_set_assist_pipeline_preferred(hass, data, preferred=False)
     assert store.async_get_preferred_item() == phoenix.id
 
 
 @pytest.mark.asyncio
-async def test_preference_needs_a_tracked_pipeline_that_still_exists():
+async def test_preference_needs_a_tracked_pipeline_that_still_exists(hass):
     store = _FakePipelineStore()
     await store.async_create_item({"name": "Home Assistant"})
     for tracked in (None, "gone"):
         data = _make_pipeline_data(voice_agent_pipeline_id=tracked, **_FULL_CFG)
         with patch.object(voice_agent, "_pipeline_store", return_value=store):
             with pytest.raises(voice_agent.VoicePipelineError, match="Set up"):
-                await voice_agent.async_set_assist_pipeline_preferred(MagicMock(), data, preferred=True)
-            assert voice_agent.assist_pipeline_preferred(MagicMock(), tracked) is False
+                await voice_agent.async_set_assist_pipeline_preferred(hass, data, preferred=True)
+            assert voice_agent.assist_pipeline_preferred(hass, tracked) is False
 
 
 
@@ -1123,13 +1127,13 @@ async def test_no_queued_approval_url_reaches_speech():
 
 
 @pytest.mark.asyncio
-async def test_a_companion_key_hears_the_hint_rather_than_a_url():
+async def test_a_companion_key_hears_the_hint_rather_than_a_url(hass):
     report = {"status": "pending_approval", "message": "Waiting.", "review_urls": ["/phoenix-mcp/approvals/a"]}
     with patch_readers("custom_components.phoenix_mcp.home_companion.is_companion", return_value=True), \
          patch_readers("custom_components.phoenix_mcp.home_companion.internal_turn", return_value=False), \
          patch("custom_components.phoenix_mcp.agent_chat.async_delegate", AsyncMock(return_value=report)):
         text = await async_run_voice_turn(
-            MagicMock(), _make_data(), _make_access_key(), MagicMock(), MagicMock(), "http://h", "unlock",
+            hass, _make_data(), _make_access_key(), MagicMock(), MagicMock(), "http://h", "unlock",
             include_review_hint=True, language="en",
         )
     assert text == "Waiting.\n\n" + voice_text("en", "approval_link")

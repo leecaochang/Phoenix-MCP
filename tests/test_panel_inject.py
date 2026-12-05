@@ -133,6 +133,7 @@ def test_version_gate_actually_compares():
         assert panel_mod._inject_version_ok() is False
 
 
+@pytest.mark.fail_open
 def test_version_gate_fails_open_on_an_unparseable_baseline():
     """A version that cannot be parsed leaves the feature enabled.
 

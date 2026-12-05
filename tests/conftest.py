@@ -160,6 +160,21 @@ def isolated_config_dir(hass, tmp_path):
     return tmp_path
 
 
+@pytest.fixture(autouse=True)
+def _no_unexpected_fail_open(request, caplog):
+    """Fail a test in which Phoenix fell back from a failed Home Assistant read, unless the
+    test is marked fail_open: a fallback the test did not cause means its model of Home
+    Assistant is wrong somewhere, which the default would otherwise hide."""
+    from custom_components.phoenix_mcp.helpers import FAIL_OPEN_MARKER
+
+    yield
+    if request.node.get_closest_marker("fail_open"):
+        return
+    fell_back = [record.getMessage() for record in caplog.get_records("call")
+                 if record.getMessage().startswith(FAIL_OPEN_MARKER)]
+    assert not fell_back, f"Phoenix fell back from a failed Home Assistant read: {fell_back}"
+
+
 # Domains whose real services a test may reach; each sets up with an empty config.
 SERVICE_DOMAINS = (
     "homeassistant", "light", "switch", "fan", "lock", "cover", "climate", "media_player", "vacuum", "valve",

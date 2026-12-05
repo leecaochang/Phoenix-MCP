@@ -440,7 +440,7 @@ def _ha_structure():
     '{"summary": NaN}',
     '{"summary": "ok", "priority": Infinity}',
 ])
-async def test_generate_structured_refuses_output_the_structure_rejects(reply):
+async def test_generate_structured_refuses_output_the_structure_rejects(hass, reply):
     data = _make_data(**_FULL)
     store = MagicMock()
     store.resolve.return_value = SimpleNamespace(model="m")
@@ -449,11 +449,11 @@ async def test_generate_structured_refuses_output_the_structure_rejects(reply):
          patch_readers("custom_components.phoenix_mcp.llm.factory.build_provider", return_value=_MockProvider()), \
          patch("custom_components.phoenix_mcp.ai_task.async_run_ai_task", AsyncMock(return_value=reply)):
         with pytest.raises(HomeAssistantError):
-            await ai_task.async_generate_ai_task_data(MagicMock(), data, "do it", _ha_structure())
+            await ai_task.async_generate_ai_task_data(hass, data, "do it", _ha_structure())
 
 
 @pytest.mark.asyncio
-async def test_generate_structured_returns_the_model_value_uncoerced():
+async def test_generate_structured_returns_the_model_value_uncoerced(hass):
     data = _make_data(**_FULL)
     store = MagicMock()
     store.resolve.return_value = SimpleNamespace(model="m")
@@ -461,7 +461,7 @@ async def test_generate_structured_returns_the_model_value_uncoerced():
          patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)), \
          patch_readers("custom_components.phoenix_mcp.llm.factory.build_provider", return_value=_MockProvider()), \
          patch("custom_components.phoenix_mcp.ai_task.async_run_ai_task", AsyncMock(return_value='{"summary": "ok", "priority": 3}')):
-        result = await ai_task.async_generate_ai_task_data(MagicMock(), data, "do it", _ha_structure())
+        result = await ai_task.async_generate_ai_task_data(hass, data, "do it", _ha_structure())
     # HA's number selector would coerce 3 to 3.0; an automation templating the
     # value must see what the model wrote, as with HA's own AI Task providers.
     assert result == {"summary": "ok", "priority": 3}
@@ -473,7 +473,7 @@ async def test_generate_structured_returns_the_model_value_uncoerced():
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.asyncio
-async def test_ai_task_raises_when_the_provider_blows_the_output_budget():
+async def test_ai_task_raises_when_the_provider_blows_the_output_budget(hass):
     """The output ceiling is a failure here, not a degraded answer.
 
     Voice degrades to a spoken sentence because someone is listening; an automation
@@ -492,14 +492,14 @@ async def test_ai_task_raises_when_the_provider_blows_the_output_budget():
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"), \
          pytest.raises(AiTaskError, match="too much output"):
         await async_run_ai_task(
-            MagicMock(), data, access_key, provider, MagicMock(), "http://h", "summarize")
+            hass, data, access_key, provider, MagicMock(), "http://h", "summarize")
 
     # Rejected before the append, so it never entered the re-sent transcript.
     assert provider.tool_result_batches == []
 
 
 @pytest.mark.asyncio
-async def test_ai_task_raises_when_it_runs_out_of_steps():
+async def test_ai_task_raises_when_it_runs_out_of_steps(hass):
     """Running out of steps raises instead of masquerading as a formatting problem.
 
     The round that exhausts the budget is a tool round, which leaves final_text
@@ -519,12 +519,12 @@ async def test_ai_task_raises_when_it_runs_out_of_steps():
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"), \
          pytest.raises(AiTaskError, match="ran out of steps"):
         await async_run_ai_task(
-            MagicMock(), data, access_key, provider, MagicMock(), "http://h", "summarize",
+            hass, data, access_key, provider, MagicMock(), "http://h", "summarize",
             max_iterations=3)
 
 
 @pytest.mark.asyncio
-async def test_ai_task_raises_on_a_truncated_result():
+async def test_ai_task_raises_on_a_truncated_result(hass):
     """A truncated result raises instead of being returned.
 
     An automation would store half a result as a complete one. With a structure it
@@ -544,11 +544,11 @@ async def test_ai_task_raises_on_a_truncated_result():
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"), \
          pytest.raises(AiTaskError, match="output length limit"):
         await async_run_ai_task(
-            MagicMock(), data, access_key, provider, MagicMock(), "http://h", "summarize")
+            hass, data, access_key, provider, MagicMock(), "http://h", "summarize")
 
 
 @pytest.mark.asyncio
-async def test_ai_task_stops_after_one_round_when_authority_is_lost():
+async def test_ai_task_stops_after_one_round_when_authority_is_lost(hass):
     """A dead access key stops the task before its next model call, not after max_iterations."""
     access_key = _make_access_key()
     data = _make_data()
@@ -567,7 +567,7 @@ async def test_ai_task_stops_after_one_round_when_authority_is_lost():
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         with pytest.raises(AiTaskError):
             await async_run_ai_task(
-                MagicMock(), data, access_key, provider, MagicMock(), "http://h", "x",
+                hass, data, access_key, provider, MagicMock(), "http://h", "x",
                 max_iterations=20)
 
     assert dispatch.calls == []
@@ -575,7 +575,7 @@ async def test_ai_task_stops_after_one_round_when_authority_is_lost():
 
 
 @pytest.mark.asyncio
-async def test_generate_free_text_happy_path():
+async def test_generate_free_text_happy_path(hass):
     data = _make_data(**_FULL)
     store = MagicMock()
     store.resolve.return_value = SimpleNamespace(model="m")
@@ -583,12 +583,12 @@ async def test_generate_free_text_happy_path():
          patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)), \
          patch_readers("custom_components.phoenix_mcp.llm.factory.build_provider", return_value=_MockProvider()), \
          patch("custom_components.phoenix_mcp.ai_task.async_run_ai_task", AsyncMock(return_value="A plain summary.")):
-        result = await ai_task.async_generate_ai_task_data(MagicMock(), data, "summarize", None)
+        result = await ai_task.async_generate_ai_task_data(hass, data, "summarize", None)
     assert result == "A plain summary."
 
 
 @pytest.mark.asyncio
-async def test_generate_structured_parses_json():
+async def test_generate_structured_parses_json(hass):
     data = _make_data(**_FULL)
     store = MagicMock()
     store.resolve.return_value = SimpleNamespace(model="m")
@@ -597,36 +597,36 @@ async def test_generate_structured_parses_json():
          patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)), \
          patch_readers("custom_components.phoenix_mcp.llm.factory.build_provider", return_value=_MockProvider()), \
          patch("custom_components.phoenix_mcp.ai_task.async_run_ai_task", AsyncMock(return_value='{"summary": "ok"}')) as rt:
-        result = await ai_task.async_generate_ai_task_data(MagicMock(), data, "do it", schema)
+        result = await ai_task.async_generate_ai_task_data(hass, data, "do it", schema)
     assert result == {"summary": "ok"}
     # structure_json was passed to the loop (so the model was told to emit JSON).
     assert rt.call_args.kwargs["structure_json"]["type"] == "object"
 
 
 @pytest.mark.asyncio
-async def test_generate_disabled_raises():
+async def test_generate_disabled_raises(hass):
     data = _make_data(ai_task_enabled=False)
     with pytest.raises(HomeAssistantError, match="not fully configured"):
-        await ai_task.async_generate_ai_task_data(MagicMock(), data, "x", None)
+        await ai_task.async_generate_ai_task_data(hass, data, "x", None)
 
 
 @pytest.mark.asyncio
-async def test_generate_kill_switch_raises_unavailable():
+async def test_generate_kill_switch_raises_unavailable(hass):
     data = _make_data(kill_switch=True, **_FULL)
     with pytest.raises(HomeAssistantError, match="unavailable"):
-        await ai_task.async_generate_ai_task_data(MagicMock(), data, "x", None)
+        await ai_task.async_generate_ai_task_data(hass, data, "x", None)
 
 
 @pytest.mark.asyncio
-async def test_generate_access_key_gone_raises():
+async def test_generate_access_key_gone_raises(hass):
     data = _make_data(**_FULL)
     with patch_readers("custom_components.phoenix_mcp.agent_turn._current_dispatch_access_key", return_value=None):
         with pytest.raises(HomeAssistantError, match="access key"):
-            await ai_task.async_generate_ai_task_data(MagicMock(), data, "x", None)
+            await ai_task.async_generate_ai_task_data(hass, data, "x", None)
 
 
 @pytest.mark.asyncio
-async def test_generate_wraps_loop_error():
+async def test_generate_wraps_loop_error(hass):
     data = _make_data(**_FULL)
     store = MagicMock()
     store.resolve.return_value = SimpleNamespace(model="m")
@@ -635,7 +635,7 @@ async def test_generate_wraps_loop_error():
          patch_readers("custom_components.phoenix_mcp.llm.factory.build_provider", return_value=_MockProvider()), \
          patch("custom_components.phoenix_mcp.ai_task.async_run_ai_task", AsyncMock(side_effect=AiTaskError("model down"))):
         with pytest.raises(HomeAssistantError, match="model down"):
-            await ai_task.async_generate_ai_task_data(MagicMock(), data, "x", None)
+            await ai_task.async_generate_ai_task_data(hass, data, "x", None)
 
 
 # --------------------------------------------------------------------------- #
@@ -651,7 +651,7 @@ def _dispatch_ok(text):
 
 
 @pytest.mark.asyncio
-async def test_run_ai_task_tool_then_answer_uses_ai_task_sentinel():
+async def test_run_ai_task_tool_then_answer_uses_ai_task_sentinel(hass):
     access_key = _make_access_key()
     data = _make_data()
     provider = _MockProvider()
@@ -665,13 +665,13 @@ async def test_run_ai_task_tool_then_answer_uses_ai_task_sentinel():
          patch_readers("custom_components.phoenix_mcp.agent_turn._current_dispatch_access_key", return_value=access_key), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", side_effect=dispatch), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
-        text = await async_run_ai_task(MagicMock(), data, access_key, provider, MagicMock(), "http://h", "instr")
+        text = await async_run_ai_task(hass, data, access_key, provider, MagicMock(), "http://h", "instr")
     assert text == "final answer"
     assert dispatch.calls == [{"client_ip": AI_TASK_CLIENT_IP, "name": "get_state"}]
 
 
 @pytest.mark.asyncio
-async def test_run_ai_task_includes_structure_directive_in_system_prompt():
+async def test_run_ai_task_includes_structure_directive_in_system_prompt(hass):
     access_key = _make_access_key()
     data = _make_data()
     capture: dict = {}
@@ -683,7 +683,7 @@ async def test_run_ai_task_includes_structure_directive_in_system_prompt():
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         text = await async_run_ai_task(
-            MagicMock(), data, access_key, _MockProvider(), MagicMock(), "http://h", "instr",
+            hass, data, access_key, _MockProvider(), MagicMock(), "http://h", "instr",
             structure_json={"type": "object", "properties": {"a": {"type": "integer"}}},
         )
     assert text == '{"a": 1}'
@@ -694,7 +694,7 @@ async def test_run_ai_task_includes_structure_directive_in_system_prompt():
 
 
 @pytest.mark.asyncio
-async def test_run_ai_task_free_text_uses_selected_style_and_detail():
+async def test_run_ai_task_free_text_uses_selected_style_and_detail(hass):
     access_key = _make_access_key()
     data = _make_data(
         ai_task_conversation_style="technical", ai_task_detail_level="detailed",
@@ -708,7 +708,7 @@ async def test_run_ai_task_free_text_uses_selected_style_and_detail():
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         text = await async_run_ai_task(
-            MagicMock(), data, access_key, _MockProvider(), MagicMock(), "http://h", "instr",
+            hass, data, access_key, _MockProvider(), MagicMock(), "http://h", "instr",
         )
     assert text == "result"
     assert "precise terminology" in capture["system_prompt"]
@@ -719,7 +719,7 @@ async def test_run_ai_task_free_text_uses_selected_style_and_detail():
 
 
 @pytest.mark.asyncio
-async def test_run_ai_task_explanatory_free_text_keeps_its_explanation():
+async def test_run_ai_task_explanatory_free_text_keeps_its_explanation(hass):
     """An operator who picks Explanatory for AI Task gets the explanation in the text."""
     access_key = _make_access_key()
     data = _make_data(ai_task_conversation_style="explanatory", ai_task_detail_level="balanced")
@@ -732,7 +732,7 @@ async def test_run_ai_task_explanatory_free_text_keeps_its_explanation():
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         await async_run_ai_task(
-            MagicMock(), data, access_key, _MockProvider(), MagicMock(), "http://h", "instr",
+            hass, data, access_key, _MockProvider(), MagicMock(), "http://h", "instr",
         )
     contract = capture["system_prompt"].split("AI Task free-text output contract")[1]
     assert "How this worked:" in contract
@@ -741,7 +741,7 @@ async def test_run_ai_task_explanatory_free_text_keeps_its_explanation():
 
 
 @pytest.mark.asyncio
-async def test_run_ai_task_pending_becomes_queued_without_blocking():
+async def test_run_ai_task_pending_becomes_queued_without_blocking(hass):
     access_key = _make_access_key()
     data = _make_data()
     provider = _MockProvider()
@@ -764,14 +764,14 @@ async def test_run_ai_task_pending_becomes_queued_without_blocking():
          patch_readers("custom_components.phoenix_mcp.approvals.get_approval", return_value=record), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", side_effect=dispatch_pending), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
-        text = await async_run_ai_task(MagicMock(), data, access_key, provider, MagicMock(), "http://h", "unlock")
+        text = await async_run_ai_task(hass, data, access_key, provider, MagicMock(), "http://h", "unlock")
     assert text == "queued"
     fed_back = provider.tool_result_batches[0][0]["result_text"]
     assert "queued_for_approval" in fed_back
 
 
 @pytest.mark.asyncio
-async def test_run_ai_task_error_raises_aitaskerror():
+async def test_run_ai_task_error_raises_aitaskerror(hass):
     access_key = _make_access_key()
     data = _make_data()
     stream = _staged_stream([{"type": llm_base.EV_ERROR, "message": "boom"}])
@@ -779,7 +779,7 @@ async def test_run_ai_task_error_raises_aitaskerror():
          patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="SYS"):
         with pytest.raises(AiTaskError, match="boom"):
-            await async_run_ai_task(MagicMock(), data, access_key, _MockProvider(), MagicMock(), "http://h", "hi")
+            await async_run_ai_task(hass, data, access_key, _MockProvider(), MagicMock(), "http://h", "hi")
 
 
 def test_probatio_structure_serialization_does_not_import_legacy_converter(monkeypatch):

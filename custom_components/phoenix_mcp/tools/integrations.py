@@ -15,8 +15,9 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.loader import async_get_integration
+from homeassistant.loader import IntegrationNotFound, async_get_integration
 
+from ..helpers import log_fail_open
 from ..access_key_store import AccessKeyRecord
 from ..authoring_validation import async_template_refusal
 from ..config_recovery import ConfigurationRecoveryError
@@ -276,7 +277,10 @@ async def supported_subentry_types(hass: HomeAssistant, entry: Any) -> dict[str,
     try:
         await (await async_get_integration(hass, entry.domain)).async_get_platform("config_flow")
         return dict(entry.supported_subentry_types)
-    except Exception:  # an integration without a config flow offers no subentries
+    except (ImportError, IntegrationNotFound):  # an integration without a config flow offers no subentries
+        return {}
+    except Exception as exc:
+        log_fail_open(_LOGGER, "an integration's subentry types could not be read", exc)
         return {}
 
 

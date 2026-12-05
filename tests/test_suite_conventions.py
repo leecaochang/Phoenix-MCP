@@ -169,11 +169,49 @@ def _patches_core(target: str, test_core: set[str], phoenix: dict[str, set[str]]
     return False
 
 
+def _phoenix_hass_positions() -> dict[str, set[int]]:
+    """Per Phoenix function or method name, the positional indexes at which it takes `hass`
+    (a method's index leaves out self)."""
+    found: dict[str, set[int]] = {}
+    for path in PACKAGE.rglob("*.py"):
+        if "mesa_core" in path.parts:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        methods = {id(fn) for cls in ast.walk(tree) if isinstance(cls, ast.ClassDef)
+                   for fn in cls.body if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        for fn in ast.walk(tree):
+            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            names = [arg.arg for arg in (*fn.args.posonlyargs, *fn.args.args)]
+            if id(fn) in methods and names[:1] in (["self"], ["cls"]):
+                names = names[1:]
+            if "hass" in names:
+                found.setdefault(fn.name, set()).add(names.index("hass"))
+    return found
+
+
+def _local_core_objects(fn: ast.AST, test_core: set[str]) -> set[str]:
+    """Names a function binds to a Core object: a Core call's result or something read off `hass`."""
+    found = set()
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            value = node.value
+            root = _dotted(value.func if isinstance(value, ast.Call) else value).split(".")[0]
+            if isinstance(value, ast.Subscript):
+                root = _dotted(value.value).split(".")[0]
+            if root == "hass" or (isinstance(value, ast.Call) and root in test_core):
+                found.add(node.targets[0].id)
+    return found
+
+
 def _core_mocks(source: str, shared: frozenset[str] = frozenset(),
-                phoenix: dict[str, set[str]] | None = None) -> list[int]:
-    """Lines that stand in for `hass` with an unbound mock, call a helper that builds one
-    (defined here or one of `shared`, imported from a helper module), patch Core, or claim
-    loaded components through LOADED_COMPONENTS. A patch marked `# Core cannot:` is left out."""
+                phoenix: dict[str, set[str]] | None = None,
+                hass_positions: dict[str, set[int]] | None = None) -> list[int]:
+    """Lines that stand in for `hass` with an unbound mock (assigned, passed as `hass=`, or
+    passed where a Phoenix function takes `hass`), call a helper that builds one (defined here
+    or one of `shared`, imported from a helper module), patch Core (also through a local
+    variable holding a Core object), or claim loaded components through LOADED_COMPONENTS.
+    A patch marked `# Core cannot:` is left out."""
     tree = ast.parse(source)
     source_lines = source.splitlines()
     test_core = _core_imports(tree)
@@ -198,6 +236,21 @@ def _core_mocks(source: str, shared: frozenset[str] = frozenset(),
               and _patches_core(target, test_core, phoenix or {})
               and not any(_CORE_CANNOT in line for line in source_lines[node.lineno - 1:node.end_lineno])):
             lines.append(node.lineno)
+    for fn in ast.walk(tree):
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        fakes = {t.id for n in ast.walk(fn) if isinstance(n, ast.Assign) and _unbound_mock(n.value)
+                 for t in n.targets if isinstance(t, ast.Name)}
+        core_locals = _local_core_objects(fn, test_core)
+        for call in (n for n in ast.walk(fn) if isinstance(n, ast.Call)):
+            for index in (hass_positions or {}).get(_call_name(call), ()):
+                arg = call.args[index] if index < len(call.args) else None
+                if _unbound_mock(arg) or (isinstance(arg, ast.Name) and arg.id in fakes):
+                    lines.append(call.lineno)
+            if (_call_name(call) in ("object", "setattr") and len(call.args) > 1
+                    and isinstance(call.args[0], ast.Name) and call.args[0].id in core_locals
+                    and not any(_CORE_CANNOT in line for line in source_lines[call.lineno - 1:call.end_lineno])):
+                lines.append(call.lineno)
     return sorted(set(lines))
 
 
@@ -270,6 +323,21 @@ def test_the_checks_recognise_what_they_refuse():
         "patch.object(type(hass.services), 'async_call')\n"
         "patch.object(_store(), 'async_save')\n") == [4, 5, 6]
     assert _core_mocks(
+        "from homeassistant.helpers import entity_registry as er\n"
+        "def test_a():\n"
+        "    fake = MagicMock()\n"
+        "    resolve('light.x', key, fake)\n"
+        "    resolve('light.x', key, MagicMock())\n"
+        "    resolve('light.x', key, hass)\n"
+        "    registry = er.async_get(hass)\n"
+        "    patch.object(registry, 'async_update_entity')\n"
+        "    states = hass.states\n"
+        "    monkeypatch.setattr(states, 'get', f)\n"
+        "    store = make_store()\n"
+        "    patch.object(store, 'async_save')\n"
+        "    patch.object(registry, 'async_remove')  # Core cannot: a write that raises\n",
+        hass_positions={"resolve": {2}}) == [4, 5, 8, 10]
+    assert _core_mocks(
         "from tests.runtime_fixtures import make_mcp_hass as _make_hass\n"
         "def _hass_and_data():\n    hass = MagicMock()\n    return hass, 1\n"
         "def _real(hass):\n    return hass\n"
@@ -315,11 +383,13 @@ def test_no_home_assistant_mock_where_core_can_run():
     """No unbound `hass` stand-in, fake-`hass` helper, LOADED_COMPONENTS or unmarked Core patch."""
     shared = frozenset(_shared_hass_factories())
     phoenix = _phoenix_core_imports()
+    positions = _phoenix_hass_positions()
+    assert positions.get("resolve_read") == {2}, "the Phoenix signature scan broke"
     paths = [*sorted(TESTS.glob("test_*.py")), *(TESTS / name for name in _SHARED_HELPERS)]
     assert len(paths) > 300, "the test listing broke"
     found = {
         path.name: lines for path in paths
-        if (lines := _core_mocks(path.read_text(encoding="utf-8"), shared, phoenix))
+        if (lines := _core_mocks(path.read_text(encoding="utf-8"), shared, phoenix, positions))
     }
     assert not found, f"run these on real Core, or mark a patch Core cannot replace with {_CORE_CANNOT!r}: {found}"
 

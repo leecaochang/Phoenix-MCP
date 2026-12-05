@@ -29,6 +29,7 @@ from ..data import PhoenixData
 from ..helpers import (
     service_not_found_hint as _service_not_found_hint, validation_error_message as _validation_error_message,
 )
+from ..helpers import log_fail_open
 from ..tool_input import sanitize_service_data as _sanitize_service_data, str_arg
 from ..web_links import web_link
 from ..catalog_text import diff_summary_fields as _summary
@@ -617,11 +618,8 @@ async def _execute_call_service(
                 handler is not None and
                 getattr(handler, "supports_response", None) not in (None, SupportsResponse.NONE)
             )
-        except Exception:
-            _LOGGER.debug(
-                "supports_response probe failed for %s/%s; calling without return_response",
-                domain, service, exc_info=True,
-            )
+        except Exception as exc:
+            log_fail_open(_LOGGER, "a service's response support could not be read, so it is called without a response", exc)
 
     # HA runs this same check before the handler, so a failure here proves nothing
     # ran: an agent turn can correct the call instead of stopping at an unknown outcome.
@@ -716,8 +714,8 @@ async def _execute_call_service(
         body["service_response"] = filtered_response
     try:
         body["targets"] = _service_call_targets(permitted_entities, access_key, hass)
-    except Exception:  # the effect already happened; the report is optional
-        _LOGGER.debug("Could not describe call_service targets", exc_info=True)
+    except Exception as exc:  # the effect already happened; the report is optional
+        log_fail_open(_LOGGER, "a call_service receipt does not list its targets", exc)
     if mesa_outcome.warnings:
         _add_mesa_advisory(body, visible_reach_warnings(mesa_outcome.warnings, reach, access_key, hass))
 

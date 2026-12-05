@@ -27,6 +27,7 @@ from ..capability import effective_cap
 from ..catalog_text import diff_summary_fields as _summary
 from ..const import CAP_DENY, DOMAIN
 from ..data import PhoenixData
+from ..helpers import log_fail_open
 from ..mesa import fire_mesa_blocked_event
 from ..redaction import redact_structure
 from ..request_authority import _approved_exec_ctx, write_boundary
@@ -122,7 +123,8 @@ async def _issue_text(hass: HomeAssistant, issue: ir.IssueEntry, access_key: Acc
     """The issue's English title and description from Core's translations, scrubbed for this key."""
     try:
         strings = await async_get_translations(hass, "en", "issues", {issue.domain})
-    except Exception:  # text is documentation, never required
+    except Exception as exc:  # text is documentation, never required
+        log_fail_open(_LOGGER, "Home Assistant's repair issue text could not be read", exc)
         strings = {}
     prefix = f"component.{issue.domain}.issues.{issue.translation_key}."
     placeholders = issue.translation_placeholders or {}

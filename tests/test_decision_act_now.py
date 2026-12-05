@@ -104,23 +104,23 @@ def _route(act: dict | None, choice: str = "light_off") -> dict:
 
 
 @pytest.mark.parametrize("act", [_act("not_now", 0.97), _act("act_now", 0.6), None])
-async def test_a_sequential_target_is_never_requested_without_act_now(act):
+async def test_a_sequential_target_is_never_requested_without_act_now(hass, act):
     """"Don't turn on the bed light", read as light_off at 0.97, stops before any target request."""
     provider = MagicMock()
     provider.select_target = AsyncMock()
     authority = MagicMock()
-    result = await DecisionShadow()._select_target(MagicMock(), authority, provider, MagicMock(),
+    result = await DecisionShadow()._select_target(hass, authority, provider, MagicMock(),
                                                    "Don't turn on the bed light", _route(act), 5000, prepare=True)
     assert result["reason"] == "not_immediate"
     provider.select_target.assert_not_awaited()
     authority.current.assert_not_called()
 
 
-async def test_a_confirmed_act_now_reaches_the_target_step():
+async def test_a_confirmed_act_now_reaches_the_target_step(hass):
     provider = MagicMock()
     authority = MagicMock()
     authority.current.return_value = None
-    result = await DecisionShadow()._select_target(MagicMock(), authority, provider, MagicMock(),
+    result = await DecisionShadow()._select_target(hass, authority, provider, MagicMock(),
                                                    "Turn off the bed light", _route(_act("act_now", 0.95)), 5000, prepare=True)
     # Past the veto; this one then stops at the current authority, which the test leaves empty.
     assert result["reason"] == "authority_changed"

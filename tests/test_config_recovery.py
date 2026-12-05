@@ -564,9 +564,9 @@ async def test_restart_lost_response_is_not_replayed_and_fresh_runtime_is_distin
     assert len(restarts) == 1
     observed, _, _ = await _tool_get_config({}, access_key, hass)
     assert json.loads(observed["content"][0]["text"])["runtime_identity"] == receipt["runtime_identity"]
-    fresh = MagicMock(data={})
-    fresh.config.as_dict.return_value = {}
-    observed, _, _ = await _tool_get_config({}, access_key, fresh)
+    # A restarted Home Assistant starts with empty hass.data, so the runtime identity is minted anew.
+    hass.data.pop("phoenix_mcp_runtime_identity")
+    observed, _, _ = await _tool_get_config({}, access_key, hass)
     assert json.loads(observed["content"][0]["text"])["runtime_identity"] != receipt["runtime_identity"]
     assert runtime.config_recovery.records()[0]["phase"] == "dispatching"
 
@@ -620,7 +620,7 @@ async def test_recreation_partial_keeps_replacement_and_source(hass):
             raise RuntimeError("injected registry failure")
         return original(entity_id, **kwargs)
     runtime = data()
-    with patch.object(registry, "async_update_entity", side_effect=fail_name):
+    with patch.object(registry, "async_update_entity", side_effect=fail_name):  # Core cannot: restore refuses an occupied identity before creating, so Core never fails this rename
         result, outcome, _ = await restore_template(snapshot, _restore_access_key("admin"), hass, runtime)
     assert outcome == "invalid_request"
     body = json.loads(result["content"][0]["text"])

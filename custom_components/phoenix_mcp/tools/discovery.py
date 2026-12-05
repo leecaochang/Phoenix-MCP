@@ -40,6 +40,7 @@ from homeassistant.util.dt import as_utc, utcnow
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.const import __version__ as ha_version
 
+from ..helpers import log_fail_open
 from ..repair_text import async_issue_strings, issue_text
 from ..authoring_validation import (
     CONFIG_ERRORS, async_target_findings, async_template_refusal, async_validation_message, authoring_input_error,
@@ -88,7 +89,7 @@ from ..access_key_store import AccessKeyRecord
 from .. import yaml_includes
 from ..time_text import parse_datetime
 from .helper import _helper_config_entry
-from ..component_guard import require_component, supervisor_client
+from ..component_guard import ComponentNotLoaded, require_component, supervisor_client
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1987,8 +1988,8 @@ async def _service_translations(hass: HomeAssistant, domain: str) -> Mapping[str
     """Core's cached English service text for a domain, read-only; empty when unreadable."""
     try:
         return await async_get_translations(hass, "en", "services", {domain})
-    except Exception:  # text is documentation, never required
-        _LOGGER.debug("Service text unavailable for %s", domain, exc_info=True)
+    except Exception as exc:  # text is documentation, never required
+        log_fail_open(_LOGGER, "Home Assistant's service text could not be read", exc)
         return {}
 
 
@@ -2206,7 +2207,10 @@ async def _tool_get_system_health(
         # Local: optional component, imported only when this path runs.
         from homeassistant.components import system_health
         integrations = await system_health.get_info(hass)
-    except Exception:  # system_health may be unavailable
+    except ComponentNotLoaded:  # system_health may be unavailable
+        integrations = {}
+    except Exception as exc:
+        log_fail_open(_LOGGER, "Home Assistant's system health information could not be read", exc)
         integrations = {}
 
     # Per-integration health values are arbitrary and can carry embedded tokens,
@@ -3751,7 +3755,8 @@ def reference_warnings(hass: HomeAssistant, access_key: AccessKeyRecord, cfg_typ
     readable = _readable_by(access_key, hass)
     try:
         refs = config_entity_references(hass, cfg_type, config, readable)
-    except Exception:  # a warning must never fail a saved write
+    except Exception as exc:  # a warning must never fail a saved write
+        log_fail_open(_LOGGER, "a saved configuration's entity references were not checked", exc)
         return []
     missing = sorted(eid for eid in refs if not readable(eid))
     if not missing:

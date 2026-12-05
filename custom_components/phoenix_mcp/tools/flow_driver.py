@@ -34,6 +34,7 @@ from ..const import (
     FLOW_OPTION_LABELS_MAX, FLOW_PROGRESS_WAIT_SECONDS, HELPER_FIELD_HELP_MAX, HELPER_STEP_HELP_MAX,
     REDACTION_SENTINEL,
 )
+from ..helpers import log_fail_open
 from ..policy_engine import is_sensitive_key
 from ..request_authority import AuthorityChangedError, check_request_authority
 from .integration_reconfigure import (
@@ -313,8 +314,8 @@ def _read_common_abort_strings() -> dict[str, str]:
         core_file = sys.modules[HomeAssistant.__module__].__file__ or ""
         source = json.loads((Path(core_file).parent / "strings.json").read_text(encoding="utf-8"))
         table = source["common"]["config_flow"]["abort"]
-    except Exception:  # the texts are documentation, never required
-        _LOGGER.debug("Home Assistant's common abort strings are unavailable", exc_info=True)
+    except Exception as exc:  # the texts are documentation, never required
+        log_fail_open(_LOGGER, "Home Assistant's common flow abort strings could not be read", exc)
         return {}
     return {f"{_COMMON_ABORT}{key}": value for key, value in table.items()
             if isinstance(key, str) and isinstance(value, str)}
@@ -334,8 +335,8 @@ async def async_flow_strings(hass: HomeAssistant, domain: str, category: str) ->
     for wanted in (category, "selector"):
         try:
             strings.update(await async_get_translations(hass, "en", wanted, [domain]))
-        except Exception:  # strings are documentation, never required
-            _LOGGER.debug("No %s translations for %s", wanted, domain, exc_info=True)
+        except Exception as exc:  # strings are documentation, never required
+            log_fail_open(_LOGGER, "an integration's flow text could not be read", exc)
     return strings
 
 
