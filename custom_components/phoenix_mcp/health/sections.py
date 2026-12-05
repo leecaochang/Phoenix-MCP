@@ -18,12 +18,12 @@ import re
 from types import MappingProxyType
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntryState
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import HomeAssistant, State
+from homeassistant.core import CoreState, HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.loader import async_get_loaded_integration
+from homeassistant.loader import IntegrationNotFound, async_get_integration, async_get_loaded_integration
 from homeassistant.setup import async_get_domain_setup_times, async_get_setup_timings
 from homeassistant.util import dt as dt_util
 
@@ -129,6 +129,8 @@ async def integrations(ctx: ScanContext) -> list[Finding]:
     findings: list[Finding] = []
     failed: dict[str, Finding] = {}
     store = ctx.data.health_store
+    # Before start-up ends an entry may still be waiting its turn.
+    started = ctx.hass.state is CoreState.running
     for entry in ctx.hass.config_entries.async_entries():
         if entry.domain == DOMAIN or entry.disabled_by is not None:
             continue
@@ -137,6 +139,12 @@ async def integrations(ctx: ScanContext) -> list[Finding]:
             continue
         ctx.cover("integrations").checked += 1
         state = _FAILED_ENTRY_STATES.get(entry.state)
+        found = True
+        if state is None and started and _never_loaded(ctx.hass, entry):
+            # Home Assistant could not load the integration itself, so the entry never tried to start
+            # and no error state, repair or log line says so.
+            state = "not_set_up"
+            found = await _integration_found(ctx.hass, entry.domain)
         if state is None:
             continue
         seen_key = f"entry|{entry.entry_id}|{state}"
@@ -155,6 +163,8 @@ async def integrations(ctx: ScanContext) -> list[Finding]:
             severity = "high" if state != "setup_retry" or age > _DAY else "medium"
         params = {"state": state, "domain": entry.domain, "hours": _hours(age)}
         reason = _safe_repair_text(entry.reason, ctx.key, ctx.hass) if entry.reason else None
+        if state == "not_set_up":
+            reason = _NOT_FOUND_REASON if not found else _NOT_SET_UP_REASON
         # A translated reason (Core 2026.12 gives one for a coordinator's timeouts and connection
         # errors) is shown in the reader's language; the English text is stored.
         reason_key = getattr(entry, "error_reason_translation_key", None)
@@ -170,14 +180,75 @@ async def integrations(ctx: ScanContext) -> list[Finding]:
             "integrations", f"integration_{kind}", severity, "entry", entry.entry_id,
             entry.title or entry.domain, params=params, since=first.isoformat(), evidence={"reason": reason},
         )
-        if kind != "sign_in" and state != "migration_error":
+        if not found:
+            # Its files are missing or unreadable: starting it again cannot help.
+            finding.manual = "reinstall_integration"
+        elif kind != "sign_in" and state != "migration_error":
             finding.fix = {"kind": "reload_integration", "tool": "reload_integration", "target": entry.entry_id}
         else:
             finding.manual = "sign_in" if kind == "sign_in" else "open_in_ha"
         failed[entry.entry_id] = finding
         findings.append(finding)
     ctx.shared["failed_entries"] = failed
+    findings += _failed_yaml_setups(ctx, {entry.domain for entry in ctx.hass.config_entries.async_entries()})
     findings += _slow_starts(ctx)
+    return findings
+
+
+_NOT_FOUND_REASON = "Home Assistant can't find or read this integration's files."
+_NOT_SET_UP_REASON = "Home Assistant didn't set up this integration. Its log may say why."
+# Where Home Assistant's setup lists what could not be set up for its "Invalid config" notice:
+# a domain, or "platform.domain" for a platform set up from YAML.
+_SETUP_ERRORS_KEY = "bootstrap_persistent_errors"
+
+
+def _never_loaded(hass: HomeAssistant, entry: Any) -> bool:
+    """An entry left not loaded because its integration never loaded; an ignored discovery is not one."""
+    return (entry.state is ConfigEntryState.NOT_LOADED and entry.source != SOURCE_IGNORE
+            and entry.domain not in hass.config.components)
+
+
+async def _integration_found(hass: HomeAssistant, domain: str) -> bool:
+    """Whether Home Assistant can find and read an integration's files (its manifest)."""
+    try:
+        await async_get_integration(hass, domain)
+    except IntegrationNotFound:
+        return False
+    except Exception:  # noqa: BLE001 - another failure is the integration's own; say only that it did not start
+        return True
+    return True
+
+
+def _failed_yaml_setups(ctx: ScanContext, entry_domains: set[str]) -> list[Finding]:
+    """Integrations and platforms set up from YAML that failed, by integration, until they load.
+
+    An integration with a config entry is the entry check's; a name that has since loaded (fixed, then
+    reloaded) is not reported.
+    """
+    errors = ctx.hass.data.get(_SETUP_ERRORS_KEY)
+    if not isinstance(errors, dict):
+        return []
+    failed: dict[str, list[str]] = {}
+    for name in errors:
+        if not isinstance(name, str) or not name or name in ctx.hass.config.components:
+            continue
+        domain = name.split(".", 1)[0]
+        if domain == DOMAIN or domain in entry_domains:
+            continue
+        if ctx.excluded_integration(domain):
+            ctx.cover("integrations").excluded += 1
+            continue
+        failed.setdefault(domain, []).append(name)
+    store = ctx.data.health_store
+    findings = []
+    for domain, names in sorted(failed.items()):
+        ctx.cover("integrations").checked += 1
+        first = parse_datetime(store.first_seen.setdefault(f"yaml_setup|{domain}", ctx.now.isoformat())) or ctx.now
+        findings.append(Finding(
+            "integrations", "integration_broken", "high", "integration", domain, domain,
+            params={"state": "yaml_setup_error", "domain": domain, "hours": _hours(ctx.now - first)},
+            since=first.isoformat(), evidence={"failed": sorted(names)}, manual="open_in_ha",
+        ))
     return findings
 
 
@@ -1316,11 +1387,33 @@ def _excerpt(text: str, chars: int) -> str:
     return cut.rsplit(" ", 1)[0] if " " in cut else cut
 
 
-def _integration_of(logger: str) -> str:
+# Home Assistant's own setup and loader lines name the integration they are about in the message.
+_SETUP_SUBJECT = re.compile(
+    r"Setup failed for (?:custom integration )?'(?P<a>[a-z0-9_]+)"
+    r"|Unable to set up dependencies of '(?P<b>[a-z0-9_]+)'"
+    r"|Unable to prepare setup for platform '(?P<c>[a-z0-9_]+)\."
+    r"|Error during setup of component (?P<d>[a-z0-9_]+)"
+    r"|Error setting up entry .* for (?P<e>[a-z0-9_]+)$"
+    r"|custom_components/(?P<f>[a-z0-9_]+)/manifest\.json"
+    r"|Detected that (?:custom )?integration '(?P<g>[a-z0-9_]+)'"
+    r"|Integration '(?P<h>[a-z0-9_]+)' not found")
+_SETUP_LOGGERS = ("homeassistant.setup", "homeassistant.loader", "homeassistant.config_entries",
+                  "homeassistant.helpers.frame", "homeassistant.helpers.translation")
+
+
+def _integration_of(logger: str, message: str = "") -> str:
+    """The integration a log line is about: its logger's, or the one a setup line names."""
+    if logger in _SETUP_LOGGERS and (match := _SETUP_SUBJECT.search(message)):
+        return next(value for value in match.groupdict().values() if value)
     for prefix in ("homeassistant.components.", "custom_components."):
         if logger.startswith(prefix):
             return logger[len(prefix):].split(".", 1)[0]
     return logger.split(".", 1)[0] or "unknown"
+
+
+def _first_message(bucket: dict[str, Any]) -> str:
+    messages = bucket.get("messages") or bucket.get("message") or []
+    return str(messages[0] if isinstance(messages, list) and messages else messages)
 
 
 async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -> list[Finding]:
@@ -1331,7 +1424,7 @@ async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -
     for bucket in body.get("entries", body.get("items", [])) or []:
         if not isinstance(bucket, dict):
             continue
-        integration = _integration_of(str(bucket.get("logger") or ""))
+        integration = _integration_of(str(bucket.get("logger") or ""), _first_message(bucket))
         # An excluded integration's lines reach neither a finding nor the reviewer's home events.
         if ctx.excluded_integration(integration):
             continue
@@ -1352,7 +1445,7 @@ async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -
         if group["errors"]:
             severity = "high" if group["errors"] >= 100 else "medium"
             problem = "log_errors"
-        elif group["warnings"] >= 10:
+        elif group["warnings"]:
             severity, problem = "low", "log_warnings"
         else:
             continue
@@ -1385,7 +1478,7 @@ def _whole_samples(hass: HomeAssistant, limit: int) -> dict[str, list[str]]:
     """Each integration's first log lines unscrubbed, grouped as the logs section groups the scrubbed ones."""
     out: dict[str, list[str]] = {}
     for logger, message in raw_log_messages(hass, limit):
-        samples = out.setdefault(_integration_of(logger), [])
+        samples = out.setdefault(_integration_of(logger, message), [])
         if len(samples) < 3:
             samples.append(_excerpt(message, 300))
     return out

@@ -435,6 +435,7 @@ const MANUAL_KEYS: Record<string, string> = {
   yaml_edit: "health.manualYamlEdit",
   sign_in: "health.manualSignIn",
   remove_in_ha: "health.manualRemoveInHa",
+  reinstall_integration: "health.manualReinstallIntegration",
   free_space: "health.manualFreeSpace",
   reduce_memory: "health.manualReduceMemory",
   reduce_cpu: "health.manualReduceCpu",
@@ -604,6 +605,8 @@ const BROKEN_KEYS: Record<string, string> = {
   setup_error: "health.problemIntegrationSetupError",
   migration_error: "health.problemIntegrationMigrationError",
   failed_unload: "health.problemIntegrationFailedUnload",
+  not_set_up: "health.problemIntegrationNotSetUp",
+  yaml_setup_error: "health.problemIntegrationYamlSetupError",
 };
 
 /** A change stuck partway, by the state it stopped in: "Stuck opening for 3 hours". */
@@ -1620,6 +1623,7 @@ function haPath(finding: HealthFinding): string | null {
  * the item's name already say them. */
 const EVIDENCE_KEYS: Record<string, string> = {
   reason: "health.evidenceReason",
+  failed: "health.evidenceFailed",
   peak_percent: "health.evidencePeakPercent",
   swap_peak_percent: "health.evidenceSwapPeakPercent",
   cores: "health.evidenceCores",

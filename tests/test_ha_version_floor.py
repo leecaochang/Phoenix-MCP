@@ -154,6 +154,7 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "ConfigEntryState": "0.0.0",
         "ConfigFlow": "0.0.0",
         "ConfigFlowResult": "0.0.0",
+        "SOURCE_IGNORE": "0.0.0",
         # Both older than any claimed floor; verified in 2026.7.0 (the delay is 30 s there too).
         "RELOAD_AFTER_UPDATE_DELAY": "0.0.0",
         "SOURCE_REAUTH": "0.0.0",

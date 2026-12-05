@@ -63,7 +63,7 @@ def _entity(hass, entry, device, domain, object_id, state, attributes=None, *, s
 @pytest.fixture
 def home(hass: HomeAssistant):
     long_ago = utcnow() - timedelta(days=2)
-    hub_entry = MockConfigEntry(domain="hubby", title="Hubby")
+    hub_entry = MockConfigEntry(domain="hubby", title="Hubby", state=ConfigEntryState.LOADED)
     hub_entry.add_to_hass(hass)
     hub = _device(hass, hub_entry, "Hub")
     _entity(hass, hub_entry, hub, "sensor", "hub_status", "unavailable", since=long_ago)
@@ -71,7 +71,7 @@ def home(hass: HomeAssistant):
     _entity(hass, hub_entry, bulb, "light", "bulb", "unavailable", since=long_ago)
     remote = _device(hass, hub_entry, "Remote")
     _entity(hass, hub_entry, remote, "sensor", "remote_battery", "80")
-    ok_entry = MockConfigEntry(domain="fine", title="Fine")
+    ok_entry = MockConfigEntry(domain="fine", title="Fine", state=ConfigEntryState.LOADED)
     ok_entry.add_to_hass(hass)
     lamp = _device(hass, ok_entry, "Lamp")
     _entity(hass, ok_entry, lamp, "light", "lamp", "on")
@@ -190,7 +190,7 @@ async def test_ignores_and_new_marks_in_the_report(hass, health, admin, home):
 
 async def test_a_whole_integration_down_is_one_finding_with_a_reload(hass, health, admin):
     long_ago = utcnow() - timedelta(days=2)
-    entry = MockConfigEntry(domain="meshy", title="Mesh")
+    entry = MockConfigEntry(domain="meshy", title="Mesh", state=ConfigEntryState.LOADED)
     entry.add_to_hass(hass)
     for name in ("Plug A", "Plug B"):
         device = _device(hass, entry, name)
@@ -690,9 +690,9 @@ async def test_integrations_that_start_slowly_are_named_slowest_first(hass, heal
 
     mock_integration(hass, MockModule("slowpoke", partial_manifest={"name": "Slow Poke", "version": "1.2.3"}),
                      built_in=False)
-    cloud = MockConfigEntry(domain="slowpoke", title="Upstairs hub")
+    cloud = MockConfigEntry(domain="slowpoke", title="Upstairs hub", state=ConfigEntryState.LOADED)
     cloud.add_to_hass(hass)
-    other = MockConfigEntry(domain="slowpoke", title="Garage hub")
+    other = MockConfigEntry(domain="slowpoke", title="Garage hub", state=ConfigEntryState.LOADED)
     other.add_to_hass(hass)
     _timed_start(hass, "slowpoke", 34.0, entry=cloud)
     _timed_start(hass, "slowpoke", 8.0, entry=other)
@@ -882,7 +882,7 @@ async def test_excluded_reports_stay_out(hass, health, admin, reports):
 
 async def test_a_device_down_before_a_restart_counts_from_when_it_went_down(hass, health, admin):
     """Its live state is ten minutes old after a restart, inside the grace; history says three days."""
-    entry = MockConfigEntry(domain="porchly", title="Porchly")
+    entry = MockConfigEntry(domain="porchly", title="Porchly", state=ConfigEntryState.LOADED)
     entry.add_to_hass(hass)
     restart = utcnow() - timedelta(minutes=10)
     went_down = utcnow() - timedelta(days=3)
