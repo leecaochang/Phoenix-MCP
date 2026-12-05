@@ -80,9 +80,9 @@ def _diagnostics(node_id: int) -> NodeDiagnostics:
         network_name="Garden Mesh" if thread else "GardenWiFi",
         ip_adresses=[f"fd7a:1:2:3::{node_id}", "192.168.7.77"], mac_address="ca:6b:4a:23:f6:f8:bb:ee",
         available=True, active_fabrics=[
-            {"fabric_id": 4242, "vendor_id": 4939, "fabric_index": 1, "fabric_label": "Home Assistant"},
-            {"fabric_id": 9191, "vendor_id": 4937, "fabric_index": 2, "fabric_label": None, "vendor_name": "Apple"},
-            {"fabric_id": 7373, "vendor_id": 24582, "fabric_index": 3, "fabric_label": "Kitchen hub"},
+            {"fabric_id": 4242424242, "vendor_id": 4939, "fabric_index": 1, "fabric_label": "Home Assistant"},
+            {"fabric_id": 9191919191, "vendor_id": 4937, "fabric_index": 2, "fabric_label": None, "vendor_name": "Apple"},
+            {"fabric_id": 7373737373, "vendor_id": 24582, "fabric_index": 3, "fabric_label": "Kitchen hub"},
         ], active_fabric_index=1)
 
 
@@ -207,7 +207,8 @@ async def _call(hass: HomeAssistant, tool: str, args: dict, key: AccessKeyRecord
 def _no_secrets(body: dict) -> None:
     """Addresses, fabric and node ids, Thread addresses and the Wi-Fi BSSID never reach an agent."""
     text = json.dumps(body)
-    for leak in ("fd7a:", "192.168.7.77", "ca:6b:4a", "4242", "9191", "7373", "fabric_id", "node_id",
+    # Fabric ids long enough that a timestamp or count in the reply never holds one by chance.
+    for leak in ("fd7a:", "192.168.7.77", "ca:6b:4a", "4242424242", "9191919191", "7373737373", "fabric_id", "node_id",
                  "aa:bb:cc:dd", "rloc16", "ext_address", "12:34:56:78", "9a7e5c3d", "deviceid_", "ip_ad"):
         assert leak not in text, leak
 
