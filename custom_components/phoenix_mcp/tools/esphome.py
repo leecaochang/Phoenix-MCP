@@ -12,6 +12,7 @@ the dispatcher.
 import asyncio
 from collections import OrderedDict
 from collections.abc import Callable
+from datetime import datetime
 from functools import lru_cache
 import ipaddress
 import json
@@ -1860,6 +1861,31 @@ _ESPHOME_FOLLOW_NOTE = (
 )
 
 
+# Jobs Phoenix started or reported, by (configuration directory, job id): the file each was started
+# for. The Builder files a rename's upload under the old configuration, which no longer exists once
+# the rename lands, so such a job is judged by the file it was started for.
+_ESPHOME_JOB_FILES: OrderedDict[tuple[str, str], str] = OrderedDict()
+
+
+def _esphome_remember_job(hass: HomeAssistant, job_id: Any, rel: str) -> None:
+    """Remember the file a job Phoenix started or reported was started for."""
+    if not isinstance(job_id, str) or not job_id:
+        return
+    key = (hass.config.config_dir, job_id)
+    _ESPHOME_JOB_FILES[key] = rel
+    _ESPHOME_JOB_FILES.move_to_end(key)
+    while len(_ESPHOME_JOB_FILES) > ESPHOME_DECLARED_CACHE_ENTRIES:
+        _ESPHOME_JOB_FILES.popitem(last=False)
+
+
+def _esphome_job_file(hass: HomeAssistant, job: dict) -> str | None:
+    """The configuration a job is judged and shown by: the file Phoenix started it for, else its own."""
+    job_id = job.get("job_id")
+    kept = _ESPHOME_JOB_FILES.get((hass.config.config_dir, job_id)) if isinstance(job_id, str) else None
+    configuration = kept or job.get("configuration")
+    return configuration if isinstance(configuration, str) else None
+
+
 def _esphome_job_list(result: Any) -> list[dict]:
     """Job records out of a get_jobs reply, whichever way it wraps them."""
     if isinstance(result, list):
@@ -1898,11 +1924,11 @@ async def _tool_list_esphome_jobs(
         return _builder_refusal(err, resource)
     jobs = _esphome_job_list(result.result)
     located = await hass.async_add_executor_job(
-        _locate_esphome_files, hass, [job.get("configuration") for job in jobs])
+        _locate_esphome_files, hass, [_esphome_job_file(hass, job) for job in jobs])
     declared = await _esphome_scope_declared(hass, access_key, [resolved[1] for resolved in located.values()])
     rows = []
     for job in jobs:
-        configuration = job.get("configuration")
+        configuration = _esphome_job_file(hass, job)
         resolved = located.get(configuration) if isinstance(configuration, str) else None
         if resolved is None:
             continue
@@ -2133,7 +2159,7 @@ async def _esphome_job_precheck(
         return (_tool_error(missing), "not_found", tool_name), {}
     # Separate name: `rel` is already bound to a str on the by-file branch above,
     # and the add-on's payload is untyped, so reusing it would widen that binding.
-    configuration = job.get("configuration")
+    configuration = _esphome_job_file(hass, job)
     if not isinstance(configuration, str) or not esphome_rel_path_ok(configuration):
         return (_tool_error(missing), "not_found", tool_name), {}
     rel = configuration
@@ -2255,7 +2281,7 @@ async def _tool_compile_esphome_firmware(
         )
     except BuilderError as err:
         return _builder_refusal(err, f"esphome:{rel}")
-    return _esphome_job_started(res.result, rel, install=False)
+    return _esphome_job_started(hass, res.result, rel, install=False)
 
 
 # ESPHome hostnames: lowercase letters, digits and hyphens, not starting or
@@ -2301,13 +2327,50 @@ async def _tool_clean_esphome_build(
         )
     except BuilderError as err:
         return _builder_refusal(err, f"esphome:{rel}")
-    return _esphome_job_started(res.result, rel, install=False, clean=True)
+    return _esphome_job_started(hass, res.result, rel, install=False, clean=True)
+
+
+async def _esphome_install_tail(hass: HomeAssistant, url: str, rel: str, result: Any) -> str | None:
+    """The upload job an install queues behind its compile, or None when it cannot be told.
+
+    The Builder's reply names it when it can (`tail_job`, as a rename's does). Otherwise it is the
+    other queued or running job for this file created with the compile, within a second of it.
+    """
+    job = result if isinstance(result, dict) else {}
+    named = job.get("tail_job")
+    if isinstance(named, dict) and isinstance(named.get("job_id"), str):
+        return named["job_id"]
+    compile_id = job.get("job_id")
+    try:
+        res = await async_builder_command(hass, url, "firmware/get_jobs", {"configuration": rel},
+                                          timeout_seconds=ESPHOME_BUILDER_REQUEST_TIMEOUT_SECONDS)
+    except BuilderError:
+        _LOGGER.debug("ESPHome install upload-job lookup failed", exc_info=True)
+        return None
+    jobs = _esphome_job_list(res.result)
+    started = next((row.get("created_at") for row in jobs if row.get("job_id") == compile_id), None)
+    try:
+        anchor = datetime.fromisoformat(started) if isinstance(started, str) else None
+    except ValueError:
+        anchor = None
+    if anchor is None:
+        return None
+    paired = []
+    for row in jobs:
+        try:
+            created = datetime.fromisoformat(row.get("created_at") or "")
+        except (TypeError, ValueError):
+            continue
+        if (row.get("job_id") != compile_id and isinstance(row.get("job_id"), str)
+                and row.get("status") in _ESPHOME_JOB_ACTIVE and abs((created - anchor).total_seconds()) <= 1):
+            paired.append(row["job_id"])
+    return paired[0] if len(paired) == 1 else None
 
 
 def _esphome_job_started(
-    result: Any, rel: str, *, install: bool, clean: bool = False
+    hass: HomeAssistant, result: Any, rel: str, *, install: bool, clean: bool = False, tail: str | None = None,
 ) -> tuple[dict, str, str]:
-    """Report a freshly enqueued job, with the polling instruction attached."""
+    """Report a freshly enqueued job, with the polling instruction attached, and remember its file."""
     job = result if isinstance(result, dict) else {}
     job_id = job.get("job_id")
     if not job_id:
@@ -2316,7 +2379,14 @@ def _esphome_job_started(
             "invalid_request",
             f"esphome:{rel}",
         )
-    if install:
+    _esphome_remember_job(hass, job_id, rel)
+    _esphome_remember_job(hass, tail, rel)
+    if install and tail:
+        note = (
+            f"Compiling now. {_ESPHOME_FOLLOW_NOTE} The device is only flashed once the upload "
+            "that follows, tail_job_id, has finished: when this job completes, wait for that one too."
+        )
+    elif install:
         note = (
             f"Compiling now. {_ESPHOME_FOLLOW_NOTE} The device is only flashed "
             "once the upload that follows the compile has finished."
@@ -2335,6 +2405,8 @@ def _esphome_job_started(
         "status": job.get("status", "queued"),
         "note": note,
     }
+    if tail:
+        body["tail_job_id"] = tail
     return _tool_success(json.dumps(body, default=str)), "allowed", f"esphome:{rel}"
 
 
@@ -2515,7 +2587,8 @@ async def _install_esphome_firmware(
         )
     except BuilderError as err:
         return _builder_refusal(err, f"esphome:{rel}")
-    return _esphome_job_started(res.result, rel, install=True)
+    tail = await _esphome_install_tail(hass, url, rel, res.result)
+    return _esphome_job_started(hass, res.result, rel, install=True, tail=tail)
 
 
 def _esphome_version_jump(installed: Any, target: Any) -> str | None:
@@ -2655,7 +2728,8 @@ async def _esphome_job_result(
     unfinished_note rides only on a job that has NOT finished, so a caller that
     gave up waiting can say why and what to do next.
     """
-    rel = job["configuration"]
+    # The file the job is judged by, which also names the credentials its log is scrubbed of.
+    rel = _esphome_job_file(hass, job) or job["configuration"]
     status = job.get("status")
     finished = status in _ESPHOME_JOB_TERMINAL
     if job.get("job_type") == "analyze_memory":

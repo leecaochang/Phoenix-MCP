@@ -1511,3 +1511,88 @@ class TestVersionJumpNotice:
             {"file": FILE}, _flash_access_key(), hass, MagicMock())
         assert diff["kind"] == "system_action"
         assert "reflashed over a cable" in diff["preview"]["warning"]
+
+
+T0 = "2026-12-05T05:17:18.626109+00:00"
+T0_PAIR = "2026-12-05T05:17:18.626152+00:00"
+
+
+@pytest.fixture
+def _forget_jobs():
+    esphome._ESPHOME_JOB_FILES.clear()
+    yield
+    esphome._ESPHOME_JOB_FILES.clear()
+
+
+class TestInstallNamesItsUpload:
+    """An install queues a compile and an upload; the reply names both, so a caller follows the flash."""
+
+    @staticmethod
+    def _builder(jobs, reply=None):
+        """Nothing in flight before the install (its own guard asks first); the queued jobs after it."""
+        queued: list = []
+
+        def install(_args):
+            queued[:] = jobs
+            return reply or {"job_id": JOB, "status": "queued"}
+        return FakeBuilder(**{"firmware/install": install, "firmware/get_jobs": lambda _args: list(queued),
+                              "firmware/get_job": {}})
+
+    async def test_the_upload_queued_with_the_compile_is_named(self, hass, esphome_dir, _forget_jobs):
+        builder = self._builder([
+            _job(created_at=T0), _job(job_id=UPLOAD, status="queued", created_at=T0_PAIR),
+            _job(job_id="000111222333", status="completed", created_at="2026-12-05T04:00:00+00:00"),
+        ])
+        content, outcome, _ = await _run("install_esphome_firmware", {"file": FILE}, _flash_access_key(), hass, builder)
+        body = _json(content)
+        assert outcome == "allowed" and body["job_id"] == JOB and body["tail_job_id"] == UPLOAD
+        assert "tail_job_id" in body["note"]
+
+    async def test_a_reply_naming_the_upload_is_taken_as_is(self, hass, esphome_dir, _forget_jobs):
+        builder = self._builder([], reply={"job_id": JOB, "status": "queued", "tail_job": {"job_id": UPLOAD}})
+        content, _outcome, _ = await _run("install_esphome_firmware", {"file": FILE}, _flash_access_key(), hass, builder)
+        # The in-flight guard lists jobs before the install; nothing lists them again to pair the upload.
+        commands = builder.commands
+        assert _json(content)["tail_job_id"] == UPLOAD and "firmware/get_jobs" not in commands[commands.index("firmware/install"):]
+
+    @pytest.mark.parametrize("jobs", [
+        [_job(created_at=T0)],
+        [_job(created_at=T0), _job(job_id=UPLOAD, status="queued", created_at=T0_PAIR),
+         _job(job_id="444555666777", status="queued", created_at=T0_PAIR)],
+        [_job(created_at=T0), _job(job_id=UPLOAD, status="queued", created_at="2026-12-05T05:17:25+00:00")],
+        [_job(job_id=UPLOAD, status="queued", created_at=T0_PAIR)],
+    ], ids=["none", "two_candidates", "created_later", "compile_not_listed"])
+    async def test_without_one_clear_upload_none_is_named(self, hass, esphome_dir, _forget_jobs, jobs):
+        content, outcome, _ = await _run("install_esphome_firmware", {"file": FILE}, _flash_access_key(), hass,
+                                         self._builder(jobs))
+        body = _json(content)
+        assert outcome == "allowed" and "tail_job_id" not in body and "upload that follows" in body["note"]
+
+
+class TestJobsOutliveTheirFile:
+    """A job Phoenix started stays visible under the file it was started for, after a rename removes its own."""
+
+    async def test_a_remembered_job_is_judged_by_the_file_it_was_started_for(self, hass, esphome_dir, _forget_jobs):
+        esphome._esphome_remember_job(hass, UPLOAD, FILE)
+        builder = FakeBuilder(**{"firmware/get_job": _job(job_id=UPLOAD, configuration="old-name.yaml", status="completed")})
+        content, outcome, _ = await _run("get_esphome_job", {"job_id": UPLOAD}, _yaml_access_key(), hass, builder)
+        assert outcome == "allowed" and _json(content)["file"] == FILE, content
+
+    async def test_an_unknown_job_for_a_missing_file_stays_hidden(self, hass, esphome_dir, esphome_entries, _forget_jobs):
+        _esphome_entry(hass, esphome_entries, entity_ids=("light.elsewhere",), data={"device_name": "elsewhere"})
+        builder = FakeBuilder(**{"firmware/get_job": _job(job_id=UPLOAD, configuration="old-name.yaml", status="completed")})
+        _content, outcome, _ = await _run("get_esphome_job", {"job_id": UPLOAD}, _yaml_access_key(), hass, builder)
+        assert outcome != "allowed"
+
+    async def test_the_listing_shows_it_under_that_file(self, hass, esphome_dir, _forget_jobs):
+        esphome._esphome_remember_job(hass, UPLOAD, FILE)
+        builder = FakeBuilder(**{"firmware/get_jobs": [_job(job_id=UPLOAD, configuration="old-name.yaml", status="completed")]})
+        content, outcome, _ = await _run("list_esphome_jobs", {}, _yaml_access_key(), hass, builder)
+        assert outcome == "allowed" and [row["file"] for row in _json(content)["jobs"]] == [FILE]
+
+    async def test_an_install_remembers_both_its_jobs(self, hass, esphome_dir, _forget_jobs):
+        builder = TestInstallNamesItsUpload._builder(
+            [_job(created_at=T0), _job(job_id=UPLOAD, status="queued", created_at=T0_PAIR)])
+        await _run("install_esphome_firmware", {"file": FILE}, _flash_access_key(), hass, builder)
+        assert esphome._esphome_job_file(hass, {"job_id": UPLOAD, "configuration": "gone.yaml"}) == FILE
+        assert esphome._esphome_job_file(hass, {"job_id": JOB, "configuration": "gone.yaml"}) == FILE
