@@ -895,18 +895,39 @@ def redact_esphome_text(
     return _splice(text, spans, placeholder_for), sorted(span[2] for span in spans if span[2])
 
 
-def mask_yaml_text(text: str) -> str:
+SecretPath = Callable[[tuple[str, ...]], bool]
+
+
+def _with_extra(extra: SecretPath | None) -> SecretPath:
+    """The configuration-file path test, widened by a caller's own (blueprint inputs holding a webhook ID)."""
+    if extra is None:
+        return _config_secret_path
+    return lambda path: _config_secret_path(path) or (path[-1:] != (_KEY_SEGMENT,) and extra(path))
+
+
+def scalar_paths(text: str) -> Iterator[tuple[tuple[str, ...], Any]]:
+    """Every scalar's path, in the form the masking path tests read, with its value. Raises YamlParseError."""
+    root = _compose(text)
+    if root is None:
+        return
+    for _dotted, path, node in _walk(root, ()):
+        if path[-1:] != (_KEY_SEGMENT,):
+            yield path, node.value
+
+
+def mask_yaml_text(text: str, extra_secret_path: SecretPath | None = None) -> str:
     """Return a configuration file with every credential shown as the redaction sentinel.
 
-    `!secret` and include references stay, as they hold no value. Raises YamlParseError,
-    failing closed: an unparsed file's credentials cannot be located.
+    `!secret` and include references stay, as they hold no value. ``extra_secret_path`` also
+    marks values a key name cannot reveal. Raises YamlParseError, failing closed: an unparsed
+    file's credentials cannot be located.
     """
-    scan = _scan_scalars(text, _config_secret_path, config_credential_key, ())
+    scan = _scan_scalars(text, _with_extra(extra_secret_path), config_credential_key, ())
     spans = scan.spans + _comment_spans(text, scan.spans, config_credential_key, scan.searchable)
     return _splice(text, spans, lambda _dotted: REDACTION_SENTINEL)
 
 
-def masked_yaml_data(text: str) -> Any:
+def masked_yaml_data(text: str, extra_secret_path: SecretPath | None = None) -> Any:
     """Load a configuration file with its credentials already replaced in the node tree.
 
     Masking the shared node means an alias or merge of a credential cannot bring it back under
@@ -920,7 +941,7 @@ def masked_yaml_data(text: str) -> Any:
         root = loader.get_single_node()
         if root is None:
             return None
-        found = _partition(text, root, _config_secret_path, config_credential_key, ())
+        found = _partition(text, root, _with_extra(extra_secret_path), config_credential_key, ())
         hits = _value_hits([node.value for _dotted, _path, node in found.others], found.searchable)
         for _dotted, path, node in found.credentials:
             # Masked keys stay distinct, or a set or mapping would lose all but one of them.

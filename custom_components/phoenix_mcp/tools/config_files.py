@@ -25,6 +25,7 @@ from ..tool_contracts import handler_arguments
 from ..helpers import content_hash
 from ..tool_input import str_arg
 from ..capability import effective_cap
+from ..blueprint_inputs import webhook_input_paths
 from ..esphome_yaml import config_credential_key, folded_path_parts, links_to_secrets_yaml, mask_yaml_text, masked_yaml_data
 from ..tool_common import _read_text_capped, _tool_error, _tool_success, _usable_path_arg, fitted_offset_page, offset_page
 from ..access_key_store import AccessKeyRecord
@@ -196,12 +197,12 @@ def _fragment_text(fragment: Any) -> str:
     return text
 
 
-def _yaml_fragment(text: str, key: str) -> tuple[bool, Any]:
+def _yaml_fragment(text: str, key: str, extra_secret_path: Any = None) -> tuple[bool, Any]:
     """Walk a dotted key path through the masked document. Returns (found, value).
 
     Raises yaml_includes.YamlParseError when the document does not parse.
     """
-    node = masked_yaml_data(text)
+    node = masked_yaml_data(text, extra_secret_path)
     for part in key.split("."):
         if not isinstance(node, dict) or part not in node:
             return False, None
@@ -247,15 +248,22 @@ async def _tool_get_yaml_config(
     # caller whether the file changed between two reads.
     body = {"path": rel, "exists": True, "content": "", "content_hash": _file_change_hash(content)}
     try:
+        # A blueprint input that becomes a webhook ID is masked like webhook_id itself.
+        webhook_inputs, unread = await hass.async_add_executor_job(
+            webhook_input_paths, hass.config.config_dir, content)
         if key is None:
-            body["content"] = await hass.async_add_executor_job(mask_yaml_text, content)
+            body["content"] = await hass.async_add_executor_job(mask_yaml_text, content, webhook_inputs)
         else:
-            found, fragment = await hass.async_add_executor_job(_yaml_fragment, content, key.strip())
+            found, fragment = await hass.async_add_executor_job(_yaml_fragment, content, key.strip(), webhook_inputs)
     except yaml_includes.YamlParseError as err:
         return (
             _tool_error(f"{rel} is not valid YAML, so its credentials cannot be masked: {err}"),
             "invalid_request", "get_yaml_config",
         )
+    if unread:
+        body["note"] = (
+            f"Blueprint {', '.join(unread)} could not be read, so every input of the automations using it is "
+            "redacted: an input may be a webhook ID.")
     if key is not None:
         body["key_found"] = found
         if any(config_credential_key(part) for part in key.strip().split(".")):
