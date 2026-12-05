@@ -3156,6 +3156,14 @@ async def _history_states(hass: HomeAssistant, start: Any, end: Any, entity_ids:
     return await get_instance(hass).async_add_executor_job(fn)
 
 
+def _recorded_state(row: dict) -> str | None:
+    """A history row's state, or None where the recorder stored the entity's removal.
+
+    Home Assistant records a removed entity as a row whose state is the empty string.
+    """
+    return row.get("state") or None
+
+
 async def _history_states_at(hass: HomeAssistant, at: Any, entity_ids: list[str]) -> dict:
     """Return each entity's latest significant state at or before one time."""
     query_start = at + timedelta.resolution
@@ -3210,9 +3218,9 @@ async def _tool_compare_states(
         for eid in accessible:
             dicts1 = [s.as_dict() if hasattr(s, "as_dict") else s for s in at_t1.get(eid, [])]
             dicts2 = [s.as_dict() if hasattr(s, "as_dict") else s for s in at_t2.get(eid, [])]
-            s1 = dicts1[-1].get("state") if dicts1 else None
-            s2 = dicts2[-1].get("state") if dicts2 else None
-            # Two snapshots only; with either side unrecorded the answer is unknown, not a change.
+            s1 = _recorded_state(dicts1[-1]) if dicts1 else None
+            s2 = _recorded_state(dicts2[-1]) if dicts2 else None
+            # Two snapshots only; with either side unrecorded or removed the answer is unknown, not a change.
             changed = None if s1 is None or s2 is None else s1 != s2
             comparisons.append({"entity_id": eid, "state_at_t1": s1, "state_at_t2": s2, "changed": changed})
 

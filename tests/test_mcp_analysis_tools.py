@@ -8,11 +8,11 @@ import os
 import uuid
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 import yaml
-from homeassistant.core import HomeAssistant, State
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
@@ -579,17 +579,17 @@ class TestCompareState:
         assert outcome == "allowed"
         assert _json(content)["comparisons"][0]["changed"] is None
 
-    async def test_a_missing_second_snapshot_is_unknown_not_a_change(self, recorder_mock, hass):
-        from homeassistant.components.recorder import Recorder
-
-        hass.states.async_set("light.kitchen", "on", {})
-        recorded = {"light.kitchen": [State("light.kitchen", "on", last_changed=utcnow(), last_updated=utcnow())]}
-        instance = MagicMock(spec=Recorder)
-        instance.async_add_executor_job = AsyncMock(side_effect=[recorded, {}])
-        with patch("homeassistant.components.recorder.get_instance", return_value=instance):  # Core cannot: its recorder carries a state forward and records a removal as an empty state
-            content, outcome, _ = await _call("compare_state", {"entity_id": "light.kitchen", "t1": "24h"}, _access_key(), hass)
+    async def test_an_entity_removed_at_t2_is_unknown_not_a_change(self, recorder_mock, hass, freezer):
+        """Core records a removal (an entity disabled or its integration reloading) as a row with an
+        empty state; at t2 that is no state, not a new one, though the entity is back by now."""
+        now = utcnow()
+        await _record(hass, freezer, "light.kitchen", ("on", now - timedelta(hours=30)),
+                      (None, now - timedelta(hours=10)), ("on", now - timedelta(hours=1)))
+        content, outcome, _ = await _call(
+            "compare_state", {"entity_id": "light.kitchen", "t1": "24h", "t2": "5h"}, _access_key(), hass)
         assert outcome == "allowed"
-        assert _json(content)["comparisons"][0]["changed"] is None
+        comp = _json(content)["comparisons"][0]
+        assert (comp["state_at_t1"], comp["state_at_t2"], comp["changed"]) == ("on", None, None)
 
     async def test_invalid_t1(self, hass):
         hass.states.async_set("light.kitchen", "on", {})
