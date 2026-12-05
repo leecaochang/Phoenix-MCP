@@ -172,6 +172,8 @@ export interface GlobalSettings {
   agentcli_global: boolean;
   /** Health Checkup: its workspace, /health and Health access. Off ends every Health access. */
   health_enabled?: boolean;
+  /** Keep every integration's INFO and DEBUG records; present only in an edition that offers it. */
+  debug_capture_all?: boolean;
   agentcli_conversation_style: ConversationStyle;
   agentcli_detail_level: DetailLevel;
   agentcli_home_focused: boolean;

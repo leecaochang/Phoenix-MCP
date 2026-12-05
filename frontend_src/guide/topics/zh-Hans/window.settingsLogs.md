@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsLogs", "title": "{{label:workspace.logsNotifications}}", "parent": "workspace.settings", "order": 5, "keywords": ["日志记录", "记录"], "sectionKeywords": { "audit-log": ["审计"], "log-max-entries": ["保留"], "conversation-log": ["历史", "保留"], "privacy": ["隐去"], "log-client-ip": ["IP 地址"], "notifications": ["通知", "提醒"] } }
+{ "id": "window.settingsLogs", "title": "{{label:workspace.logsNotifications}}", "parent": "workspace.settings", "order": 5, "keywords": ["日志记录", "记录"], "sectionKeywords": { "audit-log": ["审计"], "log-max-entries": ["保留"], "conversation-log": ["历史", "保留"], "privacy": ["隐去"], "log-client-ip": ["IP 地址"], "notifications": ["通知", "提醒"], "debug-capture-all": ["调试", "集成日志", "Pro"] } }
 ---
 选择 Phoenix 记录什么、保留多久，以及 Home Assistant 何时通知你。此窗口也可以从{{label:workspace.logs}}工作区中的 **{{label:logs.logSettings}}** 打开。
 
@@ -78,6 +78,18 @@ Phoenix 把审批决定和结果以及管理员条目保存在一个大小相同
 ### {{label:settings.logClientIpLabel}} {#log-client-ip}
 
 关闭时，两种日志都会隐藏调用方的 IP 地址。默认开启。写入工具调用参数中的地址会留在审计负载中。{{label:agentchat.title}}、语音、Assist、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}}和{{label:settings.healthLabel}}仍会按名称显示。
+
+## {{label:settings.debugCaptureSection}} {#debug-capture}
+
+### {{label:settings.debugCaptureAllLabel}} {#debug-capture-all}
+
+保留每个集成的信息和调试日志记录，包括你自己开启的调试日志。仅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。默认关闭。
+
+只有当[{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read)设为{{label:caps.modeAllow}}时，智能体才能读取这些记录。Phoenix 会从每条记录中移除密码和其他机密。密钥只能看到它可以访问的集成的记录。
+
+调试日志仍可能透露其他客户端的请求和设备。只对你信任、可以看到这些内容的密钥允许它。
+
+Phoenix 总共保留最新的 1,000 条记录，其中包括每个密钥为它调高级别的集成保留的记录。繁忙的集成可能会更早把某个密钥的记录挤出。关闭此设置会删除仅由此设置保留的记录。
 
 ## {{label:settings.haNotifications}} {#notifications}
 

@@ -128,4 +128,8 @@
 
 页面隐藏 5 分钟后，Home Assistant 会关闭它的连接，正在进行的回复也会中断。如需长时间回复，请让页面保持可见，或在 Home Assistant 个人资料中关闭 **暂停后台连接**。Agent Chat 弹出时，它后面的主页面同样如此。
 
+在 [Phoenix MCP Pro](guide:topic.pro) 中，回复进行期间 Phoenix 会关闭该选项，回复结束后再重新打开。如果页面崩溃，Phoenix 会在大约 3 分钟后、你打开另一个 Home Assistant 页面时重新打开该选项。
+
+如果你发送消息时主页面已经隐藏，回复仍可能中断。
+
 相关：[哪些数据会离开你的家](guide:topic.security#leaves-home)

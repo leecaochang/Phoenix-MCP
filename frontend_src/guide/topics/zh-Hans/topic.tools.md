@@ -248,7 +248,7 @@ Assist 和{{label:settings.voiceCard}}会告诉 Phoenix 是哪个设备听到了
 
 只有调高某个集成日志级别的密钥才能读取它的调试记录，而且只能读取此后写下的记录。级别调回、Home Assistant 重启或你吊销该密钥时，捕获即停止。
 
-在 Phoenix 之外更改该集成的级别（即使改为相同级别）时，捕获也会停止。你自己开启的调试日志，智能体读取不到。
+在 Phoenix 之外更改该集成的级别（即使改为相同级别）时，捕获也会停止。除非 Phoenix MCP Pro [捕获所有集成](guide:window.settingsLogs#debug-capture-all)，否则你自己开启的调试日志，智能体读取不到。
 
 在日志和日志簿文本中，例如触发自动化的原因，密钥无法读取的实体 ID 显示为 `<redacted-entity>`。
 

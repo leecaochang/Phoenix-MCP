@@ -5,6 +5,8 @@
  * and checks each entry still resolves to a control.
  */
 
+import { DEBUG_CAPTURE_ALL_SETTING } from "../edition/active";
+
 export type SettingsWindowId = "settingsProviders" | "settingsChat" | "settingsHome" | "settingsSafety" | "settingsLogs" | "settingsHealth" | "settingsGeneral";
 export type HomeTab = "voice" | "aiTask" | "aiImage" | "aiDecisions" | "assist";
 
@@ -39,6 +41,11 @@ export interface SettingEntry {
   /** Present only in some states (a provider in use, say); the window is still revealed. */
   optional?: boolean;
 }
+
+// Only an edition that keeps every integration's debug records has this switch.
+const EDITION_LOG_SETTINGS: readonly SettingEntry[] = DEBUG_CAPTURE_ALL_SETTING
+  ? [{ id: "debugCaptureAll", labelKey: "settings.debugCaptureAllLabel", window: "settingsLogs", aria: ["settings.debugCaptureAllLabel"] }]
+  : [];
 
 const chat = { surface: "settings.agentcliCard" };
 const voice = { surface: "settings.voiceCard" };
@@ -105,6 +112,7 @@ export const SETTING_INDEX: readonly SettingEntry[] = [
   { id: "logRateLimited", labelKey: "settings.logRateLimitedLabel", window: "settingsLogs", aria: ["settings.logRateLimitedLabel"] },
   { id: "logFlush", labelKey: "settings.flushIntervalLabel", window: "settingsLogs", aria: ["settings.flushIntervalLabel"] },
   { id: "logMaxEntries", labelKey: "settings.maxLogEntriesLabel", window: "settingsLogs", aria: ["settings.maxLogEntriesLabel"] },
+  ...EDITION_LOG_SETTINGS,
   { id: "conversationLog", labelKey: "conversations.enable", window: "settingsLogs", aria: ["conversations.enable"] },
   { id: "conversationEntries", labelKey: "conversations.limit.entries", window: "settingsLogs", selector: '[data-setting="conversation_log_max_entries"]' },
   { id: "conversationDays", labelKey: "conversations.limit.days", window: "settingsLogs", selector: '[data-setting="conversation_log_max_days"]' },

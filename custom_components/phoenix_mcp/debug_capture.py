@@ -5,11 +5,12 @@ to DEBUG through set_integration_log_level would otherwise produce output no too
 can read. The handler is attached only to the loggers of integrations whose level
 set_integration_log_level raised to INFO or DEBUG, and is removed, with what it
 kept for that integration, when the level is lowered or a timed override ends.
-Records of any other integration are never captured.
+Outside the wide capture below, records of any other integration are never captured.
 
 A record is readable only by the access keys that had raised its integration when it
-was written: debug output can hold other clients' requests and devices outside a
-reader's tree, which the scrub and entity scope applied on read cannot remove. A key
+was written, and by the readers the wide capture below admits: debug output can hold
+other clients' requests and devices outside a reader's tree, which the scrub and entity
+scope applied on read cannot remove. A key
 revoked or archived stops owning its captures, and an integration nobody owns any
 more stops being captured.
 
@@ -19,6 +20,13 @@ later raise by someone else must never feed an old owner. Home Assistant's store
 is checked by identity on every record and every read, and the raised loggers' levels
 every DEBUG_CAPTURE_RECHECK_SECONDS, since the logger actions change levels without
 touching the stored setting.
+
+An edition with a capability for it (EditionSpec.debug_wide_read_cap) also offers a wide
+capture an administrator turns on in Settings: the handler then sits on the two namespace
+loggers too and keeps every integration's records, whatever set their level. Each such record
+carries WIDE_OWNER besides any raising keys, and only a key holding that capability at Allow
+reads it; the scrub and the reader's entity scope still apply. Turning it off drops what only
+the wide capture kept.
 """
 
 from __future__ import annotations
@@ -36,6 +44,14 @@ from homeassistant.helpers.event import async_track_time_interval
 from .const import DEBUG_CAPTURE_CAPACITY, DEBUG_CAPTURE_MAX_CHARS, DEBUG_CAPTURE_RECHECK_SECONDS, DOMAIN
 
 DEBUG_CAPTURE_RUNTIME_KEY = "phoenix_mcp_debug_capture"
+# The owner of every record the wide capture keeps. Access key ids are UUIDs or prefixed slugs, so none
+# can equal it, and no owner argument ever matches it.
+WIDE_OWNER = "<every integration>"
+_WIDE = frozenset({WIDE_OWNER})
+# Set on a LogRecord once a handler has judged it: propagation hands a record of a raised integration
+# to that integration's logger and to its namespace logger while the wide capture is on.
+_SEEN_ATTR = "phoenix_mcp_debug_seen"
+_HANDLER_TOKENS = itertools.count(1)
 _NAMESPACES = ("homeassistant.components", "custom_components")
 _EXCLUDED = tuple(f"{namespace}.{DOMAIN}" for namespace in _NAMESPACES)
 
@@ -65,6 +81,10 @@ def _setting_moved(domain: str, witness: SettingWitness | None) -> bool:
     return witness is not None and witness[0].get(domain) is not witness[1]
 
 
+def _readable(row: CapturedRecord, owner: str, wide: bool) -> bool:
+    return (owner != WIDE_OWNER and owner in row[6]) or (wide and WIDE_OWNER in row[6])
+
+
 class DebugCapture(logging.Handler):
     """Keep the newest INFO/DEBUG records of the integrations Phoenix raised, by raising key."""
 
@@ -77,11 +97,19 @@ class DebugCapture(logging.Handler):
         self._owners: dict[str, frozenset[str]] = {}
         self._applied: dict[str, _Applied] = {}
         self.unsubscribe_recheck: Callable[[], None] | None = None
+        self._wide = False
+        self.wide_since: datetime | None = None
+        self._token = next(_HANDLER_TOKENS)
 
     @property
     def domains(self) -> set[str]:
-        """The integrations being captured."""
+        """The integrations being captured for the keys that raised them."""
         return set(self._owners)
+
+    @property
+    def capturing_all(self) -> bool:
+        """Whether the wide capture is keeping every integration's records."""
+        return self._wide
 
     def captures_for(self, domain: str, owner: str) -> bool:
         """Whether `owner` is capturing this integration's records now."""
@@ -97,7 +125,7 @@ class DebugCapture(logging.Handler):
         `witness` is the setting Phoenix just applied; it and the loggers now at `level` or
         chattier are what a later outside change is detected against.
         """
-        if domain == DOMAIN:
+        if domain == DOMAIN or owner == WIDE_OWNER:
             return
         threshold = logging.getLevelName(level)
         raised = {logger.name: logger.getEffectiveLevel() for logger in _domain_loggers(domain)
@@ -110,14 +138,34 @@ class DebugCapture(logging.Handler):
                 logger.addHandler(self)
 
     def stop(self, domain: str) -> None:
-        """Stop capturing this integration and drop what was kept for it. Event loop only."""
+        """Stop capturing this integration for its raising keys; drop what only they could read. Event loop only."""
         if domain not in self._owners:
             return
         self._owners = {name: owners for name, owners in self._owners.items() if name != domain}
         self._applied = {name: applied for name, applied in self._applied.items() if name != domain}
         for logger in _domain_loggers(domain):
             logger.removeHandler(self)
-        self._keep(lambda row: integration_domain(row[3]) != domain)
+        # The wide capture's claim on the same records stays.
+        self._restrict(lambda row: row[6] & _WIDE if integration_domain(row[3]) == domain else row[6])
+
+    def start_wide(self) -> None:
+        """Keep every integration's records for WIDE_OWNER from now on. Event loop only."""
+        if self._wide:
+            return
+        self.wide_since = datetime.now(timezone.utc)
+        self._wide = True
+        for namespace in _NAMESPACES:
+            logging.getLogger(namespace).addHandler(self)
+
+    def stop_wide(self) -> None:
+        """End the wide capture and drop the records only it kept. Event loop only."""
+        if not self._wide:
+            return
+        self._wide = False
+        self.wide_since = None
+        for namespace in _NAMESPACES:
+            logging.getLogger(namespace).removeHandler(self)
+        self._restrict(lambda row: row[6] - _WIDE)
 
     def forget(self, owner: str) -> None:
         """End every capture `owner` holds and drop records only it could read. Event loop only."""
@@ -140,7 +188,8 @@ class DebugCapture(logging.Handler):
         return moved
 
     def stop_all(self) -> None:
-        """Detach from every integration and drop all records. Event loop only."""
+        """Detach from every integration and namespace and drop all records. Event loop only."""
+        self.stop_wide()
         for domain in list(self._owners):
             self.stop(domain)
         self.records.clear()
@@ -154,17 +203,36 @@ class DebugCapture(logging.Handler):
         finally:
             self.release()
 
+    def _restrict(self, owners_of: Callable[[CapturedRecord], frozenset[str]]) -> None:
+        """Give each record the owners `owners_of` leaves it and drop those left with none."""
+        self.acquire()
+        try:
+            kept = [(row[0], row[1], row[2], row[3], row[4], row[5], owners)
+                    for row in self.records if (owners := owners_of(row))]
+            self.records.clear()
+            self.records.extend(kept)
+        finally:
+            self.release()
+
     def emit(self, record: logging.LogRecord) -> None:
         # WARNING and above already reach the system log; keep only what it drops.
         # A record propagating from a child logger is checked against the set too,
         # so a domain stopped while a record is in flight is never kept.
-        domain = integration_domain(record.name) or ""
-        owners = self._owners.get(domain)
-        if record.levelno >= logging.WARNING or record.name.startswith(_EXCLUDED) or not owners:
+        domain = integration_domain(record.name)
+        if domain is None or record.levelno >= logging.WARNING or record.name.startswith(_EXCLUDED):
             return
+        # Judged once: the same record reaches this handler again on the namespace logger.
+        if getattr(record, _SEEN_ATTR, None) == self._token:
+            return
+        setattr(record, _SEEN_ATTR, self._token)
+        owners = self._owners.get(domain, frozenset())
         # A setting Phoenix did not apply is someone else's raise; the next check ends the capture.
         applied = self._applied.get(domain)
-        if applied is not None and _setting_moved(domain, applied[0]):
+        if owners and applied is not None and _setting_moved(domain, applied[0]):
+            owners = frozenset()
+        if self._wide:
+            owners = owners | _WIDE
+        if not owners:
             return
         try:
             message = record.getMessage()
@@ -182,17 +250,20 @@ class DebugCapture(logging.Handler):
         finally:
             self.release()
 
-    def retained_for(self, owner: str) -> int:
-        """How many kept records `owner` may read."""
-        return sum(owner in row[6] for row in self._snapshot())
+    def retained_for(self, owner: str, wide: bool = False, visible: set[str] | None = None) -> int:
+        """How many kept records `owner` may read; `wide` adds the wide capture's of `visible` integrations."""
+        return sum(_readable(row, owner, False) or (_readable(row, owner, wide)
+                                                    and (visible is None or integration_domain(row[3]) in visible))
+                   for row in self._snapshot())
 
-    def newest(self, domains: set[str], before: int | None, owner: str) -> list[CapturedRecord]:
+    def newest(self, domains: set[str], before: int | None, owner: str, wide: bool = False) -> list[CapturedRecord]:
         """Records of visible domains that `owner` captured, newest first, older than `before`.
 
-        Callers scrub before searching, so a search can never test raw text.
+        `wide` adds the wide capture's records, for a reader its edition lets read them. Callers
+        scrub before searching, so a search can never test raw text.
         """
         return [row for row in reversed(self._snapshot())
-                if (before is None or row[0] < before) and owner in row[6]
+                if (before is None or row[0] < before) and _readable(row, owner, wide)
                 and integration_domain(row[3]) in domains]
 
 
@@ -234,6 +305,16 @@ def async_update_debug_capture(
     else:
         handler.stop(domain)
     _sync_recheck(hass, handler)
+
+
+def async_set_debug_capture_all(hass: HomeAssistant, on: bool) -> None:
+    """Start or end the wide capture; the caller decides whether its edition offers it. Event loop only."""
+    handler = hass.data.get(DEBUG_CAPTURE_RUNTIME_KEY)
+    if isinstance(handler, DebugCapture):
+        if on:
+            handler.start_wide()
+        else:
+            handler.stop_wide()
 
 
 def async_reconcile_debug_capture(hass: HomeAssistant) -> None:

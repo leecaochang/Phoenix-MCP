@@ -22,7 +22,8 @@ from ..approvals import (
 )
 from ..assist_api import assist_api_supported, async_register_assist_api
 from ..catalog_text import LocalizedReason, panel_catalog
-from ..edition import EDITION_NAME
+from ..debug_capture import async_set_debug_capture_all
+from ..edition import EDITION, EDITION_NAME
 from ..edition_types import EDITION_PRO
 from ..const import (
     AUDIT_FLUSH_INTERVALS, AUDIT_LOG_MAXLENS, CONVERSATION_LOG_LIMITS, CONVERSATION_STYLES,
@@ -166,7 +167,10 @@ _BOOL_SETTINGS = frozenset({
     "ai_image_enabled",
     "agentcli_routing_shadow_enabled", "conversation_log_enabled",
     "provider_catalog_refresh_enabled", "health_enabled",
-})
+}) | (
+    # Only an edition that offers the wide debug capture has its switch; any other refuses it as unknown.
+    frozenset({"debug_capture_all"}) if EDITION.debug_wide_read_cap is not None else frozenset()
+)
 
 _CONVERSATION_STYLE_SETTINGS = frozenset({
     "agentcli_conversation_style", "voice_agent_conversation_style",
@@ -537,6 +541,10 @@ async def _apply_settings_side_effects(
         # Add/remove the global Agent Chat window module. Takes effect on the
         # next full HA page load (already-open tabs are unaffected).
         await async_sync_agentchat_inject(hass)
+
+    if "debug_capture_all" in patchable:
+        # Off drops the records only the wide capture kept.
+        async_set_debug_capture_all(hass, EDITION.debug_wide_read_cap is not None and updated.debug_capture_all)
 
     if "health_enabled" in patchable and not data.store.get_settings().health_enabled and data.health is not None:
         # Off stops a running scan and ends every grant; the report and settings stay. Ending a

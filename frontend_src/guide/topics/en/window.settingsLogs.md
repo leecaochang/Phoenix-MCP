@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsLogs", "title": "{{label:workspace.logsNotifications}}", "parent": "workspace.settings", "order": 5, "keywords": ["logging", "record"], "sectionKeywords": { "audit-log": ["audit"], "log-max-entries": ["retention"], "conversation-log": ["history", "retention"], "privacy": ["redact"], "log-client-ip": ["IP address"], "notifications": ["notification", "alert"] }, "covers": ["frontend_src/components/LoggingSettings.tsx", "frontend_src/components/ConversationSettings.tsx", "frontend_src/components/NotificationSettings.tsx"] }
+{ "id": "window.settingsLogs", "title": "{{label:workspace.logsNotifications}}", "parent": "workspace.settings", "order": 5, "keywords": ["logging", "record"], "sectionKeywords": { "audit-log": ["audit"], "log-max-entries": ["retention"], "conversation-log": ["history", "retention"], "privacy": ["redact"], "log-client-ip": ["IP address"], "notifications": ["notification", "alert"], "debug-capture-all": ["debug", "integration logs", "Pro"] }, "covers": ["frontend_src/components/LoggingSettings.tsx", "frontend_src/components/ConversationSettings.tsx", "frontend_src/components/NotificationSettings.tsx"] }
 ---
 Choose what Phoenix records, how long it keeps it, and when Home Assistant notifies you. This window also opens from **{{label:logs.logSettings}}** in the {{label:workspace.logs}} workspace.
 
@@ -78,6 +78,18 @@ The audit log's payload then keeps only the names of a tool call's arguments, no
 ### {{label:settings.logClientIpLabel}} {#log-client-ip}
 
 When it's off, both logs hide the caller's IP address. On by default. An address written into a tool call's arguments stays in the audit payload. {{label:agentchat.title}}, voice, Assist, {{label:settings.aiTaskCard}}, {{label:personas.home_companion.label}}, and the {{label:settings.healthLabel}} still show by name.
+
+## {{label:settings.debugCaptureSection}} {#debug-capture}
+
+### {{label:settings.debugCaptureAllLabel}} {#debug-capture-all}
+
+Keeps the info and debug log records of every integration, including debug logging you turn on yourself. Available only in [Phoenix MCP Pro](guide:topic.pro). Off by default.
+
+Agents can read these records only when [{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read) is set to {{label:caps.modeAllow}}. Phoenix removes passwords and other secrets from each record. A key sees records only for the integrations it can access.
+
+Debug logs can still reveal other clients' requests and devices. Allow it only for keys you trust to see that.
+
+Phoenix keeps the newest 1,000 records in all, including the ones each key keeps for the integrations it raised. A busy integration can push a key's records out sooner. Turning it off deletes the records that only this setting kept.
 
 ## {{label:settings.haNotifications}} {#notifications}
 

@@ -19,6 +19,7 @@ import { clearReasonDraft, getReasonDraft } from "../utils/approval_reason_draft
 import { localizedApprovalReason } from "../utils/approval_reason";
 import { chatNoticeText, failureDetailText } from "../utils/chat_notice";
 import { approvalListTitle, localizedExecutorError } from "../utils/approval_text";
+import { PAGE_SUSPEND } from "../edition/active";
 import { subscribeApprovalEvents } from "../utils/approval_events";
 import {
   AGENTCHAT_REVIEW_CLOSED_EVENT,
@@ -1638,6 +1639,9 @@ export function AgentCliWindow({
       window.removeEventListener("beforeunload", warnBeforeUnload);
     };
   }, [sending]);
+
+  // In an edition that holds it, Home Assistant's close-hidden-pages option waits while a reply runs.
+  useEffect(() => (sending && PAGE_SUSPEND ? PAGE_SUSPEND.keepAwake() : undefined), [sending]);
 
   useEffect(() => (sending ? announceRunningTurn(persistenceOwner) : undefined), [sending, persistenceOwner]);
   useEffect(() => watchOtherTabTurn(setOtherTabTurn), [persistenceOwner]);

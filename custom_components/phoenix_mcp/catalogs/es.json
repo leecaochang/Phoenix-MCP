@@ -166,6 +166,10 @@
       "cap_core_config": {
         "label": "Cambiar la configuración principal",
         "description": "Cambia la ubicación de la casa, la zona horaria, el país, la moneda, el idioma y el sistema de unidades. Cada cambio necesita aprobación."
+      },
+      "cap_debug_read": {
+        "label": "Lectura de todos los registros de depuración",
+        "description": "Lee los registros de información y depuración que Phoenix conserva de todas las integraciones cuando esa captura está activada en Configuración. Confirmar funciona igual que Denegar."
       }
     },
     "inject": {
@@ -2079,6 +2083,9 @@
       "logRateLimitedLabel": "Registrar solicitudes con límite de velocidad",
       "maxLogEntriesHelp": "Limita cuántas entradas del registro de auditoría se conservan. Reducir el límite elimina las entradas más antiguas.",
       "maxLogEntriesLabel": "Máximo de entradas del registro",
+      "debugCaptureSection": "Registros de depuración de integraciones",
+      "debugCaptureAllLabel": "Capturar registros de depuración de todas las integraciones",
+      "debugCaptureAllHelp": "Conserva las entradas de registro de información y depuración de todas las integraciones para las claves de acceso con Lectura de todos los registros de depuración. Desactivado por defecto.",
       "mesaEnforcedWarning": "Las entidades sin perfil siguen la línea base integrada. Añade perfiles antes de confiar en Aplicado.",
       "mesaModeAdvisory": "Consultivo",
       "mesaModeAria": "Modo de aplicación de MESA",

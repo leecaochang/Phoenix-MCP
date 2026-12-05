@@ -112,6 +112,7 @@ def _settings(kill_switch: bool = False):
         audit_flush_interval=0,
         voice_agent_enabled=False,
         ai_task_decisions_enabled=False,
+        debug_capture_all=False,
     )
 
 

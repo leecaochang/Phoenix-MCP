@@ -1490,6 +1490,10 @@
       "cap_core_config": {
         "label": "Ändra kärnkonfiguration",
         "description": "Ändra hemmets plats, tidszon, land, valuta, språk och enhetssystem. Varje ändring kräver godkännande."
+      },
+      "cap_debug_read": {
+        "label": "Läsning av alla felsökningsloggar",
+        "description": "Läs de info- och felsökningsloggar som Phoenix behåller från alla integrationer när insamlingen är på i Inställningar. Bekräfta fungerar som Neka."
       }
     },
     "changes": {
@@ -2732,6 +2736,9 @@
       "logRateLimitedLabel": "Logga hastighetsbegränsade begäranden",
       "maxLogEntriesHelp": "Begränsar hur många poster revisionsloggen behåller. Ett lägre värde raderar de äldsta posterna.",
       "maxLogEntriesLabel": "Maximalt antal loggposter",
+      "debugCaptureSection": "Felsökningsloggar för integrationer",
+      "debugCaptureAllLabel": "Samla in felsökningsloggar från alla integrationer",
+      "debugCaptureAllHelp": "Behåll info- och felsökningsloggposter från alla integrationer för åtkomstnycklar med Läsning av alla felsökningsloggar. Av som standard.",
       "mesaEnforcedWarning": "Entiteter utan profil följer den inbyggda baslinjen. Lägg till profiler innan du förlitar dig på Påtvingat.",
       "mesaModeAdvisory": "Rådgivande",
       "mesaModeAria": "MESA-verkställighetsläge",

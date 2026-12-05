@@ -3,6 +3,7 @@
  * keys, settings, approvals state, deep links and Agent Chat routing.
  */
 
+import { PAGE_SUSPEND } from "../edition/active";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { AccessKeyRecord, AgentCliInstance, GlobalSettings } from "../types";
 import { focusAgentCliPopup } from "../components/AgentCliWindow";
@@ -377,6 +378,7 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
     if (!agentCliInstancesLoaded) void loadAgentCliInstances();
   };
   useEffect(() => onConnectionChange((up) => { if (up) readMissingRef.current(); }), []);
+  useEffect(() => PAGE_SUSPEND?.releaseAbandoned(), []);
 
   // Load configured agentCLI providers, open the floating chat window when a
   // "connect" surface requests it, and refresh the provider list whenever it

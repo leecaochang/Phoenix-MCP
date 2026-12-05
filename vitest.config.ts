@@ -13,7 +13,8 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./frontend_src/__tests__/setup.ts"],
-    include: ["frontend_src/__tests__/**/*.test.{ts,tsx}"],
+    // An edition's own panel tests sit beside its code (frontend_src/pro in the Pro build).
+    include: ["frontend_src/__tests__/**/*.test.{ts,tsx}", "frontend_src/pro/**/*.test.{ts,tsx}"],
     // Report only: no threshold, so `--coverage` never fails a run.
     coverage: {
       provider: "v8",

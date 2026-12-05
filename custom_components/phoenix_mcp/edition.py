@@ -51,8 +51,12 @@ def _validated(spec: EditionSpec) -> EditionSpec:
         raise ValueError("edition Health repair actions must be unique snake_case names")
     if actions and not spec.health_repair_text:
         raise ValueError("edition Health repair actions need their sentence for the tool description")
+    if any(not set(caps) <= seen for caps in spec.tool_call_caps.values()):
+        raise ValueError("an edition's tool reference entries may name only its own capabilities")
     if not set(spec.health_caps) <= seen or any(mode != CAP_CONFIRM for mode in spec.health_caps.values()):
         raise ValueError("a Health grant may hold only the edition's own capabilities, at Confirm")
+    if spec.debug_wide_read_cap is not None and spec.debug_wide_read_cap not in seen:
+        raise ValueError("the capability that reads every integration's debug records must be the edition's own")
     return spec
 
 

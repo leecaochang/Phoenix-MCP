@@ -128,4 +128,8 @@
 
 頁面隱藏 5 分鐘後，Home Assistant 會關閉它的連線，進行中的回覆也會中斷。如需長時間回覆，請讓頁面保持可見，或在 Home Assistant 個人資料中關閉 **暫停後台連線**。Agent Chat 彈出時，它後面的主頁面同樣如此。
 
+在 [Phoenix MCP Pro](guide:topic.pro) 中，回覆進行期間 Phoenix 會關閉該選項，回覆結束後再重新開啟。如果頁面當機，Phoenix 會在大約 3 分鐘後、你開啟另一個 Home Assistant 頁面時重新開啟該選項。
+
+如果你傳送訊息時主頁面已經隱藏，回覆仍可能中斷。
+
 相關：[哪些資料會離開你的家](guide:topic.security#leaves-home)

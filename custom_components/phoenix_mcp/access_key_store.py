@@ -37,7 +37,7 @@ from .const import (
     ACCESS_KEY_HEX_LENGTH, ACCESS_KEY_PREFIX,
 )
 from .edition import (
-    ALL_CAPABILITY_NAMES, ALL_CONFIRM_AVAILABLE_CAPS, ALL_CONFIRM_ONLY_CAPS, EDITION_CAPABILITY_NAMES,
+    ALL_CAPABILITY_NAMES, ALL_CONFIRM_AVAILABLE_CAPS, ALL_CONFIRM_ONLY_CAPS, EDITION, EDITION_CAPABILITY_NAMES,
 )
 from .health.scope import EMPTY_SCOPE, HealthScope
 from .personas import detect_persona
@@ -808,9 +808,13 @@ class GlobalSettings:
     ai_image_access_key_id: str | None = None
     ai_image_provider_id: str | None = None
     ai_image_model: str | None = None
+    # Keep every integration's INFO and DEBUG records for keys allowed to read them (debug_capture.py).
+    # Off by default; exists only in an edition that names the capability that reads them, so in any
+    # other it is never stored, returned or applied.
+    debug_capture_all: bool = False
 
     def to_dict(self) -> dict:
-        return {
+        body = {
             "kill_switch": self.kill_switch,
             "disable_all_logging": self.disable_all_logging,
             "log_allowed": self.log_allowed,
@@ -873,6 +877,9 @@ class GlobalSettings:
             "ai_image_provider_id": self.ai_image_provider_id,
             "ai_image_model": self.ai_image_model,
         }
+        if EDITION.debug_wide_read_cap is not None:
+            body["debug_capture_all"] = self.debug_capture_all
+        return body
 
     @classmethod
     def from_dict(cls, data: dict) -> GlobalSettings:
@@ -977,6 +984,7 @@ class GlobalSettings:
             ai_image_access_key_id=_coerce_opt_str(data.get("ai_image_access_key_id")),
             ai_image_provider_id=_coerce_opt_str(data.get("ai_image_provider_id")),
             ai_image_model=_coerce_opt_str(data.get("ai_image_model")),
+            debug_capture_all=EDITION.debug_wide_read_cap is not None and data.get("debug_capture_all") is True,
         )
 
 

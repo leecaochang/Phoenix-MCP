@@ -1,5 +1,5 @@
 ---
-{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["工具", "权限", "审批", "拒绝访问", "允许", "确认"], "sectionKeywords": { "esphome-write": ["ESPHome", "密钥", "Pro"], "core-config": ["时区", "家的位置", "单位", "国家", "Pro"], "yaml-write": ["YAML", "Pro"], "file-write": ["www", "Pro"], "modes": ["审批", "队列"], "physical-control": ["锁", "警报", "卷帘", "阀门", "车库门"], "restart": ["重启"], "backup": ["快照"], "camera-read": ["图像", "快照"], "filesystem": ["www", "themes", "文件"], "lovelace-write": ["Lovelace", "仪表盘"], "statistics-write": ["统计数据", "电表", "能源尖峰"], "dashboard-resources": ["自定义卡片", "JavaScript"], "yaml-edit": ["configuration.yaml", "重新加载"], "esphome-flash": ["固件", "OTA"], "registry-write": ["重命名实体", "实体 ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["调试日志"] } }
+{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["工具", "权限", "审批", "拒绝访问", "允许", "确认"], "sectionKeywords": { "esphome-write": ["ESPHome", "密钥", "Pro"], "core-config": ["时区", "家的位置", "单位", "国家", "Pro"], "debug-read": ["调试日志", "集成日志", "Pro"], "yaml-write": ["YAML", "Pro"], "file-write": ["www", "Pro"], "modes": ["审批", "队列"], "physical-control": ["锁", "警报", "卷帘", "阀门", "车库门"], "restart": ["重启"], "backup": ["快照"], "camera-read": ["图像", "快照"], "filesystem": ["www", "themes", "文件"], "lovelace-write": ["Lovelace", "仪表盘"], "statistics-write": ["统计数据", "电表", "能源尖峰"], "dashboard-resources": ["自定义卡片", "JavaScript"], "yaml-edit": ["configuration.yaml", "重新加载"], "esphome-flash": ["固件", "OTA"], "registry-write": ["重命名实体", "实体 ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["调试日志"] } }
 ---
 能力决定密钥可以使用哪些工具。每项能力可设为{{label:caps.modeDeny}}、{{label:caps.modeAllow}}或{{label:caps.modeConfirm}}。新密钥的每项能力都从{{label:caps.modeDeny}}开始。
 
@@ -280,6 +280,14 @@ Phoenix 会先试运行仪表盘更改中的新模板。如果某个模板崩溃
 “审核”会向您显示旧值和新值。智能体永远看不到已存储的位置，但仍然可以设置新的位置。
 
 {{tools:cap_core_config}}
+
+### {{label:caps.cap_debug_read.label}} {#debug-read}
+
+让智能体读取[{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all)开启期间收集的记录。它仅在 [Phoenix MCP Pro](guide:topic.pro) 中提供，智能体还需要{{label:caps.cap_log_read.label}}和{{label:caps.cap_diagnostics.label}}。
+
+日志读取无法等待你的审批，因此{{label:caps.modeConfirm}}的效果与{{label:caps.modeDeny}}相同。没有任何角色允许它，直通模式也不允许。
+
+{{tools:cap_debug_read}}
 
 ## {{label:caps.tierIrreversible}} {#high-risk}
 

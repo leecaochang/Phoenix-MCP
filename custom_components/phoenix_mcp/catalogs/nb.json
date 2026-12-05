@@ -1490,6 +1490,10 @@
       "cap_core_config": {
         "label": "Endre kjernekonfigurasjon",
         "description": "Endre hjemmets plassering, tidssone, land, valuta, språk og enhetssystem. Hver endring krever godkjenning."
+      },
+      "cap_debug_read": {
+        "label": "Lesing av alle feilsøkingslogger",
+        "description": "Les info- og feilsøkingsloggene Phoenix beholder fra alle integrasjoner når denne innsamlingen er slått på i Innstillinger. Bekreft fungerer som Nekt."
       }
     },
     "changes": {
@@ -2732,6 +2736,9 @@
       "logRateLimitedLabel": "Logg hastighetsbegrensede forespørsler",
       "maxLogEntriesHelp": "Begrenser hvor mange oppføringer i revisjonsloggen som beholdes. Senker du grensen, slettes de eldste oppføringene.",
       "maxLogEntriesLabel": "Maksimalt antall loggoppføringer",
+      "debugCaptureSection": "Feilsøkingslogger for integrasjoner",
+      "debugCaptureAllLabel": "Samle inn feilsøkingslogger fra alle integrasjoner",
+      "debugCaptureAllHelp": "Behold info- og feilsøkingsloggoppføringer fra alle integrasjoner for tilgangsnøkler med Lesing av alle feilsøkingslogger. Av som standard.",
       "mesaEnforcedWarning": "Entiteter uten profil følger den innebygde sikkerhetsbasislinjen. Legg til profiler før du stoler på Håndhevet.",
       "mesaModeAdvisory": "Rådgivende",
       "mesaModeAria": "MESA-håndhevelsesmodus",

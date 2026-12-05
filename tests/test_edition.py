@@ -64,6 +64,21 @@ def test_the_panel_names_the_same_edition_and_capabilities():
     }
 
 
+def test_the_panel_offers_the_wide_debug_capture_exactly_when_the_edition_does():
+    source = PANEL_EDITION.read_text(encoding="utf-8")
+    flag = re.search(r"export const DEBUG_CAPTURE_ALL_SETTING: boolean = (true|false);", source)
+    assert flag is not None and (flag[1] == "true") == (edition.EDITION.debug_wide_read_cap is not None)
+
+
+@pytest.mark.parametrize("cap", ["cap_log_read", "cap_other"])
+def test_the_wide_debug_reader_must_be_the_editions_own_capability(cap):
+    spec = EditionSpec(name=EDITION_PRO, capabilities=(EditionCapability("cap_x", "system"),), debug_wide_read_cap=cap)
+    with pytest.raises(ValueError):
+        edition._validated(spec)
+    own = EditionSpec(name=EDITION_PRO, capabilities=(EditionCapability("cap_x", "system"),), debug_wide_read_cap="cap_x")
+    assert edition._validated(own) is own
+
+
 @pytest.mark.skipif(edition.EDITION_NAME != EDITION_MARKETPLACE, reason="Marketplace edition only")
 def test_the_marketplace_edition_adds_nothing_and_ships_no_pro_package():
     assert edition.EDITION == EditionSpec()

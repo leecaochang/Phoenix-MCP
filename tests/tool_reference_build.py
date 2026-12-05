@@ -57,11 +57,14 @@ def build() -> dict:
     from custom_components.phoenix_mcp.tool_defs import (
         _ENTITY_TOOL_DEFS, _NATIVE_TOOL_DEFS, _NATIVE_TOOL_NAMES, _NATIVE_TOOL_PUBLIC_TO_INTERNAL, _SYSTEM_TOOL_DEFS,
     )
-    from custom_components.phoenix_mcp.tool_reference_data import TOOL_CALL_CAPS
+    from custom_components.phoenix_mcp.tool_reference_data import TOOL_CALL_CAPS as CORE_CALL_CAPS
     from custom_components.phoenix_mcp.tool_reference_data import TOOL_EXAMPLES as CORE_EXAMPLES
 
     # The active edition supplies its own tools' examples; each edition's reference lists its tools.
     TOOL_EXAMPLES = {**CORE_EXAMPLES, **{name: dict(example) for name, example in EDITION.tool_examples.items()}}
+    # The edition adds its own capabilities after the core's for the tools it names.
+    TOOL_CALL_CAPS = {name: (*CORE_CALL_CAPS.get(name, ()), *EDITION.tool_call_caps.get(name, ()))
+                      for name in {*CORE_CALL_CAPS, *EDITION.tool_call_caps}}
 
     short_names = {public: short for short, public in _NATIVE_TOOL_NAMES.items()}
     executors = set(_EXECUTOR_REGISTRY)

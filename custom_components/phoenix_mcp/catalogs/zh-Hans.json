@@ -224,6 +224,10 @@
       "cap_core_config": {
         "label": "更改核心配置",
         "description": "更改家的位置、时区、国家、货币、语言和单位制。每次更改都需要审批。"
+      },
+      "cap_debug_read": {
+        "label": "读取所有调试日志",
+        "description": "在“设置”中开启该捕获后，读取 Phoenix 从所有集成保留的信息和调试日志。“确认”的效果与“拒绝访问”相同。"
       }
     },
     "personas": {
@@ -1821,6 +1825,9 @@
       "logRateLimitedLabel": "记录被限速的请求",
       "maxLogEntriesHelp": "限制审计日志保留的条目数。调低限制会删除最早的条目。",
       "maxLogEntriesLabel": "日志条目上限",
+      "debugCaptureSection": "集成调试日志",
+      "debugCaptureAllLabel": "捕获所有集成的调试日志",
+      "debugCaptureAllHelp": "为拥有“读取所有调试日志”的访问密钥保留所有集成的信息和调试日志记录。默认关闭。",
       "mesaEnforcedWarning": "没有策略的实体遵循内置基线。在依赖“强制”之前，请先添加策略。",
       "mesaModeAria": "MESA 执行模式",
       "mesaModeHelp": "“关闭”会忽略 MESA，“建议”（默认）大多只发出警告。“强制”会按照策略阻止操作或要求审批。",

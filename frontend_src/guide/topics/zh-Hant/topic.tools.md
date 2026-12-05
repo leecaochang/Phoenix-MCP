@@ -248,7 +248,7 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 只有調高某個整合日誌級別的金鑰才能讀取它的偵錯記錄，而且只能讀取此後寫下的記錄。級別調回、Home Assistant 重新啟動或你撤銷該金鑰時，擷取即停止。
 
-在 Phoenix 之外變更該整合的級別（即使改為相同級別）時，擷取也會停止。你自己開啟的偵錯日誌，代理讀取不到。
+在 Phoenix 之外變更該整合的級別（即使改為相同級別）時，擷取也會停止。除非 Phoenix MCP Pro [擷取所有整合](guide:window.settingsLogs#debug-capture-all)，否則你自己開啟的偵錯日誌，代理讀取不到。
 
 在日誌和日誌簿文字中，例如觸發自動化的原因，金鑰無法讀取的實體 ID 顯示為 `<redacted-entity>`。
 

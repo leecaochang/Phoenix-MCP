@@ -601,6 +601,10 @@
       "cap_core_config": {
         "label": "Kernconfiguratie wijzigen",
         "description": "De thuislocatie, tijdzone, land, valuta, taal en het eenhedenstelsel wijzigen. Elke wijziging heeft goedkeuring nodig."
+      },
+      "cap_debug_read": {
+        "label": "Alle debuglogboeken lezen",
+        "description": "De info- en debuglogboeken lezen die Phoenix van alle integraties bewaart wanneer die vastlegging aan staat in Instellingen. Bevestigen werkt hetzelfde als Weigeren."
       }
     },
     "perms": {
@@ -2272,6 +2276,9 @@
       "logRateLimitedLabel": "Door snelheidslimiet geblokkeerde verzoeken loggen",
       "maxLogEntriesHelp": "Beperkt hoeveel items in het auditlogboek worden bewaard. Bij een lagere limiet worden de oudste items verwijderd.",
       "maxLogEntriesLabel": "Maximaal aantal logitems",
+      "debugCaptureSection": "Debuglogboeken van integraties",
+      "debugCaptureAllLabel": "Debuglogboeken van alle integraties vastleggen",
+      "debugCaptureAllHelp": "Bewaar info- en debuglogboekitems van alle integraties voor toegangssleutels met Alle debuglogboeken lezen. Standaard uit.",
       "mesaEnforcedWarning": "Entiteiten zonder profiel volgen de ingebouwde basislijn. Voeg profielen toe voordat je op Afgedwongen vertrouwt.",
       "mesaModeAdvisory": "Adviserend",
       "mesaModeAria": "MESA-handhavingsmodus",

@@ -15,6 +15,7 @@
  *    sees no `window.__phxAgentChat` and falls back to its own panel-only window.
  */
 
+import { PAGE_SUSPEND } from "../edition/active";
 import { JS_BUILD } from "../version";
 import { registerAgentChatShortcut } from "../utils/agentchat_shortcut";
 import { onDashboardPage } from "../utils/dashboard_page";
@@ -158,6 +159,7 @@ function start(): void {
     return;
   }
   setAgentCliOwner(typeof hass.user.id === "string" ? hass.user.id : null);
+  PAGE_SUSPEND?.releaseAbandoned();
   if (!hass.user.is_admin) {
     // What an admin's chat left in this browser is not for this user to read.
     purgeAgentCliStorage();

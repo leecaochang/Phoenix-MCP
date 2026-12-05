@@ -128,4 +128,8 @@ While {{label:settings.agentcliGlobalLabel}} or {{label:settings.injectLabel}} i
 
 Home Assistant closes the connection of a page left hidden for 5 minutes. This cuts off a running reply. For long replies, keep the page in view, or turn off **Suspend background connections** in your Home Assistant profile. When Agent Chat is popped out, the main page behind it counts too.
 
+In [Phoenix MCP Pro](guide:topic.pro), Phoenix turns that option off while a reply runs and back on when the reply ends. If the page crashes, Phoenix turns the option back on about 3 minutes later, once you open another Home Assistant page.
+
+A reply can still be cut off if the main page was already hidden when you sent the message.
+
 Related: [What leaves your home](guide:topic.security#leaves-home)

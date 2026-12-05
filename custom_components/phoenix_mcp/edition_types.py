@@ -18,7 +18,9 @@ EDITION_NAMES = frozenset({EDITION_MARKETPLACE, EDITION_PRO})
 # Names that exist only in Phoenix MCP Pro. Its text lives in the core for both builds (the Guide,
 # the catalogs), so the Marketplace build must know which names it is allowed to lack.
 # frontend_src/edition/pro_names.ts mirrors these.
-PRO_CAPABILITIES: tuple[str, ...] = ("cap_file_write", "cap_yaml_write", "cap_esphome_write", "cap_core_config")
+PRO_CAPABILITIES: tuple[str, ...] = (
+    "cap_file_write", "cap_yaml_write", "cap_esphome_write", "cap_core_config", "cap_debug_read",
+)
 PRO_TOOLS: frozenset[str] = frozenset({
     "write_file", "set_yaml_config", "patch_yaml_config",
     "set_esphome_yaml", "delete_esphome_yaml", "rename_esphome_device", "set_esphome_secret",
@@ -149,3 +151,10 @@ class EditionSpec:
     # hand-written automation file needs cap_yaml_write, say). The grant's tool allowlist and
     # finding bindings still decide what it may call; every other edition capability stays Deny.
     health_caps: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+    # For the Guide's tool reference (tool_reference_data.TOOL_CALL_CAPS): the edition's own
+    # capabilities a tool checks for some calls, such as one that widens what a read returns.
+    tool_call_caps: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: MappingProxyType({}))
+    # The edition's own capability whose Allow reads the INFO and DEBUG records Phoenix keeps from every
+    # integration while an administrator has turned that capture on (Settings, debug_capture_all). None
+    # means the capture never covers more than the integrations a key raised, and the setting does not exist.
+    debug_wide_read_cap: str | None = None

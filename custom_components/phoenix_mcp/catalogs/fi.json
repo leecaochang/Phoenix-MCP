@@ -1490,6 +1490,10 @@
       "cap_core_config": {
         "label": "Muuta ydinkokoonpanoa",
         "description": "Muuta kodin sijaintia, aikavyöhykettä, maata, valuuttaa, kieltä ja yksikköjärjestelmää. Jokainen muutos vaatii hyväksynnän."
+      },
+      "cap_debug_read": {
+        "label": "Kaikkien vianmäärityslokien luku",
+        "description": "Lue info- ja debug-tason lokeja, joita Phoenix säilyttää kaikista integraatioista, kun tallennus on päällä Asetuksissa. Vahvista toimii samoin kuin Kiellä."
       }
     },
     "changes": {
@@ -2732,6 +2736,9 @@
       "logRateLimitedLabel": "Kirjaa pyyntörajan ylittäneet pyynnöt",
       "maxLogEntriesHelp": "Rajoittaa, kuinka monta tarkastuslokin merkintää säilytetään. Rajan pienentäminen poistaa vanhimmat merkinnät.",
       "maxLogEntriesLabel": "Lokimerkintöjen enimmäismäärä",
+      "debugCaptureSection": "Integraatioiden vianmäärityslokit",
+      "debugCaptureAllLabel": "Tallenna vianmäärityslokit kaikista integraatioista",
+      "debugCaptureAllHelp": "Säilytä kaikkien integraatioiden info- ja debug-tason lokimerkinnät käyttöavaimille, joilla on Kaikkien vianmäärityslokien luku. Oletuksena pois päältä.",
       "mesaEnforcedWarning": "Entiteetit, joilla ei ole profiilia, noudattavat sisäänrakennettua turvatasoa. Lisää profiileja ennen kuin luotat Pakotettu-tilaan.",
       "mesaModeAdvisory": "Neuvova",
       "mesaModeAria": "MESA:n valvontatila",

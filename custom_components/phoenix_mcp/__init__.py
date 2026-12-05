@@ -513,11 +513,14 @@ async def _async_build_runtime(hass: HomeAssistant) -> tuple[PhoenixData, Durabl
 
 
 async def _async_attach_diagnostics(hass: HomeAssistant, data: PhoenixData) -> None:
-    """Take over logger overrides and start the debug capture."""
+    """Take over logger overrides and start the debug capture, every integration's when Settings says so."""
     from .logger_control import async_get_logger_override_manager
     data.logger_control = await async_get_logger_override_manager(hass)
-    from .debug_capture import async_attach_debug_capture
+    from .debug_capture import async_attach_debug_capture, async_set_debug_capture_all
+    from .edition import EDITION
     async_attach_debug_capture(hass)
+    async_set_debug_capture_all(
+        hass, EDITION.debug_wide_read_cap is not None and data.store.get_settings().debug_capture_all)
 
 
 async def _async_start_mesa(

@@ -372,6 +372,10 @@
       "cap_core_config": {
         "label": "Modifier la configuration principale",
         "description": "Modifier l’emplacement du domicile, le fuseau horaire, le pays, la devise, la langue et le système d’unités. Chaque modification nécessite une approbation."
+      },
+      "cap_debug_read": {
+        "label": "Lecture de tous les journaux de débogage",
+        "description": "Lire les journaux info et débogage que Phoenix conserve pour toutes les intégrations lorsque cette capture est activée dans Paramètres. Confirmer fonctionne comme Refuser."
       }
     },
     "personas": {
@@ -1491,6 +1495,9 @@
       "logRateLimitedLabel": "Journaliser les requêtes limitées en débit",
       "maxLogEntriesHelp": "Limite le nombre d’entrées conservées dans le journal d’audit. Réduire la limite supprime les plus anciennes.",
       "maxLogEntriesLabel": "Nombre maximal d'entrées de journal",
+      "debugCaptureSection": "Journaux de débogage des intégrations",
+      "debugCaptureAllLabel": "Capturer les journaux de débogage de toutes les intégrations",
+      "debugCaptureAllHelp": "Conservez les entrées de journal info et débogage de toutes les intégrations pour les clés d’accès dotées de Lecture de tous les journaux de débogage. Désactivé par défaut.",
       "mesaEnforcedWarning": "Les entités sans profil suivent la ligne de base intégrée. Ajoutez des profils avant de compter sur Appliqué.",
       "mesaModeAdvisory": "Consultatif",
       "mesaModeAria": "Mode d'application de MESA",

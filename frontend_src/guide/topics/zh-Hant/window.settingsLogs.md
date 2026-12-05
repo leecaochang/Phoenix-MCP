@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsLogs", "title": "{{label:workspace.logsNotifications}}", "parent": "workspace.settings", "order": 5, "keywords": ["日誌記錄", "記錄"], "sectionKeywords": { "audit-log": ["稽核"], "log-max-entries": ["保留"], "conversation-log": ["歷史", "保留"], "privacy": ["遮蔽"], "log-client-ip": ["IP 位址"], "notifications": ["通知", "警示"] } }
+{ "id": "window.settingsLogs", "title": "{{label:workspace.logsNotifications}}", "parent": "workspace.settings", "order": 5, "keywords": ["日誌記錄", "記錄"], "sectionKeywords": { "audit-log": ["稽核"], "log-max-entries": ["保留"], "conversation-log": ["歷史", "保留"], "privacy": ["遮蔽"], "log-client-ip": ["IP 位址"], "notifications": ["通知", "警示"], "debug-capture-all": ["偵錯", "整合日誌", "Pro"] } }
 ---
 選擇 Phoenix 記錄什麼、保留多久，以及 Home Assistant 何時通知你。此視窗也可以從{{label:workspace.logs}}工作區中的 **{{label:logs.logSettings}}** 開啟。
 
@@ -78,6 +78,18 @@ Phoenix 把核准決定和結果以及管理員條目保存在一個大小相同
 ### {{label:settings.logClientIpLabel}} {#log-client-ip}
 
 關閉時，兩種日誌都會隱藏呼叫方的 IP 位址。預設為開啟。寫入工具呼叫參數中的位址會留在稽核負載中。{{label:agentchat.title}}、語音、Assist、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}}和{{label:settings.healthLabel}}仍會依名稱顯示。
+
+## {{label:settings.debugCaptureSection}} {#debug-capture}
+
+### {{label:settings.debugCaptureAllLabel}} {#debug-capture-all}
+
+保留每個整合的資訊和偵錯日誌記錄，包括你自己開啟的偵錯日誌。僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。預設為關閉。
+
+只有當[{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read)設為{{label:caps.modeAllow}}時，智慧體才能讀取這些記錄。Phoenix 會從每筆記錄中移除密碼和其他機密。金鑰只能看到它可以存取的整合的記錄。
+
+偵錯日誌仍可能透露其他用戶端的請求和裝置。只對你信任、可以看到這些內容的金鑰允許它。
+
+Phoenix 總共保留最新的 1,000 筆記錄，其中包括每個金鑰為它調高級別的整合保留的記錄。繁忙的整合可能會更早把某個金鑰的記錄擠出。關閉此設定會刪除僅由此設定保留的記錄。
 
 ## {{label:settings.haNotifications}} {#notifications}
 

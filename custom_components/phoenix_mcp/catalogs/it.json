@@ -1284,6 +1284,10 @@
       "cap_core_config": {
         "label": "Modificare la configurazione principale",
         "description": "Modifica la posizione della casa, il fuso orario, il paese, la valuta, la lingua e il sistema di unità. Ogni modifica richiede l'approvazione."
+      },
+      "cap_debug_read": {
+        "label": "Lettura di tutti i registri di debug",
+        "description": "Legge i registri info e debug che Phoenix conserva da tutte le integrazioni quando questa acquisizione è attiva nelle Impostazioni. Conferma funziona come Nega."
       }
     },
     "perms": {
@@ -1889,6 +1893,9 @@
       "logRateLimitedLabel": "Registra le richieste con limite di frequenza",
       "maxLogEntriesHelp": "Limita quante voci del registro di controllo vengono conservate. Abbassare il limite elimina le voci più vecchie.",
       "maxLogEntriesLabel": "Voci massime del registro",
+      "debugCaptureSection": "Registri di debug delle integrazioni",
+      "debugCaptureAllLabel": "Acquisisci i registri di debug di tutte le integrazioni",
+      "debugCaptureAllHelp": "Conserva le voci di registro info e debug di tutte le integrazioni per le chiavi di accesso con Lettura di tutti i registri di debug. Disattivato per impostazione predefinita.",
       "mesaEnforcedWarning": "Le entità senza profilo seguono la base di sicurezza integrata. Aggiungi profili prima di affidarti ad Applicata.",
       "mesaModeAdvisory": "Consultiva",
       "mesaModeAria": "Modalità di applicazione MESA",

@@ -243,7 +243,7 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 Only the key that raised an integration's log level can read that integration's debug records. It sees only records written since the change. Capture stops when the level goes back down, Home Assistant restarts, or you revoke the key.
 
-Capture also stops when the integration's level is changed outside Phoenix, even to the same level. Agents can't read the records from debug logging you turned on yourself.
+Capture also stops when the integration's level is changed outside Phoenix, even to the same level. Unless Phoenix MCP Pro [captures every integration](guide:window.settingsLogs#debug-capture-all), agents can't read the records from debug logging you turned on yourself.
 
 Entity IDs the key can't read show as `<redacted-entity>` in log and logbook text, such as what triggered an automation.
 

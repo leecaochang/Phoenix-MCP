@@ -1271,6 +1271,10 @@
       "cap_core_config": {
         "label": "變更核心設定",
         "description": "變更住家位置、時區、國家、貨幣、語言和單位系統。每次變更都需要核准。"
+      },
+      "cap_debug_read": {
+        "label": "讀取所有偵錯日誌",
+        "description": "在「設定」中開啟該擷取後，讀取 Phoenix 從所有整合保留的資訊和偵錯日誌。「確認」的效果與「拒絕存取」相同。"
       }
     },
     "changes": {
@@ -2203,6 +2207,9 @@
       "logRateLimitedLabel": "記錄被限速的請求",
       "maxLogEntriesHelp": "限制稽核日誌保留的條目數。調低上限會刪除最早的條目。",
       "maxLogEntriesLabel": "日誌條目上限",
+      "debugCaptureSection": "整合偵錯日誌",
+      "debugCaptureAllLabel": "擷取所有整合的偵錯日誌",
+      "debugCaptureAllHelp": "為擁有「讀取所有偵錯日誌」的存取金鑰保留所有整合的資訊和偵錯日誌記錄。預設關閉。",
       "mesaEnforcedWarning": "沒有策略的實體遵循內建基線。在依賴「強制」之前，請先新增策略。",
       "mesaModeAdvisory": "建議",
       "mesaModeAria": "MESA 執行模式",

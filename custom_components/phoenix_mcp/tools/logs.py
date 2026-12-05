@@ -19,12 +19,13 @@ from homeassistant.util.dt import utcnow
 
 from ..access_key_store import AccessKeyRecord
 from ..const import (
-    CAP_DENY, DEBUG_CAPTURE_CAPACITY, DOMAIN, GET_LOGS_LEVEL_ERROR_MESSAGE,
+    CAP_ALLOW, CAP_DENY, DEBUG_CAPTURE_CAPACITY, DOMAIN, GET_LOGS_LEVEL_ERROR_MESSAGE,
     LOG_DETAIL_STALE_MESSAGE, LOG_LEVEL_ERROR_MESSAGE, LOG_LEVELS, MAX_LOG_ENTRIES,
     MAX_LOGBOOK_HOME_DAYS, MAX_LOGBOOK_NARROWED_DAYS, MAX_LOGBOOK_RESOURCE_IDS,
     MAX_SEARCH_QUERY_LEN,
 )
 from ..data import PhoenixData
+from ..edition import EDITION
 from ..debug_capture import (
     DEBUG_CAPTURE_RUNTIME_KEY, async_reconcile_debug_capture, async_update_debug_capture, integration_domain,
 )
@@ -244,8 +245,59 @@ async def _tool_get_logs(
 _LOG_DETAIL_KEYS = ("detail_ref", "detail_field", "message_index", "detail_offset")
 
 
+def _reads_all_debug_records(access_key: AccessKeyRecord) -> bool:
+    """Whether this key reads what the wide capture kept: its edition's capability at Allow.
+
+    Confirm counts as Deny, since a log read cannot wait for an approval.
+    """
+    cap = EDITION.debug_wide_read_cap
+    return cap is not None and effective_cap(access_key, cap) == CAP_ALLOW
+
+
+def _capturing_all(hass: HomeAssistant) -> bool:
+    """Whether the wide capture is keeping every integration's records now."""
+    capture = hass.data.get(DEBUG_CAPTURE_RUNTIME_KEY)
+    return capture is not None and capture.capturing_all
+
+
+_DEBUG_SOURCE_NOTE = (
+    "Only records below WARNING appear here, from integrations this access key "
+    "raised to INFO or DEBUG with set_integration_log_level since Home Assistant "
+    "started, and only those written while it held the raise. A level change made "
+    "outside Phoenix ends the capture. Other access keys cannot read them. WARNING "
+    "and above are in source system_log."
+)
+
+
+def _debug_source_note(reads_all: bool, capturing_all: bool) -> str:
+    """The integration_debug note, naming the wide capture only where it changes what is true."""
+    if not reads_all and not capturing_all:
+        return _DEBUG_SOURCE_NOTE
+    parts = [
+        "Only records below WARNING appear here. They come from integrations this access key raised to INFO "
+        "or DEBUG with set_integration_log_level since Home Assistant started, written while it held the "
+        "raise; a level change made outside Phoenix ends that capture."
+    ]
+    if reads_all:
+        parts.append(
+            "This access key may also read all debug logs: while an administrator has Phoenix capture every "
+            "integration (source.capturing_all), the records of every integration it can see appear here too, "
+            "from source.capturing_all_since on, whatever set their level. Turning that capture off drops them."
+        )
+    else:
+        parts.append(
+            "Other access keys cannot read the records of this access key's raises, except keys allowed to read "
+            "all debug logs while an administrator has Phoenix capture every integration."
+        )
+    parts.append("WARNING and above are in source system_log.")
+    return " ".join(parts)
+
+
 def _integration_debug_query(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> tuple[dict, str, str]:
-    """Read captured INFO/DEBUG records this access key raised, of integrations it can see."""
+    """Read captured INFO/DEBUG records this access key raised, of integrations it can see.
+
+    A key its edition lets read all debug logs also reads what the wide capture kept.
+    """
 
     tool = "get_logs"
     if effective_cap(access_key, "cap_diagnostics") == CAP_DENY:
@@ -263,7 +315,7 @@ def _integration_debug_query(args: dict, access_key: AccessKeyRecord, hass: Home
     if cursor and not cursor.isdigit():
         return _tool_error("Invalid cursor for integration_debug."), "invalid_request", tool
     search = (args.get("search") or "").strip()
-    domains = _visible_logger_domains(access_key, hass)
+    visible = domains = _visible_logger_domains(access_key, hass)
     if integration := (args.get("integration") or "").strip():
         domains = domains & {integration}
     # A level changed outside Phoenix ends its capture before anything is read.
@@ -276,7 +328,8 @@ def _integration_debug_query(args: dict, access_key: AccessKeyRecord, hass: Home
                                          "has_more": False, "next_cursor": None, "entries": []})), "allowed", tool
     entries: list[dict[str, Any]] = []
     has_more = False
-    rows = capture.newest(domains, int(cursor) if cursor else None, access_key.id)
+    reads_all = _reads_all_debug_records(access_key)
+    rows = capture.newest(domains, int(cursor) if cursor else None, access_key.id, reads_all)
     for sequence, created, level, logger, message, truncated, _owners in rows:
         safe = _strict_phoenix_log_text(message, access_key, hass)
         # Search sees only scrubbed text, so it can never probe a redacted value.
@@ -288,15 +341,15 @@ def _integration_debug_query(args: dict, access_key: AccessKeyRecord, hass: Home
         entries.append({"sequence": sequence, "time": datetime.fromtimestamp(created, timezone.utc).isoformat(),
                         "level": level, "integration": integration_domain(logger), "logger": logger,
                         "message": safe, "truncated": truncated})
+    source.update(status="available", retained=capture.retained_for(access_key.id, reads_all, visible),
+                  capturing_since=capture.attached_at.isoformat(),
+                  capturing=sorted(capture.domains_for(access_key.id) & domains),
+                  note=_debug_source_note(reads_all, capture.capturing_all))
+    if EDITION.debug_wide_read_cap is not None:
+        source.update(capturing_all=capture.capturing_all,
+                      capturing_all_since=capture.wide_since.isoformat() if capture.wide_since else None)
     body = {
-        "source": {**source, "status": "available", "retained": capture.retained_for(access_key.id),
-                   "capturing_since": capture.attached_at.isoformat(),
-                   "capturing": sorted(capture.domains_for(access_key.id) & domains),
-                   "note": "Only records below WARNING appear here, from integrations this access key "
-                           "raised to INFO or DEBUG with set_integration_log_level since Home Assistant "
-                           "started, and only those written while it held the raise. A level change made "
-                           "outside Phoenix ends the capture. Other access keys cannot read them. WARNING "
-                           "and above are in source system_log."},
+        "source": source,
         "count": len(entries), "has_more": has_more,
         "next_cursor": str(entries[-1]["sequence"]) if has_more and entries else None,
         "entries": entries,
@@ -756,14 +809,20 @@ def _log_control_args(
     return domain, level, persistence, duration
 
 
-def _log_control_warnings(level: str) -> list[str]:
+def _log_control_warnings(level: str, capturing_all: bool = False) -> list[str]:
     if level not in ("DEBUG", "INFO"):
         return []
+    if capturing_all:
+        reader = ("This access key can read the captured INFO and DEBUG records until the level is lowered, "
+                  "the override ends or the key is revoked. While Phoenix captures every integration, keys "
+                  "allowed to read all debug logs can read them too.")
+    else:
+        reader = ("Only this access key can read the captured INFO and DEBUG records, until the level is "
+                  "lowered, the override ends or the key is revoked.")
     return [
         "Verbose logging can increase disk use.",
         "Third-party integration logs may contain sensitive output outside Phoenix's control.",
-        "Only this access key can read the captured INFO and DEBUG records, until the level is "
-        "lowered, the override ends or the key is revoked.",
+        reader,
     ]
 
 
@@ -773,8 +832,9 @@ def _build_diff_set_integration_log_level(
     after: IntegrationOverride | None,
     loggers: set[str],
     duration: int | None,
+    capturing_all: bool = False,
 ) -> dict[str, Any]:
-    warnings = _log_control_warnings(after.level if after else "NOTSET")
+    warnings = _log_control_warnings(after.level if after else "NOTSET", capturing_all)
     if duration is None and after is not None and before == after:
         warnings.append("The level stays the same; Phoenix captures this integration's INFO and DEBUG records again.")
     return {
@@ -868,7 +928,7 @@ async def _tool_set_integration_log_level(
         request_id=request_id,
         client_ip=client_ip,
         diff=lambda: _build_diff_set_integration_log_level(
-            domain, before, after, loggers, duration
+            domain, before, after, loggers, duration, _capturing_all(hass)
         ),
     )
     if blocked is not None:
@@ -936,5 +996,5 @@ async def _execute_set_integration_log_level(
         "timed_override": (
             {"expires_at": timed.expires_at.isoformat()} if timed else None
         ),
-        "warnings": _log_control_warnings(level),
+        "warnings": _log_control_warnings(level, _capturing_all(hass)),
     }, default=str)), "allowed", f"integration:{domain}"

@@ -372,6 +372,10 @@
       "cap_core_config": {
         "label": "Change core configuration",
         "description": "Change the home location, time zone, country, currency, language, and unit system. Every change needs approval."
+      },
+      "cap_debug_read": {
+        "label": "Read all debug logs",
+        "description": "Read the info and debug logs Phoenix keeps from all integrations, when turned on in Settings. Confirm works as Deny."
       }
     },
     "personas": {
@@ -1972,6 +1976,9 @@
       "logRateLimitedLabel": "Log rate-limited requests",
       "maxLogEntriesHelp": "Limits how many audit log entries are kept. Lowering the limit deletes the oldest entries.",
       "maxLogEntriesLabel": "Maximum log entries",
+      "debugCaptureSection": "Integration Debug Logs",
+      "debugCaptureAllLabel": "Capture debug logs from every integration",
+      "debugCaptureAllHelp": "Keep info and debug log records from all integrations for access keys with Read all debug logs. Off by default.",
       "mesaEnforcedWarning": "Entities without a profile follow the built-in baseline. Add profiles before relying on Enforced.",
       "mesaModeAdvisory": "Advisory",
       "mesaModeAdvisoryHelp": "MESA warns about most rule violations instead of blocking them.",

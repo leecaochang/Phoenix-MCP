@@ -544,6 +544,10 @@
       "cap_core_config": {
         "label": "Kernkonfiguration ändern",
         "description": "Standort des Zuhauses, Zeitzone, Land, Währung, Sprache und Einheitensystem ändern. Jede Änderung braucht eine Genehmigung."
+      },
+      "cap_debug_read": {
+        "label": "Alle Debug-Protokolle lesen",
+        "description": "Die Info- und Debug-Protokolle lesen, die Phoenix von allen Integrationen aufbewahrt, wenn diese Erfassung in den Einstellungen eingeschaltet ist. Bestätigen wirkt wie Verweigern."
       }
     },
     "personas": {
@@ -1393,6 +1397,9 @@
       "logRateLimitedLabel": "Ratenlimitierte Anfragen protokollieren",
       "maxLogEntriesHelp": "Begrenzt, wie viele Einträge im Prüfprotokoll behalten werden. Ein niedrigeres Limit löscht die ältesten Einträge.",
       "maxLogEntriesLabel": "Maximale Protokolleinträge",
+      "debugCaptureSection": "Debug-Protokolle der Integrationen",
+      "debugCaptureAllLabel": "Debug-Protokolle aller Integrationen erfassen",
+      "debugCaptureAllHelp": "Info- und Debug-Protokolleinträge aller Integrationen für Zugriffsschlüssel mit Alle Debug-Protokolle lesen aufbewahren. Standardmäßig aus.",
       "mesaEnforcedWarning": "Entitäten ohne Profil folgen der integrierten Grundlinie. Lege Profile an, bevor du dich auf Erzwungen verlässt.",
       "mesaModeAdvisory": "Beratend",
       "mesaModeAria": "MESA-Erzwingungsmodus",

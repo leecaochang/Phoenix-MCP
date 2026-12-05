@@ -372,6 +372,10 @@
       "cap_core_config": {
         "label": "コア設定の変更",
         "description": "自宅の位置、タイムゾーン、国、通貨、言語、単位系を変更します。変更のたびに承認が必要です。"
+      },
+      "cap_debug_read": {
+        "label": "すべてのデバッグログの読み取り",
+        "description": "設定でこの収集がオンのときに Phoenix がすべての統合から保持する info と debug のログを読み取ります。「確認」は「アクセス拒否」と同じように動作します。"
       }
     },
     "personas": {
@@ -1855,6 +1859,9 @@
       "logRateLimitedLabel": "レート制限されたリクエストを記録",
       "maxLogEntriesHelp": "保持する監査ログのエントリ数を制限します。上限を減らすと、最も古いエントリが削除されます。",
       "maxLogEntriesLabel": "ログエントリの最大数",
+      "debugCaptureSection": "統合のデバッグログ",
+      "debugCaptureAllLabel": "すべての統合のデバッグログを収集",
+      "debugCaptureAllHelp": "「すべてのデバッグログの読み取り」を持つアクセスキー向けに、すべての統合の info と debug のログレコードを保持します。既定ではオフです。",
       "mesaEnforcedWarning": "プロファイルのないエンティティには組み込みの基準が適用されます。「強制」に頼る前にプロファイルを追加してください。",
       "mesaModeAdvisory": "助言",
       "mesaModeAria": "MESA 強制モード",

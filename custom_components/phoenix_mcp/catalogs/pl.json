@@ -611,6 +611,10 @@
       "cap_core_config": {
         "label": "Zmiana konfiguracji podstawowej",
         "description": "Zmieniaj lokalizację domu, strefę czasową, kraj, walutę, język i system jednostek. Każda zmiana wymaga zatwierdzenia."
+      },
+      "cap_debug_read": {
+        "label": "Odczyt wszystkich dzienników debugowania",
+        "description": "Odczytuj dzienniki info i debug, które Phoenix przechowuje ze wszystkich integracji, gdy to przechwytywanie jest włączone w Ustawieniach. Potwierdź działa tak samo jak Odmów."
       }
     },
     "perms": {
@@ -2328,6 +2332,9 @@
       "logRateLimitedLabel": "Rejestruj żądania objęte limitem szybkości",
       "maxLogEntriesHelp": "Ogranicza liczbę przechowywanych wpisów dziennika audytu. Zmniejszenie limitu usuwa najstarsze wpisy.",
       "maxLogEntriesLabel": "Maksymalna liczba wpisów dziennika",
+      "debugCaptureSection": "Dzienniki debugowania integracji",
+      "debugCaptureAllLabel": "Przechwytuj dzienniki debugowania ze wszystkich integracji",
+      "debugCaptureAllHelp": "Zachowuj wpisy dziennika na poziomie info i debug ze wszystkich integracji dla kluczy dostępu z możliwością Odczyt wszystkich dzienników debugowania. Domyślnie wyłączone.",
       "mesaEnforcedWarning": "Encje bez profilu stosują wbudowaną bazę bezpieczeństwa. Dodaj profile, zanim zaczniesz polegać na trybie Wymuszony.",
       "mesaModeAdvisory": "Doradczy",
       "mesaModeAria": "Tryb wymuszania MESA",
