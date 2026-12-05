@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "维护检查", "parent": "workspace.health", "order": 10, "keywords": ["发现类型", "检查"], "sectionKeywords": {"host": ["内存", "处理器", "CPU", "温度", "System Monitor", "交换空间", "磁盘寿命", "eMMC", "NVMe"], "backups": ["备份", "自动备份", "网络共享", "Home Assistant Cloud", "快照"], "updates": ["发行说明", "未读取", "外部查询", "OSV", "漏洞", "不兼容变更", "破坏性更新", "补丁版本", "已移除存储库", "HACS"], "broken-references": ["失效的引用", "不存在的实体", "自定义卡片"], "control-paths": ["原因", "自动化", "冲突", "相互抵消", "控制路径", "重复"], "tidy-ups": ["整理", "没有区域", "设备类别", "未使用的辅助元素", "未使用的脚本"], "automations": ["自动化", "触发器", "条件", "日落", "日程"], "batteries": ["电池", "虚线", "耗电", "耗尽电量"], "slow-start": ["启动时间", "启动缓慢", "设置时间", "重启"], "database": ["数据库", "Recorder", "数据库大小", "存储", "行"], "reported-problems": ["问题传感器", "烟雾", "一氧化碳", "燃气", "漏水", "水", "拆动", "卡住", "锁", "警报", "警报器", "扫地机", "割草机", "打开", "关闭"]}}
+{"id": "topic.healthChecks", "title": "维护检查", "parent": "workspace.health", "order": 10, "keywords": ["发现类型", "检查"], "sectionKeywords": {"host": ["内存", "处理器", "CPU", "温度", "System Monitor", "交换空间", "磁盘寿命", "eMMC", "NVMe"], "backups": ["备份", "自动备份", "网络共享", "Home Assistant Cloud", "快照"], "updates": ["发行说明", "未读取", "外部查询", "OSV", "漏洞", "不兼容变更", "破坏性更新", "补丁版本", "已移除存储库", "HACS"], "broken-references": ["失效的引用", "不存在的实体", "自定义卡片", "群组", "移除缺失的成员"], "control-paths": ["原因", "自动化", "冲突", "相互抵消", "控制路径", "重复"], "tidy-ups": ["整理", "没有区域", "设备类别", "未使用的辅助元素", "未使用的脚本"], "automations": ["自动化", "触发器", "条件", "日落", "日程"], "batteries": ["电池", "虚线", "耗电", "耗尽电量"], "slow-start": ["启动时间", "启动缓慢", "设置时间", "重启"], "database": ["数据库", "Recorder", "数据库大小", "存储", "行", "停止记录", "排除"], "reported-problems": ["问题传感器", "烟雾", "一氧化碳", "燃气", "漏水", "水", "拆动", "卡住", "锁", "警报", "警报器", "扫地机", "割草机", "打开", "关闭"]}}
 ---
 大多数发现都会说明哪里出了问题以及如何修复。本页中的发现需要了解更多背景后再处理。
 
@@ -28,6 +28,8 @@
 没有审核时，该发现只会建议保留旧 ID 中每个词、只多出 `zb` 或数字之类词语的实体。如果有多个符合，或一个都不符合，智能体会询问你要使用哪个。
 
 Phoenix 无法确定自定义卡片中的引用是否失效，因为自定义卡片的字段不一定是实体 ID。
+
+在 [Phoenix MCP Pro](guide:topic.pro) 中，**{{label:health.removeMissingMembers}}** 还能修复写在 YAML 中的群组。你批准后，Phoenix 会从该群组中移除不存在的实体，并重新加载群组。
 
 ## {{label:health.sectionControl}} {#control-paths}
 
@@ -82,7 +84,7 @@ Home Assistant 启动时，会为每个集成的设置计时。如果某个集�
 
 在 Home Assistant 2026.12 或更高版本中，如果某个实体的历史记录占用 50 MB 或更多，且至少占数据库的 5%，Phoenix 还会给出大小方面的发现。大小发现评为{{label:health.severityLow}}，达到 20% 或更多则为{{label:health.severityMedium}}。
 
-要修复这两种发现，请让 Recorder 不再记录该实体。
+要修复这两种发现，请让 Recorder 不再记录该实体。在 [Phoenix MCP Pro](guide:topic.pro) 中，你批准后，**{{label:health.stopRecording}}** 会把该实体加入 Recorder 的排除实体，Home Assistant 重启后便停止记录。
 
 扫描请求时，Home Assistant 会测量每个实体占用的空间，并将这些大小保留一小时。如果这些大小没能及时得出，该次扫描没有大小方面的发现。这一小时内的下一次扫描会使用它们。
 

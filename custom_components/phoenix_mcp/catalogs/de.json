@@ -539,7 +539,11 @@
       },
       "cap_esphome_write": {
         "label": "ESPHome-YAML schreiben",
-        "description": "ESPHome-Gerätedateien über den Device Builder ändern, archivieren und umbenennen."
+        "description": "Über den Device Builder ESPHome-Gerätedateien ändern und ESPHome-Secrets speichern."
+      },
+      "cap_core_config": {
+        "label": "Kernkonfiguration ändern",
+        "description": "Standort des Zuhauses, Zeitzone, Land, Währung, Sprache und Einheitensystem ändern. Jede Änderung braucht eine Genehmigung."
       }
     },
     "personas": {
@@ -1710,6 +1714,11 @@
       "hass_turn.off.mesa": "Steuerung physischer Geräte: {names} ausschalten (einschließlich MESA-Bestätigung)",
       "hass_turn.on": "Steuerung physischer Geräte: {names} einschalten",
       "hass_turn.on.mesa": "Steuerung physischer Geräte: {names} einschalten (einschließlich MESA-Bestätigung)",
+      "health_repair.group_prune": "Fehlende Mitglieder aus Gruppe {group} in {file} entfernen (Mitglieder: {count})",
+      "health_repair.recorder_exclude": "Aufzeichnung von {entity_id} in {file} beenden",
+      "health_repair.remote_code_remove": "Laden von Code von {url} in {file} beenden",
+      "health_repair.secret_move": "Werte in {file} nach secrets.yaml verschieben (Werte: {count})",
+      "health_repair.trusted_networks_remove": "Anmeldung über vertrauenswürdige Netzwerke aus {file} entfernen",
       "install_esphome_firmware": "ESPHome-Firmware auf {label} flashen",
       "install_esphome_firmware.jump": "ESPHome-Firmware auf {label} flashen (ESPHome-Versionsänderung: {jump})",
       "integration.disable": "Integration {label} deaktivieren",
@@ -1751,6 +1760,7 @@
       "zigbee_topology": "Zigbee-Topologie scannen",
       "zigbee_topology.backend": "Nachbartabellen von {backend} für die eingeschränkte Zigbee-Karte scannen",
       "configuration_recovery.restore": "Gespeicherte Konfiguration für {resource} wiederherstellen",
+      "core_config.set": "Kernkonfiguration von Home Assistant ändern: {fields}",
       "configuration_recovery.acknowledge": "Konfiguration nach einer unterbrochenen Änderung an {resource} prüfen",
       "create_calendar_event": "Kalendertermin erstellen",
       "update_calendar_event": "Kalendertermin aktualisieren",
@@ -2194,6 +2204,16 @@
       "hass_turn.on.mesa.body": "Dadurch wird das ausgewählte physische Gerät bzw. werden die ausgewählten physischen Geräte gesteuert.",
       "hass_turn.on.mesa.title": "Steuerung physischer Geräte: {names} einschalten (einschließlich MESA-Bestätigung)",
       "hass_turn.on.title": "Steuerung physischer Geräte: {names} einschalten",
+      "health_repair.group_prune.body": "Dadurch werden die nicht mehr vorhandenen Entitäten aus der Gruppe entfernt und danach die Gruppen neu geladen.",
+      "health_repair.group_prune.title": "Fehlende Mitglieder aus Gruppe {group} in {file} entfernen (Mitglieder: {count})",
+      "health_repair.recorder_exclude.body": "Dadurch wird die Entität zu den ausgeschlossenen Entitäten des Recorders hinzugefügt. Home Assistant zeichnet sie nach seinem Neustart nicht mehr auf. Bereits gespeicherte Zeilen bleiben, bis sie bereinigt werden.",
+      "health_repair.recorder_exclude.title": "Aufzeichnung von {entity_id} in {file} beenden",
+      "health_repair.remote_code_remove.body": "Dadurch wird die Adresse aus dem YAML entfernt, das sie lädt. Home Assistant lädt nach seinem Neustart keinen Code mehr von ihr.",
+      "health_repair.remote_code_remove.title": "Laden von Code von {url} in {file} beenden",
+      "health_repair.secret_move.body": "Dadurch wird jeder Wert nach secrets.yaml verschoben und mit !secret darauf verwiesen. Prüfung zeigt die Werte nie, und diese Änderung lässt sich nicht aus Änderungen wiederherstellen.",
+      "health_repair.secret_move.title": "Werte in {file} nach secrets.yaml verschieben (Werte: {count})",
+      "health_repair.trusted_networks_remove.body": "Dadurch wird die Anmeldung über vertrauenswürdige Netzwerke entfernt. Nach dem Neustart von Home Assistant werden Geräte, die sich aus diesen Netzwerken ohne Passwort angemeldet haben, zur Anmeldung aufgefordert.",
+      "health_repair.trusted_networks_remove.title": "Anmeldung über vertrauenswürdige Netzwerke aus {file} entfernen",
       "history.approved.body": "Die Anfrage wurde erfolgreich abgeschlossen.",
       "history.cancelled.body": "Die Anfrage wurde abgebrochen und nicht ausgeführt.",
       "history.cancelledReason.body": "Die Anfrage wurde abgebrochen und nicht ausgeführt. Grund: {reason}",
@@ -2322,6 +2342,8 @@
       "zigbee_topology.body": "Dadurch werden Zigbee-Router aktiv abgefragt. Das Mesh-Netz reagiert möglicherweise langsamer, während der Scan läuft.",
       "zigbee_topology.title": "Zigbee-Topologie scannen",
       "configuration_recovery.restore.title": "Gespeicherte Konfiguration für {resource} wiederherstellen",
+      "core_config.set.body": "Dadurch wird die Kernkonfiguration von Home Assistant geändert. Zeitauslöser, Sonnen- und Zonenautomatisierungen, angezeigte Einheiten und Zahlenvergleiche folgen sofort den neuen Werten. Phoenix MCP behält keine Kopie der alten Werte.",
+      "core_config.set.title": "Kernkonfiguration von Home Assistant ändern: {fields}",
       "configuration_recovery.restore.body": "Eine vorherige Änderung konnte nicht überprüft werden. Genehmigen stellt die unten gezeigte gespeicherte Konfiguration wieder her. Ablehnen behält die aktuelle Konfiguration bei. Der ursprüngliche Befehl wird nicht wiederholt.",
       "configuration_recovery.acknowledge.title": "Konfiguration nach einer unterbrochenen Änderung an {resource} prüfen",
       "configuration_recovery.acknowledge.body": "Eine vorherige Änderung konnte nicht überprüft werden und lässt sich hier nicht sicher wiederherstellen. Prüfe diese Ressource in Home Assistant und genehmige anschließend, um den aktuellen Zustand zu akzeptieren und Änderungen freizugeben. Ablehnen lässt Änderungen gesperrt. Der ursprüngliche Befehl wird nicht wiederholt.",
@@ -3582,7 +3604,12 @@
       "pictureLink": "Das Bild {name} in einem neuen Tab öffnen.",
       "pictureFolderLink": "Den Ordner {folder} im Medien-Panel von Home Assistant öffnen.",
       "guideResize": "Ziehen, um die Größe des Leitfadens zu ändern.",
-      "approvalSecretValue": "Den Wert eingeben, den diese Anfrage braucht. Genehmigen sendet ihn einmal, und Phoenix MCP speichert oder zeigt ihn nicht."
+      "approvalSecretValue": "Den Wert eingeben, den diese Anfrage braucht. Genehmigen sendet ihn einmal, und Phoenix MCP speichert oder zeigt ihn nicht.",
+      "healthStopRecording": "Eine Genehmigung einreihen, mit der der Recorder diese Entität nicht mehr aufzeichnet.",
+      "healthRemoveMissingMembers": "Eine Genehmigung einreihen, die die fehlenden Entitäten aus dieser Gruppe entfernt.",
+      "healthRemoveTrustedNetworks": "Eine Genehmigung einreihen, die die Anmeldung über vertrauenswürdige Netzwerke entfernt.",
+      "healthMoveToSecrets": "Eine Genehmigung einreihen, die die Werte, die dieser Befund nennt, nach secrets.yaml verschiebt.",
+      "healthRemoveAddress": "Eine Genehmigung einreihen, die diese Adresse aus deiner YAML-Konfiguration entfernt."
     },
     "guide": {
       "title": "Leitfaden",
@@ -4632,6 +4659,16 @@
       "placesColCountry": "Land",
       "placesColProvider": "Anbieter",
       "placesColActions": "Aktionen",
+      "stopRecording": "Aufzeichnung beenden",
+      "stopRecordingExplain": "Home Assistant zeichnet diese Entität nach seinem Neustart nicht mehr auf. Das läuft erst, nachdem du es genehmigt hast.",
+      "removeMissingMembers": "Fehlende Mitglieder entfernen",
+      "removeMissingMembersExplain": "Gruppen werden sofort neu geladen. Das läuft erst, nachdem du es genehmigt hast.",
+      "removeTrustedNetworks": "Vertrauenswürdige Netzwerke entfernen",
+      "removeTrustedNetworksExplain": "Nach dem Neustart von Home Assistant melden sich Geräte in diesen Netzwerken mit einem Passwort an. Das läuft erst, nachdem du es genehmigt hast.",
+      "moveToSecrets": "In Secrets verschieben",
+      "moveToSecretsExplain": "Jeder Wert wird nach secrets.yaml verschoben, und die Datei verweist mit !secret darauf. Das läuft erst, nachdem du es genehmigt hast.",
+      "removeAddress": "Adresse entfernen",
+      "removeAddressExplain": "Home Assistant lädt nach seinem Neustart keinen Code mehr von dieser Adresse. Das läuft erst, nachdem du es genehmigt hast.",
       "evidenceFailingParts": "Fehlgeschlagene Prüfungen",
       "manualCheckReportedParts": "Öffne die eigene App oder die Einstellungen des Geräts und sieh dir die fehlgeschlagenen Prüfungen an."
     }

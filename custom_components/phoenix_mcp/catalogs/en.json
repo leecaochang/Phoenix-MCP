@@ -367,7 +367,11 @@
       },
       "cap_esphome_write": {
         "label": "Write ESPHome YAML",
-        "description": "Change, archive, and rename ESPHome device files through the Device Builder."
+        "description": "Change ESPHome device files and store ESPHome secrets through the Device Builder."
+      },
+      "cap_core_config": {
+        "label": "Change core configuration",
+        "description": "Change the home location, time zone, country, currency, language, and unit system. Every change needs approval."
       }
     },
     "personas": {
@@ -1059,7 +1063,12 @@
       "viewConversation": "Show the conversation this request belongs to in Log Details.",
       "pictureLink": "Open the picture {name} in a new tab.",
       "pictureFolderLink": "Open the {folder} folder in Home Assistant's Media panel.",
-      "approvalSecretValue": "Enter the value this request needs. Approve sends it once, and Phoenix MCP doesn't save or show it."
+      "approvalSecretValue": "Enter the value this request needs. Approve sends it once, and Phoenix MCP doesn't save or show it.",
+      "healthStopRecording": "Queue an approval that stops the Recorder from recording this entity.",
+      "healthRemoveMissingMembers": "Queue an approval that removes the missing entities from this group.",
+      "healthRemoveTrustedNetworks": "Queue an approval that removes sign-in through trusted networks.",
+      "healthMoveToSecrets": "Queue an approval that moves the values this finding names to secrets.yaml.",
+      "healthRemoveAddress": "Queue an approval that removes this address from your YAML configuration."
     },
     "guide": {
       "title": "Guide",
@@ -2454,6 +2463,7 @@
       "config_entry.options": "Change {keys} on helper '{label}'",
       "configuration_recovery.acknowledge": "Check configuration after an interrupted change to {resource}",
       "configuration_recovery.restore": "Restore saved configuration for {resource}",
+      "core_config.set": "Change Home Assistant's core configuration: {fields}",
       "create_automation": "Create automation '{alias}'",
       "create_backup": "Create backup",
       "create_backup.named": "Create backup \"{name}\"",
@@ -2519,6 +2529,11 @@
       "hass_turn.off.mesa": "Physical device control: turn off {names} (includes MESA confirmation)",
       "hass_turn.on": "Physical device control: turn on {names}",
       "hass_turn.on.mesa": "Physical device control: turn on {names} (includes MESA confirmation)",
+      "health_repair.group_prune": "Remove missing members from group {group} in {file} (members: {count})",
+      "health_repair.recorder_exclude": "Stop recording {entity_id} in {file}",
+      "health_repair.remote_code_remove": "Stop loading code from {url} in {file}",
+      "health_repair.secret_move": "Move values in {file} to secrets.yaml (values: {count})",
+      "health_repair.trusted_networks_remove": "Remove the trusted networks sign-in from {file}",
       "install_esphome_firmware": "Flash ESPHome firmware to {label}",
       "install_esphome_firmware.jump": "Flash ESPHome firmware to {label} (ESPHome version change: {jump})",
       "integration.disable": "Disable integration {label}",
@@ -2958,6 +2973,8 @@
       "configuration_recovery.acknowledge.title": "Check configuration after an interrupted change to {resource}",
       "configuration_recovery.restore.body": "A previous change could not be verified. Approve restores the saved configuration shown below. Reject keeps the current configuration. The original command will not be repeated.",
       "configuration_recovery.restore.title": "Restore saved configuration for {resource}",
+      "core_config.set.body": "This will change Home Assistant's core configuration. Time triggers, sun and zone automations, displayed units, and number comparisons follow the new values at once. Phoenix MCP keeps no copy of the old values.",
+      "core_config.set.title": "Change Home Assistant's core configuration: {fields}",
       "create_automation.body": "This will apply the proposed configuration change.",
       "create_automation.title": "Create automation '{alias}'",
       "create_backup.body": "This will apply the proposed configuration change.",
@@ -3093,6 +3110,16 @@
       "hass_turn.on.mesa.body": "This will control the selected physical device or devices.",
       "hass_turn.on.mesa.title": "Physical device control: turn on {names} (includes MESA confirmation)",
       "hass_turn.on.title": "Physical device control: turn on {names}",
+      "health_repair.group_prune.body": "This will remove the entities that no longer exist from the group, then reload groups.",
+      "health_repair.group_prune.title": "Remove missing members from group {group} in {file} (members: {count})",
+      "health_repair.recorder_exclude.body": "This will add the entity to the Recorder's excluded entities. Home Assistant stops recording it after it restarts. Rows already stored stay until they are purged.",
+      "health_repair.recorder_exclude.title": "Stop recording {entity_id} in {file}",
+      "health_repair.remote_code_remove.body": "This will remove the address from the YAML that loads it. Home Assistant stops loading code from it after it restarts.",
+      "health_repair.remote_code_remove.title": "Stop loading code from {url} in {file}",
+      "health_repair.secret_move.body": "This will move each value to secrets.yaml and refer to it with !secret. Review never shows the values, and this change can't be restored from Changes.",
+      "health_repair.secret_move.title": "Move values in {file} to secrets.yaml (values: {count})",
+      "health_repair.trusted_networks_remove.body": "This will remove the trusted networks sign-in. After Home Assistant restarts, devices that signed in from these networks without a password are asked to sign in.",
+      "health_repair.trusted_networks_remove.title": "Remove the trusted networks sign-in from {file}",
       "history.approved.body": "The request completed successfully.",
       "history.cancelled.body": "The request was cancelled and was not run.",
       "history.cancelledReason.body": "The request was cancelled and was not run. Reason: {reason}",
@@ -4654,7 +4681,17 @@
       "placesColAddress": "IP Address",
       "placesColCountry": "Country",
       "placesColProvider": "Provider",
-      "placesColActions": "Actions"
+      "placesColActions": "Actions",
+      "stopRecording": "Stop Recording",
+      "stopRecordingExplain": "Home Assistant stops recording this entity after it restarts. It runs only after you approve it.",
+      "removeMissingMembers": "Remove Missing Members",
+      "removeMissingMembersExplain": "Groups reload right away. It runs only after you approve it.",
+      "removeTrustedNetworks": "Remove Trusted Networks",
+      "removeTrustedNetworksExplain": "After Home Assistant restarts, devices on these networks sign in with a password. It runs only after you approve it.",
+      "moveToSecrets": "Move to Secrets",
+      "moveToSecretsExplain": "Each value moves to secrets.yaml, and the file refers to it with !secret. It runs only after you approve it.",
+      "removeAddress": "Remove Address",
+      "removeAddressExplain": "Home Assistant stops loading code from this address after it restarts. It runs only after you approve it."
     }
   },
   "notification": {
@@ -5049,7 +5086,8 @@
       "delete_esphome_automation": "Removes an automation from an ESPHome device file through the Device Builder.",
       "create_esphome_device": "Creates a new ESPHome device file with the Device Builder.",
       "restore_esphome_version": "Puts back an earlier version of an ESPHome device file from the Device Builder's history.",
-      "set_esphome_secret": "Stores a value in the ESPHome secrets.yaml, which you enter when you approve."
+      "set_esphome_secret": "Stores a value in the ESPHome secrets.yaml, which you enter when you approve.",
+      "set_core_config": "Changes the home location, time zone, country, currency, language, or unit system, after you approve."
     },
     "description": {
       "get_history": "Reads the recorded history of an entity a page at a time, oldest first. With `order` set to `newest_first`, it starts with the latest changes, for example to learn when something last happened. The result says when more pages follow.\n\n`mode` sets what comes back:\n\n- `state_changes`, the default: each change of state, as a table with times in your home's time zone. A list of entities returns a page for each.\n- `significant_states`: the full state records Home Assistant considers significant, with sensitive attributes removed. It covers at most 7 days.\n- `summary`: how long each state lasted and how often it began, instead of rows. With `attribute`, it totals that attribute's values instead, such as how long a thermostat was heating.\n\nOne summary can cover many entities, which `select` picks with the same filters as `search_entities`. With `in_state`, it lists only those in that state, such as sensors that went unavailable today. With `not_in_state`, it lists those never in that state, such as motion sensors that never turned on.\n\nA summary's totals are final only when the result says it's complete. Zone states count people, so a zone was occupied whenever its count was above 0. `state_changes` also lists the row Home Assistant records at every restart, even when the state didn't change. A summary shows whether something really entered a state.",

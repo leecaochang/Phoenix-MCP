@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"host": ["memory", "processor", "CPU", "temperature", "System Monitor", "swap", "disk wear", "eMMC", "NVMe", "pressure", "PSI", "UPS", "NUT", "open files", "media", "share"], "backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card"], "control-paths": ["cause", "automations", "conflict", "work against each other", "redundant"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows"], "reported-problems": ["problem sensor", "smoke", "carbon monoxide", "gas", "leak", "water", "tamper", "jammed", "lock", "alarm", "siren", "vacuum", "lawn mower", "stuck", "opening", "closing"]}}
+{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"host": ["memory", "processor", "CPU", "temperature", "System Monitor", "swap", "disk wear", "eMMC", "NVMe", "pressure", "PSI", "UPS", "NUT", "open files", "media", "share"], "backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card", "group", "remove missing members"], "control-paths": ["cause", "automations", "conflict", "work against each other", "redundant"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows", "stop recording", "exclude"], "reported-problems": ["problem sensor", "smoke", "carbon monoxide", "gas", "leak", "water", "tamper", "jammed", "lock", "alarm", "siren", "vacuum", "lawn mower", "stuck", "opening", "closing"]}}
 ---
 Most findings say what's wrong and how to fix it. The findings on this page need more context before you act on them.
 
@@ -30,6 +30,8 @@ If Phoenix can't read the Health model's review, a decision account picks the en
 Without a review, the finding suggests only a close match. That's an entity that keeps every word of the old ID and adds only a word such as `zb` or a number. If more than one fits, or none does, the agent asks you what to use.
 
 Phoenix can't be sure a reference inside a custom card is broken, because a custom card's fields aren't always entity IDs.
+
+In [Phoenix MCP Pro](guide:topic.pro), **{{label:health.removeMissingMembers}}** also repairs a group written in YAML. After you approve, Phoenix removes the missing entities from the group and reloads groups.
 
 ## {{label:health.sectionControl}} {#control-paths}
 
@@ -82,7 +84,7 @@ Phoenix reports an entity that writes 1,000 or more rows a day to Home Assistant
 
 With Home Assistant 2026.12 or later, a size finding reports an entity whose history takes up at least 50 MB and 5% of the database. A size finding ranks {{label:health.severityLow}}, or {{label:health.severityMedium}} at 20% or more.
 
-To fix either finding, leave the entity out of the Recorder.
+To fix either finding, leave the entity out of the Recorder. In [Phoenix MCP Pro](guide:topic.pro), after you approve, **{{label:health.stopRecording}}** adds the entity to the Recorder's excluded entities, and recording stops once Home Assistant restarts.
 
 When a scan asks, Home Assistant measures how much space each entity takes and keeps these sizes for an hour. If the sizes aren't ready in time, that scan has no size findings. The next scan within the hour uses them.
 

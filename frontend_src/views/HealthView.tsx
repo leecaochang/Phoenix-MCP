@@ -2348,6 +2348,12 @@ const DIRECT_FIXES: Record<string, { label: string; help: string; explain: strin
   security_mesa_on: { label: "health.turnOnMesa", help: "help.healthTurnOnMesa", explain: "health.turnOnMesaExplain" },
   security_app_protect: { label: "health.protectApp", help: "help.healthProtectApp", explain: "health.protectAppExplain" },
   webhook_local_only: { label: "health.makeLocalOnly", help: "help.healthMakeLocalOnly", explain: "health.makeLocalOnlyExplain" },
+  // Phoenix MCP Pro's repairs: only its scans give a finding one of these fixes.
+  security_recorder_exclude: { label: "health.stopRecording", help: "help.healthStopRecording", explain: "health.stopRecordingExplain" },
+  security_group_prune: { label: "health.removeMissingMembers", help: "help.healthRemoveMissingMembers", explain: "health.removeMissingMembersExplain", icon: "delete" },
+  security_trusted_networks_remove: { label: "health.removeTrustedNetworks", help: "help.healthRemoveTrustedNetworks", explain: "health.removeTrustedNetworksExplain", icon: "delete" },
+  security_secret_move: { label: "health.moveToSecrets", help: "help.healthMoveToSecrets", explain: "health.moveToSecretsExplain" },
+  security_remote_code_remove: { label: "health.removeAddress", help: "help.healthRemoveAddress", explain: "health.removeAddressExplain", icon: "delete" },
 };
 
 /** A fix the panel queues itself: one with nothing to choose, such as a single stored Thread network. */

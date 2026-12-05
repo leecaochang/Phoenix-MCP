@@ -31,7 +31,11 @@ from ..const import (
 )
 from ..data import PhoenixData
 from ..request_authority import write_boundary
-from ..tool_common import _gate, _tool_error, _tool_success
+from ..tool_common import (
+    APPROVAL_REVIEWED_HASH_KEY, _bind_reviewed, _gate, _reviewed_conflict, _tool_error, _tool_success,
+)
+from ..edition import HEALTH_REPAIRS
+from ..edition_types import HealthRepairFailed
 from .apps import supervisor_client
 from .fixes import SECURITY_ACTIONS
 
@@ -103,11 +107,15 @@ async def _current(action: str, target: str, hass: HomeAssistant, data: PhoenixD
         if app is None or app.protected:
             return None, "This app is gone or its protection mode is already on."
         return app, None
+    if (repair := HEALTH_REPAIRS.get(action)) is not None:
+        return await repair.current(target, hass, data)
     return None, "Unknown action."
 
 
 def _diff(action: str, subject: Any) -> dict[str, Any]:
     """What Review shows: the action, the object, and what follows from it."""
+    if (repair := HEALTH_REPAIRS.get(action)) is not None:
+        return repair.diff(subject)
     if action == "revoke_key":
         return {"kind": "system_action", **_summary("security_fix.revoke_key", name=subject.name),
                 "target": {"type": "access_key", "id": subject.id, "label": subject.name},
@@ -137,7 +145,8 @@ def _running(app: Any) -> bool:
 
 
 def _arguments(arguments: Any) -> tuple[str, str] | None:
-    if not isinstance(arguments, dict) or set(arguments) - {"action", "target"}:
+    # The server binds an edition repair to what its Review showed; a caller's value is replaced.
+    if not isinstance(arguments, dict) or set(arguments) - {"action", "target", APPROVAL_REVIEWED_HASH_KEY}:
         return None
     action, target = arguments.get("action"), arguments.get("target")
     if action not in SECURITY_ACTIONS or not isinstance(target, str) or not target or len(target) > 128:
@@ -150,14 +159,17 @@ async def run_security_fix(arguments: dict, access_key: AccessKeyRecord, hass: H
     """Queue one repair for an administrator's approval; refused when it no longer applies."""
     parsed = _arguments(arguments)
     if parsed is None:
-        return _tool_error("action must be one of revoke_key, revoke_oauth, delete_token, mesa_on or app_protect, with the "
-                           "finding's target."), "invalid_request", HEALTH_SECURITY_FIX_TOOL
+        return _tool_error(f"action must be one of {', '.join(SECURITY_ACTIONS)}, with the finding's target."
+                           ), "invalid_request", HEALTH_SECURITY_FIX_TOOL
     action, target = parsed
     subject, refusal = await _current(action, target, hass, data)
     if refusal is not None:
         return _tool_error(refusal), "denied", HEALTH_SECURITY_FIX_TOOL
+    args: dict[str, Any] = {"action": action, "target": target}
+    if (repair := HEALTH_REPAIRS.get(action)) is not None and repair.reviewed is not None:
+        args = _bind_reviewed(args, repair.reviewed(subject))
     blocked = await _gate(HEALTH_SECURITY_FIX_CAP, access_key, hass, data, tool_name=HEALTH_SECURITY_FIX_TOOL,
-                          args={"action": action, "target": target}, request_id=request_id, client_ip=client_ip,
+                          args=args, request_id=request_id, client_ip=client_ip,
                           diff=lambda: _diff(action, subject), review=True)
     if blocked is not None:
         return blocked[0], cast(Outcome, blocked[1]), blocked[2]
@@ -191,6 +203,14 @@ async def execute_security_fix(arguments: dict, access_key: AccessKeyRecord, has
     elif action == "delete_token":
         hass.auth.async_remove_refresh_token(subject)
         done = {"deleted_token": target}
+    elif (repair := HEALTH_REPAIRS.get(action)) is not None:
+        if repair.reviewed is not None and (
+                stale := _reviewed_conflict(arguments, repair.reviewed(subject), HEALTH_SECURITY_FIX_TOOL)):
+            return stale
+        try:
+            done = await repair.execute(subject, target, access_key, hass, data)
+        except HealthRepairFailed as failed:
+            return failed.result
     elif action == "app_protect":
         # Local: the Supervisor client library matters only where the Supervisor runs.
         from aiohasupervisor.models import AddonsSecurityOptions

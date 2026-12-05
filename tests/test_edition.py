@@ -211,3 +211,49 @@ def test_the_conversation_log_withholds_a_raw_file_version(resource_type):
     assert _logged_side(resource_type, side) == {"content": None, "content_withheld": True, "path": "x"}
     assert _logged_side("automation", {"alias": "x"}) == {"alias": "x"}
     assert _logged_side(resource_type, None) is None
+
+
+@pytest.mark.parametrize("spec", [
+    EditionSpec(name=EDITION_PRO, health_repair_actions=("recorder_exclude",)),  # no description sentence
+    EditionSpec(name=EDITION_PRO, health_repair_actions=("Bad-Name",), health_repair_text="x"),
+    EditionSpec(name=EDITION_PRO, health_repair_actions=("twice", "twice"), health_repair_text="x"),
+])
+def test_health_repair_actions_must_be_named_and_described(spec):
+    with pytest.raises(ValueError):
+        edition._validated(spec)
+
+
+def test_a_health_repair_is_bound_once_to_a_declared_action(monkeypatch):
+    from custom_components.phoenix_mcp.edition_types import HealthRepair
+
+    monkeypatch.setattr(edition, "HEALTH_REPAIRS", {})
+    monkeypatch.setattr(edition, "HEALTH_FINDING_FIXERS", [])
+    monkeypatch.setattr(edition, "EDITION", EditionSpec(name=EDITION_PRO, health_repair_actions=("tidy",),
+                                                        health_repair_text="tidy tidies."))
+
+    async def current(*_args):
+        return None, "gone"
+
+    async def execute(*_args):
+        return {}
+    repair = HealthRepair(current=current, diff=lambda subject: {}, execute=execute)
+    with pytest.raises(ValueError):
+        edition.check_health_repairs_bound()
+    with pytest.raises(ValueError):
+        edition.register_health_repair("undeclared", repair)
+    edition.register_health_repair("tidy", repair)
+    with pytest.raises(ValueError):
+        edition.register_health_repair("tidy", repair)
+    edition.check_health_repairs_bound()
+    edition.register_health_finding_fixer(current)
+    assert edition.HEALTH_FINDING_FIXERS == [current]
+
+
+def test_the_marketplace_edition_adds_no_health_repairs():
+    from custom_components.phoenix_mcp.health.fixes import CORE_SECURITY_ACTIONS, SECURITY_ACTIONS
+
+    if edition.EDITION_NAME == "marketplace":
+        assert SECURITY_ACTIONS == CORE_SECURITY_ACTIONS
+        assert edition.HEALTH_REPAIRS == {} and edition.HEALTH_FINDING_FIXERS == []
+    else:
+        assert set(SECURITY_ACTIONS) - set(CORE_SECURITY_ACTIONS) == set(edition.HEALTH_REPAIRS)

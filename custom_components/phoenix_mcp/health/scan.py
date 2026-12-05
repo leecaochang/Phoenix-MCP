@@ -18,6 +18,7 @@ import uuid
 from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
 
+from ..edition import HEALTH_FINDING_FIXERS
 from ..access_key_store import HealthGrantKey
 from ..agent_turn import dispatch_tool_result
 from ..audit import generate_request_id
@@ -162,6 +163,16 @@ def _audit_reads(ctx: ScanContext, method: str, request_id: str, coverage: dict[
     )
 
 
+async def _offer_edition_repairs(hass: HomeAssistant, data: Any, findings: list[Finding]) -> None:
+    """Let the edition give the findings it can repair a fix; a fixer that fails leaves them manual."""
+    for fixer in HEALTH_FINDING_FIXERS:
+        try:
+            async with asyncio.timeout(SECTION_SECONDS):
+                await fixer(hass, data, findings)
+        except Exception:  # the scan stands without the offer
+            _LOGGER.exception("Health repair offer %s failed", getattr(fixer, "__name__", fixer))
+
+
 async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
                    progress: dict[str, Any]) -> dict[str, Any]:
     """Run every switched-on section and return the scan record, the scope included."""
@@ -214,6 +225,7 @@ async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
                     await review_updates(hass, data, findings)
             except TimeoutError:
                 _LOGGER.info("Health update review ran out of time; unscored updates stay unscored")
+    await _offer_edition_repairs(hass, data, findings)
     sealed = [finding.seal().to_dict() for finding in findings]
     coverage = {name: ctx.cover(name).to_dict() for name in SECTION_ORDER}
     _audit_reads(ctx, "health/scan", str(progress["id"]), coverage, len(sealed), cancelled)

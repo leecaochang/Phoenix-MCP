@@ -682,6 +682,8 @@
       "configuration_recovery.acknowledge.title": "Tarkista kokoonpano keskeytyneen muutoksen jälkeen kohteessa {resource}",
       "configuration_recovery.restore.body": "Edellistä muutosta ei voitu varmistaa. Hyväksy palauttaa alla näkyvän tallennetun kokoonpanon. Hylkää säilyttää nykyisen kokoonpanon. Alkuperäistä komentoa ei toisteta.",
       "configuration_recovery.restore.title": "Palauta kohteen {resource} tallennettu kokoonpano",
+      "core_config.set.body": "Tämä muuttaa Home Assistantin ydinkokoonpanoa. Aikalaukaisimet, aurinko- ja vyöhykeautomaatiot, näytettävät yksiköt ja lukuvertailut noudattavat uusia arvoja heti. Phoenix MCP ei säilytä kopiota vanhoista arvoista.",
+      "core_config.set.title": "Muuta Home Assistantin ydinkokoonpanoa: {fields}",
       "create_automation.body": "Tämä ottaa ehdotetun kokoonpanomuutoksen käyttöön.",
       "create_automation.title": "Luo automaatio '{alias}'",
       "create_backup.body": "Tämä ottaa ehdotetun kokoonpanomuutoksen käyttöön.",
@@ -769,6 +771,16 @@
       "hass_turn.on.mesa.body": "Tämä ohjaa valittua fyysistä laitetta tai laitteita.",
       "hass_turn.on.mesa.title": "Fyysisten laitteiden ohjaus: kytke päälle {names} (sisältää MESA-vahvistuksen)",
       "hass_turn.on.title": "Fyysisten laitteiden ohjaus: kytke päälle {names}",
+      "health_repair.group_prune.body": "Tämä poistaa ryhmästä entiteetit, joita ei enää ole, ja lataa sitten ryhmät uudelleen.",
+      "health_repair.group_prune.title": "Poista puuttuvat jäsenet ryhmästä {group} tiedostossa {file} (jäsenet: {count})",
+      "health_repair.recorder_exclude.body": "Tämä lisää entiteetin tallentimen poissuljettuihin entiteetteihin. Home Assistant lopettaa sen tallentamisen uudelleenkäynnistyksensä jälkeen. Jo tallennetut rivit säilyvät, kunnes ne siivotaan.",
+      "health_repair.recorder_exclude.title": "Lopeta entiteetin {entity_id} tallentaminen tiedostossa {file}",
+      "health_repair.remote_code_remove.body": "Tämä poistaa osoitteen YAML:sta, joka lataa sen. Home Assistant lopettaa koodin lataamisen siitä uudelleenkäynnistyksensä jälkeen.",
+      "health_repair.remote_code_remove.title": "Lopeta koodin lataaminen osoitteesta {url} tiedostossa {file}",
+      "health_repair.secret_move.body": "Tämä siirtää jokaisen arvon tiedostoon secrets.yaml ja viittaa siihen merkinnällä !secret. Tarkistus ei koskaan näytä arvoja, eikä tätä muutosta voi palauttaa Muutokset-näkymästä.",
+      "health_repair.secret_move.title": "Siirrä tiedoston {file} arvot tiedostoon secrets.yaml (arvot: {count})",
+      "health_repair.trusted_networks_remove.body": "Tämä poistaa kirjautumisen luotettujen verkkojen kautta. Kun Home Assistant on käynnistynyt uudelleen, laitteita, jotka kirjautuivat näistä verkoista ilman salasanaa, pyydetään kirjautumaan.",
+      "health_repair.trusted_networks_remove.title": "Poista kirjautuminen luotettujen verkkojen kautta tiedostosta {file}",
       "history.approved.body": "Pyyntö suoritettiin onnistuneesti.",
       "history.cancelled.body": "Pyyntö peruutettiin, eikä sitä suoritettu.",
       "history.cancelledReason.body": "Pyyntö peruutettiin, eikä sitä suoritettu. Syy: {reason}",
@@ -1473,7 +1485,11 @@
       },
       "cap_esphome_write": {
         "label": "Kirjoita ESPHome-YAML",
-        "description": "Muuta, arkistoi ja nimeä uudelleen ESPHome-laitetiedostoja Device Builderin kautta."
+        "description": "Muuta ESPHome-laitetiedostoja ja tallenna ESPHome-salaisuuksia Device Builderin kautta."
+      },
+      "cap_core_config": {
+        "label": "Muuta ydinkokoonpanoa",
+        "description": "Muuta kodin sijaintia, aikavyöhykettä, maata, valuuttaa, kieltä ja yksikköjärjestelmää. Jokainen muutos vaatii hyväksynnän."
       }
     },
     "changes": {
@@ -1835,6 +1851,7 @@
       "config_entry.options": "Muuta {keys} apurissa '{label}'",
       "configuration_recovery.acknowledge": "Tarkista kokoonpano keskeytyneen muutoksen jälkeen kohteessa {resource}",
       "configuration_recovery.restore": "Palauta kohteen {resource} tallennettu kokoonpano",
+      "core_config.set": "Muuta Home Assistantin ydinkokoonpanoa: {fields}",
       "create_automation": "Luo automaatio '{alias}'",
       "create_backup": "Luo varmuuskopio",
       "create_backup.named": "Luo varmuuskopio \"{name}\"",
@@ -1876,6 +1893,11 @@
       "hass_turn.off.mesa": "Fyysisten laitteiden ohjaus: kytke pois päältä {names} (sisältää MESA-vahvistuksen)",
       "hass_turn.on": "Fyysisten laitteiden ohjaus: kytke päälle {names}",
       "hass_turn.on.mesa": "Fyysisten laitteiden ohjaus: kytke päälle {names} (sisältää MESA-vahvistuksen)",
+      "health_repair.group_prune": "Poista puuttuvat jäsenet ryhmästä {group} tiedostossa {file} (jäsenet: {count})",
+      "health_repair.recorder_exclude": "Lopeta entiteetin {entity_id} tallentaminen tiedostossa {file}",
+      "health_repair.remote_code_remove": "Lopeta koodin lataaminen osoitteesta {url} tiedostossa {file}",
+      "health_repair.secret_move": "Siirrä tiedoston {file} arvot tiedostoon secrets.yaml (arvot: {count})",
+      "health_repair.trusted_networks_remove": "Poista kirjautuminen luotettujen verkkojen kautta tiedostosta {file}",
       "install_esphome_firmware": "Asenna ESPHome-laiteohjelmisto kohteeseen {label}",
       "install_esphome_firmware.jump": "Asenna ESPHome-laiteohjelmisto kohteeseen {label} (ESPHome-version vaihto: {jump})",
       "integration.disable": "Poista integraatio {label} käytöstä",
@@ -3588,7 +3610,12 @@
       "pictureLink": "Avaa kuva {name} uudessa välilehdessä.",
       "pictureFolderLink": "Avaa kansio {folder} Home Assistantin Mediaselain-paneelissa.",
       "guideResize": "Muuta oppaan kokoa vetämällä.",
-      "approvalSecretValue": "Kirjoita arvo, jonka tämä pyyntö tarvitsee. Hyväksy lähettää sen kerran, eikä Phoenix MCP tallenna tai näytä sitä."
+      "approvalSecretValue": "Kirjoita arvo, jonka tämä pyyntö tarvitsee. Hyväksy lähettää sen kerran, eikä Phoenix MCP tallenna tai näytä sitä.",
+      "healthStopRecording": "Lisää jonoon hyväksyntä, jolla tallennin lopettaa tämän entiteetin tallentamisen.",
+      "healthRemoveMissingMembers": "Lisää jonoon hyväksyntä, joka poistaa puuttuvat entiteetit tästä ryhmästä.",
+      "healthRemoveTrustedNetworks": "Lisää jonoon hyväksyntä, joka poistaa kirjautumisen luotettujen verkkojen kautta.",
+      "healthMoveToSecrets": "Lisää jonoon hyväksyntä, joka siirtää tämän havainnon mainitsemat arvot tiedostoon secrets.yaml.",
+      "healthRemoveAddress": "Lisää jonoon hyväksyntä, joka poistaa tämän osoitteen YAML-kokoonpanostasi."
     },
     "guide": {
       "title": "Opas",
@@ -4638,6 +4665,16 @@
       "placesColCountry": "Maa",
       "placesColProvider": "Palveluntarjoaja",
       "placesColActions": "Toiminnot",
+      "stopRecording": "Lopeta tallennus",
+      "stopRecordingExplain": "Home Assistant lopettaa tämän entiteetin tallentamisen uudelleenkäynnistyksensä jälkeen. Se suoritetaan vasta, kun olet hyväksynyt sen.",
+      "removeMissingMembers": "Poista puuttuvat jäsenet",
+      "removeMissingMembersExplain": "Ryhmät ladataan uudelleen heti. Se suoritetaan vasta, kun olet hyväksynyt sen.",
+      "removeTrustedNetworks": "Poista luotetut verkot",
+      "removeTrustedNetworksExplain": "Kun Home Assistant on käynnistynyt uudelleen, näiden verkkojen laitteet kirjautuvat salasanalla. Se suoritetaan vasta, kun olet hyväksynyt sen.",
+      "moveToSecrets": "Siirrä salaisuuksiin",
+      "moveToSecretsExplain": "Jokainen arvo siirtyy tiedostoon secrets.yaml, ja tiedosto viittaa siihen merkinnällä !secret. Se suoritetaan vasta, kun olet hyväksynyt sen.",
+      "removeAddress": "Poista osoite",
+      "removeAddressExplain": "Home Assistant lopettaa koodin lataamisen tästä osoitteesta uudelleenkäynnistyksensä jälkeen. Se suoritetaan vasta, kun olet hyväksynyt sen.",
       "evidenceFailingParts": "Epäonnistuneet tarkistukset",
       "manualCheckReportedParts": "Avaa laitteen oma sovellus tai asetukset ja katso epäonnistuneet tarkistukset."
     }

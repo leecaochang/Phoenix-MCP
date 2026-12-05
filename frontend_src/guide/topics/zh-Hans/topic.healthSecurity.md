@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.healthSecurity", "title": "安全检查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全检查"], "sectionKeywords": { "checks": ["登录失败", "封禁", "多重身份验证", "管理员", "访问令牌", "新用户", "受信任网络", "受信任代理", "Webhook", "未加密 HTTP", "在线监控", "secrets.yaml", "YAML 中的密码", "直通模式", "OAuth", "MESA 关闭", "应用", "加载项", "保护模式", "Docker API", "AppArmor", "端口", "自定义集成", "取代", "WebSocket 命令", "中间件", "登录提供方", "已移除", "Marketplace", "HACS", "警报"], "sign-in-places": ["位置", "国家", "网络所有者", "DB-IP", "新地点", "数据中心", "VPN", "Tailscale", "代理", "隧道", "转发头", "反向代理", "X-Forwarded-For", "忘记地点"], "repairs": ["撤销密钥", "删除登录", "删除令牌", "开启 MESA", "仅限本地", "开启保护", "修复"] } }
+{ "id": "topic.healthSecurity", "title": "安全检查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全检查"], "sectionKeywords": { "checks": ["登录失败", "封禁", "多重身份验证", "管理员", "访问令牌", "新用户", "受信任网络", "受信任代理", "Webhook", "未加密 HTTP", "在线监控", "secrets.yaml", "YAML 中的密码", "直通模式", "OAuth", "MESA 关闭", "应用", "加载项", "保护模式", "Docker API", "AppArmor", "端口", "自定义集成", "取代", "WebSocket 命令", "中间件", "登录提供方", "已移除", "Marketplace", "HACS", "警报"], "sign-in-places": ["位置", "国家", "网络所有者", "DB-IP", "新地点", "数据中心", "VPN", "Tailscale", "代理", "隧道", "转发头", "反向代理", "X-Forwarded-For", "忘记地点"], "repairs": ["撤销密钥", "删除登录", "删除令牌", "开启 MESA", "仅限本地", "开启保护", "修复", "移除受信任网络", "移到机密", "移除地址", "Pro"] } }
 ---
 开启[安全检查](guide:window.settingsHealth#security)后，每次扫描还会检查谁能登录 Home Assistant、从哪里登录，以及能通过什么方式访问它。智能体可以解释安全发现，但[审阅](guide:window.healthSummary#review)从不对安全发现给出判断。
 
@@ -77,6 +77,14 @@ Phoenix 只在你的集成和配置文件中查找在线监控。如果你使用
 - **{{label:health.protectApp}}**：用于关闭了保护模式的应用
 
 如果应用正在运行，**{{label:health.protectApp}}** 会重启它，因为 Supervisor 在应用启动时才应用保护模式。
+
+[Phoenix MCP Pro](guide:topic.pro) 新增了三项会更改你的 YAML 配置的修复：
+
+- **{{label:health.removeTrustedNetworks}}**：用于通过受信任网络登录
+- **{{label:health.moveToSecrets}}**：用于写在 YAML 文件中的密码或密钥
+- **{{label:health.removeAddress}}**：用于在你的 YAML 配置中从其他网站加载的代码
+
+**{{label:health.removeTrustedNetworks}}** 和 **{{label:health.removeAddress}}** 在 Home Assistant 重启后生效。移除受信任网络后，这些网络上的设备需要用密码登录。**{{label:health.moveToSecrets}}** 无法从{{label:shell.tabChanges}}还原，因为 Phoenix 从不保留这些值的副本。
 
 修复运行前，Phoenix 会再次确认其发现仍然成立，如果不再成立，就跳过这次修复。
 

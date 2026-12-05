@@ -8,6 +8,8 @@ capabilities may not reuse a core name.
 
 from __future__ import annotations
 
+import re
+
 from collections.abc import Awaitable, Callable
 from types import MappingProxyType
 
@@ -16,7 +18,7 @@ from .const import (
 )
 from .edition_active import EDITION_SPEC
 from .esphome_constants import builder_command_never_allowed
-from .edition_types import EDITION_NAMES, EditionSpec, RecoveryAdapter
+from .edition_types import EDITION_NAMES, EditionSpec, HealthRepair, RecoveryAdapter
 
 # Tiers where Confirm is meaningful; an edition capability always offers it.
 _EDITION_TIERS = frozenset({"config_write", "system", "irreversible"})
@@ -44,6 +46,11 @@ def _validated(spec: EditionSpec) -> EditionSpec:
         raise ValueError("an edition may not enable a Device Builder command the core forbids")
     if not set(spec.recovery_caps) <= seen:
         raise ValueError("edition recovery capabilities must be the edition's own")
+    actions = spec.health_repair_actions
+    if len(set(actions)) != len(actions) or not all(re.fullmatch(r"[a-z][a-z_]{1,40}", action) for action in actions):
+        raise ValueError("edition Health repair actions must be unique snake_case names")
+    if actions and not spec.health_repair_text:
+        raise ValueError("edition Health repair actions need their sentence for the tool description")
     return spec
 
 
@@ -77,6 +84,33 @@ def register_recovery_adapter(snapshot_type: str, adapter: RecoveryAdapter) -> N
     if not set(adapter.caps) <= set(EDITION.recovery_caps):
         raise ValueError("a recovery adapter's capabilities must be declared in recovery_caps")
     RECOVERY_ADAPTERS[snapshot_type] = adapter
+
+
+# Each Health repair action the edition declares maps to its handlers. A finding fixer runs once per
+# scan, before findings are sealed, as fixer(hass, data, findings): it may give a finding the edition
+# can repair a fix naming one of those actions, in place of its manual step.
+HEALTH_REPAIRS: dict[str, HealthRepair] = {}
+HEALTH_FINDING_FIXERS: list[Callable[..., Awaitable[None]]] = []
+
+
+def register_health_repair(action: str, repair: HealthRepair) -> None:
+    """Bind one declared Health repair action to its handlers; each once."""
+    if action not in EDITION.health_repair_actions or action in HEALTH_REPAIRS:
+        raise ValueError(f"Health repair action {action!r} is not declared or is bound twice")
+    HEALTH_REPAIRS[action] = repair
+
+
+def register_health_finding_fixer(fixer: Callable[..., Awaitable[None]]) -> None:
+    """Add a scan hook that offers the edition's repairs on the findings it can fix."""
+    if not EDITION.health_repair_actions:
+        raise ValueError("a Health finding fixer needs declared repair actions")
+    HEALTH_FINDING_FIXERS.append(fixer)
+
+
+def check_health_repairs_bound() -> None:
+    """After registration: every declared Health repair action has handlers."""
+    if missing := set(EDITION.health_repair_actions) - set(HEALTH_REPAIRS):
+        raise ValueError(f"Health repair actions without handlers: {sorted(missing)}")
 
 
 def register_version_restorer(resource_type: str, restorer: Callable[..., Awaitable[tuple]]) -> None:

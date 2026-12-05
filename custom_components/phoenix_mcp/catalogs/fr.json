@@ -367,7 +367,11 @@
       },
       "cap_esphome_write": {
         "label": "Écrire le YAML ESPHome",
-        "description": "Modifier, archiver et renommer les fichiers d’appareils ESPHome via le Device Builder."
+        "description": "Modifier les fichiers d’appareils ESPHome et enregistrer des secrets ESPHome via le Device Builder."
+      },
+      "cap_core_config": {
+        "label": "Modifier la configuration principale",
+        "description": "Modifier l’emplacement du domicile, le fuseau horaire, le pays, la devise, la langue et le système d’unités. Chaque modification nécessite une approbation."
       }
     },
     "personas": {
@@ -2008,6 +2012,11 @@
       "hass_turn.off.mesa": "Contrôle d'appareils physiques : éteindre {names} (inclut la confirmation MESA)",
       "hass_turn.on": "Contrôle d'appareils physiques : allumer {names}",
       "hass_turn.on.mesa": "Contrôle d'appareils physiques : allumer {names} (inclut la confirmation MESA)",
+      "health_repair.group_prune": "Retirer les membres manquants du groupe {group} dans {file} (membres : {count})",
+      "health_repair.recorder_exclude": "Arrêter l’enregistrement de {entity_id} dans {file}",
+      "health_repair.remote_code_remove": "Arrêter de charger du code depuis {url} dans {file}",
+      "health_repair.secret_move": "Déplacer des valeurs de {file} vers secrets.yaml (valeurs : {count})",
+      "health_repair.trusted_networks_remove": "Retirer la connexion par réseaux de confiance de {file}",
       "install_esphome_firmware": "Flasher le micrologiciel ESPHome sur {label}",
       "install_esphome_firmware.jump": "Flasher le micrologiciel ESPHome sur {label} (changement de version ESPHome : {jump})",
       "integration.disable": "Désactiver l'intégration {label}",
@@ -2049,6 +2058,7 @@
       "zigbee_topology": "Analyser la topologie Zigbee",
       "zigbee_topology.backend": "Analyser les tables de voisinage {backend} pour la carte Zigbee limitée",
       "configuration_recovery.restore": "Restaurer la configuration enregistrée de {resource}",
+      "core_config.set": "Modifier la configuration principale de Home Assistant : {fields}",
       "configuration_recovery.acknowledge": "Vérifier la configuration après une modification interrompue de {resource}",
       "create_calendar_event": "Créer un événement du calendrier",
       "update_calendar_event": "Modifier un événement du calendrier",
@@ -2550,6 +2560,16 @@
       "hass_turn.on.mesa.body": "Cela contrôlera l'appareil ou les appareils physiques sélectionnés.",
       "hass_turn.on.mesa.title": "Contrôle d'appareils physiques : allumer {names} (inclut la confirmation MESA)",
       "hass_turn.on.title": "Contrôle d'appareils physiques : allumer {names}",
+      "health_repair.group_prune.body": "Les entités qui n’existent plus seront retirées du groupe, puis les groupes seront rechargés.",
+      "health_repair.group_prune.title": "Retirer les membres manquants du groupe {group} dans {file} (membres : {count})",
+      "health_repair.recorder_exclude.body": "L’entité sera ajoutée aux entités exclues de l’enregistreur. Home Assistant arrête de l’enregistrer après son redémarrage. Les lignes déjà stockées restent jusqu’à leur purge.",
+      "health_repair.recorder_exclude.title": "Arrêter l’enregistrement de {entity_id} dans {file}",
+      "health_repair.remote_code_remove.body": "L’adresse sera retirée du YAML qui la charge. Home Assistant arrête de charger du code depuis cette adresse après son redémarrage.",
+      "health_repair.remote_code_remove.title": "Arrêter de charger du code depuis {url} dans {file}",
+      "health_repair.secret_move.body": "Chaque valeur sera déplacée dans secrets.yaml et référencée avec !secret. Examen n’affiche jamais les valeurs, et cette modification ne peut pas être restaurée depuis Modifications.",
+      "health_repair.secret_move.title": "Déplacer des valeurs de {file} vers secrets.yaml (valeurs : {count})",
+      "health_repair.trusted_networks_remove.body": "La connexion par réseaux de confiance sera retirée. Après le redémarrage de Home Assistant, les appareils qui se connectaient depuis ces réseaux sans mot de passe devront se connecter.",
+      "health_repair.trusted_networks_remove.title": "Retirer la connexion par réseaux de confiance de {file}",
       "history.approved.body": "La demande s'est terminée avec succès.",
       "history.cancelled.body": "La demande a été annulée et n'a pas été exécutée.",
       "history.cancelledReason.body": "La demande a été annulée et n'a pas été exécutée. Motif : {reason}",
@@ -2678,6 +2698,8 @@
       "zigbee_topology.body": "Cela interroge activement les routeurs Zigbee. Le maillage peut être moins réactif pendant l'analyse.",
       "zigbee_topology.title": "Analyser la topologie Zigbee",
       "configuration_recovery.restore.title": "Restaurer la configuration enregistrée de {resource}",
+      "core_config.set.body": "La configuration principale de Home Assistant sera modifiée. Les déclencheurs horaires, les automatisations de soleil et de zone, les unités affichées et les comparaisons de nombres suivent immédiatement les nouvelles valeurs. Phoenix MCP ne conserve aucune copie des anciennes valeurs.",
+      "core_config.set.title": "Modifier la configuration principale de Home Assistant : {fields}",
       "configuration_recovery.restore.body": "Une modification précédente n’a pas pu être vérifiée. Approuver restaure la configuration enregistrée affichée ci-dessous. Rejeter conserve la configuration actuelle. La commande initiale ne sera pas répétée.",
       "configuration_recovery.acknowledge.title": "Vérifier la configuration après une modification interrompue de {resource}",
       "configuration_recovery.acknowledge.body": "Une modification précédente n’a pas pu être vérifiée et ne peut pas être restaurée ici en toute sécurité. Vérifiez cette ressource dans Home Assistant, puis approuvez pour accepter son état actuel et débloquer les modifications. Rejeter maintient les modifications bloquées. La commande initiale ne sera pas répétée.",
@@ -3582,7 +3604,12 @@
       "pictureLink": "Ouvrez l’image {name} dans un nouvel onglet.",
       "pictureFolderLink": "Ouvrez le dossier {folder} dans le panneau Médias de Home Assistant.",
       "guideResize": "Faites glisser pour redimensionner le guide.",
-      "approvalSecretValue": "Saisissez la valeur dont cette demande a besoin. Approuver l’envoie une seule fois, et Phoenix MCP ne l’enregistre ni ne l’affiche."
+      "approvalSecretValue": "Saisissez la valeur dont cette demande a besoin. Approuver l’envoie une seule fois, et Phoenix MCP ne l’enregistre ni ne l’affiche.",
+      "healthStopRecording": "Met en file une approbation qui fait cesser l’enregistrement de cette entité par l’enregistreur.",
+      "healthRemoveMissingMembers": "Met en file une approbation qui retire de ce groupe les entités manquantes.",
+      "healthRemoveTrustedNetworks": "Met en file une approbation qui retire la connexion par réseaux de confiance.",
+      "healthMoveToSecrets": "Met en file une approbation qui déplace dans secrets.yaml les valeurs que nomme ce constat.",
+      "healthRemoveAddress": "Met en file une approbation qui retire cette adresse de votre configuration YAML."
     },
     "guide": {
       "title": "Guide",
@@ -4632,6 +4659,16 @@
       "placesColCountry": "Pays",
       "placesColProvider": "Fournisseur",
       "placesColActions": "Opérations",
+      "stopRecording": "Arrêter l’enregistrement",
+      "stopRecordingExplain": "Home Assistant arrête d’enregistrer cette entité après son redémarrage. Cela ne s’exécute qu’après votre approbation.",
+      "removeMissingMembers": "Retirer les membres manquants",
+      "removeMissingMembersExplain": "Les groupes se rechargent immédiatement. Cela ne s’exécute qu’après votre approbation.",
+      "removeTrustedNetworks": "Retirer les réseaux de confiance",
+      "removeTrustedNetworksExplain": "Après le redémarrage de Home Assistant, les appareils de ces réseaux se connectent avec un mot de passe. Cela ne s’exécute qu’après votre approbation.",
+      "moveToSecrets": "Déplacer vers les secrets",
+      "moveToSecretsExplain": "Chaque valeur est déplacée dans secrets.yaml, et le fichier y fait référence avec !secret. Cela ne s’exécute qu’après votre approbation.",
+      "removeAddress": "Retirer l’adresse",
+      "removeAddressExplain": "Home Assistant arrête de charger du code depuis cette adresse après son redémarrage. Cela ne s’exécute qu’après votre approbation.",
       "evidenceFailingParts": "Vérifications en échec",
       "manualCheckReportedParts": "Ouvrez l'application ou les paramètres propres à l'appareil et consultez les vérifications en échec."
     }

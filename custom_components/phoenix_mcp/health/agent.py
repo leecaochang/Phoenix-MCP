@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from ..access_key_store import HealthGrantKey
 from ..audit import Outcome
 from ..const import HEALTH_FINDING_TOOL, HEALTH_SECURITY_FIX_TOOL
+from ..edition import EDITION
 from ..redaction import mask_addresses_in
 from ..request_authority import acting_model_at_home
 from ..tool_common import _tool_error, _tool_success
@@ -54,7 +55,8 @@ def security_fix_tool() -> dict[str, Any]:
             "revoke_key revokes a Phoenix access key unused for 90 days, revoke_oauth removes an OAuth sign-in "
             "unused for 90 days, delete_token deletes a Home Assistant long-lived access token unused for 90 days, "
             "mesa_on turns MESA on in Advisory mode, and app_protect turns an app's protection mode on and restarts "
-            "it if it runs. Use the action and target the finding's fix names."
+            "it if it runs." + (f" {EDITION.health_repair_text}" if EDITION.health_repair_text else "")
+            + " Use the action and target the finding's fix names."
         ),
         "inputSchema": {
             "type": "object",

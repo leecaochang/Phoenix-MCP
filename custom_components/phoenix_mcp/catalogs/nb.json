@@ -682,6 +682,8 @@
       "configuration_recovery.acknowledge.title": "Sjekk konfigurasjonen etter en avbrutt endring av {resource}",
       "configuration_recovery.restore.body": "En tidligere endring kunne ikke verifiseres. Godkjenn gjenoppretter den lagrede konfigurasjonen som vises nedenfor. Avvis beholder gjeldende konfigurasjon. Den opprinnelige kommandoen gjentas ikke.",
       "configuration_recovery.restore.title": "Gjenopprett lagret konfigurasjon for {resource}",
+      "core_config.set.body": "Dette endrer kjernekonfigurasjonen til Home Assistant. Tidsutløsere, sol- og soneautomasjoner, viste enheter og tallsammenligninger følger de nye verdiene med en gang. Phoenix MCP beholder ingen kopi av de gamle verdiene.",
+      "core_config.set.title": "Endre kjernekonfigurasjonen til Home Assistant: {fields}",
       "create_automation.body": "Dette tar i bruk den foreslåtte konfigurasjonsendringen.",
       "create_automation.title": "Opprett automasjonen «{alias}»",
       "create_backup.body": "Dette tar i bruk den foreslåtte konfigurasjonsendringen.",
@@ -769,6 +771,16 @@
       "hass_turn.on.mesa.body": "Dette styrer den valgte fysiske enheten eller enhetene.",
       "hass_turn.on.mesa.title": "Styring av fysiske enheter: slå på {names} (inkluderer MESA-bekreftelse)",
       "hass_turn.on.title": "Styring av fysiske enheter: slå på {names}",
+      "health_repair.group_prune.body": "Dette fjerner entitetene som ikke lenger finnes, fra gruppen og laster deretter inn grupper på nytt.",
+      "health_repair.group_prune.title": "Fjern manglende medlemmer fra gruppen {group} i {file} (medlemmer: {count})",
+      "health_repair.recorder_exclude.body": "Dette legger entiteten til recorderens utelatte entiteter. Home Assistant slutter å registrere den etter at det starter på nytt. Rader som allerede er lagret, blir værende til de ryddes bort.",
+      "health_repair.recorder_exclude.title": "Stopp registrering av {entity_id} i {file}",
+      "health_repair.remote_code_remove.body": "Dette fjerner adressen fra YAML-en som laster den inn. Home Assistant slutter å laste inn kode fra den etter at det starter på nytt.",
+      "health_repair.remote_code_remove.title": "Stopp innlasting av kode fra {url} i {file}",
+      "health_repair.secret_move.body": "Dette flytter hver verdi til secrets.yaml og viser til den med !secret. Gjennomgang viser aldri verdiene, og denne endringen kan ikke gjenopprettes fra Endringer.",
+      "health_repair.secret_move.title": "Flytt verdier i {file} til secrets.yaml (verdier: {count})",
+      "health_repair.trusted_networks_remove.body": "Dette fjerner pålogging via klarerte nettverk. Etter at Home Assistant har startet på nytt, blir enheter som logget inn fra disse nettverkene uten passord, bedt om å logge inn.",
+      "health_repair.trusted_networks_remove.title": "Fjern pålogging via klarerte nettverk fra {file}",
       "history.approved.body": "Forespørselen ble fullført.",
       "history.cancelled.body": "Forespørselen ble avbrutt og ble ikke kjørt.",
       "history.cancelledReason.body": "Forespørselen ble avbrutt og ble ikke kjørt. Årsak: {reason}",
@@ -1473,7 +1485,11 @@
       },
       "cap_esphome_write": {
         "label": "Skriv ESPHome-YAML",
-        "description": "Endre, arkiver og gi nytt navn til ESPHome-enhetsfiler via Device Builder."
+        "description": "Endre ESPHome-enhetsfiler og lagre ESPHome-hemmeligheter via Device Builder."
+      },
+      "cap_core_config": {
+        "label": "Endre kjernekonfigurasjon",
+        "description": "Endre hjemmets plassering, tidssone, land, valuta, språk og enhetssystem. Hver endring krever godkjenning."
       }
     },
     "changes": {
@@ -1835,6 +1851,7 @@
       "config_entry.options": "Endre {keys} på hjelperen «{label}»",
       "configuration_recovery.acknowledge": "Sjekk konfigurasjonen etter en avbrutt endring av {resource}",
       "configuration_recovery.restore": "Gjenopprett lagret konfigurasjon for {resource}",
+      "core_config.set": "Endre kjernekonfigurasjonen til Home Assistant: {fields}",
       "create_automation": "Opprett automasjonen «{alias}»",
       "create_backup": "Opprett sikkerhetskopi",
       "create_backup.named": "Opprett sikkerhetskopi «{name}»",
@@ -1876,6 +1893,11 @@
       "hass_turn.off.mesa": "Styring av fysiske enheter: slå av {names} (inkluderer MESA-bekreftelse)",
       "hass_turn.on": "Styring av fysiske enheter: slå på {names}",
       "hass_turn.on.mesa": "Styring av fysiske enheter: slå på {names} (inkluderer MESA-bekreftelse)",
+      "health_repair.group_prune": "Fjern manglende medlemmer fra gruppen {group} i {file} (medlemmer: {count})",
+      "health_repair.recorder_exclude": "Stopp registrering av {entity_id} i {file}",
+      "health_repair.remote_code_remove": "Stopp innlasting av kode fra {url} i {file}",
+      "health_repair.secret_move": "Flytt verdier i {file} til secrets.yaml (verdier: {count})",
+      "health_repair.trusted_networks_remove": "Fjern pålogging via klarerte nettverk fra {file}",
       "install_esphome_firmware": "Flash ESPHome-fastvare på {label}",
       "install_esphome_firmware.jump": "Flash ESPHome-fastvare på {label} (endring av ESPHome-versjon: {jump})",
       "integration.disable": "Deaktiver integrasjonen {label}",
@@ -3588,7 +3610,12 @@
       "pictureLink": "Åpne bildet {name} i en ny fane.",
       "pictureFolderLink": "Åpne mappen {folder} i Media-panelet i Home Assistant.",
       "guideResize": "Dra for å endre størrelsen på veiledningen.",
-      "approvalSecretValue": "Skriv inn verdien denne forespørselen trenger. Godkjenn sender den én gang, og Phoenix MCP lagrer eller viser den ikke."
+      "approvalSecretValue": "Skriv inn verdien denne forespørselen trenger. Godkjenn sender den én gang, og Phoenix MCP lagrer eller viser den ikke.",
+      "healthStopRecording": "Legger i kø en godkjenning som får recorderen til å slutte å registrere denne entiteten.",
+      "healthRemoveMissingMembers": "Legger i kø en godkjenning som fjerner de manglende entitetene fra denne gruppen.",
+      "healthRemoveTrustedNetworks": "Legger i kø en godkjenning som fjerner pålogging via klarerte nettverk.",
+      "healthMoveToSecrets": "Legger i kø en godkjenning som flytter verdiene dette funnet nevner, til secrets.yaml.",
+      "healthRemoveAddress": "Legger i kø en godkjenning som fjerner denne adressen fra YAML-konfigurasjonen din."
     },
     "guide": {
       "title": "Veiledning",
@@ -4638,6 +4665,16 @@
       "placesColCountry": "Land",
       "placesColProvider": "Leverandør",
       "placesColActions": "Handlinger",
+      "stopRecording": "Stopp registrering",
+      "stopRecordingExplain": "Home Assistant slutter å registrere denne entiteten etter at det starter på nytt. Det kjører først etter at du har godkjent det.",
+      "removeMissingMembers": "Fjern manglende medlemmer",
+      "removeMissingMembersExplain": "Grupper lastes inn på nytt med en gang. Det kjører først etter at du har godkjent det.",
+      "removeTrustedNetworks": "Fjern klarerte nettverk",
+      "removeTrustedNetworksExplain": "Etter at Home Assistant har startet på nytt, logger enheter på disse nettverkene inn med passord. Det kjører først etter at du har godkjent det.",
+      "moveToSecrets": "Flytt til hemmeligheter",
+      "moveToSecretsExplain": "Hver verdi flyttes til secrets.yaml, og filen viser til den med !secret. Det kjører først etter at du har godkjent det.",
+      "removeAddress": "Fjern adresse",
+      "removeAddressExplain": "Home Assistant slutter å laste inn kode fra denne adressen etter at det starter på nytt. Det kjører først etter at du har godkjent det.",
       "evidenceFailingParts": "Mislykkede kontroller",
       "manualCheckReportedParts": "Åpne enhetens egen app eller innstillinger, og se på de mislykkede kontrollene."
     }

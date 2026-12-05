@@ -619,6 +619,16 @@
       "hass_turn.on.mesa.body": "Verranno controllati i dispositivi fisici selezionati.",
       "hass_turn.on.mesa.title": "Controllo di dispositivi fisici: accendi {names} (include la conferma MESA)",
       "hass_turn.on.title": "Controllo di dispositivi fisici: accendi {names}",
+      "health_repair.group_prune.body": "Verranno rimosse dal gruppo le entità che non esistono più, poi i gruppi verranno ricaricati.",
+      "health_repair.group_prune.title": "Rimuovi i membri mancanti dal gruppo {group} in {file} (membri: {count})",
+      "health_repair.recorder_exclude.body": "L'entità verrà aggiunta alle entità escluse del registratore. Home Assistant smette di registrarla dopo il riavvio. Le righe già memorizzate restano finché non vengono eliminate.",
+      "health_repair.recorder_exclude.title": "Interrompi la registrazione di {entity_id} in {file}",
+      "health_repair.remote_code_remove.body": "L'indirizzo verrà rimosso dal YAML che lo carica. Home Assistant smette di caricare codice da esso dopo il riavvio.",
+      "health_repair.remote_code_remove.title": "Smetti di caricare codice da {url} in {file}",
+      "health_repair.secret_move.body": "Ogni valore verrà spostato in secrets.yaml e richiamato con !secret. Revisione non mostra mai i valori, e questa modifica non può essere ripristinata da Modifiche.",
+      "health_repair.secret_move.title": "Sposta i valori di {file} in secrets.yaml (valori: {count})",
+      "health_repair.trusted_networks_remove.body": "Verrà rimosso l'accesso tramite reti attendibili. Dopo il riavvio di Home Assistant, ai dispositivi che accedevano da queste reti senza password verrà chiesto di accedere.",
+      "health_repair.trusted_networks_remove.title": "Rimuovi l'accesso tramite reti attendibili da {file}",
       "history.approved.body": "La richiesta è stata completata correttamente.",
       "history.cancelled.body": "La richiesta è stata annullata e non è stata eseguita.",
       "history.cancelledReason.body": "La richiesta è stata annullata e non è stata eseguita. Motivo: {reason}",
@@ -747,6 +757,8 @@
       "zigbee_topology.body": "Verranno interrogati attivamente i router Zigbee. La mesh potrebbe essere meno reattiva durante la scansione.",
       "zigbee_topology.title": "Scansiona la topologia Zigbee",
       "configuration_recovery.restore.title": "Ripristina la configurazione salvata per {resource}",
+      "core_config.set.body": "Verrà modificata la configurazione principale di Home Assistant. Gli attivatori temporali, le automazioni di sole e zona, le unità mostrate e i confronti numerici seguono subito i nuovi valori. Phoenix MCP non conserva alcuna copia dei valori precedenti.",
+      "core_config.set.title": "Modifica la configurazione principale di Home Assistant: {fields}",
       "configuration_recovery.restore.body": "Non è stato possibile verificare una modifica precedente. Approva ripristina la configurazione salvata mostrata qui sotto. Rifiuta mantiene la configurazione attuale. Il comando originale non verrà ripetuto.",
       "configuration_recovery.acknowledge.title": "Controlla la configurazione dopo una modifica interrotta a {resource}",
       "configuration_recovery.acknowledge.body": "Non è stato possibile verificare una modifica precedente e non è possibile ripristinarla qui in sicurezza. Controlla questa risorsa in Home Assistant, poi approva per accettarne lo stato attuale e sbloccare le modifiche. Rifiuta mantiene le modifiche bloccate. Il comando originale non verrà ripetuto.",
@@ -1267,7 +1279,11 @@
       },
       "cap_esphome_write": {
         "label": "Scrivere YAML ESPHome",
-        "description": "Modifica, archivia e rinomina i file dei dispositivi ESPHome tramite il Device Builder."
+        "description": "Modifica i file dei dispositivi ESPHome e salva i segreti ESPHome tramite il Device Builder."
+      },
+      "cap_core_config": {
+        "label": "Modificare la configurazione principale",
+        "description": "Modifica la posizione della casa, il fuso orario, il paese, la valuta, la lingua e il sistema di unità. Ogni modifica richiede l'approvazione."
       }
     },
     "perms": {
@@ -2581,6 +2597,11 @@
       "hass_turn.off.mesa": "Controllo di dispositivi fisici: spegni {names} (include la conferma MESA)",
       "hass_turn.on": "Controllo di dispositivi fisici: accendi {names}",
       "hass_turn.on.mesa": "Controllo di dispositivi fisici: accendi {names} (include la conferma MESA)",
+      "health_repair.group_prune": "Rimuovi i membri mancanti dal gruppo {group} in {file} (membri: {count})",
+      "health_repair.recorder_exclude": "Interrompi la registrazione di {entity_id} in {file}",
+      "health_repair.remote_code_remove": "Smetti di caricare codice da {url} in {file}",
+      "health_repair.secret_move": "Sposta i valori di {file} in secrets.yaml (valori: {count})",
+      "health_repair.trusted_networks_remove": "Rimuovi l'accesso tramite reti attendibili da {file}",
       "install_esphome_firmware": "Scrivi il firmware ESPHome su {label}",
       "install_esphome_firmware.jump": "Scrivi il firmware ESPHome su {label} (cambio di versione ESPHome: {jump})",
       "integration.disable": "Disabilita l'integrazione {label}",
@@ -2622,6 +2643,7 @@
       "zigbee_topology": "Scansiona la topologia Zigbee",
       "zigbee_topology.backend": "Scansiona le tabelle dei vicini di {backend} per la mappa Zigbee limitata all'ambito",
       "configuration_recovery.restore": "Ripristina la configurazione salvata per {resource}",
+      "core_config.set": "Modifica la configurazione principale di Home Assistant: {fields}",
       "configuration_recovery.acknowledge": "Controlla la configurazione dopo una modifica interrotta a {resource}",
       "create_calendar_event": "Creare un evento del calendario",
       "update_calendar_event": "Aggiornare un evento del calendario",
@@ -3582,7 +3604,12 @@
       "pictureLink": "Apri l'immagine {name} in una nuova scheda.",
       "pictureFolderLink": "Apri la cartella {folder} nel pannello Media di Home Assistant.",
       "guideResize": "Trascina per ridimensionare la Guida.",
-      "approvalSecretValue": "Digita il valore richiesto da questa richiesta. Approva lo invia una sola volta e Phoenix MCP non lo salva né lo mostra."
+      "approvalSecretValue": "Digita il valore richiesto da questa richiesta. Approva lo invia una sola volta e Phoenix MCP non lo salva né lo mostra.",
+      "healthStopRecording": "Mette in coda un'approvazione che fa smettere al registratore di registrare questa entità.",
+      "healthRemoveMissingMembers": "Mette in coda un'approvazione che rimuove le entità mancanti da questo gruppo.",
+      "healthRemoveTrustedNetworks": "Mette in coda un'approvazione che rimuove l'accesso tramite reti attendibili.",
+      "healthMoveToSecrets": "Mette in coda un'approvazione che sposta in secrets.yaml i valori indicati da questo rilevamento.",
+      "healthRemoveAddress": "Mette in coda un'approvazione che rimuove questo indirizzo dalla tua configurazione YAML."
     },
     "guide": {
       "title": "Guida",
@@ -4632,6 +4659,16 @@
       "placesColCountry": "Paese",
       "placesColProvider": "Provider",
       "placesColActions": "Azioni",
+      "stopRecording": "Interrompi la registrazione",
+      "stopRecordingExplain": "Home Assistant smette di registrare questa entità dopo il riavvio. Viene eseguita solo dopo la tua approvazione.",
+      "removeMissingMembers": "Rimuovi i membri mancanti",
+      "removeMissingMembersExplain": "I gruppi si ricaricano subito. Viene eseguita solo dopo la tua approvazione.",
+      "removeTrustedNetworks": "Rimuovi le reti attendibili",
+      "removeTrustedNetworksExplain": "Dopo il riavvio di Home Assistant, i dispositivi su queste reti accedono con una password. Viene eseguita solo dopo la tua approvazione.",
+      "moveToSecrets": "Sposta nei segreti",
+      "moveToSecretsExplain": "Ogni valore passa in secrets.yaml e il file lo richiama con !secret. Viene eseguita solo dopo la tua approvazione.",
+      "removeAddress": "Rimuovi l'indirizzo",
+      "removeAddressExplain": "Home Assistant smette di caricare codice da questo indirizzo dopo il riavvio. Viene eseguita solo dopo la tua approvazione.",
       "evidenceFailingParts": "Controlli non superati",
       "manualCheckReportedParts": "Apri l'app o le impostazioni del dispositivo e guarda i controlli non superati."
     }

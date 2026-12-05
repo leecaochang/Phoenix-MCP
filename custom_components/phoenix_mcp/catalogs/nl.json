@@ -596,7 +596,11 @@
       },
       "cap_esphome_write": {
         "label": "ESPHome-YAML schrijven",
-        "description": "ESPHome-apparaatbestanden via de Device Builder wijzigen, archiveren en hernoemen."
+        "description": "ESPHome-apparaatbestanden via de Device Builder wijzigen en ESPHome-geheimen opslaan."
+      },
+      "cap_core_config": {
+        "label": "Kernconfiguratie wijzigen",
+        "description": "De thuislocatie, tijdzone, land, valuta, taal en het eenhedenstelsel wijzigen. Elke wijziging heeft goedkeuring nodig."
       }
     },
     "perms": {
@@ -710,6 +714,11 @@
       "hass_turn.off.mesa": "Bediening van fysieke apparaten: {names} uitschakelen (inclusief MESA-bevestiging)",
       "hass_turn.on": "Bediening van fysieke apparaten: {names} inschakelen",
       "hass_turn.on.mesa": "Bediening van fysieke apparaten: {names} inschakelen (inclusief MESA-bevestiging)",
+      "health_repair.group_prune": "Ontbrekende leden uit groep {group} in {file} verwijderen (leden: {count})",
+      "health_repair.recorder_exclude": "Opnemen van {entity_id} in {file} stoppen",
+      "health_repair.remote_code_remove": "Laden van code van {url} in {file} stoppen",
+      "health_repair.secret_move": "Waarden in {file} naar secrets.yaml verplaatsen (waarden: {count})",
+      "health_repair.trusted_networks_remove": "Aanmelden via vertrouwde netwerken uit {file} verwijderen",
       "install_esphome_firmware": "ESPHome-firmware flashen naar {label}",
       "install_esphome_firmware.jump": "ESPHome-firmware flashen naar {label} (ESPHome-versiewijziging: {jump})",
       "integration.disable": "Integratie {label} uitschakelen",
@@ -751,6 +760,7 @@
       "zigbee_topology": "Zigbee-topologie scannen",
       "zigbee_topology.backend": "Buurtabellen van {backend} scannen voor de afgebakende Zigbee-kaart",
       "configuration_recovery.restore": "Opgeslagen configuratie voor {resource} herstellen",
+      "core_config.set": "Kernconfiguratie van Home Assistant wijzigen: {fields}",
       "configuration_recovery.acknowledge": "Configuratie controleren na een onderbroken wijziging aan {resource}",
       "create_calendar_event": "Kalenderafspraak maken",
       "update_calendar_event": "Kalenderafspraak bijwerken",
@@ -2637,6 +2647,16 @@
       "hass_turn.on.mesa.body": "Hiermee worden het geselecteerde fysieke apparaat of de geselecteerde fysieke apparaten bediend.",
       "hass_turn.on.mesa.title": "Bediening van fysieke apparaten: {names} inschakelen (inclusief MESA-bevestiging)",
       "hass_turn.on.title": "Bediening van fysieke apparaten: {names} inschakelen",
+      "health_repair.group_prune.body": "Hiermee worden de entiteiten die niet meer bestaan uit de groep verwijderd, waarna de groepen worden herladen.",
+      "health_repair.group_prune.title": "Ontbrekende leden uit groep {group} in {file} verwijderen (leden: {count})",
+      "health_repair.recorder_exclude.body": "Hiermee wordt de entiteit toegevoegd aan de uitgesloten entiteiten van de recorder. Home Assistant stopt na een herstart met het opnemen ervan. Rijen die al zijn opgeslagen, blijven tot ze worden opgeschoond.",
+      "health_repair.recorder_exclude.title": "Opnemen van {entity_id} in {file} stoppen",
+      "health_repair.remote_code_remove.body": "Hiermee wordt het adres verwijderd uit de YAML die het laadt. Home Assistant laadt na een herstart geen code meer van dit adres.",
+      "health_repair.remote_code_remove.title": "Laden van code van {url} in {file} stoppen",
+      "health_repair.secret_move.body": "Hiermee wordt elke waarde naar secrets.yaml verplaatst en wordt ernaar verwezen met !secret. Beoordeling toont de waarden nooit, en deze wijziging kan niet worden hersteld vanuit Wijzigingen.",
+      "health_repair.secret_move.title": "Waarden in {file} naar secrets.yaml verplaatsen (waarden: {count})",
+      "health_repair.trusted_networks_remove.body": "Hiermee wordt aanmelden via vertrouwde netwerken verwijderd. Nadat Home Assistant herstart, wordt apparaten die zich vanaf deze netwerken zonder wachtwoord aanmeldden gevraagd zich aan te melden.",
+      "health_repair.trusted_networks_remove.title": "Aanmelden via vertrouwde netwerken uit {file} verwijderen",
       "history.approved.body": "Het verzoek is succesvol voltooid.",
       "history.cancelled.body": "Het verzoek is geannuleerd en niet uitgevoerd.",
       "history.cancelledReason.body": "Het verzoek is geannuleerd en niet uitgevoerd. Reden: {reason}",
@@ -2765,6 +2785,8 @@
       "zigbee_topology.body": "Hiermee worden Zigbee-routers actief bevraagd. Het mesh-netwerk kan minder responsief zijn tijdens de scan.",
       "zigbee_topology.title": "Zigbee-topologie scannen",
       "configuration_recovery.restore.title": "Opgeslagen configuratie voor {resource} herstellen",
+      "core_config.set.body": "Hiermee wordt de kernconfiguratie van Home Assistant gewijzigd. Tijdtriggers, zon- en zone-automatiseringen, weergegeven eenheden en getalvergelijkingen volgen meteen de nieuwe waarden. Phoenix MCP bewaart geen kopie van de oude waarden.",
+      "core_config.set.title": "Kernconfiguratie van Home Assistant wijzigen: {fields}",
       "configuration_recovery.restore.body": "Een eerdere wijziging kon niet worden geverifieerd. Goedkeuren herstelt de opgeslagen configuratie die hieronder wordt getoond. Afwijzen behoudt de huidige configuratie. De oorspronkelijke opdracht wordt niet herhaald.",
       "configuration_recovery.acknowledge.title": "Configuratie controleren na een onderbroken wijziging aan {resource}",
       "configuration_recovery.acknowledge.body": "Een eerdere wijziging kon niet worden geverifieerd en kan hier niet veilig worden hersteld. Controleer deze bron in Home Assistant en keur daarna goed om de huidige toestand te accepteren en wijzigingen vrij te geven. Afwijzen houdt wijzigingen geblokkeerd. De oorspronkelijke opdracht wordt niet herhaald.",
@@ -3669,7 +3691,12 @@
       "pictureLink": "Open de afbeelding {name} in een nieuw tabblad.",
       "pictureFolderLink": "Open de map {folder} in het Media-paneel van Home Assistant.",
       "guideResize": "Sleep om het formaat van de Gids te wijzigen.",
-      "approvalSecretValue": "Typ de waarde die dit verzoek nodig heeft. Goedkeuren verstuurt die één keer, en Phoenix MCP slaat die niet op en toont die niet."
+      "approvalSecretValue": "Typ de waarde die dit verzoek nodig heeft. Goedkeuren verstuurt die één keer, en Phoenix MCP slaat die niet op en toont die niet.",
+      "healthStopRecording": "Zet een goedkeuring in de wachtrij waarmee de recorder deze entiteit niet meer opneemt.",
+      "healthRemoveMissingMembers": "Zet een goedkeuring in de wachtrij die de ontbrekende entiteiten uit deze groep verwijdert.",
+      "healthRemoveTrustedNetworks": "Zet een goedkeuring in de wachtrij die aanmelden via vertrouwde netwerken verwijdert.",
+      "healthMoveToSecrets": "Zet een goedkeuring in de wachtrij die de waarden die deze bevinding noemt naar secrets.yaml verplaatst.",
+      "healthRemoveAddress": "Zet een goedkeuring in de wachtrij die dit adres uit je YAML-configuratie verwijdert."
     },
     "guide": {
       "title": "Gids",
@@ -4719,6 +4746,16 @@
       "placesColCountry": "Land",
       "placesColProvider": "Provider",
       "placesColActions": "Acties",
+      "stopRecording": "Opnemen stoppen",
+      "stopRecordingExplain": "Home Assistant stopt na een herstart met het opnemen van deze entiteit. Het draait pas nadat je het hebt goedgekeurd.",
+      "removeMissingMembers": "Ontbrekende leden verwijderen",
+      "removeMissingMembersExplain": "Groepen worden meteen herladen. Het draait pas nadat je het hebt goedgekeurd.",
+      "removeTrustedNetworks": "Vertrouwde netwerken verwijderen",
+      "removeTrustedNetworksExplain": "Nadat Home Assistant herstart, melden apparaten op deze netwerken zich aan met een wachtwoord. Het draait pas nadat je het hebt goedgekeurd.",
+      "moveToSecrets": "Naar geheimen verplaatsen",
+      "moveToSecretsExplain": "Elke waarde gaat naar secrets.yaml, en het bestand verwijst ernaar met !secret. Het draait pas nadat je het hebt goedgekeurd.",
+      "removeAddress": "Adres verwijderen",
+      "removeAddressExplain": "Home Assistant laadt na een herstart geen code meer van dit adres. Het draait pas nadat je het hebt goedgekeurd.",
       "evidenceFailingParts": "Mislukte controles",
       "manualCheckReportedParts": "Open de eigen app of instellingen van het apparaat en bekijk de mislukte controles."
     }

@@ -1,5 +1,5 @@
 ---
-{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["tools", "permission", "approval", "deny", "allow", "confirm"], "sectionKeywords": { "esphome-write": ["ESPHome", "device file", "rename", "Pro"], "yaml-write": ["edit YAML", "configuration.yaml", "Pro"], "file-write": ["write files", "www", "Pro"], "modes": ["approval", "queue"], "physical-control": ["lock", "alarm", "cover", "valve", "garage door"], "restart": ["reboot"], "backup": ["snapshot"], "camera-read": ["image", "snapshot"], "filesystem": ["www", "themes", "files"], "lovelace-write": ["Lovelace", "dashboard"], "statistics-write": ["statistics", "meter", "Energy spike"], "dashboard-resources": ["custom cards", "JavaScript"], "yaml-edit": ["configuration.yaml", "reload"], "esphome-flash": ["firmware", "OTA"], "registry-write": ["rename entity", "entity ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["debug logging"] }, "covers": ["frontend_src/components/CapabilityMatrix.tsx", "custom_components/phoenix_mcp/const.py", "custom_components/phoenix_mcp/tool_defs.py"] }
+{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["tools", "permission", "approval", "deny", "allow", "confirm"], "sectionKeywords": { "esphome-write": ["ESPHome", "device file", "rename", "secrets", "Pro"], "core-config": ["time zone", "home location", "units", "country", "Pro"], "yaml-write": ["edit YAML", "configuration.yaml", "Pro"], "file-write": ["write files", "www", "Pro"], "modes": ["approval", "queue"], "physical-control": ["lock", "alarm", "cover", "valve", "garage door"], "restart": ["reboot"], "backup": ["snapshot"], "camera-read": ["image", "snapshot"], "filesystem": ["www", "themes", "files"], "lovelace-write": ["Lovelace", "dashboard"], "statistics-write": ["statistics", "meter", "Energy spike"], "dashboard-resources": ["custom cards", "JavaScript"], "yaml-edit": ["configuration.yaml", "reload"], "esphome-flash": ["firmware", "OTA"], "registry-write": ["rename entity", "entity ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["debug logging"] }, "covers": ["frontend_src/components/CapabilityMatrix.tsx", "custom_components/phoenix_mcp/const.py", "custom_components/phoenix_mcp/tool_defs.py"] }
 ---
 Capabilities decide which tools the key can use. Each one is {{label:caps.modeDeny}}, {{label:caps.modeAllow}}, or {{label:caps.modeConfirm}}. A new key starts with every capability set to {{label:caps.modeDeny}}.
 
@@ -281,9 +281,17 @@ The automation, script, and scene tools can then also change automations, script
 
 ### {{label:caps.cap_esphome_write.label}} {#esphome-write}
 
-Changes, archives, and renames ESPHome device files through the Device Builder. It's available only in [Phoenix MCP Pro](guide:topic.pro). Changing or archiving a file also needs {{label:caps.cap_esphome_yaml.label}}. Renaming a device needs {{label:caps.cap_esphome_flash.label}} as well, because it installs firmware. No persona allows it, and pass-through doesn't either.
+Edits, creates, restores, archives, and renames ESPHome device files through the Device Builder. It also stores values in the ESPHome `secrets.yaml`. It's available only in [Phoenix MCP Pro](guide:topic.pro). Every tool also needs {{label:caps.cap_esphome_yaml.label}}. Renaming a device needs {{label:caps.cap_esphome_flash.label}} as well, because it installs firmware. No persona allows it, and pass-through doesn't either.
 
 {{tools:cap_esphome_write}}
+
+### {{label:caps.cap_core_config.label}} {#core-config}
+
+Changes Home Assistant's home location, time zone, country, currency, language, and unit system. It's available only in [Phoenix MCP Pro](guide:topic.pro). Every change needs your approval, so {{label:caps.modeAllow}} isn't available. No persona allows it, and pass-through doesn't either.
+
+Review shows you the old and new values. The agent never sees the stored location, but it can still set a new one.
+
+{{tools:cap_core_config}}
 
 ## {{label:caps.tierIrreversible}} {#high-risk}
 

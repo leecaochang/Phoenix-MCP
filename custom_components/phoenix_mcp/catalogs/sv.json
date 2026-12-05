@@ -682,6 +682,8 @@
       "configuration_recovery.acknowledge.title": "Kontrollera konfigurationen efter en avbruten ändring av {resource}",
       "configuration_recovery.restore.body": "En tidigare ändring kunde inte verifieras. Godkänn återställer den sparade konfiguration som visas nedan. Avvisa behåller den nuvarande konfigurationen. Det ursprungliga kommandot upprepas inte.",
       "configuration_recovery.restore.title": "Återställ sparad konfiguration för {resource}",
+      "core_config.set.body": "Detta ändrar Home Assistants kärnkonfiguration. Tidsutlösare, sol- och zonautomatiseringar, visade enheter och talsjämförelser följer de nya värdena direkt. Phoenix MCP sparar ingen kopia av de gamla värdena.",
+      "core_config.set.title": "Ändra Home Assistants kärnkonfiguration: {fields}",
       "create_automation.body": "Detta tillämpar den föreslagna konfigurationsändringen.",
       "create_automation.title": "Skapa automatiseringen '{alias}'",
       "create_backup.body": "Detta tillämpar den föreslagna konfigurationsändringen.",
@@ -769,6 +771,16 @@
       "hass_turn.on.mesa.body": "Detta styr den valda fysiska enheten eller enheterna.",
       "hass_turn.on.mesa.title": "Styrning av fysiska enheter: slå på {names} (inkluderar MESA-bekräftelse)",
       "hass_turn.on.title": "Styrning av fysiska enheter: slå på {names}",
+      "health_repair.group_prune.body": "Detta tar bort entiteterna som inte längre finns från gruppen och läser sedan in grupperna på nytt.",
+      "health_repair.group_prune.title": "Ta bort saknade medlemmar från gruppen {group} i {file} (medlemmar: {count})",
+      "health_repair.recorder_exclude.body": "Detta lägger till entiteten bland recorderns uteslutna entiteter. Home Assistant slutar spela in den när det har startats om. Rader som redan har sparats finns kvar tills de rensas.",
+      "health_repair.recorder_exclude.title": "Sluta spela in {entity_id} i {file}",
+      "health_repair.remote_code_remove.body": "Detta tar bort adressen från den YAML som läser in den. Home Assistant slutar läsa in kod från den när det har startats om.",
+      "health_repair.remote_code_remove.title": "Sluta läsa in kod från {url} i {file}",
+      "health_repair.secret_move.body": "Detta flyttar varje värde till secrets.yaml och hänvisar till det med !secret. Granskning visar aldrig värdena, och den här ändringen kan inte återställas från Ändringar.",
+      "health_repair.secret_move.title": "Flytta värden i {file} till secrets.yaml (värden: {count})",
+      "health_repair.trusted_networks_remove.body": "Detta tar bort inloggning via betrodda nätverk. När Home Assistant har startats om ombeds enheter som loggade in från de här nätverken utan lösenord att logga in.",
+      "health_repair.trusted_networks_remove.title": "Ta bort inloggning via betrodda nätverk från {file}",
       "history.approved.body": "Begäran slutfördes utan problem.",
       "history.cancelled.body": "Begäran avbröts och kördes inte.",
       "history.cancelledReason.body": "Begäran avbröts och kördes inte. Orsak: {reason}",
@@ -1473,7 +1485,11 @@
       },
       "cap_esphome_write": {
         "label": "Skriv ESPHome-YAML",
-        "description": "Ändra, arkivera och byt namn på ESPHome-enhetsfiler via Device Builder."
+        "description": "Ändra ESPHome-enhetsfiler och spara ESPHome-hemligheter via Device Builder."
+      },
+      "cap_core_config": {
+        "label": "Ändra kärnkonfiguration",
+        "description": "Ändra hemmets plats, tidszon, land, valuta, språk och enhetssystem. Varje ändring kräver godkännande."
       }
     },
     "changes": {
@@ -1835,6 +1851,7 @@
       "config_entry.options": "Ändra {keys} på hjälparen '{label}'",
       "configuration_recovery.acknowledge": "Kontrollera konfigurationen efter en avbruten ändring av {resource}",
       "configuration_recovery.restore": "Återställ sparad konfiguration för {resource}",
+      "core_config.set": "Ändra Home Assistants kärnkonfiguration: {fields}",
       "create_automation": "Skapa automatiseringen '{alias}'",
       "create_backup": "Skapa säkerhetskopia",
       "create_backup.named": "Skapa säkerhetskopian \"{name}\"",
@@ -1876,6 +1893,11 @@
       "hass_turn.off.mesa": "Styrning av fysiska enheter: stäng av {names} (inkluderar MESA-bekräftelse)",
       "hass_turn.on": "Styrning av fysiska enheter: slå på {names}",
       "hass_turn.on.mesa": "Styrning av fysiska enheter: slå på {names} (inkluderar MESA-bekräftelse)",
+      "health_repair.group_prune": "Ta bort saknade medlemmar från gruppen {group} i {file} (medlemmar: {count})",
+      "health_repair.recorder_exclude": "Sluta spela in {entity_id} i {file}",
+      "health_repair.remote_code_remove": "Sluta läsa in kod från {url} i {file}",
+      "health_repair.secret_move": "Flytta värden i {file} till secrets.yaml (värden: {count})",
+      "health_repair.trusted_networks_remove": "Ta bort inloggning via betrodda nätverk från {file}",
       "install_esphome_firmware": "Flasha ESPHome-firmware till {label}",
       "install_esphome_firmware.jump": "Flasha ESPHome-firmware till {label} (ändring av ESPHome-version: {jump})",
       "integration.disable": "Inaktivera integrationen {label}",
@@ -3588,7 +3610,12 @@
       "pictureLink": "Öppna bilden {name} i en ny flik.",
       "pictureFolderLink": "Öppna mappen {folder} i Home Assistants Media-panel.",
       "guideResize": "Dra för att ändra storlek på guiden.",
-      "approvalSecretValue": "Skriv värdet som den här begäran behöver. Godkänn skickar det en gång, och Phoenix MCP varken sparar eller visar det."
+      "approvalSecretValue": "Skriv värdet som den här begäran behöver. Godkänn skickar det en gång, och Phoenix MCP varken sparar eller visar det.",
+      "healthStopRecording": "Köar ett godkännande som får recordern att sluta spela in den här entiteten.",
+      "healthRemoveMissingMembers": "Köar ett godkännande som tar bort de saknade entiteterna från den här gruppen.",
+      "healthRemoveTrustedNetworks": "Köar ett godkännande som tar bort inloggning via betrodda nätverk.",
+      "healthMoveToSecrets": "Köar ett godkännande som flyttar värdena som det här fyndet nämner till secrets.yaml.",
+      "healthRemoveAddress": "Köar ett godkännande som tar bort den här adressen från din YAML-konfiguration."
     },
     "guide": {
       "title": "Guide",
@@ -4638,6 +4665,16 @@
       "placesColCountry": "Land",
       "placesColProvider": "Leverantör",
       "placesColActions": "Åtgärder",
+      "stopRecording": "Sluta spela in",
+      "stopRecordingExplain": "Home Assistant slutar spela in den här entiteten när det har startats om. Det körs först när du har godkänt det.",
+      "removeMissingMembers": "Ta bort saknade medlemmar",
+      "removeMissingMembersExplain": "Grupper läses in på nytt direkt. Det körs först när du har godkänt det.",
+      "removeTrustedNetworks": "Ta bort betrodda nätverk",
+      "removeTrustedNetworksExplain": "När Home Assistant har startats om loggar enheter i de här nätverken in med lösenord. Det körs först när du har godkänt det.",
+      "moveToSecrets": "Flytta till hemligheter",
+      "moveToSecretsExplain": "Varje värde flyttas till secrets.yaml, och filen hänvisar till det med !secret. Det körs först när du har godkänt det.",
+      "removeAddress": "Ta bort adress",
+      "removeAddressExplain": "Home Assistant slutar läsa in kod från den här adressen när det har startats om. Det körs först när du har godkänt det.",
       "evidenceFailingParts": "Misslyckade kontroller",
       "manualCheckReportedParts": "Öppna enhetens egen app eller inställningar och titta på de misslyckade kontrollerna."
     }

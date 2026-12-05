@@ -325,11 +325,18 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
     "homeassistant.components.repairs": {"repairs_flow_manager": "0.0.0"},
     "homeassistant.components.light.const": {"DATA_PROFILES": "2024.8.0"},
     "homeassistant.util.percentage": {"percentage_to_ranged_value": "0.0.0", "ranged_value_to_percentage": "0.0.0"},
+    "homeassistant.helpers.entityfilter": {
+        # Core's include/exclude filter, the one the Recorder applies; much older than any floor.
+        "INCLUDE_EXCLUDE_BASE_FILTER_SCHEMA": "0.0.0",
+        "convert_include_exclude_filter": "0.0.0",
+    },
     "homeassistant.util": {
         "dt": "0.0.0",
         # Public utility that core's helper and entity ID generation has long
         # used, far older than any claimed floor.
         "slugify": "0.0.0",
+        # Unit system names and validation, part of core's configuration since long before any floor.
+        "unit_system": "0.0.0",
     },
     "homeassistant.util.async_": {
         # Core's thread-to-loop helper, used by sync worker-thread code across
@@ -458,6 +465,15 @@ def _recorded_pairs() -> set[tuple[str, str]]:
     return {(module, name) for module, names in KNOWN_IMPORTS.items() for name in names}
 
 
+# Names only Phoenix MCP Pro's code imports. They are recorded here because the Pro build runs this
+# test on its own tree; the Marketplace build imports none of them, so they are not stale there.
+EDITION_ONLY_IMPORTS = frozenset({
+    ("homeassistant.helpers.entityfilter", "INCLUDE_EXCLUDE_BASE_FILTER_SCHEMA"),
+    ("homeassistant.helpers.entityfilter", "convert_include_exclude_filter"),
+    ("homeassistant.util", "unit_system"),
+})
+
+
 def test_every_module_level_ha_import_is_recorded() -> None:
     """A new setup-time HA import must state which release introduced it.
 
@@ -506,8 +522,13 @@ def test_no_module_level_import_needs_newer_ha_than_the_floor(pair: tuple[str, s
 
 def test_known_imports_has_no_stale_entries() -> None:
     """An entry for a name nothing imports any more is misleading."""
+    from custom_components.phoenix_mcp.edition import EDITION_NAME
+
     imports = _unguarded_module_level_ha_imports()
-    stale = sorted(f"{module}.{name}" for module, name in _recorded_pairs() - set(imports))
+    unused = _recorded_pairs() - set(imports)
+    if EDITION_NAME == "marketplace":
+        unused -= EDITION_ONLY_IMPORTS
+    stale = sorted(f"{module}.{name}" for module, name in unused)
     assert not stale, (
         f"KNOWN_IMPORTS lists names no longer imported at module level: {stale}. "
         "Remove them so the table keeps describing the real setup-time surface."

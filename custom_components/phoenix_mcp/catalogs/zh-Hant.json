@@ -566,6 +566,16 @@
       "hass_turn.on.mesa.body": "這將控制所選的一個或多個物理裝置。",
       "hass_turn.on.mesa.title": "物理裝置控制：開啟 {names}（含 MESA 確認）",
       "hass_turn.on.title": "物理裝置控制：開啟 {names}",
+      "health_repair.group_prune.body": "這將從群組中移除已不存在的實體，然後重新載入群組。",
+      "health_repair.group_prune.title": "從 {file} 中的群組 {group} 移除缺少的成員（成員：{count}）",
+      "health_repair.recorder_exclude.body": "這將把該實體加入記錄器的排除實體中。Home Assistant 重新啟動後會停止記錄它。已儲存的資料列會保留，直到被清除。",
+      "health_repair.recorder_exclude.title": "在 {file} 中停止記錄 {entity_id}",
+      "health_repair.remote_code_remove.body": "這將從載入該位址的 YAML 中移除它。Home Assistant 重新啟動後不再從該位址載入程式碼。",
+      "health_repair.remote_code_remove.title": "在 {file} 中停止從 {url} 載入程式碼",
+      "health_repair.secret_move.body": "這將把每個值移到 secrets.yaml，並用 !secret 參照它。「審核」從不顯示這些值，且此變更無法從「變更」還原。",
+      "health_repair.secret_move.title": "把 {file} 中的值移到 secrets.yaml（值：{count}）",
+      "health_repair.trusted_networks_remove.body": "這將移除受信任網路登入。Home Assistant 重新啟動後，曾在這些網路中不需密碼登入的裝置會被要求登入。",
+      "health_repair.trusted_networks_remove.title": "從 {file} 移除受信任網路登入",
       "history.approved.body": "請求已成功完成。",
       "history.cancelled.body": "請求已取消，未執行。",
       "history.cancelledReason.body": "請求已取消，未執行。原因：{reason}",
@@ -694,6 +704,8 @@
       "zigbee_topology.body": "這將主動查詢 Zigbee 路由器。掃描期間，網狀網路的回應速度可能會降低。",
       "zigbee_topology.title": "掃描 Zigbee 拓撲",
       "configuration_recovery.restore.title": "還原 {resource} 的已儲存設定",
+      "core_config.set.body": "這將變更 Home Assistant 的核心設定。時間觸發條件、太陽和區域自動化、顯示的單位以及數值比較會立即遵循新值。Phoenix MCP 不保留舊值的副本。",
+      "core_config.set.title": "變更 Home Assistant 的核心設定：{fields}",
       "configuration_recovery.restore.body": "無法驗證先前的變更。核准將還原下方顯示的已儲存設定。拒絕將保留目前的設定。不會重複執行原始命令。",
       "configuration_recovery.acknowledge.title": "檢查 {resource} 的變更中斷後的設定",
       "configuration_recovery.acknowledge.body": "無法驗證先前的變更，也無法在此安全還原。請在 Home Assistant 中檢查此資源，然後核准以接受其目前狀態並解除變更限制。拒絕將繼續阻止變更。不會重複執行原始命令。",
@@ -1254,7 +1266,11 @@
       },
       "cap_esphome_write": {
         "label": "寫入 ESPHome YAML",
-        "description": "透過 Device Builder 變更、封存和重新命名 ESPHome 裝置檔案。"
+        "description": "透過 Device Builder 變更 ESPHome 裝置檔案並儲存 ESPHome 密鑰。"
+      },
+      "cap_core_config": {
+        "label": "變更核心設定",
+        "description": "變更住家位置、時區、國家、貨幣、語言和單位系統。每次變更都需要核准。"
       }
     },
     "changes": {
@@ -1435,6 +1451,11 @@
       "hass_turn.off.mesa": "物理裝置控制：關閉 {names}（含 MESA 確認）",
       "hass_turn.on": "物理裝置控制：開啟 {names}",
       "hass_turn.on.mesa": "物理裝置控制：開啟 {names}（含 MESA 確認）",
+      "health_repair.group_prune": "從 {file} 中的群組 {group} 移除缺少的成員（成員：{count}）",
+      "health_repair.recorder_exclude": "在 {file} 中停止記錄 {entity_id}",
+      "health_repair.remote_code_remove": "在 {file} 中停止從 {url} 載入程式碼",
+      "health_repair.secret_move": "把 {file} 中的值移到 secrets.yaml（值：{count}）",
+      "health_repair.trusted_networks_remove": "從 {file} 移除受信任網路登入",
       "install_esphome_firmware": "將 ESPHome 韌體刷寫到 {label}",
       "install_esphome_firmware.jump": "將 ESPHome 韌體刷寫到 {label}（ESPHome 版本變更：{jump}）",
       "integration.disable": "停用整合 {label}",
@@ -1476,6 +1497,7 @@
       "zigbee_topology": "掃描 Zigbee 拓撲",
       "zigbee_topology.backend": "掃描 {backend} 鄰居表以生成權限範圍內的 Zigbee 拓撲圖",
       "configuration_recovery.restore": "還原 {resource} 的已儲存設定",
+      "core_config.set": "變更 Home Assistant 的核心設定：{fields}",
       "configuration_recovery.acknowledge": "檢查 {resource} 的變更中斷後的設定",
       "create_calendar_event": "建立行事曆事件",
       "update_calendar_event": "更新行事曆事件",
@@ -3588,7 +3610,12 @@
       "pictureLink": "在新分頁中開啟圖片 {name}。",
       "pictureFolderLink": "在 Home Assistant 的媒體面板中開啟 {folder} 資料夾。",
       "guideResize": "拖曳可調整指南的大小。",
-      "approvalSecretValue": "輸入此請求所需的值。核准時只傳送一次，Phoenix MCP 不會儲存或顯示它。"
+      "approvalSecretValue": "輸入此請求所需的值。核准時只傳送一次，Phoenix MCP 不會儲存或顯示它。",
+      "healthStopRecording": "加入一個讓記錄器停止記錄此實體的核准。",
+      "healthRemoveMissingMembers": "加入一個從此群組移除缺少實體的核准。",
+      "healthRemoveTrustedNetworks": "加入一個移除受信任網路登入的核准。",
+      "healthMoveToSecrets": "加入一個把此發現所列的值移到 secrets.yaml 的核准。",
+      "healthRemoveAddress": "加入一個從你的 YAML 設定中移除此位址的核准。"
     },
     "guide": {
       "title": "指南",
@@ -4638,6 +4665,16 @@
       "placesColCountry": "國家/地區",
       "placesColProvider": "提供者",
       "placesColActions": "操作",
+      "stopRecording": "停止記錄",
+      "stopRecordingExplain": "Home Assistant 重新啟動後會停止記錄此實體。只會在你核准後執行。",
+      "removeMissingMembers": "移除缺少的成員",
+      "removeMissingMembersExplain": "群組會立即重新載入。只會在你核准後執行。",
+      "removeTrustedNetworks": "移除受信任網路",
+      "removeTrustedNetworksExplain": "Home Assistant 重新啟動後，這些網路上的裝置需要用密碼登入。只會在你核准後執行。",
+      "moveToSecrets": "移到機密",
+      "moveToSecretsExplain": "每個值都會移到 secrets.yaml，檔案用 !secret 參照它。只會在你核准後執行。",
+      "removeAddress": "移除位址",
+      "removeAddressExplain": "Home Assistant 重新啟動後不再從此位址載入程式碼。只會在你核准後執行。",
       "evidenceFailingParts": "未通過的檢查項目",
       "manualCheckReportedParts": "開啟裝置本身的 App 或設定，查看未通過的檢查項目。"
     }
@@ -4947,7 +4984,8 @@
       "delete_esphome_automation": "透過 Device Builder 從 ESPHome 裝置檔案中移除自動化。",
       "create_esphome_device": "使用 Device Builder 建立新的 ESPHome 裝置檔案。",
       "restore_esphome_version": "從 Device Builder 的歷史中放回 ESPHome 裝置檔案的較早版本。",
-      "set_esphome_secret": "在 ESPHome 的 secrets.yaml 中儲存一個值，由你在核准時輸入。"
+      "set_esphome_secret": "在 ESPHome 的 secrets.yaml 中儲存一個值，由你在核准時輸入。",
+      "set_core_config": "在你核准後，變更住家位置、時區、國家、貨幣、語言或單位系統。"
     },
     "description": {
       "get_history": "按頁讀取實體記錄的歷史，從最舊的開始。把 `order` 設為 `newest_first` 時，會從最新的變化開始，例如想知道某件事最後一次發生在何時。結果會說明後面是否還有更多頁。\n\n`mode` 決定傳回的內容：\n\n- `state_changes`（預設）：每次狀態變化，以表格呈現，時間使用你家的時區。指定實體清單時，每個實體各傳回一頁。\n- `significant_states`：Home Assistant 視為重要的完整狀態記錄，已移除敏感屬性。最多涵蓋 7 天。\n- `summary`：每個狀態持續多久、開始了幾次，而不是逐列資料。指定 `attribute` 時改為統計該屬性的值，例如溫控器加熱了多久。\n\n一個摘要可以涵蓋多個實體，在 `select` 中指定，篩選條件與 `search_entities` 相同。使用 `in_state` 時，只列出曾處於該狀態的實體，例如今天變為無法使用的感測器。使用 `not_in_state` 時，列出從未處於該狀態的實體，例如本週從未開啟的動作感測器。\n\n只有結果表示已完整時，摘要的總計才是最終數字。區域的狀態是人數，所以人數大於 0 時該區域就算有人。即使狀態沒有變化，`state_changes` 也會列出 Home Assistant 每次重新啟動時記錄的列。摘要能顯示是否真的進入了某個狀態。",

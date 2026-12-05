@@ -367,7 +367,11 @@
       },
       "cap_esphome_write": {
         "label": "ESPHome YAML の書き込み",
-        "description": "Device Builder を通じて ESPHome デバイスファイルを変更、アーカイブ、名前変更します。"
+        "description": "Device Builder を通じて ESPHome デバイスファイルを変更し、ESPHome のシークレットを保存します。"
+      },
+      "cap_core_config": {
+        "label": "コア設定の変更",
+        "description": "自宅の位置、タイムゾーン、国、通貨、言語、単位系を変更します。変更のたびに承認が必要です。"
       }
     },
     "personas": {
@@ -1589,6 +1593,11 @@
       "hass_turn.off.mesa": "物理デバイスの操作: {names} をオフ（MESA 確認を含む）",
       "hass_turn.on": "物理デバイスの操作: {names} をオン",
       "hass_turn.on.mesa": "物理デバイスの操作: {names} をオン（MESA 確認を含む）",
+      "health_repair.group_prune": "{file} のグループ {group} から存在しないメンバーを削除 (メンバー: {count})",
+      "health_repair.recorder_exclude": "{file} で {entity_id} の記録を停止",
+      "health_repair.remote_code_remove": "{file} で {url} からのコード読み込みを停止",
+      "health_repair.secret_move": "{file} の値を secrets.yaml に移動 (値: {count})",
+      "health_repair.trusted_networks_remove": "{file} から信頼済みネットワークによるログインを削除",
       "install_esphome_firmware": "{label} に ESPHome ファームウェアを書き込む",
       "install_esphome_firmware.jump": "{label} に ESPHome ファームウェアを書き込む（ESPHome バージョン変更: {jump}）",
       "integration.disable": "統合 {label} を無効化",
@@ -1630,6 +1639,7 @@
       "zigbee_topology": "Zigbee トポロジーをスキャン",
       "zigbee_topology.backend": "{backend} の近隣テーブルをスキャンしてスコープ内の Zigbee マップを生成",
       "configuration_recovery.restore": "{resource} の保存済み設定を復元",
+      "core_config.set": "Home Assistant のコア設定を変更: {fields}",
       "configuration_recovery.acknowledge": "{resource} の変更中断後の設定を確認",
       "create_calendar_event": "カレンダーの予定を作成",
       "update_calendar_event": "カレンダーの予定を更新",
@@ -2550,6 +2560,16 @@
       "hass_turn.on.mesa.body": "選択した物理デバイスを操作します。",
       "hass_turn.on.mesa.title": "物理デバイスの操作: {names} をオン（MESA 確認を含む）",
       "hass_turn.on.title": "物理デバイスの操作: {names} をオン",
+      "health_repair.group_prune.body": "存在しなくなったエンティティをグループから削除し、その後グループを再読み込みします。",
+      "health_repair.group_prune.title": "{file} のグループ {group} から存在しないメンバーを削除 (メンバー: {count})",
+      "health_repair.recorder_exclude.body": "エンティティをレコーダーの除外エンティティに追加します。Home Assistant は再起動後、このエンティティの記録を停止します。すでに保存された行は、消去されるまで残ります。",
+      "health_repair.recorder_exclude.title": "{file} で {entity_id} の記録を停止",
+      "health_repair.remote_code_remove.body": "アドレスを読み込んでいる YAML からそのアドレスを削除します。Home Assistant は再起動後、そこからコードを読み込まなくなります。",
+      "health_repair.remote_code_remove.title": "{file} で {url} からのコード読み込みを停止",
+      "health_repair.secret_move.body": "各値を secrets.yaml に移し、!secret で参照します。「確認」に値が表示されることはなく、この変更は「変更履歴」から復元できません。",
+      "health_repair.secret_move.title": "{file} の値を secrets.yaml に移動 (値: {count})",
+      "health_repair.trusted_networks_remove.body": "信頼済みネットワークによるログインを削除します。Home Assistant の再起動後、これらのネットワークからパスワードなしでログインしていたデバイスはログインを求められます。",
+      "health_repair.trusted_networks_remove.title": "{file} から信頼済みネットワークによるログインを削除",
       "history.approved.body": "リクエストは正常に完了しました。",
       "history.cancelled.body": "リクエストはキャンセルされ、実行されませんでした。",
       "history.cancelledReason.body": "リクエストはキャンセルされ、実行されませんでした。理由: {reason}",
@@ -2678,6 +2698,8 @@
       "zigbee_topology.body": "Zigbee ルーターへ能動的に問い合わせます。スキャン中はメッシュの応答性が低下する場合があります。",
       "zigbee_topology.title": "Zigbee トポロジーをスキャン",
       "configuration_recovery.restore.title": "{resource} の保存済み設定を復元",
+      "core_config.set.body": "Home Assistant のコア設定を変更します。時刻トリガー、太陽とゾーンのオートメーション、表示される単位、数値の比較は、すぐに新しい値に従います。Phoenix MCP は古い値のコピーを保持しません。",
+      "core_config.set.title": "Home Assistant のコア設定を変更: {fields}",
       "configuration_recovery.restore.body": "以前の変更を検証できませんでした。「承認」すると以下に表示された保存済み設定を復元します。「拒否」すると現在の設定を維持します。元のコマンドは再実行しません。",
       "configuration_recovery.acknowledge.title": "{resource} の変更中断後の設定を確認",
       "configuration_recovery.acknowledge.body": "以前の変更を検証できず、ここでは安全に復元できません。Home Assistant でこのリソースを確認してから「承認」すると、現在の状態を受け入れ、変更のブロックを解除します。「拒否」すると変更はブロックされたままです。元のコマンドは再実行しません。",
@@ -3582,7 +3604,12 @@
       "pictureLink": "画像 {name} を新しいタブで開きます。",
       "pictureFolderLink": "Home Assistant のメディアパネルでフォルダー {folder} を開きます。",
       "guideResize": "ドラッグしてガイドのサイズを変更します。",
-      "approvalSecretValue": "このリクエストに必要な値を入力します。承認すると一度だけ送信され、Phoenix MCP は保存も表示もしません。"
+      "approvalSecretValue": "このリクエストに必要な値を入力します。承認すると一度だけ送信され、Phoenix MCP は保存も表示もしません。",
+      "healthStopRecording": "レコーダーがこのエンティティを記録しないようにする承認をキューに入れます。",
+      "healthRemoveMissingMembers": "このグループから存在しないエンティティを削除する承認をキューに入れます。",
+      "healthRemoveTrustedNetworks": "信頼済みネットワーク経由のログインを削除する承認をキューに入れます。",
+      "healthMoveToSecrets": "この検出結果が示す値を secrets.yaml に移す承認をキューに入れます。",
+      "healthRemoveAddress": "このアドレスを YAML 設定から削除する承認をキューに入れます。"
     },
     "guide": {
       "title": "ガイド",
@@ -4632,6 +4659,16 @@
       "placesColCountry": "国",
       "placesColProvider": "プロバイダー",
       "placesColActions": "アクション",
+      "stopRecording": "記録を停止",
+      "stopRecordingExplain": "Home Assistant は再起動後、このエンティティの記録を停止します。あなたが承認した後にだけ実行されます。",
+      "removeMissingMembers": "存在しないメンバーを削除",
+      "removeMissingMembersExplain": "グループはすぐに再読み込みされます。あなたが承認した後にだけ実行されます。",
+      "removeTrustedNetworks": "信頼済みネットワークを削除",
+      "removeTrustedNetworksExplain": "Home Assistant の再起動後、これらのネットワーク上のデバイスはパスワードでログインします。あなたが承認した後にだけ実行されます。",
+      "moveToSecrets": "シークレットに移動",
+      "moveToSecretsExplain": "各値は secrets.yaml に移され、ファイルは !secret でそれを参照します。あなたが承認した後にだけ実行されます。",
+      "removeAddress": "アドレスを削除",
+      "removeAddressExplain": "Home Assistant は再起動後、このアドレスからコードを読み込まなくなります。あなたが承認した後にだけ実行されます。",
       "evidenceFailingParts": "失敗しているチェック",
       "manualCheckReportedParts": "デバイス独自のアプリまたは設定を開き、失敗しているチェックを確認してください。"
     }

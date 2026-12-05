@@ -219,7 +219,11 @@
       },
       "cap_esphome_write": {
         "label": "写入 ESPHome YAML",
-        "description": "通过 Device Builder 更改、归档和重命名 ESPHome 设备文件。"
+        "description": "通过 Device Builder 更改 ESPHome 设备文件并存储 ESPHome 密钥。"
+      },
+      "cap_core_config": {
+        "label": "更改核心配置",
+        "description": "更改家的位置、时区、国家、货币、语言和单位制。每次更改都需要审批。"
       }
     },
     "personas": {
@@ -1184,6 +1188,11 @@
       "hass_turn.off.mesa": "物理设备控制：关闭 {names}（含 MESA 确认）",
       "hass_turn.on": "物理设备控制：打开 {names}",
       "hass_turn.on.mesa": "物理设备控制：打开 {names}（含 MESA 确认）",
+      "health_repair.group_prune": "从 {file} 中的群组 {group} 移除缺失的成员（成员：{count}）",
+      "health_repair.recorder_exclude": "在 {file} 中停止记录 {entity_id}",
+      "health_repair.remote_code_remove": "在 {file} 中停止从 {url} 加载代码",
+      "health_repair.secret_move": "把 {file} 中的值移到 secrets.yaml（值：{count}）",
+      "health_repair.trusted_networks_remove": "从 {file} 移除受信任网络登录",
       "install_esphome_firmware": "将 ESPHome 固件刷写到 {label}",
       "install_esphome_firmware.jump": "将 ESPHome 固件刷写到 {label}（ESPHome 版本变更：{jump}）",
       "integration.disable": "禁用集成 {label}",
@@ -1233,6 +1242,7 @@
       "edit_energy_config.remove_source": "能源：移除 {source_type} 来源（{old_statistic}）",
       "config_entry.options": "更改助手“{label}”的 {keys}",
       "configuration_recovery.restore": "恢复 {resource} 的已保存配置",
+      "core_config.set": "更改 Home Assistant 的核心配置：{fields}",
       "configuration_recovery.acknowledge": "检查 {resource} 的更改中断后的配置",
       "create_calendar_event": "创建日历事件",
       "update_calendar_event": "更新日历事件",
@@ -2550,6 +2560,16 @@
       "hass_turn.on.mesa.body": "这将控制所选的一个或多个物理设备。",
       "hass_turn.on.mesa.title": "物理设备控制：打开 {names}（含 MESA 确认）",
       "hass_turn.on.title": "物理设备控制：打开 {names}",
+      "health_repair.group_prune.body": "这将从群组中移除已不存在的实体，然后重新加载群组。",
+      "health_repair.group_prune.title": "从 {file} 中的群组 {group} 移除缺失的成员（成员：{count}）",
+      "health_repair.recorder_exclude.body": "这将把该实体添加到记录器的排除实体中。Home Assistant 重启后会停止记录它。已存储的行会保留，直到被清除。",
+      "health_repair.recorder_exclude.title": "在 {file} 中停止记录 {entity_id}",
+      "health_repair.remote_code_remove.body": "这将从加载该地址的 YAML 中移除它。Home Assistant 重启后不再从该地址加载代码。",
+      "health_repair.remote_code_remove.title": "在 {file} 中停止从 {url} 加载代码",
+      "health_repair.secret_move.body": "这将把每个值移到 secrets.yaml，并用 !secret 引用它。“审核”从不显示这些值，且此更改无法从“变更”还原。",
+      "health_repair.secret_move.title": "把 {file} 中的值移到 secrets.yaml（值：{count}）",
+      "health_repair.trusted_networks_remove.body": "这将移除受信任网络登录。Home Assistant 重启后，曾在这些网络中无需密码登录的设备会被要求登录。",
+      "health_repair.trusted_networks_remove.title": "从 {file} 移除受信任网络登录",
       "history.approved.body": "请求已成功完成。",
       "history.cancelled.body": "请求已取消，未执行。",
       "history.cancelledReason.body": "请求已取消，未执行。原因：{reason}",
@@ -2678,6 +2698,8 @@
       "zigbee_topology.body": "这将主动查询 Zigbee 路由器。扫描期间，网状网络的响应速度可能会降低。",
       "zigbee_topology.title": "扫描 Zigbee 拓扑",
       "configuration_recovery.restore.title": "恢复 {resource} 的已保存配置",
+      "core_config.set.body": "这将更改 Home Assistant 的核心配置。时间触发器、太阳和地点自动化、显示的单位以及数值比较会立即遵循新值。Phoenix MCP 不保留旧值的副本。",
+      "core_config.set.title": "更改 Home Assistant 的核心配置：{fields}",
       "configuration_recovery.restore.body": "无法验证之前的更改。批准将恢复下方显示的已保存配置。拒绝将保留当前配置。不会重复执行原始命令。",
       "configuration_recovery.acknowledge.title": "检查 {resource} 的更改中断后的配置",
       "configuration_recovery.acknowledge.body": "无法验证之前的更改，也无法在此安全恢复。请在 Home Assistant 中检查此资源，然后批准以接受其当前状态并解除更改限制。拒绝将继续阻止更改。不会重复执行原始命令。",
@@ -3582,7 +3604,12 @@
       "pictureLink": "在新标签页中打开图片 {name}。",
       "pictureFolderLink": "在 Home Assistant 的媒体面板中打开 {folder} 文件夹。",
       "guideResize": "拖动可调整指南的大小。",
-      "approvalSecretValue": "输入此请求所需的值。批准时只发送一次，Phoenix MCP 不会保存或显示它。"
+      "approvalSecretValue": "输入此请求所需的值。批准时只发送一次，Phoenix MCP 不会保存或显示它。",
+      "healthStopRecording": "加入一个让记录器停止记录此实体的批准。",
+      "healthRemoveMissingMembers": "加入一个从此群组移除缺失实体的批准。",
+      "healthRemoveTrustedNetworks": "加入一个移除受信任网络登录的批准。",
+      "healthMoveToSecrets": "加入一个把此发现所列的值移到 secrets.yaml 的批准。",
+      "healthRemoveAddress": "加入一个从你的 YAML 配置中移除此地址的批准。"
     },
     "guide": {
       "title": "指南",
@@ -4632,6 +4659,16 @@
       "placesColCountry": "国家/地区",
       "placesColProvider": "提供商",
       "placesColActions": "操作",
+      "stopRecording": "停止记录",
+      "stopRecordingExplain": "Home Assistant 重启后会停止记录此实体。只会在你批准后运行。",
+      "removeMissingMembers": "移除缺失的成员",
+      "removeMissingMembersExplain": "群组会立即重新加载。只会在你批准后运行。",
+      "removeTrustedNetworks": "移除受信任网络",
+      "removeTrustedNetworksExplain": "Home Assistant 重启后，这些网络上的设备需要用密码登录。只会在你批准后运行。",
+      "moveToSecrets": "移到机密",
+      "moveToSecretsExplain": "每个值都会移到 secrets.yaml，文件用 !secret 引用它。只会在你批准后运行。",
+      "removeAddress": "移除地址",
+      "removeAddressExplain": "Home Assistant 重启后不再从此地址加载代码。只会在你批准后运行。",
       "evidenceFailingParts": "未通过的检查项",
       "manualCheckReportedParts": "打开设备自带的 App 或设置，查看未通过的检查项。"
     }
@@ -4947,7 +4984,8 @@
       "delete_esphome_automation": "通过 Device Builder 从 ESPHome 设备文件中删除自动化。",
       "create_esphome_device": "用 Device Builder 创建新的 ESPHome 设备文件。",
       "restore_esphome_version": "从 Device Builder 的历史中放回 ESPHome 设备文件的较早版本。",
-      "set_esphome_secret": "在 ESPHome 的 secrets.yaml 中存储一个值，由你在批准时输入。"
+      "set_esphome_secret": "在 ESPHome 的 secrets.yaml 中存储一个值，由你在批准时输入。",
+      "set_core_config": "在你批准后，更改家的位置、时区、国家、货币、语言或单位制。"
     },
     "description": {
       "get_history": "按页读取实体记录的历史，最早的在前。把 `order` 设为 `newest_first` 时，从最近的变化开始，例如用来了解某件事最后一次发生在什么时候。结果会说明后面是否还有更多页。\n\n`mode` 决定返回什么：\n\n- `state_changes`（默认）：每次状态变化，以表格给出，时间使用你家的时区。指定实体列表时，每个实体各返回一页。\n- `significant_states`：Home Assistant 认为重要的完整状态记录，已移除敏感属性。最多覆盖 7 天。\n- `summary`：每个状态持续了多久、开始了多少次，而不是逐行记录。指定 `attribute` 时，它改为统计该属性的值，例如温控器加热了多长时间。\n\n一个摘要可以涵盖许多实体，在 `select` 中指定，过滤条件与 `search_entities` 相同。使用 `in_state` 时，只列出曾处于该状态的实体，例如今天变为不可用的传感器。使用 `not_in_state` 时，只列出从未处于该状态的实体，例如本周从未开启的运动传感器。\n\n只有结果表明摘要已完整时，其总计才是最终值。地点的状态是人数，因此人数大于 0 时地点就算有人。`state_changes` 还会列出 Home Assistant 每次重启时记录的行，即使状态没有变化。摘要可以显示某个实体是否真的进入了某个状态。",

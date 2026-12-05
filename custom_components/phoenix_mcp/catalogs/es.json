@@ -161,7 +161,11 @@
       },
       "cap_esphome_write": {
         "label": "Escribir YAML de ESPHome",
-        "description": "Cambia, archiva y renombra archivos de dispositivos ESPHome a través del Device Builder."
+        "description": "Cambia archivos de dispositivos ESPHome y guarda secretos de ESPHome a través del Device Builder."
+      },
+      "cap_core_config": {
+        "label": "Cambiar la configuración principal",
+        "description": "Cambia la ubicación de la casa, la zona horaria, el país, la moneda, el idioma y el sistema de unidades. Cada cambio necesita aprobación."
       }
     },
     "inject": {
@@ -1030,6 +1034,11 @@
       "hass_turn.off.mesa": "Control de dispositivos físicos: apagar {names} (incluye confirmación MESA)",
       "hass_turn.on": "Control de dispositivos físicos: encender {names}",
       "hass_turn.on.mesa": "Control de dispositivos físicos: encender {names} (incluye confirmación MESA)",
+      "health_repair.group_prune": "Quitar miembros que faltan del grupo {group} en {file} (miembros: {count})",
+      "health_repair.recorder_exclude": "Dejar de registrar {entity_id} en {file}",
+      "health_repair.remote_code_remove": "Dejar de cargar código desde {url} en {file}",
+      "health_repair.secret_move": "Mover valores de {file} a secrets.yaml (valores: {count})",
+      "health_repair.trusted_networks_remove": "Quitar el inicio de sesión mediante redes de confianza de {file}",
       "install_esphome_firmware": "Grabar firmware ESPHome en {label}",
       "install_esphome_firmware.jump": "Grabar firmware ESPHome en {label} (cambio de versión de ESPHome: {jump})",
       "integration.disable": "Deshabilitar integración {label}",
@@ -1071,6 +1080,7 @@
       "zigbee_topology": "Analizar la topología Zigbee",
       "zigbee_topology.backend": "Analizar las tablas de vecinos de {backend} para el mapa Zigbee del ámbito",
       "configuration_recovery.restore": "Restaurar la configuración guardada de {resource}",
+      "core_config.set": "Cambiar la configuración principal de Home Assistant: {fields}",
       "configuration_recovery.acknowledge": "Comprobar la configuración tras un cambio interrumpido en {resource}",
       "create_calendar_event": "Crear evento del calendario",
       "update_calendar_event": "Actualizar evento del calendario",
@@ -2444,6 +2454,16 @@
       "hass_turn.on.mesa.body": "Se controlará el dispositivo o los dispositivos físicos seleccionados.",
       "hass_turn.on.mesa.title": "Control de dispositivos físicos: encender {names} (incluye confirmación MESA)",
       "hass_turn.on.title": "Control de dispositivos físicos: encender {names}",
+      "health_repair.group_prune.body": "Esto quitará del grupo las entidades que ya no existen y luego recargará los grupos.",
+      "health_repair.group_prune.title": "Quitar miembros que faltan del grupo {group} en {file} (miembros: {count})",
+      "health_repair.recorder_exclude.body": "Esto añadirá la entidad a las entidades excluidas del registrador. Home Assistant deja de registrarla después de reiniciarse. Las filas ya guardadas se conservan hasta que se purguen.",
+      "health_repair.recorder_exclude.title": "Dejar de registrar {entity_id} en {file}",
+      "health_repair.remote_code_remove.body": "Esto quitará la dirección del YAML que la carga. Home Assistant deja de cargar código desde ella después de reiniciarse.",
+      "health_repair.remote_code_remove.title": "Dejar de cargar código desde {url} en {file}",
+      "health_repair.secret_move.body": "Esto moverá cada valor a secrets.yaml y hará referencia a él con !secret. Revisión nunca muestra los valores, y este cambio no se puede restaurar desde Cambios.",
+      "health_repair.secret_move.title": "Mover valores de {file} a secrets.yaml (valores: {count})",
+      "health_repair.trusted_networks_remove.body": "Esto quitará el inicio de sesión mediante redes de confianza. Después de que Home Assistant se reinicie, se pedirá que inicien sesión a los dispositivos que la iniciaban desde estas redes sin contraseña.",
+      "health_repair.trusted_networks_remove.title": "Quitar el inicio de sesión mediante redes de confianza de {file}",
       "history.approved.body": "La solicitud se completó correctamente.",
       "history.cancelled.body": "La solicitud se canceló y no se ejecutó.",
       "history.cancelledReason.body": "La solicitud se canceló y no se ejecutó. Motivo: {reason}",
@@ -2572,6 +2592,8 @@
       "zigbee_topology.body": "Esto consulta activamente los routers Zigbee. La malla podría responder con menos rapidez mientras se ejecuta el análisis.",
       "zigbee_topology.title": "Analizar la topología Zigbee",
       "configuration_recovery.restore.title": "Restaurar la configuración guardada de {resource}",
+      "core_config.set.body": "Esto cambiará la configuración principal de Home Assistant. Los disparadores de tiempo, las automatizaciones de sol y de zona, las unidades mostradas y las comparaciones numéricas siguen los nuevos valores al instante. Phoenix MCP no guarda ninguna copia de los valores anteriores.",
+      "core_config.set.title": "Cambiar la configuración principal de Home Assistant: {fields}",
       "configuration_recovery.restore.body": "No se pudo verificar un cambio anterior. Aprobar restaura la configuración guardada que se muestra a continuación. Rechazar conserva la configuración actual. El comando original no se repetirá.",
       "configuration_recovery.acknowledge.title": "Comprobar la configuración tras un cambio interrumpido en {resource}",
       "configuration_recovery.acknowledge.body": "No se pudo verificar un cambio anterior y no se puede restaurar de forma segura aquí. Comprueba este recurso en Home Assistant y luego aprueba para aceptar su estado actual y desbloquear los cambios. Rechazar mantiene los cambios bloqueados. El comando original no se repetirá.",
@@ -3582,7 +3604,12 @@
       "pictureLink": "Abre la imagen {name} en una pestaña nueva.",
       "pictureFolderLink": "Abre la carpeta {folder} en el panel Medios de Home Assistant.",
       "guideResize": "Arrastra para cambiar el tamaño de la guía.",
-      "approvalSecretValue": "Escribe el valor que necesita esta solicitud. Aprobar lo envía una vez y Phoenix MCP no lo guarda ni lo muestra."
+      "approvalSecretValue": "Escribe el valor que necesita esta solicitud. Aprobar lo envía una vez y Phoenix MCP no lo guarda ni lo muestra.",
+      "healthStopRecording": "Pone en cola una aprobación que hace que el registrador deje de registrar esta entidad.",
+      "healthRemoveMissingMembers": "Pone en cola una aprobación que quita de este grupo las entidades que faltan.",
+      "healthRemoveTrustedNetworks": "Pone en cola una aprobación que quita el inicio de sesión mediante redes de confianza.",
+      "healthMoveToSecrets": "Pone en cola una aprobación que mueve a secrets.yaml los valores que nombra este hallazgo.",
+      "healthRemoveAddress": "Pone en cola una aprobación que quita esta dirección de tu configuración YAML."
     },
     "guide": {
       "title": "Guía",
@@ -4632,6 +4659,16 @@
       "placesColCountry": "País",
       "placesColProvider": "Proveedor",
       "placesColActions": "Acciones",
+      "stopRecording": "Dejar de registrar",
+      "stopRecordingExplain": "Home Assistant deja de registrar esta entidad después de reiniciarse. Solo se ejecuta después de que lo apruebes.",
+      "removeMissingMembers": "Quitar miembros que faltan",
+      "removeMissingMembersExplain": "Los grupos se recargan de inmediato. Solo se ejecuta después de que lo apruebes.",
+      "removeTrustedNetworks": "Quitar redes de confianza",
+      "removeTrustedNetworksExplain": "Después de que Home Assistant se reinicie, los dispositivos de estas redes inician sesión con contraseña. Solo se ejecuta después de que lo apruebes.",
+      "moveToSecrets": "Mover a secretos",
+      "moveToSecretsExplain": "Cada valor se mueve a secrets.yaml y el archivo hace referencia a él con !secret. Solo se ejecuta después de que lo apruebes.",
+      "removeAddress": "Quitar dirección",
+      "removeAddressExplain": "Home Assistant deja de cargar código desde esta dirección después de reiniciarse. Solo se ejecuta después de que lo apruebes.",
       "evidenceFailingParts": "Comprobaciones con fallos",
       "manualCheckReportedParts": "Abre la app o la configuración propia del dispositivo y revisa las comprobaciones con fallos."
     }

@@ -1,5 +1,5 @@
 ---
-{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["工具", "權限", "核准", "拒絕存取", "允許", "確認"], "sectionKeywords": { "esphome-write": ["ESPHome", "Pro"], "yaml-write": ["YAML", "Pro"], "file-write": ["www", "Pro"], "modes": ["核准", "佇列"], "physical-control": ["門鎖", "警報", "捲簾", "閥門", "車庫門"], "restart": ["重新啟動"], "backup": ["快照"], "camera-read": ["影像", "快照"], "filesystem": ["www", "themes", "檔案"], "lovelace-write": ["Lovelace", "儀表板"], "statistics-write": ["統計資料", "電錶", "能源尖峰"], "dashboard-resources": ["自訂卡片", "JavaScript"], "yaml-edit": ["configuration.yaml", "重新載入"], "esphome-flash": ["韌體", "OTA"], "registry-write": ["重新命名實體", "實體 ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["偵錯日誌"] } }
+{ "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["工具", "權限", "核准", "拒絕存取", "允許", "確認"], "sectionKeywords": { "esphome-write": ["ESPHome", "密鑰", "Pro"], "core-config": ["時區", "住家位置", "單位", "國家", "Pro"], "yaml-write": ["YAML", "Pro"], "file-write": ["www", "Pro"], "modes": ["核准", "佇列"], "physical-control": ["門鎖", "警報", "捲簾", "閥門", "車庫門"], "restart": ["重新啟動"], "backup": ["快照"], "camera-read": ["影像", "快照"], "filesystem": ["www", "themes", "檔案"], "lovelace-write": ["Lovelace", "儀表板"], "statistics-write": ["統計資料", "電錶", "能源尖峰"], "dashboard-resources": ["自訂卡片", "JavaScript"], "yaml-edit": ["configuration.yaml", "重新載入"], "esphome-flash": ["韌體", "OTA"], "registry-write": ["重新命名實體", "實體 ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["偵錯日誌"] } }
 ---
 能力決定金鑰可以使用哪些工具。每項能力可設為{{label:caps.modeDeny}}、{{label:caps.modeAllow}}或{{label:caps.modeConfirm}}。新金鑰的每項能力都從{{label:caps.modeDeny}}開始。
 
@@ -269,9 +269,17 @@ Phoenix 會先試執行儀表板變更中的新範本。如果某個範本當機
 
 ### {{label:caps.cap_esphome_write.label}} {#esphome-write}
 
-透過 Device Builder 變更、封存和重新命名 ESPHome 裝置檔案。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。變更或封存檔案還需要{{label:caps.cap_esphome_yaml.label}}。重新命名裝置還需要{{label:caps.cap_esphome_flash.label}}，因為它會安裝韌體。沒有任何角色允許它，直通模式也不允許。
+透過 Device Builder 編輯、建立、還原、封存和重新命名 ESPHome 裝置檔案。它還會在 ESPHome 的 `secrets.yaml` 中儲存值。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。每個工具還需要{{label:caps.cap_esphome_yaml.label}}。重新命名裝置還需要{{label:caps.cap_esphome_flash.label}}，因為它會安裝韌體。沒有任何角色允許它，直通模式也不允許。
 
 {{tools:cap_esphome_write}}
+
+### {{label:caps.cap_core_config.label}} {#core-config}
+
+變更 Home Assistant 的住家位置、時區、國家、貨幣、語言和單位系統。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。每次變更都需要您核准，因此不能設為{{label:caps.modeAllow}}。沒有任何角色允許它，直通模式也不允許。
+
+「審核」會向您顯示舊值和新值。智慧體永遠看不到已儲存的位置，但仍然可以設定新的位置。
+
+{{tools:cap_core_config}}
 
 ## {{label:caps.tierIrreversible}} {#high-risk}
 

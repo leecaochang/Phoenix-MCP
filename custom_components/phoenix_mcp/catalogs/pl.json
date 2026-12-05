@@ -606,7 +606,11 @@
       },
       "cap_esphome_write": {
         "label": "Zapisywanie YAML ESPHome",
-        "description": "Zmiana, archiwizowanie i zmiana nazw plików urządzeń ESPHome przez Device Builder."
+        "description": "Zmiana plików urządzeń ESPHome i zapisywanie sekretów ESPHome przez Device Builder."
+      },
+      "cap_core_config": {
+        "label": "Zmiana konfiguracji podstawowej",
+        "description": "Zmieniaj lokalizację domu, strefę czasową, kraj, walutę, język i system jednostek. Każda zmiana wymaga zatwierdzenia."
       }
     },
     "perms": {
@@ -720,6 +724,11 @@
       "hass_turn.off.mesa": "Sterowanie urządzeniami fizycznymi: wyłącz {names} (zawiera potwierdzenie MESA)",
       "hass_turn.on": "Sterowanie urządzeniami fizycznymi: włącz {names}",
       "hass_turn.on.mesa": "Sterowanie urządzeniami fizycznymi: włącz {names} (zawiera potwierdzenie MESA)",
+      "health_repair.group_prune": "Usuń brakujących członków z grupy {group} w {file} (członkowie: {count})",
+      "health_repair.recorder_exclude": "Zatrzymaj zapisywanie {entity_id} w {file}",
+      "health_repair.remote_code_remove": "Zatrzymaj ładowanie kodu z {url} w {file}",
+      "health_repair.secret_move": "Przenieś wartości z {file} do secrets.yaml (wartości: {count})",
+      "health_repair.trusted_networks_remove": "Usuń logowanie przez zaufane sieci z {file}",
       "install_esphome_firmware": "Wgraj oprogramowanie ESPHome do {label}",
       "install_esphome_firmware.jump": "Wgraj oprogramowanie ESPHome do {label} (zmiana wersji ESPHome: {jump})",
       "integration.disable": "Wyłącz integrację {label}",
@@ -761,6 +770,7 @@
       "zigbee_topology": "Skanuj topologię Zigbee",
       "zigbee_topology.backend": "Skanuj tabele sąsiedztwa {backend} dla ograniczonej mapy Zigbee",
       "configuration_recovery.restore": "Przywróć zapisaną konfigurację dla {resource}",
+      "core_config.set": "Zmień konfigurację podstawową Home Assistant: {fields}",
       "configuration_recovery.acknowledge": "Sprawdź konfigurację po przerwanej zmianie w {resource}",
       "create_calendar_event": "Utwórz wydarzenie w kalendarzu",
       "update_calendar_event": "Zaktualizuj wydarzenie w kalendarzu",
@@ -2695,6 +2705,16 @@
       "hass_turn.on.mesa.body": "Spowoduje to sterowanie wybranym urządzeniem fizycznym lub wybranymi urządzeniami fizycznymi.",
       "hass_turn.on.mesa.title": "Sterowanie urządzeniami fizycznymi: włącz {names} (zawiera potwierdzenie MESA)",
       "hass_turn.on.title": "Sterowanie urządzeniami fizycznymi: włącz {names}",
+      "health_repair.group_prune.body": "Encje, które już nie istnieją, zostaną usunięte z grupy, a następnie grupy zostaną przeładowane.",
+      "health_repair.group_prune.title": "Usuń brakujących członków z grupy {group} w {file} (członkowie: {count})",
+      "health_repair.recorder_exclude.body": "Encja zostanie dodana do encji wykluczonych z rejestratora. Home Assistant przestanie ją zapisywać po ponownym uruchomieniu. Już zapisane wiersze pozostaną do czasu ich wyczyszczenia.",
+      "health_repair.recorder_exclude.title": "Zatrzymaj zapisywanie {entity_id} w {file}",
+      "health_repair.remote_code_remove.body": "Adres zostanie usunięty z pliku YAML, który go ładuje. Home Assistant przestanie ładować z niego kod po ponownym uruchomieniu.",
+      "health_repair.remote_code_remove.title": "Zatrzymaj ładowanie kodu z {url} w {file}",
+      "health_repair.secret_move.body": "Każda wartość zostanie przeniesiona do secrets.yaml i przywołana przez !secret. Przegląd nigdy nie pokazuje wartości, a tej zmiany nie można przywrócić w Zmianach.",
+      "health_repair.secret_move.title": "Przenieś wartości z {file} do secrets.yaml (wartości: {count})",
+      "health_repair.trusted_networks_remove.body": "Logowanie przez zaufane sieci zostanie usunięte. Po ponownym uruchomieniu Home Assistant urządzenia, które logowały się z tych sieci bez hasła, zostaną poproszone o zalogowanie.",
+      "health_repair.trusted_networks_remove.title": "Usuń logowanie przez zaufane sieci z {file}",
       "history.approved.body": "Żądanie zostało pomyślnie ukończone.",
       "history.cancelled.body": "Żądanie zostało anulowane i nie zostało wykonane.",
       "history.cancelledReason.body": "Żądanie zostało anulowane i nie zostało wykonane. Powód: {reason}",
@@ -2823,6 +2843,8 @@
       "zigbee_topology.body": "Spowoduje to aktywne odpytywanie routerów Zigbee. Sieć mesh może być mniej responsywna podczas skanowania.",
       "zigbee_topology.title": "Skanuj topologię Zigbee",
       "configuration_recovery.restore.title": "Przywróć zapisaną konfigurację dla {resource}",
+      "core_config.set.body": "Zostanie zmieniona konfiguracja podstawowa Home Assistant. Wyzwalacze czasowe, automatyzacje słońca i stref, wyświetlane jednostki oraz porównania liczb od razu uwzględniają nowe wartości. Phoenix MCP nie zachowuje kopii starych wartości.",
+      "core_config.set.title": "Zmień konfigurację podstawową Home Assistant: {fields}",
       "configuration_recovery.restore.body": "Nie udało się zweryfikować wcześniejszej zmiany. Zatwierdzenie przywraca zapisaną konfigurację widoczną poniżej. Odrzucenie zachowuje bieżącą konfigurację. Oryginalne polecenie nie zostanie powtórzone.",
       "configuration_recovery.acknowledge.title": "Sprawdź konfigurację po przerwanej zmianie w {resource}",
       "configuration_recovery.acknowledge.body": "Nie udało się zweryfikować wcześniejszej zmiany i nie można jej tutaj bezpiecznie przywrócić. Sprawdź ten zasób w Home Assistant, a następnie zatwierdź, aby zaakceptować jego bieżący stan i odblokować zmiany. Odrzucenie pozostawia zmiany zablokowane. Oryginalne polecenie nie zostanie powtórzone.",
@@ -3739,7 +3761,12 @@
       "pictureLink": "Otwórz obraz {name} w nowej karcie.",
       "pictureFolderLink": "Otwórz folder {folder} w panelu Media w Home Assistant.",
       "guideResize": "Przeciągnij, aby zmienić rozmiar Przewodnika.",
-      "approvalSecretValue": "Wpisz wartość potrzebną temu żądaniu. Zatwierdź wysyła ją jeden raz, a Phoenix MCP jej nie zapisuje ani nie pokazuje."
+      "approvalSecretValue": "Wpisz wartość potrzebną temu żądaniu. Zatwierdź wysyła ją jeden raz, a Phoenix MCP jej nie zapisuje ani nie pokazuje.",
+      "healthStopRecording": "Dodaje do kolejki zatwierdzenie, po którym rejestrator przestaje zapisywać tę encję.",
+      "healthRemoveMissingMembers": "Dodaje do kolejki zatwierdzenie, które usuwa brakujące encje z tej grupy.",
+      "healthRemoveTrustedNetworks": "Dodaje do kolejki zatwierdzenie, które usuwa logowanie przez zaufane sieci.",
+      "healthMoveToSecrets": "Dodaje do kolejki zatwierdzenie, które przenosi do secrets.yaml wartości wskazane w tym wyniku.",
+      "healthRemoveAddress": "Dodaje do kolejki zatwierdzenie, które usuwa ten adres z Twojej konfiguracji YAML."
     },
     "guide": {
       "title": "Przewodnik",
@@ -4833,6 +4860,16 @@
       "placesColCountry": "Kraj",
       "placesColProvider": "Dostawca",
       "placesColActions": "Akcje",
+      "stopRecording": "Zatrzymaj zapisywanie",
+      "stopRecordingExplain": "Home Assistant przestanie zapisywać tę encję po ponownym uruchomieniu. Uruchamia się dopiero po Twoim zatwierdzeniu.",
+      "removeMissingMembers": "Usuń brakujących członków",
+      "removeMissingMembersExplain": "Grupy zostaną od razu przeładowane. Uruchamia się dopiero po Twoim zatwierdzeniu.",
+      "removeTrustedNetworks": "Usuń zaufane sieci",
+      "removeTrustedNetworksExplain": "Po ponownym uruchomieniu Home Assistant urządzenia w tych sieciach logują się hasłem. Uruchamia się dopiero po Twoim zatwierdzeniu.",
+      "moveToSecrets": "Przenieś do sekretów",
+      "moveToSecretsExplain": "Każda wartość trafia do secrets.yaml, a plik odwołuje się do niej przez !secret. Uruchamia się dopiero po Twoim zatwierdzeniu.",
+      "removeAddress": "Usuń adres",
+      "removeAddressExplain": "Home Assistant przestanie ładować kod z tego adresu po ponownym uruchomieniu. Uruchamia się dopiero po Twoim zatwierdzeniu.",
       "evidenceFailingParts": "Nieudane kontrole",
       "manualCheckReportedParts": "Otwórz aplikację lub ustawienia urządzenia i sprawdź nieudane kontrole."
     }

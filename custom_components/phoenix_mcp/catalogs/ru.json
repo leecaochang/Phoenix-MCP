@@ -649,6 +649,16 @@
       "hass_turn.on.mesa.body": "Будет выполнено управление выбранным физическим устройством или устройствами.",
       "hass_turn.on.mesa.title": "Управление физическими устройствами: включить {names} (включает подтверждение MESA)",
       "hass_turn.on.title": "Управление физическими устройствами: включить {names}",
+      "health_repair.group_prune.body": "Объекты, которых больше нет, будут удалены из группы, после чего группы перезагрузятся.",
+      "health_repair.group_prune.title": "Удалить отсутствующих участников из группы {group} в {file} (участники: {count})",
+      "health_repair.recorder_exclude.body": "Объект будет добавлен в исключённые объекты регистратора. Home Assistant перестанет записывать его после перезапуска. Уже сохранённые строки останутся, пока их не очистят.",
+      "health_repair.recorder_exclude.title": "Остановить запись {entity_id} в {file}",
+      "health_repair.remote_code_remove.body": "Адрес будет удалён из YAML, который его загружает. Home Assistant перестанет загружать с него код после перезапуска.",
+      "health_repair.remote_code_remove.title": "Прекратить загрузку кода с {url} в {file}",
+      "health_repair.secret_move.body": "Каждое значение будет перенесено в secrets.yaml, а ссылка на него будет сделана через !secret. Окно «Проверка» никогда не показывает значения, и это изменение нельзя восстановить из раздела «Изменения».",
+      "health_repair.secret_move.title": "Перенести значения из {file} в secrets.yaml (значения: {count})",
+      "health_repair.trusted_networks_remove.body": "Вход через доверенные сети будет удалён. После перезапуска Home Assistant устройства, которые входили из этих сетей без пароля, получат запрос на вход.",
+      "health_repair.trusted_networks_remove.title": "Удалить вход через доверенные сети из {file}",
       "history.approved.body": "Запрос успешно завершён.",
       "history.cancelled.body": "Запрос был отменён и не выполнялся.",
       "history.cancelledReason.body": "Запрос был отменён и не выполнялся. Причина: {reason}",
@@ -785,6 +795,8 @@
       "edit_automation.body": "Будет применено предложенное изменение конфигурации.",
       "edit_automation.title": "Изменить автоматизацию «{automation_id}»",
       "configuration_recovery.restore.title": "Восстановить сохранённую конфигурацию для {resource}",
+      "core_config.set.body": "Будет изменена основная конфигурация Home Assistant. Триггеры времени, автоматизации солнца и зон, отображаемые единицы и сравнения чисел сразу начинают использовать новые значения. Phoenix MCP не сохраняет копию старых значений.",
+      "core_config.set.title": "Изменить основную конфигурацию Home Assistant: {fields}",
       "configuration_recovery.restore.body": "Не удалось проверить предыдущее изменение. Одобрение восстановит сохранённую конфигурацию, показанную ниже. Отклонение сохранит текущую конфигурацию. Исходная команда не будет выполнена повторно.",
       "configuration_recovery.acknowledge.title": "Проверить конфигурацию после прерванного изменения {resource}",
       "configuration_recovery.acknowledge.body": "Не удалось проверить предыдущее изменение, и здесь его нельзя безопасно восстановить. Проверьте этот ресурс в Home Assistant, затем одобрите запрос, чтобы принять текущее состояние и разблокировать изменения. Отклонение оставит изменения заблокированными. Исходная команда не будет выполнена повторно.",
@@ -1349,7 +1361,11 @@
       },
       "cap_esphome_write": {
         "label": "Запись YAML ESPHome",
-        "description": "Изменение, архивирование и переименование файлов устройств ESPHome через Device Builder."
+        "description": "Изменение файлов устройств ESPHome и сохранение секретов ESPHome через Device Builder."
+      },
+      "cap_core_config": {
+        "label": "Изменение основной конфигурации",
+        "description": "Изменение расположения дома, часового пояса, страны, валюты, языка и системы единиц. Каждое изменение требует одобрения."
       }
     },
     "changes": {
@@ -1541,6 +1557,11 @@
       "hass_turn.off.mesa": "Управление физическими устройствами: выключить {names} (включает подтверждение MESA)",
       "hass_turn.on": "Управление физическими устройствами: включить {names}",
       "hass_turn.on.mesa": "Управление физическими устройствами: включить {names} (включает подтверждение MESA)",
+      "health_repair.group_prune": "Удалить отсутствующих участников из группы {group} в {file} (участники: {count})",
+      "health_repair.recorder_exclude": "Остановить запись {entity_id} в {file}",
+      "health_repair.remote_code_remove": "Прекратить загрузку кода с {url} в {file}",
+      "health_repair.secret_move": "Перенести значения из {file} в secrets.yaml (значения: {count})",
+      "health_repair.trusted_networks_remove": "Удалить вход через доверенные сети из {file}",
       "install_esphome_firmware": "Прошить встроенное ПО ESPHome на {label}",
       "install_esphome_firmware.jump": "Прошить встроенное ПО ESPHome на {label} (смена версии ESPHome: {jump})",
       "integration.disable": "Отключить интеграцию {label}",
@@ -1582,6 +1603,7 @@
       "zigbee_topology": "Сканировать топологию Zigbee",
       "zigbee_topology.backend": "Сканировать таблицы соседей {backend} для ограниченной карты Zigbee",
       "configuration_recovery.restore": "Восстановить сохранённую конфигурацию для {resource}",
+      "core_config.set": "Изменить основную конфигурацию Home Assistant: {fields}",
       "configuration_recovery.acknowledge": "Проверить конфигурацию после прерванного изменения {resource}",
       "create_calendar_event": "Создать событие календаря",
       "update_calendar_event": "Изменить событие календаря",
@@ -3735,7 +3757,12 @@
       "pictureLink": "Открыть изображение {name} в новой вкладке.",
       "pictureFolderLink": "Открыть папку {folder} на панели «Мультимедиа» Home Assistant.",
       "guideResize": "Перетащите край, чтобы изменить размер руководства.",
-      "approvalSecretValue": "Ввести значение, нужное этому запросу. «Одобрить» отправляет его один раз, и Phoenix MCP не сохраняет и не показывает его."
+      "approvalSecretValue": "Ввести значение, нужное этому запросу. «Одобрить» отправляет его один раз, и Phoenix MCP не сохраняет и не показывает его.",
+      "healthStopRecording": "Поставить в очередь одобрение, после которого регистратор перестанет записывать этот объект.",
+      "healthRemoveMissingMembers": "Поставить в очередь одобрение, которое удаляет отсутствующие объекты из этой группы.",
+      "healthRemoveTrustedNetworks": "Поставить в очередь одобрение, которое удаляет вход через доверенные сети.",
+      "healthMoveToSecrets": "Поставить в очередь одобрение, которое переносит в secrets.yaml значения, указанные в этой находке.",
+      "healthRemoveAddress": "Поставить в очередь одобрение, которое удаляет этот адрес из вашей конфигурации YAML."
     },
     "guide": {
       "title": "Руководство",
@@ -4829,6 +4856,16 @@
       "placesColCountry": "Страна",
       "placesColProvider": "Провайдер",
       "placesColActions": "Действия",
+      "stopRecording": "Остановить запись",
+      "stopRecordingExplain": "Home Assistant перестанет записывать этот объект после перезапуска. Выполняется только после вашего одобрения.",
+      "removeMissingMembers": "Удалить отсутствующих участников",
+      "removeMissingMembersExplain": "Группы сразу перезагрузятся. Выполняется только после вашего одобрения.",
+      "removeTrustedNetworks": "Удалить доверенные сети",
+      "removeTrustedNetworksExplain": "После перезапуска Home Assistant устройства в этих сетях будут входить с паролем. Выполняется только после вашего одобрения.",
+      "moveToSecrets": "Перенести в секреты",
+      "moveToSecretsExplain": "Каждое значение переносится в secrets.yaml, а файл ссылается на него через !secret. Выполняется только после вашего одобрения.",
+      "removeAddress": "Удалить адрес",
+      "removeAddressExplain": "Home Assistant перестанет загружать код с этого адреса после перезапуска. Выполняется только после вашего одобрения.",
       "evidenceFailingParts": "Непройденные проверки",
       "manualCheckReportedParts": "Откройте собственное приложение или настройки устройства и посмотрите непройденные проверки."
     }

@@ -338,7 +338,11 @@
       },
       "cap_esphome_write": {
         "label": "ESPHome YAML 쓰기",
-        "description": "Device Builder를 통해 ESPHome 장치 파일을 변경, 보관하고 이름을 바꿉니다."
+        "description": "Device Builder를 통해 ESPHome 장치 파일을 변경하고 ESPHome 시크릿을 저장합니다."
+      },
+      "cap_core_config": {
+        "label": "코어 구성 변경",
+        "description": "집 위치, 시간대, 국가, 통화, 언어, 단위 시스템을 변경합니다. 변경할 때마다 승인이 필요합니다."
       }
     },
     "audit": {
@@ -829,6 +833,11 @@
       "hass_turn.off.mesa": "물리적 기기 제어: {names} 끄기 (MESA 확인 포함)",
       "hass_turn.on": "물리적 기기 제어: {names} 켜기",
       "hass_turn.on.mesa": "물리적 기기 제어: {names} 켜기 (MESA 확인 포함)",
+      "health_repair.group_prune": "{file}의 그룹 {group}에서 없는 구성원 제거 (구성원: {count})",
+      "health_repair.recorder_exclude": "{file}에서 {entity_id} 기록 중지",
+      "health_repair.remote_code_remove": "{file}에서 {url}의 코드 불러오기 중지",
+      "health_repair.secret_move": "{file}의 값을 secrets.yaml로 이동 (값: {count})",
+      "health_repair.trusted_networks_remove": "{file}에서 신뢰 네트워크 로그인 제거",
       "install_esphome_firmware": "{label}에 ESPHome 펌웨어 플래시",
       "install_esphome_firmware.jump": "{label}에 ESPHome 펌웨어 플래시 (ESPHome 버전 변경: {jump})",
       "integration.disable": "통합 구성 요소 {label} 비활성화",
@@ -870,6 +879,7 @@
       "zigbee_topology": "Zigbee 토폴로지 스캔",
       "zigbee_topology.backend": "범위 내 Zigbee 맵을 위해 {backend} 이웃 테이블 스캔",
       "configuration_recovery.restore": "{resource}의 저장된 구성 복원",
+      "core_config.set": "Home Assistant 코어 구성 변경: {fields}",
       "configuration_recovery.acknowledge": "{resource}의 변경 중단 후 구성 확인",
       "create_calendar_event": "캘린더 일정 생성",
       "update_calendar_event": "캘린더 일정 수정",
@@ -2048,6 +2058,16 @@
       "hass_turn.on.mesa.body": "선택한 물리적 기기를 제어합니다.",
       "hass_turn.on.mesa.title": "물리적 기기 제어: {names} 켜기 (MESA 확인 포함)",
       "hass_turn.on.title": "물리적 기기 제어: {names} 켜기",
+      "health_repair.group_prune.body": "더 이상 존재하지 않는 엔티티를 그룹에서 제거한 다음 그룹을 다시 로드합니다.",
+      "health_repair.group_prune.title": "{file}의 그룹 {group}에서 없는 구성원 제거 (구성원: {count})",
+      "health_repair.recorder_exclude.body": "엔티티를 레코더의 제외 엔티티에 추가합니다. Home Assistant는 재시작한 후 이 엔티티의 기록을 중지합니다. 이미 저장된 행은 삭제될 때까지 남아 있습니다.",
+      "health_repair.recorder_exclude.title": "{file}에서 {entity_id} 기록 중지",
+      "health_repair.remote_code_remove.body": "이 주소를 불러오는 YAML에서 주소를 제거합니다. Home Assistant는 재시작한 후 이 주소에서 코드를 불러오지 않습니다.",
+      "health_repair.remote_code_remove.title": "{file}에서 {url}의 코드 불러오기 중지",
+      "health_repair.secret_move.body": "각 값을 secrets.yaml로 옮기고 !secret으로 참조합니다. 검토에는 값이 표시되지 않으며, 이 변경은 변경 내역에서 복원할 수 없습니다.",
+      "health_repair.secret_move.title": "{file}의 값을 secrets.yaml로 이동 (값: {count})",
+      "health_repair.trusted_networks_remove.body": "신뢰 네트워크 로그인을 제거합니다. Home Assistant가 재시작한 후, 이 네트워크에서 비밀번호 없이 로그인하던 기기는 로그인하라는 요청을 받습니다.",
+      "health_repair.trusted_networks_remove.title": "{file}에서 신뢰 네트워크 로그인 제거",
       "history.approved.body": "요청이 성공적으로 완료되었습니다.",
       "history.cancelled.body": "요청이 취소되어 실행되지 않았습니다.",
       "history.cancelledReason.body": "요청이 취소되어 실행되지 않았습니다. 사유: {reason}",
@@ -2176,6 +2196,8 @@
       "zigbee_topology.body": "Zigbee 라우터를 적극적으로 쿼리합니다. 스캔이 실행되는 동안 메시의 응답성이 저하될 수 있습니다.",
       "zigbee_topology.title": "Zigbee 토폴로지 스캔",
       "configuration_recovery.restore.title": "{resource}의 저장된 구성 복원",
+      "core_config.set.body": "Home Assistant 코어 구성을 변경합니다. 시간 트리거, 태양 및 지역 자동화, 표시 단위, 숫자 비교가 즉시 새 값을 따릅니다. Phoenix MCP는 이전 값의 사본을 보관하지 않습니다.",
+      "core_config.set.title": "Home Assistant 코어 구성 변경: {fields}",
       "configuration_recovery.restore.body": "이전 변경을 검증할 수 없었습니다. 승인하면 아래에 표시된 저장된 구성을 복원합니다. 거부하면 현재 구성을 유지합니다. 원래 명령은 다시 실행하지 않습니다.",
       "configuration_recovery.acknowledge.title": "{resource}의 변경 중단 후 구성 확인",
       "configuration_recovery.acknowledge.body": "이전 변경을 검증할 수 없었으며 여기서는 안전하게 복원할 수 없습니다. Home Assistant에서 이 리소스를 확인한 다음 승인하여 현재 상태를 수락하고 변경 차단을 해제하세요. 거부하면 변경이 차단된 상태로 유지됩니다. 원래 명령은 다시 실행하지 않습니다.",
@@ -3588,7 +3610,12 @@
       "pictureLink": "새 탭에서 이미지 {name}을(를) 엽니다.",
       "pictureFolderLink": "Home Assistant 미디어 패널에서 {folder} 폴더를 엽니다.",
       "guideResize": "끌어서 가이드 크기를 조절합니다.",
-      "approvalSecretValue": "이 요청에 필요한 값을 입력합니다. 승인하면 한 번만 전송되며, Phoenix MCP는 이를 저장하거나 표시하지 않습니다."
+      "approvalSecretValue": "이 요청에 필요한 값을 입력합니다. 승인하면 한 번만 전송되며, Phoenix MCP는 이를 저장하거나 표시하지 않습니다.",
+      "healthStopRecording": "레코더가 이 엔티티를 더 이상 기록하지 않게 하는 승인을 대기열에 넣습니다.",
+      "healthRemoveMissingMembers": "이 그룹에서 없는 엔티티를 제거하는 승인을 대기열에 넣습니다.",
+      "healthRemoveTrustedNetworks": "신뢰 네트워크를 통한 로그인을 제거하는 승인을 대기열에 넣습니다.",
+      "healthMoveToSecrets": "이 발견 항목이 가리키는 값을 secrets.yaml로 옮기는 승인을 대기열에 넣습니다.",
+      "healthRemoveAddress": "YAML 구성에서 이 주소를 제거하는 승인을 대기열에 넣습니다."
     },
     "guide": {
       "title": "가이드",
@@ -4638,6 +4665,16 @@
       "placesColCountry": "국가",
       "placesColProvider": "제공업체",
       "placesColActions": "작업",
+      "stopRecording": "기록 중지",
+      "stopRecordingExplain": "Home Assistant가 재시작한 후 이 엔티티의 기록을 중지합니다. 승인한 후에만 실행됩니다.",
+      "removeMissingMembers": "없는 구성원 제거",
+      "removeMissingMembersExplain": "그룹이 바로 다시 로드됩니다. 승인한 후에만 실행됩니다.",
+      "removeTrustedNetworks": "신뢰 네트워크 제거",
+      "removeTrustedNetworksExplain": "Home Assistant가 재시작한 후 이 네트워크의 기기는 비밀번호로 로그인합니다. 승인한 후에만 실행됩니다.",
+      "moveToSecrets": "시크릿으로 이동",
+      "moveToSecretsExplain": "각 값이 secrets.yaml로 이동하고, 파일은 !secret으로 이를 참조합니다. 승인한 후에만 실행됩니다.",
+      "removeAddress": "주소 제거",
+      "removeAddressExplain": "Home Assistant가 재시작한 후 이 주소에서 코드를 불러오지 않습니다. 승인한 후에만 실행됩니다.",
       "evidenceFailingParts": "실패한 검사",
       "manualCheckReportedParts": "기기 자체 앱이나 설정을 열고 실패한 검사를 확인하세요."
     }

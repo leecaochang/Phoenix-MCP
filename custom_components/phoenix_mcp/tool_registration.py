@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib
 
 from .const import HEALTH_SECURITY_FIX_TOOL, MESA_APPROVED_EXECUTOR
-from .edition import EDITION
+from .edition import EDITION, check_health_repairs_bound
 from .health.security_fix import execute_security_fix, run_security_fix
 from .tool_defs import MESA_TOOL_NAMES
 from .home_companion_turn import run_request
@@ -423,4 +423,5 @@ _register_companion_turn(run_request)
 # imports the core, so it is named rather than imported by edition_active.
 if EDITION.registration_module is not None:
     importlib.import_module(f"{__package__}.{EDITION.registration_module}")
+check_health_repairs_bound()
 _freeze_executor_tracking()

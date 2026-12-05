@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.pro", "title": "Phoenix MCP Pro", "parent": "topic.about", "order": 15, "keywords": ["Pro", "edition", "Marketplace", "YAML", "files", "upgrade"], "sectionKeywords": { "adds": ["write files", "capability"], "switch": ["install", "custom repository", "uninstall"], "back": ["downgrade", "Marketplace edition"] }, "covers": ["frontend_src/edition/pro_names.ts"] }
+{ "id": "topic.pro", "title": "Phoenix MCP Pro", "parent": "topic.about", "order": 15, "keywords": ["Pro", "edition", "Marketplace", "YAML", "files", "upgrade"], "sectionKeywords": { "adds": ["write files", "capability", "core configuration", "Health repair"], "switch": ["install", "custom repository", "uninstall"], "back": ["downgrade", "Marketplace edition"] }, "covers": ["frontend_src/edition/pro_names.ts"] }
 ---
 Phoenix MCP Pro is the edition of Phoenix MCP you install from its own repository instead of the Marketplace. It adds tools the Marketplace doesn't allow, such as writing files, and changing YAML configuration and ESPHome device files. Access keys, permissions, MESA, and approvals work the same way in both editions.
 
@@ -7,7 +7,9 @@ Phoenix MCP Pro is the edition of Phoenix MCP you install from its own repositor
 
 Each Pro tool needs its own capability, and every Pro capability starts at {{label:caps.modeDeny}} on every key. No persona allows one, and pass-through doesn't either.
 
-[{{label:caps.cap_file_write.label}}](guide:window.capabilities#file-write) covers text files for custom cards, themes, and templates. [{{label:caps.cap_yaml_write.label}}](guide:window.capabilities#yaml-write) covers your YAML configuration, and [{{label:caps.cap_esphome_write.label}}](guide:window.capabilities#esphome-write) covers ESPHome device files, including renaming a device.
+Use [{{label:caps.cap_file_write.label}}](guide:window.capabilities#file-write) for text files such as custom cards, themes, and templates. Use [{{label:caps.cap_yaml_write.label}}](guide:window.capabilities#yaml-write) for your YAML configuration and [{{label:caps.cap_esphome_write.label}}](guide:window.capabilities#esphome-write) for ESPHome device files, including renaming a device. [{{label:caps.cap_core_config.label}}](guide:window.capabilities#core-config) is for the home location, time zone, and units.
+
+In Pro, Health can repair findings that need a YAML edit, such as [excluding a noisy entity from the Recorder](guide:topic.healthChecks#database) or [removing trusted networks](guide:topic.healthSecurity#repairs). Each repair waits for your approval.
 
 ## Switching to Pro {#switch}
 

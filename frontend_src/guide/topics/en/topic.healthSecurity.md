@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.healthSecurity", "title": "The Security Checkup", "parent": "workspace.health", "order": 12, "keywords": ["security", "Security Checkup"], "sectionKeywords": { "checks": ["failed sign-in", "bans", "multi-factor", "administrators", "access token", "new user", "trusted networks", "trusted proxies", "webhook", "plain HTTP", "uptime monitor", "secrets.yaml", "password in YAML", "pass-through", "OAuth", "MESA off", "app", "add-on", "protection mode", "Docker API", "AppArmor", "port", "custom integration", "override", "websocket command", "middleware", "sign-in provider", "removed", "Marketplace", "HACS", "alert"], "sign-in-places": ["location", "country", "network owner", "DB-IP", "new place", "data center", "VPN", "Tailscale", "proxy", "tunnel", "forwarded headers", "reverse proxy", "X-Forwarded-For", "forget place"], "repairs": ["revoke key", "remove sign-in", "delete token", "turn MESA on", "make local only", "turn protection on", "repair"] } }
+{ "id": "topic.healthSecurity", "title": "The Security Checkup", "parent": "workspace.health", "order": 12, "keywords": ["security", "Security Checkup"], "sectionKeywords": { "checks": ["failed sign-in", "bans", "multi-factor", "administrators", "access token", "new user", "trusted networks", "trusted proxies", "webhook", "plain HTTP", "uptime monitor", "secrets.yaml", "password in YAML", "pass-through", "OAuth", "MESA off", "app", "add-on", "protection mode", "Docker API", "AppArmor", "port", "custom integration", "override", "websocket command", "middleware", "sign-in provider", "removed", "Marketplace", "HACS", "alert"], "sign-in-places": ["location", "country", "network owner", "DB-IP", "new place", "data center", "VPN", "Tailscale", "proxy", "tunnel", "forwarded headers", "reverse proxy", "X-Forwarded-For", "forget place"], "repairs": ["revoke key", "remove sign-in", "delete token", "turn MESA on", "make local only", "turn protection on", "repair", "remove trusted networks", "move to secrets", "remove address", "Pro"] } }
 ---
 With the [Security Checkup](guide:window.settingsHealth#security) on, each scan also checks who can sign in to Home Assistant, from where, and how it can be reached. The agent can explain a security finding, but the [review](guide:window.healthSummary#review) never gives one a verdict.
 
@@ -77,6 +77,14 @@ Some security findings have a repair, which waits for your approval:
 - **{{label:health.protectApp}}** for an app with protection mode off
 
 If the app is running, **{{label:health.protectApp}}** restarts it, because the Supervisor applies protection mode when an app starts.
+
+[Phoenix MCP Pro](guide:topic.pro) adds three repairs that change your YAML configuration:
+
+- **{{label:health.removeTrustedNetworks}}** for sign-in through trusted networks
+- **{{label:health.moveToSecrets}}** for a password or key written into a YAML file
+- **{{label:health.removeAddress}}** for code loaded from another site in your YAML configuration
+
+**{{label:health.removeTrustedNetworks}}** and **{{label:health.removeAddress}}** take effect after Home Assistant restarts. After you remove trusted networks, devices on those networks sign in with a password. **{{label:health.moveToSecrets}}** can't be restored from {{label:shell.tabChanges}}, because Phoenix never keeps a copy of the values.
 
 Before a repair runs, Phoenix checks again that its finding still applies and skips the repair if it no longer does.
 

@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.healthSecurity", "title": "安全檢查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全檢查"], "sectionKeywords": { "checks": ["登入失敗", "封鎖", "多重身分驗證", "管理員", "存取權杖", "新使用者", "受信任網路", "信任代理伺服器", "Webhook", "未加密 HTTP", "運作時間監控", "secrets.yaml", "YAML 中的密碼", "直通模式", "OAuth", "MESA 關閉", "應用程式", "附加元件", "保護模式", "Docker API", "AppArmor", "連接埠", "自訂整合", "取代", "WebSocket 指令", "中介軟體", "登入提供者", "已移除", "Marketplace", "HACS", "警報"], "sign-in-places": ["位置", "國家", "網路擁有者", "DB-IP", "新地點", "資料中心", "VPN", "Tailscale", "代理伺服器", "通道", "轉送標頭", "反向代理", "X-Forwarded-For", "忘記地點"], "repairs": ["撤銷金鑰", "刪除登入", "刪除權杖", "開啟 MESA", "僅限本機", "開啟保護", "修復"] } }
+{ "id": "topic.healthSecurity", "title": "安全檢查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全檢查"], "sectionKeywords": { "checks": ["登入失敗", "封鎖", "多重身分驗證", "管理員", "存取權杖", "新使用者", "受信任網路", "信任代理伺服器", "Webhook", "未加密 HTTP", "運作時間監控", "secrets.yaml", "YAML 中的密碼", "直通模式", "OAuth", "MESA 關閉", "應用程式", "附加元件", "保護模式", "Docker API", "AppArmor", "連接埠", "自訂整合", "取代", "WebSocket 指令", "中介軟體", "登入提供者", "已移除", "Marketplace", "HACS", "警報"], "sign-in-places": ["位置", "國家", "網路擁有者", "DB-IP", "新地點", "資料中心", "VPN", "Tailscale", "代理伺服器", "通道", "轉送標頭", "反向代理", "X-Forwarded-For", "忘記地點"], "repairs": ["撤銷金鑰", "刪除登入", "刪除權杖", "開啟 MESA", "僅限本機", "開啟保護", "修復", "移除受信任網路", "移到機密", "移除位址", "Pro"] } }
 ---
 開啟[安全檢查](guide:window.settingsHealth#security)後，每次掃描還會檢查誰能登入 Home Assistant、從哪裡登入，以及能如何連到它。智慧體可以解釋安全發現，但[審閱](guide:window.healthSummary#review)從不為安全發現給出判斷。
 
@@ -77,6 +77,14 @@ Phoenix 只在你的整合和設定檔中尋找運作時間監控。如果你使
 - **{{label:health.protectApp}}**：用於關閉了保護模式的應用程式
 
 如果應用程式正在執行，**{{label:health.protectApp}}** 會重新啟動它，因為 Supervisor 在應用程式啟動時才套用保護模式。
+
+[Phoenix MCP Pro](guide:topic.pro) 新增了三項會變更你的 YAML 設定的修復：
+
+- **{{label:health.removeTrustedNetworks}}**：用於透過受信任網路登入
+- **{{label:health.moveToSecrets}}**：用於寫在 YAML 檔案中的密碼或金鑰
+- **{{label:health.removeAddress}}**：用於在你的 YAML 設定中從其他網站載入的程式碼
+
+**{{label:health.removeTrustedNetworks}}** 和 **{{label:health.removeAddress}}** 在 Home Assistant 重新啟動後生效。移除受信任網路後，這些網路上的裝置需要用密碼登入。**{{label:health.moveToSecrets}}** 無法從{{label:shell.tabChanges}}還原，因為 Phoenix 從不保留這些值的副本。
 
 修復執行前，Phoenix 會再次確認其發現仍然成立，如果不再成立，就略過這次修復。
 

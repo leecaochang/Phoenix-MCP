@@ -18,12 +18,12 @@ EDITION_NAMES = frozenset({EDITION_MARKETPLACE, EDITION_PRO})
 # Names that exist only in Phoenix MCP Pro. Its text lives in the core for both builds (the Guide,
 # the catalogs), so the Marketplace build must know which names it is allowed to lack.
 # frontend_src/edition/pro_names.ts mirrors these.
-PRO_CAPABILITIES: tuple[str, ...] = ("cap_file_write", "cap_yaml_write", "cap_esphome_write")
+PRO_CAPABILITIES: tuple[str, ...] = ("cap_file_write", "cap_yaml_write", "cap_esphome_write", "cap_core_config")
 PRO_TOOLS: frozenset[str] = frozenset({
     "write_file", "set_yaml_config", "patch_yaml_config",
     "set_esphome_yaml", "delete_esphome_yaml", "rename_esphome_device", "set_esphome_secret",
     "add_esphome_component", "set_esphome_automation", "delete_esphome_automation", "create_esphome_device",
-    "restore_esphome_version",
+    "restore_esphome_version", "set_core_config",
 })
 # Approval and history summary templates only Pro's tools use (catalog_templates.py).
 PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
@@ -34,7 +34,9 @@ PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
     "esphome.rename", "esphome.rename.services", "esphome_secret.add", "esphome_secret.replace",
     "esphome_component.add", "esphome_component.add.device", "esphome_automation.set", "esphome_automation.set.device",
     "esphome_automation.delete", "esphome_automation.delete.device", "esphome_device.create",
-    "esphome_version.restore", "esphome_version.restore.device",
+    "esphome_version.restore", "esphome_version.restore.device", "core_config.set",
+    "health_repair.recorder_exclude", "health_repair.group_prune", "health_repair.trusted_networks_remove",
+    "health_repair.secret_move", "health_repair.remote_code_remove",
 })
 
 
@@ -49,6 +51,37 @@ class EditionCapability:
     name: str
     tier: str
     confirm_only: bool = False
+
+
+@dataclass(frozen=True)
+class HealthRepair:
+    """One action an edition adds to the Health-only repair tool, fix_security_finding.
+
+    ``current(target, hass, data)`` answers (subject, None) while the finding still holds, or
+    (None, why not); ``diff(subject)`` is what Review shows; ``execute(subject, target, access_key,
+    hass, data)`` makes the change after an administrator approves and returns what was done, a
+    JSON-ready dict handed back to the agent, or raises HealthRepairFailed. The core rechecks
+    ``current`` before ``execute``.
+    """
+
+    current: Callable[..., Awaitable[tuple[Any, str | None]]]
+    diff: Callable[[Any], dict]
+    execute: Callable[..., Awaitable[dict]]
+    # What Review shows of the subject (a file's text, say): the core binds its hash into the
+    # approval and refuses the approved run when ``current`` finds something else there.
+    reviewed: Callable[[Any], Any] | None = None
+
+
+class HealthRepairFailed(Exception):
+    """Raised by a Health repair's ``execute`` when the change did not land as approved.
+
+    ``result`` is the tool result tuple (result, outcome, resource) the agent receives instead,
+    such as a refusal before anything was written or an outcome the repair could not confirm.
+    """
+
+    def __init__(self, result: tuple[dict, str, str]) -> None:
+        super().__init__(result[1])
+        self.result = result
 
 
 @dataclass(frozen=True)
@@ -107,3 +140,8 @@ class EditionSpec:
     # admit or refuse a located entry, choose where a new one goes, and rewrite, remove or create a
     # hand-written file, inside the write's own executor job. Import-light, like the rest of the spec.
     authoring: Any = None
+    # Actions the edition adds to the Health-only repair tool (fix_security_finding), each fixing one
+    # open finding after an administrator approves, and the sentence the tool's description gains for
+    # them. Their handlers, and the scan hook that offers them on findings, are registered.
+    health_repair_actions: tuple[str, ...] = ()
+    health_repair_text: str = ""
