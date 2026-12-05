@@ -136,7 +136,7 @@ def test_a_call_must_name_its_finding_s_own_action_and_object(arguments, allowed
 
 
 def test_every_action_has_a_direct_fix_kind_that_runs_alone():
-    for action in ("revoke_key", "revoke_oauth", "delete_token", "mesa_on", "app_protect"):
+    for action in ("revoke_key", "revoke_oauth", "delete_token", "mesa_on", "app_protect", "theme_reset"):
         kind = FIX_KINDS[f"security_{action}"]
         assert kind.tool == HEALTH_SECURITY_FIX_TOOL and kind.plan is False
         assert kind.direct is not None and kind.direct(fix_record(action, "x")) == {"action": action, "target": "x"}

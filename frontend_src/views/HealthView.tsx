@@ -157,6 +157,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   ups_on_battery: "health.problemUpsOnBattery",
   ups_battery_replace: "health.problemUpsBatteryReplace",
   database_large: "health.problemDatabaseLarge",
+  theme_missing: "health.problemThemeMissing",
   under_voltage: "health.problemUnderVoltage",
   backup_old: "health.problemBackupOld",
   backup_none: "health.problemBackupNone",
@@ -283,6 +284,7 @@ const PROBLEM_GROUP_KEYS: Record<string, string> = {
   entity_heavy: "health.problemEntityHeavyGroup",
   disk_low: "health.problemDiskLowGroup",
   database_large: "health.problemDatabaseLargeGroup",
+  theme_missing: "health.problemThemeMissingGroup",
   backup_old: "health.problemBackupOldGroup",
   zigbee_no_routers: "health.problemZigbeeNoRoutersGroup",
   zigbee_rejoins: "health.problemZigbeeRejoinsGroup",
@@ -371,6 +373,7 @@ const BACKGROUND_KEYS: Record<string, string> = {
   entity_chatty: "health.whyEntityChatty",
   entity_heavy: "health.whyEntityHeavy",
   database_large: "health.whyDatabaseLarge",
+  theme_missing: "health.whyThemeMissing",
   disk_low: "health.whyDiskLow",
   under_voltage: "health.whyUnderVoltage",
   backup_on_server: "health.whyBackupOnServer",
@@ -2347,6 +2350,7 @@ const DIRECT_FIXES: Record<string, { label: string; help: string; explain: strin
   security_revoke_oauth: { label: "health.removeSignIn", help: "help.healthRemoveSignIn", explain: "health.removeSignInExplain" },
   security_delete_token: { label: "health.deleteToken", help: "help.healthDeleteToken", explain: "health.deleteTokenExplain" },
   security_mesa_on: { label: "health.turnOnMesa", help: "help.healthTurnOnMesa", explain: "health.turnOnMesaExplain" },
+  security_theme_reset: { label: "health.useDefaultTheme", help: "help.healthUseDefaultTheme", explain: "health.useDefaultThemeExplain" },
   security_app_protect: { label: "health.protectApp", help: "help.healthProtectApp", explain: "health.protectAppExplain" },
   webhook_local_only: { label: "health.makeLocalOnly", help: "help.healthMakeLocalOnly", explain: "health.makeLocalOnlyExplain" },
   // Phoenix MCP Pro's repairs: only its scans give a finding one of these fixes.
@@ -2356,6 +2360,9 @@ const DIRECT_FIXES: Record<string, { label: string; help: string; explain: strin
   security_trusted_networks_remove: { label: "health.removeTrustedNetworks", help: "help.healthRemoveTrustedNetworks", explain: "health.removeTrustedNetworksExplain", icon: "delete" },
   security_secret_move: { label: "health.moveToSecrets", help: "help.healthMoveToSecrets", explain: "health.moveToSecretsExplain" },
   security_remote_code_remove: { label: "health.removeAddress", help: "help.healthRemoveAddress", explain: "health.removeAddressExplain", icon: "delete" },
+  security_core_country: { label: "health.setCountry", help: "help.healthSetCountry", explain: "health.setCountryExplain" },
+  security_core_currency: { label: "health.setCurrency", help: "help.healthSetCurrency", explain: "health.setCurrencyExplain" },
+  security_core_unit_system: { label: "health.useUsCustomary", help: "help.healthUseUsCustomary", explain: "health.useUsCustomaryExplain" },
 };
 
 /** A fix the panel queues itself: one with nothing to choose, such as a single stored Thread network. */

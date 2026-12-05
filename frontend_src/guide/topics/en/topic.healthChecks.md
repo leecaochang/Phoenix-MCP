@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"host": ["memory", "processor", "CPU", "temperature", "System Monitor", "swap", "disk wear", "eMMC", "NVMe", "pressure", "PSI", "UPS", "NUT", "open files", "media", "share"], "backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card", "group", "remove missing members"], "control-paths": ["cause", "automations", "conflict", "work against each other", "redundant"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows", "stop recording", "exclude"], "reported-problems": ["problem sensor", "smoke", "carbon monoxide", "gas", "leak", "water", "tamper", "jammed", "lock", "alarm", "siren", "vacuum", "lawn mower", "stuck", "opening", "closing"]}}
+{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"host": ["memory", "processor", "CPU", "temperature", "System Monitor", "swap", "disk wear", "eMMC", "NVMe", "pressure", "PSI", "UPS", "NUT", "open files", "media", "share"], "backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card", "group", "remove missing members"], "control-paths": ["cause", "automations", "conflict", "work against each other", "redundant"], "tidy-ups": ["tidy-up", "no area", "device class", "unused helper", "unused script", "theme"], "ha-repairs": ["country", "currency", "unit system", "imperial"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows", "stop recording", "exclude"], "reported-problems": ["problem sensor", "smoke", "carbon monoxide", "gas", "leak", "water", "tamper", "jammed", "lock", "alarm", "siren", "vacuum", "lawn mower", "stuck", "opening", "closing"]}}
 ---
 Most findings say what's wrong and how to fix it. The findings on this page need more context before you act on them.
 
@@ -18,6 +18,18 @@ With {{label:health.sectionOutside}} on, Phoenix also checks the packages your c
 If one of those packages is known malware, the finding ranks {{label:health.severityHigh}} and lists the malware advisory first. Updating the package doesn't help. Follow the steps in the finding, which end with changing the passwords and tokens that Home Assistant holds.
 
 The same lookups check custom integrations you installed by hand against the HACS list of removed repositories. The Marketplace already checks the ones it installed. Phoenix finds each integration's repository through the GitHub link in its manifest. If the manifest has no such link, Phoenix lists that integration as {{label:health.coverageNotCheckedLabel}}.
+
+## {{label:health.sectionRepairs}} {#ha-repairs}
+
+Phoenix lists the repairs that Home Assistant shows in **Settings**, with the same wording.
+
+In [Phoenix MCP Pro](guide:topic.pro), three of them get a fix that waits for your approval:
+
+- No country set: **{{label:health.setCountry}}** fills it in from your time zone.
+- A currency that's no longer in use: **{{label:health.setCurrency}}** switches to your country's currency.
+- The imperial unit system in `configuration.yaml`: **{{label:health.useUsCustomary}}** replaces it. Home Assistant already converts imperial to US customary, so nothing you see changes.
+
+Pro fixes these only when there's one clear value. With a time zone such as UTC, or a country with more than one currency, you change the setting yourself.
 
 ## {{label:health.sectionReferences}} {#broken-references}
 
@@ -61,6 +73,8 @@ A helper or script you made counts as unused when all of these are true:
 If history is shorter than that, Phoenix looks as far back as history goes, but it needs at least a week of it.
 
 To remove an unused helper or script, select **{{label:health.removeOne}}** and approve the request. If something outside Home Assistant uses it, select **{{label:health.ignore}}** instead.
+
+If the default theme or the default dark theme no longer exists, Home Assistant falls back to its own theme. After you approve, **{{label:health.useDefaultTheme}}** sets Home Assistant's theme as the default, or clears the dark theme setting.
 
 ## {{label:health.sectionAutomations}} {#automations}
 

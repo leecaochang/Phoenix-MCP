@@ -150,7 +150,7 @@ def test_every_template_is_reachable() -> None:
         "location.", "blueprint.", "dashboard.", "dashboard_card.", "dashboard_resource.", "hass_turn.",
         "patch_dashboard.", "patch.", "edit_energy_config.",
         "entity.", "device.", "label.", "category.", "statistic.",
-        "zigbee_binding.devices.", "zigbee_group.named.",
+        "zigbee_binding.devices.", "zigbee_group.named.", "security_fix.theme_reset.",
     )
     # Pro's templates live here too, so the Marketplace build carries them without a caller.
     named = _keys_named_in_source() | set(_CARD_OP_VERSION_KEYS.values()) | PRO_SUMMARY_KEYS

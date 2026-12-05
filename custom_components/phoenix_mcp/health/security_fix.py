@@ -38,6 +38,7 @@ from ..edition import HEALTH_REPAIRS
 from ..edition_types import HealthRepairFailed
 from .apps import supervisor_client
 from .fixes import SECURITY_ACTIONS
+from .theme import missing_themes, reset_call
 
 # A key, sign-in or token unused this long may be removed (security.PHOENIX_IDLE_DAYS and
 # security.TOKEN_IDLE_DAYS say the same; the action checks it again when it runs).
@@ -107,6 +108,11 @@ async def _current(action: str, target: str, hass: HomeAssistant, data: PhoenixD
         if app is None or app.protected:
             return None, "This app is gone or its protection mode is already on."
         return app, None
+    if action == "theme_reset":
+        name = (await missing_themes(hass)).get(target)
+        if name is None:
+            return None, "This default theme exists again, or Home Assistant's own theme is already set."
+        return (target, name), None
     if (repair := HEALTH_REPAIRS.get(action)) is not None:
         return await repair.current(target, hass, data)
     return None, "Unknown action."
@@ -131,6 +137,11 @@ def _diff(action: str, subject: Any) -> dict[str, Any]:
                 "target": {"type": "ha_token", "id": subject.id, "label": subject.client_name or "?"},
                 "preview": {"user": subject.user.name,
                             "last_used": subject.last_used_at.isoformat() if subject.last_used_at else None}}
+    if action == "theme_reset":
+        mode, name = subject
+        return {"kind": "system_action", **_summary(f"security_fix.theme_reset.{mode}", name=name),
+                "target": {"type": "theme", "id": mode, "label": name},
+                "preview": {"mode": mode, "missing_theme": name}}
     if action == "app_protect":
         return {"kind": "system_action", **_summary("security_fix.app_protect", name=subject.name or subject.slug),
                 "target": {"type": "app", "id": subject.slug, "label": subject.name or subject.slug},
@@ -203,6 +214,9 @@ async def execute_security_fix(arguments: dict, access_key: AccessKeyRecord, has
     elif action == "delete_token":
         hass.auth.async_remove_refresh_token(subject)
         done = {"deleted_token": target}
+    elif action == "theme_reset":
+        await hass.services.async_call("frontend", "set_theme", reset_call(target), blocking=True)
+        done = {"theme_reset": target}
     elif (repair := HEALTH_REPAIRS.get(action)) is not None:
         if repair.reviewed is not None and (
                 stale := _reviewed_conflict(arguments, repair.reviewed(subject), HEALTH_SECURITY_FIX_TOOL)):

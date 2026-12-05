@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "維護檢查", "parent": "workspace.health", "order": 10, "keywords": ["發現類型", "檢查"], "sectionKeywords": {"host": ["記憶體", "處理器", "CPU", "溫度", "System Monitor", "交換空間", "磁碟壽命", "eMMC", "NVMe"], "backups": ["備份", "自動備份", "網路共用資料夾", "Home Assistant Cloud", "快照"], "updates": ["版本資訊", "未讀取", "外部查詢", "OSV", "漏洞", "不相容變更", "破壞性更新", "修補版本", "已移除存放庫", "HACS"], "broken-references": ["失效的參照", "缺少的實體", "自訂卡片", "群組", "移除缺少的成員"], "control-paths": ["原因", "自動化", "衝突", "相互抵銷", "控制路徑", "重複"], "tidy-ups": ["整理", "沒有區域", "裝置類別", "未使用的輔助項目", "未使用的腳本"], "automations": ["自動化", "觸發條件", "條件", "日落", "排程"], "batteries": ["電池", "虛線", "耗電", "耗盡電量"], "slow-start": ["啟動時間", "啟動緩慢", "設定時間", "重新啟動"], "database": ["資料庫", "Recorder", "資料庫大小", "儲存空間", "列", "停止記錄", "排除"], "reported-problems": ["問題感測器", "煙霧", "一氧化碳", "瓦斯", "漏水", "水", "拆動", "卡住", "門鎖", "警報", "警報器", "掃地機", "割草機", "開啟", "關閉"]}}
+{"id": "topic.healthChecks", "title": "維護檢查", "parent": "workspace.health", "order": 10, "keywords": ["發現類型", "檢查"], "sectionKeywords": {"host": ["記憶體", "處理器", "CPU", "溫度", "System Monitor", "交換空間", "磁碟壽命", "eMMC", "NVMe"], "backups": ["備份", "自動備份", "網路共用資料夾", "Home Assistant Cloud", "快照"], "updates": ["版本資訊", "未讀取", "外部查詢", "OSV", "漏洞", "不相容變更", "破壞性更新", "修補版本", "已移除存放庫", "HACS"], "broken-references": ["失效的參照", "缺少的實體", "自訂卡片", "群組", "移除缺少的成員"], "control-paths": ["原因", "自動化", "衝突", "相互抵銷", "控制路徑", "重複"], "ha-repairs": ["國家", "貨幣", "單位系統", "英制"] , "tidy-ups": ["整理", "沒有區域", "裝置類別", "未使用的輔助項目", "未使用的腳本", "主題"], "automations": ["自動化", "觸發條件", "條件", "日落", "排程"], "batteries": ["電池", "虛線", "耗電", "耗盡電量"], "slow-start": ["啟動時間", "啟動緩慢", "設定時間", "重新啟動"], "database": ["資料庫", "Recorder", "資料庫大小", "儲存空間", "列", "停止記錄", "排除"], "reported-problems": ["問題感測器", "煙霧", "一氧化碳", "瓦斯", "漏水", "水", "拆動", "卡住", "門鎖", "警報", "警報器", "掃地機", "割草機", "開啟", "關閉"]}}
 ---
 大多數發現會說明哪裡出了問題以及如何修復。本頁中的發現需要更多背景資訊，你才能據以處理。
 
@@ -16,6 +16,18 @@
 如果其中某個套件是已知的惡意軟體，該發現的等級為{{label:health.severityHigh}}，並把惡意軟體公告列在最前面。更新該套件沒有用。請依照發現中的步驟操作，最後一步是變更 Home Assistant 保存的密碼和權杖。
 
 同樣的外部查詢還會對照 HACS 已移除存放庫清單，檢查你手動安裝的自訂整合。Marketplace 已經會檢查它自己安裝的內容。Phoenix 透過資訊清單中的 GitHub 連結找到每個整合的存放庫。如果某個整合沒有 GitHub 連結，掃描會把它列為{{label:health.coverageNotCheckedLabel}}。
+
+## {{label:health.sectionRepairs}} {#ha-repairs}
+
+Phoenix 會列出 Home Assistant 在**設定**中顯示的修復項，措辭與之相同。
+
+在 [Phoenix MCP Pro](guide:topic.pro) 中，其中三項有會等待你核准的修復：
+
+- 未設定國家：**{{label:health.setCountry}}** 會根據你的時區填入國家。
+- 貨幣已停用：**{{label:health.setCurrency}}** 會改用你所在國家的貨幣。
+- `configuration.yaml` 中的英制單位系統：**{{label:health.useUsCustomary}}** 會取代它。Home Assistant 已經把英制轉換為美國慣用單位，所以你看到的內容不會變化。
+
+只有在有一個明確的值時，Pro 才會修復這些項目。如果時區是 UTC 之類，或所在國家有多種貨幣，請自行變更設定。
 
 ## {{label:health.sectionReferences}} {#broken-references}
 
@@ -61,6 +73,8 @@ Phoenix 無法確定自訂卡片中的參照是否失效，因為自訂卡片的
 如果歷史記錄比這更短，Phoenix 會查看到歷史記錄所及之處，但至少需要一週的歷史記錄。
 
 要移除未使用的輔助項目或腳本，請選擇 **{{label:health.removeOne}}** 並核准該請求。如果 Home Assistant 之外有東西在使用它，請改為選擇 **{{label:health.ignore}}**。
+
+如果預設主題或預設深色主題已不存在，Home Assistant 會改用內建的主題。你核准後，**{{label:health.useDefaultTheme}}** 會把 Home Assistant 的主題設為預設主題，或清除深色主題設定。
 
 ## {{label:health.sectionAutomations}} {#automations}
 

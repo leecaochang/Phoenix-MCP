@@ -53,6 +53,7 @@ from . import outside as outside_lookups
 from ..repair_text import async_exception_strings, async_issue_strings, exception_text, issue_text
 from . import apps as app_checks, core_changes as core_change_checks, frontend_code, host as host_checks, notices as notice_checks, security
 from .mesh import mesh as find_mesh_problems
+from . import theme
 from .unused import unused as find_unused
 from .plausible import impossible_reading, stuck_reading
 from .tidy import tidy as find_tidy_ups
@@ -1412,8 +1413,9 @@ async def control(ctx: ScanContext) -> list[Finding]:
 # Tidy-ups --------------------------------------------------------------------------------
 
 async def tidy(ctx: ScanContext) -> list[Finding]:
-    """Devices with no area, sensors with a unit but no device class, and unused helpers and scripts."""
-    return await find_tidy_ups(ctx) + await find_unused(ctx)
+    """Devices with no area, sensors with a unit but no device class, unused helpers and scripts, and a
+    default theme that no longer exists."""
+    return await find_tidy_ups(ctx) + await find_unused(ctx) + await theme.themes(ctx)
 
 
 async def radio(ctx: ScanContext) -> list[Finding]:

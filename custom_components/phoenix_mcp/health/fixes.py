@@ -173,7 +173,7 @@ def _area_group(fixes: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
 
 
 # Security Checkup repairs through the Health-only tool: each action changes one object its finding names.
-CORE_SECURITY_ACTIONS = ("revoke_key", "revoke_oauth", "delete_token", "mesa_on", "app_protect")
+CORE_SECURITY_ACTIONS = ("revoke_key", "revoke_oauth", "delete_token", "mesa_on", "app_protect", "theme_reset")
 if set(EDITION.health_repair_actions) & set(CORE_SECURITY_ACTIONS):
     raise ValueError("edition Health repair actions reuse a core action")
 # The edition's repairs (a YAML edit Health could only describe in the core) join them as actions.

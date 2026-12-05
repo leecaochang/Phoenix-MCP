@@ -240,6 +240,7 @@ MESA_EXEMPT_ACTUATORS = {
     "radio.py::async_remove_device": "backend of remove_zigbee_device, whose tool and executor hold the MESA gate",
     "tools/authoring.py::_finish_entity_write": "automation.reload, script.reload or scene.reload after a gated config write; domain supplied by the owning executor",
     "tools/authoring.py::_finish_entity_delete": "automation.reload, script.reload or scene.reload after a config write",
+    "health/security_fix.py::execute_security_fix": "frontend.set_theme stores the default theme for a Health repair; no entity target",
     "tools/todo.py::_items": "todo.get_items only reads a list the key can READ; item changes run through call_service and its MESA gate",
 }
 # The active edition declares its own, each with the reason.

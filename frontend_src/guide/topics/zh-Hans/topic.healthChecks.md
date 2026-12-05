@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "维护检查", "parent": "workspace.health", "order": 10, "keywords": ["发现类型", "检查"], "sectionKeywords": {"host": ["内存", "处理器", "CPU", "温度", "System Monitor", "交换空间", "磁盘寿命", "eMMC", "NVMe"], "backups": ["备份", "自动备份", "网络共享", "Home Assistant Cloud", "快照"], "updates": ["发行说明", "未读取", "外部查询", "OSV", "漏洞", "不兼容变更", "破坏性更新", "补丁版本", "已移除存储库", "HACS"], "broken-references": ["失效的引用", "不存在的实体", "自定义卡片", "群组", "移除缺失的成员"], "control-paths": ["原因", "自动化", "冲突", "相互抵消", "控制路径", "重复"], "tidy-ups": ["整理", "没有区域", "设备类别", "未使用的辅助元素", "未使用的脚本"], "automations": ["自动化", "触发器", "条件", "日落", "日程"], "batteries": ["电池", "虚线", "耗电", "耗尽电量"], "slow-start": ["启动时间", "启动缓慢", "设置时间", "重启"], "database": ["数据库", "Recorder", "数据库大小", "存储", "行", "停止记录", "排除"], "reported-problems": ["问题传感器", "烟雾", "一氧化碳", "燃气", "漏水", "水", "拆动", "卡住", "锁", "警报", "警报器", "扫地机", "割草机", "打开", "关闭"]}}
+{"id": "topic.healthChecks", "title": "维护检查", "parent": "workspace.health", "order": 10, "keywords": ["发现类型", "检查"], "sectionKeywords": {"host": ["内存", "处理器", "CPU", "温度", "System Monitor", "交换空间", "磁盘寿命", "eMMC", "NVMe"], "backups": ["备份", "自动备份", "网络共享", "Home Assistant Cloud", "快照"], "updates": ["发行说明", "未读取", "外部查询", "OSV", "漏洞", "不兼容变更", "破坏性更新", "补丁版本", "已移除存储库", "HACS"], "broken-references": ["失效的引用", "不存在的实体", "自定义卡片", "群组", "移除缺失的成员"], "control-paths": ["原因", "自动化", "冲突", "相互抵消", "控制路径", "重复"], "ha-repairs": ["国家", "货币", "单位系统", "英制"] , "tidy-ups": ["整理", "没有区域", "设备类别", "未使用的辅助元素", "未使用的脚本", "主题"], "automations": ["自动化", "触发器", "条件", "日落", "日程"], "batteries": ["电池", "虚线", "耗电", "耗尽电量"], "slow-start": ["启动时间", "启动缓慢", "设置时间", "重启"], "database": ["数据库", "Recorder", "数据库大小", "存储", "行", "停止记录", "排除"], "reported-problems": ["问题传感器", "烟雾", "一氧化碳", "燃气", "漏水", "水", "拆动", "卡住", "锁", "警报", "警报器", "扫地机", "割草机", "打开", "关闭"]}}
 ---
 大多数发现都会说明哪里出了问题以及如何修复。本页中的发现需要了解更多背景后再处理。
 
@@ -16,6 +16,18 @@
 如果其中某个软件包是已知的恶意软件，该发现的级别为{{label:health.severityHigh}}，并把恶意软件公告列在最前面。更新该软件包没有用。请按照发现中的步骤操作，最后一步是更改 Home Assistant 保存的密码和令牌。
 
 同样的外部查询还会对照 HACS 已移除存储库列表，检查你手动安装的自定义集成。Marketplace 已经会检查它自己安装的内容。Phoenix 通过清单中的 GitHub 链接找到每个集成的存储库。如果某个集成没有 GitHub 链接，扫描会把它列为{{label:health.coverageNotCheckedLabel}}。
+
+## {{label:health.sectionRepairs}} {#ha-repairs}
+
+Phoenix 会列出 Home Assistant 在**设置**中显示的修复项，措辞与之相同。
+
+在 [Phoenix MCP Pro](guide:topic.pro) 中，其中三项有会等待你批准的修复：
+
+- 未设置国家：**{{label:health.setCountry}}** 会根据你的时区填入国家。
+- 货币已停用：**{{label:health.setCurrency}}** 会改用你所在国家的货币。
+- `configuration.yaml` 中的英制单位系统：**{{label:health.useUsCustomary}}** 会替换它。Home Assistant 已经把英制转换为美国惯用单位，所以你看到的内容不会变化。
+
+只有在有一个明确的值时，Pro 才会修复这些项。如果时区是 UTC 之类，或所在国家有多种货币，请自己更改设置。
 
 ## {{label:health.sectionReferences}} {#broken-references}
 
@@ -61,6 +73,8 @@ Phoenix 无法确定自定义卡片中的引用是否失效，因为自定义卡
 如果历史记录比这更短，Phoenix 会查看历史记录所及的全部范围，但至少需要一周的历史记录。
 
 要删除未使用的辅助元素或脚本，请选择 **{{label:health.removeOne}}** 并批准请求。如果 Home Assistant 之外有东西在用它，请改为选择 **{{label:health.ignore}}**。
+
+如果默认主题或默认深色主题已不存在，Home Assistant 会改用自带的主题。你批准后，**{{label:health.useDefaultTheme}}** 会把 Home Assistant 的主题设为默认主题，或清除深色主题设置。
 
 ## {{label:health.sectionAutomations}} {#automations}
 

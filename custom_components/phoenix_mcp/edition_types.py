@@ -39,6 +39,7 @@ PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
     "esphome_version.restore", "esphome_version.restore.device", "core_config.set",
     "health_repair.recorder_exclude", "health_repair.recorder_keep_days", "health_repair.group_prune", "health_repair.trusted_networks_remove",
     "health_repair.secret_move", "health_repair.remote_code_remove",
+    "health_repair.core_country", "health_repair.core_currency", "health_repair.core_unit_system",
 })
 
 
