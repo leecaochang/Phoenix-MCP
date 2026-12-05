@@ -34,6 +34,7 @@ from ..const import (
 )
 from ..fault_log import read_fault_snapshot
 from ..log_read import raw_log_messages
+from ..device_semantics import device_entry_value
 from ..policy_engine import device_config_entry_ids
 from ..recorder_queries import (
     count_state_rows, oldest_stored_state, read_all_statistic_issues, read_statistic_metadata,
@@ -294,10 +295,12 @@ async def devices(ctx: ScanContext) -> list[Finding]:
             )
             findings.append(finding)
             grouped.update(members)
+    # The public field: reading via_device_id on a child device is a deprecated shim.
+    hubs = {device_id: device_entry_value(item[0], "via_device_id") for device_id, item in offline.items()}
     for device_id, (device, since, down) in offline.items():
-        if device_id in grouped or (device.via_device_id in offline):
+        if device_id in grouped or hubs[device_id] in offline:
             continue
-        behind = sorted((other for other, item in offline.items() if item[0].via_device_id == device_id and other not in grouped),
+        behind = sorted((other for other in offline if hubs[other] == device_id and other not in grouped),
                         key=lambda other: ctx.device_name(offline[other][0]))
         children = [ctx.device_name(offline[other][0]) for other in behind]
         age = ctx.now - since

@@ -27,6 +27,7 @@ from .const import (
     PROXY_SERIAL_MAX_PORTS,
     PROXY_TEXT_MAX_CHARS,
 )
+from .device_semantics import device_entry_value
 from .redaction import redact_diagnostics
 from .policy_engine import Permission, device_config_entry_ids, resolve_device_registry_access
 from .component_guard import require_component
@@ -164,7 +165,7 @@ def device_bluetooth_scanners(
     rows = []
     for scanner in scanners:
         owner = _scanner_device(hass, scanner.source)
-        if owner is None or device.id not in (owner.id, owner.via_device_id):
+        if owner is None or device.id not in (owner.id, device_entry_value(owner, "via_device_id")):
             continue
         allocations = _allocations(scanner.source)
         row = _scanner_row(scanner, allocations)

@@ -693,8 +693,8 @@ def _same_radio_network(
     """Prove two registry devices belong to the same backend network."""
     if source.backend != target.backend:
         return False
-    source_via = getattr(source.device, "via_device_id", None)
-    target_via = getattr(target.device, "via_device_id", None)
+    source_via = device_entry_value(source.device, "via_device_id")
+    target_via = device_entry_value(target.device, "via_device_id")
     if source.backend == radio_backend.BACKEND_Z2M:
         return source_via is not None and source_via == target_via
     if source_via is not None or target_via is not None:
