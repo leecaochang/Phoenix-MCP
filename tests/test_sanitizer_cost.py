@@ -248,13 +248,17 @@ async def test_a_queued_approval_costs_in_proportion_to_its_arguments(hass, name
 async def test_saving_an_approval_scans_nothing(hass):
     """The stored row keeps raw arguments, so redacting them on the way to disk buys nothing."""
     access_key, data = await _access_key_and_data(hass)
-    with patch.object(approvals, "redact_structure", side_effect=AssertionError("scanned")):
+    args = {"note": "x"}
+    scanned = []
+    real = approvals.scrub_sign_in_structure
+    with patch.object(approvals, "scrub_sign_in_structure", side_effect=lambda value: scanned.append(value) or real(value)):
         record = await async_create_pending_approval(
             data.store, access_key_id=access_key.id, access_key_name="n", tool_name="call_service",
-            cap_name="cap_physical_control", args={"note": "x"}, diff={}, request_id="r",
+            cap_name="cap_physical_control", args=args, diff={}, request_id="r",
         )
         assert record.to_dict(redact_args=False)["args"] == {"note": "x"}
-    assert "scanned" not in str(record.args)
+    # Only the review diff is scanned on the way in; the arguments never are.
+    assert all(item is not args for item in scanned)
 
 
 async def test_the_approval_list_redacts_off_the_event_loop(hass):

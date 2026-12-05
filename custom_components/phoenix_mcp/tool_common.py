@@ -777,15 +777,9 @@ def _version_change_summary(
     return None
 
 
-# Version types whose sides hold a file's whole raw text, credentials included. The conversation log
-# records that such a change happened and withholds the text; Changes keeps it and masks it for display.
-_RAW_TEXT_VERSION_TYPES = frozenset({"file", "yaml_config", "esphome_yaml"})
-
-
 def _logged_side(resource_type: str, side: dict | None) -> dict | None:
-    """One side of a version as the conversation log records it."""
-    if resource_type in _RAW_TEXT_VERSION_TYPES and isinstance(side, dict) and "content" in side:
-        return {**side, "content": None, "content_withheld": True}
+    """One side of a version as the conversation log records it: as written, since only the administrator
+    reads the log; the log itself masks what signs someone in and bounds the size."""
     return side
 
 

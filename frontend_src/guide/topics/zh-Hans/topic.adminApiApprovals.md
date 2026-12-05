@@ -23,7 +23,7 @@ POST   /api/phoenix-mcp/admin/approvals/{approval_id}/reject
 | `id` | 审批 ID。 |
 | `access_key_id`、`access_key_name` | 发起请求的访问密钥。 |
 | `tool_name`、`cap_name` | 被暂缓等待审批的工具，以及它需要的能力。 |
-| `args` | 工具的参数。机密、设备代码和每个以 `_` 开头的键都显示为 `<redacted>`。 |
+| `args` | 智能体发送的工具参数。用于登录的值（例如访问密钥和令牌）以及每个以 `_` 开头的键都显示为 `<redacted>`。 |
 | `diff` | 提议的更改。其中的 MESA 原因和警告会写出每个实体，包括该访问密钥无法读取的实体。 |
 | `status` | `pending`、`approved`、`rejected`、`failed`、`expired` 或 `cancelled`。 |
 | `created_at`、`expires_at`、`resolved_at` | 请求时间、过期时间和结束时间。 |

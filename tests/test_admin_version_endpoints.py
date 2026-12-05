@@ -95,16 +95,15 @@ async def _seed_esphome(data: PhoenixData, before: str | None, after: str | None
     return data.versions.get(stored.id)
 
 
-class TestVersionDetailEsphomeMasking:
-    """Version detail masks ESPHome credentials in what it serves.
+class TestVersionDetailEsphome:
+    """Version detail serves ESPHome history as written.
 
-    Stored device YAML history can hold credentials the agent was never allowed to
-    see, and without masking the Changes tab would render them in clear text. The
-    stored record stays as it was loaded; only what is served to the panel is masked.
+    Only an administrator opens Changes and no agent reads a stored version, so the device
+    file's credentials show as they are; the stored record stays as it was loaded.
     """
 
     @pytest.mark.asyncio
-    async def test_credentials_are_masked_on_both_sides(self):
+    async def test_credentials_show_as_written_on_both_sides(self):
         data = _data()
         rec = await _seed_esphome(data, DEVICE_YAML, DEVICE_YAML.replace("Kx9fQ2mVb7", "Zz1yTt8wQq"))
         view = PhoenixAdminVersionView()
@@ -114,11 +113,9 @@ class TestVersionDetailEsphomeMasking:
             body = _body(await view.get(_request(), version_id=rec.id))
 
         for side in ("before", "after"):
-            content = body[side]["content"]
-            assert "REALKEY123456=" not in content
-            assert "__PHOENIX_REDACTED__api.encryption.key__" in content
-        assert "Kx9fQ2mVb7" not in body["before"]["content"]
-        assert "Zz1yTt8wQq" not in body["after"]["content"]
+            assert "REALKEY123456=" in body[side]["content"]
+        assert "Kx9fQ2mVb7" in body["before"]["content"]
+        assert "Zz1yTt8wQq" in body["after"]["content"]
         # Everything that is not a credential still reads normally.
         assert "name: dev" in body["after"]["content"]
 
@@ -135,9 +132,8 @@ class TestVersionDetailEsphomeMasking:
         assert data.versions.get(rec.id).after["content"] == DEVICE_YAML
 
     @pytest.mark.asyncio
-    async def test_unparseable_content_is_withheld_not_shown_raw(self):
-        # Masking raises when it cannot locate the credentials, which is exactly
-        # when the raw text must not be rendered.
+    async def test_unparseable_content_shows_as_written(self):
+        # Nothing is masked, so a file that does not parse needs no special case.
         data = _data()
         rec = await _seed_esphome(data, None, "api:\n  key: [unclosed\n")
         view = PhoenixAdminVersionView()
@@ -146,8 +142,7 @@ class TestVersionDetailEsphomeMasking:
                    return_value=(set(), set())):
             body = _body(await view.get(_request(), version_id=rec.id))
 
-        assert "unclosed" not in body["after"]["content"]
-        assert "withheld" in body["after"]["content"]
+        assert body["after"]["content"] == "api:\n  key: [unclosed\n"
 
     @pytest.mark.asyncio
     async def test_other_resource_types_are_untouched(self):

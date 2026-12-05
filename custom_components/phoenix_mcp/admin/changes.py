@@ -17,9 +17,7 @@ from ..config_recovery import (
 )
 from ..const import DOMAIN
 from ..data import PhoenixData
-from ..esphome_yaml import redact_esphome_text
 from ..template_snapshots import template_snapshot
-from ..tools.esphome import _read_esphome_secrets
 from ..tools.helper import _public_helper_config, _storage_items
 from ..tools.restore import async_restore_configuration, async_restore_version, restore_active_content, restore_refusal
 from ..view_base import PhoenixView, _err
@@ -339,44 +337,6 @@ class PhoenixAdminVersionsView(PhoenixView):
         }, request_id=rid)
 
 
-_ESPHOME_VERSION_WITHHELD = (
-    "# Phoenix MCP withheld this snapshot: its credentials could not be located, "
-    "because the content does not parse as YAML. The stored version is unchanged; "
-    "read the file in the ESPHome dashboard."
-)
-
-
-async def _mask_esphome_version(hass: HomeAssistant, body: dict) -> dict:
-    """Mask credentials in an esphome_yaml version's before and after, for display only.
-
-    The stored snapshot stays raw. Fails closed: when masking raises, the raw text is not
-    shown.
-    """
-
-    try:
-        secret_values, _ = await hass.async_add_executor_job(_read_esphome_secrets, hass)
-    except Exception:
-        secret_values = set()
-
-    def _mask(text: str) -> str:
-        return redact_esphome_text(text, secret_values)[0]
-
-    out = dict(body)
-    for side in ("before", "after"):
-        payload = out.get(side)
-        if not isinstance(payload, dict):
-            continue
-        content = payload.get("content")
-        if not isinstance(content, str) or not content:
-            continue
-        try:
-            masked = await hass.async_add_executor_job(_mask, content)
-        except Exception:
-            masked = _ESPHOME_VERSION_WITHHELD
-        out[side] = {**payload, "content": masked}
-    return out
-
-
 class PhoenixAdminVersionView(PhoenixView):
     """GET /api/phoenix-mcp/admin/versions/{version_id} - one version with full before/after."""
 
@@ -395,9 +355,8 @@ class PhoenixAdminVersionView(PhoenixView):
                 key="versionNotFound",
             )
 
+        # As written: only an administrator opens Changes, and no agent reads a stored version.
         body = record.to_dict()
-        if record.resource_type == "esphome_yaml":
-            body = await _mask_esphome_version(self.hass, body)
         # Sides Restore would refuse whatever the item holds now, with the reason,
         # so Changes says why instead of offering a choice that fails.
         body["restore_refusals"] = {

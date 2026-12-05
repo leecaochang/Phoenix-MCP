@@ -23,7 +23,7 @@ Use these to review, approve, reject, or cancel the actions agents are waiting o
 | `id` | The approval ID. |
 | `access_key_id`, `access_key_name` | The access key that asked. |
 | `tool_name`, `cap_name` | The tool held for approval and the capability it needs. |
-| `args` | The tool's arguments. Secrets, device codes, and every key starting with `_` show as `<redacted>`. |
+| `args` | The tool's arguments as the agent sent them. Access keys, tokens, and other values that sign someone in show as `<redacted>`, as does every argument whose name starts with `_`. |
 | `diff` | The proposed change. Its MESA reasons and warnings name every entity, including ones the key can't read. |
 | `status` | `pending`, `approved`, `rejected`, `failed`, `expired`, or `cancelled`. |
 | `created_at`, `expires_at`, `resolved_at` | When it was asked, when it expires, and when it ended. |

@@ -23,7 +23,7 @@ POST   /api/phoenix-mcp/admin/approvals/{approval_id}/reject
 | `id` | 核准 ID。 |
 | `access_key_id`、`access_key_name` | 發起請求的存取金鑰。 |
 | `tool_name`、`cap_name` | 被暫緩等待核准的工具，以及它需要的能力。 |
-| `args` | 工具的參數。機密、裝置代碼和每個以 `_` 開頭的鍵都顯示為 `<redacted>`。 |
+| `args` | 代理傳送的工具參數。用於登入的值（例如存取金鑰和權杖）以及每個以 `_` 開頭的鍵都顯示為 `<redacted>`。 |
 | `diff` | 提議的變更。其中的 MESA 原因和警告會寫出每個實體，包括該存取金鑰無法讀取的實體。 |
 | `status` | `pending`、`approved`、`rejected`、`failed`、`expired` 或 `cancelled`。 |
 | `created_at`、`expires_at`、`resolved_at` | 請求時間、過期時間和結束時間。 |

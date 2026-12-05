@@ -244,11 +244,12 @@ def test_the_core_builder_allowlist_holds_no_forbidden_command():
 
 
 @pytest.mark.parametrize("resource_type", ["file", "yaml_config", "esphome_yaml"])
-def test_the_conversation_log_withholds_a_raw_file_version(resource_type):
+def test_the_conversation_log_keeps_a_file_version_as_written(resource_type):
     from custom_components.phoenix_mcp.tool_common import _logged_side
 
+    # Only the administrator reads the log, which masks what signs someone in as it saves.
     side = {"content": "wifi:\n  password: hunter2hunter2\n", "path": "x"}
-    assert _logged_side(resource_type, side) == {"content": None, "content_withheld": True, "path": "x"}
+    assert _logged_side(resource_type, side) == side
     assert _logged_side("automation", {"alias": "x"}) == {"alias": "x"}
     assert _logged_side(resource_type, None) is None
 

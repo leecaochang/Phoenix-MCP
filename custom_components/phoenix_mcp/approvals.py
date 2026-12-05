@@ -16,10 +16,10 @@ from .access_key_store import HealthGrantKey
 from .approval_targets import bind_targets, bound_preview, targets_bound
 from .agent_recovery import current_turn
 from .health.fixes import FIX_KINDS, HEALTH_FINDING_ARG, matching_bindings
-from .conversation_log import redact_device_codes, approval_event
+from .conversation_log import approval_event
 from .catalog_text import notification_text
 from .capability import effective_cap
-from .redaction import redact_structure
+from .redaction import scrub_sign_in_structure
 from .const import (
     APPROVAL_DEFAULT_TTL_SECONDS, CONFIG_RECOVERY_APPROVAL_ACCESS_KEY, DOMAIN, HEALTH_KEY_PREFIX,
     MAX_PENDING_APPROVALS_PER_ACCESS_KEY, MAX_PENDING_APPROVALS_PER_HOUSEHOLD_USER, APPROVAL_HISTORY_LIMIT,
@@ -204,9 +204,11 @@ class PendingApproval:
         }
 
     def _public_args(self) -> Any:
-        """The arguments as an admin may see them."""
-        # Device codes too (a disarm code, a PIN), which the general redaction keeps.
-        public_args = redact_device_codes(redact_structure(self.args))
+        """The arguments as an admin may see them: as sent, masking only what signs someone in.
+
+        No agent or model reads them; the reviewing administrator needs the real values.
+        """
+        public_args = scrub_sign_in_structure(self.args)
         if isinstance(public_args, dict):
             # Leading-underscore arguments are executor-only approval bindings
             # (MESA/context/private identity hashes), not operator input. Keep
@@ -381,9 +383,9 @@ async def async_create_pending_approval(
         tool_name=tool_name,
         cap_name=cap_name,
         args=args,
-        # The diff is for review only (the executor re-runs args), so device codes
-        # never need to be kept in it, shown, or written to disk.
-        diff=redact_device_codes(diff),
+        # The diff is for the administrator's review only (the executor re-runs args), so it keeps
+        # the real values; only what signs someone in is masked.
+        diff=scrub_sign_in_structure(diff),
         status=STATUS_PENDING,
         created_at=now,
         expires_at=now + timedelta(seconds=ttl_seconds),

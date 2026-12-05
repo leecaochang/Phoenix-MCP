@@ -861,10 +861,13 @@ class TestArgsRedaction:
             created_at=now, expires_at=now, request_id="r",
         )
 
-    def test_default_to_dict_redacts_args(self):
-        d = self._approval().to_dict()
-        assert "abc123secret" not in d["args"]["content"]
+    def test_the_admin_view_shows_args_as_sent_but_masks_what_signs_in(self):
+        approval = self._approval()
+        approval.args["note"] = "use phx_" + "d" * 64
+        d = approval.to_dict()
+        assert d["args"]["content"] == "api_key: abc123secret"
         assert d["args"]["path"] == "author/secrets.yaml"
+        assert "phx_" + "d" * 64 not in d["args"]["note"]
 
     def test_persistence_to_dict_keeps_raw_args(self):
         d = self._approval().to_dict(redact_args=False)
@@ -1096,11 +1099,10 @@ async def test_interrupted_approvals_stay_but_drop_their_payload_after_the_histo
     assert kept["old"]["args"] == {} and kept["old"]["diff"] == {} and kept["old"]["result"] is None
 
 
-async def test_device_codes_are_hidden_from_review_but_kept_for_the_executor(store):
-    """A disarm code is a credential: the admin view and the stored diff hide it.
+async def test_device_codes_reach_the_reviewer_and_the_executor(store):
+    """A disarm code reaches the reviewing administrator: no agent or model reads the view or the diff.
 
-    The executor re-runs the saved args, so they keep the code; only what an
-    administrator sees, and the review diff on disk, lose it.
+    The executor re-runs the saved args, so they keep the code too.
     """
     from custom_components.phoenix_mcp.approvals import async_create_pending_approval
     args = {"domain": "alarm_control_panel", "service": "alarm_disarm",
@@ -1113,11 +1115,10 @@ async def test_device_codes_are_hidden_from_review_but_kept_for_the_executor(sto
             cap_name="cap_physical_control", args=args, diff=diff, request_id="rid-code",
         )
     public = record.to_dict()
-    assert public["args"]["service_data"]["code"] == "<redacted>"
-    assert public["diff"]["service_data"]["code"] == "<redacted>"
+    assert public["args"]["service_data"]["code"] == "4321"
+    assert public["diff"]["service_data"]["code"] == "4321"
     assert public["args"]["entity_id"] == "alarm_control_panel.home"
     assert record.to_dict(redact_args=False)["args"]["service_data"]["code"] == "4321"
-    assert "4321" not in str(store.get_pending_approvals()[-1].get("diff"))
 
 
 async def test_failed_retention_persistence_restores_original_payloads(store):

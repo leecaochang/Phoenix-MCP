@@ -269,7 +269,7 @@ async def test_approval_binds_private_identity_and_keeps_exact_durable_args(
     assert isinstance(saved[_CONFIG_ENTRY_STABLE_IDENTITY_FINGERPRINT], str)
 
 
-async def test_real_durable_approval_replay_keeps_raw_config_but_public_view_does_not(
+async def test_real_durable_approval_replay_keeps_raw_config_and_the_admin_view_shows_it(
     hass, reconfigure_env
 ):
     data = await _data(hass)
@@ -290,7 +290,8 @@ async def test_real_durable_approval_replay_keeps_raw_config_but_public_view_doe
     stored = data.store.set_pending_approvals.call_args.args[0][0]
     assert stored["args"]["config"]["password"] == "durable-secret"
     public = PendingApproval.from_dict(stored).to_dict()
-    assert public["args"]["config"]["password"] == "<redacted>"
+    # The reviewing administrator sees the value; the agent's reply above never does.
+    assert public["args"]["config"]["password"] == "durable-secret"
     assert public["args"][_CONFIG_ENTRY_PRIVATE_IDENTITY_FINGERPRINT] == "<redacted>"
 
 

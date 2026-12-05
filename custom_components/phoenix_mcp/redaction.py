@@ -166,6 +166,19 @@ def scrub_sign_in_credentials(text: str) -> str:
     return _PROVIDER_KEY_RE.sub(_REDACTED_TEXT, text)
 
 
+def scrub_sign_in_structure(value: Any, _depth: int = 0) -> Any:
+    """scrub_sign_in_credentials over every string of a JSON-able structure, keys kept."""
+    if _depth > 25:
+        return _REDACTED_TEXT
+    if isinstance(value, dict):
+        return {key: scrub_sign_in_structure(item, _depth + 1) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [scrub_sign_in_structure(item, _depth + 1) for item in value]
+    if isinstance(value, str):
+        return scrub_sign_in_credentials(value)
+    return value
+
+
 def _scrub_log_text(text: str, reader: bool = True) -> str:
     """Redact access keys, tokens and credentials from a log line.
 
