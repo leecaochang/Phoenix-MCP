@@ -22,7 +22,7 @@ from types import MappingProxyType
 # served to the panel by admin.settings.PhoenixAdminCatalogView.
 CATALOGS_DIR = pathlib.Path(__file__).parent / "catalogs"
 
-PHOENIX_VERSION = "2.3.0"
+PHOENIX_VERSION = "2.4.0"
 # Minimum supported HA release; runtime imports and boundaries are exercised at this floor.
 MIN_HA_VERSION = "2026.11.0"
 GITHUB_URL = "https://github.com/leecaochang/Phoenix-MCP"
