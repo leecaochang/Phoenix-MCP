@@ -159,8 +159,10 @@ async def _empty_devices(ctx: ScanContext) -> list[Finding]:
         if any(getattr(device, key, None) for key in ("composite_device_id", "split_at", "has_composite_identifiers")):
             continue
         entry_ids = device_config_entry_ids(device)
-        entries = [ctx.hass.config_entries.async_get_entry(entry_id) for entry_id in entry_ids]
-        if not entries or any(entry is None or entry.state is not ConfigEntryState.LOADED for entry in entries):
+        entries = [entry for entry in (ctx.hass.config_entries.async_get_entry(entry_id) for entry_id in entry_ids)
+                   if entry is not None]
+        # An owner that is not registered counts as not loaded.
+        if len(entries) != len(entry_ids) or not entries or any(entry.state is not ConfigEntryState.LOADED for entry in entries):
             continue
         if any(entry.domain in _ENTITYLESS_DOMAINS for entry in entries):
             continue

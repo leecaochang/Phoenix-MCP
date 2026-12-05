@@ -9,7 +9,6 @@ from typing import cast
 
 from aiohttp import web
 from homeassistant.components.http.const import KEY_HASS_USER
-from homeassistant.core import HomeAssistant
 
 from ..audit import Outcome
 from ..config_recovery import (

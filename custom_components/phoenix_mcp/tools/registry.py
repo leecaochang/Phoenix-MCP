@@ -17,7 +17,6 @@ from homeassistant.helpers import (
     area_registry as ar, category_registry as cr, device_registry as dr, entity_registry as er,
     label_registry as lr,
 )
-from homeassistant import loader
 from homeassistant.config_entries import RELOAD_AFTER_UPDATE_DELAY
 
 from ..access_key_store import AccessKeyRecord
