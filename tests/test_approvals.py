@@ -11,7 +11,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 import yaml
-from homeassistant.core import callback
+from homeassistant.components import persistent_notification
+from homeassistant.const import MATCH_ALL
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
@@ -38,7 +40,7 @@ from custom_components.phoenix_mcp.approvals import (
     async_reconcile_interrupted_approvals,
     async_update_approval_status,
 )
-from custom_components.phoenix_mcp.approvals import create_approval_notification
+from custom_components.phoenix_mcp.approvals import create_approval_notification, notification_id_for_approval
 from custom_components.phoenix_mcp.const import (
     CONFIG_RECOVERY_APPROVAL_ACCESS_KEY, DOMAIN, MAX_PENDING_APPROVALS_PER_ACCESS_KEY,
 )
@@ -71,6 +73,24 @@ class _FakeStore:
 @pytest.fixture
 def store() -> _FakeStore:
     return _FakeStore()
+
+
+def _notifications(hass: HomeAssistant) -> dict:
+    """The persistent notifications Home Assistant holds now."""
+    return persistent_notification._async_get_or_create_notifications(hass)
+
+
+def _phoenix_events(hass: HomeAssistant) -> list[tuple[str, dict]]:
+    """Phoenix's events on the real bus from now on, as (type, data)."""
+    fired: list[tuple[str, dict]] = []
+
+    @callback
+    def _record(event) -> None:
+        if event.event_type.startswith(DOMAIN):
+            fired.append((event.event_type, dict(event.data)))
+
+    hass.bus.async_listen(MATCH_ALL, _record)
+    return fired
 
 
 # --- async_create_pending_approval --------------------------------------------------
@@ -147,7 +167,7 @@ class TestCreateRechecksAuthorityUnderTheLock:
     """A key revoked while a gated call waits for the store lock queues nothing."""
 
     @staticmethod
-    def _setup(store):
+    def _setup(hass: HomeAssistant, store):
         from types import SimpleNamespace
 
         from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionTree
@@ -158,8 +178,7 @@ class TestCreateRechecksAuthorityUnderTheLock:
         )
         store.get_access_key_by_hash = lambda digest: key if digest == key.access_key_hash else None
         data = SimpleNamespace(store=store, ready=True, shutting_down=False)
-        hass = MagicMock()
-        hass.data = {DOMAIN: data}
+        hass.data[DOMAIN] = data
         return key, data, hass
 
     async def _evaluate(self, key, data, hass):
@@ -175,10 +194,10 @@ class TestCreateRechecksAuthorityUnderTheLock:
             request_authority.reset(token)
 
     @pytest.mark.asyncio
-    async def test_revoked_during_the_lock_wait(self, store):
+    async def test_revoked_during_the_lock_wait(self, hass: HomeAssistant, store):
         from custom_components.phoenix_mcp.request_authority import AuthorityChangedError
 
-        key, data, hass = self._setup(store)
+        key, data, hass = self._setup(hass, store)
         with patch("custom_components.phoenix_mcp.approvals.create_approval_notification") as notify, \
                 patch("custom_components.phoenix_mcp.approvals.fire_approval_requested_event") as fire:
             async with store.async_lock:
@@ -194,8 +213,8 @@ class TestCreateRechecksAuthorityUnderTheLock:
         fire.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_a_valid_key_still_queues(self, store):
-        key, data, hass = self._setup(store)
+    async def test_a_valid_key_still_queues(self, hass: HomeAssistant, store):
+        key, data, hass = self._setup(hass, store)
         with patch("custom_components.phoenix_mcp.approvals.create_approval_notification"), \
                 patch("custom_components.phoenix_mcp.approvals.fire_approval_requested_event"):
             result = await self._evaluate(key, data, hass)
@@ -557,7 +576,7 @@ class TestExpire:
 
 class TestExpiredAccessKeyCancelsApprovals:
     @pytest.mark.asyncio
-    async def test_archive_expired_access_key_rechecks_current_expiry_under_lock(self, store):
+    async def test_archive_expired_access_key_rechecks_current_expiry_under_lock(self, hass: HomeAssistant, store):
         """A concurrent expiry extension wins over an older timer snapshot."""
         from custom_components.phoenix_mcp.access_key_auth import async_archive_expired_access_key
 
@@ -573,15 +592,16 @@ class TestExpiredAccessKeyCancelsApprovals:
             expiry_timers={},
         )
         data.settings_update_lock = asyncio.Lock()
-        hass = MagicMock()
+        fired = _phoenix_events(hass)
 
         await async_archive_expired_access_key(hass, data, stale)
+        await hass.async_block_till_done()
 
         store.async_archive_access_key.assert_not_awaited()
-        hass.bus.async_fire.assert_not_called()
+        assert fired == []
 
     @pytest.mark.asyncio
-    async def test_archive_expired_access_key_cancels_and_notifies(self, store):
+    async def test_archive_expired_access_key_cancels_and_notifies(self, hass: HomeAssistant, store):
         """Access key expiry runs the same approval-queue hygiene as revoke: pending
         approvals flip to cancelled (reason access_key_expired), notifications are
         dismissed, and phoenix_mcp_approval_resolved fires for each."""
@@ -601,17 +621,18 @@ class TestExpiredAccessKeyCancelsApprovals:
         data.expiry_timers = {}
         data.settings_update_lock = asyncio.Lock()
         data.async_on_access_key_archived = None
-        hass = MagicMock()
         access_key = MagicMock()
         access_key.id = "tok-exp"
         access_key.name = "alice"
         access_key.expires_at = utcnow() - timedelta(seconds=1)
         store.get_access_key_by_id = MagicMock(return_value=access_key)
+        fired = _phoenix_events(hass)
 
         with patch(
             "custom_components.phoenix_mcp.access_key_auth.dismiss_approval_notification"
         ) as dismiss:
             await async_archive_expired_access_key(hass, data, access_key)
+        await hass.async_block_till_done()
 
         assert get_approval(store, record.id).status == STATUS_CANCELLED
         assert get_approval(store, record.id).closure_reason == "access_key_expired"
@@ -619,13 +640,10 @@ class TestExpiredAccessKeyCancelsApprovals:
         row = data.audit.record.call_args_list[0].kwargs
         assert (row["method"], row["request_id"], row["access_key_id"]) == ("approval/cancelled", "r", "tok-exp")
         assert row["payload"] == {"approval_id": record.id, "reason": "access_key_expired"}
-        resolved = [
-            c.args[1] for c in hass.bus.async_fire.call_args_list
-            if c.args[0] == "phoenix_mcp_approval_resolved"
-        ]
+        resolved = [data for event_type, data in fired if event_type == "phoenix_mcp_approval_resolved"]
         assert [p["approval_id"] for p in resolved] == [record.id]
 
-    async def test_archive_expired_access_key_clears_assist_binding(self, store):
+    async def test_archive_expired_access_key_clears_assist_binding(self, hass: HomeAssistant, store):
         """Expiry clears the Assist binding + voice-agent access key if they pointed at
         the expiring access key, and re-syncs the voice agent."""
         from unittest.mock import MagicMock, patch
@@ -642,7 +660,6 @@ class TestExpiredAccessKeyCancelsApprovals:
         data.settings_update_lock = asyncio.Lock()
         data.async_on_access_key_archived = None
         data.async_sync_voice_agent = MagicMock()
-        hass = MagicMock()
         access_key = MagicMock()
         access_key.id = "tok-exp"
         access_key.name = "alice"
@@ -720,16 +737,15 @@ class TestNotificationGating:
 
     def test_suppressed_when_disabled(self, hass):
         hass.data[DOMAIN] = self._data(notify=False)
-        with patch("homeassistant.components.persistent_notification.async_create") as m:
-            create_approval_notification(hass, self._approval())
-            m.assert_not_called()
+        create_approval_notification(hass, self._approval())
+        assert _notifications(hass) == {}
 
     def test_fired_when_enabled(self, hass):
         hass.data[DOMAIN] = self._data(notify=True)
-        with patch("homeassistant.components.persistent_notification.async_create") as m:
-            create_approval_notification(hass, self._approval())
-            m.assert_called_once()
-            assert "/phoenix-mcp/approvals/appr_x" in m.call_args.kwargs["message"]
+        create_approval_notification(hass, self._approval())
+        shown = _notifications(hass)
+        assert list(shown) == [notification_id_for_approval("appr_x")]
+        assert "/phoenix-mcp/approvals/appr_x" in shown[notification_id_for_approval("appr_x")]["message"]
 
     def test_configuration_recovery_is_named_not_an_access_key(self, hass):
         """Recovery approvals belong to no access key, so the text names the recovery."""
@@ -737,9 +753,8 @@ class TestNotificationGating:
         approval = self._approval()
         approval.access_key_id = CONFIG_RECOVERY_APPROVAL_ACCESS_KEY
         approval.access_key_name = "Phoenix MCP"
-        with patch("homeassistant.components.persistent_notification.async_create") as m:
-            create_approval_notification(hass, approval)
-        message = m.call_args.kwargs["message"]
+        create_approval_notification(hass, approval)
+        message = _notifications(hass)[notification_id_for_approval("appr_x")]["message"]
         assert message.startswith("Configuration recovery needs review")
         assert "Access key" not in message
         assert "/phoenix-mcp/approvals/appr_x" in message
@@ -766,11 +781,10 @@ async def test_requested_event_has_bound_review_link_without_configuration(hass,
 
     unsubscribe = hass.bus.async_listen(f"{DOMAIN}_approval_requested", capture)
     try:
-        with patch("homeassistant.components.persistent_notification.async_create") as notification:
-            create_approval_notification(hass, approval)
-            fire_approval_requested_event(hass, approval)
-            await hass.async_block_till_done()
-        assert notification.call_count == int(notify)
+        create_approval_notification(hass, approval)
+        fire_approval_requested_event(hass, approval)
+        await hass.async_block_till_done()
+        assert len(_notifications(hass)) == int(notify)
         assert len(events) == 1
         event = events[0]
         assert event["approval_id"] == approval.id

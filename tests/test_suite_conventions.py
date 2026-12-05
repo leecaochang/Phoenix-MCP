@@ -5,8 +5,8 @@ imports another one loads every fixture and side effect of it. A parameter named
 is annotated and does not name Any, because mypy checks Home Assistant API use only
 through that annotation; `object` and a parameter under another name are not detected.
 A test runs on real Home Assistant Core where it can, so a new unbound stand-in for
-`hass` or a new patch of a listed Core function fails; the files that still hold some
-may only lower their count. Core's `HomeAssistant` and `Config` take any attribute, so a
+`hass`, a new call to a helper that builds one, or a new patch of a listed Core function
+fails; the files that still hold some may only lower their count. Core's `HomeAssistant` and `Config` take any attribute, so a
 test that writes one onto `hass` or `hass.config` must name an attribute they have.
 """
 
@@ -19,6 +19,8 @@ import yaml
 from homeassistant.core import HomeAssistant
 
 TESTS = pathlib.Path(__file__).resolve().parent
+# Helper modules whose fake `hass` builders count where a test calls them.
+_SHARED_HELPERS = ("runtime_fixtures.py", "conftest.py")
 PACKAGE = TESTS.parent / "custom_components" / "phoenix_mcp"
 
 _MOCK_CALLS = {"MagicMock", "Mock", "AsyncMock", "NonCallableMagicMock", "NonCallableMock", "SimpleNamespace"}
@@ -33,40 +35,47 @@ _CORE_PATCHES = (
 # Unbound Core mocks still in a file. Lower a count when a test moves to real Core;
 # never raise one or add a file.
 _CORE_MOCK_ALLOWANCE = {
-    "test_admin_preset_endpoints.py": 1,
-    "test_admin_version_endpoints.py": 1,
-    "test_admin_view.py": 1,
+    "runtime_fixtures.py": 9,
+    "test_admin_preset_endpoints.py": 15,
+    "test_admin_validation_bounds.py": 11,
+    "test_admin_version_endpoints.py": 19,
+    "test_admin_view.py": 144,
     "test_agentcli.py": 5,
     "test_ai_task.py": 1,
     "test_approval_fault_injection.py": 1,
-    "test_approvals.py": 8,
     "test_assist_exposure_control.py": 1,
     "test_assist_exposure_reads.py": 2,
     "test_config_reconciliation.py": 4,
+    "test_debug_capture_all.py": 1,
+    "test_edition.py": 1,
     "test_health_host.py": 1,
     "test_health_scan.py": 1,
     "test_health_security.py": 4,
     "test_health_unused.py": 2,
     "test_history_newest_first.py": 1,
     "test_init.py": 3,
+    "test_log_diagnostics.py": 6,
+    "test_logbook_diagnostics.py": 2,
     "test_malformed_selectors_never_widen.py": 1,
     "test_mcp_analysis_tools.py": 2,
     "test_mcp_diagnostics_tools.py": 2,
-    "test_mcp_recorder_tools.py": 6,
-    "test_mcp_view.py": 6,
+    "test_mcp_protocol.py": 1,
+    "test_mcp_sse.py": 1,
+    "test_mcp_tool_catalog.py": 4,
     "test_mesa_approvals.py": 4,
     "test_mesa_read_only_boundary.py": 1,
-    "test_native_mesa_gate.py": 5,
-    "test_native_relative_volume.py": 3,
+    "test_native_mesa_gate.py": 19,
+    "test_native_relative_volume.py": 14,
     "test_native_selectors.py": 4,
-    "test_native_vacuum.py": 1,
+    "test_native_vacuum.py": 6,
     "test_panel_catalog.py": 3,
     "test_runtime_lifecycle_real.py": 1,
-    "test_safe_config.py": 1,
+    "test_safe_config.py": 5,
     "test_security_boundaries.py": 2,
-    "test_sensor.py": 2,
+    "test_sensor.py": 7,
     "test_skill_view.py": 1,
-    "test_target_selector_bypass.py": 5,
+    "test_target_selector_bypass.py": 11,
+    "test_truncation_contract.py": 2,
 }
 
 
@@ -133,10 +142,39 @@ def _patch_target(node: ast.Call) -> str | None:
     return None
 
 
-def _core_mocks(tree: ast.Module) -> list[int]:
-    """Lines that stand in for `hass` with an unbound mock or patch a listed Core function."""
+def _hass_factories(tree: ast.Module) -> set[str]:
+    """Functions that return an unbound stand-in for `hass`, alone or in a tuple."""
+    found = set()
+    for fn in ast.walk(tree):
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        fakes = {_dotted(t) for n in ast.walk(fn) if isinstance(n, ast.Assign) and _unbound_mock(n.value)
+                 for t in n.targets if _dotted(t).endswith("hass")}
+        for ret in (r.value for r in ast.walk(fn) if isinstance(r, ast.Return) and r.value is not None):
+            returned = ret.elts if isinstance(ret, ast.Tuple) else [ret]
+            if (("hass" in fn.name and _unbound_mock(ret))
+                    or any(isinstance(e, ast.Name) and e.id in fakes for e in returned)):
+                found.add(fn.name)
+    return found
+
+
+def _shared_hass_factories() -> set[str]:
+    return set().union(*(_hass_factories(ast.parse((TESTS / name).read_text(encoding="utf-8")))
+                         for name in _SHARED_HELPERS))
+
+
+def _core_mocks(tree: ast.Module, shared: frozenset[str] = frozenset()) -> list[int]:
+    """Lines that stand in for `hass` with an unbound mock, call a helper that builds one
+    (defined here or one of `shared`, imported from a helper module), or patch a listed
+    Core function."""
+    factories = _hass_factories(tree) | {
+        alias.asname or alias.name for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
+        for alias in node.names if alias.name in shared
+    }
     lines = []
     for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and _call_name(node) in factories:
+            lines.append(node.lineno)
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and "hass" in node.name:
             lines += [r.lineno for r in ast.walk(node) if isinstance(r, ast.Return) and _unbound_mock(r.value)]
         elif isinstance(node, ast.Assign) and _unbound_mock(node.value):
@@ -203,6 +241,12 @@ def test_the_checks_recognise_what_they_refuse():
         "hass = MagicMock(spec_set=HomeAssistant)\n"
         "store = MagicMock()\n"
         "patch.object(hass.config_entries, 'async_remove')\n")) == [1, 2, 3, 5, 6, 7, 8]
+    assert _core_mocks(ast.parse(
+        "from tests.runtime_fixtures import make_mcp_hass as _make_hass\n"
+        "def _hass_and_data():\n    hass = MagicMock()\n    return hass, 1\n"
+        "def _real(hass):\n    return hass\n"
+        "a = _make_hass(d)\nb = _hass_and_data()\nc = _real(h)\n"), frozenset({"make_mcp_hass"})) == [3, 7, 8]
+    assert {"make_mcp_hass", "make_admin_hass"} <= _shared_hass_factories()
     assert _hass_writes(ast.parse(
         "hass.config.version = '1'\nhass.data = {}\nhass.services.x = 1\n"
         "patch.object(hass.config, 'units')\nmonkeypatch.setattr(hass, 'loop', l)\nother.config.y = 1\n"
@@ -240,9 +284,11 @@ def test_every_ci_job_and_test_has_a_time_limit():
 
 def test_no_new_home_assistant_mock_where_core_can_run():
     """A file may only lower its count of unbound `hass` stand-ins and Core patches."""
+    shared = frozenset(_shared_hass_factories())
+    paths = [*sorted(TESTS.glob("test_*.py")), *(TESTS / name for name in _SHARED_HELPERS)]
     found = {
-        path.name: len(lines) for path in sorted(TESTS.glob("test_*.py"))
-        if (lines := _core_mocks(ast.parse(path.read_text(encoding="utf-8"))))
+        path.name: len(lines) for path in paths
+        if (lines := _core_mocks(ast.parse(path.read_text(encoding="utf-8")), shared))
     }
     raised = {name: (count, _CORE_MOCK_ALLOWANCE.get(name, 0)) for name, count in found.items()
               if count > _CORE_MOCK_ALLOWANCE.get(name, 0)}

@@ -11,6 +11,8 @@ import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
 
 from custom_components.phoenix_mcp.const import (
     DOMAIN,
@@ -28,7 +30,7 @@ from custom_components.phoenix_mcp.tool_dispatch import (
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter, RateLimitResult
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
 from tests.log_fixtures import attach_log_store, make_log_entry, make_log_store
-from tests.runtime_fixtures import SessionMcpView, make_mcp_access_key as _make_access_key, make_mcp_data as _make_data, make_mcp_hass as _make_hass, raw_access_key as _raw_access_key
+from tests.runtime_fixtures import SessionMcpView, make_mcp_access_key as _make_access_key, make_mcp_data as _make_data, prepare_mcp_hass, raw_access_key as _raw_access_key
 
 
 
@@ -52,25 +54,25 @@ def _make_request(
     return req
 
 
-def _make_mcp_view(data: PhoenixData, hass: MagicMock | None = None) -> PhoenixMcpView:
+def _make_mcp_view(data: PhoenixData, hass: HomeAssistant) -> PhoenixMcpView:
     view = SessionMcpView()
-    view.hass = hass if hass is not None else _make_hass(data)
+    view.hass = hass
     return view
 
 
-def _make_context_view(data: PhoenixData, hass: MagicMock | None = None) -> PhoenixMcpContextView:
+def _make_context_view(data: PhoenixData, hass: HomeAssistant) -> PhoenixMcpContextView:
     view = PhoenixMcpContextView()
-    view.hass = hass if hass is not None else _make_hass(data)
+    view.hass = hass
     return view
 
 
 @pytest.mark.asyncio
-async def test_streamable_batch_dispatches_sequentially_and_isolates_failures():
+async def test_streamable_batch_dispatches_sequentially_and_isolates_failures(hass: HomeAssistant):
     from custom_components.phoenix_mcp.mcp_transport import _handle_streamable_batch
 
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     rl = RateLimitResult(allowed=True, rate_limiting_enabled=True, limit=60, remaining=59, reset=9999999999)
 
     call_order: list = []
@@ -103,10 +105,10 @@ async def test_streamable_batch_dispatches_sequentially_and_isolates_failures():
 # --- access key validation on POST /api/phoenix-mcp (Streamable HTTP) ---
 
 @pytest.mark.asyncio
-async def test_mcp_401_missing_auth_header():
+async def test_mcp_401_missing_auth_header(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     request = _make_request(method="POST", headers={})
 
     result = await view.post(request)
@@ -118,10 +120,10 @@ async def test_mcp_401_missing_auth_header():
 
 
 @pytest.mark.asyncio
-async def test_mcp_401_access_key_missing_phx_prefix():
+async def test_mcp_401_access_key_missing_phx_prefix(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     bad = "xxxx_" + secrets.token_hex(32)
     request = _make_request(method="POST", headers={"Authorization": f"Bearer {bad}"})
 
@@ -132,10 +134,10 @@ async def test_mcp_401_access_key_missing_phx_prefix():
 
 
 @pytest.mark.asyncio
-async def test_mcp_401_access_key_wrong_length_short():
+async def test_mcp_401_access_key_wrong_length_short(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     short = ACCESS_KEY_PREFIX + secrets.token_hex(32)[:-1]  # 67 chars total
     assert len(short) == ACCESS_KEY_LENGTH - 1
     request = _make_request(method="POST", headers={"Authorization": f"Bearer {short}"})
@@ -147,10 +149,10 @@ async def test_mcp_401_access_key_wrong_length_short():
 
 
 @pytest.mark.asyncio
-async def test_mcp_401_access_key_wrong_length_long():
+async def test_mcp_401_access_key_wrong_length_long(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     long_tok = ACCESS_KEY_PREFIX + secrets.token_hex(32) + "a"  # 69 chars total
     assert len(long_tok) == ACCESS_KEY_LENGTH + 1
     request = _make_request(method="POST", headers={"Authorization": f"Bearer {long_tok}"})
@@ -162,10 +164,10 @@ async def test_mcp_401_access_key_wrong_length_long():
 
 
 @pytest.mark.asyncio
-async def test_mcp_401_llat_jwt_format_rejected():
+async def test_mcp_401_llat_jwt_format_rejected(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     llat = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.payload.signature"
     request = _make_request(method="POST", headers={"Authorization": f"Bearer {llat}"})
 
@@ -176,10 +178,10 @@ async def test_mcp_401_llat_jwt_format_rejected():
 
 
 @pytest.mark.asyncio
-async def test_mcp_401_access_key_in_query_param():
+async def test_mcp_401_access_key_in_query_param(hass: HomeAssistant):
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     request = _make_request(
         method="POST",
         headers={"Authorization": f"Bearer {raw}"},
@@ -192,10 +194,10 @@ async def test_mcp_401_access_key_in_query_param():
 
 
 @pytest.mark.asyncio
-async def test_mcp_401_access_token_in_query_param():
+async def test_mcp_401_access_token_in_query_param(hass: HomeAssistant):
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     request = _make_request(
         method="POST",
         headers={"Authorization": f"Bearer {raw}"},
@@ -210,10 +212,10 @@ async def test_mcp_401_access_token_in_query_param():
 @pytest.mark.asyncio
 @pytest.mark.parametrize("name", ["access_key", "key", "api_key", "auth", "phx", "Authorization"])
 @pytest.mark.parametrize("shape", ["raw", "bearer", "upper", "oauth_access", "oauth_refresh", "as_name"])
-async def test_mcp_401_any_phoenix_secret_in_the_query(name, shape):
+async def test_mcp_401_any_phoenix_secret_in_the_query(name, shape, hass: HomeAssistant):
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     value = {"raw": raw, "bearer": f"Bearer {raw}", "upper": raw.upper(), "oauth_access": "phxo_" + "0" * 64,
              "oauth_refresh": "phxr_" + "0" * 64, "as_name": ""}[shape]
     query = {raw: ""} if shape == "as_name" else {name: value}
@@ -226,10 +228,10 @@ async def test_mcp_401_any_phoenix_secret_in_the_query(name, shape):
 
 
 @pytest.mark.asyncio
-async def test_mcp_ordinary_query_values_do_not_refuse_a_valid_key():
+async def test_mcp_ordinary_query_values_do_not_refuse_a_valid_key(hass: HomeAssistant):
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     request = _make_request(method="POST", headers={"Authorization": f"Bearer {raw}"},
                             query={"key": "graph_x", "phx": "phoenix"})
 
@@ -242,10 +244,10 @@ async def test_mcp_ordinary_query_values_do_not_refuse_a_valid_key():
 # --- POST /api/phoenix-mcp (Streamable HTTP transport) ---
 
 @pytest.mark.asyncio
-async def test_mcp_post_413_body_too_large():
+async def test_mcp_post_413_body_too_large(hass: HomeAssistant):
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     request = _make_request(
         method="POST",
         headers={"Authorization": f"Bearer {raw}"},
@@ -258,10 +260,10 @@ async def test_mcp_post_413_body_too_large():
 
 
 @pytest.mark.asyncio
-async def test_mcp_post_413_body_too_large_streaming():
+async def test_mcp_post_413_body_too_large_streaming(hass: HomeAssistant):
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     big_body = b"x" * (MAX_REQUEST_BODY_BYTES + 1)
     request = _make_request(
         method="POST",
@@ -275,11 +277,11 @@ async def test_mcp_post_413_body_too_large_streaming():
 
 
 @pytest.mark.asyncio
-async def test_mcp_post_initialize_returns_result_inline():
+async def test_mcp_post_initialize_returns_result_inline(hass: HomeAssistant):
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
     data.mcp_sessions.clear()
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
         "protocolVersion": "2025-03-26", "capabilities": {},
         "clientInfo": {"name": "client", "version": "1"},
@@ -303,13 +305,13 @@ async def test_mcp_post_initialize_returns_result_inline():
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("meta", "named"), [(None, "abc123"), ({"io.home-assistant/device_id": None}, None),
                                              ({"io.home-assistant/device_id": "def456"}, "def456")])
-async def test_mcp_post_reads_the_device_header_under_request_metadata(meta, named):
+async def test_mcp_post_reads_the_device_header_under_request_metadata(meta, named, hass: HomeAssistant):
     from custom_components.phoenix_mcp.device_hint import DeviceArea
 
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
     data.mcp_sessions.clear()
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     params = {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "client", "version": "1"}}
     if meta is not None:
         params["_meta"] = meta
@@ -334,12 +336,12 @@ async def test_mcp_post_reads_the_device_header_under_request_metadata(meta, nam
 
 
 @pytest.mark.asyncio
-async def test_mcp_post_body_drains_partial_stream():
+async def test_mcp_post_body_drains_partial_stream(hass: HomeAssistant):
     """A tool-call body split across multiple reads (aiohttp's normal short-read
     behaviour) must still be fully assembled before parsing, not truncated."""
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = json.dumps(
         {"jsonrpc": "2.0", "id": 1, "method": "ping", "params": {"note": "x" * 300}}
     ).encode()
@@ -369,10 +371,10 @@ async def test_mcp_post_body_drains_partial_stream():
 
 
 @pytest.mark.asyncio
-async def test_mcp_post_notification_returns_202():
+async def test_mcp_post_notification_returns_202(hass: HomeAssistant):
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}).encode()
     request = _make_request(
         method="POST",
@@ -388,14 +390,14 @@ async def test_mcp_post_notification_returns_202():
 # --- malformed JSON-RPC envelope handling ---
 
 @pytest.mark.asyncio
-async def test_mcp_post_non_dict_params_is_invalid_params_not_500():
+async def test_mcp_post_non_dict_params_is_invalid_params_not_500(hass: HomeAssistant):
     """A tools/call with a non-dict params (list/scalar) must return a clean
     JSON-RPC -32602, not escape post() as an AttributeError that aiohttp turns into
     a 500.
     """
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": [1]}).encode()
     request = _make_request(method="POST", headers={"Authorization": f"Bearer {raw}"}, body=body)
 
@@ -408,10 +410,10 @@ async def test_mcp_post_non_dict_params_is_invalid_params_not_500():
 
 
 @pytest.mark.asyncio
-async def test_mcp_post_non_string_method_is_invalid_request():
+async def test_mcp_post_non_string_method_is_invalid_request(hass: HomeAssistant):
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = json.dumps({"jsonrpc": "2.0", "id": 7, "method": ["bad"]}).encode()
     request = _make_request(method="POST", headers={"Authorization": f"Bearer {raw}"}, body=body)
 
@@ -424,12 +426,12 @@ async def test_mcp_post_non_string_method_is_invalid_request():
 
 
 @pytest.mark.asyncio
-async def test_mcp_post_response_object_accepted_202():
+async def test_mcp_post_response_object_accepted_202(hass: HomeAssistant):
     """A JSON-RPC response object (no method, carries result) is accepted with no
     reply per the Streamable HTTP transport, not answered 'method not found'."""
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"ok": True}}).encode()
     request = _make_request(method="POST", headers={"Authorization": f"Bearer {raw}"}, body=body)
 
@@ -439,12 +441,12 @@ async def test_mcp_post_response_object_accepted_202():
 
 
 @pytest.mark.asyncio
-async def test_streamable_batch_bad_params_is_invalid_params_not_internal_error():
+async def test_streamable_batch_bad_params_is_invalid_params_not_internal_error(hass: HomeAssistant):
     from custom_components.phoenix_mcp.mcp_transport import _handle_streamable_batch
 
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     rl = RateLimitResult(allowed=True, rate_limiting_enabled=True, limit=60, remaining=59, reset=9999999999)
 
     items = [
@@ -461,11 +463,11 @@ async def test_streamable_batch_bad_params_is_invalid_params_not_internal_error(
 # --- Origin validation (DNS-rebinding defense, MCP transport spec) ---
 
 @pytest.mark.asyncio
-async def test_mcp_post_rejects_untrusted_origin():
+async def test_mcp_post_rejects_untrusted_origin(hass: HomeAssistant):
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
     data.mcp_sessions.clear()
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
         "protocolVersion": "2025-03-26", "capabilities": {},
         "clientInfo": {"name": "client", "version": "1"},
@@ -482,11 +484,11 @@ async def test_mcp_post_rejects_untrusted_origin():
 
 
 @pytest.mark.asyncio
-async def test_mcp_post_allows_trusted_origin():
+async def test_mcp_post_allows_trusted_origin(hass: HomeAssistant):
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
     data.mcp_sessions.clear()
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
         "protocolVersion": "2025-03-26", "capabilities": {},
         "clientInfo": {"name": "client", "version": "1"},
@@ -503,11 +505,11 @@ async def test_mcp_post_allows_trusted_origin():
 
 
 @pytest.mark.asyncio
-async def test_mcp_post_absent_origin_allowed():
+async def test_mcp_post_absent_origin_allowed(hass: HomeAssistant):
     """Real (non-browser) MCP clients send no Origin; that must never be blocked."""
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "ping", "params": {}}).encode()
     request = _make_request(method="POST", headers={"Authorization": f"Bearer {raw}"}, body=body)
 
@@ -517,13 +519,13 @@ async def test_mcp_post_absent_origin_allowed():
 
 
 @pytest.mark.asyncio
-async def test_mcp_post_malformed_origin_is_403_not_500():
+async def test_mcp_post_malformed_origin_is_403_not_500(hass: HomeAssistant):
     # A malformed Origin (e.g. "http://[::1") makes HA's URL parser raise; it
     # must be a uniform 403, never an unauthenticated 500.
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
     data.mcp_sessions.clear()
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
         "protocolVersion": "2025-03-26", "capabilities": {},
         "clientInfo": {"name": "client", "version": "1"},
@@ -541,12 +543,12 @@ async def test_mcp_post_malformed_origin_is_403_not_500():
 
 
 @pytest.mark.asyncio
-async def test_mcp_post_rejects_non_finite_numbers():
+async def test_mcp_post_rejects_non_finite_numbers(hass: HomeAssistant):
     # json.loads accepts NaN/Infinity by default; those defeat range checks and
     # can reach HA services, so the body parse must reject them.
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = b'{"jsonrpc": "2.0", "id": 1, "method": "ping", "params": {"x": NaN}}'
     request = _make_request(method="POST", headers={"Authorization": f"Bearer {raw}"}, body=body)
     result = await view.post(request)
@@ -555,11 +557,11 @@ async def test_mcp_post_rejects_non_finite_numbers():
 
 
 @pytest.mark.asyncio
-async def test_mcp_notification_gets_no_response():
+async def test_mcp_notification_gets_no_response(hass: HomeAssistant):
     # A JSON-RPC notification omits `id` and must not dispatch a request method without an ID.
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = json.dumps({"jsonrpc": "2.0", "method": "ping"}).encode()  # no id
     request = _make_request(method="POST", headers={"Authorization": f"Bearer {raw}"}, body=body)
     result = await view.post(request)
@@ -575,13 +577,13 @@ async def test_mcp_notification_gets_no_response():
 
 
 @pytest.mark.asyncio
-async def test_mcp_malformed_no_id_is_invalid_request_not_notification():
+async def test_mcp_malformed_no_id_is_invalid_request_not_notification(hass: HomeAssistant):
     # A malformed object without `id` is NOT a valid notification; it must get an
     # Invalid Request error with id null, not be silently swallowed with 202, and
     # MCP asks for an HTTP error status when such a message is refused.
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     for bad in ({"jsonrpc": "2.0", "method": 7}, {"jsonrpc": "2.0", "params": {}}):
         request = _make_request(
             method="POST", headers={"Authorization": f"Bearer {raw}"},
@@ -595,7 +597,7 @@ async def test_mcp_malformed_no_id_is_invalid_request_not_notification():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("bad_id", [{}, [], True, False, None, 2.5, {"a": 1}, [1, 2]])
-async def test_mcp_invalid_id_is_refused_and_never_dispatched(bad_id):
+async def test_mcp_invalid_id_is_refused_and_never_dispatched(bad_id, hass: HomeAssistant):
     """An id that is not an MCP String or Integer must not reach a tool.
 
     Coercing it to None and dispatching anyway would let a tools/call with `id: {}`
@@ -606,7 +608,7 @@ async def test_mcp_invalid_id_is_refused_and_never_dispatched(bad_id):
     """
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = json.dumps({
         "jsonrpc": "2.0", "id": bad_id, "method": "tools/call",
         "params": {"name": "get_state", "arguments": {"entity_id": "light.x"}},
@@ -627,11 +629,11 @@ async def test_mcp_invalid_id_is_refused_and_never_dispatched(bad_id):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("good_id", ["abc", 1, 0, -5])
-async def test_mcp_valid_id_shapes_still_dispatch(good_id):
+async def test_mcp_valid_id_shapes_still_dispatch(good_id, hass: HomeAssistant):
     # The refusal above must not narrow what a conforming client may send.
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = json.dumps({"jsonrpc": "2.0", "id": good_id, "method": "ping"}).encode()
     request = _make_request(
         method="POST", headers={"Authorization": f"Bearer {raw}"}, body=body)
@@ -645,10 +647,10 @@ async def test_mcp_valid_id_shapes_still_dispatch(good_id):
 
 
 @pytest.mark.asyncio
-async def test_mcp_invalid_id_in_a_batch_errors_only_that_item():
+async def test_mcp_invalid_id_in_a_batch_errors_only_that_item(hass: HomeAssistant):
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     body = json.dumps([
         {"jsonrpc": "2.0", "id": {}, "method": "ping"},
         {"jsonrpc": "2.0", "id": "ok", "method": "ping"},
@@ -666,7 +668,7 @@ async def test_mcp_invalid_id_in_a_batch_errors_only_that_item():
 
 
 @pytest.mark.asyncio
-async def test_mcp_batch_spends_one_rate_limit_unit_per_item():
+async def test_mcp_batch_spends_one_rate_limit_unit_per_item(hass: HomeAssistant):
     """A batch spends one rate-limit unit per item, not one per request.
 
     Pinned at the transport, not just on the limiter: charge_batch passing its own
@@ -675,7 +677,7 @@ async def test_mcp_batch_spends_one_rate_limit_unit_per_item():
     """
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     batch = [{"jsonrpc": "2.0", "id": i, "method": "ping"} for i in range(10)]
     request = _make_request(
         method="POST", headers={"Authorization": f"Bearer {raw}"},
@@ -692,7 +694,7 @@ async def test_mcp_batch_spends_one_rate_limit_unit_per_item():
 
 
 @pytest.mark.asyncio
-async def test_mcp_batch_over_the_rate_limit_is_refused_before_any_item_runs():
+async def test_mcp_batch_over_the_rate_limit_is_refused_before_any_item_runs(hass: HomeAssistant):
     """The ceiling has to hold, not just be accounted for afterwards.
 
     Charging without refusing would let an access key limited to 10/min send a 50-item
@@ -708,7 +710,7 @@ async def test_mcp_batch_over_the_rate_limit_is_refused_before_any_item_runs():
     # The view does its own check() for the request itself; doing one here too
     # would double-charge and make the assertions describe the wrong window.
     data.rate_limiter = RateLimiter()
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     batch = [{"jsonrpc": "2.0", "id": i, "method": "ping"} for i in range(50)]
     request = _make_request(
         method="POST", headers={"Authorization": f"Bearer {raw}"},
@@ -723,7 +725,7 @@ async def test_mcp_batch_over_the_rate_limit_is_refused_before_any_item_runs():
 
 
 @pytest.mark.asyncio
-async def test_mcp_batch_over_the_burst_ceiling_is_refused():
+async def test_mcp_batch_over_the_burst_ceiling_is_refused(hass: HomeAssistant):
     # A batch lands in one instant, so its whole cost falls in one burst window.
     # Checking only the minute limit would let 60/min with burst 10/sec run 50
     # items.
@@ -732,7 +734,7 @@ async def test_mcp_batch_over_the_burst_ceiling_is_refused():
     access_key.rate_limit_burst = 10
     data = _make_data(access_key)
     data.rate_limiter = RateLimiter()
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     batch = [{"jsonrpc": "2.0", "id": i, "method": "ping"} for i in range(50)]
     request = _make_request(
         method="POST", headers={"Authorization": f"Bearer {raw}"},
@@ -746,7 +748,7 @@ async def test_mcp_batch_over_the_burst_ceiling_is_refused():
 
 
 @pytest.mark.asyncio
-async def test_mcp_batch_response_headers_report_the_batch_spend():
+async def test_mcp_batch_response_headers_report_the_batch_spend(hass: HomeAssistant):
     """Headers must describe what the batch spent, not one request.
 
     A header built from the single-request result, computed before the other N-1
@@ -758,7 +760,7 @@ async def test_mcp_batch_response_headers_report_the_batch_spend():
     access_key.rate_limit_burst = 0
     data = _make_data(access_key)
     data.rate_limiter = RateLimiter()
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     batch = [{"jsonrpc": "2.0", "id": i, "method": "ping"} for i in range(50)]
     request = _make_request(
         method="POST", headers={"Authorization": f"Bearer {raw}"},
@@ -771,11 +773,11 @@ async def test_mcp_batch_response_headers_report_the_batch_spend():
 
 
 @pytest.mark.asyncio
-async def test_mcp_single_request_charges_nothing_extra():
+async def test_mcp_single_request_charges_nothing_extra(hass: HomeAssistant):
     # A lone request is not a batch and must keep costing exactly one unit.
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
     request = _make_request(
         method="POST", headers={"Authorization": f"Bearer {raw}"},
         body=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "ping"}).encode())
@@ -787,13 +789,13 @@ async def test_mcp_single_request_charges_nothing_extra():
 
 
 @pytest.mark.asyncio
-async def test_mcp_positional_params_notification_gets_no_response():
+async def test_mcp_positional_params_notification_gets_no_response(hass: HomeAssistant):
     # JSON-RPC allows array (positional) params. A no-id request with array params
     # is a valid notification Phoenix MCP can't dispatch, so it must get NO response, but a
     # request (with id) still gets -32602 since Phoenix MCP only dispatches by-name.
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    view = _make_mcp_view(data)
+    view = _make_mcp_view(data, await prepare_mcp_hass(hass, data))
 
     notif = {"jsonrpc": "2.0", "method": "ping", "params": []}  # no id
     result = await view.post(_make_request(
@@ -811,12 +813,12 @@ async def test_mcp_positional_params_notification_gets_no_response():
 
 
 @pytest.mark.asyncio
-async def test_streamable_batch_positional_params_notification_dropped():
+async def test_streamable_batch_positional_params_notification_dropped(hass: HomeAssistant):
     from custom_components.phoenix_mcp.mcp_transport import _handle_streamable_batch
 
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     rl = RateLimitResult(allowed=True, rate_limiting_enabled=True, limit=60, remaining=59, reset=9999999999)
 
     items = [
@@ -830,12 +832,12 @@ async def test_streamable_batch_positional_params_notification_dropped():
 
 
 @pytest.mark.asyncio
-async def test_streamable_batch_malformed_no_id_still_gets_error_entry():
+async def test_streamable_batch_malformed_no_id_still_gets_error_entry(hass: HomeAssistant):
     from custom_components.phoenix_mcp.mcp_transport import _handle_streamable_batch
 
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     rl = RateLimitResult(allowed=True, rate_limiting_enabled=True, limit=60, remaining=59, reset=9999999999)
 
     items = [
@@ -862,10 +864,10 @@ def test_validate_number_range_rejects_nan_and_inf():
 # --- tools/list filtering ---
 
 @pytest.mark.asyncio
-async def test_tools_list_includes_read_tools_always():
+async def test_tools_list_includes_read_tools_always(hass: HomeAssistant):
     access_key, _ = _make_access_key()  # no write scope
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, _o = await _dispatch_mcp(
         "tools/list", 1, {}, access_key, hass, data, "127.0.0.1",
@@ -885,12 +887,12 @@ async def test_tools_list_includes_read_tools_always():
 
 
 @pytest.mark.asyncio
-async def test_initialize_includes_access_key_aware_instructions():
+async def test_initialize_includes_access_key_aware_instructions(hass: HomeAssistant):
     # Channel A: the MCP initialize result carries an access-key-aware primer that
     # names the access key's confirm-gated caps and links to the skill endpoint.
     access_key, _ = _make_access_key(cap_automation_write="confirm")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, _o = await _dispatch_mcp(
         "initialize", 1, {}, access_key, hass, data, "127.0.0.1",
@@ -910,13 +912,13 @@ async def test_initialize_includes_access_key_aware_instructions():
 
 
 @pytest.mark.asyncio
-async def test_initialize_nudges_find_available_actions_when_authoring_and_search():
+async def test_initialize_nudges_find_available_actions_when_authoring_and_search(hass: HomeAssistant):
     # The authoring-discoverability nudge appears for an access key that can author AND
     # search (find_available_actions is the entity-scoped, any-entity moments path).
     access_key, _ = _make_access_key(cap_automation_write="allow")
     access_key.cap_search = "allow"
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, _o = await _dispatch_mcp(
         "initialize", 1, {}, access_key, hass, data, "127.0.0.1",
@@ -928,13 +930,13 @@ async def test_initialize_nudges_find_available_actions_when_authoring_and_searc
 
 
 @pytest.mark.asyncio
-async def test_initialize_omits_authoring_nudge_without_search():
+async def test_initialize_omits_authoring_nudge_without_search(hass: HomeAssistant):
     # Without search, find_available_actions is unavailable, so there is no nudge
     # (this keeps the always-on primer clean for access keys the guidance does not apply
     # to).
     access_key, _ = _make_access_key(cap_automation_write="allow")  # cap_search defaults to deny
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, _o = await _dispatch_mcp(
         "initialize", 1, {}, access_key, hass, data, "127.0.0.1",
@@ -944,16 +946,15 @@ async def test_initialize_omits_authoring_nudge_without_search():
 
 
 @pytest.mark.asyncio
-async def test_skill_view_serves_markdown_unauthenticated():
+async def test_skill_view_serves_markdown_unauthenticated(hass: HomeAssistant):
     from custom_components.phoenix_mcp.skill_view import PhoenixSkillView
 
     view = PhoenixSkillView()
     assert view.requires_auth is False
-    hass = MagicMock()
     data = MagicMock()
     data.shutting_down = False
     data.store.get_settings.return_value = MagicMock(kill_switch=False)
-    hass.data = {DOMAIN: data}
+    hass.data[DOMAIN] = data
     view.hass = hass
     resp = await view.get(MagicMock())
     assert resp.status == 200
@@ -963,10 +964,10 @@ async def test_skill_view_serves_markdown_unauthenticated():
 
 
 @pytest.mark.asyncio
-async def test_tools_list_hides_control_tools_without_write_scope():
+async def test_tools_list_hides_control_tools_without_write_scope(hass: HomeAssistant):
     access_key, _ = _make_access_key()  # no GREEN grants, not pass_through
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, _o = await _dispatch_mcp(
         "tools/list", 1, {}, access_key, hass, data, "127.0.0.1",
@@ -985,10 +986,10 @@ async def test_tools_list_hides_control_tools_without_write_scope():
 
 
 @pytest.mark.asyncio
-async def test_tools_list_shows_control_tools_with_write_scope():
+async def test_tools_list_shows_control_tools_with_write_scope(hass: HomeAssistant):
     access_key, _ = _make_access_key(permissions=PermissionTree(domains={"light": PermissionNode(state="GREEN")}))
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, _o = await _dispatch_mcp(
         "tools/list", 1, {}, access_key, hass, data, "127.0.0.1",
@@ -1001,10 +1002,10 @@ async def test_tools_list_shows_control_tools_with_write_scope():
 
 
 @pytest.mark.asyncio
-async def test_tools_list_pass_through_has_write_scope():
+async def test_tools_list_pass_through_has_write_scope(hass: HomeAssistant):
     access_key, _ = _make_access_key(pass_through=True)
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, _o = await _dispatch_mcp(
         "tools/list", 1, {}, access_key, hass, data, "127.0.0.1",
@@ -1017,12 +1018,12 @@ async def test_tools_list_pass_through_has_write_scope():
 
 
 @pytest.mark.asyncio
-async def test_tools_list_announce_all_overrides_gating():
+async def test_tools_list_announce_all_overrides_gating(hass: HomeAssistant):
     # A read-only access key with announce_all_tools sees the full surface.
     access_key, _ = _make_access_key()
     access_key.announce_all_tools = True
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, _o = await _dispatch_mcp(
         "tools/list", 1, {}, access_key, hass, data, "127.0.0.1",
@@ -1041,10 +1042,10 @@ async def test_tools_list_announce_all_overrides_gating():
 
 
 @pytest.mark.asyncio
-async def test_tools_list_excludes_system_tools_when_flags_false():
+async def test_tools_list_excludes_system_tools_when_flags_false(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, _o = await _dispatch_mcp(
         "tools/list", 1, {}, access_key, hass, data, "127.0.0.1",
@@ -1057,7 +1058,7 @@ async def test_tools_list_excludes_system_tools_when_flags_false():
 
 
 @pytest.mark.asyncio
-async def test_tools_list_includes_system_tools_when_flags_true():
+async def test_tools_list_includes_system_tools_when_flags_true(hass: HomeAssistant):
     access_key, _ = _make_access_key(
         cap_config_read="allow",
         cap_template_render="allow",
@@ -1065,7 +1066,7 @@ async def test_tools_list_includes_system_tools_when_flags_true():
         cap_automation_write="allow",
     )
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, _o = await _dispatch_mcp(
         "tools/list", 1, {}, access_key, hass, data, "127.0.0.1",
@@ -1078,11 +1079,11 @@ async def test_tools_list_includes_system_tools_when_flags_true():
 
 
 @pytest.mark.asyncio
-async def test_tools_list_pass_through_non_exempt_flags_auto_granted():
+async def test_tools_list_pass_through_non_exempt_flags_auto_granted(hass: HomeAssistant):
     """Pass-through grants non-exempt flag tools automatically, but not exempt-flag tools."""
     access_key, _ = _make_access_key(pass_through=True)
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, _o = await _dispatch_mcp(
         "tools/list", 1, {}, access_key, hass, data, "127.0.0.1",
@@ -1099,7 +1100,7 @@ async def test_tools_list_pass_through_non_exempt_flags_auto_granted():
 
 
 @pytest.mark.asyncio
-async def test_tools_list_pass_through_with_exempt_flags():
+async def test_tools_list_pass_through_with_exempt_flags(hass: HomeAssistant):
     """Pass-through + explicit exempt flags yields all system tools."""
     access_key, _ = _make_access_key(
         pass_through=True,
@@ -1108,7 +1109,7 @@ async def test_tools_list_pass_through_with_exempt_flags():
         cap_script_write="allow",
     )
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, _o = await _dispatch_mcp(
         "tools/list", 1, {}, access_key, hass, data, "127.0.0.1",
@@ -1123,10 +1124,10 @@ async def test_tools_list_pass_through_with_exempt_flags():
 # --- tools/call: get_state ---
 
 @pytest.mark.asyncio
-async def test_tools_call_get_state_denied_entity_not_accessible():
+async def test_tools_call_get_state_denied_entity_not_accessible(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     with patch("custom_components.phoenix_mcp.tools.history.resolve_read") as mock_resolve:
         from custom_components.phoenix_mcp.policy_engine import Permission
@@ -1150,17 +1151,12 @@ async def test_tools_call_get_state_denied_entity_not_accessible():
 
 
 @pytest.mark.asyncio
-async def test_tools_call_get_state_success():
+async def test_tools_call_get_state_success(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
 
-    state_mock = MagicMock()
-    state_mock.entity_id = "light.kitchen"
-    state_mock.state = "on"
-    state_mock.attributes = {"brightness": 255}
-
-    hass = _make_hass(data)
-    hass.states.get.return_value = state_mock
+    hass = await prepare_mcp_hass(hass, data)
+    hass.states.async_set("light.kitchen", "on", {"brightness": 255})
 
     with patch("custom_components.phoenix_mcp.tools.history.resolve_read") as mock_resolve:
         from custom_components.phoenix_mcp.policy_engine import Permission
@@ -1187,7 +1183,7 @@ async def test_tools_call_get_state_success():
 
 
 @pytest.mark.asyncio
-async def test_tools_call_unhandled_exception_returns_clean_error_not_hang():
+async def test_tools_call_unhandled_exception_returns_clean_error_not_hang(hass: HomeAssistant):
     # _call_tool is a bare dispatcher with no exception handling of its own, and
     # post() has none either, so the dispatch layer must catch an unhandled
     # exception in a tool handler (e.g. a type-confusion bug triggered by a model
@@ -1197,7 +1193,7 @@ async def test_tools_call_unhandled_exception_returns_clean_error_not_hang():
     # so the agent can react.
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     with patch(
         "custom_components.phoenix_mcp.tool_dispatch._call_tool",
@@ -1225,10 +1221,10 @@ async def test_tools_call_unhandled_exception_returns_clean_error_not_hang():
 
 
 @pytest.mark.asyncio
-async def test_tools_call_get_state_not_found_entity_same_response_as_denied():
+async def test_tools_call_get_state_not_found_entity_same_response_as_denied(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     with patch("custom_components.phoenix_mcp.tools.history.resolve_read") as mock_resolve:
         from custom_components.phoenix_mcp.policy_engine import Permission
@@ -1409,11 +1405,11 @@ def test_project_state_modes():
 
 
 @pytest.mark.asyncio
-async def test_tools_call_get_state_lean_default_and_detailed():
+async def test_tools_call_get_state_lean_default_and_detailed(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
-    hass.states.get.return_value = MagicMock()
+    hass = await prepare_mcp_hass(hass, data)
+    hass.states.async_set("light.kitchen", "on", {"friendly_name": "K", "brightness": 5, "icon": "mdi:x"})
     full = {
         "entity_id": "light.kitchen",
         "state": "on",
@@ -1448,10 +1444,10 @@ async def test_tools_call_get_state_lean_default_and_detailed():
 # --- get_logbook / get_calendar_events ---
 
 @pytest.mark.asyncio
-async def test_get_logbook_forbidden_without_cap():
+async def test_get_logbook_forbidden_without_cap(hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_log_read="deny")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     res, _m, _r, outcome = await _dispatch_mcp(
         "tools/call", 3, {"name": "get_logbook", "arguments": {}},
         access_key, hass, data, "127.0.0.1", base_url="http://h",
@@ -1461,10 +1457,10 @@ async def test_get_logbook_forbidden_without_cap():
 
 
 @pytest.mark.asyncio
-async def test_get_logbook_scopes_to_accessible_entities():
+async def test_get_logbook_scopes_to_accessible_entities(hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_log_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     from custom_components.phoenix_mcp.policy_engine import Permission
 
     def _res(eid, tok, h):
@@ -1492,10 +1488,10 @@ async def test_get_logbook_scopes_to_accessible_entities():
 
 
 @pytest.mark.asyncio
-async def test_get_calendar_events_returns_events_for_accessible_calendar():
+async def test_get_calendar_events_returns_events_for_accessible_calendar(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     from datetime import date
     from homeassistant.components.calendar import CalendarEntity, CalendarEvent, DATA_COMPONENT
     entity = MagicMock(spec=CalendarEntity)
@@ -1516,10 +1512,10 @@ async def test_get_calendar_events_returns_events_for_accessible_calendar():
 
 
 @pytest.mark.asyncio
-async def test_get_calendar_events_rejects_non_calendar_entity():
+async def test_get_calendar_events_rejects_non_calendar_entity(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     from custom_components.phoenix_mcp.policy_engine import Permission
     with patch("custom_components.phoenix_mcp.tools.calendar.resolve_read", return_value=Permission.READ), patch("custom_components.phoenix_mcp.redaction.resolve", return_value=Permission.READ):
         res, _m, _r, outcome = await _dispatch_mcp(
@@ -1531,10 +1527,10 @@ async def test_get_calendar_events_rejects_non_calendar_entity():
 
 
 @pytest.mark.asyncio
-async def test_get_calendar_events_not_found_when_inaccessible():
+async def test_get_calendar_events_not_found_when_inaccessible(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     from custom_components.phoenix_mcp.policy_engine import Permission
     with patch("custom_components.phoenix_mcp.tools.calendar.resolve_read", return_value=Permission.NO_ACCESS):
         res, _m, _r, outcome = await _dispatch_mcp(
@@ -1548,10 +1544,10 @@ async def test_get_calendar_events_not_found_when_inaccessible():
 # --- list_blueprints ---
 
 @pytest.mark.asyncio
-async def test_list_blueprints_forbidden_without_cap():
+async def test_list_blueprints_forbidden_without_cap(hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_config_read="deny")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     res, _m, _r, outcome = await _dispatch_mcp(
         "tools/call", 3, {"name": "list_blueprints", "arguments": {}},
         access_key, hass, data, "127.0.0.1", base_url="http://h",
@@ -1561,10 +1557,10 @@ async def test_list_blueprints_forbidden_without_cap():
 
 
 @pytest.mark.asyncio
-async def test_list_blueprints_lists_with_inputs():
+async def test_list_blueprints_lists_with_inputs(hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     bp = MagicMock()
     bp.metadata = {"name": "Motion Light", "description": "d", "input": {"motion": {}}, "source_url": "u"}
     dom_bp = MagicMock()
@@ -1587,11 +1583,11 @@ async def test_list_blueprints_lists_with_inputs():
 
 
 @pytest.mark.asyncio
-async def test_list_blueprints_warns_when_a_domain_cannot_be_read():
+async def test_list_blueprints_warns_when_a_domain_cannot_be_read(hass: HomeAssistant):
     """A domain that fails to read must not vanish, or a short list looks complete."""
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     with patch("homeassistant.components.automation.async_get_blueprints",
                side_effect=RuntimeError("boom")), \
          patch("homeassistant.components.script.async_get_blueprints",
@@ -1608,10 +1604,10 @@ async def test_list_blueprints_warns_when_a_domain_cannot_be_read():
 
 
 @pytest.mark.asyncio
-async def test_list_blueprints_warns_about_blueprints_that_failed_to_load():
+async def test_list_blueprints_warns_about_blueprints_that_failed_to_load(hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     ok = MagicMock()
     ok.metadata = {"name": "Fine"}
     dom_bp = MagicMock()
@@ -1635,8 +1631,6 @@ def _bp_env(hass, tmp_path, body="blueprint:\n  name: X\ntrigger:\n  - platform:
     """A blueprint HA has enumerated, backed by a real file on disk."""
     import os
     hass.config.config_dir = str(tmp_path)
-    hass.config.path = lambda *parts: os.path.join(str(tmp_path), *parts)
-    hass.async_add_executor_job = AsyncMock(side_effect=lambda fn, *a: fn(*a))
     os.makedirs(os.path.join(str(tmp_path), "blueprints", "automation", "author"), exist_ok=True)
     with open(os.path.join(str(tmp_path), "blueprints", "automation", "author", "motion.yaml"),
               "w", encoding="utf-8") as f:
@@ -1658,10 +1652,10 @@ async def _get_blueprint(args, access_key, hass, data, dom_bp):
 
 
 @pytest.mark.asyncio
-async def test_get_blueprint_forbidden_without_cap(tmp_path):
+async def test_get_blueprint_forbidden_without_cap(tmp_path, hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_config_read="deny")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     dom_bp = _bp_env(hass, tmp_path)
     res, _m, _r, outcome = await _get_blueprint(
         {"domain": "automation", "path": "author/motion.yaml"}, access_key, hass, data, dom_bp)
@@ -1670,10 +1664,10 @@ async def test_get_blueprint_forbidden_without_cap(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_get_blueprint_returns_source_with_inputs(tmp_path):
+async def test_get_blueprint_returns_source_with_inputs(tmp_path, hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     dom_bp = _bp_env(hass, tmp_path)
     res, _m, _r, outcome = await _get_blueprint(
         {"domain": "automation", "path": "author/motion.yaml"}, access_key, hass, data, dom_bp)
@@ -1686,10 +1680,10 @@ async def test_get_blueprint_returns_source_with_inputs(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_get_blueprint_unknown_path_not_found(tmp_path):
+async def test_get_blueprint_unknown_path_not_found(tmp_path, hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     dom_bp = _bp_env(hass, tmp_path)
     res, _m, _r, outcome = await _get_blueprint(
         {"domain": "automation", "path": "author/nope.yaml"}, access_key, hass, data, dom_bp)
@@ -1699,11 +1693,11 @@ async def test_get_blueprint_unknown_path_not_found(tmp_path):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("path", ["../../secrets.yaml", "/etc/passwd", "author/../../../x.yaml"])
-async def test_get_blueprint_traversal_is_not_expressible(tmp_path, path):
+async def test_get_blueprint_traversal_is_not_expressible(tmp_path, path, hass: HomeAssistant):
     """The path must match a key HA enumerated, so traversal never reaches the disk."""
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     dom_bp = _bp_env(hass, tmp_path)
     _res, _m, _r, outcome = await _get_blueprint(
         {"domain": "automation", "path": path}, access_key, hass, data, dom_bp)
@@ -1711,10 +1705,10 @@ async def test_get_blueprint_traversal_is_not_expressible(tmp_path, path):
 
 
 @pytest.mark.asyncio
-async def test_get_blueprint_reports_a_blueprint_that_failed_to_load(tmp_path):
+async def test_get_blueprint_reports_a_blueprint_that_failed_to_load(tmp_path, hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     dom_bp = MagicMock()
     dom_bp.async_get_blueprints = AsyncMock(return_value={"a/bad.yaml": ValueError("bad yaml")})
     res, _m, _r, outcome = await _get_blueprint(
@@ -1724,10 +1718,10 @@ async def test_get_blueprint_reports_a_blueprint_that_failed_to_load(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_get_blueprint_rejects_a_bad_domain(tmp_path):
+async def test_get_blueprint_rejects_a_bad_domain(tmp_path, hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     dom_bp = _bp_env(hass, tmp_path)
     _res, _m, _r, outcome = await _get_blueprint(
         {"domain": "light", "path": "author/motion.yaml"}, access_key, hass, data, dom_bp)
@@ -1735,10 +1729,10 @@ async def test_get_blueprint_rejects_a_bad_domain(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_get_blueprint_missing_path_argument(tmp_path):
+async def test_get_blueprint_missing_path_argument(tmp_path, hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     dom_bp = _bp_env(hass, tmp_path)
     _res, _m, _r, outcome = await _get_blueprint(
         {"domain": "automation"}, access_key, hass, data, dom_bp)
@@ -1746,12 +1740,12 @@ async def test_get_blueprint_missing_path_argument(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_get_blueprint_oversized_file_refused(tmp_path):
+async def test_get_blueprint_oversized_file_refused(tmp_path, hass: HomeAssistant):
     from custom_components.phoenix_mcp.const import MAX_FILE_BYTES
 
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     dom_bp = _bp_env(hass, tmp_path, body="x" * (MAX_FILE_BYTES + 1))
     res, _m, _r, outcome = await _get_blueprint(
         {"domain": "automation", "path": "author/motion.yaml"}, access_key, hass, data, dom_bp)
@@ -1762,15 +1756,15 @@ async def test_get_blueprint_oversized_file_refused(tmp_path):
 # --- get_logs: an unloaded system_log is not an empty log ---
 
 @pytest.mark.asyncio
-async def test_get_logs_errors_when_system_log_not_loaded():
+async def test_get_logs_errors_when_system_log_not_loaded(hass: HomeAssistant):
     """An unloaded system_log is an error, not [].
 
     An empty list would claim "no warnings or errors", the opposite of the truth.
     """
     access_key, _ = _make_access_key(cap_log_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
-    hass.data = {DOMAIN: data}  # no "system_log" key
+    hass = await prepare_mcp_hass(hass, data)
+    assert "system_log" not in hass.config.components
     res, _m, _r, outcome = await _dispatch_mcp(
         "tools/call", 3, {"name": "get_logs", "arguments": {}},
         access_key, hass, data, "127.0.0.1", base_url="http://h",
@@ -1781,10 +1775,10 @@ async def test_get_logs_errors_when_system_log_not_loaded():
 
 
 @pytest.mark.asyncio
-async def test_get_logs_returns_entries_when_system_log_present():
+async def test_get_logs_returns_entries_when_system_log_present(hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_log_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     attach_log_store(hass, make_log_store([make_log_entry()]))
     res, _m, _r, outcome = await _dispatch_mcp(
         "tools/call", 3, {"name": "get_logs", "arguments": {}},
@@ -1797,7 +1791,7 @@ async def test_get_logs_returns_entries_when_system_log_present():
 # --- get_logs: INFO is refused, never silently answered as WARNING ---
 
 @pytest.mark.asyncio
-async def test_get_logs_refuses_info_rather_than_answering_as_warning():
+async def test_get_logs_refuses_info_rather_than_answering_as_warning(hass: HomeAssistant):
     """HA attaches system_log at WARNING, so INFO records never enter the store.
 
     Coercing INFO to WARNING would hide the missing level: the caller would get
@@ -1806,8 +1800,8 @@ async def test_get_logs_refuses_info_rather_than_answering_as_warning():
     """
     access_key, _ = _make_access_key(cap_log_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
-    hass.data = {DOMAIN: data, "system_log": MagicMock(records={})}
+    hass = await prepare_mcp_hass(hass, data)
+    assert await async_setup_component(hass, "system_log", {})
     res, _m, _r, outcome = await _dispatch_mcp(
         "tools/call", 3, {"name": "get_logs", "arguments": {"level": "INFO"}},
         access_key, hass, data, "127.0.0.1", base_url="http://h",
@@ -1818,15 +1812,15 @@ async def test_get_logs_refuses_info_rather_than_answering_as_warning():
 
 
 @pytest.mark.asyncio
-async def test_get_logs_denied_access_key_never_learns_about_its_own_level():
+async def test_get_logs_denied_access_key_never_learns_about_its_own_level(hass: HomeAssistant):
     """A denied access key gets the uniform refusal, never a message about its argument.
 
     The cap check runs first.
     """
     access_key, _ = _make_access_key(cap_log_read="deny")
     data = _make_data(access_key)
-    hass = _make_hass(data)
-    hass.data = {DOMAIN: data, "system_log": MagicMock(records={})}
+    hass = await prepare_mcp_hass(hass, data)
+    assert await async_setup_component(hass, "system_log", {})
     res, _m, _r, outcome = await _dispatch_mcp(
         "tools/call", 3, {"name": "get_logs", "arguments": {"level": "INFO"}},
         access_key, hass, data, "127.0.0.1", base_url="http://h",
@@ -1836,12 +1830,12 @@ async def test_get_logs_denied_access_key_never_learns_about_its_own_level():
 
 
 @pytest.mark.asyncio
-async def test_get_logs_wrong_shaped_level_is_refused_without_echo():
+async def test_get_logs_wrong_shaped_level_is_refused_without_echo(hass: HomeAssistant):
     """A wrong SHAPE is refused by field name; the message never quotes the value."""
     access_key, _ = _make_access_key(cap_log_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
-    hass.data = {DOMAIN: data, "system_log": MagicMock(records={})}
+    hass = await prepare_mcp_hass(hass, data)
+    assert await async_setup_component(hass, "system_log", {})
     res, _m, _r, outcome = await _dispatch_mcp(
         "tools/call", 3, {"name": "get_logs", "arguments": {"level": ["INFO"]}},
         access_key, hass, data, "127.0.0.1", base_url="http://h",
@@ -1863,10 +1857,10 @@ def test_get_logs_schema_offers_only_the_collected_levels():
 # --- get_logbook: an unexpected shape is not an empty logbook ---
 
 @pytest.mark.asyncio
-async def test_get_logbook_errors_on_non_list_result():
+async def test_get_logbook_errors_on_non_list_result(hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_log_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     with patch("custom_components.phoenix_mcp.tools.logs.async_ws_command",
                new=AsyncMock(return_value={"unexpected": "shape"})):
         res, _m, _r, outcome = await _dispatch_mcp(
@@ -1880,10 +1874,10 @@ async def test_get_logbook_errors_on_non_list_result():
 # --- tools/call: restart_ha dual-gate ---
 
 @pytest.mark.asyncio
-async def test_tools_call_restart_ha_denied_without_cap_restart():
+async def test_tools_call_restart_ha_denied_without_cap_restart(hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_restart="deny", pass_through=False)
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, outcome = await _dispatch_mcp(
         "tools/call",
@@ -1901,10 +1895,10 @@ async def test_tools_call_restart_ha_denied_without_cap_restart():
 
 
 @pytest.mark.asyncio
-async def test_tools_call_restart_ha_denied_for_pass_through_without_cap_restart():
+async def test_tools_call_restart_ha_denied_for_pass_through_without_cap_restart(hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_restart="deny", pass_through=True)
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, outcome = await _dispatch_mcp(
         "tools/call",
@@ -1924,7 +1918,7 @@ async def test_tools_call_restart_ha_denied_for_pass_through_without_cap_restart
 # --- authoring: HA drift must not be reported as the caller's mistake ---
 
 @pytest.mark.asyncio
-async def test_authoring_validator_drift_is_not_reported_as_invalid_config():
+async def test_authoring_validator_drift_is_not_reported_as_invalid_config(hass: HomeAssistant):
     """An unexpected HA validator exception is an internal error, not bad input.
 
     HA calls its automation validator with raise_on_errors=True, so vol.Invalid and
@@ -1938,7 +1932,7 @@ async def test_authoring_validator_drift_is_not_reported_as_invalid_config():
 
     access_key, _ = _make_access_key(cap_automation_write="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     async def _boom(*_a, **_k):
         raise AttributeError("HA moved something")
@@ -1957,14 +1951,14 @@ async def test_authoring_validator_drift_is_not_reported_as_invalid_config():
 
 
 @pytest.mark.asyncio
-async def test_a_full_approval_queue_is_said_plainly_not_an_internal_error():
+async def test_a_full_approval_queue_is_said_plainly_not_an_internal_error(hass: HomeAssistant):
     """The 101st pending approval for a key reached the agent as an internal error."""
     from custom_components.phoenix_mcp import tool_dispatch
     from custom_components.phoenix_mcp.approvals import PendingApprovalCapacityError
 
     access_key, _ = _make_access_key(cap_automation_write="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     async def _full(*_a, **_k):
         raise PendingApprovalCapacityError("full")
@@ -1981,7 +1975,7 @@ async def test_a_full_approval_queue_is_said_plainly_not_an_internal_error():
 
 
 @pytest.mark.asyncio
-async def test_authoring_invalid_config_still_gets_the_domain_guidance():
+async def test_authoring_invalid_config_still_gets_the_domain_guidance(hass: HomeAssistant):
     """The other half: a real vol.Invalid keeps the actionable message."""
     import voluptuous as vol
 
@@ -1989,7 +1983,7 @@ async def test_authoring_invalid_config_still_gets_the_domain_guidance():
 
     access_key, _ = _make_access_key(cap_automation_write="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     async def _invalid(*_a, **_k):
         raise vol.Invalid("required key not provided @ data['triggers']")
@@ -2009,7 +2003,7 @@ async def test_authoring_invalid_config_still_gets_the_domain_guidance():
 
 
 @pytest.mark.asyncio
-async def test_authoring_write_failure_is_not_audited_as_denied():
+async def test_authoring_write_failure_is_not_audited_as_denied(hass: HomeAssistant):
     """A failed write is an internal error, never outcome "denied".
 
     "denied" means Phoenix MCP's permission rules blocked the call, and the audit
@@ -2020,7 +2014,7 @@ async def test_authoring_write_failure_is_not_audited_as_denied():
 
     access_key, _ = _make_access_key(cap_automation_write="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     async def _ok(*_a, **_k):
         return {"alias": "x"}
@@ -2043,11 +2037,11 @@ async def test_authoring_write_failure_is_not_audited_as_denied():
 # --- tools/call: automation stubs ---
 
 @pytest.mark.asyncio
-async def test_tools_call_create_automation_invalid_config_rejected():
+async def test_tools_call_create_automation_invalid_config_rejected(hass: HomeAssistant):
     """Empty config dict fails HA validation and returns invalid_request."""
     access_key, _ = _make_access_key(cap_automation_write="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, outcome = await _dispatch_mcp(
         "tools/call",
@@ -2065,12 +2059,12 @@ async def test_tools_call_create_automation_invalid_config_rejected():
 
 
 @pytest.mark.asyncio
-async def test_tools_call_create_automation_confirm_mode_invalid_config_rejected_before_pending():
+async def test_tools_call_create_automation_confirm_mode_invalid_config_rejected_before_pending(hass: HomeAssistant):
     """An invalid config must fail fast even under confirm mode, not sail through
     as a false pending_approval that can only fail once an admin approves it."""
     access_key, _ = _make_access_key(cap_automation_write="confirm")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, outcome = await _dispatch_mcp(
         "tools/call",
@@ -2088,10 +2082,10 @@ async def test_tools_call_create_automation_confirm_mode_invalid_config_rejected
 
 
 @pytest.mark.asyncio
-async def test_tools_call_edit_automation_confirm_mode_invalid_config_rejected_before_pending():
+async def test_tools_call_edit_automation_confirm_mode_invalid_config_rejected_before_pending(hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_automation_write="confirm")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, outcome = await _dispatch_mcp(
         "tools/call",
@@ -2109,13 +2103,13 @@ async def test_tools_call_edit_automation_confirm_mode_invalid_config_rejected_b
 
 
 @pytest.mark.asyncio
-async def test_tools_call_create_automation_denied_before_validation_no_leak():
+async def test_tools_call_create_automation_denied_before_validation_no_leak(hass: HomeAssistant):
     """A cap=deny access key gets the uniform Forbidden message, never a validation
     detail about its own (invalid) config - deny must be checked before the
     precheck runs, not after."""
     access_key, _ = _make_access_key(cap_automation_write="deny")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, outcome = await _dispatch_mcp(
         "tools/call",
@@ -2135,10 +2129,10 @@ async def test_tools_call_create_automation_denied_before_validation_no_leak():
 
 
 @pytest.mark.asyncio
-async def test_tools_call_automation_denied_without_flag():
+async def test_tools_call_automation_denied_without_flag(hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_automation_write="deny")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, outcome = await _dispatch_mcp(
         "tools/call",
@@ -2158,12 +2152,12 @@ async def test_tools_call_automation_denied_without_flag():
 # --- tools/call: script stubs ---
 
 @pytest.mark.asyncio
-async def test_tools_call_create_script_confirm_mode_invalid_config_rejected_before_pending():
+async def test_tools_call_create_script_confirm_mode_invalid_config_rejected_before_pending(hass: HomeAssistant):
     """Same precheck as create_automation: an invalid script config must not
     become a pending approval that only fails after an admin approves it."""
     access_key, _ = _make_access_key(cap_script_write="confirm")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, outcome = await _dispatch_mcp(
         "tools/call",
@@ -2181,10 +2175,10 @@ async def test_tools_call_create_script_confirm_mode_invalid_config_rejected_bef
 
 
 @pytest.mark.asyncio
-async def test_tools_call_edit_script_confirm_mode_invalid_config_rejected_before_pending():
+async def test_tools_call_edit_script_confirm_mode_invalid_config_rejected_before_pending(hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_script_write="confirm")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, outcome = await _dispatch_mcp(
         "tools/call",
@@ -2202,11 +2196,11 @@ async def test_tools_call_edit_script_confirm_mode_invalid_config_rejected_befor
 
 
 @pytest.mark.asyncio
-async def test_tools_call_create_script_bad_id_confirm_mode_rejected_before_pending():
+async def test_tools_call_create_script_bad_id_confirm_mode_rejected_before_pending(hass: HomeAssistant):
     """The script_id format check is also structural, so it must fail fast too."""
     access_key, _ = _make_access_key(cap_script_write="confirm")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, outcome = await _dispatch_mcp(
         "tools/call",
@@ -2224,7 +2218,7 @@ async def test_tools_call_create_script_bad_id_confirm_mode_rejected_before_pend
 
 
 @pytest.mark.asyncio
-async def test_tools_call_garbled_tool_name_is_capped_before_dispatch_and_logging():
+async def test_tools_call_garbled_tool_name_is_capped_before_dispatch_and_logging(hass: HomeAssistant):
     """A malformed client (e.g. a local model emitting garbled tool-call syntax -
     stray tag debris or special tokens leaking into what should be a bare tool
     name) must not be able to write an unbounded string into the audit log's
@@ -2234,7 +2228,7 @@ async def test_tools_call_garbled_tool_name_is_capped_before_dispatch_and_loggin
 
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     garbled = "search_entities" + "<_key>domain</arg_key><arg_value>x</arg_value>" * 20
     assert len(garbled) > MAX_TOOL_NAME_LENGTH
@@ -2262,10 +2256,10 @@ async def test_tools_call_garbled_tool_name_is_capped_before_dispatch_and_loggin
 # --- resources ---
 
 @pytest.mark.asyncio
-async def test_resources_list_returns_server_info():
+async def test_resources_list_returns_server_info(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, outcome = await _dispatch_mcp(
         "resources/list", 9, {}, access_key, hass, data, "127.0.0.1",
@@ -2278,10 +2272,10 @@ async def test_resources_list_returns_server_info():
 
 
 @pytest.mark.asyncio
-async def test_resource_templates_list_returns_an_audited_empty_catalog():
+async def test_resource_templates_list_returns_an_audited_empty_catalog(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, method, resource, outcome = await _dispatch_mcp(
         "resources/templates/list", 10, {}, access_key, hass, data, "127.0.0.1",
@@ -2302,11 +2296,10 @@ async def test_resource_templates_list_returns_an_audited_empty_catalog():
 
 
 @pytest.mark.asyncio
-async def test_resources_read_server_info():
+async def test_resources_read_server_info(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
-    hass.states.async_all.return_value = []
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, outcome = await _dispatch_mcp(
         "resources/read", 10, {"uri": "phx://server-info"}, access_key, hass, data, "127.0.0.1",
@@ -2322,10 +2315,10 @@ async def test_resources_read_server_info():
 
 
 @pytest.mark.asyncio
-async def test_resources_read_unknown_uri_returns_error():
+async def test_resources_read_unknown_uri_returns_error(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, outcome = await _dispatch_mcp(
         "resources/read", 11, {"uri": "phx://nonexistent"}, access_key, hass, data, "127.0.0.1",
@@ -2339,10 +2332,10 @@ async def test_resources_read_unknown_uri_returns_error():
 # --- unknown method ---
 
 @pytest.mark.asyncio
-async def test_unknown_method_with_id_returns_jsonrpc_error():
+async def test_unknown_method_with_id_returns_jsonrpc_error(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, outcome = await _dispatch_mcp(
         "nonexistent/method", 99, {}, access_key, hass, data, "127.0.0.1",
@@ -2356,10 +2349,10 @@ async def test_unknown_method_with_id_returns_jsonrpc_error():
 
 
 @pytest.mark.asyncio
-async def test_notification_no_id_returns_no_response():
+async def test_notification_no_id_returns_no_response(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     result, _m, _r, _o = await _dispatch_mcp(
         "notifications/initialized", None, {}, access_key, hass, data, "127.0.0.1",
@@ -2376,20 +2369,15 @@ def _make_access_key_with_permissions(entities: dict[str, PermissionNode]) -> tu
     return _make_access_key(permissions=tree)
 
 
-def _make_hass_with_states(data: PhoenixData, entity_ids: list[str]) -> MagicMock:
-    hass = _make_hass(data)
-    states = []
-    for eid in entity_ids:
-        s = MagicMock()
-        s.entity_id = eid
-        states.append(s)
-    hass.states.async_all.return_value = states
-    hass.states.get = MagicMock(side_effect=lambda eid: next((s for s in states if s.entity_id == eid), None))
+async def _with_states(hass: HomeAssistant, data: PhoenixData, entity_ids: list[str]) -> HomeAssistant:
+    """Real Core holding a state for each entity."""
+    await prepare_mcp_hass(hass, data)
+    for entity_id in entity_ids:
+        hass.states.async_set(entity_id, "on")
     return hass
 
-
 @pytest.mark.asyncio
-async def test_context_plain_entity_with_hint_appears():
+async def test_context_plain_entity_with_hint_appears(hass: HomeAssistant):
     access_key, raw = _make_access_key_with_permissions({
         "light.kitchen": PermissionNode(state="GREEN", hint="The main kitchen light")
     })
@@ -2405,7 +2393,7 @@ async def test_context_plain_entity_with_hint_appears():
             return Permission.NO_ACCESS
 
         mock_resolve.side_effect = resolve_side_effect
-        hass = _make_hass_with_states(data, ["light.kitchen"])
+        hass = await _with_states(hass, data, ["light.kitchen"])
         text = _build_context_plain(access_key, hass)
 
     assert "light.kitchen" in text
@@ -2414,7 +2402,7 @@ async def test_context_plain_entity_with_hint_appears():
 
 
 @pytest.mark.asyncio
-async def test_context_plain_entity_without_hint_renders_normally():
+async def test_context_plain_entity_without_hint_renders_normally(hass: HomeAssistant):
     access_key, raw = _make_access_key_with_permissions({
         "light.kitchen": PermissionNode(state="GREEN", hint=None)
     })
@@ -2430,7 +2418,7 @@ async def test_context_plain_entity_without_hint_renders_normally():
             return Permission.NO_ACCESS
 
         mock_resolve.side_effect = resolve_side_effect
-        hass = _make_hass_with_states(data, ["light.kitchen"])
+        hass = await _with_states(hass, data, ["light.kitchen"])
         text = _build_context_plain(access_key, hass)
 
     assert "light.kitchen" in text
@@ -2438,7 +2426,7 @@ async def test_context_plain_entity_without_hint_renders_normally():
 
 
 @pytest.mark.asyncio
-async def test_context_plain_read_permission_shows_read_only():
+async def test_context_plain_read_permission_shows_read_only(hass: HomeAssistant):
     access_key, _ = _make_access_key_with_permissions({
         "sensor.temp": PermissionNode(state="YELLOW")
     })
@@ -2448,7 +2436,7 @@ async def test_context_plain_read_permission_shows_read_only():
          patch("custom_components.phoenix_mcp.tool_dispatch.entity_hint_for_agent", return_value=None):
         from custom_components.phoenix_mcp.policy_engine import Permission
         mock_resolve.return_value = Permission.READ
-        hass = _make_hass_with_states(data, ["sensor.temp"])
+        hass = await _with_states(hass, data, ["sensor.temp"])
         text = _build_context_plain(access_key, hass)
 
     assert "sensor.temp (READ)" in text
@@ -2456,7 +2444,7 @@ async def test_context_plain_read_permission_shows_read_only():
 
 
 @pytest.mark.asyncio
-async def test_context_json_entity_with_hint():
+async def test_context_json_entity_with_hint(hass: HomeAssistant):
     access_key, _ = _make_access_key_with_permissions({
         "switch.relay_1": PermissionNode(state="GREEN", hint="Holiday lights power switch")
     })
@@ -2476,7 +2464,7 @@ async def test_context_json_entity_with_hint():
                 mock_dev_reg = MagicMock()
                 mock_dr_mod.async_get.return_value = mock_dev_reg
 
-                hass = _make_hass_with_states(data, ["switch.relay_1"])
+                hass = await _with_states(hass, data, ["switch.relay_1"])
                 payload = _build_context_json(access_key, hass)
 
     entity_entry = next(e for e in payload["entities"] if e["entity_id"] == "switch.relay_1")
@@ -2485,7 +2473,7 @@ async def test_context_json_entity_with_hint():
 
 
 @pytest.mark.asyncio
-async def test_context_json_entity_without_hint_has_no_hint_key():
+async def test_context_json_entity_without_hint_has_no_hint_key(hass: HomeAssistant):
     access_key, _ = _make_access_key_with_permissions({
         "light.hall": PermissionNode(state="GREEN", hint=None)
     })
@@ -2505,7 +2493,7 @@ async def test_context_json_entity_without_hint_has_no_hint_key():
                 mock_dev_reg = MagicMock()
                 mock_dr_mod.async_get.return_value = mock_dev_reg
 
-                hass = _make_hass_with_states(data, ["light.hall"])
+                hass = await _with_states(hass, data, ["light.hall"])
                 payload = _build_context_json(access_key, hass)
 
     entity_entry = next(e for e in payload["entities"] if e["entity_id"] == "light.hall")
@@ -2513,7 +2501,7 @@ async def test_context_json_entity_without_hint_has_no_hint_key():
 
 
 @pytest.mark.asyncio
-async def test_context_json_includes_capability_flags():
+async def test_context_json_includes_capability_flags(hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_config_read="allow", cap_restart="allow")
     data = _make_data(access_key)
 
@@ -2526,7 +2514,7 @@ async def test_context_json_includes_capability_flags():
                 mock_er_mod.async_get.return_value = MagicMock()
                 mock_dr_mod.async_get.return_value = MagicMock()
 
-                hass = _make_hass_with_states(data, [])
+                hass = await _with_states(hass, data, [])
                 payload = _build_context_json(access_key, hass)
 
     assert payload["capability_flags"]["cap_config_read"] == "allow"
@@ -2535,10 +2523,10 @@ async def test_context_json_includes_capability_flags():
 
 
 @pytest.mark.asyncio
-async def test_context_endpoint_returns_plain_text_by_default():
+async def test_context_endpoint_returns_plain_text_by_default(hass: HomeAssistant):
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     view = _make_context_view(data, hass)
     request = _make_request(headers={"Authorization": f"Bearer {raw}"})
@@ -2550,10 +2538,10 @@ async def test_context_endpoint_returns_plain_text_by_default():
 
 
 @pytest.mark.asyncio
-async def test_context_endpoint_returns_json_with_format_param():
+async def test_context_endpoint_returns_json_with_format_param(hass: HomeAssistant):
     access_key, raw = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     view = _make_context_view(data, hass)
     request = _make_request(
@@ -2575,10 +2563,10 @@ async def test_context_endpoint_returns_json_with_format_param():
 
 
 @pytest.mark.asyncio
-async def test_context_endpoint_401_without_auth():
+async def test_context_endpoint_401_without_auth(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     view = _make_context_view(data, hass)
     request = _make_request(headers={})
@@ -2642,12 +2630,12 @@ async def test_call_service_cover_toggle_denied_without_physical_control(hass):
 
 
 @pytest.mark.asyncio
-async def test_turn_on_allow_includes_physical_entities():
+async def test_turn_on_allow_includes_physical_entities(hass: HomeAssistant):
     from custom_components.phoenix_mcp.tools.native import _tool_hass_turn_on
 
     access_key = _make_physical_access_key("allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     calls: list = []
 
     with patch("custom_components.phoenix_mcp.tools.native.resolve_intent_entities",
@@ -2666,12 +2654,12 @@ async def test_turn_on_allow_includes_physical_entities():
 
 
 @pytest.mark.asyncio
-async def test_turn_on_deny_strips_physical_entities():
+async def test_turn_on_deny_strips_physical_entities(hass: HomeAssistant):
     from custom_components.phoenix_mcp.tools.native import _tool_hass_turn_on
 
     access_key = _make_physical_access_key("deny")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     captured = {}
 
     async def _fake_intent_action(tool, domain, service, sd, entities, h, access_key=None, args=None):
@@ -2689,12 +2677,12 @@ async def test_turn_on_deny_strips_physical_entities():
 
 
 @pytest.mark.asyncio
-async def test_turn_on_confirm_with_physical_creates_pending():
+async def test_turn_on_confirm_with_physical_creates_pending(hass: HomeAssistant):
     from custom_components.phoenix_mcp.tools.native import _tool_hass_turn_on
 
     access_key = _make_physical_access_key("confirm")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     pending = ({"content": [], "_pending": True}, "pending_approval", "approval:HassTurnOn:x")
     intent = AsyncMock()
 
@@ -2711,12 +2699,12 @@ async def test_turn_on_confirm_with_physical_creates_pending():
 
 
 @pytest.mark.asyncio
-async def test_turn_on_confirm_without_physical_fires_immediately():
+async def test_turn_on_confirm_without_physical_fires_immediately(hass: HomeAssistant):
     from custom_components.phoenix_mcp.tools.native import _tool_hass_turn_on
 
     access_key = _make_physical_access_key("confirm")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     captured = {}
 
     async def _fake_intent_action(tool, domain, service, sd, entities, h, access_key=None, args=None):
@@ -2734,13 +2722,13 @@ async def test_turn_on_confirm_without_physical_fires_immediately():
 
 
 @pytest.mark.asyncio
-async def test_execute_turn_on_includes_physical_under_confirm():
+async def test_execute_turn_on_includes_physical_under_confirm(hass: HomeAssistant):
     """Approved executors must actuate physical locks through lock.lock."""
     from custom_components.phoenix_mcp.tools.native import _execute_hass_turn_on
 
     access_key = _make_physical_access_key("confirm")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     calls: list = []
 
     with patch("custom_components.phoenix_mcp.tools.native.resolve_intent_entities",
@@ -2793,13 +2781,13 @@ def test_turn_service_groups_routes_valve():
 
 
 @pytest.mark.asyncio
-async def test_set_position_routes_cover_and_valve_by_domain():
+async def test_set_position_routes_cover_and_valve_by_domain(hass: HomeAssistant):
     """HassSetPosition dispatches cover vs valve position services per entity domain."""
     from custom_components.phoenix_mcp.tools.native import _execute_hass_set_position
 
     access_key = _make_physical_access_key("allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     calls: list = []
 
     async def _fake_intent_action(tool, domain, service, sd, entities, h, access_key=None, args=None):
@@ -2829,14 +2817,14 @@ async def test_set_position_routes_cover_and_valve_by_domain():
 
 
 @pytest.mark.asyncio
-async def test_set_position_mixed_domains_merged():
+async def test_set_position_mixed_domains_merged(hass: HomeAssistant):
     """An area-wide set-position spanning covers and valves issues one call per
     domain service and merges the action_done responses."""
     from custom_components.phoenix_mcp.tools.native import _execute_hass_set_position
 
     access_key = _make_physical_access_key("allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     calls: list = []
 
     async def _fake_intent_action(tool, domain, service, sd, entities, h, access_key=None, args=None):
@@ -3073,7 +3061,7 @@ async def test_inline_confirm_falls_back_to_pending_on_timeout(hass):
 
 
 @pytest.mark.asyncio
-async def test_gate_routes_to_inline_wait_only_when_opted_in():
+async def test_gate_routes_to_inline_wait_only_when_opted_in(hass: HomeAssistant):
     """_gate calls the inline wait for a pending result iff the access key opted in;
     otherwise it returns the immediate pending reply.
     """
@@ -3084,7 +3072,6 @@ async def test_gate_routes_to_inline_wait_only_when_opted_in():
     pending = SimpleNamespace(is_deny=False, is_pending=True, approval=approval)
     access_key = _make_physical_access_key("confirm")
     data = _inline_wait_data([])
-    hass = MagicMock()
 
     sentinel = ({"content": []}, "pending_approval", "approval:create_scene:appr-1")
     with patch("custom_components.phoenix_mcp.tool_common.async_evaluate_capability", new=AsyncMock(return_value=pending)), \
@@ -3103,7 +3090,7 @@ async def test_gate_routes_to_inline_wait_only_when_opted_in():
 
 
 @pytest.mark.asyncio
-async def test_a_mesa_confirm_honours_the_inline_wait_like_a_capability_confirm():
+async def test_a_mesa_confirm_honours_the_inline_wait_like_a_capability_confirm(hass: HomeAssistant):
     """The two kinds of confirm gate must hold the request the same way.
 
     A MESA confirm honours `confirm_inline_wait_seconds` exactly like a capability
@@ -3115,7 +3102,6 @@ async def test_a_mesa_confirm_honours_the_inline_wait_like_a_capability_confirm(
     approval = SimpleNamespace(id="appr-9", tool_name="call_service", expires_at=None)
     access_key = _make_physical_access_key("confirm")
     data = _inline_wait_data([])
-    hass = MagicMock()
 
     sentinel = ({"content": []}, "pending_approval", "approval:call_service:appr-9")
     with patch("custom_components.phoenix_mcp.tool_common._await_inline_confirm",
@@ -3208,10 +3194,10 @@ async def _dt_call(access_key, hass, data, msg_id=1):
 
 
 @pytest.mark.asyncio
-async def test_legacy_native_name_remains_callable_but_is_not_advertised():
+async def test_legacy_native_name_remains_callable_but_is_not_advertised(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     listed, _m, _r, _o = await _dispatch_mcp(
         "tools/list", 1, {}, access_key, hass, data, "127.0.0.1",
@@ -3238,10 +3224,10 @@ def _has_advisory(content) -> bool:
 
 
 @pytest.mark.asyncio
-async def test_stale_advisory_fires_once_per_epoch_and_resets_on_list():
+async def test_stale_advisory_fires_once_per_epoch_and_resets_on_list(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     # Fresh fetch of the tool list echoes the settings version.
     await _dispatch_mcp("tools/list", 1, {}, access_key, hass, data, "127.0.0.1",
@@ -3268,11 +3254,11 @@ async def test_stale_advisory_fires_once_per_epoch_and_resets_on_list():
 
 
 @pytest.mark.asyncio
-async def test_a_change_that_keeps_the_tool_list_is_not_advised_as_a_reconnect():
+async def test_a_change_that_keeps_the_tool_list_is_not_advised_as_a_reconnect(hass: HomeAssistant):
     """Allow to Confirm keeps the announced tools, as the panel says."""
     access_key, _ = _make_access_key(cap_restart="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     await _dispatch_mcp("tools/list", 1, {}, access_key, hass, data, "127.0.0.1",
                         base_url="http://homeassistant.local")
 
@@ -3296,7 +3282,7 @@ def _has_catalog_advisory(content) -> bool:
 
 
 @pytest.mark.asyncio
-async def test_a_deploy_advises_that_tool_schemas_may_have_changed():
+async def test_a_deploy_advises_that_tool_schemas_may_have_changed(hass: HomeAssistant):
     """The second staleness axis: the BUILD changed, not the access key.
 
     A client that cached a tool's schema before an argument was added cannot
@@ -3308,7 +3294,7 @@ async def test_a_deploy_advises_that_tool_schemas_may_have_changed():
 
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     await _dispatch_mcp("tools/list", 1, {}, access_key, hass, data, "127.0.0.1",
                         base_url="http://homeassistant.local")
@@ -3327,7 +3313,7 @@ async def test_a_deploy_advises_that_tool_schemas_may_have_changed():
 
 
 @pytest.mark.asyncio
-async def test_a_access_key_that_never_recorded_a_fingerprint_is_never_catalog_stale():
+async def test_a_access_key_that_never_recorded_a_fingerprint_is_never_catalog_stale(hass: HomeAssistant):
     """Empty means no baseline, not staleness.
 
     access_key_store cannot import tool_catalog to learn the current fingerprint (the
@@ -3337,7 +3323,7 @@ async def test_a_access_key_that_never_recorded_a_fingerprint_is_never_catalog_s
     """
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     assert access_key.tools_catalog_fingerprint == ""
     assert not _has_catalog_advisory(await _dt_call(access_key, hass, data, 1))
@@ -3392,14 +3378,14 @@ def test_the_fingerprint_tracks_arguments_and_ignores_descriptions():
 
 
 @pytest.mark.asyncio
-async def test_stale_advisory_suppressed_for_agentcli():
+async def test_stale_advisory_suppressed_for_agentcli(hass: HomeAssistant):
     """agentCLI rebuilds the tool list every turn, so it never gets the advisory,
     and its call does not consume the staleness epoch for a real client."""
     from custom_components.phoenix_mcp.provider_constants import AGENT_CHAT_CLIENT_IP
 
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     access_key.settings_version += 1  # stale relative to tools_list_version (0)
 
@@ -3416,14 +3402,14 @@ async def test_stale_advisory_suppressed_for_agentcli():
 
 
 @pytest.mark.asyncio
-async def test_stale_advisory_suppressed_for_assist():
+async def test_stale_advisory_suppressed_for_assist(hass: HomeAssistant):
     """The Assist bridge rebuilds its tool set every turn, so like agentCLI it
     never gets the advisory and does not consume the staleness epoch."""
     from custom_components.phoenix_mcp.const import ASSIST_CLIENT_IP
 
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     access_key.settings_version += 1
 
     res, _m, _r, _o = await _dispatch_mcp(
@@ -3436,10 +3422,10 @@ async def test_stale_advisory_suppressed_for_assist():
 
 
 @pytest.mark.asyncio
-async def test_stale_advisory_tagged_in_audit():
+async def test_stale_advisory_tagged_in_audit(hass: HomeAssistant):
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     access_key.settings_version += 1  # never listed since the change
 
     await _dt_call(access_key, hass, data)
@@ -3452,7 +3438,7 @@ async def test_stale_advisory_tagged_in_audit():
 
 
 @pytest.mark.asyncio
-async def test_legacy_access_key_never_stale_on_upgrade():
+async def test_legacy_access_key_never_stale_on_upgrade(hass: HomeAssistant):
     # Records written before the counters existed load with
     # tools_list_version == settings_version, so no spurious advisory.
     access_key, _ = _make_access_key()
@@ -3461,7 +3447,7 @@ async def test_legacy_access_key_never_stale_on_upgrade():
     del raw["tools_list_version"]
     loaded = AccessKeyRecord.from_dict(raw)
     data = _make_data(loaded)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     assert not _has_advisory(await _dt_call(loaded, hass, data))
 
 
@@ -3897,7 +3883,7 @@ async def test_get_ha_assist_api_builds_a_context_the_live_ha_accepts():
 
 
 @pytest.mark.asyncio
-async def test_prompts_list_returns_the_assist_prompt_for_a_pass_through_access_key():
+async def test_prompts_list_returns_the_assist_prompt_for_a_pass_through_access_key(hass: HomeAssistant):
     """prompts/list returns the Assist prompt for a pass-through access key, not []."""
     from types import SimpleNamespace
 
@@ -3906,7 +3892,7 @@ async def test_prompts_list_returns_the_assist_prompt_for_a_pass_through_access_
     access_key, _ = _make_access_key()
     access_key.pass_through = True
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
 
     async def _fake_get_api(hass_, api_id, llm_context):
         return SimpleNamespace(api=SimpleNamespace(name="Assist"))
@@ -4335,7 +4321,7 @@ async def test_an_approved_inline_result_counts_as_dispatched(hass, status, star
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("method", ["approval/executed", "approval/approved", "foo/bar"])
-async def test_a_client_method_never_names_its_audit_row(method):
+async def test_a_client_method_never_names_its_audit_row(method, hass: HomeAssistant):
     """The audit log picks the approval trail ring and its fold rule by method name."""
     from custom_components.phoenix_mcp.access_key_store import GlobalSettings
     from custom_components.phoenix_mcp.audit import AuditLog
@@ -4344,7 +4330,7 @@ async def test_a_client_method_never_names_its_audit_row(method):
     data = _make_data(access_key)
     data.audit = AuditLog(maxlen=100)
     data.store.get_settings.return_value = GlobalSettings()
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     for index in range(150):
         _result, logged, _r, outcome = await _dispatch_mcp(
             method, index, {}, access_key, hass, data, "127.0.0.1", base_url="http://homeassistant.local")

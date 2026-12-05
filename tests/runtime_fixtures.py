@@ -22,6 +22,7 @@ from unittest.mock import DEFAULT, AsyncMock, MagicMock, patch
 from aiohttp import web
 from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er, translation
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
@@ -202,6 +203,18 @@ class SessionMcpView(PhoenixMcpView):
             request.headers.get = lambda key, default="": (
                 LEGACY_TEST_SESSION if key == "Mcp-Session-Id" else read(key, default))
         return await super().post(request)
+
+
+async def prepare_mcp_hass(
+    hass: HomeAssistant, data: PhoenixData, components: tuple[str, ...] = ("automation", "calendar", "script"),
+) -> HomeAssistant:
+    """Real Core for the MCP tools: Phoenix's data in place and the components they need set up."""
+    from homeassistant.setup import async_setup_component
+
+    hass.data[DOMAIN] = data
+    for domain in components:
+        assert await async_setup_component(hass, domain, {})
+    return hass
 
 
 def make_mcp_hass(data: PhoenixData) -> MagicMock:

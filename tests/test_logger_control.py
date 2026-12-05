@@ -22,13 +22,13 @@ from custom_components.phoenix_mcp.logger_control import (
 )
 from custom_components.phoenix_mcp.debug_capture import DEBUG_CAPTURE_RUNTIME_KEY, DebugCapture
 from custom_components.phoenix_mcp.tool_dispatch import _dispatch_mcp
-from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_hass as _make_hass, make_mcp_access_key as _make_access_key
+from tests.runtime_fixtures import make_mcp_data as _make_data, prepare_mcp_hass, make_mcp_access_key as _make_access_key
 
 
-async def _call(args, *, tool="set_integration_log_level", access_key=None, data=None, hass=None):
+async def _call(hass: HomeAssistant, args, *, tool="set_integration_log_level", access_key=None, data=None):
     access_key = access_key or _make_access_key(cap_log_read="allow", cap_log_control="allow")[0]
     data = data or _make_data(access_key)
-    hass = hass or _make_hass(data)
+    await prepare_mcp_hass(hass, data, components=())
     response, _method, _resource, outcome = await _dispatch_mcp(
         "tools/call", 7, {"name": tool, "arguments": args}, access_key, hass, data,
         "127.0.0.1", base_url="http://homeassistant.local",
@@ -60,9 +60,9 @@ async def _timed(hass: HomeAssistant, desired: IntegrationOverride) -> LoggerOve
     return manager
 
 @pytest.mark.asyncio
-async def test_capabilities_are_checked_before_arguments():
+async def test_capabilities_are_checked_before_arguments(hass: HomeAssistant):
     access_key = _make_access_key(cap_log_read="deny", cap_log_control="allow")[0]
-    body, result, outcome = await _call({"integration": "SECRET.MARKER"}, access_key=access_key)
+    body, result, outcome = await _call(hass, {"integration": "SECRET.MARKER"}, access_key=access_key)
     assert outcome == "denied"
     assert result["isError"] is True
     assert body.startswith("Forbidden:")
@@ -77,19 +77,19 @@ async def test_capabilities_are_checked_before_arguments():
     {"integration": "mqtt", "level": "INFO", "persistence": "none", "duration_minutes": True},
     {"integration": "mqtt", "level": "INFO", "persistence": "none", "duration_minutes": 121},
 ])
-async def test_invalid_shapes_fail_before_logger_access(args):
+async def test_invalid_shapes_fail_before_logger_access(args, hass: HomeAssistant):
     access_key = _make_access_key(cap_log_read="allow", cap_log_control="allow")[0]
     data = _make_data(access_key)
     data.logger_control = MagicMock()
     with patch("custom_components.phoenix_mcp.tools.logs._visible_logger_domains") as visible:
-        _body, result, outcome = await _call(args, access_key=access_key, data=data)
+        _body, result, outcome = await _call(hass, args, access_key=access_key, data=data)
     assert outcome == "invalid_request"
     assert result["isError"] is True
     visible.assert_not_called()
 
 
 @pytest.mark.asyncio
-async def test_noop_skips_approval_when_setting_matches():
+async def test_noop_skips_approval_when_setting_matches(hass: HomeAssistant):
     access_key = _make_access_key(cap_log_read="allow", cap_log_control="confirm")[0]
     data = _make_data(access_key)
     manager = MagicMock()
@@ -100,7 +100,7 @@ async def test_noop_skips_approval_when_setting_matches():
     with patch("custom_components.phoenix_mcp.tools.logs._visible_logger_domains", return_value={"mqtt"}), patch(
         "custom_components.phoenix_mcp.tools.logs.loader.async_get_integration", new=AsyncMock()
     ), patch("custom_components.phoenix_mcp.tools.logs._gate", new=AsyncMock()) as gate:
-        body, _result, outcome = await _call(
+        body, _result, outcome = await _call(hass,
             {"integration": "mqtt", "level": "WARNING", "persistence": "none"},
             access_key=access_key, data=data,
         )
@@ -121,7 +121,7 @@ def _same_level_manager(level: str = "DEBUG") -> MagicMock:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("capturing", [False, True])
-async def test_an_unchanged_debug_level_is_a_fresh_raise_only_while_not_captured(capturing):
+async def test_an_unchanged_debug_level_is_a_fresh_raise_only_while_not_captured(capturing, hass: HomeAssistant):
     """After a restart a lasting DEBUG override outlives the in-memory capture.
 
     Asking for the same level again resumes the capture, so it is gated like any raise;
@@ -130,7 +130,7 @@ async def test_an_unchanged_debug_level_is_a_fresh_raise_only_while_not_captured
     access_key = _make_access_key(cap_log_read="allow", cap_log_control="confirm")[0]
     data = _make_data(access_key)
     data.logger_control = _same_level_manager()
-    hass = _make_hass(data)
+    await prepare_mcp_hass(hass, data, components=())
     capture = DebugCapture()
     hass.data[DEBUG_CAPTURE_RUNTIME_KEY] = capture
     if capturing:
@@ -139,8 +139,8 @@ async def test_an_unchanged_debug_level_is_a_fresh_raise_only_while_not_captured
         "custom_components.phoenix_mcp.tools.logs.loader.async_get_integration", new=AsyncMock()
     ), patch("custom_components.phoenix_mcp.tools.logs._gate", new=AsyncMock(return_value=None)) as gate:
         body, _result, outcome = await _call(
-            {"integration": "mqtt", "level": "DEBUG", "persistence": "permanent"},
-            access_key=access_key, data=data, hass=hass,
+            hass, {"integration": "mqtt", "level": "DEBUG", "persistence": "permanent"},
+            access_key=access_key, data=data,
         )
     capture.stop_all()
     assert outcome == "allowed"
@@ -163,7 +163,7 @@ def test_the_approval_says_an_unchanged_level_resumes_the_capture():
 
 
 @pytest.mark.asyncio
-async def test_set_uses_integration_logger_set_and_returns_verbose_warnings():
+async def test_set_uses_integration_logger_set_and_returns_verbose_warnings(hass: HomeAssistant):
     access_key = _make_access_key(cap_log_read="allow", cap_log_control="allow")[0]
     data = _make_data(access_key)
     manager = MagicMock()
@@ -180,7 +180,7 @@ async def test_set_uses_integration_logger_set_and_returns_verbose_warnings():
     with patch("custom_components.phoenix_mcp.tools.logs._visible_logger_domains", return_value={"demo"}), patch(
         "custom_components.phoenix_mcp.tools.logs.loader.async_get_integration", new=AsyncMock()
     ):
-        body, _result, outcome = await _call(
+        body, _result, outcome = await _call(hass,
             {"integration": "demo", "level": "DEBUG", "persistence": "none"},
             access_key=access_key, data=data,
         )
@@ -191,7 +191,7 @@ async def test_set_uses_integration_logger_set_and_returns_verbose_warnings():
 
 
 @pytest.mark.asyncio
-async def test_list_reports_source_and_only_scoped_domains():
+async def test_list_reports_source_and_only_scoped_domains(hass: HomeAssistant):
     access_key = _make_access_key(cap_log_read="allow")[0]
     data = _make_data(access_key)
     manager = MagicMock()
@@ -202,7 +202,7 @@ async def test_list_reports_source_and_only_scoped_domains():
     manager.active.return_value = None
     data.logger_control = manager
     with patch("custom_components.phoenix_mcp.tools.logs._visible_logger_domains", return_value={"demo"}):
-        body, _result, outcome = await _call(
+        body, _result, outcome = await _call(hass,
             {}, tool="list_integration_log_levels", access_key=access_key, data=data
         )
     assert outcome == "allowed"
@@ -309,7 +309,7 @@ async def test_active_timed_override_store_warns_before_discarding(hass: HomeAss
 
 
 @pytest.mark.asyncio
-async def test_approval_execution_rejects_logger_context_race():
+async def test_approval_execution_rejects_logger_context_race(hass: HomeAssistant):
     access_key = _make_access_key(cap_log_read="allow", cap_log_control="allow")[0]
     data = _make_data(access_key)
     manager = MagicMock()
@@ -323,7 +323,7 @@ async def test_approval_execution_rejects_logger_context_race():
     with patch("custom_components.phoenix_mcp.tools.logs._visible_logger_domains", return_value={"demo"}), patch(
         "custom_components.phoenix_mcp.tools.logs.loader.async_get_integration", new=AsyncMock()
     ):
-        body, result, outcome = await _call(
+        body, result, outcome = await _call(hass,
             {"integration": "demo", "level": "WARNING", "persistence": "none"},
             access_key=access_key, data=data,
         )
