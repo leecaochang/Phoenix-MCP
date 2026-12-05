@@ -15,7 +15,8 @@ Phoenix keeps two logs. The audit log is a short record of actions and their out
 - OAuth sign-ins: each sign-in an app completes, and each refused code or token that belongs to a key. In [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry), entries for a signed-in app's requests also name the app.
 - Health Checkup: a `health/scan` entry for each scan, and a `health/check` entry each time **{{label:health.checkAgain}}** runs a section that is on. Both count findings and items checked, but name no entity. Tool calls the scan makes get their own entries.
 - Approvals: each request queued for approval, and what happened to it: approved, carried out, rejected, cancelled, or failed. The entry for a cancellation gives the reason, such as a rotated key or a removed sign-in.
-- Your changes in the panel: access keys, permissions, settings, MESA profiles, restores, wipes, Health scans, and other administrator actions. Each names the administrator, not an access key. A settings change's entry says what changed, even if it turns logging off.
+- Your changes in the panel: access keys, permissions, settings, MESA profiles, restores, wipes, Health scans, and other administrator actions. Each names the administrator, not an access key.
+- A settings change's entry shows each setting's old and new value, even if it turns logging off.
 
 ## What isn't recorded {#not-audited}
 
@@ -71,7 +72,7 @@ Some tools hide values from the AI, such as passwords in YAML configuration, sec
 
 Only administrators can open this log. It keeps passwords and alarm or lock codes as written. Before saving, Phoenix hides only what signs someone in: Phoenix access keys, access tokens, sign-in headers, API keys for AI providers, and private keys.
 
-Phoenix notes that an image or file was included but doesn't store it. It also leaves out the instructions it gives the AI. Token usage appears in the routing statistics, not in this log.
+Phoenix notes that an image or file was included but doesn't store it. It also leaves out the instructions it gives the AI, so a request to the AI provider shows your message as Phoenix sent it. Token usage appears in the routing statistics, not in this log.
 
 ## How long conversations are kept {#conversation-keeping}
 

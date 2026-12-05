@@ -1788,7 +1788,8 @@
         "target": "Syfte: välja en enhet bland de tillgängliga kandidaterna.",
         "targetDeclined": "Beslutsleverantören valde inget entydigt mål.",
         "tool": "Syfte: granska nästa föreslagna verktyg.",
-        "toolResults": "Skickade verktygsresultat och konversationskontext till modellen för nästa steg."
+        "toolResults": "Skickade verktygsresultat och konversationskontext till modellen för nästa steg.",
+        "sent": "Skickad text"
       },
       "routingOnly": "Endast routningskontroll; körningen registreras separat.",
       "search": "Sök i registrerad text",
@@ -3650,7 +3651,8 @@
       "healthRemoveAddress": "Köar ett godkännande som tar bort den här adressen från din YAML-konfiguration.",
       "healthSetCountry": "Köa ett godkännande som anger Home Assistants land utifrån tidszonen.",
       "healthSetCurrency": "Köa ett godkännande som anger Home Assistants valuta så att den passar landet.",
-      "healthUseUsCustomary": "Köa ett godkännande som byter Home Assistants enhetssystem till amerikanska enheter."
+      "healthUseUsCustomary": "Köa ett godkännande som byter Home Assistants enhetssystem till amerikanska enheter.",
+      "textSent": "Fäll ut ditt meddelande så som Phoenix skickade det till AI-leverantören."
     },
     "guide": {
       "title": "Guide",

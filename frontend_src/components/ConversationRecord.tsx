@@ -213,7 +213,10 @@ function RoutingEvidence({ payload }: { payload: Record<string, unknown> }) {
     </>}
     {payload.route === "assist" && payload.matched === true && <p>{t("conversations.routing.assistMatched")}</p>}
     {ROUTING_REASON[reason] && <p>{t(ROUTING_REASON[reason])}</p>}
-    {typeof input?.text === "string" && <details className="phx-fold"><summary data-help="help.textChecked">{t("conversations.routing.input")}</summary>
+    {typeof input?.text === "string" && <details className="phx-fold">
+      <summary data-help={payload.route === "provider" ? "help.textSent" : "help.textChecked"}>
+        {t(payload.route === "provider" ? "conversations.routing.sent" : "conversations.routing.input")}
+      </summary>
       <TextEvidence value={input.text} />
       {payload.route === "decision_provider" && <p className="conversation-secondary">{t("conversations.routing.contextHelp")}</p>}
     </details>}

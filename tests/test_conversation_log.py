@@ -1081,16 +1081,25 @@ async def test_provider_receipts_explain_each_round_without_copying_envelopes(co
         yield {'type': 'tool_use_complete', 'name': 'get_state', 'input': {'private': 'argument-canary'}}
         yield {'type': 'message_done', 'stop_reason': 'tool_use', 'assistant_msg': {'private': 'envelope-canary'}}
     try:
-        for messages in ([{'role': 'user', 'content': 'prompt-canary'}],
+        for messages in ([{'role': 'system', 'content': 'instruction-canary'}, {'role': 'user', 'content': 'prompt-canary'}],
+                         [{'role': 'user', 'content': [{'type': 'text', 'text': 'first-canary'}, {'type': 'image', 'source': 'image-canary'},
+                                                      {'type': 'input_text', 'text': 'second-canary'}]}],
                          [{'role': 'tool', 'content': 'result-canary'}],
-                         [{'role': 'user', 'content': [{'type': 'tool_result', 'content': 'result-canary'}]}]):
+                         [{'role': 'user', 'content': [{'type': 'tool_result', 'content': 'result-canary'}]}],
+                         [{'role': 'user', 'content': [{'type': 'text', 'text': 'mixed-canary'}, {'type': 'tool_result', 'content': 'result-canary'}]}]):
             async for _ in provider_events(stream(), messages=messages, config=SimpleNamespace(kind='test', model='test-model')):
                 pass
         events = log.detail(handle[1])['events']
-        assert [e['payload']['purpose'] for e in events] == ['conversation', 'tool_results', 'tool_results']
+        assert [e['payload']['purpose'] for e in events] == ['conversation', 'conversation', 'tool_results', 'tool_results', 'tool_results']
         assert all(e['payload']['text_characters'] == 9 and e['payload']['tool_call_count'] == 1 for e in events)
         assert all(e['payload']['result'] == 'completed' and e['payload']['stop_reason'] == 'tool_use' for e in events)
-        assert 'canary' not in json.dumps(events)
+        # The user's own words are kept; images, tool results and everything else sent are not.
+        assert [e['payload'].get('input') for e in events] == [
+            {'text': 'prompt-canary'}, {'text': 'first-canary\n\nsecond-canary'}, None, None, None]
+        dumped = json.dumps(events)
+        for canary in ('instruction-canary', 'image-canary', 'result-canary', 'mixed-canary', 'private-reasoning-canary',
+                       'argument-canary', 'envelope-canary'):
+            assert canary not in dumped
         async def broken():
             yield {'type': 'text_delta', 'text': 'partial'}
         async for _ in provider_events(broken()):

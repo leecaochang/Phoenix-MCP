@@ -3143,7 +3143,8 @@
         "assistMatched": "Assist reconoció un posible comando. La ejecución se registra por separado.",
         "input": "Texto comprobado",
         "contextHelp": "Este es el texto del usuario en la solicitud de decisión estructurada. Las cantidades de contexto aparecen en Datos sin procesar; se excluyen las instrucciones del proveedor.",
-        "requestCompleted": "Solicitud al modelo completada"
+        "requestCompleted": "Solicitud al modelo completada",
+        "sent": "Texto enviado"
       },
       "attachmentPrompt": "Mensaje con imagen o archivo",
       "clearShort": "Borrar historial",
@@ -3644,7 +3645,8 @@
       "healthRemoveAddress": "Pone en cola una aprobación que quita esta dirección de tu configuración YAML.",
       "healthSetCountry": "Pon en cola una aprobación que establece el país de Home Assistant a partir de su zona horaria.",
       "healthSetCurrency": "Pon en cola una aprobación que establece la moneda de Home Assistant según su país.",
-      "healthUseUsCustomary": "Pon en cola una aprobación que cambia el sistema de unidades de Home Assistant a unidades habituales de EE. UU."
+      "healthUseUsCustomary": "Pon en cola una aprobación que cambia el sistema de unidades de Home Assistant a unidades habituales de EE. UU.",
+      "textSent": "Despliega tu mensaje tal como Phoenix lo envió al proveedor de IA."
     },
     "guide": {
       "title": "Guía",

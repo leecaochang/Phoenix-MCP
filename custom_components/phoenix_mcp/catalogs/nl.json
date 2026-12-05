@@ -3230,7 +3230,8 @@
         "assistMatched": "Assist herkende een mogelijke opdracht. Uitvoering wordt apart vastgelegd.",
         "input": "Gecontroleerde tekst",
         "contextHelp": "Dit is de gebruikerstekst in het gestructureerde beslisverzoek. Contextaantallen staan bij Ruwe gegevens; providerinstructies zijn uitgesloten.",
-        "requestCompleted": "Modelverzoek voltooid"
+        "requestCompleted": "Modelverzoek voltooid",
+        "sent": "Verzonden tekst"
       },
       "attachmentPrompt": "Bericht met afbeelding of bestand",
       "clearShort": "Geschiedenis wissen",
@@ -3731,7 +3732,8 @@
       "healthRemoveAddress": "Zet een goedkeuring in de wachtrij die dit adres uit je YAML-configuratie verwijdert.",
       "healthSetCountry": "Zet een goedkeuring in de wachtrij die het land van Home Assistant instelt op basis van zijn tijdzone.",
       "healthSetCurrency": "Zet een goedkeuring in de wachtrij die de valuta van Home Assistant instelt passend bij zijn land.",
-      "healthUseUsCustomary": "Zet een goedkeuring in de wachtrij die het eenhedenstelsel van Home Assistant omzet naar Amerikaanse eenheden."
+      "healthUseUsCustomary": "Zet een goedkeuring in de wachtrij die het eenhedenstelsel van Home Assistant omzet naar Amerikaanse eenheden.",
+      "textSent": "Vouw je bericht uit zoals Phoenix het naar de AI-provider stuurde."
     },
     "guide": {
       "title": "Gids",

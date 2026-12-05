@@ -3143,7 +3143,8 @@
         "assistMatched": "Assist 已识别到候选命令，执行情况单独记录。",
         "input": "检查的文本",
         "contextHelp": "这是结构化决策请求中的用户文本。上下文数量见原始数据，不包含提供商指令。",
-        "requestCompleted": "模型请求已完成"
+        "requestCompleted": "模型请求已完成",
+        "sent": "发送的文本"
       },
       "attachmentPrompt": "图片或文件提示内容",
       "clearShort": "清除历史",
@@ -3644,7 +3645,8 @@
       "healthRemoveAddress": "加入一个从你的 YAML 配置中移除此地址的批准。",
       "healthSetCountry": "将一项审批加入队列，根据时区设置 Home Assistant 的国家。",
       "healthSetCurrency": "将一项审批加入队列，按所在国家设置 Home Assistant 的货币。",
-      "healthUseUsCustomary": "将一项审批加入队列，把 Home Assistant 的单位系统切换为美国惯用单位。"
+      "healthUseUsCustomary": "将一项审批加入队列，把 Home Assistant 的单位系统切换为美国惯用单位。",
+      "textSent": "展开 Phoenix 发送给 AI 提供商的你的消息原文。"
     },
     "guide": {
       "title": "指南",

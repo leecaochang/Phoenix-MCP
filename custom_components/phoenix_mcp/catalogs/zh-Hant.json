@@ -3149,7 +3149,8 @@
         "assistMatched": "Assist 已識別到候選命令，執行情況另行記錄。",
         "input": "檢查的文字",
         "contextHelp": "這是結構化決策請求中的使用者文字。上下文數量見原始資料，不包含提供者指令。",
-        "requestCompleted": "模型請求已完成"
+        "requestCompleted": "模型請求已完成",
+        "sent": "傳送的文字"
       },
       "attachmentPrompt": "圖片或檔案提示內容",
       "clearShort": "清除歷史",
@@ -3650,7 +3651,8 @@
       "healthRemoveAddress": "加入一個從你的 YAML 設定中移除此位址的核准。",
       "healthSetCountry": "將一項核准加入佇列，根據時區設定 Home Assistant 的國家。",
       "healthSetCurrency": "將一項核准加入佇列，依所在國家設定 Home Assistant 的貨幣。",
-      "healthUseUsCustomary": "將一項核准加入佇列，把 Home Assistant 的單位系統切換為美國慣用單位。"
+      "healthUseUsCustomary": "將一項核准加入佇列，把 Home Assistant 的單位系統切換為美國慣用單位。",
+      "textSent": "展開 Phoenix 傳送給 AI 提供者的你的訊息原文。"
     },
     "guide": {
       "title": "指南",

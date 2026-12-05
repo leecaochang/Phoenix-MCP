@@ -1788,7 +1788,8 @@
         "target": "Formål: vælg en enhed blandt de tilgængelige kandidater.",
         "targetDeclined": "Beslutningsudbyderen valgte ikke et entydigt mål.",
         "tool": "Formål: gennemgå det næste foreslåede værktøj.",
-        "toolResults": "Sendte værktøjsresultater og samtalekontekst til modellen til næste trin."
+        "toolResults": "Sendte værktøjsresultater og samtalekontekst til modellen til næste trin.",
+        "sent": "Tekst sendt"
       },
       "routingOnly": "Kun routingkontrol; udførelsen registreres separat.",
       "search": "Søg i registreret tekst",
@@ -3650,7 +3651,8 @@
       "healthRemoveAddress": "Sæt en godkendelse i kø, der fjerner denne adresse fra din YAML-konfiguration.",
       "healthSetCountry": "Sæt en godkendelse i kø, der angiver Home Assistants land ud fra tidszonen.",
       "healthSetCurrency": "Sæt en godkendelse i kø, der angiver Home Assistants valuta, så den passer til landet.",
-      "healthUseUsCustomary": "Sæt en godkendelse i kø, der skifter Home Assistants enhedssystem til amerikanske enheder."
+      "healthUseUsCustomary": "Sæt en godkendelse i kø, der skifter Home Assistants enhedssystem til amerikanske enheder.",
+      "textSent": "Fold din besked ud, som Phoenix sendte den til AI-udbyderen."
     },
     "guide": {
       "title": "Guide",

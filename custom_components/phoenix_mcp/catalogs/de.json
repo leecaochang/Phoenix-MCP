@@ -3143,7 +3143,8 @@
         "assistMatched": "Assist hat einen möglichen Befehl erkannt. Die Ausführung wird separat protokolliert.",
         "input": "Geprüfter Text",
         "contextHelp": "Dies ist der Benutzertext in der strukturierten Entscheidungsanfrage. Kontextmengen stehen unter Rohdaten; Anbieteranweisungen sind ausgeschlossen.",
-        "requestCompleted": "Modellanfrage abgeschlossen"
+        "requestCompleted": "Modellanfrage abgeschlossen",
+        "sent": "Gesendeter Text"
       },
       "attachmentPrompt": "Anfrage mit Bild oder Datei",
       "clearShort": "Verlauf löschen",
@@ -3644,7 +3645,8 @@
       "healthRemoveAddress": "Eine Genehmigung einreihen, die diese Adresse aus deiner YAML-Konfiguration entfernt.",
       "healthSetCountry": "Eine Genehmigung einreihen, die das Land von Home Assistant anhand seiner Zeitzone festlegt.",
       "healthSetCurrency": "Eine Genehmigung einreihen, die die Währung von Home Assistant passend zu seinem Land festlegt.",
-      "healthUseUsCustomary": "Eine Genehmigung einreihen, die das Einheitensystem von Home Assistant auf US-amerikanische Einheiten umstellt."
+      "healthUseUsCustomary": "Eine Genehmigung einreihen, die das Einheitensystem von Home Assistant auf US-amerikanische Einheiten umstellt.",
+      "textSent": "Deine Nachricht aufklappen, so wie Phoenix sie an den KI-Anbieter gesendet hat."
     },
     "guide": {
       "title": "Leitfaden",

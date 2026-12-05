@@ -320,6 +320,7 @@ it("shows copyable tool invocations and explains provider purpose, output and ch
     { kind: "routing", tool_id: null, timestamp: summary.started_at, payload: { route: "assist", matched: false, reason: "no_match", input: { text: "turn on the lamp" } } },
     { kind: "routing", tool_id: null, timestamp: summary.started_at, payload: { route: "decision_provider", result: "completed", operation: "target", input: { text: "turn on the lamp" } } },
     { kind: "routing", tool_id: null, timestamp: summary.started_at, payload: { route: "provider", result: "completed", provider: "test-provider", model: "test-model", purpose: "tool_results", text_characters: 25, tool_call_count: 1 } },
+    { kind: "routing", tool_id: null, timestamp: summary.started_at, payload: { route: "provider", result: "completed", provider: "test-provider", model: "test-model", purpose: "conversation", text_characters: 4, tool_call_count: 0, input: { text: "dim the lamp" } } },
     { kind: "routing", tool_id: null, timestamp: summary.started_at, payload: { route: "decision_result", reason: "context_unavailable", executed: false } },
   ] });
   const view = render(<Logs />);
@@ -334,8 +335,10 @@ it("shows copyable tool invocations and explains provider purpose, output and ch
   expect(view.getByText("Returned text: 25 characters. Proposed tool calls: 1. Tool execution is recorded separately.")).toBeTruthy();
   expect(view.getByText("The conversation could not safely be shared for decision review.")).toBeTruthy();
   expect(view.getAllByText("Text Checked")).toHaveLength(2);
-  expect(view.getAllByText("Model request completed")).toHaveLength(2);
+  expect(view.getAllByText("Text Sent")).toHaveLength(1);
+  expect(view.getAllByText("Model request completed")).toHaveLength(3);
   expect(view.getAllByText("turn on the lamp")).toHaveLength(2);
+  expect(view.getAllByText("dim the lamp")).toHaveLength(1);
 });
 
 

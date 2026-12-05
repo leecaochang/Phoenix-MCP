@@ -1788,7 +1788,8 @@
         "target": "Tarkoitus: valita laite käytettävissä olevista ehdokkaista.",
         "targetDeclined": "Päätöstarjoaja ei valinnut yksiselitteistä kohdetta.",
         "tool": "Tarkoitus: tarkistaa seuraava ehdotettu työkalu.",
-        "toolResults": "Lähetti työkalun tulokset ja keskustelukontekstin mallille seuraavaa vaihetta varten."
+        "toolResults": "Lähetti työkalun tulokset ja keskustelukontekstin mallille seuraavaa vaihetta varten.",
+        "sent": "Teksti lähetetty"
       },
       "routingOnly": "Vain reititystarkistus; suoritus tallennetaan erikseen.",
       "search": "Hae tallennettua tekstiä",
@@ -3650,7 +3651,8 @@
       "healthRemoveAddress": "Lisää jonoon hyväksyntä, joka poistaa tämän osoitteen YAML-kokoonpanostasi.",
       "healthSetCountry": "Lisää jonoon hyväksyntä, joka asettaa Home Assistantin maan sen aikavyöhykkeen mukaan.",
       "healthSetCurrency": "Lisää jonoon hyväksyntä, joka asettaa Home Assistantin valuutan sen maan mukaiseksi.",
-      "healthUseUsCustomary": "Lisää jonoon hyväksyntä, joka vaihtaa Home Assistantin yksikköjärjestelmäksi yhdysvaltalaiset yksiköt."
+      "healthUseUsCustomary": "Lisää jonoon hyväksyntä, joka vaihtaa Home Assistantin yksikköjärjestelmäksi yhdysvaltalaiset yksiköt.",
+      "textSent": "Levitä viestisi sellaisena kuin Phoenix lähetti sen tekoälypalveluntarjoajalle."
     },
     "guide": {
       "title": "Opas",

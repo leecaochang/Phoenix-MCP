@@ -3143,7 +3143,8 @@
         "assistMatched": "Assist ha riconosciuto un possibile comando. L’esecuzione viene registrata separatamente.",
         "input": "Testo verificato",
         "contextHelp": "Questo è il testo dell’utente nella richiesta decisionale strutturata. Le quantità di contesto sono nei dati grezzi; le istruzioni del provider sono escluse.",
-        "requestCompleted": "Richiesta al modello completata"
+        "requestCompleted": "Richiesta al modello completata",
+        "sent": "Testo inviato"
       },
       "attachmentPrompt": "Messaggio con immagine o file",
       "clearShort": "Cancella cronologia",
@@ -3644,7 +3645,8 @@
       "healthRemoveAddress": "Mette in coda un'approvazione che rimuove questo indirizzo dalla tua configurazione YAML.",
       "healthSetCountry": "Metti in coda un’approvazione che imposta il paese di Home Assistant in base al suo fuso orario.",
       "healthSetCurrency": "Metti in coda un’approvazione che imposta la valuta di Home Assistant in base al suo paese.",
-      "healthUseUsCustomary": "Metti in coda un’approvazione che passa il sistema di unità di Home Assistant alle unità consuetudinarie statunitensi."
+      "healthUseUsCustomary": "Metti in coda un’approvazione che passa il sistema di unità di Home Assistant alle unità consuetudinarie statunitensi.",
+      "textSent": "Apri il tuo messaggio così come Phoenix lo ha inviato al provider di IA."
     },
     "guide": {
       "title": "Guida",

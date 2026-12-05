@@ -3143,7 +3143,8 @@
         "assistMatched": "Assist a reconnu une commande possible. L’exécution est consignée séparément.",
         "input": "Texte vérifié",
         "contextHelp": "Il s’agit du texte utilisateur dans la demande de décision structurée. Les quantités de contexte figurent dans les données brutes ; les instructions du fournisseur sont exclues.",
-        "requestCompleted": "Demande au modèle terminée"
+        "requestCompleted": "Demande au modèle terminée",
+        "sent": "Texte envoyé"
       },
       "attachmentPrompt": "Message avec image ou fichier",
       "clearShort": "Effacer l’historique",
@@ -3644,7 +3645,8 @@
       "healthRemoveAddress": "Met en file une approbation qui retire cette adresse de votre configuration YAML.",
       "healthSetCountry": "Mettre en file une approbation qui définit le pays de Home Assistant d’après son fuseau horaire.",
       "healthSetCurrency": "Mettre en file une approbation qui définit la devise de Home Assistant selon son pays.",
-      "healthUseUsCustomary": "Mettre en file une approbation qui passe le système d’unités de Home Assistant aux unités usuelles américaines."
+      "healthUseUsCustomary": "Mettre en file une approbation qui passe le système d’unités de Home Assistant aux unités usuelles américaines.",
+      "textSent": "Dépliez votre message tel que Phoenix l’a envoyé au fournisseur d’IA."
     },
     "guide": {
       "title": "Guide",

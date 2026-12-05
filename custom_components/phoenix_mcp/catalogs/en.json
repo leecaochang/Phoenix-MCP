@@ -961,6 +961,7 @@
       "toolResult": "Unfold what the tool returned to the agent, including any error.",
       "technicalDetails": "Unfold this turn's technical details for troubleshooting.",
       "textChecked": "Unfold the text Phoenix checked when choosing how to handle this request.",
+      "textSent": "Unfold your message as Phoenix sent it to the AI provider.",
       "retryEntry": "Load this entry again.",
       "loadMoreTurns": "Show more turns of this conversation.",
       "clearNotification": "Remove this message from Notifications.",
@@ -3672,6 +3673,7 @@
         "legacy": "This entry has no recorded input/output summary.",
         "assistMatched": "Assist recognized a candidate command. Execution is recorded separately.",
         "input": "Text Checked",
+        "sent": "Text Sent",
         "contextHelp": "The user text in the structured decision request, without provider instructions. Context counts appear in Raw Data.",
         "requestCompleted": "Model request completed"
       },

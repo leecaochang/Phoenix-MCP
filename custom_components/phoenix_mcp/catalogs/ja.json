@@ -3143,7 +3143,8 @@
         "assistMatched": "Assist はコマンド候補を認識しました。実行は別途記録されます。",
         "input": "確認したテキスト",
         "contextHelp": "構造化された判断リクエスト内のユーザーテキストです。コンテキストの件数は生データに表示され、プロバイダーへの指示は含まれません。",
-        "requestCompleted": "モデルへのリクエスト完了"
+        "requestCompleted": "モデルへのリクエスト完了",
+        "sent": "送信したテキスト"
       },
       "attachmentPrompt": "画像またはファイルのメッセージ",
       "clearShort": "履歴を消去",
@@ -3644,7 +3645,8 @@
       "healthRemoveAddress": "このアドレスを YAML 設定から削除する承認をキューに入れます。",
       "healthSetCountry": "Home Assistant の国をタイムゾーンから設定する承認をキューに追加します。",
       "healthSetCurrency": "Home Assistant の通貨をその国に合わせて設定する承認をキューに追加します。",
-      "healthUseUsCustomary": "Home Assistant の単位系を米国慣用単位に切り替える承認をキューに追加します。"
+      "healthUseUsCustomary": "Home Assistant の単位系を米国慣用単位に切り替える承認をキューに追加します。",
+      "textSent": "Phoenix が AI プロバイダーに送信したとおりのメッセージを展開します。"
     },
     "guide": {
       "title": "ガイド",

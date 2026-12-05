@@ -3365,7 +3365,32 @@ async def test_settings_patch_that_silences_logging_is_still_recorded(hass, sett
     resp = await _settings_patch(hass, setting_patch)
     assert resp.status == 200
     [row] = data.audit.query(limit=5)
-    assert json.loads(row.payload) == {"changed": sorted(setting_patch)}
+    [(name, value)] = setting_patch.items()
+    assert json.loads(row.payload) == {"changed": {name: {"from": not value, "to": value}}}
+
+
+@pytest.mark.asyncio
+async def test_settings_patch_audit_row_shows_each_old_and_stored_value(hass):
+    """The row carries what the administrator sent, as stored: a stored number, a cleared id, an unchanged flag."""
+    from custom_components.phoenix_mcp.audit import AuditLog
+
+    hass, data, holder = _patchable_hass(hass)
+    data.audit = AuditLog()
+    before = data.store.get_settings()
+    resp = await _settings_patch(hass, {"agentcli_home_focused": not before.agentcli_home_focused,
+                                        "agentcli_max_iterations": 7, "ai_task_model": None,
+                                        "log_denied": before.log_denied})
+    assert resp.status == 200
+    after = data.store.get_settings()
+    [row] = data.audit.query(limit=5)
+    assert json.loads(row.payload) == {"changed": {
+        "agentcli_home_focused": {"from": before.agentcli_home_focused, "to": after.agentcli_home_focused},
+        "agentcli_max_iterations": {"from": before.agentcli_max_iterations, "to": after.agentcli_max_iterations},
+        "ai_task_model": {"from": before.ai_task_model, "to": after.ai_task_model},
+        "log_denied": {"from": before.log_denied, "to": before.log_denied},
+    }}
+    assert after.agentcli_home_focused is not before.agentcli_home_focused
+    assert after.agentcli_max_iterations == 7
 
 
 @pytest.mark.asyncio

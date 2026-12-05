@@ -1788,7 +1788,8 @@
         "target": "Formål: velg en enhet blant de tilgjengelige kandidatene.",
         "targetDeclined": "Beslutningsleverandøren valgte ikke et entydig mål.",
         "tool": "Formål: vurder det neste foreslåtte verktøyet.",
-        "toolResults": "Sendte verktøyresultater og samtalekontekst til modellen for neste trinn."
+        "toolResults": "Sendte verktøyresultater og samtalekontekst til modellen for neste trinn.",
+        "sent": "Tekst sendt"
       },
       "routingOnly": "Bare rutingsjekk; utførelsen registreres separat.",
       "search": "Søk i registrert tekst",
@@ -3650,7 +3651,8 @@
       "healthRemoveAddress": "Legger i kø en godkjenning som fjerner denne adressen fra YAML-konfigurasjonen din.",
       "healthSetCountry": "Legg i kø en godkjenning som angir landet til Home Assistant ut fra tidssonen.",
       "healthSetCurrency": "Legg i kø en godkjenning som angir valutaen til Home Assistant slik at den passer landet.",
-      "healthUseUsCustomary": "Legg i kø en godkjenning som bytter enhetssystemet til Home Assistant til amerikanske enheter."
+      "healthUseUsCustomary": "Legg i kø en godkjenning som bytter enhetssystemet til Home Assistant til amerikanske enheter.",
+      "textSent": "Fold ut meldingen din slik Phoenix sendte den til AI-leverandøren."
     },
     "guide": {
       "title": "Veiledning",

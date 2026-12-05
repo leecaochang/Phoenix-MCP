@@ -702,8 +702,8 @@ class PhoenixAdminSettingsView(PhoenixView):
 
         user = request[KEY_HASS_USER]
         # The change that turns logging off is recorded under the settings it
-        # replaced, so the log says when it went quiet, and the row names what
-        # changed. Field names only: values can be secret.
+        # replaced, so the log says when it went quiet, and the row shows each
+        # setting the request sent with its old value and the value now stored.
         logging_on = not updated.disable_all_logging and updated.log_allowed
         data.audit.record(
             request_id=rid,
@@ -714,7 +714,8 @@ class PhoenixAdminSettingsView(PhoenixView):
             outcome="allowed",
             client_ip=request.remote or "",
             settings=updated if logging_on else settings_before,
-            payload={"changed": sorted(patchable)},
+            payload={"changed": {name: {"from": getattr(settings_before, name, None), "to": getattr(updated, name, None)}
+                                 for name in sorted(patchable)}},
         )
         body = _settings_response(updated, self.hass)
         if voice_assistant_kept:

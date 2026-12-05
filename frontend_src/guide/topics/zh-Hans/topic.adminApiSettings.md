@@ -44,7 +44,7 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 - 更改 `voice_agent_`、`ai_task_` 或 `ai_image_` 设置会立即应用到该功能。更改 `decision_provider_id` 还会应用到 {{label:settings.aiTaskCard}}。
 - `mesa_inject_enabled` 和 `agentcli_global` 会在页面下次完整加载时生效。
 
-审计日志会记录更改，包含已更改设置的名称，而不是其值。响应与读取相同。如果{{label:settings.voiceCard}}不再完全设置好，但 Home Assistant 保留了 Phoenix 的助手，响应会添加 `voice_agent_pipeline_kept: true`。它是唯一助手或删除失败时，Home Assistant 会保留它。
+审计日志会记录更改，包含每个已更改设置的旧值和新值。响应与读取相同。如果{{label:settings.voiceCard}}不再完全设置好，但 Home Assistant 保留了 Phoenix 的助手，响应会添加 `voice_agent_pipeline_kept: true`。它是唯一助手或删除失败时，Home Assistant 会保留它。
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|

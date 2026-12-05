@@ -44,7 +44,7 @@ An accepted change has these effects:
 - A change to a `voice_agent_`, `ai_task_`, or `ai_image_` setting applies to that feature straight away. A change to `decision_provider_id` also applies to {{label:settings.aiTaskCard}}.
 - `mesa_inject_enabled` and `agentcli_global` take effect on the next full page load.
 
-The audit log records the change with the names of the changed settings, not their values. The response is the same as for a read.
+The audit log records the change with each changed setting's old and new value. The response is the same as for a read.
 
 If the {{label:settings.voiceCard}} is no longer fully set up but Home Assistant kept Phoenix's assistant, the response adds `voice_agent_pipeline_kept: true`. Home Assistant keeps it when it's the only assistant or when deleting it fails.
 

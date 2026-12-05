@@ -3296,7 +3296,8 @@
         "assistMatched": "Assist rozpoznał możliwe polecenie. Wykonanie jest rejestrowane osobno.",
         "input": "Sprawdzony tekst",
         "contextHelp": "To tekst użytkownika w ustrukturyzowanym żądaniu decyzji. Liczby elementów kontekstu są w sekcji Surowe dane; instrukcje dostawcy są pominięte.",
-        "requestCompleted": "Żądanie do modelu zakończone"
+        "requestCompleted": "Żądanie do modelu zakończone",
+        "sent": "Wysłany tekst"
       },
       "attachmentPrompt": "Wiadomość z obrazem lub plikiem",
       "clearShort": "Wyczyść historię",
@@ -3801,7 +3802,8 @@
       "healthRemoveAddress": "Dodaje do kolejki zatwierdzenie, które usuwa ten adres z Twojej konfiguracji YAML.",
       "healthSetCountry": "Dodaj do kolejki akceptację, która ustawia kraj Home Assistant na podstawie jego strefy czasowej.",
       "healthSetCurrency": "Dodaj do kolejki akceptację, która ustawia walutę Home Assistant zgodnie z jego krajem.",
-      "healthUseUsCustomary": "Dodaj do kolejki akceptację, która przełącza układ jednostek Home Assistant na jednostki amerykańskie."
+      "healthUseUsCustomary": "Dodaj do kolejki akceptację, która przełącza układ jednostek Home Assistant na jednostki amerykańskie.",
+      "textSent": "Rozwiń swoją wiadomość w postaci, w jakiej Phoenix wysłał ją do dostawcy AI."
     },
     "guide": {
       "title": "Przewodnik",
