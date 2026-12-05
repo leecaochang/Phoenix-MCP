@@ -3295,7 +3295,6 @@
         "legacy": "Ten wpis nie zawiera zapisanego podsumowania danych wejściowych i wyjściowych.",
         "assistMatched": "Assist rozpoznał możliwe polecenie. Wykonanie jest rejestrowane osobno.",
         "input": "Sprawdzony tekst",
-        "contextHelp": "To tekst użytkownika w ustrukturyzowanym żądaniu decyzji. Liczby elementów kontekstu są w sekcji Surowe dane; instrukcje dostawcy są pominięte.",
         "requestCompleted": "Żądanie do modelu zakończone",
         "sent": "Wysłany tekst"
       },

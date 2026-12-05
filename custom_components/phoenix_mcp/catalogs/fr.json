@@ -3142,7 +3142,6 @@
         "legacy": "Cette entrée ne contient aucun résumé des entrées et sorties.",
         "assistMatched": "Assist a reconnu une commande possible. L’exécution est consignée séparément.",
         "input": "Texte vérifié",
-        "contextHelp": "Il s’agit du texte utilisateur dans la demande de décision structurée. Les quantités de contexte figurent dans les données brutes ; les instructions du fournisseur sont exclues.",
         "requestCompleted": "Demande au modèle terminée",
         "sent": "Texte envoyé"
       },

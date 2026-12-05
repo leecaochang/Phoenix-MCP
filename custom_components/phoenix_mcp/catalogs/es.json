@@ -3142,7 +3142,6 @@
         "legacy": "Esta entrada no tiene un resumen de entrada y salida registrado.",
         "assistMatched": "Assist reconoció un posible comando. La ejecución se registra por separado.",
         "input": "Texto comprobado",
-        "contextHelp": "Este es el texto del usuario en la solicitud de decisión estructurada. Las cantidades de contexto aparecen en Datos sin procesar; se excluyen las instrucciones del proveedor.",
         "requestCompleted": "Solicitud al modelo completada",
         "sent": "Texto enviado"
       },

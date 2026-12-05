@@ -1773,7 +1773,6 @@
         "busy": "Beslutsgranskningen var upptagen; ingen ny beslutsbegäran startades.",
         "classify": "Syfte: klassificera den begärda åtgärden.",
         "context": "Syfte: kontrollera den föreslagna åtgärden mot konversationshistoriken.",
-        "contextHelp": "Det här är användartexten i den strukturerade beslutsbegäran. Kontextantal visas i Rådata; leverantörens instruktioner utesluts.",
         "contextUnavailable": "Konversationen kunde inte delas på ett säkert sätt för beslutsgranskning.",
         "contextUnverified": "Den här kontexten är inte kvalificerad för direkt beslutsbaserad körning.",
         "conversation": "Skickade konversationen till modellen för att avgöra nästa steg.",

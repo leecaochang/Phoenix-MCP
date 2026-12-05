@@ -3229,7 +3229,6 @@
         "legacy": "Dit item heeft geen vastgelegde samenvatting van invoer en uitvoer.",
         "assistMatched": "Assist herkende een mogelijke opdracht. Uitvoering wordt apart vastgelegd.",
         "input": "Gecontroleerde tekst",
-        "contextHelp": "Dit is de gebruikerstekst in het gestructureerde beslisverzoek. Contextaantallen staan bij Ruwe gegevens; providerinstructies zijn uitgesloten.",
         "requestCompleted": "Modelverzoek voltooid",
         "sent": "Verzonden tekst"
       },

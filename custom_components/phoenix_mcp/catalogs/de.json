@@ -3142,7 +3142,6 @@
         "legacy": "Dieser Eintrag enthält keine Zusammenfassung der Ein- und Ausgabe.",
         "assistMatched": "Assist hat einen möglichen Befehl erkannt. Die Ausführung wird separat protokolliert.",
         "input": "Geprüfter Text",
-        "contextHelp": "Dies ist der Benutzertext in der strukturierten Entscheidungsanfrage. Kontextmengen stehen unter Rohdaten; Anbieteranweisungen sind ausgeschlossen.",
         "requestCompleted": "Modellanfrage abgeschlossen",
         "sent": "Gesendeter Text"
       },

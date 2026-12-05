@@ -3674,7 +3674,6 @@
         "assistMatched": "Assist recognized a candidate command. Execution is recorded separately.",
         "input": "Text Checked",
         "sent": "Text Sent",
-        "contextHelp": "The user text in the structured decision request, without provider instructions. Context counts appear in Raw Data.",
         "requestCompleted": "Model request completed"
       },
       "retention": "Retention",

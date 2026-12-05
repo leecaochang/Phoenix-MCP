@@ -3142,7 +3142,6 @@
         "legacy": "此条目未记录输入和输出摘要。",
         "assistMatched": "Assist 已识别到候选命令，执行情况单独记录。",
         "input": "检查的文本",
-        "contextHelp": "这是结构化决策请求中的用户文本。上下文数量见原始数据，不包含提供商指令。",
         "requestCompleted": "模型请求已完成",
         "sent": "发送的文本"
       },

@@ -1773,7 +1773,6 @@
         "busy": "Päätöstarkistus ei ollut vapaana; uutta päätöspyyntöä ei aloitettu.",
         "classify": "Tarkoitus: luokitella pyydetty toiminto.",
         "context": "Tarkoitus: tarkistaa ehdotettu toiminto keskusteluhistoriaa vasten.",
-        "contextHelp": "Tämä on käyttäjän teksti jäsennellyssä päätöspyynnössä. Kontekstin lukumäärät näkyvät Raakadatassa; palveluntarjoajan ohjeet on jätetty pois.",
         "contextUnavailable": "Keskustelua ei voitu jakaa turvallisesti päätöstarkistusta varten.",
         "contextUnverified": "Tätä kontekstia ei ole kelpuutettu suoraan päätökseen perustuvaan suoritukseen.",
         "conversation": "Lähetti keskustelun mallille seuraavan vaiheen määrittämiseksi.",

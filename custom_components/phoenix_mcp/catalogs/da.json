@@ -1773,7 +1773,6 @@
         "busy": "Beslutningsvurderingen var optaget; der blev ikke startet en ny beslutningsanmodning.",
         "classify": "Formål: klassificér den ønskede handling.",
         "context": "Formål: kontrollér den foreslåede handling op imod samtalens historik.",
-        "contextHelp": "Dette er brugerteksten i den strukturerede beslutningsanmodning. Konteksttal vises i Rådata; udbyderinstruktioner er ikke medtaget.",
         "contextUnavailable": "Samtalen kunne ikke deles sikkert til beslutningsvurdering.",
         "contextUnverified": "Denne kontekst er ikke kvalificeret til direkte beslutningsbaseret udførelse.",
         "conversation": "Sendte samtalen til modellen for at fastslå næste trin.",

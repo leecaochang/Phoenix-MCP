@@ -218,7 +218,6 @@ function RoutingEvidence({ payload }: { payload: Record<string, unknown> }) {
         {t(payload.route === "provider" ? "conversations.routing.sent" : "conversations.routing.input")}
       </summary>
       <TextEvidence value={input.text} />
-      {payload.route === "decision_provider" && <p className="conversation-secondary">{t("conversations.routing.contextHelp")}</p>}
     </details>}
   </>;
 }
