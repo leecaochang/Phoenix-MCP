@@ -526,8 +526,11 @@ async def _gate(
     """Run capability gating. Returns a response tuple for deny or pending, None for allow.
     Deny gives (error_dict, "denied", tool_name); pending gives (pending_dict,
     "pending_approval", approval_resource). Pass ``diff`` as a zero-arg builder, as only the
-    Confirm path reads it. ``review`` sends an Allow to a person too.
+    Confirm path reads it. ``review`` sends an Allow to a person too, as does a hand-written
+    change the precheck found needs review (hand_written_review), which this consumes.
     """
+    review = review or hand_written_review.get()
+    hand_written_review.set(False)
     result = await async_evaluate_capability(
         cap_name, access_key, hass, data,
         tool_name=tool_name, args=args, request_id=request_id,
@@ -659,6 +662,9 @@ def _access_key_has_other_pending(data: PhoenixData, access_key: AccessKeyRecord
 # executor's own capture is stamped as a "rollback" attributed to the admin rather
 # than a plain create/edit. asyncio-safe: the value is scoped to the restore task.
 _restore_ctx: ContextVar[dict | None] = ContextVar("phx_restore_ctx", default=None)
+# This tool call's change reaches hand-written YAML that the edition's authoring hook admits only
+# after review. Cleared as each call is dispatched, set by the write precheck, consumed by _gate.
+hand_written_review: ContextVar[bool] = ContextVar("phoenix_hand_written_review", default=False)
 
 # One tool call's version-history outcome: _call_tool and the approved-executor path set a list,
 # a capture that was not saved appends to it, and the reply then carries HISTORY_NOT_SAVED.

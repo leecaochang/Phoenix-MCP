@@ -273,7 +273,9 @@ Creates and replaces text files in the www, themes, and custom_templates folders
 ### {{label:caps.cap_yaml_write.label}} {{pro}} {#yaml-write}
 Rewrites a YAML file, or changes one key in it. It's available only in [Phoenix MCP Pro](guide:topic.pro). The agent also needs {{label:caps.cap_yaml_edit.label}}, because it reads a file before changing it. Phoenix refuses changes to the sign-in, HTTP, packages, frontend module, and dashboard resource settings. No persona allows it, and pass-through doesn't either.
 
-The automation, script, and scene tools can then also change automations, scripts, and scenes in files that `configuration.yaml` includes. Entries in a package, or written directly in `configuration.yaml`, stay read-only. After you approve, a Health checkup's fixes can also change automations, scripts, and scenes in files that `configuration.yaml` includes.
+With this capability, the automation, script, and scene tools can also change automations, scripts, and scenes in files that `configuration.yaml` includes. If {{label:caps.cap_yaml_write.label}} is {{label:caps.modeConfirm}}, each of those changes waits for your approval, even when {{label:caps.cap_automation_write.label}}, {{label:caps.cap_script_write.label}}, or {{label:caps.cap_scene_write.label}} is {{label:caps.modeAllow}}.
+
+Entries in a package, or written directly in `configuration.yaml`, stay read-only. After you approve, a Health checkup's fixes can also change automations, scripts, and scenes in files that `configuration.yaml` includes.
 
 {{tools:cap_yaml_write}}
 

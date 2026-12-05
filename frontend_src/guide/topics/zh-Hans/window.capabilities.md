@@ -261,7 +261,9 @@ Phoenix 会先试运行仪表盘更改中的新模板。如果某个模板崩溃
 ### {{label:caps.cap_yaml_write.label}} {{pro}} {#yaml-write}
 重写 YAML 文件，或更改其中的一个键。它仅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。智能体还需要{{label:caps.cap_yaml_edit.label}}，因为它会先读取文件再更改。Phoenix 拒绝更改登录、HTTP、packages、前端模块和仪表板资源设置。没有任何角色允许它，直通模式也不允许。
 
-这样，自动化、脚本和场景工具还可以更改 `configuration.yaml` 所包含文件中的自动化、脚本和场景。包中或直接写在 `configuration.yaml` 中的条目仍然只读。你批准后，健康检查的修复也可以更改 `configuration.yaml` 所包含文件中的自动化、脚本和场景。
+有了这项能力，自动化、脚本和场景工具还可以更改 `configuration.yaml` 所包含文件中的自动化、脚本和场景。如果{{label:caps.cap_yaml_write.label}}为{{label:caps.modeConfirm}}，即使{{label:caps.cap_automation_write.label}}、{{label:caps.cap_script_write.label}}或{{label:caps.cap_scene_write.label}}为{{label:caps.modeAllow}}，每项此类更改也会等待你的批准。
+
+包中或直接写在 `configuration.yaml` 中的条目仍然只读。你批准后，健康检查的修复也可以更改 `configuration.yaml` 所包含文件中的自动化、脚本和场景。
 
 {{tools:cap_yaml_write}}
 

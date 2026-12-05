@@ -99,6 +99,9 @@ MSG_CREATE_NO_ROUTE = (
     "configuration.yaml does not load {editor}, Home Assistant's {domain} editor file, "
     "so Phoenix MCP has nowhere to create it. Create it in your own YAML instead."
 )
+# The error kind an edition's authoring hook gives a hand-written change it admits only after a
+# person reviews it. The tools send such a change for approval; any other write path refuses it.
+HAND_WRITTEN_REVIEW = "needs_review"
 MSG_HAND_WRITTEN = (
     "This {domain} is defined in hand-written YAML ({name}). Phoenix MCP changes only "
     "{domain}s in Home Assistant's editor file, {editor}; edit this one in its file."

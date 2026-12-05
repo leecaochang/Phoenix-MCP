@@ -57,6 +57,7 @@ from .tool_catalog import (
     _TOOL_HANDLERS, _tool_is_announced, _tool_required_caps, executor_tracked, run_companion_turn as run_request, run_security_fix,
 )
 from .tool_common import (
+    hand_written_review,
     _CAP_FORBIDDEN_MESSAGE, RefusedBeforeWrite, UncertainOutcome, _history_unsaved, _resolve_area_id, _tool_error,
     _tool_refused_before_write, _tool_success, with_history_warning,
 )
@@ -288,6 +289,7 @@ async def _call_tool(
         raise
     if not household_tool_access(tool_name):
         return _tool_error("Forbidden."), "denied", tool_name
+    hand_written_review.set(False)
     notes: list[str] = []
     notes_context = _argument_notes.set(notes)
     unsaved: list[str] = []

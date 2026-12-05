@@ -50,7 +50,7 @@ from ..redaction import instance_entity_domains, redact_inaccessible_entity_ids_
 from ..tool_common import (
     _CAP_FORBIDDEN_MESSAGE, _bind_reviewed, _cas_conflict, _gate, _missing_expected_hash, _noting_reviewed_actions,
     _record_version, _reviewed_conflict, _tool_error, _tool_refused_before_write, _tool_uncertain, _tool_success, _truncate,
-    fitted_list, longest_fitting,
+    fitted_list, hand_written_review, longest_fitting,
 )
 from ..policy_engine import (
     Permission, filter_entities_for_access_key, group_member_denied, group_member_ids, resolve, resolve_read,
@@ -606,17 +606,29 @@ def _automation_op_error(op: yaml_includes.OpResult, tool_name: str) -> tuple[di
     return _op_refusal(op), outcome, tool_name
 
 
+def _admitted_after_review(op: yaml_includes.OpResult | None) -> bool:
+    """Whether the authoring hook admits this change only after review; marks the call for review if so."""
+    if op is None or op.error_kind != yaml_includes.HAND_WRITTEN_REVIEW:
+        return False
+    hand_written_review.set(True)
+    return True
+
+
 async def _editor_file_refusal(
     hass: HomeAssistant, domain: str, entry_id: str, tool_name: str, *, create: bool
 ) -> tuple[dict, str, str] | None:
     """Refuse, before any approval exists, a change Home Assistant's editor could not make.
 
     Only entries in the domain's editor file are written; anything defined in
-    hand-written YAML stays the operator's. The write itself checks again.
+    hand-written YAML stays the operator's, unless the edition's authoring hook admits it, at
+    once or after review (hand_written_review, which sends the call to a person). The write
+    itself checks again.
     """
     op = await hass.async_add_executor_job(_in_request_context(
         partial(yaml_includes.write_target_refusal, hass.config.config_dir, domain, entry_id, create=create)
     ))
+    if _admitted_after_review(op):
+        return None
     if op is None:
         return None
     outcome = "invalid_request" if op.error_kind == "io_error" else "denied"
@@ -652,6 +664,8 @@ async def _automation_write_precheck(
             yaml_includes.automation_write, hass.config.config_dir, automation_id,
             config, not require_id, args.get("expected_hash"), True,
         )))
+        if _admitted_after_review(op):
+            return None
         if not op.ok:
             return _automation_op_error(op, tool_name)
         return None
