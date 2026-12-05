@@ -6,20 +6,31 @@ cannot tell what it measures; long-term statistics follow its state class, not t
 device's area, or the sensor's device class from the classes Home Assistant allows for its unit.
 Units several kinds of sensor share ("%", ppm, litres) are left out, since a CPU load is not a
 humidity. Service devices (cloud accounts, add-ons) belong to no room and are skipped.
+
+A device with no entity at all, disabled ones included, does nothing in Home Assistant and is
+usually left over from removing or re-pairing a device. It is reported only where that is the
+likely reading: an enabled device that is not a service, a hub or a parent, is not part of a
+composite device, whose config entries are all loaded, whose integration does not register devices
+without entities by design (Bluetooth adapters), and that has existed for a day. When its one
+integration supports removing a device, the fix asks it to through remove_device; otherwise the step
+is Home Assistant's own.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import timedelta
 import re
 from typing import Any
+
+from homeassistant.config_entries import ConfigEntryState
 
 from homeassistant.components.sensor.const import DEVICE_CLASS_UNITS
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.device_registry import DeviceEntryType
 
-from ..device_semantics import device_effective_area_id
-from ..policy_engine import Permission, resolve_device_registry_access
+from ..device_semantics import device_effective_area_id, device_entry_value, device_removal_hook
+from ..policy_engine import Permission, device_config_entry_ids, resolve_device_registry_access
 from .context import ScanContext
 from .findings import Finding
 
@@ -28,6 +39,10 @@ MAX_CLASSES_PER_UNIT = 2
 _SHARED_UNITS = frozenset({None, "%"})
 _HINT_LIMIT = 3
 _WORD = re.compile(r"[a-z0-9]+")
+# A new device gets its entities as its integration sets it up; a day is past any pairing.
+_EMPTY_DEVICE_AGE = timedelta(days=1)
+# Integrations whose devices have no entity by design: Bluetooth registers each adapter and proxy scanner.
+_ENTITYLESS_DOMAINS = frozenset({"bluetooth"})
 
 
 def unit_classes() -> dict[str, list[str]]:
@@ -94,7 +109,7 @@ def _device_findings(ctx: ScanContext, entities_by_device: dict[str, list[str]])
 
 
 async def tidy(ctx: ScanContext) -> list[Finding]:
-    """Devices with no area, and numeric sensors with a unit but no device class."""
+    """Devices with no area or no entity, and numeric sensors with a unit but no device class."""
     classes = unit_classes()
     findings: list[Finding] = []
     without_area: dict[str, list[str]] = {}
@@ -118,7 +133,57 @@ async def tidy(ctx: ScanContext) -> list[Finding]:
             evidence={"unit": unit, "device_classes": choices},
             fix={"kind": "entity_device_class", "tool": "set_entity", "target": state.entity_id, "choices": choices},
         ))
-    return _device_findings(ctx, without_area) + findings
+    return _device_findings(ctx, without_area) + findings + await _empty_devices(ctx)
+
+
+async def _empty_devices(ctx: ScanContext) -> list[Finding]:
+    """Devices with no entity at all, disabled ones included, that look left over."""
+    # Child devices live in a collection of their own.
+    devices = [*ctx.devices.devices, *getattr(ctx.devices, "child_devices", ())]
+    # A hub or bridge connects other devices, and a parent holds child devices; both may have no entity.
+    linked = {device_entry_value(device, "via_device_id") for device in devices} | {
+        device_entry_value(device, "parent_device_id") for device in devices}
+    findings: list[Finding] = []
+    for device in devices:
+        if device.disabled_by is not None or device.id in linked:
+            continue
+        if ctx.entities.entities.get_entries_for_device_id(device.id, include_disabled_entities=True):
+            continue
+        parent_id = device_entry_value(device, "parent_device_id")
+        parent = ctx.devices.async_get(parent_id) if parent_id else None
+        owner = parent or device
+        if (parent is not None and parent.disabled_by is not None) or device_entry_value(owner, "entry_type") == DeviceEntryType.SERVICE:
+            continue
+        # A composite device, or one split from it, is Home Assistant's own grouping of several.
+        # Stored fields the public record leaves out; a child device has none of them.
+        if any(getattr(device, key, None) for key in ("composite_device_id", "split_at", "has_composite_identifiers")):
+            continue
+        entry_ids = device_config_entry_ids(device)
+        entries = [ctx.hass.config_entries.async_get_entry(entry_id) for entry_id in entry_ids]
+        if not entries or any(entry is None or entry.state is not ConfigEntryState.LOADED for entry in entries):
+            continue
+        if any(entry.domain in _ENTITYLESS_DOMAINS for entry in entries):
+            continue
+        if ctx.now - device.created_at < _EMPTY_DEVICE_AGE:
+            continue
+        if ctx.excluded_device(device):
+            ctx.skip_excluded(f"device:{device.id}")
+            continue
+        if resolve_device_registry_access(device.id, ctx.key, ctx.hass) not in (Permission.READ, Permission.WRITE):
+            continue
+        ctx.cover("tidy").checked += 1
+        area_id = device_effective_area_id(ctx.hass, device.id)
+        area = ar.async_get(ctx.hass).async_get_area(area_id) if area_id else None
+        # One owner whose integration can remove a device: the fix asks it to, after an approval.
+        removable = len(entries) == 1 and await device_removal_hook(ctx.hass, entries[0]) is not None
+        findings.append(Finding(
+            "tidy", "device_no_entities", "low", "device", device.id, ctx.device_name(device),
+            params={"domain": entries[0].domain}, area=area.name if area is not None else None,
+            since=device.created_at.isoformat(),
+            fix={"kind": "device_remove", "tool": "remove_device", "target": device.id} if removable else None,
+            manual=None if removable else "remove_in_ha",
+        ))
+    return findings
 
 
 def _changes(args: Mapping[str, Any], target_key: str) -> dict[str, Any]:

@@ -27,7 +27,7 @@ from ..const import (
 )
 from ..data import PhoenixData
 from ..device_semantics import (
-    device_effective_area_id, device_entry_value, device_registry_snapshot,
+    device_effective_area_id, device_entry_value, device_registry_snapshot, device_removal_hook,
     entity_follows_device_name, entity_full_name, entity_name_source, readable_entity_aliases, readable_full_name,
     update_device_registry_entry,
 )
@@ -1871,23 +1871,8 @@ class _DeviceRemovalContext:
 
 
 async def _async_device_removal_hook(hass: HomeAssistant, entry: Any) -> Any | None:
-    """Load an integration and return its device-removal hook, if supported.
-
-    Loading is the authoritative check, repeated in the executor, since HA's support cache can be
-    uninitialized.
-    """
-    try:
-        integration = await loader.async_get_integration(hass, entry.domain)
-        component = await integration.async_get_component()
-    except (ImportError, loader.IntegrationNotFound):
-        return None
-    except Exception:  # a broken integration must fail closed
-        _LOGGER.exception(
-            "Could not load %s to resolve device removal support", entry.domain
-        )
-        return None
-    hook = getattr(component, "async_remove_config_entry_device", None)
-    return hook if callable(hook) else None
+    """The integration's device-removal hook, if supported; loaded again in the executor."""
+    return await device_removal_hook(hass, entry)
 
 
 def _device_owner_summary(entry: Any, *, supports_removal: bool | None = None) -> dict:

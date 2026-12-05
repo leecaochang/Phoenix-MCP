@@ -9,6 +9,7 @@ from typing import Any
 
 import attr
 
+from homeassistant import loader
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -363,3 +364,23 @@ def effective_entity_area_id(entry: Any, snapshot: DeviceRegistrySnapshot) -> st
     if direct_area is not None:
         return _valid_id(direct_area)
     return snapshot.effective_area_id(getattr(entry, "device_id", None))
+
+
+async def device_removal_hook(hass: HomeAssistant, entry: Any) -> Any | None:
+    """Load an integration and return its device-removal hook, if supported.
+
+    Loading is the authoritative check, repeated in the executor, since HA's support cache can be
+    uninitialized.
+    """
+    try:
+        integration = await loader.async_get_integration(hass, entry.domain)
+        component = await integration.async_get_component()
+    except (ImportError, loader.IntegrationNotFound):
+        return None
+    except Exception:  # a broken integration must fail closed
+        _LOGGER.exception(
+            "Could not load %s to resolve device removal support", entry.domain
+        )
+        return None
+    hook = getattr(component, "async_remove_config_entry_device", None)
+    return hook if callable(hook) else None

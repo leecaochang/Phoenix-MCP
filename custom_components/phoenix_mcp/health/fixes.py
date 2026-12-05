@@ -276,6 +276,11 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     # An entity its integration no longer provides: its registry entry is removed, one or many at once.
     FixKind("entity_remove", "delete_entity", lambda args: _single(args, "entity_id"),
             direct=lambda fix: {"entity_id": fix["target"]}, batch=_entity_batch, group=_remove_group),
+    # A device with no entity: its one integration removes it, after an administrator approves. The tool
+    # binds the owner it resolved as config_entry_id, and refuses one that does not own the device.
+    FixKind("device_remove", "remove_device", lambda args: _string(args, "device_id"), plan=False,
+            confine=lambda _choices, args: {key for key in args if not key.startswith("_")} <= {"device_id", "config_entry_id"},
+            direct=lambda fix: {"device_id": fix["target"]}),
     # A webhook trigger open to the internet: local_only turned on in the stored automation, nothing else.
     FixKind("webhook_local_only", "edit_automation", lambda args: _string(args, "automation_id"), plan=False,
             built=True, confine=webhook_fix_confined),

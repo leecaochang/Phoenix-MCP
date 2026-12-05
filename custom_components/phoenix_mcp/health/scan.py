@@ -101,7 +101,7 @@ def build_scope(findings: list[dict[str, Any]], prohibited: frozenset[str], key:
             # are this scene's own content; MESA Prohibited members stay out, so the edit refuses.
             entities.update(item for item in fix.get("entities") or []
                             if isinstance(item, str) and item not in prohibited)
-        elif fix["kind"] in ("device_area", "zwave_routes", "zwave_reinterview", "zwave_remove_failed"):
+        elif fix["kind"] in ("device_area", "zwave_routes", "zwave_reinterview", "zwave_remove_failed", "device_remove"):
             devices.add(target)
         elif fix["kind"] in ("entity_device_class", "entity_remove"):
             entities.add(target)
