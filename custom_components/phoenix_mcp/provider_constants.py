@@ -339,7 +339,9 @@ AGENT_CHAT_TOOL_GROUPS: Mapping[str, tuple[tuple[str, ...], str]] = MappingProxy
                        "Areas, floors, zones, devices, labels, the helper list and relationships between them."),
     "system": (("get_logs", "get_log_detail", "get_phoenix_diagnostics", "list_integration_log_levels",
                 "set_integration_log_level", "get_system_health", "get_repairs", "check_ha_config", "get_config",
-                "get_notifications", "send_notification", "get_audit_summary", "restart_ha"),
+                "get_notifications", "send_notification", "get_audit_summary", "restart_ha",
+                # Phoenix MCP Pro's core settings writer, beside get_config.
+                "set_core_config"),
                "Home Assistant logs, diagnostics, system health, repairs, config check, configuration, "
                "notifications, the Phoenix audit summary and restart."),
     "energy": (("energy", "solar", "repair_statistic"),
@@ -350,8 +352,10 @@ AGENT_CHAT_TOOL_GROUPS: Mapping[str, tuple[tuple[str, ...], str]] = MappingProxy
     "registry_writes": (("set_entity", "set_area_or_floor", "set_device", "delete_entity", "set_label_or_category"),
                         "Renaming, moving, enabling, disabling and removing entities, devices, areas, floors, "
                         "labels and categories."),
-    "files_and_backups": (("list_files", "read_file", "get_yaml_config", "backup"),
-                          "Reading configuration files and YAML, and backups."),
+    "files_and_backups": (("list_files", "read_file", "get_yaml_config", "backup",
+                           # Phoenix MCP Pro's writers, so they load with the readers rather than always.
+                           "set_yaml_config", "patch_yaml_config", "write_file"),
+                          "Configuration files and YAML, and backups."),
     "helpers": (("create_helper", "edit_helper", "delete_helper", "helper_settings", "restore_configuration"),
                 "Creating, editing and deleting helpers, helper settings, and restoring configuration versions."),
 })

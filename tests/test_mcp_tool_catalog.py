@@ -442,9 +442,14 @@ def test_the_largest_catalog_loads_within_every_capped_provider(surface):
     from custom_components.phoenix_mcp.tool_loading import ToolLoader
     from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_hass as _make_hass, make_mcp_access_key as _make_access_key
 
+    from custom_components.phoenix_mcp.edition import EDITION_CAPABILITY_NAMES
+
     access_key, _ = _make_access_key()
     for cap in const.CAPABILITY_NAMES:
         setattr(access_key, cap, const.CAP_ALLOW)
+    # The edition's own tools count too: the Pro build runs this with every Pro capability granted.
+    for cap in EDITION_CAPABILITY_NAMES:
+        access_key.set_cap_mode(cap, const.CAP_CONFIRM)
     access_key.permissions = PermissionTree(domains={"light": PermissionNode(state="GREEN")})
     data = _make_data(access_key)
     data.hass = _make_hass(data)
