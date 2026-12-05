@@ -989,6 +989,8 @@ export interface ConversationEvent {
   timestamp: string;
   tool_id: string | null;
   payload: unknown;
+  /** A tool result as the tool read it before masking it for the model; only the administrator sees it. */
+  operator_payload?: unknown;
   outcome?: ConversationOutcome;
   omission?: ConversationOmission;
 }

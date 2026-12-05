@@ -72,7 +72,7 @@ Related: [Through Home Assistant's MCP Server](guide:topic.connecting#ha-mcp-ser
 
 ## What's stored where {#stored}
 
-Phoenix keeps its data in Home Assistant's storage folder. Access keys are stored only as hashes. API keys for AI providers and recorded conversations are kept there as they are, not encrypted.
+Phoenix keeps its data in Home Assistant's storage folder. Access keys are stored only as hashes. API keys for AI providers and recorded conversations are kept there as they are, not encrypted. Recorded conversations include the passwords and codes that tools read, even when Phoenix hides them from the AI.
 
 Home Assistant backups include that folder. Treat backups and the configuration folder as secret.
 

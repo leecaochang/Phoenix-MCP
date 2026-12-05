@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from functools import partial
 import hashlib
 import json
 import logging
@@ -33,8 +34,10 @@ from ..fault_log import async_fault_log_query
 from ..helpers import parse_time_param as _parse_time_param
 from ..tool_input import str_arg
 from ..catalog_text import diff_summary_fields as _summary
+from ..conversation_log import offer_operator_copy, operator_copy_wanted
 from ..capability import effective_cap
 from ..log_read import (
+    OPERATOR_PASS,
     _strict_phoenix_log_text, collect_log_entries as _collect_log_entries, SystemLogDegradedError, SystemLogUnavailableError,
 )
 from ..logger_control import (
@@ -237,9 +240,25 @@ async def _tool_get_logs(
         return _tool_error("source must be system_log, fault_log or integration_debug."), "invalid_request", "get_logs"
     if "order" in args:
         return _tool_error("order is supported only for fault_log."), "invalid_request", "get_logs"
-    return await _tool_log_query(
+    result = await _tool_log_query(
         args, access_key, hass, tool_name="get_logs", phoenix_only=False
     )
+    await _offer_log_operator_copy(result, lambda: _tool_log_query(
+        args, access_key, hass, tool_name="get_logs", phoenix_only=False))
+    return result
+
+
+async def _offer_log_operator_copy(result: tuple[dict, str, str], read: Any) -> None:
+    """Read the same entries again masked only where a value signs someone in, for the Conversation Log."""
+    if result[1] != "allowed" or not operator_copy_wanted():
+        return
+    token = OPERATOR_PASS.set(True)
+    try:
+        seen = await read()
+    finally:
+        OPERATOR_PASS.reset(token)
+    if seen[1] == "allowed":
+        offer_operator_copy(seen[0])
 
 
 _LOG_DETAIL_KEYS = ("detail_ref", "detail_field", "message_index", "detail_offset")
@@ -373,6 +392,8 @@ async def _tool_get_log_detail(
     for phoenix_only in namespaces:
         result = await _tool_log_query(detail_args, access_key, hass, tool_name="get_log_detail", phoenix_only=phoenix_only)
         if result[1] != "invalid_request" or result[0]["content"][0]["text"] != LOG_DETAIL_STALE_MESSAGE:
+            await _offer_log_operator_copy(result, partial(
+                _tool_log_query, detail_args, access_key, hass, tool_name="get_log_detail", phoenix_only=phoenix_only))
             return result
     return result
 

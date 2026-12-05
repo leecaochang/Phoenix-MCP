@@ -307,7 +307,17 @@ function EventRow({ event, responseStatus }: { event: ConversationEvent; respons
       ? event.kind === "assistant_text" ? <TextEvidence value={event.payload} />
       : (event.kind === "pictures_sent" || event.kind === "pictures_refused") && Array.isArray(payload?.entity_ids) ? <PictureSources ids={payload.entity_ids} />
       : event.kind === "revised_prompt" && typeof payload?.text === "string" ? <TextEvidence value={payload.text} />
-      : event.kind === "picture_saved" && typeof payload?.media_content_id === "string" ? <SavedPicture mediaId={payload.media_content_id} /> : event.kind === "tool_call" && payload ? <TextEvidence value={`${name} ${raw(payload.arguments ?? {})}`} code /> : <DetailFold icon={event.kind === "change" ? "change" : "code"} help={event.kind === "change" ? "help.changeEvidence" : "help.rawData"}
+      : event.kind === "picture_saved" && typeof payload?.media_content_id === "string" ? <SavedPicture mediaId={payload.media_content_id} /> : event.kind === "tool_call" && payload ? <TextEvidence value={`${name} ${raw(payload.arguments ?? {})}`} code />
+      : event.kind === "tool_result" && event.operator_payload != null ? <>
+          <p className="conversation-secondary">{t("conversations.hiddenFromAgent")}</p>
+          <DetailFold icon="code" help="help.operatorCopy" label={t("conversations.details")}>
+            <TextEvidence value={event.operator_payload} code />
+          </DetailFold>
+          <DetailFold icon="code" help="help.agentCopy" label={t("conversations.agentCopy")}>
+            <TextEvidence value={event.payload} code />
+          </DetailFold>
+        </>
+      : <DetailFold icon={event.kind === "change" ? "change" : "code"} help={event.kind === "change" ? "help.changeEvidence" : "help.rawData"}
           label={t(event.kind === "change" ? "conversations.changeEvidence" : "conversations.details")}>
           <TextEvidence value={event.payload} code />
         </DetailFold>

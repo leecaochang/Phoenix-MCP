@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from .access_key_store import AccessKeyRecord
 
 _LOGGER = logging.getLogger(__name__)
+_REDACTED_TEXT = "<redacted>"
 
 # Access keys and the OAuth access token, refresh token and code shapes.
 _PHOENIX_ACCESS_KEY_SCRUB_RE = re.compile(r"phx[cor]?_[0-9a-f]{64}", re.IGNORECASE)
@@ -150,6 +151,19 @@ def _redact_keyed_pairs(text: str, credential: Any) -> str:
         quote = match[5][0]
         return f"{match[1]}{match[2]}{match[3]}{match[2]}{match[4]}{quote}<redacted>{quote}"
     return _KEYED_PAIR_RE.sub(replace, text)
+
+
+_PEM_PRIVATE_KEY_RE = re.compile(r"-----BEGIN [^-]*PRIVATE KEY-----.*?(?:-----END [^-]*PRIVATE KEY-----|\Z)", re.S)
+
+
+def scrub_sign_in_credentials(text: str) -> str:
+    """Mask only what signs someone in somewhere: Phoenix keys, access tokens, authorization headers,
+    provider API keys and private keys. The operator's own views keep everything else as written."""
+    text = _PEM_PRIVATE_KEY_RE.sub(_REDACTED_TEXT, text)
+    text = _PHOENIX_ACCESS_KEY_SCRUB_RE.sub(_REDACTED_TEXT, text)
+    text = _JWT_SCRUB_RE.sub(lambda match: match[1] + _REDACTED_TEXT, text)
+    text = _AUTH_SCHEME_RE.sub(lambda match: match[1] + _REDACTED_TEXT, text)
+    return _PROVIDER_KEY_RE.sub(_REDACTED_TEXT, text)
 
 
 def _scrub_log_text(text: str, reader: bool = True) -> str:

@@ -8,13 +8,15 @@
 - {{label:health.sectionSignin}}：登录失败及其地址、从不因多次登录失败而封禁地址的设置，以及未使用多重身份验证的管理员。它还报告超过三位管理员，以及来自新公网地址的登录。
 - {{label:health.sectionAccess}}：90 天未使用或曾从家庭网络外使用的长期访问令牌。它还报告新用户、新管理员、最近 30 天新增的集成，以及频繁重启。
 - {{label:health.sectionExposure}}：通过受信任网络登录、超出代理所需的受信任代理范围，以及对互联网开放的 Webhook 触发器。它还报告使用未加密 HTTP 的外部地址，以及未发现外部在线监控的情况。
-- {{label:health.sectionSecrets}}：直接写在 YAML 文件中的密码、密钥和令牌，以及包含用户名和密码的网址。发现会显示文件、行号和键名，从不显示值。
+- {{label:health.sectionSecrets}}：直接写在 YAML 文件中的密码、密钥和令牌，以及包含用户名和密码的网址。
 - {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 自身密钥和 OAuth 登录、没有到期日期的直通模式密钥，以及关闭的 MESA。
 - {{label:health.sectionApps}}：关闭了保护模式或 AppArmor 的应用，以及能管理 Supervisor 和其他应用的应用。它还报告在家庭网络上开放、但不使用 Home Assistant 登录的应用端口。
 - {{label:health.sectionCoreChanges}}：取代内置集成或应答 Home Assistant 自身 WebSocket 命令的自定义集成。它还报告添加登录方式、取代登录代码，或能看到 Home Assistant 网页服务器每个请求的自定义集成。
 - {{label:health.sectionNotices}}：Marketplace 已从其商店移除的集成、仪表板卡片和主题，以及 Home Assistant 关于你所用集成的警报。
 
 {{label:health.sectionSignin}}还会检查壁挂面板、平板电脑，以及 MQTT 集成登录 Mosquitto 应用所用的账户。凡是以管理员身份，或以可从家庭网络外登录的用户身份登录的，都会报告。
+
+Webhook 发现会显示 Webhook ID，机密发现会按原样显示每一行。智能体和审查模型都看不到这些，只能看到行号和键名。
 
 {{label:health.sectionExposure}}还会检查 `www` 文件夹，因为任何人无需登录就能下载其中的文件。它会报告其中的高风险文件，例如配置文件、数据库、备份和密钥。
 

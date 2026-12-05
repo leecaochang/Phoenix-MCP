@@ -96,3 +96,16 @@ async def test_a_single_warning_is_reported(hass):
                              "messages": ["Slow response"]}]}
     findings = await sections.logs(_ctx(hass), call)
     assert [(f.problem, f.object_id) for f in findings] == [("log_warnings", "uix")]
+
+
+async def test_the_store_keeps_the_newest_first_seen_times():
+    from unittest.mock import AsyncMock
+
+    from custom_components.phoenix_mcp.health.store import _MAX_REVIEWS, HealthStore
+
+    store = HealthStore()
+    store._store = SimpleNamespace(async_load=AsyncMock(return_value={
+        "first_seen": {f"key{index}": "2026-01-01T00:00:00+00:00" for index in range(_MAX_REVIEWS + 5)}}))
+    await store.async_load()
+    assert len(store.first_seen) == _MAX_REVIEWS
+    assert f"key{_MAX_REVIEWS + 4}" in store.first_seen and "key0" not in store.first_seen

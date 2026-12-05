@@ -74,6 +74,9 @@ class FileSecrets:
     path: str
     keys: list[str] = field(default_factory=list)
     urls: list[str] = field(default_factory=list)
+    # The same lines as written, value included, for the administrator's panel only.
+    key_lines: list[str] = field(default_factory=list)
+    url_lines: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -140,8 +143,10 @@ def _scan_text(text: str, spots: FileSecrets) -> bool:
         match = _KEY_LINE.match(line)
         if match and match.group(1).lower() in SECRET_KEYS and _literal(match.group(2).strip()):
             spots.keys.append(f"{number} {match.group(1)}")
+            spots.key_lines.append(f"{number} {line.strip()}")
         if "!secret" not in line and _URL_CREDENTIALS.search(line):
             spots.urls.append(str(number))
+            spots.url_lines.append(f"{number} {line.strip()}")
     return monitor
 
 
@@ -188,6 +193,7 @@ def scan_config_files(config_dir: str) -> ConfigFiles:
             found.monitor = _scan_text(text, spots) or found.monitor
             if spots.keys or spots.urls:
                 spots.keys, spots.urls = spots.keys[:MAX_SPOTS], spots.urls[:MAX_SPOTS]
+                spots.key_lines, spots.url_lines = spots.key_lines[:MAX_SPOTS], spots.url_lines[:MAX_SPOTS]
                 found.secrets.append(spots)
     return found
 

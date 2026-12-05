@@ -608,7 +608,7 @@ describe("Health workspace", () => {
     expect(part(details, "todo")).toHaveTextContent(/^Check that each integration/);
   });
 
-  it("says how long an update has waited in minutes, hours or days, and shows its release notes", async () => {
+  it("says an update seen under a day ago is available, then how long it has waited, and shows its release notes", async () => {
     getHealthReport.mockResolvedValue(report([
       finding("fw", { section: "updates", problem: "firmware_pending", severity: "low", object_kind: "entity",
         object_id: "update.coordinator_core_firmware", name: "Coordinator core firmware", params: { latest: "v3.4.6", days: 0, hours: 0.34 } }),
@@ -622,9 +622,10 @@ describe("Health workspace", () => {
     renderHealth();
     await waitFor(() => expect(rows()).toHaveLength(3));
     const text = rows().map((r) => r.textContent).join("|");
-    // Under an hour in minutes, under a day in hours, then days; a scan from before kept whole days only.
-    expect(text).toContain("Firmware v3.4.6 waiting for 20 minutes");
-    expect(text).toContain("Update 2.1 waiting for five hours");
+    // Under a day it is only available: its age counts from when Phoenix first saw it. Then days; a scan
+    // from before kept whole days only.
+    expect(text).toContain("Firmware v3.4.6 available");
+    expect(text).toContain("Update 2.1 available");
     expect(text).toContain("Update 2026.11 waiting for three days");
     expect(text).not.toMatch(/0 days/);
     const details = area("Details");

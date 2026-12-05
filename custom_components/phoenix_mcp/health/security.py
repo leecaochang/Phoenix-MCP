@@ -669,9 +669,13 @@ async def _open_webhooks(ctx: ScanContext) -> list[Finding]:
             # admits for the grant; the rest are manual.
             automation_id = str(config.get("id"))
             editable = await writable_by_grant(ctx, "automation", automation_id)
+            hooks = [str(item["webhook_id"]) for item in triggers
+                     if item.get("trigger", item.get("platform")) == "webhook" and item.get("webhook_id") is not None]
             findings.append(Finding(
                 EXPOSURE, "exposure_webhook_open", "medium" if outside else "low", "automation", automation_id,
                 str(state.attributes.get("friendly_name") or state.entity_id),
+                # The ID, for the administrator's panel only.
+                panel={"evidence": {"webhook_ids": hooks}} if hooks else {},
                 **({"fix": {"kind": "webhook_local_only", "tool": "edit_automation", "target": automation_id}}
                    if editable else {"manual": "yaml_edit"})))
     return findings
@@ -839,14 +843,16 @@ async def secrets(ctx: ScanContext) -> list[Finding]:
     cover.not_checked += files.not_checked
     findings: list[Finding] = []
     for spots in files.secrets:
+        # The lines with their values go only to the administrator's panel; the agent and the review
+        # model read the line numbers and key names.
         if spots.keys:
             findings.append(Finding(SECRETS, "secret_in_yaml", "medium", "file", spots.path, spots.path,
                                     params={"count": len(spots.keys)}, evidence={"lines": spots.keys},
-                                    manual="use_secrets"))
+                                    manual="use_secrets", panel={"evidence": {"lines": spots.key_lines}}))
         if spots.urls:
             findings.append(Finding(SECRETS, "secret_in_url", "medium", "file", f"{spots.path}:url", spots.path,
                                     params={"count": len(spots.urls)}, evidence={"lines": spots.urls},
-                                    manual="use_secrets"))
+                                    manual="use_secrets", panel={"evidence": {"lines": spots.url_lines}}))
     return findings
 
 

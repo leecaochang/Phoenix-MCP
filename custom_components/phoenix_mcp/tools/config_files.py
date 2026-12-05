@@ -11,6 +11,7 @@ operator.
 from __future__ import annotations
 
 from typing import Any
+from functools import partial
 import json
 import logging
 import hashlib
@@ -26,6 +27,7 @@ from ..helpers import content_hash
 from ..tool_input import str_arg
 from ..capability import effective_cap
 from ..blueprint_inputs import webhook_input_paths
+from ..conversation_log import offer_operator_copy
 from ..esphome_yaml import config_credential_key, folded_path_parts, links_to_secrets_yaml, mask_yaml_text, masked_yaml_data
 from ..tool_common import _read_text_capped, _tool_error, _tool_success, _usable_path_arg, fitted_offset_page, offset_page
 from ..access_key_store import AccessKeyRecord
@@ -197,12 +199,12 @@ def _fragment_text(fragment: Any) -> str:
     return text
 
 
-def _yaml_fragment(text: str, key: str, extra_secret_path: Any = None) -> tuple[bool, Any]:
-    """Walk a dotted key path through the masked document. Returns (found, value).
+def _yaml_fragment(text: str, key: str, extra_secret_path: Any = None, *, masked: bool = True) -> tuple[bool, Any]:
+    """Walk a dotted key path through the document, masked unless ``masked`` is False. Returns (found, value).
 
     Raises yaml_includes.YamlParseError when the document does not parse.
     """
-    node = masked_yaml_data(text, extra_secret_path)
+    node = masked_yaml_data(text, extra_secret_path) if masked else yaml_includes.load_tagged_lenient(text)
     for part in key.split("."):
         if not isinstance(node, dict) or part not in node:
             return False, None
@@ -278,4 +280,13 @@ async def _tool_get_yaml_config(
             # The key's real body lives in another file; name it so the agent can
             # read that file rather than concluding the key is empty.
             body["defined_via_include"] = fragment.value
+    # The file as written, for the administrator's Conversation Log; the model gets the masked text.
+    seen = dict(body)
+    seen.pop("note", None)
+    if key is None:
+        seen["content"] = content
+    elif found:
+        _found, raw = await hass.async_add_executor_job(partial(_yaml_fragment, content, key.strip(), masked=False))
+        seen["content"] = _fragment_text(raw)
+    offer_operator_copy(_tool_success(json.dumps(seen, default=str)))
     return _tool_success(json.dumps(body, default=str)), "allowed", "get_yaml_config"

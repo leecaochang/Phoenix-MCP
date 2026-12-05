@@ -72,7 +72,7 @@ Phoenix 的速率限制不適用於透過 Home Assistant 的 MCP Server 傳來�
 
 ## 什麼儲存在哪裡 {#stored}
 
-Phoenix 會把資料儲存在 Home Assistant 的儲存資料夾中。存取金鑰只以雜湊值形式儲存。AI 提供者的 API 金鑰和記錄的對話會按原樣儲存在那裡，並未加密。
+Phoenix 會把資料儲存在 Home Assistant 的儲存資料夾中。存取金鑰只以雜湊值形式儲存。AI 提供者的 API 金鑰和記錄的對話會按原樣儲存在那裡，並未加密。記錄的對話包含工具讀取到的密碼和代碼，即使 Phoenix 向 AI 隱藏了它們。
 
 Home Assistant 備份會包含該資料夾。請把備份和設定資料夾視為機密。
 

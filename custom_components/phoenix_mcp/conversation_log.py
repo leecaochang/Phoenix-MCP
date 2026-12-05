@@ -33,7 +33,7 @@ from .const import (
 )
 from .helpers import RepeatedFailureLog, log_internal_failure
 from .policy_engine import is_sensitive_key
-from .redaction import redact_secrets_in_text
+from .redaction import redact_secrets_in_text, scrub_sign_in_credentials
 from .time_text import parse_datetime
 
 _LOGGER = logging.getLogger(__name__)
@@ -111,6 +111,24 @@ _current: ContextVar[tuple[Any, str, int] | None] = ContextVar("phoenix_conversa
 _transport: ContextVar[str | None] = ContextVar("phoenix_conversation_session", default=None)
 _assistant_flush: ContextVar[Callable | None] = ContextVar("phoenix_assistant_flush", default=None)
 _tool: ContextVar[str | None] = ContextVar("phoenix_conversation_tool", default=None)
+# Where a tool leaves the unmasked copy of its result for the log, one holder per recorded call.
+_operator_copy: ContextVar[dict | None] = ContextVar("phoenix_conversation_operator_copy", default=None)
+
+
+def operator_copy_wanted() -> bool:
+    """Whether this call is being recorded, so an operator copy of its result would be kept."""
+    return _operator_copy.get() is not None
+
+
+def offer_operator_copy(result: dict) -> None:
+    """Give the Conversation Log the result as the tool read it, before masking it for the model.
+
+    Only the administrator's log keeps it; the model receives the tool's own masked result. A call
+    that is not being recorded keeps nothing.
+    """
+    holder = _operator_copy.get()
+    if holder is not None:
+        holder["result"] = result
 
 
 def clip_text(raw: str, limit: int) -> str:
@@ -130,14 +148,16 @@ def clip_text(raw: str, limit: int) -> str:
 
 def sanitized(
     value: Any, *, max_bytes: int, hide_ip: bool = False, text_chars: int | None = None,
-    scan_chars: int | None = None,
+    scan_chars: int | None = None, operator: bool = False,
 ) -> Any:
     """Copy supported data through bounded redaction; never stringify unknown objects.
 
     ``text_chars`` cuts each longer string before scanning, so size cannot decide how long the
     loop stalls. ``scan_chars`` bounds all of ``value`` the same way and keeps what fits: every
     node and character costs one, a hidden value costs nothing, and a key that does not fit
-    leaves with its value.
+    leaves with its value. ``operator`` is the Conversation Log's own copy, which only an
+    administrator reads and no model is given: it masks only what signs someone in
+    (scrub_sign_in_credentials) and private binding keys, and keeps every other value as written.
     """
     remaining = max_bytes
     nodes = 0
@@ -159,6 +179,9 @@ def sanitized(
         return scanned(raw, service) if whole else scanned(raw, True) + _SHORTENED
 
     def scanned(raw: str, service: bool) -> str:
+        if operator:
+            clean = _DATA_URI.sub("<attachment omitted>", scrub_sign_in_credentials(raw))
+            return _IP.sub(hide_address, clean) if hide_ip else clean
         clean = _PRIVATE_KEY.sub(_REDACTED, raw)
         clean = re.sub(r"(?i)\b(bearer|basic)\s+[^\s\"'<>]+", r"\1 <redacted>", clean)
         lines = clean.split("\n")
@@ -228,7 +251,7 @@ def sanitized(
                     budget = 0
                     break
                 safe_key = text(key)
-                if key.startswith("_") or sensitive_key(key, service):
+                if key.startswith("_") or (not operator and sensitive_key(key, service)):
                     result[safe_key] = _REDACTED
                 elif key in {"blob", "base64"}:
                     result[safe_key] = "<attachment omitted>"
@@ -483,7 +506,7 @@ class ConversationLog:
         else:
             try:
                 result = sanitized(value, max_bytes=CONVERSATION_LOG_SCAN_BYTES, hide_ip=not self._settings.log_client_ip,
-                                   text_chars=CONVERSATION_LOG_TEXT_SCAN_CHARS)
+                                   text_chars=CONVERSATION_LOG_TEXT_SCAN_CHARS, operator=True)
                 if json_size(result) > limit:
                     result = clipped(result, limit)
                     reason = "size_limit"
@@ -600,6 +623,12 @@ class ConversationLog:
             flush_assistant()
         clean, reason = self._clean(entry, payload)
         event = {"kind": kind, "timestamp": utcnow().isoformat(), "tool_id": _tool.get(), "payload": clean}
+        operator = facts.get("operator")
+        if kind == "tool_result" and operator is not None:
+            # What the tool read before masking it for the model, for the administrator alone.
+            seen, _reason = self._clean(entry, operator)
+            if seen is not None and seen != clean:
+                event["operator_payload"] = seen
         if kind == "tool_call":
             event["parent_tool_id"] = facts.get("parent_tool_id")
         if isinstance(facts.get("request_id"), str):
@@ -813,7 +842,8 @@ class ConversationLog:
             try:
                 if not isinstance(raw, dict):
                     continue
-                entry = sanitized({**raw, "metadata": {}}, max_bytes=max(self.budget, CONVERSATION_LOG_SCAN_BYTES), hide_ip=False)
+                entry = sanitized({**raw, "metadata": {}}, max_bytes=max(self.budget, CONVERSATION_LOG_SCAN_BYTES), hide_ip=False,
+                                  operator=True)
                 fields = ("id", "started_at", "updated_at", "status", "source", "coverage", "response_status", "execution_status")
                 if (not all(isinstance(entry.get(k), str) for k in fields)
                         or not all(isinstance(entry.get(k), list) for k in ("events", "approval_ids", "omissions"))
@@ -857,6 +887,10 @@ class ConversationLog:
                     event["payload"], reason = self._clean(entry, payload)
                     if reason:
                         event["omission"] = reason
+                    if "operator_payload" in event:
+                        event["operator_payload"] = self._clean(entry, event["operator_payload"])[0]
+                        if event["operator_payload"] is None:
+                            del event["operator_payload"]
                 if len(entry["events"]) > CONVERSATION_LOG_MAX_EVENTS:
                     entry["omitted_events"] += len(entry["events"]) - CONVERSATION_LOG_MAX_EVENTS
                     entry["events"] = entry["events"][:CONVERSATION_LOG_MAX_EVENTS]
@@ -944,9 +978,11 @@ def recorded_exchange(run: Callable) -> Callable:
         params = values["params"]
         record_event(data, "tool_call", {"name": params.get("name"), "arguments": params.get("arguments", {}), "request_id": values["request_id"]},
                      parent_tool_id=parent_tool_id, request_id=values["request_id"])
+        holder: dict = {}
+        copy_ctx = _operator_copy.set(holder)
         try:
             result = await run(*args, **kwargs)
-            record_event(data, "tool_result", result[0], outcome=result[3])
+            record_event(data, "tool_result", result[0], outcome=result[3], operator=holder.get("result"))
             if own:
                 log.finish(handle, status="completed", response_status="client_unavailable")
                 await log.async_save(coalesced=True)
@@ -957,6 +993,7 @@ def recorded_exchange(run: Callable) -> Callable:
                 log.finish(handle, status="interrupted", response_status="client_unavailable")
             raise
         finally:
+            _operator_copy.reset(copy_ctx)
             _tool.reset(call_ctx)
             _current.reset(ctx)
     return wrapped

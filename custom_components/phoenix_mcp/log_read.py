@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+from contextvars import ContextVar
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -21,7 +22,7 @@ from .const import LOG_DETAIL_STALE_MESSAGE, SYSTEM_LOG_MAX_RESPONSE_BYTES
 from .policy_engine import Permission, resolve
 from .redaction import (
     _redact_entity_ids, _scrub_diagnostic_str, _scrub_log_text, mask_addresses,
-    redact_inaccessible_entity_ids_in_text,
+    redact_inaccessible_entity_ids_in_text, scrub_sign_in_credentials,
 )
 from .access_key_store import is_health
 from .request_authority import acting_model_outside_home
@@ -346,6 +347,11 @@ def raw_log_messages(hass: HomeAssistant, limit: int) -> list[tuple[str, str]]:
     return [(name, message) for _key, name, message in rows[:limit]]
 
 
+# Set while a log read builds the Conversation Log's operator copy: the same entries, masked only
+# where a value signs someone in. Never set for a reply a model receives.
+OPERATOR_PASS: ContextVar[bool] = ContextVar("phoenix_log_operator_pass", default=False)
+
+
 def collect_log_entries(
     hass: HomeAssistant,
     level: str,
@@ -484,6 +490,10 @@ def collect_log_entries(
             searchable = [*safe_messages, safe_exception or ""]
             if not any(needle in value.casefold() for value in searchable):
                 continue
+        if OPERATOR_PASS.get():
+            # The same buckets, found the same way, as the administrator reads them.
+            safe_messages = [scrub_sign_in_credentials(message) for message in messages]
+            safe_exception = scrub_sign_in_credentials(exception) if exception else None
 
         bucket_id = _log_bucket_id(record)
         sort_key = (latest, bucket_id)

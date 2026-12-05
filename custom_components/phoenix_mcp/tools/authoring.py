@@ -44,6 +44,7 @@ from ..entity_registration import async_observe_registration
 from ..helpers import content_hash
 from ..tool_input import dict_arg, str_arg, str_list_arg
 from ..catalog_text import diff_summary_fields as _summary
+from ..conversation_log import offer_operator_copy, operator_copy_wanted
 from ..capability import effective_cap, reviewed_actions, strictest_capability
 from ..log_read import _strict_phoenix_log_text
 from ..redaction import instance_entity_domains, redact_inaccessible_entity_ids_in_text, service_not_entity
@@ -1320,6 +1321,19 @@ def _trace_summary(short: dict) -> dict:
     }
 
 
+def _as_recorded(value: Any, depth: int = 0) -> Any:
+    """A trace as Home Assistant recorded it, unscoped, for the administrator's Conversation Log alone."""
+    if depth > TRACE_SCOPE_MAX_DEPTH:
+        return "<redacted>"
+    if isinstance(value, (State, Context)):
+        value = value.as_dict()
+    if isinstance(value, dict):
+        return {key: _as_recorded(item, depth + 1) for key, item in value.items()}
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [_as_recorded(item, depth + 1) for item in value]
+    return value
+
+
 def _scope_trace(value: Any, access_key: AccessKeyRecord, hass: HomeAssistant, depth: int = 0) -> Any:
     """Remove what a readable run recorded about entities this access key cannot read.
 
@@ -1742,6 +1756,9 @@ async def _tool_get_automation_traces(
             return _tool_error("Trace run not found."), "not_found", raw
         run_body = (_trace_summary(trace.as_short_dict()) if summary
                     else _scoped_run_detail(trace.as_dict(), trace_key.split(".", 1)[0], access_key, hass))
+        if operator_copy_wanted():
+            seen = _trace_summary(trace.as_short_dict()) if summary else trace.as_dict()
+            offer_operator_copy(_tool_success(json.dumps(_as_recorded(seen), default=str)))
         return _tool_success(json.dumps(_scope_trace(run_body, access_key, hass), default=str)), "allowed", entity_id
 
     items = sorted(
@@ -1760,6 +1777,8 @@ async def _tool_get_automation_traces(
         body["warnings"] = ["The trace component is not loaded; trace history is unavailable."]
     elif not items:
         body["diagnosis"] = _empty_trace_diagnosis(hass, entity_id)
+    if operator_copy_wanted():
+        offer_operator_copy(_tool_success(json.dumps(_as_recorded(body), default=str)))
     return _tool_success(json.dumps(_scope_trace(body, access_key, hass), default=str)), "allowed", entity_id
 
 

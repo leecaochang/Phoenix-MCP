@@ -435,7 +435,7 @@ async def test_proxies_matter_only_while_forwarded_addresses_are_used(hass: Home
     assert not [f for f in await security.exposure(_scan_ctx(hass)) if f.problem == "exposure_wide_proxies"]
 
 
-async def test_webhook_triggers_open_to_the_internet_never_show_their_id(hass: HomeAssistant, tmp_path, quiet):
+async def test_webhook_triggers_open_to_the_internet_show_their_id_to_the_operator_only(hass: HomeAssistant, tmp_path, quiet):
     hass.config.config_dir = str(tmp_path)
     (tmp_path / "automations.yaml").write_text(
         "- id: open\n  alias: Doorbell\n  triggers:\n    - trigger: webhook\n      webhook_id: s3cr3t-hook\n"
@@ -448,7 +448,9 @@ async def test_webhook_triggers_open_to_the_internet_never_show_their_id(hass: H
     hass.states.async_set("automation.disabled", "off", {"id": "quiet", "friendly_name": "Disabled"})
     found = [f for f in await security.exposure(_scan_ctx(hass)) if f.problem == "exposure_webhook_open"]
     assert [(f.object_kind, f.object_id, f.name, f.severity) for f in found] == [("automation", "open", "Doorbell", "low")]
-    assert "s3cr3t" not in repr(found[0].to_dict())
+    # The agent and the review model read the finding without the panel copy, which holds the ID.
+    assert "s3cr3t" not in repr({key: value for key, value in found[0].to_dict().items() if key != "panel"})
+    assert found[0].panel == {"evidence": {"webhook_ids": ["s3cr3t-hook"]}}
 
 
 @pytest.mark.parametrize(("url", "reported"), [
@@ -475,7 +477,7 @@ async def test_an_outside_uptime_monitor_is_found_by_integration_or_configuratio
     assert not [f for f in await security.exposure(_scan_ctx(hass)) if f.problem == "exposure_no_monitor"]
 
 
-async def test_secrets_written_into_yaml_are_found_by_key_name_and_never_shown(hass: HomeAssistant, tmp_path):
+async def test_secrets_written_into_yaml_are_found_by_key_name_and_shown_to_the_operator_only(hass: HomeAssistant, tmp_path):
     hass.config.config_dir = str(tmp_path)
     (tmp_path / "configuration.yaml").write_text(
         "mqtt:\n  password: hunter2   # old\n  api_key: !secret mqtt_key\n"
@@ -496,9 +498,15 @@ async def test_secrets_written_into_yaml_are_found_by_key_name_and_never_shown(h
     assert found[("secret_in_yaml", "configuration.yaml")].params == {"count": 2}
     assert found[("secret_in_url", "configuration.yaml:url")].evidence == {"lines": ["12"]}
     assert found[("secret_in_yaml", "packages/lock.yaml")].evidence == {"lines": ["2 access_token"]}
-    shown = repr([f.to_dict() for f in found.values()])
+    # What a model reads names lines and keys only; the operator's panel copy has the lines as written.
+    shown = repr([{key: value for key, value in f.to_dict().items() if key != "panel"} for f in found.values()])
     for value in ("hunter2", "swordfish", "pa55", "abcdef", "skipped", "inthesecretsfile"):
         assert value not in shown
+    panel = repr([f.panel for f in found.values()])
+    for value in ("hunter2", "swordfish", "pa55", "abcdef"):
+        assert value in panel
+    for value in ("skipped", "inthesecretsfile"):
+        assert value not in panel
 
 
 async def test_phoenix_idle_keys_open_ended_pass_through_idle_oauth_and_mesa_off(hass: HomeAssistant, tmp_path):

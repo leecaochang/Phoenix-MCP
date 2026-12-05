@@ -212,14 +212,17 @@ async def test_stream_fragments_scrubbed_together_and_reasoning_excluded(convers
     @history.recorded_chat
     async def chat(**kwargs):
         emit = kwargs["emit"]
-        for fragment in ["My pass", "word is ", "canary-stream", "\nDone"]:
+        # A Phoenix key split across fragments is still masked: the log scrubs the joined text.
+        for fragment in ["My password is canary-stream, key phx_", "a" * 30, "a" * 34, "\nDone"]:
             await emit("assistant_delta", {"text": fragment})
         await emit("thinking_delta", {"text": "private thought"})
         await emit("error", {"code": "provider_error", "message": "Unavailable"})
 
     await chat(data=data, access_key=access_key, messages=[{"role": "user", "content": "Hello"}], emit=AsyncMock())
     entry = only(data.conversations)
-    assert "canary-stream" not in json.dumps(entry)
+    # The operator reads what was said; only what signs someone in is masked.
+    assert "canary-stream" in entry["response"] and "phx_" + "a" * 64 not in json.dumps(entry)
+    assert "<redacted>" in entry["response"]
     assert "private thought" not in json.dumps(entry)
     assert "Done" in entry["response"]
     assert entry["response_status"] == "failed"
@@ -360,7 +363,8 @@ async def test_delayed_approval_survives_restart_but_not_clear(conversation_data
     entry = only(log)
     assert entry["execution_status"] == "allowed"
     assert [event["kind"] for event in entry["events"]] == ["approval_requested", "approval_resolved"]
-    assert "canary" not in json.dumps(entry)
+    # The approval's diff reaches the operator as Review showed it, through a restart.
+    assert "canary" in json.dumps(entry["events"][0])
     await log.async_clear()
     log.approval(approval, resolved=True)
     assert not log.query()["entries"]
@@ -494,7 +498,7 @@ async def test_changed_configuration_remains_visible_after_response_failure(conv
     assert entry["status"] == "failed" and entry["response_status"] == "failed"
     change = next(e["payload"] for e in entry["events"] if e["kind"] == "change")
     assert change["before"]["text"].endswith("old") and change["after"]["text"].endswith("new")
-    assert "canary" not in json.dumps(entry)
+    assert "canary-before" in json.dumps(entry) and "canary-after" in json.dumps(entry)
 
 
 @pytest.mark.asyncio
@@ -578,7 +582,7 @@ async def test_selected_identity_is_sanitized_without_copying_provider_secrets(c
         history.record_identity(access_key=access_key, config=ProviderConfig(kind="custom", model="password=canary-model", base_url=""))
     finally:
         history._current.reset(ctx)
-    assert "canary-model" not in json.dumps(data.conversations.detail(handle[1]))
+    assert "canary-model" in json.dumps(data.conversations.detail(handle[1]))
 
 
 @pytest.mark.parametrize("value,secret", [
@@ -720,7 +724,7 @@ async def test_loaded_history_resanitizes_credentials_and_payload_ips(conversati
     handle = log.begin("voice", prompt="hello")
     log.finish(handle, response="done")
     row = only(log)
-    row["prompt"] = "The code is 4821. IP 192.0.2.1. Wait 00:05:00."
+    row["prompt"] = "The code is 4821. IP 192.0.2.1. Wait 00:05:00. Key phx_" + "b" * 64 + "."
     row["events"] = [{"kind": "tool_call", "timestamp": row["started_at"], "tool_id": "one", "payload": {"service_data": {"code": "4821"}}}]
     settings = data.store.get_settings()
     settings.log_client_ip = False
@@ -732,8 +736,10 @@ async def test_loaded_history_resanitizes_credentials_and_payload_ips(conversati
     entry = only(restored)
     # The code is checked in the fields that carried it: the whole entry also holds
     # microsecond timestamps, where the same four digits appear by chance.
-    assert "4821" not in entry["prompt"]
-    assert "4821" not in json.dumps(entry["events"][0]["payload"])
+    # Loading keeps what the operator may read and still masks a sign-in credential and, with the
+    # setting off, addresses.
+    assert "4821" in entry["prompt"] and "4821" in json.dumps(entry["events"][0]["payload"])
+    assert "phx_" + "b" * 64 not in entry["prompt"]
     assert "192.0.2.1" not in json.dumps(entry)
     assert "00:05:00" in entry["prompt"]
     assert entry["started_at"] == row["started_at"]
@@ -1035,7 +1041,7 @@ async def test_routing_receipt_completes_in_place_and_cannot_recreate_cleared_hi
         events = log.detail(handle[1])['events']
         assert len(events) == 1 and events[0]['payload']['result'] == 'completed'
         assert events[0]['finished_at']
-        assert 'canary-secret' not in json.dumps(events)
+        assert 'canary-secret' in json.dumps(events)
         with pytest.raises(asyncio.CancelledError):
             with history.routing_span('provider'):
                 raise asyncio.CancelledError
@@ -1145,11 +1151,11 @@ async def test_assist_records_actual_trimmed_input_under_privacy_controls(hass, 
         await command_routing.async_evaluate_command(hass, data, access_key, '  my password is canary-private  ', 'en')
         assert recognize.call_args.args[2] == 'my password is canary-private'
         events = log.detail(handle[1])['events']
-        assert 'canary-private' not in json.dumps(events)
         if private:
+            assert 'canary-private' not in json.dumps(events)
             assert events[-1]['payload'] is None
         else:
-            assert events[-1]['payload']['input'] == {'text': 'my password is <redacted>', 'language': 'en'}
+            assert events[-1]['payload']['input'] == {'text': 'my password is canary-private', 'language': 'en'}
     finally:
         history._current.reset(ctx)
 
@@ -1180,9 +1186,10 @@ async def test_decision_input_is_sanitized_projection_of_actual_http_payload(con
         assert received == [payload]
         event = log.detail(handle[1])['events'][-1]['payload']
         assert event['operation'] == 'target'
-        assert event['input'] == {'text': 'the code is <redacted>', 'language': 'en', 'target_count': 1, 'history_messages': 1}
+        assert event['input'] == {'text': 'the code is 4821', 'language': 'en', 'target_count': 1, 'history_messages': 1}
         assert event['response_received'] is True
-        assert 'canary' not in json.dumps(event) and '4821' not in json.dumps(event)
+        # A projection: the targets, instructions and reasoning are counted, not copied.
+        assert not any(word in json.dumps(event) for word in ('target-canary', 'instruction-canary', 'reasoning-canary'))
     finally:
         history._current.reset(ctx)
 

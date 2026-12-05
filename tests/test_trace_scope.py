@@ -111,6 +111,17 @@ async def test_configuration_and_webhook_request_need_the_authoring_capability(h
     assert "body-marker" in text
     # A webhook ID is a credential to Home Assistant itself, so even an author reads it elsewhere.
     assert WEBHOOK_ID not in text
+    # The administrator's Conversation Log keeps the run as Home Assistant recorded it.
+    from custom_components.phoenix_mcp import conversation_log
+    holder: dict = {}
+    token = conversation_log._operator_copy.set(holder)
+    try:
+        await _run_detail(hass, reader, "automation.hook_auto")
+    finally:
+        conversation_log._operator_copy.reset(token)
+    seen = holder["result"]["content"][0]["text"]
+    for kept in (WEBHOOK_ID, "private description", "body-marker"):
+        assert kept in seen
 
 
 async def test_variables_computed_from_a_webhook_request_need_the_authoring_capability(hass, hass_client_no_auth):

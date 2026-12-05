@@ -218,8 +218,11 @@ class HealthStore:
                                 if isinstance(value, list)}
         self.geo = {key: value for key, value in _mapping(data.get("geo"), 4).items()
                     if key in ("month", "tried") and isinstance(value, str)}
-        self.first_seen = {key: value for key, value in _mapping(data.get("first_seen"), _MAX_REVIEWS).items()
-                           if isinstance(value, str)}
+        # The newest are kept: a scan adds each key at the end, and keeping the oldest would start every
+        # newer one over at each restart once there are more than the limit.
+        seen = data.get("first_seen")
+        newest = dict(list(seen.items())[-_MAX_REVIEWS:]) if isinstance(seen, Mapping) else {}
+        self.first_seen = {key: value for key, value in newest.items() if isinstance(key, str) and isinstance(value, str)}
         scans = data.get("scans")
         self.scans = [scan for scan in scans if isinstance(scan, dict)][-_KEPT_SCANS:] if isinstance(scans, list) else []
         self.failure = _failure(data.get("failure"))

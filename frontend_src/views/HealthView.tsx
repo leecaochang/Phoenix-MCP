@@ -629,6 +629,12 @@ function problemKey(finding: Pick<HealthFinding, "problem" | "params">): string 
   if (finding.problem === "integration_broken" && typeof params.state === "string" && BROKEN_KEYS[params.state]) {
     return BROKEN_KEYS[params.state];
   }
+  // An update offered less than a day ago says only that it is there: its age counts from when Phoenix
+  // first saw it, which says nothing that soon.
+  if ((finding.problem === "update_pending" || finding.problem === "firmware_pending")
+      && typeof params.hours === "number" && params.hours < 24) {
+    return finding.problem === "update_pending" ? "health.problemUpdateAvailable" : "health.problemFirmwareAvailable";
+  }
   if (finding.problem === "state_stuck" && typeof params.state === "string" && STUCK_KEYS[params.state]) {
     return STUCK_KEYS[params.state];
   }
@@ -1624,6 +1630,7 @@ function haPath(finding: HealthFinding): string | null {
 const EVIDENCE_KEYS: Record<string, string> = {
   reason: "health.evidenceReason",
   failed: "health.evidenceFailed",
+  webhook_ids: "health.evidenceWebhookIds",
   peak_percent: "health.evidencePeakPercent",
   swap_peak_percent: "health.evidenceSwapPeakPercent",
   cores: "health.evidenceCores",
