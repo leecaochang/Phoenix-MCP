@@ -31,7 +31,7 @@ Without a review, the finding suggests only a close match. That's an entity that
 
 Phoenix can't be sure a reference inside a custom card is broken, because a custom card's fields aren't always entity IDs.
 
-In [Phoenix MCP Pro](guide:topic.pro), **{{label:health.removeMissingMembers}}** also repairs a group written in YAML. After you approve, Phoenix removes the missing entities from the group and reloads groups.
+In [Phoenix MCP Pro](guide:topic.pro), **{{label:health.removeMissingMembers}}** also repairs a group written in YAML. After you approve, Phoenix removes the missing entities from the group and reloads groups. Pro can also fix broken references in an automation, script, or scene in a file that `configuration.yaml` includes.
 
 ## {{label:health.sectionControl}} {#control-paths}
 

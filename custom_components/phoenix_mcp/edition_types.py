@@ -44,7 +44,7 @@ PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
 class EditionCapability:
     """A capability an edition adds.
 
-    Deny in every persona and for Health grants, never granted by pass-through, never a household
+    Deny in every persona and for Health grants (unless health_caps names it, at Confirm), never granted by pass-through, never a household
     capability. Confirm is always offered; ``confirm_only`` also withholds Allow.
     """
 
@@ -145,3 +145,7 @@ class EditionSpec:
     # them. Their handlers, and the scan hook that offers them on findings, are registered.
     health_repair_actions: tuple[str, ...] = ()
     health_repair_text: str = ""
+    # Edition capabilities a Health grant holds, each at Confirm, for fixes that need one (a
+    # hand-written automation file needs cap_yaml_write, say). The grant's tool allowlist and
+    # finding bindings still decide what it may call; every other edition capability stays Deny.
+    health_caps: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))

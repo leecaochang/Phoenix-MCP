@@ -14,7 +14,7 @@ from collections.abc import Awaitable, Callable
 from types import MappingProxyType
 
 from .const import (
-    CAPABILITY_NAMES, CAPABILITY_TIERS, CONFIRM_AVAILABLE_CAPS, CONFIRM_ONLY_CAPS, VERSIONED_RESOURCE_TYPES,
+    CAP_CONFIRM, CAPABILITY_NAMES, CAPABILITY_TIERS, CONFIRM_AVAILABLE_CAPS, CONFIRM_ONLY_CAPS, VERSIONED_RESOURCE_TYPES,
 )
 from .edition_active import EDITION_SPEC
 from .esphome_constants import builder_command_never_allowed
@@ -51,6 +51,8 @@ def _validated(spec: EditionSpec) -> EditionSpec:
         raise ValueError("edition Health repair actions must be unique snake_case names")
     if actions and not spec.health_repair_text:
         raise ValueError("edition Health repair actions need their sentence for the tool description")
+    if not set(spec.health_caps) <= seen or any(mode != CAP_CONFIRM for mode in spec.health_caps.values()):
+        raise ValueError("a Health grant may hold only the edition's own capabilities, at Confirm")
     return spec
 
 

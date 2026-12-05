@@ -84,6 +84,8 @@ Phoenix 只在你的集成和配置文件中查找在线监控。如果你使用
 - **{{label:health.moveToSecrets}}**：用于写在 YAML 文件中的密码或密钥
 - **{{label:health.removeAddress}}**：用于在你的 YAML 配置中从其他网站加载的代码
 
+在 Pro 中，**{{label:health.makeLocalOnly}}** 也适用于 `configuration.yaml` 所包含文件中的自动化。
+
 **{{label:health.removeTrustedNetworks}}** 和 **{{label:health.removeAddress}}** 在 Home Assistant 重启后生效。移除受信任网络后，这些网络上的设备需要用密码登录。**{{label:health.moveToSecrets}}** 无法从{{label:shell.tabChanges}}还原，因为 Phoenix 从不保留这些值的副本。
 
 修复运行前，Phoenix 会再次确认其发现仍然成立，如果不再成立，就跳过这次修复。

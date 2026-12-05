@@ -23,6 +23,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.util.dt import utcnow
 
 from ..access_key_store import HealthGrantKey
+from ..edition import EDITION
 from ..approvals import (
     REASON_HEALTH_DISABLED, REASON_HEALTH_FINDING_CLOSED, REASON_HEALTH_GRANT_ENDED,
     async_cancel_approvals_for_access_key, audit_closed_approvals, dismiss_approval_notification,
@@ -72,6 +73,8 @@ class HealthGrantError(Exception):
 def _apply_caps(key: HealthGrantKey) -> None:
     for name, mode in HEALTH_CAPS.items():
         setattr(key, name, mode)
+    # The edition's capabilities its Health fixes need, each at Confirm; the rest stay Deny.
+    key.edition_caps = dict(EDITION.health_caps)
     key.mesa_prohibits = mesa_prohibits
 
 

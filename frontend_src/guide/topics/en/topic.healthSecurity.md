@@ -84,6 +84,8 @@ If the app is running, **{{label:health.protectApp}}** restarts it, because the 
 - **{{label:health.moveToSecrets}}** for a password or key written into a YAML file
 - **{{label:health.removeAddress}}** for code loaded from another site in your YAML configuration
 
+In Pro, **{{label:health.makeLocalOnly}}** also works for an automation in a file that `configuration.yaml` includes.
+
 **{{label:health.removeTrustedNetworks}}** and **{{label:health.removeAddress}}** take effect after Home Assistant restarts. After you remove trusted networks, devices on those networks sign in with a password. **{{label:health.moveToSecrets}}** can't be restored from {{label:shell.tabChanges}}, because Phoenix never keeps a copy of the values.
 
 Before a repair runs, Phoenix checks again that its finding still applies and skips the repair if it no longer does.

@@ -23,6 +23,7 @@ import pytest
 from custom_components.phoenix_mcp.access_key_store import GlobalSettings, HealthGrantKey
 from custom_components.phoenix_mcp.const import CAP_CONFIRM, CAP_DENY, HEALTH_SECURITY_FIX_CAP, HEALTH_SECURITY_FIX_TOOL
 from custom_components.phoenix_mcp.capability import effective_cap
+from custom_components.phoenix_mcp import yaml_includes
 from custom_components.phoenix_mcp.health import security, security_fix, webhook_fix
 from custom_components.phoenix_mcp.health.agent import run_get_finding
 from custom_components.phoenix_mcp.health.context import Coverage
@@ -48,7 +49,7 @@ def _ctx(hass: HomeAssistant, data):
     covers: dict[str, Coverage] = {}
     return SimpleNamespace(hass=hass, now=utcnow(), data=data, excluded_integration=lambda domain: False,
                            cover=lambda name: covers.setdefault(name, Coverage()), covers=covers, shared={},
-                           states=lambda domain=None: hass.states.async_all(domain))
+                           states=lambda domain=None: hass.states.async_all(domain), key=_grant())
 
 
 def _idle_key(name: str, days: int = 120):
@@ -94,7 +95,7 @@ async def test_an_open_webhook_is_fixable_only_in_the_editor_file(hass: HomeAssi
     data = SimpleNamespace(health_store=HealthStore())
     found = next(f for f in await security.exposure(_ctx(hass, data)) if f.problem == "exposure_webhook_open")
     assert found.fix == {"kind": "webhook_local_only", "tool": "edit_automation", "target": "door"}
-    monkeypatch.setattr(security, "write_target_refusal", lambda *_a, **_k: object())
+    monkeypatch.setattr(yaml_includes, "write_target_refusal", lambda *_a, **_k: object())
     found = next(f for f in await security.exposure(_ctx(hass, data)) if f.problem == "exposure_webhook_open")
     assert found.fix is None and found.manual == "yaml_edit"
 

@@ -8,6 +8,7 @@ availability and battery without ever handing them to the agent.
 from __future__ import annotations
 
 from collections.abc import Iterator
+import contextvars
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -16,8 +17,10 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
+from .. import yaml_includes
 from ..access_key_store import HealthGrantKey
 from ..policy_engine import Permission, device_config_entry_ids, resolve
+from ..request_authority import RequestAuthority, request_authority
 from .store import HealthSettings
 
 _READABLE = (Permission.READ, Permission.WRITE)
@@ -143,3 +146,17 @@ class ScanContext:
     @staticmethod
     def device_name(device: Any) -> str:
         return device.name_by_user or device.name or device.id
+
+
+async def writable_by_grant(ctx: ScanContext, domain: str, entry_id: str) -> bool:
+    """Whether the grant's fix could change this automation, script or scene where it is written.
+
+    The check the edit tools make first, asked as the grant, so the edition's authoring rules see
+    the grant's own capabilities: Home Assistant's editor file always qualifies, and a hand-written
+    file only when the edition admits it for this grant. Side-effect free.
+    """
+    def check() -> bool:
+        request_authority.set(RequestAuthority(ctx.hass, ctx.data, ctx.key.id, ctx.key.access_key_hash))
+        return yaml_includes.write_target_refusal(ctx.hass.config.config_dir, domain, entry_id, create=False) is None
+
+    return await ctx.hass.async_add_executor_job(contextvars.copy_context().run, check)

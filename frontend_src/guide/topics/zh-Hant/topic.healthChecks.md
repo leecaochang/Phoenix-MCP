@@ -29,7 +29,7 @@
 
 Phoenix 無法確定自訂卡片中的參照是否失效，因為自訂卡片的欄位不一定是實體 ID。
 
-在 [Phoenix MCP Pro](guide:topic.pro) 中，**{{label:health.removeMissingMembers}}** 還能修復寫在 YAML 中的群組。你核准後，Phoenix 會從該群組中移除缺少的實體，並重新載入群組。
+在 [Phoenix MCP Pro](guide:topic.pro) 中，**{{label:health.removeMissingMembers}}** 還能修復寫在 YAML 中的群組。你核准後，Phoenix 會從該群組中移除缺少的實體，並重新載入群組。Pro 還能修復 `configuration.yaml` 所包含檔案中的自動化、腳本或場景裡失效的參照。
 
 ## {{label:health.sectionControl}} {#control-paths}
 

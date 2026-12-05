@@ -390,9 +390,14 @@ def test_the_security_switch_and_its_sections_default_on():
 
 def _scan_ctx(hass: HomeAssistant, data=None):
     """A context with the live states, a shared cache and Phoenix's data, as a scan builds it."""
+    from custom_components.phoenix_mcp.access_key_store import HealthGrantKey
+
     ctx = _ctx(hass)
     ctx.data = data or ctx.data
     ctx.states = lambda domain=None: hass.states.async_all(domain)
+    # The grant the scan runs as: an edit's writability is asked as it.
+    ctx.key = HealthGrantKey(id="health_x", name="Health checkup", access_key_hash="h", created_at=utcnow(),
+                             created_by="admin", expires_at=utcnow() + timedelta(hours=1))
     return ctx
 
 

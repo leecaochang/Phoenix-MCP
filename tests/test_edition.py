@@ -257,3 +257,26 @@ def test_the_marketplace_edition_adds_no_health_repairs():
         assert edition.HEALTH_REPAIRS == {} and edition.HEALTH_FINDING_FIXERS == []
     else:
         assert set(SECURITY_ACTIONS) - set(CORE_SECURITY_ACTIONS) == set(edition.HEALTH_REPAIRS)
+
+
+@pytest.mark.parametrize("health_caps", [
+    {"cap_automation_write": "confirm"},  # a core capability
+    {"cap_x": "allow"},  # anything but Confirm
+    {"cap_other": "confirm"},  # not the edition's own
+])
+def test_a_health_grant_may_hold_only_the_editions_own_capabilities_at_confirm(health_caps):
+    spec = EditionSpec(name=EDITION_PRO, capabilities=(EditionCapability("cap_x", "system"),), health_caps=health_caps)
+    with pytest.raises(ValueError):
+        edition._validated(spec)
+
+
+def test_a_health_grant_holds_the_editions_health_caps_and_nothing_else():
+    from custom_components.phoenix_mcp.access_key_store import HealthGrantKey
+    from custom_components.phoenix_mcp.health.manager import _apply_caps
+    from datetime import datetime, timezone
+
+    key = HealthGrantKey(id="g", name="h", access_key_hash="x", created_at=datetime.now(timezone.utc), created_by="u")
+    _apply_caps(key)
+    for name in edition.EDITION_CAPABILITY_NAMES:
+        expected = "confirm" if name in edition.EDITION.health_caps else "deny"
+        assert effective_cap(key, name) == expected

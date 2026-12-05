@@ -33,8 +33,8 @@ from ..const import MESA_MODE_OFF
 from ..log_read import SystemLogUnavailableError, collect_log_entries
 from ..recorder_queries import read_events, read_recorder_runs
 from ..ws_dispatch import WsDispatchError, async_ws_command
-from ..yaml_includes import read_all_entries, write_target_refusal
-from .context import ScanContext
+from ..yaml_includes import read_all_entries
+from .context import ScanContext, writable_by_grant
 from .findings import Finding
 from .geo import hosting_network, locate
 from .host import host_boot
@@ -665,10 +665,10 @@ async def _open_webhooks(ctx: ScanContext) -> list[Finding]:
         if any(item.get("trigger", item.get("platform")) == "webhook" and item.get("local_only") is False
                for item in triggers):
             # The webhook ID is the credential that runs it, so it stays out of the finding. Phoenix
-            # changes only automations Home Assistant's editor keeps; hand-written ones are manual.
+            # changes automations Home Assistant's editor keeps, and hand-written ones the edition
+            # admits for the grant; the rest are manual.
             automation_id = str(config.get("id"))
-            editable = await hass.async_add_executor_job(
-                lambda: write_target_refusal(hass.config.config_dir, "automation", automation_id, create=False) is None)
+            editable = await writable_by_grant(ctx, "automation", automation_id)
             findings.append(Finding(
                 EXPOSURE, "exposure_webhook_open", "medium" if outside else "low", "automation", automation_id,
                 str(state.attributes.get("friendly_name") or state.entity_id),

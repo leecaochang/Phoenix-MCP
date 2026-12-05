@@ -46,7 +46,7 @@ from ..tools.statistics_repair import CLEARABLE_ISSUES, RELABEL_ISSUE
 from ..web_links import web_link
 from ..ws_dispatch import WsDispatchError, async_get_lovelace_config, async_ws_command
 from .battery import BatteryPoint, estimate_battery
-from .context import ScanContext
+from .context import ScanContext, writable_by_grant
 from .control import control_map
 from .findings import Finding
 from . import outside as outside_lookups
@@ -1261,7 +1261,7 @@ async def references(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dic
                 # Editing a scene that drives locks or covers needs physical control, which the
                 # grant never holds, so such a fix could only be refused.
                 manual = "open_in_ha"
-            elif stored is not None:
+            elif stored is not None and await writable_by_grant(ctx, kind, ident):
                 fix = {"kind": _EDITORS[kind], "tool": _EDITORS[kind], "target": ident}
                 if kind == "scene":
                     members = stored.get("entities") if isinstance(stored, dict) else None

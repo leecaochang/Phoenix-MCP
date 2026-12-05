@@ -29,7 +29,7 @@
 
 Phoenix 无法确定自定义卡片中的引用是否失效，因为自定义卡片的字段不一定是实体 ID。
 
-在 [Phoenix MCP Pro](guide:topic.pro) 中，**{{label:health.removeMissingMembers}}** 还能修复写在 YAML 中的群组。你批准后，Phoenix 会从该群组中移除不存在的实体，并重新加载群组。
+在 [Phoenix MCP Pro](guide:topic.pro) 中，**{{label:health.removeMissingMembers}}** 还能修复写在 YAML 中的群组。你批准后，Phoenix 会从该群组中移除不存在的实体，并重新加载群组。Pro 还能修复 `configuration.yaml` 所包含文件中的自动化、脚本或场景里失效的引用。
 
 ## {{label:health.sectionControl}} {#control-paths}
 

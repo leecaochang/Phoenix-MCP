@@ -194,3 +194,19 @@ def test_a_card_path_reads_as_its_view_section_card_and_row():
     assert _card_location(None, "home", ["views", 0]) is None
     assert _card_location(config, "home", ["views", 9, "cards", 0]) is None
 
+
+
+async def test_a_hand_written_automation_gets_the_manual_step_not_an_edit_it_cannot_make(hass: HomeAssistant):
+    """Only what the grant could change gets the edit fix; the edit tools refuse a hand-written file here."""
+    with open(os.path.join(hass.config.config_dir, "configuration.yaml"), "w", encoding="utf-8") as handle:
+        handle.write("automation: !include automations.yaml\nautomation manual: !include_dir_list manual\n")
+    _write(hass, "automations.yaml", [{"id": "a1", "alias": "Morning", "trigger": [], "action": []}])
+    os.makedirs(os.path.join(hass.config.config_dir, "manual"), exist_ok=True)
+    _write(hass, "manual/evening.yaml", {"id": "a3", "alias": "Evening", "trigger": [], "action": []})
+    hass.states.async_set("automation.morning", "on", {"id": "a1", "friendly_name": "Morning"})
+    hass.states.async_set("automation.evening", "on", {"id": "a3", "friendly_name": "Evening"})
+    body = {"dangling_references": [{"entity_id": "light.gone", "referenced_by": [
+        _holder("automation", "a1", "Morning"), _holder("automation", "a3", "Evening")]}]}
+    found = await _scan(hass, body)
+    assert found["Morning"].fix == {"kind": "edit_automation", "tool": "edit_automation", "target": "a1"}
+    assert (found["Evening"].fix, found["Evening"].manual) == (None, "yaml_edit")
