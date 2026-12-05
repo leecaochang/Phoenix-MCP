@@ -88,7 +88,7 @@ Agents can read these records only when [{{label:caps.cap_debug_read.label}}](gu
 
 Debug logs can still reveal other clients' requests and devices. Allow it only for keys you trust to see that.
 
-Phoenix keeps the newest 1,000 records in all, including the ones each key keeps for the integrations it raised. A busy integration can push a key's records out sooner. Turning it off deletes the records that only this setting kept.
+This setting keeps the newest 1,000 records of its own, separate from the records a key keeps after turning up an integration's logging. A busy integration can't push those records out. Turning this setting off deletes the records that only it kept.
 
 ## {{label:settings.haNotifications}} {#notifications}
 

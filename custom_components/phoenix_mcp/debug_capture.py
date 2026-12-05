@@ -41,7 +41,9 @@ from typing import Any
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_interval
 
-from .const import DEBUG_CAPTURE_CAPACITY, DEBUG_CAPTURE_MAX_CHARS, DEBUG_CAPTURE_RECHECK_SECONDS, DOMAIN
+from .const import (
+    DEBUG_CAPTURE_CAPACITY, DEBUG_CAPTURE_MAX_CHARS, DEBUG_CAPTURE_RECHECK_SECONDS, DEBUG_CAPTURE_WIDE_CAPACITY, DOMAIN,
+)
 
 DEBUG_CAPTURE_RUNTIME_KEY = "phoenix_mcp_debug_capture"
 # The owner of every record the wide capture keeps. Access key ids are UUIDs or prefixed slugs, so none
@@ -86,11 +88,16 @@ def _readable(row: CapturedRecord, owner: str, wide: bool) -> bool:
 
 
 class DebugCapture(logging.Handler):
-    """Keep the newest INFO/DEBUG records of the integrations Phoenix raised, by raising key."""
+    """Keep the newest INFO/DEBUG records of the integrations Phoenix raised, by raising key.
+
+    The wide capture keeps every integration's records in a ring of its own, so its volume never
+    evicts what a key raised. A record both keep is in both rings and read once.
+    """
 
     def __init__(self) -> None:
         super().__init__(level=logging.DEBUG)
         self.records: deque[CapturedRecord] = deque(maxlen=DEBUG_CAPTURE_CAPACITY)
+        self.wide_records: deque[CapturedRecord] = deque(maxlen=DEBUG_CAPTURE_WIDE_CAPACITY)
         self._sequence = itertools.count(1)
         self.attached_at = datetime.now(timezone.utc)
         # Replaced, never mutated, so a logging thread reads one consistent set.
@@ -145,8 +152,8 @@ class DebugCapture(logging.Handler):
         self._applied = {name: applied for name, applied in self._applied.items() if name != domain}
         for logger in _domain_loggers(domain):
             logger.removeHandler(self)
-        # The wide capture's claim on the same records stays.
-        self._restrict(lambda row: row[6] & _WIDE if integration_domain(row[3]) == domain else row[6])
+        # The wide capture's copies of the same records stay in its own ring.
+        self._keep(lambda row: integration_domain(row[3]) != domain)
 
     def start_wide(self) -> None:
         """Keep every integration's records for WIDE_OWNER from now on. Event loop only."""
@@ -165,7 +172,11 @@ class DebugCapture(logging.Handler):
         self.wide_since = None
         for namespace in _NAMESPACES:
             logging.getLogger(namespace).removeHandler(self)
-        self._restrict(lambda row: row[6] - _WIDE)
+        self.acquire()
+        try:
+            self.wide_records.clear()
+        finally:
+            self.release()
 
     def forget(self, owner: str) -> None:
         """End every capture `owner` holds and drop records only it could read. Event loop only."""
@@ -193,22 +204,12 @@ class DebugCapture(logging.Handler):
         for domain in list(self._owners):
             self.stop(domain)
         self.records.clear()
+        self.wide_records.clear()
 
     def _keep(self, keep: Callable[[CapturedRecord], bool]) -> None:
         self.acquire()
         try:
             kept = [row for row in self.records if keep(row)]
-            self.records.clear()
-            self.records.extend(kept)
-        finally:
-            self.release()
-
-    def _restrict(self, owners_of: Callable[[CapturedRecord], frozenset[str]]) -> None:
-        """Give each record the owners `owners_of` leaves it and drop those left with none."""
-        self.acquire()
-        try:
-            kept = [(row[0], row[1], row[2], row[3], row[4], row[5], owners)
-                    for row in self.records if (owners := owners_of(row))]
             self.records.clear()
             self.records.extend(kept)
         finally:
@@ -230,31 +231,39 @@ class DebugCapture(logging.Handler):
         applied = self._applied.get(domain)
         if owners and applied is not None and _setting_moved(domain, applied[0]):
             owners = frozenset()
-        if self._wide:
-            owners = owners | _WIDE
-        if not owners:
+        if not owners and not self._wide:
             return
         try:
             message = record.getMessage()
         except Exception:  # a bad format string must not break logging
             message = str(record.msg)
         truncated = len(message) > DEBUG_CAPTURE_MAX_CHARS
-        self.records.append((next(self._sequence), record.created, record.levelname, record.name,
-                             message[:DEBUG_CAPTURE_MAX_CHARS], truncated, owners))
+        row = (next(self._sequence), record.created, record.levelname, record.name,
+               message[:DEBUG_CAPTURE_MAX_CHARS], truncated, owners)
+        if owners:
+            self.records.append(row)
+        if self._wide:
+            self.wide_records.append(row[:6] + (_WIDE,))
 
-    def _snapshot(self) -> list[CapturedRecord]:
+    def kept(self) -> list[CapturedRecord]:
+        """Both rings as one list in capture order, a record kept by both once with both owners."""
         # Logging threads append while this runs on the event loop.
         self.acquire()
         try:
-            return list(self.records)
+            owned, wide = list(self.records), list(self.wide_records)
         finally:
             self.release()
+        merged: dict[int, CapturedRecord] = {row[0]: row for row in owned}
+        for row in wide:
+            kept = merged.get(row[0])
+            merged[row[0]] = row if kept is None else kept[:6] + (kept[6] | row[6],)
+        return [merged[sequence] for sequence in sorted(merged)]
 
     def retained_for(self, owner: str, wide: bool = False, visible: set[str] | None = None) -> int:
         """How many kept records `owner` may read; `wide` adds the wide capture's of `visible` integrations."""
         return sum(_readable(row, owner, False) or (_readable(row, owner, wide)
                                                     and (visible is None or integration_domain(row[3]) in visible))
-                   for row in self._snapshot())
+                   for row in self.kept())
 
     def newest(self, domains: set[str], before: int | None, owner: str, wide: bool = False) -> list[CapturedRecord]:
         """Records of visible domains that `owner` captured, newest first, older than `before`.
@@ -262,7 +271,7 @@ class DebugCapture(logging.Handler):
         `wide` adds the wide capture's records, for a reader its edition lets read them. Callers
         scrub before searching, so a search can never test raw text.
         """
-        return [row for row in reversed(self._snapshot())
+        return [row for row in reversed(self.kept())
                 if (before is None or row[0] < before) and _readable(row, owner, wide)
                 and integration_domain(row[3]) in domains]
 

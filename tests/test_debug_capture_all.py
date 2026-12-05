@@ -8,6 +8,7 @@ real one end to end.
 
 from __future__ import annotations
 
+from collections import deque
 import json
 import logging
 import uuid
@@ -76,7 +77,7 @@ async def _read(hass, key, **args):
 
 
 def _rows(handler, logger_name: str):
-    return [row for row in handler.records if row[3] == logger_name]
+    return [row for row in handler.kept() if row[3] == logger_name]
 
 
 async def test_a_raised_integration_is_kept_once_while_the_namespace_captures_too(hass, capture):
@@ -99,7 +100,7 @@ async def test_the_wide_capture_keeps_unraised_integrations_but_never_phoenix_or
     logging.getLogger("custom_components.phoenix_mcp").debug("phoenix itself")
     logging.getLogger("custom_components.phoenix_mcp.tools").info("phoenix's tools")
     logging.getLogger("homeassistant.components").debug("the namespace's own record names no integration")
-    assert [(row[2], row[3], row[6]) for row in capture.records] == [
+    assert [(row[2], row[3], row[6]) for row in capture.kept()] == [
         ("DEBUG", "homeassistant.components.light", frozenset({WIDE_OWNER}))]
 
 
@@ -110,7 +111,7 @@ async def test_turning_the_wide_capture_off_drops_what_only_it_kept_and_stops(ha
     logging.getLogger("homeassistant.components.hue").debug("raised and wide")
     async_set_debug_capture_all(hass, False)
     assert not any(capture in logging.getLogger(name).handlers for name in _NAMESPACES)
-    assert [(row[3], row[6]) for row in capture.records] == [("homeassistant.components.hue", frozenset({RAISER}))]
+    assert [(row[3], row[6]) for row in capture.kept()] == [("homeassistant.components.hue", frozenset({RAISER}))]
     logging.getLogger("homeassistant.components.light").debug("after it ended")
     assert _rows(capture, "homeassistant.components.light") == []
 
@@ -120,7 +121,7 @@ async def test_lowering_a_raised_level_keeps_the_wide_captures_claim(hass, captu
     async_set_debug_capture_all(hass, True)
     logging.getLogger("homeassistant.components.hue").debug("raised and wide")
     async_update_debug_capture(hass, "hue", "WARNING")
-    assert [row[6] for row in capture.records] == [frozenset({WIDE_OWNER})]
+    assert [row[6] for row in capture.kept()] == [frozenset({WIDE_OWNER})]
     assert capture.retained_for(RAISER) == 0
 
 
@@ -226,6 +227,28 @@ async def test_marketplace_setup_never_captures_wide_and_never_reads_wide_record
     er.async_get(hass).async_get_or_create("light", "mqtt", "bulb", suggested_object_id="bulb")
     capture.start_wide()
     logging.getLogger("homeassistant.components.mqtt").debug("wide only, in this key's scope")
-    assert [row[6] for row in capture.records] == [frozenset({WIDE_OWNER})]
+    assert [row[6] for row in capture.kept()] == [frozenset({WIDE_OWNER})]
     outcome, body = await _read(hass, _key(wide="allow"))
     assert outcome == "allowed" and body["entries"] == [] and "capturing_all" not in body["source"]
+
+
+async def test_a_flood_from_every_integration_never_pushes_out_a_keys_own_records(hass, capture, monkeypatch):
+    """The wide capture keeps its own ring: filling it leaves the raised integration's records in place."""
+    monkeypatch.setattr(capture, "records", deque(maxlen=5))
+    monkeypatch.setattr(capture, "wide_records", deque(maxlen=5))
+    async_update_debug_capture(hass, "hue", "DEBUG", RAISER)
+    async_set_debug_capture_all(hass, True)
+    logging.getLogger("homeassistant.components.hue").debug("the key's record")
+    for number in range(20):
+        logging.getLogger("homeassistant.components.light").debug("flood %s", number)
+    assert [row[4] for row in capture.newest({"hue"}, None, RAISER)] == ["the key's record"]
+    assert len(capture.wide_records) == 5 and capture.retained_for(RAISER) == 1
+
+
+async def test_a_record_both_keep_is_read_once_with_both_owners(hass, capture):
+    async_update_debug_capture(hass, "hue", "DEBUG", RAISER)
+    async_set_debug_capture_all(hass, True)
+    logging.getLogger("homeassistant.components.hue").debug("both")
+    assert len(capture.records) == 1 and len(capture.wide_records) == 1
+    assert [row[6] for row in capture.kept()] == [frozenset({RAISER, WIDE_OWNER})]
+    assert len(capture.newest({"hue"}, None, RAISER, wide=True)) == 1
