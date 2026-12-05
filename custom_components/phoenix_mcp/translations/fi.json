@@ -42,8 +42,8 @@
   },
   "issues": {
     "marketplace_owns_folder": {
-      "title": "Marketplace seuraa yhä Marketplace-painosta",
-      "description": "Marketplace merkitsee Phoenix MCP:n Marketplace-painoksen kansionsa omistajaksi, joten sen seuraava päivitys korvaa Phoenix MCP Pron. Poista Phoenix MCP Marketplacesta, lisää Phoenix MCP Pron repositorio, asenna se ja käynnistä Home Assistant uudelleen. Käyttöavaimesi ja asetuksesi säilyvät."
+      "title": "Seuraava Marketplace-päivitys korvaisi Phoenix MCP Pro -integraation",
+      "description": "Marketplace näyttää yhä Phoenix MCP:n (Marketplace-painoksen) asennettuna. Jos haluat pitää Phoenix MCP Pro -integraation, poista Phoenix MCP Marketplacesta, mutta säilytä integraatio kohdassa Asetukset > Laitteet ja palvelut. Lisää sitten Phoenix MCP Pro -repositorio, asenna se ja käynnistä Home Assistant uudelleen. Käyttöavaimesi, asetuksesi ja historiasi säilyvät."
     }
   }
 }

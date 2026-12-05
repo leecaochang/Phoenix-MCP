@@ -42,8 +42,8 @@
   },
   "issues": {
     "marketplace_owns_folder": {
-      "title": "Marketplace nadal śledzi wydanie Marketplace",
-      "description": "Marketplace zapisuje wydanie Marketplace Phoenix MCP jako właściciela jego folderu, więc następna aktualizacja zastąpi Phoenix MCP Pro. W Marketplace odinstaluj Phoenix MCP, dodaj repozytorium Phoenix MCP Pro, zainstaluj je i uruchom ponownie Home Assistant. Klucze dostępu i ustawienia zostaną zachowane."
+      "title": "Następna aktualizacja w Marketplace zastąpiłaby Phoenix MCP Pro",
+      "description": "Marketplace nadal pokazuje Phoenix MCP (wydanie Marketplace) jako zainstalowane. Aby zachować Phoenix MCP Pro, odinstaluj Phoenix MCP w Marketplace, ale zachowaj integrację w Ustawienia > Urządzenia i usługi. Następnie dodaj repozytorium Phoenix MCP Pro, zainstaluj je i uruchom ponownie Home Assistant. Klucze dostępu, ustawienia i historia zostaną zachowane."
     }
   }
 }

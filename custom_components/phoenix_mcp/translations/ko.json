@@ -42,8 +42,8 @@
   },
   "issues": {
     "marketplace_owns_folder": {
-      "title": "Marketplace가 아직 Marketplace 에디션을 관리하고 있습니다",
-      "description": "Marketplace가 Phoenix MCP의 Marketplace 에디션을 폴더의 소유자로 기록하고 있어 다음 업데이트가 Phoenix MCP Pro를 대체합니다. Marketplace에서 Phoenix MCP를 제거하고 Phoenix MCP Pro 저장소를 추가해 설치한 뒤 Home Assistant를 다시 시작하세요. 액세스 키와 설정은 그대로 유지됩니다."
+      "title": "다음 Marketplace 업데이트가 Phoenix MCP Pro를 대체합니다",
+      "description": "Marketplace에 Phoenix MCP(Marketplace 에디션)가 아직 설치된 것으로 표시됩니다. Phoenix MCP Pro를 유지하려면 Marketplace에서 Phoenix MCP를 제거하되 설정 > 기기 및 서비스의 통합은 그대로 두세요. 그런 다음 Phoenix MCP Pro 저장소를 추가해 설치하고 Home Assistant를 다시 시작하세요. 액세스 키, 설정, 기록은 그대로 유지됩니다."
     }
   }
 }

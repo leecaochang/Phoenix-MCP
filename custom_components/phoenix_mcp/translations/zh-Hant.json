@@ -42,8 +42,8 @@
   },
   "issues": {
     "marketplace_owns_folder": {
-      "title": "Marketplace 仍在追蹤 Marketplace 發行版",
-      "description": "Marketplace 將 Phoenix MCP 的 Marketplace 發行版記錄為其資料夾的擁有者，因此它的下一次更新會取代 Phoenix MCP Pro。請在 Marketplace 中解除安裝 Phoenix MCP，新增 Phoenix MCP Pro 儲存庫並安裝，然後重新啟動 Home Assistant。你的存取金鑰和設定都會保留。"
+      "title": "Marketplace 的下一次更新會取代 Phoenix MCP Pro",
+      "description": "Marketplace 仍將 Phoenix MCP（Marketplace 發行版）列為已安裝。若要保留 Phoenix MCP Pro，請在 Marketplace 中解除安裝 Phoenix MCP，但保留「設定 > 裝置與服務」中的整合。然後新增 Phoenix MCP Pro 儲存庫並安裝，再重新啟動 Home Assistant。你的存取金鑰、設定和歷史記錄都會保留。"
     }
   }
 }
