@@ -65,6 +65,8 @@ export const GUIDE_LINK = /\]\(guide:([^)\s#]*)(?:#([^)\s]*))?\)/g;
 /** A UI label taken from the panel's catalog: `{{label:<key>}}`. */
 export const LABEL = /\{\{label:([^}]*)\}\}/g;
 export const LABEL_KEY = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/;
+/** A section only Phoenix MCP Pro has: `{{pro}}` in its heading shows a PRO badge linking to its page. */
+export const PRO_BADGE = /(\s*)\{\{pro\}\}/g;
 
 /**
  * Text short enough to read in a narrow window beside the screen it explains:

@@ -265,36 +265,31 @@ Reads Home Assistant's YAML configuration files and runs its reload actions. It 
 
 {{tools:cap_yaml_edit}}
 
-### {{label:caps.cap_file_write.label}} {#file-write}
-
+### {{label:caps.cap_file_write.label}} {{pro}} {#file-write}
 Creates and replaces text files in the www, themes, and custom_templates folders. It's available only in [Phoenix MCP Pro](guide:topic.pro). Files in www open without signing in. A script written there runs in any browser that loads it. No persona allows it, and pass-through doesn't either.
 
 {{tools:cap_file_write}}
 
-### {{label:caps.cap_yaml_write.label}} {#yaml-write}
-
+### {{label:caps.cap_yaml_write.label}} {{pro}} {#yaml-write}
 Rewrites a YAML file, or changes one key in it. It's available only in [Phoenix MCP Pro](guide:topic.pro). The agent also needs {{label:caps.cap_yaml_edit.label}}, because it reads a file before changing it. Phoenix refuses changes to the sign-in, HTTP, packages, frontend module, and dashboard resource settings. No persona allows it, and pass-through doesn't either.
 
 The automation, script, and scene tools can then also change automations, scripts, and scenes in files that `configuration.yaml` includes. Entries in a package, or written directly in `configuration.yaml`, stay read-only. After you approve, a Health checkup's fixes can also change automations, scripts, and scenes in files that `configuration.yaml` includes.
 
 {{tools:cap_yaml_write}}
 
-### {{label:caps.cap_esphome_write.label}} {#esphome-write}
-
+### {{label:caps.cap_esphome_write.label}} {{pro}} {#esphome-write}
 Edits, creates, restores, archives, and renames ESPHome device files through the Device Builder. It also stores values in the ESPHome `secrets.yaml`. It's available only in [Phoenix MCP Pro](guide:topic.pro). Every tool also needs {{label:caps.cap_esphome_yaml.label}}. Renaming a device needs {{label:caps.cap_esphome_flash.label}} as well, because it installs firmware. No persona allows it, and pass-through doesn't either.
 
 {{tools:cap_esphome_write}}
 
-### {{label:caps.cap_core_config.label}} {#core-config}
-
+### {{label:caps.cap_core_config.label}} {{pro}} {#core-config}
 Changes Home Assistant's home location, time zone, country, currency, language, and unit system. It's available only in [Phoenix MCP Pro](guide:topic.pro). Every change needs your approval, so {{label:caps.modeAllow}} isn't available. No persona allows it, and pass-through doesn't either.
 
 Review shows you the old and new values. The agent never sees the stored location, but it can still set a new one.
 
 {{tools:cap_core_config}}
 
-### {{label:caps.cap_debug_read.label}} {#debug-read}
-
+### {{label:caps.cap_debug_read.label}} {{pro}} {#debug-read}
 Lets an agent read the records that [{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all) collects while it's on. It's available only in [Phoenix MCP Pro](guide:topic.pro), and the agent also needs {{label:caps.cap_log_read.label}} and {{label:caps.cap_diagnostics.label}}.
 
 A log read can't wait for your approval, so {{label:caps.modeConfirm}} works like {{label:caps.modeDeny}}. No persona allows it, and neither does pass-through.

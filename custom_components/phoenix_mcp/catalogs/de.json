@@ -3632,7 +3632,9 @@
       "dismissWelcome": "Schließen",
       "welcomeReadAbout": "Mehr über {page} lesen",
       "welcomeSearchHint": "Versuche „{word}“",
-      "searchHistory": "Suchverlauf"
+      "searchHistory": "Suchverlauf",
+      "proBadge": "PRO",
+      "proBadgeTitle": "Nur in Phoenix MCP Pro verfügbar. Für mehr Informationen auswählen."
     },
     "logs": {
       "filters": "Filter",

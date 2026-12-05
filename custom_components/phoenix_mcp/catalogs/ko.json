@@ -3638,7 +3638,9 @@
       "dismissWelcome": "닫기",
       "welcomeReadAbout": "{page} 자세히 알아보기",
       "welcomeSearchHint": "\"{word}\" 검색해 보기",
-      "searchHistory": "검색 기록"
+      "searchHistory": "검색 기록",
+      "proBadge": "PRO",
+      "proBadgeTitle": "Phoenix MCP Pro에서만 사용할 수 있습니다. 자세히 알아보려면 선택하세요."
     },
     "logs": {
       "filters": "필터",

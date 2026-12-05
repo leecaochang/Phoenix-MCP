@@ -81,8 +81,7 @@ When it's off, both logs hide the caller's IP address. On by default. An address
 
 ## {{label:settings.debugCaptureSection}} {#debug-capture}
 
-### {{label:settings.debugCaptureAllLabel}} {#debug-capture-all}
-
+### {{label:settings.debugCaptureAllLabel}} {{pro}} {#debug-capture-all}
 Keeps the info and debug log records of every integration, including debug logging you turn on yourself. Available only in [Phoenix MCP Pro](guide:topic.pro). Off by default.
 
 Agents can read these records only when [{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read) is set to {{label:caps.modeAllow}}. Phoenix removes passwords and other secrets from each record. A key sees records only for the integrations it can access.

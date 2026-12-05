@@ -253,36 +253,31 @@ Phoenix 会先试运行仪表盘更改中的新模板。如果某个模板崩溃
 
 {{tools:cap_yaml_edit}}
 
-### {{label:caps.cap_file_write.label}} {#file-write}
-
+### {{label:caps.cap_file_write.label}} {{pro}} {#file-write}
 在 www、themes 和 custom_templates 文件夹中创建和替换文本文件。它仅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。www 中的文件无需登录即可打开，因此写在那里的脚本会在任何加载它的浏览器中运行。没有任何角色允许它，直通模式也不允许。
 
 {{tools:cap_file_write}}
 
-### {{label:caps.cap_yaml_write.label}} {#yaml-write}
-
+### {{label:caps.cap_yaml_write.label}} {{pro}} {#yaml-write}
 重写 YAML 文件，或更改其中的一个键。它仅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。智能体还需要{{label:caps.cap_yaml_edit.label}}，因为它会先读取文件再更改。Phoenix 拒绝更改登录、HTTP、packages、前端模块和仪表板资源设置。没有任何角色允许它，直通模式也不允许。
 
 这样，自动化、脚本和场景工具还可以更改 `configuration.yaml` 所包含文件中的自动化、脚本和场景。包中或直接写在 `configuration.yaml` 中的条目仍然只读。你批准后，健康检查的修复也可以更改 `configuration.yaml` 所包含文件中的自动化、脚本和场景。
 
 {{tools:cap_yaml_write}}
 
-### {{label:caps.cap_esphome_write.label}} {#esphome-write}
-
+### {{label:caps.cap_esphome_write.label}} {{pro}} {#esphome-write}
 通过 Device Builder 编辑、创建、还原、归档和重命名 ESPHome 设备文件。它还会在 ESPHome 的 `secrets.yaml` 中存储值。它仅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。每个工具还需要{{label:caps.cap_esphome_yaml.label}}。重命名设备还需要{{label:caps.cap_esphome_flash.label}}，因为它会安装固件。没有任何角色允许它，直通模式也不允许。
 
 {{tools:cap_esphome_write}}
 
-### {{label:caps.cap_core_config.label}} {#core-config}
-
+### {{label:caps.cap_core_config.label}} {{pro}} {#core-config}
 更改 Home Assistant 的家的位置、时区、国家、货币、语言和单位制。它仅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。每次更改都需要您审批，因此不能设为{{label:caps.modeAllow}}。没有任何角色允许它，直通模式也不允许。
 
 “审核”会向您显示旧值和新值。智能体永远看不到已存储的位置，但仍然可以设置新的位置。
 
 {{tools:cap_core_config}}
 
-### {{label:caps.cap_debug_read.label}} {#debug-read}
-
+### {{label:caps.cap_debug_read.label}} {{pro}} {#debug-read}
 让智能体读取[{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all)开启期间收集的记录。它仅在 [Phoenix MCP Pro](guide:topic.pro) 中提供，智能体还需要{{label:caps.cap_log_read.label}}和{{label:caps.cap_diagnostics.label}}。
 
 日志读取无法等待你的审批，因此{{label:caps.modeConfirm}}的效果与{{label:caps.modeDeny}}相同。没有任何角色允许它，直通模式也不允许。

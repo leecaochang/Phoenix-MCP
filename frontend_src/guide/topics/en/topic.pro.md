@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.pro", "title": "Phoenix MCP Pro", "parent": "topic.about", "order": 15, "keywords": ["Pro", "edition", "Marketplace", "YAML", "files", "upgrade"], "sectionKeywords": { "adds": ["write files", "capability", "core configuration", "Health repair"], "switch": ["install", "custom repository", "uninstall"], "back": ["downgrade", "Marketplace edition"] }, "covers": ["frontend_src/edition/pro_names.ts"] }
+{ "id": "topic.pro", "title": "Phoenix MCP Pro", "parent": "topic.about", "order": 15, "keywords": ["Pro", "edition", "Marketplace", "YAML", "files", "upgrade"], "sectionKeywords": { "adds": ["write files", "capability", "core configuration", "Health repair", "badge", "debug logs"], "switch": ["install", "custom repository", "uninstall", "repair"], "back": ["downgrade", "Marketplace edition"] }, "covers": ["frontend_src/edition/pro_names.ts"] }
 ---
 Phoenix MCP Pro is the edition of Phoenix MCP you install from its own repository instead of the Marketplace. It adds tools the Marketplace doesn't allow, such as writing files, and changing YAML configuration and ESPHome device files. Access keys, permissions, MESA, and approvals work the same way in both editions.
 
@@ -11,6 +11,10 @@ Use [{{label:caps.cap_file_write.label}}](guide:window.capabilities#file-write) 
 
 In Pro, Health can repair findings that need a YAML edit, such as [excluding a noisy entity from the Recorder](guide:topic.healthChecks#database) or [removing trusted networks](guide:topic.healthSecurity#repairs). Each repair waits for your approval.
 
+Pro also keeps an [Agent Chat reply running](guide:window.agentChat#privacy) while its page is hidden. Pro can also [capture debug logs from every integration](guide:window.settingsLogs#debug-capture-all) for the access keys you allow to read them.
+
+A {{label:guide.proBadge}} badge in the Guide marks the sections that only Pro has.
+
 ## Switching to Pro {#switch}
 
 Pro replaces the Marketplace edition, so you can't install both. Your access keys, settings, and history stay.
@@ -20,6 +24,8 @@ Pro replaces the Marketplace edition, so you can't install both. Your access key
 3. Install Phoenix MCP Pro, then restart Home Assistant.
 
 [{{label:settings.about}}](guide:window.settingsGeneral#about) shows which edition is running.
+
+If you install Pro without uninstalling Phoenix MCP first, Home Assistant shows a repair. The Marketplace still lists the Marketplace edition, and its next update replaces Pro. To fix the repair, do steps 1 to 3.
 
 ## Going back {#back}
 

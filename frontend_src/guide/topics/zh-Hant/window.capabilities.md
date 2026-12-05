@@ -253,36 +253,31 @@ Phoenix 會先試執行儀表板變更中的新範本。如果某個範本當機
 
 {{tools:cap_yaml_edit}}
 
-### {{label:caps.cap_file_write.label}} {#file-write}
-
+### {{label:caps.cap_file_write.label}} {{pro}} {#file-write}
 在 www、themes 和 custom_templates 資料夾中建立和取代文字檔案。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。www 中的檔案無需登入即可開啟，因此寫在那裡的指令碼會在任何載入它的瀏覽器中執行。沒有任何角色允許它，直通模式也不允許。
 
 {{tools:cap_file_write}}
 
-### {{label:caps.cap_yaml_write.label}} {#yaml-write}
-
+### {{label:caps.cap_yaml_write.label}} {{pro}} {#yaml-write}
 重寫 YAML 檔案，或變更其中的一個鍵。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。智慧體還需要{{label:caps.cap_yaml_edit.label}}，因為它會先讀取檔案再變更。Phoenix 拒絕變更登入、HTTP、packages、前端模組和儀表板資源設定。沒有任何角色允許它，直通模式也不允許。
 
 這樣，自動化、腳本和場景工具還可以變更 `configuration.yaml` 所包含檔案中的自動化、腳本和場景。套件中或直接寫在 `configuration.yaml` 中的項目仍然唯讀。你核准後，健康檢查的修復也可以變更 `configuration.yaml` 所包含檔案中的自動化、腳本和場景。
 
 {{tools:cap_yaml_write}}
 
-### {{label:caps.cap_esphome_write.label}} {#esphome-write}
-
+### {{label:caps.cap_esphome_write.label}} {{pro}} {#esphome-write}
 透過 Device Builder 編輯、建立、還原、封存和重新命名 ESPHome 裝置檔案。它還會在 ESPHome 的 `secrets.yaml` 中儲存值。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。每個工具還需要{{label:caps.cap_esphome_yaml.label}}。重新命名裝置還需要{{label:caps.cap_esphome_flash.label}}，因為它會安裝韌體。沒有任何角色允許它，直通模式也不允許。
 
 {{tools:cap_esphome_write}}
 
-### {{label:caps.cap_core_config.label}} {#core-config}
-
+### {{label:caps.cap_core_config.label}} {{pro}} {#core-config}
 變更 Home Assistant 的住家位置、時區、國家、貨幣、語言和單位系統。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。每次變更都需要您核准，因此不能設為{{label:caps.modeAllow}}。沒有任何角色允許它，直通模式也不允許。
 
 「審核」會向您顯示舊值和新值。智慧體永遠看不到已儲存的位置，但仍然可以設定新的位置。
 
 {{tools:cap_core_config}}
 
-### {{label:caps.cap_debug_read.label}} {#debug-read}
-
+### {{label:caps.cap_debug_read.label}} {{pro}} {#debug-read}
 讓智慧體讀取[{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all)開啟期間收集的記錄。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供，智慧體還需要{{label:caps.cap_log_read.label}}和{{label:caps.cap_diagnostics.label}}。
 
 日誌讀取無法等待你的核准，因此{{label:caps.modeConfirm}}的效果與{{label:caps.modeDeny}}相同。沒有任何角色允許它，直通模式也不允許。

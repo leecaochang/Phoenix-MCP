@@ -3632,7 +3632,9 @@
       "dismissWelcome": "关闭",
       "welcomeReadAbout": "进一步了解{page}",
       "welcomeSearchHint": "试试“{word}”",
-      "searchHistory": "搜索历史"
+      "searchHistory": "搜索历史",
+      "proBadge": "PRO",
+      "proBadgeTitle": "仅在 Phoenix MCP Pro 中提供。选择以了解更多。"
     },
     "logs": {
       "filters": "筛选",

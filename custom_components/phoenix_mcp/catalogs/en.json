@@ -1088,7 +1088,9 @@
       "noResults": "Nothing in the Guide matches.",
       "dismissWelcome": "Dismiss",
       "welcomeReadAbout": "Read more about {page}",
-      "welcomeSearchHint": "Try “{word}”"
+      "welcomeSearchHint": "Try “{word}”",
+      "proBadge": "PRO",
+      "proBadgeTitle": "Available only in Phoenix MCP Pro. Select to learn more."
     },
     "logs": {
       "filters": "Filters",

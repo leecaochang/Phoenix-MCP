@@ -70,6 +70,12 @@ Tai asenna se itse.
 
 1. Kopioi `custom_components/phoenix_mcp`-kansio Home Assistant -järjestelmän konfiguraatiohakemiston `custom_components`-kansioon.
 2. Käynnistä Home Assistant uudelleen.
+
+## Phoenix MCP Pro
+
+Phoenix MCP Pro on toinen painos, joka asennetaan Markkinapaikan sijaan [sen omasta repositoriosta](https://github.com/leecaochang/Phoenix-MCP-Pro). Se lisää sen, mitä Markkinapaikka ei salli, kuten YAML-konfiguraation, tiedostojen ja ESPHome-laitetiedostojen muuttamisen, sekä lisää korjauksia Kuntotarkastukseen. Jokainen Pro-ominaisuus on aluksi Kiellä-tilassa jokaisella käyttöavaimella.
+
+Pro korvaa tämän painoksen, ja käyttöavaimesi ja asetuksesi säilyvät. Oppaan **Phoenix MCP Pro** -sivu kertoo, miten vaihdat ja miten palaat takaisin.
 <!-- ha-marketplace:exclude-end -->
 
 ## Aloittaminen

@@ -591,6 +591,14 @@
 .phx-help-text.is-idle { color: var(--phx-text-2); }
 
 /* The Guide: a window of its own outside the workspace, fixed on screen. */
+/* A section only Phoenix MCP Pro has, in the Marketplace edition's Guide: a small link to the Pro page. */
+.phx-guide-body .phx-pro-badge {
+  display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; vertical-align: middle;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.5; text-decoration: none;
+  background: var(--phx-info-bg); color: var(--phx-text);
+}
+.phx-guide-body .phx-pro-badge:hover, .phx-guide-body .phx-pro-badge:focus-visible { text-decoration: underline; }
+
 .phx-guide {
   position: fixed;
   z-index: var(--phx-z-guide);

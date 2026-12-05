@@ -81,8 +81,7 @@ Phoenix 把审批决定和结果以及管理员条目保存在一个大小相同
 
 ## {{label:settings.debugCaptureSection}} {#debug-capture}
 
-### {{label:settings.debugCaptureAllLabel}} {#debug-capture-all}
-
+### {{label:settings.debugCaptureAllLabel}} {{pro}} {#debug-capture-all}
 保留每个集成的信息和调试日志记录，包括你自己开启的调试日志。仅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。默认关闭。
 
 只有当[{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read)设为{{label:caps.modeAllow}}时，智能体才能读取这些记录。Phoenix 会从每条记录中移除密码和其他机密。密钥只能看到它可以访问的集成的记录。

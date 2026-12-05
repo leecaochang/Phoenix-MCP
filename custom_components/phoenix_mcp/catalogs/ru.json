@@ -3785,7 +3785,9 @@
       "dismissWelcome": "Закрыть",
       "welcomeReadAbout": "Подробнее о {page}",
       "welcomeSearchHint": "Попробуйте «{word}»",
-      "searchHistory": "История поиска"
+      "searchHistory": "История поиска",
+      "proBadge": "PRO",
+      "proBadgeTitle": "Доступно только в Phoenix MCP Pro. Выберите, чтобы узнать больше."
     },
     "logs": {
       "filters": "Фильтры",

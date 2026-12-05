@@ -81,8 +81,7 @@ Phoenix 把核准決定和結果以及管理員條目保存在一個大小相同
 
 ## {{label:settings.debugCaptureSection}} {#debug-capture}
 
-### {{label:settings.debugCaptureAllLabel}} {#debug-capture-all}
-
+### {{label:settings.debugCaptureAllLabel}} {{pro}} {#debug-capture-all}
 保留每個整合的資訊和偵錯日誌記錄，包括你自己開啟的偵錯日誌。僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。預設為關閉。
 
 只有當[{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read)設為{{label:caps.modeAllow}}時，智慧體才能讀取這些記錄。Phoenix 會從每筆記錄中移除密碼和其他機密。金鑰只能看到它可以存取的整合的記錄。

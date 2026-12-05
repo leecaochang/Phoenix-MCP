@@ -20,7 +20,8 @@
 import { createPortal } from "react-dom";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { clampPosToViewport, snapResizeRect } from "../components/AgentCliWindow";
-import { ANCHOR, GUIDE_FORMAT, HEADING, LABEL, type GuideBundle, type GuideTopic } from "../guide/compile";
+import { ANCHOR, GUIDE_FORMAT, HEADING, LABEL, PRO_BADGE, type GuideBundle, type GuideTopic } from "../guide/compile";
+import { EDITION } from "../edition/active";
 import { FOLD_CLOSE, FOLD_OPEN, withReaderText, withRefLabels, withToolText, withoutToolText } from "../guide/reference";
 import { fold, searchGuide, topicSections, type SearchSection } from "../guide/search";
 import type { GuideTarget, GuideTargetTracker } from "./guideTarget";
@@ -244,7 +245,11 @@ export function renderTopic(body: string): string {
   }
   flush();
   while (open.pop() !== undefined) out.push("</section>");
-  return out.join("\n").replace(LABEL, (_m, key: string) => (
+  return out.join("\n").replace(PRO_BADGE, (_m, space: string) => (
+    // Pro has every such section, so its own Guide shows no badge.
+    EDITION === "pro" ? "" : `${space}<a href="#" class="phx-guide-link phx-pro-badge" data-guide-topic="topic.pro" title="${
+      escapeHtml(t("guide.proBadgeTitle"))}">${escapeHtml(t("guide.proBadge"))}</a>`
+  )).replace(LABEL, (_m, key: string) => (
     hasMessage(key) ? escapeHtml(t(key)) : `<code class="phx-guide-missing">${escapeHtml(key)}</code>`
   ));
 }

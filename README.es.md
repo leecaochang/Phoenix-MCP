@@ -70,6 +70,12 @@ O instálalo tú mismo.
 
 1. Copia la carpeta `custom_components/phoenix_mcp` en la carpeta `custom_components` del directorio de configuración de Home Assistant.
 2. Reinicia Home Assistant.
+
+## Phoenix MCP Pro
+
+Phoenix MCP Pro es una segunda edición, que se instala desde [su propio repositorio](https://github.com/leecaochang/Phoenix-MCP-Pro) en lugar de desde el Marketplace. Añade lo que el Marketplace no permite, como cambiar tu configuración YAML, archivos y archivos de dispositivos ESPHome, y más reparaciones de Salud. Cada capacidad de Pro empieza en Denegar en todas las claves de acceso.
+
+Pro sustituye a esta edición, y tus claves de acceso y ajustes se conservan. La página **Phoenix MCP Pro** de la Guía explica cómo cambiar y cómo volver atrás.
 <!-- ha-marketplace:exclude-end -->
 
 ## Primeros pasos

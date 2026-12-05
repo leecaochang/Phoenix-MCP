@@ -3638,7 +3638,9 @@
       "dismissWelcome": "Luk",
       "welcomeReadAbout": "Læs mere om {page}",
       "welcomeSearchHint": "Prøv »{word}«",
-      "searchHistory": "Søgehistorik"
+      "searchHistory": "Søgehistorik",
+      "proBadge": "PRO",
+      "proBadgeTitle": "Kun tilgængelig i Phoenix MCP Pro. Vælg for at få mere at vide."
     },
     "logs": {
       "filters": "Filtre",

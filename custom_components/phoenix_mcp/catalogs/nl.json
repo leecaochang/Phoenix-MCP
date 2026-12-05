@@ -3719,7 +3719,9 @@
       "dismissWelcome": "Sluiten",
       "welcomeReadAbout": "Lees meer over {page}",
       "welcomeSearchHint": "Probeer ‘{word}’",
-      "searchHistory": "Zoekgeschiedenis"
+      "searchHistory": "Zoekgeschiedenis",
+      "proBadge": "PRO",
+      "proBadgeTitle": "Alleen beschikbaar in Phoenix MCP Pro. Selecteer voor meer informatie."
     },
     "logs": {
       "filters": "Filters",

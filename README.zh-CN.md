@@ -82,6 +82,12 @@ Phoenix MCP 脱胎于一个被弃置的开源项目，它的名字也由此而�
 
 1. 将 `custom_components/phoenix_mcp` 文件夹复制到 Home Assistant 配置目录下的 `custom_components` 文件夹中。
 2. 重新启动 Home Assistant。
+
+## Phoenix MCP Pro
+
+Phoenix MCP Pro 是另一个发行版，从[它自己的仓库](https://github.com/leecaochang/Phoenix-MCP-Pro)安装，而不是从市场安装。它加入了市场不允许的内容，例如更改您的 YAML 配置、文件和 ESPHome 设备文件，以及更多健康检查修复项。每项 Pro 能力在每个访问密钥上都从拒绝访问开始。
+
+Pro 会取代此发行版，您的访问密钥和设置都会保留。指南中的 **Phoenix MCP Pro** 页面介绍了如何切换，以及如何切换回来。
 <!-- ha-marketplace:exclude-end -->
 
 ## 开始使用

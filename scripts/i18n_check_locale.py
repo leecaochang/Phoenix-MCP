@@ -184,6 +184,7 @@ LITERALS: dict[str, tuple[str, ...]] = {
 # else that matches English exactly is almost certainly a copy that was never
 # translated, which nothing at runtime would ever report.
 ALLOW_IDENTICAL = frozenset({
+    "panel.guide.proBadge",           # the edition's mark, "PRO", the same in every language
     "panel.common.labelValue",        # placeholders only: "{label}: {value}"
     "voice.local_state",              # placeholders only: "{name}: {state}."
     "panel.settings.selectedOptionHelp",  # placeholders only: "{option}: {description}"

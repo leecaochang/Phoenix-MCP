@@ -3638,7 +3638,9 @@
       "dismissWelcome": "Stäng",
       "welcomeReadAbout": "Läs mer om {page}",
       "welcomeSearchHint": "Prova ”{word}”",
-      "searchHistory": "Sökhistorik"
+      "searchHistory": "Sökhistorik",
+      "proBadge": "PRO",
+      "proBadgeTitle": "Endast tillgängligt i Phoenix MCP Pro. Välj för att läsa mer."
     },
     "logs": {
       "filters": "Filter",

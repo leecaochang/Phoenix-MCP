@@ -70,6 +70,12 @@ Phoenix MCP 完全在 Home Assistant 內執行，無需部署單獨的服務。�
 
 1. 將 `custom_components/phoenix_mcp` 資料夾複製到 Home Assistant 設定目錄下的 `custom_components` 資料夾中。
 2. 重新啟動 Home Assistant。
+
+## Phoenix MCP Pro
+
+Phoenix MCP Pro 是另一個發行版，從[它自己的儲存庫](https://github.com/leecaochang/Phoenix-MCP-Pro)安裝，而不是從 Marketplace 安裝。它加入了 Marketplace 不允許的內容，例如變更您的 YAML 設定、檔案和 ESPHome 裝置檔案，以及更多健康檢查修復項。每項 Pro 能力在每個存取金鑰上都從拒絕存取開始。
+
+Pro 會取代此發行版，您的存取金鑰和設定都會保留。指南中的 **Phoenix MCP Pro** 頁面介紹了如何切換，以及如何切換回來。
 <!-- ha-marketplace:exclude-end -->
 
 ## 開始使用

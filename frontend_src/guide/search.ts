@@ -185,6 +185,7 @@ export function topicSections(
   sectionKeywords: Readonly<Record<string, readonly string[]>> = {},
 ): SearchSection[] {
   const plain = (s: string) => s
+    .replace(/\{\{pro\}\}/g, "")
     .replace(/\{\{label:([^}]*)\}\}/g, (_m, key: string) => label(key))
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/[*_`>|]/g, " ")

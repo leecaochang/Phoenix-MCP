@@ -3638,7 +3638,9 @@
       "dismissWelcome": "Sulje",
       "welcomeReadAbout": "Lue lisää aiheesta {page}",
       "welcomeSearchHint": "Kokeile ”{word}”",
-      "searchHistory": "Hakuhistoria"
+      "searchHistory": "Hakuhistoria",
+      "proBadge": "PRO",
+      "proBadgeTitle": "Saatavilla vain Phoenix MCP Prossa. Valitse lukeaksesi lisää."
     },
     "logs": {
       "filters": "Suodattimet",
