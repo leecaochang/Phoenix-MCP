@@ -1639,6 +1639,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   last_attempt: "health.evidenceLastAttempt",
   area_hints: "health.evidenceAreaHints",
   unit: "health.evidenceUnit",
+  history_days: "health.evidenceHistoryDays",
   device_classes: "health.evidenceDeviceClasses",
   missing_entities: "health.evidenceMissingEntities",
   similar_entities: "health.evidenceSimilarEntities",
@@ -2350,6 +2351,7 @@ const DIRECT_FIXES: Record<string, { label: string; help: string; explain: strin
   webhook_local_only: { label: "health.makeLocalOnly", help: "help.healthMakeLocalOnly", explain: "health.makeLocalOnlyExplain" },
   // Phoenix MCP Pro's repairs: only its scans give a finding one of these fixes.
   security_recorder_exclude: { label: "health.stopRecording", help: "help.healthStopRecording", explain: "health.stopRecordingExplain" },
+  security_recorder_keep_days: { label: "health.shortenHistory", help: "help.healthShortenHistory", explain: "health.shortenHistoryExplain" },
   security_group_prune: { label: "health.removeMissingMembers", help: "help.healthRemoveMissingMembers", explain: "health.removeMissingMembersExplain", icon: "delete" },
   security_trusted_networks_remove: { label: "health.removeTrustedNetworks", help: "help.healthRemoveTrustedNetworks", explain: "health.removeTrustedNetworksExplain", icon: "delete" },
   security_secret_move: { label: "health.moveToSecrets", help: "help.healthMoveToSecrets", explain: "health.moveToSecretsExplain" },

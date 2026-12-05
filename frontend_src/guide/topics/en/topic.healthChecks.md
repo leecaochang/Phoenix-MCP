@@ -86,6 +86,10 @@ With Home Assistant 2026.12 or later, a size finding reports an entity whose his
 
 To fix either finding, leave the entity out of the Recorder. In [Phoenix MCP Pro](guide:topic.pro), after you approve, **{{label:health.stopRecording}}** adds the entity to the Recorder's excluded entities, and recording stops once Home Assistant restarts.
 
+Phoenix also reports Home Assistant's default SQLite database once it's larger than 1,000 MB plus 2.5 MB for each entity. The finding shows how many days of history the Recorder keeps.
+
+In [Phoenix MCP Pro](guide:topic.pro), **{{label:health.shortenHistory}}** sets that back to 10 days after you approve. It's offered only when YAML sets more than Home Assistant's default of 10 days. Home Assistant removes the older history in its first nightly purge after it restarts.
+
 When a scan asks, Home Assistant measures how much space each entity takes and keeps these sizes for an hour. If the sizes aren't ready in time, that scan has no size findings. The next scan within the hour uses them.
 
 On MySQL and MariaDB, the sizes are approximate. If the database can't report its table sizes, Phoenix reports no size findings.

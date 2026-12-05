@@ -1020,3 +1020,25 @@ async def test_a_section_that_does_not_finish_keeps_none_of_the_places_or_users_
     assert scan["coverage"]["signin"]["status"] == "timed_out"
     assert "places" not in scan[SEEN_KEY]
     assert scan[SEEN_KEY]["users"] == {"u1": {"name": "Ann", "admin": False}}
+
+
+async def test_a_large_database_names_how_long_the_recorder_keeps_history(hass, monkeypatch):
+    """The finding carries the Recorder's retention, which a large database often comes from."""
+    from unittest.mock import create_autospec
+
+    from homeassistant.components.recorder import core as recorder_core
+    from custom_components.phoenix_mcp.health import sections
+    from custom_components.phoenix_mcp.health.context import ScanContext
+    from custom_components.phoenix_mcp.health.store import HealthSettings
+
+    recorder = create_autospec(recorder_core.Recorder, instance=True)
+    recorder.keep_days = 365
+    monkeypatch.setattr("homeassistant.components.recorder.get_instance", lambda _hass: recorder)
+    hass.config.components.add("recorder")
+
+    async def huge(_ctx):
+        return 50_000.0
+    monkeypatch.setattr(sections, "_database_megabytes", huge)
+    ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), {}, frozenset(), utcnow())
+    (finding,) = [f for f in await sections.system(ctx) if f.problem == "database_large"]
+    assert finding.evidence == {"history_days": 365} and finding.manual == "yaml_edit"

@@ -86,6 +86,10 @@ Home Assistant 啟動時，會為每個整合的設定計時。如果某個整�
 
 要修復這兩種發現，請讓 Recorder 不再記錄該實體。在 [Phoenix MCP Pro](guide:topic.pro) 中，你核准後，**{{label:health.stopRecording}}** 會把該實體加入 Recorder 的排除實體，Home Assistant 重新啟動後便停止記錄。
 
+Phoenix 還會在 Home Assistant 預設的 SQLite 資料庫超過 1,000 MB 加上每個實體 2.5 MB 時報告它。該發現會顯示 Recorder 保留多少天的歷史記錄。
+
+在 [Phoenix MCP Pro](guide:topic.pro) 中，你核准後，**{{label:health.shortenHistory}}** 會把它設回 10 天。只有當 YAML 設定的天數超過 Home Assistant 預設的 10 天時才會提供此修復。Home Assistant 重新啟動後，會在第一次每晚清理時刪除較早的歷史記錄。
+
 掃描請求時，Home Assistant 會測量每個實體佔用的空間，並將這些大小保留一小時。如果這些大小沒能及時得出，該次掃描沒有大小方面的發現。這一小時內的下一次掃描會使用它們。
 
 在 MySQL 和 MariaDB 上，大小是近似值。如果資料庫無法回報資料表大小，Phoenix 不會給出大小方面的發現。

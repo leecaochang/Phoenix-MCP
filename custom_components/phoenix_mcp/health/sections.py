@@ -1608,7 +1608,8 @@ async def system(ctx: ScanContext) -> list[Finding]:
         if size > limit:
             findings.append(Finding(
                 "system", "database_large", "high" if size > 2.5 * limit else "medium", "system", "database",
-                "Database", params={"megabytes": round(size), "limit": round(limit)}, manual="yaml_edit"))
+                "Database", params={"megabytes": round(size), "limit": round(limit)},
+                evidence=_recorder_retention(hass), manual="yaml_edit"))
     for entry in ctx.entities.entities.values():
         if entry.platform == "rpi_power" and entry.domain == "binary_sensor":
             state = hass.states.get(entry.entity_id)
@@ -1715,6 +1716,17 @@ async def _newest_backup(hass: HomeAssistant) -> tuple[dict[str, Any] | None, li
     errors = info.get("agent_errors") if isinstance(info, dict) else None
     unreadable = sorted(map(str, errors)) if isinstance(errors, dict) else []
     return (max(dated, key=lambda pair: pair[0])[1] if dated else None), unreadable
+
+
+def _recorder_retention(hass: HomeAssistant) -> dict[str, Any]:
+    """How many days of state history the Recorder keeps, which a large database often comes from."""
+    if "recorder" not in hass.config.components:
+        return {}
+    # Local: optional component, imported only when this path runs.
+    from homeassistant.components.recorder import get_instance
+
+    keep_days = getattr(get_instance(hass), "keep_days", None)
+    return {"history_days": keep_days} if isinstance(keep_days, int) and not isinstance(keep_days, bool) else {}
 
 
 async def _database_megabytes(ctx: ScanContext) -> float | None:
